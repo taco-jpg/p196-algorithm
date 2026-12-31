@@ -1,0 +1,204 @@
+import P196.Direct196Nongrowth.TwoEntryHeadThirteenFourthGuardActual
+import P196.Direct196Nongrowth.TwoEntryUniformNineBandCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Pointwise start-state supplier for the existing
+original7 result, with the same selected rows and actual carry ports.
+No new full original7 wrapper is added. The selected FourthGuardColumn
+dependency is the corrected b9e5 source, not rejected333.
+-/
+namespace Direct196Nongrowth.TwoEntryUniformNineBandStart
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open Direct196Nongrowth.TwoEntryHeadThirteenPrefixCompatibility
+open Direct196Nongrowth.TwoEntryHeadThirteenNextGuardColumn
+open Direct196Nongrowth.TwoEntryHeadThirteenFourthGuardColumn
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem three_map (L : Nat) (q r : Nat → Nat)
+    (ha : Admissible L q) (h3 : 3 ≤ L)
+    (hmap : ∀ i, i < 3 → nextColumns q L i = r i) :
+    forwardPrefix [q 0, q 1, q 2] (carry q (L - 3)) =
+      [r 0, r 1, r 2] := by
+  have h := actual_forwardPrefix q L 3 ha h3
+  change forwardPrefix [q 0, q 1, q 2] (carry q (L - 3)) =
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2] at h
+  rw [hmap 0 (by decide), hmap 1 (by decide), hmap 2 (by decide)] at h
+  exact h
+
+private theorem paired_start
+    (H P : Nat) (h p g : Nat → Nat) (growing : Bool)
+    (hpr : SameGuardProjection H P h p g growing
+      (carry h (H - 3)) (carry p (P - 3)) (carry g (P - 3))
+      (carry (nextColumns g P) (P - 2)))
+    (hH5 : 5 ≤ H)
+    (hprefix : wordPrefix h 3 = [3,4,9])
+    (hsurv : Survives growing (h 1) (h 2)
+      (carry h (H - 3)) (carry p (P - 3)) (carry g (P - 3))
+      (carry (nextColumns g P) (P - 2)))
+    (hports : Next349GuardPorts H P h p g)
+    (hcases : FourthGuardCases P g)
+    (hw0 : carry g (P - 3) = 0) (hnine : g 3 = 9) :
+    NineBandAt P g 3 := by
+  have hvals : h 0 = 3 ∧ h 1 = 4 ∧ h 2 = 9 := by
+    change [h 0, h 1, h 2] = [3,4,9] at hprefix
+    simpa using hprefix
+  have hPH : P = H := hports.1
+  subst P
+  have hc := hpr.1
+  rcases hc with
+    ⟨_hH3, hah, hap, hag, _hwidth, hhout, hh0, _hhback, hhp,
+      _hpout, _hp0, _hpback, hpg, hgout, _hg0, _hrout, _hsout, _hguard⟩
+  cases growing with
+  | true =>
+      have hh15 : h 0 = 15 := hh0
+      have hh3 : h 0 = 3 := hvals.1
+      omega
+  | false =>
+      change carry h H = 0 at hhout
+      let r := nextColumns g H
+      have _har : Admissible (H + 1) r := by
+        have ar := NormalizationBridge.admissible_next g H hag
+        simpa only [nextWidth, hgout, Nat.one_ne_zero, if_false] using ar
+      rw [hvals.2.1, hvals.2.2] at hsurv
+      have rows :
+          (carry h (H - 3) = 1 ∧ carry p (H - 3) = 1 ∧
+            carry g (H - 3) = 0 ∧ carry r (H - 2) = 1) ∨
+          (carry h (H - 3) = 1 ∧ carry p (H - 3) = 1 ∧
+            carry g (H - 3) = 1 ∧ carry r (H - 2) = 0) ∨
+          (carry h (H - 3) = 1 ∧ carry p (H - 3) = 1 ∧
+            carry g (H - 3) = 1 ∧ carry r (H - 2) = 1) := by
+        simpa [Survives, survivingRows, r] using hsurv
+      have hu : carry h (H - 3) = 1 := by
+        rcases rows with a | a | a <;> exact a.1
+      have hv : carry p (H - 3) = 1 := by
+        rcases rows with a | a | a <;> exact a.2.1
+      have pfx := three_map H h p hah (by omega) (fun i hi => hhp i (by omega))
+      rw [hvals.1, hvals.2.1, hvals.2.2, hu] at pfx
+      change [6,9,9] = [p 0,p 1,p 2] at pfx
+      have pvals : p 0 = 6 ∧ p 1 = 9 ∧ p 2 = 9 := by simpa using pfx.symm
+      have gfx := three_map H p g hap (by omega) (fun i hi => hpg i (by omega))
+      rw [pvals.1, pvals.2.1, pvals.2.2, hv] at gfx
+      change [13,9,9] = [g 0,g 1,g 2] at gfx
+      have gvals : g 0 = 13 ∧ g 1 = 9 ∧ g 2 = 9 := by simpa using gfx.symm
+      have hlow : carry h 3 = 0 := by
+        change (h 2 + (h 1 + (h 0 + 0) / 10) / 10) / 10 = 0
+        rw [hvals.1, hvals.2.1, hvals.2.2]
+        rfl
+      have plow : carry p 3 = 0 := by
+        change (p 2 + (p 1 + (p 0 + 0) / 10) / 10) / 10 = 0
+        rw [pvals.1, pvals.2.1, pvals.2.2]
+        rfl
+      have glow : carry g 3 = 1 := by
+        change (g 2 + (g 1 + (g 0 + 0) / 10) / 10) / 10 = 1
+        rw [gvals.1, gvals.2.1, gvals.2.2]
+        rfl
+      have _hcut4 : carry h 4 = h 3 / 10 := by
+        change (h 3 + carry h 3) / 10 = h 3 / 10
+        rw [hlow, Nat.add_zero]
+      have _pcut4 : carry p 4 = p 3 / 10 := by
+        change (p 3 + carry p 3) / 10 = p 3 / 10
+        rw [plow, Nat.add_zero]
+      have gcut4 : carry g 4 = (g 3 + 1) / 10 := by
+        change (g 3 + carry g 3) / 10 = (g 3 + 1) / 10
+        rw [glow]
+      have rfx := three_map H g r hag (by omega) (fun _ _ => rfl)
+      rw [gvals.1, gvals.2.1, gvals.2.2] at rfx
+      have wbound := carry_bounded g H hag.2.2.1 (H - 3) (by omega)
+      have rlow : carry r 3 = 0 := by
+        have bits : carry g (H - 3) = 0 ∨ carry g (H - 3) = 1 := by omega
+        rcases bits with hw0 | hw1
+        · have rf := rfx
+          rw [hw0] at rf
+          change [4,3,9] = [r 0,r 1,r 2] at rf
+          have rv : r 0 = 4 ∧ r 1 = 3 ∧ r 2 = 9 := by simpa using rf.symm
+          change (r 2 + (r 1 + (r 0 + 0) / 10) / 10) / 10 = 0
+          rw [rv.1, rv.2.1, rv.2.2]
+          rfl
+        · have rf := rfx
+          rw [hw1] at rf
+          change [4,4,0] = [r 0,r 1,r 2] at rf
+          have rv : r 0 = 4 ∧ r 1 = 4 ∧ r 2 = 0 := by simpa using rf.symm
+          change (r 2 + (r 1 + (r 0 + 0) / 10) / 10) / 10 = 0
+          rw [rv.1, rv.2.1, rv.2.2]
+          rfl
+      have rcut4 : carry r 4 = r 3 / 10 := by
+        change (r 3 + carry r 3) / 10 = r 3 / 10
+        rw [rlow, Nat.add_zero]
+      have glow4' : carry g 4 = 1 := by
+        simpa only [hnine] using gcut4
+      have idx3 : H - 1 - 2 = H - 3 := by omega
+      have back2 : carry g (H - 2) = 0 := by
+        have tr := folded_carry_transition g H 2 (by omega) hag.2.2.2.1
+        simpa only [idx3, gvals.2.2, hw0] using tr.2
+      have eq3 := next_column_overflow_interior g H 3 (by decide) (by omega)
+        hag.2.2.2.1 hgout
+      have idxUp : H - 3 + 1 = H - 2 := by omega
+      change r 3 + 10 * (carry g 4 + carry g (H - 3 + 1)) =
+        g 3 + g 2 + carry g 3 + carry g (H - 3) at eq3
+      rw [idxUp, hnine, gvals.2.2, glow, glow4', hw0, back2] at eq3
+      have rnine : r 3 = 9 := by omega
+      have rlow4 : carry r 4 = 0 := by
+        rw [rcut4, rnine]
+      have inner : carry g (H - 4) = 0 ∧ carry r (H - 3) = 1 := by
+        rcases hcases with low | high
+        · rcases low.2.2 with small | nine
+          · have hs := small.1
+            omega
+          · exact ⟨nine.2.1, nine.2.2.1⟩
+        · have hh := high.1
+          omega
+      have idx4 : H - 1 - 3 = H - 4 := by omega
+      refine ⟨hnine, rnine, glow4', ?_, rlow4, inner.2⟩
+      simpa only [idx4] using inner.1
+
+/-- This consumes the same selected fields already carried by the original7
+head13 record. The lower-port/nine tests stay inside that branch. Actual
+age supplies the side-of-center bound; no new original7 premise is added. -/
+theorem selected_original_nine_run
+    (tau H P W : Nat) (h p g : Nat → Nat) (growing : Bool)
+    (ht : 108 ≤ tau)
+    (hcan : Canonical (orbit 196 (tau - 2)) h H)
+    (hPW : P = W)
+    (hpr : SameGuardProjection H P (columnSum h H) (columnSum p P) (columnSum g W)
+      growing (carry (columnSum h H) (H - 3)) (carry (columnSum p P) (P - 3))
+      (carry (columnSum g W) (W - 3))
+      (carry (nextColumns (columnSum g W) W) (W - 2)))
+    (hprefix : wordPrefix (columnSum h H) 3 = [3,4,9])
+    (hsurv : Survives growing (columnSum h H 1) (columnSum h H 2)
+      (carry (columnSum h H) (H - 3)) (carry (columnSum p P) (P - 3))
+      (carry (columnSum g W) (W - 3))
+      (carry (nextColumns (columnSum g W) W) (W - 2)))
+    (hdata : Next349FourthData H P (columnSum h H) (columnSum p P) (columnSum g W))
+    (hw0 : carry (columnSum g W) (W - 3) = 0)
+    (hnine : columnSum g W 3 = 9) :
+    NineBandAt W (columnSum g W) 3 ∧
+      ∃ offset, 1 ≤ offset ∧ 3 + offset ≤ (W - 1) / 2 ∧
+        NineLowExit W (columnSum g W) (3 + offset) ∧
+        ∀ j, j < offset → NineBandAt W (columnSum g W) (3 + j) := by
+  subst W
+  have hports := hdata.1
+  rcases hdata with
+    ⟨_ports, _third, hH5, _hcut4, _pcut4, _gcut4, _Rcut4,
+      _heq4, _peq4, _geq4, _hback4, _pback4, _gback4, _Rback4, _guard4, hcases⟩
+  have start := paired_start H P (columnSum h H) (columnSum p P) (columnSum g P)
+    growing hpr hH5 hprefix hsurv hports hcases hw0 hnine
+  obtain ⟨e, K, he, lower, _upper⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds (tau - 2)
+  have sameWidth : K = H :=
+    (SevenColumnKernel.PalindromeBridge.canonical_unique he hcan).1
+  have hPH : P = H := hports.1
+  have width7 : 7 ≤ P := by omega
+  have ctx := hpr.1
+  rcases ctx with
+    ⟨_hH3, _hah, _hap, hag, _hwidth, _hhout, _hh0, _hhback, _hhp,
+      _hpout, _hp0, _hpback, _hpg, hgout, _hg0, _hrout, _hsout, hguard⟩
+  exact ⟨start, first_low_exit_by_center P (columnSum g P) 3 hag hgout hguard
+    (by omega) start⟩
+
+#print axioms selected_original_nine_run
+
+end Direct196Nongrowth.TwoEntryUniformNineBandStart
