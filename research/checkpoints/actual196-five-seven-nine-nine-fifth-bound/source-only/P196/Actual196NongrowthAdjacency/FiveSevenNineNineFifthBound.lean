@@ -39,8 +39,8 @@ private theorem fifth_bound (U V c r n : Nat)
     (emission : U=(V+c)%10+(2+9*r+n)%10) : U≤12 := by
   have low : (V+c)%10<10 := Nat.mod_lt _ (by decide)
   have delayed : (2+9*r+n)%10≤3 := by
-    have cases : r=0 ∨ r=1 := by omega
-    rcases cases with rfl | rfl <;> omega
+    have choices : r=0 ∨ r=1 := by omega
+    rcases choices with rfl | rfl <;> omega
   omega
 
 theorem actual_five_seven_nine_nine_fifth_le_twelve
