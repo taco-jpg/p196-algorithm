@@ -1,0 +1,98 @@
+name: Public native graph scheduling probe
+
+on:
+  push:
+    branches:
+      - organization/synthetic-migration-fixtures-01
+    paths:
+      - .github/workflows/public-native-graph-probe.yml
+      - .github/public-native-graph-probe/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-native-graph-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  graph:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Exact reviewed probe controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          sparse-checkout: .github/public-native-graph-probe
+
+      - name: Exact repaired public source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: 012e41c729fff648f3c922a527fa4a77b5ccb566
+          path: source
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lean/
+            /tools/lean_source.py
+
+      - name: Authenticate and parse every current control
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import ast, hashlib, json, stat
+          root=Path("controls/.github/public-native-graph-probe")
+          def pin(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+          raw=(root/"control_manifest.json").read_bytes()
+          expected={"bytes":1572,"sha256":"93554892bccca39fd2f20523f4c44057c7e4f9f9d743ea7e81ff1156012de2f5","git_blob":"500d6a8cd040dfd7344001d8f91dd94dc817e918"}
+          if pin(raw)!=expected:raise ValueError("Whole reviewed graph-control manifest")
+          value=json.loads(raw)
+          names={"public_common.py","public_products.py","lean_source.py","repair_selection.json","probe_input.json","public_graph_probe.py","test_public_graph_probe.py"}
+          if value["schema"]!="p196.public-graph-probe.controls.v1" or set(value["files"])!=names:raise ValueError("Exact graph control domain")
+          for name,identity in value["files"].items():
+              path=root/name
+              if path.is_symlink() or not stat.S_ISREG(path.lstat().st_mode):raise ValueError("Ordinary control")
+              body=path.read_bytes()
+              if len(body)>1048576 or pin(body)!=identity:raise ValueError("Complete current control identity")
+              if name.endswith(".py"):ast.parse(body.decode("utf-8"),filename=name)
+          print("All seven controls and their exact syntax are authenticated.")
+          PY
+
+      - name: Owned24 cases and complete read-only graph measurements
+        shell: bash
+        timeout-minutes: 27
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1560
+          timeout --signal=TERM --kill-after=15s 1530s \
+            python3 -I -B controls/.github/public-native-graph-probe/public_graph_probe.py \
+            --repo "$GITHUB_WORKSPACE/source" \
+            --evidence "$RUNNER_TEMP/p196-public-graph-probe-evidence" \
+            --manifest-sha256 93554892bccca39fd2f20523f4c44057c7e4f9f9d743ea7e81ff1156012de2f5
+
+      - name: Preserve complete graph, reports and failure streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-public-graph-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-public-graph-probe-evidence
+          if-no-files-found: warn
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 30
