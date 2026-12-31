@@ -5,6 +5,7 @@ are all retained by the already accepted4194-key forward invariant.
 This does not assert actual orbit membership or the N76 template-entry premise. -/
 namespace P196.Actual196NongrowthAdjacency.N76HeadInvariantLookup
 open Agent124.CodeCert
+open SevenColumn.Certificate
 set_option autoImplicit false
 set_option Elab.async false
 set_option maxRecDepth 100000

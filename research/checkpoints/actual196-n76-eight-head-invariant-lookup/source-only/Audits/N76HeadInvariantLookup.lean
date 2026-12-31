@@ -1,5 +1,6 @@
 import P196.Actual196NongrowthAdjacency.N76HeadInvariantLookup
 open Agent124.CodeCert
+open SevenColumn.Certificate
 set_option autoImplicit false
 set_option Elab.async false
 
