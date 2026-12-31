@@ -1,1 +1,0 @@
-const rows=[];for(let x=0;x<=18;x++)for(let a=0;a<=1;a++)for(let z=0;z<=1;z++)for(let y=0;y<=4;y++)if(a===Math.floor((x+1)/10)&&0===Math.floor((x+z)/10)&&y+10*a===2*x+1+z)rows.push({x,a,z,y});return {scope:"Original NgCell(x,1,0,y,a,z),y<=4 only; no orbit occurrence assertion.",rows,all_x_le_one:rows.every(r=>r.x<=1),native_actions:0};

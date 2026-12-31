@@ -1,3 +1,0 @@
-import P196.Actual196CommonHeadEighteenResidualRows
-#check @Actual196CommonHeadEighteenResidualRows.new_residual_rows
-#print axioms Actual196CommonHeadEighteenResidualRows.new_residual_rows

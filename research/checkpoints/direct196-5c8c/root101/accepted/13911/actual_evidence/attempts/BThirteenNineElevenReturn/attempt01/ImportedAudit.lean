@@ -1,3 +1,0 @@
-import P196.Direct196Overflow.BThirteenNineElevenReturn
-#print axioms Direct196Overflow.BThirteenNineElevenReturn.previous_thirteen_nine_eleven
-#print axioms Direct196Overflow.BThirteenNineElevenReturn.ThirteenNineElevenEarlierAt

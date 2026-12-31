@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8ThirdTwelveCertificate
-#check @Actual196SourceNineE8ThirdTwelveCertificate.third_twelve_bad_seven_certificate
-#print axioms Actual196SourceNineE8ThirdTwelveCertificate.third_twelve_bad_seven_certificate

@@ -1,4 +1,0 @@
-import P196.Direct196Overflow.BFourFourSelectedReturn
-#print axioms Direct196Overflow.BFourFourSelectedReturn.strengthen_same_four_four_return
-#print axioms Direct196Overflow.BFourFourSelectedReturn.previous_four_four_zero_or_two_selected
-#print axioms Direct196Overflow.BFourFourSelectedReturn.FourFourSelectedEarlierAt

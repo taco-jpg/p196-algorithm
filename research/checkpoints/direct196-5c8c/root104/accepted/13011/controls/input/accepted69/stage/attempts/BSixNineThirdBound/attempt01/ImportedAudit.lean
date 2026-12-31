@@ -1,2 +1,0 @@
-import P196.Direct196Overflow.BSixNineThirdBound
-#print axioms Direct196Overflow.BSixNineThirdBound.actual_six_nine_third_le_thirteen

@@ -1,3 +1,0 @@
-import P196.Actual196C2BOneJZeroFirstGrowingEighthScalar
-#check @Actual196C2BOneJZeroFirstGrowingEighthScalar.case_one_eighth_coupled_cases
-#print axioms Actual196C2BOneJZeroFirstGrowingEighthScalar.case_one_eighth_coupled_cases

@@ -1,4 +1,0 @@
-import P196.Direct196Overflow.BSixNineThirdImprovement
-#print axioms Direct196Overflow.BSixNineThirdImprovement.actual_seven_eleven_third_le_thirteen
-#print axioms Direct196Overflow.BSixNineThirdImprovement.actual_fifteen_three_nine_impossible
-#print axioms Direct196Overflow.BSixNineThirdImprovement.actual_six_nine_third_le_twelve

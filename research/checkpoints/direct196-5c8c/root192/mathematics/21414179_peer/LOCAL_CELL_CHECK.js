@@ -1,6 +1,0 @@
-"use strict";
-function cell(x,lo,hi,y,a,b){return x<=18&&a<=1&&b<=1&&a===Math.floor((x+lo)/10)&&hi===Math.floor((x+b)/10)&&y+10*(a+hi)===2*x+lo+b;}
-const rows=[];for(let c=0;c<2;c++)for(let a=0;a<2;a++)for(let x=0;x<=18;x++)for(let b=0;b<2;b++)for(let z=0;z<2;z++)if(cell(x,a,1,4+5*c,b,z))rows.push({c,a,x,b,z});
-const expected=[{c:0,a:0,x:12,b:1,z:0},{c:0,a:1,x:11,b:1,z:1},{c:1,a:0,x:9,b:0,z:1},{c:1,a:0,x:14,b:1,z:1},{c:1,a:1,x:14,b:1,z:0}];
-const check=(id,pass)=>({id,pass});const checks=[check("exact-five-sixth-profiles",JSON.stringify(rows)===JSON.stringify(expected)),check("branch0-formula",rows.filter(r=>r.c===0).every(r=>r.x===12-r.a&&r.b===1&&r.z===r.a)),check("branch1-formula",rows.filter(r=>r.c===1).every(r=>r.x===9+5*r.b&&r.a<=r.b&&r.z===1-r.a)),check("all-source-sixths-at-least-nine",rows.every(r=>r.x>=9)),check("own-width-5-8-fifth-reflection",Array.from({length:4},(_,i)=>i).every(i=>[1,7,7,8][i]<9)),check("own-width-6-9-sixth-reflection",rows.every(r=>[1,7,7,8].every(x=>x<r.x)))];
-return{schema:"p196.214149.independent-sixth-cell-check.v1",rows,checks,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,scope:"Only the new sixth local cell and literal width-reflection inequalities; no six-layer inverse replay, original graph or accepted proof execution, no actual occurrence claim."};

@@ -1,5 +1,0 @@
-import P196.DigitCarry.TerminalSurvivingGrowthReturn
-
-#print axioms DecimalTerminalSurvivingGrowthReturn.actual196_no_bad_second_prefix_late
-#print axioms DecimalTerminalSurvivingGrowthReturn.actual196_late_second_prefix_unique
-#print axioms DecimalTerminalSurvivingGrowthReturn.actual196_surviving_growth_two_earlier

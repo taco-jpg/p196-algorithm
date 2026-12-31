@@ -1,2 +1,0 @@
-import P196.Direct196Overflow.BTwelveFourTwoObstruction
-#print axioms Direct196Overflow.BTwelveFourTwoObstruction.actual_twelve_four_two_impossible

@@ -1,3 +1,0 @@
-import P196.Direct196Overflow.BFifthOneSixteenThirteenReturn
-#print axioms Direct196Overflow.BFifthOneSixteenThirteenReturn.strengthen_same_fifth_one
-#print axioms Direct196Overflow.BFifthOneSixteenThirteenReturn.FifthOneSixteenThirteenEarlierAt

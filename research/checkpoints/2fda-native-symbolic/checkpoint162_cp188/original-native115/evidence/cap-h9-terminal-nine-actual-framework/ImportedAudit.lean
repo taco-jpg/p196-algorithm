@@ -1,3 +1,0 @@
-import P196.C2NineAncestorActual
-#check @C2NineAncestorActual.nine_ancestor_dead_actual_impossible
-#print axioms C2NineAncestorActual.nine_ancestor_dead_actual_impossible

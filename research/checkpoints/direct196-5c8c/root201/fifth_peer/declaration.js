@@ -1,1 +1,0 @@
-function getDecl(s,n){const re=new RegExp("^(?:(?:private|protected|noncomputable)\\s+)?(?:theorem|def|abbrev)\\s+"+n+"\\b","m"),m=re.exec(s);if(!m)throw Error("missing "+n);const tail=s.slice(m.index),e=/\n(?:(?:private|protected|noncomputable)\s+)?(?:theorem|def|abbrev|lemma|macro|end|#print)\b/.exec(tail.slice(1));return e?tail.slice(0,e.index+1):tail;}

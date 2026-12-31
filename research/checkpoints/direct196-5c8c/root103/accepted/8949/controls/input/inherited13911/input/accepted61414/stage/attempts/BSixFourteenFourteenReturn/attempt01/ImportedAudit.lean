@@ -1,5 +1,0 @@
-import P196.Direct196Overflow.BSixFourteenFourteenReturn
-#print axioms Direct196Overflow.BSixFourteenFourteenReturn.previous_three_seven_seven
-#print axioms Direct196Overflow.BSixFourteenFourteenReturn.previous_six_fourteen_fourteen
-#print axioms Direct196Overflow.BSixFourteenFourteenReturn.ThreeSevenSevenEarlierAt
-#print axioms Direct196Overflow.BSixFourteenFourteenReturn.SixFourteenFourteenEarlierAt

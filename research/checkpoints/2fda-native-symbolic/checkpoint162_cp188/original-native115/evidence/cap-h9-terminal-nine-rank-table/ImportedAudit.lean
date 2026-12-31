@@ -1,3 +1,0 @@
-import P196.Actual196C2BOneHNineTerminalRankTable
-#check @Actual196C2BOneHNineTerminalRankTable.root_lookups
-#print axioms Actual196C2BOneHNineTerminalRankTable.root_lookups

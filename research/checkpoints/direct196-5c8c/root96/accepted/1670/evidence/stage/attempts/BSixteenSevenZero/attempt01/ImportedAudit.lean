@@ -1,6 +1,0 @@
-import P196.Direct196Overflow.BSixteenSevenZero
-#print axioms Direct196Overflow.BSixteenSevenZero.actual_two_zero_seventeen_impossible
-#print axioms Direct196Overflow.BSixteenSevenZero.actual_four_one_fifteen_impossible
-#print axioms Direct196Overflow.BSixteenSevenZero.actual_eight_three_ten_impossible
-#print axioms Direct196Overflow.BSixteenSevenZero.actual_sixteen_seven_zero_impossible
-#print axioms Direct196Overflow.BSixteenSevenZero.actual_sixteen_seven_family_first_bit_one

@@ -1,5 +1,0 @@
-import P196.Direct196Overflow.BSixTwoOneObstruction
-#print axioms Direct196Overflow.BSixTwoOneObstruction.actual_one_ten_nine_fourth_le_ten
-#print axioms Direct196Overflow.BSixTwoOneObstruction.actual_three_one_zero_fourth_le_two
-#print axioms Direct196Overflow.BSixTwoOneObstruction.actual_six_two_one_impossible
-#print axioms Direct196Overflow.BSixTwoOneObstruction.actual_twelve_four_three_impossible

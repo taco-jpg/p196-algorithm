@@ -1,5 +1,0 @@
-import P196.CarrySwitchLiteralCutoff
-
-#print axioms N152CarrySeparation.CarrySwitchLiteralCutoff.maximal_coordinate_cutoff
-
-#print axioms N152CarrySeparation.CarrySwitchLiteralCutoff.maximal_literal_cutoff

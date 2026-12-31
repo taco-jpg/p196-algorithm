@@ -1,7 +1,0 @@
-import P196.CarrySwitchOriginalBoundary
-
-#print axioms N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count
-
-#print axioms N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count_of_indexed_sum
-
-#print axioms N152CarrySeparation.CarrySwitchOriginalBoundary.eventual_original_boundary_count

@@ -1,7 +1,0 @@
-import P196.CarrySwitchOriginalRuns
-
-#print axioms N152CarrySeparation.CarrySwitchOriginalRuns.runCount_coefficientWord
-
-#print axioms N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_run_count
-
-#print axioms N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_reduced_runs

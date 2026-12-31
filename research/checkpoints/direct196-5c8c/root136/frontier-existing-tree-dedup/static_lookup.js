@@ -1,9 +1,0 @@
-function lookupFwd(D,queries,H,G){
- const identities=Object.entries(D).map(([file,v])=>({file,module:v.module,pin:v.source,exact:H.utf8(v.complete_source).length===v.source.bytes&&H.sha256(v.complete_source)===v.source.sha256&&G(v.complete_source)===v.source.blob}));
- const defs={};for(const v of Object.values(D))for(const m of v.complete_source.matchAll(/^def (fset|leaf\d+) : CodeTree := (.*)$/gm))defs[m[1]]=m[2];
- const parse=(s)=>{const ts=s.match(/\(|\)|\.node|\.empty|leaf\d+|\d+/g)||[];let i=0;function p(){const t=ts[i++];if(t===".empty")return null;if(/^leaf\d+$/.test(t||""))return{ref:t};if(t!=="("||ts[i++]!==".node")throw Error("Unexpected stored tree syntax");const key=Number(ts[i++]),rank=Number(ts[i++]),left=p(),right=p();if(ts[i++]!==")")throw Error("Missing parenthesis");return{key,rank,left,right};}const result=p();if(i!==ts.length)throw Error("Unconsumed stored tree syntax");return result;};
- const trees=Object.fromEntries(Object.entries(defs).map(([k,v])=>[k,parse(v)]));
- function contains(key){let n=trees.fset;const path=[];while(n){if(n.ref){path.push(n.ref);n=trees[n.ref];if(n===undefined)throw Error("Unresolved stored leaf");continue;}path.push(n.key);if(key===n.key)return{present:true,path};n=key<n.key?n.left:n.right;}return{present:false,path};}
- const rows=queries.map(head=>{const key=19**3+head[0]*19**2+head[1]*19+head[2];return{head,key,...contains(key)};});
- return{schema:"p196-existing-fwdw3-static-lookup-v1",source_identities:identities,all_source_identities_exact:identities.every(x=>x.exact),definition_count:Object.keys(defs).length,queries:rows,qualification:"Read-only lookup paths in the existing published data. No forward invariant recomputation, certificate replay, transition-table generation, native action or object acquisition. Membership is not actual orbit occurrence."};
-}

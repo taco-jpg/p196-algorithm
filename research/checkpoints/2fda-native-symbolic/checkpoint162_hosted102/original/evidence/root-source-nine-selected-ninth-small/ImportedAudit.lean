@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8SelectedNinthSmall
-#check @Actual196SourceNineE8SelectedNinthSmall.source_nine_selected_ninth_small
-#print axioms Actual196SourceNineE8SelectedNinthSmall.source_nine_selected_ninth_small

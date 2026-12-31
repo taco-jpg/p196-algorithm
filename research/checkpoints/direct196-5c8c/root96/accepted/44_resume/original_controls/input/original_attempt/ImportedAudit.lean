@@ -1,4 +1,0 @@
-import P196.Direct196Overflow.BFourFourZeroTwoReturn
-#print axioms Direct196Overflow.BFourFourZeroTwoReturn.actual_thirteen_zero_zero_impossible
-#print axioms Direct196Overflow.BFourFourZeroTwoReturn.previous_four_four_zero_or_two
-#print axioms Direct196Overflow.BFourFourZeroTwoReturn.FourFourEarlierAt

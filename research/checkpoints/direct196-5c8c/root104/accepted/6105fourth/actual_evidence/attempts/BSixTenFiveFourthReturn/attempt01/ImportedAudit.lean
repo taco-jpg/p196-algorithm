@@ -1,7 +1,0 @@
-import P196.Direct196Overflow.BSixTenFiveFourthReturn
-#print axioms Direct196Overflow.BSixTenFiveFourthReturn.refine_six_ten_five_fourth
-#print axioms Direct196Overflow.BSixTenFiveFourthReturn.previous_six_ten_five_fourth
-#print axioms Direct196Overflow.BSixTenFiveFourthReturn.refine_thirteen_zero_eleven_fourth
-#print axioms Direct196Overflow.BSixTenFiveFourthReturn.previous_thirteen_zero_eleven_fourth
-#print axioms Direct196Overflow.BSixTenFiveFourthReturn.SixTenFiveFourthAt
-#print axioms Direct196Overflow.BSixTenFiveFourthReturn.ThirteenZeroElevenFourthAt

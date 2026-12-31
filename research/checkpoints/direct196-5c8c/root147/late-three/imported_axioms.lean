@@ -1,3 +1,0 @@
-import P196.Direct196Overflow.BSixteenEightFourZeroLateThreeCases
-#print axioms Direct196Overflow.BSixteenEightFourZeroLateThreeCases.actual_sixteen_eight_four_zero_late_three_cases
-#print axioms Direct196Overflow.BSixteenEightFourZeroLateThreeCases.LateThreeCaseLowBranchAt

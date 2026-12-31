@@ -1,3 +1,0 @@
-import P196.Direct196Overflow.BThirteenFiveNineFifteenFirstBit
-#print axioms Direct196Overflow.BThirteenFiveNineFifteenFirstBit.actual196_no_low_one_sixth_late
-#print axioms Direct196Overflow.BThirteenFiveNineFifteenFirstBit.previous_thirteen_five_nine_fifteen_first_bit
