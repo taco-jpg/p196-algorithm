@@ -1,0 +1,117 @@
+import P196.OriginalArithmeticGuard.Product
+
+/-!
+Incomplete source-only checkpoint of a current-Bad complement monitor.
+The representation lemma and finite machine definitions are saved here.
+Exact machine acceptance remains a pending proof; no closure is claimed.
+-/
+namespace P196.OriginalArithmeticGuard.CurrentBadComplement
+
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard
+open FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private def AllLow (xs : List Nat) : Prop :=
+  ∀ q ∈ xs, q ≤ 9
+
+private def AllZeroEleven (xs : List Nat) : Prop :=
+  ∀ q ∈ xs, q = 0 ∨ q = 11
+
+private instance low_decidable (xs : List Nat) : Decidable (AllLow xs) := by
+  unfold AllLow
+  infer_instance
+
+private instance zeroEleven_decidable (xs : List Nat) :
+    Decidable (AllZeroEleven xs) := by
+  unfold AllZeroEleven
+  infer_instance
+
+private theorem bounded_getD_iff (xs : List Nat) (P : Nat → Prop) :
+    (∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔
+      ∀ q ∈ xs, P q := by
+  induction xs with
+  | nil => simp
+  | cons a xs ih =>
+      constructor
+      · intro h q hq
+        rcases List.mem_cons.mp hq with hq | hq
+        · subst q
+          exact h 0 (by simp)
+        · apply ih.mp ?_ q hq
+          intro i hi
+          exact h (i + 1) (by simpa only [List.length_cons] using Nat.succ_lt_succ hi)
+      · intro h i hi
+        cases i with
+        | zero => exact h a (List.mem_cons_self)
+        | succ i =>
+            have ht : ∀ q ∈ xs, P q := by
+              intro q hq
+              exact h q (List.mem_cons_of_mem a hq)
+            exact ih.mpr ht i (by simpa only [List.length_cons] using hi)
+
+private theorem fin_getD_iff (xs : List Nat) (P : Nat → Prop) :
+    (∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔
+      ∀ q ∈ xs, P q := by
+  constructor
+  · intro h
+    apply (bounded_getD_iff xs P).mp
+    intro i hi
+    exact h ⟨i, hi⟩
+  · intro h i
+    exact (bounded_getD_iff xs P).mpr h i.val i.isLt
+
+private theorem folded_all_iff (w : Word) (P : Nat → Prop) :
+    (∀ i : Fin (width w), P (columns w i.val)) ↔
+      (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q) := by
+  change (∀ i : Fin (fullCoefficients w).length,
+    P ((fullCoefficients w).getD i.val 0)) ↔ _
+  rw [fin_getD_iff]
+  have hlogic :
+      (∀ q, (q ∈ w.pairs ∨ q ∈ w.center.toList ∨ q ∈ w.pairs) → P q) ↔
+        (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q) := by
+    constructor
+    · intro h
+      exact ⟨fun q hq => h q (Or.inl hq),
+        fun q hq => h q (Or.inr (Or.inl hq))⟩
+    · intro h q hq
+      rcases hq with hq | hq | hq
+      · exact h.1 q hq
+      · exact h.2 q hq
+      · exact h.1 q hq
+  simpa only [fullCoefficients, List.mem_append, List.mem_reverse, or_assoc] using hlogic
+
+private def lowDFA : DFA 2 where
+  positive := by decide
+  step s q := if s = 0 ∧ q ≤ 9 then 0 else 1
+  final s c := decide (s = 0 ∧ AllLow c.toList)
+
+private def elevenDFA : DFA 3 where
+  positive := by decide
+  step s q :=
+    if s = 0 then (if q = 11 then 1 else 2)
+    else if s = 1 ∧ (q = 0 ∨ q = 11) then 1 else 2
+  final s c :=
+    decide ((s = 0 ∧ c = some 11) ∨ (s = 1 ∧ AllZeroEleven c.toList))
+
+/-- Proposed six-state current-word monitor; acceptance theorem is not yet attached. -/
+def noBadDFA : DFA 6 :=
+  combine lowDFA elevenDFA (fun a b => !(a || b))
+
+theorem finiteBad_iff_badWord (w : Word) :
+    FiniteBad w ↔ BadWord (width w) (columns w) := by
+  constructor
+  · exact finiteBad_sound
+  · intro h
+    rcases h with h | ⟨hhead, h⟩
+    · exact Or.inl (fun i => h i.val i.isLt)
+    · exact Or.inr ⟨hhead, fun i => h i.val i.isLt⟩
+
+#print axioms finiteBad_iff_badWord
+
+end P196.OriginalArithmeticGuard.CurrentBadComplement

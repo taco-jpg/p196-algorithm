@@ -1,0 +1,137 @@
+import P196.OriginalArithmeticGuard.NearFullEntry
+
+/-!
+Source-only intrinsic predecessor restriction. This draft is separate from
+the native verification controls and has not been compiled.
+-/
+namespace P196.OriginalArithmeticGuard.OddCollarPredecessor
+
+open DecimalDigits FoldedDecimal
+open P196.OriginalArithmeticGuard.NearFullEntry
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1200000
+
+/-- The actual center carry and center coefficient of a flat odd predecessor
+are constrained by the SAME next center. No orbit or finite-search premise
+is used. -/
+theorem flat_center_predecessor (q : Nat → Nat) (m : Nat)
+    (ha : Admissible (2 * m + 1) q)
+    (hF : carry q (2 * m + 1) = 0)
+    (hLow : 10 ≤ nextColumns q (2 * m + 1) m)
+    (hHigh : nextColumns q (2 * m + 1) m ≤ 18) :
+    (nextColumns q (2 * m + 1) m = 10 ∧
+      carry q m = 1 ∧ (q m = 4 ∨ q m = 14)) ∨
+    (nextColumns q (2 * m + 1) m = 12 ∧
+      carry q m = 0 ∧ (q m = 6 ∨ q m = 16)) ∨
+    (nextColumns q (2 * m + 1) m = 14 ∧
+      carry q m = 1 ∧ (q m = 6 ∨ q m = 16)) ∨
+    (nextColumns q (2 * m + 1) m = 16 ∧
+      carry q m = 0 ∧ (q m = 8 ∨ q m = 18)) ∨
+    (nextColumns q (2 * m + 1) m = 18 ∧
+      carry q m = 1 ∧ (q m = 8 ∨ q m = 18)) := by
+  have he := odd_center_no_overflow q m hF
+  have hq := ha.2.2.1 m (by omega)
+  have hp := ha.2.2.2.2 m (by omega) (by omega)
+  have hb := carry_bounded q (2 * m + 1) ha.2.2.1 m (by omega)
+  omega
+
+
+/-- A flat output 9 forces complementary incoming carries and one of three
+actual predecessor coefficients. -/
+theorem flat_nine_predecessor (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hF : carry q L = 0) (hi : i < L)
+    (hNine : nextColumns q L i = 9) :
+    (q i = 4 ∨ q i = 9 ∨ q i = 14) ∧
+      carry q i + carry q (L - 1 - i) = 1 := by
+  have hq := ha.2.2.1 i hi
+  have hl := carry_bounded q L ha.2.2.1 i (by omega)
+  have hr := carry_bounded q L ha.2.2.1 (L - 1 - i) (by omega)
+  have he := folded_emission_no_overflow q L i hi ha.2.2.2.1 hF
+  omega
+
+/-- An actual flat output at most 8 excludes the carry-mismatch boundary.
+The exact balance retains both physical incoming carries. -/
+theorem flat_low_predecessor (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hF : carry q L = 0) (hi : i < L)
+    (hLow : nextColumns q L i ≤ 8) :
+    carry q (i + 1) = carry q (L - i) ∧
+    nextColumns q L i + 20 * carry q (i + 1) =
+      2 * q i + carry q i + carry q (L - 1 - i) ∧
+    ((carry q (i + 1) = 0 ∧ q i ≤ 4) ∨
+      (carry q (i + 1) = 1 ∧ 9 ≤ q i ∧ q i ≤ 14)) := by
+  have hq := ha.2.2.1 i hi
+  have hl := carry_bounded q L ha.2.2.1 i (by omega)
+  have hr := carry_bounded q L ha.2.2.1 (L - 1 - i) (by omega)
+  have he := folded_emission_no_overflow q L i hi ha.2.2.2.1 hF
+  have hLeft := column_equation q i
+  have hRight := column_equation q (L - 1 - i)
+  simp only [output] at hLeft hRight
+  rw [show (L - 1 - i) + 1 = L - i by omega,
+    ← ha.2.2.2.1 i hi] at hRight
+  have hSame : carry q (i + 1) = carry q (L - i) := by omega
+  refine ⟨hSame, ?_, ?_⟩ <;> omega
+
+/-- The inner collar pair relates the SAME two center-adjacent cuts. -/
+theorem flat_inner_predecessor (q : Nat → Nat) (m : Nat)
+    (hm : 1 ≤ m) (ha : Admissible (2 * m + 1) q)
+    (hF : carry q (2 * m + 1) = 0)
+    (hInner : nextColumns q (2 * m + 1) (m - 1) ≤ 8) :
+    carry q m = carry q (m + 2) ∧
+    nextColumns q (2 * m + 1) (m - 1) + 20 * carry q m =
+      2 * q (m - 1) + carry q (m - 1) + carry q (m + 1) ∧
+    ((carry q m = 0 ∧ q (m - 1) ≤ 4) ∨
+      (carry q m = 1 ∧ 9 ≤ q (m - 1) ∧ q (m - 1) ≤ 14)) := by
+  have h := flat_low_predecessor q (2 * m + 1) (m - 1)
+    ha hF (by omega) hInner
+  simpa only [show m - 1 + 1 = m by omega,
+    show 2 * m + 1 - (m - 1) = m + 2 by omega,
+    show 2 * m + 1 - 1 - (m - 1) = m + 1 by omega] using h
+
+/-- The last actual 9 of the stock fixes the complement of the old center
+carry; it is not an independently selected transition witness. -/
+theorem flat_last_stock_predecessor (q : Nat → Nat) (m : Nat)
+    (hm : 2 ≤ m) (ha : Admissible (2 * m + 1) q)
+    (hF : carry q (2 * m + 1) = 0)
+    (hInner : nextColumns q (2 * m + 1) (m - 1) ≤ 8)
+    (hLast : nextColumns q (2 * m + 1) (m - 2) = 9) :
+    (q (m - 2) = 4 ∨ q (m - 2) = 9 ∨ q (m - 2) = 14) ∧
+      carry q (m - 2) + carry q m = 1 := by
+  have hNine := flat_nine_predecessor q (2 * m + 1) (m - 2)
+    ha hF (by omega) hLast
+  rw [show 2 * m + 1 - 1 - (m - 2) = m + 2 by omega] at hNine
+  have hInnerCut := (flat_inner_predecessor q m (by omega) ha hF hInner).1
+  exact ⟨hNine.1, by omega⟩
+
+/-- The five possible next centers select the earlier physical cut two
+positions before the center, using the same last-stock and inner equations. -/
+theorem flat_center_last_stock_cut (q : Nat → Nat) (m : Nat)
+    (hm : 2 ≤ m) (ha : Admissible (2 * m + 1) q)
+    (hF : carry q (2 * m + 1) = 0)
+    (hLow : 10 ≤ nextColumns q (2 * m + 1) m)
+    (hHigh : nextColumns q (2 * m + 1) m ≤ 18)
+    (hInner : nextColumns q (2 * m + 1) (m - 1) ≤ 8)
+    (hLast : nextColumns q (2 * m + 1) (m - 2) = 9) :
+    ((nextColumns q (2 * m + 1) m = 10 ∨
+       nextColumns q (2 * m + 1) m = 14 ∨
+       nextColumns q (2 * m + 1) m = 18) ∧
+      carry q m = 1 ∧ carry q (m - 2) = 0 ∧
+      9 ≤ q (m - 1) ∧ q (m - 1) ≤ 14) ∨
+    ((nextColumns q (2 * m + 1) m = 12 ∨
+       nextColumns q (2 * m + 1) m = 16) ∧
+      carry q m = 0 ∧ carry q (m - 2) = 1 ∧
+      q (m - 1) ≤ 4) := by
+  have hCenter := flat_center_predecessor q m ha hF hLow hHigh
+  have hCut := (flat_last_stock_predecessor q m hm ha hF hInner hLast).2
+  have hInnerBounds := (flat_inner_predecessor q m (by omega) ha hF hInner).2.2
+  omega
+
+#print axioms flat_center_predecessor
+#print axioms flat_nine_predecessor
+#print axioms flat_low_predecessor
+#print axioms flat_inner_predecessor
+#print axioms flat_last_stock_predecessor
+#print axioms flat_center_last_stock_cut
+
+end P196.OriginalArithmeticGuard.OddCollarPredecessor

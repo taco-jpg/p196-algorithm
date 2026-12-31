@@ -29,17 +29,17 @@ private theorem upper_zero_stock_recorded (a b c : Nat)
   rcases hc with ⟨hs, rfl⟩ | ⟨hs, rfl⟩ | ⟨hs, rfl⟩
   · have ha' : a = 6 ∨ a = 7 ∨ a = 8 ∨ a = 9 := by omega
     rcases ha' with rfl | rfl | rfl | rfl
-    · exact ⟨12, by decide⟩
-    · exact ⟨5, by decide⟩
-    · exact ⟨10, by decide⟩
-    · exact ⟨18, by decide⟩
+    · exact ⟨12, by unfold RecordedHit; decide⟩
+    · exact ⟨5, by unfold RecordedHit; decide⟩
+    · exact ⟨10, by unfold RecordedHit; decide⟩
+    · exact ⟨18, by unfold RecordedHit; decide⟩
   · have ha' : a = 8 ∨ a = 9 := by omega
     rcases ha' with rfl | rfl
-    · exact ⟨16, by decide⟩
-    · exact ⟨26, by decide⟩
+    · exact ⟨16, by unfold RecordedHit; decide⟩
+    · exact ⟨26, by unfold RecordedHit; decide⟩
   · have ha' : a = 9 := by omega
     subst a
-    exact ⟨7, by decide⟩
+    exact ⟨7, by unfold RecordedHit; decide⟩
 
 private theorem provenance_terminal_accepted {N : Nat}
     (M : DFA N) (hc : Closed M) (v : Word) (m : Nat) (w : Word)
@@ -88,7 +88,7 @@ theorem provenance_special_five_pairs_flat {N : Nat} (M : DFA N)
         (nextColumns (columns w) (width w) 5 / 2) 1)) at he
     rw [hhead, hcenter] at he
     have hbad := after_two_rejected M hc hs
-      (by decide : RecordedHit 9 5 1 11)
+      (by unfold RecordedHit; decide : RecordedHit 9 5 1 11)
     have hav := provenance_terminal_accepted M hc v 5 w old
     exact False.elim (hbad (by rw [← he]; exact hav))
 
