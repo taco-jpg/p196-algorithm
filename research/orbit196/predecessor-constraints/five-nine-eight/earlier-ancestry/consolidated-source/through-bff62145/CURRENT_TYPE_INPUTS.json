@@ -1,0 +1,615 @@
+{
+  "schema": "P196_CONSOLIDATED_EARLIER_PREFIX_COMPLETE_TYPE_INPUTS_V1",
+  "source": {
+    "bytes": 53147,
+    "sha256": "c2cd9bbbd9bd676adb107dda1460d8763c313f9653a6bb011ec2dd5948725892",
+    "git_blob_sha1": "9bed778195e3a325529753e5e6b6befd93d801b8",
+    "mode": "100644"
+  },
+  "audit": {
+    "bytes": 19580,
+    "sha256": "8df851d58cc7ecb98df582afec311ddbdf3bd8b22b156f555c1e3895de230e3b",
+    "git_blob_sha1": "d354fda1527dc011a8c8432de793a493b8e8661c",
+    "mode": "100644"
+  },
+  "module": "Actual196FiveNineEightEarlierHeadRefinementCore",
+  "reader": "function makeTypeReader(){\n const prec={\"↔\":20,\"→\":25,\"∨\":30,\"∧\":35,\"=\":50,\"≠\":50,\"≤\":50,\"<\":50,\"≥\":50,\">\":50,\"+\":65,\"-\":65,\"*\":70,\"/\":70,\"%\":70};\n const right=new Set([\"↔\",\"→\",\"∨\",\"∧\"]);\n function strip(s){let o=\"\",i=0,d=0;while(i<s.length){if(s.slice(i,i+2)===\"/-\"){d++;i+=2;continue;}if(d&&s.slice(i,i+2)===\"-/\"){d--;i+=2;continue;}if(d){o+=s[i]===\"\\n\"?\"\\n\":\" \";i++;continue;}if(s.slice(i,i+2)===\"--\"){while(i<s.length&&s[i]!==\"\\n\"){o+=\" \";i++;}continue;}o+=s[i++];}if(d)throw Error(\"comment\");return o;}\n function tokenize(s){let out=[],pos=0;const r=/\\s+|:=|[A-Za-z_][A-Za-z0-9_'.]*|\\d+|[(){}[\\],;:∀∃↔→∨∧=≠≤<≥>+\\-*\\/%]/gy;while(pos<s.length){r.lastIndex=pos;let m=r.exec(s);if(!m)throw Error(\"token \"+s.slice(pos,pos+40));pos=r.lastIndex;if(!/^\\s+$/.test(m[0]))out.push(m[0]);}return out;}\n function parse(text){\n  let s=strip(text).trim(),lets=[];while(s.startsWith(\"let \")){let m=s.match(/^let\\s+([A-Za-z_][A-Za-z0-9_']*)\\s*:=\\s*([^\\n]+)\\n/);if(!m)throw Error(\"let\");lets.push([m[1],parse(m[2])]);s=s.slice(m[0].length).trimStart();}\n  let ts=tokenize(s),p=0;const peek=()=>ts[p],take=x=>{if(ts[p++]!==x)throw Error(\"expected \"+x+\" \"+p);};\n  function starts(t){return t===\"(\"||t===\"∀\"||t===\"∃\"||/^[A-Za-z_0-9]/.test(t||\"\");}\n  function atom(){let t=ts[p++];if(t===\"(\"){let a=expr(0);take(\")\");return a;}if(t===\"∀\"||t===\"∃\"){let ns=[];while(peek()!==\",\"&&peek()!==\":\"){if(!/^[A-Za-z_]/.test(peek()||\"\"))throw Error(\"binder\");ns.push(ts[p++]);}let ty=null;if(peek()===\":\"){p++;ty=expr(0);}take(\",\");let b=expr(0);for(let k=ns.length-1;k>=0;k--)b=[\"bind\",t,ns[k],ty,b];return b;}if(/^\\d+$/.test(t||\"\"))return[\"num\",t];if(/^[A-Za-z_][A-Za-z0-9_'.]*$/.test(t||\"\"))return[\"id\",t];throw Error(\"atom \"+t);}\n  function expr(min){let a=atom();while(p<ts.length){let op=peek();if(starts(op)&&90>=min){a=[\"app\",a,expr(91)];continue;}let bp=prec[op];if(bp===undefined||bp<min)break;p++;a=[\"op\",op,a,expr(bp+(right.has(op)?0:1))];}return a;}\n  let a=expr(0);if(p!==ts.length)throw Error(\"unconsumed \"+ts.slice(p,p+8));for(let k=lets.length-1;k>=0;k--)a=[\"let\",lets[k][0],lets[k][1],a];return a;\n }\n function declaration(text,name){\n  let c=strip(text),m=new RegExp(\"^(?:private )?(theorem|def)\\\\s+\"+name+\"\\\\b\",\"m\").exec(c);if(!m)throw Error(\"missing \"+name);\n  let p=m.index+m[0].length,groups=[];const ws=()=>{while(/\\s/.test(c[p]||\"\"))p++;};ws();\n  while(c[p]===\"(\"){let begin=++p,d=1;while(d&&p<c.length){if(c[p]===\"(\")d++;if(c[p]===\")\")d--;p++;}if(d)throw Error(\"group\");let g=c.slice(begin,p-1),q=0,depth=0;for(;q<g.length;q++){if(g[q]===\"(\")depth++;if(g[q]===\")\")depth--;if(g[q]===\":\"&&!depth)break;}if(q===g.length)throw Error(\"type\");let ty=g.slice(q+1).trim();for(let n of g.slice(0,q).trim().split(/\\s+/))groups.push({name:n,type:ty,ast:parse(ty)});ws();}\n  if(c[p++]!==\":\")throw Error(\"result\");let begin=p,d=0;while(p<c.length){if(c[p]===\"(\")d++;if(c[p]===\")\")d--;if(!d&&c.slice(p,p+2)===\":=\"&&!/\\blet\\s+\\w+\\s*$/.test(c.slice(begin,p)))break;p++;}if(p===c.length)throw Error(\"body\");let result=c.slice(begin,p).trim(),rest=c.slice(p+2),next=/\\n(?=(?:private )?(?:theorem|def)\\s|#check |#print |end )/m.exec(rest);\n  return{name,kind:m[1],groups,result,resultAst:parse(result),body:rest.slice(0,next?next.index:rest.length).trim(),header:c.slice(m.index,p)};\n }\n function normalizer(defs){\n  let fresh=0;\n  function norm(a,env=new Map()){let k=a[0];if(k===\"id\")return env.has(a[1])?env.get(a[1]):[\"free\",a[1]];if(k===\"num\")return a;if(k===\"let\"){let e=new Map(env);e.set(a[1],norm(a[2],env));return norm(a[3],e);}if(k===\"bind\"){let id=fresh++,ty=a[3]===null?null:norm(a[3],env),e=new Map(env);e.set(a[2],[\"bound\",id]);return[\"bind\",a[1],id,ty,norm(a[4],e)];}if(k===\"op\")return[\"op\",a[1],norm(a[2],env),norm(a[3],env)];if(k===\"app\"){let args=[],h=a;while(h[0]===\"app\"){args.unshift(h[2]);h=h[1];}let f=norm(h,env);args=args.map(x=>norm(x,env));if(f[0]===\"free\"&&defs[f[1]]){let d=defs[f[1]],e=new Map();if(args.length<d.params.length)throw Error(\"partial \"+f[1]);d.params.forEach((n,i)=>e.set(n,args[i]));f=norm(d.ast,e);args=args.slice(d.params.length);}return args.reduce((x,y)=>[\"app\",x,y],f);}throw Error(\"AST \"+k);}\n  function canon(a,stack=[]){if(a[0]===\"bound\"){let p=stack.lastIndexOf(a[1]);if(p<0)throw Error(\"escaped bound\");return[\"bound\",stack.length-1-p];}if(a[0]===\"bind\")return[\"bind\",a[1],a[3]===null?null:canon(a[3],stack),canon(a[4],[...stack,a[2]])];return a.map(x=>Array.isArray(x)?canon(x,stack):x);}\n  return a=>canon(norm(a));\n }\n function defFrom(text,name){let d=declaration(text,name);if(d.kind!==\"def\")throw Error(\"not def\");return{params:d.groups.map(g=>g.name),ast:parse(d.body),raw:d};}\n return{strip,parse,declaration,normalizer,defFrom};\n}",
+  "list_adapter": "function expandListLiterals(text) {\n function scan(s) {\n  let out=\"\";\n  for(let i=0;i<s.length;i++){\n   if(s[i]!==\"[\"){out+=s[i];continue;}\n   let depth=1,j=i+1;\n   for(;j<s.length&&depth;j++){if(s[j]===\"[\")depth++;if(s[j]===\"]\")depth--;}\n   if(depth)throw Error(\"Unclosed list literal\");\n   const inner=s.slice(i+1,j-1),parts=[];let level=0,start=0;\n   for(let k=0;k<inner.length;k++){\n    if(\"([\".includes(inner[k]))level++;\n    if(\")]\".includes(inner[k]))level--;\n    if(inner[k]===\",\"&&level===0){parts.push(inner.slice(start,k).trim());start=k+1;}\n   }\n   if(inner.trim())parts.push(inner.slice(start).trim());\n   if(parts.some(p=>!p))throw Error(\"Empty list element\");\n   let term=\"List.nil\";\n   for(let k=parts.length-1;k>=0;k--)term=\"(List.cons (\"+scan(parts[k])+\") \"+term+\")\";\n   out+=term;i=j-1;\n  }\n  return out;\n }\n return scan(text);\n}",
+  "renderer": "function render(ast,stack=[]){\n const k=ast[0];\n if(k===\"free\"||k===\"num\")return ast[1];\n if(k===\"bound\"){const name=stack[stack.length-1-ast[1]];if(name===undefined)throw Error(\"Escaped bound\");return name;}\n if(k===\"app\")return \"(\"+render(ast[1],stack)+\" \"+render(ast[2],stack)+\")\";\n if(k===\"op\")return \"(\"+render(ast[2],stack)+\" \"+ast[1]+\" \"+render(ast[3],stack)+\")\";\n if(k===\"bind\"){\n  const name=\"_literal\"+counter.next++;\n  const binder=ast[2]===null?name:name+\" : \"+render(ast[2],stack);\n  return \"(\"+ast[1]+\" \"+binder+\", \"+render(ast[3],[...stack,name])+\")\";\n }\n throw Error(\"Unsupported AST \"+k);\n}",
+  "definitions": {
+    "Canonical": {
+      "params": [
+        "n",
+        "d",
+        "L"
+      ],
+      "ast": [
+        "op",
+        "∧",
+        [
+          "op",
+          "<",
+          [
+            "num",
+            "0"
+          ],
+          [
+            "id",
+            "L"
+          ]
+        ],
+        [
+          "op",
+          "∧",
+          [
+            "bind",
+            "∀",
+            "i",
+            null,
+            [
+              "op",
+              "→",
+              [
+                "op",
+                "<",
+                [
+                  "id",
+                  "i"
+                ],
+                [
+                  "id",
+                  "L"
+                ]
+              ],
+              [
+                "op",
+                "≤",
+                [
+                  "app",
+                  [
+                    "id",
+                    "d"
+                  ],
+                  [
+                    "id",
+                    "i"
+                  ]
+                ],
+                [
+                  "num",
+                  "9"
+                ]
+              ]
+            ]
+          ],
+          [
+            "op",
+            "∧",
+            [
+              "op",
+              "<",
+              [
+                "num",
+                "0"
+              ],
+              [
+                "app",
+                [
+                  "id",
+                  "d"
+                ],
+                [
+                  "op",
+                  "-",
+                  [
+                    "id",
+                    "L"
+                  ],
+                  [
+                    "num",
+                    "1"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "op",
+              "=",
+              [
+                "app",
+                [
+                  "app",
+                  [
+                    "id",
+                    "value"
+                  ],
+                  [
+                    "id",
+                    "d"
+                  ]
+                ],
+                [
+                  "id",
+                  "L"
+                ]
+              ],
+              [
+                "id",
+                "n"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "raw": {
+        "name": "Canonical",
+        "kind": "def",
+        "groups": [
+          {
+            "name": "n",
+            "type": "Nat",
+            "ast": [
+              "id",
+              "Nat"
+            ]
+          },
+          {
+            "name": "d",
+            "type": "Nat → Nat",
+            "ast": [
+              "op",
+              "→",
+              [
+                "id",
+                "Nat"
+              ],
+              [
+                "id",
+                "Nat"
+              ]
+            ]
+          },
+          {
+            "name": "L",
+            "type": "Nat",
+            "ast": [
+              "id",
+              "Nat"
+            ]
+          }
+        ],
+        "result": "Prop",
+        "resultAst": [
+          "id",
+          "Prop"
+        ],
+        "body": "0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n",
+        "header": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop "
+      }
+    }
+  },
+  "utility_origin": {
+    "bytes": 21805,
+    "sha256": "1f7acb48dee73bdc44b732ef7ec71f59ecedc2a31e21abc9925d9cef2cdeb4a4",
+    "git_blob_sha1": "16638c854ef3d4d5c9d8e02235b3ad76229bf4ff",
+    "mode": "100644"
+  },
+  "defining_Canonical": {
+    "bytes": 218799,
+    "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+    "git_blob_sha1": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "mode": "100644"
+  },
+  "source_namespaces": [
+    "P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinement",
+    "P196.Direct196Nongrowth.FiveNineEightOneSixColumnAncestry",
+    "P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusions"
+  ],
+  "audit_namespaces": [
+    "P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinementLiteralAudit",
+    "P196.Direct196Nongrowth.FiveNineEightOneSixColumnAncestryLiteralAudit",
+    "P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusionsLiteralAudit"
+  ],
+  "endpoints": [
+    {
+      "name": "actual_eleven_seven_seven_two_impossible",
+      "literal": "actual_eleven_seven_seven_two_impossible_literal",
+      "arity": 6,
+      "literal_arity": 6,
+      "source_type": {
+        "inputs": [
+          {
+            "name": "t",
+            "type": "Nat"
+          },
+          {
+            "name": "L",
+            "type": "Nat"
+          },
+          {
+            "name": "d",
+            "type": "Nat → Nat"
+          },
+          {
+            "name": "hL",
+            "type": "5≤L"
+          },
+          {
+            "name": "hd",
+            "type": "Canonical (orbit 196 t) d L"
+          },
+          {
+            "name": "hp",
+            "type": "wordPrefix (columnSum d L) 4=(List.cons (11) (List.cons (7) (List.cons (7) (List.cons (2) List.nil))))"
+          }
+        ],
+        "result": "False"
+      },
+      "normalized_complete_type_computed_pin": {
+        "bytes": 960,
+        "sha256": "1506aade6827259ee13ebc2693573ba4e6ab3a91e2133a134483800155200bd9",
+        "git_blob_sha1": "fb9b5e9abdf7e2f5100470f3b5613eb0e519ece4",
+        "mode": "100644"
+      },
+      "complete_literal_equal": true,
+      "canonical_expansions": 1
+    },
+    {
+      "name": "actual_five_nine_eight_same_earlier_head_restriction",
+      "literal": "actual_five_nine_eight_same_earlier_head_restriction_literal",
+      "arity": 10,
+      "literal_arity": 10,
+      "source_type": {
+        "inputs": [
+          {
+            "name": "t",
+            "type": "Nat"
+          },
+          {
+            "name": "L",
+            "type": "Nat"
+          },
+          {
+            "name": "a",
+            "type": "Nat"
+          },
+          {
+            "name": "z",
+            "type": "Nat"
+          },
+          {
+            "name": "d",
+            "type": "Nat → Nat"
+          },
+          {
+            "name": "hL",
+            "type": "7≤L"
+          },
+          {
+            "name": "ha",
+            "type": "a≤1"
+          },
+          {
+            "name": "hz",
+            "type": "z≤1"
+          },
+          {
+            "name": "hd",
+            "type": "Canonical (orbit 196 t) d L"
+          },
+          {
+            "name": "hp",
+            "type": "wordPrefix (columnSum d L) 6=(List.cons (5) (List.cons (9) (List.cons (8) (List.cons (9+5*a) (List.cons (14-a) (List.cons (10*a+5*z) List.nil))))))"
+          }
+        ],
+        "result": "2≤t ∧ a+z≤1 ∧\n    ∃ e : Nat → Nat, ∃ f : Nat → Nat,\n      Canonical (orbit 196 (t-1)) e L ∧\n      carry (columnSum e L) L=0 ∧\n      (∀ j, j<L → nextColumns (columnSum e L) L j=columnSum d L j) ∧\n      NoOverflow (List.cons (5) (List.cons (9) (List.cons (8) (List.cons (9+5*a) (List.cons (14-a) (List.cons (10*a+5*z) List.nil))))))\n        (wordPrefix (columnSum e L) 6) 0 0 ∧\n      Canonical (orbit 196 (t-2)) f (L-1) ∧\n      carry (columnSum f (L-1)) (L-1)=1 ∧\n      (∀ j, j<L → nextColumns (columnSum f (L-1)) (L-1) j=columnSum e L j) ∧\n      ((a=0 ∧ wordPrefix (columnSum e L) 6=(List.cons (2) (List.cons (9) (List.cons (14) (List.cons (9) (List.cons (6) (List.cons (10+2*z) List.nil))))))) ∨\n       (a=1 ∧ z=0 ∧ wordPrefix (columnSum e L) 6=(List.cons (2) (List.cons (9) (List.cons (14) (List.cons (6) (List.cons (16) (List.cons (14) List.nil)))))))) ∧\n      wordPrefix (columnSum f (L-1)) 2=(List.cons (11) (List.cons (7) List.nil)) ∧\n      (columnSum f (L-1) 2=16 ∨ columnSum f (L-1) 3=11)"
+      },
+      "normalized_complete_type_computed_pin": {
+        "bytes": 5864,
+        "sha256": "66926acdf7eb1d5c133d2214a6916186c77cccf9170369ad595b886dd922e194",
+        "git_blob_sha1": "7b11855e8ce3fe55c3d835ba1d30e189bb4d2bc8",
+        "mode": "100644"
+      },
+      "complete_literal_equal": true,
+      "canonical_expansions": 3
+    },
+    {
+      "name": "actual_five_nine_eight_same_exact_earlier_prefix",
+      "literal": "actual_five_nine_eight_same_exact_earlier_prefix_literal",
+      "arity": 10,
+      "literal_arity": 10,
+      "source_type": {
+        "inputs": [
+          {
+            "name": "t",
+            "type": "Nat"
+          },
+          {
+            "name": "L",
+            "type": "Nat"
+          },
+          {
+            "name": "a",
+            "type": "Nat"
+          },
+          {
+            "name": "z",
+            "type": "Nat"
+          },
+          {
+            "name": "d",
+            "type": "Nat → Nat"
+          },
+          {
+            "name": "hL",
+            "type": "7≤L"
+          },
+          {
+            "name": "ha",
+            "type": "a≤1"
+          },
+          {
+            "name": "hz",
+            "type": "z≤1"
+          },
+          {
+            "name": "hd",
+            "type": "Canonical (orbit 196 t) d L"
+          },
+          {
+            "name": "hp",
+            "type": "wordPrefix (columnSum d L) 6=(List.cons (5) (List.cons (9) (List.cons (8) (List.cons (9+5*a) (List.cons (14-a) (List.cons (10*a+5*z) List.nil))))))"
+          }
+        ],
+        "result": "2≤t ∧ a+z≤1 ∧\n    ∃ e : Nat → Nat, ∃ f : Nat → Nat,\n      Canonical (orbit 196 (t-1)) e L ∧\n      carry (columnSum e L) L=0 ∧\n      (∀ j, j<L → nextColumns (columnSum e L) L j=columnSum d L j) ∧\n      NoOverflow (List.cons (5) (List.cons (9) (List.cons (8) (List.cons (9+5*a) (List.cons (14-a) (List.cons (10*a+5*z) List.nil))))))\n        (wordPrefix (columnSum e L) 6) 0 0 ∧\n      Canonical (orbit 196 (t-2)) f (L-1) ∧\n      carry (columnSum f (L-1)) (L-1)=1 ∧\n      (∀ j, j<L → nextColumns (columnSum f (L-1)) (L-1) j=columnSum e L j) ∧\n      ((a=0 ∧ wordPrefix (columnSum e L) 6=(List.cons (2) (List.cons (9) (List.cons (14) (List.cons (9) (List.cons (6) (List.cons (10+2*z) List.nil))))))) ∨\n       (a=1 ∧ z=0 ∧ wordPrefix (columnSum e L) 6=(List.cons (2) (List.cons (9) (List.cons (14) (List.cons (6) (List.cons (16) (List.cons (14) List.nil)))))))) ∧\n      wordPrefix (columnSum f (L-1)) 2=(List.cons (11) (List.cons (7) List.nil)) ∧\n      (columnSum f (L-1) 2=16 ∨ columnSum f (L-1) 3=11) ∧\n      ((a=0 ∧\n        (wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (7) (List.cons (11) List.nil)))) ∨\n         wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (2) List.nil)))) ∨\n         wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (11) List.nil)))))) ∨\n       (a=1 ∧ z=0 ∧ wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (9) List.nil))))))"
+      },
+      "normalized_complete_type_computed_pin": {
+        "bytes": 7517,
+        "sha256": "3e42c0dc51926cd12556e0228fe2e067697d50e324f1081420a32551613a1d45",
+        "git_blob_sha1": "c5a8cd618617c5a3a5ab5c8f9df2dc424b76ca63",
+        "mode": "100644"
+      },
+      "complete_literal_equal": true,
+      "canonical_expansions": 3
+    },
+    {
+      "name": "actual_five_nine_eight_one_same_six_column_ancestry",
+      "literal": "actual_five_nine_eight_one_same_six_column_ancestry_literal",
+      "arity": 10,
+      "literal_arity": 10,
+      "source_type": {
+        "inputs": [
+          {
+            "name": "t",
+            "type": "Nat"
+          },
+          {
+            "name": "L",
+            "type": "Nat"
+          },
+          {
+            "name": "a",
+            "type": "Nat"
+          },
+          {
+            "name": "z",
+            "type": "Nat"
+          },
+          {
+            "name": "d",
+            "type": "Nat → Nat"
+          },
+          {
+            "name": "hL",
+            "type": "7≤L"
+          },
+          {
+            "name": "ha",
+            "type": "a≤1"
+          },
+          {
+            "name": "hz",
+            "type": "z≤1"
+          },
+          {
+            "name": "hd",
+            "type": "Canonical (orbit 196 t) d L"
+          },
+          {
+            "name": "hp",
+            "type": "wordPrefix (columnSum d L) 6=(List.cons (5) (List.cons (9) (List.cons (8) (List.cons (9+5*a) (List.cons (14-a) (List.cons (10*a+5*z) List.nil))))))"
+          }
+        ],
+        "result": "2≤t ∧ a+z≤1 ∧\n    ∃ e : Nat → Nat, ∃ f : Nat → Nat,\n      Canonical (orbit 196 (t-1)) e L ∧\n      carry (columnSum e L) L=0 ∧\n      (∀ j, j<L → nextColumns (columnSum e L) L j=columnSum d L j) ∧\n      NoOverflow (List.cons (5) (List.cons (9) (List.cons (8) (List.cons (9+5*a) (List.cons (14-a) (List.cons (10*a+5*z) List.nil))))))\n        (wordPrefix (columnSum e L) 6) 0 0 ∧\n      Canonical (orbit 196 (t-2)) f (L-1) ∧\n      carry (columnSum f (L-1)) (L-1)=1 ∧\n      (∀ j, j<L → nextColumns (columnSum f (L-1)) (L-1) j=columnSum e L j) ∧\n      ((a=0 ∧ wordPrefix (columnSum e L) 6=(List.cons (2) (List.cons (9) (List.cons (14) (List.cons (9) (List.cons (6) (List.cons (10+2*z) List.nil))))))) ∨\n       (a=1 ∧ z=0 ∧ wordPrefix (columnSum e L) 6=(List.cons (2) (List.cons (9) (List.cons (14) (List.cons (6) (List.cons (16) (List.cons (14) List.nil)))))))) ∧\n      wordPrefix (columnSum f (L-1)) 2=(List.cons (11) (List.cons (7) List.nil)) ∧\n      (columnSum f (L-1) 2=16 ∨ columnSum f (L-1) 3=11) ∧\n      ((a=0 ∧\n        (wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (7) (List.cons (11) List.nil)))) ∨\n         wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (2) List.nil)))) ∨\n         wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (11) List.nil)))))) ∨\n       (a=1 ∧ z=0 ∧ wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (9) List.nil)))))) ∧\n      (a=1 → z=0 ∧\n        11≤L ∧ 5≤t ∧ ∃ u : Nat, u≤1 ∧\n      wordPrefix (columnSum f (L-1)) 6=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (9) (List.cons (6) (List.cons (8+9*u) List.nil)))))) ∧\n      ∃ g : Nat → Nat, ∃ h : Nat → Nat, ∃ p : Nat → Nat,\n        Canonical (orbit 196 (t-3)) g (L-1) ∧\n        carry (columnSum g (L-1)) (L-1)=0 ∧\n        (∀ j, j<L-1 →\n          nextColumns (columnSum g (L-1)) (L-1) j=columnSum f (L-1) j) ∧\n        wordPrefix (columnSum g (L-1)) 6=(List.cons (5) (List.cons (13) (List.cons (17) (List.cons (14) (List.cons (2) (List.cons (14+4*u) List.nil)))))) ∧\n        Canonical (orbit 196 (t-4)) h (L-1) ∧\n        carry (columnSum h (L-1)) (L-1)=0 ∧\n        (∀ j, j<L-1 →\n          nextColumns (columnSum h (L-1)) (L-1) j=columnSum g (L-1) j) ∧\n        wordPrefix (columnSum h (L-1)) 6=(List.cons (2) (List.cons (16) (List.cons (18) (List.cons (6) (List.cons (11) (List.cons (6+2*u) List.nil)))))) ∧\n        Canonical (orbit 196 (t-5)) p (L-1) ∧\n        carry (columnSum p (L-1)) (L-1)=0 ∧\n        (∀ j, j<L-1 →\n          nextColumns (columnSum p (L-1)) (L-1) j=columnSum h (L-1) j) ∧\n        wordPrefix (columnSum p (L-1)) 6=(List.cons (1) (List.cons (8) (List.cons (9) (List.cons (3) (List.cons (5) (List.cons (13+u) List.nil)))))))"
+      },
+      "normalized_complete_type_computed_pin": {
+        "bytes": 13417,
+        "sha256": "7b4604ea94670f770b089d46586dcf38f49230f5d6862759539491dee5f0c18b",
+        "git_blob_sha1": "4daca844b4545dc66ca544753a31cabc9d3f2435",
+        "mode": "100644"
+      },
+      "complete_literal_equal": true,
+      "canonical_expansions": 6
+    },
+    {
+      "name": "actual_eleven_seven_sixteen_eleven_four_seventeen_impossible",
+      "literal": "actual_eleven_seven_sixteen_eleven_four_seventeen_impossible_literal",
+      "arity": 6,
+      "literal_arity": 6,
+      "source_type": {
+        "inputs": [
+          {
+            "name": "t",
+            "type": "Nat"
+          },
+          {
+            "name": "L",
+            "type": "Nat"
+          },
+          {
+            "name": "d",
+            "type": "Nat → Nat"
+          },
+          {
+            "name": "hL",
+            "type": "10≤L"
+          },
+          {
+            "name": "hd",
+            "type": "Canonical (orbit 196 t) d L"
+          },
+          {
+            "name": "hp",
+            "type": "wordPrefix (columnSum d L) 6=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (11) (List.cons (4) (List.cons (17) List.nil))))))"
+          }
+        ],
+        "result": "False"
+      },
+      "normalized_complete_type_computed_pin": {
+        "bytes": 1062,
+        "sha256": "994943af28bb630a362de3f1e369e16ed54bbc467af9e47c8a2bf3478e6c409c",
+        "git_blob_sha1": "a4c3a976560c179f45a107f2ddbd8ce7b8efea62",
+        "mode": "100644"
+      },
+      "complete_literal_equal": true,
+      "canonical_expansions": 1
+    },
+    {
+      "name": "actual_eleven_seven_sixteen_eleven_four_six_impossible",
+      "literal": "actual_eleven_seven_sixteen_eleven_four_six_impossible_literal",
+      "arity": 6,
+      "literal_arity": 6,
+      "source_type": {
+        "inputs": [
+          {
+            "name": "t",
+            "type": "Nat"
+          },
+          {
+            "name": "L",
+            "type": "Nat"
+          },
+          {
+            "name": "d",
+            "type": "Nat → Nat"
+          },
+          {
+            "name": "hL",
+            "type": "10≤L"
+          },
+          {
+            "name": "hd",
+            "type": "Canonical (orbit 196 t) d L"
+          },
+          {
+            "name": "hp",
+            "type": "wordPrefix (columnSum d L) 6=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (11) (List.cons (4) (List.cons (6) List.nil))))))"
+          }
+        ],
+        "result": "False"
+      },
+      "normalized_complete_type_computed_pin": {
+        "bytes": 1061,
+        "sha256": "8781ddd33f903670f9bc3f9dd7a3bbe65c96993db6ac1bf80293165fb398da16",
+        "git_blob_sha1": "db3b22b37634803068cdd48d38aedf3e931519c8",
+        "mode": "100644"
+      },
+      "complete_literal_equal": true,
+      "canonical_expansions": 1
+    },
+    {
+      "name": "actual_five_nine_eight_same_high_eleven_six_exclusions",
+      "literal": "actual_five_nine_eight_same_high_eleven_six_exclusions_literal",
+      "arity": 10,
+      "literal_arity": 10,
+      "source_type": {
+        "inputs": [
+          {
+            "name": "t",
+            "type": "Nat"
+          },
+          {
+            "name": "L",
+            "type": "Nat"
+          },
+          {
+            "name": "a",
+            "type": "Nat"
+          },
+          {
+            "name": "z",
+            "type": "Nat"
+          },
+          {
+            "name": "d",
+            "type": "Nat → Nat"
+          },
+          {
+            "name": "hL",
+            "type": "7≤L"
+          },
+          {
+            "name": "ha",
+            "type": "a≤1"
+          },
+          {
+            "name": "hz",
+            "type": "z≤1"
+          },
+          {
+            "name": "hd",
+            "type": "Canonical (orbit 196 t) d L"
+          },
+          {
+            "name": "hp",
+            "type": "wordPrefix (columnSum d L) 6=(List.cons (5) (List.cons (9) (List.cons (8) (List.cons (9+5*a) (List.cons (14-a) (List.cons (10*a+5*z) List.nil))))))"
+          }
+        ],
+        "result": "2≤t ∧ a+z≤1 ∧\n    ∃ e : Nat → Nat, ∃ f : Nat → Nat,\n      Canonical (orbit 196 (t-1)) e L ∧\n      carry (columnSum e L) L=0 ∧\n      (∀ j, j<L → nextColumns (columnSum e L) L j=columnSum d L j) ∧\n      NoOverflow (List.cons (5) (List.cons (9) (List.cons (8) (List.cons (9+5*a) (List.cons (14-a) (List.cons (10*a+5*z) List.nil))))))\n        (wordPrefix (columnSum e L) 6) 0 0 ∧\n      Canonical (orbit 196 (t-2)) f (L-1) ∧\n      carry (columnSum f (L-1)) (L-1)=1 ∧\n      (∀ j, j<L → nextColumns (columnSum f (L-1)) (L-1) j=columnSum e L j) ∧\n      ((a=0 ∧ wordPrefix (columnSum e L) 6=(List.cons (2) (List.cons (9) (List.cons (14) (List.cons (9) (List.cons (6) (List.cons (10+2*z) List.nil))))))) ∨\n       (a=1 ∧ z=0 ∧ wordPrefix (columnSum e L) 6=(List.cons (2) (List.cons (9) (List.cons (14) (List.cons (6) (List.cons (16) (List.cons (14) List.nil)))))))) ∧\n      wordPrefix (columnSum f (L-1)) 2=(List.cons (11) (List.cons (7) List.nil)) ∧\n      (columnSum f (L-1) 2=16 ∨ columnSum f (L-1) 3=11) ∧\n      ((a=0 ∧\n        (wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (7) (List.cons (11) List.nil)))) ∨\n         wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (2) List.nil)))) ∨\n         wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (11) List.nil)))))) ∨\n       (a=1 ∧ z=0 ∧ wordPrefix (columnSum f (L-1)) 4=(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (9) List.nil)))))) ∧\n      11≤L ∧\n      wordPrefix (columnSum f (L-1)) 6≠(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (11) (List.cons (4) (List.cons (6) List.nil)))))) ∧\n      wordPrefix (columnSum f (L-1)) 6≠(List.cons (11) (List.cons (7) (List.cons (16) (List.cons (11) (List.cons (4) (List.cons (17) List.nil))))))"
+      },
+      "normalized_complete_type_computed_pin": {
+        "bytes": 8526,
+        "sha256": "5b335512b8b1cc88da41df2be26ec6accd92db782f06f4e7e3d3cb6a7803ad30",
+        "git_blob_sha1": "bc1eba7fee3d1ef8e8463528ffe57a5b1acf453c",
+        "mode": "100644"
+      },
+      "complete_literal_equal": true,
+      "canonical_expansions": 3
+    }
+  ],
+  "source_ordered_commands": [
+    "#check P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinement.actual_eleven_seven_seven_two_impossible",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinement.actual_eleven_seven_seven_two_impossible",
+    "#check P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinement.actual_five_nine_eight_same_earlier_head_restriction",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinement.actual_five_nine_eight_same_earlier_head_restriction",
+    "#check P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinement.actual_five_nine_eight_same_exact_earlier_prefix",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinement.actual_five_nine_eight_same_exact_earlier_prefix",
+    "#check P196.Direct196Nongrowth.FiveNineEightOneSixColumnAncestry.actual_five_nine_eight_one_same_six_column_ancestry",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightOneSixColumnAncestry.actual_five_nine_eight_one_same_six_column_ancestry",
+    "#check P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusions.actual_eleven_seven_sixteen_eleven_four_seventeen_impossible",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusions.actual_eleven_seven_sixteen_eleven_four_seventeen_impossible",
+    "#check P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusions.actual_eleven_seven_sixteen_eleven_four_six_impossible",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusions.actual_eleven_seven_sixteen_eleven_four_six_impossible",
+    "#check P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusions.actual_five_nine_eight_same_high_eleven_six_exclusions",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusions.actual_five_nine_eight_same_high_eleven_six_exclusions"
+  ],
+  "audit_ordered_commands": [
+    "#check P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinementLiteralAudit.actual_eleven_seven_seven_two_impossible_literal",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinementLiteralAudit.actual_eleven_seven_seven_two_impossible_literal",
+    "#check P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinementLiteralAudit.actual_five_nine_eight_same_earlier_head_restriction_literal",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinementLiteralAudit.actual_five_nine_eight_same_earlier_head_restriction_literal",
+    "#check P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinementLiteralAudit.actual_five_nine_eight_same_exact_earlier_prefix_literal",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightEarlierHeadRefinementLiteralAudit.actual_five_nine_eight_same_exact_earlier_prefix_literal",
+    "#check P196.Direct196Nongrowth.FiveNineEightOneSixColumnAncestryLiteralAudit.actual_five_nine_eight_one_same_six_column_ancestry_literal",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightOneSixColumnAncestryLiteralAudit.actual_five_nine_eight_one_same_six_column_ancestry_literal",
+    "#check P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusionsLiteralAudit.actual_eleven_seven_sixteen_eleven_four_seventeen_impossible_literal",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusionsLiteralAudit.actual_eleven_seven_sixteen_eleven_four_seventeen_impossible_literal",
+    "#check P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusionsLiteralAudit.actual_eleven_seven_sixteen_eleven_four_six_impossible_literal",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusionsLiteralAudit.actual_eleven_seven_sixteen_eleven_four_six_impossible_literal",
+    "#check P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusionsLiteralAudit.actual_five_nine_eight_same_high_eleven_six_exclusions_literal",
+    "#print axioms P196.Direct196Nongrowth.FiveNineEightHighElevenSixColumnExclusionsLiteralAudit.actual_five_nine_eight_same_high_eleven_six_exclusions_literal"
+  ],
+  "full_literals": 7,
+  "total_expanded_Canonical_occurrences": 18,
+  "qualification": "All seven full dependent types are equal after the exact original Canonical expansion. NoOverflow and computational primitives retain their original definitions. No Lean execution is claimed."
+}
