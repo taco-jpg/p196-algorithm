@@ -1,0 +1,806 @@
+{
+  "schema": "FFBA_CARRY_SWITCH_SEED_BOUND_MEASURED_REPAIR_AUTHOR_V1",
+  "status": "FRESH_SOURCE_ONLY_NOT_COMPILED",
+  "module": "P196.CarrySwitchSeedBound",
+  "namespace": "N152CarrySeparation.CarrySwitchSeedBound",
+  "selected_source": {
+    "identity": {
+      "bytes": 8066,
+      "sha256": "6eff4868c1dfc7e2cf671fa9b610a61101a87b375960fabc2623dea725e75d65",
+      "git_blob": "a0fd35581f59b99e08f496b3e7e133e80b203eb7"
+    },
+    "full_source_utf8": "import P196.CarrySwitchPrefixSum\n\n/-!\nExact switch supports and the finite seed budget for adjacent differences.\nBoth tracks use the outward index j, with transitions j to j+1.\nThe reflected track keeps the actual inlet after the same low half and center.\nThe G-only births are 1 and the old half-width; F adds no birth entries.\nDuplicate list entries are retained. The original F/G recurrence attachment\nand a uniform orbit switch bound remain separate obligations.\nSOURCE_ONLY_NOT_COMPILED.\n-/\nnamespace N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation\nopen N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation.CarrySwitchPrefixSum\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef transitionSupport (m : Nat) (track : Nat → Nat) : List Nat :=\n  (List.range m).filter (fun j => decide (track j ≠ track (j + 1)))\n\ndef differenceSeeds (low high : List Nat) (m : Nat)\n    (growth : Bool) : List Nat :=\n  let S := low ++ high\n  S ++ S.map (fun j => j + 1) ++ S.map (fun j => j + 2) ++\n    (if growth then [1,m] else [])\n\nprivate theorem countP_switch_eq_sum (I : List Nat) (track : Nat → Nat) :\n    I.countP (fun j => decide (track j ≠ track (j + 1))) =\n      (I.map (fun j => changeBit (track j) (track (j + 1)))).sum := by\n  induction I with\n  | nil => rfl\n  | cons j I ih =>\n      rw [List.countP_cons, List.map_cons, List.sum_cons, ih]\n      by_cases h : track j = track (j + 1)\n      · simp [changeBit, h]\n      · simp [changeBit, h, Nat.add_comm]\n\n/-- The support records exactly the outward adjacent carry changes. -/\ntheorem transitionSupport_mem_iff (m : Nat) (track : Nat → Nat) (j : Nat) :\n    j ∈ transitionSupport m track ↔\n      j < m ∧ track j ≠ track (j + 1) := by\n  constructor\n  · intro hj\n    rcases List.mem_filter.mp hj with ⟨hRange,hChange⟩\n    exact ⟨List.mem_range.mp hRange,of_decide_eq_true hChange⟩\n  · rintro ⟨hRange,hChange⟩\n    exact List.mem_filter.mpr\n      ⟨List.mem_range.mpr hRange,decide_eq_true hChange⟩\n\n/-- Std's filtered-list count gives the exact indexed changeBit sum. -/\ntheorem transitionSupport_length_eq_sum (m : Nat) (track : Nat → Nat) :\n    (transitionSupport m track).length =\n      ((List.range m).map (fun j =>\n        changeBit (track j) (track (j + 1)))).sum := by\n  unfold transitionSupport\n  rw [← List.countP_eq_length_filter]\n  exact countP_switch_eq_sum (List.range m) track\n\nprivate theorem differenceSeeds_contains (low high : List Nat) (m : Nat)\n    (growth : Bool) (j : Nat) (hj : j ∈ low ++ high) :\n    j ∈ differenceSeeds low high m growth ∧\n    j + 1 ∈ differenceSeeds low high m growth ∧\n    j + 2 ∈ differenceSeeds low high m growth := by\n  dsimp only [differenceSeeds]\n  refine ⟨?_,?_,?_⟩\n  · exact List.mem_append.mpr (Or.inl\n      (List.mem_append.mpr (Or.inl\n        (List.mem_append.mpr (Or.inl hj)))))\n  · exact List.mem_append.mpr (Or.inl\n      (List.mem_append.mpr (Or.inl\n        (List.mem_append.mpr (Or.inr\n          (List.mem_map.mpr ⟨j,hj,rfl⟩))))))\n  · exact List.mem_append.mpr (Or.inl\n      (List.mem_append.mpr (Or.inr\n        (List.mem_map.mpr ⟨j,hj,rfl⟩))))\n\n/-- The chosen list supplies all switch translates and exactly the G-birth\nentries needed by the separate adjacent-difference propagation theorem. -/\ntheorem differenceSeeds_cover (m : Nat) (low high : Nat → Nat)\n    (growth : Bool) :\n    let seeds := differenceSeeds\n      (transitionSupport m low) (transitionSupport m high) m growth\n    (∀ j, j < m →\n      (low j ≠ low (j + 1) ∨ high j ≠ high (j + 1)) →\n      j ∈ seeds ∧ j + 1 ∈ seeds ∧ j + 2 ∈ seeds) ∧\n    (growth = true → 1 ∈ seeds ∧ m ∈ seeds) := by\n  dsimp only\n  constructor\n  · intro j hj hSwitch\n    have hUnion : j ∈ transitionSupport m low ++\n        transitionSupport m high := by\n      rcases hSwitch with hLow | hHigh\n      · exact List.mem_append.mpr (Or.inl\n          ((transitionSupport_mem_iff m low j).mpr ⟨hj,hLow⟩))\n      · exact List.mem_append.mpr (Or.inr\n          ((transitionSupport_mem_iff m high j).mpr ⟨hj,hHigh⟩))\n    exact differenceSeeds_contains\n      (transitionSupport m low) (transitionSupport m high) m growth j hUnion\n  · intro hGrowth\n    simp [differenceSeeds,hGrowth]\n\nprivate theorem differenceSeeds_length (low high : List Nat) (m : Nat)\n    (growth : Bool) :\n    (differenceSeeds low high m growth).length =\n      3 * (low.length + high.length) + (if growth then 2 else 0) := by\n  cases growth <;> simp [differenceSeeds] <;> omega\n\n/-- A list-length bound permits duplicates, including coincident birth sites. -/\ntheorem differenceSeeds_length_le (low high : List Nat) (m B : Nat)\n    (growth : Bool) (hLow : low.length ≤ B) (hHigh : high.length ≤ B + 1) :\n    (differenceSeeds low high m growth).length ≤ 6 * B + 5 := by\n  have hLength := differenceSeeds_length low high m growth\n  have hBirth : (if growth then 2 else 0) ≤ 2 := by\n    cases growth <;> decide\n  omega\n\n/-- Concrete list-scan attachment. The high track is already in outward\ncoordinates; no second reversal is applied to its seed indices.\nThe only switch-budget premise is the explicit low count bound. -/\ntheorem symmetric_word_difference_seed_bound\n    (A center : List Nat) (B : Nat) (growth : Bool)\n    (hA : ∀ x ∈ A, x ≤ 18) (hCenter : ∀ x ∈ center, x ≤ 18)\n    (hLow : carrySwitches A 0 ≤ B) :\n    let h := exitCarry (A ++ center) 0\n    let low := fun j => exitCarry (A.take j) 0\n    let high := fun j => exitCarry (A.reverse.take (A.length - j)) h\n    let L := transitionSupport A.length low\n    let H := transitionSupport A.length high\n    let seeds := differenceSeeds L H A.length growth\n    exitCarry (A ++ center ++ A.reverse) 0 = exitCarry A.reverse h ∧\n    L.length = carrySwitches A 0 ∧\n    H.length = carrySwitches A.reverse h ∧\n    L.length ≤ B ∧ H.length ≤ B + 1 ∧ seeds.length ≤ 6 * B + 5 ∧\n    (∀ j, j < A.length →\n      (low j ≠ low (j + 1) ∨ high j ≠ high (j + 1)) →\n      j ∈ seeds ∧ j + 1 ∈ seeds ∧ j + 2 ∈ seeds) ∧\n    (growth = true → 1 ∈ seeds ∧ A.length ∈ seeds) := by\n  have hBudget := symmetric_word_switch_budget A center B hA hCenter hLow\n  dsimp only at hBudget ⊢\n  have hLowLength :\n      (transitionSupport A.length (fun j => exitCarry (A.take j) 0)).length =\n        carrySwitches A 0 := by\n    rw [transitionSupport_length_eq_sum]\n    exact (carrySwitches_eq_prefix_sum A 0).symm\n  have hHighLength :\n      (transitionSupport A.length (fun j =>\n        exitCarry (A.reverse.take (A.length - j))\n          (exitCarry (A ++ center) 0))).length =\n        carrySwitches A.reverse (exitCarry (A ++ center) 0) := by\n    rw [transitionSupport_length_eq_sum]\n    exact (carrySwitches_reverse_eq_outward_sum A\n      (exitCarry (A ++ center) 0)).symm\n  have hLowBound :\n      (transitionSupport A.length (fun j => exitCarry (A.take j) 0)).length ≤ B := by\n    rw [hLowLength]\n    exact hLow\n  have hHighBound :\n      (transitionSupport A.length (fun j =>\n        exitCarry (A.reverse.take (A.length - j))\n          (exitCarry (A ++ center) 0))).length ≤ B + 1 := by\n    rw [hHighLength]\n    exact hBudget.2.2.1\n  have hCover := differenceSeeds_cover A.length\n    (fun j => exitCarry (A.take j) 0)\n    (fun j => exitCarry (A.reverse.take (A.length - j))\n      (exitCarry (A ++ center) 0)) growth\n  refine ⟨hBudget.1,hLowLength,hHighLength,hLowBound,hHighBound,?_,\n    hCover.1,hCover.2⟩\n  exact differenceSeeds_length_le _ _ A.length B growth hLowBound hHighBound\n\nend N152CarrySeparation.CarrySwitchSeedBound\n\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_mem_iff\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_length_eq_sum\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_cover\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_length_le\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.symmetric_word_difference_seed_bound\n",
+    "full_readback": {
+      "identity": {
+        "bytes": 8066,
+        "sha256": "6eff4868c1dfc7e2cf671fa9b610a61101a87b375960fabc2623dea725e75d65",
+        "git_blob": "a0fd35581f59b99e08f496b3e7e133e80b203eb7"
+      },
+      "exact": true
+    }
+  },
+  "rejected_original": {
+    "identity": {
+      "bytes": 7976,
+      "sha256": "696b9a25213e2d0045a8190f27326bd8d3862c59a1081067ef39c071d060f693",
+      "git_blob": "850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b"
+    },
+    "full_source_utf8": "import P196.CarrySwitchPrefixSum\n\n/-!\nExact switch supports and the finite seed budget for adjacent differences.\nBoth tracks use the outward index j, with transitions j to j+1.\nThe reflected track keeps the actual inlet after the same low half and center.\nThe G-only births are 1 and the old half-width; F adds no birth entries.\nDuplicate list entries are retained. The original F/G recurrence attachment\nand a uniform orbit switch bound remain separate obligations.\nSOURCE_ONLY_NOT_COMPILED.\n-/\nnamespace N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation\nopen N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation.CarrySwitchPrefixSum\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef transitionSupport (m : Nat) (track : Nat → Nat) : List Nat :=\n  (List.range m).filter (fun j => decide (track j ≠ track (j + 1)))\n\ndef differenceSeeds (low high : List Nat) (m : Nat)\n    (growth : Bool) : List Nat :=\n  let S := low ++ high\n  S ++ S.map (fun j => j + 1) ++ S.map (fun j => j + 2) ++\n    (if growth then [1,m] else [])\n\nprivate theorem countP_switch_eq_sum (I : List Nat) (track : Nat → Nat) :\n    I.countP (fun j => decide (track j ≠ track (j + 1))) =\n      (I.map (fun j => changeBit (track j) (track (j + 1)))).sum := by\n  induction I with\n  | nil => rfl\n  | cons j I ih =>\n      rw [List.countP_cons, List.map_cons, List.sum_cons, ih]\n      by_cases h : track j = track (j + 1)\n      · simp [changeBit, h]\n      · simp [changeBit, h, Nat.add_comm]\n\n/-- The support records exactly the outward adjacent carry changes. -/\ntheorem transitionSupport_mem_iff (m : Nat) (track : Nat → Nat) (j : Nat) :\n    j ∈ transitionSupport m track ↔\n      j < m ∧ track j ≠ track (j + 1) := by\n  constructor\n  · intro hj\n    rcases List.mem_filter.mp hj with ⟨hRange,hChange⟩\n    exact ⟨List.mem_range.mp hRange,of_decide_eq_true hChange⟩\n  · rintro ⟨hRange,hChange⟩\n    exact List.mem_filter.mpr\n      ⟨List.mem_range.mpr hRange,decide_eq_true hChange⟩\n\n/-- Std's filtered-list count gives the exact indexed changeBit sum. -/\ntheorem transitionSupport_length_eq_sum (m : Nat) (track : Nat → Nat) :\n    (transitionSupport m track).length =\n      ((List.range m).map (fun j =>\n        changeBit (track j) (track (j + 1)))).sum := by\n  unfold transitionSupport\n  rw [← List.countP_eq_length_filter]\n  exact countP_switch_eq_sum (List.range m) track\n\nprivate theorem differenceSeeds_contains (low high : List Nat) (m : Nat)\n    (growth : Bool) (j : Nat) (hj : j ∈ low ++ high) :\n    j ∈ differenceSeeds low high m growth ∧\n    j + 1 ∈ differenceSeeds low high m growth ∧\n    j + 2 ∈ differenceSeeds low high m growth := by\n  dsimp only [differenceSeeds]\n  refine ⟨List.mem_append.mpr (Or.inl hj),?_,?_⟩\n  · exact List.mem_append.mpr (Or.inr\n      (List.mem_append.mpr (Or.inl\n        (List.mem_map.mpr ⟨j,hj,rfl⟩))))\n  · exact List.mem_append.mpr (Or.inr\n      (List.mem_append.mpr (Or.inr\n        (List.mem_append.mpr (Or.inl\n          (List.mem_map.mpr ⟨j,hj,rfl⟩))))))\n\n/-- The chosen list supplies all switch translates and exactly the G-birth\nentries needed by the separate adjacent-difference propagation theorem. -/\ntheorem differenceSeeds_cover (m : Nat) (low high : Nat → Nat)\n    (growth : Bool) :\n    let seeds := differenceSeeds\n      (transitionSupport m low) (transitionSupport m high) m growth\n    (∀ j, j < m →\n      (low j ≠ low (j + 1) ∨ high j ≠ high (j + 1)) →\n      j ∈ seeds ∧ j + 1 ∈ seeds ∧ j + 2 ∈ seeds) ∧\n    (growth = true → 1 ∈ seeds ∧ m ∈ seeds) := by\n  dsimp only\n  constructor\n  · intro j hj hSwitch\n    have hUnion : j ∈ transitionSupport m low ++\n        transitionSupport m high := by\n      rcases hSwitch with hLow | hHigh\n      · exact List.mem_append.mpr (Or.inl\n          ((transitionSupport_mem_iff m low j).mpr ⟨hj,hLow⟩))\n      · exact List.mem_append.mpr (Or.inr\n          ((transitionSupport_mem_iff m high j).mpr ⟨hj,hHigh⟩))\n    exact differenceSeeds_contains\n      (transitionSupport m low) (transitionSupport m high) m growth j hUnion\n  · intro hGrowth\n    simp [differenceSeeds,hGrowth]\n\nprivate theorem differenceSeeds_length (low high : List Nat) (m : Nat)\n    (growth : Bool) :\n    (differenceSeeds low high m growth).length =\n      3 * (low.length + high.length) + (if growth then 2 else 0) := by\n  cases growth <;> simp [differenceSeeds] <;> omega\n\n/-- A list-length bound permits duplicates, including coincident birth sites. -/\ntheorem differenceSeeds_length_le (low high : List Nat) (m B : Nat)\n    (growth : Bool) (hLow : low.length ≤ B) (hHigh : high.length ≤ B + 1) :\n    (differenceSeeds low high m growth).length ≤ 6 * B + 5 := by\n  have hLength := differenceSeeds_length low high m growth\n  have hBirth : (if growth then 2 else 0) ≤ 2 := by\n    cases growth <;> decide\n  omega\n\n/-- Concrete list-scan attachment. The high track is already in outward\ncoordinates; no second reversal is applied to its seed indices.\nThe only switch-budget premise is the explicit low count bound. -/\ntheorem symmetric_word_difference_seed_bound\n    (A center : List Nat) (B : Nat) (growth : Bool)\n    (hA : ∀ x ∈ A, x ≤ 18) (hCenter : ∀ x ∈ center, x ≤ 18)\n    (hLow : carrySwitches A 0 ≤ B) :\n    let h := exitCarry (A ++ center) 0\n    let low := fun j => exitCarry (A.take j) 0\n    let high := fun j => exitCarry (A.reverse.take (A.length - j)) h\n    let L := transitionSupport A.length low\n    let H := transitionSupport A.length high\n    let seeds := differenceSeeds L H A.length growth\n    exitCarry (A ++ center ++ A.reverse) 0 = exitCarry A.reverse h ∧\n    L.length = carrySwitches A 0 ∧\n    H.length = carrySwitches A.reverse h ∧\n    L.length ≤ B ∧ H.length ≤ B + 1 ∧ seeds.length ≤ 6 * B + 5 ∧\n    (∀ j, j < A.length →\n      (low j ≠ low (j + 1) ∨ high j ≠ high (j + 1)) →\n      j ∈ seeds ∧ j + 1 ∈ seeds ∧ j + 2 ∈ seeds) ∧\n    (growth = true → 1 ∈ seeds ∧ A.length ∈ seeds) := by\n  have hBudget := symmetric_word_switch_budget A center B hA hCenter hLow\n  dsimp only at hBudget ⊢\n  have hLowLength :\n      (transitionSupport A.length (fun j => exitCarry (A.take j) 0)).length =\n        carrySwitches A 0 := by\n    rw [transitionSupport_length_eq_sum]\n    exact (carrySwitches_eq_prefix_sum A 0).symm\n  have hHighLength :\n      (transitionSupport A.length (fun j =>\n        exitCarry (A.reverse.take (A.length - j))\n          (exitCarry (A ++ center) 0))).length =\n        carrySwitches A.reverse (exitCarry (A ++ center) 0) := by\n    rw [transitionSupport_length_eq_sum]\n    exact (carrySwitches_reverse_eq_outward_sum A\n      (exitCarry (A ++ center) 0)).symm\n  have hLowBound :\n      (transitionSupport A.length (fun j => exitCarry (A.take j) 0)).length ≤ B := by\n    rw [hLowLength]\n    exact hLow\n  have hHighBound :\n      (transitionSupport A.length (fun j =>\n        exitCarry (A.reverse.take (A.length - j))\n          (exitCarry (A ++ center) 0))).length ≤ B + 1 := by\n    rw [hHighLength]\n    exact hBudget.2.2.1\n  have hCover := differenceSeeds_cover A.length\n    (fun j => exitCarry (A.take j) 0)\n    (fun j => exitCarry (A.reverse.take (A.length - j))\n      (exitCarry (A ++ center) 0)) growth\n  refine ⟨hBudget.1,hLowLength,hHighLength,hLowBound,hHighBound,?_,\n    hCover.1,hCover.2⟩\n  exact differenceSeeds_length_le _ _ A.length B growth hLowBound hHighBound\n\nend N152CarrySeparation.CarrySwitchSeedBound\n\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_mem_iff\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_length_eq_sum\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_cover\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_length_le\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.symmetric_word_difference_seed_bound\n",
+    "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+    "complete_receipt_identity": {
+      "bytes": 15109,
+      "sha256": "7c73b634d3970f1a14284d67a236d9ed9f837f2c8d452cadd3fea769057656d1",
+      "git_blob": "2c31d545ba8d737474971f498c631f804f11efeb"
+    },
+    "complete_receipt": {
+      "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+      "module": "P196.CarrySwitchSeedBound",
+      "source": {
+        "bytes": 7976,
+        "git_blob": "850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b",
+        "sha256": "696b9a25213e2d0045a8190f27326bd8d3862c59a1081067ef39c071d060f693"
+      },
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "expected_public_theorem_audits": 5,
+      "source_catalog": {
+        "bytes": 79315,
+        "git_blob": "44eade41deace6a4f84396aa19573db8a7726600",
+        "sha256": "526fbd5d9d76aa6c09c3d6c302d488e909004fff050aa8efd38d934f71d4e3a9"
+      },
+      "source_catalog_index": 3,
+      "input_manifest": {
+        "bytes": 39504,
+        "sha256": "c97aec99c92e540fe86a6ac722044b5965e9436e1debf13f918a3d9c93355b2d",
+        "git_blob": "42df7905a7487d82dfc6ca9c5720e3fd9b2afd94"
+      },
+      "source_commit": "730c4cc1a44d30dc42514e0799700a5792aed635",
+      "original_catalog_sequence": null,
+      "runtime_integrity_before": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "record_path": "targets/target004.json",
+      "imports": [
+        "P196.CarrySwitchPrefixSum"
+      ],
+      "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+      "stages": {
+        "compile": {
+          "label": "target004-compile",
+          "argv": [
+            "/home/runner/work/_temp/ffba-carry-boundary-repair-52943417292/lean-4.19.0-linux/bin/lean",
+            "-j1",
+            "-o",
+            "/home/runner/work/_temp/ffba-carry-boundary-repair-52943417292/context/P196/CarrySwitchSeedBound.olean",
+            "P196/CarrySwitchSeedBound.lean"
+          ],
+          "cwd": "/home/runner/work/_temp/ffba-carry-boundary-repair-52943417292/context",
+          "pid": 3122,
+          "exit_code": 1,
+          "wall_timeout": false,
+          "elapsed_seconds": 0.6699463900000069,
+          "stdout_identity": {
+            "bytes": 1779,
+            "sha256": "d2a0b7a97ef7eab327c569a63bb7d5b69dbb69f185eff6441aa611f60a143fff",
+            "git_blob": "2ca07d37f2d0898bae5f085ece0b6f11d2215cd6"
+          },
+          "stderr_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+          },
+          "status": "COLLECTED",
+          "process_created": true
+        }
+      },
+      "invocations": 1,
+      "accepted_provider_compiles": 0,
+      "accepted_provider_replays": 0,
+      "source_entry_claim_created": true,
+      "intended_claim_tag": "evidence/ffba-original-entry-850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b",
+      "original_entry": {
+        "schema": "FFBA_ROOT361_ORIGINAL_ENTRY_V1",
+        "module": "P196.CarrySwitchSeedBound",
+        "source": {
+          "bytes": 7976,
+          "git_blob": "850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b",
+          "sha256": "696b9a25213e2d0045a8190f27326bd8d3862c59a1081067ef39c071d060f693"
+        },
+        "run_id": "52943417292",
+        "attempt": 1,
+        "head": "730c4cc1a44d30dc42514e0799700a5792aed635",
+        "manifest": {
+          "bytes": 39504,
+          "sha256": "c97aec99c92e540fe86a6ac722044b5965e9436e1debf13f918a3d9c93355b2d",
+          "git_blob": "42df7905a7487d82dfc6ca9c5720e3fd9b2afd94"
+        },
+        "status": "RESERVED_RESULT_UNCOLLECTED",
+        "command_kind": "ONE_ORIGINAL_SOURCE_COMPILE_THEN_SAME_OBJECT_CHECK_AND_IMPORTED_AUDIT",
+        "direct_project_providers": {
+          "P196.CarrySwitchPrefixSum": {
+            "source": {
+              "bytes": 6462,
+              "sha256": "8c444857c89349cc131a0da9b303b5c97f6db995106ca9a96e34575b5bcd0ff0",
+              "git_blob": "4729b437f784f237687e56204adef450caee6c32"
+            },
+            "object": {
+              "bytes": 240256,
+              "sha256": "11f62d4912334ff6c37f2680a3429debf183d89b503bcc955395de0299fcac5d",
+              "git_blob": "03a77a9fca74e8e4f999c0ab7c01ad6799c1c571"
+            },
+            "imports": [
+              "P196.CarrySwitchBalance"
+            ],
+            "origin": {
+              "kind": "UNCHANGED_ORIGINAL_THREE_GATE_PASS",
+              "receipt": {
+                "bytes": 17248,
+                "git_blob": "12844171d74af140622b95df4a7e43dbe72e7bcc",
+                "sha256": "2e9c034781da1c29b2116bbac18ad98af272052ec0cf1202d2cef72d367d7814"
+              },
+              "runtime_receipt": {
+                "bytes": 802,
+                "git_blob": "a981ebf446d053abcc81112d54cfe0aefcc48d2b",
+                "sha256": "0432445155a9d9843d8e3fa1029e062e8fc5b8a391602a060f67f58cac5adcba"
+              },
+              "literal_recorded_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+              "compile_artifact": {
+                "artifact_id": 18316793478,
+                "artifact_name": "ffba-original-carry-switch-52934533948-target002-compile",
+                "donor_id": "original472952934533948",
+                "head": "3be517166804ad786f901ea13893ba3b21fe46ae",
+                "inner_archive": {
+                  "bytes": 86261,
+                  "git_blob": "0443a21a0ffc6cd5e6e032a78c25d0e6b295934f",
+                  "sha256": "5f6b0e9ddb2b7078acf0cfddc8cb394bdf89e198708123f5495a5b779fadccf9"
+                },
+                "inner_archive_member_suffix": "target002-compile.tar.gz",
+                "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ",
+                "outer_archive": {
+                  "bytes": 86423,
+                  "sha256": "7fcc0c5f1634cd4b4d218306d633e6ad2c4f444557a01660e533dac60575fac6"
+                },
+                "run": 52934533948
+              },
+              "official_checker_claim": {
+                "checker_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+                "checker_invocations": 1,
+                "compile_invocations": 1,
+                "imported_audit_invocations": 1,
+                "kind": "ORIGINAL_SAME_OBJECT_OFFICIAL_CHECKER_AND_INDEPENDENT_IMPORTED_AUDIT_PASS",
+                "receipt": {
+                  "bytes": 17248,
+                  "git_blob": "12844171d74af140622b95df4a7e43dbe72e7bcc",
+                  "sha256": "2e9c034781da1c29b2116bbac18ad98af272052ec0cf1202d2cef72d367d7814"
+                }
+              },
+              "no_compile": true,
+              "no_replay": true
+            }
+          }
+        },
+        "claim_transport": {
+          "tag": "evidence/ffba-original-entry-850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b",
+          "commit": "a3c24df4c2b90b0419f269368261e5ee1fa7186c",
+          "method": "POST_CREATE_ONLY_201_THEN_EXACT_GET",
+          "create_response": {
+            "ref": "refs/tags/evidence/ffba-original-entry-850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b",
+            "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LTg1MGZiM2M1OWZlNGViNGM0ZTQ1NDFlZjE5ZmJmYWZlYWNlMjVkNmI",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b",
+            "object": {
+              "sha": "a3c24df4c2b90b0419f269368261e5ee1fa7186c",
+              "type": "commit",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/a3c24df4c2b90b0419f269368261e5ee1fa7186c"
+            }
+          },
+          "readback": {
+            "ref": "refs/tags/evidence/ffba-original-entry-850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b",
+            "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LTg1MGZiM2M1OWZlNGViNGM0ZTQ1NDFlZjE5ZmJmYWZlYWNlMjVkNmI",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b",
+            "object": {
+              "sha": "a3c24df4c2b90b0419f269368261e5ee1fa7186c",
+              "type": "commit",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/a3c24df4c2b90b0419f269368261e5ee1fa7186c"
+            }
+          },
+          "write_retries": 0
+        },
+        "claim_commit": "a3c24df4c2b90b0419f269368261e5ee1fa7186c",
+        "claim_tag": "evidence/ffba-original-entry-850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b"
+      },
+      "inline_axiom_audit": {
+        "passed": false,
+        "reports": [
+          {
+            "name": "N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_mem_iff",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_length_eq_sum",
+            "axioms": [
+              "propext"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_cover",
+            "axioms": [
+              "propext",
+              "sorryAx",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_length_le",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchSeedBound.symmetric_word_difference_seed_bound",
+            "axioms": [
+              "propext",
+              "sorryAx",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          }
+        ],
+        "expected": [
+          "N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_mem_iff",
+          "N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_length_eq_sum",
+          "N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_cover",
+          "N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_length_le",
+          "N152CarrySeparation.CarrySwitchSeedBound.symmetric_word_difference_seed_bound"
+        ]
+      },
+      "source_after": {
+        "bytes": 7976,
+        "sha256": "696b9a25213e2d0045a8190f27326bd8d3862c59a1081067ef39c071d060f693",
+        "git_blob": "850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b"
+      },
+      "compile_carrier": {
+        "artifact_id": 18320532369,
+        "artifact_name": "ffba-carry-boundary-repair-52943417292-target004-compile",
+        "run": "52943417292",
+        "head": "730c4cc1a44d30dc42514e0799700a5792aed635",
+        "outer_archive": {
+          "bytes": 6943,
+          "sha256": "14dc7091fbd4324fe4de5718c9fa1e0a5193d503660fe7dc346b06cdf75e2e6d"
+        },
+        "package": {
+          "bytes": 6781,
+          "sha256": "68d64644169c675b96e671d331aa44fa996c1cd4093c72bca7ff2380f5378064",
+          "git_blob": "01470a1a8bb0899afb1fb41f477dbfd71da931ce"
+        },
+        "package_member": "target004-compile.tar.gz",
+        "transport": {
+          "label": "target004-compile",
+          "artifact_name": "ffba-carry-boundary-repair-52943417292-target004-compile",
+          "package": {
+            "bytes": 6781,
+            "sha256": "68d64644169c675b96e671d331aa44fa996c1cd4093c72bca7ff2380f5378064",
+            "git_blob": "01470a1a8bb0899afb1fb41f477dbfd71da931ce"
+          },
+          "exit_code": 0,
+          "wall_timeout": false,
+          "elapsed_seconds": 1.1166557919999889,
+          "logs": {
+            "stdout": {
+              "original_identity": {
+                "bytes": 3761,
+                "sha256": "1f686512ba1bb1b149b869e77d81ea260c25a3e41c711aa4faff61824241f6e1",
+                "git_blob": "9f42014d9bf5413f466f4be45d24d288114e3071"
+              },
+              "published_identity": {
+                "bytes": 3226,
+                "sha256": "92a230b1fe204dfceae18486615a2d4cb8352f18ef3af9b5ebfbc35d0ff98aa4",
+                "git_blob": "bd213b45822dee6aea3a8c8520e9cad1cd28947d"
+              },
+              "redactions": 1,
+              "published_path": "transport/target004-compile.stdout.txt"
+            },
+            "stderr": {
+              "original_identity": {
+                "bytes": 422,
+                "sha256": "4465a0330047671bfed870916d4613fabde5b0b2ffc20e3abc0e64834ae42ec8",
+                "git_blob": "8809fd20cef1a91a2dd411e24f1e84f159100108"
+              },
+              "published_identity": {
+                "bytes": 422,
+                "sha256": "4465a0330047671bfed870916d4613fabde5b0b2ffc20e3abc0e64834ae42ec8",
+                "git_blob": "8809fd20cef1a91a2dd411e24f1e84f159100108"
+              },
+              "redactions": 0,
+              "published_path": "transport/target004-compile.stderr.txt"
+            }
+          }
+        },
+        "immutable_overwrite": false
+      },
+      "compile_preserved_before_checker": true,
+      "provider_source_objects_unchanged": true,
+      "runtime_integrity_after": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "verification_status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+      "final_carrier": {
+        "artifact_id": 18319649346,
+        "artifact_name": "ffba-carry-boundary-repair-52943417292-target004-result",
+        "run": "52943417292",
+        "head": "730c4cc1a44d30dc42514e0799700a5792aed635",
+        "outer_archive": {
+          "bytes": 6725,
+          "sha256": "b46c44da86625d4c16ca1d4bf9364b6fb48d94bfd6d482e406f99ddad5bf2feb"
+        },
+        "package": {
+          "bytes": 6565,
+          "sha256": "8b1080ac752e74fdbc403380f86187426fed5a998a4b51d080977f2f6fd85c4b",
+          "git_blob": "8c1ad7eba6919a14bb22079521116bb7736c1d8b"
+        },
+        "package_member": "target004-result.tar.gz",
+        "transport": {
+          "label": "target004-result",
+          "artifact_name": "ffba-carry-boundary-repair-52943417292-target004-result",
+          "package": {
+            "bytes": 6565,
+            "sha256": "8b1080ac752e74fdbc403380f86187426fed5a998a4b51d080977f2f6fd85c4b",
+            "git_blob": "8c1ad7eba6919a14bb22079521116bb7736c1d8b"
+          },
+          "exit_code": 0,
+          "wall_timeout": false,
+          "elapsed_seconds": 1.166942750000004,
+          "logs": {
+            "stdout": {
+              "original_identity": {
+                "bytes": 3749,
+                "sha256": "97047e02bd6b54336f507276601e1edc581e4498f8941f704b842c46cc030508",
+                "git_blob": "602ed7d190328285913e89fc0df7ca6644cc42dc"
+              },
+              "published_identity": {
+                "bytes": 3218,
+                "sha256": "67071ad30bf0afc2c2b00caa05486ff042c0416ff6aef9e22a0983b1f08880fb",
+                "git_blob": "d0db655b26be700b28f7102812d3fae4e814298b"
+              },
+              "redactions": 1,
+              "published_path": "transport/target004-result.stdout.txt"
+            },
+            "stderr": {
+              "original_identity": {
+                "bytes": 422,
+                "sha256": "eca861bccef50935b5013c73d8a8839bae27e93e99dfff5716180c1354dac539",
+                "git_blob": "57e869a060b84c0adc836cbd34304d7319ff9412"
+              },
+              "published_identity": {
+                "bytes": 422,
+                "sha256": "eca861bccef50935b5013c73d8a8839bae27e93e99dfff5716180c1354dac539",
+                "git_blob": "57e869a060b84c0adc836cbd34304d7319ff9412"
+              },
+              "redactions": 0,
+              "published_path": "transport/target004-result.stderr.txt"
+            }
+          }
+        },
+        "immutable_overwrite": false
+      },
+      "transport_status": "ARTIFACTS_AND_IMMUTABLE_CHECKPOINT_VERIFIED"
+    },
+    "complete_stdout_identity": {
+      "bytes": 1779,
+      "sha256": "d2a0b7a97ef7eab327c569a63bb7d5b69dbb69f185eff6441aa611f60a143fff",
+      "git_blob": "2ca07d37f2d0898bae5f085ece0b6f11d2215cd6"
+    },
+    "complete_stdout_utf8": "P196/CarrySwitchSeedBound.lean:69:38: error: application type mismatch\n  Or.inl hj\nargument\n  hj\nhas type\n  j ∈ low ++ high : Prop\nbut is expected to have type\n  j ∈ low ++ high ++ List.map (fun j => j + 1) (low ++ high) ++ List.map (fun j => j + 2) (low ++ high) : Prop\nP196/CarrySwitchSeedBound.lean:71:6: error: application type mismatch\n  Or.inr (List.mem_append.mpr (Or.inl (List.mem_map.mpr (Exists.intro j ⟨hj, rfl⟩))))\nargument\n  List.mem_append.mpr (Or.inl (List.mem_map.mpr (Exists.intro j ⟨hj, rfl⟩)))\nhas type\n  ?m.2948 j ∈ List.map ?m.2948 (low ++ high) ++ ?m.2831 : Prop\nbut is expected to have type\n  j + 1 ∈ if growth = true then [1, m] else [] : Prop\nP196/CarrySwitchSeedBound.lean:74:6: error: application type mismatch\n  Or.inr (List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inl (List.mem_map.mpr (Exists.intro j ⟨hj, rfl⟩))))))\nargument\n  List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inl (List.mem_map.mpr (Exists.intro j ⟨hj, rfl⟩)))))\nhas type\n  ?m.4560 j ∈ ?m.4441 ++ (List.map ?m.4560 (low ++ high) ++ ?m.4543) : Prop\nbut is expected to have type\n  j + 2 ∈ if growth = true then [1, m] else [] : Prop\n'N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_mem_iff' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_length_eq_sum' depends on axioms: [propext]\n'N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_cover' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_length_le' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchSeedBound.symmetric_word_difference_seed_bound' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n"
+  },
+  "repair": {
+    "measured_sites": [
+      {
+        "line": 69,
+        "column": 38
+      },
+      {
+        "line": 71,
+        "column": 6
+      },
+      {
+        "line": 74,
+        "column": 6
+      }
+    ],
+    "changed_private_body": "differenceSeeds_contains",
+    "exact_delta": {
+      "before": "  dsimp only [differenceSeeds]\n  refine ⟨List.mem_append.mpr (Or.inl hj),?_,?_⟩\n  · exact List.mem_append.mpr (Or.inr\n      (List.mem_append.mpr (Or.inl\n        (List.mem_map.mpr ⟨j,hj,rfl⟩))))\n  · exact List.mem_append.mpr (Or.inr\n      (List.mem_append.mpr (Or.inr\n        (List.mem_append.mpr (Or.inl\n          (List.mem_map.mpr ⟨j,hj,rfl⟩))))))\n",
+      "after": "  dsimp only [differenceSeeds]\n  refine ⟨?_,?_,?_⟩\n  · exact List.mem_append.mpr (Or.inl\n      (List.mem_append.mpr (Or.inl\n        (List.mem_append.mpr (Or.inl hj)))))\n  · exact List.mem_append.mpr (Or.inl\n      (List.mem_append.mpr (Or.inl\n        (List.mem_append.mpr (Or.inr\n          (List.mem_map.mpr ⟨j,hj,rfl⟩))))))\n  · exact List.mem_append.mpr (Or.inl\n      (List.mem_append.mpr (Or.inr\n        (List.mem_map.mpr ⟨j,hj,rfl⟩))))\n",
+      "unique": true,
+      "exact_inverse": true
+    },
+    "byte_delta": 90,
+    "full_theorem_headers": [
+      "private theorem countP_switch_eq_sum (I : List Nat) (track : Nat → Nat) :\n    I.countP (fun j => decide (track j ≠ track (j + 1))) =\n      (I.map (fun j => changeBit (track j) (track (j + 1)))).sum := by",
+      "theorem transitionSupport_mem_iff (m : Nat) (track : Nat → Nat) (j : Nat) :\n    j ∈ transitionSupport m track ↔\n      j < m ∧ track j ≠ track (j + 1) := by",
+      "theorem transitionSupport_length_eq_sum (m : Nat) (track : Nat → Nat) :\n    (transitionSupport m track).length =\n      ((List.range m).map (fun j =>\n        changeBit (track j) (track (j + 1)))).sum := by",
+      "private theorem differenceSeeds_contains (low high : List Nat) (m : Nat)\n    (growth : Bool) (j : Nat) (hj : j ∈ low ++ high) :\n    j ∈ differenceSeeds low high m growth ∧\n    j + 1 ∈ differenceSeeds low high m growth ∧\n    j + 2 ∈ differenceSeeds low high m growth := by",
+      "theorem differenceSeeds_cover (m : Nat) (low high : Nat → Nat)\n    (growth : Bool) :\n    let seeds := differenceSeeds\n      (transitionSupport m low) (transitionSupport m high) m growth\n    (∀ j, j < m →\n      (low j ≠ low (j + 1) ∨ high j ≠ high (j + 1)) →\n      j ∈ seeds ∧ j + 1 ∈ seeds ∧ j + 2 ∈ seeds) ∧\n    (growth = true → 1 ∈ seeds ∧ m ∈ seeds) := by",
+      "private theorem differenceSeeds_length (low high : List Nat) (m : Nat)\n    (growth : Bool) :\n    (differenceSeeds low high m growth).length =\n      3 * (low.length + high.length) + (if growth then 2 else 0) := by",
+      "theorem differenceSeeds_length_le (low high : List Nat) (m B : Nat)\n    (growth : Bool) (hLow : low.length ≤ B) (hHigh : high.length ≤ B + 1) :\n    (differenceSeeds low high m growth).length ≤ 6 * B + 5 := by",
+      "theorem symmetric_word_difference_seed_bound\n    (A center : List Nat) (B : Nat) (growth : Bool)\n    (hA : ∀ x ∈ A, x ≤ 18) (hCenter : ∀ x ∈ center, x ≤ 18)\n    (hLow : carrySwitches A 0 ≤ B) :\n    let h := exitCarry (A ++ center) 0\n    let low := fun j => exitCarry (A.take j) 0\n    let high := fun j => exitCarry (A.reverse.take (A.length - j)) h\n    let L := transitionSupport A.length low\n    let H := transitionSupport A.length high\n    let seeds := differenceSeeds L H A.length growth\n    exitCarry (A ++ center ++ A.reverse) 0 = exitCarry A.reverse h ∧\n    L.length = carrySwitches A 0 ∧\n    H.length = carrySwitches A.reverse h ∧\n    L.length ≤ B ∧ H.length ≤ B + 1 ∧ seeds.length ≤ 6 * B + 5 ∧\n    (∀ j, j < A.length →\n      (low j ≠ low (j + 1) ∨ high j ≠ high (j + 1)) →\n      j ∈ seeds ∧ j + 1 ∈ seeds ∧ j + 2 ∈ seeds) ∧\n    (growth = true → 1 ∈ seeds ∧ A.length ∈ seeds) := by"
+    ],
+    "all_eight_headers_unchanged": true,
+    "selected_audit_directives": [
+      "#print axioms N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_mem_iff",
+      "#print axioms N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_length_eq_sum",
+      "#print axioms N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_cover",
+      "#print axioms N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_length_le",
+      "#print axioms N152CarrySeparation.CarrySwitchSeedBound.symmetric_word_difference_seed_bound"
+    ],
+    "statements_definitions_imports_options_audits_and_other_bodies_unchanged": true,
+    "syntax_scope": "Nested List.mem_append.mpr and existing List.mem_map.mpr only. The exact S = low ++ high grouping is preserved.",
+    "checked_routes": [
+      {
+        "member": "j",
+        "route": "left/left/left",
+        "leaf": "hj : j ∈ S"
+      },
+      {
+        "member": "j + 1",
+        "route": "left/left/right",
+        "leaf": "List.mem_map.mpr ⟨j,hj,rfl⟩"
+      },
+      {
+        "member": "j + 2",
+        "route": "left/right",
+        "leaf": "List.mem_map.mpr ⟨j,hj,rfl⟩"
+      }
+    ]
+  },
+  "full_api_identity": {
+    "bytes": 800992,
+    "sha256": "f832a52c024fb2efed62a83a0db34bae174d2826b97116c4540d4b1d169580e2",
+    "git_blob": "291f82e2188cac6c475df1ea91ab321d7a74d17a"
+  },
+  "full_api_readback": {
+    "identity": {
+      "bytes": 800992,
+      "sha256": "f832a52c024fb2efed62a83a0db34bae174d2826b97116c4540d4b1d169580e2",
+      "git_blob": "291f82e2188cac6c475df1ea91ab321d7a74d17a"
+    },
+    "exact": true
+  },
+  "no_new_imported_contracts": true,
+  "historical_peer_amendment": {
+    "peer_identity": {
+      "bytes": 29640,
+      "sha256": "4669394fb93f60a74359eb34e7efb27aeab2d7553d350d54d8de00ca248e710a",
+      "git_blob": "e4939ce39dcbdf6f5c8e268eaaf747bb6dd564d8"
+    },
+    "qualification": "The historical static source/API review did not detect the three append-grouping elaboration errors. The measured original rejection supersedes any inference that those source checks established compilation. Its full provider captures and List.map metadata correction are retained; no fresh source theorem or execution credit is adopted."
+  },
+  "inherited_metadata_correction": {
+    "corrected": {
+      "line": 481,
+      "literal": "@[specialize] def map (f : α → β) : (l : List α) → List β\n  | []    => []\n  | a::as => f a :: map f as\n",
+      "name": "List.map",
+      "owner": {
+        "bytes": 86710,
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "path": "src/Init/Data/List/Basic.lean"
+    },
+    "finding": "The original capture names EStateM.map. List.map is defined in the already-held List.Basic owner, not Prelude.",
+    "kind": "METADATA_CAPTURE_ONLY_SOURCE_UNCHANGED",
+    "new_owner_fetch": false,
+    "new_source_change": false,
+    "original": {
+      "line": 3948,
+      "literal": "@[always_inline, inline]\nprotected def map (f : α → β) (x : EStateM ε σ α) : EStateM ε σ β := fun s =>\n  match x s with\n  | Result.ok a s    => Result.ok (f a) s\n  | Result.error e s => Result.error e s\n",
+      "name": "map",
+      "owner": {
+        "bytes": 206229,
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "path": "src/Init/Prelude.lean"
+    }
+  },
+  "checks": [
+    {
+      "id": "selected_source_identity",
+      "pass": true,
+      "detail": {
+        "bytes": 8066,
+        "sha256": "6eff4868c1dfc7e2cf671fa9b610a61101a87b375960fabc2623dea725e75d65",
+        "git_blob": "a0fd35581f59b99e08f496b3e7e133e80b203eb7"
+      }
+    },
+    {
+      "id": "original_source_identity",
+      "pass": true,
+      "detail": {
+        "bytes": 7976,
+        "sha256": "696b9a25213e2d0045a8190f27326bd8d3862c59a1081067ef39c071d060f693",
+        "git_blob": "850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b"
+      }
+    },
+    {
+      "id": "unique_forward_span",
+      "pass": true,
+      "detail": "one before span"
+    },
+    {
+      "id": "unique_inverse_span",
+      "pass": true,
+      "detail": "one after span"
+    },
+    {
+      "id": "exact_forward",
+      "pass": true,
+      "detail": "only private proof span"
+    },
+    {
+      "id": "exact_inverse",
+      "pass": true,
+      "detail": "all remaining bytes identical"
+    },
+    {
+      "id": "declarations_unchanged",
+      "pass": true,
+      "detail": [
+        {
+          "private": false,
+          "kind": "def",
+          "name": "transitionSupport"
+        },
+        {
+          "private": false,
+          "kind": "def",
+          "name": "differenceSeeds"
+        },
+        {
+          "private": true,
+          "kind": "theorem",
+          "name": "countP_switch_eq_sum"
+        },
+        {
+          "private": false,
+          "kind": "theorem",
+          "name": "transitionSupport_mem_iff"
+        },
+        {
+          "private": false,
+          "kind": "theorem",
+          "name": "transitionSupport_length_eq_sum"
+        },
+        {
+          "private": true,
+          "kind": "theorem",
+          "name": "differenceSeeds_contains"
+        },
+        {
+          "private": false,
+          "kind": "theorem",
+          "name": "differenceSeeds_cover"
+        },
+        {
+          "private": true,
+          "kind": "theorem",
+          "name": "differenceSeeds_length"
+        },
+        {
+          "private": false,
+          "kind": "theorem",
+          "name": "differenceSeeds_length_le"
+        },
+        {
+          "private": false,
+          "kind": "theorem",
+          "name": "symmetric_word_difference_seed_bound"
+        }
+      ]
+    },
+    {
+      "id": "audits_unchanged",
+      "pass": true,
+      "detail": [
+        "#print axioms N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_mem_iff",
+        "#print axioms N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_length_eq_sum",
+        "#print axioms N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_cover",
+        "#print axioms N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_length_le",
+        "#print axioms N152CarrySeparation.CarrySwitchSeedBound.symmetric_word_difference_seed_bound"
+      ]
+    },
+    {
+      "id": "imports_unchanged",
+      "pass": true,
+      "detail": [
+        "import P196.CarrySwitchPrefixSum"
+      ]
+    },
+    {
+      "id": "options_unchanged",
+      "pass": true,
+      "detail": [
+        "set_option autoImplicit false",
+        "set_option Elab.async false",
+        "set_option maxRecDepth 10000",
+        "set_option maxHeartbeats 4000000"
+      ]
+    },
+    {
+      "id": "no_forbidden_proof_escape",
+      "pass": true,
+      "detail": "no forbidden declarations or proof escape"
+    },
+    {
+      "id": "std_1ec8c437524df1895fb9df8b53964409934d987a",
+      "pass": true,
+      "detail": "src/Init/Prelude.lean"
+    },
+    {
+      "id": "std_f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+      "pass": true,
+      "detail": "src/Init/Core.lean"
+    },
+    {
+      "id": "std_14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+      "pass": true,
+      "detail": "src/Init/Data/List/Basic.lean"
+    },
+    {
+      "id": "std_371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+      "pass": true,
+      "detail": "src/Init/Data/List/Lemmas.lean"
+    },
+    {
+      "id": "std_fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+      "pass": true,
+      "detail": "src/Init/Data/Nat/Basic.lean"
+    },
+    {
+      "id": "std_0ce5797059e930e648ac15629be4239979e77a7a",
+      "pass": true,
+      "detail": "src/Init/Data/List/Range.lean"
+    },
+    {
+      "id": "std_766ad82ce618cdc050c2bd7431c134e64aff747d",
+      "pass": true,
+      "detail": "src/Init/Data/List/Nat/Range.lean"
+    },
+    {
+      "id": "std_54792ce061fc26224b701a70430edb68a67fad32",
+      "pass": true,
+      "detail": "src/Init.lean"
+    },
+    {
+      "id": "std_4d73951246297c41c06441441d1e140c03ecd075",
+      "pass": true,
+      "detail": "src/Init/Data.lean"
+    },
+    {
+      "id": "std_6c0cb85bd6a10aa23ddee849b60052333a688797",
+      "pass": true,
+      "detail": "src/Init/Data/List.lean"
+    },
+    {
+      "id": "std_dae9a70f7ec5cfc6f3319c936b1138dcc08e186d",
+      "pass": true,
+      "detail": "src/Init/Data/List/Nat.lean"
+    },
+    {
+      "id": "std_f427d00b8a8f00de8ffa6d54312ca3f7f3789d1c",
+      "pass": true,
+      "detail": "src/Std.lean"
+    },
+    {
+      "id": "std_b2a31e3249733edbf9c27b7ef2025893b81ece39",
+      "pass": true,
+      "detail": "src/Std/Tactic.lean"
+    },
+    {
+      "id": "std_80902e6d09545395564eb65e2c694a976a048d39",
+      "pass": true,
+      "detail": "src/Init/Data/List/Count.lean"
+    },
+    {
+      "id": "project_f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+      "pass": true,
+      "detail": "P196.N152CarrySeparation.CarrySeparation"
+    },
+    {
+      "id": "project_59bff92fbd41545875811495f210beed7c947815",
+      "pass": true,
+      "detail": "P196.N152CarrySeparation.TraceExit"
+    },
+    {
+      "id": "project_9394114b2aa52e7be3defef1d190c6ed8853aa99",
+      "pass": true,
+      "detail": "P196.N152CarrySeparation.NeutralRunInverse"
+    },
+    {
+      "id": "project_bb90267f85a8774053fcc95531607391457a2436",
+      "pass": true,
+      "detail": "P196.CarrySwitchBalance"
+    },
+    {
+      "id": "project_4729b437f784f237687e56204adef450caee6c32",
+      "pass": true,
+      "detail": "P196.CarrySwitchPrefixSum"
+    },
+    {
+      "id": "literal_mem_append",
+      "pass": true,
+      "detail": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      }
+    },
+    {
+      "id": "literal_mem_map",
+      "pass": true,
+      "detail": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      }
+    },
+    {
+      "id": "original_consumed_reject",
+      "pass": true,
+      "detail": {
+        "run": "52943417292",
+        "attempt": 1
+      }
+    },
+    {
+      "id": "diagnostic_exact_binding",
+      "pass": true,
+      "detail": {
+        "bytes": 1779,
+        "sha256": "d2a0b7a97ef7eab327c569a63bb7d5b69dbb69f185eff6441aa611f60a143fff",
+        "git_blob": "2ca07d37f2d0898bae5f085ece0b6f11d2215cd6"
+      }
+    }
+  ],
+  "all_checks_pass": true,
+  "independent_review": "Requested from Root. This author record is not an independent peer.",
+  "source_lifecycle": {
+    "original_hash": "consumed and rejected; no rerun",
+    "selected_hash": "fresh and unentered",
+    "downstream_d05e": "reported UNENTERED_BLOCKED by the original cohort; no acceptance inferred",
+    "provider_replay": 0,
+    "new_compilation": 0,
+    "new_checker": 0,
+    "new_source_entry": 0,
+    "ref_action": 0
+  },
+  "claim_boundary": "The selected source repairs the measured private list-membership elaboration error only. It adds no orbit bound, no original recurrence premise, no new high-switch assumption and no P196 conclusion."
+}
