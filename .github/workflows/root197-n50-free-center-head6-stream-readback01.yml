@@ -1,0 +1,247 @@
+name: Root197 exact n50 free-center original stream readback
+on:
+  push:
+    branches: [ci/root197-n50-free-center-head6-stream-readback01]
+    paths:
+      - research/checkpoints/e8-prefix-certificate-recovery/continuation197/compact_free_center_n50/stream_readback01/ACTIVATION.json
+permissions: {}
+concurrency:
+  group: root197-n50-free-center-head6-stream-readback01
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: >-
+      github.repository == 'taco-jpg/p196-algorithm' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/root197-n50-free-center-head6-stream-readback01' &&
+      github.run_attempt == 1 &&
+      github.event.created == false &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.head_commit.message == 'ci(root197): recover n50 free-center original streams01'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      bound: ${{ steps.prepare.outputs.bound }}
+      copied: ${{ steps.readback.outputs.copied }}
+      artifact_id: ${{ steps.evidence.outputs['artifact-id'] }}
+      artifact_digest: ${{ steps.evidence.outputs['artifact-digest'] }}
+    steps:
+      - name: Checkout the exact data-only packet
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/root197-n50-free-center-head6-stream-readback01.yml
+            /research/checkpoints/e8-prefix-certificate-recovery/continuation197/compact_free_center_n50/stream_readback01/**
+      - name: Verify the held data-only binding 和 exact activation diff
+        id: prepare
+        timeout-minutes: 2
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, re, subprocess
+          workspace=Path(os.environ["GITHUB_WORKSPACE"])
+          packet=workspace/"research/checkpoints/e8-prefix-certificate-recovery/continuation197/compact_free_center_n50/stream_readback01"
+          root=Path(os.environ["RUNNER_TEMP"])/"p196-n50-free-center-original-stream-readback01"
+          root.mkdir(exist_ok=False)
+          (root/"outputs").mkdir()
+          (root/"controls").mkdir()
+          expected=json.loads(r'''{"copy_original_streams.py":{"git_blob":"c690ccb2b2338394cfcbecc2bfeae16955dce1cd","bytes":11272,"sha256":"0b6560b6ebba525d76096c3cbaedb228591fb4120b0f6eee7cc01a05f0d5f38c"},"CONTROL.json":{"git_blob":"f2bf97835a86df05ac67aaf05568f46f884b42e7","bytes":6203,"sha256":"37fef544ebb865301982aad18e2d8e6cd690e8e3d8ce6e215f0e38df084d7093"}}''')
+          state={"schema":"p196.data-only-original-stream-entry.v1","status":"HELD_NO_ARCHIVE_READ",
+                 "attempt_id":"n50-u0-three-lap-free-center-head6-stream-readback-original01","run_id":int(os.environ["GITHUB_RUN_ID"]),
+                 "head":os.environ["GITHUB_SHA"],"run_attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),
+                 "new_solver_calls":0,"new_encoder_calls":0,"new_map_calls":0,"new_native_calls":0}
+          def pin(raw):
+              return {"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                      "bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          try:
+              assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+              assert os.environ["GITHUB_REF"]=="refs/heads/ci/root197-n50-free-center-head6-stream-readback01" and os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+              assert isinstance(expected["CONTROL.json"],dict),"HELD: final DATA_ONLY control pin is unbound"
+              for name,want in expected.items():
+                  path=packet/name
+                  assert path.is_file() and not path.is_symlink()
+                  raw=path.read_bytes()
+                  assert pin(raw)==want
+                  dest=(root/"controls"/name) if name=="CONTROL.json" else (root/name)
+                  with dest.open("xb") as f:f.write(raw)
+                  dest.chmod(0o444)
+              control=json.loads((root/"controls/CONTROL.json").read_bytes())
+              assert control["schema"]=="p196.n50-original-stream-data-copy-control.v1"
+              assert control["status"]=="AUTHORIZED_DATA_ONLY_COPY_ONCE" and control["mode"]=="DATA_ONLY"
+              assert control["attempt_id"]=="n50-u0-three-lap-free-center-head6-stream-readback-original01" and control["owner"]=="/root"
+              assert control["reader_pin"]==expected["copy_original_streams.py"]
+              assert control["maximum_archive_downloads"]==1 and control["runtime_or_provider_downloads"]==0
+              assert control["maximum_solver_calls"]==control["maximum_encoder_calls"]==control["maximum_map_calls"]==control["maximum_native_proof_calls"]==0
+              auth=control["authorization"]
+              assert isinstance(auth,dict) and auth["schema"]=="p196.data-only-original-stream-authorization.v1"
+              assert auth["status"]=="AUTHORIZED_SINGLE_DATA_COPY" and auth["owner"]=="/root"
+              assert auth["attempt_id"]==control["attempt_id"] and isinstance(auth["grant_ref"],str) and auth["grant_ref"].strip()
+              assert auth["original_artifact_id"]==18308406529 and auth["maximum_archive_downloads"]==1
+              assert auth["maximum_solver_calls"]==auth["maximum_encoder_calls"]==auth["maximum_map_calls"]==auth["maximum_native_proof_calls"]==0
+              assert auth["original_reservation"]==control["budget_policy"]["original_reservation"]
+              preparation_base=json.loads(r'''{"commit":"b8efeafae4cb53a533920f32340b2057a7d71ca2","tree":"f182861ec75eddb562c40607a9d69909f8837592"}''')
+              assert all(isinstance(value,str) and re.fullmatch(r"[0-9a-f]{40}",value) for value in preparation_base.values()),"HELD: actual checkpoint commit/tree unbound"
+              assert control["preparation_base"]==preparation_base["commit"]
+              assert control["preparation_base_tree"]==preparation_base["tree"]
+              assert control["workflow_job_minutes"]==control["cleanup_job_minutes"]==10
+              original=control["original_solver_evidence"]
+              assert original==json.loads(r'''{"repository":"taco-jpg/p196-algorithm","repository_id":1417407400,"run_id":52912741195,"run_attempt":1,"head_sha":"d9823cd9a1a8cb2e0afd2968ef160304d83ab504","head_branch":"ci/root197-n50-free-center-head6-native01","attempt_id":"n50-u0-three-lap-free-center-head6-cadical-original01","artifact":{"id":18308406529,"name":"root197-n50-free-center-head6-native-52912741195-attempt-1","archive_pin":{"bytes":145763798,"sha256":"3ed8d5a3b45a0b1bf66503547e4f5934576ecb0b9644da346199294d10e104b8"}},"member_prefix":"p196-n50-free-center-head6-native-cadical/n50-u0-three-lap-free-center-head6-cadical-original01/","expected_original_status":"COMPUTATIONAL_RESTRICTED_UNSAT_UNCERTIFIED","expected_original_exit_code":20,"expected_original_solver_calls":1,"files":{"RESULT.json":{"git_blob":"856c6e3f5ff428cb35037441502a2193164c77eb","bytes":3066,"sha256":"3053de9788f2f2ee43298ab305a9d65ce174ab0a436ecdb5e1ee414124573f82"},"SOLVER_TERMINAL.json":{"git_blob":"030b4ff4930c58c4dc10a516ec4f098667f151ef","bytes":979,"sha256":"7392f9a664a668a4757e9267b7f3548839cec16c2ac4d026fd552917acffed93"},"OUTPUT_MANIFEST.json":{"git_blob":"c1ed7c4f255c1dcad7996d1b1bf8f203439c8380","bytes":11009,"sha256":"41db7eef17716a4cf5691ecf48f2e7788407f0855b1461a5dc822186142d6ac8"},"solver.stdout":{"git_blob":"243aaf9945474c26b0a0bc30f49c86d76e02d47b","bytes":9795,"sha256":"029aa61032e19c8475b7a6858ae30e254e1875631692ecfab5e941e7177d5db5"},"solver.stderr":{"git_blob":"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391","bytes":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}}''')
+              assert control["budget_policy"]["original_total_reserved_seconds_unchanged"]==13310
+              assert control["budget_policy"]["next_remaining_seconds_unchanged_until_sealed"]==13310
+              act_path=packet/"ACTIVATION.json"
+              assert act_path.is_file() and not act_path.is_symlink()
+              act_raw=act_path.read_bytes();act=json.loads(act_raw)
+              assert act["schema"]=="p196.n50-original-stream-data-copy-activation.v1"
+              assert act["status"]=="ACTIVATE_DATA_COPY_ONCE" and act["mode"]=="DATA_ONLY"
+              assert act["attempt_id"]==control["attempt_id"] and act["ref"]==os.environ["GITHUB_REF"]
+              assert act["control_pin"]==expected["CONTROL.json"]
+              assert act["reader_pin"]==expected["copy_original_streams.py"]
+              assert act["original_artifact"]==original["artifact"]
+              workflow_raw=(workspace/".github/workflows/root197-n50-free-center-head6-stream-readback01.yml").read_bytes()
+              assert act["workflow_pin"]==pin(workflow_raw)
+              git_env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8","GIT_CONFIG_NOSYSTEM":"1"}
+              def git(*args):
+                  return subprocess.run(["git","--no-replace-objects","-C",str(workspace),*args],
+                         env=git_env,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30).stdout
+              def commit_parts(raw,oid):
+                  assert hashlib.sha1(b"commit "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==oid
+                  header,message=raw.split(b"\n\n",1)
+                  parents=[line[7:].decode() for line in header.splitlines() if line.startswith(b"parent ")]
+                  assert len(parents)==1 and re.fullmatch(r"[0-9a-f]{40}",parents[0])
+                  return parents[0],message.decode("utf-8").rstrip("\n")
+              head=git("rev-parse","HEAD").decode().strip()
+              assert head==os.environ["GITHUB_SHA"] and re.fullmatch(r"[0-9a-f]{40}",head)
+              prep,message=commit_parts(git("cat-file","commit",head),head)
+              assert message=="ci(root197): recover n50 free-center original streams01" and act["preparation_commit"]==prep
+              base,prep_message=commit_parts(git("cat-file","commit",prep),prep)
+              assert prep_message=="research(root197): prepare n50 free-center original stream readback01"
+              assert base==act["preparation_base"]==control["preparation_base"]
+              assert git("rev-parse",base+"^{tree}").decode().strip()==control["preparation_base_tree"]
+              base_parent,_=commit_parts(git("cat-file","commit",base),base)
+              assert base_parent==original["head_sha"]
+              diff=git("diff-tree","--no-commit-id","--name-status","--no-renames","-r",prep,head).decode()
+              assert diff=="A\tresearch/checkpoints/e8-prefix-certificate-recovery/continuation197/compact_free_center_n50/stream_readback01/ACTIVATION.json\n"
+              state.update(status="DATA_ONLY_BOUND",preparation_commit=prep,preparation_base=base,
+                           activation_diff=diff,activation_pin=pin(act_raw),workflow_pin=pin(workflow_raw),
+                           control_pin=expected["CONTROL.json"],reader_pin=expected["copy_original_streams.py"],
+                           original_artifact=original["artifact"],budget_policy=control["budget_policy"])
+              with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("bound=true\n")
+          except BaseException as error:
+              state.update(status="BLOCKED_NO_ARCHIVE_READ",error_type=type(error).__name__)
+              raise
+          finally:
+              (root/"outputs/ENTRY.json").write_text(json.dumps(state,indent=2,sort_keys=True)+"\n")
+          PY
+      - name: Read the five exact original members 和 emit complete base64 chunks
+        id: readback
+        timeout-minutes: 7
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -B - <<'PY'
+          import os, subprocess, sys
+          root=os.environ["RUNNER_TEMP"]+"/p196-n50-free-center-original-stream-readback01"
+          keys=("RUNNER_TEMP","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","GITHUB_SHA","GITHUB_REPOSITORY","GITHUB_REF","GH_TOKEN")
+          env={key:os.environ[key] for key in keys}
+          env.update(PATH="/usr/bin:/bin",LANG="C.UTF-8",LC_ALL="C.UTF-8")
+          subprocess.run([sys.executable,"-I","-B",root+"/copy_original_streams.py","--root",root],
+                         env=env,check=True,timeout=360)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("copied=true\n")
+          PY
+      - name: Preserve only copied evidence 和 data-copy receipts
+        id: evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 2
+        with:
+          name: root197-n50-free-center-original-stream-readback-${{ github.run_id }}-attempt-1
+          path: ${{ runner.temp }}/p196-n50-free-center-original-stream-readback01/outputs/
+          if-no-files-found: error
+          retention-days: 90
+  cleanup:
+    needs: recover
+    if: >-
+      always() &&
+      needs.recover.outputs.bound == 'true' &&
+      needs.recover.outputs.copied == 'true' &&
+      needs.recover.outputs.artifact_id != '' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Delete only this unchanged temporary ref after evidence upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          P196_ARTIFACT_ID: ${{ needs.recover.outputs.artifact_id }}
+          P196_ARTIFACT_DIGEST: ${{ needs.recover.outputs.artifact_digest }}
+        run: |
+          python3 -I -B - <<'PY'
+          import base64, json, os, re, subprocess, tempfile, urllib.error, urllib.request
+          REPO = "taco-jpg/p196-algorithm"
+          REF = "refs/heads/ci/root197-n50-free-center-head6-stream-readback01"
+          head, run_id = os.environ["GITHUB_SHA"], int(os.environ["GITHUB_RUN_ID"])
+          artifact_id, digest = os.environ["P196_ARTIFACT_ID"], os.environ["P196_ARTIFACT_DIGEST"]
+          if os.environ["GITHUB_REPOSITORY"] != REPO or os.environ["GITHUB_REF"] != REF:
+              raise SystemExit("Cleanup repository/ref mismatch")
+          if not re.fullmatch(r"[0-9a-f]{40}", head) or not artifact_id.isdigit():
+              raise SystemExit("Cleanup identity is invalid")
+          token = os.environ["GH_TOKEN"]
+          def get(path):
+              req = urllib.request.Request("https://api.github.com/repos/" + REPO + "/" + path,
+                    headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+token,
+                             "User-Agent":"p196-root197-n50-original-stream-cleanup"})
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  return json.load(response)
+          try:
+              artifact = get("actions/artifacts/" + artifact_id)
+              if artifact["expired"] or artifact["workflow_run"]["id"] != run_id or artifact["workflow_run"]["head_sha"] != head:
+                  raise RuntimeError("Artifact does not preserve this exact run")
+              if artifact["name"] != "root197-n50-free-center-original-stream-readback-" + str(run_id) + "-attempt-1":
+                  raise RuntimeError("Wrong original evidence artifact")
+              if artifact["digest"].removeprefix("sha256:") != digest.removeprefix("sha256:"):
+                  raise RuntimeError("Artifact digest mismatch")
+              try:
+                  current = get("git/ref/heads/ci/root197-n50-free-center-head6-stream-readback01")
+              except urllib.error.HTTPError as error:
+                  if error.code == 404:
+                      print(json.dumps({"cleanup":"ALREADY_ABSENT","ref":REF}))
+                      raise SystemExit(0)
+                  raise
+              if current["ref"] != REF or current["object"]["sha"] != head:
+                  print(json.dumps({"cleanup":"PRESERVED_REF_CHANGED","ref":REF,"expected":head}))
+                  raise SystemExit(0)
+              # Exact-head lease makes deletion atomic against a concurrent update.
+              work = tempfile.mkdtemp(prefix="root197-n50-free-center-original-stream-owned-ref-cleanup-")
+              env = {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8",
+                     "GIT_CONFIG_COUNT":"2","GIT_CONFIG_KEY_0":"credential.helper","GIT_CONFIG_VALUE_0":"",
+                     "GIT_CONFIG_KEY_1":"http.https://github.com/.extraheader",
+                     "GIT_CONFIG_VALUE_1":"AUTHORIZATION: basic "+base64.b64encode(("x-access-token:"+token).encode()).decode()}
+              subprocess.run(["git","init","--bare",work],env={"PATH":"/usr/bin:/bin"},check=True,
+                             stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+              result = subprocess.run(["git","-C",work,"push","--porcelain",
+                         "--force-with-lease="+REF+":"+head,
+                         "https://github.com/"+REPO+".git",":"+REF],
+                         env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=120)
+              if result.returncode != 0:
+                  print(json.dumps({"cleanup":"NOT_DELETED","ref":REF,"exit_code":result.returncode,
+                                    "detail":result.stderr[-2000:],"automatic_retry":False}))
+                  raise SystemExit(1)
+              print(json.dumps({"cleanup":"DELETED_WITH_EXACT_HEAD_LEASE","ref":REF,"head":head,
+                                "artifact_id":int(artifact_id),"other_ref_updates":0}))
+          except urllib.error.HTTPError as error:
+              print(json.dumps({"cleanup":"NOT_DELETED_HTTP_ERROR","http_status":error.code,
+                                "automatic_retry":False,"permission_or_policy_may_deny_cleanup":True}))
+              raise SystemExit(1)
+          PY
