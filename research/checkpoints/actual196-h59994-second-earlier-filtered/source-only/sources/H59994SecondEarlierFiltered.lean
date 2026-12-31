@@ -103,49 +103,49 @@ theorem supplied_second_earlier_filtered
     simp [filteredEarlierRows,row0]
   · refine ⟨keep,?_⟩
     simp [filteredEarlierRows,row1]
-  · have prefix := congrArg (fun xs : List Nat => xs.take 5) row2
-    change wordPrefix (columnSum e K) 5=[10,6,1,10,0] at prefix
+  · have prefEq := congrArg (fun xs : List Nat => xs.take 5) row2
+    change wordPrefix (columnSum e K) 5=[10,6,1,10,0] at prefEq
     have bad : wordPrefix (columnSum e K) 5∈closedIncomingFives := by
-      simp [closedIncomingFives,prefix]
+      simp [closedIncomingFives,prefEq]
     exact False.elim (actual_closed_five_impossible (t-1) K e sourceRoom history.1 bad)
-  · have prefix := congrArg (fun xs : List Nat => xs.take 5) row3
-    change wordPrefix (columnSum e K) 5=[10,6,1,10,0] at prefix
+  · have prefEq := congrArg (fun xs : List Nat => xs.take 5) row3
+    change wordPrefix (columnSum e K) 5=[10,6,1,10,0] at prefEq
     have bad : wordPrefix (columnSum e K) 5∈closedIncomingFives := by
-      simp [closedIncomingFives,prefix]
+      simp [closedIncomingFives,prefEq]
     exact False.elim (actual_closed_five_impossible (t-1) K e sourceRoom history.1 bad)
   · refine ⟨keep,?_⟩
     simp [filteredEarlierRows,row4]
-  · have prefix := congrArg (fun xs : List Nat => xs.take 5) row5
-    change wordPrefix (columnSum e K) 5=[10,6,10,1,0] at prefix
+  · have prefEq := congrArg (fun xs : List Nat => xs.take 5) row5
+    change wordPrefix (columnSum e K) 5=[10,6,10,1,0] at prefEq
     have bad : wordPrefix (columnSum e K) 5∈closedIncomingFives := by
-      simp [closedIncomingFives,prefix]
+      simp [closedIncomingFives,prefEq]
     exact False.elim (actual_closed_five_impossible (t-1) K e sourceRoom history.1 bad)
-  · have prefix := congrArg (fun xs : List Nat => xs.take 5) row6
-    change wordPrefix (columnSum e K) 5=[10,6,10,1,0] at prefix
+  · have prefEq := congrArg (fun xs : List Nat => xs.take 5) row6
+    change wordPrefix (columnSum e K) 5=[10,6,10,1,0] at prefEq
     have bad : wordPrefix (columnSum e K) 5∈closedIncomingFives := by
-      simp [closedIncomingFives,prefix]
+      simp [closedIncomingFives,prefEq]
     exact False.elim (actual_closed_five_impossible (t-1) K e sourceRoom history.1 bad)
-  · have prefix := congrArg (fun xs : List Nat => xs.take 5) row7
-    change wordPrefix (columnSum e K) 5=[10,6,10,10,0] at prefix
+  · have prefEq := congrArg (fun xs : List Nat => xs.take 5) row7
+    change wordPrefix (columnSum e K) 5=[10,6,10,10,0] at prefEq
     have bad : wordPrefix (columnSum e K) 5∈closedIncomingFives := by
-      simp [closedIncomingFives,prefix]
+      simp [closedIncomingFives,prefEq]
     exact False.elim (actual_closed_five_impossible (t-1) K e sourceRoom history.1 bad)
-  · have prefix := congrArg (fun xs : List Nat => xs.take 5) row8
-    change wordPrefix (columnSum e K) 5=[10,6,10,10,0] at prefix
+  · have prefEq := congrArg (fun xs : List Nat => xs.take 5) row8
+    change wordPrefix (columnSum e K) 5=[10,6,10,10,0] at prefEq
     have bad : wordPrefix (columnSum e K) 5∈closedIncomingFives := by
-      simp [closedIncomingFives,prefix]
+      simp [closedIncomingFives,prefEq]
     exact False.elim (actual_closed_five_impossible (t-1) K e sourceRoom history.1 bad)
   · refine ⟨keep,?_⟩
     simp [filteredEarlierRows,row9]
-  · have prefix := congrArg (fun xs : List Nat => xs.take 5) row10
-    change wordPrefix (columnSum e K) 5=[10,15,1,1,0] at prefix
+  · have prefEq := congrArg (fun xs : List Nat => xs.take 5) row10
+    change wordPrefix (columnSum e K) 5=[10,15,1,1,0] at prefEq
     have bad : wordPrefix (columnSum e K) 5∈closedIncomingFives := by
-      simp [closedIncomingFives,prefix]
+      simp [closedIncomingFives,prefEq]
     exact False.elim (actual_closed_five_impossible (t-1) K e sourceRoom history.1 bad)
-  · have prefix := congrArg (fun xs : List Nat => xs.take 5) row11
-    change wordPrefix (columnSum e K) 5=[10,15,1,1,0] at prefix
+  · have prefEq := congrArg (fun xs : List Nat => xs.take 5) row11
+    change wordPrefix (columnSum e K) 5=[10,15,1,1,0] at prefEq
     have bad : wordPrefix (columnSum e K) 5∈closedIncomingFives := by
-      simp [closedIncomingFives,prefix]
+      simp [closedIncomingFives,prefEq]
     exact False.elim (actual_closed_five_impossible (t-1) K e sourceRoom history.1 bad)
   · refine ⟨keep,?_⟩
     simp [filteredEarlierRows,row12]
