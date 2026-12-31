@@ -1,0 +1,583 @@
+{
+  "schema": "p196.compact-core-rotation.independent-peer01.v1",
+  "status": "CLOSED_SOURCE_API_NO_CORRECTION",
+  "subjects": {
+    "source": {
+      "git_blob": "a37b89ca1d09341afbed26b2fe02a2967ff5b372",
+      "bytes": 6317,
+      "sha256": "06a5d4c19826548a9e0de2b8a94517b57ca9543b809e021bf14c484af2409a77"
+    },
+    "audit": {
+      "git_blob": "b8ad4d3f0d4cc2a4170c12e8d2ba230d9cb2477d",
+      "bytes": 1068,
+      "sha256": "7cf83681375f2922a5e3b18c567422baa13e5668b5e708fc57ce5b06883aeaef"
+    },
+    "author": {
+      "git_blob": "93106c46c7b056ed16584cf6ae563cde33403b2f",
+      "bytes": 28164,
+      "sha256": "63bdd52d21d3f84f6680d63b1691f1986db47db51b3efd28c5013a3be7ed3746"
+    }
+  },
+  "complete_source": "import CompactCapRotation\nimport CompactRootCapObstruction\n\n/-! Rotation of the six original Core families and their same-path obstruction.\nThe block word is reindexed without any constancy assumption. -/\nnamespace Rec0Rotation.CompactCoreRotation\nopen W20Spatial\nopen Rec0Rotation.CompactRootPredecessor\nopen Rec0Rotation.CompactFreeOddRootBridge\nopen Rec0Rotation.CompactRootCapFramework\nopen Rec0Rotation.CompactRootCapObstruction\nopen Rec0Rotation.CompactCapRotation\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 1000000\nset_option maxRecDepth 10000\n\nprivate def blockAt (i : Time80) : Block := ⟨i.val/4,by omega⟩\n\n/-- Reindex the binary block word for a rotation by a multiple of four. -/\ndef rotateBlockWord (r : Nat) (f : Block → Bit) (j : Block) : Bit :=\n  f ⟨(j.val+r/4)%20,by omega⟩\n\nprivate theorem rotated_phase (r : Nat) (hr : r%4=0) (i : Time80) :\n    ((i.val+r)%80)%4=i.val%4 := by\n  omega\n\nprivate theorem rotated_block (r : Nat) (hr : r%4=0) (i : Time80) :\n    blockAt ⟨(i.val+r)%80,by omega⟩ =\n      (⟨((blockAt i).val+r/4)%20,by omega⟩ : Block) := by\n  apply Fin.ext\n  change ((i.val+r)%80)/4=(i.val/4+r/4)%20\n  omega\n\nprivate theorem rotate_phase_family (r : Nat) (hr : r%4=0)\n    (F : Nat → Port) :\n    rotate80 r (fun i => F (i.val%4)) = (fun i => F (i.val%4)) := by\n  funext i\n  change F (((i.val+r)%80)%4)=F (i.val%4)\n  rw [rotated_phase r hr i]\n\nprivate theorem rotate_word_family (r : Nat) (hr : r%4=0)\n    (F : Nat → Bit → Port) (f : Block → Bit) :\n    rotate80 r (fun i => F (i.val%4) (f (blockAt i))) =\n      (fun i => F (i.val%4) (rotateBlockWord r f (blockAt i))) := by\n  funext i\n  change F (((i.val+r)%80)%4) (f (blockAt ⟨(i.val+r)%80,by omega⟩)) =\n    F (i.val%4) (f ⟨((blockAt i).val+r/4)%20,by omega⟩)\n  rw [rotated_phase r hr i,rotated_block r hr i]\n\nprivate theorem rotate_root (r : Nat) (hr : r%4=0) (f : Block → Bit) :\n    rotate80 r (CompactVariableRoot.rootFamily f) =\n      CompactVariableRoot.rootFamily (rotateBlockWord r f) := by\n  exact rotate_word_family r hr\n    (fun z b => match z with\n      | 0 => ⟨b.val,0,b.val⟩\n      | 1 => ⟨0,1,0⟩\n      | 2 => ⟨1,0,9⟩\n      | _ => ⟨0,1,0⟩) f\n\nprivate theorem rotate_branch_zero (r : Nat) (hr : r%4=0) :\n    rotate80 r CompactRootZeroLayer.branchZeroInner =\n      CompactRootZeroLayer.branchZeroInner := by\n  exact rotate_phase_family r hr\n    (fun z => match z with\n      | 0 => ⟨1,1,4⟩\n      | 1 => ⟨0,0,0⟩\n      | 2 => ⟨1,0,6⟩\n      | _ => ⟨0,0,0⟩)\n\nprivate theorem rotate_branch_one (r : Nat) (hr : r%4=0) :\n    rotate80 r CompactRootSecondLayer.branchOneInner =\n      CompactRootSecondLayer.branchOneInner := by\n  exact rotate_phase_family r hr\n    (fun z => match z with\n      | 0 => ⟨0,1,8⟩\n      | 1 => ⟨0,1,0⟩\n      | 2 => ⟨1,0,8⟩\n      | _ => ⟨1,0,0⟩)\n\nprivate theorem rotate_fourth (r : Nat) (hr : r%4=0) (v : Block → Bit) :\n    rotate80 r (CompactRootOneThirdLayer.fourthProfile v) =\n      CompactRootOneThirdLayer.fourthProfile (rotateBlockWord r v) := by\n  exact rotate_word_family r hr\n    (fun z b => match z with\n      | 0 => ⟨1,0,0⟩\n      | 1 => ⟨0,1,0⟩\n      | 2 => ⟨b.val,0,9-b.val⟩\n      | _ => ⟨0,1,0⟩) v\n\nprivate theorem rotate_turn (r : Nat) (hr : r%4=0) (f : Block → Bit) :\n    rotate80 r (CompactRootOneFourthLayer.turnProfile f) =\n      CompactRootOneFourthLayer.turnProfile (rotateBlockWord r f) := by\n  exact rotate_word_family r hr\n    (fun z b => match z with\n      | 0 => ⟨b.val,1,8+b.val⟩\n      | 1 => ⟨1,0,0⟩\n      | 2 => ⟨0,1,0⟩\n      | _ => ⟨1,0,0⟩) f\n\nprivate theorem rotate_merge (r : Nat) (hr : r%4=0) :\n    rotate80 r CompactRootTurnMerge.mergeProfile =\n      CompactRootTurnMerge.mergeProfile := by\n  exact rotate_phase_family r hr\n    (fun z => match z with\n      | 0 => ⟨1,0,1⟩\n      | 1 => ⟨1,0,0⟩\n      | 2 => ⟨0,1,1⟩\n      | _ => ⟨0,1,0⟩)\n\n/-- Every Core family remains a Core after a phase-preserving rotation. -/\ntheorem core_rotate80 (r : Nat) (hr : r%4=0) (p : Time80 → Port)\n    (hc : Core p) : Core (rotate80 r p) := by\n  cases hc with\n  | root f =>\n      rw [rotate_root r hr f]\n      exact Core.root (rotateBlockWord r f)\n  | branchZero =>\n      rw [rotate_branch_zero r hr]\n      exact Core.branchZero\n  | branchOne =>\n      rw [rotate_branch_one r hr]\n      exact Core.branchOne\n  | fourth v =>\n      rw [rotate_fourth r hr v]\n      exact Core.fourth (rotateBlockWord r v)\n  | turn f =>\n      rw [rotate_turn r hr f]\n      exact Core.turn (rotateBlockWord r f)\n  | merge =>\n      rw [rotate_merge r hr]\n      exact Core.merge\n\n/-- Rotate every supplied profile and column in the same finite Path. -/\ntheorem path_rotate80 (r : Nat) (hr : r%4=0) (n : Nat)\n    (P : Nat → Time80 → Port) (X : Nat → Time80 → Nat)\n    (hp : Path n P X) :\n    Path n (fun i => rotate80 r (P i)) (fun i => rotate80 r (X i)) := by\n  intro i hi\n  exact rotate80_link r hr (P (i+1)) (P i) (X i) (hp i hi)\n\nprivate theorem liftEighty_injective (p q : Time80 → Port)\n    (h : liftEighty p=liftEighty q) : p=q := by\n  funext i\n  have hi : i.val<240 := by have h80 := i.isLt; omega\n  have hh := congrFun h (⟨i.val,hi⟩ : Time)\n  simpa only [liftEighty,Nat.mod_eq_of_lt i.isLt] using hh\n\n/-- A finite same-path chain from any Core cannot end at any original donor cut.\nThe inverse shift is the original (80-(44*u mod 80)) mod 80. -/\ntheorem no_finite_core_to_cut_donor_path\n    (u : Fin 20) (n : Nat) (P : Nat → Time80 → Port)\n    (X : Nat → Time80 → Nat) (hc : Core (P 0)) (hp : Path n P X) :\n    liftEighty (P n) ≠\n      liftEighty (fun t : Time80 => donorPort u.val t.val) := by\n  let r := (80-CompactCutRotation.cutShift u)%80\n  have hr : r%4=0 := inverse_cut_phase u\n  have hs := all_core_safe n (rotate80 r (P 0)) (core_rotate80 r hr (P 0) hc)\n  have hn := hs (fun i => rotate80 r (P i)) (fun i => rotate80 r (X i))\n    rfl (path_rotate80 r hr n P X hp)\n  intro he\n  have heq : P n=(fun t : Time80 => donorPort u.val t.val) :=\n    liftEighty_injective (P n) (fun t : Time80 => donorPort u.val t.val) he\n  apply hn\n  rw [heq]\n  exact rotate80_donor_inverse u\n\n#print axioms core_rotate80\n#print axioms path_rotate80\n#print axioms no_finite_core_to_cut_donor_path\nend Rec0Rotation.CompactCoreRotation\n",
+  "complete_audit": "import CompactCoreRotation\nopen W20Spatial Rec0Rotation\nopen Rec0Rotation.CompactRootPredecessor\nopen Rec0Rotation.CompactRootCapFramework\nopen Rec0Rotation.CompactCapRotation\nopen Rec0Rotation.CompactCoreRotation\nset_option autoImplicit false\n\nexample (r : Nat) (hr : r%4=0) (p : Time80 → Port)\n    (hc : Core p) : Core (rotate80 r p) :=\n  core_rotate80 r hr p hc\n\nexample (r : Nat) (hr : r%4=0) (n : Nat)\n    (P : Nat → Time80 → Port) (X : Nat → Time80 → Nat)\n    (hp : Path n P X) :\n    Path n (fun i => rotate80 r (P i)) (fun i => rotate80 r (X i)) :=\n  path_rotate80 r hr n P X hp\n\nexample (u : Fin 20) (n : Nat) (P : Nat → Time80 → Port)\n    (X : Nat → Time80 → Nat) (hc : Core (P 0)) (hp : Path n P X) :\n    liftEighty (P n) ≠\n      liftEighty (fun t : Time80 => donorPort u.val t.val) :=\n  no_finite_core_to_cut_donor_path u n P X hc hp\n\n#print axioms Rec0Rotation.CompactCoreRotation.core_rotate80\n#print axioms Rec0Rotation.CompactCoreRotation.path_rotate80\n#print axioms Rec0Rotation.CompactCoreRotation.no_finite_core_to_cut_donor_path\n",
+  "public_headers": [
+    {
+      "name": "core_rotate80",
+      "header": "theorem core_rotate80 (r : Nat) (hr : r%4=0) (p : Time80 → Port)\n    (hc : Core p) : Core (rotate80 r p)"
+    },
+    {
+      "name": "path_rotate80",
+      "header": "theorem path_rotate80 (r : Nat) (hr : r%4=0) (n : Nat)\n    (P : Nat → Time80 → Port) (X : Nat → Time80 → Nat)\n    (hp : Path n P X) :\n    Path n (fun i => rotate80 r (P i)) (fun i => rotate80 r (X i))"
+    },
+    {
+      "name": "no_finite_core_to_cut_donor_path",
+      "header": "theorem no_finite_core_to_cut_donor_path\n    (u : Fin 20) (n : Nat) (P : Nat → Time80 → Port)\n    (X : Nat → Time80 → Nat) (hc : Core (P 0)) (hp : Path n P X) :\n    liftEighty (P n) ≠\n      liftEighty (fun t : Time80 => donorPort u.val t.val)"
+    }
+  ],
+  "own_declaration_headers": [
+    {
+      "name": "blockAt",
+      "header": "private def blockAt (i : Time80) : Block"
+    },
+    {
+      "name": "rotateBlockWord",
+      "header": "def rotateBlockWord (r : Nat) (f : Block → Bit) (j : Block) : Bit"
+    },
+    {
+      "name": "rotated_phase",
+      "header": "private theorem rotated_phase (r : Nat) (hr : r%4=0) (i : Time80) :\n    ((i.val+r)%80)%4=i.val%4"
+    },
+    {
+      "name": "rotated_block",
+      "header": "private theorem rotated_block (r : Nat) (hr : r%4=0) (i : Time80) :\n    blockAt ⟨(i.val+r)%80,by omega⟩ =\n      (⟨((blockAt i).val+r/4)%20,by omega⟩ : Block)"
+    },
+    {
+      "name": "rotate_phase_family",
+      "header": "private theorem rotate_phase_family (r : Nat) (hr : r%4=0)\n    (F : Nat → Port) :\n    rotate80 r (fun i => F (i.val%4)) = (fun i => F (i.val%4))"
+    },
+    {
+      "name": "rotate_word_family",
+      "header": "private theorem rotate_word_family (r : Nat) (hr : r%4=0)\n    (F : Nat → Bit → Port) (f : Block → Bit) :\n    rotate80 r (fun i => F (i.val%4) (f (blockAt i))) =\n      (fun i => F (i.val%4) (rotateBlockWord r f (blockAt i)))"
+    },
+    {
+      "name": "rotate_root",
+      "header": "private theorem rotate_root (r : Nat) (hr : r%4=0) (f : Block → Bit) :\n    rotate80 r (CompactVariableRoot.rootFamily f) =\n      CompactVariableRoot.rootFamily (rotateBlockWord r f)"
+    },
+    {
+      "name": "rotate_branch_zero",
+      "header": "private theorem rotate_branch_zero (r : Nat) (hr : r%4=0) :\n    rotate80 r CompactRootZeroLayer.branchZeroInner =\n      CompactRootZeroLayer.branchZeroInner"
+    },
+    {
+      "name": "rotate_branch_one",
+      "header": "private theorem rotate_branch_one (r : Nat) (hr : r%4=0) :\n    rotate80 r CompactRootSecondLayer.branchOneInner =\n      CompactRootSecondLayer.branchOneInner"
+    },
+    {
+      "name": "rotate_fourth",
+      "header": "private theorem rotate_fourth (r : Nat) (hr : r%4=0) (v : Block → Bit) :\n    rotate80 r (CompactRootOneThirdLayer.fourthProfile v) =\n      CompactRootOneThirdLayer.fourthProfile (rotateBlockWord r v)"
+    },
+    {
+      "name": "rotate_turn",
+      "header": "private theorem rotate_turn (r : Nat) (hr : r%4=0) (f : Block → Bit) :\n    rotate80 r (CompactRootOneFourthLayer.turnProfile f) =\n      CompactRootOneFourthLayer.turnProfile (rotateBlockWord r f)"
+    },
+    {
+      "name": "rotate_merge",
+      "header": "private theorem rotate_merge (r : Nat) (hr : r%4=0) :\n    rotate80 r CompactRootTurnMerge.mergeProfile =\n      CompactRootTurnMerge.mergeProfile"
+    },
+    {
+      "name": "core_rotate80",
+      "header": "theorem core_rotate80 (r : Nat) (hr : r%4=0) (p : Time80 → Port)\n    (hc : Core p) : Core (rotate80 r p)"
+    },
+    {
+      "name": "path_rotate80",
+      "header": "theorem path_rotate80 (r : Nat) (hr : r%4=0) (n : Nat)\n    (P : Nat → Time80 → Port) (X : Nat → Time80 → Nat)\n    (hp : Path n P X) :\n    Path n (fun i => rotate80 r (P i)) (fun i => rotate80 r (X i))"
+    },
+    {
+      "name": "liftEighty_injective",
+      "header": "private theorem liftEighty_injective (p q : Time80 → Port)\n    (h : liftEighty p=liftEighty q) : p=q"
+    },
+    {
+      "name": "no_finite_core_to_cut_donor_path",
+      "header": "theorem no_finite_core_to_cut_donor_path\n    (u : Fin 20) (n : Nat) (P : Nat → Time80 → Port)\n    (X : Nat → Time80 → Nat) (hc : Core (P 0)) (hp : Path n P X) :\n    liftEighty (P n) ≠\n      liftEighty (fun t : Time80 => donorPort u.val t.val)"
+    }
+  ],
+  "family_definition_bindings": [
+    {
+      "module": "CompactVariableRoot",
+      "source_pin": {
+        "git_blob": "a8c28a06f255597ce454199917c4b23cdf73cc24",
+        "bytes": 7408,
+        "sha256": "98b7bb562c81988e10d4965c2cce186ab233bb0e6de1513250b938861e2093f7"
+      },
+      "regions": [
+        {
+          "name": "block",
+          "text": "private def block (i : Time80) : Block := ⟨i.val/4,by omega⟩\n"
+        },
+        {
+          "name": "rootFamily",
+          "text": "def rootFamily (f : Block → Bit) (i : Time80) : Port :=\n  match i.val%4 with\n  | 0 => ⟨(f (block i)).val,0,(f (block i)).val⟩\n  | 1 => ⟨0,1,0⟩\n  | 2 => ⟨1,0,9⟩\n  | _ => ⟨0,1,0⟩\n"
+        }
+      ],
+      "qualification": "Defining-interface binding only; no accepted proof or object replay."
+    },
+    {
+      "module": "CompactRootPredecessor",
+      "source_pin": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "regions": [
+        {
+          "name": "Block",
+          "text": "abbrev Block := Fin 20\n"
+        },
+        {
+          "name": "Bit",
+          "text": "abbrev Bit := Fin 2\n"
+        },
+        {
+          "name": "Time80",
+          "text": "abbrev Time80 := Fin 80\n"
+        },
+        {
+          "name": "block",
+          "text": "private def block (i : Time80) : Block := ⟨i.val / 4, by omega⟩\n"
+        },
+        {
+          "name": "nextBlock",
+          "text": "private def nextBlock (j : Block) : Block := ⟨(j.val+1)%20, by omega⟩\n"
+        },
+        {
+          "name": "predecessorProfile",
+          "text": "def predecessorProfile (a e : Block → Bit) (i : Time80) : Port :=\n  let j := block i\n  match i.val%4 with\n  | 0 => ⟨(e j).val, 1, 3+5*(a j).val+(e j).val⟩\n  | 1 => ⟨0, (a j).val, 0⟩\n  | 2 => ⟨1, 0, 6+2*(a (nextBlock j)).val⟩\n  | _ => ⟨(a (nextBlock j)).val, 0, 0⟩\n"
+        },
+        {
+          "name": "liftEighty",
+          "text": "def liftEighty {α : Type} (f : Time80 → α) : Time → α :=\n  fun i => f ⟨i.val%80, by omega⟩\n"
+        }
+      ],
+      "qualification": "Defining-interface binding only; no accepted proof or object replay."
+    },
+    {
+      "module": "CompactRootZeroLayer",
+      "source_pin": {
+        "git_blob": "fabce84787ad99c191ba81956a360f4e03a44b38",
+        "bytes": 11217,
+        "sha256": "93348604ba98cac70edbdb68539ad5cc97dc9a7754a4f1e2830952bb05b116f4"
+      },
+      "regions": [
+        {
+          "name": "branchZeroInner",
+          "text": "def branchZeroInner : Time80 → Port :=\n  predecessorProfile (fun _ => 0) (fun _ => 1)\n"
+        }
+      ],
+      "qualification": "Defining-interface binding only; no accepted proof or object replay."
+    },
+    {
+      "module": "CompactRootSecondLayer",
+      "source_pin": {
+        "git_blob": "c01b48cc6dfa40b40f58bf7031bd1a4f6001598c",
+        "bytes": 6728,
+        "sha256": "7bf56881a7724d787dda66b5b6c0a46a9df2766abd934542fdf177dcf16052be"
+      },
+      "regions": [
+        {
+          "name": "branchOneInner",
+          "text": "def branchOneInner : Time80 → Port :=\n  predecessorProfile (fun _ => 1) (fun _ => 0)\n"
+        }
+      ],
+      "qualification": "Defining-interface binding only; no accepted proof or object replay."
+    },
+    {
+      "module": "CompactRootOneThirdLayer",
+      "source_pin": {
+        "git_blob": "6a7609284633738095f84d6eafc604d3dafe018f",
+        "bytes": 18847,
+        "sha256": "bd8c81b9c8f8af5f910192ab00ca799472ee578019342ea1a7a3ceb8e20d7e80"
+      },
+      "regions": [
+        {
+          "name": "block",
+          "text": "private def block (i : Time80) : Block := ⟨i.val/4,by omega⟩\n"
+        },
+        {
+          "name": "fourthProfile",
+          "text": "def fourthProfile (v : Block → Bit) (i : Time80) : Port :=\n  match i.val%4 with\n  | 0 => ⟨1,0,0⟩\n  | 1 => ⟨0,1,0⟩\n  | 2 => ⟨(v (block i)).val,0,9-(v (block i)).val⟩\n  | _ => ⟨0,1,0⟩\n"
+        }
+      ],
+      "qualification": "Defining-interface binding only; no accepted proof or object replay."
+    },
+    {
+      "module": "CompactRootOneFourthLayer",
+      "source_pin": {
+        "git_blob": "aa6f01b379021058b73afa429bea7b0f4e2c4d51",
+        "bytes": 13709,
+        "sha256": "ce41740ecbfec96720200bcf4ec2c0cf09fc1c3a549daa8d4c1f0098b52c9a18"
+      },
+      "regions": [
+        {
+          "name": "block",
+          "text": "private def block (i : Time80) : Block := ⟨i.val/4,by omega⟩\n"
+        },
+        {
+          "name": "turnProfile",
+          "text": "def turnProfile (f : Block → Bit) (i : Time80) : Port :=\n  match i.val%4 with\n  | 0 => ⟨(f (block i)).val,1,8+(f (block i)).val⟩\n  | 1 => ⟨1,0,0⟩\n  | 2 => ⟨0,1,0⟩\n  | _ => ⟨1,0,0⟩\n"
+        }
+      ],
+      "qualification": "Defining-interface binding only; no accepted proof or object replay."
+    },
+    {
+      "module": "CompactRootTurnMerge",
+      "source_pin": {
+        "git_blob": "e229e1a200cb5f0aeeb71db44f96555f36510f18",
+        "bytes": 31797,
+        "sha256": "c881336bb05c477882aed2276924f0d8a897870123b959228c3cac24c5bd4155"
+      },
+      "regions": [
+        {
+          "name": "ports",
+          "text": "private def ports (p0 p1 p2 p3 : Port) (i : Time80) : Port :=\n  match i.val%4 with | 0 => p0 | 1 => p1 | 2 => p2 | _ => p3\n"
+        },
+        {
+          "name": "mergeProfile",
+          "text": "def mergeProfile : Time80 → Port :=\n  ports ⟨1,0,1⟩ ⟨1,0,0⟩ ⟨0,1,1⟩ ⟨0,1,0⟩\n"
+        }
+      ],
+      "qualification": "Defining-interface binding only; no accepted proof or object replay."
+    }
+  ],
+  "phase_tables": [
+    {
+      "theorem": "rotate_root",
+      "values": [
+        "⟨b.val,0,b.val⟩",
+        "⟨0,1,0⟩",
+        "⟨1,0,9⟩",
+        "⟨0,1,0⟩"
+      ]
+    },
+    {
+      "theorem": "rotate_branch_zero",
+      "values": [
+        "⟨1,1,4⟩",
+        "⟨0,0,0⟩",
+        "⟨1,0,6⟩",
+        "⟨0,0,0⟩"
+      ]
+    },
+    {
+      "theorem": "rotate_branch_one",
+      "values": [
+        "⟨0,1,8⟩",
+        "⟨0,1,0⟩",
+        "⟨1,0,8⟩",
+        "⟨1,0,0⟩"
+      ]
+    },
+    {
+      "theorem": "rotate_fourth",
+      "values": [
+        "⟨1,0,0⟩",
+        "⟨0,1,0⟩",
+        "⟨b.val,0,9-b.val⟩",
+        "⟨0,1,0⟩"
+      ]
+    },
+    {
+      "theorem": "rotate_turn",
+      "values": [
+        "⟨b.val,1,8+b.val⟩",
+        "⟨1,0,0⟩",
+        "⟨0,1,0⟩",
+        "⟨1,0,0⟩"
+      ]
+    },
+    {
+      "theorem": "rotate_merge",
+      "values": [
+        "⟨1,0,1⟩",
+        "⟨1,0,0⟩",
+        "⟨0,1,1⟩",
+        "⟨0,1,0⟩"
+      ]
+    }
+  ],
+  "supplier_interfaces": [
+    {
+      "module": "CompactCapRotation",
+      "pin": {
+        "git_blob": "200ff0809d0264915f88cb0708e2293be3c08691",
+        "bytes": 4299,
+        "sha256": "67061c7552f07b58e98f17b9f82f1a715f1ee456fdcba141172a9c8d94a1e495"
+      },
+      "status": "SOURCE_PEER_CLOSED_NATIVE_UNENTERED",
+      "headers": [
+        {
+          "name": "rotate80_link",
+          "header": "theorem rotate80_link (r : Nat) (hr : r%4=0)\n    (p q : Time80 → Port) (x : Time80 → Nat)\n    (h : Link (liftEighty p) (liftEighty x) (liftEighty q)) :\n    Link (liftEighty (rotate80 r p)) (liftEighty (rotate80 r x))\n      (liftEighty (rotate80 r q))"
+        },
+        {
+          "name": "inverse_cut_phase",
+          "header": "theorem inverse_cut_phase (u : Fin 20) :\n    ((80-CompactCutRotation.cutShift u)%80)%4=0"
+        },
+        {
+          "name": "rotate80_donor_inverse",
+          "header": "theorem rotate80_donor_inverse (u : Fin 20) :\n    liftEighty\n      (rotate80 ((80-CompactCutRotation.cutShift u)%80)\n        (fun t : Time80 => donorPort u.val t.val)) =\n      CompactFreeOddRootBridge.zeroDonorProfile"
+        }
+      ]
+    },
+    {
+      "module": "CompactRootCapObstruction",
+      "pin": {
+        "git_blob": "d549d2f5828751643aa1a8dea4ffc9afd08e5bb6",
+        "bytes": 1709,
+        "sha256": "ad818d1df5283fd48b46568ebda6e21c903ede2f0f61b4139e701c2edca3b52e"
+      },
+      "status": "SOURCE_ONLY_PENDING_ORIGINAL_GATE",
+      "headers": [
+        "theorem all_core_safe :\n    ∀ (n : Nat) (p : Time80 → Port), Core p → Safe p n"
+      ]
+    },
+    {
+      "module": "CompactRootCapFramework",
+      "pin": {
+        "git_blob": "fbcd3dad40313eb568140b3ca7661f735b0674ee",
+        "bytes": 2465,
+        "sha256": "f733ffd2cb95a7dae9d99c6b8f2c36feda88434a80ad9de1f666b3adc95f0385"
+      },
+      "status": "ORIGINAL_SOURCE_INTERFACE",
+      "headers": null
+    }
+  ],
+  "rotation_leaf_peer": {
+    "git_blob": "414cc92dff14a4b5af1e8f46da7611932c06051a",
+    "bytes": 21699,
+    "sha256": "52d4643a295e988723f7821a98bf99718ece711907a0ddf1b0167f4ffaff3369"
+  },
+  "current_turn_definitions": {
+    "current": {
+      "git_blob": "d32816d2bfed32a245a6409ed7ea813acbed7e9d",
+      "bytes": 32251,
+      "sha256": "88b9197557bc1ae11d445c61608e9780092d30392ecf9f8cf8bff1bfb488f884"
+    },
+    "historical": {
+      "git_blob": "e229e1a200cb5f0aeeb71db44f96555f36510f18",
+      "bytes": 31797,
+      "sha256": "c881336bb05c477882aed2276924f0d8a897870123b959228c3cac24c5bd4155"
+    },
+    "merge_unchanged": true,
+    "ports_unchanged": true
+  },
+  "checks": [
+    {
+      "name": "source/audit equal complete author",
+      "pass": true
+    },
+    {
+      "name": "sixteen exact declaration headers",
+      "pass": true
+    },
+    {
+      "name": "three full public types; whitespace only normalized",
+      "pass": true
+    },
+    {
+      "name": "selected source pin",
+      "pass": true
+    },
+    {
+      "name": "selected audit pin",
+      "pass": true
+    },
+    {
+      "name": "two exact imports",
+      "pass": true
+    },
+    {
+      "name": "three complete audit examples",
+      "pass": true
+    },
+    {
+      "name": "whole defining source CompactVariableRoot",
+      "pass": true
+    },
+    {
+      "name": "whole defining source CompactRootPredecessor",
+      "pass": true
+    },
+    {
+      "name": "whole defining source CompactRootZeroLayer",
+      "pass": true
+    },
+    {
+      "name": "whole defining source CompactRootSecondLayer",
+      "pass": true
+    },
+    {
+      "name": "whole defining source CompactRootOneThirdLayer",
+      "pass": true
+    },
+    {
+      "name": "whole defining source CompactRootOneFourthLayer",
+      "pass": true
+    },
+    {
+      "name": "whole defining source CompactRootTurnMerge",
+      "pass": true
+    },
+    {
+      "name": "all seventeen family regions literal",
+      "pass": true
+    },
+    {
+      "name": "current Turn correction retains exact definitions",
+      "pass": true
+    },
+    {
+      "name": "whole consumed interface CompactCapRotation",
+      "pass": true
+    },
+    {
+      "name": "whole consumed interface CompactRootCapObstruction",
+      "pass": true
+    },
+    {
+      "name": "whole consumed interface CompactRootCapFramework",
+      "pass": true
+    },
+    {
+      "name": "unbounded rotation uses phase guard",
+      "pass": true
+    },
+    {
+      "name": "symbolic block quotient shift",
+      "pass": true
+    },
+    {
+      "name": "four exact phase values rotate_root",
+      "pass": true
+    },
+    {
+      "name": "four exact phase values rotate_branch_zero",
+      "pass": true
+    },
+    {
+      "name": "four exact phase values rotate_branch_one",
+      "pass": true
+    },
+    {
+      "name": "four exact phase values rotate_fourth",
+      "pass": true
+    },
+    {
+      "name": "four exact phase values rotate_turn",
+      "pass": true
+    },
+    {
+      "name": "four exact phase values rotate_merge",
+      "pass": true
+    },
+    {
+      "name": "same six Core constructor cases",
+      "pass": true
+    },
+    {
+      "name": "same variable words remain arbitrary",
+      "pass": true
+    },
+    {
+      "name": "same outward Path and same columns",
+      "pass": true
+    },
+    {
+      "name": "injectivity evaluates same first80 index",
+      "pass": true
+    },
+    {
+      "name": "inverse donor shift exact",
+      "pass": true
+    },
+    {
+      "name": "same Core start and terminal Pn",
+      "pass": true
+    },
+    {
+      "name": "finite donor carrier exact",
+      "pass": true
+    },
+    {
+      "name": "length zero included",
+      "pass": true
+    },
+    {
+      "name": "terminal uses original inverse equality",
+      "pass": true
+    },
+    {
+      "name": "three qualified audit names",
+      "pass": true
+    },
+    {
+      "name": "no unchecked proof or evaluation",
+      "pass": true
+    }
+  ],
+  "findings": [
+    {
+      "topic": "word rotation",
+      "conclusion": "The exact shift is j ↦ (j+r/4)%20. The symbolic identity ((i+r)%80)/4=(i/4+r/4)%20 uses r%4=0, so it applies to arbitrary natural r and arbitrary binary words, including every wrap."
+    },
+    {
+      "topic": "private block conversions",
+      "conclusion": "The source blockAt and the defining block functions all use the same Fin20 value i.val/4. Fin proof fields do not change their definitional equality. The generic phase/word equalities therefore specialize to the original family definitions."
+    },
+    {
+      "topic": "branch tables",
+      "conclusion": "branchZeroInner is predecessorProfile with constant a=0,e=1, giving (1,1,4),(0,0,0),(1,0,6),(0,0,0). branchOneInner uses a=1,e=0, giving (0,1,8),(0,1,0),(1,0,8),(1,0,0). Both exact four-phase tables match the source."
+    },
+    {
+      "topic": "variable family tables",
+      "conclusion": "rootFamily preserves the actual phase-zero bit; fourthProfile preserves the phase-two pair b and 9-b; turnProfile preserves its phase-zero b and 8+b. Each uses the same reindexed word rather than a constant-word premise."
+    },
+    {
+      "topic": "merge definition",
+      "conclusion": "mergeProfile is the original four-port table (1,0,1),(1,0,0),(0,1,1),(0,1,0). The exact ports and mergeProfile regions are unchanged between historical e229 and current d328. No part of the unrelated constant_block proof is consumed by the six-family rotation proof."
+    },
+    {
+      "topic": "Core constructors",
+      "conclusion": "All six constructors are covered with their original profile functions. The root/fourth/turn cases return the corresponding constructor with rotateBlockWord; the three fixed phase families return the identical constructor."
+    },
+    {
+      "topic": "same path",
+      "conclusion": "path_rotate80 applies the already reviewed leaf to the exact edge P(i+1),X(i),P(i). It preserves the supplied sequence, its length, its outward orientation and its same column at each index."
+    },
+    {
+      "topic": "injective lift",
+      "conclusion": "The finite-to-Fin240 lift is injective by evaluation at the same i.val<80 index, also below240. This step is necessary to turn the hypothesis on lifted terminal profiles into the exact finite donor equality used by the rotation."
+    },
+    {
+      "topic": "terminal donor",
+      "conclusion": "The complement (80-cutShift u)%80 has the required phase through the exact leaf endpoint. all_core_safe consumes the rotated Core and the same rotated Path. The final equality is rotate80_donor_inverse on the original finite donor lambda. No positive length premise is used, so n=0 is included."
+    },
+    {
+      "topic": "scope and pending suppliers",
+      "conclusion": "No concrete subject correction was identified. This is a source/API peer, not native acceptance. all_core_safe and its pending supplier chain remain Root's original gate responsibility. The historical Turn failure is not converted into acceptance. No physical center producer, actual Compact exclusion, donor decision, scalar classification or provider replay is added."
+    }
+  ],
+  "corrections": [],
+  "native_qualification": {
+    "actual_new_source_acceptance": false,
+    "actual_axioms": null,
+    "supplier_proof_status": "Exact source interfaces only; no inference of acceptance for pending imports or historical failed Turn snapshot."
+  },
+  "execution": {
+    "native": 0,
+    "official_checker": 0,
+    "solver": 0,
+    "encoder": 0,
+    "donor_or_scalar_evaluation": 0,
+    "provider_replay": 0,
+    "ref_mutation": 0
+  }
+}
