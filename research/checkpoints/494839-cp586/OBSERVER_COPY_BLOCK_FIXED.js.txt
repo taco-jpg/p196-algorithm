@@ -1,0 +1,64 @@
+
+ // Exact newly imported original carriers are never covered by prior-payload omissions.
+ const copyRoot=P.new_external_carriers.evidence_root,
+       cp=P.new_external_carriers.providers,
+       copyRows=[],copyReadyBefore=ready.size;
+ const copyResult=await json(copyRoot+"/COPY_ONLY_CARRIER_IMPORT_RESULT.json",null,false),
+       copyRequests=await json(copyRoot+"/REQUEST_COUNTS.json",null,false);
+ const copyCounts={new_external_archive_acquisition_attempts:3,artifact_metadata_requests:3,
+   artifact_redirect_requests:3,bounded_public_download_attempts:3,new_external_archive_acquisitions:3,
+   providers_installed:3,existing_guard_1_through_21_endpoint_rereads:0,
+   source_compiler_invocations:0,provider_compiler_invocations:0,imported_type_audit_invocations:0,
+   official_checker_invocations:0,refs_written:0,new_full_public_type_credit:0};
+ const artifactIds=cp.map(p=>p.compile_artifact.artifact_id),sortedArtifacts=[...artifactIds].sort((a,b)=>a-b);
+ ok("Complete three-carrier copy documents",copyResult!==null&&copyRequests!==null&&cp.length===3);
+ if(copyResult&&copyRequests){
+   eq("Exact copy request accounting",copyRequests,{schema:"P196_GUARD22_COPY_ONLY_CARRIER_REQUESTS_V1",
+     counts:copyCounts,started_artifact_ids:sortedArtifacts,metadata_artifact_ids:sortedArtifacts});
+   ok("Complete three-carrier copy result",copyResult.schema==="P196_GUARD22_COPY_ONLY_CARRIER_IMPORT_RESULT_V1"&&
+     copyResult.status==="COMPLETE_EXACT_COPY_ONLY"&&copyResult.failure_class===null&&
+     copyResult.old_guard_records_unchanged===true&&copyResult.no_new_theorem_or_full_public_type_credit===true&&
+     copyResult.all_new_object_bytes_retained_and_required_in_cloud===true&&
+     copyResult.no_signed_urls_or_tokens_recorded===true);
+   eq("Exact carrier descriptor",copyResult.descriptor,P.new_external_carriers.descriptor);
+   eq("Exact carrier actual counters",copyResult.counts,copyCounts);
+   eq("Exact newly acquired artifact identities",copyResult.artifact_ids_started,sortedArtifacts);
+ }
+ for(const p of cp){
+   const before=findings.length,op="objects/"+p.module.replaceAll(".","/")+".olean",
+     sp="sources/"+p.module.replaceAll(".","/")+".lean.txt",
+     donor=p.compile_artifact,receiptPath=copyRoot+"/receipts/"+p.object.git_blob+".json",
+     r=await json(receiptPath,null,false);
+   const outerPath=copyRoot+"/archives/donor-"+donor.donor_id+".zip";
+   await stream(outerPath,donor.outer_archive);
+   const actualOuterPin=verified.get(outerPath);
+   const expected={schema:"P196_GUARD22_COPY_ONLY_CARRIER_IMPORT_RECEIPT_V1",
+     module:p.module,source:p.source,object:p.object,imports:p.imports,
+     status:"EXACT_ORIGINAL_QUALIFIED_OBJECT_COPIED_AFTER_FIRST_CARRIER_VERIFICATION",
+     kind:"ROOT361_ORIGINAL_NAMED_AUDITS",original_receipt:p.original_receipt,
+     original_adoption:p.original_adoption,original_adoption_locator:p.adoption_locator,
+     original_qualification_digest:p.adoption_row_digest,verification_scope:p.verification_scope,
+     proof_claim:p.proof_claim,original_named_audits:p.exact_ordered_audit_names,
+     original_full_public_type_credit:0,new_full_public_type_credit:0,
+     source_compiler_invocations:0,provider_compiler_invocations:0,imported_type_audit_invocations:0,
+     official_checker_invocations:0,existing_guard_1_through_21_endpoint_rereads:0,
+     new_external_archive_acquisitions:1,exact_original_outer_archive:actualOuterPin,
+     exact_original_inner_archive:donor.inner_archive,original_member_identities:p.members,
+     retained_object_path:op,retained_source_path:sp,new_object_cloud_bytes_must_be_emitted:true,
+     same_official_runtime_requirement:P.new_external_carriers.official_runtime,
+     original_runtime_integrity:p.original_runtime,historical_records_unchanged:true};
+   eq("Exact new carrier receipt "+p.module,r,expected);
+   ok("Fresh distinct copy destination "+p.module,!ready.has(p.module));
+   ok("New carrier original suppliers available "+p.module,p.imports.every(n=>
+     P.official_sdk_modules.includes(n)||ready.has(n)));
+   const original=await json(copyRoot+"/original-qualifications/"+p.source.git_blob+".json",null,false);
+   if(original)eq("Whole original qualification unchanged "+p.module,dig(original),p.root_original_receipt_digest);
+   else ok("Retained original qualification "+p.module,false);
+   const sb=await bytes(copyRoot+"/"+sp,p.source),ob=await bytes(copyRoot+"/"+op,p.object);
+   await bytes(copyRoot+"/archives/"+donor.donor_id+".tar.gz",donor.inner_archive);
+   if(sb!==null&&ob!==null&&findings.length===before)ready.add(p.module);
+   if(r!==null)copyRows.push(r);
+ }
+ if(copyResult)eq("Exactly retained copy records",copyResult.copies,copyRows);
+ ok("Three new original objects ready",ready.size===copyReadyBefore+3&&copyRows.length===3);
+ notes.push("Exactly3 first archive acquisitions copy already-qualified native objects. Each new object/source/archive is independently byte-read; these payloads cannot use prior omission witnesses. Original named-audit scopes remain5/2/3, with0 new theorem/full-type credit.");
