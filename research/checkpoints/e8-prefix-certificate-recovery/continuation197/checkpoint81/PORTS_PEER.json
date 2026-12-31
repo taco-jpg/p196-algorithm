@@ -1,0 +1,482 @@
+{
+  "schema": "p196.root197.CompactSpatialTwelvePorts.independent_source_peer.v1",
+  "status": "CLOSED41_SOURCE_ONLY_NO_CORRECTION",
+  "selected_source": {
+    "git_blob": "e6d4819cbfbe32bdbb02035f4a3a8d226e2491aa",
+    "bytes": 5671,
+    "sha256": "74af41889427d05d7a11a02e5d0889ca1dbb396e0d21794d40d0eaf631da6362"
+  },
+  "selected_audit": {
+    "git_blob": "a3b4ab89dade048b55612652bff92ff302e71c0b",
+    "bytes": 1517,
+    "sha256": "338c7cee2102d486a215e5e4592757687aee80896f4c1d37e3e47bbbc216401f"
+  },
+  "author": {
+    "git_blob": "842ae8bf28f750bfe2942956253a2469222333a0",
+    "bytes": 21227,
+    "sha256": "c7eff6e3129d43dadaa04d79f06e3cbf68757b2a49d0bc0f1ed5b0df34612432"
+  },
+  "complete_source": "import CompactSpatialTwelveInner\n\n/-! Every original port realizing the SAME terminal coefficient trace.\nEven-phase low carries are independent; the chosen ring cut is not required.\nThe Time240 statement retains the actual239-to-zero successor. -/\nnamespace Rec0Rotation.CompactSpatialTwelvePorts\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialTwelveRing\nopen Rec0Rotation.CompactSpatialTwelveInner\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 2000000\n\ndef portFamily (t : Nat) (e : Fin 2) : Port :=\n  match t%12 with\n  | 0 => ⟨e.val,0,4+e.val⟩\n  | 1 => ⟨0,0,0⟩\n  | 2 => ⟨e.val,1,6-e.val⟩\n  | 3 => ⟨0,1,0⟩\n  | 4 => ⟨e.val,0,5+e.val⟩\n  | 5 => ⟨1,1,0⟩\n  | 6 => ⟨e.val,0,8-e.val⟩\n  | 7 => ⟨1,1,0⟩\n  | 8 => ⟨e.val,0,2+e.val⟩\n  | 9 => ⟨1,0,0⟩\n  | 10 => ⟨e.val,1,2-e.val⟩\n  | _ => ⟨0,0,0⟩\n\nprivate theorem finite_port_iff :\n    ∀ i : Phase12, ∀ l h : Fin 2, ∀ b : Fin 10,\n      (Valid i.val (⟨l.val,h.val,b.val⟩ : Port) ∧\n        compactOK i.val ⟨l.val,h.val,b.val⟩ (terminalRow i.val)=true ∧\n        compactStep i.val ⟨l.val,h.val,b.val⟩ (terminalRow i.val)=\n          terminalRow (i.val+1)) ↔\n      ∃ e : Fin 2, (⟨l.val,h.val,b.val⟩ : Port)=portFamily i.val e := by\n  unfold Valid Legal\n  decide +kernel\n\nprivate theorem finite_family :\n    ∀ i : Phase12, ∀ e : Fin 2,\n      Valid i.val (portFamily i.val e) ∧\n      compactOK i.val (portFamily i.val e) (terminalRow i.val)=true ∧\n      compactStep i.val (portFamily i.val e) (terminalRow i.val)=\n        terminalRow (i.val+1) := by\n  unfold Valid Legal\n  decide +kernel\n\nprivate theorem bounded_port_iff (t : Nat) (l h : Fin 2) (b : Fin 10) :\n    (Valid t (⟨l.val,h.val,b.val⟩ : Port) ∧\n      compactOK t ⟨l.val,h.val,b.val⟩ (terminalRow t)=true ∧\n      compactStep t ⟨l.val,h.val,b.val⟩ (terminalRow t)=terminalRow (t+1)) ↔\n    ∃ e : Fin 2, (⟨l.val,h.val,b.val⟩ : Port)=portFamily t e := by\n  have hf := finite_port_iff ⟨t%12,by omega⟩ l h b\n  have hfour : (t%12)%4=t%4 := by omega\n  have htwo : (t%12)%2=t%2 := by omega\n  have hnext : (t%12+1)%12=(t+1)%12 := by omega\n  have hnext4 : (t%12+1)%4=(t+1)%4 := by omega\n  simpa only [Valid,Legal,W20ScalarT240.clock,compactOK,compactStep,\n    terminalRow,terminalWidth,phase12,portFamily,\n    Nat.mod_mod,hfour,htwo,hnext,hnext4] using hf\n\nprivate theorem family_physical (t : Nat) (e : Fin 2) :\n    Valid t (portFamily t e) ∧\n    compactOK t (portFamily t e) (terminalRow t)=true ∧\n    compactStep t (portFamily t e) (terminalRow t)=terminalRow (t+1) := by\n  have hf := finite_family ⟨t%12,by omega⟩ e\n  have hfour : (t%12)%4=t%4 := by omega\n  have htwo : (t%12)%2=t%2 := by omega\n  have hnext : (t%12+1)%12=(t+1)%12 := by omega\n  have hnext4 : (t%12+1)%4=(t+1)%4 := by omega\n  simpa only [Valid,Legal,W20ScalarT240.clock,compactOK,compactStep,\n    terminalRow,terminalWidth,phase12,portFamily,\n    Nat.mod_mod,hfour,htwo,hnext,hnext4] using hf\n\n/-- Complete local iff for every port, with the actual original carry/flag checks. -/\ntheorem terminal_port_iff (t : Nat) (p : Port) :\n    (Valid t p ∧ compactOK t p (terminalRow t)=true ∧\n      compactStep t p (terminalRow t)=terminalRow (t+1)) ↔\n    ∃ e : Fin 2, p=portFamily t e := by\n  constructor\n  · intro h\n    rcases p with ⟨lo,hi,delay⟩\n    have hlo : lo<2 := by have hh : lo≤1 := h.1.1; omega\n    have hhi : hi<2 := by have hh : hi≤1 := h.1.2.1; omega\n    have hb : delay<10 := by have hh : delay≤9 := h.1.2.2.1; omega\n    exact (bounded_port_iff t ⟨lo,hlo⟩ ⟨hi,hhi⟩ ⟨delay,hb⟩).mp h\n  · rintro ⟨e,rfl⟩\n    exact family_physical t e\n\nprivate theorem terminal_next_wrap (i : Time) :\n    terminalRow (i.val+1)=terminalRow (tick i).val := by\n  have hfour : ((i.val+1)%240)%4=(i.val+1)%4 := by omega\n  have htwelve : ((i.val+1)%240)%12=(i.val+1)%12 := by omega\n  simp only [terminalRow,terminalWidth,phase12,W20Spatial.tick,hfour,htwelve]\n\n/-- All240 actual ports are classified; even bits need not repeat every12 or80. -/\ntheorem terminal_profile_iff (p : Profile) :\n    (∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i) (terminalRow i.val)=true ∧\n      compactStep i.val (p i) (terminalRow i.val)=terminalRow (tick i).val) ↔\n    ∃ e : Time → Fin 2, ∀ i, p i=portFamily i.val (e i) := by\n  constructor\n  · intro h\n    have hc (i : Time) : ∃ e : Fin 2, p i=portFamily i.val e := by\n      apply (terminal_port_iff i.val (p i)).mp\n      exact ⟨(h i).1,(h i).2.1,\n        (h i).2.2.trans (terminal_next_wrap i).symm⟩\n    refine ⟨fun i => Classical.choose (hc i),?_⟩\n    intro i\n    exact Classical.choose_spec (hc i)\n  · rintro ⟨e,he⟩ i\n    have h := (terminal_port_iff i.val (p i)).mpr ⟨e i,he i⟩\n    exact ⟨h.1,h.2.1,h.2.2.trans (terminal_next_wrap i)⟩\n\n/-- A concrete alternative center boundary; no exterior cap is supplied. -/\ntheorem zero_bits_alternative :\n    (∀ i : Time,\n      Valid i.val (portFamily i.val 0) ∧\n      compactOK i.val (portFamily i.val 0) (terminalRow i.val)=true ∧\n      compactStep i.val (portFamily i.val 0) (terminalRow i.val)=\n        terminalRow (tick i).val) ∧\n    (fun i : Time => portFamily i.val 0)≠ringProfile 0 := by\n  constructor\n  · exact (terminal_profile_iff (fun i => portFamily i.val 0)).mpr\n      ⟨fun _ => 0,fun _ => rfl⟩\n  · intro h\n    have hl := congrArg (fun p : Profile => (p (0 : Time)).lo) h\n    change (0 : Nat)=1 at hl\n    omega\n\n#print axioms terminal_port_iff\n#print axioms terminal_profile_iff\n#print axioms zero_bits_alternative\nend Rec0Rotation.CompactSpatialTwelvePorts\n",
+  "complete_audit": "import CompactSpatialTwelvePorts\nopen W20Spatial Rec0Rotation\nopen Rec0Rotation.CompactSpatialTwelveRing\nopen Rec0Rotation.CompactSpatialTwelveInner\nopen Rec0Rotation.CompactSpatialTwelvePorts\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (t : Nat) (p : Port) :\n    (Valid t p ∧ compactOK t p (terminalRow t)=true ∧\n      compactStep t p (terminalRow t)=terminalRow (t+1)) ↔\n    ∃ e : Fin 2, p=portFamily t e :=\n  terminal_port_iff t p\n\nexample (p : Profile) :\n    (∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i) (terminalRow i.val)=true ∧\n      compactStep i.val (p i) (terminalRow i.val)=terminalRow (tick i).val) ↔\n    ∃ e : Time → Fin 2, ∀ i, p i=portFamily i.val (e i) :=\n  terminal_profile_iff p\n\nexample :\n    (∀ i : Time,\n      Valid i.val (portFamily i.val 0) ∧\n      compactOK i.val (portFamily i.val 0) (terminalRow i.val)=true ∧\n      compactStep i.val (portFamily i.val 0) (terminalRow i.val)=\n        terminalRow (tick i).val) ∧\n    (fun i : Time => portFamily i.val 0)≠ringProfile 0 :=\n  zero_bits_alternative\n\n#print Rec0Rotation.CompactSpatialTwelvePorts.terminal_port_iff\n#print Rec0Rotation.CompactSpatialTwelvePorts.terminal_profile_iff\n#print Rec0Rotation.CompactSpatialTwelvePorts.zero_bits_alternative\n#print axioms Rec0Rotation.CompactSpatialTwelvePorts.terminal_port_iff\n#print axioms Rec0Rotation.CompactSpatialTwelvePorts.terminal_profile_iff\n#print axioms Rec0Rotation.CompactSpatialTwelvePorts.zero_bits_alternative\n",
+  "full_public_types": [
+    "theorem terminal_port_iff (t : Nat) (p : Port) :\n    (Valid t p ∧ compactOK t p (terminalRow t)=true ∧\n      compactStep t p (terminalRow t)=terminalRow (t+1)) ↔\n    ∃ e : Fin 2, p=portFamily t e",
+    "theorem terminal_profile_iff (p : Profile) :\n    (∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i) (terminalRow i.val)=true ∧\n      compactStep i.val (p i) (terminalRow i.val)=terminalRow (tick i).val) ↔\n    ∃ e : Time → Fin 2, ∀ i, p i=portFamily i.val (e i)",
+    "theorem zero_bits_alternative :\n    (∀ i : Time,\n      Valid i.val (portFamily i.val 0) ∧\n      compactOK i.val (portFamily i.val 0) (terminalRow i.val)=true ∧\n      compactStep i.val (portFamily i.val 0) (terminalRow i.val)=\n        terminalRow (tick i).val) ∧\n    (fun i : Time => portFamily i.val 0)≠ringProfile 0"
+  ],
+  "complete_supplier_source_pins": [
+    {
+      "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+      "bytes": 3095,
+      "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+    },
+    {
+      "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+      "bytes": 3565,
+      "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+    },
+    {
+      "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+      "bytes": 5107,
+      "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+    },
+    {
+      "git_blob": "1d8613b45d594a9cb5b038012754b1d46a15867c",
+      "bytes": 8854,
+      "sha256": "6b9150b7df647353f953db1e8b6d74d603c3f57228d41e7e6847756bfcbc3984"
+    },
+    {
+      "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+      "bytes": 3702,
+      "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+    }
+  ],
+  "exact_supplier_regions": [
+    {
+      "provider": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "pin": {
+        "git_blob": "85d6fd9f49f1ff2bae40234561fe5ead72b65f35",
+        "bytes": 359,
+        "sha256": "2ef4db1c989d4ac6b037a22e8c285847d94c7ff2291042c1fb60dc6f304c6fe4"
+      },
+      "body": "def compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\ndef compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)"
+    },
+    {
+      "provider": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "pin": {
+        "git_blob": "c97d37999b0f11383c28011dfd76ff13325f2e8e",
+        "bytes": 155,
+        "sha256": "b03a79b96014b869c45351c6e1cc662b03a08394925850fe90d3492ddaad613c"
+      },
+      "body": "def Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)\n\ndef Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay"
+    },
+    {
+      "provider": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "pin": {
+        "git_blob": "2a64874c89cb558c54587be49b2a812d97426120",
+        "bytes": 164,
+        "sha256": "22412a575ce61d8a288283d9bccf13a701ae5192ad968bce79a137130565a795"
+      },
+      "body": "abbrev Time := Fin 240\nabbrev Column := Time → Nat\nabbrev Profile := Time → Port\ndef tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩"
+    },
+    {
+      "provider": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "pin": {
+        "git_blob": "0f3f4d1f0655bc1c3d46a000a67756e28e6bc049",
+        "bytes": 110,
+        "sha256": "eb3a1cc6f3034e641e244d8dc715f75493c1427f373362035b45fdaa9d60313c"
+      },
+      "body": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)"
+    },
+    {
+      "provider": {
+        "git_blob": "1d8613b45d594a9cb5b038012754b1d46a15867c",
+        "bytes": 8854,
+        "sha256": "6b9150b7df647353f953db1e8b6d74d603c3f57228d41e7e6847756bfcbc3984"
+      },
+      "pin": {
+        "git_blob": "54b8fa449d3ede7c6f447eb560aac1aac42ec9e2",
+        "bytes": 236,
+        "sha256": "0db9a457ec898d195b60438ab71adc5b2983154c1baf941cce4abff0f84761b2"
+      },
+      "body": "def phase12 (t : Nat) : Phase12 := ⟨t % 12, by omega⟩\ndef terminalWidth (t : Nat) : Nat :=\n  if t % 4 = 0 ∨ t % 4 = 3 then 2 else 1\ndef terminalRow (t : Nat) : List Nat :=\n  List.replicate (terminalWidth t) (ringRow (phase12 t) 0)"
+    },
+    {
+      "provider": {
+        "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+        "bytes": 3702,
+        "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+      },
+      "pin": {
+        "git_blob": "7ddbcb66db7d326e0b65dcaf2dcdb1d4296bf708",
+        "bytes": 1279,
+        "sha256": "12c5685d01ab04cb7ccb40c434b605019f160166bd49f7811199e68d3952d481"
+      },
+      "body": "def nextSite (j : Site4) : Site4 := ⟨(j.val+1)%4,by omega⟩\ndef prevSite (j : Site4) : Site4 := ⟨(j.val+3)%4,by omega⟩\ndef nextPhase (t : Phase12) : Phase12 := ⟨(t.val+1)%12,by omega⟩\ndef row4 (a b c d : Nat) (j : Site4) : Nat :=\n  match j.val with\n  | 0 => a\n  | 1 => b\n  | 2 => c\n  | _ => d\ndef ringRow (t : Phase12) : Site4 → Nat :=\n  match t.val with\n  | 0 => row4 4 4 12 12\n  | 1 => row4 8 7 6 7\n  | 2 => row4 16 14 12 14\n  | 3 => row4 12 12 8 8\n  | 4 => row4 5 5 17 17\n  | 5 => row4 10 13 16 13\n  | 6 => row4 2 8 14 8\n  | 7 => row4 10 10 13 13\n  | 8 => row4 2 2 8 8\n  | 9 => row4 4 10 16 10\n  | 10 => row4 10 1 14 1\n  | _ => row4 2 2 6 6\ndef ringCarry (t : Phase12) (j : Site4) : Nat :=\n  if 10 ≤ ringRow t j then 1 else 0\ndef ringPort (t : Phase12) (j : Site4) : Port :=\n  ⟨ringCarry t (prevSite j),ringCarry t j,\n    if t.val%4=0 then (ringRow t j+ringCarry t (prevSite j))%10\n    else if t.val%4=2 then (ringRow t (prevSite j)+ringCarry t j)%10\n    else 0⟩\ndef ringColumn (j : Site4) : Column :=\n  fun i => ringRow ⟨i.val%12,by omega⟩ j\ndef ringProfile (j : Site4) : Profile :=\n  fun i => ringPort ⟨i.val%12,by omega⟩ j\ndef mirrorSite (t : Phase12) (j : Site4) : Site4 :=\n  ⟨((if t.val%4=0 ∨ t.val%4=3 then 1 else 0)+4-j.val)%4,by omega⟩"
+    }
+  ],
+  "original_clock": {
+    "source": {
+      "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+      "bytes": 4236,
+      "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+    },
+    "body": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0",
+    "pin": {
+      "git_blob": "656b1a4a5632c71582c7f6efb14f1e7e0639eabd",
+      "bytes": 55,
+      "sha256": "0e9245ce159fb81edbe9d11c757dcefac52c2e2781a5ff2d04fd972e90b28bed"
+    }
+  },
+  "phase_table": [
+    [
+      0,
+      [
+        4,
+        4
+      ],
+      [
+        "e",
+        0,
+        "4+e"
+      ]
+    ],
+    [
+      1,
+      [
+        8
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      2,
+      [
+        16
+      ],
+      [
+        "e",
+        1,
+        "6-e"
+      ]
+    ],
+    [
+      3,
+      [
+        12,
+        12
+      ],
+      [
+        0,
+        1,
+        0
+      ]
+    ],
+    [
+      4,
+      [
+        5,
+        5
+      ],
+      [
+        "e",
+        0,
+        "5+e"
+      ]
+    ],
+    [
+      5,
+      [
+        10
+      ],
+      [
+        1,
+        1,
+        0
+      ]
+    ],
+    [
+      6,
+      [
+        2
+      ],
+      [
+        "e",
+        0,
+        "8-e"
+      ]
+    ],
+    [
+      7,
+      [
+        10,
+        10
+      ],
+      [
+        1,
+        1,
+        0
+      ]
+    ],
+    [
+      8,
+      [
+        2,
+        2
+      ],
+      [
+        "e",
+        0,
+        "2+e"
+      ]
+    ],
+    [
+      9,
+      [
+        4
+      ],
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      10,
+      [
+        10
+      ],
+      [
+        "e",
+        1,
+        "2-e"
+      ]
+    ],
+    [
+      11,
+      [
+        2,
+        2
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  ],
+  "findings": [
+    "The complete selected source and audit match the frozen author. All three public statements and all three imported full-type examples are literal matches; no subject correction is required.",
+    "The unrestricted local iff first extracts lo<=1,hi<=1,delay<=9 from the original Valid predicate. It therefore covers every valid original Port through Fin2/Fin2/Fin10, rather than assuming a selected ring port.",
+    "The original compactOK retains the normalization exit equality at every phase and the head-delay equality at deleting phase0. The original compactStep retains the actual norm10, deleting tail, appended delay and pairs operators.",
+    "The private finite iff has480 bounded port tuples; the constructive finite family has24 pairs. Their original Valid/Legal propositions are unfolded before the written kernel decisions. Neither finite decision was executed in this review.",
+    "At each even time, portFamily retains the independent incoming low bit and the corresponding delay; high carry is fixed by the displayed row. Each odd phase ignores e and has one exact port.",
+    "There are120 effective independent even-time bits over Time240. The existential word itself has240 positions, but odd positions are immaterial. No12-time or80-time periodicity is required of that word.",
+    "Both Nat lifts preserve the modulo12 coefficient phase and the original modulo4/modulo2 clock. The exact accepted Inner definitions and original scalar clock were inspected; only these congruences transport the finite obligations.",
+    "terminal_next_wrap proves the original239-to0 successor using240 divisible by4 and12. Global forward and reverse directions compose that equality in opposite, correct directions on the SAME supplied profile.",
+    "Classical.choose selects only the pointwise finite bit witnesses already established by the local iff. It introduces no custom axiom or additional compatibility premise.",
+    "The zero-bit profile is a full alternative for the SAME coefficient trace. Its time0 low carry0 differs from the original ring cut0 low carry1, so coefficient-only center constraints cannot be identified with ringProfile0.",
+    "The direct Inner1d861 provider is the exact source Root reports accepted95 in original Native32; that new acceptance was not replayed or independently requalified here. This Ports subject remains source-only pending its own original gate.",
+    "This result classifies finite-center ports. It does not supply an exterior Link path, donor attachment, whole compactCheck return or decimal seed. Root's fixed-ring incoming result and Spatial's future family attachment remain distinct."
+  ],
+  "checks": [
+    {
+      "check": "complete source matches author copy",
+      "pass": true
+    },
+    {
+      "check": "complete audit matches author copy",
+      "pass": true
+    },
+    {
+      "check": "source full three-part identity",
+      "pass": true
+    },
+    {
+      "check": "audit full three-part identity",
+      "pass": true
+    },
+    {
+      "check": "supplier region 1 whole-source identity",
+      "pass": true
+    },
+    {
+      "check": "supplier region 1 complete literal span/pin",
+      "pass": true
+    },
+    {
+      "check": "supplier region 2 whole-source identity",
+      "pass": true
+    },
+    {
+      "check": "supplier region 2 complete literal span/pin",
+      "pass": true
+    },
+    {
+      "check": "supplier region 3 whole-source identity",
+      "pass": true
+    },
+    {
+      "check": "supplier region 3 complete literal span/pin",
+      "pass": true
+    },
+    {
+      "check": "supplier region 4 whole-source identity",
+      "pass": true
+    },
+    {
+      "check": "supplier region 4 complete literal span/pin",
+      "pass": true
+    },
+    {
+      "check": "supplier region 5 whole-source identity",
+      "pass": true
+    },
+    {
+      "check": "supplier region 5 complete literal span/pin",
+      "pass": true
+    },
+    {
+      "check": "supplier region 6 whole-source identity",
+      "pass": true
+    },
+    {
+      "check": "supplier region 6 complete literal span/pin",
+      "pass": true
+    },
+    {
+      "check": "nine declarations",
+      "pass": true
+    },
+    {
+      "check": "exact three public declarations",
+      "pass": true
+    },
+    {
+      "check": "public full type terminal_port_iff matches author",
+      "pass": true
+    },
+    {
+      "check": "imported complete example terminal_port_iff matches",
+      "pass": true
+    },
+    {
+      "check": "public full type terminal_profile_iff matches author",
+      "pass": true
+    },
+    {
+      "check": "imported complete example terminal_profile_iff matches",
+      "pass": true
+    },
+    {
+      "check": "public full type zero_bits_alternative matches author",
+      "pass": true
+    },
+    {
+      "check": "imported complete example zero_bits_alternative matches",
+      "pass": true
+    },
+    {
+      "check": "only accepted Inner import",
+      "pass": true
+    },
+    {
+      "check": "finite iff covers12x2x2x10 original ports",
+      "pass": true
+    },
+    {
+      "check": "finite constructive family covers12x2",
+      "pass": true
+    },
+    {
+      "check": "both finite predicates unfold Valid Legal before kernel decision",
+      "pass": true
+    },
+    {
+      "check": "unrestricted field bounds derive from original Valid",
+      "pass": true
+    },
+    {
+      "check": "time lift retains all modulo12/4/2 identities",
+      "pass": true
+    },
+    {
+      "check": "actual240 wrap keeps both mod4 and mod12",
+      "pass": true
+    },
+    {
+      "check": "global forward successor uses SAME wrap inverse",
+      "pass": true
+    },
+    {
+      "check": "global reverse successor uses SAME wrap forward",
+      "pass": true
+    },
+    {
+      "check": "arbitrary Time240 family word without periodic premise",
+      "pass": true
+    },
+    {
+      "check": "zero-bit witness uses same family global iff",
+      "pass": true
+    },
+    {
+      "check": "alternative differs at originaltime0 low carry",
+      "pass": true
+    },
+    {
+      "check": "three full theorem and axiom prints in audit",
+      "pass": true
+    },
+    {
+      "check": "no proof admission or native evaluation tactic",
+      "pass": true
+    },
+    {
+      "check": "all six even phase cases retain independent e.val",
+      "pass": true
+    },
+    {
+      "check": "all six odd phase ports ignore e",
+      "pass": true
+    },
+    {
+      "check": "original scalar clock literal source binding",
+      "pass": true
+    }
+  ],
+  "reviewer_only_correction": "The first metadata equality check compared the author descriptor including filename against a bare three-field pin. It was replaced with exact git_blob/bytes/sha256 field comparison; no subject or author bytes changed.",
+  "expected_allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "execution": {
+    "finite_kernel_decision": 0,
+    "step": 0,
+    "map": 0,
+    "encoder": 0,
+    "solver": 0,
+    "lean": 0,
+    "provider_replay": 0,
+    "ref": 0
+  }
+}
