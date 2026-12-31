@@ -1,0 +1,125 @@
+import Lean
+import P196.Direct196Overflow.EighthBoundaryLift
+
+/-!
+SOURCE_ONLY_UNCOMPILED. A uniform internal-coordinate statement for the
+SAME growing G -> R and nongrowing R -> P -> current rows.
+The two-nines implication explicitly requires the preceding G coefficient
+to be2 or11. Its conclusion does not force the following R coefficient
+to be9, and does not establish an all-nine suffix or an actual196 cap.
+-/
+namespace Direct196Overflow.COneOnePairedNine
+open DecimalDigits FoldedDecimal NormalizationBridge
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
+macro "reusePairedNine[" n:ident "]" : term => do
+  let supplier := `P196.Direct196Overflow.EighthBoundaryLift
+  let space := `Direct196Overflow.EighthBoundaryLift
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (space ++ n.getId))).raw⟩
+
+/-- Ordinary/reflected incoming carries of the SAME R and P rows. -/
+def OneZeroCut (n i : Nat) (r p : Nat → Nat) : Prop :=
+  carry r i=1 ∧ carry r (n-i)=0 ∧
+  carry p i=1 ∧ carry p (n-i)=0
+
+/-- Uniform local control, with the actual cut and full-row maps explicit.
+A nine preserves the SAME four incoming carry values at the next cut. -/
+theorem one_zero_cut_advance
+    (n i : Nat) (r p d : Nat → Nat)
+    (inside : i<n) (adR : Admissible n r) (adP : Admissible n p)
+    (zeroR : carry r n=0) (zeroP : carry p n=0)
+    (mapR : ∀ j,j<n → nextColumns r n j=p j)
+    (mapP : ∀ j,j<n → nextColumns p n j=d j)
+    (cut : OneZeroCut n i r p) :
+    (r i≤4 ∨ r i=9) ∧
+    (r i=9 → p i=9 ∧ OneZeroCut n (i+1) r p) := by
+  rcases cut with ⟨lowR,farR,lowP,farP⟩
+  have bBit := carry_bounded r n adR.2.2.1 (n-(i+1)) (by omega)
+  have jBit := carry_bounded p n adP.2.2.1 (n-(i+1)) (by omega)
+  have lowRNext : carry r (i+1)=(r i+1)/10 := by
+    change (r i+carry r i)/10=(r i+1)/10
+    rw [lowR]
+  have lowPNext : carry p (i+1)=(p i+1)/10 := by
+    change (p i+carry p i)/10=(p i+1)/10
+    rw [lowP]
+  have reverseR := (folded_carry_transition r n i inside adR.2.2.2.1).2
+  have reverseP := (folded_carry_transition p n i inside adP.2.2.2.1).2
+  rw [farR,show n-1-i=n-(i+1) by omega] at reverseR
+  rw [farP,show n-1-i=n-(i+1) by omega] at reverseP
+  have emittedR := folded_emission_no_overflow r n i inside adR.2.2.2.1 zeroR
+  have emittedP := folded_emission_no_overflow p n i inside adP.2.2.2.1 zeroP
+  rw [lowR,show n-1-i=n-(i+1) by omega,mapR i inside] at emittedR
+  rw [lowP,show n-1-i=n-(i+1) by omega,mapP i inside] at emittedP
+  constructor
+  · omega
+  · intro nine
+    have pNine : p i=9 := by omega
+    refine ⟨pNine,?_,?_,?_,?_⟩ <;> omega
+
+/-- A SAME growing predecessor whose preceding coefficient is2 or11
+forces a following nine whenever the current coefficient is nine and the
+R/P incoming cuts are(1,0). The predecessor alternates into7/16 and back
+into2/11. No value for r(i+2) is asserted. -/
+theorem growing_paired_nine_advance
+    (K i : Nat) (g r p d : Nat → Nat)
+    (positive : 0<i) (room : i+1<K)
+    (adG : Admissible K g)
+    (adR : Admissible (K+1) r) (adP : Admissible (K+1) p)
+    (growing : carry g K=1)
+    (zeroR : carry r (K+1)=0) (zeroP : carry p (K+1)=0)
+    (mapG : ∀ j,j<K+1 → nextColumns g K j=r j)
+    (mapR : ∀ j,j<K+1 → nextColumns r (K+1) j=p j)
+    (mapP : ∀ j,j<K+1 → nextColumns p (K+1) j=d j)
+    (cut : OneZeroCut (K+1) i r p)
+    (previous : g (i-1)=2 ∨ g (i-1)=11)
+    (nine : r i=9) :
+    r (i+1)=9 ∧ p i=9 ∧ p (i+1)=9 ∧
+    OneZeroCut (K+1) (i+2) r p ∧
+    (g i=7 ∨ g i=16) ∧ (g (i+1)=2 ∨ g (i+1)=11) := by
+  have first := one_zero_cut_advance (K+1) i r p d (by omega)
+    adR adP zeroR zeroP mapR mapP cut
+  rcases first.2 nine with ⟨pNine,nextCut⟩
+  have second := one_zero_cut_advance (K+1) (i+1) r p d (by omega)
+    adR adP zeroR zeroP mapR mapP nextCut
+  have lowBeforeBit := carry_bounded g K adG.2.2.1 (i-1) (by omega)
+  have highBit := carry_bounded g K adG.2.2.1 (K-i) (by omega)
+  have nextHighBit := carry_bounded g K adG.2.2.1 (K-(i+1)) (by omega)
+  have lastHighBit := carry_bounded g K adG.2.2.1 (K-(i+2)) (by omega)
+  have gHereBound := adG.2.2.1 i (by omega)
+  have gNextBound := adG.2.2.1 (i+1) room
+  have lowBefore :=
+    (folded_carry_transition g K (i-1) (by omega) adG.2.2.2.1).1
+  rw [show i-1+1=i by omega] at lowBefore
+  have lowHere := (folded_carry_transition g K i (by omega) adG.2.2.2.1).1
+  have reverseHere := (folded_carry_transition g K i (by omega) adG.2.2.2.1).2
+  rw [show K-1-i=K-(i+1) by omega] at reverseHere
+  have reverseNext :=
+    (folded_carry_transition g K (i+1) room adG.2.2.2.1).2
+  rw [show K-1-(i+1)=K-(i+2) by omega] at reverseNext
+  have emittedHere := reusePairedNine[growing_emission]
+    g K i adG positive (by omega) growing
+  have emittedNext := reusePairedNine[growing_emission]
+    g K (i+1) adG (by omega) room growing
+  rw [mapG i (by omega),nine] at emittedHere
+  rw [mapG (i+1) (by omega),show i+1-1=i by omega] at emittedNext
+  have sourceHere :
+      (g i=7 ∧ carry g (i+1)=0 ∧ carry g (K-i)=0) ∨
+      (g i=16 ∧ carry g (i+1)=1 ∧ carry g (K-i)=1) := by
+    rcases previous with previous | previous <;> omega
+  have nextBounds : 6≤r (i+1) ∧ r (i+1)≤17 := by
+    rcases sourceHere with left | right <;> omega
+  have nextNine : r (i+1)=9 := by omega
+  rcases second.2 nextNine with ⟨pNextNine,lastCut⟩
+  have sourceNext : g (i+1)=2 ∨ g (i+1)=11 := by
+    rcases sourceHere with left | right <;> omega
+  refine ⟨nextNine,pNine,pNextNine,?_,?_,sourceNext⟩
+  · simpa only [show i+1+1=i+2 by omega] using lastCut
+  · rcases sourceHere with left | right <;> omega
+
+#print axioms OneZeroCut
+#print axioms one_zero_cut_advance
+#print axioms growing_paired_nine_advance
+end Direct196Overflow.COneOnePairedNine
