@@ -1,0 +1,867 @@
+{
+  "source": "import Lean\nimport P196.Direct196Overflow.COneAOneTwoGrowthFourNines\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nA further consequence of the SAME two-growth shared-cut history.\nThe earlier J and H rows recover ordinary/reflected carry values(1,0)\nat i+2 using their OWN DIFFERENT widths L and L+1. J is still growing.\nThis is not a return to the nongrowing R/P hypothesis or a repeatable\ndescent argument.\n-/\nnamespace Direct196Overflow.COneAOneEarlierCut\nopen DecimalDigits FoldedDecimal NormalizationBridge\nopen Direct196Overflow.COneOnePairedNine\nopen Direct196Overflow.COneAOneTwoGrowthFourNines\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 2000000\n\nmacro \"reuseEarlierCut[\" n:ident \"]\" : term => do\n  let supplier := `P196.Direct196Overflow.EighthBoundaryLift\n  let space := `Direct196Overflow.EighthBoundaryLift\n  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (space ++ n.getId))).raw⟩\n\nprivate theorem middle_nine_forced\n    (a b c j2 j3 z h w : Nat)\n    (aCases : a=3 ∨ a=12) (bCases : b=8 ∨ b=17)\n    (bc : c≤18) (j2Bit : j2≤1) (j3Bit : j3≤1)\n    (lowZ : 7≤z) (highZ : z≤9) (hBit : h≤1)\n    (reverseJ : j2=(c+j3)/10)\n    (emitJ : z=(c+(b+a/10)/10)%10+(b+j2)%10)\n    (reverseH : (z+h)/10=0)\n    (emitH : w=(z+1)%10+(z+h)%10)\n    (wCases : w=7 ∨ w=16) :\n    b=17 ∧ c=9 ∧ j2=0 ∧ j3=0 ∧ z=7 ∧ h=1 ∧ w=16 ∧\n      (b+a/10)/10=1 := by\n  have hCase : z=7 ∧ h=1 ∧ w=16 := by omega\n  rcases hCase with ⟨hz,hh,hw⟩\n  have bSeventeen : b=17 := by omega\n  have lowOne : (b+a/10)/10=1 := by omega\n  have jTwoZero : j2=0 := by omega\n  have cNine : c=9 := by omega\n  have jThreeZero : j3=0 := by omega\n  exact ⟨bSeventeen,cNine,jTwoZero,jThreeZero,hz,hh,hw,lowOne⟩\n\ntheorem two_growth_earlier_cut\n    (L i : Nat) (j h g r p d : Nat → Nat)\n    (positive : 0<i) (room : i+2<L)\n    (adJ : Admissible L j)\n    (adH : Admissible (L+1) h) (adG : Admissible (L+1) g)\n    (adR : Admissible (L+2) r) (adP : Admissible (L+2) p)\n    (growingJ : carry j L=1) (zeroH : carry h (L+1)=0)\n    (growingG : carry g (L+1)=1)\n    (zeroR : carry r (L+2)=0) (zeroP : carry p (L+2)=0)\n    (mapJ : ∀ a,a<L+1 → nextColumns j L a=h a)\n    (mapH : ∀ a,a<L+1 → nextColumns h (L+1) a=g a)\n    (mapG : ∀ a,a<L+2 → nextColumns g (L+1) a=r a)\n    (mapR : ∀ a,a<L+2 → nextColumns r (L+2) a=p a)\n    (mapP : ∀ a,a<L+2 → nextColumns p (L+2) a=d a)\n    (previousJ : j (i-1)=0)\n    (lowH : carry h i=0) (farH : carry h (L+1-i)=0)\n    (previousG : g (i-1)=11)\n    (cut : OneZeroCut (L+2) i r p) (nine : r i=9) :\n    (r (i+1)=9 ∧ r (i+2)=9 ∧ r (i+3)=9 ∧\n    p i=9 ∧ p (i+1)=9 ∧ p (i+2)=9 ∧ p (i+3)=9 ∧\n    OneZeroCut (L+2) (i+4) r p ∧\n    h i=3 ∧ h (i+1)=11 ∧ g i=7 ∧ g (i+1)=2 ∧\n    7≤h (i+2) ∧ h (i+2)≤9 ∧\n    carry h (i+2)=1 ∧ carry h (L+1-(i+2))=0 ∧\n    (j i=3 ∨ j i=12) ∧ (j (i+1)=8 ∨ j (i+1)=17)) ∧\n    j (i+1)=17 ∧ j (i+2)=9 ∧ h (i+2)=7 ∧ g (i+2)=16 ∧\n    carry j (i+2)=1 ∧ carry j (L-(i+2))=0 ∧\n    carry j (L-(i+3))=0 ∧ carry h (L+1-(i+3))=1 := by\n  have original := two_growth_four_nines L i j h g r p d positive room adJ adH adG adR adP growingJ zeroH growingG zeroR zeroP mapJ mapH mapG mapR mapP previousJ lowH farH previousG cut nine\n  have keepOriginal := original\n  rcases original with\n    ⟨rOne,rTwo,rThree,pZero,pOne,pTwo,pThree,lastCut,\n      hHere,hNext,gSeven,gTwo,hLower,hUpper,hLowTwo,hFarTwo,jHere,jNext⟩\n  have first := growing_paired_nine_advance (L+1) i g r p d\n    positive (by omega) adG adR adP growingG zeroR zeroP mapG mapR mapP\n    cut (Or.inr previousG) nine\n  rcases first with ⟨_,_,_,cutTwo,_,_⟩\n  have previousTwo : g (i+2-1)=2 ∨ g (i+2-1)=11 := by\n    left\n    simpa only [show i+2-1=i+1 by omega] using gTwo\n  have second := growing_paired_nine_advance (L+1) (i+2) g r p d\n    (by omega) (by omega) adG adR adP growingG zeroR zeroP\n    mapG mapR mapP cutTwo previousTwo rTwo\n  rcases second with ⟨_,_,_,_,gAfter,_⟩\n\n  have jBeforeBit := carry_bounded j L adJ.2.2.1 (i-1) (by omega)\n  have jBefore := (folded_carry_transition j L (i-1)\n    (by omega) adJ.2.2.2.1).1\n  rw [show i-1+1=i by omega,previousJ] at jBefore\n  have jLowZero : carry j i=0 := by omega\n  have jLowOne : carry j (i+1)=j i/10 := by\n    change (j i+carry j i)/10=j i/10\n    simp only [jLowZero,Nat.add_zero]\n  have jLowTwo := (folded_carry_transition j L (i+1)\n    (by omega) adJ.2.2.2.1).1\n  rw [show i+1+1=i+2 by omega,jLowOne] at jLowTwo\n  have jFarTwoBit := carry_bounded j L adJ.2.2.1 (L-(i+2)) (by omega)\n  have jFarThreeBit := carry_bounded j L adJ.2.2.1 (L-(i+3)) (by omega)\n  have jReverseTwo := (folded_carry_transition j L (i+2)\n    room adJ.2.2.2.1).2\n  rw [show L-1-(i+2)=L-(i+3) by omega] at jReverseTwo\n  have emittedJ := reuseEarlierCut[growing_emission]\n    j L (i+2) adJ (by omega) room growingJ\n  rw [mapJ (i+2) (by omega),jLowTwo,\n    show i+2-1=i+1 by omega] at emittedJ\n  have hFarThreeBit := carry_bounded h (L+1) adH.2.2.1\n    (L+1-(i+3)) (by omega)\n  have hReverseTwo := (folded_carry_transition h (L+1) (i+2)\n    (by omega) adH.2.2.2.1).2\n  rw [hFarTwo,show L+1-1-(i+2)=L+1-(i+3) by omega] at hReverseTwo\n  have emittedH := folded_emission_no_overflow h (L+1) (i+2)\n    (by omega) adH.2.2.2.1 zeroH\n  rw [mapH (i+2) (by omega),hLowTwo,\n    show L+1-1-(i+2)=L+1-(i+3) by omega] at emittedH\n  have restored := middle_nine_forced\n    (j i) (j (i+1)) (j (i+2))\n    (carry j (L-(i+2))) (carry j (L-(i+3)))\n    (h (i+2)) (carry h (L+1-(i+3))) (g (i+2))\n    jHere jNext (adJ.2.2.1 (i+2) room)\n    jFarTwoBit jFarThreeBit hLower hUpper hFarThreeBit\n    jReverseTwo emittedJ hReverseTwo.symm emittedH gAfter\n  rcases restored with ⟨jSeventeen,jNine,jFarZero,jFarNextZero,hSeven,hFarOne,gSixteen,jLow⟩\n  have low : carry j (i+2)=1 := by omega\n  exact ⟨keepOriginal,jSeventeen,jNine,hSeven,gSixteen,low,jFarZero,jFarNextZero,hFarOne⟩\n\n#print axioms two_growth_earlier_cut\nend Direct196Overflow.COneAOneEarlierCut\n",
+  "full": "import P196.Direct196Overflow.COneAOneEarlierCut\nopen DecimalDigits FoldedDecimal NormalizationBridge\nopen Direct196Overflow.COneOnePairedNine\nset_option autoImplicit false\nexample (L i : Nat) (j h g r p d : Nat → Nat)\n    (positive : 0<i) (room : i+2<L)\n    (adJ : Admissible L j)\n    (adH : Admissible (L+1) h) (adG : Admissible (L+1) g)\n    (adR : Admissible (L+2) r) (adP : Admissible (L+2) p)\n    (growingJ : carry j L=1) (zeroH : carry h (L+1)=0)\n    (growingG : carry g (L+1)=1)\n    (zeroR : carry r (L+2)=0) (zeroP : carry p (L+2)=0)\n    (mapJ : ∀ a,a<L+1 → nextColumns j L a=h a)\n    (mapH : ∀ a,a<L+1 → nextColumns h (L+1) a=g a)\n    (mapG : ∀ a,a<L+2 → nextColumns g (L+1) a=r a)\n    (mapR : ∀ a,a<L+2 → nextColumns r (L+2) a=p a)\n    (mapP : ∀ a,a<L+2 → nextColumns p (L+2) a=d a)\n    (previousJ : j (i-1)=0)\n    (lowH : carry h i=0) (farH : carry h (L+1-i)=0)\n    (previousG : g (i-1)=11)\n    (cut : OneZeroCut (L+2) i r p) (nine : r i=9) :\n    (r (i+1)=9 ∧ r (i+2)=9 ∧ r (i+3)=9 ∧\n    p i=9 ∧ p (i+1)=9 ∧ p (i+2)=9 ∧ p (i+3)=9 ∧\n    OneZeroCut (L+2) (i+4) r p ∧\n    h i=3 ∧ h (i+1)=11 ∧ g i=7 ∧ g (i+1)=2 ∧\n    7≤h (i+2) ∧ h (i+2)≤9 ∧\n    carry h (i+2)=1 ∧ carry h (L+1-(i+2))=0 ∧\n    (j i=3 ∨ j i=12) ∧ (j (i+1)=8 ∨ j (i+1)=17)) ∧\n    j (i+1)=17 ∧ j (i+2)=9 ∧ h (i+2)=7 ∧ g (i+2)=16 ∧\n    carry j (i+2)=1 ∧ carry j (L-(i+2))=0 ∧\n    carry j (L-(i+3))=0 ∧ carry h (L+1-(i+3))=1 :=\n  Direct196Overflow.COneAOneEarlierCut.two_growth_earlier_cut L i j h g r p d positive room adJ adH adG adR adP growingJ zeroH growingG zeroR zeroP mapJ mapH mapG mapR mapP previousJ lowH farH previousG cut nine\n#print axioms Direct196Overflow.COneAOneEarlierCut.two_growth_earlier_cut\n",
+  "imported": "import P196.Direct196Overflow.COneAOneEarlierCut\n#check Direct196Overflow.COneAOneEarlierCut.two_growth_earlier_cut\n#print axioms Direct196Overflow.COneAOneEarlierCut.two_growth_earlier_cut\n",
+  "plan": {
+    "schema": "P196_TWO_GROWTH_EARLIER_CUT_MINIMAL_PLAN_V1",
+    "status": "SOURCE_ONLY_UNCOMPILED",
+    "providers": {
+      "P196.Agent104P620Witness.ActualPrefix": {
+        "module": "P196.Agent104P620Witness.ActualPrefix",
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.Agent104P620Witness.PrefixInverse"
+        ],
+        "source": {
+          "bytes": 12661,
+          "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+          "git_blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/sources/P196/Agent104P620Witness/ActualPrefix.lean"
+        },
+        "object": {
+          "bytes": 976840,
+          "sha256": "9c5fe30a4f93795dd654a0b8366a608b588fb007d7d984142d85902dd855de16",
+          "git_blob": "7cd926df87bdca9f2e8066fec3d81d6abe41bb80",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/lib/P196/Agent104P620Witness/ActualPrefix.olean"
+        },
+        "authority": {
+          "kind": "literal_base140",
+          "key": "P196.Agent104P620Witness.ActualPrefix",
+          "pin": {
+            "bytes": 783286,
+            "sha256": "8cef33c81609869ecbf92fc473fa16d711d74f2405850c6fcad1ec0156f890f7",
+            "git_blob": "fc84d0afd73ebcc4eeb968f53b0d395433916e0f"
+          }
+        },
+        "location_origin": "existing120_report"
+      },
+      "P196.Foundations.LychrelDigitSums": {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "imports": [
+          "Std"
+        ],
+        "source": {
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/sources/P196/Foundations/LychrelDigitSums.lean"
+        },
+        "object": {
+          "bytes": 13922984,
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/lib/P196/Foundations/LychrelDigitSums.olean"
+        },
+        "authority": {
+          "kind": "literal_base140",
+          "key": "P196.Foundations.LychrelDigitSums",
+          "pin": {
+            "bytes": 783286,
+            "sha256": "8cef33c81609869ecbf92fc473fa16d711d74f2405850c6fcad1ec0156f890f7",
+            "git_blob": "fc84d0afd73ebcc4eeb968f53b0d395433916e0f"
+          }
+        },
+        "location_origin": "existing120_report"
+      },
+      "P196.Agent104P620Witness.PrefixInverse": {
+        "module": "P196.Agent104P620Witness.PrefixInverse",
+        "imports": [
+          "Std"
+        ],
+        "source": {
+          "bytes": 10333,
+          "sha256": "0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e",
+          "git_blob": "c9ba79545ec486297946c418014190f1e6f3a1f0",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/sources/P196/Agent104P620Witness/PrefixInverse.lean"
+        },
+        "object": {
+          "bytes": 621872,
+          "sha256": "d779a5706f135900b3e3020bfa39db83b1a95714706f1433af64befa24ed95cc",
+          "git_blob": "041e8cd73f6159c35361b55dcd1cb7591a36702f",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/lib/P196/Agent104P620Witness/PrefixInverse.olean"
+        },
+        "authority": {
+          "kind": "literal_base140",
+          "key": "P196.Agent104P620Witness.PrefixInverse",
+          "pin": {
+            "bytes": 783286,
+            "sha256": "8cef33c81609869ecbf92fc473fa16d711d74f2405850c6fcad1ec0156f890f7",
+            "git_blob": "fc84d0afd73ebcc4eeb968f53b0d395433916e0f"
+          }
+        },
+        "location_origin": "existing120_report"
+      },
+      "P196.Direct196Overflow.EighthBoundaryLift": {
+        "module": "P196.Direct196Overflow.EighthBoundaryLift",
+        "imports": [
+          "P196.Agent104P620Witness.ActualPrefix"
+        ],
+        "source": {
+          "bytes": 7810,
+          "sha256": "7b761f8b3677c992482f1fea2e5c8e26b17be4b18b6931b4abfbf13e992c6c91",
+          "git_blob": "24c2d96d2f94ab7010a120ce8f84b99c00ba695d"
+        },
+        "audit": {
+          "bytes": 2334,
+          "sha256": "12eff47f37b92556df26895a924f84cd970a63dd338705a465fddaf3adcddd4d",
+          "git_blob": "95e16fb80a37ddb7f7339b3d9e4a426c59ea74a8"
+        },
+        "imported_audit": {
+          "bytes": 924,
+          "sha256": "8d104fd1b1c25d789bf4dadc769f5a106e1745f3c57a65427b2ea141bb97f5d4",
+          "git_blob": "6416b4c28a9b46a1ed752604eef05af4eec58bc3"
+        },
+        "theorem_endpoints": [
+          "Direct196Overflow.EighthBoundaryLift.inferredGrowth_actual",
+          "Direct196Overflow.EighthBoundaryLift.actual_eighth_lift"
+        ],
+        "definition_endpoints": [
+          "Direct196Overflow.EighthBoundaryLift.lowCarry",
+          "Direct196Overflow.EighthBoundaryLift.inferredGrowth",
+          "Direct196Overflow.EighthBoundaryLift.seventhImage",
+          "Direct196Overflow.EighthBoundaryLift.eighthImage",
+          "Direct196Overflow.EighthBoundaryLift.liftCandidates"
+        ],
+        "query_names": [
+          "Direct196Overflow.EighthBoundaryLift.lowCarry",
+          "Direct196Overflow.EighthBoundaryLift.inferredGrowth",
+          "Direct196Overflow.EighthBoundaryLift.seventhImage",
+          "Direct196Overflow.EighthBoundaryLift.eighthImage",
+          "Direct196Overflow.EighthBoundaryLift.liftCandidates",
+          "Direct196Overflow.EighthBoundaryLift.inferredGrowth_actual",
+          "Direct196Overflow.EighthBoundaryLift.actual_eighth_lift"
+        ],
+        "full_theorem_count": 2,
+        "predicate_bodies": 5,
+        "full_literal_declarations": 7,
+        "status": "LEAN_VERIFIED_ORIGINAL_ACCEPTED_OBJECT_COPY_ONLY",
+        "object": {
+          "bytes": 674856,
+          "sha256": "1b275f505890f68cab5ee30e3aa34bf7447422f0b8b604c3b154ceb9e0c74273",
+          "git_blob": "32745bd79a1ea3aa5ec4c6791ac684232823aa68"
+        },
+        "authority": {
+          "kind": "ORIGINAL_ROOT972_NATIVE_ALL_FOUR_GATES",
+          "run_id": 52990395298,
+          "job_id": 164071227975,
+          "source_consumption": {
+            "bytes": 1900,
+            "sha256": "56658eef60c74d802922eaad25a27980411f70f0da73af01b99467563982972f",
+            "git_blob": "8e6df6c9bf5e656ed4f4447bfc8ffffc67ba9110"
+          },
+          "completion": {
+            "bytes": 646,
+            "sha256": "38fa038f3bf2c3598f15fd30183cd8c32e35e757a7564b31391b6f4c95382a21",
+            "git_blob": "c0807c7e844f385a7bc72b70d31f0230dd4893d3"
+          },
+          "native_report": {
+            "bytes": 116471,
+            "git_blob": "f9ea6004afb1cea9f76124acfa01b3c29daf489e",
+            "sha256": "8eb072661baa142043749760193b53fbfd3b3e38a64b91a51b216898413989b2"
+          },
+          "provider_replay_allowed": false
+        }
+      }
+    },
+    "pending_providers": {
+      "P196.Direct196Overflow.COneOnePairedNine": {
+        "module": "P196.Direct196Overflow.COneOnePairedNine",
+        "imports": [
+          "Lean",
+          "P196.Direct196Overflow.EighthBoundaryLift"
+        ],
+        "source": {
+          "bytes": 5796,
+          "sha256": "90ef07650095a9970edc213c872f3dc2e4dd69f5651cd8a8dc5a8cad2c1befaf",
+          "git_blob": "e30d2edb784e27ee9a662bd16328ef557ff004ac"
+        },
+        "audit": {
+          "bytes": 1851,
+          "sha256": "a961333d474979fd3e0ff5ca43c62fa12fb5470eb969ce1138e6d58be2e52616",
+          "git_blob": "077960cccc050b1aa2b1531c3c937a3ca88e027b"
+        },
+        "imported_audit": {
+          "bytes": 447,
+          "sha256": "efc4eeb8b8c4d1d0943499368e1375ed23f654c41543d983abe6b2b986361897",
+          "git_blob": "c78cff79954a9295b79f62e49ee0b8539fb37af1"
+        },
+        "theorem_endpoints": [
+          "Direct196Overflow.COneOnePairedNine.one_zero_cut_advance",
+          "Direct196Overflow.COneOnePairedNine.growing_paired_nine_advance"
+        ],
+        "definition_endpoints": [
+          "Direct196Overflow.COneOnePairedNine.OneZeroCut"
+        ],
+        "query_names": [
+          "Direct196Overflow.COneOnePairedNine.OneZeroCut",
+          "Direct196Overflow.COneOnePairedNine.one_zero_cut_advance",
+          "Direct196Overflow.COneOnePairedNine.growing_paired_nine_advance"
+        ],
+        "full_theorem_count": 2,
+        "predicate_bodies": 1,
+        "full_literal_declarations": 3,
+        "status": "SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "contracts": [
+          {
+            "kind": "definition",
+            "name": "Direct196Overflow.COneOnePairedNine.OneZeroCut",
+            "header": "(n i : Nat) (r p : Nat → Nat) : Prop",
+            "body": "carry r i=1 ∧ carry r (n-i)=0 ∧\n  carry p i=1 ∧ carry p (n-i)=0",
+            "arguments": "n i r p"
+          },
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneOnePairedNine.one_zero_cut_advance",
+            "header": "(n i : Nat) (r p d : Nat → Nat)\n    (inside : i<n) (adR : Admissible n r) (adP : Admissible n p)\n    (zeroR : carry r n=0) (zeroP : carry p n=0)\n    (mapR : ∀ j,j<n → nextColumns r n j=p j)\n    (mapP : ∀ j,j<n → nextColumns p n j=d j)\n    (cut : OneZeroCut n i r p) :\n    (r i≤4 ∨ r i=9) ∧\n    (r i=9 → p i=9 ∧ OneZeroCut n (i+1) r p)",
+            "arguments": "n i r p d inside adR adP zeroR zeroP mapR mapP cut"
+          },
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneOnePairedNine.growing_paired_nine_advance",
+            "header": "(K i : Nat) (g r p d : Nat → Nat)\n    (positive : 0<i) (room : i+1<K)\n    (adG : Admissible K g)\n    (adR : Admissible (K+1) r) (adP : Admissible (K+1) p)\n    (growing : carry g K=1)\n    (zeroR : carry r (K+1)=0) (zeroP : carry p (K+1)=0)\n    (mapG : ∀ j,j<K+1 → nextColumns g K j=r j)\n    (mapR : ∀ j,j<K+1 → nextColumns r (K+1) j=p j)\n    (mapP : ∀ j,j<K+1 → nextColumns p (K+1) j=d j)\n    (cut : OneZeroCut (K+1) i r p)\n    (previous : g (i-1)=2 ∨ g (i-1)=11)\n    (nine : r i=9) :\n    r (i+1)=9 ∧ p i=9 ∧ p (i+1)=9 ∧\n    OneZeroCut (K+1) (i+2) r p ∧\n    (g i=7 ∨ g i=16) ∧ (g (i+1)=2 ∨ g (i+1)=11)",
+            "arguments": "K i g r p d positive room adG adR adP growing zeroR zeroP mapG mapR mapP cut previous nine"
+          }
+        ],
+        "plan": {
+          "bytes": 12107,
+          "sha256": "fc2ffb788c64c4de3fa05a872c4533dde33b9049799d7df68c656b4e2b30eb35",
+          "git_blob": "e754c7a21f79e28cbb945e0e6142c6b6cbd89e44"
+        },
+        "author_packet": "664b3442ef344ca14df9c72ef12104e14ffac240",
+        "peer_packet": "2ff7b998db83fda5c7a153e7843ba8d06e8d28eb"
+      },
+      "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic": {
+        "module": "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic",
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "source": {
+          "bytes": 2898,
+          "sha256": "4cf3e31f03231e6b058c1cd06d89e1d8df71d83ba17cd46d53dd54faf9599062",
+          "git_blob": "a4bb6fed65cb2f3ad81b199c9ad4ab766816d96e"
+        },
+        "audit": {
+          "bytes": 1673,
+          "sha256": "24349f1324c9d4042fcda469a05fc1f730691192b3a7d6c6a9c396867c35b6a0",
+          "git_blob": "e122c4dec13448602e682cc0c81d002fd6bd0a37"
+        },
+        "imported_audit": {
+          "bytes": 392,
+          "sha256": "2c13283e3c86c78c623873d23a0c3c2a29bb3fe440d9520b521ebdf4b8835ccc",
+          "git_blob": "4337b727fd11a57d1677932d5c36951076254f72"
+        },
+        "theorem_endpoints": [
+          "Direct196Overflow.COneAOneTwoGrowthArithmetic.delayed_zero_forces_middle",
+          "Direct196Overflow.COneAOneTwoGrowthArithmetic.next_output_at_least_eight"
+        ],
+        "definition_endpoints": [],
+        "query_names": [
+          "Direct196Overflow.COneAOneTwoGrowthArithmetic.delayed_zero_forces_middle",
+          "Direct196Overflow.COneAOneTwoGrowthArithmetic.next_output_at_least_eight"
+        ],
+        "full_theorem_count": 2,
+        "predicate_bodies": 0,
+        "full_literal_declarations": 2,
+        "status": "SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "contracts": [
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneAOneTwoGrowthArithmetic.delayed_zero_forces_middle",
+            "header": "(a b c j0 j1 j2 j3 x y z h1 h2 h3 u v : Nat)\n    (ba : a≤18) (bb : b≤18) (bc : c≤18)\n    (bj0 : j0≤1) (bj1 : j1≤1) (bj2 : j2≤1) (bj3 : j3≤1)\n    (bx : x≤18) (byBound : y≤18) (bz : z≤18)\n    (bh1 : h1≤1) (bh2 : h2≤1) (bh3 : h3≤1)\n    (jFirst : j0=(a+j1)/10)\n    (jSecond : j1=(b+j2)/10)\n    (jThird : j2=(c+j3)/10)\n    (emitX : x=a%10+j0)\n    (emitY : y=(b+a/10)%10+(a+j1)%10)\n    (emitZ : z=(c+(b+a/10)/10)%10+(b+j2)%10)\n    (hFirst : (x+h1)/10=0)\n    (hSecond : h1=(y+h2)/10)\n    (hThird : h2=(z+h3)/10)\n    (emitU : u=x%10+(x+h1)%10)\n    (emitV : v=(y+x/10)%10+(y+h2)%10)\n    (uCases : u=7 ∨ u=16)\n    (vCases : v=2 ∨ v=11) :\n    x=3 ∧ y=11 ∧ u=7 ∧ v=2 ∧ h1=1 ∧ h2=0 ∧\n      7≤z ∧ z≤9 ∧ (a=3 ∨ a=12) ∧ (b=8 ∨ b=17)",
+            "arguments": "a b c j0 j1 j2 j3 x y z h1 h2 h3 u v ba bb bc bj0 bj1 bj2 bj3 bx byBound bz bh1 bh2 bh3 jFirst jSecond jThird emitX emitY emitZ hFirst hSecond hThird emitU emitV uCases vCases"
+          },
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneAOneTwoGrowthArithmetic.next_output_at_least_eight",
+            "header": "(z h w k l r : Nat)\n    (low : 7≤z) (high : z≤9) (hb : h≤1) (kb : k≤1) (lb : l≤1)\n    (reflected : (z+h)/10=0)\n    (first : w=(z+1)%10+(z+h)%10)\n    (secondCarry : k=(w+l)/10)\n    (second : r=w%10+(2+k)%10) : 8≤r",
+            "arguments": "z h w k l r low high hb kb lb reflected first secondCarry second"
+          }
+        ],
+        "plan": {
+          "bytes": 5980,
+          "sha256": "c5cd004e0eb8c72a3be8c3cbbc9df9d7d37d1057ae7d9f8441d4834c3d27b032",
+          "git_blob": "1408e3848d3a718092bcfa3718074aff7a5deb0e"
+        },
+        "author_packet": "2cc131739848664b5e379a752bc293f258588669",
+        "peer_status": "CLOSED_SOURCE_API_UNCOMPILED",
+        "peer_packet": "4336b2430a38989a0efdb61975a5ddd352698db5"
+      },
+      "P196.Direct196Overflow.COneAOneTwoGrowthFourNines": {
+        "module": "P196.Direct196Overflow.COneAOneTwoGrowthFourNines",
+        "imports": [
+          "Lean",
+          "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic",
+          "P196.Direct196Overflow.COneOnePairedNine"
+        ],
+        "source": {
+          "bytes": 8670,
+          "sha256": "e19abe02d6d84c13dbb9ec37ebab6e8bf0730161bf3acef3983b3d304ffce413",
+          "git_blob": "9acd0e9da6d57a537d02bb1e9a122bcd0c06e7a9"
+        },
+        "audit": {
+          "bytes": 1617,
+          "sha256": "a3dfd29fb3583a01f085595ddd39e969d89b8b95c9cdab097a701daeb641d0c0",
+          "git_blob": "8dd73990fab822a0cbaf25668342c8cfcd89c08a"
+        },
+        "imported_audit": {
+          "bytes": 212,
+          "sha256": "644e9ee4bc4be84529148b40e64ca7bcd27e9b77f73947c253f4c9582171a59e",
+          "git_blob": "a6f4b2f315b657b8419c61ba3b1d488ac7cbbc1d"
+        },
+        "theorem_endpoints": [
+          "Direct196Overflow.COneAOneTwoGrowthFourNines.two_growth_four_nines"
+        ],
+        "definition_endpoints": [],
+        "query_names": [
+          "Direct196Overflow.COneAOneTwoGrowthFourNines.two_growth_four_nines"
+        ],
+        "full_theorem_count": 1,
+        "predicate_bodies": 0,
+        "full_literal_declarations": 1,
+        "status": "SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "contracts": [
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneAOneTwoGrowthFourNines.two_growth_four_nines",
+            "header": "(L i : Nat) (j h g r p d : Nat → Nat)\n    (positive : 0<i) (room : i+2<L)\n    (adJ : Admissible L j)\n    (adH : Admissible (L+1) h) (adG : Admissible (L+1) g)\n    (adR : Admissible (L+2) r) (adP : Admissible (L+2) p)\n    (growingJ : carry j L=1) (zeroH : carry h (L+1)=0)\n    (growingG : carry g (L+1)=1)\n    (zeroR : carry r (L+2)=0) (zeroP : carry p (L+2)=0)\n    (mapJ : ∀ a,a<L+1 → nextColumns j L a=h a)\n    (mapH : ∀ a,a<L+1 → nextColumns h (L+1) a=g a)\n    (mapG : ∀ a,a<L+2 → nextColumns g (L+1) a=r a)\n    (mapR : ∀ a,a<L+2 → nextColumns r (L+2) a=p a)\n    (mapP : ∀ a,a<L+2 → nextColumns p (L+2) a=d a)\n    (previousJ : j (i-1)=0)\n    (lowH : carry h i=0) (farH : carry h (L+1-i)=0)\n    (previousG : g (i-1)=11)\n    (cut : OneZeroCut (L+2) i r p) (nine : r i=9) :\n    r (i+1)=9 ∧ r (i+2)=9 ∧ r (i+3)=9 ∧\n    p i=9 ∧ p (i+1)=9 ∧ p (i+2)=9 ∧ p (i+3)=9 ∧\n    OneZeroCut (L+2) (i+4) r p ∧\n    h i=3 ∧ h (i+1)=11 ∧ g i=7 ∧ g (i+1)=2 ∧\n    7≤h (i+2) ∧ h (i+2)≤9 ∧\n    carry h (i+2)=1 ∧ carry h (L+1-(i+2))=0 ∧\n    (j i=3 ∨ j i=12) ∧ (j (i+1)=8 ∨ j (i+1)=17)",
+            "arguments": "L i j h g r p d positive room adJ adH adG adR adP growingJ zeroH growingG zeroR zeroP mapJ mapH mapG mapR mapP previousJ lowH farH previousG cut nine"
+          }
+        ],
+        "plan": {
+          "bytes": 19335,
+          "sha256": "c2e34f4ec42242994d4f1f42b5cc00ef0ade1d346a1643d941074eda7342b54d",
+          "git_blob": "f66ddfbed16ddb1823cf8dd66bcd73fcbd8f63ac"
+        },
+        "author_packet": "75cdc9c3bf216ba218cc9e816f5a85f768843d98",
+        "peer_packet": "12f5b8119e96b4416b79ec8294d0f241d68e21b9",
+        "peer_status": "CLOSED_SOURCE_API_UNCOMPILED"
+      }
+    },
+    "targets": [
+      {
+        "module": "P196.Direct196Overflow.COneAOneEarlierCut",
+        "imports": [
+          "Lean",
+          "P196.Direct196Overflow.COneAOneTwoGrowthFourNines"
+        ],
+        "source": {
+          "bytes": 6002,
+          "sha256": "5d359e365ab303669e5bc03e0fd4b9e120f67c6aa37d647a1aea8ba5088880b3",
+          "git_blob": "ac28be3806dfbf29ec7eda0fd1248556140a5ece"
+        },
+        "audit": {
+          "bytes": 1761,
+          "sha256": "c5906299dc4d411434adaa80726107c729c04cda094605fd76dcf9c7f18363c4",
+          "git_blob": "4cbbc8b63a763bfd38a94ededcb0b59e57e3deec"
+        },
+        "imported_audit": {
+          "bytes": 190,
+          "sha256": "6f23739f945584f1b767d7f2d748f654cfed28678d4a840ad998ba15cd38c3e7",
+          "git_blob": "54998e90a5d59779d198b59ac59a6e79928e35f4"
+        },
+        "theorem_endpoints": [
+          "Direct196Overflow.COneAOneEarlierCut.two_growth_earlier_cut"
+        ],
+        "definition_endpoints": [],
+        "query_names": [
+          "Direct196Overflow.COneAOneEarlierCut.two_growth_earlier_cut"
+        ],
+        "full_theorem_count": 1,
+        "predicate_bodies": 0,
+        "full_literal_declarations": 1,
+        "status": "SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "contracts": [
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneAOneEarlierCut.two_growth_earlier_cut",
+            "header": "(L i : Nat) (j h g r p d : Nat → Nat)\n    (positive : 0<i) (room : i+2<L)\n    (adJ : Admissible L j)\n    (adH : Admissible (L+1) h) (adG : Admissible (L+1) g)\n    (adR : Admissible (L+2) r) (adP : Admissible (L+2) p)\n    (growingJ : carry j L=1) (zeroH : carry h (L+1)=0)\n    (growingG : carry g (L+1)=1)\n    (zeroR : carry r (L+2)=0) (zeroP : carry p (L+2)=0)\n    (mapJ : ∀ a,a<L+1 → nextColumns j L a=h a)\n    (mapH : ∀ a,a<L+1 → nextColumns h (L+1) a=g a)\n    (mapG : ∀ a,a<L+2 → nextColumns g (L+1) a=r a)\n    (mapR : ∀ a,a<L+2 → nextColumns r (L+2) a=p a)\n    (mapP : ∀ a,a<L+2 → nextColumns p (L+2) a=d a)\n    (previousJ : j (i-1)=0)\n    (lowH : carry h i=0) (farH : carry h (L+1-i)=0)\n    (previousG : g (i-1)=11)\n    (cut : OneZeroCut (L+2) i r p) (nine : r i=9) :\n    (r (i+1)=9 ∧ r (i+2)=9 ∧ r (i+3)=9 ∧\n    p i=9 ∧ p (i+1)=9 ∧ p (i+2)=9 ∧ p (i+3)=9 ∧\n    OneZeroCut (L+2) (i+4) r p ∧\n    h i=3 ∧ h (i+1)=11 ∧ g i=7 ∧ g (i+1)=2 ∧\n    7≤h (i+2) ∧ h (i+2)≤9 ∧\n    carry h (i+2)=1 ∧ carry h (L+1-(i+2))=0 ∧\n    (j i=3 ∨ j i=12) ∧ (j (i+1)=8 ∨ j (i+1)=17)) ∧\n    j (i+1)=17 ∧ j (i+2)=9 ∧ h (i+2)=7 ∧ g (i+2)=16 ∧\n    carry j (i+2)=1 ∧ carry j (L-(i+2))=0 ∧\n    carry j (L-(i+3))=0 ∧ carry h (L+1-(i+3))=1",
+            "arguments": "L i j h g r p d positive room adJ adH adG adR adP growingJ zeroH growingG zeroR zeroP mapJ mapH mapG mapR mapP previousJ lowH farH previousG cut nine"
+          }
+        ]
+      }
+    ],
+    "graph": {
+      "P196.Agent104P620Witness.ActualPrefix": [
+        "P196.Foundations.LychrelDigitSums",
+        "P196.Agent104P620Witness.PrefixInverse"
+      ],
+      "P196.Foundations.LychrelDigitSums": [
+        "Std"
+      ],
+      "P196.Agent104P620Witness.PrefixInverse": [
+        "Std"
+      ],
+      "P196.Direct196Overflow.EighthBoundaryLift": [
+        "P196.Agent104P620Witness.ActualPrefix"
+      ],
+      "P196.Direct196Overflow.COneOnePairedNine": [
+        "Lean",
+        "P196.Direct196Overflow.EighthBoundaryLift"
+      ],
+      "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic": [
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      "P196.Direct196Overflow.COneAOneTwoGrowthFourNines": [
+        "Lean",
+        "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic",
+        "P196.Direct196Overflow.COneOnePairedNine"
+      ],
+      "P196.Direct196Overflow.COneAOneEarlierCut": [
+        "Lean",
+        "P196.Direct196Overflow.COneAOneTwoGrowthFourNines"
+      ]
+    },
+    "topological_order": [
+      "P196.Foundations.LychrelDigitSums",
+      "P196.Agent104P620Witness.PrefixInverse",
+      "P196.Agent104P620Witness.ActualPrefix",
+      "P196.Direct196Overflow.EighthBoundaryLift",
+      "P196.Direct196Overflow.COneOnePairedNine",
+      "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic",
+      "P196.Direct196Overflow.COneAOneTwoGrowthFourNines",
+      "P196.Direct196Overflow.COneAOneEarlierCut"
+    ],
+    "standard_roots": [
+      "Lean",
+      "Std"
+    ],
+    "original_provider_count": 3,
+    "accepted_new_provider_count": 1,
+    "provider_count": 4,
+    "pending_provider_count": 3,
+    "target_count": 1,
+    "node_count": 8,
+    "reachable_node_count": 8,
+    "project_import_edges": 8,
+    "ordered_native_events": [
+      1,
+      0,
+      2,
+      1
+    ],
+    "parents": {
+      "uniform_four_nines": {
+        "bytes": 8670,
+        "sha256": "e19abe02d6d84c13dbb9ec37ebab6e8bf0730161bf3acef3983b3d304ffce413",
+        "git_blob": "9acd0e9da6d57a537d02bb1e9a122bcd0c06e7a9"
+      },
+      "actual_four_nines_not_imported": "1e457773c40b145014246a95be718074066c5926"
+    },
+    "native_actions": 0,
+    "provider_replays": 0,
+    "object_acquisitions": 0,
+    "scope": "Retains complete uniform four-nine conclusion, adds J(i+1)=17,J(i+2)=9,H(i+2)=7,G(i+2)=16 and exact own-width J/H carry controls. J remains growing. No repeatable strict return."
+  },
+  "parent": {
+    "schema": "P196_TWO_GROWTH_FOUR_NINES_MINIMAL_PLAN_V1",
+    "status": "SOURCE_ONLY_UNCOMPILED",
+    "providers": {
+      "P196.Agent104P620Witness.ActualPrefix": {
+        "module": "P196.Agent104P620Witness.ActualPrefix",
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.Agent104P620Witness.PrefixInverse"
+        ],
+        "source": {
+          "bytes": 12661,
+          "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+          "git_blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/sources/P196/Agent104P620Witness/ActualPrefix.lean"
+        },
+        "object": {
+          "bytes": 976840,
+          "sha256": "9c5fe30a4f93795dd654a0b8366a608b588fb007d7d984142d85902dd855de16",
+          "git_blob": "7cd926df87bdca9f2e8066fec3d81d6abe41bb80",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/lib/P196/Agent104P620Witness/ActualPrefix.olean"
+        },
+        "authority": {
+          "kind": "literal_base140",
+          "key": "P196.Agent104P620Witness.ActualPrefix",
+          "pin": {
+            "bytes": 783286,
+            "sha256": "8cef33c81609869ecbf92fc473fa16d711d74f2405850c6fcad1ec0156f890f7",
+            "git_blob": "fc84d0afd73ebcc4eeb968f53b0d395433916e0f"
+          }
+        },
+        "location_origin": "existing120_report"
+      },
+      "P196.Foundations.LychrelDigitSums": {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "imports": [
+          "Std"
+        ],
+        "source": {
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/sources/P196/Foundations/LychrelDigitSums.lean"
+        },
+        "object": {
+          "bytes": 13922984,
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/lib/P196/Foundations/LychrelDigitSums.olean"
+        },
+        "authority": {
+          "kind": "literal_base140",
+          "key": "P196.Foundations.LychrelDigitSums",
+          "pin": {
+            "bytes": 783286,
+            "sha256": "8cef33c81609869ecbf92fc473fa16d711d74f2405850c6fcad1ec0156f890f7",
+            "git_blob": "fc84d0afd73ebcc4eeb968f53b0d395433916e0f"
+          }
+        },
+        "location_origin": "existing120_report"
+      },
+      "P196.Agent104P620Witness.PrefixInverse": {
+        "module": "P196.Agent104P620Witness.PrefixInverse",
+        "imports": [
+          "Std"
+        ],
+        "source": {
+          "bytes": 10333,
+          "sha256": "0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e",
+          "git_blob": "c9ba79545ec486297946c418014190f1e6f3a1f0",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/sources/P196/Agent104P620Witness/PrefixInverse.lean"
+        },
+        "object": {
+          "bytes": 621872,
+          "sha256": "d779a5706f135900b3e3020bfa39db83b1a95714706f1433af64befa24ed95cc",
+          "git_blob": "041e8cd73f6159c35361b55dcd1cb7591a36702f",
+          "path": "/workspace/library-files/p196-root94-provider-recovery-5c8c105226cc/stage/lib/P196/Agent104P620Witness/PrefixInverse.olean"
+        },
+        "authority": {
+          "kind": "literal_base140",
+          "key": "P196.Agent104P620Witness.PrefixInverse",
+          "pin": {
+            "bytes": 783286,
+            "sha256": "8cef33c81609869ecbf92fc473fa16d711d74f2405850c6fcad1ec0156f890f7",
+            "git_blob": "fc84d0afd73ebcc4eeb968f53b0d395433916e0f"
+          }
+        },
+        "location_origin": "existing120_report"
+      },
+      "P196.Direct196Overflow.EighthBoundaryLift": {
+        "module": "P196.Direct196Overflow.EighthBoundaryLift",
+        "imports": [
+          "P196.Agent104P620Witness.ActualPrefix"
+        ],
+        "source": {
+          "bytes": 7810,
+          "sha256": "7b761f8b3677c992482f1fea2e5c8e26b17be4b18b6931b4abfbf13e992c6c91",
+          "git_blob": "24c2d96d2f94ab7010a120ce8f84b99c00ba695d"
+        },
+        "audit": {
+          "bytes": 2334,
+          "sha256": "12eff47f37b92556df26895a924f84cd970a63dd338705a465fddaf3adcddd4d",
+          "git_blob": "95e16fb80a37ddb7f7339b3d9e4a426c59ea74a8"
+        },
+        "imported_audit": {
+          "bytes": 924,
+          "sha256": "8d104fd1b1c25d789bf4dadc769f5a106e1745f3c57a65427b2ea141bb97f5d4",
+          "git_blob": "6416b4c28a9b46a1ed752604eef05af4eec58bc3"
+        },
+        "theorem_endpoints": [
+          "Direct196Overflow.EighthBoundaryLift.inferredGrowth_actual",
+          "Direct196Overflow.EighthBoundaryLift.actual_eighth_lift"
+        ],
+        "definition_endpoints": [
+          "Direct196Overflow.EighthBoundaryLift.lowCarry",
+          "Direct196Overflow.EighthBoundaryLift.inferredGrowth",
+          "Direct196Overflow.EighthBoundaryLift.seventhImage",
+          "Direct196Overflow.EighthBoundaryLift.eighthImage",
+          "Direct196Overflow.EighthBoundaryLift.liftCandidates"
+        ],
+        "query_names": [
+          "Direct196Overflow.EighthBoundaryLift.lowCarry",
+          "Direct196Overflow.EighthBoundaryLift.inferredGrowth",
+          "Direct196Overflow.EighthBoundaryLift.seventhImage",
+          "Direct196Overflow.EighthBoundaryLift.eighthImage",
+          "Direct196Overflow.EighthBoundaryLift.liftCandidates",
+          "Direct196Overflow.EighthBoundaryLift.inferredGrowth_actual",
+          "Direct196Overflow.EighthBoundaryLift.actual_eighth_lift"
+        ],
+        "full_theorem_count": 2,
+        "predicate_bodies": 5,
+        "full_literal_declarations": 7,
+        "status": "LEAN_VERIFIED_ORIGINAL_ACCEPTED_OBJECT_COPY_ONLY",
+        "object": {
+          "bytes": 674856,
+          "sha256": "1b275f505890f68cab5ee30e3aa34bf7447422f0b8b604c3b154ceb9e0c74273",
+          "git_blob": "32745bd79a1ea3aa5ec4c6791ac684232823aa68"
+        },
+        "authority": {
+          "kind": "ORIGINAL_ROOT972_NATIVE_ALL_FOUR_GATES",
+          "run_id": 52990395298,
+          "job_id": 164071227975,
+          "source_consumption": {
+            "bytes": 1900,
+            "sha256": "56658eef60c74d802922eaad25a27980411f70f0da73af01b99467563982972f",
+            "git_blob": "8e6df6c9bf5e656ed4f4447bfc8ffffc67ba9110"
+          },
+          "completion": {
+            "bytes": 646,
+            "sha256": "38fa038f3bf2c3598f15fd30183cd8c32e35e757a7564b31391b6f4c95382a21",
+            "git_blob": "c0807c7e844f385a7bc72b70d31f0230dd4893d3"
+          },
+          "native_report": {
+            "bytes": 116471,
+            "git_blob": "f9ea6004afb1cea9f76124acfa01b3c29daf489e",
+            "sha256": "8eb072661baa142043749760193b53fbfd3b3e38a64b91a51b216898413989b2"
+          },
+          "provider_replay_allowed": false
+        }
+      }
+    },
+    "pending_providers": {
+      "P196.Direct196Overflow.COneOnePairedNine": {
+        "module": "P196.Direct196Overflow.COneOnePairedNine",
+        "imports": [
+          "Lean",
+          "P196.Direct196Overflow.EighthBoundaryLift"
+        ],
+        "source": {
+          "bytes": 5796,
+          "sha256": "90ef07650095a9970edc213c872f3dc2e4dd69f5651cd8a8dc5a8cad2c1befaf",
+          "git_blob": "e30d2edb784e27ee9a662bd16328ef557ff004ac"
+        },
+        "audit": {
+          "bytes": 1851,
+          "sha256": "a961333d474979fd3e0ff5ca43c62fa12fb5470eb969ce1138e6d58be2e52616",
+          "git_blob": "077960cccc050b1aa2b1531c3c937a3ca88e027b"
+        },
+        "imported_audit": {
+          "bytes": 447,
+          "sha256": "efc4eeb8b8c4d1d0943499368e1375ed23f654c41543d983abe6b2b986361897",
+          "git_blob": "c78cff79954a9295b79f62e49ee0b8539fb37af1"
+        },
+        "theorem_endpoints": [
+          "Direct196Overflow.COneOnePairedNine.one_zero_cut_advance",
+          "Direct196Overflow.COneOnePairedNine.growing_paired_nine_advance"
+        ],
+        "definition_endpoints": [
+          "Direct196Overflow.COneOnePairedNine.OneZeroCut"
+        ],
+        "query_names": [
+          "Direct196Overflow.COneOnePairedNine.OneZeroCut",
+          "Direct196Overflow.COneOnePairedNine.one_zero_cut_advance",
+          "Direct196Overflow.COneOnePairedNine.growing_paired_nine_advance"
+        ],
+        "full_theorem_count": 2,
+        "predicate_bodies": 1,
+        "full_literal_declarations": 3,
+        "status": "SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "contracts": [
+          {
+            "kind": "definition",
+            "name": "Direct196Overflow.COneOnePairedNine.OneZeroCut",
+            "header": "(n i : Nat) (r p : Nat → Nat) : Prop",
+            "body": "carry r i=1 ∧ carry r (n-i)=0 ∧\n  carry p i=1 ∧ carry p (n-i)=0",
+            "arguments": "n i r p"
+          },
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneOnePairedNine.one_zero_cut_advance",
+            "header": "(n i : Nat) (r p d : Nat → Nat)\n    (inside : i<n) (adR : Admissible n r) (adP : Admissible n p)\n    (zeroR : carry r n=0) (zeroP : carry p n=0)\n    (mapR : ∀ j,j<n → nextColumns r n j=p j)\n    (mapP : ∀ j,j<n → nextColumns p n j=d j)\n    (cut : OneZeroCut n i r p) :\n    (r i≤4 ∨ r i=9) ∧\n    (r i=9 → p i=9 ∧ OneZeroCut n (i+1) r p)",
+            "arguments": "n i r p d inside adR adP zeroR zeroP mapR mapP cut"
+          },
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneOnePairedNine.growing_paired_nine_advance",
+            "header": "(K i : Nat) (g r p d : Nat → Nat)\n    (positive : 0<i) (room : i+1<K)\n    (adG : Admissible K g)\n    (adR : Admissible (K+1) r) (adP : Admissible (K+1) p)\n    (growing : carry g K=1)\n    (zeroR : carry r (K+1)=0) (zeroP : carry p (K+1)=0)\n    (mapG : ∀ j,j<K+1 → nextColumns g K j=r j)\n    (mapR : ∀ j,j<K+1 → nextColumns r (K+1) j=p j)\n    (mapP : ∀ j,j<K+1 → nextColumns p (K+1) j=d j)\n    (cut : OneZeroCut (K+1) i r p)\n    (previous : g (i-1)=2 ∨ g (i-1)=11)\n    (nine : r i=9) :\n    r (i+1)=9 ∧ p i=9 ∧ p (i+1)=9 ∧\n    OneZeroCut (K+1) (i+2) r p ∧\n    (g i=7 ∨ g i=16) ∧ (g (i+1)=2 ∨ g (i+1)=11)",
+            "arguments": "K i g r p d positive room adG adR adP growing zeroR zeroP mapG mapR mapP cut previous nine"
+          }
+        ],
+        "plan": {
+          "bytes": 12107,
+          "sha256": "fc2ffb788c64c4de3fa05a872c4533dde33b9049799d7df68c656b4e2b30eb35",
+          "git_blob": "e754c7a21f79e28cbb945e0e6142c6b6cbd89e44"
+        },
+        "author_packet": "664b3442ef344ca14df9c72ef12104e14ffac240",
+        "peer_packet": "2ff7b998db83fda5c7a153e7843ba8d06e8d28eb"
+      },
+      "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic": {
+        "module": "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic",
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "source": {
+          "bytes": 2898,
+          "sha256": "4cf3e31f03231e6b058c1cd06d89e1d8df71d83ba17cd46d53dd54faf9599062",
+          "git_blob": "a4bb6fed65cb2f3ad81b199c9ad4ab766816d96e"
+        },
+        "audit": {
+          "bytes": 1673,
+          "sha256": "24349f1324c9d4042fcda469a05fc1f730691192b3a7d6c6a9c396867c35b6a0",
+          "git_blob": "e122c4dec13448602e682cc0c81d002fd6bd0a37"
+        },
+        "imported_audit": {
+          "bytes": 392,
+          "sha256": "2c13283e3c86c78c623873d23a0c3c2a29bb3fe440d9520b521ebdf4b8835ccc",
+          "git_blob": "4337b727fd11a57d1677932d5c36951076254f72"
+        },
+        "theorem_endpoints": [
+          "Direct196Overflow.COneAOneTwoGrowthArithmetic.delayed_zero_forces_middle",
+          "Direct196Overflow.COneAOneTwoGrowthArithmetic.next_output_at_least_eight"
+        ],
+        "definition_endpoints": [],
+        "query_names": [
+          "Direct196Overflow.COneAOneTwoGrowthArithmetic.delayed_zero_forces_middle",
+          "Direct196Overflow.COneAOneTwoGrowthArithmetic.next_output_at_least_eight"
+        ],
+        "full_theorem_count": 2,
+        "predicate_bodies": 0,
+        "full_literal_declarations": 2,
+        "status": "SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "contracts": [
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneAOneTwoGrowthArithmetic.delayed_zero_forces_middle",
+            "header": "(a b c j0 j1 j2 j3 x y z h1 h2 h3 u v : Nat)\n    (ba : a≤18) (bb : b≤18) (bc : c≤18)\n    (bj0 : j0≤1) (bj1 : j1≤1) (bj2 : j2≤1) (bj3 : j3≤1)\n    (bx : x≤18) (byBound : y≤18) (bz : z≤18)\n    (bh1 : h1≤1) (bh2 : h2≤1) (bh3 : h3≤1)\n    (jFirst : j0=(a+j1)/10)\n    (jSecond : j1=(b+j2)/10)\n    (jThird : j2=(c+j3)/10)\n    (emitX : x=a%10+j0)\n    (emitY : y=(b+a/10)%10+(a+j1)%10)\n    (emitZ : z=(c+(b+a/10)/10)%10+(b+j2)%10)\n    (hFirst : (x+h1)/10=0)\n    (hSecond : h1=(y+h2)/10)\n    (hThird : h2=(z+h3)/10)\n    (emitU : u=x%10+(x+h1)%10)\n    (emitV : v=(y+x/10)%10+(y+h2)%10)\n    (uCases : u=7 ∨ u=16)\n    (vCases : v=2 ∨ v=11) :\n    x=3 ∧ y=11 ∧ u=7 ∧ v=2 ∧ h1=1 ∧ h2=0 ∧\n      7≤z ∧ z≤9 ∧ (a=3 ∨ a=12) ∧ (b=8 ∨ b=17)",
+            "arguments": "a b c j0 j1 j2 j3 x y z h1 h2 h3 u v ba bb bc bj0 bj1 bj2 bj3 bx byBound bz bh1 bh2 bh3 jFirst jSecond jThird emitX emitY emitZ hFirst hSecond hThird emitU emitV uCases vCases"
+          },
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneAOneTwoGrowthArithmetic.next_output_at_least_eight",
+            "header": "(z h w k l r : Nat)\n    (low : 7≤z) (high : z≤9) (hb : h≤1) (kb : k≤1) (lb : l≤1)\n    (reflected : (z+h)/10=0)\n    (first : w=(z+1)%10+(z+h)%10)\n    (secondCarry : k=(w+l)/10)\n    (second : r=w%10+(2+k)%10) : 8≤r",
+            "arguments": "z h w k l r low high hb kb lb reflected first secondCarry second"
+          }
+        ],
+        "plan": {
+          "bytes": 5980,
+          "sha256": "c5cd004e0eb8c72a3be8c3cbbc9df9d7d37d1057ae7d9f8441d4834c3d27b032",
+          "git_blob": "1408e3848d3a718092bcfa3718074aff7a5deb0e"
+        },
+        "author_packet": "2cc131739848664b5e379a752bc293f258588669",
+        "peer_status": "PENDING"
+      }
+    },
+    "targets": [
+      {
+        "module": "P196.Direct196Overflow.COneAOneTwoGrowthFourNines",
+        "imports": [
+          "Lean",
+          "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic",
+          "P196.Direct196Overflow.COneOnePairedNine"
+        ],
+        "source": {
+          "bytes": 8670,
+          "sha256": "e19abe02d6d84c13dbb9ec37ebab6e8bf0730161bf3acef3983b3d304ffce413",
+          "git_blob": "9acd0e9da6d57a537d02bb1e9a122bcd0c06e7a9"
+        },
+        "audit": {
+          "bytes": 1617,
+          "sha256": "a3dfd29fb3583a01f085595ddd39e969d89b8b95c9cdab097a701daeb641d0c0",
+          "git_blob": "8dd73990fab822a0cbaf25668342c8cfcd89c08a"
+        },
+        "imported_audit": {
+          "bytes": 212,
+          "sha256": "644e9ee4bc4be84529148b40e64ca7bcd27e9b77f73947c253f4c9582171a59e",
+          "git_blob": "a6f4b2f315b657b8419c61ba3b1d488ac7cbbc1d"
+        },
+        "theorem_endpoints": [
+          "Direct196Overflow.COneAOneTwoGrowthFourNines.two_growth_four_nines"
+        ],
+        "definition_endpoints": [],
+        "query_names": [
+          "Direct196Overflow.COneAOneTwoGrowthFourNines.two_growth_four_nines"
+        ],
+        "full_theorem_count": 1,
+        "predicate_bodies": 0,
+        "full_literal_declarations": 1,
+        "status": "SOURCE_ONLY_UNCOMPILED",
+        "object": null,
+        "contracts": [
+          {
+            "kind": "theorem",
+            "name": "Direct196Overflow.COneAOneTwoGrowthFourNines.two_growth_four_nines",
+            "header": "(L i : Nat) (j h g r p d : Nat → Nat)\n    (positive : 0<i) (room : i+2<L)\n    (adJ : Admissible L j)\n    (adH : Admissible (L+1) h) (adG : Admissible (L+1) g)\n    (adR : Admissible (L+2) r) (adP : Admissible (L+2) p)\n    (growingJ : carry j L=1) (zeroH : carry h (L+1)=0)\n    (growingG : carry g (L+1)=1)\n    (zeroR : carry r (L+2)=0) (zeroP : carry p (L+2)=0)\n    (mapJ : ∀ a,a<L+1 → nextColumns j L a=h a)\n    (mapH : ∀ a,a<L+1 → nextColumns h (L+1) a=g a)\n    (mapG : ∀ a,a<L+2 → nextColumns g (L+1) a=r a)\n    (mapR : ∀ a,a<L+2 → nextColumns r (L+2) a=p a)\n    (mapP : ∀ a,a<L+2 → nextColumns p (L+2) a=d a)\n    (previousJ : j (i-1)=0)\n    (lowH : carry h i=0) (farH : carry h (L+1-i)=0)\n    (previousG : g (i-1)=11)\n    (cut : OneZeroCut (L+2) i r p) (nine : r i=9) :\n    r (i+1)=9 ∧ r (i+2)=9 ∧ r (i+3)=9 ∧\n    p i=9 ∧ p (i+1)=9 ∧ p (i+2)=9 ∧ p (i+3)=9 ∧\n    OneZeroCut (L+2) (i+4) r p ∧\n    h i=3 ∧ h (i+1)=11 ∧ g i=7 ∧ g (i+1)=2 ∧\n    7≤h (i+2) ∧ h (i+2)≤9 ∧\n    carry h (i+2)=1 ∧ carry h (L+1-(i+2))=0 ∧\n    (j i=3 ∨ j i=12) ∧ (j (i+1)=8 ∨ j (i+1)=17)",
+            "arguments": "L i j h g r p d positive room adJ adH adG adR adP growingJ zeroH growingG zeroR zeroP mapJ mapH mapG mapR mapP previousJ lowH farH previousG cut nine"
+          }
+        ]
+      }
+    ],
+    "graph": {
+      "P196.Agent104P620Witness.ActualPrefix": [
+        "P196.Foundations.LychrelDigitSums",
+        "P196.Agent104P620Witness.PrefixInverse"
+      ],
+      "P196.Foundations.LychrelDigitSums": [
+        "Std"
+      ],
+      "P196.Agent104P620Witness.PrefixInverse": [
+        "Std"
+      ],
+      "P196.Direct196Overflow.EighthBoundaryLift": [
+        "P196.Agent104P620Witness.ActualPrefix"
+      ],
+      "P196.Direct196Overflow.COneOnePairedNine": [
+        "Lean",
+        "P196.Direct196Overflow.EighthBoundaryLift"
+      ],
+      "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic": [
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      "P196.Direct196Overflow.COneAOneTwoGrowthFourNines": [
+        "Lean",
+        "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic",
+        "P196.Direct196Overflow.COneOnePairedNine"
+      ]
+    },
+    "topological_order": [
+      "P196.Foundations.LychrelDigitSums",
+      "P196.Agent104P620Witness.PrefixInverse",
+      "P196.Agent104P620Witness.ActualPrefix",
+      "P196.Direct196Overflow.EighthBoundaryLift",
+      "P196.Direct196Overflow.COneOnePairedNine",
+      "P196.Direct196Overflow.COneAOneTwoGrowthArithmetic",
+      "P196.Direct196Overflow.COneAOneTwoGrowthFourNines"
+    ],
+    "standard_roots": [
+      "Lean",
+      "Std"
+    ],
+    "original_provider_count": 3,
+    "accepted_new_provider_count": 1,
+    "provider_count": 4,
+    "pending_provider_count": 2,
+    "target_count": 1,
+    "node_count": 7,
+    "reachable_node_count": 7,
+    "project_import_edges": 7,
+    "ordered_native_events": [
+      1,
+      0,
+      2,
+      1
+    ],
+    "parents": {
+      "uniform_pair": {
+        "bytes": 5796,
+        "sha256": "90ef07650095a9970edc213c872f3dc2e4dd69f5651cd8a8dc5a8cad2c1befaf",
+        "git_blob": "e30d2edb784e27ee9a662bd16328ef557ff004ac"
+      },
+      "arithmetic": {
+        "bytes": 2898,
+        "sha256": "4cf3e31f03231e6b058c1cd06d89e1d8df71d83ba17cd46d53dd54faf9599062",
+        "git_blob": "a4bb6fed65cb2f3ad81b199c9ad4ab766816d96e"
+      },
+      "accepted_lift": {
+        "bytes": 7810,
+        "sha256": "7b761f8b3677c992482f1fea2e5c8e26b17be4b18b6931b4abfbf13e992c6c91",
+        "git_blob": "24c2d96d2f94ab7010a120ce8f84b99c00ba695d"
+      },
+      "actual_G_join_not_imported": "115b8169fd5d79b531005314177c1a053b725ea4"
+    },
+    "native_actions": 0,
+    "provider_replays": 0,
+    "object_acquisitions": 0,
+    "scope": "Uniform full-row implication at arbitrary internal i. SAME J/H/G/R/P/current maps and exact widths/modes, J previous0, H incoming00, G previous11, R/P incoming10 and r i9 imply r(i+1..i+3)=9. The corrected G reflected recurrence is derived from that same G. No actual row existence, unlimited propagation, three-head exclusion or strict return is asserted."
+  }
+}
