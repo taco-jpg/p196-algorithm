@@ -1,0 +1,7 @@
+import P196.Direct196Overflow.BForwardSavedCertificateProbe
+#check Direct196Overflow.BForwardSavedCertificateProbe.SecondForwardImages
+#check Direct196Overflow.BForwardSavedCertificateProbe.SavedRanks
+#check Direct196Overflow.BForwardSavedCertificateProbe.second_forward_images_unranked
+#print axioms Direct196Overflow.BForwardSavedCertificateProbe.SecondForwardImages
+#print axioms Direct196Overflow.BForwardSavedCertificateProbe.SavedRanks
+#print axioms Direct196Overflow.BForwardSavedCertificateProbe.second_forward_images_unranked
