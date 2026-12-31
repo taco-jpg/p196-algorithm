@@ -1,0 +1,99 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFiveFourteenSmallThirdIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The SAME retained N0 row [2,17,3*B] has a nongrowing incoming edge.
+Reuse the accepted large-second mode cut. The zero-output case uses the
+existing simultaneous-zero carry transport, without extending ng_at to zero.
+Both B alternatives remain; no whole N0 exclusion is claimed.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196BSecondNongrowingRootOneLowFifthZeroBranch
+namespace Direct196Nongrowth.COneNineTwoSeventeenSmallThirdIncoming
+
+macro "twoSeventeenCommon[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "twoSeventeenCell[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+def OneEightTenOrElevenPrefix (q : Nat → Nat) (K B : Nat) : Prop :=
+  wordPrefix q 3=[1,8,10+B] ∧
+  carry q 1=0 ∧ carry q 2=0 ∧ carry q 3=1 ∧
+  carry q (K-1)=0 ∧ carry q (K-2)=1 ∧ carry q (K-3)=B
+
+theorem supplied_two_seventeen_small_third_flat_prefix
+    (q r : Nat → Nat) (K L B : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 4≤K) (bBit : B<2)
+    (front : wordPrefix r 3=[2,17,3*B]) :
+    carry q K=0 ∧ OneEightTenOrElevenPrefix q K B := by
+  have r0 : r 0=2 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=17 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=3*B := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have wideL : 4≤L := by
+    have width := edge.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have mode := forward_large_second_nongrowing q K 2 17 ad
+    (by omega) (by decide) (by decide) (by decide)
+    ((edge.2 0 (by omega)).symm.trans r0)
+    ((edge.2 1 (by omega)).symm.trans r1)
+  have lowZero : carry q 0=0 := rfl
+  have farZero : carry q (K-0)=0 := by simpa only [Nat.sub_zero] using mode
+  have first := twoSeventeenCommon[ng_at] q r K L 0 2 0 0 ad edge
+    (by omega) mode r0 lowZero farZero (by decide) (by decide) (by decide)
+  have q0 : q 0=1 := first.1
+  have lowOne : carry q 1=0 := first.2.2
+  have farOne : carry q (K-1)=0 := first.2.1
+  have second := twoSeventeenCommon[ng_at] q r K L 1 17 0 0 ad edge
+    (by omega) mode r1 lowOne farOne (by decide) (by decide) (by decide)
+  have q1 : q 1=8 := second.1
+  have lowTwo : carry q 2=0 := second.2.2
+  have farTwo : carry q (K-2)=1 := second.2.1
+  have third : q 2=10+B ∧ carry q 3=1 ∧ carry q (K-3)=B := by
+    rcases twoSeventeenCell[bit_cases_lt] B bBit with bZero | bOne
+    · have r2zero : r 2=0 := by
+        simpa only [bZero,Nat.mul_zero] using r2
+      have imageZero : nextColumns q K 2=0 :=
+        (edge.2 2 (by omega)).symm.trans r2zero
+      have digits := DecimalZeroGap.next_zero_no_overflow q K 2 mode imageZero
+      have ports := DecimalZeroGap.simultaneous_zero_carries q K 2 ad
+        (by omega) digits.1 digits.2
+      have lowThree : carry q 3=1 := by
+        have transported := ports.1
+        change carry q 3=carry q (K-2) at transported
+        exact transported.trans farTwo
+      have farThree : carry q (K-3)=0 := by
+        have transported := ports.2
+        change carry q 2=carry q (K-3) at transported
+        exact transported.symm.trans lowTwo
+      have qTwo : q 2=10 := by
+        have equation := column_equation q 2
+        rw [digits.1,lowThree,lowTwo] at equation
+        omega
+      refine ⟨?_,lowThree,?_⟩
+      · simpa only [bZero,Nat.add_zero] using qTwo
+      · simpa only [bZero] using farThree
+    · have r2three : r 2=3 := by
+        simpa only [bOne,Nat.mul_one] using r2
+      have selected := twoSeventeenCommon[ng_at] q r K L 2 3 0 1 ad edge
+        (by omega) mode r2three lowTwo farTwo (by decide) (by decide) (by decide)
+      have qTwo : q 2=11 := selected.1
+      have farThree : carry q (K-3)=1 := selected.2.1
+      refine ⟨?_,selected.2.2,?_⟩
+      · simpa only [bOne] using qTwo
+      · simpa only [bOne] using farThree
+  refine ⟨mode,?_,lowOne,lowTwo,third.2.1,farOne,farTwo,third.2.2⟩
+  change [q 0,q 1,q 2]=_
+  rw [q0,q1,third.1]
+
+end Direct196Nongrowth.COneNineTwoSeventeenSmallThirdIncoming
