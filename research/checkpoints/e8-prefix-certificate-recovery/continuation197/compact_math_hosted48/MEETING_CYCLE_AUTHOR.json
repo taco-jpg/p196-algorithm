@@ -1,0 +1,1370 @@
+{
+  "schema": "root197-compact-spatial-meeting-cycle-source-author-v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "CompactSpatialMeetingCycle",
+  "namespace": "Rec0Rotation.CompactSpatialMeetingCycle",
+  "source": {
+    "git_blob": "f2b51ee1b350a6fcaf9a151f7ae924279ff097ab",
+    "bytes": 30736,
+    "sha256": "7fec489170352dc0a6901bf56d9433a549f2a06d5a4a291728a565adeb82e4f7"
+  },
+  "audit": {
+    "git_blob": "c1d7530131af9b1a6773ab79a023a240595e9ca8",
+    "bytes": 3776,
+    "sha256": "17791717a329f16e71c6b9922c87e06a1318a1907911a065096dbef950693870"
+  },
+  "complete_source": "import CompactSpatialTwoLayerMeeting\nimport W20Spatial.Inverse\nimport Lean.PrivateName\n\n/-! An executable four-state cyclic meeting operator for prescribed full\nTime240 profiles. The sixty groups are phases2/3/0/1. One inner state\ncontains its two odd bits. The recovered middle profile uses one state;\nthe outer test reads that state and the next one, including59→0.\nThe dynamic program retains witnesses and checks the closing edge.\nNo choice is canonicalized and no satisfying donor input is assumed. -/\nnamespace Rec0Rotation.CompactSpatialMeetingCycle\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactSpatialIncomingGroups\nopen Rec0Rotation.CompactSpatialTwoLayerMeeting\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 2000000\n\nmacro \"cycleFour\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.four_cases))\nmacro \"cycleGroupAt\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.group_at))\nmacro \"cycleAtRecover\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.at_recover))\nmacro \"cyclePhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.at_phase))\nmacro \"cycleParity\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.at_parity))\nmacro \"cycleAfterPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.after_phase))\nmacro \"cycleTick0\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.tick_zero))\nmacro \"cycleTick1\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.tick_one))\nmacro \"cycleTick2\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.tick_two))\nmacro \"cycleTick3\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.tick_three))\nmacro \"cycleColumnAgree\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.column_agree))\nmacro \"cycleNextAgree\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.next_column_agree))\nmacro \"cycleProfileAgree\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.profile_agree))\nmacro \"cycleArithmeticAgree\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.arithmetic_agree))\nmacro \"cyclePair3\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.pair3_pack))\nmacro \"cyclePair1\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.pair1_pack))\n\nabbrev State := Fin 4\nabbrev Word := CompactSpatialIncomingGroups.Group → State\nabbrev Trace := Fin 61 → State\n\ndef nextGroup (b : CompactSpatialIncomingGroups.Group) :\n    CompactSpatialIncomingGroups.Group := ⟨(b.val+1)%60,by omega⟩\n\ndef stateOdd (e : State) (i : Time) : Fin 2 :=\n  if i.val%4=3 then pairOdd3 e else pairOdd1 e\n\ndef oddWord (W : Word) (i : Time) : Fin 2 := stateOdd (W (groupOf i)) i\n\ndef middle (p q : Profile) (W : Word) : Profile :=\n  predecessorProfile q (oddWord W) (recoveredLow p q (oddWord W))\n\n/-- A local two-state patch. Values outside these two groups are irrelevant. -/\ndef patchWord (b : CompactSpatialIncomingGroups.Group) (e f : State) : Word :=\n  fun c => if c=b then e else if c=nextGroup b then f else 0\n\nprivate theorem next_ne (b : CompactSpatialIncomingGroups.Group) : nextGroup b≠b := by\n  intro h\n  have hv:=congrArg Fin.val h\n  have hb:=b.isLt\n  dsimp [nextGroup] at hv\n  omega\n\nprivate theorem after_next (b : CompactSpatialIncomingGroups.Group) :\n    afterTime b=atTime (nextGroup b) 0 := by\n  apply Fin.ext\n  have hb:=b.isLt\n  dsimp [afterTime,atTime,nextGroup]\n  omega\n\nprivate theorem patch_here (b : CompactSpatialIncomingGroups.Group) (e f : State) :\n    patchWord b e f b=e := by simp [patchWord]\n\nprivate theorem patch_next (b : CompactSpatialIncomingGroups.Group) (e f : State) :\n    patchWord b e f (nextGroup b)=f := by simp [patchWord,next_ne]\n\nprivate theorem odd_agree (W V : Word) (b : CompactSpatialIncomingGroups.Group)\n    (h : W b=V b) :\n    oddWord W (atTime b 1)=oddWord V (atTime b 1) ∧\n    oddWord W (atTime b 3)=oddWord V (atTime b 3) := by\n  constructor <;> simp only [oddWord,cycleGroupAt,h]\n\nprivate theorem recovered_agree (p q : Profile) (O P : Time → Fin 2)\n    (b : CompactSpatialIncomingGroups.Group)\n    (h3 : O (atTime b 1)=P (atTime b 1))\n    (h1 : O (atTime b 3)=P (atTime b 3)) :\n    recoveredLow p q O (atTime b 0)=recoveredLow p q P (atTime b 0) ∧\n    recoveredLow p q O (atTime b 2)=recoveredLow p q P (atTime b 2) := by\n  have hx0:=cycleColumnAgree q O P b h3 h1 (0 : Fin 4)\n  have hx1:=cycleColumnAgree q O P b h3 h1 (1 : Fin 4)\n  have hx2:=cycleColumnAgree q O P b h3 h1 (2 : Fin 4)\n  constructor\n  · simp [recoveredLow,recoveredLowValue,growingNumerator,beforeDeleting,\n      middleHigh,predecessorLow,cyclePhase,cycleParity,cycleTick0,cycleTick1,\n      hx0,hx1,hx2]\n  · simp [recoveredLow,recoveredLowValue,cyclePhase]\n\n/-- Exact one-group support of the actual middle profile and inner column. -/\ntheorem middle_group_support (p q : Profile) (W V : Word)\n    (b : CompactSpatialIncomingGroups.Group) (h : W b=V b) (r : Fin 4) :\n    middle p q W (atTime b r)=middle p q V (atTime b r) ∧\n    predecessorColumn q (oddWord W) (atTime b r)=\n      predecessorColumn q (oddWord V) (atTime b r) := by\n  rcases odd_agree W V b h with ⟨h3,h1⟩\n  rcases recovered_agree p q (oddWord W) (oddWord V) b h3 h1 with ⟨h2,h0⟩\n  exact ⟨cycleProfileAgree q (oddWord W) (recoveredLow p q (oddWord W))\n    (oddWord V) (recoveredLow p q (oddWord V)) b h3 h1 h2 h0 r,\n    cycleColumnAgree q (oddWord W) (oddWord V) b h3 h1 r⟩\n\nprivate theorem inner_arithmetic_support (p q : Profile) (W V : Word)\n    (b : CompactSpatialIncomingGroups.Group) (h : W b=V b) (r : Fin 4) :\n    ArithmeticAt q (oddWord W) (recoveredLow p q (oddWord W)) (atTime b r) ↔\n      ArithmeticAt q (oddWord V) (recoveredLow p q (oddWord V)) (atTime b r) := by\n  rcases odd_agree W V b h with ⟨h3,h1⟩\n  rcases recovered_agree p q (oddWord W) (oddWord V) b h3 h1 with ⟨h2,h0⟩\n  exact cycleArithmeticAgree q (oddWord W) (recoveredLow p q (oddWord W))\n    (oddWord V) (recoveredLow p q (oddWord V)) b h3 h1 h2 h0 r\n\nprivate theorem target_column_support (q r : Profile) (O : Time → Fin 2)\n    (b : CompactSpatialIncomingGroups.Group)\n    (h : ∀ s : Fin 4, q (atTime b s)=r (atTime b s))\n    (ha : q (afterTime b)=r (afterTime b)) (s : Fin 4) :\n    predecessorColumn q O (atTime b s)=predecessorColumn r O (atTime b s) := by\n  have h0:=h 0\n  have h1:=h 1\n  have h2:=h 2\n  have h3:=h 3\n  rcases cycleFour s with rfl | rfl | rfl | rfl\n  all_goals\n    simp [predecessorColumn,cyclePhase,cycleTick0,cycleTick1,cycleTick2,\n      cycleTick3,h0,h1,h2,h3,ha]\n\nprivate theorem target_next_support (q r : Profile) (O : Time → Fin 2)\n    (b : CompactSpatialIncomingGroups.Group)\n    (h : ∀ s : Fin 4, q (atTime b s)=r (atTime b s))\n    (ha : q (afterTime b)=r (afterTime b)) (s : Fin 4) :\n    predecessorColumn q O (tick (atTime b s))=\n      predecessorColumn r O (tick (atTime b s)) := by\n  rcases cycleFour s with rfl | rfl | rfl | rfl\n  · simpa only [cycleTick0] using target_column_support q r O b h ha 1\n  · simpa only [cycleTick1] using target_column_support q r O b h ha 2\n  · simpa only [cycleTick2] using target_column_support q r O b h ha 3\n  · simp only [cycleTick3,predecessorColumn,cycleAfterPhase,ha]\n\nprivate theorem target_profile_support (q r : Profile) (O M : Time → Fin 2)\n    (b : CompactSpatialIncomingGroups.Group)\n    (h : ∀ s : Fin 4, q (atTime b s)=r (atTime b s))\n    (ha : q (afterTime b)=r (afterTime b)) (s : Fin 4) :\n    predecessorProfile q O M (atTime b s)=predecessorProfile r O M (atTime b s) := by\n  have hx:=target_column_support q r O b h ha s\n  have hy:=target_next_support q r O b h ha s\n  simp only [predecessorProfile,predecessorLow,hx,hy,h s]\n\nprivate theorem target_arithmetic_support (q r : Profile) (O M : Time → Fin 2)\n    (b : CompactSpatialIncomingGroups.Group)\n    (h : ∀ s : Fin 4, q (atTime b s)=r (atTime b s))\n    (ha : q (afterTime b)=r (afterTime b)) (s : Fin 4) :\n    ArithmeticAt q O M (atTime b s) ↔ ArithmeticAt r O M (atTime b s) := by\n  have hx:=target_column_support q r O b h ha s\n  have hy:=target_next_support q r O b h ha s\n  simp only [ArithmeticAt,predecessorLow,hx,hy,h s]\n\nprivate theorem target_matches_support (p q r : Profile)\n    (b : CompactSpatialIncomingGroups.Group)\n    (h : ∀ s : Fin 4, q (atTime b s)=r (atTime b s))\n    (ha : q (afterTime b)=r (afterTime b)) (c : Choice) :\n    GroupMatches p q b c ↔ GroupMatches p r b c := by\n  constructor\n  · rintro ⟨hc,hp⟩\n    refine ⟨fun s => (target_arithmetic_support q r (localOdd c) (localLow c)\n      b h ha s).mp (hc s),?_⟩\n    intro s\n    exact (hp s).trans (target_profile_support q r (localOdd c) (localLow c)\n      b h ha s)\n  · rintro ⟨hc,hp⟩\n    refine ⟨fun s => (target_arithmetic_support q r (localOdd c) (localLow c)\n      b h ha s).mpr (hc s),?_⟩\n    intro s\n    exact (hp s).trans (target_profile_support q r (localOdd c) (localLow c)\n      b h ha s).symm\n\ndef Residual (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (W : Word) (b : CompactSpatialIncomingGroups.Group) : Prop :=\n  (∀ s : Fin 4,\n    ArithmeticAt q (oddWord W) (recoveredLow p q (oddWord W)) (atTime b s)) ∧\n  ∃ e : OddChoice, GroupMatches p (middle p q W) b (prescribedChoice p hp b e)\n\n/-- The outer residual reads precisely the current and next inner states. -/\ntheorem residual_support (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (W V : Word) (b : CompactSpatialIncomingGroups.Group)\n    (h : W b=V b) (hn : W (nextGroup b)=V (nextGroup b)) :\n    Residual p q hp W b ↔ Residual p q hp V b := by\n  have hm (s : Fin 4) := (middle_group_support p q W V b h s).1\n  have ha : middle p q W (afterTime b)=middle p q V (afterTime b) := by\n    rw [after_next]\n    exact (middle_group_support p q W V (nextGroup b) hn 0).1\n  constructor\n  · rintro ⟨hc,e,he⟩\n    exact ⟨fun s => (inner_arithmetic_support p q W V b h s).mp (hc s),\n      e,(target_matches_support p (middle p q W) (middle p q V) b hm ha\n        (prescribedChoice p hp b e)).mp he⟩\n  · rintro ⟨hc,e,he⟩\n    exact ⟨fun s => (inner_arithmetic_support p q W V b h s).mpr (hc s),\n      e,(target_matches_support p (middle p q W) (middle p q V) b hm ha\n        (prescribedChoice p hp b e)).mpr he⟩\n\ndef allFour (f : State → Bool) : Bool := (f 0 && f 1) && (f 2 && f 3)\ndef anyFour (f : State → Bool) : Bool := (f 0 || f 1) || (f 2 || f 3)\n\nprivate theorem allFour_true (f : State → Bool) :\n    allFour f=true ↔ ∀ s : State, f s=true := by\n  simp only [allFour,Bool.and_eq_true]\n  constructor\n  · rintro ⟨⟨h0,h1⟩,⟨h2,h3⟩⟩ s\n    rcases cycleFour s with rfl | rfl | rfl | rfl\n    · exact h0\n    · exact h1\n    · exact h2\n    · exact h3\n  · intro h\n    exact ⟨⟨h 0,h 1⟩,⟨h 2,h 3⟩⟩\n\nprivate theorem anyFour_true (f : State → Bool) :\n    anyFour f=true ↔ ∃ s : State, f s=true := by\n  simp only [anyFour,Bool.or_eq_true]\n  constructor\n  · rintro ((h | h) | (h | h))\n    · exact ⟨0,h⟩\n    · exact ⟨1,h⟩\n    · exact ⟨2,h⟩\n    · exact ⟨3,h⟩\n  · rintro ⟨s,h⟩\n    rcases cycleFour s with rfl | rfl | rfl | rfl\n    · exact Or.inl (Or.inl h)\n    · exact Or.inl (Or.inr h)\n    · exact Or.inr (Or.inl h)\n    · exact Or.inr (Or.inr h)\n\n/-- Explicit Boolean tests keep each decidability instance small. -/\ndef arithmeticB (q : Profile) (O M : Time → Fin 2) (i : Time) : Bool :=\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  let l:=predecessorLow q O M i\n  decide (x≤18 ∧ (x+l)/10=(q i).lo) &&\n  if i.val%2=0 then\n    if i.val%4=0 then decide ((q i).delay≤y ∧ y≤(q i).delay+9)\n    else decide ((q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9)\n  else\n    decide ((q i).delay=0) &&\n    if (O i).val=1 then decide (y=9 ∧ (q i).lo≠(q i).hi)\n    else decide ((q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo)\n\nprivate theorem arithmeticB_true (q : Profile) (O M : Time → Fin 2) (i : Time) :\n    arithmeticB q O M i=true ↔ ArithmeticAt q O M i := by\n  by_cases he : i.val%2=0\n  · by_cases hm : i.val%4=0\n    · simp [arithmeticB,ArithmeticAt,he,hm,and_assoc]\n    · simp [arithmeticB,ArithmeticAt,he,hm,and_assoc]\n  · by_cases ho : (O i).val=1\n    · simp [arithmeticB,ArithmeticAt,he,ho,and_assoc]\n    · simp [arithmeticB,ArithmeticAt,he,ho,and_assoc]\n\ndef matchesB (p q : Profile) (b : CompactSpatialIncomingGroups.Group)\n    (c : Choice) : Bool :=\n  allFour (fun s => arithmeticB q (localOdd c) (localLow c) (atTime b s)) &&\n  allFour (fun s => decide\n    (p (atTime b s)=predecessorProfile q (localOdd c) (localLow c) (atTime b s)))\n\nprivate theorem matchesB_true (p q : Profile)\n    (b : CompactSpatialIncomingGroups.Group) (c : Choice) :\n    matchesB p q b c=true ↔ GroupMatches p q b c := by\n  simp only [matchesB,Bool.and_eq_true,allFour_true,arithmeticB_true,decide_eq_true_eq,\n    GroupMatches,GroupCompatible]\n\ndef meetingEdge (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (b : CompactSpatialIncomingGroups.Group) (e f : State) : Bool :=\n  let W:=patchWord b e f\n  allFour (fun s => arithmeticB q (oddWord W)\n    (recoveredLow p q (oddWord W)) (atTime b s)) &&\n  anyFour (fun a => matchesB p (middle p q W) b (prescribedChoice p hp b a))\n\nprivate theorem edge_local (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (b : CompactSpatialIncomingGroups.Group) (e f : State) :\n    meetingEdge p q hp b e f=true ↔ Residual p q hp (patchWord b e f) b := by\n  simp only [meetingEdge,Bool.and_eq_true,allFour_true,anyFour_true,\n    arithmeticB_true,matchesB_true,Residual]\n\nprivate theorem edge_global (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (W : Word) (b : CompactSpatialIncomingGroups.Group) :\n    meetingEdge p q hp b (W b) (W (nextGroup b))=true ↔ Residual p q hp W b := by\n  exact (edge_local p q hp b (W b) (W (nextGroup b))).trans\n    (residual_support p q hp (patchWord b (W b) (W (nextGroup b))) W b\n      (patch_here b _ _) (patch_next b _ _))\n\nabbrev EdgeTable := CompactSpatialIncomingGroups.Group → State → State → Bool\n\ndef Cycle (E : EdgeTable) (W : Word) : Prop :=\n  ∀ b : CompactSpatialIncomingGroups.Group, E b (W b) (W (nextGroup b))=true\n\nprivate theorem residual_all (p q : Profile) (hp : ∀ i, (p i).lo≤1) (W : Word) :\n    (∀ b, Residual p q hp W b) ↔\n      CarryCompatible q (oddWord W) (recoveredLow p q (oddWord W)) ∧\n      ∀ b : CompactSpatialIncomingGroups.Group, ∃ e : OddChoice,\n        GroupMatches p (middle p q W) b (prescribedChoice p hp b e) := by\n  constructor\n  · intro h\n    refine ⟨?_,fun b => (h b).2⟩\n    intro i\n    change ArithmeticAt q (oddWord W) (recoveredLow p q (oddWord W)) i\n    simpa only [cycleAtRecover] using (h (groupOf i)).1 (positionOf i)\n  · rintro ⟨hc,ho⟩ b\n    exact ⟨fun s => hc (atTime b s),ho b⟩\n\n/-- The table is exactly the original two-layer problem, without low pruning. -/\ntheorem cycle_meeting_iff (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) (W : Word) :\n    Cycle (meetingEdge p q hp) W ↔\n      ∃ M : Time → Fin 2, ∃ x : Column,\n        CarryCompatible q (oddWord W) M ∧\n        Link p x (predecessorProfile q (oddWord W) M) := by\n  constructor\n  · intro h\n    apply (two_layer_meeting_iff p q (oddWord W) hp hq).mpr\n    exact (residual_all p q hp W).mp (fun b => (edge_global p q hp W b).mp (h b))\n  · intro h\n    have hr := (residual_all p q hp W).mpr\n      ((two_layer_meeting_iff p q (oddWord W) hp hq).mp h)\n    exact fun b => (edge_global p q hp W b).mpr (hr b)\n\nstructure Four (α : Type) where\n  zero : α\n  one : α\n  two : α\n  three : α\n\ndef tabulate {α : Type} (f : State → α) : Four α := ⟨f 0,f 1,f 2,f 3⟩\n\ndef readFour {α : Type} (v : Four α) (s : State) : α :=\n  match s.val with\n  | 0 => v.zero\n  | 1 => v.one\n  | 2 => v.two\n  | _ => v.three\n\nprivate theorem read_tabulate {α : Type} (f : State → α) (s : State) :\n    readFour (tabulate f) s=f s := by\n  rcases cycleFour s with rfl | rfl | rfl | rfl\n  all_goals rfl\n\ndef firstSome {α : Type} (a b : Option α) : Option α :=\n  match a with\n  | some v => some v\n  | none => b\n\ndef pickFour {α : Type} (f : State → Option α) : Option α :=\n  firstSome (f 0) (firstSome (f 1) (firstSome (f 2) (f 3)))\n\nprivate theorem first_sound {α : Type} (a b : Option α) (v : α)\n    (h : firstSome a b=some v) : a=some v ∨ b=some v := by\n  cases ha : a with\n  | none => exact Or.inr (by simpa [firstSome,ha] using h)\n  | some w => exact Or.inl (by simpa [firstSome,ha] using h)\n\nprivate theorem first_complete {α : Type} (a b : Option α)\n    (h : (∃ v, a=some v) ∨ (∃ v, b=some v)) :\n    ∃ v, firstSome a b=some v := by\n  rcases h with ⟨v,hv⟩ | ⟨v,hv⟩\n  · exact ⟨v,by simp [firstSome,hv]⟩\n  · cases ha : a with\n    | none => exact ⟨v,by simp [firstSome,ha,hv]⟩\n    | some w => exact ⟨w,by simp [firstSome,ha]⟩\n\nprivate theorem pick_sound {α : Type} (f : State → Option α) (v : α)\n    (h : pickFour f=some v) : ∃ s : State, f s=some v := by\n  rcases first_sound (f 0) _ v h with h0 | h1\n  · exact ⟨0,h0⟩\n  · rcases first_sound (f 1) _ v h1 with h1 | h2\n    · exact ⟨1,h1⟩\n    · rcases first_sound (f 2) (f 3) v h2 with h2 | h3\n      · exact ⟨2,h2⟩\n      · exact ⟨3,h3⟩\n\nprivate theorem pick_complete {α : Type} (f : State → Option α) (s : State)\n    (v : α) (h : f s=some v) : ∃ w, pickFour f=some w := by\n  rcases cycleFour s with rfl | rfl | rfl | rfl\n  · exact first_complete _ _ (Or.inl ⟨v,h⟩)\n  · exact first_complete _ _ (Or.inr (first_complete _ _ (Or.inl ⟨v,h⟩)))\n  · exact first_complete _ _ (Or.inr (first_complete _ _\n      (Or.inr (first_complete _ _ (Or.inl ⟨v,h⟩)))))\n  · exact first_complete _ _ (Or.inr (first_complete _ _\n      (Or.inr (first_complete _ _ (Or.inr ⟨v,h⟩)))))\n\ndef groupIndex (n : Nat) : CompactSpatialIncomingGroups.Group := ⟨n%60,by omega⟩\n\ndef writeTrace (w : Trace) (n : Nat) (t : State) : Trace :=\n  fun i => if i.val=n then t else w i\n\ndef initial (s : State) : Four (Option Trace) :=\n  tabulate (fun t => if t=s then some (fun _ => s) else none)\n\ndef advance (E : EdgeTable) (n : Nat) (old : Four (Option Trace)) :\n    Four (Option Trace) :=\n  tabulate (fun t => pickFour (fun a =>\n    match readFour old a with\n    | none => none\n    | some w => if E (groupIndex n) a t then some (writeTrace w (n+1) t) else none))\n\n/-- The recursive call returns the entire shared four-entry frontier. -/\ndef sweep (E : EdgeTable) (s : State) : Nat → Four (Option Trace)\n  | 0 => initial s\n  | n+1 => advance E n (sweep E s n)\n\n/-- All four starts are tried; the endpoint must equal its SAME start. -/\ndef searchTrace (E : EdgeTable) : Option Trace :=\n  pickFour (fun s => readFour (sweep E s 60) s)\n\ndef traceWord (w : Trace) : Word :=\n  fun b => w ⟨b.val,by have hb:=b.isLt; omega⟩\n\ndef Prefix (E : EdgeTable) (s : State) (n : Nat) (t : State) (w : Trace) : Prop :=\n  w 0=s ∧ (∀ i : Fin 61, i.val=n → w i=t) ∧\n  ∀ b : CompactSpatialIncomingGroups.Group, b.val<n →\n    E b (w ⟨b.val,by have hb:=b.isLt; omega⟩)\n      (w ⟨b.val+1,by have hb:=b.isLt; omega⟩)=true\n\nprivate theorem prefix_zero (E : EdgeTable) (s : State) :\n    Prefix E s 0 s (fun _ => s) := by\n  exact ⟨rfl,fun _ _ => rfl,fun _ h => False.elim (by omega)⟩\n\nprivate theorem prefix_extend (E : EdgeTable) (s a t : State) (n : Nat)\n    (w : Trace) (hn : n<60) (h : Prefix E s n a w)\n    (he : E (groupIndex n) a t=true) :\n    Prefix E s (n+1) t (writeTrace w (n+1) t) := by\n  refine ⟨?_,?_,?_⟩\n  · simpa [writeTrace] using h.1\n  · intro i hi\n    simp [writeTrace,hi]\n  · intro b hb\n    by_cases hbn : b.val<n\n    · have hne0 : b.val≠n+1 := by omega\n      have hne1 : b.val+1≠n+1 := by omega\n      simpa [writeTrace,hne0,hne1] using h.2.2 b hbn\n    · have hval : b.val=n := by omega\n      have hidx : b=groupIndex n := by\n        apply Fin.ext\n        dsimp [groupIndex]\n        rw [Nat.mod_eq_of_lt hn]\n        exact hval\n      have hprev:=h.2.1 (⟨b.val,by have hh:=b.isLt; omega⟩ : Fin 61) hval\n      have hne : b.val≠n+1 := by omega\n      have hx : writeTrace w (n+1) t\n          (⟨b.val,by have hh:=b.isLt; omega⟩ : Fin 61)=a := by\n        simpa only [writeTrace,hne,ite_false] using hprev\n      have hy : writeTrace w (n+1) t\n          (⟨b.val+1,by have hh:=b.isLt; omega⟩ : Fin 61)=t := by\n        simp [writeTrace,hval]\n      rw [hx,hy]\n      simpa only [hidx] using he\n\nprivate theorem sweep_sound (E : EdgeTable) (s : State) (n : Nat)\n    (t : State) (w : Trace) (hn : n≤60)\n    (h : readFour (sweep E s n) t=some w) : Prefix E s n t w := by\n  induction n generalizing t w with\n  | zero =>\n    by_cases ht : t=s\n    · subst t\n      have hw : (fun _ : Fin 61 => s)=w :=\n        Option.some.inj (by simpa [sweep,initial,read_tabulate] using h)\n      rw [← hw]\n      exact prefix_zero E s\n    · simp [sweep,initial,read_tabulate,ht] at h\n  | succ n ih =>\n    have hh : pickFour (fun a =>\n        match readFour (sweep E s n) a with\n        | none => none\n        | some v => if E (groupIndex n) a t\n          then some (writeTrace v (n+1) t) else none)=some w := by\n      simpa only [sweep,advance,read_tabulate] using h\n    rcases pick_sound _ w hh with ⟨a,ha⟩\n    cases hv : readFour (sweep E s n) a with\n    | none => simp [hv] at ha\n    | some v =>\n      by_cases he : E (groupIndex n) a t=true\n      · have hw : writeTrace v (n+1) t=w :=\n          Option.some.inj (by simpa [hv,he] using ha)\n        rw [← hw]\n        exact prefix_extend E s a t n v (by omega)\n          (ih a v (by omega) hv) he\n      · simp [hv,he] at ha\n\nprivate theorem sweep_complete (E : EdgeTable) (s : State) (n : Nat)\n    (t : State) (w : Trace) (hn : n≤60) (h : Prefix E s n t w) :\n    ∃ v : Trace, readFour (sweep E s n) t=some v := by\n  induction n generalizing t w with\n  | zero =>\n    have ht : t=s := (h.2.1 0 rfl).symm.trans h.1\n    subst t\n    exact ⟨fun _ => s,by simp [sweep,initial,read_tabulate]⟩\n  | succ n ih =>\n    have hnlt : n<60 := by omega\n    let i0 : Fin 61 := ⟨n,by omega⟩\n    let i1 : Fin 61 := ⟨n+1,by omega⟩\n    let a : State := w i0\n    have hpre : Prefix E s n a w := by\n      refine ⟨h.1,?_,fun b hb => h.2.2 b (by omega)⟩\n      intro i hi\n      have hei : i=i0 := Fin.ext hi\n      exact congrArg w hei\n    rcases ih a w (by omega) hpre with ⟨v,hv⟩\n    have hg : (groupIndex n).val=n := Nat.mod_eq_of_lt hnlt\n    have he0:=h.2.2 (groupIndex n) (by rw [hg]; omega)\n    have hi0 : (⟨(groupIndex n).val,by have hh:=(groupIndex n).isLt; omega⟩ : Fin 61)=i0 :=\n      Fin.ext hg\n    have hi1 : (⟨(groupIndex n).val+1,by have hh:=(groupIndex n).isLt; omega⟩ : Fin 61)=i1 :=\n      Fin.ext (by simpa only [hg])\n    have he : E (groupIndex n) a t=true := by\n      rw [hi0,hi1,h.2.1 i1 rfl] at he0\n      exact he0\n    have hpick := pick_complete (fun b =>\n      match readFour (sweep E s n) b with\n      | none => none\n      | some z => if E (groupIndex n) b t\n        then some (writeTrace z (n+1) t) else none)\n      a (writeTrace v (n+1) t) (by simp [hv,he])\n    simpa only [sweep,advance,read_tabulate] using hpick\n\nprivate theorem prefix_closed (E : EdgeTable) (s : State) (w : Trace)\n    (h : Prefix E s 60 s w) : Cycle E (traceWord w) := by\n  intro b\n  have hb:=b.isLt\n  have he:=h.2.2 b hb\n  have hnext : w (⟨b.val+1,by omega⟩ : Fin 61)=traceWord w (nextGroup b) := by\n    by_cases hlt : b.val<59\n    · apply congrArg w\n      apply Fin.ext\n      dsimp [nextGroup]\n      omega\n    · have hlast : b.val=59 := by omega\n      have hh:=h.2.1 (⟨b.val+1,by omega⟩ : Fin 61) (by omega)\n      rw [hh]\n      have hz : (⟨(nextGroup b).val,by have hn:=(nextGroup b).isLt; omega⟩ : Fin 61)=0 := by\n        apply Fin.ext\n        dsimp [nextGroup]\n        omega\n      simpa only [traceWord,hz] using h.1.symm\n  rw [hnext] at he\n  exact he\n\n/-- Every returned trace contains the complete closing edge59→0. -/\ntheorem searchTrace_sound (E : EdgeTable) (w : Trace)\n    (h : searchTrace E=some w) : Cycle E (traceWord w) := by\n  rcases pick_sound _ w h with ⟨s,hs⟩\n  exact prefix_closed E s w (sweep_sound E s 60 s w (by omega) hs)\n\ndef embedWord (W : Word) : Trace :=\n  fun i => W ⟨i.val%60,by omega⟩\n\nprivate theorem embed_prefix (E : EdgeTable) (W : Word) (h : Cycle E W) :\n    Prefix E (W 0) 60 (W 0) (embedWord W) := by\n  refine ⟨rfl,?_,?_⟩\n  · intro i hi\n    simp [embedWord,hi]\n  · intro b _\n    have hb:=b.isLt\n    have hfirst : (⟨b.val%60,by omega⟩ : CompactSpatialIncomingGroups.Group)=b :=\n      Fin.ext (Nat.mod_eq_of_lt hb)\n    simpa only [embedWord,hfirst,nextGroup] using h b\n\n/-- Completeness of the witness-carrying four-state dynamic program. -/\ntheorem searchTrace_complete (E : EdgeTable) (W : Word) (h : Cycle E W) :\n    ∃ w : Trace, searchTrace E=some w := by\n  rcases sweep_complete E (W 0) 60 (W 0) (embedWord W) (by omega)\n      (embed_prefix E W h) with ⟨v,hv⟩\n  exact pick_complete (fun s => readFour (sweep E s 60) s) (W 0) v hv\n\ndef observedWord (O : Time → Fin 2) : Word :=\n  fun b => packOddPair (O (atTime b 1)) (O (atTime b 3))\n\nprivate theorem observed_odd (O : Time → Fin 2)\n    (b : CompactSpatialIncomingGroups.Group) :\n    O (atTime b 1)=oddWord (observedWord O) (atTime b 1) ∧\n    O (atTime b 3)=oddWord (observedWord O) (atTime b 3) := by\n  have hthree : (3 : Fin 4).val=3 := rfl\n  simp [oddWord,stateOdd,observedWord,cycleGroupAt,cyclePhase,\n    cyclePair3,cyclePair1,hthree]\n\nprivate theorem normalize_odd (q : Profile) (O M : Time → Fin 2)\n    (hc : CarryCompatible q O M) :\n    predecessorProfile q O M=predecessorProfile q (oddWord (observedWord O)) M ∧\n    CarryCompatible q (oddWord (observedWord O)) M := by\n  constructor\n  · funext i\n    rcases observed_odd O (groupOf i) with ⟨h3,h1⟩\n    have hh:=cycleProfileAgree q O M (oddWord (observedWord O)) M\n      (groupOf i) h3 h1 rfl rfl (positionOf i)\n    simpa only [cycleAtRecover] using hh\n  · intro i\n    rcases observed_odd O (groupOf i) with ⟨h3,h1⟩\n    have hh := (cycleArithmeticAgree q O M (oddWord (observedWord O)) M\n      (groupOf i) h3 h1 rfl rfl (positionOf i)).mp\n      (hc (atTime (groupOf i) (positionOf i)))\n    simpa only [cycleAtRecover] using hh\n\nstructure Meeting where\n  choices : Word\n  middleProfile : Profile\n  outerColumn : Column\n  innerColumn : Column\n\ndef buildMeeting (p q : Profile) (W : Word) : Meeting :=\n  ⟨W,middle p q W,rebuild p (middle p q W),predecessorColumn q (oddWord W)⟩\n\n/-- This returns explicit choices, the SAME middle profile, and both columns. -/\ndef solveMeeting (p q : Profile) (hp : ∀ i, (p i).lo≤1) : Option Meeting :=\n  match searchTrace (meetingEdge p q hp) with\n  | none => none\n  | some w => some (buildMeeting p q (traceWord w))\n\ntheorem solveMeeting_sound (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) (m : Meeting)\n    (h : solveMeeting p q hp=some m) :\n    Link p m.outerColumn m.middleProfile ∧\n    Link m.middleProfile m.innerColumn q ∧\n    m.innerColumn=predecessorColumn q (oddWord m.choices) ∧\n    m.outerColumn=rebuild p m.middleProfile ∧\n    Cycle (meetingEdge p q hp) m.choices := by\n  cases hs : searchTrace (meetingEdge p q hp) with\n  | none => simp [solveMeeting,hs] at h\n  | some w =>\n    have hm : buildMeeting p q (traceWord w)=m :=\n      Option.some.inj (by simpa [solveMeeting,hs] using h)\n    rw [← hm]\n    have hcy:=searchTrace_sound (meetingEdge p q hp) w hs\n    rcases (cycle_meeting_iff p q hp hq (traceWord w)).mp hcy with ⟨M,x,hM,hx⟩\n    obtain ⟨_,_,_,ho,hi⟩:=\n      recover_same_middle p q (oddWord (traceWord w)) M x hq hM hx\n    have hout : Link p (rebuild p (middle p q (traceWord w)))\n        (middle p q (traceWord w)) := by\n      rw [rebuild_eq p (middle p q (traceWord w)) x ho]\n      exact ho\n    exact ⟨hout,hi,rfl,rfl,hcy⟩\n\n/-- Every actual two-Link meeting is represented, with all odd choices retained. -/\ntheorem solveMeeting_complete (p q r : Profile) (x y : Column)\n    (hp : ∀ i, (p i).lo≤1) (hq : ∀ i, (q i).hi≤1)\n    (hout : Link p x r) (hin : Link r y q) :\n    ∃ m : Meeting, solveMeeting p q hp=some m := by\n  rcases (incoming_transfer_iff r q y hq).mp hin with ⟨O,M,hr,_,_,_,hc⟩\n  have ho : Link p x (predecessorProfile q O M) := by simpa only [hr] using hout\n  rcases normalize_odd q O M hc with ⟨heq,hnew⟩\n  have hout' : Link p x (predecessorProfile q (oddWord (observedWord O)) M) := by\n    simpa only [heq] using ho\n  have hcy : Cycle (meetingEdge p q hp) (observedWord O) :=\n    (cycle_meeting_iff p q hp hq (observedWord O)).mpr ⟨M,x,hnew,hout'⟩\n  rcases searchTrace_complete (meetingEdge p q hp) (observedWord O) hcy with ⟨w,hw⟩\n  exact ⟨buildMeeting p q (traceWord w),by simp [solveMeeting,hw]⟩\n\n/-- Exact success criterion for the executable full-profile meeting operator. -/\ntheorem solveMeeting_iff (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) :\n    (∃ m : Meeting, solveMeeting p q hp=some m) ↔\n      ∃ r : Profile, ∃ x y : Column, Link p x r ∧ Link r y q := by\n  constructor\n  · rintro ⟨m,hm⟩\n    have h:=solveMeeting_sound p q hp hq m hm\n    exact ⟨m.middleProfile,m.outerColumn,m.innerColumn,h.1,h.2.1⟩\n  · rintro ⟨r,x,y,ho,hi⟩\n    exact solveMeeting_complete p q r x y hp hq ho hi\n\n#print axioms middle_group_support\n#print axioms residual_support\n#print axioms cycle_meeting_iff\n#print axioms searchTrace_sound\n#print axioms searchTrace_complete\n#print axioms solveMeeting_sound\n#print axioms solveMeeting_complete\n#print axioms solveMeeting_iff\nend Rec0Rotation.CompactSpatialMeetingCycle\n",
+  "complete_audit": "import CompactSpatialMeetingCycle\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactSpatialIncomingGroups\nopen Rec0Rotation.CompactSpatialTwoLayerMeeting\nopen Rec0Rotation.CompactSpatialMeetingCycle\nset_option pp.all true\nset_option pp.universes true\n\nexample : ∀ (p q : Profile) (W V : Word)\n    (b : CompactSpatialIncomingGroups.Group) (h : W b=V b) (r : Fin 4),\n    middle p q W (atTime b r)=middle p q V (atTime b r) ∧\n    predecessorColumn q (oddWord W) (atTime b r)=\n      predecessorColumn q (oddWord V) (atTime b r) :=\n  @Rec0Rotation.CompactSpatialMeetingCycle.middle_group_support\n\n#check @Rec0Rotation.CompactSpatialMeetingCycle.middle_group_support\n#print axioms Rec0Rotation.CompactSpatialMeetingCycle.middle_group_support\n\nexample : ∀ (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (W V : Word) (b : CompactSpatialIncomingGroups.Group)\n    (h : W b=V b) (hn : W (nextGroup b)=V (nextGroup b)),\n    Residual p q hp W b ↔ Residual p q hp V b :=\n  @Rec0Rotation.CompactSpatialMeetingCycle.residual_support\n\n#check @Rec0Rotation.CompactSpatialMeetingCycle.residual_support\n#print axioms Rec0Rotation.CompactSpatialMeetingCycle.residual_support\n\nexample : ∀ (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) (W : Word),\n    Cycle (meetingEdge p q hp) W ↔\n      ∃ M : Time → Fin 2, ∃ x : Column,\n        CarryCompatible q (oddWord W) M ∧\n        Link p x (predecessorProfile q (oddWord W) M) :=\n  @Rec0Rotation.CompactSpatialMeetingCycle.cycle_meeting_iff\n\n#check @Rec0Rotation.CompactSpatialMeetingCycle.cycle_meeting_iff\n#print axioms Rec0Rotation.CompactSpatialMeetingCycle.cycle_meeting_iff\n\nexample : ∀ (E : EdgeTable) (w : Trace)\n    (h : searchTrace E=some w),\n    Cycle E (traceWord w) :=\n  @Rec0Rotation.CompactSpatialMeetingCycle.searchTrace_sound\n\n#check @Rec0Rotation.CompactSpatialMeetingCycle.searchTrace_sound\n#print axioms Rec0Rotation.CompactSpatialMeetingCycle.searchTrace_sound\n\nexample : ∀ (E : EdgeTable) (W : Word) (h : Cycle E W),\n    ∃ w : Trace, searchTrace E=some w :=\n  @Rec0Rotation.CompactSpatialMeetingCycle.searchTrace_complete\n\n#check @Rec0Rotation.CompactSpatialMeetingCycle.searchTrace_complete\n#print axioms Rec0Rotation.CompactSpatialMeetingCycle.searchTrace_complete\n\nexample : ∀ (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) (m : Meeting)\n    (h : solveMeeting p q hp=some m),\n    Link p m.outerColumn m.middleProfile ∧\n    Link m.middleProfile m.innerColumn q ∧\n    m.innerColumn=predecessorColumn q (oddWord m.choices) ∧\n    m.outerColumn=rebuild p m.middleProfile ∧\n    Cycle (meetingEdge p q hp) m.choices :=\n  @Rec0Rotation.CompactSpatialMeetingCycle.solveMeeting_sound\n\n#check @Rec0Rotation.CompactSpatialMeetingCycle.solveMeeting_sound\n#print axioms Rec0Rotation.CompactSpatialMeetingCycle.solveMeeting_sound\n\nexample : ∀ (p q r : Profile) (x y : Column)\n    (hp : ∀ i, (p i).lo≤1) (hq : ∀ i, (q i).hi≤1)\n    (hout : Link p x r) (hin : Link r y q),\n    ∃ m : Meeting, solveMeeting p q hp=some m :=\n  @Rec0Rotation.CompactSpatialMeetingCycle.solveMeeting_complete\n\n#check @Rec0Rotation.CompactSpatialMeetingCycle.solveMeeting_complete\n#print axioms Rec0Rotation.CompactSpatialMeetingCycle.solveMeeting_complete\n\nexample : ∀ (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1),\n    (∃ m : Meeting, solveMeeting p q hp=some m) ↔\n      ∃ r : Profile, ∃ x y : Column, Link p x r ∧ Link r y q :=\n  @Rec0Rotation.CompactSpatialMeetingCycle.solveMeeting_iff\n\n#check @Rec0Rotation.CompactSpatialMeetingCycle.solveMeeting_iff\n#print axioms Rec0Rotation.CompactSpatialMeetingCycle.solveMeeting_iff\n\n#check @Rec0Rotation.CompactSpatialMeetingCycle.solveMeeting\n",
+  "public_headers": [
+    {
+      "name": "middle_group_support",
+      "parameters": "(p q : Profile) (W V : Word)\n    (b : CompactSpatialIncomingGroups.Group) (h : W b=V b) (r : Fin 4)",
+      "result": "middle p q W (atTime b r)=middle p q V (atTime b r) ∧\n    predecessorColumn q (oddWord W) (atTime b r)=\n      predecessorColumn q (oddWord V) (atTime b r)",
+      "header": "theorem middle_group_support (p q : Profile) (W V : Word)\n    (b : CompactSpatialIncomingGroups.Group) (h : W b=V b) (r : Fin 4) :\n    middle p q W (atTime b r)=middle p q V (atTime b r) ∧\n    predecessorColumn q (oddWord W) (atTime b r)=\n      predecessorColumn q (oddWord V) (atTime b r)"
+    },
+    {
+      "name": "residual_support",
+      "parameters": "(p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (W V : Word) (b : CompactSpatialIncomingGroups.Group)\n    (h : W b=V b) (hn : W (nextGroup b)=V (nextGroup b))",
+      "result": "Residual p q hp W b ↔ Residual p q hp V b",
+      "header": "theorem residual_support (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (W V : Word) (b : CompactSpatialIncomingGroups.Group)\n    (h : W b=V b) (hn : W (nextGroup b)=V (nextGroup b)) :\n    Residual p q hp W b ↔ Residual p q hp V b"
+    },
+    {
+      "name": "cycle_meeting_iff",
+      "parameters": "(p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) (W : Word)",
+      "result": "Cycle (meetingEdge p q hp) W ↔\n      ∃ M : Time → Fin 2, ∃ x : Column,\n        CarryCompatible q (oddWord W) M ∧\n        Link p x (predecessorProfile q (oddWord W) M)",
+      "header": "theorem cycle_meeting_iff (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) (W : Word) :\n    Cycle (meetingEdge p q hp) W ↔\n      ∃ M : Time → Fin 2, ∃ x : Column,\n        CarryCompatible q (oddWord W) M ∧\n        Link p x (predecessorProfile q (oddWord W) M)"
+    },
+    {
+      "name": "searchTrace_sound",
+      "parameters": "(E : EdgeTable) (w : Trace)\n    (h : searchTrace E=some w)",
+      "result": "Cycle E (traceWord w)",
+      "header": "theorem searchTrace_sound (E : EdgeTable) (w : Trace)\n    (h : searchTrace E=some w) : Cycle E (traceWord w)"
+    },
+    {
+      "name": "searchTrace_complete",
+      "parameters": "(E : EdgeTable) (W : Word) (h : Cycle E W)",
+      "result": "∃ w : Trace, searchTrace E=some w",
+      "header": "theorem searchTrace_complete (E : EdgeTable) (W : Word) (h : Cycle E W) :\n    ∃ w : Trace, searchTrace E=some w"
+    },
+    {
+      "name": "solveMeeting_sound",
+      "parameters": "(p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) (m : Meeting)\n    (h : solveMeeting p q hp=some m)",
+      "result": "Link p m.outerColumn m.middleProfile ∧\n    Link m.middleProfile m.innerColumn q ∧\n    m.innerColumn=predecessorColumn q (oddWord m.choices) ∧\n    m.outerColumn=rebuild p m.middleProfile ∧\n    Cycle (meetingEdge p q hp) m.choices",
+      "header": "theorem solveMeeting_sound (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) (m : Meeting)\n    (h : solveMeeting p q hp=some m) :\n    Link p m.outerColumn m.middleProfile ∧\n    Link m.middleProfile m.innerColumn q ∧\n    m.innerColumn=predecessorColumn q (oddWord m.choices) ∧\n    m.outerColumn=rebuild p m.middleProfile ∧\n    Cycle (meetingEdge p q hp) m.choices"
+    },
+    {
+      "name": "solveMeeting_complete",
+      "parameters": "(p q r : Profile) (x y : Column)\n    (hp : ∀ i, (p i).lo≤1) (hq : ∀ i, (q i).hi≤1)\n    (hout : Link p x r) (hin : Link r y q)",
+      "result": "∃ m : Meeting, solveMeeting p q hp=some m",
+      "header": "theorem solveMeeting_complete (p q r : Profile) (x y : Column)\n    (hp : ∀ i, (p i).lo≤1) (hq : ∀ i, (q i).hi≤1)\n    (hout : Link p x r) (hin : Link r y q) :\n    ∃ m : Meeting, solveMeeting p q hp=some m"
+    },
+    {
+      "name": "solveMeeting_iff",
+      "parameters": "(p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1)",
+      "result": "(∃ m : Meeting, solveMeeting p q hp=some m) ↔\n      ∃ r : Profile, ∃ x y : Column, Link p x r ∧ Link r y q",
+      "header": "theorem solveMeeting_iff (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) :\n    (∃ m : Meeting, solveMeeting p q hp=some m) ↔\n      ∃ r : Profile, ∃ x y : Column, Link p x r ∧ Link r y q"
+    }
+  ],
+  "declarations": [
+    {
+      "name": "\"cycleFour\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleGroupAt\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleAtRecover\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cyclePhase\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleParity\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleAfterPhase\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleTick0\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleTick1\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleTick2\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleTick3\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleColumnAgree\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleNextAgree\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleProfileAgree\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cycleArithmeticAgree\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cyclePair3\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "\"cyclePair1\"",
+      "kind": "macro",
+      "private": false
+    },
+    {
+      "name": "State",
+      "kind": "abbrev",
+      "private": false
+    },
+    {
+      "name": "Word",
+      "kind": "abbrev",
+      "private": false
+    },
+    {
+      "name": "Trace",
+      "kind": "abbrev",
+      "private": false
+    },
+    {
+      "name": "nextGroup",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "stateOdd",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "oddWord",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "middle",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "patchWord",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "next_ne",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "after_next",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "patch_here",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "patch_next",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "odd_agree",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "recovered_agree",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "middle_group_support",
+      "kind": "theorem",
+      "private": false
+    },
+    {
+      "name": "inner_arithmetic_support",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "target_column_support",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "target_next_support",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "target_profile_support",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "target_arithmetic_support",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "target_matches_support",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "Residual",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "residual_support",
+      "kind": "theorem",
+      "private": false
+    },
+    {
+      "name": "allFour",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "anyFour",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "allFour_true",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "anyFour_true",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "arithmeticB",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "arithmeticB_true",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "matchesB",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "matchesB_true",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "meetingEdge",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "edge_local",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "edge_global",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "EdgeTable",
+      "kind": "abbrev",
+      "private": false
+    },
+    {
+      "name": "Cycle",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "residual_all",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "cycle_meeting_iff",
+      "kind": "theorem",
+      "private": false
+    },
+    {
+      "name": "Four",
+      "kind": "structure",
+      "private": false
+    },
+    {
+      "name": "tabulate",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "readFour",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "read_tabulate",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "firstSome",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "pickFour",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "first_sound",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "first_complete",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "pick_sound",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "pick_complete",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "groupIndex",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "writeTrace",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "initial",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "advance",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "sweep",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "searchTrace",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "traceWord",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "Prefix",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "prefix_zero",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "prefix_extend",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "sweep_sound",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "sweep_complete",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "prefix_closed",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "searchTrace_sound",
+      "kind": "theorem",
+      "private": false
+    },
+    {
+      "name": "embedWord",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "embed_prefix",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "searchTrace_complete",
+      "kind": "theorem",
+      "private": false
+    },
+    {
+      "name": "observedWord",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "observed_odd",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "normalize_odd",
+      "kind": "theorem",
+      "private": true
+    },
+    {
+      "name": "Meeting",
+      "kind": "structure",
+      "private": false
+    },
+    {
+      "name": "buildMeeting",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "solveMeeting",
+      "kind": "def",
+      "private": false
+    },
+    {
+      "name": "solveMeeting_sound",
+      "kind": "theorem",
+      "private": false
+    },
+    {
+      "name": "solveMeeting_complete",
+      "kind": "theorem",
+      "private": false
+    },
+    {
+      "name": "solveMeeting_iff",
+      "kind": "theorem",
+      "private": false
+    }
+  ],
+  "supplier_regions": [
+    {
+      "name": "four_cases",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem four_cases (r : Fin 4) : r=0 ∨ r=1 ∨ r=2 ∨ r=3 := by\n  have hr:=r.isLt\n  have hc : r.val=0 ∨ r.val=1 ∨ r.val=2 ∨ r.val=3 := by omega\n  rcases hc with h | h | h | h\n  · exact Or.inl (Fin.ext h)\n  · exact Or.inr (Or.inl (Fin.ext h))\n  · exact Or.inr (Or.inr (Or.inl (Fin.ext h)))\n  · exact Or.inr (Or.inr (Or.inr (Fin.ext h)))\n\n",
+      "region_pin": {
+        "git_blob": "9c5cfd73b80bb470ec6d827e4db7115b6044a690",
+        "bytes": 358,
+        "sha256": "0ef00f97046766fc985f32e6ac2889d8af0c5c84823a48447b88750d52e8f38c"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "group_at",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem group_at (b : Group) (r : Fin 4) :\n    groupOf (atTime b r)=b := by\n  apply Fin.ext\n  have hb:=b.isLt\n  have hr:=r.isLt\n  dsimp [groupOf,atTime]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "f8980cc907f0dc93eacad5aadfb83f065ee41394",
+        "bytes": 170,
+        "sha256": "a91ae1779f2b5644289f945c5f96a7818748e4cdc74f6aeac6552c5a5eff8a7c"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "at_recover",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem at_recover (i : Time) :\n    atTime (groupOf i) (positionOf i)=i := by\n  apply Fin.ext\n  have hi:=i.isLt\n  dsimp [atTime,groupOf,positionOf]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "7332da58c276aecb5ccede4b86d159c87a6f285c",
+        "bytes": 165,
+        "sha256": "910d1b9717fc41809641f84a460614ffbefd7919ac37dcc9aba277c37833931c"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "at_phase",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem at_phase (b : Group) (r : Fin 4) :\n    (atTime b r).val%4=(2+r.val)%4 := by\n  have hb:=b.isLt\n  have hr:=r.isLt\n  dsimp [atTime]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "c660e2a35c42ba7043abb3ede1971527f67b6bd0",
+        "bytes": 154,
+        "sha256": "ad2e81607c103ae790fdcb6f3fca76e570abf1c872eb0a03318bb07e29656a65"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "at_parity",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem at_parity (b : Group) (r : Fin 4) :\n    (atTime b r).val%2=r.val%2 := by\n  have hb:=b.isLt\n  have hr:=r.isLt\n  dsimp [atTime]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "2cc37903555dc2b19b8f5489697879e159281e2b",
+        "bytes": 151,
+        "sha256": "5c25fc128cecff31e2c0bbe6ce38d16e4daeb24b4a3522a482f77b15e6fab6e5"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "after_phase",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem after_phase (b : Group) : (afterTime b).val%4=2 := by\n  have hb:=b.isLt\n  dsimp [afterTime]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "522c535d3ea019756cd3e8c01b9aa9f1fbe8b933",
+        "bytes": 117,
+        "sha256": "a27abc12664efe13aab4dce7a3343685131d7083e83b4e23a3a0e93694e12086"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "tick_zero",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem tick_zero (b : Group) : tick (atTime b 0)=atTime b 1 := by\n  apply Fin.ext\n  have hb:=b.isLt\n  dsimp [W20Spatial.tick,atTime]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "6da870ffc5c5b66b4b1d827b5e7b68efc512e9c3",
+        "bytes": 151,
+        "sha256": "c24d1b97def5df1ffe301902c1379aa0d921357d23a5fc7adfe6f184d66ab689"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "tick_one",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem tick_one (b : Group) : tick (atTime b 1)=atTime b 2 := by\n  apply Fin.ext\n  have hb:=b.isLt\n  dsimp [W20Spatial.tick,atTime]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "f58f3c008cbae92568519e9659b02241cf197581",
+        "bytes": 150,
+        "sha256": "2362740eb23b3d107c0bf09e62d76fee13761578275054766e92d1749a879a4f"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "tick_two",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem tick_two (b : Group) : tick (atTime b 2)=atTime b 3 := by\n  apply Fin.ext\n  have hb:=b.isLt\n  dsimp [W20Spatial.tick,atTime]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "7ecfd09037c419e8b3b103a3830adddd5c42b33e",
+        "bytes": 150,
+        "sha256": "b74090e231ea7348b07cc817d3db0a5bbcc19159b54b026b5d2d6e930175e594"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "tick_three",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem tick_three (b : Group) : tick (atTime b 3)=afterTime b := by\n  apply Fin.ext\n  have hb:=b.isLt\n  dsimp [W20Spatial.tick,atTime,afterTime]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "373ef56cd2b8519bdc855dab88ca0dcb903b51a1",
+        "bytes": 163,
+        "sha256": "101717cc10aae6dfa23da123cc2af60c34cddb468b83d0470b6553b41128d07b"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "column_agree",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem column_agree (q : Profile) (O P : Time → Fin 2) (b : Group)\n    (h3 : O (atTime b 1)=P (atTime b 1))\n    (h1 : O (atTime b 3)=P (atTime b 3)) (r : Fin 4) :\n    predecessorColumn q O (atTime b r)=predecessorColumn q P (atTime b r) := by\n  rcases four_cases r with rfl | rfl | rfl | rfl\n  all_goals\n    simp [predecessorColumn,at_phase,tick_zero,tick_one,tick_two,tick_three,h3,h1]\n\n",
+      "region_pin": {
+        "git_blob": "f8508fd6dd6d0c293471b43721f5cebec51fae58",
+        "bytes": 399,
+        "sha256": "addf5b37ec010ce3b97407b17873e118a61b19427882b55f5e8aeda0bd0d55a7"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "next_column_agree",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem next_column_agree (q : Profile) (O P : Time → Fin 2) (b : Group)\n    (h3 : O (atTime b 1)=P (atTime b 1))\n    (h1 : O (atTime b 3)=P (atTime b 3)) (r : Fin 4) :\n    predecessorColumn q O (tick (atTime b r))=\n      predecessorColumn q P (tick (atTime b r)) := by\n  rcases four_cases r with rfl | rfl | rfl | rfl\n  · simpa only [tick_zero] using column_agree q O P b h3 h1 1\n  · simpa only [tick_one] using column_agree q O P b h3 h1 2\n  · simpa only [tick_two] using column_agree q O P b h3 h1 3\n  · simpa only [tick_three] using after_column_agree q O P b\n\n",
+      "region_pin": {
+        "git_blob": "2effcc234d5ec27e49a77b34cd1efc3f8e152135",
+        "bytes": 579,
+        "sha256": "5dafb079ab2a4220d02a1532fed3eacda8b4c0e46d806f170b520a8c14ea648d"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "profile_agree",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem profile_agree (q : Profile) (O M P N : Time → Fin 2) (b : Group)\n    (h3 : O (atTime b 1)=P (atTime b 1))\n    (h1 : O (atTime b 3)=P (atTime b 3))\n    (h2 : M (atTime b 0)=N (atTime b 0))\n    (h0 : M (atTime b 2)=N (atTime b 2)) (r : Fin 4) :\n    predecessorProfile q O M (atTime b r)=\n      predecessorProfile q P N (atTime b r) := by\n  have hx:=column_agree q O P b h3 h1 r\n  have hy:=next_column_agree q O P b h3 h1 r\n  have hl:=low_agree q O M P N b h3 h1 h2 h0 r\n  simp only [predecessorProfile,hx,hy,hl]\n\n",
+      "region_pin": {
+        "git_blob": "da637fe40f429a29f97844e1130ed321448afd51",
+        "bytes": 529,
+        "sha256": "ca2dc753ef8864b1835a9beb5597a9071b9a3907de7a46d48590f15b5274c1b1"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "arithmetic_agree",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem arithmetic_agree (q : Profile) (O M P N : Time → Fin 2) (b : Group)\n    (h3 : O (atTime b 1)=P (atTime b 1))\n    (h1 : O (atTime b 3)=P (atTime b 3))\n    (h2 : M (atTime b 0)=N (atTime b 0))\n    (h0 : M (atTime b 2)=N (atTime b 2)) (r : Fin 4) :\n    ArithmeticAt q O M (atTime b r) ↔ ArithmeticAt q P N (atTime b r) := by\n  have hx:=column_agree q O P b h3 h1 r\n  have hy:=next_column_agree q O P b h3 h1 r\n  have hl:=low_agree q O M P N b h3 h1 h2 h0 r\n  rcases four_cases r with rfl | rfl | rfl | rfl\n  all_goals simp [ArithmeticAt,at_parity,at_phase,hx,hy,hl,h3,h1]\n\n",
+      "region_pin": {
+        "git_blob": "0fe2b143e995dadd92cdde24f9100937e28e16ad",
+        "bytes": 590,
+        "sha256": "1206a325b1af9ef0a4c8956bb8174e42b130a0e6fd197344dc68a9d9a67e2d48"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "pair3_pack",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem pair3_pack (o3 o1 : Fin 2) :\n    pairOdd3 (packOddPair o3 o1)=o3 := by\n  apply Fin.ext\n  have h3:=o3.isLt\n  have h1:=o1.isLt\n  dsimp [pairOdd3,packOddPair]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "fcb9bd7ad97f03a8a429df1afc41f77d679c9d31",
+        "bytes": 181,
+        "sha256": "c0188b04fe74658042df776a0d42e3e02d583ff19d7fa8e6270b3c26d326be7e"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "pair1_pack",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113",
+      "complete_region": "private theorem pair1_pack (o3 o1 : Fin 2) :\n    pairOdd1 (packOddPair o3 o1)=o1 := by\n  apply Fin.ext\n  have h3:=o3.isLt\n  have h1:=o1.isLt\n  dsimp [pairOdd1,packOddPair]\n  omega\n\n",
+      "region_pin": {
+        "git_blob": "3926dd11f2f4335d927c358fbbdb94b107c26801",
+        "bytes": 181,
+        "sha256": "09b53f0235af6b82debb9c4a82db2999de3e257b8b3aba29a15ea20508f8bb5a"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "atTime",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def atTime (b : Group) (r : Fin 4) : Time :=\n  ⟨(4*b.val+2+r.val)%240,by omega⟩\n\n",
+      "region_pin": {
+        "git_blob": "1733e5af096feeed46741bf07c1d4f0ef9e4760e",
+        "bytes": 85,
+        "sha256": "58620eb8530b0f040bafc4ef3cad37724e926a841a3527194634c19d270d5281"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "afterTime",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def afterTime (b : Group) : Time := ⟨(4*b.val+6)%240,by omega⟩\n\n",
+      "region_pin": {
+        "git_blob": "9f2e197360d1c674f170753189d0c06c874e0d0a",
+        "bytes": 68,
+        "sha256": "e560a701a3b7c2c7587a3713109ce4cf2133f5805a134d9d17409a5d42ad5b9c"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "groupOf",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def groupOf (i : Time) : Group :=\n  ⟨((i.val+238)%240)/4,by have h:=i.isLt; omega⟩\n\n",
+      "region_pin": {
+        "git_blob": "01ecd0608cb7c775318e32c4a2a938e9a5b6f4cb",
+        "bytes": 88,
+        "sha256": "a9f5d3c976df6f3de848da8b9439041dd87216fa13692ef91bcdad41b2482441"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "positionOf",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def positionOf (i : Time) : Fin 4 :=\n  ⟨((i.val+238)%240)%4,by omega⟩\n\n",
+      "region_pin": {
+        "git_blob": "868585ec977d67274b29a0a83ac1cd568c0da9f5",
+        "bytes": 75,
+        "sha256": "58c715983d057acb4cc6fe954ae49f8913cca748dccf099fbac703084aa935c1"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "pairOdd3",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def pairOdd3 (e : OddChoice) : Fin 2 := ⟨e.val%2,by omega⟩\n",
+      "region_pin": {
+        "git_blob": "3dbe01b46fd331637929707fbfbf9b4ea07b1e08",
+        "bytes": 63,
+        "sha256": "e703473a41b845a6c5d7c33e0ad2164a6a0ed1e2a4ab30e636268c50d481b187"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "pairOdd1",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def pairOdd1 (e : OddChoice) : Fin 2 := ⟨e.val/2,by have h:=e.isLt; omega⟩\n\n",
+      "region_pin": {
+        "git_blob": "c297d81f785a508094cff5daac0ac27f6e8c4dca",
+        "bytes": 80,
+        "sha256": "36ff91613e80a2bfba5261a22cdcfc886e4dbfe343aabb4e6829e3ab206f24b8"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "packOddPair",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def packOddPair (o3 o1 : Fin 2) : OddChoice :=\n  ⟨o3.val+2*o1.val,by have h3:=o3.isLt; have h1:=o1.isLt; omega⟩\n\n",
+      "region_pin": {
+        "git_blob": "d7e829b8bcf65a8faadf58eccb055fe540a67693",
+        "bytes": 117,
+        "sha256": "c88ab7823b79ee8c17d4d4a896e9bcd7631ab43404583c511b0c2d03c4d232a8"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "prescribedChoice",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def prescribedChoice (p : Profile) (hlo : ∀ i, (p i).lo≤1)\n    (b : Group) (e : OddChoice) : Choice :=\n  packChoice (prescribedLow p hlo (atTime b 0)) (pairOdd3 e)\n    (prescribedLow p hlo (atTime b 2)) (pairOdd1 e)\n\n",
+      "region_pin": {
+        "git_blob": "0043708db521c4c39435645e1b5e14cc656425af",
+        "bytes": 221,
+        "sha256": "889fe85d8486bca2c07fb94b718af7164f89dae4dccbe6b411b6c70646481b99"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "ArithmeticAt",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def ArithmeticAt (q : Profile) (O M : Time → Fin 2) (i : Time) : Prop :=\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  let l:=predecessorLow q O M i\n  x≤18 ∧ (x+l)/10=(q i).lo ∧\n  if i.val%2=0 then\n    if i.val%4=0 then (q i).delay≤y ∧ y≤(q i).delay+9\n    else (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9\n  else\n    (q i).delay=0 ∧\n    if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n    else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo\n\n",
+      "region_pin": {
+        "git_blob": "6e6d8817c7dc760cae0df2720b9e2eba290be2d0",
+        "bytes": 501,
+        "sha256": "ee3b86273e9013f002d7bdfcc5537f2433c691710f4c05e9075d52b805cae8dc"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "GroupMatches",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def GroupMatches (p q : Profile) (b : Group) (c : Choice) : Prop :=\n  GroupCompatible q b c ∧\n  ∀ r : Fin 4,\n    p (atTime b r)=\n      predecessorProfile q (localOdd c) (localLow c) (atTime b r)\n\n/-- With a prescribed source, only the two odd exception bits remain free. -/\n",
+      "region_pin": {
+        "git_blob": "0eb6bf55154d468b8056569cd42b3282018dadb9",
+        "bytes": 278,
+        "sha256": "a09a018f1b008f0efb9f49f09a2a9cf95681c80e43c1643bb9aaf227abe626f5"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "GroupCompatible",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113 definitions",
+      "complete_region": "def GroupCompatible (q : Profile) (b : Group) (c : Choice) : Prop :=\n  ∀ r : Fin 4, ArithmeticAt q (localOdd c) (localLow c) (atTime b r)\n\n/-- Full prescribed-source equality includes lo, hi, and delay at every time. -/\n",
+      "region_pin": {
+        "git_blob": "33b34ed2089737f3fd9e1f2b5b6e50260fbb6fd4",
+        "bytes": 222,
+        "sha256": "8f062464b4102afef6630a8d8f27f4f84eb0a28a15264792bd936a2639d07fae"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "predecessorColumn",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "status": "ACCEPTED112",
+      "complete_region": "def predecessorColumn (q : Profile) (O : Time → Fin 2) : Column :=\n  fun i =>\n    match i.val%4 with\n    | 0 => movingValue (q i)\n        (oddValue (q (tick i)) (growingValue (q (tick (tick i)))) (O (tick i)))\n    | 1 => oddValue (q i) (growingValue (q (tick i))) (O i)\n    | 2 => growingValue (q i)\n    | _ => oddValue (q i)\n        (movingValue (q (tick i))\n          (oddValue (q (tick (tick i))) (growingValue (q (tick (tick (tick i)))))\n            (O (tick (tick i))))) (O i)\n\n",
+      "region_pin": {
+        "git_blob": "edeee203b2203222a659e5ced3da9292207291d9",
+        "bytes": 485,
+        "sha256": "5b343f58dfb699295371afae77fcbff43f34703a433cfc834c0976240972cf16"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "predecessorLow",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "status": "ACCEPTED112",
+      "complete_region": "def predecessorLow (q : Profile) (O M : Time → Fin 2) (i : Time) : Nat :=\n  if i.val%2=0 then (M i).val\n  else (predecessorColumn q O (tick i)+(q i).hi)%2\n\n",
+      "region_pin": {
+        "git_blob": "758dd5983684fdcf6783cf1b04ed06a863a3e16c",
+        "bytes": 158,
+        "sha256": "e948ad4a0bb313da56af3f93000a701b67ccdd4a94ab2735a1b4d6cc1e3ac963"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "predecessorProfile",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "status": "ACCEPTED112",
+      "complete_region": "def predecessorProfile (q : Profile) (O M : Time → Fin 2) : Profile :=\n  fun i =>\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    ⟨l,(x+(q i).hi)/10,\n      if i.val%4=0 then (x+l)%10\n      else if i.val%2=0 then y-(x+l)%10 else 0⟩\n\n/-- Explicit arithmetic conditions; no Step, Link, or existential column is hidden here. -/\n",
+      "region_pin": {
+        "git_blob": "04d30054c7d577f5465ea922852835210c0cde01",
+        "bytes": 397,
+        "sha256": "ce09a2e8ecf5c6c82883e4d40f68a335713f6eb0aac993d1f0bc9560d4bd0dbd"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "CarryCompatible",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "status": "ACCEPTED112",
+      "complete_region": "def CarryCompatible (q : Profile) (O M : Time → Fin 2) : Prop :=\n  ∀ i : Time,\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    x≤18 ∧ (x+l)/10=(q i).lo ∧\n    if i.val%2=0 then\n      if i.val%4=0 then (q i).delay≤y ∧ y≤(q i).delay+9\n      else (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9\n    else\n      (q i).delay=0 ∧\n      if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n      else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo\n\n",
+      "region_pin": {
+        "git_blob": "ca2150c2f7902a3e66515ef0bd9f54125a5e8c73",
+        "bytes": 531,
+        "sha256": "1c1e368fc5f992755d2be06dbdd8ceb048382941a20c68454ea34fd62fb64155"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "incoming_transfer_iff",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "status": "ACCEPTED112",
+      "complete_region": "theorem incoming_transfer_iff (p q : Profile) (x : Column)\n    (hhi : ∀ i, (q i).hi≤1) :\n    Link p x q ↔\n    ∃ O M : Time → Fin 2,\n      p=predecessorProfile q O M ∧ x=predecessorColumn q O ∧\n      (∀ i, (M i).val=(p i).lo) ∧\n      (∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo)) ∧\n      CarryCompatible q O M := by\n  constructor\n  · intro h\n    let O : Time → Fin 2 := fun i => if (p i).hi=(q i).lo then 0 else 1\n    let M : Time → Fin 2 := fun i =>\n      ⟨(p i).lo,by have hb : (p i).lo≤1 := (h i).1.1; omega⟩\n    have hO : ∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo) := by\n      intro i _\n      by_cases hh : (p i).hi=(q i).lo <;> simp [O,hh]\n    have hM (i : Time) : (M i).val=(p i).lo := rfl\n    have hx:=recover_column p q x O hhi h hO\n    have hcompat:=compatible_of_actual p q x O M hhi h hO hM hx\n    have ha : Link p (predecessorColumn q O) q := by\n      simpa only [hx] using h\n    have hc:=link_of_compatible q O M hhi hcompat\n    have hp : p=predecessorProfile q O M := by\n      funext i\n      apply incomingTransferSourceUnique i.val (predecessorColumn q O i)\n        (predecessorColumn q O (tick i)) (p i) (predecessorProfile q O M i)\n        (q i) (ha i) (hc i)\n      intro he\n      change (p i).lo=predecessorLow q O M i\n      simpa only [predecessorLow,he,ite_true] using (hM i).symm\n    exact ⟨O,M,hp,hx,hM,hO,hcompat⟩\n  · rintro ⟨O,M,hp,hx,_,_,hcompat⟩\n    simpa only [hp,hx] using link_of_compatible q O M hhi hcompat\n\n/-- Concrete constructive use for the complete five-word Second family.\nThe only new premise is its explicit arithmetic transfer certificate.\nBoth resulting Links use the same computed middle profile. -/\n",
+      "region_pin": {
+        "git_blob": "555e262e963ead9bbb89962691c2270f8fc864f4",
+        "bytes": 1717,
+        "sha256": "19311267c639c9dbf7178c58c5b8628ff8a21f4b6b80ff83a9eff0716ea198f0"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "deletingValue",
+      "supplier": {
+        "git_blob": "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+        "bytes": 12048,
+        "sha256": "fd5cbc281fe0b92ea11a4fbdd340e2f7024dfeda7fda0b53e8f9698b51111462"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED; peer63334",
+      "complete_region": "def deletingValue (p : Profile) (i : Time) : Nat :=\n  residueValue (p i).hi (p i).lo (p i).delay\n\n",
+      "region_pin": {
+        "git_blob": "944b5e799cfef145c2c14ac7fe5d52e8d8ea2954",
+        "bytes": 98,
+        "sha256": "5ba62a8043f435b086b8466b4486ab72734aa315e36675386ea5d37eb63d5124"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "middleHigh",
+      "supplier": {
+        "git_blob": "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+        "bytes": 12048,
+        "sha256": "fd5cbc281fe0b92ea11a4fbdd340e2f7024dfeda7fda0b53e8f9698b51111462"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED; peer63334",
+      "complete_region": "def middleHigh (q : Profile) (O : Time → Fin 2) (i : Time) : Nat :=\n  (predecessorColumn q O i+(q i).hi)/10\n\n/-- Used at phase3; the following deleting coefficient is fixed by p. -/\n",
+      "region_pin": {
+        "git_blob": "67ffce67efe73cd6da4a058b34ba2d2357f94ed0",
+        "bytes": 184,
+        "sha256": "1ea0d8586cef67ea80bdc2aceb13015ee2a2b59972eeddb23be74e35c2932a95"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "beforeDeleting",
+      "supplier": {
+        "git_blob": "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+        "bytes": 12048,
+        "sha256": "fd5cbc281fe0b92ea11a4fbdd340e2f7024dfeda7fda0b53e8f9698b51111462"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED; peer63334",
+      "complete_region": "def beforeDeleting (p q : Profile) (O : Time → Fin 2) (i : Time) : Nat :=\n  (deletingValue p (tick i)+10*predecessorLow q O (fun _ => 0) i+\n    10*(p i).hi-(p i).lo-middleHigh q O i)/2\n\n/-- The subtraction is exact on an actual two-Link seam. -/\n",
+      "region_pin": {
+        "git_blob": "b0c23823dac229968af487e7f02c4d0d05d0efc2",
+        "bytes": 248,
+        "sha256": "fb3f838bd9d6ab67a44b28c021afe4bb16e49b359397680e584cc66cfa047a4f"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "growingNumerator",
+      "supplier": {
+        "git_blob": "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+        "bytes": 12048,
+        "sha256": "fd5cbc281fe0b92ea11a4fbdd340e2f7024dfeda7fda0b53e8f9698b51111462"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED; peer63334",
+      "complete_region": "def growingNumerator (p q : Profile) (O : Time → Fin 2) (i : Time) : Nat :=\n  predecessorColumn q O (tick i)+10*(q i).lo+10*(p i).hi+\n    (p i).lo+(p i).delay-\n    (predecessorColumn q O i+beforeDeleting p q O (tick i)+middleHigh q O i)\n\n",
+      "region_pin": {
+        "git_blob": "6cd97f6ff5ffda031f989c6c9377fa6589f7f476",
+        "bytes": 240,
+        "sha256": "25ae680ab947bb8b4e0e55b1c0055bbd183e67de20a8cc4520c824acd57c80fb"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "recoveredLowValue",
+      "supplier": {
+        "git_blob": "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+        "bytes": 12048,
+        "sha256": "fd5cbc281fe0b92ea11a4fbdd340e2f7024dfeda7fda0b53e8f9698b51111462"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED; peer63334",
+      "complete_region": "def recoveredLowValue (p q : Profile) (O : Time → Fin 2) (i : Time) : Nat :=\n  if i.val%4=0 then (deletingValue p i+(p i).lo)/10\n  else if i.val%4=2 then growingNumerator p q O i/11\n  else 0\n\n/-- Total bit selection. Actual-seam necessity proves that the selected\nnatural value is already the exact original bit, rather than a truncation. -/\n",
+      "region_pin": {
+        "git_blob": "6884ad33179b0fddff108db56dea09c1a0dd3767",
+        "bytes": 344,
+        "sha256": "eaf06dad7a2e7f0cf4c473d4d9478e17421ec63cce1a916128daacdd977155d1"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "recoveredLow",
+      "supplier": {
+        "git_blob": "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+        "bytes": 12048,
+        "sha256": "fd5cbc281fe0b92ea11a4fbdd340e2f7024dfeda7fda0b53e8f9698b51111462"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED; peer63334",
+      "complete_region": "def recoveredLow (p q : Profile) (O : Time → Fin 2) (i : Time) : Fin 2 :=\n  if recoveredLowValue p q O i=0 then 0 else 1\n\n",
+      "region_pin": {
+        "git_blob": "48ed6b2d2e0ec7036ed28c2456f2825bf7f0f35a",
+        "bytes": 124,
+        "sha256": "e5e074a77994e09e27348cb12e7497e5b37d9152a89f163263d9c65761332a2a"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "recover_same_middle",
+      "supplier": {
+        "git_blob": "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+        "bytes": 12048,
+        "sha256": "fd5cbc281fe0b92ea11a4fbdd340e2f7024dfeda7fda0b53e8f9698b51111462"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED; peer63334",
+      "complete_region": "theorem recover_same_middle (p q : Profile) (O M : Time → Fin 2)\n    (x : Column) (hq : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (hout : Link p x (predecessorProfile q O M)) :\n    (∀ i : Time, i.val%2=0 →\n      recoveredLowValue p q O i=(M i).val ∧\n      (recoveredLow p q O i).val=(M i).val) ∧\n    predecessorProfile q O M=predecessorProfile q O (recoveredLow p q O) ∧\n    CarryCompatible q O (recoveredLow p q O) ∧\n    Link p x (predecessorProfile q O (recoveredLow p q O)) ∧\n    Link (predecessorProfile q O (recoveredLow p q O)) (predecessorColumn q O) q := by\n  have hl:=actual_low_agreement p q O M x hq hM hout\n  have hp : predecessorProfile q O M=\n      predecessorProfile q O (recoveredLow p q O) := by\n    funext i\n    simp only [predecessorProfile,hl i]\n  have hc : CarryCompatible q O (recoveredLow p q O) := by\n    unfold CarryCompatible at hM ⊢\n    intro i\n    simpa only [hl i] using hM i\n  refine ⟨?_,hp,hc,?_,meetingOriginalConstruct q O (recoveredLow p q O) hq hc⟩\n  · intro i hi\n    exact ⟨actual_even_value p q O M x hq hM hout i hi,\n      actual_even_bit p q O M x hq hM hout i hi⟩\n  · simpa only [hp] using hout\n\n/-- A complete two-layer prescribed meeting test. The middle120 even bits\nare recovered rather than searched; the remaining group tests are the\naccepted four-choice tests of the SAME full prescribed outer profile. -/\n",
+      "region_pin": {
+        "git_blob": "ee3723d23f3e229970a3788bbc604bee97168d4d",
+        "bytes": 1393,
+        "sha256": "38e84891db0da3f1af54febb9fad0cf2e69531fe2e39e0d9592468871368e44e"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "two_layer_meeting_iff",
+      "supplier": {
+        "git_blob": "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+        "bytes": 12048,
+        "sha256": "fd5cbc281fe0b92ea11a4fbdd340e2f7024dfeda7fda0b53e8f9698b51111462"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED; peer63334",
+      "complete_region": "theorem two_layer_meeting_iff (p q : Profile) (O : Time → Fin 2)\n    (hp : ∀ i, (p i).lo≤1) (hq : ∀ i, (q i).hi≤1) :\n    (∃ M : Time → Fin 2, ∃ x : Column,\n      CarryCompatible q O M ∧ Link p x (predecessorProfile q O M)) ↔\n    CarryCompatible q O (recoveredLow p q O) ∧\n      ∀ b : CompactSpatialIncomingGroups.Group,\n        ∃ e : CompactSpatialIncomingGroups.OddChoice,\n        GroupMatches p (predecessorProfile q O (recoveredLow p q O)) b\n          (prescribedChoice p hp b e) := by\n  constructor\n  · rintro ⟨M,x,hM,hx⟩\n    obtain ⟨_,_,hc,ho,hin⟩:=recover_same_middle p q O M x hq hM hx\n    have hh : ∀ i, (predecessorProfile q O (recoveredLow p q O) i).hi≤1 :=\n      fun i => (hin i).1.2.1\n    exact ⟨hc,(prescribed_source_iff_four p\n      (predecessorProfile q O (recoveredLow p q O)) hp hh).mp ⟨x,ho⟩⟩\n  · rintro ⟨hc,hg⟩\n    have hin:=meetingOriginalConstruct q O (recoveredLow p q O) hq hc\n    have hh : ∀ i, (predecessorProfile q O (recoveredLow p q O) i).hi≤1 :=\n      fun i => (hin i).1.2.1\n    obtain ⟨x,hx⟩:=(prescribed_source_iff_four p\n      (predecessorProfile q O (recoveredLow p q O)) hp hh).mpr hg\n    exact ⟨recoveredLow p q O,x,hc,hx⟩\n\n/-- The unchanged original donor is the actual outer endpoint at all240\ntimes. This reduces its two-layer meeting equation without selecting O. -/\n",
+      "region_pin": {
+        "git_blob": "ea3405044ad41ecf0ef71057843f56076980510b",
+        "bytes": 1370,
+        "sha256": "e234f7bec8b62cea2783b9f94a14b626c215693b5802f7c0520ad1adbef7bb96"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "rebuild",
+      "supplier": {
+        "git_blob": "73e6fee175869ee1bf2dd3bff5098470bd72c02b",
+        "bytes": 3171,
+        "sha256": "7ba50e61c82be36f02d6b2bcc6e4943aef572fb80cada59cfbeb0e772993d53b"
+      },
+      "status": "ORIGINAL_ACCEPTED_PROVIDER",
+      "complete_region": "def rebuild (p q : Profile) : Column := recover p q 3\n\n",
+      "region_pin": {
+        "git_blob": "7dc7a278e1f56e8d394e31397ed46c5cdb1a75ab",
+        "bytes": 55,
+        "sha256": "6b9186ecf8bdff3522532f4b2e6740097855c664b042dfcd9003e059f2fb17fd"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    },
+    {
+      "name": "rebuild_eq",
+      "supplier": {
+        "git_blob": "73e6fee175869ee1bf2dd3bff5098470bd72c02b",
+        "bytes": 3171,
+        "sha256": "7ba50e61c82be36f02d6b2bcc6e4943aef572fb80cada59cfbeb0e772993d53b"
+      },
+      "status": "ORIGINAL_ACCEPTED_PROVIDER",
+      "complete_region": "theorem rebuild_eq (p q : Profile) (x : Column) (h : Link p x q) : rebuild p q = x := by\n  funext i\n  exact recover_eq p q x h 3 i (by unfold gap; omega)\n\n",
+      "region_pin": {
+        "git_blob": "741ccc6d71e8c68718b91bc607afeec62361df60",
+        "bytes": 155,
+        "sha256": "a79034f40acc04951b12403c5325bffc146c26681bc54ed0dea174e2ea9d7c28"
+      },
+      "region_identity": "computed exact region identity; not separately published"
+    }
+  ],
+  "dependencies": [
+    {
+      "module": "CompactSpatialTwoLayerMeeting",
+      "source": {
+        "git_blob": "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+        "bytes": 12048,
+        "sha256": "fd5cbc281fe0b92ea11a4fbdd340e2f7024dfeda7fda0b53e8f9698b51111462"
+      },
+      "status": "UNCOMPILED; queued by Root",
+      "peer": {
+        "git_blob": "63334afe21c8ea6cc808d03946114eea53640fa6",
+        "bytes": 28634,
+        "sha256": "d46581d9bef6a6ee596c9f33d59fb08802797ec0667b84cfa1853381c0acaf50"
+      }
+    },
+    {
+      "module": "CompactSpatialIncomingGroups",
+      "source": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "ACCEPTED113"
+    },
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "source": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "status": "ACCEPTED112"
+    },
+    {
+      "module": "W20Spatial.Inverse",
+      "source": {
+        "git_blob": "73e6fee175869ee1bf2dd3bff5098470bd72c02b",
+        "bytes": 3171,
+        "sha256": "7ba50e61c82be36f02d6b2bcc6e4943aef572fb80cada59cfbeb0e772993d53b"
+      },
+      "status": "accepted original provider; no replay"
+    }
+  ],
+  "computational_interface": {
+    "entry": "solveMeeting (p q : Profile) (hp : forall i, (p i).lo <= 1) : Option Meeting",
+    "correctness_extra_bound": "forall i, (q i).hi <= 1",
+    "input_scope": "complete prescribed Time240 p/q; no temporal subperiod or fixed terminal bits",
+    "state": "Fin4: bit0 is odd phase3; bit1 is odd phase1",
+    "group": "b:Fin60; times(4*b+2+r)%240, r=0..3",
+    "last_group": "238,239,0,1; next growing time2",
+    "edge": "inner arithmetic in group b plus full outer GroupMatches for one of four outer odd codes",
+    "locality": "only states b and(b+1)%60; other58 patch values are proved irrelevant",
+    "returned_fields": "all60 choices, SAME recovered middle, original rebuild outer column, original predecessor inner column",
+    "search": "four starts; sixty shared four-entry frontiers; only an endpoint equal to its SAME start is selected",
+    "source_control_flow_bound": "at most4*60*4*4=3840 meetingEdge invocations from the written call structure; not a measured runtime or kernel resource guarantee",
+    "witness_storage": "Fin61 trace includes start and endpoint after60 edges",
+    "failure_meaning": "success iff two original Links exist for these full profiles and bounds; no input instance has been evaluated"
+  },
+  "findings": [
+    "The moving recovered low uses p alone; the growing recovered low uses the current two odd bits through the unchanged coefficient11 formula.",
+    "The middle support proof retains complete lo/hi/delay fields and the SAME inner column.",
+    "The outer group additionally reads the next growing middle port, giving the exact nearest-neighbor60-cycle with59-to0 closure.",
+    "Zero values outside a local two-state patch are only an evaluation device. residual_support proves those values irrelevant; they do not constrain the returned full word.",
+    "Small explicit Boolean checks avoid deciding a whole nested finite existential in one instance.",
+    "Each sweep computes its preceding four-entry frontier once and shares it across the sixteen next-step predecessor/endpoint checks.",
+    "Prefix records every preceding edge and the actual Fin61 endpoint. Search requires final state equal to the initial state.",
+    "All four states and all predecessor possibilities remain available. No one-layer canonical low replacement is used.",
+    "observedWord represents every original odd function at all120 used positions. Unused even O values are removed through exact accepted group agreement APIs.",
+    "The returned outer column is original rebuild p middle, with its SAME Link established using accepted rebuild_eq; the inner column is original predecessorColumn q oddWord.",
+    "Scalar middle recovery is imported from pending8c32. No proof, compilation or acceptance of that dependency is duplicated.",
+    "No satisfying donor pair, explicit successful odd word, compact witness, runtime success or new exclusion has been evaluated or claimed."
+  ],
+  "ownership": {
+    "root": "sole head8 run52924128067 and allowance12608; no concurrent entry",
+    "spatial": "exact two-layer support and executable cyclic constructor",
+    "frontier": "donor-first-interface/adjacent-donor construction and prior TwoLayer peer",
+    "runner": "whole-cap local-factor encoder from accepted115; pending DP does not alter its closure"
+  },
+  "checks": [
+    {
+      "name": "three imports",
+      "pass": true
+    },
+    {
+      "name": "eight full public headers",
+      "pass": true
+    },
+    {
+      "name": "eight audit examples",
+      "pass": true
+    },
+    {
+      "name": "eight axiom audits",
+      "pass": true
+    },
+    {
+      "name": "no proof placeholder",
+      "pass": true
+    },
+    {
+      "name": "full60 closure",
+      "pass": true
+    },
+    {
+      "name": "single shared recursive frontier",
+      "pass": true
+    },
+    {
+      "name": "state mapping",
+      "pass": true
+    },
+    {
+      "name": "full middle recovery",
+      "pass": true
+    },
+    {
+      "name": "both exact columns",
+      "pass": true
+    },
+    {
+      "name": "target bound explicit",
+      "pass": true
+    },
+    {
+      "name": "no evaluator invocation",
+      "pass": true
+    },
+    {
+      "name": "no raised synthesis option",
+      "pass": true
+    },
+    {
+      "name": "closed numerical runs absent",
+      "pass": true
+    },
+    {
+      "name": "private supplier count",
+      "pass": true
+    },
+    {
+      "name": "sixteen exact canonical private bindings",
+      "pass": true
+    },
+    {
+      "name": "supplier spans literal",
+      "pass": true
+    },
+    {
+      "name": "all eight complete audit types exact",
+      "pass": true
+    },
+    {
+      "name": "complete source and audit readbacks",
+      "pass": true
+    }
+  ],
+  "counts": {
+    "public_endpoints": 8,
+    "declarations": 90,
+    "canonical_private_bindings": 16,
+    "original_supplier_regions": 42,
+    "static_checks": 19
+  },
+  "execution": {
+    "lean": 0,
+    "checker": 0,
+    "native": 0,
+    "solver": 0,
+    "encoder": 0,
+    "original_map": 0,
+    "tuple_or_profile_evaluation": 0,
+    "archive_download": 0,
+    "provider_replay": 0,
+    "ref_action": 0
+  },
+  "acceptance": "UNENTERED. Ordinary source/audit readbacks are complete; no elaboration, functional evaluation or runtime success is asserted."
+}

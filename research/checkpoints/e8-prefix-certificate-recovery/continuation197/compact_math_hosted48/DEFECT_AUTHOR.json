@@ -1,0 +1,618 @@
+{
+  "schema": "root197-full-field-defect-source01-v1",
+  "status": "SOURCE_ONLY_PENDING_ORIGINAL_GATE",
+  "module": "CompactSpatialDefectCertificate",
+  "source": {
+    "git_blob": "fdfc413f5af93e6d7046cb095d855d87e870ef2a",
+    "bytes": 13752,
+    "sha256": "bf4fe4c2ede884f9f697435d08cac2ebb5928458590f4fb91083fb0b1aa186c8"
+  },
+  "audit": {
+    "git_blob": "08077390b7d18886e5a192d46d38c3f43819c939",
+    "bytes": 2056,
+    "sha256": "bb3bd4255385d914a9c57761e63d8f95b9fe09c04972b2a1ec18ca13f9f9b823"
+  },
+  "complete_source": "import CompactSpatialTwelveRing\nimport CompactFiniteColumnCycle\n\n/-! Exact full-field defect transport relative to the original twelve-time ring.\nAll actual columns and ports retain their full Time240 dependence. The local\ncertificate has signed linear equalities, both decimal digit ranges, and the\noriginal source-port validity. It assumes neither a periodic actual defect\nnor a canonical choice of either carry. -/\nnamespace Rec0Rotation.CompactSpatialDefectCertificate\nopen Agent120.Neutral LatticeBand P8UniversalPump W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactSpatialTwelveRing\nopen Rec0Rotation.CompactFiniteColumnCycle\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\ndef delta (a b : Nat) : Int := (a : Int)-(b : Int)\n\ndef lowDigit (p q : Port) (x : Nat) : Int :=\n  (x : Int)+(p.lo : Int)-10*(q.lo : Int)\n\ndef highDigit (p q : Port) (x : Nat) : Int :=\n  (x : Int)+(q.hi : Int)-10*(p.hi : Int)\n\ndef PhaseLinear (t : Nat) (p q : Port) (x y : Nat) : Prop :=\n  if t%4=0 then\n    lowDigit p q x=(p.delay : Int) ∧\n    (y : Int)=highDigit p q x+(q.delay : Int)\n  else if t%2=0 then\n    (y : Int)=lowDigit p q x+(p.delay : Int) ∧\n    highDigit p q x=(q.delay : Int)\n  else\n    (y : Int)=lowDigit p q x+highDigit p q x ∧ q.delay=0\n\ndef LinearStep (t : Nat) (p q : Port) (x y : Nat) : Prop :=\n  Valid t p ∧ x≤18 ∧ y≤18 ∧\n  (0≤lowDigit p q x ∧ lowDigit p q x≤9) ∧\n  (0≤highDigit p q x ∧ highDigit p q x≤9) ∧\n  PhaseLinear t p q x y\n\ndef lowChange (p0 q0 p q : Port) (x0 x : Nat) : Int :=\n  delta x x0+delta p.lo p0.lo-10*delta q.lo q0.lo\n\ndef highChange (p0 q0 p q : Port) (x0 x : Nat) : Int :=\n  delta x x0+delta q.hi q0.hi-10*delta p.hi p0.hi\n\ndef PhaseDefect (t : Nat) (p0 q0 : Port) (x0 y0 : Nat)\n    (p q : Port) (x y : Nat) : Prop :=\n  if t%4=0 then\n    lowChange p0 q0 p q x0 x=delta p.delay p0.delay ∧\n    delta y y0=highChange p0 q0 p q x0 x+delta q.delay q0.delay\n  else if t%2=0 then\n    delta y y0=lowChange p0 q0 p q x0 x+delta p.delay p0.delay ∧\n    highChange p0 q0 p q x0 x=delta q.delay q0.delay\n  else\n    delta y y0=lowChange p0 q0 p q x0 x+highChange p0 q0 p q x0 x ∧\n    delta q.delay q0.delay=0\n\ndef DefectStep (t : Nat) (p0 q0 : Port) (x0 y0 : Nat)\n    (p q : Port) (x y : Nat) : Prop :=\n  Valid t p ∧ x≤18 ∧ y≤18 ∧\n  (0≤lowDigit p0 q0 x0+lowChange p0 q0 p q x0 x ∧\n    lowDigit p0 q0 x0+lowChange p0 q0 p q x0 x≤9) ∧\n  (0≤highDigit p0 q0 x0+highChange p0 q0 p q x0 x ∧\n    highDigit p0 q0 x0+highChange p0 q0 p q x0 x≤9) ∧\n  PhaseDefect t p0 q0 x0 y0 p q x y\n\nprivate theorem low_quotient (p q : Port) (x : Nat) :\n    (x+p.lo)/10=q.lo ↔\n      0≤lowDigit p q x ∧ lowDigit p q x≤9 := by\n  unfold lowDigit\n  omega\n\nprivate theorem high_quotient (p q : Port) (x : Nat) :\n    (x+q.hi)/10=p.hi ↔\n      0≤highDigit p q x ∧ highDigit p q x≤9 := by\n  unfold highDigit\n  omega\n\nprivate theorem phase_pair (t : Nat) (p q : Port) (x y : Nat)\n    (hl : (x+p.lo)/10=q.lo) (hh : (x+q.hi)/10=p.hi) :\n    (Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n      W20Spatial.Bind t ((x+q.hi)%10) y q.delay) ↔\n    PhaseLinear t p q x y := by\n  have hlow : lowDigit p q x=((x+p.lo)%10 : Int) := by\n    unfold lowDigit\n    omega\n  have hhigh : highDigit p q x=((x+q.hi)%10 : Int) := by\n    unfold highDigit\n    omega\n  by_cases h4 : t%4=0\n  · have h2 : t%2=0 := by omega\n    simp only [Emit,W20Spatial.Bind,clock,advance,PhaseLinear,\n      h4,h2,↓reduceIte,Nat.add_zero,hlow,hhigh]\n    constructor <;> rintro ⟨he,hb⟩ <;> constructor <;> omega\n  · by_cases h2 : t%2=0\n    · simp only [Emit,W20Spatial.Bind,clock,advance,PhaseLinear,\n        h4,h2,↓reduceIte,hlow,hhigh]\n      constructor <;> rintro ⟨he,hb⟩ <;> constructor <;> omega\n    · simp only [Emit,W20Spatial.Bind,clock,advance,PhaseLinear,\n        h4,h2,↓reduceIte,hlow,hhigh]\n      constructor <;> rintro ⟨he,hb⟩ <;> constructor <;> omega\n\nprivate theorem step_linear_iff (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ LinearStep t p q x y := by\n  constructor\n  · rintro ⟨hp,hx,hy,hl,hh,he,hb⟩\n    exact ⟨hp,hx,hy,(low_quotient p q x).mp hl,\n      (high_quotient p q x).mp hh,(phase_pair t p q x y hl hh).mp ⟨he,hb⟩⟩\n  · rintro ⟨hp,hx,hy,hl,hh,hphase⟩\n    have hlow := (low_quotient p q x).mpr hl\n    have hhigh := (high_quotient p q x).mpr hh\n    have hpair := (phase_pair t p q x y hlow hhigh).mpr hphase\n    exact ⟨hp,hx,hy,hlow,hhigh,hpair.1,hpair.2⟩\n\nprivate theorem low_recompose (p0 q0 p q : Port) (x0 x : Nat) :\n    lowDigit p0 q0 x0+lowChange p0 q0 p q x0 x=lowDigit p q x := by\n  unfold lowDigit lowChange delta\n  omega\n\nprivate theorem high_recompose (p0 q0 p q : Port) (x0 x : Nat) :\n    highDigit p0 q0 x0+highChange p0 q0 p q x0 x=highDigit p q x := by\n  unfold highDigit highChange delta\n  omega\n\nprivate theorem phase_difference (t : Nat) (p0 q0 : Port) (x0 y0 : Nat)\n    (p q : Port) (x y : Nat) (h0 : PhaseLinear t p0 q0 x0 y0) :\n    PhaseLinear t p q x y ↔ PhaseDefect t p0 q0 x0 y0 p q x y := by\n  by_cases h4 : t%4=0\n  · simp only [PhaseLinear,PhaseDefect,h4,↓reduceIte] at h0 ⊢\n    rcases h0 with ⟨ha,hb⟩\n    simp only [lowChange,highChange,delta,lowDigit,highDigit] at *\n    constructor <;> rintro ⟨hc,hd⟩ <;> constructor <;> omega\n  · by_cases h2 : t%2=0\n    · simp only [PhaseLinear,PhaseDefect,h4,h2,↓reduceIte] at h0 ⊢\n      rcases h0 with ⟨ha,hb⟩\n      simp only [lowChange,highChange,delta,lowDigit,highDigit] at *\n      constructor <;> rintro ⟨hc,hd⟩ <;> constructor <;> omega\n    · simp only [PhaseLinear,PhaseDefect,h4,h2,↓reduceIte] at h0 ⊢\n      rcases h0 with ⟨ha,hb⟩\n      simp only [lowChange,highChange,delta,lowDigit,highDigit] at *\n      constructor <;> rintro ⟨hc,hd⟩ <;> constructor <;> omega\n\n/-- Exact original Step equivalence. Target validity is not an extra premise. -/\ntheorem step_defect_iff (t : Nat) (p0 q0 : Port) (x0 y0 : Nat)\n    (p q : Port) (x y : Nat) (h0 : Step t p0 x0 y0 q0) :\n    Step t p x y q ↔ DefectStep t p0 q0 x0 y0 p q x y := by\n  have hb := (step_linear_iff t p0 q0 x0 y0).mp h0\n  rcases hb with ⟨_,_,_,_,_,hp⟩\n  have he := phase_difference t p0 q0 x0 y0 p q x y hp\n  rw [step_linear_iff]\n  simp only [LinearStep,DefectStep,low_recompose,high_recompose,he]\n\n/-- Interior-to-exterior reference cuts follow the accepted spatial ring backwards. -/\ndef referenceSite (k : Nat) : Site4 := ⟨(4-k%4)%4,by omega⟩\n\ndef referenceProfile (k : Nat) : Profile := ringProfile (referenceSite k)\n\ndef referenceColumn (k : Nat) : Column := ringColumn (referenceSite (k+1))\n\nprivate theorem reference_next (k : Nat) :\n    nextSite (referenceSite (k+1))=referenceSite k := by\n  apply Fin.ext\n  dsimp only [nextSite,referenceSite]\n  omega\n\nprivate theorem reference_link (k : Nat) :\n    Link (referenceProfile (k+1)) (referenceColumn k) (referenceProfile k) := by\n  have h := ring_links (referenceSite (k+1))\n  simpa only [referenceProfile,referenceColumn,reference_next] using h\n\nprivate theorem ring_defect_link_iff (k : Nat) (p q : Profile) (x : Column) :\n    Link p x q ↔\n    ∀ i : Time, DefectStep i.val\n      (referenceProfile (k+1) i) (referenceProfile k i)\n      (referenceColumn k i) (referenceColumn k (tick i))\n      (p i) (q i) (x i) (x (tick i)) := by\n  constructor\n  · intro h i\n    exact (step_defect_iff i.val _ _ _ _ _ _ _ _ (reference_link k i)).mp (h i)\n  · intro h i\n    exact (step_defect_iff i.val _ _ _ _ _ _ _ _ (reference_link k i)).mpr (h i)\n\ndef terminalProfile (E : Time → Fin 2) : Profile :=\n  fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i)\n\n/-- The only inspected indices are 0..r for profiles and 0..r-1 for columns.\nThe terminal port family is unrestricted over all240 times. -/\ndef DefectCap (u r : Nat) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) : Prop :=\n  P 0=terminalProfile E ∧ P r=(fun i : Time => donorPort u i.val) ∧\n  ∀ k : Nat, k<r → ∀ i : Time,\n    DefectStep i.val\n      (referenceProfile (k+1) i) (referenceProfile k i)\n      (referenceColumn k i) (referenceColumn k (tick i))\n      (P (k+1) i) (P k i) (X k i) (X k (tick i))\n\n/-- The actual coefficient list is exterior first; temporal order is unchanged. -/\ndef outwardColumns (X : Nat → Column) : Nat → List Column\n  | 0 => []\n  | r+1 => X r :: outwardColumns X r\n\nprivate theorem outward_length (X : Nat → Column) (r : Nat) :\n    (outwardColumns X r).length=r := by\n  induction r with\n  | zero => rfl\n  | succ r ih => simp only [outwardColumns,List.length_cons,ih]\n\nprivate theorem outward_congr (X Y : Nat → Column) :\n    ∀ r : Nat, (∀ k : Nat, k<r → X k=Y k) →\n      outwardColumns X r=outwardColumns Y r := by\n  intro r\n  induction r with\n  | zero => intro _; rfl\n  | succ r ih =>\n    intro h\n    exact congrArg₂ List.cons (h r (by omega))\n      (ih (fun k hk => h k (by omega)))\n\nprivate theorem indexed_join (P : Nat → Profile) (X : Nat → Column) :\n    ∀ r : Nat,\n      (∀ k : Nat, k<r → Link (P (k+1)) (X k) (P k)) →\n      Joined (outwardColumns X r) (P r) (P 0) := by\n  intro r\n  induction r with\n  | zero => intro _; rfl\n  | succ r ih =>\n    intro h\n    exact ⟨P r,h r (by omega),ih (fun k hk => h k (by omega))⟩\n\nprivate theorem indexed_recover :\n    ∀ (xs : List Column) (p q : Profile), Joined xs p q →\n      ∃ (P : Nat → Profile) (X : Nat → Column),\n        P 0=q ∧ P xs.length=p ∧\n        (∀ k : Nat, k<xs.length → Link (P (k+1)) (X k) (P k)) ∧\n        outwardColumns X xs.length=xs := by\n  intro xs\n  induction xs with\n  | nil =>\n    intro p q h\n    change p=q at h\n    refine ⟨fun _ => q,fun _ _ => 0,rfl,h.symm,?_,rfl⟩\n    intro k hk\n    simp only [List.length_nil] at hk\n    omega\n  | cons x xs ih =>\n    intro p q h\n    rcases h with ⟨m,hx,ht⟩\n    rcases ih m q ht with ⟨P,X,h0,hr,hs,hcols⟩\n    let P' : Nat → Profile := fun k => if k=xs.length+1 then p else P k\n    let X' : Nat → Column := fun k => if k=xs.length then x else X k\n    have hp (k : Nat) (hk : k≤xs.length) : P' k=P k := by\n      simp only [P',show k≠xs.length+1 by omega,ite_false]\n    have hc (k : Nat) (hk : k<xs.length) : X' k=X k := by\n      simp only [X',show k≠xs.length by omega,ite_false]\n    have hpEnd : P' (xs.length+1)=p := by simp [P']\n    have hxEnd : X' xs.length=x := by simp [X']\n    refine ⟨P',X',(hp 0 (by omega)).trans h0,?_,?_,?_⟩\n    · simpa only [List.length_cons] using hpEnd\n    · intro k hk\n      have hkl : k<xs.length+1 := by simpa only [List.length_cons] using hk\n      by_cases he : k=xs.length\n      · subst k\n        rw [hpEnd,hxEnd,hp xs.length (Nat.le_refl _),hr]\n        exact hx\n      · have hklt : k<xs.length := by omega\n        simpa only [hp (k+1) (by omega),hp k (by omega),hc k hklt]\n          using hs k hklt\n    · have heq : outwardColumns X' xs.length=outwardColumns X xs.length :=\n        outward_congr X' X xs.length hc\n      change X' xs.length :: outwardColumns X' xs.length=x::xs\n      rw [hxEnd,heq,hcols]\n\nprivate theorem defect_chain (u r : Nat) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) (h : DefectCap u r E P X) :\n    Joined (outwardColumns X r) (fun i : Time => donorPort u i.val)\n      (terminalProfile E) := by\n  have hs (k : Nat) (hk : k<r) : Link (P (k+1)) (X k) (P k) :=\n    (ring_defect_link_iff k (P (k+1)) (P k) (X k)).mpr (h.2.2 k hk)\n  have hj := indexed_join P X r hs\n  simpa only [h.1,h.2.1] using hj\n\n/-- Exact completeness for the SAME finite columns, including the zero-depth case.\nThe right side contains only finite signed arithmetic and full boundary equality. -/\ntheorem defect_cap_iff (u : Nat) (E : Time → Fin 2) (xs : List Column) :\n    Joined xs (fun i : Time => donorPort u i.val) (terminalProfile E) ↔\n    ∃ (P : Nat → Profile) (X : Nat → Column),\n      DefectCap u xs.length E P X ∧ outwardColumns X xs.length=xs := by\n  constructor\n  · intro h\n    rcases indexed_recover xs (fun i : Time => donorPort u i.val)\n      (terminalProfile E) h with ⟨P,X,h0,hr,hs,hcols⟩\n    refine ⟨P,X,⟨h0,hr,?_⟩,hcols⟩\n    intro k hk\n    exact (ring_defect_link_iff k (P (k+1)) (P k) (X k)).mp (hs k hk)\n  · rintro ⟨P,X,h,hcols⟩\n    simpa only [hcols] using defect_chain u xs.length E P X h\n\n/-- A finite defect solution produces the original three-lap checker directly. -/\ntheorem defect_cap_cycle (u r : Nat) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) (h : DefectCap u r E P X) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows (outwardColumns X r)))=true :=\n  finite_cap_cycle u E (outwardColumns X r) (defect_chain u r E P X h)\n\n/-- The exact constructed coefficients supply the original positive seed. -/\ntheorem defect_cap_seed (u r : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) (h : DefectCap u r E P X)\n    (q : Nat) (hq : 240≤q) :\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (outwardColumns X r) (0 : Time)))) ∧\n    Lychrel 10 (val 10\n      (template 0 q\n        (replaceCore u periodicDonor\n          (assembledRows (outwardColumns X r) (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (outwardColumns X r) (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor\n          (assembledRows (outwardColumns X r) (0 : Time))) :=\n  finite_cap_seed u hu E (outwardColumns X r) (defect_chain u r E P X h) q hq\n\n#print axioms step_defect_iff\n#print axioms defect_cap_iff\n#print axioms defect_cap_cycle\n#print axioms defect_cap_seed\nend Rec0Rotation.CompactSpatialDefectCertificate\n",
+  "complete_audit": "import CompactSpatialDefectCertificate\nopen Agent120.Neutral LatticeBand P8UniversalPump W20Spatial W20ScalarT240\nopen Rec0Rotation Rec0Rotation.CompactFiniteColumnCycle\nopen Rec0Rotation.CompactSpatialDefectCertificate\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (t : Nat) (p0 q0 : Port) (x0 y0 : Nat)\n    (p q : Port) (x y : Nat) (h0 : Step t p0 x0 y0 q0) :\n    Step t p x y q ↔ DefectStep t p0 q0 x0 y0 p q x y :=\n  step_defect_iff t p0 q0 x0 y0 p q x y h0\n\nexample (u : Nat) (E : Time → Fin 2) (xs : List Column) :\n    Joined xs (fun i : Time => donorPort u i.val) (terminalProfile E) ↔\n    ∃ (P : Nat → Profile) (X : Nat → Column),\n      DefectCap u xs.length E P X ∧ outwardColumns X xs.length=xs :=\n  defect_cap_iff u E xs\n\nexample (u r : Nat) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) (h : DefectCap u r E P X) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows (outwardColumns X r)))=true :=\n  defect_cap_cycle u r E P X h\n\nexample (u r : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) (h : DefectCap u r E P X)\n    (q : Nat) (hq : 240≤q) :\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (outwardColumns X r) (0 : Time)))) ∧\n    Lychrel 10 (val 10\n      (template 0 q\n        (replaceCore u periodicDonor\n          (assembledRows (outwardColumns X r) (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (outwardColumns X r) (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor\n          (assembledRows (outwardColumns X r) (0 : Time))) :=\n  defect_cap_seed u r hu E P X h q hq\n\n#print axioms Rec0Rotation.CompactSpatialDefectCertificate.step_defect_iff\n#print axioms Rec0Rotation.CompactSpatialDefectCertificate.defect_cap_iff\n#print axioms Rec0Rotation.CompactSpatialDefectCertificate.defect_cap_cycle\n#print axioms Rec0Rotation.CompactSpatialDefectCertificate.defect_cap_seed\n",
+  "public_headers": [
+    {
+      "name": "step_defect_iff",
+      "header": "theorem step_defect_iff (t : Nat) (p0 q0 : Port) (x0 y0 : Nat)\n    (p q : Port) (x y : Nat) (h0 : Step t p0 x0 y0 q0) :\n    Step t p x y q ↔ DefectStep t p0 q0 x0 y0 p q x y",
+      "args": "t p0 q0 x0 y0 p q x y h0"
+    },
+    {
+      "name": "defect_cap_iff",
+      "header": "theorem defect_cap_iff (u : Nat) (E : Time → Fin 2) (xs : List Column) :\n    Joined xs (fun i : Time => donorPort u i.val) (terminalProfile E) ↔\n    ∃ (P : Nat → Profile) (X : Nat → Column),\n      DefectCap u xs.length E P X ∧ outwardColumns X xs.length=xs",
+      "args": "u E xs"
+    },
+    {
+      "name": "defect_cap_cycle",
+      "header": "theorem defect_cap_cycle (u r : Nat) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) (h : DefectCap u r E P X) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows (outwardColumns X r)))=true",
+      "args": "u r E P X h"
+    },
+    {
+      "name": "defect_cap_seed",
+      "header": "theorem defect_cap_seed (u r : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) (h : DefectCap u r E P X)\n    (q : Nat) (hq : 240≤q) :\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (outwardColumns X r) (0 : Time)))) ∧\n    Lychrel 10 (val 10\n      (template 0 q\n        (replaceCore u periodicDonor\n          (assembledRows (outwardColumns X r) (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (outwardColumns X r) (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor\n          (assembledRows (outwardColumns X r) (0 : Time)))",
+      "args": "u r hu E P X h q hq"
+    }
+  ],
+  "declaration_inventory": [
+    {
+      "name": "delta",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def delta (a b : Nat) : Int"
+    },
+    {
+      "name": "lowDigit",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def lowDigit (p q : Port) (x : Nat) : Int"
+    },
+    {
+      "name": "highDigit",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def highDigit (p q : Port) (x : Nat) : Int"
+    },
+    {
+      "name": "PhaseLinear",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def PhaseLinear (t : Nat) (p q : Port) (x y : Nat) : Prop"
+    },
+    {
+      "name": "LinearStep",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def LinearStep (t : Nat) (p q : Port) (x y : Nat) : Prop"
+    },
+    {
+      "name": "lowChange",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def lowChange (p0 q0 p q : Port) (x0 x : Nat) : Int"
+    },
+    {
+      "name": "highChange",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def highChange (p0 q0 p q : Port) (x0 x : Nat) : Int"
+    },
+    {
+      "name": "PhaseDefect",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def PhaseDefect (t : Nat) (p0 q0 : Port) (x0 y0 : Nat)\n    (p q : Port) (x y : Nat) : Prop"
+    },
+    {
+      "name": "DefectStep",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def DefectStep (t : Nat) (p0 q0 : Port) (x0 y0 : Nat)\n    (p q : Port) (x y : Nat) : Prop"
+    },
+    {
+      "name": "low_quotient",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem low_quotient (p q : Port) (x : Nat) :\n    (x+p.lo)/10=q.lo ↔\n      0≤lowDigit p q x ∧ lowDigit p q x≤9"
+    },
+    {
+      "name": "high_quotient",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem high_quotient (p q : Port) (x : Nat) :\n    (x+q.hi)/10=p.hi ↔\n      0≤highDigit p q x ∧ highDigit p q x≤9"
+    },
+    {
+      "name": "phase_pair",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem phase_pair (t : Nat) (p q : Port) (x y : Nat)\n    (hl : (x+p.lo)/10=q.lo) (hh : (x+q.hi)/10=p.hi) :\n    (Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n      W20Spatial.Bind t ((x+q.hi)%10) y q.delay) ↔\n    PhaseLinear t p q x y"
+    },
+    {
+      "name": "step_linear_iff",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem step_linear_iff (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ LinearStep t p q x y"
+    },
+    {
+      "name": "low_recompose",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem low_recompose (p0 q0 p q : Port) (x0 x : Nat) :\n    lowDigit p0 q0 x0+lowChange p0 q0 p q x0 x=lowDigit p q x"
+    },
+    {
+      "name": "high_recompose",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem high_recompose (p0 q0 p q : Port) (x0 x : Nat) :\n    highDigit p0 q0 x0+highChange p0 q0 p q x0 x=highDigit p q x"
+    },
+    {
+      "name": "phase_difference",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem phase_difference (t : Nat) (p0 q0 : Port) (x0 y0 : Nat)\n    (p q : Port) (x y : Nat) (h0 : PhaseLinear t p0 q0 x0 y0) :\n    PhaseLinear t p q x y ↔ PhaseDefect t p0 q0 x0 y0 p q x y"
+    },
+    {
+      "name": "step_defect_iff",
+      "visibility": "public",
+      "kind": "theorem",
+      "header": "theorem step_defect_iff (t : Nat) (p0 q0 : Port) (x0 y0 : Nat)\n    (p q : Port) (x y : Nat) (h0 : Step t p0 x0 y0 q0) :\n    Step t p x y q ↔ DefectStep t p0 q0 x0 y0 p q x y"
+    },
+    {
+      "name": "referenceSite",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def referenceSite (k : Nat) : Site4"
+    },
+    {
+      "name": "referenceProfile",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def referenceProfile (k : Nat) : Profile"
+    },
+    {
+      "name": "referenceColumn",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def referenceColumn (k : Nat) : Column"
+    },
+    {
+      "name": "reference_next",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem reference_next (k : Nat) :\n    nextSite (referenceSite (k+1))=referenceSite k"
+    },
+    {
+      "name": "reference_link",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem reference_link (k : Nat) :\n    Link (referenceProfile (k+1)) (referenceColumn k) (referenceProfile k)"
+    },
+    {
+      "name": "ring_defect_link_iff",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem ring_defect_link_iff (k : Nat) (p q : Profile) (x : Column) :\n    Link p x q ↔\n    ∀ i : Time, DefectStep i.val\n      (referenceProfile (k+1) i) (referenceProfile k i)\n      (referenceColumn k i) (referenceColumn k (tick i))\n      (p i) (q i) (x i) (x (tick i))"
+    },
+    {
+      "name": "terminalProfile",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def terminalProfile (E : Time → Fin 2) : Profile"
+    },
+    {
+      "name": "DefectCap",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def DefectCap (u r : Nat) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) : Prop"
+    },
+    {
+      "name": "outwardColumns",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def outwardColumns (X : Nat → Column) : Nat → List Column"
+    },
+    {
+      "name": "outward_length",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem outward_length (X : Nat → Column) (r : Nat) :\n    (outwardColumns X r).length=r"
+    },
+    {
+      "name": "outward_congr",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem outward_congr (X Y : Nat → Column) :\n    ∀ r : Nat, (∀ k : Nat, k<r → X k=Y k) →\n      outwardColumns X r=outwardColumns Y r"
+    },
+    {
+      "name": "indexed_join",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem indexed_join (P : Nat → Profile) (X : Nat → Column) :\n    ∀ r : Nat,\n      (∀ k : Nat, k<r → Link (P (k+1)) (X k) (P k)) →\n      Joined (outwardColumns X r) (P r) (P 0)"
+    },
+    {
+      "name": "indexed_recover",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem indexed_recover :\n    ∀ (xs : List Column) (p q : Profile), Joined xs p q →\n      ∃ (P : Nat → Profile) (X : Nat → Column),\n        P 0=q ∧ P xs.length=p ∧\n        (∀ k : Nat, k<xs.length → Link (P (k+1)) (X k) (P k)) ∧\n        outwardColumns X xs.length=xs"
+    },
+    {
+      "name": "defect_chain",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem defect_chain (u r : Nat) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) (h : DefectCap u r E P X) :\n    Joined (outwardColumns X r) (fun i : Time => donorPort u i.val)\n      (terminalProfile E)"
+    },
+    {
+      "name": "defect_cap_iff",
+      "visibility": "public",
+      "kind": "theorem",
+      "header": "theorem defect_cap_iff (u : Nat) (E : Time → Fin 2) (xs : List Column) :\n    Joined xs (fun i : Time => donorPort u i.val) (terminalProfile E) ↔\n    ∃ (P : Nat → Profile) (X : Nat → Column),\n      DefectCap u xs.length E P X ∧ outwardColumns X xs.length=xs"
+    },
+    {
+      "name": "defect_cap_cycle",
+      "visibility": "public",
+      "kind": "theorem",
+      "header": "theorem defect_cap_cycle (u r : Nat) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) (h : DefectCap u r E P X) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows (outwardColumns X r)))=true"
+    },
+    {
+      "name": "defect_cap_seed",
+      "visibility": "public",
+      "kind": "theorem",
+      "header": "theorem defect_cap_seed (u r : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (P : Nat → Profile) (X : Nat → Column) (h : DefectCap u r E P X)\n    (q : Nat) (hq : 240≤q) :\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (outwardColumns X r) (0 : Time)))) ∧\n    Lychrel 10 (val 10\n      (template 0 q\n        (replaceCore u periodicDonor\n          (assembledRows (outwardColumns X r) (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (outwardColumns X r) (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor\n          (assembledRows (outwardColumns X r) (0 : Time)))"
+    }
+  ],
+  "supplier_pins": [
+    {
+      "role": "original_port",
+      "pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      }
+    },
+    {
+      "role": "original_edge",
+      "pin": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      }
+    },
+    {
+      "role": "original_trace",
+      "pin": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      }
+    },
+    {
+      "role": "original_clock",
+      "pin": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      }
+    },
+    {
+      "role": "accepted_ring",
+      "pin": {
+        "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+        "bytes": 3702,
+        "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+      }
+    },
+    {
+      "role": "accepted_consumer",
+      "pin": {
+        "git_blob": "6d0bc0b84341673c4cecc8a0c10949d0c720fc88",
+        "bytes": 7751,
+        "sha256": "e1c053381286c89e948fae204cebb89cd584671f914c69366bcdfa002d3dcb8b"
+      }
+    },
+    {
+      "role": "original_compact",
+      "pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      }
+    }
+  ],
+  "exact_supplier_regions": [
+    {
+      "supplier": "original_port",
+      "whole_pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "start_marker": "structure Port where",
+      "end_marker": "def Raw ",
+      "complete_region": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq\n\ndef Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)\n\ndef Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay\n\ndef Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h\n\n",
+      "region_pin": {
+        "git_blob": "f0b27e63352045d50a4ba158375ed6685d23779d",
+        "bytes": 350,
+        "sha256": "960948f82ad625f8f21ce3e75a1c4084d17aa26628e9e13bb324bbb799888e34"
+      }
+    },
+    {
+      "supplier": "original_port",
+      "whole_pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "start_marker": "def Emit ",
+      "end_marker": "theorem aligned_cons",
+      "complete_region": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y\n\n",
+      "region_pin": {
+        "git_blob": "73e3605be792dd37aaaf87484d7ce98eba839a1c",
+        "bytes": 141,
+        "sha256": "7490a25ac391e0116830770f569901606e43098ebe27a3acc3c037145a0c99f7"
+      }
+    },
+    {
+      "supplier": "original_edge",
+      "whole_pin": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "start_marker": "def Step ",
+      "end_marker": "def Word ",
+      "complete_region": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay\n\n",
+      "region_pin": {
+        "git_blob": "4802e2fa8ada17ba75b505d0531faec1042353ec",
+        "bytes": 236,
+        "sha256": "60364be17289d267d93816af4e6b931185fd7d80d929259a4bf903df866f787d"
+      }
+    },
+    {
+      "supplier": "original_clock",
+      "whole_pin": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "start_marker": "def clock ",
+      "end_marker": "def cut ",
+      "complete_region": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0\ndef advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0\n",
+      "region_pin": {
+        "git_blob": "bf2e5bd2181240dd1fb0b56db60b595c50700564",
+        "bytes": 114,
+        "sha256": "a7d49d82ab699eee56c82698d9cc50d0a381365f8e566cd6843b4dffe3ca4cdc"
+      }
+    },
+    {
+      "supplier": "original_trace",
+      "whole_pin": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "start_marker": "abbrev Time ",
+      "end_marker": "def Trace ",
+      "complete_region": "abbrev Time := Fin 240\nabbrev Column := Time → Nat\nabbrev Profile := Time → Port\ndef tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩\n\ndef Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)\n\n",
+      "region_pin": {
+        "git_blob": "1204d218751756d4770da73c973a02dec008a96f",
+        "bytes": 278,
+        "sha256": "af08ef38b484350c04f31b0ee345a79f7224bc13a9fe1abe7a200b660435c328"
+      }
+    },
+    {
+      "supplier": "accepted_ring",
+      "whole_pin": {
+        "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+        "bytes": 3702,
+        "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+      },
+      "start_marker": "abbrev Phase12 ",
+      "end_marker": "def mirrorSite ",
+      "complete_region": "abbrev Phase12 := Fin 12\nabbrev Site4 := Fin 4\ndef nextSite (j : Site4) : Site4 := ⟨(j.val+1)%4,by omega⟩\ndef prevSite (j : Site4) : Site4 := ⟨(j.val+3)%4,by omega⟩\ndef nextPhase (t : Phase12) : Phase12 := ⟨(t.val+1)%12,by omega⟩\ndef row4 (a b c d : Nat) (j : Site4) : Nat :=\n  match j.val with\n  | 0 => a\n  | 1 => b\n  | 2 => c\n  | _ => d\ndef ringRow (t : Phase12) : Site4 → Nat :=\n  match t.val with\n  | 0 => row4 4 4 12 12\n  | 1 => row4 8 7 6 7\n  | 2 => row4 16 14 12 14\n  | 3 => row4 12 12 8 8\n  | 4 => row4 5 5 17 17\n  | 5 => row4 10 13 16 13\n  | 6 => row4 2 8 14 8\n  | 7 => row4 10 10 13 13\n  | 8 => row4 2 2 8 8\n  | 9 => row4 4 10 16 10\n  | 10 => row4 10 1 14 1\n  | _ => row4 2 2 6 6\ndef ringCarry (t : Phase12) (j : Site4) : Nat :=\n  if 10 ≤ ringRow t j then 1 else 0\ndef ringPort (t : Phase12) (j : Site4) : Port :=\n  ⟨ringCarry t (prevSite j),ringCarry t j,\n    if t.val%4=0 then (ringRow t j+ringCarry t (prevSite j))%10\n    else if t.val%4=2 then (ringRow t (prevSite j)+ringCarry t j)%10\n    else 0⟩\ndef ringColumn (j : Site4) : Column :=\n  fun i => ringRow ⟨i.val%12,by omega⟩ j\ndef ringProfile (j : Site4) : Profile :=\n  fun i => ringPort ⟨i.val%12,by omega⟩ j\n",
+      "region_pin": {
+        "git_blob": "8feadc6691fe918c8e481f02f75f97422016b530",
+        "bytes": 1203,
+        "sha256": "d14907bfd13e4c2f1cf829d7fd89e981081754b7ad3bf5d5c6edcbeb7c5c6408"
+      }
+    },
+    {
+      "supplier": "accepted_ring",
+      "whole_pin": {
+        "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+        "bytes": 3702,
+        "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+      },
+      "start_marker": "theorem ring_links ",
+      "end_marker": "theorem ring_lap_values ",
+      "complete_region": "theorem ring_links (j : Site4) :\n    Link (ringProfile j) (ringColumn j) (ringProfile (nextSite j)) := by\n  intro i\n  let t : Phase12 := ⟨i.val%12,by omega⟩\n  have hs := finite_ring_steps t j\n  have hs' := (twelveRingStepPhase t.val (ringPort t j)\n    (ringPort t (nextSite j)) (ringRow t j)\n    (ringRow (nextPhase t) j)).mp hs\n  have hm : (i.val%12)%4=i.val%4 := by omega\n  have hn : ((i.val+1)%240)%12=(i.val%12+1)%12 := by omega\n  apply (twelveRingStepPhase i.val _ _ _ _).mpr\n  simpa only [ringProfile,ringColumn,W20Spatial.tick,t,nextPhase,hm,hn] using hs'\n\n",
+      "region_pin": {
+        "git_blob": "49ee8a08e7c3f9acaa94b9d6810f7cfd04eec0b9",
+        "bytes": 568,
+        "sha256": "f5114fd7b22220cd4dee1d1071dabaeeee1d2a1762267ac57a44c77bd11d2016"
+      }
+    },
+    {
+      "supplier": "accepted_consumer",
+      "whole_pin": {
+        "git_blob": "6d0bc0b84341673c4cecc8a0c10949d0c720fc88",
+        "bytes": 7751,
+        "sha256": "e1c053381286c89e948fae204cebb89cd584671f914c69366bcdfa002d3dcb8b"
+      },
+      "start_marker": "def Joined ",
+      "end_marker": "macro \"finiteCapOriginalPeriodicRun\"",
+      "complete_region": "def Joined : List Column → Profile → Profile → Prop\n  | [],p,q => p=q\n  | x::xs,p,q => ∃ m : Profile, Link p x m ∧ Joined xs m q\n\ndef assembledRows : List Column → Time → List Nat\n  | [],i => terminalRow i.val\n  | x::xs,i => Rec0Rotation.CompactSpatialTwelveExtension.frame\n      (x i) (assembledRows xs i)\n\nprivate def time240 (t : Nat) : Time := ⟨t%240,by omega⟩\n\ndef sampleLaps (R : Time → List Nat) (j : Nat) : List Nat :=\n  R (time240 (80*j))\n\n",
+      "region_pin": {
+        "git_blob": "ed063b2bd5be65c03cd60cf6e8a41bfadb420573",
+        "bytes": 469,
+        "sha256": "0d4ed4faa7bb8e4e826cd3f0dabf3055b927d97eebec0251d7229d8ed572f3c6"
+      }
+    },
+    {
+      "supplier": "accepted_consumer",
+      "whole_pin": {
+        "git_blob": "6d0bc0b84341673c4cecc8a0c10949d0c720fc88",
+        "bytes": 7751,
+        "sha256": "e1c053381286c89e948fae204cebb89cd584671f914c69366bcdfa002d3dcb8b"
+      },
+      "start_marker": "theorem finite_cap_cycle ",
+      "end_marker": "#print axioms assembled_geometry",
+      "complete_region": "theorem finite_cap_cycle (u : Nat) (E : Time → Fin 2) (cs : List Column)\n    (h : Joined cs (fun i => donorPort u i.val)\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows cs))=true := by\n  have hp:=joined_rows_physical E cs (fun i => donorPort u i.val) h\n  exact trace_cycle_check u (assembledRows cs)\n    (fun i => ⟨(hp i).2.1,(hp i).2.2⟩)\n\n/-- Positive ordinary reverse-add seed at the accepted240-step reserve. -/\ntheorem finite_cap_seed (u : Nat) (hu : u≤19) (E : Time → Fin 2) (cs : List Column)\n    (h : Joined cs (fun i => donorPort u i.val)\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i)))\n    (q : Nat) (hq : 240≤q) :\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time)))) ∧\n    Lychrel 10 (val 10 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor (assembledRows cs (0 : Time))) := by\n  exact Rec0Rotation.CompactArbitraryCycle.compactCycleCheck_seed\n    (u:=u) (k:=3) (F:=sampleLaps (assembledRows cs)) hu\n    (finite_cap_cycle u E cs h) q hq\n\n",
+      "region_pin": {
+        "git_blob": "678b4b8bc6c0c10896929a02c5b26e3c0856374f",
+        "bytes": 1360,
+        "sha256": "1d847de3f83ddf03acdfc31650488ab14695962e9629ad525f813a062b3dda95"
+      }
+    },
+    {
+      "supplier": "original_compact",
+      "whole_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "start_marker": "def donorPort ",
+      "end_marker": "def compactStep ",
+      "complete_region": "def donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n\n",
+      "region_pin": {
+        "git_blob": "8aae970a340eb83ab0bf92450fbb5025226c2833",
+        "bytes": 113,
+        "sha256": "df10b52bcf723c6f6a2b64ae8d8751a3ccdd54d6fdca00495172e59f8cdd2827"
+      }
+    }
+  ],
+  "static_checks": [
+    {
+      "name": "two_original_imports",
+      "pass": true
+    },
+    {
+      "name": "34_declarations",
+      "pass": true
+    },
+    {
+      "name": "four_endpoints",
+      "pass": true
+    },
+    {
+      "name": "four_full_type_examples",
+      "pass": true
+    },
+    {
+      "name": "four_axiom_audits",
+      "pass": true
+    },
+    {
+      "name": "no_placeholder",
+      "pass": true
+    },
+    {
+      "name": "signed_integer_differences",
+      "pass": true
+    },
+    {
+      "name": "both_low_fields",
+      "pass": true
+    },
+    {
+      "name": "both_high_fields",
+      "pass": true
+    },
+    {
+      "name": "both_digit_ranges",
+      "pass": true
+    },
+    {
+      "name": "source_validity_retained",
+      "pass": true
+    },
+    {
+      "name": "no_target_validity_added",
+      "pass": true
+    },
+    {
+      "name": "moving_delay_equation",
+      "pass": true
+    },
+    {
+      "name": "growing_delay_equation",
+      "pass": true
+    },
+    {
+      "name": "odd_delay_equation",
+      "pass": true
+    },
+    {
+      "name": "qualified_bind",
+      "pass": true
+    },
+    {
+      "name": "ring_link_reuse",
+      "pass": true
+    },
+    {
+      "name": "actual_time_successor",
+      "pass": true
+    },
+    {
+      "name": "all_240_terminal_bits",
+      "pass": true
+    },
+    {
+      "name": "finite_layer_support",
+      "pass": true
+    },
+    {
+      "name": "full_original_donor",
+      "pass": true
+    },
+    {
+      "name": "same_actual_column_list",
+      "pass": true
+    },
+    {
+      "name": "zero_depth_preserved",
+      "pass": true
+    },
+    {
+      "name": "original_three_lap_cycle",
+      "pass": true
+    },
+    {
+      "name": "original_seed_reserve",
+      "pass": true
+    },
+    {
+      "name": "no_head_or_mass_selection",
+      "pass": true
+    },
+    {
+      "name": "no_canonical_low_choice",
+      "pass": true
+    },
+    {
+      "name": "full_type_options",
+      "pass": true
+    },
+    {
+      "name": "ten_exact_supplier_regions",
+      "pass": true
+    }
+  ],
+  "actions": {
+    "native": 0,
+    "provider_replay": 0,
+    "encoder": 0,
+    "map": 0,
+    "solver": 0,
+    "finite_table_evaluation": 0,
+    "ref": 0
+  },
+  "equations": {
+    "du": "Δx+Δp.lo−10Δq.lo",
+    "dv": "Δx+Δq.hi−10Δp.hi",
+    "moving": "du=Δp.delay; Δy=dv+Δq.delay",
+    "growing": "Δy=du+Δp.delay; dv=Δq.delay",
+    "odd": "Δy=du+dv; Δq.delay=0",
+    "domains": "Both reference-digit-plus-change terms lie in0..9; actual source Port is Valid and x,y≤18.",
+    "reference": "At outward layer k, the accepted reference Link is ring site−(k+1) mod4 to site−k mod4."
+  },
+  "findings": [
+    "The two quotient equations are equivalent to the signed digit ranges. Exact original Emit/Bind phase equations are subtracted from the reference equations.",
+    "Local step_defect_iff adds no Valid q premise. All actual low/high/delay fields remain present.",
+    "reference_link reuses accepted ring_links; no finite ring decision or table evaluation is repeated.",
+    "DefectCap uses only P0..Pr and X0..X(r−1), retaining all240 times and original tick239→0.",
+    "P0 is the full terminal portFamily E; Pr is literal donorPort u. Neither actual period12/80 nor canonical carries are assumed.",
+    "defect_cap_iff preserves the SAME exterior-first column list, including zero depth.",
+    "The original compactCycleCheck u3 and q≥240 positive seed are direct consumer applications.",
+    "No actual finite donor-reaching defect list has been supplied. This is an exact completeness/interface source, not an existence or exclusion result."
+  ],
+  "dependency_status": {
+    "ring": "Accepted original Ring94 source1c752 reused.",
+    "consumer": "Root reports selected6d0 Native41 strict/replay/full-audit PASS; Root owns its original receipt custody.",
+    "this_source": "Uncompiled, pending independent source peer and Root native entry."
+  },
+  "ownership": "Spatial owns reverse donor construction, low-carry propagation and physical assembly. This module only supplies full-field defect equivalence and SAME finite-column completeness.",
+  "no_head_filter": "Current selected head8 case constrains only initial time25. This module imposes no head, center-width, mass, or later-lap filter."
+}
