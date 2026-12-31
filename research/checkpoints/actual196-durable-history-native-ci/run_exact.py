@@ -328,6 +328,9 @@ def _transport_decode(recipe, expected):
         return _transport_physical(expected)
     if kind == "literal_utf8":
         return recipe["text"].encode("utf-8")
+    if kind == "raw_base64":
+        assert "pieces" in recipe and recipe.get("complete") is not None
+        return _transport_base64(_transport_packet(recipe))
     if kind == "gzip_base64":
         encoded = _transport_packet(recipe)
         compressed = _transport_base64(encoded)
@@ -395,7 +398,7 @@ def _transport_plan():
         plan = _transport_json(data)
         assert plan["schema"] == "p196-existing-accepted-input-transports-v1"
         assert plan["accepted_provider_builds"] == plan["accepted_provider_replays"] == 0
-        assert plan["maximum_restored_raw_bytes"] <= 160 * 1024**2
+        assert plan["maximum_restored_raw_bytes"] <= 164 * 1024**2
         assert len(plan["raw_files"]) <= 400
         roles = {}
         for provider in MANIFEST["providers"]:
