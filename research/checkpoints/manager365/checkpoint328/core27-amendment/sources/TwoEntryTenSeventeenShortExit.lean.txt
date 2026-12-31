@@ -1,0 +1,558 @@
+import P196.Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+
+/-!
+SAME supplied u5=17 history: the q6=8 phase has its existing first
+low exit at column7 or column8. The complete older record is retained.
+This is SOURCE_ONLY_UNCOMPILED. It does not assert actual196 membership,
+exclude the q6=17 phase, choose a new return, or replace any supplied word.
+The physical-map helpers and initial H/P inlet calculation below are
+copied from the pinned parent sources; the latter uses guarded tactics.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryTenSeventeenShortExit
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenSeventeenAncestorPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem initial_hp_ports
+    (P : Nat) (h p g : Nat → Nat)
+    (ctx : SameCoupledContext P h p g) (room : 5 < P)
+    (h0 : h 0 = 3) (h1 : h 1 = 4) (h2 : h 2 = 9)
+    (h3 : h 3 = 9) (h4 : h 4 = 9)
+    (p3 : p 3 = 9) (p4 : p 4 = 9) (g4 : g 4 = 9) :
+    carry h 5 = 0 ∧ carry h (P - 5) = 1 ∧
+    carry p 5 = 0 ∧ carry p (P - 5) = 1 := by
+  rcases ctx with ⟨ah, ap, _ag, endh, endp, _endg, hp, pg, _guard⟩
+  have lh0 : carry h 0 = 0 := rfl
+  have lh1 : carry h 1 = 0 := by simp only [carry, h0] <;> decide
+  have lh2 : carry h 2 = 0 := by simp only [carry, h0, h1] <;> decide
+  have lh3 : carry h 3 = 0 := by simp only [carry, h0, h1, h2] <;> decide
+  have lh4 : carry h 4 = 0 := by simp only [carry, h0, h1, h2, h3] <;> decide
+  have lh5 : carry h 5 = 0 := by
+    change (h 4 + carry h 4) / 10 = 0
+    rw [h4, lh4] <;> decide
+  have hc3 := actual_ng_cell P h 3 ah endh (by omega)
+  rw [hp 3 (by omega)] at hc3
+  change Cell (h 3) (p 3) (carry h 3) (carry h (P - 3))
+    (carry h 4) (carry h (P - 4)) at hc3
+  rw [h3, p3, lh3, lh4] at hc3
+  have bh3 : carry h (P - 3) = 1 := by
+    rcases hc3 with ⟨_, _, hb, _, hbi, _, back, eq⟩
+    omega
+  have hc2 := actual_ng_cell P h 2 ah endh (by omega)
+  rw [hp 2 (by omega)] at hc2
+  change Cell (h 2) (p 2) (carry h 2) (carry h (P - 2))
+    (carry h 3) (carry h (P - 3)) at hc2
+  rw [h2, lh2, lh3, bh3] at hc2
+  have p2 : p 2 = 9 ∧ carry h (P - 2) = 1 := by
+    have bounded := ap.2.2.1 2 (by omega)
+    rcases hc2 with ⟨_, _, hb, _, _, _, _, eq⟩
+    omega
+  have hc1 := actual_ng_cell P h 1 ah endh (by omega)
+  rw [hp 1 (by omega)] at hc1
+  change Cell (h 1) (p 1) (carry h 1) (carry h (P - 1))
+    (carry h 2) (carry h (P - 2)) at hc1
+  rw [h1, lh1, lh2, p2.2] at hc1
+  have p1 : p 1 = 9 ∧ carry h (P - 1) = 0 := by
+    rcases hc1 with ⟨_, _, hb, _, _, _, _, eq⟩
+    omega
+  have hc0 := actual_ng_cell P h 0 ah endh (by omega)
+  rw [hp 0 (by omega)] at hc0
+  change Cell (h 0) (p 0) (carry h 0) (carry h P)
+    (carry h 1) (carry h (P - 1)) at hc0
+  rw [h0, lh0, endh, lh1, p1.2] at hc0
+  have p0 : p 0 = 6 := by
+    rcases hc0 with ⟨_, _, _, _, _, _, _, eq⟩
+    omega
+  have lp5 : carry p 5 = 0 := by
+    simp only [carry, p0, p1.1, p2.1, p3, p4] <;> decide
+  have hc4 := actual_ng_cell P h 4 ah endh (by omega)
+  rw [hp 4 (by omega)] at hc4
+  change Cell (h 4) (p 4) (carry h 4) (carry h (P - 4))
+    (carry h 5) (carry h (P - 5)) at hc4
+  rw [h4, p4, lh4, lh5] at hc4
+  have bh5 : carry h (P - 5) = 1 := by
+    rcases hc4 with ⟨_, _, hb, _, hbi, _, back, eq⟩
+    omega
+  have lp4 : carry p 4 = 0 := by
+    simp only [carry, p0, p1.1, p2.1, p3] <;> decide
+  have pc4 := actual_ng_cell P p 4 ap endp (by omega)
+  rw [pg 4 (by omega)] at pc4
+  change Cell (p 4) (g 4) (carry p 4) (carry p (P - 4))
+    (carry p 5) (carry p (P - 5)) at pc4
+  rw [p4, g4, lp4, lp5] at pc4
+  have bp5 : carry p (P - 5) = 1 := by
+    rcases pc4 with ⟨_, _, hb, _, hbi, _, back, eq⟩
+    omega
+  exact ⟨lh5, bh5, lp5, bp5⟩
+
+private theorem seventh_hp_ports
+    (P : Nat) (h p g : Nat → Nat)
+    (ctx : SameCoupledContext P h p g) (room : 7 < P)
+    (h0 : h 0 = 3) (h1 : h 1 = 4) (h2 : h 2 = 9)
+    (h3 : h 3 = 9) (h4 : h 4 = 9) (h5 : h 5 = 9) (h6 : h 6 = 9)
+    (p3 : p 3 = 9) (p4 : p 4 = 9) (p5 : p 5 = 9) (p6 : p 6 = 9)
+    (g4 : g 4 = 9) (g5 : g 5 = 9) (g6 : g 6 = 9) :
+    carry h 7 = 0 ∧ carry h (P - 7) = 1 ∧
+    carry p 7 = 0 ∧ carry p (P - 7) = 1 := by
+  obtain ⟨hl5, hb5, pl5, pb5⟩ :=
+    initial_hp_ports P h p g ctx (by omega) h0 h1 h2 h3 h4 p3 p4 g4
+  rcases ctx with ⟨ah, ap, _ag, endH, endP, _endG, mapH, mapP, _guard⟩
+  have hl6 : carry h 6 = 0 := by
+    change (h 5 + carry h 5) / 10 = 0
+    rw [h5, hl5] <;> decide
+  have hl7 : carry h 7 = 0 := by
+    change (h 6 + carry h 6) / 10 = 0
+    rw [h6, hl6] <;> decide
+  have pl6 : carry p 6 = 0 := by
+    change (p 5 + carry p 5) / 10 = 0
+    rw [p5, pl5] <;> decide
+  have pl7 : carry p 7 = 0 := by
+    change (p 6 + carry p 6) / 10 = 0
+    rw [p6, pl6] <;> decide
+  have hc5 := actual_ng_cell P h 5 ah endH (by omega)
+  rw [mapH 5 (by omega), h5, p5, hl5, hb5, hl6] at hc5
+  have hb6 : carry h (P - 6) = 1 := by
+    rcases hc5 with ⟨_, _, _, _, _, _, _, equation⟩
+    omega
+  have hc6 := actual_ng_cell P h 6 ah endH (by omega)
+  rw [mapH 6 (by omega), h6, p6, hl6, hb6, hl7] at hc6
+  have hb7 : carry h (P - 7) = 1 := by
+    rcases hc6 with ⟨_, _, _, _, _, _, _, equation⟩
+    omega
+  have pc5 := actual_ng_cell P p 5 ap endP (by omega)
+  rw [mapP 5 (by omega), p5, g5, pl5, pb5, pl6] at pc5
+  have pb6 : carry p (P - 6) = 1 := by
+    rcases pc5 with ⟨_, _, _, _, _, _, _, equation⟩
+    omega
+  have pc6 := actual_ng_cell P p 6 ap endP (by omega)
+  rw [mapP 6 (by omega), p6, g6, pl6, pb6, pl7] at pc6
+  have pb7 : carry p (P - 7) = 1 := by
+    rcases pc6 with ⟨_, _, _, _, _, _, _, equation⟩
+    omega
+  exact ⟨hl7, hb7, pl7, pb7⟩
+
+private theorem eight_ancestral_seventh
+    (x y z t al ab ai rl ri ul ui : Nat)
+    (aModes : GCell x 5 y 0 0 al ab ai ∨
+      GCell x 14 y 1 1 al ab ai)
+    (rCell : Cell y z 1 0 rl ri)
+    (uCell : Cell z t 0 0 ul ui) :
+    z = 9 ∧ t = 18 ∧ ul = 0 ∧ ui = 0 := by
+  rcases rCell with ⟨_yb, _rl, _rb, rlb, rib, rLow, rBack, rEq⟩
+  rcases uCell with ⟨_zb, _ul, _ub, ulb, uib, uLow, uBack, uEq⟩
+  have ySmall : y ≤ 9 := by omega
+  have zSmall : z ≤ 9 := by omega
+  have yCases : y = 9 ∨ y ≤ 4 := by
+    by_cases nine : y = 9
+    · exact Or.inl nine
+    · have small : y ≤ 8 := by omega
+      have lowZero : rl = 0 := by omega
+      exact Or.inr (by omega)
+  have zNine : z = 9 := by
+    rcases yCases with yNine | yLow
+    · have rInner : ri = 0 := by omega
+      have rOne : rl = 1 := by omega
+      omega
+    · rcases aModes with aFive | aFourteen
+      · rcases aFive with
+          ⟨_xb, _l, _o, alb, abb, aib, aLow, aBack, aEq⟩
+        by_cases small : x ≤ 9
+        · have zero : al = 0 := by omega
+          omega
+        · have one : al = 1 := by omega
+          have backOne : ab = 1 := by omega
+          omega
+      · rcases aFourteen with
+          ⟨_xb, _l, _o, alb, abb, aib, aLow, aBack, aEq⟩
+        have xNine : x = 9 := by
+          by_cases small : x ≤ 8
+          · have zero : al = 0 := by omega
+            have backZero : ab = 0 := by omega
+            omega
+          · by_cases nine : x = 9
+            · exact nine
+            · have ten : 10 ≤ x := by omega
+              have one : al = 1 := by omega
+              have backOne : ab = 1 := by omega
+              omega
+        have one : al = 1 := by omega
+        have yFour : y = 4 := by omega
+        have rZero : rl = 0 := by omega
+        omega
+  have uZero : ul = 0 := by omega
+  have innerZero : ui = 0 := by omega
+  exact ⟨zNine, by omega, uZero, innerZero⟩
+
+private theorem eight_seventh_qh
+    (q h vl vb ql qb qi : Nat)
+    (vCell : Cell 18 q 1 1 vl vb)
+    (qCell : GCell q 8 h 0 0 ql qb qi) :
+    vl = 1 ∧ ql = 1 ∧ qb = 1 ∧
+    ((q = 17 ∧ vb = 0 ∧ h = 16) ∨
+      (q = 18 ∧ vb = 1 ∧ h = 17)) := by
+  rcases vCell with ⟨_, _, _, vlb, vbb, vLow, vBack, vEq⟩
+  rcases qCell with ⟨_qb, _, _, qlb, qbb, qib, qLow, qBack, qEq⟩
+  have vlOne : vl = 1 := by omega
+  have qRange : 17 ≤ q ∧ q ≤ 18 := by omega
+  have qlOne : ql = 1 := by omega
+  have qbOne : qb = 1 := by omega
+  have vbCases : vb = 0 ∨ vb = 1 := by omega
+  refine ⟨vlOne, qlOne, qbOne, ?_⟩
+  rcases vbCases with zero | one
+  · exact Or.inl ⟨by omega, zero, by omega⟩
+  · exact Or.inr ⟨by omega, one, by omega⟩
+
+private theorem sixteen_seventh_exit
+    (p g hl hb pl pb : Nat)
+    (hCell : Cell 16 p 0 1 hl hb)
+    (pCell : Cell p g 0 1 pl pb)
+    (domain : g = 9 ∨ g ≤ 4) :
+    hl = 1 ∧ p = 12 ∧ hb = 0 ∧ pl = 1 ∧ pb = 0 ∧ g = 4 := by
+  rcases hCell with ⟨_, _, _, hlb, hbb, hLow, hBack, hEq⟩
+  rcases pCell with ⟨_pb, _, _, plb, pbb, pLow, pBack, pEq⟩
+  have hlOne : hl = 1 := by omega
+  have pRange : 12 ≤ p ∧ p ≤ 13 := by omega
+  have plOne : pl = 1 := by omega
+  rcases domain with nine | low
+  · omega
+  · exact ⟨hlOne, by omega, by omega, plOne, by omega, by omega⟩
+
+private theorem seventeen_seventh_nine
+    (p g hl hb pl pb : Nat)
+    (hCell : Cell 17 p 0 1 hl hb)
+    (pCell : Cell p g 0 1 pl pb)
+    (domain : g = 9 ∨ g ≤ 4) :
+    hl = 1 ∧ p = 14 ∧ hb = 0 ∧ pl = 1 ∧ pb = 1 ∧ g = 9 := by
+  rcases hCell with ⟨_, _, _, hlb, hbb, hLow, hBack, hEq⟩
+  rcases pCell with ⟨_pb, _, _, plb, pbb, pLow, pBack, pEq⟩
+  have hlOne : hl = 1 := by omega
+  have pRange : 14 ≤ p ∧ p ≤ 15 := by omega
+  have plOne : pl = 1 := by omega
+  rcases domain with nine | low
+  · exact ⟨hlOne, by omega, by omega, plOne, by omega, nine⟩
+  · omega
+
+private theorem eighteen_following_small
+    (x h lo back inner : Nat)
+    (cell : GCell x 18 h 1 1 lo back inner) (small : h ≤ 9) :
+    h = 8 ∨ h = 9 := by
+  rcases cell with ⟨_xb, _, _, lob, bb, ib, low, reflected, eq⟩
+  by_cases lower : x ≤ 8
+  · have zero : lo = 0 := by omega
+    have backZero : back = 0 := by omega
+    exact Or.inr (by omega)
+  · have one : lo = 1 := by omega
+    have xNine : x = 9 := by
+      apply Classical.byContradiction
+      intro ne
+      have ten : 10 ≤ x := by omega
+      have backOne : back = 1 := by omega
+      omega
+    omega
+
+private theorem following_zero_exit
+    (h p g hl hb pl pb : Nat)
+    (hCases : h = 8 ∨ h = 9)
+    (hCell : Cell h p 1 0 hl hb)
+    (pCell : Cell p g 1 1 pl pb)
+    (domain : g = 9 ∨ g ≤ 4) :
+    h = 9 ∧ p = 9 ∧ g = 0 ∧ hl = 1 ∧ hb = 0 ∧ pl = 1 ∧ pb = 1 := by
+  rcases hCell with ⟨_hb, _, _, hlb, hbb, hLow, hBack, hEq⟩
+  rcases pCell with ⟨_pb, _, _, plb, pbb, pLow, pBack, pEq⟩
+  rcases hCases with eight | nine
+  · have hlZero : hl = 0 := by omega
+    have pRange : 17 ≤ p ∧ p ≤ 18 := by omega
+    have plOne : pl = 1 := by omega
+    rcases domain with gNine | gLow <;> omega
+  · have hlOne : hl = 1 := by omega
+    have hbZero : hb = 0 := by omega
+    have pNine : p = 9 := by omega
+    have plOne : pl = 1 := by omega
+    have pbOne : pb = 1 := by omega
+    exact ⟨nine, pNine, by omega, hlOne, hbZero, plOne, pbOne⟩
+
+def SeventeenEightExitData
+    (W P : Nat) (u v q h p g : Nat → Nat) : Prop :=
+  u 7 = 9 ∧ v 7 = 18 ∧
+  carry u 8 = 0 ∧ carry u (W - 8) = 0 ∧ carry v 8 = 1 ∧
+  carry q 8 = 1 ∧ carry q (W - 7) = 1 ∧
+  carry h 7 = 0 ∧ carry h (P - 7) = 1 ∧
+  carry p 7 = 0 ∧ carry p (P - 7) = 1 ∧
+  carry h 8 = 1 ∧ carry p 8 = 1 ∧
+  ((q 7 = 17 ∧ h 7 = 16 ∧ p 7 = 12 ∧ g 7 = 4 ∧
+      carry v (W - 8) = 0 ∧ carry h (P - 8) = 0 ∧
+      carry p (P - 8) = 0 ∧ GrowingCoupledLowExit W P q h p g 7) ∨
+    (q 7 = 18 ∧ h 7 = 17 ∧ p 7 = 14 ∧ g 7 = 9 ∧
+      carry v (W - 8) = 1 ∧ carry h (P - 8) = 0 ∧
+      carry p (P - 8) = 1 ∧ GrowingCoupledNineAt W P q h p g 7 ∧
+      h 8 = 9 ∧ p 8 = 9 ∧ g 8 = 0 ∧
+      carry h 9 = 1 ∧ carry h (P - 9) = 0 ∧
+      carry p 9 = 1 ∧ carry p (P - 9) = 1 ∧
+      GrowingCoupledLowExit W P q h p g 8)) ∧
+  ∀ k, 1 ≤ k →
+    GrowingCoupledLowExit W P q h p g (3 + k) →
+    (∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) →
+    (q 7 = 17 ∧ k = 4) ∨ (q 7 = 18 ∧ k = 5)
+
+private theorem eight_exit_from_carry
+    (L W P : Nat) (a r u v q h p g b : Nat → Nat)
+    (old : EightSeventeenCarryData L W P a r u v q h p g b)
+    (eight : q 6 = 8) :
+    SeventeenEightExitData W P u v q h p g := by
+  rcases old with
+    ⟨system, _joined, _incoming, firstExit, u17, _r5, _a5, _rl6, _rb6,
+      _v5, _ul6, _ub6, _vl6, _vb6, _bl4, _bb4, _a4, _al5, _ab4,
+      _al6, _ab5, _q5, h5, p5, g5, _ql6, _qb5, _nine5, nine6,
+      h6, p6, g6, _alRec, _abRec, _abBound, _aEq, modes⟩
+  have selected :
+      r 6 = 13 ∧ u 6 = 6 ∧ v 6 = 13 ∧
+      carry r 7 = 1 ∧ carry r (W - 7) = 0 ∧
+      carry u 7 = 0 ∧ carry u (W - 7) = 0 ∧
+      carry v 7 = 1 ∧ carry v (W - 7) = 1 ∧
+      carry q 7 = 0 ∧ carry q (W - 6) = 0 ∧
+      ((a 6 = 5 ∧ carry a 7 = 0 ∧ carry a (L - 6) = 0) ∨
+        (a 6 = 14 ∧ carry a 7 = 1 ∧ carry a (L - 6) = 1)) := by
+    rcases modes with chosen | other
+    · exact chosen.2
+    · have incompatible := other.1
+      omega
+  rcases selected with
+    ⟨_r6, _u6, _v6, rl7, rb7, ul7, ub7, vl7, vb7, ql7, qb6, aModes⟩
+  rcases system with
+    ⟨room, width, ctx, aa, ar, au, av, endA, endR, endU, endV,
+      mapA, mapR, mapU, mapV, ports⟩
+  have keptCtx := ctx
+  rcases ctx with ⟨widthP, aq, endQ, mapQ, hpCtx⟩
+  have keptHP := hpCtx
+  rcases hpCtx with ⟨ah, ap, ag, endH, endP, endG, mapH, mapP, guard⟩
+  rcases ports with
+    ⟨h0, h1, h2, h3, h4, p3, p4, g4, _q4, _q5low, _q4back,
+      _r6low, _r5back, _rlo, _rhi, _uEq, _umin, _umax,
+      _u5low, _u5back, _v5low, _v5back, _aPhase, _band4⟩
+  obtain ⟨hl7, hb7, pl7, pb7⟩ :=
+    seventh_hp_ports P h p g keptHP (by omega)
+      h0 h1 h2 h3 h4 h5 h6 p3 p4 p5 p6 g4 g5 g6
+  have ac7 := actual_growing_cell L a 7 aa endA (by omega) (by omega)
+  rw [mapA 7 (by omega)] at ac7
+  change GCell (a 7) (a 6) (r 7) (carry a 7) (carry a (L - 6))
+    (carry a 8) (carry a (L - 7)) (carry a (L - 8)) at ac7
+  have physicalAModes :
+      GCell (a 7) 5 (r 7) 0 0
+        (carry a 8) (carry a (L - 7)) (carry a (L - 8)) ∨
+      GCell (a 7) 14 (r 7) 1 1
+        (carry a 8) (carry a (L - 7)) (carry a (L - 8)) := by
+    rcases aModes with ⟨a6, al7, ab6⟩ | ⟨a6, al7, ab6⟩
+    · rw [a6, al7, ab6] at ac7
+      exact Or.inl ac7
+    · rw [a6, al7, ab6] at ac7
+      exact Or.inr ac7
+  have rc7 := actual_ng_cell W r 7 ar endR (by omega)
+  rw [mapR 7 (by omega), rl7, rb7] at rc7
+  have uc7 := actual_ng_cell W u 7 au endU (by omega)
+  rw [mapU 7 (by omega), ul7, ub7] at uc7
+  obtain ⟨u7, v7, ul8, ub8⟩ :=
+    eight_ancestral_seventh (a 7) (r 7) (u 7) (v 7)
+      (carry a 8) (carry a (L - 7)) (carry a (L - 8))
+      (carry r 8) (carry r (W - 8))
+      (carry u 8) (carry u (W - 8)) physicalAModes rc7 uc7
+  have vc7 := actual_ng_cell W v 7 av endV (by omega)
+  rw [mapV 7 (by omega), v7, vl7, vb7] at vc7
+  have qc7 := actual_growing_cell W q 7 aq endQ (by omega) (by omega)
+  rw [mapQ 7 (by omega)] at qc7
+  change GCell (q 7) (q 6) (h 7) (carry q 7) (carry q (W - 6))
+    (carry q 8) (carry q (W - 7)) (carry q (W - 8)) at qc7
+  rw [eight, ql7, qb6] at qc7
+  obtain ⟨vl8, ql8, qb7, qhModes⟩ :=
+    eight_seventh_qh (q 7) (h 7)
+      (carry v 8) (carry v (W - 8))
+      (carry q 8) (carry q (W - 7)) (carry q (W - 8)) vc7 qc7
+  have hc7 := actual_ng_cell P h 7 ah endH (by omega)
+  rw [mapH 7 (by omega), hl7, hb7] at hc7
+  have pc7 := actual_ng_cell P p 7 ap endP (by omega)
+  rw [mapP 7 (by omega), pl7, pb7] at pc7
+  have step7 := coupled_nine_step P h p g 6 keptHP (by omega) nine6.1
+  have domain7 : g 7 = 9 ∨ g 7 ≤ 4 := by
+    rcases step7 with band | exited
+    · exact Or.inl band.1.1
+    · exact Or.inr exited.1.1
+  have selectedExit :
+      carry h 8 = 1 ∧ carry p 8 = 1 ∧
+      ((q 7 = 17 ∧ h 7 = 16 ∧ p 7 = 12 ∧ g 7 = 4 ∧
+          carry v (W - 8) = 0 ∧ carry h (P - 8) = 0 ∧
+          carry p (P - 8) = 0 ∧ GrowingCoupledLowExit W P q h p g 7) ∨
+        (q 7 = 18 ∧ h 7 = 17 ∧ p 7 = 14 ∧ g 7 = 9 ∧
+          carry v (W - 8) = 1 ∧ carry h (P - 8) = 0 ∧
+          carry p (P - 8) = 1 ∧ GrowingCoupledNineAt W P q h p g 7 ∧
+          h 8 = 9 ∧ p 8 = 9 ∧ g 8 = 0 ∧
+          carry h 9 = 1 ∧ carry h (P - 9) = 0 ∧
+          carry p 9 = 1 ∧ carry p (P - 9) = 1 ∧
+          GrowingCoupledLowExit W P q h p g 8)) := by
+    rcases qhModes with ⟨q7, vb8, h7⟩ | ⟨q7, vb8, h7⟩
+    · rw [h7] at hc7
+      obtain ⟨hl8, p7, hb8, pl8, pb8, g7⟩ :=
+        sixteen_seventh_exit (p 7) (g 7)
+          (carry h 8) (carry h (P - 8))
+          (carry p 8) (carry p (P - 8)) hc7 pc7 domain7
+      have low7 : CoupledLowExit P h p g 7 := by
+        rcases step7 with band | exited
+        · have incompatible := band.1.1
+          omega
+        · exact exited
+      have fullLow7 := growing_low_exit W P q h p g 7 keptCtx
+        (by omega) (by omega) low7
+      exact ⟨hl8, pl8,
+        Or.inl ⟨q7, h7, p7, g7, vb8, hb8, pb8, fullLow7⟩⟩
+    · rw [h7] at hc7
+      obtain ⟨hl8, p7, hb8, pl8, pb8, g7⟩ :=
+        seventeen_seventh_nine (p 7) (g 7)
+          (carry h 8) (carry h (P - 8))
+          (carry p 8) (carry p (P - 8)) hc7 pc7 domain7
+      have band7 : CoupledNineAt P h p g 7 := by
+        rcases step7 with band | exited
+        · exact band
+        · have incompatible := exited.1.1
+          omega
+      have fullBand7 := growing_nine_at W P q h p g 7 keptCtx
+        (by omega) (by omega) band7
+      have step8 := coupled_nine_step P h p g 7 keptHP (by omega) band7
+      have domain8 : g 8 = 9 ∨ g 8 ≤ 4 := by
+        rcases step8 with band | exited
+        · exact Or.inl band.1.1
+        · exact Or.inr exited.1.1
+      have backH8 := actual_back P h 8 ah (by omega)
+      rw [hb8] at backH8
+      have hSmall : h 8 ≤ 9 := by omega
+      have qc8 := actual_growing_cell W q 8 aq endQ (by omega) (by omega)
+      rw [mapQ 8 (by omega)] at qc8
+      change GCell (q 8) (q 7) (h 8) (carry q 8) (carry q (W - 7))
+        (carry q 9) (carry q (W - 8)) (carry q (W - 9)) at qc8
+      rw [q7, ql8, qb7] at qc8
+      have hCases := eighteen_following_small (q 8) (h 8)
+        (carry q 9) (carry q (W - 8)) (carry q (W - 9)) qc8 hSmall
+      have hc8 := actual_ng_cell P h 8 ah endH (by omega)
+      rw [mapH 8 (by omega), hl8, hb8] at hc8
+      have pc8 := actual_ng_cell P p 8 ap endP (by omega)
+      rw [mapP 8 (by omega), pl8, pb8] at pc8
+      obtain ⟨h8, p8, g8, hl9, hb9, pl9, pb9⟩ :=
+        following_zero_exit (h 8) (p 8) (g 8)
+          (carry h 9) (carry h (P - 9))
+          (carry p 9) (carry p (P - 9)) hCases hc8 pc8 domain8
+      have low8 : CoupledLowExit P h p g 8 := by
+        rcases step8 with band | exited
+        · have incompatible := band.1.1
+          omega
+        · exact exited
+      have fullLow8 := growing_low_exit W P q h p g 8 keptCtx
+        (by omega) (by omega) low8
+      exact ⟨hl8, pl8,
+        Or.inr ⟨q7, h7, p7, g7, vb8, hb8, pb8, fullBand7,
+          h8, p8, g8, hl9, hb9, pl9, pb9, fullLow8⟩⟩
+  rcases selectedExit with ⟨hl8, pl8, branches⟩
+  refine ⟨u7, v7, ul8, ub8, vl8, ql8, qb7,
+    hl7, hb7, pl7, pb7, hl8, pl8, branches, ?_⟩
+  intro k positive exited before
+  have lower : 4 ≤ k := by
+    have supplied := firstExit.2.2 k positive exited before
+    rcases supplied with two | four
+    · rcases two.2 with sixteen | eighteen <;> omega
+    · exact four.1
+  rcases branches with
+    ⟨q7, _h7, _p7, g7, _vb8, _hb8, _pb8, _exit7⟩ |
+    ⟨q7, _h7, _p7, g7, _vb8, _hb8, _pb8, _band7,
+      _h8, _p8, g8, _hl9, _hb9, _pl9, _pb9, _exit8⟩
+  · have offset : k = 4 := by
+      apply Classical.byContradiction
+      intro different
+      have band := before 4 (by omega)
+      have nine : g 7 = 9 := by simpa using band.1.1.1
+      omega
+    exact Or.inl ⟨q7, offset⟩
+  · have notFour : k ≠ 4 := by
+      intro four
+      have low : g (3 + k) ≤ 4 := exited.1.1.1
+      rw [four] at low
+      omega
+    have upper : k ≤ 5 := by
+      apply Classical.byContradiction
+      intro tooLarge
+      have band := before 5 (by omega)
+      have nine : g 8 = 9 := by simpa using band.1.1.1
+      omega
+    exact Or.inr ⟨q7, by omega⟩
+
+theorem seventeen_older_short_exit
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : EightSeventeenOlderData L W P J a r u v q h p g b c e f) :
+    EightSeventeenOlderData L W P J a r u v q h p g b c e f ∧
+      (q 6 = 8 → SeventeenEightExitData W P u v q h p g) := by
+  refine ⟨old, ?_⟩
+  intro eight
+  exact eight_exit_from_carry L W P a r u v q h p g b old.1.1 eight
+
+end Direct196Nongrowth.TwoEntryTenSeventeenShortExit

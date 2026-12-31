@@ -1,0 +1,402 @@
+import P196.Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+
+/-! SOURCE_ONLY_UNCOMPILED.
+The SAME q_i=7 low exit with g_i=1 or2 retains its true mixed h/p reflected
+inlets. Only the following column and the supplied first-return index are
+restricted. No ancestry inverse, fixture, enumeration, or occurrence claim. -/
+namespace Direct196Nongrowth.TwoEntryTenOneMixedReturnCore
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def MixedLowExitState
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat) : Prop :=
+  NineLowExit P g i ∧ q i = 7 ∧ (g i = 1 ∨ g i = 2) ∧
+  carry q (i + 1) = 0 ∧ carry q (W - i) = 0 ∧
+  carry h (i + 1) = 1 ∧ carry p (i + 1) = 1 ∧
+  g i = 2 * carry h (P - (i + 1)) + carry p (P - (i + 1))
+
+def FollowingQChoice
+    (W : Nat) (q : Nat → Nat) (j low high : Nat) : Prop :=
+  (q j = low ∧ carry q (j + 1) = 0 ∧ carry q (W - j) = 0) ∨
+  (q j = high ∧ carry q (j + 1) = 1 ∧ carry q (W - j) = 1)
+
+def MixedOneHighColumns
+    (W P : Nat) (q h p g : Nat → Nat) (j : Nat) : Prop :=
+  carry h (j + 1) = 0 ∧ carry p (j + 1) = 1 ∧
+  (((g j = 11 ∨ g j = 12) ∧ h j = 7 ∧ p j = 15 ∧
+      carry h (P - (j + 1)) = 0 ∧
+      carry p (P - (j + 1)) = g j - 11 ∧
+      q j = 0 ∧ carry q (j + 1) = 0 ∧ carry q (W - j) = 0) ∨
+   ((g j = 17 ∨ g j = 18) ∧ h j = 8 ∧ p j = 18 ∧
+      carry h (P - (j + 1)) = 1 ∧
+      carry p (P - (j + 1)) = g j - 17 ∧
+      FollowingQChoice W q j 1 10))
+
+def MixedTwoHighColumns
+    (W P : Nat) (q h p g : Nat → Nat) (j : Nat) : Prop :=
+  carry h (j + 1) = 1 ∧ carry p (j + 1) = 0 ∧
+  ((g j = 10 ∧ h j = 11 ∧ p j = 4 ∧
+      carry h (P - (j + 1)) = 1 ∧ carry p (P - (j + 1)) = 1 ∧
+      FollowingQChoice W q j 4 13) ∨
+   (g j = 11 ∧ h j = 12 ∧ p j = 5 ∧
+      carry h (P - (j + 1)) = 0 ∧ carry p (P - (j + 1)) = 0 ∧
+      FollowingQChoice W q j 5 14) ∨
+   (g j = 16 ∧ h j = 13 ∧ p j = 7 ∧
+      carry h (P - (j + 1)) = 0 ∧ carry p (P - (j + 1)) = 1 ∧
+      FollowingQChoice W q j 6 15) ∨
+   ((g j = 17 ∨ g j = 18) ∧ h j = 13 ∧ p j = 8 ∧
+      carry h (P - (j + 1)) = 1 ∧
+      carry p (P - (j + 1)) = g j - 17 ∧
+      FollowingQChoice W q j 6 15))
+
+def MixedLowFollowingData
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat) : Prop :=
+  let j := i + 1;
+  GuardedRColumn P g j ∧
+  (g i = 1 → g j = 0 ∨ g j = 11 ∨ g j = 12 ∨ g j = 17 ∨ g j = 18) ∧
+  (g i = 2 →
+    g j = 1 ∨ g j = 2 ∨ g j = 7 ∨ g j = 8 ∨ g j = 9 ∨
+      g j = 10 ∨ g j = 11 ∨ g j = 16 ∨ g j = 17 ∨ g j = 18) ∧
+  (g i = 1 → g j = 0 →
+    h j = 9 ∧ p j = 9 ∧ FollowingQChoice W q j 2 11) ∧
+  (10 ≤ g j →
+    carry g (j + 1) = 1 ∧ carry g (P - j) = 1 ∧
+    nextColumns g P j + 10 = g j + g i + 1 ∧
+    carry (nextColumns g P) j = 1 ∧
+    (g i = 1 → MixedOneHighColumns W P q h p g j) ∧
+    (g i = 2 → MixedTwoHighColumns W P q h p g j)) ∧
+  ∀ returnIndex, FirstGReturn P g i returnIndex →
+    (returnIndex = j ↔ 10 ≤ g j) ∧
+    (returnIndex ≠ j → i + 2 ≤ returnIndex) ∧
+    (g i = 1 → (returnIndex ≠ j ↔ g j = 0)) ∧
+    (g i = 2 →
+      (returnIndex ≠ j ↔
+        g j = 1 ∨ g j = 2 ∨ g j = 7 ∨ g j = 8 ∨ g j = 9))
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem actual_ng_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    nextColumns a L i + 10 * (carry a (i + 1) + carry a (L - i)) =
+      2 * a i + carry a i + carry a (L - (i + 1)) := by
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at eq
+  exact eq
+
+theorem mixed_low_following_return
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (room : i + 1 < W)
+    (state : MixedLowExitState W P q h p g i) :
+    MixedLowExitState W P q h p g i ∧
+      MixedLowFollowingData W P q h p g i := by
+  have retained := state
+  rcases state with ⟨exited, qi7, _selected, qlow, qback, hlow, plow, correlated⟩
+  let j := i + 1
+  have hj : j < W := room
+  have hj0 : 0 < j := by dsimp [j] <;> omega
+  have previous : j - 1 = i := by dsimp [j] <;> omega
+  have width := ctx.1
+  have aq := ctx.2.1
+  have qend := ctx.2.2.1
+  have qh := ctx.2.2.2.1
+  rcases ctx.2.2.2.2 with ⟨ah, ap, ag, hend, pend, gend, hp, pg, guard⟩
+  have qlj : carry q j = 0 := qlow
+  have hlj : carry h j = 1 := hlow
+  have plj : carry p j = 1 := plow
+  have correlatedJ : g i = 2 * carry h (P - j) + carry p (P - j) := correlated
+  have qcap : q j ≤ 18 := aq.2.2.1 j hj
+  have pcap : p j ≤ 18 := ap.2.2.1 j (by omega)
+  have gcap : g j ≤ 18 := ag.2.2.1 j (by omega)
+  have bqj : carry q (W - j) ≤ 1 :=
+    carry_bounded q W aq.2.2.1 (W - j) (by omega)
+  have bqn : carry q (W - (j + 1)) ≤ 1 :=
+    carry_bounded q W aq.2.2.1 (W - (j + 1)) (by omega)
+  have bhj : carry h (P - j) ≤ 1 :=
+    carry_bounded h P ah.2.2.1 (P - j) (by omega)
+  have bpj : carry p (P - j) ≤ 1 :=
+    carry_bounded p P ap.2.2.1 (P - j) (by omega)
+  have bhn : carry h (P - (j + 1)) ≤ 1 :=
+    carry_bounded h P ah.2.2.1 (P - (j + 1)) (by omega)
+  have bpn : carry p (P - (j + 1)) ≤ 1 :=
+    carry_bounded p P ap.2.2.1 (P - (j + 1)) (by omega)
+  have bgn : carry g (P - (j + 1)) ≤ 1 :=
+    carry_bounded g P ag.2.2.1 (P - (j + 1)) (by omega)
+  have lowQ : carry q (j + 1) = (q j + carry q j) / 10 := rfl
+  rw [qlj] at lowQ
+  have backQ := actual_back W q j aq hj
+  have eqQ := actual_growing_eq W q j aq qend hj0 hj
+  rw [qh j (by omega), previous, qi7, qlj, qback] at eqQ
+  have hmin : 7 ≤ h j := by
+    by_cases small : q j ≤ 9
+    · have low : carry q (j + 1) = 0 := by omega
+      omega
+    · have low : carry q (j + 1) = 1 := by omega
+      omega
+  have hcap : h j ≤ 17 := by
+    by_cases small : q j ≤ 9
+    · have low : carry q (j + 1) = 0 := by omega
+      omega
+    · have low : carry q (j + 1) = 1 := by omega
+      omega
+  have qChoice (x : Nat) (fixed : h j = x + 7) (hx : x ≤ 8) :
+      FollowingQChoice W q j x (x + 9) := by
+    by_cases small : q j ≤ 9
+    · have low : carry q (j + 1) = 0 := by omega
+      have back : carry q (W - j) = 0 := by omega
+      exact Or.inl ⟨by omega, low, back⟩
+    · have low : carry q (j + 1) = 1 := by omega
+      have back : carry q (W - j) = 1 := by omega
+      exact Or.inr ⟨by omega, low, back⟩
+  have qZero (fixed : h j = 7) :
+      q j = 0 ∧ carry q (j + 1) = 0 ∧ carry q (W - j) = 0 := by
+    have choices := qChoice 0 (by omega) (by omega)
+    rcases choices with low | high
+    · exact low
+    · rcases high with ⟨q9, out, _back⟩
+      omega
+  have backH := actual_back P h j ah (by omega)
+  have backP := actual_back P p j ap (by omega)
+  have lowH : carry h (j + 1) = (h j + carry h j) / 10 := rfl
+  have lowP : carry p (j + 1) = (p j + carry p j) / 10 := rfl
+  rw [hlj] at lowH
+  rw [plj] at lowP
+  have eqH := actual_ng_eq P h j ah hend (by omega)
+  rw [hp j (by omega), hlj] at eqH
+  have eqP := actual_ng_eq P p j ap pend (by omega)
+  rw [pg j (by omega), plj] at eqP
+  have glj : carry g j = 0 := exited.2.2.2.1
+  have gbPrevious : carry g (P - i) = 0 := exited.2.2.2.2.1
+  have rlj : carry (nextColumns g P) j = 1 := exited.2.2.2.2.2.2.1
+  have lowG : carry g (j + 1) = (g j + carry g j) / 10 := rfl
+  rw [glj] at lowG
+  have backG := actual_back P g j ag (by omega)
+  have eqG := actual_growing_eq P g j ag gend hj0 (by omega)
+  rw [previous, glj, gbPrevious] at eqG
+  have rcolumn := guarded_r_column P g j ag gend guard (by omega)
+  have alphabet := rcolumn.2.2.2.2.2.2.2.2
+  have highPorts (high : 10 ≤ g j) :
+      carry g (j + 1) = 1 ∧ carry g (P - j) = 1 ∧
+      nextColumns g P j + 10 = g j + g i + 1 := by
+    have gout : carry g (j + 1) = 1 := by omega
+    have gback : carry g (P - j) = 1 := by omega
+    exact ⟨gout, gback, by omega⟩
+  have one (gi1 : g i = 1) :
+      (g j = 0 ∧ h j = 9 ∧ p j = 9 ∧ FollowingQChoice W q j 2 11) ∨
+      MixedOneHighColumns W P q h p g j := by
+    have hb : carry h (P - j) = 0 := by omega
+    have pb : carry p (P - j) = 1 := by omega
+    have hu : h j ≤ 9 := by omega
+    by_cases hnine : h j = 9
+    · have hn : carry h (P - (j + 1)) = 0 := by omega
+      have hout : carry h (j + 1) = 1 := by omega
+      have p9 : p j = 9 := by omega
+      have pn : carry p (P - (j + 1)) = 1 := by omega
+      have pout : carry p (j + 1) = 1 := by omega
+      exact Or.inl ⟨by omega, hnine, p9, qChoice 2 (by omega) (by omega)⟩
+    · have hs : h j ≤ 8 := by omega
+      have hout : carry h (j + 1) = 0 := by omega
+      have pmin : 15 ≤ p j := by omega
+      have pout : carry p (j + 1) = 1 := by omega
+      have gmin : 11 ≤ g j := by omega
+      have gEq := (highPorts (by omega)).2.2
+      have gValues : g j = 11 ∨ g j = 12 ∨ g j = 17 ∨ g j = 18 := by
+        rcases alphabet with ⟨small, _ports⟩ | ⟨nine, _ports⟩ | ⟨high, bound, _ports⟩ <;>
+          omega
+      refine Or.inr ⟨hout, pout, ?_⟩
+      by_cases small : g j ≤ 12
+      · have p15 : p j = 15 := by omega
+        have h7 : h j = 7 := by omega
+        have hn : carry h (P - (j + 1)) = 0 := by omega
+        have pn : carry p (P - (j + 1)) = g j - 11 := by omega
+        have q0 := qZero h7
+        exact Or.inl ⟨by omega, h7, p15, hn, pn, q0.1, q0.2.1, q0.2.2⟩
+      · have p18 : p j = 18 := by omega
+        have h8 : h j = 8 := by omega
+        have hn : carry h (P - (j + 1)) = 1 := by omega
+        have pn : carry p (P - (j + 1)) = g j - 17 := by omega
+        exact Or.inr ⟨by omega, h8, p18, hn, pn,
+          qChoice 1 (by omega) (by omega)⟩
+  have two (gi2 : g i = 2) :
+      (g j = 1 ∨ g j = 2 ∨ g j = 7 ∨ g j = 8 ∨ g j = 9 ∨
+        g j = 10 ∨ g j = 11 ∨ g j = 16 ∨ g j = 17 ∨ g j = 18) ∧
+      (10 ≤ g j → MixedTwoHighColumns W P q h p g j) := by
+    have hb : carry h (P - j) = 1 := by omega
+    have pb : carry p (P - j) = 0 := by omega
+    have hlower : 9 ≤ h j := by omega
+    have hout : carry h (j + 1) = 1 := by omega
+    have pu : p j ≤ 9 := by omega
+    have p9g9 (p9 : p j = 9) : g j = 9 := by
+      have pn : carry p (P - (j + 1)) = 0 := by omega
+      have pout : carry p (j + 1) = 1 := by omega
+      omega
+    have values :
+        g j = 1 ∨ g j = 2 ∨ g j = 7 ∨ g j = 8 ∨ g j = 9 ∨
+        g j = 10 ∨ g j = 11 ∨ g j = 16 ∨ g j = 17 ∨ g j = 18 := by
+      by_cases p9 : p j = 9
+      · have g9 := p9g9 p9
+        omega
+      · have ps : p j ≤ 8 := by omega
+        have pout : carry p (j + 1) = 0 := by omega
+        have positive : 1 ≤ g j := by omega
+        by_cases high : 10 ≤ g j
+        · have gEq := (highPorts high).2.2
+          rcases alphabet with ⟨small, _ports⟩ | ⟨nine, _ports⟩ | ⟨large, bound, _ports⟩ <;>
+            omega
+        · by_cases nine : g j = 9
+          · omega
+          · have gu : g j ≤ 8 := by omega
+            have gout : carry g (j + 1) = 0 := by omega
+            have gback : carry g (P - j) = 0 := by omega
+            rcases alphabet with ⟨small, _ports⟩ | ⟨rNine, _ports⟩ | ⟨large, bound, _ports⟩ <;>
+              omega
+    refine ⟨values, ?_⟩
+    intro high
+    have psmall : p j ≤ 8 := by
+      apply Classical.byContradiction
+      intro large
+      have p9 : p j = 9 := by omega
+      have g9 := p9g9 p9
+      omega
+    have pout : carry p (j + 1) = 0 := by omega
+    refine ⟨hout, pout, ?_⟩
+    by_cases ten : g j = 10
+    · have p4 : p j = 4 := by omega
+      have pn : carry p (P - (j + 1)) = 1 := by omega
+      have h11 : h j = 11 := by omega
+      have hn : carry h (P - (j + 1)) = 1 := by omega
+      exact Or.inl ⟨ten, h11, p4, hn, pn, qChoice 4 (by omega) (by omega)⟩
+    · by_cases eleven : g j = 11
+      · have p5 : p j = 5 := by omega
+        have pn : carry p (P - (j + 1)) = 0 := by omega
+        have h12 : h j = 12 := by omega
+        have hn : carry h (P - (j + 1)) = 0 := by omega
+        exact Or.inr (Or.inl ⟨eleven, h12, p5, hn, pn,
+          qChoice 5 (by omega) (by omega)⟩)
+      · by_cases sixteen : g j = 16
+        · have p7 : p j = 7 := by omega
+          have pn : carry p (P - (j + 1)) = 1 := by omega
+          have h13 : h j = 13 := by omega
+          have hn : carry h (P - (j + 1)) = 0 := by omega
+          exact Or.inr (Or.inr (Or.inl ⟨sixteen, h13, p7, hn, pn,
+            qChoice 6 (by omega) (by omega)⟩))
+        · have p8 : p j = 8 := by omega
+          have pn : carry p (P - (j + 1)) = g j - 17 := by omega
+          have h13 : h j = 13 := by omega
+          have hn : carry h (P - (j + 1)) = 1 := by omega
+          exact Or.inr (Or.inr (Or.inr ⟨by omega, h13, p8, hn, pn,
+            qChoice 6 (by omega) (by omega)⟩))
+  have oneValues (gi1 : g i = 1) :
+      g j = 0 ∨ g j = 11 ∨ g j = 12 ∨ g j = 17 ∨ g j = 18 := by
+    rcases one gi1 with zero | high
+    · exact Or.inl zero.1
+    · rcases high.2.2 with left | right
+      · rcases left.1 with eleven | twelve <;> omega
+      · rcases right.1 with seventeen | eighteen <;> omega
+  have oneZero (gi1 : g i = 1) (g0 : g j = 0) :
+      h j = 9 ∧ p j = 9 ∧ FollowingQChoice W q j 2 11 := by
+    rcases one gi1 with zero | high
+    · exact zero.2
+    · rcases high.2.2 with left | right
+      · have ports := left.1
+        omega
+      · have ports := right.1
+        omega
+  have immediate (high : 10 ≤ g j) :
+      carry g (j + 1) = 1 ∧ carry g (P - j) = 1 ∧
+      nextColumns g P j + 10 = g j + g i + 1 ∧
+      carry (nextColumns g P) j = 1 ∧
+      (g i = 1 → MixedOneHighColumns W P q h p g j) ∧
+      (g i = 2 → MixedTwoHighColumns W P q h p g j) := by
+    have gp := highPorts high
+    refine ⟨gp.1, gp.2.1, gp.2.2, rlj, ?_, ?_⟩
+    · intro gi1
+      rcases one gi1 with zero | columns
+      · have g0 := zero.1
+        omega
+      · exact columns
+    · intro gi2
+      exact (two gi2).2 high
+  have restriction : ∀ returnIndex, FirstGReturn P g i returnIndex →
+      (returnIndex = j ↔ 10 ≤ g j) ∧
+      (returnIndex ≠ j → i + 2 ≤ returnIndex) ∧
+      (g i = 1 → (returnIndex ≠ j ↔ g j = 0)) ∧
+      (g i = 2 →
+        (returnIndex ≠ j ↔
+          g j = 1 ∨ g j = 2 ∨ g j = 7 ∨ g j = 8 ∨ g j = 9)) := by
+    intro returnIndex first
+    have iffReturn : returnIndex = j ↔ 10 ≤ g j := by
+      constructor
+      · intro same
+        simpa only [same] using first.2.2.2.2.1
+      · intro high
+        apply Classical.byContradiction
+        intro different
+        have later : j < returnIndex := by
+          have original := first.1
+          dsimp [j] at different ⊢
+          omega
+        have zero := first.2.2.2.2.2 j (by dsimp [j] <;> omega) later
+        have gout := (highPorts high).1
+        omega
+    refine ⟨iffReturn, ?_, ?_, ?_⟩
+    · intro different
+      have original := first.1
+      dsimp [j] at different
+      omega
+    · intro gi1
+      have values := oneValues gi1
+      constructor
+      · intro different
+        apply Classical.byContradiction
+        intro nonzero
+        have high : 10 ≤ g j := by omega
+        exact different (iffReturn.mpr high)
+      · intro g0 same
+        have high := iffReturn.mp same
+        omega
+    · intro gi2
+      have values := (two gi2).1
+      constructor
+      · intro different
+        have low : g j < 10 := by
+          apply Classical.byContradiction
+          intro high
+          exact different (iffReturn.mpr (by omega))
+        omega
+      · intro low same
+        have high := iffReturn.mp same
+        omega
+  exact ⟨retained, rcolumn, oneValues, fun gi2 => (two gi2).1, oneZero,
+    immediate, restriction⟩
+
+#print axioms MixedLowExitState
+#print axioms FollowingQChoice
+#print axioms MixedOneHighColumns
+#print axioms MixedTwoHighColumns
+#print axioms MixedLowFollowingData
+#print axioms mixed_low_following_return
+end Direct196Nongrowth.TwoEntryTenOneMixedReturnCore

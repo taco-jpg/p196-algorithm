@@ -1,0 +1,233 @@
+import P196.Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+
+/-! SOURCE_ONLY_UNCOMPILED.
+At an arbitrary SAME low exit with q_i=7 and g_i=3, both true h/p
+reflected inlets are1. The following g coefficient is at most10.
+For any supplied FirstGReturn, immediate return is equivalent to that
+coefficient being10. No new word, ancestor, return witness, or clock is chosen.
+-/
+namespace Direct196Nongrowth.TwoEntryTenOneThreeReturnCore
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def ThreeLowExitState
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat) : Prop :=
+  NineLowExit P g i ∧ q i = 7 ∧ g i = 3 ∧
+  carry q (i + 1) = 0 ∧ carry q (W - i) = 0 ∧
+  carry h (i + 1) = 1 ∧ carry h (P - (i + 1)) = 1 ∧
+  carry p (i + 1) = 1 ∧ carry p (P - (i + 1)) = 1
+
+def ThreeLowFollowingData
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat) : Prop :=
+  let j := i + 1;
+  g j ≤ 10 ∧ GuardedRColumn P g j ∧
+  (g j = 10 →
+    h j = 16 ∧ p j = 14 ∧
+    carry h (j + 1) = 1 ∧ carry h (P - (j + 1)) = 1 ∧
+    carry p (j + 1) = 1 ∧ carry p (P - (j + 1)) = 1 ∧
+    carry g (j + 1) = 1 ∧ carry g (P - j) = 1 ∧
+    nextColumns g P j = 4 ∧
+    carry (nextColumns g P) j = 1 ∧
+    carry (nextColumns g P) (j + 1) = 0 ∧
+    carry (nextColumns g P) (P - j) = 0 ∧
+    ((q j = 9 ∧ carry q (j + 1) = 0 ∧ carry q (W - j) = 0 ∧
+        carry q (W - (j + 1)) = 0) ∨
+     (q j = 18 ∧ carry q (j + 1) = 1 ∧ carry q (W - j) = 1))) ∧
+  ∀ returnIndex, FirstGReturn P g i returnIndex →
+    (returnIndex = j ↔ g j = 10) ∧
+    (returnIndex ≠ j → i + 2 ≤ returnIndex)
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem actual_ng_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    nextColumns a L i + 10 * (carry a (i + 1) + carry a (L - i)) =
+      2 * a i + carry a i + carry a (L - (i + 1)) := by
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at eq
+  exact eq
+
+theorem three_low_following_return
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (room : i + 1 < W)
+    (state : ThreeLowExitState W P q h p g i) :
+    ThreeLowExitState W P q h p g i ∧
+      ThreeLowFollowingData W P q h p g i := by
+  have retained := state
+  rcases state with ⟨exited, qi7, gi3, qlow, qback, hlow, hback, plow, pback⟩
+  let j := i + 1
+  have hj : j < W := room
+  have hj0 : 0 < j := by dsimp [j] <;> omega
+  have previous : j - 1 = i := by dsimp [j] <;> omega
+  have width := ctx.1
+  have aq := ctx.2.1
+  have qend := ctx.2.2.1
+  have qh := ctx.2.2.2.1
+  rcases ctx.2.2.2.2 with ⟨ah, ap, ag, hend, pend, gend, hp, pg, guard⟩
+  have qlj : carry q j = 0 := qlow
+  have hlj : carry h j = 1 := hlow
+  have hbj : carry h (P - j) = 1 := hback
+  have plj : carry p j = 1 := plow
+  have pbj : carry p (P - j) = 1 := pback
+  have qcap : q j ≤ 18 := aq.2.2.1 j hj
+  have bqj : carry q (W - j) ≤ 1 :=
+    carry_bounded q W aq.2.2.1 (W - j) (by omega)
+  have bqn : carry q (W - (j + 1)) ≤ 1 :=
+    carry_bounded q W aq.2.2.1 (W - (j + 1)) (by omega)
+  have bhn : carry h (P - (j + 1)) ≤ 1 :=
+    carry_bounded h P ah.2.2.1 (P - (j + 1)) (by omega)
+  have bpn : carry p (P - (j + 1)) ≤ 1 :=
+    carry_bounded p P ap.2.2.1 (P - (j + 1)) (by omega)
+  have bgn : carry g (P - (j + 1)) ≤ 1 :=
+    carry_bounded g P ag.2.2.1 (P - (j + 1)) (by omega)
+  have lowQ : carry q (j + 1) = (q j + carry q j) / 10 := rfl
+  rw [qlj] at lowQ
+  have backQ := actual_back W q j aq hj
+  have eqQ := actual_growing_eq W q j aq qend hj0 hj
+  rw [qh j (by omega), previous, qi7, qlj, qback] at eqQ
+  have hcap : h j ≤ 17 := by
+    by_cases small : q j ≤ 9
+    · have low : carry q (j + 1) = 0 := by omega
+      omega
+    · have low : carry q (j + 1) = 1 := by omega
+      omega
+  have backH := actual_back P h j ah (by omega)
+  rw [hbj] at backH
+  have hmin : 9 ≤ h j := by omega
+  have lowH : carry h (j + 1) = (h j + carry h j) / 10 := rfl
+  rw [hlj] at lowH
+  have hlNext : carry h (j + 1) = 1 := by omega
+  have eqH := actual_ng_eq P h j ah hend (by omega)
+  rw [hp j (by omega), hlj, hbj, hlNext] at eqH
+  have pcap : p j ≤ 16 := by omega
+  have backP := actual_back P p j ap (by omega)
+  rw [pbj] at backP
+  have pmin : 9 ≤ p j := by omega
+  have lowP : carry p (j + 1) = (p j + carry p j) / 10 := rfl
+  rw [plj] at lowP
+  have plNext : carry p (j + 1) = 1 := by omega
+  have eqP := actual_ng_eq P p j ap pend (by omega)
+  rw [pg j (by omega), plj, pbj, plNext] at eqP
+  have gcap : g j ≤ 14 := by omega
+  have glj : carry g j = 0 := exited.2.2.2.1
+  have gbPrevious : carry g (P - i) = 0 := exited.2.2.2.2.1
+  have rlj : carry (nextColumns g P) j = 1 := exited.2.2.2.2.2.2.1
+  have lowG : carry g (j + 1) = (g j + carry g j) / 10 := rfl
+  rw [glj] at lowG
+  have backG := actual_back P g j ag (by omega)
+  have eqG := actual_growing_eq P g j ag gend hj0 (by omega)
+  rw [previous, gi3, glj, gbPrevious] at eqG
+  have rcolumn := guarded_r_column P g j ag gend guard (by omega)
+  have high : 10 ≤ g j →
+      g j = 10 ∧ nextColumns g P j = 4 ∧
+      carry (nextColumns g P) (P - j) = 0 := by
+    intro ten
+    have gout : carry g (j + 1) = 1 := by omega
+    have gback : carry g (P - j) = 1 := by omega
+    have rlo : 4 ≤ nextColumns g P j := by omega
+    have rhi : nextColumns g P j ≤ 8 := by omega
+    have guarded := rcolumn.2.2.2.2.2.2.2.1
+    rw [rlj] at guarded
+    rcases guarded with nine | other
+    · have impossible := nine.1
+      omega
+    · have bound := other.2
+      have rem : nextColumns g P j % 10 = nextColumns g P j :=
+        Nat.mod_eq_of_lt (by omega)
+      rw [rem] at bound
+      exact ⟨by omega, by omega, by omega⟩
+  have cap : g j ≤ 10 := by
+    by_cases ten : 10 ≤ g j
+    · have exactTen := (high ten).1
+      omega
+    · omega
+  have immediate : g j = 10 →
+      h j = 16 ∧ p j = 14 ∧
+      carry h (j + 1) = 1 ∧ carry h (P - (j + 1)) = 1 ∧
+      carry p (j + 1) = 1 ∧ carry p (P - (j + 1)) = 1 ∧
+      carry g (j + 1) = 1 ∧ carry g (P - j) = 1 ∧
+      nextColumns g P j = 4 ∧
+      carry (nextColumns g P) j = 1 ∧
+      carry (nextColumns g P) (j + 1) = 0 ∧
+      carry (nextColumns g P) (P - j) = 0 ∧
+      ((q j = 9 ∧ carry q (j + 1) = 0 ∧ carry q (W - j) = 0 ∧
+          carry q (W - (j + 1)) = 0) ∨
+       (q j = 18 ∧ carry q (j + 1) = 1 ∧ carry q (W - j) = 1)) := by
+    intro g10
+    have p14 : p j = 14 := by omega
+    have pbNext : carry p (P - (j + 1)) = 1 := by omega
+    have h16 : h j = 16 := by omega
+    have hbNext : carry h (P - (j + 1)) = 1 := by omega
+    have gout : carry g (j + 1) = 1 := by omega
+    have gback : carry g (P - j) = 1 := by omega
+    have rexact := high (by omega)
+    have rforward : carry (nextColumns g P) (j + 1) =
+        (nextColumns g P j + carry (nextColumns g P) j) / 10 := rfl
+    have rnext : carry (nextColumns g P) (j + 1) = 0 := by omega
+    have qcases :
+        (q j = 9 ∧ carry q (j + 1) = 0 ∧ carry q (W - j) = 0 ∧
+          carry q (W - (j + 1)) = 0) ∨
+        (q j = 18 ∧ carry q (j + 1) = 1 ∧ carry q (W - j) = 1) := by
+      by_cases small : q j ≤ 9
+      · have low : carry q (j + 1) = 0 := by omega
+        have q9 : q j = 9 := by omega
+        exact Or.inl ⟨q9, low, by omega, by omega⟩
+      · have low : carry q (j + 1) = 1 := by omega
+        have back : carry q (W - j) = 1 := by omega
+        exact Or.inr ⟨by omega, low, back⟩
+    exact ⟨h16, p14, hlNext, hbNext, plNext, pbNext, gout, gback,
+      rexact.2.1, rlj, rnext, rexact.2.2, qcases⟩
+  have restriction : ∀ returnIndex, FirstGReturn P g i returnIndex →
+      (returnIndex = j ↔ g j = 10) ∧
+      (returnIndex ≠ j → i + 2 ≤ returnIndex) := by
+    intro returnIndex first
+    constructor
+    · constructor
+      · intro same
+        have ten := first.2.2.2.2.1
+        rw [same] at ten
+        exact (high ten).1
+      · intro g10
+        apply Classical.byContradiction
+        intro different
+        have later : j < returnIndex := by
+          have original := first.1
+          dsimp [j] at different ⊢
+          omega
+        have zero := first.2.2.2.2.2 j (by dsimp [j] <;> omega) later
+        have gout : carry g (j + 1) = 1 := by omega
+        omega
+    · intro different
+      have original := first.1
+      dsimp [j] at different
+      omega
+  exact ⟨retained, cap, rcolumn, immediate, restriction⟩
+
+#print axioms ThreeLowExitState
+#print axioms ThreeLowFollowingData
+#print axioms three_low_following_return
+end Direct196Nongrowth.TwoEntryTenOneThreeReturnCore

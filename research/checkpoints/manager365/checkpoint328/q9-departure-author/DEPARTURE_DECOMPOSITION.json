@@ -1,0 +1,172 @@
+{
+  "schema": "p196.392.u17-phase-departure-decomposition.v1",
+  "status": "SOURCE_ANALYSIS_AND_ONE_SELECTED_PROOF_OBLIGATION_UNCOMPILED",
+  "parent": {
+    "source": {
+      "bytes": 30726,
+      "sha256": "bab092a621cffa7a0c7e2dbae27d451ae7227ad65cd4a01f1de836aa76d2af64",
+      "git_blob": "3adebf78f8b607654fe9d502e7ec8150b0519888"
+    },
+    "complete": {
+      "bytes": 1774312,
+      "sha256": "da6febb046159d310a899132ef4687edfec30f2754053c23cbd73cf72938761a",
+      "git_blob": "a60d2a7a7825142790f5cd46cde50ac4ca101357"
+    },
+    "receipt": {
+      "bytes": 11710,
+      "sha256": "57419490d85a19cfde5eb6efb5bae1b1495f439c8f83b6a02af965cda6b7872b",
+      "git_blob": "bbc8e1506f42395c2b8991736154b72086c137f9"
+    },
+    "independent_review": "PENDING_295"
+  },
+  "notation": {
+    "alpha": "carry row index",
+    "beta": "carry row (width - index)",
+    "departure": "s = i + 2 * count, with the SAME TenPhaseWalk and supplied low exit j",
+    "previous": "s - 1 is the last TenPhaseMiddleAt, Q = 8 or 17; H/P outgoing ordinary/reflected ports are 0/1",
+    "port_rule": "All named ports are the original carry applications. No independent bounded copies are supplied."
+  },
+  "shared_contracts": [
+    {
+      "name": "ten_phase_to_existing_exit",
+      "input": "CHILD",
+      "source": {
+        "bytes": 30726,
+        "sha256": "bab092a621cffa7a0c7e2dbae27d451ae7227ad65cd4a01f1de836aa76d2af64",
+        "git_blob": "3adebf78f8b607654fe9d502e7ec8150b0519888"
+      },
+      "declaration": "theorem ten_phase_to_existing_exit\n    (W P : Nat) (q h p g u v : Nat → Nat) (i j m n : Nat)\n    (ctx : SameGrowingCoupledContext W P q h p g)\n    (hu : Admissible W u) (hv : Admissible W v)\n    (cu : carry u W = 0) (cv : carry v W = 0)\n    (uv : ∀ s, s < W → nextColumns u W s = v s)\n    (vq : ∀ s, s < W → nextColumns v W s = q s)\n    (later : i < j) (room : j < W)\n    (start : TenCarryPhaseAt W P q h p g u v i m n)\n    (exited : GrowingCoupledLowExit W P q h p g j)\n    (before : ∀ s, i ≤ s → s < j → GrowingCoupledNineAt W P q h p g s) :\n    TenCarryPhaseAt W P q h p g u v i m n ∧\n    TenPhaseExitData W P q h p g u v i j := by\n  classical\n  have lowExit : g j ≤ 4 := exited.1.1.1\n  have startTen : q i = 10 := start.2.2.2.2.2.1\n  have firstStep := ten_phase_transport W P q h p g u v i m n\n    ctx hu hv cu cv uv vq (by omega) start\n  have nextNine : g (i + 1) = 9 := firstStep.2.1.2.2.1.2.2.1.1\n  have gap : i + 2 ≤ j := by\n    apply Classical.byContradiction\n    intro tooClose\n    have same : j = i + 1 := by omega\n    rw [same] at lowExit\n    omega\n  have departure : ∃ count, 0 < count ∧ i + 2 * count ≤ j ∧\n      q (i + 2 * count) ≠ 10 := by\n    apply Classical.byContradiction\n    intro absent\n    let last := (j - i) / 2\n    have division : i + 2 * last ≤ j ∧ j ≤ i + 2 * last + 1 := by\n      dsimp [last]\n      omega\n    have tens : ∀ t, t ≤ last → q (i + 2 * t) = 10 := by\n      intro t ht\n      by_cases zero : t = 0\n      · simpa only [zero, Nat.mul_zero, Nat.add_zero] using startTen\n      · apply Classical.byContradiction\n        intro different\n        apply absent\n        exact ⟨t, by omega, by omega, different⟩\n    obtain ⟨lm, ln, lastState⟩ :=\n      phase_reaches W P q h p g u v i last m n ctx hu hv cu cv uv vq\n        start (by omega) tens\n    have ends : j = i + 2 * last ∨ j = i + 2 * last + 1 := by omega\n    rcases ends with current | following\n    · have nine : g (i + 2 * last) = 9 := lastState.2.2.1.2.2.1.1\n      rw [current] at lowExit\n      omega\n    · have step := ten_phase_transport W P q h p g u v\n        (i + 2 * last) lm ln ctx hu hv cu cv uv vq (by omega) lastState\n      have nine : g (i + 2 * last + 1) = 9 := step.2.1.2.2.1.2.2.1.1\n      rw [following] at lowExit\n      omega\n  obtain ⟨count, selected, minimal⟩ :=\n    least_existing_nat\n      (fun count => 0 < count ∧ i + 2 * count ≤ j ∧\n        q (i + 2 * count) ≠ 10) departure\n  have earlierTen : ∀ t, t < count → q (i + 2 * t) = 10 := by\n    intro t ht\n    by_cases zero : t = 0\n    · simpa only [zero, Nat.mul_zero, Nat.add_zero] using startTen\n    · apply Classical.byContradiction\n      intro different\n      have candidate : 0 < t ∧ i + 2 * t ≤ j ∧ q (i + 2 * t) ≠ 10 :=\n        ⟨by omega, by omega, different⟩\n      exact minimal t ht candidate\n  have walk : TenPhaseWalk W P q h p g u v i count := by\n    intro t ht\n    obtain ⟨tm, tn, state⟩ :=\n      phase_reaches W P q h p g u v i t m n ctx hu hv cu cv uv vq\n        start (by omega) (fun s hs => earlierTen s (by omega))\n    have step := ten_phase_transport W P q h p g u v\n      (i + 2 * t) tm tn ctx hu hv cu cv uv vq (by omega) state\n    refine ⟨tm, tn, state, step.2.1, ?_⟩\n    intro nextBefore\n    have returned := ten_phase_return W P q h p g u v\n      (i + 2 * t) tm tn ctx hu hv cu cv uv vq (by omega) step.2.1\n    have index : i + 2 * t + 2 = i + 2 * (t + 1) := by omega\n    have ten : q (i + 2 * t + 2) = 10 := by\n      rw [index]\n      exact earlierTen (t + 1) nextBefore\n    simpa only [index] using returned.2.1 ten\n  refine ⟨start, exited, before, count, selected.1, selected.2.1,\n    selected.2.2, walk, ?_⟩\n  by_cases atExit : i + 2 * count = j\n  · exact Or.inl ⟨atExit, exited⟩\n  · have interior : i + 2 * count < j := by omega\n    have band := before (i + 2 * count) (by omega) interior\n    obtain ⟨tm, tn, _state, middle, _next⟩ := walk (count - 1) (by omega)\n    have returned := ten_phase_return W P q h p g u v\n      (i + 2 * (count - 1)) tm tn ctx hu hv cu cv uv vq (by omega) middle\n    have index : i + 2 * (count - 1) + 2 = i + 2 * count := by omega\n    have physicalBand : NineBandAt P g (i + 2 * (count - 1) + 2) := by\n      rw [index]\n      exact band.1.1\n    have domain := returned.2.2 physicalBand\n    rw [index] at domain\n    exact Or.inr ⟨interior, band, by omega⟩"
+    },
+    {
+      "name": "ten_phase_return",
+      "input": "CHILD",
+      "source": {
+        "bytes": 30726,
+        "sha256": "bab092a621cffa7a0c7e2dbae27d451ae7227ad65cd4a01f1de836aa76d2af64",
+        "git_blob": "3adebf78f8b607654fe9d502e7ec8150b0519888"
+      },
+      "declaration": "theorem ten_phase_return\n    (W P : Nat) (q h p g u v : Nat → Nat) (i m n : Nat)\n    (ctx : SameGrowingCoupledContext W P q h p g)\n    (hu : Admissible W u) (hv : Admissible W v)\n    (cu : carry u W = 0) (cv : carry v W = 0)\n    (uv : ∀ j, j < W → nextColumns u W j = v j)\n    (vq : ∀ j, j < W → nextColumns v W j = q j)\n    (hi : i + 2 < W)\n    (middle : TenPhaseMiddleAt W P q h p g u v (i + 1) m n) :\n    TenPhaseMiddleAt W P q h p g u v (i + 1) m n ∧\n    (q (i + 2) = 10 →\n      TenPhaseReturnAt W P q h p g u v (i + 2) m n) ∧\n    (NineBandAt P g (i + 2) →\n      q (i + 2) = 1 ∨ q (i + 2) = 6 ∨ q (i + 2) = 9 ∨\n        q (i + 2) = 10 ∨ q (i + 2) = 15 ∨ q (i + 2) = 18) := by\n  have retained := middle\n  rcases middle with ⟨mb, nb, flat, _growing, ul, vl, alternatives⟩\n  rcases flat with ⟨_h9, _p9, band, hl, hb, pl, pb⟩\n  let j := i + 2\n  have hj : j < W := hi\n  have hj0 : 0 < j := by dsimp [j]; omega\n  have previous : j - 1 = i + 1 := by dsimp [j]; omega\n  have twice : i + 1 + 1 = j := by dsimp [j]; omega\n  rw [twice] at ul vl hl hb pl pb alternatives\n  have width := ctx.1\n  have aq := ctx.2.1\n  have qend := ctx.2.2.1\n  have qh := ctx.2.2.2.1\n  have hpCtx := ctx.2.2.2.2\n  rcases hpCtx with ⟨ah, ap, ag, hend, pend, gend, hp, pg, guard⟩\n  have phase :\n      (q (i + 1) = 8 ∧ carry q j = 0 ∧ carry q (W - (i + 1)) = 0) ∨\n      (q (i + 1) = 17 ∧ carry q j = 1 ∧ carry q (W - (i + 1)) = 1) := by\n    rcases alternatives with ⟨q8, _v, _u, _ub, _vb, ql, qb⟩ |\n      ⟨q17, _v, _u, _ub, _vb, ql, qb⟩\n    · exact Or.inl ⟨q8, ql, qb⟩\n    · exact Or.inr ⟨q17, ql, qb⟩\n  have uc := actual_ng_cell W u j hu cu hj\n  rw [uv j hj, ul] at uc\n  have vc := actual_ng_cell W v j hv cv hj\n  rw [vq j hj, vl] at vc\n  have qc := actual_growing_cell W q j aq qend hj0 hj\n  rw [qh j (by omega), previous] at qc\n  have hc := actual_ng_cell P h j ah hend (by omega)\n  rw [hp j (by omega), hl, hb] at hc\n  have pc := actual_ng_cell P p j ap pend (by omega)\n  rw [pg j (by omega), pl, pb] at pc\n  refine ⟨retained, ?_, ?_⟩\n  · intro q10\n    change q j = 10 at q10\n    rw [q10] at qc vc\n    obtain ⟨h9, p9, g9, ql1, qb1, hlNext, hbNext, plNext, pbNext⟩ :=\n      returning_ten_flat (q (i + 1)) (carry q j) (carry q (W - (i + 1)))\n        (h j) (p j) (g j) (carry q (j + 1))\n        (carry q (W - j)) (carry q (W - (j + 1)))\n        (carry h (j + 1)) (carry h (P - (j + 1)))\n        (carry p (j + 1)) (carry p (P - (j + 1))) phase qc hc pc\n    have um : carry u (W - j) ≤ 1 :=\n      carry_bounded u W hu.2.2.1 (W - j) (by omega)\n    have vn : carry v (W - j) ≤ 1 :=\n      carry_bounded v W hv.2.2.1 (W - j) (by omega)\n    obtain ⟨uval, vval, ulNext, ubNext, vlNext, vbNext⟩ :=\n      phase_uv_return (u j) (v j) (carry u (W - j)) (carry v (W - j))\n        (carry u (j + 1)) (carry u (W - (j + 1)))\n        (carry v (j + 1)) (carry v (W - (j + 1))) um vn uc vc\n    have following := nine_band_step P g (i + 1) ag gend guard (by omega) band\n    rw [twice] at following\n    have nextBand : NineBandAt P g j := by\n      rcases following with nine | low\n      · exact nine\n      · have small := low.1\n        omega\n    have nextFlat : FlatNineAt P h p g j :=\n      ⟨h9, p9, nextBand, hlNext, hbNext, plNext, pbNext⟩\n    have nextState :\n        TenCarryPhaseAt W P q h p g u v j\n          (carry u (W - j)) (carry v (W - j)) :=\n      ⟨um, vn, nextFlat, uval, vval, q10, ulNext, ubNext,\n        vlNext, vbNext, ql1, qb1⟩\n    rcases alternatives with ⟨q8, _v, _u, ubval, vbval, _ql, _qb⟩ |\n      ⟨q17, _v, _u, ubval, vbval, _ql, _qb⟩\n    · rw [ubval, vbval] at nextState\n      exact Or.inl ⟨by simpa only [previous] using q8, nextState⟩\n    · have vbval' : carry v (W - j) = 1 - n := by omega\n      rw [ubval, vbval'] at nextState\n      exact Or.inr ⟨by simpa only [previous] using q17, nextState⟩\n  · intro nextBand\n    have g9 : g j = 9 := nextBand.1\n    rw [g9] at pc\n    exact continued_q_domain (q j) (q (i + 1))\n      (carry q j) (carry q (W - (i + 1))) (h j) (p j)\n      (carry q (j + 1)) (carry q (W - j)) (carry q (W - (j + 1)))\n      (carry h (j + 1)) (carry h (P - (j + 1)))\n      (carry p (j + 1)) (carry p (P - (j + 1))) phase qc hc pc"
+    },
+    {
+      "name": "growing_low_exit",
+      "input": "GROWING",
+      "source": {
+        "bytes": 9046,
+        "sha256": "2af89a616dacb5c357e79058aece801e5df3a1a6137b0f31eb6ec349ab366c55",
+        "git_blob": "983beb610cb2cf73967c15a1d8b698d3b0b2e9ed"
+      },
+      "declaration": "theorem growing_low_exit\n    (W P : Nat) (q h p g : Nat → Nat) (i : Nat)\n    (ctx : SameGrowingCoupledContext W P q h p g)\n    (hi0 : 0 < i) (hi : i < W)\n    (old : CoupledLowExit P h p g i) :\n    GrowingCoupledLowExit W P q h p g i := by\n  have tr := same_growing_adjacent_transition W P q h p g i ctx hi0 hi\n  have eq := tr.2.2\n  have oldctx := ctx.2.2.2.2\n  have width := ctx.1\n  have hah := oldctx.1\n  have hap := oldctx.2.1\n  have hout := carry_bounded h P hah.2.2.1 (i + 1) (by omega)\n  have pout := carry_bounded p P hap.2.2.1 (i + 1) (by omega)\n  have glow : g i ≤ 4 := old.1.1\n  have psame := old.2.2.1\n  have ports := old.2.1\n  rcases ports with ⟨_hl, _hb, _pl, _pb, _hL, _hB, _pL, _pB, he, pe⟩\n  refine ⟨old, tr, ?_⟩\n  rcases old.2.2.2 with same | special\n  · apply Or.inl\n    exact ⟨same, by omega, by omega, by omega⟩\n  · rcases special with ⟨h9, p9, g0, hin, pl1, pb1, gap⟩\n    have haq := ctx.2.1\n    have qleft := carry_bounded q W haq.2.2.1 (i + 1) (by omega)\n    have qright := carry_bounded q W haq.2.2.1 (W - i + 1) (by omega)\n    have packed : q i + q (i - 1) + carry q i + carry q (W - i) =\n        9 + 10 * (carry q (i + 1) + carry q (W - i + 1)) := by omega\n    have modes : carry q (i + 1) + carry q (W - i + 1) = 0 ∨\n        carry q (i + 1) + carry q (W - i + 1) = 1 ∨\n        carry q (i + 1) + carry q (W - i + 1) = 2 := by omega\n    have family : q i + q (i - 1) + carry q i + carry q (W - i) = 9 ∨\n        q i + q (i - 1) + carry q i + carry q (W - i) = 19 ∨\n        q i + q (i - 1) + carry q i + carry q (W - i) = 29 := by\n      rcases modes with mode | mode | mode <;> omega\n    exact Or.inr ⟨h9, p9, g0, hin, pl1, pb1, gap, packed, family⟩\n\n/-- Enrich the existing result at its SAME first offset. No new first\nexit or predecessor is selected, and every prior coupled state remains. -/"
+    },
+    {
+      "name": "nine_band_step",
+      "input": "UNIFORM",
+      "source": {
+        "bytes": 10635,
+        "sha256": "d09890762b511413b01a8e6ca9007e35cd6e6f11b703e80c60a75036f21776cd",
+        "git_blob": "d3cfb322fc6b8c65551012d1b9de3c2967edb4eb"
+      },
+      "declaration": "theorem nine_band_step\n    (P : Nat) (g : Nat → Nat) (i : Nat)\n    (ha : Admissible P g) (hout : carry g P = 1)\n    (hguard : Direct196History100.SourceGuard g P)\n    (hi : i + 1 < P) (hband : NineBandAt P g i) :\n    NineBandAt P g (i + 1) ∨ NineLowExit P g (i + 1) := by\n  let R := nextColumns g P\n  rcases hband with ⟨hg9, _hR9, hglow, hgback, hRlow, hRback⟩\n  change carry R (i + 1) = 0 at hRlow\n  change carry R (P - i) = 1 at hRback\n  have hR : Admissible (P + 1) R := by\n    have h := NormalizationBridge.admissible_next g P ha\n    simpa only [nextWidth, hout, Nat.one_ne_zero, if_false] using h\n  have idx0 : P - (i + 1) = P - 1 - i := by omega\n  have idx1 : P - (i + 1) + 1 = P - i := by omega\n  have idx2 : P + 1 - (i + 1) = P - i := by omega\n  have idx3 : P + 1 - 1 - (i + 1) = P - (i + 1) := by omega\n  have idx4 : i + 1 - 1 = i := by omega\n  have oldback : carry g (P - i) = 0 := by\n    have tr := folded_carry_transition g P i (by omega) ha.2.2.2.1\n    rw [hg9, hgback] at tr\n    exact tr.2\n  have tr := folded_carry_transition g P (i + 1) (by omega) ha.2.2.2.1\n  have gback : 0 = (g (i + 1) + carry g (P - 1 - (i + 1))) / 10 := by\n    simpa only [idx0, hgback] using tr.2\n  have glow : carry g (i + 1 + 1) = (g (i + 1) + 1) / 10 := by\n    simpa only [hglow] using tr.1\n  have geq := next_column_overflow_interior g P (i + 1) (by omega)\n    (by omega) ha.2.2.2.1 hout\n  change R (i + 1) + 10 * (carry g (i + 1 + 1) + carry g (P - (i + 1) + 1)) =\n    g (i + 1) + g (i + 1 - 1) + carry g (i + 1) + carry g (P - (i + 1)) at geq\n  rw [idx1, idx0, idx4, hg9, hglow, hgback, oldback, glow] at geq\n  have equation : R (i + 1) + 10 * ((g (i + 1) + 1) / 10) =\n      g (i + 1) + 10 := by\n    simpa only [Nat.add_zero, Nat.add_assoc] using geq\n  have trR := folded_carry_transition R (P + 1) (i + 1) (by omega) hR.2.2.2.1\n  have Rback : 1 = (R (i + 1) + carry R (P - (i + 1))) / 10 := by\n    simpa only [idx2, idx3, hRback] using trR.2\n  have Rlow : carry R (i + 1 + 1) = (R (i + 1) + 0) / 10 := by\n    simpa only [hRlow] using trR.1\n  have guard := hguard (i + 1) (by omega)\n  rw [Direct196History100.sourceCoefficient_eq_next g P (i + 1)\n    ha.1 (by omega) ha.2.2.2.1 hout] at guard\n  change LowGuard (R (i + 1)) (carry R (i + 1))\n    (carry R (P - (i + 1))) at guard\n  have guard0 : LowGuard (R (i + 1)) 0 (carry R (P - (i + 1))) := by\n    simpa only [hRlow] using guard\n  have ga := carry_bounded g P ha.2.2.1 (P - 1 - (i + 1)) (by omega)\n  have Rb := carry_bounded R (P + 1) hR.2.2.1 (P - (i + 1)) (by omega)\n  have result := scalar_nine_step (g (i + 1))\n    (carry g (P - 1 - (i + 1))) (carry R (P - (i + 1))) (R (i + 1))\n    ga Rb gback equation Rback guard0\n  rcases result with hnine | hlow\n  · rcases hnine with ⟨hg, hr, hgin, hRin⟩\n    refine Or.inl ⟨hg, hr, ?_, hgin, ?_, hRin⟩\n    · rw [glow, hg]\n    · rw [Rlow, hr]\n  · rcases hlow with ⟨hg, hr⟩\n    refine Or.inr ⟨hg, hr, hglow, ?_, ?_, hRlow, ?_, ?_, ga, Rb, guard⟩\n    · rw [glow]\n      omega\n    · simpa only [idx0] using hgback\n    · rw [Rlow, hr]\n      omega\n    · simpa only [idx2] using hRback\n\n/-- Under the same start state, the next coefficient exactly distinguishes\ncontinuation from low exit; neither outcome is asserted to occur freely. -/"
+    },
+    {
+      "name": "nine_state_not_at_center",
+      "input": "UNIFORM",
+      "source": {
+        "bytes": 10635,
+        "sha256": "d09890762b511413b01a8e6ca9007e35cd6e6f11b703e80c60a75036f21776cd",
+        "git_blob": "d3cfb322fc6b8c65551012d1b9de3c2967edb4eb"
+      },
+      "declaration": "theorem nine_state_not_at_center\n    (P : Nat) (g : Nat → Nat) (i : Nat)\n    (hcenter : P = 2 * i + 1 ∨ P = 2 * i + 2)\n    (hstate : NineBandAt P g i) : False := by\n  rcases hstate with ⟨_hg9, _hR9, hglow, hgback, hRlow, hRback⟩\n  rcases hcenter with odd | even\n  · have idx : P - i = i + 1 := by omega\n    rw [idx] at hRback\n    omega\n  · have idx : P - 1 - i = i + 1 := by omega\n    rw [idx] at hgback\n    omega\n\n/-- A start on the low side must reach a first low exit by the middle.\nThis conclusion retains the exit instead of treating it as impossible. -/"
+    }
+  ],
+  "ranking": [
+    {
+      "rank": 1,
+      "q": 9,
+      "existing": "The SAME context, middle, nine_band_step domain, and supplied exit suffice for the proposed two-column deduction.",
+      "mathematical_candidate": "Q=9 forces the preceding middle Q=8, departure H=17/P=14/G=9, alphaQ(s+1)=betaQ(s)=betaQ(s+1)=0, H outgoing 1/0 and P outgoing 1/1. At s+1, the genuine growing Q map with previous 9 and ordinary/reflected outer inlets 0/0, plus H reflected inlet 0, forces Q=0/H=9; the H/P maps force P=9/G=0.",
+      "selected_obligation": "Prove these identities with the genuine maps; derive s<j from G(s)=9, then s+1<=j<W before using the next interior map. The supplied before record must force j=s+1. Preserve the existing exit object and all parent fields.",
+      "status": "SELECTED_FOR_FORMALIZATION_NOT_YET_A_LEAN_RESULT"
+    },
+    {
+      "rank": 2,
+      "q": 18,
+      "existing": "The parent private eighteen_following_small and following_zero_exit cover the relevant next scalar equations once their genuine ports are supplied.",
+      "missing": "A variable-cut SAME middle/departure port adapter and existing-exit equality are not yet public. Do not reuse the fixed-index conclusion or choose a return independently.",
+      "status": "UNFORMALIZED_COMPOSITION_OBLIGATION"
+    },
+    {
+      "rank": 3,
+      "q": 15,
+      "existing": "The parent private fifteen_following_nine proves that a continued G-nine column after previous Q=15 with its exact H/P inlets has H=14/P=9 and next Q in {8,17}.",
+      "missing": "Outgoing H ordinary inlet is 1, so this is not FlatNineAt and cannot be fed back to TenCarryPhaseAt. The next U/V correlations and changed H carry phase must be retained before any recurrence is stated.",
+      "status": "NO_CLOSED_RETURN_TO_THE_CURRENT_FOUR_PHASES"
+    },
+    {
+      "rank": 4,
+      "q": 6,
+      "existing": "The shared domain covers Q=6 and the actual maps remain available; H/P values at departure are 14/9.",
+      "missing": "The next growing Q cell uses previous 6 with Q ordinary/reflected-outer inlets 0/0, while H ordinary/reflected inlets are 1/1. The Q=15 private lemma has different Q inlets and is not a matching call.",
+      "status": "EXACT_NEXT_PHASE_PORT_RELATION_NOT_YET_SUPPLIED"
+    },
+    {
+      "rank": 5,
+      "q": 1,
+      "existing": "The departure has H=P=G=9 and H/P outgoing ports 0/1, but Q ordinary/reflected inlets change to 0/0.",
+      "missing": "The preceding U/V middle supplies the true reflected inlets; the next return requires the corresponding distinct U/V phase. It cannot be relabelled as Q=10 or as either old TwoTenAt successor.",
+      "status": "NO_CLOSED_RETURN_TO_THE_CURRENT_FOUR_PHASES"
+    }
+  ],
+  "reused_private_evidence": [
+    {
+      "name": "eighteen_following_small",
+      "input": "PARENT",
+      "source": {
+        "bytes": 42625,
+        "sha256": "0c77d29c92720d050d87feafac89d748be9cebeeeb9ed50e8c496a1bca7fe090",
+        "git_blob": "75ed7977bdfab85596eac6eb4a307aa35d8e1158"
+      },
+      "declaration": "private theorem eighteen_following_small\n    (x h lo back inner : Nat)\n    (cell : GCell x 18 h 1 1 lo back inner) (small : h ≤ 9) :\n    h = 8 ∨ h = 9 := by\n  rcases cell with ⟨_xb, _, _, lob, bb, ib, low, reflected, eq⟩\n  by_cases lower : x ≤ 8\n  · have zero : lo = 0 := by omega\n    have backZero : back = 0 := by omega\n    exact Or.inr (by omega)\n  · have one : lo = 1 := by omega\n    have xNine : x = 9 := by\n      apply Classical.byContradiction\n      intro ne\n      have ten : 10 ≤ x := by omega\n      have backOne : back = 1 := by omega\n      omega\n    omega"
+    },
+    {
+      "name": "following_zero_exit",
+      "input": "PARENT",
+      "source": {
+        "bytes": 42625,
+        "sha256": "0c77d29c92720d050d87feafac89d748be9cebeeeb9ed50e8c496a1bca7fe090",
+        "git_blob": "75ed7977bdfab85596eac6eb4a307aa35d8e1158"
+      },
+      "declaration": "private theorem following_zero_exit\n    (h p g hl hb pl pb : Nat)\n    (hCases : h = 8 ∨ h = 9)\n    (hCell : Cell h p 1 0 hl hb)\n    (pCell : Cell p g 1 1 pl pb)\n    (domain : g = 9 ∨ g ≤ 4) :\n    h = 9 ∧ p = 9 ∧ g = 0 ∧ hl = 1 ∧ hb = 0 ∧ pl = 1 ∧ pb = 1 := by\n  rcases hCell with ⟨_hb, _, _, hlb, hbb, hLow, hBack, hEq⟩\n  rcases pCell with ⟨_pb, _, _, plb, pbb, pLow, pBack, pEq⟩\n  rcases hCases with eight | nine\n  · have hlZero : hl = 0 := by omega\n    have pRange : 17 ≤ p ∧ p ≤ 18 := by omega\n    have plOne : pl = 1 := by omega\n    rcases domain with gNine | gLow <;> omega\n  · have hlOne : hl = 1 := by omega\n    have hbZero : hb = 0 := by omega\n    have pNine : p = 9 := by omega\n    have plOne : pl = 1 := by omega\n    have pbOne : pb = 1 := by omega\n    exact ⟨nine, pNine, by omega, hlOne, hbZero, plOne, pbOne⟩"
+    },
+    {
+      "name": "fifteen_following_nine",
+      "input": "PARENT",
+      "source": {
+        "bytes": 42625,
+        "sha256": "0c77d29c92720d050d87feafac89d748be9cebeeeb9ed50e8c496a1bca7fe090",
+        "git_blob": "75ed7977bdfab85596eac6eb4a307aa35d8e1158"
+      },
+      "declaration": "private theorem fifteen_following_nine\n    (q h p ql qb qi hl hb pl pb : Nat)\n    (qc : GCell q 15 h 1 1 ql qb qi)\n    (hc : Cell h p 1 1 hl hb)\n    (pc : Cell p 9 0 1 pl pb) :\n    h = 14 ∧ p = 9 ∧ (q = 8 ∨ q = 17) := by\n  rcases qc with ⟨qBound, _, _, qlb, qbb, qib, qLow, qBack, qEq⟩\n  rcases hc with ⟨hBound, _, _, hlb, hbb, hLow, hBack, hEq⟩\n  rcases pc with ⟨pBound, _, _, plb, pbb, pLow, pBack, pEq⟩\n  have hUpper : h ≤ 15 := by\n    by_cases small : q ≤ 8\n    · have zero : ql = 0 := by omega\n      omega\n    · have one : ql = 1 := by omega\n      omega\n  have pCases : p = 9 ∨ p = 14 := by\n    by_cases small : p ≤ 9\n    · have zero : pl = 0 := by omega\n      exact Or.inl (by omega)\n    · have one : pl = 1 := by omega\n      exact Or.inr (by omega)\n  have pNine : p = 9 := by\n    rcases pCases with nine | fourteen\n    · exact nine\n    · have hLower : 9 ≤ h := by omega\n      have hlOne : hl = 1 := by omega\n      omega\n  have hLower : 9 ≤ h := by omega\n  have hlOne : hl = 1 := by omega\n  have hFourteen : h = 14 := by omega\n  refine ⟨hFourteen, pNine, ?_⟩\n  by_cases small : q ≤ 8\n  · have zero : ql = 0 := by omega\n    have backZero : qb = 0 := by omega\n    exact Or.inl (by omega)\n  · have one : ql = 1 := by omega\n    have ten : 10 ≤ q := by\n      apply Classical.byContradiction\n      intro h\n      have nine : q = 9 := by omega\n      omega\n    have backOne : qb = 1 := by omega\n    exact Or.inr (by omega)"
+    }
+  ],
+  "scope": {
+    "one_critical_transition_selected": 9,
+    "parallel_prefix_searches": 0,
+    "other_departures_preserved": true,
+    "old_A6_15_Q7_15_families_preserved": true,
+    "uniform_k_bound": false,
+    "whole_arm_exclusion": false,
+    "new_first_exit_or_return": false,
+    "new_actual_wrapper": false,
+    "actual_cycle_or_fixture": false
+  },
+  "history": {
+    "initial_publication_call": "ABORTED_BEFORE_DISPATCH_NO_RESULT"
+  },
+  "execution": {
+    "lean": 0,
+    "host": 0,
+    "provider": 0,
+    "ref": 0,
+    "enumeration": 0
+  }
+}
