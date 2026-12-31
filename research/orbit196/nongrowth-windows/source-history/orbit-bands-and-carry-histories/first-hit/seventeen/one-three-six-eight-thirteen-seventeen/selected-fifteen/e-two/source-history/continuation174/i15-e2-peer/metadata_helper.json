@@ -1,0 +1,79 @@
+{
+  "schema": "p196.cap-i15-etwo-independent-helper.v1",
+  "functions": {
+    "text_identity": "function identity(text) {\n const utf8=s=>{const t=unescape(encodeURIComponent(s)),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a;};\n const rotl=(x,n)=>(x<<n)|(x>>>(32-n));\n const rotr=(x,n)=>(x>>>n)|(x<<(32-n));\n const hex=a=>a.map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n function padded(bytes){const a=new Uint8Array(Math.ceil((bytes.length+9)/64)*64),bits=bytes.length*8;a.set(bytes);a[bytes.length]=128;for(let i=7;i>=0;i--)a[a.length-1-i]=Math.floor(bits/2**(i*8))&255;return a;} function joinBytes(a,b){const r=new Uint8Array(a.length+b.length);r.set(a);r.set(b,a.length);return r;}\n function sha1(bytes){const a=padded(bytes),h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0],w=new Array(80);\n for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+i*4]<<24)|(a[o+i*4+1]<<16)|(a[o+i*4+2]<<8)|a[o+i*4+3];for(let i=16;i<80;i++)w[i]=rotl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [A,B,C,D,E]=h;for(let i=0;i<80;i++){const f=i<20?(B&C)|(~B&D):i<40?B^C^D:i<60?(B&C)|(B&D)|(C&D):B^C^D;const k=i<20?0x5a827999:i<40?0x6ed9eba1:i<60?0x8f1bbcdc:0xca62c1d6;const t=(rotl(A,5)+f+E+k+w[i])|0;E=D;D=C;C=rotl(B,30);B=A;A=t;}[A,B,C,D,E].forEach((x,i)=>h[i]=(h[i]+x)|0);}return hex(h);}\n function sha256(bytes){const a=padded(bytes),h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2],w=new Array(64);\n for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+i*4]<<24)|(a[o+i*4+1]<<16)|(a[o+i*4+2]<<8)|a[o+i*4+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rotr(x,7)^rotr(x,18)^(x>>>3))+w[i-7]+(rotr(y,17)^rotr(y,19)^(y>>>10)))|0;}let [A,B,C,D,E,F,G,H]=h;for(let i=0;i<64;i++){const t1=(H+(rotr(E,6)^rotr(E,11)^rotr(E,25))+((E&F)^(~E&G))+k[i]+w[i])|0;const t2=((rotr(A,2)^rotr(A,13)^rotr(A,22))+((A&B)^(A&C)^(B&C)))|0;H=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0;}[A,B,C,D,E,F,G,H].forEach((x,i)=>h[i]=(h[i]+x)|0);}return hex(h);}\n const bytes=utf8(text);return {blob:sha1(joinBytes(utf8(\"blob \"+bytes.length+\"\\0\"),bytes)),sha256:sha256(bytes),bytes:bytes.length};\n}",
+    "declarations": "function declarations(raw){\n const hits=[...raw.matchAll(/^(private )?(noncomputable )?(def|inductive|structure|theorem)\\s+([A-Za-z0-9_]+)/gm)];\n const boundary=[...raw.matchAll(/^(?:#print axioms|end )/gm)].map(m=>m.index);\n return hits.map((m,i)=>{const start=m.index;let end=hits[i+1]?.index??raw.length;for(const p of boundary)if(p>start&&p<end)end=p;const complete_text=raw.slice(start,end).trimEnd();end=start+complete_text.length;let cut;\n if(m[3]===\"structure\")cut=complete_text.indexOf(\" where\");\n else if(m[3]===\"inductive\")cut=complete_text.indexOf(\"\\n  |\");\n else cut=complete_text.indexOf(\":=\");\n const header=(cut<0?complete_text:complete_text.slice(0,cut)).trimEnd();\n return{name:m[4],kind:m[3],visibility:m[1]?\"private\":\"public\",start,end,line:raw.slice(0,start).split(\"\\n\").length,header,header_pin:H(header),complete_text,complete_pin:H(complete_text)};\n });\n}",
+    "check": "function(I,H,E){\n const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(id,ok,detail)=>checks.push({id,status:ok?\"PASS\":\"FAIL\",detail});\n const C=I.contract.obj,T=I.targets.obj,S=I.scalar_targets.obj,B=I.basis.obj;\n ck(\"contract-identity\",eq(H(I.contract.raw),I.contract.pin),\"Complete four-source contract\");\n ck(\"target-plans\",eq(H(I.targets.raw),I.targets.pin)&&eq(H(I.scalar_targets.raw),I.scalar_targets.pin)&&eq(T.source_api_contract,I.contract.pin)&&eq(S.source_api_contract,I.contract.pin)&&eq(S.targets,T.targets.slice(0,2)),\"Complete ordered plan and independent first-two selection\");\n ck(\"basis\",eq(H(I.basis.raw),I.basis.pin)&&eq(C.accepted_basis,I.basis.pin)&&B.length===625,\"Current accepted105 authority, no provider proof operation\");\n const bm=new Map(B.map(x=>[x.module,x])),pm=new Map(C.pending_dependencies.map(x=>[x.module,x])),all=new Map([...bm,...pm]);\n const metadata=I.providers.obj;\n ck(\"provider-manifests\",eq(H(I.providers.raw),C.existing_accepted_provider_metadata)&&eq(H(I.scalar_providers.raw),C.scalar_provider_metadata)&&eq(H(I.coupling_providers.raw),C.coupling_provider_metadata),\"Exact provider descriptors; no transport decoding\");\n for(const p of metadata.parents){const r=bm.get(p.module);ck(\"accepted:\"+p.module,!!r&&eq(p.source,r.source)&&eq(p.object,r.object)&&eq(p.imports,r.imports)&&eq(p.locators,r.locators),\"Exact accepted source/object/import/locator fields\");}\n ck(\"provider-partitions\",metadata.parents.length===125&&I.scalar_providers.obj.parents.length===1&&I.scalar_providers.obj.pending_parents.length===0&&I.coupling_providers.obj.parents.length===89&&I.coupling_providers.obj.pending_parents.length===1&&I.scalar_providers.obj.parents.concat(I.coupling_providers.obj.parents).every(p=>metadata.parents.some(r=>eq(p,r))),\"Standalone scalar versus conditional map-coupling frontier preserved\");\n ck(\"parent-overlay\",eq(H(JSON.stringify(C.complete_current_parent_overlay,null,2)+\"\\n\"),C.current_parent_overlay)&&eq(C.complete_current_parent_overlay.current_i15_parent,pm.get(\"P196.Actual196FirstGrowingFifteenTwoMapCoupling\").source),\"Exact current measured-parent overlay\");\n for(const p of C.pending_dependencies){\n  const old=I.closed_parent_sources[p.module];\n  ck(\"pending-parent:\"+p.module,!!old&&eq(H(p.complete_source),p.source)&&p.complete_source===old.raw&&!bm.has(p.module)&&eq(p.independent_source_peer,I.parent_peer),\"Same three source-qualified pending parents; no acceptance inferred from ongoing106\");\n }\n ck(\"counts\",C.sources.length===4&&C.sources.reduce((n,s)=>n+s.declarations.length,0)===56&&T.targets.length===4&&T.targets.reduce((n,t)=>n+t.endpoints.length,0)===10&&eq(T.ordered_modules,C.sources.map(s=>s.module)),\"Four sources /56 complete declarations /10 exports\");\n const parsedSources=new Map();\n for(let n=0;n<C.sources.length;n++){\n  const s=C.sources[n],t=T.targets[n],parsed=E(s.complete_source);parsedSources.set(s.module,parsed);\n  ck(\"source:\"+s.module,eq(H(s.complete_source),s.source)&&eq(s.source,t.source)&&eq(s.imports,[...s.complete_source.matchAll(/^import\\s+(\\S+)\\s*$/gm)].map(m=>m[1]))&&eq(s.imports,t.imports),\"Complete source and direct imports exact\");\n  ck(\"declaration-order:\"+s.module,eq(parsed.map(d=>d.name),s.declarations.map(d=>d.name)),\"Every complete declaration inventoried once in source order\");\n  for(let j=0;j<parsed.length;j++){\n   const p=parsed[j],d=s.declarations[j];\n   ck(\"declaration:\"+s.module+\".\"+d.name,p.start===d.start&&p.end===d.end&&p.kind===d.kind&&p.visibility===d.visibility&&p.complete_text===d.complete_text&&p.header===d.header&&eq(p.complete_pin,d.complete_pin)&&eq(p.header_pin,d.header_pin),\"Exact full body and proposition header binding\");\n  }\n  const publicDecls=parsed.filter(d=>d.kind===\"theorem\"&&d.visibility===\"public\"),names=publicDecls.map(d=>s.namespace+\".\"+d.name),prints=[...s.complete_source.matchAll(/^#print axioms\\s+(\\S+)\\s*$/gm)].map(m=>m[1].includes(\".\")?m[1]:s.namespace+\".\"+m[1]);\n  ck(\"public-api:\"+s.module,eq(names,s.ordered_public_endpoints)&&eq(names,t.endpoints)&&eq(names,t.ordered_public_endpoints)&&eq(names,t.ordered_audit_endpoints)&&eq(names,prints)&&t.ordered_endpoint_headers.every((h,j)=>h.name===names[j]&&h.header===publicDecls[j].header&&eq(h.header_pin,publicDecls[j].header_pin)&&eq(h.complete_declaration_pin,publicDecls[j].complete_pin)),\"Full public types, print list and target audit order unchanged\");\n  ck(\"current-entries:\"+s.module,t.native_status===\"NEVER_STARTED\"&&t.current_source_invocations===0&&t.prior_source_invocation_count===0&&t.expected_object===null&&eq(t.source_api_contract,I.contract.pin)&&!bm.has(s.module),\"New source has no native entry or accepted-object claim\");\n  ck(\"imports:\"+s.module,eq(t.current_import_bindings.map(b=>b.module),s.imports)&&t.current_import_bindings.every(b=>{const p=all.get(b.module);return !!p&&eq(b.source,p.source)&&eq(b.object,p.object??null);}),\"Every direct supplier is accepted, exact pending parent, or earlier new source\");\n  ck(\"source-policy:\"+s.module,!/\\b(?:sorry|admit|native_decide)\\b|^\\s*(?:axiom|unsafe\\s+(?:def|theorem))\\b/m.test(s.complete_source)&&s.complete_source.includes(\"set_option Elab.async false\")&&s.complete_source.includes(\"set_option maxHeartbeats 4000000\")&&!s.complete_source.includes(\"warningAsError false\"),\"Source admission/resource policy unchanged\");\n  all.set(s.module,{...s,object:null});\n }\n const docmap=new Map(C.complete_defining_documents.map(d=>[d.module,d]));\n ck(\"doc-counts\",C.complete_defining_documents.length===16&&C.complete_defining_documents.reduce((n,d)=>n+d.selected_interfaces.length,0)===42,\"Complete defining documents and selected full APIs\");\n for(const d of C.complete_defining_documents){\n  const provider=all.get(d.module);\n  ck(\"document:\"+d.module,eq(H(d.complete_source),d.source)&&!!provider&&eq(provider.source,d.source)&&eq([...d.complete_source.matchAll(/^import\\s+(\\S+)\\s*$/gm)].map(m=>m[1]),d.imports),\"Whole defining text bound to exact accepted or pending supplier\");\n  for(const x of d.selected_interfaces)ck(\"interface:\"+d.module+\".\"+x.name,d.complete_source.slice(x.start,x.end)===x.complete_text&&eq(H(x.complete_text),x.complete_pin)&&eq(H(x.header),x.header_pin)&&x.complete_text.startsWith(x.header),\"Full literal selected API text, range and header\");\n }\n for(const x of C.exact_private_copies){\n  const donorSource=C.sources.find(s=>s.module===x.donor_module)??docmap.get(x.donor_module),donor=E(donorSource.complete_source).find(d=>d.name===x.name);\n  const target=C.sources.find(s=>eq(s.source,x.current_source)),current=parsedSources.get(target.module).find(d=>d.name===x.name);\n  ck(\"attributed-copy:\"+target.module+\".\"+x.name,donor.complete_text===current.complete_text&&eq(donor.complete_pin,x.donor_complete_declaration)&&eq(current.complete_pin,x.current_complete_declaration)&&x.independent_helper_credit===0,\"Exact private utility reuse, zero independent helper credit\");\n }\n const tail=C.original_tail_attribution,old=docmap.get(tail.donor_module).complete_source,newsrc=C.sources[3].complete_source;\n ck(\"same-original-tuple\",eq(H(tail.fragment),tail.fragment_pin)&&old.includes(tail.fragment)&&newsrc.includes(tail.fragment)&&tail.independent_credit===0,\"Original931-byte f/g/h/i tuple and unselected branch list retained literally\");\n ck(\"record-preservation\",C.sources[2].complete_source.includes(\"previous_chain : FirstGrowingEighthFrame\")&&C.sources[2].complete_source.includes(\"previous_incoming : FifteenTwoGrowingFrame\")&&newsrc.includes(\"FirstGrowingFifteenAttachedHistory t L N M V v e a p c ∧\")&&newsrc.includes(\"history.1\"),\"Full source records remain fields; public reverse projections retained\");\n return {status:checks.every(c=>c.status===\"PASS\")?\"PASS\":\"FAIL\",checks,counts:{checks:checks.length,passed:checks.filter(c=>c.status===\"PASS\").length,failed:checks.filter(c=>c.status===\"FAIL\").length},operations:{native:0,provider:0,codec:0,inverse:0,author_checker_replays:0}};\n}",
+    "structure_header_qualification": "function(rows,H){\n const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const checks=rows.map(r=>({id:\"declaration:P196.Actual196FirstGrowingFifteenETwoCoupling.\"+r.name,status:r.author_header===r.exact_body&&eq(H(r.author_header),r.author_header_pin)&&eq(H(r.exact_body),r.author_complete_pin)&&r.exact_body.startsWith(r.precise_header+\" where\\n\")&&eq(H(r.precise_header),r.precise_header_pin)?\"PASS\":\"FAIL\",detail:\"The author structure-header field includes the full where/body. Exact complete declaration is unchanged; a precise pre-where header is separately bound.\"}));\n return {status:checks.every(c=>c.status===\"PASS\")?\"PASS\":\"FAIL\",checks,source_changes:0,native_invocations:0};\n}"
+  },
+  "invocation": "Bind H from text_identity, then E from declarations in the same lexical scope; call check(I,H,E). The focused header correction operates only on the three saved structure rows. No author helper is invoked.",
+  "inputs": {
+    "contract": {
+      "blob": "b9b1d901267145a13da7f5492534581cc2669d63",
+      "sha256": "d3830826a9d8bde245570cb2671bd3aa1416d86d2cc6874e36bc0e61c336c11d",
+      "bytes": 817934
+    },
+    "targets": {
+      "blob": "45c733cc1a5d6c8f85c18978fcc6140cd1f31ad9",
+      "sha256": "2ea963c59bcc65482ae370e2ab067ca90665e81256d91125c1e44af888b43f44",
+      "bytes": 46947
+    },
+    "scalar_targets": {
+      "blob": "e620e16d97d0a1739ca8f8f80012e105bf897728",
+      "sha256": "a3a0f0172c5525a59e43074edbd0d4d792b3f5c57dc3b1769f1bcb15e63e9b30",
+      "bytes": 14681
+    },
+    "basis": {
+      "blob": "716bfe4766577df3baf274d4c21dce7d4deb1ea9",
+      "sha256": "bee397cbfd43f2813f205060cb3eaad449a9fbc3845985ec1ed4be2af52cd120",
+      "bytes": 1905162
+    },
+    "providers": {
+      "blob": "39c1e477402ca76791fc782d26ed76f588970740",
+      "sha256": "d115f63dd2c8b290291f259a4a798b5c15e283b0c4c284a6d24bc99dae740120",
+      "bytes": 829907
+    },
+    "scalar_providers": {
+      "blob": "8efcff08e31f163abc7df2f4feef4b4b7f814130",
+      "sha256": "fb56b49c60e88398e4fc43936ef0526d06874b72edf88b9660bead725c3c4648",
+      "bytes": 4376
+    },
+    "coupling_providers": {
+      "blob": "e81f665c83125ff193b01c3453f7e64937a773bc",
+      "sha256": "58b42dbbfe99250bcbdd92181fe5823306e80dc0407376a77f6ae610f5581f0a",
+      "bytes": 617812
+    },
+    "parent_peer": {
+      "blob": "238d4f889267b1307ed1dd0b3a8b1ae993dad3e4",
+      "sha256": "3fd60f08e9c289be01799dc7f708673306fc8d2f706feb8d7cc5cd6731933433",
+      "bytes": 125345
+    },
+    "parent_sources": [
+      {
+        "module": "P196.Actual196FirstGrowingFifteenTwoMapCoupling",
+        "pin": {
+          "blob": "8a9e1529b68b81fecbce6062efab2f353cb54e08",
+          "sha256": "0b67d232d8c145e0dfc118cbf18d8e203d60e481063d763ea37e75ffc8c638ee",
+          "bytes": 10861
+        }
+      },
+      {
+        "module": "P196.Actual196FirstGrowingFifteenIncomingHistory",
+        "pin": {
+          "blob": "1aeca1e5fd0c05b553073d96b11e83a20c7440c3",
+          "sha256": "d1f00f0309109ef6eacc21f6556f06dd124f74e1681411a212386ec86680dce1",
+          "bytes": 5170
+        }
+      },
+      {
+        "module": "P196.Actual196FirstGrowingFifteenOriginalAttachment",
+        "pin": {
+          "blob": "8207c5a8599bfb023be38ef77ed37e2bbd893a6d",
+          "sha256": "d8c773867e551ebb839b07ab340c7f502a4d7d12dd12558b94187c3f55145109",
+          "bytes": 3518
+        }
+      }
+    ]
+  },
+  "boundary": "Metadata only. No Lean/checker/proof/inverse execution, provider restoration, codec or ref operation."
+}

@@ -1,0 +1,3 @@
+import P196.Actual196TenTwoFourCommonSixteenNineCoupling
+#check @Actual196TenTwoFourCommonSixteenNineCoupling.common_growing_sixteen_nine_columns
+#print axioms Actual196TenTwoFourCommonSixteenNineCoupling.common_growing_sixteen_nine_columns
