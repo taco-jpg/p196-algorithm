@@ -1,0 +1,7 @@
+import P196.Direct196Overflow.COneAOneG47ParentFinite
+#check Direct196Overflow.COneAOneG47ParentFinite.FourParentHeads
+#print axioms Direct196Overflow.COneAOneG47ParentFinite.FourParentHeads
+#check Direct196Overflow.COneAOneG47ParentFinite.filteredPredecessors
+#print axioms Direct196Overflow.COneAOneG47ParentFinite.filteredPredecessors
+#check Direct196Overflow.COneAOneG47ParentFinite.four_of_three_back
+#print axioms Direct196Overflow.COneAOneG47ParentFinite.four_of_three_back
