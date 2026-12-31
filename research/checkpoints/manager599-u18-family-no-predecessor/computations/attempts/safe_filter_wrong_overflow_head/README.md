@@ -1,1 +1,0 @@
-Unverified diagnostic filter error: overflow BadWord head was encoded as10, but the original FoldedDecimal.BadWord definition requires11. No proof or exclusion was claimed from this filter. Exact earlier script and computed output retained. The same saved predecessor graph is reused by the corrected filter; no inverse search is repeated.

@@ -1,9 +1,0 @@
-import P196.Actual196SevenDigitBoundary
-#check @Actual196SevenDigitBoundary.actual_width_seven_time_exact
-#print axioms Actual196SevenDigitBoundary.actual_width_seven_time_exact
-#check @Actual196SevenDigitBoundary.actual_width_seven_prefix
-#print axioms Actual196SevenDigitBoundary.actual_width_seven_prefix
-#check @Actual196SevenDigitBoundary.actual_seven_noninitial_prefix_width
-#print axioms Actual196SevenDigitBoundary.actual_seven_noninitial_prefix_width
-#check @Actual196SevenDigitBoundary.actual_saved_reflective_seven_width
-#print axioms Actual196SevenDigitBoundary.actual_saved_reflective_seven_width
