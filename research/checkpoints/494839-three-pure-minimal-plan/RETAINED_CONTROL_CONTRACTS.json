@@ -1,0 +1,71 @@
+{
+  "schema": "P196_THREE_PURE_RETAINED_CONTROL_CONTRACTS_V1",
+  "source": {
+    "git_blob": "280b05611ddac753469236eab0312527b59d4855",
+    "bytes": 3947713,
+    "sha256": "c780cd9d3dd8969943f13d39f24fbea55ca2ace81eb32a5c02d38b0438c9a2e4"
+  },
+  "contracts": [
+    {
+      "name": "legacy_objects",
+      "source": {
+        "git_blob": "280b05611ddac753469236eab0312527b59d4855",
+        "bytes": 3947713,
+        "sha256": "c780cd9d3dd8969943f13d39f24fbea55ca2ace81eb32a5c02d38b0438c9a2e4"
+      },
+      "source_start_utf16": 304262,
+      "full_body": "def legacy_objects(m):\n    a=m[\"legacy_checkout_archive\"]\n    require(a[\"encoding\"]==\"concatenate_exact_raw_git_blob_bytes_in_index_order\",\n            \"Exact local archive encoding\")\n    parts=a[\"parts\"]\n    require(len(parts)==26 and [x[\"index\"] for x in parts]==list(range(26)),\n            \"Exact ordered archive parts\")\n    require(sum(x[\"bytes\"] for x in parts)==a[\"zip\"][\"bytes\"],\n            \"Archive parts total\")\n    mapping=json.loads(get_blob(a[\"equality_map\"]))\n    cache=json.loads(get_blob(a[\"cache_manifest\"]))\n    legacy=[r for r in m[\"providers\"]\n            if r[\"provider\"][\"kind\"]==\"original_partial_archive_member\"]\n    wanted={r[\"provider\"][\"member\"]:r for r in legacy}\n    mapped={r[\"module\"]:r for r in mapping[\"members\"]}\n    require(len(legacy)==len(wanted)==len(mapped)==len(mapping[\"members\"])==\n            a[\"required_member_count\"]==62,\"Exact legacy member set\")\n    require(set(mapped)=={r[\"module\"] for r in legacy},\"Mapped legacy modules\")\n    require(sum(r[\"object\"][\"bytes\"] for r in legacy)==a[\"required_member_bytes\"]==\n            mapping[\"current_raw_object_bytes\"],\"Exact legacy byte total\")\n    for row in legacy:\n        item=mapped[row[\"module\"]]\n        member=row[\"provider\"][\"member\"]\n        require(item[\"source\"]==row[\"source\"] and item[\"object\"]==row[\"object\"] and\n                item[\"current_provider\"]==row[\"provider\"] and\n                item[\"current_destination\"]==row[\"destination\"] and\n                item[\"checkout_archive_member\"]==member,\n                \"Unchanged accepted legacy identity\")\n        archived=cache[\"files\"][member]\n        require(archived==item[\"checkout_member\"] and\n                archived[\"archive_type\"]==\"regular\" and\n                archived[\"bytes\"]==row[\"object\"][\"bytes\"] and\n                archived[\"sha256\"]==row[\"object\"][\"sha256\"],\n                \"Exact old archive member equality\")\n    outer=OUT.parent/(\"native311-legacy-checkout-\"+os.environ[\"GITHUB_RUN_ID\"]+\".zip\")\n    with outer.open(\"xb\") as dst:\n        for pin in parts:\n            dst.write(get_blob(pin))\n    check(outer.read_bytes(),a[\"zip\"],\"Joined local legacy ZIP\")\n    inner=outer.with_suffix(\".tar.zst\")\n    with zipfile.ZipFile(outer) as zf:\n        names=[x for x in zf.infolist() if Path(x.filename).name==a[\"inner_name\"]]\n        require(len(names)==1 and not names[0].is_dir() and\n                names[0].file_size==a[\"inner\"][\"bytes\"],\"Unique bounded inner archive\")\n        with zf.open(names[0]) as src,inner.open(\"xb\") as dst:\n            shutil.copyfileobj(src,dst)\n    check(inner.read_bytes(),a[\"inner\"],\"Local legacy inner archive\")\n    objects={};p=subprocess.Popen([\"zstd\",\"-d\",\"-q\",\"-c\",str(inner)],stdout=subprocess.PIPE)\n    try:\n        with tarfile.open(fileobj=p.stdout,mode=\"r|\") as tf:\n            for member in tf:\n                if member.name not in wanted: continue\n                row=wanted[member.name]\n                require(member.isfile() and member.size==row[\"object\"][\"bytes\"],\"Original member\")\n                require(row[\"module\"] not in objects,\"Duplicate member\")\n                with tf.extractfile(member) as f: data=f.read(row[\"object\"][\"bytes\"]+1)\n                objects[row[\"module\"]]=check(data,row[\"object\"],row[\"module\"])\n    finally: p.stdout.close()\n    require(p.wait()==0 and len(objects)==len(wanted),\"Missing original object\")\n    return objects\n"
+    },
+    {
+      "name": "gzip_object",
+      "source": {
+        "git_blob": "280b05611ddac753469236eab0312527b59d4855",
+        "bytes": 3947713,
+        "sha256": "c780cd9d3dd8969943f13d39f24fbea55ca2ace81eb32a5c02d38b0438c9a2e4"
+      },
+      "source_start_utf16": 307836,
+      "full_body": "def gzip_object(row):\n    p = row[\"provider\"]\n    pieces = []\n    offset = 0\n    for item in p[\"parts\"]:\n        require(item[\"index\"] == len(pieces) and item[\"offset\"] == offset,\n                \"Gzip part order\")\n        carrier = json.loads(get_blob(item[\"carrier\"]))\n        if \"payload_key\" in item:\n            key = item[\"payload_key\"]\n            require(key in (\"content\", \"data\", \"canonical_content\"),\n                    \"Pinned gzip payload key\")\n            require(isinstance(carrier.get(key), str), \"Gzip payload type\")\n            candidates = [carrier[key]]\n        else:\n            candidates = strings(carrier)\n        matches = []\n        for value in candidates:\n            if len(value) < item[\"part\"][\"bytes\"]:\n                continue\n            try:\n                data = base64.b64decode(\"\".join(value.split()), validate=True)\n            except ValueError:\n                continue\n            if len(data) == item[\"part\"][\"bytes\"] and sha(data) == item[\"part\"][\"sha256\"]:\n                matches.append(data)\n        require(len(matches) == 1, \"Unique authenticated gzip payload\")\n        pieces.append(check(matches[0], item[\"part\"], \"Gzip part\"))\n        offset += len(matches[0])\n    compressed = check(b\"\".join(pieces), p[\"compressed\"], \"Gzip object\")\n    return check(gzip.decompress(compressed), row[\"object\"], row[\"module\"])\n"
+    },
+    {
+      "name": "accepted_receipt_record",
+      "source": {
+        "git_blob": "280b05611ddac753469236eab0312527b59d4855",
+        "bytes": 3947713,
+        "sha256": "c780cd9d3dd8969943f13d39f24fbea55ca2ace81eb32a5c02d38b0438c9a2e4"
+      },
+      "source_start_utf16": 309633,
+      "full_body": "def accepted_receipt_record(row, document):\n    p = row[\"provider\"]\n    mode = p.get(\"receipt_mode\", \"native\")\n    record = document\n    if mode == \"hosted_subject\":\n        subjects = document.get(\"subjects\")\n        require(isinstance(subjects, list), \"Hosted subject list\")\n        matches = [x for x in subjects\n                   if isinstance(x, dict) and x.get(\"module\") == row[\"module\"]]\n        require(len(matches) == 1, \"Unique original hosted subject\")\n        record = matches[0]\n        require(record.get(\"status\") == \"OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS\",\n                \"Hosted subject rejected\")\n        execution = record.get(\"execution\")\n        require(isinstance(execution, dict) and execution.get(\"returncode\") == 0,\n                \"Hosted subject process\")\n    elif mode == \"hosted_envelope\":\n        execution = record.get(\"execution\")\n        require(isinstance(execution, dict) and execution.get(\"returncode\") == 0,\n                \"Hosted envelope process\")\n        require(record.get(\"encoding\") == \"gzip+base64\", \"Hosted envelope schema\")\n        require(record.get(\"module\") == row[\"module\"], \"Hosted envelope module\")\n    else:\n        require(mode == \"native\", \"Known original receipt mode\")\n        require(record.get(\"status\") == \"PASS\", \"Provider original rejected\")\n    require(record.get(\"module\") == row[\"module\"], \"Provider receipt module\")\n    if \"source_git_blob\" in record:\n        source_blob = record[\"source_git_blob\"]\n    else:\n        source_record = record.get(\"source\")\n        require(isinstance(source_record, dict), \"Original source metadata type\")\n        source_blob = source_record.get(\"git_blob\")\n    require(source_blob == row[\"source\"][\"git_blob\"], \"Provider original source\")\n    if \"candidate_object\" in record:\n        require(record.get(\"adoptable_object\") is True, \"Candidate object not adopted\")\n        object_record = record[\"candidate_object\"]\n        require(isinstance(object_record, dict), \"Candidate object metadata type\")\n        object_sha = object_record.get(\"sha256\")\n        object_bytes = object_record.get(\"bytes\")\n    elif \"object_sha256\" in record:\n        object_sha = record[\"object_sha256\"]\n        object_bytes = record.get(\"object_bytes\")\n    else:\n        object_record = record.get(\"original_object\") if mode == \"hosted_envelope\" else record.get(\"object\")\n        require(isinstance(object_record, dict), \"Original object metadata type\")\n        object_sha = object_record.get(\"sha256\")\n        object_bytes = object_record.get(\"bytes\")\n    if p.get(\"adoptable_object_required\"):\n        require(record.get(\"adoptable_object\") is True, \"Explicit original adoption\")\n    require(object_sha == row[\"object\"][\"sha256\"] and\n            object_bytes == row[\"object\"][\"bytes\"], \"Provider raw object identity\")\n    return record\n"
+    },
+    {
+      "name": "invoke",
+      "source": {
+        "git_blob": "280b05611ddac753469236eab0312527b59d4855",
+        "bytes": 3947713,
+        "sha256": "c780cd9d3dd8969943f13d39f24fbea55ca2ace81eb32a5c02d38b0438c9a2e4"
+      },
+      "source_start_utf16": 315647,
+      "full_body": "def invoke(target,limit,lean,imports,index):\n    folder=OUT/(\"source_\"+str(index));folder.mkdir(exist_ok=False)\n    source=get_blob(target[\"source\"])\n    require(imports_of(source)==target[\"imports\"],\"New source imports\")\n    work=OUT.parent/(\"native311-source-\"+str(index)+\"-\"+os.environ[\"GITHUB_RUN_ID\"])\n    path=work/target[\"relative_source\"];path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(source)\n    (folder/\"SOURCE.lean.txt\").write_bytes(source)\n    obj=folder/(target[\"module\"].split(\".\")[-1]+\".olean\")\n    command=[str(lean),\"-j\",\"1\",\"-o\",str(obj),target[\"relative_source\"]]\n    env=dict(os.environ)\n    for key in (\"LEAN_PATH\",\"LEAN_SYSROOT\",\"LEAN_SRC_PATH\",\"GITHUB_TOKEN\",\"GH_TOKEN\"): env.pop(key,None)\n    env[\"LEAN_PATH\"]=str(imports);env[\"LEAN_NUM_THREADS\"]=\"1\"\n    def constrain():\n        resource.setrlimit(resource.RLIMIT_AS,(limit[\"address_space_bytes\"],limit[\"address_space_bytes\"]))\n    save(folder/\"SOURCE_CONSUMED.json\",{\"status\":\"CONSUMED_BEFORE_PROCESS_ENTRY\",\"target\":target,\n        \"command\":command,\"limits\":limit,\"reentry_allowed\":False,\"unknown_outcome_requires_preservation\":True})\n    emit_cloud_files(folder)\n    started=time.monotonic();timed_out=False\n    with (folder/\"STDOUT.txt\").open(\"xb\") as out,(folder/\"STDERR.txt\").open(\"xb\") as err:\n        process=subprocess.Popen(command,cwd=work,env=env,stdout=out,stderr=err,preexec_fn=constrain,start_new_session=True)\n        try: code=process.wait(timeout=limit[\"timeout_seconds\"])\n        except subprocess.TimeoutExpired:\n            timed_out=True;os.killpg(process.pid,signal.SIGKILL);code=process.wait()\n    elapsed=time.monotonic()-started\n    out=(folder/\"STDOUT.txt\").read_bytes();err=(folder/\"STDERR.txt\").read_bytes()\n    result={\"schema\":\"P196_SINGLE_NEW_CLOUD_ORIGINAL_V1\",\"module\":target[\"module\"],\"source\":target[\"source\"],\n        \"status\":\"TIMEOUT\" if timed_out else \"REJECTED\",\"exit_code\":code,\"elapsed_seconds\":elapsed,\n        \"limits\":limit,\"original_invocations\":1,\"accepted_provider_invocations\":0,\n        \"stdout\":{\"bytes\":len(out),\"sha256\":sha(out)},\"stderr\":{\"bytes\":len(err),\"sha256\":sha(err)},\n        \"adoptable_object\":False}\n    if obj.exists():\n        b=obj.read_bytes();result[\"candidate_object\"]={\"bytes\":len(b),\"sha256\":sha(b),\"git_blob\":blobsha(b)}\n    if code==0 and not timed_out and obj.exists():\n        try:\n            result[\"printed_axioms\"]=audits(out.decode(\"utf-8\"),target[\"audits\"])\n            result[\"status\"]=\"PASS\";result[\"adoptable_object\"]=True\n        except (ValueError,RuntimeError) as exc: result[\"audit_error\"]=str(exc)\n    save(folder/\"RECEIPT.json\",result)\n    print(json.dumps({k:result[k] for k in (\"module\",\"status\",\"elapsed_seconds\",\"exit_code\",\"adoptable_object\")}),flush=True)\n    return result\n\nEMITTED_CLOUD_FILES=set()\n"
+    },
+    {
+      "name": "audits",
+      "source": {
+        "git_blob": "280b05611ddac753469236eab0312527b59d4855",
+        "bytes": 3947713,
+        "sha256": "c780cd9d3dd8969943f13d39f24fbea55ca2ace81eb32a5c02d38b0438c9a2e4"
+      },
+      "source_start_utf16": 315017,
+      "full_body": "def audits(text,expected):\n    pattern=re.compile(r\"'([^']+)'\\s+(?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\",re.S)\n    rows=[]\n    for match in pattern.finditer(text):\n        ax=[] if match.group(2) is None else [v.strip() for v in match.group(2).split(\",\") if v.strip()]\n        rows.append({\"declaration\":match.group(1),\"axioms\":ax})\n    require([r[\"declaration\"] for r in rows]==expected,\"Exact ordered audits required\")\n    require(all(set(r[\"axioms\"])<={\"propext\",\"Classical.choice\",\"Quot.sound\"} for r in rows),\"Unapproved axiom\")\n    require(\"sorryAx\" not in text,\"Admitted proof\")\n    return rows\n"
+    },
+    {
+      "name": "get_blob",
+      "source": {
+        "git_blob": "280b05611ddac753469236eab0312527b59d4855",
+        "bytes": 3947713,
+        "sha256": "c780cd9d3dd8969943f13d39f24fbea55ca2ace81eb32a5c02d38b0438c9a2e4"
+      },
+      "source_start_utf16": 87078,
+      "full_body": "def get_blob(pin):\n    key=pin[\"git_blob\"]\n    if key in BLOB_CACHE:\n        return check(BLOB_CACHE[key],pin,\"Cached Git payload\")\n    data=checkout_blob(pin)\n    require(data is not None,\"Required pinned blob is absent from local checkout: \"+key)\n    return remember_blob(key,data)\n"
+    }
+  ],
+  "qualification": "Complete retained source text only. No call or evaluation. The preparation owner must preserve invoke/ordered-axiom semantics; there is no asserted official same-object checker contract."
+}
