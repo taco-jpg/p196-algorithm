@@ -1,0 +1,79 @@
+name: P196 a0 core124 original four gates
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - research/checkpoints/direct196-5c8c/a0-core124-receiver/ACTIVATION.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-direct196-a0-core124-single-owner
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - name: Run original nine tests then exact a0 four gates
+        timeout-minutes: 13
+        env:
+          A0_ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -u - <<'PY'
+          import hashlib,json,os,pathlib,re,sys,time,urllib.request
+          assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+          assert os.environ["GITHUB_REF_NAME"]=="main"
+          assert os.environ["GITHUB_EVENT_NAME"]=="push"
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          commit=os.environ["GITHUB_SHA"]
+          assert re.fullmatch("[0-9a-f]{40}",commit)
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-direct196-a0-core124"
+          root.mkdir(exist_ok=False)
+          control=root/"evidence"/"control"
+          control.mkdir(parents=True)
+          observed={"status":"ENTRY_STARTED","started_monotonic_ns":time.monotonic_ns(),
+                    "started_unix_ns":time.time_ns(),"native_started":False}
+          def save():
+              (control/"ENTRY.json").write_bytes((json.dumps(observed,indent=2)+"\n").encode())
+          save()
+          try:
+              path="research/checkpoints/direct196-5c8c/a0-core124-receiver/BOOTSTRAP.py"
+              url="https://raw.githubusercontent.com/taco-jpg/p196-algorithm/"+commit+"/"+path
+              with urllib.request.urlopen(url,timeout=30) as response:
+                  assert response.status==200
+                  raw=response.read(13925+1)
+              assert len(raw)==13925
+              assert hashlib.sha256(raw).hexdigest()=="dcc5e5954597762baa469a77530d2a2c193642f769bb158cbe867ec242f10377"
+              target=control/"BOOTSTRAP.py"
+              with target.open("xb") as f:
+                  f.write(raw)
+              observed["bootstrap_bytes"]=len(raw)
+              observed["bootstrap_sha256"]=hashlib.sha256(raw).hexdigest()
+              observed["status"]="EXACT_BOOTSTRAP_READY"
+              save()
+              os.execv(sys.executable,[sys.executable,"-B","-u",str(target),"--root",str(root)])
+          except BaseException as error:
+              observed["status"]="FAILED_ENTRY_NO_NATIVE"
+              observed["error_type"]=type(error).__name__
+              observed["error"]=str(error)[:4000]
+              observed["ended_unix_ns"]=time.time_ns()
+              save()
+              raise
+          PY
+      - name: Preserve complete actual a0 evidence
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-direct196-a0-core124-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-direct196-a0-core124/evidence
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90

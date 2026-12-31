@@ -1,0 +1,11 @@
+import P196.CarrySwitchCofinalMaximal
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalMaximal.extend_to_maximal_profile
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalMaximal.exists_maximal_profile
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalMaximal.maximal_profile_coordinate_bound
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalMaximal.maximal_profile_bounds
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalMaximal.maximal_profiles_finite

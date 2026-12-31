@@ -1,0 +1,1 @@
+function decodeForwardSixthCompact(C){const O={...C.common};O.profiles=C.profiles.map(p=>{const[u,a]=p,rows=C.common.counts["u"+u+"a"+a].rows;return {u,a,trace:rows.map((r,i)=>({row:r.name,sixth:p[2+2*i],low5:r.low5,far5:Math.floor((p[2+2*i]+p[3+2*i])/10),far6:p[3+2*i]}))};});return JSON.stringify(O,null,2)+"\n";}

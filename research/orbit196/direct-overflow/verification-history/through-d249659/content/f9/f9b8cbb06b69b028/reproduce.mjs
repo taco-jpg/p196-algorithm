@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {createHash} from "node:crypto";
+import {reviewNineNineTen} from "./review.mjs";
+import {enumerateLocal} from "./enumerate.mjs";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const pin=s=>{const b=Buffer.from(s,"utf8");return {bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),blob:createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const result=reviewNineNineTen(JSON.parse(read("inputs.json")),pin,enumerateLocal);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("checks.json"))))throw new Error("Saved review result differs");
+if(result.failed!==0||result.passed!==600)throw new Error("Unexpected check counts");
+process.stdout.write(JSON.stringify({passed:result.passed,failed:result.failed,local_targets:result.local_profiles.length,native_actions:0})+"\n");

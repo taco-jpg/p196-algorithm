@@ -1,0 +1,13 @@
+import P196.CarrySwitchCofinalProfile
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch_downward
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalProfile.live_finite_choice
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalProfile.live_coordinate
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalProfile.live_vector_profile
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalProfile.mem_labelPatterns
+
+#print axioms N152CarrySeparation.CarrySwitchCofinalProfile.live_label_pattern

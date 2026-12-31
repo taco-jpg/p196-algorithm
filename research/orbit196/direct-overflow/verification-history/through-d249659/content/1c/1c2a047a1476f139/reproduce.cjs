@@ -1,0 +1,15 @@
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const root = __dirname;
+const read = name => fs.readFileSync(path.join(root,name),"utf8");
+const H = new Function(read("hash_integrity.js"))();
+const I = JSON.parse(read("author_inputs.json"));
+const check = new Function(read("author_check.js"))();
+const actual = check(I,H);
+const expected = JSON.parse(read("author_report.json"));
+if (JSON.stringify(actual)!==JSON.stringify(expected)) throw new Error("Author report differs from the frozen actual result");
+const scalar = new Function(read("scalar_program.js"))()();
+if (JSON.stringify(scalar)!==JSON.stringify(I.scalar_results)) throw new Error("Scalar evidence differs");
+if (actual.failures.length!==0) throw new Error("Author checks have failures");
+console.log(JSON.stringify({status:actual.status,passed:actual.passed,failures:actual.failures.length,assessments:actual.assessments.length,native_actions:0}));

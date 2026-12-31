@@ -1,0 +1,42 @@
+def invoke(target,limit,lean,imports,index):
+    folder=OUT/("source_"+str(index));folder.mkdir(exist_ok=False)
+    source=get_blob(target["source"])
+    require(imports_of(source)==target["imports"],"New source imports")
+    work=OUT.parent/("native311-source-"+str(index)+"-"+os.environ["GITHUB_RUN_ID"])
+    path=work/target["relative_source"];path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(source)
+    (folder/"SOURCE.lean.txt").write_bytes(source)
+    obj=folder/(target["module"].split(".")[-1]+".olean")
+    command=[str(lean),"-j","1","-o",str(obj),target["relative_source"]]
+    env=dict(os.environ)
+    for key in ("LEAN_PATH","LEAN_SYSROOT","LEAN_SRC_PATH","GITHUB_TOKEN","GH_TOKEN"): env.pop(key,None)
+    env["LEAN_PATH"]=str(imports);env["LEAN_NUM_THREADS"]="1"
+    def constrain():
+        resource.setrlimit(resource.RLIMIT_AS,(limit["address_space_bytes"],limit["address_space_bytes"]))
+    save(folder/"SOURCE_CONSUMED.json",{"status":"CONSUMED_BEFORE_PROCESS_ENTRY","target":target,
+        "command":command,"limits":limit,"reentry_allowed":False,"unknown_outcome_requires_preservation":True})
+    emit_cloud_files(folder)
+    started=time.monotonic();timed_out=False
+    with (folder/"STDOUT.txt").open("xb") as out,(folder/"STDERR.txt").open("xb") as err:
+        process=subprocess.Popen(command,cwd=work,env=env,stdout=out,stderr=err,preexec_fn=constrain,start_new_session=True)
+        try: code=process.wait(timeout=limit["timeout_seconds"])
+        except subprocess.TimeoutExpired:
+            timed_out=True;os.killpg(process.pid,signal.SIGKILL);code=process.wait()
+    elapsed=time.monotonic()-started
+    out=(folder/"STDOUT.txt").read_bytes();err=(folder/"STDERR.txt").read_bytes()
+    result={"schema":"P196_SINGLE_NEW_CLOUD_ORIGINAL_V1","module":target["module"],"source":target["source"],
+        "status":"TIMEOUT" if timed_out else "REJECTED","exit_code":code,"elapsed_seconds":elapsed,
+        "limits":limit,"original_invocations":1,"accepted_provider_invocations":0,
+        "stdout":{"bytes":len(out),"sha256":sha(out)},"stderr":{"bytes":len(err),"sha256":sha(err)},
+        "adoptable_object":False}
+    if obj.exists():
+        b=obj.read_bytes();result["candidate_object"]={"bytes":len(b),"sha256":sha(b),"git_blob":blobsha(b)}
+    if code==0 and not timed_out and obj.exists():
+        try:
+            result["printed_axioms"]=audits(out.decode("utf-8"),target["audits"])
+            result["status"]="PASS";result["adoptable_object"]=True
+        except (ValueError,RuntimeError) as exc: result["audit_error"]=str(exc)
+    save(folder/"RECEIPT.json",result)
+    print(json.dumps({k:result[k] for k in ("module","status","elapsed_seconds","exit_code","adoptable_object")}),flush=True)
+    return result
+
+EMITTED_CLOUD_FILES=set()

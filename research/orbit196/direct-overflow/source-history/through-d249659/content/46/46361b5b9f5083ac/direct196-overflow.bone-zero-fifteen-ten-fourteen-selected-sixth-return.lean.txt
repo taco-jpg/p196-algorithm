@@ -1,0 +1,101 @@
+import Lean
+import P196.Direct196Overflow.BOneZeroFifteenTenFourteenGrowingReturn
+import P196.Direct196Overflow.BTenNineFiveFifthEighteenSixthBounds
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Retain the entire old F history on the same e/K/b/k witness. Append the
+complete H predecessor and two restrictions forced by its sixth bounds.
+The original actual caller already supplies s<2; no caller hypothesis is added.
+-/
+namespace Direct196Overflow.BOneZeroFifteenTenFourteenSelectedSixthReturn
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow OverflowCarryNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
+def OneZeroFifteenTenFourteenSelectedSixthAt
+    (t n s : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) K b k,
+    K+1=n ∧ 6≤K ∧ b<2 ∧ k<2 ∧
+    Canonical (orbit 196 (t-1)) e K ∧
+    Admissible K (columnSum e K) ∧
+    nextWidth (columnSum e K) K=n ∧
+    (∀ i,i<n → nextColumns (columnSum e K) K i=columnSum d n i) ∧
+    carry (columnSum e K) K=1 ∧
+    wordPrefix (columnSum e K) 6=[10,9,5,5+9*b,18,9*k+s] ∧
+    carry (columnSum e K) 1=1 ∧ carry (columnSum e K) (K-1)=0 ∧
+    carry (columnSum e K) 2=1 ∧ carry (columnSum e K) (K-2)=0 ∧
+    carry (columnSum e K) 3=0 ∧ carry (columnSum e K) (K-3)=b ∧
+    carry (columnSum e K) 4=b ∧ carry (columnSum e K) (K-4)=1 ∧
+    carry (columnSum e K) 5=1 ∧ carry (columnSum e K) (K-5)=k ∧
+    carry (columnSum e K) 6=k ∧ carry (columnSum e K) (K-6)<2 ∧
+    (k=1 → 1≤s+carry (columnSum e K) (K-6)) ∧
+    _root_.Direct196Overflow.BTenNineFiveFifthEighteenSixthBounds.TenNineFiveFifthEighteenGrowingAt
+      (t-1) K b e ∧
+    (b=0 → k=1) ∧
+    (b=1 → k=1 → s=0)
+
+theorem refine_one_zero_fifteen_ten_fourteen_selected_sixth
+    (t n s : Nat) (d : Nat → Nat) (sbit : s<2)
+    (old : _root_.Direct196Overflow.BOneZeroFifteenTenFourteenGrowingReturn.OneZeroFifteenTenFourteenGrowingAt
+      t n s d) :
+    OneZeroFifteenTenFourteenSelectedSixthAt t n s d := by
+  obtain ⟨e,K,b,k,width,roomK,bbit,kbit,canE,adE,nextE,mapE,mode,headE,
+    low1,far1,low2,far2,low3,far3,low4,far4,low5,far5,low6,far6bit,highGuard⟩ := old
+  have headFive : wordPrefix (columnSum e K) 5=[10,9,5,5+9*b,18] := by
+    have h:=congrArg (fun xs : List Nat => xs.take 5) headE
+    change [columnSum e K 0,columnSum e K 1,columnSum e K 2,
+      columnSum e K 3,columnSum e K 4]=[10,9,5,5+9*b,18] at h
+    exact h
+  have sixth : columnSum e K 5=9*k+s :=
+    congrArg (fun xs : List Nat => xs.getD 5 0) headE
+  have prior :=
+    _root_.Direct196Overflow.BTenNineFiveFifthEighteenSixthBounds.actual_ten_nine_five_fifth_eighteen_growing_history
+      (t-1) K b e roomK bbit canE headFive
+  have bounds : (b=0 → 8≤columnSum e K 5) ∧
+      (b=1 → columnSum e K 5≤9) := by
+    obtain ⟨e0,K0,f0,_width0,_room0,_fbit0,_can0,_ad0,_next0,_map0,_mode0,
+      _head0,_low01,_far01,_low02,_far02,_low03,_far03,
+      _low04,_far04,_low05,_far05,_guard0,lower,upper⟩ := prior
+    exact ⟨lower,upper⟩
+  have selectedLow : b=0 → k=1 := by
+    intro hb
+    have h:=bounds.1 hb
+    omega
+  have selectedHigh : b=1 → k=1 → s=0 := by
+    intro hb hk
+    have h:=bounds.2 hb
+    omega
+  exact ⟨e,K,b,k,width,roomK,bbit,kbit,canE,adE,nextE,mapE,mode,headE,
+    low1,far1,low2,far2,low3,far3,low4,far4,low5,far5,low6,far6bit,
+    highGuard,prior,selectedLow,selectedHigh⟩
+
+theorem selected_sixth_preserves_growing_history
+    (t n s : Nat) (d : Nat → Nat)
+    (selected : OneZeroFifteenTenFourteenSelectedSixthAt t n s d) :
+    _root_.Direct196Overflow.BOneZeroFifteenTenFourteenGrowingReturn.OneZeroFifteenTenFourteenGrowingAt
+      t n s d := by
+  obtain ⟨e,K,b,k,width,roomK,bbit,kbit,canE,adE,nextE,mapE,mode,headE,
+    low1,far1,low2,far2,low3,far3,low4,far4,low5,far5,low6,far6bit,
+    highGuard,_prior,_selectedLow,_selectedHigh⟩ := selected
+  exact ⟨e,K,b,k,width,roomK,bbit,kbit,canE,adE,nextE,mapE,mode,headE,
+    low1,far1,low2,far2,low3,far3,low4,far4,low5,far5,low6,far6bit,highGuard⟩
+
+theorem actual_one_zero_fifteen_ten_fourteen_selected_sixth
+    (t n s : Nat) (d : Nat → Nat) (room : 6≤n) (sbit : s<2)
+    (can : Canonical (orbit 196 t) d n)
+    (head : wordPrefix (columnSum d n) 6=[1,0,15,10,14,9+s]) :
+    OneZeroFifteenTenFourteenSelectedSixthAt t n s d := by
+  have old :=
+    _root_.Direct196Overflow.BOneZeroFifteenTenFourteenGrowingReturn.actual_one_zero_fifteen_ten_fourteen_growing_history
+      t n s d room sbit can head
+  exact refine_one_zero_fifteen_ten_fourteen_selected_sixth t n s d sbit old
+
+end Direct196Overflow.BOneZeroFifteenTenFourteenSelectedSixthReturn
+#print axioms Direct196Overflow.BOneZeroFifteenTenFourteenSelectedSixthReturn.refine_one_zero_fifteen_ten_fourteen_selected_sixth
+#print axioms Direct196Overflow.BOneZeroFifteenTenFourteenSelectedSixthReturn.selected_sixth_preserves_growing_history
+#print axioms Direct196Overflow.BOneZeroFifteenTenFourteenSelectedSixthReturn.actual_one_zero_fifteen_ten_fourteen_selected_sixth
+#print axioms Direct196Overflow.BOneZeroFifteenTenFourteenSelectedSixthReturn.OneZeroFifteenTenFourteenSelectedSixthAt

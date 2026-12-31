@@ -1,0 +1,50 @@
+return function check(I,H){
+ const checks=[];function ck(name,b){checks.push({name,pass:!!b});}
+ function norm(x){if(Array.isArray(x))return x.map(norm);if(x&&typeof x==="object")return Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])]));return x;}
+ const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+ function blk(s,n){const p=s.search(new RegExp("^(?:def|class) "+n+"[(:]","m")),m=/\n(?:def|class) /.exec(s.slice(p+1));return s.slice(p,m?p+1+m.index+1:s.length).trimEnd();}
+ const N=I.adapter,O=I.original_adapter,F=I.finalizer,FO=I.original_finalizer;
+ ck("Entire original LocalRun class literal",blk(N,"LocalRun")===blk(O,"LocalRun"));
+ for(const n of ["LocalError","need","pin","exact","safe","unique","read","encoded","new","selection","unconsumed","consume_once"])ck("Original helper literal "+n,blk(N,n)===blk(O,n));
+ ck("Exact count-one finalizer inverse",F.replace("only the effective provider count changed to one","only the effective provider count changed to 125").replace("def finalize_one(self):","def finalize_125(self):").replace('len(self.report["restored_accepted_objects"]) == 1)','len(self.report["restored_accepted_objects"]) == 125)')===FO);
+ ck("Single effective finalizer count",F.includes('len(self.report["restored_accepted_objects"]) == 1)')&&!F.includes('len(self.report["restored_accepted_objects"]) == 125)'));
+ ck("No old source selection",!N.includes('"646137": {')&&/"e3b1ea":\s*\{/.test(N)&&/"07fe17":\s*\{/.test(N));
+ const Cfg=blk(N,"configuration"),Auth=blk(N,"authority"),Input=blk(N,"scalar_inputs"),Prep=blk(N,"prepare"),Ready=blk(N,"prepared_context"),Run=blk(N,"run"),Main=blk(N,"main");
+ for(const needle of ['C["status"]=="ROOT_FROZEN_SCALAR_SINGLETON"','C["execution_authorized"] is True','C["target"]==name','C["context"]==T["context"]','exact(__file__,C["adapter_pin"])','C["limits"]==LIMITS'])ck("Configuration hook "+needle,Cfg.includes(needle));
+ for(const needle of ['F["status"]=="ROOT_FROZEN_ONE_NATIVE_ENTRY"','F["execution_authorized"] is True','F["scalar_allocation"]==','guard_reserved=set(legacy_ids)','guard_consumed|extra_ids','E["automatic_reentry_allowed"] is False','unconsumed(target,ids,registry)','C["preceding_run_evidence"]','ENTRY_READY_PIN'])ck("Authority hook "+needle,Auth.includes(needle));
+ for(const needle of ['P["provider_count"]==1','P["pending_provider_count"]==0','P["node_count"]==2','peer["review"]=="INDEPENDENT_SOURCE_API_REVIEW_CLOSED"','==[3,6,3]','provider["imports"]==["Std"]','O.TARGETS=[spec]','O.LOCAL_FINALIZE_125=types.FunctionType'])ck("Source interface hook "+needle,Input.includes(needle));
+ for(const needle of ['not W.exists()','not (CONSUMPTION/(T["source"]+".json")).exists()','for r in B["runtime_records"]:exact(r["path"],r)','new(source_dest,Path(basis["source_path"]).read_bytes(),0o444)','new(object_dest,Path(basis["object_path"]).read_bytes(),0o444)','len(context_files)==5','"provider_count":1','"HISTORICAL_BASIS_ONLY_NOT_RERUN"','new(W/"READY.json",ready,0o444)'])ck("Copy-only preparation hook "+needle,Prep.includes(needle));
+ for(const needle of ['R["config"]==CP','R["provider_count"]==len(providers)==1','R["public_authority"]==A','len(R["context_files"])==5','C["inputs"][kind]["pin"]','copied["source_identity"]==basis["source_identity"]','not target.exists()','not (CONSUMPTION/(T["source"]+".json")).exists()'])ck("Prepared-context hook "+needle,Ready.includes(needle));
+ ck("Durable source consumption precedes execution",Run.indexOf("consume_once(")>0&&Run.indexOf("consume_once(")<Run.indexOf("obj.execute()"));
+ ck("Original lock and signal/finalization flow",Run.includes("fcntl.LOCK_EX|fcntl.LOCK_NB")&&Run.includes("for sig in (signal.SIGTERM,signal.SIGINT)")&&Run.includes("ok=obj.finalize()"));
+ ck("Only prepare/run exposed",Main.includes('choices=("prepare","run")')&&!Main.includes('"rebind"'));
+ ck("No direct native/restoration calls added",![Cfg,Auth,Input,Prep,Ready,Run,Main].some(s=>/subprocess\.(?:Popen|run)|\.restore_providers\(|\.restore_one\(|\.download\(|\.stage\(/.test(s)));
+ const B=JSON.parse(I.basis_ready),reg=JSON.parse(I.registry),base=JSON.parse(I.base_guard);
+ for(const d of I.drafts){
+  const C=JSON.parse(d.config),G=JSON.parse(d.guard),T=JSON.parse(d.target),M=JSON.parse(d.map),P=JSON.parse(d.plan),peer=JSON.parse(d.peer),prefix=d.id+" ";
+  ck(prefix+"Unselected config and guard",C.status==="UNSELECTED_CODE_REVIEW_PENDING"&&C.execution_authorized===false&&G.status==="UNSELECTED_SCALAR_CODE_REVIEW_PENDING"&&G.execution_authorized===false);
+  ck(prefix+"Adapter/config/guard pins",eq(C.adapter_pin,H.pin(N))&&eq(C.fresh_authority.pin,H.pin(d.guard))&&eq(C.inputs.target.pin,H.pin(d.target)));
+  ck(prefix+"Separate root",C.control_root==="/workspace/scratch/5c8c105226cc/scalar_firstentry_"+d.id+"_v1"&&!C.control_root.includes("local_firstentry_646137_v2/"));
+  ck(prefix+"Unchanged proposed context",C.context===d.proposal_context&&C.context!==B.context&&G.scalar_allocation.context===C.context);
+  ck(prefix+"Exact source tuple",C.inputs.source.pin.git_blob===P.targets[0].source.git_blob&&eq(C.inputs.source.pin,H.pin(d.source))&&eq(C.inputs.audit.pin,H.pin(d.full))&&eq(C.inputs.imported_axiom.pin,H.pin(d.imported)));
+  ck(prefix+"Exact existing plan and peer",eq(C.inputs.plan.pin,H.pin(d.plan))&&eq(C.inputs.source_peer.pin,H.pin(d.peer))&&eq(peer.source,C.inputs.source.pin)&&eq(peer.plan,C.inputs.plan.pin)&&peer.failures===0&&peer.review==="INDEPENDENT_SOURCE_API_REVIEW_CLOSED");
+  ck(prefix+"One original provider closure",P.provider_count===1&&P.pending_provider_count===0&&P.target_count===1&&P.node_count===2&&P.project_import_edges===1&&Object.keys(P.providers).join(",")==="P196.Foundations.LychrelDigitSums");
+  ck(prefix+"Count-one finalizer",eq(C.provider_finalizer.pin,H.pin(F))&&C.provider_finalizer.effective_provider_count===1);
+  ck(prefix+"Original runtime basis",eq(C.basis_ready.pin,H.pin(I.basis_ready))&&C.basis_ready.path===B.context+"/READY.json"&&eq(C.provider_basis,G.provider_basis)&&C.provider_basis.runtime_records===1497);
+  const p=P.providers["P196.Foundations.LychrelDigitSums"],b=B.restored_accepted_objects.find(r=>r.module===p.module);
+  ck(prefix+"Copied provider source/object identities",b.source_git_blob===p.source.git_blob&&b.source_identity.bytes===p.source.bytes&&b.source_identity.sha256===p.source.sha256&&b.object_git_blob===p.object.git_blob&&b.bytes===p.object.bytes&&b.sha256===p.object.sha256);
+  ck(prefix+"Actual scalar provider overlap zero",reg.every(r=>r.module!==p.module&&r.source.git_blob!==p.source.git_blob&&r.source.sha256!==p.source.sha256&&r.object.git_blob!==p.object.git_blob&&r.object.sha256!==p.object.sha256)&&G.provider_overlap_check.providers===1&&G.provider_overlap_check.overlaps.length===0&&eq(G.original125_overlap_reference,base.provider_overlap_check));
+  ck(prefix+"Original exclusions and receipts unchanged",eq(G.inputs,base.inputs)&&eq(G.guards,base.guards)&&eq(G.historical_excluded_source_ids,base.historical_excluded_source_ids)&&eq(G.consumed_source_ids,base.consumed_source_ids)&&eq(G.reserved_source_ids,base.reserved_source_ids)&&G.consumed_count===851);
+  ck(prefix+"No fabricated new consumption",G.post_basis_entries.length===0&&C.preceding_run.source_entry_status==="UNKNOWN_PENDING_ORIGINAL_RECEIPTS"&&C.preceding_run_evidence.length===0);
+  ck(prefix+"Actual failed run observation retained",C.preceding_run.run_id===52965083554&&C.preceding_run.job_id===163987087628&&C.preceding_run.terminal_status==="FAILURE"&&C.preceding_run.source==="646137d668645465989a23a11863737669216e09");
+  ck(prefix+"Old and new Root allocations explicit",eq(G.root_reserved_sources,["646137d668645465989a23a11863737669216e09","41e3348add1a9bfc76ee81b444dab6dc41980c83","e3b1eaa675271054d8ec5cc2267959442d1d729c","07fe175e1c23c31e462bb0ce0f2957c6e919525c"])&&G.target===C.inputs.source.pin.git_blob&&G.module===T.module&&G.scalar_allocation.source===G.target);
+  ck(prefix+"Current source absent from consumed/other selected",!G.consumed_source_ids.includes(G.target)&&!G.reserved_source_ids.includes(G.target)&&reg.every(r=>r.module!==G.module&&r.source.git_blob!==G.target));
+  ck(prefix+"3/6/3 complete query events",eq([T.source_queries.length,T.imported_axiom_queries.length,T.audit_queries.length],[3,6,3])&&T.imported_axiom_queries.filter(q=>q[0]==="check").length===3&&T.imported_axiom_queries.filter(q=>q[0]==="axioms").length===3);
+  ck(prefix+"Original command bytes reused",eq(T.source_commands,d.source.split("\n").filter(l=>l.trimStart().startsWith("#")))&&eq(T.audit_commands,d.full.split("\n").filter(l=>l.trimStart().startsWith("#")))&&eq(T.imported_axiom_commands,d.imported.split("\n").filter(l=>l.trimStart().startsWith("#"))));
+  ck(prefix+"72 unique new control paths",M.files.length===72&&new Set(M.files.map(r=>r.path)).size===72&&M.files.every(r=>r.operation==="ADD_NEW_CONTROL_ROOT_FILE"&&!r.path.startsWith("/")&&!r.path.split("/").includes(".."))&&M.control_root===C.control_root&&M.existing646_control_files_modified===0);
+  const needed=[{path:"controls/local_scalar.py",pin:C.adapter_pin},{path:"CONFIG.local.json",pin:H.pin(d.config)},{path:C.provider_finalizer.path,pin:C.provider_finalizer.pin},C.fresh_authority,...Object.values(C.inputs),...Object.values(G.inputs),...G.guards.flatMap(g=>[g.authority,g.selection,...g.consumed_receipts])];
+  for(const r of needed)ck(prefix+"Staged exact "+r.path,M.files.some(q=>q.path===r.path&&eq(q.pin,r.pin)));
+  ck(prefix+"No extra staged path",M.files.every(r=>needed.some(q=>q.path===r.path&&eq(q.pin,r.pin))));
+ }
+ return{schema:"p196.scalar-adapter-author-check.v1",status:checks.every(r=>r.pass)?"PASS_SOURCE_DATA_ONLY":"FAIL",comparisons:checks.length,failures:checks.filter(r=>!r.pass),checks,python_executions:0,lean_executions:0,activation_actions:0,provider_replays:0};
+};

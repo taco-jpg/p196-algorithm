@@ -1,0 +1,90 @@
+return function review(I,H,D){
+ const checks=[],check=(name,pass)=>checks.push({name,pass:!!pass}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),norm=s=>s.replace(/\s+/g,"").trim();
+ const verify=(name,x)=>check(name+" complete bytes",same(H.pin(x.body),x.pin));
+ const pinEq=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&(a.git_blob||a.blob)===(b.git_blob||b.blob);
+ const imports=s=>Array.from(s.matchAll(/^import\s+([^\n]+)$/gm),m=>m[1]),queries=s=>Array.from(s.matchAll(/^#print axioms (\S+)$/gm),m=>m[1]);
+ for(const [k,x]of Object.entries(I.selected))verify("selected "+k,x);
+ for(const [k,x]of Object.entries(I.original))verify("preserved original "+k,x);
+ verify("repair",I.repair);verify("original125",I.original125);
+ for(const [k,x]of Object.entries(I.original_authority))verify("original authority "+k,x);
+ const s=I.selected.source.body,old=I.original.source.body,a=I.selected.full.body,im=I.selected.imported.body;
+ const P=JSON.parse(I.selected.plan.body),OP=JSON.parse(I.original.plan.body),B=JSON.parse(I.original125.body),target=P.targets[0],m=target.module;
+ check("source alpha forward",old.replace(/\bprefix\b/g,"sourcePrefix")===s);
+ check("source alpha inverse",s.replace(/\bsourcePrefix\b/g,"prefix")===old);
+ check("exact two renamed tokens",(old.match(/\bprefix\b/g)||[]).length===2&&(s.match(/\bsourcePrefix\b/g)||[]).length===2&&!/\bprefix\b/.test(s));
+ const oldPlanCopy=JSON.parse(JSON.stringify(P));oldPlanCopy.targets[0].source=OP.targets[0].source;
+ check("plan change only selected source pin",same(oldPlanCopy,OP));
+ check("unchanged public contract array",same(P.targets[0].contracts,OP.targets[0].contracts));
+ check("unchanged audits",same(target.audit,OP.targets[0].audit)&&same(target.imported_audit,OP.targets[0].imported_audit));
+ const repair=JSON.parse(I.repair.body);check("finding exact selected and original",same(repair.original_source,I.original.source.pin)&&same(repair.selected_source,I.selected.source.pin)&&same(repair.original_plan,I.original.plan.pin)&&same(repair.selected_plan,I.selected.plan.pin)&&repair.id==="3912-PREFIX-01");
+ check("no invented native failure",repair.native_actions===0&&repair.status==="RESOLVED_SOURCE_ALPHA_RENAME");
+ check("129 providers zero pending",Object.keys(P.providers).length===129&&P.provider_count===129&&Object.keys(P.pending_providers).length===0&&P.pending_provider_count===0);
+ check("one source-only target",P.targets.length===1&&target.status==="SOURCE_ONLY_UNCOMPILED"&&target.object===null);
+ check("target exact source and audits",same(target.source,I.selected.source.pin)&&same(target.audit,I.selected.full.pin)&&same(target.imported_audit,I.selected.imported.pin));
+ check("two ordered source/full/imported queries",same(target.source_stage_query_contract,[2,0,2,2]));
+ for(const [mod,row]of Object.entries(B.providers))check("literal original125 row "+mod,same(row,P.providers[mod]));
+ const extras=Object.keys(P.providers).filter(mod=>!B.providers[mod]);
+ check("exact four extra modules",same([...extras].sort(),["P196.Actual196BSecondNongrowingRootOneLowFifthZeroBranch","P196.Actual196BSecondNongrowingRootOneLowFifthNonzeroBranch","P196.Actual196BSecondNongrowingRootOneLowFifthDoubleZeroExclusion","P196.Actual196BSecondNongrowingRootOneLowSixthTen"].sort()));
+ const F=JSON.parse(I.original_authority.fabef9cb2251c16c6a8b16ee94f403b81b2ee8be.body),A=JSON.parse(I.original_authority["1ddf40d5db040cb076f9fb67b6ddb27ffcb600ec"].body),Q=JSON.parse(I.original_authority.a8af9f28e4fec9c3a45127ac51203f536010e89c.body);
+ check("original final passed",F.status==="PASSED");
+ for(const mod of extras){
+   const row=P.providers[mod],u=row.authority,index=Number(u.final_json_pointer.split("/").pop()),f=F.targets[index],ad=A.modules[index],q=Q.targets[index];
+   check("original authority module "+mod,f.module===mod&&ad.module===mod&&q.module===mod);
+   check("literal adopted original record "+mod,same(u.original_record,ad));
+   check("three source identity joins "+mod,pinEq(row.source,f.source_pin)&&pinEq(row.source,ad.source)&&pinEq(row.source,q.source_pin));
+   check("two object identity joins "+mod,pinEq(row.object,f.object_pin)&&pinEq(row.object,ad.object));
+   check("literal source import joins "+mod,same(row.imports,ad.imports)&&same(row.imports,q.imports));
+   check("original three-stage authority only "+mod,u.kind==="ORIGINAL_THREE_STAGE_ACCEPTANCE"&&f.status==="PASSED"&&f.stages.length===3&&f.stages.every(x=>x.status==="passed"&&x.exit_code===0));
+   check("exact stage projection "+mod,same(u.stages,f.stages.map(x=>({name:x.name,status:x.status,exit_code:x.exit_code,log_pin:x.log_pin}))));
+   check("same old object and inputs "+mod,f.same_object_after_replay_and_audit===true&&f.accepted_inputs_unchanged===true&&u.same_object_after_replay_and_audit===true&&u.accepted_inputs_unchanged===true);
+   check("original exact axiom maps "+mod,same(f.build_axioms,f.imported_axioms)&&same(f.build_axioms,u.exact_axioms)&&same(f.build_axioms,ad.exact_axioms));
+   check("only original standard axioms "+mod,Object.values(u.exact_axioms).every(xs=>xs.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))));
+   check("immutable object transport metadata "+mod,row.object_transport.codec==="base64-gzip"&&row.object_transport.fresh_decode===false&&pinEq(row.object_transport.physical[0],ad.object_transport)&&pinEq(row.object_transport.raw_pin,row.object)&&row.object_transport.original_encoding===ad.object_encoding);
+   check("exact original endpoint lists "+mod,same(q.endpoints,ad.printed_endpoints)&&same(f.endpoints,ad.printed_endpoints));
+   check("bound original receipt and adopted paths "+mod,pinEq(u.final,I.original_authority.fabef9cb2251c16c6a8b16ee94f403b81b2ee8be.pin)&&pinEq(u.adopted_manifest,I.original_authority["1ddf40d5db040cb076f9fb67b6ddb27ffcb600ec"].pin)&&u.manifest_json_pointer==="/modules/"+index);
+ }
+ const nodes=Object.keys(P.graph),roots=new Set(P.standard_roots),rows={...P.providers,[m]:target},pos=Object.fromEntries(P.topological_order.map((x,i)=>[x,i]));
+ check("130 exact graph nodes",nodes.length===130&&P.node_count===130&&same([...nodes].sort(),Object.keys(rows).sort()));
+ check("exact topological permutation",P.topological_order.length===130&&new Set(P.topological_order).size===130&&same([...P.topological_order].sort(),[...nodes].sort()));
+ let edge=0;for(const mod of nodes){check("graph row import join "+mod,same(P.graph[mod],rows[mod].imports));for(const d of P.graph[mod])if(!roots.has(d)){edge++;check("ordered project edge "+mod+" -> "+d,!!rows[d]&&pos[d]<pos[mod]);}}
+ check("202 project edges",edge===202&&P.project_import_edges===202);
+ const reached=new Set(),visit=x=>{if(roots.has(x)||reached.has(x))return;reached.add(x);for(const d of P.graph[x])visit(d);};visit(m);
+ const cl=P.minimal_target_closures[m];check("minimal130/202 closure",reached.size===130&&cl.node_count===130&&cl.project_import_edges===202&&same([...reached].sort(),[...cl.nodes].sort()));
+ check("source exact imports",same(imports(s),target.imports));check("full audit import",same(imports(a),[m]));check("imported audit import",same(imports(im),[m]));
+ for(const x of [...I.suppliers,...I.additional_import_sources]){
+   verify("supplier "+x.module,x.source);check("supplier source plan identity "+x.module,pinEq(x.source.pin,P.providers[x.module].source));check("supplier actual imports "+x.module,same(imports(x.source.body),P.providers[x.module].imports));
+   for(const d of x.declarations||[])check("exact defining API "+x.module+"."+d.name,D(x.source.body,d.name)===d.text);
+ }
+ const c=target.contracts,t=c.find(x=>x.kind==="theorem"),d=c.find(x=>x.kind==="definition"),tn=t.name.split(".").pop(),dn=d.name.split(".").pop(),td=D(s,tn),dd=D(s,dn);
+ check("full theorem contract",norm(td.split(":=")[0])===norm("theorem "+tn+" "+t.header));
+ check("expanded predicate contract",norm(dd.split(":=")[0])===norm("def "+dn+" "+d.header)&&norm(dd.split(":=").slice(1).join(":="))===norm(d.body));
+ check("literal full theorem audit",norm(a.match(/example[\s\S]*?(?=:=)/)[0])===norm("example "+t.header));
+ check("full theorem audit applies exact endpoint",norm(a).includes(norm(t.name+" "+t.arguments)));
+ check("full expanded predicate audit",norm(a.split("= (")[1].split(") := rfl")[0])===norm(d.body));
+ check("full audit namespace",a.includes("open "+m.replace(/^P196\./,"")));
+ for(const[label,body]of [["source",s],["full",a],["imported",im]])check(label+" exact ordered query names",same(queries(body),[d.name,t.name]));
+ check("public can/head/room-only entry",norm(t.header)==="(tn:Nat)(d:Nat→Nat)(room:6≤n)(can:Canonical(orbit196t)dn)(head:wordPrefix(columnSumdn)6=[3,9,12,10,9,11]):ThreeNineTwelveTenNineElevenGrowingAttnd");
+ const ns=norm(d.body);
+ check("same canonical predecessor clock",ns.includes("Canonicial")===false&&ns.includes("Canonical(orbit196(t-1))eK"));
+ check("source width and growing map",ns.includes("6≤K∧K+1=n")&&ns.includes("nextWidth(columnSumeK)K=n")&&ns.includes("∀i,i<n→nextColumns(columnSumeK)Ki=columnSumdni")&&ns.includes("carry(columnSumeK)K=1"));
+ const bits=["p","r","s","u","v","w"],low=["1","p","r","s","u","v"];
+ for(let i=0;i<6;i++){check("retained bit bound "+bits[i],ns.includes(bits[i]+"<2"));check("ordinary carry"+(i+1),ns.includes("carry(columnSumeK)"+(i+1)+"="+low[i]));check("reflected carry"+(i+1),ns.includes("carry(columnSumeK)(K-"+(i+1)+")="+bits[i]));}
+ check("retained six-source head",ns.includes("wordPrefix(columnSumeK)6=[12,6+9*p,6+9*r,4+9*s,5+9*u,6+9*v]"));
+ check("private accepted cap correct module",s.includes("let supplier := `P196.Actual196BSecondNongrowingRootOneLowSixthTen")&&s.includes("let space := `Actual196BSecondNongrowingRootOneLowSixthTen"));
+ check("neutral nine two branches retained",s.includes("rcases secondCases with ⟨q1,low2⟩ | ⟨q1,_low2⟩"));
+ check("nine branch same [1,9,16,4] cap",s.includes("reuse3912OldCap[actual_four_impossible] [1,9,16,4]")&&s.includes("(one_nine_sixteen_small_impossible 4 (by decide))")&&s.includes("t n d clock (by omega) can sourcePrefix"));
+ check("fourteen branch actual-one-large cap",s.includes("actual_one_large_impossible t n d clock (by omega) can q0 large"));
+ check("width6 reflection same current row",s.includes("have mirror := adD.2.2.2.1 0")&&s.includes("change columnSum d 6 0=columnSum d 6 5 at mirror"));
+ check("local q typed admissibility and width",s.includes("have ad : Admissible K q :=")&&s.includes("change nextWidth q K=n at next"));
+ check("nongrowing branch same actual e clock",s.includes("nongrowing_impossible (t-1) n e (by omega)")&&s.includes("room canE zero image"));
+ check("growing width derived K+1=n",s.includes("have width : K+1=n := by simpa [nextWidth,one] using next")&&s.includes("have roomK : 6≤K := by omega"));
+ const Bs=[[1,3,6,"1"],[2,6,6,"(carry q (K-1))"],[3,6,4,"(carry q (K-2))"],[4,4,5,"(carry q (K-3))"],[5,5,6,"(carry q (K-4))"]];
+ for(const [i,A0,B0,p]of Bs){check("actual balance exact tuple "+i,norm(s).includes(norm("growing_actual_interior_balance q K "+i+" "+A0+" "+B0+" "+p+" ad")));check("balance allowed positive B "+i,1<=B0&&B0<=8);}
+ for(let i=1;i<=5;i++)check("physical preceding far index "+i,s.includes("show K-"+i+"+1=K"+(i===1?"":"-"+(i-1))+" by omega"));
+ check("free sixth reflected carry physical",s.includes("carry q (K-4),carry q (K-5),carry q (K-6)")&&ns.includes("carry(columnSumeK)(K-6)=w"));
+ check("final same witness constructor",norm(s).includes(norm("⟨e,K,canE,roomK,width,ad,next,maps,one,")));
+ check("all actual ports returned",norm(s).includes(norm("sourceHead,low1,low2,low3,low4,low5,low6,rfl,rfl,rfl,rfl,rfl,rfl⟩")));
+ check("no unsupported by_contra or admission",!/\b(?:by_contra|sorry|admit|axiom)\b/.test(s.replace(/^#print axioms.*$/gm,"")));
+ check("no native/provider action",P.native_actions===0&&P.provider_replays===0);
+ return{schema:"p196-391210911-independent-source-api-checks-v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_API_SOURCE_ONLY_UNCOMPILED":"FINDINGS",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,counts:{providers:129,pending:0,targets:1,nodes:130,project_edges:edge,api_sources:I.suppliers.length,defining_declarations:I.suppliers.reduce((n,x)=>n+x.declarations.length,0),additional_original_import_sources:I.additional_import_sources.length,source_query_contract:[2,0,2,2]},native_actions:0,provider_replays:0,object_acquisitions:0,graph_enumerations:0};
+};

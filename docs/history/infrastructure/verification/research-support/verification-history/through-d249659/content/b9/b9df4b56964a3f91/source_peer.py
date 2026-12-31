@@ -1,0 +1,35 @@
+"""Bind the existing399-check source peer; do not rerun mathematical review."""
+import json,re
+def normal(p):return dict(bytes=p['bytes'],sha256=p['sha256'],git_blob=p.get('git_blob',p.get('blob')))
+def verify_source_peers(C,W,exact,need):
+    sel=json.loads((W/'input/peer_selection.json').read_bytes())
+    need(sel['schema']=='p196.1518.existing-peer-binding.v1' and sel['status']=='BINDING_COMPLETED_EXISTING_INDEPENDENT_PEER','peer binding differs')
+    for k in ('map','report','checker','author_map'):exact((W/sel[k]['relative_path']).read_bytes(),sel[k])
+    m=json.loads((W/sel['map']['relative_path']).read_bytes());r=json.loads((W/sel['report']['relative_path']).read_bytes());packet=json.loads((W/sel['author_map']['relative_path']).read_bytes())
+    need(sel['map']['git_blob']=='585c34ac4a7bb2a9f1b5271e347e8b1568b6a2ed' and sel['report']['git_blob']=='8e23424cdf1ced852134a99a4dcfa3cd068743d4' and sel['author_map']['git_blob']=='ffcb10177a9cd2335b4631a767b4359ad70f7a26','exact existing peer or author identity differs')
+    need(m['reviewer']==r['reviewer']=='/root/lean_environment/retained169_scope_check' and m['source_author']==r['source_author']=='/root/issue_frontier' and r['independence']['source_authorship'] is False,'independent roles differ')
+    need(m['status']==r['status']=='PASS_SOURCE_ONLY_NATIVE_PENDING','peer status differs')
+    need(m['checks']==r['checks']==dict(passed=399,failed=0) and len(r['check_records'])==399 and all(x['passed'] is True for x in r['check_records']),'completed399 checks differ')
+    need(m['mathematical_assessments']==len(r['mathematical_assessments'])==30 and m['unresolved_findings']==r['unresolved_findings']==[],'complete30 assessments or empty findings differ')
+    need((m['full_theorems'],m['definition_signatures'],m['definition_body_equalities'],m['axiom_endpoints'])==(4,2,2,6) and (r['full_theorems'],r['predicates'],r['definition_signatures'],r['definition_body_equalities'],r['axiom_endpoints'])==(4,2,2,2,6),'whole public accounting differs')
+    need(all(m[k]==r[k]==0 for k in ('native_actions','checker_actions','transition_queries','numeric_enumerations','accepted_provider_rebuilds','accepted_provider_replays','object_restorations','host_execution_actions')),'source-only review boundary changed')
+    need(packet['module']==m['module']==r['module']==C['targets'][0]['module'] and packet['author']=='issue_frontier','author module differs')
+    need(packet['status']=='SOURCE_ONLY_UNCOMPILED_PENDING_INDEPENDENT_PEER_AND_ROOT_NATIVE' and packet['activity']['independent_peer']=='PENDING','original author provenance changed')
+    need(packet['total_payloads']==len(packet['payloads'])==r['whole_payloads_verified']==38 and m['total_payloads']==len(m['payloads'])==9,'complete original packets differ')
+    for e in packet['payloads']:exact((W/'input/source_packet'/e['path']).read_bytes(),e)
+    for e in m['payloads']:exact((W/'peers/1518'/e['name']).read_bytes(),e)
+    t=C['targets'][0];s=(W/t['source_path']).read_bytes();a=(W/t['audit_path']).read_bytes()
+    for k,b in (('source',s),('audit',a)):
+        exact(b,m[k]);exact(b,r[k]);exact(b,packet[k]);need(normal(t[k])==normal(sel[k])==normal(packet[k]),'selected target body differs')
+    need(t['theorem_endpoints']==m['public_endpoints']==r['public_endpoints'] and t['definition_endpoints']==m['predicates']==r['predicate_endpoints'],'whole endpoint binding differs')
+    need(m['providers']==97 and m['P196_nodes']==98 and m['external_roots']==['Std'] and m['source_only_runtime_dependencies']==[],'reviewed dependency scope differs')
+    types=json.loads((W/'input/source_packet/public_types.json').read_bytes());bodies=json.loads((W/'input/source_packet/predicate_bodies.json').read_bytes());need(len(types)==4 and len(bodies)==2,'full declaration inventory differs')
+    ss=s.decode();aa=a.decode();norm=lambda x:re.sub(r'\s+','',x)
+    for name,h in types.items():
+        need(ss.count(h+' :=')==1,'complete public type differs')
+        audited=re.sub(r'\b(room|can|head|abit|jbit)\b',lambda z:'_'+z.group(),h).replace('theorem '+name,'example',1)
+        need(norm(audited+' :=') in norm(aa),'complete alpha-equivalent audit type differs')
+    for name,body in bodies.items():
+        need(norm(body) in norm(ss) and norm('('+body+') := rfl') in norm(aa),'whole predicate body differs')
+        need('#check ('+name+' :' in aa,'complete predicate signature missing')
+    need(sel['mathematical_review_rerun'] is False and sel['native_actions']==0,'new review/native execution inferred')

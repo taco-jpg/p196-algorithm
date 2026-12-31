@@ -1,0 +1,401 @@
+import P196.DigitCarry.ExampleFamilyExclusion
+
+namespace DecimalPrefixCylinderAncestry
+open DecimalDigits Lychrel196 FoldedDecimal PaperSaturatedReturn
+open DecimalTwoClockParity DecimalThirdClockAncestry DecimalGrowthAncestry
+open DecimalGrowth11Fibers DecimalFifthClockFibers DecimalEntireGrowth11Ancestry
+open DecimalRemainingGrowth11Edge DecimalExampleFamilyExclusion
+
+def cols (q : Nat → Nat) (i : Nat) : Nat → List Nat
+  | 0 => []
+  | n+1 => q i :: cols q (i+1) n
+
+def flatInv (a b : Nat) : List Nat → List (List Nat)
+  | [] => [[]]
+  | r::rs => (List.range 2).flatMap fun ap =>
+    (List.range 2).flatMap fun bp =>
+      let q := (r+10*(ap+b)-a-bp)/2
+      if q≤18 ∧ (q+a)/10=ap ∧ (q+bp)/10=b ∧ (q+a)%10+(q+bp)%10=r then
+        (flatInv ap bp rs).map (q::·)
+      else []
+
+def growInv (p a b : Nat) : List Nat → List (List Nat)
+  | [] => [[]]
+  | r::rs => (List.range 2).flatMap fun ap =>
+    (List.range 2).flatMap fun bp =>
+      let q := r+10*ap-(p+bp)%10-a
+      if q≤18 ∧ (q+a)/10=ap ∧ (p+bp)/10=b ∧ (q+a)%10+(p+bp)%10=r then
+        (growInv q ap bp rs).map (q::·)
+      else []
+
+def rootsInv : List Nat → List (List Nat)
+  | [] => [[]]
+  | r::rs => ((flatInv 0 0 (r::rs)) ++
+      (List.range 19).flatMap fun q =>
+        if q%10+1=r then
+          (growInv q (q/10) 1 rs).map (q::·)
+        else []).filter fun p => p.headD 0 > 0
+
+theorem flatInv_sound (d : Nat → Nat) (K i n : Nat)
+    (hd : ∀ j,j<K → d j≤9) (hi : i+n≤K) :
+    let q := columnSum d K
+    let c := carry q
+    cols q i n ∈ flatInv (c i) (c (K-i))
+      (cols (columnSum (output q) K) i n) := by
+  induction n generalizing i with
+  | zero => simp [cols,flatInv]
+  | succ n ih =>
+    let q := columnSum d K
+    let c := carry q
+    change cols q i (n+1) ∈ flatInv (c i) (c (K-i)) (cols (columnSum (output q) K) i (n+1))
+    have hj : K-1-i<K := by omega
+    have hb := carry_bounded q K (columnSum_bounded d K hd) (K-1-i) (by omega)
+    have hq := columnSum_bounded d K hd i (by omega)
+    change q i≤18 at hq
+    change c (K-1-i)≤1 at hb
+    have hs : q i=q (K-1-i) := columnSum_symmetric d K i (by omega)
+    have hm : K-1-i+1=K-i := by omega
+    have hm' : K-(i+1)=K-1-i := by omega
+    have hhi : (q i+c (K-1-i))/10=c (K-i) := by
+      rw [hs,← hm]
+      rfl
+    have hsum : (q i+c i)%10+(q i+c (K-1-i))%10=columnSum (output q) K i := by
+      simp only [columnSum,reflected,output]
+      rw [← hs]
+    have hnext := ih (i+1) (by omega)
+    change cols q (i+1) n ∈ flatInv (c (i+1)) (c (K-(i+1))) (cols (columnSum (output q) K) (i+1) n) at hnext
+    simp only [cols,flatInv,List.mem_flatMap,List.mem_range,List.mem_map]
+    have hca : c (i+1)≤1 := carry_bounded q K (columnSum_bounded d K hd) _ (by omega)
+    have hcl : (q i+c i)/10=c (i+1) := rfl
+    have hcalc : (columnSum (output q) K i+10*(c (i+1)+c (K-i))-c i-c (K-1-i))/2=q i := by omega
+    refine ⟨c (i+1),by omega,c (K-1-i),by omega,?_⟩
+    simp only [hcalc,if_pos (And.intro hq (And.intro hcl (And.intro hhi hsum))),List.mem_map]
+    exact ⟨_,by simpa only [hm'] using hnext,rfl⟩
+
+/-- Delayed high digit on an actual growth clock. Every true physical
+path is represented by this finite inverse-prefix enumerator. -/
+theorem growInv_sound (d : Nat → Nat) (K i n : Nat)
+    (hd : ∀ j,j<K → d j≤9) (hi : 1≤i) (hend : i+n≤K) :
+    let q := columnSum d K
+    let c := carry q
+    cols q i n ∈ growInv (q (i-1)) (c i) (c (K+1-i))
+      (cols (columnSum (extended q K) (K+1)) i n) := by
+  induction n generalizing i with
+  | zero => simp [cols,growInv]
+  | succ n ih =>
+    let q := columnSum d K
+    let c := carry q
+    change cols q i (n+1) ∈ growInv (q (i-1)) (c i) (c (K+1-i)) (cols (columnSum (extended q K) (K+1)) i (n+1))
+    have hm : K-1-(i-1)=K-i := by omega
+    have hs : q (i-1)=q (K-i) := by rw [← hm]; exact columnSum_symmetric d K (i-1) (by omega)
+    have hq := columnSum_bounded d K hd i (by omega)
+    change q i≤18 at hq
+    have hb := carry_bounded q K (columnSum_bounded d K hd) (K-i) (by omega)
+    change c (K-i)≤1 at hb
+    have hhi : (q (i-1)+c (K-i))/10=c (K+1-i) := by
+      have hh : K-i+1=K+1-i := by omega
+      rw [hs,← hh]
+      rfl
+    have hsum : (q i+c i)%10+(q (i-1)+c (K-i))%10=columnSum (extended q K) (K+1) i := by
+      simp only [columnSum,reflected,extended,if_pos (show i<K by omega)]
+      have hh : K+1-1-i=K-i := by omega
+      rw [hh,if_pos (show K-i<K by omega),output,output,hs]
+    have hnext := ih (i+1) (by omega) (by omega)
+    change cols q (i+1) n ∈ growInv (q (i+1-1)) (c (i+1)) (c (K+1-(i+1))) (cols (columnSum (extended q K) (K+1)) (i+1) n) at hnext
+    simp only [cols,growInv,List.mem_flatMap,List.mem_range,List.mem_map]
+    have hca : c (i+1)≤1 := carry_bounded q K (columnSum_bounded d K hd) _ (by omega)
+    have hcl : (q i+c i)/10=c (i+1) := rfl
+    have hcalc : columnSum (extended q K) (K+1) i+10*c (i+1)-(q (i-1)+c (K-i))%10-c i=q i := by omega
+    refine ⟨c (i+1),by omega,c (K-i),by omega,?_⟩
+    simp only [hcalc,if_pos (And.intro hq (And.intro hcl (And.intro hhi hsum))),List.mem_map]
+    have hm' : K+1-(i+1)=K-i := by omega
+    exact ⟨_,by simpa only [Nat.add_sub_cancel,hm'] using hnext,rfl⟩
+
+
+theorem cols_congr (q r : Nat → Nat) (i n : Nat)
+    (h : ∀ j,i≤j → j<i+n → q j=r j) : cols q i n=cols r i n := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    simp only [cols,List.cons.injEq]
+    exact ⟨h i (by omega) (by omega),ih (i+1) (fun j hj hj' => h j (by omega) (by omega))⟩
+
+theorem rootsInv_flat_sound (v : Nat) (d : Nat → Nat) (K n : Nat)
+    (hd : Canonical v d K) (hn : 1≤n) (hk : n≤K)
+    (hz : carry (columnSum d K) K=0) :
+    cols (columnSum d K) 0 n ∈ rootsInv (cols (columnSum (output (columnSum d K)) K) 0 n) := by
+  let q := columnSum d K
+  have h := flatInv_sound d K 0 n hd.2.1 (by omega)
+  change cols q 0 n ∈ flatInv (carry q 0) (carry q (K-0)) (cols (columnSum (output q) K) 0 n) at h
+  change carry q K=0 at hz
+  simp only [carry,Nat.sub_zero,hz] at h
+  have hq0 : 0<q 0 := by simp only [q,columnSum,reflected,Nat.sub_zero]; have hp := hd.2.2.1; omega
+  cases n with
+  | zero => omega
+  | succ n =>
+    apply List.mem_filter.mpr
+    refine ⟨?_,?_⟩
+    · exact List.mem_append.mpr (Or.inl h)
+    · simpa [cols] using hq0
+
+theorem rootsInv_growth_sound (v : Nat) (d : Nat → Nat) (K n : Nat)
+    (hd : Canonical v d K) (hn : 1≤n) (hk : n≤K)
+    (hg : carry (columnSum d K) K=1) :
+    cols (columnSum d K) 0 n ∈ rootsInv (cols (columnSum (extended (columnSum d K) K) (K+1)) 0 n) := by
+  let q := columnSum d K
+  have hq0 : 0<q 0 := by simp only [q,columnSum,reflected,Nat.sub_zero]; have hp := hd.2.2.1; omega
+  have hq := columnSum_bounded d K hd.2.1 0 (by omega)
+  change q 0≤18 at hq
+  change carry q K=1 at hg
+  have hr : columnSum (extended q K) (K+1) 0=q 0%10+1 := by
+    simp [columnSum,reflected,extended,show 0<K by omega,output,carry,hg]
+  cases n with
+  | zero => omega
+  | succ n =>
+    have h := growInv_sound d K 1 n hd.2.1 (by omega) (by omega)
+    change cols q 1 n ∈ growInv (q (1-1)) (carry q 1) (carry q (K+1-1)) (cols (columnSum (extended q K) (K+1)) 1 n) at h
+    simp only [Nat.add_sub_cancel,Nat.reduceSub,carry,Nat.add_zero,hg] at h
+    apply List.mem_filter.mpr
+    refine ⟨?_,?_⟩
+    · apply List.mem_append.mpr
+      right
+      simp only [cols,List.mem_flatMap,List.mem_range]
+      refine ⟨q 0,by omega,?_⟩
+      rw [hr,if_pos rfl]
+      exact List.mem_map.mpr ⟨_,h,rfl⟩
+    · simpa [cols] using hq0
+
+/-- Each actual canonical transition is covered by the finite inverse
+prefix relation. No artificial central compatibility is assumed. -/
+theorem actual_prefix_inverse (v : Nat) (d e : Nat → Nat) (K J n : Nat)
+    (hd : Canonical v d K) (he : Canonical (step v) e J)
+    (hn : 1≤n) (hk : n≤K) :
+    cols (columnSum d K) 0 n ∈ rootsInv (cols (columnSum e J) 0 n) := by
+  rcases actual_overflow_cases d K hd.2.1 with hz|hg
+  · have hy := canonical_next_no_overflow v d K hd hz
+    obtain ⟨hj,_⟩ := canonical_unique _ e (output (columnSum d K)) J K he hy
+    subst J
+    have h := rootsInv_flat_sound v d K n hd hn hk hz
+    rw [cols_congr _ _ 0 n (fun j _ hj => actual_flat_columns v d e K hd he hz j (by omega))] at h
+    exact h
+  · have hy := canonical_next_overflow v d K hd hg
+    obtain ⟨hj,_⟩ := canonical_unique _ e (extended (columnSum d K) K) J (K+1) he hy
+    subst J
+    have h := rootsInv_growth_sound v d K n hd hn hk hg
+    rw [cols_congr _ _ 0 n (fun j _ hj => actual_growing_columns v d e K hd he hg j (by omega))] at h
+    exact h
+
+def badCylinders : List (List Nat) :=
+  [[5,10,5,5,10],[5,10,5,5,15],[5,15,9,15,5],[5,15,15,5,0],[5,15,15,5,5]]
+
+def dedup (ps : List (List Nat)) : List (List Nat) :=
+  match ps with
+  | [] => []
+  | p::rest => if p∈rest then dedup rest else p::dedup rest
+
+theorem mem_dedup (p : List Nat) (ps : List (List Nat)) :
+    p∈dedup ps ↔ p∈ps := by
+  induction ps with
+  | nil => rfl
+  | cons q qs ih =>
+    simp only [dedup]
+    split
+    · rw [ih,List.mem_cons]
+      constructor
+      · exact Or.inr
+      · intro h; rcases h with rfl|h <;> assumption
+    · simp only [List.mem_cons,ih]
+
+def inverseLayer (ps : List (List Nat)) : List (List Nat) :=
+  dedup (ps.flatMap rootsInv)
+
+def inverseLayers (ps : List (List Nat)) : Nat → List (List Nat)
+  | 0 => ps
+  | k+1 => inverseLayer (inverseLayers ps k)
+
+theorem inverseLayer_sound (ps : List (List Nat)) (p q : List Nat)
+    (hp : p∈ps) (hq : q∈rootsInv p) : q∈inverseLayer ps := by
+  simp only [inverseLayer,mem_dedup,List.mem_flatMap]
+  exact ⟨p,hp,hq⟩
+
+def layer1 : List (List Nat) := [[2, 15, 2, 2, 15], [14, 5, 0, 5, 5], [14, 5, 0, 5, 4], [14, 5, 0, 5, 15], [14, 5, 0, 5, 14], [14, 5, 0, 14, 5], [14, 5, 0, 14, 4], [14, 5, 0, 14, 15], [14, 5, 0, 14, 14], [14, 14, 0, 5, 5], [14, 14, 0, 5, 4], [14, 14, 0, 5, 15], [14, 14, 0, 5, 14], [14, 14, 0, 14, 5], [14, 14, 0, 14, 4], [14, 14, 0, 14, 15], [14, 14, 0, 14, 14], [14, 14, 9, 14, 5], [14, 14, 9, 14, 4], [14, 14, 9, 14, 15], [14, 14, 9, 14, 14], [2, 15, 2, 2, 17], [14, 5, 0, 5, 9], [14, 14, 0, 5, 9], [2, 17, 14, 7, 2], [2, 17, 17, 2, 0], [2, 17, 17, 2, 2]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem layer1_checked : inverseLayer badCylinders=layer1 := by decide
+
+def layer2 : List (List Nat) := [[1, 7, 11, 0, 17], [7, 2, 10, 2, 2], [7, 2, 10, 2, 7], [7, 2, 10, 6, 12], [7, 2, 10, 6, 17], [7, 7, 0, 2, 12], [7, 7, 0, 2, 17], [7, 7, 0, 7, 2], [7, 7, 0, 7, 7], [7, 7, 4, 17, 2], [7, 7, 4, 17, 1], [7, 7, 4, 17, 7], [7, 7, 4, 17, 6], [1, 7, 11, 0, 18], [7, 2, 10, 2, 4], [7, 7, 0, 2, 9], [7, 7, 0, 2, 14], [1, 8, 17, 3, 1], [1, 8, 18, 10, 9], [1, 8, 18, 10, 10]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem layer2_checked : inverseLayer layer1=layer2 := by decide
+
+def layer3 : List (List Nat) := [[3, 11, 4, 11, 0], [3, 11, 4, 11, 3], [3, 11, 4, 13, 5], [3, 11, 4, 13, 8], [3, 13, 9, 10, 15], [16, 0, 0, 2, 9], [3, 13, 9, 10, 18], [3, 13, 9, 13, 0], [3, 13, 9, 13, 3], [16, 0, 0, 7, 0], [16, 0, 0, 7, 10], [16, 0, 0, 16, 0], [16, 0, 0, 16, 10], [16, 0, 0, 16, 9], [16, 9, 9, 16, 0], [16, 9, 9, 16, 10], [16, 9, 9, 16, 9], [3, 13, 11, 18, 0], [3, 13, 11, 18, 3], [3, 13, 11, 18, 2], [3, 11, 4, 11, 1], [3, 13, 9, 10, 14], [16, 0, 0, 2, 7], [16, 0, 0, 2, 6], [16, 0, 0, 2, 17], [16, 0, 0, 2, 16], [16, 0, 0, 11, 7], [16, 0, 0, 11, 6], [16, 0, 0, 11, 17], [16, 0, 0, 11, 16], [16, 9, 9, 11, 7], [16, 9, 9, 11, 6], [16, 9, 9, 11, 17], [16, 9, 9, 11, 16], [3, 13, 9, 10, 16]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem layer3_checked : inverseLayer layer2=layer3 := by decide
+
+def layer4 : List (List Nat) := [[1, 15, 11, 15, 1], [1, 15, 11, 16, 2], [1, 15, 11, 16, 3], [8, 0, 0, 1, 4], [1, 16, 14, 6, 0], [1, 16, 14, 6, 1], [8, 0, 0, 3, 10], [8, 0, 0, 3, 15], [8, 0, 0, 8, 0], [8, 0, 0, 8, 5], [8, 0, 0, 8, 4], [8, 4, 14, 17, 9], [8, 4, 9, 18, 4], [8, 4, 9, 18, 9], [8, 4, 14, 17, 14], [1, 16, 15, 8, 10], [1, 16, 15, 8, 11], [1, 15, 11, 15, 0], [1, 16, 14, 4, 17], [8, 0, 0, 1, 3], [8, 0, 0, 1, 8], [8, 0, 0, 5, 13], [8, 0, 0, 5, 18], [8, 4, 9, 15, 13], [8, 4, 14, 15, 3], [8, 4, 9, 15, 12], [8, 4, 14, 15, 2], [8, 4, 9, 15, 18], [8, 4, 14, 15, 8], [8, 4, 9, 15, 17], [8, 4, 14, 15, 7], [1, 16, 14, 4, 18]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem layer4_checked : inverseLayer layer3=layer4 := by decide
+
+def layer5 : List (List Nat) := [[4, 0, 0, 0, 12], [4, 0, 0, 1, 15], [4, 0, 0, 1, 17], [4, 0, 0, 4, 0], [4, 0, 0, 4, 2], [4, 2, 7, 8, 9], [4, 2, 7, 8, 14], [4, 2, 7, 8, 17], [4, 0, 0, 0, 11], [4, 0, 0, 0, 14], [4, 0, 0, 2, 16], [4, 2, 4, 17, 16], [4, 2, 4, 17, 15], [4, 2, 7, 7, 11], [4, 2, 7, 7, 14], [4, 2, 4, 17, 18], [4, 2, 7, 7, 13]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem layer5_checked : inverseLayer layer4=layer5 := by decide
+
+def layer6 : List (List Nat) := [[2, 0, 0, 0, 6], [2, 0, 0, 0, 17], [2, 0, 0, 0, 18], [2, 0, 0, 2, 0], [2, 0, 0, 2, 1], [2, 1, 3, 14, 4], [2, 1, 3, 14, 9], [2, 1, 3, 14, 6], [2, 1, 3, 14, 8], [2, 0, 0, 0, 5], [2, 0, 0, 0, 7], [2, 0, 0, 1, 8], [2, 1, 2, 8, 18], [2, 1, 2, 8, 17], [2, 1, 3, 13, 15], [2, 1, 3, 13, 16]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem layer6_checked : inverseLayer layer5=layer6 := by decide
+
+def layer7 : List (List Nat) := [[1, 0, 0, 0, 8], [1, 0, 0, 0, 9], [1, 0, 0, 1, 0], [1, 0, 11, 16, 11], [1, 0, 11, 16, 14], [1, 0, 11, 16, 12], [1, 0, 11, 16, 13], [1, 0, 0, 0, 2], [1, 0, 0, 0, 3], [1, 0, 0, 0, 14], [1, 0, 11, 3, 18], [1, 0, 11, 16, 7]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem layer7_checked : inverseLayer layer6=layer7 := by decide
+
+def layer8 : List (List Nat) := []
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem layer8_checked : inverseLayer layer7=layer8 := by decide
+
+theorem eight_layer_certificate : inverseLayers badCylinders 8=[] := by
+  simp only [inverseLayers,layer1_checked,layer2_checked,layer3_checked,layer4_checked,layer5_checked,layer6_checked,layer7_checked,layer8_checked,layer8]
+
+theorem inverseLayers_first (ps : List (List Nat)) (k : Nat) :
+    inverseLayers (inverseLayer ps) k=inverseLayers ps (k+1) := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp only [inverseLayers,ih]
+
+/-- Exact ancestry inclusion for every k, along the actual 196 orbit.
+At sufficiently late times, original width lower bounds guarantee
+that every predecessor has at least five digits. -/
+theorem actual196_prefix_ancestry (t k J : Nat) (e : Nat → Nat)
+    (ht : k+10≤t) (he : Canonical (orbit 196 t) e J)
+    (ps : List (List Nat)) (hp : cols (columnSum e J) 0 5∈ps) :
+    ∃ d K, Canonical (orbit 196 (t-k)) d K ∧
+      cols (columnSum d K) 0 5∈inverseLayers ps k := by
+  induction k generalizing t J e ps with
+  | zero => exact ⟨e,J,by simpa, hp⟩
+  | succ k ih =>
+    let s := t-1
+    have hs : t=s+1 := by dsimp [s]; omega
+    obtain ⟨d,K,hd,hlow,_⟩ := DecimalWidthGrowth.numeric196_width_bounds s
+    have hK : 5≤K := by dsimp [s] at *; omega
+    have hstep : Canonical (step (orbit 196 s)) e J := by rw [hs] at he; exact he
+    have hInv := actual_prefix_inverse (orbit 196 s) d e K J 5 hd hstep (by decide) hK
+    have hmem := inverseLayer_sound ps _ _ hp hInv
+    obtain ⟨f,W,hf,hm⟩ := ih s K d (by dsimp [s]; omega) hd (inverseLayer ps) hmem
+    have htime : s-k=t-(k+1) := by dsimp [s]; omega
+    rw [htime] at hf
+    rw [inverseLayers_first] at hm
+    exact ⟨f,W,hf,hm⟩
+
+/-- Every one of the five cylinders is absent at every sufficiently
+late clock, independent of all interior and centre coefficients. -/
+theorem actual196_no_bad_cylinder_late (t J : Nat) (e : Nat → Nat)
+    (ht : 18≤t) (he : Canonical (orbit 196 t) e J) :
+    cols (columnSum e J) 0 5 ∉ badCylinders := by
+  intro hp
+  obtain ⟨d,K,hd,hm⟩ := actual196_prefix_ancestry t 8 J e (by omega) he badCylinders hp
+  rw [eight_layer_certificate] at hm
+  exact List.not_mem_nil hm
+
+/-- All-age exclusion for first-hit attempts through these five
+prefix cylinders, without imposing any restriction on width or
+the remaining physical digit allocation. -/
+theorem actual196_first_hit_not_bad_cylinder (t J : Nat) (e : Nat → Nat)
+    (he : Canonical (orbit 196 t) e J)
+    (hpal : Palindrome (orbit 196 (t+2))) :
+    cols (columnSum e J) 0 5 ∉ badCylinders := by
+  by_cases ht : 18≤t
+  · exact actual196_no_bad_cylinder_late t J e ht he
+  · exact False.elim (no_palindrome_through_100 (t+2) (by omega) hpal)
+
+
+def survivingCylinders : List (List Nat) :=
+  [[5,10,5,0,0],[5,10,5,0,5],[5,15,9,9,9],[5,15,9,9,15]]
+
+theorem folded_three_bit_equation (d : Nat → Nat) (L i : Nat)
+    (hd : ∀ j,j<L → d j≤9)
+    (hs : ∀ j,j<L → columnSum (output (columnSum d L)) L j=0 ∨
+      columnSum (output (columnSum d L)) L j=11)
+    (hi : i+1<L) :
+    let q := columnSum d L
+    let c := carry q
+    2*q i+c i+c (i+2)=20*c (i+1)+11*((c i+c (i+2))%2) := by
+  have h := first_columns_of_next_special d L hd hs i (by omega)
+  have hr := carry_reflect_of_next_special d L hd hs (i+1) hi
+  have hm : L-(i+1)=L-1-i := by omega
+  rw [hm] at hr
+  rw [← hr] at h
+  exact h
+
+set_option maxRecDepth 2000 in
+set_option maxHeartbeats 0 in
+/-- The first five coefficients of every two-clock growth-palindrome
+precursor admit exactly the nine local candidate cylinders. This is
+a necessary classification, not a claim of realizability for each. -/
+theorem two_clock_prefix_classification (d : Nat → Nat) (L : Nat)
+    (hL : 6≤L) (hd : ∀ j,j<L → d j≤9)
+    (hz : carry (columnSum d L) L=0)
+    (h0 : columnSum (output (columnSum d L)) L 0=11)
+    (hs : ∀ j,j<L → columnSum (output (columnSum d L)) L j=0 ∨
+      columnSum (output (columnSum d L)) L j=11) :
+    cols (columnSum d L) 0 5∈badCylinders++survivingCylinders := by
+  let q := columnSum d L
+  let c := carry q
+  obtain ⟨_,hc1,hc2,_⟩ := first_carry_boundary_of_next_special d L (by omega) hd hz h0 hs
+  change c 1=0 at hc1
+  change c 2=1 at hc2
+  have hc0 : c 0=0 := rfl
+  have hb := carry_bounded q L (columnSum_bounded d L hd)
+  have hb3 : c 3≤1 := hb 3 (by omega)
+  have hb4 : c 4≤1 := hb 4 (by omega)
+  have hb5 : c 5≤1 := hb 5 (by omega)
+  have hb6 : c 6≤1 := hb 6 (by omega)
+  have h0' := folded_three_bit_equation d L 0 hd hs (by omega)
+  have h1' := folded_three_bit_equation d L 1 hd hs (by omega)
+  have h2' := folded_three_bit_equation d L 2 hd hs (by omega)
+  have h3' := folded_three_bit_equation d L 3 hd hs (by omega)
+  have h4' := folded_three_bit_equation d L 4 hd hs (by omega)
+  change 2*q 0+c 0+c 2=20*c 1+11*((c 0+c 2)%2) at h0'
+  change 2*q 1+c 1+c 3=20*c 2+11*((c 1+c 3)%2) at h1'
+  change 2*q 2+c 2+c 4=20*c 3+11*((c 2+c 4)%2) at h2'
+  change 2*q 3+c 3+c 5=20*c 4+11*((c 3+c 5)%2) at h3'
+  change 2*q 4+c 4+c 6=20*c 5+11*((c 4+c 6)%2) at h4'
+  change cols q 0 5∈badCylinders++survivingCylinders
+  simp only [badCylinders,survivingCylinders,List.cons_append,List.nil_append,
+    List.mem_cons,List.mem_nil_iff,or_false]
+  have hcols : cols q 0 5=[q 0,q 1,q 2,q 3,q 4] := rfl
+  rw [hcols]
+  simp only [List.cons.injEq]
+  have hc3 : c 3=0 ∨ c 3=1 := by omega
+  have hc4 : c 4=0 ∨ c 4=1 := by omega
+  have hc5 : c 5=0 ∨ c 5=1 := by omega
+  have hc6 : c 6=0 ∨ c 6=1 := by omega
+  rcases hc3 with hc3|hc3 <;> rcases hc4 with hc4|hc4 <;> rcases hc5 with hc5|hc5 <;> rcases hc6 with hc6|hc6 <;>
+    rw [hc0,hc1,hc2] at h0' <;> rw [hc1,hc2,hc3] at h1' <;> rw [hc2,hc3,hc4] at h2' <;> rw [hc3,hc4,hc5] at h3' <;> rw [hc4,hc5,hc6] at h4' <;> try omega
+  all_goals repeat' first | (left; exact ⟨by omega,by omega,by omega,by omega,by omega,trivial⟩) | right | exact ⟨by omega,by omega,by omega,by omega,by omega,trivial⟩
+
+/-- For the literal 196 orbit, any actual two-clock flat/overflow
+palindrome at width>=6 is forced into only FOUR remaining cylinders.
+This excludes all other such prefixes at all ages. -/
+theorem actual196_two_clock_growth_palindrome_surviving_cylinder
+    (t L : Nat) (d : Nat → Nat)
+    (hL : 6≤L) (hd : Canonical (orbit 196 t) d L)
+    (hz : carry (columnSum d L) L=0)
+    (hg : carry (columnSum (output (columnSum d L)) L) L=1)
+    (hp : Palindrome (orbit 196 (t+2))) :
+    cols (columnSum d L) 0 5∈survivingCylinders := by
+  let y := output (columnSum d L)
+  obtain ⟨hyL,hy,hyLead,hyV⟩ := canonical_next_no_overflow (orbit 196 t) d L hd hz
+  change Palindrome (step (step (orbit 196 t))) at hp
+  rw [← hyV] at hp
+  obtain ⟨h0,hs⟩ := (step_palindrome_iff_overflow y L hyL hy hyLead hg).mp hp
+  have h := two_clock_prefix_classification d L hL hd.2.1 hz h0 hs
+  rcases List.mem_append.mp h with hb|hs
+  · exact False.elim (actual196_first_hit_not_bad_cylinder t L d hd (by rwa [hyV] at hp) hb)
+  · exact hs
+
+end DecimalPrefixCylinderAncestry

@@ -1,0 +1,54 @@
+{
+  "schema": "p196-native494839-empty-reference-source-correction-v1",
+  "status": "SOURCE_CORRECTION_PYTHON_NOT_RUN",
+  "original_helper": {
+    "bytes": 28502,
+    "sha256": "13959ed661f7413140823a840fa1a7d5ecfd7f805adb004a774020b2420eb251",
+    "git_blob": "fc85d66e95b509dadb6c437c9fc71e2c74bad0d5"
+  },
+  "selected_helper": {
+    "bytes": 28879,
+    "sha256": "3c11e72afd16f126daaa8642e06599e2d58d2f8744be9dae0cb44db0d57d6216",
+    "git_blob": "5062aa22ae85f57c6b380c85086c94a230760913"
+  },
+  "original_tests": {
+    "bytes": 12833,
+    "sha256": "8eb61617fd9eb3011fa0e04a63853b12745bcea4c22f77479e8c4e659a5c5be5",
+    "git_blob": "e932c3ae09051f9ca42db10caa75f189544aeba4"
+  },
+  "selected_tests": {
+    "bytes": 13344,
+    "sha256": "bbd0cb61f45d0bdca605e264a89f95060720cc2b06ac5a891a8f66644938f7f8",
+    "git_blob": "ceb2979fb2c14d6516e851436e06cb67c98ce89a"
+  },
+  "bindings_unchanged": {
+    "bytes": 93314,
+    "sha256": "1238982c22471ad43cc6c9f7889735127558834ee0c55c407290e446e878007d",
+    "git_blob": "14bdd0679ec0e19e07953c5e30aca2cfb708a9c4"
+  },
+  "original_result": {
+    "bytes": 127906,
+    "sha256": "be39a8de5a1cc9da91fc13e17880253d97eb4894df6e0a32cb5bef30ff266562",
+    "git_blob": "2c737503554c27a771dcbba97b826a34ff7ec0b6"
+  },
+  "edits": [
+    {
+      "before": "def content_pin(value, git=True):",
+      "after": "def content_pin(value, git=True, *, allow_empty=False):"
+    },
+    {
+      "before": "and value[\"bytes\"] > 0 and digest(value.get(\"sha256\"), 64)",
+      "after": "and value[\"bytes\"] >= (0 if allow_empty else 1) and digest(value.get(\"sha256\"), 64)"
+    },
+    {
+      "after": "    if value[\"bytes\"] == 0:\n        need(value[\"sha256\"] == \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n             and (\"git_blob\" not in value or\n                  value[\"git_blob\"] == \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\"),\n             \"noncanonical empty historical reference\")\n",
+      "insert_after": "         \"malformed historical content pin\")\n"
+    },
+    {
+      "before": "            for row in item:\n                content_pin(row)\n",
+      "after": "            for row in item:\n                content_pin(row, allow_empty=True)\n"
+    }
+  ],
+  "new_regression": "    def test_exact_empty_original_reference_is_preserved(self):\n        value = self.value(PREPARATION)\n        empty = next(row for row in value[\"historical_input_custody\"] if row[\"bytes\"] == 0)\n        self.assertEqual(audit.pin_tuple(empty), audit.identity(b\"\"))\n        audit.verify_preparation(value, self.profile(PREPARATION))\n        empty[\"sha256\"] = \"0\" * 64\n        with self.assertRaisesRegex(ValueError, \"noncanonical empty\"):\n            audit.verify_preparation(value, self.profile(PREPARATION))\n\n",
+  "qualification": "Only preparation-reference validation admits zero length, and only its exact canonical SHA256/Git identities. Source/provider payload pins remain strictly positive. No original manifest, historical state, or dispatcher was modified."
+}

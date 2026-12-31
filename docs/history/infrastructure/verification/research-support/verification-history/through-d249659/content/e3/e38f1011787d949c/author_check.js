@@ -1,0 +1,77 @@
+function review(I,H){
+  const records=[],check=(name,ok)=>records.push({name,pass:!!ok}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),norm=s=>s.replace(/\s+/g," ").trim(),strip=s=>s.replace(/\s+/g,"");
+  const R=I.raw,D=I.descriptor,S=R.source,F=R.full,A=R.imported,P=JSON.parse(R.plan),B=JSON.parse(R.parentPlan),old=R.parentSource,T=D.target,cells=JSON.parse(R.priorCellResults);
+  for(const [k,p]of Object.entries(D.references)){const q=H.pin(R[k]);check("complete input "+k,q.bytes===p.bytes&&q.sha256===p.sha256&&q.git_blob===p.git_blob);}
+  function pred(s,n){const i=s.indexOf("def "+n),b=s.indexOf(": Prop :=",i)+9,m=s.slice(b).match(/\n\n(?:private theorem|theorem|def) /);if(i<0||!m)throw Error("predicate "+n);return s.slice(b,b+m.index).trim();}
+  function header(s,n){const i=s.indexOf("theorem "+n+"\n"),j=s.indexOf(" :=",i);if(i<0||j<0)throw Error("theorem "+n);return s.slice(i+8+n.length,j).trim();}
+  const N=pred(S,"NeutralSeventhProjectionAt"),Q=pred(S,"TwoFourteenFourteenSeventeenNineSeventhProjectionAt"),G=pred(S,"FiveNineTenFifteenNineNineSeventhProjectionAt"),oldN=pred(old,"NeutralSeventhResolvedAt"),oldQ=pred(old,"TwoFourteenFourteenSeventeenNineResolvedAt"),oldG=pred(old,"FiveNineTenFifteenNineNineSeventhAt");
+  const extra="\n      ∧ 2≤columnSum currentDigits n 6\n      ∧ columnSum currentDigits n 6≤18\n      ∧ (columnSum currentDigits n 6=9 →\n        columnSum e K 6=11 ∧ columnSum d n 6=1 ∧\n        columnSum parentDigits n 6=4 ∧\n        carry (columnSum d n) (n-7)=1 ∧\n        carry (columnSum parentDigits n) (n-7)=1)";
+  const oldQCall="NeutralSeventhResolvedAt (t-1) n e",newQCall="NeutralSeventhProjectionAt (t-1) n e d currentDigits",oldGCall="TwoFourteenFourteenSeventeenNineResolvedAt (t-1) n c e",newGCall="TwoFourteenFourteenSeventeenNineSeventhProjectionAt (t-1) n c e d";
+  check("S predicate literal prefix plus3 same-witness facts",N===oldN+extra);
+  check("S prefix exact inverse",N.slice(0,-extra.length)===oldN);
+  check("R one nested strengthening forward",Q===oldQ.replace(oldQCall,newQCall)&&oldQ.split(oldQCall).length===2);
+  check("R one nested strengthening inverse",Q.replace(newQCall,oldQCall)===oldQ&&Q.split(newQCall).length===2);
+  check("P one nested strengthening forward",G===oldG.replace(oldGCall,newGCall)&&oldG.split(oldGCall).length===2);
+  check("P one nested strengthening inverse",G.replace(newGCall,oldGCall)===oldG&&G.split(newGCall).length===2);
+  check("no second S existential",same((N.match(/∃ e K p a r s z k/g)||[]).length,1));
+  check("c0/a0 guard literal",Q.includes("c=0 → a=0 → "+newQCall));
+  check("both original baseline branches retained",Q.includes("((c=0 ∧")&&Q.includes("(c=1 ∧")&&Q.includes("a≤b ∧"));
+  check("conditional seventh9 only",N.includes("(columnSum currentDigits n 6=9 →")&&!header(S,T.theorem_endpoints[1].split(".").at(-1)).includes("6=9"));
+  check("two public endpoints",same([...S.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]),T.theorem_endpoints.map(x=>x.split(".").at(-1))));
+  check("three exact predicates",same([...S.matchAll(/^def (\w+)/gm)].map(x=>x[1]),T.definition_endpoints.map(x=>x.split(".").at(-1))));
+  check("four private proof helpers",same([...S.matchAll(/^private theorem (\w+)/gm)].map(x=>x[1]),["two_ng_cell_values","two_ng_actual_ports","projected_neutral_history","projected_parent_history"]));
+  check("single project import",same([...S.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),T.imports)&&T.imports.length===2);
+  check("no placeholder/custom axioms/native_decide",!/(^|\W)(sorry|admit|native_decide|axiom|unsafe)(\W|$)/.test(S));
+  check("no new private API alias or conditional cut import",!/(mkPrivateNameCore|Earlier000TenFifteenTen|SourceOrder|Low11|rootsInv|growInv|ngInv)/.test(S));
+  const scalar=S.slice(S.indexOf("private theorem two_ng_cell_values"),S.indexOf("\nprivate theorem two_ng_actual_ports"));
+  for(const [n,s]of [["source9..14","(lower : 9≤x) (upper : x≤14)"],["same reflected output","(reflected : r=x%10)"],["physical first high0","(rHigh : 0=(r+b)/10)"],["first emission","(first : p=(r+1)%10+(r+b)%10)"],["physical second high0","(pHigh : 0=(p+z)/10)"],["second emission","(second : v=p%10+(p+z)%10)"],["neutral branch retained","rcases rCases with rNine | rSmall"],["neutral branch result18","have vEighteen : v=18 := by omega"],["small first balance","have firstBalance : p=2*r+1+b := by omega"],["small second balance","have secondBalance : v=2*p+z := by omega"],["exact9 forces five equalities","exact ⟨xEleven,rOne,pFour,bOne,zOne⟩"]])check(n,scalar.includes(s));
+  const raw=S.slice(S.indexOf("private theorem two_ng_actual_ports"),S.indexOf("\ndef NeutralSeventhProjectionAt"));
+  for(const [n,s]of [["same n actual mapR","have imageR := mapR 6 fit"],["same n actual mapP","have imageP := mapP 6 fit"],["true n-7 reflection index","have index : n-1-6=n-7 := by omega"],["R actual carry bound","carry_bounded qR n adR.2.2.1 (n-7) (Nat.sub_le n 7)"],["P actual carry bound","carry_bounded qP n adP.2.2.1 (n-7) (Nat.sub_le n 7)"],["R original emission","folded_emission_no_overflow qR n 6 fit adR.2.2.2.1 zeroR"],["P original emission","folded_emission_no_overflow qP n 6 fit adP.2.2.2.1 zeroP"],["R original reflected quotient","(folded_carry_transition qR n 6 fit adR.2.2.2.1).2"],["P original reflected quotient","(folded_carry_transition qP n 6 fit adP.2.2.2.1).2"],["exact scalar physical bindings","(carry qR (n-7)) (carry qP (n-7))"]])check(n,raw.includes(s));
+  for(const name of ["carry_bounded","folded_carry_transition","folded_emission_no_overflow","canonical_admissible"])check("accepted public API "+name,R.foundation.includes("theorem "+name+" "));
+  const nh=S.slice(S.indexOf("private theorem projected_neutral_history"),S.indexOf("\nprivate theorem projected_parent_history")),ph=S.slice(S.indexOf("private theorem projected_parent_history"),S.indexOf("\ntheorem five_nine")),oh=S.slice(S.indexOf("theorem five_nine"),S.indexOf("\ntheorem actual_five")),ah=S.slice(S.indexOf("theorem actual_five"),S.indexOf("\nend "));
+  const sn="lower,upper,wide,clock,e,K,p,a,r,s,z,k,canE,ad,width,roomK,next,maps,one,pbit,abit,rbit,sbit,zbit,kbit,source5,raw,low1,low2,low3,low4,low5,high1,high2,high3,high4,high5,high6,emitted,reverse,cut6,edge,seventh,coupled,currentBound,sourceBound,centerBound";
+  check("S47 consumed once",strip(nh).includes("obtain⟨"+sn+"⟩:=history"));
+  check("S50 returned with same tuple",strip(nh).includes("exact⟨"+sn+",currentLower,currentUpper,nine⟩"));
+  check("same S seventh relation from saved history",nh.includes("⟨_wideCurrent,_wideK,lower7,_upper7,output7,_rest⟩ := seventh rfl"));
+  check("same S source value to actual port proof",nh.includes("(columnSum currentDigits n) n (columnSum e K 6)"));
+  check("lower9 upper14 same witness",nh.includes("lower7 sourceBound output7"));
+  const rn="cbit,can,head,wide,clock,e,a,b,canE,ad,abit,bbit,next,maps,zero,raw,source5,low1,low2,low3,low4,low5,low6,far1,far2,far3,far4,far5,cut1,cut2,cut3,cut4,cut5,branches";
+  check("R35 consumed once",strip(ph).includes("obtain⟨"+rn+",neutral⟩:=history"));
+  check("R same fields plus stronger continuation",strip(ph).includes("refine⟨"+rn+",?_⟩"));
+  check("old neutral selected once",ph.split("(neutral c0 a0)").length===2);
+  check("actual R low/far6 from prior branches",ph.includes("⟨low6.trans bOne,high6.trans a0⟩"));
+  check("P low6 from c0",ph.includes("(lowP6.trans c0) farP6"));
+  check("P admissibility from same canonical P",ph.includes("canonical_admissible _ _ _ can"));
+  const pn="wide,e,c,canE,ad,cbit,next,maps,zero,source6,low1,low2,low3,low4,low5,low6,far1,far2,far3,far4,far5,far6";
+  check("P23 consumed once",strip(oh).includes("obtain⟨"+pn+",earlier⟩:=history"));
+  check("P23 same tuple strengthened in place",strip(oh).includes("exact⟨"+pn+",projected⟩"));
+  check("P whole actual map/mode/ports passed",oh.includes("(t-1) n c e d earlier maps zero low6 far6"));
+  check("parent actual wrapper once",ah.split("(actual_five_nine_ten_fifteen_nine_nine_seventh_history t n d room can head)").length===2);
+  check("actual caller no added assumptions",norm(header(S,"actual_five_nine_ten_fifteen_nine_nine_seventh_projection"))===norm("(t n : Nat) (d : Nat → Nat) (room : 6≤n) (can : Canonical (orbit 196 t) d n) (head : wordPrefix (columnSum d n) 6=[5,9,10,15,9,9]) : FiveNineTenFifteenNineNineSeventhProjectionAt t n d"));
+  const ex=[...F.matchAll(/^example ([\s\S]*?) :=/gm)].map(x=>x[1].trim());check("five full audit examples",ex.length===5);
+  for(let j=0;j<2;j++){const name=T.theorem_endpoints[j].split(".").at(-1);check("literal full type "+name,norm(header(S,name))===norm(ex[j]));}
+  for(const [name,args,body]of [["NeutralSeventhProjectionAt","t n d parentDigits currentDigits",N],["TwoFourteenFourteenSeventeenNineSeventhProjectionAt","t n c d currentDigits",Q],["FiveNineTenFifteenNineNineSeventhProjectionAt","t n d",G]])check("expanded full predicate "+name,F.includes(name+" "+args+" =\n    ("+body+") := rfl"));
+  const queries=s=>[...s.matchAll(/^#print axioms (\S+)$/gm)].map(x=>x[1]);check("source queries0",queries(S).length===0);check("full queries2",same(queries(F),T.theorem_endpoints));check("imported queries2",same(queries(A),T.theorem_endpoints));
+  for(const [k,s]of [["source",S],["audit",F],["imported_audit",A]])check("selected exact pin "+k,same(H.pin(s),T[k]));
+  check("whole selected target",same(P.targets,[T]));check("0/0/2/2 stage queries",same(P.stage_query_counts,[0,0,2,2]));
+  for(const [m,row]of Object.entries(B.providers))check("qualified whole row "+m,same(P.providers[m],row));
+  check("whole153 provider table",same(P.providers,B.providers)&&Object.keys(P.providers).length===153);
+  for(const [m,row]of Object.entries(B.pending_providers))check("inherited pending whole row "+m,same(P.pending_providers[m],row));
+  const oldTarget=B.targets[0],pending=P.pending_providers[oldTarget.module];for(const k of Object.keys(oldTarget))check("former target retained field "+k,same(pending[k],oldTarget[k]));
+  check("moved ac226 status unchanged",pending.status==="SOURCE_ONLY_UNCOMPILED"&&pending.object===null);
+  for(const [m,deps]of Object.entries(B.graph))check("inherited graph "+m,same(P.graph[m],deps));
+  check("new only project edge",same(P.graph[T.module],T.imports)&&T.imports.filter(m=>m.startsWith("P196.")).length===1);
+  const all=new Set([...Object.keys(P.providers),...Object.keys(P.pending_providers),T.module]);check("166 node partition",all.size===166&&Object.keys(P.graph).length===166&&Object.keys(P.graph).every(m=>all.has(m)));
+  check("12pending all null",Object.keys(P.pending_providers).length===12&&Object.values(P.pending_providers).every(p=>p.status==="SOURCE_ONLY_UNCOMPILED"&&p.object===null));
+  const seen=new Set(),active=new Set(),order=[];let graphOK=true;function walk(m){if(seen.has(m))return;if(active.has(m)||!P.graph[m]){graphOK=false;return;}active.add(m);for(const d of P.graph[m])if(d.startsWith("P196."))walk(d);active.delete(m);seen.add(m);order.push(m);}for(const m of Object.keys(P.graph))walk(m);
+  check("acyclic closed graph",graphOK);check("complete topology exact",same(order,P.topological_order));const edges=Object.values(P.graph).reduce((n,ds)=>n+ds.filter(m=>m.startsWith("P196.")).length,0);check("166/252 whole counts",P.node_count===166&&P.project_import_edges===252&&edges===252);
+  const reach=new Set();function visit(m){if(reach.has(m))return;reach.add(m);for(const d of P.graph[m])if(d.startsWith("P196."))visit(d);}visit(T.module);const reachEdges=[...reach].reduce((n,m)=>n+P.graph[m].filter(d=>d.startsWith("P196.")).length,0);check("165/251 minimal counts",reach.size===165&&reachEdges===251&&P.reachable_node_count===165);
+  check("152 minimum qualified",Object.keys(P.providers).filter(m=>reach.has(m)).length===152);check("one unused FinalFReuse",same(Object.keys(P.providers).filter(m=>!reach.has(m)),["P196.Actual196FiveFamilyFinalFReuse"]));
+  check("minimum module list literal",same(P.minimal_target_closures[T.module],order.filter(m=>reach.has(m))));
+  check("saved original18-cell record reused",cells.rows.length===18&&cells.passed===7&&cells.failed===0);
+  check("saved record includes all requested bounds",cells.rows.every(r=>r.currentSeventh>=2&&r.currentSeventh<=18));
+  const selected=cells.rows.filter(r=>r.currentSeventh===9);check("saved9 row exact",same(selected,[{sourceSeventh:11,r:1,rFar7:1,rLow7:0,p:4,pFar7:1,pLow7:0,currentSeventh:9}]));
+  check("prior enumerator not invoked by this checker",D.reproduction.includes("do not evaluate it"));
+  check("source-only no actions",P.status==="SOURCE_ONLY_UNCOMPILED"&&P.native_actions===0&&P.accepted_provider_replays===0&&P.object_acquisitions===0&&T.object===null);
+  const failures=records.filter(x=>!x.pass);return {schema:"p196-root59101599-seventh-projection-author-checks-v1",status:failures.length?"FAIL_SOURCE_METADATA_CHECKS":"PASS_SOURCE_METADATA_CHECKS_NATIVE_PENDING",checks:records.length,passed:records.length-failures.length,failed:failures.length,failures,records,prior_enumerator_execution:0,lean_execution:0,native_actions:0,provider_replay:0,qualification:"Exact source/metadata checks and reads of the existing18-cell result, not compilation or proof acceptance."};
+}

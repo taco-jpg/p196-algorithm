@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const H=new Function(read("identity_functions.js"))();
+const I=JSON.parse(read("complete_inputs.json"));
+const result=new Function("I","H",read("check_consumer_delta.js"))(I,H);
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+process.exitCode=result.failed?1:0;

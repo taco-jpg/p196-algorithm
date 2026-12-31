@@ -1,0 +1,15 @@
+# Root121 independent three-target native scope
+
+This fixed scope prepares BFifteenTwoFourteenFourthBound, BFifteenTwoFiveObstruction, and BSixEightSevenGrowingRefinement, in that order. Each target must pass the original strict compilation, official same-object replay, imported axiom audit, and complete type/predicate audit before it is registered. The selected sources, audits, and existing distinct mathematical reviews are literal. The fixed scope has 128 accepted suppliers, 131 graph nodes, seven public theorem assertions, one predicate signature/body, eight axiom endpoints, and twelve required new actions.
+
+The current runtime restores all 4,617 official Lean entries and the exact original checker. The accepted supplier union contains the literal old124, three original CP162 accepted pairs with their original three-gate qualification, and the original four-gate accepted687 pair. Original349 reproduction and original1018 individual-acceptance qualifications remain explicit. No accepted supplier is compiled or replayed.
+
+All provider/source/audit copies reside in a private real tmpfs directory. The compiled new objects will first exist there, and must be copied to persistent evidence without changing their bytes after each actual result. The runner retains the original four-action block, resource limits of 1,200 seconds, 8 GiB address space and one thread, allowed axiom set, and shared input-identity checks. Pure preparation uses CPU6. The sole invocation owner is /root/lean_environment on CPU7.
+
+The first metadata preparation stopped on the old pin-field schema before native work; its partial RAM directory and exact correction record remain preserved. The first read-only preflight stopped on historical role-label spelling; the exact schema correction and original failure are preserved. The selected preflight passed 6,243 checks with zero failures and zero native actions. final_adaptation_diff.json records the actual selected code; adaptation_diff.json preserves the earlier pre-schema diff.
+
+This context is independent of unknown original8810 and the skipped hosted289/1510 run. The hosted maintenance successor remains held. Original attempts, frozen capsules and source packets are unchanged. No mathematical acceptance is claimed before the original four actions complete.
+
+## Fresh metadata successor
+
+The sealed v1 context remains unexecuted and immutable. Independent control review H121-01 found its inherited closure summary still declared124 providers/two targets/126 nodes although the actual checked graph and runner used128/three/131. This v2 updates that summary to the actual128/three/131 with198 provider project edges and203 total project edges, and explicitly validates the summary against the graph. It uses fresh owned RAM/evidence paths; all source, audit, provider, runtime, mathematical peer and four-gate bytes remain unchanged. The exact correction and original v1 files are preserved. The selected readiness is the new v2 report produced after this correction; earlier readiness reports remain historical.

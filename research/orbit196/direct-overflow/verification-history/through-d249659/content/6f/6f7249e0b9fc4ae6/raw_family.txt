@@ -1,0 +1,80 @@
+/-- Both bits remain in the physical non-nine inverse; the actual exclusions
+are applied later to the same selected source. -/
+private theorem nongrowing_fifteen_eight_seven_family_ports
+    (q : Nat → Nat) (K a j : Nat) (ha : Admissible K q) (room : 3≤K)
+    (abit : a<2) (jbit : j<2) (zero : carry q K=0)
+    (head : wordPrefix (nextColumns q K) 3=[15,8+9*a,7+9*j]) :
+    wordPrefix q 3=[7,14+4*a,3+4*j+10*a] ∧
+      carry q 1=0 ∧ carry q (K-1)=1 ∧
+      carry q 2=1 ∧ carry q (K-2)=a ∧
+      carry q 3=a ∧ carry q (K-3)=j := by
+  have out0 : nextColumns q K 0=15 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) head
+  have out1 : nextColumns q K 1=8+9*a :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) head
+  have out2 : nextColumns q K 2=7+9*j :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) head
+  obtain ⟨q0,far1,low1⟩ := accepted61415InverseAt q K 0 15 0 0
+    ha (by omega) zero rfl (by simpa using zero) out0
+    (by decide) (by decide) (by decide) (by decide)
+  change q 0=7 at q0
+  change carry q (K-1)=1 at far1
+  change carry q 1=0 at low1
+  obtain ⟨q1raw,far2raw,low2⟩ := accepted61415InverseAt q K 1 (8+9*a) 0 1
+    ha (by omega) zero low1 far1 out1
+    (by omega) (by omega) (by omega) (by decide)
+  change q 1=10+(8+9*a)/2 at q1raw
+  change carry q (K-2)=(8+9*a)%2 at far2raw
+  have q1 : q 1=14+4*a := by
+    rcases (show a=0 ∨ a=1 by omega) with rfl | rfl <;> simpa using q1raw
+  have far2 : carry q (K-2)=a := by
+    rcases (show a=0 ∨ a=1 by omega) with rfl | rfl <;> simpa using far2raw
+  change carry q 2=1 at low2
+  obtain ⟨q2raw,far3raw,low3⟩ := accepted61415InverseAt q K 2 (7+9*j) 1 a
+    ha (by omega) zero low2 far2 out2
+    (by omega) (by omega) (by omega) (by decide)
+  change q 2=10*a+(7+9*j-1)/2 at q2raw
+  change carry q (K-3)=(7+9*j-1)%2 at far3raw
+  have q2 : q 2=3+4*j+10*a := by
+    rcases (show j=0 ∨ j=1 by omega) with rfl | rfl <;>
+      simpa [Nat.add_comm] using q2raw
+  have far3 : carry q (K-3)=j := by
+    rcases (show j=0 ∨ j=1 by omega) with rfl | rfl <;> simpa using far3raw
+  change carry q 3=a at low3
+  have source : wordPrefix q 3=[7,14+4*a,3+4*j+10*a] := by
+    rw [prefix_three,q0,q1,q2]
+  exact ⟨source,low1,far1,low2,far2,low3,far3⟩
+
+/-- The accepted generic growing lower bound and nongrowing pair inversion
+dispose of the new third3 case without a new scalar proof. -/
+private theorem actual_seven_fourteen_three_impossible
+    (t n : Nat) (d : Nat → Nat) (room : 5≤n)
+    (can : Canonical (orbit 196 t) d n)
+    (head : wordPrefix (columnSum d n) 3=[7,14,3]) : False := by
+  have clock := actual_width_five_three t n d room can
+  obtain ⟨r,R,canR,next,mapR⟩ :=
+    ZeroGapASecondActual.previous_columns t n d (by omega) can
+  let q := columnSum r R
+  have adR : Admissible R q := canonical_admissible _ _ _ canR
+  change nextWidth q R=n at next
+  have growthBound : nextWidth q R≤R+1 := by
+    unfold nextWidth
+    split <;> omega
+  have image := (image_three q R n d (by omega) mapR).trans head
+  have dead : ∀ s,OverflowTail [14,3] s 16 1 1 → False := by
+    intro s tail
+    have lower := accepted61415SevenFourteenLower 3 s tail
+    omega
+  have zero := short_forward_nongrowing 7 [14,3]
+    (by decide) (by decide) dead q R adR
+    (by simpa using (show 3≤R by omega)) image
+  have width : R=n := by simpa [nextWidth,zero] using next
+  have out0 : nextColumns q R 0=7 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) image
+  have out1 : nextColumns q R 1=14 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) image
+  obtain ⟨first,second,_low1,_far1,_low2,_far2⟩ :=
+    accepted61415SevenFourteenPair q R adR (by omega) zero out0 out1
+  exact actual_three_large_impossible (t-1) R r (by omega) (by omega) canR
+    first (by change 13≤q 1; omega)
+

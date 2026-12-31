@@ -1,0 +1,94 @@
+import Lean
+import P196.Direct196Overflow.ForwardPrefix
+import P196.Direct196Overflow.BTenNonFourteenThirdLate
+import P196.Direct196Overflow.BFixedZeroInvariantHeads
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Five additional forbidden heads for the selected r=1 backward components.
+The old eleven-head theorem is reused on its original union arm.
+The generic early-absence transport uses the original first100 head bridge
+and quantitative actual width bound. In particular [12,6,15] is only
+excluded at early clocks; it remains present in the original late invariant.
+-/
+namespace Direct196Overflow.BThirdOneInvariantHeads
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open SevenColumn.Certificate Agent124.CodeCert
+open SevenColumnKernel.PalindromeBridge
+open _root_.Direct196Overflow.ForwardPrefix (late_prefix_mem)
+open _root_.Direct196Overflow.BTenNonFourteenThirdLate (earlyHead actual_early_head_eq)
+open _root_.Direct196Overflow.BFixedZeroInvariantHeads
+  (FixedZeroAbsentHeads actual_fixed_zero_head_impossible)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def ThirdOneExtraAbsentHeads : List (List Nat) :=
+  [[0,15,7],[1,4,15],[14,4,4],[14,4,13],[1,4,17]]
+
+def ThirdOneAbsentHeads : List (List Nat) :=
+  FixedZeroAbsentHeads ++ ThirdOneExtraAbsentHeads
+
+private theorem third_one_extra_lookup_none (w : List Nat)
+    (member : w∈ThirdOneExtraAbsentHeads) :
+    lookupC Agent124.FwdW3.fset (wordCode w)=none := by
+  simp only [ThirdOneExtraAbsentHeads,List.mem_cons,List.not_mem_nil,or_false] at member
+  rcases member with h | h | h | h | h
+  all_goals
+    subst w
+    decide
+
+private theorem original_early_third_one_extra_absent :
+    ∀ ix : Fin 100, earlyHead ix∉ThirdOneExtraAbsentHeads := by
+  decide
+
+private theorem original_early_twelve_six_fifteen_absent :
+    ∀ ix : Fin 100, earlyHead ix≠[12,6,15] := by
+  decide
+
+theorem actual_head_absent_early_late
+    (word : List Nat) (absent : ∀ ix : Fin 100, earlyHead ix≠word)
+    (t W : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 t) d W)
+    (head : wordPrefix (columnSum d W) 3=word) :
+    100≤t ∧ 28≤W := by
+  have late : 100≤t := by
+    by_cases old : 100≤t
+    · exact old
+    · have earlier : t<100 := by omega
+      have same := actual_early_head_eq t W d earlier can
+      exact False.elim (absent ⟨t,earlier⟩ (same.symm.trans head))
+  obtain ⟨e,L,canE,lower,_upper⟩ := DecimalWidthGrowth.numeric196_width_bounds t
+  have width : W=L := (canonical_unique can canE).1
+  exact ⟨late,by omega⟩
+
+theorem actual_third_one_head_impossible
+    (t W : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 t) d W)
+    (h : wordPrefix (columnSum d W) 3∈ThirdOneAbsentHeads) : False := by
+  have membership :
+      wordPrefix (columnSum d W) 3∈FixedZeroAbsentHeads ∨
+      wordPrefix (columnSum d W) 3∈ThirdOneExtraAbsentHeads := by
+    simpa only [ThirdOneAbsentHeads,List.mem_append] using h
+  rcases membership with old | extra
+  · exact actual_fixed_zero_head_impossible t W d can old
+  · by_cases late : 100≤t
+    · have member := (late_prefix_mem t W d can late).2
+      have missing := third_one_extra_lookup_none (wordPrefix (columnSum d W) 3) extra
+      unfold Agent124.Forward.Mem at member
+      rw [missing] at member
+      exact Bool.false_ne_true member
+    · have earlier : t<100 := by omega
+      have same := actual_early_head_eq t W d earlier can
+      rw [same] at extra
+      exact original_early_third_one_extra_absent ⟨t,earlier⟩ extra
+
+theorem actual_twelve_six_fifteen_late
+    (t W : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 t) d W)
+    (head : wordPrefix (columnSum d W) 3=[12,6,15]) :
+    100≤t ∧ 28≤W :=
+  actual_head_absent_early_late [12,6,15]
+    original_early_twelve_six_fifteen_absent t W d can head
+
+end Direct196Overflow.BThirdOneInvariantHeads

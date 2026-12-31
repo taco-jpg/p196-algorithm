@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const old=read("original_profiles.js"),corrected=read("profiles.js");
+const prior=JSON.parse(read("original_profiles.json"));
+const actual=new Function(corrected+";return profiles;")()();
+if(JSON.stringify(actual)!==JSON.stringify(JSON.parse(read("actual_profiles.json"))))throw Error("Actual full row list differs");
+const result=new Function(read("validate.js")+";return validate;")()(old,corrected,prior,actual);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("correction_checks.json"))))throw Error("Correction check result differs");
+console.log(JSON.stringify({passed:result.passed,failed:result.failed}));
+if(result.failed)process.exitCode=1;

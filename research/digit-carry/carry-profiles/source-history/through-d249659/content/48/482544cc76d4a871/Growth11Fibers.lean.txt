@@ -1,0 +1,644 @@
+import P196.DigitCarry.GrowthAncestry
+
+namespace DecimalGrowth11Fibers
+open DecimalDigits Lychrel196 FoldedDecimal PaperSaturatedReturn
+open DecimalTwoClockParity DecimalThirdClockAncestry DecimalGrowthAncestry
+
+/-- Folded state (low incoming, high outgoing) to (low outgoing,
+high incoming); p is one earlier symmetric column sum. The target
+pair sum is nine. All bits are the original decimal carries. -/
+def nineRule (p a b a' b' : Nat) : Prop :=
+  b'=1-a ∧
+    ((p=4 ∧ a'=0 ∧ b=0) ∨
+     (p=14 ∧ a'=1 ∧ b=1) ∨
+     (p=9 ∧ a'=a ∧ b=b'))
+
+theorem nineRule_exact (p a b a' b' : Nat)
+    (hp : p≤18) (ha : a≤1) (hb' : b'≤1)
+    (hlow : a'=(p+a)/10) (hhigh : b=(p+b')/10) :
+    (p+a)%10+(p+b')%10=9 ↔ nineRule p a b a' b' := by
+  unfold nineRule
+  constructor
+  · intro h
+    have hab : (a=0 ∧ b'=1) ∨ (a=1 ∧ b'=0) := by omega
+    rcases hab with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> omega
+  · intro h
+    rcases h with ⟨hh,h4|h14|h9⟩ <;> omega
+
+/-- Exact local ordered output digits: 4/14 transmit the pair as
+(4+a,5-a), while 9 transmits (9*(1-a),9*a).
+This resolves the actual digit fiber rather than just the total nine. -/
+theorem nineRule_output_digits (p a b a' b' : Nat)
+    (ha : a≤1) (h : nineRule p a b a' b') :
+    (p+a)%10=(if p=9 then 9*(1-a) else 4+a) ∧
+      (p+b')%10=(if p=9 then 9*a else 5-a) := by
+  unfold nineRule at h
+  have ha' : a=0 ∨ a=1 := by omega
+  rcases h with ⟨hh,⟨rfl,_,_⟩|⟨rfl,_,_⟩|⟨rfl,_,_⟩⟩ <;>
+    rcases ha' with rfl|rfl <;> simp_all
+
+/-- The actual four-state transition graph. -/
+theorem nineRule_transition_table (p a b a' b' : Nat)
+    (ha : a≤1) (hb : b≤1) (ha' : a'≤1) (hb' : b'≤1) :
+    nineRule p a b a' b' ↔
+      (a=0 ∧ b=0 ∧ p=4 ∧ a'=0 ∧ b'=1) ∨
+      (a=0 ∧ b=1 ∧ p=9 ∧ a'=0 ∧ b'=1) ∨
+      (a=0 ∧ b=1 ∧ p=14 ∧ a'=1 ∧ b'=1) ∨
+      (a=1 ∧ b=1 ∧ p=14 ∧ a'=1 ∧ b'=0) ∨
+      (a=1 ∧ b=0 ∧ p=9 ∧ a'=1 ∧ b'=0) ∨
+      (a=1 ∧ b=0 ∧ p=4 ∧ a'=0 ∧ b'=0) := by
+  have hA : a=0 ∨ a=1 := by omega
+  have hB : b=0 ∨ b=1 := by omega
+  have hA' : a'=0 ∨ a'=1 := by omega
+  have hB' : b'=0 ∨ b'=1 := by omega
+  rcases hA with rfl|rfl <;> rcases hB with rfl|rfl <;>
+    rcases hA' with rfl|rfl <;> rcases hB' with rfl|rfl <;> simp [nineRule]
+
+/-- For the 11 output column profile, both outer folded pairs force
+source column seven and all six boundary carries zero. -/
+theorem growth11_image_boundary (d : Nat → Nat) (J : Nat)
+    (hJ : 8≤J) (hd : ∀ i,i<J → d i≤9)
+    (hz : carry (columnSum d J) J=0)
+    (hprof : ∀ i,i<J → columnSum (output (columnSum d J)) J i=growthProfile J 1 1 i) :
+    columnSum d J 0=7 ∧ columnSum d J 1=7 ∧
+      carry (columnSum d J) 1=0 ∧ carry (columnSum d J) 2=0 ∧
+      carry (columnSum d J) (J-1)=0 ∧ carry (columnSum d J) (J-2)=0 := by
+  let q := columnSum d J
+  let r := columnSum (output q) J
+  change ∀ i,i<J → r i=growthProfile J 1 1 i at hprof
+  have h0 : r 0=14 := by rw [hprof 0 (by omega)]; simp [growthProfile]
+  have h1 : r 1=14 := by rw [hprof 1 (by omega)]; simp [growthProfile,show 2≠J by omega]
+  have hb := carry_bounded q J (columnSum_bounded d J hd)
+  have hr0 := carry_reflect_at_non_nine_image d J 0 (by omega) hd (by change r 0≠9; omega)
+  have hr1 := carry_reflect_at_non_nine_image d J 1 (by omega) hd (by change r 1≠9; omega)
+  change carry q 1=carry q J at hr0
+  change carry q 2=carry q (J-1) at hr1
+  change carry q J=0 at hz
+  rw [hz] at hr0
+  have hp0 := non_nine_image_parity d J 0 (by omega) hd (by change r 0≠9; omega)
+  have hp1 := non_nine_image_parity d J 1 (by omega) hd (by change r 1≠9; omega)
+  have hJ1 : J-1-0=J-1 := by omega
+  have hJ2 : J-1-1=J-2 := by omega
+  change r 0%2=(0+carry q (J-1-0))%2 at hp0
+  change r 1%2=(carry q 1+carry q (J-1-1))%2 at hp1
+  rw [h0,hJ1] at hp0
+  rw [h1,hJ2,hr0] at hp1
+  have hbL1 := hb (J-1) (by omega)
+  have hbL2 := hb (J-2) (by omega)
+  have hcL1 : carry q (J-1)=0 := by omega
+  have hcL2 : carry q (J-2)=0 := by omega
+  have hc2 : carry q 2=0 := hr1.trans hcL1
+  have e0 := column_equation q 0
+  have eL1 := column_equation q (J-1)
+  have e1 := column_equation q 1
+  have eL2 := column_equation q (J-2)
+  have hJ1s : J-1+1=J := by omega
+  have hJ2s : J-2+1=J-1 := by omega
+  have hs0 : q 0=q (J-1) := by simpa using columnSum_symmetric d J 0 (by omega)
+  have hs1 : q 1=q (J-2) := by
+    rw [← hJ2]
+    exact columnSum_symmetric d J 1 (by omega)
+  change output q 0+10*carry q 1=q 0+0 at e0
+  change output q 1+10*carry q 2=q 1+carry q 1 at e1
+  rw [hr0] at e0
+  rw [hc2,hr0] at e1
+  rw [hJ1s,hz,← hs0,hcL1] at eL1
+  rw [hJ2s,hcL1,← hs1,hcL2] at eL2
+  change output q 0+output q (J-1)=14 at h0
+  change output q 1+output q (J-2)=14 at h1
+  change q 0=7 ∧ q 1=7 ∧ _
+  exact ⟨by omega,by omega,hr0,hc2,hcL1,hcL2⟩
+
+/-- Complete actual same-width predecessor fiber of growth-profile
+11 in terms of original source columns and computed folds.
+The folded interior starts at 00 and necessarily closes diagonally. -/
+theorem growth11_same_width_image_iff (d : Nat → Nat) (J : Nat)
+    (hJ : 8≤J) (he : J%2=0) (hd : ∀ i,i<J → d i≤9)
+    (hz : carry (columnSum d J) J=0) :
+    (∀ i,i<J → columnSum (output (columnSum d J)) J i=growthProfile J 1 1 i) ↔
+    (columnSum d J 0=7 ∧ columnSum d J 1=7 ∧
+      carry (columnSum d J) 1=0 ∧ carry (columnSum d J) 2=0 ∧
+      carry (columnSum d J) (J-1)=0 ∧ carry (columnSum d J) (J-2)=0 ∧
+      ∀ i,2≤i → i<J/2 →
+        nineRule (columnSum d J i) (carry (columnSum d J) i)
+          (carry (columnSum d J) (J-i)) (carry (columnSum d J) (i+1))
+          (carry (columnSum d J) (J-1-i))) := by
+  let q := columnSum d J
+  let c := carry q
+  let r := columnSum (output q) J
+  have hb := carry_bounded q J (columnSum_bounded d J hd)
+  have hloc : ∀ i,i<J →
+      (r i=9 ↔ nineRule (q i) (c i) (c (J-i)) (c (i+1)) (c (J-1-i))) := by
+    intro i hi
+    have h := folded_carry_transition q J i hi (columnSum_symmetric d J)
+    change r i=9 ↔ nineRule (q i) (c i) (c (J-i)) (c (i+1)) (c (J-1-i))
+    have hsum : r i=(q i+c i)%10+(q i+c (J-1-i))%10 := by
+      change output q i+output q (J-1-i)=_
+      simp only [output,c]
+      have hs : q i=q (J-1-i) := columnSum_symmetric d J i hi
+      rw [← hs]
+    rw [hsum]
+    exact nineRule_exact _ _ _ _ _ (columnSum_bounded d J hd i hi) (hb i (by omega)) (hb (J-1-i) (by omega)) h.1 h.2
+  constructor
+  · intro hp
+    obtain ⟨h0,h1,hc1,hc2,hcL1,hcL2⟩ := growth11_image_boundary d J hJ hd hz hp
+    refine ⟨h0,h1,hc1,hc2,hcL1,hcL2,?_⟩
+    intro i hi0 hi1
+    apply (hloc i (by omega)).mp
+    change columnSum (output (columnSum d J)) J i=9
+    rw [hp i (by omega)]
+    unfold growthProfile
+    repeat' first | omega | split
+  · intro ⟨h0,h1,hc1,hc2,hcL1,hcL2,htrace⟩
+    have hlow : ∀ i,i<J/2 → r i=growthProfile J 1 1 i := by
+      intro i hi
+      by_cases hzero : i=0
+      · subst i
+        have hs0 : q 0=q (J-1) := by simpa using columnSum_symmetric d J 0 (by omega)
+        change q 0=7 at h0
+        change c (J-1)=0 at hcL1
+        change r 0=growthProfile J 1 1 0
+        change output q 0+output q (J-1-0)=_
+        simp only [Nat.sub_zero,output,← hs0,h0]
+        change 7%10+(7+c (J-1))%10=_
+        rw [hcL1]
+        simp [growthProfile]
+      · by_cases hone : i=1
+        · subst i
+          have hm : J-1-1=J-2 := by omega
+          have hs1 : q 1=q (J-1-1) := columnSum_symmetric d J 1 (by omega)
+          change q 1=7 at h1
+          change c 1=0 at hc1
+          change c (J-2)=0 at hcL2
+          change output q 1+output q (J-1-1)=growthProfile J 1 1 1
+          rw [hm] at hs1
+          change carry q 1=0 at hc1
+          change carry q (J-2)=0 at hcL2
+          simp only [output,hm,← hs1,h1,hc1,hcL2]
+          simp [growthProfile,show 2≠J by omega]
+        · have ht := (hloc i (by omega)).mpr (htrace i (by omega) hi)
+          rw [ht]
+          unfold growthProfile
+          repeat' first | omega | split
+    intro i hi
+    change r i=growthProfile J 1 1 i
+    by_cases hh : i<J/2
+    · exact hlow i hh
+    · have hj : J-1-i<J/2 := by omega
+      have hr := columnSum_symmetric (output q) J i hi
+      change r i=r (J-1-i) at hr
+      rw [hr,hlow _ hj]
+      unfold growthProfile
+      repeat' first | omega | split
+
+
+theorem nineRule_column_recurrences (p a b a' b' : Nat)
+    (ha : a≤1) (hr : nineRule p a b a' b') :
+    a'=(p+a)/10 ∧ b=(p+b')/10 := by
+  unfold nineRule at hr
+  rcases hr with ⟨hh,h4|h14|h9⟩ <;> constructor <;> omega
+
+/-- Every abstract diagonal folded path with the original local nine
+rules is physically realized, not just locally consistent. The
+original even-folded-trace soundness certifies its entire carry word. -/
+theorem growth11_folded_path_realizable (q a b : Nat → Nat) (k : Nat)
+    (hk : 4≤k) (hqb : ∀ i,i<2*k → q i≤18)
+    (hs : ∀ i,i<2*k → q i=q (2*k-1-i))
+    (h0 : q 0=7) (h1 : q 1=7)
+    (ha0 : a 0=0) (ha1 : a 1=0) (ha2 : a 2=0)
+    (hb0 : b 0=0) (hb1 : b 1=0) (hb2 : b 2=0)
+    (hbits : ∀ i,i≤k → a i≤1 ∧ b i≤1)
+    (hcenter : a k=b k)
+    (hpath : ∀ i,2≤i → i<k → nineRule (q i) (a i) (b i) (a (i+1)) (b (i+1))) :
+    ∃ n d, Canonical n d (2*k) ∧
+      (∀ i,i<2*k → columnSum d (2*k) i=q i) ∧
+      carry (columnSum d (2*k)) (2*k)=0 ∧
+      (∀ i,i<2*k → columnSum (output (columnSum d (2*k))) (2*k) i=growthProfile (2*k) 1 1 i) ∧
+      (∀ i,2≤i → i<k →
+        output (columnSum d (2*k)) i=(if q i=9 then 9*(1-a i) else 4+a i) ∧
+        output (columnSum d (2*k)) (2*k-1-i)=(if q i=9 then 9*a i else 5-a i)) := by
+  have hstep : ∀ i,i<k → a (i+1)=(q i+a i)/10 ∧ b i=(q i+b (i+1))/10 := by
+    intro i hi
+    by_cases h : i=0
+    · subst i; simp [ha0,ha1,hb0,hb1,h0]
+    by_cases h' : i=1
+    · subst i; simp [ha1,ha2,hb1,hb2,h1]
+    exact nineRule_column_recurrences _ _ _ _ _ (hbits i (by omega)).1 (hpath i (by omega) hi)
+  obtain ⟨hca,hcb,hend⟩ := even_folded_trace_sound q a b k hs ha0
+    (fun i hi => (hstep i hi).1) (fun i hi => (hstep i hi).2) hcenter
+  have hc : ∀ i,i<2*k → i=2*k-1-i → q i%2=0 := by intro i hi hh; omega
+  obtain ⟨n,d,_,hd,hcol⟩ := valid_word_realizable q (2*k) (by omega) (by omega : 0<q 0) hqb hs hc
+  have hcarry : ∀ i,i≤2*k → carry (columnSum d (2*k)) i=carry q i := by
+    intro i hi
+    induction i with
+    | zero => rfl
+    | succ i ih => simp only [carry,hcol i (by omega),ih (by omega)]
+  have hz : carry (columnSum d (2*k)) (2*k)=0 := by rw [hcarry _ (by omega),← hend,hb0]
+  have hK : (2*k)/2=k := by omega
+  have hprof := (growth11_same_width_image_iff d (2*k) (by omega) (by omega) hd.2.1 hz).mpr
+    ⟨(hcol 0 (by omega)).trans h0,(hcol 1 (by omega)).trans h1,
+    by rw [hcarry 1 (by omega),← hca 1 (by omega),ha1],
+    by rw [hcarry 2 (by omega),← hca 2 (by omega),ha2],
+    by rw [hcarry (2*k-1) (by omega),← hcb 1 (by omega),hb1],
+    by rw [hcarry (2*k-2) (by omega),← hcb 2 (by omega),hb2],
+    by
+      intro i hi0 hi
+      rw [hK] at hi
+      rw [hcol i (by omega), hcarry i (by omega),hcarry (2*k-i) (by omega),
+        hcarry (i+1) (by omega),hcarry (2*k-1-i) (by omega),
+        ← hca i (by omega),← hcb i (by omega),← hca (i+1) (by omega)]
+      have hh : 2*k-1-i=2*k-(i+1) := by omega
+      rw [hh,← hcb (i+1) (by omega)]
+      exact hpath i hi0 hi⟩
+  refine ⟨n,d,hd,hcol,hz,hprof,?_⟩
+  intro i hi0 hi
+  obtain ⟨hlo,hhi⟩ := nineRule_output_digits _ _ _ _ _ (hbits i (by omega)).1 (hpath i hi0 hi)
+  constructor
+  · simp only [output,hcol i (by omega),hcarry i (by omega),← hca i (by omega)]
+    exact hlo
+  · simp only [output,hcol (2*k-1-i) (by omega),← hs i (by omega),
+      hcarry (2*k-1-i) (by omega)]
+    have hh : 2*k-1-i=2*k-(i+1) := by omega
+    rw [hh,← hcb (i+1) (by omega)]
+    exact hhi
+
+/-- The prior four-clock construction selects the path
+00 --4--> 01 --9*--> 01 --14--> 11 and avoids every other cycle.
+This explicit folded-state trace includes both exterior carry zeros. -/
+theorem fourClock_selected_folded_path (J : Nat) (hJ : 8≤J) (he : J%2=0) :
+    fourClockColumns J 2=4 ∧
+    (∀ i,3≤i → i+1<J/2 → fourClockColumns J i=9) ∧
+    fourClockColumns J (J/2-1)=14 ∧
+    carry (fourClockColumns J) 2=0 ∧ carry (fourClockColumns J) (J-2)=0 ∧
+    (∀ i,3≤i → i<J/2 → carry (fourClockColumns J) i=0 ∧
+      carry (fourClockColumns J) (J-i)=1) ∧
+    carry (fourClockColumns J) (J/2)=1 := by
+  refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
+  · unfold fourClockColumns
+    repeat' first | omega | split
+  · intro i hi0 hi1
+    unfold fourClockColumns
+    repeat' first | omega | split
+  · unfold fourClockColumns
+    repeat' first | omega | split
+  · rw [← fourClockCarry_exact J hJ he 2 (by omega)]
+    unfold fourClockCarry
+    repeat' first | omega | split
+  · rw [← fourClockCarry_exact J hJ he (J-2) (by omega)]
+    unfold fourClockCarry
+    repeat' first | omega | split
+  · intro i hi0 hi1
+    rw [← fourClockCarry_exact J hJ he i (by omega),
+      ← fourClockCarry_exact J hJ he (J-i) (by omega)]
+    unfold fourClockCarry
+    repeat' first | omega | split
+  · rw [← fourClockCarry_exact J hJ he (J/2) (by omega)]
+    unfold fourClockCarry
+    repeat' first | omega | split
+
+
+/-- The previously isolated four-clock path has an additional
+width-preserving preimage for every even width J>=12.
+Its lower half is precisely 3,13,11,14,9*,4,7. -/
+def fifthClockLow (J i : Nat) : Nat :=
+  if i=0 then 3 else if i=1 then 13 else if i=2 then 11 else
+  if i=3 then 14 else if i+2=J/2 then 4 else if i+1=J/2 then 7 else 9
+
+def fifthClockColumns (J i : Nat) : Nat :=
+  fifthClockLow J (if i<J/2 then i else J-1-i)
+
+def fifthClockCarry (J i : Nat) : Nat :=
+  if (2≤i ∧ i≤J/2-2) ∨ (J-3≤i ∧ i<J) then 1 else 0
+
+theorem fifthClockColumns_symmetric (J i : Nat) (he : J%2=0) (hi : i<J) :
+    fifthClockColumns J i=fifthClockColumns J (J-1-i) := by
+  unfold fifthClockColumns
+  have hm : J-1-(J-1-i)=i := by omega
+  rw [hm]
+  by_cases hh : i<J/2
+  · have hh' : ¬ J-1-i<J/2 := by omega
+    simp [hh,hh']
+  · have hh' : J-1-i<J/2 := by omega
+    simp [hh,hh']
+
+theorem fifthClockColumns_bound (J i : Nat) : fifthClockColumns J i≤18 := by
+  unfold fifthClockColumns fifthClockLow
+  repeat' first | omega | split
+
+theorem fifthClockCarry_recurrence (J i : Nat) (hJ : 12≤J) (he : J%2=0) (hi : i<J) :
+    fifthClockCarry J (i+1)=(fifthClockColumns J i+fifthClockCarry J i)/10 := by
+  unfold fifthClockColumns fifthClockCarry fifthClockLow
+  repeat' first | omega | split
+
+theorem fifthClockCarry_exact (J : Nat) (hJ : 12≤J) (he : J%2=0) :
+    ∀ i,i≤J → fifthClockCarry J i=carry (fifthClockColumns J) i := by
+  apply forward_trace_unique
+  · unfold fifthClockCarry
+    repeat' first | omega | split
+  · exact fun i hi => fifthClockCarry_recurrence J i hJ he hi
+
+theorem fifthClockOutput_columns (J i : Nat) (hJ : 12≤J) (he : J%2=0) (hi : i<J) :
+    columnSum (output (fifthClockColumns J)) J i=fourClockColumns J i := by
+  have hlow : ∀ j,j<J/2 →
+      columnSum (output (fifthClockColumns J)) J j=fourClockColumns J j := by
+    intro j hj
+    have hhs := fifthClockColumns_symmetric J j he (by omega)
+    change output (fifthClockColumns J) j+output (fifthClockColumns J) (J-1-j)=_
+    simp only [output,← hhs,← fifthClockCarry_exact J hJ he j (by omega),
+      ← fifthClockCarry_exact J hJ he (J-1-j) (by omega)]
+    unfold fifthClockColumns fifthClockLow fifthClockCarry fourClockColumns
+    simp only [if_pos hj]
+    repeat' first | omega | split
+  by_cases hh : i<J/2
+  · exact hlow i hh
+  · rw [columnSum_symmetric (output (fifthClockColumns J)) J i hi,
+      hlow (J-1-i) (by omega),← fourClockColumns_symmetric J i he hi]
+
+/-- Four-clock correctness holds for every digit realization of the
+selected source column profile, not only the earlier extreme witness. -/
+theorem four_clock_from_columns (n : Nat) (d : Nat → Nat) (J : Nat)
+    (hJ : 8≤J) (he : J%2=0) (hcan : Canonical n d J)
+    (hcol : ∀ i,i<J → columnSum d J i=fourClockColumns J i) :
+    ¬ Palindrome n ∧ ¬ Palindrome (step n) ∧ ¬ Palindrome (step (step n)) ∧
+    ¬ Palindrome (step (step (step n))) ∧ Palindrome (step (step (step (step n)))) := by
+  let q := fourClockColumns J
+  have hodd : columnSum d J 0=7 := by rw [hcol 0 (by omega)]; simp [fourClockColumns]
+  have hnp : ¬ Palindrome n := by
+    intro hp
+    rw [← hcan.2.2.2] at hp
+    have hh := (palindrome_value_iff d J hcan.2.1 (Or.inr hcan.2.2.1)).mp hp 0 (by omega)
+    change d 0+d (J-1-0)=7 at hodd
+    rw [← hh] at hodd
+    omega
+  have hcarry : ∀ i,i≤J → carry (columnSum d J) i=fourClockCarry J i := by
+    intro i hi
+    rw [fourClockCarry_exact J hJ he i hi]
+    induction i with
+    | zero => rfl
+    | succ i ih => simp only [carry,ih (by omega),hcol i (by omega)]
+  have hz : carry (columnSum d J) J=0 := by
+    rw [hcarry J (by omega)]
+    simp [fourClockCarry,show ¬J≤J-3 by omega]
+  let b := output (columnSum d J)
+  have hbcan : Canonical (step n) b J := canonical_next_no_overflow n d J hcan hz
+  have hbo : ∀ i,i<J → b i=output q i := by
+    intro i hi
+    simp only [b,output,hcol i hi,hcarry i (by omega),q,
+      ← fourClockCarry_exact J hJ he i (by omega)]
+  have hbprof : ∀ i,i<J → columnSum b J i=growthProfile J 1 1 i := by
+    intro i hi
+    simp only [columnSum,reflected,hbo i hi,hbo (J-1-i) (by omega)]
+    exact fourClockOutput_columns J i hJ he hi
+  have hbn : ¬ Palindrome (step n) := by
+    intro hp
+    rw [← hbcan.2.2.2] at hp
+    have hh := (palindrome_value_iff b J hbcan.2.1 (Or.inr hbcan.2.2.1)).mp hp 2 (by omega)
+    have hodd := hbprof 2 (by omega)
+    change b 2+b (J-1-2)=growthProfile J 1 1 2 at hodd
+    have h9 : growthProfile J 1 1 2=9 := by
+      simp [growthProfile,show 3≠J by omega,show 4≠J by omega]
+    rw [h9,← hh] at hodd
+    omega
+  obtain ⟨hg,hxprof⟩ := growth11_advance b J (by omega) hbprof
+  let x := extended (columnSum b J) J
+  have hxcan : Canonical (step (step n)) x (J+1) := canonical_next_overflow (step n) b J hbcan hg
+  obtain ⟨hxnp,hynp,_,_,hzp⟩ := actual_two_clock_from_example_columns (step (step n)) x (J+1)
+    (by omega) hxcan hxprof
+  exact ⟨hnp,hbn,hxnp,hynp,hzp⟩
+
+/-- All even widths J>=12 admit true FIVE-clock first positive
+palindrome hits, via the previously isolated branch. In particular
+there is no arbitrary-depth impossibility solely at the fourth clock
+for the selected family, despite its particular earlier root witness. -/
+theorem every_even_width_five_clock_first_overflow_hits (J : Nat)
+    (hJ : 12≤J) (he : J%2=0) :
+    ∃ n d b, Canonical n d J ∧ Canonical (step n) b J ∧
+      (∀ i,i<J → columnSum b J i=fourClockColumns J i) ∧
+      ¬ Palindrome n ∧ ¬ Palindrome (step n) ∧
+      ¬ Palindrome (step (step n)) ∧
+      ¬ Palindrome (step (step (step n))) ∧
+      ¬ Palindrome (step (step (step (step n)))) ∧
+      Palindrome (step (step (step (step (step n))))) := by
+  let q := fifthClockColumns J
+  have h0 : q 0=3 := by simp [q,fifthClockColumns,fifthClockLow,show 0<J/2 by omega]
+  have hqb : ∀ i,i<J → q i≤18 := fun i _ => fifthClockColumns_bound J i
+  have hs : ∀ i,i<J → q i=q (J-1-i) := fun i hi=>fifthClockColumns_symmetric J i he hi
+  have hc : ∀ i,i<J → i=J-1-i → q i%2=0 := by intro i hi hh; omega
+  obtain ⟨n,d,_,hd,hprof⟩ := valid_word_realizable q J (by omega) (by omega : 0<q 0) hqb hs hc
+  have hnp : ¬ Palindrome n := by
+    intro hp
+    rw [← hd.2.2.2] at hp
+    have hh := (palindrome_value_iff d J hd.2.1 (Or.inr hd.2.2.1)).mp hp 0 (by omega)
+    have hodd := hprof 0 (by omega)
+    change d 0+d (J-1-0)=q 0 at hodd
+    rw [h0,← hh] at hodd
+    omega
+  have hcarry : ∀ i,i≤J → carry (columnSum d J) i=fifthClockCarry J i := by
+    intro i hi
+    rw [fifthClockCarry_exact J hJ he i hi]
+    induction i with
+    | zero => rfl
+    | succ i ih => simp only [carry,ih (by omega),hprof i (by omega),q]
+  have hz : carry (columnSum d J) J=0 := by
+    rw [hcarry J (by omega)]
+    unfold fifthClockCarry
+    repeat' first | omega | split
+  let b := output (columnSum d J)
+  have hb : Canonical (step n) b J := canonical_next_no_overflow n d J hd hz
+  have hbo : ∀ i,i<J → b i=output q i := by
+    intro i hi
+    simp only [b,output,hprof i hi,hcarry i (by omega),q,
+      ← fifthClockCarry_exact J hJ he i (by omega)]
+  have hbcol : ∀ i,i<J → columnSum b J i=fourClockColumns J i := by
+    intro i hi
+    simp only [columnSum,reflected,hbo i hi,hbo (J-1-i) (by omega)]
+    exact fifthClockOutput_columns J i hJ he hi
+  obtain ⟨hb0,hb1,hb2,hb3,hb4⟩ := four_clock_from_columns (step n) b J (by omega) he hb hbcol
+  exact ⟨n,d,b,hd,hb,hbcol,hnp,hb0,hb1,hb2,hb3,hb4⟩
+
+
+/-- The selected four-clock column family at width ten cannot be a
+same-width actual image: after the first three pairs, its sole inner
+nine edge sends 11 to 10, incompatible with the following central
+even fourteen pair. Growth ancestry is not excluded by this lemma. -/
+theorem fourClock_width_ten_no_same_width_image (d : Nat → Nat)
+    (hd : ∀ i,i<10 → d i≤9)
+    (hz : carry (columnSum d 10) 10=0)
+    (hprof : ∀ i,i<10 → columnSum (output (columnSum d 10)) 10 i=fourClockColumns 10 i) :
+    False := by
+  let q := columnSum d 10
+  let r := columnSum (output q) 10
+  have h0 : r 0=7 := hprof 0 (by decide)
+  have h1 : r 1=7 := hprof 1 (by decide)
+  have h2 : r 2=4 := hprof 2 (by decide)
+  have h3 : r 3=9 := hprof 3 (by decide)
+  have h4 : r 4=14 := hprof 4 (by decide)
+  have hcb := carry_bounded q 10 (columnSum_bounded d 10 hd)
+  have href0 := carry_reflect_at_non_nine_image d 10 0 (by decide) hd (by change r 0≠9; omega)
+  have href1 := carry_reflect_at_non_nine_image d 10 1 (by decide) hd (by change r 1≠9; omega)
+  have href2 := carry_reflect_at_non_nine_image d 10 2 (by decide) hd (by change r 2≠9; omega)
+  have href4 := carry_reflect_at_non_nine_image d 10 4 (by decide) hd (by change r 4≠9; omega)
+  change carry q 10=0 at hz
+  change carry q 1=carry q 10 at href0
+  change carry q 2=carry q 9 at href1
+  change carry q 3=carry q 8 at href2
+  change carry q 5=carry q 6 at href4
+  have hp0 := non_nine_image_parity d 10 0 (by decide) hd (by change r 0≠9; omega)
+  have hp1 := non_nine_image_parity d 10 1 (by decide) hd (by change r 1≠9; omega)
+  have hp2 := non_nine_image_parity d 10 2 (by decide) hd (by change r 2≠9; omega)
+  have hp4 := non_nine_image_parity d 10 4 (by decide) hd (by change r 4≠9; omega)
+  change r 0%2=(0+carry q 9)%2 at hp0
+  change r 1%2=(carry q 1+carry q 8)%2 at hp1
+  change r 2%2=(carry q 2+carry q 7)%2 at hp2
+  change r 4%2=(carry q 4+carry q 5)%2 at hp4
+  have hcb9 := hcb 9 (by decide)
+  have hcb8 := hcb 8 (by decide)
+  have hcb7 := hcb 7 (by decide)
+  have hcb5 := hcb 5 (by decide)
+  have hc1 : carry q 1=0 := by omega
+  rw [h0] at hp0
+  rw [h1,hc1] at hp1
+  have hc9 : carry q 9=1 := by omega
+  have hc8 : carry q 8=1 := by omega
+  have hc2 : carry q 2=1 := by omega
+  have hc3 : carry q 3=1 := by omega
+  rw [h2,hc2] at hp2
+  have hc7 : carry q 7=1 := by omega
+  have hpair := folded_carry_transition q 10 3 (by decide) (columnSum_symmetric d 10)
+  change carry q 4=(q 3+carry q 3)/10 ∧
+    carry q 7=(q 3+carry q 6)/10 at hpair
+  have hloc : (q 3+carry q 3)%10+(q 3+carry q 6)%10=9 := by
+    change output q 3+output q 6=9 at h3
+    have hsym : q 3=q 6 := columnSum_symmetric d 10 3 (by decide)
+    simpa only [output,← hsym] using h3
+  have hR := (nineRule_exact (q 3) (carry q 3) (carry q 7) (carry q 4) (carry q 6)
+    (columnSum_bounded d 10 hd 3 (by decide)) (hcb 3 (by decide)) (hcb 6 (by decide))
+    hpair.1 hpair.2).mp hloc
+  have htab := (nineRule_transition_table _ _ _ _ _ (hcb 3 (by decide)) (hcb 7 (by decide))
+    (hcb 4 (by decide)) (hcb 6 (by decide))).mp hR
+  rw [hc3,hc7] at htab
+  have hc4 : carry q 4=1 := by omega
+  have hc6 : carry q 6=0 := by omega
+  rw [hc6] at href4
+  rw [h4,hc4,href4] at hp4
+  omega
+
+/-- Exact numerical predecessor of any 11-profile numeral at width J>=8
+must have the same width and be accepted by the above folded rules.
+This retains the actual target digits via canonical uniqueness. -/
+theorem actual_growth11_predecessor_fiber (n : Nat) (d : Nat → Nat) (J : Nat)
+    (hJ : 8≤J) (he : J%2=0) (hd : Canonical n d J)
+    (hprof : ∀ i,i<J → columnSum d J i=growthProfile J 1 1 i)
+    (v : Nat) (hv : step v=n) :
+    ∃ e, Canonical v e J ∧ carry (columnSum e J) J=0 ∧
+      columnSum e J 0=7 ∧ columnSum e J 1=7 ∧
+      (∀ i,2≤i → i<J/2 →
+        nineRule (columnSum e J i) (carry (columnSum e J) i)
+          (carry (columnSum e J) (J-i)) (carry (columnSum e J) (i+1))
+          (carry (columnSum e J) (J-1-i)) ∧
+          d i=(if columnSum e J i=9 then 9*(1-carry (columnSum e J) i) else 4+carry (columnSum e J) i) ∧
+          d (J-1-i)=(if columnSum e J i=9 then 9*carry (columnSum e J) i else 5-carry (columnSum e J) i)) := by
+  have hn : 0<n := by rw [← hd.2.2.2]; exact value_positive d J hd.1 hd.2.2.1
+  have hvp : 0<v := by
+    by_cases h : v=0
+    · subst v; simp [step,reverse10,reverseFuel] at hv; omega
+    · omega
+  obtain ⟨e,K,hec⟩ := canonical_exists v hvp
+  have hcan : Canonical (step v) d J := by rw [hv]; exact hd
+  have h14 : columnSum d J 0=14 := by rw [hprof 0 (by omega)]; simp [growthProfile]
+  rcases actual_overflow_cases e K hec.2.1 with hz|ho
+  · have hy := canonical_next_no_overflow v e K hec hz
+    obtain ⟨hw,hout⟩ := canonical_unique _ d (output (columnSum e K)) J K hcan hy
+    subst K
+    have hprof' : ∀ i,i<J → columnSum (output (columnSum e J)) J i=growthProfile J 1 1 i := by
+      intro i hi
+      simp only [columnSum,reflected,← hout i hi,← hout (J-1-i) (by omega)]
+      exact hprof i hi
+    obtain ⟨h0,h1,_,_,_,_,htrace⟩ := (growth11_same_width_image_iff e J hJ he hec.2.1 hz).mp hprof'
+    refine ⟨e,hec,hz,h0,h1,?_⟩
+    intro i hi0 hi
+    have hh := htrace i hi0 hi
+    have hcb := carry_bounded (columnSum e J) J (columnSum_bounded e J hec.2.1)
+    obtain ⟨hlo,hhi⟩ := nineRule_output_digits _ _ _ _ _ (hcb i (by omega)) hh
+    refine ⟨hh,?_,?_⟩
+    · rw [hout i (by omega)]
+      exact hlo
+    · rw [hout (J-1-i) (by omega)]
+      unfold output
+      rw [← columnSum_symmetric e J i (by omega)]
+      exact hhi
+  · have hy := canonical_next_overflow v e K hec ho
+    obtain ⟨hw,hout⟩ := canonical_unique _ d (extended (columnSum e K) K) J (K+1) hcan hy
+    have hh : J-1=K := by omega
+    have hdL := hout (J-1) (by omega)
+    rw [hh] at hdL
+    simp [extended,ho] at hdL
+    have hd0 := hd.2.1 0 hd.1
+    change d 0+d (J-1-0)=14 at h14
+    rw [Nat.sub_zero,hh,hdL] at h14
+    omega
+
+
+/-- Fixed-digit numeric fiber sufficiency: any accepting folded path
+whose emitted ordered digits agree with a given canonical target
+really produces that exact integer. This is the converse of the
+numeric-fiber restriction, not merely matching its column profile. -/
+theorem growth11_path_realizes_exact_target (n : Nat) (d q a b : Nat → Nat) (k : Nat)
+    (hk : 4≤k) (hd : Canonical n d (2*k))
+    (hqb : ∀ i,i<2*k → q i≤18)
+    (hs : ∀ i,i<2*k → q i=q (2*k-1-i))
+    (h0 : q 0=7) (h1 : q 1=7)
+    (ha0 : a 0=0) (ha1 : a 1=0) (ha2 : a 2=0)
+    (hb0 : b 0=0) (hb1 : b 1=0) (hb2 : b 2=0)
+    (hbits : ∀ i,i≤k → a i≤1 ∧ b i≤1)
+    (hcenter : a k=b k)
+    (hpath : ∀ i,2≤i → i<k → nineRule (q i) (a i) (b i) (a (i+1)) (b (i+1)))
+    (houter : d 0=7 ∧ d 1=7 ∧ d (2*k-1)=7 ∧ d (2*k-2)=7)
+    (hinner : ∀ i,2≤i → i<k →
+      d i=(if q i=9 then 9*(1-a i) else 4+a i) ∧
+      d (2*k-1-i)=(if q i=9 then 9*a i else 5-a i)) :
+    ∃ v e, Canonical v e (2*k) ∧
+      (∀ i,i<2*k → columnSum e (2*k) i=q i) ∧
+      carry (columnSum e (2*k)) (2*k)=0 ∧ step v=n := by
+  obtain ⟨v,e,he,hcol,hz,hprof,hem⟩ := growth11_folded_path_realizable q a b k hk hqb hs
+    h0 h1 ha0 ha1 ha2 hb0 hb1 hb2 hbits hcenter hpath
+  obtain ⟨hq0,hq1,hc1,hc2,hcL1,hcL2⟩ := growth11_image_boundary e (2*k) (by omega)
+    he.2.1 hz hprof
+  let y := output (columnSum e (2*k))
+  have hy := canonical_next_no_overflow v e (2*k) he hz
+  have hy0 : y 0=7 := by simp [y,output,hq0,carry]
+  have hy1 : y 1=7 := by simp only [y,output,hq1,hc1]
+  have hyL1 : y (2*k-1)=7 := by
+    have hsym : columnSum e (2*k) 0=columnSum e (2*k) (2*k-1) := by
+      simpa using columnSum_symmetric e (2*k) 0 (by omega)
+    simp [y,output,← hsym,hq0,hcL1]
+  have hyL2 : y (2*k-2)=7 := by
+    have h : 2*k-1-1=2*k-2 := by omega
+    have hsym := columnSum_symmetric e (2*k) 1 (by omega)
+    rw [h] at hsym
+    simp [y,output,← hsym,hq1,hcL2]
+  have hmatch : ∀ i,i<2*k → y i=d i := by
+    intro i hi
+    by_cases hlo : i<k
+    · by_cases h0 : i=0
+      · subst i; exact hy0.trans houter.1.symm
+      by_cases h1 : i=1
+      · subst i; exact hy1.trans houter.2.1.symm
+      exact (hem i (by omega) hlo).1.trans (hinner i (by omega) hlo).1.symm
+    · let j := 2*k-1-i
+      have hj : j<k := by dsimp [j]; omega
+      have hm : 2*k-1-j=i := by dsimp [j]; omega
+      by_cases hj0 : j=0
+      · have hiL : i=2*k-1 := by omega
+        rw [hiL]; exact hyL1.trans houter.2.2.1.symm
+      by_cases hj1 : j=1
+      · have hiL : i=2*k-2 := by omega
+        rw [hiL]; exact hyL2.trans houter.2.2.2.symm
+      have hh : y (2*k-1-j)=d (2*k-1-j) :=
+        (hem j (by omega) hj).2.trans (hinner j (by omega) hj).2.symm
+      rwa [hm] at hh
+  refine ⟨v,e,he,hcol,hz,?_⟩
+  rw [← hy.2.2.2,← hd.2.2.2]
+  exact value_congr y d (2*k) hmatch
+
+end DecimalGrowth11Fibers
