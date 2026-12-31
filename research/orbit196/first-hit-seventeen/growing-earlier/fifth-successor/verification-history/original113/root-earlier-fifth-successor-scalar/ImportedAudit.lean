@@ -1,0 +1,3 @@
+import P196.Actual196C2BOneEarlierFifthSuccessorScalar
+#check @Actual196C2BOneEarlierFifthSuccessorScalar.earlier_fifth_successor_cases
+#print axioms Actual196C2BOneEarlierFifthSuccessorScalar.earlier_fifth_successor_cases
