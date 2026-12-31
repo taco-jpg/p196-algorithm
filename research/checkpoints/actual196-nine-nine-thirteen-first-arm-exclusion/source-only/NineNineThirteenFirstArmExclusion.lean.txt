@@ -1,0 +1,168 @@
+import Lean
+import P196.Actual196NongrowthAdjacency.NineNineThirteenReturnFifthCorrelation
+
+/-! SOURCE_ONLY_UNCOMPILED. The previously retained [5,12,11,4] return arm
+is impossible: the SAME four forward five-column maps force its fifth >=11,
+against the parent's existing <=10. Existing51215 trace data are not rerun.
+The entire supplied refined return is retained, with a stricter final family. -/
+namespace P196.Actual196NongrowthAdjacency.NineNineThirteenFirstArmExclusion
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge SevenColumnProjection
+open P196.Actual196NongrowthAdjacency.NineNineThirteenSelectedReturn
+open P196.Actual196NongrowthAdjacency.NineNineThirteenReturnFifthCorrelation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 12000000
+
+macro "priorReturnFifth[" n:ident "]" : term => do
+  let supplier := `P196.Actual196NongrowthAdjacency.NineNineThirteenReturnFifthCorrelation
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (supplier ++ n.getId))).raw⟩
+
+private def traceV (i : Fin 2) : Nat := if i.val=0 then 18 else 9
+private def traceU (i : Fin 2) : Nat := if i.val=0 then 8 else 9
+private def traceP (_i : Fin 2) : List Nat := [11,5,3,10]
+private def traceQ (_i : Fin 2) : List Nat := [5,12,11,4]
+
+private def TraceTest (i : Fin 2) (X a b c z : Nat) : Prop :=
+  let g := forwardPrefix (traceQ i ++ [X]) a
+  let f := forwardPrefix g b
+  let e := forwardPrefix f c
+  let d := forwardPrefix e z
+  g.take 4=traceP i ∧ f.take 4=[2,7,8,traceU i/2] ∧
+    e.take 4=[4,14,16,traceU i] ∧ d.take 4=[9,9,13,traceV i]
+
+private theorem trace_lower :
+    ∀ (i : Fin 2) (X : Fin 19) (a b c z : Fin 2),
+      TraceTest i X.val a.val b.val c.val z.val → 11≤X.val := by
+  unfold TraceTest
+  decide
+
+private theorem supplied_first_arm_lower
+    (t W K : Nat) (d e f g h : Nat → Nat) (i : Fin 2)
+    (hW : 5≤W) (hK : 5≤K)
+    (current : wordPrefix (columnSum d W) 4=[9,9,13,traceV i])
+    (eStep : SameStep t W d e W 0 [4,14,16,traceU i])
+    (fStep : SameStep (t-1) W e f W 0 [2,7,8,traceU i/2])
+    (gStep : SameStep (t-1-1) W f g K 1 (traceP i))
+    (hStep : SameStep (t-1-1-1) K g h K 0 (traceQ i)) :
+    11≤columnSum h K 4 := by
+  rcases eStep with ⟨_eCan,eAd,_eWidth,_eNext,eMap,_eMode,eWord⟩
+  rcases fStep with ⟨_fCan,fAd,_fWidth,_fNext,fMap,_fMode,fWord⟩
+  rcases gStep with ⟨_gCan,gAd,_gWidth,_gNext,gMap,_gMode,gWord⟩
+  rcases hStep with ⟨_hCan,hAd,_hWidth,_hNext,hMap,_hMode,hWord⟩
+  have hForward := (actual_forwardPrefix (columnSum h K) K 5 hAd hK).trans
+    (priorReturnFifth[image_five] K K h g hK hMap)
+  have gForward := (actual_forwardPrefix (columnSum g K) K 5 gAd hK).trans
+    (priorReturnFifth[image_five] K W g f hW gMap)
+  have fForward := (actual_forwardPrefix (columnSum f W) W 5 fAd hW).trans
+    (priorReturnFifth[image_five] W W f e hW fMap)
+  have eForward := (actual_forwardPrefix (columnSum e W) W 5 eAd hW).trans
+    (priorReturnFifth[image_five] W W e d hW eMap)
+  have hBit : DecimalDigits.carry (columnSum h K) (K-5)<2 := by
+    have bound := DecimalDigits.carry_bounded (columnSum h K) K hAd.2.2.1 (K-5) (by omega)
+    omega
+  have gBit : DecimalDigits.carry (columnSum g K) (K-5)<2 := by
+    have bound := DecimalDigits.carry_bounded (columnSum g K) K gAd.2.2.1 (K-5) (by omega)
+    omega
+  have fBit : DecimalDigits.carry (columnSum f W) (W-5)<2 := by
+    have bound := DecimalDigits.carry_bounded (columnSum f W) W fAd.2.2.1 (W-5) (by omega)
+    omega
+  have eBit : DecimalDigits.carry (columnSum e W) (W-5)<2 := by
+    have bound := DecimalDigits.carry_bounded (columnSum e W) W eAd.2.2.1 (W-5) (by omega)
+    omega
+  have fifthBound : columnSum h K 4<19 := by
+    have bound := hAd.2.2.1 4 (by omega)
+    omega
+  have checked := trace_lower i ⟨columnSum h K 4,fifthBound⟩
+    ⟨DecimalDigits.carry (columnSum h K) (K-5),hBit⟩
+    ⟨DecimalDigits.carry (columnSum g K) (K-5),gBit⟩
+    ⟨DecimalDigits.carry (columnSum f W) (W-5),fBit⟩
+    ⟨DecimalDigits.carry (columnSum e W) (W-5),eBit⟩
+  apply checked
+  unfold TraceTest
+  dsimp only
+  rw [← priorReturnFifth[extend_four] (columnSum h K) (traceQ i) hWord,
+    hForward,gForward,fForward,eForward]
+  change wordPrefix (columnSum g K) 4=traceP i ∧
+    wordPrefix (columnSum f W) 4=[2,7,8,traceU i/2] ∧
+    wordPrefix (columnSum e W) 4=[4,14,16,traceU i] ∧
+    wordPrefix (columnSum d W) 4=[9,9,13,traceV i]
+  exact ⟨gWord,fWord,eWord,current⟩
+
+def FifteenReturnHistory (t W v : Nat) (d : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) d W ∧ wordPrefix (columnSum d W) 4=[9,9,13,v] ∧
+    v∈[9,10,18] ∧
+    ∃ (e f g h : Nat → Nat) (K u : Nat) (p q : List Nat),
+      FirstPair v u ∧ ReturnPair u p q ∧ 7≤W ∧ 6≤K ∧ K+1=W ∧ 4≤t ∧
+      SameStep t W d e W 0 [4,14,16,u] ∧
+      SameStep (t-1) W e f W 0 [2,7,8,u/2] ∧
+      SameStep (t-1-1) W f g K 1 p ∧
+      SameStep (t-1-1-1) K g h K 0 q ∧
+      (wordPrefix (columnSum h K) 4=[5,12,11,4] → columnSum h K 4≤10) ∧
+      (wordPrefix (columnSum h K) 4=[5,12,15,14] → 5≤columnSum h K 4)
+      ∧ FifthCases v u p q (columnSum h K 4)
+      ∧ LastRowFifthHistory (t-1-1-1-1) K h q
+      ∧ q∈[[5,12,15,10],[5,12,15,14]]
+
+theorem fifteen_return_forgets
+    (t W v : Nat) (d : Nat → Nat)
+    (history : FifteenReturnHistory t W v d) :
+    FifthCorrelatedReturnHistory t W v d := by
+  rcases history with ⟨can,word,values,e,f,g,h,K,u,p,q,first,last,hW,hK,width,clock,
+    eStep,fStep,gStep,hStep,lowFifth,highFifth,cases,selected,_allowed⟩
+  exact ⟨can,word,values,e,f,g,h,K,u,p,q,first,last,hW,hK,width,clock,
+    eStep,fStep,gStep,hStep,lowFifth,highFifth,cases,selected⟩
+
+theorem refine_supplied_correlated_return
+    (t W v : Nat) (d : Nat → Nat)
+    (history : FifthCorrelatedReturnHistory t W v d) :
+    FifthCorrelatedReturnHistory t W v d ∧ FifteenReturnHistory t W v d := by
+  have original := history
+  rcases history with ⟨can,word,values,e,f,g,h,K,u,p,q,first,last,hW,hK,width,clock,
+    eStep,fStep,gStep,hStep,lowFifth,highFifth,cases,selected⟩
+  have noFirst : q≠[5,12,11,4] := by
+    intro equal
+    have row : (u=8 ∨ u=9) ∧ p=[11,5,3,10] := by
+      simpa [ReturnPair,equal] using last
+    have pairs : (v=18 ∧ u=8) ∨ (v=9 ∧ u=9) := by
+      have firstCases := first
+      unfold FirstPair at firstCases
+      rcases row.1 with eight | nine <;> omega
+    have gFirst : SameStep (t-1-1) W f g K 1 [11,5,3,10] := by
+      simpa only [row.2] using gStep
+    have hFirst : SameStep (t-1-1-1) K g h K 0 [5,12,11,4] := by
+      simpa only [equal] using hStep
+    have small : columnSum h K 4≤10 :=
+      lowFifth (hStep.2.2.2.2.2.2.trans equal)
+    rcases pairs with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+    · have large := supplied_first_arm_lower t W K d e f g h
+        ⟨0,by decide⟩ (by omega) (by omega) word eStep fStep gFirst hFirst
+      omega
+    · have large := supplied_first_arm_lower t W K d e f g h
+        ⟨1,by decide⟩ (by omega) (by omega) word eStep fStep gFirst hFirst
+      omega
+  have allowed : q∈[[5,12,15,10],[5,12,15,14]] := by
+    rcases last with ⟨_u,_p,equal⟩ | ⟨_u,alternatives⟩
+    · rw [equal]
+      decide
+    · rcases alternatives with ⟨_p,equal⟩ | ⟨_p,equal⟩ | ⟨_p,equal⟩
+      · exact False.elim (noFirst equal)
+      · rw [equal]
+        decide
+      · rw [equal]
+        decide
+  exact ⟨original,can,word,values,e,f,g,h,K,u,p,q,first,last,hW,hK,width,clock,
+    eStep,fStep,gStep,hStep,lowFifth,highFifth,cases,selected,allowed⟩
+
+theorem refine_selected_return_without_first_arm
+    (t W v : Nat) (d : Nat → Nat)
+    (history : ReturnHistory t W v d) :
+    ReturnHistory t W v d ∧ FifteenReturnHistory t W v d := by
+  have refined := refine_selected_return_fifths t W v d history
+  exact ⟨refined.1,(refine_supplied_correlated_return t W v d refined.2).2⟩
+
+#print axioms fifteen_return_forgets
+#print axioms refine_supplied_correlated_return
+#print axioms refine_selected_return_without_first_arm
+#print axioms FifteenReturnHistory
+end P196.Actual196NongrowthAdjacency.NineNineThirteenFirstArmExclusion
