@@ -1,3 +1,0 @@
-import P196.Actual196FirstGrowingFifteenTwoMapCoupling
-#check @Actual196FirstGrowingFifteenTwoMapCoupling.fifteen_two_growing_coupling
-#print axioms Actual196FirstGrowingFifteenTwoMapCoupling.fifteen_two_growing_coupling

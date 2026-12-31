@@ -1,3 +1,0 @@
-import P196.Actual196C2BOneGrowingSixthScalar
-#check @Actual196C2BOneGrowingSixthScalar.bone_growing_sixth_scalar
-#print axioms Actual196C2BOneGrowingSixthScalar.bone_growing_sixth_scalar

@@ -1,3 +1,0 @@
-import P196.Actual196C2BOneJZeroFirstGrowingNinePortScalar
-#check @Actual196C2BOneJZeroFirstGrowingNinePortScalar.first_growing_sixteen_zero_port_shapes
-#print axioms Actual196C2BOneJZeroFirstGrowingNinePortScalar.first_growing_sixteen_zero_port_shapes

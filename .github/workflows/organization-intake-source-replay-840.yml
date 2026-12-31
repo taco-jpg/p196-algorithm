@@ -1,0 +1,46 @@
+name: Isolated complete SOURCE replay for fixed 840 intake
+
+on:
+  push:
+    branches:
+      - organization/intake-source-replay-840
+
+permissions:
+  contents: read
+
+concurrency:
+  group: organization-intake-source-replay-840
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.ref == 'refs/heads/organization/intake-source-replay-840' && github.run_attempt == 1 && github.event.deleted == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact diagnostic commit and flat inputs
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/audit/verification/intake-source-replay-840/
+            /.github/workflows/organization-intake-source-replay-840.yml
+      - name: Authenticate and execute unchanged complete SOURCE checker
+        shell: bash
+        env:
+          P196_MANIFEST_IDENTITY: '{"bytes":178807,"sha256":"b8136907fd7f4293f6a62c472da619b1cb3f16e940277144c4be35a443649607","git_blob":"1f9c0485ba5ae9ce9e1056c8b932fc78da24ee76"}'
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=3072 docs/audit/verification/intake-source-replay-840/driver.mjs
+      - name: Preserve every replay result and receipt
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: intake-source-replay-840-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/intake-source-replay-840/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6

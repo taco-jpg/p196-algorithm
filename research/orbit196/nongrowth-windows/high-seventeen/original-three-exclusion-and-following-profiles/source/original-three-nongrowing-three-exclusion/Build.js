@@ -1,1 +1,0 @@
-return function(I,H){return {source:I.source,audit:I.audit,source_pin:H.textPin(I.source),audit_pin:H.textPin(I.audit)};};
