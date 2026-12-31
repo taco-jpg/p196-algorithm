@@ -39909,8 +39909,8 @@ def restore65(m):
 
 
 # Native65 exact current admission; historical functions remain literal.
-NATIVE65_PLAN_STATUS=json.loads("\"ROOT_FROZEN_NATIVE65_MEASURED_CONTINUATION\"")
-NATIVE65_AUTHORITY_PIN=json.loads("{\"git_blob\":\"fe6c93fc27d9026361e181645024cbff790ad27b\",\"bytes\":3540,\"sha256\":\"16c38c505ea7d8385cd89cc095da2144b7f696beedffa872da9d64f3f38ed4a4\"}")
+NATIVE65_PLAN_STATUS=json.loads("\"ROOT_FROZEN_NATIVE66_MEASURED_CONTINUATION\"")
+NATIVE65_AUTHORITY_PIN=json.loads("{\"git_blob\":\"92cfc0da23b3590c584c94e69fc4e9f160be9d7a\",\"bytes\":5822,\"sha256\":\"72a6544f1d1285c70ca40c00eda25c2cd42459a0b32e278b171fd03716f27374\"}")
 NATIVE65_SELECTION_PIN=json.loads("{\"git_blob\":\"af1bcbb86ff133625f91886bf752ab80de15273b\",\"bytes\":215876,\"sha256\":\"6296955b9b5287aa4ebe54c7c2bd0b769333fdef64d0c578b41cd2836b8b64c9\"}")
 NATIVE65_MANIFEST_BASE_PIN=json.loads("{\"git_blob\":\"cd5bc8f6ecc77a3ed6da50e18761385d8f6842f5\",\"bytes\":2307454,\"sha256\":\"af66f5f23042e33f5b875e48573b6bc54e934b57fa98640e6ce9fae60c4c49cc\"}")
 NATIVE65_REGISTRY_PIN=json.loads("{\"git_blob\":\"414000fb6dcdfb42574df660ee0f4e567b5fe41f\",\"bytes\":1982234,\"sha256\":\"4abda1bad7a36941f094ef4b29fb964f9f5f45b5badb2df973611697c5b54da4\"}")
@@ -39927,8 +39927,8 @@ NATIVE65_SOURCE69_RECEIPT_PIN=json.loads("{\"git_blob\":\"8c26268b19f9bf9c7773e8
 NATIVE65_SOURCE69_QUALIFICATION_PIN=json.loads("{\"git_blob\":\"402da1a07a40ee46d86608781fd42a31bf81cef8\",\"bytes\":15669,\"sha256\":\"bc712a9d0c9ad995cb0fd04decd449bef0b29a0c3998ecaecce0597629a86fcf\"}")
 NATIVE65_SOURCE70_AUDIT_ROW_PIN=json.loads("{\"git_blob\":\"309cfe7dd69a4a115c4497dd2650cbd6a06512da\",\"bytes\":6201,\"sha256\":\"f450be184dd1beebab43b9049cfd97b4ed5150d175d8d28e3a2aac81a89d28e8\"}")
 NATIVE65_WORKFLOW_PIN=json.loads("{\"git_blob\":\"c43aac8fbd3d6f58106e6b5791a7235e97979e76\",\"bytes\":1279,\"sha256\":\"4cb6cfd30188c5b5847745d193f7388331e68727d8c2163d4eefd4512e7bbb0e\"}")
-NATIVE65_TRANSPORT_PIN=json.loads("{\"git_blob\":\"01c4c365136b5cf4b7d3296c3f725fff6f0c69ed\",\"bytes\":3277,\"sha256\":\"4890c7352b125aaf3cf122f3571b36b49ddedd4e3ecbecaaf091cf310c90b23a\"}")
-NATIVE65_HYDRATION_SCRIPT_PIN=json.loads("{\"git_blob\":\"ea4cc8b5d62a2b04b733819ac5367d1985b80421\",\"bytes\":10842,\"sha256\":\"f0a10286f06c063dc22e6426dec3e90f5b132c5b79c88db2169045071fa7f73c\"}")
+NATIVE65_TRANSPORT_PIN=json.loads("{\"git_blob\":\"f9f3beac75fa75acd20934933df320a58df7d9d9\",\"bytes\":3475,\"sha256\":\"9f82926c7442b65cf8937e6c414e29bc2b7d15c1f8d67fb93ece28238632de9d\"}")
+NATIVE65_HYDRATION_SCRIPT_PIN=json.loads("{\"git_blob\":\"9e97374f7c3dba20476df9e3163ccdd78a2a033e\",\"bytes\":10842,\"sha256\":\"b12674a85fbc58143cbd535d09e35eaff876891e3e99aa4b4ff084c8828fdb30\"}")
 NATIVE65_TARGETS=json.loads("[\"f598cea789c0c70ef21cefa26f19f76a01387b70\",\"39fc7cfde67647ef79f76eba9d2d1c7d18d0ce7e\",\"445ad999841378df4690e7d760318dc232346526\",\"3d1c93f527c8fae1bc6b8347d972af3472148203\",\"381df59ee385f2884c449817ad7942445ba06d6c\",\"91b04a46f24db89abce40f3c7c24bc7fd3dc0634\",\"2987f7ad1925816a41ff16b198c498e362ecfe47\",\"b12cbe4c1e9eaf3d41bcd501df19b43fd99a70b7\",\"4c7f19f0dbe2e650230513f28688276ea36bd3f1\",\"707f8ddbdd21bf2d1e6a9f067bd3d0968d2e66e7\",\"349c21b7bdca3056ed2269a762efe96f0c2b393b\",\"2214c0555ff1767f2f9e20c0c546d2aeb54891fd\",\"2c30bd04a800932172acb54e1057f9261a8d8776\",\"ea4294b109f973f83f398745806241abd58ce2f1\",\"df022b27e66c63b778f347e6205bcbe0d621f674\",\"880719179e69641200c25f5f24147258528fb2d5\",\"5a984324e89ae27a0b4a823b88ae960359a6696f\",\"9aed353e15b459c5b73bfab72e50db30bfb49317\",\"adf73dc1839bb9d93f9de040c20218c3c69f0dd0\",\"8d2191f77ff4f296740876feaeb6744eb6c7e313\",\"3e02af6e013ff2e561d0016afae73cb1386f2b42\",\"77a4ccaa64c0cda2b4e6fd068f533ca3e422e0df\",\"e9f138a462a3a6e9eb5fb7007b835fdaef1c1b5c\",\"3d272a4287aeb164f1a1d4b661dec97251cde396\",\"00cb7c7dcae183a68c406d42f5e50b150fec8504\",\"f6f62b4d84ccd10de0f23f97937d344fad3eb182\",\"ba67b18c33b06f8a50c221eec2cb2509e06a874e\",\"bc61ecc0d8a0e9ff125b5fda89483c9f39981fb2\",\"36ee0404b89ef308d71d1b2069950cbe404c08c8\",\"1cc0f7814beea2522bae048dad211cb230fd973b\",\"fc3f2f54a6a7f4c36e52048355f9f511b613e38c\",\"bbc07b76882f81b7f4f4cd9670d28b8c0f4b51ee\",\"c11e31e6622aa5e62854fc2923f6fe5823df1392\",\"317047c3975e00078b58c635ca6d640565ae4ce3\",\"4d1049414470c0ea41a9cbb9370b5faaac3d45c0\",\"4bb99648bf705b7c3905c4bd6cc52cdb5bd338a6\",\"04136b282f317d512ada35cf096bdcd9dbefefad\",\"3e87a869f216c195bf378ebbe3b5f5ed4b5a24e8\",\"452c8798078a7c68e0d633d66f6d9d9cac2ca21a\",\"a4282bd2dfffda370f14521d774689886de56428\",\"1b62af28920112053e1ca78335d29e0728cc8fee\",\"3e566ff42745e485056e3e3e1dc41d32a5ad5233\",\"2fb385cb43d2e904a45b912fe0b565ba5d4f8c30\",\"62991c5982883f03d7b3a0ca74b7c9b14b6b92bd\",\"5a85809a8c5656dbad84015bc1cb4b810f65bae0\",\"17940bcc606a09640891a4bb05113ad70535e161\",\"a4b5c774944e072acd1b3fd322c024807b21edc9\",\"73407e5bd032b7c453052c6eefa90ab57bba78d4\",\"ba2b10c6a1fa626810edcda6bb65127d14c894f6\",\"8e0e8e9cbd2c57d5bd4f98958a98bb587fe5cfa2\",\"ecf5a2407b1969c0c07fa056a754a29878547acd\",\"5fdf8cd42a7c6eb94144ab03262e705c0f7a943e\",\"2b5b13e147e5c2605301032c3857371aaeb734a4\",\"67ea1669c7d3d6db30277aa9b379863b53a7464c\",\"9534a6dd887687075e49bbf29ead5ea480fa1438\",\"cc4f83bfe8e0e907b6852ffe863ffdb50be669c6\",\"db9903fd1a3ed5aa05e95168ea66b5215e465b03\",\"b0a4d5ac414e036ed732908c5d336942fea5b0d8\",\"fe0abb9c84e3cbbfcbeec7ab2e15cd9d39680a46\",\"1418d8df1331afdc798cb8db58dc53f9cfcd13f5\",\"55c1c4ec26ac5132f59f92802de7f4d65ae7df4a\",\"22aa7f13f75f2542a229fad7c89746ea63ddc647\"]")
 NATIVE65_FROZEN_TARGET_COUNT=json.loads("62")
 NATIVE65_PROVIDER_COUNT=json.loads("1084")
@@ -39938,6 +39938,8 @@ NATIVE65_ORIGINAL64_STAGE=json.loads("\"69210d31bd3f6e0641624a1a68be057f0b548099
 NATIVE65_ORIGINAL64_EVIDENCE_COMMIT=json.loads("\"f8300775dfd19bdb210dfa4c62623c876355cde7\"")
 NATIVE65_HYDRATION_PATH=json.loads("\"research/checkpoints/494839-native65/prepare_archive_objects.py\"")
 NATIVE65_COUNTS=json.loads("{\"selected\":62,\"unchanged_uninvoked\":56,\"measured_repairs\":6,\"new_mathematical\":0,\"audits\":425,\"source_bytes\":1065215,\"accepted_providers\":1084,\"consumed_identities\":773}")
+
+NATIVE66_PREENTRY=json.loads("{\"record\":{\"git_blob\":\"482291726f166c3ab3166ef99e4cb215b94864f4\",\"bytes\":2461,\"sha256\":\"64fb5bc4d206a6f48c9deceea65f2998a37db0391592867cd6d192db5ae5ebd6\"},\"completed_run\":{\"git_blob\":\"0006743c682abfeac34d65ba298f9184df7571b8\",\"bytes\":12514,\"sha256\":\"d00802221e78e038928deddb3aaed8e283453dd470f2e578a85bef1a596d830f\"},\"full_original_log\":{\"git_blob\":\"4749bfcdea6ead67ffd947929880e5d5175b135e\",\"bytes\":24370,\"sha256\":\"f3d753745686b91b60c3283f838a4a6386f74ff3717c3829afb8ce5aa4faa365\"},\"failure\":{\"git_blob\":\"bb3c917ae48e8fe63ebed8ed6818aa6f5299fa04\",\"bytes\":655,\"sha256\":\"fa01b3bb6c79487d7f1aa86de0623de083bd1ce84797ac4ad07a08732d7770cb\"},\"activation\":{\"git_blob\":\"275d8193331a6d0de5c78873577f121f1deddc9d\",\"bytes\":5043,\"sha256\":\"45aa23465c6b95fcb5f8ceb7502ef59b6c8374a11c0f0018fcbfeaac17d41b15\"},\"controller\":{\"git_blob\":\"2800d4f8ea0d35aea22283e52397611b35515a39\",\"bytes\":3892041,\"sha256\":\"922067287c1c58e8c3d15d2fd58f8743641400bf01bc404e18fc217c02fc2f20\"},\"prepared_stage_metadata\":{\"git_blob\":\"0decb08f5d9f789ab4a8ae1fc03a439f8c3d74c7\",\"bytes\":1222,\"sha256\":\"1e19cf1b5476c15b2c6a83f14fe27b8e0e9a75af4b50600861507a67bc6cf599\"},\"executed_ancestry\":{\"git_blob\":\"2657dcbae7d0f70688b4993ee317c31625d961c6\",\"bytes\":32881,\"sha256\":\"18972a3dd7f7fbd79d5df29b770ed9ac47fa81f0fa8bff8ddf05fb3a2f4b130a\"},\"physical_evidence_commit\":\"31bccd852bc0fb584c20ad2c6282151f345d8474\"}")
 
 def original64_continuation65(m):
     selection_raw=get_blob(NATIVE65_SELECTION_PIN);selection=json.loads(selection_raw)
@@ -40120,6 +40122,50 @@ def original64_continuation65(m):
 def current_main_evidence65(activation,root,m):
     chain_raw=get_blob(activation["evidence_ancestry_pin"]);chain=json.loads(chain_raw)
     prior_raw=get_blob(NATIVE65_ORIGINAL64_ANCESTRY_PIN);prior=json.loads(prior_raw)
+    pre=NATIVE66_PREENTRY
+    pre_record_raw=get_blob(pre["record"]);pre_record=json.loads(pre_record_raw)
+    failed_raw=get_blob(pre["failure"]);failed=json.loads(failed_raw)
+    terminal65_raw=get_blob(pre["completed_run"]);terminal65=json.loads(terminal65_raw)
+    old_activation=json.loads(get_blob(pre["activation"]))
+    prior65=json.loads(get_blob(pre["executed_ancestry"]))
+    stage_metadata=json.loads(get_blob(pre["prepared_stage_metadata"]))
+    original65_log=get_blob(pre["full_original_log"])
+    require(pre_record["schema"]=="P196_NATIVE65_MEASURED_PREENTRY_FAILURE_V1" and
+            pre_record["status"]=="ORIGINAL65_FAILED_BEFORE_SOURCE_CONSUMPTION" and
+            pre_record["run_id"]==52910110854 and pre_record["job_id"]==163805267833 and
+            pre_record["controller"]==pre["controller"] and
+            pre_record["completed_run"]==pre["completed_run"] and
+            pre_record["full_original_log"]==pre["full_original_log"] and pre_record["failure"]==pre["failure"] and
+            pre_record["selected_source_count"]==NATIVE65_FROZEN_TARGET_COUNT==62 and
+            pre_record["accepted_provider_count"]==NATIVE65_PROVIDER_COUNT==1084 and
+            pre_record["consumed_identity_count"]==NATIVE65_CONSUMED_COUNT==773 and
+            pre_record["consumed_sources"]==[] and pre_record["source_invocations_observed"]==0 and
+            failed["error_type"]=="RuntimeError" and failed["consumed_sources"]==[] and
+            failed["automatic_retry_allowed"] is False and
+            failed["message"]=="Prepared stage has the exact captured parent" and
+            [item["function"] for item in failed["frames"]]==
+                ["<module>","main65","guard65","current_main_evidence65","require"],
+            "Exact Original65 failure precedes source consumption and runtime/provider/compiler entry")
+    require(old_activation["schema"]=="P196_ROOT_NATIVE65_ACTIVATION_V1" and
+            old_activation["status"]=="ROOT_ACTIVATE_NATIVE65_MEASURED_CONTINUATION" and
+            old_activation["root_authorized_original"] is True and
+            old_activation["controller"]==pre["controller"] and
+            old_activation["target_git_blobs"]==NATIVE65_TARGETS and
+            old_activation["selection_pin"]==NATIVE65_SELECTION_PIN and
+            old_activation["registry"]==NATIVE65_REGISTRY_PIN and
+            old_activation["consumption"]==NATIVE65_CUMULATIVE_PIN and
+            old_activation["evidence_ancestry_pin"]==pre["executed_ancestry"] and
+            old_activation["expected_plan_parent"]==pre_record["prepared_stage"]==
+                "af11bdff224ee69227a9f8d6b5159ca1cafd5765" and
+            pre_record["activation"]=="aed9d3efbf600fc5c3b5a37eb8c145b0d1b805e9" and
+            prior65["prior_ancestry"]==NATIVE65_ORIGINAL64_ANCESTRY_PIN and
+            prior65["checkpoint_parent"]==pre_record["captured_parent"]==
+                "c5cff3f33890576ccacb1e03c228bb8d31f9fddc" and
+            len(prior65["records"])==56 and
+            stage_metadata["sha"]==pre_record["prepared_stage"] and
+            stage_metadata["url"]=="https://api.github.com/repos/"+REPO+"/git/commits/"+pre_record["prepared_stage"] and
+            [item["sha"] for item in stage_metadata["parents"]]==[prior65["checkpoint_parent"]],
+            "Original65 selected the same unconsumed62 sources and its stored stage parent was exact")
     require(chain["schema"]=="P196_NATIVE65_AUTHENTICATED_PREFIX_EXTENSION_V1" and
             chain["status"]=="ROOT_AUTHENTICATED_IMMUTABLE_SNAPSHOT_NOT_LIVE" and
             chain["repository"]==REPO and chain["branch"]==CURRENT_NATIVE_BRANCH and
@@ -40131,13 +40177,16 @@ def current_main_evidence65(activation,root,m):
     require(len(old)==prior["prefix_record_count"]==708 and len(suffix)==119 and
             old[0]["commit"]==prior["checkpoint_parent"]=="cb187570a4cef9a059149498b32df60083902415" and
             len(added)>0 and added[0]["commit"]==chain["checkpoint_parent"]==m["inspected_head"] and
-            len(added)+len(old)<=768 and len(suffix)<=128 and len(added)+len(old)+len(suffix)<=896,
-            "Existing768/128/896 bounds retain all708 old prefix and119 suffix records")
+            len(added)>=len(prior65["records"]) and
+            added[-len(prior65["records"]):]==prior65["records"] and
+            len(added)+len(old)<=1024 and len(suffix)<=128 and len(added)+len(old)+len(suffix)<=1152,
+            "Successor-only1024/128/1152 bounds preserve all764 executed65 prefix and119 suffix records")
     records=added+old+suffix
     require(len({row["commit"] for row in records})==len(records) and
-            {NATIVE65_ORIGINAL64_HEAD,NATIVE65_ORIGINAL64_STAGE,NATIVE65_ORIGINAL64_EVIDENCE_COMMIT}<=
+            {NATIVE65_ORIGINAL64_HEAD,NATIVE65_ORIGINAL64_STAGE,NATIVE65_ORIGINAL64_EVIDENCE_COMMIT,
+             pre_record["activation"],pre_record["prepared_stage"],pre["physical_evidence_commit"]}<=
                 {row["commit"] for row in records},
-            "Original64 activation, stage and CP523 physical custody remain authenticated")
+            "Original64 custody plus Original65 activation, stage and CP526 custody remain authenticated")
     for index,row in enumerate(added):
         metadata=json.loads(get_blob(row["metadata_pin"]))
         url="https://api.github.com/repos/"+REPO+"/git/commits/"+row["commit"]
@@ -40147,46 +40196,61 @@ def current_main_evidence65(activation,root,m):
                 records[index+1]["commit"] in row["parents"],
                 "Every new exact Git metadata record joins the immutable earlier chain")
     plan=activation["expected_plan_parent"]
-    require(git("show","-s","--format=%P",plan).split()==[chain["checkpoint_parent"]],
-            "Prepared stage has the exact captured parent")
+    plan_headers=git("--no-replace-objects","cat-file","-p",plan).split("\n\n",1)[0].splitlines()
+    plan_parents=[line[7:] for line in plan_headers if line.startswith("parent ")]
+    save(OUT/"PREPARED_STAGE_PARENT_RECORD.json",
+         {"commit":plan,"stored_parent_headers":plan_parents,
+          "expected_parent":chain["checkpoint_parent"],
+          "reader":"git --no-replace-objects cat-file -p","revision_walk_used":False})
+    require(plan_parents==[chain["checkpoint_parent"]],
+            "Prepared stage raw commit has the exact captured parent")
     history=json.loads(get_blob(NATIVE65_PRIOR_HISTORY_PIN))
     terminal=json.loads(get_blob(NATIVE65_ORIGINAL64_RUN_PIN))
-    old_runs=history["workflow_runs"];run_ids=[row["id"] for row in old_runs]+[terminal["id"]]
-    require(history["total_count"]==len(old_runs)==63 and len(set(run_ids))==64 and
+    old_runs=history["workflow_runs"];run_ids=[row["id"] for row in old_runs]+[terminal["id"],terminal65["id"]]
+    require(history["total_count"]==len(old_runs)==63 and len(set(run_ids))==65 and
             all(row["workflow_id"]==CURRENT_NATIVE_WORKFLOW_ID and row["run_attempt"]==1 and
                 row["status"]=="completed" for row in old_runs) and
             terminal["id"]==52899638109 and terminal["run_number"]==64 and
             terminal["workflow_id"]==CURRENT_NATIVE_WORKFLOW_ID and terminal["run_attempt"]==1 and
             terminal["status"]=="completed" and terminal["conclusion"]=="failure" and
-            terminal["head_sha"]==NATIVE65_ORIGINAL64_HEAD and int(os.environ["GITHUB_RUN_ID"]) not in run_ids,
-            "Exact63 prior rows plus one actual terminal64 row; no live collection claim")
+            terminal["head_sha"]==NATIVE65_ORIGINAL64_HEAD and
+            terminal65["id"]==52910110854 and terminal65["run_number"]==65 and
+            terminal65["workflow_id"]==CURRENT_NATIVE_WORKFLOW_ID and terminal65["run_attempt"]==1 and
+            terminal65["status"]=="completed" and terminal65["conclusion"]=="failure" and
+            terminal65["head_sha"]==pre_record["activation"] and int(os.environ["GITHUB_RUN_ID"]) not in run_ids,
+            "Exact63 prior rows plus terminal64 and zero-entry65; no live collection claim")
     (OUT/"EVIDENCE_ANCESTRY_EXTENSION.json").write_bytes(chain_raw)
     (OUT/"PREVIOUS_NATIVE64_EVIDENCE_ANCESTRY.json").write_bytes(prior_raw)
-    save(OUT/"NATIVE65_HISTORY_REFERENCE.json",
+    (OUT/"PREVIOUS_NATIVE65_ZERO_ENTRY_RECORD.json").write_bytes(pre_record_raw)
+    (OUT/"PREVIOUS_NATIVE65_FAILURE.json").write_bytes(failed_raw)
+    (OUT/"PREVIOUS_NATIVE65_RUN.json").write_bytes(terminal65_raw)
+    (OUT/"PREVIOUS_NATIVE65_LOG.txt").write_bytes(original65_log)
+    save(OUT/"NATIVE66_HISTORY_REFERENCE.json",
          {"prior63_snapshot":NATIVE65_PRIOR_HISTORY_PIN,"original64":NATIVE65_ORIGINAL64_RUN_PIN,
-          "historical_run_ids":run_ids,"count":64,"live_history_claimed":False,
+          "original65":pre["completed_run"],"preentry65":pre["record"],
+          "historical_run_ids":run_ids,"count":65,"live_history_claimed":False,
           "new_history_queries":0,"new_original_log_queries":0})
 
 def guard65(raw,activation):
-    require(NATIVE65_PLAN_STATUS=="ROOT_FROZEN_NATIVE65_MEASURED_CONTINUATION",
-            "Native65 remains disabled until exact Root control freeze")
+    require(NATIVE65_PLAN_STATUS=="ROOT_FROZEN_NATIVE66_MEASURED_CONTINUATION",
+            "Native66 remains disabled until exact Root control freeze")
     require(os.environ.get("GITHUB_REPOSITORY")==REPO and
             os.environ.get("GITHUB_REF_NAME")==CURRENT_NATIVE_BRANCH and
             os.environ.get("GITHUB_EVENT_NAME")=="push" and
-            os.environ.get("GITHUB_RUN_ATTEMPT")=="1" and os.environ.get("GITHUB_RUN_NUMBER")=="65" and
+            os.environ.get("GITHUB_RUN_ATTEMPT")=="1" and os.environ.get("GITHUB_RUN_NUMBER")=="66" and
             os.environ.get("GITHUB_WORKFLOW_REF")==REPO+"/.github/workflows/"+CURRENT_NATIVE_WORKFLOW+"@refs/heads/main" and
             os.environ.get("GITHUB_WORKFLOW_SHA")==os.environ.get("GITHUB_SHA"),
-            "Exact current-main first-attempt Native65 workflow")
-    require(activation["schema"]=="P196_ROOT_NATIVE65_ACTIVATION_V1" and
-            activation["status"]=="ROOT_ACTIVATE_NATIVE65_MEASURED_CONTINUATION" and
+            "Exact current-main first-attempt Native66 workflow")
+    require(activation["schema"]=="P196_ROOT_NATIVE66_ACTIVATION_V1" and
+            activation["status"]=="ROOT_ACTIVATE_NATIVE66_MEASURED_CONTINUATION" and
             activation["root_authorized_original"] is True and activation["target_git_blobs"]==NATIVE65_TARGETS and
             activation["manifest_sha256"]==sha(raw) and activation["selection_pin"]==NATIVE65_SELECTION_PIN and
             activation["current_execution_authority"]==NATIVE65_AUTHORITY_PIN and
             activation["archive_input_transport"]==NATIVE65_TRANSPORT_PIN and
             activation["registry"]==NATIVE65_REGISTRY_PIN and activation["consumption"]==NATIVE65_CUMULATIVE_PIN and
-            activation["previous_original_run"]==52899638109 and activation["previous_original_job"]==163771010839,
+            activation["previous_original_run"]==52910110854 and activation["previous_original_job"]==163805267833,
             "Separate activation binds exactly62 sources and1084/773")
-    check(Path(__file__).read_bytes(),activation["controller"],"Frozen Native65 controller")
+    check(Path(__file__).read_bytes(),activation["controller"],"Frozen Native66 controller with inherited65 function names")
     head=git("rev-parse","HEAD");root=Path(git("rev-parse","--show-toplevel"))
     require(head==os.environ["GITHUB_SHA"] and
             git("show","-s","--format=%P",head).split()==[activation["expected_plan_parent"]] and
@@ -40198,11 +40262,11 @@ def guard65(raw,activation):
     check((root/NATIVE65_HYDRATION_PATH).read_bytes(),NATIVE65_HYDRATION_SCRIPT_PIN,
           "Exact archive hydration successor")
     authority_raw=get_blob(NATIVE65_AUTHORITY_PIN);authority=json.loads(authority_raw)
-    require(authority["schema"]=="P196_NATIVE65_CURRENT_MAIN_AUTHORITY_V1" and
+    require(authority["schema"]=="P196_NATIVE66_CURRENT_MAIN_AUTHORITY_V1" and
             authority["status"]=="ROOT_COORDINATED_FROZEN_CURRENT_MAIN_AUTHORITY" and
             authority["root_authorized_current_execution"] is True and authority["repository"]==REPO and
             authority["branch"]==CURRENT_NATIVE_BRANCH and authority["workflow"]==CURRENT_NATIVE_WORKFLOW and
-            authority["workflow_id"]==CURRENT_NATIVE_WORKFLOW_ID and authority["expected_run_number"]==65 and
+            authority["workflow_id"]==CURRENT_NATIVE_WORKFLOW_ID and authority["expected_run_number"]==66 and
             authority["selection"]==NATIVE65_SELECTION_PIN and authority["manifest_base"]==NATIVE65_MANIFEST_BASE_PIN and
             authority["registry"]==NATIVE65_REGISTRY_PIN and authority["consumption"]==NATIVE65_CUMULATIVE_PIN and
             authority["prior_controller"]==NATIVE65_ORIGINAL64_CONTROLLER_PIN and
@@ -40216,7 +40280,8 @@ def guard65(raw,activation):
             authority["archive_input_transport"]==NATIVE65_TRANSPORT_PIN and
             authority["archived_live_tree_restoration"] is False and authority["source_branch_restoration"] is False and
             authority["compiler_limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1} and
-            authority["activation_owner"]=="Root" and authority["automatic_retry_allowed"] is False,
+            authority["activation_owner"]=="Root" and authority["automatic_retry_allowed"] is False and
+            authority["preentry_original65"]==NATIVE66_PREENTRY,
             "Root authority binds exact prior evidence, current data and unchanged limits")
     transport=json.loads(get_blob(NATIVE65_TRANSPORT_PIN))
     receipt_path=Path(os.environ["RUNNER_TEMP"])/"p196-native65-archive-transport.json"
@@ -40236,9 +40301,10 @@ def guard65(raw,activation):
             "Historical recorded quota windows remain honored")
     m=json.loads(raw);current_main_evidence65(activation,root,m)
     counts=original64_continuation65(m)
-    (OUT/"NATIVE65_CURRENT_MAIN_AUTHORITY.json").write_bytes(authority_raw)
+    (OUT/"NATIVE66_CURRENT_MAIN_AUTHORITY.json").write_bytes(authority_raw)
     save(OUT/"AUTHORIZATION.json",
          {"owner":"/root","targets":NATIVE65_TARGETS,"head":head,
+          "continuation_run_number":66,"previous_preentry_original":NATIVE66_PREENTRY,
           "plan_parent":activation["expected_plan_parent"],"run_id":os.environ["GITHUB_RUN_ID"],
           "manifest_sha256":sha(raw),"selection":NATIVE65_SELECTION_PIN,
           "current_execution_authority":NATIVE65_AUTHORITY_PIN,"archive_input_transport":NATIVE65_TRANSPORT_PIN,
@@ -40249,15 +40315,15 @@ def guard65(raw,activation):
           "counts":counts,"accepted_provider_invocations":0,"automatic_reentry_allowed":False})
 
 def main65():
-    require(NATIVE65_PLAN_STATUS=="ROOT_FROZEN_NATIVE65_MEASURED_CONTINUATION",
-            "Unactivated Native65 requires exact Original64 receipts, exact62 selected sources and Root freeze")
+    require(NATIVE65_PLAN_STATUS=="ROOT_FROZEN_NATIVE66_MEASURED_CONTINUATION",
+            "Unactivated Native66 requires exact Original64 receipts, exact62 selected sources and Root freeze")
     require(NATIVE42_PLAN_STATUS=="ROOT_FROZEN_NATIVE42_COMPLETE_CONTINUATION",
             "Unactivated Native42: exact original evidence and Root freeze are absent")
     raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
-    require([x["source"]["git_blob"] for x in m["subjects"]]==NATIVE65_TARGETS,"Only the exact Root-frozen Native65 subjects")
+    require([x["source"]["git_blob"] for x in m["subjects"]]==NATIVE65_TARGETS,"Only the exact Root-frozen Native66 subjects")
     require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
     require(m["provider_count"]==NATIVE65_PROVIDER_COUNT,"Frozen accepted cone")
-    require(type(NATIVE65_FROZEN_TARGET_COUNT) is int and NATIVE65_FROZEN_TARGET_COUNT>0,"Root must freeze the unactivated Native65 template")
+    require(type(NATIVE65_FROZEN_TARGET_COUNT) is int and NATIVE65_FROZEN_TARGET_COUNT>0,"Root must freeze the unactivated Native66 template")
     require(len(NATIVE65_TARGETS)==NATIVE65_FROZEN_TARGET_COUNT and len(set(NATIVE65_TARGETS))==NATIVE65_FROZEN_TARGET_COUNT,"Unique source identities")
     planned={r["module"] for r in m["providers"]}|set(OFFICIAL_SDK_MODULES)
     require(not set(NATIVE65_TARGETS)&{r["source"]["git_blob"] for r in m["providers"]},"No accepted source reentry")

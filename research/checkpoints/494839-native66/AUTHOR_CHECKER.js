@@ -1,0 +1,48 @@
+function check(c,H){
+ const rows=[];const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const a=(v,n)=>rows.push({check:n,pass:!!v});
+ const fun=(s,n)=>s.match(new RegExp("^def "+n+"\\([^]*?(?=^def |^if __name__|$(?![\\s\\S]))","m"))[0];
+ a(eq(H.textPin(c.old),c.oldPin),"whole executed65 controller");a(eq(H.textPin(c.now),c.nowPin),"whole disabled66 controller");
+ let t=c.old;for(const e of c.ops){a(t.slice(e.offset_utf16,e.offset_utf16+e.before.length)===e.before,"forward "+e.label);t=t.slice(0,e.offset_utf16)+e.after+t.slice(e.offset_utf16+e.before.length);}a(t===c.now,"complete forward");
+ for(const e of c.ops.slice().reverse()){a(t.slice(e.offset_utf16,e.offset_utf16+e.after.length)===e.after,"reverse "+e.label);t=t.slice(0,e.offset_utf16)+e.before+t.slice(e.offset_utf16+e.after.length);}a(t===c.old,"complete inverse");
+ const names=s=>[...s.matchAll(/^def (\w+)\(/gm)].map(m=>m[1]),cut=c.old.lastIndexOf("\nNATIVE65_PLAN_STATUS=")+1;
+ a(eq(names(c.old),names(c.now))&&names(c.now).length===197,"same197 definitions in same order");
+ a(cut>0&&c.old.slice(0,cut)===c.now.slice(0,cut)&&names(c.old.slice(0,cut)).length===193,"literal prefix preserves193 whole bodies");
+ a(fun(c.old,"original64_continuation65")===fun(c.now,"original64_continuation65"),"194th body preserves exact source/receipt/adoption checks");
+ const om=fun(c.old,"main65"),nm=fun(c.now,"main65"),mark="    lean=install_runtime(m);";
+ a(om.slice(om.indexOf(mark))===nm.slice(nm.indexOf(mark)),"full install/restore/invoke/adoption/receipt loop literal");
+ a(c.old.slice(c.old.lastIndexOf('if __name__=="__main__":'))===c.now.slice(c.now.lastIndexOf('if __name__=="__main__":')),"full entry failure handler literal");
+ a(c.subjects.length===62&&c.subjects.reduce((n,s)=>n+s.audits.length,0)===425,"same62 subjects425 audits");
+ a(eq(c.subjects,c.manifest.subjects),"all subject dictionaries exact");
+ for(const[i,s]of c.subjects.entries())a(!c.ledger.consumed_source_ids.includes(s.source.git_blob),"no consumed selected identity "+i);
+ a(c.registry.length===1084&&c.ledger.count===773&&c.ledger.consumed_source_ids.length===773,"same1084/773");
+ a(c.record.run_id===52910110854&&c.record.job_id===163805267833&&c.record.selected_source_count===62&&c.record.source_invocations_observed===0&&eq(c.record.consumed_sources,[]),"exact Root65 zero-entry counts");
+ a(eq(c.record.controller,c.oldPin)&&eq(c.record.completed_run,c.pre.completed_run)&&eq(c.record.full_original_log,c.pre.full_original_log)&&eq(c.record.failure,c.pre.failure),"Root65 full evidence pins");
+ a(c.failure.error_type==="RuntimeError"&&c.failure.message==="Prepared stage has the exact captured parent"&&eq(c.failure.consumed_sources,[])&&!c.failure.automatic_retry_allowed,"exact original failure");
+ a(eq(c.failure.frames.map(x=>x.function),["<module>","main65","guard65","current_main_evidence65","require"]),"failure before install/restore/invoke");
+ a(eq(c.activation.target_git_blobs,c.subjects.map(x=>x.source.git_blob))&&eq(c.activation.registry,c.authority.registry)&&eq(c.activation.consumption,c.authority.consumption)&&eq(c.activation.selection_pin,c.authority.selection),"same original65 source/registry/consumption authority");
+ a(eq(c.activation.controller,c.oldPin)&&eq(c.activation.evidence_ancestry_pin,c.pre.executed_ancestry),"original65 exact controller/capture");
+ a(c.stage.sha===c.record.prepared_stage&&c.stage.url==="https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/"+c.stage.sha&&eq(c.stage.parents.map(x=>x.sha),[c.oldCapture.checkpoint_parent])&&c.oldCapture.checkpoint_parent===c.record.captured_parent,"authenticated raw stage parent exact");
+ a(c.oldCapture.records.length===56&&eq(c.capture.records.slice(-56),c.oldCapture.records),"all56 old extension rows literal");
+ a(c.prior.records.length===708&&c.prior.prefix_record_count===708,"all708 prior rows preserved by whole pin");
+ const joined=c.capture.records.concat(c.prior.records),ids=joined.map(x=>x.commit);
+ a(ids.length===771&&new Set(ids).size===771&&c.capture.suffix_record_count===119&&c.capture.full_record_count===890,"actual771+119=890");
+ a(eq(c.capture.prior_ancestry,c.authority.prior_ancestry)&&c.capture.physical_evidence_commit===c.authority.original64_physical_evidence_commit,"Original64 CP523 role exact");
+ for(const x of [c.record.activation,c.record.prepared_stage,c.pre.physical_evidence_commit,c.authority.original64_physical_evidence_commit])a(ids.includes(x),"physical ancestor "+x);
+ for(const[i,x]of c.metadata.entries()){const r=x.row,m=x.data,u="https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/"+r.commit;a(r.authenticated_url===u&&m.url===u&&m.sha===r.commit&&m.tree.sha===r.tree&&eq(m.parents.map(x=>x.sha),r.parents)&&r.parents.includes(joined[i+1].commit),"new metadata "+i);}
+ a(771>768&&771<=1024&&119<=128&&890<=1152,"successor cap necessity/bounds");
+ const runs=c.history.workflow_runs,all=runs.concat([c.t64,c.t65]);
+ a(c.history.total_count===63&&runs.length===63&&all.length===65&&new Set(all.map(x=>x.id)).size===65,"exact65 original history identities");
+ a(all.every(x=>x.workflow_id===472486473&&x.run_attempt===1&&x.status==="completed"),"all exact original run status/attempts");
+ a(c.t64.id===52899638109&&c.t64.run_number===64&&c.t64.conclusion==="failure"&&c.t64.head_sha==="de643e2ee28598ec1c566d301696a7cda7c55a25","terminal64 retained");
+ a(c.t65.id===52910110854&&c.t65.run_number===65&&c.t65.conclusion==="failure"&&c.t65.head_sha===c.record.activation,"terminal65 appended");
+ a(fun(c.now,"current_main_evidence65").includes(c.parentEdit.after),"exact header-only parent correction");
+ a(c.authority.expected_run_number===66&&c.authority.schema==="P196_NATIVE66_CURRENT_MAIN_AUTHORITY_V1"&&eq(c.authority.preentry_original65,c.pre)&&!c.authority.root_authorized_current_execution,"disabled66 authority exact");
+ a(c.template.schema==="P196_ROOT_NATIVE66_ACTIVATION_V1"&&c.template.previous_original_run===52910110854&&c.template.previous_original_job===163805267833&&!c.template.root_authorized_original&&c.template.prepared_only,"disabled66 activation exact");
+ let h=c.hydOld;for(const e of c.hydOps){a(h.slice(e.offset_utf16,e.offset_utf16+e.before.length)===e.before,"hydration forward "+e.label);h=h.slice(0,e.offset_utf16)+e.after+h.slice(e.offset_utf16+e.before.length);}a(h===c.hydNow,"hydration whole forward");for(const e of c.hydOps.slice().reverse()){h=h.slice(0,e.offset_utf16)+e.before+h.slice(e.offset_utf16+e.after.length);}a(h===c.hydOld,"hydration whole inverse");
+ a(c.hydNow.includes('os.environ.get("GITHUB_RUN_NUMBER") == "66"')&&fun(c.now,"guard65").includes('os.environ.get("GITHUB_RUN_NUMBER")=="66"'),"exclusive run66 in both entry guards");
+ a(c.hydNow.includes('"P196_NATIVE66_CURRENT_MAIN_AUTHORITY_V1"')&&c.hydNow.includes('"ROOT_ACTIVATE_NATIVE66_MEASURED_CONTINUATION"'),"hydration authority/activation join");
+ a(eq(c.transport.script,H.textPin(c.hydNow))&&c.transport.schema==="P196_NATIVE65_PINNED_ARCHIVE_OBJECT_TRANSPORT_V1","unchanged protocol exact new script");
+ a(c.workflow.includes("fetch-depth: 2")&&c.workflow.includes("python3 research/checkpoints/494839-native65/prepare_archive_objects.py"),"unchanged workflow/path/depth");
+ a(c.log.includes("fetch-depth: 2")&&c.log.includes("--depth=2 origin +"+c.record.activation),"original shallow checkout observed");
+ return {schema:"P196_NATIVE66_STATIC_AUTHOR_CHECKS_V1",comparisons:rows.length,failed:rows.filter(x=>!x.pass).length,checks:rows,scope:"Source text and exact JSON comparisons only. No controller, guard, hydrator, source, compiler, provider, archive or workflow execution."};
+}

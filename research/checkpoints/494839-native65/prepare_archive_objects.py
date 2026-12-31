@@ -76,7 +76,7 @@ def main():
             os.environ.get("GITHUB_EVENT_NAME") == "push" and
             os.environ.get("GITHUB_REF") == "refs/heads/main" and
             os.environ.get("GITHUB_RUN_ATTEMPT") == "1" and
-            os.environ.get("GITHUB_RUN_NUMBER") == "65" and
+            os.environ.get("GITHUB_RUN_NUMBER") == "66" and
             os.environ.get("GITHUB_WORKFLOW_REF") ==
                 REPOSITORY + "/.github/workflows/" + WORKFLOW + "@refs/heads/main" and
             os.environ.get("GITHUB_WORKFLOW_SHA") == os.environ.get("GITHUB_SHA"),
@@ -87,17 +87,17 @@ def main():
     head = local_git(root, "rev-parse", "HEAD").decode().strip()
     require(head == os.environ["GITHUB_SHA"], "Exact current checkout head")
     activation = json.loads((root / ACTIVATION_PATH).read_bytes())
-    require(activation["status"] == "ROOT_ACTIVATE_NATIVE65_MEASURED_CONTINUATION" and
+    require(activation["status"] == "ROOT_ACTIVATE_NATIVE66_MEASURED_CONTINUATION" and
             activation["root_authorized_original"] is True and
-            activation["previous_original_run"] == 52899638109 and
-            activation["previous_original_job"] == 163771010839,
-            "Only the separately coordinated65 activation may hydrate archive objects")
+            activation["previous_original_run"] == 52910110854 and
+            activation["previous_original_job"] == 163805267833,
+            "Only the separately coordinated66 activation may hydrate archive objects")
     parents = local_git(root, "show", "-s", "--format=%P", head).decode().split()
     require(parents == [activation["expected_plan_parent"]], "Exact prepared parent")
     changed = local_git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", head).decode().splitlines()
     require(changed == [ACTIVATION_PATH], "Only activation changed")
     authority = json.loads(local_blob(root, activation["current_execution_authority"]))
-    require(authority["schema"] == "P196_NATIVE65_CURRENT_MAIN_AUTHORITY_V1" and
+    require(authority["schema"] == "P196_NATIVE66_CURRENT_MAIN_AUTHORITY_V1" and
             authority["status"] == "ROOT_COORDINATED_FROZEN_CURRENT_MAIN_AUTHORITY" and
             authority["root_authorized_current_execution"] is True and
             authority["archiving_commit"] == ARCHIVING_COMMIT and

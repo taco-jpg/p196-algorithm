@@ -1,40 +1,40 @@
-const leftRows=[[17,3,1,13,17,11,14,3,18,1,2,0,7,3,14,12,15,9,7,13],[12,11,4,5,12,10,7,8,12,10,3,2,7,10,8,8,9,5,17,11],[6,3,9,11,5,1,15,17,5,1,7,4,15,0,17,16,18,11,15,4],[10,9,13,1,7,6,7,14,13,6,8,11,10,6,8,15,16,11,8,10],[2,0,7,3,14,12,15,9,7,13,17,3,1,13,17,11,14,3,18,1],[3,2,7,10,8,8,9,5,17,11,12,11,4,5,12,10,7,8,12,10],[7,4,15,0,17,16,18,11,15,4,6,3,9,11,5,1,15,17,5,1],[8,11,10,6,8,15,16,11,8,10,10,9,13,1,7,6,7,14,13,6]];
-function norm(q,c){const digits=[];for(const x of q){digits.push((x+c)%10);c=Math.floor((x+c)/10);}return{digits,carry:c};}
-function low(t,j){const r=leftRows[t%8];return norm(r.slice(0,j%20),norm(r.concat(r),0).carry).carry;}
-function high(t,j){const r=leftRows[t%8],z=r.slice().reverse();return norm(r.slice(j%20).reverse(),norm(z.concat(z),0).carry).carry;}
-function highDigit(t,j){return(leftRows[t%8][j%20]+high(t,j+1))%10;}
-function partial(t,q,c){const cut=Math.floor((t+3)/4),lo=norm(q,low(t,cut)).digits,hr=norm(q.slice().reverse(),c);
-
-const hi=hr.digits.reverse(),raw=lo.map((v,i)=>v+(t%2===1?hi[i]:i===0?highDigit(t,cut+19):hi[i-1]));
-if(t%4===0){return raw.slice(1);}return raw;}
-function carry(q,c,i){return norm(q.slice(i).reverse(),c).carry;}
-function trap(t,q,c,next,d){if(t%4!==2)return null;for(let i=1;i<=Math.min(q.length,next.length);i++){
- const l=norm(q.slice(0,i),low(t,Math.floor((t+3)/4))).carry,h=carry(q,c,i),hn=carry(next,d,i),p=(q[i-1]+h)%10;
- if(l===0&&h===1&&hn===1&&p===0)return i;
-}return null;}
-
-const profiles={
-5:[[7,10,8,5],[15,0,17,11],[10,6,8,10],[1,13,17,1],[5,12,9],[11,5,0],[1,7,5],[3,14,10],[8,6],[17,12],[8,11],[17,2],[10]],
-6:[[7,10,8,6],[15,0,17,12],[10,6,8,11],[1,13,17,2],[5,12,10],[11,5,1],[1,7,6],[3,14,12],[8,8],[17,16],[8,15],[17,11],[10]],
-7:[[7,10,8,7],[15,0,17,14],[10,6,8,13],[1,13,17,6],[5,12,14],[11,5,10],[1,7,6],[3,14,12],[8,8],[17,16],[8,15],[17,11],[10]]};
-
-
-
-
-const starts=[[6,5],[7,0],[7,6]],stages=[];
-let sources=[];for(const [w,x]of starts)for(let y=0;y<19;y++)for(let z=0;z<19;z++)sources.push({w,q:[7,10,8,w,x,y,z]});
-for(const start of [5,9,13,17]){
- const outputs=new Map();let inputs=0,passing=0;const witness=[];
- for(const s of sources)for(let bits=0;bits<16;bits++){
- inputs++;let q=s.q,ok=true;const rows=[q],cuts=[];
- for(let t=start;t<start+4;t++){
- const c=(bits>>(t-start))&1;cuts.push(c);q=partial(t,q,c);rows.push(q);
- const exp=t+1<=17?profiles[s.w][t+1-5]:({18:[1],19:[6],20:[12],21:[9,5]}[t+1]);
- if(!exp.every((v,i)=>q[i]===v)){ok=false;break;}
- }
- if(ok){passing++;const k=JSON.stringify([start<9?s.w:0,q]);if(!outputs.has(k)){outputs.set(k,{w:start<9?s.w:0,q});witness.push({input:s,bits,rows,cuts});}}
- }
- stages.push({start,end:start+4,source_rows:sources.length,inputs,passing,outputs:[...outputs.values()],representatives:witness});
- sources=[...outputs.values()].map(s=>({...s,w:s.w||7}));
+function checkThreeBranchComposition(api, inverse, registry, consumed, textPin) {
+ const out=[]; const check=(name,ok,detail)=>out.push({name,ok:!!ok,...(detail?{detail}:{})});
+ const equal=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ const own=api.whole_sources[0], old=api.historical_draft;
+ check("new_source.whole_hash",equal(textPin(own.full_source),api.subject.source));
+ check("old_source.whole_hash",equal(textPin(old.full_source),old.source));
+ check("new_source.not_in_accepted_registry",!registry.some(x=>x.source.git_blob===api.subject.source.git_blob));
+ check("new_source.not_consumed",!consumed.includes(api.subject.source.git_blob));
+ let forward=old.full_source;
+ for(let i=0;i<inverse.operations.length;i++){const o=inverse.operations[i];check("delta."+i+".unique",forward.split(o.find).length===2);forward=forward.replace(o.find,o.replace);}
+ check("delta.full_forward",forward===own.full_source);
+ let reverse=own.full_source;for(const i of inverse.reverse_order){const o=inverse.operations[i];check("inverse."+i+".unique",reverse.split(o.replace).length===2);reverse=reverse.replace(o.replace,o.find);}
+ check("inverse.full_parent",reverse===old.full_source);
+ for(const d of old.declarations){const now=api.own_declarations.find(x=>x.name===d.name);check("preserve."+d.name+".type",now?.full_type===d.full_type);check("preserve."+d.name+".body",now?.full_declaration===d.full_declaration);}
+ for(const d of old.anonymous_instances){const now=api.own_declarations.find(x=>x.name===d.name);check("preserve."+d.name+".type",now?.full_type===d.full_type);check("preserve."+d.name+".body",now?.full_declaration===d.full_declaration);}
+ const oldImports=old.full_source.match(/^import .+$/gm)||[],newImports=own.full_source.match(/^import .+$/gm)||[];
+ const oldOptions=old.full_source.match(/^set_option .+$/gm)||[],newOptions=own.full_source.match(/^set_option .+$/gm)||[];
+ check("imports.unchanged",JSON.stringify(oldImports)===JSON.stringify(newImports));
+ check("options.unchanged",JSON.stringify(oldOptions)===JSON.stringify(newOptions));
+ check("audits.old_prefix_exact",old.audits.every((a,i)=>api.subject.audits[i].command===a.command&&api.subject.audits[i].qualified_name===a.qualified_name));
+ check("audits.count12",api.subject.audits.length===12);
+ for(const a of api.subject.audits){const d=api.own_declarations.find(d=>d.qualified_name===a.qualified_name);check("audit."+a.name+".public_declaration",d&&d.visibility!=="private");check("audit."+a.name+".expected_name",a.expected_output_name===a.qualified_name);}
+ for(const s of api.whole_sources){check("whole."+s.module+".hash",equal(textPin(s.full_source),s.source));if(s.module!==api.subject.module){const r=registry.find(r=>r.module===s.module);check("whole."+s.module+".accepted_exact",r&&equal(r.source,s.source));}}
+ for(const d of [...api.own_declarations,...api.retained_defining_contracts]){const s=api.whole_sources.find(s=>s.module===d.module);check("decl."+d.module+"."+d.name+".whole_span",s&&s.full_source.slice(d.source_start_utf16,d.source_start_utf16+d.full_declaration.length)===d.full_declaration);check("decl."+d.module+"."+d.name+".type_prefix",d.full_declaration.startsWith(d.full_type));}
+ for(const [i,n]of [9,13,17].entries()){const d=api.own_declarations.find(d=>d.name==="seam"+n);let txt=d.full_declaration.slice(d.full_declaration.indexOf(":=")+2).trim();const values=n===9?JSON.parse(txt.replace(/\((\d+),\s*(\[[^\]]*\])\)/g,'{"w":$1,"q":$2}')):JSON.parse(txt);const expected=api.original_diagnostic.data.stages[i].outputs;check("seam"+n+".count",values.length===expected.length);for(let j=0;j<values.length;j++){const q=n===9?values[j].q:values[j],e=n===9?expected[j]:expected[j].q;check("seam"+n+"."+j+".exact_literal",JSON.stringify(values[j])===JSON.stringify(e));check("seam"+n+"."+j+".length",q.length===({9:6,13:5,17:4})[n]);check("seam"+n+"."+j+".nat_domain",q.every(x=>Number.isInteger(x)&&x>=0&&x<=18));}}
+ check("four_original_numeric_certificates_only",(own.full_source.match(/decide \+kernel/g)||[]).length===4);
+ for(const bad of [/\bsorry\b/,/\badmit\b/,/^\s*axiom\b/m,/\bnative_decide\b/,/\bby_contra\b/])check("forbidden_source_form."+bad.source,!bad.test(own.full_source));
+ for(const name of ["phase9_from_seam","phase13_from_seam","phase17_from_seam","indexed_impossible","three_branches_impossible","six_five_impossible","seven_zero_impossible","seven_six_impossible"]){const d=api.own_declarations.find(d=>d.name===name);check("composition."+name+".exists",!!d);}
+ const main=api.own_declarations.find(d=>d.name==="indexed_impossible").full_declaration;
+ check("same_seam9_join",main.includes("phase9_from_seam (branchW k) _ mem9 E F G H g9"));
+ check("same_seam13_join",main.includes("phase13_from_seam _ mem13 I J K L g13"));
+ check("same_seam17_join",main.includes("phase17_from_seam _ mem17 M N O P g17"));
+ check("independent_sixteen_inlets",main.includes("(A B C D E F G H I J K L M N O P : Fin 2)"));
+ const mem=api.own_declarations.find(d=>d.name==="all_four_bits_elim").full_declaration;
+ check("finite_range_projections4",(mem.match(/List\.all_eq_true\.mp/g)||[]).length===4);
+ check("finite_range_membership4",(mem.match(/List\.mem_range\.mpr/g)||[]).length===4);
+ const nodes=new Map(api.dependency_boundary.nodes.map(n=>[n.module,n]));for(const e of api.dependency_boundary.edges){check("edge."+e.from+"->"+e.to+".import",nodes.get(e.from)?.imports.includes(e.to));check("edge."+e.from+"->"+e.to+".resolved",e.kind==="sdk"?e.to==="Std":nodes.has(e.to));}
+ check("graph.nodes7",nodes.size===7);check("graph.project_edges7",api.dependency_boundary.edges.filter(e=>e.kind==="project").length===7);check("graph.sdk_edges1",api.dependency_boundary.edges.filter(e=>e.kind==="sdk").length===1);
+ return {schema:"P196_THREE_BRANCH_STATIC_CHECKS_V1",checks:out,count:out.length,findings:out.filter(x=>!x.ok),execution:{lean:false,certificate:false,diagnostic:false,generator:false}};
 }
-return {schema:"P196_THIRD8_THREE_BRANCH_FOUR_STEP_SEAMS_V1",status:"COMPUTATIONAL_ONLY",starts,stages};
