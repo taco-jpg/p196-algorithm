@@ -1,0 +1,829 @@
+{
+  "schema": "p196.root197.compact-spatial-incoming-groups.author.v1",
+  "status": "SOURCE_ONLY_NATIVE_UNENTERED",
+  "repository": "taco-jpg/p196-algorithm",
+  "module": "CompactSpatialIncomingGroups",
+  "selected": {
+    "source": {
+      "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+      "bytes": 18010,
+      "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+    },
+    "audit": {
+      "git_blob": "96dc941e3cddd252cf25946f863d359403b2d895",
+      "bytes": 3259,
+      "sha256": "c74d92ac0e5b1ec78a8c19aa9acb5f6f87fbc631806005edc3f089123900fc6d"
+    },
+    "complete_source": "import CompactSpatialIncomingTransfer\nimport Lean.PrivateName\n\n/-! Exact one-layer grouping of the original Time240 predecessor transfer.\nThere are sixty disjoint four-time groups, starting at phases2/3/0/1.\nEach group uses a Fin16 code for M2/O3/M0/O1. The target profile remains\nfixed throughout this theorem; successive spatial layers are not independent.\nThe target high-carry bound is explicit, as in the original transfer. -/\nnamespace Rec0Rotation.CompactSpatialIncomingGroups\nopen W20Spatial\nopen Rec0Rotation\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 4000000\n\nopen Lean in\nmacro \"incomingGroupsConstruct\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.link_of_compatible)\n\nabbrev Group := Fin 60\nabbrev Choice := Fin 16\n\n/-- The final group is238,239,0,1, with the next growing time2. -/\ndef atTime (b : Group) (r : Fin 4) : Time :=\n  ⟨(4*b.val+2+r.val)%240,by omega⟩\n\ndef afterTime (b : Group) : Time := ⟨(4*b.val+6)%240,by omega⟩\n\ndef groupOf (i : Time) : Group :=\n  ⟨((i.val+238)%240)/4,by have h:=i.isLt; omega⟩\n\ndef positionOf (i : Time) : Fin 4 :=\n  ⟨((i.val+238)%240)%4,by omega⟩\n\ndef choiceLow2 (c : Choice) : Fin 2 := ⟨c.val%2,by omega⟩\ndef choiceOdd3 (c : Choice) : Fin 2 := ⟨(c.val/2)%2,by omega⟩\ndef choiceLow0 (c : Choice) : Fin 2 := ⟨(c.val/4)%2,by omega⟩\ndef choiceOdd1 (c : Choice) : Fin 2 :=\n  ⟨c.val/8,by have h:=c.isLt; omega⟩\n\ndef packChoice (m2 o3 m0 o1 : Fin 2) : Choice :=\n  ⟨m2.val+2*o3.val+4*m0.val+8*o1.val,by\n    have h2:=m2.isLt\n    have h3:=o3.isLt\n    have h0:=m0.isLt\n    have h1:=o1.isLt\n    omega⟩\n\n/-- Values of O at even times are unused by the transfer. -/\ndef localOdd (c : Choice) (i : Time) : Fin 2 :=\n  if i.val%4=3 then choiceOdd3 c else choiceOdd1 c\n\n/-- Values of M at odd times are unused by the transfer. -/\ndef localLow (c : Choice) (i : Time) : Fin 2 :=\n  if i.val%4=2 then choiceLow2 c else choiceLow0 c\n\ndef chosenOdd (K : Group → Choice) (i : Time) : Fin 2 :=\n  localOdd (K (groupOf i)) i\n\ndef chosenLow (K : Group → Choice) (i : Time) : Fin 2 :=\n  localLow (K (groupOf i)) i\n\ndef observedChoice (O M : Time → Fin 2) (b : Group) : Choice :=\n  packChoice (M (atTime b 0)) (O (atTime b 1))\n    (M (atTime b 2)) (O (atTime b 3))\n\n/-- The exact per-time arithmetic body of CarryCompatible.\nNo Step, Link, existential column, or target Valid premise is hidden here. -/\ndef ArithmeticAt (q : Profile) (O M : Time → Fin 2) (i : Time) : Prop :=\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  let l:=predecessorLow q O M i\n  x≤18 ∧ (x+l)/10=(q i).lo ∧\n  if i.val%2=0 then\n    if i.val%4=0 then (q i).delay≤y ∧ y≤(q i).delay+9\n    else (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9\n  else\n    (q i).delay=0 ∧\n    if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n    else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo\n\ndef GroupCompatible (q : Profile) (b : Group) (c : Choice) : Prop :=\n  ∀ r : Fin 4, ArithmeticAt q (localOdd c) (localLow c) (atTime b r)\n\n/-- Full prescribed-source equality includes lo, hi, and delay at every time. -/\ndef GroupMatches (p q : Profile) (b : Group) (c : Choice) : Prop :=\n  GroupCompatible q b c ∧\n  ∀ r : Fin 4,\n    p (atTime b r)=\n      predecessorProfile q (localOdd c) (localLow c) (atTime b r)\n\n/-- With a prescribed source, only the two odd exception bits remain free. -/\nabbrev OddChoice := Fin 4\n\ndef pairOdd3 (e : OddChoice) : Fin 2 := ⟨e.val%2,by omega⟩\ndef pairOdd1 (e : OddChoice) : Fin 2 := ⟨e.val/2,by have h:=e.isLt; omega⟩\n\ndef packOddPair (o3 o1 : Fin 2) : OddChoice :=\n  ⟨o3.val+2*o1.val,by have h3:=o3.isLt; have h1:=o1.isLt; omega⟩\n\ndef prescribedLow (p : Profile) (hlo : ∀ i, (p i).lo≤1) (i : Time) : Fin 2 :=\n  ⟨(p i).lo,by have h:=hlo i; omega⟩\n\ndef prescribedChoice (p : Profile) (hlo : ∀ i, (p i).lo≤1)\n    (b : Group) (e : OddChoice) : Choice :=\n  packChoice (prescribedLow p hlo (atTime b 0)) (pairOdd3 e)\n    (prescribedLow p hlo (atTime b 2)) (pairOdd1 e)\n\nprivate theorem low2_pack (m2 o3 m0 o1 : Fin 2) :\n    choiceLow2 (packChoice m2 o3 m0 o1)=m2 := by\n  apply Fin.ext\n  have h2:=m2.isLt\n  have h3:=o3.isLt\n  have h0:=m0.isLt\n  have h1:=o1.isLt\n  dsimp [choiceLow2,packChoice]\n  omega\n\nprivate theorem odd3_pack (m2 o3 m0 o1 : Fin 2) :\n    choiceOdd3 (packChoice m2 o3 m0 o1)=o3 := by\n  apply Fin.ext\n  have h2:=m2.isLt\n  have h3:=o3.isLt\n  have h0:=m0.isLt\n  have h1:=o1.isLt\n  dsimp [choiceOdd3,packChoice]\n  omega\n\nprivate theorem low0_pack (m2 o3 m0 o1 : Fin 2) :\n    choiceLow0 (packChoice m2 o3 m0 o1)=m0 := by\n  apply Fin.ext\n  have h2:=m2.isLt\n  have h3:=o3.isLt\n  have h0:=m0.isLt\n  have h1:=o1.isLt\n  dsimp [choiceLow0,packChoice]\n  omega\n\nprivate theorem odd1_pack (m2 o3 m0 o1 : Fin 2) :\n    choiceOdd1 (packChoice m2 o3 m0 o1)=o1 := by\n  apply Fin.ext\n  have h2:=m2.isLt\n  have h3:=o3.isLt\n  have h0:=m0.isLt\n  have h1:=o1.isLt\n  dsimp [choiceOdd1,packChoice]\n  omega\n\nprivate theorem pack_bits (c : Choice) :\n    packChoice (choiceLow2 c) (choiceOdd3 c) (choiceLow0 c) (choiceOdd1 c)=c := by\n  apply Fin.ext\n  have hc:=c.isLt\n  dsimp [packChoice,choiceLow2,choiceOdd3,choiceLow0,choiceOdd1]\n  omega\n\nprivate theorem group_at (b : Group) (r : Fin 4) :\n    groupOf (atTime b r)=b := by\n  apply Fin.ext\n  have hb:=b.isLt\n  have hr:=r.isLt\n  dsimp [groupOf,atTime]\n  omega\n\nprivate theorem position_at (b : Group) (r : Fin 4) :\n    positionOf (atTime b r)=r := by\n  apply Fin.ext\n  have hb:=b.isLt\n  have hr:=r.isLt\n  dsimp [positionOf,atTime]\n  omega\n\nprivate theorem at_recover (i : Time) :\n    atTime (groupOf i) (positionOf i)=i := by\n  apply Fin.ext\n  have hi:=i.isLt\n  dsimp [atTime,groupOf,positionOf]\n  omega\n\nprivate theorem at_phase (b : Group) (r : Fin 4) :\n    (atTime b r).val%4=(2+r.val)%4 := by\n  have hb:=b.isLt\n  have hr:=r.isLt\n  dsimp [atTime]\n  omega\n\nprivate theorem at_parity (b : Group) (r : Fin 4) :\n    (atTime b r).val%2=r.val%2 := by\n  have hb:=b.isLt\n  have hr:=r.isLt\n  dsimp [atTime]\n  omega\n\nprivate theorem after_phase (b : Group) : (afterTime b).val%4=2 := by\n  have hb:=b.isLt\n  dsimp [afterTime]\n  omega\n\nprivate theorem tick_zero (b : Group) : tick (atTime b 0)=atTime b 1 := by\n  apply Fin.ext\n  have hb:=b.isLt\n  dsimp [W20Spatial.tick,atTime]\n  omega\n\nprivate theorem tick_one (b : Group) : tick (atTime b 1)=atTime b 2 := by\n  apply Fin.ext\n  have hb:=b.isLt\n  dsimp [W20Spatial.tick,atTime]\n  omega\n\nprivate theorem tick_two (b : Group) : tick (atTime b 2)=atTime b 3 := by\n  apply Fin.ext\n  have hb:=b.isLt\n  dsimp [W20Spatial.tick,atTime]\n  omega\n\nprivate theorem tick_three (b : Group) : tick (atTime b 3)=afterTime b := by\n  apply Fin.ext\n  have hb:=b.isLt\n  dsimp [W20Spatial.tick,atTime,afterTime]\n  omega\n\nprivate theorem four_cases (r : Fin 4) : r=0 ∨ r=1 ∨ r=2 ∨ r=3 := by\n  have hr:=r.isLt\n  have hc : r.val=0 ∨ r.val=1 ∨ r.val=2 ∨ r.val=3 := by omega\n  rcases hc with h | h | h | h\n  · exact Or.inl (Fin.ext h)\n  · exact Or.inr (Or.inl (Fin.ext h))\n  · exact Or.inr (Or.inr (Or.inl (Fin.ext h)))\n  · exact Or.inr (Or.inr (Or.inr (Fin.ext h)))\n\nprivate theorem column_agree (q : Profile) (O P : Time → Fin 2) (b : Group)\n    (h3 : O (atTime b 1)=P (atTime b 1))\n    (h1 : O (atTime b 3)=P (atTime b 3)) (r : Fin 4) :\n    predecessorColumn q O (atTime b r)=predecessorColumn q P (atTime b r) := by\n  rcases four_cases r with rfl | rfl | rfl | rfl\n  all_goals\n    simp [predecessorColumn,at_phase,tick_zero,tick_one,tick_two,tick_three,h3,h1]\n\nprivate theorem after_column_agree (q : Profile) (O P : Time → Fin 2) (b : Group) :\n    predecessorColumn q O (afterTime b)=predecessorColumn q P (afterTime b) := by\n  simp only [predecessorColumn,after_phase]\n\nprivate theorem next_column_agree (q : Profile) (O P : Time → Fin 2) (b : Group)\n    (h3 : O (atTime b 1)=P (atTime b 1))\n    (h1 : O (atTime b 3)=P (atTime b 3)) (r : Fin 4) :\n    predecessorColumn q O (tick (atTime b r))=\n      predecessorColumn q P (tick (atTime b r)) := by\n  rcases four_cases r with rfl | rfl | rfl | rfl\n  · simpa only [tick_zero] using column_agree q O P b h3 h1 1\n  · simpa only [tick_one] using column_agree q O P b h3 h1 2\n  · simpa only [tick_two] using column_agree q O P b h3 h1 3\n  · simpa only [tick_three] using after_column_agree q O P b\n\nprivate theorem low_agree (q : Profile) (O M P N : Time → Fin 2) (b : Group)\n    (h3 : O (atTime b 1)=P (atTime b 1))\n    (h1 : O (atTime b 3)=P (atTime b 3))\n    (h2 : M (atTime b 0)=N (atTime b 0))\n    (h0 : M (atTime b 2)=N (atTime b 2)) (r : Fin 4) :\n    predecessorLow q O M (atTime b r)=predecessorLow q P N (atTime b r) := by\n  have hn:=next_column_agree q O P b h3 h1 r\n  rcases four_cases r with rfl | rfl | rfl | rfl\n  all_goals simp [predecessorLow,at_parity,h2,h0,hn]\n\nprivate theorem profile_agree (q : Profile) (O M P N : Time → Fin 2) (b : Group)\n    (h3 : O (atTime b 1)=P (atTime b 1))\n    (h1 : O (atTime b 3)=P (atTime b 3))\n    (h2 : M (atTime b 0)=N (atTime b 0))\n    (h0 : M (atTime b 2)=N (atTime b 2)) (r : Fin 4) :\n    predecessorProfile q O M (atTime b r)=\n      predecessorProfile q P N (atTime b r) := by\n  have hx:=column_agree q O P b h3 h1 r\n  have hy:=next_column_agree q O P b h3 h1 r\n  have hl:=low_agree q O M P N b h3 h1 h2 h0 r\n  simp only [predecessorProfile,hx,hy,hl]\n\nprivate theorem arithmetic_agree (q : Profile) (O M P N : Time → Fin 2) (b : Group)\n    (h3 : O (atTime b 1)=P (atTime b 1))\n    (h1 : O (atTime b 3)=P (atTime b 3))\n    (h2 : M (atTime b 0)=N (atTime b 0))\n    (h0 : M (atTime b 2)=N (atTime b 2)) (r : Fin 4) :\n    ArithmeticAt q O M (atTime b r) ↔ ArithmeticAt q P N (atTime b r) := by\n  have hx:=column_agree q O P b h3 h1 r\n  have hy:=next_column_agree q O P b h3 h1 r\n  have hl:=low_agree q O M P N b h3 h1 h2 h0 r\n  rcases four_cases r with rfl | rfl | rfl | rfl\n  all_goals simp [ArithmeticAt,at_parity,at_phase,hx,hy,hl,h3,h1]\n\nprivate theorem observed_fields (O M : Time → Fin 2) (b : Group) :\n    O (atTime b 1)=localOdd (observedChoice O M b) (atTime b 1) ∧\n    O (atTime b 3)=localOdd (observedChoice O M b) (atTime b 3) ∧\n    M (atTime b 0)=localLow (observedChoice O M b) (atTime b 0) ∧\n    M (atTime b 2)=localLow (observedChoice O M b) (atTime b 2) := by\n  simp [localOdd,localLow,observedChoice,at_phase,\n    low2_pack,odd3_pack,low0_pack,odd1_pack]\n\nprivate theorem observed_profile (q : Profile) (O M : Time → Fin 2)\n    (b : Group) (r : Fin 4) :\n    predecessorProfile q O M (atTime b r)=\n      predecessorProfile q (localOdd (observedChoice O M b))\n        (localLow (observedChoice O M b)) (atTime b r) := by\n  rcases observed_fields O M b with ⟨h3,h1,h2,h0⟩\n  exact profile_agree q O M (localOdd (observedChoice O M b))\n    (localLow (observedChoice O M b)) b h3 h1 h2 h0 r\n\nprivate theorem observed_arithmetic (q : Profile) (O M : Time → Fin 2)\n    (b : Group) (r : Fin 4) :\n    ArithmeticAt q O M (atTime b r) ↔\n      ArithmeticAt q (localOdd (observedChoice O M b))\n        (localLow (observedChoice O M b)) (atTime b r) := by\n  rcases observed_fields O M b with ⟨h3,h1,h2,h0⟩\n  exact arithmetic_agree q O M (localOdd (observedChoice O M b))\n    (localLow (observedChoice O M b)) b h3 h1 h2 h0 r\n\nprivate theorem observed_chosen (K : Group → Choice) (b : Group) :\n    observedChoice (chosenOdd K) (chosenLow K) b=K b := by\n  simp [observedChoice,chosenOdd,chosenLow,localOdd,localLow,\n    group_at,at_phase,pack_bits]\n\n/-- Exact factorization; every choice is one Fin16 code, not a new variable family. -/\ntheorem carry_iff_groups (q : Profile) (O M : Time → Fin 2) :\n    CarryCompatible q O M ↔\n      ∀ b : Group, GroupCompatible q b (observedChoice O M b) := by\n  constructor\n  · intro h b r\n    exact (observed_arithmetic q O M b r).mp (h (atTime b r))\n  · intro h i\n    have hc:= (observed_arithmetic q O M (groupOf i) (positionOf i)).mpr\n      (h (groupOf i) (positionOf i))\n    simpa only [at_recover] using hc\n\n/-- A chosen code at each group explicitly constructs the SAME full incoming Link. -/\ntheorem group_assignment_link (q : Profile) (hhi : ∀ i, (q i).hi≤1)\n    (K : Group → Choice) (hK : ∀ b, GroupCompatible q b (K b)) :\n    Link (predecessorProfile q (chosenOdd K) (chosenLow K))\n      (predecessorColumn q (chosenOdd K)) q := by\n  have hc : CarryCompatible q (chosenOdd K) (chosenLow K) := by\n    apply (carry_iff_groups q (chosenOdd K) (chosenLow K)).mpr\n    intro b\n    simpa only [observed_chosen] using hK b\n  exact incomingGroupsConstruct q (chosenOdd K) (chosenLow K) hhi hc\n\n/-- One incoming layer exists exactly when all sixty independent Fin16 checks admit a code. -/\ntheorem incoming_iff_groups (q : Profile) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ p : Profile, ∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ c : Choice, GroupCompatible q b c := by\n  constructor\n  · rintro ⟨p,x,h⟩\n    rcases (incoming_transfer_iff p q x hhi).mp h with ⟨O,M,_,_,_,_,hc⟩\n    intro b\n    exact ⟨observedChoice O M b,(carry_iff_groups q O M).mp hc b⟩\n  · intro h\n    let K : Group → Choice := fun b => Classical.choose (h b)\n    have hK (b : Group) : GroupCompatible q b (K b) :=\n      Classical.choose_spec (h b)\n    exact ⟨predecessorProfile q (chosenOdd K) (chosenLow K),\n      predecessorColumn q (chosenOdd K),group_assignment_link q hhi K hK⟩\n\n/-- Prescribed-source equality factors with the same codes and all original Port fields. -/\ntheorem prescribed_source_iff (p q : Profile) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ c : Choice, GroupMatches p q b c := by\n  constructor\n  · rintro ⟨x,h⟩\n    rcases (incoming_transfer_iff p q x hhi).mp h with ⟨O,M,hp,_,_,_,hc⟩\n    intro b\n    refine ⟨observedChoice O M b,(carry_iff_groups q O M).mp hc b,?_⟩\n    intro r\n    exact (congrArg (fun P : Profile => P (atTime b r)) hp).trans\n      (observed_profile q O M b r)\n  · intro h\n    let K : Group → Choice := fun b => Classical.choose (h b)\n    have hK (b : Group) : GroupMatches p q b (K b) :=\n      Classical.choose_spec (h b)\n    have hc (b : Group) : GroupCompatible q b (K b) := (hK b).1\n    have hp : p=predecessorProfile q (chosenOdd K) (chosenLow K) := by\n      funext i\n      have ha : predecessorProfile q (chosenOdd K) (chosenLow K)\n          (atTime (groupOf i) (positionOf i))=\n          predecessorProfile q (localOdd (K (groupOf i)))\n            (localLow (K (groupOf i))) (atTime (groupOf i) (positionOf i)) := by\n        simpa only [observed_chosen] using\n          observed_profile q (chosenOdd K) (chosenLow K) (groupOf i) (positionOf i)\n      have hb:=((hK (groupOf i)).2 (positionOf i)).trans ha.symm\n      simpa only [at_recover] using hb\n    refine ⟨predecessorColumn q (chosenOdd K),?_⟩\n    simpa only [hp] using group_assignment_link q hhi K hc\n\n/-- Exact original donor attachment; no cut, temporal phase, or Port field is changed. -/\ntheorem donor_source_iff (u : Nat) (q : Profile) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link (fun i => donorPort u i.val) x q) ↔\n      ∀ b : Group, ∃ c : Choice,\n        GroupMatches (fun i => donorPort u i.val) q b c := by\n  exact prescribed_source_iff (fun i => donorPort u i.val) q hhi\n\nprivate theorem pair3_pack (o3 o1 : Fin 2) :\n    pairOdd3 (packOddPair o3 o1)=o3 := by\n  apply Fin.ext\n  have h3:=o3.isLt\n  have h1:=o1.isLt\n  dsimp [pairOdd3,packOddPair]\n  omega\n\nprivate theorem pair1_pack (o3 o1 : Fin 2) :\n    pairOdd1 (packOddPair o3 o1)=o1 := by\n  apply Fin.ext\n  have h3:=o3.isLt\n  have h1:=o1.isLt\n  dsimp [pairOdd1,packOddPair]\n  omega\n\nprivate theorem matched_choice (p q : Profile) (hlo : ∀ i, (p i).lo≤1)\n    (b : Group) (c : Choice) (h : GroupMatches p q b c) :\n    prescribedChoice p hlo b (packOddPair (choiceOdd3 c) (choiceOdd1 c))=c := by\n  have h2 : prescribedLow p hlo (atTime b 0)=choiceLow2 c := by\n    apply Fin.ext\n    have hh:=congrArg Port.lo (h.2 (0 : Fin 4))\n    simpa [prescribedLow,predecessorProfile,predecessorLow,localLow,\n      at_parity,at_phase] using hh\n  have h0 : prescribedLow p hlo (atTime b 2)=choiceLow0 c := by\n    apply Fin.ext\n    have hh:=congrArg Port.lo (h.2 (2 : Fin 4))\n    simpa [prescribedLow,predecessorProfile,predecessorLow,localLow,\n      at_parity,at_phase] using hh\n  simpa only [prescribedChoice,pair3_pack,pair1_pack,h2,h0] using pack_bits c\n\n/-- Prescribing the full source fixes both even low bits: only four local codes remain. -/\ntheorem prescribed_source_iff_four (p q : Profile)\n    (hlo : ∀ i, (p i).lo≤1) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ e : OddChoice,\n        GroupMatches p q b (prescribedChoice p hlo b e) := by\n  constructor\n  · intro h b\n    rcases (prescribed_source_iff p q hhi).mp h b with ⟨c,hc⟩\n    refine ⟨packOddPair (choiceOdd3 c) (choiceOdd1 c),?_⟩\n    simpa only [matched_choice p q hlo b c hc] using hc\n  · intro h\n    apply (prescribed_source_iff p q hhi).mpr\n    intro b\n    rcases h b with ⟨e,he⟩\n    exact ⟨prescribedChoice p hlo b e,he⟩\n\n/-- The four-case donor test retains its explicit original low-carry bound. -/\ntheorem donor_source_iff_four (u : Nat) (q : Profile)\n    (hlo : ∀ i : Time, (donorPort u i.val).lo≤1)\n    (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link (fun i => donorPort u i.val) x q) ↔\n      ∀ b : Group, ∃ e : OddChoice,\n        GroupMatches (fun i => donorPort u i.val) q b\n          (prescribedChoice (fun i => donorPort u i.val) hlo b e) := by\n  exact prescribed_source_iff_four (fun i => donorPort u i.val) q hlo hhi\n\n#print axioms carry_iff_groups\n#print axioms group_assignment_link\n#print axioms incoming_iff_groups\n#print axioms prescribed_source_iff\n#print axioms donor_source_iff\n#print axioms prescribed_source_iff_four\n#print axioms donor_source_iff_four\nend Rec0Rotation.CompactSpatialIncomingGroups\n",
+    "complete_audit": "import CompactSpatialIncomingGroups\nopen W20Spatial\nopen Rec0Rotation\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactSpatialIncomingGroups\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (q : Profile) (O M : Time → Fin 2) :\n    CarryCompatible q O M ↔\n      ∀ b : Group, GroupCompatible q b (observedChoice O M b) :=\n  Rec0Rotation.CompactSpatialIncomingGroups.carry_iff_groups q O M\n\nexample (q : Profile) (hhi : ∀ i, (q i).hi≤1)\n    (K : Group → Choice) (hK : ∀ b, GroupCompatible q b (K b)) :\n    Link (predecessorProfile q (chosenOdd K) (chosenLow K))\n      (predecessorColumn q (chosenOdd K)) q :=\n  Rec0Rotation.CompactSpatialIncomingGroups.group_assignment_link q hhi K hK\n\nexample (q : Profile) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ p : Profile, ∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ c : Choice, GroupCompatible q b c :=\n  Rec0Rotation.CompactSpatialIncomingGroups.incoming_iff_groups q hhi\n\nexample (p q : Profile) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ c : Choice, GroupMatches p q b c :=\n  Rec0Rotation.CompactSpatialIncomingGroups.prescribed_source_iff p q hhi\n\nexample (u : Nat) (q : Profile) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link (fun i => donorPort u i.val) x q) ↔\n      ∀ b : Group, ∃ c : Choice,\n        GroupMatches (fun i => donorPort u i.val) q b c :=\n  Rec0Rotation.CompactSpatialIncomingGroups.donor_source_iff u q hhi\n\nexample (p q : Profile)\n    (hlo : ∀ i, (p i).lo≤1) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ e : OddChoice,\n        GroupMatches p q b (prescribedChoice p hlo b e) :=\n  Rec0Rotation.CompactSpatialIncomingGroups.prescribed_source_iff_four p q hlo hhi\n\nexample (u : Nat) (q : Profile)\n    (hlo : ∀ i : Time, (donorPort u i.val).lo≤1)\n    (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link (fun i => donorPort u i.val) x q) ↔\n      ∀ b : Group, ∃ e : OddChoice,\n        GroupMatches (fun i => donorPort u i.val) q b\n          (prescribedChoice (fun i => donorPort u i.val) hlo b e) :=\n  Rec0Rotation.CompactSpatialIncomingGroups.donor_source_iff_four u q hlo hhi\n\n#print Rec0Rotation.CompactSpatialIncomingGroups.carry_iff_groups\n#print axioms Rec0Rotation.CompactSpatialIncomingGroups.carry_iff_groups\n#print Rec0Rotation.CompactSpatialIncomingGroups.group_assignment_link\n#print axioms Rec0Rotation.CompactSpatialIncomingGroups.group_assignment_link\n#print Rec0Rotation.CompactSpatialIncomingGroups.incoming_iff_groups\n#print axioms Rec0Rotation.CompactSpatialIncomingGroups.incoming_iff_groups\n#print Rec0Rotation.CompactSpatialIncomingGroups.prescribed_source_iff\n#print axioms Rec0Rotation.CompactSpatialIncomingGroups.prescribed_source_iff\n#print Rec0Rotation.CompactSpatialIncomingGroups.donor_source_iff\n#print axioms Rec0Rotation.CompactSpatialIncomingGroups.donor_source_iff\n#print Rec0Rotation.CompactSpatialIncomingGroups.prescribed_source_iff_four\n#print axioms Rec0Rotation.CompactSpatialIncomingGroups.prescribed_source_iff_four\n#print Rec0Rotation.CompactSpatialIncomingGroups.donor_source_iff_four\n#print axioms Rec0Rotation.CompactSpatialIncomingGroups.donor_source_iff_four\n"
+  },
+  "public_types": [
+    {
+      "name": "carry_iff_groups",
+      "header": "theorem carry_iff_groups (q : Profile) (O M : Time → Fin 2) :\n    CarryCompatible q O M ↔\n      ∀ b : Group, GroupCompatible q b (observedChoice O M b)"
+    },
+    {
+      "name": "group_assignment_link",
+      "header": "theorem group_assignment_link (q : Profile) (hhi : ∀ i, (q i).hi≤1)\n    (K : Group → Choice) (hK : ∀ b, GroupCompatible q b (K b)) :\n    Link (predecessorProfile q (chosenOdd K) (chosenLow K))\n      (predecessorColumn q (chosenOdd K)) q"
+    },
+    {
+      "name": "incoming_iff_groups",
+      "header": "theorem incoming_iff_groups (q : Profile) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ p : Profile, ∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ c : Choice, GroupCompatible q b c"
+    },
+    {
+      "name": "prescribed_source_iff",
+      "header": "theorem prescribed_source_iff (p q : Profile) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ c : Choice, GroupMatches p q b c"
+    },
+    {
+      "name": "donor_source_iff",
+      "header": "theorem donor_source_iff (u : Nat) (q : Profile) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link (fun i => donorPort u i.val) x q) ↔\n      ∀ b : Group, ∃ c : Choice,\n        GroupMatches (fun i => donorPort u i.val) q b c"
+    },
+    {
+      "name": "prescribed_source_iff_four",
+      "header": "theorem prescribed_source_iff_four (p q : Profile)\n    (hlo : ∀ i, (p i).lo≤1) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ e : OddChoice,\n        GroupMatches p q b (prescribedChoice p hlo b e)"
+    },
+    {
+      "name": "donor_source_iff_four",
+      "header": "theorem donor_source_iff_four (u : Nat) (q : Profile)\n    (hlo : ∀ i : Time, (donorPort u i.val).lo≤1)\n    (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link (fun i => donorPort u i.val) x q) ↔\n      ∀ b : Group, ∃ e : OddChoice,\n        GroupMatches (fun i => donorPort u i.val) q b\n          (prescribedChoice (fun i => donorPort u i.val) hlo b e)"
+    }
+  ],
+  "declarations": [
+    {
+      "kind": "macro",
+      "name": "incomingGroupsConstruct"
+    },
+    {
+      "kind": "abbrev",
+      "name": "Group"
+    },
+    {
+      "kind": "abbrev",
+      "name": "Choice"
+    },
+    {
+      "kind": "def",
+      "name": "atTime"
+    },
+    {
+      "kind": "def",
+      "name": "afterTime"
+    },
+    {
+      "kind": "def",
+      "name": "groupOf"
+    },
+    {
+      "kind": "def",
+      "name": "positionOf"
+    },
+    {
+      "kind": "def",
+      "name": "choiceLow2"
+    },
+    {
+      "kind": "def",
+      "name": "choiceOdd3"
+    },
+    {
+      "kind": "def",
+      "name": "choiceLow0"
+    },
+    {
+      "kind": "def",
+      "name": "choiceOdd1"
+    },
+    {
+      "kind": "def",
+      "name": "packChoice"
+    },
+    {
+      "kind": "def",
+      "name": "localOdd"
+    },
+    {
+      "kind": "def",
+      "name": "localLow"
+    },
+    {
+      "kind": "def",
+      "name": "chosenOdd"
+    },
+    {
+      "kind": "def",
+      "name": "chosenLow"
+    },
+    {
+      "kind": "def",
+      "name": "observedChoice"
+    },
+    {
+      "kind": "def",
+      "name": "ArithmeticAt"
+    },
+    {
+      "kind": "def",
+      "name": "GroupCompatible"
+    },
+    {
+      "kind": "def",
+      "name": "GroupMatches"
+    },
+    {
+      "kind": "abbrev",
+      "name": "OddChoice"
+    },
+    {
+      "kind": "def",
+      "name": "pairOdd3"
+    },
+    {
+      "kind": "def",
+      "name": "pairOdd1"
+    },
+    {
+      "kind": "def",
+      "name": "packOddPair"
+    },
+    {
+      "kind": "def",
+      "name": "prescribedLow"
+    },
+    {
+      "kind": "def",
+      "name": "prescribedChoice"
+    },
+    {
+      "kind": "private theorem",
+      "name": "low2_pack"
+    },
+    {
+      "kind": "private theorem",
+      "name": "odd3_pack"
+    },
+    {
+      "kind": "private theorem",
+      "name": "low0_pack"
+    },
+    {
+      "kind": "private theorem",
+      "name": "odd1_pack"
+    },
+    {
+      "kind": "private theorem",
+      "name": "pack_bits"
+    },
+    {
+      "kind": "private theorem",
+      "name": "group_at"
+    },
+    {
+      "kind": "private theorem",
+      "name": "position_at"
+    },
+    {
+      "kind": "private theorem",
+      "name": "at_recover"
+    },
+    {
+      "kind": "private theorem",
+      "name": "at_phase"
+    },
+    {
+      "kind": "private theorem",
+      "name": "at_parity"
+    },
+    {
+      "kind": "private theorem",
+      "name": "after_phase"
+    },
+    {
+      "kind": "private theorem",
+      "name": "tick_zero"
+    },
+    {
+      "kind": "private theorem",
+      "name": "tick_one"
+    },
+    {
+      "kind": "private theorem",
+      "name": "tick_two"
+    },
+    {
+      "kind": "private theorem",
+      "name": "tick_three"
+    },
+    {
+      "kind": "private theorem",
+      "name": "four_cases"
+    },
+    {
+      "kind": "private theorem",
+      "name": "column_agree"
+    },
+    {
+      "kind": "private theorem",
+      "name": "after_column_agree"
+    },
+    {
+      "kind": "private theorem",
+      "name": "next_column_agree"
+    },
+    {
+      "kind": "private theorem",
+      "name": "low_agree"
+    },
+    {
+      "kind": "private theorem",
+      "name": "profile_agree"
+    },
+    {
+      "kind": "private theorem",
+      "name": "arithmetic_agree"
+    },
+    {
+      "kind": "private theorem",
+      "name": "observed_fields"
+    },
+    {
+      "kind": "private theorem",
+      "name": "observed_profile"
+    },
+    {
+      "kind": "private theorem",
+      "name": "observed_arithmetic"
+    },
+    {
+      "kind": "private theorem",
+      "name": "observed_chosen"
+    },
+    {
+      "kind": "theorem",
+      "name": "carry_iff_groups"
+    },
+    {
+      "kind": "theorem",
+      "name": "group_assignment_link"
+    },
+    {
+      "kind": "theorem",
+      "name": "incoming_iff_groups"
+    },
+    {
+      "kind": "theorem",
+      "name": "prescribed_source_iff"
+    },
+    {
+      "kind": "theorem",
+      "name": "donor_source_iff"
+    },
+    {
+      "kind": "private theorem",
+      "name": "pair3_pack"
+    },
+    {
+      "kind": "private theorem",
+      "name": "pair1_pack"
+    },
+    {
+      "kind": "private theorem",
+      "name": "matched_choice"
+    },
+    {
+      "kind": "theorem",
+      "name": "prescribed_source_iff_four"
+    },
+    {
+      "kind": "theorem",
+      "name": "donor_source_iff_four"
+    }
+  ],
+  "original_suppliers": [
+    {
+      "pin": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "module": "CompactSpatialIncomingTransfer",
+      "status": "SOURCE_ONLY_NATIVE_UNENTERED"
+    },
+    {
+      "pin": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "module": "W20Spatial.Trace",
+      "status": "ACCEPTED_ORIGINAL_SUPPLIER"
+    },
+    {
+      "pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "module": "CompactCheck",
+      "status": "ACCEPTED_ORIGINAL_SUPPLIER"
+    }
+  ],
+  "supplier_regions": [
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "name": "residueValue",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "span_pin": {
+        "git_blob": "85d2def2d7b7441dc40e95b3b74e7902bce086ba",
+        "bytes": 104,
+        "sha256": "e87dabb840edb849918b7ae1af957309bfddfc1ae5f9b16b14a5fc87915d36f1"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def residueValue (lo hi r : Nat) : Nat :=\n  if (hi=0 ∧ r=9) ∨ (hi=1 ∧ r=0) then 9 else 10*lo+r-hi\n"
+    },
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "name": "growingValue",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "span_pin": {
+        "git_blob": "a86640455ba72b6b3e0585d20e71bf7da38e3ba9",
+        "bytes": 68,
+        "sha256": "0848484333b8adecc08a0352548f50e41fce09a0c987cdebbc46169b5f0ea747"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def growingValue (q : Port) : Nat := residueValue q.lo q.hi q.delay\n"
+    },
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "name": "oddValue",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "span_pin": {
+        "git_blob": "9e8da64b4e047a40c977fa947408081e7de52e3d",
+        "bytes": 99,
+        "sha256": "bdc9d66cd278f87a62d7a854b5782343c2fdb4dc4056b1bcc7b13f75e5a36a9b"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def oddValue (q : Port) (y : Nat) (e : Fin 2) : Nat :=\n  if e.val=1 then 9 else (y+20*q.lo-q.hi)/2\n"
+    },
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "name": "movingValue",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "span_pin": {
+        "git_blob": "05d417c59b4734de3147f1bb41f7b1b4c8545f79",
+        "bytes": 83,
+        "sha256": "a1ba439f0a1f57da4c789f5f018bb1b95c033283c691859c8900070fcf334e02"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def movingValue (q : Port) (y : Nat) : Nat :=\n  residueValue q.lo q.hi (y-q.delay)\n"
+    },
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "name": "predecessorColumn",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "span_pin": {
+        "git_blob": "4073fce318a39ef5e314b1a97b568908b39968ab",
+        "bytes": 484,
+        "sha256": "f2bdddf0abf47603180153ab0a2fe01b18e9a6ca540c03b111d5f8c776f1b800"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def predecessorColumn (q : Profile) (O : Time → Fin 2) : Column :=\n  fun i =>\n    match i.val%4 with\n    | 0 => movingValue (q i)\n        (oddValue (q (tick i)) (growingValue (q (tick (tick i)))) (O (tick i)))\n    | 1 => oddValue (q i) (growingValue (q (tick i))) (O i)\n    | 2 => growingValue (q i)\n    | _ => oddValue (q i)\n        (movingValue (q (tick i))\n          (oddValue (q (tick (tick i))) (growingValue (q (tick (tick (tick i)))))\n            (O (tick (tick i))))) (O i)\n"
+    },
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "name": "predecessorLow",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "span_pin": {
+        "git_blob": "8c022b71e0b04121f15fdf087c77450d35c372f5",
+        "bytes": 157,
+        "sha256": "24a0f457b17759159dee2fc10cc5d28f7426528c11f73737c4fdcb4c46ec007d"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def predecessorLow (q : Profile) (O M : Time → Fin 2) (i : Time) : Nat :=\n  if i.val%2=0 then (M i).val\n  else (predecessorColumn q O (tick i)+(q i).hi)%2\n"
+    },
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "name": "predecessorProfile",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "span_pin": {
+        "git_blob": "e6eb58943f792f36f0f068ddb7d152ad40c0a554",
+        "bytes": 304,
+        "sha256": "a68bb589ebdda10d4ea34db71427cb07387d06c196d07d88793b1cda03f1033f"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def predecessorProfile (q : Profile) (O M : Time → Fin 2) : Profile :=\n  fun i =>\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    ⟨l,(x+(q i).hi)/10,\n      if i.val%4=0 then (x+l)%10\n      else if i.val%2=0 then y-(x+l)%10 else 0⟩\n"
+    },
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "name": "CarryCompatible",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "span_pin": {
+        "git_blob": "b691bce3f81d579b3bf26905a853127bbacc15d5",
+        "bytes": 530,
+        "sha256": "303f492bce8e4c1fc2893141368eaab2b1027fdf9326af2f7882ba86dffee3c5"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def CarryCompatible (q : Profile) (O M : Time → Fin 2) : Prop :=\n  ∀ i : Time,\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    x≤18 ∧ (x+l)/10=(q i).lo ∧\n    if i.val%2=0 then\n      if i.val%4=0 then (q i).delay≤y ∧ y≤(q i).delay+9\n      else (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9\n    else\n      (q i).delay=0 ∧\n      if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n      else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo\n"
+    },
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "name": "link_of_compatible",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "span_pin": {
+        "git_blob": "d8d5bab485c7e1cf95ee86eb1dbd9c8549d97450",
+        "bytes": 196,
+        "sha256": "e5ceb984211f99b97ebbb5798c89a501df97fa9d2a305437684612921f7c71d8"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "private theorem link_of_compatible (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O M) (predecessorColumn q O) q\n"
+    },
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "name": "incoming_transfer_iff",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "span_pin": {
+        "git_blob": "69b9df42ba0eb8e8f1cbb6112589011978e3bc0b",
+        "bytes": 346,
+        "sha256": "3d107256c58d64473d2f26b75136715007ff846af6b8811dc16523f14dfcde4c"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "theorem incoming_transfer_iff (p q : Profile) (x : Column)\n    (hhi : ∀ i, (q i).hi≤1) :\n    Link p x q ↔\n    ∃ O M : Time → Fin 2,\n      p=predecessorProfile q O M ∧ x=predecessorColumn q O ∧\n      (∀ i, (M i).val=(p i).lo) ∧\n      (∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo)) ∧\n      CarryCompatible q O M\n"
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "name": "Time",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "span_pin": {
+        "git_blob": "1002e5bb6c61292154a726eb3283803155b10faf",
+        "bytes": 23,
+        "sha256": "61160cfede5a35260c3ebbcc248e02baeae57034b90fbc5dc999ea3abe2f3f62"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "abbrev Time := Fin 240\n"
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "name": "Column",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "span_pin": {
+        "git_blob": "4c145af52e502901b91ee642df754e526649d1ef",
+        "bytes": 30,
+        "sha256": "89fcf56551d3c4d4e3ce6c58c7bdd913e8055f3642a64039dfc0a0ff6340d9b0"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "abbrev Column := Time → Nat\n"
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "name": "Profile",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "span_pin": {
+        "git_blob": "e5e34a860d36028fe8b43c3b1212f07ece1e40a0",
+        "bytes": 32,
+        "sha256": "a5f69efb34f0a7ccb185bba159ec580382360d3ff90931a6e8297233909dbabf"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "abbrev Profile := Time → Port\n"
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "name": "tick",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "span_pin": {
+        "git_blob": "617d22d12332fab2902e77cae93d985af1bc8ff6",
+        "bytes": 80,
+        "sha256": "5d4813afac6981877073581dad5ecb3acad7630953cb86042cf391870f64755d"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩\n"
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "name": "Link",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "span_pin": {
+        "git_blob": "224cfedc1a22217d45aff1aff605009d0948c0b2",
+        "bytes": 111,
+        "sha256": "77ca2120be87d34d9e084107b3d544a77b41ec3df68fbcdefc021ffab9b4fe1a"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)\n"
+    },
+    {
+      "module": "CompactCheck",
+      "name": "donorPort",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "span_pin": {
+        "git_blob": "9cf0dfcb955c08fc9cbf08a2d4e03c80d48346d5",
+        "bytes": 112,
+        "sha256": "96d5149dc42f84b72e6ec5457af743fb6bde4fdf2535717bfc6b7056f73da90e"
+      },
+      "span_custody": "Logical exact source span; no separate ordinary-blob publication claimed.",
+      "text": "def donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n"
+    }
+  ],
+  "reused_transfer_review": {
+    "git_blob": "bb7c2e338319084c1ae6f91326ef4f6b1100f292",
+    "bytes": 18351,
+    "sha256": "a51f3f855a7f2d56368b665f141cad314e580e138ab276985a4d58eb1f299169",
+    "status": "CLOSED40_PLUS12_SOURCE_ONLY",
+    "qualification": "The transfer itself remains native-unentered. Its original scalar classification is reused, not rederived here."
+  },
+  "reconstruction": {
+    "groups": "b : Fin60; time(b,r)=(4*b.val+2+r.val)%240 for r:Fin4.",
+    "inverse": "group(i)=((i.val+238)%240)/4; position(i)=((i.val+238)%240)%4.",
+    "seam": "Group59 is238,239,0,1; its following growing time is2.",
+    "choice_code": "c=M2+2*O3+4*M0+8*O1 : Fin16. Exact quotient/remainder inverses are supplied.",
+    "target_samples": [
+      "q2=q(time(b,0))",
+      "q3=q(time(b,1))",
+      "q0=q(time(b,2))",
+      "q1=q(time(b,3))",
+      "q2next=q((4*b.val+6)%240)"
+    ],
+    "coefficient_equations": [
+      "X2=growingValue(q2)",
+      "X1=oddValue(q1,growingValue(q2next),O1)",
+      "X0=movingValue(q0,X1)",
+      "X3=oddValue(q3,X0,O3)"
+    ],
+    "successor_coefficients": [
+      "Y2=X3",
+      "Y3=X0",
+      "Y0=X1",
+      "Y1=growingValue(q2next)"
+    ],
+    "source_lows": [
+      "L2=M2",
+      "L3=(X0+q3.hi)%2",
+      "L0=M0",
+      "L1=(growingValue(q2next)+q1.hi)%2"
+    ],
+    "source_highs": "At every group time, H=(X+q.hi)/10.",
+    "source_delays": [
+      "phase2: Y2-(X2+L2)%10",
+      "phase3:0",
+      "phase0:(X0+L0)%10",
+      "phase1:0"
+    ],
+    "exact_arithmetic_body": "  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  let l:=predecessorLow q O M i\n  x≤18 ∧ (x+l)/10=(q i).lo ∧\n  if i.val%2=0 then\n    if i.val%4=0 then (q i).delay≤y ∧ y≤(q i).delay+9\n    else (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9\n  else\n    (q i).delay=0 ∧\n    if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n    else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo",
+    "prescribed_source": "Full GroupMatches equality fixes M2=p(time(b,0)).lo 和 M0=p(time(b,2)).lo. Under the explicit binary low bound, the remaining code is O3+2*O1 : Fin4.",
+    "construction": "A chosen group-code function K constructs chosenOdd K, chosenLow K, predecessorColumn 和 predecessorProfile. group_assignment_link invokes the exact original transfer constructor.",
+    "quantifier_scope": "For a FIXED target q, each group choice is independent. q may vary at all240 times. Consecutive spatial layers still share their actual target profiles."
+  },
+  "checks": [
+    {
+      "id": "exact_arithmetic_body",
+      "pass": true
+    },
+    {
+      "id": "sixty_groups",
+      "pass": true
+    },
+    {
+      "id": "sixteen_unconstrained_codes",
+      "pass": true
+    },
+    {
+      "id": "four_prescribed_codes",
+      "pass": true
+    },
+    {
+      "id": "group_phase_shift_two",
+      "pass": true
+    },
+    {
+      "id": "inverse_coordinate_shift238",
+      "pass": true
+    },
+    {
+      "id": "complete_group_cover",
+      "pass": true
+    },
+    {
+      "id": "exact_bit_order_m2_o3_m0_o1",
+      "pass": true
+    },
+    {
+      "id": "four_unpack_proofs",
+      "pass": true
+    },
+    {
+      "id": "choice_reconstruction",
+      "pass": true
+    },
+    {
+      "id": "four_original_tick_joins",
+      "pass": true
+    },
+    {
+      "id": "growing_lookahead_bit_independent",
+      "pass": true
+    },
+    {
+      "id": "same_column_agreement",
+      "pass": true
+    },
+    {
+      "id": "same_low_carry_agreement",
+      "pass": true
+    },
+    {
+      "id": "all_source_port_fields",
+      "pass": true
+    },
+    {
+      "id": "arithmetic_without_Link",
+      "pass": true
+    },
+    {
+      "id": "exact_transfer_constructor_binding",
+      "pass": true
+    },
+    {
+      "id": "explicit_target_high_bound",
+      "pass": true
+    },
+    {
+      "id": "explicit_prescribed_low_bound",
+      "pass": true
+    },
+    {
+      "id": "donor_full_Port_match",
+      "pass": true
+    },
+    {
+      "id": "no_target_period_assumption",
+      "pass": true
+    },
+    {
+      "id": "same_group_code_all_constraints",
+      "pass": true
+    },
+    {
+      "id": "constructive_assignment",
+      "pass": true
+    },
+    {
+      "id": "incoming_existence_iff",
+      "pass": true
+    },
+    {
+      "id": "prescribed_source_iff",
+      "pass": true
+    },
+    {
+      "id": "low_bits_forced_by_actual_match",
+      "pass": true
+    },
+    {
+      "id": "same_donor_clock_cut",
+      "pass": true
+    },
+    {
+      "id": "seven_public_types",
+      "pass": true
+    },
+    {
+      "id": "seven_full_audit_examples",
+      "pass": true
+    },
+    {
+      "id": "seven_full_type_prints",
+      "pass": true
+    },
+    {
+      "id": "seven_axiom_prints",
+      "pass": true
+    },
+    {
+      "id": "no_admission_or_evaluation",
+      "pass": true
+    },
+    {
+      "id": "one_canonical_private_binding",
+      "pass": true
+    },
+    {
+      "id": "no_finite_table_scan",
+      "pass": true
+    },
+    {
+      "id": "no_canonical_even_low_rule",
+      "pass": true
+    },
+    {
+      "id": "sixteen_exact_original_spans",
+      "pass": true
+    }
+  ],
+  "findings": [
+    "The sixty group coordinates cover every original Time240 position exactly; no phase80 or phase12 periodicity is assumed.",
+    "The239-to0 seam is retained in tick_one at the final group. The final group still uses its actual next growing target at time2.",
+    "Only odd O bits 和 even M bits affect a predecessor. Their exact packing is bijective with Fin16 for each four-time group.",
+    "The arithmetic body is text-identical to the original CarryCompatible per-time body, including its Nat subtraction feasibility guard.",
+    "The next growing coefficient depends only on q, so no choice from a neighboring group appears in a group's local constraints.",
+    "All original source Port fields are reconstructed. GroupMatches compares whole records, not only a head coefficient or one carry.",
+    "incoming_iff_groups is a complete one-layer existence equivalence under the original explicit target high-carry bound.",
+    "group_assignment_link is constructive for supplied finite codes; the existential equivalence uses Classical.choose only to select the supplied local witnesses.",
+    "Prescribed-source matching retains the same p, q 和 column. Its four-case refinement derives both low bits from actual full record equality.",
+    "The donor corollaries use the unchanged donorPort u i.val at every original time. Their carry bounds remain explicit.",
+    "Unconstrained predecessor iteration retains all sixteen codes. No canonical-low pruning or greedy multi-layer reachability claim is included.",
+    "No original scalar case is reclassified, no donor/column table is evaluated, 和 no matching cap or positive compact witness is claimed."
+  ],
+  "execution": {
+    "native": 0,
+    "lean_compile": 0,
+    "official_checker": 0,
+    "source_finite_predicate_evaluation": 0,
+    "compact_map": 0,
+    "encoder": 0,
+    "solver": 0,
+    "provider_replay": 0,
+    "ref_mutation": 0
+  },
+  "coverage_qualification": "This source is parameterized. It does not select or repeat the consumed n50 width50/24-frame/terminal12/head25=6 instance; its original restricted UNSAT evidence remains unchanged.",
+  "limitations": [
+    "Both the transfer dependency 和 this new factorization require Root's original native gates before acceptance.",
+    "No literal group assignment reaching the donor is supplied.",
+    "One-layer independence does not imply independence or completeness of a greedy choice policy across spatial layers."
+  ]
+}

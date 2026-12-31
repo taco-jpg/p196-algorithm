@@ -1,0 +1,1040 @@
+{
+  "schema": "ROOT197_COMPACT_DONOR_ESCAPE_EPOCHS_SOURCE_AUTHOR_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_PENDING_ESCAPE_AND_FOUR_COLUMNS",
+  "module": "CompactDonorEscapeEpochs",
+  "namespace": "Rec0Rotation.CompactDonorEscapeEpochs",
+  "source": {
+    "pin": {
+      "git_blob": "0d74f6e1c51851041e4cd06b49ee2cab3197d56c",
+      "bytes": 7488,
+      "sha256": "c43ef221a33eb04c016d4d2926862eb3af1dfde3c2d26525bd1f738b12bda456"
+    },
+    "text": "import CompactDonorEscapeFourColumns\nimport Lean.PrivateName\n\n/-! Independent choices in the three original eighty-step epochs.\nThe zero branch is the original donor chain. The one branch is the\nfrozen four-column construction. Only the next coefficient crosses an\nepoch boundary in the original Link predicate; its phase-zero values agree.\nNo identification of the old Third zero branch with donor3 is used. -/\nnamespace Rec0Rotation.CompactDonorEscapeEpochs\nopen W20Spatial\nopen Rec0Rotation.CompactDonorColumn\nopen Rec0Rotation.CompactDonorSecondBranchPatch\n  (Branches phase80 epoch80 firstColumn secondColumn)\nopen Rec0Rotation.CompactDonorBranchPatch (at80)\nopen Rec0Rotation.CompactDonorEscapeFourColumns\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\ndef epochChoice {α : Type} (B : Branches) (x0 x1 : Time → α) : Time → α :=\n  fun i => if (B (epoch80 i)).val=0 then x0 i else x1 i\n\ndef selectedColumnOne (B : Branches) : Column :=\n  epochChoice B (donorColumn 0) (firstColumn branches)\ndef selectedColumnTwo (B : Branches) : Column :=\n  epochChoice B (donorColumn 1) columnTwo\ndef selectedColumnThree (B : Branches) : Column :=\n  epochChoice B (donorColumn 2) columnThree\ndef selectedColumnFour (B : Branches) : Column :=\n  epochChoice B (donorColumn 3) columnFour\n\ndef selectedProfileOne (B : Branches) : Profile :=\n  epochChoice B (donorProfile 1) middle\ndef selectedProfileTwo (B : Branches) : Profile :=\n  epochChoice B (donorProfile 2) profileTwo\ndef selectedProfileThree (B : Branches) : Profile :=\n  epochChoice B (donorProfile 3) profileThree\ndef selectedProfileFour (B : Branches) : Profile :=\n  epochChoice B (donorProfile 4) profileFour\n\nmacro \"escapeEpochPhaseTick\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorSecondBranchPatch\n    `Rec0Rotation.CompactDonorSecondBranchPatch.phase_tick))\nmacro \"escapeEpochSameTick\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorSecondBranchPatch\n    `Rec0Rotation.CompactDonorSecondBranchPatch.epoch_tick))\nmacro \"escapeEpochAt\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorCarryEscape\n    `Rec0Rotation.CompactDonorCarryEscape.epoch_at))\n\nprivate theorem choice_self {α : Type} (B : Branches) (x : Time → α) :\n    epochChoice B x x=x := by\n  funext i\n  simp only [epochChoice,ite_self]\n\nprivate theorem choice_successor (B : Branches) (x0 x1 : Column)\n    (hzero : ∀ i : Time, phase80 i=0 → x0 i=x1 i) (i : Time) :\n    epochChoice B x0 x1 (tick i)=\n      if (B (epoch80 i)).val=0 then x0 (tick i) else x1 (tick i) := by\n  have hb : phase80 i<80 := by dsimp only [phase80]; omega\n  by_cases h79 : phase80 i=79\n  · have hn : phase80 (tick i)=0 := by\n      have ht := escapeEpochPhaseTick i\n      omega\n    have he := hzero (tick i) hn\n    simp only [epochChoice,he,ite_self]\n  · have he : epoch80 (tick i)=epoch80 i := escapeEpochSameTick i (by omega)\n    simp only [epochChoice,he]\n\n/-- The original Link glues whenever both coefficient columns agree at\nphase zero. All current source/target port fields come from the same choice. -/\ntheorem epoch_choice_link (B : Branches)\n    (p0 p1 q0 q1 : Profile) (x0 x1 : Column)\n    (h0 : Link p0 x0 q0) (h1 : Link p1 x1 q1)\n    (hzero : ∀ i : Time, phase80 i=0 → x0 i=x1 i) :\n    Link (epochChoice B p0 p1) (epochChoice B x0 x1)\n      (epochChoice B q0 q1) := by\n  intro i\n  change Step i.val (epochChoice B p0 p1 i) (epochChoice B x0 x1 i)\n    (epochChoice B x0 x1 (tick i)) (epochChoice B q0 q1 i)\n  rw [choice_successor B x0 x1 hzero i]\n  by_cases hz : (B (epoch80 i)).val=0\n  · simpa only [epochChoice,hz,ite_true] using h0 i\n  · simpa only [epochChoice,hz,ite_false] using h1 i\n\nprivate theorem choice_valid (B : Branches) (p0 p1 : Profile)\n    (h0 : ∀ i : Time, Valid i.val (p0 i))\n    (h1 : ∀ i : Time, Valid i.val (p1 i)) :\n    ∀ i : Time, Valid i.val (epochChoice B p0 p1 i) := by\n  intro i\n  by_cases hz : (B (epoch80 i)).val=0\n  · simpa only [epochChoice,hz,ite_true] using h0 i\n  · simpa only [epochChoice,hz,ite_false] using h1 i\n\n/-- This readout applies to every selected full profile and coefficient\ncolumn. The three Fin2 choices have no relation to one another. -/\ntheorem epoch_choice_at {α : Type} (B : Branches) (x0 x1 : Time → α)\n    (j : Fin 3) (r : Fin 80) :\n    epochChoice B x0 x1 (at80 j r)=\n      if (B j).val=0 then x0 (at80 j r) else x1 (at80 j r) := by\n  simp only [epochChoice,escapeEpochAt j r]\n\n/-- Every three-bit epoch choice gives four SAME original Links and all\nfour complete inward-profile validity statements, including239-to0. -/\ntheorem independent_epoch_four_links (B : Branches) :\n    Link (donorProfile 0) (selectedColumnOne B) (selectedProfileOne B) ∧\n    Link (selectedProfileOne B) (selectedColumnTwo B) (selectedProfileTwo B) ∧\n    Link (selectedProfileTwo B) (selectedColumnThree B) (selectedProfileThree B) ∧\n    Link (selectedProfileThree B) (selectedColumnFour B) (selectedProfileFour B) ∧\n    (∀ i : Time, Valid i.val (selectedProfileOne B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileTwo B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileThree B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileFour B i)) := by\n  obtain ⟨f1,f2,f3,f4,_,_,_,v4⟩ := four_original_links\n  have h1 : Link (donorProfile 0) (selectedColumnOne B) (selectedProfileOne B) := by\n    have hh := epoch_choice_link B (donorProfile 0) (donorProfile 0)\n      (donorProfile 1) middle (donorColumn 0) (firstColumn branches)\n      (donor_column_link 0 (by omega)) f1\n      (by intro i hi; simp [firstColumn,hi])\n    rw [choice_self B (donorProfile 0)] at hh\n    simpa only [selectedColumnOne,selectedProfileOne] using hh\n  have h2 : Link (selectedProfileOne B) (selectedColumnTwo B) (selectedProfileTwo B) := by\n    have hh := epoch_choice_link B (donorProfile 1) middle\n      (donorProfile 2) profileTwo (donorColumn 1) columnTwo\n      (donor_column_link 1 (by omega)) f2\n      (by intro i hi; simp [columnTwo,secondColumn,hi])\n    simpa only [selectedProfileOne,selectedColumnTwo,selectedProfileTwo] using hh\n  have h3 : Link (selectedProfileTwo B) (selectedColumnThree B) (selectedProfileThree B) := by\n    have hh := epoch_choice_link B (donorProfile 2) profileTwo\n      (donorProfile 3) profileThree (donorColumn 2) columnThree\n      (donor_column_link 2 (by omega)) f3\n      (by intro i hi\n          simp [columnThree,Rec0Rotation.CompactDonorThirdBranchPatch.thirdColumn,hi])\n    simpa only [selectedProfileTwo,selectedColumnThree,selectedProfileThree] using hh\n  have h4 : Link (selectedProfileThree B) (selectedColumnFour B) (selectedProfileFour B) := by\n    have hh := epoch_choice_link B (donorProfile 3) profileThree\n      (donorProfile 4) profileFour (donorColumn 3) columnFour\n      (donor_column_link 3 (by omega)) f4\n      (by intro i hi; simp [columnFour,hi])\n    simpa only [selectedProfileThree,selectedColumnFour,selectedProfileFour] using hh\n  refine ⟨h1,h2,h3,h4,?_,?_,?_,?_⟩\n  · intro i\n    exact (h2 i).1\n  · intro i\n    exact (h3 i).1\n  · intro i\n    exact (h4 i).1\n  · simpa only [selectedProfileFour] using\n      choice_valid B (donorProfile 4) profileFour (donor_profile_valid 4) v4\n\n#check @epoch_choice_link\n#print axioms epoch_choice_link\n#check @epoch_choice_at\n#print axioms epoch_choice_at\n#check @independent_epoch_four_links\n#print axioms independent_epoch_four_links\nend Rec0Rotation.CompactDonorEscapeEpochs\n"
+  },
+  "audit": {
+    "pin": {
+      "git_blob": "b5d128df487043b16e772238365720f538511ccb",
+      "bytes": 1974,
+      "sha256": "bf9124c6401619a6962b309025ed0a94451e149ee40b8828259941d5a29e70a0"
+    },
+    "text": "import CompactDonorEscapeEpochs\nopen W20Spatial\nopen Rec0Rotation.CompactDonorColumn\nopen Rec0Rotation.CompactDonorSecondBranchPatch (Branches phase80 epoch80)\nopen Rec0Rotation.CompactDonorBranchPatch (at80)\nopen Rec0Rotation.CompactDonorEscapeEpochs\nset_option autoImplicit false\n\nexample (B : Branches)\n    (p0 p1 q0 q1 : Profile) (x0 x1 : Column)\n    (h0 : Link p0 x0 q0) (h1 : Link p1 x1 q1)\n    (hzero : ∀ i : Time, phase80 i=0 → x0 i=x1 i) :\n    Link (epochChoice B p0 p1) (epochChoice B x0 x1)\n      (epochChoice B q0 q1) :=\n  Rec0Rotation.CompactDonorEscapeEpochs.epoch_choice_link B p0 p1 q0 q1 x0 x1 h0 h1 hzero\n\n#check @Rec0Rotation.CompactDonorEscapeEpochs.epoch_choice_link\n#print axioms Rec0Rotation.CompactDonorEscapeEpochs.epoch_choice_link\n\nexample {α : Type} (B : Branches) (x0 x1 : Time → α)\n    (j : Fin 3) (r : Fin 80) :\n    epochChoice B x0 x1 (at80 j r)=\n      if (B j).val=0 then x0 (at80 j r) else x1 (at80 j r) :=\n  Rec0Rotation.CompactDonorEscapeEpochs.epoch_choice_at B x0 x1 j r\n\n#check @Rec0Rotation.CompactDonorEscapeEpochs.epoch_choice_at\n#print axioms Rec0Rotation.CompactDonorEscapeEpochs.epoch_choice_at\n\nexample (B : Branches) :\n    Link (donorProfile 0) (selectedColumnOne B) (selectedProfileOne B) ∧\n    Link (selectedProfileOne B) (selectedColumnTwo B) (selectedProfileTwo B) ∧\n    Link (selectedProfileTwo B) (selectedColumnThree B) (selectedProfileThree B) ∧\n    Link (selectedProfileThree B) (selectedColumnFour B) (selectedProfileFour B) ∧\n    (∀ i : Time, Valid i.val (selectedProfileOne B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileTwo B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileThree B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileFour B i)) :=\n  Rec0Rotation.CompactDonorEscapeEpochs.independent_epoch_four_links B\n\n#check @Rec0Rotation.CompactDonorEscapeEpochs.independent_epoch_four_links\n#print axioms Rec0Rotation.CompactDonorEscapeEpochs.independent_epoch_four_links\n"
+  },
+  "public_headers": [
+    {
+      "name": "epoch_choice_link",
+      "args": "B p0 p1 q0 q1 x0 x1 h0 h1 hzero",
+      "header": "theorem epoch_choice_link (B : Branches)\n    (p0 p1 q0 q1 : Profile) (x0 x1 : Column)\n    (h0 : Link p0 x0 q0) (h1 : Link p1 x1 q1)\n    (hzero : ∀ i : Time, phase80 i=0 → x0 i=x1 i) :\n    Link (epochChoice B p0 p1) (epochChoice B x0 x1)\n      (epochChoice B q0 q1)"
+    },
+    {
+      "name": "epoch_choice_at",
+      "args": "B x0 x1 j r",
+      "header": "theorem epoch_choice_at {α : Type} (B : Branches) (x0 x1 : Time → α)\n    (j : Fin 3) (r : Fin 80) :\n    epochChoice B x0 x1 (at80 j r)=\n      if (B j).val=0 then x0 (at80 j r) else x1 (at80 j r)"
+    },
+    {
+      "name": "independent_epoch_four_links",
+      "args": "B",
+      "header": "theorem independent_epoch_four_links (B : Branches) :\n    Link (donorProfile 0) (selectedColumnOne B) (selectedProfileOne B) ∧\n    Link (selectedProfileOne B) (selectedColumnTwo B) (selectedProfileTwo B) ∧\n    Link (selectedProfileTwo B) (selectedColumnThree B) (selectedProfileThree B) ∧\n    Link (selectedProfileThree B) (selectedColumnFour B) (selectedProfileFour B) ∧\n    (∀ i : Time, Valid i.val (selectedProfileOne B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileTwo B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileThree B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileFour B i))"
+    }
+  ],
+  "declaration_headers": [
+    {
+      "name": "epochChoice",
+      "header": "def epochChoice {α : Type} (B : Branches) (x0 x1 : Time → α) : Time → α"
+    },
+    {
+      "name": "selectedColumnOne",
+      "header": "def selectedColumnOne (B : Branches) : Column"
+    },
+    {
+      "name": "selectedColumnTwo",
+      "header": "def selectedColumnTwo (B : Branches) : Column"
+    },
+    {
+      "name": "selectedColumnThree",
+      "header": "def selectedColumnThree (B : Branches) : Column"
+    },
+    {
+      "name": "selectedColumnFour",
+      "header": "def selectedColumnFour (B : Branches) : Column"
+    },
+    {
+      "name": "selectedProfileOne",
+      "header": "def selectedProfileOne (B : Branches) : Profile"
+    },
+    {
+      "name": "selectedProfileTwo",
+      "header": "def selectedProfileTwo (B : Branches) : Profile"
+    },
+    {
+      "name": "selectedProfileThree",
+      "header": "def selectedProfileThree (B : Branches) : Profile"
+    },
+    {
+      "name": "selectedProfileFour",
+      "header": "def selectedProfileFour (B : Branches) : Profile"
+    },
+    {
+      "name": "escapeEpochPhaseTick",
+      "header": "macro \"escapeEpochPhaseTick\" : term"
+    },
+    {
+      "name": "escapeEpochSameTick",
+      "header": "macro \"escapeEpochSameTick\" : term"
+    },
+    {
+      "name": "escapeEpochAt",
+      "header": "macro \"escapeEpochAt\" : term"
+    },
+    {
+      "name": "choice_self",
+      "header": "private theorem choice_self {α : Type} (B : Branches) (x : Time → α) :\n    epochChoice B x x=x"
+    },
+    {
+      "name": "choice_successor",
+      "header": "private theorem choice_successor (B : Branches) (x0 x1 : Column)\n    (hzero : ∀ i : Time, phase80 i=0 → x0 i=x1 i) (i : Time) :\n    epochChoice B x0 x1 (tick i)=\n      if (B (epoch80 i)).val=0 then x0 (tick i) else x1 (tick i)"
+    },
+    {
+      "name": "epoch_choice_link",
+      "header": "theorem epoch_choice_link (B : Branches)\n    (p0 p1 q0 q1 : Profile) (x0 x1 : Column)\n    (h0 : Link p0 x0 q0) (h1 : Link p1 x1 q1)\n    (hzero : ∀ i : Time, phase80 i=0 → x0 i=x1 i) :\n    Link (epochChoice B p0 p1) (epochChoice B x0 x1)\n      (epochChoice B q0 q1)"
+    },
+    {
+      "name": "choice_valid",
+      "header": "private theorem choice_valid (B : Branches) (p0 p1 : Profile)\n    (h0 : ∀ i : Time, Valid i.val (p0 i))\n    (h1 : ∀ i : Time, Valid i.val (p1 i)) :\n    ∀ i : Time, Valid i.val (epochChoice B p0 p1 i)"
+    },
+    {
+      "name": "epoch_choice_at",
+      "header": "theorem epoch_choice_at {α : Type} (B : Branches) (x0 x1 : Time → α)\n    (j : Fin 3) (r : Fin 80) :\n    epochChoice B x0 x1 (at80 j r)=\n      if (B j).val=0 then x0 (at80 j r) else x1 (at80 j r)"
+    },
+    {
+      "name": "independent_epoch_four_links",
+      "header": "theorem independent_epoch_four_links (B : Branches) :\n    Link (donorProfile 0) (selectedColumnOne B) (selectedProfileOne B) ∧\n    Link (selectedProfileOne B) (selectedColumnTwo B) (selectedProfileTwo B) ∧\n    Link (selectedProfileTwo B) (selectedColumnThree B) (selectedProfileThree B) ∧\n    Link (selectedProfileThree B) (selectedColumnFour B) (selectedProfileFour B) ∧\n    (∀ i : Time, Valid i.val (selectedProfileOne B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileTwo B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileThree B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileFour B i))"
+    }
+  ],
+  "private_bindings": [
+    {
+      "macro": "escapeEpochPhaseTick",
+      "module": "CompactDonorSecondBranchPatch",
+      "declaration": "Rec0Rotation.CompactDonorSecondBranchPatch.phase_tick",
+      "supplier": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "region": {
+        "owner": "b",
+        "name": "phase_tick",
+        "source": {
+          "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+          "bytes": 23654,
+          "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+        },
+        "offset_bytes": 4969,
+        "region_pin": {
+          "git_blob": "866cd7db99d3bf9b85a8b24e59e19f8b510e4c12",
+          "bytes": 119,
+          "sha256": "01d5234efda7e25b3dacf85e2065699064b9d54bda8cc63342aaa070773b9867"
+        },
+        "text": "private theorem phase_tick (i : Time) :\n    phase80 (tick i)=(phase80 i+1)%80 := by\n  dsimp only [phase80,tick]\n  omega"
+      }
+    },
+    {
+      "macro": "escapeEpochSameTick",
+      "module": "CompactDonorSecondBranchPatch",
+      "declaration": "Rec0Rotation.CompactDonorSecondBranchPatch.epoch_tick",
+      "supplier": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "region": {
+        "owner": "b",
+        "name": "epoch_tick",
+        "source": {
+          "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+          "bytes": 23654,
+          "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+        },
+        "offset_bytes": 5090,
+        "region_pin": {
+          "git_blob": "c84cc95bbfdd354fcbff51eb761379f51dfddcc5",
+          "bytes": 160,
+          "sha256": "458ef7803f4a3a5c35ff90e8c4b49d872a4aad09e915e0983cc902e12d26ba8c"
+        },
+        "text": "private theorem epoch_tick (i : Time) (h : phase80 i<79) :\n    epoch80 (tick i)=epoch80 i := by\n  apply Fin.ext\n  dsimp only [epoch80,phase80,tick] at *\n  omega"
+      }
+    },
+    {
+      "macro": "escapeEpochAt",
+      "module": "CompactDonorCarryEscape",
+      "declaration": "Rec0Rotation.CompactDonorCarryEscape.epoch_at",
+      "supplier": {
+        "git_blob": "51048f1cd00ae2f6f6e2eb9dd319c37d8a8a92cd",
+        "bytes": 21617,
+        "sha256": "eca6e5b5e88960833aa4f51b0a796f76dce2ddb92f8c48178ae2f6e78803b1d4"
+      },
+      "region": {
+        "owner": "escape",
+        "name": "epoch_at",
+        "source": {
+          "git_blob": "51048f1cd00ae2f6f6e2eb9dd319c37d8a8a92cd",
+          "bytes": 21617,
+          "sha256": "eca6e5b5e88960833aa4f51b0a796f76dce2ddb92f8c48178ae2f6e78803b1d4"
+        },
+        "offset_bytes": 18180,
+        "region_pin": {
+          "git_blob": "21799a763dc30a7b880941ed146ec9d25ca68395",
+          "bytes": 282,
+          "sha256": "e917b39026fcde7908d6588bd9388afbf95d7529fa1b4bff6833e282724809b2"
+        },
+        "text": "private theorem epoch_at (j : Fin 3) (r : Fin 80) :\n    epoch80 (at80 j r)=j := by\n  apply Fin.ext\n  dsimp only [epoch80,at80]\n  omega\n\n/-- The SAME selected first column admits this different actual second\ncolumn, with both complete inward profiles valid at every original time. -/"
+      }
+    }
+  ],
+  "supplier_pins": {
+    "four": {
+      "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+      "bytes": 24127,
+      "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+    },
+    "escape": {
+      "git_blob": "51048f1cd00ae2f6f6e2eb9dd319c37d8a8a92cd",
+      "bytes": 21617,
+      "sha256": "eca6e5b5e88960833aa4f51b0a796f76dce2ddb92f8c48178ae2f6e78803b1d4"
+    },
+    "b": {
+      "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+      "bytes": 23654,
+      "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+    },
+    "third": {
+      "git_blob": "c7d14c12f87ac816f94ebf2a3ff8d83d26f1beee",
+      "bytes": 16908,
+      "sha256": "d9dc0cbfb00d570a2e9f344a144911f6df82f24a25d9c0300a3a0bd3e696cea6"
+    },
+    "donor": {
+      "git_blob": "03e848c5ffabd54e192faeba4f0528b9cdbd302a",
+      "bytes": 7121,
+      "sha256": "ef82a34618cb4f03ffb98e8de1206ee9c16866375add8d16f7e92dff2505c674"
+    },
+    "trace": {
+      "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+      "bytes": 5107,
+      "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+    },
+    "port": {
+      "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+      "bytes": 3565,
+      "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+    },
+    "edge": {
+      "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+      "bytes": 4820,
+      "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+    },
+    "branch": {
+      "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+      "bytes": 15776,
+      "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+    }
+  },
+  "supplier_regions": [
+    {
+      "owner": "four",
+      "name": "branches",
+      "source": {
+        "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+        "bytes": 24127,
+        "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+      },
+      "offset_bytes": 996,
+      "region_pin": {
+        "git_blob": "dde0c1c0ae0d0a6e121bca646ca0f330d70f1603",
+        "bytes": 52,
+        "sha256": "b711a9d4f1848fc3361a1d7b0ad22dae52b66da278149806768dbc12d9d0cb0b"
+      },
+      "text": "def branches : Branches := fun _ => ⟨1,by omega⟩"
+    },
+    {
+      "owner": "four",
+      "name": "middle",
+      "source": {
+        "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+        "bytes": 24127,
+        "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+      },
+      "offset_bytes": 1050,
+      "region_pin": {
+        "git_blob": "a390372d3d1cf42208eb792858d339f6328293a6",
+        "bytes": 97,
+        "sha256": "1da511751be33f33b1a0c2d58cec4bd9b59df319d6b508e4eb16ed500d94d7e1"
+      },
+      "text": "def middle : Profile := fun i =>\n  if phase80 i=42 then ⟨0,0,4⟩ else middleProfile branches i"
+    },
+    {
+      "owner": "four",
+      "name": "columnTwo",
+      "source": {
+        "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+        "bytes": 24127,
+        "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+      },
+      "offset_bytes": 1149,
+      "region_pin": {
+        "git_blob": "f475fcc0cea42eeb854cf418aa885e36d0586f0f",
+        "bytes": 118,
+        "sha256": "68319d333b4fb2c3d17aa29f258170b7959c47e725301d8fdf01eda080662576"
+      },
+      "text": "def columnTwo : Column := fun i =>\n  if phase80 i=41 then 4 else if phase80 i=42 then 8\n  else secondColumn branches i"
+    },
+    {
+      "owner": "four",
+      "name": "profileTwo",
+      "source": {
+        "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+        "bytes": 24127,
+        "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+      },
+      "offset_bytes": 1269,
+      "region_pin": {
+        "git_blob": "c235158fd83b88f8a99ecf17462641fd23e488e1",
+        "bytes": 187,
+        "sha256": "ae738418d635b3ed5d80d05a825ce019bae0a227a50afbd122f8783c7d416d0d"
+      },
+      "text": "def profileTwo : Profile := fun i =>\n  if phase80 i=40 then ⟨0,0,4⟩\n  else if phase80 i=41 then ⟨0,0,0⟩\n  else if phase80 i=42 then ⟨0,1,9⟩\n  else retargetedProfile branches i"
+    },
+    {
+      "owner": "four",
+      "name": "columnThree",
+      "source": {
+        "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+        "bytes": 24127,
+        "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+      },
+      "offset_bytes": 2013,
+      "region_pin": {
+        "git_blob": "c96e5cae414ec3e4da772db16df15f9c2970e76a",
+        "bytes": 142,
+        "sha256": "b981d2b95a2698582f3ccc702db0b846c0b33dc86bc48cd4c5a34eabc234a23a"
+      },
+      "text": "def columnThree : Column := fun i =>\n  if 36≤phase80 i ∧ phase80 i≤43 then thirdCoefficient (phase80 i-36)\n  else thirdColumn branches i"
+    },
+    {
+      "owner": "four",
+      "name": "profileThree",
+      "source": {
+        "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+        "bytes": 24127,
+        "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+      },
+      "offset_bytes": 2157,
+      "region_pin": {
+        "git_blob": "f684db9e0d28e9e56ca94b7e17b841d81e0e57d2",
+        "bytes": 140,
+        "sha256": "ba212beebfde0ab26857780e9eda71bd2624a7e5cd7ff8d7045e28916c4bc066"
+      },
+      "text": "def profileThree : Profile := fun i =>\n  if 36≤phase80 i ∧ phase80 i≤42 then thirdTarget (phase80 i-36)\n  else thirdProfile branches i"
+    },
+    {
+      "owner": "four",
+      "name": "columnFour",
+      "source": {
+        "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+        "bytes": 24127,
+        "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+      },
+      "offset_bytes": 3412,
+      "region_pin": {
+        "git_blob": "9ce5adbe32fb0d24e54c2fe1b553574c469abb20",
+        "bytes": 135,
+        "sha256": "e7342e6692201f2edf7c1fa9d1be6619465f81289c3d77964d04a87ac0c35c66"
+      },
+      "text": "def columnFour : Column := fun i =>\n  if 32≤phase80 i ∧ phase80 i≤49 then fourthCoefficient (phase80 i-32)\n  else donorColumn 3 i"
+    },
+    {
+      "owner": "four",
+      "name": "profileFour",
+      "source": {
+        "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+        "bytes": 24127,
+        "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+      },
+      "offset_bytes": 3549,
+      "region_pin": {
+        "git_blob": "7ce2e50589edd73e2ec5877667d77b486e5c220b",
+        "bytes": 133,
+        "sha256": "b8352461d113247e0a25e26a8cd7f37a50ee05eeb052c885924a7d963aa5ccf5"
+      },
+      "text": "def profileFour : Profile := fun i =>\n  if 32≤phase80 i ∧ phase80 i≤48 then fourthTarget (phase80 i-32)\n  else donorProfile 4 i"
+    },
+    {
+      "owner": "four",
+      "name": "four_original_links",
+      "source": {
+        "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+        "bytes": 24127,
+        "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+      },
+      "offset_bytes": 20527,
+      "region_pin": {
+        "git_blob": "48adc491f31bb2437032babe8955e0f9fdc830d0",
+        "bytes": 743,
+        "sha256": "72b3881b9627eaf7d70c2740ae0841077b432b7d08d864b1f7e4339bf1a54812"
+      },
+      "text": "theorem four_original_links :\n    Link (donorProfile 0) (firstColumn branches) middle ∧\n    Link middle columnTwo profileTwo ∧\n    Link profileTwo columnThree profileThree ∧\n    Link profileThree columnFour profileFour ∧\n    (∀ i : Time, Valid i.val (middle i)) ∧\n    (∀ i : Time, Valid i.val (profileTwo i)) ∧\n    (∀ i : Time, Valid i.val (profileThree i)) ∧\n    (∀ i : Time, Valid i.val (profileFour i)) := by\n  exact ⟨first_link,second_link,third_link,fourth_link,\n    fun i => (second_link i).1,fun i => (third_link i).1,\n    fun i => (fourth_link i).1,fourth_valid⟩\n\n/-- The second column escapes the old recipe. The actual time48 target is\nthe independent retarget required by the retained third-column tail. -/"
+    },
+    {
+      "owner": "escape",
+      "name": "epoch_at",
+      "source": {
+        "git_blob": "51048f1cd00ae2f6f6e2eb9dd319c37d8a8a92cd",
+        "bytes": 21617,
+        "sha256": "eca6e5b5e88960833aa4f51b0a796f76dce2ddb92f8c48178ae2f6e78803b1d4"
+      },
+      "offset_bytes": 18180,
+      "region_pin": {
+        "git_blob": "21799a763dc30a7b880941ed146ec9d25ca68395",
+        "bytes": 282,
+        "sha256": "e917b39026fcde7908d6588bd9388afbf95d7529fa1b4bff6833e282724809b2"
+      },
+      "text": "private theorem epoch_at (j : Fin 3) (r : Fin 80) :\n    epoch80 (at80 j r)=j := by\n  apply Fin.ext\n  dsimp only [epoch80,at80]\n  omega\n\n/-- The SAME selected first column admits this different actual second\ncolumn, with both complete inward profiles valid at every original time. -/"
+    },
+    {
+      "owner": "b",
+      "name": "Branches",
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "offset_bytes": 721,
+      "region_pin": {
+        "git_blob": "608ca039141ac65c0fbcb737e51056f96a4a52b8",
+        "bytes": 34,
+        "sha256": "8f2438242fe6cc7cda4da1f650879e73c000ddea3dcec4fcac89cb9e553ef451"
+      },
+      "text": "abbrev Branches := Fin 3 → Fin 2"
+    },
+    {
+      "owner": "b",
+      "name": "phase80",
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "offset_bytes": 757,
+      "region_pin": {
+        "git_blob": "fe6bfcaf9e50258c75f81235129a00c74be347ec",
+        "bytes": 40,
+        "sha256": "3696d148c8569c938678ad2c8afeb9064bab524db6e941e6885571c9bcd4aa90"
+      },
+      "text": "def phase80 (i : Time) : Nat := i.val%80"
+    },
+    {
+      "owner": "b",
+      "name": "epoch80",
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "offset_bytes": 798,
+      "region_pin": {
+        "git_blob": "f25f76914aba5dfb4096239f0ac447f9a85d5f6a",
+        "bytes": 57,
+        "sha256": "0cb65454498bab7667cbc0051ab63a4edbb6889fb76d3006ab75e7fe1bc25219"
+      },
+      "text": "def epoch80 (i : Time) : Fin 3 := ⟨i.val/80,by omega⟩"
+    },
+    {
+      "owner": "b",
+      "name": "firstColumn",
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "offset_bytes": 857,
+      "region_pin": {
+        "git_blob": "ee4b0addaf4975df0c1707f2652883310af59c8f",
+        "bytes": 119,
+        "sha256": "e804bf3a2327af431fd7f84baaa9ecb8c0aea01d80242cb6095ab47db2033eb6"
+      },
+      "text": "def firstColumn (B : Branches) : Column := fun i =>\n  if phase80 i=45 then 4+5*(B (epoch80 i)).val else donorColumn 0 i"
+    },
+    {
+      "owner": "b",
+      "name": "secondColumn",
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "offset_bytes": 1251,
+      "region_pin": {
+        "git_blob": "3d79de2ca0b158cb4f1e35d3dc926f59bb2508c3",
+        "bytes": 487,
+        "sha256": "6a1d5ab28a57857ce34cdd7d14a4d1eab460422a5521e950e96f151da3009a27"
+      },
+      "text": "def secondColumn (B : Branches) : Column := fun i =>\n  if phase80 i=41 then 7+(B (epoch80 i)).val\n  else if phase80 i=42 then 15+2*(B (epoch80 i)).val\n  else if phase80 i=43 then 10+2*(B (epoch80 i)).val\n  else if phase80 i=44 then 1+5*(B (epoch80 i)).val\n  else if phase80 i=45 then 5+2*(B (epoch80 i)).val\n  else if phase80 i=46 then 11+4*(B (epoch80 i)).val\n  else if phase80 i=47 then 1+4*(B (epoch80 i)).val\n  else if phase80 i=48 then 3+9*(B (epoch80 i)).val\n  else donorColumn 1 i"
+    },
+    {
+      "owner": "b",
+      "name": "phase_tick",
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "offset_bytes": 4969,
+      "region_pin": {
+        "git_blob": "866cd7db99d3bf9b85a8b24e59e19f8b510e4c12",
+        "bytes": 119,
+        "sha256": "01d5234efda7e25b3dacf85e2065699064b9d54bda8cc63342aaa070773b9867"
+      },
+      "text": "private theorem phase_tick (i : Time) :\n    phase80 (tick i)=(phase80 i+1)%80 := by\n  dsimp only [phase80,tick]\n  omega"
+    },
+    {
+      "owner": "b",
+      "name": "epoch_tick",
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "offset_bytes": 5090,
+      "region_pin": {
+        "git_blob": "c84cc95bbfdd354fcbff51eb761379f51dfddcc5",
+        "bytes": 160,
+        "sha256": "458ef7803f4a3a5c35ff90e8c4b49d872a4aad09e915e0983cc902e12d26ba8c"
+      },
+      "text": "private theorem epoch_tick (i : Time) (h : phase80 i<79) :\n    epoch80 (tick i)=epoch80 i := by\n  apply Fin.ext\n  dsimp only [epoch80,phase80,tick] at *\n  omega"
+    },
+    {
+      "owner": "third",
+      "name": "thirdColumn",
+      "source": {
+        "git_blob": "c7d14c12f87ac816f94ebf2a3ff8d83d26f1beee",
+        "bytes": 16908,
+        "sha256": "d9dc0cbfb00d570a2e9f344a144911f6df82f24a25d9c0300a3a0bd3e696cea6"
+      },
+      "offset_bytes": 874,
+      "region_pin": {
+        "git_blob": "9208a641d13f0a5a520dfd9abbb5a7964e5f22d9",
+        "bytes": 535,
+        "sha256": "a49830908882dc3a8e82bf8ccd0c0e6ce9116d3d3d0539c37c910594caa653c4"
+      },
+      "text": "def thirdColumn (B : Branches) : Column := fun i =>\n  if phase80 i=40 then 7+(B (epoch80 i)).val\n  else if phase80 i=41 then 10+3*(B (epoch80 i)).val\n  else if phase80 i=42 then 6*(B (epoch80 i)).val\n  else if phase80 i=43 then 6+8*(B (epoch80 i)).val\n  else if phase80 i=44 then 13-3*(B (epoch80 i)).val\n  else if phase80 i=45 then 12-9*(B (epoch80 i)).val\n  else if phase80 i=46 then 5+(B (epoch80 i)).val\n  else if phase80 i=47 then 7+5*(B (epoch80 i)).val\n  else if phase80 i=48 then 14-9*(B (epoch80 i)).val\n  else donorColumn 2 i"
+    },
+    {
+      "owner": "donor",
+      "name": "donorProfile",
+      "source": {
+        "git_blob": "03e848c5ffabd54e192faeba4f0528b9cdbd302a",
+        "bytes": 7121,
+        "sha256": "ef82a34618cb4f03ffb98e8de1206ee9c16866375add8d16f7e92dff2505c674"
+      },
+      "offset_bytes": 632,
+      "region_pin": {
+        "git_blob": "4de32d7a87ade87a702a3816e2c8d8e4c9480eca",
+        "bytes": 66,
+        "sha256": "57a2bbfa406a7321bc07b215f08ef3f5402d2efa45fac706996c0a128bcad40b"
+      },
+      "text": "def donorProfile (u : Nat) : Profile := fun i => donorPort u i.val"
+    },
+    {
+      "owner": "donor",
+      "name": "donorColumn",
+      "source": {
+        "git_blob": "03e848c5ffabd54e192faeba4f0528b9cdbd302a",
+        "bytes": 7121,
+        "sha256": "ef82a34618cb4f03ffb98e8de1206ee9c16866375add8d16f7e92dff2505c674"
+      },
+      "offset_bytes": 700,
+      "region_pin": {
+        "git_blob": "61bb68cf96ee22f7f30e1d90f842fa533e68807c",
+        "bytes": 122,
+        "sha256": "a6f8f0b739e19365dd231e9560af37887b236d92200f590a979adfde786449f1"
+      },
+      "text": "def donorColumn (u : Nat) : Column := fun i =>\n  digitAt (run periodicDonor (i.val%8))\n    (place (i.val/8+1) (i.val%8)+u)"
+    },
+    {
+      "owner": "donor",
+      "name": "donor_profile_valid",
+      "source": {
+        "git_blob": "03e848c5ffabd54e192faeba4f0528b9cdbd302a",
+        "bytes": 7121,
+        "sha256": "ef82a34618cb4f03ffb98e8de1206ee9c16866375add8d16f7e92dff2505c674"
+      },
+      "offset_bytes": 4057,
+      "region_pin": {
+        "git_blob": "036b9e6cf570f368597a78983f6905e915633b42",
+        "bytes": 526,
+        "sha256": "d26a1214def49ed6be66a9e476f965c7bb1f0c74e9fe03c7110fe3d93f00eb99"
+      },
+      "text": "theorem donor_profile_valid (u : Nat) :\n    ∀ i : Time, Valid i.val (donorProfile u i) := by\n  intro i\n  change Valid i.val\n    (record (i.val%8) (place (i.val/8+1) (i.val%8)+u)\n      (run periodicDonor (i.val%8)))\n  exact record_valid i.val (i.val%8) _ rfl\n    (run_aligned donor_bounded (i.val%8) (by omega)).2.1\n\n/-- A genuine original spatial column between adjacent donor cuts.\nThe bound u≤18 is the precise supplied exterior-match range needed for\nthe coefficient at cut u; no assertion about cut19→20 is added. -/"
+    },
+    {
+      "owner": "donor",
+      "name": "donor_column_link",
+      "source": {
+        "git_blob": "03e848c5ffabd54e192faeba4f0528b9cdbd302a",
+        "bytes": 7121,
+        "sha256": "ef82a34618cb4f03ffb98e8de1206ee9c16866375add8d16f7e92dff2505c674"
+      },
+      "offset_bytes": 4584,
+      "region_pin": {
+        "git_blob": "6d63bdb6f2ce7f9bc52ec308a77f2f9b8a648b7a",
+        "bytes": 803,
+        "sha256": "84cf6403c12f4ad3a085185f76da01dee464a2d7e2bacd6e3675fa3939798136"
+      },
+      "text": "theorem donor_column_link (u : Nat) (hu : u≤18) :\n    Link (donorProfile u) (donorColumn u) (donorProfile (u+1)) := by\n  intro t\n  rw [next_donor_column u hu t,place_step,\n    show place (t.val/8+1) (t.val%8)+moveAt (t.val%8)+u =\n      place (t.val/8+1) (t.val%8)+u+moveAt (t.val%8) by omega]\n  have hb := (run_aligned donor_bounded (t.val%8) (by omega)).2.1\n  have hs := run_reverse donor_symmetric (t.val%8)\n  have hp :\n      place (t.val/8+1) (t.val%8)+u+1<\n        (run periodicDonor (t.val%8)).length := by\n    rw [run_length,periodicDonor,frame_length]\n    unfold place offset\n    simp only [List.length_nil]\n    omega\n  exact column_step t.val (t.val%8)\n    (place (t.val/8+1) (t.val%8)+u) rfl hb hs\n    (by unfold place; omega) hp\n\n/-- Original inverse decoding reproduces this SAME column. -/"
+    },
+    {
+      "owner": "trace",
+      "name": "Time",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "offset_bytes": 368,
+      "region_pin": {
+        "git_blob": "964a78b5a248614f8007e3ed9d2266095ebd3a1f",
+        "bytes": 22,
+        "sha256": "1f856a927038da90fcacea52d6e3974f90a362191d66eafc6eff76316cef5f67"
+      },
+      "text": "abbrev Time := Fin 240"
+    },
+    {
+      "owner": "trace",
+      "name": "Column",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "offset_bytes": 391,
+      "region_pin": {
+        "git_blob": "636e43ea5433d7d2df89b21c4b47068009ea8ee0",
+        "bytes": 29,
+        "sha256": "f6c957ee14e103695fea4b15e4323d61473a1950753ed962bca3b3d1b8830320"
+      },
+      "text": "abbrev Column := Time → Nat"
+    },
+    {
+      "owner": "trace",
+      "name": "Profile",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "offset_bytes": 421,
+      "region_pin": {
+        "git_blob": "dd45b64f80c225b84b58172ccfd9037769f4604e",
+        "bytes": 31,
+        "sha256": "023ae9c7a1c05dafe0105ec0b4b6b39651b29946880acb3aa0f184df21629996"
+      },
+      "text": "abbrev Profile := Time → Port"
+    },
+    {
+      "owner": "trace",
+      "name": "tick",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "offset_bytes": 453,
+      "region_pin": {
+        "git_blob": "647fd9db3ff11c82f9b7ecf91dc64ae7404dcbc5",
+        "bytes": 79,
+        "sha256": "5cf4e0dec25a155e7b9f744d3685ebfb5f619a5927e969c3b6371e2bb6fcc184"
+      },
+      "text": "def tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩"
+    },
+    {
+      "owner": "trace",
+      "name": "Link",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "offset_bytes": 534,
+      "region_pin": {
+        "git_blob": "0f3f4d1f0655bc1c3d46a000a67756e28e6bc049",
+        "bytes": 110,
+        "sha256": "eb3a1cc6f3034e641e244d8dc715f75493c1427f373362035b45fdaa9d60313c"
+      },
+      "text": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)"
+    },
+    {
+      "owner": "port",
+      "name": "Valid",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "offset_bytes": 651,
+      "region_pin": {
+        "git_blob": "4a9ebc1172ce9c12af56e3ddcd19db1284b04823",
+        "bytes": 86,
+        "sha256": "4cc5ce5a01c24942d9a6c1fbd2f1a0be42c3b991910c2f9031d1d656f7f9e7c5"
+      },
+      "text": "def Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay"
+    },
+    {
+      "owner": "edge",
+      "name": "Step",
+      "source": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "offset_bytes": 698,
+      "region_pin": {
+        "git_blob": "858a4acbe3379adba3ce705d71bf676c1c15176d",
+        "bytes": 234,
+        "sha256": "240b3be42add12d042df7ece3ccd1d91834ac901b20cc9919551d01e6f828d53"
+      },
+      "text": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay"
+    },
+    {
+      "owner": "branch",
+      "name": "at80",
+      "source": {
+        "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+        "bytes": 15776,
+        "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+      },
+      "offset_bytes": 856,
+      "region_pin": {
+        "git_blob": "abf0f0b3cce6f98f49332c0392bf35653e050111",
+        "bytes": 73,
+        "sha256": "f671edcd70f58e728435b8c68abde5ed744446d8050abc6391923d54aee67f51"
+      },
+      "text": "def at80 (j : Epoch) (r : Fin 80) : Time := ⟨80*j.val+r.val,by omega⟩"
+    }
+  ],
+  "accepted_supplier_matches": {
+    "control": "444f320fee95c52a2e11bcfdbefafc55ba98c280",
+    "matches": [
+      {
+        "owner": "b",
+        "module": "CompactDonorSecondBranchPatch",
+        "source": {
+          "bytes": 23654,
+          "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+          "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+        },
+        "object": {
+          "bytes": 4452952,
+          "git_blob": "f62eba3663b508f39dabea8c4b68902f153d6785",
+          "sha256": "718fe68e14d1bc930cbf0e21e954c3c835d7ab65784ebf7e2fac3329f8621f9f"
+        },
+        "origin": "local_accepted_archive",
+        "receipt_file": "Receipt_CompactDonorSecondBranchPatch.json"
+      },
+      {
+        "owner": "third",
+        "module": "CompactDonorThirdBranchPatch",
+        "source": {
+          "bytes": 16908,
+          "git_blob": "c7d14c12f87ac816f94ebf2a3ff8d83d26f1beee",
+          "sha256": "d9dc0cbfb00d570a2e9f344a144911f6df82f24a25d9c0300a3a0bd3e696cea6"
+        },
+        "object": {
+          "bytes": 3028728,
+          "git_blob": "65a51cddd95140186837053965ab4438b5791d80",
+          "sha256": "fe35c46a5fe141559f09df098d2ee354d221ef54399a3bc497d5003f53e00836"
+        },
+        "origin": "local_accepted_archive",
+        "receipt_file": "Receipt_CompactDonorThirdBranchPatch.json"
+      },
+      {
+        "owner": "donor",
+        "module": "CompactDonorColumn",
+        "source": {
+          "bytes": 7121,
+          "git_blob": "03e848c5ffabd54e192faeba4f0528b9cdbd302a",
+          "sha256": "ef82a34618cb4f03ffb98e8de1206ee9c16866375add8d16f7e92dff2505c674"
+        },
+        "object": {
+          "bytes": 620976,
+          "git_blob": "3fc6687b25ca04ff3f9a4ae4ce535d6922d25eeb",
+          "sha256": "5d107a3e6435dceb6ea10c542640e7eee7df82c780c53363d52d3f9e758cba33"
+        },
+        "origin": "local_accepted_archive",
+        "receipt_file": "Receipt_CompactDonorColumn.json"
+      },
+      {
+        "owner": "trace",
+        "module": "W20Spatial.Trace",
+        "source": {
+          "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+          "bytes": 5107,
+          "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+        },
+        "object": {
+          "git_blob": "80305491230f4f1f2ae0f32c7736fd6dac7954e9",
+          "bytes": 177672,
+          "sha256": "3355edc701d804fbd0424848b1bf43217169b59d1928322a2a479f7ad9f81eac"
+        },
+        "origin": "base89"
+      },
+      {
+        "owner": "port",
+        "module": "W20Spatial.Port",
+        "source": {
+          "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+          "bytes": 3565,
+          "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+        },
+        "object": {
+          "git_blob": "e7d9f148d840069bf835ba9d305c42b92ce5a244",
+          "bytes": 319648,
+          "sha256": "699d0650f30568f67df2f88d53d2962cb3b47627eb8f35790ecd123b6765fbd1"
+        },
+        "origin": "base89"
+      },
+      {
+        "owner": "edge",
+        "module": "W20Spatial.Edge",
+        "source": {
+          "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+          "bytes": 4820,
+          "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+        },
+        "object": {
+          "git_blob": "f6dae085562e29ade064c53c979006daef883feb",
+          "bytes": 446680,
+          "sha256": "cd4aeb60e000eb8f1ff8f88d1c37147266c924ed6990b0ebcce3376fa9e20a8a"
+        },
+        "origin": "base89"
+      },
+      {
+        "owner": "branch",
+        "module": "CompactDonorBranchPatch",
+        "source": {
+          "bytes": 15776,
+          "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+          "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+        },
+        "object": {
+          "bytes": 1559112,
+          "git_blob": "68abc6844958be5b91a173ced6fe788f87c23854",
+          "sha256": "6233b7c5660cff6759589d251472d6d5db91088c80956d41659bffc9070b6d77"
+        },
+        "origin": "local_accepted_archive",
+        "receipt_file": "Receipt_CompactDonorBranchPatch.json"
+      }
+    ],
+    "scope": "Exact source/object identity reuse only. No accepted provider is evaluated, compiled or replayed."
+  },
+  "dependencies": {
+    "escape": {
+      "source": {
+        "git_blob": "51048f1cd00ae2f6f6e2eb9dd319c37d8a8a92cd",
+        "bytes": 21617,
+        "sha256": "eca6e5b5e88960833aa4f51b0a796f76dce2ddb92f8c48178ae2f6e78803b1d4"
+      },
+      "audit": "c9df1aa272675d3d7334f7e98eef742e00ed9cd5",
+      "author": "6a25a5ed2e90d884931d6c62e7dedd14321a9be7",
+      "peer": "50dc0de787ee817f7d82075da4b11e7e1d136c85",
+      "status": "SOURCE_ONLY_PENDING"
+    },
+    "four_columns": {
+      "source": {
+        "git_blob": "56155b3dfaded93f596f2d08c8df39a604cc7934",
+        "bytes": 24127,
+        "sha256": "a7366cb477fc6f86159cbb31c80e28f1a3f6fb46b507ac4dee551e1fcb053537"
+      },
+      "audit": "5fb32883b3871489e7dd67cd2e04a6c7aee524e8",
+      "author": "75410f39fed19d865ae568e86bfbe2c891587a21",
+      "peer": "7de97c0f5e0f65c6d8a53fbe6d97fb91509293db",
+      "status": "SOURCE_ONLY_PENDING"
+    },
+    "required_order": [
+      "accepted original providers copied",
+      "CompactDonorCarryEscape",
+      "CompactDonorEscapeFourColumns",
+      "CompactDonorEscapeEpochs"
+    ]
+  },
+  "original_zero_branch": {
+    "exact_chain": "donorProfile 0 -> donorProfile 1 -> donorProfile 2 -> donorProfile 3 -> donorProfile 4",
+    "coefficients": [
+      "donorColumn 0",
+      "donorColumn 1",
+      "donorColumn 2",
+      "donorColumn 3"
+    ],
+    "original_supplier": "donor_column_link",
+    "previous_B0_coordinate_qualification": "04de57c10621135e79657b07f75e74a7a2b4c915",
+    "qualification": "The selected zero branch uses the original donor chain. No old Third B=0 profile is identified with donorProfile 3."
+  },
+  "boundary_contract": {
+    "original_predicate": "Link p x q := forall i, Step i.val (p i) (x i) (x (tick i)) (q i)",
+    "moving_time_dependency": "Only the next coefficient uses tick i; all current source and target Port fields use the same current epoch bit.",
+    "conditional_equality": "forall i, phase80 i=0 -> x0 i=x1 i",
+    "seams": [
+      {
+        "from": 79,
+        "to": 80
+      },
+      {
+        "from": 159,
+        "to": 160
+      },
+      {
+        "from": 239,
+        "to": 0
+      }
+    ],
+    "proof": "At phase79, original phase_tick gives next phase0, so both possible next coefficients agree independently of the new epoch bit. At all earlier phases, original epoch_tick preserves the current bit.",
+    "four_phase_zero_equalities": [
+      "firstColumn branches i = donorColumn 0 i",
+      "columnTwo i = donorColumn 1 i",
+      "columnThree i = donorColumn 2 i",
+      "columnFour i = donorColumn 3 i"
+    ],
+    "orientation": "All four equalities are used with the original donor as x0 and the frozen B=1 construction as x1.",
+    "full_port_choice": "The exact source and target profiles are both selected with the same epochChoice, retaining lo, hi and delay."
+  },
+  "findings": [
+    "B is an arbitrary Fin 3 -> Fin 2 function. Its three bits are independent; the universal theorem covers all eight choices without enumerating them.",
+    "The generic Link lemma is used four times immediately to obtain the requested same-path construction. It does not add a hypothetical or unbound seam premise to the final endpoint.",
+    "At phase0 all four frozen columns fall back to the same original donor coefficient. No numerical donor evaluation is needed.",
+    "The first source selector uses donorProfile 0 on both branches and collapses through an explicit choice_self rewrite.",
+    "The four inward profiles remain identical across the adjacent Link conclusions and hypotheses. No separately reconstructed path is substituted.",
+    "Validity of the first three chosen profiles follows from their following actual Link; final validity is selected from original donor_profile_valid 4 and frozen four_original_links.",
+    "Both Fin240 239->0 and intermediate80-epoch seams are covered by the same original phase_tick and epoch_tick contracts.",
+    "The selected Eighty-epoch construction makes no assertion about a fifth incoming Link or terminal center. It is not a compactCycleCheck witness or a positive seed.",
+    "The separately proposed fixed-fourth-profile barrier and phase36 retarget modules are not imports or assumptions of this source.",
+    "All accepted providers are reused under their exact original identities. Escape and FourColumns remain pending, so the new three-endpoint module is uncompiled and unaccepted.",
+    "No scalar classification, table generation, normalization run, solver invocation, native proof or ref mutation is performed.",
+    "This is a new additive module. No earlier source is modified; there is no replacement inverse."
+  ],
+  "checks": [
+    {
+      "name": "source_pin",
+      "passed": true
+    },
+    {
+      "name": "audit_pin",
+      "passed": true
+    },
+    {
+      "name": "eighteen_declarations",
+      "passed": true
+    },
+    {
+      "name": "three_complete_audit_examples",
+      "passed": true
+    },
+    {
+      "name": "three_explicit_qualified_audit_checks",
+      "passed": true
+    },
+    {
+      "name": "three_full_audit_axiom_queries",
+      "passed": true
+    },
+    {
+      "name": "nine_original_supplier_sources",
+      "passed": true
+    },
+    {
+      "name": "thirty_literal_supplier_regions",
+      "passed": true
+    },
+    {
+      "name": "all_regions_literal",
+      "passed": true
+    },
+    {
+      "name": "seven_accepted_supplier_sources_match_current_control",
+      "passed": true
+    },
+    {
+      "name": "three_private_bindings",
+      "passed": true
+    },
+    {
+      "name": "original_link_same_time_fields",
+      "passed": true
+    },
+    {
+      "name": "phase_tick_original",
+      "passed": true
+    },
+    {
+      "name": "epoch_tick_original",
+      "passed": true
+    },
+    {
+      "name": "direct_four_same_links",
+      "passed": true
+    },
+    {
+      "name": "original_zero_branch_for_all_four_columns",
+      "passed": true
+    },
+    {
+      "name": "arbitrary_three_epoch_word",
+      "passed": true
+    },
+    {
+      "name": "no_kernel_decisions",
+      "passed": true
+    },
+    {
+      "name": "no_new_axioms_or_holes",
+      "passed": true
+    },
+    {
+      "name": "no_canonical_low_restriction",
+      "passed": true
+    },
+    {
+      "name": "all_four_target_validity",
+      "passed": true
+    },
+    {
+      "name": "published_source_audit_readbacks",
+      "passed": true
+    }
+  ],
+  "counts": {
+    "declarations": 18,
+    "definitions": 9,
+    "macros": 3,
+    "private_theorems": 3,
+    "public_endpoints": 3,
+    "audit_examples": 3,
+    "whole_supplier_sources": 9,
+    "literal_supplier_regions": 30,
+    "accepted_supplier_matches": 7,
+    "pending_suppliers": 2,
+    "static_checks": 22
+  },
+  "ownership": {
+    "assigned_by": "/root",
+    "owned_by": "/root/recovered_frontier",
+    "separate_lane": "/root/recovered_spatial owns fifth-Link barriers and earlier-third backtracking; this module only glues the two frozen four-Link chains."
+  },
+  "execution": {
+    "native": 0,
+    "compiler": 0,
+    "kernel_replay": 0,
+    "proof_audit": 0,
+    "scalar_or_map": 0,
+    "solver": 0,
+    "archive": 0,
+    "provider_replay": 0,
+    "ref_mutation": 0
+  }
+}
