@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.COneAOneFiveParentActual
+#check Direct196Overflow.COneAOneFiveParentActual.actual_c1a1_five_parents
+#print axioms Direct196Overflow.COneAOneFiveParentActual.actual_c1a1_five_parents
