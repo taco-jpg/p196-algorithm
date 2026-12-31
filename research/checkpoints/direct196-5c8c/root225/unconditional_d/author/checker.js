@@ -1,0 +1,66 @@
+return function checkActualHighAll(files,refs,pin){
+ const checks=[];const ok=(name,value,detail=null)=>checks.push({name,pass:!!value,...(detail===null?{}:{detail})});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),norm=s=>s.replace(/\s+/g,""),strip=s=>s.replace(/\/-![\s\S]*?-\//g,"").replace(/\/--[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ const imports=s=>[...s.matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]),qs=s=>[...s.matchAll(/^#(check|print axioms)\s+(\S+)\s*$/gm)].map(x=>[x[1],x[2]]);
+ for(const [k,p]of Object.entries(refs.files))ok("pin."+k,eq(pin(files[k]),p));
+ const s=files.source,clean=strip(s),p=JSON.parse(files.plan),parent=JSON.parse(files.parentPlan),contract=JSON.parse(files.contracts),target=p.targets[0],name="actual_four_eighteen_five_high_block_impossible",ns="Direct196Overflow.BActualFourEighteenFiveHighBlockAll",mod="P196."+ns;
+ const expected="(t n : Nat) (d : Nat → Nat) (can : Canonical (orbit 196 t) d n) (head : wordPrefix (columnSum d n) 7=[4,18,5,12,5,12,7]) : False";
+ const i=s.indexOf("theorem "+name),j=s.indexOf(":= by",i),header=s.slice(i+("theorem "+name).length,j);
+ ok("public.exact.type",norm(header)===norm(expected));
+ const examples=[...files.full.matchAll(/^example([\s\S]*?):=/gm)];ok("full.exact.type",examples.length===1&&norm(examples[0][1])===norm(expected));
+ ok("contract.exact.type",contract.public.length===1&&norm(contract.public[0].header)===norm(expected)&&contract.public[0].arguments==="t n d can head");
+ ok("public.singleton",eq([...clean.matchAll(/^theorem\s+(\S+)/gm)].map(x=>x[1]),[name]));
+ ok("private.helper.singleton",eq([...clean.matchAll(/^private theorem\s+(\S+)/gm)].map(x=>x[1]),["ten_columns_of_head"]));
+ ok("public.no.clock.width.guard",!/\((clock|room|three|ad|width)\s*:/.test(header));
+ ok("public.no.outside.support",!/\b(Support|supported|digits|zeroOutside)\b/.test(header));
+ ok("source.no.bypasses",!/\b(sorry|admit|axiom|opaque|unsafe|native_decide|run_tac|implemented_by|extern|by_contra)\b/.test(clean));
+ ok("source.no.finite.scan",!/\b(decide|native_decide|fastPrefixPredecessors|prefixPredecessors|List\.range)\b/.test(clean));
+ ok("source.original.import",eq(imports(s),["P196.Direct196Overflow.BActualFourEighteenFiveHighBlock"]));
+ ok("full.import",eq(imports(files.full),[mod]));
+ ok("imported.import",eq(imports(files.imported),[mod]));
+ ok("source.query",eq(qs(s),[["print axioms",name]]));
+ ok("imported.queries",eq(qs(files.imported),[["check",ns+"."+name],["print axioms",ns+"."+name]]));
+ ok("full.query",eq(qs(files.full),[["print axioms",ns+"."+name]]));
+ ok("events",eq(target.source_stage_query_contract,[1,0,2,1])&&eq(contract.events,[1,0,2,1]));
+ ok("full.application",files.full.includes(ns+"."+name+" t n d can head"));
+ ok("source.callee.single.identifier",s.includes("exact Direct196Overflow.BActualFourEighteenFiveHighBlock.actual_four_eighteen_five_high_block_impossible\n    t n d clock room can head"));
+ ok("source.format.only.draft.delta",s===files.draftSource.replace("exact Direct196Overflow.BActualFourEighteenFiveHighBlock.\n    actual_four_eighteen_five_high_block_impossible t n d clock room can head","exact Direct196Overflow.BActualFourEighteenFiveHighBlock.actual_four_eighteen_five_high_block_impossible\n    t n d clock room can head"));
+ ok("canonical.original.definition",norm(files.foundation).includes(norm("def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop := 0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n")));
+ ok("columnSum.original.definition",norm(files.foundation).includes(norm("def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat := d i + reflected d L i")));
+ ok("original.numeric.width.API",norm(files.foundation).includes(norm("theorem numeric196_width_bounds (K : Nat) : ∃ e W, Canonical (Lychrel196.orbit 196 K) e W ∧ K+11 ≤ 4*W ∧ 2*W ≤ K+7")));
+ ok("original.canonical.unique.API",norm(files.palindromeBridge).includes(norm("theorem canonical_unique {n : Nat} {d e : Nat → Nat} {L W : Nat} (hd : Canonical n d L) (he : Canonical n e W) : L = W ∧ ∀ i, i < L → d i = e i")));
+ ok("actual.numeric.supplier",s.includes("obtain ⟨e,W,canE,lower,upper⟩ := numeric196_width_bounds t"));
+ ok("actual.same.canonical.width",s.includes("obtain ⟨sameWidth,_⟩ := canonical_unique can canE"));
+ ok("actual.minimum.three",s.includes("have three : 3≤n := by omega"));
+ ok("actual.same.admissibility",s.includes("have ad : Admissible n (columnSum d n)")&&s.includes("canonical_admissible _ _ _ can"));
+ ok("actual.same.head.width",s.includes("ten_columns_of_head (columnSum d n) n three ad head"));
+ ok("actual.clock.derived",s.includes("have clock : 3≤t := by omega"));
+ ok("private.requires.true.room",s.includes("(three : 3≤n) (ad : Admissible n q)"));
+ const head=[4,18,5,12,5,12,7],mirrors=[[3,0,2],[4,0,3],[5,0,4],[6,0,5],[7,0,6],[8,1,6],[9,2,6]];
+ for(let k=0;k<7;k++)ok("head.extraction."+k,s.includes("have v"+k+" : q "+k+"="+head[k]+" :=")&&s.includes("(fun xs : List Nat => xs.getD "+k+" 0) head"));
+ ok("private.exhaustive.width.cases",s.includes("10≤n ∨ n=3 ∨ n=4 ∨ n=5 ∨ n=6 ∨ n=7 ∨ n=8 ∨ n=9")&&s.includes("rcases widthCases with large | n3 | n4 | n5 | n6 | n7 | n8 | n9"));
+ for(const [n,a,b]of mirrors){
+  ok("mirror.in.range."+n,a<n&&b<n&&n-1-a===b);
+  ok("mirror.contradiction."+n,head[a]!==head[b]);
+  ok("mirror.source."+n,s.includes("rw [show n-1-"+a+"="+b+" by omega,v"+a+",v"+b+"] at mirror"));
+ }
+ ok("mirror.no.outside.use",(s.match(/have mirror := ad\.2\.2\.2\.1/g)||[]).length===7);
+ ok("callee.old.guarded.type",norm(files.parentSource).includes(norm("(clock : 3≤t) (room : 10≤n) (can : Canonical (orbit 196 t) d n) (head : wordPrefix (columnSum d n) 7=[4,18,5,12,5,12,7]) : False")));
+ ok("target.pins",eq(target.source,pin(s))&&eq(target.audit,pin(files.full))&&eq(target.imported_audit,pin(files.imported)));
+ ok("target.only.public",target.full_theorem_count===1&&target.predicate_bodies===0&&eq(target.query_names,[ns+"."+name]));
+ ok("parent.plan.pin",eq(p.parents.guarded_actual_plan,pin(files.parentPlan)));
+ ok("parent.source.pin",eq(parent.targets[0].source,pin(files.parentSource)));
+ ok("all83.original.rows.literal",eq(p.providers,parent.providers)&&Object.keys(p.providers).length===83);
+ ok("previous.pending.rows.literal",Object.entries(parent.pending_providers).every(([m,row])=>eq(p.pending_providers[m],row)));
+ ok("new.pending.parent.literal",eq(p.pending_providers[parent.targets[0].module],parent.targets[0]));
+ ok("all.original.graph.literal",Object.entries(parent.graph).every(([m,row])=>eq(p.graph[m],row)));
+ for(const [k,m]of Object.entries({foundation:"P196.Foundations.LychrelDigitSums",palindromeBridge:"P196.Agent104P620Witness.PalindromeBridge"})){const a=pin(files[k]),b=p.providers[m].source;ok("original.API.identity."+k,a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256);}
+ const roots=new Set(p.standard_roots),mods=Object.keys(p.graph),pos=new Map(p.topological_order.map((m,i)=>[m,i]));let edges=0,bad=[];
+ for(const [m,ds]of Object.entries(p.graph))for(const d of ds){if(roots.has(d))continue;edges++;if(!mods.includes(d)||pos.get(d)>=pos.get(m))bad.push([m,d]);}
+ ok("graph.counts",mods.length===87&&edges===150&&p.node_count===87&&p.project_import_edges===150&&Object.keys(p.pending_providers).length===3);
+ ok("graph.order",pos.size===87&&bad.length===0,bad);
+ const seen=new Set();const visit=m=>{if(seen.has(m)||roots.has(m))return;seen.add(m);for(const d of p.graph[m]||[])visit(d);};visit(mod);ok("graph.reachable",seen.size===87&&p.reachable_node_count===87);
+ ok("graph.target.import",eq(p.graph[mod],imports(s))&&eq(target.imports,imports(s)));
+ ok("no.native",p.native_actions===0&&p.provider_replays===0&&p.object_acquisitions===0&&p.inverse_evaluations===0&&p.orbit_computations===0);
+ return {schema:"p196-actual-high-all-author-result-v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_API_DATA_REVIEW_ONLY":"FINDINGS",checks:checks.length,failed:checks.filter(x=>!x.pass).length,results:checks,native_calls:0,inverse_evaluations:0,orbit_calculations:0,formal_status:"SOURCE_ONLY_UNCOMPILED"};
+};
