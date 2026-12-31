@@ -1,0 +1,31 @@
+function review(I,H){
+ const checks=[],c=(label,pass)=>checks.push({label,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pe=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob,{M,P,B,BP}=I;
+ const prior=new Map(B.providers.map(x=>[x.module,x]));
+ for(const r of M.providers){c("Literal accepted row "+r.module,eq(r,prior.get(r.module)));for(const k of ["source","object"])c("Literal original route "+r.module+" "+k,eq(P.raw_files[r[k].git_blob],BP.raw_files[r[k].git_blob]));}
+ const raw=M.providers.reduce((n,x)=>n+x.source.bytes+x.object.bytes,0);
+ c("151 original providers,302roles,153285854bytes",M.providers.length===151&&P.provider_count===151&&Object.keys(P.raw_files).length===302&&raw===153285854&&P.maximum_restored_raw_bytes===raw);
+ c("Unchanged limits and raw caps",raw<=184549376&&Object.keys(P.raw_files).length<=400&&eq(M.limits,B.limits));
+ for(const k of ["runtime","allowed_axioms","execution_controller"])c("Literal "+k,eq(M[k],B[k]));
+ c("All archive values and array orders retained exactly",JSON.stringify(P.archives,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v)===JSON.stringify(BP.archives,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v));
+ c("Exact frozen controller",H(I.controller).git_blob==="ec5b696b9d9e0b2dff76a0baf938012e611d30d9");
+ c("Plan identity",pe(H(JSON.stringify(P,null,2)+"\n"),M.input_transport_plan));
+ let types=0,args=0;const graph=new Map(M.providers.map(x=>[x.module,x.imports]));
+ for(let j=0;j<2;j++){const t=M.targets[j],s=I.sources[j],a=I.audits[j],headers=new Map([...s.matchAll(/^theorem\s+(\w+)([\s\S]*?) := by/gm)].map(x=>[x[1],x[2]]));
+  c("Exact new source "+j,pe(H(s),t.source));c("Exact full audit "+j,pe(H(a),t.audit));
+  c("Literal ec5 public header count "+j,headers.size===t.endpoints.length&&headers.size===[...s.matchAll(/^theorem\s+/gm)].length);
+  for(const e of t.endpoints){const short=e.name.split(".").at(-1);c("Full fixed-parser type "+e.name,headers.get(short)===e.raw_type&&a.includes("example"+e.raw_type+" :="));c("Complete ordered call "+e.name,a.includes("exact "+e.name+" "+e.arguments.join(" "))||a.replace(/\s+/g," ").includes(":= "+e.name+" "+e.arguments.join(" ")));c("Compile and imported axiom query "+e.name,(s.includes("#print axioms "+e.name)||s.includes("#print axioms "+short))&&a.includes("#print axioms "+e.name));types++;args+=e.arguments.length;}
+  c("No proof placeholders/evaluator "+j,!/\b(?:sorry|admit|native_decide|unsafe)\b|^\s*axiom\b/m.test(s));
+  graph.set(t.module,[...s.matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]));
+ }
+ c("4complete types33ordered callers",types===4&&args===33);
+ const seen=new Set(),active=new Set(),holes=[];let cycle=false,edges=0,runtime=0;
+ for(const [n,ds]of graph)for(const d of ds){if(graph.has(d))edges++;else if(/^(Lean|Std)(\.|$)/.test(d))runtime++;else holes.push([n,d]);}
+ function walk(n){if(active.has(n)){cycle=true;return;}if(seen.has(n))return;active.add(n);for(const d of graph.get(n)||[])if(graph.has(d))walk(d);active.delete(n);seen.add(n);}M.targets.forEach(t=>walk(t.module));
+ c("Reachable153nodes230edges9runtime",graph.size===153&&seen.size===153&&edges===230&&runtime===9&&!holes.length&&!cycle);
+ c("No accepted target selected again",M.targets.every(t=>!prior.has(t.module))&&M.accepted_provider_builds===0&&M.accepted_provider_replays===0);
+ const p0=JSON.parse(I.peers[0]),p1=JSON.parse(I.peers[1]),author=JSON.parse(I.author);
+ c("Whole distinct414 C0 peer",H(I.peers[0]).git_blob==="35d769cba422abf72a1601b0ce8dcf69024a4476"&&p0.verification.passed===414&&p0.verification.failed===0);
+ c("Whole distinct398 generic core peer",H(I.peers[1]).git_blob==="927c23d95a17a35d69bb9a63afd79943d778b799"&&p1.verification.passed===398&&p1.verification.failed===0);
+ c("Whole author2546",H(I.author).git_blob==="03f67f429a13edd421bd59b6ba538e56890898c0"&&author.passed===2546&&author.failed===0);
+ const failed=checks.filter(x=>!x.pass);return {schema:"ROOT95_C0_GENERIC151_NATIVE_CONTROL_V1",status:failed.length?"CONTROL_FAILED":"CONTROL_PASS_DISTINCT_SOURCE_PEERS_BOUND",passed:checks.filter(x=>x.pass).length,failed,checks,graph:{nodes:graph.size,reachable:seen.size,project_edges:edges,runtime_edges:runtime,holes,cycle},public_types:types,ordered_callers:args,accepted_providers:151,raw_roles:302,raw_bytes:raw,accepted_provider_builds:0,accepted_provider_replays:0};
+}
