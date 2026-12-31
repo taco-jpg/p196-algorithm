@@ -1,0 +1,44 @@
+function review(I,H){const checks=[];const ck=(name,pass)=>checks.push({name,pass:!!pass});const t=I.plan.targets[0],c=t.contracts[0];
+ck("one public theorem",(I.source.match(/^theorem /gm)||[]).length===1);
+ck("no proof escapes",!/\b(sorry|admit|axiom|native_decide)\b/.test(I.source));
+for(const [role,raw,pin]of [["source",I.source,t.source],["full",I.full,t.audit],["imported",I.imported,t.imported_audit]])ck(role+" pin",JSON.stringify(H.pin(raw))===JSON.stringify(pin));
+ck("complete public type",I.source.includes("theorem actual_live_parent_four_nines\n    "+c.header+" := by"));
+ck("full complete type/application",I.full.includes("example "+c.header+" :=\n  "+c.name+" "+c.arguments));
+ck("one full example",(I.full.match(/^example /gm)||[]).length===1);
+ck("source/full/import query counts",(I.source.match(/^#print axioms /gm)||[]).length===1&&(I.full.match(/^#print axioms /gm)||[]).length===1&&(I.imported.match(/^#(?:check|print axioms) /gm)||[]).length===2);
+ck("events1/0/2/1",JSON.stringify(I.plan.ordered_native_events)==="[1,0,2,1]");
+const oldHeader=I.original.targets[0].contracts[0].header;
+const oldTail=oldHeader.slice(oldHeader.indexOf("∃ a A"));
+ck("entire old five-witness conclusion retained",c.header.includes(oldTail));
+ck("actual age/width remain conclusions",c.header.includes(":\n    14≤n ∧ 21≤t"));
+ck("no added age premise",!c.header.slice(0,c.header.indexOf(" :\n")).includes("14≤n"));
+ck("same canonical G",c.header.includes("can : Canonical (orbit 196 t) d n"));
+ck("exact selected G head",c.header.includes("head : wordPrefix (columnSum d n) 7=[10,15,1,16,16,7,11]"));
+for(const f of ["mapG","mapR","mapP"])ck("same full future map "+f,c.header.includes("("+f+" : ∀ i"));
+ck("R/P original control retained",c.header.includes("cut : OneZeroCut (n+1) 7 r p")&&c.header.includes("nine : r 7=9"));
+ck("new exact R8/9/10",c.header.includes("r 8=9 ∧ r 9=9 ∧ r 10=9"));
+ck("new exact P7/8/9/10",c.header.includes("p 7=9 ∧ p 8=9 ∧ p 9=9 ∧ p 10=9"));
+ck("same cut11",c.header.includes("OneZeroCut (n+1) 11 r p"));
+ck("same H9 cut",c.header.includes("carry (columnSum a A) 9=1 ∧ carry (columnSum a A) (A-9)=0"));
+ck("same G7/8",c.header.includes("columnSum d n 7=7 ∧ columnSum d n 8=2"));
+ck("same J7/8",c.header.includes("(columnSum b B 7=3 ∨ columnSum b B 7=12)")&&c.header.includes("(columnSum b B 8=8 ∨ columnSum b B 8=17)"));
+ck("actual parent applied once",(I.source.match(/actual_ten_fifteen_one_live_parents t n d can head/g)||[]).length===1);
+ck("uniform theorem applied once",(I.source.match(/two_growth_four_nines B 7/g)||[]).length===1);
+ck("all three J cases retained",I.source.includes("rcases alternatives with choice | choice | choice")&&I.source.includes("w.getD 6 0"));
+ck("G growth derived",I.source.includes("have growingG := OverflowNormalizationNine.outer_large_overflow"));
+ck("same width identities",I.source.includes("have widthG : B+1=n := by omega")&&I.source.includes("have widthR : B+2=n+1 := by omega"));
+ck("same actual row arguments",I.source.includes("(columnSum b B) (columnSum a A) (columnSum d n) r p current"));
+ck("all original witnesses returned",I.source.includes("a,A,b,B,c,C,e,E,f,F,\n    canA,canB,canC,canE,canF,nextA,nextB,nextC,nextE,nextF"));
+ck("all original maps and cuts returned",I.source.includes("mapA,mapB,mapC,mapE,mapF,headA,live,zeroA,exactA,oneB,exactB,lowA,farA"));
+for(const[n,row]of Object.entries(I.original.providers))ck("literal original actual-G provider "+n,JSON.stringify(I.plan.providers[n])===JSON.stringify(row));
+const lift="P196.Direct196Overflow.EighthBoundaryLift";ck("literal accepted Lift",JSON.stringify(I.plan.providers[lift])===JSON.stringify(I.physical.providers[lift]));
+ck("85 accepted providers",Object.keys(I.plan.providers).length===85&&I.plan.provider_count===85);
+for(const[n,row]of Object.entries(I.plan.pending_providers)){const origin=I.original.pending_providers[n]||I.physical.pending_providers[n]||[...I.original.targets,...I.physical.targets].find(x=>x.module===n);ck("pending source exact "+n,origin&&JSON.stringify(row.source)===JSON.stringify(origin.source));ck("pending no object "+n,row.object===null||row.object===undefined);}
+ck("five pending suppliers",Object.keys(I.plan.pending_providers).length===5&&I.plan.pending_provider_count===5);
+const seen=new Set(I.plan.standard_roots);let edges=0;for(const n of I.plan.topological_order){ck("topological "+n,I.plan.graph[n].every(d=>seen.has(d)));edges+=I.plan.graph[n].filter(d=>d.startsWith("P196.")).length;seen.add(n);}
+const reachable=new Set();function walk(n){if(reachable.has(n)||I.plan.standard_roots.includes(n))return;reachable.add(n);I.plan.graph[n].forEach(walk);}walk(t.module);
+ck("91 nodes157 edges",I.plan.node_count===91&&I.plan.topological_order.length===91&&edges===157&&I.plan.project_import_edges===157);
+ck("all nodes reachable",reachable.size===91&&I.plan.reachable_node_count===91);
+ck("literal source imports",JSON.stringify([...I.source.matchAll(/^import (\S+)$/gm)].map(x=>x[1]))===JSON.stringify(t.imports));
+ck("source only",I.plan.status==="SOURCE_ONLY_UNCOMPILED"&&t.object===null);
+return {schema:"P196_ACTUAL_FOUR_NINES_AUTHOR_RESULT_V1",status:checks.every(x=>x.pass)?"PASS_SOURCE_ONLY":"FAIL",checks:checks.length,failed:checks.filter(x=>!x.pass),comparisons:checks,native_calls:0,inverse_calls:0};}

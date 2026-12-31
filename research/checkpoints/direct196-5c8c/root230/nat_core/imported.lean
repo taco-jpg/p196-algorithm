@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneTwoGrowthArithmetic
+#check Direct196Overflow.COneAOneTwoGrowthArithmetic.delayed_zero_forces_middle
+#check Direct196Overflow.COneAOneTwoGrowthArithmetic.next_output_at_least_eight
+#print axioms Direct196Overflow.COneAOneTwoGrowthArithmetic.delayed_zero_forces_middle
+#print axioms Direct196Overflow.COneAOneTwoGrowthArithmetic.next_output_at_least_eight
