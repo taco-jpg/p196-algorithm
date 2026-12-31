@@ -1,0 +1,121 @@
+import P196.Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+import P196.Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Conditional same-row port consequence of the accepted
+earlier nongrowing [5,9,4,16] -> [10,18,9,12] supplier.
+No actual196 occurrence or new original-nine premise is asserted here.
+The separate canonical-uniqueness attachment supplies this exact incoming
+record on the already retained a; that attachment is owned separately.
+-/
+namespace Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def EightAcceptedIncoming (L : Nat) (a b : Nat → Nat) : Prop :=
+  Admissible L b ∧ carry b L = 0 ∧
+  (∀ i, i < L → nextColumns b L i = a i) ∧
+  b 0 = 5 ∧ b 1 = 9 ∧ b 2 = 4 ∧ b 3 = 16 ∧ a 3 = 12
+
+/- Literal private cell utilities from the corrected first-exit source. -/
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem cell_zero_low_impossible
+    (x lo bi : Nat) (cell : Cell x 0 1 0 lo bi) : False := by
+  rcases cell with ⟨hx, _, _, hlo, hbi, low, back, eq⟩
+  omega
+
+theorem accepted_incoming_fourth_nonzero
+    (L : Nat) (a b : Nat → Nat)
+    (room : 4 < L) (incoming : EightAcceptedIncoming L a b) :
+    carry b 4 = 1 ∧ carry b (L - 4) = 0 ∧ a 4 ≠ 0 := by
+  rcases incoming with ⟨ab, terminal, map, b0, b1, b2, b3, a3⟩
+  have low3 : carry b 3 = 0 := by
+    simp only [carry, b0, b1, b2]
+    decide
+  have low4 : carry b 4 = 1 := by
+    change (b 3 + carry b 3) / 10 = 1
+    rw [b3, low3]
+    decide
+  have third := actual_ng_cell L b 3 ab terminal (by omega)
+  rw [map 3 (by omega)] at third
+  change Cell (b 3) (a 3) (carry b 3) (carry b (L - 3))
+    (carry b 4) (carry b (L - 4)) at third
+  rw [b3, a3, low3, low4] at third
+  have back4 : carry b (L - 4) = 0 := by
+    rcases third with ⟨_, _, outer, _, inner, _, _, eq⟩
+    omega
+  have fourth := actual_ng_cell L b 4 ab terminal room
+  rw [map 4 room] at fourth
+  change Cell (b 4) (a 4) (carry b 4) (carry b (L - 4))
+    (carry b 5) (carry b (L - 5)) at fourth
+  rw [low4, back4] at fourth
+  refine ⟨low4, back4, ?_⟩
+  intro zero
+  rw [zero] at fourth
+  exact cell_zero_low_impossible (b 4) (carry b 5) (carry b (L - 5)) fourth
+
+theorem eight_entry_accepted_high_fifth
+    (L W P : Nat) (a r u v q h p g b : Nat → Nat)
+    (system : EightEntrySystem L W P a r u v q h p g)
+    (joined : GrowingTenJoin L 0 a r u)
+    (incoming : EightAcceptedIncoming L a b) :
+    EightEntrySystem L W P a r u v q h p g ∧
+    GrowingTenJoin L 0 a r u ∧ EightAcceptedIncoming L a b ∧
+    carry b 4 = 1 ∧ carry b (L - 4) = 0 ∧
+    a 4 = 9 ∧ carry a 5 = 1 ∧ carry a (L - 4) = 1 ∧
+    a 5 = r 5 + 9 ∧ carry a 6 = 1 ∧ carry a (L - 5) = 1 ∧
+    16 ≤ a 5 ∧ a 5 ≤ 18 ∧
+    (u 5 = 15 → r 5 = 7 ∧ a 5 = 16) := by
+  have retainedSystem := system
+  have retainedJoin := joined
+  have retainedIncoming := incoming
+  rcases system with ⟨room, width, ctx, aa, ar, au, av,
+    endA, endR, endU, endV, mapA, mapR, mapU, mapV, ports⟩
+  rcases ports with ⟨h0, h1, h2, h3, h4, p3, p4, g4,
+    q4, ql5, qb4, rl6, rb5, rlo, rhi, ueq, umin, umax,
+    ul5, ub5, vl5, vb5, aphase, band4⟩
+  obtain ⟨bl4, bb4, nonzero⟩ :=
+    accepted_incoming_fourth_nonzero L a b (by omega) incoming
+  rcases joined with ⟨oldRoom, first, cut, fourth, fifth, back, branches⟩
+  have abit := carry_bounded a L aa.2.2.1
+  have low5bit : carry a 5 ≤ 1 := abit 5 (by omega)
+  have a49 : a 4 = 9 := by omega
+  have low5 : carry a 5 = 1 := by omega
+  have back4 : carry a (L - 4) = 1 := by omega
+  have high :
+      a 5 = r 5 + 9 ∧ carry a 6 = 1 ∧ carry a (L - 5) = 1 := by
+    rcases branches with ⟨_, low | high⟩ | ⟨bad, _, _, _⟩
+    · have zero := low.1
+      omega
+    · exact high
+    · omega
+  refine ⟨retainedSystem, retainedJoin, retainedIncoming, bl4, bb4,
+    a49, low5, back4, high.1, high.2.1, high.2.2, by omega, by omega, ?_⟩
+  intro fifteen
+  have rbit := carry_bounded r W ar.2.2.1 (W - 6) (by omega)
+  have r57 : r 5 = 7 := by omega
+  exact ⟨r57, by omega⟩
+
+#print axioms EightAcceptedIncoming
+#print axioms accepted_incoming_fourth_nonzero
+#print axioms eight_entry_accepted_high_fifth
+end Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts

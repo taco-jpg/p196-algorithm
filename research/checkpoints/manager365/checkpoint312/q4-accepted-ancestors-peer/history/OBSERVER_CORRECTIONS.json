@@ -1,0 +1,66 @@
+{
+  "schema": "p196.review-observer-corrections.v1",
+  "candidate_changed": false,
+  "source_replacements": [
+    {
+      "before": "const norm=s=>P.mask(s).replace(/\\s+/g,\" \").trim();",
+      "after": "const norm=s=>P.mask(s).replace(/\\s+/g,\" \").trim().replace(/\\s*([()[\\]{}])\\s*/g,\"$1\");"
+    },
+    {
+      "before": "const identifiers=new Set((P.mask(d.type+\"\\n\"+d.body).match(/[A-Za-z_][A-Za-z0-9_']*/g)||[]));\n   c(label+\" declaration binders occur \"+d.name,d.args.every(a=>a.startsWith(\"_\")||identifiers.has(a)));",
+      "after": "const identifiers=(P.mask(d.binders+\"\\n\"+d.type+\"\\n\"+d.body).match(/[A-Za-z_][A-Za-z0-9_']*/g)||[]);\n   c(label+\" declaration binders occur \"+d.name,d.args.every(a=>a.startsWith(\"_\")||identifiers.filter(x=>x===a).length>=2));"
+    },
+    {
+      "before": " function audits(source) {\n  const out=[];const positions=[...source.matchAll(/^example\\b/gm)].map(m=>m.index);\n  for(const at of positions){\n   const q=/^#print axioms\\s+(\\S+)\\s*$/m.exec(source.slice(at));\n   if(!q)throw Error(\"Example lacks exact axiom query\");\n   const s=source.slice(at+7,at+q.index).trim();\n   const ps=[...s.matchAll(/:=\\s*by\\b/g)];if(!ps.length)throw Error(\"Example lacks explicit proof boundary\");\n   const marker=ps[ps.length-1],head=s.slice(0,marker.index).trim(),colon=P.top(head,\":\");\n   if(colon<0)throw Error(\"Example missing public type\");\n   const binders=head.slice(0,colon).trim(),type=head.slice(colon+1).trim(),proof=s.slice(marker.index+marker[0].length).trim();\n   out.push({binders,args:P.args(binders),type,proof,query:q[1]});\n  }return out;\n }\n",
+      "after": " function audits(source) {\n  const out=[],positions=[...source.matchAll(/^example\\b/gm)].map(m=>m.index);\n  const queries=[...source.matchAll(/^#print axioms\\s+(\\S+)\\s*$/gm)].map(m=>m[1]);\n  for(const at of positions){\n   const rest=source.slice(at+7),command=/^(?:example\\b|#print\\b|open\\b|set_option\\b|namespace\\b|end\\b|import\\b)/m.exec(rest);\n   const s=rest.slice(0,command?command.index:rest.length).trim();\n   const ps=[...s.matchAll(/:=\\s*by\\b/g)];if(!ps.length)throw Error(\"Example lacks explicit proof boundary\");\n   const marker=ps[ps.length-1],head=s.slice(0,marker.index).trim(),colon=P.top(head,\":\");\n   if(colon<0)throw Error(\"Example missing public type\");\n   const binders=head.slice(0,colon).trim(),type=head.slice(colon+1).trim(),proof=s.slice(marker.index+marker[0].length).trim();\n   out.push({binders,args:P.args(binders),type,proof,query:queries[out.length]});\n  }\n  if(out.length!==queries.length)throw Error(\"Bounded audit assertion/query cardinality mismatch\");\n  return out;\n }\n function bodyAudit(x){\n  const proof=norm(x.proof);\n  return proof===\"exact Iff.rfl\"||proof===\"exact rfl\"||proof.startsWith(\"constructor \")||/^funext\\b[\\s\\S]*rfl$/.test(proof);\n }\n"
+    },
+    {
+      "before": "body_checks:xs.filter(x=>norm(x.proof)===\"exact Iff.rfl\").length",
+      "after": "body_checks:xs.filter(bodyAudit).length"
+    },
+    {
+      "before": "body_checks:oldAudit.filter(x=>norm(x.proof)===\"exact Iff.rfl\").length",
+      "after": "body_checks:oldAudit.filter(bodyAudit).length"
+    }
+  ],
+  "initial_failed": [
+    {
+      "name": "raw declaration binders occur cell_zero_low_impossible",
+      "pass": false
+    },
+    {
+      "name": "raw full type/body EightAcceptedIncoming",
+      "pass": false
+    },
+    {
+      "name": "public full type/body EightAcceptedIncoming",
+      "pass": false
+    },
+    {
+      "name": "full 199 assertions 1512 arguments 108 bodies",
+      "pass": false
+    },
+    {
+      "name": "parent 188 assertions 1425 arguments 103 bodies",
+      "pass": false
+    },
+    {
+      "name": "all 199 queries unique",
+      "pass": false
+    }
+  ],
+  "inspection_error": {
+    "phase": "bounded audit inspection",
+    "error": "ReferenceError: P is not defined",
+    "cause": "The reviewer inspection function was evaluated without its lexical parser parameter.",
+    "candidate_changed": false,
+    "correction": "Pass P explicitly as a Function parameter.",
+    "native": false
+  },
+  "explanation": [
+    "Dependent binder uses are counted in later binder types as well as the declaration result/proof.",
+    "A trailing retained comment leaves whitespace before the closing Iff body parenthesis; punctuation spacing is normalized without changing tokens.",
+    "Inherited audits may group several examples before their axiom queries. Each example is bounded by the next top-level command, not the next query. Query order is compared separately.",
+    "Full body audits include exact rfl, explicit structure equivalence, and five funext/cases/rfl equations as well as exact Iff.rfl."
+  ]
+}

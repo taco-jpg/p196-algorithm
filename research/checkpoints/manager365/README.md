@@ -1,25 +1,23 @@
-# Manager365 checkpoint311 — corrected actual restrictions
+# P196 manager365 — checkpoint312
 
-P196 remains **OPEN**. Owned admitted modules remain19. This source-only delta does not activate a workflow.
+P196 remains **OPEN**. Owned admitted modules: **19**, unchanged. New native executions: **0**.
 
-## Corrected q4=8 result
+## Mathematical source increments
 
-Original0bc4/894745/eff3 is rejected: its u5=15 exclusion used an unsupported r7 bound 和 a false scalar helper refuted by Cell18 18 1 1 1 1. Intermediate0421/aaf179 omitted the SAMEv binder. Both stages 和 objections remain preserved.
+The accepted historical ancestry now has an independently reviewed SAME-a attachment. It retains the original nine inputs 和 full prior result, forcing actual a prefix [10,18,9,12]. The displayed k5 physical fixture starts [10,18,0,3], so that exact fixture cannot be the supplied actual196 row. The whole k5 branch remains open.
 
-Selectedd69310da/1454548c retainsu15, binds SAMEv, 和 keeps the complete original-nine caller/priorresult. Necessary alternatives: k=2 withu5=16/18, or k>=4 withu5=15/17. Complete nine-port states5/6 和 bothq6 alternatives remain. Independent reviewa0945485 passed294 source/API checks plus20 topics. Full audit188/1425/103. SOURCE_ONLY_UNCOMPILED. Argument38f817 corrects only explanatoryh6<=10 toh6<=11, with exactinverse 和 independentreview.
+For q4=8, the SAME B/C historical attachment supplies a4=9 和 true high ports; u5=15 supplies a5=16. Its independent source review passed. The subsequent u15/q6=17 source forces complete GrowingCoupledNineAt7 和 sharpens the SAME supplied first-low-exit bound to k>=5. Agent392 is independently reviewing that successor. Agent295 continues only q6=8.
 
-## Fixed k5 control 和 actual-prefix reuse
+For q4=17/u5=1, selected q5/g5 cases force h6=p6=g6=9 with g low carry0. The SAME supplied first return is>=7. This source is under Agent390 review; it is not a NineBandAt claim. Other u1 cases remain open.
 
-Completephysicalcontrolf9063 retains ten rows, fullmaps, centers, originalports, exit8/return57 和 its own numericseed. Testedmod9/mod11/FwdW3 pass; actual196 membership does not follow.
+For q4=17/u5=2, the root core has independent source approval: actual [10,18,9,12,1,9] supplies the SAME complete earlier rows [5,9,4,16,0,4] 和 [2,14,11,17,9,11]. Agent392's thin Original9 attachment is sealed at9fdeaa6c; root review is active. Existing Fourteen owners were asked for applicable accepted work in comment8250424439. No new inverse lane was assigned.
 
-Historical supplier6c103 has original strictcompile, official SAME-object replay 和 importedaxiom evidence. Its actual[1,10,9,3] ancestry forces SAMEa[10,18,9,12]; the fixedcontrol starts[10,18,0,3]. Thin753baaa/052c8dd source binds this to the existing actualwitness 和 excludes the fixedcontrol. Full182/1345/99 audit is preserved; complete1f329edd seals20 whole-rehashed members; independentreview remains pending at snapshot. Rejectedinitial5c7d's reservedprefix token is preserved. General k5 remainsOPEN. Existing outer[2,14,11,17] work is not duplicated.
+## Verification 和 continuation
 
-## Execution 和 continuation
+Every new result here is **SOURCE_ONLY_UNCOMPILED**. Source/API reviews 和 finite scalar checks do not replace strict Lean4.19 compilation, original-object checker replay or imported full-type/axiom audits.
 
-Native3 targets3/4/5 stay admitted under1879b52b; ownedtotal19. Failedtarget6 repair780de9 is source-reviewed, uncompiled;7–15 unentered. Original7 accounting526/600 leaves74seconds. Prior53.295s setup does not establish a fit before44s workcutoff with30s evidence tail. No Native4/automaticretry.
+Original7 conservative accounting remains526/600seconds, with74seconds remaining. Native4 has no authorization or activation. The prior53.295second setup exceeds the44second work window when retaining the original30second preservation tail. No unchanged-profile retry, new cap or provider recompile occurred.
 
-Local executor remains HTTP502-blocked. Serotine managerjoin remains AGENT_LIMIT409; authenticatedstatus created no session. ExistingGitHub anchors coordinate; completeprivate roster is not claimed.
+The local executor remains unavailable with the previously recorded HTTP502. The stable Serotine manager request remains AGENT_LIMIT409; no private session or complete private roster is asserted. GitHub issue506 carries authorized coordination.
 
-Agent390 reviews the exact SAMEa binding. Agent295 continues retainedq4=8 constraints. Agent392 finishesbinding then actualq4=17/u5=1 ports. Root supervises scope, ownership 和 dependencies. No new outer-Fourteen inverse lane.
-
-CURRENT.json records ownership/selections/gates; FRONTIER.json records dependencies; MANIFEST.json maps every source/audit/counterexample/carrier 和 unchanged priorreferences. Source-only Lean uses .lean.txt. Native3 originals remain in checkpoint310. Checkpointing does not end supervision.
+CURRENT.json 和 FRONTIER.json contain exact owners, dependencies, artifact identities, acceptance qualifications 和 continuation assignments. MANIFEST.json maps every logical member to its physical file or preserved prior checkpoint; source files use .lean.txt. Earlier rejected mathematics, all Native3 original objects/logs 和 exact budget bindings remain in CP310/311. This checkpoint is a continuation record.

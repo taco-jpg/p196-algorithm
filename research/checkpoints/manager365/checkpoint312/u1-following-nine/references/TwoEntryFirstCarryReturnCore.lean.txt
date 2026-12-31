@@ -1,0 +1,379 @@
+import P196.Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED. The least g carry return after the SAME first
+low exit. Full SourceGuard is used at every intervening output column.
+The endpoint r=Wq is retained separately from the growing interior.
+-/
+namespace Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def GuardedAlphabet (x l b : Nat) : Prop :=
+  (x ≤ 4 ∧ 2 * x + l + b ≤ 9) ∨
+  (x = 9 ∧ 1 ≤ l + b) ∨
+  (10 ≤ x ∧ x ≤ 14 ∧ 2 * (x - 10) + l + b ≤ 9)
+
+def FirstGReturn (P : Nat) (g : Nat → Nat) (j r : Nat) : Prop :=
+  j < r ∧ r < P ∧ carry g r = 0 ∧ carry g (r + 1) = 1 ∧
+  10 ≤ g r ∧ ∀ i, j ≤ i → i < r → carry g (i + 1) = 0
+
+def GuardedRColumn (P : Nat) (g : Nat → Nat) (i : Nat) : Prop :=
+  let R := nextColumns g P
+  R i ≤ 18 ∧ carry R i ≤ 1 ∧ carry R (P - i) ≤ 1 ∧
+  carry R (i + 1) ≤ 1 ∧ carry R (P + 1 - i) ≤ 1 ∧
+  carry R (i + 1) = (R i + carry R i) / 10 ∧
+  carry R (P + 1 - i) = (R i + carry R (P - i)) / 10 ∧
+  LowGuard (R i) (carry R i) (carry R (P - i)) ∧
+  GuardedAlphabet (R i) (carry R i) (carry R (P - i))
+
+def ZeroCarryCorridorCell (P : Nat) (g : Nat → Nat) (i : Nat) : Prop :=
+  g i ≤ 9 ∧ g (i - 1) ≤ 9 ∧ carry g i = 0 ∧ carry g (i + 1) = 0 ∧
+  carry g (P - i) ≤ 1 ∧ carry g (P - i + 1) ≤ 1 ∧
+  carry g (P - 1 - i) ≤ 1 ∧
+  carry g (P - i) = (g i + carry g (P - 1 - i)) / 10 ∧
+  carry g (P - i + 1) = (g (i - 1) + carry g (P - i)) / 10 ∧
+  nextColumns g P i + 10 * carry g (P - i + 1) =
+    g i + g (i - 1) + carry g (P - i) ∧
+  GuardedRColumn P g i
+
+def FirstReturnColumn (P : Nat) (g : Nat → Nat) (r : Nat) : Prop :=
+  let R := nextColumns g P
+  10 ≤ g r ∧ g r ≤ 18 ∧ g (r - 1) ≤ 9 ∧
+  carry g r = 0 ∧ carry g (r + 1) = 1 ∧ carry g (P - r) = 1 ∧
+  R r + 10 * (1 + carry g (P - r + 1)) = g r + g (r - 1) + 1 ∧
+  GuardedRColumn P g r ∧
+  ((g (r - 1) = 9 ∧ carry g (P - r + 1) = 1 ∧ g r ≤ 14 ∧
+      R r = g r - 10 ∧
+      2 * (g r - 10) + carry R r + carry R (P - r) ≤ 9) ∨
+    (g (r - 1) ≤ 8 ∧ carry g (P - r + 1) = 0 ∧
+      R r = g r + g (r - 1) - 9 ∧
+      ((g r + g (r - 1) ≤ 13 ∧
+          2 * (g r + g (r - 1) - 9) + carry R r + carry R (P - r) ≤ 9) ∨
+       (g r + g (r - 1) = 18 ∧
+          1 ≤ carry R r + carry R (P - r)) ∨
+       (19 ≤ g r + g (r - 1) ∧ g r + g (r - 1) ≤ 23 ∧
+          2 * (g r + g (r - 1) - 19) + carry R r + carry R (P - r) ≤ 9))))
+
+def AllIncomingBalance
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat) : Prop :=
+  CoupledPortTransition P h p g i ∧ GrowingAdjacentTransition W q h i ∧
+  g i + 20 * (carry h (i + 1) + carry h (P - i)) +
+      10 * (carry p (i + 1) + carry p (P - i)) +
+      40 * (carry q (i + 1) + carry q (W - i + 1)) =
+    4 * (q i + q (i - 1) + carry q i + carry q (W - i)) +
+      2 * (carry h i + carry h (P - 1 - i)) +
+      carry p i + carry p (P - 1 - i)
+
+private theorem first_one_after_zero
+    (f : Nat → Nat) (n s : Nat)
+    (start : f s = 0) (finish : f (s + n) = 1)
+    (bits : ∀ i, i ≤ s + n → f i ≤ 1) :
+    ∃ r, s ≤ r ∧ r < s + n ∧ f r = 0 ∧ f (r + 1) = 1 ∧
+      ∀ i, s ≤ i → i ≤ r → f i = 0 := by
+  induction n generalizing s with
+  | zero =>
+      simp only [Nat.add_zero] at finish
+      omega
+  | succ n ih =>
+      by_cases next : f (s + 1) = 1
+      · refine ⟨s, by omega, by omega, start, next, ?_⟩
+        intro i hsi his
+        have same : i = s := by omega
+        simpa only [same] using start
+      · have nextBound := bits (s + 1) (by omega)
+        have nextZero : f (s + 1) = 0 := by omega
+        have index : s + 1 + n = s + (n + 1) := by omega
+        have finish' : f (s + 1 + n) = 1 := by
+          rw [index]
+          exact finish
+        have bits' : ∀ i, i ≤ s + 1 + n → f i ≤ 1 := by
+          intro i hi
+          apply bits i
+          omega
+        obtain ⟨r, hsr, hrn, hr0, hr1, before⟩ := ih (s + 1) nextZero finish' bits'
+        refine ⟨r, by omega, by omega, hr0, hr1, ?_⟩
+        intro i hsi hir
+        by_cases same : i = s
+        · simpa only [same] using start
+        · exact before i (by omega) hir
+
+private theorem return_zero_at
+    (P : Nat) (g : Nat → Nat) (j r i : Nat)
+    (first : FirstGReturn P g j r) (hji : j < i) (hir : i ≤ r) :
+    carry g i = 0 := by
+  have index : i - 1 + 1 = i := by omega
+  have before := first.2.2.2.2.2 (i - 1) (by omega) (by omega)
+  simpa only [index] using before
+
+theorem guard_alphabet
+    (x l b : Nat) (hx : x ≤ 18) (guard : LowGuard x l b) :
+    GuardedAlphabet x l b := by
+  rcases guard with nine | small
+  · exact Or.inr (Or.inl nine)
+  · by_cases low : x < 10
+    · have modx : x % 10 = x := Nat.mod_eq_of_lt low
+      have inequality := small.2
+      rw [modx] at inequality
+      exact Or.inl ⟨by omega, inequality⟩
+    · have modx : x % 10 = x - 10 := by omega
+      have inequality := small.2
+      rw [modx] at inequality
+      exact Or.inr (Or.inr ⟨by omega, by omega, inequality⟩)
+
+theorem least_g_return
+    (P : Nat) (g : Nat → Nat) (j : Nat)
+    (hag : Admissible P g) (hout : carry g P = 1) (hj : j < P)
+    (exited : NineLowExit P g j) :
+    ∃ r, FirstGReturn P g j r := by
+  have start : carry g (j + 1) = 0 := exited.2.2.2.1
+  have index : j + 1 + (P - (j + 1)) = P := by omega
+  have finish : carry g (j + 1 + (P - (j + 1))) = 1 := by
+    rw [index]
+    exact hout
+  obtain ⟨r, hstart, hbound, hr0, hr1, before⟩ :=
+    first_one_after_zero (carry g) (P - (j + 1)) (j + 1) start finish
+      (fun i hi => carry_bounded g P hag.2.2.1 i (by omega))
+  have tr := folded_carry_transition g P r (by omega) hag.2.2.2.1
+  have high : 10 ≤ g r := by
+    have loweq := tr.1
+    rw [hr0, hr1] at loweq
+    omega
+  refine ⟨r, by omega, by omega, hr0, hr1, high, ?_⟩
+  intro i hji hir
+  exact before (i + 1) (by omega) (by omega)
+
+theorem guarded_r_column
+    (P : Nat) (g : Nat → Nat) (i : Nat)
+    (hag : Admissible P g) (hout : carry g P = 1)
+    (guard : Direct196History100.SourceGuard g P) (hi : i < P + 1) :
+    GuardedRColumn P g i := by
+  let R := nextColumns g P
+  have har : Admissible (P + 1) R := by
+    have h := NormalizationBridge.admissible_next g P hag
+    simpa only [nextWidth, hout, Nat.one_ne_zero, if_false] using h
+  have tr := folded_carry_transition R (P + 1) i hi har.2.2.2.1
+  have index : P + 1 - 1 - i = P - i := by omega
+  have high : carry R (P + 1 - i) = (R i + carry R (P - i)) / 10 := by
+    simpa only [index] using tr.2
+  have actual := guard i hi
+  rw [Direct196History100.sourceCoefficient_eq_next g P i hag.1 hi
+    hag.2.2.2.1 hout] at actual
+  have bound : R i ≤ 18 := har.2.2.1 i hi
+  refine ⟨bound,
+    carry_bounded R (P + 1) har.2.2.1 i (by omega),
+    carry_bounded R (P + 1) har.2.2.1 (P - i) (by omega),
+    carry_bounded R (P + 1) har.2.2.1 (i + 1) (by omega),
+    carry_bounded R (P + 1) har.2.2.1 (P + 1 - i) (by omega),
+    tr.1, high, actual, ?_⟩
+  exact guard_alphabet (R i) (carry R i) (carry R (P - i)) bound actual
+
+theorem zero_carry_corridor_cell
+    (P : Nat) (g : Nat → Nat) (j r i : Nat)
+    (hag : Admissible P g) (hout : carry g P = 1)
+    (guard : Direct196History100.SourceGuard g P)
+    (first : FirstGReturn P g j r) (hji : j < i) (hir : i < r) :
+    ZeroCarryCorridorCell P g i := by
+  have hi : i < P := by have := first.2.1; omega
+  have hi0 : 0 < i := by omega
+  have low : carry g i = 0 := return_zero_at P g j r i first hji (by omega)
+  have out : carry g (i + 1) = 0 := first.2.2.2.2.2 i (by omega) hir
+  have tr := folded_carry_transition g P i hi hag.2.2.2.1
+  have prior := folded_carry_transition g P (i - 1) (by omega) hag.2.2.2.1
+  have index0 : i - 1 + 1 = i := by omega
+  have index1 : P - (i - 1) = P - i + 1 := by omega
+  have index2 : P - 1 - (i - 1) = P - i := by omega
+  have currentSmall : g i ≤ 9 := by
+    have eq := tr.1
+    rw [low, out] at eq
+    omega
+  have previousSmall : g (i - 1) ≤ 9 := by
+    have eq := prior.1
+    rw [index0, low] at eq
+    omega
+  have previousBack : carry g (P - i + 1) =
+      (g (i - 1) + carry g (P - i)) / 10 := by
+    simpa only [index1, index2] using prior.2
+  have eq := next_column_overflow_interior g P i hi0 hi hag.2.2.2.1 hout
+  rw [low, out] at eq
+  have packed : nextColumns g P i + 10 * carry g (P - i + 1) =
+      g i + g (i - 1) + carry g (P - i) := by omega
+  exact ⟨currentSmall, previousSmall, low, out,
+    carry_bounded g P hag.2.2.1 (P - i) (by omega),
+    carry_bounded g P hag.2.2.1 (P - i + 1) (by omega),
+    carry_bounded g P hag.2.2.1 (P - 1 - i) (by omega),
+    tr.2, previousBack, packed,
+    guarded_r_column P g i hag hout guard (by omega)⟩
+
+theorem first_return_column
+    (P : Nat) (g : Nat → Nat) (j r : Nat)
+    (hag : Admissible P g) (hout : carry g P = 1)
+    (guard : Direct196History100.SourceGuard g P)
+    (first : FirstGReturn P g j r) :
+    FirstReturnColumn P g r := by
+  have hr : r < P := first.2.1
+  have hr0 : 0 < r := by have := first.1; omega
+  have low : carry g r = 0 := first.2.2.1
+  have out : carry g (r + 1) = 1 := first.2.2.2.1
+  have currentHigh : 10 ≤ g r := first.2.2.2.2.1
+  have currentBound := hag.2.2.1 r hr
+  have tr := folded_carry_transition g P r hr hag.2.2.2.1
+  have prior := folded_carry_transition g P (r - 1) (by omega) hag.2.2.2.1
+  have index0 : r - 1 + 1 = r := by omega
+  have index1 : P - (r - 1) = P - r + 1 := by omega
+  have index2 : P - 1 - (r - 1) = P - r := by omega
+  have previousSmall : g (r - 1) ≤ 9 := by
+    have eq := prior.1
+    rw [index0, low] at eq
+    omega
+  have innerBound := carry_bounded g P hag.2.2.1 (P - 1 - r) (by omega)
+  have reflected : carry g (P - r) = 1 := by
+    have eq := tr.2
+    omega
+  have previousBack : carry g (P - r + 1) =
+      (g (r - 1) + carry g (P - r)) / 10 := by
+    simpa only [index1, index2] using prior.2
+  have eq := next_column_overflow_interior g P r hr0 hr hag.2.2.2.1 hout
+  rw [low, out, reflected] at eq
+  have packed : nextColumns g P r + 10 * (1 + carry g (P - r + 1)) =
+      g r + g (r - 1) + 1 := by omega
+  have rcolumn := guarded_r_column P g r hag hout guard (by omega)
+  have alphabet := rcolumn.2.2.2.2.2.2.2.2
+  refine ⟨currentHigh, currentBound, previousSmall, low, out, reflected,
+    packed, rcolumn, ?_⟩
+  by_cases previousNine : g (r - 1) = 9
+  · have back : carry g (P - r + 1) = 1 := by
+      rw [previousNine, reflected] at previousBack
+      exact previousBack
+    have output : nextColumns g P r = g r - 10 := by omega
+    have small : g r ≤ 14 ∧
+        2 * (g r - 10) + carry (nextColumns g P) r +
+          carry (nextColumns g P) (P - r) ≤ 9 := by
+      rcases alphabet with ⟨bound, inequality⟩ | ⟨nine, _ports⟩ | ⟨high, _bound, _ports⟩
+      · constructor <;> omega
+      · omega
+      · omega
+    exact Or.inl ⟨previousNine, back, small.1, output, small.2⟩
+  · have previousLow : g (r - 1) ≤ 8 := by omega
+    have back : carry g (P - r + 1) = 0 := by
+      rw [reflected] at previousBack
+      omega
+    have output : nextColumns g P r = g r + g (r - 1) - 9 := by omega
+    refine Or.inr ⟨previousLow, back, output, ?_⟩
+    rcases alphabet with ⟨bound, inequality⟩ | ⟨nine, ports⟩ | ⟨high, bound, inequality⟩
+    · exact Or.inl ⟨by omega, by omega⟩
+    · exact Or.inr (Or.inl ⟨by omega, by omega⟩)
+    · exact Or.inr (Or.inr ⟨by omega, by omega, by omega⟩)
+
+/-- During the whole zero-carry corridor, two adjacent nines force the
+opposite reflected g band. Both R carry updates and its guard are kept. -/
+theorem double_nine_corridor
+    (P : Nat) (g : Nat → Nat) (i : Nat)
+    (cell : ZeroCarryCorridorCell P g i)
+    (previousNine : g (i - 1) = 9) (currentNine : g i = 9) :
+    nextColumns g P i = 9 ∧ carry g i = 0 ∧ carry g (i + 1) = 0 ∧
+    carry g (P - i + 1) = 1 ∧ carry g (P - i) = 1 ∧
+    carry g (P - 1 - i) = 1 ∧
+    carry (nextColumns g P) (i + 1) = carry (nextColumns g P) i ∧
+    carry (nextColumns g P) (P + 1 - i) = carry (nextColumns g P) (P - i) ∧
+    1 ≤ carry (nextColumns g P) i + carry (nextColumns g P) (P - i) := by
+  rcases cell with ⟨_gi, _gp, low, out, bc, _bp, bi, back, prior, eq, rcolumn⟩
+  rw [currentNine] at back
+  rw [previousNine] at prior
+  rw [currentNine, previousNine] at eq
+  have sameInner : carry g (P - i) = carry g (P - 1 - i) := by omega
+  have samePrevious : carry g (P - i + 1) = carry g (P - i) := by omega
+  rcases rcolumn with ⟨_rbound, rl, rb, _rlo, _rbo, rlow, rback, _guard, alphabet⟩
+  have rcap : nextColumns g P i ≤ 14 := by
+    rcases alphabet with ⟨small, _ports⟩ | ⟨nine, _ports⟩ | ⟨_high, bound, _ports⟩ <;> omega
+  have currentBack : carry g (P - i) = 1 := by omega
+  have previousBack : carry g (P - i + 1) = 1 := by omega
+  have innerBack : carry g (P - 1 - i) = 1 := by omega
+  have r9 : nextColumns g P i = 9 := by omega
+  have ports : 1 ≤ carry (nextColumns g P) i +
+      carry (nextColumns g P) (P - i) := by
+    rcases alphabet with ⟨small, _ports⟩ | ⟨_nine, ports⟩ | ⟨high, _bound, _ports⟩
+    · omega
+    · exact ports
+    · omega
+  rw [r9] at rlow rback
+  exact ⟨r9, low, out, previousBack, currentBack, innerBack,
+    by omega, by omega, ports⟩
+
+theorem all_incoming_balance
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hi0 : 0 < i) (hi : i < W) :
+    AllIncomingBalance W P q h p g i := by
+  have width := ctx.1
+  have hp := same_port_transition P h p g i ctx.2.2.2.2 (by omega)
+  have qh := same_growing_adjacent_transition W P q h p g i ctx hi0 hi
+  have qeq := qh.2.2
+  have equations := hp
+  rcases equations with ⟨_hl, _hb, _pl, _pb, _hL, _hB, _pL, _pB, he, pe⟩
+  exact ⟨hp, qh, by omega⟩
+
+/-- This retains the existing exit, selects its least later return, and
+uses the full guard throughout the intervening corridor. The final
+physical position r=Wq is not misclassified as a growing interior. -/
+theorem same_first_return
+    (W P : Nat) (q h p g : Nat → Nat) (j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hj : j < P) (exited : GrowingCoupledLowExit W P q h p g j) :
+    GrowingCoupledLowExit W P q h p g j ∧
+    ∃ r, FirstGReturn P g j r ∧ FirstReturnColumn P g r ∧
+      (∀ i, j < i → i < r →
+        ZeroCarryCorridorCell P g i ∧ AllIncomingBalance W P q h p g i) ∧
+      ((r < W ∧ AllIncomingBalance W P q h p g r) ∨
+        (r = W ∧ h r = h 0 ∧ p r = p 0 ∧ g r = g 0 ∧
+          h r + 10 * carry q 1 = q 0 + 1)) := by
+  have width := ctx.1
+  have old := ctx.2.2.2.2
+  rcases old with ⟨hah, hap, hag, _hhout, _hpout, hgout, _hhp, _hpg, guard⟩
+  obtain ⟨r, first⟩ := least_g_return P g j hag hgout hj exited.1.1
+  have hr : r < P := first.2.1
+  have hr0 : 0 < r := by have := first.1; omega
+  have extent : r ≤ W := by omega
+  refine ⟨exited, r, first, first_return_column P g j r hag hgout guard first, ?_, ?_⟩
+  · intro i hji hir
+    exact ⟨zero_carry_corridor_cell P g j r i hag hgout guard first hji hir,
+      all_incoming_balance W P q h p g i ctx (by omega) (by omega)⟩
+  · by_cases interior : r < W
+    · exact Or.inl ⟨interior, all_incoming_balance W P q h p g r ctx hr0 interior⟩
+    · have last : r = W := by omega
+      have index : P - 1 - 0 = r := by omega
+      have hmirror : h r = h 0 := by
+        have hs := hah.2.2.2.1 0 hah.1
+        simpa only [index] using hs.symm
+      have pmirror : p r = p 0 := by
+        have hs := hap.2.2.2.1 0 hap.1
+        simpa only [index] using hs.symm
+      have gmirror : g r = g 0 := by
+        have hs := hag.2.2.2.1 0 hag.1
+        simpa only [index] using hs.symm
+      have haq := ctx.2.1
+      have qout := ctx.2.2.1
+      have qmap := ctx.2.2.2.1
+      have outer := next_column_overflow_outer q W haq.1 qout
+      rw [qmap 0 hah.1] at outer
+      exact Or.inr ⟨last, hmirror, pmirror, gmirror, by omega⟩
+
+#print axioms GuardedAlphabet
+#print axioms FirstGReturn
+#print axioms GuardedRColumn
+#print axioms ZeroCarryCorridorCell
+#print axioms FirstReturnColumn
+#print axioms AllIncomingBalance
+#print axioms guard_alphabet
+#print axioms least_g_return
+#print axioms guarded_r_column
+#print axioms zero_carry_corridor_cell
+#print axioms first_return_column
+#print axioms double_nine_corridor
+#print axioms all_incoming_balance
+#print axioms same_first_return
+end Direct196Nongrowth.TwoEntryFirstCarryReturnCore
