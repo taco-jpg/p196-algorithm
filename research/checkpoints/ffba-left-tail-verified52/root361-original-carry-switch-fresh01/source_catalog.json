@@ -1,0 +1,217 @@
+{
+  "local_predicate_refutation_modules": 0,
+  "ordered_audits": [
+    "N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance",
+    "N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound",
+    "N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget",
+    "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_eq_prefix_sum",
+    "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_interval_eq_prefix_sum",
+    "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_reverse_eq_outward_sum",
+    "N152CarrySeparation.CarrySwitchPrefixSum.symmetric_word_indexed_budget"
+  ],
+  "original_202_reentry": false,
+  "p196_impossibility_claims": 0,
+  "private_audits": 0,
+  "public_audits": 7,
+  "schema": "FFBA_ORIGINAL_CARRY_SWITCH_SOURCE_CATALOG_V1",
+  "source_entry_count": 0,
+  "sources": [
+    {
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "line": 116,
+          "literal_token": "N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance"
+          },
+          "namespace": "N152CarrySeparation.CarrySwitchBalance",
+          "qualified_name": "N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance"
+        },
+        {
+          "declaration_visibility": "public",
+          "line": 117,
+          "literal_token": "N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound"
+          },
+          "namespace": "N152CarrySeparation.CarrySwitchBalance",
+          "qualified_name": "N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound"
+        },
+        {
+          "declaration_visibility": "public",
+          "line": 118,
+          "literal_token": "N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget"
+          },
+          "namespace": "N152CarrySeparation.CarrySwitchBalance",
+          "qualified_name": "N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget"
+        }
+      ],
+      "exact_ordered_audit_names": [
+        "N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance",
+        "N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound",
+        "N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget"
+      ],
+      "expected_audit_count": 3,
+      "full_source_utf8": "import P196.N152CarrySeparation.NeutralRunInverse\n\n/-! Exact switch balance for the original decimal carry scan.\nThe coefficient list has arbitrary length. The reflected inlet in the\nsymmetric-word endpoint is the actual exit through the same left half\nand center word. No temporal frame, returning cap or orbit bound is assumed.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef changeBit (a b : Nat) : Nat := if a=b then 0 else 1\n\ndef carrySwitches : List Nat → Nat → Nat\n  | [], _ => 0\n  | x::A, c => changeBit c ((x+c)/10)+carrySwitches A ((x+c)/10)\n\nprivate theorem changeBit_symm (a b : Nat) :\n    changeBit a b=changeBit b a := by\n  by_cases h : a=b\n  · rw [h]\n  · have h' : b≠a := fun e => h e.symm\n    simp only [changeBit,if_neg h,if_neg h']\n\nprivate theorem changeBit_le_one (a b : Nat) : changeBit a b≤1 := by\n  unfold changeBit\n  split <;> omega\n\nprivate theorem single_cell_balance (x c h : Nat)\n    (hx : x≤18) (hc : c≤1) (hh : h≤1) :\n    changeBit c ((x+c)/10)+changeBit h ((x+c)/10)=\n      changeBit h ((x+h)/10)+changeBit ((x+h)/10) c := by\n  by_cases hLow : x≤8\n  · have hxc : (x+c)/10=0 := by omega\n    have hxh : (x+h)/10=0 := by omega\n    rw [hxc,hxh,changeBit_symm c 0]\n    omega\n  · by_cases hNine : x=9\n    · subst x\n      have hxc : (9+c)/10=c := by omega\n      have hxh : (9+h)/10=h := by omega\n      rw [hxc,hxh]\n      simp only [changeBit,if_pos rfl,Nat.zero_add]\n    · have hxc : (x+c)/10=1 := by omega\n      have hxh : (x+h)/10=1 := by omega\n      rw [hxc,hxh,changeBit_symm c 1]\n      omega\n\nprivate theorem carrySwitches_append (A B : List Nat) (c : Nat) :\n    carrySwitches (A++B) c=\n      carrySwitches A c+carrySwitches B (exitCarry A c) := by\n  induction A generalizing c with\n  | nil => simp only [List.nil_append,carrySwitches,exitCarry,Nat.zero_add]\n  | cons x A ih =>\n      simp only [List.cons_append,carrySwitches,exitCarry,ih,Nat.add_assoc]\n\ntheorem reverse_switch_balance (A : List Nat) (c h : Nat)\n    (hA : ∀ x∈A,x≤18) (hc : c≤1) (hh : h≤1) :\n    carrySwitches A c+changeBit (exitCarry A c) h=\n      carrySwitches A.reverse h+changeBit (exitCarry A.reverse h) c := by\n  induction A generalizing c h with\n  | nil =>\n      simp only [List.reverse_nil,carrySwitches,exitCarry,Nat.zero_add]\n      exact changeBit_symm c h\n  | cons x A ih =>\n      have hx : x≤18 := hA x (by simp)\n      have hTail : ∀ y∈A,y≤18 := fun y hy =>\n        hA y (List.mem_cons_of_mem x hy)\n      have hcNext : (x+c)/10≤1 := by omega\n      have hBack : exitCarry A.reverse h≤1 :=\n        exit_bound A.reverse h hh\n          (fun y hy => hTail y (List.mem_reverse.mp hy))\n      have hInd := ih ((x+c)/10) h hTail hcNext hh\n      have hCell := single_cell_balance x c (exitCarry A.reverse h) hx hc hBack\n      rw [List.reverse_cons,carrySwitches_append,exit_append]\n      simp only [carrySwitches,exitCarry,Nat.add_zero]\n      omega\n\ntheorem reverse_switch_bound (A : List Nat) (c h : Nat)\n    (hA : ∀ x∈A,x≤18) (hc : c≤1) (hh : h≤1) :\n    carrySwitches A.reverse h≤carrySwitches A c+1 := by\n  have hBalance := reverse_switch_balance A c h hA hc hh\n  have hEnd := changeBit_le_one (exitCarry A c) h\n  omega\n\ntheorem symmetric_word_switch_budget (A center : List Nat) (B : Nat)\n    (hA : ∀ x∈A,x≤18) (hCenter : ∀ x∈center,x≤18)\n    (hLow : carrySwitches A 0≤B) :\n    let h := exitCarry (A++center) 0\n    exitCarry (A++center++A.reverse) 0=exitCarry A.reverse h ∧\n    carrySwitches A 0+changeBit (exitCarry A 0) h=\n      carrySwitches A.reverse h+changeBit (exitCarry A.reverse h) 0 ∧\n    carrySwitches A.reverse h≤B+1 ∧\n    carrySwitches A 0+carrySwitches A.reverse h≤2*B+1 := by\n  have hWhole : ∀ x∈A++center,x≤18 := by\n    intro x hx\n    rcases List.mem_append.mp hx with hLeft|hMiddle\n    · exact hA x hLeft\n    · exact hCenter x hMiddle\n  have hh : exitCarry (A++center) 0≤1 :=\n    exit_bound (A++center) 0 (by decide) hWhole\n  have hBalance := reverse_switch_balance A 0 (exitCarry (A++center) 0)\n    hA (by decide) hh\n  have hBound := reverse_switch_bound A 0 (exitCarry (A++center) 0)\n    hA (by decide) hh\n  refine ⟨?_,hBalance,?_,?_⟩\n  · simp only [exit_append]\n  · omega\n  · omega\n\nend N152CarrySeparation.CarrySwitchBalance\n\n#print axioms N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance\n#print axioms N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound\n#print axioms N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget\n",
+      "full_topological_sequence": 1,
+      "imported_audit_source_identity": {
+        "bytes": 266,
+        "git_blob": "b45db1e155841fc14ea45e2fe3b1d6c3049bb331",
+        "sha256": "47f6ece9250f0e6852478b1537bc297c2da846256f3c400bebca0c56874f0bf4"
+      },
+      "imported_audit_source_utf8": "import P196.CarrySwitchBalance\n\n#print axioms N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance\n\n#print axioms N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound\n\n#print axioms N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget\n",
+      "imports": [
+        "P196.N152CarrySeparation.NeutralRunInverse"
+      ],
+      "literal_audit_directives": [
+        "#print axioms N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance",
+        "#print axioms N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound",
+        "#print axioms N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget"
+      ],
+      "module": "P196.CarrySwitchBalance",
+      "original_catalog_sequence": null,
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "relative_source": "P196/CarrySwitchBalance.lean",
+      "source_author": {
+        "bytes": 38213,
+        "git_blob": "cd9f3d28a363f048c7dfcdf75d73fb7b17d750b5",
+        "sha256": "f4a5f7102889d3ddac92a301a5ba71b0c8a5c103e826ab81eb7d4a4ae5ce07d4"
+      },
+      "source_full_API": {
+        "bytes": 652664,
+        "git_blob": "6dd135a57f4933c4c5297db53aa2b1f1441bf5eb",
+        "sha256": "fe11a33e4e84f34eb58c6d75a23477859a4c3ccc1917ca24e9ddf4bc7d506b88"
+      },
+      "source_identity": {
+        "bytes": 4696,
+        "git_blob": "bb90267f85a8774053fcc95531607391457a2436",
+        "sha256": "35f6e12ab0cdded11e5a594c2723db4a5dfc1ffc81129d947ee2749056df04dd"
+      },
+      "source_peer": {
+        "bytes": 15790,
+        "git_blob": "f4ce629cebeb7be23024d21767ca061c05a44bd9",
+        "sha256": "b538c05b7081e6fa0c2a2f8e80e3cb89b307bf006d194694d9713f3a28bb8fee"
+      },
+      "source_selection": "FRESH_PREVIOUSLY_UNENTERED_SOURCE",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS"
+    },
+    {
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "line": 137,
+          "literal_token": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_eq_prefix_sum",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_eq_prefix_sum"
+          },
+          "namespace": "N152CarrySeparation.CarrySwitchPrefixSum",
+          "qualified_name": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_eq_prefix_sum",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_eq_prefix_sum"
+        },
+        {
+          "declaration_visibility": "public",
+          "line": 138,
+          "literal_token": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_interval_eq_prefix_sum",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_interval_eq_prefix_sum"
+          },
+          "namespace": "N152CarrySeparation.CarrySwitchPrefixSum",
+          "qualified_name": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_interval_eq_prefix_sum",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_interval_eq_prefix_sum"
+        },
+        {
+          "declaration_visibility": "public",
+          "line": 139,
+          "literal_token": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_reverse_eq_outward_sum",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_reverse_eq_outward_sum"
+          },
+          "namespace": "N152CarrySeparation.CarrySwitchPrefixSum",
+          "qualified_name": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_reverse_eq_outward_sum",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_reverse_eq_outward_sum"
+        },
+        {
+          "declaration_visibility": "public",
+          "line": 140,
+          "literal_token": "N152CarrySeparation.CarrySwitchPrefixSum.symmetric_word_indexed_budget",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchPrefixSum.symmetric_word_indexed_budget"
+          },
+          "namespace": "N152CarrySeparation.CarrySwitchPrefixSum",
+          "qualified_name": "N152CarrySeparation.CarrySwitchPrefixSum.symmetric_word_indexed_budget",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchPrefixSum.symmetric_word_indexed_budget"
+        }
+      ],
+      "exact_ordered_audit_names": [
+        "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_eq_prefix_sum",
+        "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_interval_eq_prefix_sum",
+        "N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_reverse_eq_outward_sum",
+        "N152CarrySeparation.CarrySwitchPrefixSum.symmetric_word_indexed_budget"
+      ],
+      "expected_audit_count": 4,
+      "full_source_utf8": "import P196.CarrySwitchBalance\n\n/-!\nExact finite prefix counts for the original list carry scan.\nEvery interval keeps the carry exiting its actual preceding prefix.\nThe reflected count is reindexed in the outward folded order, including\nempty halves. The center remains explicit in the conditional budget.\nNo uniform switch bound on an orbit or temporal frame is asserted.\nSOURCE_ONLY_NOT_COMPILED.\n-/\nnamespace N152CarrySeparation.CarrySwitchPrefixSum\nopen N152CarrySeparation\nopen N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.CarrySwitchBalance\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem sum_range_reindex (n : Nat) (f : Nat → Nat) :\n    ((List.range n).map f).sum =\n      ((List.range n).map (fun i => f (n - 1 - i))).sum := by\n  have hPerm :\n      (((List.range n).map f).reverse).foldr (fun x y : Nat => x + y) 0 =\n        ((List.range n).map f).foldr (fun x y : Nat => x + y) 0 :=\n    (List.reverse_perm ((List.range n).map f)).foldr_eq'\n      (fun x _ y _ z => by omega) 0\n  have hReverse : (List.range n).reverse =\n      (List.range n).map (fun i => n - 1 - i) := by\n    simpa only [List.range_eq_range', Nat.zero_add] using\n      (List.reverse_range' (s := 0) (n := n))\n  have hSum : ((List.range n).reverse.map f).sum =\n      ((List.range n).map f).sum := by\n    simpa only [List.sum, List.map_reverse] using hPerm\n  simpa only [hReverse, List.map_map, Function.comp_def] using hSum.symm\n\n/-- The recursive switch count equals the sum of its actual prefix transitions.\nNo coefficient bound or carry-bit restriction is needed for this identity. -/\ntheorem carrySwitches_eq_prefix_sum (A : List Nat) (c : Nat) :\n    carrySwitches A c =\n      ((List.range A.length).map (fun j =>\n        changeBit (exitCarry (A.take j) c)\n          (exitCarry (A.take (j + 1)) c))).sum := by\n  induction A generalizing c with\n  | nil => rfl\n  | cons x A ih =>\n      simpa only [carrySwitches, List.length_cons, List.range_succ_eq_map,\n        List.map_cons, List.sum_cons, List.map_map, Function.comp_def,\n        List.take_zero, List.take_succ_cons, exitCarry] using\n        congrArg (fun n : Nat => changeBit c ((x + c) / 10) + n)\n          (ih ((x + c) / 10))\n\n/-- An indexed interval uses the carry after the same actual preceding prefix.\nThe length hypothesis only specifies an untruncated interval. -/\ntheorem carrySwitches_interval_eq_prefix_sum (A : List Nat)\n    (c a n : Nat) (hLength : a + n ≤ A.length) :\n    carrySwitches ((A.drop a).take n) (exitCarry (A.take a) c) =\n      ((List.range n).map (fun j =>\n        changeBit (exitCarry (A.take (a + j)) c)\n          (exitCarry (A.take (a + j + 1)) c))).sum := by\n  have hn : n ≤ (A.drop a).length := by\n    rw [List.length_drop]\n    omega\n  have hLen : ((A.drop a).take n).length = n :=\n    List.length_take_of_le hn\n  have hExit (k : Nat) :\n      exitCarry ((A.drop a).take k) (exitCarry (A.take a) c) =\n        exitCarry (A.take (a + k)) c := by\n    rw [List.take_add, exit_append]\n  rw [carrySwitches_eq_prefix_sum, hLen]\n  apply congrArg (fun xs : List Nat => xs.sum)\n  apply List.map_congr_left\n  intro j hj\n  have hjn : j < n := List.mem_range.mp hj\n  have hjle : j ≤ n := by omega\n  have hjNext : j + 1 ≤ n := by omega\n  simp only [List.take_take, Nat.min_eq_left hjle,\n    Nat.min_eq_left hjNext, hExit, Nat.add_assoc]\n\n/-- The center-out reflected scan is the outward high-track count.\nAt outward index i the compared carries have consumed length-i and\nlength-(i+1) reflected cells. The reindexing is length-1-i. -/\ntheorem carrySwitches_reverse_eq_outward_sum (A : List Nat) (h : Nat) :\n    carrySwitches A.reverse h =\n      ((List.range A.length).map (fun i =>\n        changeBit (exitCarry (A.reverse.take (A.length - i)) h)\n          (exitCarry (A.reverse.take (A.length - (i + 1))) h))).sum := by\n  rw [carrySwitches_eq_prefix_sum, List.length_reverse, sum_range_reindex]\n  apply congrArg (fun xs : List Nat => xs.sum)\n  apply List.map_congr_left\n  intro i hi\n  have hiLength : i < A.length := List.mem_range.mp hi\n  have hLow : A.length - 1 - i = A.length - (i + 1) := by omega\n  have hHigh : A.length - (i + 1) + 1 = A.length - i := by omega\n  have hSwap (x y : Nat) : changeBit x y = changeBit y x := by\n    by_cases he : x = y\n    · rw [he]\n    · have hne : y ≠ x := fun e => he e.symm\n      simp only [changeBit, if_neg he, if_neg hne]\n  simpa only [hLow, hHigh] using\n    hSwap (exitCarry (A.reverse.take (A.length - (i + 1))) h)\n      (exitCarry (A.reverse.take (A.length - i)) h)\n\n/-- The existing symmetric-word budget stated in literal indexed counts.\nThe high inlet is the exit through the same low half and center word.\nThe sum counts the two halves; it does not add internal center transitions. -/\ntheorem symmetric_word_indexed_budget (A center : List Nat) (B : Nat)\n    (hA : ∀ x ∈ A, x ≤ 18) (hCenter : ∀ x ∈ center, x ≤ 18)\n    (hLow : ((List.range A.length).map (fun j =>\n      changeBit (exitCarry (A.take j) 0)\n        (exitCarry (A.take (j + 1)) 0))).sum ≤ B) :\n    let h := exitCarry (A ++ center) 0\n    let low := ((List.range A.length).map (fun j =>\n      changeBit (exitCarry (A.take j) 0)\n        (exitCarry (A.take (j + 1)) 0))).sum\n    let high := ((List.range A.length).map (fun i =>\n      changeBit (exitCarry (A.reverse.take (A.length - i)) h)\n        (exitCarry (A.reverse.take (A.length - (i + 1))) h))).sum\n    exitCarry (A ++ center ++ A.reverse) 0 = exitCarry A.reverse h ∧\n    low + changeBit (exitCarry A 0) h =\n      high + changeBit (exitCarry A.reverse h) 0 ∧\n    high ≤ B + 1 ∧ low + high ≤ 2 * B + 1 := by\n  have hCount : carrySwitches A 0 ≤ B := by\n    rw [carrySwitches_eq_prefix_sum]\n    exact hLow\n  have hBudget := symmetric_word_switch_budget A center B hA hCenter hCount\n  have hForward := carrySwitches_eq_prefix_sum A 0\n  have hBackward := carrySwitches_reverse_eq_outward_sum A\n    (exitCarry (A ++ center) 0)\n  dsimp only at hBudget ⊢\n  rw [hForward, hBackward] at hBudget\n  exact hBudget\n\nend N152CarrySeparation.CarrySwitchPrefixSum\n\n#print axioms N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_eq_prefix_sum\n#print axioms N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_interval_eq_prefix_sum\n#print axioms N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_reverse_eq_outward_sum\n#print axioms N152CarrySeparation.CarrySwitchPrefixSum.symmetric_word_indexed_budget\n",
+      "full_topological_sequence": 2,
+      "imported_audit_source_identity": {
+        "bytes": 389,
+        "git_blob": "c33e3d8135bba5248dd5a81a1d71a53203e63316",
+        "sha256": "2e8a0c270da2d58f8a70c2f5f61faf2f5676e03a21416191e6b3e08002ddbcaf"
+      },
+      "imported_audit_source_utf8": "import P196.CarrySwitchPrefixSum\n\n#print axioms N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_eq_prefix_sum\n\n#print axioms N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_interval_eq_prefix_sum\n\n#print axioms N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_reverse_eq_outward_sum\n\n#print axioms N152CarrySeparation.CarrySwitchPrefixSum.symmetric_word_indexed_budget\n",
+      "imports": [
+        "P196.CarrySwitchBalance"
+      ],
+      "literal_audit_directives": [
+        "#print axioms N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_eq_prefix_sum",
+        "#print axioms N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_interval_eq_prefix_sum",
+        "#print axioms N152CarrySeparation.CarrySwitchPrefixSum.carrySwitches_reverse_eq_outward_sum",
+        "#print axioms N152CarrySeparation.CarrySwitchPrefixSum.symmetric_word_indexed_budget"
+      ],
+      "module": "P196.CarrySwitchPrefixSum",
+      "original_catalog_sequence": null,
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "relative_source": "P196/CarrySwitchPrefixSum.lean",
+      "source_author": {
+        "bytes": 23310,
+        "git_blob": "1e329e69b3a76f7ce9902954dcbcfe8fda5f92a1",
+        "sha256": "f5a244144acd74455480f1afdbbc132b8a73172dc2aae6bb853b5273b8527add"
+      },
+      "source_full_API": {
+        "bytes": 792530,
+        "git_blob": "7f0d9b42a8eea43b83c890d9348dde1ed8483210",
+        "sha256": "92ff21d60d3545d0c8399afd23ab0bd2048d4a969ae4f408b7d2122eb191f530"
+      },
+      "source_identity": {
+        "bytes": 6462,
+        "git_blob": "4729b437f784f237687e56204adef450caee6c32",
+        "sha256": "8c444857c89349cc131a0da9b303b5c97f6db995106ca9a96e34575b5bcd0ff0"
+      },
+      "source_peer": {
+        "bytes": 15078,
+        "git_blob": "fca28c20debb69e4c0d91f3af240af68840b28d1",
+        "sha256": "1c3fd65fdd35048c7933a7f8bf651b4088cf89d68e0bf6ea06573a6b154a7fb7"
+      },
+      "source_peer_full_API": {
+        "bytes": 818990,
+        "git_blob": "ba3a11ba5a797e1ba7a2fa08b1b8961de355a58a",
+        "sha256": "5efdc7f74d488595a158ba6eefa5094b069b7229357743200a4014d0d5db2511"
+      },
+      "source_selection": "FRESH_PREVIOUSLY_UNENTERED_SOURCE",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS"
+    }
+  ],
+  "status": "SOURCE_ONLY_REVIEW_REQUIRED_NOT_AUTHORIZED_FOR_EXECUTION",
+  "target_count": 2
+}
