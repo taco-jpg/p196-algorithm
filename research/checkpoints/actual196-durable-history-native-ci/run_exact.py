@@ -398,7 +398,7 @@ def _transport_plan():
         plan = _transport_json(data)
         assert plan["schema"] == "p196-existing-accepted-input-transports-v1"
         assert plan["accepted_provider_builds"] == plan["accepted_provider_replays"] == 0
-        assert plan["maximum_restored_raw_bytes"] <= 185 * 1024**2
+        assert plan["maximum_restored_raw_bytes"] <= 176 * 1024**2
         assert len(plan["raw_files"]) <= 400
         roles = {}
         for provider in MANIFEST["providers"]:
