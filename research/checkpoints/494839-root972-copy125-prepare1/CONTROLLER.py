@@ -18,10 +18,10 @@ import zlib
 REPOSITORY="taco-jpg/p196-algorithm"
 PACKET="research/checkpoints/494839-root972-copy125-prepare1"
 WORKFLOW=".github/workflows/research-root972-copy125-prepare1-once.yml"
-PLAN_STATUS="DISABLED_PENDING_ROOT_FREEZE"
+PLAN_STATUS="ROOT_FROZEN_COPY125_PREPARATION"
 PLAN_PIN={"git_blob":"3f6d7e84cd85b293b7d10b8f5d24884271b1237c","bytes":39357,"sha256":"2792c44d4efc5dced40e8f805075f75635026f3add3dd634d5395d93dd462b6d"}
 WORKER_PIN={"git_blob":"cb87275354cbe02a7659017c45d2dcf0716c10a8","bytes":6938,"sha256":"b9a94d516069fde06a46f9e0c0261831b568b99e544a4e31a65750c5b488a800"}
-AUTHORITY_PIN={"git_blob":"6bfa3b21a5a3bc63cf3c6eee4bf64b05bcb80d12","bytes":3585,"sha256":"af3071a837cc0b32cbfa7227233e2d937fe594413ac4f66fe0c781cbfa5349e1"}
+AUTHORITY_PIN={"bytes":3587,"sha256":"778925c5f64fc6690008696754e09ee7bd3780877629b933e6a9fa0429341793","git_blob":"735638e0890ea0ed8c2f448ad7150362ef73a0bc"}
 POLICY={"python_workers":3,"concurrent_workers":1,"wall_seconds_per_worker":300,"cpu_seconds_per_worker":300,"memory_bytes":6442450944,"output_file_bytes":33554432,"automatic_retry":False,"source_compiler_calls":0,"provider_compiler_calls":0,"checker_calls":0,"full_prepare":True,"copy_125_objects":True,"target_activation":False,"ready_claim":"ONLY_AFTER_ACTUAL_UNCHANGED_PREPARE","canonical_pool_admission":False}
 COPY_PLAN_PIN={"git_blob":"c5a2b64da1fd54a55677811fac4223d57c7f83f7","bytes":6453,"sha256":"aa7545b80d71e864403443196f70b08cb93e1c1c52fe4e5d562faa6bcc3773a0"}
 PREPARE_WORKER_PIN={"git_blob":"56c65f54d7a583d75a9d6bbe6f52bcc0a225a065","bytes":8316,"sha256":"190075655b880108cee667f246e9d5449cf590e34e519b319bc061c4396a7dab"}
