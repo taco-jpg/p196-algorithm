@@ -383,11 +383,24 @@ def do_derive(repo, controls, plan, evidence, libraries):
         record["proof"] = evidence.json(prefix + "proof.json", proof)
         return record
 
+    def read_prior_addition(blob):
+        # The retained fourteen bodies cover the original inspection only.
+        # Core calls this after selecting an exact original new_files row.
+        if blob in prior_bodies:
+            return prior_bodies[blob]
+        need(isinstance(blob, str) and re.fullmatch(r"[0-9a-f]{40}", blob),
+             "Exact predecessor addition selector")
+        body = git(repo, ["cat-file", "blob", blob])
+        need(type(body) is bytes and len(body) <= MAX_BLOB
+             and identity(body)["git_blob"] == blob,
+             "Exact whole predecessor addition Git object")
+        return body
+
     result = C.derive(
         raw, baseline, inspected, current, context, fixtures["stale_rows"],
         fixtures["baseline_observations"], fixtures["relocations"]["relocations"], extensions,
         original_reader(repo, baseline), lambda name: read(safe(repo, name))[0],
-        prior_bodies.__getitem__, B, L, P, A, emit)
+        read_prior_addition, B, L, P, A, emit)
     after = result.pop("map")
     evidence.write("after-map.json", after)
     evidence.large_json("map-forward-inverse.json", result.pop("map_evidence"))

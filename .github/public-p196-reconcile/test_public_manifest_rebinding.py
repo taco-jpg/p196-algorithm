@@ -1002,5 +1002,184 @@ class ReviewedBaselineRelocationTests(unittest.TestCase):
                         run(f)
 
 
+
+class ExtensionPriorAdditionCliTests(unittest.TestCase):
+    """Actual do_derive plumbing; Lean source strings are never executed."""
+    SOURCE_PATH = "lean/P196/Boundaries/Seam228/ClosingPrefix856TwelveEdges/Scalars.lean"
+    PRIOR_BLOB = "6851b005884934ffde01ee5fe33cd9c1d48c751e"
+    AFTER_BLOB = "5b17339740522845ecddc89794a175658e692fd6"
+    PRIOR = "import Lean.Elab.Tactic.Omega\n\nnamespace N228ClosingPrefix856TwelveEdges.Finite\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem head67_seven_checked : ∀ a : Fin 19, ∀ k : Fin 2,\n    (a.val+k.val)/10=1 →\n    (a.val+1)%10+(a.val+k.val)%10=7 → a.val=13 := by\n  decide +kernel\n\ntheorem head67_seven (a k : Nat) (ha : a≤18) (hk : k≤1)\n    (hg : (a+k)/10=1)\n    (hx : (a+1)%10+(a+k)%10=7) : a=13 :=\n  head67_seven_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hg hx\n\nprivate theorem head66_thirteen_checked : ∀ a : Fin 19, ∀ k : Fin 2,\n    (a.val+1)%10+(7+(a.val+k.val)/10)=13 → a.val=5 ∨ a.val=14 := by\n  decide +kernel\n\ntheorem head66_thirteen (a k : Nat) (ha : a≤18) (hk : k≤1)\n    (hx : (a+1)%10+(7+(a+k)/10)=13) : a=5 ∨ a=14 :=\n  head66_thirteen_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hx\n\nprivate theorem head65_fourteen_checked : ∀ a : Fin 19, ∀ k : Fin 2,\n    (a.val+k.val)/10=1 →\n    a.val%10+(a.val+k.val)%10=14 → a.val=17 := by\n  decide +kernel\n\ntheorem head65_fourteen (a k : Nat) (ha : a≤18) (hk : k≤1)\n    (hg : (a+k)/10=1)\n    (hx : a%10+(a+k)%10=14) : a=17 :=\n  head65_fourteen_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hg hx\n\nprivate theorem head65_five_checked : ∀ a : Fin 19, ∀ k : Fin 2,\n    (a.val+k.val)/10=1 →\n    a.val%10+(a.val+k.val)%10=5 → a.val=12 ∧ k.val=1 := by\n  decide +kernel\n\ntheorem head65_five (a k : Nat) (ha : a≤18) (hk : k≤1)\n    (hg : (a+k)/10=1)\n    (hx : a%10+(a+k)%10=5) : a=12 ∧ k=1 :=\n  head65_five_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hg hx\n\nprivate theorem head64_twelve_checked : ∀ a : Fin 19, ∀ k : Fin 2,\n    a.val%10+(3+(a.val+k.val)/10)=12 →\n    (a.val=9 ∧ k.val=0) ∨ a.val=18 := by\n  decide +kernel\n\ntheorem head64_twelve (a k : Nat) (ha : a≤18) (hk : k≤1)\n    (hx : a%10+(3+(a+k)/10)=12) :\n    (a=9 ∧ k=0) ∨ a=18 :=\n  head64_twelve_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hx\n\n#print axioms head67_seven\n#print axioms head66_thirteen\n#print axioms head65_fourteen\n#print axioms head65_five\n#print axioms head64_twelve\nend N228ClosingPrefix856TwelveEdges.Finite\n".encode("utf-8")
+    AFTER = "import Lean.Elab.Tactic.Omega\n\nnamespace N228ClosingPrefix856TwelveEdges.Finite\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nprivate theorem head67_seven_checked : ∀ a : Fin 19, ∀ k : Fin 2,\n    (a.val+k.val)/10=1 →\n    (a.val+1)%10+(a.val+k.val)%10=7 → a.val=13 := by\n  decide +kernel\n\ntheorem head67_seven (a k : Nat) :\n    (ha : a≤18) →\n    (hk : k≤1) →\n    (hg : (a+k)/10=1) →\n    (hx : (a+1)%10+(a+k)%10=7) →\n    (a=13) := fun _ha hk hg hx =>\n  head67_seven_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hg hx\n\nprivate theorem head66_thirteen_checked : ∀ a : Fin 19, ∀ k : Fin 2,\n    (a.val+1)%10+(7+(a.val+k.val)/10)=13 → a.val=5 ∨ a.val=14 := by\n  decide +kernel\n\ntheorem head66_thirteen (a k : Nat) (ha : a≤18) (hk : k≤1)\n    (hx : (a+1)%10+(7+(a+k)/10)=13) : a=5 ∨ a=14 :=\n  head66_thirteen_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hx\n\nprivate theorem head65_fourteen_checked : ∀ a : Fin 19, ∀ k : Fin 2,\n    (a.val+k.val)/10=1 →\n    a.val%10+(a.val+k.val)%10=14 → a.val=17 := by\n  decide +kernel\n\ntheorem head65_fourteen (a k : Nat) :\n    (ha : a≤18) →\n    (hk : k≤1) →\n    (hg : (a+k)/10=1) →\n    (hx : a%10+(a+k)%10=14) →\n    (a=17) := fun _ha hk hg hx =>\n  head65_fourteen_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hg hx\n\nprivate theorem head65_five_checked : ∀ a : Fin 19, ∀ k : Fin 2,\n    (a.val+k.val)/10=1 →\n    a.val%10+(a.val+k.val)%10=5 → a.val=12 ∧ k.val=1 := by\n  decide +kernel\n\ntheorem head65_five (a k : Nat) :\n    (ha : a≤18) →\n    (hk : k≤1) →\n    (hg : (a+k)/10=1) →\n    (hx : a%10+(a+k)%10=5) →\n    (a=12 ∧ k=1) := fun _ha hk hg hx =>\n  head65_five_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hg hx\n\nprivate theorem head64_twelve_checked : ∀ a : Fin 19, ∀ k : Fin 2,\n    a.val%10+(3+(a.val+k.val)/10)=12 →\n    (a.val=9 ∧ k.val=0) ∨ a.val=18 := by\n  decide +kernel\n\ntheorem head64_twelve (a k : Nat) (ha : a≤18) (hk : k≤1)\n    (hx : a%10+(3+(a+k)/10)=12) :\n    (a=9 ∧ k=0) ∨ a=18 :=\n  head64_twelve_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hx\n\n#print axioms head67_seven\n#print axioms head66_thirteen\n#print axioms head65_fourteen\n#print axioms head65_five\n#print axioms head64_twelve\nend N228ClosingPrefix856TwelveEdges.Finite\n".encode("utf-8")
+
+    def exercise_cli(self, fault=None):
+        self.assertEqual(L.ident(self.PRIOR)["git_blob"], self.PRIOR_BLOB)
+        self.assertEqual(L.ident(self.AFTER)["git_blob"], self.AFTER_BLOB)
+        f = fixture()
+        f["document"]["new_files"].append({
+            "path": self.SOURCE_PATH, "blob": self.PRIOR_BLOB,
+            "mode": "100644", "bytes": len(self.PRIOR),
+            "sha256": L.ident(self.PRIOR)["sha256"],
+            "reason": "Previously declared source; later exact selected extension."})
+        f["bodies"][self.SOURCE_PATH] = self.PRIOR
+        refresh(f)
+        before = copy.deepcopy(f["inspected"][self.SOURCE_PATH])
+        f["bodies"][self.SOURCE_PATH] = self.AFTER
+        f["current"][self.SOURCE_PATH] = tuple_for(self.AFTER)
+        operation = {"operation": "M", "path": self.SOURCE_PATH,
+                     "before": before, "after": tuple_for(self.AFTER)}
+        if fault == "wrong-extension-preimage":
+            operation["before"]["git_blob"] = "e" * 40
+        f["extensions"] = [{"source_commit": INSPECTED, "target_commit": NEXT,
+                            "operations": [operation]}]
+        f["context"]["target_commit"] = NEXT
+        retained = dict(f["prior_additions"])
+        for index in range(13):
+            raw = ("retained inspection fixture %02d\n" % index).encode()
+            retained[L.ident(raw)["git_blob"]] = raw
+        self.assertEqual(len(retained), 14)
+        self.assertNotIn(self.PRIOR_BLOB, retained)
+        self.assertFalse(any(r["current_path"] == self.SOURCE_PATH for r in f["diagnostics"]))
+        baseline_selector = {"commit": C.BASE_COMMIT, "tree": "1" * 40}
+        inspected_selector = {"commit": INSPECTED, "tree": "2" * 40}
+        target_selector = {"commit": NEXT, "tree": "3" * 40}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            repo, controls = root / "repo", root / "controls"
+            repo.mkdir()
+            controls.mkdir()
+            for name, raw in {**f["bodies"], C.MAP_PATH: f["raw"]}.items():
+                path = repo / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(raw)
+                path.chmod(0o644)
+
+            def save(name, value):
+                raw = CLI.encode(value)
+                path = controls / name
+                path.write_bytes(raw)
+                path.chmod(0o644)
+                return {"file": name, "identity": CLI.identity(raw), "mode": "100644"}
+
+            observations = [
+                {**row, "baseline": copy.deepcopy(f["baseline"][row["old_path"]]),
+                 "actual": copy.deepcopy(f["inspected"].get(row["current_path"]))}
+                for row in f["baseline_anomalies"]]
+            fixtures = {
+                "stale_rows": save("stale.json", f["diagnostics"]),
+                "baseline_observations": save("baseline.json", observations),
+                "relocations": save("relocations.json", {
+                    "baseline": baseline_selector, "inspected_target": inspected_selector,
+                    "relocations": f["relocations"]}),
+                "prior_additions": save("prior.json", {
+                    "map_before": f["context"]["map_before"],
+                    "sources": [{"identity": L.ident(raw), "complete_utf8": raw.decode()}
+                                for raw in retained.values()]})}
+            extension = save("extension.json", {
+                "schema": CLI.SCHEMA + ".extension",
+                "selection_status": "ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION",
+                "physical_adoption": {"fixture_only": True},
+                "source": inspected_selector, "target": target_selector,
+                "operations": [operation]})
+            plan = {
+                "baseline": baseline_selector, "inspected": inspected_selector,
+                "target": target_selector, "baseline_files": len(f["baseline"]),
+                "inspected_files": len(f["inspected"]), "fixtures": fixtures,
+                "context": f["context"], "extensions": [extension]}
+            objects = {L.ident(raw)["git_blob"]: raw for raw in f["originals"].values()}
+            objects[self.PRIOR_BLOB] = self.PRIOR
+            calls = []
+
+            def local_git(selected_repo, argv, maximum=CLI.MAX_BLOB):
+                self.assertEqual(selected_repo, repo)
+                calls.append(list(argv))
+                if argv == ["status", "--porcelain=v1", "-z", "--untracked-files=all"]:
+                    return b""
+                self.assertEqual(argv[:2], ["cat-file", "blob"])
+                self.assertEqual(len(argv), 3)
+                self.assertEqual(maximum, CLI.MAX_BLOB)
+                self.assertIn(argv[2], objects)
+                if argv[2] == self.PRIOR_BLOB:
+                    if fault == "missing-local-object":
+                        raise ValueError("Fixture selected local predecessor object unavailable")
+                    if fault == "wrong-local-bytes":
+                        return b"wrong predecessor bytes\n"
+                return objects[argv[2]]
+
+            def selected_tree(selected_repo, selected, evidence, label):
+                self.assertEqual(selected_repo, repo)
+                self.assertEqual(selected, plan[label if label != "target" else "target"])
+                return copy.deepcopy(f[{"baseline": "baseline", "inspected": "inspected",
+                                        "target": "current"}[label]])
+
+            def selected_commit(selected_repo, selected):
+                self.assertEqual(selected_repo, repo)
+                self.assertIn(selected, (inspected_selector, target_selector))
+
+            evidence = CLI.Evidence(root / "evidence", repo)
+            error, outcome = None, None
+            with patch.object(CLI, "git", side_effect=local_git), \
+                    patch.object(CLI, "tree", side_effect=selected_tree), \
+                    patch.object(CLI, "commit", side_effect=selected_commit), \
+                    patch.object(subprocess, "run", side_effect=AssertionError("No process execution")):
+                try:
+                    outcome = CLI.do_derive(repo, controls, plan, evidence,
+                                            (C, G, B, L, P, A, {}))
+                except Exception as caught:
+                    error = caught
+            actual = (repo / C.MAP_PATH).read_bytes()
+            proof_path = evidence.root / "map-forward-inverse.json"
+            restored = inverse(actual, json.loads(proof_path.read_bytes())) if proof_path.exists() else None
+            current_row = (next(row for row in json.loads(actual)["new_files"]
+                                if row["path"] == self.SOURCE_PATH))
+            return {
+                "outcome": outcome, "error": error, "calls": calls,
+                "before": f["raw"], "actual": actual, "restored": restored,
+                "row": current_row, "retained_reference_blob": next(iter(f["prior_additions"])),
+                "validator_written": (evidence.root / "public-validator.json").exists(),
+                "after_map_written": (evidence.root / "after-map.json").exists(),
+                "current_source": (repo / self.SOURCE_PATH).read_bytes(),
+            }
+
+    def test75_cli_loads_extension_modified_original_addition_outside_fourteen(self):
+        result = self.exercise_cli()
+        self.assertIsNone(result["error"], repr(result["error"]))
+        self.assertTrue(result["outcome"]["map_written"])
+        self.assertTrue(result["outcome"]["public_validator"]["passed"])
+        self.assertEqual(result["row"]["blob"], self.AFTER_BLOB)
+        self.assertEqual(result["restored"], result["before"])
+        self.assertEqual(result["current_source"], self.AFTER)
+        self.assertEqual(result["calls"].count(["cat-file", "blob", self.PRIOR_BLOB]), 1)
+        self.assertNotIn(["cat-file", "blob", result["retained_reference_blob"]], result["calls"])
+
+    def test76_cli_refuses_wrong_local_prior_bytes_before_map_installation(self):
+        result = self.exercise_cli("wrong-local-bytes")
+        self.assertIsInstance(result["error"], ValueError)
+        self.assertRegex(str(result["error"]), "Exact whole predecessor addition Git object")
+        self.assertEqual(result["actual"], result["before"])
+        self.assertFalse(result["validator_written"])
+        self.assertFalse(result["after_map_written"])
+        self.assertEqual(result["current_source"], self.AFTER)
+        self.assertEqual(result["calls"].count(["cat-file", "blob", self.PRIOR_BLOB]), 1)
+
+    def test77_cli_does_not_substitute_current_bytes_for_a_missing_prior_object(self):
+        result = self.exercise_cli("missing-local-object")
+        self.assertIsInstance(result["error"], ValueError)
+        self.assertRegex(str(result["error"]), "selected local predecessor object unavailable")
+        self.assertEqual(result["actual"], result["before"])
+        self.assertFalse(result["validator_written"])
+        self.assertFalse(result["after_map_written"])
+        self.assertEqual(result["current_source"], self.AFTER)
+        self.assertEqual(result["calls"].count(["cat-file", "blob", self.PRIOR_BLOB]), 1)
+
+    def test78_cli_requires_the_exact_extension_before_requesting_a_later_prior(self):
+        result = self.exercise_cli("wrong-extension-preimage")
+        self.assertIsInstance(result["error"], ValueError)
+        self.assertRegex(str(result["error"]), "Extension modification preimage")
+        self.assertEqual(result["actual"], result["before"])
+        self.assertFalse(result["validator_written"])
+        self.assertFalse(result["after_map_written"])
+        self.assertNotIn(["cat-file", "blob", self.PRIOR_BLOB], result["calls"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
