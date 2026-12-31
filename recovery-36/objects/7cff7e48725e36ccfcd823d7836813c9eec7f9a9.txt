@@ -1,0 +1,29 @@
+return function(H,priorRaw,operationsRaw,mappingRaw){
+"use strict";
+const before=JSON.parse(priorRaw),out=JSON.parse(priorRaw),O=JSON.parse(operationsRaw),M=JSON.parse(mappingRaw),ops=new Map(),aliases=new Map(),changes=[];
+for(const o of O.operations){if(ops.has(o.content_index))throw Error("UNIQUE_NEW_OWNER");ops.set(o.content_index,o);}
+for(const m of M.rows){const k=JSON.stringify(m.tuple);if(aliases.has(k))throw Error("UNIQUE_ALIAS_OWNER");aliases.set(k,m);}
+if(ops.size!==2042||aliases.size!==211||out.contents.length!==2577||out.versions.length!==4409)throw Error("FIXED_DOMAIN");
+for(const c of out.contents){
+ const old={canonical_path:c.canonical_path,logical_subject_path:c.logical_subject_path};
+ if(c.preservation==="new_literal_content"){
+  const o=ops.get(c.index);if(!o||JSON.stringify(c.tuple)!==JSON.stringify([o.mode,o.type,o.sha,o.bytes])||JSON.stringify(c.original_version_indices)!==JSON.stringify(o.original_version_indices))throw Error("EXACT_NEW_TUPLE");
+  c.canonical_path=o.path;c.logical_subject_path=o.path;
+ }else if(c.preservation==="pending_parent_exact_alias"){
+  const m=aliases.get(JSON.stringify(c.tuple));if(!m||c.canonical_path!==m.before)throw Error("EXACT_PREDECESSOR_ALIAS");
+  c.canonical_path=m.after;
+ }else if(c.preservation!=="existing_exact_alias")throw Error("PRESERVATION_KIND");
+ if(old.canonical_path!==c.canonical_path||old.logical_subject_path!==c.logical_subject_path)changes.push({content_index:c.index,before:old,after:{canonical_path:c.canonical_path,logical_subject_path:c.logical_subject_path}});
+}
+const by=new Map(out.contents.map(c=>[c.index,c]));
+for(const v of out.versions){const c=by.get(v.content_index);if(!c||JSON.stringify(v.tuple)!==JSON.stringify(c.tuple)||!c.original_version_indices.includes(v.original_index))throw Error("EXACT_VERSION_CONTENT");v.canonical_path=c.canonical_path;v.logical_subject_path=c.logical_subject_path;}
+out.normalized_path_correspondence={prior_routing:H.pin(priorRaw),new_original_operations:H.pin(operationsRaw),preceding_normalized_aliases:H.pin(mappingRaw),source_bytes_changed:false,actual_parent:null,qualification:"The 2042 normalized original paths are physically materialized separately. The 211 predecessor aliases require complete membership in the final normalized parent. All 324 existing aliases remain literal."};
+const raw=JSON.stringify(out,null,2)+"\n",inverse=JSON.parse(raw);delete inverse.normalized_path_correspondence;
+for(const x of changes){const c=inverse.contents[x.content_index];if(JSON.stringify({canonical_path:c.canonical_path,logical_subject_path:c.logical_subject_path})!==JSON.stringify(x.after))throw Error("EXACT_INVERSE_INPUT");Object.assign(c,x.before);}
+const originalBy=new Map(inverse.contents.map(c=>[c.index,c]));
+for(const v of inverse.versions){const c=originalBy.get(v.content_index);v.canonical_path=c.canonical_path;v.logical_subject_path=c.logical_subject_path;}
+if(JSON.stringify(inverse,null,2)+"\n"!==priorRaw)throw Error("WHOLE_BYTE_INVERSE");
+const paths=out.contents.filter(c=>c.preservation==="new_literal_content").map(c=>c.canonical_path);
+if(new Set(paths).size!==2042||paths.some(p=>/(?:^|\/)\.?[^/]*(?:agent[-_]?\d+|root[-_]?\d+)[^/]*(?:\/|$)/i.test(p)))throw Error("NEW_PATH_COLLISION_OR_ACTOR_TOKEN");
+return{routing:raw,proof:{schema:"p196.fixed-intake.exact-path-normalization.v1",prior:H.pin(priorRaw),current:H.pin(raw),operations:H.pin(operationsRaw),mapping:H.pin(mappingRaw),changes,counts:{changed_contents:changes.length,own_original_paths:2042,existing_aliases:324,preceding_aliases:211,original_versions:4409},whole_byte_inverse:true,original_tuples_literal:true,actual_parent:null,ref_update:false}};
+};
