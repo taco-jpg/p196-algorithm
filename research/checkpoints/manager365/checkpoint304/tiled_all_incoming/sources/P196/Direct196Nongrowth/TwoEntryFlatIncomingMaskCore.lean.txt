@@ -1,0 +1,113 @@
+import P196.Foundation
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Current Foundation-only formalization of the physical nongrowing
+carry-mask equations. The historical OddFlatMaskReduced source was
+read as mathematical prior work; it is not imported or treated as an
+accepted provider because its original dependency custody is missing.
+All bits below are the actual carries of the same complete source.
+-/
+namespace Direct196Nongrowth.TwoEntryFlatIncomingMaskCore
+open Lychrel196 DecimalDigits FoldedDecimal
+set_option autoImplicit false
+set_option Elab.async false
+
+def incomingReset (x : Nat → Nat) (L i : Nat) : Nat :=
+  (carry x (i + 1) + carry x (L - i)) % 2
+
+theorem local_mask_relations
+    (z x a b c d : Nat)
+    (hz : z ≤ 18) (hx : x ≤ 18)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (hd : d ≤ 1)
+    (forward : b = (x + a) / 10)
+    (reflected : d = (x + c) / 10)
+    (balance : z + 10 * (b + d) = 2 * x + a + c) :
+    c = (a + z) % 2 ∧
+    d = (b + (b + d) % 2) % 2 ∧
+    ((b + d) % 2 = 1 → z = 9 ∧ a = b) ∧
+    (z = 0 → a ≤ b) ∧
+    (z = 18 → b ≤ a) := by
+  by_cases low : x ≤ 8
+  · have b0 : b = 0 := by omega
+    have d0 : d = 0 := by omega
+    subst b
+    subst d
+    omega
+  · by_cases middle : x = 9
+    · subst x
+      omega
+    · have high : 10 ≤ x := by omega
+      have b1 : b = 1 := by omega
+      have d1 : d = 1 := by omega
+      subst b
+      subst d
+      omega
+
+theorem physical_mask_cell
+    (x y : Nat → Nat) (L i : Nat)
+    (hx : Admissible L x)
+    (flat : carry x L = 0)
+    (map : ∀ j, j < L → nextColumns x L j = y j)
+    (target : y i ≤ 18) (inside : i < L) :
+    carry x (L - 1 - i) = (carry x i + y i) % 2 ∧
+    carry x (L - i) =
+      (carry x (i + 1) + incomingReset x L i) % 2 ∧
+    (incomingReset x L i = 1 → y i = 9 ∧ carry x i = carry x (i + 1)) ∧
+    (y i = 0 → carry x i ≤ carry x (i + 1)) ∧
+    (y i = 18 → carry x (i + 1) ≤ carry x i) := by
+  have bound := carry_bounded x L hx.2.2.1
+  have equations := folded_carry_transition x L i inside hx.2.2.2.1
+  have balance := next_column_no_overflow x L i inside hx.2.2.2.1 flat
+  rw [map i inside] at balance
+  exact local_mask_relations (y i) (x i)
+    (carry x i) (carry x (i + 1))
+    (carry x (L - 1 - i)) (carry x (L - i))
+    target (hx.2.2.1 i inside)
+    (bound i (by omega)) (bound (i + 1) (by omega))
+    (bound (L - 1 - i) (by omega)) (bound (L - i) (by omega))
+    equations.1 equations.2 balance
+
+theorem physical_mask_recurrence
+    (x y : Nat → Nat) (L i : Nat)
+    (hx : Admissible L x) (hy : ∀ j, j < L → y j ≤ 18)
+    (flat : carry x L = 0)
+    (map : ∀ j, j < L → nextColumns x L j = y j)
+    (room : i + 2 ≤ L) :
+    carry x (i + 2) =
+      (carry x i + y i + incomingReset x L (i + 1)) % 2 := by
+  have first := physical_mask_cell x y L i hx flat map
+    (hy i (by omega)) (by omega)
+  have second := physical_mask_cell x y L (i + 1) hx flat map
+    (hy (i + 1) (by omega)) (by omega)
+  have bit := carry_bounded x L hx.2.2.1 (i + 2) room
+  have resetBit : incomingReset x L (i + 1) ≤ 1 := by
+    unfold incomingReset
+    omega
+  have port := second.2.1
+  rw [show L - (i + 1) = L - 1 - i by omega,
+    show i + 1 + 1 = i + 2 by omega] at port
+  have input := first.1
+  omega
+
+theorem physical_mask_reflection
+    (x : Nat → Nat) (L i : Nat) (inside : i < L) :
+    incomingReset x L i = incomingReset x L (L - 1 - i) := by
+  unfold incomingReset
+  rw [show L - 1 - i + 1 = L - i by omega,
+    show L - (L - 1 - i) = i + 1 by omega]
+  omega
+
+theorem physical_mask_center
+    (x : Nat → Nat) (m : Nat) :
+    incomingReset x (2 * m + 1) m = 0 := by
+  unfold incomingReset
+  rw [show 2 * m + 1 - m = m + 1 by omega]
+  omega
+
+#print axioms local_mask_relations
+#print axioms physical_mask_cell
+#print axioms physical_mask_recurrence
+#print axioms physical_mask_reflection
+#print axioms physical_mask_center
+end Direct196Nongrowth.TwoEntryFlatIncomingMaskCore

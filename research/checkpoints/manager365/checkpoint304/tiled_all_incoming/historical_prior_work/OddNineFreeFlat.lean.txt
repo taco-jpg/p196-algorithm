@@ -1,0 +1,216 @@
+import DoubleFlatParity
+namespace Fusion196.OddNineFreeFlat
+open DecimalDigits FoldedDecimal
+open Fusion196.DoubleFlatParity
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 3000000
+
+theorem bit (y:Nat→Nat)(i:Nat):parityCarry y i≤1:=by
+  cases i with
+  | zero=>simp [parityCarry]
+  | succ i=>cases i with
+    | zero=>simp [parityCarry]
+    | succ i=>simp [parityCarry];omega
+
+theorem odd_mirror (y:Nat→Nat)(k:Nat)(ha:Admissible (2*k+1) y):
+    ∀ i,i≤2*k+2→parityCarry y i=parityCarry y (2*k+2-i):=by
+  let c:=parityCarry y
+  have hcent:y k%2=0:=ha.2.2.2.2 k (by omega) (by omega)
+  have hm:∀ d,d≤k+1→c (k+1-d)=c (k+1+d):=by
+    intro d
+    induction d using Nat.strongRecOn with
+    | ind d ih=>
+      intro hd
+      rcases d with _|_|d
+      · simp
+      · change c k=c (k+2)
+        rw [show c (k+2)=(c k+y k)%2 by rfl]
+        have hb:=bit y k
+        change c k≤1 at hb
+        omega
+      · have hPrev:=ih d (by omega) (by omega)
+        let a:=k+1-(d+2)
+        have hA:a+2=k+1-d:=by dsimp [a];omega
+        have hR:k+1+d=2*k-a:=by dsimp [a];omega
+        have hSym:=ha.2.2.2.1 a (by dsimp [a];omega)
+        rw [show 2*k+1-1-a=k+1+d by dsimp [a];omega] at hSym
+        have hh1:c (a+2)=(c a+y a)%2:=rfl
+        have hh2:c ((k+1+d)+2)=(c (k+1+d)+y (k+1+d))%2:=rfl
+        rw [hA,hPrev] at hh1
+        rw [←hSym] at hh2
+        have haB:=bit y a
+        have hrB:=bit y (k+1+d)
+        change c a≤1 at haB
+        change c (k+1+d)≤1 at hrB
+        change c a=c (k+1+(d+2))
+        rw [show k+1+(d+2)=(k+1+d)+2 by omega,hh2]
+        omega
+  intro i hi
+  change c i=c (2*k+2-i)
+  by_cases hh:i≤k+1
+  · have h:=hm (k+1-i) (by omega)
+    rwa [show k+1-(k+1-i)=i by omega,show k+1+(k+1-i)=2*k+2-i by omega] at h
+  · have h:=hm (i-(k+1)) (by omega)
+    rw [show k+1-(i-(k+1))=2*k+2-i by omega,show k+1+(i-(k+1))=i by omega] at h
+    exact h.symm
+
+/-- Only extremal columns of an otherwise nine-free target can
+block the deterministic local inverse at its actual parity bits. -/
+def ExtremesOK (y:Nat→Nat)(L:Nat):Prop:=
+  ∀ i,i<L→(y i=0→parityCarry y i≤parityCarry y (i+1)) ∧
+    (y i=18→parityCarry y (i+1)≤parityCarry y i)
+
+theorem local_inverse (y a h:Nat)(hy:y≤18)(ha:a≤1)(hh:h≤1)
+    (h0:y=0→a≤h)(h18:y=18→h≤a):
+    let b:=(a+y)%2
+    let q:=(y+20*h-a-b)/2
+    2*q+a+b=y+20*h ∧ q≤18 ∧ (q+a)/10=h ∧ (q+b)/10=h:=by
+  dsimp only
+  omega
+
+theorem odd_ninefree_inverse_iff (y:Nat→Nat)(k:Nat)
+    (ha:Admissible (2*k+1) y)(hn:∀ i,i<2*k+1→y i≠9):
+    (∃ q,Admissible (2*k+1) q∧carry q (2*k+1)=0∧
+          ∀ i,i<2*k+1→nextColumns q (2*k+1) i=y i)↔
+    2≤y 0∧sourceParity y k=0∧ExtremesOK y (2*k+1):=by
+  let L:=2*k+1
+  let c:=parityCarry y
+  have hMir:=odd_mirror y k ha
+  have hb:∀ i,c i≤1:=bit y
+  have hm:∀ i,i<L→c (L-1-i)=c (i+2):=by
+    intro i hi
+    have h:=hMir (L-1-i) (by dsimp [L];omega)
+    change c (L-1-i)=c (2*k+2-(L-1-i)) at h
+    rwa [show 2*k+2-(L-1-i)=i+2 by dsimp [L];omega] at h
+  have hOut:∀ i,i<L→c (L-i)=c (i+1):=by
+    intro i hi
+    have h:=hMir (L-i) (by dsimp [L];omega)
+    change c (L-i)=c (2*k+2-(L-i)) at h
+    rwa [show 2*k+2-(L-i)=i+1 by dsimp [L];omega] at h
+  have hLast:c L=0:=by
+    have h:=hMir L (by dsimp [L];omega)
+    change c L=c (2*k+2-L) at h
+    rw [show 2*k+2-L=1 by dsimp [L];omega] at h
+    exact h
+  constructor
+  · rintro ⟨q,hq,hf,he⟩
+    have hC:=parity_carry_exact q y L hq hf he hn
+    have hParity:=source_parity_exact q y L k hq hf he hn (by dsimp [L];omega)
+    have hCent:=hq.2.2.2.2 k (by change k<2*k+1;omega) (by change k=2*k+1-1-k;omega)
+    refine ⟨?_,by omega,?_⟩
+    · have h:=inverse_coeff_exact q y L 0 hq hf he hn (by dsimp [L];omega)
+      unfold inverseCoeff at h
+      rw [show parityCarry y 0=0 by rfl,show parityCarry y (0+1)=0 by rfl] at h
+      have hh:=hq.2.1
+      omega
+    · intro i hi
+      have h:=P196.FlatCarryMaskInverse.flat_balance q L i hq hf hi
+      rw [he i hi,hC i (by omega),hC (L-1-i) (by omega),hC (i+1) (by omega),hC (L-i) (by omega)] at h
+      change y i+10*(c (i+1)+c (L-i))=2*q i+c i+c (L-1-i) at h
+      rw [hm i hi,hOut i hi] at h
+      have hr:c (i+2)=(c i+y i)%2:=rfl
+      have hb0:=hb i
+      have hb1:=hb (i+1)
+      have hqB:=hq.2.2.1 i hi
+      change (y i=0→c i≤c (i+1))∧(y i=18→c (i+1)≤c i)
+      constructor <;> intro hh <;> omega
+  · rintro ⟨hHead,hParity,hE⟩
+    let q:=inverseCoeff y L
+    have hLocal:∀ i,i<L→2*q i+c i+c (i+2)=y i+20*c (i+1)∧q i≤18∧(q i+c i)/10=c (i+1)∧(q i+c (i+2))/10=c (i+1):=by
+      intro i hi
+      have h:=local_inverse (y i) (c i) (c (i+1)) (ha.2.2.1 i hi) (hb i) (hb (i+1)) (hE i hi).1 (hE i hi).2
+      dsimp only at h
+      have hEq:c (i+2)=(c i+y i)%2:=rfl
+      have hqEq:q i=(y i+20*c (i+1)-c i-c (i+2))/2:=by
+        unfold q inverseCoeff
+        change (y i+20*c (i+1)-c i-c (L-1-i))/2=_
+        rw [hm i hi]
+      rw [hqEq,hEq]
+      exact h
+    have hSym:∀ i,i<L→q i=q (L-1-i):=by
+      intro i hi
+      unfold q inverseCoeff
+      rw [ha.2.2.2.1 i hi,show L-1-(L-1-i)=i by omega]
+      have h:=hOut i hi
+      rw [show L-1-i+1=L-i by omega]
+      change (y (L-1-i)+20*c (i+1)-c i-c (L-1-i))/2=
+        (y (L-1-i)+20*c (L-i)-c (L-1-i)-c i)/2
+      rw [h]
+      omega
+    have hPositive:0<q 0:=by
+      have h:=(hLocal 0 (by dsimp [L];omega)).1
+      change 2*q 0+c 0+c 2=y 0+20*c 1 at h
+      have h0:c 0=0:=rfl
+      have h1:c 1=0:=rfl
+      have h2:=hb 2
+      omega
+    have hCenter:∀ i,i<L→i=L-1-i→q i%2=0:=by
+      intro i hi heq
+      have hiK:i=k:=by dsimp [L] at heq;omega
+      subst i
+      have h:=(hLocal k (by dsimp [L];omega)).1
+      have hYP:=ha.2.2.2.2 k (by omega) (by omega)
+      have hh:c (k+2)=c k:=by
+        have hh:=hMir k (by omega)
+        change c k=c (2*k+2-k) at hh
+        rw [show 2*k+2-k=k+2 by omega] at hh
+        exact hh.symm
+      unfold sourceParity at hParity
+      change (y k/2+(1-y k%2)*c k)%2=0 at hParity
+      rw [hYP] at hParity
+      simp at hParity
+      rw [hh] at h
+      omega
+    have hQ:Admissible L q:=⟨by dsimp [L];omega,hPositive,fun i hi=>(hLocal i hi).2.1,hSym,hCenter⟩
+    have hCarry:∀ i,i≤L→carry q i=c i:=by
+      intro i
+      induction i with
+      | zero=>intro _;rfl
+      | succ i ih=>intro hi;rw [carry,ih (by omega)];exact (hLocal i (by omega)).2.2.1
+    have hF:carry q L=0:=(hCarry L (by omega)).trans hLast
+    refine ⟨q,hQ,hF,?_⟩
+    intro i hi
+    rw [folded_emission_no_overflow q L i hi hSym hF,hCarry i (by omega),hCarry (L-1-i) (by omega),hm i hi]
+    have h:=hLocal i hi
+    omega
+
+/-- In the fully ordinary sector, ALL interior constraints disappear:
+the positive head and exact center parity are necessary and sufficient. -/
+theorem odd_ordinary_flat_iff (y:Nat→Nat)(k:Nat)
+    (ha:Admissible (2*k+1) y)
+    (hOrd:∀ i,i<2*k+1→(1≤y i∧y i≤8)∨(10≤y i∧y i≤17)):
+    (∃ q,Admissible (2*k+1) q∧carry q (2*k+1)=0∧
+          ∀ i,i<2*k+1→nextColumns q (2*k+1) i=y i)↔
+    2≤y 0∧sourceParity y k=0:=by
+  have hn:∀ i,i<2*k+1→y i≠9:=by
+    intro i hi h;rcases hOrd i hi with hL|hH <;> omega
+  rw [odd_ninefree_inverse_iff y k ha hn]
+  have hE:ExtremesOK y (2*k+1):=by
+    intro i hi
+    rcases hOrd i hi with hL|hH <;> constructor <;> intro he <;> omega
+  simp [hE]
+
+/-- The parent-high requirement of a first-small hitting history is
+also target-only; there is no unaccounted alternative inverse. -/
+theorem odd_ninefree_high_flat_iff (y:Nat→Nat)(k:Nat)
+    (ha:Admissible (2*k+1) y)(hn:∀ i,i<2*k+1→y i≠9):
+    (∃ q,Admissible (2*k+1) q∧carry q (2*k+1)=0∧
+          (∀ i,i<2*k+1→nextColumns q (2*k+1) i=y i)∧
+          ∃ i,i<2*k+1∧q i>9)↔
+    2≤y 0∧sourceParity y k=0∧ExtremesOK y (2*k+1)∧
+       ∃ i,i<2*k+1∧inverseCoeff y (2*k+1) i>9:=by
+  constructor
+  · rintro ⟨q,hq,hf,he,i,hi,hH⟩
+    have h:=(odd_ninefree_inverse_iff y k ha hn).mp ⟨q,hq,hf,he⟩
+    exact ⟨h.1,h.2.1,h.2.2,i,hi,by rw [←inverse_coeff_exact q y (2*k+1) i hq hf he hn hi];exact hH⟩
+  · rintro ⟨hHead,hCent,hE,i,hi,hH⟩
+    obtain ⟨q,hq,hf,he⟩:=(odd_ninefree_inverse_iff y k ha hn).mpr ⟨hHead,hCent,hE⟩
+    exact ⟨q,hq,hf,he,i,hi,by rw [inverse_coeff_exact q y (2*k+1) i hq hf he hn hi];exact hH⟩
+
+#print axioms odd_ordinary_flat_iff
+#print axioms odd_ninefree_high_flat_iff
+#print axioms odd_mirror
+#print axioms local_inverse
+#print axioms odd_ninefree_inverse_iff
+end Fusion196.OddNineFreeFlat

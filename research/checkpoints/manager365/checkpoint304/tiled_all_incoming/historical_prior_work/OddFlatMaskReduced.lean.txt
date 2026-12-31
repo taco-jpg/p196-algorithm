@@ -1,0 +1,317 @@
+import FullFlatInverseMask
+import OddNineFreeFlat
+namespace Fusion196.OddFlatMaskReduced
+open DecimalDigits FoldedDecimal
+open Fusion196.FullFlatInverseMask Fusion196.FlatResetParity Fusion196.OddNineFreeFlat
+open P196.FlatCarryMaskInverse
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option Elab.async false
+
+theorem mask_bit (y e:Nat→Nat)(L:Nat)(hL:0<L)(he:∀ i,i<L→e i≤1):
+    ∀ i,i≤L+1→maskCarry y e i≤1:=by
+  intro i hi
+  rcases i with _|_|i
+  · simp [maskCarry]
+  · exact he 0 (by omega)
+  · rw [maskCarry];omega
+
+structure OddReset (y e:Nat→Nat)(k:Nat):Prop where
+  bits:∀ i,i<2*k+1→e i≤1
+  sym:∀ i,i<2*k+1→e i=e (2*k-i)
+  support:∀ i,i<2*k+1→e i=1→y i=9
+  center0:e k=0
+
+/-- Symmetric reset masks on odd width force the entire reflected
+outgoing carry stream. The strict diagonal is NOT an independent
+constraint. -/
+theorem out_mirror (y e:Nat→Nat)(k:Nat)(ha:Admissible (2*k+1) y)(he:OddReset y e k):
+    ∀ i,i<2*k+1→maskCarry y e (2*k+1-i)=(maskCarry y e (i+1)+e i)%2:=by
+  let c:=maskCarry y e
+  have hcent:=ha.2.2.2.2 k (by omega) (by omega)
+  have hb:=mask_bit y e (2*k+1) (by omega) he.bits
+  have h:∀ d,d≤k→c (k+1+d)=(c (k+1-d)+e (k-d))%2:=by
+    intro d
+    induction d using Nat.strongRecOn with
+    | ind d ih=>
+      intro hd
+      rcases d with _|_|d
+      · simp [he.center0]
+        have hh:=hb (k+1) (by omega)
+        change c (k+1)≤1 at hh
+        omega
+      · change c (k+2)=(c k+e (k-1))%2
+        have hh:e (k+1)=e (k-1):=by
+          have hh:=he.sym (k+1) (by omega)
+          rwa [show 2*k-(k+1)=k-1 by omega] at hh
+        rw [show c (k+2)=(c k+y k+e (k+1))%2 by rfl,hh]
+        omega
+      · have hPrev:=ih d (by omega) (by omega)
+        let a:=k+1-(d+2)
+        have hA:a+2=k+1-d:=by dsimp [a];omega
+        have hE:a+1=k-d:=by dsimp [a];omega
+        have hY:=ha.2.2.2.1 a (by dsimp [a];omega)
+        rw [show 2*k+1-1-a=k+1+d by dsimp [a];omega] at hY
+        have hAlias:=he.sym (k+2+d) (by omega)
+        rw [show 2*k-(k+2+d)=k-(d+2) by omega] at hAlias
+        have hl:c (a+2)=(c a+y a+e (a+1))%2:=rfl
+        have hr:c ((k+1+d)+2)=(c (k+1+d)+y (k+1+d)+e (k+1+d+1))%2:=rfl
+        rw [hA,hE] at hl
+        rw [hPrev,←hY,show k+1+d+1=k+2+d by omega,hAlias] at hr
+        change c ((k+1+d)+2)=(c a+e (k-(d+2)))%2
+        omega
+  intro i hi
+  change c (2*k+1-i)=(c (i+1)+e i)%2
+  by_cases hh:i≤k
+  · have hh:=h (k-i) (by omega)
+    rwa [show k+1+(k-i)=2*k+1-i by omega,show k+1-(k-i)=i+1 by omega,show k-(k-i)=i by omega] at hh
+  · have hi':2*k-i≤k:=by omega
+    have hh:=h (k-(2*k-i)) (by omega)
+    rw [show k+1+(k-(2*k-i))=i+1 by omega,show k+1-(k-(2*k-i))=2*k+1-i by omega,show k-(k-(2*k-i))=2*k-i by omega,←he.sym i hi] at hh
+    have hb0:=hb (2*k+1-i) (by omega)
+    change c (2*k+1-i)≤1 at hb0
+    omega
+
+theorem in_mirror (y e:Nat→Nat)(k:Nat)(hk:0<k)(ha:Admissible (2*k+1) y)(he:OddReset y e k):
+    ∀ i,i<2*k+1→maskCarry y e (2*k-i)=(maskCarry y e i+y i)%2:=by
+  let c:=maskCarry y e
+  intro i hi
+  change c (2*k-i)=(c i+y i)%2
+  by_cases hh:i<2*k
+  · have h:=out_mirror y e k ha he (i+1) (by omega)
+    change c (2*k+1-(i+1))=(c (i+1+1)+e (i+1))%2 at h
+    rw [show 2*k+1-(i+1)=2*k-i by omega,show i+1+1=i+2 by omega,show c (i+2)=(c i+y i+e (i+1))%2 by rfl] at h
+    omega
+  · have hi':i=2*k:=by omega
+    subst i
+    have h:=out_mirror y e k ha he (2*k-1) (by omega)
+    change c (2*k+1-(2*k-1))=(c (2*k-1+1)+e (2*k-1))%2 at h
+    rw [show 2*k+1-(2*k-1)=2 by omega,show 2*k-1+1=2*k by omega,
+      show c 2=(c 0+y 0+e 1)%2 by rfl] at h
+    have hE:=he.sym 1 (by omega)
+    have hY:=ha.2.2.2.1 0 (by omega)
+    rw [show 2*k+1-1-0=2*k by omega] at hY
+    rw [←hE] at h
+    rw [←hY,show 2*k-2*k=0 by omega]
+    -- final h proves input parity zero by cancellation
+    have hZero:c 0=0:=rfl
+    rw [hZero] at h
+    simp [hZero]
+    omega
+
+/-- Single mask-controlled local inverse, for every true target
+symbol. Only 0,9,18 constrain the two physical bits beyond the
+ordinary deterministic parity update. -/
+theorem local_reset_inverse (y a h e:Nat)(hy:y≤18)(ha:a≤1)(hh:h≤1)(he:e≤1)
+    (h9:e=1→y=9∧a=h)
+    (h0:y=0→a≤h)(h18:y=18→h≤a):
+    let d:=(a+y)%2
+    let r:=(h+e)%2
+    let q:=(y+10*(h+r)-a-d)/2
+    2*q+a+d=y+10*(h+r)∧q≤18∧(q+a)/10=h∧(q+d)/10=r:=by
+  by_cases hz:e=0
+  · subst e
+    dsimp only
+    have hLoc:=local_inverse y a h hy ha hh h0 h18
+    dsimp only at hLoc
+    have hh':(h+0)%2=h:=by omega
+    rw [hh']
+    omega
+  · have he':e=1:=by omega
+    subst e
+    obtain ⟨hy',ha'⟩:=h9 rfl
+    subst y
+    subst h
+    dsimp only
+    omega
+
+structure Reduced (y e:Nat→Nat)(k:Nat):Prop extends OddReset y e k where
+  head:2≤y 0
+  resetGate:∀ i,i<2*k+1→e i=1→maskCarry y e i=maskCarry y e (i+1)
+  zeroGate:∀ i,i<2*k+1→y i=0→maskCarry y e i≤maskCarry y e (i+1)
+  highGate:∀ i,i<2*k+1→y i=18→maskCarry y e (i+1)≤maskCarry y e i
+  centerGate:(y k/2+maskCarry y e k)%2=0
+
+/-- Full arbitrary-nine odd inverse validity reduces to a symmetric
+binary reset mask, local extremal/9 gates, head and true center.
+All original symmetry and reflected carry compatibility are
+derived rather than separately guessed. -/
+theorem reduced_realizes (y e:Nat→Nat)(k:Nat)(hk:0<k)
+    (ha:Admissible (2*k+1) y)(he:Reduced y e k):ValidFlatMask y e (2*k+1):=by
+  let L:=2*k+1
+  let c:=maskCarry y e
+  let q:=candidate y e L
+  have hR:=he.toOddReset
+  have hb:=mask_bit y e L (by omega) he.bits
+  have hOut:∀ i,i<L→c (L-i)=(c (i+1)+e i)%2:=out_mirror y e k ha hR
+  have hIn:∀ i,i<L→c (L-1-i)=(c i+y i)%2:=by
+    intro i hi
+    rw [show L-1-i=2*k-i by rfl]
+    exact in_mirror y e k hk ha hR i hi
+  have hLocal:∀ i,i<L→2*q i+c i+c (L-1-i)=y i+10*(c (i+1)+c (L-i))∧q i≤18∧(q i+c i)/10=c (i+1)∧(q i+c (L-1-i))/10=c (L-i):=by
+    intro i hi
+    have h:=local_reset_inverse (y i) (c i) (c (i+1)) (e i) (ha.2.2.1 i hi)
+      (hb i (by omega)) (hb (i+1) (by omega)) (he.bits i hi)
+      (fun hh=>⟨he.support i hi hh,he.resetGate i hi hh⟩) (he.zeroGate i hi) (he.highGate i hi)
+    dsimp only at h
+    have hEq:q i=(y i+10*(c (i+1)+c (L-i))-c i-c (L-1-i))/2:=rfl
+    rw [hEq,hOut i hi,hIn i hi]
+    exact h
+  have hPos:0<q 0:=by
+    have h0:c 0=0:=rfl
+    have h1:c 1=e 0:=rfl
+    have hReset:e 0=0:=by
+      have hB:=he.bits 0 (by omega)
+      by_cases hz:e 0=0
+      · exact hz
+      · have h:=he.resetGate 0 (by omega) (by omega)
+        change c 0=c (0+1) at h
+        rw [h0,h1] at h
+        omega
+    have h:= (hLocal 0 (by dsimp [L];omega)).1
+    have hI:=hb (L-1) (by omega)
+    change c (L-1)≤1 at hI
+    have hO:=hOut 0 (by dsimp [L];omega)
+    change c L=(c 1+e 0)%2 at hO
+    rw [h1,hReset] at hO
+    have hOL:c L=0:=by omega
+    change 2*q 0+c 0+c (L-1)=y 0+10*(c 1+c L) at h
+    have hHead:=he.head
+    rw [h0,h1,hReset,hOL] at h
+    omega
+  have hSym:∀ i,i<L→q i=q (L-1-i):=by
+    intro i hi
+    change (y i+10*(c (i+1)+c (L-i))-c i-c (L-1-i))/2=
+      (y (L-1-i)+10*(c (L-1-i+1)+c (L-(L-1-i)))-c (L-1-i)-c (L-1-(L-1-i)))/2
+    have hs:y i=y (L-1-i):=ha.2.2.2.1 i hi
+    rw [hs,show L-1-(L-1-i)=i by omega,
+      show L-1-i+1=L-i by omega,show L-(L-1-i)=i+1 by omega]
+    omega
+  have hCent:∀ i,i<L→i=L-1-i→q i%2=0:=by
+    intro i hi hh
+    have h:i=k:=by dsimp [L] at hh;omega
+    subst i
+    have h:= (hLocal k hi).1
+    rw [show L-1-k=k by dsimp [L];omega,show L-k=k+1 by dsimp [L];omega] at h
+    have hy:=ha.2.2.2.2 k (by omega) (by omega)
+    have hE:=he.centerGate
+    change (y k/2+c k)%2=0 at hE
+    omega
+  refine ⟨he.bits,he.support,?_,⟨by omega,hPos,fun i hi=>(hLocal i hi).2.1,hSym,hCent⟩,?_,fun i hi=>(hLocal i hi).2.2.1.symm,fun i hi=>(hLocal i hi).1.symm⟩
+  · change c L=0
+    have h:=hOut 0 (by dsimp [L];omega)
+    change c L=(c 1+e 0)%2 at h
+    rw [show c 1=e 0 by rfl] at h
+    omega
+  · intro i hi
+    change e i=(c (i+1)+c (L-i))%2
+    rw [hOut i hi]
+    have heB:=he.bits i hi
+    omega
+
+theorem actual_reduced (p y:Nat→Nat)(k:Nat)
+    (hp:Admissible (2*k+1) p)(hf:carry p (2*k+1)=0)
+    (hy:∀ i,i<2*k+1→nextColumns p (2*k+1) i=y i):
+    Reduced y (reset p (2*k+1)) k:=by
+  let L:=2*k+1
+  let e:=reset p L
+  let c:=maskCarry y e
+  have hC:∀ i,i≤L→carry p i=c i:=actual_code p y L hp hf hy
+  have hB (i:Nat)(hi:i≤L):carry p i≤1:=carry_bounded p L hp.2.2.1 i hi
+  have hBit:∀ i,i<L→e i≤1:=by intro i hi;unfold e reset;omega
+  have hSupport:∀ i,i<L→e i=1→y i=9:=by
+    intro i hi h
+    rw [←hy i hi]
+    exact ((actual_flat_reset_relation p L i hp hf hi).2.2.1 h).2.1
+  have hCent:=flat_reset_odd_center p L hp hf (by dsimp [L];omega)
+  have hCenter:k=L/2:=by dsimp [L];omega
+  rw [←hCenter] at hCent
+  have hReset0:e 0=0:=by
+    by_cases hh:e 0=0
+    · exact hh
+    · have h:=hBit 0 (by omega)
+      have hr:= (actual_flat_reset_relation p L 0 hp hf (by omega)).2.2.1 (show e 0=1 by omega)
+      unfold leftBit rightBit at hr
+      exact False.elim (hr.2.2 (by change carry p 0=carry p L;rw [hf];rfl))
+  have hHead:2≤y 0:=by
+    have h:=flat_balance p L 0 hp hf (by omega)
+    have hR:carry p 1=0:=by
+      have hh:=hC 1 (by omega)
+      change carry p 1=e 0 at hh
+      omega
+    rw [hy 0 (by omega)] at h
+    change y 0+10*(carry p 1+carry p L)=2*p 0+carry p 0+carry p (L-1) at h
+    rw [hR,hf] at h
+    have hPos:=hp.2.1
+    omega
+  have hSym:∀ i,i<L→e i=e (2*k-i):=by
+    intro i hi
+    unfold e reset leftBit rightBit
+    rw [show 2*k-i+1=L-i by dsimp [L];omega,show L-(2*k-i)=i+1 by dsimp [L];omega]
+    omega
+  have hG:∀ i,i<L→e i=1→c i=c (i+1):=by
+    intro i hi hh
+    have he:=((actual_flat_reset_relation p L i hp hf hi).2.2.1 hh).1
+    rw [←hC i (by omega),←hC (i+1) (by omega),carry,he]
+    have h:=hB i (by omega)
+    omega
+  have hExtreme:∀ i,i<L→(y i=0→c i≤c (i+1))∧(y i=18→c (i+1)≤c i):=by
+    intro i hi
+    have h:=flat_balance p L i hp hf hi
+    have hq:=hp.2.2.1 i hi
+    have hci:=hB i (by omega)
+    have hco:=hB (i+1) (by omega)
+    have hR:=actual_flat_reset_relation p L i hp hf hi
+    unfold leftBit rightBit parity at hR
+    rw [show L-(i+1)=L-1-i by omega,hy i hi] at hR
+    rw [←hC i (by omega),←hC (i+1) (by omega)]
+    constructor
+    · intro hh
+      have h0:e i=0:=by
+        by_cases h':e i=0
+        · exact h'
+        · exact False.elim (by have h9:=hSupport i hi (by have hb:=hBit i hi;omega);omega)
+      rw [hy i hi,hh] at h
+      have h':=hR.2.1
+      change carry p (i+1)=(carry p (L-i)+e i)%2 at h'
+      rw [h0] at h'
+      rw [hh] at hR
+      have hb:=hB (L-i) (by omega)
+      omega
+    · intro hh
+      have h0:e i=0:=by
+        by_cases h':e i=0
+        · exact h'
+        · exact False.elim (by have h9:=hSupport i hi (by have hb:=hBit i hi;omega);omega)
+      rw [hy i hi,hh] at h
+      have h':=hR.2.1
+      change carry p (i+1)=(carry p (L-i)+e i)%2 at h'
+      rw [h0] at h'
+      rw [hh] at hR
+      have hb:=hB (L-i) (by omega)
+      omega
+  refine ⟨⟨hBit,hSym,hSupport,hCent.1⟩,hHead,hG,fun i hi=>(hExtreme i hi).1,fun i hi=>(hExtreme i hi).2,?_⟩
+  have h:=hCent.2.2
+  unfold leftBit at h
+  rw [hy k (by omega),hC k (by omega)] at h
+  change c k=(y k/2)%2 at h
+  change (y k/2+c k)%2=0
+  omega
+
+theorem odd_reduced_inverse_iff (y:Nat→Nat)(k:Nat)(hk:0<k)(ha:Admissible (2*k+1) y):
+    (∃ p,Admissible (2*k+1) p∧carry p (2*k+1)=0∧
+      ∀ i,i<2*k+1→nextColumns p (2*k+1) i=y i)↔∃ e,Reduced y e k:=by
+  constructor
+  · rintro ⟨p,hp,hf,hy⟩
+    exact ⟨reset p (2*k+1),actual_reduced p y k hp hf hy⟩
+  · rintro ⟨e,he⟩
+    have h:=valid_mask_realizes y e (2*k+1) (reduced_realizes y e k hk ha he)
+    exact ⟨_,h.1,h.2.1,h.2.2.1⟩
+
+#print axioms actual_reduced
+#print axioms odd_reduced_inverse_iff
+#print axioms local_reset_inverse
+#print axioms reduced_realizes
+#print axioms out_mirror
+#print axioms in_mirror
+end Fusion196.OddFlatMaskReduced

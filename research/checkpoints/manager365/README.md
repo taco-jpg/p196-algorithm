@@ -1,13 +1,11 @@
-# P196 checkpoint303
+# Manager365 CP304 — original import failure recovered; P196 OPEN
 
-P196 remains OPEN. No new native admission follows from the failed run. Existing local admissions remain14 owned frontier modules 和1 recovered external OneTen prerequisite.
+This checkpoint preserves the original failed native evidence, reviewed DATA recovery, two new complete source packets, exact remaining obligations, and active ownership. Parent checkpoint: `8f8509e0478928c2db5dbbc4389ca916c4034bd8`; its complete source and admission records remain authoritative immutable dependencies.
 
-Original7 attempt1: run52911953997/job163811275978, actual head d89b41dd. The controlled run failed; the exact168294047-byte original archive18307941492 was captured successfully. Controller64.409604505s, total through archive66.865064349s, cleanup empty. Conservative debit77 seconds includes the whole created-to-updated interval plus1 second, leaving523 of SAME600. Original gate counts 和 failure cause await exact archive records. Agent390 prepares a bounded120-second DATA reader; no native retry is authorized automatically.
+Original7 attempt1 entered one strict process and passed zero gates. The exact accepted IncomingEntryFrontier object was restored, but Lean4.19 selected the earlier incomplete P196 package root. Diagnosis and actual records are under `original7_recovery/`; the fresh original checker remains archive-only with full byte/SHA/CRC authentication in original artifact18307941492. No mathematical source failure is inferred.
 
-Source progress: q3=10/q4=17 packet634b8a7d excludes u5=0, leaving two correlated pairs. Full103/624 audit is uncompiled. Agent392 now seeks an arbitrary-cut transport or genuine exit/center obstruction, preserving original9 inputs 和 SAME witnesses. Family packet16973b39 supplies two complete parents of the same tiled oldest word, necessary5/9 head, compatible first relative palindrome11; full138/447 is uncompiled. Agent295 now owns exhaustive arbitrary-k reflected mask paths. Original FwdW3 compatibility supplies no exclusion.
+Same task conservative debit166/600;434 seconds remain. Root is preparing an explicitly reviewed combined-package correction. No continuation is activated here, no provider reproof, and no budget reset.
 
-Independent endpoint specification review6878e169 preserves original7 inputs, entire parent conclusion, SAME actual clock witnesses 和 both physical return boundaries. It proves no False or branch exclusion; the actual-history alternatives remain mathematical obligations.
+`ten_continuation/` preserves the arbitrary-cut transport and original-nine SAME-history attachment (124/763 full audit, pending independent review). The full state does not repeat; changed successor carry phases remain the next obligation. `tiled_all_incoming/` preserves the exhaustive arbitrary-k physical predecessor-mask iff. Its source remains uncompiled and its audit has a result-type let truncation under correction by390. No literal196 membership or exclusion is established by either packet.
 
-CURRENT.json and FRONTIER_DEPENDENCIES.json preserve the precise state. Complete new packets, actual source/audits, original runtime log/API/binding records, and the terminal accounting are retained. Uncompiled Lean files use .lean.txt. Existing verified sources and main are unchanged. Immutable final controls remain in sibling original7_native, rooted at setup e2a3ae63.
-
-Serotine remains AGENT_LIMIT409 without a session. The host remains unavailable with no fresh probe. GitHub coordination continues. Checkpointing is not termination.
+Fourteen owned frontier admissions plus one separately recovered external prerequisite remain unchanged; canonical intake is pending with Root494. All uncompiled Lean files use `.lean.txt`. The verified source tree and main are unchanged. The CURRENT and FRONTIER records define continuation assignments; checkpointing does not end execution.

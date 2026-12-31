@@ -1,0 +1,628 @@
+import P196.Direct196Nongrowth.TwoEntryFlatIncomingMaskCore
+import P196.Direct196Nongrowth.TwoEntryTiledOldestPredecessorFamily
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Exhaustive incoming characterization for the SAME frozen oldest word.
+The new proof uses Foundation carry equations, not an unverified
+historical mask import. A path chooses either existing complete
+21-column inverse profile in each 24-column block. The choices must
+be reflected across the whole block sequence. No periodic reset,
+center compatibility, endpoint carry or symmetry is an extra premise.
+-/
+namespace Direct196Nongrowth.TwoEntryTiledAllIncomingMasks
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryElevenBlockPhysicalFamily
+open Direct196Nongrowth.TwoEntryTiledOldestPredecessorFamily
+open Direct196Nongrowth.TwoEntryFlatIncomingMaskCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def blocks (k : Nat) : Nat := 11 * k + 11
+
+def ReflectedChoices (k : Nat) (choice : Nat → Bool) : Prop :=
+  ∀ t, t < blocks k → choice t = choice (blocks k - 1 - t)
+
+def blockParent (choice : Nat → Bool) (i : Nat) : Nat :=
+  predecessorProfile (choice (i / 24)) (i % 24)
+
+def CompleteIncoming (k M : Nat) (x : Nat → Nat) : Prop :=
+  Admissible M x ∧ nextWidth x M = L k ∧
+    ∀ i, i < L k → nextColumns x M i = oldest k i
+
+private def resetProfile (a b r : Nat) : Nat :=
+  if r = 6 then a else if r = 14 then b else 0
+
+private def trace (a b r : Nat) : Nat :=
+  ([0, 0, 0, 0, 0, 0, 0, (1+a)%2, 1, (1+a)%2, 1, a,
+    1, (1+a)%2, 1, (1+a+b)%2, 0, (a+b)%2, 0, (a+b)%2,
+    0, (a+b)%2] : List Nat).getD r 0
+
+private theorem length_formula (k : Nat) :
+    L k + 3 = 24 * blocks k ∧ 0 < blocks k := by
+  have length := (family_width k).1
+  simp only [blocks]
+  omega
+
+private theorem period_value (k t r : Nat) (hr : r < 24) :
+    oldest k (24 * t + r) = baseA r := by
+  change baseA ((24 * t + r) % 24) = baseA r
+  congr 1
+  omega
+
+private theorem profile_nines (r : Nat) (hr : r < 24) :
+    baseA r = 9 ↔ r = 6 ∨ r = 14 := by
+  have finite : ∀ i : Fin 24,
+      baseA (i : Nat) = 9 ↔ (i : Nat) = 6 ∨ (i : Nat) = 14 := by decide
+  exact finite ⟨r, hr⟩
+
+private theorem trace_recurrence
+    (a b r : Nat) (ha : a ≤ 1) (hb : b ≤ 1) (hr : r < 20) :
+    trace a b (r + 2) =
+      (trace a b r + baseA r + resetProfile a b (r + 1)) % 2 := by
+  have aa : a = 0 ∨ a = 1 := by omega
+  have bb : b = 0 ∨ b = 1 := by omega
+  have finite : ∀ i : Fin 20,
+      trace a b ((i : Nat) + 2) =
+        (trace a b (i : Nat) + baseA (i : Nat) +
+          resetProfile a b ((i : Nat) + 1)) % 2 := by
+    rcases aa with rfl | rfl <;> rcases bb with rfl | rfl <;> decide
+  exact finite ⟨r, hr⟩
+
+private theorem trace_equals_profile (a r : Nat) (ha : a ≤ 1) (hr : r ≤ 21) :
+    trace a a r = predecessorCarryProfile (decide (a = 0)) r := by
+  have aa : a = 0 ∨ a = 1 := by omega
+  have finite : ∀ i : Fin 22,
+      trace a a (i : Nat) =
+        predecessorCarryProfile (decide (a = 0)) (i : Nat) := by
+    rcases aa with rfl | rfl <;> decide
+  exact finite ⟨r, by omega⟩
+
+private theorem profile_inverse_balance (a r : Nat) (ha : a ≤ 1) (hr : r < 24) :
+    baseA r + 10 *
+      (predecessorCarryProfile (decide (a = 0)) (r + 1) +
+        (predecessorCarryProfile (decide (a = 0)) (r + 1) +
+          resetProfile a a r) % 2) =
+    2 * predecessorProfile (decide (a = 0)) r +
+      predecessorCarryProfile (decide (a = 0)) r +
+        (predecessorCarryProfile (decide (a = 0)) r + baseA r) % 2 := by
+  have aa : a = 0 ∨ a = 1 := by omega
+  have finite : ∀ i : Fin 24,
+      baseA (i : Nat) + 10 *
+        (predecessorCarryProfile (decide (a = 0)) ((i : Nat) + 1) +
+          (predecessorCarryProfile (decide (a = 0)) ((i : Nat) + 1) +
+            resetProfile a a (i : Nat)) % 2) =
+      2 * predecessorProfile (decide (a = 0)) (i : Nat) +
+        predecessorCarryProfile (decide (a = 0)) (i : Nat) +
+          (predecessorCarryProfile (decide (a = 0)) (i : Nat) +
+            baseA (i : Nat)) % 2 := by
+    rcases aa with rfl | rfl <;> decide
+  exact finite ⟨r, hr⟩
+
+private theorem mask_zero_of_not_nine
+    (k : Nat) (x : Nat → Nat)
+    (hx : Admissible (L k) x) (flat : carry x (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns x (L k) i = oldest k i)
+    (i : Nat) (inside : i < L k) (notNine : oldest k i ≠ 9) :
+    incomingReset x (L k) i = 0 := by
+  have cell := physical_mask_cell x (oldest k) (L k) i hx flat map
+    ((family_admissible k).1.2.2.1 i inside) inside
+  have bit : incomingReset x (L k) i ≤ 1 := by unfold incomingReset; omega
+  by_contra nonzero
+  have one : incomingReset x (L k) i = 1 := by omega
+  exact notNine (cell.2.2.1 one).1
+
+private theorem block_reset_values
+    (k : Nat) (x : Nat → Nat)
+    (hx : Admissible (L k) x) (flat : carry x (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns x (L k) i = oldest k i)
+    (t r : Nat) (hr : r < 24) (inside : 24 * t + r < L k) :
+    incomingReset x (L k) (24 * t + r) =
+      resetProfile
+        (incomingReset x (L k) (24 * t + 6))
+        (incomingReset x (L k) (24 * t + 14)) r := by
+  by_cases six : r = 6
+  · subst r
+    simp only [resetProfile, if_true]
+  · by_cases fourteen : r = 14
+    · subst r
+      simp [resetProfile]
+    · rw [resetProfile, if_neg six, if_neg fourteen]
+      apply mask_zero_of_not_nine k x hx flat map (24 * t + r) inside
+      rw [period_value k t r hr]
+      intro nine
+      rcases (profile_nines r hr).mp nine with h | h
+      · exact six h
+      · exact fourteen h
+
+private theorem block_prefix_trace
+    (k : Nat) (x : Nat → Nat)
+    (hx : Admissible (L k) x) (flat : carry x (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns x (L k) i = oldest k i)
+    (t : Nat) (room : 24 * t + 21 ≤ L k)
+    (start0 : carry x (24 * t) = 0)
+    (start1 : carry x (24 * t + 1) = 0) :
+    ∀ r, r ≤ 21 →
+      carry x (24 * t + r) =
+        trace (incomingReset x (L k) (24 * t + 6))
+          (incomingReset x (L k) (24 * t + 14)) r := by
+  let a := incomingReset x (L k) (24 * t + 6)
+  let b := incomingReset x (L k) (24 * t + 14)
+  have ha : a ≤ 1 := by dsimp [a, incomingReset]; omega
+  have hb : b ≤ 1 := by dsimp [b, incomingReset]; omega
+  intro r
+  induction r using Nat.strongRecOn with
+  | ind r ih =>
+    intro hr
+    cases r with
+    | zero =>
+      change carry x (24 * t + 0) = 0
+      simpa only [Nat.add_zero] using start0
+    | succ r =>
+      cases r with
+      | zero =>
+        change carry x (24 * t + 1) = 0
+        exact start1
+      | succ d =>
+        have previous := ih d (by omega) (by omega)
+        have step := physical_mask_recurrence x (oldest k) (L k) (24 * t + d)
+          hx (family_admissible k).1.2.2.1 flat map (by omega)
+        have mask := block_reset_values k x hx flat map t (d + 1)
+          (by omega) (by omega)
+        have symbol := period_value k t d (by omega)
+        rw [show 24 * t + d + 2 = 24 * t + (d + 2) by omega,
+          show 24 * t + d + 1 = 24 * t + (d + 1) by omega,
+          previous, symbol, mask] at step
+        exact step.trans (trace_recurrence a b d ha hb (by omega)).symm
+
+private theorem block_resets_equal
+    (k : Nat) (x : Nat → Nat)
+    (hx : Admissible (L k) x) (flat : carry x (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns x (L k) i = oldest k i)
+    (t : Nat) (room : 24 * t + 21 ≤ L k)
+    (start0 : carry x (24 * t) = 0)
+    (start1 : carry x (24 * t + 1) = 0) :
+    incomingReset x (L k) (24 * t + 6) =
+      incomingReset x (L k) (24 * t + 14) := by
+  let a := incomingReset x (L k) (24 * t + 6)
+  let b := incomingReset x (L k) (24 * t + 14)
+  have ha : a ≤ 1 := by dsimp [a, incomingReset]; omega
+  have hb : b ≤ 1 := by dsimp [b, incomingReset]; omega
+  have prefix := block_prefix_trace k x hx flat map t room start0 start1
+  have at20 := prefix 20 (by decide)
+  change carry x (24 * t + 20) = 0 at at20
+  have at21 := prefix 21 (by decide)
+  change carry x (24 * t + 21) = (a + b) % 2 at at21
+  have endZero : carry x (24 * t + 21) = 0 := by
+    by_cases last : 24 * t + 21 = L k
+    · simpa only [last] using flat
+    · have inside : 24 * t + 21 < L k := by omega
+      have notNine : oldest k (24 * t + 21) ≠ 9 := by
+        rw [period_value k t 21 (by decide)]
+        decide
+      have mask := mask_zero_of_not_nine k x hx flat map (24 * t + 21) inside notNine
+      have step := physical_mask_recurrence x (oldest k) (L k) (24 * t + 20)
+        hx (family_admissible k).1.2.2.1 flat map (by omega)
+      have symbol : oldest k (24 * t + 20) = 10 := by
+        rw [period_value k t 20 (by decide)]
+        decide
+      rw [show 24 * t + 20 + 2 = 24 * t + 22 by omega,
+        show 24 * t + 20 + 1 = 24 * t + 21 by omega,
+        at20, symbol, mask] at step
+      have cell := physical_mask_cell x (oldest k) (L k) (24 * t + 21)
+        hx flat map ((family_admissible k).1.2.2.1 _ inside) inside
+      have zero : oldest k (24 * t + 21) = 0 := by
+        rw [period_value k t 21 (by decide)]
+        decide
+      have gate := cell.2.2.2.1 zero
+      rw [show 24 * t + 21 + 1 = 24 * t + 22 by omega] at gate
+      omega
+  change a = b
+  omega
+
+private theorem block_carry_trace
+    (k : Nat) (x : Nat → Nat)
+    (hx : Admissible (L k) x) (flat : carry x (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns x (L k) i = oldest k i)
+    (t : Nat) (room : 24 * t + 21 ≤ L k)
+    (start0 : carry x (24 * t) = 0)
+    (start1 : carry x (24 * t + 1) = 0) :
+    ∀ r, r ≤ 25 → 24 * t + r ≤ L k →
+      carry x (24 * t + r) =
+        predecessorCarryProfile
+          (decide (incomingReset x (L k) (24 * t + 6) = 0)) r := by
+  let a := incomingReset x (L k) (24 * t + 6)
+  have ha : a ≤ 1 := by dsimp [a, incomingReset]; omega
+  have same := block_resets_equal k x hx flat map t room start0 start1
+  have prefix := block_prefix_trace k x hx flat map t room start0 start1
+  intro r
+  induction r using Nat.strongRecOn with
+  | ind r ih =>
+    intro hr inside
+    by_cases low : r ≤ 21
+    · have p := prefix r low
+      rw [← same] at p
+      exact p.trans (trace_equals_profile a r ha low)
+    · have cases : r = 22 ∨ r = 23 ∨ r = 24 ∨ r = 25 := by omega
+      have previous := ih (r - 2) (by omega) (by omega) (by omega)
+      have previousZero :
+          predecessorCarryProfile (decide (a = 0)) (r - 2) = 0 := by
+        rcases cases with rfl | rfl | rfl | rfl <;>
+          cases decide (a = 0) <;> decide
+      rw [previousZero] at previous
+      have notNine : oldest k (24 * t + (r - 1)) ≠ 9 := by
+        rcases cases with rfl | rfl | rfl | rfl
+        · rw [period_value k t 21 (by decide)]; decide
+        · rw [period_value k t 22 (by decide)]; decide
+        · rw [period_value k t 23 (by decide)]; decide
+        · rw [show 24 * t + (25 - 1) = 24 * (t + 1) + 0 by omega,
+            period_value k (t + 1) 0 (by decide)]
+          decide
+      have mask := mask_zero_of_not_nine k x hx flat map
+        (24 * t + (r - 1)) (by omega) notNine
+      have even : oldest k (24 * t + (r - 2)) % 2 = 0 := by
+        rcases cases with rfl | rfl | rfl | rfl
+        · rw [period_value k t 20 (by decide)]; decide
+        · rw [period_value k t 21 (by decide)]; decide
+        · rw [period_value k t 22 (by decide)]; decide
+        · rw [period_value k t 23 (by decide)]; decide
+      have step := physical_mask_recurrence x (oldest k) (L k)
+        (24 * t + (r - 2)) hx (family_admissible k).1.2.2.1 flat map (by omega)
+      rw [show 24 * t + (r - 2) + 2 = 24 * t + r by omega,
+        show 24 * t + (r - 2) + 1 = 24 * t + (r - 1) by omega,
+        previous, mask, Nat.zero_add, Nat.add_zero, even] at step
+      have finalZero : predecessorCarryProfile (decide (a = 0)) r = 0 := by
+        rcases cases with rfl | rfl | rfl | rfl <;>
+          cases decide (a = 0) <;> decide
+      exact step.trans finalZero.symm
+
+private theorem all_block_starts
+    (k : Nat) (x : Nat → Nat)
+    (hx : Admissible (L k) x) (flat : carry x (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns x (L k) i = oldest k i) :
+    ∀ t, t < blocks k →
+      carry x (24 * t) = 0 ∧ carry x (24 * t + 1) = 0 := by
+  have width : nextWidth x (L k) = L k := by simp only [nextWidth, flat, if_true]
+  rcases any_oldest_predecessor_ports k (L k) x hx width map with
+    ⟨_same, _odd, _flat, _first, _second, initial, _secondCut, _back1, _back2⟩
+  have length := length_formula k
+  intro t
+  induction t with
+  | zero =>
+    intro _
+    exact ⟨rfl, initial⟩
+  | succ t ih =>
+    intro inside
+    have previous := ih (by omega)
+    have trace := block_carry_trace k x hx flat map t
+      (by omega) previous.1 previous.2
+    have at24 := trace 24 (by decide) (by omega)
+    have at25 := trace 25 (by decide) (by omega)
+    have zero24 :
+        predecessorCarryProfile
+          (decide (incomingReset x (L k) (24 * t + 6) = 0)) 24 = 0 := by
+      cases decide (incomingReset x (L k) (24 * t + 6) = 0) <;> decide
+    have zero25 :
+        predecessorCarryProfile
+          (decide (incomingReset x (L k) (24 * t + 6) = 0)) 25 = 0 := by
+      cases decide (incomingReset x (L k) (24 * t + 6) = 0) <;> decide
+    rw [zero24] at at24
+    rw [zero25] at at25
+    constructor
+    · simpa only [Nat.mul_succ] using at24
+    · rw [show 24 * (t + 1) + 1 = 24 * t + 25 by omega]
+      exact at25
+
+private theorem block_word
+    (k : Nat) (x : Nat → Nat)
+    (hx : Admissible (L k) x) (flat : carry x (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns x (L k) i = oldest k i)
+    (t : Nat) (inside : t < blocks k) :
+    ∀ r, r < 24 → 24 * t + r < L k →
+      x (24 * t + r) =
+        predecessorProfile
+          (decide (incomingReset x (L k) (24 * t + 6) = 0)) r := by
+  have length := length_formula k
+  have start := all_block_starts k x hx flat map t inside
+  have room : 24 * t + 21 ≤ L k := by omega
+  have same := block_resets_equal k x hx flat map t room start.1 start.2
+  have trace := block_carry_trace k x hx flat map t room start.1 start.2
+  let a := incomingReset x (L k) (24 * t + 6)
+  have ha : a ≤ 1 := by dsimp [a, incomingReset]; omega
+  intro r hr bound
+  have cell := physical_mask_cell x (oldest k) (L k) (24 * t + r)
+    hx flat map ((family_admissible k).1.2.2.1 _ bound) bound
+  have balance := next_column_no_overflow x (L k) (24 * t + r)
+    bound hx.2.2.2.1 flat
+  rw [map _ bound, cell.1, cell.2.1] at balance
+  have mask := block_reset_values k x hx flat map t r hr bound
+  rw [← same] at mask
+  rw [show 24 * t + r + 1 = 24 * t + (r + 1) by omega,
+    trace r (by omega) (by omega),
+    trace (r + 1) (by omega) (by omega),
+    mask, period_value k t r hr] at balance
+  have inverse := profile_inverse_balance a r ha hr
+  omega
+
+def recoveredChoice (k : Nat) (x : Nat → Nat) (t : Nat) : Bool :=
+  decide (incomingReset x (L k) (24 * t + 6) = 0)
+
+theorem every_incoming_block_choice
+    (k M : Nat) (x : Nat → Nat) (incoming : CompleteIncoming k M x) :
+    M = L k ∧
+    ReflectedChoices k (recoveredChoice k x) ∧
+    (∀ i, i < L k → x i = blockParent (recoveredChoice k x) i) ∧
+    (∀ i, i ≤ L k →
+      carry x i =
+        predecessorCarryProfile
+          (recoveredChoice k x (i / 24)) (i % 24)) ∧
+    (∀ t, t < blocks k →
+      incomingReset x (L k) (24 * t + 6) =
+        incomingReset x (L k) (24 * t + 14)) := by
+  rcases incoming with ⟨hx, width, map⟩
+  rcases any_oldest_predecessor_ports k M x hx width map with
+    ⟨same, _odd, flat, _first, _second, _c1, _c2, _b1, _b2⟩
+  subst M
+  have length := length_formula k
+  have starts := all_block_starts k x hx flat map
+  have pair : ∀ t, t < blocks k →
+      incomingReset x (L k) (24 * t + 6) =
+        incomingReset x (L k) (24 * t + 14) := by
+    intro t ht
+    exact block_resets_equal k x hx flat map t (by omega)
+      (starts t ht).1 (starts t ht).2
+  refine ⟨rfl, ?_, ?_, ?_, pair⟩
+  · intro t ht
+    have other : blocks k - 1 - t < blocks k := by omega
+    have reflected := physical_mask_reflection x (L k) (24 * t + 6) (by omega)
+    rw [show L k - 1 - (24 * t + 6) =
+      24 * (blocks k - 1 - t) + 14 by omega] at reflected
+    have equals :
+        incomingReset x (L k) (24 * t + 6) =
+          incomingReset x (L k) (24 * (blocks k - 1 - t) + 6) :=
+      reflected.trans (pair (blocks k - 1 - t) other).symm
+    unfold recoveredChoice
+    rw [equals]
+  · intro i hi
+    have position := Nat.mod_add_div i 24
+    have inside : i / 24 < blocks k := by omega
+    have word := block_word k x hx flat map (i / 24) inside
+      (i % 24) (by omega) (by omega)
+    rw [show 24 * (i / 24) + i % 24 = i by omega] at word
+    exact word
+  · intro i hi
+    have position := Nat.mod_add_div i 24
+    have inside : i / 24 < blocks k := by omega
+    have start := starts (i / 24) inside
+    have trace := block_carry_trace k x hx flat map (i / 24)
+      (by omega) start.1 start.2
+      (i % 24) (by omega) (by omega)
+    rw [show 24 * (i / 24) + i % 24 = i by omega] at trace
+    exact trace
+
+private theorem profile_carries (b : Bool) :
+    ∀ i, i ≤ 24 → carry (predecessorProfile b) i = predecessorCarryProfile b i := by
+  have finite : ∀ i : Fin 25,
+      carry (predecessorProfile b) (i : Nat) = predecessorCarryProfile b (i : Nat) := by
+    cases b <;> decide
+  intro i hi
+  exact finite ⟨i, by omega⟩
+
+private theorem profile_zero (b : Bool) :
+    ∀ i, 21 ≤ i → i < 24 → predecessorProfile b i = 0 := by
+  have finite : ∀ i : Fin 24, 21 ≤ (i : Nat) → predecessorProfile b (i : Nat) = 0 := by
+    cases b <;> decide
+  intro i low high
+  exact finite ⟨i, high⟩ low
+
+
+private theorem carry_profile_zero (b : Bool) (r : Nat) (lo : 21 ≤ r) (hi : r ≤ 25) :
+    predecessorCarryProfile b r = 0 := by
+  have finite : ∀ i : Fin 26, 21 ≤ (i : Nat) →
+      predecessorCarryProfile b (i : Nat) = 0 := by
+    cases b <;> decide
+  exact finite ⟨r, by omega⟩ lo
+
+private theorem profile_step (b : Bool) (r : Nat) (hr : r < 24) :
+    (predecessorProfile b r + predecessorCarryProfile b r) / 10 =
+      predecessorCarryProfile b (r + 1) := by
+  have step := profile_carries b (r + 1) (by omega)
+  rw [carry, profile_carries b r (by omega)] at step
+  exact step
+
+theorem block_parent_carries (choice : Nat → Bool) (i : Nat) :
+    carry (blockParent choice) i =
+      predecessorCarryProfile (choice (i / 24)) (i % 24) := by
+  induction i with
+  | zero =>
+    change 0 = predecessorCarryProfile (choice 0) 0
+    cases choice 0 <;> rfl
+  | succ i ih =>
+    change (predecessorProfile (choice (i / 24)) (i % 24) +
+      carry (blockParent choice) i) / 10 =
+        predecessorCarryProfile (choice ((i + 1) / 24)) ((i + 1) % 24)
+    rw [ih]
+    have rem : i % 24 < 24 := Nat.mod_lt i (by decide)
+    by_cases last : i % 24 = 23
+    · have next : (i + 1) % 24 = 0 := by omega
+      rw [last, next, profile_zero (choice (i / 24)) 23 (by decide) (by decide),
+        carry_profile_zero (choice (i / 24)) 23 (by decide) (by decide)]
+      have zero : predecessorCarryProfile (choice ((i + 1) / 24)) 0 = 0 := by
+        cases choice ((i + 1) / 24) <;> rfl
+      rw [zero]
+    · have next : (i + 1) % 24 = i % 24 + 1 := by omega
+      have same : (i + 1) / 24 = i / 24 := by omega
+      rw [next, same]
+      exact profile_step (choice (i / 24)) (i % 24) rem
+
+theorem block_parent_terminal (k : Nat) (choice : Nat → Bool) :
+    carry (blockParent choice) (L k) = 0 ∧
+      nextWidth (blockParent choice) (L k) = L k := by
+  have length := length_formula k
+  have rem : L k % 24 = 21 := by omega
+  have terminal : carry (blockParent choice) (L k) = 0 := by
+    rw [block_parent_carries, rem]
+    exact carry_profile_zero _ 21 (by decide) (by decide)
+  exact ⟨terminal, by simp only [nextWidth, terminal, if_true]⟩
+
+private theorem reflected_position
+    (k i : Nat) (inside : i < L k) :
+    (i % 24 < 21 ∧
+      (L k - 1 - i) % 24 = 20 - i % 24 ∧
+      (L k - 1 - i) / 24 = blocks k - 1 - i / 24) ∨
+    (21 ≤ i % 24 ∧ 21 ≤ (L k - 1 - i) % 24) := by
+  have length := length_formula k
+  have left := Nat.mod_add_div i 24
+  have right := Nat.mod_add_div (L k - 1 - i) 24
+  have lr : i % 24 < 24 := Nat.mod_lt i (by decide)
+  have rr : (L k - 1 - i) % 24 < 24 := Nat.mod_lt _ (by decide)
+  by_cases ordinary : i % 24 < 21
+  · left
+    omega
+  · right
+    omega
+
+theorem reflected_choices_admissible
+    (k : Nat) (choice : Nat → Bool) (reflection : ReflectedChoices k choice) :
+    Admissible (L k) (blockParent choice) := by
+  have length := length_formula k
+  have large := (family_width k).2.1
+  refine ⟨(family_admissible k).1.1, ?_, ?_, ?_, ?_⟩
+  · change 0 < predecessorProfile (choice 0) 0
+    cases choice 0 <;> decide
+  · intro i hi
+    have rem : i % 24 < 24 := Nat.mod_lt i (by decide)
+    have old := predecessor_admissible k (choice (i / 24))
+    have bound := old.2.2.1 (i % 24) (by omega)
+    simpa only [blockParent, predecessor, tiled, Nat.mod_mod] using bound
+  · intro i hi
+    rcases reflected_position k i hi with normal | gap
+    · have index : i / 24 < blocks k := by omega
+      have same : choice ((L k - 1 - i) / 24) = choice (i / 24) := by
+        rw [normal.2.2, ← reflection (i / 24) index]
+      change predecessorProfile (choice (i / 24)) (i % 24) =
+        predecessorProfile (choice ((L k - 1 - i) / 24)) ((L k - 1 - i) % 24)
+      rw [same]
+      exact (predecessor_admissible k (choice (i / 24))).2.2.2.1 i hi
+    · change predecessorProfile (choice (i / 24)) (i % 24) =
+        predecessorProfile (choice ((L k - 1 - i) / 24)) ((L k - 1 - i) % 24)
+      rw [profile_zero _ _ gap.1 (by omega),
+        profile_zero _ _ gap.2 (by omega)]
+  · intro i hi self
+    exact (predecessor_admissible k (choice (i / 24))).2.2.2.2 i hi self
+
+private theorem output_matches_uniform
+    (k : Nat) (choice : Nat → Bool) (i : Nat) :
+    output (blockParent choice) i =
+      output (predecessor (choice (i / 24)) k) i := by
+  simp only [output, block_parent_carries, predecessor_carries,
+    blockParent, predecessor, tiled]
+
+private theorem gap_output_zero
+    (choice : Nat → Bool) (i : Nat) (gap : 21 ≤ i % 24) :
+    output (blockParent choice) i = 0 := by
+  have rem : i % 24 < 24 := Nat.mod_lt i (by decide)
+  simp only [output, blockParent, block_parent_carries,
+    profile_zero _ _ gap rem, carry_profile_zero _ _ gap (by omega)]
+  rfl
+
+private theorem uniform_gap_output_zero
+    (k : Nat) (b : Bool) (i : Nat) (gap : 21 ≤ i % 24) :
+    output (predecessor b k) i = 0 := by
+  have rem : i % 24 < 24 := Nat.mod_lt i (by decide)
+  simp only [output, predecessor_carries, predecessor, tiled,
+    profile_zero _ _ gap rem, carry_profile_zero _ _ gap (by omega)]
+  rfl
+
+theorem reflected_choices_realize
+    (k : Nat) (choice : Nat → Bool) (reflection : ReflectedChoices k choice) :
+    CompleteIncoming k (L k) (blockParent choice) := by
+  have length := length_formula k
+  have terminal := block_parent_terminal k choice
+  refine ⟨reflected_choices_admissible k choice reflection, terminal.2, ?_⟩
+  intro i hi
+  let b := choice (i / 24)
+  have original := predecessor_map k b i hi
+  have oldEnd := (predecessor_terminal k b).1
+  have first : output (blockParent choice) i = output (predecessor b k) i :=
+    output_matches_uniform k choice i
+  have second : output (blockParent choice) (L k - 1 - i) =
+      output (predecessor b k) (L k - 1 - i) := by
+    rcases reflected_position k i hi with normal | gap
+    · have index : i / 24 < blocks k := by omega
+      have same : choice ((L k - 1 - i) / 24) = b := by
+        rw [normal.2.2, ← reflection (i / 24) index]
+      have eq := output_matches_uniform k choice (L k - 1 - i)
+      rw [same] at eq
+      exact eq
+    · rw [gap_output_zero choice _ gap.2, uniform_gap_output_zero k b _ gap.2]
+  simpa only [nextColumns, terminal.1, oldEnd, if_true,
+    columnSum, reflected, first, second] using original
+
+theorem complete_incoming_iff
+    (k M : Nat) (x : Nat → Nat) :
+    CompleteIncoming k M x ↔
+      M = L k ∧ ∃ choice : Nat → Bool,
+        ReflectedChoices k choice ∧
+        ∀ i, i < L k → x i = blockParent choice i := by
+  constructor
+  · intro incoming
+    have all := every_incoming_block_choice k M x incoming
+    exact ⟨all.1, recoveredChoice k x, all.2.1, all.2.2.1⟩
+  · rintro ⟨same, choice, reflection, word⟩
+    subst M
+    have constructed := reflected_choices_realize k choice reflection
+    have terminal := block_parent_terminal k choice
+    have agreement : ∀ i, i < L k → blockParent choice i = x i :=
+      fun i hi => (word i hi).symm
+    have carryEq := carry_congr_upto (blockParent choice) x (L k) agreement
+    have outputEq := output_congr_upto (blockParent choice) x (L k) agreement
+    have endZero : carry x (L k) = 0 :=
+      (carryEq (L k) (by omega)).symm.trans terminal.1
+    refine ⟨NormalizationBridge.admissible_congr (L k)
+      (blockParent choice) x constructed.1 agreement, ?_, ?_⟩
+    · simp only [nextWidth, endZero, if_true]
+    · intro i hi
+      have old := constructed.2.2 i hi
+      simpa only [nextColumns, terminal.1, endZero, if_true,
+        columnSum, reflected, outputEq i hi,
+        outputEq (L k - 1 - i) (by omega)] using old
+
+theorem choices_unique_on_word
+    (k : Nat) (a b : Nat → Bool)
+    (word : ∀ i, i < L k → blockParent a i = blockParent b i) :
+    ∀ t, t < blocks k → a t = b t := by
+  have length := length_formula k
+  intro t ht
+  have point := word (24 * t + 6) (by omega)
+  have quotient : (24 * t + 6) / 24 = t := by omega
+  have residue : (24 * t + 6) % 24 = 6 := by omega
+  simp only [blockParent, quotient, residue] at point
+  cases ha : a t <;> cases hb : b t <;>
+    simp_all [predecessorProfile]
+
+theorem every_parent_true_center
+    (k M : Nat) (x : Nat → Nat) (incoming : CompleteIncoming k M x) :
+    M = 2 * (132 * k + 130) + 1 ∧
+    x (132 * k + 130) =
+      (if k % 2 = 0 then
+        (if recoveredChoice k x ((132 * k + 130) / 24) then 8 else 18)
+       else 0) := by
+  have all := every_incoming_block_choice k M x incoming
+  have length := (family_true_centers k).1
+  have position : 132 * k + 130 < L k := by omega
+  have point := all.2.2.1 (132 * k + 130) position
+  have old := predecessor_center k
+    (recoveredChoice k x ((132 * k + 130) / 24))
+  refine ⟨all.1.trans length, ?_⟩
+  exact point.trans old.2
+
+#print axioms every_incoming_block_choice
+#print axioms block_parent_carries
+#print axioms block_parent_terminal
+#print axioms reflected_choices_admissible
+#print axioms reflected_choices_realize
+#print axioms complete_incoming_iff
+#print axioms choices_unique_on_word
+#print axioms every_parent_true_center
+end Direct196Nongrowth.TwoEntryTiledAllIncomingMasks
