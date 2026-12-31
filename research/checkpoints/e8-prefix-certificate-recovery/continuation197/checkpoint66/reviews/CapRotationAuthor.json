@@ -1,0 +1,380 @@
+{
+  "schema": "p196.compact-cap-rotation.author01.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "source": {
+    "module": "CompactCapRotation",
+    "path": "CompactCapRotation.lean",
+    "git_blob": "200ff0809d0264915f88cb0708e2293be3c08691",
+    "bytes": 4299,
+    "sha256": "67061c7552f07b58e98f17b9f82f1a715f1ee456fdcba141172a9c8d94a1e495",
+    "text": "import CompactCutRotation\nimport CompactPeriodicHeadFootprint\nimport CompactRootPredecessor\nimport CompactFreeOddRootBridge\nimport Lean.PrivateName\n\n/-! Rotate the SAME original lifted profiles and column. The inverse donor\nshift is the accepted cut shift 44*u modulo 80, with its original epoch. -/\nnamespace Rec0Rotation.CompactCapRotation\nopen W20Spatial\nopen Rec0Rotation.CompactRootPredecessor\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 2000000\nset_option maxRecDepth 20000\n\nmacro \"capRotationStepPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.step_phase))\nmacro \"capRotationLiftedStep\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.lifted_column_step))\nmacro \"capRotationDonorFinite\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactCutRotation\n    `Rec0Rotation.CompactCutRotation.donorPort_rotation))\nmacro \"capRotationDonorPeriod\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactPeriodicHeadFootprint\n    `Rec0Rotation.CompactPeriodicHeadFootprint.donor_port_periodic))\nmacro \"capRotationCutBound\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactCutRotation\n    `Rec0Rotation.CompactCutRotation.cutShift_lt))\nmacro \"capRotationCutPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactCutRotation\n    `Rec0Rotation.CompactCutRotation.cutShift_phase))\n\ndef rotate80 {α : Type} (r : Nat) (p : Time80 → α) (t : Time80) : α :=\n  p ⟨(t.val+r)%80, by omega⟩\n\n/-- All three fields of each original Port and the SAME column are rotated\ntogether. Both the eighty-step and 240-step wrap seams are retained. -/\ntheorem rotate80_link (r : Nat) (hr : r%4=0)\n    (p q : Time80 → Port) (x : Time80 → Nat)\n    (h : Link (liftEighty p) (liftEighty x) (liftEighty q)) :\n    Link (liftEighty (rotate80 r p)) (liftEighty (rotate80 r x))\n      (liftEighty (rotate80 r q)) := by\n  intro i\n  let a : Time80 := ⟨(i.val+r)%80, by omega⟩\n  have hs :\n      Step a.val (p a) (x a)\n        (x ⟨(a.val+1)%80, by omega⟩) (q a) :=\n    capRotationLiftedStep p q x h a\n  have h0 : (i.val%80+r)%80 = (i.val+r)%80 := by omega\n  have h1 : (((i.val+1)%240)%80+r)%80 =\n      (((i.val+r)%80)+1)%80 := by omega\n  have hp : ((i.val+r)%80)%4 = i.val%4 := by omega\n  have hb := (capRotationStepPhase a.val (p a) (q a) (x a)\n    (x ⟨(a.val+1)%80, by omega⟩)).mp hs\n  apply (capRotationStepPhase i.val _ _ _ _).mpr\n  simpa only [liftEighty,rotate80,W20Spatial.tick,a,h0,h1,hp] using hb\n\n/-- The complementary accepted cut shift is a whole number of four-step\nblocks, including cut zero where its reduced value is zero. -/\ntheorem inverse_cut_phase (u : Fin 20) :\n    ((80-CompactCutRotation.cutShift u)%80)%4=0 := by\n  have hb := capRotationCutBound u\n  have hp := capRotationCutPhase u\n  omega\n\n/-- The inverse rotation identifies the full original Fin240 donor\nprofile, using its accepted eighty-periodicity for every port field. -/\ntheorem rotate80_donor_inverse (u : Fin 20) :\n    liftEighty\n      (rotate80 ((80-CompactCutRotation.cutShift u)%80)\n        (fun t : Time80 => donorPort u.val t.val)) =\n      CompactFreeOddRootBridge.zeroDonorProfile := by\n  funext i\n  have hb := capRotationCutBound u\n  have hr :\n      (((i.val%80+(80-CompactCutRotation.cutShift u)%80)%80+\n        CompactCutRotation.cutShift u)%80) = i.val%80 := by omega\n  have he : 80*(i.val/80)+i.val%80=i.val := by omega\n  have hz : donorPort 0 i.val = donorPort 0 (i.val%80) := by\n    simpa only [he] using\n      (capRotationDonorPeriod 0 (i.val/80) (i.val%80))\n  have hrot :\n      donorPort u.val ((i.val%80+(80-CompactCutRotation.cutShift u)%80)%80) =\n        donorPort 0\n          (((i.val%80+(80-CompactCutRotation.cutShift u)%80)%80+\n            CompactCutRotation.cutShift u)%80) :=\n    capRotationDonorFinite u\n      ⟨(i.val%80+(80-CompactCutRotation.cutShift u)%80)%80, by omega⟩\n  rw [hr] at hrot\n  change donorPort u.val\n      ((i.val%80+(80-CompactCutRotation.cutShift u)%80)%80) =\n    donorPort 0 i.val\n  exact hrot.trans hz.symm\n\n#print axioms rotate80_link\n#print axioms inverse_cut_phase\n#print axioms rotate80_donor_inverse\nend Rec0Rotation.CompactCapRotation\n"
+  },
+  "audit": {
+    "module": "CompactCapRotationFullTypeAudit01",
+    "path": "CompactCapRotationFullTypeAudit01.lean",
+    "git_blob": "f3c6c7c0763dc7f41edc47bddd5431f8ef8dd1b3",
+    "bytes": 989,
+    "sha256": "dfd08bb755ca410621fb13235a2aa6d343e1ff8cad710b2c6523336e52d42301",
+    "text": "import CompactCapRotation\n\nopen W20Spatial\nopen Rec0Rotation\nopen Rec0Rotation.CompactRootPredecessor\nopen Rec0Rotation.CompactCapRotation\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (r : Nat) (hr : r%4=0)\n    (p q : Time80 → Port) (x : Time80 → Nat)\n    (h : Link (liftEighty p) (liftEighty x) (liftEighty q)) :\n    Link (liftEighty (rotate80 r p)) (liftEighty (rotate80 r x))\n      (liftEighty (rotate80 r q)) :=\n  rotate80_link r hr p q x h\n\nexample (u : Fin 20) :\n    ((80-CompactCutRotation.cutShift u)%80)%4=0 :=\n  inverse_cut_phase u\n\nexample (u : Fin 20) :\n    liftEighty\n      (rotate80 ((80-CompactCutRotation.cutShift u)%80)\n        (fun t : Time80 => donorPort u.val t.val)) =\n      CompactFreeOddRootBridge.zeroDonorProfile :=\n  rotate80_donor_inverse u\n\n#print axioms Rec0Rotation.CompactCapRotation.rotate80_link\n#print axioms Rec0Rotation.CompactCapRotation.inverse_cut_phase\n#print axioms Rec0Rotation.CompactCapRotation.rotate80_donor_inverse\n"
+  },
+  "public_endpoints": [
+    {
+      "name": "Rec0Rotation.CompactCapRotation.rotate80_link",
+      "header": "theorem rotate80_link (r : Nat) (hr : r%4=0)\n    (p q : Time80 → Port) (x : Time80 → Nat)\n    (h : Link (liftEighty p) (liftEighty x) (liftEighty q)) :\n    Link (liftEighty (rotate80 r p)) (liftEighty (rotate80 r x))\n      (liftEighty (rotate80 r q))"
+    },
+    {
+      "name": "Rec0Rotation.CompactCapRotation.inverse_cut_phase",
+      "header": "theorem inverse_cut_phase (u : Fin 20) :\n    ((80-CompactCutRotation.cutShift u)%80)%4=0"
+    },
+    {
+      "name": "Rec0Rotation.CompactCapRotation.rotate80_donor_inverse",
+      "header": "theorem rotate80_donor_inverse (u : Fin 20) :\n    liftEighty\n      (rotate80 ((80-CompactCutRotation.cutShift u)%80)\n        (fun t : Time80 => donorPort u.val t.val)) =\n      CompactFreeOddRootBridge.zeroDonorProfile"
+    }
+  ],
+  "rotation_definition": "def rotate80 {α : Type} (r : Nat) (p : Time80 → α) (t : Time80) : α :=\n  p ⟨(t.val+r)%80, by omega⟩\n\n/-- All three fields of each original Port and the SAME column are rotated\ntogether. Both the eighty-step and 240-step wrap seams are retained. -/\n",
+  "private_bindings": [
+    {
+      "macro": "capRotationStepPhase",
+      "module": "CompactRootPredecessor",
+      "declaration": "Rec0Rotation.CompactRootPredecessor.step_phase"
+    },
+    {
+      "macro": "capRotationLiftedStep",
+      "module": "CompactRootPredecessor",
+      "declaration": "Rec0Rotation.CompactRootPredecessor.lifted_column_step"
+    },
+    {
+      "macro": "capRotationDonorFinite",
+      "module": "CompactCutRotation",
+      "declaration": "Rec0Rotation.CompactCutRotation.donorPort_rotation"
+    },
+    {
+      "macro": "capRotationDonorPeriod",
+      "module": "CompactPeriodicHeadFootprint",
+      "declaration": "Rec0Rotation.CompactPeriodicHeadFootprint.donor_port_periodic"
+    },
+    {
+      "macro": "capRotationCutBound",
+      "module": "CompactCutRotation",
+      "declaration": "Rec0Rotation.CompactCutRotation.cutShift_lt"
+    },
+    {
+      "macro": "capRotationCutPhase",
+      "module": "CompactCutRotation",
+      "declaration": "Rec0Rotation.CompactCutRotation.cutShift_phase"
+    }
+  ],
+  "supplier_sources": [
+    {
+      "module": "CompactCutRotation",
+      "git_blob": "130b34d8f9c946da9cfdf01eef82c543f24233ea",
+      "bytes": 14462,
+      "sha256": "5bf62ee30c868e58aeb46de9383095e14b581889534b2a13f9c8f796899ff069"
+    },
+    {
+      "module": "CompactPeriodicHeadFootprint",
+      "git_blob": "077e40264ce6612e6c5bdab996667fb7bca0ddc8",
+      "bytes": 5680,
+      "sha256": "eb3546aba35793f947425cbbbc0d76a821f57474455b08a99a6820dcf3c0f3d1"
+    },
+    {
+      "module": "CompactRootPredecessor",
+      "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+      "bytes": 18739,
+      "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+    },
+    {
+      "module": "CompactFreeOddRootBridge",
+      "git_blob": "bd298b910bbfc68fbfec186e9ef0cc8a0251389c",
+      "bytes": 6046,
+      "sha256": "0bb1549b2068c237dc9c2c81e23cd70634503fdd016067db2c87daa7a9519ad1"
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+      "bytes": 5107,
+      "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+    }
+  ],
+  "consumed_regions": [
+    {
+      "module": "CompactRootPredecessor",
+      "name": "step_phase",
+      "source": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "region_pin": {
+        "git_blob": "19b8aa1689c06dadee0eec7367943910f2670bbd",
+        "bytes": 235,
+        "sha256": "4c9705fbbfca0f913e013f77eb17029c9e63d1b6f11e13d65b8007243c32fe7b"
+      },
+      "text": "private theorem step_phase (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ Step (t%4) p x y q := by\n  have htwo : (t%4)%2 = t%2 := by omega\n  simp only [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Nat.mod_mod,htwo]\n"
+    },
+    {
+      "module": "CompactRootPredecessor",
+      "name": "lifted_column_step",
+      "source": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "region_pin": {
+        "git_blob": "a254deb39c1b64fe8f98c969a97f13e81a9601f9",
+        "bytes": 458,
+        "sha256": "1f9e693e50a2e93ddf801b27ea64626eb96b259126734692cd08a7aab8ca273b"
+      },
+      "text": "private theorem lifted_column_step (p q : Time80 → Port) (y : Time80 → Nat)\n    (h : Link (liftEighty p) (liftEighty y) (liftEighty q)) (i : Time80) :\n    Step i.val (p i) (y i) (y (next80 i)) (q i) := by\n  have hi : i.val < 240 := by have := i.isLt; omega\n  have hh := h ⟨i.val,hi⟩\n  have hm : i.val%80 = i.val := Nat.mod_eq_of_lt i.isLt\n  have ht : ((i.val+1)%240)%80 = (i.val+1)%80 := by omega\n  simpa only [liftEighty,tick,next80,hm,ht] using hh\n"
+    },
+    {
+      "module": "CompactRootPredecessor",
+      "name": "liftEighty",
+      "source": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "region_pin": {
+        "git_blob": "d506c4598f698fd4d15d8787577046b8880031ec",
+        "bytes": 102,
+        "sha256": "343bb433b8295063a0bfb93e1a905547b302a45cd2e8857902f3d5a7dfa783d4"
+      },
+      "text": "def liftEighty {α : Type} (f : Time80 → α) : Time → α :=\n  fun i => f ⟨i.val%80, by omega⟩\n"
+    },
+    {
+      "module": "CompactCutRotation",
+      "name": "cutShift",
+      "source": {
+        "git_blob": "130b34d8f9c946da9cfdf01eef82c543f24233ea",
+        "bytes": 14462,
+        "sha256": "5bf62ee30c868e58aeb46de9383095e14b581889534b2a13f9c8f796899ff069"
+      },
+      "region_pin": {
+        "git_blob": "b56aaeb6182296b20c3dd891fcde85030200363c",
+        "bytes": 53,
+        "sha256": "28b2aad663c9fd06109bae37d5ca1331995697450c5325895087090d333c1010"
+      },
+      "text": "def cutShift (u : Fin 20) : Nat := (44 * u.val) % 80\n"
+    },
+    {
+      "module": "CompactCutRotation",
+      "name": "cutShift_lt",
+      "source": {
+        "git_blob": "130b34d8f9c946da9cfdf01eef82c543f24233ea",
+        "bytes": 14462,
+        "sha256": "5bf62ee30c868e58aeb46de9383095e14b581889534b2a13f9c8f796899ff069"
+      },
+      "region_pin": {
+        "git_blob": "548f8fe6f7419653978f3857c74a74d2aa0de12f",
+        "bytes": 89,
+        "sha256": "c7d7167fa89e9033543e6b9edad5bb44851bf72a14f3f817488e1a5836e4a29f"
+      },
+      "text": "private theorem cutShift_lt (u : Fin 20) : cutShift u < 80 :=\n  Nat.mod_lt _ (by decide)\n"
+    },
+    {
+      "module": "CompactCutRotation",
+      "name": "cutShift_phase",
+      "source": {
+        "git_blob": "130b34d8f9c946da9cfdf01eef82c543f24233ea",
+        "bytes": 14462,
+        "sha256": "5bf62ee30c868e58aeb46de9383095e14b581889534b2a13f9c8f796899ff069"
+      },
+      "region_pin": {
+        "git_blob": "faf0d3627beba3da3db03386a80016a8593f9ef7",
+        "bytes": 98,
+        "sha256": "00996af7748e572f666eecf24f9958dc7775fab8d61feec9080e9630d2f697fc"
+      },
+      "text": "private theorem cutShift_phase (u : Fin 20) : cutShift u % 4 = 0 := by\n  dsimp [cutShift]\n  omega\n"
+    },
+    {
+      "module": "CompactCutRotation",
+      "name": "donorPort_rotation",
+      "source": {
+        "git_blob": "130b34d8f9c946da9cfdf01eef82c543f24233ea",
+        "bytes": 14462,
+        "sha256": "5bf62ee30c868e58aeb46de9383095e14b581889534b2a13f9c8f796899ff069"
+      },
+      "region_pin": {
+        "git_blob": "0a96dfc56f6b7090deb6b76b5009238ff5b90af5",
+        "bytes": 1423,
+        "sha256": "84093bf1f9e2a03e68d117981e8ff3eda5e12b7d5788603a62d101906b9c0e74"
+      },
+      "text": "private theorem donorPort_rotation :\n    ∀ u : Fin 20, ∀ t : Fin 80,\n      donorPort u.val t.val = donorPort 0 ((t.val + cutShift u) % 80) := by\n  intro u0\n  refine Fin.cases donorPort_rotation_cut00 ?_ u0\n  intro u1\n  refine Fin.cases donorPort_rotation_cut01 ?_ u1\n  intro u2\n  refine Fin.cases donorPort_rotation_cut02 ?_ u2\n  intro u3\n  refine Fin.cases donorPort_rotation_cut03 ?_ u3\n  intro u4\n  refine Fin.cases donorPort_rotation_cut04 ?_ u4\n  intro u5\n  refine Fin.cases donorPort_rotation_cut05 ?_ u5\n  intro u6\n  refine Fin.cases donorPort_rotation_cut06 ?_ u6\n  intro u7\n  refine Fin.cases donorPort_rotation_cut07 ?_ u7\n  intro u8\n  refine Fin.cases donorPort_rotation_cut08 ?_ u8\n  intro u9\n  refine Fin.cases donorPort_rotation_cut09 ?_ u9\n  intro u10\n  refine Fin.cases donorPort_rotation_cut10 ?_ u10\n  intro u11\n  refine Fin.cases donorPort_rotation_cut11 ?_ u11\n  intro u12\n  refine Fin.cases donorPort_rotation_cut12 ?_ u12\n  intro u13\n  refine Fin.cases donorPort_rotation_cut13 ?_ u13\n  intro u14\n  refine Fin.cases donorPort_rotation_cut14 ?_ u14\n  intro u15\n  refine Fin.cases donorPort_rotation_cut15 ?_ u15\n  intro u16\n  refine Fin.cases donorPort_rotation_cut16 ?_ u16\n  intro u17\n  refine Fin.cases donorPort_rotation_cut17 ?_ u17\n  intro u18\n  refine Fin.cases donorPort_rotation_cut18 ?_ u18\n  intro u19\n  refine Fin.cases donorPort_rotation_cut19 ?_ u19\n  intro u20\n  exact Fin.elim0 u20\n"
+    },
+    {
+      "module": "CompactPeriodicHeadFootprint",
+      "name": "donor_port_periodic",
+      "source": {
+        "git_blob": "077e40264ce6612e6c5bdab996667fb7bca0ddc8",
+        "bytes": 5680,
+        "sha256": "eb3546aba35793f947425cbbbc0d76a821f57474455b08a99a6820dcf3c0f3d1"
+      },
+      "region_pin": {
+        "git_blob": "f87c121bd5d45d91138209576d7b800b2001772e",
+        "bytes": 186,
+        "sha256": "0a89c89175c8c818f3f552968467c292be0ce5556530bc053ef7e04d42070753"
+      },
+      "text": "private theorem donor_port_periodic (u j t : Nat) :\n    donorPort u (80*j+t) = donorPort u t := by\n  obtain ⟨hm, ho⟩ := eighty_coordinates j t\n  simp only [donorPort, place, hm, ho]\n"
+    },
+    {
+      "module": "CompactFreeOddRootBridge",
+      "name": "zeroDonorProfile",
+      "source": {
+        "git_blob": "bd298b910bbfc68fbfec186e9ef0cc8a0251389c",
+        "bytes": 6046,
+        "sha256": "0bb1549b2068c237dc9c2c81e23cd70634503fdd016067db2c87daa7a9519ad1"
+      },
+      "region_pin": {
+        "git_blob": "69c07afb2e052ae54279887f52c46d66fe277081",
+        "bytes": 159,
+        "sha256": "d14e5aec89f59b6647ed255eb74b3c91fd070b97f61f9289db06f69397af49be"
+      },
+      "text": "def zeroDonorProfile : W20Spatial.Profile :=\n  fun i => donorPort 0 i.val\n\n/-- The original temporal head column; spatial and temporal order are unchanged. -/\n"
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "name": "tick",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "region_pin": {
+        "git_blob": "617d22d12332fab2902e77cae93d985af1bc8ff6",
+        "bytes": 80,
+        "sha256": "5d4813afac6981877073581dad5ecb3acad7630953cb86042cf391870f64755d"
+      },
+      "text": "def tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩\n"
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "name": "Link",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "region_pin": {
+        "git_blob": "224cfedc1a22217d45aff1aff605009d0948c0b2",
+        "bytes": 111,
+        "sha256": "77ca2120be87d34d9e084107b3d544a77b41ec3df68fbcdefc021ffab9b4fe1a"
+      },
+      "text": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)\n"
+    }
+  ],
+  "accepted_custody": {
+    "CompactCutRotation": {
+      "provider": "3c30a40a6f299f9e4bbd7fde07ae36c200b4b085",
+      "object": "075259c4631f2a530c2696e6cfe6765c41e92e4d",
+      "run": 52764543039
+    },
+    "CompactPeriodicHeadFootprint": {
+      "registry": "615de7a73f7dfb3041c4347aaed33da6d1fb7fd4",
+      "object": "c8cc42bc7cde49488afe17958805a0c28af381d8",
+      "run": 52823549790
+    },
+    "CompactRootPredecessor": {
+      "registry": "ca34b4191c144d36138af214cd83a4cfedf657e3",
+      "object": "0896eb8d99b0671191bb0e857a7efbcb778b8d0d"
+    },
+    "CompactFreeOddRootBridge": {
+      "result": "b42609c733040739c0de0af0ef840531a4d4ec1b",
+      "object": "49171f434afd016529ff0ad75d940dfa1874267c",
+      "run": 52853291392
+    }
+  },
+  "contract": [
+    "rotate80 shifts every supplied profile and the SAME supplied column by the identical forward index r modulo 80.",
+    "The proof reads the original Link at a=(i+r)%80 through accepted lifted_column_step. Accepted step_phase and r%4=0 retain the exact original Step; two numeric equalities align lifted source and successor indices.",
+    "The inverse shift r=(80-cutShift u)%80 uses accepted cutShift u=(44*u.val)%80. Finite donor rotation cancels the two shifts. Full-port eighty-periodicity identifies actual zeroDonorProfile over Fin240.",
+    "Core preservation and SAME Path composition belong to the separate CompactCoreRotation task. This module states neither a Core obstruction nor a physical compactCheck exclusion.",
+    "inverse_cut_phase supplies exactly the phase premise for rotate80_link at the inverse donor shift."
+  ],
+  "expected_audit": {
+    "full_type_examples": 3,
+    "names": [
+      "Rec0Rotation.CompactCapRotation.rotate80_link",
+      "Rec0Rotation.CompactCapRotation.inverse_cut_phase",
+      "Rec0Rotation.CompactCapRotation.rotate80_donor_inverse"
+    ],
+    "allowed_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "actual_axioms": null
+  },
+  "checks": [
+    {
+      "name": "six canonical private bindings",
+      "pass": true
+    },
+    {
+      "name": "three full public types",
+      "pass": true
+    },
+    {
+      "name": "exact endpoint selection",
+      "pass": true
+    },
+    {
+      "name": "accepted Step phase reused",
+      "pass": true
+    },
+    {
+      "name": "same supplied Link reused",
+      "pass": true
+    },
+    {
+      "name": "whole ports preserved",
+      "pass": true
+    },
+    {
+      "name": "both wrap equalities",
+      "pass": true
+    },
+    {
+      "name": "correct accepted cut shift",
+      "pass": true
+    },
+    {
+      "name": "full donor periodicity reused",
+      "pass": true
+    },
+    {
+      "name": "inverse shift bound reused",
+      "pass": true
+    },
+    {
+      "name": "no scalar classification",
+      "pass": true
+    },
+    {
+      "name": "no proof hole/native decision",
+      "pass": true
+    },
+    {
+      "name": "exact flat namespace",
+      "pass": true
+    },
+    {
+      "name": "exact finite donor supplier",
+      "pass": true
+    }
+  ],
+  "reviewer_note": "A preliminary static text check searched 4*u as a substring and therefore matched the correct comment 44*u. The selector was corrected to distinguish the numeric token. No source or audit bytes changed.",
+  "execution": {
+    "native": 0,
+    "solver": 0,
+    "encoder": 0,
+    "donor_table": 0,
+    "provider_replay": 0
+  },
+  "ownership": {
+    "issue": 506,
+    "anchor": 8236665605,
+    "Core_path_owner": "recovered_spatial",
+    "prior_readonly_check": "119 recent comments, current owned/Root rolling anchors and exact issue queries; no competing checked profile covariance endpoint identified"
+  }
+}
