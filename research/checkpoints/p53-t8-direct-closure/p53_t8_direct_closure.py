@@ -20,7 +20,8 @@ Each edge enumerates ALL cyclic q[0..23], right bits and extra digits.
 Temporal DP prunes only choices that cannot return to the starting q.
 BFS stops only on an EMPTY frontier, without width or state limit.
 Computed certificate, NOT Lean replay. Only the supplied direct profiles,
-period 24, drifts 0..3; no claim about multiples, other profiles, or 196.
+period 24, drifts 0..3; plus all multiples for zero drift (see below).
+No claim about positive-drift multiples, other profiles, or 196.
 Run: python3 p53_t8_direct_closure.py (standard library only).
 """
 from functools import lru_cache
@@ -102,6 +103,44 @@ def closure(d):
     print(f'd={d} layers={counts} total={len(seen)} sha256={digest(seen)}',flush=True)
     return seen
 
+
+def zero_drift_all_multiples(states):
+    """Verify an open-block relation and hence every period 24*k at d=0.
+
+    At a spatial cut partition the time ring into k blocks of 24 phases.
+    Induct that every input block lies in states. Each block is an open
+    temporal path from q_j to q_{j+1}, with its 24 local transitions.
+    The union relation below has only singleton SCCs, so a cyclic path
+    through these blocks must have q_j=q_{j+1} for each j. Each output
+    block is thus a closed successor in states. The induction starts at
+    the repeated stock(L). stock(R) is not in states, so no k works.
+    """
+    union = [0]*19
+    for x in states:
+        reach = [1<<q for q in range(19)]
+        for t in range(T-1,-1,-1):
+            out = local(x[t],G[t],0)
+            nxt = []
+            for opts in out:
+                bits = 0
+                for k,_ in opts:
+                    bits |= reach[k]
+                nxt.append(bits)
+            reach = nxt
+        for q in range(19):
+            union[q] |= reach[q]
+    edges = {(q,k) for q in range(19) for k in range(19)
+             if union[q] & (1<<k)}
+    expected = {(6,k) for k in range(18)} | {(4,9),(7,9),(9,9)}
+    assert edges == expected
+    # Strict rank increase on every nonloop edge.
+    rank = lambda q: 0 if q == 6 else (2 if q == 9 else 1)
+    assert all(q == k or rank(q) < rank(k) for q,k in edges)
+    print("d=0: all temporal multiples excluded; open edges =", sorted(edges))
+
+
 if __name__ == '__main__':
     for d in range(4):
-        closure(d)
+        states = closure(d)
+        if d == 0:
+            zero_drift_all_multiples(states)
