@@ -1,0 +1,101 @@
+name: P196 fixed incoming-head accepted-provider metadata DATA
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - research/checkpoints/actual196-first-hit-incoming-head-provider-data01/ACTIVATION.json
+permissions:
+  contents: read
+concurrency:
+  group: p196-fixed-provider-metadata-data-v1
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Capture metadata from four fixed original archives
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import hashlib,json,os,pathlib,re,resource,signal,time,urllib.request
+          started=time.monotonic_ns()
+          deadline=started+210*10**9
+          def stop(_signum,_frame):
+              raise TimeoutError("Fixed DATA cumulative deadline")
+          signal.signal(signal.SIGALRM,stop)
+          signal.setitimer(signal.ITIMER_REAL,210)
+          resource.setrlimit(resource.RLIMIT_AS,(512*1024**2,512*1024**2))
+          resource.setrlimit(resource.RLIMIT_CPU,(60,60))
+          resource.setrlimit(resource.RLIMIT_FSIZE,(16*1024**2,16*1024**2))
+          def unique(pairs):
+              result={}
+              for key,value in pairs:
+                  if key in result:
+                      raise ValueError("Duplicate activation key")
+                  result[key]=value
+              return result
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def pin(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob_sha1":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+          try:
+              repo="taco-jpg/p196-algorithm"
+              commit=os.environ["GITHUB_SHA"]
+              assert re.fullmatch("[0-9a-f]{40}",commit)
+              assert os.environ["GITHUB_REPOSITORY"]==repo
+              assert os.environ["GITHUB_REF_NAME"]=="main"
+              assert os.environ["GITHUB_EVENT_NAME"]=="push"
+              assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+              packet="research/checkpoints/actual196-first-hit-incoming-head-provider-data01"
+              root=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-first-hit-incoming-head-provider-data01"
+              root.mkdir(mode=0o700,exist_ok=False)
+              def fetch(path,limit):
+                  left=(deadline-time.monotonic_ns())/10**9
+                  assert left>0
+                  url="https://raw.githubusercontent.com/"+repo+"/"+commit+"/"+path
+                  request=urllib.request.Request(url,headers={"Accept-Encoding":"identity"})
+                  with opener.open(request,timeout=min(30,left)) as response:
+                      assert response.status==200
+                      assert response.headers.get("Content-Encoding") in (None,"","identity")
+                      raw=response.read(limit+1)
+                  assert len(raw)<=limit
+                  return raw
+              source=fetch(packet+"/DATA_CAPTURE.py",100000)
+              assert pin(source)=={"bytes":43362,"sha256":"65e4e646a352d52f5872ff9652c8ad8feca0a770b6c5425957e12ee68252919d","git_blob_sha1":"31856d93accf1e529ce9cc198bd305332d175d46"}
+              activation=json.loads(fetch(packet+"/ACTIVATION.json",262144),object_pairs_hook=unique)
+              assert activation["enabled"] is True
+              assert activation["approved_controller"]==pin(source)
+              workflow=fetch(".github/workflows/p196-first-hit-incoming-head-provider-data01.yml",20000)
+              assert activation["approved_workflow"]==pin(workflow)
+              review=fetch(packet+"/CURRENT_DATA_REVIEW.json",262144)
+              assert activation["current_data_review"]==pin(review)
+              namespace={"__name__":"__main__","ACTIVATION":activation,"WORKER_SOURCE":source,
+                         "WORKFLOW_SOURCE":workflow,"REVIEW_SOURCE":review,
+                         "BOOTSTRAP_START_NS":started,"OUTPUT_ROOT":str(root)}
+              exec(compile(source,"REVIEWED_FIXED_PROVIDER_METADATA_CAPTURE.py","exec"),namespace)
+          except BaseException as error:
+              signal.setitimer(signal.ITIMER_REAL,0)
+              print("P196_FIXED_PROVIDER_DATA_BOOTSTRAP_FAILED "+json.dumps({
+                  "status":"FAILED_DATA_ONLY","error_type":type(error).__name__,
+                  "native_calls":0,"provider_calls":0,"git_writes":0}),flush=True)
+              raise SystemExit(1)
+          finally:
+              signal.setitimer(signal.ITIMER_REAL,0)
+          PY
+      - name: Preserve four original archives and complete metadata evidence
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-first-hit-incoming-head-provider-data01-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-first-hit-incoming-head-provider-data01
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
