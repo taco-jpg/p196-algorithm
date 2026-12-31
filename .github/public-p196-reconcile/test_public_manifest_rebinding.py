@@ -601,5 +601,175 @@ class EvidenceTransportTests(unittest.TestCase):
             self.assertEqual(CLI.identity(restored), index["whole"])
 
 
+class LiteralRelocationTests(unittest.TestCase):
+    @staticmethod
+    def select(f, source="research/new.json", destination="research/digit-carry/new.json"):
+        entry = copy.deepcopy(f["current"][source])
+        body = f["bodies"].pop(source)
+        del f["current"][source]
+        f["bodies"][destination] = body
+        f["current"][destination] = copy.deepcopy(entry)
+        operation = {"operation": "R", "path": source, "destination": destination,
+                     "before": copy.deepcopy(entry), "after": copy.deepcopy(entry)}
+        f["extensions"] = [{"source_commit": INSPECTED, "target_commit": NEXT,
+                            "operations": [operation]}]
+        f["context"]["target_commit"] = NEXT
+        return operation
+
+    def test52_unowned_literal_relocation_preserves_complete_inverse(self):
+        f = fixture()
+        original = f["bodies"]["research/new.json"]
+        operation = self.select(f)
+        result = run(f)
+        rows = {row["path"]: row for row in json.loads(result["map"])["new_files"]}
+        self.assertNotIn(operation["path"], rows)
+        self.assertEqual(rows[operation["destination"]]["blob"], L.ident(original)["git_blob"])
+        self.assertEqual(result["extension_relocations"], [operation])
+        self.assertEqual(inverse(result["map"], result["map_evidence"]), f["raw"])
+        self.assertEqual(result["current_file_count"], len(f["current"]))
+        self.assertTrue(result["all_original_paths_owned"])
+        self.assertTrue(result["all_current_paths_accounted"])
+
+    def test53_added_then_relocated_body_is_accounted_once(self):
+        f = fixture()
+        old, new = "research/later.json", "research/digit-carry/later.json"
+        body = b'{"unique_later_result":true}\n'
+        entry = tuple_for(body)
+        f["bodies"][old], f["current"][old] = body, copy.deepcopy(entry)
+        operation = self.select(f, old, new)
+        following = "b" * 40
+        f["extensions"] = [
+            {"source_commit": INSPECTED, "target_commit": NEXT,
+             "operations": [{"operation": "A", "path": old, "before": None,
+                             "after": copy.deepcopy(entry)}]},
+            {"source_commit": NEXT, "target_commit": following,
+             "operations": [operation]},
+        ]
+        f["context"]["target_commit"] = following
+        result = run(f)
+        rows = json.loads(result["map"])["new_files"]
+        self.assertEqual(sum(row["path"] == new for row in rows), 1)
+        self.assertFalse(any(row["path"] == old for row in rows))
+        self.assertEqual(next(row for row in rows if row["path"] == new)["blob"],
+                         L.ident(body)["git_blob"])
+        self.assertEqual(result["new_declarations"], 2)
+        self.assertEqual(inverse(result["map"], result["map_evidence"]), f["raw"])
+
+    def test54_relocation_cannot_smuggle_changed_content(self):
+        f = fixture()
+        operation = self.select(f)
+        operation["after"] = tuple_for(b"changed mathematics\n")
+        f["current"][operation["destination"]] = copy.deepcopy(operation["after"])
+        f["bodies"][operation["destination"]] = b"changed mathematics\n"
+        with self.assertRaisesRegex(ValueError, "preserve the complete tuple"):
+            run(f)
+
+    def test55_relocation_cannot_change_executable_mode(self):
+        f = fixture()
+        operation = self.select(f)
+        operation["after"]["mode"] = "100755"
+        f["current"][operation["destination"]]["mode"] = "100755"
+        with self.assertRaisesRegex(ValueError, "preserve the complete tuple"):
+            run(f)
+
+    def test56_relocation_requires_the_exact_existing_source(self):
+        for change in ("wrong-body", "missing-source", "wrong-size"):
+            with self.subTest(change=change):
+                f = fixture()
+                operation = self.select(f)
+                if change == "wrong-body":
+                    operation["before"] = tuple_for(b"different prior body")
+                elif change == "missing-source":
+                    operation["path"] = "research/not-present.json"
+                else:
+                    operation["before"]["bytes"] += 1
+                with self.assertRaisesRegex(ValueError, "relocation preimage"):
+                    run(f)
+
+    def test57_relocation_cannot_overwrite_any_destination(self):
+        f = fixture()
+        operation = self.select(f)
+        operation["destination"] = "same.txt"
+        with self.assertRaisesRegex(ValueError, "relocation destination"):
+            run(f)
+
+    def test58_unsafe_self_map_and_duplicate_destinations_are_refused(self):
+        for change in ("unsafe", "self", "map", "duplicate"):
+            with self.subTest(change=change):
+                f = fixture()
+                operation = self.select(f)
+                if change == "unsafe":
+                    operation["destination"] = "../outside.json"
+                    expected = "Unsafe repository path"
+                elif change == "self":
+                    operation["destination"] = operation["path"]
+                    expected = "relocation destination"
+                elif change == "map":
+                    operation["destination"] = C.MAP_PATH
+                    expected = "relocation destination"
+                else:
+                    duplicate = {"operation": "A", "path": operation["destination"],
+                                 "before": None, "after": copy.deepcopy(operation["after"])}
+                    f["extensions"][0]["operations"].append(duplicate)
+                    expected = "Duplicate/self-map extension"
+                with self.assertRaisesRegex(ValueError, expected):
+                    run(f)
+
+    def test59_original_owner_cannot_be_implicitly_relocated(self):
+        f = fixture()
+        self.select(f, "same.txt", "research/digit-carry/same.txt")
+        with self.assertRaisesRegex(ValueError, "Declared owner relocation"):
+            run(f)
+
+    def test60_existing_declared_addition_cannot_be_implicitly_relocated(self):
+        f = fixture()
+        self.select(f, "reference.txt", "research/digit-carry/reference.txt")
+        with self.assertRaisesRegex(ValueError, "Declared owner relocation"):
+            run(f)
+
+    def test61_authoritative_map_contains_the_exact_prior_location(self):
+        f = fixture()
+        operation = self.select(f)
+        result = run(f)
+        row = next(r for r in json.loads(result["map"])["new_files"]
+                   if r["path"] == operation["destination"])
+        self.assertEqual(row["path_relocations"], [{
+            "old_path": operation["path"], "new_path": operation["destination"],
+            "source_commit": INSPECTED, "target_commit": NEXT,
+            "mode": operation["before"]["mode"], "bytes": operation["before"]["bytes"],
+            "git_blob": operation["before"]["git_blob"]}])
+        self.assertIn(operation["path"].encode(), result["map"])
+        self.assertEqual(inverse(result["map"], result["map_evidence"]), f["raw"])
+
+    def test62_chained_literal_relocations_preserve_all_old_locations(self):
+        f = fixture()
+        first = self.select(f)
+        middle, final = first["destination"], "research/digit-carry/final.json"
+        entry = copy.deepcopy(f["current"].pop(middle))
+        f["current"][final] = copy.deepcopy(entry)
+        f["bodies"][final] = f["bodies"].pop(middle)
+        following = "b" * 40
+        second = {"operation": "R", "path": middle, "destination": final,
+                  "before": copy.deepcopy(entry), "after": copy.deepcopy(entry)}
+        f["extensions"].append({"source_commit": NEXT, "target_commit": following,
+                                "operations": [second]})
+        f["context"]["target_commit"] = following
+        result = run(f)
+        rows = json.loads(result["map"])["new_files"]
+        row = next(r for r in rows if r["path"] == final)
+        self.assertEqual([r["old_path"] for r in row["path_relocations"]],
+                         [first["path"], middle])
+        self.assertEqual([r["new_path"] for r in row["path_relocations"]],
+                         [middle, final])
+        self.assertEqual([r["source_commit"] for r in row["path_relocations"]],
+                         [INSPECTED, NEXT])
+        self.assertEqual([r["target_commit"] for r in row["path_relocations"]],
+                         [NEXT, following])
+        self.assertTrue(all(r["git_blob"] == entry["git_blob"] for r in row["path_relocations"]))
+        self.assertFalse(any(r["path"] in (first["path"], middle) for r in rows))
+        self.assertEqual(result["extension_relocations"], [first, second])
+        self.assertEqual(inverse(result["map"], result["map_evidence"]), f["raw"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

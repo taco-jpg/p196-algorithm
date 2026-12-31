@@ -48,7 +48,7 @@ def typed_tree(tree):
 
 
 def verify_extensions(inspected, current, stages):
-    """Replay only the separately selected exact public A/M owner transitions."""
+    """Replay exact public additions, modifications and literal relocations."""
     typed_tree(inspected)
     typed_tree(current)
     replay = dict(inspected)
@@ -68,9 +68,24 @@ def verify_extensions(inspected, current, stages):
             path = safe_name(op.get("path"))
             need(path not in seen and path != MAP_PATH, "Duplicate/self-map extension")
             seen.add(path)
-            need(op.get("operation") in ("A", "M"), "No implicit public deletion")
+            need(op.get("operation") in ("A", "M", "R"), "No implicit public deletion")
             before, after = op.get("before"), op.get("after")
             typed_tree({path: after})
+            if op["operation"] == "R":
+                destination = safe_name(op.get("destination"))
+                need(destination not in seen and destination != MAP_PATH
+                     and destination not in replay, "Extension relocation destination")
+                need(path in replay and isinstance(before, dict)
+                     and same_tuple(replay[path], before), "Extension relocation preimage")
+                need(same_tuple(before, after), "Extension relocation must preserve the complete tuple")
+                seen.add(destination)
+                del replay[path]
+                replay[destination] = copy.deepcopy(after)
+                versions.append({"operation": "R", "path": path, "destination": destination,
+                                 "before": copy.deepcopy(before), "after": copy.deepcopy(after),
+                                 "source_commit": stage["source_commit"],
+                                 "target_commit": stage["target_commit"]})
+                continue
             if op["operation"] == "A":
                 need(before is None and path not in replay, "Extension addition collision")
             else:
@@ -359,6 +374,24 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
     v = view(raw, B, L, baseline, diagnostic_rows, extra)
     need(v["counts"] == context["original_row_counts"], "Original complete row counts")
     owners, reverse = original_owners(v, baseline, relocations)
+    extension_relocations = [op for stage in extension_stages for op in stage["operations"]
+                             if op["operation"] == "R"]
+    need(all(op["path"] not in reverse and op["path"] not in v["additions"]
+             for op in extension_relocations),
+         "Declared owner relocation requires a separately reviewed ownership transformation")
+    relocation_history = {}
+    for stage in extension_stages:
+        for op in stage["operations"]:
+            if op["operation"] == "R":
+                history = relocation_history.pop(op["path"], [])
+                history.append({"old_path": op["path"], "new_path": op["destination"],
+                                "source_commit": stage["source_commit"],
+                                "target_commit": stage["target_commit"],
+                                "mode": op["before"]["mode"], "bytes": op["before"]["bytes"],
+                                "git_blob": op["before"]["git_blob"]})
+                need(op["destination"] not in relocation_history,
+                     "Unambiguous current relocation history")
+                relocation_history[op["destination"]] = history
     relocation_map = {x["old_path"]: x for x in relocations}
     for old, r in relocation_map.items():
         need(r["previous_path"] not in inspected and r["new_path"] in inspected
@@ -487,12 +520,16 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
         replacements[item["key"]] = after
     unowned = sorted(set(current) - set(reverse) - set(v["additions"]) - {MAP_PATH})
     need(len(set(unowned)) == len(unowned), "New declaration uniqueness")
+    need(set(relocation_history) <= set(unowned), "Every relocation retains a current declared destination")
     for path in unowned:
         entry = current[path]
-        appends["new_files"].append({
+        row = {
             "path": path, "blob": entry["git_blob"], "mode": entry["mode"],
             "reason": "Preserved public subject-tree addition at " + context["target_commit"] + ".",
-        })
+        }
+        if path in relocation_history:
+            row["path_relocations"] = copy.deepcopy(relocation_history[path])
+        appends["new_files"].append(row)
     after, inverse = splice_records(raw, replacements, appends, B, L)
     resolutions = []
     for event in B.events(after):
@@ -537,6 +574,7 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
         "selected_discrepancy_closure": resolutions,
         "extension_versions": [op for s in extension_stages for op in s["operations"]
                                if op["operation"] == "M"],
+        "extension_relocations": copy.deepcopy(extension_relocations),
         "all_original_paths_owned": True, "all_current_paths_accounted": True,
         "mathematical_sources_modified": False, "native_acceptance": False,
         "public_validator_result": None, "map_written": False,
