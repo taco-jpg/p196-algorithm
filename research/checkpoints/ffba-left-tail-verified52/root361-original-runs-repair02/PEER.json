@@ -1,0 +1,572 @@
+{
+  "schema": "FFBA_B581_D405_ORIGINAL_RUNS_MEASURED_REPAIR_PEER_V1",
+  "status": "CLOSED_PASS_SOURCE_API_ONLY_NOT_COMPILED",
+  "reviewer": "/root/b581_residual",
+  "subject": {
+    "module": "P196.CarrySwitchOriginalRuns",
+    "source": {
+      "bytes": 4716,
+      "sha256": "cf752192944ea33ffa70e8d4d91bf4cb97c8e8966ba420640829e393d357c079",
+      "git_blob": "37977a8d0f4d737be8c148023c42cf9c41c09e2c"
+    }
+  },
+  "complete_peer_API": {
+    "bytes": 1555515,
+    "sha256": "22aa85de565c2b36c998ca4d6a747ea731e2023642f82d86f0f447575c0ca6cd",
+    "git_blob": "a1e7e99f3acf877d55c77af325662428adbc0d6a"
+  },
+  "original_source": {
+    "bytes": 4688,
+    "sha256": "985fd6cbd174130697f50da5a56770f3239aa75b41b637145cdb109478235559",
+    "git_blob": "7363e190b74caf0f3351a75805965140b2450072"
+  },
+  "measured_receipt": {
+    "bytes": 14575,
+    "sha256": "3d7f5d2bedb0d8eeb1f418c5efd98a975c6fffcacf1cfbd314da677672925db0",
+    "git_blob": "fecbe45db95c39e3afdfa81408385a74efce86c2"
+  },
+  "measured_stdout": {
+    "bytes": 684,
+    "sha256": "fe2b69d2ca229ca9233a6a3b12dccbcbc1f6bf5771e825b77c87d3c74cb44094",
+    "git_blob": "e63378c076a484de2172918c37a3c7684d92f676"
+  },
+  "full_source_utf8": "import P196.CarrySwitchOriginalBoundary\nimport P196.RunLengthDynamics.ThreeRun.Count\n\n/-! Exact attachment to the existing maximal-run definition.\nThe low-switch premise remains an explicit actual-orbit hypothesis. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalRuns\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchOriginalBoundary\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem runCount_ofFn_succ (q : Nat → Nat) (n : Nat) :\n    runCount (List.ofFn (fun i : Fin (n + 1) => q i.val)) =\n      ((List.range n).map (fun j =>\n        changeBit (q j) (q (j + 1)))).sum + 1 := by\n  induction n generalizing q with\n  | zero =>\n      simp only [List.ofFn_succ, List.ofFn_zero, runCount,\n        List.range_zero, List.map_nil, List.sum_nil, Nat.zero_add]\n  | succ n ih =>\n      rw [List.ofFn_succ, runCount_cons]\n      change\n        runCount (List.ofFn (fun i : Fin (n + 1) => q (i.val + 1))) +\n          (if (List.ofFn (fun i : Fin (n + 1) => q (i.val + 1))).head? =\n            some (q 0) then 0 else 1) =\n        ((List.range (n + 1)).map (fun j =>\n          changeBit (q j) (q (j + 1)))).sum + 1\n      have hHead :\n          (List.ofFn (fun i : Fin (n + 1) => q (i.val + 1))).head? =\n            some (q 1) := by\n        simp only [List.ofFn_succ, List.head?_cons, Fin.val_zero, Nat.zero_add]\n      rw [ih (fun j => q (j + 1)), hHead, List.range_succ_eq_map]\n      simp only [List.map_cons, List.map_map, List.sum_cons,\n        Function.comp_def, Nat.succ_eq_add_one]\n      by_cases h : q 0 = q 1\n      · simp [changeBit, h, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]\n      · simp [changeBit, h, Ne.symm h, Nat.add_assoc, Nat.add_comm,\n          Nat.add_left_comm]\n\n/-- The empty word has zero runs. Every nonempty literal coefficient word\nhas one more maximal run than its number of internal unequal adjacencies. -/\ntheorem runCount_coefficientWord (q : Nat → Nat) (m : Nat) :\n    runCount (coefficientWord q m) =\n      (transitionSupport (m - 1) q).length + (if m = 0 then 0 else 1) := by\n  cases m with\n  | zero =>\n      simp [coefficientWord, runCount, transitionSupport]\n  | succ m =>\n      rw [transitionSupport_length_eq_sum]\n      simpa only [coefficientWord, Nat.add_sub_cancel, Nat.succ_ne_zero,\n        if_false] using runCount_ofFn_succ q m\n\n/-- The existing maximal-run count of the actual half-row is eventually\nbounded by the same original low-switch budget after twelve clocks. -/\ntheorem eventual_original_run_count\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∀ n, threshold + 12 ≤ n →\n      runCount (halfWord (rows q L n) (fullWidth q L n)) ≤\n        78 * (6 * B + 5) + 1 := by\n  intro n hn\n  have hBoundary := eventual_original_boundary_count q L B threshold ha hLow n hn\n  change runCount (coefficientWord (rows q L n) (halfWidth q L n)) ≤\n    78 * (6 * B + 5) + 1\n  rw [runCount_coefficientWord]\n  split <;> omega\n\n/-- A bounded reduced run presentation of each sufficiently late actual\nhalf-row, using the pre-existing expand/Reduced definitions and alphabet.\nNo finite template cycle or actual uniform low budget is asserted. -/\ntheorem eventual_original_reduced_runs\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∀ n, threshold + 12 ≤ n →\n      ∃ rs : List PaperThreeRun.Run,\n        Reduced rs ∧\n        expand rs = halfWord (rows q L n) (fullWidth q L n) ∧\n        rs.length ≤ 78 * (6 * B + 5) + 1 ∧\n        (∀ a ∈ expand rs, a ≤ 18) := by\n  intro n hn\n  obtain ⟨rs, hReduced, hExpand⟩ :=\n    reduced_exists (halfWord (rows q L n) (fullWidth q L n))\n  refine ⟨rs, hReduced, hExpand, ?_, ?_⟩\n  · rw [← runCount_expand rs hReduced, hExpand]\n    exact eventual_original_run_count q L B threshold ha hLow n hn\n  · intro a haMem\n    rw [hExpand] at haMem\n    change a ∈ List.ofFn\n      (fun i : Fin (halfWidth q L n) => rows q L n i.val) at haMem\n    obtain ⟨i, hi⟩ := List.mem_ofFn.mp haMem\n    rw [← hi]\n    exact (original_row_bounds q L ha n).2.1 i.val i.isLt\n\n#print axioms runCount_coefficientWord\n#print axioms eventual_original_run_count\n#print axioms eventual_original_reduced_runs\nend N152CarrySeparation.CarrySwitchOriginalRuns\n",
+  "complete_body_count": 4,
+  "private_body_count": 1,
+  "public_body_count": 3,
+  "ordered_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalRuns.runCount_coefficientWord",
+    "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_run_count",
+    "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_reduced_runs"
+  ],
+  "exact_delta": {
+    "old_span": "simp only [List.ofFn_succ, List.head?_cons]",
+    "new_span": "simp only [List.ofFn_succ, List.head?_cons, Fin.val_zero, Nat.zero_add]",
+    "old_count": 1,
+    "new_count": 1,
+    "forward": true,
+    "inverse": true,
+    "byte_delta": 28
+  },
+  "new_standard_contracts": [
+    {
+      "name": "Fin.val_zero",
+      "path": "src/Init/Data/Fin/Lemmas.lean",
+      "owner_identity": {
+        "git_blob": "f63b58cd232f6bd088fd055565568fc6b966d1e6",
+        "bytes": 41933,
+        "sha256": "32e4a085f66d5fbfcfcf0b16543ae11cf71e7158ae1bcd7438e2a17686e740a6"
+      },
+      "literal": "@[simp] theorem val_zero (n : Nat) [NeZero n] : ((0 : Fin n) : Nat) = 0 := rfl"
+    },
+    {
+      "name": "Nat.zero_add",
+      "path": "src/Init/Data/Nat/Basic.lean",
+      "owner_identity": {
+        "bytes": 47148,
+        "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+        "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+      },
+      "literal": "@[simp] protected theorem zero_add : ∀ (n : Nat), 0 + n = n\n  | 0   => rfl\n  | n+1 => congrArg succ (Nat.zero_add n)"
+    }
+  ],
+  "checks": [
+    {
+      "name": "selected-source-exact",
+      "pass": true,
+      "evidence": "Full fetched source."
+    },
+    {
+      "name": "original-source-exact",
+      "pass": true,
+      "evidence": "Full frozen catalog source matches measured receipt."
+    },
+    {
+      "name": "stdout-exact",
+      "pass": true,
+      "evidence": "Full measured stdout."
+    },
+    {
+      "name": "single-original-invocation",
+      "pass": true,
+      "evidence": "Original source consumed."
+    },
+    {
+      "name": "compile-rejected",
+      "pass": true,
+      "evidence": "0.6216531589999761 seconds; no clean audit."
+    },
+    {
+      "name": "no-checker-or-imported-entry",
+      "pass": true,
+      "evidence": "Only compile stage exists."
+    },
+    {
+      "name": "diagnostic-audits-rejected",
+      "pass": true,
+      "evidence": "No theorem credit."
+    },
+    {
+      "name": "original-source-unchanged",
+      "pass": true,
+      "evidence": "Measured receipt."
+    },
+    {
+      "name": "no-accepted-reentry",
+      "pass": true,
+      "evidence": "Measured receipt."
+    },
+    {
+      "name": "one-span-forward",
+      "pass": true,
+      "evidence": "Exact old/new replacement."
+    },
+    {
+      "name": "one-span-inverse",
+      "pass": true,
+      "evidence": "Exact restoration."
+    },
+    {
+      "name": "one-occurrence-each",
+      "pass": true,
+      "evidence": "Unique private hHead span."
+    },
+    {
+      "name": "byte-delta-28",
+      "pass": true,
+      "evidence": "UTF-8 byte comparison."
+    },
+    {
+      "name": "all-four-headers-unchanged",
+      "pass": true,
+      "evidence": "One private and three public."
+    },
+    {
+      "name": "imports-options-audits-unchanged",
+      "pass": true,
+      "evidence": "Literal ordered comparison."
+    },
+    {
+      "name": "three-public-bodies-unchanged",
+      "pass": true,
+      "evidence": "Full public suffix."
+    },
+    {
+      "name": "no-placeholder-constructions",
+      "pass": true,
+      "evidence": "Full selected source scan."
+    },
+    {
+      "name": "project-owner:P196.N152CarrySeparation.NeutralRunInverse",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.N152CarrySeparation.TraceExit",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.N152CarrySeparation.CarrySeparation",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.CarrySwitchBalance",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.CarrySwitchPrefixSum",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.CarrySwitchForwardCones",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.CarrySwitchDifferencePropagation",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.CarrySwitchSeedBound",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.Foundations.LychrelDigitSums",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.CarrySwitchPhysicalEvolution",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.CarrySwitchFiniteBoundary",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.CarrySwitchPhysicalWindows",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.CarrySwitchPhysicalSeeds",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.CarrySwitchOriginalBoundary",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.RunLengthDynamics.ThreeRun.Count",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.RunLengthDynamics.ThreeRun.Normalize",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "project-owner:P196.SaturatedProfile.TemplateStep",
+      "pass": true,
+      "evidence": "Full source identity only; no imported-body execution credit."
+    },
+    {
+      "name": "standard-owner:src/Init.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Classical.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Core.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Int.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Int/DivMod.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Int/DivMod/Bootstrap.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Int/DivMod/Lemmas.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Int/Lemmas.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Int/Pow.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Basic.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Count.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Erase.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Lemmas.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Nat.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Nat/Range.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Nat/TakeDrop.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/OfFn.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Pairwise.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Perm.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Range.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/Sublist.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/List/TakeDrop.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Nat/Basic.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Nat/MinMax.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Prelude.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Std.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Std/Tactic.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Fin/Basic.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Fin/Lemmas.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "standard-owner:src/Init/Data/Fin.lean",
+      "pass": true,
+      "evidence": "Pinned Lean 4.19 full defining text."
+    },
+    {
+      "name": "project-contract:runCount",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:runCount_cons",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:Run",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:Reduced",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:expand",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:reduced_exists",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:runCount_expand",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:coefficientWord",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:halfWord",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:transitionSupport",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:transitionSupport_length_eq_sum",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:rows",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:fullWidth",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:halfWidth",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:low",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:original_row_bounds",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:eventual_original_boundary_count",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "project-contract:changeBit",
+      "pass": true,
+      "evidence": "Exact defining owner span."
+    },
+    {
+      "name": "new-standard-contract:Fin.val_zero",
+      "pass": true,
+      "evidence": "Exact complete declaration."
+    },
+    {
+      "name": "new-standard-contract:Nat.zero_add",
+      "pass": true,
+      "evidence": "Exact complete declaration."
+    },
+    {
+      "name": "new-proof-resolves-measured-normalization",
+      "pass": true,
+      "evidence": "Static term reading: finite-zero coercion, then zero addition; no new assumption."
+    }
+  ],
+  "findings": [
+    {
+      "topic": "Measured failure",
+      "result": "Original7363 was entered exactly once in run52959706038 target004 and rejected at private hHead line36. Its three sorryAx-bearing diagnostic reports are rejected; no object, checker or imported audit is credited."
+    },
+    {
+      "topic": "Exact repair",
+      "result": "Only Fin.val_zero and Nat.zero_add are added to the existing simp-only list. The one-span forward and inverse are byte-exact; no mathematical statement or hypothesis changes."
+    },
+    {
+      "topic": "Finite-zero normalization",
+      "result": "Pinned Fin.val_zero rewrites the coercion of 0 : Fin(n+1) to natural0. Pinned Nat.zero_add rewrites the resulting0+1 to1, solving exactly the residual some(q(...)) equality."
+    },
+    {
+      "topic": "Complete private induction",
+      "result": "The full private body was read. The base word has one cell and one run; the successor uses the same shifted coefficient function, exact first adjacency, and the pre-existing runCount_cons."
+    },
+    {
+      "topic": "Equality orientation",
+      "result": "The runCount head option tests q1=q0 while changeBit tests q0=q1. The existing equality split and Ne.symm remain unchanged."
+    },
+    {
+      "topic": "Internal boundary count",
+      "result": "The m=0 case remains separate. For m+1, support range m counts internal unequal adjacencies and contributes the existing one-run offset."
+    },
+    {
+      "topic": "Original guarded orbit",
+      "result": "The same q,L,B,threshold and original Admissible premise remain, with the actual eventual low-switch hypothesis and threshold+12 guard. No independent high-budget premise is inserted."
+    },
+    {
+      "topic": "Original reduced representation",
+      "result": "The same Reduced/expand/reduced_exists/runCount_expand definitions and alphabet≤18 supplier are used. No replacement encoding or compact-cycle claim is introduced."
+    },
+    {
+      "topic": "Current dependency qualification",
+      "result": "The full API overlays selected941f PhysicalSeeds and a0fa OriginalBoundary source texts. The original rejection receipt itself records actual full-PASS direct providers a0fa and Count605068; no binary acquisition or provider replay was performed by this review. Foundation retains native-plus126-inline-only qualification."
+    },
+    {
+      "topic": "Historical review amendment",
+      "result": "Prior454/cf7 source review did not detect the finite-zero normalization gap in uncompiled7363. That historical source/API packet remains immutable; the measured rejection and this narrow corrected successor supersede its hHead portability conclusion, without implying an error in the unchanged theorem statement."
+    },
+    {
+      "topic": "Complete API",
+      "result": "Seventeen complete project owners and32 pinned standard owners are retained. Both new exact standard declarations are independently captured from already-held defining owners; no source correction is requested."
+    },
+    {
+      "topic": "Verification boundary",
+      "result": "This is independent source/API review of the complete four-body successor. It is not a new Lean invocation, official kernel check, imported axiom audit, object restoration, or provider reentry. Successor37977 remains uncompiled until its unique authorized entry."
+    }
+  ],
+  "unresolved_findings": [],
+  "source_corrections_requested": [],
+  "all_checks_pass": true,
+  "qualification": "Complete successor source/API review. Exact Root repair AUTHOR can bind this independently closed source result separately; no author-provided proof credit.",
+  "execution": {
+    "lean_invocations": 0,
+    "kernel_checks": 0,
+    "imported_audits": 0,
+    "provider_replays": 0,
+    "source_edits": 0,
+    "ref_updates": 0
+  }
+}
