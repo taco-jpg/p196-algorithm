@@ -1,0 +1,389 @@
+{
+  "schema": "FFBA_CARRY_SWITCH_FORWARD_CONES_AUTHOR_V1",
+  "status": "SOURCE_ONLY_NOT_COMPILED",
+  "owner": "b581_residual",
+  "module": "P196.CarrySwitchForwardCones",
+  "source": {
+    "bytes": 6251,
+    "sha256": "a8d16725b3e0889996d3565005ac74e1f92775b81e23f0c5175c3ebbb64f05f8",
+    "git_blob": "cc0f170950e7ade70ebe64c1d1570c5697d83b7b"
+  },
+  "full_source": "import Std\n\n/-!\nFinite forward cones for an abstract exception process.\n\nA seed recorded at clock t is introduced at output time t+1. At final time K\nit can move right at most K-t-1 positions, hence the strict bound d < K-t.\nThe lists may contain duplicates; their length is an upper bound for a cover.\nThis module assumes the propagation rule and per-clock seed bound explicitly.\nIt supplies no original decimal recurrence, clock schedule, uniform orbit\nbound, or P196 conclusion. SOURCE_ONLY_NOT_COMPILED.\n-/\nnamespace N152CarrySeparation.CarrySwitchForwardCones\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef cone (seeds : Nat → List Nat) (K : Nat) : List Nat :=\n  (List.range K).flatMap (fun t =>\n    (List.range (K-t)).flatMap (fun d =>\n      (seeds t).map (fun x => x+d)))\n\ntheorem mem_cone_iff\n    (seeds : Nat → List Nat) (K i : Nat) :\n    i ∈ cone seeds K ↔\n      ∃ t, t<K ∧ ∃ d, d<K-t ∧ ∃ x, x∈seeds t ∧ x+d=i := by\n  simp only [cone,List.mem_flatMap,List.mem_range,List.mem_map]\n\nprivate theorem cone_mem_next\n    (seeds : Nat → List Nat) (n i : Nat)\n    (hi : i∈cone seeds n) :\n    i∈cone seeds (n+1) := by\n  rcases (mem_cone_iff seeds n i).1 hi with ⟨t,ht,d,hd,x,hx,hxi⟩\n  apply (mem_cone_iff seeds (n+1) i).2\n  exact ⟨t,by omega,d,by omega,x,hx,hxi⟩\n\nprivate theorem cone_mem_next_right\n    (seeds : Nat → List Nat) (n i : Nat)\n    (hi : i∈cone seeds n) :\n    i+1∈cone seeds (n+1) := by\n  rcases (mem_cone_iff seeds n i).1 hi with ⟨t,ht,d,hd,x,hx,hxi⟩\n  apply (mem_cone_iff seeds (n+1) (i+1)).2\n  exact ⟨t,by omega,d+1,by omega,x,hx,by omega⟩\n\nprivate theorem layer_length\n    (xs : List Nat) (n : Nat) :\n    ((List.range n).flatMap (fun d =>\n      xs.map (fun x => x+d))).length = n*xs.length := by\n  simp only [List.length_flatMap,List.length_map,List.map_const',\n    List.length_range,List.sum_replicate_nat]\n\nprivate theorem weighted_length_bound\n    (seeds : Nat → List Nat) (K C : Nat) (L : List Nat) :\n    (∀ t, t∈L → (seeds t).length≤C) →\n      (L.flatMap (fun t =>\n        (List.range (K-t)).flatMap (fun d =>\n          (seeds t).map (fun x => x+d)))).length ≤\n        C*(L.map (fun t => K-t)).sum := by\n  induction L with\n  | nil =>\n      intro _\n      change 0≤0\n      exact Nat.le_refl 0\n  | cons t L ih =>\n      intro hSize\n      have ht : (seeds t).length≤C := hSize t List.mem_cons_self\n      have hRest : ∀ u, u∈L → (seeds u).length≤C :=\n        fun u hu => hSize u (List.mem_cons_of_mem t hu)\n      have hTerm : (K-t)*(seeds t).length≤C*(K-t) := by\n        calc\n          (K-t)*(seeds t).length ≤ (K-t)*C :=\n            Nat.mul_le_mul_left (K-t) ht\n          _ = C*(K-t) := Nat.mul_comm (K-t) C\n      rw [List.flatMap_cons,List.length_append,layer_length,\n        List.map_cons,List.sum_cons,Nat.mul_add]\n      exact Nat.add_le_add hTerm (ih hRest)\n\ntheorem cone_length_le\n    (seeds : Nat → List Nat) (K C : Nat)\n    (hSize : ∀ t, t<K → (seeds t).length≤C) :\n    (cone seeds K).length ≤\n      C*((List.range K).map (fun t => K-t)).sum := by\n  exact weighted_length_bound seeds K C (List.range K)\n    (fun t ht => hSize t (List.mem_range.1 ht))\n\ntheorem propagation_cover_and_length\n    (seeds : Nat → List Nat) (Bad : Nat → Nat → Prop) (K C : Nat)\n    (hZero : ∀ i, ¬Bad 0 i)\n    (hStep : ∀ t, t<K → ∀ i, Bad (t+1) i →\n      i∈seeds t ∨ Bad t i ∨ ∃ j, Bad t j ∧ i=j+1)\n    (hSize : ∀ t, t<K → (seeds t).length≤C) :\n    (∀ i, Bad K i → i∈cone seeds K) ∧\n      (cone seeds K).length ≤\n        C*((List.range K).map (fun t => K-t)).sum := by\n  have hCover : ∀ n, n≤K → ∀ i, Bad n i → i∈cone seeds n := by\n    intro n\n    induction n with\n    | zero =>\n        intro _ i hi\n        exact False.elim (hZero i hi)\n    | succ n ih =>\n        intro hn i hi\n        have hnK : n<K := by omega\n        have hPast : n≤K := by omega\n        rcases hStep n hnK i hi with hSeed | hOld | ⟨j,hj,hShift⟩\n        · apply (mem_cone_iff seeds (n+1) i).2\n          exact ⟨n,by omega,0,by omega,i,hSeed,Nat.add_zero i⟩\n        · exact cone_mem_next seeds n i (ih hPast i hOld)\n        · rw [hShift]\n          exact cone_mem_next_right seeds n j (ih hPast j hj)\n  exact ⟨hCover K (Nat.le_refl K),cone_length_le seeds K C hSize⟩\n\ntheorem propagation_cover_twenty\n    (seeds : Nat → List Nat) (Bad : Nat → Nat → Prop) (C : Nat)\n    (hZero : ∀ i, ¬Bad 0 i)\n    (hStep : ∀ t, t<20 → ∀ i, Bad (t+1) i →\n      i∈seeds t ∨ Bad t i ∨ ∃ j, Bad t j ∧ i=j+1)\n    (hSize : ∀ t, t<20 → (seeds t).length≤C) :\n    (∀ i, Bad 20 i → i∈cone seeds 20) ∧\n      (cone seeds 20).length≤210*C := by\n  obtain ⟨hCover,hBound⟩ :=\n    propagation_cover_and_length seeds Bad 20 C hZero hStep hSize\n  have hWeight : ((List.range 20).map (fun t => 20-t)).sum=210 := by decide\n  refine ⟨hCover,?_⟩\n  calc\n    (cone seeds 20).length ≤ C*210 := by\n      simpa only [hWeight] using hBound\n    _ = 210*C := Nat.mul_comm C 210\n\ntheorem propagation_cover_twelve\n    (seeds : Nat → List Nat) (Bad : Nat → Nat → Prop) (C : Nat)\n    (hZero : ∀ i, ¬Bad 0 i)\n    (hStep : ∀ t, t<12 → ∀ i, Bad (t+1) i →\n      i∈seeds t ∨ Bad t i ∨ ∃ j, Bad t j ∧ i=j+1)\n    (hSize : ∀ t, t<12 → (seeds t).length≤C) :\n    (∀ i, Bad 12 i → i∈cone seeds 12) ∧\n      (cone seeds 12).length≤78*C := by\n  obtain ⟨hCover,hBound⟩ :=\n    propagation_cover_and_length seeds Bad 12 C hZero hStep hSize\n  have hWeight : ((List.range 12).map (fun t => 12-t)).sum=78 := by decide\n  refine ⟨hCover,?_⟩\n  calc\n    (cone seeds 12).length ≤ C*78 := by\n      simpa only [hWeight] using hBound\n    _ = 78*C := Nat.mul_comm C 78\n\nend N152CarrySeparation.CarrySwitchForwardCones\n\n#print axioms N152CarrySeparation.CarrySwitchForwardCones.mem_cone_iff\n#print axioms N152CarrySeparation.CarrySwitchForwardCones.cone_length_le\n#print axioms N152CarrySeparation.CarrySwitchForwardCones.propagation_cover_and_length\n#print axioms N152CarrySeparation.CarrySwitchForwardCones.propagation_cover_twenty\n#print axioms N152CarrySeparation.CarrySwitchForwardCones.propagation_cover_twelve\n",
+  "complete_headers": [
+    {
+      "visibility": "public",
+      "name": "mem_cone_iff",
+      "header": "theorem mem_cone_iff\n    (seeds : Nat → List Nat) (K i : Nat) :\n    i ∈ cone seeds K ↔\n      ∃ t, t<K ∧ ∃ d, d<K-t ∧ ∃ x, x∈seeds t ∧ x+d=i := by"
+    },
+    {
+      "visibility": "private",
+      "name": "cone_mem_next",
+      "header": "private theorem cone_mem_next\n    (seeds : Nat → List Nat) (n i : Nat)\n    (hi : i∈cone seeds n) :\n    i∈cone seeds (n+1) := by"
+    },
+    {
+      "visibility": "private",
+      "name": "cone_mem_next_right",
+      "header": "private theorem cone_mem_next_right\n    (seeds : Nat → List Nat) (n i : Nat)\n    (hi : i∈cone seeds n) :\n    i+1∈cone seeds (n+1) := by"
+    },
+    {
+      "visibility": "private",
+      "name": "layer_length",
+      "header": "private theorem layer_length\n    (xs : List Nat) (n : Nat) :\n    ((List.range n).flatMap (fun d =>\n      xs.map (fun x => x+d))).length = n*xs.length := by"
+    },
+    {
+      "visibility": "private",
+      "name": "weighted_length_bound",
+      "header": "private theorem weighted_length_bound\n    (seeds : Nat → List Nat) (K C : Nat) (L : List Nat) :\n    (∀ t, t∈L → (seeds t).length≤C) →\n      (L.flatMap (fun t =>\n        (List.range (K-t)).flatMap (fun d =>\n          (seeds t).map (fun x => x+d)))).length ≤\n        C*(L.map (fun t => K-t)).sum := by"
+    },
+    {
+      "visibility": "public",
+      "name": "cone_length_le",
+      "header": "theorem cone_length_le\n    (seeds : Nat → List Nat) (K C : Nat)\n    (hSize : ∀ t, t<K → (seeds t).length≤C) :\n    (cone seeds K).length ≤\n      C*((List.range K).map (fun t => K-t)).sum := by"
+    },
+    {
+      "visibility": "public",
+      "name": "propagation_cover_and_length",
+      "header": "theorem propagation_cover_and_length\n    (seeds : Nat → List Nat) (Bad : Nat → Nat → Prop) (K C : Nat)\n    (hZero : ∀ i, ¬Bad 0 i)\n    (hStep : ∀ t, t<K → ∀ i, Bad (t+1) i →\n      i∈seeds t ∨ Bad t i ∨ ∃ j, Bad t j ∧ i=j+1)\n    (hSize : ∀ t, t<K → (seeds t).length≤C) :\n    (∀ i, Bad K i → i∈cone seeds K) ∧\n      (cone seeds K).length ≤\n        C*((List.range K).map (fun t => K-t)).sum := by"
+    },
+    {
+      "visibility": "public",
+      "name": "propagation_cover_twenty",
+      "header": "theorem propagation_cover_twenty\n    (seeds : Nat → List Nat) (Bad : Nat → Nat → Prop) (C : Nat)\n    (hZero : ∀ i, ¬Bad 0 i)\n    (hStep : ∀ t, t<20 → ∀ i, Bad (t+1) i →\n      i∈seeds t ∨ Bad t i ∨ ∃ j, Bad t j ∧ i=j+1)\n    (hSize : ∀ t, t<20 → (seeds t).length≤C) :\n    (∀ i, Bad 20 i → i∈cone seeds 20) ∧\n      (cone seeds 20).length≤210*C := by"
+    },
+    {
+      "visibility": "public",
+      "name": "propagation_cover_twelve",
+      "header": "theorem propagation_cover_twelve\n    (seeds : Nat → List Nat) (Bad : Nat → Nat → Prop) (C : Nat)\n    (hZero : ∀ i, ¬Bad 0 i)\n    (hStep : ∀ t, t<12 → ∀ i, Bad (t+1) i →\n      i∈seeds t ∨ Bad t i ∨ ∃ j, Bad t j ∧ i=j+1)\n    (hSize : ∀ t, t<12 → (seeds t).length≤C) :\n    (∀ i, Bad 12 i → i∈cone seeds 12) ∧\n      (cone seeds 12).length≤78*C := by"
+    }
+  ],
+  "imports": [
+    "Std"
+  ],
+  "audits": [
+    "N152CarrySeparation.CarrySwitchForwardCones.mem_cone_iff",
+    "N152CarrySeparation.CarrySwitchForwardCones.cone_length_le",
+    "N152CarrySeparation.CarrySwitchForwardCones.propagation_cover_and_length",
+    "N152CarrySeparation.CarrySwitchForwardCones.propagation_cover_twenty",
+    "N152CarrySeparation.CarrySwitchForwardCones.propagation_cover_twelve"
+  ],
+  "full_API": {
+    "bytes": 687771,
+    "sha256": "9e721ea6445b185ff76b9e4569d8d29e1becc945bd8d5f29eabd2b480c83f227",
+    "git_blob": "87e8b11e4d6d33ad3e5454b6203edada4b17a23e"
+  },
+  "checks": [
+    {
+      "label": "Exact sealed source identity",
+      "pass": true
+    },
+    {
+      "label": "Sole import Std",
+      "pass": true
+    },
+    {
+      "label": "One literal cone definition",
+      "pass": true
+    },
+    {
+      "label": "Four private helpers",
+      "pass": true
+    },
+    {
+      "label": "Five public theorem bodies",
+      "pass": true
+    },
+    {
+      "label": "Five exact distinct public audits",
+      "pass": true
+    },
+    {
+      "label": "No private audit resolution required",
+      "pass": true
+    },
+    {
+      "label": "No forbidden proof escape",
+      "pass": true
+    },
+    {
+      "label": "Strict temporal radius",
+      "pass": true
+    },
+    {
+      "label": "Literal duplicate-preserving seed map",
+      "pass": true
+    },
+    {
+      "label": "Exact membership witness",
+      "pass": true
+    },
+    {
+      "label": "No Finset or Nodup requirement",
+      "pass": true
+    },
+    {
+      "label": "Initial exception predicate empty",
+      "pass": true
+    },
+    {
+      "label": "Seed/stay/right alternatives retained",
+      "pass": true
+    },
+    {
+      "label": "Per-time seed length assumption explicit",
+      "pass": true
+    },
+    {
+      "label": "General cover and exact finite sum returned",
+      "pass": true
+    },
+    {
+      "label": "Twenty-clock coefficient retained",
+      "pass": true
+    },
+    {
+      "label": "Twelve-clock coefficient retained",
+      "pass": true
+    },
+    {
+      "label": "Only two closed decide leaves",
+      "pass": true
+    },
+    {
+      "label": "Closed leaves are concrete Nat sums",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init/Prelude.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init/Core.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init/Data/List/Basic.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init/Data/List/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init/Data/Nat/Basic.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init/Data/List/Range.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init/Data/List/Nat/Range.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init/Data.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init/Data/List.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Init/Data/List/Nat.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Std.lean",
+      "pass": true
+    },
+    {
+      "label": "Complete pinned standard owner src/Std/Tactic.lean",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Basic.lean:flatMap_nil",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Basic.lean:flatMap_cons",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Basic.lean:length_nil",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Basic.lean:length_append",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Basic.lean:map_nil",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Basic.lean:map_cons",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Basic.lean:sum",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Basic.lean:sum_nil",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Basic.lean:sum_cons",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Lemmas.lean:mem_flatMap",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Lemmas.lean:mem_map",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Lemmas.lean:length_flatMap",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Lemmas.lean:length_map",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Lemmas.lean:map_const'",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Lemmas.lean:sum_replicate_nat",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Lemmas.lean:mem_cons_self",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Lemmas.lean:mem_cons_of_mem",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Range.lean:length_range",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/List/Nat/Range.lean:mem_range",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/Nat/Basic.lean:mul_le_mul_left",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/Nat/Basic.lean:mul_comm",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/Nat/Basic.lean:mul_add",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Data/Nat/Basic.lean:add_le_add",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Core.lean:add_zero",
+      "pass": true
+    },
+    {
+      "label": "Exact consumed standard declaration src/Init/Prelude.lean:le_refl",
+      "pass": true
+    }
+  ],
+  "findings": [
+    {
+      "topic": "Seed timing",
+      "result": "A seed at time t is introduced into Bad(t+1). Exactly K-t possible displacements are enumerated at time K:0 through K-t-1. The strict bound excludes the extra right move that would incorrectly occur if the seed were treated as present at time t."
+    },
+    {
+      "topic": "Membership characterization",
+      "result": "The three nested list operations produce the exact witness t<K,d<K-t,x∈seeds t,x+d=i. The proof uses the existing mem_flatMap, mem_range and mem_map declarations without a finite-set or duplicate-elimination assumption."
+    },
+    {
+      "topic": "Persistence",
+      "result": "An existing witness at n persists at n+1 using the same t,d,x; the available radius increases by one. This supports the stay alternative."
+    },
+    {
+      "topic": "One-step right propagation",
+      "result": "An existing witness at n moves from i to i+1 by replacing d with d+1. The original strict radius and t<n imply the new strict radius. No motion to the left or more than one right position is assumed."
+    },
+    {
+      "topic": "Layer length",
+      "result": "For each t, every one of the K-t offsets maps the entire seed list. Existing length_flatMap, length_map, map_const', length_range and sum_replicate_nat give exact layer length(K-t)*length(seeds t), including repeated seed values."
+    },
+    {
+      "topic": "Weighted list estimate",
+      "result": "A separate list induction compares each layer with C*(K-t). The only multiplication monotonicity uses the explicit length bound; Nat.mul_add and Nat.add_le_add combine the layer estimates. The helper also permits t≥K, whose natural subtraction gives an empty layer."
+    },
+    {
+      "topic": "Complete abstract propagation",
+      "result": "The main induction retains arbitrary Bad:Nat→Nat→Prop. At zero, hZero rules out all exceptions. At a successor, the exact caller recurrence supplies either a current seed, persistence or one right move; all three produce complete cone membership."
+    },
+    {
+      "topic": "Generic finite sum",
+      "result": "The generic endpoint returns the cover and the exact upper bound C*sum_{t<K}(K-t). No generic triangular-division identity is needed. This avoids an unrelated arithmetic API extension."
+    },
+    {
+      "topic": "Two fixed windows",
+      "result": "The twenty-clock and twelve-clock endpoints are direct applications of the generic theorem. Their only closed decide leaves compute finite Nat list sums210 and78. They retain the same explicit propagation and size hypotheses."
+    },
+    {
+      "topic": "Empty and duplicate boundaries",
+      "result": "K=0, empty seed lists, C=0 and duplicate seed positions remain allowed. The output is a list cover, whose length can overcount distinct positions; no equality with a set cardinality is claimed."
+    },
+    {
+      "topic": "Prior-art boundary",
+      "result": "The existing Foundation clock scheduler and the reviewed carry-switch count/balance sources are not reproved or imported. The bounded prior-art declaration audit assigned this missing generic finite-cone component; it is not a repository-wide absence claim."
+    },
+    {
+      "topic": "Physical and execution boundary",
+      "result": "The module does not prove original F/G adjacent-difference identities, a time-varying width invariant, exception-seed cardinality for actual rows, divisibility, an actual uniform switch budget or P196 impossibility. It is a source-only candidate, with all nine bodies and five audits preserved for independent review and later Root-owned verification."
+    }
+  ],
+  "counts": {
+    "definitions": 1,
+    "complete_new_bodies": 9,
+    "private_bodies": 4,
+    "public_bodies": 5,
+    "ordered_audits": 5,
+    "standard_owners": 13,
+    "standard_contracts": 25,
+    "static_checks": 58,
+    "findings": 12
+  },
+  "exact_goal": "For arbitrary Bad with empty initial exception predicate and the stated seed/stay/one-right-step rule, cover Bad K by the duplicate-preserving forward-cone list and bound its length by the exact finite weighted sum; specialize20 and12.",
+  "prior_context": {
+    "paper": "d849c46fb4c30b30849861fa6feac25d22e30bbe",
+    "source_gap_audit": "735c566cf42111f2949830298b4fa3fa699e333b",
+    "scope_marker": "FFBA_FORWARD_CONES_RESERVED",
+    "owned_issue_comment": 8239151115,
+    "existing_scheduler_not_reproved": "CarryHistory.nonoverflow_growth_bound",
+    "carry_count_source_not_reproved": "4729b437f784f237687e56204adef450caee6c32"
+  },
+  "independent_peer": "Assigned to b537_residual; pending exact complete-body/API review.",
+  "execution": {
+    "source_entries": 0,
+    "compiler": 0,
+    "checker": 0,
+    "imported_audit": 0,
+    "provider_replays": 0,
+    "ref_changes": 0,
+    "active_cohort_mutations": 0
+  },
+  "qualification": "Source/API authorship and static checks only. The mathematical theorem has not been compiled in this lane."
+}

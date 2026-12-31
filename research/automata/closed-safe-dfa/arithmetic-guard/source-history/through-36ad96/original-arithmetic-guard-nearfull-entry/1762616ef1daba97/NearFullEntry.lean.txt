@@ -1,0 +1,315 @@
+import P196.OriginalArithmeticGuard.UniformStock
+
+/-!
+Original physical-entry consequences, using the actual carries and widths.
+The exact two-step entry obstruction retains its real preceding edge and
+terminal shape. No universal orbit-entry theorem is asserted.
+-/
+namespace P196.OriginalArithmeticGuard.NearFullEntry
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard
+open P196.OriginalArithmeticGuard.UniformStock
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1600000
+
+theorem flat_outer_le_nine (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hF : carry q L = 0) : q 0 ≤ 9 := by
+  have he := column_equation q (L - 1)
+  have ho := output_bounded q (L - 1)
+  have hs := ha.2.2.2.1 0 ha.1
+  simp only [Nat.sub_zero] at hs
+  rw [show L - 1 + 1 = L by omega, hF] at he
+  omega
+
+theorem flat_eighteen_column (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hF : carry q L = 0)
+    (hLow : carry q i = 0) (hOut : nextColumns q L i = 18) :
+    q i = 9 ∧ carry q (i + 1) = 0 ∧ carry q (L - 1 - i) = 0 := by
+  have he := folded_emission_no_overflow q L i hi ha.2.2.2.1 hF
+  have hq := ha.2.2.1 i hi
+  have hh := carry_bounded q L ha.2.2.1 (L - 1 - i) (by omega)
+  rw [hOut, hLow] at he
+  simp only [Nat.add_zero] at he
+  have hq9 : q i = 9 := by omega
+  refine ⟨hq9, ?_, ?_⟩
+  · change (q i + carry q i) / 10 = 0
+    rw [hq9, hLow]
+    rfl
+  · rw [hq9] at he
+    omega
+
+theorem flat_run_nine (q : Nat → Nat) (L a n : Nat)
+    (ha : Admissible L q) (hF : carry q L = 0)
+    (hFit : a + n ≤ L) (hLow : carry q a = 0)
+    (hRun : ∀ j, j < n → nextColumns q L (a + j) = 18) :
+    (∀ j, j ≤ n → carry q (a + j) = 0) ∧
+      ∀ j, j < n → q (a + j) = 9 ∧ carry q (L - 1 - (a + j)) = 0 := by
+  have hCuts : ∀ j, j ≤ n → carry q (a + j) = 0 := by
+    intro j
+    induction j with
+    | zero =>
+        intro _
+        simpa only [Nat.add_zero] using hLow
+    | succ j ih =>
+        intro hj
+        have hc := flat_eighteen_column q L (a + j) ha (by omega) hF
+          (ih (by omega)) (hRun j (by omega))
+        simpa only [Nat.add_assoc] using hc.2.1
+  refine ⟨hCuts, ?_⟩
+  intro j hj
+  have hc := flat_eighteen_column q L (a + j) ha (by omega) hF
+    (hCuts j (by omega)) (hRun j hj)
+  exact ⟨hc.1, hc.2.2⟩
+
+theorem growing_head_le_ten (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hG : carry q L = 1) :
+    nextColumns q L 0 ≤ 10 := by
+  have he := folded_emission_overflow q L 0 ha.1 hG
+  simp only [carry, Nat.add_zero, Nat.sub_zero, extended,
+    Nat.lt_irrefl, if_false, hG] at he
+  omega
+
+theorem uniform_eighteen_fourteen_not_next (q : Nat → Nat) (L n : Nat)
+    (ha : Admissible L q) (hn : 1 ≤ n)
+    (hWidth : nextWidth q L = 2 * n + 1)
+    (hPairs : ∀ i, i < n → nextColumns q L i = 18)
+    (hCenter : nextColumns q L n = 14) : False := by
+  have hF : carry q L = 0 := by
+    by_cases hF : carry q L = 0
+    · exact hF
+    · have hb := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)
+      have hG : carry q L = 1 := by omega
+      have hh := growing_head_le_ten q L ha hG
+      have he := hPairs 0 (by omega)
+      omega
+  have hL : L = 2 * n + 1 := by
+    simpa only [nextWidth, if_pos hF] using hWidth
+  subst L
+  have hRun := flat_run_nine q (2 * n + 1) 0 n ha hF (by omega) rfl
+    (by intro i hi; simpa only [Nat.zero_add] using hPairs i hi)
+  have hCut : carry q n = 0 := by
+    simpa only [Nat.zero_add] using hRun.1 n (Nat.le_refl n)
+  have he := odd_center_no_overflow q n hF
+  have hb := ha.2.2.1 n (by omega)
+  have hp := ha.2.2.2.2 n (by omega) (by omega)
+  rw [hCenter, hCut] at he
+  simp only [Nat.add_zero] at he
+  omega
+
+
+/-- A flat entry into even near-full18 starts from an entirely Low row. -/
+theorem flat_nearfull_low (q : Nat → Nat) (m : Nat)
+    (hm : 3 ≤ m) (ha : Admissible (2 * m) q)
+    (hF : carry q (2 * m) = 0)
+    (hRun : ∀ i, 1 ≤ i → i < m - 1 → nextColumns q (2 * m) i = 18) :
+    ∀ i, i < 2 * m → q i ≤ 9 := by
+  have hHead := flat_outer_le_nine q (2 * m) ha hF
+  have hOne : carry q 1 = 0 := by
+    change (q 0 + 0) / 10 = 0
+    omega
+  have hStock := flat_run_nine q (2 * m) 1 (m - 2) ha hF
+    (by omega) hOne (by intro j hj; exact hRun (1 + j) (by omega) (by omega))
+  have hLast := hStock.2 (m - 3) (by omega)
+  have hHigh : carry q (m + 1) = 0 := by
+    simpa only [show 2 * m - 1 - (1 + (m - 3)) = m + 1 by omega]
+      using hLast.2
+  have hMidEq := column_equation q m
+  have hMidOut := output_bounded q m
+  rw [hHigh] at hMidEq
+  have hMid : q m ≤ 9 := by omega
+  have hSym := ha.2.2.2.1 (m - 1) (by omega)
+  rw [show 2 * m - 1 - (m - 1) = m by omega] at hSym
+  have hHalf : ∀ i, i < m → q i ≤ 9 := by
+    intro i hi
+    by_cases h0 : i = 0
+    · simpa only [h0] using hHead
+    · by_cases hEnd : i = m - 1
+      · rw [hEnd, hSym]
+        exact hMid
+      · have h := hStock.2 (i - 1) (by omega)
+        rw [show 1 + (i - 1) = i by omega] at h
+        omega
+  intro i hi
+  by_cases hLeft : i < m
+  · exact hHalf i hLeft
+  · rw [ha.2.2.2.1 i hi]
+    exact hHalf (2 * m - 1 - i) (by omega)
+
+private theorem growing_eighteen_at_one (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hL : 1 < L) (hG : carry q L = 1)
+    (hOut : nextColumns q L 1 = 18) : q 0 = 18 := by
+  have he := folded_emission_overflow q L 1 hL hG
+  have hIndex : L - 1 < L := by omega
+  have hExtended : extended q L (L - 1) = output q (L - 1) := by
+    simp only [extended, if_pos hIndex]
+  rw [hOut, hExtended] at he
+  have ho := output_bounded q (L - 1)
+  have hDigit : output q (L - 1) = 9 := by omega
+  have hEq := column_equation q (L - 1)
+  rw [show L - 1 + 1 = L by omega, hG, hDigit] at hEq
+  have hBound := ha.2.2.1 0 ha.1
+  have hCarry := carry_bounded q L ha.2.2.1 (L - 1) (by omega)
+  have hSym := ha.2.2.2.1 0 ha.1
+  simp only [Nat.sub_zero] at hSym
+  omega
+
+private theorem growing_eighteen_column (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hG : carry q L = 1) (hPrevious : q (i - 1) = 18)
+    (hLow : carry q i = 1) (hOut : nextColumns q L i = 18) :
+    q i = 18 := by
+  have he := folded_emission_overflow q L i hi hG
+  have hIndex : L - i < L := by omega
+  have hExtended : extended q L (L - i) = output q (L - i) := by
+    simp only [extended, if_pos hIndex]
+  rw [hOut, hExtended] at he
+  have ho := output_bounded q (L - i)
+  have hDigit : output q (L - i) = 9 := by omega
+  have hLowDigit : (q i + carry q i) % 10 = 9 := by omega
+  have hEq := column_equation q (L - i)
+  have hSym := ha.2.2.2.1 (L - i) hIndex
+  rw [show L - 1 - (L - i) = i - 1 by omega] at hSym
+  rw [hDigit, hSym, hPrevious] at hEq
+  have hOutCarry := carry_bounded q L ha.2.2.1 (L - i + 1) (by omega)
+  have hInCarry := carry_bounded q L ha.2.2.1 (L - i) (by omega)
+  have hHigh : carry q (L - i) = 1 := by omega
+  have hTransition := (folded_carry_transition q L i hi ha.2.2.2.1).2
+  have hInner := carry_bounded q L ha.2.2.1 (L - 1 - i) (by omega)
+  have hBound := ha.2.2.1 i hi
+  rw [hHigh] at hTransition
+  rw [hLow] at hLowDigit
+  omega
+
+/-- Growth into even near-full18 forces every old paired coefficient to18. -/
+theorem growing_nearfull_pairs (q : Nat → Nat) (m : Nat)
+    (hm : 3 ≤ m) (ha : Admissible (2 * m - 1) q)
+    (hG : carry q (2 * m - 1) = 1)
+    (hRun : ∀ i, 1 ≤ i → i < m - 1 →
+      nextColumns q (2 * m - 1) i = 18) :
+    ∀ i, i < m - 1 → q i = 18 := by
+  have hHead := growing_eighteen_at_one q (2 * m - 1) ha (by omega) hG
+    (hRun 1 (by omega) (by omega))
+  intro i
+  induction i with
+  | zero =>
+      intro _
+      exact hHead
+  | succ i ih =>
+      intro hi
+      have hPrevious := ih (by omega)
+      have hCarry := carry_bounded q (2 * m - 1) ha.2.2.1 i (by omega)
+      have hLow : carry q (i + 1) = 1 := by
+        change (q i + carry q i) / 10 = 1
+        rw [hPrevious]
+        omega
+      exact growing_eighteen_column q (2 * m - 1) (i + 1) ha
+        (by omega) (by omega) hG
+        (by simpa only [Nat.add_sub_cancel] using hPrevious)
+        hLow (hRun (i + 1) (by omega) hi)
+
+theorem foldPrefix_uniform_odd (q : Nat → Nat) (n k : Nat)
+    (hPairs : ∀ i, i < n → q i = k) :
+    foldPrefix (2 * n + 1) q =
+      (⟨List.replicate n k, some (q n)⟩ : Word) := by
+  have hHalf : (2 * n + 1) / 2 = n := by omega
+  have hOdd : (2 * n + 1) % 2 ≠ 0 := by omega
+  have hList : List.ofFn (fun i : Fin n => q i.val) = List.replicate n k := by
+    apply List.eq_replicate_iff.mpr
+    refine ⟨List.length_ofFn, ?_⟩
+    intro b hb
+    obtain ⟨i, hi⟩ := List.mem_ofFn.mp hb
+    exact hi.symm.trans (hPairs i.val i.isLt)
+  simp only [foldPrefix, inputCenter, hHalf, if_neg hOdd, hList]
+
+/-- With a genuine preceding edge and the arithmetic guard, an even
+near-full18 entry must be flat, and its immediate predecessor is all Low.
+The preceding edge is essential; no backwards guard inference is used. -/
+theorem guarded_two_step_nearfull_low (q : Nat → Nat) (L m : Nat)
+    (ha : Admissible L q) (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)
+    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m)
+    (hRun : ∀ i, 1 ≤ i → i < m - 1 →
+      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :
+    carry (nextColumns q L) (nextWidth q L) = 0 ∧
+      ∀ i, i < nextWidth q L → nextColumns q L i ≤ 9 := by
+  let r := nextColumns q L
+  let R := nextWidth q L
+  have hAd : Admissible R r := NormalizationBridge.admissible_next q L ha
+  have hGuardR : G (foldPrefix R r) := G_original_closed L q ha hGuard
+  change nextWidth r R = 2 * m at hWidth
+  change (∀ i, 1 ≤ i → i < m - 1 → nextColumns r R i = 18) at hRun
+  have hb := carry_bounded r R hAd.2.2.1 R (Nat.le_refl R)
+  by_cases hF : carry r R = 0
+  · have hR : R = 2 * m := by
+      simpa only [nextWidth, if_pos hF] using hWidth
+    have ha' : Admissible (2 * m) r := by rw [← hR]; exact hAd
+    have hf' : carry r (2 * m) = 0 := by rw [← hR]; exact hF
+    have hr' : ∀ i, 1 ≤ i → i < m - 1 → nextColumns r (2 * m) i = 18 := by
+      intro i h1 h2
+      rw [← hR]
+      exact hRun i h1 h2
+    have hLow := flat_nearfull_low r m hm ha' hf' hr'
+    exact ⟨hF, fun i hi => hLow i (by omega)⟩
+  · have hG : carry r R = 1 := by omega
+    have hR : R = 2 * m - 1 := by
+      simp only [nextWidth, if_neg hF] at hWidth
+      omega
+    have ha' : Admissible (2 * m - 1) r := by rw [← hR]; exact hAd
+    have hg' : carry r (2 * m - 1) = 1 := by rw [← hR]; exact hG
+    have hr' : ∀ i, 1 ≤ i → i < m - 1 →
+        nextColumns r (2 * m - 1) i = 18 := by
+      intro i h1 h2
+      rw [← hR]
+      exact hRun i h1 h2
+    have hPairs := growing_nearfull_pairs r m hm ha' hg' hr'
+    have hOddWidth : R = 2 * (m - 1) + 1 := by omega
+    have hFold : foldPrefix R r =
+        (⟨List.replicate (m - 1) 18, some (r (m - 1))⟩ : Word) := by
+      rw [hOddWidth]
+      exact foldPrefix_uniform_odd r (m - 1) 18 hPairs
+    have hCenterBound := hAd.2.2.1 (m - 1) (by omega)
+    have hCenterEven := hAd.2.2.2.2 (m - 1) (by omega) (by omega)
+    have hUniform : G (⟨List.replicate (m - 1) 18, some (r (m - 1))⟩ : Word) := by
+      rw [← hFold]
+      exact hGuardR
+    have hCenter : r (m - 1) = 14 :=
+      ((G_uniform_eighteen_iff (m - 1) (r (m - 1))
+        (by omega) hCenterBound hCenterEven).mp hUniform).2
+    exact False.elim
+      (uniform_eighteen_fourteen_not_next q L (m - 1) ha (by omega)
+        hOddWidth hPairs hCenter)
+
+/-- An arbitrary original Closed/Safe DFA cannot accept the initial row
+of such a guarded two-step near-full18 history. This is a local entry
+obstruction, with the actual terminal shape still an explicit premise. -/
+theorem closed_safe_guarded_two_step_nearfull_impossible {N : Nat}
+    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)
+    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)
+    (hAccept : M.accepts (foldPrefix L q))
+    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)
+    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m)
+    (hRun : ∀ i, 1 ≤ i → i < m - 1 →
+      nextColumns (nextColumns q L) (nextWidth q L) i = 18) : False := by
+  have hLow := guarded_two_step_nearfull_low q L m ha hGuard hm hWidth hRun
+  have hAd := NormalizationBridge.admissible_next q L ha
+  have hAcceptNext := hc L q ha hAccept
+  exact hs (nextWidth q L) (nextColumns q L) hAd hAcceptNext (Or.inl hLow.2)
+
+#print axioms flat_outer_le_nine
+#print axioms flat_eighteen_column
+#print axioms flat_run_nine
+#print axioms growing_head_le_ten
+#print axioms uniform_eighteen_fourteen_not_next
+
+#print axioms flat_nearfull_low
+#print axioms growing_nearfull_pairs
+#print axioms foldPrefix_uniform_odd
+#print axioms guarded_two_step_nearfull_low
+#print axioms closed_safe_guarded_two_step_nearfull_impossible
+
+end P196.OriginalArithmeticGuard.NearFullEntry

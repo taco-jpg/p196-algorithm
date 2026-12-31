@@ -1,0 +1,153 @@
+{
+  "schema": "p196.cap.original122.qualified-transport-controls.v1",
+  "status": "CLOSED_PASS_TRANSPORT_CONTROLS_NOT_ACTIVATED",
+  "original_packet": {
+    "blob": "a3fcaa3f01bcb14c7d3f9af9b001dcd43cb14e70",
+    "sha256": "d223b09661eaa271bb633c7f454f3501163838ecea11535c84bc450f91b992e0",
+    "bytes": 39266
+  },
+  "independent_control_peer": {
+    "blob": "6af6091706aa5fe4eb992836c1e47f9c214221bd",
+    "sha256": "bb8b594b32e0348b84c1784aa907047ef1d3edff9e7371ac0d19e354b991cf43",
+    "bytes": 19565
+  },
+  "activation": {
+    "schema": "p196.original122.artifact-recovery-activation.v1",
+    "operation_id": "2fda-original122-immutable-artifact-recovery",
+    "original_commit": "bbe928bf3e3fe2e1d4b3043a2d29ec2bd172acc6",
+    "original_run_id": 52937128615,
+    "original_job_id": 163893962031,
+    "original_artifact_id": 18317767668,
+    "original_artifact_sha256": "3eaa79a6a84d9baf0566fbbac9992e70a55082b201d0b4f939b3d15b83c33ba1",
+    "original_artifact_bytes": 365052162,
+    "script": {
+      "blob": "cfa5fdd4bd2b387cade7cb2c941306644f53ef5a",
+      "sha256": "11f7e69978b34dd806e8d380aea7be4b62e772d1b054db43ee13b84bbbe2f7f2",
+      "bytes": 10820
+    },
+    "workflow": {
+      "blob": "5529cb7bd843b0e40c80faf52f23d8451d995342",
+      "sha256": "e58fb198ad8e2981d251cd3a850e398679a113650e66e0732dcb1328f79c01d3",
+      "bytes": 1437
+    },
+    "native_execution_permitted": false,
+    "provider_execution_permitted": false,
+    "ref_mutations_permitted": false,
+    "source_execution_permitted": false,
+    "artifact_export_regeneration_permitted": false,
+    "qualification": "Single transport-only job: read the immutable original122 artifact, verify existing record wires/raw identities, publish immutable Git blobs/trees only. No native workflow rerun, Lean execution, source rebuild, inverse computation, or branch/ref change."
+  },
+  "activation_pin": {
+    "blob": "ebfd098852f71109661b1a07ea12b2e2dd495152",
+    "sha256": "aeb0d53e06c9401c3d10f9f2c422a58cfdf4f746bd5941aeb3dcb0000e73f400",
+    "bytes": 1279
+  },
+  "script": {
+    "pin": {
+      "blob": "cfa5fdd4bd2b387cade7cb2c941306644f53ef5a",
+      "sha256": "11f7e69978b34dd806e8d380aea7be4b62e772d1b054db43ee13b84bbbe2f7f2",
+      "bytes": 10820
+    },
+    "raw": "#!/usr/bin/env python3\n\"\"\"Recover immutable original122 records; execute no Lean or source code.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport base64, hashlib, json, os, re, tempfile, urllib.error, urllib.parse, urllib.request, zipfile\nREPO=\"taco-jpg/p196-algorithm\"\nORIGINAL_COMMIT=\"bbe928bf3e3fe2e1d4b3043a2d29ec2bd172acc6\"\nORIGINAL_RUN=52937128615\nORIGINAL_ARTIFACT=18317767668\nORIGINAL_NAME=\"p196-2fda-native122-original-52937128615-1\"\nORIGINAL_SIZE=365052162\nORIGINAL_SHA256=\"3eaa79a6a84d9baf0566fbbac9992e70a55082b201d0b4f939b3d15b83c33ba1\"\nOPERATION=\"2fda-original122-immutable-artifact-recovery\"\nPACKET=Path(\"research/checkpoints/2fda-native-symbolic/checkpoint162_recover122\")\nWORKFLOW=Path(\".github/workflows/2fda-original122-artifact-recovery.yml\")\nAPI=\"https://api.github.com/repos/\"+REPO\nMAX_BLOB=90*1024*1024\nPART_BYTES=1024*1024\napi_counts={\"GET\":0,\"POST\":0}\ntoken=os.environ[\"GH_TOKEN\"]\n\ndef pin(raw):\n return {\"blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest(),\"sha256\":hashlib.sha256(raw).hexdigest(),\"bytes\":len(raw)}\n\ndef wire(value):\n return (json.dumps(value,ensure_ascii=False,indent=2)+\"\\n\").encode(\"utf-8\")\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n def redirect_request(self,req,fp,code,msg,headers,newurl):\n  return None\n\ndef api(method,suffix,payload=None,redirect=False):\n allowed_get={\"/actions/runs/\"+str(ORIGINAL_RUN),\"/actions/artifacts/\"+str(ORIGINAL_ARTIFACT),\"/actions/artifacts/\"+str(ORIGINAL_ARTIFACT)+\"/zip\"}\n assert (method==\"GET\" and (suffix in allowed_get or re.fullmatch(r\"/git/trees/[0-9a-f]{40}\\?recursive=1\",suffix))) or (method==\"POST\" and suffix in {\"/git/blobs\",\"/git/trees\"})\n data=None if payload is None else json.dumps(payload,ensure_ascii=False).encode(\"utf-8\")\n req=urllib.request.Request(API+suffix,data=data,method=method,headers={\"Authorization\":\"Bearer \"+token,\"Accept\":\"application/vnd.github+json\",\"X-GitHub-Api-Version\":\"2022-11-28\",\"Content-Type\":\"application/json\"})\n api_counts[method]+=1\n try:\n  with urllib.request.build_opener(NoRedirect()).open(req,timeout=120) as response:\n   if redirect:raise RuntimeError(\"Expected authenticated artifact redirect\")\n   return json.load(response)\n except urllib.error.HTTPError as exc:\n  if redirect and exc.code in (301,302,303,307,308):\n   location=exc.headers.get(\"Location\",\"\");parsed=urllib.parse.urlparse(location)\n   assert parsed.scheme==\"https\" and parsed.hostname and (parsed.hostname.endswith(\".blob.core.windows.net\") or parsed.hostname.endswith(\".githubusercontent.com\"))\n   return location\n  raise RuntimeError(\"GitHub operation failed: \"+method+\" \"+suffix+\" status=\"+str(exc.code)) from None\n\ndef publish_blob(raw):\n assert len(raw)<=MAX_BLOB\n p=pin(raw)\n response=api(\"POST\",\"/git/blobs\",{\"content\":raw.decode(\"utf-8\"),\"encoding\":\"utf-8\"})\n assert response[\"sha\"]==p[\"blob\"]\n return p\n\ndef parts(raw):\n start=0\n while start<len(raw):\n  end=min(start+PART_BYTES,len(raw))\n  while end<len(raw) and raw[end]&0xC0==0x80:end-=1\n  assert end>start\n  chunk=raw[start:end];chunk.decode(\"utf-8\")\n  yield start,end,chunk\n  start=end\n\ndef main():\n assert os.environ[\"GITHUB_REPOSITORY\"]==REPO and os.environ[\"GITHUB_EVENT_NAME\"]==\"push\"\n assert os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n activation=json.loads((PACKET/\"ACTIVATE.json\").read_text())\n assert activation[\"operation_id\"]==OPERATION and activation[\"original_commit\"]==ORIGINAL_COMMIT\n assert activation[\"original_run_id\"]==ORIGINAL_RUN and activation[\"original_artifact_id\"]==ORIGINAL_ARTIFACT\n assert activation[\"script\"]==pin(Path(__file__).read_bytes()) and activation[\"workflow\"]==pin(WORKFLOW.read_bytes())\n assert activation[\"native_execution_permitted\"] is False\n original=api(\"GET\",\"/actions/runs/\"+str(ORIGINAL_RUN))\n assert original[\"head_sha\"]==ORIGINAL_COMMIT and original[\"run_attempt\"]==1\n assert original[\"status\"]==\"completed\" and original[\"event\"]==\"push\"\n artifact=api(\"GET\",\"/actions/artifacts/\"+str(ORIGINAL_ARTIFACT))\n assert artifact[\"id\"]==ORIGINAL_ARTIFACT and artifact[\"name\"]==ORIGINAL_NAME\n assert artifact[\"size_in_bytes\"]==ORIGINAL_SIZE and artifact[\"expired\"] is False\n assert artifact[\"digest\"]==\"sha256:\"+ORIGINAL_SHA256\n assert artifact[\"workflow_run\"][\"id\"]==ORIGINAL_RUN and artifact[\"workflow_run\"][\"head_sha\"]==ORIGINAL_COMMIT\n location=api(\"GET\",\"/actions/artifacts/\"+str(ORIGINAL_ARTIFACT)+\"/zip\",redirect=True)\n files,catalog,object_carriers={ },[],[]\n with tempfile.TemporaryDirectory(prefix=\"p196-original122-evidence-\") as temp:\n  archive=Path(temp)/\"original.zip\";digest=hashlib.sha256();count=0\n  # Signed storage receives no GitHub Authorization header.\n  try:\n   request=urllib.request.Request(location,headers={\"User-Agent\":\"p196-original-evidence\"})\n   with urllib.request.urlopen(request,timeout=120) as response,archive.open(\"wb\") as output:\n    while True:\n     chunk=response.read(1024*1024)\n     if not chunk:break\n     count+=len(chunk);assert count<=ORIGINAL_SIZE\n     digest.update(chunk);output.write(chunk)\n  except Exception:\n   raise RuntimeError(\"Original artifact transfer failed; no evidence accepted\") from None\n  assert count==ORIGINAL_SIZE and digest.hexdigest()==ORIGINAL_SHA256\n  with zipfile.ZipFile(archive) as zipped:\n   names=zipped.namelist();assert len(names)==len(set(names))\n   candidates=[n for n in names if n==\"original122-export/index.json\" or n.endswith(\"/original122-export/index.json\")]\n   assert len(candidates)==1\n   index_name=candidates[0];prefix=index_name[:-len(\"index.json\")]\n   index_raw=zipped.read(index_name);index=json.loads(index_raw)\n   assert index[\"commit\"]==ORIGINAL_COMMIT and index[\"run_id\"]==ORIGINAL_RUN\n   assert index[\"run_attempt\"]==1 and index[\"export_invocations\"]==1\n   assert index[\"provider_compilations\"]==0 and index[\"provider_replays\"]==0\n   assert 0<len(index[\"records\"])<=512\n   assert len({r[\"path\"] for r in index[\"records\"]})==len(index[\"records\"])\n   files[\"index.json\"]=index_raw;original_summary=None\n   for row in index[\"records\"]:\n    assert re.fullmatch(r\"record-[0-9]{4}\\.json\",row[\"file\"])\n    path=PurePosixPath(row[\"path\"])\n    assert not path.is_absolute() and \"..\" not in path.parts and str(path)==row[\"path\"]\n    record_raw=zipped.read(prefix+row[\"file\"]);assert pin(record_raw)==row[\"record\"]\n    record=json.loads(record_raw)\n    assert record[\"path\"]==row[\"path\"] and record[\"encoding\"]==row[\"encoding\"] and record[\"raw\"]==row[\"raw\"]\n    if row[\"encoding\"]==\"utf-8\":\n     raw=record[\"data\"].encode(\"utf-8\");evidence_path=\"evidence/\"+row[\"path\"];evidence_body=raw\n     if row[\"path\"]==\"summary.json\":original_summary=json.loads(record[\"data\"])\n    else:\n     assert row[\"encoding\"]==\"base64\" and row[\"path\"].endswith(\".olean\")\n     raw=base64.b64decode(record[\"data\"],validate=True)\n     evidence_path=\"evidence/\"+row[\"path\"]+\".base64.txt\";evidence_body=record[\"data\"].encode(\"ascii\")\n     object_carriers.append({\"path\":row[\"path\"],\"object\":row[\"raw\"],\"carrier\":pin(evidence_body),\"carrier_relative_path\":evidence_path})\n    assert pin(raw)==row[\"raw\"]\n    record_path=\"records/\"+row[\"file\"];files[record_path]=record_raw;files[evidence_path]=evidence_body\n    transport_parts=[]\n    if len(record_raw)>PART_BYTES:\n     for number,(start,end,chunk) in enumerate(parts(record_raw)):\n      name=\"transport/\"+row[\"file\"]+\"/part-\"+str(number).zfill(4)+\".jsonpart\"\n      files[name]=chunk\n      transport_parts.append({\"path\":name,\"start\":start,\"end_exclusive\":end,\"pin\":pin(chunk)})\n    else:\n     transport_parts.append({\"path\":record_path,\"start\":0,\"end_exclusive\":len(record_raw),\"pin\":row[\"record\"]})\n    catalog.append({\"row\":row,\"record_path\":record_path,\"evidence_path\":evidence_path,\"evidence_pin\":pin(evidence_body),\"record_parts\":transport_parts,\"original_raw_verified\":True})\n   assert original_summary is not None and len(original_summary[\"targets\"])==28\n # Only immutable Git blob/tree endpoints are writable; no ref/commit mutation exists.\n tree,batch,batch_bytes=None,[],0\n def flush(entries,base):\n  payload={\"tree\":entries}\n  if base:payload[\"base_tree\"]=base\n  response=api(\"POST\",\"/git/trees\",payload);assert re.fullmatch(r\"[0-9a-f]{40}\",response[\"sha\"])\n  return response[\"sha\"]\n for name,raw in sorted(files.items()):\n  entry={\"path\":name,\"mode\":\"100644\",\"type\":\"blob\"}\n  if len(raw)>1500000:entry[\"sha\"]=publish_blob(raw)[\"blob\"]\n  else:entry[\"content\"]=raw.decode(\"utf-8\")\n  size=len(json.dumps(entry,ensure_ascii=False).encode(\"utf-8\"))\n  if batch and batch_bytes+size>2000000:\n   tree=flush(batch,tree);batch,batch_bytes=[],0\n  batch.append(entry);batch_bytes+=size\n if batch:tree=flush(batch,tree)\n readback=api(\"GET\",\"/git/trees/\"+tree+\"?recursive=1\");assert readback[\"truncated\"] is False\n observed={x[\"path\"]:x for x in readback[\"tree\"] if x[\"type\"]==\"blob\"};assert set(observed)==set(files)\n for name,raw in files.items():\n  expected=pin(raw);assert observed[name][\"sha\"]==expected[\"blob\"] and observed[name][\"size\"]==expected[\"bytes\"]\n receipt={\"schema\":\"p196.original122.immutable-artifact-transport.v1\",\"operation_id\":OPERATION,\n  \"status\":\"COMPLETE_ORIGINAL_ARTIFACT_BYTES_PUBLISHED\",\"original_commit\":ORIGINAL_COMMIT,\n  \"original_run_id\":ORIGINAL_RUN,\"original_job_id\":163893962031,\"original_attempt\":1,\n  \"original_artifact\":artifact,\"zip_sha256\":ORIGINAL_SHA256,\"zip_bytes\":ORIGINAL_SIZE,\n  \"original_export_index\":pin(index_raw),\"archive_tree\":tree,\"catalog\":catalog,\n  \"object_carriers\":object_carriers,\n  \"archive_files\":[{\"path\":name,\"pin\":pin(raw)} for name,raw in sorted(files.items())],\n  \"original_results\":[{\"key\":r[\"target\"][\"key\"],\"status\":r[\"status\"]} for r in original_summary[\"targets\"]],\n  \"recovery_commit\":os.environ[\"GITHUB_SHA\"],\"recovery_run_id\":int(os.environ[\"GITHUB_RUN_ID\"]),\n  \"recovery_attempt\":int(os.environ[\"GITHUB_RUN_ATTEMPT\"]),\n  \"controls\":{\"activation\":pin((PACKET/\"ACTIVATE.json\").read_bytes()),\"script\":activation[\"script\"],\"workflow\":activation[\"workflow\"]},\n  \"operations\":{\"original_artifact_downloads\":1,\"original_export_regenerations\":0,\"native_invocations\":0,\n   \"accepted_provider_executions\":0,\"source_executions\":0,\"inverse_evaluations\":0,\n   \"object_encoding_regenerations\":0,\"ref_mutations\":0,\"github_api_requests_before_receipt\":dict(api_counts)},\n  \"qualification\":\"Original stored record wires/data, not rerun proofs or regenerated exports. Root must still validate full original results/types/axioms.\"}\n receipt_raw=wire(receipt);receipt_pin=publish_blob(receipt_raw)\n destination=Path(os.environ[\"RUNNER_TEMP\"])/\"p196-original122-transport-receipt.json\";destination.write_bytes(receipt_raw)\n with open(os.environ[\"GITHUB_OUTPUT\"],\"a\") as output:\n  output.write(\"receipt_blob=\"+receipt_pin[\"blob\"]+\"\\n\")\n  output.write(\"receipt_path=\"+str(destination)+\"\\n\")\n print(\"P196_ORIGINAL122_RECOVERY_RECEIPT \"+json.dumps(receipt_pin,separators=(\",\",\":\")),flush=True)\n\nif __name__==\"__main__\":main()\n"
+  },
+  "workflow": {
+    "pin": {
+      "blob": "5529cb7bd843b0e40c80faf52f23d8451d995342",
+      "sha256": "e58fb198ad8e2981d251cd3a850e398679a113650e66e0732dcb1328f79c01d3",
+      "bytes": 1437
+    },
+    "raw": "name: P196 original122 immutable artifact recovery\n'on':\n  push:\n    branches: [main]\n    paths:\n      - 'research/checkpoints/2fda-native-symbolic/checkpoint162_recover122/ACTIVATE.json'\npermissions:\n  contents: write\n  actions: read\nconcurrency:\n  group: p196-2fda-original122-artifact-recovery\n  cancel-in-progress: false\njobs:\n  recover:\n    if: ${{ github.run_attempt == 1 }}\n    runs-on: ubuntu-24.04\n    timeout-minutes: 30\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /.github/workflows/2fda-original122-artifact-recovery.yml\n            /research/checkpoints/2fda-native-symbolic/checkpoint162_recover122/\n      - name: Verify and publish only original artifact record bytes\n        id: recover\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 research/checkpoints/2fda-native-symbolic/checkpoint162_recover122/recover_original_artifact.py\n      - name: Publish the small immutable receipt locator\n        if: ${{ steps.recover.outcome == 'success' }}\n        uses: actions/upload-artifact@v4\n        with:\n          name: p196-original122-receipt-${{ steps.recover.outputs.receipt_blob }}\n          path: ${{ steps.recover.outputs.receipt_path }}\n          if-no-files-found: error\n          retention-days: 90\n          compression-level: 0\n"
+  },
+  "prior_closed_control": {
+    "script": {
+      "blob": "2319f0616eea906ffd2d367959808e66fa77efb7",
+      "sha256": "d36ce20302d7406b9bfe6303ab45543e64831cdfc599ea5fd5270410f16a62ee",
+      "bytes": 10820
+    },
+    "workflow": {
+      "blob": "cfb6b8d7edaa22a76ba5dbc5608e7213a764a46b",
+      "sha256": "86415690b442a9adb4b3376a6cb939e0c73130069a6eacc4327e63e8bb0af391",
+      "bytes": 1437
+    },
+    "activation": {
+      "blob": "84c7d5afa87e0439913d3025e3d6360b3e745d63",
+      "sha256": "86e61f3ecdb19616765121d33ca1a83b06dd3ad825c559a7bd6d2347c9bffe9d",
+      "bytes": 1275
+    },
+    "review": {
+      "blob": "3343e24d7c25cc7275ad93b7a7b2af70ab453615",
+      "bytes": 13076
+    },
+    "receipt": {
+      "blob": "edd67050f428ba89618e298da33471f7123bbce0",
+      "sha256": "f9ef76ecb058430265db66df7fff0d7685cb08f656d6cdd4bb4a3ce4852164ec",
+      "bytes": 321124
+    }
+  },
+  "exact_replacements": [
+    [
+      "original121",
+      "original122"
+    ],
+    [
+      "ORIGINAL121",
+      "ORIGINAL122"
+    ],
+    [
+      "recover121",
+      "recover122"
+    ],
+    [
+      "native121",
+      "native122"
+    ],
+    [
+      "e869927b2416ce474c09640885e8baf564e0b99f",
+      "bbe928bf3e3fe2e1d4b3043a2d29ec2bd172acc6"
+    ],
+    [
+      "52926803908",
+      "52937128615"
+    ],
+    [
+      "163859760470",
+      "163893962031"
+    ],
+    [
+      "18313019474",
+      "18317767668"
+    ],
+    [
+      "210423972",
+      "365052162"
+    ],
+    [
+      "5d9b7cd195f1b3026747e4079c074dba5debc8b76ea16c45446572d4ab5eff2a",
+      "3eaa79a6a84d9baf0566fbbac9992e70a55082b201d0b4f939b3d15b83c33ba1"
+    ],
+    [
+      "len(original_summary[\"targets\"])==15",
+      "len(original_summary[\"targets\"])==28"
+    ]
+  ],
+  "qualification": "Complete current script/workflow/control identities were read and matched to the prior CLOSED44 implementation by exact forward and reverse literal substitution. Only fixed original122 identities/labels/paths and target count changed. This qualifies one Root-owned transport-only activation, not any native proof, provider execution, artifact re-export, result admission, ref or commit mutation.",
+  "scope": {
+    "current_job_not_executed_by_reviewer": true,
+    "script_permitted_POST": [
+      "/git/blobs",
+      "/git/trees"
+    ],
+    "root_owns_activation": true
+  },
+  "reviewer_operations": {
+    "original_artifact_fetches": 0,
+    "original_job_log_fetches": 0,
+    "native": 0,
+    "source_execution": 0,
+    "provider_execution": 0,
+    "inverse": 0,
+    "codec": 0,
+    "workflow_activation": 0,
+    "ref_mutations": 0
+  }
+}

@@ -1,0 +1,1130 @@
+{
+  "schema": "FFBA_B581_PHASE28_ONE_ZERO_COMPLETE_AUTHOR_V1",
+  "owner": "/root/b581_residual",
+  "status": "SOURCE_ONLY_NOT_COMPILED",
+  "subject": {
+    "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseTwentyEightOneZeroCut",
+    "relative_source": "P196/UniformCapLeftTailDynamics/RootEightB581U9PhaseTwentyEightOneZeroCut.lean",
+    "identity": {
+      "bytes": 18636,
+      "sha256": "23e6aa815d5f96bdfad20cfa6a4a16a5b825a528ad968cd644e6bff94cdf97b5",
+      "git_blob": "09dcb1993d0ef67969ea8bb68e5a4c08ec968c1f"
+    },
+    "full_text": "import P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseTwentyEightCarryRelation\n\n/-! Reuse the existing phase26/28 carry relation at the SAME source-one,\ntarget-zero ports. Retain the full phase28 map and both literal borders.\nThe two target heads have different complete following-port consequences.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseTwentyTwentyFourSixTenSourcePeeling PhaseSixteenTwentyPaddedTerminalStates\nopen BackwardResidualCarryCompatibility B581U9PhaseTwentyEightCarryRelation\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace B581U9PhaseTwentyEightOneZeroCut\n\nprivate theorem selected_source_flags\n    (t r u a x : Nat) (ht : t≤1) (hr : r≤1) (hu : u≤1) (ha : a≤1)\n    (hX : x=(6+4*1+2*t+r+1)%10+(4+(6+4*1+2*t+r+u)/10))\n    (hSource : (x+a)/10=1) :\n    t=1 ∧ r=1 ∧ x=9 ∧ a=1 := by\n  have hMod : (6+4*1+2*t+r+1)%10=1+2*t+r := by omega\n  have hDiv : (6+4*1+2*t+r+u)/10=1 := by omega\n  have hLinear : x=6+2*t+r := by\n    rw [hMod,hDiv] at hX\n    omega\n  clear hX hMod hDiv\n  refine ⟨?_,?_,?_,?_⟩ <;> omega\n\nprivate theorem bit_decimal (b : Nat) (hb : b≤1) :\n    (9+b)/10=b ∧ b/10=0 ∧ (7+b≠10) ∧ (b=0 ∨ b=1) := by\n  refine ⟨?_,?_,?_,?_⟩ <;> omega\n\nprivate theorem state_four_positive_image_scalar\n    (x r k : Nat) (hx : x≤14) (hr : r≤1) (hk : k≤1)\n    (hSource : (x+r)/10=1)\n    (hImage : (x%10+(x+r)%10+k)/10=1)\n    (hExcess : x=14 → r=0) :\n    x=9 ∧ r=1 ∧ k=1 := by\n  have hCases : x=9 ∨ x=10 ∨ x=11 ∨ x=12 ∨ x=13 ∨ x=14 := by omega\n  rcases hCases with h9|h10|h11|h12|h13|h14\n  · subst x\n    refine ⟨rfl,?_,?_⟩ <;> omega\n  · subst x\n    omega\n  · subst x\n    omega\n  · subst x\n    omega\n  · subst x\n    omega\n  · have hr0 : r=0 := hExcess h14\n    subst x\n    subst r\n    omega\n\nstructure PhaseTwentyEightEightTailData (A D : List Nat) : Prop where\n  source_word : A=9::A.tail\n  source_tail_reverse : exitCarry A.tail.reverse 1=1\n  source_tail_bounded : bounded A.tail\n  source_tail_image_bounded : bounded (aligned A.tail 0 1)\n  source_tail_image_reverse : exitCarry (aligned A.tail 0 1).reverse 1=1\n  source_tail_state : Terminal16State (A.tail++[16,16]) 5\n  target_word : D=0::D.tail\n  target_nonempty : D≠[]\n  target_reverse : exitCarry D.reverse 1=0\n  residual_map : paddedScan (aligned A.tail 0 1) 1 1 0 4=D.tail++[10]\n\nprivate theorem state_four_image_one_complete_cut\n    (A D : List Nat) (hA : bounded A) (hD : bounded D)\n    (hImage : bounded (aligned A 0 1))\n    (hState : Terminal16State (A++[16,16]) 4) (hANe : A≠[])\n    (hSource : exitCarry A.reverse 1=1)\n    (hImageOne : exitCarry (aligned A 0 1).reverse 1=1)\n    (hMap : paddedScan (aligned A 0 1) 1 1 0 4=D++[10]) :\n    PhaseTwentyEightEightTailData A D := by\n  obtain ⟨x,C,hAWord⟩ := List.exists_cons_of_ne_nil hANe\n  have hC : bounded C := fun y hy => hA y\n    (by rw [hAWord]; exact List.mem_cons_of_mem x hy)\n  let r := exitCarry C.reverse 1\n  have hr : r≤1 := exit_bound C.reverse 1 (by decide)\n    (fun y hy => hC y (List.mem_reverse.mp hy))\n  have hx : x≤14 := by\n    have hh := (terminal16_head_bounds (A++[16,16]) 4 hState).2\n    simpa only [hAWord,List.cons_append,List.headD_cons] using hh\n  have hSourceQuotient : (x+r)/10=1 := by\n    simpa only [hAWord,List.reverse_cons,exit_append,exitCarry,r] using hSource\n  have hExcess : x=14 → r=0 := by\n    intro hx14\n    by_cases hr0 : r=0\n    · exact hr0\n    · have hr1 : r=1 := by\n        rcases (bit_decimal r hr).2.2.2 with hZero|hOne\n        · exact False.elim (hr0 hZero)\n        · exact hOne\n      have hState14 : Terminal16State ((4+10)::(C++[16,16])) 4 := by\n        simpa only [hAWord,hx14,List.cons_append] using hState\n      have hPad : bounded (C++[16,16]) := by\n        intro y hy\n        rcases List.mem_append.mp hy with hy|hy\n        · exact hC y hy\n        · simp only [List.mem_cons,List.not_mem_nil,or_false] at hy\n          rcases hy with rfl|rfl <;> decide\n      have hBorder : exitCarry (C++[16,16]).reverse 1=1 :=\n        (terminal_sixteen_sixteen_reverse_one C).trans hr1\n      exact False.elim (terminal16_excess_reverse_impossible\n        (C++[16,16]) 4 hState14 hPad hBorder)\n  let g := x%10+(x+r)%10\n  let G := aligned C (x/10) 1\n  have hImageWord : aligned A 0 1=g::G := by\n    simp only [hAWord,aligned_cons,Nat.add_zero,g,G,r]\n  have hG : bounded G := fun y hy => hImage y\n    (by rw [hImageWord]; exact List.mem_cons_of_mem g hy)\n  let k := exitCarry G.reverse 1\n  have hk : k≤1 := exit_bound G.reverse 1 (by decide)\n    (fun y hy => hG y (List.mem_reverse.mp hy))\n  have hImageQuotient : (g+k)/10=1 := by\n    simpa only [hImageWord,List.reverse_cons,exit_append,exitCarry,k]\n      using hImageOne\n  obtain ⟨hx9,hr1,hk1⟩ := state_four_positive_image_scalar x r k\n    hx hr hk hSourceQuotient hImageQuotient hExcess\n  have hg9 : g=9 := by\n    simp only [g,hx9,hr1,Nat.reduceAdd,Nat.reduceMod]\n  have hGWord : G=aligned C 0 1 := by\n    simp only [G,hx9,Nat.reduceDiv]\n  have hCImage : bounded (aligned C 0 1) :=\n    Eq.mp (congrArg (fun L : List Nat => bounded L) hGWord) hG\n  have hCImageOne : exitCarry (aligned C 0 1).reverse 1=1 :=\n    Eq.mp (congrArg (fun L : List Nat => exitCarry L.reverse 1=1) hGWord) hk1\n  have hFull : 0::paddedScan (aligned C 0 1) 1 1 0 4=D++[10] := by\n    have hh := hMap\n    rw [hImageWord,padded_scan_cons] at hh\n    change ((g+1)%10+0)::paddedScan G ((g+1)/10) 1\n      ((g+k)%10) 4=D++[10] at hh\n    simpa only [hg9,hk1,hGWord,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,\n      Nat.add_zero] using hh\n  have hDNe : D≠[] := by\n    intro hNil\n    have hh := congrArg (fun L : List Nat => L.headD 0) hFull\n    have hBad : (0 : Nat)=10 := by\n      simpa only [hNil,List.nil_append,List.headD_cons] using hh\n    exact (by decide : (0 : Nat)≠10) hBad\n  obtain ⟨d,E,hDWord⟩ := List.exists_cons_of_ne_nil hDNe\n  have hCons : 0::paddedScan (aligned C 0 1) 1 1 0 4=d::(E++[10]) := by\n    simpa only [hDWord,List.cons_append] using hFull\n  have hd : 0=d := (List.cons.inj hCons).1\n  have hDTail : D.tail=E := congrArg List.tail hDWord\n  have hDZeroWord : D=0::E :=\n    hDWord.trans (congrArg (fun n : Nat => n::E) hd.symm)\n  have hDCanonical : D=0::D.tail :=\n    hDZeroWord.trans (congrArg (fun L : List Nat => 0::L) hDTail.symm)\n  have hE : bounded E := fun y hy => hD y\n    (by rw [hDWord]; exact List.mem_cons_of_mem d hy)\n  let z := exitCarry E.reverse 1\n  have hz : z≤1 := exit_bound E.reverse 1 (by decide)\n    (fun y hy => hE y (List.mem_reverse.mp hy))\n  have hzDiv : z/10=0 := (bit_decimal z hz).2.1\n  have hDReverse : exitCarry D.reverse 1=0 := by\n    simpa only [hDZeroWord,List.reverse_cons,exit_append,exitCarry,\n      Nat.zero_add,z] using hzDiv\n  have hTailMap : paddedScan (aligned C 0 1) 1 1 0 4=D.tail++[10] :=\n    (List.cons.inj hCons).2.trans\n      (congrArg (fun L : List Nat => L++[10]) hDTail.symm)\n  have hATail : A.tail=C := congrArg List.tail hAWord\n  have hA9C : A=9::C := hAWord.trans (congrArg (fun n : Nat => n::C) hx9)\n  have hA9 : A=9::A.tail :=\n    hA9C.trans (congrArg (fun L : List Nat => 9::L) hATail.symm)\n  have hState9 : Terminal16State (9::(C++[16,16])) 4 := by\n    simpa only [hA9C,List.cons_append] using hState\n  have hCState : Terminal16State (C++[16,16]) 5 :=\n    terminal16_normal_step (C++[16,16]) 4 9 hState9 (by decide) (by decide)\n  exact\n    { source_word := hA9\n      source_tail_reverse := by simpa only [hATail] using hr1\n      source_tail_bounded := by simpa only [hATail] using hC\n      source_tail_image_bounded := by simpa only [hATail] using hCImage\n      source_tail_image_reverse := by simpa only [hATail] using hCImageOne\n      source_tail_state := by simpa only [hATail] using hCState\n      target_word := hDCanonical\n      target_nonempty := hDNe\n      target_reverse := hDReverse\n      residual_map := by simpa only [hATail] using hTailMap }\n\nstructure PhaseTwentyEightOneZeroData\n    (W A T : List Nat) (q t r u x : Nat) : Prop where\n  original_word : W=x::A\n  original_head_formula :\n    x=(6+4*q+2*t+r+1)%10+(4+(6+4*q+2*t+r+u)/10)\n  source_state : Terminal16State (W++[16,16]) 5\n  target_bounded : bounded T\n  original_target_state :\n    Terminal16State (T++[10,13]) (7+exitCarry W.reverse 1)\n  full_frame : AlignedPaddedState W (T++[10]) 0 1 1\n    (7+exitCarry W.reverse 1) 4 (exitCarry W.reverse 1)\n  full_map : paddedScan (aligned W 0 1) 1 1\n    (6+exitCarry W.reverse 1+exitCarry (aligned W 0 1).reverse 1) 4=T++[10]\n  source_reverse : exitCarry W.reverse 1=1\n  target_reverse : exitCarry T.reverse 1=0\n  q_one : q=1\n  t_one : t=1\n  r_one : r=1\n  own26_image_bit : u≤1\n  x_nine : x=9\n  word27 : W=9::A\n  source_tail_canonical : W.tail=A\n  tail27_bounded : bounded A\n  tail27_image_bounded : bounded (aligned A 0 1)\n  tail27_nonempty : A≠[]\n  tail27_state : Terminal16State (A++[16,16]) 4\n  tail27_reverse : exitCarry A.reverse 1=1\n  image27_word : aligned W 0 1=9::aligned A 0 1\n  image27_reverse :\n    exitCarry (aligned W 0 1).reverse 1=exitCarry (aligned A 0 1).reverse 1\n  own28_image_bit : exitCarry (aligned A 0 1).reverse 1≤1\n  target_nonempty : T≠[]\n  word29 : T=(7+exitCarry (aligned A 0 1).reverse 1)::T.tail\n  target_state : Terminal16State (T++[10,13]) 8\n  tail29_bounded : bounded T.tail\n  tail29_nonempty : T.tail≠[]\n  tail29_length : T.tail.length=A.length\n  residual_map : paddedScan (aligned A 0 1) 1 1\n    ((9+exitCarry (aligned A 0 1).reverse 1)%10) 4=T.tail++[10]\n  target_heads : T.headD 0=7 ∨ T.headD 0=8\n  seven_branch : T.headD 0=7 →\n    exitCarry (aligned A 0 1).reverse 1=0 ∧\n    exitCarry T.tail.reverse 1=1 ∧\n    paddedScan (aligned A 0 1) 1 1 9 4=T.tail++[10]\n  eight_branch : T.headD 0=8 →\n    exitCarry (aligned A 0 1).reverse 1=1 ∧\n    Terminal16State (T.tail++[10,13]) 0 ∧\n    PhaseTwentyEightEightTailData A T.tail\n\ntheorem phase28_source_one_target_zero_complete_cut\n    (W A T : List Nat) (q t r u x : Nat)\n    (hq : q≤1) (ht : t≤1) (hr : r≤1) (hu : u≤1)\n    (hX : x=(6+4*q+2*t+r+1)%10+(4+(6+4*q+2*t+r+u)/10))\n    (hWord : W=x::A)\n    (hState : Terminal16State (W++[16,16]) 5)\n    (hT : bounded T)\n    (hTState : Terminal16State (T++[10,13]) (7+exitCarry W.reverse 1))\n    (hFrame : AlignedPaddedState W (T++[10]) 0 1 1\n      (7+exitCarry W.reverse 1) 4 (exitCarry W.reverse 1))\n    (hMap : paddedScan (aligned W 0 1) 1 1\n      (6+exitCarry W.reverse 1+exitCarry (aligned W 0 1).reverse 1) 4=T++[10])\n    (hS : exitCarry W.reverse 1=1)\n    (hV : exitCarry T.reverse 1=0) :\n    PhaseTwentyEightOneZeroData W A T q t r u x := by\n  have hRelation := phase28_terminal_five_phase26_carry_relation\n    W A T q t r u x hq ht hr hu hX hWord hState hT hFrame hMap\n  have hQOne : q=1 := by\n    rcases hRelation with ⟨hQZero,hSame⟩|⟨hQOne,hOpposite⟩\n    · have hBad : (0 : Nat)=1 := by simpa only [hV,hS] using hSame\n      exact False.elim ((by decide : (0 : Nat)≠1) hBad)\n    · exact hQOne\n  have hA : bounded A := fun y hy => hFrame.source_bounded y\n    (by rw [hWord]; exact List.mem_cons_of_mem x hy)\n  let a := exitCarry A.reverse 1\n  have ha : a≤1 := exit_bound A.reverse 1 (by decide)\n    (fun y hy => hA y (List.mem_reverse.mp hy))\n  have hSourceQuotient : (x+a)/10=1 := by\n    simpa only [hWord,List.reverse_cons,exit_append,exitCarry,a] using hS\n  have hXOne : x=(6+4*1+2*t+r+1)%10+(4+(6+4*1+2*t+r+u)/10) := by\n    simpa only [hQOne] using hX\n  obtain ⟨hTOne,hROne,hXNine,hAOne⟩ :=\n    selected_source_flags t r u a x ht hr hu ha hXOne hSourceQuotient\n  have hAReverse : exitCarry A.reverse 1=1 := hAOne\n  have hWWord : W=9::A := hWord.trans (congrArg (fun n : Nat => n::A) hXNine)\n  have hACanonical : W.tail=A := congrArg List.tail hWord\n  have hWState : Terminal16State (9::(A++[16,16])) 5 := by\n    simpa only [hWWord,List.cons_append] using hState\n  have hAState : Terminal16State (A++[16,16]) 4 :=\n    terminal16_normal_step (A++[16,16]) 5 9 hWState (by decide) (by decide)\n  have hANe : A≠[] := by\n    intro hNil\n    have hh := (terminal16_head_bounds (A++[16,16]) 4 hAState).2\n    have hBad : (16 : Nat)≤14 := by\n      simpa only [hNil,List.nil_append,List.cons_append,List.headD_cons] using hh\n    exact (by decide : ¬((16 : Nat)≤14)) hBad\n  let G := aligned A 0 1\n  have hImageWord : aligned W 0 1=9::G := by\n    simp only [hWWord,aligned_cons,hAReverse,Nat.add_zero,\n      Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,G]\n  have hG : bounded G := fun y hy => hFrame.image_bounded y\n    (by rw [hImageWord]; exact List.mem_cons_of_mem 9 hy)\n  let b := exitCarry G.reverse 1\n  have hb : b≤1 := exit_bound G.reverse 1 (by decide)\n    (fun y hy => hG y (List.mem_reverse.mp hy))\n  have hDecimal := bit_decimal b hb\n  have hWholeReverse : exitCarry (aligned W 0 1).reverse 1=b := by\n    simpa only [hImageWord,List.reverse_cons,exit_append,exitCarry,b]\n      using hDecimal.1\n  have hFull : (7+b)::paddedScan G 1 1 ((9+b)%10) 4=T++[10] := by\n    have hh := hMap\n    rw [hS,hWholeReverse,hImageWord,padded_scan_cons] at hh\n    simpa only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,Nat.zero_add,b] using hh\n  have hTNe : T≠[] := by\n    intro hNil\n    have hh := congrArg (fun L : List Nat => L.headD 0) hFull\n    have hBad : 7+b=10 := by\n      simpa only [hNil,List.nil_append,List.headD_cons] using hh\n    exact hDecimal.2.2.1 hBad\n  obtain ⟨y,D,hTWord⟩ := List.exists_cons_of_ne_nil hTNe\n  have hCons : (7+b)::paddedScan G 1 1 ((9+b)%10) 4=y::(D++[10]) := by\n    simpa only [hTWord,List.cons_append] using hFull\n  have hHead : 7+b=y := (List.cons.inj hCons).1\n  have hDTail : T.tail=D := congrArg List.tail hTWord\n  have hTCanonical : T=(7+b)::T.tail := by\n    simp only [hTWord,List.tail_cons,hHead]\n  have hTHead : T.headD 0=7+b := by\n    simpa only [List.headD_cons] using\n      congrArg (fun L : List Nat => L.headD 0) hTCanonical\n  have hTailMap : paddedScan G 1 1 ((9+b)%10) 4=T.tail++[10] :=\n    (List.cons.inj hCons).2.trans\n      (congrArg (fun L : List Nat => L++[10]) hDTail.symm)\n  have hD : bounded D := fun z hz => hT z\n    (by rw [hTWord]; exact List.mem_cons_of_mem y hz)\n  have hTailBound : bounded T.tail :=\n    Eq.mp (congrArg (fun L : List Nat => bounded L) hDTail.symm) hD\n  have hLength : T.tail.length=A.length := by\n    have hh := congrArg List.length hTailMap\n    simp only [padded_scan_length,G,aligned_length,List.length_append,\n      List.length_cons,List.length_nil,Nat.reduceAdd] at hh\n    exact (Nat.add_right_cancel hh).symm\n  have hTailNe : T.tail≠[] := by\n    intro hNil\n    have hZero : A.length=0 := by\n      simpa only [hNil,List.length_nil] using hLength.symm\n    exact hANe (List.length_eq_zero.mp hZero)\n  have hTStateEight : Terminal16State (T++[10,13]) 8 := by\n    simpa only [hS,Nat.reduceAdd] using hTState\n  have hHeadCases : T.headD 0=7 ∨ T.headD 0=8 := by\n    rcases hDecimal.2.2.2 with hb0|hb1\n    · exact Or.inl (hTHead.trans (by simp only [hb0,Nat.add_zero]))\n    · exact Or.inr (hTHead.trans (by simp only [hb1,Nat.reduceAdd]))\n  have hSeven : T.headD 0=7 →\n      b=0 ∧ exitCarry T.tail.reverse 1=1 ∧\n      paddedScan G 1 1 9 4=T.tail++[10] := by\n    intro hSevenHead\n    have hb0 : b=0 := Nat.add_left_cancel (hTHead.symm.trans hSevenHead)\n    have hTSeven : T=7::T.tail := by\n      simpa only [hb0,Nat.add_zero] using hTCanonical\n    have hTailSeven : paddedScan G 1 1 9 4=T.tail++[10] := by\n      simpa only [hb0,Nat.reduceAdd,Nat.reduceMod] using hTailMap\n    let c := exitCarry T.tail.reverse 1\n    have hc : c≤1 := exit_bound T.tail.reverse 1 (by decide)\n      (fun z hz => hTailBound z (List.mem_reverse.mp hz))\n    have hcOne : c=1 := by\n      by_cases hc0 : c=0\n      · have hDeficit : Terminal16State ((8-1)::(T.tail++[10,13])) 8 := by\n          have hh := Eq.mp (congrArg\n            (fun L : List Nat => Terminal16State (L++[10,13]) 8) hTSeven) hTStateEight\n          simpa only [List.cons_append] using hh\n        have hBorder : exitCarry (T.tail++[10,13]).reverse 1=0 :=\n          (terminal_ten_thirteen_reverse_one T.tail).trans hc0\n        exact False.elim (terminal16_deficit_reverse_zero_impossible\n          (T.tail++[10,13]) 8 (by decide) hDeficit hBorder)\n      · rcases (bit_decimal c hc).2.2.2 with hZero|hOne\n        · exact False.elim (hc0 hZero)\n        · exact hOne\n    exact ⟨hb0,hcOne,hTailSeven⟩\n  have hEight : T.headD 0=8 →\n      b=1 ∧ Terminal16State (T.tail++[10,13]) 0 ∧\n      PhaseTwentyEightEightTailData A T.tail := by\n    intro hEightHead\n    have hb1 : b=1 := Nat.add_left_cancel (hTHead.symm.trans hEightHead)\n    have hTEight : T=8::T.tail := by\n      simpa only [hb1,Nat.reduceAdd] using hTCanonical\n    have hTailZero : paddedScan G 1 1 0 4=T.tail++[10] := by\n      simpa only [hb1,Nat.reduceAdd,Nat.reduceMod] using hTailMap\n    have hState8 : Terminal16State (8::(T.tail++[10,13])) 8 := by\n      have hh := Eq.mp (congrArg\n        (fun L : List Nat => Terminal16State (L++[10,13]) 8) hTEight) hTStateEight\n      simpa only [List.cons_append] using hh\n    have hTailState : Terminal16State (T.tail++[10,13]) 0 :=\n      terminal16_normal_step (T.tail++[10,13]) 8 8 hState8 (by decide) (by decide)\n    have hCut := state_four_image_one_complete_cut A T.tail hA hTailBound hG\n      hAState hANe hAReverse hb1 hTailZero\n    exact ⟨hb1,hTailState,hCut⟩\n  exact\n    { original_word := hWord\n      original_head_formula := hX\n      source_state := hState\n      target_bounded := hT\n      original_target_state := hTState\n      full_frame := hFrame\n      full_map := hMap\n      source_reverse := hS\n      target_reverse := hV\n      q_one := hQOne\n      t_one := hTOne\n      r_one := hROne\n      own26_image_bit := hu\n      x_nine := hXNine\n      word27 := hWWord\n      source_tail_canonical := hACanonical\n      tail27_bounded := hA\n      tail27_image_bounded := hG\n      tail27_nonempty := hANe\n      tail27_state := hAState\n      tail27_reverse := hAReverse\n      image27_word := hImageWord\n      image27_reverse := hWholeReverse\n      own28_image_bit := hb\n      target_nonempty := hTNe\n      word29 := hTCanonical\n      target_state := hTStateEight\n      tail29_bounded := hTailBound\n      tail29_nonempty := hTailNe\n      tail29_length := hLength\n      residual_map := hTailMap\n      target_heads := hHeadCases\n      seven_branch := hSeven\n      eight_branch := hEight }\n\nend B581U9PhaseTwentyEightOneZeroCut\nend UniformCapLeftTailDynamics\n#print axioms UniformCapLeftTailDynamics.B581U9PhaseTwentyEightOneZeroCut.phase28_source_one_target_zero_complete_cut\n",
+    "status": "SOURCE_ONLY_NOT_COMPILED"
+  },
+  "complete_contracts": [
+    {
+      "name": "selected_source_flags",
+      "literal": "private theorem selected_source_flags\n    (t r u a x : Nat) (ht : t≤1) (hr : r≤1) (hu : u≤1) (ha : a≤1)\n    (hX : x=(6+4*1+2*t+r+1)%10+(4+(6+4*1+2*t+r+u)/10))\n    (hSource : (x+a)/10=1) :\n    t=1 ∧ r=1 ∧ x=9 ∧ a=1",
+      "visibility": "private"
+    },
+    {
+      "name": "bit_decimal",
+      "literal": "private theorem bit_decimal (b : Nat) (hb : b≤1) :\n    (9+b)/10=b ∧ b/10=0 ∧ (7+b≠10) ∧ (b=0 ∨ b=1)",
+      "visibility": "private"
+    },
+    {
+      "name": "state_four_positive_image_scalar",
+      "literal": "private theorem state_four_positive_image_scalar\n    (x r k : Nat) (hx : x≤14) (hr : r≤1) (hk : k≤1)\n    (hSource : (x+r)/10=1)\n    (hImage : (x%10+(x+r)%10+k)/10=1)\n    (hExcess : x=14 → r=0) :\n    x=9 ∧ r=1 ∧ k=1",
+      "visibility": "private"
+    },
+    {
+      "name": "state_four_image_one_complete_cut",
+      "literal": "private theorem state_four_image_one_complete_cut\n    (A D : List Nat) (hA : bounded A) (hD : bounded D)\n    (hImage : bounded (aligned A 0 1))\n    (hState : Terminal16State (A++[16,16]) 4) (hANe : A≠[])\n    (hSource : exitCarry A.reverse 1=1)\n    (hImageOne : exitCarry (aligned A 0 1).reverse 1=1)\n    (hMap : paddedScan (aligned A 0 1) 1 1 0 4=D++[10]) :\n    PhaseTwentyEightEightTailData A D",
+      "visibility": "private"
+    },
+    {
+      "name": "phase28_source_one_target_zero_complete_cut",
+      "literal": "theorem phase28_source_one_target_zero_complete_cut\n    (W A T : List Nat) (q t r u x : Nat)\n    (hq : q≤1) (ht : t≤1) (hr : r≤1) (hu : u≤1)\n    (hX : x=(6+4*q+2*t+r+1)%10+(4+(6+4*q+2*t+r+u)/10))\n    (hWord : W=x::A)\n    (hState : Terminal16State (W++[16,16]) 5)\n    (hT : bounded T)\n    (hTState : Terminal16State (T++[10,13]) (7+exitCarry W.reverse 1))\n    (hFrame : AlignedPaddedState W (T++[10]) 0 1 1\n      (7+exitCarry W.reverse 1) 4 (exitCarry W.reverse 1))\n    (hMap : paddedScan (aligned W 0 1) 1 1\n      (6+exitCarry W.reverse 1+exitCarry (aligned W 0 1).reverse 1) 4=T++[10])\n    (hS : exitCarry W.reverse 1=1)\n    (hV : exitCarry T.reverse 1=0) :\n    PhaseTwentyEightOneZeroData W A T q t r u x",
+      "visibility": "public"
+    }
+  ],
+  "complete_return_records": [
+    {
+      "name": "PhaseTwentyEightEightTailData",
+      "literal": "structure PhaseTwentyEightEightTailData (A D : List Nat) : Prop where\n  source_word : A=9::A.tail\n  source_tail_reverse : exitCarry A.tail.reverse 1=1\n  source_tail_bounded : bounded A.tail\n  source_tail_image_bounded : bounded (aligned A.tail 0 1)\n  source_tail_image_reverse : exitCarry (aligned A.tail 0 1).reverse 1=1\n  source_tail_state : Terminal16State (A.tail++[16,16]) 5\n  target_word : D=0::D.tail\n  target_nonempty : D≠[]\n  target_reverse : exitCarry D.reverse 1=0\n  residual_map : paddedScan (aligned A.tail 0 1) 1 1 0 4=D.tail++[10]"
+    },
+    {
+      "name": "PhaseTwentyEightOneZeroData",
+      "literal": "structure PhaseTwentyEightOneZeroData\n    (W A T : List Nat) (q t r u x : Nat) : Prop where\n  original_word : W=x::A\n  original_head_formula :\n    x=(6+4*q+2*t+r+1)%10+(4+(6+4*q+2*t+r+u)/10)\n  source_state : Terminal16State (W++[16,16]) 5\n  target_bounded : bounded T\n  original_target_state :\n    Terminal16State (T++[10,13]) (7+exitCarry W.reverse 1)\n  full_frame : AlignedPaddedState W (T++[10]) 0 1 1\n    (7+exitCarry W.reverse 1) 4 (exitCarry W.reverse 1)\n  full_map : paddedScan (aligned W 0 1) 1 1\n    (6+exitCarry W.reverse 1+exitCarry (aligned W 0 1).reverse 1) 4=T++[10]\n  source_reverse : exitCarry W.reverse 1=1\n  target_reverse : exitCarry T.reverse 1=0\n  q_one : q=1\n  t_one : t=1\n  r_one : r=1\n  own26_image_bit : u≤1\n  x_nine : x=9\n  word27 : W=9::A\n  source_tail_canonical : W.tail=A\n  tail27_bounded : bounded A\n  tail27_image_bounded : bounded (aligned A 0 1)\n  tail27_nonempty : A≠[]\n  tail27_state : Terminal16State (A++[16,16]) 4\n  tail27_reverse : exitCarry A.reverse 1=1\n  image27_word : aligned W 0 1=9::aligned A 0 1\n  image27_reverse :\n    exitCarry (aligned W 0 1).reverse 1=exitCarry (aligned A 0 1).reverse 1\n  own28_image_bit : exitCarry (aligned A 0 1).reverse 1≤1\n  target_nonempty : T≠[]\n  word29 : T=(7+exitCarry (aligned A 0 1).reverse 1)::T.tail\n  target_state : Terminal16State (T++[10,13]) 8\n  tail29_bounded : bounded T.tail\n  tail29_nonempty : T.tail≠[]\n  tail29_length : T.tail.length=A.length\n  residual_map : paddedScan (aligned A 0 1) 1 1\n    ((9+exitCarry (aligned A 0 1).reverse 1)%10) 4=T.tail++[10]\n  target_heads : T.headD 0=7 ∨ T.headD 0=8\n  seven_branch : T.headD 0=7 →\n    exitCarry (aligned A 0 1).reverse 1=0 ∧\n    exitCarry T.tail.reverse 1=1 ∧\n    paddedScan (aligned A 0 1) 1 1 9 4=T.tail++[10]\n  eight_branch : T.headD 0=8 →\n    exitCarry (aligned A 0 1).reverse 1=1 ∧\n    Terminal16State (T.tail++[10,13]) 0 ∧\n    PhaseTwentyEightEightTailData A T.tail"
+    }
+  ],
+  "full_API": {
+    "bytes": 849145,
+    "sha256": "db227705731c155356f44e5d9e78175253d172cdd8722890cfd9b0dce4c259b3",
+    "git_blob": "87ff6ab4c5d17ba3758d7b71bcbeec5c45abb060"
+  },
+  "exact_project_contracts": [
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+      "owner_identity": {
+        "bytes": 11324,
+        "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+        "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+      },
+      "name": "padded_terminal16_state",
+      "literal": "theorem padded_terminal16_state\n    (G X : List Nat) (i j p t b : Nat)\n    (hG : bounded G) (hi : i≤1) (hj : j≤1) (ht : t≤8)\n    (hstate : p+i=b+exitCarry G.reverse j)\n    (hmap : X=paddedScan G i j p t) :\n    Terminal16State (X++[8+j+t]) b"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+      "owner_identity": {
+        "bytes": 11324,
+        "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+        "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+      },
+      "name": "terminal16_deficit_reverse_zero_impossible",
+      "literal": "theorem terminal16_deficit_reverse_zero_impossible\n    (U : List Nat) (b : Nat) (hb : 0<b)\n    (hstate : Terminal16State ((b-1)::U) b)\n    (hUr : exitCarry U.reverse 1=0) : False"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+      "owner_identity": {
+        "bytes": 5861,
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+      },
+      "name": "Terminal16State",
+      "literal": "abbrev Terminal16State (U : List Nat) (b : Nat) : Prop :=\n  ∃ F i p, bounded F ∧ i≤1 ∧ p+i=b+exitCarry F.reverse 0 ∧\n    U++[16]=phase38Scan F i p"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+      "owner_identity": {
+        "bytes": 5861,
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+      },
+      "name": "terminal16_normal_step",
+      "literal": "theorem terminal16_normal_step\n    (U : List Nat) (b y : Nat)\n    (hstate : Terminal16State (y::U) b) (hlo : b≤y) (hhi : y≤b+9) :\n    Terminal16State U (y-b)"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+      "owner_identity": {
+        "bytes": 5861,
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+      },
+      "name": "terminal16_head_bounds",
+      "literal": "theorem terminal16_head_bounds (U : List Nat) (b : Nat)\n    (hstate : Terminal16State U b) :\n    b≤(U++[16]).headD 0+1 ∧ (U++[16]).headD 0≤b+10"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+      "owner_identity": {
+        "bytes": 5861,
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+      },
+      "name": "terminal16_excess_reverse_impossible",
+      "literal": "theorem terminal16_excess_reverse_impossible (U : List Nat) (b : Nat)\n    (hstate : Terminal16State ((b+10)::U) b)\n    (hU : bounded U) (hUr : exitCarry U.reverse 1=1) : False"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+      "owner_identity": {
+        "bytes": 8719,
+        "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6",
+        "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6"
+      },
+      "name": "paddedScan",
+      "literal": "def paddedScan (G : List Nat) (i j p t : Nat) : List Nat :=\n  List.zipWith (·+·) (digits G i++[t+exitCarry G i])\n    (p::(digits G.reverse j).reverse)"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+      "owner_identity": {
+        "bytes": 8719,
+        "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6",
+        "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6"
+      },
+      "name": "padded_scan_cons",
+      "literal": "theorem padded_scan_cons (g : Nat) (G : List Nat) (i j p t : Nat) :\n    paddedScan (g::G) i j p t =\n      ((g+i)%10+p)::paddedScan G ((g+i)/10) j\n        ((g+exitCarry G.reverse j)%10) t"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+      "owner_identity": {
+        "bytes": 8719,
+        "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6",
+        "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6"
+      },
+      "name": "padded_scan_length",
+      "literal": "theorem padded_scan_length (G : List Nat) (i j p t : Nat) :\n    (paddedScan G i j p t).length=G.length+1"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+      "owner_identity": {
+        "bytes": 8719,
+        "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6",
+        "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6"
+      },
+      "name": "aligned_length",
+      "literal": "theorem aligned_length (X : List Nat) (l h : Nat) :\n    (N152CarrySeparation.NeutralRunInverse.aligned X l h).length=X.length"
+    },
+    {
+      "module": "P196.N152CarrySeparation.NeutralRunInverse",
+      "owner_identity": {
+        "bytes": 17784,
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      },
+      "name": "aligned",
+      "literal": "def aligned (A : List Nat) (l h : Nat) : List Nat :=\n  List.zipWith (·+·) (digits A l) (digits A.reverse h).reverse"
+    },
+    {
+      "module": "P196.N152CarrySeparation.NeutralRunInverse",
+      "owner_identity": {
+        "bytes": 17784,
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      },
+      "name": "aligned_cons",
+      "literal": "theorem aligned_cons (a : Nat) (A : List Nat) (l h : Nat) :\n    aligned (a::A) l h = ((a+l)%10 + (a+exitCarry A.reverse h)%10) ::\n      aligned A ((a+l)/10) h"
+    },
+    {
+      "module": "P196.N152CarrySeparation.NeutralRunInverse",
+      "owner_identity": {
+        "bytes": 17784,
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      },
+      "name": "exit_bound",
+      "literal": "theorem exit_bound (A : List Nat) (c : Nat) (hc : c ≤ 1)\n    (hA : ∀ x ∈ A, x ≤ 18) : exitCarry A c ≤ 1"
+    },
+    {
+      "module": "P196.N152CarrySeparation.NeutralRunInverse",
+      "owner_identity": {
+        "bytes": 17784,
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      },
+      "name": "exit_append",
+      "literal": "theorem exit_append (A B : List Nat) (c : Nat) :\n    exitCarry (A++B) c = exitCarry B (exitCarry A c)"
+    },
+    {
+      "module": "P196.N152CarrySeparation.TraceExit",
+      "owner_identity": {
+        "bytes": 568,
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+      },
+      "name": "exitCarry",
+      "literal": "def exitCarry : List Nat → Nat → Nat\n  | [], c => c\n  | a::A,c => exitCarry A ((a+c)/10)"
+    },
+    {
+      "module": "P196.N152CarrySeparation.CarrySeparation",
+      "owner_identity": {
+        "bytes": 13552,
+        "git_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+        "sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876"
+      },
+      "name": "digits",
+      "literal": "def digits : List Nat → Nat → List Nat\n  | [], _ => []\n  | a :: A, c => (a+c)%10 :: digits A ((a+c)/10)"
+    },
+    {
+      "module": "P196.N152CarrySeparation.SevenFrameLiteralBridge",
+      "owner_identity": {
+        "bytes": 8184,
+        "git_blob": "bd32404beed25976500a4b4fcd7bed7db8927071",
+        "sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869"
+      },
+      "name": "bounded",
+      "literal": "def bounded (Q : List Nat) : Prop := ∀ x∈Q,x≤18"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyNinePrefixFilters",
+      "owner_identity": {
+        "bytes": 13695,
+        "sha256": "291650ad13ca9b568af39c5d19ef9c2cfc744db9ef2e2320325f8d03f2c52ea5",
+        "git_blob": "519cb538b43a9785e2ff156369625a1d6316619f"
+      },
+      "name": "phase38Scan",
+      "literal": "def phase38Scan (R : List Nat) (i p : Nat) : List Nat :=\n  List.zipWith (·+·) (digits R i++[8+exitCarry R i])\n    (p::(digits R.reverse 0).reverse)"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyNinePrefixFilters",
+      "owner_identity": {
+        "bytes": 13695,
+        "sha256": "291650ad13ca9b568af39c5d19ef9c2cfc744db9ef2e2320325f8d03f2c52ea5",
+        "git_blob": "519cb538b43a9785e2ff156369625a1d6316619f"
+      },
+      "name": "phase38_scan_cons",
+      "literal": "theorem phase38_scan_cons (a : Nat) (A : List Nat) (i p : Nat) :\n    phase38Scan (a::A) i p=\n      ((a+i)%10+p)::phase38Scan A ((a+i)/10)\n        ((a+exitCarry A.reverse 0)%10)"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+      "owner_identity": {
+        "bytes": 11324,
+        "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+        "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+      },
+      "name": "AlignedPaddedState",
+      "literal": "structure AlignedPaddedState (X Y : List Nat) (l h j b t r : Nat) : Prop where\n  source_bounded : bounded X\n  image_bounded : bounded (N152CarrySeparation.NeutralRunInverse.aligned X l h)\n  low_bit : l≤1\n  high_bit : h≤1\n  reflected_bit : j≤1\n  source_reverse : exitCarry X.reverse h=r\n  source_reverse_bit : r≤1\n  scan : ∃ i p, i≤1 ∧\n    p+i=b+exitCarry (N152CarrySeparation.NeutralRunInverse.aligned X l h).reverse j ∧\n    paddedScan (N152CarrySeparation.NeutralRunInverse.aligned X l h) i j p t=Y"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseTwentyEightCarryRelation",
+      "owner_identity": {
+        "bytes": 6637,
+        "git_blob": "dd746c48942ea5df3d6043f72c3caea1ea6ce5e5",
+        "sha256": "6b42740fa4e23e286f9c97ab88681d50bac899e7e8447ad27662a765ef98bd3e"
+      },
+      "name": "phase28_terminal_five_phase26_carry_relation",
+      "literal": "theorem phase28_terminal_five_phase26_carry_relation\n    (W A T : List Nat) (q t r u x : Nat)\n    (hq : q≤1) (ht : t≤1) (hr : r≤1) (hu : u≤1)\n    (hX : x=(6+4*q+2*t+r+1)%10+(4+(6+4*q+2*t+r+u)/10))\n    (hWord : W=x::A)\n    (hState : Terminal16State (W++[16,16]) 5)\n    (hT : bounded T)\n    (hFrame : AlignedPaddedState W (T++[10]) 0 1 1\n      (7+exitCarry W.reverse 1) 4 (exitCarry W.reverse 1))\n    (hMap : paddedScan (aligned W 0 1) 1 1\n      (6+exitCarry W.reverse 1+exitCarry (aligned W 0 1).reverse 1) 4=T++[10]) :\n    (q=0 ∧ exitCarry T.reverse 1=exitCarry W.reverse 1) ∨\n    (q=1 ∧ exitCarry T.reverse 1+exitCarry W.reverse 1=1)"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightBackwardResidualCarryCompatibility",
+      "owner_identity": {
+        "bytes": 4531,
+        "sha256": "4d919702a36e3aa8480e4b3e38520fee3468da6280f367329a4ec0d0b3055638",
+        "git_blob": "1fd1d4d872e43a5cf9825970e43b12101135590b"
+      },
+      "name": "terminal_ten_thirteen_reverse_one",
+      "literal": "theorem terminal_ten_thirteen_reverse_one (W : List Nat) :\n    exitCarry (W++[10,13]).reverse 1=exitCarry W.reverse 1"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightBackwardResidualCarryCompatibility",
+      "owner_identity": {
+        "bytes": 4531,
+        "sha256": "4d919702a36e3aa8480e4b3e38520fee3468da6280f367329a4ec0d0b3055638",
+        "git_blob": "1fd1d4d872e43a5cf9825970e43b12101135590b"
+      },
+      "name": "terminal_sixteen_sixteen_reverse_one",
+      "literal": "theorem terminal_sixteen_sixteen_reverse_one (W : List Nat) :\n    exitCarry (W++[16,16]).reverse 1=exitCarry W.reverse 1"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseTwentyEightCarryScalar",
+      "owner_identity": {
+        "bytes": 3519,
+        "sha256": "77f76b8fbf7a3b3e9badc26590fc619feff3d40b82b0fb9c6ce2f85236a06336",
+        "git_blob": "923073e51ed4e448a23fd2713b6e72892704688a"
+      },
+      "name": "phase28_four_port_carry_scalar",
+      "literal": "theorem phase28_four_port_carry_scalar\n    (q t r u a b c x g y s v : Nat)\n    (hq : q≤1) (ht : t≤1) (hr : r≤1) (hu : u≤1)\n    (ha : a≤1) (hb : b≤1) (hc : c≤1) (hs : s≤1) (hv : v≤1)\n    (hX : x=(6+4*q+2*t+r+1)%10+(4+(6+4*q+2*t+r+u)/10))\n    (hS : (x+a)/10=s)\n    (hG : g=x%10+(x+a)%10)\n    (hY : y=(g+1)%10+(6+s+(g+b)/10))\n    (hV : (y+c)/10=v)\n    (hFour : x=4 → a=1)\n    (hFive : x=5 → a=1 → c=0) :\n    (q=0 ∧ v=s) ∨ (q=1 ∧ v+s=1)"
+    }
+  ],
+  "findings": [
+    {
+      "topic": "Prior result reused",
+      "result": "The unchanged dd746 theorem supplies the complete q/carry relation. Substitution of s1/v0 rejects its q0 branch without redoing the old four-port classification."
+    },
+    {
+      "topic": "Selected source flags",
+      "result": "The retained phase26 head formula at q1 and the actual W reverse1 quotient force t1,r1,x9 and A.reverse1=1. The distinct image bit u remains unconstrained except for its original bit bound."
+    },
+    {
+      "topic": "Literal source state",
+      "result": "Normal9 at state5 gives State(A++[16,16])4. The terminal head bound rejects A=[]; reverse inlet1 alone is not used for nonemptiness."
+    },
+    {
+      "topic": "Complete first map",
+      "result": "The same aligned W01 equals9::aligned A01. Its own reverse1 equals the tail-image bit b, yielding T=(7+b)::T.tail and the exact pad(9+b)%10 residual."
+    },
+    {
+      "topic": "Target boundaries",
+      "result": "The literal terminal10 rejects T=[]; the complete residual length preserves T.tail.length=A.length and therefore T.tail≠[]."
+    },
+    {
+      "topic": "Target state",
+      "result": "The already-supplied original target state at7+s specializes to the literal State(T++[10,13])8; it is not replaced by a suffix-free state."
+    },
+    {
+      "topic": "Head7 branch",
+      "result": "The head equality selects b0. The existing deficit theorem on T.tail++[10,13] forces exitCarry T.tail.reverse1=1 and retains the full pad9/reflected1/terminal4 map."
+    },
+    {
+      "topic": "Head8 branch",
+      "result": "The head equality selects b1. Normal8 gives State(T.tail++[10,13])0 while the complete residual map has pad0."
+    },
+    {
+      "topic": "Excess14 boundary",
+      "result": "In the head8 source cut, state4 bounds A.head≤14. Existing excess14 excludes a positive following reverse1 port using the exact C++[16,16] suffix."
+    },
+    {
+      "topic": "Independent image bit",
+      "result": "The full source/image quotients then force A.head9, its following reverse1=1 and its image-tail reverse1=1 separately."
+    },
+    {
+      "topic": "Zero target cell",
+      "result": "The complete cons map forces T.tail=0::T.tail.tail and exitCarry T.tail.reverse1=0, including the correct empty following-tail behavior."
+    },
+    {
+      "topic": "Further full map",
+      "result": "The returned head8 record preserves A.tail state5, both tail bounds and the exact inlet1/reflected1/pad0/terminal4 scan to T.tail.tail++[10]."
+    },
+    {
+      "topic": "Canonical context",
+      "result": "The original q/t/r/u words and the W27 cut9/cut10 and T29 cut9 bindings are captured with the complete original defining sources."
+    },
+    {
+      "topic": "Distinct earlier port",
+      "result": "The older phase18 complement uses its own N.reverse1. It is not substituted for the phase23 source bit t."
+    },
+    {
+      "topic": "Compiler boundary",
+      "result": "The new source has five complete bodies and one public audit, with zero source entries or provider replays. Historical scalar receipt qualifications remain literal."
+    }
+  ],
+  "static_checks": [
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.N152CarrySeparation.NeutralRunInverse",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.N152CarrySeparation.TraceExit",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.N152CarrySeparation.CarrySeparation",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.N152CarrySeparation.SevenFrameLiteralBridge",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyNinePrefixFilters",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseTwentyEightCarryRelation",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightBackwardResidualCarryCompatibility",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseTwentyEightCarryScalar",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenLateTwentySixPhysical",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenLateTwentyEightPhysical",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseTwentySevenTerminalFive",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseTwentyEightCarryPhysical",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseTwentySixCut",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenLateTwentyFourPhysical",
+      "pass": true
+    },
+    {
+      "kind": "full_project_or_context_identity",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseTwentyEightCut",
+      "pass": true
+    },
+    {
+      "kind": "full_standard_identity",
+      "path": "standard/Init/Core.lean",
+      "pass": true
+    },
+    {
+      "kind": "full_standard_identity",
+      "path": "standard/Init/Data/List/Basic.lean",
+      "pass": true
+    },
+    {
+      "kind": "full_standard_identity",
+      "path": "standard/Init/Data/List/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "kind": "full_standard_identity",
+      "path": "standard/Init/Data/Nat/Basic.lean",
+      "pass": true
+    },
+    {
+      "kind": "full_standard_identity",
+      "path": "standard/Init/Prelude.lean",
+      "pass": true
+    },
+    {
+      "kind": "full_standard_identity",
+      "path": "standard/Init/SimpLemmas.lean",
+      "pass": true
+    },
+    {
+      "kind": "full_standard_identity",
+      "path": "standard/Lean/Meta/Tactic/Simp/BuiltinSimprocs/Nat.lean",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "padded_terminal16_state",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "terminal16_deficit_reverse_zero_impossible",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "Terminal16State",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "terminal16_normal_step",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "terminal16_head_bounds",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "terminal16_excess_reverse_impossible",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "paddedScan",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "padded_scan_cons",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "padded_scan_length",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "aligned_length",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "aligned",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "aligned_cons",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "exit_bound",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "exit_append",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "exitCarry",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "digits",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "bounded",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "phase38Scan",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "phase38_scan_cons",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "AlignedPaddedState",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "phase28_terminal_five_phase26_carry_relation",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "terminal_ten_thirteen_reverse_one",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "terminal_sixteen_sixteen_reverse_one",
+      "pass": true
+    },
+    {
+      "kind": "literal_project_contract",
+      "name": "phase28_four_port_carry_scalar",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "length_eq_zero",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "length_eq_zero_iff",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "mem_reverse",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "mem_cons_of_mem",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "length_append",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "length_cons",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "length_nil",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "tail_cons",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "not_mem_nil",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "mem_append",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "mem_cons",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "reverse_append",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "reverse_cons",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "reverse_nil",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "exists_cons_of_ne_nil",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "Nat.le_of_succ_le_succ",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "or_false",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "Nat.add_zero",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "reduceDiv",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "reduceMod",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "congrArg",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "Eq.mp",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "List.cons_append",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "List.nil_append",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "List.headD_cons",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "Nat.reduceAdd",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "Nat.reduceMul",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "Nat.reduceSub",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "add_left_cancel",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "add_right_cancel",
+      "pass": true
+    },
+    {
+      "kind": "literal_standard_contract",
+      "name": "Nat.zero_add",
+      "pass": true
+    },
+    {
+      "kind": "complete_subject_header",
+      "name": "selected_source_flags",
+      "pass": true
+    },
+    {
+      "kind": "complete_subject_header",
+      "name": "bit_decimal",
+      "pass": true
+    },
+    {
+      "kind": "complete_subject_header",
+      "name": "state_four_positive_image_scalar",
+      "pass": true
+    },
+    {
+      "kind": "complete_subject_header",
+      "name": "state_four_image_one_complete_cut",
+      "pass": true
+    },
+    {
+      "kind": "complete_subject_header",
+      "name": "phase28_source_one_target_zero_complete_cut",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightEightTailData",
+      "field": "source_word",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightEightTailData",
+      "field": "source_tail_reverse",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightEightTailData",
+      "field": "source_tail_bounded",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightEightTailData",
+      "field": "source_tail_image_bounded",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightEightTailData",
+      "field": "source_tail_image_reverse",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightEightTailData",
+      "field": "source_tail_state",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightEightTailData",
+      "field": "target_word",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightEightTailData",
+      "field": "target_nonempty",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightEightTailData",
+      "field": "target_reverse",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightEightTailData",
+      "field": "residual_map",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "original_word",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "original_head_formula",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "source_state",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "target_bounded",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "original_target_state",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "full_frame",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "full_map",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "source_reverse",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "target_reverse",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "q_one",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "t_one",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "r_one",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "own26_image_bit",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "x_nine",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "word27",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "source_tail_canonical",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "tail27_bounded",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "tail27_image_bounded",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "tail27_nonempty",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "tail27_state",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "tail27_reverse",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "image27_word",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "image27_reverse",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "own28_image_bit",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "target_nonempty",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "word29",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "target_state",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "tail29_bounded",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "tail29_nonempty",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "tail29_length",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "residual_map",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "target_heads",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "seven_branch",
+      "pass": true
+    },
+    {
+      "kind": "record_field_construction",
+      "record": "PhaseTwentyEightOneZeroData",
+      "field": "eight_branch",
+      "pass": true
+    },
+    {
+      "kind": "sole_import",
+      "pass": true
+    },
+    {
+      "kind": "forbidden_construct_scan",
+      "pass": true
+    },
+    {
+      "kind": "single_named_audit",
+      "pass": true
+    },
+    {
+      "kind": "standalone_full_readback",
+      "pass": true
+    }
+  ],
+  "counts": {
+    "modules": 1,
+    "bodies": 5,
+    "private_bodies": 4,
+    "public_bodies": 1,
+    "named_audits": 1,
+    "record_fields": [
+      34,
+      10
+    ],
+    "static_checks": 133,
+    "source_API_topics": 15,
+    "full_project_owners": 11,
+    "full_original_context_owners": 7,
+    "exact_project_contracts": 24,
+    "full_standard_owners": 7,
+    "exact_standard_contracts": 31,
+    "new_invocations": 0
+  },
+  "prior_art": {
+    "existing_carry_relation": "dd746c48942ea5df3d6043f72c3caea1ea6ce5e5",
+    "selected_existing_scalar": "923073e51ed4e448a23fd2713b6e72892704688a",
+    "original_carry_record": "cf050d9bee1bd3e30d7066a7cd49b94ca05fb385",
+    "existing_phase28_cut": "d3e1230ec4c0ef3c9ec05bdb4c3a7dd8c8951987",
+    "result": "These exact public suppliers provide the carry relation, original target state and full map; they do not return this complete q/t/r/head7-head8 following-word split.",
+    "repository_wide_absence_claim": false
+  },
+  "canonical_original_binding": {
+    "W": "(Q 27).drop 9",
+    "A": "(Q 27).drop 10",
+    "T": "(Q 29).drop 9",
+    "q": "exitCarry ((Q 21).drop 11).reverse 1",
+    "t": "exitCarry ((Q 23).drop 10).reverse 1",
+    "r": "exitCarry ((Q 25).drop 10).reverse 0",
+    "u": "exitCarry (aligned ((Q 25).drop 10) 0 0).reverse 0",
+    "head_and_word": "192eb late plus cd993 cut9/cut10 bridge",
+    "source_state": "cc6d source_terminal",
+    "target_state_frame_map": "cd993 late",
+    "existing_carry_relation": "cf050 carry_relation / unchanged dd746 theorem"
+  },
+  "coordination": {
+    "issue": 506,
+    "owned_comment": 8239151115,
+    "reservation": "FFBA_B581_D_S1_V0_PHASE26_28_REFINEMENT_RESERVED",
+    "readback": {
+      "id": 8239151115,
+      "updated_at": "2026-12-31T07:18:21Z",
+      "chars": 15551,
+      "exact": true
+    },
+    "root_exclusive": "Residual phase30 and subsequent30–44 composition; late local witnesses and complete earlier-source search.",
+    "peer": "Independent complete B537 source/API review pending; no invocation in author lane."
+  },
+  "qualifications": [
+    "Existing dd746 supplies the q/carry relation unchanged; its theorem is applied rather than rederived.",
+    "The selected scalar923073 metadata retains its literal PASS_COMPILE_AND_AXIOM_AUDIT status; no new official-checker or imported-audit claim is added.",
+    "All current source/frame/state assumptions are explicit. s1/v0 is a conditional raw scope, not a new unconditional original-D fact.",
+    "The independent phase26 image bit u is never identified with the phase28 image bit.",
+    "The original phase18 complement involves its own N.reverse1, not the phase23 source bit t.",
+    "The complete original guard attachment is separate; no whole-D or P196 exclusion is asserted."
+  ]
+}

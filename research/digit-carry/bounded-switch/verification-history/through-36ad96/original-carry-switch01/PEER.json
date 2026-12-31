@@ -1,0 +1,345 @@
+{
+  "schema": "FFBA_ORIGINAL_CARRY_SWITCH_BALANCE_INDEPENDENT_PEER_V1",
+  "reviewer": "/root/b581_residual",
+  "author": "/root",
+  "status": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+  "subject": {
+    "module": "P196.CarrySwitchBalance",
+    "identity": {
+      "bytes": 4696,
+      "sha256": "35f6e12ab0cdded11e5a594c2723db4a5dfc1ffc81129d947ee2749056df04dd",
+      "git_blob": "bb90267f85a8774053fcc95531607391457a2436"
+    },
+    "full_text": "import P196.N152CarrySeparation.NeutralRunInverse\n\n/-! Exact switch balance for the original decimal carry scan.\nThe coefficient list has arbitrary length. The reflected inlet in the\nsymmetric-word endpoint is the actual exit through the same left half\nand center word. No temporal frame, returning cap or orbit bound is assumed.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef changeBit (a b : Nat) : Nat := if a=b then 0 else 1\n\ndef carrySwitches : List Nat → Nat → Nat\n  | [], _ => 0\n  | x::A, c => changeBit c ((x+c)/10)+carrySwitches A ((x+c)/10)\n\nprivate theorem changeBit_symm (a b : Nat) :\n    changeBit a b=changeBit b a := by\n  by_cases h : a=b\n  · rw [h]\n  · have h' : b≠a := fun e => h e.symm\n    simp only [changeBit,if_neg h,if_neg h']\n\nprivate theorem changeBit_le_one (a b : Nat) : changeBit a b≤1 := by\n  unfold changeBit\n  split <;> omega\n\nprivate theorem single_cell_balance (x c h : Nat)\n    (hx : x≤18) (hc : c≤1) (hh : h≤1) :\n    changeBit c ((x+c)/10)+changeBit h ((x+c)/10)=\n      changeBit h ((x+h)/10)+changeBit ((x+h)/10) c := by\n  by_cases hLow : x≤8\n  · have hxc : (x+c)/10=0 := by omega\n    have hxh : (x+h)/10=0 := by omega\n    rw [hxc,hxh,changeBit_symm c 0]\n    omega\n  · by_cases hNine : x=9\n    · subst x\n      have hxc : (9+c)/10=c := by omega\n      have hxh : (9+h)/10=h := by omega\n      rw [hxc,hxh]\n      simp only [changeBit,if_pos rfl,Nat.zero_add]\n    · have hxc : (x+c)/10=1 := by omega\n      have hxh : (x+h)/10=1 := by omega\n      rw [hxc,hxh,changeBit_symm c 1]\n      omega\n\nprivate theorem carrySwitches_append (A B : List Nat) (c : Nat) :\n    carrySwitches (A++B) c=\n      carrySwitches A c+carrySwitches B (exitCarry A c) := by\n  induction A generalizing c with\n  | nil => simp only [List.nil_append,carrySwitches,exitCarry,Nat.zero_add]\n  | cons x A ih =>\n      simp only [List.cons_append,carrySwitches,exitCarry,ih,Nat.add_assoc]\n\ntheorem reverse_switch_balance (A : List Nat) (c h : Nat)\n    (hA : ∀ x∈A,x≤18) (hc : c≤1) (hh : h≤1) :\n    carrySwitches A c+changeBit (exitCarry A c) h=\n      carrySwitches A.reverse h+changeBit (exitCarry A.reverse h) c := by\n  induction A generalizing c h with\n  | nil =>\n      simp only [List.reverse_nil,carrySwitches,exitCarry,Nat.zero_add]\n      exact changeBit_symm c h\n  | cons x A ih =>\n      have hx : x≤18 := hA x (by simp)\n      have hTail : ∀ y∈A,y≤18 := fun y hy =>\n        hA y (List.mem_cons_of_mem x hy)\n      have hcNext : (x+c)/10≤1 := by omega\n      have hBack : exitCarry A.reverse h≤1 :=\n        exit_bound A.reverse h hh\n          (fun y hy => hTail y (List.mem_reverse.mp hy))\n      have hInd := ih ((x+c)/10) h hTail hcNext hh\n      have hCell := single_cell_balance x c (exitCarry A.reverse h) hx hc hBack\n      rw [List.reverse_cons,carrySwitches_append,exit_append]\n      simp only [carrySwitches,exitCarry,Nat.add_zero]\n      omega\n\ntheorem reverse_switch_bound (A : List Nat) (c h : Nat)\n    (hA : ∀ x∈A,x≤18) (hc : c≤1) (hh : h≤1) :\n    carrySwitches A.reverse h≤carrySwitches A c+1 := by\n  have hBalance := reverse_switch_balance A c h hA hc hh\n  have hEnd := changeBit_le_one (exitCarry A c) h\n  omega\n\ntheorem symmetric_word_switch_budget (A center : List Nat) (B : Nat)\n    (hA : ∀ x∈A,x≤18) (hCenter : ∀ x∈center,x≤18)\n    (hLow : carrySwitches A 0≤B) :\n    let h := exitCarry (A++center) 0\n    exitCarry (A++center++A.reverse) 0=exitCarry A.reverse h ∧\n    carrySwitches A 0+changeBit (exitCarry A 0) h=\n      carrySwitches A.reverse h+changeBit (exitCarry A.reverse h) 0 ∧\n    carrySwitches A.reverse h≤B+1 ∧\n    carrySwitches A 0+carrySwitches A.reverse h≤2*B+1 := by\n  have hWhole : ∀ x∈A++center,x≤18 := by\n    intro x hx\n    rcases List.mem_append.mp hx with hLeft|hMiddle\n    · exact hA x hLeft\n    · exact hCenter x hMiddle\n  have hh : exitCarry (A++center) 0≤1 :=\n    exit_bound (A++center) 0 (by decide) hWhole\n  have hBalance := reverse_switch_balance A 0 (exitCarry (A++center) 0)\n    hA (by decide) hh\n  have hBound := reverse_switch_bound A 0 (exitCarry (A++center) 0)\n    hA (by decide) hh\n  refine ⟨?_,hBalance,?_,?_⟩\n  · simp only [exit_append]\n  · omega\n  · omega\n\nend N152CarrySeparation.CarrySwitchBalance\n\n#print axioms N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance\n#print axioms N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound\n#print axioms N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget\n"
+  },
+  "full_API": {
+    "bytes": 652664,
+    "sha256": "fe11a33e4e84f34eb58c6d75a23477859a4c3ccc1917ca24e9ddf4bc7d506b88",
+    "git_blob": "6dd135a57f4933c4c5297db53aa2b1f1441bf5eb"
+  },
+  "review_scope": {
+    "complete_theorem_bodies": 7,
+    "private": 4,
+    "public": 3,
+    "definitions": 2,
+    "named_audits": 3,
+    "static_checks": 40
+  },
+  "checks": [
+    {
+      "name": "standalone subject identity",
+      "pass": true
+    },
+    {
+      "name": "sole exact import",
+      "pass": true
+    },
+    {
+      "name": "two definitions",
+      "pass": true
+    },
+    {
+      "name": "seven complete theorem bodies",
+      "pass": true
+    },
+    {
+      "name": "four private theorem bodies",
+      "pass": true
+    },
+    {
+      "name": "three public theorem bodies",
+      "pass": true
+    },
+    {
+      "name": "three ordered named audits",
+      "pass": true,
+      "data": {
+        "audits": [
+          "#print axioms N152CarrySeparation.CarrySwitchBalance.reverse_switch_balance",
+          "#print axioms N152CarrySeparation.CarrySwitchBalance.reverse_switch_bound",
+          "#print axioms N152CarrySeparation.CarrySwitchBalance.symmetric_word_switch_budget"
+        ]
+      }
+    },
+    {
+      "name": "no forbidden proof constructs",
+      "pass": true
+    },
+    {
+      "name": "source-only label retained",
+      "pass": true
+    },
+    {
+      "name": "true-center inlet retained",
+      "pass": true
+    },
+    {
+      "name": "bounded-center premise retained",
+      "pass": true
+    },
+    {
+      "name": "explicit low-budget premise",
+      "pass": true
+    },
+    {
+      "name": "no temporal/orbit premise introduced",
+      "pass": true
+    },
+    {
+      "name": "append includes actual computed exit",
+      "pass": true
+    },
+    {
+      "name": "reflected independent inlet bounded from same tail",
+      "pass": true
+    },
+    {
+      "name": "all-9 identity case retained",
+      "pass": true
+    },
+    {
+      "name": "empty-list induction branch retained",
+      "pass": true
+    },
+    {
+      "name": "complete provider identity P196.N152CarrySeparation.NeutralRunInverse",
+      "pass": true,
+      "data": {
+        "bytes": 17784,
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      }
+    },
+    {
+      "name": "complete provider identity P196.N152CarrySeparation.TraceExit",
+      "pass": true,
+      "data": {
+        "bytes": 568,
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+      }
+    },
+    {
+      "name": "complete provider identity P196.N152CarrySeparation.CarrySeparation",
+      "pass": true,
+      "data": {
+        "bytes": 13552,
+        "git_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+        "sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876"
+      }
+    },
+    {
+      "name": "exact project API exit_bound",
+      "pass": true
+    },
+    {
+      "name": "exact project API exit_append",
+      "pass": true
+    },
+    {
+      "name": "exact project API exitCarry",
+      "pass": true
+    },
+    {
+      "name": "full standard owner standard/Init/Core.lean",
+      "pass": true,
+      "data": {
+        "bytes": 95659,
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+      }
+    },
+    {
+      "name": "full standard owner standard/Init/Data/List/Basic.lean",
+      "pass": true,
+      "data": {
+        "bytes": 86710,
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      }
+    },
+    {
+      "name": "full standard owner standard/Init/Data/List/Lemmas.lean",
+      "pass": true,
+      "data": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      }
+    },
+    {
+      "name": "full standard owner standard/Init/Data/Nat/Basic.lean",
+      "pass": true,
+      "data": {
+        "bytes": 47148,
+        "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+        "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+      }
+    },
+    {
+      "name": "full standard owner standard/Init/Prelude.lean",
+      "pass": true,
+      "data": {
+        "bytes": 206229,
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      }
+    },
+    {
+      "name": "exact standard API mem_reverse",
+      "pass": true
+    },
+    {
+      "name": "exact standard API mem_cons_of_mem",
+      "pass": true
+    },
+    {
+      "name": "exact standard API mem_append",
+      "pass": true
+    },
+    {
+      "name": "exact standard API reverse_cons",
+      "pass": true
+    },
+    {
+      "name": "exact standard API reverse_nil",
+      "pass": true
+    },
+    {
+      "name": "exact standard API Nat.add_zero",
+      "pass": true
+    },
+    {
+      "name": "exact standard API List.cons_append",
+      "pass": true
+    },
+    {
+      "name": "exact standard API List.nil_append",
+      "pass": true
+    },
+    {
+      "name": "exact standard API Nat.zero_add",
+      "pass": true
+    },
+    {
+      "name": "exact standard API Nat.add_assoc",
+      "pass": true
+    },
+    {
+      "name": "exact standard API if_pos",
+      "pass": true
+    },
+    {
+      "name": "exact standard API if_neg",
+      "pass": true
+    }
+  ],
+  "findings": [
+    {
+      "topic": "changeBit",
+      "result": "PASS",
+      "detail": "Symmetry and the upper bound1 hold for arbitrary naturals. The proof does not assume the inputs are bits."
+    },
+    {
+      "topic": "single low-reset cell",
+      "result": "PASS",
+      "detail": "x≤8 with c,h≤1 makes both outgoing carries0. After the explicit symmetry rewrite, the goal is a commutative linear equality."
+    },
+    {
+      "topic": "single neutral-nine cell",
+      "result": "PASS",
+      "detail": "x=9 with bit inlets gives outgoing c,h unchanged. The two self-change terms vanish, leaving the same h-to-c term."
+    },
+    {
+      "topic": "single high-reset cell",
+      "result": "PASS",
+      "detail": "The remaining range10≤x≤18 makes both outgoing carries1. The endpoint discrepancy orientation matches the list induction."
+    },
+    {
+      "topic": "append law",
+      "result": "PASS",
+      "detail": "The second block begins at exitCarry A c. The empty case and associativity preserve every transition without an extra seam switch."
+    },
+    {
+      "topic": "induction and source bounds",
+      "result": "PASS",
+      "detail": "The tail source bound comes from actual membership. The forward successor and the independently computed reversed tail exit are separately proved at most1."
+    },
+    {
+      "topic": "induction algebra",
+      "result": "PASS",
+      "detail": "The induction equation at forward inlet(x+c)/10 combines with the local balance at reflected tail exit. Expanding the reverse append leaves exactly the two linear identities consumed by omega."
+    },
+    {
+      "topic": "nil boundary",
+      "result": "PASS",
+      "detail": "A=[] leaves changeBit c h=changeBit h c; neither nonemptiness nor a fabricated final transition is used."
+    },
+    {
+      "topic": "reflected switch bound",
+      "result": "PASS",
+      "detail": "The exact balance plus one endpoint discrepancy≤1 yields reflected≤forward+1. No bound on the number of coefficients is introduced."
+    },
+    {
+      "topic": "physical center inlet",
+      "result": "PASS",
+      "detail": "The final list wrapper uses h=exitCarry(A++center)0 and proves its bit bound from both explicit source bounds. It never substitutes the left-half exit before the center."
+    },
+    {
+      "topic": "whole-row exit",
+      "result": "PASS",
+      "detail": "The whole word is A++center++A.reverse. Existing exit_append identifies its exit with the actual reflected scan starting at h."
+    },
+    {
+      "topic": "two-sided budget",
+      "result": "PASS",
+      "detail": "The B premise is explicitly carrySwitches A0≤B. The returned sum counts the two half scans, not any transitions internal to the center list."
+    },
+    {
+      "topic": "center and indexed original scope",
+      "result": "PASS_WITH_EXPLICIT_BOUNDARY",
+      "detail": "The list result permits any bounded center list. An actual symmetric-row use must choose the original optional center, prove the prefix/carry identification, and reindex the reversed half; those statements are not present in this source."
+    },
+    {
+      "topic": "no global consequence",
+      "result": "PASS",
+      "detail": "The source contains no20-clock run bound, DFA certificate, bounded actual-orbit hypothesis proof, returning-cap-to-original implication, or claim about196."
+    },
+    {
+      "topic": "execution boundary",
+      "result": "PASS",
+      "detail": "All seven bodies were read, with exact defining providers and standard contracts. No compiler, checker, imported audit, accepted replay, or new theorem execution occurred."
+    }
+  ],
+  "source_corrections": [],
+  "executions": {
+    "compiler": 0,
+    "checker": 0,
+    "source_entry": 0,
+    "imported_axioms": 0,
+    "accepted_provider_replay": 0
+  },
+  "physical_connection_followup": {
+    "original_foundation": {
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+    },
+    "original_folded_definitions": {
+      "bytes": 3209,
+      "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+      "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2"
+    },
+    "existing_list_indexed_bridge": {
+      "bytes": 4028,
+      "sha256": "a962ec896a3e3982a24733bff761ae9a3ef466a40d807db4af885ba1538db8b1",
+      "git_blob": "364b2f0a2c3ca5395462c9543350d2ab23da578c"
+    },
+    "existing_indexed_actual_interval_bridge": {
+      "bytes": 10771,
+      "sha256": "eb64f794e7aaa4aee35069be48cb483331fffff91523945942a082834e49fa1a",
+      "git_blob": "a0f718d9bb254a6c075c0a60ee1b4a617b0a64a8"
+    },
+    "qualification": "These exact prior-source captures establish the available interface inventory. The new indexed switch-count wrapper remains separate."
+  }
+}

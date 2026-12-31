@@ -1,0 +1,295 @@
+{
+  "schema": "FFBA_B581_CARRY_SWITCH_SEED_BOUND_AUTHOR_V1",
+  "status": "SOURCE_ONLY_NOT_COMPILED_INDEPENDENT_PEER_REQUIRED",
+  "subject": {
+    "module": "P196.CarrySwitchSeedBound",
+    "namespace": "N152CarrySeparation.CarrySwitchSeedBound",
+    "path": "P196/CarrySwitchSeedBound.lean",
+    "source": {
+      "bytes": 7976,
+      "sha256": "696b9a25213e2d0045a8190f27326bd8d3862c59a1081067ef39c071d060f693",
+      "git_blob": "850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b"
+    },
+    "imports": [
+      "P196.CarrySwitchPrefixSum"
+    ],
+    "full_source_utf8": "import P196.CarrySwitchPrefixSum\n\n/-!\nExact switch supports and the finite seed budget for adjacent differences.\nBoth tracks use the outward index j, with transitions j to j+1.\nThe reflected track keeps the actual inlet after the same low half and center.\nThe G-only births are 1 and the old half-width; F adds no birth entries.\nDuplicate list entries are retained. The original F/G recurrence attachment\nand a uniform orbit switch bound remain separate obligations.\nSOURCE_ONLY_NOT_COMPILED.\n-/\nnamespace N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation\nopen N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation.CarrySwitchPrefixSum\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef transitionSupport (m : Nat) (track : Nat → Nat) : List Nat :=\n  (List.range m).filter (fun j => decide (track j ≠ track (j + 1)))\n\ndef differenceSeeds (low high : List Nat) (m : Nat)\n    (growth : Bool) : List Nat :=\n  let S := low ++ high\n  S ++ S.map (fun j => j + 1) ++ S.map (fun j => j + 2) ++\n    (if growth then [1,m] else [])\n\nprivate theorem countP_switch_eq_sum (I : List Nat) (track : Nat → Nat) :\n    I.countP (fun j => decide (track j ≠ track (j + 1))) =\n      (I.map (fun j => changeBit (track j) (track (j + 1)))).sum := by\n  induction I with\n  | nil => rfl\n  | cons j I ih =>\n      rw [List.countP_cons, List.map_cons, List.sum_cons, ih]\n      by_cases h : track j = track (j + 1)\n      · simp [changeBit, h]\n      · simp [changeBit, h, Nat.add_comm]\n\n/-- The support records exactly the outward adjacent carry changes. -/\ntheorem transitionSupport_mem_iff (m : Nat) (track : Nat → Nat) (j : Nat) :\n    j ∈ transitionSupport m track ↔\n      j < m ∧ track j ≠ track (j + 1) := by\n  constructor\n  · intro hj\n    rcases List.mem_filter.mp hj with ⟨hRange,hChange⟩\n    exact ⟨List.mem_range.mp hRange,of_decide_eq_true hChange⟩\n  · rintro ⟨hRange,hChange⟩\n    exact List.mem_filter.mpr\n      ⟨List.mem_range.mpr hRange,decide_eq_true hChange⟩\n\n/-- Std's filtered-list count gives the exact indexed changeBit sum. -/\ntheorem transitionSupport_length_eq_sum (m : Nat) (track : Nat → Nat) :\n    (transitionSupport m track).length =\n      ((List.range m).map (fun j =>\n        changeBit (track j) (track (j + 1)))).sum := by\n  unfold transitionSupport\n  rw [← List.countP_eq_length_filter]\n  exact countP_switch_eq_sum (List.range m) track\n\nprivate theorem differenceSeeds_contains (low high : List Nat) (m : Nat)\n    (growth : Bool) (j : Nat) (hj : j ∈ low ++ high) :\n    j ∈ differenceSeeds low high m growth ∧\n    j + 1 ∈ differenceSeeds low high m growth ∧\n    j + 2 ∈ differenceSeeds low high m growth := by\n  dsimp only [differenceSeeds]\n  refine ⟨List.mem_append.mpr (Or.inl hj),?_,?_⟩\n  · exact List.mem_append.mpr (Or.inr\n      (List.mem_append.mpr (Or.inl\n        (List.mem_map.mpr ⟨j,hj,rfl⟩))))\n  · exact List.mem_append.mpr (Or.inr\n      (List.mem_append.mpr (Or.inr\n        (List.mem_append.mpr (Or.inl\n          (List.mem_map.mpr ⟨j,hj,rfl⟩))))))\n\n/-- The chosen list supplies all switch translates and exactly the G-birth\nentries needed by the separate adjacent-difference propagation theorem. -/\ntheorem differenceSeeds_cover (m : Nat) (low high : Nat → Nat)\n    (growth : Bool) :\n    let seeds := differenceSeeds\n      (transitionSupport m low) (transitionSupport m high) m growth\n    (∀ j, j < m →\n      (low j ≠ low (j + 1) ∨ high j ≠ high (j + 1)) →\n      j ∈ seeds ∧ j + 1 ∈ seeds ∧ j + 2 ∈ seeds) ∧\n    (growth = true → 1 ∈ seeds ∧ m ∈ seeds) := by\n  dsimp only\n  constructor\n  · intro j hj hSwitch\n    have hUnion : j ∈ transitionSupport m low ++\n        transitionSupport m high := by\n      rcases hSwitch with hLow | hHigh\n      · exact List.mem_append.mpr (Or.inl\n          ((transitionSupport_mem_iff m low j).mpr ⟨hj,hLow⟩))\n      · exact List.mem_append.mpr (Or.inr\n          ((transitionSupport_mem_iff m high j).mpr ⟨hj,hHigh⟩))\n    exact differenceSeeds_contains\n      (transitionSupport m low) (transitionSupport m high) m growth j hUnion\n  · intro hGrowth\n    simp [differenceSeeds,hGrowth]\n\nprivate theorem differenceSeeds_length (low high : List Nat) (m : Nat)\n    (growth : Bool) :\n    (differenceSeeds low high m growth).length =\n      3 * (low.length + high.length) + (if growth then 2 else 0) := by\n  cases growth <;> simp [differenceSeeds] <;> omega\n\n/-- A list-length bound permits duplicates, including coincident birth sites. -/\ntheorem differenceSeeds_length_le (low high : List Nat) (m B : Nat)\n    (growth : Bool) (hLow : low.length ≤ B) (hHigh : high.length ≤ B + 1) :\n    (differenceSeeds low high m growth).length ≤ 6 * B + 5 := by\n  have hLength := differenceSeeds_length low high m growth\n  have hBirth : (if growth then 2 else 0) ≤ 2 := by\n    cases growth <;> decide\n  omega\n\n/-- Concrete list-scan attachment. The high track is already in outward\ncoordinates; no second reversal is applied to its seed indices.\nThe only switch-budget premise is the explicit low count bound. -/\ntheorem symmetric_word_difference_seed_bound\n    (A center : List Nat) (B : Nat) (growth : Bool)\n    (hA : ∀ x ∈ A, x ≤ 18) (hCenter : ∀ x ∈ center, x ≤ 18)\n    (hLow : carrySwitches A 0 ≤ B) :\n    let h := exitCarry (A ++ center) 0\n    let low := fun j => exitCarry (A.take j) 0\n    let high := fun j => exitCarry (A.reverse.take (A.length - j)) h\n    let L := transitionSupport A.length low\n    let H := transitionSupport A.length high\n    let seeds := differenceSeeds L H A.length growth\n    exitCarry (A ++ center ++ A.reverse) 0 = exitCarry A.reverse h ∧\n    L.length = carrySwitches A 0 ∧\n    H.length = carrySwitches A.reverse h ∧\n    L.length ≤ B ∧ H.length ≤ B + 1 ∧ seeds.length ≤ 6 * B + 5 ∧\n    (∀ j, j < A.length →\n      (low j ≠ low (j + 1) ∨ high j ≠ high (j + 1)) →\n      j ∈ seeds ∧ j + 1 ∈ seeds ∧ j + 2 ∈ seeds) ∧\n    (growth = true → 1 ∈ seeds ∧ A.length ∈ seeds) := by\n  have hBudget := symmetric_word_switch_budget A center B hA hCenter hLow\n  dsimp only at hBudget ⊢\n  have hLowLength :\n      (transitionSupport A.length (fun j => exitCarry (A.take j) 0)).length =\n        carrySwitches A 0 := by\n    rw [transitionSupport_length_eq_sum]\n    exact (carrySwitches_eq_prefix_sum A 0).symm\n  have hHighLength :\n      (transitionSupport A.length (fun j =>\n        exitCarry (A.reverse.take (A.length - j))\n          (exitCarry (A ++ center) 0))).length =\n        carrySwitches A.reverse (exitCarry (A ++ center) 0) := by\n    rw [transitionSupport_length_eq_sum]\n    exact (carrySwitches_reverse_eq_outward_sum A\n      (exitCarry (A ++ center) 0)).symm\n  have hLowBound :\n      (transitionSupport A.length (fun j => exitCarry (A.take j) 0)).length ≤ B := by\n    rw [hLowLength]\n    exact hLow\n  have hHighBound :\n      (transitionSupport A.length (fun j =>\n        exitCarry (A.reverse.take (A.length - j))\n          (exitCarry (A ++ center) 0))).length ≤ B + 1 := by\n    rw [hHighLength]\n    exact hBudget.2.2.1\n  have hCover := differenceSeeds_cover A.length\n    (fun j => exitCarry (A.take j) 0)\n    (fun j => exitCarry (A.reverse.take (A.length - j))\n      (exitCarry (A ++ center) 0)) growth\n  refine ⟨hBudget.1,hLowLength,hHighLength,hLowBound,hHighBound,?_,\n    hCover.1,hCover.2⟩\n  exact differenceSeeds_length_le _ _ A.length B growth hLowBound hHighBound\n\nend N152CarrySeparation.CarrySwitchSeedBound\n\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_mem_iff\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_length_eq_sum\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_cover\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_length_le\n#print axioms N152CarrySeparation.CarrySwitchSeedBound.symmetric_word_difference_seed_bound\n"
+  },
+  "full_api": {
+    "bytes": 798010,
+    "sha256": "d410edb24c371cc062b3b01c9525c895dee84bb30efb8faa7811f91bccc3d48e",
+    "git_blob": "bc7bd8be00ded645af62b163ae27e4ac6a6a7008"
+  },
+  "declarations": [
+    {
+      "name": "countP_switch_eq_sum",
+      "private": true
+    },
+    {
+      "name": "transitionSupport_mem_iff",
+      "private": false
+    },
+    {
+      "name": "transitionSupport_length_eq_sum",
+      "private": false
+    },
+    {
+      "name": "differenceSeeds_contains",
+      "private": true
+    },
+    {
+      "name": "differenceSeeds_cover",
+      "private": false
+    },
+    {
+      "name": "differenceSeeds_length",
+      "private": true
+    },
+    {
+      "name": "differenceSeeds_length_le",
+      "private": false
+    },
+    {
+      "name": "symmetric_word_difference_seed_bound",
+      "private": false
+    }
+  ],
+  "exact_ordered_audits": [
+    "N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_mem_iff",
+    "N152CarrySeparation.CarrySwitchSeedBound.transitionSupport_length_eq_sum",
+    "N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_cover",
+    "N152CarrySeparation.CarrySwitchSeedBound.differenceSeeds_length_le",
+    "N152CarrySeparation.CarrySwitchSeedBound.symmetric_word_difference_seed_bound"
+  ],
+  "counts": {
+    "definitions": 2,
+    "private_bodies": 3,
+    "public_bodies": 5,
+    "total_bodies": 8,
+    "audits": 5,
+    "concrete_result_conjuncts": 8,
+    "full_project_owners": 5,
+    "project_contracts": 6,
+    "full_Std_owners": 14,
+    "Std_contracts": 24,
+    "author_checks": 23,
+    "API_checks": 60
+  },
+  "coordination": {
+    "owner": "/root/b581_residual",
+    "issue": 506,
+    "comment": 8239151115,
+    "marker": "FFBA_CARRY_SWITCH_SEED_SUPPORT_RESERVED",
+    "B537_support_agreement": "Both arrays use outward j. A switch at j<m requires j,j+1,j+2 in seeds; G births are1 and old m.",
+    "B537_owns": "F/G adjacent-difference/divisibility support and this source's independent peer.",
+    "Root_owns": "Finite final cardinality/run join, actual physical/orbit attachment and native admission."
+  },
+  "existing_global2": {
+    "run": 52934533948,
+    "reconciliation": {
+      "bytes": 33364,
+      "sha256": "6c648fdb475af18d1d0919b1a3f9c5fe82b6dd9f59cd50cea33c209667dca962",
+      "git_blob": "55608acfbdea7a8ea99ea2bc76f108d6b542c06d"
+    },
+    "full_PASS_receipts": [
+      {
+        "module": "P196.CarrySwitchBalance",
+        "source": {
+          "bytes": 4696,
+          "git_blob": "bb90267f85a8774053fcc95531607391457a2436",
+          "sha256": "35f6e12ab0cdded11e5a594c2723db4a5dfc1ffc81129d947ee2749056df04dd"
+        },
+        "object": {
+          "bytes": 413584,
+          "git_blob": "d054967cb08f779a9fe5d231b75f7a54ab67bdf5",
+          "sha256": "d7013a6c605e85e42a122f0935fb9870be18983f5f96d74089a055bbe8bf1e79"
+        },
+        "receipt": {
+          "bytes": 16577,
+          "git_blob": "9112cb39a8e527901297ac3d214a1164cb9a9a8a",
+          "sha256": "b0c56697773bcd396743d0ba2a32be2b63501fc36ea11dd27424a3fe6cd6ec8e"
+        }
+      },
+      {
+        "module": "P196.CarrySwitchPrefixSum",
+        "source": {
+          "bytes": 6462,
+          "git_blob": "4729b437f784f237687e56204adef450caee6c32",
+          "sha256": "8c444857c89349cc131a0da9b303b5c97f6db995106ca9a96e34575b5bcd0ff0"
+        },
+        "object": {
+          "bytes": 240256,
+          "git_blob": "03a77a9fca74e8e4f999c0ab7c01ad6799c1c571",
+          "sha256": "11f62d4912334ff6c37f2680a3429debf183d89b503bcc955395de0299fcac5d"
+        },
+        "receipt": {
+          "bytes": 17248,
+          "git_blob": "12844171d74af140622b95df4a7e43dbe72e7bcc",
+          "sha256": "2e9c034781da1c29b2116bbac18ad98af272052ec0cf1202d2cef72d367d7814"
+        }
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "exact standalone readback",
+      "pass": true
+    },
+    {
+      "name": "exact source identity",
+      "pass": true
+    },
+    {
+      "name": "sole PrefixSum import",
+      "pass": true
+    },
+    {
+      "name": "eight bodies",
+      "pass": true
+    },
+    {
+      "name": "three private five public",
+      "pass": true
+    },
+    {
+      "name": "five ordered public audits",
+      "pass": true
+    },
+    {
+      "name": "two definitions",
+      "pass": true
+    },
+    {
+      "name": "no forbidden proof constructs",
+      "pass": true
+    },
+    {
+      "name": "full API readback",
+      "pass": true
+    },
+    {
+      "name": "all sixty API joins",
+      "pass": true
+    },
+    {
+      "name": "strict finite support",
+      "pass": true
+    },
+    {
+      "name": "all three shifts",
+      "pass": true
+    },
+    {
+      "name": "G-only birth entries",
+      "pass": true
+    },
+    {
+      "name": "existing Std count/filter reused",
+      "pass": true
+    },
+    {
+      "name": "existing prefix sum reused",
+      "pass": true
+    },
+    {
+      "name": "existing outward reindexing reused",
+      "pass": true
+    },
+    {
+      "name": "existing budget reused",
+      "pass": true
+    },
+    {
+      "name": "actual center exit",
+      "pass": true
+    },
+    {
+      "name": "outward high track",
+      "pass": true
+    },
+    {
+      "name": "whole word exit retained",
+      "pass": true
+    },
+    {
+      "name": "explicit low budget",
+      "pass": true
+    },
+    {
+      "name": "derived high budget",
+      "pass": true
+    },
+    {
+      "name": "six B plus five result",
+      "pass": true
+    }
+  ],
+  "all_checks_pass": true,
+  "findings": [
+    {
+      "topic": "Exact support",
+      "result": "The support is the range-filtered list of outward changes j to j+1. Std countP_eq_length_filter is reused; only the project's changeBit/indicator connection is new."
+    },
+    {
+      "topic": "Reflected indexing",
+      "result": "The high track uses exitCarry(A.reverse.take(m-j))h. Verified4729 supplies the k=m-1-j reindexing; seed indices are not reversed again."
+    },
+    {
+      "topic": "Complete seed list",
+      "result": "The low/high concatenation and its +1/+2 translates retain duplicates. The conditional birth list is[1,m] for growth=true and[] otherwise."
+    },
+    {
+      "topic": "B537 interface",
+      "result": "The generic cover supplies all three translated switch positions and G-only birth positions. B537 independently owns the F/G equations and Bad-step support theorem."
+    },
+    {
+      "topic": "Exact length",
+      "result": "The complete seed length is3*(low.length+high.length)+(if growth then2else0). Explicit low≤B/high≤B+1 give≤6B+5."
+    },
+    {
+      "topic": "True center",
+      "result": "The concrete wrapper fixes h=exitCarry(A++center)0, retains the whole-word exit equality and derives high≤B+1 from the existing balance theorem."
+    },
+    {
+      "topic": "Caller scope",
+      "result": "The wrapper requires bounded A, bounded center and explicit carrySwitches A0≤B. It adds no high-budget assumption, original orbit premise or asserted F/G recurrence."
+    },
+    {
+      "topic": "Empty and duplicate boundaries",
+      "result": "m=0,A=[],B=0,arbitrary center length and coincident supports/births are permitted. Counting list length never requires Nodup."
+    },
+    {
+      "topic": "Prior art",
+      "result": "The existing count/filter, prefix-count, outward-count and symmetric-budget proofs are reused unchanged. The bounded inspected bank supplies no combined support/seed attachment; no repository-wide absence is claimed."
+    },
+    {
+      "topic": "Existing dependencies",
+      "result": "Three exact accepted core958 source/object/import tuples plus the two original52934533948 PASS sources are captured in full. Both original receipts were read; no payload was downloaded or replayed."
+    },
+    {
+      "topic": "Verification boundary",
+      "result": "The eight new bodies/five audits are SOURCE_ONLY. Complete independent peer and a fresh Root-owned original three-gate verification remain required."
+    }
+  ],
+  "unresolved_mathematical_findings": [],
+  "required_next_steps": [
+    "Complete independent peer of exact850fb; no self-review credit.",
+    "Root-owned original new-source entry using exact copied three accepted and two PASS providers.",
+    "Compilation, SAME-object official checker and five exact imported audits; no provider replay."
+  ],
+  "no_claims": [
+    "No cone reproof or clock scheduler reproof.",
+    "No F/G equation, Foundation carry identification or actual uniform B is established.",
+    "No whole-D or P196 conclusion."
+  ],
+  "native": {
+    "compiler_calls": 0,
+    "checker_calls": 0,
+    "imported_audits": 0,
+    "source_entries": 0,
+    "accepted_replays": 0,
+    "archive_downloads": 0,
+    "active_cohort_changes": 0,
+    "ref_or_activation_actions": 0
+  }
+}
