@@ -32,6 +32,8 @@ These published packets have their own scope, source manifest and verification r
 
 | [Actual zero-ray and maximal charged chambers](../research/checkpoints/actual-zero-ray/README.md) | Actual finite-zero-ray reduction, maximal zero-stock chamber and low-reader refinement; productive whole-word exit remains open. |
 
+| [Accessible two-stock contact grammar](../research/checkpoints/accessible-two-stock-contact/README.md) | Exact nonempty reachable residual-4/5 classes and full accepted words; conditional renewal/period transport, productive unsafe exit still open. |
+
 **Decision status:** none of these packets proves literal 196 is Lychrel, proves the original all-N DFA impossibility theorem, or supplies a passing original DFA certificate. Follow the linked manifest and replay receipt for the exact scope of each result.
 
 ## Find checkpoints by mathematical question
