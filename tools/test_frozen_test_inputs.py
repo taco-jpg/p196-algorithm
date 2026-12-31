@@ -1,4 +1,5 @@
 """Owned data-only tests for the bounded historical fixture adapter."""
+import copy
 import hashlib
 import os
 from pathlib import Path
@@ -115,6 +116,128 @@ class FrozenTestInputTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "selected identity differs"):
                 fixtures.fixture_root("owned")
         self.assertEqual((self.current / "data.txt").read_bytes(), self.raw)
+
+
+    def relocation_inputs(self):
+        historical = fixtures.tree_digest([
+            ("100644", "AgentData.txt", fixtures.pin(self.raw)["git_blob"])])
+        specification = {"trees": [{
+            "original": "old", "current": "current", "git_tree": historical}],
+            "files": [], "embedded": []}
+        binding = {
+            "current": "current", "git_tree": historical,
+            "current_git_tree": self.expected, "files": 1,
+            "renames": [{"old": "AgentData.txt", "new": "data.txt", "mode": "100644",
+                         "identity": fixtures.pin(self.raw)}],
+        }
+        return specification, binding
+
+    def build_relocated(self, specification, binding):
+        with mock.patch.dict(fixtures.TREE_RELOCATIONS, {"old": binding}, clear=True):
+            result = fixtures.materialize(self.root, specification, {})
+        self.addCleanup(result[0].cleanup)
+        return result
+
+    def test_exact_relocation_preserves_both_whole_tree_identities(self):
+        specification, binding = self.relocation_inputs()
+        _temp, view, records, counts = self.build_relocated(specification, binding)
+        self.assertEqual((view / "old/AgentData.txt").read_bytes(), self.raw)
+        self.assertFalse((view / "old/data.txt").exists())
+        self.assertEqual((self.current / "data.txt").read_bytes(), self.raw)
+        self.assertEqual(set(records), {"old/AgentData.txt"})
+        self.assertEqual(counts, {"files": 1, "bytes": len(self.raw)})
+        row = records["old/AgentData.txt"]
+        self.assertEqual(row["identity"], fixtures.pin(self.raw))
+        self.assertEqual(row["origin"]["physical_path"], "current/data.txt")
+        self.assertEqual(row["origin"]["historical_relative_path"], "AgentData.txt")
+        self.assertEqual(row["origin"]["current_relative_path"], "data.txt")
+        self.assertEqual(row["origin"]["historical_tree"], binding["git_tree"])
+        self.assertEqual(row["origin"]["current_tree"], binding["current_git_tree"])
+        self.assertNotEqual(binding["git_tree"], binding["current_git_tree"])
+        fixtures.validate_view(view, records)
+
+    def test_original_tree_layout_remains_exact_without_relocation(self):
+        specification, binding = self.relocation_inputs()
+        self.current.rename(self.root / "old")
+        (self.root / "old/data.txt").rename(self.root / "old/AgentData.txt")
+        _temp, view, records, counts = self.build_relocated(specification, binding)
+        self.assertEqual((view / "old/AgentData.txt").read_bytes(), self.raw)
+        self.assertEqual(set(records), {"old/AgentData.txt"})
+        self.assertEqual(records["old/AgentData.txt"]["origin"]["physical_path"],
+                         "old/AgentData.txt")
+        self.assertNotIn("historical_tree", records["old/AgentData.txt"]["origin"])
+        self.assertEqual(counts, {"files": 1, "bytes": len(self.raw)})
+
+    def test_relocation_rejects_changed_or_extra_current_tree_bytes(self):
+        specification, binding = self.relocation_inputs()
+        path = self.current / "data.txt"
+        extra = self.current / "unlisted.txt"
+        for kind in ("changed", "extra"):
+            with self.subTest(kind=kind):
+                before = set(self.base.glob("p196-frozen-test-data-*"))
+                try:
+                    if kind == "changed":
+                        path.write_bytes(self.raw + b"changed")
+                    else:
+                        extra.write_bytes(b"extra")
+                    with self.assertRaisesRegex(ValueError, "whole tree identity differs"):
+                        self.build_relocated(specification, binding)
+                    self.assertEqual(set(self.base.glob("p196-frozen-test-data-*")), before)
+                finally:
+                    path.write_bytes(self.raw)
+                    if extra.exists():
+                        extra.unlink()
+
+    def test_relocation_rejects_wrong_original_tree_leaf_mode_or_identity(self):
+        specification, binding = self.relocation_inputs()
+        variants = []
+        spec, selected = copy.deepcopy(specification), copy.deepcopy(binding)
+        spec["trees"][0]["git_tree"] = selected["git_tree"] = "0" * 40
+        variants.append((spec, selected, "historical whole tree identity differs"))
+        selected = copy.deepcopy(binding)
+        selected["renames"][0]["old"] = "WrongName.txt"
+        variants.append((specification, selected, "historical whole tree identity differs"))
+        selected = copy.deepcopy(binding)
+        selected["renames"][0]["identity"]["git_blob"] = "0" * 40
+        variants.append((specification, selected, "selected identity differs"))
+        selected = copy.deepcopy(binding)
+        selected["renames"][0]["mode"] = "100755"
+        variants.append((specification, selected, "leaf mode differs"))
+        selected = copy.deepcopy(binding)
+        selected["renames"][0]["old"] = "other/AgentData.txt"
+        variants.append((specification, selected, "exact parent"))
+        for spec, selected, reason in variants:
+            with self.subTest(reason=reason):
+                before = set(self.base.glob("p196-frozen-test-data-*"))
+                with self.assertRaisesRegex(ValueError, reason):
+                    self.build_relocated(spec, selected)
+                self.assertEqual(set(self.base.glob("p196-frozen-test-data-*")), before)
+                self.assertEqual((self.current / "data.txt").read_bytes(), self.raw)
+
+    def test_relocation_requires_exact_declaration_single_map_and_no_collision(self):
+        specification, binding = self.relocation_inputs()
+        changed = copy.deepcopy(specification)
+        changed["trees"][0]["git_tree"] = "0" * 40
+        with self.assertRaisesRegex(ValueError, "fixture declaration differs"):
+            self.build_relocated(changed, binding)
+        selected = copy.deepcopy(binding)
+        selected["renames"].append(copy.deepcopy(selected["renames"][0]))
+        with self.assertRaisesRegex(ValueError, "single archived rename"):
+            self.build_relocated(specification, selected)
+        selected = copy.deepcopy(binding)
+        selected["renames"][0]["new"] = "missing.txt"
+        with self.assertRaisesRegex(ValueError, "leaf missing or ambiguous"):
+            self.build_relocated(specification, selected)
+        extra = self.current / "AgentData.txt"
+        extra.write_bytes(self.raw)
+        selected = copy.deepcopy(binding)
+        selected["current_git_tree"] = fixtures.tree_digest([
+            ("100644", name, fixtures.pin(self.raw)["git_blob"])
+            for name in ("AgentData.txt", "data.txt")])
+        selected["files"] = 2
+        with self.assertRaisesRegex(ValueError, "leaf missing or ambiguous"):
+            self.build_relocated(specification, selected)
+        self.assertEqual(extra.read_bytes(), self.raw)
 
 
 if __name__ == "__main__":

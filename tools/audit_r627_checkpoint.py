@@ -43,7 +43,7 @@ CANONICAL_IMPORT_PATHS = {
     "research/checkpoints/canonical-alternating-121/continuation-r627/imports/P196/Drafts/D20261015Agent2ComplementarySearchAlternatingCharge/AlternatingCharge.lean.in": "research/digit-carry/alternating-sums/source-history/mod-121-and-1331/continuation-r627/imports/complementary-search/AlternatingCharge.lean.in",
 }
 
-# These two reviewed context-prefix additions are not arbitrary translations.
+# These three reviewed context-prefix additions are not arbitrary translations.
 # Both the physical complete body and the recovered complete original must
 # match their own independent Git/SHA256/byte identities.
 README_CONTEXT_COMMIT = "126967e788dd32598dbf63c6974dee38640b2a04"
@@ -57,6 +57,11 @@ README_CONTEXT_BINDINGS = {
     "current": ("fa72b7357cc7c3ff7d445386692b8e666274f75b", "907df7bffb17511dbbf246e793baba965276b8e94b63a46b481ee6cfdec33737", 10947),
     "original": ("a8065cdc8ae1f5a871f6435d6da1940d3395509b", "30ed8088f61928df6c1ce2b99c1c8b3d2706904e1ea980d116c472ae13402bcf", 10166),
     "prefix_bytes": 781,
+},
+    "research/checkpoints/canonical-alternating-121/pending/STATUS.md": {
+    "current": ("6fd7fc11fdeba2f454fbe76f707eff98e59bdcc4", "05a1a7fedb24098dde51ac709a833ac3fe265f254da5193609a5e8ff4b8e4bc8", 1259),
+    "original": ("7673a535cf41249a72d322ca4a23cebffc2ea20c", "3d695d80240e5a2d8981c46f81be73bb697d66a85f5314f1eb2aaae3d6147ccd", 488),
+    "prefix_bytes": 771,
 },
 }
 
@@ -123,7 +128,7 @@ def historical_readme(path, raw, *, digest, size, git_blob):
         return None
     original = raw[binding["prefix_bytes"]:]
     require((blob(original), sha(original), len(original)) == expected,
-            "Exact r627 README prefix inverse differs")
+            "Exact r627 document prefix inverse differs")
     return original, binding
 
 
@@ -162,7 +167,7 @@ def read(root, manifest, path, rows, *, digest=None, size=None, git_blob=None,
                    historical_document_context=True,
                    exact_prefix_bytes=binding["prefix_bytes"],
                    compiler_acceptance_claimed=False, canonical_acceptance_claimed=False,
-                   detail="Exact current README and lossless original prefix inverse checked; historical custody only.")
+                   detail="Exact current document and lossless original prefix inverse checked; historical custody only.")
     if ((digest is not None and sha(checked) != digest)
             or (git_blob is not None and blob(checked) != git_blob)):
         row["status"] = "digest-mismatch"

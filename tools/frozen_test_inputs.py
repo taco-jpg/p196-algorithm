@@ -27,6 +27,27 @@ MAX_SECONDS = 600
 _CACHE = {}
 _LOCK = threading.RLock()
 
+# One reviewed byte-preserving archived-file rename. The live retained tree
+# and the historical temporary view must match separate complete tree pins.
+TREE_RELOCATIONS = {
+    "research/checkpoints/earlier100-u18-f5-607": {
+        "current": "research/orbit196/nongrowth-windows/history-100-upper-eighteen-five-edge/source-history/frozen-original",
+        "git_tree": "b2c538ef3a6a65ec5be508ba296faeece456a9d5",
+        "current_git_tree": "e6af1b4084346b9d7a426c320017b16278f22e24",
+        "files": 202,
+        "renames": [{
+            "old": "cache-export/Agent124CodeRange.lean.txt",
+            "new": "cache-export/CodeRange.lean.txt",
+            "mode": "100644",
+            "identity": {
+                "bytes": 2586,
+                "git_blob": "60a53d0d3bc20583debfe725a9b0c925a0cd8aae",
+                "sha256": "e46fa1b54be4c53448a9b07cf4305456263f1f8b6ef237f181a7192809ba04ea",
+            },
+        }],
+    },
+}
+
 
 def require(value, message):
     if not value:
@@ -194,6 +215,77 @@ def copy_tree(root, view, original, selected, expected, records, budget, depth=0
     return digest
 
 
+
+def copy_relocated_tree(root, view, original, selected, binding, records, budget):
+    """Preserve both exact whole trees while restoring one historical name."""
+    require(set(binding) == {"current", "git_tree", "current_git_tree", "files", "renames"}
+            and selected == binding["current"] and type(binding["files"]) is int
+            and 0 < binding["files"] <= MAX_FILES, "relocated tree binding differs")
+    prefix = relative(original) + "/"
+    require(not any(name.startswith(prefix) for name in records),
+            "relocated tree overlaps existing output")
+    prior = set(records)
+    copy_tree(root, view, original, selected, binding["current_git_tree"], records, budget)
+    written = set(records) - prior
+    require(len(written) == binding["files"] and all(name.startswith(prefix) for name in written),
+            "relocated tree file domain differs")
+    renames = binding["renames"]
+    require(isinstance(renames, list) and len(renames) == 1,
+            "exact single archived rename required")
+    for rename in renames:
+        budget.check()
+        require(set(rename) == {"old", "new", "mode", "identity"},
+                "relocated leaf binding differs")
+        old, new = relative(rename["old"]), relative(rename["new"])
+        require(old != new and PurePosixPath(old).parent == PurePosixPath(new).parent,
+                "relocated leaf must keep its exact parent")
+        source_name, target_name = prefix + new, prefix + old
+        require(source_name in written and target_name not in records,
+                "relocated leaf missing or ambiguous")
+        record = records[source_name]
+        require(record["origin"]["original_mode"] == rename["mode"]
+                and rename["mode"] in {"100644", "100755"},
+                "relocated leaf mode differs")
+        source = checked_path(view, source_name)
+        require(checked_path(view, target_name, missing=True) is None,
+                "relocated output already exists")
+        raw, _mode = read_file(source, budget.file_limit)
+        checked_identity(raw, rename["identity"])
+        require(record["identity"] == pin(raw), "relocated leaf record differs")
+        source.rename(view / target_name)
+        records[target_name] = records.pop(source_name)
+        records[target_name]["origin"].update(
+            historical_relative_path=old, current_relative_path=new,
+            historical_tree=binding["git_tree"], current_tree=binding["current_git_tree"])
+        written.remove(source_name)
+        written.add(target_name)
+    require(set(records) - prior == written, "relocated output domain changed")
+    nodes = {}
+    for name in sorted(written):
+        budget.check()
+        pieces = relative(name[len(prefix):]).split("/")
+        require(len(pieces) <= MAX_DEPTH, "relocated output is too deep")
+        node = nodes
+        for part in pieces[:-1]:
+            child = node.setdefault(part, {})
+            require(isinstance(child, dict), "relocated file/directory collision")
+            node = child
+        require(pieces[-1] not in node, "duplicate relocated tree entry")
+        record = records[name]
+        mode = record["origin"]["original_mode"]
+        require(mode in {"100644", "100755"}, "relocated tree mode differs")
+        node[pieces[-1]] = (mode, record["identity"]["git_blob"])
+
+    def digest(node):
+        budget.check()
+        return tree_digest([
+            ("40000", name, digest(value)) if isinstance(value, dict)
+            else (value[0], name, value[1]) for name, value in node.items()])
+
+    require(digest(nodes) == binding["git_tree"],
+            "relocated historical whole tree identity differs")
+
+
 def validate_view(view, records):
     actual_paths = set()
     for directory, dirs, files in os.walk(view, followlinks=False):
@@ -220,7 +312,17 @@ def materialize(root, specification, embedded, *, limits=None):
         for row in specification.get("trees", []):
             selected, actual_name = choose(root, row["original"], row["current"])
             require(selected.is_dir(), "selected prefix is not a directory")
-            copy_tree(root, view, row["original"], actual_name, row["git_tree"], records, budget)
+            binding = TREE_RELOCATIONS.get(row["original"])
+            if binding is not None:
+                require(set(row) == {"original", "current", "git_tree"}
+                        and row["current"] == binding["current"]
+                        and row["git_tree"] == binding["git_tree"],
+                        "relocated fixture declaration differs")
+            if binding is not None and actual_name == binding["current"]:
+                copy_relocated_tree(root, view, row["original"], actual_name,
+                                    binding, records, budget)
+            else:
+                copy_tree(root, view, row["original"], actual_name, row["git_tree"], records, budget)
         for row in specification.get("files", []):
             selected, actual_name = choose(root, row["original"], row["current"])
             budget.node()
