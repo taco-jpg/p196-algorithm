@@ -1,0 +1,701 @@
+#!/usr/bin/env python3
+"""Materialize admitted Git objects and invoke one isolated evidence packager.
+
+Root binds the complete original full evidence before any execution. This
+controller does not acquire provider artifacts, rerun Lean, or publish a candidate.
+"""
+from pathlib import Path
+import argparse, ast, datetime, hashlib, json, os, re, stat, sys, time, types
+
+TRANSPORT_SHA256 = "8756c2da0646a591195cfcfd7805062c7ea97d0ff2eb637c3aee2b34a5995de7"
+HELPER = {
+    "bytes": 236815,
+    "sha256": "dfebd1c3d03e23acb90024c527e903456d4f11f81cee6985ad025e433171835f",
+    "git_blob": "8188a4f9383aa35d92d17ad2ad225292bfd214e8"
+}
+BASE_COMMIT = None  # Final repaired source requires a separately reviewed literal binding.
+BASE_TREE = None
+FULL_MODULES = None
+FULL_PRODUCER_MANIFEST = json.loads("{\"bytes\":30282,\"sha256\":\"79abee901fdada1cdbeb44ee1c06359646a24bf076bb7713febe9eb0fdf812dd\",\"git_blob\":\"bead463cc7b3d7dba3ddd2a0ca852ace8ade002c\"}")
+FULL_PRODUCER_CONTRACT = json.loads("{\"bytes\":11079,\"sha256\":\"1063df756afb692514071ae6959d54a63fd0aa11ef60bcc0646b765f66fa5233\",\"git_blob\":\"3649f7ea3c89d1a18f2883031cab360e129a7b75\"}")
+HISTORICAL_COMPILER_POLICY = {
+    "schema_version": 1,
+    "policy_id": "lean419-compiler-explicit-j1-v1",
+    "compiler_argv_prefix": ["-j1"],
+    "checker_argv_prefix": [],
+    "competing_thread_options": "rejected-before-native",
+    "runtime_preparer_sha256": "9f222bf375eba60a203dafec1dcf8ae27b117c89d60783e952eaa5303b9c2087",
+    "wrapper_template_sha256": "318e6a103bbbd71907e7fd4078fc8c719248b119312f6a020b82d7e4570a4554"
+}
+COMPILER_POLICY = json.loads("{\"schema_version\":1,\"policy_id\":\"lean419-j1-stack65536-asyncfalse-warningerror-v1\",\"compiler_argv_prefix\":[\"-j1\",\"-s65536\",\"-DElab.async=false\",\"-DwarningAsError=true\"],\"checker_argv_prefix\":[],\"competing_thread_options\":\"rejected-before-native\",\"runtime_preparer_sha256\":\"0868f3219c216da01360ea8836208ead5ac986c441d016e96983e1831f7eeacb\",\"wrapper_template_sha256\":\"08454aab36bac8edca53237c2445413ca06c93b008578b5501f85e46f7fae445\"}")
+CURRENT_FULL_CONTEXT = None
+FULL_ORIGINAL_ROLES = set(["job-started.json","compiler-policy-tests-phase.json","compiler-policy-tests-phase.log","compiler-policy-tests.json","cache-preflight.json","cache-preflight.log","cache-source-check.json","literal-audits-before.json","runtime-setup.json","runtime-setup.log","runtime/runtime-preparation.json","source-before-phase.json","source-before-phase.log","source-before.json","canonical-verification.json","canonical-verification.log","native-build-capture.json","native-build.stdout","native-build.stderr","fresh-incoming-full-type-audit.json","fresh-incoming-full-type-audit.log","fresh-twelve-full-type-audit.json","fresh-twelve-full-type-audit.log","fresh-fourteen-full-type-audit.json","fresh-fourteen-full-type-audit.log","one-low-full-type-audit.json","one-low-full-type-audit.log","full22-full-type-audit.json","full22-full-type-audit.log","final-report-binding.json","final-report-binding.log","final-full-gate.json","cache-save-phase.json","cache-save-phase.log","cache-save-guard.json","job-outcomes.json","literal-audit-originals/prior-source-after.json","literal-audit-originals/one-low-contract.json","literal-audit-originals/incoming-phase.json","literal-audit-originals/incoming.log","literal-audit-originals/twelve-phase.json","literal-audit-originals/twelve.log","literal-audit-originals/fourteen-phase.json","literal-audit-originals/fourteen.log","literal-audit-originals/independent-acceptance.json","literal-audit-originals/root-acceptance.json","provider-run","provider-job","original-zip","member-manifest","current-full-tests-phase.json","current-full-tests-phase.log","current-full-tests.json","durable-progress-tests-phase.json","durable-progress-tests-phase.log","durable-progress-tests.json"])
+FULL_OPTIONAL_ORIGINAL_ROLE = "progress-restored-kernel-replay-ok.json"
+THREE_PRODUCER_MANIFEST = json.loads(r'''{"bytes":9495,"sha256":"ab5386ae93862f06123cf58640915eb58e5b7b8e0d391d4afcb4687f95e4bcf8","git_blob":"daa74adbbdef01d0cb09a3095acbde9a2dc0c658"}''')
+THREE_OUTPUT_CONTRACT = json.loads(r'''{"bytes":13975,"sha256":"a943c949666a7ebf7fdd383315b771dc8c9b0be6c285dbd7cbd96a74a104dc9d","git_blob":"f7a4f39e58fdb29320f339a5a101d43db456ebda"}''')
+THREE_TARGET_MANIFEST = json.loads(r'''{"bytes":9495,"sha256":"ab5386ae93862f06123cf58640915eb58e5b7b8e0d391d4afcb4687f95e4bcf8","git_blob":"daa74adbbdef01d0cb09a3095acbde9a2dc0c658"}''')
+THREE_SELECTION = json.loads(r'''{"bytes":18463,"sha256":"fc2c5c2309a184dd0106600b2f00ff7bc03c0a16256ddf60173b579f97039015","git_blob":"95886b448170aa7f33695249331b4f181bdaff05"}''')
+THREE_CANDIDATE = json.loads(r'''{"commit":"8df2161cb63749e8891d6b88507b427410fda83d","tree":"e36401a77da24d1c9c29af4f13d60964a42970d7"}''')
+THREE_ARTIFACT_ROLES = json.loads(r'''["job-started.json","delta-admission.json","cache-source-check.json","delta-source-before.json","delta-source-after.json","delta-verification.json","runtime/runtime-preparation.json","step-outcomes.json","control-admission.json","control-admission.log","synthetic-delta-policy-tests.json","synthetic-delta-policy-tests.log","source-cache-preflight.json","source-cache-preflight.log","elan-install.json","elan-install.log","runtime-setup.json","runtime-setup.log","source-before.json","source-before.log","canonical-verification.json","canonical-verification.log","nine-corridor-full-type-audit.json","nine-corridor-full-type-audit.log","eight-departure-full-type-audit.json","eight-departure-full-type-audit.log","odd-departure-full-type-audit.json","odd-departure-full-type-audit.log","source-after.json","source-after.log"]''')
+THREE_CONTROLLER_ROLES = json.loads(r'''["binding.json","plan.json","selection.json","source-correspondence.json","source-review.json","input-review.json","authority.json","lease-proof.json","component-review-00.json","candidate-review.json","candidate-adoption.json"]''')
+MAX_MATERIALIZATION_ROLES = 161
+MAX_PART = 4 * 1024 * 1024
+MAX_INPUTS = 512 * 1024 * 1024
+START = time.monotonic()
+DESTINATION = None
+T = None
+
+
+RETAINED_R3 = json.loads(r'''{"mode":"RETAINED_EXACT_R3_LITERAL_AUDITS_WITH_ZERO_NEW_REPLAY_CREDIT","historical":{"run_id":52027032630,"attempt":1,"job_id":160864306378,"source_commit":"8df2161cb63749e8891d6b88507b427410fda83d","source_tree":"e36401a77da24d1c9c29af4f13d60964a42970d7","ci":{"run_id":52027032630,"attempt":1,"job_id":160864306378,"mode":"changed","conclusion":"success","job_conclusion":"success","controller_commit":"0a877361138184acb2a49a4f3993708765e411e8","controller_tree":"e6c9b409cdd4f37d7583459d56657ac32d33585a"}},"files":{"lean/P196/Foundations/LychrelDigitSums.lean":{"mode":"100644","bytes":218869,"sha256":"3f4bc3865bb6137b7ad155fbd8f4ef45351ec594467428643b90a09eec901889","git_blob":"39ff10d576be64ebc72cb5269323f0378b1ada53"},"lean/P196/DigitCarry/CarryProfiles/OneLowTwoBackBoundary.lean":{"mode":"100644","bytes":11946,"sha256":"296eb0bc699a74268615efed62b6e11f384d8645a07e0125d96b5cf4b0ec17fb","git_blob":"139d6701dc53c4101444fd641a96917c2d38aa4b"},"lean/P196/DigitCarry/CarryProfiles/OneLowTwoBackEightDeparture.lean":{"mode":"100644","bytes":25079,"sha256":"3913ae3f49ad2d5d31e038fd174a795fe5526dcec30f0d50434cc1bdbadd33ae","git_blob":"f30d036cd3659f69c5639fa7e060b22f9cf5d6cb"},"lean/P196/DigitCarry/CarryProfiles/OneLowTwoBackNineCorridor.lean":{"mode":"100644","bytes":13658,"sha256":"8daf1cdbbec2bc20a2b6c698a4a7f939d6bf2f5420ffdf7308850575a7f2f897","git_blob":"6ccf2f10ae4d9366cb8b452e9933fe0be50da13c"},"lean/P196/DigitCarry/CarryProfiles/OneLowTwoBackOddDeparture.lean":{"mode":"100644","bytes":25198,"sha256":"f519063905678992870dcd52be6f3f8e9856de48bc8baa44eeda4512d53734b3","git_blob":"53ce6e9cca657c9c763eee2c1bb001c957bcbbc7"},"lean/registry.d/digit-carry/carry-profiles/OneLowTwoBackEightDeparture.json":{"mode":"100644","bytes":2108,"sha256":"475a0ea6ffe671b735c6df3d4cc461cfda6b06b0b1ef85aa60075ef1be5a1ff9","git_blob":"f5e4583ae438aa12ccece4104287bcd7f8db6b7c"},"lean/registry.d/digit-carry/carry-profiles/OneLowTwoBackNineCorridor.json":{"mode":"100644","bytes":1945,"sha256":"83a43a62cb1b9a5bf489a1d7de8c7ca59252eea79bba43d0aa39d90b5149ef91","git_blob":"ecf4052ae247e6796577c2307f5ea358897cc189"},"lean/registry.d/digit-carry/carry-profiles/OneLowTwoBackOddDeparture.json":{"mode":"100644","bytes":2071,"sha256":"abad1313680fe6fdaa00d202d38b5c58fd0fe5aed83d2af0dd86b32e76eb1497","git_blob":"54fb0c3ba34972c04837d90312e28a7b7fce7682"},"reproduction/digit-carry/carry-profiles/one-low-two-back-nine-corridor/ImportedAudit.lean":{"mode":"100644","bytes":6621,"sha256":"847cbf7bcd5b6a7712831b420049971f88b3827a8229c06a48b2c78fa3deb72f","git_blob":"c291494ae21c03a7618f907138bc32a8da5fafd6"},"reproduction/digit-carry/carry-profiles/one-low-two-back-eight-departure/ImportedAudit.lean":{"mode":"100644","bytes":9715,"sha256":"5d9582a74d9a62330a2566d8568d7667a406f0d2c187d73d7324130906007188","git_blob":"26711ac97e3916eb9fcbb8923f7a0098a0afb8f2"},"reproduction/digit-carry/carry-profiles/one-low-two-back-odd-departure/ImportedAudit.lean":{"mode":"100644","bytes":7250,"sha256":"617c0bbf6b2b772074f532a44a0a43a5d289f1fdf564f1e16ed54a09bee7636f","git_blob":"a402986da61df46b060c02594c57b13cfcaf803f"},"lean/lake-manifest.json":{"mode":"100644","bytes":110,"sha256":"93f51e0e533f935c6b2cace71b8de50ba507f5b8608b8373b84c226067ad3331","git_blob":"19485dc48aa0645b1ff30ed261b6d5c4eafdd19e"},"lean/lakefile.toml":{"mode":"100644","bytes":105,"sha256":"e9ea9a8bac505b92328460ea6d2c7dd9faf7266aeeef5768f5afb087c0db1647","git_blob":"c042d94099d3a864983ba27e588b25363f244414"},"lean/lean-toolchain":{"mode":"100644","bytes":25,"sha256":"55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea","git_blob":"7aca1d8a939cc24c413eddd793671cdce7070b74"}},"dependency_imports":{"P196.Foundations.LychrelDigitSums":["Std"],"P196.DigitCarry.CarryProfiles.OneLowTwoBackBoundary":["P196.Foundations.LychrelDigitSums"],"P196.DigitCarry.CarryProfiles.OneLowTwoBackEightDeparture":["P196.DigitCarry.CarryProfiles.OneLowTwoBackBoundary"],"P196.DigitCarry.CarryProfiles.OneLowTwoBackNineCorridor":["P196.DigitCarry.CarryProfiles.OneLowTwoBackBoundary"],"P196.DigitCarry.CarryProfiles.OneLowTwoBackOddDeparture":["P196.DigitCarry.CarryProfiles.OneLowTwoBackBoundary"]},"records":{"root-acceptance.json":{"bytes":13006,"sha256":"8355efa2917fd395f1a1062cf8ef1cef0881e9bd3eb5a4e096cda517e44fca49","git_blob":"45631ca295a4ba3a6d74aad1bac34c1267989eea"},"admitted.json":{"bytes":14849,"sha256":"645e20184e0fb72019ccd4abef4f35c4ef60aa5773bcb37325fbe0d3da64d9fa","git_blob":"6f79b9611e05768ea8125eb0d9661d7465c68039"},"independent-acceptance.json":{"bytes":24126,"sha256":"042ed55bcd139836ed513f2c3fe17c2a403feef85d032bee04f87f008412f89e","git_blob":"aa5b0ed3ee0091f2952d7a0af4adc53292ca1536"},"source-binding.json":{"bytes":6156,"sha256":"e711640b72843ab3d3fa26425a05598012b509ceb4d9440b329cddc6bd673d2d","git_blob":"611c4d93b47ebdad9399c6dfa8d33cb4f17e50cb"},"selection.json":{"bytes":18463,"sha256":"fc2c5c2309a184dd0106600b2f00ff7bc03c0a16256ddf60173b579f97039015","git_blob":"95886b448170aa7f33695249331b4f181bdaff05"},"plan.json":{"bytes":23712,"sha256":"235427f9238c687b987644b7b8000f2e2b6b3b7346ff4746a9e5c0b64d27cba9","git_blob":"cf795bb84e0fbf795db3007ca9349be57836ac19"},"output-contract.json":{"bytes":13975,"sha256":"a943c949666a7ebf7fdd383315b771dc8c9b0be6c285dbd7cbd96a74a104dc9d","git_blob":"f7a4f39e58fdb29320f339a5a101d43db456ebda"},"target-manifest.json":{"bytes":9495,"sha256":"ab5386ae93862f06123cf58640915eb58e5b7b8e0d391d4afcb4687f95e4bcf8","git_blob":"daa74adbbdef01d0cb09a3095acbde9a2dc0c658"},"source-equivalence-review.json":{"bytes":10845,"sha256":"82f069d0ae0d79e2446732f241aba5e0eb8a0439bbb115cef8fd3fa11ec13d98","git_blob":"3d8308a432ff5ee83c570236eaaa79d0fe8cd773"},"source-equivalence-evidence.json":{"bytes":715431,"sha256":"08f5df8dc5133d461f171a350390b6c3c53068bcc25aa8b613a52a4c0628965a","git_blob":"9a08d3a48a2bcb70dcb4ae92056fecf92da72e4a"},"runtime.json":{"bytes":15103,"sha256":"e970265c11cd3304b5131705129aa6f14d30104b00e1508a2c94ab737e9464c2","git_blob":"b9b570ecdc52c488b64d1c6b80c6c41f55bd1305"},"nine-corridor-full-type-audit.json":{"bytes":1958,"sha256":"84ca12869da1b28c7d9082cf01ed9a85c9ec0982befe56bc01982611641a35a1","git_blob":"74156369e6b1025a1400247f287bdc48ade36337"},"nine-corridor-full-type-audit.log":{"bytes":392,"sha256":"e6661a3a63cf9efb17c6167af50bb26c85d9f1af4c9be209d6c68cb8f5fc7856","git_blob":"f5b520e899aa458405274c444b08c68893c15536"},"eight-departure-full-type-audit.json":{"bytes":1964,"sha256":"b484e116d0324febc6e4976b25105233ad08fd974fac5ed787b6e651b41e4225","git_blob":"3657346f2937483d9046c14fd99fefded8fcf19c"},"eight-departure-full-type-audit.log":{"bytes":438,"sha256":"2895ae23de278e7d04489ef113635515cca79aa0b2ef8e83844da12ff558d709","git_blob":"32efb9697090fa1a4574b7ea49cd513067ae55af"},"odd-departure-full-type-audit.json":{"bytes":1955,"sha256":"b8f021d9f41b1ba8a3a49f59847d10b13d4687866079d749df8a6ab04dd9e041","git_blob":"9fefd28d573b446b7656e25346109e52f26c7af2"},"odd-departure-full-type-audit.log":{"bytes":439,"sha256":"6d53b1c049489c592da1bb3d417daffb2c196932a0b5db7c37e0db769de44284","git_blob":"625f887fa6e53a3d986a9081547c15eb9c61c1d5"}},"context":{"GITHUB_EVENT_NAME":"push","GITHUB_JOB":"native_delta","GITHUB_REPOSITORY":"taco-jpg/p196-algorithm","GITHUB_RUN_ATTEMPT":"1","GITHUB_RUN_ID":"52027032630","GITHUB_SHA":"0a877361138184acb2a49a4f3993708765e411e8","GITHUB_WORKFLOW":"Verify three exact OneLow additions with the fixed j1 policy","P196_CANDIDATE_COMMIT":"8df2161cb63749e8891d6b88507b427410fda83d","P196_CANDIDATE_TREE":"e36401a77da24d1c9c29af4f13d60964a42970d7"},"source_root":"/home/runner/work/p196-algorithm/p196-algorithm/repository","argument_counts":[60,74,79],"new_native_executions":0,"inherited_replay_credit":0}''')
+
+
+# Complete reviewed source is embedded literally; original evidence supplies data only.
+CURRENT_FULL_CODEC_SOURCE = "#!/usr/bin/env python3\n\"\"\"Lossless bounded representation of the complete final FULL source binding.\n\nThis codec does not validate or weaken native acceptance. It only removes repeated\ndirectory strings and derives duplicate selected maps from the complete tracked\ntuples. The expanded binding must pass the unchanged full source contract.\n\"\"\"\nfrom __future__ import annotations\nimport hashlib\nimport json\nimport re\n\nSCHEMA = \"p196.full.lossless-complete-binding.v1\"\nMAX_WIRE = 16 * 1024 * 1024\nMAX_EXPANDED = 64 * 1024 * 1024\nMAX_FILES = 131072\nMAX_NATIVE = 16384\nMAX_MODULES = 8192\nMAX_FILE_BYTES = 128 * 1024 * 1024\nMAPS = (\"tracked_inventory\", \"native_inputs\", \"mathematical_inputs\", \"source_modules_sha256\")\nSOURCE_KEYS = set(MAPS) | {\"tracked_fingerprint_sha256\", \"mathematical_fingerprint_sha256\",\n                          \"native_fingerprint_sha256\", \"registry_sha256\", \"toolchain\", \"counts\"}\nWIRE_KEYS = {\"schema\", \"binding_metadata\", \"source_metadata\", \"directories\", \"tracked_rows\",\n             \"native_indices\", \"mathematical_indices\", \"module_indices\", \"expanded_identity\"}\n\n\ndef need(value, code):\n    if not value:\n        raise ValueError(code)\n\n\ndef parse(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            need(key not in result, \"CODEC_DUPLICATE_JSON_KEY\")\n            result[key] = value\n        return result\n    return json.loads(raw, object_pairs_hook=pairs,\n                      parse_constant=lambda _value: (_ for _ in ()).throw(ValueError(\"CODEC_NONFINITE_JSON\")))\n\n\ndef encoded(value):\n    return (json.dumps(value, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=True,\n                       allow_nan=False) + \"\\n\").encode(\"ascii\")\n\n\ndef identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()}\n\n\ndef safe_path(value, directory=False):\n    need(type(value) is str, \"CODEC_PATH_TYPE\")\n    if directory and value == \"\":\n        return value\n    need(value and not value.startswith(\"/\") and not any(c in value for c in \"\\0\\r\\n\\\\\")\n         and all(p not in (\"\", \".\", \"..\") for p in value.split(\"/\")), \"CODEC_UNSAFE_PATH\")\n    return value\n\n\ndef tuple_value(value):\n    need(type(value) is dict and set(value) == {\"mode\", \"blob\", \"bytes\", \"sha256\"},\n         \"CODEC_TRACKED_TUPLE_DOMAIN\")\n    need(value[\"mode\"] in (\"100644\", \"100755\", \"120000\") and type(value[\"bytes\"]) is int\n         and 0 <= value[\"bytes\"] <= MAX_FILE_BYTES\n         and type(value[\"blob\"]) is str and re.fullmatch(r\"[0-9a-f]{40}\", value[\"blob\"])\n         and type(value[\"sha256\"]) is str and re.fullmatch(r\"[0-9a-f]{64}\", value[\"sha256\"]),\n         \"CODEC_TRACKED_TUPLE_VALUE\")\n    return value\n\n\ndef _encode(binding):\n    need(type(binding) is dict and type(binding.get(\"source\")) is dict, \"CODEC_BINDING_DOMAIN\")\n    source = binding[\"source\"]\n    need(set(source) == SOURCE_KEYS, \"CODEC_SOURCE_DOMAIN\")\n    need(all(type(source[name]) is dict for name in MAPS), \"CODEC_COMPLETE_MAPS_REQUIRED\")\n    tracked, native, mathematical, modules = (source[name] for name in MAPS)\n    need(0 < len(tracked) <= MAX_FILES and 0 < len(native) <= MAX_NATIVE\n         and 0 < len(mathematical) <= MAX_NATIVE and 0 < len(modules) <= MAX_MODULES,\n         \"CODEC_COMPLETE_MAP_BOUNDS\")\n    names = sorted(tracked)\n    for name in names:\n        safe_path(name)\n        tuple_value(tracked[name])\n    directories = sorted({name.rsplit(\"/\", 1)[0] if \"/\" in name else \"\" for name in names})\n    directory_index = {name: i for i, name in enumerate(directories)}\n    name_index = {name: i for i, name in enumerate(names)}\n    rows = []\n    for name in names:\n        directory, leaf = name.rsplit(\"/\", 1) if \"/\" in name else (\"\", name)\n        value = tracked[name]\n        rows.append([directory_index[directory], leaf, value[\"mode\"], value[\"blob\"],\n                     value[\"bytes\"], value[\"sha256\"]])\n    need(all(name in tracked and value == tracked[name] for name, value in native.items()),\n         \"CODEC_NATIVE_IS_EXACT_TRACKED_SUBSET\")\n    need(all(name in native and value == native[name][\"blob\"] for name, value in mathematical.items()),\n         \"CODEC_MATH_IS_EXACT_NATIVE_SUBSET\")\n    module_indices = []\n    for module in sorted(modules):\n        need(type(module) is str and module.startswith(\"P196.\"), \"CODEC_MODULE_NAME\")\n        path = \"lean/\" + module.replace(\".\", \"/\") + \".lean\"\n        need(path in mathematical and modules[module] == tracked[path][\"sha256\"],\n             \"CODEC_MODULE_IS_EXACT_SOURCE\")\n        module_indices.append(name_index[path])\n    expanded = encoded(binding)\n    need(len(expanded) <= MAX_EXPANDED, \"CODEC_EXPANDED_BOUND\")\n    value = {\n        \"schema\": SCHEMA,\n        \"binding_metadata\": {k: v for k, v in binding.items() if k != \"source\"},\n        \"source_metadata\": {k: v for k, v in source.items() if k not in MAPS},\n        \"directories\": directories, \"tracked_rows\": rows,\n        \"native_indices\": [name_index[name] for name in sorted(native)],\n        \"mathematical_indices\": [name_index[name] for name in sorted(mathematical)],\n        \"module_indices\": module_indices, \"expanded_identity\": identity(expanded),\n    }\n    raw = encoded(value)\n    need(len(raw) <= MAX_WIRE, \"CODEC_WIRE_BOUND\")\n    return raw\n\n\ndef encode(binding):\n    raw = _encode(binding)\n    need(decode(raw) == binding, \"CODEC_COMPLETE_ROUNDTRIP\")\n    return raw\n\n\ndef decode(raw):\n    need(type(raw) is bytes and 0 < len(raw) <= MAX_WIRE, \"CODEC_WIRE_BOUND\")\n    wire = parse(raw)\n    need(type(wire) is dict and set(wire) == WIRE_KEYS and wire[\"schema\"] == SCHEMA,\n         \"CODEC_WIRE_DOMAIN\")\n    need(type(wire[\"binding_metadata\"]) is dict and \"source\" not in wire[\"binding_metadata\"]\n         and type(wire[\"source_metadata\"]) is dict\n         and set(wire[\"source_metadata\"]) == SOURCE_KEYS - set(MAPS), \"CODEC_METADATA_DOMAIN\")\n    directories, rows = wire[\"directories\"], wire[\"tracked_rows\"]\n    need(type(directories) is list and 0 < len(directories) <= MAX_FILES\n         and all(type(d) is str for d in directories)\n         and directories == sorted(set(directories)), \"CODEC_DIRECTORY_DOMAIN\")\n    for directory in directories:\n        safe_path(directory, True)\n    need(type(rows) is list and 0 < len(rows) <= MAX_FILES, \"CODEC_TRACKED_ROW_DOMAIN\")\n    tracked, names, used_directories = {}, [], set()\n    for row in rows:\n        need(type(row) is list and len(row) == 6 and type(row[0]) is int\n             and 0 <= row[0] < len(directories) and type(row[1]) is str\n             and row[1] and \"/\" not in row[1], \"CODEC_TRACKED_ROW\")\n        directory = directories[row[0]]\n        name = directory + \"/\" + row[1] if directory else row[1]\n        safe_path(name)\n        need(name not in tracked, \"CODEC_DUPLICATE_PATH\")\n        value = tuple_value({\"mode\": row[2], \"blob\": row[3], \"bytes\": row[4], \"sha256\": row[5]})\n        tracked[name] = value\n        names.append(name)\n        used_directories.add(row[0])\n    need(names == sorted(names) and used_directories == set(range(len(directories))),\n         \"CODEC_CANONICAL_PATH_DOMAIN\")\n\n    def indices(field, maximum, sorted_names=True):\n        values = wire[field]\n        need(type(values) is list and 0 < len(values) <= maximum\n             and all(type(i) is int and 0 <= i < len(names) for i in values)\n             and len(values) == len(set(values)), \"CODEC_INDEX_DOMAIN_\" + field)\n        if sorted_names:\n            need(values == sorted(values), \"CODEC_INDEX_ORDER_\" + field)\n        return values\n\n    native_i = indices(\"native_indices\", MAX_NATIVE)\n    math_i = indices(\"mathematical_indices\", MAX_NATIVE)\n    module_i = indices(\"module_indices\", MAX_MODULES, False)\n    need(set(math_i) <= set(native_i) and set(module_i) <= set(math_i), \"CODEC_SELECTED_SUBSETS\")\n    modules = {}\n    for i in module_i:\n        path = names[i]\n        need(path.startswith(\"lean/P196/\") and path.endswith(\".lean\"), \"CODEC_MODULE_PATH\")\n        module = path[5:-5].replace(\"/\", \".\")\n        need(module not in modules, \"CODEC_DUPLICATE_MODULE\")\n        modules[module] = tracked[path][\"sha256\"]\n    need(list(modules) == sorted(modules), \"CODEC_MODULE_ORDER\")\n    source = dict(wire[\"source_metadata\"])\n    source.update(tracked_inventory=tracked,\n                  native_inputs={names[i]: dict(tracked[names[i]]) for i in native_i},\n                  mathematical_inputs={names[i]: tracked[names[i]][\"blob\"] for i in math_i},\n                  source_modules_sha256=modules)\n    binding = dict(wire[\"binding_metadata\"])\n    binding[\"source\"] = source\n    expanded = encoded(binding)\n    need(len(expanded) <= MAX_EXPANDED and identity(expanded) == wire[\"expanded_identity\"],\n         \"CODEC_COMPLETE_EXPANDED_IDENTITY\")\n    need(_encode(binding) == raw, \"CODEC_EXACT_CANONICAL_WIRE\")\n    return binding\n"
+CURRENT_FULL_CODEC_PIN = {"bytes":8873,"sha256":"5fa67ae1863f19fa9d49ac75af9bd46f58e6a520d235689d6de29da4e85fdf4e","git_blob":"9ec7a97caf91c9cd606d9f635597aba9372e5db2"}
+CURRENT_FULL_EXPECTED_COUNTS = {"native_inputs":8185,"mathematical_inputs":8181,"registry_fragments":685,"active_modules":7492,"registered_projects":685,"registered_endpoints":13362}
+CURRENT_FULL_POLICY = {"schema_version":1,"policy_id":"lean419-j1-stack65536-asyncfalse-warningerror-v1","compiler_argv_prefix":["-j1","-s65536","-DElab.async=false","-DwarningAsError=true"],"checker_argv_prefix":[],"competing_thread_options":"rejected-before-native","runtime_preparer_sha256":"0868f3219c216da01360ea8836208ead5ac986c441d016e96983e1831f7eeacb","wrapper_template_sha256":"08454aab36bac8edca53237c2445413ca06c93b008578b5501f85e46f7fae445"}
+CURRENT_FULL_METHODS_40 = ["__main__.CompilerPolicyBoundaryTests.test_a_missing_bound_module_cannot_lower_the_population","__main__.CompilerPolicyBoundaryTests.test_absent_and_empty_project_cache_are_admitted","__main__.CompilerPolicyBoundaryTests.test_argument_guard_preserves_nonthread_values_and_option_terminator","__main__.CompilerPolicyBoundaryTests.test_argument_guard_rejects_bundled_short_and_abbreviated_long_threads","__main__.CompilerPolicyBoundaryTests.test_boolean_or_unbounded_source_count_is_rejected","__main__.CompilerPolicyBoundaryTests.test_cache_symlink_is_rejected","__main__.CompilerPolicyBoundaryTests.test_checker_recipe_remains_original_and_has_no_thread_option","__main__.CompilerPolicyBoundaryTests.test_competing_thread_option_guard_precedes_native_exec","__main__.CompilerPolicyBoundaryTests.test_compiler_inserts_only_fixed_j1_and_preserves_limits","__main__.CompilerPolicyBoundaryTests.test_complete_native_build_stream_retention_and_fail_closed_bound","__main__.CompilerPolicyBoundaryTests.test_complete_synthetic_source_contract_is_accepted","__main__.CompilerPolicyBoundaryTests.test_duplicate_and_nonfinite_json_are_rejected","__main__.CompilerPolicyBoundaryTests.test_each_existing_cache_kind_rejects_without_deletion","__main__.CompilerPolicyBoundaryTests.test_fresh_binding_has_policy_and_no_previous_ledger","__main__.CompilerPolicyBoundaryTests.test_fresh_start_accepts_exact_new_policy_binding","__main__.CompilerPolicyBoundaryTests.test_fresh_start_rejects_any_preexisting_ledger_or_marker","__main__.CompilerPolicyBoundaryTests.test_fresh_start_rejects_prior_binding_or_quarantine","__main__.CompilerPolicyBoundaryTests.test_full_replay_requirement_uses_complete_bound_population","__main__.CompilerPolicyBoundaryTests.test_incomplete_duplicate_forbidden_or_warning_literal_output_rejects","__main__.CompilerPolicyBoundaryTests.test_literal_axiom_parser_requires_the_complete_endpoint_domain","__main__.CompilerPolicyBoundaryTests.test_missing_root_authorization_stops_before_native_or_file_read","__main__.CompilerPolicyBoundaryTests.test_old_replay_bytes_are_preserved_before_quarantine","__main__.CompilerPolicyBoundaryTests.test_old_replay_credit_and_partial_coverage_are_rejected","__main__.CompilerPolicyBoundaryTests.test_policy_binds_complete_preparer_and_compiler_recipe","__main__.CompilerPolicyBoundaryTests.test_progress_authority_cannot_be_inferred_from_an_empty_or_fresh_grant","__main__.CompilerPolicyBoundaryTests.test_progress_census_file_and_byte_bounds_are_enforced","__main__.CompilerPolicyBoundaryTests.test_progress_census_rejects_symlinks_and_untransported_root_entries","__main__.CompilerPolicyBoundaryTests.test_progress_compact_preflight_does_not_embed_large_original_marker","__main__.CompilerPolicyBoundaryTests.test_progress_complete_file_mode_and_directory_changes_reject","__main__.CompilerPolicyBoundaryTests.test_progress_contract_preserves_complete_fresh_replay_and_exact_donor","__main__.CompilerPolicyBoundaryTests.test_progress_metadata_selector_is_exact_and_read_only","__main__.CompilerPolicyBoundaryTests.test_progress_relation_rejects_changed_source_runtime_or_unchanged_control","__main__.CompilerPolicyBoundaryTests.test_progress_retention_failure_precedes_any_metadata_removal","__main__.CompilerPolicyBoundaryTests.test_progress_runtime_preflight_requires_build_only_and_retained_originals","__main__.CompilerPolicyBoundaryTests.test_progress_runtime_rejects_reintroduced_marker_binding_or_ledger","__main__.CompilerPolicyBoundaryTests.test_progress_stage_preserves_all_original_metadata_before_retirement","__main__.CompilerPolicyBoundaryTests.test_progress_stage_without_old_ledger_retains_exact_absence","__main__.CompilerPolicyBoundaryTests.test_progress_then_unchanged_runtime_starts_genuinely_fresh_replay","__main__.CompilerPolicyBoundaryTests.test_progress_wrong_marker_is_retained_but_cannot_retire_metadata","__main__.CompilerPolicyBoundaryTests.test_unbound_candidate_and_changed_fingerprint_are_rejected"]
+CURRENT_FULL_METHODS_20 = ["__main__.CurrentFullCases.test_01_complete_codec_roundtrip_owned_and_current_native_data","__main__.CurrentFullCases.test_02_duplicate_nonfinite_and_noncanonical_json_reject","__main__.CurrentFullCases.test_03_unsafe_paths_rows_and_duplicate_indices_reject","__main__.CurrentFullCases.test_04_complete_tuple_modes_hashes_and_identity_reject","__main__.CurrentFullCases.test_05_sorted_complete_domains_and_metadata_are_required","__main__.CurrentFullCases.test_06_wire_expanded_file_and_index_bounds_are_real","__main__.CurrentFullCases.test_07_current_native_inputs_and_all_7492_identities_are_exact","__main__.CurrentFullCases.test_08_complete_controls_are_authenticated_before_codec_execution","__main__.CurrentFullCases.test_09_fixed_policy_rejects_competing_options_without_native_exec","__main__.CurrentFullCases.test_10_fresh_mode_refuses_all_inherited_acceptance","__main__.CurrentFullCases.test_11_archive_only_equivalence_does_not_weaken_whole_tree_guard","__main__.CurrentFullCases.test_12_concrete_renderer_requires_full_current_binding_and_run_fit","__main__.CurrentFullCases.test_13_strong_contract_needs_exact_complete_current_donor_DATA","__main__.CurrentFullCases.test_14_strong_donor_rejects_weaker_policy_and_inherited_acceptance","__main__.CurrentFullCases.test_15_strong_relation_is_whole_source_runtime_and_fifteen_controls","__main__.CurrentFullCases.test_16_strong_binding_constructor_has_exact_complete_codec_inverse","__main__.CurrentFullCases.test_17_strong_reader_joins_all53_members_original_phases_and_DATA","__main__.CurrentFullCases.test_18_strong_cache_metadata_target_is_exact_with_no_fallback","__main__.CurrentFullCases.test_19_strong_authority_remains_distinct_from_a_fresh_or_changed_grant","__main__.CurrentFullCases.test_20_strong_workflow_preserves_native_limits_and_refuses_late_preparation"]
+CURRENT_FULL_METHODS_32 = ["test01_complete_private_roundtrip","test02_exact_eight_mib_part_boundary","test03_corrupt_part_is_rejected","test04_missing_part_is_rejected","test05_extra_file_is_rejected","test06_truncated_single_gzip_is_rejected","test07_concatenated_empty_member_is_rejected","test08_crc_corruption_with_rebound_part_is_rejected","test09_duplicate_json_key_is_rejected","test10_path_traversal_is_rejected","test11_symlink_source_is_rejected","test12_symlink_directory_is_rejected","test13_changed_source_is_rejected","test14_changed_source_mode_is_rejected","test15_wrong_root_data_pin_is_rejected","test16_wrong_root_data_producer_is_rejected","test17_wrong_runtime_data_is_rejected","test18_missing_root_source_adoption_is_rejected","test19_omitted_census_file_is_rejected","test20_missing_marker_is_rejected","test21_changed_control_member_is_rejected","test22_changed_binding_member_is_rejected","test23_weaker_compiler_policy_is_rejected","test24_native_acceptance_claim_is_rejected","test25_compressed_overflow_is_rejected","test26_file_directory_collision_is_rejected","test27_empty_directories_and_modes_survive","test28_existing_restore_destination_is_rejected","test29_candidate_workspace_restore_is_rejected","test30_wrong_marker_provenance_is_rejected","test31_successful_phase_still_grants_no_native_credit","test32_cache_hit_environment_does_not_replace_typed_data"]
+CURRENT_B6_BINDING = {"bytes":12045248,"sha256":"8d2c18041aaba486db6a150d19e9e6a7a0690e4d6c02a247fb1f9e325ad7bd14","git_blob":"8914e8527035563a567a707130de8f618d44abe1"}
+CURRENT_B6_CANDIDATE = {"commit":"b283d2db20630113f53ca5f8ceff7d8212218480","tree":"4efae2793ddcbb93993fda3933a239dbdb728546"}
+CURRENT_B6_CONTROL_FILES = {"binding_codec.py":{"bytes":8873,"sha256":"5fa67ae1863f19fa9d49ac75af9bd46f58e6a520d235689d6de29da4e85fdf4e"},"cache_metadata_preflight.py":{"bytes":11120,"sha256":"4a097c0e9345935619902ea78010ae87e6a4ef96f8b0573db945b578d16f1fa3"},"compilation_progress.py":{"bytes":68276,"sha256":"818f4451386fe938d78c23f837c9bdc8dc51cbc690974f96f7ed596238bba1c2"},"compiler_policy_transition.py":{"bytes":29692,"sha256":"407488d7b605ff00f62bc6b88ae59c71010eb16caca1966d1214ed9e40f30c19"},"final_full_gate.py":{"bytes":37038,"sha256":"1f05ea81e3e69db18fbaedcb04e5806a5450895f1c8035217ba52ff3edac3686"},"literal_audit_validation.py":{"bytes":20821,"sha256":"e4df806a36be608319c2a5478768d52f0c92c899a6f227db4c1f16f17809173e"},"native_domain.json":{"bytes":1894450,"sha256":"4aff5f0292a8dc33ea6711d51e8f307865365d1a8df73a4a47bea857e96016e4"},"prepare_runtime.py":{"bytes":24753,"sha256":"0868f3219c216da01360ea8836208ead5ac986c441d016e96983e1831f7eeacb"},"report_validation.py":{"bytes":31541,"sha256":"d6aab9cb12b1e9bc93b9b1744b7eac5ada3c5b4cf0c91b30d3d4dda26b83c780"},"run_phase.py":{"bytes":15750,"sha256":"87f90ad3fa09aa6d90e3b57fa0aa1e10e6a5b61d9e4386c0ae96eb83f1c3ce98"},"test_compiler_policy_transition.py":{"bytes":81363,"sha256":"1d50235be704902d9b9f8f3d183e2865fb5a967eb22276f07bcbf25456047bb7"},"test_current_full.py":{"bytes":46982,"sha256":"a3529ab0ffc48581ab30e9a81d94057e3cdf8c08f2a55456b6f262ed44d93250"},"vendor/check_composed_evidence.py":{"bytes":178720,"sha256":"ff04626770086766d1b6a38e9ee80f216851fbaa3654e4f06564e3b71ba184f2"},"vendor/registry_fragments.py":{"bytes":3107,"sha256":"16f39660d35ed46cf2e6c6fa07bb6038696cf017b7e1e02ef88195987bee6790"},"workflow.yml.in":{"bytes":39183,"sha256":"e19f23338b58d9d2c6420e944cf6a4fd8cd57b8c3ede649d8f5f006e320f0b6b"}}
+
+def _current_need(value, code):
+    if not value:
+        raise ValueError(code)
+
+def _current_pin(raw):
+    _current_need(type(raw) is bytes, "CURRENT_BYTES_REQUIRED")
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+def current_full_codec():
+    raw = CURRENT_FULL_CODEC_SOURCE.encode("utf-8")
+    _current_need(_current_pin(raw) == CURRENT_FULL_CODEC_PIN, "CURRENT_LITERAL_CODEC_IDENTITY")
+    namespace = {"__name__": "p196_reviewed_current_full_codec"}
+    exec(compile(raw, "<literal-reviewed-current-full-binding-codec>", "exec"), namespace)
+    return namespace
+
+def decode_current_full_binding(raw):
+    codec = current_full_codec()
+    _current_need(type(raw) is bytes and 0 < len(raw) <= codec["MAX_WIRE"],
+                  "CURRENT_COMPLETE_BINDING_WIRE_BOUND")
+    expanded = codec["decode"](raw)
+    # The cache/source authorization continues to identify raw, not this expansion.
+    _current_need(codec["encode"](expanded) == raw, "CURRENT_COMPLETE_BINDING_WIRE_ROUNDTRIP")
+    return expanded
+
+def current_full_context(ci, context, selected):
+    fields = {"schema", "executor", "main_event", "main_before", "detached_controller",
+              "root_source_approval", "root_input_approval", "ownership_receipt"}
+    _current_need(type(selected) is dict and set(selected) == fields
+                  and selected["schema"] == "p196.current-full-consumer.actual-context.v1"
+                  and selected["executor"] == "879", "CURRENT_FULL_CONTEXT_FIELDS")
+    for role in ("main_event", "main_before", "detached_controller"):
+        value = selected[role]
+        _current_need(type(value) is dict and set(value) == {"commit", "tree"}
+                      and all(type(value[k]) is str and re.fullmatch(r"[0-9a-f]{40}", value[k])
+                              for k in ("commit", "tree")), "CURRENT_FULL_CONTEXT_UNBOUND_" + role)
+    for role in ("root_source_approval", "root_input_approval", "ownership_receipt"):
+        value = selected[role]
+        _current_need(type(value) is dict and set(value) == {"bytes", "sha256", "git_blob"}
+                      and type(value["bytes"]) is int and value["bytes"] > 0
+                      and type(value["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", value["sha256"])
+                      and type(value["git_blob"]) is str and re.fullmatch(r"[0-9a-f]{40}", value["git_blob"]),
+                      "CURRENT_FULL_CONTEXT_REVIEW_PIN_" + role)
+    event, detached, before = (selected[k] for k in ("main_event", "detached_controller", "main_before"))
+    _current_need(event["commit"] != detached["commit"] and event["commit"] != before["commit"]
+                  and ci.get("controller_commit") == event["commit"]
+                  and ci.get("controller_tree") == event["tree"],
+                  "CURRENT_MAIN_EVENT_AND_DETACHED_CONTROL_DISTINCT")
+    _current_need(context.get("GITHUB_EVENT_NAME") == "push"
+                  and context.get("GITHUB_REPOSITORY") == "taco-jpg/p196-algorithm"
+                  and context.get("GITHUB_SHA") == event["commit"]
+                  and context.get("P196_CONTROL_COMMIT") == detached["commit"]
+                  and context.get("P196_CONTROL_TREE") == detached["tree"]
+                  and context.get("P196_MAIN_BEFORE_COMMIT") == before["commit"]
+                  and context.get("P196_MAIN_BEFORE_TREE") == before["tree"],
+                  "CURRENT_MAIN_AND_DETACHED_CONTEXT_JOIN")
+    return selected
+
+def current_b6_source_binding(binding, raw):
+    _current_need(_current_pin(raw) == CURRENT_B6_BINDING,
+                  "CURRENT_EXACT_FRESH_B6_WHOLE_BINDING")
+    _current_need(binding.get("candidate_commit") == CURRENT_B6_CANDIDATE["commit"]
+                  and binding.get("candidate_tree") == CURRENT_B6_CANDIDATE["tree"]
+                  and binding.get("control_files") == CURRENT_B6_CONTROL_FILES,
+                  "CURRENT_EXACT_FRESH_B6_CANDIDATE_AND_FIFTEEN_CONTROLS")
+    return binding
+
+def current_full_owned_cases(actual, context):
+    codec = current_full_codec()
+    parse_current = codec["parse"]
+    specifications = (
+        ("compiler-policy-tests", "p196.compiler-policy.synthetic-tests.v1", CURRENT_FULL_METHODS_40, 45),
+        ("current-full-tests", "p196.full-fresh.current-owned-tests.v1", CURRENT_FULL_METHODS_20, 45),
+        ("durable-progress-tests", "p196.durable-strong-build-progress.owned-tests.v1",
+         CURRENT_FULL_METHODS_32, 100),
+    )
+    accepted = []
+    for name, schema, methods, seconds in specifications:
+        report = parse_current(actual[name + ".json"])
+        if name == "durable-progress-tests":
+            cases = report.get("cases")
+            _current_need(report.get("schema") == schema and report.get("status") == "PASS"
+                          and type(report.get("expected")) is int
+                          and type(report.get("run")) is int and type(report.get("failed")) is int
+                          and report["expected"] == report["run"] == len(methods) == 32
+                          and report["failed"] == 0 and report.get("exact_case_domain") is True
+                          and type(cases) is list and len(cases) == len(methods)
+                          and all(type(row) is dict and set(row) == {"name", "status"}
+                                  and row["status"] == "PASS" for row in cases)
+                          and [row["name"] for row in cases] == methods
+                          and type(report.get("network_requests")) is int
+                          and type(report.get("original_artifact_requests")) is int
+                          and report["network_requests"] == report["original_artifact_requests"] == 0
+                          and report.get("native_execution") is False
+                          and report.get("native_acceptance") is False,
+                          "CURRENT_EXACT_32_DURABLE_TRANSPORT_CASES")
+        else:
+            _current_need(report.get("schema") == schema and report.get("synthetic_only") is True
+                          and report.get("status") == "passed"
+                          and type(report.get("expected_count")) is int
+                          and type(report.get("actual_count")) is int
+                          and report["expected_count"] == report["actual_count"] == len(methods)
+                          and report.get("selected_tests") == methods
+                          and all(report.get(k) == [] for k in
+                                  ("failures", "errors", "skips", "expected_failures", "unexpected_successes"))
+                          and report.get("network_calls") == report.get("native_invocations") == 0
+                          and report.get("native_acceptance") is False,
+                          "CURRENT_ALL_92_EXACT_OWNED_CASES_" + name)
+            if name == "compiler-policy-tests":
+                _current_need(report.get("production_approval") is False, "CURRENT_TESTS_NOT_AUTHORITY")
+            else:
+                _current_need(report.get("actual_authority") is None
+                              and report.get("current_candidate_inventory") == "not supplied by synthetic fixtures",
+                              "CURRENT_TESTS_NOT_CURRENT_INVENTORY")
+        phase_name = name + "-phase"
+        phase = parse_current(actual[phase_name + ".json"])
+        log_pin = _current_pin(actual[phase_name + ".log"])
+        log = phase.get("log", {})
+        _current_need(phase.get("schema_version") == 1
+                      and phase.get("phase") == phase_name and phase.get("status") == "passed"
+                      and type(phase.get("returncode")) is int and phase["returncode"] == 0
+                      and type(phase.get("runner_exit_code")) is int and phase["runner_exit_code"] == 0
+                      and phase.get("timeout_seconds") == seconds and phase.get("argv_exact") is True
+                      and phase.get("run") == context and phase.get("interruption_signal") is None
+                      and not phase.get("evidence_finalization_errors")
+                      and not phase.get("terminated_remaining_descendants")
+                      and log.get("path") == phase_name + ".log"
+                      and log.get("finalization") == "completed" and log.get("file_fsync_succeeded") is True
+                      and log.get("bytes") == log.get("stream_bytes") == log_pin["bytes"]
+                      and log.get("sha256") == log.get("stream_sha256") == log_pin["sha256"],
+                      "CURRENT_OWNED_CASE_COMPLETE_PHASE_" + name)
+        accepted.append({"name": name, "tests": len(methods), "report": _current_pin(actual[name + ".json"]),
+                         "phase": _current_pin(actual[phase_name + ".json"]), "log": log_pin})
+    _current_need(sum(row["tests"] for row in accepted) == 92, "CURRENT_92_CASE_TOTAL")
+    return accepted
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def deadline():
+    require(time.monotonic() - START < 480, "Materialization deadline reached")
+
+
+def literal_write(path, raw, mode=0o600):
+    require(path.parent.resolve() == path.parent, "Redirected output parent")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+    os.fchmod(fd, mode)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+    require(T.read(path, max(len(raw), 1)) == raw, "Literal output readback differs")
+    return {"path": str(path), **T.pin(raw)}
+
+
+def document(name, value):
+    return literal_write(DESTINATION / name, T.encoded(value))
+
+
+def source_module():
+    global T
+    source = Path(__file__).absolute().parent
+    helper = source / "preserve_outputs.py"
+    require(source.resolve() == source and not helper.is_symlink(), "Redirected source")
+    before = helper.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_uid == os.getuid()
+            and before.st_size <= 1024 * 1024, "Invalid custody helper")
+    with os.fdopen(os.open(helper, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+        raw = stream.read(1024 * 1024 + 1)
+        after = os.fstat(stream.fileno())
+    fields = lambda st: (st.st_dev, st.st_ino, st.st_mode, st.st_uid, st.st_gid,
+                         st.st_nlink, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+    require(fields(before) == fields(after) == fields(helper.lstat())
+            and hashlib.sha256(raw).hexdigest() == TRANSPORT_SHA256,
+            "Complete custody helper identity differs")
+    ast.parse(raw, filename=str(helper))
+    T = types.ModuleType("p196_native_hosted_custody")
+    T.__file__ = str(helper)
+    exec(compile(raw, str(helper), "exec"), T.__dict__)
+    return T.real(source, directory=True)
+
+
+def authority(binding):
+    expires = datetime.datetime.fromisoformat(binding["expires_at"].replace("Z", "+00:00"))
+    require(expires.tzinfo is not None and expires > datetime.datetime.now(datetime.timezone.utc),
+            "Actual current Root authority is absent or expired")
+
+
+def descriptor(value):
+    require(isinstance(value, dict) and type(value.get("bytes")) is int
+            and 0 <= value["bytes"] <= 256 * 1024 * 1024
+            and isinstance(value.get("sha256"), str)
+            and re.fullmatch(r"[0-9a-f]{64}", value["sha256"])
+            and isinstance(value.get("git_blob"), str)
+            and re.fullmatch(r"[0-9a-f]{40}", value["git_blob"]),
+            "Complete immutable byte identity required")
+    return T.triple(value)
+
+
+def parts_for(entry, controller):
+    descriptor(entry["identity"])
+    parts = entry["parts"]
+    require(isinstance(parts, list) and 1 <= len(parts) <= 128,
+            "Bounded ordered immutable parts required")
+    require(sum(descriptor(part)["bytes"] for part in parts) == entry["identity"]["bytes"],
+            "Ordered part sizes differ from complete input")
+    for part in parts:
+        deadline()
+        require(part["bytes"] <= MAX_PART, "One immutable part exceeds 4 MiB")
+        raw = T.read(controller / "objects" / part["git_blob"], MAX_PART)
+        require(T.pin(raw) == T.triple(part), "Actual controller object part differs")
+        yield raw
+
+
+def preview(entry, controller):
+    require(entry["identity"]["bytes"] <= 1024 * 1024, "Native request exceeds 1 MiB")
+    raw = b"".join(parts_for(entry, controller))
+    require(T.pin(raw) == T.triple(entry["identity"]), "Complete native request differs")
+    return raw
+
+
+def materialize(entry, controller, path):
+    expected = descriptor(entry["identity"])
+    sha = hashlib.sha256()
+    gh = hashlib.sha1(b"blob " + str(expected["bytes"]).encode() + b"\0")
+    count = 0
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        for raw in parts_for(entry, controller):
+            stream.write(raw); sha.update(raw); gh.update(raw); count += len(raw)
+        stream.flush(); os.fsync(stream.fileno())
+    observed = {"bytes": count, "sha256": sha.hexdigest(), "git_blob": gh.hexdigest()}
+    require(observed == expected, "Complete materialized input differs")
+    before = path.lstat()
+    sha, gh, count = hashlib.sha256(), hashlib.sha1(b"blob " + str(count).encode() + b"\0"), 0
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+        require(T.stamp(os.fstat(stream.fileno())) == T.stamp(before), "Input readback opened changed")
+        while True:
+            deadline()
+            block = stream.read(1024 * 1024)
+            if not block:
+                break
+            sha.update(block); gh.update(block); count += len(block)
+        require(T.stamp(os.fstat(stream.fileno())) == T.stamp(before), "Input readback changed")
+    require(T.stamp(path.lstat()) == T.stamp(before)
+            and {"bytes": count, "sha256": sha.hexdigest(), "git_blob": gh.hexdigest()} == expected,
+            "Complete independent materialization readback differs")
+    return {"role": entry["role"], "path": str(path), **expected,
+            "filesystem_mode": 0o600, "ordered_parts": entry["parts"]}
+
+def extension_roles(extension):
+    require(isinstance(extension, dict)
+            and extension.get("producer_manifest") == THREE_PRODUCER_MANIFEST
+            and T.triple(extension["producer_contract"]) == THREE_OUTPUT_CONTRACT
+            and T.triple(extension["target_manifest"]) == THREE_TARGET_MANIFEST
+            and T.triple(extension["selection"]) == THREE_SELECTION
+            and {"commit": extension["source_commit"], "tree": extension["source_tree"]}
+                == THREE_CANDIDATE,
+            "Exact separately reviewed extension source/target contract required")
+    ci = extension["ci"]
+    require(type(extension["run_id"]) is int and extension["run_id"] > 0
+            and extension["attempt"] == 1 and ci["run_id"] == extension["run_id"]
+            and ci["attempt"] == 1 and ci["mode"] == "changed"
+            and ci["conclusion"] == ci["job_conclusion"] == "success"
+            and type(ci["job_id"]) is int and ci["job_id"] > 0
+            and all(isinstance(ci[key], str) and re.fullmatch(r"[0-9a-f]{40}", ci[key])
+                    for key in ("controller_commit", "controller_tree")),
+            "Completed successful original extension provider binding is absent")
+    originals = extension["original_evidence"]
+    required = set(THREE_ARTIFACT_ROLES) | {
+        "provider-run", "provider-job", "original-zip", "member-manifest"}
+    required |= {"controller/" + name for name in THREE_CONTROLLER_ROLES}
+    require(isinstance(originals, dict) and required <= set(originals),
+            "Complete fixed original extension roles are required")
+    logs = set(originals) - required
+    require(0 < len(logs) <= 64 and logs == {
+        "runtime/runtime-command-" + format(i, "03d") + ".log"
+        for i in range(1, len(logs) + 1)},
+        "Only the complete bounded original runtime command-log sequence is allowed")
+    require(sum(descriptor(value)["bytes"] for value in originals.values())
+            <= 256 * 1024 * 1024, "Original extension custody exceeds its finite bound")
+    return originals
+
+
+def extension_acceptance(extension):
+    return {
+        "run_id": extension["run_id"], "source_commit": THREE_CANDIDATE["commit"],
+        "source_tree": THREE_CANDIDATE["tree"], "base": BASE_COMMIT,
+        "producer_manifest": THREE_PRODUCER_MANIFEST,
+        "producer_contract": THREE_OUTPUT_CONTRACT, "target_manifest": THREE_TARGET_MANIFEST,
+        "selection": THREE_SELECTION, "source_binding": T.triple(extension["source_binding"]),
+        "report": T.triple(extension["report"]), "ci": extension["ci"],
+        "original_evidence": {name: T.triple(value)
+                              for name, value in extension["original_evidence"].items()},
+        "independent_acceptance": T.triple(extension["independent_acceptance"]),
+        "native_evidence_accepted": True, "fresh_official_replays": 3,
+        "accepted_unchanged_replays": 0, "audited_projects": 3,
+        "audited_endpoints": 9, "literal_full_type_audits": 3,
+        "compiler_policy": COMPILER_POLICY, "full_baseline_acceptance_transferred": False}
+
+
+def role_descriptors(native, binding):
+    require(all(type(value) is str and re.fullmatch(r"[0-9a-f]{40}", value)
+                for value in (BASE_COMMIT, BASE_TREE))
+            and type(FULL_MODULES) is int and 0 < FULL_MODULES <= 8192,
+            "Final repaired FULL source/count literals remain unbound")
+    require(native.get("schema") == "p196.native-evidence-packaging.request.v1"
+            and set(native) == {"schema", "binding", "source_review", "input_review"},
+            "Exact native packaging request required")
+    b = native["binding"]
+    require(b["helper_source"] == HELPER
+            and b["action"] == "PACKAGE_ADMITTED_FRESH_CANONICAL_FULL"
+            and b["scope"] == "FRESH_ISOLATED_CANDIDATE_ONLY",
+            "Reviewed helper and finite action differ")
+    require(b["candidate_commit"] == binding["candidate"]["commit"]
+            and b["candidate_tree"] == binding["candidate"]["tree"]
+            and b["repository"] == binding["paths"]["repository"]
+            and b["output"] == binding["paths"]["output"]
+            and b["private_runtime_root"] == binding["paths"]["private_runtime_root"]
+            and b["authority"]["executor"] == binding["owner"]
+            and b["authority"]["fence"] == binding["fence"]
+            and b["authority"]["expires_at"] == binding["expires_at"],
+            "Hosted/native candidate, paths or current authority differ")
+    full = b["full"]
+    require(full["source_commit"] == BASE_COMMIT and full["source_tree"] == BASE_TREE
+            and full["producer_manifest"] == FULL_PRODUCER_MANIFEST
+            and full["producer_contract"] == FULL_PRODUCER_CONTRACT,
+            "Exact original complete-source full contract required")
+    ci = full["ci"]
+    require(type(full["run_id"]) is int and full["run_id"] > 0 and full["attempt"] == 1
+            and ci["run_id"] == full["run_id"] and ci["attempt"] == full["attempt"]
+            and ci["mode"] == "full"
+            and ci["conclusion"] == ci["job_conclusion"] == "success"
+            and type(ci["job_id"]) is int and ci["job_id"] > 0
+            and all(isinstance(ci[key], str) and re.fullmatch(r"[0-9a-f]{40}", ci[key])
+                    for key in ("controller_commit", "controller_tree")),
+            "Completed successful original full provider binding is absent")
+    require(set(full["original_evidence"]) == FULL_ORIGINAL_ROLES,
+            "Complete finite original full custody roles are required")
+    extension = b.get("extension")
+    require(extension is None, "Every current module belongs to the one fresh FULL; no historical extension credit")
+    extra_originals = None
+    result = {
+        "native-request": binding["native_request"],
+        "helper-source-review": native["source_review"],
+        "helper-input-review": native["input_review"],
+        "authority": b["authority"]["evidence"],
+        "full-report": full["report"], "full-source-binding": full["source_binding"],
+        "full-acceptance": full["independent_acceptance"],
+    }
+    aliases = {"native-request": "native-request.json",
+               "helper-source-review": "helper-source-review.json",
+               "helper-input-review": "helper-input-review.json", "authority": "authority.json",
+               "full-report": "full-report.json", "full-source-binding": "full-source-binding.json",
+               "full-acceptance": "full-acceptance.json"}
+    for number, role in enumerate(sorted(full["original_evidence"])):
+        name = "full-original-" + format(number, "02d")
+        result[name] = full["original_evidence"][role]
+        aliases[name] = name + ".bin"
+    require(len(result) == 63,
+            "Exact complete full materialization roles are required")
+    retained = b.get("retained_literal_audits")
+    require(isinstance(retained, dict) and set(retained) == {"mode", "records"}
+            and retained["mode"] == RETAINED_R3["mode"]
+            and isinstance(retained["records"], dict)
+            and set(retained["records"]) == set(RETAINED_R3["records"]),
+            "Exact separate retained R3 literal-audit inputs required")
+    for name, pin in sorted(RETAINED_R3["records"].items()):
+        require(T.triple(retained["records"][name]) == pin,
+                "A retained R3 literal-audit identity differs")
+        role = "retained-r3-" + name
+        result[role] = retained["records"][name]
+        aliases[role] = role
+    require(len(result) == 80,
+            "63 fresh FULL roles plus17 exact retained R3 roles are mandatory")
+    if extension is not None:
+        for field in ("selection", "source_binding", "producer_contract",
+                      "target_manifest", "independent_acceptance", "report"):
+            name = "extension-" + field
+            result[name] = extension[field]
+            aliases[name] = name + ".json"
+        for number, role in enumerate(sorted(extra_originals)):
+            name = "extension-original-" + format(number, "03d")
+            result[name] = extra_originals[role]
+            aliases[name] = name + ".bin"
+    require(len(result) <= MAX_MATERIALIZATION_ROLES,
+            "Finite exact complete original materialization bound exceeded")
+    for role, value in result.items():
+        descriptor(value)
+        require(value["path"] == str(Path(binding["paths"]["input_root"]) / aliases[role]),
+                "Only the exact admitted materialization aliases are allowed")
+    return result
+
+
+def admitted_inputs(native):
+    b = native["binding"]
+    source = T.parse(T.bound(native["source_review"]))
+    require(source.get("status") == "PASS"
+            and source.get("purpose") == "NATIVE_EVIDENCE_PACKAGING_SOURCE"
+            and source.get("reviewer_task") == "/root"
+            and source.get("binding") == {"helper_source": HELPER, "consumers": b["consumers"]},
+            "Actual independent helper SOURCE review differs")
+    review = T.parse(T.bound(native["input_review"]))
+    binding_sha = hashlib.sha256(json.dumps(b, sort_keys=True, separators=(",", ":"),
+                                           allow_nan=False).encode()).hexdigest()
+    full = b["full"]
+    preflight = T.parse(T.bound(full["original_evidence"]["cache-source-check.json"]))
+    original_context = T.parse(T.bound(full["original_evidence"]["source-before.json"]))["provider_context"]
+    current_full_context(full["ci"], original_context, CURRENT_FULL_CONTEXT)
+    runtime = T.parse(T.bound(full["original_evidence"]["runtime/runtime-preparation.json"]))
+    original_binding_raw = T.bound(full["source_binding"])
+    original_binding = current_b6_source_binding(decode_current_full_binding(original_binding_raw), original_binding_raw)
+    require(original_binding.get("compiler_policy_execution", {}).get("mode") == "fresh-project-cache"
+            and original_binding.get("candidate_commit") == BASE_COMMIT
+            and original_binding.get("candidate_tree") == BASE_TREE
+            and original_binding["source"]["counts"]["active_modules"] == FULL_MODULES
+            and preflight.get("action") == "fresh-empty-project-cache"
+            and preflight.get("previous_marker") is None and "compilation_progress" not in preflight
+            and preflight.get("policy_binding") == T.triple(full["source_binding"])
+            and runtime.get("compiler_policy_transition", {}).get("status") ==
+                "AUTHORIZED_FRESH_COMPILER_POLICY_RUNTIME_SETUP"
+            and runtime["compiler_policy_transition"].get("binding") == T.triple(full["source_binding"])
+            and runtime["replay_cache"].get("action") == "fresh-ledger-required"
+            and runtime["replay_cache"].get("previous_binding_matches") is False
+            and "ledger_before" not in runtime["replay_cache"]
+            and "retained_ledger" not in runtime["replay_cache"],
+            "Complete actual fresh empty-cache source/runtime admission is required")
+    accepted = {"run_id": full["run_id"], "source_commit": BASE_COMMIT,
+                "source_tree": BASE_TREE, "report": T.triple(full["report"]),
+                "source_binding": T.triple(full["source_binding"]), "ci": full["ci"],
+                "original_evidence": {key: T.triple(value)
+                                      for key, value in full["original_evidence"].items()},
+                "independent_acceptance": T.triple(full["independent_acceptance"]),
+                "native_evidence_accepted": True, "fresh_official_replays": FULL_MODULES,
+                "accepted_unchanged_replays": 0, "compiler_policy": COMPILER_POLICY}
+    require(review.get("status") == "PASS"
+            and review.get("purpose") == "NATIVE_EVIDENCE_PACKAGING_INPUT"
+            and review.get("reviewer_task") == "/root"
+            and review.get("binding_sha256") == binding_sha
+            and review.get("source_review") == T.triple(native["source_review"])
+            and review.get("admitted_full") == accepted,
+            "Actual independent complete-source full INPUT approval is absent or mismatched")
+    retained = review.get("admitted_retained_literal_audits")
+    require(isinstance(retained, dict) and retained.get("mode") == RETAINED_R3["mode"]
+            and retained.get("records") == RETAINED_R3["records"]
+            and retained.get("source_files") == RETAINED_R3["files"]
+            and retained.get("dependency_imports") == RETAINED_R3["dependency_imports"]
+            and retained.get("historical") == RETAINED_R3["historical"]
+            and retained.get("final_candidate") == {"commit": BASE_COMMIT, "tree": BASE_TREE}
+            and retained.get("final_full") == {
+                "run_id": full["run_id"], "source_binding": T.triple(full["source_binding"]),
+                "fresh_official_replays": FULL_MODULES, "accepted_unchanged_replays": 0}
+            and retained.get("new_native_executions") == 0
+            and retained.get("inherited_replay_credit") == 0
+            and retained.get("final_fresh_full_required") is True
+            and retained.get("historical_full_baseline_acceptance_transferred") is False,
+            "Root INPUT must separately bind unchanged R3 literal evidence with zero replay credit")
+    extension = b.get("extension")
+    require(extension is None, "Historical extension cannot contribute to a fresh complete FULL")
+    if extension is None:
+        require(review.get("admitted_extensions") == [],
+                "Unexpected later original evidence acceptance")
+    else:
+        originals = extension_roles(extension)
+        runtime = T.parse(T.bound(originals["runtime/runtime-preparation.json"]))
+        commands = runtime.get("commands")
+        require(isinstance(commands, list) and 0 < len(commands) <= 64,
+                "Original extension runtime command population differs")
+        expected_logs = {"runtime/runtime-command-" + format(i, "03d") + ".log"
+                         for i in range(1, len(commands) + 1)}
+        actual_logs = {name for name in originals if name.startswith("runtime/runtime-command-")}
+        require(actual_logs == expected_logs
+                and all(command.get("log") == "runtime-command-" + format(i, "03d") + ".log"
+                        and command.get("status") == "passed"
+                        and type(command.get("returncode")) is int and command["returncode"] == 0
+                        and command.get("log_bytes") == originals[
+                            "runtime/runtime-command-" + format(i, "03d") + ".log"]["bytes"]
+                        and command.get("log_sha256") == originals[
+                            "runtime/runtime-command-" + format(i, "03d") + ".log"]["sha256"]
+                        for i, command in enumerate(commands, 1)),
+                "Complete runtime command/log source correspondence differs")
+        require(review.get("admitted_extensions") == [extension_acceptance(extension)],
+                "Genuine separate exact extension INPUT approval is absent or mismatched")
+
+
+def github_outputs(binding):
+    target = Path(os.environ["GITHUB_OUTPUT"])
+    require(target.is_absolute() and T.real(target) == target, "Invalid output command file")
+    before = target.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_uid == os.getuid(),
+            "Unowned output command file")
+    values = {"candidate": binding["candidate"]["commit"],
+              "candidate_path": binding["candidate_checkout_path"],
+              "runtime_path": binding["paths"]["private_runtime_root"],
+              "operation_id": binding["operation_id"]}
+    for value in values.values():
+        require(isinstance(value, str) and "\n" not in value and "\r" not in value,
+                "Unsafe workflow output")
+    with os.fdopen(os.open(target, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW), "wb") as stream:
+        opened = os.fstat(stream.fileno())
+        require((opened.st_dev, opened.st_ino) == (before.st_dev, before.st_ino),
+                "Output command file was replaced")
+        stream.write("".join(key + "=" + value + "\n" for key, value in values.items()).encode())
+        stream.flush(); os.fsync(stream.fileno())
+
+def prepare(seed, seed_raw, binding, source, controller):
+    global DESTINATION
+    authority(binding)
+    for key in ("commit", "tree"):
+        require(isinstance(binding["candidate"][key], str)
+                and re.fullmatch(r"[0-9a-f]{40}", binding["candidate"][key]),
+                "Actual candidate identity is unbound")
+    require(type(binding["candidate"]["tracked_files"]) is int
+            and 0 < binding["candidate"]["tracked_files"] <= 131072,
+            "Actual complete candidate source count is unbound")
+    entries = binding["materialization"]
+    require(isinstance(entries, list) and len(FULL_ORIGINAL_ROLES) + 7 <= len(entries) <= MAX_MATERIALIZATION_ROLES
+            and len({entry["role"] for entry in entries}) == len(entries),
+            "Exact bounded complete original immutable input roles are required")
+    indexed = {entry["role"]: entry for entry in entries}
+    require("native-request" in indexed, "Native request input absent")
+    native_raw = preview(indexed["native-request"], controller)
+    require(T.pin(native_raw) == T.triple(binding["native_request"]), "Native request pin differs")
+    native = T.parse(native_raw)
+    expected = role_descriptors(native, binding)
+    require(set(indexed) == set(expected), "Materialization roles differ")
+    total = 0
+    for role, entry in indexed.items():
+        require(set(entry) == {"role", "destination", "identity", "parts"}
+                and entry["destination"] == expected[role]["path"]
+                and T.triple(entry["identity"]) == T.triple(expected[role]),
+                "Root-admitted input descriptor differs")
+        total += entry["identity"]["bytes"]
+    require(total <= MAX_INPUTS, "Finite total input size exceeded")
+    workspace = T.real(os.environ["GITHUB_WORKSPACE"], directory=True)
+    free = os.statvfs(workspace)
+    require(free.f_bavail * free.f_frsize >= total * 3 + 256 * 1024 * 1024,
+            "Insufficient space for complete materialization and custody")
+    private = Path(binding["paths"]["private_runtime_root"])
+    parent = private.parent
+    if not parent.exists():
+        parent.mkdir(mode=0o700)
+    T.real(parent, directory=True)
+    require(stat.S_IMODE(parent.stat().st_mode) == 0o700
+            and not private.exists() and not private.is_symlink(),
+            "A fresh private operation directory is required")
+    private.mkdir(mode=0o700)
+    for name in ("control", "inputs", "bootstrap"):
+        (private / name).mkdir(mode=0o700)
+    DESTINATION = private / "bootstrap"
+    literal_write(DESTINATION / "seed-original.json", seed_raw)
+    github_outputs(binding)
+    try:
+        manifest_raw = T.read(source / "source-manifest.json")
+        manifest = T.parse(manifest_raw)
+        for name, expected_source in manifest["files"].items():
+            deadline()
+            target = private / "control" / T.relative(name)
+            target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            body = T.read(source / name)
+            require(T.pin(body) == T.triple(expected_source), "Source member changed before copy")
+            literal_write(target, body, expected_source["filesystem_mode"])
+            if name.endswith(".py"):
+                ast.parse(body, filename=name)
+        literal_write(private / "control/source-manifest.json", manifest_raw, 0o644)
+        records = [materialize(entry, controller, Path(entry["destination"])) for entry in entries]
+        admitted_inputs(native)
+        authority(binding)
+        document("preparation-receipt.json", {
+            "schema": "p196.native-evidence-hosted.materialization.v1",
+            "status": "MATERIALIZED_EXACT_INPUTS_AND_AST_ONLY",
+            "seed": T.pin(seed_raw), "source_manifest": T.triple(binding["source_manifest"]),
+            "native_request": T.triple(binding["native_request"]), "inputs": records,
+            "candidate": binding["candidate"], "candidate_checkout_not_yet_performed": True,
+            "python": str(Path(sys.executable).resolve()), "native_invocations": 0,
+            "full_or_composed_acceptance_inferred": False})
+        return 0
+    except BaseException as error:
+        document("preparation-failure.json", {
+            "status": "MATERIALIZATION_FAILED_PRESERVE_ALL_PARTIAL_INPUTS",
+            "error_type": type(error).__name__, "error": str(error),
+            "native_invocations": 0, "no_automatic_retry_or_cleanup": True})
+        raise
+
+
+def main():
+    os.umask(0o077)
+    require(sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize,
+            "Use unoptimized isolated Python with -B")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("prepare", "run", "retain"))
+    parser.add_argument("--request", required=True)
+    parser.add_argument("--request-sha256", required=True)
+    args = parser.parse_args()
+    source = source_module()
+    controller = T.real(source.parent.parent, directory=True)
+    require(T.real(args.request) == source / "seed.json", "Only the reviewed controller seed is allowed")
+    seed_raw = T.read(args.request)
+    require(hashlib.sha256(seed_raw).hexdigest() == args.request_sha256, "Hosted seed changed")
+    seed = T.parse(seed_raw)
+    binding = T.validate_sources(seed, source, "bootstrap_native.py")
+    require(T.read(source / "workflow.yml.in") ==
+            T.read(controller / ".github/workflows/native-evidence-package301.yml"),
+            "Activated workflow differs from the reviewed complete workflow")
+    if args.mode == "prepare":
+        return prepare(seed, seed_raw, binding, source, controller)
+    private = T.real(binding["paths"]["private_runtime_root"], directory=True)
+    require(stat.S_IMODE(private.stat().st_mode) == 0o700, "Private operation mode differs")
+    require(T.read(private / "bootstrap/seed-original.json") == seed_raw, "Actual prepared seed differs")
+    if args.mode == "run":
+        authority(binding)
+        preparation = T.parse(T.read(private / "bootstrap/preparation-receipt.json"))
+        require(preparation["status"] == "MATERIALIZED_EXACT_INPUTS_AND_AST_ONLY"
+                and preparation["seed"] == T.pin(seed_raw), "Genuine preparation receipt required")
+        private_source = T.real(binding["paths"]["source_root"], directory=True)
+        T.validate_sources(seed, private_source, "run_native_evidence.py")
+        native_raw = T.bound(binding["native_request"])
+        native = T.parse(native_raw)
+        expected = role_descriptors(native, binding)
+        for value in expected.values():
+            path = Path(value["path"])
+            require(path.is_file() and not path.is_symlink(), "Materialized input absent")
+        admitted_inputs(native)
+        literal_write(private / "bootstrap/invocation-claim.json", T.encoded({
+            "schema": "p196.native-evidence-hosted.single-invocation.v1",
+            "seed": T.pin(seed_raw), "native_request": T.triple(binding["native_request"]),
+            "automatic_retry": False, "authority_owner": binding["owner"],
+            "authority_fence": binding["fence"]}))
+        program = private_source / "run_native_evidence.py"
+    else:
+        program = source / "preserve_outputs.py"
+    argv = [sys.executable, "-I", "-B", str(program), "--request",
+            str(T.real(args.request)), "--request-sha256", args.request_sha256]
+    os.execve(sys.executable, argv, os.environ.copy())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

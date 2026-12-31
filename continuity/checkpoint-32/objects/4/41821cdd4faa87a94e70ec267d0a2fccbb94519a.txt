@@ -1,0 +1,14 @@
+return async function parts(tools,H,role,raw){
+const list=[];let cursor=0;
+while(cursor<raw.length){
+ let end=Math.min(raw.length,cursor+600000);
+ const boundary=()=>{if(end<raw.length&&raw.charCodeAt(end-1)>=55296&&raw.charCodeAt(end-1)<=56319&&raw.charCodeAt(end)>=56320&&raw.charCodeAt(end)<=57343)end--;};
+ boundary();let part=raw.slice(cursor,end);while(H.utf8(part).length>650000){end=cursor+Math.floor((end-cursor)*0.9);boundary();part=raw.slice(cursor,end);}
+ const identity=H.pin(part),r=await tools.mcp__codex_apps__github_create_blob({repository_full_name:"taco-jpg/p196-algorithm",content:part,encoding:"utf-8"});
+ if(r.structuredContent?.sha!==identity.git_blob)throw Error("PART_HOST/"+role+"/"+list.length);
+ const read=await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:"taco-jpg/p196-algorithm",blob_sha:identity.git_blob});
+ if(read.structuredContent?.content!==part)throw Error("PART_READBACK/"+role+"/"+list.length);
+ list.push({index:list.length,role:role+"/part-"+String(list.length).padStart(4,"0"),utf16_start:cursor,utf16_end:end,identity});cursor=end;
+}
+return{identity:H.pin(raw),delivery:"external-utf8-parts",parts:list};
+};

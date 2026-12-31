@@ -1,0 +1,27 @@
+return function replay(H,T,sourceRaw,X){
+ const S=JSON.parse(sourceRaw),checks=[],ck=(id,p)=>{checks.push({id,pass:!!p});if(!p)throw Error(id);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),same=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ const cache=new Map(),Hc={...H,pin:s=>{if(!cache.has(s))cache.set(s,H.pin(s));return cache.get(s);}},R={},externalRoles=new Set(),roles=new Set();let whole=0,inline=0,multipart=0,wires=0,bytes=0;
+ ck("schema",S.schema==="p196.language240-to248-single-M-source.v1");
+ ck("fixed-base",S.source_base.commit==="37e4e34de62f8b32d16159bbdc22710bfca7c634"&&S.source_base.tree==="743ade8e08be6b562a3b16841f48d45781e0b03e");
+ ck("fixed-target",S.source_target.commit==="232b9865f45872197a657c7b323c6114442463f2"&&S.source_target.tree==="fe95f6662953ab873412c38326b3c1019fffe4c1"&&eq(S.ordered_parents,[S.source_base.commit]));
+ for(const[n,r]of S.records.entries()){
+  ck("unique-role/"+n,!roles.has(r.role)&&typeof r.role==="string");roles.add(r.role);let raw;
+  if(r.delivery==="inline-utf8"){raw=r.complete_utf8;inline++;}
+  else if(r.delivery==="external-whole"){externalRoles.add(r.role);raw=X[r.role];whole++;wires++;}
+  else{ck("parts-delivery/"+r.role,r.delivery==="external-utf8-parts"&&r.parts.length>0);let cursor=0;const pieces=[];for(const[k,p]of r.parts.entries()){ck("part-order/"+r.role+"/"+k,p.index===k&&p.utf16_start===cursor&&!externalRoles.has(p.role));externalRoles.add(p.role);const v=X[p.role];ck("whole-part/"+p.role,typeof v==="string"&&same(Hc.pin(v),p.identity)&&p.identity.bytes<=700000&&p.utf16_end===cursor+v.length);pieces.push(v);cursor=p.utf16_end;wires++;}raw=pieces.join("");multipart++;}
+  ck("complete-record/"+r.role,typeof raw==="string"&&same(Hc.pin(raw),r.identity));R[r.role]=raw;bytes+=r.identity.bytes;
+ }
+ ck("exact-record-count",roles.size===S.record_count&&S.record_count===S.records.length&&inline===S.inline_count&&whole===S.external_whole_count&&multipart===S.multipart_count&&wires===S.external_wire_count);
+ ck("exact-external-domain",eq([...externalRoles].sort(),Object.keys(X).sort()));
+ const pairBodies={};for(let n=0;n<8;n++)for(const k of["source","english"])pairBodies[k+"/"+String(n).padStart(2,"0")]=R[k+"/"+String(n).padStart(2,"0")];
+ const plan=new Function(R["plan-builder"])()(Hc,R["original-plan"],R.pairs,R.before,R.after,pairBodies,R["current-A-table"],R["prior-M-table"],R["prior-M-adoption"]);
+ ck("exact-plan",JSON.stringify(plan.plan,null,2)+"\n"===R.plan);ck("exact-plan-proof",JSON.stringify(plan.proof,null,2)+"\n"===R.proof&&plan.proof.conditions===368);
+ const actualInputs=Object.fromEntries(["actual","plan","plan-builder","proof","tree-builder","frontier","operation","forward","current-A-table"].map(k=>[k,R[k]]));
+ const actual=new Function(R["actual-check"])()(Hc,T,actualInputs);ck("exact-actual-proof",JSON.stringify(actual,null,2)+"\n"===R["actual-result"]&&actual.conditions===769&&actual.status==="PASS");
+ const tableInputs=Object.fromEntries(["plan","actual","actual-check","actual-result","forward","current-A-table","prior-M-table","prior-M-adoption","original-plan","before","after"].map(k=>[k,R[k]]));
+ const table=new Function(R["table-builder"])()(Hc,tableInputs);ck("exact-table",JSON.stringify(table.table,null,2)+"\n"===R.table);ck("exact-table-proof",JSON.stringify(table.proof,null,2)+"\n"===R["table-result"]&&table.proof.conditions===22);
+ const prior=JSON.parse(R["prior-M-adoption"]);ck("prior-adoption-pin",same(Hc.pin(R["prior-M-adoption"]),S.required_prior_metadata_adoption)&&prior.status==="ACCEPTED_PHYSICAL_METADATA_TRANSITION");
+ const AS=JSON.parse(R["current-A-SOURCE"]),AI=JSON.parse(R["current-A-INDEX"]);ck("current-A-source-index",same(Hc.pin(R["current-A-SOURCE"]),AI.source)&&eq(AS.source_target,S.source_base)&&eq(AI.candidate,S.source_base));
+ ck("no-authority-or-native-transfer",S.current_A_Root_adoption===null&&S.Root_target_adoption===null&&S.independent_target_review===null&&S.current_native===false&&S.current_Python===false&&S.current_Lean===false&&S.current_runtime_owner_accounting===false&&S.current_runtime_composition===false&&S.original_Actions_requests===0&&S.ref_updates===0);
+ return{schema:"p196.language240-to248-complete-source-result.v1",status:"PASS",source:Hc.pin(sourceRaw),base:S.source_base,target:S.source_target,counts:{source_conditions:checks.length,records:S.records.length,inline_records:inline,external_whole_records:whole,multipart_records:multipart,external_wires:wires,authenticated_role_bytes:bytes,plan_conditions:368,actual_conditions:769,forward_inverse_conditions:173,table_conditions:22,English_pairs:8,whole_pair_spans:144},exact_outputs:{plan:Hc.pin(R.plan),plan_proof:Hc.pin(R.proof),actual:Hc.pin(R["actual-result"]),table:Hc.pin(R.table),table_proof:Hc.pin(R["table-result"])},qualification:"Exact complete authored replay of this single-M source and actual-tree proof. Aggregate840 A SOURCE execution, genuine later A/M adoptions, runtime metadata ownership, native gates and final publication remain separate.",checks};
+};

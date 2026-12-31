@@ -1,0 +1,68 @@
+def current_full_owned_cases(actual, context):
+    codec = current_full_codec()
+    parse_current = codec["parse"]
+    specifications = (
+        ("compiler-policy-tests", "p196.compiler-policy.synthetic-tests.v1", CURRENT_FULL_METHODS_40, 45),
+        ("current-full-tests", "p196.full-fresh.current-owned-tests.v1", CURRENT_FULL_METHODS_20, 45),
+        ("durable-progress-tests", "p196.durable-strong-build-progress.owned-tests.v1",
+         CURRENT_FULL_METHODS_32, 100),
+    )
+    accepted = []
+    for name, schema, methods, seconds in specifications:
+        report = parse_current(actual[name + ".json"])
+        if name == "durable-progress-tests":
+            cases = report.get("cases")
+            _current_need(report.get("schema") == schema and report.get("status") == "PASS"
+                          and type(report.get("expected")) is int
+                          and type(report.get("run")) is int and type(report.get("failed")) is int
+                          and report["expected"] == report["run"] == len(methods) == 32
+                          and report["failed"] == 0 and report.get("exact_case_domain") is True
+                          and type(cases) is list and len(cases) == len(methods)
+                          and all(type(row) is dict and set(row) == {"name", "status"}
+                                  and row["status"] == "PASS" for row in cases)
+                          and [row["name"] for row in cases] == methods
+                          and type(report.get("network_requests")) is int
+                          and type(report.get("original_artifact_requests")) is int
+                          and report["network_requests"] == report["original_artifact_requests"] == 0
+                          and report.get("native_execution") is False
+                          and report.get("native_acceptance") is False,
+                          "CURRENT_EXACT_32_DURABLE_TRANSPORT_CASES")
+        else:
+            _current_need(report.get("schema") == schema and report.get("synthetic_only") is True
+                          and report.get("status") == "passed"
+                          and type(report.get("expected_count")) is int
+                          and type(report.get("actual_count")) is int
+                          and report["expected_count"] == report["actual_count"] == len(methods)
+                          and report.get("selected_tests") == methods
+                          and all(report.get(k) == [] for k in
+                                  ("failures", "errors", "skips", "expected_failures", "unexpected_successes"))
+                          and report.get("network_calls") == report.get("native_invocations") == 0
+                          and report.get("native_acceptance") is False,
+                          "CURRENT_ALL_92_EXACT_OWNED_CASES_" + name)
+            if name == "compiler-policy-tests":
+                _current_need(report.get("production_approval") is False, "CURRENT_TESTS_NOT_AUTHORITY")
+            else:
+                _current_need(report.get("actual_authority") is None
+                              and report.get("current_candidate_inventory") == "not supplied by synthetic fixtures",
+                              "CURRENT_TESTS_NOT_CURRENT_INVENTORY")
+        phase_name = name + "-phase"
+        phase = parse_current(actual[phase_name + ".json"])
+        log_pin = _current_pin(actual[phase_name + ".log"])
+        log = phase.get("log", {})
+        _current_need(phase.get("schema_version") == 1
+                      and phase.get("phase") == phase_name and phase.get("status") == "passed"
+                      and type(phase.get("returncode")) is int and phase["returncode"] == 0
+                      and type(phase.get("runner_exit_code")) is int and phase["runner_exit_code"] == 0
+                      and phase.get("timeout_seconds") == seconds and phase.get("argv_exact") is True
+                      and phase.get("run") == context and phase.get("interruption_signal") is None
+                      and not phase.get("evidence_finalization_errors")
+                      and not phase.get("terminated_remaining_descendants")
+                      and log.get("path") == phase_name + ".log"
+                      and log.get("finalization") == "completed" and log.get("file_fsync_succeeded") is True
+                      and log.get("bytes") == log.get("stream_bytes") == log_pin["bytes"]
+                      and log.get("sha256") == log.get("stream_sha256") == log_pin["sha256"],
+                      "CURRENT_OWNED_CASE_COMPLETE_PHASE_" + name)
+        accepted.append({"name": name, "tests": len(methods), "report": _current_pin(actual[name + ".json"]),
+                         "phase": _current_pin(actual[phase_name + ".json"]), "log": log_pin})
+    _current_need(sum(row["tests"] for row in accepted) == 92, "CURRENT_92_CASE_TOTAL")
+    return accepted

@@ -1,0 +1,49 @@
+return function(H,priorSourceRaw,wrapperRaw,originals){
+"use strict";
+const checks=[],stable=x=>Array.isArray(x)?"["+x.map(stable).join(",")+"]":x&&typeof x==="object"?"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+stable(x[k])).join(",")+"}":JSON.stringify(x),eq=(a,b)=>stable(a)===stable(b),clone=x=>JSON.parse(JSON.stringify(x)),pretty=x=>JSON.stringify(x,null,2)+"\n";
+function need(v,n){checks.push({label:n,pass:!!v});if(!v)throw Error(n);}
+const S=JSON.parse(priorSourceRaw),W=JSON.parse(wrapperRaw);
+need(H.pin(priorSourceRaw).git_blob==="e5224083a1254baf8fea479a684932c805d73014","exact frozen batch source");
+need(H.pin(wrapperRaw).git_blob==="5bd1ac614c6b7361f1a03fd10d762a75b58142a7"&&W.schema==="p196.ledger-append.runtime.SOURCE.v1","exact repaired wrapper source");
+const names=["batch_ledger.py","test_batch_ledger.py","selection.json","selection-template.json","runtime-interface.json"];
+need(eq(Object.keys(originals).sort(),names.slice().sort()),"exact finite complete beforeimage domain");
+for(const n of names){const p=n==="runtime-interface.json"?S.operative.runtime_interface:S.packed_originals[n].identity;need(typeof originals[n]==="string"&&eq(H.pin(originals[n]),p),"whole predecessor:"+n);}
+const before=originals["batch_ledger.py"],line=before.split("\n").find(l=>l.startsWith("CONFIG = json.loads("));
+need(typeof line==="string"&&before.split(line).length===2,"single embedded configuration");
+const old=JSON.parse(JSON.parse(line.slice("CONFIG = json.loads(".length,-1))),current=clone(old),p=current.producer;
+const oldSpecPin=old.producer.current_spec,oldController=old.producer.current_controller;
+const specRecord=W.records.find(r=>r.role==="current/runtime-spec.json");need(specRecord&&eq(H.pin(specRecord.raw),specRecord.identity),"whole repaired producer specification");
+const spec=JSON.parse(specRecord.raw);
+need(eq(old.producer.table,spec.table)&&eq(old.producer.source_target,{commit:spec.target.commit,tree:spec.target.tree})&&eq(old.producer.previous_DATA,W.Root_DATA),"literal table target and previous95 DATA");
+need(spec.append_case_count===52&&spec.wrapper_case_count===30&&W.required_actual_cases.upload_guard===12&&W.required_actual_cases.total===94,"unchanged producer94 domain");
+p.SOURCE=H.pin(wrapperRaw);p.Root_SOURCE=null;p.Root_INPUT=null;
+p.program=W.bundle_files["append_metadata_input.py"];p.profile=spec.profile;p.current_spec=W.current_operative.specification;p.current_controller=W.current_operative.controller;p.bundle_files=W.bundle_files;
+need(eq(p.case_names,{append:spec.append_cases,wrapper:spec.wrapper_cases}),"all producer method names literal");
+need(eq(current.libraries,old.libraries),"all consumer libraries literal");
+const newLine="CONFIG = json.loads("+JSON.stringify(JSON.stringify(current))+")";
+const program=before.replace(line,newLine);
+const selections={};for(const n of["selection.json","selection-template.json"]){
+ const value=JSON.parse(originals[n]);need(eq(value.producer,old.producer)&&eq(value.libraries,old.libraries),"exact predecessor selection:"+n);
+ value.producer=clone(p);value.producer_inputs.SOURCE.identity=p.SOURCE;value.producer_inputs.Root_SOURCE.identity=null;value.producer_inputs.Root_INPUT.identity=null;
+ need(["Root_DATA","current_successful_input","execution_authority","native_acceptance","canonical_gate_result","actual_candidate","current_runtime"].every(k=>value[k]===null),"inert final input slots:"+n);
+ selections[n]=pretty(value);
+}
+const oldSourceAssert='        self.assertEqual(B.PRODUCER["SOURCE"]["git_blob"],"538bb9a91d2849e790436aa272475716e0658691")';
+const oldGrantAssert='        self.assertEqual(B.PRODUCER["Root_SOURCE"]["git_blob"],"df126b5918b3e3e516f039933e5b600b10f17e23")';
+const newSourceAssert='        self.assertEqual(B.PRODUCER["SOURCE"]["git_blob"],"5bd1ac614c6b7361f1a03fd10d762a75b58142a7")';
+const newGrantAssert='        self.assertIsNone(B.PRODUCER["Root_SOURCE"])\n        self.assertIsNone(B.PRODUCER["Root_INPUT"])';
+need(originals["test_batch_ledger.py"].split(oldSourceAssert).length===2&&originals["test_batch_ledger.py"].split(oldGrantAssert).length===2,"exact one existing fixture assertion pair");
+const tests=originals["test_batch_ledger.py"].replace(oldSourceAssert,newSourceAssert).replace(oldGrantAssert,newGrantAssert);
+const it=JSON.parse(originals["runtime-interface.json"]);
+it.prior_source=clone(p);it.consumed_source.program=H.pin(program);it.consumed_source.tests=H.pin(tests);it.consumed_source.selection=H.pin(selections["selection.json"]);it.consumed_source.selection_template=H.pin(selections["selection-template.json"]);
+it.required_root_DATA.source_program=p.program;it.required_root_DATA.producer_SOURCE=p.SOURCE;it.required_root_DATA.producer_SOURCE_adoption=null;it.required_root_DATA.append_input_custody.consumed_source=p.SOURCE;it.required_root_DATA.append_input_custody.producer_source_adoption=null;
+it.awaiting=["genuine repaired-wrapper Root SOURCE and INPUT selectors","genuine successful repaired current1281 DATA","current retarget source review and actual43 owned cases","one final reviewed batch wrapper under genuine authority"];
+const files={"batch_ledger.py":program,"test_batch_ledger.py":tests,...selections,"runtime-interface.json":pretty(it),"configuration.json":pretty(current)};
+const oldMap=JSON.parse(S.records.find(r=>r.role==="test-only-map.json").complete_utf8),map=clone(oldMap);
+map.status="INERT_RETARGET_PREPARATION_GENUINE_PRODUCER_APPROVALS_REQUIRED";
+for(const n of["batch_ledger.py","test_batch_ledger.py","selection.json","selection-template.json"])map.files[n]=H.pin(files[n]);
+map.files["producer/current1281-SOURCE.json"]=p.SOURCE;map.files["producer/Root-current1281-SOURCE.json"]=null;map.files["producer/Root-current1281-INPUT.json"]=null;
+map.total_complete_file_bytes=null;map.qualification="Exact retarget preparation only. Two producer approval file identities remain null and cannot be materialized or executed as an accepted current bundle. Original packs, sources, physical table bytes and the original43 diagnostic remain immutable history.";
+files["test-only-map.pending.json"]=pretty(map);
+return{schema:"p196.remaining-ledger-batch.producer-retarget.preparation.v1",status:"INERT_REPAIRED_PRODUCER_SELECTED_APPROVALS_AND_DATA_UNBOUND",checks,prior_SOURCE:H.pin(priorSourceRaw),producer_SOURCE:H.pin(wrapperRaw),producer:p,files,config_change:{before_line:line,after_line:newLine,before:old,after:current},fixture_change:{before_source:oldSourceAssert,after_source:newSourceAssert,before_approval:oldGrantAssert,after_approval:newGrantAssert},original_packs:S.packs,physical_scope:S.scope,unchanged_publication_blob_cap:100663296,required_actual_cases:S.required_actual_cases,current_Python:null,current_Root_DATA:null,execution_authority:null,ref_updates:[]};
+};

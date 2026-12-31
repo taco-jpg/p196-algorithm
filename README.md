@@ -1,21 +1,25 @@
-# Physical reorganization — checkpoint 31
+# P196 repository reorganization — recovery checkpoint32
 
-This branch preserves the complete migration evidence and executable source needed to resume the repository reorganization. It is a recovery checkpoint; publication of the completed structure to `main` remains pending.
+The reorganization is in progress. P196 remains unresolved. This checkpoint preserves work and original verification evidence; it does not declare the final repository accepted or published to main.
 
-## Accepted physical tree
+## Physically reorganized staging tree
 
-The independently reviewed staging reference `organization/physical-reorganization-validation` points to `35dae5494f2e8b73eb60b138a85401870f9afd7a`, tree `90e1928dd8d1d2f6aa87b0ba0142c0fbc071ec43`. The accepted chain has 81,545 files by exact preservation arithmetic. The latest changes are a 1,220-file mathematical intake and one language-metadata replacement from 226 to 240 rows. Original versions and predecessors are retained; the fourteen original/English pairs have exact reversible mappings.
+The accepted staging commit is `232b9865f45872197a657c7b323c6114442463f2`, tree `fe95f6662953ab873412c38326b3c1019fffe4c1`, with 82,385 derived files. Its ancestry contains the accepted 840-file subject-organized intake and the separately reviewed language 240-to-248 metadata transition. Exact physical changes, old/new original-version coverage, source review, runtime evidence, and Root adoption records are retained in the [recovery index](continuity/checkpoint-32/INDEX.json).
 
-`lean/P196/` and `lean/registry.d/` use twelve corresponding mathematical subjects. Reports, results, calculations and research artifacts are stored under mathematical topics. Theorem declarations and original verification qualifications remain preserved. P196 remains unresolved.
+The fixed next research intake is `d42a22f35d552c25258d1de4512729319fa0e0bc` to `56e947166b308d4a4bb730611e9b7cbce591aa06`. Recovery owns that physical extension. It has not been added to the accepted staging tree.
 
-## Recovery material
+## Verification and current limits
 
-[STATE.json](STATE.json) records ownership, accepted tree identities, outstanding execution, verification scope and the fixed later intake. The [artifact index](continuity/checkpoint-31/INDEX.json) maps logical evidence roles to complete content-addressed blobs in sixteen small object buckets. It includes the reviewed current95-to1281 wrapper, the latest physical intake and metadata transition, their independent reviews, the durable native-progress consumer, and salvaged failed-run evidence. The next fixed original delta is retained without implying acceptance of its future migration. All five checkpoint30 root documents remain exact under `previous/checkpoint-30/`.
+The complete 840 SOURCE runtime passed. The repaired producer's 94 isolated cases passed, with the original log, archive, and twelve original members preserved. The current batch's 43 isolated cases also passed; its original job log is preserved, while the six original artifact members remain pending recovery. The older 169-case diagnostic remains recorded as failed.
 
-[CUSTODY.json](CUSTODY.json) records original endpoint acquisition limits and inherited custody. [MATERIALIZATION.json](MATERIALIZATION.json) accounts for checkpoint additions and predecessors. [PROGRESS.json](PROGRESS.json) gives a compact status view.
+The fresh full Lean verifier is still running as run 52882675665, job 163714995267. Acceptance still requires all 7,492 official same-object kernel replays and all five complete type/axiom audits, with zero inherited replay credit.
 
-## Execution boundaries
+Current production ledger execution remains pending genuine Serotine ownership. A stable registration request returned AGENT_LIMIT; no replacement session or current lease is claimed. The current producer and batch still require their actual production DATA. Generated references, reproduction paths, registries, imports, preservation accounting, all eleven final global gates, final independent review, normal main publication, and inspection of the published tree remain open.
 
-Current native run52882675665/job163714995267 must complete all7,492 fresh official same-object replays and all five literal type/axiom audits. Old or partial runs supply no completion credit. Metadata continuation, subsequent batch execution, generated reference/registry/reproduction checks, final native context and publication remain outstanding.
+## Recovery entry points
 
-The private Serotine session was lost in a tool-runtime reset. Idempotent recovery still returns `AGENT_LIMIT`; no current lease or new execution authority is asserted. Reversible Git staging and review continue under the user's authorization. Private sessions and credentials are not stored here.
+[STATE.json](STATE.json) records exact completed migrations, pending work, ownership, and verification scope. [PROGRESS.json](PROGRESS.json) provides a compact status. [CUSTODY.json](CUSTODY.json) preserves original endpoint accounting. [MATERIALIZATION.json](MATERIALIZATION.json) specifies the exact checkpoint delta.
+
+All five previous root documents remain byte-for-byte under [previous/checkpoint-31](previous/checkpoint-31). All other checkpoint 31 files remain unchanged. The recovery index maps each artifact role to exact bytes and a readable Git path; exact parent locators retain the full 840 CI inputs without duplicating them. Credentials and private sessions are excluded.
+
+The authoritative mathematical obligations remain `docs/OPEN_PROBLEMS.md` in the research tree. The generated formalization coverage catalog is a separate index, not a second authority or a proof that conditional hypotheses have been constructed.

@@ -1,0 +1,64 @@
+return function(H,R,P){
+"use strict";
+const S=JSON.parse(R["selection.json"]),copy=x=>JSON.parse(JSON.stringify(x)),files={},changes=[];
+const names={core:"prior/final/core/controls/final11.py",host:"prior/final/host/source/host_final11.py",
+ native:"prior/native/consumer/package_native_evidence.py",bootstrap:"prior/native/consumer/bootstrap_native.py",
+ exporter:"prior/native/consumer/export_successful_outputs.py",preserve:"prior/native/consumer/preserve_outputs.py",
+ run_native:"prior/native/consumer/run_native_evidence.py",native_workflow:"prior/native/consumer/workflow.yml.in"};
+for(const[k,r]of Object.entries(names)){if(typeof R[r]!=="string")throw Error(r);files[k]=R[r];}
+const pyjson=x=>"json.loads("+JSON.stringify(JSON.stringify(x))+")";
+function edit(role,before,after,label){
+ const raw=files[role],at=raw.indexOf(before);if(at<0||raw.indexOf(before,at+before.length)>=0)throw Error(role+":"+label);
+ changes.push({role,label,offset_utf8:H.utf8(raw.slice(0,at)).length,before,after});
+ files[role]=raw.slice(0,at)+after+raw.slice(at+before.length);
+}
+function line(role,name,value,label){const matches=files[role].match(new RegExp("^"+name+" = [^\\n]*","gm"));if(!matches||matches.length!==1)throw Error("line "+name);edit(role,matches[0],name+" = "+value,label);}
+function block(raw,name){const ls=raw.split("\n"),start=ls.findIndex(l=>l.startsWith("def "+name+"("));if(start<0)throw Error(name);let end=start+1;while(end<ls.length){const l=ls[end];if(l&&/^\S/.test(l)&&!l.startsWith("#"))break;end++;}while(end>start&&/^\s*$/.test(ls[end-1]))end--;return ls.slice(start,end).join("\n")+"\n";}
+function fn(role,name,change,label){const before=block(files[role],name),after=change(before);if(before===after)throw Error("unchanged "+label);edit(role,before,after,label);}
+function swap(s,a,b,label){const at=s.indexOf(a);if(at<0||s.indexOf(a,at+a.length)>=0)throw Error(label);return s.slice(0,at)+b+s.slice(at+a.length);}
+const newRoles=JSON.parse(files.native.match(/^FULL_ORIGINAL_ROLES = set\((\[.*\])\)$/m)[1]).concat(S.added_original_roles);
+if(newRoles.length!==56||new Set(newRoles).size!==56)throw Error("ALL53_PLUS3");
+const controls=Object.fromEntries(Object.entries(S.controls).map(([k,v])=>[k,{bytes:v.bytes,sha256:v.sha256}]));
+const constants="CURRENT_FULL_METHODS_20 = "+JSON.stringify(S.methods.current20)+"\n"
+ +"CURRENT_FULL_METHODS_32 = "+JSON.stringify(S.methods.durable32)+"\n"
+ +"CURRENT_B6_BINDING = "+JSON.stringify(S.complete_binding)+"\n"
+ +"CURRENT_B6_CANDIDATE = "+JSON.stringify(S.native_candidate)+"\n"
+ +"CURRENT_B6_CONTROL_FILES = "+JSON.stringify(controls);
+for(const role of["core","host","native","bootstrap","exporter"]){
+ const old=files[role].match(/^CURRENT_FULL_METHODS_12 = .+$/m);if(!old)throw Error("methods12");
+ edit(role,old[0],constants,"exact current20/durable32 and typed b6 source constants");
+ fn(role,"current_full_owned_cases",()=>R["current/owned-cases.py"],"40+20+32 complete report and phase predicates");
+ edit(role,"def current_full_owned_cases(actual, context):",R["current/binding-admission.py"]+"\ndef current_full_owned_cases(actual, context):","exact fresh b6 complete binding admission");
+}
+for(const role of["core","host"]){
+ fn(role,"require_fresh_native_scope",s=>{
+  s=swap(s,"== 53","== 56","current original roles");s=swap(s,'== 80','== 83',"current alias count");
+  return swap(s,"    return counts\n",
+   '    need({"commit": expected["baseline_commit"], "tree": expected["baseline_tree"]} == CURRENT_B6_CANDIDATE\n'
+   +'         and expected["source_binding"] == CURRENT_B6_BINDING,\n'
+   +'         "The native basis is the exact fresh b6 source, separate from the current final tree")\n    return counts\n',"fixed b6 basis");
+ },"exact b6 native scope and complete56-role domain");
+ fn(role,"native_role_bindings",s=>s.replace("Exactly the 53 current FULL originals","Exactly the 56 current FULL originals").replace("len(result) == 80","len(result) == 83"),"83 complete original aliases");
+}
+for(const role of["native","bootstrap","exporter"])line(role,"FULL_ORIGINAL_ROLES","set("+JSON.stringify(newRoles)+")","retain all53 original roles plus3");
+for(const role of["native","bootstrap"]){
+ line(role,"FULL_PRODUCER_MANIFEST",pyjson(P.manifest.identity),"typed b6 producer manifest");
+ line(role,"FULL_PRODUCER_CONTRACT",pyjson(P.contract.identity),"typed b6 producer contract");
+}
+line("native","FULL_CONTROL_FILES",pyjson(controls),"exact five changed and ten literal controls");
+for(const [role,name,from,to]of[
+ ["native","validate_full_input","    binding = decode_current_full_binding(binding_raw)\n","    binding = current_b6_source_binding(decode_current_full_binding(binding_raw), binding_raw)\n"],
+ ["core","validate_current_full_input","    binding = decode_current_full_binding(binding_raw)\n","    binding = current_b6_source_binding(decode_current_full_binding(binding_raw), binding_raw)\n"],
+ ["bootstrap","admitted_inputs",'    original_binding = decode_current_full_binding(T.bound(full["source_binding"]))\n','    original_binding_raw = T.bound(full["source_binding"])\n    original_binding = current_b6_source_binding(decode_current_full_binding(original_binding_raw), original_binding_raw)\n'],
+ ["exporter","validate_evidence","    original_binding = decode_current_full_binding(original_binding_raw)\n","    original_binding = current_b6_source_binding(decode_current_full_binding(original_binding_raw), original_binding_raw)\n"]
+])fn(role,name,s=>swap(s,from,to,name),"exact whole fresh b6 wire before native admission");
+fn("bootstrap","role_descriptors",s=>s.replace("len(result) == 60","len(result) == 63").replace("len(result) == 77","len(result) == 80").replace("60 fresh FULL roles plus17","63 fresh FULL roles plus17"),"complete80 materialization roles");
+line("preserve","SUCCESS_EXPORT_SHA256",JSON.stringify(H.pin(files.exporter).sha256),"current complete exporter identity");
+line("bootstrap","TRANSPORT_SHA256",JSON.stringify(H.pin(files.preserve).sha256),"current complete transport identity");
+const helper=/^HELPER = \{[\s\S]*?^\}/m.exec(files.bootstrap);if(!helper)throw Error("HELPER");
+edit("bootstrap",helper[0],"HELPER = "+JSON.stringify(H.pin(files.native),null,4),"current whole native helper");
+line("run_native","TRANSPORT_SOURCE_SHA256",JSON.stringify(H.pin(files.preserve).sha256),"current literal supervisor transport pin");
+const expected=files.native_workflow.match(/^(\s*)expected = \("[0-9a-f]{64}", \d+\)$/m);if(!expected)throw Error("native workflow expected");
+edit("native_workflow",expected[0],expected[1]+"expected = ("+JSON.stringify(H.pin(files.bootstrap).sha256)+", "+H.pin(files.bootstrap).bytes+")","whole bootstrap delivery identity");
+return{files,changes,current_roles:newRoles,actual:null};
+};

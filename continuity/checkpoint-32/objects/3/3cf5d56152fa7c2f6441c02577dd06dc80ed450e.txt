@@ -1,0 +1,44 @@
+return function(H,adapterSourceRaw,wrapperSourceRaw,tableRaw){
+"use strict";
+const A=JSON.parse(adapterSourceRaw),W=JSON.parse(wrapperSourceRaw),changes=[];
+function fail(v,n){if(!v)throw Error(n);}
+fail(H.pin(adapterSourceRaw).git_blob==="f9df189d1caefd766ebe97fc1bf876b8309426ca","exact adapter predecessor");
+fail(H.pin(wrapperSourceRaw).git_blob==="538bb9a91d2849e790436aa272475716e0658691","exact wrapper predecessor");
+function whole(doc,role){const r=doc.records.find(x=>x.role===role);fail(r&&typeof r.raw==="string"&&JSON.stringify(H.pin(r.raw))===JSON.stringify(r.identity),"whole predecessor:"+role);return r.raw;}
+function edit(role,raw,before,after,label){const at=raw.indexOf(before);fail(at>=0&&raw.indexOf(before,at+before.length)<0,"unique edit:"+label);changes.push({role,label,offset_utf8:H.utf8(raw.slice(0,at)).length,before,after});return raw.slice(0,at)+after+raw.slice(at+before.length);}
+const files={},prior={};
+prior["append_metadata_input.py"]=whole(A,"runtime/append_metadata_input.py");
+const oldArrays='    arrays = {"stages","new_files","retained_predecessor_aliases","within_attachment_aliases",\n              "inline_originals","opaque_content_aliases"}';
+const newArrays='    if "ref_updates" in table:\n        need(type(table["ref_updates"]) is list and len(table["ref_updates"]) == 0,\n             "INERT_REF_UPDATES_ONLY")\n    arrays = {"stages","new_files","retained_predecessor_aliases","within_attachment_aliases",\n              "inline_originals","opaque_content_aliases","ref_updates"}';
+files["append_metadata_input.py"]=edit("append_metadata_input.py",prior["append_metadata_input.py"],oldArrays,newArrays,"Admit only a present exact empty inert ref_updates list");
+prior["test_metadata_input.py"]=whole(A,"runtime/test_metadata_input.py");
+const testAnchor='        self.assertEqual(table["counts"]["modified"],0)\n        self.assertEqual(len(A.physical_adoptions(I,HERE,PROFILE)),1)';
+const testAfter='        self.assertEqual(table["counts"]["modified"],0)\n        self.assertEqual(table["ref_updates"],[])\n        def selected_owned(value):\n            raw=I.encoded(value)\n            profile=copy.deepcopy(PROFILE)\n            profile["table"]=A.identity(raw)\n            profile["continuation_key"]="accepted_intake_append_"+profile["table"]["git_blob"]\n            return A.selected_table(I,profile,raw)\n        self.assertEqual(selected_owned(copy.deepcopy(table))["ref_updates"],[])\n        absent=copy.deepcopy(table);del absent["ref_updates"]\n        self.assertNotIn("ref_updates",selected_owned(absent))\n        for updates in ([{"ref":"refs/heads/main","new_sha":"0"*40}], [None], False, 0, None, {}, ""):\n            bad=copy.deepcopy(table);bad["ref_updates"]=updates\n            with self.assertRaisesRegex(A.Refusal,"INERT_REF_UPDATES_ONLY"):\n                selected_owned(bad)\n        unknown=copy.deepcopy(table);unknown["unknown_array"]=[]\n        with self.assertRaisesRegex(A.Refusal,"UNRECOGNIZED_TABLE_ARRAY"):\n            selected_owned(unknown)\n        self.assertEqual(len(A.physical_adoptions(I,HERE,PROFILE)),1)';
+files["test_metadata_input.py"]=edit("test_metadata_input.py",prior["test_metadata_input.py"],testAnchor,testAfter,"Existing case30 exercises exact real empty list, absent legacy field, nonempty/wrong-type and unknown arrays");
+prior["metadata-input-contract.json"]=whole(A,"runtime/metadata-input-contract.json");
+const contract=JSON.parse(prior["metadata-input-contract.json"]);contract.adapter=H.pin(files["append_metadata_input.py"]);
+files["metadata-input-contract.json"]=JSON.stringify(contract,null,2)+"\n";
+prior["profiles/metadata-input-1281.json"]=whole(A,"runtime/profiles/metadata-input-1281.json");
+const profile=JSON.parse(prior["profiles/metadata-input-1281.json"]);profile.metadata_input_contract.identity=H.pin(files["metadata-input-contract.json"]);
+files["profiles/metadata-input-1281.json"]=JSON.stringify(profile,null,2)+"\n";
+fail(JSON.stringify(H.pin(tableRaw))===JSON.stringify(profile.table),"whole selected table");
+const table=JSON.parse(tableRaw);fail(Array.isArray(table.ref_updates)&&table.ref_updates.length===0,"actual inert ref_updates");
+prior["integration_controller.template.py"]=whole(W,"current/controller.py");
+files["integration_controller.template.py"]=edit("integration_controller.template.py",prior["integration_controller.template.py"],
+ 'need(pin(raw)==control["input_DATA_adoption"] and parsed(raw)==adoption,',
+ 'need(pin(raw)==control["input_DATA_adoption"] and encoded(parsed(raw))==encoded(adoption),',
+ "Type-sensitive deterministic encoded whole-DATA equality");
+prior["test_integration_controller.py"]=whole(W,"current/tests.py");
+let tests=edit("test_integration_controller.py",prior["test_integration_controller.py"],
+ '        self.assertEqual(C.successful_input_scope(control,binding,adoption),binding["source_input_files"])\n        for field,value in (("status","FAILED"),("actual_source_process_exit",1),',
+ '        self.assertEqual(C.successful_input_scope(control,binding,adoption),binding["source_input_files"])\n        reordered=dict(reversed(list(adoption.items())))\n        self.assertEqual(C.successful_input_scope(control,binding,reordered),binding["source_input_files"])\n        for field,value in (("status","FAILED"),("actual_source_process_exit",0.0),\n                ("actual_source_process_exit",1),',
+ "Existing case05 accepts key reordering and rejects numerically-equal float alongside False");
+tests=edit("test_integration_controller.py",tests,
+ '        self.assertEqual(C.SPEC["append_case_count"], 22)',
+ '        self.assertEqual(C.SPEC["append_case_count"], 52)',
+ "Existing case12 uses exact52 adapter count");
+files["test_integration_controller.py"]=tests;
+const bundle={...A.bundle_files};for(const name of ["append_metadata_input.py","test_metadata_input.py","metadata-input-contract.json","profiles/metadata-input-1281.json"])bundle[name]=H.pin(files[name]);
+fail(Object.keys(bundle).length===38,"literal38 adapter bundle domain");
+return{schema:"p196.current1281.diagnostic-repair.derivation.v1",files,prior,changes,adapter_bundle:bundle,actual_table:H.pin(tableRaw),required_actual_cases:{adapter:52,wrapper:30,upload_guard:12,total:94},current_Python:null,Root_SOURCE_adoption:null,Root_INPUT:null,authority:null};
+};

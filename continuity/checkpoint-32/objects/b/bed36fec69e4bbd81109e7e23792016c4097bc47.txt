@@ -1,0 +1,28 @@
+return async function capture(tools,H,T,D,onCheckpoint,seedProviders){
+ const clean=e=>e?{path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})}:null,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),cache=new Map();
+ for(const p of seedProviders??[]){const v=JSON.parse(p.complete_provider_utf8);if(v.truncated!==false||T(H,v.tree).sha!==v.sha)throw Error("SEED_RAW_TREE");cache.set(v.sha,p);}
+ for(const d of D.directories)for(const k of["before_provider","after_provider"])if(d[k])cache.set(d[k]===null?null:JSON.parse(d[k].complete_provider_utf8).sha,d[k]);
+ const seen=new Set(D.directories.map(d=>d.path));
+ while(D.queue.length){
+  const batch=D.queue.splice(0,4);D.active_batch=batch;const missing=[...new Set(batch.flatMap(q=>[q.before,q.after]).filter(sha=>sha!==null&&!cache.has(sha)))];
+  const fetched=await Promise.allSettled(missing.map(sha=>tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/"+sha})));
+  for(let n=0;n<fetched.length;n++){const q=fetched[n];if(q.status!=="fulfilled"||typeof q.value.structuredContent?.content!=="string")throw Error("COMPLETE_TREE_READ/"+missing[n]);const raw=q.value.structuredContent.content,v=JSON.parse(raw);if(v.sha!==missing[n]||v.truncated!==false||T(H,v.tree).sha!==v.sha)throw Error("RAW_TREE_IDENTITY/"+missing[n]);cache.set(v.sha,{identity:H.pin(raw),complete_provider_utf8:raw});}
+  for(const q of batch){
+   if(seen.has(q.path))throw Error("DUPLICATE_DIRECTORY/"+q.path);seen.add(q.path);
+   const bp=q.before===null?null:cache.get(q.before),ap=q.after===null?null:cache.get(q.after),b=bp?JSON.parse(bp.complete_provider_utf8).tree:[],a=ap?JSON.parse(ap.complete_provider_utf8).tree:[],bm=new Map(b.map(e=>[e.path,clean(e)])),am=new Map(a.map(e=>[e.path,clean(e)]));
+   if(bm.size!==b.length||am.size!==a.length)throw Error("DUPLICATE_TREE_ENTRY/"+q.path);
+   const directory={path:q.path,before:q.before,after:q.after,before_provider:bp,after_provider:ap};D.directories.push(directory);
+   for(const name of [...new Set([...bm.keys(),...am.keys()])].sort()){
+    const before=bm.get(name)??null,after=am.get(name)??null,path=q.path?q.path+"/"+name:name;
+    if(eq(before,after)){D.unchanged_boundaries.push({path,entry:before});continue;}
+    if(before?.type==="tree"||after?.type==="tree"){
+     if((before!==null&&before.type!=="tree")||(after!==null&&after.type!=="tree"))throw Error("EXPLICIT_TREE_LEAF_TYPE_TRANSITION/"+path);
+     D.queue.push({path,before:before?.sha??null,after:after?.sha??null});
+    }else D.changes.push({path,kind:before?(after?"M":"D"):"A",before,after});
+   }
+  }
+  D.active_batch=[];D.status=D.queue.length?"INCOMPLETE_ORIGINAL_TREE_DISCOVERY":"COMPLETE_FIXED_ORIGINAL_TREE_DELTA";
+  if(D.directories.length>=D.next_checkpoint||D.queue.length===0){D.next_checkpoint=D.directories.length+48;await onCheckpoint(D);}
+ }
+ D.directories.sort((a,b)=>a.path.localeCompare(b.path));D.changes.sort((a,b)=>a.path.localeCompare(b.path));D.unchanged_boundaries.sort((a,b)=>a.path.localeCompare(b.path));return D;
+};

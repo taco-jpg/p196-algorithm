@@ -1,0 +1,52 @@
+return function(H,SOURCEraw,externalRawByExactRole,mode){
+"use strict";
+if(mode===undefined)mode="check";
+const S=JSON.parse(SOURCEraw),records={},checks=[],enc=x=>JSON.stringify(x,null,2)+"\n";
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const need=(v,label)=>{checks.push({label,pass:!!v});if(!v)throw Error(label);};
+need(S.schema==="p196.fresh-b6-final11.bridge.SOURCE.v1"&&S.status==="SOURCE_ONLY_PENDING_REVIEW_AND_ACTUALS","current exact SOURCE schema");
+need(mode==="check"||mode==="generate","finite reproduction mode");
+need(Array.isArray(S.records)&&S.records.length===S.record_count,"complete record population");
+for(const row of S.records){
+ need(typeof row.role==="string"&&!(row.role in records),"unique current role:"+row.role);
+ const raw=row.delivery==="inline-complete"?row.complete_utf8:externalRawByExactRole[row.role];
+ need(typeof raw==="string"&&same(H.pin(raw),row.identity),"whole current role:"+row.role);
+ records[row.role]=raw;
+}
+const selectedExternal=S.records.filter(x=>x.delivery==="whole-git-blob").map(x=>x.role).sort();
+need(same(Object.keys(externalRawByExactRole).sort(),selectedExternal),"exact selected external domain, no implied historical acquisition");
+const A=Object.fromEntries(S.constructor_roles.map(role=>[role,records[role]]));
+const G=new Function(A["author/generate.js"])()(H,records["prior/Final11-SOURCE.json"],records["prior/fresh-b6-SOURCE.json"],A);
+need(same(Object.keys(G.files).sort(),S.output_roles.slice().sort()),"complete generated output role domain");
+for(const [name,body]of Object.entries(G.files))need(body===records["output/"+name],"exact whole generated output:"+name);
+const sourceResult=new Function(records["author/check-source.js"])()(H,G,A);
+need(enc(sourceResult)===records["evidence/source-check.json"],"exact current source-check reproduction");
+const correspondence=new Function(records["author/correspondence.js"])()(H,G);
+need(enc(correspondence)===records["evidence/whole-correspondence.json"],"complete provider-bound forward/inverse reproduction");
+const models=new Function(records["author/models.js"])()(H,JSON.parse(A["selection.json"]),A["author/producer-builder.js"],G.inputs.R);
+need(enc(models)===records["evidence/owned-JS-models.json"],"exact qualified model reproduction");
+const edits={schema:"p196.fresh-b6-final11.sequential-source-edits.v1",
+ qualification:"Offsets are measured in the immediately preceding string for each labelled constructor stage. Whole provider-bound correspondence separately closes every final forward/inverse.",
+ program:G.programs.changes,dependent_source:G.metadata.source_spans,fixtures:G.tests.changes,metadata_updates:G.metadata.metadata_updates,
+ counts:{program:G.programs.changes.length,dependent_source:G.metadata.source_spans.length,fixtures:G.tests.changes.length,metadata:G.metadata.metadata_updates.length},
+ actual_Python:null};
+need(enc(edits)===records["evidence/sequential-source-edits.json"],"exact complete narrow source edits");
+const testOnly=JSON.parse(records["test-only-materialization.json"]);
+need(testOnly.expected.run===32&&testOnly.actual_result===null&&same(testOnly.method_names,G.tests.methods),"actual32 remain separate from source proof");
+need(same(testOnly.command,["python3","-B","final/source-tests/test_final11_fresh_scope.py","-v"]),"exact isolated test-only command");
+need(Object.keys(testOnly.files).length===4,"four complete fixture files only");
+for(const [path,desc]of Object.entries(testOnly.files))
+ need(desc.mode==="100644"&&same(desc.identity,H.pin(G.files[path])),"exact isolated fixture dependency:"+path);
+need(S.actual.Python===null&&S.actual.original92===null&&S.actual.native===null&&S.actual.Root_adoption===null&&S.actual.authority===null,"no current runtime or approval claims");
+if(mode==="generate")return G.files;
+return{schema:"p196.fresh-b6-final11.complete-reproduction.v1",status:"PASS_SOURCE_ONLY",
+ source:H.pin(SOURCEraw),package_conditions:checks.length,package_checks:checks,
+ input_conditions:G.inputs.checks.length,input_checks:G.inputs.checks,
+ source_conditions:sourceResult.conditions,source_result:H.pin(enc(sourceResult)),
+ qualified_JS_models:models.count,model_result:H.pin(enc(models)),
+ whole_pairs:correspondence.counts,correspondence:H.pin(enc(correspondence)),
+ narrow_source_edits:edits.counts,source_edits:H.pin(enc(edits)),
+ generated_files:Object.fromEntries(Object.entries(G.files).map(([name,body])=>[name,H.pin(body)])),
+ owned_Python_cases:32,required_original_cases:92,original_roles:56,
+ actual_Python:null,original_success_DATA:null,native_acceptance:null,final_tree_gates:null,authority:null};
+};

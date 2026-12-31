@@ -1,0 +1,78 @@
+return function(H,S,producerBuilder,R){
+"use strict";
+const results=[],copy=x=>JSON.parse(JSON.stringify(x)),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const need=(v,label)=>{if(!v)throw Error(label);},integer=x=>typeof x==="number"&&Number.isInteger(x);
+const empty=x=>x===null||x===undefined||x===false||x===0||x===""||(typeof x==="object"&&Object.keys(x).length===0);
+function accept(f,good,label){try{f();results.push({label,expected:good?"accept":"refuse",actual:"accept",pass:good});}catch(e){results.push({label,expected:good?"accept":"refuse",actual:"refuse",reason:String(e),pass:!good});}}
+const context={fixture_only:true,run:"owned"},log="Owned complete durable32 phase.\n",logPin=H.pin(log);
+function fixture(){return{
+ report:{schema:"p196.durable-strong-build-progress.owned-tests.v1",status:"PASS",expected:32,run:32,failed:0,
+ cases:S.methods.durable32.map(name=>({name,status:"PASS"})),exact_case_domain:true,
+ network_requests:0,original_artifact_requests:0,native_execution:false,native_acceptance:false},
+ phase:{schema_version:1,phase:"durable-progress-tests-phase",status:"passed",returncode:0,runner_exit_code:0,
+ timeout_seconds:100,argv_exact:true,run:context,interruption_signal:null,evidence_finalization_errors:[],
+ terminated_remaining_descendants:[],log:{path:"durable-progress-tests-phase.log",finalization:"completed",
+ file_fsync_succeeded:true,bytes:logPin.bytes,stream_bytes:logPin.bytes,sha256:logPin.sha256,stream_sha256:logPin.sha256}},log};}
+function model(v){
+ const r=v.report,p=v.phase;
+ need(r&&r.schema==="p196.durable-strong-build-progress.owned-tests.v1"&&r.status==="PASS"
+ &&integer(r.expected)&&integer(r.run)&&integer(r.failed)&&r.expected===32&&r.run===32&&r.failed===0
+ &&r.exact_case_domain===true&&Array.isArray(r.cases)&&r.cases.length===32
+ &&r.cases.every(x=>x&&typeof x==="object"&&!Array.isArray(x)&&equal(Object.keys(x).sort(),["name","status"])&&x.status==="PASS")
+ &&equal(r.cases.map(x=>x.name),S.methods.durable32)
+ &&integer(r.network_requests)&&integer(r.original_artifact_requests)&&r.network_requests===0&&r.original_artifact_requests===0
+ &&r.native_execution===false&&r.native_acceptance===false,"qualified durable32 report model");
+ const lp=H.pin(v.log),l=p.log;
+ need(p.schema_version===1&&p.phase==="durable-progress-tests-phase"&&p.status==="passed"
+ &&integer(p.returncode)&&p.returncode===0&&integer(p.runner_exit_code)&&p.runner_exit_code===0
+ &&p.timeout_seconds===100&&p.argv_exact===true&&equal(p.run,context)&&p.interruption_signal===null
+ &&empty(p.evidence_finalization_errors)&&empty(p.terminated_remaining_descendants)
+ &&l.path==="durable-progress-tests-phase.log"&&l.finalization==="completed"&&l.file_fsync_succeeded===true
+ &&l.bytes===lp.bytes&&l.stream_bytes===lp.bytes&&l.sha256===lp.sha256&&l.stream_sha256===lp.sha256,
+ "qualified durable32 complete phase model");
+}
+accept(()=>model(fixture()),true,"complete source-shaped durable32 report and100s phase");
+for(const[field,value]of[["expected",true],["expected",31],["run",33],["failed",1],["exact_case_domain",false],
+ ["network_requests",1],["original_artifact_requests",1],["network_requests",false],["native_execution",true],["native_acceptance",true]]){
+ const v=fixture();v.report[field]=value;accept(()=>model(v),false,"durable report refuses "+field+"="+JSON.stringify(value));
+}
+for(const mutate of[
+ v=>v.report.cases.pop(),v=>v.report.cases.push({name:"invented",status:"PASS"}),
+ v=>v.report.cases.reverse(),v=>v.report.cases[1]=copy(v.report.cases[0]),
+ v=>v.report.cases[0].status="SKIP",v=>v.report.cases[0].extra=true
+]){
+ const v=fixture();mutate(v);accept(()=>model(v),false,"durable case domain mutation "+results.length);
+}
+for(const[field,value]of[["timeout_seconds",45],["timeout_seconds",101],["returncode",1],
+ ["runner_exit_code",false],["argv_exact",false],["run",{}],["interruption_signal",15],
+ ["evidence_finalization_errors",["incomplete"]],["terminated_remaining_descendants",[123]]]){
+ const v=fixture();v.phase[field]=value;accept(()=>model(v),false,"complete phase refuses "+field);
+}
+for(const[field,value]of[["path","wrong.log"],["bytes",0],["stream_bytes",0],
+ ["sha256","0".repeat(64)],["stream_sha256","0".repeat(64)],["finalization","pending"],["file_fsync_succeeded",false]]){
+ const v=fixture();v.phase.log[field]=value;accept(()=>model(v),false,"complete log refuses "+field);
+}
+{const v=fixture();v.log+="unaccounted";accept(()=>model(v),false,"whole captured log mutation");}
+const controls=Object.fromEntries(Object.entries(S.controls).map(([k,p])=>[k,{bytes:p.bytes,sha256:p.sha256}]));
+const ownedRaw="Owned finite binding; no original data.",ownedPin=H.pin(ownedRaw);
+function bindingModel(b,wire){need(equal(H.pin(wire),ownedPin)&&b.candidate_commit===S.native_candidate.commit
+ &&b.candidate_tree===S.native_candidate.tree&&equal(b.control_files,controls),"qualified exact typed binding model");}
+const b={candidate_commit:S.native_candidate.commit,candidate_tree:S.native_candidate.tree,control_files:controls};
+accept(()=>bindingModel(b,ownedRaw),true,"owned finite binding identity positive; not8914 reconstruction");
+accept(()=>bindingModel(b,ownedRaw+"\n"),false,"changed whole owned binding bytes");
+for(const key of["candidate_commit","candidate_tree"]){const changed=copy(b);changed[key]="0".repeat(40);accept(()=>bindingModel(changed,ownedRaw),false,"wrong b6 "+key);}
+{const changed=copy(b);changed.control_files["final_full_gate.py"].git_blob="0".repeat(40);accept(()=>bindingModel(changed,ownedRaw),false,"Git provenance field cannot enter two-field execution map");}
+for(const [label,mutate]of[
+ ["old producer source",x=>x.producer_SOURCE.git_blob="0".repeat(40)],
+ ["unselected snapshot116",x=>x.snapshot_consumer_116_selected=true],
+ ["obsolete52-case profile",x=>x.all_required_owned_cases=52],
+ ["missing native control",x=>delete x.controls["final_full_gate.py"]]
+]){
+ const s=copy(S);mutate(s);const rr={...R,"selection.json":JSON.stringify(s)+"\n"};
+ accept(()=>new Function(producerBuilder)()(H,rr),false,"actual JS constructor refuses "+label);
+}
+need(results.every(x=>x.pass),"all qualified owned models");
+return{schema:"p196.fresh-b6-final11.qualified-owned-JS-models.v1",status:"PASS",count:results.length,results,
+ qualification:"Only the four constructor refusals execute the actual JavaScript constructor. Other cases are explicitly labelled finite JavaScript models of the inspected new Python predicates; they do not execute Python, fetch originals, or confer native, authority, provider, or final-tree acceptance.",
+ actual_Python:null,actual_32_fixtures:null,actual_original92:null,actual_native:null};
+};

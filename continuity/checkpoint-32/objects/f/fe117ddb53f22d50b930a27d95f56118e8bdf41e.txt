@@ -1,0 +1,387 @@
+{
+  "schema": "p196.current-batch43.diagnostic-generation.v1",
+  "status": "PASS_SOURCE_GENERATION_ONLY",
+  "checks": [
+    {
+      "label": "exact reviewed retarget and direct fixture map",
+      "pass": true
+    },
+    {
+      "label": "exact validated diagnostic patterns",
+      "pass": true
+    },
+    {
+      "label": "genuine independent exact retarget decision",
+      "pass": true
+    },
+    {
+      "label": "exact finite43 fixture map",
+      "pass": true
+    },
+    {
+      "label": "single original authentication domain",
+      "pass": true
+    },
+    {
+      "label": "whole literal previously executed batch result guard",
+      "pass": true
+    },
+    {
+      "label": "literal previously executed batch child command and limits",
+      "pass": true
+    },
+    {
+      "label": "complete fixed stage-list boundary",
+      "pass": true
+    },
+    {
+      "label": "exact old final count predicates",
+      "pass": true
+    },
+    {
+      "label": "literal validated runner function:encoded",
+      "pass": true
+    },
+    {
+      "label": "literal validated runner function:write",
+      "pass": true
+    },
+    {
+      "label": "literal validated runner function:pin",
+      "pass": true
+    },
+    {
+      "label": "literal validated runner function:child_limits",
+      "pass": true
+    },
+    {
+      "label": "literal validated runner function:child_limits.apply",
+      "pass": true
+    },
+    {
+      "label": "literal validated runner function:read_report",
+      "pass": true
+    },
+    {
+      "label": "literal validated runner function:run_stage",
+      "pass": true
+    },
+    {
+      "label": "only exact43 result validation selected",
+      "pass": true
+    },
+    {
+      "label": "literal complete source and log preservation guards",
+      "pass": true
+    },
+    {
+      "label": "read-only fixture workflow with no acquisition entrypoint",
+      "pass": true
+    },
+    {
+      "label": "literal immutable checkout and serialized workflow",
+      "pass": true
+    },
+    {
+      "label": "literal finite job and always-upload preservation",
+      "pass": true
+    }
+  ],
+  "files": {
+    "fixture_runner.py": "#!/usr/bin/env python3\n\"\"\"Run only fixed synthetic migration fixtures and retain complete diagnostics.\"\"\"\nfrom pathlib import Path\nimport ast\nimport hashlib\nimport json\nimport os\nimport re\nimport resource\nimport signal\nimport stat\nimport subprocess\nimport sys\nimport time\nimport traceback\n\nROOT = Path(__file__).resolve().parent\nMANIFEST = json.loads((ROOT / \"fixture_manifest.json\").read_bytes())\nREPORT = Path(sys.argv[1]).resolve()\nREPORT.mkdir(mode=0o700, parents=True, exist_ok=False)\nLOG_CAP = 16 * 1024 * 1024\n\ndef encoded(value):\n    return (json.dumps(value, indent=2, sort_keys=True) + \"\\n\").encode()\n\ndef write(name, value):\n    with (REPORT / name).open(\"xb\") as stream:\n        stream.write(encoded(value))\n        stream.flush()\n        os.fsync(stream.fileno())\n\ndef pin(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\ndef authenticate():\n    checked = []\n    for row in MANIFEST[\"files\"]:\n        relative = Path(row[\"path\"])\n        if relative.is_absolute() or \"..\" in relative.parts:\n            raise ValueError(\"unsafe fixture path\")\n        path = ROOT / relative\n        for parent in (path, *path.parents):\n            if parent == ROOT.parent:\n                break\n            if parent.is_symlink():\n                raise ValueError(\"fixture symlink\")\n        state = path.stat()\n        if not stat.S_ISREG(state.st_mode) or state.st_mode & 0o111:\n            raise ValueError(\"fixture is not a nonexecutable regular file\")\n        identity = pin(path.read_bytes())\n        if identity != row[\"identity\"] or row[\"mode\"] != \"100644\":\n            raise ValueError(\"complete fixture identity mismatch: \" + row[\"path\"])\n        checked.append({\"path\": row[\"path\"], \"identity\": identity})\n    if len(checked) != 54 or len({r[\"path\"] for r in checked}) != 54:\n        raise ValueError(\"exact 54-file domain required\")\n    return checked\n\ndef child_limits(seconds, address_bytes):\n    def apply():\n        for kind, limit in ((resource.RLIMIT_AS, address_bytes),\n                            (resource.RLIMIT_CPU, seconds),\n                            (resource.RLIMIT_STACK, 64 * 1024 * 1024),\n                            (resource.RLIMIT_NOFILE, 256),\n                            (resource.RLIMIT_CORE, 0)):\n            soft, hard = resource.getrlimit(kind)\n            if hard != resource.RLIM_INFINITY and hard < limit:\n                raise ValueError(\"host resource limit is insufficient\")\n            resource.setrlimit(kind, (limit, limit))\n    return apply\n\ndef read_report(name):\n    path = REPORT / name\n    if not path.is_file() or path.is_symlink() or path.stat().st_size > 2 * 1024 * 1024:\n        raise ValueError(\"missing or oversized owned result\")\n    return json.loads(path.read_bytes())\n\ndef validate(name, log):\n    if name == \"remaining-ledger\":\n        result = read_report(\"batch-cases.json\")\n        source = ast.parse((ROOT / \"batch/test_batch_ledger.py\").read_bytes())\n        classes = [n for n in source.body if isinstance(n, ast.ClassDef) and n.name == \"BatchTests\"]\n        expected = sorted(n.name for n in classes[0].body\n                          if isinstance(n, ast.FunctionDef) and n.name.startswith(\"test\"))\n        if not (result[\"status\"] == \"PASS\" and result[\"cases\"] == result[\"ran\"] == len(expected) == 43\n                and result[\"failures\"] == result[\"errors\"] == result[\"skipped\"] == 0\n                and result[\"fixture_names\"] == expected\n                and result[\"synthetic_DATA_is_not_genuine_admission\"] is True\n                and result[\"current_production_input_admitted\"] is False\n                and result[\"original_requests\"] == result[\"native_commands\"] == 0):\n            raise ValueError(\"remaining-ledger fixture result failed\")\n        return 43\n    raise ValueError(\"unknown fixture group\")\n\n\ndef run_stage(name, argv, cwd, seconds, address_bytes):\n    log_path = REPORT / (name + \".log\")\n    started = time.monotonic()\n    row = {\"name\": name, \"argv\": argv, \"cwd\": str(cwd.relative_to(ROOT)),\n           \"timeout_seconds\": seconds, \"address_space_bytes\": address_bytes,\n           \"status\": \"FAILED\", \"cases_passed\": 0}\n    temporary = REPORT / (name + \"-temporary\")\n    temporary.mkdir(mode=0o700)\n    environment = {key: os.environ[key] for key in (\"PATH\", \"HOME\", \"LANG\", \"LC_ALL\") if key in os.environ}\n    environment.update(TMPDIR=str(temporary), PYTHONHASHSEED=\"0\", PYTHONDONTWRITEBYTECODE=\"1\")\n    process = None\n    try:\n        with log_path.open(\"xb\") as output:\n            process = subprocess.Popen(argv, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,\n                    stdout=output, stderr=subprocess.STDOUT, start_new_session=True,\n                    preexec_fn=child_limits(seconds, address_bytes))\n            while process.poll() is None:\n                if time.monotonic() - started > seconds:\n                    raise TimeoutError(\"fixture wall-time bound exceeded\")\n                if log_path.stat().st_size > LOG_CAP:\n                    raise ValueError(\"fixture log bound exceeded\")\n                time.sleep(0.2)\n            output.flush()\n            os.fsync(output.fileno())\n        row[\"exit_code\"] = process.returncode\n        if process.returncode != 0:\n            raise ValueError(\"owned fixture process failed\")\n        if log_path.stat().st_size > LOG_CAP:\n            raise ValueError(\"fixture log bound exceeded\")\n        log = log_path.read_text(\"utf-8\")\n        row[\"cases_passed\"] = validate(name, log)\n        row[\"status\"] = \"PASSED\"\n    except BaseException as exc:\n        row[\"failure\"] = {\"type\": type(exc).__name__, \"message\": str(exc),\n                          \"traceback\": traceback.format_exc()}\n    finally:\n        if process is not None:\n            try:\n                os.killpg(process.pid, signal.SIGKILL)\n            except ProcessLookupError:\n                pass\n            process.wait()\n            row.setdefault(\"exit_code\", process.returncode)\n        row[\"duration_seconds\"] = round(time.monotonic() - started, 3)\n        if log_path.exists():\n            row[\"complete_log\"] = pin(log_path.read_bytes())\n        write(name + \"-phase.json\", row)\n        print(json.dumps({\"phase\": name, \"status\": row[\"status\"], \"cases\": row[\"cases_passed\"]}), flush=True)\n    return row\n\nrecord = {\"schema\": \"p196.organization.synthetic-ci-result.v1\",\n          \"scope\": \"Owned synthetic fixtures only; no production same-job acceptance.\",\n          \"production_authority\": None, \"production_input_admitted\": False,\n          \"native_acceptance\": None, \"original_endpoint_requests\": 0,\n          \"publication_from_job\": False, \"status\": \"FAILED\", \"phases\": [],\n          \"provider\": {key: os.environ.get(key) for key in\n                       (\"GITHUB_REPOSITORY\", \"GITHUB_SHA\", \"GITHUB_REF\", \"GITHUB_RUN_ID\", \"GITHUB_RUN_ATTEMPT\", \"GITHUB_JOB\")}}\ntry:\n    before = authenticate()\n    write(\"input-authentication.json\", {\"files\": before, \"count\": len(before)})\n    python = str(Path(sys.executable).resolve())\n    stages = [\n        (\"remaining-ledger\", [python, \"-B\", str(ROOT / \"batch/test_batch_ledger.py\"),\n                             \"--result\", str(REPORT / \"batch-cases.json\")],\n                             ROOT, 900, 4 * 1024**3),\n    ]\n    for arguments in stages:\n        record[\"phases\"].append(run_stage(*arguments))\n    after = authenticate()\n    if after != before:\n        raise ValueError(\"fixture source changed during execution\")\n    write(\"unchanged-inputs.json\", {\"files\": after, \"count\": len(after), \"unchanged\": True})\n    record[\"expected_cases\"] = MANIFEST[\"expected_total\"]\n    record[\"passed_cases\"] = sum(row[\"cases_passed\"] for row in record[\"phases\"])\n    if (len(record[\"phases\"]) == 1 and all(row[\"status\"] == \"PASSED\" for row in record[\"phases\"])\n            and record[\"passed_cases\"] == record[\"expected_cases\"] == 43):\n        record[\"status\"] = \"PASS_SYNTHETIC_ONLY\"\nexcept BaseException as exc:\n    record[\"failure\"] = {\"type\": type(exc).__name__, \"message\": str(exc), \"traceback\": traceback.format_exc()}\nfinally:\n    write(\"result.json\", record)\n    print(json.dumps(record), flush=True)\nsys.exit(0 if record[\"status\"] == \"PASS_SYNTHETIC_ONLY\" else 1)\n",
+    "fixture_manifest.json": "{\n  \"schema\": \"p196.organization.synthetic-ci-fixtures.v1\",\n  \"status\": \"CURRENT_REPAIRED_PRODUCER_BATCH43_SOURCE_ONLY\",\n  \"files\": [\n    {\n      \"path\": \"batch/adoptions/A1220.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 7905,\n        \"sha256\": \"d55dc02ec4364e86fc5a9083470995bdca8ceefb5d19ba6f7640f1a1b35344db\",\n        \"git_blob\": \"8d787f4a49c6bb20f1cce521f5b9434249a1ca03\"\n      }\n    },\n    {\n      \"path\": \"batch/adoptions/A1538.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 77465,\n        \"sha256\": \"52faf565753e58d0d497f14e0b20c395580e11dd6e24847269ea3c5887407363\",\n        \"git_blob\": \"5ea2f0643e14698d21acc81cac5f96b55a8eb13f\"\n      }\n    },\n    {\n      \"path\": \"batch/adoptions/A618.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 10762,\n        \"sha256\": \"cd60b804d0417ab6c3e43f58346597f87d53464f0b72cde5cfb70822b69698bf\",\n        \"git_blob\": \"bc7415f568da0056057bf11f4ed83f5b93ef2f2a\"\n      }\n    },\n    {\n      \"path\": \"batch/adoptions/A749.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 12380,\n        \"sha256\": \"8d52f17a7e4491ed10f9f209248055a80a4cb83782ad92d844a0ec2934c775e3\",\n        \"git_blob\": \"f1fea2905822c5f07b83133d25366f6ee3d74c02\"\n      }\n    },\n    {\n      \"path\": \"batch/adoptions/accepted-main-intake-1451.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 1653,\n        \"sha256\": \"e1c24341f7016d49d740da23841deef8e7730a8f8fdc111d824866bbc176ad64\",\n        \"git_blob\": \"dd8cd45196e975de191cfabc35a86624f82aa9af\"\n      }\n    },\n    {\n      \"path\": \"batch/adoptions/accepted-main-intake-2620.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 2074,\n        \"sha256\": \"b7a2725a5ad416e4a98f63a631232ec7ae8750b79d4e73ce5182fb5619eb6660\",\n        \"git_blob\": \"a094c7ffbee37f197c001dca51e8624279972619\"\n      }\n    },\n    {\n      \"path\": \"batch/adoptions/detached-cp268-preservation.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 2573,\n        \"sha256\": \"5dfb6e8532bbc28018db6fbfbf6aa90660399f1e9ebfe184679e187e47f3e936\",\n        \"git_blob\": \"e09e3793db2ebd887b65c7726d2454e0c3934782\"\n      }\n    },\n    {\n      \"path\": \"batch/adoptions/first-hit153-terminal56-preservation.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 2999,\n        \"sha256\": \"becea3d90a81171d219fe66800e15f1a17917a6a0b0af61768fca25913bb4b30\",\n        \"git_blob\": \"0376cfea3fdf9b633ad5ce64fdd586a8bcfc96ff\"\n      }\n    },\n    {\n      \"path\": \"batch/adoptions/M226-240.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 5557,\n        \"sha256\": \"7dccac56296296eaeb6574a2b0181af8ae67ae01fab9b952a95c5384b03b9b22\",\n        \"git_blob\": \"47642b6e4b349bdf7b97cc925a3a1c3c177d47eb\"\n      }\n    },\n    {\n      \"path\": \"batch/adoptions/M5.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 4385,\n        \"sha256\": \"57810d95d0e6772a02898cf9deed75ce4a91f8dad1fc05b2801491c2668a019b\",\n        \"git_blob\": \"250ef4fc94cf787332684c1033dbde3613edc8ea\"\n      }\n    },\n    {\n      \"path\": \"batch/adoptions/production-input-producer.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 2038,\n        \"sha256\": \"2f95d7420c3c5caf37fdfb39aba9eb316834ac4d51edfd3307cd50e837fee5b9\",\n        \"git_blob\": \"d6c21b2e226aea438e192c7da2bb5a3e3c58ccd9\"\n      }\n    },\n    {\n      \"path\": \"batch/append_accepted_ledger.py\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 43045,\n        \"sha256\": \"efa9d82b65312c437a71c06a4b3d932d0a9183074c3457965530c01b7e2ac321\",\n        \"git_blob\": \"6e3fdb3f2a1ee1879db56a8ef9f1a1394b6b6949\"\n      }\n    },\n    {\n      \"path\": \"batch/append_metadata_input.py\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 117180,\n        \"sha256\": \"73205a898e04bc88a7a9c83e7be2e35c35f899c55262153a85f7e8001f2c387a\",\n        \"git_blob\": \"0ab675d1866a86b8438aa09bb9fd3612eaeb0ff7\"\n      }\n    },\n    {\n      \"path\": \"batch/batch_ledger.py\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 132932,\n        \"sha256\": \"ae70b17ab070a0e6310ce8199d07b5470b3abff5351fc019d9cdd176000e3b89\",\n        \"git_blob\": \"802b8e72376a138350c21e15dd0ef2e3c14c72f1\"\n      }\n    },\n    {\n      \"path\": \"batch/compose_metadata_owners.py\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 50953,\n        \"sha256\": \"b24c32febc7c6a0e9287e2f858c160db2ed940d9bc1af747dc728b8f7205abd4\",\n        \"git_blob\": \"a8321bd112a7336c59ccef10ee405f2daf864141\"\n      }\n    },\n    {\n      \"path\": \"batch/integrate_post14d.py\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 39434,\n        \"sha256\": \"7b4cb9238f281c644059b891e69ab4d8409a0a71631d6868f989d61ee5f21590\",\n        \"git_blob\": \"361213ef7e94d79133d5d69d871386477c1135b8\"\n      }\n    },\n    {\n      \"path\": \"batch/manifests/A1220.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 3636172,\n        \"sha256\": \"beb20c99842edea96e8dc7f82748554672043be79e25944970924d7d0f16fdac\",\n        \"git_blob\": \"dc5237f402a50e801825ad979030c5b1cd00b6ce\"\n      }\n    },\n    {\n      \"path\": \"batch/manifests/A1538.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 3722398,\n        \"sha256\": \"744168a81accabab796deb4b4bea5a95f248a2521f947b47ecaf933f0623d13c\",\n        \"git_blob\": \"f10e8c931b541e47ae1413b2883fe5e89f56f5f7\"\n      }\n    },\n    {\n      \"path\": \"batch/manifests/A618.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 1801341,\n        \"sha256\": \"0860d5a182fcfbad552a928c2b22789187b39c1ab9d40017f768d52d31d110fe\",\n        \"git_blob\": \"ea46047a34804b42b72be6f5a9095744087c95dc\"\n      }\n    },\n    {\n      \"path\": \"batch/manifests/A749.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 6325941,\n        \"sha256\": \"3737f87b42c869f8f84bcc70a902dc2f9afde8652c1d4a1d4646df6e2ab7229a\",\n        \"git_blob\": \"4992116153acd751d87ea9217048782eba7eccdf\"\n      }\n    },\n    {\n      \"path\": \"batch/physical_migration.py\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 18001,\n        \"sha256\": \"a154415cb5a9f024c39d5958f7a5fc900eabafb36416daa16e8874cb49a68ece\",\n        \"git_blob\": \"a4087535605e2566318d0efec5c68f14705d8e4e\"\n      }\n    },\n    {\n      \"path\": \"batch/plans/M225-226.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 259043,\n        \"sha256\": \"f0d16c2981f55a639b901e9f4fea290161f4fa4ef308266b8ce37f8d24e29f14\",\n        \"git_blob\": \"ebb75dfc28fc138b6faacd79a2925f960ac5ccd5\"\n      }\n    },\n    {\n      \"path\": \"batch/plans/M226-230.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 267277,\n        \"sha256\": \"526412dad88687ab97a5964b29109a6f8f8e7dc4ac9bdc229b8794ea040f2f9b\",\n        \"git_blob\": \"db6a9e04f38f56dbdaf6bd3e82eef9182f7f04b9\"\n      }\n    },\n    {\n      \"path\": \"batch/plans/M230-235.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 11731,\n        \"sha256\": \"01db4ef65808edfd9a615d6d459e9118c4920f217c477b2bfb8a052568dcc107\",\n        \"git_blob\": \"949d13563bac2fefaeeb066fa44eaeeda8e1d44a\"\n      }\n    },\n    {\n      \"path\": \"batch/plans/M235-240.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 12806,\n        \"sha256\": \"8e2f503524fe17ac192d33532eb85882bf8dd2bd815fd53f23154a8074d419e2\",\n        \"git_blob\": \"3e5e7a0b6a8939de8ca7cca4ed72ac9d2357089d\"\n      }\n    },\n    {\n      \"path\": \"batch/preservation_changes.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 419209,\n        \"sha256\": \"bef322ddddc675c5d1d2f85be7c2830277e00b8b510d9512f9454cddba2b033f\",\n        \"git_blob\": \"56a962810b4db7ed6c6a64365341741a304d6e25\"\n      }\n    },\n    {\n      \"path\": \"batch/producer/current1281-SOURCE.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 912088,\n        \"sha256\": \"c6c71e1f4c04afcda5ecd962deb96b9b2d52aaa61e1c4e4f3d3a6f163dfbdf5f\",\n        \"git_blob\": \"5bd1ac614c6b7361f1a03fd10d762a75b58142a7\"\n      }\n    },\n    {\n      \"path\": \"batch/producer/Root-current1281-INPUT.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 5277,\n        \"sha256\": \"37b248014bc1e2cc0fa79315c657324dda8fa531bb689d490da927d4355e8c89\",\n        \"git_blob\": \"922b10a68575f92b652ab1f35c5693ce42118485\"\n      }\n    },\n    {\n      \"path\": \"batch/producer/Root-current1281-SOURCE.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 6878,\n        \"sha256\": \"50c72613c28604854d344814219e05f91e7b6f6d42676ab5619a805e22ac66e4\",\n        \"git_blob\": \"64cd67afae4203111101f9d631dc7f0304322df0\"\n      }\n    },\n    {\n      \"path\": \"batch/producer/Root-current95-DATA.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 44714,\n        \"sha256\": \"03570de66b981561cdb1a6df1bd0cf7a28f5f5850a3ec14a9bf59ace236a6abc\",\n        \"git_blob\": \"f0ba7889a37ec6b4ccc9089da20985ad355e73fc\"\n      }\n    },\n    {\n      \"path\": \"batch/profiles/4073.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 7318,\n        \"sha256\": \"56c13d1db5551c6871cbbc3afc78eff3034147779bab598a417a5c23723aed20\",\n        \"git_blob\": \"47ea3063c3d8489274b2ee762835acc00a7be524\"\n      }\n    },\n    {\n      \"path\": \"batch/profiles/cp268625.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 4800,\n        \"sha256\": \"2b6807b1d9f9f506de39213240ddbd122e874681e921b5f9d060715ffa61adda\",\n        \"git_blob\": \"b6d8dd9355a90e23e91bf863cc6774c7334eb4dc\"\n      }\n    },\n    {\n      \"path\": \"batch/profiles/intake1755.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 4977,\n        \"sha256\": \"4c266f4b920b5fbb7641f0e618d1fc4749e240a969b4dc5e7e040f40f984b06d\",\n        \"git_blob\": \"1d52c22dedec6267a7dda6eadc69d0a96452418e\"\n      }\n    },\n    {\n      \"path\": \"batch/repair_physical_ledger.py\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 41370,\n        \"sha256\": \"f028dd1f555cd2f43bc8ecc9f333cdaf7491823b61e000125f3761edb50fe4bc\",\n        \"git_blob\": \"0418c21fcee6b6d5909ae4c807c8e2c9819ea919\"\n      }\n    },\n    {\n      \"path\": \"batch/restore_metadata_custody.py\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 14042,\n        \"sha256\": \"dd7450f381e576b922ceb25d964edf0f09ab213d83c26fece491b38d7ff3e393\",\n        \"git_blob\": \"bb10cdf3d0faea563ec49a5043917fa13a1c4d28\"\n      }\n    },\n    {\n      \"path\": \"batch/selection-template.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 64267,\n        \"sha256\": \"7b3e747e47eea5ef21174731278dddfffcd6cb2b3201c25468782d3c24287080\",\n        \"git_blob\": \"9a518d13c90bbe0d62100fdc517e92b773a59388\"\n      }\n    },\n    {\n      \"path\": \"batch/selection.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 65508,\n        \"sha256\": \"b4def6e943b9ea62998645015a779c25c559ae2081c5eb6d2e22c8b9e54d42f2\",\n        \"git_blob\": \"f06d3a01b71b528df91fbbad4a2784e9206f25e9\"\n      }\n    },\n    {\n      \"path\": \"batch/sidecars/A1220.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 2930498,\n        \"sha256\": \"f9d29209c3b6add0251f620f7af3e23b62a3b2cd157067d84642a08e4cb2ff77\",\n        \"git_blob\": \"a04cf5b95553399be64789f207da450e8cb1b28a\"\n      }\n    },\n    {\n      \"path\": \"batch/sidecars/A1538.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 136774,\n        \"sha256\": \"7909351460a6e69ac5eb038c47bddb00d66487834f479bb8790264d4309894d5\",\n        \"git_blob\": \"cc72e57120630a639f8e26d67810267a4cbba41c\"\n      }\n    },\n    {\n      \"path\": \"batch/sidecars/A618.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 916774,\n        \"sha256\": \"be2836c71af10e9c2543b7b8e09879ba25fc4b26550bcf231a559e639f1b91d0\",\n        \"git_blob\": \"b43626cf3aa55db57346efcfdf39c13599da667d\"\n      }\n    },\n    {\n      \"path\": \"batch/sidecars/A749.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 699534,\n        \"sha256\": \"7b03d325753782a19d7ea8300bee79a1dba949f162c428de89019a612661fa51\",\n        \"git_blob\": \"25c3a12f93d1895df5ccd5c7630ff6b37a102e4b\"\n      }\n    },\n    {\n      \"path\": \"batch/source-contract.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 11861,\n        \"sha256\": \"afc81c8522eeb1f0c95df91d24c5e07de9ce91b64809c8c237f3b6556c6d4094\",\n        \"git_blob\": \"9a60b923c34cd98346699fb60f8e477204342143\"\n      }\n    },\n    {\n      \"path\": \"batch/tables/4073.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 2457730,\n        \"sha256\": \"139795fc7f798cf1074d9c9d157a608ad7750b3dc0bb4a5850e6a9b2c57b1b69\",\n        \"git_blob\": \"8c6336c184e3d5b3f1863fd51e547e3d480353a6\"\n      }\n    },\n    {\n      \"path\": \"batch/tables/A1220.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 1403622,\n        \"sha256\": \"f2dc11f639a61305841fd8d6c9b5d2e6377b2784e01596a1af4bc633ea43966c\",\n        \"git_blob\": \"d389a5750cdc3692ac2a87306ab01b76d85fa438\"\n      }\n    },\n    {\n      \"path\": \"batch/tables/A1538.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 1736486,\n        \"sha256\": \"bd1be9e6b9b580260bcb23eba2bb35fd0f0e8a3546f712ea7100207363970058\",\n        \"git_blob\": \"d3c9d1f4d2b9564e8b66720b1c3238e07e14d987\"\n      }\n    },\n    {\n      \"path\": \"batch/tables/A618.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 579206,\n        \"sha256\": \"578f727e678a4543b1e33f96a01b5b48b4beced9bc4e71aa2b0630fac008cda4\",\n        \"git_blob\": \"9116705b06beceaef6171fc41e950b99f6fc44ab\"\n      }\n    },\n    {\n      \"path\": \"batch/tables/A749.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 3522699,\n        \"sha256\": \"130c93ee24b03b45ff0f8fac9e42b04f03912a49dd7938bfff658dacfe208db4\",\n        \"git_blob\": \"ab778fb8117e0fb873fa8285d7f08310acb5864a\"\n      }\n    },\n    {\n      \"path\": \"batch/tables/combined.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 7230039,\n        \"sha256\": \"9c49d85f1da90a440bf87826cd9430967d0d7430e56f3cb9b892f4e5b6b52fc4\",\n        \"git_blob\": \"b459caf32c2f6a74642b45cce8fe5e81d0d30015\"\n      }\n    },\n    {\n      \"path\": \"batch/tables/cp268625.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 328813,\n        \"sha256\": \"29f1b4c8b9db1e49c8f40e492be65a4d96184d3c2b1dfb588e13167b5cd0e2e7\",\n        \"git_blob\": \"92817f9aa14bf95a92e99cef140fe5c8be3d0ca1\"\n      }\n    },\n    {\n      \"path\": \"batch/tables/intake1755.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 2092921,\n        \"sha256\": \"78fdfe86cadb31c9fd6173aa964551ee5ad37bc9694d371adaf8bfd1116edf05\",\n        \"git_blob\": \"7d1c1e541dfc4d9494727b69771eebbcc92e33e9\"\n      }\n    },\n    {\n      \"path\": \"batch/tables/M226-240.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 154766,\n        \"sha256\": \"223c4d25c15de2d9ebb44768877cecfedce6b87c7d98b53cd68024df2b63f556\",\n        \"git_blob\": \"b2ab7519898c828f6f54f903502ef97e2ab71988\"\n      }\n    },\n    {\n      \"path\": \"batch/tables/M5.json\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 291445,\n        \"sha256\": \"be2ac540c696fdce6bfa6aafd67e417a369a451faaa0e87bbcbe4a9aad428db1\",\n        \"git_blob\": \"1b25fe9cf43f8f77d3fec3cb30a9042814a1cff2\"\n      }\n    },\n    {\n      \"path\": \"batch/test_append_accepted_ledger.py\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 25248,\n        \"sha256\": \"7d7d9728624c2396e27cc46227dc914222093a840ad2d7ee130639ffa6bc101c\",\n        \"git_blob\": \"233ea6fb64e9d11225edb062300f967bedbee13e\"\n      }\n    },\n    {\n      \"path\": \"batch/test_batch_ledger.py\",\n      \"mode\": \"100644\",\n      \"identity\": {\n        \"bytes\": 52952,\n        \"sha256\": \"c4b6d3376db08c5b2b0ff964384e8a0108d418987c1a2bdf6a75f9b62c3a5d78\",\n        \"git_blob\": \"8ea8846259502949c472ab3751d53c1db0c4f0a5\"\n      }\n    }\n  ],\n  \"groups\": {\n    \"remaining_ledger\": 43\n  },\n  \"expected_total\": 43,\n  \"inputs\": {\n    \"remaining_ledger\": {\n      \"SOURCE\": {\n        \"bytes\": 1460713,\n        \"sha256\": \"fe1ac4eaf52c504047d99db13de3d629f44b10c085f97e82ebfbd6f6cc764dcb\",\n        \"git_blob\": \"eac4afa8246a685f837cf485a640a3637ab83b5d\"\n      },\n      \"fixture_map\": {\n        \"bytes\": 12960,\n        \"sha256\": \"bdc56c63c099aa66b830fc12e902046f019f8ded2e7916bdd51d12848032109b\",\n        \"git_blob\": \"185a7b85080447b9764c6898c9d7b997225d9609\"\n      },\n      \"independent_SOURCE_review\": {\n        \"bytes\": 8884,\n        \"sha256\": \"86b180b0ac592899acc700e2dd712d4f56144a349d9e0fb6bfd2ea4e9a9fd517\",\n        \"git_blob\": \"e053b7872cb354c943f86e55f1a24447a04da9d6\"\n      },\n      \"producer_SOURCE\": {\n        \"bytes\": 912088,\n        \"sha256\": \"c6c71e1f4c04afcda5ecd962deb96b9b2d52aaa61e1c4e4f3d3a6f163dfbdf5f\",\n        \"git_blob\": \"5bd1ac614c6b7361f1a03fd10d762a75b58142a7\"\n      },\n      \"producer_Root_SOURCE\": {\n        \"bytes\": 6878,\n        \"sha256\": \"50c72613c28604854d344814219e05f91e7b6f6d42676ab5619a805e22ac66e4\",\n        \"git_blob\": \"64cd67afae4203111101f9d631dc7f0304322df0\"\n      },\n      \"producer_Root_INPUT\": {\n        \"bytes\": 5277,\n        \"sha256\": \"37b248014bc1e2cc0fa79315c657324dda8fa531bb689d490da927d4355e8c89\",\n        \"git_blob\": \"922b10a68575f92b652ab1f35c5693ce42118485\"\n      }\n    }\n  },\n  \"history\": {\n    \"prior_batch_SOURCE\": {\n      \"bytes\": 195328,\n      \"sha256\": \"fffe98a250bc771c9bd4fd8c02cea425efcbc17eabcf4824326a81f5017899cd\",\n      \"git_blob\": \"e5224083a1254baf8fea479a684932c805d73014\"\n    },\n    \"prior_batch43_pass\": {\n      \"SOURCE\": {\n        \"bytes\": 195328,\n        \"sha256\": \"fffe98a250bc771c9bd4fd8c02cea425efcbc17eabcf4824326a81f5017899cd\",\n        \"git_blob\": \"e5224083a1254baf8fea479a684932c805d73014\"\n      },\n      \"cases\": {\n        \"bytes\": 3264,\n        \"sha256\": \"6e3852efb9c1308a79187fb546b6a8e0c6b443fd49fb1c728a00c81d09bd5e3e\",\n        \"git_blob\": \"632e08ce34b872a2ecc0d2e91b8966dbc8b9e902\"\n      },\n      \"phase\": {\n        \"bytes\": 617,\n        \"sha256\": \"7299d819c4a0bf2badfbf48841065534c4a8056b77e3c5787d5e167ed6fb5441\",\n        \"git_blob\": \"e762b6377bd36992ebf7c58ca35302c06eb41b83\"\n      },\n      \"log\": {\n        \"bytes\": 6608,\n        \"sha256\": \"3c3d1b3ae941bc69aa5b711f9cf507fd77890ab46f6f1e1c872e4dbfeb8ff4ec\",\n        \"git_blob\": \"f1757d638111921725581f1a0aad01b8ce83af2e\"\n      },\n      \"overall\": {\n        \"bytes\": 4876,\n        \"sha256\": \"2b99a161215b39044f630d9ceb413648a0bdbe6f73d703a68e43866b0a709243\",\n        \"git_blob\": \"840bacf33cac0d35ccf1f55d3b9948385b8fc36a\"\n      },\n      \"batch43\": \"PASS\",\n      \"overall169\": \"FAILED\",\n      \"new_batch_source_credit\": false\n    },\n    \"prior_overall169_status\": \"FAILED\",\n    \"current_repaired_producer94\": {\n      \"SOURCE\": {\n        \"bytes\": 912088,\n        \"sha256\": \"c6c71e1f4c04afcda5ecd962deb96b9b2d52aaa61e1c4e4f3d3a6f163dfbdf5f\",\n        \"git_blob\": \"5bd1ac614c6b7361f1a03fd10d762a75b58142a7\"\n      },\n      \"reported_result\": {\n        \"bytes\": 2862,\n        \"sha256\": \"4d4fd992e9f3dbe23a922e39eb878850fe16f8a1eaf9cb95f6c3be1d8e8bb2d1\",\n        \"git_blob\": \"b4f3c6ab6fe7ed982faac802c2904d44d5e8181a\"\n      },\n      \"whole_original_LOG\": {\n        \"bytes\": 18955,\n        \"sha256\": \"74fce4a56e151cce893384b243a3140199f5c4930a8889115e68c82f2f10590c\",\n        \"git_blob\": \"839051e9844047c3609ec799f57f369fc6ef60ae\"\n      },\n      \"run\": 52905385674,\n      \"job\": 163789833509,\n      \"attempt\": 1,\n      \"head\": \"53ec110d898cff40d823950287ee69e0d60e9eac\",\n      \"status\": \"PASS_SYNTHETIC_ONLY\",\n      \"reported_cases\": 94,\n      \"same_job_production_credit\": false,\n      \"current_batch_credit\": false,\n      \"source_attribution\": \"Root supplied the exact repaired-wrapper diagnostic association; this packet independently joins the complete reported result to the retained original job LOG. The separate child artifact is not acquired in this lane.\"\n    }\n  },\n  \"production_authority\": null,\n  \"production_input_admitted\": false,\n  \"native_acceptance\": null,\n  \"original_endpoint_requests\": 0,\n  \"qualification\": \"Only the43 current BatchTests methods execute. All54 exact fixture files are authenticated before and after. The fixed batch entry command, outcome guard, scrubbed environment and finite900-second/4GiB child limits are literal from the validated synthetic runner. Original failed169 and repaired producer94 diagnostics remain separate history. This diagnostic confers no production same-job DATA or native acceptance.\"\n}\n",
+    ".github/workflows/synthetic-migration-fixtures.yml": "name: Current remaining-ledger batch fixtures\non:\n  push:\n    branches:\n      - organization/synthetic-migration-fixtures-01\npermissions:\n  contents: read\nconcurrency:\n  group: p196-synthetic-migration-fixtures-01\n  cancel-in-progress: false\njobs:\n  owned-fixtures:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 70\n    steps:\n      - name: Check out immutable fixture source\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        with:\n          ref: ${{ github.sha }}\n          fetch-depth: 1\n          persist-credentials: false\n      - name: Authenticate the runner and exact fixture manifest\n        env:\n          P196_RUNNER_SHA256: a04007fe78dc2285bf573cf44e62075dcb83501345f22685b223b5c236bbac3f\n          P196_MANIFEST_SHA256: b41c1a6fe06328c8f9498def475093deadf737f688373ba7783c63b8977755eb\n        run: |\n          python3 -I -B - <<'PY'\n          import hashlib, os\n          from pathlib import Path\n          for name, key in ((\"fixture_runner.py\", \"P196_RUNNER_SHA256\"),\n                            (\"fixture_manifest.json\", \"P196_MANIFEST_SHA256\")):\n              path = Path(name)\n              if not path.is_file() or path.is_symlink():\n                  raise SystemExit(\"Missing exact control file: \" + name)\n              if hashlib.sha256(path.read_bytes()).hexdigest() != os.environ[key]:\n                  raise SystemExit(\"Control identity mismatch: \" + name)\n          PY\n      - name: Run the43 current remaining-ledger batch cases\n        run: python3 -I -B fixture_runner.py \"$RUNNER_TEMP/p196-synthetic-fixture-evidence\"\n      - name: Preserve complete synthetic results\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: p196-synthetic-fixtures-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/p196-synthetic-fixture-evidence\n          if-no-files-found: error\n          retention-days: 30\n          compression-level: 6\n          include-hidden-files: true\n",
+    "README.md": "# Current remaining-ledger batch fixtures\n\nThis temporary read-only CI candidate executes only the43 current BatchTests methods from exact SOURCE eac4afa8246a685f837cf485a640a3637ab83b5d. The fixture map is 185a7b85080447b9764c6898c9d7b997225d9609; it selects repaired producer 5bd1ac614c6b7361f1a03fd10d762a75b58142a7 with genuine Root SOURCE 64cd67afae4203111101f9d631dc7f0304322df0 and INPUT 922b10a68575f92b652ab1f35c5693ce42118485.\n\nAll54 complete fixture bodies are authenticated before and after execution. The validated runner keeps its exact batch result guard,900-second child wall/CPU bound,4GiB address-space bound,16MiB log cap, scrubbed child environment and complete failure/success evidence. Its only child entrypoint is python3 -B batch/test_batch_ledger.py --result ... .\n\nThe original e52243-case success, overall failed169-case diagnostic and repaired producer94-case success remain explicit manifest history. Unselected predecessor fixture and recovery files remain in Git unchanged. They are not invoked by this workflow. No original Actions endpoint is selected.\n\nSynthetic fixture success does not admit real current1281 production DATA, execute the production batch, establish native Lean results, issue production authority or publish a ref. Those outcomes remain pending and separately reviewed.\n"
+  },
+  "fixture_files": {
+    "batch_ledger.py": {
+      "bytes": 132932,
+      "sha256": "ae70b17ab070a0e6310ce8199d07b5470b3abff5351fc019d9cdd176000e3b89",
+      "git_blob": "802b8e72376a138350c21e15dd0ef2e3c14c72f1"
+    },
+    "test_batch_ledger.py": {
+      "bytes": 52952,
+      "sha256": "c4b6d3376db08c5b2b0ff964384e8a0108d418987c1a2bdf6a75f9b62c3a5d78",
+      "git_blob": "8ea8846259502949c472ab3751d53c1db0c4f0a5"
+    },
+    "selection.json": {
+      "bytes": 65508,
+      "sha256": "b4def6e943b9ea62998645015a779c25c559ae2081c5eb6d2e22c8b9e54d42f2",
+      "git_blob": "f06d3a01b71b528df91fbbad4a2784e9206f25e9"
+    },
+    "selection-template.json": {
+      "bytes": 64267,
+      "sha256": "7b3e747e47eea5ef21174731278dddfffcd6cb2b3201c25468782d3c24287080",
+      "git_blob": "9a518d13c90bbe0d62100fdc517e92b773a59388"
+    },
+    "producer/current1281-SOURCE.json": {
+      "bytes": 912088,
+      "sha256": "c6c71e1f4c04afcda5ecd962deb96b9b2d52aaa61e1c4e4f3d3a6f163dfbdf5f",
+      "git_blob": "5bd1ac614c6b7361f1a03fd10d762a75b58142a7"
+    },
+    "producer/Root-current1281-SOURCE.json": {
+      "bytes": 6878,
+      "sha256": "50c72613c28604854d344814219e05f91e7b6f6d42676ab5619a805e22ac66e4",
+      "git_blob": "64cd67afae4203111101f9d631dc7f0304322df0"
+    },
+    "producer/Root-current1281-INPUT.json": {
+      "bytes": 5277,
+      "sha256": "37b248014bc1e2cc0fa79315c657324dda8fa531bb689d490da927d4355e8c89",
+      "git_blob": "922b10a68575f92b652ab1f35c5693ce42118485"
+    },
+    "producer/Root-current95-DATA.json": {
+      "bytes": 44714,
+      "sha256": "03570de66b981561cdb1a6df1bd0cf7a28f5f5850a3ec14a9bf59ace236a6abc",
+      "git_blob": "f0ba7889a37ec6b4ccc9089da20985ad355e73fc"
+    },
+    "append_accepted_ledger.py": {
+      "bytes": 43045,
+      "sha256": "efa9d82b65312c437a71c06a4b3d932d0a9183074c3457965530c01b7e2ac321",
+      "git_blob": "6e3fdb3f2a1ee1879db56a8ef9f1a1394b6b6949"
+    },
+    "compose_metadata_owners.py": {
+      "bytes": 50953,
+      "sha256": "b24c32febc7c6a0e9287e2f858c160db2ed940d9bc1af747dc728b8f7205abd4",
+      "git_blob": "a8321bd112a7336c59ccef10ee405f2daf864141"
+    },
+    "append_metadata_input.py": {
+      "bytes": 117180,
+      "sha256": "73205a898e04bc88a7a9c83e7be2e35c35f899c55262153a85f7e8001f2c387a",
+      "git_blob": "0ab675d1866a86b8438aa09bb9fd3612eaeb0ff7"
+    },
+    "restore_metadata_custody.py": {
+      "bytes": 14042,
+      "sha256": "dd7450f381e576b922ceb25d964edf0f09ab213d83c26fece491b38d7ff3e393",
+      "git_blob": "bb10cdf3d0faea563ec49a5043917fa13a1c4d28"
+    },
+    "integrate_post14d.py": {
+      "bytes": 39434,
+      "sha256": "7b4cb9238f281c644059b891e69ab4d8409a0a71631d6868f989d61ee5f21590",
+      "git_blob": "361213ef7e94d79133d5d69d871386477c1135b8"
+    },
+    "repair_physical_ledger.py": {
+      "bytes": 41370,
+      "sha256": "f028dd1f555cd2f43bc8ecc9f333cdaf7491823b61e000125f3761edb50fe4bc",
+      "git_blob": "0418c21fcee6b6d5909ae4c807c8e2c9819ea919"
+    },
+    "physical_migration.py": {
+      "bytes": 18001,
+      "sha256": "a154415cb5a9f024c39d5958f7a5fc900eabafb36416daa16e8874cb49a68ece",
+      "git_blob": "a4087535605e2566318d0efec5c68f14705d8e4e"
+    },
+    "test_append_accepted_ledger.py": {
+      "bytes": 25248,
+      "sha256": "7d7d9728624c2396e27cc46227dc914222093a840ad2d7ee130639ffa6bc101c",
+      "git_blob": "233ea6fb64e9d11225edb062300f967bedbee13e"
+    },
+    "source-contract.json": {
+      "bytes": 11861,
+      "sha256": "afc81c8522eeb1f0c95df91d24c5e07de9ce91b64809c8c237f3b6556c6d4094",
+      "git_blob": "9a60b923c34cd98346699fb60f8e477204342143"
+    },
+    "profiles/4073.json": {
+      "bytes": 7318,
+      "sha256": "56c13d1db5551c6871cbbc3afc78eff3034147779bab598a417a5c23723aed20",
+      "git_blob": "47ea3063c3d8489274b2ee762835acc00a7be524"
+    },
+    "profiles/cp268625.json": {
+      "bytes": 4800,
+      "sha256": "2b6807b1d9f9f506de39213240ddbd122e874681e921b5f9d060715ffa61adda",
+      "git_blob": "b6d8dd9355a90e23e91bf863cc6774c7334eb4dc"
+    },
+    "profiles/intake1755.json": {
+      "bytes": 4977,
+      "sha256": "4c266f4b920b5fbb7641f0e618d1fc4749e240a969b4dc5e7e040f40f984b06d",
+      "git_blob": "1d52c22dedec6267a7dda6eadc69d0a96452418e"
+    },
+    "adoptions/accepted-main-intake-1451.json": {
+      "bytes": 1653,
+      "sha256": "e1c24341f7016d49d740da23841deef8e7730a8f8fdc111d824866bbc176ad64",
+      "git_blob": "dd8cd45196e975de191cfabc35a86624f82aa9af"
+    },
+    "adoptions/accepted-main-intake-2620.json": {
+      "bytes": 2074,
+      "sha256": "b7a2725a5ad416e4a98f63a631232ec7ae8750b79d4e73ce5182fb5619eb6660",
+      "git_blob": "a094c7ffbee37f197c001dca51e8624279972619"
+    },
+    "adoptions/detached-cp268-preservation.json": {
+      "bytes": 2573,
+      "sha256": "5dfb6e8532bbc28018db6fbfbf6aa90660399f1e9ebfe184679e187e47f3e936",
+      "git_blob": "e09e3793db2ebd887b65c7726d2454e0c3934782"
+    },
+    "adoptions/first-hit153-terminal56-preservation.json": {
+      "bytes": 2999,
+      "sha256": "becea3d90a81171d219fe66800e15f1a17917a6a0b0af61768fca25913bb4b30",
+      "git_blob": "0376cfea3fdf9b633ad5ce64fdd586a8bcfc96ff"
+    },
+    "adoptions/production-input-producer.json": {
+      "bytes": 2038,
+      "sha256": "2f95d7420c3c5caf37fdfb39aba9eb316834ac4d51edfd3307cd50e837fee5b9",
+      "git_blob": "d6c21b2e226aea438e192c7da2bb5a3e3c58ccd9"
+    },
+    "tables/4073.json": {
+      "bytes": 2457730,
+      "sha256": "139795fc7f798cf1074d9c9d157a608ad7750b3dc0bb4a5850e6a9b2c57b1b69",
+      "git_blob": "8c6336c184e3d5b3f1863fd51e547e3d480353a6"
+    },
+    "tables/cp268625.json": {
+      "bytes": 328813,
+      "sha256": "29f1b4c8b9db1e49c8f40e492be65a4d96184d3c2b1dfb588e13167b5cd0e2e7",
+      "git_blob": "92817f9aa14bf95a92e99cef140fe5c8be3d0ca1"
+    },
+    "tables/intake1755.json": {
+      "bytes": 2092921,
+      "sha256": "78fdfe86cadb31c9fd6173aa964551ee5ad37bc9694d371adaf8bfd1116edf05",
+      "git_blob": "7d1c1e541dfc4d9494727b69771eebbcc92e33e9"
+    },
+    "preservation_changes.json": {
+      "bytes": 419209,
+      "sha256": "bef322ddddc675c5d1d2f85be7c2830277e00b8b510d9512f9454cddba2b033f",
+      "git_blob": "56a962810b4db7ed6c6a64365341741a304d6e25"
+    },
+    "tables/A1538.json": {
+      "bytes": 1736486,
+      "sha256": "bd1be9e6b9b580260bcb23eba2bb35fd0f0e8a3546f712ea7100207363970058",
+      "git_blob": "d3c9d1f4d2b9564e8b66720b1c3238e07e14d987"
+    },
+    "manifests/A1538.json": {
+      "bytes": 3722398,
+      "sha256": "744168a81accabab796deb4b4bea5a95f248a2521f947b47ecaf933f0623d13c",
+      "git_blob": "f10e8c931b541e47ae1413b2883fe5e89f56f5f7"
+    },
+    "sidecars/A1538.json": {
+      "bytes": 136774,
+      "sha256": "7909351460a6e69ac5eb038c47bddb00d66487834f479bb8790264d4309894d5",
+      "git_blob": "cc72e57120630a639f8e26d67810267a4cbba41c"
+    },
+    "adoptions/A1538.json": {
+      "bytes": 77465,
+      "sha256": "52faf565753e58d0d497f14e0b20c395580e11dd6e24847269ea3c5887407363",
+      "git_blob": "5ea2f0643e14698d21acc81cac5f96b55a8eb13f"
+    },
+    "tables/A749.json": {
+      "bytes": 3522699,
+      "sha256": "130c93ee24b03b45ff0f8fac9e42b04f03912a49dd7938bfff658dacfe208db4",
+      "git_blob": "ab778fb8117e0fb873fa8285d7f08310acb5864a"
+    },
+    "manifests/A749.json": {
+      "bytes": 6325941,
+      "sha256": "3737f87b42c869f8f84bcc70a902dc2f9afde8652c1d4a1d4646df6e2ab7229a",
+      "git_blob": "4992116153acd751d87ea9217048782eba7eccdf"
+    },
+    "sidecars/A749.json": {
+      "bytes": 699534,
+      "sha256": "7b03d325753782a19d7ea8300bee79a1dba949f162c428de89019a612661fa51",
+      "git_blob": "25c3a12f93d1895df5ccd5c7630ff6b37a102e4b"
+    },
+    "adoptions/A749.json": {
+      "bytes": 12380,
+      "sha256": "8d52f17a7e4491ed10f9f209248055a80a4cb83782ad92d844a0ec2934c775e3",
+      "git_blob": "f1fea2905822c5f07b83133d25366f6ee3d74c02"
+    },
+    "tables/A618.json": {
+      "bytes": 579206,
+      "sha256": "578f727e678a4543b1e33f96a01b5b48b4beced9bc4e71aa2b0630fac008cda4",
+      "git_blob": "9116705b06beceaef6171fc41e950b99f6fc44ab"
+    },
+    "manifests/A618.json": {
+      "bytes": 1801341,
+      "sha256": "0860d5a182fcfbad552a928c2b22789187b39c1ab9d40017f768d52d31d110fe",
+      "git_blob": "ea46047a34804b42b72be6f5a9095744087c95dc"
+    },
+    "sidecars/A618.json": {
+      "bytes": 916774,
+      "sha256": "be2836c71af10e9c2543b7b8e09879ba25fc4b26550bcf231a559e639f1b91d0",
+      "git_blob": "b43626cf3aa55db57346efcfdf39c13599da667d"
+    },
+    "adoptions/A618.json": {
+      "bytes": 10762,
+      "sha256": "cd60b804d0417ab6c3e43f58346597f87d53464f0b72cde5cfb70822b69698bf",
+      "git_blob": "bc7415f568da0056057bf11f4ed83f5b93ef2f2a"
+    },
+    "tables/A1220.json": {
+      "bytes": 1403622,
+      "sha256": "f2dc11f639a61305841fd8d6c9b5d2e6377b2784e01596a1af4bc633ea43966c",
+      "git_blob": "d389a5750cdc3692ac2a87306ab01b76d85fa438"
+    },
+    "manifests/A1220.json": {
+      "bytes": 3636172,
+      "sha256": "beb20c99842edea96e8dc7f82748554672043be79e25944970924d7d0f16fdac",
+      "git_blob": "dc5237f402a50e801825ad979030c5b1cd00b6ce"
+    },
+    "sidecars/A1220.json": {
+      "bytes": 2930498,
+      "sha256": "f9d29209c3b6add0251f620f7af3e23b62a3b2cd157067d84642a08e4cb2ff77",
+      "git_blob": "a04cf5b95553399be64789f207da450e8cb1b28a"
+    },
+    "adoptions/A1220.json": {
+      "bytes": 7905,
+      "sha256": "d55dc02ec4364e86fc5a9083470995bdca8ceefb5d19ba6f7640f1a1b35344db",
+      "git_blob": "8d787f4a49c6bb20f1cce521f5b9434249a1ca03"
+    },
+    "tables/M5.json": {
+      "bytes": 291445,
+      "sha256": "be2ac540c696fdce6bfa6aafd67e417a369a451faaa0e87bbcbe4a9aad428db1",
+      "git_blob": "1b25fe9cf43f8f77d3fec3cb30a9042814a1cff2"
+    },
+    "adoptions/M5.json": {
+      "bytes": 4385,
+      "sha256": "57810d95d0e6772a02898cf9deed75ce4a91f8dad1fc05b2801491c2668a019b",
+      "git_blob": "250ef4fc94cf787332684c1033dbde3613edc8ea"
+    },
+    "tables/M226-240.json": {
+      "bytes": 154766,
+      "sha256": "223c4d25c15de2d9ebb44768877cecfedce6b87c7d98b53cd68024df2b63f556",
+      "git_blob": "b2ab7519898c828f6f54f903502ef97e2ab71988"
+    },
+    "adoptions/M226-240.json": {
+      "bytes": 5557,
+      "sha256": "7dccac56296296eaeb6574a2b0181af8ae67ae01fab9b952a95c5384b03b9b22",
+      "git_blob": "47642b6e4b349bdf7b97cc925a3a1c3c177d47eb"
+    },
+    "plans/M225-226.json": {
+      "bytes": 259043,
+      "sha256": "f0d16c2981f55a639b901e9f4fea290161f4fa4ef308266b8ce37f8d24e29f14",
+      "git_blob": "ebb75dfc28fc138b6faacd79a2925f960ac5ccd5"
+    },
+    "plans/M226-230.json": {
+      "bytes": 267277,
+      "sha256": "526412dad88687ab97a5964b29109a6f8f8e7dc4ac9bdc229b8794ea040f2f9b",
+      "git_blob": "db6a9e04f38f56dbdaf6bd3e82eef9182f7f04b9"
+    },
+    "plans/M230-235.json": {
+      "bytes": 11731,
+      "sha256": "01db4ef65808edfd9a615d6d459e9118c4920f217c477b2bfb8a052568dcc107",
+      "git_blob": "949d13563bac2fefaeeb066fa44eaeeda8e1d44a"
+    },
+    "plans/M235-240.json": {
+      "bytes": 12806,
+      "sha256": "8e2f503524fe17ac192d33532eb85882bf8dd2bd815fd53f23154a8074d419e2",
+      "git_blob": "3e5e7a0b6a8939de8ca7cca4ed72ac9d2357089d"
+    },
+    "tables/combined.json": {
+      "bytes": 7230039,
+      "sha256": "9c49d85f1da90a440bf87826cd9430967d0d7430e56f3cb9b892f4e5b6b52fc4",
+      "git_blob": "b459caf32c2f6a74642b45cce8fe5e81d0d30015"
+    }
+  },
+  "fixture_prefix": "batch/",
+  "exact_command": {
+    "argv": [
+      "python3",
+      "-B",
+      "{private_fixture_root}/test_batch_ledger.py",
+      "--result",
+      "{private_evidence_root}/batch-cases.json"
+    ],
+    "owned_cases": 43,
+    "timeout_seconds": 900,
+    "address_space_bytes": 4294967296,
+    "current_results": null
+  },
+  "expected_cases": 43,
+  "production_authority": null,
+  "current_actual_result": null,
+  "ref_updates": [],
+  "original_endpoint_requests": 0
+}

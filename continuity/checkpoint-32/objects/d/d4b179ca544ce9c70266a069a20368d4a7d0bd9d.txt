@@ -1,0 +1,35 @@
+return function(H,g,mapRaw,mapBuilderRaw){
+"use strict";
+const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),need=(v,n)=>{checks.push({label:n,pass:!!v});if(!v)throw Error(n);};
+const m=JSON.parse(mapRaw),F=g.files,spec=JSON.parse(F["runtime-spec.json"]);
+need(m.schema==="p196.current1281.repair.owned-fixtures-file-map.v1"&&m.status==="SOURCE_ONLY_ACTUAL94_RESULTS_PENDING","owned diagnostic map schema");
+need(m.file_count===46&&Object.keys(m.files).length===46,"exact46 diagnostic file domain");
+const expected={};for(const[n,p]of Object.entries(g.bundle_files))expected["bundle/"+n]=p;
+expected["bootstrap.py"]=H.pin(F["bootstrap.py"]);expected["upload_guard.py"]=H.pin(F["upload_guard.py"]);
+need(eq(m.files,expected),"complete runtime44 plus parent bootstrap and guard");
+for(const[n,p]of Object.entries(m.files)){
+ need(!n.startsWith("/")&&!n.split("/").some(x=>x==="."||x==="..")&&/^[A-Za-z0-9_.\/-]+$/.test(n),"safe exact fixture path:"+n);
+ need(Number.isInteger(p.bytes)&&p.bytes>0&&p.bytes<16777216&&/^[a-f0-9]{40}$/.test(p.git_blob)&&/^[a-f0-9]{64}$/.test(p.sha256),"whole bounded fixture pin:"+n);
+}
+need(m.layout.bootstrap_required_by_wrapper_test23==="{fixture_root}/bootstrap.py"&&F["test_integration_controller.py"].includes('C.BUNDLE.parent/"bootstrap.py"'),"test23 parent bootstrap delivered");
+need(m.commands.length===3&&eq(m.commands.map(x=>x.expected_count),[52,30,12]),"exact three94 suites");
+for(const[i,suite]of["append","wrapper"].entries()){
+ const c=m.commands[i],file=suite==="append"?"append-cases.json":"wrapper-cases.json";
+ need(eq(c.argv,["python3","-I","-B","{fixture_root}/bundle/integration_controller.py","--mode","cases","--suite",suite,"--out","{receipt_root}/"+file]),"literal owned cases CLI:"+suite);
+ need(eq(c.expected_methods,suite==="append"?spec.append_cases:spec.wrapper_cases),"complete selected method domain:"+suite);
+ need(c.required_receipt.successful===true&&c.required_receipt.complete===true&&c.required_receipt.failures===0&&c.required_receipt.errors===0&&c.required_receipt.skips===0&&c.required_receipt.native_commands===0,"complete required receipt:"+suite);
+}
+const c=m.commands[2],code=c.argv[4];
+need(eq(c.argv.slice(0,4),["python3","-I","-B","-c"])&&c.argv[5]==="{fixture_root}/upload_guard.py"&&c.argv[6]==="{receipt_root}/guard-cases.json","guard owned callable only CLI");
+need(eq(c.entry_source,H.pin(code))&&code.includes("methods = module.owned_cases()")&&!code.includes("module.main("),"literal guard cases without production census");
+need(code.includes("assert pin == "+JSON.stringify(H.pin(F["upload_guard.py"])))&&code.includes("assert methods == "+JSON.stringify(c.expected_methods)),"guard whole identity and exact12 names");
+need(c.expected_methods.length===12&&new Set(c.expected_methods).size===12,"guard exact unique12 names");
+need(code.includes("signal.alarm(300)")&&code.includes("resource.RLIMIT_AS, (1073741824,1073741824)")&&code.includes("resource.RLIMIT_FSIZE, (33554432,33554432)"),"bounded guard-only process");
+need(c.required_receipt.production_census===false&&c.required_receipt.original_requests===0&&c.required_receipt.native_commands===0&&c.required_receipt.authority===null,"guard-only admission limits");
+need(m.materialization_requirements.fixture_source_mutation===false&&m.materialization_requirements.bootstrap_executed===false&&m.materialization_requirements.real_ledger_restoration===false&&m.materialization_requirements.network_required_by_tests===false,"diagnostic cannot claim production restoration");
+need(m.current_results===null&&m.authority===null&&m.production_execution===false&&m.native_commands===0&&m.original_requests===0&&eq(m.ref_updates,[]),"no grants or claimed execution");
+need(eq(m.required_actual_cases,{adapter:52,wrapper:30,upload_guard:12,total:94}),"same94 domain");
+const byteTotals={runtime_bundle:Object.values(g.bundle_files).reduce((n,p)=>n+p.bytes,0),synthetic_files:Object.values(m.files).reduce((n,p)=>n+p.bytes,0),inline_runtime:Object.values(g.inline_bundle).reduce((n,p)=>n+p.identity.bytes,0)};
+need(byteTotals.runtime_bundle<33554432&&byteTotals.synthetic_files<33554432,"complete source delivery bounded");
+return{schema:"p196.current1281.repair.fixture-delivery-check.v1",status:"PASS_SOURCE_ONLY",map:H.pin(mapRaw),builder:H.pin(mapBuilderRaw),counts:{conditions:checks.length,files:46,production_bundle:44,actual_cases_pending:94},checks,byte_totals:byteTotals,guard_only_entry:c.entry_source,current_Python:null,production_DATA:null,authority:null};
+};

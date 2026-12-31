@@ -1,0 +1,34 @@
+return function(H,G){
+"use strict";
+const pairs=[];
+function splitBoundary(s,i){return i>0&&i<s.length&&/[\uD800-\uDBFF]/.test(s[i-1])&&/[\uDC00-\uDFFF]/.test(s[i]);}
+for(const name of Object.keys(G.files).sort()){
+ const before=G.inputs.R["prior/"+name],after=G.files[name];
+ if(typeof before!=="string"||typeof after!=="string")throw Error("complete pair "+name);
+ let p=0,s=0;while(p<before.length&&p<after.length&&before[p]===after[p])p++;
+ if(splitBoundary(before,p)||splitBoundary(after,p))p--;
+ while(s<before.length-p&&s<after.length-p&&before[before.length-s-1]===after[after.length-s-1])s++;
+ if(splitBoundary(before,before.length-s)||splitBoundary(after,after.length-s))s--;
+ const bi=[p,before.length-s],ai=[p,after.length-s];
+ const source=name.startsWith("native/")?
+ {provider:"prior/Final11-SOURCE.json",record:"output/native/SOURCE.json",nested_record:name==="native/SOURCE.json"?null:name.slice(7),field:name==="native/SOURCE.json"?"complete_utf8":"raw"}:
+ {provider:"prior/Final11-SOURCE.json",record:name.startsWith("final/")?"output/"+name:name,field:"complete_utf8"};
+ const row={name,before_source:source,after_source:{record:"output/"+name,field:"complete_utf8_or_exact_external"},
+ before:H.pin(before),after:H.pin(after),literal:before===after,span:null};
+ if(!row.literal){
+  row.span={unit:"UTF16 code units; paired UTF8 offsets also complete",
+   before_range:bi,after_range:ai,
+   before_byte_range:[H.utf8(before.slice(0,bi[0])).length,H.utf8(before.slice(0,bi[1])).length],
+   after_byte_range:[H.utf8(after.slice(0,ai[0])).length,H.utf8(after.slice(0,ai[1])).length],
+   before_fragment:H.pin(before.slice(...bi)),after_fragment:H.pin(after.slice(...ai)),
+   unchanged_prefix:H.pin(before.slice(0,p)),unchanged_suffix:H.pin(s?before.slice(-s):"")};
+  if(before.slice(0,p)+after.slice(...ai)+(s?before.slice(-s):"")!==after
+   ||after.slice(0,p)+before.slice(...bi)+(s?after.slice(-s):"")!==before)throw Error("whole inverse "+name);
+ }
+ pairs.push(row);
+}
+return{schema:"p196.fresh-b6-final11.provider-bound-whole-correspondence.v1",
+ qualification:"Complete authenticated before/after provider bodies supply every fragment. These exact full inverses do not claim Python execution. Detailed narrow source-edit records and protected-function checks are separate.",
+ pairs,counts:{pairs:pairs.length,changed:pairs.filter(p=>!p.literal).length,literal:pairs.filter(p=>p.literal).length},
+ forward_complete:true,inverse_complete:true};
+};
