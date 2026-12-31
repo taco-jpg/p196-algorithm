@@ -1,0 +1,193 @@
+import P196.OriginalArithmeticGuard.OddTwoStepNormalForm
+
+/-!
+All-parity necessary first-edge restrictions for the original odd near-full
+entry. The even-stock refinement reuses the existing cap equations and
+the same physical first-growth bound. No realizability or arrival follows.
+This source is outside the fixed Guard9 selection and remains uncompiled.
+-/
+namespace P196.OriginalArithmeticGuard.OddNearFullAllParity
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard
+open P196.OriginalArithmeticGuard.TwoStepRefinement
+open P196.OriginalArithmeticGuard.OddNearFullBranches
+open P196.OriginalArithmeticGuard.OddNearFullFirstEdge
+open P196.OriginalArithmeticGuard.OddTwoStepNormalForm
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The exact five possible even-stock cap triples after first-edge growth. -/
+def EvenGrowingCaps (a b c : Nat) : Prop :=
+  (a = 2 ∧ b = 7 ∧ c = 10) ∨
+  (a = 3 ∧ b = 8 ∧ c = 10) ∨
+  (a = 1 ∧ b = 7 ∧ c = 12) ∨
+  (a = 2 ∧ b = 8 ∧ c = 12) ∨
+  (a = 1 ∧ b = 8 ∧ c = 14)
+
+/-- Both stock parities use the same middle row and the same first carry. -/
+def AllParityCases (q : Nat → Nat) (L m : Nat) : Prop :=
+  let r := nextColumns q L
+  carry r (nextWidth q L) = 0 ∧
+    (((m - 2) % 2 = 0 ∧
+        ((carry q L = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨
+          (carry q L = 1 ∧ L = 2 * m ∧
+            EvenGrowingCaps (r 0) (r (m - 1)) (r m)))) ∨
+      ((m - 2) % 2 = 1 ∧
+        ((carry q L = 0 ∧ OddCaps (r 0) (r (m - 1)) (r m)) ∨
+          (carry q L = 1 ∧ L = 2 * m ∧
+            UpperCaps (r 0) (r (m - 1)) (r m)))))
+
+/-- Only three existing bounds are needed once the lower equation is known.
+The remaining center-even and upper bounds are already implied here. -/
+theorem even_lower_caps_iff_five (a b c : Nat)
+    (ha : 1 ≤ a) (hb : b ≤ 8) (hc : 10 ≤ c) :
+    (c + 2 * a = 2 * b ∧ b % 3 ≠ 0) ↔ EvenGrowingCaps a b c := by
+  constructor
+  · rintro ⟨he, hmod⟩
+    have hb78 : b = 7 ∨ b = 8 := by omega
+    rcases hb78 with rfl | rfl
+    · have ha12 : a = 1 ∨ a = 2 := by omega
+      rcases ha12 with rfl | rfl
+      · have hc12 : c = 12 := by omega
+        exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl, hc12⟩))
+      · have hc10 : c = 10 := by omega
+        exact Or.inl ⟨rfl, rfl, hc10⟩
+    · have ha123 : a = 1 ∨ a = 2 ∨ a = 3 := by omega
+      rcases ha123 with rfl | rfl | rfl
+      · have hc14 : c = 14 := by omega
+        exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, hc14⟩)))
+      · have hc12 : c = 12 := by omega
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, hc12⟩)))
+      · have hc10 : c = 10 := by omega
+        exact Or.inr (Or.inl ⟨rfl, rfl, hc10⟩)
+  · intro h
+    rcases h with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
+      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+      decide
+
+/-- First-edge growth excludes the existing upper even-cap equation. -/
+theorem profile_even_growing_lower (q : Nat → Nat) (L m : Nat)
+    (p : FirstEdgeProfile q L m) (hn : (m - 2) % 2 = 0)
+    (hG : carry q L = 1) :
+    nextColumns q L m + 2 * nextColumns q L 0 =
+        2 * nextColumns q L (m - 1) ∧
+      nextColumns q L (m - 1) % 3 ≠ 0 := by
+  have hcaps := p.prior.even_caps hn
+  rcases hcaps with h | h
+  · exact h
+  · have hcenter := p.growing_center_bound hG
+    have hhead := p.prior.head_bound
+    have heq := h.1
+    omega
+
+theorem profile_even_growing_caps (q : Nat → Nat) (L m : Nat)
+    (p : FirstEdgeProfile q L m) (hn : (m - 2) % 2 = 0)
+    (hG : carry q L = 1) :
+    EvenGrowingCaps (nextColumns q L 0)
+      (nextColumns q L (m - 1)) (nextColumns q L m) := by
+  exact (even_lower_caps_iff_five
+    (nextColumns q L 0) (nextColumns q L (m - 1)) (nextColumns q L m)
+    p.prior.head_positive p.prior.inner_bound p.prior.center_high).mp
+      (profile_even_growing_lower q L m p hn hG)
+
+/-- Any supplied upper equation forces the SAME first edge to be flat.
+No stock-parity premise is needed for this implication. -/
+theorem profile_upper_equation_flat (q : Nat → Nat) (L m : Nat)
+    (p : FirstEdgeProfile q L m)
+    (hUpper : nextColumns q L m + 2 * nextColumns q L 0 =
+      2 * nextColumns q L (m - 1) + 22) :
+    carry q L = 0 := by
+  by_cases hF : carry q L = 0
+  · exact hF
+  · have hbound := p.carry_bound
+    have hG : carry q L = 1 := by omega
+    have hcenter := p.growing_center_bound hG
+    have hhead := p.prior.head_bound
+    omega
+
+/-- The even-stock FF/GF alternatives retain the full original profile. -/
+theorem even_transition_cases (q : Nat → Nat) (L m : Nat)
+    (p : FirstEdgeProfile q L m) (hn : (m - 2) % 2 = 0) :
+    carry (nextColumns q L) (nextWidth q L) = 0 ∧
+    ((carry q L = 0 ∧
+        EvenCaps (nextColumns q L 0) (nextColumns q L (m - 1))
+          (nextColumns q L m)) ∨
+      (carry q L = 1 ∧ L = 2 * m ∧
+        EvenGrowingCaps (nextColumns q L 0) (nextColumns q L (m - 1))
+          (nextColumns q L m))) := by
+  refine ⟨p.prior.flat, ?_⟩
+  by_cases hF : carry q L = 0
+  · exact Or.inl ⟨hF, p.prior.even_caps hn⟩
+  · have hbound := p.carry_bound
+    have hG : carry q L = 1 := by omega
+    exact Or.inr
+      ⟨hG, p.growing_width hG, profile_even_growing_caps q L m p hn hG⟩
+
+theorem profile_all_parity (q : Nat → Nat) (L m : Nat)
+    (p : FirstEdgeProfile q L m) : AllParityCases q L m := by
+  dsimp only [AllParityCases]
+  refine ⟨p.prior.flat, ?_⟩
+  by_cases he : (m - 2) % 2 = 0
+  · exact Or.inl ⟨he, (even_transition_cases q L m p he).2⟩
+  · have ho : (m - 2) % 2 = 1 := by omega
+    exact Or.inr ⟨ho, (odd_transition_cases q L m p ho).2⟩
+
+/-- The unchanged original caller supplies the SAME complete first-edge
+profile together with both parity alternatives. -/
+theorem closed_safe_guarded_two_step_odd_all_parity {N : Nat}
+    (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)
+    (hAccept : M.accepts (foldPrefix L q))
+    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)
+    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)
+    (hRun : ∀ i, 1 ≤ i → i < m - 1 →
+      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :
+    FirstEdgeProfile q L m ∧ AllParityCases q L m := by
+  have p := closed_safe_guarded_two_step_odd_first_edge
+    M hc hs q L m ha hAccept hGuard hm hWidth hRun
+  exact ⟨p, profile_all_parity q L m p⟩
+
+/-- No new source is chosen: the whole exact H2 provenance is retained. -/
+theorem provenance_all_parity {N : Nat} (M : DFA N)
+    (v : Word) (m : Nat) (w : Word) (old : OddEntryProvenance M v m w) :
+    OddEntryProvenance M v m w ∧
+      AllParityCases (columns w) (width w) m :=
+  ⟨old, profile_all_parity (columns w) (width w) m old.first_edge⟩
+
+/-- The accepted-language normal form gains both stock parities while
+retaining its SAME DFA, source acceptance and actual two-step witness. -/
+theorem original_all_parity_two_step_normal_form {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :
+    ∃ K : Nat, ∃ P : DFA K,
+      Closed P ∧ Safe P ∧ P.accepts (⟨[7], some 18⟩ : Word) ∧
+      (∀ v : Word, P.accepts v ↔ H2 M v) ∧
+      (∀ v : Word, P.accepts v →
+        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧
+      ∀ (v : Word) (m : Nat), P.accepts v → OddNearFull18At v m →
+        ∃ w : Word, OddEntryProvenance M v m w ∧
+          AllParityCases (columns w) (width w) m := by
+  obtain ⟨K, P, hcP, hsP, hseedP, hP, hgood, hentry⟩ :=
+    original_odd_two_step_normal_form M hc hs hseed
+  refine ⟨K, P, hcP, hsP, hseedP, hP, hgood, ?_⟩
+  intro v m hv hshape
+  obtain ⟨w, old⟩ := hentry v m hv hshape
+  exact ⟨w, provenance_all_parity M v m w old⟩
+
+#print axioms even_lower_caps_iff_five
+#print axioms profile_even_growing_lower
+#print axioms profile_even_growing_caps
+#print axioms profile_upper_equation_flat
+#print axioms even_transition_cases
+#print axioms profile_all_parity
+#print axioms closed_safe_guarded_two_step_odd_all_parity
+#print axioms provenance_all_parity
+#print axioms original_all_parity_two_step_normal_form
+
+end P196.OriginalArithmeticGuard.OddNearFullAllParity

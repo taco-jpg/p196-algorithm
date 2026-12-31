@@ -1,0 +1,110 @@
+import P196.OriginalArithmeticGuard.OddNearFullEntry
+import P196.OriginalArithmeticGuard.OddCollarPredecessor
+
+/-! Same-row flat-predecessor attachment. All original caller hypotheses and
+the actual first and second rows are retained. Source-only, not compiled. -/
+namespace P196.OriginalArithmeticGuard.OddCollarPredecessorActual
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard
+open P196.OriginalArithmeticGuard.OddNearFullEntry
+open P196.OriginalArithmeticGuard.OddCollarPredecessor
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1200000
+
+structure FlatPredecessorProfile (q : Nat → Nat) (m : Nat) : Prop where
+  prior : FlatOddProfile (nextColumns q (2 * m + 1)) m
+  next_flat : carry (nextColumns q (2 * m + 1)) (2 * m + 1) = 0
+  center_low : 10 ≤ nextColumns q (2 * m + 1) m
+  inner_low : nextColumns q (2 * m + 1) (m - 1) ≤ 8
+  predecessor_word :
+    foldPrefix (2 * m + 1) (nextColumns q (2 * m + 1)) =
+      (⟨[nextColumns q (2 * m + 1) 0] ++ List.replicate (m - 2) 9 ++
+        [nextColumns q (2 * m + 1) (m - 1)],
+        some (nextColumns q (2 * m + 1) m)⟩ : Word)
+  guarded :
+    G (⟨[nextColumns q (2 * m + 1) 0] ++ List.replicate (m - 2) 9 ++
+      [nextColumns q (2 * m + 1) (m - 1)],
+      some (nextColumns q (2 * m + 1) m)⟩ : Word)
+  terminal_word :
+    foldPrefix (nextWidth (nextColumns q (2 * m + 1)) (2 * m + 1))
+      (nextColumns (nextColumns q (2 * m + 1)) (2 * m + 1)) =
+      (⟨[2 * nextColumns q (2 * m + 1) 0] ++
+        List.replicate (m - 2) 18 ++
+        [2 * nextColumns q (2 * m + 1) (m - 1) + 1],
+        some (2 * (nextColumns q (2 * m + 1) m - 10))⟩ : Word)
+  inner_cut : carry q m = carry q (m + 2)
+  inner_balance :
+    nextColumns q (2 * m + 1) (m - 1) + 20 * carry q m =
+      2 * q (m - 1) + carry q (m - 1) + carry q (m + 1)
+  last_coefficient : q (m - 2) = 4 ∨ q (m - 2) = 9 ∨ q (m - 2) = 14
+  last_cut : carry q (m - 2) + carry q m = 1
+  selected_center_cut :
+    ((nextColumns q (2 * m + 1) m = 10 ∨
+       nextColumns q (2 * m + 1) m = 14 ∨
+       nextColumns q (2 * m + 1) m = 18) ∧
+      carry q m = 1 ∧ carry q (m - 2) = 0 ∧
+      9 ≤ q (m - 1) ∧ q (m - 1) ≤ 14) ∨
+    ((nextColumns q (2 * m + 1) m = 12 ∨
+       nextColumns q (2 * m + 1) m = 16) ∧
+      carry q m = 0 ∧ carry q (m - 2) = 1 ∧
+      q (m - 1) ≤ 4)
+
+/-- Only the flat first-edge branch is selected. All other premises are the
+unchanged original Closed/Safe/guarded two-step caller. -/
+theorem closed_safe_guarded_flat_predecessor {N : Nat}
+    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)
+    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)
+    (hAccept : M.accepts (foldPrefix L q))
+    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)
+    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)
+    (hRun : ∀ i, 1 ≤ i → i < m - 1 →
+      nextColumns (nextColumns q L) (nextWidth q L) i = 18)
+    (hFirst : carry q L = 0) :
+    L = 2 * m + 1 ∧ FlatPredecessorProfile q m := by
+  have old := closed_safe_guarded_two_step_odd_collar
+    M hc hs q L m ha hAccept hGuard hm hWidth hRun
+  rcases old with ⟨hFlat, hR, p, hHigh, hInner, hCenters, hWord, hG, hTerminal⟩
+  have hL : L = 2 * m + 1 := by
+    simpa only [nextWidth, if_pos hFirst] using hR
+  have ha' : Admissible (2 * m + 1) q := by simpa only [hL] using ha
+  have hf' : carry q (2 * m + 1) = 0 := by simpa only [hL] using hFirst
+  have p' : FlatOddProfile (nextColumns q (2 * m + 1)) m := by
+    simpa only [hL] using p
+  have hHigh' : 10 ≤ nextColumns q (2 * m + 1) m := by
+    simpa only [hL] using hHigh
+  have hInner' : nextColumns q (2 * m + 1) (m - 1) ≤ 8 := by
+    simpa only [hL] using hInner
+  have hLast : nextColumns q (2 * m + 1) (m - 2) = 9 :=
+    p'.stock (m - 2) (by omega) (by omega)
+  have hInnerInfo := flat_inner_predecessor q m (by omega) ha' hf' hInner'
+  have hLastInfo := flat_last_stock_predecessor q m (by omega) ha' hf'
+    hInner' hLast
+  refine ⟨hL, {
+    prior := p'
+    next_flat := ?_
+    center_low := hHigh'
+    inner_low := hInner'
+    predecessor_word := ?_
+    guarded := ?_
+    terminal_word := ?_
+    inner_cut := hInnerInfo.1
+    inner_balance := hInnerInfo.2.1
+    last_coefficient := hLastInfo.1
+    last_cut := hLastInfo.2
+    selected_center_cut := flat_center_last_stock_cut q m (by omega) ha' hf'
+      hHigh' p'.center_bound hInner' hLast
+  }⟩
+  · simpa only [hL, nextWidth, if_pos hf'] using hFlat
+  · simpa only [hL, nextWidth, if_pos hf'] using hWord
+  · simpa only [hL] using hG
+  · simpa only [hL, nextWidth, if_pos hf'] using hTerminal
+
+#print axioms closed_safe_guarded_flat_predecessor
+
+end P196.OriginalArithmeticGuard.OddCollarPredecessorActual
