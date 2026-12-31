@@ -1,0 +1,894 @@
+{
+  "schema": "p196.organization.WidthFive-strict-unused-hypothesis-repair.v1",
+  "current_candidate": {
+    "commit": "bd502c84a85fe28b05da24314fff71f75452f30c",
+    "tree": "b053db79cee4114104eb108e5f80a5a8d9b718bb",
+    "files": 109994,
+    "active_Lean": "3492e195e0398a5d5641fdb206329323c7e1e875"
+  },
+  "original_failure": {
+    "run": 53033776264,
+    "job": 164216344845,
+    "phase": "016-public-shared-compile",
+    "stdout": {
+      "bytes": 145476,
+      "sha256": "3059f19fac41df894d984f934cc587f24a059549e00dfab8cf0194ef0d49ba5d",
+      "git_blob": "36861ed094f822af672d0b1dc39e8e1fb1e880cd"
+    },
+    "stderr": {
+      "bytes": 20,
+      "git_blob": "570ca9d76960c15d346dab65dc8b25ca2a0230e4",
+      "path": "stderr.log",
+      "sha256": "c4a27db198c4d8632369ee6102944ef46e83c20d685f7c17a6aaff9cfcfc710f"
+    },
+    "returncode": 1,
+    "only_failed_module": "P196.Nondecimal.GeneralBase.NormalizationSharpness.WidthFive",
+    "errors": [
+      "unused variable `hb`",
+      "unused variable `hz`"
+    ]
+  },
+  "operation": {
+    "operation": "M",
+    "path": "lean/P196/Nondecimal/GeneralBase/NormalizationSharpness/WidthFive.lean",
+    "mode": "100644",
+    "before": {
+      "bytes": 16253,
+      "sha256": "70dd1cbbc6a4f3455c9911f61f00cd57d113e6341b17d63621523d4642539ff2",
+      "git_blob": "92cd400946414f8a04b1b628aa569526d3229822"
+    },
+    "after": {
+      "bytes": 16293,
+      "sha256": "9512807c443d95e37a1fd50fd97b91e7352afb98e0b4978c5af464aaa247bb2d",
+      "git_blob": "b5cdf5628c5db9f4f83044f350f3806eefe36b51"
+    }
+  },
+  "before_utf8": "import P196.Nondecimal.GeneralBase.NumericSemantics.BaseDigits\n\n/-!\n# Universal positive-time sharpness of the width-five normalization example\n\nAgent #422. Exact source: `resume_general_base_normalization_proof.txt`,\nSHARPNESS, BOTH PARITIES, at 2eb05ef47671d6b1883e54fec9f6a4f8de9ed8f5.\nAll transitions below refer to the independent numeric reversal algorithm via\nthe proved base-digit and column-certificate soundness theorems.\n\nThe all-width, four-step normalization UPPER bound is not a theorem of this\nmodule. Its universal sharpness component is a separate source claim.\n-/\n\nnamespace Agent422NormalizationSharpness\nopen Agent422BaseDigits\n\n/-- Complete carry trace includes both c_0 and c_5. -/\ndef slowCarry (i : Nat) : Nat := if i < 3 then 0 else 1\n\ndef pairWord (b z : Nat) : Nat → Nat\n  | 0 => b - 1\n  | 1 => b - 1\n  | 2 => b + z\n  | 3 => b - 1\n  | 4 => b - 1\n  | _ => 0\n\ndef firstDigits (b z : Nat) : Nat → Nat\n  | 0 => b - 1\n  | 1 => b - 1\n  | 2 => z\n  | 5 => 1\n  | _ => 0\n\ndef secondDigits (b z : Nat) : Nat → Nat\n  | 2 => z + 1\n  | 3 => z\n  | 4 => b - 1\n  | 6 => 1\n  | _ => 0\n\ndef thirdDigits (b z : Nat) : Nat → Nat\n  | 0 => 1\n  | 2 => z\n  | 3 => (2 * z + 1) % b\n  | 4 => z + (2 * z + 1) / b\n  | 5 => 1\n  | 6 => 1\n  | _ => 0\n\ndef secondCarry (i : Nat) : Nat := if i = 1 ∨ i = 2 ∨ i = 6 then 1 else 0\n\ndef thirdCarry (b z : Nat) : Nat → Nat\n  | 3 => 1\n  | 4 => (2 * z + 1) / b\n  | 5 => 1\n  | _ => 0\n\n/-- The observed complete carry word determines the pair sums, apart from the\ncenter parameter. This is universal over every canonical input with that trace. -/\ntheorem pairWord_forced_by_slow_carry (b : Nat) (hb : 1 < b) (n : Nat)\n    (d : Nat → Nat) (hcan : Canonical b n d 5)\n    (hc : ∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) :\n    ∃ z, z ≤ b - 2 ∧ b + z = 2 * d 2 ∧\n      ∀ i, i < 5 → columnSum d 5 i = pairWord b z i := by\n  let q := columnSum d 5\n  have c1 : carry b q 1 = 0 := hc 1 (by decide)\n  have c2 : carry b q 2 = 0 := hc 2 (by decide)\n  have c3 : carry b q 3 = 1 := hc 3 (by decide)\n  have c4 : carry b q 4 = 1 := hc 4 (by decide)\n  have c5 : carry b q 5 = 1 := hc 5 (by decide)\n  have q4 : q 4 = q 0 := by simp [q, columnSum, reflected, Nat.add_comm]\n  have q3 : q 3 = q 1 := by simp [q, columnSum, reflected, Nat.add_comm]\n  have q2 : q 2 = 2 * d 2 := by simp [q, columnSum, reflected]; omega\n  have e1 : q 0 / b = 0 := by simpa [carry] using c1\n  have e2 : (q 1 + carry b q 1) / b = 0 := c2\n  have e3 : (q 2 + carry b q 2) / b = 1 := c3\n  have e4 : (q 3 + carry b q 3) / b = 1 := c4\n  have e5 : (q 4 + carry b q 4) / b = 1 := c5\n  rw [c1, Nat.add_zero] at e2\n  rw [c2, Nat.add_zero] at e3\n  rw [c3, q3] at e4\n  rw [c4, q4] at e5\n  have hq0lo := le_of_div_one b (q 0 + 1) e5\n  have hq0hi := lt_of_div_zero b (by omega) (q 0) e1\n  have hq1lo := le_of_div_one b (q 1 + 1) e4\n  have hq1hi := lt_of_div_zero b (by omega) (q 1) e2\n  have hq0 : q 0 = b - 1 := by omega\n  have hq1 : q 1 = b - 1 := by omega\n  have hq2lo := le_of_div_one b (q 2) e3\n  have hq2hi := columnSum_bounded b d 5 hcan.2.1 2 (by decide)\n  change q 2 ≤ 2 * (b - 1) at hq2hi\n  refine ⟨q 2 - b, by omega, by omega, ?_⟩\n  intro i hi\n  change q i = pairWord b (q 2 - b) i\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl <;> simp only [pairWord] <;> omega\n\ntheorem firstDigits_bounded (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ∀ i, i < 6 → firstDigits b z i < b := by\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [firstDigits] <;> omega\n\ntheorem secondDigits_bounded (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ∀ i, i < 7 → secondDigits b z i < b := by\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [secondDigits] <;> omega\n\ntheorem middle_carry_bounded (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    (2 * z + 1) / b ≤ 1 := by\n  have ht : 2 * z + 1 < 2 * b := by omega\n  have hd := (Nat.div_lt_iff_lt_mul (by omega : 0 < b)).2 ht\n  omega\n\ntheorem thirdDigits_bounded (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ∀ i, i < 7 → thirdDigits b z i < b := by\n  have ht := middle_carry_bounded b z hb hz\n  have hm := Nat.mod_lt (2 * z + 1) (by omega : 0 < b)\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [thirdDigits] <;> omega\n\n/-- First iterate has exactly the six displayed canonical digits. -/\ntheorem first_step (b : Nat) (hb : 1 < b) (n z : Nat) (d : Nat → Nat)\n    (hcan : Canonical b n d 5) (hz : z ≤ b - 2)\n    (hq : ∀ i, i < 5 → columnSum d 5 i = pairWord b z i) :\n    step b hb n = value b (firstDigits b z) 6 := by\n  have hcol : ∀ i, i < 5 → columnSum d 5 i + slowCarry i =\n      firstDigits b z i + b * slowCarry (i + 1) := by\n    intro i hi\n    rw [hq i hi]\n    have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega\n    rcases hi' with rfl | rfl | rfl | rfl | rfl <;>\n      simp [pairWord, firstDigits, slowCarry] <;> omega\n  have hs := step_of_column_equations b hb n d (firstDigits b z) slowCarry 5 hcan\n    (by decide) (fun i hi => firstDigits_bounded b z hb hz i (by omega)) hcol\n  calc\n    step b hb n = value b (firstDigits b z) 5 + slowCarry 5 * b ^ 5 := hs\n    _ = value b (firstDigits b z) 6 := by rfl\n\n/-- Second iterate: all parameter values are proved, not enumerated. -/\ntheorem second_step (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    step b hb (value b (firstDigits b z) 6) = value b (secondDigits b z) 7 := by\n  have hcan : Canonical b (value b (firstDigits b z) 6) (firstDigits b z) 6 :=\n    ⟨by decide, firstDigits_bounded b z hb hz, by simp [firstDigits], rfl⟩\n  have hcol : ∀ i, i < 6 → columnSum (firstDigits b z) 6 i + secondCarry i =\n      secondDigits b z i + b * secondCarry (i + 1) := by\n    intro i hi\n    have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 := by omega\n    rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl <;>\n      simp [columnSum, reflected, firstDigits, secondDigits, secondCarry] <;> omega\n  have hs := step_of_column_equations b hb _ _ (secondDigits b z) secondCarry 6 hcan\n    (by decide) (fun i hi => secondDigits_bounded b z hb hz i (by omega)) hcol\n  calc\n    step b hb (value b (firstDigits b z) 6) =\n        value b (secondDigits b z) 6 + secondCarry 6 * b ^ 6 := hs\n    _ = value b (secondDigits b z) 7 := by rfl\n\n/-- Third iterate includes the exact variable-base center quotient and remainder. -/\ntheorem third_step (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    step b hb (value b (secondDigits b z) 7) = value b (thirdDigits b z) 7 := by\n  have hcan : Canonical b (value b (secondDigits b z) 7) (secondDigits b z) 7 :=\n    ⟨by decide, secondDigits_bounded b z hb hz, by simp [secondDigits], rfl⟩\n  have hm := Nat.mod_add_div (2 * z + 1) b\n  have hcol : ∀ i, i < 7 → columnSum (secondDigits b z) 7 i + thirdCarry b z i =\n      thirdDigits b z i + b * thirdCarry b z (i + 1) := by\n    intro i hi\n    have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n    rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>\n      simp [columnSum, reflected, secondDigits, thirdDigits, thirdCarry] <;> omega\n  have hs := step_of_column_equations b hb _ _ (thirdDigits b z) (thirdCarry b z) 7 hcan\n    (by rfl) (thirdDigits_bounded b z hb hz) hcol\n  simpa [thirdCarry] using hs\n\ntheorem first_not_palindrome (b z : Nat) (hb : 2 < b) (hz : z ≤ b - 2) :\n    ¬ Palindrome b (by omega) (value b (firstDigits b z) 6) := by\n  intro hp\n  have h := (palindrome_value_iff b (by omega) _ 6 (firstDigits_bounded b z (by omega) hz)\n    (Or.inr (by simp [firstDigits]))).1 hp 0 (by decide)\n  simp [firstDigits] at h\n  omega\n\ntheorem second_not_palindrome (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ¬ Palindrome b hb (value b (secondDigits b z) 7) := by\n  intro hp\n  have h := (palindrome_value_iff b hb _ 7 (secondDigits_bounded b z hb hz)\n    (Or.inr (by simp [secondDigits]))).1 hp 0 (by decide)\n  simp [secondDigits] at h\n\ntheorem third_not_palindrome (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ¬ Palindrome b hb (value b (thirdDigits b z) 7) := by\n  intro hp\n  have h := (palindrome_value_iff b hb _ 7 (thirdDigits_bounded b z hb hz)\n    (Or.inr (by simp [thirdDigits]))).1 hp 1 (by decide)\n  simp [thirdDigits] at h\n\n/-- The source's universal lower bound: every canonical five-digit integer\nwith the complete carry trace 000111 avoids palindromes at times 1, 2 and 3.\nThe result even holds for every base at least 3; no parity premise is needed. -/\ntheorem slow_carry_requires_at_least_four (b : Nat) (hb : 2 < b) (n : Nat)\n    (d : Nat → Nat) (hcan : Canonical b n d 5)\n    (hc : ∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) :\n    ∀ k, 0 < k → k ≤ 3 → ¬ Palindrome b (by omega) (orbit b (by omega) n k) := by\n  obtain ⟨z, hz, _, hq⟩ := pairWord_forced_by_slow_carry b (by omega) n d hcan hc\n  have h1 := first_step b (by omega) n z d hcan hz hq\n  have h2 := second_step b z (by omega) hz\n  have h3 := third_step b z (by omega) hz\n  intro k hk hk3\n  have hk' : k = 1 ∨ k = 2 ∨ k = 3 := by omega\n  rcases hk' with rfl | rfl | rfl\n  · simpa only [orbit, h1] using first_not_palindrome b z hb hz\n  · simpa only [orbit, h1, h2] using second_not_palindrome b z (by omega) hz\n  · simpa only [orbit, h1, h2, h3] using third_not_palindrome b z (by omega) hz\n\n/-- The parameterized column word really has the advertised carry trace. -/\ntheorem pairWord_carries (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ∀ i, i ≤ 5 → carry b (pairWord b z) i = slowCarry i := by\n  apply (column_certificate_sound b (by omega) (pairWord b z) (firstDigits b z) slowCarry 5\n    (by decide) (fun i hi => firstDigits_bounded b z hb hz i (by omega)) ?_).1\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl <;>\n    simp [pairWord, firstDigits, slowCarry] <;> omega\n\n/-- A concrete five-digit realization, least significant digit first. -/\ndef witnessDigits (b z : Nat) (i : Nat) : Nat :=\n  if i = 2 then (b + z) / 2 else if 3 ≤ i then b - 1 else 0\n\ndef witness (b z : Nat) : Nat := value b (witnessDigits b z) 5\n\ntheorem witness_canonical (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    Canonical b (witness b z) (witnessDigits b z) 5 := by\n  refine ⟨by decide, ?_, ?_, rfl⟩\n  · intro i hi\n    unfold witnessDigits\n    split\n    · omega\n    · split <;> omega\n  · simp [witnessDigits]\n    omega\n\ntheorem witness_positive (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    0 < witness b z := by\n  have h := witness_canonical b z hb hz\n  exact value_positive b (by omega) _ 5 (by decide) h.2.2.1\n\ntheorem witness_columns (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2)\n    (heven : (b + z) % 2 = 0) :\n    ∀ i, i < 5 → columnSum (witnessDigits b z) 5 i = pairWord b z i := by\n  have hm := Nat.mod_add_div (b + z) 2\n  rw [heven] at hm\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl <;>\n    simp [columnSum, reflected, witnessDigits, pairWord] <;> omega\n\ntheorem witness_carries (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2)\n    (heven : (b + z) % 2 = 0) :\n    ∀ i, i ≤ 5 → carry b (columnSum (witnessDigits b z) 5) i = slowCarry i := by\n  have hc := carry_congr b (columnSum (witnessDigits b z) 5) (pairWord b z) 5\n    (witness_columns b z hb hz heven)\n  intro i hi\n  exact (hc i hi).trans (pairWord_carries b z hb hz i hi)\n\n/-- The source's even and odd fourth iterates are z=0 and z=1 specializations. -/\ndef fourthDigits (z : Nat) : Nat → Nat\n  | 0 => 2\n  | 1 => 1\n  | 2 => 2 * z\n  | 3 => 4 * z + 2\n  | 4 => 2 * z\n  | 5 => 1\n  | 6 => 2\n  | _ => 0\n\ntheorem fourthDigits_bounded (b z : Nat) (hsmall : 4 * z + 2 < b) :\n    ∀ i, i < 7 → fourthDigits z i < b := by\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>\n    simp [fourthDigits] <;> omega\n\n/-- An additional proved strengthening: any center parameter with 4z+2<b\nhas this exact fourth iterate. No parity is required until realizing the seed. -/\ntheorem fourth_step (b z : Nat) (hsmall : 4 * z + 2 < b) :\n    step b (by omega) (value b (thirdDigits b z) 7) = value b (fourthDigits z) 7 := by\n  have hz : z ≤ b - 2 := by omega\n  have hm : (2 * z + 1) % b = 2 * z + 1 := Nat.mod_eq_of_lt (by omega)\n  have hd : (2 * z + 1) / b = 0 := Nat.div_eq_of_lt (by omega)\n  have hcan : Canonical b (value b (thirdDigits b z) 7) (thirdDigits b z) 7 :=\n    ⟨by decide, thirdDigits_bounded b z (by omega) hz, by simp [thirdDigits], rfl⟩\n  apply step_eq_word_value b (by omega) _ _ _ 7 hcan\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>\n    simp [fourthDigits, columnSum, reflected, thirdDigits, hm, hd] <;> omega\n\ntheorem fourth_palindrome (b z : Nat) (hsmall : 4 * z + 2 < b) :\n    Palindrome b (by omega) (value b (fourthDigits z) 7) := by\n  apply (palindrome_value_iff b (by omega) _ 7 (fourthDigits_bounded b z hsmall)\n    (Or.inr (by simp [fourthDigits]))).2\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [fourthDigits]\n\ntheorem witness_fourth_iterate (b z : Nat) (hsmall : 4 * z + 2 < b)\n    (heven : (b + z) % 2 = 0) :\n    orbit b (by omega) (witness b z) 4 = value b (fourthDigits z) 7 := by\n  have hb : 1 < b := by omega\n  have hz : z ≤ b - 2 := by omega\n  have h1 := first_step b hb (witness b z) z (witnessDigits b z)\n    (witness_canonical b z hb hz) hz (witness_columns b z hb hz heven)\n  have h2 := second_step b z hb hz\n  have h3 := third_step b z hb hz\n  have h4 := fourth_step b z hsmall\n  simp only [orbit, h1, h2, h3, h4]\n\n/-- For each base at least 7, this REALIZABLE complete carry word has minimum\nstrictly positive palindrome-hitting time exactly four. This does not assert\na four-step upper bound for every other complete carry word. -/\ntheorem four_is_optimal_for_slow_carry (b : Nat) (hb : 6 < b) :\n    (∃ n d, 0 < n ∧ Canonical b n d 5 ∧\n      (∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) ∧\n      Palindrome b (by omega) (orbit b (by omega) n 4)) ∧\n    (∀ n d, Canonical b n d 5 →\n      (∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) →\n      ∀ k, 0 < k → k ≤ 3 → ¬ Palindrome b (by omega) (orbit b (by omega) n k)) := by\n  have hz : b % 2 ≤ b - 2 := by omega\n  have heven : (b + b % 2) % 2 = 0 := by omega\n  have hsmall : 4 * (b % 2) + 2 < b := by omega\n  constructor\n  · refine ⟨witness b (b % 2), witnessDigits b (b % 2),\n      witness_positive b (b % 2) (by omega) hz,\n      witness_canonical b (b % 2) (by omega) hz,\n      witness_carries b (b % 2) (by omega) hz heven, ?_⟩\n    rw [witness_fourth_iterate b (b % 2) hsmall heven]\n    exact fourth_palindrome b (b % 2) hsmall\n  · exact fun n d hcan hc => slow_carry_requires_at_least_four b (by omega) n d hcan hc\n\n/-- Exact source-domain wrapper: all even bases >=10 and odd bases >=17. -/\ntheorem source_sharpness (b : Nat)\n    (hbase : (b % 2 = 0 ∧ 10 ≤ b) ∨ (b % 2 = 1 ∧ 17 ≤ b)) :\n    (∃ n d, 0 < n ∧ Canonical b n d 5 ∧\n      (∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) ∧\n      Palindrome b (by rcases hbase with h | h <;> omega)\n        (orbit b (by rcases hbase with h | h <;> omega) n 4)) ∧\n    (∀ n d, Canonical b n d 5 →\n      (∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) →\n      ∀ k, 0 < k → k ≤ 3 →\n        ¬ Palindrome b (by rcases hbase with h | h <;> omega)\n          (orbit b (by rcases hbase with h | h <;> omega) n k)) :=\n  four_is_optimal_for_slow_carry b (by rcases hbase with h | h <;> omega)\n\nend Agent422NormalizationSharpness\n",
+  "after_utf8": "import P196.Nondecimal.GeneralBase.NumericSemantics.BaseDigits\n\n/-!\n# Universal positive-time sharpness of the width-five normalization example\n\nAgent #422. Exact source: `resume_general_base_normalization_proof.txt`,\nSHARPNESS, BOTH PARITIES, at 2eb05ef47671d6b1883e54fec9f6a4f8de9ed8f5.\nAll transitions below refer to the independent numeric reversal algorithm via\nthe proved base-digit and column-certificate soundness theorems.\n\nThe all-width, four-step normalization UPPER bound is not a theorem of this\nmodule. Its universal sharpness component is a separate source claim.\n-/\n\nnamespace Agent422NormalizationSharpness\nopen Agent422BaseDigits\n\n/-- Complete carry trace includes both c_0 and c_5. -/\ndef slowCarry (i : Nat) : Nat := if i < 3 then 0 else 1\n\ndef pairWord (b z : Nat) : Nat → Nat\n  | 0 => b - 1\n  | 1 => b - 1\n  | 2 => b + z\n  | 3 => b - 1\n  | 4 => b - 1\n  | _ => 0\n\ndef firstDigits (b z : Nat) : Nat → Nat\n  | 0 => b - 1\n  | 1 => b - 1\n  | 2 => z\n  | 5 => 1\n  | _ => 0\n\ndef secondDigits (b z : Nat) : Nat → Nat\n  | 2 => z + 1\n  | 3 => z\n  | 4 => b - 1\n  | 6 => 1\n  | _ => 0\n\ndef thirdDigits (b z : Nat) : Nat → Nat\n  | 0 => 1\n  | 2 => z\n  | 3 => (2 * z + 1) % b\n  | 4 => z + (2 * z + 1) / b\n  | 5 => 1\n  | 6 => 1\n  | _ => 0\n\ndef secondCarry (i : Nat) : Nat := if i = 1 ∨ i = 2 ∨ i = 6 then 1 else 0\n\ndef thirdCarry (b z : Nat) : Nat → Nat\n  | 3 => 1\n  | 4 => (2 * z + 1) / b\n  | 5 => 1\n  | _ => 0\n\n/-- The observed complete carry word determines the pair sums, apart from the\ncenter parameter. This is universal over every canonical input with that trace. -/\ntheorem pairWord_forced_by_slow_carry (b : Nat) (hb : 1 < b) (n : Nat)\n    (d : Nat → Nat) (hcan : Canonical b n d 5)\n    (hc : ∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) :\n    ∃ z, z ≤ b - 2 ∧ b + z = 2 * d 2 ∧\n      ∀ i, i < 5 → columnSum d 5 i = pairWord b z i := by\n  let q := columnSum d 5\n  have c1 : carry b q 1 = 0 := hc 1 (by decide)\n  have c2 : carry b q 2 = 0 := hc 2 (by decide)\n  have c3 : carry b q 3 = 1 := hc 3 (by decide)\n  have c4 : carry b q 4 = 1 := hc 4 (by decide)\n  have c5 : carry b q 5 = 1 := hc 5 (by decide)\n  have q4 : q 4 = q 0 := by simp [q, columnSum, reflected, Nat.add_comm]\n  have q3 : q 3 = q 1 := by simp [q, columnSum, reflected, Nat.add_comm]\n  have q2 : q 2 = 2 * d 2 := by simp [q, columnSum, reflected]; omega\n  have e1 : q 0 / b = 0 := by simpa [carry] using c1\n  have e2 : (q 1 + carry b q 1) / b = 0 := c2\n  have e3 : (q 2 + carry b q 2) / b = 1 := c3\n  have e4 : (q 3 + carry b q 3) / b = 1 := c4\n  have e5 : (q 4 + carry b q 4) / b = 1 := c5\n  rw [c1, Nat.add_zero] at e2\n  rw [c2, Nat.add_zero] at e3\n  rw [c3, q3] at e4\n  rw [c4, q4] at e5\n  have hq0lo := le_of_div_one b (q 0 + 1) e5\n  have hq0hi := lt_of_div_zero b (by omega) (q 0) e1\n  have hq1lo := le_of_div_one b (q 1 + 1) e4\n  have hq1hi := lt_of_div_zero b (by omega) (q 1) e2\n  have hq0 : q 0 = b - 1 := by omega\n  have hq1 : q 1 = b - 1 := by omega\n  have hq2lo := le_of_div_one b (q 2) e3\n  have hq2hi := columnSum_bounded b d 5 hcan.2.1 2 (by decide)\n  change q 2 ≤ 2 * (b - 1) at hq2hi\n  refine ⟨q 2 - b, by omega, by omega, ?_⟩\n  intro i hi\n  change q i = pairWord b (q 2 - b) i\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl <;> simp only [pairWord] <;> omega\n\ntheorem firstDigits_bounded (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ∀ i, i < 6 → firstDigits b z i < b := by\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [firstDigits] <;> omega\n\ntheorem secondDigits_bounded (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ∀ i, i < 7 → secondDigits b z i < b := by\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [secondDigits] <;> omega\n\ntheorem middle_carry_bounded (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    (2 * z + 1) / b ≤ 1 := by\n  have ht : 2 * z + 1 < 2 * b := by omega\n  have hd := (Nat.div_lt_iff_lt_mul (by omega : 0 < b)).2 ht\n  omega\n\ntheorem thirdDigits_bounded (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ∀ i, i < 7 → thirdDigits b z i < b := by\n  have ht := middle_carry_bounded b z hb hz\n  have hm := Nat.mod_lt (2 * z + 1) (by omega : 0 < b)\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [thirdDigits] <;> omega\n\n/-- First iterate has exactly the six displayed canonical digits. -/\ntheorem first_step (b : Nat) (hb : 1 < b) (n z : Nat) (d : Nat → Nat)\n    (hcan : Canonical b n d 5) (hz : z ≤ b - 2)\n    (hq : ∀ i, i < 5 → columnSum d 5 i = pairWord b z i) :\n    step b hb n = value b (firstDigits b z) 6 := by\n  have hcol : ∀ i, i < 5 → columnSum d 5 i + slowCarry i =\n      firstDigits b z i + b * slowCarry (i + 1) := by\n    intro i hi\n    rw [hq i hi]\n    have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega\n    rcases hi' with rfl | rfl | rfl | rfl | rfl <;>\n      simp [pairWord, firstDigits, slowCarry] <;> omega\n  have hs := step_of_column_equations b hb n d (firstDigits b z) slowCarry 5 hcan\n    (by decide) (fun i hi => firstDigits_bounded b z hb hz i (by omega)) hcol\n  calc\n    step b hb n = value b (firstDigits b z) 5 + slowCarry 5 * b ^ 5 := hs\n    _ = value b (firstDigits b z) 6 := by rfl\n\n/-- Second iterate: all parameter values are proved, not enumerated. -/\ntheorem second_step (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    step b hb (value b (firstDigits b z) 6) = value b (secondDigits b z) 7 := by\n  have hcan : Canonical b (value b (firstDigits b z) 6) (firstDigits b z) 6 :=\n    ⟨by decide, firstDigits_bounded b z hb hz, by simp [firstDigits], rfl⟩\n  have hcol : ∀ i, i < 6 → columnSum (firstDigits b z) 6 i + secondCarry i =\n      secondDigits b z i + b * secondCarry (i + 1) := by\n    intro i hi\n    have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 := by omega\n    rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl <;>\n      simp [columnSum, reflected, firstDigits, secondDigits, secondCarry] <;> omega\n  have hs := step_of_column_equations b hb _ _ (secondDigits b z) secondCarry 6 hcan\n    (by decide) (fun i hi => secondDigits_bounded b z hb hz i (by omega)) hcol\n  calc\n    step b hb (value b (firstDigits b z) 6) =\n        value b (secondDigits b z) 6 + secondCarry 6 * b ^ 6 := hs\n    _ = value b (secondDigits b z) 7 := by rfl\n\n/-- Third iterate includes the exact variable-base center quotient and remainder. -/\ntheorem third_step (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    step b hb (value b (secondDigits b z) 7) = value b (thirdDigits b z) 7 := by\n  have hcan : Canonical b (value b (secondDigits b z) 7) (secondDigits b z) 7 :=\n    ⟨by decide, secondDigits_bounded b z hb hz, by simp [secondDigits], rfl⟩\n  have hm := Nat.mod_add_div (2 * z + 1) b\n  have hcol : ∀ i, i < 7 → columnSum (secondDigits b z) 7 i + thirdCarry b z i =\n      thirdDigits b z i + b * thirdCarry b z (i + 1) := by\n    intro i hi\n    have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n    rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>\n      simp [columnSum, reflected, secondDigits, thirdDigits, thirdCarry] <;> omega\n  have hs := step_of_column_equations b hb _ _ (thirdDigits b z) (thirdCarry b z) 7 hcan\n    (by rfl) (thirdDigits_bounded b z hb hz) hcol\n  simpa [thirdCarry] using hs\n\ntheorem first_not_palindrome (b z : Nat) (hb : 2 < b) (hz : z ≤ b - 2) :\n    ¬ Palindrome b (by omega) (value b (firstDigits b z) 6) := by\n  intro hp\n  have h := (palindrome_value_iff b (by omega) _ 6 (firstDigits_bounded b z (by omega) hz)\n    (Or.inr (by simp [firstDigits]))).1 hp 0 (by decide)\n  simp [firstDigits] at h\n  omega\n\ntheorem second_not_palindrome (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ¬ Palindrome b hb (value b (secondDigits b z) 7) := by\n  intro hp\n  have h := (palindrome_value_iff b hb _ 7 (secondDigits_bounded b z hb hz)\n    (Or.inr (by simp [secondDigits]))).1 hp 0 (by decide)\n  simp [secondDigits] at h\n\ntheorem third_not_palindrome (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ¬ Palindrome b hb (value b (thirdDigits b z) 7) := by\n  intro hp\n  have h := (palindrome_value_iff b hb _ 7 (thirdDigits_bounded b z hb hz)\n    (Or.inr (by simp [thirdDigits]))).1 hp 1 (by decide)\n  simp [thirdDigits] at h\n\n/-- The source's universal lower bound: every canonical five-digit integer\nwith the complete carry trace 000111 avoids palindromes at times 1, 2 and 3.\nThe result even holds for every base at least 3; no parity premise is needed. -/\ntheorem slow_carry_requires_at_least_four (b : Nat) (hb : 2 < b) (n : Nat)\n    (d : Nat → Nat) (hcan : Canonical b n d 5)\n    (hc : ∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) :\n    ∀ k, 0 < k → k ≤ 3 → ¬ Palindrome b (by omega) (orbit b (by omega) n k) := by\n  obtain ⟨z, hz, _, hq⟩ := pairWord_forced_by_slow_carry b (by omega) n d hcan hc\n  have h1 := first_step b (by omega) n z d hcan hz hq\n  have h2 := second_step b z (by omega) hz\n  have h3 := third_step b z (by omega) hz\n  intro k hk hk3\n  have hk' : k = 1 ∨ k = 2 ∨ k = 3 := by omega\n  rcases hk' with rfl | rfl | rfl\n  · simpa only [orbit, h1] using first_not_palindrome b z hb hz\n  · simpa only [orbit, h1, h2] using second_not_palindrome b z (by omega) hz\n  · simpa only [orbit, h1, h2, h3] using third_not_palindrome b z (by omega) hz\n\n/-- The parameterized column word really has the advertised carry trace. -/\ntheorem pairWord_carries (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    ∀ i, i ≤ 5 → carry b (pairWord b z) i = slowCarry i := by\n  apply (column_certificate_sound b (by omega) (pairWord b z) (firstDigits b z) slowCarry 5\n    (by decide) (fun i hi => firstDigits_bounded b z hb hz i (by omega)) ?_).1\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl <;>\n    simp [pairWord, firstDigits, slowCarry] <;> omega\n\n/-- A concrete five-digit realization, least significant digit first. -/\ndef witnessDigits (b z : Nat) (i : Nat) : Nat :=\n  if i = 2 then (b + z) / 2 else if 3 ≤ i then b - 1 else 0\n\ndef witness (b z : Nat) : Nat := value b (witnessDigits b z) 5\n\ntheorem witness_canonical (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    Canonical b (witness b z) (witnessDigits b z) 5 := by\n  refine ⟨by decide, ?_, ?_, rfl⟩\n  · intro i hi\n    unfold witnessDigits\n    split\n    · omega\n    · split <;> omega\n  · simp [witnessDigits]\n    omega\n\ntheorem witness_positive (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :\n    0 < witness b z := by\n  have h := witness_canonical b z hb hz\n  exact value_positive b (by omega) _ 5 (by decide) h.2.2.1\n\ntheorem witness_columns (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2)\n    (heven : (b + z) % 2 = 0) :\n    ∀ i, i < 5 → columnSum (witnessDigits b z) 5 i = pairWord b z i := by\n  have _ := witness_canonical b z hb hz\n  have hm := Nat.mod_add_div (b + z) 2\n  rw [heven] at hm\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl <;>\n    simp [columnSum, reflected, witnessDigits, pairWord] <;> omega\n\ntheorem witness_carries (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2)\n    (heven : (b + z) % 2 = 0) :\n    ∀ i, i ≤ 5 → carry b (columnSum (witnessDigits b z) 5) i = slowCarry i := by\n  have hc := carry_congr b (columnSum (witnessDigits b z) 5) (pairWord b z) 5\n    (witness_columns b z hb hz heven)\n  intro i hi\n  exact (hc i hi).trans (pairWord_carries b z hb hz i hi)\n\n/-- The source's even and odd fourth iterates are z=0 and z=1 specializations. -/\ndef fourthDigits (z : Nat) : Nat → Nat\n  | 0 => 2\n  | 1 => 1\n  | 2 => 2 * z\n  | 3 => 4 * z + 2\n  | 4 => 2 * z\n  | 5 => 1\n  | 6 => 2\n  | _ => 0\n\ntheorem fourthDigits_bounded (b z : Nat) (hsmall : 4 * z + 2 < b) :\n    ∀ i, i < 7 → fourthDigits z i < b := by\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>\n    simp [fourthDigits] <;> omega\n\n/-- An additional proved strengthening: any center parameter with 4z+2<b\nhas this exact fourth iterate. No parity is required until realizing the seed. -/\ntheorem fourth_step (b z : Nat) (hsmall : 4 * z + 2 < b) :\n    step b (by omega) (value b (thirdDigits b z) 7) = value b (fourthDigits z) 7 := by\n  have hz : z ≤ b - 2 := by omega\n  have hm : (2 * z + 1) % b = 2 * z + 1 := Nat.mod_eq_of_lt (by omega)\n  have hd : (2 * z + 1) / b = 0 := Nat.div_eq_of_lt (by omega)\n  have hcan : Canonical b (value b (thirdDigits b z) 7) (thirdDigits b z) 7 :=\n    ⟨by decide, thirdDigits_bounded b z (by omega) hz, by simp [thirdDigits], rfl⟩\n  apply step_eq_word_value b (by omega) _ _ _ 7 hcan\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>\n    simp [fourthDigits, columnSum, reflected, thirdDigits, hm, hd] <;> omega\n\ntheorem fourth_palindrome (b z : Nat) (hsmall : 4 * z + 2 < b) :\n    Palindrome b (by omega) (value b (fourthDigits z) 7) := by\n  apply (palindrome_value_iff b (by omega) _ 7 (fourthDigits_bounded b z hsmall)\n    (Or.inr (by simp [fourthDigits]))).2\n  intro i hi\n  have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega\n  rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [fourthDigits]\n\ntheorem witness_fourth_iterate (b z : Nat) (hsmall : 4 * z + 2 < b)\n    (heven : (b + z) % 2 = 0) :\n    orbit b (by omega) (witness b z) 4 = value b (fourthDigits z) 7 := by\n  have hb : 1 < b := by omega\n  have hz : z ≤ b - 2 := by omega\n  have h1 := first_step b hb (witness b z) z (witnessDigits b z)\n    (witness_canonical b z hb hz) hz (witness_columns b z hb hz heven)\n  have h2 := second_step b z hb hz\n  have h3 := third_step b z hb hz\n  have h4 := fourth_step b z hsmall\n  simp only [orbit, h1, h2, h3, h4]\n\n/-- For each base at least 7, this REALIZABLE complete carry word has minimum\nstrictly positive palindrome-hitting time exactly four. This does not assert\na four-step upper bound for every other complete carry word. -/\ntheorem four_is_optimal_for_slow_carry (b : Nat) (hb : 6 < b) :\n    (∃ n d, 0 < n ∧ Canonical b n d 5 ∧\n      (∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) ∧\n      Palindrome b (by omega) (orbit b (by omega) n 4)) ∧\n    (∀ n d, Canonical b n d 5 →\n      (∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) →\n      ∀ k, 0 < k → k ≤ 3 → ¬ Palindrome b (by omega) (orbit b (by omega) n k)) := by\n  have hz : b % 2 ≤ b - 2 := by omega\n  have heven : (b + b % 2) % 2 = 0 := by omega\n  have hsmall : 4 * (b % 2) + 2 < b := by omega\n  constructor\n  · refine ⟨witness b (b % 2), witnessDigits b (b % 2),\n      witness_positive b (b % 2) (by omega) hz,\n      witness_canonical b (b % 2) (by omega) hz,\n      witness_carries b (b % 2) (by omega) hz heven, ?_⟩\n    rw [witness_fourth_iterate b (b % 2) hsmall heven]\n    exact fourth_palindrome b (b % 2) hsmall\n  · exact fun n d hcan hc => slow_carry_requires_at_least_four b (by omega) n d hcan hc\n\n/-- Exact source-domain wrapper: all even bases >=10 and odd bases >=17. -/\ntheorem source_sharpness (b : Nat)\n    (hbase : (b % 2 = 0 ∧ 10 ≤ b) ∨ (b % 2 = 1 ∧ 17 ≤ b)) :\n    (∃ n d, 0 < n ∧ Canonical b n d 5 ∧\n      (∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) ∧\n      Palindrome b (by rcases hbase with h | h <;> omega)\n        (orbit b (by rcases hbase with h | h <;> omega) n 4)) ∧\n    (∀ n d, Canonical b n d 5 →\n      (∀ i, i ≤ 5 → carry b (columnSum d 5) i = slowCarry i) →\n      ∀ k, 0 < k → k ≤ 3 →\n        ¬ Palindrome b (by rcases hbase with h | h <;> omega)\n          (orbit b (by rcases hbase with h | h <;> omega) n k)) :=\n  four_is_optimal_for_slow_carry b (by rcases hbase with h | h <;> omega)\n\nend Agent422NormalizationSharpness\n",
+  "edit": {
+    "anchor": "theorem witness_columns (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2)\n    (heven : (b + z) % 2 = 0) :\n    ∀ i, i < 5 → columnSum (witnessDigits b z) 5 i = pairWord b z i := by\n",
+    "insertion": "  have _ := witness_canonical b z hb hz\n",
+    "proof_only": true,
+    "whole_inverse": true,
+    "public_statement_literal": "theorem witness_columns (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2)\n    (heven : (b + z) % 2 = 0) :\n    ∀ i, i < 5 → columnSum (witnessDigits b z) 5 i = pairWord b z i := by\n",
+    "public_binder_names_literal": true,
+    "imports_literal": true,
+    "complete_declaration_names": [
+      "slowCarry",
+      "pairWord",
+      "firstDigits",
+      "secondDigits",
+      "thirdDigits",
+      "secondCarry",
+      "thirdCarry",
+      "pairWord_forced_by_slow_carry",
+      "firstDigits_bounded",
+      "secondDigits_bounded",
+      "middle_carry_bounded",
+      "thirdDigits_bounded",
+      "first_step",
+      "second_step",
+      "third_step",
+      "first_not_palindrome",
+      "second_not_palindrome",
+      "third_not_palindrome",
+      "slow_carry_requires_at_least_four",
+      "pairWord_carries",
+      "witnessDigits",
+      "witness",
+      "witness_canonical",
+      "witness_positive",
+      "witness_columns",
+      "witness_carries",
+      "fourthDigits",
+      "fourthDigits_bounded",
+      "fourth_step",
+      "fourth_palindrome",
+      "witness_fourth_iterate",
+      "four_is_optimal_for_slow_carry",
+      "source_sharpness"
+    ]
+  },
+  "old_directories": {
+    "": {
+      "identity": {
+        "bytes": 2981,
+        "sha256": "b77451e1a2184afcea9904e238c0f9f39e66c69d1abbf71a899aa10dfe1ea68a",
+        "git_blob": "424bc35f1906dadfb81ba1d27abbb496e3e53bb2"
+      },
+      "complete_provider_utf8": "{\"sha\":\"b053db79cee4114104eb108e5f80a5a8d9b718bb\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b053db79cee4114104eb108e5f80a5a8d9b718bb\",\"tree\":[{\"path\":\".gitattributes\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"f5bbd814e78f0b5b1a056a7f1dcbda6b0a670b63\",\"size\":390,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f5bbd814e78f0b5b1a056a7f1dcbda6b0a670b63\"},{\"path\":\".github\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"6ae30dcd9655027ee65d830b4f37ecece627c604\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/6ae30dcd9655027ee65d830b4f37ecece627c604\"},{\"path\":\".gitignore\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"c8d994a297e27792d2ca0b602b4811f37620389f\",\"size\":37,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/c8d994a297e27792d2ca0b602b4811f37620389f\"},{\"path\":\"AGENTS.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"e592eaaa39c430cc2a705f5cf823cef16bd6695c\",\"size\":6353,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/e592eaaa39c430cc2a705f5cf823cef16bd6695c\"},{\"path\":\"README.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"5a38e898c98fdd5f85a66079f47ea1f857032488\",\"size\":10299,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/5a38e898c98fdd5f85a66079f47ea1f857032488\"},{\"path\":\"calculation\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"5dacf356bc3bda4b3d27fdb6b54cafef704a7b33\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/5dacf356bc3bda4b3d27fdb6b54cafef704a7b33\"},{\"path\":\"docs\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"742d5d039eae6555743e5d99cdb26e13974ede7f\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/742d5d039eae6555743e5d99cdb26e13974ede7f\"},{\"path\":\"lean\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"3492e195e0398a5d5641fdb206329323c7e1e875\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3492e195e0398a5d5641fdb206329323c7e1e875\"},{\"path\":\"reports\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"f4a1723d2b6f1f87305d327b9cec5b22efb2c504\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f4a1723d2b6f1f87305d327b9cec5b22efb2c504\"},{\"path\":\"reproduction\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"5634c72e5e1d9e316090f876aeb2652df85ab791\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/5634c72e5e1d9e316090f876aeb2652df85ab791\"},{\"path\":\"research\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"759207595710b5f559ed90780bdcf51b02334819\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/759207595710b5f559ed90780bdcf51b02334819\"},{\"path\":\"results\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"d0b4f5ff0593a1029c5fb12554c2ecbf2e42ab2c\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d0b4f5ff0593a1029c5fb12554c2ecbf2e42ab2c\"},{\"path\":\"tools\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"9d07c66fb87aa7ccb50c4a424ee238daa08f6889\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9d07c66fb87aa7ccb50c4a424ee238daa08f6889\"}],\"truncated\":false}",
+      "parsed": {
+        "sha": "b053db79cee4114104eb108e5f80a5a8d9b718bb",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b053db79cee4114104eb108e5f80a5a8d9b718bb",
+        "tree": [
+          {
+            "path": ".gitattributes",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "f5bbd814e78f0b5b1a056a7f1dcbda6b0a670b63",
+            "size": 390,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f5bbd814e78f0b5b1a056a7f1dcbda6b0a670b63"
+          },
+          {
+            "path": ".github",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "6ae30dcd9655027ee65d830b4f37ecece627c604",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/6ae30dcd9655027ee65d830b4f37ecece627c604"
+          },
+          {
+            "path": ".gitignore",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "c8d994a297e27792d2ca0b602b4811f37620389f",
+            "size": 37,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/c8d994a297e27792d2ca0b602b4811f37620389f"
+          },
+          {
+            "path": "AGENTS.md",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "e592eaaa39c430cc2a705f5cf823cef16bd6695c",
+            "size": 6353,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/e592eaaa39c430cc2a705f5cf823cef16bd6695c"
+          },
+          {
+            "path": "README.md",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "5a38e898c98fdd5f85a66079f47ea1f857032488",
+            "size": 10299,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/5a38e898c98fdd5f85a66079f47ea1f857032488"
+          },
+          {
+            "path": "calculation",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "5dacf356bc3bda4b3d27fdb6b54cafef704a7b33",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/5dacf356bc3bda4b3d27fdb6b54cafef704a7b33"
+          },
+          {
+            "path": "docs",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "742d5d039eae6555743e5d99cdb26e13974ede7f",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/742d5d039eae6555743e5d99cdb26e13974ede7f"
+          },
+          {
+            "path": "lean",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "3492e195e0398a5d5641fdb206329323c7e1e875",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3492e195e0398a5d5641fdb206329323c7e1e875"
+          },
+          {
+            "path": "reports",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "f4a1723d2b6f1f87305d327b9cec5b22efb2c504",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f4a1723d2b6f1f87305d327b9cec5b22efb2c504"
+          },
+          {
+            "path": "reproduction",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "5634c72e5e1d9e316090f876aeb2652df85ab791",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/5634c72e5e1d9e316090f876aeb2652df85ab791"
+          },
+          {
+            "path": "research",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "759207595710b5f559ed90780bdcf51b02334819",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/759207595710b5f559ed90780bdcf51b02334819"
+          },
+          {
+            "path": "results",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "d0b4f5ff0593a1029c5fb12554c2ecbf2e42ab2c",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d0b4f5ff0593a1029c5fb12554c2ecbf2e42ab2c"
+          },
+          {
+            "path": "tools",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "9d07c66fb87aa7ccb50c4a424ee238daa08f6889",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9d07c66fb87aa7ccb50c4a424ee238daa08f6889"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    "lean": {
+      "identity": {
+        "bytes": 1747,
+        "sha256": "6c7dde4d4c107abb0b07b2bb76761d7a55550f99b4f2f44ab68a46f80432ac81",
+        "git_blob": "335fa7266b16f0f60aa54b77d1d7e06701289b57"
+      },
+      "complete_provider_utf8": "{\"sha\":\"3492e195e0398a5d5641fdb206329323c7e1e875\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3492e195e0398a5d5641fdb206329323c7e1e875\",\"tree\":[{\"path\":\"P196\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"24d7aa01134c90c8a5ebb85512418b4defea7886\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/24d7aa01134c90c8a5ebb85512418b4defea7886\"},{\"path\":\"README.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"8e86219cec55c563aa5111943e7d8484f8895228\",\"size\":10887,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/8e86219cec55c563aa5111943e7d8484f8895228\"},{\"path\":\"lake-manifest.json\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"19485dc48aa0645b1ff30ed261b6d5c4eafdd19e\",\"size\":110,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/19485dc48aa0645b1ff30ed261b6d5c4eafdd19e\"},{\"path\":\"lakefile.toml\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"c042d94099d3a864983ba27e588b25363f244414\",\"size\":105,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/c042d94099d3a864983ba27e588b25363f244414\"},{\"path\":\"lean-toolchain\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"7aca1d8a939cc24c413eddd793671cdce7070b74\",\"size\":25,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/7aca1d8a939cc24c413eddd793671cdce7070b74\"},{\"path\":\"registry.d\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"d30d09f8155eeb9c1a82e555473ddbf660748f33\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d30d09f8155eeb9c1a82e555473ddbf660748f33\"},{\"path\":\"registry.json\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"32e7ecfc3d1e63330fd82197c82960b242c3792d\",\"size\":162,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/32e7ecfc3d1e63330fd82197c82960b242c3792d\"}],\"truncated\":false}",
+      "parsed": {
+        "sha": "3492e195e0398a5d5641fdb206329323c7e1e875",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3492e195e0398a5d5641fdb206329323c7e1e875",
+        "tree": [
+          {
+            "path": "P196",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "24d7aa01134c90c8a5ebb85512418b4defea7886",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/24d7aa01134c90c8a5ebb85512418b4defea7886"
+          },
+          {
+            "path": "README.md",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "8e86219cec55c563aa5111943e7d8484f8895228",
+            "size": 10887,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/8e86219cec55c563aa5111943e7d8484f8895228"
+          },
+          {
+            "path": "lake-manifest.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "19485dc48aa0645b1ff30ed261b6d5c4eafdd19e",
+            "size": 110,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/19485dc48aa0645b1ff30ed261b6d5c4eafdd19e"
+          },
+          {
+            "path": "lakefile.toml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "c042d94099d3a864983ba27e588b25363f244414",
+            "size": 105,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/c042d94099d3a864983ba27e588b25363f244414"
+          },
+          {
+            "path": "lean-toolchain",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "7aca1d8a939cc24c413eddd793671cdce7070b74",
+            "size": 25,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/7aca1d8a939cc24c413eddd793671cdce7070b74"
+          },
+          {
+            "path": "registry.d",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "d30d09f8155eeb9c1a82e555473ddbf660748f33",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d30d09f8155eeb9c1a82e555473ddbf660748f33"
+          },
+          {
+            "path": "registry.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "32e7ecfc3d1e63330fd82197c82960b242c3792d",
+            "size": 162,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/32e7ecfc3d1e63330fd82197c82960b242c3792d"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    "lean/P196": {
+      "identity": {
+        "bytes": 2735,
+        "sha256": "36919fbf5ffb95850f3edb021db9adcd19f35208f21a82987eb8fb96c3f26472",
+        "git_blob": "3eff71305383e4f1f3ddee8175c81742675734eb"
+      },
+      "complete_provider_utf8": "{\"sha\":\"24d7aa01134c90c8a5ebb85512418b4defea7886\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/24d7aa01134c90c8a5ebb85512418b4defea7886\",\"tree\":[{\"path\":\"Automata\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"6a8fa014a52c4fba0b4c2e239c5625d16d8ed8d5\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/6a8fa014a52c4fba0b4c2e239c5625d16d8ed8d5\"},{\"path\":\"Bands\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"202478a7db88ecb1f96c4a0a3b656b6b95f9aeea\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/202478a7db88ecb1f96c4a0a3b656b6b95f9aeea\"},{\"path\":\"Boundaries\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"59ce954470f95119d119203a3a0a32c9eb182546\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/59ce954470f95119d119203a3a0a32c9eb182546\"},{\"path\":\"Certificates\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"f6e9fcc9cd11f6b8f54d4063d4bc63c85847519b\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f6e9fcc9cd11f6b8f54d4063d4bc63c85847519b\"},{\"path\":\"DigitCarry\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"9d7a650e0b8c17270f1f76a3fa2894faf4d53730\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9d7a650e0b8c17270f1f76a3fa2894faf4d53730\"},{\"path\":\"Dynamics\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"7adcdcc176f5814f71e0f88fc3902adf675e4790\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7adcdcc176f5814f71e0f88fc3902adf675e4790\"},{\"path\":\"Foundations\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"b223bd2e8dde13956b8122c5bb87f9c393bc55cf\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b223bd2e8dde13956b8122c5bb87f9c393bc55cf\"},{\"path\":\"Nondecimal\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"b54f3d26d6427fc7b127939bb049ffb258290d2e\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b54f3d26d6427fc7b127939bb049ffb258290d2e\"},{\"path\":\"Obstructions\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"e9645292d44d3c3d7e009e3617f561867af37754\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e9645292d44d3c3d7e009e3617f561867af37754\"},{\"path\":\"Orbit196\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"ab4fcf33a8451b8449232c3688bb160a98bda1a2\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/ab4fcf33a8451b8449232c3688bb160a98bda1a2\"},{\"path\":\"Periodic\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"519b6e6f6c6dde72a7698da979141984d972a25b\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/519b6e6f6c6dde72a7698da979141984d972a25b\"},{\"path\":\"Prefixes\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"fe4e4c683eba5c7fdc12b62521060c5ef4e4377e\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/fe4e4c683eba5c7fdc12b62521060c5ef4e4377e\"}],\"truncated\":false}",
+      "parsed": {
+        "sha": "24d7aa01134c90c8a5ebb85512418b4defea7886",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/24d7aa01134c90c8a5ebb85512418b4defea7886",
+        "tree": [
+          {
+            "path": "Automata",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "6a8fa014a52c4fba0b4c2e239c5625d16d8ed8d5",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/6a8fa014a52c4fba0b4c2e239c5625d16d8ed8d5"
+          },
+          {
+            "path": "Bands",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "202478a7db88ecb1f96c4a0a3b656b6b95f9aeea",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/202478a7db88ecb1f96c4a0a3b656b6b95f9aeea"
+          },
+          {
+            "path": "Boundaries",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "59ce954470f95119d119203a3a0a32c9eb182546",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/59ce954470f95119d119203a3a0a32c9eb182546"
+          },
+          {
+            "path": "Certificates",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "f6e9fcc9cd11f6b8f54d4063d4bc63c85847519b",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f6e9fcc9cd11f6b8f54d4063d4bc63c85847519b"
+          },
+          {
+            "path": "DigitCarry",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "9d7a650e0b8c17270f1f76a3fa2894faf4d53730",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9d7a650e0b8c17270f1f76a3fa2894faf4d53730"
+          },
+          {
+            "path": "Dynamics",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "7adcdcc176f5814f71e0f88fc3902adf675e4790",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7adcdcc176f5814f71e0f88fc3902adf675e4790"
+          },
+          {
+            "path": "Foundations",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "b223bd2e8dde13956b8122c5bb87f9c393bc55cf",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b223bd2e8dde13956b8122c5bb87f9c393bc55cf"
+          },
+          {
+            "path": "Nondecimal",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "b54f3d26d6427fc7b127939bb049ffb258290d2e",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b54f3d26d6427fc7b127939bb049ffb258290d2e"
+          },
+          {
+            "path": "Obstructions",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e9645292d44d3c3d7e009e3617f561867af37754",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e9645292d44d3c3d7e009e3617f561867af37754"
+          },
+          {
+            "path": "Orbit196",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "ab4fcf33a8451b8449232c3688bb160a98bda1a2",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/ab4fcf33a8451b8449232c3688bb160a98bda1a2"
+          },
+          {
+            "path": "Periodic",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "519b6e6f6c6dde72a7698da979141984d972a25b",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/519b6e6f6c6dde72a7698da979141984d972a25b"
+          },
+          {
+            "path": "Prefixes",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "fe4e4c683eba5c7fdc12b62521060c5ef4e4377e",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/fe4e4c683eba5c7fdc12b62521060c5ef4e4377e"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    "lean/P196/Nondecimal": {
+      "identity": {
+        "bytes": 1894,
+        "sha256": "c27f190211c352379c37bbabf8fde261d3fbfa33d5c25016028ab276481f95d3",
+        "git_blob": "4329d135c6282ee51ca6c2be7516e8747aa5d080"
+      },
+      "complete_provider_utf8": "{\"sha\":\"b54f3d26d6427fc7b127939bb049ffb258290d2e\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b54f3d26d6427fc7b127939bb049ffb258290d2e\",\"tree\":[{\"path\":\"Base13\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"aa543c2fcd48d4d6005202de086f62d31cfc773f\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/aa543c2fcd48d4d6005202de086f62d31cfc773f\"},{\"path\":\"Base6\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"4b816e97f5da692dcf1cf1c0543e6794bb18dd7f\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/4b816e97f5da692dcf1cf1c0543e6794bb18dd7f\"},{\"path\":\"Base9\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"eab9c542644096dea1920a746b274cae47f1ca77\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/eab9c542644096dea1920a746b274cae47f1ca77\"},{\"path\":\"GeneralBase\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"be3ed5b2ed7a05e754ec9710336b83b974c234a2\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/be3ed5b2ed7a05e754ec9710336b83b974c234a2\"},{\"path\":\"KnownFamilies\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"c748864447e6844909b1479c6695f4678eff57fa\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c748864447e6844909b1479c6695f4678eff57fa\"},{\"path\":\"NeutralBands\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"a998e1349bd6f660d5ebba11fa3706a38d541b6c\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a998e1349bd6f660d5ebba11fa3706a38d541b6c\"},{\"path\":\"NeutralSealFamilies\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"e047243b3c71a67071fe8e8de0f459c3f4c1a805\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e047243b3c71a67071fe8e8de0f459c3f4c1a805\"},{\"path\":\"PowerOfTwo\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"22af5e333d34084b049d230af02441754fb7862e\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/22af5e333d34084b049d230af02441754fb7862e\"}],\"truncated\":false}",
+      "parsed": {
+        "sha": "b54f3d26d6427fc7b127939bb049ffb258290d2e",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b54f3d26d6427fc7b127939bb049ffb258290d2e",
+        "tree": [
+          {
+            "path": "Base13",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "aa543c2fcd48d4d6005202de086f62d31cfc773f",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/aa543c2fcd48d4d6005202de086f62d31cfc773f"
+          },
+          {
+            "path": "Base6",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "4b816e97f5da692dcf1cf1c0543e6794bb18dd7f",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/4b816e97f5da692dcf1cf1c0543e6794bb18dd7f"
+          },
+          {
+            "path": "Base9",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "eab9c542644096dea1920a746b274cae47f1ca77",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/eab9c542644096dea1920a746b274cae47f1ca77"
+          },
+          {
+            "path": "GeneralBase",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "be3ed5b2ed7a05e754ec9710336b83b974c234a2",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/be3ed5b2ed7a05e754ec9710336b83b974c234a2"
+          },
+          {
+            "path": "KnownFamilies",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "c748864447e6844909b1479c6695f4678eff57fa",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c748864447e6844909b1479c6695f4678eff57fa"
+          },
+          {
+            "path": "NeutralBands",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "a998e1349bd6f660d5ebba11fa3706a38d541b6c",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a998e1349bd6f660d5ebba11fa3706a38d541b6c"
+          },
+          {
+            "path": "NeutralSealFamilies",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e047243b3c71a67071fe8e8de0f459c3f4c1a805",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e047243b3c71a67071fe8e8de0f459c3f4c1a805"
+          },
+          {
+            "path": "PowerOfTwo",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "22af5e333d34084b049d230af02441754fb7862e",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/22af5e333d34084b049d230af02441754fb7862e"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    "lean/P196/Nondecimal/GeneralBase": {
+      "identity": {
+        "bytes": 1955,
+        "sha256": "44978f14b5641b6a16a4313daef958aefc91ce7a570bd2dc395829f2bf853c0f",
+        "git_blob": "3493b6b82a22e3ec2ef815bcafe9418fe4ce57cc"
+      },
+      "complete_provider_utf8": "{\"sha\":\"be3ed5b2ed7a05e754ec9710336b83b974c234a2\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/be3ed5b2ed7a05e754ec9710336b83b974c234a2\",\"tree\":[{\"path\":\"CarryNormalization\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"7e0f1a057047340d3363abe823cbd79654c1bb26\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7e0f1a057047340d3363abe823cbd79654c1bb26\"},{\"path\":\"ExteriorBudget\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"051833b83e84ee65b48cd5fcde869326bb0e4c5a\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/051833b83e84ee65b48cd5fcde869326bb0e4c5a\"},{\"path\":\"IntrinsicCarries\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"0559f57fa515926d5d6d4b0cfe4692c4b24486af\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/0559f57fa515926d5d6d4b0cfe4692c4b24486af\"},{\"path\":\"IntrinsicSafety\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"34dc1100d3ea52ae40f0d4a3cf282f6aad09d2e6\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/34dc1100d3ea52ae40f0d4a3cf282f6aad09d2e6\"},{\"path\":\"NormalizationParityBranches\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"aa81e1889cc37ef0b04356b80d909c7d396a0f9e\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/aa81e1889cc37ef0b04356b80d909c7d396a0f9e\"},{\"path\":\"NormalizationSharpness\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"b9f82d47d4211f745d48f3ccec2290b6e9cc69dc\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b9f82d47d4211f745d48f3ccec2290b6e9cc69dc\"},{\"path\":\"NumericSemantics\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"65a42fb2928bc260e68349778a4451412e30842a\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/65a42fb2928bc260e68349778a4451412e30842a\"},{\"path\":\"OverflowBirths\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"eb7c73d0e5d38c5c40f321213c93f107126607a9\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/eb7c73d0e5d38c5c40f321213c93f107126607a9\"}],\"truncated\":false}",
+      "parsed": {
+        "sha": "be3ed5b2ed7a05e754ec9710336b83b974c234a2",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/be3ed5b2ed7a05e754ec9710336b83b974c234a2",
+        "tree": [
+          {
+            "path": "CarryNormalization",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "7e0f1a057047340d3363abe823cbd79654c1bb26",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7e0f1a057047340d3363abe823cbd79654c1bb26"
+          },
+          {
+            "path": "ExteriorBudget",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "051833b83e84ee65b48cd5fcde869326bb0e4c5a",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/051833b83e84ee65b48cd5fcde869326bb0e4c5a"
+          },
+          {
+            "path": "IntrinsicCarries",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "0559f57fa515926d5d6d4b0cfe4692c4b24486af",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/0559f57fa515926d5d6d4b0cfe4692c4b24486af"
+          },
+          {
+            "path": "IntrinsicSafety",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "34dc1100d3ea52ae40f0d4a3cf282f6aad09d2e6",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/34dc1100d3ea52ae40f0d4a3cf282f6aad09d2e6"
+          },
+          {
+            "path": "NormalizationParityBranches",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "aa81e1889cc37ef0b04356b80d909c7d396a0f9e",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/aa81e1889cc37ef0b04356b80d909c7d396a0f9e"
+          },
+          {
+            "path": "NormalizationSharpness",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "b9f82d47d4211f745d48f3ccec2290b6e9cc69dc",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b9f82d47d4211f745d48f3ccec2290b6e9cc69dc"
+          },
+          {
+            "path": "NumericSemantics",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "65a42fb2928bc260e68349778a4451412e30842a",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/65a42fb2928bc260e68349778a4451412e30842a"
+          },
+          {
+            "path": "OverflowBirths",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "eb7c73d0e5d38c5c40f321213c93f107126607a9",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/eb7c73d0e5d38c5c40f321213c93f107126607a9"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    "lean/P196/Nondecimal/GeneralBase/NormalizationSharpness": {
+      "identity": {
+        "bytes": 419,
+        "sha256": "72f6e2fb005e87cf7e9128b9cf6687a963b79d9782660ec8eb95eaf7972cd0a2",
+        "git_blob": "69bb55e71bf3313075cb8dd12697f75f711100f2"
+      },
+      "complete_provider_utf8": "{\"sha\":\"b9f82d47d4211f745d48f3ccec2290b6e9cc69dc\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b9f82d47d4211f745d48f3ccec2290b6e9cc69dc\",\"tree\":[{\"path\":\"WidthFive.lean\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"92cd400946414f8a04b1b628aa569526d3229822\",\"size\":16253,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/92cd400946414f8a04b1b628aa569526d3229822\"}],\"truncated\":false}",
+      "parsed": {
+        "sha": "b9f82d47d4211f745d48f3ccec2290b6e9cc69dc",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b9f82d47d4211f745d48f3ccec2290b6e9cc69dc",
+        "tree": [
+          {
+            "path": "WidthFive.lean",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "92cd400946414f8a04b1b628aa569526d3229822",
+            "size": 16253,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/92cd400946414f8a04b1b628aa569526d3229822"
+          }
+        ],
+        "truncated": false
+      }
+    }
+  },
+  "proposed_directories": {
+    "lean/P196/Nondecimal/GeneralBase/NormalizationSharpness": {
+      "sha": "aca1554be1aff6fd1497c64e87d57f5935ee2738",
+      "bytes": 42,
+      "entries": 1,
+      "rows": [
+        {
+          "path": "WidthFive.lean",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b5cdf5628c5db9f4f83044f350f3806eefe36b51",
+          "size": 16293
+        }
+      ]
+    },
+    "lean/P196/Nondecimal/GeneralBase": {
+      "sha": "0a6fcbaf929c8a891e99b029215efaa2ad0c7211",
+      "bytes": 358,
+      "entries": 8,
+      "rows": [
+        {
+          "path": "CarryNormalization",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "7e0f1a057047340d3363abe823cbd79654c1bb26"
+        },
+        {
+          "path": "ExteriorBudget",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "051833b83e84ee65b48cd5fcde869326bb0e4c5a"
+        },
+        {
+          "path": "IntrinsicCarries",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "0559f57fa515926d5d6d4b0cfe4692c4b24486af"
+        },
+        {
+          "path": "IntrinsicSafety",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "34dc1100d3ea52ae40f0d4a3cf282f6aad09d2e6"
+        },
+        {
+          "path": "NormalizationParityBranches",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "aa81e1889cc37ef0b04356b80d909c7d396a0f9e"
+        },
+        {
+          "path": "NormalizationSharpness",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "aca1554be1aff6fd1497c64e87d57f5935ee2738"
+        },
+        {
+          "path": "NumericSemantics",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "65a42fb2928bc260e68349778a4451412e30842a"
+        },
+        {
+          "path": "OverflowBirths",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eb7c73d0e5d38c5c40f321213c93f107126607a9"
+        }
+      ]
+    },
+    "lean/P196/Nondecimal": {
+      "sha": "32fcc98499d469dc6eba6c8c1f3965d811977098",
+      "bytes": 297,
+      "entries": 8,
+      "rows": [
+        {
+          "path": "Base13",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "aa543c2fcd48d4d6005202de086f62d31cfc773f"
+        },
+        {
+          "path": "Base6",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "4b816e97f5da692dcf1cf1c0543e6794bb18dd7f"
+        },
+        {
+          "path": "Base9",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eab9c542644096dea1920a746b274cae47f1ca77"
+        },
+        {
+          "path": "GeneralBase",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "0a6fcbaf929c8a891e99b029215efaa2ad0c7211"
+        },
+        {
+          "path": "KnownFamilies",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "c748864447e6844909b1479c6695f4678eff57fa"
+        },
+        {
+          "path": "NeutralBands",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "a998e1349bd6f660d5ebba11fa3706a38d541b6c"
+        },
+        {
+          "path": "NeutralSealFamilies",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "e047243b3c71a67071fe8e8de0f459c3f4c1a805"
+        },
+        {
+          "path": "PowerOfTwo",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "22af5e333d34084b049d230af02441754fb7862e"
+        }
+      ]
+    },
+    "lean/P196": {
+      "sha": "4e3bf8d67d275359d392204690865108ae1af490",
+      "bytes": 434,
+      "entries": 12,
+      "rows": [
+        {
+          "path": "Automata",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "6a8fa014a52c4fba0b4c2e239c5625d16d8ed8d5"
+        },
+        {
+          "path": "Bands",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "202478a7db88ecb1f96c4a0a3b656b6b95f9aeea"
+        },
+        {
+          "path": "Boundaries",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "59ce954470f95119d119203a3a0a32c9eb182546"
+        },
+        {
+          "path": "Certificates",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "f6e9fcc9cd11f6b8f54d4063d4bc63c85847519b"
+        },
+        {
+          "path": "DigitCarry",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "9d7a650e0b8c17270f1f76a3fa2894faf4d53730"
+        },
+        {
+          "path": "Dynamics",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "7adcdcc176f5814f71e0f88fc3902adf675e4790"
+        },
+        {
+          "path": "Foundations",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "b223bd2e8dde13956b8122c5bb87f9c393bc55cf"
+        },
+        {
+          "path": "Nondecimal",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "32fcc98499d469dc6eba6c8c1f3965d811977098"
+        },
+        {
+          "path": "Obstructions",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "e9645292d44d3c3d7e009e3617f561867af37754"
+        },
+        {
+          "path": "Orbit196",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "ab4fcf33a8451b8449232c3688bb160a98bda1a2"
+        },
+        {
+          "path": "Periodic",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "519b6e6f6c6dde72a7698da979141984d972a25b"
+        },
+        {
+          "path": "Prefixes",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "fe4e4c683eba5c7fdc12b62521060c5ef4e4377e"
+        }
+      ]
+    },
+    "lean": {
+      "sha": "029e3ef7c974ed364520afa92b00bc7d40877398",
+      "bytes": 275,
+      "entries": 7,
+      "rows": [
+        {
+          "path": "P196",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "4e3bf8d67d275359d392204690865108ae1af490"
+        },
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8e86219cec55c563aa5111943e7d8484f8895228",
+          "size": 10887
+        },
+        {
+          "path": "lake-manifest.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "19485dc48aa0645b1ff30ed261b6d5c4eafdd19e",
+          "size": 110
+        },
+        {
+          "path": "lakefile.toml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c042d94099d3a864983ba27e588b25363f244414",
+          "size": 105
+        },
+        {
+          "path": "lean-toolchain",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7aca1d8a939cc24c413eddd793671cdce7070b74",
+          "size": 25
+        },
+        {
+          "path": "registry.d",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "d30d09f8155eeb9c1a82e555473ddbf660748f33"
+        },
+        {
+          "path": "registry.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "32e7ecfc3d1e63330fd82197c82960b242c3792d",
+          "size": 162
+        }
+      ]
+    },
+    "": {
+      "sha": "72c09ddbd9f9d1e51ce38bcd6747852f90f1379d",
+      "bytes": 462,
+      "entries": 13,
+      "rows": [
+        {
+          "path": ".gitattributes",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f5bbd814e78f0b5b1a056a7f1dcbda6b0a670b63",
+          "size": 390
+        },
+        {
+          "path": ".github",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "6ae30dcd9655027ee65d830b4f37ecece627c604"
+        },
+        {
+          "path": ".gitignore",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c8d994a297e27792d2ca0b602b4811f37620389f",
+          "size": 37
+        },
+        {
+          "path": "AGENTS.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e592eaaa39c430cc2a705f5cf823cef16bd6695c",
+          "size": 6353
+        },
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5a38e898c98fdd5f85a66079f47ea1f857032488",
+          "size": 10299
+        },
+        {
+          "path": "calculation",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "5dacf356bc3bda4b3d27fdb6b54cafef704a7b33"
+        },
+        {
+          "path": "docs",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "742d5d039eae6555743e5d99cdb26e13974ede7f"
+        },
+        {
+          "path": "lean",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "029e3ef7c974ed364520afa92b00bc7d40877398"
+        },
+        {
+          "path": "reports",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "f4a1723d2b6f1f87305d327b9cec5b22efb2c504"
+        },
+        {
+          "path": "reproduction",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "5634c72e5e1d9e316090f876aeb2652df85ab791"
+        },
+        {
+          "path": "research",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "759207595710b5f559ed90780bdcf51b02334819"
+        },
+        {
+          "path": "results",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "d0b4f5ff0593a1029c5fb12554c2ecbf2e42ab2c"
+        },
+        {
+          "path": "tools",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "9d07c66fb87aa7ccb50c4a424ee238daa08f6889"
+        }
+      ]
+    }
+  },
+  "proposed_root": "72c09ddbd9f9d1e51ce38bcd6747852f90f1379d",
+  "proposed_lean": "029e3ef7c974ed364520afa92b00bc7d40877398",
+  "original_warningAsError": true,
+  "suppression_added": false,
+  "mathematical_obligation_changed": false,
+  "actual_compile": null,
+  "official_replay": null,
+  "independent_review": null,
+  "main_publication": false
+}

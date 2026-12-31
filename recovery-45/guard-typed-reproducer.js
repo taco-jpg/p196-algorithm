@@ -1,0 +1,38 @@
+return function(H,sourceRaw,external={},mode="carry"){
+const S=JSON.parse(sourceRaw),checks=[],need=(x,m)=>{if(!x)throw Error("TYPED_SOURCE:"+m);checks.push(m);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pinEq=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+const index=new Map(S.records.map(r=>[r.role,r]));need(index.size===S.records.length,"unique current role domain");
+function get(role){const r=index.get(role);need(!!r,"required correction role:"+role);const body=Object.hasOwn(r,"inline_utf8")?r.inline_utf8:external[role];need(typeof body==="string"&&pinEq(H.pin(body),r.identity),"complete correction body:"+role);return body;}
+const oldRaw=get("typed-json/predecessor-SOURCE.json"),O=JSON.parse(oldRaw),oldResultRaw=get("typed-json/predecessor-replay.json"),oldResult=JSON.parse(oldResultRaw);
+need(pinEq(H.pin(oldRaw),S.typed_join_correction.predecessor_source)&&pinEq(H.pin(oldResultRaw),S.typed_join_correction.predecessor_replay),"literal predecessor source/replay joins");
+need(O.schema===S.schema&&O.record_count===54&&oldResult.status==="PASS_SOURCE_ONLY"&&oldResult.records===54&&oldResult.package_conditions===238&&oldResult.qualified_model_conditions===8128&&oldResult.actual_Python_status==="UNRUN","exact prior unrun-draft scope");
+const changed=new Set(["audit_fixed_interval_manifests.py","test_audit_fixed_interval_manifests.py","origin-proposal.json","source-correspondence.json"]),oldRoles=new Set(O.records.map(r=>r.role));
+for(const r of O.records){const now=index.get(r.role);need(!!now,"retained predecessor role:"+r.role);if(!changed.has(r.role))need(same(now,r),"literal old record/delivery:"+r.role);}
+const added=S.records.filter(r=>!oldRoles.has(r.role)).map(r=>r.role);
+need(same(added.slice().sort(),["typed-json/predecessor-SOURCE.json","typed-json/predecessor-replay.json","typed-json/before-helper.py","typed-json/before-tests.py","typed-json/before-origin.json","typed-json/before-correspondence.json","typed-json/independent-finding.json","typed-json/reproducer.js"].sort()),"exact eight correction records");
+need(S.record_count===S.records.length&&S.records.length===62,"complete current62 role domain");
+for(const k of Object.keys(O).filter(k=>!["records","record_count","proposed_source_outputs"].includes(k)))need(same(O[k],S[k]),"literal source metadata:"+k);
+need(same(Object.keys(S).filter(k=>!(k in O)),["typed_join_correction"]),"one explicit correction metadata field");
+const beforeHelper=get("typed-json/before-helper.py"),beforeTests=get("typed-json/before-tests.py"),helper=get("audit_fixed_interval_manifests.py"),tests=get("test_audit_fixed_interval_manifests.py");
+need(pinEq(H.pin(beforeHelper),O.records.find(x=>x.role==="audit_fixed_interval_manifests.py").identity)&&pinEq(H.pin(beforeTests),O.records.find(x=>x.role==="test_audit_fixed_interval_manifests.py").identity),"whole unrun helper/test predecessors retained");
+const beforeCorr=JSON.parse(get("typed-json/before-correspondence.json")),corr=JSON.parse(get("source-correspondence.json"));
+need(same(corr.pairs.slice(0,beforeCorr.pairs.length),beforeCorr.pairs)&&corr.pairs.length===beforeCorr.pairs.length+2,"all preceding source corrections remain literal");
+for(const k of Object.keys(beforeCorr).filter(k=>k!=="pairs"))need(same(corr[k],beforeCorr[k]),"literal source preservation field:"+k);
+const nextPairs=corr.pairs.slice(-2),bodies=[[beforeHelper,helper],[beforeTests,tests]];
+for(let i=0;i<2;i++){const pair=nextPairs[i],[a,b]=bodies[i];need(pinEq(H.pin(a),pair.before_identity)&&pinEq(H.pin(b),pair.after_identity)&&pair.spans.length===1,"whole typed correction pair:"+i);const s=pair.spans[0];need(a.slice(s.before_start_utf16,s.before_start_utf16+s.before.length)===s.before&&b.slice(s.after_start_utf16,s.after_start_utf16+s.after.length)===s.after,"exact changed typed span:"+i);need(a.slice(0,s.before_start_utf16)+s.after+a.slice(s.before_start_utf16+s.before.length)===b&&b.slice(0,s.after_start_utf16)+s.before+b.slice(s.after_start_utf16+s.after.length)===a,"complete typed forward/inverse:"+i);}
+const expectedBefore='B.need(json.loads(raw) == value, "Parsed historical JSON differs from whole frozen bytes")';
+const expectedAfter='B.need(json.dumps(json.loads(raw), sort_keys=True, separators=(",", ":"), allow_nan=False)\n               == json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False),\n               "Parsed historical JSON differs from whole frozen bytes or JSON types")';
+need(nextPairs[0].spans[0].before===expectedBefore&&nextPairs[0].spans[0].after===expectedAfter,"only deterministic typed-JSON parsed join changed");
+const names=raw=>Array.from(raw.matchAll(/^    def (test\d\d_[A-Za-z0-9_]+)\(/gm),x=>x[1]);
+need(same(names(beforeTests),names(tests))&&names(tests).length===66,"all66 method names unchanged");
+need(nextPairs[1].spans[0].before.startsWith("    def test09_parsed_value_must_match_actual_whole_bytes(self):")&&nextPairs[1].spans[0].after.startsWith(nextPairs[1].spans[0].before),"only existing test09 extended");
+for(const text of ['("jobs", True)','("timeout_seconds", 1200.0)','("timeout_seconds", float("nan"))','reordered = {key: value[key] for key in reversed(value)}','reordered["limits"] = dict(reversed(list(value["limits"].items())))','self.assertEqual(result["status"], "inspected")'])need(nextPairs[1].spans[0].after.includes(text),"owned typed-join regression:"+text);
+const oldOriginRaw=get("typed-json/before-origin.json"),oldOrigin=JSON.parse(oldOriginRaw),newOriginRaw=get("origin-proposal.json"),newOrigin=JSON.parse(newOriginRaw);
+need(pinEq(H.pin(oldOriginRaw),O.records.find(r=>r.role==="origin-proposal.json").identity),"exact old origin proposal");
+const out=O.proposed_source_outputs.map(row=>({...row,after:row.path==="tools/audit_fixed_interval_manifests.py"?H.pin(helper):row.path==="tools/tests/test_audit_fixed_interval_manifests.py"?H.pin(tests):row.after}));
+need(same(S.proposed_source_outputs,out),"only two proposed output identities change");
+need(same({...oldOrigin,source_outputs:out},newOrigin),"all20 original contexts/two old owners/13 native inputs literal");
+need(pinEq(H.pin(get("typed-json/independent-finding.json")),S.typed_join_correction.independent_finding),"independent typed-input finding preserved");
+need(pinEq(H.pin(get("source-checker.js")),O.records.find(x=>x.role==="source-checker.js").identity),"unchanged full predecessor reproducer remains callable");
+let full=null;if(mode==="all"){const base=new Function(get("source-checker.js"))();full=base(H,sourceRaw,external);}else need(mode==="carry","explicit carry/all phase");
+return{schema:"p196.fixed73.typed-json-correction-replay.v1",status:"PASS_NARROW_SOURCE_CORRECTION",conditions:checks.length,current_records:S.record_count,current_helper:H.pin(helper),current_tests:H.pin(tests),current_origin:H.pin(newOriginRaw),predecessor_source:S.typed_join_correction.predecessor_source,predecessor_replay:S.typed_join_correction.predecessor_replay,complete_original_component_replay:full,unchanged_component_evidence:full?"CURRENT_FULL_REPRODUCTION":"EXACT_PRIOR238_PACKAGE_AND8128_STRUCTURAL_CHECKS_REUSED_THROUGH_LITERAL_RECORD_DOMAIN",owned_Python_methods:66,actual_Python_status:"UNRUN",native_or_ref_actions:0,checks,qualification:"Only the complete parsed-value JSON join and existing test09 changed. Both types and object-key-order handling require the actual Python suite. Carry explicitly reuses prior whole source/body evidence, without claiming fresh reads or execution of unchanged large inputs. All original bytes, earlier inspector behavior,20 contexts and13 native pins remain literal."};
+};
