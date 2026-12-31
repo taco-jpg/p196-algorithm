@@ -1,0 +1,180 @@
+import P196.OriginalArithmeticGuard.FlatCollarPredecessors
+import P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant
+import P196.OriginalArithmeticGuard.GrowingCollarFiniteBad
+
+/-!
+Flat replacement inside the same safe saturated language.
+Only supplied genuine odd entries are transformed. Membership in an actual
+cofinal sequence, equality of C and P, and universal arrival are not asserted.
+-/
+namespace P196.OriginalArithmeticGuard.FlatCanonicalReplacement
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard
+open P196.OriginalArithmeticGuard.CollaredNine
+open P196.OriginalArithmeticGuard.GrowingCollarFamily
+open P196.OriginalArithmeticGuard.FlatCollarPredecessors
+open P196.OriginalArithmeticGuard.GrowingCollarFiniteBad
+open P196.OriginalArithmeticGuard.CanonicalGrowingEntry
+open P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant
+open P196.OriginalArithmeticGuard.OddTwoStepNormalForm
+open P196.OriginalArithmeticGuard.OddNearFullFirstEdge
+open P196.OriginalArithmeticGuard.TwoStepRefinement
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+theorem accepted_upper_positive {N : Nat} (C : DFA N)
+    (hc : Closed C) (hs : Safe C) (a h k : Nat)
+    (hw : C.accepts (sourceWord a h k)) :
+    a = 9 → h = 8 → 0 < k := by
+  intro ha hh
+  subst a
+  subst h
+  apply Classical.byContradiction
+  intro hk
+  have hk0 : k = 0 := by omega
+  subst k
+  have hhit : RecordedHit 9 8 0 7 := by
+    unfold RecordedHit
+    decide
+  exact source_rejected C hc hs hhit hw
+
+theorem saturated_upper_flat {N : Nat} (C : DFA N)
+    (hc : Closed C) (hs : Safe C) (hsat : SafeImageSaturated C)
+    (a h k : Nat) (hh : h = 5 ∨ h = 7 ∨ h = 8)
+    (ha : h + 1 ≤ a) (ha9 : a ≤ 9)
+    (hw : C.accepts (sourceWord a h k)) :
+    Ready (flatWord a h k) ∧ C.accepts (flatWord a h k) ∧
+      G (flatWord a h k) ∧
+      carry (columns (flatWord a h k)) (width (flatWord a h k)) = 0 ∧
+      stepWord (flatWord a h k) = stepWord (sourceWord a h k) := by
+  have hk := accepted_upper_positive C hc hs a h k hw
+  have hr := flat_ready_image a h k hh ha ha9 hk
+  exact ⟨hr.1,
+    hsat _ _ hw hr.1 (flat_not_bad a h k hh ha ha9) hr.2,
+    flat_guarded a h k hh ha ha9,
+    flat_carry a h k hh ha ha9 hk, hr.2⟩
+
+theorem provenance_flat_history {N : Nat} (C : DFA N)
+    (hc : Closed C) (hs : Safe C) (hsat : SafeImageSaturated C)
+    (v : Word) (m : Nat) (w : Word)
+    (old : OddEntryProvenance C v m w)
+    (hG : carry (columns w) (width w) = 1)
+    (hn : (m - 2) % 2 = 1) :
+    let z := flatWord (nextColumns (columns w) (width w) 0)
+      (nextColumns (columns w) (width w) m / 2) ((m - 2) / 2)
+    Ready z ∧ C.accepts z ∧ G z ∧
+      carry (columns z) (width z) = 0 ∧
+      stepWord z = stepWord w ∧ v = stepWord (stepWord z) := by
+  let a := nextColumns (columns w) (width w) 0
+  let b := nextColumns (columns w) (width w) (m - 1)
+  let c := nextColumns (columns w) (width w) m
+  let h := c / 2
+  let k := (m - 2) / 2
+  have hup := old.first_edge.growing_caps hn hG
+  have hb := old.first_edge.prior.inner_bound
+  have ha9 := old.first_edge.prior.head_bound
+  change b ≤ 8 at hb
+  change a ≤ 9 at ha9
+  change (a + b = 14 ∧ c = 10) ∨
+    (a + b = 16 ∧ c = 14) ∨ (a + b = 17 ∧ c = 16) at hup
+  have hh : h = 5 ∨ h = 7 ∨ h = 8 := by
+    dsimp [h]
+    rcases hup with ⟨_, hc⟩ | ⟨_, hc⟩ | ⟨_, hc⟩ <;> omega
+  have ha : h + 1 ≤ a := by
+    dsimp [h]
+    rcases hup with ⟨hab, hc⟩ | ⟨hab, hc⟩ | ⟨hab, hc⟩ <;> omega
+  have heq : canonicalPredecessor (columns w) (width w) m =
+      sourceWord a h k := by
+    have hn0 : (m - 2) % 2 ≠ 0 := by omega
+    simp only [canonicalPredecessor, canonicalSource, if_neg hn0]
+    rfl
+  have hw := saturated_canonical_source C hsat v m w old hG
+  rw [heq] at hw
+  have hz := saturated_upper_flat C hc hs hsat a h k hh ha ha9 hw
+  obtain ⟨_, _, _, _, himage, _⟩ :=
+    provenance_canonical_middle C v m w old hG
+  rw [heq] at himage
+  have hstep : stepWord (flatWord a h k) = stepWord w := hz.2.2.2.2.trans himage
+  exact ⟨hz.1, hz.2.1, hz.2.2.1, hz.2.2.2.1, hstep,
+    old.image.trans (congrArg stepWord hstep).symm⟩
+
+private theorem fixed_image_provenance {N : Nat} (C : DFA N)
+    (hc : Closed C) (hs : Safe C) (v : Word) (m : Nat) (z : Word)
+    (hr : Ready z) (ha : C.accepts z) (hg : G z)
+    (hshape : OddNearFull18At v m) (heq : v = stepWord (stepWord z)) :
+    OddEntryProvenance C v m z := by
+  have had := ready_admissible hr
+  have htwo : stepWord (stepWord z) =
+      foldPrefix (nextWidth (nextColumns (columns z) (width z))
+        (nextWidth (columns z) (width z)))
+        (nextColumns (nextColumns (columns z) (width z))
+          (nextWidth (columns z) (width z))) :=
+    stepWord_foldPrefix
+      (NormalizationBridge.admissible_next (columns z) (width z) had)
+  have hshape' := hshape
+  rw [heq, htwo] at hshape'
+  obtain ⟨hwidth, hrun⟩ := oddNearFull18_foldPrefix_elim _ _ m hshape'
+  have p := closed_safe_guarded_two_step_odd_first_edge
+    C hc hs (columns z) (width z) m had
+    (by simpa only [ready_fold hr] using ha)
+    (by simpa only [ready_fold hr] using hg) hshape.1 hwidth hrun
+  exact {
+    source_ready := hr
+    source_accepted := ha
+    source_guarded := hg
+    image := heq
+    terminal_width := hwidth
+    terminal_run := hrun
+    first_edge := p
+    odd_stock_cases := fun hn => odd_transition_cases (columns z) (width z) m p hn }
+
+theorem growing_odd_flat_provenance {N : Nat} (C : DFA N)
+    (hc : Closed C) (hs : Safe C) (hsat : SafeImageSaturated C)
+    (v : Word) (m : Nat) (w : Word)
+    (old : OddEntryProvenance C v m w)
+    (hshape : OddNearFull18At v m)
+    (hG : carry (columns w) (width w) = 1)
+    (hn : (m - 2) % 2 = 1) :
+    let z := flatWord (nextColumns (columns w) (width w) 0)
+      (nextColumns (columns w) (width w) m / 2) ((m - 2) / 2)
+    OddEntryProvenance C v m z ∧
+      carry (columns z) (width z) = 0 ∧ stepWord z = stepWord w := by
+  have hz := provenance_flat_history C hc hs hsat v m w old hG hn
+  exact ⟨fixed_image_provenance C hc hs v m _ hz.1 hz.2.1 hz.2.2.1
+      hshape hz.2.2.2.2.2, hz.2.2.2.1, hz.2.2.2.2.1⟩
+
+theorem H2_odd_stock_flat {N : Nat} (C : DFA N)
+    (hc : Closed C) (hs : Safe C) (hsat : SafeImageSaturated C)
+    (v : Word) (m : Nat) (hv : H2 C v)
+    (hshape : OddNearFull18At v m) (hn : (m - 2) % 2 = 1) :
+    ∃ w : Word, OddEntryProvenance C v m w ∧
+      carry (columns w) (width w) = 0 := by
+  obtain ⟨w, old⟩ := H2_odd_entry_provenance C hc hs v m hv hshape
+  by_cases hf : carry (columns w) (width w) = 0
+  · exact ⟨w, old, hf⟩
+  · have hb := old.first_edge.carry_bound
+    have hg : carry (columns w) (width w) = 1 := by omega
+    have hz := growing_odd_flat_provenance C hc hs hsat v m w old hshape hg hn
+    exact ⟨_, hz.1, hz.2.1⟩
+
+theorem accepted_odd_stock_flat {N K : Nat} (C : DFA N) (P : DFA K)
+    (hc : Closed C) (hs : Safe C) (hsat : SafeImageSaturated C)
+    (hP : ∀ v : Word, P.accepts v ↔ H2 C v)
+    (v : Word) (m : Nat) (hv : P.accepts v)
+    (hshape : OddNearFull18At v m) (hn : (m - 2) % 2 = 1) :
+    ∃ w : Word, OddEntryProvenance C v m w ∧
+      carry (columns w) (width w) = 0 :=
+  H2_odd_stock_flat C hc hs hsat v m ((hP v).mp hv) hshape hn
+
+#print axioms accepted_upper_positive
+#print axioms saturated_upper_flat
+#print axioms provenance_flat_history
+#print axioms growing_odd_flat_provenance
+#print axioms H2_odd_stock_flat
+#print axioms accepted_odd_stock_flat
+
+end P196.OriginalArithmeticGuard.FlatCanonicalReplacement

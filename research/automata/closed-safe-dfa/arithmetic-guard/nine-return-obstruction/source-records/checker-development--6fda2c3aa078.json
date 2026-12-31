@@ -1,0 +1,1322 @@
+{
+  "schema": "P196_NINE_RETURN_OBSTRUCTION_CHECKER_DEVELOPMENT_V1",
+  "initial_checker": "function run(M,H){\n const checks=[];const ck=(id,p)=>checks.push({id,pass:!!p});const eq=(a,b)=>H.equal(a,b);const p=x=>x?({git_blob:x.git_blob,bytes:x.bytes,sha256:x.sha256}):null;const same=(a,b)=>eq(p(a),p(b));\n ck(\"whole-source\",same(H.textPin(M.source),M.sourcePin));ck(\"whole-driver\",same(H.textPin(M.driver),M.driverPin));\n ck(\"13-own-declarations\",M.rows.length===13);ck(\"6-private-helpers\",M.rows.filter(r=>r.private).length===6);ck(\"7-public-theorems\",M.publicRows.length===7&&M.publicRows.every(r=>!r.private&&r.kind===\"theorem\"));\n for(const r of M.rows){ck(r.name+\".extent\",M.source.slice(r.start_utf16,r.end_utf16)===r.whole_declaration);ck(r.name+\".header-hash\",same(H.textPin(r.header),r.header_identity));ck(r.name+\".declaration-hash\",same(H.textPin(r.whole_declaration),r.declaration_identity));ck(r.name+\".header-contained\",r.whole_declaration.startsWith(r.header+\" := by\"));const full=r.binders?\"∀ \"+r.binders+\",\\n  \"+r.result_type:r.result_type;ck(r.name+\".complete-full-type\",full===r.full_type);}\n ck(\"public-source-audit-order\",eq([...M.source.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),M.audits));ck(\"seven-audits\",M.audits.length===7);\n ck(\"all-seven-driver-examples\",[...M.driver.matchAll(/^example\\b/gm)].length===7);\n for(const r of M.publicRows){ck(r.name+\".driver-complete-example\",M.driver.includes(r.example));ck(r.name+\".driver-qualified-reference\",r.example.includes(r.qualified_name));ck(r.name+\".public-row-join\",eq(M.rows.find(x=>x.name===r.name),Object.fromEntries(Object.entries(r).filter(([k])=>k!==\"example\"))));}\n ck(\"driver-qualified-audits\",eq([...M.driver.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),M.audits.map(x=>M.module+\".\"+x)));\n ck(\"driver-noncomputable-section\",M.driver.includes(\"noncomputable section\")&&M.driver.trimEnd().endsWith(\"end \"+M.module+\".ImportedPublicTypes\"));\n ck(\"only-exact-parent-import\",eq([...M.source.matchAll(/^import (.+)$/gm)].map(x=>x[1]),[M.parentModule]));\n ck(\"no-private-numeric-call\",!M.source.includes(\"Numeric.width_foldPrefix\")&&!M.source.includes(\"Numeric.full_fold\")&&!M.source.includes(\"Numeric.columns_foldPrefix\"));\n const C=M.closure;ck(\"18-whole-sources\",C.nodes.length===18);ck(\"18-topological-names\",eq(C.order,C.nodes.map(x=>x.module)));\n const nm=new Map(C.nodes.map(x=>[x.module,x])),ix=new Map(C.order.map((x,i)=>[x,i]));let edges=[],sdk=new Set();\n for(const n of C.nodes){ck(n.module+\".source-identity\",same(H.textPin(n.source_text),n.source));const imports=[...n.source_text.matchAll(/^import\\s+([^\\r\\n]+)/gm)].flatMap(x=>x[1].trim().split(/\\s+/));ck(n.module+\".literal-imports\",eq(imports,n.imports));for(const d of imports){if(d.startsWith(\"P196.\")){edges.push([n.module,d]);ck(n.module+\".\"+d+\".topological-dependency\",ix.has(d)&&ix.get(d)<ix.get(n.module));}else sdk.add(d);}}\n ck(\"whole-project-edges\",eq(edges.map(x=>JSON.stringify(x)).sort(),C.edges.map(x=>JSON.stringify(x)).sort()));ck(\"20-project-edges\",edges.length===20);ck(\"one-sdk-import\",sdk.size===1&&sdk.has(\"Std\"));\n ck(\"parent-entire-source-retained\",nm.get(M.parentModule)?.source_text===M.parentSource);ck(\"own-source-in-closure\",nm.get(M.module)?.source_text===M.source);\n const ar=[...M.cache.restored_rows,...M.cache.verified_new_guard_objects.map(x=>({module:x.module,...x.fresh}))];\n ck(\"59-current-qualified-cache-rows\",ar.length===59);ck(\"16-relevant-actual-providers\",M.authority.providers.length===16);\n for(const r of M.authority.providers){const matches=ar.filter(x=>x.module===r.module&&same(x.source,r.source));ck(r.module+\".unique-current-source\",matches.length===1);ck(r.module+\".exact-current-object\",matches.length===1&&same(matches[0].object,r.object));ck(r.module+\".source-closure-join\",same(nm.get(r.module)?.source,r.source));}\n ck(\"provider-total-bytes\",M.authority.providers.reduce((s,r)=>s+r.object.bytes,0)===26621024);\n ck(\"pending-parent-no-admission\",!ar.some(r=>r.source?.git_blob===M.parentPin.git_blob));ck(\"own-no-admission\",!ar.some(r=>r.source?.git_blob===M.sourcePin.git_blob));\n ck(\"pending-parent-source-exact\",same(M.authority.pending_parent.source,M.parentPin));ck(\"pending-parent-closed-peer-binding\",M.authority.pending_parent.distinct_peer.git_blob===\"dd9251a599a7325df39dd8e0a463930951d6e747\");\n ck(\"19-direct-contracts\",M.contracts.length===19);\n for(const r of M.contracts){const n=nm.get(r.module);ck(r.qualified_name+\".defining-source\",same(n?.source,r.source));ck(r.qualified_name+\".full-extent\",n?.source_text.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration);ck(r.qualified_name+\".header-hash\",same(H.textPin(r.full_header),r.header_identity));ck(r.qualified_name+\".declaration-hash\",same(H.textPin(r.full_declaration),r.declaration_identity));ck(r.qualified_name+\".public-parent\",r.modifier!==\"private\");}\n ck(\"four-pending-parent-contracts\",M.contracts.filter(x=>x.module===M.parentModule&&x.provider_object===null).length===4);\n ck(\"same-three-edge-identity\",M.source.includes(\"rw [three_edge_positive] at hpath\"));\n ck(\"same-closed-language-acceptance\",M.source.includes(\"have hten := three_edge_accepted M hc n ha\")&&M.source.includes(\"forwardChain_accepted M hc (tenthWord n)\"));\n ck(\"positive-stock-reserve-result\",M.publicRows.find(r=>r.name===\"positive_return_reserve\").result_type===\"n + 2 ≤ m\");\n ck(\"zero-stock-reserve-result\",M.publicRows.find(r=>r.name===\"zero_return_reserve\").result_type===\"1 ≤ m\");\n ck(\"literal-width-stock-balance\",M.publicRows.find(r=>r.name===\"positive_return_width_balance\").result_type===\"width (seventhWord m) - width (tenthWord n) =\\n      2 * (m - (n + 2)) + 1\");\n ck(\"two-added-files\",M.inverse.operations.length===2&&M.inverse.operations.every(x=>x.before===null));\n ck(\"added-source-whole\",M.inverse.operations[0].after.utf8===M.source&&same(M.inverse.operations[0].after.identity,M.sourcePin));\n ck(\"added-driver-whole\",M.inverse.operations[1].after.utf8===M.driver&&same(M.inverse.operations[1].after.identity,M.driverPin));\n ck(\"spelling-history-after-whole\",M.spelling.after_text===M.source);\n return {schema:\"P196_NINE_RETURN_OBSTRUCTION_STATIC_CHECKS_V1\",comparisons:checks.length,open_findings:checks.filter(x=>!x.pass).length,checks,execution:{lean:0,provider:0,certificate:0,driver:0,trajectory:0}};\n}",
+  "initial_checks": {
+    "schema": "P196_NINE_RETURN_OBSTRUCTION_STATIC_CHECKS_V1",
+    "comparisons": 322,
+    "open_findings": 9,
+    "checks": [
+      {
+        "id": "whole-source",
+        "pass": true
+      },
+      {
+        "id": "whole-driver",
+        "pass": true
+      },
+      {
+        "id": "13-own-declarations",
+        "pass": true
+      },
+      {
+        "id": "6-private-helpers",
+        "pass": true
+      },
+      {
+        "id": "7-public-theorems",
+        "pass": true
+      },
+      {
+        "id": "folded_width.extent",
+        "pass": true
+      },
+      {
+        "id": "folded_width.header-hash",
+        "pass": true
+      },
+      {
+        "id": "folded_width.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "folded_width.header-contained",
+        "pass": true
+      },
+      {
+        "id": "folded_width.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "step_width.extent",
+        "pass": true
+      },
+      {
+        "id": "step_width.header-hash",
+        "pass": true
+      },
+      {
+        "id": "step_width.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "step_width.header-contained",
+        "pass": true
+      },
+      {
+        "id": "step_width.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "chain_width.extent",
+        "pass": true
+      },
+      {
+        "id": "chain_width.header-hash",
+        "pass": true
+      },
+      {
+        "id": "chain_width.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "chain_width.header-contained",
+        "pass": true
+      },
+      {
+        "id": "chain_width.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "seventh_width.extent",
+        "pass": true
+      },
+      {
+        "id": "seventh_width.header-hash",
+        "pass": true
+      },
+      {
+        "id": "seventh_width.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "seventh_width.header-contained",
+        "pass": true
+      },
+      {
+        "id": "seventh_width.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "tenth_width.extent",
+        "pass": true
+      },
+      {
+        "id": "tenth_width.header-hash",
+        "pass": true
+      },
+      {
+        "id": "tenth_width.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "tenth_width.header-contained",
+        "pass": true
+      },
+      {
+        "id": "tenth_width.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "tenth_zero_width.extent",
+        "pass": true
+      },
+      {
+        "id": "tenth_zero_width.header-hash",
+        "pass": true
+      },
+      {
+        "id": "tenth_zero_width.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "tenth_zero_width.header-contained",
+        "pass": true
+      },
+      {
+        "id": "tenth_zero_width.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "positive_return_reserve.extent",
+        "pass": true
+      },
+      {
+        "id": "positive_return_reserve.header-hash",
+        "pass": true
+      },
+      {
+        "id": "positive_return_reserve.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "positive_return_reserve.header-contained",
+        "pass": true
+      },
+      {
+        "id": "positive_return_reserve.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "zero_return_reserve.extent",
+        "pass": true
+      },
+      {
+        "id": "zero_return_reserve.header-hash",
+        "pass": true
+      },
+      {
+        "id": "zero_return_reserve.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "zero_return_reserve.header-contained",
+        "pass": true
+      },
+      {
+        "id": "zero_return_reserve.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "positive_return_width_balance.extent",
+        "pass": true
+      },
+      {
+        "id": "positive_return_width_balance.header-hash",
+        "pass": true
+      },
+      {
+        "id": "positive_return_width_balance.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "positive_return_width_balance.header-contained",
+        "pass": true
+      },
+      {
+        "id": "positive_return_width_balance.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "no_consuming_return.extent",
+        "pass": true
+      },
+      {
+        "id": "no_consuming_return.header-hash",
+        "pass": true
+      },
+      {
+        "id": "no_consuming_return.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "no_consuming_return.header-contained",
+        "pass": true
+      },
+      {
+        "id": "no_consuming_return.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "no_zero_stock_return.extent",
+        "pass": true
+      },
+      {
+        "id": "no_zero_stock_return.header-hash",
+        "pass": true
+      },
+      {
+        "id": "no_zero_stock_return.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "no_zero_stock_return.header-contained",
+        "pass": true
+      },
+      {
+        "id": "no_zero_stock_return.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "same_history_return_reserve.extent",
+        "pass": true
+      },
+      {
+        "id": "same_history_return_reserve.header-hash",
+        "pass": true
+      },
+      {
+        "id": "same_history_return_reserve.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "same_history_return_reserve.header-contained",
+        "pass": true
+      },
+      {
+        "id": "same_history_return_reserve.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "accepted_return_reserve.extent",
+        "pass": true
+      },
+      {
+        "id": "accepted_return_reserve.header-hash",
+        "pass": true
+      },
+      {
+        "id": "accepted_return_reserve.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "accepted_return_reserve.header-contained",
+        "pass": true
+      },
+      {
+        "id": "accepted_return_reserve.complete-full-type",
+        "pass": true
+      },
+      {
+        "id": "public-source-audit-order",
+        "pass": true
+      },
+      {
+        "id": "seven-audits",
+        "pass": true
+      },
+      {
+        "id": "all-seven-driver-examples",
+        "pass": true
+      },
+      {
+        "id": "positive_return_reserve.driver-complete-example",
+        "pass": true
+      },
+      {
+        "id": "positive_return_reserve.driver-qualified-reference",
+        "pass": true
+      },
+      {
+        "id": "positive_return_reserve.public-row-join",
+        "pass": false
+      },
+      {
+        "id": "zero_return_reserve.driver-complete-example",
+        "pass": true
+      },
+      {
+        "id": "zero_return_reserve.driver-qualified-reference",
+        "pass": true
+      },
+      {
+        "id": "zero_return_reserve.public-row-join",
+        "pass": false
+      },
+      {
+        "id": "positive_return_width_balance.driver-complete-example",
+        "pass": true
+      },
+      {
+        "id": "positive_return_width_balance.driver-qualified-reference",
+        "pass": true
+      },
+      {
+        "id": "positive_return_width_balance.public-row-join",
+        "pass": false
+      },
+      {
+        "id": "no_consuming_return.driver-complete-example",
+        "pass": true
+      },
+      {
+        "id": "no_consuming_return.driver-qualified-reference",
+        "pass": true
+      },
+      {
+        "id": "no_consuming_return.public-row-join",
+        "pass": false
+      },
+      {
+        "id": "no_zero_stock_return.driver-complete-example",
+        "pass": true
+      },
+      {
+        "id": "no_zero_stock_return.driver-qualified-reference",
+        "pass": true
+      },
+      {
+        "id": "no_zero_stock_return.public-row-join",
+        "pass": false
+      },
+      {
+        "id": "same_history_return_reserve.driver-complete-example",
+        "pass": true
+      },
+      {
+        "id": "same_history_return_reserve.driver-qualified-reference",
+        "pass": true
+      },
+      {
+        "id": "same_history_return_reserve.public-row-join",
+        "pass": false
+      },
+      {
+        "id": "accepted_return_reserve.driver-complete-example",
+        "pass": true
+      },
+      {
+        "id": "accepted_return_reserve.driver-qualified-reference",
+        "pass": true
+      },
+      {
+        "id": "accepted_return_reserve.public-row-join",
+        "pass": false
+      },
+      {
+        "id": "driver-qualified-audits",
+        "pass": true
+      },
+      {
+        "id": "driver-noncomputable-section",
+        "pass": false
+      },
+      {
+        "id": "only-exact-parent-import",
+        "pass": true
+      },
+      {
+        "id": "no-private-numeric-call",
+        "pass": true
+      },
+      {
+        "id": "18-whole-sources",
+        "pass": true
+      },
+      {
+        "id": "18-topological-names",
+        "pass": true
+      },
+      {
+        "id": "P196.Foundations.LychrelDigitSums.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.Foundations.LychrelDigitSums.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.P196.Foundations.LychrelDigitSums.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerPath.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerPath.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerPath.P196.Agent107FoldedTransducer.Agent107TransducerDefs.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.P196.Agent107FoldedTransducer.Agent107TransducerPath.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.P196.Agent107FoldedTransducer.Agent107TransducerDefs.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.P196.Agent107FoldedTransducer.Agent107TransducerOutput.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.Numeric.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.Numeric.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.Numeric.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.CollaredNine.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.CollaredNine.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.CollaredNine.P196.OriginalArithmeticGuard.Numeric.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerInput.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerInput.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerInput.P196.Agent107FoldedTransducer.Agent107TransducerPath.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalForwardImage.TransducerLists.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalForwardImage.TransducerLists.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalForwardImage.TransducerLists.P196.OriginalArithmeticGuard.Numeric.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalForwardImage.TransducerLists.P196.Agent107FoldedTransducer.Agent107TransducerInput.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarFamily.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarFamily.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarFamily.P196.OriginalArithmeticGuard.CollaredNine.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarFamily.P196.OriginalForwardImage.TransducerLists.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.P196.OriginalArithmeticGuard.GrowingCollarFamily.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarThirdStep.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarThirdStep.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarThirdStep.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.source-identity",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.literal-imports",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.topological-dependency",
+        "pass": true
+      },
+      {
+        "id": "whole-project-edges",
+        "pass": true
+      },
+      {
+        "id": "20-project-edges",
+        "pass": true
+      },
+      {
+        "id": "one-sdk-import",
+        "pass": true
+      },
+      {
+        "id": "parent-entire-source-retained",
+        "pass": true
+      },
+      {
+        "id": "own-source-in-closure",
+        "pass": true
+      },
+      {
+        "id": "59-current-qualified-cache-rows",
+        "pass": true
+      },
+      {
+        "id": "16-relevant-actual-providers",
+        "pass": true
+      },
+      {
+        "id": "P196.Foundations.LychrelDigitSums.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.Foundations.LychrelDigitSums.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.Foundations.LychrelDigitSums.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerPath.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerPath.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerPath.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.Numeric.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.Numeric.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.Numeric.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.CollaredNine.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.CollaredNine.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.CollaredNine.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerInput.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerInput.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.Agent107FoldedTransducer.Agent107TransducerInput.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalForwardImage.TransducerLists.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalForwardImage.TransducerLists.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalForwardImage.TransducerLists.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarFamily.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarFamily.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarFamily.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarThirdStep.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarThirdStep.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarThirdStep.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.unique-current-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.exact-current-object",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.source-closure-join",
+        "pass": true
+      },
+      {
+        "id": "provider-total-bytes",
+        "pass": true
+      },
+      {
+        "id": "pending-parent-no-admission",
+        "pass": true
+      },
+      {
+        "id": "own-no-admission",
+        "pass": true
+      },
+      {
+        "id": "pending-parent-source-exact",
+        "pass": true
+      },
+      {
+        "id": "pending-parent-closed-peer-binding",
+        "pass": true
+      },
+      {
+        "id": "19-direct-contracts",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.Word.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.Word.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.Word.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.Word.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.Word.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.width.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.width.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.width.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.width.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.width.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.Ready.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.Ready.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.Ready.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.Ready.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.Ready.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.Closed.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.Closed.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.Closed.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.Closed.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.Closed.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.stepWord.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.stepWord.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.stepWord.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.stepWord.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.stepWord.public-parent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord.defining-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord.full-extent",
+        "pass": false
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord.header-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord.public-parent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventhWord.defining-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventhWord.full-extent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventhWord.header-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventhWord.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventhWord.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedDFA.DFA.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedDFA.DFA.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedDFA.DFA.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedDFA.DFA.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedDFA.DFA.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedDFA.DFA.accepts.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedDFA.DFA.accepts.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedDFA.DFA.accepts.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedDFA.DFA.accepts.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedDFA.DFA.accepts.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.inputCenter.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.inputCenter.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.inputCenter.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.inputCenter.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.inputCenter.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.foldPrefix.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.foldPrefix.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.foldPrefix.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.foldPrefix.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent107.FoldedTransducer.foldPrefix.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain.public-parent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted.defining-source",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted.full-extent",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted.header-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted.public-parent",
+        "pass": true
+      },
+      {
+        "id": "FoldedDecimal.nextWidth.defining-source",
+        "pass": true
+      },
+      {
+        "id": "FoldedDecimal.nextWidth.full-extent",
+        "pass": true
+      },
+      {
+        "id": "FoldedDecimal.nextWidth.header-hash",
+        "pass": true
+      },
+      {
+        "id": "FoldedDecimal.nextWidth.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "FoldedDecimal.nextWidth.public-parent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthWord.defining-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthWord.full-extent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthWord.header-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthWord.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthWord.public-parent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthZero.defining-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthZero.full-extent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthZero.header-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthZero.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthZero.public-parent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_positive.defining-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_positive.full-extent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_positive.header-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_positive.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_positive.public-parent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_accepted.defining-source",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_accepted.full-extent",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_accepted.header-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_accepted.declaration-hash",
+        "pass": true
+      },
+      {
+        "id": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_accepted.public-parent",
+        "pass": true
+      },
+      {
+        "id": "four-pending-parent-contracts",
+        "pass": true
+      },
+      {
+        "id": "same-three-edge-identity",
+        "pass": true
+      },
+      {
+        "id": "same-closed-language-acceptance",
+        "pass": true
+      },
+      {
+        "id": "positive-stock-reserve-result",
+        "pass": true
+      },
+      {
+        "id": "zero-stock-reserve-result",
+        "pass": true
+      },
+      {
+        "id": "literal-width-stock-balance",
+        "pass": true
+      },
+      {
+        "id": "two-added-files",
+        "pass": true
+      },
+      {
+        "id": "added-source-whole",
+        "pass": true
+      },
+      {
+        "id": "added-driver-whole",
+        "pass": true
+      },
+      {
+        "id": "spelling-history-after-whole",
+        "pass": true
+      }
+    ],
+    "execution": {
+      "lean": 0,
+      "provider": 0,
+      "certificate": 0,
+      "driver": 0,
+      "trajectory": 0
+    }
+  },
+  "corrections": [
+    {
+      "kind": "observer-only",
+      "detail": "Public-row objects already retain their complete driver example. The comparison now compares the two entire objects, rather than removing example from only one side."
+    },
+    {
+      "kind": "observer-only",
+      "detail": "The exact driver uses one unnamed noncomputable section closed before the audit commands; no namespace is opened. The section-balance check now uses that actual syntax."
+    },
+    {
+      "kind": "metadata-materialization",
+      "detail": "Inherited stockWord contract has complete exact text and hashes but no UTF-16 location fields. Its single occurrence at offset828 is now materialized in this new packet. No inherited source or contract text/hash changes."
+    }
+  ],
+  "source_changed": false,
+  "driver_changed": false
+}

@@ -1,0 +1,104 @@
+return function check(I,H){
+ const tests=[],ok=(label,value)=>tests.push({label,ok:!!value});
+ const canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";
+ const eq=(a,b)=>canon(a)===canon(b),S=I.sources,src=k=>S[k].body,doc=k=>JSON.parse(src(k));
+ for(const[k,v]of Object.entries(S))ok("whole input "+k,eq(H.pin(v.body),v.pin));
+ ok("hash helper",eq(H.pin(I.hash_utility.body),I.hash_utility.pin));
+ const P=doc("plan"),C=src("controller"),W=src("workflow"),A=doc("activation"),D=doc("delta"),SC=doc("stageContract"),M=doc("diagnosticMap"),O=doc("originalOutcome"),F=doc("originalCompletion"),E=doc("originalConsumption"),G=doc("originalGuard"),CFG=doc("originalConfig"),T=doc("originalTarget"),SP=doc("originalSourcePlan");
+ const blocks=s=>{const m=[...s.matchAll(/^(?:def|class) ([A-Za-z_]\w*)\b/gm)];return new Map(m.map((x,i)=>[x[1],s.slice(x.index,i+1<m.length?m[i+1].index:s.length)]))};
+ const old=blocks(src("donorController")),now=blocks(C),lineage=blocks(src("lineageController"));
+ ok("22 functions retained",old.size===22&&now.size===22);
+ ok("18 literal donor functions",D.literal_reused_functions.length===18);
+ for(const r of D.literal_reused_functions){ok("literal function "+r.name,old.get(r.name)===now.get(r.name));ok("literal function pin "+r.name,eq(H.pin(now.get(r.name)),r.pin));}
+ ok("actual successful mutation helper unchanged",now.get("publish_one")===lineage.get("publish_one"));
+ ok("actual successful original download unchanged",now.get("download")===lineage.get("download"));
+ ok("actual successful ZIP validator unchanged",now.get("validate_members")===lineage.get("validate_members"));
+ let inverse=C;
+ for(const x of D.controller_replacements.slice().reverse()){ok("unique inverse piece "+x.name,inverse.split(x.after).length===2);inverse=inverse.replace(x.after,x.before);}
+ ok("whole source inverse",inverse===src("donorController"));
+ ok("five exact changed regions",D.controller_replacements.length===5);
+ ok("plan before and after literal",D.plan.before===src("donorPlan")&&D.plan.after===src("plan"));
+ ok("workflow before and after literal",D.workflow.before===src("donorWorkflow")&&D.workflow.after===W);
+ ok("sealed donor actual author checks reused",doc("donorAuthorResult").passed===257&&doc("donorAuthorResult").failed===0);
+ ok("successful646 original lineage retained",doc("lineageActualCompletion").post_attempts===12&&doc("lineageActualCompletion").status==="PASS_FIXED_ORIGINAL_GIT_BLOB_PUBLICATION");
+ ok("no implied6f publication",P.reuse.immediate_source_donor.status==="SOURCE_ONLY_DISABLED_6F47_ADAPTATION_UNDER_ROOT_REVIEW_NO_DONOR_PUBLICATION_CLAIM");
+ const artifact={run:52990395298,job:164071227975,head:"141d9f65b6d203d265f2627d65ea6b8590e5f5b1",run_attempt:1,conclusion:"success",artifact:18340990116,archive_bytes:3189859,archive_sha256:"9d4eec30ab3cbefc6ce33a721b199ec796b7107252ca6cda0bb84bbe70549112",expected_file_count:null};
+ ok("exact original24 artifact",eq(P.original_artifact,artifact)&&eq(A.original_artifact,artifact));
+ for(const[k,v]of Object.entries(artifact))ok("original artifact field "+k,eq(P.original[k],v));
+ ok("diagnostic map exact actual identity",M.original_run===artifact.run&&M.original_job===artifact.job);
+ ok("original outcome joins archive",O.artifact.id===artifact.artifact&&O.artifact.size_in_bytes===artifact.archive_bytes&&O.artifact.digest==="sha256:"+artifact.archive_sha256&&O.activation.commit===artifact.head);
+ ok("corrected exact40 outcome",S.originalOutcome.pin.git_blob==="b6b6fd61e628288835376522e2631560c7bc0f92"&&D.original_ambiguous_parent_message.request_sent===false);
+ ok("original report pin",eq(P.original.expected_report,O.report)&&eq(P.original.expected_report,F.result));
+ ok("original object pin",eq(P.original.expected_object,{bytes:674856,git_blob:"32745bd79a1ea3aa5ec4c6791ac684232823aa68",sha256:"1b275f505890f68cab5ee30e3aa34bf7447422f0b8b604c3b154ceb9e0c74273"}));
+ ok("original same source module",P.original.target_source==="24c2d96d2f94ab7010a120ce8f84b99c00ba695d"&&P.original.target_module==="P196.Direct196Overflow.EighthBoundaryLift"&&E.source===P.original.target_source&&E.module===P.original.target_module);
+ ok("actual completion four stages",F.status==="PASS_LOCAL_ALL_FOUR_GATES"&&F.accepted===true&&F.actual_stages===4&&F.started_stages===4&&F.not_run_stages.length===0&&F.provider_executions===0);
+ ok("actual completion consumed exact source",eq(F.source_consumption,S.originalConsumption.pin)&&F.source===E.source&&F.module===E.module);
+ ok("source marker ready dual linkage",eq(E.ready,E.three_provider_ready)&&eq(E.ready,P.original.expected_ready));
+ for(const[k,r]of [["config","originalConfig"],["adapter","originalAdapter"]])ok("actual marker "+k,eq(E[k],S[r].pin)&&eq(E[k],P.original["expected_"+k]));
+ for(const k of ["reservation","fresh_authority","current_consumption"])ok("actual marker guard "+k,eq(E[k],S.originalGuard.pin));
+ ok("actual config/guard same target",CFG.target==="24c2d9"&&G.target===E.source&&G.module===E.module&&CFG.context===E.context&&eq(CFG.fresh_authority.pin,S.originalGuard.pin));
+ ok("original frozen flags only context record",CFG.execution_authorized===true&&G.execution_authorized===true&&P.status==="DISABLED_PENDING_DISTINCT_REVIEW_AND_ROOT_ACTIVATION");
+ ok("new activation has no invented authority",A.expected_parent===null&&A.independent_peer===null&&A.status==="DISABLED_AWAITING_ROOT_EXPLICIT_WRITE_REVIEW_AND_PARENT");
+ ok("fourteen roles/path uniqueness",P.selections.length===14&&new Set(P.selections.map(x=>x.role)).size===14&&new Set(P.selections.map(x=>x.unique_component_suffix)).size===14);
+ for(const x of P.selections)ok("full selected pin "+x.role,x.expected!==null&&Number.isInteger(x.expected.bytes)&&x.expected.bytes>=0&&/^[a-f0-9]{40}$/.test(x.expected.git_blob)&&/^[a-f0-9]{64}$/.test(x.expected.sha256));
+ ok("twelve raw payloads / thirteen posts",new Set(P.selections.map(x=>x.expected.git_blob)).size===12);
+ ok("same fixed14-role allowlist",eq(P.selections.map(x=>x.role),doc("donorPlan").selections.map(x=>x.role))&&eq(SC.publication_allowlist.original_roles,P.selections.map(x=>x.role)));
+ ok("no write scope expansion",eq(P.write_policy,doc("donorPlan").write_policy)&&P.write_policy.maximum_post_attempts_including_manifest===15&&P.write_policy.endpoint==="https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs");
+ ok("same limits and IO policy",eq(P.limits,doc("donorPlan").limits)&&eq(P.io_policy,doc("donorPlan").io_policy));
+ ok("one original archive and zero wrapper",P.io_policy.original_artifact_download_requests===1&&P.io_policy.wrapper_artifact_download_requests===0);
+ ok("explicit permissions",eq(P.permissions,{contents:"write",actions:"read"})&&/permissions:\n  contents: write\n  actions: read\n/.test(W));
+ for(const k of ["job_log_requests","compiler_calls","provider_calls","runtime_calls","test_calls","target_calls","other_git_writes"])ok("zero action "+k,P.io_policy[k]===0);
+ ok("query counts7/0/14/7",eq(P.stages.map(x=>x.expected_queries),[7,0,14,7])&&eq([T.source_queries.length,T.imported_axiom_queries.length,T.audit_queries.length],[7,14,7]));
+ ok("five definitions plus2theorems",T.predicate_declarations===5&&T.public_theorem_declarations===2&&T.literal_declarations===7);
+ ok("literal declaration and counts checked at runtime",C.includes('[7,14,7] and target["literal_declarations"]==7')&&C.includes('modules[0]["full_audit_query_count"]]==[7,14,7]'));
+ ok("four native stages unchanged",C.includes('completion["actual_stages"]==completion["started_stages"]==4')&&C.includes('len(report["stages"])==4')&&C.includes('target["required_leaf_stage_count"]==4'));
+ for(const st of P.stages){
+   const r=M.complete_files.find(x=>x.path==="native_logs/"+st.label+".log");
+   ok("original stage log pin "+st.kind,!!r&&eq(r.pin,st.expected_log));
+   ok("original stage selector "+st.kind,P.selections.find(x=>x.role==="stage_"+st.kind).unique_component_suffix==="local_firstentry_646137_v2/contexts/24c2d9/evidence/"+st.log_path);
+   const raw=Object.values(S).find(x=>x.pin.git_blob===st.expected_log.git_blob);
+   ok("original stage log full body "+st.kind,!!raw&&eq(raw.pin,st.expected_log));
+ }
+ for(const[role,prefix,sourceKey]of [["source","source","originalSource"],["audit","audit","originalFull"],["imported_axiom","imported_axiom","originalImported"]]){
+   const p=CFG.inputs[role].pin,row=P.auxiliary_verification.find(x=>x.role===role);
+   ok("original "+role+" config/source pin",eq(p,S[sourceKey].pin)&&eq(p,row.expected));
+   ok("original "+role+" target pin",p.git_blob===T[prefix+"_git_sha1"]&&eq([p.bytes,p.sha256],T[prefix+"_pin"]));
+   ok("original "+role+" selector",row.unique_component_suffix==="eighth_boundary_firstentry_24c2d9_v1/"+CFG.inputs[role].path);
+ }
+ ok("original source plan/target exact",eq(CFG.inputs.plan.pin,S.originalSourcePlan.pin)&&eq(CFG.inputs.target.pin,S.originalTarget.pin));
+ ok("three literal provider keys",Object.keys(SP.providers).length===3&&eq(Object.keys(SP.providers).sort(),Object.keys(CFG.provider_basis.providers).sort()));
+ for(const[module,p]of Object.entries(CFG.provider_basis.providers))for(const role of ["source","object"])for(const f of ["bytes","sha256","git_blob"])ok("provider original identity "+module+" "+role+" "+f,SP.providers[module][role][f]===p[role][f]);
+ const obs=doc("diagnostic:NATIVE_OBSERVATION.json"),prep=doc("diagnostic:PREPARATION_OBSERVATION.json"),dispatch=doc("diagnostic:NATIVE_DISPATCH_ONCE.json");
+ ok("native observation all receipts",eq(obs.report,P.original.expected_report)&&eq(obs.completion,S.originalCompletion.pin)&&eq(obs.source_consumption,S.originalConsumption.pin));
+ ok("native original process full equality",eq(obs.process,doc("diagnostic:native_entry/PROCESS_RESULT.json"))&&obs.status==="PASS_NATIVE_RECEIPTS");
+ ok("preparation original ready pin",eq(prep.ready,P.original.expected_ready)&&prep.provider_count===3&&prep.context_files===9&&prep.preparation_native_actions===0);
+ ok("native dispatch original ready pin",eq(dispatch.actual_preparation_ready,P.original.expected_ready)&&dispatch.source===E.source);
+ for(const [role,path]of [["original_preflight_process","pure_original_preflight/PROCESS_RESULT.json"],["three_preflight_process","pure_three_provider_preflight/PROCESS_RESULT.json"]]){
+   const d=doc("diagnostic:"+path);
+   ok("original preflight zero exit "+role,d.exit_code===0&&d.processes_started===1&&d.reaped===true&&d.timed_out===false&&d.interrupted_or_failed===false);
+   ok("fixed original preflight pin "+role,eq(P.selections.find(x=>x.role===role).expected,S["diagnostic:"+path].pin));
+ }
+ ok("actual14 transcript preserved",/Ran 14 tests in /.test(src("diagnostic:pure_original_preflight/STDERR.txt"))&&src("diagnostic:pure_original_preflight/STDERR.txt").trimEnd().endsWith("OK"));
+ ok("eight-test raw custody remains qualified",P.auxiliary_verification.find(x=>x.role==="three_preflight_stderr").expected===null&&src("writeScope").includes("no separately held raw pin"));
+ ok("actual observation whole source pin",eq(P.selections.find(x=>x.role==="native_observation").expected,S["diagnostic:NATIVE_OBSERVATION.json"].pin));
+ ok("original exact report not separately fetched",I.qualification.includes("Raw complete report, READY, object")&&I.actions.artifact_download===0);
+ const bootstrap=JSON.parse(W.match(/EXPECTED=(\{[^\n]+\})/)[1]);
+ ok("workflow bootstrap script exact",eq(bootstrap,S.controller.pin)&&W.includes("python3 -B publish_original_blobs.py "+S.controller.pin.git_blob));
+ ok("controller plan pin",eq(JSON.parse(C.match(/^PLAN_PIN=(\{.*\})$/m)[1]),S.plan.pin));
+ ok("controller artifact constant",eq(JSON.parse(JSON.parse(C.match(/^ORIGINAL=json.loads\((.*)\)$/m)[1])),artifact));
+ for(const k of ["script","workflow","plan"])ok("template exact "+k,eq(A[k],S[k==="script"?"controller":k].pin));
+ for(const k of ["script","workflow","plan"])ok("peer exact "+k,eq(SC.exact_peer_contract[k],S[k==="script"?"controller":k].pin));
+ ok("distinct status exact",SC.exact_peer_contract.status==="PASS_HOSTED24C2D9_BOUNDED_BLOB_PUBLICATION_REVIEW"&&C.includes('peer["status"]=="PASS_HOSTED24C2D9_BOUNDED_BLOB_PUBLICATION_REVIEW"'));
+ for(const r of SC.required_stage_files)ok("exact staged leaf "+r.path,r.mode==="100644"&&Object.values(S).some(x=>eq(x.pin,{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob})));
+ ok("source absence of stale6f bindings",!C.includes("6f47e9")&&!C.includes("BSavedSevenPathEighthObstructions")&&!C.includes("[4,8,4]"));
+ ok("only constant POST site",(C.match(/method="POST"/g)||[]).length===1);
+ ok("no archived execution or extraction",!/\b(exec|eval|compile)\(/.test(C)&&!/^import (subprocess|runpy|importlib)/m.test(C)&&!/\.(extract|extractall)\(/.test(C));
+ ok("exact only-added ACTIVATE guard",C.includes('len(diff["files"])==1')&&C.includes('diff["files"][0]["status"]=="added"')&&C.includes('[p["sha"] for p in head["parents"]]==[parent]'));
+ ok("literal complete verification order",now.get("main").indexOf("verified_original(")<now.get("main").indexOf("PREWRITE_AUTHORIZED=True")&&now.get("main").indexOf("PREWRITE_AUTHORIZED=True")<now.get("main").indexOf("publish_one(index)"));
+ ok("original archive before validation",now.get("main").indexOf('save_local("archive/HOSTED24C2D9_VERIFIED_ORIGINAL.zip"')<now.get("main").indexOf("verified_original("));
+ ok("original controls not altered by publisher",C.includes('"auxiliary_original_members_verified_not_posted":auxiliary'));
+ ok("manifest final and partial no retry",C.includes('PUBLISHED[-1]["roles"]==["manifest"]')&&C.includes('"UNKNOWN_OR_UNCONFIRMED_NO_RETRY"'));
+ for(const[k,v]of Object.entries(I.actions))ok("author action "+k,v===0);
+ const failed=tests.filter(x=>!x.ok);
+ return{schema:"P196_HOSTED24C2D9_PUBLISHER_AUTHOR_RESULT_V1",status:failed.length?"FAILED_AUTHOR_CHECKS":"PASS_EXACT_SOURCE_DELTA_AND_ORIGINAL_EVIDENCE_JOINS",passed:tests.length-failed.length,failed:failed.length,checks:tests,qualification:"JavaScript source/identity/delta comparisons only; no Python, original artifact, job-log endpoint, native execution or blob-publication runner action."};
+};

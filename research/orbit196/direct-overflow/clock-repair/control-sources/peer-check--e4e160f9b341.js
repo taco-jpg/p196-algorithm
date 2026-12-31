@@ -1,0 +1,23 @@
+return function(F,R,H){
+ const out=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(name,v)=>out.push({name,pass:!!v}),J=k=>JSON.parse(F[k]);
+ for(const[k,p]of Object.entries(R.inputs))ck("whole input "+k,eq(H.pin(F[k]),p));
+ const d=J("diff"),p=J("plan"),o=J("old_plan");
+ ck("one measured replacement",F.old_source.split(d.old_text).length===2&&F.source===F.old_source.replace(d.old_text,d.new_text));
+ ck("exact repair inverse",F.source.replace(d.new_text,d.old_text)===F.old_source);
+ ck("exact executable Mem definition",F.defining_api.includes("def Mem (t : CodeTree) (w : List Nat) : Prop := (lookupC t (wordCode w)).isSome = true"));
+ ck("accepted same lookup pattern",F.original_pattern.includes("theorem init : Mem fset (wordPrefix q100 3) := by\n  show (lookupC fset (wordCode (wordPrefix q100 3))).isSome = true\n  decide +kernel"));
+ ck("actual measured error targeted",F.compile_log.includes("failed to synthesize\n  Decidable (Mem Agent124.FwdW3.fset [6, 13, 13])"));
+ ck("26 provider records identical",Object.keys(p.providers).length===26&&eq(p.providers,o.providers));
+ ck("graph unchanged",eq(p.graph,o.graph)&&eq(p.topological_order,o.topological_order)&&p.node_count===27&&p.project_import_edges===42);
+ const target=JSON.parse(JSON.stringify(p.targets[0]));target.source=o.targets[0].source;
+ ck("target only source changed",eq(target,o.targets[0]));
+ ck("full imported audits literal",p.targets[0].audit.git_blob==="36d7380693775385470ed652d575932a71215fcd"&&p.targets[0].imported_audit.git_blob==="91a6b4b01f4b0e636d6888698f5b6ca2b094051d");
+ ck("source/plan exact",eq(H.pin(F.source),p.targets[0].source));
+ ck("Mem supplier in copied graph",Object.values(p.providers).some(x=>x.source.git_blob===H.pin(F.defining_api).git_blob));
+ ck("original pattern supplier in graph",Object.values(p.providers).some(x=>x.source.git_blob===H.pin(F.original_pattern).git_blob));
+ ck("original failed source retained",J("completion").source===d.old_source.git_blob&&J("completion").accepted===false&&J("completion").actual_stages===1);
+ ck("failed source consumption retained",J("consumption").source===d.old_source.git_blob&&J("consumption").automatic_reentry_allowed===false);
+ ck("new source distinct",d.old_source.git_blob!==d.new_source.git_blob);
+ ck("no new proof holes",!/^\s*(axiom |sorry\b|admit\b)/m.test(F.source)&&!F.source.includes("native_decide"));
+ return{schema:"P196_ROOT972_CLOCK2_DECIDABILITY_REPAIR_PEER_CHECK_V1",checks:out.length,failed:out.filter(x=>!x.pass).length,comparisons:out};
+};

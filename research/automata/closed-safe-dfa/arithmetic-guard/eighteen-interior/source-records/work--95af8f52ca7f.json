@@ -1,0 +1,37 @@
+{
+  "schema": "P196_ORIGINAL_EIGHTEEN_INTERIOR_WORK_V1",
+  "source": {
+    "git_blob": "752614f4228a1aede337be5e664337eadc2417c4",
+    "bytes": 5144,
+    "sha256": "c911378a5590161f28b5fcc626c8181ec88e2e346d58f2d4bed0c34b72a8970f"
+  },
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "reservation_comment": 8248991969,
+  "parent_question": 8252230249,
+  "complete_source": "import P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\n\n/-!\nA forced interior state of the unchanged original folded transducer.\nThe low-carry premise is explicit for arbitrary edges and follows from the\naccepted carry bound on actual admissible rows. The insertion theorem reuses\nthe accepted stock transfer and retains the actual prefix, suffix and terminal.\nThis source makes no recurrent-inventory or eventual-entry assertion.\n-/\nnamespace P196.OriginalArithmeticGuard.OriginalEighteenInterior\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem two_eighteen_state {s t u : State}\n    (hs : s.low ≤ 1)\n    (hfirst : Transition s 18 t) (hsecond : Transition t 18 u) :\n    t = stockState s.overflow := by\n  have hh : t.high = 1 := by\n    have hu := hsecond.2.2.1\n    have he := hsecond.2.2.2.1\n    omega\n  have hl : (18 + s.low) / 10 = 1 := by omega\n  calc\n    t = nextState s 18 t.high := hfirst.2.2.2.2\n    _ = stockState s.overflow := by\n      simp only [nextState, stockState, hh, hl] <;> rfl\n\ntheorem actual_two_eighteen (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = 18) (hsecond : q (i + 1) = 18) :\n    actualState L q (i + 1) = stockState (carry q L) := by\n  have hs : (actualState L q i).low ≤ 1 :=\n    carry_bounded q L ha.2.2.1 i (by omega)\n  have he := actual_transition L q ha i (by omega)\n  have hf := actual_transition L q ha (i + 1) hi\n  rw [hfirst] at he\n  rw [hsecond] at hf\n  exact two_eighteen_state hs he hf\n\ntheorem ready_two_eighteen (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i + 1 < width w / 2)\n    (hfirst : columns w i = 18) (hsecond : columns w (i + 1) = 18) :\n    actualState (width w) (columns w) (i + 1) =\n      stockState (carry (columns w) (width w)) :=\n  actual_two_eighteen (width w) (columns w) (ready_admissible hr)\n    i hi hfirst hsecond\n\ndef inputWindow (q : Nat → Nat) (start count : Nat) : List Nat :=\n  List.ofFn (fun j : Fin count => q (start + j.val))\n\ndef outputWindow (L : Nat) (q : Nat → Nat) (start count : Nat) : List Nat :=\n  List.ofFn (fun j : Fin count =>\n    emit (actualState L q (start + j.val)) (q (start + j.val))\n      (actualState L q (start + j.val + 1)).high)\n\n/-- Insert any number of eighteens strictly inside the two supplied actual\neighteens. The unchanged actual suffix includes the second supplied eighteen. -/\ntheorem actual_stock_insertion (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = 18) (hsecond : q (i + 1) = 18) (n : Nat) :\n    Ready (stockWord (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (stockWord (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      stockWord (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n := by\n  have hb : carry q L ≤ 1 :=\n    carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hstate := actual_two_eighteen L q ha i hi hfirst hsecond\n  have hp : PairPath (initial (carry q L))\n      (inputWindow q 0 (i + 1)) (outputWindow L q 0 (i + 1))\n      (stockState (carry q L)) := by\n    have h := PairPath.ofFn (i + 1) q (actualState L q)\n      (fun j hj => actual_transition L q ha j (by omega))\n    rw [actual_initial L q ha, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.zero_add] using h\n  have hq : PairPath (stockState (carry q L))\n      (inputWindow q (i + 1) (L / 2 - (i + 1)))\n      (outputWindow L q (i + 1) (L / 2 - (i + 1)))\n      (actualState L q (L / 2)) := by\n    have h := PairPath.ofFn (L / 2 - (i + 1))\n      (fun j => q (i + 1 + j)) (fun j => actualState L q (i + 1 + j))\n      (fun j hj => actual_transition L q ha (i + 1 + j) (by omega))\n    have hend : i + 1 + (L / 2 - (i + 1)) = L / 2 := by omega\n    rw [Nat.add_zero, hend, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.add_assoc] using h\n  have hp0 : PairPath (initial (carry q L))\n      (inputWindow q 0 (i + 1) ++ List.replicate 0 18)\n      (outputWindow L q 0 (i + 1)) (stockState (carry q L)) := by\n    simpa only [List.replicate_zero, List.append_nil] using hp\n  simpa only [Nat.zero_add] using\n    stock_transfer (carry q L) 0 n hb\n      (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1)))\n      (outputWindow L q 0 (i + 1))\n      (outputWindow L q (i + 1) (L / 2 - (i + 1)))\n      (inputCenter L q) (actualState L q (L / 2)) hp0 hq\n      (actual_terminal L q ha)\n\n#print axioms two_eighteen_state\n#print axioms actual_two_eighteen\n#print axioms ready_two_eighteen\n#print axioms actual_stock_insertion\n\nend P196.OriginalArithmeticGuard.OriginalEighteenInterior\n",
+  "result": "Two consecutive original input18 transitions force the intermediate stockState when the incoming low carry is bounded by1. Actual Admissible/Ready rows discharge that bound from accepted carry_bounded.",
+  "actual_transfer": "At the fixed actual cut after the first supplied18, the original prefix and suffix are reconstructed with accepted PairPath.ofFn and actual_transition. Accepted stock_transfer inserts arbitrary n eighteens while retaining the terminal state, optional emitted pair and center.",
+  "assumptions": [
+    "Arbitrary-edge lemma explicitly assumes s.low≤1.",
+    "Two supplied adjacent pair coordinates lie strictly before L/2.",
+    "No stock state is assumed after the last eighteen of an arbitrary run; the same actual suffix starts with the second supplied eighteen."
+  ],
+  "reused_completeness": [
+    "actual_transition",
+    "actual_terminal",
+    "actual_accepts",
+    "PairPath.ofFn",
+    "stock_transfer"
+  ],
+  "bounded_reuse_survey": "Current Issue506 anchors and recent comments; exact original source catalogue; bounded repository hits for stock_transfer, two_eighteen and eighteen stockState. No matching public forced-interior result appeared in those inspected hits; no global absence claim.",
+  "scope_limits": [
+    "No recurrent-cap inventory, eventual entry, escape, cofinal actual membership or P196 conclusion.",
+    "No provider replay, source evaluation or compiler invocation.",
+    "Optional nine-stock interface and SAME-C flat-predecessor replacement remain separate."
+  ],
+  "author_checks": {
+    "git_blob": "1bf22d39dfaf0c5821202baa846a8f44cfe5b478",
+    "bytes": 27463,
+    "sha256": "bd5ccf63e7efeae1f3c349129cf62b91466225826c05416dd266399e0edbbc10"
+  }
+}

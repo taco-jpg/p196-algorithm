@@ -1,0 +1,18 @@
+function verifyEvenHeadOne(I,H){
+const C=[],ck=(n,p)=>C.push({name:n,pass:!!p}),eq=(a,b)=>a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+const strip=s=>s.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ck("whole own source",eq(H.textPin(I.source_text),I.source));ck("whole own driver",eq(H.textPin(I.driver_text),I.driver));
+ck("no forbidden proof command",!/\b(?:sorry|admit|native_decide)\b/.test(strip(I.source_text)));
+ck("no custom axiom or unsafe declaration",!/^\s*(?:axiom|unsafe)\s/m.test(strip(I.source_text)));
+ck("no eval",!/^\s*#eval\b/m.test(I.source_text));ck("noncomputable audit",I.driver_text.includes("noncomputable section"));
+const a=[...I.source_text.matchAll(/^#print axioms (.+)$/gm)].map(x=>I.namespace+"."+x[1]),b=[...I.driver_text.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);
+ck("18 source labels",a.length===18&&JSON.stringify(a)===JSON.stringify(I.audits));ck("18 driver labels",JSON.stringify(b)===JSON.stringify(I.audits));
+ck("24 public declarations",I.declarations.filter(x=>!x.private).length===24);ck("24 whole examples",[...I.driver_text.matchAll(/^example\b/gm)].length===24);
+for(const r of I.declarations){ck("literal header "+r.name,I.source_text.slice(r.source_utf16_start,r.source_utf16_start+r.header.length)===r.header);ck("header hash "+r.name,H.textPin(r.header).sha256===r.header_sha256);if(!r.private){const s="example "+r.binders.join(" ")+" :\n    "+r.result_type+" :=\n  @"+r.full_name+(r.variables.length?" "+r.variables.join(" "):"");ck("whole type "+r.name,I.driver_text.includes(s));}}
+const M=new Map(I.closure.modules.map(x=>[x.module,x])),O=I.closure.graph.topological_order;ck("32 complete modules",M.size===32&&O.length===32);ck("31 accepted suppliers",I.closure.provider_count===31);ck("no missing imports",I.closure.graph.missing.length===0);
+for(const r of I.closure.modules){ck("whole module "+r.module,eq(H.textPin(r.source_text),r.source));const im=[...r.source_text.matchAll(/^import\s+([A-Za-z0-9_.]+)/gm)].map(x=>x[1]);ck("exact imports "+r.module,JSON.stringify(im)===JSON.stringify(r.imports));for(const m of im.filter(x=>x.startsWith("P196.")))ck("dependency "+r.module+" -> "+m,M.has(m)&&O.indexOf(m)<O.indexOf(r.module));if(r.module!==I.namespace){ck("source custody "+r.module,eq(r.current_acceptance.source,r.source));ck("object custody "+r.module,eq(r.current_acceptance.object,r.object));ck("original receipt "+r.module,!!r.current_acceptance.member_pins.receipt);}}
+for(const c of I.contracts.contracts){const r=M.get(c.module);ck("contract source "+c.full_name,eq(r.source,c.source));ck("complete contract "+c.full_name,r.source_text.slice(c.source_utf16_start,c.source_utf16_start+c.whole_declared_region.length)===c.whole_declared_region);ck("contract header "+c.full_name,H.textPin(c.header).sha256===c.header_sha256);}
+ck("36 project contracts",I.contracts.contracts.length===36);ck("no imported private helper",I.contracts.private_provider_calls.length===0);
+for(const v of I.inverses){ck("old inverse bytes "+v.old_source.git_blob,eq(H.textPin(v.old_text),v.old_source));ck("new inverse bytes "+v.new_source.git_blob,eq(H.textPin(v.new_text),v.new_source));}
+ck("same positive source",I.source_text.includes("EvenCollarFamily.sourceWord 1 h (k + 1)"));ck("same zero source",I.source_text.includes("EvenCollarFamily.sourceWord 1 h 0"));ck("signed stock",I.source_text.includes("(Int.ofNat (2 * k)) = (Int.ofNat (2 * (k + 1))) - 2"));ck("existing safety",I.source_text.includes("ready_bad_rejected M hs (zero_exit_bad h hh).1"));
+return{schema:"P196_EVEN_HEAD_ONE_STATIC_CHECKS_V1",checks:C,count:C.length,failed:C.filter(x=>!x.pass),source_execution:false,provider_replay:false,arithmetic_enumeration:false};}

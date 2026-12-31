@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581DLowElevenOneZeroObstruction
+
+#print axioms UniformCapLeftTailDynamics.B581DLowElevenOneZeroObstruction.phase32_phase34_phase36_eleven_one_zero_impossible

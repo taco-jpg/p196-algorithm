@@ -1,0 +1,3201 @@
+{
+  "schema": "P196_SATURATED_CANONICAL_RETURN_MEASURED_DRIVER_REPAIR_API_V1",
+  "status": "ORIGINAL_PROOF_PASS_HELD_OBJECT_CORRECTED_DRIVER_UNCOMPILED",
+  "historical_complete_api": {
+    "git_blob": "2b2c4a6749c658b9fd88812b0ccecd2ea99ead23",
+    "bytes": 119779,
+    "sha256": "e064c64a740db0713bcd971f6b6e9207de09caabb27b55d7d6fd482c6bfac546"
+  },
+  "historical_source_peer": {
+    "index": "e6fcfceae9fc8c1d87ecf0794cf1e061ea3456c1",
+    "review": "33ed42d339ce0d54585a120feb5041f9c429ddb3",
+    "map": "63acfb1ed65e81618939548d19d616ac444c63b3"
+  },
+  "subjects": [
+    {
+      "module": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn",
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_text": "import P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant\n\n/-!\nCanonical replacements restart inside one fixed two-step refinement.\nThe replacement source is accepted by C; its second image and every member\nof a supplied original forward chain are accepted by the SAME P.\nNo equality of the machines, cofinal entry, later odd return, stock growth,\ncap cycle, or all-N obstruction is assumed or concluded.\n-/\nnamespace P196.OriginalArithmeticGuard.SaturatedCanonicalReturn\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.TwoStepRefinement\nopen P196.OriginalArithmeticGuard.OddTwoStepNormalForm\nopen P196.OriginalArithmeticGuard.CanonicalGrowingEntry\nopen P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The precise extra source-coverage condition required to identify\nC's accepted language with its two-step refinement. -/\ndef TwoStepSourceCoverage {N : Nat} (C : DFA N) : Prop :=\n  ∀ v : Agent107.FoldedTransducer.Word, C.accepts v →\n    v ≠ seedWord → v ≠ stepWord seedWord →\n    ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w)\n\n/-- This is equality of accepted languages, not equality of DFA records.\nFirst-image saturation does not occur in the required coverage statement. -/\ntheorem accepted_languages_equal_iff_coverage {N K : Nat}\n    (C : DFA N) (P : DFA K) (hc : Closed C)\n    (hseed : C.accepts seedWord)\n    (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v) :\n    (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n      TwoStepSourceCoverage C := by\n  constructor\n  · intro heq v hv h0 h1\n    have hvP : P.accepts v := (heq v).mpr hv\n    rcases (hP v).mp hvP with h | h | h\n    · exact False.elim (h0 h)\n    · exact False.elim (h1 h)\n    · exact h\n  · intro hcover v\n    constructor\n    · intro hv\n      exact H2_subset C hc hseed v ((hP v).mp hv)\n    · intro hv\n      apply (hP v).mpr\n      by_cases h0 : v = seedWord\n      · exact Or.inl h0\n      · by_cases h1 : v = stepWord seedWord\n        · exact Or.inr (Or.inl h1)\n        · exact Or.inr (Or.inr (hcover v hv h0 h1))\n\n/-- An actually supplied uncovered accepted word separates the languages.\nThis does not assert such a word exists for an original safe invariant. -/\ntheorem uncovered_word_separates {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (hv : C.accepts v)\n    (h0 : v ≠ seedWord) (h1 : v ≠ stepWord seedWord)\n    (huncovered : ¬ ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w)) :\n    ¬ P.accepts v ∧\n      ¬ (∀ u : Agent107.FoldedTransducer.Word,\n        P.accepts u ↔ C.accepts u) := by\n  have hn : ¬ P.accepts v := by\n    intro hp\n    rcases (hP v).mp hp with h | h | h\n    · exact h0 h\n    · exact h1 h\n    · exact huncovered h\n  exact ⟨hn, fun heq => hn ((heq v).mpr hv)⟩\n\n/-- Any Ready/G source accepted by C enters P after its literal two steps.\nAcceptance of the source by P is neither required nor inferred. -/\ntheorem source_second_image_accepted {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v)\n    (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (ha : C.accepts w) (hg : G w) :\n    P.accepts (stepWord (stepWord w)) := by\n  exact (hP _).mpr (Or.inr (Or.inr ⟨w, hr, ha, hg, rfl⟩))\n\n/-- The canonical replacement retains its complete first image and its\nsecond-image word v, accepted by the SAME fixed refinement P. -/\ntheorem canonical_restart {N K : Nat}\n    (C : DFA N) (P : DFA K) (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1) :\n    let z := canonicalPredecessor (columns w) (width w) m\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z) ∧\n      P.accepts v := by\n  obtain ⟨hr, ha, hg, hcarry, he, hv⟩ :=\n    saturated_canonical_history C hsat v m w old hG\n  refine ⟨hr, ha, hg, hcarry, he, hv, ?_⟩\n  rw [hv]\n  exact source_second_image_accepted C P hP _ hr ha hg\n\n/-- Reuse the accepted original finite-path closure theorem. The list is\na supplied exact path from SAME v, not a new trajectory search. -/\ntheorem canonical_forward_chain {N K : Nat}\n    (C : DFA N) (P : DFA K) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hchain : checkForwardChain v ws = true) :\n    ∀ u ∈ v :: ws, P.accepts u := by\n  have hv := (canonical_restart C P hsat hP v m w old hG).2.2.2.2.2.2\n  exact forwardChain_accepted P hcP v ws hchain hv\n\n/-- If a later member really has the odd entry shape, its source belongs\nto C itself. A growing replacement reuses that same C and state space.\nNo occurrence of this later shape or of the growing arm is inferred. -/\ntheorem canonical_return_source {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hcC : Closed C) (hsC : Safe C) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hchain : checkForwardChain v ws = true)\n    (u : Agent107.FoldedTransducer.Word) (hu : u ∈ v :: ws)\n    (r : Nat) (hshape : OddNearFull18At u r) :\n    ∃ w' : Agent107.FoldedTransducer.Word,\n      OddEntryProvenance C u r w' ∧\n        (carry (columns w') (width w') = 1 →\n          let z' := canonicalPredecessor (columns w') (width w') r\n          Ready z' ∧ C.accepts z' ∧ G z' ∧\n            carry (columns z') (width z') = 1 ∧\n            stepWord z' = stepWord w' ∧ u = stepWord (stepWord z')) := by\n  have huP := canonical_forward_chain C P hcP hsat hP\n    v m w old hG ws hchain u hu\n  obtain ⟨w', nextEntry⟩ := H2_odd_entry_provenance C hcC hsC\n    u r ((hP u).mp huP) hshape\n  exact ⟨w', nextEntry,\n    fun hG' => saturated_canonical_history C hsat u r w' nextEntry hG'⟩\n\n/-- One fixed pair C,P supports every finite sequence of genuine returns:\ncanonicalization is inside C and checked continuation is inside P. -/\ndef CanonicalReturnClosed {N K : Nat} (C : DFA N) (P : DFA K) : Prop :=\n  ∀ (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word),\n    OddEntryProvenance C v m w →\n    carry (columns w) (width w) = 1 →\n    C.accepts (canonicalPredecessor (columns w) (width w) m) ∧\n      P.accepts v ∧\n      ∀ (ws : List Agent107.FoldedTransducer.Word),\n        checkForwardChain v ws = true →\n        ∀ u ∈ v :: ws, P.accepts u ∧\n          ∀ r : Nat, OddNearFull18At u r →\n            ∃ w' : Agent107.FoldedTransducer.Word,\n              OddEntryProvenance C u r w' ∧\n                (carry (columns w') (width w') = 1 →\n                  let z' := canonicalPredecessor (columns w') (width w') r\n                  Ready z' ∧ C.accepts z' ∧ G z' ∧\n                    carry (columns z') (width z') = 1 ∧\n                    stepWord z' = stepWord w' ∧\n                    u = stepWord (stepWord z'))\n\ntheorem same_canonical_return_closed {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hcC : Closed C) (hsC : Safe C) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) :\n    CanonicalReturnClosed C P := by\n  intro v m w old hG\n  have hr := canonical_restart C P hsat hP v m w old hG\n  refine ⟨hr.2.1, hr.2.2.2.2.2.2, ?_⟩\n  intro ws hchain u hu\n  refine ⟨canonical_forward_chain C P hcP hsat hP\n    v m w old hG ws hchain u hu, ?_⟩\n  intro r hshape\n  exact canonical_return_source C P hcC hsC hcP hsat hP\n    v m w old hG ws hchain u hu r hshape\n\n/-- Original Closed/Safe/seed premises produce one fixed saturated C and\none fixed exact H2 refinement P with the restart property. Language equality\nis characterized by additional source coverage, and is not a conclusion. -/\ntheorem original_self_saturated_returns {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧\n      C.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      SafeImageSaturated C ∧ Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word,\n          OddEntryProvenance C v m w ∧\n            (carry (columns w) (width w) = 1 →\n              C.accepts (canonicalPredecessor (columns w) (width w) m))) ∧\n      CanonicalReturnClosed C P ∧\n      ((∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n        TwoStepSourceCoverage C) := by\n  obtain ⟨Q, C, K, P, hcC, hsC, hseedC, hsat,\n    hcP, hsP, hseedP, hP, hgood, hsubset, hprovenance⟩ :=\n    original_self_saturated_two_step M hc hs hseed\n  exact ⟨Q, C, K, P, hcC, hsC, hseedC, hsat,\n    hcP, hsP, hseedP, hP, hgood, hsubset, hprovenance,\n    same_canonical_return_closed C P hcC hsC hcP hsat hP,\n    (accepted_languages_equal_iff_coverage C P hcC hseedC hP)⟩\n\n#print axioms accepted_languages_equal_iff_coverage\n#print axioms uncovered_word_separates\n#print axioms source_second_image_accepted\n#print axioms canonical_restart\n#print axioms canonical_forward_chain\n#print axioms canonical_return_source\n#print axioms same_canonical_return_closed\n#print axioms original_self_saturated_returns\n\nend P196.OriginalArithmeticGuard.SaturatedCanonicalReturn\n",
+      "imports": [
+        "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant"
+      ],
+      "status": "ORIGINAL_GUARD14_SOURCE_PASS_TYPE_AUDIT_REJECTED_HELD"
+    }
+  ],
+  "own_declarations": [
+    {
+      "name": "TwoStepSourceCoverage",
+      "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.TwoStepSourceCoverage",
+      "kind": "def",
+      "modifier": null,
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_start_utf16": 1097,
+      "source_end_utf16": 1356,
+      "header": "def TwoStepSourceCoverage {N : Nat} (C : DFA N) : Prop",
+      "binders": [
+        "{N : Nat}",
+        "(C : DFA N)"
+      ],
+      "return_type": "Prop",
+      "full_type": "∀ (N : Nat) (C : DFA N),\n  Prop",
+      "complete_declaration": "def TwoStepSourceCoverage {N : Nat} (C : DFA N) : Prop :=\n  ∀ v : Agent107.FoldedTransducer.Word, C.accepts v →\n    v ≠ seedWord → v ≠ stepWord seedWord →\n    ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w)\n",
+      "header_identity": {
+        "git_blob": "afc8098e81a00dcd7164aba32b543b8a50f8b2d9",
+        "bytes": 54,
+        "sha256": "b66430844ba2576ce8f7b277229e7cd5df26067270104ec3acd4bd2d7024e6ef"
+      },
+      "declaration_identity": {
+        "git_blob": "cdcf921aadb0c2090c2b1096923fda8a31fe20b5",
+        "bytes": 279,
+        "sha256": "42232d1d94df45167036a60436011b765fd941ae243606d0c79d5365a50cba4e"
+      }
+    },
+    {
+      "name": "accepted_languages_equal_iff_coverage",
+      "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.accepted_languages_equal_iff_coverage",
+      "kind": "theorem",
+      "modifier": null,
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_start_utf16": 1507,
+      "source_end_utf16": 2352,
+      "header": "theorem accepted_languages_equal_iff_coverage {N K : Nat}\n    (C : DFA N) (P : DFA K) (hc : Closed C)\n    (hseed : C.accepts seedWord)\n    (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v) :\n    (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n      TwoStepSourceCoverage C",
+      "binders": [
+        "{N K : Nat}",
+        "(C : DFA N)",
+        "(P : DFA K)",
+        "(hc : Closed C)",
+        "(hseed : C.accepts seedWord)",
+        "(hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v)"
+      ],
+      "return_type": "(∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n      TwoStepSourceCoverage C",
+      "full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hc : Closed C) (hseed : C.accepts seedWord) (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v),\n  (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n      TwoStepSourceCoverage C",
+      "complete_declaration": "theorem accepted_languages_equal_iff_coverage {N K : Nat}\n    (C : DFA N) (P : DFA K) (hc : Closed C)\n    (hseed : C.accepts seedWord)\n    (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v) :\n    (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n      TwoStepSourceCoverage C := by\n  constructor\n  · intro heq v hv h0 h1\n    have hvP : P.accepts v := (heq v).mpr hv\n    rcases (hP v).mp hvP with h | h | h\n    · exact False.elim (h0 h)\n    · exact False.elim (h1 h)\n    · exact h\n  · intro hcover v\n    constructor\n    · intro hv\n      exact H2_subset C hc hseed v ((hP v).mp hv)\n    · intro hv\n      apply (hP v).mpr\n      by_cases h0 : v = seedWord\n      · exact Or.inl h0\n      · by_cases h1 : v = stepWord seedWord\n        · exact Or.inr (Or.inl h1)\n        · exact Or.inr (Or.inr (hcover v hv h0 h1))\n",
+      "header_identity": {
+        "git_blob": "b8f7d68764e53eaa37d2cc3974b934ec507bdc81",
+        "bytes": 324,
+        "sha256": "bb6ef823d04ba710178ea659bf195f8471dcc166c2f1342352b65867c023c8c3"
+      },
+      "declaration_identity": {
+        "git_blob": "afa3cff77ff7af9efb4360b10474fafdb3ef87af",
+        "bytes": 866,
+        "sha256": "25f852b965ce2a1ba4cf7d219e6e0994eba2cc5eb59dff28b84f7d353d8df0bc"
+      }
+    },
+    {
+      "name": "uncovered_word_separates",
+      "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.uncovered_word_separates",
+      "kind": "theorem",
+      "modifier": null,
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_start_utf16": 2502,
+      "source_end_utf16": 3183,
+      "header": "theorem uncovered_word_separates {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (hv : C.accepts v)\n    (h0 : v ≠ seedWord) (h1 : v ≠ stepWord seedWord)\n    (huncovered : ¬ ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w)) :\n    ¬ P.accepts v ∧\n      ¬ (∀ u : Agent107.FoldedTransducer.Word,\n        P.accepts u ↔ C.accepts u)",
+      "binders": [
+        "{N K : Nat}",
+        "(C : DFA N)",
+        "(P : DFA K)",
+        "(hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)",
+        "(v : Agent107.FoldedTransducer.Word)",
+        "(hv : C.accepts v)",
+        "(h0 : v ≠ seedWord)",
+        "(h1 : v ≠ stepWord seedWord)",
+        "(huncovered : ¬ ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w))"
+      ],
+      "return_type": "¬ P.accepts v ∧\n      ¬ (∀ u : Agent107.FoldedTransducer.Word,\n        P.accepts u ↔ C.accepts u)",
+      "full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (hv : C.accepts v) (h0 : v ≠ seedWord) (h1 : v ≠ stepWord seedWord) (huncovered : ¬ ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w)),\n  ¬ P.accepts v ∧\n      ¬ (∀ u : Agent107.FoldedTransducer.Word,\n        P.accepts u ↔ C.accepts u)",
+      "complete_declaration": "theorem uncovered_word_separates {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (hv : C.accepts v)\n    (h0 : v ≠ seedWord) (h1 : v ≠ stepWord seedWord)\n    (huncovered : ¬ ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w)) :\n    ¬ P.accepts v ∧\n      ¬ (∀ u : Agent107.FoldedTransducer.Word,\n        P.accepts u ↔ C.accepts u) := by\n  have hn : ¬ P.accepts v := by\n    intro hp\n    rcases (hP v).mp hp with h | h | h\n    · exact h0 h\n    · exact h1 h\n    · exact huncovered h\n  exact ⟨hn, fun heq => hn ((heq v).mpr hv)⟩\n",
+      "header_identity": {
+        "git_blob": "e4caf669f8ddcf4f1919d2b87a6655f2e003e9e6",
+        "bytes": 511,
+        "sha256": "de6775ec3529321d21f1a76ebe3a4181c0e03e773d7248138bca7337e2ce092c"
+      },
+      "declaration_identity": {
+        "git_blob": "9a3696e680afa9cdf0fe0a5f64dcbd22dd7a6d77",
+        "bytes": 714,
+        "sha256": "645af53b29b5f8d96b14268bf6bcb1e1e6777d0c99c5b90d51fd6e95318e9a7a"
+      }
+    },
+    {
+      "name": "source_second_image_accepted",
+      "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.source_second_image_accepted",
+      "kind": "theorem",
+      "modifier": null,
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_start_utf16": 3326,
+      "source_end_utf16": 3673,
+      "header": "theorem source_second_image_accepted {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v)\n    (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (ha : C.accepts w) (hg : G w) :\n    P.accepts (stepWord (stepWord w))",
+      "binders": [
+        "{N K : Nat}",
+        "(C : DFA N)",
+        "(P : DFA K)",
+        "(hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v)",
+        "(w : Agent107.FoldedTransducer.Word)",
+        "(hr : Ready w)",
+        "(ha : C.accepts w)",
+        "(hg : G w)"
+      ],
+      "return_type": "P.accepts (stepWord (stepWord w))",
+      "full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v) (w : Agent107.FoldedTransducer.Word) (hr : Ready w) (ha : C.accepts w) (hg : G w),\n  P.accepts (stepWord (stepWord w))",
+      "complete_declaration": "theorem source_second_image_accepted {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v)\n    (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (ha : C.accepts w) (hg : G w) :\n    P.accepts (stepWord (stepWord w)) := by\n  exact (hP _).mpr (Or.inr (Or.inr ⟨w, hr, ha, hg, rfl⟩))\n",
+      "header_identity": {
+        "git_blob": "7d256f4219918c0ed1a639ea46da64ff6ef9ee3e",
+        "bytes": 286,
+        "sha256": "ebcdd3a4db006d62b60adaf42e904722f7ba60f87f7953cb46a2a8ba2a5b1708"
+      },
+      "declaration_identity": {
+        "git_blob": "205cc4d2a038d854aa1a68cfc47dd634b1bc26a0",
+        "bytes": 355,
+        "sha256": "8f3fb1d9938d0c5d858fce415838fcf2bb6c4c7dd575b0e6cdcbf6d3c90b1a11"
+      }
+    },
+    {
+      "name": "canonical_restart",
+      "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_restart",
+      "kind": "theorem",
+      "modifier": null,
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_start_utf16": 3810,
+      "source_end_utf16": 4574,
+      "header": "theorem canonical_restart {N K : Nat}\n    (C : DFA N) (P : DFA K) (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1) :\n    let z := canonicalPredecessor (columns w) (width w) m\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z) ∧\n      P.accepts v",
+      "binders": [
+        "{N K : Nat}",
+        "(C : DFA N)",
+        "(P : DFA K)",
+        "(hsat : SafeImageSaturated C)",
+        "(hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)",
+        "(v : Agent107.FoldedTransducer.Word)",
+        "(m : Nat)",
+        "(w : Agent107.FoldedTransducer.Word)",
+        "(old : OddEntryProvenance C v m w)",
+        "(hG : carry (columns w) (width w) = 1)"
+      ],
+      "return_type": "let z := canonicalPredecessor (columns w) (width w) m\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z) ∧\n      P.accepts v",
+      "full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1),\n  let z := canonicalPredecessor (columns w) (width w) m\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z) ∧\n      P.accepts v",
+      "complete_declaration": "theorem canonical_restart {N K : Nat}\n    (C : DFA N) (P : DFA K) (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1) :\n    let z := canonicalPredecessor (columns w) (width w) m\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z) ∧\n      P.accepts v := by\n  obtain ⟨hr, ha, hg, hcarry, he, hv⟩ :=\n    saturated_canonical_history C hsat v m w old hG\n  refine ⟨hr, ha, hg, hcarry, he, hv, ?_⟩\n  rw [hv]\n  exact source_second_image_accepted C P hP _ hr ha hg\n",
+      "header_identity": {
+        "git_blob": "3b40b12feba27ffdb5bec2836448d25e115f58db",
+        "bytes": 573,
+        "sha256": "0f70c06642523d6af40389aab76f6408b199aa7b8e95b7aa3ac02ed49da408d9"
+      },
+      "declaration_identity": {
+        "git_blob": "f799204c8bcd74844884f8c57519491ff0ea1e8f",
+        "bytes": 788,
+        "sha256": "ef5a7a8759041aaf7830f1d683206dbc498afb8bc75ae7755ec8ad241bb5dd36"
+      }
+    },
+    {
+      "name": "canonical_forward_chain",
+      "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_forward_chain",
+      "kind": "theorem",
+      "modifier": null,
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_start_utf16": 4715,
+      "source_end_utf16": 5340,
+      "header": "theorem canonical_forward_chain {N K : Nat}\n    (C : DFA N) (P : DFA K) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hchain : checkForwardChain v ws = true) :\n    ∀ u ∈ v :: ws, P.accepts u",
+      "binders": [
+        "{N K : Nat}",
+        "(C : DFA N)",
+        "(P : DFA K)",
+        "(hcP : Closed P)",
+        "(hsat : SafeImageSaturated C)",
+        "(hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)",
+        "(v : Agent107.FoldedTransducer.Word)",
+        "(m : Nat)",
+        "(w : Agent107.FoldedTransducer.Word)",
+        "(old : OddEntryProvenance C v m w)",
+        "(hG : carry (columns w) (width w) = 1)",
+        "(ws : List Agent107.FoldedTransducer.Word)",
+        "(hchain : checkForwardChain v ws = true)"
+      ],
+      "return_type": "∀ u ∈ v :: ws, P.accepts u",
+      "full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1) (ws : List Agent107.FoldedTransducer.Word) (hchain : checkForwardChain v ws = true),\n  ∀ u ∈ v :: ws, P.accepts u",
+      "complete_declaration": "theorem canonical_forward_chain {N K : Nat}\n    (C : DFA N) (P : DFA K) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hchain : checkForwardChain v ws = true) :\n    ∀ u ∈ v :: ws, P.accepts u := by\n  have hv := (canonical_restart C P hsat hP v m w old hG).2.2.2.2.2.2\n  exact forwardChain_accepted P hcP v ws hchain hv\n",
+      "header_identity": {
+        "git_blob": "99187d087b56c18b4ea417484f0050ca04ce32de",
+        "bytes": 505,
+        "sha256": "f34eca8eb904c5741e79a2deb11b9681b0afe654d0ea6db09b288665abd141fc"
+      },
+      "declaration_identity": {
+        "git_blob": "0b415e3a526e864d8b3f378c7a97155ae8b574fd",
+        "bytes": 633,
+        "sha256": "b00a271b9aee1b6a18786d59d01a7d4e0242c8f0154217ca76e7d316e6f72a76"
+      }
+    },
+    {
+      "name": "canonical_return_source",
+      "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_return_source",
+      "kind": "theorem",
+      "modifier": null,
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_start_utf16": 5557,
+      "source_end_utf16": 6796,
+      "header": "theorem canonical_return_source {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hcC : Closed C) (hsC : Safe C) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hchain : checkForwardChain v ws = true)\n    (u : Agent107.FoldedTransducer.Word) (hu : u ∈ v :: ws)\n    (r : Nat) (hshape : OddNearFull18At u r) :\n    ∃ w' : Agent107.FoldedTransducer.Word,\n      OddEntryProvenance C u r w' ∧\n        (carry (columns w') (width w') = 1 →\n          let z' := canonicalPredecessor (columns w') (width w') r\n          Ready z' ∧ C.accepts z' ∧ G z' ∧\n            carry (columns z') (width z') = 1 ∧\n            stepWord z' = stepWord w' ∧ u = stepWord (stepWord z'))",
+      "binders": [
+        "{N K : Nat}",
+        "(C : DFA N)",
+        "(P : DFA K)",
+        "(hcC : Closed C)",
+        "(hsC : Safe C)",
+        "(hcP : Closed P)",
+        "(hsat : SafeImageSaturated C)",
+        "(hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)",
+        "(v : Agent107.FoldedTransducer.Word)",
+        "(m : Nat)",
+        "(w : Agent107.FoldedTransducer.Word)",
+        "(old : OddEntryProvenance C v m w)",
+        "(hG : carry (columns w) (width w) = 1)",
+        "(ws : List Agent107.FoldedTransducer.Word)",
+        "(hchain : checkForwardChain v ws = true)",
+        "(u : Agent107.FoldedTransducer.Word)",
+        "(hu : u ∈ v :: ws)",
+        "(r : Nat)",
+        "(hshape : OddNearFull18At u r)"
+      ],
+      "return_type": "∃ w' : Agent107.FoldedTransducer.Word,\n      OddEntryProvenance C u r w' ∧\n        (carry (columns w') (width w') = 1 →\n          let z' := canonicalPredecessor (columns w') (width w') r\n          Ready z' ∧ C.accepts z' ∧ G z' ∧\n            carry (columns z') (width z') = 1 ∧\n            stepWord z' = stepWord w' ∧ u = stepWord (stepWord z'))",
+      "full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcC : Closed C) (hsC : Safe C) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1) (ws : List Agent107.FoldedTransducer.Word) (hchain : checkForwardChain v ws = true) (u : Agent107.FoldedTransducer.Word) (hu : u ∈ v :: ws) (r : Nat) (hshape : OddNearFull18At u r),\n  ∃ w' : Agent107.FoldedTransducer.Word,\n      OddEntryProvenance C u r w' ∧\n        (carry (columns w') (width w') = 1 →\n          let z' := canonicalPredecessor (columns w') (width w') r\n          Ready z' ∧ C.accepts z' ∧ G z' ∧\n            carry (columns z') (width z') = 1 ∧\n            stepWord z' = stepWord w' ∧ u = stepWord (stepWord z'))",
+      "complete_declaration": "theorem canonical_return_source {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hcC : Closed C) (hsC : Safe C) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hchain : checkForwardChain v ws = true)\n    (u : Agent107.FoldedTransducer.Word) (hu : u ∈ v :: ws)\n    (r : Nat) (hshape : OddNearFull18At u r) :\n    ∃ w' : Agent107.FoldedTransducer.Word,\n      OddEntryProvenance C u r w' ∧\n        (carry (columns w') (width w') = 1 →\n          let z' := canonicalPredecessor (columns w') (width w') r\n          Ready z' ∧ C.accepts z' ∧ G z' ∧\n            carry (columns z') (width z') = 1 ∧\n            stepWord z' = stepWord w' ∧ u = stepWord (stepWord z')) := by\n  have huP := canonical_forward_chain C P hcP hsat hP\n    v m w old hG ws hchain u hu\n  obtain ⟨w', nextEntry⟩ := H2_odd_entry_provenance C hcC hsC\n    u r ((hP u).mp huP) hshape\n  exact ⟨w', nextEntry,\n    fun hG' => saturated_canonical_history C hsat u r w' nextEntry hG'⟩\n",
+      "header_identity": {
+        "git_blob": "3ac4e54b3f69710adf59a81f87bc9433eebe86c7",
+        "bytes": 979,
+        "sha256": "f70ecd417de7224796ffef9e016d614bbd7978ce616f43f0379e4cb38034f981"
+      },
+      "declaration_identity": {
+        "git_blob": "7bdc6e9c91bef44c35d0cf0f1bc80eefca2f6e16",
+        "bytes": 1269,
+        "sha256": "6192ffde108636f286e8ea28876a3e664bcf74636ea39863366a0f247cbb152e"
+      }
+    },
+    {
+      "name": "CanonicalReturnClosed",
+      "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.CanonicalReturnClosed",
+      "kind": "def",
+      "modifier": null,
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_start_utf16": 6941,
+      "source_end_utf16": 7858,
+      "header": "def CanonicalReturnClosed {N K : Nat} (C : DFA N) (P : DFA K) : Prop",
+      "binders": [
+        "{N K : Nat}",
+        "(C : DFA N)",
+        "(P : DFA K)"
+      ],
+      "return_type": "Prop",
+      "full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K),\n  Prop",
+      "complete_declaration": "def CanonicalReturnClosed {N K : Nat} (C : DFA N) (P : DFA K) : Prop :=\n  ∀ (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word),\n    OddEntryProvenance C v m w →\n    carry (columns w) (width w) = 1 →\n    C.accepts (canonicalPredecessor (columns w) (width w) m) ∧\n      P.accepts v ∧\n      ∀ (ws : List Agent107.FoldedTransducer.Word),\n        checkForwardChain v ws = true →\n        ∀ u ∈ v :: ws, P.accepts u ∧\n          ∀ r : Nat, OddNearFull18At u r →\n            ∃ w' : Agent107.FoldedTransducer.Word,\n              OddEntryProvenance C u r w' ∧\n                (carry (columns w') (width w') = 1 →\n                  let z' := canonicalPredecessor (columns w') (width w') r\n                  Ready z' ∧ C.accepts z' ∧ G z' ∧\n                    carry (columns z') (width z') = 1 ∧\n                    stepWord z' = stepWord w' ∧\n                    u = stepWord (stepWord z'))\n",
+      "header_identity": {
+        "git_blob": "5cd48ac91beddfbf5a4d864d426ff61fa67ce783",
+        "bytes": 68,
+        "sha256": "14d58e40d050d5c9ef2b1f2f29992e019c5e0a65b0ba7308f197dac493012cbf"
+      },
+      "declaration_identity": {
+        "git_blob": "5e59c73a53824b4fafbf63325b37147e74a705ee",
+        "bytes": 957,
+        "sha256": "6a066f021682d4a60176ce0c49480a8ff8b7d69ff1af47416a813ee1a3b26303"
+      }
+    },
+    {
+      "name": "same_canonical_return_closed",
+      "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.same_canonical_return_closed",
+      "kind": "theorem",
+      "modifier": null,
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_start_utf16": 7859,
+      "source_end_utf16": 8476,
+      "header": "theorem same_canonical_return_closed {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hcC : Closed C) (hsC : Safe C) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) :\n    CanonicalReturnClosed C P",
+      "binders": [
+        "{N K : Nat}",
+        "(C : DFA N)",
+        "(P : DFA K)",
+        "(hcC : Closed C)",
+        "(hsC : Safe C)",
+        "(hcP : Closed P)",
+        "(hsat : SafeImageSaturated C)",
+        "(hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)"
+      ],
+      "return_type": "CanonicalReturnClosed C P",
+      "full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcC : Closed C) (hsC : Safe C) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u),\n  CanonicalReturnClosed C P",
+      "complete_declaration": "theorem same_canonical_return_closed {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hcC : Closed C) (hsC : Safe C) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) :\n    CanonicalReturnClosed C P := by\n  intro v m w old hG\n  have hr := canonical_restart C P hsat hP v m w old hG\n  refine ⟨hr.2.1, hr.2.2.2.2.2.2, ?_⟩\n  intro ws hchain u hu\n  refine ⟨canonical_forward_chain C P hcP hsat hP\n    v m w old hG ws hchain u hu, ?_⟩\n  intro r hshape\n  exact canonical_return_source C P hcC hsC hcP hsat hP\n    v m w old hG ws hchain u hu r hshape\n",
+      "header_identity": {
+        "git_blob": "8bec9ceab5c4988fa1d861fe8a9d9fa4cafc02cd",
+        "bytes": 275,
+        "sha256": "e565eacaa792bec68ca9213c4b73d5a88c65e5411fd4978e0a7034b26979498e"
+      },
+      "declaration_identity": {
+        "git_blob": "52ea79c899d3e8e84102198cf27563040e6cbe27",
+        "bytes": 629,
+        "sha256": "fbc36613e7b8aad578d327d5b7061fada9a2e063a24d7be0561b3159b72bfa72"
+      }
+    },
+    {
+      "name": "original_self_saturated_returns",
+      "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.original_self_saturated_returns",
+      "kind": "theorem",
+      "modifier": null,
+      "source": {
+        "name": "SaturatedCanonicalReturn.lean",
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "source_start_utf16": 8703,
+      "source_end_utf16": 10214,
+      "header": "theorem original_self_saturated_returns {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧\n      C.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      SafeImageSaturated C ∧ Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word,\n          OddEntryProvenance C v m w ∧\n            (carry (columns w) (width w) = 1 →\n              C.accepts (canonicalPredecessor (columns w) (width w) m))) ∧\n      CanonicalReturnClosed C P ∧\n      ((∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n        TwoStepSourceCoverage C)",
+      "binders": [
+        "{N : Nat}",
+        "(M : DFA N)",
+        "(hc : Closed M)",
+        "(hs : Safe M)",
+        "(hseed : M.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word))"
+      ],
+      "return_type": "∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧\n      C.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      SafeImageSaturated C ∧ Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word,\n          OddEntryProvenance C v m w ∧\n            (carry (columns w) (width w) = 1 →\n              C.accepts (canonicalPredecessor (columns w) (width w) m))) ∧\n      CanonicalReturnClosed C P ∧\n      ((∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n        TwoStepSourceCoverage C)",
+      "full_type": "∀ (N : Nat) (M : DFA N) (hc : Closed M) (hs : Safe M) (hseed : M.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)),\n  ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧\n      C.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      SafeImageSaturated C ∧ Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word,\n          OddEntryProvenance C v m w ∧\n            (carry (columns w) (width w) = 1 →\n              C.accepts (canonicalPredecessor (columns w) (width w) m))) ∧\n      CanonicalReturnClosed C P ∧\n      ((∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n        TwoStepSourceCoverage C)",
+      "complete_declaration": "theorem original_self_saturated_returns {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧\n      C.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      SafeImageSaturated C ∧ Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word,\n          OddEntryProvenance C v m w ∧\n            (carry (columns w) (width w) = 1 →\n              C.accepts (canonicalPredecessor (columns w) (width w) m))) ∧\n      CanonicalReturnClosed C P ∧\n      ((∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n        TwoStepSourceCoverage C) := by\n  obtain ⟨Q, C, K, P, hcC, hsC, hseedC, hsat,\n    hcP, hsP, hseedP, hP, hgood, hsubset, hprovenance⟩ :=\n    original_self_saturated_two_step M hc hs hseed\n  exact ⟨Q, C, K, P, hcC, hsC, hseedC, hsat,\n    hcP, hsP, hseedP, hP, hgood, hsubset, hprovenance,\n    same_canonical_return_closed C P hcC hsC hcP hsat hP,\n    (accepted_languages_equal_iff_coverage C P hcC hseedC hP)⟩\n",
+      "header_identity": {
+        "git_blob": "16ac7aaea4a6a05b3911b42cb1606220cf4d6eb2",
+        "bytes": 1207,
+        "sha256": "18f9f7078daea2b72f245ca2a2c63f8a1e98fa543c8f8292c12987625c0659e0"
+      },
+      "declaration_identity": {
+        "git_blob": "29b218216e678aed9a2e47f466b5e76bfdd47c3d",
+        "bytes": 1598,
+        "sha256": "44b06a80a38a0662e9bf9978c0dd69185ae87e2356e56fed12480550380e09c3"
+      }
+    }
+  ],
+  "ordered_source_audit_labels": [
+    "accepted_languages_equal_iff_coverage",
+    "uncovered_word_separates",
+    "source_second_image_accepted",
+    "canonical_restart",
+    "canonical_forward_chain",
+    "canonical_return_source",
+    "same_canonical_return_closed",
+    "original_self_saturated_returns"
+  ],
+  "ordered_audits": [
+    "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.accepted_languages_equal_iff_coverage",
+    "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.uncovered_word_separates",
+    "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.source_second_image_accepted",
+    "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_restart",
+    "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_forward_chain",
+    "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_return_source",
+    "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.same_canonical_return_closed",
+    "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.original_self_saturated_returns"
+  ],
+  "public_type_drivers": [
+    {
+      "module": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn",
+      "source": {
+        "name": "SaturatedCanonicalReturnTypes.lean",
+        "git_blob": "f683a1c4c7a2d3027cd73938a3bdb4b3db093c87",
+        "bytes": 6846,
+        "sha256": "671a5709c931b272cb5008172937fd6264cfc249e1570ead8300a8f259d177d9"
+      },
+      "source_text": "import P196.OriginalArithmeticGuard.SaturatedCanonicalReturn\n\nnamespace P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.PublicTypeAudit\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.TwoStepRefinement\nopen P196.OriginalArithmeticGuard.OddTwoStepNormalForm\nopen P196.OriginalArithmeticGuard.CanonicalGrowingEntry\nopen P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant\nopen P196.OriginalArithmeticGuard.SaturatedCanonicalReturn\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nnoncomputable section\n\nexample :\n  ∀ (N : Nat) (C : DFA N),\n  Prop\n  := @P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.TwoStepSourceCoverage\n\nexample :\n  ∀ (N K : Nat) (C : DFA N) (P : DFA K) (hc : Closed C) (hseed : C.accepts seedWord) (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v),\n  (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n      TwoStepSourceCoverage C\n  := @P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.accepted_languages_equal_iff_coverage\n\nexample :\n  ∀ (N K : Nat) (C : DFA N) (P : DFA K) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (hv : C.accepts v) (h0 : v ≠ seedWord) (h1 : v ≠ stepWord seedWord) (huncovered : ¬ ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w)),\n  ¬ P.accepts v ∧\n      ¬ (∀ u : Agent107.FoldedTransducer.Word,\n        P.accepts u ↔ C.accepts u)\n  := @P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.uncovered_word_separates\n\nexample :\n  ∀ (N K : Nat) (C : DFA N) (P : DFA K) (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v) (w : Agent107.FoldedTransducer.Word) (hr : Ready w) (ha : C.accepts w) (hg : G w),\n  P.accepts (stepWord (stepWord w))\n  := @P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.source_second_image_accepted\n\nexample :\n  ∀ (N K : Nat) (C : DFA N) (P : DFA K) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1),\n  let z := canonicalPredecessor (columns w) (width w) m;\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z) ∧\n      P.accepts v\n  := @P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_restart\n\nexample :\n  ∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1) (ws : List Agent107.FoldedTransducer.Word) (hchain : checkForwardChain v ws = true),\n  ∀ u ∈ v :: ws, P.accepts u\n  := @P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_forward_chain\n\nexample :\n  ∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcC : Closed C) (hsC : Safe C) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1) (ws : List Agent107.FoldedTransducer.Word) (hchain : checkForwardChain v ws = true) (u : Agent107.FoldedTransducer.Word) (hu : u ∈ v :: ws) (r : Nat) (hshape : OddNearFull18At u r),\n  ∃ w' : Agent107.FoldedTransducer.Word,\n      OddEntryProvenance C u r w' ∧\n        (carry (columns w') (width w') = 1 →\n          let z' := canonicalPredecessor (columns w') (width w') r\n          Ready z' ∧ C.accepts z' ∧ G z' ∧\n            carry (columns z') (width z') = 1 ∧\n            stepWord z' = stepWord w' ∧ u = stepWord (stepWord z'))\n  := @P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_return_source\n\nexample :\n  ∀ (N K : Nat) (C : DFA N) (P : DFA K),\n  Prop\n  := @P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.CanonicalReturnClosed\n\nexample :\n  ∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcC : Closed C) (hsC : Safe C) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u),\n  CanonicalReturnClosed C P\n  := @P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.same_canonical_return_closed\n\nexample :\n  ∀ (N : Nat) (M : DFA N) (hc : Closed M) (hs : Safe M) (hseed : M.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)),\n  ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧\n      C.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      SafeImageSaturated C ∧ Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word,\n          OddEntryProvenance C v m w ∧\n            (carry (columns w) (width w) = 1 →\n              C.accepts (canonicalPredecessor (columns w) (width w) m))) ∧\n      CanonicalReturnClosed C P ∧\n      ((∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n        TwoStepSourceCoverage C)\n  := @P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.original_self_saturated_returns\n\n#print axioms P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.accepted_languages_equal_iff_coverage\n#print axioms P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.uncovered_word_separates\n#print axioms P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.source_second_image_accepted\n#print axioms P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_restart\n#print axioms P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_forward_chain\n#print axioms P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_return_source\n#print axioms P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.same_canonical_return_closed\n#print axioms P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.original_self_saturated_returns\n\nend\nend P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.PublicTypeAudit\n",
+      "types": 10,
+      "audits": 8,
+      "noncomputable": true,
+      "type_renderings": [
+        {
+          "name": "TwoStepSourceCoverage",
+          "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.TwoStepSourceCoverage",
+          "kind": "def",
+          "source_full_type": "∀ (N : Nat) (C : DFA N),\n  Prop",
+          "driver_full_type": "∀ (N : Nat) (C : DFA N),\n  Prop",
+          "source_header": "def TwoStepSourceCoverage {N : Nat} (C : DFA N) : Prop",
+          "source_header_identity": {
+            "git_blob": "afc8098e81a00dcd7164aba32b543b8a50f8b2d9",
+            "bytes": 54,
+            "sha256": "b66430844ba2576ce8f7b277229e7cd5df26067270104ec3acd4bd2d7024e6ef"
+          },
+          "layout_override": null
+        },
+        {
+          "name": "accepted_languages_equal_iff_coverage",
+          "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.accepted_languages_equal_iff_coverage",
+          "kind": "theorem",
+          "source_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hc : Closed C) (hseed : C.accepts seedWord) (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v),\n  (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n      TwoStepSourceCoverage C",
+          "driver_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hc : Closed C) (hseed : C.accepts seedWord) (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v),\n  (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n      TwoStepSourceCoverage C",
+          "source_header": "theorem accepted_languages_equal_iff_coverage {N K : Nat}\n    (C : DFA N) (P : DFA K) (hc : Closed C)\n    (hseed : C.accepts seedWord)\n    (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v) :\n    (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n      TwoStepSourceCoverage C",
+          "source_header_identity": {
+            "git_blob": "b8f7d68764e53eaa37d2cc3974b934ec507bdc81",
+            "bytes": 324,
+            "sha256": "bb6ef823d04ba710178ea659bf195f8471dcc166c2f1342352b65867c023c8c3"
+          },
+          "layout_override": null
+        },
+        {
+          "name": "uncovered_word_separates",
+          "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.uncovered_word_separates",
+          "kind": "theorem",
+          "source_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (hv : C.accepts v) (h0 : v ≠ seedWord) (h1 : v ≠ stepWord seedWord) (huncovered : ¬ ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w)),\n  ¬ P.accepts v ∧\n      ¬ (∀ u : Agent107.FoldedTransducer.Word,\n        P.accepts u ↔ C.accepts u)",
+          "driver_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (hv : C.accepts v) (h0 : v ≠ seedWord) (h1 : v ≠ stepWord seedWord) (huncovered : ¬ ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w)),\n  ¬ P.accepts v ∧\n      ¬ (∀ u : Agent107.FoldedTransducer.Word,\n        P.accepts u ↔ C.accepts u)",
+          "source_header": "theorem uncovered_word_separates {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (hv : C.accepts v)\n    (h0 : v ≠ seedWord) (h1 : v ≠ stepWord seedWord)\n    (huncovered : ¬ ∃ w : Agent107.FoldedTransducer.Word,\n      Ready w ∧ C.accepts w ∧ G w ∧ v = stepWord (stepWord w)) :\n    ¬ P.accepts v ∧\n      ¬ (∀ u : Agent107.FoldedTransducer.Word,\n        P.accepts u ↔ C.accepts u)",
+          "source_header_identity": {
+            "git_blob": "e4caf669f8ddcf4f1919d2b87a6655f2e003e9e6",
+            "bytes": 511,
+            "sha256": "de6775ec3529321d21f1a76ebe3a4181c0e03e773d7248138bca7337e2ce092c"
+          },
+          "layout_override": null
+        },
+        {
+          "name": "source_second_image_accepted",
+          "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.source_second_image_accepted",
+          "kind": "theorem",
+          "source_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v) (w : Agent107.FoldedTransducer.Word) (hr : Ready w) (ha : C.accepts w) (hg : G w),\n  P.accepts (stepWord (stepWord w))",
+          "driver_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v) (w : Agent107.FoldedTransducer.Word) (hr : Ready w) (ha : C.accepts w) (hg : G w),\n  P.accepts (stepWord (stepWord w))",
+          "source_header": "theorem source_second_image_accepted {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hP : ∀ v : Agent107.FoldedTransducer.Word,\n      P.accepts v ↔ H2 C v)\n    (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (ha : C.accepts w) (hg : G w) :\n    P.accepts (stepWord (stepWord w))",
+          "source_header_identity": {
+            "git_blob": "7d256f4219918c0ed1a639ea46da64ff6ef9ee3e",
+            "bytes": 286,
+            "sha256": "ebcdd3a4db006d62b60adaf42e904722f7ba60f87f7953cb46a2a8ba2a5b1708"
+          },
+          "layout_override": null
+        },
+        {
+          "name": "canonical_restart",
+          "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_restart",
+          "kind": "theorem",
+          "source_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1),\n  let z := canonicalPredecessor (columns w) (width w) m\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z) ∧\n      P.accepts v",
+          "driver_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1),\n  let z := canonicalPredecessor (columns w) (width w) m;\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z) ∧\n      P.accepts v",
+          "source_header": "theorem canonical_restart {N K : Nat}\n    (C : DFA N) (P : DFA K) (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1) :\n    let z := canonicalPredecessor (columns w) (width w) m\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z) ∧\n      P.accepts v",
+          "source_header_identity": {
+            "git_blob": "3b40b12feba27ffdb5bec2836448d25e115f58db",
+            "bytes": 573,
+            "sha256": "0f70c06642523d6af40389aab76f6408b199aa7b8e95b7aa3ac02ed49da408d9"
+          },
+          "layout_override": "Explicit semicolon after the existing type-level let value; the complete source header and all conjuncts remain unchanged."
+        },
+        {
+          "name": "canonical_forward_chain",
+          "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_forward_chain",
+          "kind": "theorem",
+          "source_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1) (ws : List Agent107.FoldedTransducer.Word) (hchain : checkForwardChain v ws = true),\n  ∀ u ∈ v :: ws, P.accepts u",
+          "driver_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1) (ws : List Agent107.FoldedTransducer.Word) (hchain : checkForwardChain v ws = true),\n  ∀ u ∈ v :: ws, P.accepts u",
+          "source_header": "theorem canonical_forward_chain {N K : Nat}\n    (C : DFA N) (P : DFA K) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hchain : checkForwardChain v ws = true) :\n    ∀ u ∈ v :: ws, P.accepts u",
+          "source_header_identity": {
+            "git_blob": "99187d087b56c18b4ea417484f0050ca04ce32de",
+            "bytes": 505,
+            "sha256": "f34eca8eb904c5741e79a2deb11b9681b0afe654d0ea6db09b288665abd141fc"
+          },
+          "layout_override": null
+        },
+        {
+          "name": "canonical_return_source",
+          "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_return_source",
+          "kind": "theorem",
+          "source_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcC : Closed C) (hsC : Safe C) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1) (ws : List Agent107.FoldedTransducer.Word) (hchain : checkForwardChain v ws = true) (u : Agent107.FoldedTransducer.Word) (hu : u ∈ v :: ws) (r : Nat) (hshape : OddNearFull18At u r),\n  ∃ w' : Agent107.FoldedTransducer.Word,\n      OddEntryProvenance C u r w' ∧\n        (carry (columns w') (width w') = 1 →\n          let z' := canonicalPredecessor (columns w') (width w') r\n          Ready z' ∧ C.accepts z' ∧ G z' ∧\n            carry (columns z') (width z') = 1 ∧\n            stepWord z' = stepWord w' ∧ u = stepWord (stepWord z'))",
+          "driver_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcC : Closed C) (hsC : Safe C) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) (v : Agent107.FoldedTransducer.Word) (m : Nat) (w : Agent107.FoldedTransducer.Word) (old : OddEntryProvenance C v m w) (hG : carry (columns w) (width w) = 1) (ws : List Agent107.FoldedTransducer.Word) (hchain : checkForwardChain v ws = true) (u : Agent107.FoldedTransducer.Word) (hu : u ∈ v :: ws) (r : Nat) (hshape : OddNearFull18At u r),\n  ∃ w' : Agent107.FoldedTransducer.Word,\n      OddEntryProvenance C u r w' ∧\n        (carry (columns w') (width w') = 1 →\n          let z' := canonicalPredecessor (columns w') (width w') r\n          Ready z' ∧ C.accepts z' ∧ G z' ∧\n            carry (columns z') (width z') = 1 ∧\n            stepWord z' = stepWord w' ∧ u = stepWord (stepWord z'))",
+          "source_header": "theorem canonical_return_source {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hcC : Closed C) (hsC : Safe C) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hchain : checkForwardChain v ws = true)\n    (u : Agent107.FoldedTransducer.Word) (hu : u ∈ v :: ws)\n    (r : Nat) (hshape : OddNearFull18At u r) :\n    ∃ w' : Agent107.FoldedTransducer.Word,\n      OddEntryProvenance C u r w' ∧\n        (carry (columns w') (width w') = 1 →\n          let z' := canonicalPredecessor (columns w') (width w') r\n          Ready z' ∧ C.accepts z' ∧ G z' ∧\n            carry (columns z') (width z') = 1 ∧\n            stepWord z' = stepWord w' ∧ u = stepWord (stepWord z'))",
+          "source_header_identity": {
+            "git_blob": "3ac4e54b3f69710adf59a81f87bc9433eebe86c7",
+            "bytes": 979,
+            "sha256": "f70ecd417de7224796ffef9e016d614bbd7978ce616f43f0379e4cb38034f981"
+          },
+          "layout_override": null
+        },
+        {
+          "name": "CanonicalReturnClosed",
+          "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.CanonicalReturnClosed",
+          "kind": "def",
+          "source_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K),\n  Prop",
+          "driver_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K),\n  Prop",
+          "source_header": "def CanonicalReturnClosed {N K : Nat} (C : DFA N) (P : DFA K) : Prop",
+          "source_header_identity": {
+            "git_blob": "5cd48ac91beddfbf5a4d864d426ff61fa67ce783",
+            "bytes": 68,
+            "sha256": "14d58e40d050d5c9ef2b1f2f29992e019c5e0a65b0ba7308f197dac493012cbf"
+          },
+          "layout_override": null
+        },
+        {
+          "name": "same_canonical_return_closed",
+          "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.same_canonical_return_closed",
+          "kind": "theorem",
+          "source_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcC : Closed C) (hsC : Safe C) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u),\n  CanonicalReturnClosed C P",
+          "driver_full_type": "∀ (N K : Nat) (C : DFA N) (P : DFA K) (hcC : Closed C) (hsC : Safe C) (hcP : Closed P) (hsat : SafeImageSaturated C) (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u),\n  CanonicalReturnClosed C P",
+          "source_header": "theorem same_canonical_return_closed {N K : Nat}\n    (C : DFA N) (P : DFA K)\n    (hcC : Closed C) (hsC : Safe C) (hcP : Closed P)\n    (hsat : SafeImageSaturated C)\n    (hP : ∀ u : Agent107.FoldedTransducer.Word,\n      P.accepts u ↔ H2 C u) :\n    CanonicalReturnClosed C P",
+          "source_header_identity": {
+            "git_blob": "8bec9ceab5c4988fa1d861fe8a9d9fa4cafc02cd",
+            "bytes": 275,
+            "sha256": "e565eacaa792bec68ca9213c4b73d5a88c65e5411fd4978e0a7034b26979498e"
+          },
+          "layout_override": null
+        },
+        {
+          "name": "original_self_saturated_returns",
+          "qualified_name": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.original_self_saturated_returns",
+          "kind": "theorem",
+          "source_full_type": "∀ (N : Nat) (M : DFA N) (hc : Closed M) (hs : Safe M) (hseed : M.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)),\n  ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧\n      C.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      SafeImageSaturated C ∧ Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word,\n          OddEntryProvenance C v m w ∧\n            (carry (columns w) (width w) = 1 →\n              C.accepts (canonicalPredecessor (columns w) (width w) m))) ∧\n      CanonicalReturnClosed C P ∧\n      ((∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n        TwoStepSourceCoverage C)",
+          "driver_full_type": "∀ (N : Nat) (M : DFA N) (hc : Closed M) (hs : Safe M) (hseed : M.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)),\n  ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧\n      C.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      SafeImageSaturated C ∧ Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word,\n          OddEntryProvenance C v m w ∧\n            (carry (columns w) (width w) = 1 →\n              C.accepts (canonicalPredecessor (columns w) (width w) m))) ∧\n      CanonicalReturnClosed C P ∧\n      ((∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n        TwoStepSourceCoverage C)",
+          "source_header": "theorem original_self_saturated_returns {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧\n      C.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      SafeImageSaturated C ∧ Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word,\n          OddEntryProvenance C v m w ∧\n            (carry (columns w) (width w) = 1 →\n              C.accepts (canonicalPredecessor (columns w) (width w) m))) ∧\n      CanonicalReturnClosed C P ∧\n      ((∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ C.accepts v) ↔\n        TwoStepSourceCoverage C)",
+          "source_header_identity": {
+            "git_blob": "16ac7aaea4a6a05b3911b42cb1606220cf4d6eb2",
+            "bytes": 1207,
+            "sha256": "18f9f7078daea2b72f245ca2a2c63f8a1e98fa543c8f8292c12987625c0659e0"
+          },
+          "layout_override": null
+        }
+      ],
+      "status": "FRESH_DRIVER_UNCOMPILED",
+      "original_driver": {
+        "git_blob": "8dba69002b7aaeb2eb6fe1e32213c59841e32606",
+        "bytes": 6845,
+        "sha256": "de56e026991b58c3ef9f8b66b2a1624fa825bfa9c139999de31952a02cf7444f"
+      }
+    }
+  ],
+  "direct_defining_contracts": [
+    {
+      "kind": "def",
+      "name": "carry",
+      "modifier": "public",
+      "source_start_utf16": 18949,
+      "source_end_utf16": 19082,
+      "full_header": "def carry (q : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n/-- The actual result digit in each column. -/\n",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "qualified_name": "DecimalDigits.carry",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "header_identity": {
+        "git_blob": "d3ae2ccad37017257895dea0cac4a5d10ff9d7e5",
+        "bytes": 41,
+        "sha256": "4226819349f727a8ddc8d708be069df7be555dd1b822c1c310fdb104e637a8a7"
+      },
+      "declaration_identity": {
+        "git_blob": "4bb96fc28386028cbf712c2cca7cc317a2274df2",
+        "bytes": 137,
+        "sha256": "781eb9fb79cba4c39708651ef7248fd7639d67f77ce26e9715aa31b915ffaefa"
+      }
+    },
+    {
+      "kind": "structure",
+      "name": "Word",
+      "modifier": "public",
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2614,
+      "full_header": "structure Word",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr\n",
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "f0ae9a9b1c3f86697e739ea212b912c0231853e6",
+        "bytes": 91,
+        "sha256": "c515fe5b11282bdcfb08d1c687db7d3eda48bfdfa573f2fa46d7ac2a98dd6162"
+      }
+    },
+    {
+      "kind": "structure",
+      "name": "DFA",
+      "modifier": "public",
+      "source_start_utf16": 799,
+      "source_end_utf16": 928,
+      "full_header": "structure DFA (N : Nat)",
+      "full_declaration": "structure DFA (N : Nat) where\n  positive : 0 < N\n  step : Fin N → Nat → Fin N\n  final : Fin N → Option Nat → Bool\n\nnamespace DFA\n",
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "qualified_name": "Agent107.FoldedDFA.DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "header_identity": {
+        "git_blob": "7e8d9456ea00fc6f808d1660a524d94691819fad",
+        "bytes": 23,
+        "sha256": "da394537fc140396579f0d270217ef364b51d53e6f04521967a8344665003f69"
+      },
+      "declaration_identity": {
+        "git_blob": "1f12beda35ac0943455c74da06b92a718be1d161",
+        "bytes": 137,
+        "sha256": "b2af2d46149979adb7dac1ebf698471f542a221443dbb03b6d2337ee3c49671f"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "accepts",
+      "modifier": "public",
+      "source_start_utf16": 1079,
+      "source_end_utf16": 1184,
+      "full_header": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop",
+      "full_declaration": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop :=\n  M.final (M.run M.start w.pairs) w.center = true\n",
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "qualified_name": "Agent107.FoldedDFA.DFA.accepts",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "header_identity": {
+        "git_blob": "93398b79266a9275683f28ce6369c1573914e37b",
+        "bytes": 51,
+        "sha256": "deadbe541b3dff5f1b4a79605a3faefba5c686d99b789582f70766fff246adfb"
+      },
+      "declaration_identity": {
+        "git_blob": "aafae0af3fdeb2ef6dfbbaefcc76691c3ed780f1",
+        "bytes": 105,
+        "sha256": "2229b9e4191088b93a31e12cb635bc832e69c2c529b6e286a4a63d0567e9fac3"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "Ready",
+      "modifier": "public",
+      "source_start_utf16": 892,
+      "source_end_utf16": 1287,
+      "full_header": "def Ready (w : Word) : Prop",
+      "full_declaration": "def Ready (w : Word) : Prop :=\n  0 < width w ∧ 0 < columns w 0 ∧\n  (∀ i : Fin (width w), columns w i.val ≤ 18) ∧\n  (∀ i : Fin (width w), columns w i.val = columns w (width w - 1 - i.val)) ∧\n  (∀ i : Fin (width w), i.val = width w - 1 - i.val →\n    columns w i.val % 2 = 0) ∧\n  foldPrefix (width w) (columns w) = w\n\ninstance (w : Word) : Decidable (Ready w) := by\n  unfold Ready\n  infer_instance\n",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Ready",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header_identity": {
+        "git_blob": "5aa23125e796918789e963ee411b34af8fd369a4",
+        "bytes": 27,
+        "sha256": "1f58bb9d0ef608289417d43ceea63c04cb6b6b4db6f0416385bb7cbb514f0ebf"
+      },
+      "declaration_identity": {
+        "git_blob": "f9807eb1d38c69a89751ebe4d59cbd26b7f08ad3",
+        "bytes": 415,
+        "sha256": "b851c33aac593b94f213bf170c32373d18703713d75c887cbae992dc6fb4a0de"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "FiniteBad",
+      "modifier": "public",
+      "source_start_utf16": 1953,
+      "source_end_utf16": 2215,
+      "full_header": "def FiniteBad (w : Word) : Prop",
+      "full_declaration": "def FiniteBad (w : Word) : Prop :=\n  (∀ i : Fin (width w), columns w i.val ≤ 9) ∨\n  (columns w 0 = 11 ∧\n    ∀ i : Fin (width w), columns w i.val = 0 ∨ columns w i.val = 11)\n\ninstance (w : Word) : Decidable (FiniteBad w) := by\n  unfold FiniteBad\n  infer_instance\n",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.FiniteBad",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header_identity": {
+        "git_blob": "240fa979351c8395c06091f36766cacfce295160",
+        "bytes": 31,
+        "sha256": "a178b0d06c48c8a7d5d7240dea3ff638199050328fc1a3142be675127d848780"
+      },
+      "declaration_identity": {
+        "git_blob": "7be4a2982c3146db1500986a5db2c65b8c12042a",
+        "bytes": 274,
+        "sha256": "4d77fe13f8d712b722eeace771b7f4257cdb5f5f7240ef444dd034ccc77f49eb"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "width",
+      "modifier": "public",
+      "source_start_utf16": 677,
+      "source_end_utf16": 735,
+      "full_header": "def width (w : Word) : Nat",
+      "full_declaration": "def width (w : Word) : Nat := (fullCoefficients w).length\n",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header_identity": {
+        "git_blob": "91a2b1f3ba17684352b1d68bf56569f861c61372",
+        "bytes": 26,
+        "sha256": "f2fe40d79d5b205c6d9e6b09556cae202095c9fbabe1eb245f94fbcd5a98ca99"
+      },
+      "declaration_identity": {
+        "git_blob": "7535f67c32f9cba8f8f6e354a8e7eff9c551d379",
+        "bytes": 58,
+        "sha256": "faefe9f2009495f44922e350f2b99e8b8eab2a988b912a44a6ef6f269d0aead4"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "columns",
+      "modifier": "public",
+      "source_start_utf16": 736,
+      "source_end_utf16": 892,
+      "full_header": "def columns (w : Word) (i : Nat) : Nat",
+      "full_declaration": "def columns (w : Word) (i : Nat) : Nat :=\n  (fullCoefficients w).getD i 0\n\n/-- A finite reflection of the original admissibility and fold-back premises. -/\n",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.columns",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header_identity": {
+        "git_blob": "91192cea9d4e1d97d612969da212b311cea41a0b",
+        "bytes": 38,
+        "sha256": "039e3f4ab3df550b138db5e5a2450883d2a58bad11fdd6f98e21aff646c7b05c"
+      },
+      "declaration_identity": {
+        "git_blob": "e7bdf2622199292ecea86ec40d0ac1ee6f83bf4c",
+        "bytes": 156,
+        "sha256": "7e97791805ee8254e81e3850bae282d705995ce05d5a179fd6db68e94349bcaa"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "stepWord",
+      "modifier": "public",
+      "source_start_utf16": 1752,
+      "source_end_utf16": 1953,
+      "full_header": "def stepWord (w : Word) : Word",
+      "full_declaration": "def stepWord (w : Word) : Word :=\n  foldPrefix (nextWidth (columns w) (width w))\n    (nextColumns (columns w) (width w))\n\n/-- A finite reflection of the original two forbidden coefficient patterns. -/\n",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header_identity": {
+        "git_blob": "64916a3ca3ac62f8de04c4a4c0c10cd0c7ebadea",
+        "bytes": 30,
+        "sha256": "8844c1044634e1b0023595ad53759c3ff9c7dc3000ebafc6ffc959200ac4ef3b"
+      },
+      "declaration_identity": {
+        "git_blob": "51495f764e2193eb6a9b3e8f89fadd37b0f5fd04",
+        "bytes": 201,
+        "sha256": "aa8e630d735fa9d2df56fbf4dbbb1b9e8959dddf3bd8b85d6cd055ee51218b4f"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "Closed",
+      "modifier": "public",
+      "source_start_utf16": 2432,
+      "source_end_utf16": 2591,
+      "full_header": "def Closed {N : Nat} (M : DFA N) : Prop",
+      "full_declaration": "def Closed {N : Nat} (M : DFA N) : Prop :=\n  ∀ L q, Admissible L q → M.accepts (foldPrefix L q) →\n    M.accepts (foldPrefix (nextWidth q L) (nextColumns q L))\n",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Closed",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header_identity": {
+        "git_blob": "7d070ef3e9af26e20deed443b9abade1fffae0c2",
+        "bytes": 39,
+        "sha256": "ad728f0be94376221faddf882390e16f847a332ade894fbec02319b5aa826de9"
+      },
+      "declaration_identity": {
+        "git_blob": "15c2f19683a420043a84836801969b0b26be80d2",
+        "bytes": 165,
+        "sha256": "f594365461d55b7fa5021f0964ff5bea8653734ef7d3b1812da4f015e61ddccf"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "Safe",
+      "modifier": "public",
+      "source_start_utf16": 2592,
+      "source_end_utf16": 2702,
+      "full_header": "def Safe {N : Nat} (M : DFA N) : Prop",
+      "full_declaration": "def Safe {N : Nat} (M : DFA N) : Prop :=\n  ∀ L q, Admissible L q → M.accepts (foldPrefix L q) → ¬ BadWord L q\n",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Safe",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header_identity": {
+        "git_blob": "5dedf0163cb595e8b133d7216411af35205c11a6",
+        "bytes": 37,
+        "sha256": "da03f6988f1f4228aace4a4b5d8f74f03d903e7623b044c8098ae45a9f7f6e31"
+      },
+      "declaration_identity": {
+        "git_blob": "0155048d6c997c9d08b8847af2ff50c4dc9638cf",
+        "bytes": 117,
+        "sha256": "8abffbd0a87068c21f91c66cb005cd336781fa7c6fa2ff37dab69c94bdb87966"
+      }
+    },
+    {
+      "kind": "structure",
+      "name": "OddEntryProvenance",
+      "modifier": "public",
+      "source_start_utf16": 2087,
+      "source_end_utf16": 3342,
+      "full_header": "structure OddEntryProvenance {N : Nat} (M : DFA N)\n    (v : Word) (m : Nat) (w : Word) : Prop",
+      "full_declaration": "structure OddEntryProvenance {N : Nat} (M : DFA N)\n    (v : Word) (m : Nat) (w : Word) : Prop where\n  source_ready : Ready w\n  source_accepted : M.accepts w\n  source_guarded : G w\n  image : v = stepWord (stepWord w)\n  terminal_width :\n    nextWidth (nextColumns (columns w) (width w))\n      (nextWidth (columns w) (width w)) = 2 * m + 1\n  terminal_run : ∀ i : Nat, 1 ≤ i → i < m - 1 →\n    nextColumns (nextColumns (columns w) (width w))\n      (nextWidth (columns w) (width w)) i = 18\n  first_edge : FirstEdgeProfile (columns w) (width w) m\n  odd_stock_cases : (m - 2) % 2 = 1 →\n    carry (nextColumns (columns w) (width w))\n        (nextWidth (columns w) (width w)) = 0 ∧\n      ((carry (columns w) (width w) = 0 ∧\n          OddCaps (nextColumns (columns w) (width w) 0)\n            (nextColumns (columns w) (width w) (m - 1))\n            (nextColumns (columns w) (width w) m)) ∨\n        (carry (columns w) (width w) = 1 ∧ width w = 2 * m ∧\n          UpperCaps (nextColumns (columns w) (width w) 0)\n            (nextColumns (columns w) (width w) (m - 1))\n            (nextColumns (columns w) (width w) m)))\n\n/-- The two one-pair exceptions cannot supply this terminal shape. Every\nremaining H2 word supplies its actual Ready/G/accepted two-step source. -/\n",
+      "module": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddEntryProvenance",
+      "source": {
+        "git_blob": "9c73cd42aae39fa604e876faa3264f3c09804069",
+        "bytes": 6063,
+        "sha256": "a5c62eea403a251e28eaf300c1aa0efbc6014e1ff08a7d83b0df183d6c624235"
+      },
+      "header_identity": {
+        "git_blob": "6965dc8156cd65bf5de263c2802d67891b1a1959",
+        "bytes": 93,
+        "sha256": "74eee85580c6ac91800c6b4c56796d0e0a9fe8472e8d964cf7539ce2a1d38871"
+      },
+      "declaration_identity": {
+        "git_blob": "dd20c9025a810c2e6d782b25dec1934f55c7449b",
+        "bytes": 1275,
+        "sha256": "0bb3c68362ee39f74dadb157e05f9019e06ff43469311e48c5ff04cc8a2b9409"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "canonicalPredecessor",
+      "modifier": "public",
+      "source_start_utf16": 1378,
+      "source_end_utf16": 1507,
+      "full_header": "def canonicalPredecessor (q : Nat → Nat) (L m : Nat) : Word",
+      "full_declaration": "def canonicalPredecessor (q : Nat → Nat) (L m : Nat) : Word :=\n  canonicalSource (nextColumns q L 0) (nextColumns q L m) (m - 2)\n",
+      "module": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+      "qualified_name": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry.canonicalPredecessor",
+      "source": {
+        "git_blob": "dd4bc6363860901721ca19d74cf6c849ffad3971",
+        "bytes": 7310,
+        "sha256": "cafb802b58dbfda830f000060206d26823b79108a998d6fe8ebee394bf7a0c9f"
+      },
+      "header_identity": {
+        "git_blob": "289e2f814c4f93ec5c49d9adb864d3cdd017f39d",
+        "bytes": 61,
+        "sha256": "c2272e10771bab954d5b6e786b9ec5f97e19f9fdbb1dbb594ca5b40a7b6fdcd7"
+      },
+      "declaration_identity": {
+        "git_blob": "ced8e45ffbfa85543b3ac91376bf9e749f97c2df",
+        "bytes": 131,
+        "sha256": "720b781c8b39530858b18cc9928dfe88f3faa68550f4e8db97108b357029353a"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "G",
+      "modifier": "public",
+      "source_start_utf16": 1208,
+      "source_end_utf16": 1332,
+      "full_header": "def G (w : Word) : Prop",
+      "full_declaration": "def G (w : Word) : Prop :=\n  w = (⟨[7], some 18⟩ : Word) ∨\n  w = (⟨[15], some 16⟩ : Word) ∨\n  V w % 33 = 11 ∨ V w % 33 = 22\n",
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "qualified_name": "P196.OriginalArithmeticGuard.G",
+      "source": {
+        "bytes": 16068,
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "header_identity": {
+        "git_blob": "e37a3c9718c6250a82d37c24cf8006070415d24f",
+        "bytes": 23,
+        "sha256": "1ac4ba056048e9fb607b7ad869eed7db52c254b759b2f886ff5a65e532ae0c0c"
+      },
+      "declaration_identity": {
+        "git_blob": "de6a99d8447d2c25056ea26f27a5da6d1624b6b3",
+        "bytes": 138,
+        "sha256": "3d9933aab424a7626205571ddcd709dc12b9323094384d1eea67fb01d06dd7d7"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "seedWord",
+      "modifier": "public",
+      "source_start_utf16": 665,
+      "source_end_utf16": 703,
+      "full_header": "def seedWord : Word",
+      "full_declaration": "def seedWord : Word := ⟨[7], some 18⟩\n",
+      "module": "P196.OriginalArithmeticGuard.TwoStepRefinement",
+      "qualified_name": "P196.OriginalArithmeticGuard.TwoStepRefinement.seedWord",
+      "source": {
+        "git_blob": "243d9c12d5ca0911430acbf7ac4dd839c0820e3e",
+        "bytes": 7642,
+        "sha256": "670658cb91b7483a75162cacfc60cf58e03ad5d292cc2219b50c824530a9740d"
+      },
+      "header_identity": {
+        "git_blob": "e7c704a981c1ff3e281c2f7ffd2f9af47525edee",
+        "bytes": 19,
+        "sha256": "6217839b48d42158171bf12a6f15b551057f84cf4a2f74aea6e219f86d5356f7"
+      },
+      "declaration_identity": {
+        "git_blob": "63c2add1cba1c5121f53dde9b51723e39914757c",
+        "bytes": 42,
+        "sha256": "4ed80da942c12e2764fe9a658dce3dd8ba6f2cbfee2013d51c76f99097b99e78"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "H2",
+      "modifier": "public",
+      "source_start_utf16": 1043,
+      "source_end_utf16": 1287,
+      "full_header": "def H2 {N : Nat} (M : DFA N) (v : Word) : Prop",
+      "full_declaration": "def H2 {N : Nat} (M : DFA N) (v : Word) : Prop :=\n  v = seedWord ∨ v = stepWord seedWord ∨\n    ∃ w : Word, Ready w ∧ M.accepts w ∧ G w ∧\n      v = stepWord (stepWord w)\n\n/-- A literal folded-word shape; both endpoint pairs are unrestricted. -/\n",
+      "module": "P196.OriginalArithmeticGuard.TwoStepRefinement",
+      "qualified_name": "P196.OriginalArithmeticGuard.TwoStepRefinement.H2",
+      "source": {
+        "git_blob": "243d9c12d5ca0911430acbf7ac4dd839c0820e3e",
+        "bytes": 7642,
+        "sha256": "670658cb91b7483a75162cacfc60cf58e03ad5d292cc2219b50c824530a9740d"
+      },
+      "header_identity": {
+        "git_blob": "d2066d898db98e684970f1bde5d596de701dd279",
+        "bytes": 46,
+        "sha256": "24cb41d19dd602c8c3d6e5e01cab9750fd5d10dd1fe0719efd1f70b125bf55b9"
+      },
+      "declaration_identity": {
+        "git_blob": "ad64d50040716fc03d874bb10bb3aaadcd280244",
+        "bytes": 256,
+        "sha256": "1aa4831c48446ba47a2f4c30dd26f9e9d324446c1526143ea6a331ca305e4733"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "NearFull18",
+      "modifier": "public",
+      "source_start_utf16": 1287,
+      "source_end_utf16": 1440,
+      "full_header": "def NearFull18 (v : Word) : Prop",
+      "full_declaration": "def NearFull18 (v : Word) : Prop :=\n  ∃ m : Nat, 3 ≤ m ∧ v.center = none ∧ v.pairs.length = m ∧\n    ∀ i : Nat, 1 ≤ i → i < m - 1 → v.pairs[i]? = some 18\n",
+      "module": "P196.OriginalArithmeticGuard.TwoStepRefinement",
+      "qualified_name": "P196.OriginalArithmeticGuard.TwoStepRefinement.NearFull18",
+      "source": {
+        "git_blob": "243d9c12d5ca0911430acbf7ac4dd839c0820e3e",
+        "bytes": 7642,
+        "sha256": "670658cb91b7483a75162cacfc60cf58e03ad5d292cc2219b50c824530a9740d"
+      },
+      "header_identity": {
+        "git_blob": "cf19926392b08692be184621904efab93eabe52f",
+        "bytes": 32,
+        "sha256": "cd525a562a5ec36c3ef30f23488cc27df8044e122e967b072623ca0c17bb389f"
+      },
+      "declaration_identity": {
+        "git_blob": "91e392a85fa9f9cbee9d20fe43728d8a170eaa6f",
+        "bytes": 171,
+        "sha256": "da702a5da26dab34f289e5b5e62199ef20f7f3e6dbf14664db090f69536eb574"
+      }
+    },
+    {
+      "kind": "theorem",
+      "name": "H2_subset",
+      "modifier": "public",
+      "source_start_utf16": 2762,
+      "source_end_utf16": 3123,
+      "full_header": "theorem H2_subset {N : Nat} (M : DFA N) (hc : Closed M)\n    (hs : M.accepts seedWord) (v : Word) (h : H2 M v) :\n    M.accepts v",
+      "full_declaration": "theorem H2_subset {N : Nat} (M : DFA N) (hc : Closed M)\n    (hs : M.accepts seedWord) (v : Word) (h : H2 M v) :\n    M.accepts v := by\n  rcases h with h | h | ⟨w, hr, ha, _, h⟩\n  · rw [h]\n    exact hs\n  · rw [h]\n    exact ready_step_accepted M hc seed_ready hs\n  · rw [h]\n    exact ready_step_accepted M hc (ready_step hr)\n      (ready_step_accepted M hc hr ha)\n",
+      "module": "P196.OriginalArithmeticGuard.TwoStepRefinement",
+      "qualified_name": "P196.OriginalArithmeticGuard.TwoStepRefinement.H2_subset",
+      "source": {
+        "git_blob": "243d9c12d5ca0911430acbf7ac4dd839c0820e3e",
+        "bytes": 7642,
+        "sha256": "670658cb91b7483a75162cacfc60cf58e03ad5d292cc2219b50c824530a9740d"
+      },
+      "header_identity": {
+        "git_blob": "b9cf738804d518a949457dd7cc37d54d29bdc9dd",
+        "bytes": 127,
+        "sha256": "b3b77cb75c304ee6be58160a308a8d022591ede85ff9df3f9d99e210501f9efd"
+      },
+      "declaration_identity": {
+        "git_blob": "43dd81fef25a1b6a0bc01aef44d29529a328558f",
+        "bytes": 368,
+        "sha256": "392481f3bb631a3ffe22242d5dc1d08477c887e7646716daeda277a249439816"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "OddNearFull18At",
+      "modifier": "public",
+      "source_start_utf16": 903,
+      "source_end_utf16": 1136,
+      "full_header": "def OddNearFull18At (v : Word) (m : Nat) : Prop",
+      "full_declaration": "def OddNearFull18At (v : Word) (m : Nat) : Prop :=\n  3 ≤ m ∧ v.center ≠ none ∧ v.pairs.length = m ∧\n    ∀ i : Nat, 1 ≤ i → i < m - 1 → v.pairs[i]? = some 18\n\n/-- The odd analogue of the existing even foldPrefix shape elimination. -/\n",
+      "module": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddNearFull18At",
+      "source": {
+        "git_blob": "9c73cd42aae39fa604e876faa3264f3c09804069",
+        "bytes": 6063,
+        "sha256": "a5c62eea403a251e28eaf300c1aa0efbc6014e1ff08a7d83b0df183d6c624235"
+      },
+      "header_identity": {
+        "git_blob": "6d4b1dddccbd1d7b3a91ab9429775818f379ae83",
+        "bytes": 47,
+        "sha256": "7bafe81776a6f4ba7f2b2fed458a8ebd281d4b9de31d91c3095bc82924b49cc6"
+      },
+      "declaration_identity": {
+        "git_blob": "b4980a84f17bad90581893a1853d10efe4ef702c",
+        "bytes": 251,
+        "sha256": "2fa1a2fc4793b5a6968e057d7397fd8aab0c1cac470a9ab72d53f7159a2b78b3"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "SafeImageSaturated",
+      "modifier": "public",
+      "source_start_utf16": 1169,
+      "source_end_utf16": 1467,
+      "full_header": "def SafeImageSaturated {N : Nat} (C : DFA N) : Prop",
+      "full_declaration": "def SafeImageSaturated {N : Nat} (C : DFA N) : Prop :=\n  ∀ w z : Word, C.accepts w → Ready z → ¬ FiniteBad z →\n    stepWord z = stepWord w → C.accepts z\n\n/-- The exact safe-preimage language is saturated with respect to its\nown accepted words, rather than only accepted words of its supplier M. -/\n",
+      "module": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant",
+      "qualified_name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated",
+      "source": {
+        "git_blob": "2d734c856717fc0f1f5df9eb5032cd3d4c9bf856",
+        "bytes": 6013,
+        "sha256": "46da77b68e7e60390a27ee7e7cb5346d53e3e3f0857351f4b6c54219609c98dc"
+      },
+      "header_identity": {
+        "git_blob": "f81e116cd38f18fa15f6172dce058c5ba9888ac6",
+        "bytes": 51,
+        "sha256": "8854d631c01989737c9d173a4c9c3f826a872ce61efe18bc6f9dc4bca0a65757"
+      },
+      "declaration_identity": {
+        "git_blob": "53582d47b2b83b9f427b9bb4da589c9ff3f86f67",
+        "bytes": 309,
+        "sha256": "433842b8e34f9a4b9a6bf7d22afa0c7d0f37c8697a1eac50990ca2feacbb1bba"
+      }
+    },
+    {
+      "kind": "theorem",
+      "name": "saturated_canonical_history",
+      "modifier": "public",
+      "source_start_utf16": 2508,
+      "source_end_utf16": 3249,
+      "full_header": "theorem saturated_canonical_history {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (v : Word) (m : Nat) (w : Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1) :\n    let z := canonicalPredecessor (columns w) (width w) m\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z)",
+      "full_declaration": "theorem saturated_canonical_history {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (v : Word) (m : Nat) (w : Word)\n    (old : OddEntryProvenance C v m w)\n    (hG : carry (columns w) (width w) = 1) :\n    let z := canonicalPredecessor (columns w) (width w) m\n    Ready z ∧ C.accepts z ∧ G z ∧\n      carry (columns z) (width z) = 1 ∧\n      stepWord z = stepWord w ∧ v = stepWord (stepWord z) := by\n  obtain ⟨_, hr, hg, hgrowth, he, himage⟩ :=\n    provenance_canonical_middle C v m w old hG\n  exact ⟨hr, saturated_canonical_source C hsat v m w old hG,\n    hg, hgrowth, he, himage⟩\n\n/-- One finite C is chosen before every occurrence of its OWN provenance.\nSafe first-image replacements can therefore reuse this same state space. -/\n",
+      "module": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant",
+      "qualified_name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.saturated_canonical_history",
+      "source": {
+        "git_blob": "2d734c856717fc0f1f5df9eb5032cd3d4c9bf856",
+        "bytes": 6013,
+        "sha256": "46da77b68e7e60390a27ee7e7cb5346d53e3e3f0857351f4b6c54219609c98dc"
+      },
+      "header_identity": {
+        "git_blob": "51b7043c421d1639a44e5e61e47e5095c82664ae",
+        "bytes": 411,
+        "sha256": "7f5d5d4e6a2bff8630ba149895b0372b952da3a55b70977a4fb5e7f62a257ced"
+      },
+      "declaration_identity": {
+        "git_blob": "984153a39ddc4428353546c7c5f23af63c41e3f2",
+        "bytes": 759,
+        "sha256": "8744fe871f150de568af3158194f58431f689dc4708ef37d065c174b38da76f7"
+      }
+    },
+    {
+      "kind": "theorem",
+      "name": "original_self_saturated_two_step",
+      "modifier": "public",
+      "source_start_utf16": 4308,
+      "source_end_utf16": 5539,
+      "full_header": "theorem original_self_saturated_two_step {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧\n      SafeImageSaturated C ∧\n      Closed P ∧ Safe P ∧ P.accepts (⟨[7], some 18⟩ : Word) ∧\n      (∀ v : Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Word) (m : Nat), P.accepts v → OddNearFull18At v m →\n        ∃ w : Word, OddEntryProvenance C v m w ∧\n          (carry (columns w) (width w) = 1 →\n            C.accepts (canonicalPredecessor (columns w) (width w) m)))",
+      "full_declaration": "theorem original_self_saturated_two_step {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,\n      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧\n      SafeImageSaturated C ∧\n      Closed P ∧ Safe P ∧ P.accepts (⟨[7], some 18⟩ : Word) ∧\n      (∀ v : Word, P.accepts v ↔ H2 C v) ∧\n      (∀ v : Word, P.accepts v →\n        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      (∀ v : Word, P.accepts v → C.accepts v) ∧\n      (∀ (v : Word) (m : Nat), P.accepts v → OddNearFull18At v m →\n        ∃ w : Word, OddEntryProvenance C v m w ∧\n          (carry (columns w) (width w) = 1 →\n            C.accepts (canonicalPredecessor (columns w) (width w) m))) := by\n  obtain ⟨Q, C, hcC, hsC, hseedC, hsat, _, _, hcanon⟩ :=\n    original_self_saturated_invariant M hc hs hseed\n  obtain ⟨K, P, hcP, hsP, hseedP, hP, hgood, hprov⟩ :=\n    original_odd_two_step_normal_form C hcC hsC hseedC\n  refine ⟨Q, C, K, P, hcC, hsC, hseedC, hsat,\n    hcP, hsP, hseedP, hP, hgood, ?_, ?_⟩\n  · intro v hv\n    exact H2_subset C hcC hseedC v ((hP v).mp hv)\n  · intro v m hv hshape\n    obtain ⟨w, old⟩ := hprov v m hv hshape\n    exact ⟨w, old, hcanon v m w old⟩\n",
+      "module": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant",
+      "qualified_name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_two_step",
+      "source": {
+        "git_blob": "2d734c856717fc0f1f5df9eb5032cd3d4c9bf856",
+        "bytes": 6013,
+        "sha256": "46da77b68e7e60390a27ee7e7cb5346d53e3e3f0857351f4b6c54219609c98dc"
+      },
+      "header_identity": {
+        "git_blob": "682e3711f01eaa4560815f9ab805285eb89edcf3",
+        "bytes": 818,
+        "sha256": "9a819ec51fb1dbd4812dd1ce19ef658ab7c38238024dd9c48351a8c3ace98216"
+      },
+      "declaration_identity": {
+        "git_blob": "65ec355642ecca5d5b9c384ae429bd45e5165638",
+        "bytes": 1322,
+        "sha256": "84d1a4d5e367664dd51f36bfd1a3ff05ba8d69c2df41b1ae6c436178c2c9b67d"
+      }
+    },
+    {
+      "kind": "def",
+      "name": "checkForwardChain",
+      "modifier": null,
+      "source_start_utf16": 3310,
+      "source_end_utf16": 3468,
+      "full_header": "def checkForwardChain (w : Word) : List Word → Bool",
+      "full_declaration": "def checkForwardChain (w : Word) : List Word → Bool\n  | [] => true\n  | v :: vs => decide (Ready w) && decide (stepWord w = v) &&\n      checkForwardChain v vs\n",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header_identity": {
+        "git_blob": "157661acf1cd9a9d5c0cd891577ede59a0ed86e1",
+        "bytes": 53,
+        "sha256": "e092f837956b819582f6a62451559ed36c12d53f8c4ba8677d639f83630ece26"
+      },
+      "declaration_identity": {
+        "git_blob": "731836c1d599c5d20434afca897cbb35bc60e060",
+        "bytes": 160,
+        "sha256": "15e29a70c93d31cf910a087925546f217224466eece46d1a004d3b32619d04c9"
+      }
+    },
+    {
+      "kind": "theorem",
+      "name": "forwardChain_accepted",
+      "modifier": null,
+      "source_start_utf16": 3469,
+      "source_end_utf16": 4297,
+      "full_header": "theorem forwardChain_accepted {N : Nat} (M : DFA N) (hc : Closed M)\n    (w : Word) (ws : List Word)\n    (hcheck : checkForwardChain w ws = true) (ha : M.accepts w) :\n    ∀ v ∈ w :: ws, M.accepts v",
+      "full_declaration": "theorem forwardChain_accepted {N : Nat} (M : DFA N) (hc : Closed M)\n    (w : Word) (ws : List Word)\n    (hcheck : checkForwardChain w ws = true) (ha : M.accepts w) :\n    ∀ v ∈ w :: ws, M.accepts v := by\n  induction ws generalizing w with\n  | nil =>\n      intro v hv\n      have hv' : v = w := by simpa only [List.mem_singleton] using hv\n      simpa only [hv'] using ha\n  | cons v vs ih =>\n      simp only [checkForwardChain, Bool.and_eq_true] at hcheck\n      have hr : Ready w := of_decide_eq_true hcheck.1.1\n      have he : stepWord w = v := of_decide_eq_true hcheck.1.2\n      have hav : M.accepts v := by\n        rw [← he]\n        exact ready_step_accepted M hc hr ha\n      have htail := ih v hcheck.2 hav\n      intro z hz\n      rcases List.mem_cons.mp hz with hz | hz\n      · simpa only [hz] using ha\n      · exact htail z hz\n",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "header_identity": {
+        "git_blob": "020374e51ec37ff4afa9c0348855bb2fb0d1f791",
+        "bytes": 200,
+        "sha256": "c34ccc4c621674a4f670fbe3a97a7b71af42b55a52bfba1dd447847530eb9499"
+      },
+      "declaration_identity": {
+        "git_blob": "182e7d2e26891dfa227161479dca67df57e16c8c",
+        "bytes": 836,
+        "sha256": "c73afc7eaa9059239b8655fedaafe217385026cc3cbe5282ac287b376829a7fd"
+      }
+    },
+    {
+      "kind": "theorem",
+      "name": "H2_odd_entry_provenance",
+      "modifier": null,
+      "source_start_utf16": 3342,
+      "source_end_utf16": 4819,
+      "full_header": "theorem H2_odd_entry_provenance {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) (v : Word) (m : Nat)\n    (hv : H2 M v) (hshape : OddNearFull18At v m) :\n    ∃ w : Word, OddEntryProvenance M v m w",
+      "full_declaration": "theorem H2_odd_entry_provenance {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) (v : Word) (m : Nat)\n    (hv : H2 M v) (hshape : OddNearFull18At v m) :\n    ∃ w : Word, OddEntryProvenance M v m w := by\n  have hm : 3 ≤ m := hshape.1\n  rcases hv with h | h | ⟨w, hr, haw, hg, heq⟩\n  · have hl := hshape.2.2.1\n    rw [h, seed_pair_lengths.1] at hl\n    omega\n  · have hl := hshape.2.2.1\n    rw [h, seed_pair_lengths.2] at hl\n    omega\n  · have had := ready_admissible hr\n    have htwo : stepWord (stepWord w) =\n        foldPrefix (nextWidth (nextColumns (columns w) (width w))\n          (nextWidth (columns w) (width w)))\n          (nextColumns (nextColumns (columns w) (width w))\n            (nextWidth (columns w) (width w))) := by\n      exact stepWord_foldPrefix\n        (NormalizationBridge.admissible_next (columns w) (width w) had)\n    have hshape' := hshape\n    rw [heq, htwo] at hshape'\n    obtain ⟨hwidth, hrun⟩ :=\n      oddNearFull18_foldPrefix_elim _ _ m hshape'\n    have p := closed_safe_guarded_two_step_odd_first_edge\n      M hc hs (columns w) (width w) m had\n      (by simpa only [ready_fold hr] using haw)\n      (by simpa only [ready_fold hr] using hg)\n      hm hwidth hrun\n    exact ⟨w, {\n      source_ready := hr\n      source_accepted := haw\n      source_guarded := hg\n      image := heq\n      terminal_width := hwidth\n      terminal_run := hrun\n      first_edge := p\n      odd_stock_cases := fun hn => odd_transition_cases (columns w) (width w) m p hn }⟩\n",
+      "module": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm.H2_odd_entry_provenance",
+      "source": {
+        "git_blob": "9c73cd42aae39fa604e876faa3264f3c09804069",
+        "bytes": 6063,
+        "sha256": "a5c62eea403a251e28eaf300c1aa0efbc6014e1ff08a7d83b0df183d6c624235"
+      },
+      "header_identity": {
+        "git_blob": "518934a107120e537695508d70eb975b1c3a4328",
+        "bytes": 204,
+        "sha256": "5b205c122afd0e02bbf0b048b8cebda1490da89327a9ad3f37d71b78ffca5137"
+      },
+      "declaration_identity": {
+        "git_blob": "219600ae399be6f31b3b94f6dedf47d66db69257",
+        "bytes": 1496,
+        "sha256": "1c89c766df531e98c6ee911b793e1d9ef82103c9e28f26dfea03cdaa0f4d286a"
+      }
+    }
+  ],
+  "complete_source_closure": {
+    "container": {
+      "name": "CURRENT_SOURCE_CLOSURE.json",
+      "git_blob": "f06938e76c20f72908346f64c5b53c9c7cdafcfa",
+      "bytes": 593274,
+      "sha256": "2b6c30162e50622c6de063dcb5e9d9233c5996dfda02014a53f34615c9121a68"
+    },
+    "json_path": [
+      "modules"
+    ],
+    "module_count": 37,
+    "admitted_dependency_modules": 36,
+    "own_held_source_modules": 1
+  },
+  "graph": [
+    {
+      "consumer": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "provider": "P196.Foundations.LychrelDigitSums"
+    },
+    {
+      "consumer": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "provider": "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+    },
+    {
+      "consumer": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+      "provider": "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+    },
+    {
+      "consumer": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+      "provider": "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+    },
+    {
+      "consumer": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "provider": "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+    },
+    {
+      "consumer": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "provider": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+    },
+    {
+      "consumer": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "provider": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+    },
+    {
+      "consumer": "P196.OriginalForwardImage.FiniteNFA",
+      "provider": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.Numeric",
+      "provider": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+    },
+    {
+      "consumer": "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+      "provider": "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+    },
+    {
+      "consumer": "P196.OriginalForwardImage.TransducerLists",
+      "provider": "P196.OriginalArithmeticGuard.Numeric"
+    },
+    {
+      "consumer": "P196.OriginalForwardImage.TransducerLists",
+      "provider": "P196.Agent107FoldedTransducer.Agent107TransducerInput"
+    },
+    {
+      "consumer": "P196.OriginalForwardImage.Recognizer",
+      "provider": "P196.OriginalForwardImage.FiniteNFA"
+    },
+    {
+      "consumer": "P196.OriginalForwardImage.Recognizer",
+      "provider": "P196.OriginalForwardImage.TransducerLists"
+    },
+    {
+      "consumer": "P196.OriginalForwardImage.Preimage",
+      "provider": "P196.OriginalForwardImage.Recognizer"
+    },
+    {
+      "consumer": "P196.OriginalForwardImage.PreimageClosure",
+      "provider": "P196.OriginalForwardImage.Preimage"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.Product",
+      "provider": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "provider": "P196.OriginalArithmeticGuard.Product"
+    },
+    {
+      "consumer": "P196.OriginalForwardImage.SafePreimage",
+      "provider": "P196.OriginalForwardImage.PreimageClosure"
+    },
+    {
+      "consumer": "P196.OriginalForwardImage.SafePreimage",
+      "provider": "P196.OriginalArithmeticGuard.CurrentBadComplement"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.CollaredNine",
+      "provider": "P196.OriginalArithmeticGuard.Numeric"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.GrowingCollarFamily",
+      "provider": "P196.OriginalArithmeticGuard.CollaredNine"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.GrowingCollarFamily",
+      "provider": "P196.OriginalForwardImage.TransducerLists"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+      "provider": "P196.OriginalArithmeticGuard.GrowingCollarFamily"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.Recognizer",
+      "provider": "P196.OriginalArithmeticGuard.Product"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.Recognizer",
+      "provider": "P196.OriginalArithmeticGuard.Numeric"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.GuardedDFA",
+      "provider": "P196.OriginalArithmeticGuard.Recognizer"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.UniformStock",
+      "provider": "P196.OriginalArithmeticGuard.Numeric"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.NearFullEntry",
+      "provider": "P196.OriginalArithmeticGuard.UniformStock"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.TwoStepRefinement",
+      "provider": "P196.OriginalArithmeticGuard.GuardedDFA"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.TwoStepRefinement",
+      "provider": "P196.OriginalArithmeticGuard.NearFullEntry"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.TwoStepNormalForm",
+      "provider": "P196.OriginalArithmeticGuard.TwoStepRefinement"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.TwoStepNormalForm",
+      "provider": "P196.OriginalForwardImage.Recognizer"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.OddNearFullEntry",
+      "provider": "P196.OriginalArithmeticGuard.NearFullEntry"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "provider": "P196.OriginalArithmeticGuard.OddNearFullEntry"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "provider": "P196.OriginalArithmeticGuard.CollaredNine"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.GrowingOddCollar",
+      "provider": "P196.OriginalArithmeticGuard.CollaredNine"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge",
+      "provider": "P196.OriginalArithmeticGuard.OddNearFullBranches"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge",
+      "provider": "P196.OriginalArithmeticGuard.GrowingOddCollar"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+      "provider": "P196.OriginalArithmeticGuard.TwoStepNormalForm"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+      "provider": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.OddNearFullAllParity",
+      "provider": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.EvenCollarFamily",
+      "provider": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.EvenCollarFamily",
+      "provider": "P196.OriginalArithmeticGuard.OddNearFullAllParity"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+      "provider": "P196.OriginalArithmeticGuard.EvenCollarFamily"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.CanonicalSafeSources",
+      "provider": "P196.OriginalForwardImage.SafePreimage"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.CanonicalSafeSources",
+      "provider": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant",
+      "provider": "P196.OriginalArithmeticGuard.CanonicalSafeSources"
+    },
+    {
+      "consumer": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn",
+      "provider": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant"
+    }
+  ],
+  "original_evidence": {
+    "name": "ORIGINAL_EVIDENCE.json",
+    "git_blob": "f4cb0e57978b6b63e1de5aefb119e07461cb60c2",
+    "bytes": 35137,
+    "sha256": "43b4071baab52974de1d6676c6c0a2d195aec6ff518434eb7d06d606bcff4674"
+  },
+  "current_authority": {
+    "root_review": {
+      "git_blob": "3bbb715b49b921ae1f7ec16454fd67a9631a50d3",
+      "bytes": 34846,
+      "sha256": "9fd3f0597ca07ea2764bb9d445ae2da7e1d2cab53b95e137a5f4b0620bbfe24e"
+    },
+    "accepted_eight": {
+      "git_blob": "6ec82ec665b7c3348b56e93975c90f6cc3858a75",
+      "bytes": 74611,
+      "sha256": "635f3cfcc458f7deb1a60dd5bb1b624bcb11d39384cb5097f73c83f8dca694cb"
+    },
+    "held_original_object": {
+      "git_blob": "666bff1c5334f800db64fac3fd365e0210e38404",
+      "bytes": 8158,
+      "sha256": "38fe2927824049bb2bee5e679bbac89ed3056d1b6076a9cb0a4be87242887e81"
+    },
+    "inventory": {
+      "git_blob": "ab2736aaa678b452775cfd769cbf6ff1ae65b567",
+      "bytes": 189285,
+      "sha256": "0b7e1cc2b7cca0a724d80394c9040a7506db38c307d0748b79de11dea1a081fb"
+    },
+    "batch": {
+      "git_blob": "7780b3124b8ae78e60d765d44cd915429c3377e7",
+      "bytes": 301093,
+      "sha256": "c8b0433ac27822c3724d1cf6eb0cfae8518bfff84d586df0cb18c4f1bdda5271"
+    },
+    "cache": {
+      "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+      "bytes": 115921,
+      "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+    }
+  },
+  "current_provider_bindings": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "object": {
+        "bytes": 13922984,
+        "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "56565d7b06b2dcefe605af6047f0139a7272a8fd",
+        "job_id": 163879659750,
+        "run_id": 52932851288
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "56565d7b06b2dcefe605af6047f0139a7272a8fd",
+        "job_id": 163879659750,
+        "run_id": 52932851288
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "source": {
+        "bytes": 7538,
+        "git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "object": {
+        "bytes": 505216,
+        "git_blob": "1c7d1356cdfb7b3c223c9b3fbe54497d235596ae",
+        "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "56565d7b06b2dcefe605af6047f0139a7272a8fd",
+        "job_id": 163879659750,
+        "run_id": 52932851288
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "bytes": 7538,
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+      "source": {
+        "bytes": 7671,
+        "git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+      },
+      "object": {
+        "bytes": 749376,
+        "git_blob": "d0f0c92c2e96705e6774a7e4051640fc63fe3a1b",
+        "sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "56565d7b06b2dcefe605af6047f0139a7272a8fd",
+        "job_id": 163879659750,
+        "run_id": 52932851288
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "bytes": 7671,
+        "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+      "source": {
+        "bytes": 47385,
+        "git_blob": "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "sha256": "5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35"
+      },
+      "object": {
+        "bytes": 2103728,
+        "git_blob": "7b2dc138bda36021346b5bc2236f75ccb672b9f1",
+        "sha256": "1b75111632baaf905d54461ee4eae86c5a74b07abc4dfdbf373452a258ddd6c8"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "56565d7b06b2dcefe605af6047f0139a7272a8fd",
+        "job_id": 163879659750,
+        "run_id": 52932851288
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "git_blob": "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "bytes": 47385,
+        "sha256": "5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "bytes": 2794,
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "object": {
+        "bytes": 107344,
+        "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+        "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "c0bf360d6f944af9b646794a78ab0c9a099430eb",
+        "job_id": 163892575043,
+        "run_id": 52936714817
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "bytes": 8142,
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "c0bf360d6f944af9b646794a78ab0c9a099430eb",
+        "job_id": 163892575043,
+        "run_id": 52936714817
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalForwardImage.FiniteNFA",
+      "source": {
+        "bytes": 7935,
+        "git_blob": "17176b4bdfd78391adb319c1f1188b84f23479ec",
+        "sha256": "fb56c4cdfcc1922b932a388e40c9599301e81ec0194d6cb42a851ba8e3322f3e"
+      },
+      "object": {
+        "bytes": 293552,
+        "git_blob": "f61e716a7151fae22bf64666023254f5606672d4",
+        "sha256": "8aaabdae51473a081f69656a01a738638a6a2925df1572d3d2c9f711f854a17d"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "23cd20bbd3dcdf12aac0819b7d9ea3b81c5451b5",
+        "job_id": 163938975301,
+        "run_id": 52950585732
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "bytes": 7935,
+        "git_blob": "17176b4bdfd78391adb319c1f1188b84f23479ec",
+        "sha256": "fb56c4cdfcc1922b932a388e40c9599301e81ec0194d6cb42a851ba8e3322f3e"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "source": {
+        "bytes": 16068,
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "object": {
+        "bytes": 1707016,
+        "git_blob": "14a29757ad4c914a4e344d8d19abb9880d16544b",
+        "sha256": "9c8c23dd6f2f28b261b1c55a5d6490f37f233c1132483700a9f4a766bcb13b12"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "1b8dd7f25b463b8a494349ea2b124aa01b0043f0",
+        "job_id": 163901777368,
+        "run_id": 52939475273
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "bytes": 16068,
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+      "source": {
+        "bytes": 6323,
+        "git_blob": "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+        "sha256": "2f0b66f70930d2a8550bded0ff38ae0749d03e40d9a296d9ab2cc6d3a581d687"
+      },
+      "object": {
+        "bytes": 415656,
+        "git_blob": "645a320cfdedfe1fd4b727122841439215fbaa7a",
+        "sha256": "a58b2b08e7ba48f2c1a5440ec24a32060e177e64ffb94b0eb1fde539166d798b"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "56565d7b06b2dcefe605af6047f0139a7272a8fd",
+        "job_id": 163879659750,
+        "run_id": 52932851288
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "bytes": 6323,
+        "git_blob": "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+        "sha256": "2f0b66f70930d2a8550bded0ff38ae0749d03e40d9a296d9ab2cc6d3a581d687"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "source": {
+        "bytes": 11120,
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "object": {
+        "bytes": 470864,
+        "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+        "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "90d5ae85278419e111c7b13d47525efda33b7fd3",
+        "job_id": 163915349359,
+        "run_id": 52943525384
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "bytes": 11120,
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalForwardImage.Recognizer",
+      "source": {
+        "bytes": 10559,
+        "git_blob": "fc449d9439d46150ef53831c387c9193625c0b7a",
+        "sha256": "0ae33208fc15a97436d77adedcc785f73903a7434cba92a0be2d41dbcdc0efcd"
+      },
+      "object": {
+        "bytes": 444480,
+        "git_blob": "2def6d446b163c7b7e7bd3e2821e42cde89f759f",
+        "sha256": "44646efd1b8de7604b53fc0333670f63057739d5783a7883488cd17a8d8aa3b5"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "469383b0f992b610a0f76d7190b5e61dc4e46d6b",
+        "job_id": 163970103484,
+        "run_id": 52959955222
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "fc449d9439d46150ef53831c387c9193625c0b7a",
+        "bytes": 10559,
+        "sha256": "0ae33208fc15a97436d77adedcc785f73903a7434cba92a0be2d41dbcdc0efcd"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalForwardImage.Preimage",
+      "source": {
+        "bytes": 7196,
+        "git_blob": "f44e9c0775c0634a118b950d0176562481dadafc",
+        "sha256": "e82f677e391557487f65b3887facd59b97faa1cb105c688c9d53d4f141f9c78a"
+      },
+      "object": {
+        "bytes": 186016,
+        "git_blob": "6ce796dcd81e04164ff4c6b02da78684df0be0d4",
+        "sha256": "924b0327b410c848427ec933196c3b8eb34f0a47624a8461192fbd77f6b660b2"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "3d82f5974a0e60b930378ba087905debaaff0829",
+        "job_id": 164027171460,
+        "run_id": 52977167127
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "f44e9c0775c0634a118b950d0176562481dadafc",
+        "bytes": 7196,
+        "sha256": "e82f677e391557487f65b3887facd59b97faa1cb105c688c9d53d4f141f9c78a"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalForwardImage.PreimageClosure",
+      "source": {
+        "bytes": 3350,
+        "git_blob": "f8bf11275d3edecc048b6ced9b8bdb426d4f33e2",
+        "sha256": "f0d4c03ec1fc682bd34f1166f47685c8225e15e2c89aa597ba689e2b466c5637"
+      },
+      "object": {
+        "bytes": 50928,
+        "git_blob": "3f9f95f3b60a5f1acaac4a44ec8d2fd5a9d55d74",
+        "sha256": "47949feec2d8bf826bae3e136e6b93656d7eaeda4ed20f379499e75b2c875b5e"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "3d82f5974a0e60b930378ba087905debaaff0829",
+        "job_id": 164027171460,
+        "run_id": 52977167127
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "f8bf11275d3edecc048b6ced9b8bdb426d4f33e2",
+        "bytes": 3350,
+        "sha256": "f0d4c03ec1fc682bd34f1166f47685c8225e15e2c89aa597ba689e2b466c5637"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Product",
+      "source": {
+        "bytes": 4062,
+        "git_blob": "06a4f479ece676335a77c18cd945d14af3801a71",
+        "sha256": "6daa199322c63308b1126ebb6681403909932cd7b87cbf279ee8ecb5a1279799"
+      },
+      "object": {
+        "bytes": 163480,
+        "git_blob": "2afe179abe63a91ec0fbe141b5bb1be8179423f5",
+        "sha256": "5edee3a4b492f1ab58554d83f71c297b9837d2b30e18aedc5ed4e5aeaace9f62"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "1b8dd7f25b463b8a494349ea2b124aa01b0043f0",
+        "job_id": 163901777368,
+        "run_id": 52939475273
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "bytes": 4062,
+        "git_blob": "06a4f479ece676335a77c18cd945d14af3801a71",
+        "sha256": "6daa199322c63308b1126ebb6681403909932cd7b87cbf279ee8ecb5a1279799"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "bytes": 10845,
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "object": {
+        "bytes": 403608,
+        "git_blob": "02675f85c11fa55045d2ee569847f5df0f830888",
+        "sha256": "71bc52201f1efb3325734a1a3fce8f112296a04e35c0ad90fb0735551c3c08e2"
+      },
+      "original_run": {
+        "run_id": 52989664476,
+        "job_id": 164068783865,
+        "attempt": 1,
+        "head": "036ded3ca8fa54f2d9a86531f2096f8174026b45"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+      "historical_source": {
+        "git_blob": "62871ce3323ce2194841ef299cbe38bcee139fec",
+        "bytes": 10374,
+        "sha256": "49f40b1eec6d65656c996a2e37a6a0870103e8708c4fb8df8f073ed6ca98fa50"
+      },
+      "source_identity_changed": true
+    },
+    {
+      "module": "P196.OriginalForwardImage.SafePreimage",
+      "source": {
+        "bytes": 5141,
+        "git_blob": "c8cc6d15fc2935252c2db810fe6c247c8ba768b0",
+        "sha256": "36c438757f5939de74cf231bfd4613d3222779d6165d81f548820fad7cf655a7"
+      },
+      "object": {
+        "bytes": 78368,
+        "git_blob": "4b105218285bd548faa2dacdafc84d9ef975a92c",
+        "sha256": "40c8293a0418088748b55156cf03b94fd08f0bdd86166e9007a1dfccbc45572e"
+      },
+      "original_run": {
+        "run_id": 52989664476,
+        "job_id": 164068783865,
+        "attempt": 1,
+        "head": "036ded3ca8fa54f2d9a86531f2096f8174026b45"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+      "historical_source": {
+        "git_blob": "c8cc6d15fc2935252c2db810fe6c247c8ba768b0",
+        "bytes": 5141,
+        "sha256": "36c438757f5939de74cf231bfd4613d3222779d6165d81f548820fad7cf655a7"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CollaredNine",
+      "source": {
+        "bytes": 4240,
+        "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+        "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+      },
+      "object": {
+        "bytes": 1842424,
+        "git_blob": "a1c36e96f37e8ffcf75f0912ae61dd7be75285dc",
+        "sha256": "29f1e804f2c54dea3c327398590c2bb15f4ad83be65e95ab2e459396d3e11cdb"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "23cd20bbd3dcdf12aac0819b7d9ea3b81c5451b5",
+        "job_id": 163938975301,
+        "run_id": 52950585732
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "bytes": 4240,
+        "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+        "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarFamily",
+      "source": {
+        "bytes": 10855,
+        "git_blob": "8244736ee83a78ef0dc27c1e876f0809084cec4a",
+        "sha256": "19bbd20449f309f60322981a6c407c1bed8d1c1c6e29e012abc9c9ae175bc0eb"
+      },
+      "object": {
+        "bytes": 1190136,
+        "git_blob": "2bb722f634ea63d7f58f57f4845d7550729d0112",
+        "sha256": "71cd73e46a4b21d9ef859bfa659f6afe0eacc1b46ce720c5b950c65b4f1eae8c"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "bff5c1d84ff418e104af099a7d8c7ed05429f2c8",
+        "job_id": 163984453130,
+        "run_id": 52964289516
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "8244736ee83a78ef0dc27c1e876f0809084cec4a",
+        "bytes": 10855,
+        "sha256": "19bbd20449f309f60322981a6c407c1bed8d1c1c6e29e012abc9c9ae175bc0eb"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+      "source": {
+        "bytes": 8281,
+        "git_blob": "e19f08a3b6b7f67d931b5fef29e59b6766e04566",
+        "sha256": "8ee433b97dadde6a0fb954f9c6f2ffba198f238028e30fa215c14817cbb1934a"
+      },
+      "object": {
+        "bytes": 535336,
+        "git_blob": "4c69f602a4317b8be869f4945e47ff0c2e13b67d",
+        "sha256": "ad30623837d5d794f60780083dc3e5fe00e831efdc08e60757a3d3aa8e077f22"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "bff5c1d84ff418e104af099a7d8c7ed05429f2c8",
+        "job_id": 163984453130,
+        "run_id": 52964289516
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "e19f08a3b6b7f67d931b5fef29e59b6766e04566",
+        "bytes": 8281,
+        "sha256": "8ee433b97dadde6a0fb954f9c6f2ffba198f238028e30fa215c14817cbb1934a"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Recognizer",
+      "source": {
+        "bytes": 6979,
+        "git_blob": "e7551b8ee3801506389b5279baade0c9cccf248f",
+        "sha256": "cd81db2f3970577aadee62e1f3d21025daa8259262895cf6bda8f12eb1db7ca0"
+      },
+      "object": {
+        "bytes": 556224,
+        "git_blob": "a78785c1471585d9dd25ea3df9324d8d53dc878b",
+        "sha256": "d708e86938d0357b182157afa9c7675459cbe50b2cc94d2ca48bbeb2b282b0e3"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "90d5ae85278419e111c7b13d47525efda33b7fd3",
+        "job_id": 163915349359,
+        "run_id": 52943525384
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "bytes": 6979,
+        "git_blob": "e7551b8ee3801506389b5279baade0c9cccf248f",
+        "sha256": "cd81db2f3970577aadee62e1f3d21025daa8259262895cf6bda8f12eb1db7ca0"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GuardedDFA",
+      "source": {
+        "bytes": 2581,
+        "git_blob": "a963ea68ee7653a9c796f856b8c7fea3cf060521",
+        "sha256": "4bc492952b5e33da26ff53f693d49d0ed3d4e52901edec6841b246dc673f6c44"
+      },
+      "object": {
+        "bytes": 55880,
+        "git_blob": "8a1786d69d8417f0c0bf4de76fb6e5477243231c",
+        "sha256": "f6a39e6d8b5cab001eaefdaff72060cec69f8a4eab3d5f1ca9233e36d9edf863"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "90d5ae85278419e111c7b13d47525efda33b7fd3",
+        "job_id": 163915349359,
+        "run_id": 52943525384
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "bytes": 2581,
+        "git_blob": "a963ea68ee7653a9c796f856b8c7fea3cf060521",
+        "sha256": "4bc492952b5e33da26ff53f693d49d0ed3d4e52901edec6841b246dc673f6c44"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.UniformStock",
+      "source": {
+        "bytes": 4226,
+        "git_blob": "e4cdc79266d9b89f4817fde99ea994bbfa918dd0",
+        "sha256": "965e5777ac65c73f1ba968db2541de5503da1b153fe3c630bd8cf6cb81ee5ea6"
+      },
+      "object": {
+        "bytes": 375632,
+        "git_blob": "13692d8041068382df85de1c4385b3cf569da5eb",
+        "sha256": "0b6c3aed579f4365cedf34634e5e773472b9826778fa7ef59de9bbe739686acb"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "1b8dd7f25b463b8a494349ea2b124aa01b0043f0",
+        "job_id": 163901777368,
+        "run_id": 52939475273
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "bytes": 4226,
+        "git_blob": "e4cdc79266d9b89f4817fde99ea994bbfa918dd0",
+        "sha256": "965e5777ac65c73f1ba968db2541de5503da1b153fe3c630bd8cf6cb81ee5ea6"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.NearFullEntry",
+      "source": {
+        "bytes": 12990,
+        "git_blob": "4fbda512ad62550d3edde10d3279351c1f8f727a",
+        "sha256": "5d3a6a60bc9f86829d74859d8e78a66f228ba5672f0191d526eed7d8887730a0"
+      },
+      "object": {
+        "bytes": 1252808,
+        "git_blob": "4fddb133c71c50ae8b29a189eeed8ab9e70d1eda",
+        "sha256": "cb891a9cd76f191d77bda2d6658b4c6c4600e339e9f0dbbd698b7acea453616b"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "90d5ae85278419e111c7b13d47525efda33b7fd3",
+        "job_id": 163915349359,
+        "run_id": 52943525384
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "bytes": 12990,
+        "git_blob": "4fbda512ad62550d3edde10d3279351c1f8f727a",
+        "sha256": "5d3a6a60bc9f86829d74859d8e78a66f228ba5672f0191d526eed7d8887730a0"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.TwoStepRefinement",
+      "source": {
+        "bytes": 7642,
+        "git_blob": "243d9c12d5ca0911430acbf7ac4dd839c0820e3e",
+        "sha256": "670658cb91b7483a75162cacfc60cf58e03ad5d292cc2219b50c824530a9740d"
+      },
+      "object": {
+        "bytes": 224264,
+        "git_blob": "9cec1945d8ce03b3c9284e3660456c8ea0306e04",
+        "sha256": "23491539ba21a6e247bf69dcb815ec01431d56c2e56dc674023c25866a88dbbe"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "90d5ae85278419e111c7b13d47525efda33b7fd3",
+        "job_id": 163915349359,
+        "run_id": 52943525384
+      },
+      "status": "RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+      "historical_source": {
+        "git_blob": "243d9c12d5ca0911430acbf7ac4dd839c0820e3e",
+        "bytes": 7642,
+        "sha256": "670658cb91b7483a75162cacfc60cf58e03ad5d292cc2219b50c824530a9740d"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.TwoStepNormalForm",
+      "source": {
+        "bytes": 1289,
+        "git_blob": "f82ffde3287d38a9c95c71f4a4800c94059a71f1",
+        "sha256": "82df1a5e2a49f6bb9d963874804333b1f9d756d3eab78381705daba48a51e707"
+      },
+      "object": {
+        "bytes": 26448,
+        "git_blob": "c7c9c279a5bdc7b153e1f9e72328b2fb4be9573d",
+        "sha256": "f881f56bdb26819ba3fe99757768b122a68e5fdb96516f9c766a8f9c3db68cf6"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "469383b0f992b610a0f76d7190b5e61dc4e46d6b",
+        "job_id": 163970103484,
+        "run_id": 52959955222
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "f82ffde3287d38a9c95c71f4a4800c94059a71f1",
+        "bytes": 1289,
+        "sha256": "82df1a5e2a49f6bb9d963874804333b1f9d756d3eab78381705daba48a51e707"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullEntry",
+      "source": {
+        "bytes": 20333,
+        "git_blob": "c6f1d6563a0ce751c5fc8b3ccd5a1e4b81ef24af",
+        "sha256": "bb15768d385b0b7523179fe08145b1049784f4286f0a5a141effe0a1f170515d"
+      },
+      "object": {
+        "bytes": 1482904,
+        "git_blob": "8ee44285cfccca7bc5e21e9a4cd366afc7429188",
+        "sha256": "274252fc3608fae55420f10f415d8a01edb57f95af573217a357d11f93f7c9e3"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "5c7e7c6dbe579cddabf97028b6b7646e489b2db2",
+        "job_id": 163954007275,
+        "run_id": 52955102042
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "bytes": 20333,
+        "git_blob": "c6f1d6563a0ce751c5fc8b3ccd5a1e4b81ef24af",
+        "sha256": "bb15768d385b0b7523179fe08145b1049784f4286f0a5a141effe0a1f170515d"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "source": {
+        "bytes": 5143,
+        "git_blob": "8bba36eedf2b6feb6d9c44ad3dfd98198721e4b9",
+        "sha256": "f26ccf8b04c5d7cf720b05fe52bdc3643abaeaffe38ff182a04685b7ff32dfe7"
+      },
+      "object": {
+        "bytes": 203136,
+        "git_blob": "1d61fe12df595da8204c145ac32e6bcdf67046d8",
+        "sha256": "34ea11e605bb7fe2b92ab0e7ee3250ad1d3c36fe5e7ed32b70ee8e5c75c4bdb8"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "469383b0f992b610a0f76d7190b5e61dc4e46d6b",
+        "job_id": 163970103484,
+        "run_id": 52959955222
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "8bba36eedf2b6feb6d9c44ad3dfd98198721e4b9",
+        "bytes": 5143,
+        "sha256": "f26ccf8b04c5d7cf720b05fe52bdc3643abaeaffe38ff182a04685b7ff32dfe7"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingOddCollar",
+      "source": {
+        "bytes": 4141,
+        "git_blob": "1259304210028df5f106dd0b760a5fbb8543b2cb",
+        "sha256": "4dc19bd7cac058e1eef9060326d63fb116e077aee9b7f2b728d0b514cb5082dd"
+      },
+      "object": {
+        "bytes": 837800,
+        "git_blob": "18f339f261b3ac71d876845c4cf34bf459422ac0",
+        "sha256": "e33ff40d752fe109cb6639f99fbaa16c6b250c9f532834e06de57e7f3beb698f"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "5c7e7c6dbe579cddabf97028b6b7646e489b2db2",
+        "job_id": 163954007275,
+        "run_id": 52955102042
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "1259304210028df5f106dd0b760a5fbb8543b2cb",
+        "bytes": 4141,
+        "sha256": "4dc19bd7cac058e1eef9060326d63fb116e077aee9b7f2b728d0b514cb5082dd"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge",
+      "source": {
+        "bytes": 7314,
+        "git_blob": "fce73ea43171625a669e3fce495a970c000d871c",
+        "sha256": "62b294b5ba30773a75475ccbc453d171643c3546e68b272aa8f4ca36ce4d0576"
+      },
+      "object": {
+        "bytes": 179184,
+        "git_blob": "cd711b1b09ffa751ed4202c49a6d22900b80430b",
+        "sha256": "afdb4b0220d42b0c61a6bafc6ca83bbbfe2763e272b9c41e43c2813e56077254"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "469383b0f992b610a0f76d7190b5e61dc4e46d6b",
+        "job_id": 163970103484,
+        "run_id": 52959955222
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "fce73ea43171625a669e3fce495a970c000d871c",
+        "bytes": 7314,
+        "sha256": "62b294b5ba30773a75475ccbc453d171643c3546e68b272aa8f4ca36ce4d0576"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+      "source": {
+        "bytes": 6063,
+        "git_blob": "9c73cd42aae39fa604e876faa3264f3c09804069",
+        "sha256": "a5c62eea403a251e28eaf300c1aa0efbc6014e1ff08a7d83b0df183d6c624235"
+      },
+      "object": {
+        "bytes": 234128,
+        "git_blob": "562a00f6dd77a5f8957ed01bf9d94263d4275d11",
+        "sha256": "8a4811fd9f408764cb786370fdc7deffd8611a7cd77ed29933d6f8010565ff6b"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "bff5c1d84ff418e104af099a7d8c7ed05429f2c8",
+        "job_id": 163984453130,
+        "run_id": 52964289516
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "9c73cd42aae39fa604e876faa3264f3c09804069",
+        "bytes": 6063,
+        "sha256": "a5c62eea403a251e28eaf300c1aa0efbc6014e1ff08a7d83b0df183d6c624235"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullAllParity",
+      "source": {
+        "bytes": 8385,
+        "git_blob": "7b758be62084109346291acf87bf039d22c9ef7b",
+        "sha256": "bf4acae0ab776db0cbc01f56bbdd59d0b513f9be8f827c00ac220277a42b3df3"
+      },
+      "object": {
+        "bytes": 352832,
+        "git_blob": "8e77e9951655f88d32cda643dab2f9d17b4c02c0",
+        "sha256": "986efc9bd14e4a7d62a4032fe6de1ae07f5fc3109b41112e8360c1322741c941"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "22b2a71228b5c784eba61789a78d9b4929de6de7",
+        "job_id": 164014676142,
+        "run_id": 52973407259
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "7b758be62084109346291acf87bf039d22c9ef7b",
+        "bytes": 8385,
+        "sha256": "bf4acae0ab776db0cbc01f56bbdd59d0b513f9be8f827c00ac220277a42b3df3"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarFamily",
+      "source": {
+        "bytes": 14177,
+        "git_blob": "110efb58aaf91bd7639dcf588de0c4bd171b0fe2",
+        "sha256": "ace0f90a7c99c8b9beb9f464c818413fb7bb3b0c5ca33854caae3ced0b2c01c3"
+      },
+      "object": {
+        "bytes": 1025136,
+        "git_blob": "72b7a1c609cd69ec7d74804fdc5d9fe6e0e5d835",
+        "sha256": "0f0979d1715cdafe617b11d8d99473a24c347d130e1d32c77d7f4ef6fc8bee37"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "22b2a71228b5c784eba61789a78d9b4929de6de7",
+        "job_id": 164014676142,
+        "run_id": 52973407259
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "110efb58aaf91bd7639dcf588de0c4bd171b0fe2",
+        "bytes": 14177,
+        "sha256": "ace0f90a7c99c8b9beb9f464c818413fb7bb3b0c5ca33854caae3ced0b2c01c3"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+      "source": {
+        "bytes": 7310,
+        "git_blob": "dd4bc6363860901721ca19d74cf6c849ffad3971",
+        "sha256": "cafb802b58dbfda830f000060206d26823b79108a998d6fe8ebee394bf7a0c9f"
+      },
+      "object": {
+        "bytes": 386960,
+        "git_blob": "e717ef186f430cf36c4516bd7214226db6f676b9",
+        "sha256": "2984e3084c276dc434838bba91a9ecfffcd0ba4ce9b3d309ebf9fd1666153f68"
+      },
+      "original_run": {
+        "attempt": 1,
+        "head": "22b2a71228b5c784eba61789a78d9b4929de6de7",
+        "job_id": 164014676142,
+        "run_id": 52973407259
+      },
+      "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+      "historical_source": {
+        "git_blob": "dd4bc6363860901721ca19d74cf6c849ffad3971",
+        "bytes": 7310,
+        "sha256": "cafb802b58dbfda830f000060206d26823b79108a998d6fe8ebee394bf7a0c9f"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CanonicalSafeSources",
+      "source": {
+        "bytes": 4881,
+        "git_blob": "20542c9a0ea2da1f28301fa6d892a8639c409fd5",
+        "sha256": "67e261ac3830d79077e9b73c48ad8eef64058ac47281d10a3e4b53cdfc56839b"
+      },
+      "object": {
+        "bytes": 278680,
+        "git_blob": "c3c1bd8f5d7cb6469d42011755ed34cec2c77beb",
+        "sha256": "024024e49f1e7595d892faeb4cee64d8889652369dacdd0367891f0266bc713f"
+      },
+      "original_run": {
+        "run_id": 52989664476,
+        "job_id": 164068783865,
+        "attempt": 1,
+        "head": "036ded3ca8fa54f2d9a86531f2096f8174026b45"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+      "historical_source": {
+        "git_blob": "20542c9a0ea2da1f28301fa6d892a8639c409fd5",
+        "bytes": 4881,
+        "sha256": "67e261ac3830d79077e9b73c48ad8eef64058ac47281d10a3e4b53cdfc56839b"
+      },
+      "source_identity_changed": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant",
+      "source": {
+        "bytes": 6013,
+        "git_blob": "2d734c856717fc0f1f5df9eb5032cd3d4c9bf856",
+        "sha256": "46da77b68e7e60390a27ee7e7cb5346d53e3e3f0857351f4b6c54219609c98dc"
+      },
+      "object": {
+        "bytes": 127240,
+        "git_blob": "eda439248614a5a13639cc9db9c18ac703802b43",
+        "sha256": "5e406432287a135a7627a2d56ee85375d164e0d1c1d346df08c25e8fba233f5c"
+      },
+      "original_run": {
+        "run_id": 52989664476,
+        "job_id": 164068783865,
+        "attempt": 1,
+        "head": "036ded3ca8fa54f2d9a86531f2096f8174026b45"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+      "historical_source": {
+        "git_blob": "2d734c856717fc0f1f5df9eb5032cd3d4c9bf856",
+        "bytes": 6013,
+        "sha256": "46da77b68e7e60390a27ee7e7cb5346d53e3e3f0857351f4b6c54219609c98dc"
+      },
+      "source_identity_changed": false
+    }
+  ],
+  "held_object": {
+    "module": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn",
+    "source": {
+      "bytes": 10888,
+      "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+      "name": "SaturatedCanonicalReturn.lean",
+      "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+    },
+    "object": {
+      "bytes": 147528,
+      "git_blob": "9f04b6e177a1449b512df0d4365f5df54f4f53b5",
+      "sha256": "ffbe9cc9a25646e33880ce72fc59e513152c0fbb29e40270a46e5e0af6a8aeb3"
+    },
+    "status": "ACTUAL_SOURCE_PASS_HELD_FOR_FRESH_IMPORTED_TYPE_REPAIR",
+    "original_run": {
+      "run_id": 52989664476,
+      "job_id": 164068783865,
+      "attempt": 1,
+      "head": "036ded3ca8fa54f2d9a86531f2096f8174026b45"
+    },
+    "artifact": {
+      "id": 18339328319,
+      "bytes": 2227607,
+      "sha256": "d553a7316f545220ee62aaf0c709bf3de0a0c361988eee006614b2a6baf420fd",
+      "name": "p196-root494839-original-guard14-52989664476-1"
+    },
+    "original_members": {
+      "source": "source_5/SOURCE.lean.txt",
+      "object": "source_5/SaturatedCanonicalReturn.olean",
+      "receipt": "source_5/RECEIPT.json",
+      "qualified_receipt": "source_5/QUALIFIED_RECEIPT.json",
+      "consumed": "source_5/SOURCE_CONSUMED.json",
+      "process_started": "source_5/PROCESS_STARTED.json",
+      "stdout": "source_5/STDOUT.txt",
+      "stderr": "source_5/STDERR.txt"
+    },
+    "member_pins": {
+      "source": {
+        "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+        "bytes": 10888,
+        "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+      },
+      "object": {
+        "git_blob": "9f04b6e177a1449b512df0d4365f5df54f4f53b5",
+        "bytes": 147528,
+        "sha256": "ffbe9cc9a25646e33880ce72fc59e513152c0fbb29e40270a46e5e0af6a8aeb3"
+      },
+      "receipt": {
+        "git_blob": "b078933caed77ea3bf56147e151d8378580aa59e",
+        "bytes": 2773,
+        "sha256": "f2ff6d97833258a7f4ab8cd6707f4ed08faafe035933a6390ba17602a0976157"
+      },
+      "qualified_receipt": {
+        "git_blob": "858f4bd1e35699361be79b6adca7f8833a3aa390",
+        "bytes": 4980,
+        "sha256": "a9668715cab34f889429060e2d93ea0dcf9e25214d67dd9c05426be70345f34d"
+      },
+      "consumed": {
+        "git_blob": "355623f8cda20a9f6b61aeb4f51a886b28d54ffd",
+        "bytes": 5877,
+        "sha256": "e8d1f9433420a077c387cf0ff49a5a3c82646f72abce1858ff4ca9f43511c6aa"
+      },
+      "process_started": {
+        "git_blob": "46919de5c2fee2ea14255b665ffe84fb87d94bcf",
+        "bytes": 434,
+        "sha256": "9ec0b94d13b2cbea01478cd55491567a373d2bf66b37de36bf4fdedda99115e1"
+      },
+      "stdout": {
+        "git_blob": "7f009bf1b65c377001f6a1d283811d65104dec74",
+        "bytes": 1074,
+        "sha256": "7abb737260af25c8a56ebdf1a2c645a2ed39100800e5ed9624be21c12978e75a"
+      },
+      "stderr": {
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "source_audits": [
+      {
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ],
+        "declaration": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.accepted_languages_equal_iff_coverage"
+      },
+      {
+        "axioms": [],
+        "declaration": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.uncovered_word_separates"
+      },
+      {
+        "axioms": [],
+        "declaration": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.source_second_image_accepted"
+      },
+      {
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "declaration": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_restart"
+      },
+      {
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "declaration": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_forward_chain"
+      },
+      {
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "declaration": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_return_source"
+      },
+      {
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "declaration": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.same_canonical_return_closed"
+      },
+      {
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "declaration": "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.original_self_saturated_returns"
+      }
+    ],
+    "public_types": {
+      "source": {
+        "bytes": 6845,
+        "git_blob": "8dba69002b7aaeb2eb6fe1e32213c59841e32606",
+        "name": "SaturatedCanonicalReturnTypes.lean",
+        "sha256": "de56e026991b58c3ef9f8b66b2a1624fa825bfa9c139999de31952a02cf7444f"
+      },
+      "status": "REJECTED",
+      "count": 10,
+      "audits": [],
+      "original_members": [
+        {
+          "path": "source_5_public_types/AUDIT.lean.txt",
+          "pin": {
+            "git_blob": "8dba69002b7aaeb2eb6fe1e32213c59841e32606",
+            "bytes": 6845,
+            "sha256": "de56e026991b58c3ef9f8b66b2a1624fa825bfa9c139999de31952a02cf7444f"
+          }
+        },
+        {
+          "path": "source_5_public_types/AUDIT_ENTRY.json",
+          "pin": {
+            "git_blob": "6ddd3e618cedac684e099aa4940105550e758be3",
+            "bytes": 884,
+            "sha256": "48458815d3727b0ee7180bcc2b934798e86e51cc3b5782a981b02f24e8ddeb1b"
+          }
+        },
+        {
+          "path": "source_5_public_types/RECEIPT.json",
+          "pin": {
+            "git_blob": "96cc180cba03a5d63e261ef5c7e47d796ab40bbc",
+            "bytes": 1346,
+            "sha256": "96c80b3aa090441f8b3d906661366a553173cb24eaf56b64ecb31d8cd009b3b7"
+          }
+        },
+        {
+          "path": "source_5_public_types/STDERR.txt",
+          "pin": {
+            "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "path": "source_5_public_types/STDOUT.txt",
+          "pin": {
+            "git_blob": "b062c770b08c338499a6a8485a1b703953dfd79a",
+            "bytes": 8778,
+            "sha256": "43f9cdfa8f4c72fa07ec092bec152f1001f3a704d92e5dcddf6d137b76393cab"
+          }
+        }
+      ]
+    },
+    "source_compiler_invocations": 1,
+    "provider_compiler_invocations": 0
+  },
+  "historical_authority": {
+    "name": "CURRENT_AUTHORITY.json",
+    "git_blob": "b07117ca332dc249377d29c2b88c3b1cf9640ce7",
+    "bytes": 22576,
+    "sha256": "083369c4ec7732c4c0677c2ba658c21c9259490b82d0c4d75b17a51c57cf06cc"
+  },
+  "historical_qualified_provider_catalogue": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "object": {
+        "bytes": 13922984,
+        "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "source": {
+        "git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "bytes": 7538,
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "object": {
+        "bytes": 505216,
+        "git_blob": "1c7d1356cdfb7b3c223c9b3fbe54497d235596ae",
+        "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+      "source": {
+        "git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "bytes": 7671,
+        "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+      },
+      "object": {
+        "bytes": 749376,
+        "git_blob": "d0f0c92c2e96705e6774a7e4051640fc63fe3a1b",
+        "sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+      "source": {
+        "git_blob": "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "bytes": 47385,
+        "sha256": "5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35"
+      },
+      "object": {
+        "bytes": 2103728,
+        "git_blob": "7b2dc138bda36021346b5bc2236f75ccb672b9f1",
+        "sha256": "1b75111632baaf905d54461ee4eae86c5a74b07abc4dfdbf373452a258ddd6c8"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "object": {
+        "bytes": 107344,
+        "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+        "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalForwardImage.FiniteNFA",
+      "source": {
+        "bytes": 7935,
+        "git_blob": "17176b4bdfd78391adb319c1f1188b84f23479ec",
+        "sha256": "fb56c4cdfcc1922b932a388e40c9599301e81ec0194d6cb42a851ba8e3322f3e"
+      },
+      "object": {
+        "bytes": 293552,
+        "git_blob": "f61e716a7151fae22bf64666023254f5606672d4",
+        "sha256": "8aaabdae51473a081f69656a01a738638a6a2925df1572d3d2c9f711f854a17d"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "source": {
+        "bytes": 16068,
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "object": {
+        "bytes": 1707016,
+        "git_blob": "14a29757ad4c914a4e344d8d19abb9880d16544b",
+        "sha256": "9c8c23dd6f2f28b261b1c55a5d6490f37f233c1132483700a9f4a766bcb13b12"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+      "source": {
+        "bytes": 6323,
+        "git_blob": "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+        "sha256": "2f0b66f70930d2a8550bded0ff38ae0749d03e40d9a296d9ab2cc6d3a581d687"
+      },
+      "object": {
+        "bytes": 415656,
+        "git_blob": "645a320cfdedfe1fd4b727122841439215fbaa7a",
+        "sha256": "a58b2b08e7ba48f2c1a5440ec24a32060e177e64ffb94b0eb1fde539166d798b"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "source": {
+        "bytes": 11120,
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "object": {
+        "bytes": 470864,
+        "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+        "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalForwardImage.Recognizer",
+      "source": {
+        "git_blob": "fc449d9439d46150ef53831c387c9193625c0b7a",
+        "bytes": 10559,
+        "sha256": "0ae33208fc15a97436d77adedcc785f73903a7434cba92a0be2d41dbcdc0efcd"
+      },
+      "object": {
+        "bytes": 444480,
+        "git_blob": "2def6d446b163c7b7e7bd3e2821e42cde89f759f",
+        "sha256": "44646efd1b8de7604b53fc0333670f63057739d5783a7883488cd17a8d8aa3b5"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalForwardImage.Preimage",
+      "source": {
+        "git_blob": "f44e9c0775c0634a118b950d0176562481dadafc",
+        "bytes": 7196,
+        "sha256": "e82f677e391557487f65b3887facd59b97faa1cb105c688c9d53d4f141f9c78a"
+      },
+      "object": {
+        "bytes": 186016,
+        "git_blob": "6ce796dcd81e04164ff4c6b02da78684df0be0d4",
+        "sha256": "924b0327b410c848427ec933196c3b8eb34f0a47624a8461192fbd77f6b660b2"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalForwardImage.PreimageClosure",
+      "source": {
+        "git_blob": "f8bf11275d3edecc048b6ced9b8bdb426d4f33e2",
+        "bytes": 3350,
+        "sha256": "f0d4c03ec1fc682bd34f1166f47685c8225e15e2c89aa597ba689e2b466c5637"
+      },
+      "object": {
+        "bytes": 50928,
+        "git_blob": "3f9f95f3b60a5f1acaac4a44ec8d2fd5a9d55d74",
+        "sha256": "47949feec2d8bf826bae3e136e6b93656d7eaeda4ed20f379499e75b2c875b5e"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Product",
+      "source": {
+        "bytes": 4062,
+        "git_blob": "06a4f479ece676335a77c18cd945d14af3801a71",
+        "sha256": "6daa199322c63308b1126ebb6681403909932cd7b87cbf279ee8ecb5a1279799"
+      },
+      "object": {
+        "bytes": 163480,
+        "git_blob": "2afe179abe63a91ec0fbe141b5bb1be8179423f5",
+        "sha256": "5edee3a4b492f1ab58554d83f71c297b9837d2b30e18aedc5ed4e5aeaace9f62"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CollaredNine",
+      "source": {
+        "bytes": 4240,
+        "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+        "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+      },
+      "object": {
+        "bytes": 1842424,
+        "git_blob": "a1c36e96f37e8ffcf75f0912ae61dd7be75285dc",
+        "sha256": "29f1e804f2c54dea3c327398590c2bb15f4ad83be65e95ab2e459396d3e11cdb"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarFamily",
+      "source": {
+        "git_blob": "8244736ee83a78ef0dc27c1e876f0809084cec4a",
+        "bytes": 10855,
+        "sha256": "19bbd20449f309f60322981a6c407c1bed8d1c1c6e29e012abc9c9ae175bc0eb"
+      },
+      "object": {
+        "bytes": 1190136,
+        "git_blob": "2bb722f634ea63d7f58f57f4845d7550729d0112",
+        "sha256": "71cd73e46a4b21d9ef859bfa659f6afe0eacc1b46ce720c5b950c65b4f1eae8c"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+      "source": {
+        "git_blob": "e19f08a3b6b7f67d931b5fef29e59b6766e04566",
+        "bytes": 8281,
+        "sha256": "8ee433b97dadde6a0fb954f9c6f2ffba198f238028e30fa215c14817cbb1934a"
+      },
+      "object": {
+        "bytes": 535336,
+        "git_blob": "4c69f602a4317b8be869f4945e47ff0c2e13b67d",
+        "sha256": "ad30623837d5d794f60780083dc3e5fe00e831efdc08e60757a3d3aa8e077f22"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Recognizer",
+      "source": {
+        "bytes": 6979,
+        "git_blob": "e7551b8ee3801506389b5279baade0c9cccf248f",
+        "sha256": "cd81db2f3970577aadee62e1f3d21025daa8259262895cf6bda8f12eb1db7ca0"
+      },
+      "object": {
+        "bytes": 556224,
+        "git_blob": "a78785c1471585d9dd25ea3df9324d8d53dc878b",
+        "sha256": "d708e86938d0357b182157afa9c7675459cbe50b2cc94d2ca48bbeb2b282b0e3"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GuardedDFA",
+      "source": {
+        "bytes": 2581,
+        "git_blob": "a963ea68ee7653a9c796f856b8c7fea3cf060521",
+        "sha256": "4bc492952b5e33da26ff53f693d49d0ed3d4e52901edec6841b246dc673f6c44"
+      },
+      "object": {
+        "bytes": 55880,
+        "git_blob": "8a1786d69d8417f0c0bf4de76fb6e5477243231c",
+        "sha256": "f6a39e6d8b5cab001eaefdaff72060cec69f8a4eab3d5f1ca9233e36d9edf863"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.UniformStock",
+      "source": {
+        "bytes": 4226,
+        "git_blob": "e4cdc79266d9b89f4817fde99ea994bbfa918dd0",
+        "sha256": "965e5777ac65c73f1ba968db2541de5503da1b153fe3c630bd8cf6cb81ee5ea6"
+      },
+      "object": {
+        "bytes": 375632,
+        "git_blob": "13692d8041068382df85de1c4385b3cf569da5eb",
+        "sha256": "0b6c3aed579f4365cedf34634e5e773472b9826778fa7ef59de9bbe739686acb"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.NearFullEntry",
+      "source": {
+        "bytes": 12990,
+        "git_blob": "4fbda512ad62550d3edde10d3279351c1f8f727a",
+        "sha256": "5d3a6a60bc9f86829d74859d8e78a66f228ba5672f0191d526eed7d8887730a0"
+      },
+      "object": {
+        "bytes": 1252808,
+        "git_blob": "4fddb133c71c50ae8b29a189eeed8ab9e70d1eda",
+        "sha256": "cb891a9cd76f191d77bda2d6658b4c6c4600e339e9f0dbbd698b7acea453616b"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.TwoStepRefinement",
+      "source": {
+        "git_blob": "243d9c12d5ca0911430acbf7ac4dd839c0820e3e",
+        "bytes": 7642,
+        "sha256": "670658cb91b7483a75162cacfc60cf58e03ad5d292cc2219b50c824530a9740d"
+      },
+      "object": {
+        "bytes": 224264,
+        "git_blob": "9cec1945d8ce03b3c9284e3660456c8ea0306e04",
+        "sha256": "23491539ba21a6e247bf69dcb815ec01431d56c2e56dc674023c25866a88dbbe"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.TwoStepNormalForm",
+      "source": {
+        "git_blob": "f82ffde3287d38a9c95c71f4a4800c94059a71f1",
+        "bytes": 1289,
+        "sha256": "82df1a5e2a49f6bb9d963874804333b1f9d756d3eab78381705daba48a51e707"
+      },
+      "object": {
+        "bytes": 26448,
+        "git_blob": "c7c9c279a5bdc7b153e1f9e72328b2fb4be9573d",
+        "sha256": "f881f56bdb26819ba3fe99757768b122a68e5fdb96516f9c766a8f9c3db68cf6"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullEntry",
+      "source": {
+        "bytes": 20333,
+        "git_blob": "c6f1d6563a0ce751c5fc8b3ccd5a1e4b81ef24af",
+        "sha256": "bb15768d385b0b7523179fe08145b1049784f4286f0a5a141effe0a1f170515d"
+      },
+      "object": {
+        "bytes": 1482904,
+        "git_blob": "8ee44285cfccca7bc5e21e9a4cd366afc7429188",
+        "sha256": "274252fc3608fae55420f10f415d8a01edb57f95af573217a357d11f93f7c9e3"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "source": {
+        "git_blob": "8bba36eedf2b6feb6d9c44ad3dfd98198721e4b9",
+        "bytes": 5143,
+        "sha256": "f26ccf8b04c5d7cf720b05fe52bdc3643abaeaffe38ff182a04685b7ff32dfe7"
+      },
+      "object": {
+        "bytes": 203136,
+        "git_blob": "1d61fe12df595da8204c145ac32e6bcdf67046d8",
+        "sha256": "34ea11e605bb7fe2b92ab0e7ee3250ad1d3c36fe5e7ed32b70ee8e5c75c4bdb8"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingOddCollar",
+      "source": {
+        "git_blob": "1259304210028df5f106dd0b760a5fbb8543b2cb",
+        "bytes": 4141,
+        "sha256": "4dc19bd7cac058e1eef9060326d63fb116e077aee9b7f2b728d0b514cb5082dd"
+      },
+      "object": {
+        "bytes": 837800,
+        "git_blob": "18f339f261b3ac71d876845c4cf34bf459422ac0",
+        "sha256": "e33ff40d752fe109cb6639f99fbaa16c6b250c9f532834e06de57e7f3beb698f"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge",
+      "source": {
+        "git_blob": "fce73ea43171625a669e3fce495a970c000d871c",
+        "bytes": 7314,
+        "sha256": "62b294b5ba30773a75475ccbc453d171643c3546e68b272aa8f4ca36ce4d0576"
+      },
+      "object": {
+        "bytes": 179184,
+        "git_blob": "cd711b1b09ffa751ed4202c49a6d22900b80430b",
+        "sha256": "afdb4b0220d42b0c61a6bafc6ca83bbbfe2763e272b9c41e43c2813e56077254"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+      "source": {
+        "git_blob": "9c73cd42aae39fa604e876faa3264f3c09804069",
+        "bytes": 6063,
+        "sha256": "a5c62eea403a251e28eaf300c1aa0efbc6014e1ff08a7d83b0df183d6c624235"
+      },
+      "object": {
+        "bytes": 234128,
+        "git_blob": "562a00f6dd77a5f8957ed01bf9d94263d4275d11",
+        "sha256": "8a4811fd9f408764cb786370fdc7deffd8611a7cd77ed29933d6f8010565ff6b"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullAllParity",
+      "source": {
+        "git_blob": "7b758be62084109346291acf87bf039d22c9ef7b",
+        "bytes": 8385,
+        "sha256": "bf4acae0ab776db0cbc01f56bbdd59d0b513f9be8f827c00ac220277a42b3df3"
+      },
+      "object": {
+        "bytes": 352832,
+        "git_blob": "8e77e9951655f88d32cda643dab2f9d17b4c02c0",
+        "sha256": "986efc9bd14e4a7d62a4032fe6de1ae07f5fc3109b41112e8360c1322741c941"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarFamily",
+      "source": {
+        "git_blob": "110efb58aaf91bd7639dcf588de0c4bd171b0fe2",
+        "bytes": 14177,
+        "sha256": "ace0f90a7c99c8b9beb9f464c818413fb7bb3b0c5ca33854caae3ced0b2c01c3"
+      },
+      "object": {
+        "bytes": 1025136,
+        "git_blob": "72b7a1c609cd69ec7d74804fdc5d9fe6e0e5d835",
+        "sha256": "0f0979d1715cdafe617b11d8d99473a24c347d130e1d32c77d7f4ef6fc8bee37"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+      "source": {
+        "git_blob": "dd4bc6363860901721ca19d74cf6c849ffad3971",
+        "bytes": 7310,
+        "sha256": "cafb802b58dbfda830f000060206d26823b79108a998d6fe8ebee394bf7a0c9f"
+      },
+      "object": {
+        "bytes": 386960,
+        "git_blob": "e717ef186f430cf36c4516bd7214226db6f676b9",
+        "sha256": "2984e3084c276dc434838bba91a9ecfffcd0ba4ce9b3d309ebf9fd1666153f68"
+      },
+      "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER"
+    }
+  ],
+  "measured_repair": {
+    "original_error": "PublicTypeAudit.lean:56:17: error: unexpected token ':='; expected term",
+    "error_count": 1,
+    "operation": {
+      "before_start_utf16": 2382,
+      "after_start_utf16": 2382,
+      "before": "  let z := canonicalPredecessor (columns w) (width w) m\n",
+      "after": "  let z := canonicalPredecessor (columns w) (width w) m;\n",
+      "reason": "Explicit let-body separator at the only measured driver parse failure. Complete ten public types and all source theorem headers remain unchanged."
+    },
+    "added_utf8_bytes": 1,
+    "whole_inverse": {
+      "name": "DRIVER_WHOLE_INVERSE.json",
+      "git_blob": "0d7906fbeea191a4ea6003fec5cb4fa0ac0cd5ec",
+      "bytes": 15797,
+      "sha256": "ebd012043f3460dc5bed5095183f05f0198fb37847555ce571c78c50fa1f9ac5"
+    },
+    "all_source_bytes_unchanged": true,
+    "complete_types_were_already_present": true,
+    "other_nine_examples_literal": true,
+    "all_eight_audit_commands_literal": true
+  },
+  "audit_only_protocol": {
+    "restore_exact_original_object": {
+      "bytes": 147528,
+      "git_blob": "9f04b6e177a1449b512df0d4365f5df54f4f53b5",
+      "sha256": "ffbe9cc9a25646e33880ce72fc59e513152c0fbb29e40270a46e5e0af6a8aeb3"
+    },
+    "proof_source": {
+      "git_blob": "605f5a0550e698eeb8367b0f5dfa1d92df4f56d4",
+      "bytes": 10888,
+      "sha256": "c1c2250c9cb8cdb6711fa285099aa4d1c6b7e9285b07b3688de842ad1a092052"
+    },
+    "fresh_driver": {
+      "name": "SaturatedCanonicalReturnTypes.lean",
+      "git_blob": "f683a1c4c7a2d3027cd73938a3bdb4b3db093c87",
+      "bytes": 6846,
+      "sha256": "671a5709c931b272cb5008172937fd6264cfc249e1570ead8300a8f259d177d9"
+    },
+    "required_public_types": 10,
+    "required_ordered_audits": [
+      "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.accepted_languages_equal_iff_coverage",
+      "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.uncovered_word_separates",
+      "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.source_second_image_accepted",
+      "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_restart",
+      "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_forward_chain",
+      "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.canonical_return_source",
+      "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.same_canonical_return_closed",
+      "P196.OriginalArithmeticGuard.SaturatedCanonicalReturn.original_self_saturated_returns"
+    ],
+    "admit_only_after_fresh_type_audit_pass": true,
+    "currently_usable": false,
+    "original_proof_recompilations": 0,
+    "accepted_provider_recompilations": 0,
+    "limits": {
+      "address_space_bytes": 6442450944,
+      "jobs": 1,
+      "timeout_seconds": 1200
+    },
+    "separate_official_object_checker": false
+  },
+  "checker": {
+    "name": "CHECKER.js",
+    "git_blob": "365a2d0911cccd18740acf6d8a78b1ef94dbd285",
+    "bytes": 12355,
+    "sha256": "0170100d145e99d8c2ae252072c100d76e8e65b12d4c0fad17ac96e1d17f3559"
+  },
+  "checks": {
+    "name": "CHECKS.json",
+    "git_blob": "a10a124d7cb127108db265080a8993af5b3a725d",
+    "bytes": 48252,
+    "sha256": "8a0e4adb6b039c9c92cf99d5e237da26a06d0b6e8254dc6bac5ce5756d17cbb8"
+  },
+  "inputs": {
+    "name": "INPUTS.json",
+    "git_blob": "9e3cb9501150bdc5a48b3bf9ea6985eef52d9708",
+    "bytes": 5175,
+    "sha256": "38ba3362641ddbdb633a6fd996a0e9de77ed30f054c7a54ba3e3955da26addf4"
+  },
+  "counts": {
+    "proof_sources": 1,
+    "proof_source_bytes": 10888,
+    "complete_public_types": 10,
+    "source_audits": 8,
+    "driver_audits": 8,
+    "old_driver_bytes": 6845,
+    "fresh_driver_bytes": 6846,
+    "direct_contracts": 25,
+    "whole_modules": 37,
+    "admitted_dependency_modules": 36,
+    "held_own_objects": 1,
+    "current_accepted_pool": 53,
+    "author_comparisons": 446,
+    "author_findings": 0
+  },
+  "scope": {
+    "original_closed_safe_seed": true,
+    "fixed_C_and_P": true,
+    "supplied_exact_paths_only": true,
+    "later_shape_required": true,
+    "coverage_equivalence_not_coverage_proof": true,
+    "no_DFA_record_equality": true,
+    "no_numeric_only_bridge": true,
+    "no_new_search": true,
+    "no_cofinal_entry_claim": true,
+    "no_all_N_contradiction": true
+  },
+  "author_actions": {
+    "driver_execution": 0,
+    "proof_execution": 0,
+    "provider_execution": 0,
+    "controller_execution": 0,
+    "original_endpoint_acquisitions": 0,
+    "binary_object_acquisitions": 0,
+    "reference_mutations": 0
+  }
+}

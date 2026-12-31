@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581DHeadTenBPhaseTwentyEightFifteen
+
+#print axioms UniformCapLeftTailDynamics.B581DHeadTenBPhaseTwentyEightFifteen.phase24_lower_nine_zero_ports_impossible
+
+#print axioms UniformCapLeftTailDynamics.B581DHeadTenBPhaseTwentyEightFifteen.phase24_phase28_b_fifteen

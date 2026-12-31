@@ -1,0 +1,15 @@
+> **English reading copy.** Complete reading of frozen source `research/boundaries/uniform-caps/left-tail/positive-twenty-original-checks/reports/first-original-checks-report--5e88c196bec6.md`; original Git blob `5e88c196bec67319937b1d1c8183118d2ef1da1c`. Original hypotheses, historical statuses, commands and attribution are retained; this copy adds no verification claim.
+
+# Original run 52987987367 evidence
+
+This packet preserves the original attempt 1 on activation `c245553e33eff65f8ca84ce637f7edc8b1fa3b64`, job `164063161313`. Root fetched the original job log once; this observer read its immutable Git blob. No second job-log acquisition, artifact payload download, source invocation, provider replay, or ref action occurred during collection.
+
+Two selected modules passed compile, the official checker on the same emitted object, and independent imported audits. Their exact accepted source hashes are `fe56594243e8da4d78bed368abf4e62a2c21c65b` and `819d42ea27ccca785917dab9d58b7ce9973a7a41`. Each supplies one accepted public audit. Source `332ee5edce5b6a054738fc04c453872647254d3a` failed compilation at three `omega` goals on line31; no object, checker, or imported audit is claimed. Its `sorryAx` text is preserved as rejected diagnostic output. All three sources remain consumed, with successful objects eligible only for copying.
+
+The strict decoder recovered 67 complete frames, 385539 decoded bytes, and no missing or omitted frame. Every native process stream is retained exactly. The transport records distinguish public uploader text from its previously redacted private original; a frame's exact flag does not undo that earlier redaction.
+
+`observer/RECONCILIATION_CHECKS.json` records 103 independently executed data checks. `observer/FRAME_INDEX.json` binds every frame to its log location, descriptor, ending record, chunks, and decoded identity. `original/INPUT_CUSTODY.json` binds the reviewed controls, exact Root source reservations, same-run metadata, runtime, and 209 copied providers. The source-entry record's zero counter is the pre-Popen intent snapshot; every final target receipt records one actual source invocation.
+
+The two `observer/TARGET00*_ORIGINAL_OBJECT_ROUTE.json` files identify the original compile artifacts, exact outer/package hashes, and all five source/object/receipt/stream members. Binary object bytes were not reacquired or placed into Git by this observer. Their Git hashes are identities, not a claim that those binary blobs are Git-published. A future authorized copy must verify the complete original archive and every member, preserve the runtime/provider bindings, and never recompile the accepted source.
+
+The workflow concludes failure because one source was rejected. The other two original mathematical results remain fully preserved. There were 9 controller artifacts plus the workflow fallback, 65 REST reads, and zero runner repository mutations. Twelve expected 404 observations occurred only while awaiting the exact Root binding files, before any selected-source process. No new 401/403/429 observation occurred; the earlier run's unresolved 403 cause remains unchanged.

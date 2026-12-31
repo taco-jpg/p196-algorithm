@@ -1,0 +1,370 @@
+{
+  "schema": "P196_NINE_RETURN_OBSTRUCTION_SOURCE_WORK_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction",
+  "source": {
+    "name": "GrowingCollarNineReturnObstruction.lean",
+    "git_blob": "3b197c06c15180a639c4f78ea08ed91175e81949",
+    "bytes": 6765,
+    "sha256": "11d13d361c38344c1856bce31188ff12875263fbaf4499d53d67571cb82fe066"
+  },
+  "source_text": "import P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate\n\n/-!\nA necessary stock balance for an exact return to the a9 seventh cap.\nThe established three-edge positive path increases full original width by one.\nEvery later original step preserves or increases that width. Consequently a\nreturn to the identical seventh-cap family must replenish stock: starting at\nseventhWord (n+1), a later seventhWord m requires n+2 <= m.\n\nThis source does not supply that return, an actual-orbit entry, cofinal coverage,\nor a global DFA contradiction. The empty-stock exit is treated separately.\nNo numerical history is extended or evaluated by this source packet.\n-/\nnamespace P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\nopen P196.OriginalArithmeticGuard.GrowingCollarNineContinuation\nopen P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Literal list length, independent of numerical value or admissibility. -/\nprivate theorem folded_width (L : Nat) (q : Nat → Nat) :\n    width (foldPrefix L q) = L := by\n  by_cases he : L % 2 = 0\n  · simp only [width, fullCoefficients, foldPrefix, inputCenter, he, ite_true,\n      Option.toList_none, List.length_append, List.length_reverse,\n      List.length_ofFn, List.length_nil]\n    omega\n  · simp only [width, fullCoefficients, foldPrefix, inputCenter, he, ite_false,\n      Option.toList_some, List.length_append, List.length_reverse,\n      List.length_ofFn, List.length_cons, List.length_nil]\n    omega\n\nprivate theorem step_width (w : Agent107.FoldedTransducer.Word) :\n    width w ≤ width (stepWord w) := by\n  unfold stepWord\n  rw [folded_width]\n  unfold nextWidth\n  split <;> omega\n\n/-- Only the supplied literal original transitions are used. -/\nprivate theorem chain_width (w : Agent107.FoldedTransducer.Word) (ws : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain w ws = true) :\n    ∀ v ∈ w :: ws, width w ≤ width v := by\n  induction ws generalizing w with\n  | nil =>\n      intro v hv\n      have he : v = w := by\n        simpa only [List.mem_singleton] using hv\n      subst v\n      exact Nat.le_refl _\n  | cons u us ih =>\n      simp only [checkForwardChain, Bool.and_eq_true] at hpath\n      have he : stepWord w = u := of_decide_eq_true hpath.1.2\n      have hwu : width w ≤ width u := by\n        rw [← he]\n        exact step_width w\n      intro v hv\n      rcases List.mem_cons.mp hv with hv | hv\n      · subst v\n        exact Nat.le_refl _\n      · exact Nat.le_trans hwu (ih u hpath.2 v hv)\n\nprivate theorem seventh_width (n : Nat) :\n    width (seventhWord n) = 2 * n + 14 := by\n  simp [width, fullCoefficients, seventhWord, stockWord] <;> omega\n\nprivate theorem tenth_width (n : Nat) :\n    width (tenthWord n) = 2 * n + 17 := by\n  simp [width, fullCoefficients, tenthWord, stockWord] <;> omega\n\nprivate theorem tenth_zero_width :\n    width tenthZero = 15 := by\n  decide\n\n/-- The first three edges consumed one cell, but an exact old-cap return\nmust have at least one more cell than the original pre-edge stock. -/\ntheorem positive_return_reserve (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true) :\n    n + 2 ≤ m := by\n  have hw := chain_width (tenthWord n) (tail ++ [seventhWord m])\n    hpath (seventhWord m) (by simp)\n  rw [tenth_width, seventh_width] at hw\n  omega\n\n/-- Returning from the distinct empty-stock exit also requires new stock. -/\ntheorem zero_return_reserve (m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain tenthZero\n      (tail ++ [seventhWord m]) = true) :\n    1 ≤ m := by\n  have hw := chain_width tenthZero (tail ++ [seventhWord m])\n    hpath (seventhWord m) (by simp)\n  rw [tenth_zero_width, seventh_width] at hw\n  omega\n\n/-- The continuation from the odd-width tenth word to an even-width seventh\ncap has a positive odd width gain, with its exact stock accounting retained. -/\ntheorem positive_return_width_balance (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true) :\n    width (seventhWord m) - width (tenthWord n) =\n      2 * (m - (n + 2)) + 1 := by\n  have hm := positive_return_reserve n m tail hpath\n  rw [seventh_width, tenth_width]\n  omega\n\n/-- A cap-cycle rule that retains or decreases the original stock cannot\nbe a literal original continuation after the established three-edge path. -/\ntheorem no_consuming_return (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hm : m ≤ n + 1) :\n    checkForwardChain (tenthWord n) (tail ++ [seventhWord m]) ≠ true := by\n  intro hpath\n  have hr := positive_return_reserve n m tail hpath\n  omega\n\ntheorem no_zero_stock_return (tail : List Agent107.FoldedTransducer.Word) :\n    checkForwardChain tenthZero (tail ++ [seventhWord 0]) ≠ true := by\n  intro hpath\n  have hr := zero_return_reserve 0 tail hpath\n  omega\n\n/-- The starting word is the SAME exact original three-step image,\nnot an independently chosen canonical replacement. -/\ntheorem same_history_return_reserve (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain\n      (stepWord (stepWord (stepWord (seventhWord (n + 1)))))\n      (tail ++ [seventhWord m]) = true) :\n    n + 2 ≤ m := by\n  rw [three_edge_positive] at hpath\n  exact positive_return_reserve n m tail hpath\n\n/-- A supplied return remains in the SAME Closed language and satisfies\nthe necessary stock reserve. No existence of that return is asserted. -/\ntheorem accepted_return_reserve {N : Nat} (M : Agent107.FoldedDFA.DFA N)\n    (hc : Closed M) (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (ha : M.accepts (seventhWord (n + 1)))\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true) :\n    M.accepts (seventhWord m) ∧ n + 2 ≤ m := by\n  have hten := three_edge_accepted M hc n ha\n  have hreturn := forwardChain_accepted M hc (tenthWord n)\n    (tail ++ [seventhWord m]) hpath hten (seventhWord m) (by simp)\n  exact ⟨hreturn, positive_return_reserve n m tail hpath⟩\n\n#print axioms positive_return_reserve\n#print axioms zero_return_reserve\n#print axioms positive_return_width_balance\n#print axioms no_consuming_return\n#print axioms no_zero_stock_return\n#print axioms same_history_return_reserve\n#print axioms accepted_return_reserve\n\nend P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction\n",
+  "driver": {
+    "name": "GrowingCollarNineReturnObstructionTypes.lean",
+    "git_blob": "97d8ce6223eba615e62d773dfe23f21bb36aa164",
+    "bytes": 3306,
+    "sha256": "2a2897fe6748fa3999eacfaa69686d88b4dac03611c9a3bf35f9c6d3c3f9008b"
+  },
+  "driver_text": "import P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\nopen P196.OriginalArithmeticGuard.GrowingCollarNineContinuation\nopen P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nnoncomputable section\n\nexample : ∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true),\n  n + 2 ≤ m :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.positive_return_reserve\n\nexample : ∀ (m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain tenthZero\n      (tail ++ [seventhWord m]) = true),\n  1 ≤ m :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.zero_return_reserve\n\nexample : ∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true),\n  width (seventhWord m) - width (tenthWord n) =\n      2 * (m - (n + 2)) + 1 :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.positive_return_width_balance\n\nexample : ∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hm : m ≤ n + 1),\n  checkForwardChain (tenthWord n) (tail ++ [seventhWord m]) ≠ true :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.no_consuming_return\n\nexample : ∀ (tail : List Agent107.FoldedTransducer.Word),\n  checkForwardChain tenthZero (tail ++ [seventhWord 0]) ≠ true :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.no_zero_stock_return\n\nexample : ∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain\n      (stepWord (stepWord (stepWord (seventhWord (n + 1)))))\n      (tail ++ [seventhWord m]) = true),\n  n + 2 ≤ m :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.same_history_return_reserve\n\nexample : ∀ {N : Nat} (M : Agent107.FoldedDFA.DFA N)\n    (hc : Closed M) (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (ha : M.accepts (seventhWord (n + 1)))\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true),\n  M.accepts (seventhWord m) ∧ n + 2 ≤ m :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.accepted_return_reserve\n\nend\n\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.positive_return_reserve\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.zero_return_reserve\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.positive_return_width_balance\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.no_consuming_return\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.no_zero_stock_return\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.same_history_return_reserve\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.accepted_return_reserve\n",
+  "own_declarations": [
+    {
+      "name": "folded_width",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.folded_width",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 1272,
+      "end_utf16": 1804,
+      "header": "private theorem folded_width (L : Nat) (q : Nat → Nat) :\n    width (foldPrefix L q) = L",
+      "binders": "(L : Nat) (q : Nat → Nat)",
+      "result_type": "width (foldPrefix L q) = L",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat),\n  width (foldPrefix L q) = L",
+      "whole_declaration": "private theorem folded_width (L : Nat) (q : Nat → Nat) :\n    width (foldPrefix L q) = L := by\n  by_cases he : L % 2 = 0\n  · simp only [width, fullCoefficients, foldPrefix, inputCenter, he, ite_true,\n      Option.toList_none, List.length_append, List.length_reverse,\n      List.length_ofFn, List.length_nil]\n    omega\n  · simp only [width, fullCoefficients, foldPrefix, inputCenter, he, ite_false,\n      Option.toList_some, List.length_append, List.length_reverse,\n      List.length_ofFn, List.length_cons, List.length_nil]\n    omega",
+      "header_identity": {
+        "git_blob": "3329ea89ccebf616b9d5c18032dc9c75c36f5c10",
+        "bytes": 89,
+        "sha256": "39b0e00a9d099afc82ae3aa3d97bda139d3e16ed01676d99d7d3f8771ea13606"
+      },
+      "declaration_identity": {
+        "git_blob": "f717ef52f0cf7774a3962fb1cfa811b2d4fa39a3",
+        "bytes": 536,
+        "sha256": "c6ef020970e400c9ac04956f13132d2c1ce8981dcabc1e3e6d7fd72ddc710dc2"
+      }
+    },
+    {
+      "name": "step_width",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.step_width",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 1806,
+      "end_utf16": 1985,
+      "header": "private theorem step_width (w : Agent107.FoldedTransducer.Word) :\n    width w ≤ width (stepWord w)",
+      "binders": "(w : Agent107.FoldedTransducer.Word)",
+      "result_type": "width w ≤ width (stepWord w)",
+      "full_type": "∀ (w : Agent107.FoldedTransducer.Word),\n  width w ≤ width (stepWord w)",
+      "whole_declaration": "private theorem step_width (w : Agent107.FoldedTransducer.Word) :\n    width w ≤ width (stepWord w) := by\n  unfold stepWord\n  rw [folded_width]\n  unfold nextWidth\n  split <;> omega",
+      "header_identity": {
+        "git_blob": "092db2a6079428cb162fc447ec41a4b1f86b0b9b",
+        "bytes": 100,
+        "sha256": "66b8462181a1442faa5160e6bca67b04613d2925c093b0b92dd1233508503630"
+      },
+      "declaration_identity": {
+        "git_blob": "04f00c4992be11203f047c238dd3b1d424eba580",
+        "bytes": 181,
+        "sha256": "cdbc1667e0403f29c3c2cd6e7b6057cac124b3f179124f4157fb4c40aa2924d3"
+      }
+    },
+    {
+      "name": "chain_width",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.chain_width",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 2051,
+      "end_utf16": 2816,
+      "header": "private theorem chain_width (w : Agent107.FoldedTransducer.Word) (ws : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain w ws = true) :\n    ∀ v ∈ w :: ws, width w ≤ width v",
+      "binders": "(w : Agent107.FoldedTransducer.Word) (ws : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain w ws = true)",
+      "result_type": "∀ v ∈ w :: ws, width w ≤ width v",
+      "full_type": "∀ (w : Agent107.FoldedTransducer.Word) (ws : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain w ws = true),\n  ∀ v ∈ w :: ws, width w ≤ width v",
+      "whole_declaration": "private theorem chain_width (w : Agent107.FoldedTransducer.Word) (ws : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain w ws = true) :\n    ∀ v ∈ w :: ws, width w ≤ width v := by\n  induction ws generalizing w with\n  | nil =>\n      intro v hv\n      have he : v = w := by\n        simpa only [List.mem_singleton] using hv\n      subst v\n      exact Nat.le_refl _\n  | cons u us ih =>\n      simp only [checkForwardChain, Bool.and_eq_true] at hpath\n      have he : stepWord w = u := of_decide_eq_true hpath.1.2\n      have hwu : width w ≤ width u := by\n        rw [← he]\n        exact step_width w\n      intro v hv\n      rcases List.mem_cons.mp hv with hv | hv\n      · subst v\n        exact Nat.le_refl _\n      · exact Nat.le_trans hwu (ih u hpath.2 v hv)",
+      "header_identity": {
+        "git_blob": "6b3edab0a6fa717a39fab33f2f7906c5fb844be0",
+        "bytes": 196,
+        "sha256": "0e38235be085c4d6daf9ecf1553a706b069dea286b4aeabe6cb2da25498d8395"
+      },
+      "declaration_identity": {
+        "git_blob": "239c4d816369820c11e7c06827e9ef5684b1dc34",
+        "bytes": 777,
+        "sha256": "cb1ed6a89936371918f6ad75bb5ad554b4d2d7e3151c726c15cdd12b20ea1420"
+      }
+    },
+    {
+      "name": "seventh_width",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.seventh_width",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 2818,
+      "end_utf16": 2971,
+      "header": "private theorem seventh_width (n : Nat) :\n    width (seventhWord n) = 2 * n + 14",
+      "binders": "(n : Nat)",
+      "result_type": "width (seventhWord n) = 2 * n + 14",
+      "full_type": "∀ (n : Nat),\n  width (seventhWord n) = 2 * n + 14",
+      "whole_declaration": "private theorem seventh_width (n : Nat) :\n    width (seventhWord n) = 2 * n + 14 := by\n  simp [width, fullCoefficients, seventhWord, stockWord] <;> omega",
+      "header_identity": {
+        "git_blob": "9085e68396616fca52b4c6038e58efb404ee1793",
+        "bytes": 80,
+        "sha256": "56d49b0ac6ace398b0384a9030cea0236f73357155c702d0b3d408a4a5b5dc20"
+      },
+      "declaration_identity": {
+        "git_blob": "26037534d504a936486ebcd788dce870a9d20a25",
+        "bytes": 153,
+        "sha256": "3e031f712258aef488a9080d1b00a063c70ec160a4d14d027a8366c414c245c1"
+      }
+    },
+    {
+      "name": "tenth_width",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.tenth_width",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 2973,
+      "end_utf16": 3120,
+      "header": "private theorem tenth_width (n : Nat) :\n    width (tenthWord n) = 2 * n + 17",
+      "binders": "(n : Nat)",
+      "result_type": "width (tenthWord n) = 2 * n + 17",
+      "full_type": "∀ (n : Nat),\n  width (tenthWord n) = 2 * n + 17",
+      "whole_declaration": "private theorem tenth_width (n : Nat) :\n    width (tenthWord n) = 2 * n + 17 := by\n  simp [width, fullCoefficients, tenthWord, stockWord] <;> omega",
+      "header_identity": {
+        "git_blob": "fac234b470eeb88012567c6a59217b61bd138e71",
+        "bytes": 76,
+        "sha256": "c4e57d7eff1ec9b77899943eea59971de085d6a7175194778a1549ec649da110"
+      },
+      "declaration_identity": {
+        "git_blob": "684e9cb96c839eb5778f179dcd487c20c21bfe00",
+        "bytes": 147,
+        "sha256": "90cc2b436a8ff081ca8ee0d8ead5f0857c1bffba4b792dd5f393a1d2ced32155"
+      }
+    },
+    {
+      "name": "tenth_zero_width",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.tenth_zero_width",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 3122,
+      "end_utf16": 3196,
+      "header": "private theorem tenth_zero_width :\n    width tenthZero = 15",
+      "binders": "",
+      "result_type": "width tenthZero = 15",
+      "full_type": "width tenthZero = 15",
+      "whole_declaration": "private theorem tenth_zero_width :\n    width tenthZero = 15 := by\n  decide",
+      "header_identity": {
+        "git_blob": "f7c7bf4d24ab51c8f0195201a0bfc86cfa4bbe6d",
+        "bytes": 59,
+        "sha256": "ddee9ac90add4e0066b216d1cf16f1eb54168df287358091fea42d4367d62cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "8e02662b538f4637899f3b47bff5ab3a139a8346",
+        "bytes": 74,
+        "sha256": "9fbf9cd6fe9f0bec6ced0ef39289ad89796285ef5f556eddf74bd67843adf03b"
+      }
+    },
+    {
+      "name": "positive_return_reserve",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.positive_return_reserve",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 3341,
+      "end_utf16": 3685,
+      "header": "theorem positive_return_reserve (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true) :\n    n + 2 ≤ m",
+      "binders": "(n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true)",
+      "result_type": "n + 2 ≤ m",
+      "full_type": "∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true),\n  n + 2 ≤ m",
+      "whole_declaration": "theorem positive_return_reserve (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true) :\n    n + 2 ≤ m := by\n  have hw := chain_width (tenthWord n) (tail ++ [seventhWord m])\n    hpath (seventhWord m) (by simp)\n  rw [tenth_width, seventh_width] at hw\n  omega",
+      "header_identity": {
+        "git_blob": "b21de9e6a83951fed2fbaf1985db2a519543798f",
+        "bytes": 191,
+        "sha256": "8db2888cfea6deb91be2ce2d07d5ca779aa88b8d12347d2d55a4ce6d100c76fc"
+      },
+      "declaration_identity": {
+        "git_blob": "e50f7eb9f4d9ef096a45962ea61efcd3daf3a5ec",
+        "bytes": 346,
+        "sha256": "f33e1bfd95657eb2fb0a0ef21434d42db67e03177373f1cf556b63b62995290d"
+      },
+      "example": "example : ∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true),\n  n + 2 ≤ m :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.positive_return_reserve\n"
+    },
+    {
+      "name": "zero_return_reserve",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.zero_return_reserve",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 3764,
+      "end_utf16": 4095,
+      "header": "theorem zero_return_reserve (m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain tenthZero\n      (tail ++ [seventhWord m]) = true) :\n    1 ≤ m",
+      "binders": "(m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain tenthZero\n      (tail ++ [seventhWord m]) = true)",
+      "result_type": "1 ≤ m",
+      "full_type": "∀ (m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain tenthZero\n      (tail ++ [seventhWord m]) = true),\n  1 ≤ m",
+      "whole_declaration": "theorem zero_return_reserve (m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain tenthZero\n      (tail ++ [seventhWord m]) = true) :\n    1 ≤ m := by\n  have hw := chain_width tenthZero (tail ++ [seventhWord m])\n    hpath (seventhWord m) (by simp)\n  rw [tenth_zero_width, seventh_width] at hw\n  omega",
+      "header_identity": {
+        "git_blob": "00146b8eb2b608de89b76a5ba36c36563343c758",
+        "bytes": 177,
+        "sha256": "ba3fad1f5c6660e266f23c4ff64027341204c202ec3715cc8e4d73a35dc4fb96"
+      },
+      "declaration_identity": {
+        "git_blob": "487f3ed15d142476e1481a400aa8144b812681b9",
+        "bytes": 333,
+        "sha256": "0b89ada4b0e91361ab7050c9748f1d1c9e2518c07b8c0f81427ea721f2fd778a"
+      },
+      "example": "example : ∀ (m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain tenthZero\n      (tail ++ [seventhWord m]) = true),\n  1 ≤ m :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.zero_return_reserve\n"
+    },
+    {
+      "name": "positive_return_width_balance",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.positive_return_width_balance",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 4253,
+      "end_utf16": 4612,
+      "header": "theorem positive_return_width_balance (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true) :\n    width (seventhWord m) - width (tenthWord n) =\n      2 * (m - (n + 2)) + 1",
+      "binders": "(n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true)",
+      "result_type": "width (seventhWord m) - width (tenthWord n) =\n      2 * (m - (n + 2)) + 1",
+      "full_type": "∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true),\n  width (seventhWord m) - width (tenthWord n) =\n      2 * (m - (n + 2)) + 1",
+      "whole_declaration": "theorem positive_return_width_balance (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true) :\n    width (seventhWord m) - width (tenthWord n) =\n      2 * (m - (n + 2)) + 1 := by\n  have hm := positive_return_reserve n m tail hpath\n  rw [seventh_width, tenth_width]\n  omega",
+      "header_identity": {
+        "git_blob": "1a768b8bc43e402b7022ce0cf35e0aed92755ad3",
+        "bytes": 259,
+        "sha256": "af57430db38420334ffacb4a2efbbd3e6f85a2eae24ff8f045e9ae8c8b030bc2"
+      },
+      "declaration_identity": {
+        "git_blob": "0078d77b6802d733e8f9614bf58f12f88457b97c",
+        "bytes": 359,
+        "sha256": "66e075876bdfc3ccc81d9f0ef1adef588f183b4bdd6963bffc30bb074e701a30"
+      },
+      "example": "example : ∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true),\n  width (seventhWord m) - width (tenthWord n) =\n      2 * (m - (n + 2)) + 1 :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.positive_return_width_balance\n"
+    },
+    {
+      "name": "no_consuming_return",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.no_consuming_return",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 4764,
+      "end_utf16": 5020,
+      "header": "theorem no_consuming_return (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hm : m ≤ n + 1) :\n    checkForwardChain (tenthWord n) (tail ++ [seventhWord m]) ≠ true",
+      "binders": "(n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hm : m ≤ n + 1)",
+      "result_type": "checkForwardChain (tenthWord n) (tail ++ [seventhWord m]) ≠ true",
+      "full_type": "∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hm : m ≤ n + 1),\n  checkForwardChain (tenthWord n) (tail ++ [seventhWord m]) ≠ true",
+      "whole_declaration": "theorem no_consuming_return (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hm : m ≤ n + 1) :\n    checkForwardChain (tenthWord n) (tail ++ [seventhWord m]) ≠ true := by\n  intro hpath\n  have hr := positive_return_reserve n m tail hpath\n  omega",
+      "header_identity": {
+        "git_blob": "2216e5e94e879940eeae012efab2e225cd383a8b",
+        "bytes": 180,
+        "sha256": "20d84f6242b14bcf789041e733c23d9bbe8c8334a62e45f67f3ebb0bbef73fcc"
+      },
+      "declaration_identity": {
+        "git_blob": "ca57d835fd47f0d9f4e2b4032c785a6ddbc1260b",
+        "bytes": 260,
+        "sha256": "7fa6c4d17af72b9e51806b3466bea11cc0c217c5862f4d218368f30bbb1daa96"
+      },
+      "example": "example : ∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hm : m ≤ n + 1),\n  checkForwardChain (tenthWord n) (tail ++ [seventhWord m]) ≠ true :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.no_consuming_return\n"
+    },
+    {
+      "name": "no_zero_stock_return",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.no_zero_stock_return",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 5022,
+      "end_utf16": 5236,
+      "header": "theorem no_zero_stock_return (tail : List Agent107.FoldedTransducer.Word) :\n    checkForwardChain tenthZero (tail ++ [seventhWord 0]) ≠ true",
+      "binders": "(tail : List Agent107.FoldedTransducer.Word)",
+      "result_type": "checkForwardChain tenthZero (tail ++ [seventhWord 0]) ≠ true",
+      "full_type": "∀ (tail : List Agent107.FoldedTransducer.Word),\n  checkForwardChain tenthZero (tail ++ [seventhWord 0]) ≠ true",
+      "whole_declaration": "theorem no_zero_stock_return (tail : List Agent107.FoldedTransducer.Word) :\n    checkForwardChain tenthZero (tail ++ [seventhWord 0]) ≠ true := by\n  intro hpath\n  have hr := zero_return_reserve 0 tail hpath\n  omega",
+      "header_identity": {
+        "git_blob": "0aa762c022c74ee9af823fe22dc9cc049009cd20",
+        "bytes": 142,
+        "sha256": "39a8ee936110e64d591232ba03e14c095bb2d2f009a81a846027a3e7234b777c"
+      },
+      "declaration_identity": {
+        "git_blob": "7b8ef88061c334dd8ab31ab991882b9f05acd800",
+        "bytes": 216,
+        "sha256": "0c60c75ca36d821e6f64b2b5d3215d68b7203ffddfc1d1fa8417ca5de16069e8"
+      },
+      "example": "example : ∀ (tail : List Agent107.FoldedTransducer.Word),\n  checkForwardChain tenthZero (tail ++ [seventhWord 0]) ≠ true :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.no_zero_stock_return\n"
+    },
+    {
+      "name": "same_history_return_reserve",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.same_history_return_reserve",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 5359,
+      "end_utf16": 5688,
+      "header": "theorem same_history_return_reserve (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain\n      (stepWord (stepWord (stepWord (seventhWord (n + 1)))))\n      (tail ++ [seventhWord m]) = true) :\n    n + 2 ≤ m",
+      "binders": "(n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain\n      (stepWord (stepWord (stepWord (seventhWord (n + 1)))))\n      (tail ++ [seventhWord m]) = true)",
+      "result_type": "n + 2 ≤ m",
+      "full_type": "∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain\n      (stepWord (stepWord (stepWord (seventhWord (n + 1)))))\n      (tail ++ [seventhWord m]) = true),\n  n + 2 ≤ m",
+      "whole_declaration": "theorem same_history_return_reserve (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain\n      (stepWord (stepWord (stepWord (seventhWord (n + 1)))))\n      (tail ++ [seventhWord m]) = true) :\n    n + 2 ≤ m := by\n  rw [three_edge_positive] at hpath\n  exact positive_return_reserve n m tail hpath",
+      "header_identity": {
+        "git_blob": "02a4dc6f94cba4456805290b775ccff812e2b045",
+        "bytes": 242,
+        "sha256": "52e066dfc2f86c25f95cb92905e5f098274dee3494f32be71ebce85bd77ccba6"
+      },
+      "declaration_identity": {
+        "git_blob": "1b0de6e5eee9bce10a32ae59e2de3b4100cef174",
+        "bytes": 331,
+        "sha256": "197db8d38adeeb4aed5b0db0338870fcbefbdc8311c1306dffb0e7c49cae14b7"
+      },
+      "example": "example : ∀ (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (hpath : checkForwardChain\n      (stepWord (stepWord (stepWord (seventhWord (n + 1)))))\n      (tail ++ [seventhWord m]) = true),\n  n + 2 ≤ m :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.same_history_return_reserve\n"
+    },
+    {
+      "name": "accepted_return_reserve",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.accepted_return_reserve",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 5835,
+      "end_utf16": 6391,
+      "header": "theorem accepted_return_reserve {N : Nat} (M : Agent107.FoldedDFA.DFA N)\n    (hc : Closed M) (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (ha : M.accepts (seventhWord (n + 1)))\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true) :\n    M.accepts (seventhWord m) ∧ n + 2 ≤ m",
+      "binders": "{N : Nat} (M : Agent107.FoldedDFA.DFA N)\n    (hc : Closed M) (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (ha : M.accepts (seventhWord (n + 1)))\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true)",
+      "result_type": "M.accepts (seventhWord m) ∧ n + 2 ≤ m",
+      "full_type": "∀ {N : Nat} (M : Agent107.FoldedDFA.DFA N)\n    (hc : Closed M) (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (ha : M.accepts (seventhWord (n + 1)))\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true),\n  M.accepts (seventhWord m) ∧ n + 2 ≤ m",
+      "whole_declaration": "theorem accepted_return_reserve {N : Nat} (M : Agent107.FoldedDFA.DFA N)\n    (hc : Closed M) (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (ha : M.accepts (seventhWord (n + 1)))\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true) :\n    M.accepts (seventhWord m) ∧ n + 2 ≤ m := by\n  have hten := three_edge_accepted M hc n ha\n  have hreturn := forwardChain_accepted M hc (tenthWord n)\n    (tail ++ [seventhWord m]) hpath hten (seventhWord m) (by simp)\n  exact ⟨hreturn, positive_return_reserve n m tail hpath⟩",
+      "header_identity": {
+        "git_blob": "e3a593934697beaea042233cb283c1500ceef37a",
+        "bytes": 325,
+        "sha256": "49bbe946a97b018bcdc3653cef953da2e82f25b95b5def31a46ef7c5c3d28063"
+      },
+      "declaration_identity": {
+        "git_blob": "dc0c16f34b1c68f658019d361e7b54cec902bc45",
+        "bytes": 564,
+        "sha256": "44d71e9c9fbc4266a9114299a5a82ae9e337529b9b4098cf9e40eb4af58b33b6"
+      },
+      "example": "example : ∀ {N : Nat} (M : Agent107.FoldedDFA.DFA N)\n    (hc : Closed M) (n m : Nat) (tail : List Agent107.FoldedTransducer.Word)\n    (ha : M.accepts (seventhWord (n + 1)))\n    (hpath : checkForwardChain (tenthWord n)\n      (tail ++ [seventhWord m]) = true),\n  M.accepts (seventhWord m) ∧ n + 2 ≤ m :=\n  P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction.accepted_return_reserve\n"
+    }
+  ],
+  "public_count": 7,
+  "private_count": 6,
+  "ordered_audits": [
+    "positive_return_reserve",
+    "zero_return_reserve",
+    "positive_return_width_balance",
+    "no_consuming_return",
+    "no_zero_stock_return",
+    "same_history_return_reserve",
+    "accepted_return_reserve"
+  ],
+  "preliminary_draft": {
+    "name": "GrowingCollarNineReturnObstruction.lean",
+    "git_blob": "b430ee2dc7840ab4d594868283325f88bd22e729",
+    "bytes": 6505,
+    "sha256": "33da683e2dbc5ee0db97c33d1cf8971512d7b74e78e092658c5c31566d8dd916"
+  },
+  "spelling_inverse": {
+    "name": "GrowingCollarNineReturnObstruction word spelling inverse",
+    "git_blob": "de0e8c28f083d1b0af17f2de0dd58da0a051f84c",
+    "bytes": 15886,
+    "sha256": "75b33362603d62ff1c92da5deacf1daee58b1a633001ffe5cb39a34bca9c5872"
+  },
+  "parent_source": {
+    "name": "GrowingCollarNineStockUpdate.lean",
+    "git_blob": "3ae25a2bb1270f6f20c86a34420d2ffe2f00513d",
+    "bytes": 11719,
+    "sha256": "7ef0f5822b492c5c35e63babd3cec8805fe82f81eafbcad8d39dea2ce5edcec8"
+  },
+  "parent_api": {
+    "name": "API.json",
+    "git_blob": "aa7a1e39eaeff4e6e4c1a6354a4e5843395707f4",
+    "bytes": 145163,
+    "sha256": "6d058dad4aa64a97d94a5d94ce2cd99ca306c256472ca3995472298ffbee3fda"
+  },
+  "parent_peer": {
+    "index": "dd9251a599a7325df39dd8e0a463930951d6e747",
+    "review": "487be9a546695a735901a8faeaf84801350326ad"
+  },
+  "reservation": 8259907722,
+  "source_execution": 0,
+  "provider_execution": 0,
+  "new_trajectory_evaluations": 0
+}

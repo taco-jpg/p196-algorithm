@@ -1,0 +1,260 @@
+{
+  "schema": "p196.cap.parent-reuse-helper.independent-review.v1",
+  "status": "CLOSED_PASS_HELPER_DELTA_CONCRETE_CONTROLS_PENDING",
+  "reviewer": "cap_analysis",
+  "inputs": {
+    "current": {
+      "blob": "d2fd35e07794e57ee804b969ea2bd2e3480a572f",
+      "sha256": "782a1521a3efa0aaf2091eb79564c50c0735124cbe62e23b5870c90897feccb7",
+      "bytes": 10769
+    },
+    "prior": {
+      "blob": "22c0b6c9aaa312795c34a9186090a94c4619db18",
+      "sha256": "2b046dc66e4f3c5fd80594bc323a04d744a1d2dea3eced14f4c69532f2b000a6",
+      "bytes": 8704
+    },
+    "delta": {
+      "blob": "90650ad5f3e9cde7e853193db856c2711d0f0453",
+      "sha256": "d43771c3cf1fcb83747e0f1269d507db95880d213a82fcbe9330bd964cab4eed",
+      "bytes": 4535
+    },
+    "author_check": {
+      "blob": "1527883e2903af1b99344229389c09573bb7cc9c",
+      "sha256": "f4cdaf2c01b049f517bcda326aa4a949af912ce4421fcc934f0fd45d1a36b16c",
+      "bytes": 1186
+    },
+    "driver": {
+      "blob": "914da06346d34b6659f6dabe7f60300fe315a139",
+      "sha256": "7126f40543157c190814070cece7ce8608a4dbb300aa9043411ea65e8f03c6e3",
+      "bytes": 18576
+    },
+    "prior_workflow": {
+      "blob": "24bb2876aa64834eae4117702e9593d7aaed4a16",
+      "sha256": "6e327861b58b6195b6a8114bb1aa4bf48e324d2859febc7a172ad25ee6840198",
+      "bytes": 9205
+    }
+  },
+  "prior_closed_control": {
+    "blob": "767b16a8603a2c0ddc00f81c23383252fcf7c885",
+    "sha256": "0eba754ce5488222b3a3de66926ebebf63ffee10c8f4042bf3d3f81ec5101fbb",
+    "bytes": 265177
+  },
+  "current_source": "async function prepareExactRun(nn,inputTargets,settings){\n const H=eval(\"(\"+load(\"RootHFunction\")+\")\"),getContent=eval(\"(\"+load(\"getContentFunction\")+\")\"),fetchExact=eval(\"(\"+load(\"rootFetchRawUnverifiedFunction\")+\")\"),pub=eval(\"(\"+load(\"CP162CloudPublishTextFunction\")+\")\");\n const tag=\"Native\"+nn,prior=\"Native\"+settings.prior,op=settings.operation_id,basis=load(settings.basis),by=new Map(basis.map(r=>[r.module,r])),modules=new Set(inputTargets.map(t=>t.module)),needed=new Map(),visiting=new Set();\n function add(m){if(!m.startsWith(\"P196.\")||modules.has(m)||needed.has(m))return;if(visiting.has(m))throw Error(\"cycle \"+m);const r=by.get(m);if(!r)throw Error(\"unaccepted import \"+m);visiting.add(m);r.imports.forEach(add);visiting.delete(m);needed.set(m,r);}\n inputTargets.forEach(t=>t.imports.forEach(add));const parents=[...needed.values()],seen=new Map(parents.map(p=>[p.module,p])),priorTargets=load(prior+\"Configuration\")?.targets||[];\n const targets=inputTargets.map(t=>{const peer=t.independent_source_peer?.review||t.independent_source_peer||t.source_peer?.review;if(!peer?.blob||by.has(t.module))throw Error(\"target identity/peer \"+t.module);for(const f of[\"current_source_invocations\",\"prior_source_invocation_count\",\"current_source_native_entries\"])if(t[f]!==undefined&&t[f]!==0)throw Error(\"prior source entry \"+t.module);const zeroBlocked=r=>r?.status===\"BLOCKED_MISSING_ACCEPTED_PARENT\"&&Array.isArray(r.stages)&&r.stages.length===0&&r.proof_invocations===0;let priorZeroEntry=null;if(priorTargets.some(x=>x.source.blob===t.source.blob)){const original=load(prior+\"NativeSummary\")||load(prior+\"Summary\"),matches=original?.targets?.filter(x=>x.target.source.blob===t.source.blob&&x.target.module===t.module)||[];if(matches.length!==1||!zeroBlocked(matches[0]))throw Error(\"prior source was not terminal blocked-zero-entry \"+t.module);priorZeroEntry={operation:prior,original_result:matches[0],qualification:\"The exact prior source never entered Lean; only its missing parent has changed.\"};}for(let i=80;i<=Number(settings.prior);i++){const n=String(i).padStart(3,\"0\"),r=load(\"Native\"+n+\"NativeSummary\")||load(\"Native\"+n+\"Summary\");for(const x of r?.targets||[]){if(x.target?.source?.blob===t.source.blob&&!zeroBlocked(x))throw Error(\"known earlier or unresolved invocation \"+t.module+\" in \"+n);}}\n const bindings=t.imports.filter(m=>m.startsWith(\"P196.\")).map(m=>{const r=seen.get(m);if(!r)throw Error(\"target order \"+m);return{module:m,source:r.source,object:r.object||null,kind:by.has(m)&&!modules.has(m)?\"ACCEPTED_PARENT_REUSE\":\"EARLIER_CURRENT_TARGET_REQUIRES_PASS\"};});\n const out={...t,native_status:\"NEVER_STARTED\",current_source_invocations:0,prior_source_invocation_count:0,current_operation_native_entries:0,expected_object:null,source_peer_status:\"CLOSED_CURRENT_SOURCE_API_NATIVE_PENDING\",independent_source_peer:peer,current_import_bindings:bindings,prior_zero_entry_evidence:priorZeroEntry};out.ordered_public_endpoints||=out.endpoints;out.ordered_audit_endpoints||=out.endpoints;seen.set(t.module,out);return out;});\n const counts={parents:parents.length,targets:targets.length,exports:targets.reduce((s,t)=>s+t.ordered_audit_endpoints.length,0)};\n if(counts.targets!==settings.target_count||counts.exports!==settings.export_count)throw Error(\"frozen counts\");\n const template=load(prior+\"ControlReviewPacket\");for(const role of[\"Driver\",\"Dedup\",\"RuntimeBootstrap\"]){const row=template.current_controls.find(c=>c.role===role);if(!row||H(row.raw).blob!==row.pin.blob)throw Error(\"prior control identity\");store(tag+role+\"Body\",row.raw);store(tag+role+\"Pins\",row.pin);}\n if(settings.driver_override){store(tag+\"DriverBody\",await fetchExact(settings.driver_override));store(tag+\"DriverPins\",settings.driver_override);}\n const priorConfiguration={...load(prior+\"Configuration\")};delete priorConfiguration.parent_reuse;\n const cfg={...priorConfiguration,...(settings.parent_reuse?{parent_reuse:settings.parent_reuse}:{}),literal_type_audit_allowlist:settings.literal_type_audit_allowlist||{},schema:\"p196.native\"+nn+\".scoped-first-entry-configuration.v1\",status:\"PREPARED_NOT_ACTIVATED\",base_commit:load(prior+\"ActivatedCommit\"),parents,targets,slices:{[\"original\"+nn]:targets.map(t=>t.key)},counts,provenance:{accepted_basis:load(settings.basis+\"Pins\"),accepted_ledger:load(settings.ledger+\"Pins\"),driver:load(tag+\"DriverPins\"),original073_excluded:true,delegated_841e_excluded:true,accepted_sources_never_recompiled:true,public_exact_source_claim:load(tag+\"PublicClaimPins\"),owned_comment_receipt:load(settings.owned_comment_receipt_key||\"CP151LiveCommentReceiptPins\"),source_peers:targets.map(t=>({module:t.module,source:t.source,peer:t.independent_source_peer})),qualification:settings.qualification}};\n await pub(tag+\"Configuration\",cfg);store(tag+\"PreparedTargets\",targets);store(tag+\"PreparedParents\",parents);store(tag+\"OperationId\",op);store(tag+\"TaskId\",settings.task_id);\n const relabel=s=>s.replaceAll(\"native\"+settings.prior,\"native\"+nn).replaceAll(\"hosted\"+settings.prior,\"hosted\"+nn).replaceAll(\"original\"+settings.prior,\"original\"+nn).replaceAll(\"P196\"+settings.prior,\"P196\"+nn);\n const oldCounts=load(prior+\"Configuration\").counts;let pre=relabel(load(prior+\"PreflightBody\")).replace(relabel(load(prior+\"Activation\").operation_id),op).replace(load(prior+\"DriverPins\").blob,load(tag+\"DriverPins\").blob).replace(JSON.stringify(oldCounts),JSON.stringify(counts)).replace('len(cfg[\"parents\"])=='+oldCounts.parents+' and len(cfg[\"targets\"])=='+oldCounts.targets,'len(cfg[\"parents\"])=='+counts.parents+' and len(cfg[\"targets\"])=='+counts.targets).replace('\"accepted_provider_count\":'+oldCounts.parents,'\"accepted_provider_count\":'+counts.parents).replace('\"targets\":'+oldCounts.targets+',\"accepted_parents\":'+oldCounts.parents,'\"targets\":'+counts.targets+',\"accepted_parents\":'+counts.parents);\n if(!pre.includes('act[\"operation_id\"]==\"'+op+'\"'))throw Error(\"preflight operation\");await pub(tag+\"Preflight\",pre);await pub(tag+\"Exporter\",relabel(load(prior+\"ExporterBody\")));\n const w=load(prior+\"WorkflowBody\").replace(/      # BEGIN EXACT ACCEPTED PARENT REUSE\\n[\\s\\S]*?      # END EXACT ACCEPTED PARENT REUSE\\n/g,\"\").replace(/^          P196_PARENT_REUSE:.*\\n/gm,\"\"),a=w.indexOf(\"      - name: Check \"),b=w.indexOf(\"      - name: Report all original target results\");if(a<0||b<a)throw Error(\"workflow target splice\");\n const steps=targets.map(t=>`      - name: Check ${t.key}\\n        if: \\${{ always() && steps.dedup.outputs.execute == 'true' && steps.materialize.outcome == 'success' }}\\n        timeout-minutes: 63\\n        env:\\n          GH_TOKEN: \\${{ github.token }}\\n        run: python3 \"$P196_PACKET/native162_driver.py\" target ${t.key}\\n`).join(\"\\n\");let workflow=relabel(w.slice(0,a)+steps+w.slice(b));\n if(settings.parent_reuse){\n  const reuse=settings.parent_reuse,artifact=reuse.artifact;\n  if(reuse.original_materialization_status!==\"PASSED\"||!reuse.materialization?.blob||!reuse.configuration?.blob||!Number.isSafeInteger(reuse.accepted_parent_pairs)||reuse.accepted_parent_pairs<1||!Number.isSafeInteger(artifact?.run_id)||!Number.isSafeInteger(artifact?.id)||!/^[A-Za-z0-9._-]+$/.test(artifact?.name||\"\"))throw Error(\"Invalid exact parent donor\");\n  const marker=\"      - name: Restore the exact accepted project providers\\n\";\n  if(workflow.split(marker).length!==2)throw Error(\"Parent restore marker\");\n  const block=[\n   \"      # BEGIN EXACT ACCEPTED PARENT REUSE\",\n   \"      - name: Download the exact original accepted parent files\",\n   \"        if: ${{ steps.dedup.outputs.execute == 'true' && steps.runtime.outcome == 'success' }}\",\n   \"        uses: actions/download-artifact@v4\",\n   \"        with:\",\n   \"          name: \"+artifact.name,\n   \"          repository: taco-jpg/p196-algorithm\",\n   \"          run-id: \"+artifact.run_id,\n   \"          github-token: ${{ github.token }}\",\n   \"          path: ${{ runner.temp }}/p196-2fda-parent-reuse\",\n   \"      # END EXACT ACCEPTED PARENT REUSE\",\n   \"\"\n  ].join(\"\\n\");\n  workflow=workflow.replace(marker,block+marker);\n  const envNeedle='          GH_TOKEN: ${{ github.token }}\\n        run: python3 \"$P196_PACKET/native162_driver.py\" materialize\\n';\n  if(workflow.split(envNeedle).length!==2)throw Error(\"Parent restore environment marker\");\n  workflow=workflow.replace(envNeedle,'          GH_TOKEN: ${{ github.token }}\\n          P196_PARENT_REUSE: ${{ runner.temp }}/p196-2fda-parent-reuse\\n        run: python3 \"$P196_PACKET/native162_driver.py\" materialize\\n');\n }\n await pub(tag+\"Workflow\",workflow);\n const prefix=\"research/checkpoints/2fda-native-symbolic/checkpoint162_hosted\"+nn+\"/\",files=[[\"native162_driver.py\",\"Driver\"],[\"native162-inputs.json\",\"Configuration\"],[\"native162_dedup.py\",\"Dedup\"],[\"runtime_bootstrap.py\",\"RuntimeBootstrap\"],[\"preflight.py\",\"Preflight\"],[\"export_original.py\",\"Exporter\"]].map(([p,k])=>({path:prefix+p,pin:load(tag+k+\"Pins\")}));\n for(const t of targets)files.push({path:prefix+\"source/\"+t.module.replaceAll(\".\",\"/\")+\".lean\",pin:t.source});files.push({path:\".github/workflows/2fda-checkpoint162-native.yml\",pin:load(tag+\"WorkflowPins\")});\n const activation={schema:\"p196.native\"+nn+\".exact-first-entry-activation.v1\",operation_id:op,owner:cfg.owner,task:settings.task_id,fence:null,coordination_claim:{pin:load(tag+\"PublicClaimPins\"),main_commit:load(prior+\"ActivatedCommit\"),owned_comment:load(settings.owned_comment_receipt_key||\"CP151LiveCommentReceiptPins\"),qualification:\"Continuing owned existing GitHub research lane; lost private session is not replaced or bypassed.\"},sources:targets.map(t=>t.source),counts,controls:JSON.parse(JSON.stringify(files)),expected_prior_workflow:load(prior+\"WorkflowPins\"),current_operation_native_entries_before_activation:0,qualification:settings.qualification};\n await pub(tag+\"Activation\",activation);files.push({path:prefix+\"ACTIVATE.json\",pin:load(tag+\"ActivationPins\")});store(tag+\"ControlFiles\",files);\n await pub(tag+\"ControlReviewPacket\",{schema:\"p196.native\"+nn+\".control-review-packet.v1\",status:\"PREPARED_NOT_ACTIVATED\",configuration:cfg,configuration_pin:load(tag+\"ConfigurationPins\"),activation:JSON.parse(load(tag+\"ActivationBody\")),activation_pin:load(tag+\"ActivationPins\"),current_controls:[\"Driver\",\"Preflight\",\"Exporter\",\"Workflow\",\"Dedup\",\"RuntimeBootstrap\"].map(role=>({role,raw:load(tag+role+\"Body\"),pin:load(tag+role+\"Pins\")})),prior_controls:{configuration:load(prior+\"ConfigurationPins\"),workflow:load(prior+\"WorkflowPins\"),preflight:load(prior+\"PreflightPins\"),exporter:load(prior+\"ExporterPins\"),packet:load(prior+\"ControlReviewPacketPins\")},files,qualification:settings.qualification});\n return{counts,configuration:load(tag+\"ConfigurationPins\"),activation:load(tag+\"ActivationPins\"),packet:load(tag+\"ControlReviewPacketPins\"),files:files.length};\n}",
+  "prior_source": "async function prepareExactRun(nn,inputTargets,settings){\n const H=eval(\"(\"+load(\"RootHFunction\")+\")\"),getContent=eval(\"(\"+load(\"getContentFunction\")+\")\"),fetchExact=eval(\"(\"+load(\"rootFetchRawUnverifiedFunction\")+\")\"),pub=eval(\"(\"+load(\"CP162CloudPublishTextFunction\")+\")\");\n const tag=\"Native\"+nn,prior=\"Native\"+settings.prior,op=settings.operation_id,basis=load(settings.basis),by=new Map(basis.map(r=>[r.module,r])),modules=new Set(inputTargets.map(t=>t.module)),needed=new Map(),visiting=new Set();\n function add(m){if(!m.startsWith(\"P196.\")||modules.has(m)||needed.has(m))return;if(visiting.has(m))throw Error(\"cycle \"+m);const r=by.get(m);if(!r)throw Error(\"unaccepted import \"+m);visiting.add(m);r.imports.forEach(add);visiting.delete(m);needed.set(m,r);}\n inputTargets.forEach(t=>t.imports.forEach(add));const parents=[...needed.values()],seen=new Map(parents.map(p=>[p.module,p])),priorTargets=load(prior+\"Configuration\")?.targets||[];\n const targets=inputTargets.map(t=>{const peer=t.independent_source_peer?.review||t.independent_source_peer||t.source_peer?.review;if(!peer?.blob||by.has(t.module))throw Error(\"target identity/peer \"+t.module);for(const f of[\"current_source_invocations\",\"prior_source_invocation_count\",\"current_source_native_entries\"])if(t[f]!==undefined&&t[f]!==0)throw Error(\"prior source entry \"+t.module);const zeroBlocked=r=>r?.status===\"BLOCKED_MISSING_ACCEPTED_PARENT\"&&Array.isArray(r.stages)&&r.stages.length===0&&r.proof_invocations===0;let priorZeroEntry=null;if(priorTargets.some(x=>x.source.blob===t.source.blob)){const original=load(prior+\"NativeSummary\")||load(prior+\"Summary\"),matches=original?.targets?.filter(x=>x.target.source.blob===t.source.blob&&x.target.module===t.module)||[];if(matches.length!==1||!zeroBlocked(matches[0]))throw Error(\"prior source was not terminal blocked-zero-entry \"+t.module);priorZeroEntry={operation:prior,original_result:matches[0],qualification:\"The exact prior source never entered Lean; only its missing parent has changed.\"};}for(let i=80;i<=Number(settings.prior);i++){const n=String(i).padStart(3,\"0\"),r=load(\"Native\"+n+\"NativeSummary\")||load(\"Native\"+n+\"Summary\");for(const x of r?.targets||[]){if(x.target?.source?.blob===t.source.blob&&!zeroBlocked(x))throw Error(\"known earlier or unresolved invocation \"+t.module+\" in \"+n);}}\n const bindings=t.imports.filter(m=>m.startsWith(\"P196.\")).map(m=>{const r=seen.get(m);if(!r)throw Error(\"target order \"+m);return{module:m,source:r.source,object:r.object||null,kind:by.has(m)&&!modules.has(m)?\"ACCEPTED_PARENT_REUSE\":\"EARLIER_CURRENT_TARGET_REQUIRES_PASS\"};});\n const out={...t,native_status:\"NEVER_STARTED\",current_source_invocations:0,prior_source_invocation_count:0,current_operation_native_entries:0,expected_object:null,source_peer_status:\"CLOSED_CURRENT_SOURCE_API_NATIVE_PENDING\",independent_source_peer:peer,current_import_bindings:bindings,prior_zero_entry_evidence:priorZeroEntry};out.ordered_public_endpoints||=out.endpoints;out.ordered_audit_endpoints||=out.endpoints;seen.set(t.module,out);return out;});\n const counts={parents:parents.length,targets:targets.length,exports:targets.reduce((s,t)=>s+t.ordered_audit_endpoints.length,0)};\n if(counts.targets!==settings.target_count||counts.exports!==settings.export_count)throw Error(\"frozen counts\");\n const template=load(prior+\"ControlReviewPacket\");for(const role of[\"Driver\",\"Dedup\",\"RuntimeBootstrap\"]){const row=template.current_controls.find(c=>c.role===role);if(!row||H(row.raw).blob!==row.pin.blob)throw Error(\"prior control identity\");store(tag+role+\"Body\",row.raw);store(tag+role+\"Pins\",row.pin);}\n if(settings.driver_override){store(tag+\"DriverBody\",await fetchExact(settings.driver_override));store(tag+\"DriverPins\",settings.driver_override);}\n const cfg={...load(prior+\"Configuration\"),literal_type_audit_allowlist:settings.literal_type_audit_allowlist||{},schema:\"p196.native\"+nn+\".scoped-first-entry-configuration.v1\",status:\"PREPARED_NOT_ACTIVATED\",base_commit:load(prior+\"ActivatedCommit\"),parents,targets,slices:{[\"original\"+nn]:targets.map(t=>t.key)},counts,provenance:{accepted_basis:load(settings.basis+\"Pins\"),accepted_ledger:load(settings.ledger+\"Pins\"),driver:load(tag+\"DriverPins\"),original073_excluded:true,delegated_841e_excluded:true,accepted_sources_never_recompiled:true,public_exact_source_claim:load(tag+\"PublicClaimPins\"),owned_comment_receipt:load(settings.owned_comment_receipt_key||\"CP151LiveCommentReceiptPins\"),source_peers:targets.map(t=>({module:t.module,source:t.source,peer:t.independent_source_peer})),qualification:settings.qualification}};\n await pub(tag+\"Configuration\",cfg);store(tag+\"PreparedTargets\",targets);store(tag+\"PreparedParents\",parents);store(tag+\"OperationId\",op);store(tag+\"TaskId\",settings.task_id);\n const relabel=s=>s.replaceAll(\"native\"+settings.prior,\"native\"+nn).replaceAll(\"hosted\"+settings.prior,\"hosted\"+nn).replaceAll(\"original\"+settings.prior,\"original\"+nn).replaceAll(\"P196\"+settings.prior,\"P196\"+nn);\n const oldCounts=load(prior+\"Configuration\").counts;let pre=relabel(load(prior+\"PreflightBody\")).replace(relabel(load(prior+\"Activation\").operation_id),op).replace(load(prior+\"DriverPins\").blob,load(tag+\"DriverPins\").blob).replace(JSON.stringify(oldCounts),JSON.stringify(counts)).replace('len(cfg[\"parents\"])=='+oldCounts.parents+' and len(cfg[\"targets\"])=='+oldCounts.targets,'len(cfg[\"parents\"])=='+counts.parents+' and len(cfg[\"targets\"])=='+counts.targets).replace('\"accepted_provider_count\":'+oldCounts.parents,'\"accepted_provider_count\":'+counts.parents).replace('\"targets\":'+oldCounts.targets+',\"accepted_parents\":'+oldCounts.parents,'\"targets\":'+counts.targets+',\"accepted_parents\":'+counts.parents);\n if(!pre.includes('act[\"operation_id\"]==\"'+op+'\"'))throw Error(\"preflight operation\");await pub(tag+\"Preflight\",pre);await pub(tag+\"Exporter\",relabel(load(prior+\"ExporterBody\")));\n const w=load(prior+\"WorkflowBody\"),a=w.indexOf(\"      - name: Check \"),b=w.indexOf(\"      - name: Report all original target results\");if(a<0||b<a)throw Error(\"workflow target splice\");\n const steps=targets.map(t=>`      - name: Check ${t.key}\\n        if: \\${{ always() && steps.dedup.outputs.execute == 'true' && steps.materialize.outcome == 'success' }}\\n        timeout-minutes: 63\\n        env:\\n          GH_TOKEN: \\${{ github.token }}\\n        run: python3 \"$P196_PACKET/native162_driver.py\" target ${t.key}\\n`).join(\"\\n\");await pub(tag+\"Workflow\",relabel(w.slice(0,a)+steps+w.slice(b)));\n const prefix=\"research/checkpoints/2fda-native-symbolic/checkpoint162_hosted\"+nn+\"/\",files=[[\"native162_driver.py\",\"Driver\"],[\"native162-inputs.json\",\"Configuration\"],[\"native162_dedup.py\",\"Dedup\"],[\"runtime_bootstrap.py\",\"RuntimeBootstrap\"],[\"preflight.py\",\"Preflight\"],[\"export_original.py\",\"Exporter\"]].map(([p,k])=>({path:prefix+p,pin:load(tag+k+\"Pins\")}));\n for(const t of targets)files.push({path:prefix+\"source/\"+t.module.replaceAll(\".\",\"/\")+\".lean\",pin:t.source});files.push({path:\".github/workflows/2fda-checkpoint162-native.yml\",pin:load(tag+\"WorkflowPins\")});\n const activation={schema:\"p196.native\"+nn+\".exact-first-entry-activation.v1\",operation_id:op,owner:cfg.owner,task:settings.task_id,fence:null,coordination_claim:{pin:load(tag+\"PublicClaimPins\"),main_commit:load(prior+\"ActivatedCommit\"),owned_comment:load(settings.owned_comment_receipt_key||\"CP151LiveCommentReceiptPins\"),qualification:\"Continuing owned existing GitHub research lane; lost private session is not replaced or bypassed.\"},sources:targets.map(t=>t.source),counts,controls:JSON.parse(JSON.stringify(files)),expected_prior_workflow:load(prior+\"WorkflowPins\"),current_operation_native_entries_before_activation:0,qualification:settings.qualification};\n await pub(tag+\"Activation\",activation);files.push({path:prefix+\"ACTIVATE.json\",pin:load(tag+\"ActivationPins\")});store(tag+\"ControlFiles\",files);\n await pub(tag+\"ControlReviewPacket\",{schema:\"p196.native\"+nn+\".control-review-packet.v1\",status:\"PREPARED_NOT_ACTIVATED\",configuration:cfg,configuration_pin:load(tag+\"ConfigurationPins\"),activation:JSON.parse(load(tag+\"ActivationBody\")),activation_pin:load(tag+\"ActivationPins\"),current_controls:[\"Driver\",\"Preflight\",\"Exporter\",\"Workflow\",\"Dedup\",\"RuntimeBootstrap\"].map(role=>({role,raw:load(tag+role+\"Body\"),pin:load(tag+role+\"Pins\")})),prior_controls:{configuration:load(prior+\"ConfigurationPins\"),workflow:load(prior+\"WorkflowPins\"),preflight:load(prior+\"PreflightPins\"),exporter:load(prior+\"ExporterPins\"),packet:load(prior+\"ControlReviewPacketPins\")},files,qualification:settings.qualification});\n return{counts,configuration:load(tag+\"ConfigurationPins\"),activation:load(tag+\"ActivationPins\"),packet:load(tag+\"ControlReviewPacketPins\"),files:files.length};\n}",
+  "exact_replacements": [
+    {
+      "before": "const cfg={...load(prior+\"Configuration\"),literal_type_audit_allowlist:",
+      "after": "const priorConfiguration={...load(prior+\"Configuration\")};delete priorConfiguration.parent_reuse;\n const cfg={...priorConfiguration,...(settings.parent_reuse?{parent_reuse:settings.parent_reuse}:{}),literal_type_audit_allowlist:"
+    },
+    {
+      "before": "const w=load(prior+\"WorkflowBody\"),a=w.indexOf(\"      - name: Check \"),b=w.indexOf(\"      - name: Report all original target results\");",
+      "after": "const w=load(prior+\"WorkflowBody\").replace(/      # BEGIN EXACT ACCEPTED PARENT REUSE\\n[\\s\\S]*?      # END EXACT ACCEPTED PARENT REUSE\\n/g,\"\").replace(/^          P196_PARENT_REUSE:.*\\n/gm,\"\"),a=w.indexOf(\"      - name: Check \"),b=w.indexOf(\"      - name: Report all original target results\");"
+    },
+    {
+      "before": "await pub(tag+\"Workflow\",relabel(w.slice(0,a)+steps+w.slice(b)));",
+      "after": "let workflow=relabel(w.slice(0,a)+steps+w.slice(b));\n if(settings.parent_reuse){\n  const reuse=settings.parent_reuse,artifact=reuse.artifact;\n  if(reuse.original_materialization_status!==\"PASSED\"||!reuse.materialization?.blob||!reuse.configuration?.blob||!Number.isSafeInteger(reuse.accepted_parent_pairs)||reuse.accepted_parent_pairs<1||!Number.isSafeInteger(artifact?.run_id)||!Number.isSafeInteger(artifact?.id)||!/^[A-Za-z0-9._-]+$/.test(artifact?.name||\"\"))throw Error(\"Invalid exact parent donor\");\n  const marker=\"      - name: Restore the exact accepted project providers\\n\";\n  if(workflow.split(marker).length!==2)throw Error(\"Parent restore marker\");\n  const block=[\n   \"      # BEGIN EXACT ACCEPTED PARENT REUSE\",\n   \"      - name: Download the exact original accepted parent files\",\n   \"        if: ${{ steps.dedup.outputs.execute == 'true' && steps.runtime.outcome == 'success' }}\",\n   \"        uses: actions/download-artifact@v4\",\n   \"        with:\",\n   \"          name: \"+artifact.name,\n   \"          repository: taco-jpg/p196-algorithm\",\n   \"          run-id: \"+artifact.run_id,\n   \"          github-token: ${{ github.token }}\",\n   \"          path: ${{ runner.temp }}/p196-2fda-parent-reuse\",\n   \"      # END EXACT ACCEPTED PARENT REUSE\",\n   \"\"\n  ].join(\"\\n\");\n  workflow=workflow.replace(marker,block+marker);\n  const envNeedle='          GH_TOKEN: ${{ github.token }}\\n        run: python3 \"$P196_PACKET/native162_driver.py\" materialize\\n';\n  if(workflow.split(envNeedle).length!==2)throw Error(\"Parent restore environment marker\");\n  workflow=workflow.replace(envNeedle,'          GH_TOKEN: ${{ github.token }}\\n          P196_PARENT_REUSE: ${{ runner.temp }}/p196-2fda-parent-reuse\\n        run: python3 \"$P196_PACKET/native162_driver.py\" materialize\\n');\n }\n await pub(tag+\"Workflow\",workflow);"
+    }
+  ],
+  "focused_existing_driver": {
+    "pin": {
+      "blob": "914da06346d34b6659f6dabe7f60300fe315a139",
+      "sha256": "7126f40543157c190814070cece7ce8608a4dbb300aa9043411ea65e8f03c6e3",
+      "bytes": 18576
+    },
+    "start": 6695,
+    "end": 9282,
+    "complete_materialize_function": "def materialize(cfg):\n report=OUT/\"materialization.json\";assert not report.exists()\n state={\"schema\":\"p196.native162.hosted-materialization.v1\",\"status\":\"RUNNING\",\"configuration\":pin(CONFIG.read_bytes()),\"rows\":[],\"provider_compilations\":0,\"provider_replays\":0,\"new_object_encodings\":0,\"source_decodes\":0,\"object_decodes\":0,\"completed_modules\":[]}\n save(report,state)\n try:\n  donor_rows={};donor_root=None\n  if cfg.get(\"parent_reuse\"):\n   reuse=cfg[\"parent_reuse\"];donor_root=Path(os.environ[\"P196_PARENT_REUSE\"])\n   donor_bytes=(donor_root/\"evidence/materialization.json\").read_bytes();exact(donor_bytes,reuse[\"materialization\"])\n   donor=json.loads(donor_bytes);assert donor[\"status\"]==reuse[\"original_materialization_status\"] and donor[\"configuration\"]==reuse[\"configuration\"]\n   donor_rows={r[\"module\"]:r for r in donor[\"rows\"]}\n   assert len(donor_rows)==reuse[\"accepted_parent_pairs\"]\n   state[\"parent_reuse\"]=reuse;state[\"reused_source_files\"]=0;state[\"reused_object_files\"]=0\n  seen=set()\n  for row in cfg[\"parents\"]:\n   assert all(n in seen or n in (\"Std\",\"Lean\") or n.startswith(\"Init.\") for n in row[\"imports\"]),row[\"module\"]\n   rel=row[\"module\"].replace(\".\",\"/\")\n   for kind,directory,suffix in ((\"source\",SOURCES,\".lean\"),(\"object\",LIB,\".olean\")):\n    state[\"current\"]={\"module\":row[\"module\"],\"kind\":kind,\"expected\":row[kind],\"locator\":row[\"locators\"][kind][\"kind\"],\"status\":\"RESTORING\"};save(report,state)\n    if row[\"module\"] in donor_rows:\n     donor=donor_rows[row[\"module\"]]\n     assert all(donor[k]==row[k] for k in (\"source\",\"object\",\"imports\"))\n     donor_path=donor_root/\"parents\"/(\"sources\" if kind==\"source\" else \"lib\")/(rel+suffix)\n     raw=exact(donor_path.read_bytes(),row[kind]);state[\"reused_\"+kind+\"_files\"]+=1\n    else:\n     raw=restore(row[\"locators\"][kind],row[kind])\n     if row[\"locators\"][kind][\"kind\"] not in (\"public_git_utf8_source_blob\",\"literal_utf8\"):state[kind+\"_decodes\"]+=1\n    write_exact(directory/(rel+suffix),raw,row[kind])\n    if kind==\"source\":assert imports(raw.decode(\"utf-8\"))==row[\"imports\"]\n   seen.add(row[\"module\"]);state[\"rows\"].append({k:row[k] for k in (\"module\",\"source\",\"object\",\"imports\")});state[\"completed_modules\"].append(row[\"module\"]);save(report,state)\n  state[\"status\"]=\"PASSED\";state.pop(\"current\",None)\n except BaseException as error:\n  state[\"status\"]=\"FAILED\";state[\"error\"]={\"type\":type(error).__name__,\"message\":str(error),\"traceback\":traceback.format_exc()};raise\n finally:\n  save(report,state);print(json.dumps({\"materialization\":state[\"status\"],\"pairs\":len(state[\"rows\"]),\"proof_invocations\":0}),flush=True)",
+    "scope": "Existing branch read; full driver byte identity unchanged."
+  },
+  "checks": [
+    {
+      "id": "forward_unique_0",
+      "pass": true,
+      "detail": "Unique prior operand."
+    },
+    {
+      "id": "forward_unique_1",
+      "pass": true,
+      "detail": "Unique prior operand."
+    },
+    {
+      "id": "forward_unique_2",
+      "pass": true,
+      "detail": "Unique prior operand."
+    },
+    {
+      "id": "full_forward_exact",
+      "pass": true,
+      "detail": "Three replacements produce every current helper byte."
+    },
+    {
+      "id": "reverse_unique_2",
+      "pass": true,
+      "detail": "Unique current operand."
+    },
+    {
+      "id": "reverse_unique_1",
+      "pass": true,
+      "detail": "Unique current operand."
+    },
+    {
+      "id": "reverse_unique_0",
+      "pass": true,
+      "detail": "Unique current operand."
+    },
+    {
+      "id": "full_reverse_exact",
+      "pass": true,
+      "detail": "Exact prior helper restored."
+    },
+    {
+      "id": "prior_identity",
+      "pass": true,
+      "detail": "Full source pin."
+    },
+    {
+      "id": "current_identity",
+      "pass": true,
+      "detail": "Full source pin."
+    },
+    {
+      "id": "driver_unchanged",
+      "pass": true,
+      "detail": "Exact Driver914 bytes."
+    },
+    {
+      "id": "prior_peer",
+      "pass": true,
+      "detail": "Closed130 baseline."
+    },
+    {
+      "id": "three_hunks_only",
+      "pass": true,
+      "detail": "Config opt-in, cleanup and download/env insertion only."
+    },
+    {
+      "id": "clear_prior_donor_config",
+      "pass": true,
+      "detail": "Prior donor configuration is removed before optional current opt-in."
+    },
+    {
+      "id": "clear_prior_donor_workflow",
+      "pass": true,
+      "detail": "Prior labeled block and materialization environment are removed."
+    },
+    {
+      "id": "required_donor_evidence",
+      "pass": true,
+      "detail": "PASSED donor status and exact materialization/configuration pointers required."
+    },
+    {
+      "id": "count_and_artifact_validation",
+      "pass": true,
+      "detail": "Positive integral parent count, integral IDs and constrained artifact name."
+    },
+    {
+      "id": "unique_workflow_markers",
+      "pass": true,
+      "detail": "Download insertion and materialize environment replacement each require one exact site."
+    },
+    {
+      "id": "fixed_repo",
+      "pass": true,
+      "detail": "No selectable external artifact repository."
+    },
+    {
+      "id": "download_stage_gate",
+      "pass": true,
+      "detail": "Download is conditional on dedup and successful runtime."
+    },
+    {
+      "id": "one_existing_materialize_command",
+      "pass": true,
+      "detail": "Only the existing materialize command receives the donor path."
+    },
+    {
+      "id": "donor_record_identity",
+      "pass": true,
+      "detail": "Runtime verifies exact donor record bytes."
+    },
+    {
+      "id": "donor_status_cfg_count",
+      "pass": true,
+      "detail": "Runtime validates donor status, original configuration identity and complete row count."
+    },
+    {
+      "id": "per_module_triples",
+      "pass": true,
+      "detail": "Every reused module must match exact current source/object/import triple."
+    },
+    {
+      "id": "per_file_bytes",
+      "pass": true,
+      "detail": "Both source and object bytes are checked before destination write."
+    },
+    {
+      "id": "source_import_readback",
+      "pass": true,
+      "detail": "Restored source import text is independently checked."
+    },
+    {
+      "id": "fallback_for_new_parents",
+      "pass": true,
+      "detail": "Parents absent from donor use the original exact restoration path."
+    },
+    {
+      "id": "no_proof_execution_added",
+      "pass": true,
+      "detail": "No proof/checker/ref execution in the new code."
+    }
+  ],
+  "scope_dispositions": [
+    {
+      "key": "exact_delta",
+      "disposition": "All current helper bytes equal the three supplied replacements, reversible to the prior helper. No other prepare behavior changed."
+    },
+    {
+      "key": "opt_in",
+      "disposition": "A previous donor configuration, marked workflow block and environment value are removed. Reuse occurs only for explicit current settings.parent_reuse."
+    },
+    {
+      "key": "workflow",
+      "disposition": "One read-only artifact download is inserted after runtime/dedup and before the existing materialize step. The restore environment alone gains P196_PARENT_REUSE. Existing target PASS gates and all proof/checker/audit stages remain untouched."
+    },
+    {
+      "key": "identity",
+      "disposition": "The unchanged driver validates donor materialization bytes, PASSED status, original configuration, complete descriptor count, each reused source/object/import triple, both file identities, and the restored source imports."
+    },
+    {
+      "key": "new_suppliers",
+      "disposition": "Accepted parents absent from the donor follow the existing exact restoration path. No successful target or failed source is accepted merely by appearing in an artifact."
+    },
+    {
+      "key": "archive_shape",
+      "disposition": "Original130 uploads evidence/, original130-export/ and parents/ under the common root. The existing driver reads evidence/materialization.json and parents/sources or parents/lib at that structure."
+    },
+    {
+      "key": "activation_boundary",
+      "disposition": "This closes only the helper delta. Concrete131 settings must independently bind original130 materialization/configuration/artifact/name/run/count and current accepted descriptors before activation. The reviewer did not prepare or run a job."
+    }
+  ],
+  "counts": {
+    "exact_checks": 28,
+    "scope_dispositions": 7,
+    "findings": 0,
+    "source_changes": 0,
+    "driver_changes": 0
+  },
+  "findings": [],
+  "reused_authority": "Prior CLOSED130 driver/dedup/bootstrap/runtime/proof-stage semantics reused. No repeated source/provider proof review.",
+  "operations": {
+    "prepare_helper_invocations": 0,
+    "lean": 0,
+    "checker": 0,
+    "provider_restoration": 0,
+    "original_artifact_or_log_retrieval": 0,
+    "ref_mutations": 0,
+    "workflow_activation": 0
+  },
+  "conclusion": "No control-source finding. The opt-in path preserves exact provider identities and the existing proof gates; concrete131 control bindings remain a separate mandatory review."
+}
