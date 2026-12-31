@@ -1,0 +1,118 @@
+{
+  "schema": "p196.root197.n50-free-center-input.author.v1",
+  "status": "HELD_SOURCE_ONLY_NO_DATA_COPY_EXECUTION",
+  "adapter": {
+    "git_blob": "d9b75b09540ae52317b0400f3d929466f4f9fec5",
+    "bytes": 10457,
+    "sha256": "c26828d962da0b760385c9e2bb3a57aa55cfe1aaa9b3375d24a58cd7a76ac188"
+  },
+  "complete_adapter": "from pathlib import Path\nimport argparse, base64, hashlib, json, os, time\n\ndef pin(raw):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest(),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\n\ndef file_pin(path):\n before=path.stat();h=hashlib.sha256();g=hashlib.sha1(b\"blob \"+str(before.st_size).encode()+b\"\\0\");n=0\n with path.open(\"rb\") as f:\n  while True:\n   raw=f.read(1048576)\n   if not raw:break\n   n+=len(raw);h.update(raw);g.update(raw)\n after=path.stat()\n assert n==before.st_size and (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns)\n return {\"git_blob\":g.hexdigest(),\"bytes\":n,\"sha256\":h.hexdigest()}\n\ndef save(path,value):\n raw=(json.dumps(value,indent=2,sort_keys=True)+\"\\n\").encode()\n with path.open(\"xb\") as f:f.write(raw)\n assert path.read_bytes()==raw\n return pin(raw)\n\ndef main():\n ap=argparse.ArgumentParser()\n ap.add_argument(\"--control\",required=True);ap.add_argument(\"--original-dir\",required=True)\n ap.add_argument(\"--output-dir\",required=True);ap.add_argument(\"--renderer\",required=True)\n ap.add_argument(\"--transport-evidence\",required=True)\n args=ap.parse_args()\n control_path=Path(args.control).resolve();control=json.loads(control_path.read_bytes())\n assert control[\"schema\"]==\"p196.n50-free-center-head6.data-derivation-control.v1\"\n assert control[\"status\"]==\"AUTHORIZED_DATA_COPY_TRANSFORM_ONCE\" and control[\"mode\"]==\"DATA_ONLY\"\n assert control[\"maximum_encoder_calls\"]==control[\"maximum_solver_calls\"]==control[\"maximum_native_proof_calls\"]==0\n assert file_pin(Path(__file__).resolve())==control[\"adapter_pin\"]\n descriptor_path=control_path.parent/\"INPUT_DESCRIPTOR.json\"\n descriptor=json.loads(descriptor_path.read_bytes())\n assert file_pin(descriptor_path)==control[\"input_descriptor_pin\"]\n assert descriptor[\"mode\"]==\"DATA_ONLY\" and descriptor[\"solver_calls\"]==descriptor[\"encoder_calls\"]==descriptor[\"native_proof_calls\"]==0\n fixed=descriptor[\"fixed\"]\n original=Path(args.original_dir).resolve();out=Path(args.output_dir).resolve()\n out.mkdir(parents=True,exist_ok=False)\n for key,name in fixed[\"input_names\"].items():\n  assert Path(name).name==name and (original/name).is_file() and not (original/name).is_symlink()\n  assert file_pin(original/name)==fixed[\"input_pins\"][key]\n transport_dir=Path(args.transport_evidence).resolve()\n transport_raw=(transport_dir/\"INPUT_TRANSPORT.json\").read_bytes();transport=json.loads(transport_raw)\n assert transport[\"status\"]==\"VERIFIED_EXACT_PREPARATION_ARTIFACT\" and transport[\"solver_calls\"]==transport[\"encoder_calls\"]==0\n assert transport[\"descriptor_pin\"]==control[\"input_descriptor_pin\"]\n assert transport[\"transport_source_pin\"]==descriptor[\"input_transport\"][\"pin\"]\n assert transport[\"binding\"]==fixed[\"preparation_artifact\"]\n prep_raw=(original/fixed[\"input_names\"][\"preparation\"]).read_bytes()\n prep=json.loads(prep_raw);z=prep[\"generated_instance\"]\n assert pin(prep_raw)==fixed[\"input_pins\"][\"preparation\"]\n assert prep[\"selected_call\"]=={\"n\":50,\"u\":0,\"laps\":3,\"selectMassThreeCycle\":False}\n assert z[\"variables\"]==310572 and z[\"clauses\"]==1068431 and z[\"literal_count\"]==2848933\n assert z[\"original_prefix_cnf_pin\"]==fixed[\"original_prefix_cnf_pin\"]==control[\"original_prefix_cnf_pin\"]\n prefix=fixed[\"original_prefix\"]\n assert prefix=={\"variables\":310572,\"clauses\":1066736,\"nodes\":310446}\n assert z[\"centerApplication\"][\"originalPrefix\"]==prefix\n assert z[\"hard_final_equality\"] is True\n assert z[\"checkpoints\"]==[0,80,160,240]\n states=z[\"stateRows\"];halves=z[\"lapHalves\"];widths=[50,49,49,50]\n assert len(states)==241 and len(halves)==4 and len(z[\"stageMeta\"])==240\n for t,row in enumerate(states):\n  assert len(row)==widths[t%4] and row==list(reversed(row))\n  for bits in row:\n   assert len(bits)==5 and all(type(v) is int and 0<abs(v)<=310572 for v in bits)\n for k,half in enumerate(halves):\n  assert len(half)==25 and states[80*k]==half+list(reversed(half))\n assert z[\"initialHalf\"]==halves[0]==fixed[\"initialHalf\"]\n for t,stage in enumerate(z[\"stageMeta\"]):\n  assert stage[\"t\"]==t and stage[\"width\"]==len(states[t+1])\n  assert 0<stage[\"variables\"]<=310572 and 0<stage[\"clauses\"]<=1066486\n assert z[\"stageMeta\"][-1]=={\"t\":239,\"width\":50,\"variables\":310572,\"clauses\":1066486}\n head=z[\"head_binding\"]\n assert head==fixed[\"head_binding\"] and head[\"signed_bits\"]==states[25][0]\n assert head=={\"state_time\":25,\"row_width\":49,\"coefficient_index\":0,\"value\":6,\"bit_values_little_endian\":[0,1,1,0,0],\"signed_bits\":[32060,32063,32068,32073,-32076]}\n units=[[lit if bit else -lit] for lit,bit in zip(head[\"signed_bits\"],head[\"bit_values_little_endian\"])]\n assert units==[[-32060],[32063],[32068],[-32073],[32076]]==control[\"application_clauses\"]\n suffix=z[\"application_clauses\"]\n assert suffix==fixed[\"application_clauses\"] and len(suffix)==1695 and suffix[-5:]==units\n assert all(len(c)==1 for c in suffix)\n initial=z[\"original_initial_clauses\"];closure=z[\"original_return_clauses\"]\n assert len(initial)==76 and len(closure)==250\n reconstructed_return=[]\n for row0,row3 in zip(halves[0],halves[3]):\n  for a,b in zip(row0,row3):reconstructed_return.extend([[-a,b],[a,-b]])\n assert reconstructed_return==closure\n assert z[\"stageMeta\"][-1][\"clauses\"]+len(closure)==prefix[\"clauses\"]\n target=out/\"instance.cnf\";source=original/fixed[\"input_names\"][\"cnf\"]\n prefix_header=b\"p cnf 310572 1066736\\n\";target_header=b\"p cnf 310572 1066741\\n\"\n hp=hashlib.sha256(prefix_header)\n gp=hashlib.sha1(b\"blob \"+str(fixed[\"original_prefix_cnf_pin\"][\"bytes\"]).encode()+b\"\\0\"+prefix_header)\n prefix_bytes=len(prefix_header);old_hist={};new_hist={};old_lits=0;new_lits=0;maximum=0;count=0\n with source.open(\"rb\") as fi,target.open(\"xb\") as fo:\n  assert fi.readline()==b\"p cnf 310572 1068431\\n\";fo.write(target_header)\n  for i,raw in enumerate(fi):\n   assert raw.endswith(b\" 0\\n\")\n   bits=[int(v) for v in raw.split()];assert bits[-1]==0 and all(v!=0 for v in bits[:-1])\n   length=len(bits)-1;old_hist[str(length)]=old_hist.get(str(length),0)+1;old_lits+=length\n   maximum=max(maximum,max(map(abs,bits[:-1]),default=0));count+=1\n   if i<prefix[\"clauses\"]:\n    hp.update(raw);gp.update(raw);prefix_bytes+=len(raw);fo.write(raw)\n    new_hist[str(length)]=new_hist.get(str(length),0)+1;new_lits+=length\n    if i<len(initial):assert raw==(\" \".join(map(str,initial[i]))+\" 0\\n\").encode()\n    if i>=1066486:assert raw==(\" \".join(map(str,closure[i-1066486]))+\" 0\\n\").encode()\n   else:\n    assert i-prefix[\"clauses\"]<len(suffix)\n    assert raw==(\" \".join(map(str,suffix[i-prefix[\"clauses\"]]))+\" 0\\n\").encode()\n  for unit in units:\n   fo.write((\" \".join(map(str,unit))+\" 0\\n\").encode())\n   new_hist[\"1\"]=new_hist.get(\"1\",0)+1;new_lits+=1\n assert count==1068431 and old_lits==2848933 and maximum==310572\n assert old_hist==z[\"clause_length_histogram\"]=={\"1\":2176,\"2\":352008,\"3\":714247}\n original_prefix_pin={\"git_blob\":gp.hexdigest(),\"bytes\":prefix_bytes,\"sha256\":hp.hexdigest()}\n assert original_prefix_pin==fixed[\"original_prefix_cnf_pin\"]\n cnf_pin=file_pin(target)\n assert cnf_pin[\"bytes\"]==22554750 and new_hist=={\"1\":486,\"2\":352008,\"3\":714247} and new_lits==2847243\n assert sum(new_hist.values())==1066741\n target.chmod(0o444)\n renderer=Path(args.renderer).resolve();assert file_pin(renderer)==control[\"renderer_pin\"]\n retained={\"instance.cnf\":cnf_pin}\n for key,name in fixed[\"input_names\"].items():\n  if key==\"cnf\":continue\n  raw=renderer.read_bytes() if key==\"renderer\" else (original/name).read_bytes()\n  want=control[\"renderer_pin\"] if key==\"renderer\" else fixed[\"input_pins\"][key]\n  assert pin(raw)==want\n  with (out/name).open(\"xb\") as f:f.write(raw)\n  assert file_pin(out/name)==want;(out/name).chmod(0o444);retained[name]=want\n derivation={\n  \"schema\":\"p196.n50-free-center-head6.derivation.v1\",\"status\":\"EXACT_ORIGINAL_PREFIX_PLUS_HEAD5\",\n  \"original_cnf_pin\":fixed[\"input_pins\"][\"cnf\"],\"original_prefix_cnf_pin\":original_prefix_pin,\n  \"cnf_pin\":cnf_pin,\"preparation_pin\":fixed[\"input_pins\"][\"preparation\"],\n  \"application_clauses\":units,\"variables\":310572,\"clauses\":1066741,\"literals\":new_lits,\n  \"clause_length_histogram\":new_hist,\"all_state_count\":241,\"checkpoint_count\":4,\"original_flag_count\":240,\n  \"signed_state_checkpoint_joins_verified\":True,\"whole_original_prefix_verified\":True,\n  \"original_hard_return_verified\":True,\"original_hard_return_clause_count\":250,\"original_initial_clause_count\":76,\n  \"removed_center_clause_count\":1690,\"added_variables\":0,\"added_nodes\":0,\n  \"encoder_calls\":0,\"solver_calls\":0,\"native_proof_calls\":0,\"map_calls\":0,\"center_filter\":None,\n  \"positive_filters\":[{\"state_time\":25,\"coefficient_index\":0,\"value\":6}],\n  \"intermediate_distinct_required\":False,\"head_binding\":head,\n  \"original_preparation_artifact\":fixed[\"preparation_artifact\"],\n  \"original_transport_receipt_pin\":pin(transport_raw),\n  \"original_artifact_metadata_pin\":file_pin(transport_dir/\"ARTIFACT_METADATA.json\"),\n  \"input_descriptor_pin\":control[\"input_descriptor_pin\"],\"control_pin\":file_pin(control_path),\n  \"adapter_pin\":file_pin(Path(__file__).resolve()),\"renderer_pin\":control[\"renderer_pin\"],\n  \"retained_files\":retained,\"source_metadata_modified\":False,\n  \"qualification\":\"Exact byte derivation and signed metadata joins only. No candidate, scalar orbit execution, solver result or Lean theorem is claimed.\"\n }\n dp=save(out/\"DERIVATION.json\",derivation)\n result={\"schema\":\"p196.n50-free-center-head6.input-copy-result.v1\",\"status\":\"DERIVED_EXACT_INPUTS_NO_SOLVER\",\n  \"derivation_pin\":dp,\"cnf_pin\":cnf_pin,\"files\":{**retained,\"DERIVATION.json\":dp},\n  \"encoder_calls\":0,\"solver_calls\":0,\"native_proof_calls\":0,\"map_calls\":0}\n save(out/\"RESULT.json\",result)\n for name in (\"DERIVATION.json\",\"RESULT.json\"):\n  raw=(out/name).read_bytes();pieces=[raw[i:i+3072] for i in range(0,len(raw),3072)] or [b\"\"]\n  print(json.dumps({\"record\":\"ROOT197_FREECENTER_INPUT_BEGIN\",\"name\":name,\"pin\":pin(raw),\"chunks\":len(pieces)},sort_keys=True),flush=True)\n  for i,part in enumerate(pieces):\n   print(json.dumps({\"record\":\"ROOT197_FREECENTER_INPUT_CHUNK\",\"name\":name,\"index\":i,\"chunks\":len(pieces),\"data\":base64.b64encode(part).decode()},sort_keys=True),flush=True)\n  print(json.dumps({\"record\":\"ROOT197_FREECENTER_INPUT_END\",\"name\":name,\"pin\":pin(raw),\"chunks\":len(pieces)},sort_keys=True),flush=True)\n print(json.dumps({\"record\":\"ROOT197_FREECENTER_INPUT_COMPLETE\",\"status\":result[\"status\"],\"derivation_pin\":dp,\"cnf_pin\":cnf_pin,\"solver_calls\":0}),flush=True)\n\nif __name__==\"__main__\":main()\n",
+  "original_artifact_descriptor": {
+    "git_blob": "ac3589f36d2db707ad0e31a027fd6b99a65bd761",
+    "bytes": 76321,
+    "sha256": "8f768348f6eff91c40338b47ef6e486503c30e2f7793a4c24895a8c837016d25"
+  },
+  "held_control": {
+    "git_blob": "23a5fb1feff8bed8367bb86f82a2a1ce8738afb4",
+    "bytes": 3130,
+    "sha256": "30e3b18519548041ad6fd48e2aaa4838c2da086d8c1d7ba223a602c90c465fb5"
+  },
+  "held_workflow": {
+    "git_blob": "4a285b16e7a059e592fd527b60f25aac2b321a47",
+    "bytes": 12998,
+    "sha256": "c1e9e1ce3fd7842b2c8c0ba1a78b6d9e4478ef20ddbcf3a6702a3139e28dbc27"
+  },
+  "workflow_inverse": {
+    "git_blob": "0b06365285242ff2a3fe5bff957c9599ce7ac6fc",
+    "bytes": 34024,
+    "sha256": "2b0ac9f8bf053f850219ac83017fe9304ea5225860ba67de418af485bee9c159"
+  },
+  "original_transport": {
+    "git_blob": "8af31221245988365ae665d33d2e7bf5182e7e95",
+    "bytes": 12731,
+    "sha256": "196f5fcc612f6d1add928d8ac33cb6f20617ff2b7247b68f34aa9a6c52ff2b3e"
+  },
+  "activation_bind_helper": {
+    "git_blob": "d1acd7eba302bbf3dd52d1d3c401b3094dd87985",
+    "bytes": 7952,
+    "sha256": "bf69c41d58c3e7dc0b9ee2cf0900916451dc6b92da66d4f782972babc037896a"
+  },
+  "source_metadata_review": {
+    "git_blob": "e9266f122f8bb6d36cea2e3f87bb63277cf18613",
+    "bytes": 551,
+    "sha256": "2e98338f7329e2482dc0b9301e0aee4570d627b944ceec05f6be7ffd4f6bff8b"
+  },
+  "original_preparation": {
+    "git_blob": "f75af74e969fc31f94a0252323922e8a49eeaf67",
+    "bytes": 1520583,
+    "sha256": "083309ae92615fd60659bd64851582f85f2dc1c06add9535525e5c967cf2933d"
+  },
+  "renderer": {
+    "git_blob": "ba22e78a251ef7a3b19a3cc59ea445882017f092",
+    "bytes": 3759,
+    "sha256": "33740b44268ee5ce274baa033978d423ef69e18b8b50f4bf4a38d678c34f864c"
+  },
+  "retained_original_prefix": {
+    "git_blob": "6444f7ad8caf3df5192bd09eed83418c095eb5cb",
+    "bytes": 22554708,
+    "sha256": "b951ca58eb703506b1692184b5a53ef1cc6db94ecb845e20b722ca97139f5431"
+  },
+  "selected_suffix": [
+    [
+      -32060
+    ],
+    [
+      32063
+    ],
+    [
+      32068
+    ],
+    [
+      -32073
+    ],
+    [
+      32076
+    ]
+  ],
+  "expected_dimensions": {
+    "variables": 310572,
+    "clauses": 1066741,
+    "literals": 2847243,
+    "bytes": 22554750,
+    "clause_length_histogram": {
+      "1": 486,
+      "2": 352008,
+      "3": 714247
+    }
+  },
+  "source_checks": [
+    "Original11 artifact members must pass complete byte/Git/SHA checks before any transform.",
+    "Original signed states are retained unchanged and all241 widths, four literal checkpoint mirrors and all240 stage indices are checked.",
+    "Original250 signed equality clauses are reconstructed from actual lap0/lap3 arrays and checked against original prefix tail.",
+    "Every original prefix byte is copied with its own original header hash6444; all1695 old suffix units are read/checked, then exactly5 head units are appended.",
+    "Whole new DIMACS is read back and exact counts/histogram/byte length are checked; new hashes remain held until actual copy.",
+    "Unchanged transport receives the token only for the exact original generation artifact; derivative process environment has no credentials.",
+    "Workflow invokes only activation binding, original-artifact byte transport and data derivation. Runtime/provider/encoder/map/solver/Lean calls are absent.",
+    "Final evidence artifact preserves selected derived inputs, exact controls, activation evidence and original input transport metadata; the original archive is not redundantly uploaded.",
+    "Cleanup preserves evidence before deleting only the unchanged owned temporary ref."
+  ],
+  "held_bindings": {
+    "control_status": "AUTHORIZED_DATA_COPY_TRANSFORM_ONCE",
+    "preparation_parent": "Exact next sealed checkpoint, bound before entry",
+    "original_budget": "Current original19800-second ledger",
+    "budget_reservation": "Current allowance held once; actual entire workflow span plus one timestamp second debited before release",
+    "workflow_control_pin": "Replace exactly expected = None with the final full control pin",
+    "activation": "One added ACTIVATION.json after exact preparation commit"
+  },
+  "execution": {
+    "archive_downloads": 0,
+    "input_adapter_runs": 0,
+    "encoder": 0,
+    "map": 0,
+    "solver": 0,
+    "Lean": 0,
+    "workflow": 0,
+    "ref_mutations": 0
+  },
+  "scope": "A broader positive search input; no candidate or formal exclusion."
+}
