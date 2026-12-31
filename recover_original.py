@@ -14,14 +14,14 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-ARTIFACT = 18311760341
-RUN = 52920217088
-HEAD = "2a4a397a5fdd6776d02431dfbffbee7cd94bc744"
-NAME = "p196-synthetic-fixtures-52920217088-1"
-EXPECTED_BYTES = 5915
-EXPECTED_SHA256 = "569cc9b43213bc5ddfa623fd78bed93cf0063659ee30a5c11e311cc8f5091892"
+ARTIFACT = 18312040674
+RUN = 52882675665
+HEAD = "57663e160bcb5b699ee6a0e520456dfc02141c2d"
+NAME = "final-integrated-migration-52882675665-1"
+EXPECTED_BYTES = 1794420
+EXPECTED_SHA256 = "e35cf0c6a1ba421f20cd00d844ad66c896248ede5f998efd92c4994685df0b61"
 API = "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/" + str(ARTIFACT)
-OUT = Path(os.environ["RUNNER_TEMP"]) / "p196-synthetic-original-recovery"
+OUT = Path(os.environ["RUNNER_TEMP"]) / "p196-native-original-data-recovery"
 OUT.mkdir(mode=0o700, exist_ok=False)
 
 for kind, value in ((resource.RLIMIT_AS, 536870912), (resource.RLIMIT_CPU, 90),
@@ -36,6 +36,32 @@ def pin(raw):
 def emit(kind, value):
     print("P196_ORIGINAL_" + kind + " " + json.dumps(value, separators=(",", ":")), flush=True)
 
+CHUNK_BYTES = 30720
+SELECTED_MEMBER_LIMIT = 2097152
+SELECTED_TOTAL_LIMIT = 4194304
+SELECTED_NAMES = {
+    "canonical-verification.json", "native-build-capture.json",
+    "native-build.stdout", "native-build.stderr",
+    "durable-progress-preflight.json", "durable-progress-capture.json",
+    "durable-progress-capture-phase.json", "durable-progress-capture-phase.log",
+    "cache-save-guard.json", "cache-save-phase.json", "cache-save-phase.log",
+    "job-outcomes.json", "final-verification.json", "final-report-binding.json",
+    "compiler-policy-tests.json", "current-full-tests.json", "durable-progress-tests.json",
+}
+
+def emit_payload(role, raw):
+    identity = pin(raw)
+    parts = (len(raw) + CHUNK_BYTES - 1) // CHUNK_BYTES
+    emit("PAYLOAD_BEGIN", {"role": role, "identity": identity, "parts": parts,
+                           "chunk_bytes": CHUNK_BYTES})
+    for index in range(parts):
+        offset = index * CHUNK_BYTES
+        chunk = raw[offset:offset + CHUNK_BYTES]
+        emit("PAYLOAD_PART", {"role": role, "index": index, "offset": offset,
+                              "identity": pin(chunk),
+                              "base64": base64.b64encode(chunk).decode()})
+    emit("PAYLOAD_END", {"role": role, "identity": identity, "parts": parts})
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -44,7 +70,7 @@ opener = urllib.request.build_opener(NoRedirect)
 headers = {"Authorization": "Bearer " + os.environ["P196_GITHUB_TOKEN"],
            "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
            "User-Agent": "p196-fixed-diagnostic-artifact-reader"}
-state = {"schema": "p196.organization.synthetic-original-recovery.v1", "status": "FAILED",
+state = {"schema": "p196.organization.native-original-data-recovery.v1", "status": "FAILED",
          "artifact_id": ARTIFACT, "run_id": RUN, "head_sha": HEAD,
          "metadata_requests": 0, "original_archive_requests": 0, "storage_requests": 0,
          "native_execution": False, "production_authority": None, "ref_writes": 0}
@@ -82,13 +108,16 @@ try:
     if len(raw) != EXPECTED_BYTES or hashlib.sha256(raw).hexdigest() != EXPECTED_SHA256:
         raise ValueError("complete original ZIP identity mismatch")
     (OUT / "original.zip").write_bytes(raw)
-    emit("ZIP", {"identity": pin(raw), "base64": base64.b64encode(raw).decode()})
+    emit_payload("original-zip", raw)
     rows = []
     total = 0
+    selected_bytes = 0
+    selected_payloads = []
+    archive_only_selected = []
     seen = set()
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         entries = archive.infolist()
-        if len(entries) > 64:
+        if len(entries) > 128:
             raise ValueError("archive member count bound")
         for entry in entries:
             path = PurePosixPath(entry.filename)
@@ -97,21 +126,34 @@ try:
                 raise ValueError("invalid archive member")
             seen.add(entry.filename)
             mode = entry.external_attr >> 16
-            if stat.S_ISLNK(mode):
-                raise ValueError("archive symlink")
+            if stat.S_ISLNK(mode) or (stat.S_IFMT(mode) not in (0, stat.S_IFREG, stat.S_IFDIR)):
+                raise ValueError("archive special file")
             if entry.is_dir():
                 continue
             total += entry.file_size
-            if entry.file_size > 1048576 or total > 2097152:
+            if entry.file_size > 67108864 or total > 268435456:
                 raise ValueError("uncompressed original bound")
             member = archive.read(entry)
             if len(member) != entry.file_size:
                 raise ValueError("complete member length")
             row = {"path": entry.filename, "identity": pin(member), "crc32": entry.CRC,
-                   "base64": base64.b64encode(member).decode()}
+                   "compressed_bytes": entry.compress_size, "compression": entry.compress_type,
+                   "header_offset": entry.header_offset, "mode": mode}
             rows.append(row)
-            emit("MEMBER", row)
-    state.update(status="RECOVERED_COMPLETE_ORIGINAL", archive=pin(raw),
+            emit("MEMBER_DESCRIPTOR", row)
+            if path.name in SELECTED_NAMES:
+                if len(member) <= SELECTED_MEMBER_LIMIT and selected_bytes + len(member) <= SELECTED_TOTAL_LIMIT:
+                    emit_payload("member:" + entry.filename, member)
+                    selected_payloads.append({"path": entry.filename, "identity": pin(member)})
+                    selected_bytes += len(member)
+                else:
+                    archive_only_selected.append({"path": entry.filename, "identity": pin(member),
+                                                  "reason": "Whole payload retained in the complete original archive; bounded diagnostic export omitted."})
+    state.update(status="RECOVERED_COMPLETE_ORIGINAL_DATA_ONLY", archive=pin(raw),
+                 whole_archive_emitted=True, complete_member_CRC_reads=len(rows),
+                 selected_payloads=selected_payloads, selected_payload_bytes=selected_bytes,
+                 selected_members_only_in_archive=archive_only_selected,
+                 native_acceptance=False, original_attempt_status="FAILED",
                  members=len(rows), uncompressed_bytes=total,
                  member_identities=[{"path": row["path"], "identity": row["identity"], "crc32": row["crc32"]} for row in rows])
 except BaseException as exc:
@@ -120,4 +162,4 @@ finally:
     (OUT / "receipt.json").write_text(json.dumps(state, indent=2) + "\n")
     emit("RECEIPT", state)
 signal.alarm(0)
-raise SystemExit(0 if state["status"] == "RECOVERED_COMPLETE_ORIGINAL" else 1)
+raise SystemExit(0 if state["status"] == "RECOVERED_COMPLETE_ORIGINAL_DATA_ONLY" else 1)
