@@ -1,0 +1,456 @@
+import P196.Direct196Nongrowth.TwoEntryTenSeventeenNinthReturn
+
+/-!
+SOURCE_ONLY_UNCOMPILED. SAME q8=9/G9=0 history is followed through column10.
+Room is derived from the retained reflected R carry, not assumed.
+The complete NinthReturn conclusion stays first; the supplied return is never replaced.
+-/
+namespace Direct196Nongrowth.TwoEntryTenSeventeenTenthReturn
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+open Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+open Direct196Nongrowth.TwoEntryTenEightFifteenSeventeenPorts
+open Direct196Nongrowth.TwoEntryTenEightSevenSecondAncestor
+open Direct196Nongrowth.TwoEntryTenEightSevenOuterAncestor
+open Direct196Nongrowth.TwoEntryTenSeventeenIncomingSix
+open Direct196Nongrowth.TwoEntryTenSeventeenIncomingSeven
+open Direct196Nongrowth.TwoEntryTenSeventeenIncomingEight
+open Direct196Nongrowth.TwoEntryTenSeventeenForcedExitEight
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+open Direct196Nongrowth.TwoEntryPostReturnCarryCore
+open Direct196Nongrowth.TwoEntryTenSeventeenNinthReturn
+set_option autoImplicit false
+set_option Elab.async false
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem zero_growing_output
+    (y lo b bi : Nat) (cell : GCell 0 0 y 0 0 lo b bi) :
+    y = 0 ∧ lo = 0 ∧ b = 0 := by
+  rcases cell with ⟨_cap, _li, _bo, _loBit, _bBit, biBit, low, back, eq⟩
+  have l0 : lo = 0 := by omega
+  have b0 : b = 0 := by omega
+  exact ⟨by omega, l0, b0⟩
+
+private theorem zero_growing_guard
+    (x y lo b bi inlet rb : Nat)
+    (cell : GCell x 0 y 0 0 lo b bi)
+    (guard : GuardedAlphabet y inlet rb) :
+    (x ≤ 4 ∨ x = 9 ∨ (10 ≤ x ∧ x ≤ 13) ∨ x = 18) ∧
+      (10 ≤ x → lo = 1 ∧ b = 1 ∧ y = x - 9) := by
+  rcases cell with ⟨cap, _li, _bo, _lo, _b, biBit, low, back, eq⟩
+  have highPorts (high : 10 ≤ x) : lo = 1 ∧ b = 1 ∧ y = x - 9 := by
+    have l1 : lo = 1 := by omega
+    have b1 : b = 1 := by omega
+    exact ⟨l1, b1, by omega⟩
+  refine ⟨?_, highPorts⟩
+  by_cases high : 10 ≤ x
+  · obtain ⟨l1, b1, _value⟩ := highPorts high
+    rcases guard with small | nine | large
+    · exact Or.inr (Or.inr (Or.inl ⟨high, by omega⟩))
+    · exact Or.inr (Or.inr (Or.inr (by omega)))
+    · omega
+  · by_cases nine : x = 9
+    · exact Or.inr (Or.inl nine)
+    · have l0 : lo = 0 := by omega
+      have b0 : b = 0 := by omega
+      rcases guard with small | middle | large <;> omega
+
+private theorem tenth_hp
+    (h p g hl hb pl pb : Nat)
+    (hc : Cell h p 0 0 hl hb) (pc : Cell p g 1 1 pl pb)
+    (allowed : g ≤ 4 ∨ g = 9 ∨ (10 ≤ g ∧ g ≤ 13) ∨ g = 18) :
+    4 ≤ h ∧ h ≤ 9 ∧ hl = 0 ∧ pl = 1 ∧
+    p = 2 * h + hb ∧ g + 19 = 2 * p + pb ∧
+    (h = 4 ∨ h = 5 ∨ h = 7 ∨ h = 8 ∨ h = 9) ∧
+    (g = 0 ↔ h = 4) ∧
+    (g = 0 → p = 9 ∧ hb = 1 ∧ pb = 1) ∧
+    (10 ≤ g ↔ (h = 7 ∧ (hb = 1 ∨ pb = 1)) ∨ h = 8 ∨ h = 9) ∧
+    (g < 10 ↔ h = 4 ∨ h = 5 ∨ (h = 7 ∧ hb = 0 ∧ pb = 0)) := by
+  rcases hc with ⟨_hCap, _hli, _hbo, _hlBit, hbBit, hlow, hback, heq⟩
+  rcases pc with ⟨pCap, _pli, _pbo, _plBit, pbBit, plow, pback, peq⟩
+  have upper : h ≤ 9 := by omega
+  have hl0 : hl = 0 := by omega
+  have pLower : 9 ≤ p := by omega
+  have pl1 : pl = 1 := by omega
+  have lower : 4 ≤ h := by omega
+  have pEq : p = 2 * h + hb := by omega
+  have gEq : g + 19 = 2 * p + pb := by omega
+  have hCases : h = 4 ∨ h = 5 ∨ h = 7 ∨ h = 8 ∨ h = 9 := by
+    rcases allowed with small | nine | middle | eighteen <;> omega
+  have zero : g = 0 ↔ h = 4 := by
+    constructor <;> intro chosen <;> omega
+  have zeroPorts (gz : g = 0) : p = 9 ∧ hb = 1 ∧ pb = 1 := by
+    exact ⟨by omega, by omega, by omega⟩
+  have high : 10 ≤ g ↔
+      (h = 7 ∧ (hb = 1 ∨ pb = 1)) ∨ h = 8 ∨ h = 9 := by
+    constructor
+    · intro large
+      rcases hCases with four | five | seven | eight | nine
+      · omega
+      · omega
+      · exact Or.inl ⟨seven, by omega⟩
+      · exact Or.inr (Or.inl eight)
+      · exact Or.inr (Or.inr nine)
+    · intro chosen
+      rcases chosen with ⟨seven, ports⟩ | eight | nine
+      · rcases ports with hb1 | pb1 <;> omega
+      · omega
+      · omega
+  have low : g < 10 ↔
+      h = 4 ∨ h = 5 ∨ (h = 7 ∧ hb = 0 ∧ pb = 0) := by
+    constructor
+    · intro small
+      rcases hCases with four | five | seven | eight | nine
+      · exact Or.inl four
+      · exact Or.inr (Or.inl five)
+      · exact Or.inr (Or.inr ⟨seven, by omega, by omega⟩)
+      · omega
+      · omega
+    · intro chosen
+      rcases chosen with four | five | ⟨seven, hb0, pb0⟩ <;> omega
+  exact ⟨lower, upper, hl0, pl1, pEq, gEq, hCases, zero, zeroPorts, high, low⟩
+
+private theorem thirteen_previous_q
+    (q h lo b bi : Nat)
+    (cell : GCell q 13 h 1 1 lo b bi)
+    (lower : 4 ≤ h) (upper : h ≤ 9) :
+    ((q + 4 = h ∧ lo = 0 ∧ b = 0) ∨
+      (q = h + 5 ∧ lo = 1 ∧ b = 1)) ∧
+    (q ≤ 5 ∨ (9 ≤ q ∧ q ≤ 14)) ∧ (q = 9 → bi = 1) := by
+  rcases cell with ⟨qCap, _li, _bo, _loBit, _bBit, biBit, low, back, eq⟩
+  have allocations :
+      (q + 4 = h ∧ lo = 0 ∧ b = 0) ∨
+      (q = h + 5 ∧ lo = 1 ∧ b = 1) := by
+    by_cases small : q ≤ 8
+    · have l0 : lo = 0 := by omega
+      have b0 : b = 0 := by omega
+      exact Or.inl ⟨by omega, l0, b0⟩
+    · have l1 : lo = 1 := by omega
+      have b1 : b = 1 := by omega
+      exact Or.inr ⟨by omega, l1, b1⟩
+  refine ⟨allocations, ?_, ?_⟩
+  · rcases allocations with lowCase | highCase <;> omega
+  · intro nine
+    have l1 : lo = 1 := by omega
+    have b1 : b = 1 := by omega
+    omega
+
+private theorem tenth_upstream
+    (r u v q rl rb ul ub vl vb : Nat)
+    (rc : Cell r u 1 1 rl rb)
+    (uc : Cell u v 0 1 ul ub)
+    (vc : Cell v q 1 1 vl vb)
+    (qRange : q ≤ 5 ∨ (9 ≤ q ∧ q ≤ 14)) :
+    rl = 1 ∧ vl = 1 ∧
+    ((r = 14 ∧ u = 9 ∧ v = 9 ∧ q = 0 ∧
+        rb = 0 ∧ ul = 0 ∧ ub = 1 ∧ vb = 1) ∨
+      (r = 16 ∧ u = 14 ∧ v = 9 ∧ q = 0 ∧
+        rb = 1 ∧ ul = 1 ∧ ub = 1 ∧ vb = 1) ∨
+      (r = 17 ∧ 1 ≤ q ∧ q ≤ 5) ∨
+      (r = 18 ∧ 9 ≤ q ∧ q ≤ 14)) := by
+  rcases rc with ⟨rCap, _rli, _rbo, _rlBit, rbBit, rlow, rback, req⟩
+  rcases uc with ⟨uCap, _uli, _ubo, _ulBit, ubBit, ulow, uback, ueq⟩
+  rcases vc with ⟨vCap, _vli, _vbo, _vlBit, vbBit, vlow, vback, veq⟩
+  have rLower : 9 ≤ r := by omega
+  have uLower : 9 ≤ u := by omega
+  have vLower : 9 ≤ v := by omega
+  have rl1 : rl = 1 := by omega
+  have vl1 : vl = 1 := by omega
+  refine ⟨rl1, vl1, ?_⟩
+  by_cases u9 : u = 9
+  · have ul0 : ul = 0 := by omega
+    have ub1 : ub = 1 := by omega
+    have v9 : v = 9 := by omega
+    have vb1 : vb = 1 := by omega
+    exact Or.inl ⟨by omega, u9, v9, by omega,
+      by omega, ul0, ub1, vb1⟩
+  · have uTen : 10 ≤ u := by omega
+    have ul1 : ul = 1 := by omega
+    have uFourteen : 14 ≤ u := by omega
+    by_cases u14 : u = 14
+    · have ub1 : ub = 1 := by omega
+      have v9 : v = 9 := by omega
+      have vb1 : vb = 1 := by omega
+      exact Or.inr (Or.inl ⟨by omega, u14, v9, by omega,
+        by omega, ul1, ub1, vb1⟩)
+    · have rCases : r = 17 ∨ r = 18 := by omega
+      rcases rCases with seventeen | eighteen
+      · have qBounds : 1 ≤ q ∧ q ≤ 5 := by
+          rcases qRange with low | high <;> omega
+        exact Or.inr (Or.inr (Or.inl ⟨seventeen, qBounds⟩))
+      · have qBounds : 9 ≤ q ∧ q ≤ 14 := by
+          rcases qRange with low | high <;> omega
+        exact Or.inr (Or.inr (Or.inr ⟨eighteen, qBounds⟩))
+
+def SeventeenHighZeroTenthData
+    (W P : Nat) (r u v q h p g : Nat → Nat) : Prop :=
+  10 < W ∧ GuardedRColumn P g 10 ∧
+  carry g 10 = 0 ∧ carry g (P - 9) = 0 ∧
+  nextColumns g P 9 = 0 ∧ carry (nextColumns g P) 10 = 0 ∧
+  4 ≤ h 10 ∧ h 10 ≤ 9 ∧ carry h 11 = 0 ∧ carry p 11 = 1 ∧
+  p 10 = 2 * h 10 + carry h (P - 11) ∧
+  g 10 + 19 = 2 * p 10 + carry p (P - 11) ∧
+  (h 10 = 4 ∨ h 10 = 5 ∨ h 10 = 7 ∨ h 10 = 8 ∨ h 10 = 9) ∧
+  ((q 10 + 4 = h 10 ∧ carry q 11 = 0 ∧ carry q (W - 10) = 0) ∨
+    (q 10 = h 10 + 5 ∧ carry q 11 = 1 ∧ carry q (W - 10) = 1)) ∧
+  (q 10 = 9 → carry q (W - 11) = 1) ∧
+  carry r 11 = 1 ∧ carry v 11 = 1 ∧
+  ((r 10 = 14 ∧ u 10 = 9 ∧ v 10 = 9 ∧ q 10 = 0 ∧
+      carry r (W - 11) = 0 ∧ carry u 11 = 0 ∧
+      carry u (W - 11) = 1 ∧ carry v (W - 11) = 1) ∨
+    (r 10 = 16 ∧ u 10 = 14 ∧ v 10 = 9 ∧ q 10 = 0 ∧
+      carry r (W - 11) = 1 ∧ carry u 11 = 1 ∧
+      carry u (W - 11) = 1 ∧ carry v (W - 11) = 1) ∨
+    (r 10 = 17 ∧ 1 ≤ q 10 ∧ q 10 ≤ 5) ∨
+    (r 10 = 18 ∧ 9 ≤ q 10 ∧ q 10 ≤ 14)) ∧
+  (g 10 ≤ 4 ∨ g 10 = 9 ∨ (10 ≤ g 10 ∧ g 10 ≤ 13) ∨ g 10 = 18) ∧
+  (g 10 = 0 ↔ h 10 = 4) ∧
+  (g 10 = 0 → p 10 = 9 ∧ carry h (P - 11) = 1 ∧
+    carry p (P - 11) = 1) ∧
+  (10 ≤ g 10 →
+    carry g 11 = 1 ∧ carry g (P - 10) = 1 ∧
+      nextColumns g P 10 = g 10 - 9) ∧
+  ∀ returnIndex, FirstGReturn P g 8 returnIndex →
+    FirstGReturn P g 8 returnIndex ∧ 10 ≤ returnIndex ∧
+    (returnIndex = 10 ↔
+      g 10 = 10 ∨ g 10 = 11 ∨ g 10 = 12 ∨ g 10 = 13 ∨ g 10 = 18) ∧
+    (returnIndex = 10 ↔
+      (h 10 = 7 ∧ (carry h (P - 11) = 1 ∨ carry p (P - 11) = 1)) ∨
+        h 10 = 8 ∨ h 10 = 9) ∧
+    (returnIndex ≠ 10 ↔
+      h 10 = 4 ∨ h 10 = 5 ∨
+        (h 10 = 7 ∧ carry h (P - 11) = 0 ∧ carry p (P - 11) = 0)) ∧
+    (returnIndex ≠ 10 → 11 ≤ returnIndex) ∧
+    (returnIndex = 10 → returnIndex < W)
+
+theorem same_seventeen_tenth_return
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : ((((EightEntrySystem L W P a r u v q h p g ∧
+      GrowingTenJoin L 0 a r u ∧ EightAcceptedIncoming L a b ∧
+      EightFifteenSeventeenPorts L W P a r u v q h p g) ∧
+    EightSevenSecondIncoming L b c ∧ EightSevenOuterIncoming L J c e f ∧
+    SeventeenOuterSixData L J a b c e f) ∧
+    SeventeenOuterSevenData L J b c e f) ∧
+    SeventeenOuterEightData L J a b c e f) ∧
+    SeventeenForcedExitEightData L W P J a r u v q h p g b c e f) :
+    ((((((EightEntrySystem L W P a r u v q h p g ∧
+      GrowingTenJoin L 0 a r u ∧ EightAcceptedIncoming L a b ∧
+      EightFifteenSeventeenPorts L W P a r u v q h p g) ∧
+    EightSevenSecondIncoming L b c ∧ EightSevenOuterIncoming L J c e f ∧
+    SeventeenOuterSixData L J a b c e f) ∧
+    SeventeenOuterSevenData L J b c e f) ∧
+    SeventeenOuterEightData L J a b c e f) ∧
+    SeventeenForcedExitEightData L W P J a r u v q h p g b c e f) ∧
+      SeventeenNinthReturnData W P r u v q h p g) ∧
+      (q 8 = 9 → g 9 = 0 → SeventeenHighZeroTenthData W P r u v q h p g) := by
+  have retained := same_seventeen_ninth_return L W P J a r u v q h p g b c e f old
+  refine ⟨retained, ?_⟩
+  intro q89 g90
+  have base := retained.1
+  have inherited := base.1
+  have system := inherited.1.1.1.1
+  rcases retained.2 with ⟨room9, _column9, _hLower9, _hUpper9,
+    _pLower9, pl10, _gValues9, _qZero, qNine, _high9, zeroMode, returnNine⟩
+  obtain ⟨_r913, _u97, _v916, q913, _h94, _p99,
+    rl10, rb10, ul10, ub10, vl10, vb10, hl10, hb10, pb10⟩ :=
+    zeroMode q89 g90
+  have qn := qNine q89
+  have ql10 := qn.2.1
+  have qb9 := qn.2.2.1
+  have room10 : 10 < W := by
+    by_contra noRoom
+    have widthTen : W = 10 := by omega
+    have index : W - 10 = 0 := by omega
+    have zero : carry r 0 = 0 := rfl
+    rw [index] at rb10
+    omega
+  rcases base.2 with ⟨_u15, _pl7, _al9, _rl9, _rb9, _ul9, _ub9, _vl9,
+    _h89, _p89, g80, _hl9, _hb9, _pl9, _pb9, _modes, _older,
+    exited8, _sameExit, _samePost⟩
+  rcases system with ⟨_room, _width, ctx, _aa, ar, au, av,
+    _endA, endR, endU, endV, _mapA, mapR, mapU, mapV, _entry⟩
+  have wp := ctx.1
+  have aq := ctx.2.1
+  have endQ := ctx.2.2.1
+  have mapQ := ctx.2.2.2.1
+  rcases ctx.2.2.2.2 with ⟨ah, ap, ag, endH, endP, endG, mapH, mapP, guard⟩
+  have low8 := exited8.1.1
+  rcases low8 with ⟨_gCap8, _outValue8, _gl8, gl9, gb8, _outLow8,
+    outLow9, _outBack8, _gbBit, _outBackBit, _guard8⟩
+  have gc9 := actual_growing_cell P g 9 ag endG (by omega) (by omega)
+  change GCell (g 9) (g 8) (nextColumns g P 9)
+    (carry g 9) (carry g (P - 8)) (carry g 10)
+    (carry g (P - 9)) (carry g (P - 10)) at gc9
+  rw [g90, g80, gl9, gb8] at gc9
+  obtain ⟨out9, gl10, gb9⟩ := zero_growing_output (nextColumns g P 9)
+    (carry g 10) (carry g (P - 9)) (carry g (P - 10)) gc9
+  have outLow10 : carry (nextColumns g P) 10 = 0 := by
+    change (nextColumns g P 9 + carry (nextColumns g P) 9) / 10 = 0
+    rw [out9, outLow9] <;> decide
+  have gc10 := actual_growing_cell P g 10 ag endG (by omega) (by omega)
+  change GCell (g 10) (g 9) (nextColumns g P 10)
+    (carry g 10) (carry g (P - 9)) (carry g 11)
+    (carry g (P - 10)) (carry g (P - 11)) at gc10
+  rw [g90, gl10, gb9] at gc10
+  have column := guarded_r_column P g 10 ag endG guard (by omega)
+  have columnCopy := column
+  rcases columnCopy with ⟨_outCap, _outLowBit, _outBackBit, _outNextLowBit,
+    _outNextBackBit, _outLowEq, _outBackEq, _outGuard, alphabet⟩
+  change GuardedAlphabet (nextColumns g P 10)
+    (carry (nextColumns g P) 10) (carry (nextColumns g P) (P - 10)) at alphabet
+  rw [outLow10] at alphabet
+  obtain ⟨gValues, gHigh⟩ := zero_growing_guard (g 10) (nextColumns g P 10)
+    (carry g 11) (carry g (P - 10)) (carry g (P - 11))
+    0 (carry (nextColumns g P) (P - 10)) gc10 alphabet
+  have hc10 := actual_ng_cell P h 10 ah endH (by omega)
+  rw [mapH 10 (by omega), hl10, hb10] at hc10
+  have pc10 := actual_ng_cell P p 10 ap endP (by omega)
+  rw [mapP 10 (by omega), pl10, pb10] at pc10
+  obtain ⟨hLower, hUpper, hl11, pl11, pEq, gEq, hCases, zeroH,
+    zeroHP, highHP, lowHP⟩ :=
+    tenth_hp (h 10) (p 10) (g 10)
+      (carry h 11) (carry h (P - 11)) (carry p 11) (carry p (P - 11))
+      hc10 pc10 gValues
+  have qc10 := actual_growing_cell W q 10 aq endQ (by omega) room10
+  rw [mapQ 10 (by omega)] at qc10
+  change GCell (q 10) (q 9) (h 10) (carry q 10) (carry q (W - 9))
+    (carry q 11) (carry q (W - 10)) (carry q (W - 11)) at qc10
+  rw [q913, ql10, qb9] at qc10
+  obtain ⟨qModes, qRange, qNineInner⟩ :=
+    thirteen_previous_q (q 10) (h 10) (carry q 11)
+      (carry q (W - 10)) (carry q (W - 11)) qc10 hLower hUpper
+  have rc10 := actual_ng_cell W r 10 ar endR room10
+  rw [mapR 10 room10, rl10, rb10] at rc10
+  have uc10 := actual_ng_cell W u 10 au endU room10
+  rw [mapU 10 room10, ul10, ub10] at uc10
+  have vc10 := actual_ng_cell W v 10 av endV room10
+  rw [mapV 10 room10, vl10, vb10] at vc10
+  obtain ⟨rl11, vl11, upstream⟩ :=
+    tenth_upstream (r 10) (u 10) (v 10) (q 10)
+      (carry r 11) (carry r (W - 11))
+      (carry u 11) (carry u (W - 11))
+      (carry v 11) (carry v (W - 11)) rc10 uc10 vc10 qRange
+  have sameReturn :
+      ∀ returnIndex, FirstGReturn P g 8 returnIndex →
+      FirstGReturn P g 8 returnIndex ∧ 10 ≤ returnIndex ∧
+      (returnIndex = 10 ↔
+        g 10 = 10 ∨ g 10 = 11 ∨ g 10 = 12 ∨ g 10 = 13 ∨ g 10 = 18) ∧
+      (returnIndex = 10 ↔
+        (h 10 = 7 ∧ (carry h (P - 11) = 1 ∨ carry p (P - 11) = 1)) ∨
+          h 10 = 8 ∨ h 10 = 9) ∧
+      (returnIndex ≠ 10 ↔
+        h 10 = 4 ∨ h 10 = 5 ∨
+          (h 10 = 7 ∧ carry h (P - 11) = 0 ∧ carry p (P - 11) = 0)) ∧
+      (returnIndex ≠ 10 → 11 ≤ returnIndex) ∧
+      (returnIndex = 10 → returnIndex < W) := by
+    intro returnIndex first
+    have previous := returnNine returnIndex first
+    have notNine : returnIndex ≠ 9 := by
+      intro nine
+      have alternatives := previous.2.1.mp nine
+      omega
+    have lower : 10 ≤ returnIndex := by
+      have afterEight := first.1
+      omega
+    have immediate : returnIndex = 10 ↔ 10 ≤ g 10 := by
+      constructor
+      · intro same
+        simpa only [same] using first.2.2.2.2.1
+      · intro high
+        by_contra different
+        have later : 10 < returnIndex := by omega
+        have zero := first.2.2.2.2.2 10 (by omega) later
+        have one := (gHigh high).1
+        omega
+    have values :
+        returnIndex = 10 ↔
+        g 10 = 10 ∨ g 10 = 11 ∨ g 10 = 12 ∨ g 10 = 13 ∨ g 10 = 18 := by
+      constructor
+      · intro same
+        have high := immediate.mp same
+        rcases gValues with low | nine | middle | eighteen <;> omega
+      · intro alternatives
+        exact immediate.mpr (by omega)
+    have physical :
+        returnIndex = 10 ↔
+        (h 10 = 7 ∧ (carry h (P - 11) = 1 ∨ carry p (P - 11) = 1)) ∨
+          h 10 = 8 ∨ h 10 = 9 :=
+      immediate.trans highHP
+    have delayed :
+        returnIndex ≠ 10 ↔
+        h 10 = 4 ∨ h 10 = 5 ∨
+          (h 10 = 7 ∧ carry h (P - 11) = 0 ∧ carry p (P - 11) = 0) := by
+      constructor
+      · intro different
+        have small : g 10 < 10 := by
+          by_contra high
+          exact different (immediate.mpr (by omega))
+        exact lowHP.mp small
+      · intro low same
+        have high := immediate.mp same
+        have small := lowHP.mpr low
+        omega
+    refine ⟨first, lower, values, physical, delayed, ?_, ?_⟩
+    · intro different
+      omega
+    · intro same
+      omega
+  exact ⟨room10, column, gl10, gb9, out9, outLow10,
+    hLower, hUpper, hl11, pl11, pEq, gEq, hCases, qModes, qNineInner,
+    rl11, vl11, upstream, gValues, zeroH, zeroHP, gHigh, sameReturn⟩
+
+#print axioms SeventeenHighZeroTenthData
+#print axioms same_seventeen_tenth_return
+end Direct196Nongrowth.TwoEntryTenSeventeenTenthReturn
