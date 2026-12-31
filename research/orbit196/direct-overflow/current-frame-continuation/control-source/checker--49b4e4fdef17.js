@@ -1,0 +1,24 @@
+const H=new Function(X.integrity)(),S=X.source,F=X.full,I=X.imported,P=X.plan,T=P.targets[0],checks=[];function check(n,v){checks.push({name:n,pass:!!v});}function n(s){return s.replace(/\s+/g,"");}
+check("source identity",JSON.stringify(H.pin(S))===JSON.stringify(T.source));check("full identity",JSON.stringify(H.pin(F))===JSON.stringify(T.audit));check("imported identity",JSON.stringify(H.pin(I))===JSON.stringify(T.imported_audit));
+check("two public definitions",(S.match(/^def /gm)||[]).length===2);check("two public theorems",(S.match(/^theorem /gm)||[]).length===2);check("two private finite checks",(S.match(/^private theorem /gm)||[]).length===2&&(S.match(/decide \+kernel/g)||[]).length===2);
+check("no proof escapes",!(/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(S)));
+check("source events4",(S.match(/^#print axioms /gm)||[]).length===4);check("full events4",(F.match(/^#print axioms /gm)||[]).length===4&&(F.match(/^example /gm)||[]).length===4);check("imported events8",(I.match(/^#check /gm)||[]).length===4&&(I.match(/^#print axioms /gm)||[]).length===4);
+check("event tuple",JSON.stringify(P.ordered_native_events)==="[4,0,8,4]");
+for(const c of T.contracts){const short=c.name.split(".").pop();check("source header "+short,n(S).includes(n((c.kind==="definition"?"def ":"theorem ")+short+" "+c.header+" :=")));check("full query "+short,F.includes("#print axioms "+c.name+"\n"));check("imported type/query "+short,I.includes("#check "+c.name+"\n")&&I.includes("#print axioms "+c.name+"\n"));if(c.kind==="definition"){check("complete body "+short,n(S).includes(n(c.body)));check("full literal equality "+short,n(F).includes(n(c.name+(c.arguments?" "+c.arguments:"")+" = "+c.body+" := rfl")));}else check("full type/application "+short,n(F).includes(n("example "+c.header+" := "+c.name+" "+c.arguments)));}
+check("exact three live heads",JSON.stringify(X.raw_slice.live_heads)==="[[14,2,8,9,8,5,0],[14,11,17,18,8,14,0],[14,11,17,18,17,5,0]]");
+check("ordinary original Bool filter",S.includes("(Agent124.CodeCert.lookupC Agent124.FwdW3.fset\n      (SevenColumn.Certificate.wordCode (v.take 3))).isSome"));
+check("raw exact singleton",JSON.stringify(X.raw_slice.root_raw.raw.all)==="[[5,7,10,17,17,13,5]]"&&S.includes("fastPrefixPredecessors [10,15,1,16,16,7,11] =\n      [[5,7,10,17,17,13,5]]"));
+check("31 complete H raw alternatives",X.raw_slice.H_raw.raw.all.length===31&&X.raw_slice.H_raw.raw.edges.length===30&&X.raw_slice.H_raw.raw.blocked.length===1);
+check("live short circuit",S.includes("if a ∈ LiveParentHeads then true else\n        (filteredPredecessors a).all"));
+check("four .all membership uses",(S.match(/List.all_eq_true.mp/g)||[]).length===4&&S.includes("a ha")&&S.includes("b hb")&&S.includes("c hc")&&S.includes("d hd"));
+check("three further dead edges",S.includes("(filteredPredecessors a).all (fun b =>\n          (filteredPredecessors b).all (fun c =>\n            (filteredPredecessors c).all (fun _ => false)))"));
+check("Boolean contradiction",S.includes("have impossible : false = true")&&S.includes("False.elim (Bool.false_ne_true impossible)"));
+check("saved75 scope",X.raw_slice.records.length===75&&X.raw_slice.inspection.dead_roots.length===27&&X.raw_slice.inspection.max_rank===2&&X.raw_slice.inspection.missing.length===0);
+check("no actual-history claim",!S.includes("Canonical")&&!S.includes("orbit 196"));
+for(const[m,r]of Object.entries(X.originals))check("literal original "+m,JSON.stringify(P.providers[m])===JSON.stringify(r));
+check("16original0pending",Object.keys(P.providers).length===16&&Object.keys(P.pending_providers).length===0&&P.provider_count===16);
+const seen=new Set();let edges=0;for(const m of P.topological_order){check("topological "+m,(P.graph[m]||[]).every(q=>!q.startsWith("P196.")||seen.has(q)));seen.add(m);edges+=(P.graph[m]||[]).filter(q=>q.startsWith("P196.")).length;}
+check("17nodes23edges",seen.size===17&&edges===23&&P.node_count===17&&P.project_import_edges===23);
+check("literal source imports",JSON.stringify(S.split("\n").filter(l=>l.startsWith("import ")).map(l=>l.slice(7)))===JSON.stringify(T.imports));
+check("source-only target",T.status==="SOURCE_ONLY_UNCOMPILED"&&T.object===null);
+const failed=checks.filter(x=>!x.pass);return{schema:"P196_RAW45_FINITE_DISTINCT_PEER_RESULT_V1",status:failed.length?"FAIL":"PASS_SOURCE_API_UNCOMPILED",checks:checks.length,failed,comparisons:checks,native_calls:0,inverse_evaluations:0,qualification:"The reviewer supplied the mathematical API and original cache slice. This distinct review checks the child-authored proof/audits/provider closure, not independent data discovery or native acceptance."};

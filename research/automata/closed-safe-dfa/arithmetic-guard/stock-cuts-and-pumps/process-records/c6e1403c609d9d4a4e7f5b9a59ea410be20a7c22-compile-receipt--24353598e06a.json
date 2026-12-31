@@ -1,0 +1,236 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.RunLengthDynamics.ThreeRun.Normalize",
+  "source": {
+    "bytes": 6526,
+    "sha256": "36d3306eb3a57bda6cf0f2f116f0e9cce351be62ddc0662f8b843bc4df076be8",
+    "git_blob": "c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22"
+  },
+  "exact_source_utf8": "import P196.SaturatedProfile.TemplateStep\n\n/-! REPORT_207: the seven carry cases, using the existing exact full-word\ndecimal normalization, with zero-length displayed tails retained. -/\n\nnamespace PaperThreeRun\n\nopen Agent109\n\ndef three (a b u v : Nat) : List Nat :=\n  List.replicate u a ++ List.replicate v b ++ List.replicate u a\n\ntheorem three_length (a b u v : Nat) : (three a b u v).length = 2*u+v := by\n  simp [three]\n  omega\n\ntheorem three_reverse (a b u v : Nat) : (three a b u v).reverse = three a b u v := by\n  simp [three,List.reverse_append,List.append_assoc]\n\ntheorem norm_low (a m : Nat) (ha : a ≤ 9) :\n    norm (List.replicate m a) 0 = (List.replicate m a,0) := by\n  have ht := norm_band_tail a m (by omega)\n  have hk : kOf a = 0 := by simp [kOf]; omega\n  simpa only [hk,tOf,Nat.mul_zero,Nat.sub_zero] using ht\n\ntheorem norm_low_reset (a m : Nat) (ha : a ≤ 8) :\n    norm (List.replicate (m+1) a) 1 = ((a+1)::List.replicate m a,0) := by\n  have ht := norm_band a m 1 (by omega) (by omega) (by omega)\n  have hk : kOf a = 0 := by simp [kOf]; omega\n  simpa only [hk,tOf,Nat.mul_zero,Nat.sub_zero] using ht\n\ntheorem norm_high (A m e : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) (he : e ≤ 1) :\n    norm (List.replicate (m+1) (A+9)) e =\n      ((A+e-1)::List.replicate m A,1) := by\n  have ht := norm_band (A+9) m e (by omega) (by omega) he\n  have hk : kOf (A+9) = 1 := by simp [kOf]; omega\n  have hv : tOf (A+9) = A := by simp [tOf,hk]\n  have hd : A+9+e-10*1=A+e-1 := by omega\n  simpa only [hk,hv,hd] using ht\n\ntheorem norm_nine (m e : Nat) (he : e ≤ 1) :\n    norm (List.replicate m 9) e = (List.replicate m ((9+e)%10),e) := by\n  induction m with\n  | zero => rfl\n  | succ m ih =>\n    have hc : (9+e)/10=e := by omega\n    simp only [List.replicate_succ,norm,hc,ih]\n\n/-- Cases I and III have no carry and preserve the symmetric digit word. -/\ntheorem norm_three_low (a b u v : Nat) (ha : a ≤ 9) (hb : b ≤ 9) :\n    norm (three a b u v) 0 = (three a b u v,0) := by\n  simp only [three,norm_append,norm_low a u ha,norm_low b v hb]\n\ntheorem normalize_three_low (a b u v : Nat) (ha : a ≤ 9) (hb : b ≤ 9) :\n    normalize (three a b u v) 0 = three a b u v := by\n  rw [normalize_eq_norm,norm_three_low a b u v ha hb]\n  simp [carryWord]\n\n/-- Case II. U and V are the actual outer and central lengths minus one. -/\ntheorem norm_case_II (a B U V : Nat) (ha : a ≤ 8) (hB : B ≤ 8) :\n    norm (three a (B+10) (U+1) (V+1)) 0 =\n      (List.replicate (U+1) a ++ [B] ++ List.replicate V (B+1) ++\n        [a+1] ++ List.replicate U a,0) := by\n  have hh := norm_high (B+1) V 0 (by omega) (by omega) (by omega)\n  have hb : B+1+9=B+10 := by omega\n  rw [hb] at hh\n  simp only [Nat.add_zero,Nat.add_sub_cancel] at hh\n  simp only [three,norm_append,norm_low a (U+1) (by omega),hh,norm_low_reset a U ha]\n  simp [List.append_assoc]\n\ntheorem normalize_case_II (a B U V : Nat) (ha : a ≤ 8) (hB : B ≤ 8) :\n    normalize (three a (B+10) (U+1) (V+1)) 0 =\n      List.replicate (U+1) a ++ [B] ++ List.replicate V (B+1) ++\n        [a+1] ++ List.replicate U a := by\n  rw [normalize_eq_norm,norm_case_II a B U V ha hB]\n  simp [carryWord]\n\n/-- Case IV. The last neutral run retains the high central carry. -/\ntheorem norm_case_IV (B U V : Nat) (hB : 1 ≤ B) (hB9 : B ≤ 9) :\n    norm (three 9 (B+9) (U+1) (V+1)) 0 =\n      (List.replicate (U+1) 9 ++ [B-1] ++ List.replicate V B ++\n        List.replicate (U+1) 0,1) := by\n  simp only [three,norm_append,norm_low 9 (U+1) (by omega),\n    norm_high B V 0 hB hB9 (by omega),norm_nine (U+1) 1 (by omega)]\n  simp [List.append_assoc]\n\ntheorem normalize_case_IV (B U V : Nat) (hB : 1 ≤ B) (hB9 : B ≤ 9) :\n    normalize (three 9 (B+9) (U+1) (V+1)) 0 =\n      List.replicate (U+1) 9 ++ [B-1] ++ List.replicate V B ++\n        List.replicate (U+1) 0 ++ [1] := by\n  rw [normalize_eq_norm,norm_case_IV B U V hB hB9]\n  simp [carryWord]\n\n/-- Case V. The low center resets the first carry and the last outer\nrun restarts it; both interface digits are kept. -/\ntheorem norm_case_V (A B U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) (hB : B ≤ 8) :\n    norm (three (A+9) B (U+1) (V+1)) 0 =\n      ([A-1] ++ List.replicate U A ++ [B+1] ++ List.replicate V B ++\n        [A-1] ++ List.replicate U A,1) := by\n  simp only [three,norm_append,norm_high A U 0 hA hA9 (by omega),\n    norm_low_reset B V hB]\n  simp [List.append_assoc]\n\ntheorem normalize_case_V (A B U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) (hB : B ≤ 8) :\n    normalize (three (A+9) B (U+1) (V+1)) 0 =\n      [A-1] ++ List.replicate U A ++ [B+1] ++ List.replicate V B ++\n        [A-1] ++ List.replicate U A ++ [1] := by\n  rw [normalize_eq_norm,norm_case_V A B U V hA hA9 hB]\n  simp [carryWord]\n\n/-- Case VI. The neutral center propagates carry one. -/\ntheorem norm_case_VI (A U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) :\n    norm (three (A+9) 9 (U+1) (V+1)) 0 =\n      ([A-1] ++ List.replicate U A ++ List.replicate (V+1) 0 ++\n        List.replicate (U+1) A,1) := by\n  simp only [three,norm_append,norm_high A U 0 hA hA9 (by omega),\n    norm_nine (V+1) 1 (by omega),norm_high A U 1 hA hA9 (by omega)]\n  simp [List.append_assoc,List.replicate_succ]\n\ntheorem normalize_case_VI (A U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) :\n    normalize (three (A+9) 9 (U+1) (V+1)) 0 =\n      [A-1] ++ List.replicate U A ++ List.replicate (V+1) 0 ++\n        List.replicate (U+1) A ++ [1] := by\n  rw [normalize_eq_norm,norm_case_VI A U V hA hA9]\n  simp [carryWord]\n\n/-- Case VII. Every column after the first carries one. -/\ntheorem norm_case_VII (A B U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9)\n    (hB : 1 ≤ B) (hB9 : B ≤ 9) :\n    norm (three (A+9) (B+9) (U+1) (V+1)) 0 =\n      ([A-1] ++ List.replicate U A ++ List.replicate (V+1) B ++\n        List.replicate (U+1) A,1) := by\n  simp only [three,norm_append,norm_high A U 0 hA hA9 (by omega),\n    norm_high B V 1 hB hB9 (by omega),norm_high A U 1 hA hA9 (by omega)]\n  simp [List.append_assoc,List.replicate_succ]\n\ntheorem normalize_case_VII (A B U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9)\n    (hB : 1 ≤ B) (hB9 : B ≤ 9) :\n    normalize (three (A+9) (B+9) (U+1) (V+1)) 0 =\n      [A-1] ++ List.replicate U A ++ List.replicate (V+1) B ++\n        List.replicate (U+1) A ++ [1] := by\n  rw [normalize_eq_norm,norm_case_VII A B U V hA hA9 hB hB9]\n  simp [carryWord]\n\ntheorem normalize_one_high (A L : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) :\n    normalize (List.replicate (L+1) (A+9)) 0 =\n      [A-1] ++ List.replicate L A ++ [1] := by\n  rw [normalize_eq_norm,norm_high A L 0 hA hA9 (by omega)]\n  simp [carryWord]\n\nend PaperThreeRun\n",
+  "verification_scope": "EXISTING_CANONICAL_SOURCE_VALIDATION",
+  "proof_claim": "UNCHANGED_CANONICAL_SOURCE_NO_NEW_MATHEMATICS",
+  "expected_public_theorem_audits": 0,
+  "expected_imported_axiom_reports": 1,
+  "expected_existing_api_type_checks": [
+    "PaperThreeRun.three"
+  ],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 112155,
+    "sha256": "f36a629d95d8da5c20bba48a6b70d767173b48851e5f90bfda0023c4e1a7e6dc",
+    "git_blob": "b17f81e521590b218aaed84616d4860c40f29912"
+  },
+  "source_catalog_index": 1,
+  "input_manifest": {
+    "bytes": 66628,
+    "sha256": "96a5f37e7535dbf6d6e6eed2a1714ffa70554161536fe3316a35d984068cea94",
+    "git_blob": "9283efecce04b8ede2b0efefec78a2f0f67cf6a7"
+  },
+  "source_commit": "e9cf34be7cde19570c48ac9275024aed30a0a3e9",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target002.json",
+  "imports": [
+    "P196.SaturatedProfile.TemplateStep"
+  ],
+  "status": "COMPILE_COLLECTED_AWAITING_CHECKS",
+  "stages": {
+    "compile": {
+      "label": "target002-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/context/P196/RunLengthDynamics/ThreeRun/Normalize.olean",
+        "P196/RunLengthDynamics/ThreeRun/Normalize.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/context",
+      "pid": 2480,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.2224421580000069,
+      "stdout": "",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "intended_claim_tag": "evidence/ffba-original-entry-c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22",
+  "original_entry": {
+    "schema": "FFBA_ROOT361_ORIGINAL_ENTRY_V1",
+    "module": "P196.RunLengthDynamics.ThreeRun.Normalize",
+    "source": {
+      "bytes": 6526,
+      "sha256": "36d3306eb3a57bda6cf0f2f116f0e9cce351be62ddc0662f8b843bc4df076be8",
+      "git_blob": "c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22"
+    },
+    "run_id": "52959706038",
+    "attempt": 1,
+    "head": "e9cf34be7cde19570c48ac9275024aed30a0a3e9",
+    "manifest": {
+      "bytes": 66628,
+      "sha256": "96a5f37e7535dbf6d6e6eed2a1714ffa70554161536fe3316a35d984068cea94",
+      "git_blob": "9283efecce04b8ede2b0efefec78a2f0f67cf6a7"
+    },
+    "status": "RESERVED_RESULT_UNCOLLECTED",
+    "command_kind": "ONE_ORIGINAL_SOURCE_COMPILE_THEN_SAME_OBJECT_CHECK_AND_IMPORTED_AUDIT",
+    "direct_project_providers": {
+      "P196.SaturatedProfile.TemplateStep": {
+        "source": {
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed",
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d"
+        },
+        "object": {
+          "bytes": 2235872,
+          "sha256": "aebdd4149a991d6a0a78ea4801f98fb0db73b3b995abcffc56e31d34d8dded06",
+          "git_blob": "978a09624b82f637b2451bd920afc6d06fcff2d4"
+        },
+        "imports": [
+          "Std"
+        ],
+        "origin": {
+          "kind": "UNCHANGED_ORIGINAL_THREE_GATE_PASS",
+          "receipt": {
+            "bytes": 48213,
+            "sha256": "e7f32c8aea806ad67b6680b782597be23048231144d13fc2523c12c32828dec1",
+            "git_blob": "d34914daf15ee6eea6e9a0dd7a05241ebd5a6735"
+          },
+          "runtime_receipt": {
+            "bytes": 802,
+            "sha256": "0432445155a9d9843d8e3fa1029e062e8fc5b8a391602a060f67f58cac5adcba",
+            "git_blob": "a981ebf446d053abcc81112d54cfe0aefcc48d2b"
+          },
+          "literal_recorded_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+          "compile_artifact": {
+            "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ",
+            "donor_id": "original75326d52952057812",
+            "artifact_id": 18324366945,
+            "artifact_name": "ffba-carry-original-runs-fresh-52952057812-target003-compile",
+            "run": 52952057812,
+            "head": "044c041cc1064a9834766319ee1a577fc4da761a",
+            "outer_archive": {
+              "bytes": 752928,
+              "sha256": "8990dc0d8b12d52e1a09944a963da2445ce4e5c6d4e84d6186d6687f6d42f9da"
+            },
+            "inner_archive": {
+              "bytes": 752766,
+              "sha256": "149939b03420da8cd97e784944e02f1d1aa925612c3972304bed6e254cc87b0f",
+              "git_blob": "82b1a7068cd4647fafbb36fb4a1c0a8699edf71f"
+            },
+            "inner_archive_member_suffix": "target003-compile.tar.gz"
+          },
+          "official_checker_claim": {
+            "kind": "ORIGINAL_SAME_OBJECT_OFFICIAL_CHECKER_AND_INDEPENDENT_IMPORTED_API_AUDIT_PASS",
+            "receipt": {
+              "bytes": 48213,
+              "sha256": "e7f32c8aea806ad67b6680b782597be23048231144d13fc2523c12c32828dec1",
+              "git_blob": "d34914daf15ee6eea6e9a0dd7a05241ebd5a6735"
+            },
+            "checker_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+            "compile_invocations": 1,
+            "checker_invocations": 1,
+            "imported_audit_invocations": 1
+          },
+          "verification_scope": "EXISTING_CANONICAL_SOURCE_VALIDATION",
+          "source_inline_audit_count": 0,
+          "imported_api_type_checks": [
+            "Agent109.normalize",
+            "Agent109.norm",
+            "Agent109.carryWord",
+            "Agent109.normalize_eq_norm",
+            "Agent109.norm_append",
+            "Agent109.kOf",
+            "Agent109.tOf",
+            "Agent109.norm_band_tail",
+            "Agent109.norm_band"
+          ],
+          "no_compile": true,
+          "no_replay": true
+        }
+      }
+    },
+    "claim_transport": {
+      "tag": "evidence/ffba-original-entry-c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22",
+      "commit": "15964c9b0ab2f472ec01b87be956858454d90dd2",
+      "method": "POST_CREATE_ONLY_201_THEN_EXACT_GET",
+      "create_response": {
+        "ref": "refs/tags/evidence/ffba-original-entry-c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LWM2ZTE0MDNjNjA5ZDlkNGE0ZTdmNWI5YTU5ZWE0MTBiZTIwYTdjMjI",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22",
+        "object": {
+          "sha": "15964c9b0ab2f472ec01b87be956858454d90dd2",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/15964c9b0ab2f472ec01b87be956858454d90dd2"
+        }
+      },
+      "readback": {
+        "ref": "refs/tags/evidence/ffba-original-entry-c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LWM2ZTE0MDNjNjA5ZDlkNGE0ZTdmNWI5YTU5ZWE0MTBiZTIwYTdjMjI",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22",
+        "object": {
+          "sha": "15964c9b0ab2f472ec01b87be956858454d90dd2",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/15964c9b0ab2f472ec01b87be956858454d90dd2"
+        }
+      },
+      "write_retries": 0
+    },
+    "claim_commit": "15964c9b0ab2f472ec01b87be956858454d90dd2",
+    "claim_tag": "evidence/ffba-original-entry-c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22"
+  },
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [],
+    "expected": []
+  },
+  "source_after": {
+    "bytes": 6526,
+    "sha256": "36d3306eb3a57bda6cf0f2f116f0e9cce351be62ddc0662f8b843bc4df076be8",
+    "git_blob": "c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 360632,
+        "sha256": "ac29f45828709dd8f4f8b51e7713c94eb59d445881ef7e01e33231f85b2e7e93",
+        "git_blob": "5f1ee784a34b1a66807877dfbf0c0b0a37357772"
+      },
+      "path": "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/quarantine/c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 360632,
+    "sha256": "ac29f45828709dd8f4f8b51e7713c94eb59d445881ef7e01e33231f85b2e7e93",
+    "git_blob": "5f1ee784a34b1a66807877dfbf0c0b0a37357772"
+  }
+}

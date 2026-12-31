@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.COneAOneEarlierCut
+#check Direct196Overflow.COneAOneEarlierCut.two_growth_earlier_cut
+#print axioms Direct196Overflow.COneAOneEarlierCut.two_growth_earlier_cut

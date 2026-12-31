@@ -1,0 +1,11 @@
+import P196.CarrySwitchGlobalRank
+
+#print axioms N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension
+
+#print axioms N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff
+
+#print axioms N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono
+
+#print axioms N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile
+
+#print axioms N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile

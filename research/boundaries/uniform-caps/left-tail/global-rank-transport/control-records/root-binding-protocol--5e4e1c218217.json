@@ -1,0 +1,193 @@
+{
+  "schema": "FFBA_GLOBAL_RANK_ROOT_CONDITIONAL_ADMISSION_PROTOCOL_V2",
+  "status": "ROOT_FROZEN_PROTOCOL_FOR_EXACT_REVIEWED_COHORT",
+  "controller": {
+    "bytes": 133415,
+    "sha256": "4c323f5a48f6d3f0aaff27f09f8f79d3741599d1e4b2958a710d70783d51b39a",
+    "git_blob": "10cfd983c70dde36c93368627f581a8a5a7c0cb9"
+  },
+  "manifest": {
+    "bytes": 42125,
+    "sha256": "d30aae041d6353c05ae663333b012e2bbf5c7be25481231d55bd2dbabb91ae32",
+    "git_blob": "b3afddd07b7e1160ec174ef9bcf63459e72e1123"
+  },
+  "source_catalog": {
+    "bytes": 22458,
+    "sha256": "a8dabd5109381854bcccb77c4a079d27d94452b8c5e50252f4029843ef56e944",
+    "git_blob": "6d05f4038319b4f3c29e67ff7df2d65f1f88dff2"
+  },
+  "provider_catalog": {
+    "bytes": 185768,
+    "sha256": "96f1eecec45b94e262af56eba29382a2b44390e24fa06b9226d50133d0d05ba8",
+    "git_blob": "e896a1e18f6103a3e51dcaf3dbefeeed221ac83a"
+  },
+  "owner_anchor": 8252230249,
+  "claim_marker": "FFBA_ORIGINAL_GLOBAL_RANK_ARTIFACT_ONLY_HOSTED_RESERVED",
+  "protected_active_owner_anchor": 8211901373,
+  "global_source_entry_prefix": "research/checkpoints/ffba-left-tail-verified52/original_source_entries",
+  "exact_binding_function": "def root_binding_expected(target):\n    path = GLOBAL_ENTRY_PREFIX + \"/\" + target[\"source\"][\"git_blob\"] + \".json\"\n    return {\n        \"schema\": \"FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2\",\n        \"status\": \"ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT\",\n        \"repository\": REPO, \"branch\": BRANCH, \"run_id\": RUN, \"run_attempt\": 1,\n        \"head\": HEAD, \"workflow_id\": RUN_METADATA[\"workflow_id\"],\n        \"workflow_path\": M[\"workflow_path\"], \"job_id\": ACTUAL_JOB[\"id\"],\n        \"job_name\": M[\"workflow_job_name\"], \"owner_anchor\": OWNER_ANCHOR,\n        \"claim_marker\": CLAIM_MARKER, \"manifest\": ident(MANIFEST_PATH.read_bytes()),\n        \"controller\": M[\"controller_identity\"], \"source_catalog\": M[\"source_catalog\"],\n        \"provider_catalog\": M[\"provider_catalog\"], \"module\": target[\"module\"],\n        \"source\": target[\"source\"], \"ordered_audits\": target[\"audits\"],\n        \"verification_scope\": target[\"verification_scope\"],\n        \"proof_claim\": target[\"proof_claim\"], \"max_original_compiler_entries\": 1,\n        \"probe_artifact\": SUMMARY[\"audit_probe\"][\"carrier\"][\"artifact_id\"],\n        \"initial_context_artifact\": SUMMARY[\"initial_context_carrier\"][\"artifact_id\"],\n        \"direct_project_dependency_plan\": direct_dependency_plan(target),\n        \"fresh_dependency_policy\": \"REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN\",\n        \"excluded_prior_sources\": list(EXCLUDED_PRIOR_SOURCES),\n        \"prior_http403_not_resolved_or_retried\": True,\n        \"root_create_only_file_required\": True, \"global_entry_path\": path,\n    }",
+  "exact_dependency_plan_function": "def direct_dependency_plan(target):\n    initial = {p[\"module\"]: p for p in\n               PROVIDERS[\"accepted_pairs\"] + PROVIDERS[\"compiled_proof_providers\"] + PROVIDERS[\"native_inline_providers\"]}\n    selected = {p[\"module\"]: (index, p) for index, p in enumerate(TARGETS, 1)}\n    target_index = selected[target[\"module\"]][0]\n    result = []\n    for module in target[\"imports\"]:\n        if not module.startswith(\"P196.\"):\n            continue\n        if module in initial:\n            provider = initial[module]\n            result.append({\"kind\": \"COPIED_EXACT_PROVIDER\", \"module\": module,\n                           \"source\": provider[\"source\"], \"object\": provider[\"object\"]})\n        else:\n            index, provider = selected[module]\n            if index >= target_index:\n                raise RuntimeError(\"A fresh dependency must precede its consumer\")\n            result.append({\"kind\": \"PLANNED_EARLIER_FRESH_TARGET\", \"module\": module,\n                           \"source\": provider[\"source\"], \"target_index\": index,\n                           \"ordered_audits\": provider[\"audits\"],\n                           \"verification_scope\": provider[\"verification_scope\"],\n                           \"required_status\": \"REQUIRE_FULL_PASS\",\n                           \"object_resolution\": \"CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY\"})\n    return result",
+  "exact_dependency_resolution_function": "def resolve_direct_dependencies(target):\n    resolved = []\n    for plan in direct_dependency_plan(target):\n        module = plan[\"module\"]\n        pin = PROVIDER_PINS.get(module)\n        if pin is None:\n            raise RuntimeError(\"A direct dependency has no admitted object\")\n        if pin[\"source\"] != plan[\"source\"]:\n            raise RuntimeError(\"A direct dependency source changed\")\n        check_file(module_path(module, \".lean\"), pin[\"source\"], \"Direct provider source\")\n        check_file(module_path(module, \".olean\"), pin[\"object\"], \"Direct provider object\")\n        if plan[\"kind\"] == \"COPIED_EXACT_PROVIDER\":\n            if pin[\"object\"] != plan[\"object\"] or module not in INITIAL_PROVIDER_MODULES:\n                raise RuntimeError(\"A copied direct dependency differs from its original pinned object\")\n            resolved.append({**plan, \"resolution\": \"EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED\"})\n            continue\n        index = plan[\"target_index\"]\n        provider = TARGETS[index - 1]\n        record = OUTCOMES.get(module)\n        if (record is None or provider[\"module\"] != module or provider[\"source\"] != plan[\"source\"]\n                or record.get(\"status\") != PASS or record.get(\"verification_status\") != PASS\n                or record.get(\"transport_status\") != \"ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED\"\n                or record.get(\"invocations\") != 1 or record.get(\"source_entry_claim_created\") is not True\n                or record.get(\"source_commit\") != HEAD\n                or record.get(\"input_manifest\") != ident(MANIFEST_PATH.read_bytes())\n                or record.get(\"source_catalog\") != M[\"source_catalog\"]\n                or record.get(\"source_catalog_index\") != index - 1\n                or record.get(\"source\") != provider[\"source\"] or record.get(\"source_after\") != provider[\"source\"]\n                or record.get(\"imports\") != provider[\"imports\"] or record.get(\"object\") != pin[\"object\"]\n                or record.get(\"provider_source_objects_unchanged\") is not True\n                or record.get(\"compile_preserved_before_checker\") is not True):\n            raise RuntimeError(\"A planned dependency lacks the exact same-run durable FULL PASS\")\n        if set(record[\"stages\"]) != {\"compile\", \"official_checker\", \"imported_axiom_audit\"}:\n            raise RuntimeError(\"A planned dependency is missing a verification stage\")\n        for stage in record[\"stages\"].values():\n            if (stage[\"status\"] != \"COLLECTED\" or stage[\"process_created\"] is not True\n                    or stage[\"exit_code\"] != 0 or stage[\"wall_timeout\"]):\n                raise RuntimeError(\"A planned dependency stage was not successfully collected\")\n            for stream in (\"stdout\", \"stderr\"):\n                check_file(EVIDENCE / (stage[\"label\"] + \".\" + stream + \".txt\"),\n                           stage[stream + \"_identity\"], \"Fresh dependency original stage stream\")\n        if \"replaying \" + module not in record[\"stages\"][\"official_checker\"][\"stdout\"]:\n            raise RuntimeError(\"A planned dependency checker did not replay its exact module\")\n        for key, stage, names in (\n                (\"inline_axiom_audit\", \"compile\", provider[\"audits\"]),\n                (\"imported_axiom_audit\", \"imported_axiom_audit\", provider[\"imported_audits\"])):\n            audit = audit_output(record[\"stages\"][stage], names)\n            if not audit[\"passed\"] or audit != record[key]:\n                raise RuntimeError(\"A planned dependency exact ordered audit changed\")\n        if (record[\"imported_audit_source_utf8\"] != build_imported_audit(provider)\n                or record[\"runtime_integrity_before\"][\"status\"] != \"EXACT\"\n                or record[\"runtime_integrity_after\"] != assert_runtime_integrity()\n                or not record.get(\"object_versions\")\n                or any(v[\"identity\"] != pin[\"object\"] for v in record[\"object_versions\"])):\n            raise RuntimeError(\"A planned dependency object, runtime or imported script changed\")\n        source = provider[\"source\"][\"git_blob\"]\n        if source not in ROOT_BINDINGS or record[\"original_entry\"][\"commit\"] != ROOT_BINDINGS[source][\"commit\"]:\n            raise RuntimeError(\"A planned dependency lacks its exact Root original creation authority\")\n        for key in (\"compile_carrier\", \"final_carrier\"):\n            carrier = record[key]\n            if (carrier not in ARTIFACT_HISTORY or carrier[\"run\"] != RUN or carrier[\"head\"] != HEAD\n                    or carrier[\"immutable_overwrite\"] is not False\n                    or carrier[\"transport\"][\"exit_code\"] != 0 or carrier[\"transport\"][\"wall_timeout\"]):\n                raise RuntimeError(\"A planned dependency lacks verified original artifact custody\")\n        origin = pin[\"origin\"]\n        if (origin[\"kind\"] != \"PRIOR_FULLY_CHECKED_PASS_THIS_COHORT\"\n                or origin[\"root_binding_commit\"] != record[\"original_entry\"][\"commit\"]\n                or origin[\"compile_carrier\"] != record[\"compile_carrier\"][\"artifact_id\"]\n                or origin[\"final_carrier\"] != record[\"final_carrier\"][\"artifact_id\"]):\n            raise RuntimeError(\"A planned dependency provider admission is not its original FULL PASS\")\n        record_path = EVIDENCE / (\"target\" + str(index).zfill(3) + \".json\")\n        if json.loads(record_path.read_text()) != record:\n            raise RuntimeError(\"A planned dependency's final local receipt changed\")\n        resolved.append({**plan, \"object\": pin[\"object\"],\n                         \"resolution\": \"SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED\",\n                         \"original_binding_commit\": record[\"original_entry\"][\"commit\"],\n                         \"final_local_receipt\": file_identity(record_path),\n                         \"compile_carrier\": record[\"compile_carrier\"],\n                         \"final_carrier\": record[\"final_carrier\"]})\n    return resolved",
+  "selected_dependency_plans": [
+    {
+      "target": 1,
+      "module": "P196.CarrySwitchGlobalRank",
+      "source": {
+        "bytes": 6865,
+        "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+        "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+      },
+      "plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.CarrySwitchCofinalMaximal",
+          "source": {
+            "bytes": 9316,
+            "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+            "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+          },
+          "object": {
+            "bytes": 265608,
+            "git_blob": "b2e87a2e318a5a3938ce1da37d15af3d3c2dba68",
+            "sha256": "595222baa06d986f9b4d5235face5124fefd0415953e50b7bf364082ec27502f"
+          }
+        }
+      ]
+    },
+    {
+      "target": 2,
+      "module": "P196.CarrySwitchOriginalGlobalRank",
+      "source": {
+        "bytes": 5259,
+        "sha256": "2edcd1415213ebfaf9ab0e910d7223a2cab4de3290458965b4631298993c9f84",
+        "git_blob": "97518ccec98b72862be055862778f7a678c2c05f"
+      },
+      "plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.CarrySwitchMaximalRuns",
+          "source": {
+            "bytes": 5905,
+            "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+            "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+          },
+          "object": {
+            "bytes": 179352,
+            "git_blob": "3ae69e1e79008df68bc09ca9ebe39186cd8388eb",
+            "sha256": "3e2e64efec441b8d1268bfef12a2bc68e2ded6b4beda7466df464a27677c3dd1"
+          }
+        },
+        {
+          "kind": "PLANNED_EARLIER_FRESH_TARGET",
+          "module": "P196.CarrySwitchGlobalRank",
+          "source": {
+            "bytes": 6865,
+            "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+            "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+          },
+          "target_index": 1,
+          "ordered_audits": [
+            "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+            "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+            "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+            "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+            "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile"
+          ],
+          "verification_scope": "PUBLIC_THEOREM_AUDITS",
+          "required_status": "REQUIRE_FULL_PASS",
+          "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"
+        }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "order": 1,
+      "action": "Root freezes only reviewed status/control-peer/root-review fields, preserves this prepared manifest, then stages exact static files without ACTIVATE.json.",
+      "native_entry": false
+    },
+    {
+      "order": 2,
+      "action": "Root creates an ACTIVATE-only child of the exact staging commit. Original push, main branch, attempt1, exact one-job workflow and run/head are read back.",
+      "native_entry": false
+    },
+    {
+      "order": 3,
+      "action": "Root observes the unique initial-context-metadata artifact for that run/head and exact artifact namespace. This stage is dominated by pinned runtime/probe PASS plus all22 qualified provider restoration and integrity checks. Probe artifact alone is insufficient. Metadata has no job field; sole exact workflow job binds attribution.",
+      "native_entry": false
+    },
+    {
+      "order": 4,
+      "action": "Root builds both exact V2 bindings from root_binding_expected and the selected plans. Copied dependencies include full source/object identities. The planned target1 dependency of target2 has module/source/index/ordered audits/REQUIRE_FULL_PASS only, with no object identity and no PASS assertion.",
+      "native_entry": false
+    },
+    {
+      "order": 5,
+      "action": "For each globally fixed missing source path, Root uses only supported create_file on main, without SHA/overwrite. Preserve original arguments and successful commit_sha, verify the one-added-file commit and exact UTF8 blob. Existing conflicting or identical paths do not authorize a new entry.",
+      "native_entry": false
+    },
+    {
+      "order": 6,
+      "action": "Root places original creation authority in the distinct global-rank admission block at8252230249. Runner's finite wait validates Contents bytes, original captured response, exact creation commit, current run/attempt/head/job/manifest/source, and declared dependency plan.",
+      "native_entry": false
+    },
+    {
+      "order": 7,
+      "action": "Generic target runs once through unchanged compile/official-checker/imported-audit gates and immutable compile/result preservation. Only its fully durable PASS installs its exact emitted object in PROVIDER_PINS.",
+      "native_entry": true
+    },
+    {
+      "order": 8,
+      "action": "Before actual target's local exclusive intent/Popen, resolve_direct_dependencies rechecks the generic original record, exact streams/audits, captured object/current files/runtime, Root binding, provider origin and both verified carriers. Its actual object and receipt identities are recorded in the consumer entry. Failed generic leaves actual UNENTERED_BLOCKED with Root conditional file held.",
+      "native_entry": "ONLY_AFTER_EXACT_RESOLVED_FULL_PASS"
+    }
+  ],
+  "source_binding_schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+  "admission_block": {
+    "begin": "<!-- FFBA_ROOT_GLOBAL_RANK_CREATE_FILE_ADMISSIONS_V1 -->",
+    "end": "<!-- /FFBA_ROOT_GLOBAL_RANK_CREATE_FILE_ADMISSIONS_V1 -->",
+    "json_schema": "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1",
+    "root_only": true
+  },
+  "line_bindings": {
+    "probe": 2259,
+    "hydrate": 2261,
+    "initial_context": 2263,
+    "binding_wait": 2265,
+    "cohort": 2268,
+    "resolution_before_local_intent": 2233,
+    "unique_uploader": 1446
+  },
+  "failure_policy": {
+    "observed_auth_or_rate_denial": "STOP_ALL_NETWORK_AND_SOURCE_ENTRIES_NO_RETRY",
+    "old_recurrent2_checkpoint_route": "REMOVED_NO_CAUSE_OR_REPAIR_CLAIM",
+    "unknown_or_unentered_binding": "HELD_NO_AUTOMATIC_REENTRY",
+    "donor_liveness": "No successfully parsed live donor metadata in preparation; exact runtime metadata, run/head, digests and bounded archive payload gates remain mandatory."
+  },
+  "budgets": {
+    "preflight_base": 16,
+    "original_receipt_runtime_unique": 19,
+    "owned_stream_reads_two_passes": 110,
+    "canonical_source_fallback_two_passes": 4,
+    "foundation_validation": 9,
+    "foundation_compressed_carrier": 1,
+    "probe_inputs": 2,
+    "donor_metadata_redirect": 38,
+    "probe_context_final_metadata_max": 9,
+    "root_bindings_twenty_polls_max": 62,
+    "two_targets_revalidation_and_uploads": 18,
+    "total": 288
+  },
+  "native_entries_during_preparation": 0,
+  "reference_changes_during_preparation": 0,
+  "current_control_peer": {
+    "bytes": 34886,
+    "sha256": "a4cdb0b6f2031bea1b419b0f947b576e1c94eb29477b1bca6762645aed25a236",
+    "git_blob": "63c97a10be2424de33f3cae7ac2e496b7ddf17f4"
+  },
+  "current_root_review": {
+    "bytes": 36347,
+    "sha256": "747db55aab479d1e24fb91f9ff08d9a411b6ab191362c42be1737205d22f5c76",
+    "git_blob": "a705fd0a0c3ea056d831522c3c249d2197829556"
+  }
+}

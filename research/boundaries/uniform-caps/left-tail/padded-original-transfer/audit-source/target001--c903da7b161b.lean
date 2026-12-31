@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581DBEarlierPositiveChainExclusion
+
+#print axioms UniformCapLeftTailDynamics.B581DBEarlierPositiveChainExclusion.phase22_to_phase26_positive_impossible
+
+#print axioms UniformCapLeftTailDynamics.B581DBEarlierPositiveChainExclusion.phase20_to_phase26_positive_impossible

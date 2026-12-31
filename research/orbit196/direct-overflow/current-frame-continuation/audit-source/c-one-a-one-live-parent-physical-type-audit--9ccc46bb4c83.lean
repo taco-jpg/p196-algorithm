@@ -1,0 +1,17 @@
+import P196.Direct196Overflow.COneAOneLiveParentPhysical
+#check Direct196Overflow.COneAOneLiveParentPhysical.growWord
+#check Direct196Overflow.COneAOneLiveParentPhysical.gRow
+#check Direct196Overflow.COneAOneLiveParentPhysical.rRow
+#check Direct196Overflow.COneAOneLiveParentPhysical.pRow
+#check Direct196Overflow.COneAOneLiveParentPhysical.currentRow
+#check Direct196Overflow.COneAOneLiveParentPhysical.eighthValue
+#check Direct196Overflow.COneAOneLiveParentPhysical.physical_completions
+#check Direct196Overflow.COneAOneLiveParentPhysical.nine_pair_can_exit
+#print axioms Direct196Overflow.COneAOneLiveParentPhysical.growWord
+#print axioms Direct196Overflow.COneAOneLiveParentPhysical.gRow
+#print axioms Direct196Overflow.COneAOneLiveParentPhysical.rRow
+#print axioms Direct196Overflow.COneAOneLiveParentPhysical.pRow
+#print axioms Direct196Overflow.COneAOneLiveParentPhysical.currentRow
+#print axioms Direct196Overflow.COneAOneLiveParentPhysical.eighthValue
+#print axioms Direct196Overflow.COneAOneLiveParentPhysical.physical_completions
+#print axioms Direct196Overflow.COneAOneLiveParentPhysical.nine_pair_can_exit

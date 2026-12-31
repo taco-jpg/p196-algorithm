@@ -1,0 +1,202 @@
+{
+  "schema": "FFBA_GLOBAL_RANK_TRANSPORT_ROOT_BINDING_PROTOCOL_V1",
+  "status": "ROOT_FROZEN_BINDING_PROTOCOL_NO_SOURCE_ENTRY",
+  "controller": {
+    "bytes": 146638,
+    "sha256": "1aed54ec7c1d3a2cac99b602ae222f368a22cf43970a7565ef1bed992e794cc4",
+    "git_blob": "080e4a8bddcb41c6bfa2d6cf36a93ab5cb8dc4be"
+  },
+  "manifest": {
+    "bytes": 41033,
+    "sha256": "0b6cd688750d6a08c0f591acab6e6882db299d2a7bac4ceacb6db5e3824b0ce1",
+    "git_blob": "36652d9195f82f165c1744fe06afa5ebb198e935"
+  },
+  "source_catalog": {
+    "bytes": 10000,
+    "sha256": "e2d66a138fc6281862ef08b9b27ff572e2ed5191219056cd9b3937c870f1438d",
+    "git_blob": "ab813950d6192c96cc70919e371c3e3a9f55cf8d"
+  },
+  "provider_catalog": {
+    "bytes": 30889,
+    "sha256": "adf7225f130ad94aded1ff56bba8b8621b2c24aa98a7f222254a8ad05c35d809",
+    "git_blob": "b572b78f517e2725e83c67e1b222d5a8fb703eac"
+  },
+  "owner_anchor": 8252230249,
+  "claim_marker": "FFBA_GLOBAL_RANK_TRANSPORT_ARTIFACT_ONLY_HOSTED_RESERVED",
+  "protected_other_owner_anchor": 8211901373,
+  "global_source_entry_prefix": "research/checkpoints/ffba-left-tail-verified52/original_source_entries",
+  "source_binding_schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+  "exact_binding_function": "def root_binding_expected(target):\n    path = GLOBAL_ENTRY_PREFIX + \"/\" + target[\"source\"][\"git_blob\"] + \".json\"\n    return {\n        \"schema\": \"FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2\",\n        \"status\": \"ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT\",\n        \"repository\": REPO, \"branch\": BRANCH, \"run_id\": RUN, \"run_attempt\": 1,\n        \"head\": HEAD, \"workflow_id\": RUN_METADATA[\"workflow_id\"],\n        \"workflow_path\": M[\"workflow_path\"], \"job_id\": ACTUAL_JOB[\"id\"],\n        \"job_name\": M[\"workflow_job_name\"], \"owner_anchor\": OWNER_ANCHOR,\n        \"claim_marker\": CLAIM_MARKER, \"manifest\": ident(MANIFEST_PATH.read_bytes()),\n        \"controller\": M[\"controller_identity\"], \"source_catalog\": M[\"source_catalog\"],\n        \"provider_catalog\": M[\"provider_catalog\"], \"module\": target[\"module\"],\n        \"source\": target[\"source\"], \"ordered_audits\": target[\"audits\"],\n        \"verification_scope\": target[\"verification_scope\"],\n        \"proof_claim\": target[\"proof_claim\"], \"max_original_compiler_entries\": 1,\n        \"probe_artifact\": SUMMARY[\"audit_probe\"][\"carrier\"][\"artifact_id\"],\n        \"initial_context_artifact\": SUMMARY[\"initial_context_carrier\"][\"artifact_id\"],\n        \"direct_project_dependency_plan\": direct_dependency_plan(target),\n        \"fresh_dependency_policy\": \"REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN\",\n        \"excluded_prior_sources\": list(EXCLUDED_PRIOR_SOURCES),\n        \"prior_http403_not_resolved_or_retried\": True,\n        \"root_create_only_file_required\": True, \"global_entry_path\": path,\n    }\n\n\n",
+  "exact_dependency_plan_function": "def direct_dependency_plan(target):\n    initial = {p[\"module\"]: p for p in\n               PROVIDERS[\"accepted_pairs\"] + PROVIDERS[\"compiled_proof_providers\"] + PROVIDERS[\"native_inline_providers\"]}\n    selected = {p[\"module\"]: (index, p) for index, p in enumerate(TARGETS, 1)}\n    target_index = selected[target[\"module\"]][0]\n    result = []\n    for module in target[\"imports\"]:\n        if not module.startswith(\"P196.\"):\n            continue\n        if module in initial:\n            provider = initial[module]\n            result.append({\"kind\": \"COPIED_EXACT_PROVIDER\", \"module\": module,\n                           \"source\": provider[\"source\"], \"object\": provider[\"object\"]})\n        else:\n            index, provider = selected[module]\n            if index >= target_index:\n                raise RuntimeError(\"A fresh dependency must precede its consumer\")\n            result.append({\"kind\": \"PLANNED_EARLIER_FRESH_TARGET\", \"module\": module,\n                           \"source\": provider[\"source\"], \"target_index\": index,\n                           \"ordered_audits\": provider[\"audits\"],\n                           \"verification_scope\": provider[\"verification_scope\"],\n                           \"required_status\": \"REQUIRE_FULL_PASS\",\n                           \"object_resolution\": \"CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY\"})\n    return result\n\n\n",
+  "exact_creation_authority_function": "def root_file_creation_authority(target, binding_identity, allow_absent=False):\n    begins, ends = LIVE_ANCHOR_BODY.count(ROOT_ADMISSION_BEGIN), LIVE_ANCHOR_BODY.count(ROOT_ADMISSION_END)\n    if begins == 0 and ends == 0 and allow_absent:\n        return None\n    if begins != 1 or ends != 1:\n        raise RuntimeError(\"No unique Root create-file admission block exists\")\n    begin = LIVE_ANCHOR_BODY.index(ROOT_ADMISSION_BEGIN) + len(ROOT_ADMISSION_BEGIN)\n    end = LIVE_ANCHOR_BODY.index(ROOT_ADMISSION_END)\n    if begin >= end:\n        raise RuntimeError(\"Root admission delimiters are reversed\")\n    block = json.loads(LIVE_ANCHOR_BODY[begin:end].strip())\n    if (block.get(\"schema\") != \"FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1\"\n            or block.get(\"repository\") != REPO or block.get(\"run_id\") != RUN\n            or block.get(\"run_attempt\") != 1 or block.get(\"head\") != HEAD\n            or block.get(\"manifest\") != ident(MANIFEST_PATH.read_bytes())):\n        raise RuntimeError(\"Root creation admission belongs to a different original run\")\n    entries = block.get(\"entries\", [])\n    ids = [entry.get(\"source_git_blob\") for entry in entries]\n    if len(ids) > len(TARGETS) or len(ids) != len(set(ids)) or any(source not in TARGET_SOURCES for source in ids):\n        raise RuntimeError(\"Root source-file admission set differs\")\n    matches = [entry for entry in entries if entry[\"source_git_blob\"] == target[\"source\"][\"git_blob\"]]\n    if not matches and allow_absent:\n        return None\n    if len(matches) != 1:\n        raise RuntimeError(\"Missing exact Root create-file response\")\n    entry = matches[0]\n    path = GLOBAL_ENTRY_PREFIX + \"/\" + target[\"source\"][\"git_blob\"] + \".json\"\n    expected_request = {\"repository_full_name\": REPO, \"branch\": BRANCH, \"path\": path,\n                        \"content_identity\": binding_identity, \"sha_argument_supplied\": False}\n    if (entry.get(\"tool\") != \"mcp__codex_apps__github_create_file\"\n            or entry.get(\"request\") != expected_request\n            or entry.get(\"response_disposition\") != \"ORIGINAL_SUCCESS_RESULT_COLLECTED\"):\n        raise RuntimeError(\"Only the supported original create_file response authorizes the binding\")\n    result = entry.get(\"response\", {})\n    if set(result) != {\"commit_sha\"} or not re.fullmatch(r\"[0-9a-f]{40}\", result.get(\"commit_sha\", \"\")):\n        raise RuntimeError(\"Root create_file must provide its exact original commit_sha response\")\n    commit = api(\"/commits/\" + result[\"commit_sha\"], timeout=15)\n    files = commit.get(\"files\", [])\n    if (commit.get(\"sha\") != result[\"commit_sha\"] or len(commit.get(\"parents\", [])) != 1\n            or len(files) != 1 or files[0].get(\"filename\") != path\n            or files[0].get(\"status\") != \"added\" or files[0].get(\"sha\") != binding_identity[\"git_blob\"]):\n        raise RuntimeError(\"Original Root creation commit is not the exact single added source-binding file\")\n    return {\"original_connector_record\": entry, \"commit\": result[\"commit_sha\"],\n            \"single_added_file_commit_verified\": True,\n            \"creation_method_authority\": \"ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE\",\n            \"HTTP_status_not_exposed_by_connector\": True}\n\n\n",
+  "selected_dependency_plans": [
+    {
+      "target_index": 1,
+      "module": "P196.CarrySwitchGlobalRankTransport",
+      "source": {
+        "bytes": 4525,
+        "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca",
+        "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812"
+      },
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.CarrySwitchGlobalRank",
+          "source": {
+            "bytes": 6865,
+            "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+            "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+          },
+          "object": {
+            "bytes": 211096,
+            "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+            "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+          }
+        }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "order": 1,
+      "action": "Root obtains distinct CONTROL and Root reviews, freezes only reviewed status/review fields, preserves this prepared manifest, and stages the exact static files without ACTIVATE.json.",
+      "native_entry": false
+    },
+    {
+      "order": 2,
+      "action": "Root creates an ACTIVATE-only child of the exact staging commit and records the original main/push/attempt1 workflow, sole job, run and head.",
+      "native_entry": false
+    },
+    {
+      "order": 3,
+      "action": "Root observes the unique ffba-global-rank-transport-artifact-only-<run>-initial-context-metadata artifact after successful pinned nonproject probe and complete three-provider restoration/integrity. Probe artifact alone is insufficient. Artifact metadata has no job field; the sole exact workflow job supplies attribution.",
+      "native_entry": false
+    },
+    {
+      "order": 4,
+      "action": "Root constructs the exact unchanged V2 root_binding_expected for b6f7. Its one direct dependency is copied f694 with full source/object pins, already known from original terminal custody. No unknown fresh object or planned fresh dependency is present.",
+      "native_entry": false
+    },
+    {
+      "order": 5,
+      "action": "At the invariant missing global source path, Root uses supported create_file on main without SHA/overwrite, preserves the exact original arguments and successful commit_sha response, and verifies the single added file plus exact UTF8 blob. An existing path is not replaced, rebound or treated as a new creation.",
+      "native_entry": false
+    },
+    {
+      "order": 6,
+      "action": "Root inserts the compact V1 creation-admission object as RAW JSON between the exact GLOBAL_RANK HTML-comment delimiters in8252230249. Before posting, parse the exact delimiter slice directly and compare it with the intended object. No Markdown fences, prose or additional JSON wrapper may occur inside the delimiters. Read back and repeat the parse/equality check.",
+      "native_entry": false
+    },
+    {
+      "order": 7,
+      "action": "The unchanged bounded wait validates exact current file bytes, original creation response, one-added-file commit, run/attempt/head/job/manifest/source and copied dependency plan. Before exclusive local intent/Popen, the same file/commit and copied source/object files are revalidated.",
+      "native_entry": false
+    },
+    {
+      "order": 8,
+      "action": "The single fresh source enters once, with unchanged compile, SAME-object official checker and imported ordered-audit gates. Original compile/result evidence is preserved; only full integrity and durable PASS can admit its emitted object.",
+      "native_entry": true
+    }
+  ],
+  "admission_block": {
+    "schema": "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1",
+    "begin": "<!-- FFBA_ROOT_GLOBAL_RANK_CREATE_FILE_ADMISSIONS_V1 -->",
+    "end": "<!-- /FFBA_ROOT_GLOBAL_RANK_CREATE_FILE_ADMISSIONS_V1 -->",
+    "format": "RAW_JSON_ONLY",
+    "markdown_fences_allowed": false,
+    "max_entries": 1,
+    "source_git_blobs": [
+      "b6f7f2f079dbc52acf95d6ee2f5681aff129c812"
+    ],
+    "unchanged_parser": true
+  },
+  "line_bindings": {
+    "original_V2_provider_validator": 500,
+    "probe": 2423,
+    "hydrate": 2425,
+    "initial_context": 2427,
+    "binding_wait": 2429,
+    "cohort": 2432,
+    "resolution_before_local_intent": 2397,
+    "unique_uploader": 1528
+  },
+  "failure_policy": "Any created global binding remains held for this run on unknown/failed/unentered completion, unless a separate explicit evidence adoption later authorizes a new first-entry scope. This cohort authorizes no such re-entry.",
+  "budgets": {
+    "api_methods": [
+      "GET"
+    ],
+    "api_cap": 750,
+    "entry_guard_remaining_requests": 150,
+    "request_accounting": {
+      "preflight_run_activation_owner_catalogs_standard_snapshots_job": 14,
+      "original_receipt_runtime_unique": 5,
+      "original_v2_route_custody_terminal_manifest_binding": 5,
+      "original_stream_reads_two_validation_passes": 20,
+      "probe_inputs": 2,
+      "three_donor_metadata_and_redirects": 6,
+      "five_controller_artifacts_metadata_three_attempts_each": 15,
+      "root_binding_twenty_poll_owner_contents_plus_creation_commit": 41,
+      "one_target_owner_contents_creation_commit_revalidation": 3
+    },
+    "conservative_maximum_API_requests": 111,
+    "stream_counts": [
+      {
+        "module": "P196.CarrySwitchCofinalProfile",
+        "unique_streams_per_pass": 4
+      },
+      {
+        "module": "P196.CarrySwitchCofinalMaximal",
+        "unique_streams_per_pass": 3
+      },
+      {
+        "module": "P196.CarrySwitchGlobalRank",
+        "unique_streams_per_pass": 3
+      }
+    ],
+    "metadata_cache": "pinned_json caches each immutable JSON pin across preflight and hydration; original stage-stream cache is local to each provider validation and is counted twice.",
+    "artifact_accounting": {
+      "controller_maximum_used": 5,
+      "fallback_maximum": 1,
+      "total_maximum_used": 6,
+      "retained_controller_cap": 9,
+      "retained_total_cap": 10,
+      "counts": {
+        "probe": 1,
+        "initial_context": 1,
+        "compile": 1,
+        "result": 1,
+        "cohort_final": 1,
+        "fallback": 1
+      },
+      "selected_targets": 1
+    },
+    "maximum_target_native_processes": 3,
+    "maximum_nonproject_probe_native_processes": 2,
+    "donor_public_redirect_downloads": 3
+  },
+  "original_provider_authority": {
+    "copy_route": {
+      "bytes": 24795,
+      "sha256": "ae8081133e494213959fd63d5d59be1480ecc8605e043926d3a891e6cf50cda9",
+      "git_blob": "b49f88120f4a317bc2da1da737700bbb09cf6bdd"
+    },
+    "literal_receipt_schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+    "literal_binding_schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+    "literal_admission_schema": "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1",
+    "legacy_tag_coercion": false,
+    "current_original_receipt_replay": false
+  },
+  "native_entries_during_preparation": 0,
+  "reference_changes_during_preparation": 0,
+  "source_files_created_during_preparation": 0,
+  "root_control_review": {
+    "bytes": 15282,
+    "sha256": "be6b03d086ec562fa42c258ff17e1594fde8ae4ed45b79440963bea04e3c0bee",
+    "git_blob": "10bca16a153ddb0e3d320acc531e600897d0c512"
+  },
+  "distinct_control_review": {
+    "bytes": 31537,
+    "sha256": "a641a5d4d22477987f323829feabc8b1ea417bc4d3113b7ad705913f44d757d9",
+    "git_blob": "5980d583e41d8eefcc146a39b1da8e367ff70358"
+  }
+}

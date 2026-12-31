@@ -1,0 +1,34 @@
+function review(I,H){const rows=[];const ck=(name,pass)=>rows.push({name,pass:!!pass});
+ck("two public theorems",(I.source.match(/^theorem /gm)||[]).length===2);
+ck("one private counterexample",(I.source.match(/^private theorem /gm)||[]).length===1);
+ck("no proof escapes",!/\b(sorry|admit|axiom|native_decide)\b/.test(I.source));
+ck("literal sole import",I.source.startsWith("import P196.Foundations.LychrelDigitSums\n"));
+ck("correct source pin",JSON.stringify(H.pin(I.source))===JSON.stringify(I.plan.targets[0].source));
+ck("full pin",JSON.stringify(H.pin(I.full))===JSON.stringify(I.plan.targets[0].audit));
+ck("imported pin",JSON.stringify(H.pin(I.imported))===JSON.stringify(I.plan.targets[0].imported_audit));
+for(const c of I.plan.targets[0].contracts){const short=c.name.split(".").pop();
+ck("source type "+short,I.source.includes("theorem "+short+"\n    "+c.header+" := by"));
+ck("full type/application "+short,I.full.includes("example "+c.header+" :=\n  "+c.name+" "+c.arguments));
+ck("full query "+short,I.full.includes("#print axioms "+c.name));
+ck("imported type "+short,I.imported.includes("#check "+c.name));
+ck("imported axioms "+short,I.imported.includes("#print axioms "+c.name));}
+ck("2 source queries",(I.source.match(/^#print axioms /gm)||[]).length===2);
+ck("2 full queries",(I.full.match(/^#print axioms /gm)||[]).length===2);
+ck("4 imported events",(I.imported.match(/^#(?:check|print axioms) /gm)||[]).length===4);
+ck("events 2/0/4/2",JSON.stringify(I.plan.ordered_native_events)==="[2,0,4,2]");
+ck("old counterexample complete",I.source.includes("(15:Nat)=(7+1)%10+(7+0)%10")&&I.source.includes("(7:Nat)=15%10+(2+0)%10")&&I.source.includes("¬8≤(7:Nat) := by\n  decide"));
+ck("SAME second reflected recurrence",I.source.includes("(secondCarry : k=(w+l)/10)"));
+ck("next reflected bit",I.source.includes("(lb : l≤1)"));
+ck("all three J transitions",["jFirst : j0=(a+j1)/10","jSecond : j1=(b+j2)/10","jThird : j2=(c+j3)/10"].every(x=>I.source.includes(x)));
+ck("all H reflected transitions",["hFirst : (x+h1)/10=0","hSecond : h1=(y+h2)/10","hThird : h2=(z+h3)/10"].every(x=>I.source.includes(x)));
+ck("four alternative split",(I.source.match(/rcases h with/g)||[]).length===4);
+ck("literal original provider",JSON.stringify(I.plan.providers["P196.Foundations.LychrelDigitSums"])===JSON.stringify(I.foundation));
+ck("one provider",Object.keys(I.plan.providers).length===1&&I.plan.provider_count===1);
+ck("no pending",Object.keys(I.plan.pending_providers).length===0&&I.plan.pending_provider_count===0);
+ck("two nodes one edge",I.plan.node_count===2&&I.plan.project_import_edges===1&&I.plan.topological_order.length===2);
+ck("full reachability",I.plan.reachable_node_count===2);
+ck("source only",I.plan.status==="SOURCE_ONLY_UNCOMPILED"&&I.plan.targets[0].object===null);
+ck("original failed second example retained",I.initialResult.nextFailed.length===1&&I.initialResult.nextFailed[0].r===7);
+ck("first finite sanity retained",I.correctedResult.inputCases===27436&&I.correctedResult.satisfying===40&&I.correctedResult.failed.length===0);
+ck("corrected finite sanity retained",I.correctedResult.nextCases===10&&I.correctedResult.nextFailed.length===0);
+return {schema:"P196_TWO_GROWTH_ARITHMETIC_AUTHOR_RESULT_V1",status:rows.every(x=>x.pass)?"PASS_SOURCE_ONLY":"FAIL",checks:rows.length,failed:rows.filter(x=>!x.pass),comparisons:rows,native_calls:0,inverse_calls:0};}

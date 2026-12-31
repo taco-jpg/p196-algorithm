@@ -1,0 +1,96 @@
+{
+  "schema": "P196_ROOT361_COFINAL_COPY_INTERFACE_V1",
+  "status": "INERT_COMPONENT_REQUIRES_SEPARATE_REVIEWED_ACTIVATION",
+  "helper": {
+    "git_blob": "4ecf65abcc51e81eaee8e81b8dc5ff3aab3d4ec3",
+    "bytes": 46955,
+    "sha256": "f030ccbfa0cad04df6d5f4581405ca7016cf352a5779d4d0a2c29dc64dbf4d35"
+  },
+  "descriptor": {
+    "git_blob": "63ac1a9436b21f8b7c0ed38cfe24b13b2394a438",
+    "bytes": 17049,
+    "sha256": "c83148e52d0e4cc5c6f4703a1dce6e6493bd93d88334094c645d3bf6ce499cee"
+  },
+  "inverse": {
+    "git_blob": "2ddc334bd939a16cc98e0a84f2426d0c1e209449",
+    "bytes": 243085,
+    "sha256": "a72638d4765fb4b2f7a1cb30681ee618adda9826414859a201e451dd99e06162"
+  },
+  "entry": "restore_root361_cofinal_copy(descriptor_pin, imports, ready, evidence_root, get_blob, api_json, download, token)",
+  "returns": "(new_ready_dictionary, twenty_one_restoration_rows)",
+  "inherited_callback_controller": {
+    "git_blob": "671e037ba1fc520a5af5de13a78f1e067ce6115a",
+    "bytes": 324667,
+    "sha256": "b97b9281a7f581eb3eab5375549a2df95d7699c5423e03e4f4ddc818e7b152e3"
+  },
+  "inherited_callbacks": {
+    "get_blob": {
+      "identity": {
+        "git_blob": "a5ef88903376eab6595fa9980a3b08e01e51e110",
+        "bytes": 890,
+        "sha256": "ccb507dbdb88e893904aa153d726fa4741a238dfe5d1e9b803e8ff06bceaac10"
+      },
+      "source": "def get_blob(pin):\n    require(set((\"git_blob\",\"bytes\",\"sha256\"))<=set(pin),\"Complete immutable input pin\")\n    key=pin[\"git_blob\"]\n    require(re.fullmatch(r\"[0-9a-f]{40}\",key) is not None,\"Git blob identity\")\n    require(isinstance(pin[\"bytes\"],int) and 0<=pin[\"bytes\"]<=8*1024**2,\"Bounded input\")\n    if key in BLOB_CACHE: return check(BLOB_CACHE[key].read_bytes(),pin,\"Cached immutable input\")\n    doc=api_json(\"/repos/\"+REPO+\"/git/blobs/\"+key,4*((pin[\"bytes\"]+2)//3)+1024*1024)\n    require(doc.get(\"sha\")==key and doc.get(\"encoding\")==\"base64\" and\n            doc.get(\"size\")==pin[\"bytes\"],\"Remote Git metadata\")\n    raw=base64.b64decode(\"\".join(doc[\"content\"].split()),validate=True)\n    check(raw,pin,\"Remote immutable Git blob\")\n    path=INPUTS/key\n    with path.open(\"xb\") as f: f.write(raw);f.flush();os.fsync(f.fileno())\n    path.chmod(0o444);BLOB_CACHE[key]=path\n    return raw\n"
+    },
+    "api_json": {
+      "identity": {
+        "git_blob": "341848e9e13b0f730a3eb3b9d1361781741a578f",
+        "bytes": 303,
+        "sha256": "aaf284d17b8e9353a01c7fcd08a67d2efaf7f9bd9489ad0ce5efbbddbba767d7"
+      },
+      "source": "def api_json(path, maximum=16*1024**2):\n    require(path.startswith(\"/repos/\"+REPO+\"/\"),\"Exact repository API scope\")\n    with request(\"https://api.github.com\"+path,True) as response:\n        raw=response.read(maximum+1)\n    require(len(raw)<=maximum,\"Bounded JSON response\")\n    return json.loads(raw)\n"
+    },
+    "download": {
+      "identity": {
+        "git_blob": "ac3c383bf2da5da5461abd170bc5574c64f90250",
+        "bytes": 437,
+        "sha256": "b6a7fba0aeda157808f906e305ef304b25c9283a86358c2dc3a9b662fd893289"
+      },
+      "source": "def download(url,path,pin,auth=False):\n    total=0;h=hashlib.sha256()\n    with request(url,auth) as src,path.open(\"xb\") as dst:\n        while True:\n            b=src.read(1048576)\n            if not b: break\n            total+=len(b);require(total<=pin[\"bytes\"],\"Oversize download\");h.update(b);dst.write(b)\n        dst.flush();os.fsync(dst.fileno())\n    require(total==pin[\"bytes\"] and h.hexdigest()==pin[\"sha256\"],\"Download identity\")\n"
+    },
+    "request": {
+      "identity": {
+        "git_blob": "5b0512a682f9d65c148a379e29f65e22dec45ad2",
+        "bytes": 1178,
+        "sha256": "765a2f506a4a1d465439acc5f9656bb03a19afbf97eea22fdef71d81e9121252"
+      },
+      "source": "def request(url,auth=False):\n    require(url.startswith(\"https://\"),\"HTTPS required\")\n    headers={\"User-Agent\":\"p196-native311-reviewed\",\"Accept\":\"application/vnd.github+json\"}\n    if auth:\n        require(urllib.parse.urlsplit(url).hostname==\"api.github.com\" and bool(TOKEN),\"Token host\")\n        headers[\"Authorization\"]=\"Bearer \"+TOKEN\n    try:\n        return OPENER.open(urllib.request.Request(url,headers=headers),timeout=60)\n    except urllib.error.HTTPError as exc:\n        parsed=urllib.parse.urlsplit(url)\n        response_headers=exc.headers or {}\n        def safe_header(name):\n            value=response_headers.get(name)\n            return None if value is None else str(value)[:128]\n        transport_event(\"HTTP_ERROR\",{\n            \"host\":parsed.hostname,\"path\":parsed.path[:512],\n            \"http_status\":int(exc.code),\n            \"rate_limit_remaining\":safe_header(\"X-RateLimit-Remaining\"),\n            \"rate_limit_reset\":safe_header(\"X-RateLimit-Reset\"),\n            \"rate_limit_resource\":safe_header(\"X-RateLimit-Resource\"),\n            \"retry_after\":safe_header(\"Retry-After\"),\n            \"request_id\":safe_header(\"X-GitHub-Request-Id\")})\n        raise\n"
+    }
+  },
+  "inputs": {
+    "descriptor_pin": "Complete immutable Git/bytes/SHA pin; exact descriptor63ac1a.",
+    "imports": "Existing isolated import-cache directory with exact Foundation8a865/63f80 already installed.",
+    "ready": "Original ready map; no row is mutated. Twenty-one new module paths and keys must be absent.",
+    "evidence_root": "New absent isolated directory; contains exact copied original text, per-provider receipt evidence and transport files.",
+    "token": "Runner-provided GitHub token used only by the original same-repository metadata and artifact redirect requests; never serialized."
+  },
+  "outputs": {
+    "object_count": 21,
+    "object_bytes": 8934672,
+    "foundation_additional_copies": 0,
+    "new_full_public_type_audits": 0,
+    "new_source_or_checker_invocations": 0,
+    "original_transport_metadata_requests": 19,
+    "original_transport_archives": 19,
+    "outer_archive_bytes": 135609467
+  },
+  "current_guard18_context": {
+    "prior_object_count": 62,
+    "prior_object_bytes": 46252208,
+    "combined_object_count": 83,
+    "combined_object_bytes": 55186880,
+    "prior_inline_source_audits": 565,
+    "prior_full_public_types": 557,
+    "external_scopes": "Retain original named theorem or 9/1/7 named #check scope; do not add complete literal public-type credit."
+  },
+  "integration": {
+    "load_as_separate_module_namespace": true,
+    "call_after_current62_restoration": true,
+    "call_before_any_new_source_entry": true,
+    "old_controller_functions_unchanged": true,
+    "no_current_workflow_changes": true,
+    "no_activation_file": true,
+    "no_original_endpoint_requests_during_authoring": true
+  },
+  "native_pending": true
+}

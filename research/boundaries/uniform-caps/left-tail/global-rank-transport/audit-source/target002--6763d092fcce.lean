@@ -1,0 +1,5 @@
+import P196.CarrySwitchOriginalGlobalRank
+
+#print axioms N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound
+
+#print axioms N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile

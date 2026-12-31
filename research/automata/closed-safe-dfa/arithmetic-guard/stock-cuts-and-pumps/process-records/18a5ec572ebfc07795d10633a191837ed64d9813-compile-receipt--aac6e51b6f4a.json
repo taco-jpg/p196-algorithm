@@ -1,0 +1,210 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.CarrySwitchCofinalProfile",
+  "source": {
+    "bytes": 7332,
+    "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f",
+    "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813"
+  },
+  "exact_source_utf8": "import Std\n\n/-! Finite literal run labels and simultaneous finite/infinite length profiles.\nThis is a cofinal selection theorem, not a dynamical recurrence theorem. -/\nnamespace N152CarrySeparation.CarrySwitchCofinalProfile\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef Live (R : Nat → Nat → Prop) : Prop :=\n  ∀ K, ∃ n, K ≤ n ∧ R K n\n\ndef Downward (R : Nat → Nat → Prop) : Prop :=\n  ∀ A B n, A ≤ B → R B n → R A n\n\ndef coordinateMatch (o : Option Nat) (K x : Nat) : Prop :=\n  match o with\n  | some a => x = a\n  | none => K ≤ x\n\ntheorem coordinateMatch_downward (o : Option Nat) (A B x : Nat)\n    (hAB : A ≤ B) (h : coordinateMatch o B x) :\n    coordinateMatch o A x := by\n  cases o with\n  | none => exact Nat.le_trans hAB h\n  | some a => exact h\n\nprivate theorem live_or (P Q : Nat → Nat → Prop)\n    (hP : Downward P) (hQ : Downward Q)\n    (h : Live (fun K n => P K n ∨ Q K n)) :\n    Live P ∨ Live Q := by\n  classical\n  by_cases hp : Live P\n  · exact Or.inl hp\n  · right\n    change ¬ (∀ K, ∃ n, K ≤ n ∧ P K n) at hp\n    obtain ⟨A,hA⟩ := Classical.not_forall.mp hp\n    intro K\n    obtain ⟨n,hn,hPQ⟩ := h (max K A)\n    have hKn : K ≤ n := Nat.le_trans (Nat.le_max_left K A) hn\n    have hAn : A ≤ n := Nat.le_trans (Nat.le_max_right K A) hn\n    rcases hPQ with hp | hq\n    · exact False.elim (hA ⟨n,hAn,hP A (max K A) n\n        (Nat.le_max_right K A) hp⟩)\n    · exact ⟨n,hKn,hQ K (max K A) n (Nat.le_max_left K A) hq⟩\n\n/-- A finite union with cofinal simultaneous reserves has one cofinal member. -/\ntheorem live_finite_choice {α : Type} (as : List α)\n    (R : α → Nat → Nat → Prop)\n    (hDown : ∀ a, Downward (R a))\n    (hLive : Live (fun K n => ∃ a ∈ as, R a K n)) :\n    ∃ a ∈ as, Live (R a) := by\n  induction as with\n  | nil =>\n      obtain ⟨n,hn,a,ha,hR⟩ := hLive 0\n      exact False.elim (List.not_mem_nil ha)\n  | cons a as ih =>\n      have hSplit : Live (fun K n => R a K n ∨ ∃ b ∈ as, R b K n) := by\n        intro K\n        obtain ⟨n,hn,b,hb,hR⟩ := hLive K\n        rcases List.mem_cons.mp hb with hba | hb\n        · subst b\n          exact ⟨n,hn,Or.inl hR⟩\n        · exact ⟨n,hn,Or.inr ⟨b,hb,hR⟩⟩\n      have hTail : Downward (fun K n => ∃ b ∈ as, R b K n) := by\n        intro A B n hAB h\n        obtain ⟨b,hb,hR⟩ := h\n        exact ⟨b,hb,hDown b A B n hAB hR⟩\n      rcases live_or (R a) (fun K n => ∃ b ∈ as, R b K n)\n        (hDown a) hTail hSplit with ha | hs\n      · exact ⟨a,List.mem_cons_self,ha⟩\n      · obtain ⟨b,hb,hR⟩ := ih hs\n        exact ⟨b,List.mem_cons_of_mem a hb,hR⟩\n\n/-- Either one exact new length survives every reserve, or the new length\ncan be made arbitrarily large jointly with all previous reserves. -/\ntheorem live_coordinate (R : Nat → Nat → Prop) (f : Nat → Nat)\n    (hDown : Downward R) (hLive : Live R) :\n    ∃ o : Option Nat,\n      Live (fun K n => R K n ∧ coordinateMatch o K (f n)) := by\n  classical\n  by_cases hFixed : ∃ a, Live (fun K n => R K n ∧ f n = a)\n  · obtain ⟨a,ha⟩ := hFixed\n    exact ⟨some a,ha⟩\n  · refine ⟨none,?_⟩\n    intro K\n    apply Classical.byContradiction\n    intro hNo\n    have hSmall : Live (fun H n =>\n        ∃ a ∈ List.range K, R H n ∧ f n = a) := by\n      intro H\n      obtain ⟨n,hn,hR⟩ := hLive (max H K)\n      have hHn : H ≤ n := Nat.le_trans (Nat.le_max_left H K) hn\n      have hKn : K ≤ n := Nat.le_trans (Nat.le_max_right H K) hn\n      have hRH : R H n := hDown H (max H K) n (Nat.le_max_left H K) hR\n      have hRK : R K n := hDown K (max H K) n (Nat.le_max_right H K) hR\n      have hSmallN : f n < K := by\n        by_cases hLarge : K ≤ f n\n        · exact False.elim (hNo ⟨n,hKn,hRK,hLarge⟩)\n        · omega\n      exact ⟨n,hHn,f n,List.mem_range.mpr hSmallN,hRH,rfl⟩\n    obtain ⟨a,ha,hA⟩ := live_finite_choice (List.range K)\n      (fun a H n => R H n ∧ f n = a)\n      (fun a A B n hAB h => ⟨hDown A B n hAB h.1,h.2⟩) hSmall\n    exact hFixed ⟨a,hA⟩\n\n/-- One finite/infinite profile works for all coordinates simultaneously.\nThe reserve and actual time are unbounded together. -/\ntheorem live_vector_profile (d : Nat) (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (hDown : Downward R) (hLive : Live R) :\n    ∃ profile : Fin d → Option Nat,\n      Live (fun K n => R K n ∧ ∀ i, coordinateMatch (profile i) K (x n i)) := by\n  induction d generalizing R with\n  | zero =>\n      refine ⟨fun i => Fin.elim0 i,?_⟩\n      intro K\n      obtain ⟨n,hn,hR⟩ := hLive K\n      exact ⟨n,hn,hR,fun i => Fin.elim0 i⟩\n  | succ d ih =>\n      obtain ⟨o,ho⟩ := live_coordinate R (fun n => x n 0) hDown hLive\n      let S : Nat → Nat → Prop :=\n        fun K n => R K n ∧ coordinateMatch o K (x n 0)\n      have hS : Downward S := by\n        intro A B n hAB h\n        exact ⟨hDown A B n hAB h.1,\n          coordinateMatch_downward o A B (x n 0) hAB h.2⟩\n      obtain ⟨p,hp⟩ := ih S (fun n i => x n i.succ) hS ho\n      refine ⟨Fin.cases o p,?_⟩\n      intro K\n      obtain ⟨n,hn,hS,hTail⟩ := hp K\n      refine ⟨n,hn,hS.1,?_⟩\n      intro i\n      exact Fin.cases hS.2 hTail i\n\ndef labelPatterns (A : Nat) : Nat → List (List Nat)\n  | 0 => [[]]\n  | r+1 => [] :: (List.range A).flatMap\n      (fun a => (labelPatterns A r).map (fun xs => a::xs))\n\ntheorem mem_labelPatterns (A r : Nat) (xs : List Nat)\n    (hLen : xs.length ≤ r) (hLetters : ∀ a ∈ xs, a < A) :\n    xs ∈ labelPatterns A r := by\n  induction r generalizing xs with\n  | zero =>\n      have hNil : xs = [] := List.length_eq_zero.mp (by omega)\n      subst xs\n      exact List.mem_cons_self\n  | succ r ih =>\n      cases xs with\n      | nil => exact List.mem_cons_self\n      | cons a xs =>\n          have hTail : xs ∈ labelPatterns A r :=\n            ih xs (by simpa only [List.length_cons] using\n              Nat.le_of_succ_le_succ hLen)\n              (fun b hb => hLetters b (List.mem_cons_of_mem a hb))\n          exact List.mem_cons_of_mem [] (List.mem_flatMap.mpr\n            ⟨a,List.mem_range.mpr (hLetters a List.mem_cons_self),\n              List.mem_map.mpr ⟨xs,hTail,rfl⟩⟩)\n\n/-- Uniformly bounded literal words over a finite alphabet have one\ncofinally recurring exact word, while retaining every prior reserve. -/\ntheorem live_label_pattern (A r : Nat) (R : Nat → Nat → Prop)\n    (labels : Nat → List Nat) (hDown : Downward R) (hLive : Live R)\n    (hLen : ∀ K n, R K n → (labels n).length ≤ r)\n    (hLetters : ∀ K n, R K n → ∀ a ∈ labels n, a < A) :\n    ∃ pattern : List Nat, pattern ∈ labelPatterns A r ∧\n      Live (fun K n => R K n ∧ labels n = pattern) := by\n  apply live_finite_choice (labelPatterns A r)\n    (fun pattern K n => R K n ∧ labels n = pattern)\n    (fun pattern A B n hAB h => ⟨hDown A B n hAB h.1,h.2⟩)\n  intro K\n  obtain ⟨n,hn,hR⟩ := hLive K\n  exact ⟨n,hn,labels n,\n    mem_labelPatterns A r (labels n) (hLen K n hR) (hLetters K n hR),hR,rfl⟩\n\n#print axioms coordinateMatch_downward\n#print axioms live_finite_choice\n#print axioms live_coordinate\n#print axioms live_vector_profile\n#print axioms mem_labelPatterns\n#print axioms live_label_pattern\nend N152CarrySeparation.CarrySwitchCofinalProfile\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 6,
+  "expected_imported_axiom_reports": 6,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 112155,
+    "sha256": "f36a629d95d8da5c20bba48a6b70d767173b48851e5f90bfda0023c4e1a7e6dc",
+    "git_blob": "b17f81e521590b218aaed84616d4860c40f29912"
+  },
+  "source_catalog_index": 4,
+  "input_manifest": {
+    "bytes": 66628,
+    "sha256": "96a5f37e7535dbf6d6e6eed2a1714ffa70554161536fe3316a35d984068cea94",
+    "git_blob": "9283efecce04b8ede2b0efefec78a2f0f67cf6a7"
+  },
+  "source_commit": "e9cf34be7cde19570c48ac9275024aed30a0a3e9",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target005.json",
+  "imports": [
+    "Std"
+  ],
+  "status": "COMPILE_COLLECTED_AWAITING_CHECKS",
+  "stages": {
+    "compile": {
+      "label": "target005-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/context/P196/CarrySwitchCofinalProfile.olean",
+        "P196/CarrySwitchCofinalProfile.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/context",
+      "pid": 2662,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.4709914389999881,
+      "stdout": "P196/CarrySwitchCofinalProfile.lean:146:29: warning: `List.length_eq_zero` has been deprecated: use `List.length_eq_zero_iff` instead\n'N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch_downward' does not depend on any axioms\n'N152CarrySeparation.CarrySwitchCofinalProfile.live_finite_choice' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchCofinalProfile.live_coordinate' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchCofinalProfile.live_vector_profile' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchCofinalProfile.mem_labelPatterns' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchCofinalProfile.live_label_pattern' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 854,
+        "sha256": "472965e2ff68e3a604bbe9258ae6644e5b5118bacd3adeaffaa84984fa78f7fe",
+        "git_blob": "b667c3f55dd3d81d34df7604fc5ee0c3d29afc5f"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "intended_claim_tag": "evidence/ffba-original-entry-18a5ec572ebfc07795d10633a191837ed64d9813",
+  "original_entry": {
+    "schema": "FFBA_ROOT361_ORIGINAL_ENTRY_V1",
+    "module": "P196.CarrySwitchCofinalProfile",
+    "source": {
+      "bytes": 7332,
+      "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f",
+      "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813"
+    },
+    "run_id": "52959706038",
+    "attempt": 1,
+    "head": "e9cf34be7cde19570c48ac9275024aed30a0a3e9",
+    "manifest": {
+      "bytes": 66628,
+      "sha256": "96a5f37e7535dbf6d6e6eed2a1714ffa70554161536fe3316a35d984068cea94",
+      "git_blob": "9283efecce04b8ede2b0efefec78a2f0f67cf6a7"
+    },
+    "status": "RESERVED_RESULT_UNCOLLECTED",
+    "command_kind": "ONE_ORIGINAL_SOURCE_COMPILE_THEN_SAME_OBJECT_CHECK_AND_IMPORTED_AUDIT",
+    "direct_project_providers": {},
+    "claim_transport": {
+      "tag": "evidence/ffba-original-entry-18a5ec572ebfc07795d10633a191837ed64d9813",
+      "commit": "252649e3075eb9bcd7418b66b304ad698e972160",
+      "method": "POST_CREATE_ONLY_201_THEN_EXACT_GET",
+      "create_response": {
+        "ref": "refs/tags/evidence/ffba-original-entry-18a5ec572ebfc07795d10633a191837ed64d9813",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LTE4YTVlYzU3MmViZmMwNzc5NWQxMDYzM2ExOTE4MzdlZDY0ZDk4MTM",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-18a5ec572ebfc07795d10633a191837ed64d9813",
+        "object": {
+          "sha": "252649e3075eb9bcd7418b66b304ad698e972160",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/252649e3075eb9bcd7418b66b304ad698e972160"
+        }
+      },
+      "readback": {
+        "ref": "refs/tags/evidence/ffba-original-entry-18a5ec572ebfc07795d10633a191837ed64d9813",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LTE4YTVlYzU3MmViZmMwNzc5NWQxMDYzM2ExOTE4MzdlZDY0ZDk4MTM",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-18a5ec572ebfc07795d10633a191837ed64d9813",
+        "object": {
+          "sha": "252649e3075eb9bcd7418b66b304ad698e972160",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/252649e3075eb9bcd7418b66b304ad698e972160"
+        }
+      },
+      "write_retries": 0
+    },
+    "claim_commit": "252649e3075eb9bcd7418b66b304ad698e972160",
+    "claim_tag": "evidence/ffba-original-entry-18a5ec572ebfc07795d10633a191837ed64d9813"
+  },
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch_downward",
+        "axioms": []
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_finite_choice",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_coordinate",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_vector_profile",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchCofinalProfile.mem_labelPatterns",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_label_pattern",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch_downward",
+      "N152CarrySeparation.CarrySwitchCofinalProfile.live_finite_choice",
+      "N152CarrySeparation.CarrySwitchCofinalProfile.live_coordinate",
+      "N152CarrySeparation.CarrySwitchCofinalProfile.live_vector_profile",
+      "N152CarrySeparation.CarrySwitchCofinalProfile.mem_labelPatterns",
+      "N152CarrySeparation.CarrySwitchCofinalProfile.live_label_pattern"
+    ]
+  },
+  "source_after": {
+    "bytes": 7332,
+    "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f",
+    "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 206216,
+        "sha256": "d9bdd20cc466148fea9e489f7e30f1c9e666bbcfe6e4eb83b7800fd1dd6cd907",
+        "git_blob": "9570b91b282805277410d3f89931a0099fe23572"
+      },
+      "path": "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/quarantine/18a5ec572ebfc07795d10633a191837ed64d9813/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 206216,
+    "sha256": "d9bdd20cc466148fea9e489f7e30f1c9e666bbcfe6e4eb83b7800fd1dd6cd907",
+    "git_blob": "9570b91b282805277410d3f89931a0099fe23572"
+  }
+}
