@@ -1,0 +1,353 @@
+name: Root197 n48 two-lap distinct native CaDiCaL
+on:
+  push:
+    branches: [ci/root197-n48-two-lap-native01]
+    paths:
+      - research/checkpoints/e8-prefix-certificate-recovery/continuation197/compact_two_lap48/solver01/ACTIVATION.json
+permissions: {}
+concurrency:
+  group: root197-n48-two-lap-native01
+  cancel-in-progress: false
+jobs:
+  original:
+    if: >-
+      github.repository == 'taco-jpg/p196-algorithm' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/root197-n48-two-lap-native01' &&
+      github.run_attempt == 1 &&
+      github.event.created == false &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.head_commit.message == 'ci(root197): solve n48 two-lap distinct original01'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      bound: ${{ steps.prepare.outputs.bound }}
+      preentry_id: ${{ steps.preentry.outputs['artifact-id'] }}
+      artifact_id: ${{ steps.evidence.outputs['artifact-id'] }}
+      artifact_digest: ${{ steps.evidence.outputs['artifact-digest'] }}
+    steps:
+      - name: Checkout only the exact attempt packet
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 10
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/root197-n48-two-lap-native01.yml
+            /research/checkpoints/e8-prefix-certificate-recovery/continuation197/compact_two_lap48/solver01/**
+      - name: Verify the distinct Root grant and copy exact solver controls
+        id: prepare
+        timeout-minutes: 5
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, re, subprocess, traceback
+          packet = Path(os.environ["GITHUB_WORKSPACE"]) / "research/checkpoints/e8-prefix-certificate-recovery/continuation197/compact_two_lap48/solver01/"
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-n48-two-lap-cadical-control01"
+          root.mkdir(exist_ok=False)
+          expected = json.loads(r'''{"native_cadical.py":{"git_blob":"86733c588939b8800b48de388c78b90103eb9f65","bytes":78691,"sha256":"c6d7e19fdd7f685382896407602147423f1cd580e19a2de24c2ab77c06f7314a"},"DESCRIPTOR.json":{"git_blob":"52b65314621050cc261551616463748bcdc36905","bytes":76876,"sha256":"30c5359c1e3bf7c0b623df677fa6bb6ec450861530a0652e6da9e5fdee516685"},"transport_inputs.py":{"git_blob":"f7fcca9677dd6d6895b62913272f02613889943e","bytes":12688,"sha256":"b1f87e990712134c8df4a1830c1d4c868816f8dbf04968af7152ba07992a551c"},"CandidateImportedAuditTemplate.lean":{"git_blob":"95e537b21a260bfd709f346bb7829ed443efac85","bytes":762,"sha256":"cab2ebc60aae2ae01356a1857c940465704e4301311c110d80674ca17c4222ef"},"runtime_bootstrap.py":{"git_blob":"a68b0543c4ab5930fe340af1bb3f8cf0fe85d1cb","bytes":6570,"sha256":"9882d095da07f2890bd6909cfd3d9aed1def19fbba409769a45e399ec3eef194"}}''')
+          state = {"schema":"p196.native-cadical-workflow-preentry.v1",
+                   "attempt_id":"n48-u0-two-lap-distinct-cadical-original01","status":"PREPARING_NO_SOLVER_ENTRY",
+                   "head":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
+                   "run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+                   "solver_calls":0,"encoder_calls":0,"Lean_entries":0}
+          def pin(raw):
+              return {"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                      "bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          try:
+              assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+              for name, wanted in expected.items():
+                  src = packet / name
+                  assert src.is_file() and not src.is_symlink(), name
+                  raw = src.read_bytes()
+                  assert pin(raw) == wanted, name
+                  dest = root / name
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  with dest.open("xb") as f: f.write(raw)
+                  dest.chmod(0o444)
+              auth_path = packet / "ENTRY_AUTHORIZATION.json"
+              assert auth_path.is_file() and not auth_path.is_symlink()
+              auth_raw = auth_path.read_bytes()
+              auth = json.loads(auth_raw)
+              assert auth["schema"] == "p196.exact-native-sat-entry-authorization.v1"
+              assert auth["status"] == "AUTHORIZED_SINGLE_NATIVE_ATTEMPT"
+              assert auth["owner"] == "/root" and auth["attempt_id"] == "n48-u0-two-lap-distinct-cadical-original01"
+              assert auth["maximum_solver_calls"] == 1 and isinstance(auth["grant_ref"],str) and auth["grant_ref"].strip()
+              assert auth["descriptor_pin"] == expected["DESCRIPTOR.json"]
+              descriptor = json.loads((root / "DESCRIPTOR.json").read_bytes())
+              assert auth["cnf_pin"] == descriptor["fixed"]["input_pins"]["cnf"]
+              assert auth["preparation_artifact"] == descriptor["fixed"]["preparation_artifact"]
+              assert auth["solver_sha256"] == "3c7d860b0492309be6ebb54d60e68841a06d2cf92e833ef033d13aa666e1a80c"
+              authorization_pin = json.loads(r'''{"git_blob":"c4286adb6e03a6f262cefc30fd4d4c804baa8392","bytes":7477,"sha256":"d1bf496a967139e0eaf5c2df817fbb583ddf7eddb4fe2714da90f4808e54ef51"}''')
+              assert isinstance(authorization_pin, dict), "HELD: fresh Root grant is unbound"
+              assert pin(auth_raw) == authorization_pin
+              act_raw = (packet / "ACTIVATION.json").read_bytes()
+              with (root / "ACTIVATION.json").open("xb") as f: f.write(act_raw)
+              act = json.loads(act_raw)
+              state.update(activation_pin=pin(act_raw))
+              assert act["schema"] == "p196.n48-two-lap-cadical-push-activation.v1"
+              assert act["status"] == "ACTIVATE_ONCE" and act["attempt_id"] == "n48-u0-two-lap-distinct-cadical-original01"
+              assert act["ref"] == "refs/heads/ci/root197-n48-two-lap-native01" and os.environ["GITHUB_REF"] == act["ref"]
+              assert act["authorization_pin"] == pin(auth_raw)
+              assert act["runner_pin"] == expected["native_cadical.py"]
+              assert act["descriptor_pin"] == expected["DESCRIPTOR.json"]
+              assert act["input_transport_pin"] == expected["transport_inputs.py"]
+              assert act["preparation_artifact"] == descriptor["fixed"]["preparation_artifact"]
+              workflow_raw = (Path(os.environ["GITHUB_WORKSPACE"]) / ".github/workflows/root197-n48-two-lap-native01.yml").read_bytes()
+              assert act["workflow_pin"] == pin(workflow_raw)
+              git_env = {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8","GIT_CONFIG_NOSYSTEM":"1"}
+              def git(*args):
+                  return subprocess.run(["git","--no-replace-objects","-C",os.environ["GITHUB_WORKSPACE"],*args],
+                         env=git_env,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30).stdout
+              head = git("rev-parse","HEAD").decode().strip()
+              assert head == os.environ["GITHUB_SHA"] and re.fullmatch(r"[0-9a-f]{40}",head)
+              head_raw = git("cat-file","commit",head)
+              def commit_parts(raw, oid):
+                  assert hashlib.sha1(b"commit "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == oid
+                  header, message = raw.split(b"\n\n",1)
+                  parents = [line[7:].decode() for line in header.splitlines() if line.startswith(b"parent ")]
+                  assert len(parents) == 1 and re.fullmatch(r"[0-9a-f]{40}",parents[0])
+                  return parents[0], message.decode("utf-8").rstrip("\n")
+              prep, actual_message = commit_parts(head_raw,head)
+              assert actual_message == "ci(root197): solve n48 two-lap distinct original01" and act["preparation_commit"] == prep
+              prep_raw = git("cat-file","commit",prep)
+              base, prep_message = commit_parts(prep_raw,prep)
+              assert prep_message == "research(root197): prepare n48 two-lap distinct native original01"
+              preparation_base = json.loads(r'''"9b5d3525694ae7cc53309dc1897adbc94972f1f0"''')
+              assert isinstance(preparation_base, str) and re.fullmatch(r"[0-9a-f]{40}", preparation_base), "HELD: new preparation parent is unbound"
+              assert base == act["preparation_base"] == preparation_base
+              assert descriptor["preparation_parent"] == preparation_base
+              changed = git("diff-tree","--no-commit-id","--name-status","--no-renames","-r",prep,head).decode()
+              assert changed == "A\tresearch/checkpoints/e8-prefix-certificate-recovery/continuation197/compact_two_lap48/solver01/ACTIVATION.json\n"
+              with (root / "ACTIVATION_COMMIT.txt").open("xb") as f: f.write(head_raw)
+              with (root / "PREPARATION_COMMIT.txt").open("xb") as f: f.write(prep_raw)
+              state.update(preparation_commit=prep,preparation_base=base,
+                           activation_commit=head,activation_diff=changed,
+                           activation_commit_text_pin=pin(head_raw),preparation_commit_text_pin=pin(prep_raw),
+                           workflow_pin=pin(workflow_raw))
+              with (root / "ENTRY_AUTHORIZATION.json").open("xb") as f: f.write(auth_raw)
+              (root / "ENTRY_AUTHORIZATION.json").chmod(0o444)
+              state.update(status="PREENTRY_READY_NO_SOLVER_ENTRY",files=expected,
+                           authorization_pin=pin(auth_raw),grant_ref=auth["grant_ref"])
+              with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("bound=true\n")
+          except BaseException as error:
+              state.update(status="BLOCKED_NO_SOLVER_ENTRY",error={"type":type(error).__name__,
+                           "message":str(error),"traceback":traceback.format_exc()})
+              raise
+          finally:
+              (root / "PREENTRY.json").write_text(json.dumps(state,indent=2)+"\n")
+          PY
+      - name: Download and verify only the exact original n48 two-lap preparation01 artifact
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -B - <<'PY'
+          import os, subprocess, sys
+          root = os.environ["RUNNER_TEMP"] + "/p196-n48-two-lap-cadical-control01"
+          env = {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8","GH_TOKEN":os.environ["GH_TOKEN"]}
+          command = [sys.executable,"-I","-B",root+"/transport_inputs.py",
+                     "--descriptor",root+"/DESCRIPTOR.json",
+                     "--evidence-dir",os.environ["RUNNER_TEMP"]+"/p196-n48-two-lap-input-artifact",
+                     "--inputs-dir",os.environ["RUNNER_TEMP"]+"/p196-n48-two-lap-qualified-inputs"]
+          subprocess.run(command,env=env,check=True,timeout=540)
+          PY
+      - name: Download the existing exact tools-only artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        timeout-minutes: 15
+        with:
+          name: p196-native-runtime-51633588102-1
+          repository: taco-jpg/p196-algorithm
+          run-id: 51633588102
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/p196-n48-two-lap-cadical-runtime-download
+      - name: Restore the unchanged pinned tool artifact
+        timeout-minutes: 20
+        env:
+          P196_RUNTIME_DOWNLOAD: ${{ runner.temp }}/p196-n48-two-lap-cadical-runtime-download
+        run: |
+          python3 -I -B - <<'PY'
+          import os, subprocess, sys
+          root = os.environ["RUNNER_TEMP"] + "/p196-n48-two-lap-cadical-control01"
+          env = {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8","RUNNER_TEMP":os.environ["RUNNER_TEMP"],
+                 "P196_RUNTIME_DOWNLOAD":os.environ["P196_RUNTIME_DOWNLOAD"]}
+          subprocess.run([sys.executable,"-I","-B",root+"/runtime_bootstrap.py"],env=env,check=True)
+          PY
+      - name: Preserve the reviewed command and exact inputs before entry
+        id: preentry
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 5
+        with:
+          name: root197-n48-two-lap-inputs-${{ github.run_id }}-attempt-1
+          path: |
+            ${{ runner.temp }}/p196-n48-two-lap-cadical-control01/
+            ${{ runner.temp }}/p196-n48-two-lap-input-artifact/
+            ${{ runner.temp }}/p196-n48-two-lap-qualified-inputs/
+            ${{ runner.temp }}/p196-2fda-native162/evidence/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+          include-hidden-files: true
+      - name: One exact native solve and independent candidate validation
+        timeout-minutes: 20
+        run: |
+          python3 -I -B - <<'PY'
+          import os, subprocess, sys
+          root = os.environ["RUNNER_TEMP"] + "/p196-n48-two-lap-cadical-control01"
+          runtime = os.environ["RUNNER_TEMP"] + "/p196-2fda-native162"
+          env = {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"}
+          command = [sys.executable,"-I","-B",root+"/native_cadical.py",
+                     "--descriptor",root+"/DESCRIPTOR.json",
+                     "--authorization",root+"/ENTRY_AUTHORIZATION.json",
+                     "--inputs-dir",os.environ["RUNNER_TEMP"]+"/p196-n48-two-lap-qualified-inputs",
+                     "--input-artifact-evidence",os.environ["RUNNER_TEMP"]+"/p196-n48-two-lap-input-artifact",
+                     "--tools-root",runtime+"/tools",
+                     "--runtime-evidence",runtime+"/evidence",
+                     "--work-base",os.environ["RUNNER_TEMP"]+"/p196-n48-two-lap-native-cadical"]
+          subprocess.run(command,env=env,check=True)
+          PY
+      - name: Emit complete bounded original text receipts
+        if: always()
+        timeout-minutes: 5
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, stat
+          root = Path(os.environ["RUNNER_TEMP"])
+          control = root / "p196-n48-two-lap-cadical-control01"
+          attempt = root / "p196-n48-two-lap-native-cadical/n48-u0-two-lap-distinct-cadical-original01"
+          files = [attempt / n for n in (
+              "RESULT.json","SOLVER_TERMINAL.json","CANDIDATE.json","Candidate.lean",
+              "CandidateImportedAudit.lean","INPUT_TRANSPORT.json","ARTIFACT_METADATA.json",
+              "OUTPUT_MANIFEST.json","INPUT_VALIDATION.json","TOOL_CUSTODY.json","START.json",
+              "CLAUSE_VALIDATION.json","APPLICATION_PREFIX_VALIDATION.json")]
+          files += [control / n for n in (
+              "PREENTRY.json","ENTRY_AUTHORIZATION.json","ACTIVATION.json",
+              "ACTIVATION_COMMIT.txt","PREPARATION_COMMIT.txt")]
+          files += [root / "p196-2fda-native162/evidence/runtime.json"]
+          files += [root / "p196-n48-two-lap-input-artifact" / name for name in
+                    ("INPUT_TRANSPORT.json","ARTIFACT_METADATA.json")]
+          missing = []
+          errors = []
+          for path in files:
+              name = path.relative_to(root).as_posix()
+              if not path.exists():
+                  missing.append(name)
+                  continue
+              try:
+                  if path.is_symlink() or not stat.S_ISREG(path.stat().st_mode):
+                      raise ValueError("Nonregular report input")
+                  raw = path.read_bytes()
+                  text = raw.decode("utf-8")
+                  pin = {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                         "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+                  print("ROOT197_TEXT_BEGIN "+json.dumps({"path":name,"pin":pin}),flush=True)
+                  print(text,end="" if text.endswith("\n") else "\n",flush=True)
+                  print("ROOT197_TEXT_END "+name,flush=True)
+              except BaseException as error:
+                  errors.append({"path":name,"type":type(error).__name__,"message":str(error)})
+          print("ROOT197_TEXT_REPORT_SUMMARY "+json.dumps({"missing":missing,"errors":errors,
+                "raw_model_stdout_CNF_printed":False,"selected_text_truncated":False}),flush=True)
+          PY
+      - name: Preserve every original output and receipt
+        id: evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 10
+        with:
+          name: root197-n48-two-lap-native-${{ github.run_id }}-attempt-1
+          path: |
+            ${{ runner.temp }}/p196-n48-two-lap-cadical-control01/
+            ${{ runner.temp }}/p196-n48-two-lap-native-cadical/
+            ${{ runner.temp }}/p196-n48-two-lap-input-artifact/
+            ${{ runner.temp }}/p196-n48-two-lap-qualified-inputs/
+            ${{ runner.temp }}/p196-2fda-native162/evidence/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+          include-hidden-files: true
+
+  cleanup:
+    needs: original
+    if: >-
+      always() &&
+      needs.original.outputs.bound == 'true' &&
+      needs.original.outputs.preentry_id != '' &&
+      needs.original.outputs.artifact_id != '' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Delete only this unchanged temporary ref after evidence upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          P196_ARTIFACT_ID: ${{ needs.original.outputs.artifact_id }}
+          P196_ARTIFACT_DIGEST: ${{ needs.original.outputs.artifact_digest }}
+        run: |
+          python3 -I -B - <<'PY'
+          import base64, json, os, re, subprocess, tempfile, urllib.error, urllib.request
+          REPO = "taco-jpg/p196-algorithm"
+          REF = "refs/heads/ci/root197-n48-two-lap-native01"
+          head, run_id = os.environ["GITHUB_SHA"], int(os.environ["GITHUB_RUN_ID"])
+          artifact_id, digest = os.environ["P196_ARTIFACT_ID"], os.environ["P196_ARTIFACT_DIGEST"]
+          if os.environ["GITHUB_REPOSITORY"] != REPO or os.environ["GITHUB_REF"] != REF:
+              raise SystemExit("Cleanup repository/ref mismatch")
+          if not re.fullmatch(r"[0-9a-f]{40}", head) or not artifact_id.isdigit():
+              raise SystemExit("Cleanup identity is invalid")
+          token = os.environ["GH_TOKEN"]
+          def get(path):
+              req = urllib.request.Request("https://api.github.com/repos/" + REPO + "/" + path,
+                    headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+token,
+                             "User-Agent":"p196-root197-n48-two-lap-cleanup"})
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  return json.load(response)
+          try:
+              artifact = get("actions/artifacts/" + artifact_id)
+              if artifact["expired"] or artifact["workflow_run"]["id"] != run_id or artifact["workflow_run"]["head_sha"] != head:
+                  raise RuntimeError("Artifact does not preserve this exact run")
+              if artifact["name"] != "root197-n48-two-lap-native-" + str(run_id) + "-attempt-1":
+                  raise RuntimeError("Wrong original evidence artifact")
+              if artifact["digest"].removeprefix("sha256:") != digest.removeprefix("sha256:"):
+                  raise RuntimeError("Artifact digest mismatch")
+              try:
+                  current = get("git/ref/heads/ci/root197-n48-two-lap-native01")
+              except urllib.error.HTTPError as error:
+                  if error.code == 404:
+                      print(json.dumps({"cleanup":"ALREADY_ABSENT","ref":REF}))
+                      raise SystemExit(0)
+                  raise
+              if current["ref"] != REF or current["object"]["sha"] != head:
+                  print(json.dumps({"cleanup":"PRESERVED_REF_CHANGED","ref":REF,"expected":head}))
+                  raise SystemExit(0)
+              # Exact-head lease makes deletion atomic against a concurrent update.
+              work = tempfile.mkdtemp(prefix="root197-n48-two-lap-owned-ref-cleanup-")
+              env = {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8",
+                     "GIT_CONFIG_COUNT":"2","GIT_CONFIG_KEY_0":"credential.helper","GIT_CONFIG_VALUE_0":"",
+                     "GIT_CONFIG_KEY_1":"http.https://github.com/.extraheader",
+                     "GIT_CONFIG_VALUE_1":"AUTHORIZATION: basic "+base64.b64encode(("x-access-token:"+token).encode()).decode()}
+              subprocess.run(["git","init","--bare",work],env={"PATH":"/usr/bin:/bin"},check=True,
+                             stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+              result = subprocess.run(["git","-C",work,"push","--porcelain",
+                         "--force-with-lease="+REF+":"+head,
+                         "https://github.com/"+REPO+".git",":"+REF],
+                         env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=120)
+              if result.returncode != 0:
+                  print(json.dumps({"cleanup":"NOT_DELETED","ref":REF,"exit_code":result.returncode,
+                                    "detail":result.stderr[-2000:],"automatic_retry":False}))
+                  raise SystemExit(1)
+              print(json.dumps({"cleanup":"DELETED_WITH_EXACT_HEAD_LEASE","ref":REF,"head":head,
+                                "artifact_id":int(artifact_id),"other_ref_updates":0}))
+          except urllib.error.HTTPError as error:
+              print(json.dumps({"cleanup":"NOT_DELETED_HTTP_ERROR","http_status":error.code,
+                                "automatic_retry":False,"permission_or_policy_may_deny_cleanup":True}))
+              raise SystemExit(1)
+          PY
