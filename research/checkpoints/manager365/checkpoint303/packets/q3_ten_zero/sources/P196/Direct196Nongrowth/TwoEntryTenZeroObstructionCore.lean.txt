@@ -1,0 +1,337 @@
+import P196.Direct196Nongrowth.TwoEntryTenThreeObstructionCore
+
+/-! SOURCE_ONLY_UNCOMPILED. All coefficients and reflected cuts belong
+to one common history. The u5=0 arm forces u6=9 upstream, whereas its
+downstream maps force both reflected u/v cut6 to0. The complete guard
+also correlates every surviving u5=1/2 arm with the actual next band or exit. -/
+namespace Direct196Nongrowth.TwoEntryTenZeroObstructionCore
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryTenIncomingCore
+open Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+open Direct196Nongrowth.TwoEntryTenThreeObstructionCore
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def TenSmallFollowingPorts
+    (W P : Nat) (q h p g u v : Nat → Nat) : Prop :=
+  q 5 = 4 * u 5 + 2 * carry u (W - 6) + 1 + carry v (W - 6) ∧
+  (u 5 = 0 → carry u (W - 6) = 0 ∧ carry v (W - 6) = 0) ∧
+  (u 5 = 1 →
+    (carry u (W - 6) = 0 ∧ carry v (W - 6) = 1 ∧
+      v 5 = 2 ∧ q 5 = 6 ∧ h 5 = 14 ∧ p 5 = 9 ∧ g 5 = 9 ∧
+      carry h (P - 6) = 1 ∧ carry p (P - 6) = 1) ∨
+    (carry u (W - 6) = 1 ∧ carry v (W - 6) = 0 ∧
+      v 5 = 3 ∧ q 5 = 7 ∧ h 5 = 15 ∧
+      p 5 = 10 + carry h (P - 6) ∧
+      g 5 = 2 * carry h (P - 6) + carry p (P - 6) ∧ g 5 ≤ 3) ∨
+    (carry u (W - 6) = 1 ∧ carry v (W - 6) = 1 ∧
+      v 5 = 3 ∧ q 5 = 8 ∧ h 5 = 16 ∧ p 5 = 12 ∧ g 5 = 4 ∧
+      carry h (P - 6) = 0 ∧ carry p (P - 6) = 0)) ∧
+  (u 5 = 2 →
+    carry u (W - 6) = 0 ∧ carry v (W - 6) = 1 ∧
+    v 5 = 4 ∧ q 5 = 10 ∧ h 5 = 9 ∧ p 5 = 9 ∧ g 5 = 9 ∧
+    carry q 6 = 1 ∧ carry q (W - 5) = 1 ∧
+    carry h (P - 6) = 1 ∧ carry p (P - 6) = 1) ∧
+  (g 5 = 9 → GrowingCoupledNineAt W P q h p g 5) ∧
+  (g 5 ≤ 4 → NineLowExit P g 5)
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem actual_ng_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    nextColumns a L i + 10 * (carry a (i + 1) + carry a (L - i)) =
+      2 * a i + carry a i + carry a (L - (i + 1)) := by
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private theorem small_h_output (x y l b z : Nat)
+    (hx : x ≤ 13) (hb : b ≤ 1) (hz : z ≤ 1)
+    (low : l = x / 10) (back : 1 = (x + b) / 10)
+    (eq : y + 10 * (l + 1) = 2 * x + b)
+    (pback : 1 = (y + z) / 10) :
+    x = 9 ∧ y = 9 ∧ l = 0 ∧ b = 1 ∧ z = 1 := by
+  have lower : 9 ≤ x := by omega
+  by_cases small : x < 10
+  · omega
+  · have l1 : l = 1 := by omega
+    omega
+
+theorem same_3097_zero_six_nine
+    (L M U b : Nat) (a r u : Nat → Nat)
+    (ha : Admissible L a) (hr : Admissible M r)
+    (widthA : nextWidth a L = M)
+    (mapA : ∀ i, i < M → nextColumns a L i = r i)
+    (widthR : nextWidth r M = U)
+    (mapR : ∀ i, i < U → nextColumns r M i = u i)
+    (hU : 6 ≤ U)
+    (u0 : u 0 = 3) (u1 : u 1 = 0) (u2 : u 2 = 9) (u3 : u 3 = 7)
+    (branch :
+      (b = 0 ∧ u 4 = 6 ∧ 15 ≤ u 5 ∧ u 5 ≤ 18) ∨
+      (b = 1 ∧ u 4 = 9 ∧ u 5 ≤ 4)) :
+    u 5 = 0 → carry u (U - 6) = 0 →
+      u 6 = 9 ∧ carry u (U - 7) = 0 := by
+  intro u5 ub6
+  have old := same_3097_incoming_correlation L M U b a r u ha hr
+    widthA mapA widthR mapR hU u0 u1 u2 u3 branch
+  have joined := same_3097_growing_joint L M U b a r u ha hr
+    widthA mapA widthR mapR hU u0 u1 u2 u3 branch
+  rcases old with
+    ⟨hMU, rNG, aGrow, hLM, _a0, _a1, _al1, _al2, _ab1,
+      _r0, _r1, _r2, _r3, _rl1, _rl2, _rl3, _rl4,
+      _rb1, _rb2, _rb3, _rb4, _rl5, rl6, _rb5, uBalance, _arms⟩
+  rcases joined with ⟨room, _prefixPorts, _sameCut, _fourth, _fifth, _back, rows⟩
+  have b1 : b = 1 := by rcases branch with zero | one <;> omega
+  have cba := carry_bounded a L ha.2.2.1
+  have cbr := carry_bounded r M hr.2.2.1
+  have rb6Bound : carry r (M - 6) ≤ 1 := cbr (M - 6) (by omega)
+  have r5 : r 5 = 10 := by omega
+  have rb6 : carry r (M - 6) = 0 := by omega
+  have eqA := actual_growing_eq L a 6 ha aGrow (by omega) (by omega)
+  rw [mapA 6 (by omega)] at eqA
+  change r 6 + 10 * (carry a 7 + carry a (L - 5)) =
+    a 6 + a 5 + carry a 6 + carry a (L - 6) at eqA
+  have lowA : carry a 7 = (a 6 + carry a 6) / 10 := rfl
+  have al7Bound : carry a 7 ≤ 1 := cba 7 (by omega)
+  have al7Cases : carry a 7 = 0 ∨ carry a 7 = 1 := by omega
+  have r6lower : 8 ≤ r 6 := by
+    rcases rows with zero | one
+    · omega
+    · rcases one with ⟨_b1, _r5upper, _u5upper, low | high⟩
+      · rcases low with ⟨_a4, _al5, _ab4, a5, al6, backSame, r5eq⟩
+        have ab5 : carry a (L - 5) = 0 := by omega
+        have ab6 : carry a (L - 6) = 0 := by omega
+        rw [a5, al6, ab5, ab6] at eqA
+        rw [al6] at lowA
+        rcases al7Cases with zero | one <;> omega
+      · rcases high with ⟨a5, al6, ab5, _r5eq⟩
+        rw [a5, al6, ab5] at eqA
+        rw [al6] at lowA
+        rcases al7Cases with zero | one <;> omega
+  have backR := actual_back M r 6 hr (by omega)
+  change carry r (M - 6) = (r 6 + carry r (M - 7)) / 10 at backR
+  have rb7Bound : carry r (M - 7) ≤ 1 := cbr (M - 7) (by omega)
+  have r6upper : r 6 ≤ 9 := by omega
+  have nextA := NormalizationBridge.admissible_next r M hr
+  rw [widthR] at nextA
+  have hu : Admissible U u :=
+    NormalizationBridge.admissible_congr U (nextColumns r M) u nextA mapR
+  have backU := actual_back U u 6 hu (by omega)
+  change carry u (U - 6) = (u 6 + carry u (U - 7)) / 10 at backU
+  have ub7Bound : carry u (U - 7) ≤ 1 :=
+    carry_bounded u U hu.2.2.1 (U - 7) (by omega)
+  have u6upper : u 6 ≤ 9 := by omega
+  have lowR : carry r 7 = (r 6 + carry r 6) / 10 := rfl
+  have eqU := actual_ng_eq M r 6 hr rNG (by omega)
+  rw [mapR 6 (by omega)] at eqU
+  change u 6 + 10 * (carry r 7 + carry r (M - 6)) =
+    2 * r 6 + carry r 6 + carry r (M - 7) at eqU
+  have r6 : r 6 = 9 := by omega
+  have rb7 : carry r (M - 7) = 0 := by omega
+  have rl7 : carry r 7 = 1 := by omega
+  have u6 : u 6 = 9 := by omega
+  exact ⟨u6, by omega⟩
+
+theorem same_small_downstream_ports
+    (W P : Nat) (q h p g u v : Nat → Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hW : 6 ≤ W)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ i, i < W → nextColumns u W i = v i)
+    (vq : ∀ i, i < W → nextColumns v W i = q i)
+    (h0 : h 0 = 3) (h1 : h 1 = 4) (h2 : h 2 = 9)
+    (h3 : h 3 = 9) (h4 : h 4 = 9)
+    (p3 : p 3 = 9) (p4 : p 4 = 9) (band4 : NineBandAt P g 4)
+    (q4 : q 4 = 17) (ql5 : carry q 5 = 1) (qb4 : carry q (W - 4) = 1)
+    (vl5 : carry v 5 = 1) (vb5 : carry v (W - 5) = 0)
+    (ul5 : carry u 5 = 0) (ub5 : carry u (W - 5) = 0)
+    (u5upper : u 5 ≤ 2) :
+    TenSmallFollowingPorts W P q h p g u v := by
+  have width := ctx.1
+  have aq := ctx.2.1
+  have endq := ctx.2.2.1
+  have qmap := ctx.2.2.2.1
+  have cuts := same_nine_fifth_cuts P h p g ctx.2.2.2.2 (by omega)
+    h0 h1 h2 h3 h4 p3 p4 band4.1
+  rcases cuts with ⟨lh5, bh5, lp5, bp5⟩
+  rcases ctx.2.2.2.2 with ⟨ah, ap, ag, endh, endp, endg, hp, pg, guard⟩
+  have cbu := carry_bounded u W hu.2.2.1
+  have cbv := carry_bounded v W hv.2.2.1
+  have cbq := carry_bounded q W aq.2.2.1
+  have cbh := carry_bounded h P ah.2.2.1
+  have cbp := carry_bounded p P ap.2.2.1
+  have ub6Bound : carry u (W - 6) ≤ 1 := cbu (W - 6) (by omega)
+  have vb6Bound : carry v (W - 6) ≤ 1 := cbv (W - 6) (by omega)
+  have qb5Bound : carry q (W - 5) ≤ 1 := cbq (W - 5) (by omega)
+  have qb6Bound : carry q (W - 6) ≤ 1 := cbq (W - 6) (by omega)
+  have hb6Bound : carry h (P - 6) ≤ 1 := cbh (P - 6) (by omega)
+  have pb6Bound : carry p (P - 6) ≤ 1 := cbp (P - 6) (by omega)
+  have uLow : carry u 6 = (u 5 + carry u 5) / 10 := rfl
+  have ul6 : carry u 6 = 0 := by omega
+  have ue := actual_ng_eq W u 5 hu cu (by omega)
+  rw [uv 5 (by omega)] at ue
+  change v 5 + 10 * (carry u 6 + carry u (W - 5)) =
+    2 * u 5 + carry u 5 + carry u (W - 6) at ue
+  have vEq : v 5 = 2 * u 5 + carry u (W - 6) := by omega
+  have v5upper : v 5 ≤ 5 := by omega
+  have vLow : carry v 6 = (v 5 + carry v 5) / 10 := rfl
+  have vl6 : carry v 6 = 0 := by omega
+  have ve := actual_ng_eq W v 5 hv cv (by omega)
+  rw [vq 5 (by omega)] at ve
+  change q 5 + 10 * (carry v 6 + carry v (W - 5)) =
+    2 * v 5 + carry v 5 + carry v (W - 6) at ve
+  have packed : q 5 = 4 * u 5 + 2 * carry u (W - 6) + 1 + carry v (W - 6) := by omega
+  have q5upper : q 5 ≤ 12 := by omega
+  have qLow : carry q 6 = (q 5 + carry q 5) / 10 := rfl
+  have qBack := actual_back W q 5 aq (by omega)
+  change carry q (W - 5) = (q 5 + carry q (W - 6)) / 10 at qBack
+  have qe := actual_growing_eq W q 5 aq endq (by omega) (by omega)
+  rw [qmap 5 (by omega)] at qe
+  change h 5 + 10 * (carry q 6 + carry q (W - 4)) =
+    q 5 + q 4 + carry q 5 + carry q (W - 5) at qe
+  have hLow : carry h 6 = (h 5 + carry h 5) / 10 := rfl
+  have hBack := actual_back P h 5 ah (by omega)
+  change carry h (P - 5) = (h 5 + carry h (P - 6)) / 10 at hBack
+  have he := actual_ng_eq P h 5 ah endh (by omega)
+  rw [hp 5 (by omega)] at he
+  change p 5 + 10 * (carry h 6 + carry h (P - 5)) =
+    2 * h 5 + carry h 5 + carry h (P - 6) at he
+  have pLow : carry p 6 = (p 5 + carry p 5) / 10 := rfl
+  have pBack := actual_back P p 5 ap (by omega)
+  change carry p (P - 5) = (p 5 + carry p (P - 6)) / 10 at pBack
+  have p5lower : 9 ≤ p 5 := by omega
+  have pe := actual_ng_eq P p 5 ap endp (by omega)
+  rw [pg 5 (by omega)] at pe
+  change g 5 + 10 * (carry p 6 + carry p (P - 5)) =
+    2 * p 5 + carry p 5 + carry p (P - 6) at pe
+  have smallH (upper : h 5 ≤ 13) :
+      h 5 = 9 ∧ p 5 = 9 ∧ carry h 6 = 0 ∧
+        carry h (P - 6) = 1 ∧ carry p (P - 6) = 1 :=
+    small_h_output (h 5) (p 5) (carry h 6)
+      (carry h (P - 6)) (carry p (P - 6))
+      upper hb6Bound pb6Bound (by omega) (by omega) (by omega) (by omega)
+  have following : NineBandAt P g 5 ∨ NineLowExit P g 5 :=
+    nine_band_step P g 4 ag endg guard (by omega) band4
+  have domain : g 5 = 9 ∨ g 5 ≤ 4 := by
+    rcases following with nine | low
+    · exact Or.inl nine.1
+    · exact Or.inr low.1
+  have zero : u 5 = 0 →
+      carry u (W - 6) = 0 ∧ carry v (W - 6) = 0 := by
+    intro u5
+    have q5small : q 5 ≤ 4 := by omega
+    have ql6 : carry q 6 = 0 := by omega
+    have qb5 : carry q (W - 5) = 0 := by omega
+    have h5small : h 5 ≤ 12 := by omega
+    have h5 : h 5 = 9 := (smallH (by omega)).1
+    have q5 : q 5 = 1 := by omega
+    exact ⟨by omega, by omega⟩
+  have one : u 5 = 1 →
+    (carry u (W - 6) = 0 ∧ carry v (W - 6) = 1 ∧
+      v 5 = 2 ∧ q 5 = 6 ∧ h 5 = 14 ∧ p 5 = 9 ∧ g 5 = 9 ∧
+      carry h (P - 6) = 1 ∧ carry p (P - 6) = 1) ∨
+    (carry u (W - 6) = 1 ∧ carry v (W - 6) = 0 ∧
+      v 5 = 3 ∧ q 5 = 7 ∧ h 5 = 15 ∧
+      p 5 = 10 + carry h (P - 6) ∧
+      g 5 = 2 * carry h (P - 6) + carry p (P - 6) ∧ g 5 ≤ 3) ∨
+    (carry u (W - 6) = 1 ∧ carry v (W - 6) = 1 ∧
+      v 5 = 3 ∧ q 5 = 8 ∧ h 5 = 16 ∧ p 5 = 12 ∧ g 5 = 4 ∧
+      carry h (P - 6) = 0 ∧ carry p (P - 6) = 0) := by
+    intro u5
+    have q5lower : 5 ≤ q 5 := by omega
+    have q5upper : q 5 ≤ 8 := by omega
+    have ql6 : carry q 6 = 0 := by omega
+    have qb5 : carry q (W - 5) = 0 := by omega
+    have h5eq : h 5 = q 5 + 8 := by omega
+    have h5lower : 14 ≤ h 5 := by
+      by_contra bad
+      have h5nine := (smallH (by omega)).1
+      omega
+    have q5cases : q 5 = 6 ∨ q 5 = 7 ∨ q 5 = 8 := by omega
+    rcases q5cases with six | seven | eight
+    · have h5 : h 5 = 14 := by omega
+      have hl6 : carry h 6 = 1 := by omega
+      have hb6 : carry h (P - 6) = 1 := by omega
+      have p5 : p 5 = 9 := by omega
+      have pb6 : carry p (P - 6) = 1 := by omega
+      have pl6 : carry p 6 = 0 := by omega
+      have g5 : g 5 = 9 := by omega
+      exact Or.inl ⟨by omega, by omega, by omega, six, h5, p5, g5, hb6, pb6⟩
+    · have h5 : h 5 = 15 := by omega
+      have hl6 : carry h 6 = 1 := by omega
+      have p5 : p 5 = 10 + carry h (P - 6) := by omega
+      have pl6 : carry p 6 = 1 := by omega
+      have g5 : g 5 = 2 * carry h (P - 6) + carry p (P - 6) := by omega
+      exact Or.inr (Or.inl ⟨by omega, by omega, by omega, seven, h5, p5, g5, by omega⟩)
+    · have h5 : h 5 = 16 := by omega
+      have hl6 : carry h 6 = 1 := by omega
+      have p5eq : p 5 = 12 + carry h (P - 6) := by omega
+      have pl6 : carry p 6 = 1 := by omega
+      have g5eq : g 5 = 4 + 2 * carry h (P - 6) + carry p (P - 6) := by omega
+      have g5upper : g 5 ≤ 7 := by omega
+      have low : g 5 ≤ 4 := by
+        rcases domain with nine | low
+        · omega
+        · exact low
+      have hb6 : carry h (P - 6) = 0 := by omega
+      have pb6 : carry p (P - 6) = 0 := by omega
+      exact Or.inr (Or.inr ⟨by omega, by omega, by omega, eight, h5,
+        by omega, by omega, hb6, pb6⟩)
+  have two : u 5 = 2 →
+      carry u (W - 6) = 0 ∧ carry v (W - 6) = 1 ∧
+      v 5 = 4 ∧ q 5 = 10 ∧ h 5 = 9 ∧ p 5 = 9 ∧ g 5 = 9 ∧
+      carry q 6 = 1 ∧ carry q (W - 5) = 1 ∧
+      carry h (P - 6) = 1 ∧ carry p (P - 6) = 1 := by
+    intro u5
+    have q5lower : 9 ≤ q 5 := by omega
+    have ql6 : carry q 6 = 1 := by omega
+    have h5small : h 5 ≤ 11 := by omega
+    obtain ⟨h5, p5, _hl6, hb6, pb6⟩ := smallH (by omega)
+    have qb5 : carry q (W - 5) = 1 := by omega
+    have q5 : q 5 = 10 := by omega
+    have pl6 : carry p 6 = 0 := by omega
+    have g5 : g 5 = 9 := by omega
+    exact ⟨by omega, by omega, by omega, q5, h5, p5, g5, ql6, qb5, hb6, pb6⟩
+  have continued : g 5 = 9 → GrowingCoupledNineAt W P q h p g 5 := by
+    intro g5
+    have band5 : NineBandAt P g 5 := by
+      rcases following with nine | low
+      · exact nine
+      · have small := low.1
+        omega
+    have coupled := nine_coupled_at P h p g 5 ctx.2.2.2.2 (by omega) band5
+    exact growing_nine_at W P q h p g 5 ctx (by omega) (by omega) coupled
+  have exited : g 5 ≤ 4 → NineLowExit P g 5 := by
+    intro g5
+    rcases following with nine | low
+    · have large := nine.1
+      omega
+    · exact low
+  exact ⟨packed, zero, one, two, continued, exited⟩
+
+#print axioms TenSmallFollowingPorts
+#print axioms same_3097_zero_six_nine
+#print axioms same_small_downstream_ports
+end Direct196Nongrowth.TwoEntryTenZeroObstructionCore

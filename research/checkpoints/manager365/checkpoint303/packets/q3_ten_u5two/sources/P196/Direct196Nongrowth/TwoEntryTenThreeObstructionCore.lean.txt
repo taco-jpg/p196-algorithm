@@ -1,0 +1,261 @@
+import P196.Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+import P196.Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+
+/-! SOURCE_ONLY_UNCOMPILED. The same a-to-r-to-u history forces the
+reflected u cut6 to be zero when u5=3. The retained downstream
+u-to-v-to-q-to-h-to-p maps force that same cut to be one.
+The downstream reflected p cut5 is derived from its complete context;
+it is not an added original caller assumption. -/
+namespace Direct196Nongrowth.TwoEntryTenThreeObstructionCore
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryTenIncomingCore
+open Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem actual_ng_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    nextColumns a L i + 10 * (carry a (i + 1) + carry a (L - i)) =
+      2 * a i + carry a i + carry a (L - (i + 1)) := by
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at eq
+  exact eq
+
+theorem same_3097_three_back_zero
+    (L M U b : Nat) (a r u : Nat → Nat)
+    (ha : Admissible L a) (hr : Admissible M r)
+    (widthA : nextWidth a L = M)
+    (mapA : ∀ i, i < M → nextColumns a L i = r i)
+    (widthR : nextWidth r M = U)
+    (mapR : ∀ i, i < U → nextColumns r M i = u i)
+    (hU : 6 ≤ U)
+    (u0 : u 0 = 3) (u1 : u 1 = 0) (u2 : u 2 = 9) (u3 : u 3 = 7)
+    (branch :
+      (b = 0 ∧ u 4 = 6 ∧ 15 ≤ u 5 ∧ u 5 ≤ 18) ∨
+      (b = 1 ∧ u 4 = 9 ∧ u 5 ≤ 4)) :
+    u 5 = 3 → u 6 = 0 ∧ carry u (U - 6) = 0 := by
+  intro u5
+  have old := same_3097_incoming_correlation L M U b a r u ha hr
+    widthA mapA widthR mapR hU u0 u1 u2 u3 branch
+  have joined := same_3097_growing_joint L M U b a r u ha hr
+    widthA mapA widthR mapR hU u0 u1 u2 u3 branch
+  rcases old with
+    ⟨hMU, rNG, aGrow, hLM, _a0, _a1, _al1, _al2, _ab1,
+      _r0, _r1, _r2, _r3, _rl1, _rl2, _rl3, _rl4,
+      _rb1, _rb2, _rb3, _rb4, _rl5, rl6, _rb5, uBalance, _arms⟩
+  rcases joined with ⟨room, _prefixPorts, _sameCut, _fourth, _fifth, _back, rows⟩
+  have b1 : b = 1 := by rcases branch with zero | one <;> omega
+  have cbr := carry_bounded r M hr.2.2.1
+  have rb6Bound : carry r (M - 6) ≤ 1 := cbr (M - 6) (by omega)
+  have r5 : r 5 = 11 := by omega
+  have rb6 : carry r (M - 6) = 1 := by omega
+  have selected :
+      a 5 = 9 ∧ carry a 6 = 0 ∧
+        carry a (L - 5) = 1 ∧ carry a (L - 6) = 1 := by
+    rcases rows with zero | one
+    · omega
+    · rcases one with ⟨_b1, _r5upper, _u5upper, low | high⟩ <;> omega
+  rcases selected with ⟨a5, al6, ab5, ab6⟩
+  have low7 : carry a 7 = (a 6 + carry a 6) / 10 := rfl
+  rw [al6] at low7
+  have eq6 := actual_growing_eq L a 6 ha aGrow (by omega) (by omega)
+  rw [mapA 6 (by omega)] at eq6
+  change r 6 + 10 * (carry a 7 + carry a (L - 5)) =
+    a 6 + a 5 + carry a 6 + carry a (L - 6) at eq6
+  rw [a5, al6, ab5, ab6] at eq6
+  have a6bound : a 6 ≤ 18 := ha.2.2.1 6 (by omega)
+  have r6bound : r 6 ≤ 9 := by omega
+  have rbNext := actual_back M r 6 hr (by omega)
+  change carry r (M - 6) = (r 6 + carry r (M - 7)) / 10 at rbNext
+  have rb7Bound : carry r (M - 7) ≤ 1 := cbr (M - 7) (by omega)
+  have r6 : r 6 = 9 := by omega
+  have rb7 : carry r (M - 7) = 1 := by omega
+  have rl7 : carry r 7 = 1 := by
+    change (r 6 + carry r 6) / 10 = 1
+    rw [r6, rl6, b1]
+  have eqU := next_column_no_overflow r M 6 (by omega) hr.2.2.2.1 rNG
+  rw [mapR 6 (by omega)] at eqU
+  have index : M - 1 - 6 = M - 7 := by omega
+  rw [index] at eqU
+  change u 6 + 10 * (carry r 7 + carry r (M - 6)) =
+    2 * r 6 + carry r 6 + carry r (M - 7) at eqU
+  have u6 : u 6 = 0 := by omega
+  have nextA := NormalizationBridge.admissible_next r M hr
+  rw [widthR] at nextA
+  have hu : Admissible U u :=
+    NormalizationBridge.admissible_congr U (nextColumns r M) u nextA mapR
+  have ubNext := actual_back U u 6 hu (by omega)
+  change carry u (U - 6) = (u 6 + carry u (U - 7)) / 10 at ubNext
+  have ub7Bound : carry u (U - 7) ≤ 1 :=
+    carry_bounded u U hu.2.2.1 (U - 7) (by omega)
+  exact ⟨u6, by omega⟩
+
+theorem same_nine_fifth_cuts
+    (P : Nat) (h p g : Nat → Nat)
+    (ctx : SameCoupledContext P h p g) (hP : 6 ≤ P)
+    (h0 : h 0 = 3) (h1 : h 1 = 4) (h2 : h 2 = 9)
+    (h3 : h 3 = 9) (h4 : h 4 = 9)
+    (p3 : p 3 = 9) (p4 : p 4 = 9) (g4 : g 4 = 9) :
+    carry h 5 = 0 ∧ carry h (P - 5) = 1 ∧
+      carry p 5 = 0 ∧ carry p (P - 5) = 1 := by
+  rcases ctx with ⟨ah, ap, _ag, endh, endp, _endg, hp, pg, _guard⟩
+  have cbh := carry_bounded h P ah.2.2.1
+  have cbp := carry_bounded p P ap.2.2.1
+  have lh1 : carry h 1 = 0 := by simp only [carry, h0]; decide
+  have lh2 : carry h 2 = 0 := by simp only [carry, h0, h1]; decide
+  have lh3 : carry h 3 = 0 := by simp only [carry, h0, h1, h2]; decide
+  have lh4 : carry h 4 = 0 := by simp only [carry, h0, h1, h2, h3]; decide
+  have lh5 : carry h 5 = 0 := by
+    change (h 4 + carry h 4) / 10 = 0
+    rw [h4, lh4]
+    decide
+  have heq4 := actual_ng_eq P h 4 ah endh (by omega)
+  rw [hp 4 (by omega)] at heq4
+  change p 4 + 10 * (carry h 5 + carry h (P - 4)) =
+    2 * h 4 + carry h 4 + carry h (P - 5) at heq4
+  rw [p4, h4, lh4, lh5] at heq4
+  have hb4Bound : carry h (P - 4) ≤ 1 := cbh (P - 4) (by omega)
+  have hb5Bound : carry h (P - 5) ≤ 1 := cbh (P - 5) (by omega)
+  have hb4 : carry h (P - 4) = 1 := by omega
+  have hb5 : carry h (P - 5) = 1 := by omega
+  have back3 := actual_back P h 3 ah (by omega)
+  change carry h (P - 3) = (h 3 + carry h (P - 4)) / 10 at back3
+  have hb3 : carry h (P - 3) = 1 := by simpa only [h3, hb4] using back3
+  have back2 := actual_back P h 2 ah (by omega)
+  change carry h (P - 2) = (h 2 + carry h (P - 3)) / 10 at back2
+  have hb2 : carry h (P - 2) = 1 := by simpa only [h2, hb3] using back2
+  have back1 := actual_back P h 1 ah (by omega)
+  change carry h (P - 1) = (h 1 + carry h (P - 2)) / 10 at back1
+  have hb1 : carry h (P - 1) = 0 := by simpa only [h1, hb2] using back1
+  have heq0 := actual_ng_eq P h 0 ah endh (by omega)
+  rw [hp 0 (by omega)] at heq0
+  change p 0 + 10 * (carry h 1 + carry h P) =
+    2 * h 0 + 0 + carry h (P - 1) at heq0
+  have p0 : p 0 = 6 := by omega
+  have heq1 := actual_ng_eq P h 1 ah endh (by omega)
+  rw [hp 1 (by omega)] at heq1
+  change p 1 + 10 * (carry h 2 + carry h (P - 1)) =
+    2 * h 1 + carry h 1 + carry h (P - 2) at heq1
+  have p1 : p 1 = 9 := by omega
+  have heq2 := actual_ng_eq P h 2 ah endh (by omega)
+  rw [hp 2 (by omega)] at heq2
+  change p 2 + 10 * (carry h 3 + carry h (P - 2)) =
+    2 * h 2 + carry h 2 + carry h (P - 3) at heq2
+  have p2 : p 2 = 9 := by omega
+  have lp4 : carry p 4 = 0 := by simp only [carry, p0, p1, p2, p3]; decide
+  have lp5 : carry p 5 = 0 := by
+    change (p 4 + carry p 4) / 10 = 0
+    rw [p4, lp4]
+    decide
+  have peq4 := actual_ng_eq P p 4 ap endp (by omega)
+  rw [pg 4 (by omega)] at peq4
+  change g 4 + 10 * (carry p 5 + carry p (P - 4)) =
+    2 * p 4 + carry p 4 + carry p (P - 5) at peq4
+  rw [g4, p4, lp4, lp5] at peq4
+  have pb4Bound : carry p (P - 4) ≤ 1 := cbp (P - 4) (by omega)
+  have pb5Bound : carry p (P - 5) ≤ 1 := cbp (P - 5) (by omega)
+  exact ⟨lh5, hb5, lp5, by omega⟩
+
+theorem same_three_downstream_back_one
+    (W P : Nat) (q h p g u v : Nat → Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hW : 6 ≤ W)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ i, i < W → nextColumns u W i = v i)
+    (vq : ∀ i, i < W → nextColumns v W i = q i)
+    (h0 : h 0 = 3) (h1 : h 1 = 4) (h2 : h 2 = 9)
+    (h3 : h 3 = 9) (h4 : h 4 = 9)
+    (p3 : p 3 = 9) (p4 : p 4 = 9) (g4 : g 4 = 9)
+    (q4 : q 4 = 17) (ql5 : carry q 5 = 1) (qb4 : carry q (W - 4) = 1)
+    (vl5 : carry v 5 = 1) (vb5 : carry v (W - 5) = 0)
+    (ul5 : carry u 5 = 0) (ub5 : carry u (W - 5) = 0) :
+    u 5 = 3 → carry u (W - 6) = 1 := by
+  intro u5
+  have width := ctx.1
+  have aq := ctx.2.1
+  have endq := ctx.2.2.1
+  have qmap := ctx.2.2.2.1
+  have cuts := same_nine_fifth_cuts P h p g ctx.2.2.2.2 (by omega)
+    h0 h1 h2 h3 h4 p3 p4 g4
+  rcases cuts with ⟨lh5, bh5, lp5, bp5⟩
+  rcases ctx.2.2.2.2 with ⟨ah, ap, _ag, endh, _endp, _endg, hp, _pg, _guard⟩
+  have cbu := carry_bounded u W hu.2.2.1
+  have cbv := carry_bounded v W hv.2.2.1
+  have cbq := carry_bounded q W aq.2.2.1
+  have cbh := carry_bounded h P ah.2.2.1
+  have cbp := carry_bounded p P ap.2.2.1
+  have ub6Bound : carry u (W - 6) ≤ 1 := cbu (W - 6) (by omega)
+  by_contra notOne
+  have ub6 : carry u (W - 6) = 0 := by omega
+  have ul6 : carry u 6 = 0 := by
+    change (u 5 + carry u 5) / 10 = 0
+    rw [u5, ul5]
+    decide
+  have ueq5 := actual_ng_eq W u 5 hu cu (by omega)
+  rw [uv 5 (by omega)] at ueq5
+  change v 5 + 10 * (carry u 6 + carry u (W - 5)) =
+    2 * u 5 + carry u 5 + carry u (W - 6) at ueq5
+  have v5 : v 5 = 6 := by omega
+  have vl6 : carry v 6 = 0 := by
+    change (v 5 + carry v 5) / 10 = 0
+    rw [v5, vl5]
+    decide
+  have veq5 := actual_ng_eq W v 5 hv cv (by omega)
+  rw [vq 5 (by omega)] at veq5
+  change q 5 + 10 * (carry v 6 + carry v (W - 5)) =
+    2 * v 5 + carry v 5 + carry v (W - 6) at veq5
+  have vb6Bound : carry v (W - 6) ≤ 1 := cbv (W - 6) (by omega)
+  have q5lower : 13 ≤ q 5 := by omega
+  have q5upper : q 5 ≤ 14 := by omega
+  have qlNext : carry q 6 = (q 5 + carry q 5) / 10 := rfl
+  have ql6 : carry q 6 = 1 := by omega
+  have qbNext := actual_back W q 5 aq (by omega)
+  change carry q (W - 5) = (q 5 + carry q (W - 6)) / 10 at qbNext
+  have qb6Bound : carry q (W - 6) ≤ 1 := cbq (W - 6) (by omega)
+  have qb5 : carry q (W - 5) = 1 := by omega
+  have qeq5 := actual_growing_eq W q 5 aq endq (by omega) (by omega)
+  rw [qmap 5 (by omega)] at qeq5
+  change h 5 + 10 * (carry q 6 + carry q (W - 4)) =
+    q 5 + q 4 + carry q 5 + carry q (W - 5) at qeq5
+  have h5lower : 12 ≤ h 5 := by omega
+  have h5upper : h 5 ≤ 13 := by omega
+  have hlNext : carry h 6 = (h 5 + carry h 5) / 10 := rfl
+  have hl6 : carry h 6 = 1 := by omega
+  have heq5 := actual_ng_eq P h 5 ah endh (by omega)
+  rw [hp 5 (by omega)] at heq5
+  change p 5 + 10 * (carry h 6 + carry h (P - 5)) =
+    2 * h 5 + carry h 5 + carry h (P - 6) at heq5
+  have hb6Bound : carry h (P - 6) ≤ 1 := cbh (P - 6) (by omega)
+  have p5upper : p 5 ≤ 7 := by omega
+  have pbNext := actual_back P p 5 ap (by omega)
+  change carry p (P - 5) = (p 5 + carry p (P - 6)) / 10 at pbNext
+  have pb6Bound : carry p (P - 6) ≤ 1 := cbp (P - 6) (by omega)
+  omega
+
+#print axioms same_3097_three_back_zero
+#print axioms same_nine_fifth_cuts
+#print axioms same_three_downstream_back_one
+end Direct196Nongrowth.TwoEntryTenThreeObstructionCore

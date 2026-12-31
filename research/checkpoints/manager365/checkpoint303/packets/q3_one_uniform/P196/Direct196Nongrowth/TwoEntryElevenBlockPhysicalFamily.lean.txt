@@ -1,0 +1,1344 @@
+import P196.Direct196Nongrowth.TwoEntryBinaryFluxWholeWordControl
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Uniform complete physical histories from the unchanged frozen words.
+Every row is tiled in period 24. Actual carry resets, reflected seams,
+true centers, all nine maps and the whole SourceGuard are proved below.
+The number of copies is 11*(k+1); the oldest width is 264*k+261, odd
+and at least 28, and every canonical realization has residue zero mod11.
+The same entry q[0..4]=[12,1,17,1,17], first low exit5 and first return6
+remain. A constructive canonical decimal history has first palindrome
+at relative time10. No occurrence in orbit196, actual absolute clock,
+FwdW3 membership or exhaustive Original7 supply is asserted.
+No parameter value is instantiated, and no word search is performed.
+-/
+namespace Direct196Nongrowth.TwoEntryElevenBlockPhysicalFamily
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196History100
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+open Direct196Nongrowth.TwoEntryBinaryFluxWholeWordControl
+open Direct196Nongrowth.TwoEntryAncestralReturnBalanceCore
+open Direct196Nongrowth.TwoEntrySeventeenBackwardCore
+open Direct196Nongrowth.TwoEntryTwelveOneSeventeenAncestry
+set_option autoImplicit false
+set_option Elab.async false
+
+def tiled (f : Nat → Nat) (i : Nat) : Nat := f (i % 24)
+
+def tiledWidth (t L : Nat) : Nat := 24 * t + L
+
+def extraBlocks (k : Nat) : Nat := 11 * k + 10
+
+theorem carry_tiled
+    (f : Nat → Nat) (cycle : carry f 24 = 0) (i : Nat) :
+    carry (tiled f) i = carry f (i % 24) := by
+  induction i with
+  | zero => simp [carry]
+  | succ i ih =>
+    have rem : i % 24 < 24 := Nat.mod_lt i (by decide)
+    by_cases last : i % 24 = 23
+    · have next : (i + 1) % 24 = 0 := by omega
+      change (f (i % 24) + carry (tiled f) i) / 10 =
+        carry f ((i + 1) % 24)
+      rw [ih, last, next]
+      simpa only [carry] using cycle
+    · have next : (i + 1) % 24 = i % 24 + 1 := by omega
+      change (f (i % 24) + carry (tiled f) i) / 10 =
+        carry f ((i + 1) % 24)
+      rw [ih, next]
+      rfl
+
+theorem output_tiled
+    (f : Nat → Nat) (cycle : carry f 24 = 0) (i : Nat) :
+    output (tiled f) i = output f (i % 24) := by
+  simp only [output, tiled, carry_tiled f cycle]
+
+private theorem carry_zero_from
+    (f : Nat → Nat) (L : Nat) (atStart : carry f L = 0)
+    (zeros : ∀ i, L ≤ i → i < 24 → f i = 0) :
+    ∀ i, L ≤ i → i ≤ 24 → carry f i = 0 := by
+  have shifted : ∀ n, L + n ≤ 24 → carry f (L + n) = 0 := by
+    intro n
+    induction n with
+    | zero => intro _; simpa only [Nat.add_zero] using atStart
+    | succ n ih =>
+      intro room
+      have prev := ih (by omega)
+      have zero := zeros (L + n) (by omega) (by omega)
+      change (f (L + n) + carry f (L + n)) / 10 = 0
+      rw [zero, prev]
+      rfl
+  intro i lower upper
+  have eq : L + (i - L) = i := by omega
+  simpa only [eq] using shifted (i - L) (by omega)
+
+private theorem reset_at_period
+    (f : Nat → Nat) (L : Nat) (room : L < 24)
+    (bit : carry f L ≤ 1)
+    (zeros : ∀ i, L ≤ i → i < 24 → f i = 0) :
+    carry f 24 = 0 := by
+  have first : carry f (L + 1) = 0 := by
+    change (f L + carry f L) / 10 = 0
+    rw [zeros L (by omega) room]
+    omega
+  exact carry_zero_from f (L + 1) first
+    (fun i lo hi => zeros i (by omega) hi) 24 (by omega) (by omega)
+
+private theorem carry_tiled_width
+    (f : Nat → Nat) (cycle : carry f 24 = 0)
+    (t L : Nat) (room : L ≤ 24) :
+    carry (tiled f) (tiledWidth t L) = carry f L := by
+  rw [carry_tiled f cycle]
+  have rem : tiledWidth t L % 24 = L % 24 := by
+    simp only [tiledWidth]
+    omega
+  rw [rem]
+  by_cases endPeriod : L = 24
+  · subst L
+    simpa only [Nat.mod_self, carry] using cycle.symm
+  · rw [Nat.mod_eq_of_lt (by omega : L < 24)]
+
+private theorem reflected_residues
+    (t L i : Nat) (positive : 0 < L) (room : L ≤ 24)
+    (inside : i < tiledWidth t L) :
+    (i % 24 + (tiledWidth t L - 1 - i) % 24) % 24 = (L - 1) % 24 := by
+  simp only [tiledWidth] at inside ⊢
+  omega
+
+private theorem tiled_admissible
+    (t L : Nat) (f : Nat → Nat) (room : L ≤ 24)
+    (old : Admissible L f)
+    (zeros : ∀ i, L ≤ i → i < 24 → f i = 0) :
+    Admissible (tiledWidth t L) (tiled f) := by
+  rcases old with ⟨positive, head, bounds, symm, center⟩
+  refine ⟨by simp only [tiledWidth]; omega, ?_, ?_, ?_, ?_⟩
+  · simpa only [tiled, Nat.zero_mod] using head
+  · intro i hi
+    have ri : i % 24 < 24 := Nat.mod_lt i (by decide)
+    by_cases low : i % 24 < L
+    · exact bounds (i % 24) low
+    · have zero := zeros (i % 24) (by omega) ri
+      simpa only [tiled, zero] using (Nat.zero_le 18)
+  · intro i hi
+    have ri : i % 24 < 24 := Nat.mod_lt i (by decide)
+    have si : (tiledWidth t L - 1 - i) % 24 < 24 :=
+      Nat.mod_lt _ (by decide)
+    have relation := reflected_residues t L i positive room hi
+    by_cases low : i % 24 < L
+    · have eq : (tiledWidth t L - 1 - i) % 24 = L - 1 - i % 24 := by omega
+      simpa only [tiled, eq] using symm (i % 24) low
+    · have other : L ≤ (tiledWidth t L - 1 - i) % 24 := by omega
+      simp only [tiled, zeros (i % 24) (by omega) ri,
+        zeros _ other si]
+  · intro i hi self
+    have ri : i % 24 < 24 := Nat.mod_lt i (by decide)
+    have relation := reflected_residues t L i positive room hi
+    rw [← self] at relation
+    by_cases low : i % 24 < L
+    · have eq : i % 24 = L - 1 - i % 24 := by omega
+      exact center (i % 24) low eq
+    · have zero := zeros (i % 24) (by omega) ri
+      simp only [tiled, zero, Nat.zero_mod]
+
+private def ColumnTable (L : Nat) (f z : Nat → Nat) : Prop :=
+  ∀ r s, r < 24 → s < 24 →
+    (r + s) % 24 = (L - 1) % 24 →
+    output f r + output f s = z r
+
+private theorem table_nongrowing
+    (L : Nat) (f z : Nat → Nat) (positive : 0 < L) (room : L ≤ 24)
+    (terminal : carry f L = 0)
+    (map : ∀ i, i < L → nextColumns f L i = z i)
+    (fzeros : ∀ i, L ≤ i → i < 24 → f i = 0)
+    (zzeros : ∀ i, L ≤ i → i < 24 → z i = 0) :
+    ColumnTable L f z := by
+  intro r s hr hs sum
+  by_cases low : r < L
+  · have mirror : s = L - 1 - r := by omega
+    have old := map r low
+    simpa only [nextColumns, terminal, if_true, columnSum,
+      reflected, ← mirror] using old
+  · have highR : L ≤ r := by omega
+    have highS : L ≤ s := by omega
+    have cr := carry_zero_from f L terminal fzeros r highR (by omega)
+    have cs := carry_zero_from f L terminal fzeros s highS (by omega)
+    simp only [output, fzeros r highR hr, fzeros s highS hs,
+      cr, cs, Nat.zero_add, Nat.zero_mod, zzeros r highR hr]
+
+private theorem table_growing
+    (L : Nat) (f z : Nat → Nat) (positive : 0 < L) (room : L < 24)
+    (terminal : carry f L = 1)
+    (map : ∀ i, i < L + 1 → nextColumns f L i = z i)
+    (fzeros : ∀ i, L ≤ i → i < 24 → f i = 0)
+    (zzeros : ∀ i, L + 1 ≤ i → i < 24 → z i = 0) :
+    ColumnTable (L + 1) f z := by
+  have first : carry f (L + 1) = 0 := by
+    change (f L + carry f L) / 10 = 0
+    rw [fzeros L (by omega) room, terminal]
+    rfl
+  have digits (i : Nat) (hi : i < L + 1) :
+      extended f L i = output f i := by
+    by_cases low : i < L
+    · simp only [extended, if_pos low]
+    · have eq : i = L := by omega
+      subst i
+      simp only [extended, Nat.lt_irrefl, if_false, output,
+        fzeros L (by omega) room, terminal]
+      rfl
+  intro r s hr hs sum
+  by_cases low : r < L + 1
+  · have mirror : s = L + 1 - 1 - r := by omega
+    have other : s < L + 1 := by omega
+    have old := map r low
+    simpa only [nextColumns, terminal, Nat.one_ne_zero, if_false,
+      columnSum, reflected, ← mirror,
+      digits r low, digits s other] using old
+  · have highR : L + 1 ≤ r := by omega
+    have highS : L + 1 ≤ s := by omega
+    have cr := carry_zero_from f (L + 1) first
+      (fun i lo hi => fzeros i (by omega) hi) r highR (by omega)
+    have cs := carry_zero_from f (L + 1) first
+      (fun i lo hi => fzeros i (by omega) hi) s highS (by omega)
+    simp only [output, fzeros r (by omega) hr, fzeros s (by omega) hs,
+      cr, cs, Nat.zero_add, Nat.zero_mod, zzeros r highR hr]
+
+private theorem tiled_map_nongrowing
+    (t L : Nat) (f z : Nat → Nat) (positive : 0 < L) (room : L ≤ 24)
+    (cycle : carry f 24 = 0) (terminal : carry f L = 0)
+    (table : ColumnTable L f z) :
+    ∀ i, i < tiledWidth t L →
+      nextColumns (tiled f) (tiledWidth t L) i = tiled z i := by
+  have globalEnd := carry_tiled_width f cycle t L room
+  rw [terminal] at globalEnd
+  intro i hi
+  have first : i % 24 < 24 := Nat.mod_lt i (by decide)
+  have second : (tiledWidth t L - 1 - i) % 24 < 24 :=
+    Nat.mod_lt _ (by decide)
+  have relation := reflected_residues t L i positive room hi
+  have cell := table (i % 24) ((tiledWidth t L - 1 - i) % 24)
+    first second relation
+  simpa only [nextColumns, globalEnd, if_true, columnSum,
+    reflected, output_tiled f cycle, tiled] using cell
+
+private theorem tiled_map_growing
+    (t L : Nat) (f z : Nat → Nat) (positive : 0 < L) (room : L < 24)
+    (cycle : carry f 24 = 0) (terminal : carry f L = 1)
+    (lastZero : f L = 0) (table : ColumnTable (L + 1) f z) :
+    ∀ i, i < tiledWidth t (L + 1) →
+      nextColumns (tiled f) (tiledWidth t L) i = tiled z i := by
+  have globalEnd := carry_tiled_width f cycle t L (by omega)
+  rw [terminal] at globalEnd
+  have width : tiledWidth t (L + 1) = tiledWidth t L + 1 := by
+    simp only [tiledWidth]
+    omega
+  have digits (i : Nat) (hi : i < tiledWidth t (L + 1)) :
+      extended (tiled f) (tiledWidth t L) i = output f (i % 24) := by
+    by_cases low : i < tiledWidth t L
+    · simp only [extended, if_pos low, output_tiled f cycle]
+    · have eq : i = tiledWidth t L := by omega
+      have rem : i % 24 = L := by
+        simp only [tiledWidth] at eq
+        omega
+      simp only [extended, if_neg low, globalEnd, rem, output, lastZero, terminal]
+      rfl
+  intro i hi
+  have other : tiledWidth t (L + 1) - 1 - i < tiledWidth t (L + 1) := by
+    simp only [tiledWidth] at hi ⊢
+    omega
+  have relation := reflected_residues t (L + 1) i (by omega) (by omega) hi
+  have cell := table (i % 24) ((tiledWidth t (L + 1) - 1 - i) % 24)
+    (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide)) relation
+  have mapDigits :
+      extended (tiled f) (tiledWidth t L) i +
+        extended (tiled f) (tiledWidth t L)
+          (tiledWidth t (L + 1) - 1 - i) = tiled z i := by
+    simpa only [digits i hi, digits _ other, tiled] using cell
+  simpa only [nextColumns, globalEnd, Nat.one_ne_zero, if_false,
+    columnSum, reflected, ← width] using mapDigits
+
+def baseA (i : Nat) : Nat :=
+  ([10, 18, 0, 2, 0, 11, 9, 8, 2, 5, 18, 5, 2, 8, 9, 11, 0, 2, 0, 18, 10] : List Nat).getD i 0
+
+def baserho (i : Nat) : Nat :=
+  ([1, 10, 9, 2, 2, 2, 1, 18, 10, 7, 14, 14, 7, 10, 18, 1, 2, 2, 2, 9, 10, 1] : List Nat).getD i 0
+
+def baseu (i : Nat) : Nat :=
+  ([3, 0, 9, 5, 4, 4, 3, 17, 1, 16, 9, 9, 16, 1, 17, 3, 4, 4, 5, 9, 0, 3] : List Nat).getD i 0
+
+def basev (i : Nat) : Nat :=
+  ([6, 0, 18, 10, 8, 8, 7, 14, 4, 13, 0, 0, 13, 4, 14, 7, 8, 8, 10, 18, 0, 6] : List Nat).getD i 0
+
+def baseq (i : Nat) : Nat :=
+  ([12, 1, 17, 1, 17, 16, 15, 8, 10, 6, 1, 1, 6, 10, 8, 15, 16, 17, 1, 17, 1, 12] : List Nat).getD i 0
+
+def baseh (i : Nat) : Nat :=
+  ([3, 4, 9, 9, 9, 15, 13, 14, 9, 7, 7, 2, 7, 7, 9, 14, 13, 15, 9, 9, 9, 4, 3] : List Nat).getD i 0
+
+def basep (i : Nat) : Nat :=
+  ([6, 9, 9, 9, 9, 11, 8, 9, 9, 15, 14, 4, 14, 15, 9, 9, 8, 11, 9, 9, 9, 9, 6] : List Nat).getD i 0
+
+def baseg (i : Nat) : Nat :=
+  ([13, 9, 9, 9, 9, 2, 18, 9, 9, 11, 9, 10, 9, 11, 9, 9, 18, 2, 9, 9, 9, 9, 13] : List Nat).getD i 0
+
+def baseR (i : Nat) : Nat :=
+  ([4, 3, 9, 9, 9, 12, 11, 9, 0, 2, 2, 1, 1, 2, 2, 0, 9, 11, 12, 9, 9, 9, 3, 4] : List Nat).getD i 0
+
+def baseS (i : Nat) : Nat :=
+  ([8, 7, 9, 9, 9, 5, 3, 9, 1, 4, 4, 2, 2, 4, 4, 1, 9, 3, 5, 9, 9, 9, 7, 8] : List Nat).getD i 0
+
+def oldest (_k : Nat) : Nat → Nat := tiled baseA
+def rho (_k : Nat) : Nat → Nat := tiled baserho
+def u (_k : Nat) : Nat → Nat := tiled baseu
+def v (_k : Nat) : Nat → Nat := tiled basev
+def q (_k : Nat) : Nat → Nat := tiled baseq
+def h (_k : Nat) : Nat → Nat := tiled baseh
+def p (_k : Nat) : Nat → Nat := tiled basep
+def g (_k : Nat) : Nat → Nat := tiled baseg
+def R (_k : Nat) : Nat → Nat := tiled baseR
+def S (_k : Nat) : Nat → Nat := tiled baseS
+
+def L (k : Nat) : Nat := tiledWidth (extraBlocks k) 21
+def W (k : Nat) : Nat := tiledWidth (extraBlocks k) 22
+def P (k : Nat) : Nat := tiledWidth (extraBlocks k) 23
+def X (k : Nat) : Nat := tiledWidth (extraBlocks k) 24
+
+theorem family_width
+    (k : Nat) :
+    L k = 264 * k + 261 ∧ 28 ≤ L k ∧ L k % 2 = 1 ∧
+    W k = L k + 1 ∧ P k = W k + 1 ∧ X k = P k + 1 := by
+  simp only [L, W, P, X, tiledWidth, extraBlocks]
+  omega
+
+private theorem base_control :
+    CompleteBinaryFluxControl baseA baserho baseu basev baseq baseh basep baseg baseR baseS := by
+  rcases complete_binary_flux_control with
+    ⟨A, rho, u, v, q, h, p, g, R, S, eqA, eqrho, equ, eqv, eqq, eqh, eqp, eqg, eqR, eqS, control⟩
+  simpa only [eqA, eqrho, equ, eqv, eqq, eqh, eqp, eqg, eqR, eqS, baseA, baserho, baseu, basev, baseq, baseh, basep, baseg, baseR, baseS] using control
+
+private structure BaseData : Prop where
+  admissibleA : Admissible 21 baseA
+  admissiblerho : Admissible 22 baserho
+  admissibleu : Admissible 22 baseu
+  admissiblev : Admissible 22 basev
+  admissibleq : Admissible 22 baseq
+  admissibleh : Admissible 23 baseh
+  admissiblep : Admissible 23 basep
+  admissibleg : Admissible 23 baseg
+  admissibleR : Admissible 24 baseR
+  admissibleS : Admissible 24 baseS
+  terminalA : carry baseA 21 = 1
+  terminalrho : carry baserho 22 = 0
+  terminalu : carry baseu 22 = 0
+  terminalv : carry basev 22 = 0
+  terminalq : carry baseq 22 = 1
+  terminalh : carry baseh 23 = 0
+  terminalp : carry basep 23 = 0
+  terminalg : carry baseg 23 = 1
+  terminalR : carry baseR 24 = 0
+  terminalS : carry baseS 24 = 0
+  mapA : ∀ i, i < 22 → nextColumns baseA 21 i = baserho i
+  maprho : ∀ i, i < 22 → nextColumns baserho 22 i = baseu i
+  mapu : ∀ i, i < 22 → nextColumns baseu 22 i = basev i
+  mapv : ∀ i, i < 22 → nextColumns basev 22 i = baseq i
+  mapq : ∀ i, i < 23 → nextColumns baseq 22 i = baseh i
+  maph : ∀ i, i < 23 → nextColumns baseh 23 i = basep i
+  mapp : ∀ i, i < 23 → nextColumns basep 23 i = baseg i
+  mapg : ∀ i, i < 24 → nextColumns baseg 23 i = baseR i
+  mapR : ∀ i, i < 24 → nextColumns baseR 24 i = baseS i
+  lowS : ∀ i, i < 24 → baseS i ≤ 9
+  oldestPorts : Growing1018Ports 21 baseA
+  rhoPorts : Forced11922Ports 22 baserho
+  uPorts : ThreeZeroNinePorts baseu 22 22
+  vPorts : SixZeroEighteenPorts basev 22 22
+  before : ∀ i, 3 ≤ i → i < 5 →
+    GrowingCoupledNineAt 22 23 baseq baseh basep baseg i
+  exit : GrowingCoupledLowExit 22 23 baseq baseh basep baseg 5
+  firstReturn : FirstGReturn 23 baseg 5 6
+
+private theorem base_data : BaseData := by
+  rcases base_control with
+    ⟨haA, ca, ma, aports, rports, hist, uports, vports, _prefix,
+      ctx, before, exited, firstReturn, _returnColumn, _nextReturn, _upper,
+      _pfamily, mg, haR, cr, mr, haS, cs, lowS,
+      _cuts, _upstream, _columns, _adjacent, _flux⟩
+  rcases hist with ⟨haRho, haU, haV, haQ, cRho, cU, cV, mRho, mU, mV⟩
+  rcases ctx with ⟨_width, _haQ, cQ, mQ, haH, haP, haG, cH, cP, cG, mH, mP, _guard⟩
+  exact {
+    admissibleA := haA
+    admissiblerho := haRho
+    admissibleu := haU
+    admissiblev := haV
+    admissibleq := haQ
+    admissibleh := haH
+    admissiblep := haP
+    admissibleg := haG
+    admissibleR := haR
+    admissibleS := haS
+    terminalA := ca
+    terminalrho := cRho
+    terminalu := cU
+    terminalv := cV
+    terminalq := cQ
+    terminalh := cH
+    terminalp := cP
+    terminalg := cG
+    terminalR := cr
+    terminalS := cs
+    mapA := ma
+    maprho := mRho
+    mapu := mU
+    mapv := mV
+    mapq := mQ
+    maph := mH
+    mapp := mP
+    mapg := mg
+    mapR := mr
+    lowS := lowS
+    oldestPorts := aports
+    rhoPorts := rports
+    uPorts := uports
+    vPorts := vports
+    before := before
+    exit := exited
+    firstReturn := firstReturn }
+
+private theorem baseA_zero :
+    ∀ i, 21 ≤ i → i < 24 → baseA i = 0 := by
+  have finite : ∀ i : Fin 24, 21 ≤ (i : Nat) → baseA (i : Nat) = 0 := by decide
+  intro i low high
+  exact finite ⟨i, high⟩ low
+
+private theorem baseA_cycle : carry baseA 24 = 0 := by
+  exact reset_at_period baseA 21 (by decide)
+    (by rw [base_data.terminalA]; decide) baseA_zero
+
+private theorem baserho_zero :
+    ∀ i, 22 ≤ i → i < 24 → baserho i = 0 := by
+  have finite : ∀ i : Fin 24, 22 ≤ (i : Nat) → baserho (i : Nat) = 0 := by decide
+  intro i low high
+  exact finite ⟨i, high⟩ low
+
+private theorem baserho_cycle : carry baserho 24 = 0 := by
+  exact reset_at_period baserho 22 (by decide)
+    (by rw [base_data.terminalrho]; decide) baserho_zero
+
+private theorem baseu_zero :
+    ∀ i, 22 ≤ i → i < 24 → baseu i = 0 := by
+  have finite : ∀ i : Fin 24, 22 ≤ (i : Nat) → baseu (i : Nat) = 0 := by decide
+  intro i low high
+  exact finite ⟨i, high⟩ low
+
+private theorem baseu_cycle : carry baseu 24 = 0 := by
+  exact reset_at_period baseu 22 (by decide)
+    (by rw [base_data.terminalu]; decide) baseu_zero
+
+private theorem basev_zero :
+    ∀ i, 22 ≤ i → i < 24 → basev i = 0 := by
+  have finite : ∀ i : Fin 24, 22 ≤ (i : Nat) → basev (i : Nat) = 0 := by decide
+  intro i low high
+  exact finite ⟨i, high⟩ low
+
+private theorem basev_cycle : carry basev 24 = 0 := by
+  exact reset_at_period basev 22 (by decide)
+    (by rw [base_data.terminalv]; decide) basev_zero
+
+private theorem baseq_zero :
+    ∀ i, 22 ≤ i → i < 24 → baseq i = 0 := by
+  have finite : ∀ i : Fin 24, 22 ≤ (i : Nat) → baseq (i : Nat) = 0 := by decide
+  intro i low high
+  exact finite ⟨i, high⟩ low
+
+private theorem baseq_cycle : carry baseq 24 = 0 := by
+  exact reset_at_period baseq 22 (by decide)
+    (by rw [base_data.terminalq]; decide) baseq_zero
+
+private theorem baseh_zero :
+    ∀ i, 23 ≤ i → i < 24 → baseh i = 0 := by
+  have finite : ∀ i : Fin 24, 23 ≤ (i : Nat) → baseh (i : Nat) = 0 := by decide
+  intro i low high
+  exact finite ⟨i, high⟩ low
+
+private theorem baseh_cycle : carry baseh 24 = 0 := by
+  exact reset_at_period baseh 23 (by decide)
+    (by rw [base_data.terminalh]; decide) baseh_zero
+
+private theorem basep_zero :
+    ∀ i, 23 ≤ i → i < 24 → basep i = 0 := by
+  have finite : ∀ i : Fin 24, 23 ≤ (i : Nat) → basep (i : Nat) = 0 := by decide
+  intro i low high
+  exact finite ⟨i, high⟩ low
+
+private theorem basep_cycle : carry basep 24 = 0 := by
+  exact reset_at_period basep 23 (by decide)
+    (by rw [base_data.terminalp]; decide) basep_zero
+
+private theorem baseg_zero :
+    ∀ i, 23 ≤ i → i < 24 → baseg i = 0 := by
+  have finite : ∀ i : Fin 24, 23 ≤ (i : Nat) → baseg (i : Nat) = 0 := by decide
+  intro i low high
+  exact finite ⟨i, high⟩ low
+
+private theorem baseg_cycle : carry baseg 24 = 0 := by
+  exact reset_at_period baseg 23 (by decide)
+    (by rw [base_data.terminalg]; decide) baseg_zero
+
+private theorem baseR_zero :
+    ∀ i, 24 ≤ i → i < 24 → baseR i = 0 := by
+  intro i low high
+  omega
+
+private theorem baseR_cycle : carry baseR 24 = 0 := by
+  exact base_data.terminalR
+
+private theorem baseS_zero :
+    ∀ i, 24 ≤ i → i < 24 → baseS i = 0 := by
+  intro i low high
+  omega
+
+private theorem baseS_cycle : carry baseS 24 = 0 := by
+  exact base_data.terminalS
+
+theorem family_admissible (k : Nat) :
+    Admissible (L k) (oldest k) ∧
+    Admissible (W k) (rho k) ∧
+    Admissible (W k) (u k) ∧
+    Admissible (W k) (v k) ∧
+    Admissible (W k) (q k) ∧
+    Admissible (P k) (h k) ∧
+    Admissible (P k) (p k) ∧
+    Admissible (P k) (g k) ∧
+    Admissible (X k) (R k) ∧
+    Admissible (X k) (S k) := by
+  exact ⟨
+    tiled_admissible (extraBlocks k) 21 baseA (by decide)
+      base_data.admissibleA baseA_zero,
+    tiled_admissible (extraBlocks k) 22 baserho (by decide)
+      base_data.admissiblerho baserho_zero,
+    tiled_admissible (extraBlocks k) 22 baseu (by decide)
+      base_data.admissibleu baseu_zero,
+    tiled_admissible (extraBlocks k) 22 basev (by decide)
+      base_data.admissiblev basev_zero,
+    tiled_admissible (extraBlocks k) 22 baseq (by decide)
+      base_data.admissibleq baseq_zero,
+    tiled_admissible (extraBlocks k) 23 baseh (by decide)
+      base_data.admissibleh baseh_zero,
+    tiled_admissible (extraBlocks k) 23 basep (by decide)
+      base_data.admissiblep basep_zero,
+    tiled_admissible (extraBlocks k) 23 baseg (by decide)
+      base_data.admissibleg baseg_zero,
+    tiled_admissible (extraBlocks k) 24 baseR (by decide)
+      base_data.admissibleR baseR_zero,
+    tiled_admissible (extraBlocks k) 24 baseS (by decide)
+      base_data.admissibleS baseS_zero
+  ⟩
+
+theorem family_terminal (k : Nat) :
+    carry (oldest k) (L k) = 1 ∧
+    carry (rho k) (W k) = 0 ∧
+    carry (u k) (W k) = 0 ∧
+    carry (v k) (W k) = 0 ∧
+    carry (q k) (W k) = 1 ∧
+    carry (h k) (P k) = 0 ∧
+    carry (p k) (P k) = 0 ∧
+    carry (g k) (P k) = 1 ∧
+    carry (R k) (X k) = 0 ∧
+    carry (S k) (X k) = 0 := by
+  exact ⟨
+    (carry_tiled_width baseA baseA_cycle (extraBlocks k) 21 (by decide)).trans
+      base_data.terminalA,
+    (carry_tiled_width baserho baserho_cycle (extraBlocks k) 22 (by decide)).trans
+      base_data.terminalrho,
+    (carry_tiled_width baseu baseu_cycle (extraBlocks k) 22 (by decide)).trans
+      base_data.terminalu,
+    (carry_tiled_width basev basev_cycle (extraBlocks k) 22 (by decide)).trans
+      base_data.terminalv,
+    (carry_tiled_width baseq baseq_cycle (extraBlocks k) 22 (by decide)).trans
+      base_data.terminalq,
+    (carry_tiled_width baseh baseh_cycle (extraBlocks k) 23 (by decide)).trans
+      base_data.terminalh,
+    (carry_tiled_width basep basep_cycle (extraBlocks k) 23 (by decide)).trans
+      base_data.terminalp,
+    (carry_tiled_width baseg baseg_cycle (extraBlocks k) 23 (by decide)).trans
+      base_data.terminalg,
+    (carry_tiled_width baseR baseR_cycle (extraBlocks k) 24 (by decide)).trans
+      base_data.terminalR,
+    (carry_tiled_width baseS baseS_cycle (extraBlocks k) 24 (by decide)).trans
+      base_data.terminalS
+  ⟩
+
+theorem family_maps (k : Nat) :
+    (∀ i, i < W k → nextColumns (oldest k) (L k) i = rho k i) ∧
+    (∀ i, i < W k → nextColumns (rho k) (W k) i = u k i) ∧
+    (∀ i, i < W k → nextColumns (u k) (W k) i = v k i) ∧
+    (∀ i, i < W k → nextColumns (v k) (W k) i = q k i) ∧
+    (∀ i, i < P k → nextColumns (q k) (W k) i = h k i) ∧
+    (∀ i, i < P k → nextColumns (h k) (P k) i = p k i) ∧
+    (∀ i, i < P k → nextColumns (p k) (P k) i = g k i) ∧
+    (∀ i, i < X k → nextColumns (g k) (P k) i = R k i) ∧
+    (∀ i, i < X k → nextColumns (R k) (X k) i = S k i) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact tiled_map_growing (extraBlocks k) 21 baseA baserho
+      (by decide) (by decide) baseA_cycle base_data.terminalA
+      (baseA_zero 21 (by decide) (by decide))
+      (table_growing 21 baseA baserho (by decide) (by decide)
+        base_data.terminalA base_data.mapA baseA_zero baserho_zero)
+  · exact tiled_map_nongrowing (extraBlocks k) 22 baserho baseu
+      (by decide) (by decide) baserho_cycle base_data.terminalrho
+      (table_nongrowing 22 baserho baseu (by decide) (by decide)
+        base_data.terminalrho base_data.maprho baserho_zero baseu_zero)
+  · exact tiled_map_nongrowing (extraBlocks k) 22 baseu basev
+      (by decide) (by decide) baseu_cycle base_data.terminalu
+      (table_nongrowing 22 baseu basev (by decide) (by decide)
+        base_data.terminalu base_data.mapu baseu_zero basev_zero)
+  · exact tiled_map_nongrowing (extraBlocks k) 22 basev baseq
+      (by decide) (by decide) basev_cycle base_data.terminalv
+      (table_nongrowing 22 basev baseq (by decide) (by decide)
+        base_data.terminalv base_data.mapv basev_zero baseq_zero)
+  · exact tiled_map_growing (extraBlocks k) 22 baseq baseh
+      (by decide) (by decide) baseq_cycle base_data.terminalq
+      (baseq_zero 22 (by decide) (by decide))
+      (table_growing 22 baseq baseh (by decide) (by decide)
+        base_data.terminalq base_data.mapq baseq_zero baseh_zero)
+  · exact tiled_map_nongrowing (extraBlocks k) 23 baseh basep
+      (by decide) (by decide) baseh_cycle base_data.terminalh
+      (table_nongrowing 23 baseh basep (by decide) (by decide)
+        base_data.terminalh base_data.maph baseh_zero basep_zero)
+  · exact tiled_map_nongrowing (extraBlocks k) 23 basep baseg
+      (by decide) (by decide) basep_cycle base_data.terminalp
+      (table_nongrowing 23 basep baseg (by decide) (by decide)
+        base_data.terminalp base_data.mapp basep_zero baseg_zero)
+  · exact tiled_map_growing (extraBlocks k) 23 baseg baseR
+      (by decide) (by decide) baseg_cycle base_data.terminalg
+      (baseg_zero 23 (by decide) (by decide))
+      (table_growing 23 baseg baseR (by decide) (by decide)
+        base_data.terminalg base_data.mapg baseg_zero baseR_zero)
+  · exact tiled_map_nongrowing (extraBlocks k) 24 baseR baseS
+      (by decide) (by decide) baseR_cycle base_data.terminalR
+      (table_nongrowing 24 baseR baseS (by decide) (by decide)
+        base_data.terminalR base_data.mapR baseR_zero baseS_zero)
+
+theorem family_final_low (k : Nat) :
+    ∀ i, i < X k → S k i ≤ 9 := by
+  intro i _hi
+  exact base_data.lowS (i % 24) (Nat.mod_lt i (by decide))
+
+theorem family_source_guard (k : Nat) : SourceGuard (g k) (P k) := by
+  rcases family_admissible k with
+    ⟨_ha, _hrho, _hu, _hv, _hq, _hh, _hp, hg, hR, _hS⟩
+  rcases family_terminal k with
+    ⟨_ca, _crho, _cu, _cv, _cq, _ch, _cp, cg, cR, _cS⟩
+  rcases family_maps k with
+    ⟨_ma, _mrho, _mu, _mv, _mq, _mh, _mp, mg, mR⟩
+  rcases family_width k with ⟨_width, _large, _odd, _w, _p, xwidth⟩
+  have sameCarry : ∀ i, i ≤ X k →
+      carry (nextColumns (g k) (P k)) i = carry (R k) i :=
+    carry_congr_upto (nextColumns (g k) (P k)) (R k) (X k) mg
+  intro i hi
+  have room : i < X k := by omega
+  have backRoom : P k - i < X k := by omega
+  have coefficient := sourceCoefficient_eq_next (g k) (P k) i
+    hg.1 hi hg.2.2.2.1 cg
+  have coefficientEq : sourceCoefficient (g k) (P k) i = R k i :=
+    coefficient.trans (mg i room)
+  have leftBit := carry_bounded (R k) (X k) hR.2.2.1 i (by omega)
+  have rightBit := carry_bounded (R k) (X k) hR.2.2.1 (P k - i) (by omega)
+  have symmetric := hR.2.2.2.1 i room
+  have mirror : X k - 1 - i = P k - i := by omega
+  rw [mirror] at symmetric
+  have mapped := mR i room
+  simp only [nextColumns, cR, if_true, columnSum, reflected, mirror,
+    output, ← symmetric] at mapped
+  have low := family_final_low k i room
+  have imageLow :
+      Direct196Nongrowth.image (R k i) (carry (R k) i)
+        (carry (R k) (P k - i)) ≤ 9 := by
+    unfold Direct196Nongrowth.image
+    omega
+  have guard := (Direct196Nongrowth.image_small_iff
+    (R k i) (carry (R k) i) (carry (R k) (P k - i))
+    (hR.2.2.1 i room) leftBit rightBit).mp imageLow
+  rw [coefficientEq, sameCarry i (by omega),
+    sameCarry (P k - i) (by omega)]
+  exact guard
+
+theorem family_context (k : Nat) :
+    ThreeNongrowingHistory (W k) (rho k) (u k) (v k) (q k) ∧
+    SameGrowingCoupledContext (W k) (P k) (q k) (h k) (p k) (g k) := by
+  rcases family_admissible k with
+    ⟨_ha, hrho, hu, hv, hq, hh, hp, hg, _hR, _hS⟩
+  rcases family_terminal k with
+    ⟨_ca, crho, cu, cv, cq, ch, cp, cg, _cR, _cS⟩
+  rcases family_maps k with
+    ⟨_ma, mrho, mu, mv, mq, mh, mp, _mg, _mR⟩
+  rcases family_width k with ⟨_width, _large, _odd, _w, pwidth, _x⟩
+  exact ⟨⟨hrho, hu, hv, hq, crho, cu, cv, mrho, mu, mv⟩,
+    ⟨pwidth, hq, cq, mq, hh, hp, hg, ch, cp, cg, mh, mp,
+      family_source_guard k⟩⟩
+
+private theorem value_split
+    (f : Nat → Nat) (s n : Nat) :
+    value f (s + n) =
+      value f s + 10 ^ s * value (fun i => f (s + i)) n := by
+  induction n with
+  | zero => simp [value]
+  | succ n ih =>
+    simp only [Nat.add_succ, value, ih, Nat.pow_add, Nat.mul_add]
+    simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm, Nat.add_assoc]
+
+private theorem value_tiled_small
+    (f : Nat → Nat) (L : Nat) (room : L ≤ 24) :
+    value (tiled f) L = value f L := by
+  apply value_congr
+  intro i hi
+  simp only [tiled, Nat.mod_eq_of_lt (by omega : i < 24)]
+
+private theorem value_tiled_period
+    (f : Nat → Nat) (n : Nat) :
+    value (fun i => tiled f (24 + i)) n = value (tiled f) n := by
+  apply value_congr
+  intro i hi
+  simp [tiled, Nat.add_mod]
+
+private theorem value_tiled_blocks
+    (f : Nat → Nat) (t L : Nat) (room : L ≤ 24) :
+    value (tiled f) (tiledWidth t L) % 11 =
+      (t * (value f 24 % 11) + value f L % 11) % 11 := by
+  have power : 10 ^ 24 % 11 = 1 := by decide
+  induction t with
+  | zero =>
+    simpa only [tiledWidth, Nat.mul_zero, Nat.zero_add, Nat.zero_mul,
+      Nat.mod_mod] using congrArg (fun n => n % 11) (value_tiled_small f L room)
+  | succ t ih =>
+    have width : tiledWidth (t + 1) L = 24 + tiledWidth t L := by
+      simp only [tiledWidth]
+      omega
+    calc
+      value (tiled f) (tiledWidth (t + 1) L) % 11 =
+          (value f 24 % 11 + value (tiled f) (tiledWidth t L) % 11) % 11 := by
+            rw [width, value_split, value_tiled_small f 24 (by decide),
+              value_tiled_period]
+            simp only [Nat.add_mod, Nat.mul_mod, power, Nat.one_mul, Nat.mod_mod]
+      _ = ((t + 1) * (value f 24 % 11) + value f L % 11) % 11 := by
+            rw [ih]
+            simp only [Nat.add_mul, Nat.one_mul]
+            omega
+
+theorem family_coefficient_residue (k : Nat) :
+    value (oldest k) (L k) % 11 = 0 := by
+  have blocks := value_tiled_blocks baseA (extraBlocks k) 21 (by decide)
+  have period : value baseA 24 % 11 = 5 := by decide
+  have endWord : value baseA 21 % 11 = 5 := by decide
+  rw [period, endWord] at blocks
+  change value (tiled baseA) (tiledWidth (extraBlocks k) 21) % 11 = 0
+  rw [blocks]
+  simp only [extraBlocks]
+  omega
+
+theorem family_oldest_seed (k : Nat) :
+    ∃ n d, 0 < n ∧ Canonical n d (L k) ∧
+      (∀ i, i < L k → columnSum d (L k) i = oldest k i) ∧ n % 11 = 0 := by
+  have ha := (family_admissible k).1
+  obtain ⟨n, d, positive, canonical, columns⟩ :=
+    valid_word_realizable (oldest k) (L k)
+      ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2
+  refine ⟨n, d, positive, canonical, columns, ?_⟩
+  have mapped := step_eq_word_value n d (oldest k) (L k) canonical columns
+  have modular := AstraModular.step_mod_of_dvd99 11 n d (L k) (by decide) canonical
+  have odd := (family_width k).2.2.1
+  have notEven : L k % 2 ≠ 0 := by omega
+  rw [mapped, family_coefficient_residue k, if_neg notEven] at modular
+  omega
+
+def stageWord (k s : Nat) : Nat → Nat :=
+  match s with
+  | 0 => oldest k
+  | 1 => rho k
+  | 2 => u k
+  | 3 => v k
+  | 4 => q k
+  | 5 => h k
+  | 6 => p k
+  | 7 => g k
+  | 8 => R k
+  | _ => S k
+
+def stageWidth (k s : Nat) : Nat :=
+  match s with
+  | 0 => L k
+  | 1 => W k
+  | 2 => W k
+  | 3 => W k
+  | 4 => W k
+  | 5 => P k
+  | 6 => P k
+  | 7 => P k
+  | _ => X k
+
+theorem family_step (k s : Nat) (stage : s < 9) :
+    nextWidth (stageWord k s) (stageWidth k s) = stageWidth k (s + 1) ∧
+    (∀ i, i < stageWidth k (s + 1) →
+      nextColumns (stageWord k s) (stageWidth k s) i = stageWord k (s + 1) i) := by
+  rcases family_terminal k with ⟨ca, crho, cu, cv, cq, ch, cp, cg, cR, _cS⟩
+  rcases family_maps k with ⟨ma, mrho, mu, mv, mq, mh, mp, mg, mR⟩
+  rcases family_width k with ⟨_width, _large, _odd, hw, hp, hx⟩
+  have cases : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨
+      s = 5 ∨ s = 6 ∨ s = 7 ∨ s = 8 := by omega
+  rcases cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨by simpa only [stageWord, stageWidth, nextWidth, ca,
+      Nat.one_ne_zero, if_false] using hw.symm, ma⟩
+  · exact ⟨by simp only [stageWord, stageWidth, nextWidth, crho, if_true], mrho⟩
+  · exact ⟨by simp only [stageWord, stageWidth, nextWidth, cu, if_true], mu⟩
+  · exact ⟨by simp only [stageWord, stageWidth, nextWidth, cv, if_true], mv⟩
+  · exact ⟨by simpa only [stageWord, stageWidth, nextWidth, cq,
+      Nat.one_ne_zero, if_false] using hp.symm, mq⟩
+  · exact ⟨by simp only [stageWord, stageWidth, nextWidth, ch, if_true], mh⟩
+  · exact ⟨by simp only [stageWord, stageWidth, nextWidth, cp, if_true], mp⟩
+  · exact ⟨by simpa only [stageWord, stageWidth, nextWidth, cg,
+      Nat.one_ne_zero, if_false] using hx.symm, mg⟩
+  · exact ⟨by simp only [stageWord, stageWidth, nextWidth, cR, if_true], mR⟩
+
+theorem family_decimal_history (k : Nat) :
+    ∃ n, 0 < n ∧ n % 11 = 0 ∧
+      (∀ s, s ≤ 9 → ∃ d, Canonical (orbit n s) d (stageWidth k s) ∧
+        ∀ i, i < stageWidth k s →
+          columnSum d (stageWidth k s) i = stageWord k s i) := by
+  obtain ⟨n, d, positive, canonical, columns, residue⟩ := family_oldest_seed k
+  refine ⟨n, positive, residue, ?_⟩
+  intro s
+  induction s with
+  | zero =>
+    intro bound
+    exact ⟨d, canonical, columns⟩
+  | succ s ih =>
+    intro bound
+    obtain ⟨previous, hprevious, representation⟩ := ih (by omega)
+    have stepData := family_step k s (by omega)
+    obtain ⟨next, hnext, nextColumnsEq⟩ :=
+      representation_next (orbit n s) previous (stageWord k s) (stageWidth k s)
+        hprevious representation
+    rw [stepData.1] at hnext nextColumnsEq
+    exact ⟨next, hnext, fun i hi => (nextColumnsEq i hi).trans (stepData.2 i hi)⟩
+
+private theorem carry_tiled_small
+    (f : Nat → Nat) (cycle : carry f 24 = 0)
+    (i : Nat) (room : i ≤ 24) :
+    carry (tiled f) i = carry f i := by
+  simpa only [tiledWidth, Nat.mul_zero, Nat.zero_add] using
+    carry_tiled_width f cycle 0 i room
+
+private theorem carry_tiled_sub
+    (f : Nat → Nat) (cycle : carry f 24 = 0)
+    (t L i : Nat) (room : L ≤ 24) (inside : i ≤ L) :
+    carry (tiled f) (tiledWidth t L - i) = carry f (L - i) := by
+  have width : tiledWidth t L - i = tiledWidth t (L - i) := by
+    simp only [tiledWidth]
+    omega
+  rw [width]
+  exact carry_tiled_width f cycle t (L - i) (by omega)
+
+theorem family_carry_formulas (k i : Nat) :
+    carry (oldest k) i = carry baseA (i % 24) ∧
+    carry (rho k) i = carry baserho (i % 24) ∧
+    carry (u k) i = carry baseu (i % 24) ∧
+    carry (v k) i = carry basev (i % 24) ∧
+    carry (q k) i = carry baseq (i % 24) ∧
+    carry (h k) i = carry baseh (i % 24) ∧
+    carry (p k) i = carry basep (i % 24) ∧
+    carry (g k) i = carry baseg (i % 24) ∧
+    carry (R k) i = carry baseR (i % 24) ∧
+    carry (S k) i = carry baseS (i % 24) := by
+  exact ⟨carry_tiled baseA baseA_cycle i,
+    carry_tiled baserho baserho_cycle i,
+    carry_tiled baseu baseu_cycle i,
+    carry_tiled basev basev_cycle i,
+    carry_tiled baseq baseq_cycle i,
+    carry_tiled baseh baseh_cycle i,
+    carry_tiled basep basep_cycle i,
+    carry_tiled baseg baseg_cycle i,
+    carry_tiled baseR baseR_cycle i,
+    carry_tiled baseS baseS_cycle i⟩
+
+theorem family_ancestral_ports (k : Nat) :
+    Growing1018Ports (L k) (oldest k) ∧
+    Forced11922Ports (W k) (rho k) ∧
+    ThreeZeroNinePorts (u k) (W k) (W k) ∧
+    SixZeroEighteenPorts (v k) (W k) (W k) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simpa only [Growing1018Ports,
+      oldest,
+      L,
+      carry_tiled_width baseA baseA_cycle (extraBlocks k) 21 (by decide),
+      carry_tiled_sub baseA baseA_cycle (extraBlocks k) 21 1 (by decide) (by decide),
+      carry_tiled_sub baseA baseA_cycle (extraBlocks k) 21 2 (by decide) (by decide),
+      carry_tiled_sub baseA baseA_cycle (extraBlocks k) 21 3 (by decide) (by decide),
+      carry_tiled_sub baseA baseA_cycle (extraBlocks k) 21 4 (by decide) (by decide),
+      carry_tiled_sub baseA baseA_cycle (extraBlocks k) 21 5 (by decide) (by decide),
+      carry_tiled_small baseA baseA_cycle 0 (by decide),
+      carry_tiled_small baseA baseA_cycle 1 (by decide),
+      carry_tiled_small baseA baseA_cycle 2 (by decide),
+      carry_tiled_small baseA baseA_cycle 3 (by decide),
+      carry_tiled_small baseA baseA_cycle 4 (by decide),
+      carry_tiled_small baseA baseA_cycle 5 (by decide),
+      tiled,
+      Nat.mod_eq_of_lt (by decide : 0 < 24),
+      Nat.mod_eq_of_lt (by decide : 1 < 24),
+      Nat.mod_eq_of_lt (by decide : 2 < 24),
+      Nat.mod_eq_of_lt (by decide : 3 < 24),
+      Nat.mod_eq_of_lt (by decide : 4 < 24),
+      Nat.mod_eq_of_lt (by decide : 5 < 24)] using base_data.oldestPorts
+  · simpa only [Forced11922Ports,
+      rho,
+      W,
+      carry_tiled_width baserho baserho_cycle (extraBlocks k) 22 (by decide),
+      carry_tiled_sub baserho baserho_cycle (extraBlocks k) 22 1 (by decide) (by decide),
+      carry_tiled_sub baserho baserho_cycle (extraBlocks k) 22 2 (by decide) (by decide),
+      carry_tiled_sub baserho baserho_cycle (extraBlocks k) 22 3 (by decide) (by decide),
+      carry_tiled_sub baserho baserho_cycle (extraBlocks k) 22 4 (by decide) (by decide),
+      carry_tiled_sub baserho baserho_cycle (extraBlocks k) 22 5 (by decide) (by decide),
+      carry_tiled_small baserho baserho_cycle 0 (by decide),
+      carry_tiled_small baserho baserho_cycle 1 (by decide),
+      carry_tiled_small baserho baserho_cycle 2 (by decide),
+      carry_tiled_small baserho baserho_cycle 3 (by decide),
+      carry_tiled_small baserho baserho_cycle 4 (by decide),
+      carry_tiled_small baserho baserho_cycle 5 (by decide),
+      tiled,
+      Nat.mod_eq_of_lt (by decide : 0 < 24),
+      Nat.mod_eq_of_lt (by decide : 1 < 24),
+      Nat.mod_eq_of_lt (by decide : 2 < 24),
+      Nat.mod_eq_of_lt (by decide : 3 < 24),
+      Nat.mod_eq_of_lt (by decide : 4 < 24),
+      Nat.mod_eq_of_lt (by decide : 5 < 24)] using base_data.rhoPorts
+  · unfold ThreeZeroNinePorts
+    refine ⟨rfl, ?_⟩
+    simpa only [u,
+      W,
+      carry_tiled_width baseu baseu_cycle (extraBlocks k) 22 (by decide),
+      carry_tiled_sub baseu baseu_cycle (extraBlocks k) 22 1 (by decide) (by decide),
+      carry_tiled_sub baseu baseu_cycle (extraBlocks k) 22 2 (by decide) (by decide),
+      carry_tiled_sub baseu baseu_cycle (extraBlocks k) 22 3 (by decide) (by decide),
+      carry_tiled_sub baseu baseu_cycle (extraBlocks k) 22 4 (by decide) (by decide),
+      carry_tiled_sub baseu baseu_cycle (extraBlocks k) 22 5 (by decide) (by decide),
+      carry_tiled_small baseu baseu_cycle 0 (by decide),
+      carry_tiled_small baseu baseu_cycle 1 (by decide),
+      carry_tiled_small baseu baseu_cycle 2 (by decide),
+      carry_tiled_small baseu baseu_cycle 3 (by decide),
+      carry_tiled_small baseu baseu_cycle 4 (by decide),
+      carry_tiled_small baseu baseu_cycle 5 (by decide),
+      tiled,
+      Nat.mod_eq_of_lt (by decide : 0 < 24),
+      Nat.mod_eq_of_lt (by decide : 1 < 24),
+      Nat.mod_eq_of_lt (by decide : 2 < 24),
+      Nat.mod_eq_of_lt (by decide : 3 < 24),
+      Nat.mod_eq_of_lt (by decide : 4 < 24),
+      Nat.mod_eq_of_lt (by decide : 5 < 24)] using base_data.uPorts.2
+  · unfold SixZeroEighteenPorts
+    refine ⟨rfl, ?_⟩
+    simpa only [v,
+      W,
+      carry_tiled_width basev basev_cycle (extraBlocks k) 22 (by decide),
+      carry_tiled_sub basev basev_cycle (extraBlocks k) 22 1 (by decide) (by decide),
+      carry_tiled_sub basev basev_cycle (extraBlocks k) 22 2 (by decide) (by decide),
+      carry_tiled_sub basev basev_cycle (extraBlocks k) 22 3 (by decide) (by decide),
+      carry_tiled_sub basev basev_cycle (extraBlocks k) 22 4 (by decide) (by decide),
+      carry_tiled_sub basev basev_cycle (extraBlocks k) 22 5 (by decide) (by decide),
+      carry_tiled_small basev basev_cycle 0 (by decide),
+      carry_tiled_small basev basev_cycle 1 (by decide),
+      carry_tiled_small basev basev_cycle 2 (by decide),
+      carry_tiled_small basev basev_cycle 3 (by decide),
+      carry_tiled_small basev basev_cycle 4 (by decide),
+      carry_tiled_small basev basev_cycle 5 (by decide),
+      tiled,
+      Nat.mod_eq_of_lt (by decide : 0 < 24),
+      Nat.mod_eq_of_lt (by decide : 1 < 24),
+      Nat.mod_eq_of_lt (by decide : 2 < 24),
+      Nat.mod_eq_of_lt (by decide : 3 < 24),
+      Nat.mod_eq_of_lt (by decide : 4 < 24),
+      Nat.mod_eq_of_lt (by decide : 5 < 24)] using base_data.vPorts.2
+
+private theorem g_back (k j : Nat) (room : j ≤ 23) :
+    carry (g k) (P k - j) = carry baseg (23 - j) :=
+  carry_tiled_sub baseg baseg_cycle (extraBlocks k) 23 j (by decide) room
+
+private theorem R_back (k j : Nat) (room : j ≤ 24) :
+    carry (R k) (X k - j) = carry baseR (24 - j) :=
+  carry_tiled_sub baseR baseR_cycle (extraBlocks k) 24 j (by decide) room
+
+private theorem local_nine_band (k i : Nat) (lower : 3 ≤ i) (upper : i < 5) :
+    NineBandAt (P k) (g k) i := by
+  have fixed := (base_data.before i lower upper).1.1
+  rcases family_maps k with ⟨_ma, _mrho, _mu, _mv, _mq, _mh, _mp, mg, _mR⟩
+  rcases family_width k with ⟨_width, large, _odd, hw, hp, hx⟩
+  have room : i < X k := by omega
+  have globalCarry := carry_congr_upto
+    (nextColumns (g k) (P k)) (R k) (X k) mg
+  have baseCarry := carry_congr_upto
+    (nextColumns baseg 23) baseR 24 base_data.mapg
+  have gi : g k i = baseg i := by
+    simp only [g, tiled, Nat.mod_eq_of_lt (by omega : i < 24)]
+  have ri : R k i = baseR i := by
+    simp only [R, tiled, Nat.mod_eq_of_lt (by omega : i < 24)]
+  have gForward : carry (g k) (i + 1) = carry baseg (i + 1) :=
+    carry_tiled_small baseg baseg_cycle (i + 1) (by omega)
+  have gBack : carry (g k) (P k - 1 - i) = carry baseg (23 - 1 - i) := by
+    have left : P k - 1 - i = P k - (i + 1) := by omega
+    have right : 23 - (i + 1) = 23 - 1 - i := by omega
+    rw [left, g_back k (i + 1) (by omega), right]
+  have rForward : carry (nextColumns (g k) (P k)) (i + 1) =
+      carry baseR (i + 1) := by
+    rw [globalCarry (i + 1) (by omega)]
+    exact carry_tiled_small baseR baseR_cycle (i + 1) (by omega)
+  have rBack : carry (nextColumns (g k) (P k)) (P k - i) =
+      carry baseR (23 - i) := by
+    rw [globalCarry (P k - i) (by omega)]
+    have left : P k - i = X k - (i + 1) := by omega
+    have right : 24 - (i + 1) = 23 - i := by omega
+    rw [left, R_back k (i + 1) (by omega), right]
+  simpa only [NineBandAt, gi, mg i room, ri, gForward, gBack,
+    rForward, rBack, base_data.mapg i (by omega),
+    baseCarry (i + 1) (by omega), baseCarry (23 - i) (by omega)] using fixed
+
+private theorem local_low_exit (k : Nat) : NineLowExit (P k) (g k) 5 := by
+  have fixed := base_data.exit.1.1
+  rcases family_maps k with ⟨_ma, _mrho, _mu, _mv, _mq, _mh, _mp, mg, _mR⟩
+  rcases family_width k with ⟨_width, large, _odd, hw, hp, hx⟩
+  have globalCarry := carry_congr_upto
+    (nextColumns (g k) (P k)) (R k) (X k) mg
+  have baseCarry := carry_congr_upto
+    (nextColumns baseg 23) baseR 24 base_data.mapg
+  have g5 : g k 5 = baseg 5 := by simp only [g, tiled]; rfl
+  have r5 : R k 5 = baseR 5 := by simp only [R, tiled]; rfl
+  have gForward5 : carry (g k) 5 = carry baseg 5 :=
+    carry_tiled_small baseg baseg_cycle 5 (by decide)
+  have gForward6 : carry (g k) 6 = carry baseg 6 :=
+    carry_tiled_small baseg baseg_cycle 6 (by decide)
+  have gBack5 := g_back k 5 (by decide)
+  have gBack6 : carry (g k) (P k - 1 - 5) = carry baseg 17 := by
+    have eq : P k - 1 - 5 = P k - 6 := by omega
+    rw [eq]
+    exact g_back k 6 (by decide)
+  have rForward5 : carry (nextColumns (g k) (P k)) 5 = carry baseR 5 := by
+    rw [globalCarry 5 (by omega)]
+    exact carry_tiled_small baseR baseR_cycle 5 (by decide)
+  have rForward6 : carry (nextColumns (g k) (P k)) 6 = carry baseR 6 := by
+    rw [globalCarry 6 (by omega)]
+    exact carry_tiled_small baseR baseR_cycle 6 (by decide)
+  have rBack5 : carry (nextColumns (g k) (P k)) (P k + 1 - 5) = carry baseR 19 := by
+    rw [globalCarry (P k + 1 - 5) (by omega)]
+    have eq : P k + 1 - 5 = X k - 5 := by omega
+    rw [eq]
+    exact R_back k 5 (by decide)
+  have rBack6 : carry (nextColumns (g k) (P k)) (P k - 5) = carry baseR 18 := by
+    rw [globalCarry (P k - 5) (by omega)]
+    have eq : P k - 5 = X k - 6 := by omega
+    rw [eq]
+    exact R_back k 6 (by decide)
+  simpa only [NineLowExit, g5, mg 5 (by omega), r5, gForward5, gForward6,
+    gBack5, gBack6, rForward5, rForward6, rBack5, rBack6,
+    base_data.mapg 5 (by decide),
+    baseCarry 5 (by decide), baseCarry 6 (by decide),
+    baseCarry 19 (by decide), baseCarry 18 (by decide)] using fixed
+
+private theorem local_first_return (k : Nat) : FirstGReturn (P k) (g k) 5 6 := by
+  have fixed := base_data.firstReturn
+  have large : 6 < P k := by
+    simp only [P, tiledWidth, extraBlocks]
+    omega
+  refine ⟨by decide, large, ?_, ?_, ?_, ?_⟩
+  · exact (carry_tiled_small baseg baseg_cycle 6 (by decide)).trans fixed.2.2.1
+  · exact (carry_tiled_small baseg baseg_cycle 7 (by decide)).trans fixed.2.2.2.1
+  · simpa only [g, tiled, Nat.mod_eq_of_lt (by decide : 6 < 24)] using fixed.2.2.2.2.1
+  · intro i low high
+    exact (carry_tiled_small baseg baseg_cycle (i + 1) (by omega)).trans
+      (fixed.2.2.2.2.2 i low high)
+
+theorem family_entry_and_return (k : Nat) :
+    (q k 0 = 12 ∧ q k 1 = 1 ∧ q k 2 = 17 ∧ q k 3 = 1 ∧ q k 4 = 17) ∧
+    (∀ i, 3 ≤ i → i < 5 →
+      GrowingCoupledNineAt (W k) (P k) (q k) (h k) (p k) (g k) i) ∧
+    GrowingCoupledLowExit (W k) (P k) (q k) (h k) (p k) (g k) 5 ∧
+    FirstGReturn (P k) (g k) 5 6 ∧
+    g k 6 = 18 ∧ g k 7 = 9 ∧ g k 8 = 9 ∧ g k 9 = 11 := by
+  have ctx := (family_context k).2
+  have oldctx := ctx.2.2.2.2
+  have roomW : 6 < W k := by
+    simp only [W, tiledWidth, extraBlocks]
+    omega
+  have roomP : 6 < P k := by
+    simp only [P, tiledWidth, extraBlocks]
+    omega
+  refine ⟨by decide, ?_, ?_, local_first_return k, by decide, by decide, by decide, by decide⟩
+  · intro i low high
+    have band := local_nine_band k i low high
+    have coupled := Direct196Nongrowth.TwoEntryCoupledNineBandCore.nine_coupled_at
+      (P k) (h k) (p k) (g k) i oldctx (by omega) band
+    exact growing_nine_at (W k) (P k) (q k) (h k) (p k) (g k) i
+      ctx (by omega) (by omega) coupled
+  · have coupled := Direct196Nongrowth.TwoEntryCoupledNineBandCore.low_exit_coupled
+      (P k) (h k) (p k) (g k) 5 oldctx (by omega) (local_low_exit k)
+    exact growing_low_exit (W k) (P k) (q k) (h k) (p k) (g k) 5
+      ctx (by decide) (by omega) coupled
+
+theorem family_true_centers (k : Nat) :
+    L k = 2 * (132 * k + 130) + 1 ∧
+    W k = 2 * (132 * k + 130) + 2 ∧
+    P k = 2 * (132 * k + 130) + 3 ∧
+    X k = 2 * (132 * k + 130) + 4 ∧
+    oldest k (132 * k + 130) = (if k % 2 = 0 then 18 else 0) ∧
+    (rho k (132 * k + 130) = (if k % 2 = 0 then 14 else 0) ∧ rho k (132 * k + 130 + 1) = (if k % 2 = 0 then 14 else 0)) ∧
+    (u k (132 * k + 130) = (if k % 2 = 0 then 9 else 0) ∧ u k (132 * k + 130 + 1) = (if k % 2 = 0 then 9 else 0)) ∧
+    (v k (132 * k + 130) = 0 ∧ v k (132 * k + 130 + 1) = 0) ∧
+    (q k (132 * k + 130) = (if k % 2 = 0 then 1 else 0) ∧ q k (132 * k + 130 + 1) = (if k % 2 = 0 then 1 else 0)) ∧
+    h k (132 * k + 130 + 1) = (if k % 2 = 0 then 2 else 0) ∧
+    p k (132 * k + 130 + 1) = (if k % 2 = 0 then 4 else 0) ∧
+    g k (132 * k + 130 + 1) = (if k % 2 = 0 then 10 else 0) ∧
+    (R k (132 * k + 130 + 1) = (if k % 2 = 0 then 1 else 4) ∧ R k (132 * k + 130 + 2) = (if k % 2 = 0 then 1 else 4)) ∧
+    (S k (132 * k + 130 + 1) = (if k % 2 = 0 then 2 else 8) ∧ S k (132 * k + 130 + 2) = (if k % 2 = 0 then 2 else 8)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · simp only [L, tiledWidth, extraBlocks]
+    omega
+  · simp only [W, tiledWidth, extraBlocks]
+    omega
+  · simp only [P, tiledWidth, extraBlocks]
+    omega
+  · simp only [X, tiledWidth, extraBlocks]
+    omega
+  · by_cases even : k % 2 = 0
+    · have m0 : (132 * k + 130) % 24 = 10 := by omega
+      have m1 : (132 * k + 130 + 1) % 24 = 11 := by omega
+      have m2 : (132 * k + 130 + 2) % 24 = 12 := by omega
+      simp only [oldest, rho, u, v, q, h, p, g, R, S, tiled, m0, m1, m2, if_pos even]
+      decide
+    · have m0 : (132 * k + 130) % 24 = 22 := by omega
+      have m1 : (132 * k + 130 + 1) % 24 = 23 := by omega
+      have m2 : (132 * k + 130 + 2) % 24 = 0 := by omega
+      simp only [oldest, rho, u, v, q, h, p, g, R, S, tiled, m0, m1, m2, if_neg even]
+      decide
+
+private theorem stage_odd_column (k s : Nat) (stage : s ≤ 9) :
+    ∃ i, i < stageWidth k s ∧ stageWord k s i % 2 = 1 := by
+  have cases : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨
+      s = 5 ∨ s = 6 ∨ s = 7 ∨ s = 8 ∨ s = 9 := by omega
+  rcases cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · refine ⟨5, ?_, by decide⟩
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks]
+    omega
+  · refine ⟨0, ?_, by decide⟩
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks]
+    omega
+  · refine ⟨0, ?_, by decide⟩
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks]
+    omega
+  · refine ⟨6, ?_, by decide⟩
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks]
+    omega
+  · refine ⟨2, ?_, by decide⟩
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks]
+    omega
+  · refine ⟨0, ?_, by decide⟩
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks]
+    omega
+  · refine ⟨1, ?_, by decide⟩
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks]
+    omega
+  · refine ⟨0, ?_, by decide⟩
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks]
+    omega
+  · refine ⟨1, ?_, by decide⟩
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks]
+    omega
+  · refine ⟨1, ?_, by decide⟩
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks]
+    omega
+
+private theorem odd_column_not_palindrome
+    (n M : Nat) (d f : Nat → Nat) (hc : Canonical n d M)
+    (columns : ∀ i, i < M → columnSum d M i = f i)
+    (odd : ∃ i, i < M ∧ f i % 2 = 1) :
+    ¬ Palindrome n := by
+  intro palindrome
+  have palindromeValue : Palindrome (value d M) := by
+    rw [hc.2.2.2]
+    exact palindrome
+  have symmetric := (palindrome_value_iff d M hc.2.1 (Or.inr hc.2.2.1)).mp palindromeValue
+  obtain ⟨i, room, oddAt⟩ := odd
+  have col := columns i room
+  have same := symmetric i room
+  simp only [columnSum, reflected, ← same] at col
+  omega
+
+theorem family_first_palindrome (k : Nat) :
+    ∃ n, 0 < n ∧ n % 11 = 0 ∧
+      (∀ s, s ≤ 9 → ∃ d, Canonical (orbit n s) d (stageWidth k s) ∧
+        ∀ i, i < stageWidth k s →
+          columnSum d (stageWidth k s) i = stageWord k s i) ∧
+      (∀ s, s < 10 → ¬ Palindrome (orbit n s)) ∧
+      Palindrome (orbit n 10) := by
+  obtain ⟨n, positive, residue, history⟩ := family_decimal_history k
+  refine ⟨n, positive, residue, history, ?_, ?_⟩
+  · intro s range
+    obtain ⟨d, canonical, columns⟩ := history s (by omega)
+    exact odd_column_not_palindrome (orbit n s) (stageWidth k s) d
+      (stageWord k s) canonical columns (stage_odd_column k s (by omega))
+  · obtain ⟨d, canonical, columns⟩ := history 9 (by decide)
+    change Palindrome (step (orbit n 9))
+    rw [← canonical.2.2.2]
+    apply (step_palindrome_iff d (stageWidth k 9)
+      canonical.1 canonical.2.1 canonical.2.2.1).mpr
+    apply Or.inl
+    intro i hi
+    rw [columns i hi]
+    exact family_final_low k i hi
+
+theorem family_width_compatible_clock (k : Nat) :
+    100 ≤ 2 * L k - 2 ∧
+    (∀ s, s ≤ 9 →
+      (2 * L k - 2) + s + 11 ≤ 4 * stageWidth k s ∧
+      2 * stageWidth k s ≤ (2 * L k - 2) + s + 7) := by
+  refine ⟨by simp only [L, tiledWidth, extraBlocks]; omega, ?_⟩
+  intro s stage
+  have cases : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨
+      s = 5 ∨ s = 6 ∨ s = 7 ∨ s = 8 ∨ s = 9 := by omega
+  rcases cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [stageWidth, L, W, P, X, tiledWidth, extraBlocks] <;> omega
+
+def CompleteResidueTiledHistory (k : Nat) : Prop :=
+  (L k = 264 * k + 261 ∧ 28 ≤ L k ∧ L k % 2 = 1 ∧
+    W k = L k + 1 ∧ P k = W k + 1 ∧ X k = P k + 1) ∧
+  (Admissible (L k) (oldest k) ∧
+    Admissible (W k) (rho k) ∧
+    Admissible (W k) (u k) ∧
+    Admissible (W k) (v k) ∧
+    Admissible (W k) (q k) ∧
+    Admissible (P k) (h k) ∧
+    Admissible (P k) (p k) ∧
+    Admissible (P k) (g k) ∧
+    Admissible (X k) (R k) ∧
+    Admissible (X k) (S k)) ∧
+  (carry (oldest k) (L k) = 1 ∧
+    carry (rho k) (W k) = 0 ∧
+    carry (u k) (W k) = 0 ∧
+    carry (v k) (W k) = 0 ∧
+    carry (q k) (W k) = 1 ∧
+    carry (h k) (P k) = 0 ∧
+    carry (p k) (P k) = 0 ∧
+    carry (g k) (P k) = 1 ∧
+    carry (R k) (X k) = 0 ∧
+    carry (S k) (X k) = 0) ∧
+  ((∀ i, i < W k → nextColumns (oldest k) (L k) i = rho k i) ∧
+    (∀ i, i < W k → nextColumns (rho k) (W k) i = u k i) ∧
+    (∀ i, i < W k → nextColumns (u k) (W k) i = v k i) ∧
+    (∀ i, i < W k → nextColumns (v k) (W k) i = q k i) ∧
+    (∀ i, i < P k → nextColumns (q k) (W k) i = h k i) ∧
+    (∀ i, i < P k → nextColumns (h k) (P k) i = p k i) ∧
+    (∀ i, i < P k → nextColumns (p k) (P k) i = g k i) ∧
+    (∀ i, i < X k → nextColumns (g k) (P k) i = R k i) ∧
+    (∀ i, i < X k → nextColumns (R k) (X k) i = S k i)) ∧
+  (SourceGuard (g k) (P k)) ∧
+  (ThreeNongrowingHistory (W k) (rho k) (u k) (v k) (q k) ∧
+    SameGrowingCoupledContext (W k) (P k) (q k) (h k) (p k) (g k)) ∧
+  (∀ i, i < X k → S k i ≤ 9) ∧
+  (Growing1018Ports (L k) (oldest k) ∧
+    Forced11922Ports (W k) (rho k) ∧
+    ThreeZeroNinePorts (u k) (W k) (W k) ∧
+    SixZeroEighteenPorts (v k) (W k) (W k)) ∧
+  ((q k 0 = 12 ∧ q k 1 = 1 ∧ q k 2 = 17 ∧ q k 3 = 1 ∧ q k 4 = 17) ∧
+    (∀ i, 3 ≤ i → i < 5 →
+      GrowingCoupledNineAt (W k) (P k) (q k) (h k) (p k) (g k) i) ∧
+    GrowingCoupledLowExit (W k) (P k) (q k) (h k) (p k) (g k) 5 ∧
+    FirstGReturn (P k) (g k) 5 6 ∧
+    g k 6 = 18 ∧ g k 7 = 9 ∧ g k 8 = 9 ∧ g k 9 = 11) ∧
+  (L k = 2 * (132 * k + 130) + 1 ∧
+    W k = 2 * (132 * k + 130) + 2 ∧
+    P k = 2 * (132 * k + 130) + 3 ∧
+    X k = 2 * (132 * k + 130) + 4 ∧
+    oldest k (132 * k + 130) = (if k % 2 = 0 then 18 else 0) ∧
+    (rho k (132 * k + 130) = (if k % 2 = 0 then 14 else 0) ∧ rho k (132 * k + 130 + 1) = (if k % 2 = 0 then 14 else 0)) ∧
+    (u k (132 * k + 130) = (if k % 2 = 0 then 9 else 0) ∧ u k (132 * k + 130 + 1) = (if k % 2 = 0 then 9 else 0)) ∧
+    (v k (132 * k + 130) = 0 ∧ v k (132 * k + 130 + 1) = 0) ∧
+    (q k (132 * k + 130) = (if k % 2 = 0 then 1 else 0) ∧ q k (132 * k + 130 + 1) = (if k % 2 = 0 then 1 else 0)) ∧
+    h k (132 * k + 130 + 1) = (if k % 2 = 0 then 2 else 0) ∧
+    p k (132 * k + 130 + 1) = (if k % 2 = 0 then 4 else 0) ∧
+    g k (132 * k + 130 + 1) = (if k % 2 = 0 then 10 else 0) ∧
+    (R k (132 * k + 130 + 1) = (if k % 2 = 0 then 1 else 4) ∧ R k (132 * k + 130 + 2) = (if k % 2 = 0 then 1 else 4)) ∧
+    (S k (132 * k + 130 + 1) = (if k % 2 = 0 then 2 else 8) ∧ S k (132 * k + 130 + 2) = (if k % 2 = 0 then 2 else 8))) ∧
+  (value (oldest k) (L k) % 11 = 0) ∧
+  (100 ≤ 2 * L k - 2 ∧
+    (∀ s, s ≤ 9 →
+      (2 * L k - 2) + s + 11 ≤ 4 * stageWidth k s ∧
+      2 * stageWidth k s ≤ (2 * L k - 2) + s + 7)) ∧
+  (∃ n, 0 < n ∧ n % 11 = 0 ∧
+      (∀ s, s ≤ 9 → ∃ d, Canonical (orbit n s) d (stageWidth k s) ∧
+        ∀ i, i < stageWidth k s →
+          columnSum d (stageWidth k s) i = stageWord k s i) ∧
+      (∀ s, s < 10 → ¬ Palindrome (orbit n s)) ∧
+      Palindrome (orbit n 10))
+
+theorem complete_residue_tiled_history (k : Nat) : CompleteResidueTiledHistory k := by
+  exact ⟨family_width k,
+    family_admissible k,
+    family_terminal k,
+    family_maps k,
+    family_source_guard k,
+    family_context k,
+    family_final_low k,
+    family_ancestral_ports k,
+    family_entry_and_return k,
+    family_true_centers k,
+    family_coefficient_residue k,
+    family_width_compatible_clock k,
+    family_first_palindrome k⟩
+
+#print axioms tiled
+#print axioms tiledWidth
+#print axioms extraBlocks
+#print axioms carry_tiled
+#print axioms output_tiled
+#print axioms baseA
+#print axioms baserho
+#print axioms baseu
+#print axioms basev
+#print axioms baseq
+#print axioms baseh
+#print axioms basep
+#print axioms baseg
+#print axioms baseR
+#print axioms baseS
+#print axioms oldest
+#print axioms rho
+#print axioms u
+#print axioms v
+#print axioms q
+#print axioms h
+#print axioms p
+#print axioms g
+#print axioms R
+#print axioms S
+#print axioms L
+#print axioms W
+#print axioms P
+#print axioms X
+#print axioms family_width
+#print axioms family_admissible
+#print axioms family_terminal
+#print axioms family_maps
+#print axioms family_final_low
+#print axioms family_source_guard
+#print axioms family_context
+#print axioms family_coefficient_residue
+#print axioms family_oldest_seed
+#print axioms stageWord
+#print axioms stageWidth
+#print axioms family_step
+#print axioms family_decimal_history
+#print axioms family_carry_formulas
+#print axioms family_ancestral_ports
+#print axioms family_entry_and_return
+#print axioms family_true_centers
+#print axioms family_first_palindrome
+#print axioms family_width_compatible_clock
+#print axioms CompleteResidueTiledHistory
+#print axioms complete_residue_tiled_history
+end Direct196Nongrowth.TwoEntryElevenBlockPhysicalFamily
