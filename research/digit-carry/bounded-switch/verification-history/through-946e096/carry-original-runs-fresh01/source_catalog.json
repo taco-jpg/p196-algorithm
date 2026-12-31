@@ -1,0 +1,778 @@
+{
+  "schema": "FFBA_CARRY_ORIGINAL_RUNS_FRESH_SOURCE_CATALOG_V1",
+  "status": "SOURCE_IDENTITIES_AND_PEERS_BOUND_INACTIVE_CONTROL_REVIEW_REQUIRED",
+  "sources": [
+    {
+      "module": "P196.CarrySwitchPhysicalSeeds",
+      "relative_source": "P196/CarrySwitchPhysicalSeeds.lean",
+      "full_topological_sequence": 1,
+      "original_catalog_sequence": null,
+      "source_identity": {
+        "bytes": 13655,
+        "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444",
+        "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528"
+      },
+      "full_source_utf8": "import P196.Foundations.LychrelDigitSums\nimport P196.CarrySwitchSeedBound\n\nnamespace N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation.CarrySwitchPrefixSum\nopen N152CarrySeparation.CarrySwitchSeedBound\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- The literal first n coefficients of the original full row. -/\ndef coefficientWord (q : Nat → Nat) (n : Nat) : List Nat :=\n  List.ofFn (fun i : Fin n => q i.val)\n\ndef halfWord (q : Nat → Nat) (L : Nat) : List Nat :=\n  coefficientWord q (L / 2)\n\n/-- The actual center is retained, including the odd-width coefficient. -/\ndef centerWord (q : Nat → Nat) (L : Nat) : List Nat :=\n  if L % 2 = 0 then [] else [q (L / 2)]\n\nprivate theorem coefficientWord_take (q : Nat → Nat) (L n : Nat)\n    (hn : n ≤ L) :\n    (coefficientWord q L).take n = coefficientWord q n := by\n  apply List.ext_getElem\n    (by simp only [List.length_take, coefficientWord, List.length_ofFn,\n      Nat.min_eq_left hn])\n  intro i hi hj\n  simp only [List.getElem_take, coefficientWord, List.getElem_ofFn]\n\nprivate theorem coefficientWord_succ (q : Nat → Nat) (n : Nat) :\n    coefficientWord q (n + 1) = coefficientWord q n ++ [q n] := by\n  let W := coefficientWord q (n + 1)\n  have hn : n < W.length := by\n    simp only [W, coefficientWord, List.length_ofFn]\n    omega\n  have hTake : W.take (n + 1) = W :=\n    List.take_of_length_le\n      (by simpa only [W, coefficientWord, List.length_ofFn] using\n        (Nat.le_refl (n + 1)))\n  have hPrefix : W.take n = coefficientWord q n :=\n    coefficientWord_take q (n + 1) n (by omega)\n  calc\n    coefficientWord q (n + 1) = W.take (n + 1) := hTake.symm\n    _ = W.take n ++ [W[n]] := List.take_succ_eq_append_getElem hn\n    _ = coefficientWord q n ++ [q n] := by\n      rw [hPrefix]\n      simp only [W, coefficientWord, List.getElem_ofFn]\n\n/-- The missing cross-namespace identification, with no coefficient bound\nand no altered incoming carry on an interior interval. -/\ntheorem exitCarry_coefficientWord (q : Nat → Nat) (n : Nat) :\n    exitCarry (coefficientWord q n) 0 = DecimalDigits.carry q n := by\n  induction n with\n  | zero =>\n      simp only [coefficientWord, List.ofFn_zero, exitCarry, DecimalDigits.carry]\n  | succ n ih =>\n      rw [coefficientWord_succ, exit_append]\n      change (q n + exitCarry (coefficientWord q n) 0) / 10 =\n        (q n + DecimalDigits.carry q n) / 10\n      rw [ih]\n\nprivate theorem coefficientWord_reverse (q : Nat → Nat) (L : Nat)\n    (hSym : ∀ i, i < L → q i = q (L - 1 - i)) :\n    (coefficientWord q L).reverse = coefficientWord q L := by\n  apply List.ext_getElem\n    (by simp only [List.length_reverse])\n  intro i hi hj\n  have hiL : i < L := by\n    simpa only [coefficientWord, List.length_ofFn] using hj\n  rw [List.getElem_reverse]\n  simpa only [coefficientWord, List.length_ofFn, List.getElem_ofFn] using\n    (hSym i hiL).symm\n\nprivate theorem half_center_prefix (q : Nat → Nat) (L : Nat) :\n    halfWord q L ++ centerWord q L = coefficientWord q (L - L / 2) := by\n  by_cases hEven : L % 2 = 0\n  · have hIndex : L - L / 2 = L / 2 := by omega\n    simp only [halfWord, centerWord, if_pos hEven, List.append_nil, hIndex]\n  · have hIndex : L - L / 2 = L / 2 + 1 := by omega\n    simpa only [halfWord, centerWord, if_neg hEven, hIndex] using\n      (coefficientWord_succ q (L / 2)).symm\n\n/-- Prefix identifications are restricted to the physical half-row.\nNo equality of irrelevant infinite carry tracks is asserted. -/\nstructure PhysicalCarryData (q : Nat → Nat) (L : Nat) : Prop where\n  half_length : (halfWord q L).length = L / 2\n  center_length : (centerWord q L).length = L % 2\n  whole_word : coefficientWord q L =\n    (halfWord q L ++ centerWord q L) ++ (halfWord q L).reverse\n  center_inlet : exitCarry (halfWord q L ++ centerWord q L) 0 =\n    DecimalDigits.carry q (L - L / 2)\n  low_prefix : ∀ i, i ≤ L / 2 →\n    exitCarry ((halfWord q L).take i) 0 = DecimalDigits.carry q i\n  high_prefix : ∀ i, i ≤ L / 2 →\n    exitCarry ((halfWord q L).reverse.take (L / 2 - i))\n      (exitCarry (halfWord q L ++ centerWord q L) 0) =\n      DecimalDigits.carry q (L - i)\n  whole_exit : exitCarry (coefficientWord q L) 0 = DecimalDigits.carry q L\n\ntheorem physical_carry_tracks (q : Nat → Nat) (L : Nat)\n    (hSym : ∀ i, i < L → q i = q (L - 1 - i)) :\n    PhysicalCarryData q L := by\n  let m := L / 2\n  let W := coefficientWord q L\n  let A := halfWord q L\n  let C := centerWord q L\n  have hm : m ≤ L := by dsimp [m]; omega\n  have hWLength : W.length = L := by\n    simp only [W, coefficientWord, List.length_ofFn]\n  have hALength : A.length = m := by\n    simp only [A, halfWord, coefficientWord, List.length_ofFn, m]\n  have hCLength : C.length = L % 2 := by\n    by_cases hEven : L % 2 = 0\n    · simpa only [C, centerWord, if_pos hEven, List.length_nil] using hEven.symm\n    · have hRem : L % 2 = 1 := by omega\n      simpa only [C, centerWord, if_neg hEven, List.length_cons,\n        List.length_nil] using hRem.symm\n  have hAPrefix : A = W.take m := by\n    change coefficientWord q m = (coefficientWord q L).take m\n    exact (coefficientWord_take q L m hm).symm\n  have hWReverse : W.reverse = W := coefficientWord_reverse q L hSym\n  have hAReverse : A.reverse = W.drop (L - m) := by\n    rw [hAPrefix, List.reverse_take, hWReverse, hWLength]\n  have hAC : A ++ C = coefficientWord q (L - m) :=\n    half_center_prefix q L\n  have hCenter : exitCarry (A ++ C) 0 = DecimalDigits.carry q (L - m) := by\n    rw [hAC]\n    exact exitCarry_coefficientWord q (L - m)\n  have hBase : exitCarry (W.take (L - m)) 0 = exitCarry (A ++ C) 0 := by\n    change exitCarry ((coefficientWord q L).take (L - m)) 0 =\n      exitCarry (A ++ C) 0\n    rw [coefficientWord_take q L (L - m) (by omega), hAC]\n  have hWhole : W = (A ++ C) ++ A.reverse := by\n    calc\n      W = W.take (L - m) ++ W.drop (L - m) :=\n        (List.take_append_drop (L - m) W).symm\n      _ = (A ++ C) ++ A.reverse := by\n        rw [← hAReverse]\n        change (coefficientWord q L).take (L - m) ++ A.reverse =\n          (A ++ C) ++ A.reverse\n        rw [coefficientWord_take q L (L - m) (by omega), hAC]\n  have hLow : ∀ i, i ≤ m →\n      exitCarry (A.take i) 0 = DecimalDigits.carry q i := by\n    intro i hi\n    change exitCarry ((coefficientWord q m).take i) 0 =\n      DecimalDigits.carry q i\n    rw [coefficientWord_take q m i hi]\n    exact exitCarry_coefficientWord q i\n  have hHigh : ∀ i, i ≤ m →\n      exitCarry (A.reverse.take (m - i)) (exitCarry (A ++ C) 0) =\n        DecimalDigits.carry q (L - i) := by\n    intro i hi\n    have hIndex : (L - m) + (m - i) = L - i := by omega\n    have hCut : W.take (L - i) =\n        W.take (L - m) ++ (W.drop (L - m)).take (m - i) := by\n      simpa only [hIndex] using\n        (List.take_add (l := W) (i := L - m) (j := m - i))\n    calc\n      exitCarry (A.reverse.take (m - i)) (exitCarry (A ++ C) 0) =\n          exitCarry ((W.drop (L - m)).take (m - i))\n            (exitCarry (W.take (L - m)) 0) := by\n        rw [hAReverse, hBase]\n      _ = exitCarry (W.take (L - i)) 0 := by\n        rw [hCut, exit_append]\n      _ = DecimalDigits.carry q (L - i) := by\n        change exitCarry ((coefficientWord q L).take (L - i)) 0 =\n          DecimalDigits.carry q (L - i)\n        rw [coefficientWord_take q L (L - i) (by omega)]\n        exact exitCarry_coefficientWord q (L - i)\n  exact\n    { half_length := hALength\n      center_length := hCLength\n      whole_word := hWhole\n      center_inlet := hCenter\n      low_prefix := hLow\n      high_prefix := hHigh\n      whole_exit := exitCarry_coefficientWord q L }\n\nprivate theorem support_congr_upto (m : Nat) (f g : Nat → Nat)\n    (h : ∀ i, i ≤ m → f i = g i) :\n    transitionSupport m f = transitionSupport m g := by\n  unfold transitionSupport\n  apply List.filter_congr\n  intro j hj\n  have hjm : j < m := List.mem_range.mp hj\n  rw [h j (by omega), h (j + 1) (by omega)]\n\ndef physicalSeeds (q : Nat → Nat) (L : Nat) (growth : Bool) : List Nat :=\n  differenceSeeds\n    (transitionSupport (L / 2) (DecimalDigits.carry q))\n    (transitionSupport (L / 2) (fun i => DecimalDigits.carry q (L - i)))\n    (L / 2) growth\n\nstructure PhysicalSeedData (q : Nat → Nat) (L B : Nat)\n    (growth : Bool) : Prop where\n  physical : PhysicalCarryData q L\n  half_bounded : ∀ a ∈ halfWord q L, a ≤ 18\n  center_bounded : ∀ a ∈ centerWord q L, a ≤ 18\n  low_count :\n    (transitionSupport (L / 2) (DecimalDigits.carry q)).length =\n      carrySwitches (halfWord q L) 0\n  high_count :\n    (transitionSupport (L / 2) (fun i => DecimalDigits.carry q (L - i))).length =\n      carrySwitches (halfWord q L).reverse\n        (exitCarry (halfWord q L ++ centerWord q L) 0)\n  low_budget : (transitionSupport (L / 2) (DecimalDigits.carry q)).length ≤ B\n  high_budget :\n    (transitionSupport (L / 2) (fun i => DecimalDigits.carry q (L - i))).length ≤ B + 1\n  seed_budget : (physicalSeeds q L growth).length ≤ 6 * B + 5\n  switch_cover : ∀ j, j < L / 2 →\n    (DecimalDigits.carry q j ≠ DecimalDigits.carry q (j + 1) ∨\n      DecimalDigits.carry q (L - j) ≠ DecimalDigits.carry q (L - (j + 1))) →\n    j ∈ physicalSeeds q L growth ∧ j + 1 ∈ physicalSeeds q L growth ∧\n      j + 2 ∈ physicalSeeds q L growth\n  growth_births : growth = true →\n    1 ∈ physicalSeeds q L growth ∧ L / 2 ∈ physicalSeeds q L growth\n\n/-- The only switch-budget hypothesis concerns the actual low carry.\nThe reflected budget follows through the true center inlet. -/\ntheorem physical_symmetric_seed_bound (q : Nat → Nat) (L B : Nat)\n    (growth : Bool)\n    (hBound : ∀ i, i < L → q i ≤ 18)\n    (hSym : ∀ i, i < L → q i = q (L - 1 - i))\n    (hLow : (transitionSupport (L / 2) (DecimalDigits.carry q)).length ≤ B) :\n    PhysicalSeedData q L B growth := by\n  let m := L / 2\n  let A := halfWord q L\n  let C := centerWord q L\n  let h := exitCarry (A ++ C) 0\n  have hm : m ≤ L := by dsimp [m]; omega\n  have hPhysical := physical_carry_tracks q L hSym\n  have hALength : A.length = m := hPhysical.half_length\n  have hA : ∀ a ∈ A, a ≤ 18 := by\n    intro a ha\n    change a ∈ List.ofFn (fun i : Fin m => q i.val) at ha\n    obtain ⟨i, hi⟩ := List.mem_ofFn.mp ha\n    rw [← hi]\n    exact hBound i.val (Nat.lt_of_lt_of_le i.isLt hm)\n  have hC : ∀ a ∈ C, a ≤ 18 := by\n    intro a ha\n    by_cases hEven : L % 2 = 0\n    · have hFalse : a ∈ ([] : List Nat) := by\n        simpa only [C, centerWord, if_pos hEven] using ha\n      cases hFalse\n    · have hEq : a = q m := List.mem_singleton.mp\n        (by simpa only [C, centerWord, if_neg hEven] using ha)\n      rw [hEq]\n      exact hBound m (by dsimp [m]; omega)\n  have hLowSupport :\n      transitionSupport m (fun i => exitCarry (A.take i) 0) =\n        transitionSupport m (DecimalDigits.carry q) :=\n    support_congr_upto m _ _ hPhysical.low_prefix\n  have hHighSupport :\n      transitionSupport m (fun i => exitCarry (A.reverse.take (m - i)) h) =\n        transitionSupport m (fun i => DecimalDigits.carry q (L - i)) :=\n    support_congr_upto m _ _ hPhysical.high_prefix\n  have hListLowCount :\n      (transitionSupport m (fun i => exitCarry (A.take i) 0)).length =\n        carrySwitches A 0 := by\n    rw [transitionSupport_length_eq_sum]\n    simpa only [hALength] using (carrySwitches_eq_prefix_sum A 0).symm\n  have hListLow : carrySwitches A 0 ≤ B := by\n    rw [← hListLowCount, hLowSupport]\n    exact hLow\n  obtain ⟨_, hLowCount, hHighCount, _, hHighBudget, hSeedBudget, _, _⟩ :=\n    symmetric_word_difference_seed_bound A C B growth hA hC hListLow\n  change (transitionSupport A.length (fun j => exitCarry (A.take j) 0)).length =\n    carrySwitches A 0 at hLowCount\n  rw [hALength, hLowSupport] at hLowCount\n  change (transitionSupport A.length\n    (fun j => exitCarry (A.reverse.take (A.length - j)) h)).length =\n      carrySwitches A.reverse h at hHighCount\n  rw [hALength, hHighSupport] at hHighCount\n  change (transitionSupport A.length\n    (fun j => exitCarry (A.reverse.take (A.length - j)) h)).length ≤ B + 1\n      at hHighBudget\n  rw [hALength, hHighSupport] at hHighBudget\n  change (differenceSeeds\n    (transitionSupport A.length (fun j => exitCarry (A.take j) 0))\n    (transitionSupport A.length\n      (fun j => exitCarry (A.reverse.take (A.length - j)) h))\n    A.length growth).length ≤ 6 * B + 5 at hSeedBudget\n  rw [hALength, hLowSupport, hHighSupport] at hSeedBudget\n  have hCover := differenceSeeds_cover m (DecimalDigits.carry q)\n    (fun i => DecimalDigits.carry q (L - i)) growth\n  exact\n    { physical := hPhysical\n      half_bounded := hA\n      center_bounded := hC\n      low_count := hLowCount\n      high_count := hHighCount\n      low_budget := hLow\n      high_budget := hHighBudget\n      seed_budget := hSeedBudget\n      switch_cover := hCover.1\n      growth_births := hCover.2 }\n\n/-- Original admissibility supplies the coefficient bounds and symmetry.\nThe remaining premise is exactly the indexed low-switch sum at this row. -/\ntheorem physical_admissible_seed_bound (q : Nat → Nat) (L B : Nat)\n    (growth : Bool) (h : FoldedDecimal.Admissible L q)\n    (hLow : ((List.range (L / 2)).map (fun j =>\n      changeBit (DecimalDigits.carry q j)\n        (DecimalDigits.carry q (j + 1)))).sum ≤ B) :\n    PhysicalSeedData q L B growth := by\n  apply physical_symmetric_seed_bound q L B growth h.2.2.1 h.2.2.2.1\n  rw [transitionSupport_length_eq_sum]\n  exact hLow\n\n#print axioms exitCarry_coefficientWord\n#print axioms physical_carry_tracks\n#print axioms physical_symmetric_seed_bound\n#print axioms physical_admissible_seed_bound\nend N152CarrySeparation.CarrySwitchPhysicalSeeds\n",
+      "imports": [
+        "P196.Foundations.LychrelDigitSums",
+        "P196.CarrySwitchSeedBound"
+      ],
+      "literal_audit_directives": [
+        "#print axioms exitCarry_coefficientWord",
+        "#print axioms physical_carry_tracks",
+        "#print axioms physical_symmetric_seed_bound",
+        "#print axioms physical_admissible_seed_bound"
+      ],
+      "exact_ordered_audit_names": [
+        "N152CarrySeparation.CarrySwitchPhysicalSeeds.exitCarry_coefficientWord",
+        "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_carry_tracks",
+        "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_symmetric_seed_bound",
+        "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_admissible_seed_bound"
+      ],
+      "expected_audit_count": 4,
+      "audit_bindings": [
+        {
+          "line": 312,
+          "literal_token": "exitCarry_coefficientWord",
+          "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.exitCarry_coefficientWord",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.exitCarry_coefficientWord",
+          "namespace": "N152CarrySeparation.CarrySwitchPhysicalSeeds",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.exitCarry_coefficientWord"
+          }
+        },
+        {
+          "line": 313,
+          "literal_token": "physical_carry_tracks",
+          "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_carry_tracks",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_carry_tracks",
+          "namespace": "N152CarrySeparation.CarrySwitchPhysicalSeeds",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_carry_tracks"
+          }
+        },
+        {
+          "line": 314,
+          "literal_token": "physical_symmetric_seed_bound",
+          "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_symmetric_seed_bound",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_symmetric_seed_bound",
+          "namespace": "N152CarrySeparation.CarrySwitchPhysicalSeeds",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_symmetric_seed_bound"
+          }
+        },
+        {
+          "line": 315,
+          "literal_token": "physical_admissible_seed_bound",
+          "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_admissible_seed_bound",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_admissible_seed_bound",
+          "namespace": "N152CarrySeparation.CarrySwitchPhysicalSeeds",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_admissible_seed_bound"
+          }
+        }
+      ],
+      "imported_audit_source_utf8": "import P196.CarrySwitchPhysicalSeeds\n\n#print axioms N152CarrySeparation.CarrySwitchPhysicalSeeds.exitCarry_coefficientWord\n\n#print axioms N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_carry_tracks\n\n#print axioms N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_symmetric_seed_bound\n\n#print axioms N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_admissible_seed_bound\n",
+      "imported_audit_source_identity": {
+        "bytes": 386,
+        "sha256": "7e29a8c0ca5ca1a7d5db6fe18e903b0e4c2a48f953704b3a661b13a7b2b0758e",
+        "git_blob": "087e62ca480ed87f74c73e015cd319794729833f"
+      },
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "source_peer_status": "CLOSED_SOURCE_API_ONLY",
+      "source_selection": "FRESH_PROOF_ONLY_REPAIR_OF_MEASURED_CENTER_LENGTH_FAILURE",
+      "source_author": {
+        "bytes": 66179,
+        "sha256": "1fe91f912bf62167727873dcc3cdaf914908ce251afc17337a048fc82ec2ebd4",
+        "git_blob": "2d002e68736a99a7e50294f44d2725b04c06de90"
+      },
+      "source_full_api": {
+        "bytes": 1445504,
+        "sha256": "493fd9ee5e29dd2743d04273524039f0eacd9be0bfe96a2ba1fdd01518a97fea",
+        "git_blob": "8d2c88d20a38bed558fdbf98ff74b488d88f741a"
+      },
+      "source_peer": {
+        "bytes": 31478,
+        "sha256": "d7a380e7edfa4fc6bb8d353fe9cc059ab08b2fd30e831d7bf958fd811fccfbb1",
+        "git_blob": "a2a5c0f2576157cabd6cf89505046a223a131e53"
+      },
+      "source_independent_full_api": {
+        "bytes": 1519737,
+        "sha256": "50cd0a3aebfa662bd2336db8bf4ba68175ad4acee6279748c0a4289fc0bc95ba",
+        "git_blob": "c4e3bf21aba0089f440771f2da009402e02b415a"
+      },
+      "source_qualification": "Exact original-state bridge with unchanged literal guards; source/API peer credit only until native checks.",
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "exact_ordered_imported_audit_names": [
+        "N152CarrySeparation.CarrySwitchPhysicalSeeds.exitCarry_coefficientWord",
+        "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_carry_tracks",
+        "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_symmetric_seed_bound",
+        "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_admissible_seed_bound"
+      ],
+      "expected_imported_audit_count": 4,
+      "source_peer_full_api": {
+        "bytes": 1519737,
+        "sha256": "50cd0a3aebfa662bd2336db8bf4ba68175ad4acee6279748c0a4289fc0bc95ba",
+        "git_blob": "c4e3bf21aba0089f440771f2da009402e02b415a"
+      },
+      "predecessor": {
+        "source": {
+          "bytes": 13633,
+          "git_blob": "6c5a294e16118bf0e5f8ec0df299071f2ffa3c12",
+          "sha256": "0faa938d201da9e30f9c065ecc5cc944719d883c2ef4618fd533940ee0f9fde8"
+        },
+        "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+        "receipt": {
+          "bytes": 15111,
+          "sha256": "d08bc2b2cad0ad6c46d3704e4160dce8eec7ac38a9d98618bb36e0a9757c980d",
+          "git_blob": "3a275d52a93ca43ec0bc5d56caecea3f7da911ca"
+        },
+        "stdout": {
+          "bytes": 1353,
+          "sha256": "436e8d72006efe0cb8d2c5074df013dab1871e516c38aeb996985fe08e08e7bd",
+          "git_blob": "788714aebaf93b17caf8c236ccb6d0a28722620c"
+        },
+        "original_run_id": 52947645775,
+        "entries": 1,
+        "reentry": false,
+        "historical_independent_full_api": {
+          "bytes": 1346207,
+          "git_blob": "76599db7ece0a78c140e5e220f094544e20da709",
+          "sha256": "e6ea837ae4c133e9841ec062c113570dc96f33230f31d9ea9118c90cd5ca7db8"
+        }
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalBoundary",
+      "relative_source": "P196/CarrySwitchOriginalBoundary.lean",
+      "full_topological_sequence": 2,
+      "original_catalog_sequence": null,
+      "source_identity": {
+        "bytes": 4362,
+        "sha256": "90679ae243c4abc8ab4a76bb9455759b3845db713a40fd074b2816b262903de2",
+        "git_blob": "78aeb2b016a9a5a2043bfc709f8bbe4ab176ee4f"
+      },
+      "full_source_utf8": "import P196.CarrySwitchPhysicalEvolution\nimport P196.CarrySwitchPhysicalSeeds\nimport P196.CarrySwitchFiniteBoundary\nimport P196.CarrySwitchPhysicalWindows\n\nnamespace N152CarrySeparation.CarrySwitchOriginalBoundary\nopen DecimalDigits FoldedDecimal\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchPhysicalWindows\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchFiniteBoundary\nopen N152CarrySeparation.CarrySwitchForwardCones\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- A literal low-carry switch bound on the twelve original input rows\nbounds the internal coefficient boundaries of the original output row.\nAll reflected carries, row equations, width changes, and modulus saturation\nare supplied by the unchanged admissible recurrence. -/\ntheorem original_twelve_step_boundary_count (q : Nat → Nat) (L B : Nat)\n    (ha : Admissible L q)\n    (hLow : ∀ t, t < 12 →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    (transitionSupport (halfWidth q L 12 - 1) (rows q L 12)).length ≤\n      78 * (6 * B + 5) ∧\n    (∀ i, 1 ≤ i → i < halfWidth q L 12 →\n      i ∉ cone\n        (concreteSeeds (low q L) (high q L) (halfWidth q L) (isF q L)) 12 →\n      rows q L 12 i = rows q L 12 (i - 1)) := by\n  have hMod := original_modulus_relations q L ha\n  have hHigh : ∀ t, t < 12 →\n      (transitionSupport (halfWidth q L t) (high q L t)).length ≤ B + 1 := by\n    intro t ht\n    have had := (original_row_bounds q L ha t).1\n    have hData := physical_symmetric_seed_bound\n      (rows q L t) (fullWidth q L t) B (!(isF q L t))\n      had.2.2.1 had.2.2.2.1 (hLow t ht)\n    exact hData.high_budget\n  exact twelve_step_boundary_count\n    (rows q L) (low q L) (high q L) (halfWidth q L) (isF q L) (modulus q L) B\n    (fun t _ => original_row_step q L t ha)\n    hMod.1 (fun t _ hF => hMod.2.1 t hF)\n    (fun t _ hG => hMod.2.2.1 t hG)\n    hLow hHigh (original_row_bounds q L ha 12).2.1 hMod.2.2.2.2\n\n/-- The same original-row conclusion from the indexed low-switch sum.\nNo bound on the reflected track is an additional hypothesis. -/\ntheorem original_twelve_step_boundary_count_of_indexed_sum\n    (q : Nat → Nat) (L B : Nat) (ha : Admissible L q)\n    (hLow : ∀ t, t < 12 →\n      ((List.range (halfWidth q L t)).map (fun j =>\n        CarrySwitchBalance.changeBit (low q L t j)\n          (low q L t (j + 1)))).sum ≤ B) :\n    (transitionSupport (halfWidth q L 12 - 1) (rows q L 12)).length ≤\n      78 * (6 * B + 5) := by\n  apply (original_twelve_step_boundary_count q L B ha ?_).1\n  intro t ht\n  rw [transitionSupport_length_eq_sum]\n  exact hLow t ht\n\n\n/-- A literal eventual low-switch budget yields an eventual boundary bound\nafter exactly twelve additional original steps. Natural subtraction is\nguarded before the fresh window modulus is introduced. -/\ntheorem eventual_original_boundary_count\n    (q : Nat → Nat) (L B threshold : Nat) (ha : Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∀ n, threshold + 12 ≤ n →\n      (transitionSupport (halfWidth q L n - 1) (rows q L n)).length ≤\n        78 * (6 * B + 5) := by\n  intro n hn\n  obtain ⟨hStart, hEnd⟩ :=\n    guarded_window_end q L threshold n 12 hn\n  let Q := rows q L (n - 12)\n  let W := fullWidth q L (n - 12)\n  have had : Admissible W Q := (original_row_bounds q L ha (n - 12)).1\n  have hWindow := eventual_state_window q L threshold (n - 12)\n    (fun width row =>\n      (transitionSupport (width / 2) (DecimalDigits.carry row)).length ≤ B)\n    (fun t ht => hLow t ht) hStart\n  have hLocal := (original_twelve_step_boundary_count Q W B had\n    (fun t _ => hWindow t)).1\n  have hCount := congrArg\n    (fun state : Nat × (Nat → Nat) =>\n      (transitionSupport (state.1 / 2 - 1) state.2).length) hEnd\n  change (transitionSupport\n    ((OverflowCarryNormalization.iterPairs q L n).1 / 2 - 1)\n    (OverflowCarryNormalization.iterPairs q L n).2).length ≤\n      78 * (6 * B + 5)\n  rw [← hCount]\n  exact hLocal\n\n#print axioms original_twelve_step_boundary_count\n#print axioms original_twelve_step_boundary_count_of_indexed_sum\n#print axioms eventual_original_boundary_count\nend N152CarrySeparation.CarrySwitchOriginalBoundary\n",
+      "imports": [
+        "P196.CarrySwitchPhysicalEvolution",
+        "P196.CarrySwitchPhysicalSeeds",
+        "P196.CarrySwitchFiniteBoundary",
+        "P196.CarrySwitchPhysicalWindows"
+      ],
+      "literal_audit_directives": [
+        "#print axioms original_twelve_step_boundary_count",
+        "#print axioms original_twelve_step_boundary_count_of_indexed_sum",
+        "#print axioms eventual_original_boundary_count"
+      ],
+      "exact_ordered_audit_names": [
+        "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count",
+        "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count_of_indexed_sum",
+        "N152CarrySeparation.CarrySwitchOriginalBoundary.eventual_original_boundary_count"
+      ],
+      "expected_audit_count": 3,
+      "audit_bindings": [
+        {
+          "line": 95,
+          "literal_token": "original_twelve_step_boundary_count",
+          "qualified_name": "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count",
+          "namespace": "N152CarrySeparation.CarrySwitchOriginalBoundary",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count"
+          }
+        },
+        {
+          "line": 96,
+          "literal_token": "original_twelve_step_boundary_count_of_indexed_sum",
+          "qualified_name": "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count_of_indexed_sum",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count_of_indexed_sum",
+          "namespace": "N152CarrySeparation.CarrySwitchOriginalBoundary",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count_of_indexed_sum"
+          }
+        },
+        {
+          "line": 97,
+          "literal_token": "eventual_original_boundary_count",
+          "qualified_name": "N152CarrySeparation.CarrySwitchOriginalBoundary.eventual_original_boundary_count",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchOriginalBoundary.eventual_original_boundary_count",
+          "namespace": "N152CarrySeparation.CarrySwitchOriginalBoundary",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchOriginalBoundary.eventual_original_boundary_count"
+          }
+        }
+      ],
+      "imported_audit_source_utf8": "import P196.CarrySwitchOriginalBoundary\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count_of_indexed_sum\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalBoundary.eventual_original_boundary_count\n",
+      "imported_audit_source_identity": {
+        "bytes": 349,
+        "sha256": "9c1aa23bb90a293e73229aca9e23374539cab2f61e684094f2b5988ac0dbb891",
+        "git_blob": "1a534497fdd6ccb075a0bb96e07e6b0f70a3a049"
+      },
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "source_peer_status": "CLOSED_SOURCE_API_ONLY",
+      "source_selection": "UNCHANGED_GENUINELY_UNENTERED_ORIGINAL_BOUNDARY",
+      "source_author": {
+        "bytes": 22113,
+        "sha256": "00ce00feb5ccc10066edbfa95d99cbbaa213de582fbfb0ef10f0c540c389c958",
+        "git_blob": "a883a97a7b4254474558555577aa7fa7a972c061"
+      },
+      "source_full_api": {
+        "bytes": 1334268,
+        "sha256": "8ff8fa408025912b7e6da98b0282843c39a04c013074d5be9c033183fc94ed81",
+        "git_blob": "68dc8165684f2f86a2e76f9bbdc7448096bdbd6b"
+      },
+      "source_peer": {
+        "bytes": 12892,
+        "sha256": "cfbb44ead4e391b639c03ce6f5058b78bcdfaa5b464f8f83ac92a46fc76ab3f0",
+        "git_blob": "12352590bf1f52c6a842d03b92da4ac67edb4e4f"
+      },
+      "source_independent_full_api": {
+        "bytes": 1409686,
+        "sha256": "45f20c7b84233eb691d7586d1de5d21120c48be6654fecb52da9050b68d794a2",
+        "git_blob": "e38041b3442067e89d83c190e1c56b3da99ce5fd"
+      },
+      "source_qualification": "Original-state boundary count remains conditional on the theorem's literal switch/seed budget premises; no unconditional P196 or all-width run bound is asserted.",
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "exact_ordered_imported_audit_names": [
+        "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count",
+        "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count_of_indexed_sum",
+        "N152CarrySeparation.CarrySwitchOriginalBoundary.eventual_original_boundary_count"
+      ],
+      "expected_imported_audit_count": 3,
+      "predecessor": {
+        "source": {
+          "bytes": 4362,
+          "sha256": "90679ae243c4abc8ab4a76bb9455759b3845db713a40fd074b2816b262903de2",
+          "git_blob": "78aeb2b016a9a5a2043bfc709f8bbe4ab176ee4f"
+        },
+        "status": "UNENTERED_BLOCKED",
+        "receipt": {
+          "bytes": 631,
+          "sha256": "691ef842d027e90a9b1c168fe6a9f684488bff5afe1ae351a34509968df14aaa",
+          "git_blob": "6b17ea23e2a0b757d16c33077086b3ff2e5a46d2"
+        },
+        "terminal_state": {
+          "bytes": 78569,
+          "sha256": "4d18c4b611516896e7f3c2a9f1f0030d94ed780baf3b5dbb3bdd941cc1e7249c",
+          "git_blob": "25ba7a7865c7c590a0dd3460605f654558b1fbd0"
+        },
+        "original_run_id": 52947645775,
+        "entries": 0,
+        "source_claim_created": false,
+        "blocked_by": [
+          "P196.CarrySwitchPhysicalSeeds"
+        ]
+      }
+    },
+    {
+      "module": "P196.SaturatedProfile.TemplateStep",
+      "relative_source": "P196/SaturatedProfile/TemplateStep.lean",
+      "full_topological_sequence": 3,
+      "original_catalog_sequence": null,
+      "source_identity": {
+        "bytes": 31470,
+        "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed",
+        "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d"
+      },
+      "full_source_utf8": "import Std\n\n/-!\nAgent #109: kernel-checked actual whole-word bridge for the complementary\ntwo-gap template of\n`proofs/contributions/2026-10-15-complementary-bulk-quotient/METHOD_AND_PROOF.md`.\n\nDefinitions `Word`, `zipAdd`, `pair`, `normalize`, `stepWord`, `template`\nare verbatim copies of Agent #8's `PeriodObstructions.lean`; `reverseAux`,\n`reverseFuel`, `reverse10`, `step` are verbatim copies of\n`Lychrel196` in `proofs/research/continuation/LychrelDigitSums.lean`.\n`Compat.lean` proves the copies equal to the originals.\n\nCore Lean 4.19.0 + Std only; see the token scan in `build.sh` and the axiom report of `Audit.lean`.\nNo cycle, safe orbit, Lychrel witness or statement about 196 is claimed.\n-/\n\nnamespace Agent109\n\nabbrev Word := List Nat\n\n/-! ## Verbatim copies of Agent #8 definitions -/\n\ndef zipAdd : Word → Word → Word\n  | x :: xs, y :: ys => (x + y) :: zipAdd xs ys\n  | _, _ => []\n\ndef pair (w : Word) : Word := zipAdd w w.reverse\n\ndef normalize : Word → Nat → Word\n  | [], e => if e = 0 then [] else [e]\n  | x :: xs, e => ((x + e) % 10) :: normalize xs ((x + e) / 10)\n\ndef stepWord (w : Word) : Word := pair (normalize w 0)\n\ndef template (c : Nat) (B A C : Word) (g h : Nat) : Word :=\n  B ++ List.replicate g c ++ A ++ List.replicate h (18 - c) ++ C ++\n    List.replicate h (18 - c) ++ A.reverse ++ List.replicate g c ++ B.reverse\n\n/-! ## Basic `zipAdd` algebra -/\n\ntheorem zipAdd_eq_zipWith (a b : Word) : zipAdd a b = List.zipWith (· + ·) a b := by\n  induction a generalizing b with\n  | nil => cases b <;> rfl\n  | cons x xs ih =>\n    cases b with\n    | nil => rfl\n    | cons y ys => simp [zipAdd, ih]\n\ntheorem zipAdd_append (a a' b b' : Word) (h : a.length = b.length) :\n    zipAdd (a ++ a') (b ++ b') = zipAdd a b ++ zipAdd a' b' := by\n  simp only [zipAdd_eq_zipWith]\n  exact List.zipWith_append h\n\ntheorem zipAdd_length (a b : Word) (h : a.length = b.length) :\n    (zipAdd a b).length = a.length := by\n  simp [zipAdd_eq_zipWith, List.length_zipWith, h]\n\ntheorem zipAdd_comm (a b : Word) : zipAdd a b = zipAdd b a := by\n  induction a generalizing b with\n  | nil => cases b <;> rfl\n  | cons x xs ih =>\n    cases b with\n    | nil => rfl\n    | cons y ys => simp [zipAdd, ih, Nat.add_comm]\n\ntheorem zipAdd_reverse (a b : Word) (h : a.length = b.length) :\n    (zipAdd a b).reverse = zipAdd a.reverse b.reverse := by\n  induction a generalizing b with\n  | nil => cases b <;> rfl\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [zipAdd, List.reverse_cons]\n      rw [ih ys h, zipAdd_append _ _ _ _ (by simp [h])]\n      rfl\n\ntheorem zipAdd_replicate (m p q : Nat) :\n    zipAdd (List.replicate m p) (List.replicate m q) = List.replicate m (p + q) := by\n  induction m with\n  | zero => rfl\n  | succ m ih => simp [List.replicate_succ, zipAdd, ih]\n\n/-! ## Normalization with an explicit final carry -/\n\n/-- Same-length normalized digit block and final carry. -/\ndef norm : Word → Nat → Word × Nat\n  | [], e => ([], e)\n  | x :: xs, e => (((x + e) % 10) :: (norm xs ((x + e) / 10)).1,\n                   (norm xs ((x + e) / 10)).2)\n\ndef carryWord (e : Nat) : Word := if e = 0 then [] else [e]\n\ntheorem normalize_eq_norm (w : Word) (e : Nat) :\n    normalize w e = (norm w e).1 ++ carryWord (norm w e).2 := by\n  induction w generalizing e with\n  | nil => simp [normalize, norm, carryWord]\n  | cons x xs ih => simp [normalize, norm, ih]\n\ntheorem norm_length (w : Word) (e : Nat) : (norm w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [norm, ih]\n\ntheorem norm_append (a b : Word) (e : Nat) :\n    norm (a ++ b) e = ((norm a e).1 ++ (norm b (norm a e).2).1,\n                       (norm b (norm a e).2).2) := by\n  induction a generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [norm, ih]\n\n/-- Coefficients at most 18 with incoming carry at most one. -/\ndef Bounded (w : Word) : Prop := ∀ x ∈ w, x ≤ 18\n\ntheorem norm_carry_le (w : Word) (e : Nat) (hw : Bounded w) (he : e ≤ 1) :\n    (norm w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => simpa [norm] using he\n  | cons x xs ih =>\n    simp only [norm]\n    apply ih\n    · intro y hy; exact hw y (by simp [hy])\n    · have := hw x (by simp); omega\n\ntheorem norm_digit_lt (w : Word) (e : Nat) :\n    ∀ y ∈ (norm w e).1, y < 10 := by\n  induction w generalizing e with\n  | nil => simp [norm]\n  | cons x xs ih =>\n    intro y hy\n    simp only [norm, List.mem_cons] at hy\n    rcases hy with hy | hy\n    · subst hy; exact Nat.mod_lt _ (by decide)\n    · exact ih _ y hy\n\n/-! ## Constant bands -/\n\ndef kOf (x : Nat) : Nat := if 10 ≤ x then 1 else 0\ndef tOf (x : Nat) : Nat := x - 9 * kOf x\n\n/-- A legal band phase. -/\ndef Phase (x : Nat) : Prop := 1 ≤ x ∧ x ≤ 17 ∧ x ≠ 9\n\ntheorem norm_band_tail (x m : Nat) (hx : x ≤ 18) :\n    norm (List.replicate m x) (kOf x) = (List.replicate m (tOf x), kOf x) := by\n  induction m with\n  | zero => rfl\n  | succ m ih =>\n    have h1 : (x + kOf x) % 10 = tOf x := by\n      unfold tOf kOf; split <;> omega\n    have h2 : (x + kOf x) / 10 = kOf x := by\n      unfold kOf; split <;> omega\n    simp only [List.replicate_succ, norm, h1, h2, ih]\n\n/-- First column of a band: digit `x+e-10k_x`, then the uniform tail. -/\ntheorem norm_band (x m e : Nat) (hx : x ≤ 18) (hx9 : x ≠ 9) (he : e ≤ 1) :\n    norm (List.replicate (m + 1) x) e =\n      ((x + e - 10 * kOf x) :: List.replicate m (tOf x), kOf x) := by\n  have h1 : (x + e) % 10 = x + e - 10 * kOf x := by\n    unfold kOf; split <;> omega\n  have h2 : (x + e) / 10 = kOf x := by\n    unfold kOf; split <;> omega\n  simp only [List.replicate_succ, norm, h1, h2, norm_band_tail x m hx]\n\ntheorem complement_k (c : Nat) (hc : Phase c) : kOf c + kOf (18 - c) = 1 := by\n  unfold Phase at hc; unfold kOf; split <;> split <;> omega\n\ntheorem complement_t (c : Nat) (hc : Phase c) : tOf c + tOf (18 - c) = 9 := by\n  unfold Phase at hc; unfold tOf kOf; split <;> split <;> omega\n\ntheorem complement_phase (c : Nat) (hc : Phase c) : Phase (18 - c) := by\n  simp only [Phase] at *; omega\n\ntheorem next_phase (c : Nat) (hc : Phase c) : Phase (tOf c + tOf c) := by\n  simp only [Phase] at *\n  by_cases h : 10 ≤ c <;> simp [tOf, kOf, h] <;> omega\n\ntheorem next_complement (c : Nat) (hc : Phase c) :\n    18 - (tOf c + tOf c) = tOf (18 - c) + tOf (18 - c) := by\n  have := complement_t c hc; omega\n\n/-! ## The whole template: normalization identity (5) -/\n\n/-- Block data (3) of the method note: normalized blocks and their carries. -/\nstructure Data where\n  DB : Word\n  DA : Word\n  DC : Word\n  DRA : Word\n  DRB : Word\n  e0 : Nat\n  e1 : Nat\n  e2 : Nat\n  e3 : Nat\n  γ : Nat\n\ndef data (c : Nat) (B A C : Word) : Data :=\n  { DB := (norm B 0).1, e0 := (norm B 0).2,\n    DA := (norm A (kOf c)).1, e1 := (norm A (kOf c)).2,\n    DC := (norm C (kOf (18 - c))).1, e2 := (norm C (kOf (18 - c))).2,\n    DRA := (norm A.reverse (kOf (18 - c))).1, e3 := (norm A.reverse (kOf (18 - c))).2,\n    DRB := (norm B.reverse (kOf c)).1, γ := (norm B.reverse (kOf c)).2 }\n\n/-- Entrance digits (4). -/\ndef u0 (c : Nat) (B A C : Word) : Nat := c + (data c B A C).e0 - 10 * kOf c\ndef u1 (c : Nat) (B A C : Word) : Nat := (18 - c) + (data c B A C).e1 - 10 * kOf (18 - c)\ndef u2 (c : Nat) (B A C : Word) : Nat := (18 - c) + (data c B A C).e2 - 10 * kOf (18 - c)\ndef u3 (c : Nat) (B A C : Word) : Nat := c + (data c B A C).e3 - 10 * kOf c\n\n/-- The digit word (5), for band lengths `g+1`, `h+1` (without the overflow digit). -/\ndef digitWord (c : Nat) (B A C : Word) (g h : Nat) : Word :=\n  (data c B A C).DB ++ (u0 c B A C :: List.replicate g (tOf c)) ++ (data c B A C).DA ++\n    (u1 c B A C :: List.replicate h (tOf (18 - c))) ++ (data c B A C).DC ++\n    (u2 c B A C :: List.replicate h (tOf (18 - c))) ++ (data c B A C).DRA ++\n    (u3 c B A C :: List.replicate g (tOf c)) ++ (data c B A C).DRB\n\ntheorem bounded_reverse (w : Word) (h : Bounded w) : Bounded w.reverse := by\n  intro x hx; exact h x (List.mem_reverse.mp hx)\n\n/-- Identity (5): the actual carry normalization of the template, for all band\nlengths at least one, with no freely chosen carries. -/\ntheorem norm_template (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) :\n    norm (template c B A C (g + 1) (h + 1)) 0 =\n      (digitWord c B A C g h, (data c B A C).γ) := by\n  have hc' := complement_phase c hc\n  unfold Phase at hc hc'\n  have kc : kOf c ≤ 1 := by unfold kOf; split <;> omega\n  have kd : kOf (18 - c) ≤ 1 := by unfold kOf; split <;> omega\n  have b0 := norm_carry_le B 0 hB (by decide)\n  have b1 := norm_carry_le A (kOf c) hA kc\n  have b2 := norm_carry_le C (kOf (18 - c)) hC kd\n  have b3 := norm_carry_le A.reverse (kOf (18 - c)) (bounded_reverse A hA) kd\n  simp only [template, norm_append,\n    norm_band c g _ (by omega) hc.2.2 b0,\n    norm_band (18 - c) h _ (by omega) hc'.2.2 b1,\n    norm_band (18 - c) h _ (by omega) hc'.2.2 b2,\n    norm_band c g _ (by omega) hc.2.2 b3]\n  simp [digitWord, data, u0, u1, u2, u3]\n\n/-- Identity (5) for Agent #8's `normalize`: digit word plus the overflow digit. -/\ntheorem normalize_template (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) :\n    normalize (template c B A C (g + 1) (h + 1)) 0 =\n      digitWord c B A C g h ++ carryWord (data c B A C).γ := by\n  rw [normalize_eq_norm, norm_template c B A C g h hc hB hA hC]\n\ntheorem gamma_le (c : Nat) (B A C : Word) (hB : Bounded B) :\n    (data c B A C).γ ≤ 1 := by\n  exact norm_carry_le B.reverse (kOf c) (bounded_reverse B hB)\n    (by unfold kOf; split <;> omega)\n\n/-! ## Pairing a symmetric-shaped digit word -/\n\ntheorem pair_split (X1 X2 X3 X4 X5 : Word) (m n p q : Nat)\n    (h15 : X1.length = X5.length) (h24 : X2.length = X4.length) :\n    pair (X1 ++ List.replicate m p ++ X2 ++ List.replicate n q ++ X3 ++\n          List.replicate n q ++ X4 ++ List.replicate m p ++ X5) =\n      zipAdd X1 X5.reverse ++ List.replicate m (p + p) ++ zipAdd X2 X4.reverse ++\n        List.replicate n (q + q) ++ pair X3 ++ List.replicate n (q + q) ++\n        (zipAdd X2 X4.reverse).reverse ++ List.replicate m (p + p) ++\n        (zipAdd X1 X5.reverse).reverse := by\n  unfold pair\n  simp only [List.reverse_append, List.reverse_replicate, List.append_assoc]\n  rw [zipAdd_append _ _ _ _ (by simp [h15]),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp [h24]),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp [h24]),\n      zipAdd_append _ _ _ _ (by simp)]\n  rw [zipAdd_reverse X2 X4.reverse (by simp [h24]),\n      zipAdd_reverse X1 X5.reverse (by simp [h15])]\n  simp only [List.reverse_reverse, zipAdd_replicate]\n  rw [zipAdd_comm X4 X2.reverse, zipAdd_comm X5 X1.reverse]\n\n/-! ## Identity (8): one actual step of the template -/\n\n/-- Returned exterior block `B_r` of (6)/(7). -/\ndef Br (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    zipAdd ((data c B A C).DB ++ [u0 c B A C]) ((data c B A C).DRB.reverse ++ [tOf c])\n  else\n    zipAdd ((data c B A C).DB ++ [u0 c B A C]) ([1] ++ (data c B A C).DRB.reverse)\n\n/-- Returned interface block `A_r` of (6)/(7). -/\ndef Ar (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    zipAdd ([tOf c] ++ (data c B A C).DA ++ [u1 c B A C])\n      ([u3 c B A C] ++ (data c B A C).DRA.reverse ++ [tOf (18 - c)])\n  else\n    zipAdd ((data c B A C).DA ++ [u1 c B A C])\n      ([u3 c B A C] ++ (data c B A C).DRA.reverse)\n\n/-- Returned central block `C_r` of (6)/(7). -/\ndef Cr (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    pair ([tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C])\n  else\n    pair ((data c B A C).DC ++ [u2 c B A C])\n\n/-- **Identity (8).** For every phase `c ∈ {1,…,17}∖{9}`, all blocks with\ncoefficients at most 18 (no symmetry or positivity needed at word level) and all\nband lengths `g+2, h+2 ≥ 2`, one actual step (Agent #8 `stepWord`) of the template\nis again a template with phase `2 t_c`, blocks `B_r,A_r,C_r` and band lengths\n`g+γ, h+γ`, where `γ` is the actual final carry. -/\ntheorem stepWord_template (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) :\n    stepWord (template c B A C (g + 2) (h + 2)) =\n      template (tOf c + tOf c) (Br c B A C) (Ar c B A C) (Cr c B A C)\n        (g + (data c B A C).γ) (h + (data c B A C).γ) := by\n  unfold stepWord\n  rw [normalize_template c B A C (g + 1) (h + 1) hc hB hA hC]\n  have hlB : (data c B A C).DB.length = B.length := norm_length _ _\n  have hlRB : (data c B A C).DRB.length = B.length := by\n    simp [data, norm_length]\n  have hlA : (data c B A C).DA.length = A.length := norm_length _ _\n  have hlRA : (data c B A C).DRA.length = A.length := by\n    simp [data, norm_length]\n  have hnext := next_complement c hc\n  have hγ1 := gamma_le c B A C hB\n  rcases (by omega : (data c B A C).γ = 0 ∨ (data c B A C).γ = 1) with hγ | hγ\n  · -- no overflow\n    have hw : digitWord c B A C (g + 1) (h + 1) ++ carryWord (data c B A C).γ =\n        ((data c B A C).DB ++ [u0 c B A C]) ++ List.replicate g (tOf c) ++\n        ([tOf c] ++ (data c B A C).DA ++ [u1 c B A C]) ++ List.replicate h (tOf (18 - c)) ++\n        ([tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C]) ++\n        List.replicate h (tOf (18 - c)) ++\n        ([tOf (18 - c)] ++ (data c B A C).DRA ++ [u3 c B A C]) ++\n        List.replicate g (tOf c) ++ ([tOf c] ++ (data c B A C).DRB) := by\n      simp only [digitWord, carryWord, hγ, if_true, List.append_nil,\n        List.replicate_succ', List.append_assoc, List.cons_append, List.singleton_append,\n        List.nil_append]\n    rw [hw, pair_split _ _ _ _ _ _ _ _ _ (by simp [hlB, hlRB]) (by simp [hlA, hlRA])]\n    simp only [template, Br, Ar, Cr, hγ, if_true, Nat.add_zero, hnext,\n      List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,\n      List.append_assoc, List.singleton_append, List.cons_append]\n  · -- overflow: the appended leading one shifts the reflected alignment\n    have hw : digitWord c B A C (g + 1) (h + 1) ++ carryWord (data c B A C).γ =\n        ((data c B A C).DB ++ [u0 c B A C]) ++ List.replicate (g + 1) (tOf c) ++\n        ((data c B A C).DA ++ [u1 c B A C]) ++ List.replicate (h + 1) (tOf (18 - c)) ++\n        ((data c B A C).DC ++ [u2 c B A C]) ++\n        List.replicate (h + 1) (tOf (18 - c)) ++\n        ((data c B A C).DRA ++ [u3 c B A C]) ++\n        List.replicate (g + 1) (tOf c) ++ ((data c B A C).DRB ++ [1]) := by\n      simp only [digitWord, carryWord, hγ, List.append_assoc, List.cons_append,\n        List.singleton_append, List.nil_append]\n      simp\n    rw [hw, pair_split _ _ _ _ _ _ _ _ _ (by simp [hlB, hlRB]) (by simp [hlA, hlRA])]\n    simp only [template, Br, Ar, Cr, hγ, hnext, List.reverse_append, List.reverse_cons,\n      List.reverse_nil, List.nil_append, List.append_assoc, List.singleton_append,\n      List.cons_append]\n    simp\n\n/-! ## Ordinary integers: verbatim copies of the accepted `Lychrel196` semantics -/\n\n/-- Decimal reversal, consuming the least significant digit at each step. -/\ndef reverseAux (n acc : Nat) : Nat :=\n  if h : n = 0 then acc\n  else reverseAux (n / 10) (10 * acc + n % 10)\ntermination_by n\ndecreasing_by\n  exact Nat.div_lt_self (Nat.pos_of_ne_zero h) (by decide)\n\n/-- Structurally recursive implementation used by kernel evaluation. -/\ndef reverseFuel : Nat → Nat → Nat → Nat\n  | 0, _, acc => acc\n  | fuel + 1, n, acc =>\n      if n = 0 then acc else reverseFuel fuel (n / 10) (10 * acc + n % 10)\n\ndef reverse10 (n : Nat) : Nat := reverseFuel n n 0\n\ndef Palindrome (n : Nat) : Prop := reverse10 n = n\n\ndef step (n : Nat) : Nat := n + reverse10 n\n\n/-- Verbatim copy of `Agent8.orbit` (word orbit). -/\ndef orbitWord (w : Word) : Nat → Word\n  | 0 => w\n  | n + 1 => stepWord (orbitWord w n)\n\n/-- Verbatim copy of `Lychrel196.orbit` (integer orbit). -/\ndef orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)\n\n/-! ## Decimal digit words (least significant digit first) -/\n\ndef evalL : Word → Nat\n  | [] => 0\n  | x :: xs => x + 10 * evalL xs\n\ndef digitsFuel : Nat → Nat → Word\n  | 0, _ => []\n  | fuel + 1, n => if n = 0 then [] else (n % 10) :: digitsFuel fuel (n / 10)\n\n/-- Canonical decimal digits of `n`, least significant first; `digits 0 = []`. -/\ndef digits (n : Nat) : Word := digitsFuel n n\n\n/-- Mirrored pair word of an ordinary integer: `D + rev D` for its digits `D`. -/\ndef pairWord (n : Nat) : Word := pair (digits n)\n\ntheorem digitsFuel_stable (f f' n : Nat) (hf : n ≤ f) (hf' : n ≤ f') :\n    digitsFuel f n = digitsFuel f' n := by\n  induction f generalizing f' n with\n  | zero =>\n    have : n = 0 := by omega\n    subst this; cases f' <;> simp [digitsFuel]\n  | succ f ih =>\n    cases f' with\n    | zero => have : n = 0 := by omega\n              subst this; simp [digitsFuel]\n    | succ f' =>\n      by_cases hn : n = 0\n      · subst hn; simp [digitsFuel]\n      · simp only [digitsFuel, hn, if_false]\n        have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n        rw [ih f' (n / 10) (by omega) (by omega)]\n\ntheorem digits_zero : digits 0 = [] := by simp [digits, digitsFuel]\n\ntheorem digits_pos (n : Nat) (hn : n ≠ 0) : digits n = (n % 10) :: digits (n / 10) := by\n  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩\n  simp only [digits, digitsFuel, hn, if_false]\n  have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n  rw [digitsFuel_stable m ((m + 1) / 10) ((m + 1) / 10) (by omega) (by omega)]\n\ntheorem evalL_digits (n : Nat) : evalL (digits n) = n := by\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n    by_cases hn : n = 0\n    · subst hn; simp [digits_zero, evalL]\n    · rw [digits_pos n hn, evalL]\n      have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n      rw [ih (n / 10) hd]; omega\n\ntheorem evalL_append (a b : Word) :\n    evalL (a ++ b) = evalL a + 10 ^ a.length * evalL b := by\n  induction a with\n  | nil => simp [evalL]\n  | cons x xs ih =>\n    simp only [List.cons_append, evalL, ih, List.length_cons, Nat.pow_succ]\n    rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm 10 (10 ^ xs.length)]\n    omega\n\ntheorem evalL_zipAdd (a b : Word) (h : a.length = b.length) :\n    evalL (zipAdd a b) = evalL a + evalL b := by\n  induction a generalizing b with\n  | nil => cases b <;> simp_all [zipAdd, evalL]\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [zipAdd, evalL, ih ys h]; omega\n\ntheorem reverseFuel_digits (fuel n acc : Nat) (h : n ≤ fuel) :\n    reverseFuel fuel n acc =\n      acc * 10 ^ (digits n).length + evalL (digits n).reverse := by\n  induction fuel generalizing n acc with\n  | zero =>\n    have : n = 0 := by omega\n    subst this; simp [reverseFuel, digits_zero, evalL]\n  | succ fuel ih =>\n    by_cases hn : n = 0\n    · subst hn; simp [reverseFuel, digits_zero, evalL]\n    · have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n      simp only [reverseFuel, hn, if_false]\n      rw [ih (n / 10) _ (by omega), digits_pos n hn, List.reverse_cons, evalL_append]\n      simp only [List.length_cons, List.length_reverse, evalL, Nat.pow_succ, Nat.mul_zero,\n        Nat.add_zero]\n      generalize 10 ^ List.length (digits (n / 10)) = P\n      have e1 : acc * (P * 10) = 10 * (acc * P) := by\n        rw [Nat.mul_comm P 10, Nat.mul_left_comm]\n      have e2 : n % 10 * P = P * (n % 10) := Nat.mul_comm _ _\n      have e3 : (10 * acc + n % 10) * P = 10 * (acc * P) + P * (n % 10) := by\n        rw [Nat.add_mul, Nat.mul_assoc, e2]\n      omega\n\ntheorem reverse10_eq (n : Nat) : reverse10 n = evalL (digits n).reverse := by\n  rw [reverse10, reverseFuel_digits n n 0 (Nat.le_refl n)]; simp\n\ntheorem step_eq_evalL_pair (n : Nat) : step n = evalL (pairWord n) := by\n  rw [step, reverse10_eq, pairWord, pair, evalL_zipAdd _ _ (by simp), evalL_digits]\n\n/-! ## Canonical digit words -/\n\n/-- All digits below ten and, if nonempty, the most significant digit is positive. -/\ndef Canon : Word → Prop\n  | [] => True\n  | [x] => 0 < x ∧ x < 10\n  | x :: y :: ys => x < 10 ∧ Canon (y :: ys)\n\ntheorem evalL_pos_of_canon (x : Nat) (xs : Word) (h : Canon (x :: xs)) :\n    0 < evalL (x :: xs) := by\n  induction xs generalizing x with\n  | nil => simp [Canon] at h; simp [evalL]; omega\n  | cons y ys ih =>\n    have := ih y h.2\n    simp only [evalL] at *; omega\n\ntheorem digits_evalL (D : Word) (h : Canon D) : digits (evalL D) = D := by\n  induction D with\n  | nil => simp [evalL, digits_zero]\n  | cons x xs ih =>\n    cases xs with\n    | nil =>\n      simp only [Canon] at h\n      rw [digits_pos _ (by simp [evalL]; omega)]\n      simp [evalL]\n      have : x % 10 = x := Nat.mod_eq_of_lt h.2\n      have : x / 10 = 0 := Nat.div_eq_of_lt h.2\n      simp_all [digits_zero]\n    | cons y ys =>\n      have hpos := evalL_pos_of_canon y ys h.2\n      have hx : x < 10 := h.1\n      rw [digits_pos _ (by simp only [evalL] at *; omega)]\n      have h1 : evalL (x :: y :: ys) % 10 = x := by simp only [evalL]; omega\n      have h2 : evalL (x :: y :: ys) / 10 = evalL (y :: ys) := by simp only [evalL]; omega\n      rw [h1, h2, ih h.2]\n\ntheorem evalL_norm (w : Word) (e : Nat) :\n    evalL (normalize w e) = evalL w + e := by\n  induction w generalizing e with\n  | nil => by_cases he : e = 0 <;> simp [normalize, evalL, he]\n  | cons x xs ih =>\n    simp only [normalize, evalL, ih]; omega\n\n/-- Last coefficient positive (the exterior of a nonempty word). -/\ndef LastPos (w : Word) : Prop := ∀ x, w.getLast? = some x → 0 < x\n\ntheorem canon_normalize (w : Word) (e : Nat) (hw : Bounded w) (he : e ≤ 1)\n    (hlast : LastPos w) : Canon (normalize w e) := by\n  induction w generalizing e with\n  | nil =>\n    by_cases h0 : e = 0\n    · simp [normalize, h0, Canon]\n    · simp [normalize, h0, Canon]; omega\n  | cons x xs ih =>\n    have hx := hw x (by simp)\n    cases xs with\n    | nil =>\n      have hxp : 0 < x := hlast x (by simp)\n      by_cases hc : (x + e) / 10 = 0\n      · simp [normalize, hc, Canon]; omega\n      · simp [normalize, hc, Canon]; omega\n    | cons y ys =>\n      have hb : Bounded (y :: ys) := fun z hz => hw z (by simp_all)\n      have hl : LastPos (y :: ys) := by\n        intro z hz; apply hlast z; simpa [List.getLast?_cons_cons] using hz\n      have ht := ih ((x + e) / 10) hb (by omega) hl\n      simp only [normalize] at ht ⊢\n      exact ⟨Nat.mod_lt _ (by decide), ht⟩\n\ntheorem bounded_pair_digits (n : Nat) : Bounded (pairWord n) := by\n  have hd : ∀ y ∈ digits n, y < 10 := by\n    intro y hy\n    induction n using Nat.strongRecOn with\n    | ind n ih =>\n      by_cases hn : n = 0\n      · subst hn; simp [digits_zero] at hy\n      · rw [digits_pos n hn] at hy\n        rcases List.mem_cons.mp hy with h | h\n        · subst h; exact Nat.mod_lt _ (by decide)\n        · exact ih (n / 10) (Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide)) h\n  have key : ∀ a b : Word, (∀ y ∈ a, y < 10) → (∀ y ∈ b, y < 10) → Bounded (zipAdd a b) := by\n    intro a; induction a with\n    | nil => intro b _ _ z hz; cases b <;> simp [zipAdd] at hz\n    | cons x xs ih =>\n      intro b ha hb z hz\n      cases b with\n      | nil => simp [zipAdd] at hz\n      | cons y ys =>\n        simp only [zipAdd, List.mem_cons] at hz\n        rcases hz with hz | hz\n        · have := ha x (by simp); have := hb y (by simp); omega\n        · exact ih ys (fun t ht => ha t (by simp [ht])) (fun t ht => hb t (by simp [ht])) z hz\n  exact key _ _ hd (fun y hy => hd y (List.mem_reverse.mp hy))\n\ntheorem canon_digits (n : Nat) : Canon (digits n) := by\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n    by_cases hn : n = 0\n    · subst hn; simp [digits_zero, Canon]\n    · rw [digits_pos n hn]\n      by_cases hq : n / 10 = 0\n      · rw [hq, digits_zero]; simp only [Canon]; omega\n      · have := ih (n / 10) (Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide))\n        rw [digits_pos (n / 10) hq] at this ⊢\n        exact ⟨Nat.mod_lt _ (by decide), this⟩\n\ntheorem canon_last_pos (E : Word) (z : Nat) (h : Canon (E ++ [z])) : 0 < z := by\n  induction E with\n  | nil => simp [Canon] at h; exact h.1\n  | cons a F ih =>\n    cases F with\n    | nil => simp [Canon] at h; exact h.2.1\n    | cons b F => exact ih h.2\n\ntheorem pair_last (E : Word) (z : Nat) (hz : 0 < z) :\n    LastPos (pair (E ++ [z])) := by\n  intro x hx\n  cases E with\n  | nil => simp [pair, zipAdd] at hx; omega\n  | cons z0 E' =>\n    have hw : pair (z0 :: E' ++ [z]) =\n        (z0 + z) :: (zipAdd E' E'.reverse ++ [z + z0]) := by\n      have : (z0 :: E' ++ [z]).reverse = z :: (E'.reverse ++ [z0]) := by simp\n      rw [pair, this, List.cons_append, zipAdd,\n        zipAdd_append _ _ _ _ (by simp : E'.length = E'.reverse.length)]\n      rfl\n    rw [hw] at hx\n    simp [List.getLast?_cons, List.getLast?_append] at hx\n    omega\n\ntheorem lastPos_pairWord (n : Nat) : LastPos (pairWord n) := by\n  by_cases hn : n = 0\n  · subst hn; intro x hx; simp [pairWord, digits_zero, pair, zipAdd] at hx\n  · have hc := canon_digits n\n    have hne : digits n ≠ [] := by rw [digits_pos n hn]; simp\n    obtain ⟨E, z, hEz⟩ : ∃ E z, digits n = E ++ [z] := by\n      cases hdec : (digits n).reverse with\n      | nil => simp at hdec; exact absurd hdec hne\n      | cons z E => exact ⟨E.reverse, z, by\n          have := congrArg List.reverse hdec; simpa using this⟩\n    rw [hEz] at hc\n    unfold pairWord; rw [hEz]\n    exact pair_last E z (canon_last_pos E z hc)\n\n/-- **Integer bridge.** For every natural `n`, the mirrored pair word of the\naccepted reverse-and-add `step n = n + reverse10 n` is Agent #8's `stepWord`\nof the mirrored pair word of `n`. -/\ntheorem pairWord_step (n : Nat) : pairWord (step n) = stepWord (pairWord n) := by\n  have hcan := canon_normalize (pairWord n) 0 (bounded_pair_digits n) (by decide)\n    (lastPos_pairWord n)\n  have hval : step n = evalL (normalize (pairWord n) 0) := by\n    rw [evalL_norm, step_eq_evalL_pair]; rfl\n  rw [stepWord, pairWord, hval, digits_evalL _ hcan]\n\n/-- The word orbit is the actual integer orbit, at every time. -/\ntheorem pairWord_orbit (n k : Nat) : pairWord (orbit n k) = orbitWord (pairWord n) k := by\n  induction k with\n  | zero => rfl\n  | succ k ih => rw [orbit, orbitWord, pairWord_step, ih]\n\n/-- Every later integer of the orbit is the value of the corresponding word. -/\ntheorem orbit_succ_value (n k : Nat) :\n    orbit n (k + 1) = evalL (orbitWord (pairWord n) k) := by\n  rw [orbit, step_eq_evalL_pair, pairWord_orbit]\n\n/-! ## Actual integers in template form, and palindromes -/\n\n/-- **Actual-orbit template step.** If an ordinary integer `n` has mirrored pair\nword equal to a template, then `n + reverse10 n` has the explicit returned\ntemplate as its mirrored pair word. -/\ntheorem actual_template_step (n c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C)\n    (hn : pairWord n = template c B A C (g + 2) (h + 2)) :\n    pairWord (step n) =\n      template (tOf c + tOf c) (Br c B A C) (Ar c B A C) (Cr c B A C)\n        (g + (data c B A C).γ) (h + (data c B A C).γ) := by\n  rw [pairWord_step, hn, stepWord_template c B A C g h hc hB hA hC]\n\ntheorem canon_iff (D : Word) : Canon D ↔ (∀ y ∈ D, y < 10) ∧ LastPos D := by\n  induction D with\n  | nil => simp [Canon, LastPos]\n  | cons x xs ih =>\n    cases xs with\n    | nil =>\n      simp only [Canon, LastPos, List.mem_singleton, forall_eq, List.getLast?_singleton,\n        Option.some.injEq, forall_eq']\n      constructor <;> intro h <;> exact ⟨h.2, h.1⟩\n    | cons y ys =>\n      have hl : LastPos (x :: y :: ys) ↔ LastPos (y :: ys) := by\n        simp [LastPos, List.getLast?_cons_cons]\n      simp only [Canon, ih, hl, List.mem_cons]\n      constructor\n      · rintro ⟨hx, hall, hlp⟩\n        refine ⟨?_, hlp⟩\n        intro z hz\n        rcases hz with hz | hz\n        · omega\n        · exact hall z (by simp_all)\n      · rintro ⟨hall, hlp⟩\n        exact ⟨hall x (Or.inl rfl), fun z hz => hall z (Or.inr hz), hlp⟩\n\ntheorem evalL_lt (W : Word) (h : ∀ y ∈ W, y < 10) : evalL W < 10 ^ W.length := by\n  induction W with\n  | nil => simp [evalL]\n  | cons x xs ih =>\n    have hx := h x (by simp)\n    have := ih (fun y hy => h y (by simp [hy]))\n    simp only [evalL, List.length_cons, Nat.pow_succ]\n    have : 10 * evalL xs + 10 ≤ 10 ^ xs.length * 10 := by\n      rw [Nat.mul_comm (10 ^ xs.length) 10]; omega\n    omega\n\ntheorem evalL_ge (x : Nat) (xs : Word) (h : Canon (x :: xs)) :\n    10 ^ xs.length ≤ evalL (x :: xs) := by\n  induction xs generalizing x with\n  | nil => simp [Canon] at h; simp [evalL]; omega\n  | cons y ys ih =>\n    have := ih y h.2\n    simp only [evalL, List.length_cons, Nat.pow_succ] at *\n    rw [Nat.mul_comm (10 ^ ys.length) 10]; omega\n\n/-- Palindromes of the accepted semantics are exactly integers whose canonical\ndigit word is a list palindrome. -/\ntheorem palindrome_iff (m : Nat) : Palindrome m ↔ (digits m).reverse = digits m := by\n  constructor\n  · intro hp\n    unfold Palindrome at hp\n    rw [reverse10_eq] at hp\n    have hc := canon_digits m\n    rcases hD : digits m with _ | ⟨d0, F⟩\n    · rfl\n    · rw [hD] at hp hc\n      have hall := ((canon_iff _).mp hc).1\n      by_cases hd0 : d0 = 0\n      · exfalso\n        subst hd0\n        have hlt : evalL (0 :: F).reverse < 10 ^ F.length := by\n          rw [List.reverse_cons, evalL_append]\n          simp only [List.length_reverse, evalL, Nat.mul_zero, Nat.add_zero]\n          have := evalL_lt F.reverse\n            (fun y hy => hall y (List.mem_cons_of_mem _ (List.mem_reverse.mp hy)))\n          simpa using this\n        have hge := evalL_ge _ F hc\n        have hm : evalL (digits m) = m := evalL_digits m\n        rw [hD] at hm\n        omega\n      · have hcr : Canon (d0 :: F).reverse := by\n          rw [canon_iff]\n          refine ⟨fun y hy => hall y (List.mem_reverse.mp hy), ?_⟩\n          intro x hx\n          simp [List.getLast?_reverse] at hx\n          omega\n        have h1 := digits_evalL _ hcr\n        rw [hp, hD] at h1\n        exact h1.symm\n  · intro h\n    unfold Palindrome\n    rw [reverse10_eq, h, evalL_digits]\n\n/-- Safety of the next integer is a property of the normalized word:\n`step n` is a palindrome iff `normalize (pairWord n) 0` is a list palindrome. -/\ntheorem step_palindrome_iff (n : Nat) :\n    Palindrome (step n) ↔\n      (normalize (pairWord n) 0).reverse = normalize (pairWord n) 0 := by\n  have hcan := canon_normalize (pairWord n) 0 (bounded_pair_digits n) (by decide)\n    (lastPos_pairWord n)\n  have hval : step n = evalL (normalize (pairWord n) 0) := by\n    rw [evalL_norm, step_eq_evalL_pair]; rfl\n  rw [palindrome_iff, hval, digits_evalL _ hcan]\n\n/-- Template form of the safety test: for `n` realizing the template, `step n`\nis a palindrome iff the explicit digit word (5) (with its overflow digit) is a\nlist palindrome. -/\ntheorem actual_template_palindrome_iff (n c : Nat) (B A C : Word) (g h : Nat)\n    (hc : Phase c) (hB : Bounded B) (hA : Bounded A) (hC : Bounded C)\n    (hn : pairWord n = template c B A C (g + 1) (h + 1)) :\n    Palindrome (step n) ↔\n      (digitWord c B A C g h ++ carryWord (data c B A C).γ).reverse =\n        digitWord c B A C g h ++ carryWord (data c B A C).γ := by\n  rw [step_palindrome_iff, hn, normalize_template c B A C g h hc hB hA hC]\n\nend Agent109\n",
+      "imports": [
+        "Std"
+      ],
+      "literal_audit_directives": [],
+      "exact_ordered_audit_names": [],
+      "expected_audit_count": 0,
+      "audit_bindings": [],
+      "imported_api_bindings": [
+        {
+          "qualified_name": "Agent109.normalize",
+          "user_qualified_name": "Agent109.normalize",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "Agent109.normalize"
+          },
+          "type_check_command": "#check @Agent109.normalize"
+        },
+        {
+          "qualified_name": "Agent109.norm",
+          "user_qualified_name": "Agent109.norm",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "Agent109.norm"
+          },
+          "type_check_command": "#check @Agent109.norm"
+        },
+        {
+          "qualified_name": "Agent109.carryWord",
+          "user_qualified_name": "Agent109.carryWord",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "Agent109.carryWord"
+          },
+          "type_check_command": "#check @Agent109.carryWord"
+        },
+        {
+          "qualified_name": "Agent109.normalize_eq_norm",
+          "user_qualified_name": "Agent109.normalize_eq_norm",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "Agent109.normalize_eq_norm"
+          },
+          "type_check_command": "#check @Agent109.normalize_eq_norm"
+        },
+        {
+          "qualified_name": "Agent109.norm_append",
+          "user_qualified_name": "Agent109.norm_append",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "Agent109.norm_append"
+          },
+          "type_check_command": "#check @Agent109.norm_append"
+        },
+        {
+          "qualified_name": "Agent109.kOf",
+          "user_qualified_name": "Agent109.kOf",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "Agent109.kOf"
+          },
+          "type_check_command": "#check @Agent109.kOf"
+        },
+        {
+          "qualified_name": "Agent109.tOf",
+          "user_qualified_name": "Agent109.tOf",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "Agent109.tOf"
+          },
+          "type_check_command": "#check @Agent109.tOf"
+        },
+        {
+          "qualified_name": "Agent109.norm_band_tail",
+          "user_qualified_name": "Agent109.norm_band_tail",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "Agent109.norm_band_tail"
+          },
+          "type_check_command": "#check @Agent109.norm_band_tail"
+        },
+        {
+          "qualified_name": "Agent109.norm_band",
+          "user_qualified_name": "Agent109.norm_band",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "Agent109.norm_band"
+          },
+          "type_check_command": "#check @Agent109.norm_band"
+        }
+      ],
+      "imported_type_check_names": [
+        "Agent109.normalize",
+        "Agent109.norm",
+        "Agent109.carryWord",
+        "Agent109.normalize_eq_norm",
+        "Agent109.norm_append",
+        "Agent109.kOf",
+        "Agent109.tOf",
+        "Agent109.norm_band_tail",
+        "Agent109.norm_band"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "Agent109.normalize",
+        "Agent109.norm",
+        "Agent109.carryWord",
+        "Agent109.normalize_eq_norm",
+        "Agent109.norm_append",
+        "Agent109.kOf",
+        "Agent109.tOf",
+        "Agent109.norm_band_tail",
+        "Agent109.norm_band"
+      ],
+      "expected_imported_audit_count": 9,
+      "imported_audit_source_utf8": "import P196.SaturatedProfile.TemplateStep\n\n#check @Agent109.normalize\n#print axioms Agent109.normalize\n\n#check @Agent109.norm\n#print axioms Agent109.norm\n\n#check @Agent109.carryWord\n#print axioms Agent109.carryWord\n\n#check @Agent109.normalize_eq_norm\n#print axioms Agent109.normalize_eq_norm\n\n#check @Agent109.norm_append\n#print axioms Agent109.norm_append\n\n#check @Agent109.kOf\n#print axioms Agent109.kOf\n\n#check @Agent109.tOf\n#print axioms Agent109.tOf\n\n#check @Agent109.norm_band_tail\n#print axioms Agent109.norm_band_tail\n\n#check @Agent109.norm_band\n#print axioms Agent109.norm_band\n",
+      "imported_audit_source_identity": {
+        "bytes": 587,
+        "sha256": "1b1b291144f6e1dd38e786e3dc512a2c0c7c89b4f1b262a60142c465157ea68f",
+        "git_blob": "32f04726d6891fb9d3bb16c4508e629c08a452a1"
+      },
+      "verification_scope": "EXISTING_CANONICAL_SOURCE_VALIDATION",
+      "proof_claim": "UNCHANGED_CANONICAL_SOURCE_NO_NEW_MATHEMATICS",
+      "source_peer_status": "EXACT_SOURCE_AND_IMPORTED_API_CAPTURE_ONLY_NOT_NEW_PROOF_REVIEW",
+      "source_selection": "NECESSARY_VALIDATION_OF_EXACT_EXISTING_SOURCE_WITH_NO_AVAILABLE_OBJECT",
+      "source_author": null,
+      "source_full_api": {
+        "bytes": 1500381,
+        "sha256": "448defa10937181f971cc526a6f80478ac42654f7c10a75d5f5332e89e621887",
+        "git_blob": "cf7b4d063ebaa858ef24ad75cbb13c1719e4bff0"
+      },
+      "source_peer": {
+        "bytes": 21631,
+        "sha256": "2a04b6405ec172707962db334be8dccdcd17601fc29e54e56608f44ad18bd0c2",
+        "git_blob": "454bbe77b3cb449c3d7b9f278188a58c7c167daf"
+      },
+      "source_peer_qualification": "The adopted OriginalRuns peer contains these complete source owners and consumed APIs. It is not independent review credit for all existing bodies in the canonical modules.",
+      "source_custody": {
+        "bytes": 8652,
+        "sha256": "8338d7373793807623ed871e42be59ab609454bcb62a1d74d0e2ffdca8a23b7d",
+        "git_blob": "9fe4f84dbca6604ad55f13c186e6adaf230cb0ca"
+      },
+      "new_mathematics_credit": 0,
+      "source_bytes_unchanged": true,
+      "source_inline_audit_directives": 0,
+      "predecessor": null
+    },
+    {
+      "module": "P196.RunLengthDynamics.ThreeRun.Normalize",
+      "relative_source": "P196/RunLengthDynamics/ThreeRun/Normalize.lean",
+      "full_topological_sequence": 4,
+      "original_catalog_sequence": null,
+      "source_identity": {
+        "bytes": 6526,
+        "sha256": "36d3306eb3a57bda6cf0f2f116f0e9cce351be62ddc0662f8b843bc4df076be8",
+        "git_blob": "c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22"
+      },
+      "full_source_utf8": "import P196.SaturatedProfile.TemplateStep\n\n/-! REPORT_207: the seven carry cases, using the existing exact full-word\ndecimal normalization, with zero-length displayed tails retained. -/\n\nnamespace PaperThreeRun\n\nopen Agent109\n\ndef three (a b u v : Nat) : List Nat :=\n  List.replicate u a ++ List.replicate v b ++ List.replicate u a\n\ntheorem three_length (a b u v : Nat) : (three a b u v).length = 2*u+v := by\n  simp [three]\n  omega\n\ntheorem three_reverse (a b u v : Nat) : (three a b u v).reverse = three a b u v := by\n  simp [three,List.reverse_append,List.append_assoc]\n\ntheorem norm_low (a m : Nat) (ha : a ≤ 9) :\n    norm (List.replicate m a) 0 = (List.replicate m a,0) := by\n  have ht := norm_band_tail a m (by omega)\n  have hk : kOf a = 0 := by simp [kOf]; omega\n  simpa only [hk,tOf,Nat.mul_zero,Nat.sub_zero] using ht\n\ntheorem norm_low_reset (a m : Nat) (ha : a ≤ 8) :\n    norm (List.replicate (m+1) a) 1 = ((a+1)::List.replicate m a,0) := by\n  have ht := norm_band a m 1 (by omega) (by omega) (by omega)\n  have hk : kOf a = 0 := by simp [kOf]; omega\n  simpa only [hk,tOf,Nat.mul_zero,Nat.sub_zero] using ht\n\ntheorem norm_high (A m e : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) (he : e ≤ 1) :\n    norm (List.replicate (m+1) (A+9)) e =\n      ((A+e-1)::List.replicate m A,1) := by\n  have ht := norm_band (A+9) m e (by omega) (by omega) he\n  have hk : kOf (A+9) = 1 := by simp [kOf]; omega\n  have hv : tOf (A+9) = A := by simp [tOf,hk]\n  have hd : A+9+e-10*1=A+e-1 := by omega\n  simpa only [hk,hv,hd] using ht\n\ntheorem norm_nine (m e : Nat) (he : e ≤ 1) :\n    norm (List.replicate m 9) e = (List.replicate m ((9+e)%10),e) := by\n  induction m with\n  | zero => rfl\n  | succ m ih =>\n    have hc : (9+e)/10=e := by omega\n    simp only [List.replicate_succ,norm,hc,ih]\n\n/-- Cases I and III have no carry and preserve the symmetric digit word. -/\ntheorem norm_three_low (a b u v : Nat) (ha : a ≤ 9) (hb : b ≤ 9) :\n    norm (three a b u v) 0 = (three a b u v,0) := by\n  simp only [three,norm_append,norm_low a u ha,norm_low b v hb]\n\ntheorem normalize_three_low (a b u v : Nat) (ha : a ≤ 9) (hb : b ≤ 9) :\n    normalize (three a b u v) 0 = three a b u v := by\n  rw [normalize_eq_norm,norm_three_low a b u v ha hb]\n  simp [carryWord]\n\n/-- Case II. U and V are the actual outer and central lengths minus one. -/\ntheorem norm_case_II (a B U V : Nat) (ha : a ≤ 8) (hB : B ≤ 8) :\n    norm (three a (B+10) (U+1) (V+1)) 0 =\n      (List.replicate (U+1) a ++ [B] ++ List.replicate V (B+1) ++\n        [a+1] ++ List.replicate U a,0) := by\n  have hh := norm_high (B+1) V 0 (by omega) (by omega) (by omega)\n  have hb : B+1+9=B+10 := by omega\n  rw [hb] at hh\n  simp only [Nat.add_zero,Nat.add_sub_cancel] at hh\n  simp only [three,norm_append,norm_low a (U+1) (by omega),hh,norm_low_reset a U ha]\n  simp [List.append_assoc]\n\ntheorem normalize_case_II (a B U V : Nat) (ha : a ≤ 8) (hB : B ≤ 8) :\n    normalize (three a (B+10) (U+1) (V+1)) 0 =\n      List.replicate (U+1) a ++ [B] ++ List.replicate V (B+1) ++\n        [a+1] ++ List.replicate U a := by\n  rw [normalize_eq_norm,norm_case_II a B U V ha hB]\n  simp [carryWord]\n\n/-- Case IV. The last neutral run retains the high central carry. -/\ntheorem norm_case_IV (B U V : Nat) (hB : 1 ≤ B) (hB9 : B ≤ 9) :\n    norm (three 9 (B+9) (U+1) (V+1)) 0 =\n      (List.replicate (U+1) 9 ++ [B-1] ++ List.replicate V B ++\n        List.replicate (U+1) 0,1) := by\n  simp only [three,norm_append,norm_low 9 (U+1) (by omega),\n    norm_high B V 0 hB hB9 (by omega),norm_nine (U+1) 1 (by omega)]\n  simp [List.append_assoc]\n\ntheorem normalize_case_IV (B U V : Nat) (hB : 1 ≤ B) (hB9 : B ≤ 9) :\n    normalize (three 9 (B+9) (U+1) (V+1)) 0 =\n      List.replicate (U+1) 9 ++ [B-1] ++ List.replicate V B ++\n        List.replicate (U+1) 0 ++ [1] := by\n  rw [normalize_eq_norm,norm_case_IV B U V hB hB9]\n  simp [carryWord]\n\n/-- Case V. The low center resets the first carry and the last outer\nrun restarts it; both interface digits are kept. -/\ntheorem norm_case_V (A B U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) (hB : B ≤ 8) :\n    norm (three (A+9) B (U+1) (V+1)) 0 =\n      ([A-1] ++ List.replicate U A ++ [B+1] ++ List.replicate V B ++\n        [A-1] ++ List.replicate U A,1) := by\n  simp only [three,norm_append,norm_high A U 0 hA hA9 (by omega),\n    norm_low_reset B V hB]\n  simp [List.append_assoc]\n\ntheorem normalize_case_V (A B U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) (hB : B ≤ 8) :\n    normalize (three (A+9) B (U+1) (V+1)) 0 =\n      [A-1] ++ List.replicate U A ++ [B+1] ++ List.replicate V B ++\n        [A-1] ++ List.replicate U A ++ [1] := by\n  rw [normalize_eq_norm,norm_case_V A B U V hA hA9 hB]\n  simp [carryWord]\n\n/-- Case VI. The neutral center propagates carry one. -/\ntheorem norm_case_VI (A U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) :\n    norm (three (A+9) 9 (U+1) (V+1)) 0 =\n      ([A-1] ++ List.replicate U A ++ List.replicate (V+1) 0 ++\n        List.replicate (U+1) A,1) := by\n  simp only [three,norm_append,norm_high A U 0 hA hA9 (by omega),\n    norm_nine (V+1) 1 (by omega),norm_high A U 1 hA hA9 (by omega)]\n  simp [List.append_assoc,List.replicate_succ]\n\ntheorem normalize_case_VI (A U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) :\n    normalize (three (A+9) 9 (U+1) (V+1)) 0 =\n      [A-1] ++ List.replicate U A ++ List.replicate (V+1) 0 ++\n        List.replicate (U+1) A ++ [1] := by\n  rw [normalize_eq_norm,norm_case_VI A U V hA hA9]\n  simp [carryWord]\n\n/-- Case VII. Every column after the first carries one. -/\ntheorem norm_case_VII (A B U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9)\n    (hB : 1 ≤ B) (hB9 : B ≤ 9) :\n    norm (three (A+9) (B+9) (U+1) (V+1)) 0 =\n      ([A-1] ++ List.replicate U A ++ List.replicate (V+1) B ++\n        List.replicate (U+1) A,1) := by\n  simp only [three,norm_append,norm_high A U 0 hA hA9 (by omega),\n    norm_high B V 1 hB hB9 (by omega),norm_high A U 1 hA hA9 (by omega)]\n  simp [List.append_assoc,List.replicate_succ]\n\ntheorem normalize_case_VII (A B U V : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9)\n    (hB : 1 ≤ B) (hB9 : B ≤ 9) :\n    normalize (three (A+9) (B+9) (U+1) (V+1)) 0 =\n      [A-1] ++ List.replicate U A ++ List.replicate (V+1) B ++\n        List.replicate (U+1) A ++ [1] := by\n  rw [normalize_eq_norm,norm_case_VII A B U V hA hA9 hB hB9]\n  simp [carryWord]\n\ntheorem normalize_one_high (A L : Nat) (hA : 1 ≤ A) (hA9 : A ≤ 9) :\n    normalize (List.replicate (L+1) (A+9)) 0 =\n      [A-1] ++ List.replicate L A ++ [1] := by\n  rw [normalize_eq_norm,norm_high A L 0 hA hA9 (by omega)]\n  simp [carryWord]\n\nend PaperThreeRun\n",
+      "imports": [
+        "P196.SaturatedProfile.TemplateStep"
+      ],
+      "literal_audit_directives": [],
+      "exact_ordered_audit_names": [],
+      "expected_audit_count": 0,
+      "audit_bindings": [],
+      "imported_api_bindings": [
+        {
+          "qualified_name": "PaperThreeRun.three",
+          "user_qualified_name": "PaperThreeRun.three",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "PaperThreeRun.three"
+          },
+          "type_check_command": "#check @PaperThreeRun.three"
+        }
+      ],
+      "imported_type_check_names": [
+        "PaperThreeRun.three"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "PaperThreeRun.three"
+      ],
+      "expected_imported_audit_count": 1,
+      "imported_audit_source_utf8": "import P196.RunLengthDynamics.ThreeRun.Normalize\n\n#check @PaperThreeRun.three\n#print axioms PaperThreeRun.three\n",
+      "imported_audit_source_identity": {
+        "bytes": 112,
+        "sha256": "0ded8beb350251bcc271ac04ee328bc4987cdddb641ea4fd9f3992c019cd2d63",
+        "git_blob": "6531012e21608073efe49c7c12257e70bbbdda08"
+      },
+      "verification_scope": "EXISTING_CANONICAL_SOURCE_VALIDATION",
+      "proof_claim": "UNCHANGED_CANONICAL_SOURCE_NO_NEW_MATHEMATICS",
+      "source_peer_status": "EXACT_SOURCE_AND_IMPORTED_API_CAPTURE_ONLY_NOT_NEW_PROOF_REVIEW",
+      "source_selection": "NECESSARY_VALIDATION_OF_EXACT_EXISTING_SOURCE_WITH_NO_AVAILABLE_OBJECT",
+      "source_author": null,
+      "source_full_api": {
+        "bytes": 1500381,
+        "sha256": "448defa10937181f971cc526a6f80478ac42654f7c10a75d5f5332e89e621887",
+        "git_blob": "cf7b4d063ebaa858ef24ad75cbb13c1719e4bff0"
+      },
+      "source_peer": {
+        "bytes": 21631,
+        "sha256": "2a04b6405ec172707962db334be8dccdcd17601fc29e54e56608f44ad18bd0c2",
+        "git_blob": "454bbe77b3cb449c3d7b9f278188a58c7c167daf"
+      },
+      "source_peer_qualification": "The adopted OriginalRuns peer contains these complete source owners and consumed APIs. It is not independent review credit for all existing bodies in the canonical modules.",
+      "source_custody": {
+        "bytes": 8652,
+        "sha256": "8338d7373793807623ed871e42be59ab609454bcb62a1d74d0e2ffdca8a23b7d",
+        "git_blob": "9fe4f84dbca6604ad55f13c186e6adaf230cb0ca"
+      },
+      "new_mathematics_credit": 0,
+      "source_bytes_unchanged": true,
+      "source_inline_audit_directives": 0,
+      "predecessor": null
+    },
+    {
+      "module": "P196.RunLengthDynamics.ThreeRun.Count",
+      "relative_source": "P196/RunLengthDynamics/ThreeRun/Count.lean",
+      "full_topological_sequence": 5,
+      "original_catalog_sequence": null,
+      "source_identity": {
+        "bytes": 11803,
+        "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a",
+        "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee"
+      },
+      "full_source_utf8": "import P196.RunLengthDynamics.ThreeRun.Normalize\n\n/-! The number of maximal nonempty constant runs in a complete finite word. -/\n\nnamespace PaperThreeRun\n\ndef runCount : List Nat → Nat\n  | [] => 0\n  | [_] => 1\n  | a::b::xs => runCount (b::xs) + if a=b then 0 else 1\n\ntheorem runCount_cons (a : Nat) (xs : List Nat) :\n    runCount (a::xs) = runCount xs + if xs.head? = some a then 0 else 1 := by\n  cases xs with\n  | nil => simp [runCount]\n  | cons b xs =>\n    by_cases he : a=b\n    · subst b; simp [runCount]\n    · simp [runCount,he,Ne.symm he]\n\ntheorem runCount_pos (a : Nat) (xs : List Nat) : 0 < runCount (a::xs) := by\n  induction xs generalizing a with\n  | nil => simp [runCount]\n  | cons b xs ih =>\n    rw [runCount]\n    have h := ih b\n    split <;> omega\n\ntheorem runCount_zero_iff (xs : List Nat) : runCount xs = 0 ↔ xs=[] := by\n  cases xs with\n  | nil => simp [runCount]\n  | cons a xs =>\n    have h := runCount_pos a xs\n    simp only [List.cons_ne_nil,iff_false]\n    omega\n\ntheorem runCount_same (a : Nat) (xs : List Nat) :\n    runCount (a::a::xs) = runCount (a::xs) := by simp [runCount]\n\ntheorem runCount_replicate_succ_append (a m : Nat) (xs : List Nat) :\n    runCount (List.replicate (m+1) a ++ xs) = runCount (a::xs) := by\n  induction m with\n  | zero => rfl\n  | succ m ih =>\n    rw [List.replicate_succ,List.cons_append]\n    have he : List.replicate (m+1) a ++ xs = a :: (List.replicate m a ++ xs) := by\n      simp [List.replicate_succ]\n    rw [he,runCount_same]\n    exact ih\n\ntheorem runCount_replicate (a m : Nat) :\n    runCount (List.replicate m a) = if m=0 then 0 else 1 := by\n  cases m with\n  | zero => rfl\n  | succ m =>\n    have h := runCount_replicate_succ_append a m []\n    simpa [runCount] using h\n\ntheorem runCount_replicate_append (a m : Nat) (xs : List Nat) :\n    runCount (List.replicate m a ++ xs) =\n      if m=0 then runCount xs else runCount xs + if xs.head? = some a then 0 else 1 := by\n  cases m with\n  | zero => simp\n  | succ m => simp [runCount_replicate_succ_append,runCount_cons]\n\n/-- Distinct adjacent blocks add one maximal run, even when the tail\ncontains repeated labels farther from the boundary. -/\ntheorem runCount_separated (a b m : Nat) (xs : List Nat)\n    (hm : 0<m) (hab : a≠b) :\n    runCount (List.replicate m a ++ b::xs) = runCount (b::xs)+1 := by\n  rw [runCount_replicate_append,if_neg (by omega)]\n  simp [Ne.symm hab]\n\ntheorem first_run_unique (a m n : Nat) (xs ys : List Nat)\n    (hx : xs.head? ≠ some a) (hy : ys.head? ≠ some a)\n    (he : List.replicate m a ++ xs = List.replicate n a ++ ys) :\n    m=n ∧ xs=ys := by\n  induction m generalizing n with\n  | zero =>\n    cases n with\n    | zero => exact ⟨rfl,he⟩\n    | succ n =>\n      have hh := congrArg List.head? he\n      simp only [List.replicate_zero,List.nil_append,List.replicate_succ,\n        List.cons_append,List.head?_cons] at hh\n      exact False.elim (hx hh)\n  | succ m ih =>\n    cases n with\n    | zero =>\n      have hh := congrArg List.head? he\n      simp only [List.replicate_zero,List.nil_append,List.replicate_succ,\n        List.cons_append,List.head?_cons] at hh\n      exact False.elim (hy hh.symm)\n    | succ n =>\n      simp only [List.replicate_succ,List.cons_append,List.cons.injEq] at he\n      obtain ⟨hmn,hxy⟩ := ih n he.2\n      exact ⟨by omega,hxy⟩\n\ntheorem runCount_append_singleton (xs : List Nat) (a : Nat) :\n    runCount (xs++[a]) = runCount xs + if xs.getLast?=some a then 0 else 1 := by\n  induction xs with\n  | nil => simp [runCount]\n  | cons b xs ih =>\n    cases xs with\n    | nil =>\n      simp only [List.cons_append,List.nil_append,runCount,List.getLast?_cons,List.getLast?_nil]\n      split <;> simp_all\n    | cons c xs =>\n      simp only [List.cons_append,runCount] at ih ⊢\n      have hl : (b::c::xs).getLast?=(c::xs).getLast? := by simp\n      rw [hl]\n      omega\n\ntheorem runCount_reverse (xs : List Nat) : runCount xs.reverse=runCount xs := by\n  induction xs with\n  | nil => rfl\n  | cons a xs ih =>\n    rw [List.reverse_cons,runCount_append_singleton,ih,List.getLast?_reverse,runCount_cons]\n\nabbrev Run := Nat × Nat\n\ndef expand : List Run → List Nat\n  | [] => []\n  | (a,m)::rs => List.replicate m a ++ expand rs\n\ndef Reduced : List Run → Prop\n  | [] => True\n  | (a,m)::rs => 0<m ∧ (expand rs).head? ≠ some a ∧ Reduced rs\n\ndef Positive (rs : List Run) : Prop := ∀ r ∈ rs, 0<r.2\n\ntheorem expand_head (a m : Nat) (rs : List Run) (hm : 0<m) :\n    (expand ((a,m)::rs)).head?=some a := by\n  cases m with\n  | zero => omega\n  | succ m => simp [expand,List.replicate_succ]\n\ntheorem reduced_positive (rs : List Run) (hr : Reduced rs) : Positive rs := by\n  induction rs with\n  | nil => simp [Positive]\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    intro s hs\n    simp only [List.mem_cons] at hs\n    rcases hs with hs | hs\n    · subst s; exact hr.1\n    · exact ih hr.2.2 s hs\n\ntheorem runCount_expand_le (rs : List Run) (hp : Positive rs) :\n    runCount (expand rs) ≤ rs.length := by\n  induction rs with\n  | nil => simp [expand,runCount]\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    have hm := hp (a,m) (by simp)\n    have hs : Positive rs := fun s hs => hp s (by simp [hs])\n    have hh := ih hs\n    rw [expand,runCount_replicate_append,if_neg (by omega)]\n    simp only [List.length_cons]\n    split <;> omega\n\ntheorem runCount_expand_eq_iff (rs : List Run) (hp : Positive rs) :\n    runCount (expand rs)=rs.length ↔ Reduced rs := by\n  induction rs with\n  | nil => simp [expand,runCount,Reduced]\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    have hm := hp (a,m) (by simp)\n    have hs : Positive rs := fun s hs => hp s (by simp [hs])\n    have hle := runCount_expand_le rs hs\n    have heq := ih hs\n    rw [expand,runCount_replicate_append,if_neg (by omega)]\n    simp only [List.length_cons,Reduced]\n    constructor\n    · intro he\n      have hn : (expand rs).head? ≠ some a := by\n        intro hz\n        rw [if_pos hz] at he\n        omega\n      rw [if_neg hn] at he\n      exact ⟨hm,hn,heq.mp (by omega)⟩\n    · rintro ⟨_,hn,hr⟩\n      rw [if_neg hn,heq.mpr hr]\n\ntheorem runCount_expand (rs : List Run) (hr : Reduced rs) :\n    runCount (expand rs)=rs.length :=\n  (runCount_expand_eq_iff rs (reduced_positive rs hr)).mpr hr\n\ntheorem reduced_exists (xs : List Nat) : ∃ rs, Reduced rs ∧ expand rs=xs := by\n  induction xs using List.replicateRecOn with\n  | h0 => exact ⟨[],True.intro,rfl⟩\n  | hr a m hm =>\n    exact ⟨[(a,m)],⟨hm,by simp [expand],True.intro⟩,by simp [expand]⟩\n  | hi a b m xs hab hm ih =>\n    obtain ⟨rs,hr,he⟩ := ih\n    refine ⟨(a,m)::rs,⟨hm,?_,hr⟩,?_⟩\n    · rw [he]\n      simp [Ne.symm hab]\n    · simp [expand,he]\n\ntheorem expand_append (rs ss : List Run) : expand (rs++ss)=expand rs++expand ss := by\n  induction rs with\n  | nil => rfl\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    simp [expand,ih,List.append_assoc]\n\ntheorem expand_reverse (rs : List Run) : expand rs.reverse=(expand rs).reverse := by\n  induction rs with\n  | nil => rfl\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    simp [List.reverse_cons,expand_append,expand,ih,List.reverse_append]\n\ntheorem reduced_reverse (rs : List Run) (hr : Reduced rs) : Reduced rs.reverse := by\n  have hp : Positive rs.reverse := by\n    intro r hm\n    exact reduced_positive rs hr r (List.mem_reverse.mp hm)\n  apply (runCount_expand_eq_iff rs.reverse hp).mp\n  rw [expand_reverse,runCount_reverse,runCount_expand rs hr,List.length_reverse]\n\n/-- Positive lengths and distinct adjacent labels make the maximal-run\ndecomposition unique, including its actual lengths. -/\ntheorem reduced_unique (rs ss : List Run) (hr : Reduced rs) (hs : Reduced ss)\n    (he : expand rs=expand ss) : rs=ss := by\n  induction rs generalizing ss with\n  | nil =>\n    cases ss with\n    | nil => rfl\n    | cons s ss =>\n      rcases s with ⟨b,n⟩\n      have hh := congrArg List.head? he\n      rw [expand_head b n ss hs.1] at hh\n      contradiction\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    cases ss with\n    | nil =>\n      have hh := congrArg List.head? he\n      rw [expand_head a m rs hr.1] at hh\n      contradiction\n    | cons s ss =>\n      rcases s with ⟨b,n⟩\n      have hh := congrArg List.head? he\n      rw [expand_head a m rs hr.1,expand_head b n ss hs.1] at hh\n      have hab : a=b := Option.some.inj hh\n      subst b\n      obtain ⟨hmn,hrs⟩ := first_run_unique a m n (expand rs) (expand ss) hr.2.1 hs.2.1 he\n      subst n\n      rw [ih ss hr.2.2 hs.2.2 hrs]\n\ntheorem symmetric_reduced (xs : List Nat) (hs : xs.reverse=xs)\n    (rs : List Run) (hr : Reduced rs) (he : expand rs=xs) : rs.reverse=rs := by\n  apply reduced_unique _ _ (reduced_reverse rs hr) hr\n  rw [expand_reverse,he,hs]\n\ntheorem runCount_three (a b u v : Nat) (hu : 0<u) (hv : 0<v) (hab : a≠b) :\n    runCount (three a b u v)=3 := by\n  let rs : List Run := [(a,u),(b,v),(a,u)]\n  have hr : Reduced rs := by\n    refine ⟨hu,?_,hv,?_,hu,?_,True.intro⟩\n    · rw [expand_head b v [(a,u)] hv]\n      simp [Ne.symm hab]\n    · rw [expand_head a u [] hu]\n      simp [hab]\n    · simp [expand]\n  have h := runCount_expand rs hr\n  simpa [rs,expand,three] using h\n\n/-- A symmetric nonempty word with fewer than five runs has exactly\none run or the literal three-run form with equal outer lengths. -/\ntheorem symmetric_small_shape (xs : List Nat) (hne : xs≠[])\n    (hs : xs.reverse=xs) (hc : runCount xs≤4) :\n    (∃ a L, 0<L ∧ xs=List.replicate L a) ∨\n      ∃ a b u v, 0<u ∧ 0<v ∧ a≠b ∧ xs=three a b u v := by\n  obtain ⟨rs,hr,he⟩ := reduced_exists xs\n  have hlen : rs.length≤4 := by rw [← runCount_expand rs hr,he]; exact hc\n  have hsym := symmetric_reduced xs hs rs hr he\n  cases rs with\n  | nil => exact False.elim (hne he.symm)\n  | cons r rs =>\n    rcases r with ⟨a,u⟩\n    cases rs with\n    | nil =>\n      left\n      refine ⟨a,u,hr.1,?_⟩\n      simpa [expand] using he.symm\n    | cons r rs =>\n      rcases r with ⟨b,v⟩\n      have hab : a≠b := by\n        have hn := hr.2.1\n        rw [expand_head b v rs hr.2.2.1] at hn\n        intro hab\n        exact hn (by rw [hab])\n      cases rs with\n      | nil =>\n        have hh := congrArg List.head? hsym\n        simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,\n          List.head?_cons,Option.some.injEq,Prod.mk.injEq] at hh\n        exact False.elim (hab hh.1.symm)\n      | cons r rs =>\n        rcases r with ⟨c,w⟩\n        cases rs with\n        | nil =>\n          have hh := congrArg List.head? hsym\n          simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,\n            List.head?_cons,Option.some.injEq,Prod.mk.injEq] at hh\n          obtain ⟨rfl,rfl⟩ := hh\n          right\n          refine ⟨a,b,u,v,hr.1,hr.2.2.1,hab,?_⟩\n          simpa [expand,three] using he.symm\n        | cons r rs =>\n          rcases r with ⟨d,z⟩\n          have hrs : rs=[] := by\n            cases rs with\n            | nil => rfl\n            | cons r rs => simp at hlen\n          subst rs\n          have hh := congrArg (fun rs : List Run => rs.drop 1 |>.head?) hsym\n          simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,\n            List.cons_append,List.drop_succ_cons,List.drop_zero,List.head?_cons,\n            Option.some.injEq,Prod.mk.injEq] at hh\n          have hn := hr.2.2.2.1\n          rw [expand_head c w [(d,z)] hr.2.2.2.2.1] at hn\n          exact False.elim (hn (by rw [hh.1]))\n\ntheorem symmetric_small_count (xs : List Nat) (hne : xs≠[])\n    (hs : xs.reverse=xs) (hc : runCount xs≤4) : runCount xs=1 ∨ runCount xs=3 := by\n  rcases symmetric_small_shape xs hne hs hc with ⟨a,L,hL,rfl⟩ | ⟨a,b,u,v,hu,hv,hab,rfl⟩\n  · left\n    rw [runCount_replicate,if_neg (by omega)]\n  · right\n    exact runCount_three a b u v hu hv hab\n\nend PaperThreeRun\n",
+      "imports": [
+        "P196.RunLengthDynamics.ThreeRun.Normalize"
+      ],
+      "literal_audit_directives": [],
+      "exact_ordered_audit_names": [],
+      "expected_audit_count": 0,
+      "audit_bindings": [],
+      "imported_api_bindings": [
+        {
+          "qualified_name": "PaperThreeRun.runCount",
+          "user_qualified_name": "PaperThreeRun.runCount",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "PaperThreeRun.runCount"
+          },
+          "type_check_command": "#check @PaperThreeRun.runCount"
+        },
+        {
+          "qualified_name": "PaperThreeRun.runCount_cons",
+          "user_qualified_name": "PaperThreeRun.runCount_cons",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "PaperThreeRun.runCount_cons"
+          },
+          "type_check_command": "#check @PaperThreeRun.runCount_cons"
+        },
+        {
+          "qualified_name": "PaperThreeRun.Run",
+          "user_qualified_name": "PaperThreeRun.Run",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "PaperThreeRun.Run"
+          },
+          "type_check_command": "#check @PaperThreeRun.Run"
+        },
+        {
+          "qualified_name": "PaperThreeRun.Reduced",
+          "user_qualified_name": "PaperThreeRun.Reduced",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "PaperThreeRun.Reduced"
+          },
+          "type_check_command": "#check @PaperThreeRun.Reduced"
+        },
+        {
+          "qualified_name": "PaperThreeRun.expand",
+          "user_qualified_name": "PaperThreeRun.expand",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "PaperThreeRun.expand"
+          },
+          "type_check_command": "#check @PaperThreeRun.expand"
+        },
+        {
+          "qualified_name": "PaperThreeRun.reduced_exists",
+          "user_qualified_name": "PaperThreeRun.reduced_exists",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "PaperThreeRun.reduced_exists"
+          },
+          "type_check_command": "#check @PaperThreeRun.reduced_exists"
+        },
+        {
+          "qualified_name": "PaperThreeRun.runCount_expand",
+          "user_qualified_name": "PaperThreeRun.runCount_expand",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "PaperThreeRun.runCount_expand"
+          },
+          "type_check_command": "#check @PaperThreeRun.runCount_expand"
+        }
+      ],
+      "imported_type_check_names": [
+        "PaperThreeRun.runCount",
+        "PaperThreeRun.runCount_cons",
+        "PaperThreeRun.Run",
+        "PaperThreeRun.Reduced",
+        "PaperThreeRun.expand",
+        "PaperThreeRun.reduced_exists",
+        "PaperThreeRun.runCount_expand"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "PaperThreeRun.runCount",
+        "PaperThreeRun.runCount_cons",
+        "PaperThreeRun.Run",
+        "PaperThreeRun.Reduced",
+        "PaperThreeRun.expand",
+        "PaperThreeRun.reduced_exists",
+        "PaperThreeRun.runCount_expand"
+      ],
+      "expected_imported_audit_count": 7,
+      "imported_audit_source_utf8": "import P196.RunLengthDynamics.ThreeRun.Count\n\n#check @PaperThreeRun.runCount\n#print axioms PaperThreeRun.runCount\n\n#check @PaperThreeRun.runCount_cons\n#print axioms PaperThreeRun.runCount_cons\n\n#check @PaperThreeRun.Run\n#print axioms PaperThreeRun.Run\n\n#check @PaperThreeRun.Reduced\n#print axioms PaperThreeRun.Reduced\n\n#check @PaperThreeRun.expand\n#print axioms PaperThreeRun.expand\n\n#check @PaperThreeRun.reduced_exists\n#print axioms PaperThreeRun.reduced_exists\n\n#check @PaperThreeRun.runCount_expand\n#print axioms PaperThreeRun.runCount_expand\n",
+      "imported_audit_source_identity": {
+        "bytes": 548,
+        "sha256": "7113058fcf6dfa71c7f2565bbe8ca42907f4f116915e6659db944283a0f1ea22",
+        "git_blob": "7df776bf4cec020389f1875f93247b574e3a27f7"
+      },
+      "verification_scope": "EXISTING_CANONICAL_SOURCE_VALIDATION",
+      "proof_claim": "UNCHANGED_CANONICAL_SOURCE_NO_NEW_MATHEMATICS",
+      "source_peer_status": "EXACT_SOURCE_AND_IMPORTED_API_CAPTURE_ONLY_NOT_NEW_PROOF_REVIEW",
+      "source_selection": "NECESSARY_VALIDATION_OF_EXACT_EXISTING_SOURCE_WITH_NO_AVAILABLE_OBJECT",
+      "source_author": null,
+      "source_full_api": {
+        "bytes": 1500381,
+        "sha256": "448defa10937181f971cc526a6f80478ac42654f7c10a75d5f5332e89e621887",
+        "git_blob": "cf7b4d063ebaa858ef24ad75cbb13c1719e4bff0"
+      },
+      "source_peer": {
+        "bytes": 21631,
+        "sha256": "2a04b6405ec172707962db334be8dccdcd17601fc29e54e56608f44ad18bd0c2",
+        "git_blob": "454bbe77b3cb449c3d7b9f278188a58c7c167daf"
+      },
+      "source_peer_qualification": "The adopted OriginalRuns peer contains these complete source owners and consumed APIs. It is not independent review credit for all existing bodies in the canonical modules.",
+      "source_custody": {
+        "bytes": 8652,
+        "sha256": "8338d7373793807623ed871e42be59ab609454bcb62a1d74d0e2ffdca8a23b7d",
+        "git_blob": "9fe4f84dbca6604ad55f13c186e6adaf230cb0ca"
+      },
+      "new_mathematics_credit": 0,
+      "source_bytes_unchanged": true,
+      "source_inline_audit_directives": 0,
+      "predecessor": null
+    },
+    {
+      "module": "P196.CarrySwitchOriginalRuns",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "source_peer_status": "CLOSED_SOURCE_API_ONLY_NOT_COMPILED",
+      "source_selection": "FRESH_CONDITIONAL_ORIGINAL_RUN_COUNT_ATTACHMENT",
+      "source_author": {
+        "bytes": 15827,
+        "sha256": "a16d2596131cf79101f147a4b17b3736b4c32552bc92d8ab768499e9acda42f7",
+        "git_blob": "c878c09f9fb452b977e92e148e58f106c9195d76"
+      },
+      "source_full_api": {
+        "git_blob": "e1f6e1eb5bd472e37641b071603389c6d74af629",
+        "bytes": 1443824,
+        "sha256": "8bf6165c9e92ceff30a6d634bab569139dd487303cdfe4e9153432fbb9184671"
+      },
+      "source_peer": {
+        "bytes": 21631,
+        "sha256": "2a04b6405ec172707962db334be8dccdcd17601fc29e54e56608f44ad18bd0c2",
+        "git_blob": "454bbe77b3cb449c3d7b9f278188a58c7c167daf"
+      },
+      "source_peer_full_api": {
+        "bytes": 1500381,
+        "sha256": "448defa10937181f971cc526a6f80478ac42654f7c10a75d5f5332e89e621887",
+        "git_blob": "cf7b4d063ebaa858ef24ad75cbb13c1719e4bff0"
+      },
+      "predecessor": null,
+      "full_topological_sequence": 6,
+      "original_catalog_sequence": null,
+      "full_source_utf8": "import P196.CarrySwitchOriginalBoundary\nimport P196.RunLengthDynamics.ThreeRun.Count\n\n/-! Exact attachment to the existing maximal-run definition.\nThe low-switch premise remains an explicit actual-orbit hypothesis. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalRuns\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchOriginalBoundary\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem runCount_ofFn_succ (q : Nat → Nat) (n : Nat) :\n    runCount (List.ofFn (fun i : Fin (n + 1) => q i.val)) =\n      ((List.range n).map (fun j =>\n        changeBit (q j) (q (j + 1)))).sum + 1 := by\n  induction n generalizing q with\n  | zero =>\n      simp only [List.ofFn_succ, List.ofFn_zero, runCount,\n        List.range_zero, List.map_nil, List.sum_nil, Nat.zero_add]\n  | succ n ih =>\n      rw [List.ofFn_succ, runCount_cons]\n      change\n        runCount (List.ofFn (fun i : Fin (n + 1) => q (i.val + 1))) +\n          (if (List.ofFn (fun i : Fin (n + 1) => q (i.val + 1))).head? =\n            some (q 0) then 0 else 1) =\n        ((List.range (n + 1)).map (fun j =>\n          changeBit (q j) (q (j + 1)))).sum + 1\n      have hHead :\n          (List.ofFn (fun i : Fin (n + 1) => q (i.val + 1))).head? =\n            some (q 1) := by\n        simp only [List.ofFn_succ, List.head?_cons]\n      rw [ih (fun j => q (j + 1)), hHead, List.range_succ_eq_map]\n      simp only [List.map_cons, List.map_map, List.sum_cons,\n        Function.comp_def, Nat.succ_eq_add_one]\n      by_cases h : q 0 = q 1\n      · simp [changeBit, h, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]\n      · simp [changeBit, h, Ne.symm h, Nat.add_assoc, Nat.add_comm,\n          Nat.add_left_comm]\n\n/-- The empty word has zero runs. Every nonempty literal coefficient word\nhas one more maximal run than its number of internal unequal adjacencies. -/\ntheorem runCount_coefficientWord (q : Nat → Nat) (m : Nat) :\n    runCount (coefficientWord q m) =\n      (transitionSupport (m - 1) q).length + (if m = 0 then 0 else 1) := by\n  cases m with\n  | zero =>\n      simp [coefficientWord, runCount, transitionSupport]\n  | succ m =>\n      rw [transitionSupport_length_eq_sum]\n      simpa only [coefficientWord, Nat.add_sub_cancel, Nat.succ_ne_zero,\n        if_false] using runCount_ofFn_succ q m\n\n/-- The existing maximal-run count of the actual half-row is eventually\nbounded by the same original low-switch budget after twelve clocks. -/\ntheorem eventual_original_run_count\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∀ n, threshold + 12 ≤ n →\n      runCount (halfWord (rows q L n) (fullWidth q L n)) ≤\n        78 * (6 * B + 5) + 1 := by\n  intro n hn\n  have hBoundary := eventual_original_boundary_count q L B threshold ha hLow n hn\n  change runCount (coefficientWord (rows q L n) (halfWidth q L n)) ≤\n    78 * (6 * B + 5) + 1\n  rw [runCount_coefficientWord]\n  split <;> omega\n\n/-- A bounded reduced run presentation of each sufficiently late actual\nhalf-row, using the pre-existing expand/Reduced definitions and alphabet.\nNo finite template cycle or actual uniform low budget is asserted. -/\ntheorem eventual_original_reduced_runs\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∀ n, threshold + 12 ≤ n →\n      ∃ rs : List PaperThreeRun.Run,\n        Reduced rs ∧\n        expand rs = halfWord (rows q L n) (fullWidth q L n) ∧\n        rs.length ≤ 78 * (6 * B + 5) + 1 ∧\n        (∀ a ∈ expand rs, a ≤ 18) := by\n  intro n hn\n  obtain ⟨rs, hReduced, hExpand⟩ :=\n    reduced_exists (halfWord (rows q L n) (fullWidth q L n))\n  refine ⟨rs, hReduced, hExpand, ?_, ?_⟩\n  · rw [← runCount_expand rs hReduced, hExpand]\n    exact eventual_original_run_count q L B threshold ha hLow n hn\n  · intro a haMem\n    rw [hExpand] at haMem\n    change a ∈ List.ofFn\n      (fun i : Fin (halfWidth q L n) => rows q L n i.val) at haMem\n    obtain ⟨i, hi⟩ := List.mem_ofFn.mp haMem\n    rw [← hi]\n    exact (original_row_bounds q L ha n).2.1 i.val i.isLt\n\n#print axioms runCount_coefficientWord\n#print axioms eventual_original_run_count\n#print axioms eventual_original_reduced_runs\nend N152CarrySeparation.CarrySwitchOriginalRuns\n",
+      "source_identity": {
+        "bytes": 4688,
+        "sha256": "985fd6cbd174130697f50da5a56770f3239aa75b41b637145cdb109478235559",
+        "git_blob": "7363e190b74caf0f3351a75805965140b2450072"
+      },
+      "relative_source": "P196/CarrySwitchOriginalRuns.lean",
+      "imports": [
+        "P196.CarrySwitchOriginalBoundary",
+        "P196.RunLengthDynamics.ThreeRun.Count"
+      ],
+      "audit_bindings": [
+        {
+          "line": 102,
+          "literal_token": "runCount_coefficientWord",
+          "qualified_name": "N152CarrySeparation.CarrySwitchOriginalRuns.runCount_coefficientWord",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchOriginalRuns.runCount_coefficientWord",
+          "namespace": "N152CarrySeparation.CarrySwitchOriginalRuns",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchOriginalRuns.runCount_coefficientWord"
+          }
+        },
+        {
+          "line": 103,
+          "literal_token": "eventual_original_run_count",
+          "qualified_name": "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_run_count",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_run_count",
+          "namespace": "N152CarrySeparation.CarrySwitchOriginalRuns",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_run_count"
+          }
+        },
+        {
+          "line": 104,
+          "literal_token": "eventual_original_reduced_runs",
+          "qualified_name": "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_reduced_runs",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_reduced_runs",
+          "namespace": "N152CarrySeparation.CarrySwitchOriginalRuns",
+          "declaration_visibility": "public",
+          "name_construction": {
+            "kind": "public_qualified_name",
+            "name": "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_reduced_runs"
+          }
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms runCount_coefficientWord",
+        "#print axioms eventual_original_run_count",
+        "#print axioms eventual_original_reduced_runs"
+      ],
+      "exact_ordered_audit_names": [
+        "N152CarrySeparation.CarrySwitchOriginalRuns.runCount_coefficientWord",
+        "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_run_count",
+        "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_reduced_runs"
+      ],
+      "expected_audit_count": 3,
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "exact_ordered_imported_audit_names": [
+        "N152CarrySeparation.CarrySwitchOriginalRuns.runCount_coefficientWord",
+        "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_run_count",
+        "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_reduced_runs"
+      ],
+      "expected_imported_audit_count": 3,
+      "imported_audit_source_utf8": "import P196.CarrySwitchOriginalRuns\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalRuns.runCount_coefficientWord\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_run_count\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_reduced_runs\n",
+      "imported_audit_source_identity": {
+        "bytes": 297,
+        "sha256": "62750f1058df6e6708b12043c2845bc9618b890a37cd48d6f9e6065829c45345",
+        "git_blob": "a435c695651e49d5a940a5f20bbe0d439beb99ba"
+      }
+    }
+  ],
+  "target_count": 6,
+  "source_entry_count": 0,
+  "ordered_audits": 10,
+  "public_audits": 10,
+  "private_audits": 0,
+  "canonical_validation_modules": 3,
+  "existing_imported_api_audits": 17,
+  "total_imported_axiom_reports": 27,
+  "imported_type_check_commands": 17,
+  "local_predicate_refutation_modules": 0,
+  "p196_impossibility_claims": 0,
+  "original_202_reentry": false,
+  "canonical_validation_qualification": "Exact unchanged existing sources retain zero inline directives. Imported type and axiom checks are separate and give no new-mathematics credit."
+}

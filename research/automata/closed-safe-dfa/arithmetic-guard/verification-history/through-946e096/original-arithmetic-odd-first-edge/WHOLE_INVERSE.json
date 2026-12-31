@@ -1,0 +1,50 @@
+{
+  "schema": "P196_ODD_NEARFULL_FIRST_EDGE_NEW_FILE_INVERSE_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "path": "lean/P196/OriginalArithmeticGuard/OddNearFullFirstEdge.lean",
+  "before": {
+    "exists": false,
+    "source": null
+  },
+  "after": {
+    "exists": true,
+    "source": {
+      "git_blob": "fce73ea43171625a669e3fce495a970c000d871c",
+      "bytes": 7314,
+      "sha256": "62b294b5ba30773a75475ccbc453d171643c3546e68b272aa8f4ca36ce4d0576"
+    }
+  },
+  "operations": [
+    {
+      "kind": "ADD_NEW_FILE",
+      "path": "lean/P196/OriginalArithmeticGuard/OddNearFullFirstEdge.lean",
+      "before_text": null,
+      "after_text": "import P196.OriginalArithmeticGuard.OddNearFullBranches\nimport P196.OriginalArithmeticGuard.GrowingOddCollar\n\n/-!\nNecessary FF/GF restrictions for the exact original two-step odd entry.\nThe complete same-row EntryProfile is retained. Growth of the first edge\nsupplies its even input width; no width, coefficient or ancestry premise\nis added to the original public caller.\n-/\nnamespace P196.OriginalArithmeticGuard.OddNearFullFirstEdge\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.OddNearFullBranches\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 800000\n\ndef UpperCaps (a b c : Nat) : Prop :=\n  (a + b = 14 ∧ c = 10) ∨\n  (a + b = 16 ∧ c = 14) ∨\n  (a + b = 17 ∧ c = 16)\n\ndef SmallSumCaps (a b c : Nat) : Prop :=\n  (a + b = 3 ∧ c = 10) ∨\n  (a + b = 4 ∧ c = 12) ∨\n  (a + b = 6 ∧ c = 16) ∨\n  (a + b = 7 ∧ c = 18)\n\ntheorem profile_growth_width (q : Nat → Nat) (L m : Nat)\n    (p : EntryProfile (nextColumns q L) (nextWidth q L) m)\n    (hG : carry q L = 1) : L = 2 * m := by\n  have hR := p.width\n  have hNotFlat : carry q L ≠ 0 := by omega\n  simp only [nextWidth, if_neg hNotFlat] at hR\n  omega\n\ntheorem profile_growing_center_bound (q : Nat → Nat) (L m : Nat)\n    (ha : Admissible L q) (hm : 1 ≤ m)\n    (p : EntryProfile (nextColumns q L) (nextWidth q L) m)\n    (hG : carry q L = 1) :\n    nextColumns q L m ≤ 2 * nextColumns q L (m - 1) + 2 := by\n  have hL := profile_growth_width q L m p hG\n  have ha' : Admissible (2 * m) q := by rw [← hL]; exact ha\n  have hG' : carry q (2 * m) = 1 := by rw [← hL]; exact hG\n  have h := GrowingOddCollar.growing_center_le_twice_inner q m ha' hm hG'\n  rw [← hL] at h\n  exact h\n\ntheorem profile_growing_caps (q : Nat → Nat) (L m : Nat)\n    (ha : Admissible L q) (hm : 3 ≤ m)\n    (p : EntryProfile (nextColumns q L) (nextWidth q L) m)\n    (hn : (m - 2) % 2 = 1) (hG : carry q L = 1) :\n    UpperCaps (nextColumns q L 0) (nextColumns q L (m - 1))\n      (nextColumns q L m) := by\n  have hL := profile_growth_width q L m p hG\n  have ha' : Admissible (2 * m) q := by rw [← hL]; exact ha\n  have hG' : carry q (2 * m) = 1 := by rw [← hL]; exact hG\n  exact GrowingOddCollar.growing_odd_cap_profiles q m\n    (nextColumns q L 0) (nextColumns q L (m - 1)) (nextColumns q L m)\n    ha' hm hG' (by rw [← hL]) (by rw [← hL])\n    p.head_positive p.head_bound p.inner_bound p.center_high\n    p.physical.center_bound p.physical.center_even hn p.guarded\n\ntheorem profile_small_sum_flat (q : Nat → Nat) (L m : Nat)\n    (ha : Admissible L q) (hm : 1 ≤ m)\n    (p : EntryProfile (nextColumns q L) (nextWidth q L) m)\n    (hSmall : SmallSumCaps (nextColumns q L 0)\n      (nextColumns q L (m - 1)) (nextColumns q L m)) :\n    carry q L = 0 := by\n  have hcarry := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  by_cases hF : carry q L = 0\n  · exact hF\n  · have hG : carry q L = 1 := by omega\n    have hL := profile_growth_width q L m p hG\n    have ha' : Admissible (2 * m) q := by rw [← hL]; exact ha\n    have h := GrowingOddCollar.small_sum_caps_force_flat q m\n      (nextColumns q L 0) (nextColumns q L (m - 1)) (nextColumns q L m)\n      ha' hm (by rw [← hL]) (by rw [← hL]) p.head_positive hSmall\n    rw [← hL] at h\n    exact h\n\nstructure FirstEdgeProfile (q : Nat → Nat) (L m : Nat) : Prop where\n  prior : EntryProfile (nextColumns q L) (nextWidth q L) m\n  carry_bound : carry q L ≤ 1\n  growing_width : carry q L = 1 → L = 2 * m\n  growing_center_bound : carry q L = 1 →\n    nextColumns q L m ≤ 2 * nextColumns q L (m - 1) + 2\n  growing_caps : (m - 2) % 2 = 1 → carry q L = 1 →\n    UpperCaps (nextColumns q L 0) (nextColumns q L (m - 1))\n      (nextColumns q L m)\n  small_sum_flat : SmallSumCaps (nextColumns q L 0)\n    (nextColumns q L (m - 1)) (nextColumns q L m) → carry q L = 0\n\ntheorem profile_first_edge (q : Nat → Nat) (L m : Nat)\n    (ha : Admissible L q) (hm : 3 ≤ m)\n    (old : EntryProfile (nextColumns q L) (nextWidth q L) m) :\n    FirstEdgeProfile q L m := by\n  exact {\n    prior := old\n    carry_bound := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n    growing_width := fun hG => profile_growth_width q L m old hG\n    growing_center_bound := fun hG =>\n      profile_growing_center_bound q L m ha (by omega) old hG\n    growing_caps := fun hn hG => profile_growing_caps q L m ha hm old hn hG\n    small_sum_flat := fun hSmall =>\n      profile_small_sum_flat q L m ha (by omega) old hSmall }\n\ntheorem odd_transition_cases (q : Nat → Nat) (L m : Nat)\n    (p : FirstEdgeProfile q L m) (hn : (m - 2) % 2 = 1) :\n    carry (nextColumns q L) (nextWidth q L) = 0 ∧\n    ((carry q L = 0 ∧\n        OddCaps (nextColumns q L 0) (nextColumns q L (m - 1))\n          (nextColumns q L m)) ∨\n      (carry q L = 1 ∧ L = 2 * m ∧\n        UpperCaps (nextColumns q L 0) (nextColumns q L (m - 1))\n          (nextColumns q L m))) := by\n  refine ⟨p.prior.flat, ?_⟩\n  by_cases hF : carry q L = 0\n  · exact Or.inl ⟨hF, p.prior.odd_caps hn⟩\n  · have hbound := p.carry_bound\n    have hG : carry q L = 1 := by omega\n    exact Or.inr ⟨hG, p.growing_width hG, p.growing_caps hn hG⟩\n\n/-- The full original caller, with its SAME prior result retained. -/\ntheorem closed_safe_guarded_two_step_odd_first_edge {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    FirstEdgeProfile q L m :=\n  profile_first_edge q L m ha hm\n    (closed_safe_guarded_two_step_odd_profile\n      M hc hs q L m ha hAccept hGuard hm hWidth hRun)\n\n/-- FF retains the seven arithmetic caps; GF retains only the upper three.\nThese are necessary restrictions on a supplied actual entry. -/\ntheorem closed_safe_guarded_two_step_odd_edge_cases {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18)\n    (hn : (m - 2) % 2 = 1) :\n    let r := nextColumns q L\n    carry r (nextWidth q L) = 0 ∧\n    ((carry q L = 0 ∧ OddCaps (r 0) (r (m - 1)) (r m)) ∨\n      (carry q L = 1 ∧ L = 2 * m ∧ UpperCaps (r 0) (r (m - 1)) (r m))) :=\n  odd_transition_cases q L m\n    (closed_safe_guarded_two_step_odd_first_edge\n      M hc hs q L m ha hAccept hGuard hm hWidth hRun) hn\n\n#print axioms profile_growth_width\n#print axioms profile_growing_center_bound\n#print axioms profile_growing_caps\n#print axioms profile_small_sum_flat\n#print axioms profile_first_edge\n#print axioms odd_transition_cases\n#print axioms closed_safe_guarded_two_step_odd_first_edge\n#print axioms closed_safe_guarded_two_step_odd_edge_cases\n\nend P196.OriginalArithmeticGuard.OddNearFullFirstEdge\n"
+    }
+  ],
+  "reverse_operations": [
+    {
+      "kind": "REMOVE_EXACT_NEW_FILE",
+      "path": "lean/P196/OriginalArithmeticGuard/OddNearFullFirstEdge.lean",
+      "required_identity": {
+        "git_blob": "fce73ea43171625a669e3fce495a970c000d871c",
+        "bytes": 7314,
+        "sha256": "62b294b5ba30773a75475ccbc453d171643c3546e68b272aa8f4ca36ce4d0576"
+      }
+    }
+  ],
+  "unchanged_direct_suppliers": [
+    {
+      "git_blob": "898bd05d4c4f9fd0b45c3e4ffdba3f4b8d624167",
+      "bytes": 5170,
+      "sha256": "87b9b1af5e9d8886c215726ac1d38d7924bc0cf9f59258eecc6c53c737e43111"
+    },
+    {
+      "git_blob": "1259304210028df5f106dd0b760a5fbb8543b2cb",
+      "bytes": 4141,
+      "sha256": "4dc19bd7cac058e1eef9060326d63fb116e077aee9b7f2b728d0b514cb5082dd"
+    }
+  ],
+  "qualification": "The sealed OddNearFullBranches898bd and GrowingOddCollar125930 sources are not changed. This inverse removes only the exact new original-caller attachment.",
+  "source_execution": 0
+}

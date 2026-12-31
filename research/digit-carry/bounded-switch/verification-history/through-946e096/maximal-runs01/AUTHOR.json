@@ -1,0 +1,556 @@
+{
+  "schema": "FFBA_MAXIMAL_ORIGINAL_RUNS_AUTHOR_V1",
+  "status": "SOURCE_ONLY_INDEPENDENT_PEER_PENDING_NATIVE_PENDING",
+  "owner": "Root361",
+  "module": "P196.CarrySwitchMaximalRuns",
+  "source": {
+    "git_blob": "6bafce18e99b6f9eab13142b64efc73ff6074393",
+    "bytes": 5902,
+    "sha256": "0aa1ec79e924011c63bbd71fe08e21ece8d967f3c578c77fbf8f88f00bfe7800"
+  },
+  "full_source_utf8": "import P196.CarrySwitchCofinalRuns\nimport P196.CarrySwitchCofinalMaximal\n\n/-! Maximal cofinal profiles of the complete original row family.\nThe unique reduced encoding identifies every witness with one fixed\ncoordinate map. The explicit eventual low-switch bound is retained. -/\nnamespace N152CarrySeparation.CarrySwitchMaximalRuns\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchOriginalRuns\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalRuns\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nnoncomputable def reducedRuns (w : List Nat) : List Run :=\n  Classical.choose (reduced_exists w)\n\ntheorem reducedRuns_spec (w : List Nat) :\n    Reduced (reducedRuns w) ∧ expand (reducedRuns w)=w :=\n  Classical.choose_spec (reduced_exists w)\n\n/-- The chosen encoding agrees with every actual reduced witness. -/\ntheorem reducedRuns_eq (w : List Nat) (rs : List Run)\n    (hr : Reduced rs) (he : expand rs=w) : reducedRuns w=rs := by\n  have hs := reducedRuns_spec w\n  exact reduced_unique (reducedRuns w) rs hs.1 hr (hs.2.trans he.symm)\n\nnoncomputable def actualRuns (q : Nat → Nat) (L n : Nat) : List Run :=\n  reducedRuns (halfWord (rows q L n) (fullWidth q L n))\n\ndef ActualControl (q : Nat → Nat) (L threshold : Nat)\n    (pattern center : List Nat) (_K n : Nat) : Prop :=\n  threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=pattern ∧\n    centerWord (rows q L n) (fullWidth q L n)=center\n\nnoncomputable def actualLengths (q : Nat → Nat) (L d : Nat)\n    (n : Nat) (i : Fin d) : Nat :=\n  ((actualRuns q L n).getD i.val (0,0)).2\n\n/-- A maximal infinite mask belongs to the entire actual row family with\none fixed label pattern and true center. Every compatible realized profile\nhas uniformly bounded finite coordinates and belongs to one finite list.\nThe same profile has arbitrarily late actual witnesses at every reserve. -/\ntheorem eventual_original_maximal_run_profile\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B) :\n    ∃ pattern center : List Nat,\n      pattern.length≤78*(6*B+5)+1 ∧ center.length≤1 ∧\n      ∃ profile : Fin pattern.length → Option Nat,\n        (∃ i, profile i=none) ∧\n        MaximalProfile (ActualControl q L threshold pattern center)\n          (actualLengths q L pattern.length) profile ∧\n        (∃ bounds : Fin pattern.length → Nat,\n          ∀ p, Profile (ActualControl q L threshold pattern center)\n            (actualLengths q L pattern.length) p → Extends profile p →\n            ∀ i a, p i=some a → a≤bounds i) ∧\n        (∃ profiles : List (Fin pattern.length → Option Nat),\n          ∀ p, Profile (ActualControl q L threshold pattern center)\n            (actualLengths q L pattern.length) p → Extends profile p → p∈profiles) ∧\n        ∀ T H, ∃ n (rs : List Run),\n          T≤n ∧ threshold+12≤n ∧ Reduced rs ∧\n          expand rs=halfWord (rows q L n) (fullWidth q L n) ∧\n          rs.map Prod.fst=pattern ∧\n          centerWord (rows q L n) (fullWidth q L n)=center ∧\n          rs.length=pattern.length ∧\n          ∀ i, coordinateMatch (profile i) H ((rs.getD i.val (0,0)).2) := by\n  classical\n  obtain ⟨pattern,center,hPattern,hCenter,p₀,hInfinite,hActual⟩ :=\n    eventual_original_cofinal_run_profile q L B threshold ha hLow\n  let R := ActualControl q L threshold pattern center\n  let x := actualLengths q L pattern.length\n  have hDown : Downward R := by\n    intro A B n hAB h\n    exact h\n  have hInitial : Profile R x p₀ := by\n    intro K\n    obtain ⟨n,rs,hn,hLate,hReduced,hExpand,hLabels,hCenters,hLength,hFits⟩ :=\n      hActual K K\n    have hCanonical : actualRuns q L n=rs :=\n      reducedRuns_eq (halfWord (rows q L n) (fullWidth q L n)) rs hReduced hExpand\n    refine ⟨n,hn,?_,?_⟩\n    · change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=pattern ∧\n        centerWord (rows q L n) (fullWidth q L n)=center\n      exact ⟨hLate,by rw [hCanonical]; exact hLabels,hCenters⟩\n    · intro i\n      change coordinateMatch (p₀ i) K (((actualRuns q L n).getD i.val (0,0)).2)\n      rw [hCanonical]\n      exact hFits i\n  obtain ⟨profile,hExtension,hMaximal⟩ :=\n    extend_to_maximal_profile R x p₀ hInitial\n  have hNewInfinite : ∃ i, profile i=none := by\n    obtain ⟨i,hi⟩ := hInfinite\n    exact ⟨i,hExtension i hi⟩\n  have hBounds := maximal_profile_bounds R x profile hDown hMaximal\n  have hProfiles := maximal_profiles_finite R x profile hDown hMaximal\n  refine ⟨pattern,center,hPattern,hCenter,profile,hNewInfinite,hMaximal,\n    hBounds,hProfiles,?_⟩\n  intro T H\n  obtain ⟨n,hn,hControl,hFits⟩ := hMaximal.1 (max T H)\n  change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=pattern ∧\n    centerWord (rows q L n) (fullWidth q L n)=center at hControl\n  have hT : T≤max T H := Nat.le_max_left T H\n  have hH : H≤max T H := Nat.le_max_right T H\n  have hEncoding := reducedRuns_spec\n    (halfWord (rows q L n) (fullWidth q L n))\n  have hLength : (actualRuns q L n).length=pattern.length := by\n    have hh := congrArg List.length hControl.2.1\n    simpa only [List.length_map] using hh\n  refine ⟨n,actualRuns q L n,Nat.le_trans hT hn,hControl.1,\n    hEncoding.1,hEncoding.2,hControl.2.1,hControl.2.2,hLength,?_⟩\n  intro i\n  exact coordinateMatch_downward (profile i) H (max T H) (x n i) hH (hFits i)\n\n#print axioms reducedRuns_spec\n#print axioms reducedRuns_eq\n#print axioms eventual_original_maximal_run_profile\nend N152CarrySeparation.CarrySwitchMaximalRuns\n",
+  "full_API": {
+    "git_blob": "3c321a61a0ed36daf1e9e922ce3cc7e295940602",
+    "bytes": 1595068,
+    "sha256": "10366a3ebf8cc36627d1071d88ec0f206246e7e2db2a27dc1e82befdee96f617"
+  },
+  "bodies": 3,
+  "public_audits": 3,
+  "definitions": 4,
+  "imports": [
+    "P196.CarrySwitchCofinalRuns",
+    "P196.CarrySwitchCofinalMaximal"
+  ],
+  "checks": [
+    {
+      "name": "Project owner P196.N152CarrySeparation.NeutralRunInverse",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.N152CarrySeparation.TraceExit",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.N152CarrySeparation.CarrySeparation",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchBalance",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchPrefixSum",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchForwardCones",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchDifferencePropagation",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchSeedBound",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.Foundations.LychrelDigitSums",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchPhysicalEvolution",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchFiniteBoundary",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchPhysicalWindows",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchPhysicalSeeds",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchOriginalBoundary",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.RunLengthDynamics.ThreeRun.Count",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.RunLengthDynamics.ThreeRun.Normalize",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.SaturatedProfile.TemplateStep",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchOriginalRuns",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchCofinalProfile",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchCofinalRuns",
+      "pass": true
+    },
+    {
+      "name": "Project owner P196.CarrySwitchCofinalMaximal",
+      "pass": true
+    },
+    {
+      "name": "Project contract PaperThreeRun.Run",
+      "pass": true
+    },
+    {
+      "name": "Project contract PaperThreeRun.Reduced",
+      "pass": true
+    },
+    {
+      "name": "Project contract PaperThreeRun.expand",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchPhysicalSeeds.coefficientWord",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchPhysicalSeeds.halfWord",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchPhysicalSeeds.centerWord",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchPhysicalEvolution.rows",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchPhysicalEvolution.fullWidth",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchPhysicalEvolution.halfWidth",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchPhysicalEvolution.low",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchSeedBound.transitionSupport",
+      "pass": true
+    },
+    {
+      "name": "Project contract FoldedDecimal.Admissible",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchCofinalProfile.Live",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchCofinalProfile.Downward",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch",
+      "pass": true
+    },
+    {
+      "name": "Project contract N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch_downward",
+      "pass": true
+    },
+    {
+      "name": "Project contract reduced_exists",
+      "pass": true
+    },
+    {
+      "name": "Project contract reduced_unique",
+      "pass": true
+    },
+    {
+      "name": "Project contract eventual_original_cofinal_run_profile",
+      "pass": true
+    },
+    {
+      "name": "Project contract Profile",
+      "pass": true
+    },
+    {
+      "name": "Project contract Extends",
+      "pass": true
+    },
+    {
+      "name": "Project contract MaximalProfile",
+      "pass": true
+    },
+    {
+      "name": "Project contract extend_to_maximal_profile",
+      "pass": true
+    },
+    {
+      "name": "Project contract maximal_profile_bounds",
+      "pass": true
+    },
+    {
+      "name": "Project contract maximal_profiles_finite",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Classical.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Core.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Int.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Int/DivMod.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Int/DivMod/Bootstrap.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Int/DivMod/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Int/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Nat/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Prelude.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Std.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Std/Tactic.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Pairwise.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Erase.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Nat/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Count.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Sublist.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Perm.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Int/Pow.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Nat.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/OfFn.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/List/Nat/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Nat/MinMax.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Fin/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Option/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Fin/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard owner src/Init/Data/Fin.lean",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Classical.not_forall",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Classical.byContradiction",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Fin.cases",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Fin.elim0",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Fin.succ",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.not_mem_nil",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.mem_cons",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.mem_cons_self",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.mem_cons_of_mem",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.mem_range",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.mem_flatMap",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.mem_map",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.length_eq_zero",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.length_eq_zero_iff",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.length_cons",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Nat.le_max_left",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Nat.le_max_right",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Nat.le_of_succ_le_succ",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Nat.le_trans",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Fin.induction",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Fin.cases_zero",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Fin.cases_succ",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.replicate_succ",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.length_replicate",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.mem_append_right",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.map_cons",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.getD_cons_zero",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.getD_cons_succ",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.length_map",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Nat.succ_mul",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.length_ofFn",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Option.getD",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Classical.choose",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Classical.choose_spec",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Nat.succ_lt_succ",
+      "pass": true
+    },
+    {
+      "name": "Standard contract Nat.le_refl",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.length_append",
+      "pass": true
+    },
+    {
+      "name": "Standard contract List.cons_append",
+      "pass": true
+    },
+    {
+      "name": "Exact selected source",
+      "pass": true
+    },
+    {
+      "name": "Three bodies and audits",
+      "pass": true
+    },
+    {
+      "name": "No forbidden proof terms",
+      "pass": true
+    }
+  ],
+  "check_count": 120,
+  "mathematical_findings": [
+    {
+      "topic": "Unique witness identification",
+      "statement": "The existing reduced_exists/reduced_unique contracts identify every actual reduced half-word witness with one canonical choice. This adds no recurrence definition."
+    },
+    {
+      "topic": "Complete actual family",
+      "statement": "ActualControl retains every late original row with the selected literal labels and true center, not a selected subsequence."
+    },
+    {
+      "topic": "Joint profile",
+      "statement": "The old same-row witness at K,K yields Profile R x p0; all coordinates refer to the same canonical actual row."
+    },
+    {
+      "topic": "Maximal extension",
+      "statement": "Existing extend_to_maximal_profile retains the old infinite-coordinate mask. Its previously known nonempty infinite mask therefore remains nonempty."
+    },
+    {
+      "topic": "Uniform collars",
+      "statement": "Existing maximal_profile_bounds and maximal_profiles_finite apply across every profile realized in the complete matching actual family."
+    },
+    {
+      "topic": "Actual witnesses",
+      "statement": "The maximal profile at max(T,H) supplies one original n>=T, the same true center, reduced encoding, exact finite coordinates and every infinite coordinate>=H."
+    },
+    {
+      "topic": "Hypotheses",
+      "statement": "Original Admissible and the eventual literal low-switch bound remain explicit. No actual bound, original transition continuity, periodic cycle or P196 conclusion is derived."
+    }
+  ],
+  "adopted_parents": [
+    {
+      "source": "90b0e8252b77b5dd4985da4a387bbc6a4407c93f",
+      "peer": "a0b3a0f26c2375712b0980c6d3eb5a2aa15b6dcd",
+      "API": "1230dd7417d2aa020c49a873a81177566eb3f42f",
+      "proof_credit": 0
+    },
+    {
+      "source": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+      "peer": "bff4fb5412093ec393a308f6469d88173760e2f5",
+      "API": "60ce9b7705be3f9b2138db7bfbd28b5a9e208ece",
+      "proof_credit": 0
+    }
+  ],
+  "execution": {
+    "native_entries": 0,
+    "checker_entries": 0,
+    "provider_replays": 0
+  }
+}

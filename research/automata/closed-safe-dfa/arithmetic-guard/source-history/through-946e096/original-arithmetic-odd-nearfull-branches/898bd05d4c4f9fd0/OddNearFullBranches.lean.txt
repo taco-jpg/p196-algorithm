@@ -1,0 +1,130 @@
+import P196.OriginalArithmeticGuard.OddNearFullEntry
+import P196.OriginalArithmeticGuard.CollaredNine
+
+/-!
+Necessary finite cap branches for an actual original two-step odd near-full18
+entry. The same middle row, physical carries, guarded collar and terminal
+word are retained. This module composes the two existing source theorems;
+it asserts neither universal arrival nor escape from a surviving branch.
+-/
+namespace P196.OriginalArithmeticGuard.OddNearFullBranches
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard
+open P196.OriginalArithmeticGuard.OddNearFullEntry
+open P196.OriginalArithmeticGuard.CollaredNine
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 800000
+
+def OddCaps (a b c : Nat) : Prop :=
+  (a + b = 3 ∧ c = 10) ∨
+  (a + b = 4 ∧ c = 12) ∨
+  (a + b = 6 ∧ c = 16) ∨
+  (a + b = 7 ∧ c = 18) ∨
+  (a + b = 14 ∧ c = 10) ∨
+  (a + b = 16 ∧ c = 14) ∨
+  (a + b = 17 ∧ c = 16)
+
+def EvenCaps (a b c : Nat) : Prop :=
+  (c + 2 * a = 2 * b ∧ b % 3 ≠ 0) ∨
+  (c + 2 * a = 2 * b + 22 ∧ b % 3 ≠ 2)
+
+structure EntryProfile (r : Nat → Nat) (R m : Nat) : Prop where
+  flat : carry r R = 0
+  width : R = 2 * m + 1
+  physical : FlatOddProfile r m
+  head_positive : 1 ≤ r 0
+  head_bound : r 0 ≤ 9
+  inner_bound : r (m - 1) ≤ 8
+  center_high : 10 ≤ r m
+  center_values :
+    r m = 10 ∨ r m = 12 ∨ r m = 14 ∨ r m = 16 ∨ r m = 18
+  predecessor :
+    foldPrefix R r = collarWord (r 0) (r (m - 1)) (r m) (m - 2)
+  guarded : G (collarWord (r 0) (r (m - 1)) (r m) (m - 2))
+  terminal :
+    foldPrefix (nextWidth r R) (nextColumns r R) =
+      (⟨[2 * r 0] ++ List.replicate (m - 2) 18 ++
+        [2 * r (m - 1) + 1], some (2 * (r m - 10))⟩ : Word)
+  odd_caps : (m - 2) % 2 = 1 → OddCaps (r 0) (r (m - 1)) (r m)
+  even_caps : (m - 2) % 2 = 0 → EvenCaps (r 0) (r (m - 1)) (r m)
+
+/-- No new history, coefficient, cut, or public premise is introduced. -/
+theorem closed_safe_guarded_two_step_odd_profile {N : Nat}
+    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)
+    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)
+    (hAccept : M.accepts (foldPrefix L q))
+    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)
+    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)
+    (hRun : ∀ i, 1 ≤ i → i < m - 1 →
+      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :
+    EntryProfile (nextColumns q L) (nextWidth q L) m := by
+  let r := nextColumns q L
+  let R := nextWidth q L
+  have old := closed_safe_guarded_two_step_odd_collar
+    M hc hs q L m ha hAccept hGuard hm hWidth hRun
+  rcases old with ⟨hFlat, hR, p, hHigh, hInner, hCenter, hIn, hG, hOut⟩
+  have hHead0 : 1 ≤ r 0 := by
+    have h := p.head_pos
+    omega
+  have hHead9 : r 0 ≤ 9 := p.paired_low 0 (by omega)
+  have hIn' : foldPrefix R r =
+      collarWord (r 0) (r (m - 1)) (r m) (m - 2) := by
+    simpa only [collarWord, List.append_assoc] using hIn
+  have hG' : G (collarWord (r 0) (r (m - 1)) (r m) (m - 2)) := by
+    simpa only [collarWord, List.append_assoc] using hG
+  refine {
+    flat := hFlat
+    width := hR
+    physical := p
+    head_positive := hHead0
+    head_bound := hHead9
+    inner_bound := hInner
+    center_high := hHigh
+    center_values := hCenter
+    predecessor := hIn'
+    guarded := hG'
+    terminal := hOut
+    odd_caps := ?_
+    even_caps := ?_ }
+  · intro hn
+    exact (odd_guarded_profiles (r 0) (r (m - 1)) (r m) (m - 2)
+      hHead0 hHead9 hInner hHigh p.center_bound p.center_even hn).mp hG'
+  · intro hn
+    exact (even_guarded_profiles (r 0) (r (m - 1)) (r m) (m - 2)
+      hHead0 hHead9 hInner hHigh p.center_bound p.center_even hn).mp hG'
+
+theorem cap_cases (r : Nat → Nat) (R m : Nat) (p : EntryProfile r R m) :
+    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨
+    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) := by
+  by_cases he : (m - 2) % 2 = 0
+  · exact Or.inl ⟨he, p.even_caps he⟩
+  · have ho : (m - 2) % 2 = 1 := by omega
+    exact Or.inr ⟨ho, p.odd_caps ho⟩
+
+/-- The finite cap alternatives concern the literal same middle coordinates. -/
+theorem closed_safe_guarded_two_step_odd_caps {N : Nat}
+    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)
+    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)
+    (hAccept : M.accepts (foldPrefix L q))
+    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)
+    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)
+    (hRun : ∀ i, 1 ≤ i → i < m - 1 →
+      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :
+    let r := nextColumns q L
+    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨
+    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) :=
+  cap_cases (nextColumns q L) (nextWidth q L) m
+    (closed_safe_guarded_two_step_odd_profile
+      M hc hs q L m ha hAccept hGuard hm hWidth hRun)
+
+#print axioms closed_safe_guarded_two_step_odd_profile
+#print axioms cap_cases
+#print axioms closed_safe_guarded_two_step_odd_caps
+
+end P196.OriginalArithmeticGuard.OddNearFullBranches

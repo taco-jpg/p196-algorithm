@@ -1,0 +1,561 @@
+{
+  "schema": "FFBA_ORIGINAL_BOUNDARY_AUTHOR_V1",
+  "status": "SOURCE_ONLY_NOT_COMPILED",
+  "owner": "Root",
+  "module": "P196.CarrySwitchOriginalBoundary",
+  "source": {
+    "git_blob": "78aeb2b016a9a5a2043bfc709f8bbe4ab176ee4f",
+    "bytes": 4362,
+    "sha256": "90679ae243c4abc8ab4a76bb9455759b3845db713a40fd074b2816b262903de2"
+  },
+  "full_source": "import P196.CarrySwitchPhysicalEvolution\nimport P196.CarrySwitchPhysicalSeeds\nimport P196.CarrySwitchFiniteBoundary\nimport P196.CarrySwitchPhysicalWindows\n\nnamespace N152CarrySeparation.CarrySwitchOriginalBoundary\nopen DecimalDigits FoldedDecimal\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchPhysicalWindows\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchFiniteBoundary\nopen N152CarrySeparation.CarrySwitchForwardCones\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- A literal low-carry switch bound on the twelve original input rows\nbounds the internal coefficient boundaries of the original output row.\nAll reflected carries, row equations, width changes, and modulus saturation\nare supplied by the unchanged admissible recurrence. -/\ntheorem original_twelve_step_boundary_count (q : Nat → Nat) (L B : Nat)\n    (ha : Admissible L q)\n    (hLow : ∀ t, t < 12 →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    (transitionSupport (halfWidth q L 12 - 1) (rows q L 12)).length ≤\n      78 * (6 * B + 5) ∧\n    (∀ i, 1 ≤ i → i < halfWidth q L 12 →\n      i ∉ cone\n        (concreteSeeds (low q L) (high q L) (halfWidth q L) (isF q L)) 12 →\n      rows q L 12 i = rows q L 12 (i - 1)) := by\n  have hMod := original_modulus_relations q L ha\n  have hHigh : ∀ t, t < 12 →\n      (transitionSupport (halfWidth q L t) (high q L t)).length ≤ B + 1 := by\n    intro t ht\n    have had := (original_row_bounds q L ha t).1\n    have hData := physical_symmetric_seed_bound\n      (rows q L t) (fullWidth q L t) B (!(isF q L t))\n      had.2.2.1 had.2.2.2.1 (hLow t ht)\n    exact hData.high_budget\n  exact twelve_step_boundary_count\n    (rows q L) (low q L) (high q L) (halfWidth q L) (isF q L) (modulus q L) B\n    (fun t _ => original_row_step q L t ha)\n    hMod.1 (fun t _ hF => hMod.2.1 t hF)\n    (fun t _ hG => hMod.2.2.1 t hG)\n    hLow hHigh (original_row_bounds q L ha 12).2.1 hMod.2.2.2.2\n\n/-- The same original-row conclusion from the indexed low-switch sum.\nNo bound on the reflected track is an additional hypothesis. -/\ntheorem original_twelve_step_boundary_count_of_indexed_sum\n    (q : Nat → Nat) (L B : Nat) (ha : Admissible L q)\n    (hLow : ∀ t, t < 12 →\n      ((List.range (halfWidth q L t)).map (fun j =>\n        CarrySwitchBalance.changeBit (low q L t j)\n          (low q L t (j + 1)))).sum ≤ B) :\n    (transitionSupport (halfWidth q L 12 - 1) (rows q L 12)).length ≤\n      78 * (6 * B + 5) := by\n  apply (original_twelve_step_boundary_count q L B ha ?_).1\n  intro t ht\n  rw [transitionSupport_length_eq_sum]\n  exact hLow t ht\n\n\n/-- A literal eventual low-switch budget yields an eventual boundary bound\nafter exactly twelve additional original steps. Natural subtraction is\nguarded before the fresh window modulus is introduced. -/\ntheorem eventual_original_boundary_count\n    (q : Nat → Nat) (L B threshold : Nat) (ha : Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∀ n, threshold + 12 ≤ n →\n      (transitionSupport (halfWidth q L n - 1) (rows q L n)).length ≤\n        78 * (6 * B + 5) := by\n  intro n hn\n  obtain ⟨hStart, hEnd⟩ :=\n    guarded_window_end q L threshold n 12 hn\n  let Q := rows q L (n - 12)\n  let W := fullWidth q L (n - 12)\n  have had : Admissible W Q := (original_row_bounds q L ha (n - 12)).1\n  have hWindow := eventual_state_window q L threshold (n - 12)\n    (fun width row =>\n      (transitionSupport (width / 2) (DecimalDigits.carry row)).length ≤ B)\n    (fun t ht => hLow t ht) hStart\n  have hLocal := (original_twelve_step_boundary_count Q W B had\n    (fun t _ => hWindow t)).1\n  have hCount := congrArg\n    (fun state : Nat × (Nat → Nat) =>\n      (transitionSupport (state.1 / 2 - 1) state.2).length) hEnd\n  change (transitionSupport\n    ((OverflowCarryNormalization.iterPairs q L n).1 / 2 - 1)\n    (OverflowCarryNormalization.iterPairs q L n).2).length ≤\n      78 * (6 * B + 5)\n  rw [← hCount]\n  exact hLocal\n\n#print axioms original_twelve_step_boundary_count\n#print axioms original_twelve_step_boundary_count_of_indexed_sum\n#print axioms eventual_original_boundary_count\nend N152CarrySeparation.CarrySwitchOriginalBoundary\n",
+  "full_API": {
+    "git_blob": "68dc8165684f2f86a2e76f9bbdc7448096bdbd6b",
+    "bytes": 1334268,
+    "sha256": "8ff8fa408025912b7e6da98b0282843c39a04c013074d5be9c033183fc94ed81"
+  },
+  "counts": {
+    "bodies": 3,
+    "audits": 3,
+    "definitions": 0,
+    "checks": 58,
+    "full_project_owners": 13,
+    "full_standard_owners": 22,
+    "exact_project_contracts": 16
+  },
+  "exact_ordered_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count",
+    "N152CarrySeparation.CarrySwitchOriginalBoundary.original_twelve_step_boundary_count_of_indexed_sum",
+    "N152CarrySeparation.CarrySwitchOriginalBoundary.eventual_original_boundary_count"
+  ],
+  "checks": [
+    {
+      "name": "project_identity:P196.N152CarrySeparation.NeutralRunInverse",
+      "pass": true,
+      "detail": {
+        "bytes": 17784,
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      }
+    },
+    {
+      "name": "project_identity:P196.N152CarrySeparation.TraceExit",
+      "pass": true,
+      "detail": {
+        "bytes": 568,
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+      }
+    },
+    {
+      "name": "project_identity:P196.N152CarrySeparation.CarrySeparation",
+      "pass": true,
+      "detail": {
+        "bytes": 13552,
+        "git_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+        "sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876"
+      }
+    },
+    {
+      "name": "project_identity:P196.CarrySwitchBalance",
+      "pass": true,
+      "detail": {
+        "git_blob": "bb90267f85a8774053fcc95531607391457a2436",
+        "bytes": 4696,
+        "sha256": "35f6e12ab0cdded11e5a594c2723db4a5dfc1ffc81129d947ee2749056df04dd"
+      }
+    },
+    {
+      "name": "project_identity:P196.CarrySwitchPrefixSum",
+      "pass": true,
+      "detail": {
+        "git_blob": "4729b437f784f237687e56204adef450caee6c32",
+        "bytes": 6462,
+        "sha256": "8c444857c89349cc131a0da9b303b5c97f6db995106ca9a96e34575b5bcd0ff0"
+      }
+    },
+    {
+      "name": "project_identity:P196.CarrySwitchForwardCones",
+      "pass": true,
+      "detail": {
+        "git_blob": "cc0f170950e7ade70ebe64c1d1570c5697d83b7b",
+        "bytes": 6251,
+        "sha256": "a8d16725b3e0889996d3565005ac74e1f92775b81e23f0c5175c3ebbb64f05f8"
+      }
+    },
+    {
+      "name": "project_identity:P196.CarrySwitchDifferencePropagation",
+      "pass": true,
+      "detail": {
+        "bytes": 11135,
+        "git_blob": "30fef4ed6d472f73dbb85e7fb56fc90091ae4095",
+        "sha256": "dd33ca4deaa6e340a92004da9c2b1f3276e0b2968b1f7938012f6050fd14ca86"
+      }
+    },
+    {
+      "name": "project_identity:P196.CarrySwitchSeedBound",
+      "pass": true,
+      "detail": {
+        "git_blob": "850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b",
+        "bytes": 7976,
+        "sha256": "696b9a25213e2d0045a8190f27326bd8d3862c59a1081067ef39c071d060f693"
+      }
+    },
+    {
+      "name": "project_identity:P196.Foundations.LychrelDigitSums",
+      "pass": true,
+      "detail": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      }
+    },
+    {
+      "name": "project_identity:P196.CarrySwitchPhysicalEvolution",
+      "pass": true,
+      "detail": {
+        "bytes": 5886,
+        "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+        "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+      }
+    },
+    {
+      "name": "project_identity:P196.CarrySwitchFiniteBoundary",
+      "pass": true,
+      "detail": {
+        "git_blob": "d05e29f7bd6ab0336c79120eda2230770d7e8a8b",
+        "bytes": 6802,
+        "sha256": "8bfa63ff32831577ec9132826941256ddd6deec246e45c0f10cd9eed6c3d6169"
+      }
+    },
+    {
+      "name": "project_identity:P196.CarrySwitchPhysicalWindows",
+      "pass": true,
+      "detail": {
+        "bytes": 2569,
+        "git_blob": "36741388b47788e7bcd7f7e9f1408db1fcb952de",
+        "sha256": "99b520a3882a8a9339ae4b3e4ac4bfccbe0ac6e0dfb861f47fa49069eeae953d"
+      }
+    },
+    {
+      "name": "project_identity:P196.CarrySwitchPhysicalSeeds",
+      "pass": true,
+      "detail": {
+        "git_blob": "f8fb1c06bc473058800d7c3cc513e60b51877dd6",
+        "bytes": 13590,
+        "sha256": "b45e0ed54b941cd8fae0fd36637a9c7654bf5c07216e9eded31fc6e0858c7b0b"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 922,
+        "git_blob": "54792ce061fc26224b701a70430edb68a67fad32",
+        "sha256": "94c76e813fdf92a0375566c1c7f3335cf269703da809c6189dc0de09d66b0204"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Classical.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 9051,
+        "git_blob": "f00e1b34ef8631939a71f6852b4ad473ff3cb652",
+        "sha256": "850a3be386c6000ebd2c61814ce1ef3bd973ed3da312283b5d77645c9ae5e1ef"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Core.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 95659,
+        "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+        "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 1147,
+        "git_blob": "4d73951246297c41c06441441d1e140c03ecd075",
+        "sha256": "61fb432d20d6efdf2fd7f5f89e10cb14bae2243af34dcde3652209a640f662a1"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/Int.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 475,
+        "git_blob": "8158883d88e83df85023660a0a041e7eafbd55d5",
+        "sha256": "fa6a90349584e9b0adba6c4921a79ec9571c233f9f7ae7bd115537aab41a3cbe"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/Int/DivMod.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 266,
+        "git_blob": "c6a7b21ca734dbfdd84670027f391fe04a7abad9",
+        "sha256": "9afd9b663cf718d1917dae9fa74592da70e321963f634a59808932c2ee7a642c"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/Int/DivMod/Bootstrap.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 13749,
+        "git_blob": "f70ee0d31d4711770cabc8927edc18d6214b775a",
+        "sha256": "3ac8f308c6b4c12ed05b39d0987dcd91285e5b6fbbd210ec8e8cb6e85b20e919"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/Int/DivMod/Lemmas.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 95735,
+        "git_blob": "576e9c7246f64291158dcfd2eb65adb07fdf7c12",
+        "sha256": "ec0eec6851fe642b61d6f7ea662fc24112862fb63be27ed6ff7b5039aafff91d"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/Int/Lemmas.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 24623,
+        "git_blob": "a1960d7f754834cdbd94473d1b0b519c13529a45",
+        "sha256": "1d76c5214b74ad36b5a8795a2664130c98988994657da32cf6d762e8662c4df1"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/List/Basic.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 86710,
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/List/Lemmas.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/Nat/Basic.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 47148,
+        "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+        "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Prelude.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 206229,
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      }
+    },
+    {
+      "name": "standard_identity:src/Std.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 280,
+        "git_blob": "f427d00b8a8f00de8ffa6d54312ca3f7f3789d1c",
+        "sha256": "fc1fcd5ee6968164eeedd0d1fc6f25784355e088adc8aa37c7da2d46777b145d"
+      }
+    },
+    {
+      "name": "standard_identity:src/Std/Tactic.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 895,
+        "git_blob": "b2a31e3249733edbf9c27b7ef2025893b81ece39",
+        "sha256": "f89bc43905c64d91604be5632e89277454bb459743206399338ca1e6a540848d"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/List/Pairwise.lean",
+      "pass": true,
+      "detail": {
+        "git_blob": "e351121cbf81182dd9b36e040bc6d0e24b1d60b2",
+        "bytes": 12523,
+        "sha256": "b1a49afd54853785ae71540bb836a979737d941be7f85177d8a7a2b4b5100889"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/List/Erase.lean",
+      "pass": true,
+      "detail": {
+        "git_blob": "834e34084ce663447b3204087d25192663f72c46",
+        "bytes": 24496,
+        "sha256": "1bd9f0a1d933b5d85877d5932dfa1741bf1e51e14466b37d59d2574f81390e03"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/List/Nat/Range.lean",
+      "pass": true,
+      "detail": {
+        "git_blob": "766ad82ce618cdc050c2bd7431c134e64aff747d",
+        "bytes": 28400,
+        "sha256": "8f7cba77ff30b7ff156205f3b23910ddc5c146e69150662000cb780ad124b43f"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/List/Count.lean",
+      "pass": true,
+      "detail": {
+        "git_blob": "80902e6d09545395564eb65e2c694a976a048d39",
+        "bytes": 14356,
+        "sha256": "0940562f3bddcef9869dd6723d72cf459d8a0dbf098827d42a14e8609587ade4"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/List/Sublist.lean",
+      "pass": true,
+      "detail": {
+        "git_blob": "327f4d844126edc8a5efc8ce03d8e608df9b7cb4",
+        "bytes": 45153,
+        "sha256": "0289ef4c529efc464966f81690692386b652b4551ce86403c6b71131e5d6b2fb"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/List/Perm.lean",
+      "pass": true,
+      "detail": {
+        "git_blob": "cb4ec8c2025c348329ae350a6cb4b4b0d3913a58",
+        "bytes": 22915,
+        "sha256": "d1dee1c5ebb2a87a206b2402977479ca1da5032cdf2214dcba1c092be9379365"
+      }
+    },
+    {
+      "name": "standard_identity:src/Init/Data/Int/Pow.lean",
+      "pass": true,
+      "detail": {
+        "bytes": 1869,
+        "git_blob": "fb34dd01ca283eb99a0a1d812cb1f8f946f593a5",
+        "sha256": "4500d129850b11070c0a7ff2b0bb0f267f2b2c1fa4fab1e9888de818837d4e52"
+      }
+    },
+    {
+      "name": "captured:rows",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "line": 10
+      }
+    },
+    {
+      "name": "captured:fullWidth",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "line": 13
+      }
+    },
+    {
+      "name": "captured:halfWidth",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "line": 17
+      }
+    },
+    {
+      "name": "captured:low",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "line": 20
+      }
+    },
+    {
+      "name": "captured:high",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "line": 23
+      }
+    },
+    {
+      "name": "captured:isF",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "line": 27
+      }
+    },
+    {
+      "name": "captured:modulus",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "line": 31
+      }
+    },
+    {
+      "name": "captured:original_row_step",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "line": 36
+      }
+    },
+    {
+      "name": "captured:original_row_bounds",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "line": 73
+      }
+    },
+    {
+      "name": "captured:original_modulus_relations",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "line": 116
+      }
+    },
+    {
+      "name": "captured:PhysicalSeedData",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalSeeds",
+        "line": 194
+      }
+    },
+    {
+      "name": "captured:physical_symmetric_seed_bound",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalSeeds",
+        "line": 220
+      }
+    },
+    {
+      "name": "captured:twelve_step_boundary_count",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchFiniteBoundary",
+        "line": 92
+      }
+    },
+    {
+      "name": "captured:transitionSupport_length_eq_sum",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchSeedBound",
+        "line": 55
+      }
+    },
+    {
+      "name": "captured:eventual_state_window",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalWindows",
+        "line": 31
+      }
+    },
+    {
+      "name": "captured:guarded_window_end",
+      "pass": true,
+      "detail": {
+        "module": "P196.CarrySwitchPhysicalWindows",
+        "line": 48
+      }
+    },
+    {
+      "name": "source_identity",
+      "pass": true
+    },
+    {
+      "name": "three_bodies",
+      "pass": true
+    },
+    {
+      "name": "three_audits",
+      "pass": true
+    },
+    {
+      "name": "no_definitions",
+      "pass": true
+    },
+    {
+      "name": "no_forbidden_proof_constructs",
+      "pass": true
+    },
+    {
+      "name": "only_original_low_count_premise",
+      "pass": true
+    },
+    {
+      "name": "actual_time_guard",
+      "pass": true
+    }
+  ],
+  "semantic_findings": [
+    {
+      "topic": "Original twelve-step statement",
+      "finding": "Admissible initial row plus literal low transitionSupport<=B on t<12 gives at most78*(6B+5) nonconstant internal boundaries at time12, with actual adjacent equality outside the proved cone."
+    },
+    {
+      "topic": "Derived high budget",
+      "finding": "physical_symmetric_seed_bound is applied to each unchanged actual iterPairs row. Original admissibility supplies bounds/symmetry. Its high_budget is derived through the true center inlet, with no separate high-count hypothesis."
+    },
+    {
+      "topic": "Original dynamics",
+      "finding": "original_row_step supplies F/G column equations 和 both widths. original_row_bounds supplies output coefficient bounds; no shifted-word premise is added."
+    },
+    {
+      "topic": "Scheduler reuse",
+      "finding": "original_modulus_relations supplies modulus0=1, exact doubling/preservation, 和32 divisibility. The original scheduler is not reconstructed."
+    },
+    {
+      "topic": "Indexed convention",
+      "finding": "The indexed-sum wrapper uses the exact j<halfWidth support equality, including the outward end transitions. An interior-only count is not silently substituted."
+    },
+    {
+      "topic": "Actual eventual window",
+      "finding": "For threshold+12<=n, guarded_window_end yields actual start n-12. eventual_state_window transports the caller's original low-bound predicate to each actual state in that window."
+    },
+    {
+      "topic": "Fresh modulus",
+      "finding": "The twelve-step theorem is applied at the actual window start with its own modulus beginning at one. The proof does not divide a global modulus or assume a uniform bound on off-orbit words."
+    },
+    {
+      "topic": "Terminal transport",
+      "finding": "A typed congrArg maps whole-pair terminal equality to the exact internal boundary count; no word offset or loss of width parity occurs."
+    },
+    {
+      "topic": "Remaining mathematical gate",
+      "finding": "The actual eventual low-switch bound is still a premise. No non-palindrome, unconditional boundedness, finite-DFA obstruction or196 decision follows from this source alone."
+    },
+    {
+      "topic": "Dependencies",
+      "finding": "Direct imported source peers are recorded. PhysicalSeeds peer is pendingB537. Foundation retains native-inline qualification; new direct sources require native verification. The cone's original three-gate evidence was recovered without recompiling."
+    }
+  ],
+  "source_history": {
+    "superseded_unentered_initial": {
+      "git_blob": "e566450b0fffdf4c4b5412d2e5e84dab9c8eaa6b",
+      "bytes": 2806,
+      "sha256": "d152d8e419e5c07fba644e0df16429418a25413cd64bccd95fdd58522f47254e"
+    },
+    "selected_before_any_entry": true
+  },
+  "actions": {
+    "Lean": 0,
+    "checker": 0,
+    "provider_replay": 0,
+    "source_entries": 0
+  },
+  "request": "Complete independent source/API review before a fresh native run."
+}

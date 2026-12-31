@@ -1,0 +1,282 @@
+{
+  "schema": "FFBA_COFINAL_PROFILE_AUTHOR_V1",
+  "status": "SOURCE_ONLY_NOT_COMPILED",
+  "owner": "Root",
+  "module": "P196.CarrySwitchCofinalProfile",
+  "source": {
+    "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+    "bytes": 7332,
+    "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+  },
+  "full_source_utf8": "import Std\n\n/-! Finite literal run labels and simultaneous finite/infinite length profiles.\nThis is a cofinal selection theorem, not a dynamical recurrence theorem. -/\nnamespace N152CarrySeparation.CarrySwitchCofinalProfile\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef Live (R : Nat → Nat → Prop) : Prop :=\n  ∀ K, ∃ n, K ≤ n ∧ R K n\n\ndef Downward (R : Nat → Nat → Prop) : Prop :=\n  ∀ A B n, A ≤ B → R B n → R A n\n\ndef coordinateMatch (o : Option Nat) (K x : Nat) : Prop :=\n  match o with\n  | some a => x = a\n  | none => K ≤ x\n\ntheorem coordinateMatch_downward (o : Option Nat) (A B x : Nat)\n    (hAB : A ≤ B) (h : coordinateMatch o B x) :\n    coordinateMatch o A x := by\n  cases o with\n  | none => exact Nat.le_trans hAB h\n  | some a => exact h\n\nprivate theorem live_or (P Q : Nat → Nat → Prop)\n    (hP : Downward P) (hQ : Downward Q)\n    (h : Live (fun K n => P K n ∨ Q K n)) :\n    Live P ∨ Live Q := by\n  classical\n  by_cases hp : Live P\n  · exact Or.inl hp\n  · right\n    change ¬ (∀ K, ∃ n, K ≤ n ∧ P K n) at hp\n    obtain ⟨A,hA⟩ := Classical.not_forall.mp hp\n    intro K\n    obtain ⟨n,hn,hPQ⟩ := h (max K A)\n    have hKn : K ≤ n := Nat.le_trans (Nat.le_max_left K A) hn\n    have hAn : A ≤ n := Nat.le_trans (Nat.le_max_right K A) hn\n    rcases hPQ with hp | hq\n    · exact False.elim (hA ⟨n,hAn,hP A (max K A) n\n        (Nat.le_max_right K A) hp⟩)\n    · exact ⟨n,hKn,hQ K (max K A) n (Nat.le_max_left K A) hq⟩\n\n/-- A finite union with cofinal simultaneous reserves has one cofinal member. -/\ntheorem live_finite_choice {α : Type} (as : List α)\n    (R : α → Nat → Nat → Prop)\n    (hDown : ∀ a, Downward (R a))\n    (hLive : Live (fun K n => ∃ a ∈ as, R a K n)) :\n    ∃ a ∈ as, Live (R a) := by\n  induction as with\n  | nil =>\n      obtain ⟨n,hn,a,ha,hR⟩ := hLive 0\n      exact False.elim (List.not_mem_nil ha)\n  | cons a as ih =>\n      have hSplit : Live (fun K n => R a K n ∨ ∃ b ∈ as, R b K n) := by\n        intro K\n        obtain ⟨n,hn,b,hb,hR⟩ := hLive K\n        rcases List.mem_cons.mp hb with hba | hb\n        · subst b\n          exact ⟨n,hn,Or.inl hR⟩\n        · exact ⟨n,hn,Or.inr ⟨b,hb,hR⟩⟩\n      have hTail : Downward (fun K n => ∃ b ∈ as, R b K n) := by\n        intro A B n hAB h\n        obtain ⟨b,hb,hR⟩ := h\n        exact ⟨b,hb,hDown b A B n hAB hR⟩\n      rcases live_or (R a) (fun K n => ∃ b ∈ as, R b K n)\n        (hDown a) hTail hSplit with ha | hs\n      · exact ⟨a,List.mem_cons_self,ha⟩\n      · obtain ⟨b,hb,hR⟩ := ih hs\n        exact ⟨b,List.mem_cons_of_mem a hb,hR⟩\n\n/-- Either one exact new length survives every reserve, or the new length\ncan be made arbitrarily large jointly with all previous reserves. -/\ntheorem live_coordinate (R : Nat → Nat → Prop) (f : Nat → Nat)\n    (hDown : Downward R) (hLive : Live R) :\n    ∃ o : Option Nat,\n      Live (fun K n => R K n ∧ coordinateMatch o K (f n)) := by\n  classical\n  by_cases hFixed : ∃ a, Live (fun K n => R K n ∧ f n = a)\n  · obtain ⟨a,ha⟩ := hFixed\n    exact ⟨some a,ha⟩\n  · refine ⟨none,?_⟩\n    intro K\n    apply Classical.byContradiction\n    intro hNo\n    have hSmall : Live (fun H n =>\n        ∃ a ∈ List.range K, R H n ∧ f n = a) := by\n      intro H\n      obtain ⟨n,hn,hR⟩ := hLive (max H K)\n      have hHn : H ≤ n := Nat.le_trans (Nat.le_max_left H K) hn\n      have hKn : K ≤ n := Nat.le_trans (Nat.le_max_right H K) hn\n      have hRH : R H n := hDown H (max H K) n (Nat.le_max_left H K) hR\n      have hRK : R K n := hDown K (max H K) n (Nat.le_max_right H K) hR\n      have hSmallN : f n < K := by\n        by_cases hLarge : K ≤ f n\n        · exact False.elim (hNo ⟨n,hKn,hRK,hLarge⟩)\n        · omega\n      exact ⟨n,hHn,f n,List.mem_range.mpr hSmallN,hRH,rfl⟩\n    obtain ⟨a,ha,hA⟩ := live_finite_choice (List.range K)\n      (fun a H n => R H n ∧ f n = a)\n      (fun a A B n hAB h => ⟨hDown A B n hAB h.1,h.2⟩) hSmall\n    exact hFixed ⟨a,hA⟩\n\n/-- One finite/infinite profile works for all coordinates simultaneously.\nThe reserve and actual time are unbounded together. -/\ntheorem live_vector_profile (d : Nat) (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (hDown : Downward R) (hLive : Live R) :\n    ∃ profile : Fin d → Option Nat,\n      Live (fun K n => R K n ∧ ∀ i, coordinateMatch (profile i) K (x n i)) := by\n  induction d generalizing R with\n  | zero =>\n      refine ⟨fun i => Fin.elim0 i,?_⟩\n      intro K\n      obtain ⟨n,hn,hR⟩ := hLive K\n      exact ⟨n,hn,hR,fun i => Fin.elim0 i⟩\n  | succ d ih =>\n      obtain ⟨o,ho⟩ := live_coordinate R (fun n => x n 0) hDown hLive\n      let S : Nat → Nat → Prop :=\n        fun K n => R K n ∧ coordinateMatch o K (x n 0)\n      have hS : Downward S := by\n        intro A B n hAB h\n        exact ⟨hDown A B n hAB h.1,\n          coordinateMatch_downward o A B (x n 0) hAB h.2⟩\n      obtain ⟨p,hp⟩ := ih S (fun n i => x n i.succ) hS ho\n      refine ⟨Fin.cases o p,?_⟩\n      intro K\n      obtain ⟨n,hn,hS,hTail⟩ := hp K\n      refine ⟨n,hn,hS.1,?_⟩\n      intro i\n      exact Fin.cases hS.2 hTail i\n\ndef labelPatterns (A : Nat) : Nat → List (List Nat)\n  | 0 => [[]]\n  | r+1 => [] :: (List.range A).flatMap\n      (fun a => (labelPatterns A r).map (fun xs => a::xs))\n\ntheorem mem_labelPatterns (A r : Nat) (xs : List Nat)\n    (hLen : xs.length ≤ r) (hLetters : ∀ a ∈ xs, a < A) :\n    xs ∈ labelPatterns A r := by\n  induction r generalizing xs with\n  | zero =>\n      have hNil : xs = [] := List.length_eq_zero.mp (by omega)\n      subst xs\n      exact List.mem_cons_self\n  | succ r ih =>\n      cases xs with\n      | nil => exact List.mem_cons_self\n      | cons a xs =>\n          have hTail : xs ∈ labelPatterns A r :=\n            ih xs (by simpa only [List.length_cons] using\n              Nat.le_of_succ_le_succ hLen)\n              (fun b hb => hLetters b (List.mem_cons_of_mem a hb))\n          exact List.mem_cons_of_mem [] (List.mem_flatMap.mpr\n            ⟨a,List.mem_range.mpr (hLetters a List.mem_cons_self),\n              List.mem_map.mpr ⟨xs,hTail,rfl⟩⟩)\n\n/-- Uniformly bounded literal words over a finite alphabet have one\ncofinally recurring exact word, while retaining every prior reserve. -/\ntheorem live_label_pattern (A r : Nat) (R : Nat → Nat → Prop)\n    (labels : Nat → List Nat) (hDown : Downward R) (hLive : Live R)\n    (hLen : ∀ K n, R K n → (labels n).length ≤ r)\n    (hLetters : ∀ K n, R K n → ∀ a ∈ labels n, a < A) :\n    ∃ pattern : List Nat, pattern ∈ labelPatterns A r ∧\n      Live (fun K n => R K n ∧ labels n = pattern) := by\n  apply live_finite_choice (labelPatterns A r)\n    (fun pattern K n => R K n ∧ labels n = pattern)\n    (fun pattern A B n hAB h => ⟨hDown A B n hAB h.1,h.2⟩)\n  intro K\n  obtain ⟨n,hn,hR⟩ := hLive K\n  exact ⟨n,hn,labels n,\n    mem_labelPatterns A r (labels n) (hLen K n hR) (hLetters K n hR),hR,rfl⟩\n\n#print axioms coordinateMatch_downward\n#print axioms live_finite_choice\n#print axioms live_coordinate\n#print axioms live_vector_profile\n#print axioms mem_labelPatterns\n#print axioms live_label_pattern\nend N152CarrySeparation.CarrySwitchCofinalProfile\n",
+  "full_API": {
+    "git_blob": "eb86a51216bc3873c5fb00e4775a18b9b2ef3e8e",
+    "bytes": 1083543,
+    "sha256": "38b8d90e0ad80810533adb324dc6c25cdacbe7f9bd5d061894254cc51372cad3"
+  },
+  "body_count": 7,
+  "private_body_count": 1,
+  "public_body_count": 6,
+  "exact_ordered_audits": [
+    "N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch_downward",
+    "N152CarrySeparation.CarrySwitchCofinalProfile.live_finite_choice",
+    "N152CarrySeparation.CarrySwitchCofinalProfile.live_coordinate",
+    "N152CarrySeparation.CarrySwitchCofinalProfile.live_vector_profile",
+    "N152CarrySeparation.CarrySwitchCofinalProfile.mem_labelPatterns",
+    "N152CarrySeparation.CarrySwitchCofinalProfile.live_label_pattern"
+  ],
+  "checks": [
+    {
+      "name": "whole official owner src/Init.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Classical.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Core.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Int.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Int/DivMod.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Int/DivMod/Bootstrap.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Int/DivMod/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Int/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Nat/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Prelude.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Std.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Std/Tactic.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Pairwise.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Erase.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Nat/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Count.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Sublist.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Perm.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Int/Pow.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Nat.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/OfFn.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/List/Nat/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Nat/MinMax.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Fin/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Option/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "whole official owner src/Init/Data/Fin/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract Classical.not_forall",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract Classical.byContradiction",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract Fin.cases",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract Fin.elim0",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract Fin.succ",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract List.not_mem_nil",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract List.mem_cons",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract List.mem_cons_self",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract List.mem_cons_of_mem",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract List.mem_range",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract List.mem_flatMap",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract List.mem_map",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract List.length_eq_zero",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract List.length_eq_zero_iff",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract List.length_cons",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract Nat.le_max_left",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract Nat.le_max_right",
+      "pass": true
+    },
+    {
+      "name": "literal standard contract Nat.le_of_succ_le_succ",
+      "pass": true
+    },
+    {
+      "name": "sole Std import",
+      "pass": true
+    },
+    {
+      "name": "seven bodies and six public audits",
+      "pass": true
+    },
+    {
+      "name": "no forbidden proof constructs",
+      "pass": true
+    }
+  ],
+  "findings": [
+    {
+      "topic": "joint reserve semantics",
+      "finding": "Live R means every reserve K has an actual witness index n>=K satisfying R K n. Downward retains every weaker reserve at the SAME n."
+    },
+    {
+      "topic": "finite union",
+      "finding": "If the first alternative is not live, one fixed reserve excludes it. Choosing max of that reserve and the current reserve forces the other alternative at a witness satisfying both time bounds. List induction preserves this joint condition for every finite family."
+    },
+    {
+      "topic": "single coordinate",
+      "finding": "A value is selected finite only if that exact value remains live jointly with all prior reserves. If none does, any failed large-length threshold would trap all higher-reserve witnesses in the finite range below that threshold, contradicting finite-union selection."
+    },
+    {
+      "topic": "all coordinates",
+      "finding": "Fin induction adds one coordinate to the SAME downward live family before selecting the remaining coordinates. The final infinite slots become large simultaneously; independent cofinal sequences are never intersected without proof."
+    },
+    {
+      "topic": "finite literal labels",
+      "finding": "labelPatterns is only a finite enumerating cover for bounded literal label words; it is not a new run decomposition or dynamical state definition. mem_labelPatterns proves coverage by word length and per-letter bound."
+    },
+    {
+      "topic": "no recurrence assumption",
+      "finding": "The six public theorems have no periodicity, growth, macro, run-merger or all-N premise. They supply a selection component only."
+    },
+    {
+      "topic": "existing mathematics",
+      "finding": "Existing PaperUniformTemplates increasing-pair results are not reproduced. New finite-union nested-reserve statements are reserved in Issue506 comment8251202147."
+    },
+    {
+      "topic": "original-row attachment",
+      "finding": "Separate source2c18f8d70557578cb27db9854b57eb5d30837e74 applies these statements to original runCount representations, fixes the true center and uses existing width_lower_bound to force an infinite coordinate. It remains separately source-only."
+    }
+  ],
+  "execution": {
+    "source_entries": 0,
+    "checker_entries": 0,
+    "imported_audits": 0
+  },
+  "independent_peer": "PENDING_B581"
+}

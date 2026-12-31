@@ -1,0 +1,393 @@
+{
+  "schema": "FFBA_RUN_NORMALIZE_AUTHOR_V1",
+  "status": "READY_FOR_INDEPENDENT_REVIEW_NOT_COMPILED",
+  "owner": "Root",
+  "module": "P196.CarrySwitchRunNormalize",
+  "source": {
+    "bytes": 5250,
+    "sha256": "602396ed68d09f9388f36a59563c0b64ca0c76ed17864c6c12c8610e2ff37246",
+    "git_blob": "38a0d161b0f510e5258592a063d995331fa79748"
+  },
+  "full_source": "import P196.RunLengthDynamics.ThreeRun.Count\n\n/-! Exact normalization of positive coefficient runs using the existing\nAgent109 normalizer. Zero-length emitted tails are retained in the\nconcatenation; no reduced output pattern or dynamical cycle is assumed. -/\nnamespace N152CarrySeparation.CarrySwitchRunNormalize\nopen Agent109 PaperThreeRun\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef blockCarry (a e : Nat) : Nat := (a+e)/10\n\ndef blockDigit (a e : Nat) : Nat := (a+blockCarry a e)%10\n\n/-- Unified positive-run formula. The nine case reuses norm_nine;\nall other labels reuse norm_band without changing either normalizer. -/\ntheorem norm_run (a m e : Nat) (ha : a≤18) (he : e≤1) :\n    norm (List.replicate (m+1) a) e =\n      ((a+e)%10 :: List.replicate m (blockDigit a e),blockCarry a e) := by\n  by_cases hNine : a=9\n  · subst a\n    have hc : blockCarry 9 e=e := by unfold blockCarry; omega\n    simpa only [blockDigit,hc,List.replicate_succ] using norm_nine (m+1) e he\n  · have hc : blockCarry a e=kOf a := by\n      unfold blockCarry kOf\n      split <;> omega\n    have hd : (a+e)%10=a+e-10*kOf a := by\n      unfold kOf\n      split <;> omega\n    have hs : blockDigit a e=tOf a := by\n      unfold blockDigit\n      rw [hc]\n      unfold tOf kOf\n      split <;> omega\n    simpa only [hd,hs,hc] using norm_band a m e ha hNine he\n\ndef labelExit : List Nat → Nat → Nat\n  | [], e => e\n  | a::as, e => labelExit as (blockCarry a e)\n\ndef emittedRuns : List Run → Nat → List Run\n  | [], _ => []\n  | (a,n)::rs, e =>\n      ((a+e)%10,1)::(blockDigit a e,n-1)::emittedRuns rs (blockCarry a e)\n\ndef emittedLabels : List Nat → Nat → List Nat\n  | [], _ => []\n  | a::as, e => (a+e)%10 :: blockDigit a e :: emittedLabels as (blockCarry a e)\n\n/-- The exact same-length digits and final carry for any positive run list.\nAdjacent equal output fragments and empty tails are deliberately retained. -/\ntheorem norm_runs (rs : List Run) (e : Nat)\n    (hp : Positive rs) (hLetters : ∀ r ∈ rs, r.1≤18) (he : e≤1) :\n    norm (expand rs) e =\n      (expand (emittedRuns rs e),labelExit (rs.map Prod.fst) e) := by\n  induction rs generalizing e with\n  | nil => rfl\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      have ha : a≤18 := hLetters (a,n) List.mem_cons_self\n      cases n with\n      | zero =>\n          have hz : 0<0 := hp (a,0) List.mem_cons_self\n          omega\n      | succ m =>\n          have hpTail : Positive rs :=\n            fun r hr => hp r (List.mem_cons_of_mem (a,m+1) hr)\n          have hLettersTail : ∀ r ∈ rs, r.1≤18 :=\n            fun r hr => hLetters r (List.mem_cons_of_mem (a,m+1) hr)\n          have hc : blockCarry a e≤1 := by unfold blockCarry; omega\n          have hTail := ih (blockCarry a e) hpTail hLettersTail hc\n          rw [expand,norm_append]\n          simp only [norm_run a m e ha he,hTail] <;>\n            simp only [emittedRuns,expand,List.map_cons,labelExit,\n              Nat.add_sub_cancel,List.replicate_succ,List.replicate_zero,\n              List.nil_append,List.cons_append]\n\n/-- The original complete normalized word includes its exact final carry.\nNo terminal digit is silently discarded. -/\ntheorem normalize_runs (rs : List Run) (e : Nat)\n    (hp : Positive rs) (hLetters : ∀ r ∈ rs, r.1≤18) (he : e≤1) :\n    normalize (expand rs) e =\n      expand (emittedRuns rs e) ++ carryWord (labelExit (rs.map Prod.fst) e) := by\n  rw [normalize_eq_norm,norm_runs rs e hp hLetters he]\n\n/-- All emitted fragment labels depend only on the input labels and inlet.\nInput lengths affect the displayed tail lengths, including possible zeros. -/\ntheorem emittedRuns_labels (rs : List Run) (e : Nat) :\n    (emittedRuns rs e).map Prod.fst = emittedLabels (rs.map Prod.fst) e := by\n  induction rs generalizing e with\n  | nil => rfl\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      simp only [emittedRuns,List.map_cons,emittedLabels,ih]\n\n/-- Each input run contributes exactly two displayed fragments. -/\ntheorem emittedRuns_length (rs : List Run) (e : Nat) :\n    (emittedRuns rs e).length=2*rs.length := by\n  induction rs generalizing e with\n  | nil => rfl\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      simp only [emittedRuns,List.length_cons,ih]\n      omega\n\n/-- Varying positive run lengths changes no final carry when the complete\nlabel sequence and actual incoming carry are retained. -/\ntheorem norm_same_labels (rs ss : List Run) (e : Nat)\n    (hr : Positive rs) (hs : Positive ss)\n    (hR : ∀ r ∈ rs, r.1≤18) (hS : ∀ r ∈ ss, r.1≤18)\n    (he : e≤1) (hLabels : rs.map Prod.fst=ss.map Prod.fst) :\n    (norm (expand rs) e).2=(norm (expand ss) e).2 := by\n  calc\n    (norm (expand rs) e).2=labelExit (rs.map Prod.fst) e :=\n      congrArg Prod.snd (norm_runs rs e hr hR he)\n    _=labelExit (ss.map Prod.fst) e :=\n      congrArg (fun labels : List Nat => labelExit labels e) hLabels\n    _=(norm (expand ss) e).2 :=\n      (congrArg Prod.snd (norm_runs ss e hs hS he)).symm\n\n#print axioms norm_run\n#print axioms norm_runs\n#print axioms normalize_runs\n#print axioms emittedRuns_labels\n#print axioms emittedRuns_length\n#print axioms norm_same_labels\nend N152CarrySeparation.CarrySwitchRunNormalize\n",
+  "full_API": {
+    "bytes": 1142561,
+    "sha256": "2d596c030e8a9b70acc2a5474bad1bec38658fe37daadf7b8026ae5efa924359",
+    "git_blob": "a3d0b93cd5bd6bd86dcf516a3343cd2f95eca071"
+  },
+  "counts": {
+    "bodies": 6,
+    "public_audits": 6,
+    "definitions": 5,
+    "project_owners": 3,
+    "project_contracts": 13,
+    "standard_owners": 33,
+    "standard_contracts": 10,
+    "checks": 71
+  },
+  "complete_bodies": [
+    {
+      "name": "norm_run",
+      "header": "theorem norm_run (a m e : Nat) (ha : a≤18) (he : e≤1) :\n    norm (List.replicate (m+1) a) e =\n      ((a+e)%10 :: List.replicate m (blockDigit a e),blockCarry a e)"
+    },
+    {
+      "name": "norm_runs",
+      "header": "theorem norm_runs (rs : List Run) (e : Nat)\n    (hp : Positive rs) (hLetters : ∀ r ∈ rs, r.1≤18) (he : e≤1) :\n    norm (expand rs) e =\n      (expand (emittedRuns rs e),labelExit (rs.map Prod.fst) e)"
+    },
+    {
+      "name": "normalize_runs",
+      "header": "theorem normalize_runs (rs : List Run) (e : Nat)\n    (hp : Positive rs) (hLetters : ∀ r ∈ rs, r.1≤18) (he : e≤1) :\n    normalize (expand rs) e =\n      expand (emittedRuns rs e) ++ carryWord (labelExit (rs.map Prod.fst) e)"
+    },
+    {
+      "name": "emittedRuns_labels",
+      "header": "theorem emittedRuns_labels (rs : List Run) (e : Nat) :\n    (emittedRuns rs e).map Prod.fst = emittedLabels (rs.map Prod.fst) e"
+    },
+    {
+      "name": "emittedRuns_length",
+      "header": "theorem emittedRuns_length (rs : List Run) (e : Nat) :\n    (emittedRuns rs e).length=2*rs.length"
+    },
+    {
+      "name": "norm_same_labels",
+      "header": "theorem norm_same_labels (rs ss : List Run) (e : Nat)\n    (hr : Positive rs) (hs : Positive ss)\n    (hR : ∀ r ∈ rs, r.1≤18) (hS : ∀ r ∈ ss, r.1≤18)\n    (he : e≤1) (hLabels : rs.map Prod.fst=ss.map Prod.fst) :\n    (norm (expand rs) e).2=(norm (expand ss) e).2"
+    }
+  ],
+  "exact_ordered_audits": [
+    "N152CarrySeparation.CarrySwitchRunNormalize.norm_run",
+    "N152CarrySeparation.CarrySwitchRunNormalize.norm_runs",
+    "N152CarrySeparation.CarrySwitchRunNormalize.normalize_runs",
+    "N152CarrySeparation.CarrySwitchRunNormalize.emittedRuns_labels",
+    "N152CarrySeparation.CarrySwitchRunNormalize.emittedRuns_length",
+    "N152CarrySeparation.CarrySwitchRunNormalize.norm_same_labels"
+  ],
+  "checks": [
+    {
+      "name": "Complete project owner P196.RunLengthDynamics.ThreeRun.Count",
+      "pass": true
+    },
+    {
+      "name": "Complete project owner P196.RunLengthDynamics.ThreeRun.Normalize",
+      "pass": true
+    },
+    {
+      "name": "Complete project owner P196.SaturatedProfile.TemplateStep",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract Word",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract norm",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract normalize",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract carryWord",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract norm_append",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract norm_band",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract kOf",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract tOf",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract normalize_eq_norm",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract norm_nine",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract Run",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract expand",
+      "pass": true
+    },
+    {
+      "name": "Exact project contract Positive",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Classical.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Core.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Int.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Int/DivMod.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Int/DivMod/Bootstrap.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Int/DivMod/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Int/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Nat/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Prelude.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Std.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Std/Tactic.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Pairwise.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Erase.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Nat/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Count.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Sublist.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Perm.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Int/Pow.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Nat.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/OfFn.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/List/Nat/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Nat/MinMax.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Fin/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Option/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Fin/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete pinned Std owner src/Init/Data/Fin.lean",
+      "pass": true
+    },
+    {
+      "name": "Exact Std contract Nat.add_sub_cancel",
+      "pass": true
+    },
+    {
+      "name": "Exact Std contract List.replicate_zero",
+      "pass": true
+    },
+    {
+      "name": "Exact Std contract List.nil_append",
+      "pass": true
+    },
+    {
+      "name": "Exact Std contract List.cons_append",
+      "pass": true
+    },
+    {
+      "name": "Exact Std contract List.map_cons",
+      "pass": true
+    },
+    {
+      "name": "Exact Std contract List.length_cons",
+      "pass": true
+    },
+    {
+      "name": "Exact Std contract List.replicate_succ",
+      "pass": true
+    },
+    {
+      "name": "Exact Std contract List.mem_cons_self",
+      "pass": true
+    },
+    {
+      "name": "Exact Std contract List.mem_cons_of_mem",
+      "pass": true
+    },
+    {
+      "name": "Exact Std contract congrArg",
+      "pass": true
+    },
+    {
+      "name": "Six exact public bodies and audits",
+      "pass": true
+    },
+    {
+      "name": "Existing run representation reused",
+      "pass": true
+    },
+    {
+      "name": "Old non-nine and nine proof bodies reused",
+      "pass": true
+    },
+    {
+      "name": "Input positivity retained",
+      "pass": true
+    },
+    {
+      "name": "Actual incoming carry bit retained",
+      "pass": true
+    },
+    {
+      "name": "Original labels bounded by18",
+      "pass": true
+    },
+    {
+      "name": "Zero-length displayed tails retained",
+      "pass": true
+    },
+    {
+      "name": "All fragments concatenated before any reduction",
+      "pass": true
+    },
+    {
+      "name": "Final carry digit included",
+      "pass": true
+    },
+    {
+      "name": "Raw fragment label map independent of lengths",
+      "pass": true
+    },
+    {
+      "name": "Same label control explicitly assumed",
+      "pass": true
+    },
+    {
+      "name": "No prohibited construct",
+      "pass": true
+    }
+  ],
+  "findings": [
+    {
+      "topic": "Existing exact normalizer",
+      "statement": "All equations use Agent109.norm/normalize and PaperThreeRun.expand/Run/Positive directly. norm_band and norm_nine provide the positive single-run formulas; no original definition is changed."
+    },
+    {
+      "topic": "Actual carry",
+      "statement": "blockCarry is the literal division (a+e)/10. The proof retains a≤18 and e≤1, with a=9 handled separately. The output tail digit uses that same carry."
+    },
+    {
+      "topic": "Full run composition",
+      "statement": "norm_append composes every complete positive input run. The tail IH receives the actual outgoing bit. A zero input run contradicts Positive; a zero emitted tail is kept."
+    },
+    {
+      "topic": "No terminal deletion",
+      "statement": "normalize_runs appends exactly the final carryWord from normalize_eq_norm."
+    },
+    {
+      "topic": "Length-independent control",
+      "statement": "Each run emits two displayed fragments, even if the tail is empty. Their labels and the final carry depend on the complete label sequence and incoming carry, not positive lengths. This is not a reduced-run or finite-iteration theorem."
+    },
+    {
+      "topic": "Scope and remaining bridge",
+      "statement": "The symmetric fold, normalization of output fragments, original actual-row bridge, cofinal continuity and recurrence remain separate obligations. Canonical target003 original result recovery and target004/005 native validation remain pending."
+    }
+  ],
+  "source_history": {
+    "unentered_predecessor": "e03c14791cea3dc2aeae1a22144baaec78a9ce44",
+    "delta": {
+      "old": "          simp only [norm_run a m e ha he,hTail]\n          simp only [emittedRuns,expand,List.map_cons,labelExit,\n            Nat.add_sub_cancel,List.replicate_succ,List.replicate_zero,\n            List.nil_append,List.cons_append]",
+      "new": "          simp only [norm_run a m e ha he,hTail] <;>\n            simp only [emittedRuns,expand,List.map_cons,labelExit,\n              Nat.add_sub_cancel,List.replicate_succ,List.replicate_zero,\n              List.nil_append,List.cons_append]",
+      "qualification": "Unentered preventive tactic sequencing only; no measured native failure."
+    },
+    "native_failure_for_predecessor": false
+  },
+  "coordination": {
+    "issue": 506,
+    "reservation": 8252230249,
+    "compact_draft": "18cb0bf1675d12550f67a379b99c2ad5f7e7e950",
+    "bounded_dedup": "No norm_runs endpoint found by recorded bounded source search."
+  },
+  "execution": {
+    "source_entries": 0,
+    "provider_replays": 0,
+    "native_claim": false
+  }
+}

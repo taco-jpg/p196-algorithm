@@ -1,0 +1,106 @@
+import P196.OriginalArithmeticGuard.CollaredNine
+
+/-!
+A necessary center/inner-pair restriction for an actual growing edge.
+The original arithmetic guard and exact odd-stock cap classifier are reused.
+No actual-196 entry or all-N contradiction is asserted here.
+-/
+namespace P196.OriginalArithmeticGuard.GrowingOddCollar
+
+open DecimalDigits FoldedDecimal
+open P196.OriginalArithmeticGuard.CollaredNine
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
+private theorem repeated_center_digit_bound (p u : Nat)
+    (hp : p ≤ 18) (hu : u ≤ 1) :
+    (p + (p + u) / 10) % 10 ≤ (p + u) % 10 + 1 := by
+  by_cases hp8 : p ≤ 8
+  · have hz : (p + u) / 10 = 0 := by omega
+    have hpu : (p + u) % 10 = p + u := by omega
+    have hpm : p % 10 = p := by omega
+    rw [hz, Nat.add_zero, hpm, hpu]
+    omega
+  · by_cases hp9 : p = 9
+    · subst p
+      have hcases : u = 0 ∨ u = 1 := by omega
+      rcases hcases with rfl | rfl <;> decide
+    · have hp10 : 10 ≤ p := by omega
+      have ho : (p + u) / 10 = 1 := by omega
+      have hpm : (p + 1) % 10 = p - 9 := by omega
+      have hpu : (p + u) % 10 = p + u - 10 := by omega
+      rw [ho, hpm, hpu]
+      omega
+
+/-- A growing even row has an odd output whose center is at most
+twice its adjacent pair plus two. Both coefficients belong to the SAME output. -/
+theorem growing_center_le_twice_inner (q : Nat → Nat) (m : Nat)
+    (ha : Admissible (2 * m) q) (hm : 1 ≤ m)
+    (hG : carry q (2 * m) = 1) :
+    nextColumns q (2 * m) m ≤
+      2 * nextColumns q (2 * m) (m - 1) + 2 := by
+  have hmi : m < 2 * m := by omega
+  have hpi : m - 1 < 2 * m := by omega
+  have hp := ha.2.2.1 (m - 1) hpi
+  have hu := carry_bounded q (2 * m) ha.2.2.1 (m - 1) (by omega)
+  have hsym := ha.2.2.2.1 m hmi
+  rw [show 2 * m - 1 - m = m - 1 by omega] at hsym
+  have hs : carry q ((m - 1) + 1) =
+      (q (m - 1) + carry q (m - 1)) / 10 := rfl
+  rw [show m - 1 + 1 = m by omega] at hs
+  have hd := repeated_center_digit_bound (q (m - 1)) (carry q (m - 1)) hp hu
+  rw [← hs] at hd
+  have hc := even_center_overflow q m hG
+  have hext : extended q (2 * m) m = output q m := by
+    simp only [extended, if_pos hmi]
+  rw [hext, output, hsym] at hc
+  have hi := folded_emission_overflow q (2 * m) (m - 1) hpi hG
+  omega
+
+/-- The seven arithmetic profiles reduce to three when the collar's inner
+pair and center are supplied by this SAME actual growing predecessor. -/
+theorem growing_odd_cap_profiles (q : Nat → Nat) (m a b c : Nat)
+    (ha : Admissible (2 * m) q) (hm : 3 ≤ m)
+    (hG : carry q (2 * m) = 1)
+    (hInner : nextColumns q (2 * m) (m - 1) = b)
+    (hCenter : nextColumns q (2 * m) m = c)
+    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)
+    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)
+    (hn : (m - 2) % 2 = 1)
+    (hg : G (collarWord a b c (m - 2))) :
+    (a + b = 14 ∧ c = 10) ∨
+      (a + b = 16 ∧ c = 14) ∨
+      (a + b = 17 ∧ c = 16) := by
+  have hc := growing_center_le_twice_inner q m ha (by omega) hG
+  rw [hInner, hCenter] at hc
+  have hp := (odd_guarded_profiles a b c (m - 2)
+    ha0 ha9 hb hc0 hc18 hce hn).mp hg
+  omega
+
+/-- Each of the four small-sum cap profiles forces this supplied even
+predecessor to be flat. The conclusion concerns its actual final carry. -/
+theorem small_sum_caps_force_flat (q : Nat → Nat) (m a b c : Nat)
+    (ha : Admissible (2 * m) q) (hm : 1 ≤ m)
+    (hInner : nextColumns q (2 * m) (m - 1) = b)
+    (hCenter : nextColumns q (2 * m) m = c)
+    (ha0 : 1 ≤ a)
+    (hp : (a + b = 3 ∧ c = 10) ∨
+      (a + b = 4 ∧ c = 12) ∨
+      (a + b = 6 ∧ c = 16) ∨
+      (a + b = 7 ∧ c = 18)) :
+    carry q (2 * m) = 0 := by
+  have hcarry := carry_bounded q (2 * m) ha.2.2.1 (2 * m) (by omega)
+  by_contra hn
+  have hG : carry q (2 * m) = 1 := by omega
+  have hc := growing_center_le_twice_inner q m ha hm hG
+  rw [hInner, hCenter] at hc
+  omega
+
+#print axioms growing_center_le_twice_inner
+#print axioms growing_odd_cap_profiles
+#print axioms small_sum_caps_force_flat
+
+end P196.OriginalArithmeticGuard.GrowingOddCollar

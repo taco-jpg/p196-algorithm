@@ -1,0 +1,1131 @@
+{
+  "schema": "P196_GROWING_ODD_COLLAR_COMPLETE_COMPACT_API_V1",
+  "status": "DISTINCT_SOURCE_PEER_CLOSED_COMPILATION_PENDING",
+  "source_author": "/root",
+  "metadata_preparer": "/root/semantic_review",
+  "subject": {
+    "module": "P196.OriginalArithmeticGuard.GrowingOddCollar",
+    "source": {
+      "git_blob": "1259304210028df5f106dd0b760a5fbb8543b2cb",
+      "bytes": 4141,
+      "sha256": "4dc19bd7cac058e1eef9060326d63fb116e077aee9b7f2b728d0b514cb5082dd"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.CollaredNine\n\n/-!\nA necessary center/inner-pair restriction for an actual growing edge.\nThe original arithmetic guard and exact odd-stock cap classifier are reused.\nNo actual-196 entry or all-N contradiction is asserted here.\n-/\nnamespace P196.OriginalArithmeticGuard.GrowingOddCollar\n\nopen DecimalDigits FoldedDecimal\nopen P196.OriginalArithmeticGuard.CollaredNine\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nprivate theorem repeated_center_digit_bound (p u : Nat)\n    (hp : p ≤ 18) (hu : u ≤ 1) :\n    (p + (p + u) / 10) % 10 ≤ (p + u) % 10 + 1 := by\n  by_cases hp8 : p ≤ 8\n  · have hz : (p + u) / 10 = 0 := by omega\n    have hpu : (p + u) % 10 = p + u := by omega\n    have hpm : p % 10 = p := by omega\n    rw [hz, Nat.add_zero, hpm, hpu]\n    omega\n  · by_cases hp9 : p = 9\n    · subst p\n      have hcases : u = 0 ∨ u = 1 := by omega\n      rcases hcases with rfl | rfl <;> decide\n    · have hp10 : 10 ≤ p := by omega\n      have ho : (p + u) / 10 = 1 := by omega\n      have hpm : (p + 1) % 10 = p - 9 := by omega\n      have hpu : (p + u) % 10 = p + u - 10 := by omega\n      rw [ho, hpm, hpu]\n      omega\n\n/-- A growing even row has an odd output whose center is at most\ntwice its adjacent pair plus two. Both coefficients belong to the SAME output. -/\ntheorem growing_center_le_twice_inner (q : Nat → Nat) (m : Nat)\n    (ha : Admissible (2 * m) q) (hm : 1 ≤ m)\n    (hG : carry q (2 * m) = 1) :\n    nextColumns q (2 * m) m ≤\n      2 * nextColumns q (2 * m) (m - 1) + 2 := by\n  have hmi : m < 2 * m := by omega\n  have hpi : m - 1 < 2 * m := by omega\n  have hp := ha.2.2.1 (m - 1) hpi\n  have hu := carry_bounded q (2 * m) ha.2.2.1 (m - 1) (by omega)\n  have hsym := ha.2.2.2.1 m hmi\n  rw [show 2 * m - 1 - m = m - 1 by omega] at hsym\n  have hs : carry q ((m - 1) + 1) =\n      (q (m - 1) + carry q (m - 1)) / 10 := rfl\n  rw [show m - 1 + 1 = m by omega] at hs\n  have hd := repeated_center_digit_bound (q (m - 1)) (carry q (m - 1)) hp hu\n  rw [← hs] at hd\n  have hc := even_center_overflow q m hG\n  have hext : extended q (2 * m) m = output q m := by\n    simp only [extended, if_pos hmi]\n  rw [hext, output, hsym] at hc\n  have hi := folded_emission_overflow q (2 * m) (m - 1) hpi hG\n  omega\n\n/-- The seven arithmetic profiles reduce to three when the collar's inner\npair and center are supplied by this SAME actual growing predecessor. -/\ntheorem growing_odd_cap_profiles (q : Nat → Nat) (m a b c : Nat)\n    (ha : Admissible (2 * m) q) (hm : 3 ≤ m)\n    (hG : carry q (2 * m) = 1)\n    (hInner : nextColumns q (2 * m) (m - 1) = b)\n    (hCenter : nextColumns q (2 * m) m = c)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : (m - 2) % 2 = 1)\n    (hg : G (collarWord a b c (m - 2))) :\n    (a + b = 14 ∧ c = 10) ∨\n      (a + b = 16 ∧ c = 14) ∨\n      (a + b = 17 ∧ c = 16) := by\n  have hc := growing_center_le_twice_inner q m ha (by omega) hG\n  rw [hInner, hCenter] at hc\n  have hp := (odd_guarded_profiles a b c (m - 2)\n    ha0 ha9 hb hc0 hc18 hce hn).mp hg\n  omega\n\n/-- Each of the four small-sum cap profiles forces this supplied even\npredecessor to be flat. The conclusion concerns its actual final carry. -/\ntheorem small_sum_caps_force_flat (q : Nat → Nat) (m a b c : Nat)\n    (ha : Admissible (2 * m) q) (hm : 1 ≤ m)\n    (hInner : nextColumns q (2 * m) (m - 1) = b)\n    (hCenter : nextColumns q (2 * m) m = c)\n    (ha0 : 1 ≤ a)\n    (hp : (a + b = 3 ∧ c = 10) ∨\n      (a + b = 4 ∧ c = 12) ∨\n      (a + b = 6 ∧ c = 16) ∨\n      (a + b = 7 ∧ c = 18)) :\n    carry q (2 * m) = 0 := by\n  have hcarry := carry_bounded q (2 * m) ha.2.2.1 (2 * m) (by omega)\n  apply Classical.byContradiction\n  intro hn\n  have hG : carry q (2 * m) = 1 := by omega\n  have hc := growing_center_le_twice_inner q m ha hm hG\n  rw [hInner, hCenter] at hc\n  omega\n\n#print axioms growing_center_le_twice_inner\n#print axioms growing_odd_cap_profiles\n#print axioms small_sum_caps_force_flat\n\nend P196.OriginalArithmeticGuard.GrowingOddCollar\n",
+    "imports": [
+      "P196.OriginalArithmeticGuard.CollaredNine"
+    ]
+  },
+  "own_declarations": [
+    {
+      "start": 524,
+      "kind": "theorem",
+      "name": "repeated_center_digit_bound",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingOddCollar.repeated_center_digit_bound",
+      "modifier": "private",
+      "module": "P196.OriginalArithmeticGuard.GrowingOddCollar",
+      "source": {
+        "git_blob": "1259304210028df5f106dd0b760a5fbb8543b2cb",
+        "bytes": 4141,
+        "sha256": "4dc19bd7cac058e1eef9060326d63fb116e077aee9b7f2b728d0b514cb5082dd"
+      },
+      "source_start_utf16": 524,
+      "source_end_utf16": 1365,
+      "full_header": "private theorem repeated_center_digit_bound (p u : Nat)\n    (hp : p ≤ 18) (hu : u ≤ 1) :\n    (p + (p + u) / 10) % 10 ≤ (p + u) % 10 + 1",
+      "full_declaration": "private theorem repeated_center_digit_bound (p u : Nat)\n    (hp : p ≤ 18) (hu : u ≤ 1) :\n    (p + (p + u) / 10) % 10 ≤ (p + u) % 10 + 1 := by\n  by_cases hp8 : p ≤ 8\n  · have hz : (p + u) / 10 = 0 := by omega\n    have hpu : (p + u) % 10 = p + u := by omega\n    have hpm : p % 10 = p := by omega\n    rw [hz, Nat.add_zero, hpm, hpu]\n    omega\n  · by_cases hp9 : p = 9\n    · subst p\n      have hcases : u = 0 ∨ u = 1 := by omega\n      rcases hcases with rfl | rfl <;> decide\n    · have hp10 : 10 ≤ p := by omega\n      have ho : (p + u) / 10 = 1 := by omega\n      have hpm : (p + 1) % 10 = p - 9 := by omega\n      have hpu : (p + u) % 10 = p + u - 10 := by omega\n      rw [ho, hpm, hpu]\n      omega\n\n/-- A growing even row has an odd output whose center is at most\ntwice its adjacent pair plus two. Both coefficients belong to the SAME output. -/",
+      "header_identity": {
+        "git_blob": "9f78cc00172a077c5323002f0319dfebe3f44e3f",
+        "bytes": 141,
+        "sha256": "4aa2c845e004940d4006d483f4aeca966357d2939be1130b4ea4981e78cd73cd"
+      },
+      "declaration_identity": {
+        "git_blob": "c6a773d8b7112b795fd81720f64e5b27db297588",
+        "bytes": 857,
+        "sha256": "4368d1bb1b6523dcec16476c72e9049cf55bcc258c1c0daecc0d0b6558748c96"
+      }
+    },
+    {
+      "start": 1366,
+      "kind": "theorem",
+      "name": "growing_center_le_twice_inner",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingOddCollar.growing_center_le_twice_inner",
+      "modifier": "public",
+      "module": "P196.OriginalArithmeticGuard.GrowingOddCollar",
+      "source": {
+        "git_blob": "1259304210028df5f106dd0b760a5fbb8543b2cb",
+        "bytes": 4141,
+        "sha256": "4dc19bd7cac058e1eef9060326d63fb116e077aee9b7f2b728d0b514cb5082dd"
+      },
+      "source_start_utf16": 1366,
+      "source_end_utf16": 2446,
+      "full_header": "theorem growing_center_le_twice_inner (q : Nat → Nat) (m : Nat)\n    (ha : Admissible (2 * m) q) (hm : 1 ≤ m)\n    (hG : carry q (2 * m) = 1) :\n    nextColumns q (2 * m) m ≤\n      2 * nextColumns q (2 * m) (m - 1) + 2",
+      "full_declaration": "theorem growing_center_le_twice_inner (q : Nat → Nat) (m : Nat)\n    (ha : Admissible (2 * m) q) (hm : 1 ≤ m)\n    (hG : carry q (2 * m) = 1) :\n    nextColumns q (2 * m) m ≤\n      2 * nextColumns q (2 * m) (m - 1) + 2 := by\n  have hmi : m < 2 * m := by omega\n  have hpi : m - 1 < 2 * m := by omega\n  have hp := ha.2.2.1 (m - 1) hpi\n  have hu := carry_bounded q (2 * m) ha.2.2.1 (m - 1) (by omega)\n  have hsym := ha.2.2.2.1 m hmi\n  rw [show 2 * m - 1 - m = m - 1 by omega] at hsym\n  have hs : carry q ((m - 1) + 1) =\n      (q (m - 1) + carry q (m - 1)) / 10 := rfl\n  rw [show m - 1 + 1 = m by omega] at hs\n  have hd := repeated_center_digit_bound (q (m - 1)) (carry q (m - 1)) hp hu\n  rw [← hs] at hd\n  have hc := even_center_overflow q m hG\n  have hext : extended q (2 * m) m = output q m := by\n    simp only [extended, if_pos hmi]\n  rw [hext, output, hsym] at hc\n  have hi := folded_emission_overflow q (2 * m) (m - 1) hpi hG\n  omega\n\n/-- The seven arithmetic profiles reduce to three when the collar's inner\npair and center are supplied by this SAME actual growing predecessor. -/",
+      "header_identity": {
+        "git_blob": "140f1f8cad1ce6bd7c3280446912e28aaeab90c1",
+        "bytes": 221,
+        "sha256": "b93a7b4c2bca63854b254c9e1960ec12f35ada9d7215ae6611fdfebf3464725b"
+      },
+      "declaration_identity": {
+        "git_blob": "b516584e294c048430ffa42503cbb16fccb1766f",
+        "bytes": 1088,
+        "sha256": "4eeef31c03ea2ca239c5a1c44875f61eadbb5010e2f9a11136663bd606f9bbc8"
+      }
+    },
+    {
+      "start": 2447,
+      "kind": "theorem",
+      "name": "growing_odd_cap_profiles",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingOddCollar.growing_odd_cap_profiles",
+      "modifier": "public",
+      "module": "P196.OriginalArithmeticGuard.GrowingOddCollar",
+      "source": {
+        "git_blob": "1259304210028df5f106dd0b760a5fbb8543b2cb",
+        "bytes": 4141,
+        "sha256": "4dc19bd7cac058e1eef9060326d63fb116e077aee9b7f2b728d0b514cb5082dd"
+      },
+      "source_start_utf16": 2447,
+      "source_end_utf16": 3273,
+      "full_header": "theorem growing_odd_cap_profiles (q : Nat → Nat) (m a b c : Nat)\n    (ha : Admissible (2 * m) q) (hm : 3 ≤ m)\n    (hG : carry q (2 * m) = 1)\n    (hInner : nextColumns q (2 * m) (m - 1) = b)\n    (hCenter : nextColumns q (2 * m) m = c)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : (m - 2) % 2 = 1)\n    (hg : G (collarWord a b c (m - 2))) :\n    (a + b = 14 ∧ c = 10) ∨\n      (a + b = 16 ∧ c = 14) ∨\n      (a + b = 17 ∧ c = 16)",
+      "full_declaration": "theorem growing_odd_cap_profiles (q : Nat → Nat) (m a b c : Nat)\n    (ha : Admissible (2 * m) q) (hm : 3 ≤ m)\n    (hG : carry q (2 * m) = 1)\n    (hInner : nextColumns q (2 * m) (m - 1) = b)\n    (hCenter : nextColumns q (2 * m) m = c)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : (m - 2) % 2 = 1)\n    (hg : G (collarWord a b c (m - 2))) :\n    (a + b = 14 ∧ c = 10) ∨\n      (a + b = 16 ∧ c = 14) ∨\n      (a + b = 17 ∧ c = 16) := by\n  have hc := growing_center_le_twice_inner q m ha (by omega) hG\n  rw [hInner, hCenter] at hc\n  have hp := (odd_guarded_profiles a b c (m - 2)\n    ha0 ha9 hb hc0 hc18 hce hn).mp hg\n  omega\n\n/-- Each of the four small-sum cap profiles forces this supplied even\npredecessor to be flat. The conclusion concerns its actual final carry. -/",
+      "header_identity": {
+        "git_blob": "25f082a08df2b5864a021317cd6c492d955c7cd7",
+        "bytes": 510,
+        "sha256": "0e0976fc0149ca34eba5c708e8ab60449285ff8597d1b638c252935dea0326c1"
+      },
+      "declaration_identity": {
+        "git_blob": "fe603c018a21352b82066067e165c00ba17c76d1",
+        "bytes": 850,
+        "sha256": "7d9c91ab552a23b17574dd65ef56c82191c2152ee29427c7e8c9fdc54f6d3622"
+      }
+    },
+    {
+      "start": 3274,
+      "kind": "theorem",
+      "name": "small_sum_caps_force_flat",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingOddCollar.small_sum_caps_force_flat",
+      "modifier": "public",
+      "module": "P196.OriginalArithmeticGuard.GrowingOddCollar",
+      "source": {
+        "git_blob": "1259304210028df5f106dd0b760a5fbb8543b2cb",
+        "bytes": 4141,
+        "sha256": "4dc19bd7cac058e1eef9060326d63fb116e077aee9b7f2b728d0b514cb5082dd"
+      },
+      "source_start_utf16": 3274,
+      "source_end_utf16": 3897,
+      "full_header": "theorem small_sum_caps_force_flat (q : Nat → Nat) (m a b c : Nat)\n    (ha : Admissible (2 * m) q) (hm : 1 ≤ m)\n    (hInner : nextColumns q (2 * m) (m - 1) = b)\n    (hCenter : nextColumns q (2 * m) m = c)\n    (ha0 : 1 ≤ a)\n    (hp : (a + b = 3 ∧ c = 10) ∨\n      (a + b = 4 ∧ c = 12) ∨\n      (a + b = 6 ∧ c = 16) ∨\n      (a + b = 7 ∧ c = 18)) :\n    carry q (2 * m) = 0",
+      "full_declaration": "theorem small_sum_caps_force_flat (q : Nat → Nat) (m a b c : Nat)\n    (ha : Admissible (2 * m) q) (hm : 1 ≤ m)\n    (hInner : nextColumns q (2 * m) (m - 1) = b)\n    (hCenter : nextColumns q (2 * m) m = c)\n    (ha0 : 1 ≤ a)\n    (hp : (a + b = 3 ∧ c = 10) ∨\n      (a + b = 4 ∧ c = 12) ∨\n      (a + b = 6 ∧ c = 16) ∨\n      (a + b = 7 ∧ c = 18)) :\n    carry q (2 * m) = 0 := by\n  have hcarry := carry_bounded q (2 * m) ha.2.2.1 (2 * m) (by omega)\n  apply Classical.byContradiction\n  intro hn\n  have hG : carry q (2 * m) = 1 := by omega\n  have hc := growing_center_le_twice_inner q m ha hm hG\n  rw [hInner, hCenter] at hc\n  omega",
+      "header_identity": {
+        "git_blob": "e55bd39753c80f7e302dbc73095cb9d6536b1dff",
+        "bytes": 386,
+        "sha256": "ad30459525d69b3152c4c344785bc5cb25e87a72f58e2ef3ea7ef81c8fd500b9"
+      },
+      "declaration_identity": {
+        "git_blob": "8f69d5a911517026d5d277436099311e7b461e06",
+        "bytes": 643,
+        "sha256": "c944d0c1e831c32dc48b4271a23cab97e6e751cde1caf8ccb74313964aca61e7"
+      }
+    }
+  ],
+  "ordered_audits": [
+    {
+      "command": "#print axioms growing_center_le_twice_inner",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingOddCollar.growing_center_le_twice_inner",
+      "expected_output": "P196.OriginalArithmeticGuard.GrowingOddCollar.growing_center_le_twice_inner",
+      "status": "EXPECTED_ONLY_UNCOMPILED"
+    },
+    {
+      "command": "#print axioms growing_odd_cap_profiles",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingOddCollar.growing_odd_cap_profiles",
+      "expected_output": "P196.OriginalArithmeticGuard.GrowingOddCollar.growing_odd_cap_profiles",
+      "status": "EXPECTED_ONLY_UNCOMPILED"
+    },
+    {
+      "command": "#print axioms small_sum_caps_force_flat",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingOddCollar.small_sum_caps_force_flat",
+      "expected_output": "P196.OriginalArithmeticGuard.GrowingOddCollar.small_sum_caps_force_flat",
+      "status": "EXPECTED_ONLY_UNCOMPILED"
+    }
+  ],
+  "direct_defining_contracts": [
+    {
+      "start": 18949,
+      "kind": "def",
+      "name": "carry",
+      "qualified_name": "DecimalDigits.carry",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18949,
+      "source_end_utf16": 19081,
+      "full_header": "def carry (q : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n/-- The actual result digit in each column. -/",
+      "header_identity": {
+        "git_blob": "d3ae2ccad37017257895dea0cac4a5d10ff9d7e5",
+        "bytes": 41,
+        "sha256": "4226819349f727a8ddc8d708be069df7be555dd1b822c1c310fdb104e637a8a7"
+      },
+      "declaration_identity": {
+        "git_blob": "ea32d44c35fb0dbcddcafd80ad5751a9b3b9aba2",
+        "bytes": 136,
+        "sha256": "aa61cde0d04a9dd717ef9d6d7dbd1a74d4e9cec0240dbba1bfcc31600f6625e1"
+      }
+    },
+    {
+      "start": 19082,
+      "kind": "def",
+      "name": "output",
+      "qualified_name": "DecimalDigits.output",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 19082,
+      "source_end_utf16": 19152,
+      "full_header": "def output (q : Nat → Nat) (i : Nat) : Nat",
+      "full_declaration": "def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10",
+      "header_identity": {
+        "git_blob": "edcd73589ee6604bc9d406204e137563df450333",
+        "bytes": 44,
+        "sha256": "59f7fd9778af604dbfa88c6c2c15315ee10d6a3c96dc4ec420b43fa1e43af182"
+      },
+      "declaration_identity": {
+        "git_blob": "3d0c4e459de736f9a5e4492d496743cc0fcefa85",
+        "bytes": 72,
+        "sha256": "1b12965dd8438bdc30df8f02acd077efa693a9080b2e5dfee2d1e6f8a3145bfe"
+      }
+    },
+    {
+      "start": 19791,
+      "kind": "theorem",
+      "name": "carry_bounded",
+      "qualified_name": "DecimalDigits.carry_bounded",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 19791,
+      "source_end_utf16": 20096,
+      "full_header": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1",
+      "full_declaration": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega",
+      "header_identity": {
+        "git_blob": "4974dac5d762deb33d1c270d760db9b6568f2ac5",
+        "bytes": 129,
+        "sha256": "07992b917d65645bd07d096137ecd4459e64493aa7ca011ecb4f269089384aaa"
+      },
+      "declaration_identity": {
+        "git_blob": "0b5e60d22043a50ba0390c4b968de78c09038459",
+        "bytes": 321,
+        "sha256": "a1a3c10b1a49eafb9d5c7cde743f30dff4710bd32a96ffc098f2ecfe729d53d0"
+      }
+    },
+    {
+      "start": 30009,
+      "kind": "def",
+      "name": "extended",
+      "qualified_name": "DecimalDigits.extended",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 30009,
+      "source_end_utf16": 30100,
+      "full_header": "def extended (q : Nat → Nat) (L i : Nat) : Nat",
+      "full_declaration": "def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L",
+      "header_identity": {
+        "git_blob": "ed3b6b2f9335005b03cb779e3f588b56430d717d",
+        "bytes": 48,
+        "sha256": "e55b5eef59d53948e2b83039078246f57a9f09bdbddbc045a7974a153bba4fc0"
+      },
+      "declaration_identity": {
+        "git_blob": "c53fe103a7d299a2b25bb76d54c1a836644d53e3",
+        "bytes": 93,
+        "sha256": "fa5d4de872fb189451e7ddaebc1b3fcd20a73d54531fe0ae994550cfad09cf42"
+      }
+    },
+    {
+      "start": 42857,
+      "kind": "def",
+      "name": "nextColumns",
+      "qualified_name": "FoldedDecimal.nextColumns",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 42857,
+      "source_end_utf16": 43138,
+      "full_header": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n/-- In the no-overflow case the computed digits form the canonical\nrepresentation of the actual numeric reverse-and-add step. -/",
+      "header_identity": {
+        "git_blob": "d379668495c3ae7f900ba935a61dc6baac74ebce",
+        "bytes": 59,
+        "sha256": "9e3fc111f4b3f47a0567dd7622813624a362cc006b6f0a7c88f2412262a3c5d3"
+      },
+      "declaration_identity": {
+        "git_blob": "197ff3b56defea42c61d685816ca9e793fb7a616",
+        "bytes": 283,
+        "sha256": "7d3e30d1bcbeb2d1c63f70a64b12ff9c161d9ae097a46f4cefb8edd025b7bd16"
+      }
+    },
+    {
+      "start": 47664,
+      "kind": "theorem",
+      "name": "folded_emission_overflow",
+      "qualified_name": "FoldedDecimal.folded_emission_overflow",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 47664,
+      "source_end_utf16": 48094,
+      "full_header": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i)",
+      "full_declaration": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i) := by\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, extended, hi, if_pos, output]\n\n/-- The delayed high digit after reading a pair is precisely the one\ncomputed from the guessed backward carry. -/",
+      "header_identity": {
+        "git_blob": "943b295d1fa9ddd13a46fcc0d1338064bf1d6a5e",
+        "bytes": 178,
+        "sha256": "3447cabd5df7ac5ea756e95b001b43b7a900879569a0e1c2e83e8d8fafd1814d"
+      },
+      "declaration_identity": {
+        "git_blob": "68457206b158a3fea0f4c471f60020f9ee815092",
+        "bytes": 432,
+        "sha256": "ae3c998be21ce61c4ca54261ebb0188ac12dcd8e6b67219afdd5ca4eec48b1be"
+      }
+    },
+    {
+      "start": 49786,
+      "kind": "theorem",
+      "name": "even_center_overflow",
+      "qualified_name": "FoldedDecimal.even_center_overflow",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 49786,
+      "source_end_utf16": 50212,
+      "full_header": "theorem even_center_overflow (q : Nat → Nat) (k : Nat)\n    (hc : carry q (2 * k) = 1) :\n    nextColumns q (2 * k) k = 2 * extended q (2 * k) k",
+      "full_declaration": "theorem even_center_overflow (q : Nat → Nat) (k : Nat)\n    (hc : carry q (2 * k) = 1) :\n    nextColumns q (2 * k) k = 2 * extended q (2 * k) k := by\n  have hind : 2 * k + 1 - 1 - k = k := by omega\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum, reflected, hind]\n  omega\n\n/-- Overflow turns odd width into even width. Its final folded pair is\nthe old center output digit plus the last delayed high digit. -/",
+      "header_identity": {
+        "git_blob": "f3f19614ba8958b0a38beabe9aef7a0f3f7c8bbd",
+        "bytes": 144,
+        "sha256": "79edf468a247a3038458ffce94d8107edd784e859a85d5a5b26d0721a1c580a9"
+      },
+      "declaration_identity": {
+        "git_blob": "7cccf1dc2000105cc6edacdc58076d67ab55c529",
+        "bytes": 428,
+        "sha256": "a46d2ca0acb0483eff73c548f4457d76973ffe0b2b8ba757fe09e47b5b805934"
+      }
+    },
+    {
+      "start": 58023,
+      "kind": "def",
+      "name": "Admissible",
+      "qualified_name": "FoldedDecimal.Admissible",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 58023,
+      "source_end_utf16": 58275,
+      "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n/-- The two exact predecessor patterns producing a palindrome next. -/",
+      "header_identity": {
+        "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+        "bytes": 49,
+        "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+      },
+      "declaration_identity": {
+        "git_blob": "0d8e3d383f66037becdc959e04c8698f5aad684e",
+        "bytes": 278,
+        "sha256": "18bcd5de9fb486c6153ba69711ff3c6ef2146e69e195944bb502e7061e7f9f4c"
+      }
+    },
+    {
+      "start": 1208,
+      "kind": "def",
+      "name": "G",
+      "qualified_name": "P196.OriginalArithmeticGuard.G",
+      "modifier": "public",
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "source": {
+        "bytes": 16068,
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "source_start_utf16": 1208,
+      "source_end_utf16": 1333,
+      "full_header": "def G (w : Word) : Prop",
+      "full_declaration": "def G (w : Word) : Prop :=\n  w = (⟨[7], some 18⟩ : Word) ∨\n  w = (⟨[15], some 16⟩ : Word) ∨\n  V w % 33 = 11 ∨ V w % 33 = 22\n\n",
+      "header_identity": {
+        "git_blob": "e37a3c9718c6250a82d37c24cf8006070415d24f",
+        "bytes": 23,
+        "sha256": "1ac4ba056048e9fb607b7ad869eed7db52c254b759b2f886ff5a65e532ae0c0c"
+      },
+      "declaration_identity": {
+        "git_blob": "cb384d7864dc267dfc09cd57098c1c81df479d4a",
+        "bytes": 139,
+        "sha256": "4ef1e27e1cc4dbcc33b8c86d1458f1995a1bceafcfcc8be89e45c324ab5c0aee"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CollaredNine",
+      "source": {
+        "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+        "bytes": 4240,
+        "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+      },
+      "kind": "def",
+      "name": "collarWord",
+      "qualified_name": "P196.OriginalArithmeticGuard.CollaredNine.collarWord",
+      "modifier": "public",
+      "source_start_utf16": 475,
+      "source_end_utf16": 562,
+      "full_header": "def collarWord (a b c n : Nat) : Word",
+      "full_declaration": "def collarWord (a b c n : Nat) : Word :=\n  ⟨([a] ++ List.replicate n 9) ++ [b], some c⟩",
+      "header_identity": {
+        "git_blob": "a9c4e85fe52e8167fdb0e48f8a375a98fa2e179a",
+        "bytes": 37,
+        "sha256": "6f1e580adc8d37528d9d6856c7037cccdabc38c4a27444bfe4357f07d6ed2703"
+      },
+      "declaration_identity": {
+        "git_blob": "7bc3e359e493377bf24b9f653acbb050b1f638b6",
+        "bytes": 91,
+        "sha256": "c914503418754a0c59463083e7adc1c0dd20c860dc2778e061f72a013d39fd4e"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CollaredNine",
+      "source": {
+        "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+        "bytes": 4240,
+        "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+      },
+      "kind": "theorem",
+      "name": "odd_guarded_profiles",
+      "qualified_name": "P196.OriginalArithmeticGuard.CollaredNine.odd_guarded_profiles",
+      "modifier": "public",
+      "source_start_utf16": 3006,
+      "source_end_utf16": 3590,
+      "full_header": "theorem odd_guarded_profiles (a b c n : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : n % 2 = 1) :\n    G (collarWord a b c n) ↔\n      (a + b = 3 ∧ c = 10) ∨\n      (a + b = 4 ∧ c = 12) ∨\n      (a + b = 6 ∧ c = 16) ∨\n      (a + b = 7 ∧ c = 18) ∨\n      (a + b = 14 ∧ c = 10) ∨\n      (a + b = 16 ∧ c = 14) ∨\n      (a + b = 17 ∧ c = 16)",
+      "full_declaration": "theorem odd_guarded_profiles (a b c n : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : n % 2 = 1) :\n    G (collarWord a b c n) ↔\n      (a + b = 3 ∧ c = 10) ∨\n      (a + b = 4 ∧ c = 12) ∨\n      (a + b = 6 ∧ c = 16) ∨\n      (a + b = 7 ∧ c = 18) ∨\n      (a + b = 14 ∧ c = 10) ∨\n      (a + b = 16 ∧ c = 14) ∨\n      (a + b = 17 ∧ c = 16) := by\n  rw [G_collar_iff a b c n (by omega), if_neg (by omega)]\n  have hc : c = 10 ∨ c = 12 ∨ c = 14 ∨ c = 16 ∨ c = 18 := by omega\n  rcases hc with rfl | rfl | rfl | rfl | rfl <;> omega",
+      "header_identity": {
+        "git_blob": "c7084dcd856204bb59960aa9344ff358996d4a14",
+        "bytes": 436,
+        "sha256": "b4546482d3280244ea127709e40e4750f6c0f346c73b3eeec3f8404feb7ebc4c"
+      },
+      "declaration_identity": {
+        "git_blob": "85506788be0c93ff12c3aaf6cd265efbf1f7032e",
+        "bytes": 630,
+        "sha256": "b0eef0da318ad3f1b144d34725f4abc0c5b1452d9d8973c055fae546a2b50906"
+      }
+    }
+  ],
+  "whole_pending_supplier": {
+    "module": "P196.OriginalArithmeticGuard.CollaredNine",
+    "source": {
+      "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+      "bytes": 4240,
+      "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.Numeric\n\n/-! Exact arithmetic profiles for the collared-nine words arising in the\nodd-width near-full18 predecessor analysis. These are guard classifications,\nnot an orbit-entry theorem or a universal future-safety conclusion. -/\nnamespace P196.OriginalArithmeticGuard.CollaredNine\n\nopen P196.OriginalArithmeticGuard\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef collarWord (a b c n : Nat) : Word :=\n  ⟨([a] ++ List.replicate n 9) ++ [b], some c⟩\n\ntheorem prefix_nine_residue (a n : Nat) (ha : a < 33) :\n    pairMod33 ([a] ++ List.replicate n 9) =\n      if n % 2 = 0 then a else (10 * a + 9) % 33 := by\n  induction n with\n  | zero => simp [pairMod33, Nat.mod_eq_of_lt ha]\n  | succ n ih =>\n      rw [List.replicate_succ', ← List.append_assoc, pairMod33_append, ih]\n      by_cases he : n % 2 = 0\n      · have ho : (n + 1) % 2 ≠ 0 := by omega\n        simp only [if_pos he, if_neg ho]\n      · have he' : (n + 1) % 2 = 0 := by omega\n        simp only [if_neg he, if_pos he']\n        omega\n\ntheorem collar_residue (a b c n : Nat) (ha : a < 33) :\n    foldedResidue33 (collarWord a b c n) =\n      if n % 2 = 0\n      then (2 * a + 20 * b + c) % 33\n      else (2 * a + 2 * b + 15 + 10 * c) % 33 := by\n  have hp : pairMod33 (([a] ++ List.replicate n 9) ++ [b]) =\n      (10 * (if n % 2 = 0 then a else (10 * a + 9) % 33) + b) % 33 := by\n    rw [pairMod33_append, prefix_nine_residue a n ha]\n  have hl : (([a] ++ List.replicate n 9) ++ [b]).length = n + 2 := by\n    simp only [List.length_append, List.length_cons, List.length_nil,\n      List.length_replicate]\n    omega\n  change (if (([a] ++ List.replicate n 9) ++ [b]).length % 2 = 0\n    then (20 * pairMod33 (([a] ++ List.replicate n 9) ++ [b]) + c) % 33\n    else (2 * pairMod33 (([a] ++ List.replicate n 9) ++ [b]) + 10 * c) % 33) = _\n  rw [hl]\n  by_cases he : n % 2 = 0\n  · have he' : (n + 2) % 2 = 0 := by omega\n    simp only [if_pos he', if_pos he, hp]\n    omega\n  · have he' : (n + 2) % 2 ≠ 0 := by omega\n    simp only [if_neg he', if_neg he, hp]\n    omega\n\nprivate theorem collar_ne_singleton (a b c n k d : Nat) :\n    collarWord a b c n ≠ (⟨[k], some d⟩ : Word) := by\n  intro h\n  have hl := congrArg (fun w : Word => w.pairs.length) h\n  simp only [collarWord, List.length_append, List.length_cons,\n    List.length_nil, List.length_replicate] at hl\n  omega\n\ntheorem G_collar_iff (a b c n : Nat) (ha : a < 33) :\n    G (collarWord a b c n) ↔\n      if n % 2 = 0\n      then ((2 * a + 20 * b + c) % 33 = 11 ∨\n        (2 * a + 20 * b + c) % 33 = 22)\n      else ((2 * a + 2 * b + 15 + 10 * c) % 33 = 11 ∨\n        (2 * a + 2 * b + 15 + 10 * c) % 33 = 22) := by\n  have h0 := collar_ne_singleton a b c n 7 18\n  have h1 := collar_ne_singleton a b c n 15 16\n  rw [G_iff_foldedResidue33]\n  by_cases he : n % 2 = 0\n  · simp only [h0, h1, false_or, collar_residue a b c n ha, if_pos he]\n  · simp only [h0, h1, false_or, collar_residue a b c n ha, if_neg he]\n\ntheorem odd_guarded_profiles (a b c n : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : n % 2 = 1) :\n    G (collarWord a b c n) ↔\n      (a + b = 3 ∧ c = 10) ∨\n      (a + b = 4 ∧ c = 12) ∨\n      (a + b = 6 ∧ c = 16) ∨\n      (a + b = 7 ∧ c = 18) ∨\n      (a + b = 14 ∧ c = 10) ∨\n      (a + b = 16 ∧ c = 14) ∨\n      (a + b = 17 ∧ c = 16) := by\n  rw [G_collar_iff a b c n (by omega), if_neg (by omega)]\n  have hc : c = 10 ∨ c = 12 ∨ c = 14 ∨ c = 16 ∨ c = 18 := by omega\n  rcases hc with rfl | rfl | rfl | rfl | rfl <;> omega\n\ntheorem even_guarded_profiles (a b c n : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : n % 2 = 0) :\n    G (collarWord a b c n) ↔\n      (c + 2 * a = 2 * b ∧ b % 3 ≠ 0) ∨\n      (c + 2 * a = 2 * b + 22 ∧ b % 3 ≠ 2) := by\n  rw [G_collar_iff a b c n (by omega), if_pos hn]\n  omega\n\n#print axioms prefix_nine_residue\n#print axioms collar_residue\n#print axioms G_collar_iff\n#print axioms odd_guarded_profiles\n#print axioms even_guarded_profiles\n\nend P196.OriginalArithmeticGuard.CollaredNine\n",
+    "author_api": {
+      "git_blob": "ef96d61f052e8b11502b8896c02f0d0d65481f7f",
+      "bytes": 11572,
+      "sha256": "056e3259872b018f5fa256752b4e50851f543b4a308ca63097b276087a604793"
+    },
+    "whole_inverse": {
+      "git_blob": "cf14d0ce98f661802455712716f3d097a09ef7ce",
+      "bytes": 12637,
+      "sha256": "96efd5fd56f2ccc733ff726585281d34f9a98e205aef8eb5c95129fbe0826854"
+    },
+    "status": "MEASURED_REPAIR_UNCOMPILED",
+    "historical_failure": {
+      "run": 52946897886,
+      "job": 163926619118,
+      "source": {
+        "git_blob": "aca33c0617cf91f79deac1aeb78a511f8cf11e33",
+        "bytes": 4118,
+        "sha256": "b4acd6e3efff934491f77f1caf95ede27b2c871f2efb816075abf8cb82a10b99"
+      },
+      "receipt": {
+        "git_blob": "da67f3ca9d286207b25094123c52c6b71606fffe",
+        "bytes": 981,
+        "sha256": "7975f75e1bc70abb28cb88ce57dcc906f7628a59ed08b82801f5351b63c21952"
+      },
+      "stdout": {
+        "git_blob": "2a178882c3e9474272960d654520122208f19784",
+        "bytes": 1917,
+        "sha256": "d1536ccf0b5b2b14f027fac943558230406a9467645a382548404cffcb552424"
+      },
+      "declaration": "P196.OriginalArithmeticGuard.CollaredNine.odd_guarded_profiles",
+      "error": "omega could not prove the original unsplit goal",
+      "change": "Explicit exhaustive permitted-center split, then omega in each constant-center case."
+    },
+    "independent_peer": "PENDING_NOT_ASSERTED_IN_THIS_PACKET"
+  },
+  "accepted_provider_catalogue": [
+    {
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "source": {
+        "bytes": 16068,
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "object": {
+        "bytes": 1707016,
+        "git_blob": "14a29757ad4c914a4e344d8d19abb9880d16544b",
+        "sha256": "9c8c23dd6f2f28b261b1c55a5d6490f37f233c1132483700a9f4a766bcb13b12"
+      },
+      "status": "ACTUAL_PASS_RESTORED_IN_GUARD4",
+      "imports": [
+        "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ],
+      "complete_source_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          8,
+          "source_text"
+        ]
+      },
+      "actual_binding_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          8,
+          "exact_guard4_binding"
+        ]
+      },
+      "guard4_cache": {
+        "git_blob": "d672d3e8bf59fadfbc2650efaf50986c2e684202",
+        "bytes": 43633,
+        "sha256": "b0b78fe2442f0473040ed49b45d78102b37b444be7781e11716bbd8922141645"
+      }
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "status": "ACTUAL_PASS_RESTORED_IN_GUARD4",
+      "imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ],
+      "complete_source_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          6,
+          "source_text"
+        ]
+      },
+      "actual_binding_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          6,
+          "exact_guard4_binding"
+        ]
+      },
+      "guard4_cache": {
+        "git_blob": "d672d3e8bf59fadfbc2650efaf50986c2e684202",
+        "bytes": 43633,
+        "sha256": "b0b78fe2442f0473040ed49b45d78102b37b444be7781e11716bbd8922141645"
+      }
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "object": {
+        "bytes": 107344,
+        "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+        "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+      },
+      "status": "ACTUAL_PASS_RESTORED_IN_GUARD4",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+      ],
+      "complete_source_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          5,
+          "source_text"
+        ]
+      },
+      "actual_binding_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          5,
+          "exact_guard4_binding"
+        ]
+      },
+      "guard4_cache": {
+        "git_blob": "d672d3e8bf59fadfbc2650efaf50986c2e684202",
+        "bytes": 43633,
+        "sha256": "b0b78fe2442f0473040ed49b45d78102b37b444be7781e11716bbd8922141645"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+      "source": {
+        "git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "bytes": 7671,
+        "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+      },
+      "object": {
+        "bytes": 749376,
+        "git_blob": "d0f0c92c2e96705e6774a7e4051640fc63fe3a1b",
+        "sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b"
+      },
+      "status": "ACTUAL_PASS_RESTORED_IN_GUARD4",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+      ],
+      "complete_source_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          3,
+          "source_text"
+        ]
+      },
+      "actual_binding_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          3,
+          "exact_guard4_binding"
+        ]
+      },
+      "guard4_cache": {
+        "git_blob": "d672d3e8bf59fadfbc2650efaf50986c2e684202",
+        "bytes": 43633,
+        "sha256": "b0b78fe2442f0473040ed49b45d78102b37b444be7781e11716bbd8922141645"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "source": {
+        "git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "bytes": 7538,
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "object": {
+        "bytes": 505216,
+        "git_blob": "1c7d1356cdfb7b3c223c9b3fbe54497d235596ae",
+        "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+      },
+      "status": "ACTUAL_PASS_RESTORED_IN_GUARD4",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+      ],
+      "complete_source_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          2,
+          "source_text"
+        ]
+      },
+      "actual_binding_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          2,
+          "exact_guard4_binding"
+        ]
+      },
+      "guard4_cache": {
+        "git_blob": "d672d3e8bf59fadfbc2650efaf50986c2e684202",
+        "bytes": 43633,
+        "sha256": "b0b78fe2442f0473040ed49b45d78102b37b444be7781e11716bbd8922141645"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "status": "ACTUAL_PASS_RESTORED_IN_GUARD4",
+      "imports": [
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      "complete_source_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          1,
+          "source_text"
+        ]
+      },
+      "actual_binding_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          1,
+          "exact_guard4_binding"
+        ]
+      },
+      "guard4_cache": {
+        "git_blob": "d672d3e8bf59fadfbc2650efaf50986c2e684202",
+        "bytes": 43633,
+        "sha256": "b0b78fe2442f0473040ed49b45d78102b37b444be7781e11716bbd8922141645"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "object": {
+        "bytes": 13922984,
+        "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "status": "ACTUAL_PASS_RESTORED_IN_GUARD4",
+      "imports": [
+        "Std"
+      ],
+      "complete_source_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          0,
+          "source_text"
+        ]
+      },
+      "actual_binding_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          0,
+          "exact_guard4_binding"
+        ]
+      },
+      "guard4_cache": {
+        "git_blob": "d672d3e8bf59fadfbc2650efaf50986c2e684202",
+        "bytes": 43633,
+        "sha256": "b0b78fe2442f0473040ed49b45d78102b37b444be7781e11716bbd8922141645"
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+      "source": {
+        "git_blob": "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "bytes": 47385,
+        "sha256": "5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35"
+      },
+      "object": {
+        "bytes": 2103728,
+        "git_blob": "7b2dc138bda36021346b5bc2236f75ccb672b9f1",
+        "sha256": "1b75111632baaf905d54461ee4eae86c5a74b07abc4dfdbf373452a258ddd6c8"
+      },
+      "status": "ACTUAL_PASS_RESTORED_IN_GUARD4",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+      ],
+      "complete_source_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          4,
+          "source_text"
+        ]
+      },
+      "actual_binding_locator": {
+        "container": {
+          "git_blob": "d116ac4f7a457b7fc3657607dddfecec0f900bb9",
+          "bytes": 499039,
+          "sha256": "fae0f85ad8b66f9d46b0ba9b42f06beb70baf94f44f6404af1a5e9cde93de28e"
+        },
+        "json_path": [
+          "whole_provider_sources",
+          4,
+          "exact_guard4_binding"
+        ]
+      },
+      "guard4_cache": {
+        "git_blob": "d672d3e8bf59fadfbc2650efaf50986c2e684202",
+        "bytes": 43633,
+        "sha256": "b0b78fe2442f0473040ed49b45d78102b37b444be7781e11716bbd8922141645"
+      }
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "module": "P196.OriginalArithmeticGuard.GrowingOddCollar",
+        "source": {
+          "git_blob": "1259304210028df5f106dd0b760a5fbb8543b2cb",
+          "bytes": 4141,
+          "sha256": "4dc19bd7cac058e1eef9060326d63fb116e077aee9b7f2b728d0b514cb5082dd"
+        },
+        "object": null,
+        "imports": [
+          "P196.OriginalArithmeticGuard.CollaredNine"
+        ],
+        "status": "SOURCE_ONLY_UNCOMPILED"
+      },
+      {
+        "module": "P196.OriginalArithmeticGuard.CollaredNine",
+        "source": {
+          "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+          "bytes": 4240,
+          "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+        },
+        "object": null,
+        "imports": [
+          "P196.OriginalArithmeticGuard.Numeric"
+        ],
+        "status": "MEASURED_REPAIR_SOURCE_ONLY_UNCOMPILED"
+      },
+      {
+        "module": "P196.OriginalArithmeticGuard.Numeric",
+        "source": {
+          "bytes": 16068,
+          "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+          "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+        },
+        "object": {
+          "bytes": 1707016,
+          "git_blob": "14a29757ad4c914a4e344d8d19abb9880d16544b",
+          "sha256": "9c8c23dd6f2f28b261b1c55a5d6490f37f233c1132483700a9f4a766bcb13b12"
+        },
+        "imports": [
+          "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+        ],
+        "status": "ACTUAL_PASS_RESTORED_IN_GUARD4"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "source": {
+          "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+          "bytes": 8142,
+          "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+        },
+        "object": {
+          "bytes": 280296,
+          "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+          "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+        },
+        "imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "status": "ACTUAL_PASS_RESTORED_IN_GUARD4"
+      },
+      {
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "source": {
+          "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+          "bytes": 2794,
+          "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+        },
+        "object": {
+          "bytes": 107344,
+          "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+          "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+        },
+        "imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+          "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+        ],
+        "status": "ACTUAL_PASS_RESTORED_IN_GUARD4"
+      },
+      {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "source": {
+          "git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+          "bytes": 7671,
+          "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+        },
+        "object": {
+          "bytes": 749376,
+          "git_blob": "d0f0c92c2e96705e6774a7e4051640fc63fe3a1b",
+          "sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b"
+        },
+        "imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+        ],
+        "status": "ACTUAL_PASS_RESTORED_IN_GUARD4"
+      },
+      {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "source": {
+          "git_blob": "c7405852744dc641967344df5da46c808046bad2",
+          "bytes": 7538,
+          "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+        },
+        "object": {
+          "bytes": 505216,
+          "git_blob": "1c7d1356cdfb7b3c223c9b3fbe54497d235596ae",
+          "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+        },
+        "imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+        ],
+        "status": "ACTUAL_PASS_RESTORED_IN_GUARD4"
+      },
+      {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "source": {
+          "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+          "bytes": 3209,
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "bytes": 360240,
+          "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "status": "ACTUAL_PASS_RESTORED_IN_GUARD4"
+      },
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "imports": [
+          "Std"
+        ],
+        "status": "ACTUAL_PASS_RESTORED_IN_GUARD4"
+      },
+      {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "source": {
+          "git_blob": "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+          "bytes": 47385,
+          "sha256": "5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35"
+        },
+        "object": {
+          "bytes": 2103728,
+          "git_blob": "7b2dc138bda36021346b5bc2236f75ccb672b9f1",
+          "sha256": "1b75111632baaf905d54461ee4eae86c5a74b07abc4dfdbf373452a258ddd6c8"
+        },
+        "imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+        ],
+        "status": "ACTUAL_PASS_RESTORED_IN_GUARD4"
+      }
+    ],
+    "edges": [
+      {
+        "from": "P196.OriginalArithmeticGuard.GrowingOddCollar",
+        "to": "P196.OriginalArithmeticGuard.CollaredNine",
+        "kind": "project"
+      },
+      {
+        "from": "P196.OriginalArithmeticGuard.CollaredNine",
+        "to": "P196.OriginalArithmeticGuard.Numeric",
+        "kind": "project"
+      },
+      {
+        "from": "P196.OriginalArithmeticGuard.Numeric",
+        "to": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "kind": "project"
+      },
+      {
+        "from": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "to": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "kind": "project"
+      },
+      {
+        "from": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "to": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "kind": "project"
+      },
+      {
+        "from": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "to": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "kind": "project"
+      },
+      {
+        "from": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "to": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "kind": "project"
+      },
+      {
+        "from": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "to": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "kind": "project"
+      },
+      {
+        "from": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "to": "P196.Foundations.LychrelDigitSums",
+        "kind": "project"
+      },
+      {
+        "from": "P196.Foundations.LychrelDigitSums",
+        "to": "Std",
+        "kind": "official_sdk"
+      },
+      {
+        "from": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "to": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "kind": "project"
+      }
+    ],
+    "counts": {
+      "modules": 10,
+      "project_edges": 10,
+      "official_std_edges": 1,
+      "accepted_providers": 8,
+      "pending_collared": 1,
+      "own_uncompiled": 1
+    }
+  },
+  "private_binding": {
+    "own_private_helper": "P196.OriginalArithmeticGuard.GrowingOddCollar.repeated_center_digit_bound",
+    "cross_module_private_aliases": [],
+    "qualification": "The private helper is local to this exact source and is not an ordered stdout audit target."
+  },
+  "original_guard_evidence": {
+    "guard4_batch": {
+      "git_blob": "4bd7ccf0f99aa0bfdfd5e4a1482b111a31f852cd",
+      "bytes": 109013,
+      "sha256": "99063702482c8b8799eafcd2eecf4e6150e9965c3ed35567364a8d63826880c6"
+    },
+    "guard4_cache": {
+      "git_blob": "d672d3e8bf59fadfbc2650efaf50986c2e684202",
+      "bytes": 43633,
+      "sha256": "b0b78fe2442f0473040ed49b45d78102b37b444be7781e11716bbd8922141645"
+    }
+  },
+  "historical_source": {
+    "git_blob": "a970fb2b0fec40caa108d8f79e9e3f636d804083",
+    "bytes": 4111,
+    "sha256": "6882d1510b9c3466cf6ffe921e0131b8bc67e51ecba52df562c99edb55194dd8"
+  },
+  "whole_correction_inverse": {
+    "git_blob": "beb90bbb6624e776bb2cc35e384bf327800e8c22",
+    "bytes": 9568,
+    "sha256": "0dc28057c99110f2e640af6ba266ff2738984531a227eeead864dd921670a8c5"
+  },
+  "source_peer": {
+    "git_blob": "f78f3642ead13eee18d2e7913d577c8f31d67b15",
+    "bytes": 4691,
+    "sha256": "4738552c8a5185cb7061f5d5cbb164679dacb23152b31ddd763689f1f69fabd8"
+  },
+  "checks": {
+    "git_blob": "a865e3c9b8b25258741be8bdcaf0f42d6361c0f3",
+    "bytes": 19040,
+    "sha256": "0a41dbdb3bbcba648cc114e7f35d804412bca4b2f9bc4ed19d46c6d8a45757d3"
+  },
+  "scope": "Necessary original growing even-to-odd output restrictions only. No full output-collar equality, arrival, safety-extension or P196 theorem is added. Outside Guard6.",
+  "qualification": "The full current source, pending CollaredNine source and all eleven direct defining contracts are embedded. All eight accepted whole sources and actual object bindings are reachable through exact immutable API and JSON-path locators; every source hash and literal import was checked. No accepted provider is recompiled.",
+  "source_execution": 0
+}

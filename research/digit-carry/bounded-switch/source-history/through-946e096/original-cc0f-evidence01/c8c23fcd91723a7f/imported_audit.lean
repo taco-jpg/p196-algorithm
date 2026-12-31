@@ -1,0 +1,11 @@
+import P196.CarrySwitchForwardCones
+
+#print axioms N152CarrySeparation.CarrySwitchForwardCones.mem_cone_iff
+
+#print axioms N152CarrySeparation.CarrySwitchForwardCones.cone_length_le
+
+#print axioms N152CarrySeparation.CarrySwitchForwardCones.propagation_cover_and_length
+
+#print axioms N152CarrySeparation.CarrySwitchForwardCones.propagation_cover_twenty
+
+#print axioms N152CarrySeparation.CarrySwitchForwardCones.propagation_cover_twelve
