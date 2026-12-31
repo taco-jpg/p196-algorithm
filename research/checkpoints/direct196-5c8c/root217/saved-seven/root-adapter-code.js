@@ -1,0 +1,34 @@
+return function(I,H){
+const C=[],check=(name,ok)=>C.push({name,ok:!!ok}),copy=v=>JSON.parse(JSON.stringify(v));
+const canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v;
+const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b)),J=k=>JSON.parse(I[k].body);
+function block(s,n){const a=[...s.matchAll(/^(?:def|class) ([A-Za-z_]\w*)/gm)],j=a.findIndex(x=>x[1]===n);if(j<0)throw Error(n);return s.slice(a[j].index,j+1<a.length?a[j+1].index:s.length).trimEnd();}
+for(const[k,v]of Object.entries(I))check("whole pin:"+k,eq(H.pin(v.body),v.pin));
+for(const n of ["LocalError","need","pin","exact","safe","unique","read","encoded","new","selection","unconsumed","consume_once","consumed_receipt_source","LocalRun"])check("literal original block:"+n,block(I.adapter.body,n)===block(I.original_adapter.body,n));
+check("finalizer sole function/count delta",block(I.original_finalizer.body,"finalize_one").replace("def finalize_one(","def finalize_three(").replace('len(self.report["restored_accepted_objects"]) == 1','len(self.report["restored_accepted_objects"]) == 3')===block(I.finalizer.body,"finalize_three"));
+const c=J("config"),cu=J("unselected_config"),g=J("guard"),gu=J("unselected_guard"),go=J("old_guard"),m=J("map"),mu=J("unselected_map"),mo=J("old_map"),t=J("target"),p=J("plan"),b=J("ready"),bp=J("base_plan"),peer=J("source_peer");
+const cr=copy(c);cr.status=cu.status;cr.execution_authorized=cu.execution_authorized;cr.fresh_authority.pin=cu.fresh_authority.pin;check("config exact3 freeze fields",eq(cr,cu));
+const gr=copy(g);gr.status=gu.status;gr.execution_authorized=gu.execution_authorized;check("guard exact2 freeze fields",eq(gr,gu));
+check("frozen flags",c.status==="ROOT_FROZEN_THREE_PROVIDER_SINGLETON"&&c.execution_authorized===true&&g.status==="ROOT_FROZEN_ONE_NATIVE_ENTRY"&&g.execution_authorized===true);
+check("map other fields unchanged",eq({...m,files:null},{...mu,files:null}));
+check("80 unique safe paths",m.files.length===80&&new Set(m.files.map(x=>x.path)).size===80&&m.files.every(x=>x.mode===420&&x.operation==="ADD_NEW_CONTROL_ROOT_FILE"&&!/[\\:]/.test(x.path)&&x.path.split("/").every(s=>s&&s!=="."&&s!=="..")));
+let changed=0;m.files.forEach((r,j)=>{const old=copy(mu.files[j]);if(r.path==="CONFIG.local.json"){old.pin=I.config.pin;changed++;}if(r.path===c.fresh_authority.path){old.pin=I.guard.pin;changed++;}check("exact selected staging row:"+r.path,eq(r,old));});check("exactly2 frozen map rows",changed===2);
+check("68 original authority files retained",m.files.filter(r=>mo.files.some(o=>eq(r,o))).length===68);
+check("adapter/guard/finalizer bindings",eq(c.adapter_pin,I.adapter.pin)&&eq(c.fresh_authority.pin,I.guard.pin)&&eq(c.provider_finalizer.pin,I.finalizer.pin));
+check("3-provider closed graph",p.provider_count===3&&p.pending_provider_count===0&&p.target_count===1&&p.node_count===4&&p.project_import_edges===3);
+for(const r of Object.values(p.providers)){check("literal original provider:"+r.module,eq(r,bp.providers[r.module]));const rows=b.restored_accepted_objects.filter(x=>x.module===r.module);check("unique READY provider:"+r.module,rows.length===1);const x=rows[0];check("source/object original READY pins:"+r.module,x&&r.source.git_blob===x.source_git_blob&&r.object.git_blob===x.object_git_blob&&r.source.bytes===x.source_identity.bytes&&r.source.sha256===x.source_identity.sha256&&r.object.bytes===x.bytes&&r.object.sha256===x.sha256);}
+for(const[k,key]of [["source","source"],["audit","full"],["imported_axiom","imported"]]){const s=I[key].body,z=I[key].pin,commands=s.split(/\r?\n/).filter(x=>x.trimStart().startsWith("#"));check("actual TARGET pair pin:"+k,eq(t[k+"_pin"],[z.bytes,z.sha256])&&t[k+"_git_sha1"]===z.git_blob&&eq(c.inputs[k].pin,z));check("literal commands:"+k,eq(t[k+"_commands"],commands));check("literal imports:"+k,eq(t[k+"_imports"],[...s.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1])));check("ordered query events:"+k,eq(t[k+"_queries"],commands.map(x=>{const z=/^#(check|print axioms) ([A-Za-z0-9_.]+)$/.exec(x);return z?[z[1]==="check"?"check":"axioms",z[2].includes(".")?z[2]:"Direct196Overflow.BSavedSevenPathEighthObstructions."+z[2]]:null;})));}
+check("4/0/8/4 events",eq([t.source_queries.length,0,t.imported_axiom_queries.length,t.audit_queries.length],[4,0,8,4]));check("4 full public declarations",(I.full.body.match(/^example\b/gm)||[]).length===4&&t.public_theorem_declarations===2&&t.predicate_declarations===2&&t.literal_declarations===4);
+check("both complementary source reviews bound",peer.review==="INDEPENDENT_SOURCE_API_REVIEW_CLOSED"&&peer.failures===0&&eq(peer.source,I.source.pin)&&eq(peer.plan,I.plan.pin)&&t.source_review_packet===I.source_peer.pin.git_blob&&eq(c.inputs.source_peer.pin,I.source_peer.pin));
+for(const k of ["inputs","guards","historical_excluded_source_ids","reserved_source_ids","registry_count","global_consumed_count","owner_snapshot_updated_at"])check("old authority literal:"+k,eq(g[k],go[k]));
+check("actual646 sole new consumed source",eq([...new Set([...go.consumed_source_ids,"646137d668645465989a23a11863737669216e09"])].sort(),g.consumed_source_ids)&&g.consumed_count===856&&g.reserved_source_ids.length===44);
+check("new source absent prior reservations/entries",!g.consumed_source_ids.includes(t.source_git_sha1)&&!g.reserved_source_ids.includes(t.source_git_sha1));
+check("actual646 two terminal receipts",c.preceding_run_evidence.length===2&&c.preceding_run_evidence.some(x=>x.pin.git_blob==="fc5fde69f58af06009d2f50bc2abb95c32cdd3ff")&&c.preceding_run_evidence.some(x=>x.pin.git_blob==="a62cb04d6d58f03c110671ac625b60f1da06e8cd"));
+check("same original budgets",c.runner_budget_seconds===750&&c.finalization_reserve_seconds===30&&c.limits.wall_seconds===600&&c.limits.cpu_count===1&&c.limits.memory_bytes===8589934592);
+check("original125-ready1497 runtime basis",eq(c.basis_ready.pin,I.ready.pin)&&b.provider_count===125&&b.runtime_records.length===1497&&c.provider_basis.runtime_records===1497);
+const run=block(I.adapter.body,"run"),prep=block(I.adapter.body,"prepare"),ctx=block(I.adapter.body,"prepared_context");
+check("durable consumption before actual execute",run.indexOf("consume_once(")<run.indexOf("try:obj.execute()")&&run.includes("fcntl.LOCK_EX|fcntl.LOCK_NB"));
+check("copy-only nine-file preparation",prep.includes('Path(row["object_path"]).read_bytes()')&&prep.includes('len(context_files)==9')&&!/\bsubprocess\b|\.stage\(/.test(prep));
+check("full prepared tuple revalidation",ctx.includes('len(R["context_files"])==9')&&ctx.includes('R["runtime_records"]==B["runtime_records"]')&&ctx.includes('"Wrong copied original provider"'));
+return{schema:"P196_ROOT_DISTINCT_SAVED_SEVEN_ADAPTER_RESULT_V1",check_count:C.length,failed:C.filter(x=>!x.ok).length,checks:C,python_executions:0,native_actions:0};
+}
