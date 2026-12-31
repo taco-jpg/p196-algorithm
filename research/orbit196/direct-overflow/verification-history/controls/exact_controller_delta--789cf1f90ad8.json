@@ -1,0 +1,54 @@
+{
+  "schema": "P196_HOSTED646_RECEIPT_REPAIR_ENVELOPE_DELTA_V1",
+  "before": {
+    "bytes": 33110,
+    "sha256": "b9683db3ce01da694f63f04a782f0ebcf608e8d0d5ae267fb071b31376512eec",
+    "git_blob": "c5f8dbace0ea9260184d7eb86d6690241c3a98d7"
+  },
+  "after": {
+    "bytes": 40723,
+    "sha256": "ef620c5ee24080e9d193686ac483288d0cdc97144e7ca36e25398d01bf6c05c1",
+    "git_blob": "7c6de359b7648941c8b53a748135ac0201f13a56"
+  },
+  "changes": [
+    {
+      "label": "Unique new staged packet",
+      "before": "PACKET=\"research/checkpoints/root972-hosted646137-once\"",
+      "after": "PACKET=\"research/checkpoints/root972-hosted646137-reader-repair1\""
+    },
+    {
+      "label": "Unique first-run workflow",
+      "before": "WORKFLOW=\".github/workflows/research-root972-hosted646137-once.yml\"",
+      "after": "WORKFLOW=\".github/workflows/research-root972-hosted646137-reader-repair1.yml\""
+    },
+    {
+      "label": "Disabled reviewed plan pin",
+      "before": "PLAN_PIN={\"bytes\":39093,\"sha256\":\"7a0168163dd755135618c9949673680c427108a2501eabbd14d0f7678c426e49\",\"git_blob\":\"f4d91c427f1a119cd531666988f237c549a7cfe5\"}",
+      "after": "PLAN_PIN={\"bytes\":48518,\"sha256\":\"2cbf43b0b267157763df0cc782d3782835d304a2d9dd285dfeb6e73f37b38d8e\",\"git_blob\":\"2edea8342db23bd31ab6985a6b7e01ed6ef642cf\"}"
+    },
+    {
+      "label": "Add only receipt regression and bounded terminal helpers",
+      "before": "def main(out):",
+      "after": "\ndef receipt_schema_preflight(P,H,out):\n    binding=P[\"receipt_schema_preflight\"]\n    need(binding[\"schema\"]==\"P196_RECEIPT_SCHEMA_PREFLIGHT_BINDING_V1\" and\n         binding[\"check_count\"]==359 and binding[\"actual_receipts\"]==44 and binding[\"fixtures\"]==19 and\n         binding[\"timeout_seconds\"]==60 and binding[\"required_before_artifact_acquisition\"] is True,\n         \"Incomplete exact receipt-schema regression contract\")\n    folder=out/\"receipt_schema_inputs\"\n    folder.mkdir(exist_ok=False)\n    tests=folder/\"receipt_source_regression.py\"\n    new_bytes(tests,H[\"blob\"](pin3(binding[\"pin\"])))\n    required=[(\"exact_patch.json\",\"--patch\"),(\"original_guard_receipts.json\",\"--receipts\"),\n              (\"original646.py\",\"--original646\"),(\"successor646.py\",\"--successor646\"),\n              (\"original_scalar.py\",\"--original-scalar\"),(\"successor_scalar.py\",\"--successor-scalar\")]\n    need([(r[\"name\"],r[\"argument\"]) for r in binding[\"files\"]]==required,\n         \"Receipt regression file/argument inventory differs\")\n    need(pin3(binding[\"files\"][3][\"pin\"])==P[\"fresh\"][\"adapter\"],\n         \"Regression successor is not the selected native adapter\")\n    argv=[sys.executable,\"-B\",str(tests)]\n    for row in binding[\"files\"]:\n        path=folder/row[\"name\"]\n        new_bytes(path,H[\"blob\"](pin3(row[\"pin\"])))\n        argv.extend([row[\"argument\"],str(path)])\n    report_path=out/\"receipt_schema_preflight/REGRESSION.json\"\n    argv.extend([\"--report\",str(report_path)])\n    process=one_process(\"receipt_schema_preflight\",argv,out,60,out)\n    need(process[\"exit_code\"]==0 and not process[\"timed_out\"],\"Mandatory receipt-schema regression failed\")\n    report=unique(report_path.read_bytes())\n    need(report[\"schema\"]==\"P196_PURE_RECEIPT_REPAIR_REGRESSION_V1\" and\n         report[\"status\"]==\"PASS\" and report[\"check_count\"]==359 and report[\"failure_count\"]==0 and\n         len(report[\"checks\"])==359 and all(r[\"ok\"] is True for r in report[\"checks\"]) and\n         report[\"native_processes\"]==report[\"provider_entries\"]==report[\"network_actions\"]==0,\n         \"Complete359 receipt-schema checks did not pass\")\n    save(out/\"RECEIPT_SCHEMA_PREFLIGHT.json\",{\"status\":\"PASS_EXACT44_ORIGINAL_RECEIPTS_AND19_FIXTURES\",\n         \"script\":binding[\"pin\"],\"inputs\":binding[\"files\"],\"report\":identity(report_path.read_bytes()),\n         \"process\":process,\"check_count\":359,\"failure_count\":0,\n         \"before_archive_acquisition\":True,\"native_processes\":0,\"provider_entries\":0})\n\n\ndef bounded_terminal_diagnostics(out):\n    limit=65536\n    used=0\n    names=[(\"ENVELOPE_FAILURE.json\",out/\"ENVELOPE_FAILURE.json\"),\n           (\"NATIVE_OBSERVATION.json\",out/\"NATIVE_OBSERVATION.json\"),\n           (\"NATIVE_DISPATCH_ONCE.json\",out/\"NATIVE_DISPATCH_ONCE.json\"),\n           (\"SOURCE_CONSUMPTION.json\",CONSUMPTION/(SOURCE+\".json\")),\n           (\"LEAN_VERIFICATION.json\",CONTEXT/\"evidence/LEAN_VERIFICATION.json\"),\n           (\"COMPLETION.json\",CONTEXT/\"evidence/COMPLETION.json\")]\n    for phase in (\"authority_rebind\",\"native_entry\",\"receipt_schema_preflight\",\"pure_preflight\"):\n        for name in (\"PROCESS_RESULT.json\",\"STDERR.txt\",\"STDOUT.txt\",\"PROCESS_STARTED.json\"):\n            names.append((phase+\"/\"+name,out/phase/name))\n    names.extend([(\"RECEIPT_SCHEMA_PREFLIGHT.json\",out/\"RECEIPT_SCHEMA_PREFLIGHT.json\"),\n                  (\"receipt_schema_preflight/REGRESSION.json\",out/\"receipt_schema_preflight/REGRESSION.json\"),\n                  (\"TRANSPORT.json\",out/\"TRANSPORT.json\")])\n    inventory=[]\n    def emit(record):\n        nonlocal used\n        line=\"P196_HOSTED646_DIAGNOSTIC \"+json.dumps(record,ensure_ascii=True,separators=(\",\",\":\"))\n        size=len(line.encode(\"utf-8\"))+1\n        if used+size>limit-4096:\n            return False\n        used+=size\n        print(line,flush=True)\n        return True\n    for label,path in names:\n        record={\"path\":label,\"present\":path.is_file() and not path.is_symlink()}\n        if not record[\"present\"]:\n            inventory.append(record)\n            continue\n        try:\n            length=path.stat().st_size\n            if not 0<=length<=67108864:\n                record.update({\"bytes\":length,\"scope\":\"SIZE_BOUND_IDENTITY_NOT_READ\"})\n                inventory.append(record)\n                continue\n            sha=hashlib.sha256()\n            git=hashlib.sha1(b\"blob \"+str(length).encode()+b\"\\0\")\n            head=b\"\"\n            tail=b\"\"\n            count=0\n            with path.open(\"rb\") as stream:\n                while True:\n                    block=stream.read(65536)\n                    if not block:\n                        break\n                    count+=len(block)\n                    need(count<=length,\"Diagnostic file grew during read\")\n                    sha.update(block);git.update(block)\n                    if len(head)<2048:\n                        head+=block[:2048-len(head)]\n                    tail=(tail+block)[-4096:]\n            need(count==length,\"Diagnostic file changed during read\")\n            original={\"bytes\":count,\"sha256\":sha.hexdigest(),\"git_blob\":git.hexdigest()}\n            record.update(original)\n            tail_start=max(2048,length-len(tail))\n            pieces=[(0,head,\"full\")] if length<=2048 else [\n                (0,head,\"head\"),(tail_start,tail[tail_start-(length-len(tail)):],\"tail\")]\n            fragments=[]\n            for offset,raw,kind in pieces:\n                fragment={\"offset\":offset,\"kind\":kind,**identity(raw),\n                          \"base64\":base64.b64encode(raw).decode(\"ascii\")}\n                try:fragment[\"utf8\"]=raw.decode(\"utf-8\",errors=\"strict\")\n                except UnicodeDecodeError:pass\n                fragments.append(fragment)\n            projected={\"schema\":\"P196_HOSTED646_BOUNDED_ORIGINAL_DIAGNOSTIC_V1\",\n                \"path\":label,\"original\":original,\"complete\":length<=2048,\"fragments\":fragments,\n                \"native_outcome_inferred\":False}\n            record[\"terminal_projection_emitted\"]=emit(projected)\n            record[\"projection_complete\"]=length<=2048\n        except BaseException as error:\n            record.update({\"read_error_type\":type(error).__name__,\"scope\":\"DIAGNOSTIC_READ_FAILED_NO_OUTCOME_INFERENCE\"})\n        inventory.append(record)\n    summary={\"schema\":\"P196_HOSTED646_DIAGNOSTIC_INVENTORY_V1\",\"files\":inventory,\n             \"controlled_log_bytes_before_summary\":used,\"limit\":limit,\n             \"absence_scope\":\"Exact current filesystem observation only; not a source-entry or native-result conclusion.\",\n             \"original_evidence_preserved_in_artifact\":True}\n    save(out/\"TERMINAL_DIAGNOSTIC_INVENTORY.json\",summary)\n    raw=json.dumps(summary,ensure_ascii=True,separators=(\",\",\":\"))\n    line=\"P196_HOSTED646_DIAGNOSTIC_INVENTORY \"+raw\n    if used+len(line.encode(\"utf-8\"))+1<=limit:\n        print(line,flush=True)\n    else:\n        print('P196_HOSTED646_DIAGNOSTIC_INVENTORY {\"status\":\"INVENTORY_LOG_BUDGET_EXCEEDED\",\"full_artifact_preserved\":true}',flush=True)\n\ndef main(out):"
+    },
+    {
+      "label": "Bind regression inputs in immutable stage",
+      "before": "                     (PACKET+\"/PREFLIGHT.py\",P[\"preflight\"][\"pin\"]),(WORKFLOW,a[\"workflow\"])]",
+      "after": "                     (PACKET+\"/PREFLIGHT.py\",P[\"preflight\"][\"pin\"]),(WORKFLOW,a[\"workflow\"]),\n                     (PACKET+\"/RECEIPT_SOURCE_PREFLIGHT.py\",P[\"receipt_schema_preflight\"][\"pin\"])]\n        stage_files.extend((PACKET+\"/receipt_schema/\"+row[\"name\"],row[\"pin\"])\n                           for row in P[\"receipt_schema_preflight\"][\"files\"])"
+    },
+    {
+      "label": "Run complete schema regression before artifact acquisition",
+      "before": "             \"Mandatory preflight did not run its complete14 tests\")\n        originals={}",
+      "after": "             \"Mandatory preflight did not run its complete14 tests\")\n        receipt_schema_preflight(P,H,out)\n        originals={}"
+    },
+    {
+      "label": "Emit bounded original diagnostics on all terminal outcomes",
+      "before": "             \"automatic_retry\":False,\"native_result_inferred\":False})\n    raise SystemExit(result)",
+      "after": "             \"automatic_retry\":False,\"native_result_inferred\":False})\n    finally:\n        try:\n            bounded_terminal_diagnostics(out)\n        except BaseException as diagnostic_error:\n            print(\"P196_HOSTED646_DIAGNOSTIC_FAILURE \"+json.dumps({\n                \"error_type\":type(diagnostic_error).__name__,\n                \"original_evidence_preserved_in_artifact\":True},sort_keys=True),flush=True)\n    raise SystemExit(result)"
+    }
+  ],
+  "whole_forward_exact": true,
+  "whole_inverse_exact": true,
+  "scope": "No original hydration, runtime transport, one_process or native execution logic changed. New exact receipt regression precedes archive acquisition; bounded diagnostics run after terminal outcome.",
+  "python_execution": "NOT_RUN"
+}

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581DHeadTenBLocalWitness
+
+#print axioms UniformCapLeftTailDynamics.B581DHeadTenBLocalWitness.complete_local_b_row_witness

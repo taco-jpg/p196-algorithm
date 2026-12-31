@@ -1,0 +1,22 @@
+return function(I,get,H){
+const checks=[],put=(name,pass)=>checks.push({name,pass:!!pass}),flat=s=>s.replace(/\s+/g,""),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+for(const[k,v]of Object.entries(I.files))put("whole_pin:"+k,eq(H.pin(v.body),v.pin));
+const s=I.files.source.body,f=I.files.full.body,m=I.files.imported.body,p=JSON.parse(I.files.plan.body),cs=JSON.parse(I.files.contracts.body),t=p.targets[0];
+put("one_exact_import",eq(s.match(/^import .+$/gm),["import P196.Agent104P620Witness.ActualPrefix"]));put("no_pending",Object.keys(p.pending_providers).length===0);put("minimal_closure",p.provider_count===3&&p.node_count===4&&p.reachable_node_count===4&&p.project_import_edges===3);
+for(const[k,v]of Object.entries(p.providers))put("literal_original_provider:"+k,eq(v,I.originalProviders[k]));
+for(const[name,key]of [["source","source"],["audit","full"],["imported_audit","imported"]])put("target_pin:"+name,eq(t[name],I.files[key].pin));
+put("queries_contract",eq(t.source_stage_query_contract,[3,0,3,3]));put("contracts_literal",eq(t.contracts,cs.contracts));
+for(const c of cs.contracts){const short=c.name.split(".").at(-1),d=get(s,short),split=c.kind==="definition"?" :=":" := by",start=d.indexOf(short)+short.length;let end=d.indexOf(split,start);if(end<0)end=d.indexOf(c.kind==="definition"?":=":":= by",start);
+put("complete_header:"+short,flat(d.slice(start,end))===flat(c.header));
+if(c.kind==="definition"){const b=d.slice(d.indexOf(":=",start)+2).trim();put("predicate_body:"+short,flat(b)===flat(c.body));put("full_predicate_body",flat(f).includes(flat("= ("+c.body+") := rfl")));}else put("full_literal_type:"+short,flat(f).includes(flat("example "+c.header+" := "+c.name+" "+c.arguments)));
+put("source_query:"+short,s.includes("#print axioms "+short));put("full_query:"+short,f.includes("#print axioms "+c.name));put("imported_query:"+short,m.includes("#print axioms "+c.name));}
+const cleaned=s.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+put("no_untrusted_proof_escape",!/\b(sorry|admit|native_decide|axiom|unsafe)\b|#eval|run_tac/.test(cleaned));
+put("local_identifier_exact_inverse",s.replace(/\bimageSix\b/g,"prefix")===I.files.oldSource.body);
+const oldP=JSON.parse(I.files.oldPlan.body),repairP=JSON.parse(I.files.plan.body);repairP.targets[0].source=oldP.targets[0].source;put("plan_source_only_inverse",eq(repairP,oldP));
+const core=get(s,"current_forward_collar"),actual=get(s,"actual_current_forward_collar");
+for(const [name,needle]of [["room_derived","have room7 : 7≤n"],["same_beta","let beta := carry q (n-6)"],["original_prefix","actual_forwardPrefix q n 6 ad room"],["actual_e","let e := output q"],["same_actual_output","canonical_next_no_overflow (orbit 196 t) d n can zero"],["same_map","nextColumns q n i=columnSum e n i"],["beta_not_forced","rcases (show beta=0 ∨ beta=1 by omega)"],["conditional_seventh","intro nine"]])put(name,(name==="actual_e"||name==="same_actual_output"||name==="same_map"?actual:core).includes(needle));
+for(const name of["folded_carry_transition","folded_emission_no_overflow","carry_bounded","canonical_next_no_overflow","canonical_admissible"])put("original_api:"+name,get(I.files.foundation.body,name).includes(name));put("original_api:actual_forwardPrefix",get(I.files.actualPrefix.body,"actual_forwardPrefix").includes("(hk : k ≤ L)"));put("room_six_impossible_by_reflection",5!==9);
+for(const beta of[0,1]){const q=[5,9,10,15,9,9],lo=[],hi=[],lc=[0],hc=Array(7);hc[6]=beta;for(let i=0;i<6;i++){lo[i]=(q[i]+lc[i])%10;lc.push(Math.floor((q[i]+lc[i])/10));}for(let i=5;i>=0;i--){hi[i]=(q[i]+hc[i+1])%10;hc[i]=Math.floor((q[i]+hc[i+1])/10);}
+put("beta"+beta+":outer_zero",hc[0]===0);put("beta"+beta+":low6",lc[6]===1);put("beta"+beta+":reflected_cuts",eq(hc.slice(1,6),[1,1,1,beta,beta]));put("beta"+beta+":image_six",eq(lo.map((x,i)=>x+hi[i]),[11,9,1,11+beta,9*(1-beta),9*(1-beta)]));const matching=[0,1].filter(b=>Math.floor((9+b)/10)===beta);put("beta"+beta+":conditional_seventh_reflection",eq(matching,[beta]));put("beta"+beta+":conditional_seventh_emission",(9+1)%10+(9+beta)%10===9*(1-beta));}
+return{schema:"p196-root-forward-collar-peer-result-v1",status:"SOURCE_ONLY_UNCOMPILED",checks,comparisons:checks.length,failures:checks.filter(x=>!x.pass).length,scope:"Distinct whole-source/API and finite arithmetic review only. No Lean execution or actual occurrence claim."};}

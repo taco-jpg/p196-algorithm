@@ -1,0 +1,46 @@
+"use strict";
+const H=new Function(I.hash_helper)(),rows=[];
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+function ck(label,pass,detail=null){rows.push({label,pass:!!pass,...(!pass?{detail}:{} )});}
+for(const k of ["original","selected","delta","full_audit","imported_audit","original_targets","original_plan","ten_api","foundation_api"])ck("whole pin:"+k,eq(H.pin(I[k].body),I[k].pin));
+const D=JSON.parse(I.delta.body),O=I.original.body,N=I.selected.body;
+ck("original consumed source pin",I.original.pin.git_blob==="3c9a58a9b06971dcd8228fa4a5c798704f44dbde"&&eq(D.original,I.original.pin));
+ck("selected successor pin",I.selected.pin.git_blob==="5a810e0f284330b9b08299990785dd83349735ea"&&eq(D.successor,I.selected.pin));
+ck("exact two replacements",D.edits.length===2);
+let f=O,r=N;
+for(let i=0;i<D.edits.length;i++){const e=D.edits[i];ck("original edit unique:"+i,f.split(e.before).length===2);ck("selected edit unique:"+i,N.split(e.after).length===2);f=f.replace(e.before,e.after);}
+for(const e of [...D.edits].reverse())r=r.replace(e.after,e.before);
+ck("forward exact whole source",f===N);ck("inverse exact whole source",r===O);
+ck("exact byte delta",I.selected.pin.bytes-I.original.pin.bytes===87);
+const fixed1="    change q 2=8 ∧ (q 2+carry q 2)/10=0 ∧ carry q (K-3)=1\n    rw [low2]\n";
+ck("first edit only recurrence exposure and existing low2 rewrite",D.edits[0].after.replace(fixed1,"")===D.edits[0].before);
+ck("second edit only concrete list length simplification",D.edits[1].after.replace("(by simpa using room)","(by omega)")===D.edits[1].before);
+const declarationStart=(s,name)=>s.indexOf(name);
+const firstName="private theorem nongrowing_three_zero_ports",secondName="private theorem growing_one_ten_ports";
+ck("first replacement within first private body",O.indexOf(D.edits[0].before)>declarationStart(O,firstName)&&O.indexOf(D.edits[0].before)<declarationStart(O,secondName));
+ck("second replacement within second private body",O.indexOf(D.edits[1].before)>declarationStart(O,secondName));
+function headers(s){return Array.from(s.matchAll(/^(?:(?:private|protected)\s+)?(?:theorem|def|abbrev)\s+[A-Za-z0-9_']+/gm)).map(m=>{const a=m.index,b=s.indexOf(":=",a);if(b<0)throw Error("No declaration assignment");return s.slice(a,b);});}
+ck("all declaration headers literal",eq(headers(O),headers(N)));
+const lines=s=>s.split("\n");
+ck("all imports literal",eq(lines(O).filter(x=>x.startsWith("import ")),lines(N).filter(x=>x.startsWith("import "))));
+ck("all options literal",eq(lines(O).filter(x=>x.startsWith("set_option ")),lines(N).filter(x=>x.startsWith("set_option "))));
+ck("all source queries literal",eq(lines(O).filter(x=>x.startsWith("#")),lines(N).filter(x=>x.startsWith("#"))));
+ck("all public predicate body retained",N.includes(O.slice(O.indexOf("def ThreeZeroEighteenSixTenEarlierAt"))));
+ck("no theorem admission tactic introduced",!/\b(?:sorry|admit)\b/.test(D.edits.map(e=>e.after).join("\n")));
+ck("DecimalDigits namespace and original carry recurrence",I.foundation_api.body.indexOf("namespace DecimalDigits")<I.foundation_api.body.indexOf("def carry (q : Nat → Nat)")&&I.foundation_api.body.includes("def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10"));
+ck("original cell quotient and linear emission",I.ten_api.body.includes("private def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b"));
+ck("retained low2 API gives one",I.ten_api.body.includes("(h : NgCell x 0 1 0 a b) : x=10 ∧ a=1 ∧ b=0"));
+ck("retained actual low2 binding",N.includes("obtain ⟨h1,low2,far2⟩ := reuseR3018Ten[ng_zero_one_zero]\n    (q 1) (carry q 2) (carry q (K-2)) cell1"));
+ck("retained cell2 input",N.includes("have cell2 := reuseR3018Ten[ng_cell] q K 2 1 0 18 ad (by omega)\n    zero low2 far2 y2"));
+ck("retained width and exact growing call",N.includes("(room : 5≤K)")&&N.includes("growing_prefix_frame 1 [10,8,13,4] q K ad\n    (by simpa using room) one head"));
+ck("same full audit",D.full_audit===I.full_audit.pin.git_blob&&D.full_audit==="942bdfa9713fee7737aa48dfbc1cfca6d661ba2a");
+ck("same imported audit",D.imported_audit===I.imported_audit.pin.git_blob&&D.imported_audit==="303d45d9a907781517a060ad7c8fdc4d596f81fe");
+const targets=JSON.parse(I.original_targets.body),T=targets[0],P=JSON.parse(I.original_plan.body);
+ck("original target retained as historical baseline",targets.length===1&&T.source_git_sha1===I.original.pin.git_blob);
+ck("unchanged audit target pins",T.audit_git_sha1===I.full_audit.pin.git_blob&&T.imported_axiom_git_sha1===I.imported_audit.pin.git_blob);
+ck("original three three three query inventory",eq([T.source_queries.length,T.imported_axiom_queries.length,T.audit_queries.length],[3,3,3]));
+ck("original dependency basis unchanged",P.provider_count===124&&Object.keys(P.providers).length===124&&Object.keys(P.pending_providers).length===0&&P.node_count===125&&P.project_import_edges===193);
+ck("successor remains uncompiled",D.new_status==="SOURCE_ONLY_UNCOMPILED"&&D.resource_or_statement_change===false);
+ck("original failure and source entry explicitly preserved",D.original_failure.includes("consumed")&&D.original_compile_log.git_blob==="a23ecc3931ec59e21dccf5b70c9ca9b014b7cfa7"&&D.original_source_entry.git_blob==="538a010ec6b64e3a79904ebe9582fb8dc677cf87");
+return {schema:"p196.retained.a0-measured-repair.peer-actual.v1",status:rows.every(r=>r.pass)?"PASS":"FAIL",checks:rows.length,failed:rows.filter(r=>!r.pass).length,checks_detail:rows,failures:rows.filter(r=>!r.pass),native_actions:0,scope:I.scope};

@@ -1,0 +1,81 @@
+import P196.OriginalForwardImage.Preimage
+
+/-!
+Closed original predecessor languages with explicit future safety.
+The new DFA accepts Ready sources whose actual next word is accepted by M.
+Closure transfers to it. Safety is retained at the next word, not silently
+asserted at the newly admitted source.
+-/
+namespace P196.OriginalForwardImage.PreimageClosure
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage.Preimage
+open P196.OriginalArithmeticGuard (ready_foldPrefix stepWord_foldPrefix)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+theorem exact_preimage_closed {N K : Nat} (M : DFA N) (B : DFA K)
+    (hc : Closed M)
+    (hB : ∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w)) :
+    Closed B := by
+  intro L q had hb
+  have hm := ((hB (foldPrefix L q)).mp hb).2
+  have hr := ready_foldPrefix (NormalizationBridge.admissible_next q L had)
+  apply (hB _).mpr
+  refine ⟨hr, ready_step_accepted M hc hr ?_⟩
+  simpa only [stepWord_foldPrefix had] using hm
+
+theorem same_image_predecessor_accepted {N K : Nat} (M : DFA N) (B : DFA K)
+    (hc : Closed M)
+    (hB : ∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w))
+    (w z : Word) (hw : Ready w) (hz : Ready z)
+    (ha : M.accepts w) (he : stepWord z = stepWord w) :
+    B.accepts z := by
+  apply (hB z).mpr
+  refine ⟨hz, ?_⟩
+  rw [he]
+  exact ready_step_accepted M hc hw ha
+
+theorem accepted_preimage_has_no_future_bad_chain
+    {N K : Nat} (M : DFA N) (B : DFA K)
+    (hc : Closed M) (hs : Safe M)
+    (hB : ∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w))
+    (w : Word) (hw : B.accepts w) (ws : List Word) :
+    checkBadChain (stepWord w) ws ≠ true := by
+  intro hbad
+  exact (badChain_rejected M hc hs (stepWord w) ws hbad)
+    ((hB w).mp hw).2
+
+/-- A genuine new finite closed DFA accepts all Ready same-image alternatives
+of original accepted words. The exact future-Bad restriction is retained. -/
+theorem original_closed_preimage_normal_form {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :
+    ∃ K : Nat, ∃ B : DFA K,
+      Closed B ∧ B.accepts (⟨[7], some 18⟩ : Word) ∧
+      (∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w)) ∧
+      (∀ w z : Word, Ready w → Ready z → M.accepts w →
+        stepWord z = stepWord w → B.accepts z) ∧
+      (∀ w : Word, B.accepts w →
+        ∀ ws : List Word, checkBadChain (stepWord w) ws ≠ true) := by
+  obtain ⟨K, B, hB⟩ := exists_step_preimage N M
+  have hrseed : Ready (⟨[7], some 18⟩ : Word) := by decide
+  refine ⟨K, B, exact_preimage_closed M B hc hB, ?_, hB, ?_, ?_⟩
+  · exact same_image_predecessor_accepted M B hc hB _ _
+      hrseed hrseed hseed rfl
+  · intro w z hw hz ha he
+    exact same_image_predecessor_accepted M B hc hB w z hw hz ha he
+  · intro w hw ws
+    exact accepted_preimage_has_no_future_bad_chain M B hc hs hB w hw ws
+
+#print axioms exact_preimage_closed
+#print axioms same_image_predecessor_accepted
+#print axioms accepted_preimage_has_no_future_bad_chain
+#print axioms original_closed_preimage_normal_form
+
+end P196.OriginalForwardImage.PreimageClosure

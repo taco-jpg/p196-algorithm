@@ -1,0 +1,65 @@
+{
+  "schema": "P196_SHARED_FIRST_IMAGE_OBSTRUCTION_WORK_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "sources": [
+    {
+      "module": "P196.OriginalArithmeticGuard.SharedStepObstruction",
+      "source": {
+        "git_blob": "fca3557517f7426ae0fd478723d6dcace8266848",
+        "bytes": 1998,
+        "sha256": "fc44803d984e74676f838f674c3477bb5b43af1f1c3587421eb3dc60c86e5c69"
+      },
+      "source_text": "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core\n\n/-!\nAcceptance and certified rejection transport across one literal shared successor.\nThe original predecessor is Ready. No acceptance or readiness premise is imposed\non the comparison predecessor. All dynamics and finite-path soundness are reused\nfrom the original Core.\n-/\nnamespace P196.OriginalArithmeticGuard.SharedStepObstruction\n\nopen Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem accepted_shared_step {N : Nat} (M : DFA N) (hc : Closed M)\n    (w z : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (himage : stepWord z = stepWord w)\n    (ha : M.accepts w) :\n    M.accepts (stepWord z) := by\n  rw [himage]\n  exact ready_step_accepted M hc hr ha\n\ntheorem shared_step_bad_chain_rejected {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (w z : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (himage : stepWord z = stepWord w)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hbad : checkBadChain (stepWord z) ws = true) :\n    ¬ M.accepts w := by\n  intro ha\n  exact (badChain_rejected M hc hs (stepWord z) ws hbad)\n    (accepted_shared_step M hc w z hr himage ha)\n\ntheorem accepted_shared_step_no_bad_chain {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (w z : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (himage : stepWord z = stepWord w)\n    (ha : M.accepts w) :\n    ∀ ws : List Agent107.FoldedTransducer.Word,\n      checkBadChain (stepWord z) ws = false := by\n  intro ws\n  cases hcheck : checkBadChain (stepWord z) ws with\n  | false => rfl\n  | true =>\n      exact False.elim\n        ((shared_step_bad_chain_rejected M hc hs w z hr himage ws hcheck) ha)\n\n#print axioms accepted_shared_step\n#print axioms shared_step_bad_chain_rejected\n#print axioms accepted_shared_step_no_bad_chain\n\nend P196.OriginalArithmeticGuard.SharedStepObstruction\n",
+      "imports": [
+        "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CanonicalImageObstruction",
+      "source": {
+        "git_blob": "b9749f4d8927b23dc8c2d789f1e1f13d06f2bec1",
+        "bytes": 4278,
+        "sha256": "e1ea0d819569f9ec66b40aeb1c6f23630d33753ad37945d298edab6bbc35e051"
+      },
+      "source_text": "import P196.OriginalArithmeticGuard.SharedStepObstruction\nimport P196.OriginalArithmeticGuard.CanonicalGrowingEntry\n\n/-!\nThe canonical construction preserves the original accepted predecessor.\nOnly the common first image is asserted accepted. Existing finite bad-path\nsoundness therefore restricts that image without assuming the canonical source\nbelongs to the original language.\n-/\nnamespace P196.OriginalArithmeticGuard.CanonicalImageObstruction\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.TwoStepRefinement\nopen P196.OriginalArithmeticGuard.OddTwoStepNormalForm\nopen P196.OriginalArithmeticGuard.OddNearFullAllParity\nopen P196.OriginalArithmeticGuard.CanonicalGrowingEntry\nopen P196.OriginalArithmeticGuard.SharedStepObstruction\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem provenance_canonical_safe_image {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance M v m w)\n    (hG : carry (columns w) (width w) = 1) :\n    M.accepts\n        (stepWord (canonicalPredecessor (columns w) (width w) m)) ∧\n      ∀ ws : List Agent107.FoldedTransducer.Word,\n        checkBadChain\n          (stepWord (canonicalPredecessor (columns w) (width w) m))\n          ws = false := by\n  obtain ⟨_, _, _, _, himage, _⟩ :=\n    provenance_canonical_middle M v m w old hG\n  exact ⟨\n    accepted_shared_step M hc w\n      (canonicalPredecessor (columns w) (width w) m)\n      old.source_ready himage old.source_accepted,\n    accepted_shared_step_no_bad_chain M hc hs w\n      (canonicalPredecessor (columns w) (width w) m)\n      old.source_ready himage old.source_accepted⟩\n\ntheorem original_canonical_growing_safe_image_normal_form {N : Nat}\n    (M : DFA N) (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts\n      (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)) :\n    ∃ K : Nat, ∃ P : DFA K,\n      Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 M v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word,\n        P.accepts v → Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      ∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word, OddEntryProvenance M v m w ∧\n          AllParityCases (columns w) (width w) m ∧\n          (carry (columns w) (width w) = 1 →\n            Ready (canonicalPredecessor (columns w) (width w) m) ∧\n              G (canonicalPredecessor (columns w) (width w) m) ∧\n              carry\n                (columns (canonicalPredecessor (columns w) (width w) m))\n                (width (canonicalPredecessor (columns w) (width w) m)) = 1 ∧\n              stepWord (canonicalPredecessor (columns w) (width w) m) =\n                stepWord w ∧\n              v = stepWord (stepWord\n                (canonicalPredecessor (columns w) (width w) m)) ∧\n              M.accepts\n                (stepWord (canonicalPredecessor (columns w) (width w) m)) ∧\n              ∀ ws : List Agent107.FoldedTransducer.Word,\n                checkBadChain\n                  (stepWord (canonicalPredecessor (columns w) (width w) m))\n                  ws = false) := by\n  obtain ⟨K, P, hcP, hsP, hseedP, hP, hgood, hentry⟩ :=\n    original_canonical_growing_entry_normal_form M hc hs hseed\n  refine ⟨K, P, hcP, hsP, hseedP, hP, hgood, ?_⟩\n  intro v m hv hshape\n  obtain ⟨w, old, hparity, hcanonical⟩ := hentry v m hv hshape\n  refine ⟨w, old, hparity, ?_⟩\n  intro hG\n  obtain ⟨hready, hguard, hcarry, himage, hterminal⟩ := hcanonical hG\n  obtain ⟨haccepted, hnoBad⟩ :=\n    provenance_canonical_safe_image M hc hs v m w old hG\n  exact ⟨hready, hguard, hcarry, himage, hterminal, haccepted, hnoBad⟩\n\n#print axioms provenance_canonical_safe_image\n#print axioms original_canonical_growing_safe_image_normal_form\n\nend P196.OriginalArithmeticGuard.CanonicalImageObstruction\n",
+      "imports": [
+        "P196.OriginalArithmeticGuard.SharedStepObstruction",
+        "P196.OriginalArithmeticGuard.CanonicalGrowingEntry"
+      ]
+    }
+  ],
+  "parent": {
+    "source": {
+      "git_blob": "dd4bc6363860901721ca19d74cf6c849ffad3971",
+      "bytes": 7310,
+      "sha256": "cafb802b58dbfda830f000060206d26823b79108a998d6fe8ebee394bf7a0c9f"
+    },
+    "api": "f727088665115829b5d97c61dd70fb1adfd9e6b2",
+    "peer_index": "fac06dd7fedfde799293f612b6341e1dd3b9797d"
+  },
+  "accepted_core": {
+    "source": {
+      "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+      "bytes": 8142,
+      "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+    },
+    "object": "991117fb8acf87706cff0ff42e7723cde178c480"
+  },
+  "claims": [
+    "Ready original w accepted plus stepWord z = stepWord w implies acceptance of that same first image.",
+    "A checkBadChain certificate starting at that same first image rejects the original w.",
+    "The original canonical normal-form witnesses, equality, parity and guards are retained, with first-image acceptance and absence of certified bad chains appended."
+  ],
+  "qualifications": [
+    "No assertion that the canonical predecessor z itself is accepted.",
+    "No finite chain evaluated or new finite search performed.",
+    "The CanonicalGrowingEntry and EvenCollarFamily suppliers remain source-only outside frozen Guard10; the generic Core-only module has an accepted dependency cone.",
+    "The two new modules are not added to the next fixed two-source native reservation."
+  ],
+  "source_execution": 0,
+  "controller_execution": 0,
+  "provider_replay": 0,
+  "endpoint_acquisition": 0,
+  "ref_actions": 0,
+  "independent_peer": "PENDING"
+}

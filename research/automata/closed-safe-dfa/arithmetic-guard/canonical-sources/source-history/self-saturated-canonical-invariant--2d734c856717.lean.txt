@@ -1,0 +1,130 @@
+import P196.OriginalArithmeticGuard.CanonicalSafeSources
+
+/-!
+A single finite safe invariant is saturated under safe alternatives with
+the SAME original first image.  Its own provenance can therefore be
+canonicalized inside that same invariant, without another DFA choice.
+The two-step refinement is a separate machine P contained in C; P=C is
+not asserted, and no cofinal-entry or all-size obstruction is inferred.
+-/
+namespace P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard
+open P196.OriginalArithmeticGuard.TwoStepRefinement
+open P196.OriginalArithmeticGuard.OddTwoStepNormalForm
+open P196.OriginalArithmeticGuard.CanonicalGrowingEntry
+open P196.OriginalArithmeticGuard.CanonicalSafeSources
+open P196.OriginalForwardImage.SafePreimage
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Saturation is within safe first-image fibers of this SAME C.
+It is not closure under all backward iterates of the update. -/
+def SafeImageSaturated {N : Nat} (C : DFA N) : Prop :=
+  ∀ w z : Word, C.accepts w → Ready z → ¬ FiniteBad z →
+    stepWord z = stepWord w → C.accepts z
+
+/-- The exact safe-preimage language is saturated with respect to its
+own accepted words, rather than only accepted words of its supplier M. -/
+theorem exact_preimage_saturated {N Q : Nat} (M : DFA N) (C : DFA Q)
+    (hC : ∀ u : Word, C.accepts u ↔
+      Ready u ∧ ¬ FiniteBad u ∧ M.accepts (stepWord u)) :
+    SafeImageSaturated C := by
+  intro w z hw hz hn he
+  apply (hC z).mpr
+  refine ⟨hz, hn, ?_⟩
+  rw [he]
+  exact ((hC w).mp hw).2.2
+
+/-- All growing canonical replacements belonging to C's OWN provenance
+remain accepted by C. No source acceptance by another machine is used. -/
+theorem saturated_canonical_source {N : Nat} (C : DFA N)
+    (hsat : SafeImageSaturated C)
+    (v : Word) (m : Nat) (w : Word)
+    (old : OddEntryProvenance C v m w)
+    (hG : carry (columns w) (width w) = 1) :
+    C.accepts (canonicalPredecessor (columns w) (width w) m) := by
+  obtain ⟨_, hr, _, _, he, _⟩ :=
+    provenance_canonical_middle C v m w old hG
+  exact hsat w _ old.source_accepted hr
+    (provenance_canonical_not_bad C v m w old hG) he
+
+/-- The accepted replacement retains the same complete first image and
+the same two-step terminal word, as well as Ready, G and the growth bit. -/
+theorem saturated_canonical_history {N : Nat} (C : DFA N)
+    (hsat : SafeImageSaturated C)
+    (v : Word) (m : Nat) (w : Word)
+    (old : OddEntryProvenance C v m w)
+    (hG : carry (columns w) (width w) = 1) :
+    let z := canonicalPredecessor (columns w) (width w) m
+    Ready z ∧ C.accepts z ∧ G z ∧
+      carry (columns z) (width z) = 1 ∧
+      stepWord z = stepWord w ∧ v = stepWord (stepWord z) := by
+  obtain ⟨_, hr, hg, hgrowth, he, himage⟩ :=
+    provenance_canonical_middle C v m w old hG
+  exact ⟨hr, saturated_canonical_source C hsat v m w old hG,
+    hg, hgrowth, he, himage⟩
+
+/-- One finite C is chosen before every occurrence of its OWN provenance.
+Safe first-image replacements can therefore reuse this same state space. -/
+theorem original_self_saturated_invariant {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :
+    ∃ Q : Nat, ∃ C : DFA Q,
+      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧
+      SafeImageSaturated C ∧
+      (∀ u : Word, C.accepts u ↔
+        Ready u ∧ ¬ FiniteBad u ∧ M.accepts (stepWord u)) ∧
+      (∀ u : Word, Ready u → M.accepts u → C.accepts u) ∧
+      (∀ (v : Word) (m : Nat) (w : Word),
+        OddEntryProvenance C v m w →
+        carry (columns w) (width w) = 1 →
+        C.accepts (canonicalPredecessor (columns w) (width w) m)) := by
+  obtain ⟨Q, C, hcC, hsC, hseedC, hC, hcontains, _⟩ :=
+    original_safe_preimage_normal_form M hc hs hseed
+  have hsat : SafeImageSaturated C := exact_preimage_saturated M C hC
+  exact ⟨Q, C, hcC, hsC, hseedC, hsat, hC, hcontains,
+    fun v m w old hG => saturated_canonical_source C hsat v m w old hG⟩
+
+/-- The genuine H2 refinement P has sources in the SAME saturated C.
+P is contained in C, but equality of the two languages is not assumed. -/
+theorem original_self_saturated_two_step {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :
+    ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,
+      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧
+      SafeImageSaturated C ∧
+      Closed P ∧ Safe P ∧ P.accepts (⟨[7], some 18⟩ : Word) ∧
+      (∀ v : Word, P.accepts v ↔ H2 C v) ∧
+      (∀ v : Word, P.accepts v →
+        Ready v ∧ G v ∧ ¬ NearFull18 v) ∧
+      (∀ v : Word, P.accepts v → C.accepts v) ∧
+      (∀ (v : Word) (m : Nat), P.accepts v → OddNearFull18At v m →
+        ∃ w : Word, OddEntryProvenance C v m w ∧
+          (carry (columns w) (width w) = 1 →
+            C.accepts (canonicalPredecessor (columns w) (width w) m))) := by
+  obtain ⟨Q, C, hcC, hsC, hseedC, hsat, _, _, hcanon⟩ :=
+    original_self_saturated_invariant M hc hs hseed
+  obtain ⟨K, P, hcP, hsP, hseedP, hP, hgood, hprov⟩ :=
+    original_odd_two_step_normal_form C hcC hsC hseedC
+  refine ⟨Q, C, K, P, hcC, hsC, hseedC, hsat,
+    hcP, hsP, hseedP, hP, hgood, ?_, ?_⟩
+  · intro v hv
+    exact H2_subset C hcC hseedC v ((hP v).mp hv)
+  · intro v m hv hshape
+    obtain ⟨w, old⟩ := hprov v m hv hshape
+    exact ⟨w, old, hcanon v m w old⟩
+
+#print axioms exact_preimage_saturated
+#print axioms saturated_canonical_source
+#print axioms saturated_canonical_history
+#print axioms original_self_saturated_invariant
+#print axioms original_self_saturated_two_step
+
+end P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant

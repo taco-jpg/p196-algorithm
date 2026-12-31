@@ -1,0 +1,67 @@
+return function review(I,H){
+const C=[],add=(id,ok)=>C.push({id,ok:!!ok}),stable=x=>x&&typeof x==="object"?(Array.isArray(x)?x.map(stable):Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])]))):x,eq=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
+function clean(s){let o="",dep=0,q=false;for(let i=0;i<s.length;i++){if(dep){if(s.slice(i,i+2)==="/-"){dep++;i++;}else if(s.slice(i,i+2)==="-/"){dep--;i++;}else if(s[i]==="\n")o+="\n";continue;}if(!q&&s.slice(i,i+2)==="/-"){dep++;i++;continue;}if(!q&&s.slice(i,i+2)==="--"){while(i<s.length&&s[i]!=="\n")i++;o+="\n";continue;}o+=s[i];if(s[i]==='"'&&s[i-1]!=="\\")q=!q;}if(dep)throw Error("unclosed comment");return o;}
+const tok=s=>(clean(s).match(/[A-Za-z_][A-Za-z0-9_'.]*|\d+|:=|=>|→|↔|≤|≥|≠|[^\s]/gu)||[]).join(" "),has=(a,b)=>tok(a).includes(tok(b)),F=I.files;
+for(const [n,x]of Object.entries(F)){const p=H.pin(x.body);for(const k of["git_blob","sha256","bytes"])add("identity."+n+"."+k,p[k]===x.pin[k]);}
+const S=clean(F.source.body),A=clean(F.full.body),M=clean(F.imported.body),P=JSON.parse(F.plan.body),T=JSON.parse(F.contracts.body),B=JSON.parse(F.ProviderBasis.body),Q=clean(F.Foundation.body),Y=clean(F.SameHistorySupplier.body),ns="Direct196Overflow.BCOneOneEighthTransfer",mod="P196."+ns;
+add("source.namespace",S.includes("namespace "+ns+"\n")&&S.trimEnd().endsWith("end "+ns));
+add("source.single_import",eq([...S.matchAll(/^import (.+)$/gm)].map(x=>x[1]),["P196.Foundations.LychrelDigitSums"]));
+add("source.open_foundation",S.includes("open DecimalDigits FoldedDecimal NormalizationBridge"));
+add("source.no_admission",!/\b(sorry|admit|native_decide)\b/.test(S)&&!/^(axiom|opaque|unsafe|partial)\b/m.test(S));
+add("source.explicit_bindings",S.includes("set_option autoImplicit false")&&S.includes("set_option Elab.async false"));
+const starts=[...S.matchAll(/^(def|theorem)\s+(\w+)\b/gm)],D=starts.map((m,i)=>{const rest=S.slice(m.index+m[0].length,i+1<starts.length?starts[i+1].index:S.length).split(/\n#print|\nend /)[0].trim(),j=rest.indexOf(":=");return{kind:m[1]==="def"?"definition":"theorem",name:ns+"."+m[2],header:rest.slice(0,j).trim(),body:rest.slice(j+2).trim()};});
+const E=[...A.matchAll(/^example\s/gm)].map((m,i,all)=>A.slice(m.index+8,i+1<all.length?all[i+1].index:A.length).split(/\n#print/)[0].trim());
+add("declarations.three_theorems_one_definition",D.length===4&&D.filter(x=>x.kind==="theorem").length===3);
+add("contracts.module_status",T.module===mod&&T.status==="SOURCE_ONLY_UNCOMPILED");
+add("contracts.names",eq(T.contracts.map(x=>x.name),D.map(x=>x.name)));
+add("audit.four_examples",E.length===4);
+D.forEach((d,i)=>{const c=T.contracts[i];add("contract."+i+".kind",d.kind===c.kind);add("contract."+i+".full_header",tok(d.header)===tok(c.header));const e=d.kind==="definition"?d.header.replace(/\s*:\s*Prop$/,"")+" : "+d.name+" "+c.arguments+" = ("+d.body+") := rfl":d.header+" := "+d.name+" "+c.arguments;add("audit."+i+".complete_literal_type_and_call",tok(E[i])===tok(e));if(d.kind==="definition")add("predicate.complete_literal_body",tok(d.body)===tok(c.body));});
+add("audit.import_and_opens",A.includes("import "+mod)&&A.includes("open "+ns)&&A.includes("open DecimalDigits FoldedDecimal NormalizationBridge"));
+const events=(s,short)=>[...s.matchAll(/^#(check|print axioms)\s+(\S+)/gm)].map(m=>({kind:m[1],name:short?ns+"."+m[2]:m[2]})),names=D.map(x=>x.name),se=events(S,true),ie=events(M,false),ae=events(A,false);
+add("events.source_order",eq(se,names.map(name=>({kind:"print axioms",name}))));
+add("events.imported_order",eq(ie,names.flatMap(name=>[{kind:"check",name},{kind:"print axioms",name}])));
+add("events.full_order",eq(ae,names.map(name=>({kind:"print axioms",name}))));
+add("events.four_zero_eight_four",eq([se.length,0,ie.length,ae.length],[4,0,8,4]));
+const p=P.providers["P196.Foundations.LychrelDigitSums"],t=P.targets[0];
+add("plan.single_literal_provider",Object.keys(P.providers).length===1&&P.provider_count===1&&eq(p,B.providers["P196.Foundations.LychrelDigitSums"]));
+add("plan.original_authority_scope",p.authority.kind==="literal_base140"&&p.authority.pin.git_blob==="fc84d0afd73ebcc4eeb968f53b0d395433916e0f"&&p.object.git_blob==="63f80c5d3211e3835241337b7622593246519fb3");
+add("plan.provider_source_identity",eq({bytes:p.source.bytes,sha256:p.source.sha256,git_blob:p.source.git_blob},F.Foundation.pin));
+add("plan.zero_pending",Object.keys(P.pending_providers).length===0&&P.pending_provider_count===0);
+add("plan.one_uncompiled_target",P.targets.length===1&&P.target_count===1&&t.module===mod&&t.status==="SOURCE_ONLY_UNCOMPILED"&&t.object===null);
+for(const[k,n]of[["source","source"],["audit","full"],["imported_audit","imported"]])add("plan."+k+"_pin",eq(t[k],F[n].pin));
+add("plan.full_contracts",eq(t.contracts,T.contracts));
+add("plan.query_contract",eq(t.query_names,names)&&eq(t.source_stage_query_contract,[4,0,8,4]));
+add("plan.theorem_predicate_count",t.full_theorem_count===3&&t.predicate_bodies===1);
+add("plan.graph",eq(P.graph,{"P196.Foundations.LychrelDigitSums":["Std"],[mod]:["P196.Foundations.LychrelDigitSums"]}));
+add("plan.topological",eq(P.topological_order,["P196.Foundations.LychrelDigitSums",mod]));
+add("plan.counts",P.node_count===2&&P.reachable_node_count===2&&P.project_import_edges===1);
+add("plan.standard_root",eq(P.standard_roots,["Std"])&&/^import Std$/m.test(Q));
+add("plan.basis_pin",eq(P.provider_authority_basis,F.ProviderBasis.pin));
+add("plan.same_history_not_imported",P.same_history_supplier.imported===false&&eq(P.same_history_supplier.source,F.SameHistorySupplier.pin));
+add("plan.no_execution_claim",P.native_actions===0&&P.provider_replays===0&&P.inverse_evaluations===0&&P.object_acquisitions===0);
+for(const[id,text]of I.api_expectations)add("foundation."+id,has(Q,text));
+for(const[row,ad,low,far,map,zero,bit,label]of[["r","adR","lowR","farR","mapR","zeroR","bBit","R"],["p","adP","lowP","farP","mapP","zeroP","jBit","P"]]){
+add("binding."+label+".bound",has(S,"have "+bit+" := carry_bounded "+row+" n "+ad+".2.2.1 (n-8) (by omega)"));
+add("binding."+label+".ordinary_recurrence",has(S,"change ("+row+" 7+carry "+row+" 7)/10=("+row+" 7+1)/10 rw ["+low+"]"));
+add("binding."+label+".reflected_api",has(S,"have reverse"+label+" := (folded_carry_transition "+row+" n 7 (by omega) "+ad+".2.2.2.1).2"));
+add("binding."+label+".reflected_index",has(S,"rw ["+far+",show n-1-7=n-8 by omega] at reverse"+label));
+add("binding."+label+".emission_api",has(S,"have emitted"+label+" := folded_emission_no_overflow "+row+" n 7 (by omega) "+ad+".2.2.2.1 "+zero));
+add("binding."+label+".same_map",has(S,"rw ["+low+",show n-1-7=n-8 by omega,"+map+" 7 (by omega)] at emitted"+label));
+}
+add("predicate.bits_are_actual_carries",has(D[0].body,"let b := carry r (n-8) let j := carry p (n-8) b<2 ∧ j<2"));
+for(const[id,text]of I.predicate_expectations)add("predicate."+id,has(D[0].body,text));
+add("proof.exhaustive_cases",has(S,"by_cases small : r 7≤3")&&has(S,"by_cases four : r 7=4")&&has(S,"have nine : r 7=9 := by omega"));
+add("proof.bounds_iff_from_same_table",D.slice(2).every(d=>has(d.body,"dsimp only [COneOneEighthTable] at table rcases table with ⟨bBit,jBit,branches⟩ rcases branches with branch | branch | branch <;> omega")));
+add("scope.no_current_carry_claim",!/\bcarry\s+d\b/.test(S));
+add("scope.no_actual_clock_or_occurrence_claim",!/\b(Canonical|orbit)\b/.test(S));
+add("scope.same_full_maps",has(D[1].header,"(mapR : ∀ i,i<n → nextColumns r n i=p i)")&&has(D[1].header,"(mapP : ∀ i,i<n → nextColumns p n i=d i)"));
+add("scope.admissible_both",has(D[1].header,"(adR : Admissible n r) (adP : Admissible n p)"));
+add("scope.actual_incoming_ports",["(lowR : carry r 7=1)","(farR : carry r (n-7)=0)","(lowP : carry p 7=1)","(farP : carry p (n-7)=0)"].every(x=>has(D[1].header,x)));
+add("scope.final_zero_both",has(D[1].header,"(zeroR : carry r n=0) (zeroP : carry p n=0)"));
+add("scope.room_eight",has(D[1].header,"(room : 8≤n)"));
+for(const[id,text]of I.history_expectations)add("same_history."+id,has(Y,text));
+const ar=JSON.parse(F.report.body);add("author.qualified_result",ar.status==="SOURCE_ONLY_UNCOMPILED"&&ar.checks===69&&ar.failed===0&&ar.native_actions===0&&ar.provider_replays===0);
+add("review.disclosed_authorship",I.role_disclosure.includes("not author")&&I.role_disclosure.includes("not dependencies"));
+add("review.no_replay",["native_execution","provider_replay","object_acquisition","orbit_evaluation","inverse_enumeration","author_scalar_rerun","source_edits"].every(k=>I.scope[k]===false));
+return {schema:"p196-c1a1-eighth-distinct-peer-result-v1",checks:C.length,passed:C.filter(x=>x.ok).length,failed:C.filter(x=>!x.ok).length,results:C,qualification:"Executed pure V8 comparisons of literal source, audits, defining APIs and graph metadata only. No Lean, Python, native execution, object acquisition, accepted-proof replay or scalar/orbit/inverse enumeration."};
+};

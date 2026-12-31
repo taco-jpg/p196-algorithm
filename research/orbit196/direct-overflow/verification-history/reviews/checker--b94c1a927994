@@ -1,0 +1,65 @@
+return function(I,H){
+ const checks=[],check=(name,ok)=>checks.push({name,ok:!!ok});
+ const norm=x=>Array.isArray(x)?x.map(norm):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x;
+ const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+ const pp=(raw,p)=>eq(H.pin(raw),p);const sorted=a=>[...new Set(a)].sort();
+ let expected=I.adapter_before;for(const[a,b]of I.delta.changes){check("unique code delta:"+a,expected.split(a).length===2);expected=expected.replace(a,b);}
+ check("exact four-string code successor",expected===I.adapter_after);
+ let inverse=I.adapter_after;for(const[a,b]of I.delta.changes)inverse=inverse.replace(b,a);
+ check("exact code inverse",inverse===I.adapter_before);
+ check("before reader-repair pin",H.pin(I.adapter_before).git_blob==="7db9b4e0a1a560bf1752002f0b0d5255f70cacd3");
+ check("new adapter pin",pp(I.adapter_after,I.delta.after));
+ const G=I.guards.guard9,A=JSON.parse(I.authority),S=JSON.parse(I.selection),U=JSON.parse(I.uninvoked);
+ check("actual Guard9 authority pin",pp(I.authority,G.authority));
+ check("actual Guard9 selection pin",pp(I.selection,G.selection));
+ check("actual uninvoked pin",pp(I.uninvoked,I.guards.original_primary.uninvoked));
+ const selected=sorted([...A.source_ids,...A.dependency_cache_source_ids]);
+ check("five exact selected",selected.length===5&&eq(selected,sorted(G.source_ids)));
+ check("no new dependency-cache entries",A.dependency_cache_source_ids.length===0);
+ check("all selected in exact selection",selected.every(s=>I.selection.includes(s)));
+ const rawRows=JSON.parse(I.raw_receipts).rows;
+ for(const r of G.consumed){
+   const raw=rawRows.find(x=>x.pin.git_blob===r.receipt.git_blob)?.raw;
+   check(r.source_id+" raw pin",typeof raw==="string"&&pp(raw,r.receipt));
+   const q=JSON.parse(raw);
+   check(r.source_id+" nested source",q.target.source.git_blob===r.source_id);
+   check(r.source_id+" consumed/nonretry",q.status==="CONSUMED_BEFORE_PROCESS_ENTRY"&&q.reentry_allowed===false);
+ }
+ const taken=sorted(G.consumed.map(r=>r.source_id));
+ check("four new consumed",taken.length===4);
+ check("failed53da remains consumed",taken.includes("53da8d980edcdc9445c438fcdcf6aa9934fc3d0c"));
+ check("ddcd explicit uninvoked",U.source.git_blob==="ddcd6139c32ca65a79cdd91fd2dc4b13e18fce7b"&&U.status==="EXPLICIT_UNINVOKED"&&U.compiler_invocations===0&&!taken.includes(U.source.git_blob));
+ check("Finite21 no fresh consumption",!taken.includes("73f5af2991dba808df7ef88795f6bb314deafae5"));
+ for(const row of I.targets){
+  const B=JSON.parse(row.guard_before),F=JSON.parse(row.guard_after),C0=JSON.parse(row.config_before),C=JSON.parse(row.config_after),M0=JSON.parse(row.map_before),M=JSON.parse(row.map_after),p=row.id+":";
+  const ids=sorted([...B.consumed_source_ids,...taken]);
+  const reserved=sorted([...B.historical_excluded_source_ids,...F.guards.flatMap(g=>g.source_ids)].filter(s=>!ids.includes(s)));
+  check(p+"855 original plus four",ids.length===855&&eq(ids,F.consumed_source_ids)&&F.consumed_count===855);
+  check(p+"44 conservative reservations",reserved.length===44&&eq(reserved,F.reserved_source_ids));
+  check(p+"Guard1-8 literal data",eq(F.guards.slice(0,8),B.guards));
+  check(p+"Guard9 exact descriptor",eq(F.guards[8],I.delta.guard9));
+  check(p+"49 exact selected union",sorted(F.guards.flatMap(g=>g.source_ids)).length===49);
+  check(p+"e19 now consumed",B.reserved_source_ids.includes("e19f08a3b6b7f67d931b5fef29e59b6766e04566")&&ids.includes("e19f08a3b6b7f67d931b5fef29e59b6766e04566")&&!reserved.includes("e19f08a3b6b7f67d931b5fef29e59b6766e04566"));
+  check(p+"ddcd remains reserved",reserved.includes(U.source.git_blob));
+  check(p+"Finite21 old consumption retained",B.consumed_source_ids.includes("73f5af2991dba808df7ef88795f6bb314deafae5"));
+  check(p+"all Root targets absent",F.root_reserved_sources.length===4&&F.root_reserved_sources.every(s=>!ids.includes(s)&&!reserved.includes(s)));
+  check(p+"disabled guard",F.execution_authorized===false&&F.status==="UNSELECTED_GUARD9_SCALAR_REPAIR_REVIEW_PENDING");
+  const allowed=new Set(["guards","consumed_source_ids","consumed_count","reserved_source_ids","guard9_recovery","status","qualification"]);
+  for(const k of new Set([...Object.keys(B),...Object.keys(F)]))if(!allowed.has(k))check(p+"unchanged guard:"+k,eq(B[k],F[k]));
+  check(p+"config adapter binding",eq(C.adapter_pin,H.pin(I.adapter_after)));
+  check(p+"config guard binding",eq(C.fresh_authority.pin,H.pin(row.guard_after)));
+  check(p+"disabled config",C.execution_authorized===false&&C.status===C0.status);
+  check(p+"preceding evidence pending",C.preceding_run.source_entry_status==="UNKNOWN_PENDING_ORIGINAL_RECEIPTS"&&C.preceding_run_evidence.length===0);
+  for(const k of Object.keys(C0))if(!["adapter_pin","fresh_authority","qualification"].includes(k))check(p+"unchanged config:"+k,eq(C[k],C0[k]));
+  check(p+"same config fields",eq(Object.keys(C).sort(),Object.keys(C0).sort()));
+  check(p+"same guard descriptor path",C.fresh_authority.path===C0.fresh_authority.path);
+  check(p+"78 unique staged paths",M.files.length===78&&new Set(M.files.map(r=>r.path)).size===78);
+  const changed=new Map([["controls/local_scalar.py",H.pin(I.adapter_after)],["CONFIG.local.json",H.pin(row.config_after)],[C.fresh_authority.path,H.pin(row.guard_after)]]);
+  for(const old of M0.files){const now=M.files.find(r=>r.path===old.path);const expect=changed.has(old.path)?{...old,pin:changed.get(old.path)}:old;check(p+"staged original:"+old.path,eq(now,expect));}
+  const extra=M.files.filter(r=>!M0.files.some(o=>o.path===r.path));
+  const exact=[I.delta.guard9.authority,I.delta.guard9.selection,...I.delta.guard9.consumed_receipts];
+  check(p+"only six Guard9 metadata additions",extra.length===6&&extra.every(r=>exact.some(e=>e.path===r.path&&eq(e.pin,r.pin))&&r.mode===420&&r.operation==="ADD_NEW_CONTROL_ROOT_FILE"));
+  for(const k of Object.keys(M0))if(!["files","status","qualification"].includes(k))check(p+"unchanged map:"+k,eq(M[k],M0[k]));
+ }
+ return{schema:"P196_BOUNDED_GUARD9_SCALAR_DELTA_REVIEW_V1",status:checks.every(c=>c.ok)?"PASS_SOURCE_DATA_ONLY":"FAIL",checks:checks.length,failures:checks.filter(c=>!c.ok),all:checks,native:0,python:0,qualification:"Reuses exact receipt repair6196 and original control packetabcfb; no broad repeated custody review, source recompilation, object fetch or activation."};
+}

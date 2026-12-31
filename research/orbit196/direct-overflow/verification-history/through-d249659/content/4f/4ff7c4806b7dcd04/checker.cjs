@@ -1,0 +1,103 @@
+module.exports = function check(I) {
+"use strict";
+const H=new Function(I.utilities.hash.body)(),D=new Function("return "+I.utilities.declaration.body)();
+const checks=[],test=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),norm=s=>s.replace(/\s+/g," ").trim();
+const S=I.selected,SRC=S.SOURCE.body,F=S.FULL.body,A=S.IMPORTED.body,C=JSON.parse(S.CONTRACTS.body);
+const P=JSON.parse(S.PLAN.body),R=JSON.parse(S["PLAN.retained"].body),O=JSON.parse(I.parent.parentPlan.body),V=JSON.parse(S.INVERSE.body);
+const target=P.targets[0],ns="Direct196Overflow.BFiveNineTenFifteenNineNineNeutralCZeroSeventh";
+for(const [k,x] of Object.entries(S))test("complete selected body "+k,eq(H.pin(x.body),x.pin));
+for(const [k,x] of Object.entries(I.parent))test("complete retained parent "+k,eq(H.pin(x.body),x.pin));
+for(const [k,x] of Object.entries(I.suppliers))test("complete supplier source "+k,eq(H.pin(x.body),x.pin));
+for(const [k,x] of Object.entries(I.utilities))test("complete utility "+k,eq(H.pin(x.body),x.pin));
+test("selected exact module",target.module==="P196."+ns);
+test("no axioms/sorry/unsupported tactics",!/\bsorry\b|^axiom |\bby_contra\b|native_decide|unsafe /m.test(SRC));
+test("no reserved bare binder prefix",!/\b(?:let|have|intro)\s+prefix\b/.test(SRC));
+test("source unchanged exact status",target.status==="SOURCE_ONLY_UNCOMPILED"&&target.object===null&&SRC.includes("SOURCE_ONLY_UNCOMPILED"));
+const imports=Array.from(SRC.matchAll(/^import (\S+)$/gm),m=>m[1]);
+test("source exact direct imports",eq(imports,target.imports)&&eq(imports,["Lean","P196.Direct196Overflow.BFiveNineTenFifteenNineNineNeutralEliminated","P196.Direct196Overflow.BTenEighteenZeroNineReturn"]));
+test("private supplier module/namespace exact",SRC.includes("let supplier := "+String.fromCharCode(96)+"P196.Direct196Overflow.BTenEighteenZeroNineReturn")&&SRC.includes("let space := "+String.fromCharCode(96)+"Direct196Overflow.BTenEighteenZeroNineReturn"));
+test("NgCell body unchanged complete original",I.api_slices.NgCell===D(I.suppliers.ten.body,"NgCell"));
+test("ng_cell full API unchanged",I.api_slices.ng_cell===D(I.suppliers.ten.body,"ng_cell"));
+test("folded transition full API unchanged",I.api_slices.folded_carry_transition===D(I.suppliers.foundation.body,"folded_carry_transition"));
+test("nongrowing cell exact coordinate/ports",SRC.includes("reuseCZeroSeventhTen[ng_cell] r n 6 1 1 (p 6)\n    adR (by omega) zeroR lowR farR image"));
+test("same P reverse recurrence exact coordinate",SRC.includes("(folded_carry_transition p n 6 (by omega) adP.2.2.2.1).2")&&SRC.includes("rw [farP] at parentReverse"));
+test("same parent zero field is explicit in private signature",D(SRC,"seventh_bounds").includes("(farP : carry p (n-6)=0)"));
+test("private helper needs only interior room7",D(SRC,"seventh_bounds").includes("(room : 7≤n)")&&D(SRC,"seventh_bounds").includes("9≤r 6 ∧ r 6≤14"));
+test("linear upper bound uses exact P coordinate",D(SRC,"seventh_bounds").includes("have parentBound : p 6≤9 := by omega"));
+const oldParent=D(I.parent.parentSource.body,V.parent_definition.original_name).trim();
+const newParent=D(SRC,V.parent_definition.selected_name).trim();
+const oldWhole=D(I.parent.parentSource.body,V.whole_definition.original_name).trim();
+const newWhole=D(SRC,V.whole_definition.selected_name).trim();
+test("stored old parent declaration literal",oldParent===V.parent_definition.original);
+test("stored selected parent declaration literal",newParent===V.parent_definition.selected);
+test("complete old parent body plus one suffix only",newParent===oldParent.replace("def "+V.parent_definition.original_name,"def "+V.parent_definition.selected_name)+V.parent_definition.added_suffix);
+test("whole old outer body only two name substitutions",newWhole===oldWhole.replace("def "+V.whole_definition.original_name,"def "+V.whole_definition.selected_name).replace(V.parent_definition.original_name,V.parent_definition.selected_name));
+test("original outer P far6 zero preserved",newWhole.includes("carry (columnSum e n) (n-6)=0"));
+test("original outer width12 preserved",newWhole.includes("12≤n"));
+test("original inner c0 forces same a1 retained",newParent.includes("∧ (c=0 → a=1)"));
+test("original neutral counterfactual retained",newParent.includes("(c=0 → a=0 → NeutralSeventhLateAt (t-1) n e d currentDigits)"));
+test("same R seven-prefix and two bounds appended",newParent.endsWith(V.parent_definition.added_suffix.trim()));
+const rp=D(SRC,"refine_parent"),ow=D(SRC,"five_nine_ten_fifteen_nine_nine_neutral_czero_seventh_of_history");
+test("refine_parent receives SAME outer row/ad/far6",ow.includes("refine_parent (t-1) n c e d (by omega) ad far6 earlier"));
+test("c0 uses actual parent bit implication",rp.includes("have aOne : a=1 := zeroForcesOne cZero"));
+test("c0 extracts original same branch",rp.includes("rcases branches with ⟨_zero,source6,bOne,far6,_cut6⟩ |"));
+test("same R mode/ports/map handed to bound",rp.includes("seventh_bounds n (columnSum d n) (columnSum e n) room\n        adD ad zero low high farD (maps 6 (by omega))"));
+test("all original inner fields rebuilt before append",rp.includes("far1,far2,far3,far4,far5,cut1,cut2,cut3,cut4,cut5,branches,neutral,\n    bitLower,zeroForcesOne,seventh⟩"));
+test("whole-history refiner keeps original outer tuple",ow.includes("low1,low2,low3,low4,low5,low6,far1,far2,far3,far4,far5,far6,upgraded⟩"));
+test("original-history public projection exists",D(SRC,"neutral_czero_seventh_original").includes("parent_original (t-1) n c e d earlier"));
+const actual="actual_five_nine_ten_fifteen_nine_nine_neutral_czero_seventh";
+const oldActual="actual_five_nine_ten_fifteen_nine_nine_neutral_eliminated";
+const type=(body,name,kind)=>D(body,name).slice((kind+" "+name).length,D(body,name).indexOf(":=")).trim();
+test("actual public hypotheses unchanged",type(SRC,actual,"theorem").replaceAll("NeutralCZeroSeventhAt","NeutralEliminatedAt")===type(I.parent.parentSource.body,oldActual,"theorem"));
+test("actual caller invokes original endpoint once",D(SRC,actual).split(oldActual+" t n d room can head").length===2);
+test("source public counts3+2",Array.from(SRC.matchAll(/^theorem /gm)).length===3&&Array.from(SRC.matchAll(/^def /gm)).length===2&&target.full_theorems===3&&target.predicate_bodies===2);
+test("all five contracts",C.contracts.length===5);
+for(const c of C.contracts) {
+ const simple=c.name.split(".").pop(),d=D(SRC,simple),kind=c.kind==="definition"?"def":"theorem";
+ test("literal source header "+simple,type(SRC,simple,kind)===c.header);
+ if(c.kind==="definition"){
+  test("literal definition body "+simple,d.slice(d.indexOf(":=")+2).trim()===c.body);
+  test("full definition equality "+simple,F.includes(c.name+" "+c.arguments+" =\n  ("+c.body+") := rfl"));
+ }else{
+  test("full theorem type "+simple,F.includes("example "+c.header+" :=\n  "+c.name+" "+c.arguments));
+ }
+}
+test("full audit excludes private-helper contamination",!F.includes("private theorem")&&!F.includes("private def"));
+test("full audit required parent/late opens",F.includes("open _root_.Direct196Overflow.BFiveNineTenFifteenNineNineNeutralEliminated")&&F.includes("open _root_.Direct196Overflow.BFiveNineTenFifteenNineNineSeventhLate"));
+const q=s=>Array.from(s.matchAll(/^#print axioms ([^\s]+)$/gm),m=>m[1]),names=C.contracts.map(x=>x.name);
+test("source namespace-normalized queries",eq(q(SRC).map(x=>x.includes(".")?x:ns+"."+x),names));
+test("full/imported exact queries",eq(q(F),names)&&eq(q(A),names));
+test("five/zero/five/five query contract",eq(target.stage_query_counts,[5,0,5,5])&&eq(C.source_stage_query_contract,[5,0,5,5]));
+test("target source/audit/imported/contracts pins",eq(target.source,S.SOURCE.pin)&&eq(target.audit,S.FULL.pin)&&eq(target.imported_audit,S.IMPORTED.pin)&&eq(target.contracts,S.CONTRACTS.pin));
+test("retained154 exact original keys",eq(Object.keys(R.providers).sort(),Object.keys(O.providers).sort()));
+for(const [m,row] of Object.entries(O.providers))test("whole original provider row "+m,eq(R.providers[m],row));
+test("minimal153 exact reachable keys",Object.keys(P.providers).length===153&&Object.keys(R.providers).filter(x=>!(x in P.providers)).join("")==="P196.Actual196FiveFamilyFinalFReuse");
+for(const [m,row] of Object.entries(P.providers))test("selected minimal provider literal "+m,eq(R.providers[m],row));
+for(const [m,row] of Object.entries(O.pending_providers))test("whole old pending row "+m,eq(P.pending_providers[m],row));
+test("whole parent target promoted pending without mutation",eq(P.pending_providers[O.targets[0].module],O.targets[0]));
+test("retained old pending exactly plus parent",Object.keys(P.pending_providers).length===21&&eq(P.pending_providers,R.pending_providers));
+test("omitted original row retained in metadata",eq(P.omitted_unreachable_original_rows["P196.Actual196FiveFamilyFinalFReuse"],O.providers["P196.Actual196FiveFamilyFinalFReuse"]));
+test("full and minimal target exactly identical",eq(P.targets,R.targets));
+const standard=new Set(P.standard_roots),seen=new Set(),active=new Set();let cycle=false,missing=[];
+function visit(m){if(standard.has(m))return;if(active.has(m)){cycle=true;return;}if(seen.has(m))return;if(!P.graph[m]){missing.push(m);return;}active.add(m);for(const a of P.graph[m])visit(a);active.delete(m);seen.add(m);}
+visit(target.module);
+const rows={...P.providers,...P.pending_providers,[target.module]:target};
+test("minimal graph exact rows",eq(Object.keys(P.graph).sort(),Object.keys(rows).sort()));
+test("every original graph edge literal",Object.entries(P.graph).every(([m,e])=>m===target.module?eq(e,target.imports):eq(e,O.graph[m])));
+const edges=Object.values(P.graph).reduce((n,a)=>n+a.filter(x=>!standard.has(x)).length,0);
+test("minimal175 nodes271 project edges",seen.size===175&&P.node_count===175&&P.reachable_node_count===175&&edges===271&&P.project_import_edges===271);
+test("acyclic no missing dependencies",!cycle&&missing.length===0,missing);
+const positions=Object.fromEntries(P.topological_order.map((m,i)=>[m,i]));
+test("topological exact175 nodes",eq(Object.keys(rows).sort(),P.topological_order.slice().sort())&&Object.entries(P.graph).every(([m,es])=>es.every(a=>standard.has(a)||positions[a]<positions[m])));
+test("retained176 nodes272 project edges",R.node_count===176&&R.project_import_edges===272);
+for(const f of I.local_fixtures){
+ const cell=f.A===Math.floor((f.x+1)/10)&&1===Math.floor((f.x+f.B)/10)&&f.y+10*(f.A+1)===2*f.x+1+f.B&&f.A<=1&&f.B<=1;
+ test("chosen local original R-cell fixture "+f.name,cell);
+ const outer=Math.floor((f.y+f.Pfar7)/10)===0;
+ test("chosen SAME P reverse fixture "+f.name,outer===f.outer_far6_zero);
+ test("chosen bound/scope fixture "+f.name,outer?(9<=f.x&&f.x<=14):(f.x>14));
+}
+test("all no-action counters",Object.values(I.operations).every(x=>x===0)&&P.native_invocations===0&&P.accepted_provider_replays===0);
+return {schema:"p196-neutral-czero-seventh-author-result-v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_API_METADATA_AND_SELECTED_FIXTURES":"FINDING",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,fixture_scope:"Exactly three hand-chosen local equation fixtures; no enumeration, actual occurrence, inverse graph or kernel/native validation."};
+};

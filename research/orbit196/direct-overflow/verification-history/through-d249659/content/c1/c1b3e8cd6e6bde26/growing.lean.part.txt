@@ -1,0 +1,145 @@
+private theorem growing_five_six_five_selected
+    (s R k : Nat) (r : Nat → Nat) (bit : k<2)
+    (canR : Canonical (orbit 196 s) r R) (room : 4≤R)
+    (one : carry (columnSum r R) R=1)
+    (head : wordPrefix (nextColumns (columnSum r R) R) 4=[5,6,5,9+5*k]) :
+    ∃ f : Nat, f<2 ∧ k≤f ∧
+      wordPrefix (columnSum r R) 4=[14,10,4,5+4*k] ∧
+      OverflowTail [6,5,9+5*k] (segment (columnSum r R) 1 3) 14 1 1 ∧
+      carry (columnSum r R) 1=1 ∧ carry (columnSum r R) (R-1)=1 ∧
+      carry (columnSum r R) 2=1 ∧ carry (columnSum r R) (R-2)=0 ∧
+      carry (columnSum r R) 3=0 ∧ carry (columnSum r R) (R-3)=k ∧
+      carry (columnSum r R) 4=0 ∧ carry (columnSum r R) (R-4)=f ∧
+      SevenColumn.carry (5+4*k) f=k ∧
+      9+5*k=lowDigit (5+4*k) 0+lowDigit 4 k := by
+  let q := columnSum r R
+  have ad : Admissible R q := canonical_admissible _ _ _ canR
+  obtain ⟨q0,tail⟩ := growing_four_frame 5 6 5 (9+5*k)
+    (by decide) (by decide) q R ad room one head
+  change q 0=14 at q0
+  have y1 : nextColumns q R 1=6 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) head
+  have y2 : nextColumns q R 2=5 :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) head
+  have y3 : nextColumns q R 3=9+5*k :=
+    congrArg (fun xs : List Nat => xs.getD 3 0) head
+  have low1 : carry q 1=1 := by change (q 0+0)/10=1; rw [q0]
+  let a := carry q (R-1)
+  let b := carry q (R-2)
+  let c := carry q (R-3)
+  let f := carry q (R-4)
+  have abit : a<2 := by
+    have h:=carry_bounded q R ad.2.2.1 (R-1) (Nat.sub_le R 1)
+    omega
+  have bbit : b<2 := by
+    have h:=carry_bounded q R ad.2.2.1 (R-2) (Nat.sub_le R 2)
+    omega
+  have cbit : c<2 := by
+    have h:=carry_bounded q R ad.2.2.1 (R-3) (Nat.sub_le R 3)
+    omega
+  have fbit : f<2 := by
+    have h:=carry_bounded q R ad.2.2.1 (R-4) (Nat.sub_le R 4)
+    omega
+  have upper1 : carry q (R-1+1)=1 := by
+    rw [show R-1+1=R by omega]
+    exact one
+  obtain ⟨q1,low2⟩ := growing_actual_interior_balance q R 1 5 1 1
+    ad (by decide) (by omega) one (by decide) (by decide) (by decide)
+    (by simpa using q0) low1 upper1 y1
+  change q 1=1+9*a at q1
+  change carry q 2=a at low2
+  have upper2 : carry q (R-2+1)=a := by
+    rw [show R-2+1=R-1 by omega]
+  obtain ⟨q2,low3⟩ := growing_actual_interior_balance q R 2 1 4 a
+    ad (by decide) (by omega) one (by decide) (by decide) abit
+    (by simpa using q1) low2 upper2 y2
+  change q 2=4+9*b at q2
+  change carry q 3=b at low3
+  have emission : 9+5*k=(q 3+b)%10+(4+9*b+c)%10 := by
+    have h:=accepted565SelectedTen[growing_emission] q R 3 ad
+      (by decide) (by omega) one
+    rw [y3,low3,q2] at h
+    exact h
+  have reverse : SevenColumn.carry (q 3) f=c := by
+    have h:=(folded_carry_transition q R 3 (by omega) ad.2.2.2.1).2
+    rw [show R-1-3=R-4 by omega] at h
+    exact h.symm
+  have source3 : wordPrefix q 3=[14,1+9*a,4+9*b] := by
+    rw [prefix_three,q0,q1,q2]
+  have a1 : a=1 := by
+    by_cases selected : a=1
+    · exact selected
+    apply False.elim
+    have a0 : a=0 := by omega
+    rcases (show b=0 ∨ b=1 by omega) with b0 | b1
+    · have bad : wordPrefix q 3=[14,1,4] := by
+        simpa only [a0,b0,Nat.mul_zero,Nat.add_zero] using source3
+      exact _root_.Direct196Overflow.BFourteenOneFourImpossible.actual_fourteen_one_four_impossible
+        s R r canR bad
+    · have narrow : wordPrefix q 3=[14,1,13] := by
+        simpa only [a0,b1,Nat.mul_zero,Nat.mul_one,Nat.add_zero,Nat.reduceAdd]
+          using source3
+      have Czero :=
+        _root_.Direct196Overflow.BFourteenOneThirteenFourthZero.actual_fourteen_one_thirteen_fourth_eq_zero
+          s R r canR narrow
+      change q 3=0 at Czero
+      have out := emission
+      rw [Czero,b1] at out
+      rcases (show c=0 ∨ c=1 by omega) with c0 | c1
+      · rw [c0] at out
+        simp only [Nat.mul_one,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at out
+        omega
+      · rw [c1] at out
+        simp only [Nat.mul_one,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at out
+        omega
+  have tenHead : wordPrefix q 3=[14,10,4+9*b] := by
+    simpa only [a1,Nat.mul_one,Nat.reduceAdd] using source3
+  obtain ⟨b0,Cupper⟩ :=
+    _root_.Direct196Overflow.BFiveSixFiveSupportingBounds.actual_fourteen_ten_family_selection
+      s R b r bbit canR tenHead
+  change q 3≤9 at Cupper
+  have smallC : q 3<10 := by omega
+  have small4 : 4+c<10 := by omega
+  rw [b0] at emission
+  simp only [Nat.add_zero,Nat.mul_zero,Nat.mod_eq_of_lt smallC,
+    Nat.mod_eq_of_lt small4] at emission
+  change (q 3+f)/10=c at reverse
+  have selected : q 3=5+4*k ∧ c=k ∧ k≤f := by
+    rcases (show k=0 ∨ k=1 by omega) with k0 | k1
+    · have small : q 3+f<10 := by omega
+      have quotient : (q 3+f)/10=0 := Nat.div_eq_of_lt small
+      have c0 : c=0 := by omega
+      exact ⟨by omega,by omega,by omega⟩
+    · have c1 : c=1 := by omega
+      have C9 : q 3=9 := by omega
+      have f1 : f=1 := by omega
+      exact ⟨by omega,by omega,by omega⟩
+  obtain ⟨q3,ck,kf⟩ := selected
+  have fixed1 : q 1=10 := by simpa only [a1,Nat.mul_one,Nat.reduceAdd] using q1
+  have fixed2 : q 2=4 := by simpa only [b0,Nat.mul_zero,Nat.add_zero] using q2
+  have source : wordPrefix q 4=[14,10,4,5+4*k] := by
+    rw [prefix_four,q0,fixed1,fixed2,q3]
+  have finalLow : carry q 4=0 := by
+    change (q 3+carry q 3)/10=0
+    rw [low3,b0,Nat.add_zero]
+    exact Nat.div_eq_of_lt smallC
+  have back : SevenColumn.carry (5+4*k) f=k := by
+    change (5+4*k+f)/10=k
+    rw [q3,ck] at reverse
+    exact reverse
+  have out : 9+5*k=lowDigit (5+4*k) 0+lowDigit 4 k := by
+    change 9+5*k=(5+4*k+0)%10+(4+k)%10
+    rw [Nat.add_zero,Nat.mod_eq_of_lt (show 5+4*k<10 by omega),
+      Nat.mod_eq_of_lt (show 4+k<10 by omega)]
+    rw [q3,ck] at emission
+    exact emission
+  refine ⟨f,fbit,kf,source,tail,low1,?_,?_,?_,?_,?_,finalLow,rfl,back,out⟩
+  · change a=1
+    exact a1
+  · simpa only [a1] using low2
+  · change b=0
+    exact b0
+  · simpa only [b0] using low3
+  · change c=k
+    exact ck
+

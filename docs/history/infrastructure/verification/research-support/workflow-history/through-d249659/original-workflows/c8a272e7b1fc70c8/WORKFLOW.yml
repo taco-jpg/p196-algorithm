@@ -1,0 +1,74 @@
+name: P196 Root972 hosted646137 original evidence capture1
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/root972-hosted646137-capture1/ACTIVATE.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-root972-hosted646137-evidence-capture1
+  cancel-in-progress: false
+jobs:
+  preserve:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Fetch exact read-only capture script
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, urllib.request
+          REPO="taco-jpg/p196-algorithm"
+          EXPECTED={"bytes":19338,"sha256":"7e0b0ce116c3d708747d8a6567013dc804c1dff222f075951f6f0d9d8100510b","git_blob":"60365815c93d166595c54e8fdb957e253ba36702"}
+          receipt=pathlib.Path(os.environ["RUNNER_TEMP"])/"root972-hosted646137-capture1-BOOTSTRAP.json"
+          report={"status":"BOOTSTRAP_STARTED","archive_acquisitions":0,"native_calls":0}
+          def save():
+              receipt.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          def identity(raw):
+              return {"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                      "bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl): return None
+          save()
+          try:
+              assert os.environ["GITHUB_REPOSITORY"]==REPO
+              assert os.environ["GITHUB_EVENT_NAME"]=="push"
+              assert os.environ["GITHUB_REF"]=="refs/heads/main"
+              assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+              assert os.environ["GITHUB_RUN_NUMBER"]=="1"
+              request=urllib.request.Request("https://api.github.com/repos/"+REPO+"/git/blobs/"+EXPECTED["git_blob"],
+                  headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+                           "Accept":"application/vnd.github+json"},method="GET")
+              with urllib.request.build_opener(NoRedirect).open(request,timeout=120) as response:
+                  raw=response.read(1048577)
+              assert len(raw)<=1048576
+              value=json.loads(raw)
+              assert value["sha"]==EXPECTED["git_blob"] and value["size"]==EXPECTED["bytes"] and value["encoding"]=="base64"
+              data=base64.b64decode("".join(value["content"].split()),validate=True)
+              assert identity(data)==EXPECTED
+              with open("capture_original.py","xb") as output: output.write(data)
+              report.update({"status":"PASS_EXACT_SCRIPT_BOOTSTRAP_NO_ACQUISITION","script":EXPECTED})
+          except BaseException as error:
+              report.update({"status":"FAILED_BOOTSTRAP","error_type":type(error).__name__})
+              raise
+          finally:
+              save()
+          PY
+      - name: Capture the exact original artifact once and emit measured original bytes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B capture_original.py 60365815c93d166595c54e8fdb957e253ba36702
+      - name: Preserve original archive, every original member and capture receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-root972-hosted646137-capture1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-root972-hosted646137-capture1/
+            ${{ runner.temp }}/root972-hosted646137-capture1-BOOTSTRAP.json
+          if-no-files-found: error
+          retention-days: 30

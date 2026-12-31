@@ -1,0 +1,8 @@
+return function calculate(){
+ const ng=(x,lo,hi,y,a,b)=>x<=18&&a<2&&b<2&&a===Math.floor((x+lo)/10)&&hi===Math.floor((x+b)/10)&&y+10*(a+hi)===2*x+lo+b;
+ let rows=[{q:[],low:[],far:[],lo:0,hi:0}];for(const y of[3,9,12,10]){const next=[];for(const r of rows)for(let x=0;x<19;x++)for(let a=0;a<2;a++)for(let b=0;b<2;b++)if(ng(x,r.lo,r.hi,y,a,b))next.push({q:[...r.q,x],low:[...r.low,a],far:[...r.far,b],lo:a,hi:b});rows=next;}
+ const checks=[],test=(name,pass)=>checks.push({name,pass:!!pass});test("two nongrowing profiles",rows.length===2);test("exact existing-cap profiles",JSON.stringify(rows.map(r=>r.q))==="[[1,9,16,4],[1,14,15,14]]");
+ const growing=[];for(let mask=0;mask<64;mask++){const bits=Array.from({length:6},(_,i)=>(mask>>i)&1),[p,r,s,u,v,w]=bits,q=[12,6+9*p,6+9*r,4+9*s,5+9*u,6+9*v],low=[0,1,p,r,s,u,v],far=[1,p,r,s,u,v,w],out=[1+q[0]%10];let good=true;for(let i=0;i<6;i++){good&&=low[i+1]===Math.floor((q[i]+low[i])/10)&&far[i]===Math.floor((q[i]+far[i+1])/10);if(i>0)out.push((q[i]+low[i])%10+(q[i-1]+far[i])%10);}growing.push({bits,q,low:low.slice(1),far:far.slice(1),out,good});}
+ test("64 bit profiles obey local carry relations",growing.every(r=>r.good));test("all growing outputs are391210911",growing.every(r=>JSON.stringify(r.out)==="[3,9,12,10,9,11]"));test("sixth reflected bit retained free",growing.length===64&&new Set(growing.map(r=>r.far[5])).size===2);
+ return{schema:"p196.root197.391210911-local-arithmetic.v1",checked:checks.length,failed:checks.filter(x=>!x.pass).length,checks,nongrowing:rows,growing,qualification:"Local finite evidence, not actual occurrence or a Lean verification."};
+};

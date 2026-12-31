@@ -1,0 +1,72 @@
+import Lean
+import P196.Agent104P620Witness.ActualPrefix
+import P196.Direct196Overflow.ZeroGapASecondActual
+
+/-! SOURCE_ONLY_UNCOMPILED.
+A seed-specific backward-closed prefix set is disjoint from the actual196
+orbit when it is absent on the original early100 window. The backward
+closure may use established all-clock actual head exclusions. No rank bound,
+acyclicity, extra orbit computation, or short arbitrary-word enumeration is
+required. This is the actual join for the remaining six-prefix components.
+-/
+namespace Direct196Overflow.BActualBackwardClosedExclusion
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow OverflowCarryNormalization
+open SevenColumn SevenColumnKernel.PalindromeBridge
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+theorem actual_backward_closed_exclusion
+    (bad : List (List Nat))
+    (excluded : ∀ (s W : Nat) (e : Nat → Nat),
+      Canonical (orbit 196 s) e W →
+      wordPrefix (columnSum e W) 3∈bad → False)
+    (k : Nat) (atLeastThree : 3≤k) (atMostTwentyEight : k≤28)
+    (selected : List Nat → Prop)
+    (closed : ∀ p q, selected p → LongCompatible p q →
+      q.take 3∉bad → selected q)
+    (early : ∀ (s W : Nat) (e : Nat → Nat), s<100 →
+      Canonical (orbit 196 s) e W → k≤W →
+      selected (wordPrefix (columnSum e W) k) → False)
+    (t n : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 t) d n)
+    (room : k≤n)
+    (member : selected (wordPrefix (columnSum d n) k)) : False := by
+  induction t using Nat.strongRecOn generalizing n d with
+  | ind t ih =>
+      by_cases before : t<100
+      · exact early t n d before can room member
+      · have late : 100≤t := by omega
+        obtain ⟨e,K,canE,next,maps⟩ :=
+          ZeroGapASecondActual.previous_columns t n d (by omega) can
+        obtain ⟨f,L,canF,lower,_upper⟩ :=
+          DecimalWidthGrowth.numeric196_width_bounds (t-1)
+        have sameWidth : K=L := (canonical_unique canE canF).1
+        have roomK : k≤K := by omega
+        let q := columnSum e K
+        have ad : Admissible K q := canonical_admissible _ _ _ canE
+        have image : wordPrefix (nextColumns q K) k=wordPrefix (columnSum d n) k := by
+          simp only [wordPrefix_eq_range_map]
+          apply List.map_congr_left
+          intro i hi
+          have inPrefix : i<k := List.mem_range.mp hi
+          exact maps i (by omega)
+        have compatible := actual_longCompatible q K k ad (by omega) roomK
+        rw [image] at compatible
+        have firstThree : (wordPrefix q k).take 3=wordPrefix q 3 := by
+          have length : k=(k-3)+3 := by omega
+          rw [length]
+          rfl
+        have permitted : (wordPrefix q k).take 3∉bad := by
+          intro forbidden
+          rw [firstThree] at forbidden
+          change wordPrefix (columnSum e K) 3∈bad at forbidden
+          exact excluded (t-1) K e canE forbidden
+        have previous : selected (wordPrefix (columnSum e K) k) :=
+          closed _ _ member compatible permitted
+        exact ih (t-1) (by omega) K e canE roomK previous
+
+end Direct196Overflow.BActualBackwardClosedExclusion
+#print axioms Direct196Overflow.BActualBackwardClosedExclusion.actual_backward_closed_exclusion

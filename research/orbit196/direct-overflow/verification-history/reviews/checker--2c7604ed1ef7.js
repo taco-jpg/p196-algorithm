@@ -1,0 +1,42 @@
+return function(I,H){
+const checks=[];const c=(name,ok)=>checks.push({name,ok:!!ok});const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const block=(s,n)=>{const a=[...s.matchAll(/^(?:def|class) ([A-Za-z_]\w*)/gm)];const j=a.findIndex(m=>m[1]===n);if(j<0)throw Error("missing "+n);return s.slice(a[j].index,j+1<a.length?a[j+1].index:s.length);};
+const P=JSON.parse(I.plan.body),C=I.controller.body,W=I.workflow.body,D=JSON.parse(I.delta.body),A=JSON.parse(I.activation.body),K=JSON.parse(I.stage.body),F=JSON.parse(I.author_inputs.body).files;
+for(const [name,f]of Object.entries(I))c("whole input pin:"+name,eq(H.pin(f.body),f.pin));
+for(const [name,f]of Object.entries(F))c("embedded original/selected whole pin:"+name,eq(H.pin(f.body),f.pin));
+c("selected controller exact embedded",F.controller.body===C);c("selected plan exact embedded",F.plan.body===I.plan.body);c("selected workflow exact embedded",F.workflow.body===W);
+for(const kind of ["controller","workflow"]){const d=D.changes[kind],before=F["original_"+kind].body,after=I[kind].body;let rebuilt="",pos=0;for(const e of d.edits){c(kind+" old slice:"+e.old_offset,before.slice(e.old_offset,e.old_offset+e.old.length)===e.old);rebuilt+=before.slice(pos,e.old_offset)+e.new;pos=e.old_offset+e.old.length;}rebuilt+=before.slice(pos);c(kind+" complete forward reconstruction",rebuilt===after);let undone="",end=0;for(const e of d.edits){c(kind+" new slice:"+e.new_offset,after.slice(e.new_offset,e.new_offset+e.new.length)===e.new);undone+=after.slice(end,e.new_offset)+e.old;end=e.new_offset+e.new.length;}undone+=after.slice(end);c(kind+" complete reverse reconstruction",undone===before);}
+for(const name of ["need","serial","pin","NoRedirect","request","api","file_at","read_blob","download","save_local","member_pin","exact_pin"])c("literal original helper:"+name,block(C,name).trimEnd()===block(F.original_controller.body,name).trimEnd());
+const oldZip=block(F.original_controller.body,"validate_members"),newZip=block(C,"validate_members");
+c("all ZIP safety checks literal except known count",oldZip.replace('    need(sum(not item.is_dir() for item in items)==EXPECTED_FILES,"Original 99-file inventory differs")','    if EXPECTED_FILES is not None:\n        need(sum(not item.is_dir() for item in items)==EXPECTED_FILES,"Pinned original file count differs")')===newZip);
+c("original exact metadata",P.original.run===52973677783&&P.original.job===164015545146&&P.original.head==="511c089c41942268125e0cf7ac8730cb350866dc"&&P.original.artifact===18333651087&&P.original.archive_bytes===2767774&&P.original.archive_sha256==="ba1235a5ef5c9b57076163340f77702545c5fdbad33c4732adbadd609f084309");
+c("full report expected pin",eq(P.original.expected_report,{bytes:818533,sha256:"3d8a04f46916fa71c4ac117f53a2f4fc584b3d4a82d6c5ea58b8049c8b6955f6",git_blob:"7e0fa7020c551382cbb43ccb62eb0e63db0dcbd6"}));
+c("unknown count preserved",P.original.expected_file_count===null&&C.includes("EXPECTED_FILES=None"));
+c("exact14 independent member selections",P.selections.length===14&&new Set(P.selections.map(r=>r.role)).size===14&&new Set(P.selections.map(r=>r.unique_component_suffix)).size===14);
+c("four distinct original stage logs",P.stages.length===4&&new Set(P.stages.map(r=>r.log_path)).size===4);
+for(const row of P.stages)c("selected exact stage suffix:"+row.kind,P.selections.some(s=>s.role==="stage_"+row.kind&&s.unique_component_suffix.endsWith("/evidence/"+row.log_path)));
+const choose=block(C,"choose_and_bind"),main=block(C,"main"),guard=block(C,"guard"),frame=block(C,"payload_frames");
+for(const token of ['completion["result"]','completion["source_consumption"]','report["source_consumption"]["pin"]','report["authority_rebind"]["pin"]','marker["authority_rebind"]','row["log"]','modules[0]["compiled_object"]','preflight["report"]','observation["report"]','observation["completion"]','observation["source_consumption"]'])c("original complete receipt link:"+token,choose.includes(token));
+c("both preserved object copies compared literally",choose.includes('raw("accepted_object")==raw("work_object")'));
+c("actual359 whole regression record checked",choose.includes('len(regression["checks"])==359')&&choose.includes('all(c["ok"] is True for c in regression["checks"])')&&choose.includes('regression["failure_count"]==0'));
+c("full archive saved before ZIP parsing",main.indexOf('archive_pin=save_local("archive/')>main.indexOf("archive_raw=download()")&&main.indexOf("archive_pin=save_local")<main.indexOf("with zipfile.ZipFile"));
+c("one acquisition call site",main.split("archive_raw=download()").length===2);
+c("no native or process execution primitive",!/\b(?:subprocess|Popen|exec\(|eval\(|os\.system|runpy|importlib)\b/.test(C));
+c("no job-log fetch endpoint",!C.includes('/logs"')&&!C.includes("/logs'"));
+c("controlled limit before first projection print",main.indexOf('need(projected<=MAX_LOG_BYTES')<main.indexOf("print(line,flush=True)"));
+c("all compressed payload limits before printing",main.indexOf('need(total_compressed<=MAX_COMPRESSED_BYTES')<main.indexOf("print(line,flush=True)"));
+c("raw alias exact bytes and full pin equality",main.includes('key=(row["original"]["bytes"],row["original"]["sha256"],row["original"]["git_blob"])')&&main.includes('row["raw"]==selected[canonical["role"]]["raw"]'));
+c("framing exact compressed chunk bytes",frame.includes('packed[seq*CHUNK_BYTES:(seq+1)*CHUNK_BYTES]')&&frame.includes('"offset":seq*CHUNK_BYTES')&&frame.includes('hashlib.sha256(block).hexdigest()'));
+c("Root decoder exact existing pin",eq(P.compression.decoder_adapter,I.decoder.pin));
+c("decoder compatible raw bound",P.limits.member_raw_bytes===16777216&&P.limits.compressed_bytes_per_file===262144&&P.limits.base64_chunk_raw_bytes===6144);
+c("single immutable main activation check",guard.includes('len(diff["files"])==1')&&guard.includes('diff["files"][0]["status"]=="added"')&&guard.includes('[p["sha"] for p in head["parents"]]==[parent]'));
+c("independent exact peer required",guard.includes('"PASS_HOSTED646137_VERIFIED_RECOVERY_REVIEW"')&&guard.includes('peer["failed"]==0')&&guard.includes('peer["script"]==source'));
+c("read-only workflow permissions",W.includes("permissions:\n  contents: read\n  actions: read\n"));
+c("workflow is activation-path only",W.includes("      - "+P.control.only_added_activation+"\n")&&!W.includes("workflow_dispatch"));
+c("workflow preserves original evidence on failure",W.includes("if: always()")&&W.includes("actions/upload-artifact@v4"));
+c("workflow immutable script",W.includes(I.controller.pin.git_blob)&&W.includes(I.controller.pin.sha256));
+c("disabled template remains disabled",A.expected_parent===null&&A.independent_peer===null);
+c("stage contract exact3 files",K.required_stage_files.length===3&&K.required_stage_files.every(r=>[I.controller.pin.git_blob,I.plan.pin.git_blob,I.workflow.pin.git_blob].includes(r.pin.git_blob)));
+c("strict copy-only I/O contract",eq(P.io_policy,{git_writes:0,original_artifact_download_requests:1,original_job_log_requests:0,compiler_calls:0,provider_calls:0,runtime_calls:0,test_calls:0,target_calls:0,automatic_retry:false}));
+return {schema:"P196_ROOT_DISTINCT_646_RECOVERY_REVIEW_RESULT_V1",check_count:checks.length,failed:checks.filter(x=>!x.ok).length,checks,python_executions:0,native_actions:0,archive_acquisitions:0};
+}

@@ -1,0 +1,70 @@
+function checkPatch(I,pin) {
+ const rows=[];const check=(name,condition)=>rows.push({name,pass:Boolean(condition)});
+ const O=I.original,C=I.controller,H=I.helper,T=I.tests,D=JSON.parse(I.delta),K=JSON.parse(I.contract),P=JSON.parse(I.plan);
+ check("original Native61 controller",pin(O).git_blob==="2549a027fdd5bb7d9848c950da5d16ca050cc0e8");
+ check("exact selected controller",pin(C).git_blob==="76e93de2f05a75e55f7d7042045ad5bc9c1fa39c");
+ check("two explicit control edits",D.edits.length===2);
+ let inverse=C,forward=O;
+ for(const e of D.edits){check("unique original edit site",forward.split(e.original).length===2);forward=forward.replace(e.original,e.selected);}
+ for(const e of D.edits){check("unique selected inverse site",inverse.split(e.selected).length===2);inverse=inverse.replace(e.selected,e.original);}
+ check("whole forward identity",forward===C);check("whole inverse identity",inverse===O);
+ check("exact903-byte controller delta",pin(C).bytes-pin(O).bytes===903);
+ check("main61 entire function literal",C.includes(I.main61));
+ check("guard61 entire function literal",C.includes(I.guard61));
+ check("workflow remains exact historical body",pin(I.workflow).git_blob==="a4a7813974be68403baa8365fddd2415eb15ae7f");
+ check("owner entry slot disabled",C.includes("EARLY333_STAGE1_OWNER_GUARD = None"));
+ check("explicit opt-in dispatch",C.includes('["--stage1-early333"]'));
+ check("legacy default invokes same main61",C.includes("return main_stage1_early333() if sys.argv[1:] else main61()"));
+ check("invoke stage1 default None",C.includes("def invoke(target,limit,lean,imports,index,*,stage1=None):"));
+ check("guard must be callable before helper entry",C.indexOf('require(callable(EARLY333_STAGE1_OWNER_GUARD)')<C.indexOf('return result\n\ndef selected_entry'));
+ check("one new compiler process site",(H.match(/subprocess\.Popen\(/g)||[]).length===1);
+ check("single-use ticket",H.includes("not ticket.used")&&H.indexOf("ticket.used=True")<H.indexOf("subprocess.Popen("));
+ check("entry preserved before process",H.indexOf('owner.save(folder/"SOURCE_CONSUMED.json",entry)')<H.indexOf("subprocess.Popen("));
+ check("entry emitted before process",H.indexOf("owner.emit_cloud_files(folder)")<H.indexOf("subprocess.Popen("));
+ check("600s whole deadline",H.includes("deadline=started+600")&&H.includes("signal.setitimer(signal.ITIMER_REAL,600)"));
+ check("20s custody reserve",H.includes("remaining(ticket.deadline,20)"));
+ check("max8GiB scalar",H.includes('0<limits["address_space_bytes"]<=8*1024**3'));
+ check("one CPU affinity",H.includes("os.sched_setaffinity(0,{selected_cpu})"));
+ check("CPU600 hard cap",H.includes("resource.RLIMIT_CPU,(600,600)"));
+ check("one Lean thread",H.includes('"LEAN_NUM_THREADS":"1"'));
+ check("strict original flags",JSON.stringify(K.command_flags)===JSON.stringify(["-j1","-s65536","-DElab.async=false","-DwarningAsError=true","-DautoImplicit=false"]));
+ check("pending exact status",H.includes('PENDING="COMPILED_PENDING_REPLAY_AND_AUDITS"'));
+ check("no adoptable true",!H.includes('"adoptable_object":True')&&!H.includes('["adoptable_object"]=True'));
+ check("no canonical admission true",!H.includes('"canonical_pool_admission":True')&&!H.includes('["canonical_pool_admission"]=True'));
+ check("no new installed-supplier record",!H.includes("INSTALLED_SUPPLIER.json"));
+ check("pending object in original evidence",H.includes('"pending_objects/"+TARGET["module"].replace(".","/")+".olean"'));
+ check("target absent from private imports after stage",H.includes('require(not (imports/(TARGET["module"].replace(".","/")+".olean")).exists()'));
+ check("private provider work excluded from evidence export",H.includes('work=owner.OUT.parent/("native-stage1-early333-"+ctx["run_id"])'));
+ check("provider copy-only equivalence",H.includes('require(before==original,"Copy-only exact provider/private context")'));
+ check("protected runtime/provider comparison",H.includes('result["protected_inputs_unchanged"]=after==ticket.before'));
+ check("full logs hashed",H.includes('result["stdout"]=pin(stdout);result["stderr"]=pin(stderr)'));
+ check("original resource snapshots",H.includes('"usage_before":usage()')&&H.includes('result["usage_after"]=usage()'));
+ check("same-object read-only continuation verifier",H.includes("def verify_pending_handoff(")&&H.includes('continuation.get("object")==receipt.get("candidate_object")==pin(object_raw)'));
+ check("remaining3 explicitly ordered",JSON.stringify(K.remaining_gates.map(x=>x.kind))===JSON.stringify(["default_replay","imported_axiom_audit","full_literal_audit"]));
+ check("all later stages prohibit recompile",K.remaining_gates.every(x=>x.same_object===true&&x.recompile===false));
+ check("source immutable",pin(I.source).git_blob===K.target.source.git_blob&&K.target.source.git_blob==="8aeae4b0da2aeac9bf538213c6fac08c6d25c6ff");
+ check("full audit immutable",pin(I.full).git_blob==="e5864097167e31671dfc443b88762049157eaade");
+ check("imported audit immutable",pin(I.imported).git_blob==="9023d65296c77fe578e910430be8682b7c8dd9f7");
+ check("selected27 plan immutable",pin(I.plan).git_blob==="d340788f13f1e35eaaafc0c00e636d0e071af2c0");
+ check("selected27 exact count",Object.keys(P.providers).length===27);
+ check("no pending provider",Object.keys(P.pending_providers).length===0);
+ check("local parent stays literal verified",P.providers["P196.Direct196Overflow.BThreeThreeThreeLateExclusion"].object.git_blob==="b98954b32abf5382dc8492987c7bc254ad6e3fa5");
+ const names=new Set([...Object.keys(P.providers),"Lean","Std"]);
+ for(const [name,r] of Object.entries(P.providers)){
+  check("provider row module "+name,r.module===name);
+  check("provider closed imports "+name,r.imports.every(x=>names.has(x)));
+  check("provider source/object pins "+name,/^[0-9a-f]{40}$/.test(r.source.git_blob)&&/^[0-9a-f]{40}$/.test(r.object.git_blob));
+ }
+ check("all25 pure test methods retained",(T.match(/    def test_/g)||[]).length===25);
+ check("synthetic tests prohibit real compiler",T.includes("Pure tests only: synthetic owner/context/process fixtures; no Lean or network."));
+ check("tests mock Popen",T.includes('mock.patch.object(S.subprocess,"Popen",side_effect=self.fake_popen)'));
+ check("tests include missing owner",T.includes("def test_missing_genuine_owner_receipt_rejected"));
+ check("tests include consumed source",T.includes("def test_consumed_source_rejected"));
+ check("tests include missing exact input",T.includes("def test_missing_or_changed_exact_input_rejected"));
+ check("tests include noninstalling pending object",T.includes("def test_pending_success_never_installs"));
+ check("tests include single entry",T.includes("def test_single_use_ticket_prevents_second_compile"));
+ check("tests include same-object rejection",T.includes("def test_changed_object_handoff_rejected"));
+ check("tests include corrupted original queries",T.includes("def test_changed_original_query_handoff_rejected"));
+ check("original4cb remains historical",K.original_full_contract_packet==="4cbfc5ac4f0bd9a1bddf8df95d1ba9a6ae60ef8c");
+ return{schema:"p196.early333.disabled-stage1-source-checks.v1",status:rows.every(x=>x.pass)?"PASS_V8_SOURCE_AND_METADATA_ONLY":"FAILED_PRESERVED",checks:rows.length,passed:rows.filter(x=>x.pass).length,failed:rows.filter(x=>!x.pass).length,rows,python_tests:"NOT_RUN_HOST_OFFLINE",native:0,owner_guard:null};
+}

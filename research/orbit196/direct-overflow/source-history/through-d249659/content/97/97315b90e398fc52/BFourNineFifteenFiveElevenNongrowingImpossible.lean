@@ -1,0 +1,239 @@
+import Lean
+import P196.Direct196Overflow.BFourNineFifteenFiveSixteenImpossible
+
+/-! SOURCE_ONLY_UNCOMPILED. The nongrowing residual100 branch.
+The selected 4915516 module remains a pending source dependency. Its terminal
+scalar obstruction is reused directly; all accepted cell and mode APIs are
+referenced in their original defining modules. No growing4915511 exclusion is
+asserted here. Root supplied the initial branch direction.
+-/
+namespace Direct196Overflow.BFourNineFifteenFiveElevenNongrowingImpossible
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow OverflowCarryNormalization
+open SevenColumn (NoOverflow lowDigit OverflowTail)
+open Actual196FourteenSourceNineReturnSlice
+  (overflow_uncons growing_prefix_frame image_four actual_width_four_positive)
+open Actual196BSecondNongrowingRootOneGrowingRestriction (growing_source_balance)
+open Actual196BSecondNongrowingRootOneLowFourStepMode
+  (actual_head_one_growing_predecessor)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1500000
+
+macro "reuse49151Previous[" n:ident "]" : term => do
+  let supplier := `P196.Direct196Overflow.BFourNineFifteenFiveSixteenImpossible
+  let space := `Direct196Overflow.BFourNineFifteenFiveSixteenImpossible
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (space ++ n.getId))).raw⟩
+macro "reuse49151Ten[" n:ident "]" : term => do
+  let supplier := `P196.Direct196Overflow.BTenEighteenZeroNineReturn
+  let space := `Direct196Overflow.BTenEighteenZeroNineReturn
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (space ++ n.getId))).raw⟩
+macro "reuse49151Nine[" n:ident "]" : term => do
+  let supplier := `P196.Actual196TwoFourteenPZeroAOneNineNineEleven
+  let space := `Actual196TwoFourteenPZeroAOne
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (space ++ n.getId))).raw⟩
+
+private theorem one_two_eight_sixteen_two_growing_impossible
+    (s : List Nat) (raw : OverflowTail [2,8,16,2] s 10 1 1) : False := by
+  obtain ⟨a,z,s1,_hs1,ha,hz,hy1,hv1,tail1⟩ := overflow_uncons raw
+  obtain ⟨b,w,s2,_hs2,hb,hw,hy2,hv2,tail2⟩ := overflow_uncons tail1
+  obtain ⟨c,r,s3,_hs3,hc,hr,hy3,hv3,tail3⟩ := overflow_uncons tail2
+  obtain ⟨_d,u,_s4,_hs4,_hd,hu,hy4,hv4,_tail4⟩ := overflow_uncons tail3
+  obtain ⟨source1,low1⟩ := growing_source_balance 1 1 1 a z w
+    (by decide) (by decide) (by decide) ha hz hw hy1 hv1 hy2
+  rw [low1,source1] at hv2
+  rw [source1] at hy2
+  obtain ⟨source2,low2⟩ := growing_source_balance 1 7 z b w r
+    (by decide) (by decide) hz hb hw hr hy2 hv2 hy3
+  rw [low1,low2,source2] at hv3
+  rw [low1,low2] at hv4
+  have small : lowDigit c u≤3 := by omega
+  exact reuse49151Previous[sixteen_three_cell_impossible] w r u c hw hr hu hc hy4 hv3 small
+
+theorem actual_one_two_eight_sixteen_two_impossible
+    (t L : Nat) (d : Nat → Nat) (room : 6≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (head : wordPrefix (columnSum d L) 5=[1,2,8,16,2]) : False := by
+  have positive := actual_width_four_positive t L d (by omega) can
+  have first : columnSum d L 0=1 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) head
+  have head4 : wordPrefix (columnSum d L) 4=[1,2,8,16] :=
+    congrArg (List.take 4) head
+  have fifth : columnSum d L 4=2 :=
+    congrArg (fun xs : List Nat => xs.getD 4 0) head
+  obtain ⟨x,K,canX,next,maps,one⟩ :=
+    actual_head_one_growing_predecessor t L d positive (by omega) can first
+  let q := columnSum x K
+  have ad : Admissible K q := canonical_admissible _ _ _ canX
+  change carry q K=1 at one
+  change nextWidth q K=L at next
+  have width : K+1=L := by simpa [nextWidth,one] using next
+  have image4 : wordPrefix (nextColumns q K) 4=[1,2,8,16] :=
+    (image_four q K L d (by omega) maps).trans head4
+  have image5 : wordPrefix (nextColumns q K) 5=[1,2,8,16,2] := by
+    change wordPrefix (nextColumns q K) 4 ++ [nextColumns q K 4]=[1,2,8,16,2]
+    rw [image4,maps 4 (by omega),fifth]
+  have frame := growing_prefix_frame 1 [2,8,16,2] q K ad
+    (by change 5≤K; omega) one image5
+  have raw : OverflowTail [2,8,16,2] (segment q 1 4) 10 1 1 := by
+    simpa only [SevenColumn.overflowFirst] using frame.2
+  exact one_two_eight_sixteen_two_growing_impossible _ raw
+
+
+private theorem two_four_seventeen_twelve_five_nongrowing_source
+    (q : Nat → Nat) (L : Nat) (ad : Admissible L q) (room : 5≤L)
+    (zero : carry q L=0)
+    (head : wordPrefix (nextColumns q L) 5=[2,4,17,12,5]) :
+    wordPrefix q 5=[1,2,8,16,2] := by
+  have y0 : nextColumns q L 0=2 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) head
+  have cell0 := reuse49151Ten[ng_cell] q L 0 0 0 2 ad
+    (by omega) zero rfl (by simpa using zero) y0
+  obtain ⟨h0,f1,l1⟩ := reuse49151Ten[ng_old_inverse]
+    (q 0) 0 0 2 (carry q 1) (carry q (L-1)) cell0
+    (by decide) (by decide) (by decide) (by decide)
+  change q 0=1 at h0
+  change carry q (L-1)=0 at f1
+  change carry q 1=0 at l1
+  have y1 : nextColumns q L 1=4 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) head
+  have cell1 := reuse49151Ten[ng_cell] q L 1 0 0 4 ad
+    (by omega) zero l1 f1 y1
+  obtain ⟨h1,f2,l2⟩ := reuse49151Ten[ng_old_inverse]
+    (q 1) 0 0 4 (carry q 2) (carry q (L-2)) cell1
+    (by decide) (by decide) (by decide) (by decide)
+  change q 1=2 at h1
+  change carry q (L-2)=0 at f2
+  change carry q 2=0 at l2
+  have y2 : nextColumns q L 2=17 :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) head
+  have cell2 := reuse49151Ten[ng_cell] q L 2 0 0 17 ad
+    (by omega) zero l2 f2 y2
+  obtain ⟨h2,f3,l3⟩ := reuse49151Ten[ng_old_inverse]
+    (q 2) 0 0 17 (carry q 3) (carry q (L-3)) cell2
+    (by decide) (by decide) (by decide) (by decide)
+  change q 2=8 at h2
+  change carry q (L-3)=1 at f3
+  change carry q 3=0 at l3
+  have y3 : nextColumns q L 3=12 :=
+    congrArg (fun xs : List Nat => xs.getD 3 0) head
+  have cell3 := reuse49151Ten[ng_cell] q L 3 0 1 12 ad
+    (by omega) zero l3 f3 y3
+  obtain ⟨h3,f4,l4⟩ := reuse49151Ten[ng_old_inverse]
+    (q 3) 0 1 12 (carry q 4) (carry q (L-4)) cell3
+    (by decide) (by decide) (by decide) (by decide)
+  change q 3=16 at h3
+  change carry q (L-4)=0 at f4
+  change carry q 4=1 at l4
+  have y4 : nextColumns q L 4=5 :=
+    congrArg (fun xs : List Nat => xs.getD 4 0) head
+  have cell4 := reuse49151Ten[ng_cell] q L 4 1 0 5 ad
+    (by omega) zero l4 f4 y4
+  obtain ⟨h4,_f5,_l5⟩ := reuse49151Ten[ng_old_inverse]
+    (q 4) 1 0 5 (carry q 5) (carry q (L-5)) cell4
+    (by decide) (by decide) (by decide) (by decide)
+  change q 4=2 at h4
+  change [q 0,q 1,q 2,q 3,q 4]=[1,2,8,16,2]
+  rw [h0,h1,h2,h3,h4]
+
+theorem actual_two_four_seventeen_twelve_five_impossible
+    (t L : Nat) (d : Nat → Nat) (room : 6≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (head : wordPrefix (columnSum d L) 5=[2,4,17,12,5]) : False := by
+  have head4 : wordPrefix (columnSum d L) 4=[2,4,17,12] :=
+    congrArg (List.take 4) head
+  have fifth : columnSum d L 4=5 :=
+    congrArg (fun xs : List Nat => xs.getD 4 0) head
+  have mode : ∀ q K, Admissible K q → 4≤K →
+      wordPrefix (nextColumns q K) 4=[2,4,17,12] → carry q K=0 := by
+    intro q K ad hK hp
+    exact Actual196FourteenSourceEighteenZeroReturn.short_forward_nongrowing
+      2 [4,17,12] (by decide) (by decide)
+      (reuse49151Nine[two_four_seventeen_growing_impossible] 12)
+      q K ad (by change 4≤K; omega) hp
+  obtain ⟨x,K,canX,width,_next,maps,zero,_raw⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.actual_nongrowing_four_relation
+      t L 2 4 17 12 d (by omega) can head4 mode
+  let q := columnSum x K
+  have ad : Admissible K q := canonical_admissible _ _ _ canX
+  change carry q K=0 at zero
+  have image4 : wordPrefix (nextColumns q K) 4=[2,4,17,12] :=
+    (image_four q K L d (by omega) maps).trans head4
+  have image5 : wordPrefix (nextColumns q K) 5=[2,4,17,12,5] := by
+    change wordPrefix (nextColumns q K) 4 ++ [nextColumns q K 4]=[2,4,17,12,5]
+    rw [image4,maps 4 (by omega),fifth]
+  have source5 := two_four_seventeen_twelve_five_nongrowing_source
+    q K ad (by omega) zero image5
+  exact actual_one_two_eight_sixteen_two_impossible
+    (t-1) K x (by omega) canX source5
+
+private theorem four_nine_fifteen_five_eleven_nongrowing_source
+    (q : Nat → Nat) (L : Nat) (ad : Admissible L q) (room : 5≤L)
+    (zero : carry q L=0)
+    (head : wordPrefix (nextColumns q L) 5=[4,9,15,5,11]) :
+    wordPrefix q 5=[2,4,17,12,5] := by
+  have y0 : nextColumns q L 0=4 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) head
+  have cell0 := reuse49151Ten[ng_cell] q L 0 0 0 4 ad
+    (by omega) zero rfl (by simpa using zero) y0
+  obtain ⟨h0,f1,l1⟩ := reuse49151Ten[ng_old_inverse]
+    (q 0) 0 0 4 (carry q 1) (carry q (L-1)) cell0
+    (by decide) (by decide) (by decide) (by decide)
+  change q 0=2 at h0
+  change carry q (L-1)=0 at f1
+  change carry q 1=0 at l1
+  have y1 : nextColumns q L 1=9 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) head
+  have cell1 := reuse49151Ten[ng_cell] q L 1 0 0 9 ad
+    (by omega) zero l1 f1 y1
+  obtain ⟨h1,l2,f2⟩ := reuse49151Ten[ng_zero_zero_nine_bit]
+    (q 1) (carry q 2) (carry q (L-2)) 1 (by decide) cell1
+  change q 1=4 at h1
+  change carry q (L-2)=1 at f2
+  change carry q 2=0 at l2
+  have y2 : nextColumns q L 2=15 :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) head
+  have cell2 := reuse49151Ten[ng_cell] q L 2 0 1 15 ad
+    (by omega) zero l2 f2 y2
+  obtain ⟨h2,f3,l3⟩ := reuse49151Ten[ng_old_inverse]
+    (q 2) 0 1 15 (carry q 3) (carry q (L-3)) cell2
+    (by decide) (by decide) (by decide) (by decide)
+  change q 2=17 at h2
+  change carry q (L-3)=1 at f3
+  change carry q 3=1 at l3
+  have y3 : nextColumns q L 3=5 :=
+    congrArg (fun xs : List Nat => xs.getD 3 0) head
+  have cell3 := reuse49151Ten[ng_cell] q L 3 1 1 5 ad
+    (by omega) zero l3 f3 y3
+  obtain ⟨h3,f4,l4⟩ := reuse49151Ten[ng_old_inverse]
+    (q 3) 1 1 5 (carry q 4) (carry q (L-4)) cell3
+    (by decide) (by decide) (by decide) (by decide)
+  change q 3=12 at h3
+  change carry q (L-4)=0 at f4
+  change carry q 4=1 at l4
+  have y4 : nextColumns q L 4=11 :=
+    congrArg (fun xs : List Nat => xs.getD 4 0) head
+  have cell4 := reuse49151Ten[ng_cell] q L 4 1 0 11 ad
+    (by omega) zero l4 f4 y4
+  obtain ⟨h4,_f5,_l5⟩ := reuse49151Ten[ng_old_inverse]
+    (q 4) 1 0 11 (carry q 5) (carry q (L-5)) cell4
+    (by decide) (by decide) (by decide) (by decide)
+  change q 4=5 at h4
+  change [q 0,q 1,q 2,q 3,q 4]=[2,4,17,12,5]
+  rw [h0,h1,h2,h3,h4]
+
+theorem actual_nongrowing_to_four_nine_fifteen_five_eleven_impossible
+    (t L : Nat) (d : Nat → Nat) (room : 6≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (zero : carry (columnSum d L) L=0)
+    (head : wordPrefix (nextColumns (columnSum d L) L) 5=[4,9,15,5,11]) :
+    False := by
+  have ad := canonical_admissible _ _ _ can
+  have source5 := four_nine_fifteen_five_eleven_nongrowing_source
+    (columnSum d L) L ad (by omega) zero head
+  exact actual_two_four_seventeen_twelve_five_impossible t L d room can source5
+
+end Direct196Overflow.BFourNineFifteenFiveElevenNongrowingImpossible
+#print axioms Direct196Overflow.BFourNineFifteenFiveElevenNongrowingImpossible.actual_one_two_eight_sixteen_two_impossible
+#print axioms Direct196Overflow.BFourNineFifteenFiveElevenNongrowingImpossible.actual_two_four_seventeen_twelve_five_impossible
+#print axioms Direct196Overflow.BFourNineFifteenFiveElevenNongrowingImpossible.actual_nongrowing_to_four_nine_fifteen_five_eleven_impossible
