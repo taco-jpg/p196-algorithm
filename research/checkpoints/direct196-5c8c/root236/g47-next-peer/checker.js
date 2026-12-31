@@ -1,0 +1,36 @@
+function review(I,H){
+const out=[],ck=(n,x)=>out.push({name:n,pass:!!x}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),p=I.plan,t=p.targets[0],c=t.contracts,s=I.source;
+for(const[n,v]of Object.entries(I.files))ck("pin "+n,same(H.pin(v.body),v.pin));
+const old=I.old_contract,k=old.header.lastIndexOf(" :\n"),caller=old.header.slice(0,k),end=old.header.slice(k+4).trim();
+ck("whole caller",c[1].header.startsWith(caller+" :\n")&&c[1].arguments===old.arguments);
+ck("whole old conclusion first",c[1].header.includes("("+end+") ∧"));
+ck("source predicate",s.includes("def NextColumnCases "+c[0].header+" :=\n  "+c[0].body));
+ck("source theorem",s.includes("theorem actual_g47_next_cases\n    "+c[1].header+" := by"));
+ck("full predicate",I.full.includes("("+c[0].body+") := Iff.rfl"));
+ck("full application",I.full.includes("example "+c[1].header+" :=")&&I.full.includes(c[1].name+" "+c[1].arguments));
+const expected=[[10,0,1,3,0,0],[10,0,2,4,1,0],[13,3,7,9,0,0],[14,4,10,3,1,1],[15,5,11,4,0,1],[17,7,16,9,1,1]];
+const actual=c[0].body.split(" ∨\n").map(x=>[...x.matchAll(/(?:j|h|g|r|b|k)=(\d+)/g)].map(y=>+y[1]));
+ck("six correlated cases",same(actual,expected));
+ck("single original supplier",(s.match(/have retained := actual_g47_paired_successor/g)||[]).length===1);
+ck("whole retained output",s.includes("exact ⟨retained,sixCases,ports⟩"));
+ck("original R alternatives",s.includes("have rCases := retained.2.2.2.2.2"));
+ck("no new witness",!(/\bobtain\s+⟨|\bchoose\b/.test(s)));
+ck("literal providers",same(p.providers,I.old_plan.providers));
+ck("literal pending rows",same(p.pending_providers,{...I.old_plan.pending_providers,[I.old_plan.targets[0].module]:I.old_plan.targets[0]}));
+ck("single edge extension",same(t.imports,[I.old_plan.targets[0].module])&&Object.entries(I.old_plan.graph).every(([n,e])=>same(e,p.graph[n])));
+ck("no proof escapes",!(/\b(sorry|admit|axiom|native_decide)\b/.test(s)));
+ck("no unsupported by_contra",!(/\bby_contra\b/.test(s)));
+ck("author205",I.author.passed===205&&I.author.failed===0);
+for(const[n,body]of [["own J width","rw [jFarNine,show J-1-9=J-10 by omega] at reverse9J"],["own H width","rw [far9H,show H-1-9=H-10 by omega] at reverse9H"],["own G width","rw [show n-1-9=n-10 by omega] at reverse9G"],["same J map","rw [mapJ 9 (by omega),jLowNine,show (9:Nat)-1=8 by decide,"],["same H map","rw [mapH 9 (by omega),low9H,show H-1-9=H-10 by omega]"],["same G map","rw [mapG 9 (by omega),gLowNine,show (9:Nat)-1=8 by decide,gEight]"],["scalar equation orientation","reverse9J emitted9J reverse9H.symm emitted9H reverse9G emitted9G rCases"],["H9=9 branch","by_cases last : h=9"],["linear G equation","have exactG : g=2*h+1+b := by omega"],["linear J equation","have exactJ : j=h+10 := by omega"],["low carry output","have out : r=g+2 := by omega"],["high carry output","have out : r+7=g := by omega"],["joint port extraction","rcases branch with ⟨jValue,hValue,gValue,_rValue,_farH,farG⟩"]])ck(n,s.includes(body));
+ck("three forward recurrences",["J","H","G"].every(x=>s.includes("have ordinary9"+x+" := (folded_carry_transition")));
+ck("same tuple ports",["jValue","hValue","gValue"].every((v,i)=>s.includes("rw ["+v+"] at ordinary9"+["J","H","G"][i])));
+ck("counts2/0/4/2",same(p.ordered_native_events,[2,0,4,2])&&(s.match(/^#print axioms /gm)||[]).length===2&&(I.full.match(/^#print axioms /gm)||[]).length===2&&(I.imported.match(/^#(?:check|print axioms) /gm)||[]).length===4);
+ck("no enumeration",!(/fastPrefixPredecessors|decide \+kernel|#eval/.test(s)));
+const q=I.correction;
+ck("private repair exact forward",I.pre_source.replace(q.substitution.before,q.substitution.after)===s);
+ck("private repair exact inverse",s.replace(q.substitution.after,q.substitution.before)===I.pre_source);
+const inverse=JSON.parse(JSON.stringify(p));inverse.targets[0].source=JSON.parse(I.pre_plan).targets[0].source;
+ck("repair plan target only",JSON.stringify(inverse,null,2)+"\n"===I.pre_plan);
+ck("public audits unchanged by repair",same(t.audit,q.full_unchanged)&&same(t.imported_audit,q.imported_unchanged));
+return{schema:"P196_G47_NEXT_DISTINCT_SOURCE_RESULT_V1",status:out.every(x=>x.pass)?"CLOSED_SOURCE_API_ONLY":"FINDING",checks:out.length,failed:out.filter(x=>!x.pass),comparisons:out,native_calls:0,provider_replays:0,inverse_calls:0,pruning_calls:0};
+}

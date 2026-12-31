@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.COneAOneG47LastHeadNine
+#check Direct196Overflow.COneAOneG47LastHeadNine.actual_last_live_eighth_ninth_impossible
+#print axioms Direct196Overflow.COneAOneG47LastHeadNine.actual_last_live_eighth_ninth_impossible
