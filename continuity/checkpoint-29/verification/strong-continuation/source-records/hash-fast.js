@@ -1,1 +1,0 @@
-return function(baseRaw,adapterRaw){const X=new Function(adapterRaw)()(baseRaw);return {...X,sha1:v=>X.sha1(typeof v==="string"?X.utf8(v):v),sha256:v=>X.sha256(typeof v==="string"?X.utf8(v):v)};};

@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8ReversePairScalar
-#check @Actual196SourceNineE8ReversePairScalar.later_reverse_pair_sum_one
-#print axioms Actual196SourceNineE8ReversePairScalar.later_reverse_pair_sum_one

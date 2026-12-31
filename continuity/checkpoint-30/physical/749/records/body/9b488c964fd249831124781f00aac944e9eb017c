@@ -1,3 +1,0 @@
-import P196.Actual196CommonSourceHeadEighteenGrowingFrame
-#check @Actual196CommonSourceHeadEighteenGrowingFrame.common_source_head_eighteen_growing_frame
-#print axioms Actual196CommonSourceHeadEighteenGrowingFrame.common_source_head_eighteen_growing_frame
