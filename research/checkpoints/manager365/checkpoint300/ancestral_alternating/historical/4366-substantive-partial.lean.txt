@@ -1,0 +1,119 @@
+import P196.Direct196Nongrowth.TwoEntryAncestralReturnBalanceCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Uniform alternating transfer through the SAME full carry words.
+The weighted cuts retain their binary origins; no independent inlet is
+introduced. This is a necessary relation, not a branch exclusion.
+-/
+namespace Direct196Nongrowth.TwoEntryAncestralAlternatingCore
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryAncestralReturnBalanceCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def ParitySign (n : Nat) : Int := if n % 2 = 0 then 1 else -1
+
+def AlternatingInt (f : Nat → Int) : Nat → Int
+  | 0 => 0
+  | n + 1 => f n - AlternatingInt f n
+
+def AlternatingEleven (f : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => (f n + 10 * AlternatingEleven f n) % 11
+
+def ParityEleven (n : Nat) : Nat := if n % 2 = 0 then 1 else 10
+
+def ForwardAncestralCut
+    (a u v q h p : Nat → Nat) (i : Nat) : Nat :=
+  4 * (WeightedCut a u v i + WeightedCut a u v (i - 1)) +
+  4 * carry q i + 2 * carry h i + carry p i
+
+def ReflectedAncestralCut
+    (W P : Nat) (a u v q h p : Nat → Nat) (i : Nat) : Nat :=
+  4 * (WeightedCut a u v (W - 1 - i) + WeightedCut a u v (W - i)) +
+  4 * carry q (W - i) + 2 * carry h (P - 1 - i) +
+  carry p (P - 1 - i)
+
+private theorem paritySign_succ (n : Nat) :
+    ParitySign (n + 1) = -ParitySign n := by
+  unfold ParitySign
+  split <;> split <;> omega
+
+theorem ancestral_port_split
+    (W P : Nat) (a u v q h p : Nat → Nat) (i : Nat)
+    (width : P = W + 1) (positive : 0 < i) (room : i < W) :
+    AncestralIn W P a u v q h p i =
+      ForwardAncestralCut a u v q h p i +
+        ReflectedAncestralCut W P a u v q h p i ∧
+    AncestralOut W P a u v q h p i =
+      ForwardAncestralCut a u v q h p (i + 1) +
+        ReflectedAncestralCut W P a u v q h p (i - 1) := by
+  constructor
+  · dsimp only [AncestralIn, ForwardAncestralCut, ReflectedAncestralCut]
+    omega
+  · have index0 : i + 1 - 1 = i := by omega
+    have index1 : W - 1 - (i - 1) = W - i := by omega
+    have index2 : W - (i - 1) = W - i + 1 := by omega
+    have index3 : P - 1 - (i - 1) = P - i := by omega
+    dsimp only [AncestralOut, ForwardAncestralCut, ReflectedAncestralCut]
+    rw [index0, index1, index2, index3]
+    omega
+
+theorem alternating_cell_transfer
+    (a g forward reflected : Nat → Int) (n : Nat)
+    (cells : ∀ i, i < n →
+      g (i + 1) + 10 * (forward (i + 2) + reflected i) =
+        32 * (a (i + 1) + a i) + forward (i + 1) + reflected (i + 1)) :
+    AlternatingInt (fun i => g (i + 1)) n +
+      10 * (forward (n + 1) + reflected n -
+        ParitySign n * (forward 1 + reflected 0)) =
+      32 * (a n - ParitySign n * a 0) +
+        11 * AlternatingInt (fun i => forward (i + 1) + reflected (i + 1)) n := by
+  induction n with
+  | zero => simp [AlternatingInt, ParitySign]
+  | succ n ih =>
+    have previous := ih (fun i hi => cells i (by omega))
+    have current := cells n (by omega)
+    have index : n + 1 + 1 = n + 2 := by omega
+    simp only [AlternatingInt, paritySign_succ, Int.neg_mul, index]
+    omega
+
+theorem same_ancestral_alternating_prefix
+    (W P : Nat) (a u v q h p g : Nat → Nat) (n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : ThreeNongrowingHistory W a u v q)
+    (room : n < W) :
+    AlternatingInt (fun i => (g (i + 1) : Int)) n +
+      10 * ((ForwardAncestralCut a u v q h p (n + 1) : Int) +
+        ReflectedAncestralCut W P a u v q h p n -
+        ParitySign n * ((ForwardAncestralCut a u v q h p 1 : Int) +
+          ReflectedAncestralCut W P a u v q h p 0)) =
+      32 * ((a n : Int) - ParitySign n * (a 0 : Int)) +
+        11 * AlternatingInt (fun i =>
+          (ForwardAncestralCut a u v q h p (i + 1) : Int) +
+          ReflectedAncestralCut W P a u v q h p (i + 1)) n := by
+  apply alternating_cell_transfer
+  intro i hi
+  have column := ancestral_column_balance W P a u v q h p g (i + 1)
+    ctx history (by omega) (by omega)
+  have split := ancestral_port_split W P a u v q h p (i + 1)
+    ctx.1 (by omega) (by omega)
+  have equation := column.2.2.2.2.2
+  rw [split.1, split.2] at equation
+  have index0 : i + 1 - 1 = i := by omega
+  have index1 : i + 1 + 1 = i + 2 := by omega
+  rw [index0, index1] at equation
+  omega
+
+#print axioms ParitySign
+#print axioms AlternatingInt
+#print axioms AlternatingEleven
+#print axioms ParityEleven
+#print axioms ForwardAncestralCut
+#print axioms ReflectedAncestralCut
+#print axioms ancestral_port_split
+#print axioms alternating_cell_transfer
+#print axioms same_ancestral_alternating_prefix
+end Direct196Nongrowth.TwoEntryAncestralAlternatingCore
