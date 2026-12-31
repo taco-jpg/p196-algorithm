@@ -1,0 +1,893 @@
+{
+  "schema": "P196_BINARY_NINE_WHOLE_SUBJECT_SOURCE_AND_TYPES_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "subjects": [
+    {
+      "key": "pure",
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+      "source": {
+        "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+        "bytes": 10005,
+        "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+      },
+      "source_text": "import P196.OriginalArithmeticGuard.GrowingCollarFamily\n\n/-!\nArbitrary binary lifts of one original growing collared-nine image.\nThe path uses the unchanged original Transition and Terminal predicates.\nEvery Bool choice is retained, including the terminal choice and zero blocks.\nSource-only: no native compilation or orbit-arrival assertion is made here.\n-/\nnamespace P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.CollaredNine\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef bit (b : Bool) : Nat := if b then 1 else 0\n\ntheorem bit_le_one (b : Bool) : bit b ≤ 1 := by\n  cases b <;> decide\n\n/-- Both incoming carries and the delayed high digit are literal. -/\ndef carryState (A : Nat) (u v : Bool) : State :=\n  ⟨1, bit u, bit v, Int.ofNat (9 - A - bit u + bit v), true⟩\n\ndef terminalState (h : Nat) (t : Bool) : State :=\n  ⟨1, bit t, bit t, Int.ofNat h, true⟩\n\n/-- The outgoing reflected carry is an arbitrary independent Bool. -/\ntheorem nine_edge (A : Nat) (u v w : Bool)\n    (hA0 : 1 ≤ A) (hA8 : A ≤ 8) :\n    Transition (carryState A u v) (A + 9 * bit v)\n      (carryState (9 - A) v w) ∧\n    emit (carryState A u v) (A + 9 * bit v) (bit w) = 9 := by\n  have hlo : (A + 9 * bit v + bit u) / 10 = bit v := by\n    cases u <;> cases v <;> simp [bit] <;> omega\n  have hhi : (A + 9 * bit v + bit w) / 10 = bit v := by\n    cases v <;> cases w <;> simp [bit] <;> omega\n  have hdelay : (A + 9 * bit v + bit w) % 10 =\n      9 - (9 - A) - bit v + bit w := by\n    cases v <;> cases w <;> simp [bit] <;> omega\n  constructor\n  · refine ⟨?_, ?_, bit_le_one w, ?_, ?_⟩\n    · cases v <;> simp [bit] <;> omega\n    · simp [carryState]\n    · simpa only [carryState] using hhi\n    · simp [carryState, nextState, hlo, hdelay]\n  · change (A + 9 * bit v + bit u) % 10 +\n        (9 - A - bit u + bit v) = 9\n    cases u <;> cases v <;> simp [bit] <;> omega\n\n/-- The head fixes only the initial two carry choices. -/\ntheorem head_edge (a : Nat) (ha0 : 1 ≤ a) (ha8 : a ≤ 8) :\n    Transition (initial 1) (a + 9) (carryState (9 - a) true false) ∧\n      emit (initial 1) (a + 9) 0 = a := by\n  have hd : (a + 9) / 10 = 1 := by omega\n  have hm : (a + 9) % 10 = 9 - (9 - a) - 1 := by omega\n  constructor\n  · refine ⟨by omega, ?_, Nat.zero_le 1, ?_, ?_⟩\n    · intro _\n      omega\n    · change (a + 9 + 0) / 10 = 1\n      simpa only [Nat.add_zero] using hd\n    · simp [initial, carryState, nextState, bit, hd, hm]\n  · change (a + 9) % 10 + 1 = a\n    omega\n\n/-- The last input coefficient closes both carry directions at the SAME bit. -/\ntheorem final_edge (a h : Nat) (v t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Transition (carryState a v t) (h + 9 * bit t) (terminalState h t) ∧\n      emit (carryState a v t) (h + 9 * bit t) (bit t) = 9 - a + h := by\n  have hlo : (h + 9 * bit t + bit v) / 10 = bit t := by\n    cases v <;> cases t <;> simp [bit] <;> omega\n  have hhi : (h + 9 * bit t + bit t) / 10 = bit t := by\n    cases t <;> simp [bit] <;> omega\n  have hdelay : (h + 9 * bit t + bit t) % 10 = h := by\n    cases t <;> simp [bit] <;> omega\n  constructor\n  · refine ⟨?_, ?_, bit_le_one t, ?_, ?_⟩\n    · cases t <;> simp [bit] <;> omega\n    · simp [carryState]\n    · simpa only [carryState, terminalState] using hhi\n    · simp [carryState, terminalState, nextState, hlo, hdelay]\n  · change (h + 9 * bit t + bit v) % 10 +\n        (9 - a - bit v + bit t) = 9 - a + h\n    cases v <;> cases t <;> simp [bit] <;> omega\n\n/-- Every pair of stored choices is used at its own physical carry cut. -/\ndef tail (a h : Nat) (v : Bool) :\n    List (Bool × Bool) → Bool → List Nat\n  | [], t => [9 - a + 9 * bit v, h + 9 * bit t]\n  | (r, s) :: rest, t =>\n      (9 - a + 9 * bit v) :: (a + 9 * bit r) :: tail a h s rest t\n\ndef sourceWord (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) : Word :=\n  ⟨(a + 9) :: tail a h false blocks t, none⟩\n\ntheorem tail_length (a h : Nat) (v : Bool)\n    (blocks : List (Bool × Bool)) (t : Bool) :\n    (tail a h v blocks t).length = 2 * blocks.length + 2 := by\n  induction blocks generalizing v with\n  | nil => rfl\n  | cons p rest ih =>\n      rcases p with ⟨r, s⟩\n      simp only [tail, List.length_cons, ih]\n      omega\n\nprivate theorem path_cons_eq {s t u : State} {q y : Nat}\n    {xs ys : List Nat}\n    (he : Transition s q t) (hy : emit s q t.high = y)\n    (ht : PairPath t xs ys u) :\n    PairPath s (q :: xs) (y :: ys) u := by\n  rw [← hy]\n  exact PairPath.cons he ht\n\n/-- The induction retains both incoming cuts; no carry is reselected. -/\ntheorem tail_path (a h : Nat) (u v : Bool)\n    (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (carryState (9 - a) u v)\n      (tail a h v blocks t)\n      (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h])\n      (terminalState h t) := by\n  have hx0 : 1 ≤ 9 - a := by omega\n  have hx8 : 9 - a ≤ 8 := by omega\n  have hxx : 9 - (9 - a) = a := by omega\n  induction blocks generalizing u v with\n  | nil =>\n      have e0 := nine_edge (9 - a) u v t hx0 hx8\n      rw [hxx] at e0\n      have eh := final_edge a h v t ha0 ha8 hh0 hh8\n      change PairPath (carryState (9 - a) u v)\n        [9 - a + 9 * bit v, h + 9 * bit t]\n        [9, 9 - a + h] (terminalState h t)\n      exact path_cons_eq e0.1 e0.2\n        (path_cons_eq eh.1 eh.2 (PairPath.nil _))\n  | cons p rest ih =>\n      rcases p with ⟨r, s⟩\n      have e0 := nine_edge (9 - a) u v r hx0 hx8\n      rw [hxx] at e0\n      have e1 := nine_edge a v r s ha0 ha8\n      have hp := path_cons_eq e0.1 e0.2\n        (path_cons_eq e1.1 e1.2 (ih r s))\n      have hn : 2 * (rest.length + 1) + 1 =\n          (2 * rest.length + 1) + 1 + 1 := by omega\n      simpa only [tail, List.length_cons, hn, List.replicate_succ,\n        List.cons_append] using hp\n\n/-- One complete original path for every finite binary block list. -/\ntheorem source_path (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (initial 1) (sourceWord a h blocks t).pairs\n      (a :: (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h]))\n      (terminalState h t) := by\n  have he := head_edge a ha0 ha8\n  exact path_cons_eq he.1 he.2\n    (tail_path a h true false blocks t ha0 ha8 hh0 hh8)\n\n/-- The output is the literal original stepWord, at every stock length. -/\ntheorem source_ready_step (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Ready (sourceWord a h blocks t) ∧\n      stepWord (sourceWord a h blocks t) =\n        collarWord a (9 - a + h) (2 * h) (2 * blocks.length + 1) := by\n  have hp := source_path a h blocks t ha0 ha8 hh0 hh8\n  have ht : Terminal (terminalState h t) none := by\n    simp [Terminal, terminalState]\n  have hs := pairPath_semantics 1 (by decide)\n    ((a + 9) :: tail a h false blocks t)\n    (a :: (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h]))\n    (terminalState h t) none hp ht\n  simpa [sourceWord, collarWord, terminalExtra, terminalCenter, terminalState] using hs\n\n/-- The canonical alternating source is the all-false member of this family. -/\ntheorem zero_tail (a h k : Nat) :\n    tail a h false (List.replicate k (false, false)) false =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [9 - a, h] := by\n  induction k with\n  | zero => simp [tail, GrowingCollarFamily.alternating, bit]\n  | succ k ih =>\n      simp [List.replicate_succ, tail, GrowingCollarFamily.alternating, bit, ih]\n\ntheorem zero_source (a h k : Nat) :\n    sourceWord a h (List.replicate k (false, false)) false =\n      GrowingCollarFamily.sourceWord a h k := by\n  simp only [sourceWord, GrowingCollarFamily.sourceWord, zero_tail]\n\n/-- Every choice has the SAME first image as the accepted canonical family. -/\ntheorem source_same_image (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    stepWord (sourceWord a h blocks t) =\n      stepWord (GrowingCollarFamily.sourceWord a h blocks.length) := by\n  exact (source_ready_step a h blocks t ha0 ha8 hh0 hh8).2.trans\n    (GrowingCollarFamily.source_ready_step a h blocks.length\n      ha0 (by omega) (by omega)).2.symm\n\ntheorem source_width (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :\n    width (sourceWord a h blocks t) = 4 * blocks.length + 6 := by\n  simp only [width, fullCoefficients, sourceWord, Option.toList_none,\n    List.length_append, List.length_reverse, List.length_cons,\n    List.length_nil, tail_length]\n  omega\n\ntheorem source_head (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :\n    columns (sourceWord a h blocks t) 0 = a + 9 := by\n  rfl\n\n/-- Head at least twelve excludes both original current Bad patterns. -/\ntheorem source_not_bad (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha3 : 3 ≤ a) : ¬ FiniteBad (sourceWord a h blocks t) := by\n  intro hb\n  rcases hb with hb | hb\n  · have hwidth : 0 < width (sourceWord a h blocks t) := by\n      rw [source_width]\n      omega\n    have hhead := hb ⟨0, hwidth⟩\n    change columns (sourceWord a h blocks t) 0 ≤ 9 at hhead\n    rw [source_head] at hhead\n    omega\n  · have hhead := hb.1\n    rw [source_head] at hhead\n    omega\n\n#print axioms bit_le_one\n#print axioms nine_edge\n#print axioms head_edge\n#print axioms final_edge\n#print axioms tail_length\n#print axioms tail_path\n#print axioms source_path\n#print axioms source_ready_step\n#print axioms zero_tail\n#print axioms zero_source\n#print axioms source_same_image\n#print axioms source_width\n#print axioms source_head\n#print axioms source_not_bad\n\nend P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts\n",
+      "status": "SOURCE_ONLY_UNCOMPILED",
+      "imports": [
+        "P196.OriginalArithmeticGuard.GrowingCollarFamily"
+      ],
+      "declarations": [
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "def",
+          "name": "bit",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit",
+          "source_start_utf16": 755,
+          "source_end_utf16": 802,
+          "full_header": "def bit (b : Bool) : Nat",
+          "full_declaration": "def bit (b : Bool) : Nat := if b then 1 else 0\n",
+          "header_identity": {
+            "git_blob": "2c99f36a6edbd19b079b802a5b336ecfbd0afdbf",
+            "bytes": 25,
+            "sha256": "517a7633cfc51ccf7427d34f535a3d96b78d1ee43c3bb13d943779b0acfd06b0"
+          },
+          "declaration_identity": {
+            "git_blob": "d1cdfab946e3686b9039574039db026a65f20bdd",
+            "bytes": 47,
+            "sha256": "c185b6ca9b643c46b5f45fa196d9af942d605dc42cc1303b673ce00a14b872b8"
+          },
+          "parameters": [
+            "b"
+          ],
+          "example": "example (b : Bool) : Nat :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit b\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "bit_le_one",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one",
+          "source_start_utf16": 803,
+          "source_end_utf16": 872,
+          "full_header": "theorem bit_le_one (b : Bool) : bit b ≤ 1",
+          "full_declaration": "theorem bit_le_one (b : Bool) : bit b ≤ 1 := by\n  cases b <;> decide\n",
+          "header_identity": {
+            "git_blob": "d437cfcdcbd3baa1f862ab33685897a10adefef7",
+            "bytes": 44,
+            "sha256": "3723869efc1594f2dbeb2ab4dfa5621fdf3259f34bf99b4bb301e06dda54f3a7"
+          },
+          "declaration_identity": {
+            "git_blob": "db96b6e9267a807db8b383bfa8a30fd5e3a850fb",
+            "bytes": 71,
+            "sha256": "a0e2c83b44bc2c04f96d50c70ab673d894ebaeedf919bc3dbc1d5609485d16f9"
+          },
+          "parameters": [
+            "b"
+          ],
+          "example": "example (b : Bool) : bit b ≤ 1 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one b\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "def",
+          "name": "carryState",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.carryState",
+          "source_start_utf16": 942,
+          "source_end_utf16": 1052,
+          "full_header": "def carryState (A : Nat) (u v : Bool) : State",
+          "full_declaration": "def carryState (A : Nat) (u v : Bool) : State :=\n  ⟨1, bit u, bit v, Int.ofNat (9 - A - bit u + bit v), true⟩\n",
+          "header_identity": {
+            "git_blob": "81001e0c61762ae9898a9cb74f4302569e9154bb",
+            "bytes": 46,
+            "sha256": "cec3bb22fb0893774ea35563522fd8de2c692cca0659163ff806c310918d8017"
+          },
+          "declaration_identity": {
+            "git_blob": "ea8b08c2f36f50806b8dffab70619ef39448a4d9",
+            "bytes": 114,
+            "sha256": "a6adf3f58484a13a6c9438b33182e14d3d3b316a265742aebf16d7b91fa2ce04"
+          },
+          "parameters": [
+            "A",
+            "u",
+            "v"
+          ],
+          "example": "example (A : Nat) (u v : Bool) : State :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.carryState A u v\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "def",
+          "name": "terminalState",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.terminalState",
+          "source_start_utf16": 1053,
+          "source_end_utf16": 1142,
+          "full_header": "def terminalState (h : Nat) (t : Bool) : State",
+          "full_declaration": "def terminalState (h : Nat) (t : Bool) : State :=\n  ⟨1, bit t, bit t, Int.ofNat h, true⟩\n",
+          "header_identity": {
+            "git_blob": "ee11eb0d0289d6b2f9553b032839b448e63e76e1",
+            "bytes": 47,
+            "sha256": "70533565a8b717a8791648fa9cdbb4f90afd7e4720cb02e23fde72950df4874b"
+          },
+          "declaration_identity": {
+            "git_blob": "91c8fe808f2fd87a567d0efdd9854ff828b8ce82",
+            "bytes": 93,
+            "sha256": "9595b1519f88c9f5642e7c16723e5c2016d865094e6ab3bdfd0d6df496ca3237"
+          },
+          "parameters": [
+            "h",
+            "t"
+          ],
+          "example": "example (h : Nat) (t : Bool) : State :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.terminalState h t\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "nine_edge",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.nine_edge",
+          "source_start_utf16": 1213,
+          "source_end_utf16": 2115,
+          "full_header": "theorem nine_edge (A : Nat) (u v w : Bool)\n    (hA0 : 1 ≤ A) (hA8 : A ≤ 8) :\n    Transition (carryState A u v) (A + 9 * bit v)\n      (carryState (9 - A) v w) ∧\n    emit (carryState A u v) (A + 9 * bit v) (bit w) = 9",
+          "full_declaration": "theorem nine_edge (A : Nat) (u v w : Bool)\n    (hA0 : 1 ≤ A) (hA8 : A ≤ 8) :\n    Transition (carryState A u v) (A + 9 * bit v)\n      (carryState (9 - A) v w) ∧\n    emit (carryState A u v) (A + 9 * bit v) (bit w) = 9 := by\n  have hlo : (A + 9 * bit v + bit u) / 10 = bit v := by\n    cases u <;> cases v <;> simp [bit] <;> omega\n  have hhi : (A + 9 * bit v + bit w) / 10 = bit v := by\n    cases v <;> cases w <;> simp [bit] <;> omega\n  have hdelay : (A + 9 * bit v + bit w) % 10 =\n      9 - (9 - A) - bit v + bit w := by\n    cases v <;> cases w <;> simp [bit] <;> omega\n  constructor\n  · refine ⟨?_, ?_, bit_le_one w, ?_, ?_⟩\n    · cases v <;> simp [bit] <;> omega\n    · simp [carryState]\n    · simpa only [carryState] using hhi\n    · simp [carryState, nextState, hlo, hdelay]\n  · change (A + 9 * bit v + bit u) % 10 +\n        (9 - A - bit u + bit v) = 9\n    cases u <;> cases v <;> simp [bit] <;> omega\n",
+          "header_identity": {
+            "git_blob": "3193467daa56d768ce8085117f77447fe506d6f0",
+            "bytes": 222,
+            "sha256": "815316b827e3894dde0a5ead0f2731bcff0972d9825c589dbd09f41c8d3e1d4c"
+          },
+          "declaration_identity": {
+            "git_blob": "ea21d996c4db906e885486bbcb54a601405b827d",
+            "bytes": 918,
+            "sha256": "b3468705f8098c22dd71d020d51245aed6d661f632e2fb9c06680ebfdbeb52af"
+          },
+          "parameters": [
+            "A",
+            "u",
+            "v",
+            "w",
+            "hA0",
+            "hA8"
+          ],
+          "example": "example (A : Nat) (u v w : Bool)\n    (hA0 : 1 ≤ A) (hA8 : A ≤ 8) :\n    Transition (carryState A u v) (A + 9 * bit v)\n      (carryState (9 - A) v w) ∧\n    emit (carryState A u v) (A + 9 * bit v) (bit w) = 9 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.nine_edge A u v w hA0 hA8\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "head_edge",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.head_edge",
+          "source_start_utf16": 2174,
+          "source_end_utf16": 2703,
+          "full_header": "theorem head_edge (a : Nat) (ha0 : 1 ≤ a) (ha8 : a ≤ 8) :\n    Transition (initial 1) (a + 9) (carryState (9 - a) true false) ∧\n      emit (initial 1) (a + 9) 0 = a",
+          "full_declaration": "theorem head_edge (a : Nat) (ha0 : 1 ≤ a) (ha8 : a ≤ 8) :\n    Transition (initial 1) (a + 9) (carryState (9 - a) true false) ∧\n      emit (initial 1) (a + 9) 0 = a := by\n  have hd : (a + 9) / 10 = 1 := by omega\n  have hm : (a + 9) % 10 = 9 - (9 - a) - 1 := by omega\n  constructor\n  · refine ⟨by omega, ?_, Nat.zero_le 1, ?_, ?_⟩\n    · intro _\n      omega\n    · change (a + 9 + 0) / 10 = 1\n      simpa only [Nat.add_zero] using hd\n    · simp [initial, carryState, nextState, bit, hd, hm]\n  · change (a + 9) % 10 + 1 = a\n    omega\n",
+          "header_identity": {
+            "git_blob": "4239a0f301247082b8bda21e737caa3cae970b0d",
+            "bytes": 170,
+            "sha256": "3b7e2ebb15758774bbe1089de35ff2858e60fce59e9aff0bb41233be090615fd"
+          },
+          "declaration_identity": {
+            "git_blob": "0c1d01e45fdc81a07f500c6a78ca01251bff5d85",
+            "bytes": 544,
+            "sha256": "331d55a32da870c407c6af5f0c44015622024e94bc001314ea20076b7b8753c8"
+          },
+          "parameters": [
+            "a",
+            "ha0",
+            "ha8"
+          ],
+          "example": "example (a : Nat) (ha0 : 1 ≤ a) (ha8 : a ≤ 8) :\n    Transition (initial 1) (a + 9) (carryState (9 - a) true false) ∧\n      emit (initial 1) (a + 9) 0 = a :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.head_edge a ha0 ha8\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "final_edge",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.final_edge",
+          "source_start_utf16": 2784,
+          "source_end_utf16": 3700,
+          "full_header": "theorem final_edge (a h : Nat) (v t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Transition (carryState a v t) (h + 9 * bit t) (terminalState h t) ∧\n      emit (carryState a v t) (h + 9 * bit t) (bit t) = 9 - a + h",
+          "full_declaration": "theorem final_edge (a h : Nat) (v t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Transition (carryState a v t) (h + 9 * bit t) (terminalState h t) ∧\n      emit (carryState a v t) (h + 9 * bit t) (bit t) = 9 - a + h := by\n  have hlo : (h + 9 * bit t + bit v) / 10 = bit t := by\n    cases v <;> cases t <;> simp [bit] <;> omega\n  have hhi : (h + 9 * bit t + bit t) / 10 = bit t := by\n    cases t <;> simp [bit] <;> omega\n  have hdelay : (h + 9 * bit t + bit t) % 10 = h := by\n    cases t <;> simp [bit] <;> omega\n  constructor\n  · refine ⟨?_, ?_, bit_le_one t, ?_, ?_⟩\n    · cases t <;> simp [bit] <;> omega\n    · simp [carryState]\n    · simpa only [carryState, terminalState] using hhi\n    · simp [carryState, terminalState, nextState, hlo, hdelay]\n  · change (h + 9 * bit t + bit v) % 10 +\n        (9 - a - bit v + bit t) = 9 - a + h\n    cases v <;> cases t <;> simp [bit] <;> omega\n",
+          "header_identity": {
+            "git_blob": "29785a093152d8208904ef13ad2f808f5dbfa200",
+            "bytes": 258,
+            "sha256": "a970ffd53d05590ce86d93b61c21547df6f873fec4c0a25c74404b1dae2c4130"
+          },
+          "declaration_identity": {
+            "git_blob": "526ecaf835028906a05c5ca5ce6533458b45b906",
+            "bytes": 936,
+            "sha256": "2aa0758062597db8d5c9d2932716c1a388f7f9ca82f608000b81a76524ff741d"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "v",
+            "t",
+            "ha0",
+            "ha8",
+            "hh0",
+            "hh8"
+          ],
+          "example": "example (a h : Nat) (v t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Transition (carryState a v t) (h + 9 * bit t) (terminalState h t) ∧\n      emit (carryState a v t) (h + 9 * bit t) (bit t) = 9 - a + h :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.final_edge a h v t ha0 ha8 hh0 hh8\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "def",
+          "name": "tail",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail",
+          "source_start_utf16": 3776,
+          "source_end_utf16": 3990,
+          "full_header": "def tail (a h : Nat) (v : Bool) :\n    List (Bool × Bool) → Bool → List Nat",
+          "full_declaration": "def tail (a h : Nat) (v : Bool) :\n    List (Bool × Bool) → Bool → List Nat\n  | [], t => [9 - a + 9 * bit v, h + 9 * bit t]\n  | (r, s) :: rest, t =>\n      (9 - a + 9 * bit v) :: (a + 9 * bit r) :: tail a h s rest t\n",
+          "header_identity": {
+            "git_blob": "e62fff2869740a02d022d56aaeb8b43526f9a81c",
+            "bytes": 80,
+            "sha256": "548a4eef08f04852c48000f0c66d9672c397e95349663f4367913aa474bfc376"
+          },
+          "declaration_identity": {
+            "git_blob": "0c135f9228fea9d4979fd6434df8706038b293aa",
+            "bytes": 219,
+            "sha256": "a6fb81296a074655307db7277d0c6496b062e7dd135c499eaccf62f41dab475b"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "v"
+          ],
+          "example": "example (a h : Nat) (v : Bool) :\n    List (Bool × Bool) → Bool → List Nat :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail a h v\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "def",
+          "name": "sourceWord",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.sourceWord",
+          "source_start_utf16": 3991,
+          "source_end_utf16": 4114,
+          "full_header": "def sourceWord (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) : Word",
+          "full_declaration": "def sourceWord (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) : Word :=\n  ⟨(a + 9) :: tail a h false blocks t, none⟩\n",
+          "header_identity": {
+            "git_blob": "6cd683de96fd203c46da2b21502837503efc3f3a",
+            "bytes": 76,
+            "sha256": "3ec779840ad7df56eea778cf83017778e5ecf8da73740dfb2ec73bacbd98edca"
+          },
+          "declaration_identity": {
+            "git_blob": "f3445ae63c5a945d1acad687ac377d4649be3ebd",
+            "bytes": 128,
+            "sha256": "111375ee2bd49b12da07adcda688316e736612bb9b9b527b690e1cfe94837cd0"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "blocks",
+            "t"
+          ],
+          "example": "example (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) : Word :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.sourceWord a h blocks t\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "tail_length",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_length",
+          "source_start_utf16": 4115,
+          "source_end_utf16": 4428,
+          "full_header": "theorem tail_length (a h : Nat) (v : Bool)\n    (blocks : List (Bool × Bool)) (t : Bool) :\n    (tail a h v blocks t).length = 2 * blocks.length + 2",
+          "full_declaration": "theorem tail_length (a h : Nat) (v : Bool)\n    (blocks : List (Bool × Bool)) (t : Bool) :\n    (tail a h v blocks t).length = 2 * blocks.length + 2 := by\n  induction blocks generalizing v with\n  | nil => rfl\n  | cons p rest ih =>\n      rcases p with ⟨r, s⟩\n      simp only [tail, List.length_cons, ih]\n      omega\n",
+          "header_identity": {
+            "git_blob": "0d6cd385211a12cc37700d204b2ab92853d5a133",
+            "bytes": 148,
+            "sha256": "56fe156a494977374bf9ae8b5075f049a9c79a0cc9bea4634ebb02979fa7e1c6"
+          },
+          "declaration_identity": {
+            "git_blob": "80fdb3c5d21dbb7a221a7f5222d09d923828519a",
+            "bytes": 318,
+            "sha256": "801d2355f2a2a2a15dcc8c77caebee60bcf6d6f7ee466f6024b2e5ee2a9beece"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "v",
+            "blocks",
+            "t"
+          ],
+          "example": "example (a h : Nat) (v : Bool)\n    (blocks : List (Bool × Bool)) (t : Bool) :\n    (tail a h v blocks t).length = 2 * blocks.length + 2 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_length a h v blocks t\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "path_cons_eq",
+          "modifier": "private",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.path_cons_eq",
+          "source_start_utf16": 4429,
+          "source_end_utf16": 4679,
+          "full_header": "private theorem path_cons_eq {s t u : State} {q y : Nat}\n    {xs ys : List Nat}\n    (he : Transition s q t) (hy : emit s q t.high = y)\n    (ht : PairPath t xs ys u) :\n    PairPath s (q :: xs) (y :: ys) u",
+          "full_declaration": "private theorem path_cons_eq {s t u : State} {q y : Nat}\n    {xs ys : List Nat}\n    (he : Transition s q t) (hy : emit s q t.high = y)\n    (ht : PairPath t xs ys u) :\n    PairPath s (q :: xs) (y :: ys) u := by\n  rw [← hy]\n  exact PairPath.cons he ht\n",
+          "header_identity": {
+            "git_blob": "55880dc6447df6e00778db492629204e77f25c93",
+            "bytes": 204,
+            "sha256": "9d78975793a4eef058686ffb4a79c24562f2828ce5895c0da0ad93541bc30b12"
+          },
+          "declaration_identity": {
+            "git_blob": "a7e1f753c72e220c5ad306af10f92fcdb25b4086",
+            "bytes": 252,
+            "sha256": "a0e48071c4c4912f9267d5072e4068081319db959a833157fb3bbd4aa8e7831e"
+          },
+          "parameters": [
+            "s",
+            "t",
+            "u",
+            "q",
+            "y",
+            "xs",
+            "ys",
+            "he",
+            "hy",
+            "ht"
+          ],
+          "example": "example {s t u : State} {q y : Nat}\n    {xs ys : List Nat}\n    (he : Transition s q t) (hy : emit s q t.high = y)\n    (ht : PairPath t xs ys u) :\n    PairPath s (q :: xs) (y :: ys) u :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.path_cons_eq s t u q y xs ys he hy ht\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "tail_path",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_path",
+          "source_start_utf16": 4753,
+          "source_end_utf16": 6014,
+          "full_header": "theorem tail_path (a h : Nat) (u v : Bool)\n    (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (carryState (9 - a) u v)\n      (tail a h v blocks t)\n      (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h])\n      (terminalState h t)",
+          "full_declaration": "theorem tail_path (a h : Nat) (u v : Bool)\n    (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (carryState (9 - a) u v)\n      (tail a h v blocks t)\n      (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h])\n      (terminalState h t) := by\n  have hx0 : 1 ≤ 9 - a := by omega\n  have hx8 : 9 - a ≤ 8 := by omega\n  have hxx : 9 - (9 - a) = a := by omega\n  induction blocks generalizing u v with\n  | nil =>\n      have e0 := nine_edge (9 - a) u v t hx0 hx8\n      rw [hxx] at e0\n      have eh := final_edge a h v t ha0 ha8 hh0 hh8\n      change PairPath (carryState (9 - a) u v)\n        [9 - a + 9 * bit v, h + 9 * bit t]\n        [9, 9 - a + h] (terminalState h t)\n      exact path_cons_eq e0.1 e0.2\n        (path_cons_eq eh.1 eh.2 (PairPath.nil _))\n  | cons p rest ih =>\n      rcases p with ⟨r, s⟩\n      have e0 := nine_edge (9 - a) u v r hx0 hx8\n      rw [hxx] at e0\n      have e1 := nine_edge a v r s ha0 ha8\n      have hp := path_cons_eq e0.1 e0.2\n        (path_cons_eq e1.1 e1.2 (ih r s))\n      have hn : 2 * (rest.length + 1) + 1 =\n          (2 * rest.length + 1) + 1 + 1 := by omega\n      simpa only [tail, List.length_cons, hn, List.replicate_succ,\n        List.cons_append] using hp\n",
+          "header_identity": {
+            "git_blob": "14918175ccd7be648755b6e6963c6001b4272891",
+            "bytes": 319,
+            "sha256": "b77501d165c3b1f731c6ef1772dbbb549359476b81f57bf9a3075b58ec2acfba"
+          },
+          "declaration_identity": {
+            "git_blob": "2b0ebd248ffe05031a25cc953e2a536383c1534c",
+            "bytes": 1278,
+            "sha256": "69d926c006999b2c5c70d2f0ffde52db5d4e333afd5f343083323fd661d575b7"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "u",
+            "v",
+            "blocks",
+            "t",
+            "ha0",
+            "ha8",
+            "hh0",
+            "hh8"
+          ],
+          "example": "example (a h : Nat) (u v : Bool)\n    (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (carryState (9 - a) u v)\n      (tail a h v blocks t)\n      (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h])\n      (terminalState h t) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_path a h u v blocks t ha0 ha8 hh0 hh8\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "source_path",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_path",
+          "source_start_utf16": 6085,
+          "source_end_utf16": 6504,
+          "full_header": "theorem source_path (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (initial 1) (sourceWord a h blocks t).pairs\n      (a :: (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h]))\n      (terminalState h t)",
+          "full_declaration": "theorem source_path (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (initial 1) (sourceWord a h blocks t).pairs\n      (a :: (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h]))\n      (terminalState h t) := by\n  have he := head_edge a ha0 ha8\n  exact path_cons_eq he.1 he.2\n    (tail_path a h true false blocks t ha0 ha8 hh0 hh8)\n",
+          "header_identity": {
+            "git_blob": "39d749bee9e66f3ff5665c5310eb707a044d033f",
+            "bytes": 302,
+            "sha256": "302859f79dc901023ad256f854cae88ffdd2d95ec9eef1662fa81283808ba7fe"
+          },
+          "declaration_identity": {
+            "git_blob": "8c211df079b82b5767666f590d1516d2e2f708c2",
+            "bytes": 428,
+            "sha256": "bb96b7f7c77f1332669fafeeb163388eaabd2ee2e44cf104b2a758021722c855"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "blocks",
+            "t",
+            "ha0",
+            "ha8",
+            "hh0",
+            "hh8"
+          ],
+          "example": "example (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (initial 1) (sourceWord a h blocks t).pairs\n      (a :: (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h]))\n      (terminalState h t) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_path a h blocks t ha0 ha8 hh0 hh8\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "source_ready_step",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step",
+          "source_start_utf16": 6580,
+          "source_end_utf16": 7297,
+          "full_header": "theorem source_ready_step (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Ready (sourceWord a h blocks t) ∧\n      stepWord (sourceWord a h blocks t) =\n        collarWord a (9 - a + h) (2 * h) (2 * blocks.length + 1)",
+          "full_declaration": "theorem source_ready_step (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Ready (sourceWord a h blocks t) ∧\n      stepWord (sourceWord a h blocks t) =\n        collarWord a (9 - a + h) (2 * h) (2 * blocks.length + 1) := by\n  have hp := source_path a h blocks t ha0 ha8 hh0 hh8\n  have ht : Terminal (terminalState h t) none := by\n    simp [Terminal, terminalState]\n  have hs := pairPath_semantics 1 (by decide)\n    ((a + 9) :: tail a h false blocks t)\n    (a :: (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h]))\n    (terminalState h t) none hp ht\n  simpa [sourceWord, collarWord, terminalExtra, terminalCenter, terminalState] using hs\n",
+          "header_identity": {
+            "git_blob": "27098c56a2c81e68f619894105c80c78c1427d55",
+            "bytes": 302,
+            "sha256": "f736f1aa22203a465f8d8f47aa228bc8bd2117cc6210eab33febe85792c3ab45"
+          },
+          "declaration_identity": {
+            "git_blob": "3381b925a098d272009b6bf005fd30cf7f101fdb",
+            "bytes": 728,
+            "sha256": "4faba7af7bbcda698ab7c6630a04bdf77b1f97120b03c7b6aee0d17e44b23a2c"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "blocks",
+            "t",
+            "ha0",
+            "ha8",
+            "hh0",
+            "hh8"
+          ],
+          "example": "example (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Ready (sourceWord a h blocks t) ∧\n      stepWord (sourceWord a h blocks t) =\n        collarWord a (9 - a + h) (2 * h) (2 * blocks.length + 1) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step a h blocks t ha0 ha8 hh0 hh8\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "zero_tail",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_tail",
+          "source_start_utf16": 7378,
+          "source_end_utf16": 7722,
+          "full_header": "theorem zero_tail (a h k : Nat) :\n    tail a h false (List.replicate k (false, false)) false =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [9 - a, h]",
+          "full_declaration": "theorem zero_tail (a h k : Nat) :\n    tail a h false (List.replicate k (false, false)) false =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [9 - a, h] := by\n  induction k with\n  | zero => simp [tail, GrowingCollarFamily.alternating, bit]\n  | succ k ih =>\n      simp [List.replicate_succ, tail, GrowingCollarFamily.alternating, bit, ih]\n",
+          "header_identity": {
+            "git_blob": "f7d53a2e048184a8c079bc06cc157be7757bbcbe",
+            "bytes": 159,
+            "sha256": "47b3b843969774fbeb1d17f218b4d01e93698464ae3e0feb4bf84d6c5020b964"
+          },
+          "declaration_identity": {
+            "git_blob": "95e21044f9ebd1857bf11de709a9b5f23c85eddc",
+            "bytes": 344,
+            "sha256": "d32ec97b52eedd62a494dfc9cd2c1eb168b9ce30dec7f8d34d4fd8d012f656bd"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "k"
+          ],
+          "example": "example (a h k : Nat) :\n    tail a h false (List.replicate k (false, false)) false =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [9 - a, h] :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_tail a h k\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "zero_source",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_source",
+          "source_start_utf16": 7723,
+          "source_end_utf16": 7937,
+          "full_header": "theorem zero_source (a h k : Nat) :\n    sourceWord a h (List.replicate k (false, false)) false =\n      GrowingCollarFamily.sourceWord a h k",
+          "full_declaration": "theorem zero_source (a h k : Nat) :\n    sourceWord a h (List.replicate k (false, false)) false =\n      GrowingCollarFamily.sourceWord a h k := by\n  simp only [sourceWord, GrowingCollarFamily.sourceWord, zero_tail]\n",
+          "header_identity": {
+            "git_blob": "a05b091759884c81d534feee8cbc9424ef9a93fe",
+            "bytes": 140,
+            "sha256": "eb27f496d8a9eb175923cc7db2673ae2b4d901e46fa066a138d3d14211b5e201"
+          },
+          "declaration_identity": {
+            "git_blob": "bb3128a9bb5f545f1972b91079b3bfe22e8da8c5",
+            "bytes": 214,
+            "sha256": "925adac468e91881c06d468d636e6974253379ee216e0c4372ac5a2c2f23dc08"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "k"
+          ],
+          "example": "example (a h k : Nat) :\n    sourceWord a h (List.replicate k (false, false)) false =\n      GrowingCollarFamily.sourceWord a h k :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_source a h k\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "source_same_image",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image",
+          "source_start_utf16": 8017,
+          "source_end_utf16": 8441,
+          "full_header": "theorem source_same_image (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    stepWord (sourceWord a h blocks t) =\n      stepWord (GrowingCollarFamily.sourceWord a h blocks.length)",
+          "full_declaration": "theorem source_same_image (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    stepWord (sourceWord a h blocks t) =\n      stepWord (GrowingCollarFamily.sourceWord a h blocks.length) := by\n  exact (source_ready_step a h blocks t ha0 ha8 hh0 hh8).2.trans\n    (GrowingCollarFamily.source_ready_step a h blocks.length\n      ha0 (by omega) (by omega)).2.symm\n",
+          "header_identity": {
+            "git_blob": "a5056dc6d161d7a509bd6fa25377493b43f23deb",
+            "bytes": 261,
+            "sha256": "b12f66f153c6c5198f179bbcc4ebce11f266b4463c6de01dcaf61d8af9dd8936"
+          },
+          "declaration_identity": {
+            "git_blob": "b290a17322be563c44dfb343179894e32717a231",
+            "bytes": 433,
+            "sha256": "11470aa5e6b1225817de5650461281e31a34d607df3b476dadfb52e4d0b2c869"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "blocks",
+            "t",
+            "ha0",
+            "ha8",
+            "hh0",
+            "hh8"
+          ],
+          "example": "example (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    stepWord (sourceWord a h blocks t) =\n      stepWord (GrowingCollarFamily.sourceWord a h blocks.length) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image a h blocks t ha0 ha8 hh0 hh8\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "source_width",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_width",
+          "source_start_utf16": 8442,
+          "source_end_utf16": 8759,
+          "full_header": "theorem source_width (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :\n    width (sourceWord a h blocks t) = 4 * blocks.length + 6",
+          "full_declaration": "theorem source_width (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :\n    width (sourceWord a h blocks t) = 4 * blocks.length + 6 := by\n  simp only [width, fullCoefficients, sourceWord, Option.toList_none,\n    List.length_append, List.length_reverse, List.length_cons,\n    List.length_nil, tail_length]\n  omega\n",
+          "header_identity": {
+            "git_blob": "4a6d9cb6fd8124b5e22fd28da465e41b81b04ceb",
+            "bytes": 137,
+            "sha256": "186bb0d1e635ab83bebff3f7de051529ab8b299805abf867b227e71ad382a365"
+          },
+          "declaration_identity": {
+            "git_blob": "7db09ced0457c5bb60d13d302a5e67b896e37d4d",
+            "bytes": 318,
+            "sha256": "0a0c5c442d78da5973ff4691837658036656f1473d1cbacc3ca7d7fbbf869e78"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "blocks",
+            "t"
+          ],
+          "example": "example (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :\n    width (sourceWord a h blocks t) = 4 * blocks.length + 6 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_width a h blocks t\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "source_head",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_head",
+          "source_start_utf16": 8760,
+          "source_end_utf16": 8895,
+          "full_header": "theorem source_head (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :\n    columns (sourceWord a h blocks t) 0 = a + 9",
+          "full_declaration": "theorem source_head (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :\n    columns (sourceWord a h blocks t) 0 = a + 9 := by\n  rfl\n",
+          "header_identity": {
+            "git_blob": "084c4d1d2946845171d922ab024791dea9e29a0c",
+            "bytes": 124,
+            "sha256": "52a4f846518c2f5ef8475f4b432f8dfc7cc6c0257b091c9fe418a4178a8f76dd"
+          },
+          "declaration_identity": {
+            "git_blob": "5345a31152ad5be22a35df10921e3145826a7b63",
+            "bytes": 136,
+            "sha256": "fc94bffaa2463dfa3e76b9ce5ac918824bac336130cd84b3c28f4535cb58fb11"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "blocks",
+            "t"
+          ],
+          "example": "example (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :\n    columns (sourceWord a h blocks t) 0 = a + 9 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_head a h blocks t\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+          "kind": "theorem",
+          "name": "source_not_bad",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad",
+          "source_start_utf16": 8969,
+          "source_end_utf16": 9437,
+          "full_header": "theorem source_not_bad (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha3 : 3 ≤ a) : ¬ FiniteBad (sourceWord a h blocks t)",
+          "full_declaration": "theorem source_not_bad (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha3 : 3 ≤ a) : ¬ FiniteBad (sourceWord a h blocks t) := by\n  intro hb\n  rcases hb with hb | hb\n  · have hwidth : 0 < width (sourceWord a h blocks t) := by\n      rw [source_width]\n      omega\n    have hhead := hb ⟨0, hwidth⟩\n    change columns (sourceWord a h blocks t) 0 ≤ 9 at hhead\n    rw [source_head] at hhead\n    omega\n  · have hhead := hb.1\n    rw [source_head] at hhead\n    omega\n",
+          "header_identity": {
+            "git_blob": "c377fc56f4f01dcc43478626bc88406cb68402c2",
+            "bytes": 138,
+            "sha256": "920c2e6975e7151485c060b5b21726c23f84d45aead19d39da85566e7ad6fb8a"
+          },
+          "declaration_identity": {
+            "git_blob": "933801f99ff458e1a9405955da68eeeedf2728b7",
+            "bytes": 480,
+            "sha256": "f8725deb3e4cfa34fb61712925fd95710d636c1551b910795920ededeffa50c8"
+          },
+          "parameters": [
+            "a",
+            "h",
+            "blocks",
+            "t",
+            "ha3"
+          ],
+          "example": "example (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha3 : 3 ≤ a) : ¬ FiniteBad (sourceWord a h blocks t) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad a h blocks t ha3\n",
+          "source": {
+            "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+            "bytes": 10005,
+            "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+          }
+        }
+      ],
+      "audits": [
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.nine_edge",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.head_edge",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.final_edge",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_length",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_path",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_path",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_tail",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_source",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_width",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_head",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad"
+      ],
+      "public_type_audit": {
+        "source": {
+          "git_blob": "940d67b5667e8409bad2b1f3918f929832c6f45d",
+          "bytes": 6086,
+          "sha256": "70e75412966a4d0d84086c80faa612ea3a4f5b237ee1ba95cfc468cada042602"
+        },
+        "source_text": "import P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts\n\nnoncomputable section\nnamespace P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.ImportedTypes\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.CollaredNine\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (b : Bool) : Nat :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit b\n\nexample (b : Bool) : bit b ≤ 1 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one b\n\nexample (A : Nat) (u v : Bool) : State :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.carryState A u v\n\nexample (h : Nat) (t : Bool) : State :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.terminalState h t\n\nexample (A : Nat) (u v w : Bool)\n    (hA0 : 1 ≤ A) (hA8 : A ≤ 8) :\n    Transition (carryState A u v) (A + 9 * bit v)\n      (carryState (9 - A) v w) ∧\n    emit (carryState A u v) (A + 9 * bit v) (bit w) = 9 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.nine_edge A u v w hA0 hA8\n\nexample (a : Nat) (ha0 : 1 ≤ a) (ha8 : a ≤ 8) :\n    Transition (initial 1) (a + 9) (carryState (9 - a) true false) ∧\n      emit (initial 1) (a + 9) 0 = a :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.head_edge a ha0 ha8\n\nexample (a h : Nat) (v t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Transition (carryState a v t) (h + 9 * bit t) (terminalState h t) ∧\n      emit (carryState a v t) (h + 9 * bit t) (bit t) = 9 - a + h :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.final_edge a h v t ha0 ha8 hh0 hh8\n\nexample (a h : Nat) (v : Bool) :\n    List (Bool × Bool) → Bool → List Nat :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail a h v\n\nexample (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) : Word :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.sourceWord a h blocks t\n\nexample (a h : Nat) (v : Bool)\n    (blocks : List (Bool × Bool)) (t : Bool) :\n    (tail a h v blocks t).length = 2 * blocks.length + 2 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_length a h v blocks t\n\nexample (a h : Nat) (u v : Bool)\n    (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (carryState (9 - a) u v)\n      (tail a h v blocks t)\n      (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h])\n      (terminalState h t) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_path a h u v blocks t ha0 ha8 hh0 hh8\n\nexample (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (initial 1) (sourceWord a h blocks t).pairs\n      (a :: (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h]))\n      (terminalState h t) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_path a h blocks t ha0 ha8 hh0 hh8\n\nexample (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Ready (sourceWord a h blocks t) ∧\n      stepWord (sourceWord a h blocks t) =\n        collarWord a (9 - a + h) (2 * h) (2 * blocks.length + 1) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step a h blocks t ha0 ha8 hh0 hh8\n\nexample (a h k : Nat) :\n    tail a h false (List.replicate k (false, false)) false =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [9 - a, h] :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_tail a h k\n\nexample (a h k : Nat) :\n    sourceWord a h (List.replicate k (false, false)) false =\n      GrowingCollarFamily.sourceWord a h k :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_source a h k\n\nexample (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    stepWord (sourceWord a h blocks t) =\n      stepWord (GrowingCollarFamily.sourceWord a h blocks.length) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image a h blocks t ha0 ha8 hh0 hh8\n\nexample (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :\n    width (sourceWord a h blocks t) = 4 * blocks.length + 6 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_width a h blocks t\n\nexample (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :\n    columns (sourceWord a h blocks t) 0 = a + 9 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_head a h blocks t\n\nexample (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha3 : 3 ≤ a) : ¬ FiniteBad (sourceWord a h blocks t) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad a h blocks t ha3\n\nend P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.ImportedTypes\n\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.nine_edge\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.head_edge\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.final_edge\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_length\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_path\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_path\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_tail\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_source\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_width\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_head\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad\n\nend\n",
+        "public_type_count": 19,
+        "ordered_audits": [
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.nine_edge",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.head_edge",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.final_edge",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_length",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail_path",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_path",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_tail",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.zero_source",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_width",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_head",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad"
+        ]
+      }
+    },
+    {
+      "key": "saturation",
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation",
+      "source": {
+        "git_blob": "0008d25974811dfc78e08574366fc2ad13178e1d",
+        "bytes": 4066,
+        "sha256": "beb62726a6f7573539fcb631c6770b2e266a60051c6023cfebfa85b7178c7c2b"
+      },
+      "source_text": "import P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts\nimport P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant\n\n/-!\nAcceptance of arbitrary binary lifts inside the SAME safe first-image\nsaturated DFA. No backward acceptance in the original supplier M is used.\nThis file changes neither the original transition nor the invariant machine.\n-/\nnamespace P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts\nopen P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Every independent carry choice is accepted by the SAME saturated C. -/\ntheorem saturated_accepts_lift {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hcanonical :\n      C.accepts (GrowingCollarFamily.sourceWord a h blocks.length)) :\n    C.accepts (sourceWord a h blocks t) := by\n  exact hsat (GrowingCollarFamily.sourceWord a h blocks.length)\n    (sourceWord a h blocks t) hcanonical\n    (source_ready_step a h blocks t (by omega) ha8 hh0 hh8).1\n    (source_not_bad a h blocks t ha3)\n    (source_same_image a h blocks t (by omega) ha8 hh0 hh8)\n\n/-- Fixing one accepted canonical stock keeps every binary lift in one C. -/\ntheorem saturated_lift_family {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (a h k : Nat)\n    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hcanonical : C.accepts (GrowingCollarFamily.sourceWord a h k)) :\n    ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →\n      Ready (sourceWord a h blocks t) ∧\n      ¬ FiniteBad (sourceWord a h blocks t) ∧\n      C.accepts (sourceWord a h blocks t) ∧\n      stepWord (sourceWord a h blocks t) =\n        stepWord (GrowingCollarFamily.sourceWord a h k) := by\n  intro blocks t hlen\n  have hc : C.accepts (GrowingCollarFamily.sourceWord a h blocks.length) := by\n    simpa only [hlen] using hcanonical\n  refine ⟨(source_ready_step a h blocks t (by omega) ha8 hh0 hh8).1,\n    source_not_bad a h blocks t ha3,\n    saturated_accepts_lift C hsat a h blocks t ha3 ha8 hh0 hh8 hc, ?_⟩\n  simpa only [hlen] using\n    source_same_image a h blocks t (by omega) ha8 hh0 hh8\n\n/-- Root's exact safe-preimage construction chooses C once, before every\ncanonical stock and every independent binary choice. -/\ntheorem original_binary_lift_invariant {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q,\n      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧\n      SafeImageSaturated C ∧\n      (∀ u : Word, C.accepts u ↔\n        Ready u ∧ ¬ FiniteBad u ∧ M.accepts (stepWord u)) ∧\n      (∀ u : Word, Ready u → M.accepts u → C.accepts u) ∧\n      (∀ (a h k : Nat), 3 ≤ a → a ≤ 8 → 1 ≤ h → h ≤ 8 →\n        C.accepts (GrowingCollarFamily.sourceWord a h k) →\n        ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →\n          Ready (sourceWord a h blocks t) ∧\n          ¬ FiniteBad (sourceWord a h blocks t) ∧\n          C.accepts (sourceWord a h blocks t) ∧\n          stepWord (sourceWord a h blocks t) =\n            stepWord (GrowingCollarFamily.sourceWord a h k)) := by\n  obtain ⟨Q, C, hcC, hsC, hseedC, hsat, hC, hcontains, _⟩ :=\n    original_self_saturated_invariant M hc hs hseed\n  refine ⟨Q, C, hcC, hsC, hseedC, hsat, hC, hcontains, ?_⟩\n  intro a h k ha3 ha8 hh0 hh8 hcanonical\n  exact saturated_lift_family C hsat a h k ha3 ha8 hh0 hh8 hcanonical\n\n#print axioms saturated_accepts_lift\n#print axioms saturated_lift_family\n#print axioms original_binary_lift_invariant\n\nend P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation\n",
+      "status": "SOURCE_ONLY_UNCOMPILED",
+      "imports": [
+        "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+        "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant"
+      ],
+      "declarations": [
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation",
+          "kind": "theorem",
+          "name": "saturated_accepts_lift",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift",
+          "source_start_utf16": 881,
+          "source_end_utf16": 1484,
+          "full_header": "theorem saturated_accepts_lift {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hcanonical :\n      C.accepts (GrowingCollarFamily.sourceWord a h blocks.length)) :\n    C.accepts (sourceWord a h blocks t)",
+          "full_declaration": "theorem saturated_accepts_lift {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hcanonical :\n      C.accepts (GrowingCollarFamily.sourceWord a h blocks.length)) :\n    C.accepts (sourceWord a h blocks t) := by\n  exact hsat (GrowingCollarFamily.sourceWord a h blocks.length)\n    (sourceWord a h blocks t) hcanonical\n    (source_ready_step a h blocks t (by omega) ha8 hh0 hh8).1\n    (source_not_bad a h blocks t ha3)\n    (source_same_image a h blocks t (by omega) ha8 hh0 hh8)\n",
+          "header_identity": {
+            "git_blob": "7f83ac81f215d3dd5485a06930f46b9e0c73f638",
+            "bytes": 341,
+            "sha256": "3cd3ff61f98e02902889e92c60464a2ec0a4bfe08b31f3c97f9104e69a81022c"
+          },
+          "declaration_identity": {
+            "git_blob": "e94132879a1dff0ac897c980c206fb1fcaf592da",
+            "bytes": 612,
+            "sha256": "1e4bae2d88b89d338c6921d40a36e7ec43625b6fc085ed35ed687bc14b948fa1"
+          },
+          "parameters": [
+            "N",
+            "C",
+            "hsat",
+            "a",
+            "h",
+            "blocks",
+            "t",
+            "ha3",
+            "ha8",
+            "hh0",
+            "hh8",
+            "hcanonical"
+          ],
+          "example": "example {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hcanonical :\n      C.accepts (GrowingCollarFamily.sourceWord a h blocks.length)) :\n    C.accepts (sourceWord a h blocks t) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift N C hsat a h blocks t ha3 ha8 hh0 hh8 hcanonical\n",
+          "source": {
+            "git_blob": "0008d25974811dfc78e08574366fc2ad13178e1d",
+            "bytes": 4066,
+            "sha256": "beb62726a6f7573539fcb631c6770b2e266a60051c6023cfebfa85b7178c7c2b"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation",
+          "kind": "theorem",
+          "name": "saturated_lift_family",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_lift_family",
+          "source_start_utf16": 1562,
+          "source_end_utf16": 2500,
+          "full_header": "theorem saturated_lift_family {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (a h k : Nat)\n    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hcanonical : C.accepts (GrowingCollarFamily.sourceWord a h k)) :\n    ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →\n      Ready (sourceWord a h blocks t) ∧\n      ¬ FiniteBad (sourceWord a h blocks t) ∧\n      C.accepts (sourceWord a h blocks t) ∧\n      stepWord (sourceWord a h blocks t) =\n        stepWord (GrowingCollarFamily.sourceWord a h k)",
+          "full_declaration": "theorem saturated_lift_family {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (a h k : Nat)\n    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hcanonical : C.accepts (GrowingCollarFamily.sourceWord a h k)) :\n    ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →\n      Ready (sourceWord a h blocks t) ∧\n      ¬ FiniteBad (sourceWord a h blocks t) ∧\n      C.accepts (sourceWord a h blocks t) ∧\n      stepWord (sourceWord a h blocks t) =\n        stepWord (GrowingCollarFamily.sourceWord a h k) := by\n  intro blocks t hlen\n  have hc : C.accepts (GrowingCollarFamily.sourceWord a h blocks.length) := by\n    simpa only [hlen] using hcanonical\n  refine ⟨(source_ready_step a h blocks t (by omega) ha8 hh0 hh8).1,\n    source_not_bad a h blocks t ha3,\n    saturated_accepts_lift C hsat a h blocks t ha3 ha8 hh0 hh8 hc, ?_⟩\n  simpa only [hlen] using\n    source_same_image a h blocks t (by omega) ha8 hh0 hh8\n",
+          "header_identity": {
+            "git_blob": "a84490728b2c831ef6ddfa3a9aea287abf0aafc6",
+            "bytes": 551,
+            "sha256": "53f99ce0ddda0a2aeb0879b167a64e8d117bbc16070a2e3cc48cdfc377e12aa3"
+          },
+          "declaration_identity": {
+            "git_blob": "c24dcdbcc9fe93688c91e5285f9a9c2eaf587492",
+            "bytes": 962,
+            "sha256": "2dd8724a9602de1e9d18b0ab8d3b9e2ee819bb2068ecac7bed10457e24a3af92"
+          },
+          "parameters": [
+            "N",
+            "C",
+            "hsat",
+            "a",
+            "h",
+            "k",
+            "ha3",
+            "ha8",
+            "hh0",
+            "hh8",
+            "hcanonical"
+          ],
+          "example": "example {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (a h k : Nat)\n    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hcanonical : C.accepts (GrowingCollarFamily.sourceWord a h k)) :\n    ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →\n      Ready (sourceWord a h blocks t) ∧\n      ¬ FiniteBad (sourceWord a h blocks t) ∧\n      C.accepts (sourceWord a h blocks t) ∧\n      stepWord (sourceWord a h blocks t) =\n        stepWord (GrowingCollarFamily.sourceWord a h k) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_lift_family N C hsat a h k ha3 ha8 hh0 hh8 hcanonical\n",
+          "source": {
+            "git_blob": "0008d25974811dfc78e08574366fc2ad13178e1d",
+            "bytes": 4066,
+            "sha256": "beb62726a6f7573539fcb631c6770b2e266a60051c6023cfebfa85b7178c7c2b"
+          }
+        },
+        {
+          "module": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation",
+          "kind": "theorem",
+          "name": "original_binary_lift_invariant",
+          "modifier": "public",
+          "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.original_binary_lift_invariant",
+          "source_start_utf16": 2630,
+          "source_end_utf16": 3771,
+          "full_header": "theorem original_binary_lift_invariant {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q,\n      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧\n      SafeImageSaturated C ∧\n      (∀ u : Word, C.accepts u ↔\n        Ready u ∧ ¬ FiniteBad u ∧ M.accepts (stepWord u)) ∧\n      (∀ u : Word, Ready u → M.accepts u → C.accepts u) ∧\n      (∀ (a h k : Nat), 3 ≤ a → a ≤ 8 → 1 ≤ h → h ≤ 8 →\n        C.accepts (GrowingCollarFamily.sourceWord a h k) →\n        ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →\n          Ready (sourceWord a h blocks t) ∧\n          ¬ FiniteBad (sourceWord a h blocks t) ∧\n          C.accepts (sourceWord a h blocks t) ∧\n          stepWord (sourceWord a h blocks t) =\n            stepWord (GrowingCollarFamily.sourceWord a h k))",
+          "full_declaration": "theorem original_binary_lift_invariant {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q,\n      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧\n      SafeImageSaturated C ∧\n      (∀ u : Word, C.accepts u ↔\n        Ready u ∧ ¬ FiniteBad u ∧ M.accepts (stepWord u)) ∧\n      (∀ u : Word, Ready u → M.accepts u → C.accepts u) ∧\n      (∀ (a h k : Nat), 3 ≤ a → a ≤ 8 → 1 ≤ h → h ≤ 8 →\n        C.accepts (GrowingCollarFamily.sourceWord a h k) →\n        ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →\n          Ready (sourceWord a h blocks t) ∧\n          ¬ FiniteBad (sourceWord a h blocks t) ∧\n          C.accepts (sourceWord a h blocks t) ∧\n          stepWord (sourceWord a h blocks t) =\n            stepWord (GrowingCollarFamily.sourceWord a h k)) := by\n  obtain ⟨Q, C, hcC, hsC, hseedC, hsat, hC, hcontains, _⟩ :=\n    original_self_saturated_invariant M hc hs hseed\n  refine ⟨Q, C, hcC, hsC, hseedC, hsat, hC, hcontains, ?_⟩\n  intro a h k ha3 ha8 hh0 hh8 hcanonical\n  exact saturated_lift_family C hsat a h k ha3 ha8 hh0 hh8 hcanonical\n",
+          "header_identity": {
+            "git_blob": "44ebb14169567880e4857dce26f89e8b89f107f5",
+            "bytes": 923,
+            "sha256": "39f7dfacb82aa02cdadb036c76baec9ff59e2d4dc7971a79ec547452d3cf9fc5"
+          },
+          "declaration_identity": {
+            "git_blob": "b90f7eb6319a8ef5e6e11957f3055655018cb49a",
+            "bytes": 1220,
+            "sha256": "946e89a60300e0c18dbcc8ee4523163b049815f55b59166d611febf7fb9edf57"
+          },
+          "parameters": [
+            "N",
+            "M",
+            "hc",
+            "hs",
+            "hseed"
+          ],
+          "example": "example {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q,\n      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧\n      SafeImageSaturated C ∧\n      (∀ u : Word, C.accepts u ↔\n        Ready u ∧ ¬ FiniteBad u ∧ M.accepts (stepWord u)) ∧\n      (∀ u : Word, Ready u → M.accepts u → C.accepts u) ∧\n      (∀ (a h k : Nat), 3 ≤ a → a ≤ 8 → 1 ≤ h → h ≤ 8 →\n        C.accepts (GrowingCollarFamily.sourceWord a h k) →\n        ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →\n          Ready (sourceWord a h blocks t) ∧\n          ¬ FiniteBad (sourceWord a h blocks t) ∧\n          C.accepts (sourceWord a h blocks t) ∧\n          stepWord (sourceWord a h blocks t) =\n            stepWord (GrowingCollarFamily.sourceWord a h k)) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.original_binary_lift_invariant N M hc hs hseed\n",
+          "source": {
+            "git_blob": "0008d25974811dfc78e08574366fc2ad13178e1d",
+            "bytes": 4066,
+            "sha256": "beb62726a6f7573539fcb631c6770b2e266a60051c6023cfebfa85b7178c7c2b"
+          }
+        }
+      ],
+      "audits": [
+        "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_lift_family",
+        "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.original_binary_lift_invariant"
+      ],
+      "public_type_audit": {
+        "source": {
+          "git_blob": "2f2117e9fdbb1bc068bcf169214ae335b0cdcd26",
+          "bytes": 2987,
+          "sha256": "f9f219da4662199bc666e2aefc7327149258560a3fba4ea1eb143717ec6e4001"
+        },
+        "source_text": "import P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation\n\nnoncomputable section\nnamespace P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.ImportedTypes\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts\nopen P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)\n    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hcanonical :\n      C.accepts (GrowingCollarFamily.sourceWord a h blocks.length)) :\n    C.accepts (sourceWord a h blocks t) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift N C hsat a h blocks t ha3 ha8 hh0 hh8 hcanonical\n\nexample {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C)\n    (a h k : Nat)\n    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hcanonical : C.accepts (GrowingCollarFamily.sourceWord a h k)) :\n    ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →\n      Ready (sourceWord a h blocks t) ∧\n      ¬ FiniteBad (sourceWord a h blocks t) ∧\n      C.accepts (sourceWord a h blocks t) ∧\n      stepWord (sourceWord a h blocks t) =\n        stepWord (GrowingCollarFamily.sourceWord a h k) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_lift_family N C hsat a h k ha3 ha8 hh0 hh8 hcanonical\n\nexample {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :\n    ∃ Q : Nat, ∃ C : DFA Q,\n      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧\n      SafeImageSaturated C ∧\n      (∀ u : Word, C.accepts u ↔\n        Ready u ∧ ¬ FiniteBad u ∧ M.accepts (stepWord u)) ∧\n      (∀ u : Word, Ready u → M.accepts u → C.accepts u) ∧\n      (∀ (a h k : Nat), 3 ≤ a → a ≤ 8 → 1 ≤ h → h ≤ 8 →\n        C.accepts (GrowingCollarFamily.sourceWord a h k) →\n        ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →\n          Ready (sourceWord a h blocks t) ∧\n          ¬ FiniteBad (sourceWord a h blocks t) ∧\n          C.accepts (sourceWord a h blocks t) ∧\n          stepWord (sourceWord a h blocks t) =\n            stepWord (GrowingCollarFamily.sourceWord a h k)) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.original_binary_lift_invariant N M hc hs hseed\n\nend P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.ImportedTypes\n\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_lift_family\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.original_binary_lift_invariant\n\nend\n",
+        "public_type_count": 3,
+        "ordered_audits": [
+          "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_lift_family",
+          "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.original_binary_lift_invariant"
+        ]
+      }
+    }
+  ]
+}

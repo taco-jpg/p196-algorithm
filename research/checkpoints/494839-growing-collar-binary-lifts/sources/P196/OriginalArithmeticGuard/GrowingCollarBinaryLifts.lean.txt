@@ -1,0 +1,250 @@
+import P196.OriginalArithmeticGuard.GrowingCollarFamily
+
+/-!
+Arbitrary binary lifts of one original growing collared-nine image.
+The path uses the unchanged original Transition and Terminal predicates.
+Every Bool choice is retained, including the terminal choice and zero blocks.
+Source-only: no native compilation or orbit-arrival assertion is made here.
+-/
+namespace P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalArithmeticGuard.CollaredNine
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def bit (b : Bool) : Nat := if b then 1 else 0
+
+theorem bit_le_one (b : Bool) : bit b ≤ 1 := by
+  cases b <;> decide
+
+/-- Both incoming carries and the delayed high digit are literal. -/
+def carryState (A : Nat) (u v : Bool) : State :=
+  ⟨1, bit u, bit v, Int.ofNat (9 - A - bit u + bit v), true⟩
+
+def terminalState (h : Nat) (t : Bool) : State :=
+  ⟨1, bit t, bit t, Int.ofNat h, true⟩
+
+/-- The outgoing reflected carry is an arbitrary independent Bool. -/
+theorem nine_edge (A : Nat) (u v w : Bool)
+    (hA0 : 1 ≤ A) (hA8 : A ≤ 8) :
+    Transition (carryState A u v) (A + 9 * bit v)
+      (carryState (9 - A) v w) ∧
+    emit (carryState A u v) (A + 9 * bit v) (bit w) = 9 := by
+  have hlo : (A + 9 * bit v + bit u) / 10 = bit v := by
+    cases u <;> cases v <;> simp [bit] <;> omega
+  have hhi : (A + 9 * bit v + bit w) / 10 = bit v := by
+    cases v <;> cases w <;> simp [bit] <;> omega
+  have hdelay : (A + 9 * bit v + bit w) % 10 =
+      9 - (9 - A) - bit v + bit w := by
+    cases v <;> cases w <;> simp [bit] <;> omega
+  constructor
+  · refine ⟨?_, ?_, bit_le_one w, ?_, ?_⟩
+    · cases v <;> simp [bit] <;> omega
+    · simp [carryState]
+    · simpa only [carryState] using hhi
+    · simp [carryState, nextState, hlo, hdelay]
+  · change (A + 9 * bit v + bit u) % 10 +
+        (9 - A - bit u + bit v) = 9
+    cases u <;> cases v <;> simp [bit] <;> omega
+
+/-- The head fixes only the initial two carry choices. -/
+theorem head_edge (a : Nat) (ha0 : 1 ≤ a) (ha8 : a ≤ 8) :
+    Transition (initial 1) (a + 9) (carryState (9 - a) true false) ∧
+      emit (initial 1) (a + 9) 0 = a := by
+  have hd : (a + 9) / 10 = 1 := by omega
+  have hm : (a + 9) % 10 = 9 - (9 - a) - 1 := by omega
+  constructor
+  · refine ⟨by omega, ?_, Nat.zero_le 1, ?_, ?_⟩
+    · intro _
+      omega
+    · change (a + 9 + 0) / 10 = 1
+      simpa only [Nat.add_zero] using hd
+    · simp [initial, carryState, nextState, bit, hd, hm]
+  · change (a + 9) % 10 + 1 = a
+    omega
+
+/-- The last input coefficient closes both carry directions at the SAME bit. -/
+theorem final_edge (a h : Nat) (v t : Bool)
+    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)
+    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :
+    Transition (carryState a v t) (h + 9 * bit t) (terminalState h t) ∧
+      emit (carryState a v t) (h + 9 * bit t) (bit t) = 9 - a + h := by
+  have hlo : (h + 9 * bit t + bit v) / 10 = bit t := by
+    cases v <;> cases t <;> simp [bit] <;> omega
+  have hhi : (h + 9 * bit t + bit t) / 10 = bit t := by
+    cases t <;> simp [bit] <;> omega
+  have hdelay : (h + 9 * bit t + bit t) % 10 = h := by
+    cases t <;> simp [bit] <;> omega
+  constructor
+  · refine ⟨?_, ?_, bit_le_one t, ?_, ?_⟩
+    · cases t <;> simp [bit] <;> omega
+    · simp [carryState]
+    · simpa only [carryState, terminalState] using hhi
+    · simp [carryState, terminalState, nextState, hlo, hdelay]
+  · change (h + 9 * bit t + bit v) % 10 +
+        (9 - a - bit v + bit t) = 9 - a + h
+    cases v <;> cases t <;> simp [bit] <;> omega
+
+/-- Every pair of stored choices is used at its own physical carry cut. -/
+def tail (a h : Nat) (v : Bool) :
+    List (Bool × Bool) → Bool → List Nat
+  | [], t => [9 - a + 9 * bit v, h + 9 * bit t]
+  | (r, s) :: rest, t =>
+      (9 - a + 9 * bit v) :: (a + 9 * bit r) :: tail a h s rest t
+
+def sourceWord (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) : Word :=
+  ⟨(a + 9) :: tail a h false blocks t, none⟩
+
+theorem tail_length (a h : Nat) (v : Bool)
+    (blocks : List (Bool × Bool)) (t : Bool) :
+    (tail a h v blocks t).length = 2 * blocks.length + 2 := by
+  induction blocks generalizing v with
+  | nil => rfl
+  | cons p rest ih =>
+      rcases p with ⟨r, s⟩
+      simp only [tail, List.length_cons, ih]
+      omega
+
+private theorem path_cons_eq {s t u : State} {q y : Nat}
+    {xs ys : List Nat}
+    (he : Transition s q t) (hy : emit s q t.high = y)
+    (ht : PairPath t xs ys u) :
+    PairPath s (q :: xs) (y :: ys) u := by
+  rw [← hy]
+  exact PairPath.cons he ht
+
+/-- The induction retains both incoming cuts; no carry is reselected. -/
+theorem tail_path (a h : Nat) (u v : Bool)
+    (blocks : List (Bool × Bool)) (t : Bool)
+    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)
+    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :
+    PairPath (carryState (9 - a) u v)
+      (tail a h v blocks t)
+      (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h])
+      (terminalState h t) := by
+  have hx0 : 1 ≤ 9 - a := by omega
+  have hx8 : 9 - a ≤ 8 := by omega
+  have hxx : 9 - (9 - a) = a := by omega
+  induction blocks generalizing u v with
+  | nil =>
+      have e0 := nine_edge (9 - a) u v t hx0 hx8
+      rw [hxx] at e0
+      have eh := final_edge a h v t ha0 ha8 hh0 hh8
+      change PairPath (carryState (9 - a) u v)
+        [9 - a + 9 * bit v, h + 9 * bit t]
+        [9, 9 - a + h] (terminalState h t)
+      exact path_cons_eq e0.1 e0.2
+        (path_cons_eq eh.1 eh.2 (PairPath.nil _))
+  | cons p rest ih =>
+      rcases p with ⟨r, s⟩
+      have e0 := nine_edge (9 - a) u v r hx0 hx8
+      rw [hxx] at e0
+      have e1 := nine_edge a v r s ha0 ha8
+      have hp := path_cons_eq e0.1 e0.2
+        (path_cons_eq e1.1 e1.2 (ih r s))
+      have hn : 2 * (rest.length + 1) + 1 =
+          (2 * rest.length + 1) + 1 + 1 := by omega
+      simpa only [tail, List.length_cons, hn, List.replicate_succ,
+        List.cons_append] using hp
+
+/-- One complete original path for every finite binary block list. -/
+theorem source_path (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)
+    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)
+    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :
+    PairPath (initial 1) (sourceWord a h blocks t).pairs
+      (a :: (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h]))
+      (terminalState h t) := by
+  have he := head_edge a ha0 ha8
+  exact path_cons_eq he.1 he.2
+    (tail_path a h true false blocks t ha0 ha8 hh0 hh8)
+
+/-- The output is the literal original stepWord, at every stock length. -/
+theorem source_ready_step (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)
+    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)
+    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :
+    Ready (sourceWord a h blocks t) ∧
+      stepWord (sourceWord a h blocks t) =
+        collarWord a (9 - a + h) (2 * h) (2 * blocks.length + 1) := by
+  have hp := source_path a h blocks t ha0 ha8 hh0 hh8
+  have ht : Terminal (terminalState h t) none := by
+    simp [Terminal, terminalState]
+  have hs := pairPath_semantics 1 (by decide)
+    ((a + 9) :: tail a h false blocks t)
+    (a :: (List.replicate (2 * blocks.length + 1) 9 ++ [9 - a + h]))
+    (terminalState h t) none hp ht
+  simpa [sourceWord, collarWord, terminalExtra, terminalCenter, terminalState] using hs
+
+/-- The canonical alternating source is the all-false member of this family. -/
+theorem zero_tail (a h k : Nat) :
+    tail a h false (List.replicate k (false, false)) false =
+      GrowingCollarFamily.alternating (9 - a) a k ++ [9 - a, h] := by
+  induction k with
+  | zero => simp [tail, GrowingCollarFamily.alternating, bit]
+  | succ k ih =>
+      simp [List.replicate_succ, tail, GrowingCollarFamily.alternating, bit, ih]
+
+theorem zero_source (a h k : Nat) :
+    sourceWord a h (List.replicate k (false, false)) false =
+      GrowingCollarFamily.sourceWord a h k := by
+  simp only [sourceWord, GrowingCollarFamily.sourceWord, zero_tail]
+
+/-- Every choice has the SAME first image as the accepted canonical family. -/
+theorem source_same_image (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)
+    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)
+    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :
+    stepWord (sourceWord a h blocks t) =
+      stepWord (GrowingCollarFamily.sourceWord a h blocks.length) := by
+  exact (source_ready_step a h blocks t ha0 ha8 hh0 hh8).2.trans
+    (GrowingCollarFamily.source_ready_step a h blocks.length
+      ha0 (by omega) (by omega)).2.symm
+
+theorem source_width (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :
+    width (sourceWord a h blocks t) = 4 * blocks.length + 6 := by
+  simp only [width, fullCoefficients, sourceWord, Option.toList_none,
+    List.length_append, List.length_reverse, List.length_cons,
+    List.length_nil, tail_length]
+  omega
+
+theorem source_head (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool) :
+    columns (sourceWord a h blocks t) 0 = a + 9 := by
+  rfl
+
+/-- Head at least twelve excludes both original current Bad patterns. -/
+theorem source_not_bad (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)
+    (ha3 : 3 ≤ a) : ¬ FiniteBad (sourceWord a h blocks t) := by
+  intro hb
+  rcases hb with hb | hb
+  · have hwidth : 0 < width (sourceWord a h blocks t) := by
+      rw [source_width]
+      omega
+    have hhead := hb ⟨0, hwidth⟩
+    change columns (sourceWord a h blocks t) 0 ≤ 9 at hhead
+    rw [source_head] at hhead
+    omega
+  · have hhead := hb.1
+    rw [source_head] at hhead
+    omega
+
+#print axioms bit_le_one
+#print axioms nine_edge
+#print axioms head_edge
+#print axioms final_edge
+#print axioms tail_length
+#print axioms tail_path
+#print axioms source_path
+#print axioms source_ready_step
+#print axioms zero_tail
+#print axioms zero_source
+#print axioms source_same_image
+#print axioms source_width
+#print axioms source_head
+#print axioms source_not_bad
+
+end P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts
