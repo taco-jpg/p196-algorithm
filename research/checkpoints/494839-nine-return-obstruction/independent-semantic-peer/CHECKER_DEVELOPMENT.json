@@ -1,0 +1,1390 @@
+{
+  "schema": "P196_NINE_RETURN_OBSTRUCTION_PEER_CHECKER_DEVELOPMENT_V1",
+  "initial_checker": "function returnObstructionPeer(x,H){\n const checks=[];const ck=(name,p)=>checks.push({name,pass:!!p});const eq=H.equal,id=(s,p)=>{const z=H.textPin(s);return z.git_blob===p.git_blob&&z.bytes===p.bytes&&z.sha256===p.sha256;};\n const a=x.api,s=x.source,d=x.driver;\n ck(\"source whole identity\",id(s,a.subject.source));\n ck(\"driver whole identity\",id(d,a.imported_type_driver.source));\n ck(\"source embedded literally\",a.subject.source_text===s);\n ck(\"driver embedded literally\",a.imported_type_driver.source_text===d);\n ck(\"one exact import\",eq([...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]),a.subject.imports)&&a.subject.imports.length===1);\n ck(\"no placeholder native eval or axioms\",!/\\b(?:sorry|admit|native_decide)\\b|^#eval|^\\s*(?:axiom|unsafe)\\b/m.test(s));\n const names=[...s.matchAll(/^(?:private )?theorem ([A-Za-z0-9_]+)/gm)].map(m=>m[1]);\n ck(\"thirteen complete declarations\",names.length===13&&eq(names,a.own_declarations.map(z=>z.name)));\n ck(\"six private helpers\",a.own_declarations.filter(z=>z.private).length===6);\n ck(\"seven full public types\",a.public_types.length===7);\n for(const z of a.own_declarations){\n  ck(\"literal declaration \"+z.name,s.slice(z.start_utf16,z.end_utf16)===z.whole_declaration);\n  ck(\"full header \"+z.name,z.whole_declaration.startsWith(z.header+\" := by\"));\n  ck(\"header identity \"+z.name,id(z.header,z.header_identity));\n  ck(\"declaration identity \"+z.name,id(z.whole_declaration,z.declaration_identity));\n  ck(\"complete forall type \"+z.name,z.full_type===\"∀ \"+z.binders+\",\\n  \"+z.result_type);\n }\n for(const z of a.public_types){\n  const own=a.own_declarations.find(y=>y.name===z.name);\n  ck(\"public own contract \"+z.name,own&&!own.private&&z.header===own.header&&z.full_type===own.full_type);\n  ck(\"driver full example \"+z.name,z.example===\"example : \"+z.full_type+\" :=\\n  \"+z.qualified_name+\"\\n\"&&d.includes(z.example));\n }\n ck(\"seven driver examples\",(d.match(/^example\\b/gm)||[]).length===7);\n ck(\"noncomputable driver\",d.includes(\"noncomputable section\"));\n ck(\"all Word annotations qualified\",!/(?:[:(]|\\u2192)\\s*Word\\b/.test(s+d));\n ck(\"ordered source audits\",eq([...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>a.subject.module+\".\"+m[1]),a.ordered_audits));\n ck(\"ordered driver audits\",eq([...d.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),a.ordered_audits));\n ck(\"all seven public theorems audited\",eq(a.public_types.map(z=>z.qualified_name),a.ordered_audits));\n ck(\"full public-types source binding\",id(x.types.source_text,x.types.source));\n ck(\"full public-types driver binding\",id(x.types.driver_text,x.types.driver));\n ck(\"full public-types catalogue equality\",eq(x.types.own_declarations,a.own_declarations)&&eq(x.types.public_types,a.public_types));\n const im=x.spelling;ck(\"initial spelling source identity\",id(im.before_text,im.before));ck(\"current spelling source identity\",id(im.after_text,im.after));ck(\"current spelling source exact\",im.after_text===s);ck(\"ten qualification edits\",im.operations.length===10);\n let f=im.before_text;\n for(const[k,e]of [...im.operations].sort((a,b)=>b.before_start_utf16-a.before_start_utf16).entries()){ck(\"spelling original offset \"+k,f.slice(e.before_start_utf16,e.before_start_utf16+e.before.length)===e.before);ck(\"qualification only \"+k,e.before===\"Word\"&&e.after===\"Agent107.FoldedTransducer.Word\");f=f.slice(0,e.before_start_utf16)+e.after+f.slice(e.before_start_utf16+e.before.length);}\n ck(\"whole spelling forward\",f===s);\n for(const[k,e]of [...im.operations].sort((a,b)=>b.after_start_utf16-a.after_start_utf16).entries()){ck(\"spelling current offset \"+k,f.slice(e.after_start_utf16,e.after_start_utf16+e.after.length)===e.after);f=f.slice(0,e.after_start_utf16)+e.before+f.slice(e.after_start_utf16+e.after.length);}\n ck(\"whole spelling reverse\",f===im.before_text);\n ck(\"two-file addition inverse\",x.addition.operations.length===2&&x.addition.parent_sources_unchanged===true);\n for(const[k,o]of x.addition.operations.entries()){ck(\"add absent file \"+k,o.kind===\"add_exact_file\"&&o.before===null);ck(\"added exact identity \"+k,id(o.after.utf8,o.after.identity));ck(\"added exact reviewed text \"+k,o.after.utf8===(k===0?s:d));ck(\"reverse deletes only exact new file \"+k,o.inverse===\"delete_only_if_exact_after_identity\");}\n const texts=new Map(x.closure.nodes.map(n=>[n.module,n.source_text]));\n ck(\"eighteen whole source modules\",texts.size===18);\n ck(\"no missing imports\",x.closure.missing.length===0);\n ck(\"twenty project edges\",x.closure.counts.project_edges===20);\n ck(\"one SDK import\",x.closure.counts.sdk_imports===1);\n for(const n of x.closure.nodes){ck(\"whole source hash \"+n.module,id(n.source_text,n.source));ck(\"literal imports \"+n.module,eq([...n.source_text.matchAll(/^import (.+)$/gm)].map(m=>m[1]),n.imports));}\n for(const c of a.direct_defining_contracts){\n  const source=texts.get(c.module);\n  ck(\"contract owner \"+c.name,typeof source===\"string\"&&id(source,c.source));\n  ck(\"contract exact extent \"+c.name,source.slice(c.source_start_utf16,c.source_end_utf16)===c.full_declaration);\n  ck(\"contract literal header \"+c.name,c.full_declaration.startsWith(c.full_header));\n  ck(\"contract header identity \"+c.name,id(c.full_header,c.header_identity));\n  ck(\"contract body identity \"+c.name,id(c.full_declaration,c.declaration_identity));\n }\n ck(\"nineteen direct contracts\",a.direct_defining_contracts.length===19);\n for(const p of x.authority.providers){\n  const r=x.cache.restored_rows.find(r=>r.module===p.module);\n  ck(\"actual provider source \"+p.module,!!r&&id(texts.get(p.module),r.source)&&p.source.git_blob===r.source.git_blob);\n  ck(\"actual provider object \"+p.module,!!r&&eq(p.object,r.object));\n }\n ck(\"sixteen actual providers\",x.authority.providers.length===16);\n ck(\"parent exact current Guard17 row\",x.authority.pending_parent.source.git_blob===x.guard17.source_peers[3].source.git_blob);\n ck(\"own source outside current Guard17\",!x.guard17.source_peers.some(z=>z.source.git_blob===a.subject.source.git_blob));\n ck(\"SDK toList_none actual theorem\",x.optionLemmas.includes(\"@[simp] theorem toList_none (α : Type _) : (none : Option α).toList = [] := rfl\"));\n ck(\"SDK toList_some actual theorem\",x.optionLemmas.includes(\"@[simp] theorem toList_some (a : α) : (a : Option α).toList = [a] := rfl\"));\n const publicText=a.public_types.map(z=>z.full_type).join(\"\\n\");\n ck(\"literal path premise retained\",publicText.includes(\"(hpath : checkForwardChain (tenthWord n)\\n      (tail ++ [seventhWord m]) = true)\"));\n ck(\"positive return reserve exact\",a.public_types.find(z=>z.name===\"positive_return_reserve\").result_type===\"n + 2 ≤ m\");\n ck(\"zero return reserve exact\",a.public_types.find(z=>z.name===\"zero_return_reserve\").result_type===\"1 ≤ m\");\n ck(\"width balance exact\",a.public_types.find(z=>z.name===\"positive_return_width_balance\").result_type.includes(\"2 * (m - (n + 2)) + 1\"));\n ck(\"unchanged original three-edge join\",s.includes(\"rw [three_edge_positive] at hpath\"));\n ck(\"existing Closed path theorem reused\",s.includes(\"forwardChain_accepted M hc (tenthWord n)\"));\n ck(\"same original accepted source\",s.includes(\"(ha : M.accepts (seventhWord (n + 1)))\"));\n ck(\"same original accepted target\",a.public_types.find(z=>z.name===\"accepted_return_reserve\").result_type===\"M.accepts (seventhWord m) ∧ n + 2 ≤ m\");\n ck(\"no return existence or target maximality\",!/\\b(?:Profile|MaximalProfile)\\b|∃/.test(publicText));\n for(const e of x.entries){const r=x.readbacks.find(z=>z.path===e.path);ck(\"author full readback \"+e.path,!!r&&r.git_blob===e.sha&&r.bytes===e.bytes&&r.sha256===e.sha256);}\n ck(\"eighteen author artifact readbacks\",x.entries.length===18&&x.readbacks.length===18);\n return{schema:\"P196_NINE_RETURN_OBSTRUCTION_INDEPENDENT_STATIC_CHECKS_V1\",comparisons:checks.length,findings:checks.filter(c=>!c.pass),checks,scope:\"Static source, type, exact inverse and dependency review; no source, certificate, trajectory, provider or native execution.\"};\n}",
+  "initial_checks": {
+    "schema": "P196_NINE_RETURN_OBSTRUCTION_INDEPENDENT_STATIC_CHECKS_V1",
+    "comparisons": 343,
+    "findings": [
+      {
+        "name": "complete forall type tenth_zero_width",
+        "pass": false
+      }
+    ],
+    "checks": [
+      {
+        "name": "source whole identity",
+        "pass": true
+      },
+      {
+        "name": "driver whole identity",
+        "pass": true
+      },
+      {
+        "name": "source embedded literally",
+        "pass": true
+      },
+      {
+        "name": "driver embedded literally",
+        "pass": true
+      },
+      {
+        "name": "one exact import",
+        "pass": true
+      },
+      {
+        "name": "no placeholder native eval or axioms",
+        "pass": true
+      },
+      {
+        "name": "thirteen complete declarations",
+        "pass": true
+      },
+      {
+        "name": "six private helpers",
+        "pass": true
+      },
+      {
+        "name": "seven full public types",
+        "pass": true
+      },
+      {
+        "name": "literal declaration folded_width",
+        "pass": true
+      },
+      {
+        "name": "full header folded_width",
+        "pass": true
+      },
+      {
+        "name": "header identity folded_width",
+        "pass": true
+      },
+      {
+        "name": "declaration identity folded_width",
+        "pass": true
+      },
+      {
+        "name": "complete forall type folded_width",
+        "pass": true
+      },
+      {
+        "name": "literal declaration step_width",
+        "pass": true
+      },
+      {
+        "name": "full header step_width",
+        "pass": true
+      },
+      {
+        "name": "header identity step_width",
+        "pass": true
+      },
+      {
+        "name": "declaration identity step_width",
+        "pass": true
+      },
+      {
+        "name": "complete forall type step_width",
+        "pass": true
+      },
+      {
+        "name": "literal declaration chain_width",
+        "pass": true
+      },
+      {
+        "name": "full header chain_width",
+        "pass": true
+      },
+      {
+        "name": "header identity chain_width",
+        "pass": true
+      },
+      {
+        "name": "declaration identity chain_width",
+        "pass": true
+      },
+      {
+        "name": "complete forall type chain_width",
+        "pass": true
+      },
+      {
+        "name": "literal declaration seventh_width",
+        "pass": true
+      },
+      {
+        "name": "full header seventh_width",
+        "pass": true
+      },
+      {
+        "name": "header identity seventh_width",
+        "pass": true
+      },
+      {
+        "name": "declaration identity seventh_width",
+        "pass": true
+      },
+      {
+        "name": "complete forall type seventh_width",
+        "pass": true
+      },
+      {
+        "name": "literal declaration tenth_width",
+        "pass": true
+      },
+      {
+        "name": "full header tenth_width",
+        "pass": true
+      },
+      {
+        "name": "header identity tenth_width",
+        "pass": true
+      },
+      {
+        "name": "declaration identity tenth_width",
+        "pass": true
+      },
+      {
+        "name": "complete forall type tenth_width",
+        "pass": true
+      },
+      {
+        "name": "literal declaration tenth_zero_width",
+        "pass": true
+      },
+      {
+        "name": "full header tenth_zero_width",
+        "pass": true
+      },
+      {
+        "name": "header identity tenth_zero_width",
+        "pass": true
+      },
+      {
+        "name": "declaration identity tenth_zero_width",
+        "pass": true
+      },
+      {
+        "name": "complete forall type tenth_zero_width",
+        "pass": false
+      },
+      {
+        "name": "literal declaration positive_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "full header positive_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "header identity positive_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "declaration identity positive_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "complete forall type positive_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "literal declaration zero_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "full header zero_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "header identity zero_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "declaration identity zero_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "complete forall type zero_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "literal declaration positive_return_width_balance",
+        "pass": true
+      },
+      {
+        "name": "full header positive_return_width_balance",
+        "pass": true
+      },
+      {
+        "name": "header identity positive_return_width_balance",
+        "pass": true
+      },
+      {
+        "name": "declaration identity positive_return_width_balance",
+        "pass": true
+      },
+      {
+        "name": "complete forall type positive_return_width_balance",
+        "pass": true
+      },
+      {
+        "name": "literal declaration no_consuming_return",
+        "pass": true
+      },
+      {
+        "name": "full header no_consuming_return",
+        "pass": true
+      },
+      {
+        "name": "header identity no_consuming_return",
+        "pass": true
+      },
+      {
+        "name": "declaration identity no_consuming_return",
+        "pass": true
+      },
+      {
+        "name": "complete forall type no_consuming_return",
+        "pass": true
+      },
+      {
+        "name": "literal declaration no_zero_stock_return",
+        "pass": true
+      },
+      {
+        "name": "full header no_zero_stock_return",
+        "pass": true
+      },
+      {
+        "name": "header identity no_zero_stock_return",
+        "pass": true
+      },
+      {
+        "name": "declaration identity no_zero_stock_return",
+        "pass": true
+      },
+      {
+        "name": "complete forall type no_zero_stock_return",
+        "pass": true
+      },
+      {
+        "name": "literal declaration same_history_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "full header same_history_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "header identity same_history_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "declaration identity same_history_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "complete forall type same_history_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "literal declaration accepted_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "full header accepted_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "header identity accepted_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "declaration identity accepted_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "complete forall type accepted_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "public own contract positive_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "driver full example positive_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "public own contract zero_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "driver full example zero_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "public own contract positive_return_width_balance",
+        "pass": true
+      },
+      {
+        "name": "driver full example positive_return_width_balance",
+        "pass": true
+      },
+      {
+        "name": "public own contract no_consuming_return",
+        "pass": true
+      },
+      {
+        "name": "driver full example no_consuming_return",
+        "pass": true
+      },
+      {
+        "name": "public own contract no_zero_stock_return",
+        "pass": true
+      },
+      {
+        "name": "driver full example no_zero_stock_return",
+        "pass": true
+      },
+      {
+        "name": "public own contract same_history_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "driver full example same_history_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "public own contract accepted_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "driver full example accepted_return_reserve",
+        "pass": true
+      },
+      {
+        "name": "seven driver examples",
+        "pass": true
+      },
+      {
+        "name": "noncomputable driver",
+        "pass": true
+      },
+      {
+        "name": "all Word annotations qualified",
+        "pass": true
+      },
+      {
+        "name": "ordered source audits",
+        "pass": true
+      },
+      {
+        "name": "ordered driver audits",
+        "pass": true
+      },
+      {
+        "name": "all seven public theorems audited",
+        "pass": true
+      },
+      {
+        "name": "full public-types source binding",
+        "pass": true
+      },
+      {
+        "name": "full public-types driver binding",
+        "pass": true
+      },
+      {
+        "name": "full public-types catalogue equality",
+        "pass": true
+      },
+      {
+        "name": "initial spelling source identity",
+        "pass": true
+      },
+      {
+        "name": "current spelling source identity",
+        "pass": true
+      },
+      {
+        "name": "current spelling source exact",
+        "pass": true
+      },
+      {
+        "name": "ten qualification edits",
+        "pass": true
+      },
+      {
+        "name": "spelling original offset 0",
+        "pass": true
+      },
+      {
+        "name": "qualification only 0",
+        "pass": true
+      },
+      {
+        "name": "spelling original offset 1",
+        "pass": true
+      },
+      {
+        "name": "qualification only 1",
+        "pass": true
+      },
+      {
+        "name": "spelling original offset 2",
+        "pass": true
+      },
+      {
+        "name": "qualification only 2",
+        "pass": true
+      },
+      {
+        "name": "spelling original offset 3",
+        "pass": true
+      },
+      {
+        "name": "qualification only 3",
+        "pass": true
+      },
+      {
+        "name": "spelling original offset 4",
+        "pass": true
+      },
+      {
+        "name": "qualification only 4",
+        "pass": true
+      },
+      {
+        "name": "spelling original offset 5",
+        "pass": true
+      },
+      {
+        "name": "qualification only 5",
+        "pass": true
+      },
+      {
+        "name": "spelling original offset 6",
+        "pass": true
+      },
+      {
+        "name": "qualification only 6",
+        "pass": true
+      },
+      {
+        "name": "spelling original offset 7",
+        "pass": true
+      },
+      {
+        "name": "qualification only 7",
+        "pass": true
+      },
+      {
+        "name": "spelling original offset 8",
+        "pass": true
+      },
+      {
+        "name": "qualification only 8",
+        "pass": true
+      },
+      {
+        "name": "spelling original offset 9",
+        "pass": true
+      },
+      {
+        "name": "qualification only 9",
+        "pass": true
+      },
+      {
+        "name": "whole spelling forward",
+        "pass": true
+      },
+      {
+        "name": "spelling current offset 0",
+        "pass": true
+      },
+      {
+        "name": "spelling current offset 1",
+        "pass": true
+      },
+      {
+        "name": "spelling current offset 2",
+        "pass": true
+      },
+      {
+        "name": "spelling current offset 3",
+        "pass": true
+      },
+      {
+        "name": "spelling current offset 4",
+        "pass": true
+      },
+      {
+        "name": "spelling current offset 5",
+        "pass": true
+      },
+      {
+        "name": "spelling current offset 6",
+        "pass": true
+      },
+      {
+        "name": "spelling current offset 7",
+        "pass": true
+      },
+      {
+        "name": "spelling current offset 8",
+        "pass": true
+      },
+      {
+        "name": "spelling current offset 9",
+        "pass": true
+      },
+      {
+        "name": "whole spelling reverse",
+        "pass": true
+      },
+      {
+        "name": "two-file addition inverse",
+        "pass": true
+      },
+      {
+        "name": "add absent file 0",
+        "pass": true
+      },
+      {
+        "name": "added exact identity 0",
+        "pass": true
+      },
+      {
+        "name": "added exact reviewed text 0",
+        "pass": true
+      },
+      {
+        "name": "reverse deletes only exact new file 0",
+        "pass": true
+      },
+      {
+        "name": "add absent file 1",
+        "pass": true
+      },
+      {
+        "name": "added exact identity 1",
+        "pass": true
+      },
+      {
+        "name": "added exact reviewed text 1",
+        "pass": true
+      },
+      {
+        "name": "reverse deletes only exact new file 1",
+        "pass": true
+      },
+      {
+        "name": "eighteen whole source modules",
+        "pass": true
+      },
+      {
+        "name": "no missing imports",
+        "pass": true
+      },
+      {
+        "name": "twenty project edges",
+        "pass": true
+      },
+      {
+        "name": "one SDK import",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.OriginalArithmeticGuard.GrowingCollarThirdStep",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.OriginalArithmeticGuard.GrowingCollarThirdStep",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.OriginalArithmeticGuard.GrowingCollarNineContinuation",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.OriginalArithmeticGuard.GrowingCollarNineContinuation",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate",
+        "pass": true
+      },
+      {
+        "name": "whole source hash P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction",
+        "pass": true
+      },
+      {
+        "name": "literal imports P196.OriginalArithmeticGuard.GrowingCollarNineReturnObstruction",
+        "pass": true
+      },
+      {
+        "name": "contract owner Word",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent Word",
+        "pass": true
+      },
+      {
+        "name": "contract literal header Word",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Word",
+        "pass": true
+      },
+      {
+        "name": "contract body identity Word",
+        "pass": true
+      },
+      {
+        "name": "contract owner width",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent width",
+        "pass": true
+      },
+      {
+        "name": "contract literal header width",
+        "pass": true
+      },
+      {
+        "name": "contract header identity width",
+        "pass": true
+      },
+      {
+        "name": "contract body identity width",
+        "pass": true
+      },
+      {
+        "name": "contract owner Ready",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent Ready",
+        "pass": true
+      },
+      {
+        "name": "contract literal header Ready",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Ready",
+        "pass": true
+      },
+      {
+        "name": "contract body identity Ready",
+        "pass": true
+      },
+      {
+        "name": "contract owner Closed",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent Closed",
+        "pass": true
+      },
+      {
+        "name": "contract literal header Closed",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Closed",
+        "pass": true
+      },
+      {
+        "name": "contract body identity Closed",
+        "pass": true
+      },
+      {
+        "name": "contract owner stepWord",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent stepWord",
+        "pass": true
+      },
+      {
+        "name": "contract literal header stepWord",
+        "pass": true
+      },
+      {
+        "name": "contract header identity stepWord",
+        "pass": true
+      },
+      {
+        "name": "contract body identity stepWord",
+        "pass": true
+      },
+      {
+        "name": "contract owner stockWord",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent stockWord",
+        "pass": true
+      },
+      {
+        "name": "contract literal header stockWord",
+        "pass": true
+      },
+      {
+        "name": "contract header identity stockWord",
+        "pass": true
+      },
+      {
+        "name": "contract body identity stockWord",
+        "pass": true
+      },
+      {
+        "name": "contract owner seventhWord",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent seventhWord",
+        "pass": true
+      },
+      {
+        "name": "contract literal header seventhWord",
+        "pass": true
+      },
+      {
+        "name": "contract header identity seventhWord",
+        "pass": true
+      },
+      {
+        "name": "contract body identity seventhWord",
+        "pass": true
+      },
+      {
+        "name": "contract owner DFA",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent DFA",
+        "pass": true
+      },
+      {
+        "name": "contract literal header DFA",
+        "pass": true
+      },
+      {
+        "name": "contract header identity DFA",
+        "pass": true
+      },
+      {
+        "name": "contract body identity DFA",
+        "pass": true
+      },
+      {
+        "name": "contract owner accepts",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent accepts",
+        "pass": true
+      },
+      {
+        "name": "contract literal header accepts",
+        "pass": true
+      },
+      {
+        "name": "contract header identity accepts",
+        "pass": true
+      },
+      {
+        "name": "contract body identity accepts",
+        "pass": true
+      },
+      {
+        "name": "contract owner inputCenter",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent inputCenter",
+        "pass": true
+      },
+      {
+        "name": "contract literal header inputCenter",
+        "pass": true
+      },
+      {
+        "name": "contract header identity inputCenter",
+        "pass": true
+      },
+      {
+        "name": "contract body identity inputCenter",
+        "pass": true
+      },
+      {
+        "name": "contract owner foldPrefix",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent foldPrefix",
+        "pass": true
+      },
+      {
+        "name": "contract literal header foldPrefix",
+        "pass": true
+      },
+      {
+        "name": "contract header identity foldPrefix",
+        "pass": true
+      },
+      {
+        "name": "contract body identity foldPrefix",
+        "pass": true
+      },
+      {
+        "name": "contract owner fullCoefficients",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent fullCoefficients",
+        "pass": true
+      },
+      {
+        "name": "contract literal header fullCoefficients",
+        "pass": true
+      },
+      {
+        "name": "contract header identity fullCoefficients",
+        "pass": true
+      },
+      {
+        "name": "contract body identity fullCoefficients",
+        "pass": true
+      },
+      {
+        "name": "contract owner checkForwardChain",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent checkForwardChain",
+        "pass": true
+      },
+      {
+        "name": "contract literal header checkForwardChain",
+        "pass": true
+      },
+      {
+        "name": "contract header identity checkForwardChain",
+        "pass": true
+      },
+      {
+        "name": "contract body identity checkForwardChain",
+        "pass": true
+      },
+      {
+        "name": "contract owner forwardChain_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent forwardChain_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract literal header forwardChain_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract header identity forwardChain_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract body identity forwardChain_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract owner nextWidth",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent nextWidth",
+        "pass": true
+      },
+      {
+        "name": "contract literal header nextWidth",
+        "pass": true
+      },
+      {
+        "name": "contract header identity nextWidth",
+        "pass": true
+      },
+      {
+        "name": "contract body identity nextWidth",
+        "pass": true
+      },
+      {
+        "name": "contract owner tenthWord",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent tenthWord",
+        "pass": true
+      },
+      {
+        "name": "contract literal header tenthWord",
+        "pass": true
+      },
+      {
+        "name": "contract header identity tenthWord",
+        "pass": true
+      },
+      {
+        "name": "contract body identity tenthWord",
+        "pass": true
+      },
+      {
+        "name": "contract owner tenthZero",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent tenthZero",
+        "pass": true
+      },
+      {
+        "name": "contract literal header tenthZero",
+        "pass": true
+      },
+      {
+        "name": "contract header identity tenthZero",
+        "pass": true
+      },
+      {
+        "name": "contract body identity tenthZero",
+        "pass": true
+      },
+      {
+        "name": "contract owner three_edge_positive",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent three_edge_positive",
+        "pass": true
+      },
+      {
+        "name": "contract literal header three_edge_positive",
+        "pass": true
+      },
+      {
+        "name": "contract header identity three_edge_positive",
+        "pass": true
+      },
+      {
+        "name": "contract body identity three_edge_positive",
+        "pass": true
+      },
+      {
+        "name": "contract owner three_edge_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract exact extent three_edge_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract literal header three_edge_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract header identity three_edge_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract body identity three_edge_accepted",
+        "pass": true
+      },
+      {
+        "name": "nineteen direct contracts",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.OriginalArithmeticGuard.GrowingCollarThirdStep",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.OriginalArithmeticGuard.GrowingCollarThirdStep",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer",
+        "pass": true
+      },
+      {
+        "name": "actual provider source P196.OriginalArithmeticGuard.GrowingCollarNineContinuation",
+        "pass": true
+      },
+      {
+        "name": "actual provider object P196.OriginalArithmeticGuard.GrowingCollarNineContinuation",
+        "pass": true
+      },
+      {
+        "name": "sixteen actual providers",
+        "pass": true
+      },
+      {
+        "name": "parent exact current Guard17 row",
+        "pass": true
+      },
+      {
+        "name": "own source outside current Guard17",
+        "pass": true
+      },
+      {
+        "name": "SDK toList_none actual theorem",
+        "pass": true
+      },
+      {
+        "name": "SDK toList_some actual theorem",
+        "pass": true
+      },
+      {
+        "name": "literal path premise retained",
+        "pass": true
+      },
+      {
+        "name": "positive return reserve exact",
+        "pass": true
+      },
+      {
+        "name": "zero return reserve exact",
+        "pass": true
+      },
+      {
+        "name": "width balance exact",
+        "pass": true
+      },
+      {
+        "name": "unchanged original three-edge join",
+        "pass": true
+      },
+      {
+        "name": "existing Closed path theorem reused",
+        "pass": true
+      },
+      {
+        "name": "same original accepted source",
+        "pass": true
+      },
+      {
+        "name": "same original accepted target",
+        "pass": true
+      },
+      {
+        "name": "no return existence or target maximality",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/GrowingCollarNineReturnObstruction.lean",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/PublicTypeAudit.lean",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/API.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/INDEX.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/COMPLETE_SOURCE_CLOSURE.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/CURRENT_AUTHORITY.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/PUBLIC_TYPES.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/WHOLE_ADDITION_INVERSE.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/WORD_SPELLING_INVERSE.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/history/InitialSource.lean",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/WORK.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/CHECKER.js",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/CHECKS.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/STATIC_INPUTS.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/CHECKER_DEVELOPMENT.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/AUTHOR_REVIEW.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/MAP.json",
+        "pass": true
+      },
+      {
+        "name": "author full readback research/checkpoints/494839-nine-return-obstruction/HANDOFF.json",
+        "pass": true
+      },
+      {
+        "name": "eighteen author artifact readbacks",
+        "pass": true
+      }
+    ],
+    "scope": "Static source, type, exact inverse and dependency review; no source, certificate, trajectory, provider or native execution."
+  },
+  "correction": "The private closed theorem tenth_zero_width has no binders. Its complete type is the result proposition itself, not a vacuous forall rendering. Only the independent checker expectation changed; author source/API/driver remain literal."
+}

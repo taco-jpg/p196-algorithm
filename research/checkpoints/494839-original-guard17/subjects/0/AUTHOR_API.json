@@ -1,0 +1,1914 @@
+{
+  "schema": "P196_INTERIOR_REPAIR_NINE_API_V1",
+  "status": "MEASURED_INT_TONAT_REPAIR_COMPLETE_SOURCE_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+    "source": {
+      "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+      "bytes": 8293,
+      "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.OriginalEighteenInterior\n\n/-!\nExact stabilization and stock insertion for a literal nine in the unchanged\noriginal folded transducer. No actual-orbit entry, recurrent template, or\naccepted-language assertion is made. The output stock can be zero, nine,\nor eighteen, according to the retained two carry bits.\n-/\nnamespace P196.OriginalArithmeticGuard.OriginalNineInterior\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.OriginalEighteenInterior\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef nineState (overflow low high : Nat) : State :=\n  ⟨overflow, low, high,\n    if overflow = 0 then -1 else Int.ofNat (9 * (1 - high)), true⟩\n\ndef nineDigit (low high : Nat) : Nat :=\n  9 * (1 - low) + 9 * (1 - high)\n\ndef blockWord (digit : Nat) (left right : List Nat)\n    (c : Option Nat) (n : Nat) : Agent107.FoldedTransducer.Word :=\n  ⟨(left ++ List.replicate n digit) ++ right, c⟩\n\ntheorem nine_edge_state {s t : State}\n    (hs : s.low ≤ 1) (he : Transition s 9 t) :\n    t = nineState s.overflow s.low s.high := by\n  have ht := he.2.2.1\n  have hc := he.2.2.2.1\n  have hh : t.high = s.high := by omega\n  have hh' : s.high ≤ 1 := by omega\n  have hl : (9 + s.low) / 10 = s.low := by omega\n  have hm : (9 + s.high) % 10 = 9 * (1 - s.high) := by omega\n  calc\n    t = nextState s 9 t.high := he.2.2.2.2\n    _ = nineState s.overflow s.low s.high := by\n      simp only [nextState, nineState, hh, hl, hm]\n\ntheorem nine_loop (b low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    Transition (nineState b low high) 9 (nineState b low high) ∧\n      emit (nineState b low high) 9 high = nineDigit low high := by\n  have hdl : (9 + low) / 10 = low := by omega\n  have hdh : (9 + high) / 10 = high := by omega\n  have hml : (9 + low) % 10 = 9 * (1 - low) := by omega\n  have hmh : (9 + high) % 10 = 9 * (1 - high) := by omega\n  constructor\n  · refine ⟨by decide, ?_, hh, ?_, ?_⟩\n    · simp [nineState]\n    · simpa only [nineState] using hdh\n    · simp only [nextState, nineState, hdl, hmh]\n  · by_cases hb : b = 0\n    · subst b\n      simp [nineState, emit, nineDigit, hml, hmh]\n    · simp [nineState, emit, nineDigit, hb, hml]\n      have hh01 : high = 0 ∨ high = 1 := by omega\n      rcases hh01 with rfl | rfl <;> rfl\n\ntheorem nine_digit_cases (low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    (low = 0 ∧ high = 0 ∧ nineDigit low high = 18) ∨\n    (low ≠ high ∧ nineDigit low high = 9) ∨\n    (low = 1 ∧ high = 1 ∧ nineDigit low high = 0) := by\n  unfold nineDigit\n  omega\n\nprivate theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)\n\ntheorem nine_path (b low high n : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    PairPath (nineState b low high) (List.replicate n 9)\n      (List.replicate n (nineDigit low high)) (nineState b low high) := by\n  induction n with\n  | zero => exact PairPath.nil _\n  | succ n ih =>\n      have h := PairPath.cons (nine_loop b low high hl hh).1 ih\n      change PairPath (nineState b low high) (9 :: List.replicate n 9)\n        (emit (nineState b low high) 9 high :: List.replicate n (nineDigit low high))\n        (nineState b low high) at h\n      rw [(nine_loop b low high hl hh).2] at h\n      simpa only [List.replicate_succ] using h\n\ntheorem nine_transfer (b low high n : Nat)\n    (hb : b ≤ 1) (hl : low ≤ 1) (hh : high ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) left left' (nineState b low high))\n    (hq : PairPath (nineState b low high) right right' t)\n    (ht : Terminal t c) :\n    Ready (blockWord 9 left right c n) ∧\n      stepWord (blockWord 9 left right c n) =\n        blockWord (nineDigit low high) left'\n          (right' ++ (terminalExtra t c).toList) (terminalCenter t c) n := by\n  have hp' := path_append hp (path_append (nine_path b low high n hl hh) hq)\n  have h := pairPath_semantics b hb\n    (left ++ (List.replicate n 9 ++ right))\n    (left' ++ (List.replicate n (nineDigit low high) ++ right')) t c hp' ht\n  simpa only [blockWord, List.append_assoc] using h\n\ntheorem actual_nine_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2) (hfirst : q i = 9) :\n    actualState L q (i + 1) =\n      nineState (carry q L) (actualState L q i).low (actualState L q i).high := by\n  have hs : (actualState L q i).low ≤ 1 :=\n    carry_bounded q L ha.2.2.1 i (by omega)\n  have he := actual_transition L q ha i hi\n  rw [hfirst] at he\n  exact nine_edge_state hs he\n\ntheorem ready_nine_state (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i < width w / 2) (hfirst : columns w i = 9) :\n    actualState (width w) (columns w) (i + 1) =\n      nineState (carry (columns w) (width w))\n        (actualState (width w) (columns w) i).low\n        (actualState (width w) (columns w) i).high :=\n  actual_nine_state (width w) (columns w) (ready_admissible hr) i hi hfirst\n\n/-- Insert any number of nines after the supplied actual nine. The output\nstock retains both original carry bits; all actual caps and terminal data stay. -/\ntheorem actual_nine_insertion (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2)\n    (hfirst : q i = 9) (n : Nat) :\n    Ready (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      blockWord (nineDigit (actualState L q i).low (actualState L q i).high)\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n := by\n  have hb : carry q L ≤ 1 :=\n    carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hl : (actualState L q i).low ≤ 1 :=\n    carry_bounded q L ha.2.2.1 i (by omega)\n  have he := actual_transition L q ha i hi\n  rw [hfirst] at he\n  have hh : (actualState L q i).high ≤ 1 := by\n    have ht := he.2.2.1\n    have hc := he.2.2.2.1\n    omega\n  have hstate := actual_nine_state L q ha i hi hfirst\n  have hp : PairPath (initial (carry q L))\n      (inputWindow q 0 (i + 1)) (outputWindow L q 0 (i + 1))\n      (nineState (carry q L) (actualState L q i).low (actualState L q i).high) := by\n    have h := PairPath.ofFn (i + 1) q (actualState L q)\n      (fun j hj => actual_transition L q ha j (by omega))\n    rw [actual_initial L q ha, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.zero_add] using h\n  have hq : PairPath\n      (nineState (carry q L) (actualState L q i).low (actualState L q i).high)\n      (inputWindow q (i + 1) (L / 2 - (i + 1)))\n      (outputWindow L q (i + 1) (L / 2 - (i + 1)))\n      (actualState L q (L / 2)) := by\n    have h := PairPath.ofFn (L / 2 - (i + 1))\n      (fun j => q (i + 1 + j)) (fun j => actualState L q (i + 1 + j))\n      (fun j hj => actual_transition L q ha (i + 1 + j) (by omega))\n    have hend : i + 1 + (L / 2 - (i + 1)) = L / 2 := by omega\n    simp only [Nat.add_zero, hend, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.add_assoc] using h\n  exact nine_transfer (carry q L)\n    (actualState L q i).low (actualState L q i).high n hb hl hh\n    (inputWindow q 0 (i + 1))\n    (inputWindow q (i + 1) (L / 2 - (i + 1)))\n    (outputWindow L q 0 (i + 1))\n    (outputWindow L q (i + 1) (L / 2 - (i + 1)))\n    (inputCenter L q) (actualState L q (L / 2)) hp hq\n    (actual_terminal L q ha)\n\n#print axioms nine_edge_state\n#print axioms nine_loop\n#print axioms nine_digit_cases\n#print axioms nine_path\n#print axioms nine_transfer\n#print axioms actual_nine_state\n#print axioms ready_nine_state\n#print axioms actual_nine_insertion\n\nend P196.OriginalArithmeticGuard.OriginalNineInterior\n",
+    "imports": [
+      "P196.OriginalArithmeticGuard.OriginalEighteenInterior"
+    ]
+  },
+  "own_declarations": [
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "def",
+      "name": "nineState",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nineState",
+      "visibility": "public",
+      "source_start_utf16": 732,
+      "source_end_utf16": 873,
+      "full_header": "def nineState (overflow low high : Nat) : State",
+      "binders": "(overflow low high : Nat)",
+      "return_type": "State",
+      "full_type": "∀ (overflow low high : Nat),\n  State",
+      "full_declaration": "def nineState (overflow low high : Nat) : State :=\n  ⟨overflow, low, high,\n    if overflow = 0 then -1 else Int.ofNat (9 * (1 - high)), true⟩",
+      "header_identity": {
+        "git_blob": "d6cb7a8c5490c29d0dad51ff00726216bec2a9d7",
+        "bytes": 47,
+        "sha256": "cbcd9a271ed89db01c79b9aaa9d461b4b5de0ee6b1e3e7322e579c453e25801e"
+      },
+      "declaration_identity": {
+        "git_blob": "7f99a9566d2c9131c619b9446674db343a176251",
+        "bytes": 145,
+        "sha256": "97f82cd503f069c379f8395d01c28e43a896c796c7ab4e51db40d69e5ebec259"
+      },
+      "explicit_arguments": [
+        "overflow",
+        "low",
+        "high"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "def",
+      "name": "nineDigit",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nineDigit",
+      "visibility": "public",
+      "source_start_utf16": 875,
+      "source_end_utf16": 947,
+      "full_header": "def nineDigit (low high : Nat) : Nat",
+      "binders": "(low high : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (low high : Nat),\n  Nat",
+      "full_declaration": "def nineDigit (low high : Nat) : Nat :=\n  9 * (1 - low) + 9 * (1 - high)",
+      "header_identity": {
+        "git_blob": "4821075d91f768a78e860b4b55ad9adbed644656",
+        "bytes": 36,
+        "sha256": "b34765597915f5ec4ba0fd2729f354a7eb12449cf19d7963338942a53d410ca7"
+      },
+      "declaration_identity": {
+        "git_blob": "752f4b73d4560006f3df84ce440d98b634024a83",
+        "bytes": 72,
+        "sha256": "c0f153a8405dd3f026410300eacde082c2354e28e9ab317af19dc0bf1741437e"
+      },
+      "explicit_arguments": [
+        "low",
+        "high"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "def",
+      "name": "blockWord",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.blockWord",
+      "visibility": "public",
+      "source_start_utf16": 949,
+      "source_end_utf16": 1116,
+      "full_header": "def blockWord (digit : Nat) (left right : List Nat)\n    (c : Option Nat) (n : Nat) : Agent107.FoldedTransducer.Word",
+      "binders": "(digit : Nat) (left right : List Nat)\n    (c : Option Nat) (n : Nat)",
+      "return_type": "Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit : Nat) (left right : List Nat)\n    (c : Option Nat) (n : Nat),\n  Agent107.FoldedTransducer.Word",
+      "full_declaration": "def blockWord (digit : Nat) (left right : List Nat)\n    (c : Option Nat) (n : Nat) : Agent107.FoldedTransducer.Word :=\n  ⟨(left ++ List.replicate n digit) ++ right, c⟩",
+      "header_identity": {
+        "git_blob": "df936d0a8981410c90845703a48ea88cf40bc1f5",
+        "bytes": 115,
+        "sha256": "50b4795eeefabf60ac0874fad356557d8db6d34513eef3ebacf20d314a6422d0"
+      },
+      "declaration_identity": {
+        "git_blob": "16fe208ff2009844b6ec2ddc1a71cd357f18884a",
+        "bytes": 171,
+        "sha256": "89e3f0671d96dde52ddd88750601eefd09e6d50dc53fa7bf657386c67fe28768"
+      },
+      "explicit_arguments": [
+        "digit",
+        "left",
+        "right",
+        "c",
+        "n"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "nine_edge_state",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_edge_state",
+      "visibility": "public",
+      "source_start_utf16": 1118,
+      "source_end_utf16": 1631,
+      "full_header": "theorem nine_edge_state {s t : State}\n    (hs : s.low ≤ 1) (he : Transition s 9 t) :\n    t = nineState s.overflow s.low s.high",
+      "binders": "{s t : State}\n    (hs : s.low ≤ 1) (he : Transition s 9 t)",
+      "return_type": "t = nineState s.overflow s.low s.high",
+      "full_type": "∀ {s t : State}\n    (hs : s.low ≤ 1) (he : Transition s 9 t),\n  t = nineState s.overflow s.low s.high",
+      "full_declaration": "theorem nine_edge_state {s t : State}\n    (hs : s.low ≤ 1) (he : Transition s 9 t) :\n    t = nineState s.overflow s.low s.high := by\n  have ht := he.2.2.1\n  have hc := he.2.2.2.1\n  have hh : t.high = s.high := by omega\n  have hh' : s.high ≤ 1 := by omega\n  have hl : (9 + s.low) / 10 = s.low := by omega\n  have hm : (9 + s.high) % 10 = 9 * (1 - s.high) := by omega\n  calc\n    t = nextState s 9 t.high := he.2.2.2.2\n    _ = nineState s.overflow s.low s.high := by\n      simp only [nextState, nineState, hh, hl, hm]",
+      "header_identity": {
+        "git_blob": "b5c66485daac75f2157880558734ed3f8c4f6902",
+        "bytes": 128,
+        "sha256": "3f4dd1e88b01b435c4ba16f1835435bf84ecd0e734d14b4ebf908cdbb64a21f8"
+      },
+      "declaration_identity": {
+        "git_blob": "895532614ced762cbbaf4268b5e9208630a83441",
+        "bytes": 517,
+        "sha256": "9c3d2f401d1e12a5d0da4944b5e6172cf8c1dbacc2b5b316efa8b7134fed6e4a"
+      },
+      "explicit_arguments": [
+        "hs",
+        "he"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "nine_loop",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_loop",
+      "visibility": "public",
+      "source_start_utf16": 1633,
+      "source_end_utf16": 2435,
+      "full_header": "theorem nine_loop (b low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    Transition (nineState b low high) 9 (nineState b low high) ∧\n      emit (nineState b low high) 9 high = nineDigit low high",
+      "binders": "(b low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1)",
+      "return_type": "Transition (nineState b low high) 9 (nineState b low high) ∧\n      emit (nineState b low high) 9 high = nineDigit low high",
+      "full_type": "∀ (b low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1),\n  Transition (nineState b low high) 9 (nineState b low high) ∧\n      emit (nineState b low high) 9 high = nineDigit low high",
+      "full_declaration": "theorem nine_loop (b low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    Transition (nineState b low high) 9 (nineState b low high) ∧\n      emit (nineState b low high) 9 high = nineDigit low high := by\n  have hdl : (9 + low) / 10 = low := by omega\n  have hdh : (9 + high) / 10 = high := by omega\n  have hml : (9 + low) % 10 = 9 * (1 - low) := by omega\n  have hmh : (9 + high) % 10 = 9 * (1 - high) := by omega\n  constructor\n  · refine ⟨by decide, ?_, hh, ?_, ?_⟩\n    · simp [nineState]\n    · simpa only [nineState] using hdh\n    · simp only [nextState, nineState, hdl, hmh]\n  · by_cases hb : b = 0\n    · subst b\n      simp [nineState, emit, nineDigit, hml, hmh]\n    · simp [nineState, emit, nineDigit, hb, hml]\n      have hh01 : high = 0 ∨ high = 1 := by omega\n      rcases hh01 with rfl | rfl <;> rfl",
+      "header_identity": {
+        "git_blob": "f367c433b3f09f3e923de3f49a5d208bc1919978",
+        "bytes": 202,
+        "sha256": "1efe43f581383e0d6ebdf8ccce21fb97c37aa9c435ae1e779a3d288b0bbe25eb"
+      },
+      "declaration_identity": {
+        "git_blob": "939070ed2e33ff345283673961866b58b20384df",
+        "bytes": 821,
+        "sha256": "5191168b65d34687d6ca4172d75b66a5479823fa318824e26994b88e2bff8e4b"
+      },
+      "explicit_arguments": [
+        "b",
+        "low",
+        "high",
+        "hl",
+        "hh"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "nine_digit_cases",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_digit_cases",
+      "visibility": "public",
+      "source_start_utf16": 2437,
+      "source_end_utf16": 2691,
+      "full_header": "theorem nine_digit_cases (low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    (low = 0 ∧ high = 0 ∧ nineDigit low high = 18) ∨\n    (low ≠ high ∧ nineDigit low high = 9) ∨\n    (low = 1 ∧ high = 1 ∧ nineDigit low high = 0)",
+      "binders": "(low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1)",
+      "return_type": "(low = 0 ∧ high = 0 ∧ nineDigit low high = 18) ∨\n    (low ≠ high ∧ nineDigit low high = 9) ∨\n    (low = 1 ∧ high = 1 ∧ nineDigit low high = 0)",
+      "full_type": "∀ (low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1),\n  (low = 0 ∧ high = 0 ∧ nineDigit low high = 18) ∨\n    (low ≠ high ∧ nineDigit low high = 9) ∨\n    (low = 1 ∧ high = 1 ∧ nineDigit low high = 0)",
+      "full_declaration": "theorem nine_digit_cases (low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    (low = 0 ∧ high = 0 ∧ nineDigit low high = 18) ∨\n    (low ≠ high ∧ nineDigit low high = 9) ∨\n    (low = 1 ∧ high = 1 ∧ nineDigit low high = 0) := by\n  unfold nineDigit\n  omega",
+      "header_identity": {
+        "git_blob": "d08b4bf53709c6ef175e51577c6de65f8682b5f2",
+        "bytes": 241,
+        "sha256": "32dea387d8cd3e46e0836724badec5813582893a633b6ce2c4688a37c19c44af"
+      },
+      "declaration_identity": {
+        "git_blob": "e2ecfc78569e5b6a1a18b4f60fe8446925334704",
+        "bytes": 274,
+        "sha256": "be92f04ddb307dcd581c9451a37e65bf424453382257fe2e7931ac0a53f63e47"
+      },
+      "explicit_arguments": [
+        "low",
+        "high",
+        "hl",
+        "hh"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "path_append",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.path_append",
+      "visibility": "private",
+      "source_start_utf16": 2693,
+      "source_end_utf16": 3043,
+      "full_header": "private theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u",
+      "binders": "{s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t)",
+      "return_type": "∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u",
+      "full_type": "∀ {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t),\n  ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u",
+      "full_declaration": "private theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)",
+      "header_identity": {
+        "git_blob": "2fba8a507e7228b13a4d0fdcc54f535484cf6862",
+        "bytes": 196,
+        "sha256": "79a48cc7f5f01f8372854f8bfff0c43700c4e36a2f32ef08328dd34e974f737f"
+      },
+      "declaration_identity": {
+        "git_blob": "a263b02c4217b4cccc949031340907322bddd23b",
+        "bytes": 354,
+        "sha256": "04cdd94d984c18572b7d4bf2033e3f956d08ede0739c0da162a4d202d6278a0c"
+      },
+      "explicit_arguments": [
+        "hp"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "nine_path",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_path",
+      "visibility": "public",
+      "source_start_utf16": 3045,
+      "source_end_utf16": 3668,
+      "full_header": "theorem nine_path (b low high n : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    PairPath (nineState b low high) (List.replicate n 9)\n      (List.replicate n (nineDigit low high)) (nineState b low high)",
+      "binders": "(b low high n : Nat) (hl : low ≤ 1) (hh : high ≤ 1)",
+      "return_type": "PairPath (nineState b low high) (List.replicate n 9)\n      (List.replicate n (nineDigit low high)) (nineState b low high)",
+      "full_type": "∀ (b low high n : Nat) (hl : low ≤ 1) (hh : high ≤ 1),\n  PairPath (nineState b low high) (List.replicate n 9)\n      (List.replicate n (nineDigit low high)) (nineState b low high)",
+      "full_declaration": "theorem nine_path (b low high n : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    PairPath (nineState b low high) (List.replicate n 9)\n      (List.replicate n (nineDigit low high)) (nineState b low high) := by\n  induction n with\n  | zero => exact PairPath.nil _\n  | succ n ih =>\n      have h := PairPath.cons (nine_loop b low high hl hh).1 ih\n      change PairPath (nineState b low high) (9 :: List.replicate n 9)\n        (emit (nineState b low high) 9 high :: List.replicate n (nineDigit low high))\n        (nineState b low high) at h\n      rw [(nine_loop b low high hl hh).2] at h\n      simpa only [List.replicate_succ] using h",
+      "header_identity": {
+        "git_blob": "d9edfbe1671b388e4dd923d3657ee7e8612a1988",
+        "bytes": 201,
+        "sha256": "37f183f1f52c126671b7da7be20c1f5586f66ee04e675a785e7fa4b481b44695"
+      },
+      "declaration_identity": {
+        "git_blob": "a79dd633df2df78be03ef894455e0a909a315117",
+        "bytes": 627,
+        "sha256": "630d928c9f638f397b85a5a9c50c0232cae988e43acad195b284ddfd791b0b34"
+      },
+      "explicit_arguments": [
+        "b",
+        "low",
+        "high",
+        "n",
+        "hl",
+        "hh"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "nine_transfer",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_transfer",
+      "visibility": "public",
+      "source_start_utf16": 3670,
+      "source_end_utf16": 4475,
+      "full_header": "theorem nine_transfer (b low high n : Nat)\n    (hb : b ≤ 1) (hl : low ≤ 1) (hh : high ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) left left' (nineState b low high))\n    (hq : PairPath (nineState b low high) right right' t)\n    (ht : Terminal t c) :\n    Ready (blockWord 9 left right c n) ∧\n      stepWord (blockWord 9 left right c n) =\n        blockWord (nineDigit low high) left'\n          (right' ++ (terminalExtra t c).toList) (terminalCenter t c) n",
+      "binders": "(b low high n : Nat)\n    (hb : b ≤ 1) (hl : low ≤ 1) (hh : high ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) left left' (nineState b low high))\n    (hq : PairPath (nineState b low high) right right' t)\n    (ht : Terminal t c)",
+      "return_type": "Ready (blockWord 9 left right c n) ∧\n      stepWord (blockWord 9 left right c n) =\n        blockWord (nineDigit low high) left'\n          (right' ++ (terminalExtra t c).toList) (terminalCenter t c) n",
+      "full_type": "∀ (b low high n : Nat)\n    (hb : b ≤ 1) (hl : low ≤ 1) (hh : high ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) left left' (nineState b low high))\n    (hq : PairPath (nineState b low high) right right' t)\n    (ht : Terminal t c),\n  Ready (blockWord 9 left right c n) ∧\n      stepWord (blockWord 9 left right c n) =\n        blockWord (nineDigit low high) left'\n          (right' ++ (terminalExtra t c).toList) (terminalCenter t c) n",
+      "full_declaration": "theorem nine_transfer (b low high n : Nat)\n    (hb : b ≤ 1) (hl : low ≤ 1) (hh : high ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) left left' (nineState b low high))\n    (hq : PairPath (nineState b low high) right right' t)\n    (ht : Terminal t c) :\n    Ready (blockWord 9 left right c n) ∧\n      stepWord (blockWord 9 left right c n) =\n        blockWord (nineDigit low high) left'\n          (right' ++ (terminalExtra t c).toList) (terminalCenter t c) n := by\n  have hp' := path_append hp (path_append (nine_path b low high n hl hh) hq)\n  have h := pairPath_semantics b hb\n    (left ++ (List.replicate n 9 ++ right))\n    (left' ++ (List.replicate n (nineDigit low high) ++ right')) t c hp' ht\n  simpa only [blockWord, List.append_assoc] using h",
+      "header_identity": {
+        "git_blob": "7dc8678280c57638800259c1b1d183c7cde7b4f5",
+        "bytes": 522,
+        "sha256": "a0153272fc5a730ed7b9338bd2c69c791901b244ea9a49963057603e5266edde"
+      },
+      "declaration_identity": {
+        "git_blob": "35a92aac2eba770770f97d35b05cea4d5d4c04f3",
+        "bytes": 813,
+        "sha256": "1703bce3c3b5070f187a60392a597c6e6373635fdecd0589a4512c7b2c1c8d3d"
+      },
+      "explicit_arguments": [
+        "b",
+        "low",
+        "high",
+        "n",
+        "hb",
+        "hl",
+        "hh",
+        "left",
+        "right",
+        "left'",
+        "right'",
+        "c",
+        "t",
+        "hp",
+        "hq",
+        "ht"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "actual_nine_state",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.actual_nine_state",
+      "visibility": "public",
+      "source_start_utf16": 4477,
+      "source_end_utf16": 4895,
+      "full_header": "theorem actual_nine_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2) (hfirst : q i = 9) :\n    actualState L q (i + 1) =\n      nineState (carry q L) (actualState L q i).low (actualState L q i).high",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2) (hfirst : q i = 9)",
+      "return_type": "actualState L q (i + 1) =\n      nineState (carry q L) (actualState L q i).low (actualState L q i).high",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2) (hfirst : q i = 9),\n  actualState L q (i + 1) =\n      nineState (carry q L) (actualState L q i).low (actualState L q i).high",
+      "full_declaration": "theorem actual_nine_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2) (hfirst : q i = 9) :\n    actualState L q (i + 1) =\n      nineState (carry q L) (actualState L q i).low (actualState L q i).high := by\n  have hs : (actualState L q i).low ≤ 1 :=\n    carry_bounded q L ha.2.2.1 i (by omega)\n  have he := actual_transition L q ha i hi\n  rw [hfirst] at he\n  exact nine_edge_state hs he",
+      "header_identity": {
+        "git_blob": "b2b4736d0096e024c32d86bafcac75134dc7b4b6",
+        "bytes": 234,
+        "sha256": "06e80c6e7b230055b0719791f383f366c00fdd070842c745e1a79cbf2915d091"
+      },
+      "declaration_identity": {
+        "git_blob": "1b2c89bd80712efb062f85c75f7f4131813b14ff",
+        "bytes": 422,
+        "sha256": "c24caff951856828533aec071ad396b0a4b02f1eb7049e86be4eb1ff462ef4aa"
+      },
+      "explicit_arguments": [
+        "L",
+        "q",
+        "ha",
+        "i",
+        "hi",
+        "hfirst"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "ready_nine_state",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.ready_nine_state",
+      "visibility": "public",
+      "source_start_utf16": 4897,
+      "source_end_utf16": 5313,
+      "full_header": "theorem ready_nine_state (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i < width w / 2) (hfirst : columns w i = 9) :\n    actualState (width w) (columns w) (i + 1) =\n      nineState (carry (columns w) (width w))\n        (actualState (width w) (columns w) i).low\n        (actualState (width w) (columns w) i).high",
+      "binders": "(w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i < width w / 2) (hfirst : columns w i = 9)",
+      "return_type": "actualState (width w) (columns w) (i + 1) =\n      nineState (carry (columns w) (width w))\n        (actualState (width w) (columns w) i).low\n        (actualState (width w) (columns w) i).high",
+      "full_type": "∀ (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i < width w / 2) (hfirst : columns w i = 9),\n  actualState (width w) (columns w) (i + 1) =\n      nineState (carry (columns w) (width w))\n        (actualState (width w) (columns w) i).low\n        (actualState (width w) (columns w) i).high",
+      "full_declaration": "theorem ready_nine_state (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i < width w / 2) (hfirst : columns w i = 9) :\n    actualState (width w) (columns w) (i + 1) =\n      nineState (carry (columns w) (width w))\n        (actualState (width w) (columns w) i).low\n        (actualState (width w) (columns w) i).high :=\n  actual_nine_state (width w) (columns w) (ready_admissible hr) i hi hfirst",
+      "header_identity": {
+        "git_blob": "5fc06f613572a41436bfb9a4cded90153458aec8",
+        "bytes": 337,
+        "sha256": "9f18bb6428599586c80425226fe4f216fef70e7a36865ab422011a4bbc624c71"
+      },
+      "declaration_identity": {
+        "git_blob": "c953601650a43a9baeff9fbcd139b35637bb78d2",
+        "bytes": 416,
+        "sha256": "7e94020c45a585dff491fda9f470b1cfbd92c1052d0405a18c9b7b80060d119f"
+      },
+      "explicit_arguments": [
+        "w",
+        "hr",
+        "i",
+        "hi",
+        "hfirst"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "actual_nine_insertion",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.actual_nine_insertion",
+      "visibility": "public",
+      "source_start_utf16": 5472,
+      "source_end_utf16": 7919,
+      "full_header": "theorem actual_nine_insertion (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2)\n    (hfirst : q i = 9) (n : Nat) :\n    Ready (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      blockWord (nineDigit (actualState L q i).low (actualState L q i).high)\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2)\n    (hfirst : q i = 9) (n : Nat)",
+      "return_type": "Ready (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      blockWord (nineDigit (actualState L q i).low (actualState L q i).high)\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2)\n    (hfirst : q i = 9) (n : Nat),\n  Ready (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      blockWord (nineDigit (actualState L q i).low (actualState L q i).high)\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n",
+      "full_declaration": "theorem actual_nine_insertion (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2)\n    (hfirst : q i = 9) (n : Nat) :\n    Ready (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      blockWord (nineDigit (actualState L q i).low (actualState L q i).high)\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n := by\n  have hb : carry q L ≤ 1 :=\n    carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hl : (actualState L q i).low ≤ 1 :=\n    carry_bounded q L ha.2.2.1 i (by omega)\n  have he := actual_transition L q ha i hi\n  rw [hfirst] at he\n  have hh : (actualState L q i).high ≤ 1 := by\n    have ht := he.2.2.1\n    have hc := he.2.2.2.1\n    omega\n  have hstate := actual_nine_state L q ha i hi hfirst\n  have hp : PairPath (initial (carry q L))\n      (inputWindow q 0 (i + 1)) (outputWindow L q 0 (i + 1))\n      (nineState (carry q L) (actualState L q i).low (actualState L q i).high) := by\n    have h := PairPath.ofFn (i + 1) q (actualState L q)\n      (fun j hj => actual_transition L q ha j (by omega))\n    rw [actual_initial L q ha, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.zero_add] using h\n  have hq : PairPath\n      (nineState (carry q L) (actualState L q i).low (actualState L q i).high)\n      (inputWindow q (i + 1) (L / 2 - (i + 1)))\n      (outputWindow L q (i + 1) (L / 2 - (i + 1)))\n      (actualState L q (L / 2)) := by\n    have h := PairPath.ofFn (L / 2 - (i + 1))\n      (fun j => q (i + 1 + j)) (fun j => actualState L q (i + 1 + j))\n      (fun j hj => actual_transition L q ha (i + 1 + j) (by omega))\n    have hend : i + 1 + (L / 2 - (i + 1)) = L / 2 := by omega\n    simp only [Nat.add_zero, hend, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.add_assoc] using h\n  exact nine_transfer (carry q L)\n    (actualState L q i).low (actualState L q i).high n hb hl hh\n    (inputWindow q 0 (i + 1))\n    (inputWindow q (i + 1) (L / 2 - (i + 1)))\n    (outputWindow L q 0 (i + 1))\n    (outputWindow L q (i + 1) (L / 2 - (i + 1)))\n    (inputCenter L q) (actualState L q (L / 2)) hp hq\n    (actual_terminal L q ha)",
+      "header_identity": {
+        "git_blob": "da53e466891a0213214acaa34f769919b7d5b8cc",
+        "bytes": 708,
+        "sha256": "49de72dcf0cad276f4844fd37768024f1d7339f4ef1e542b4311c17a56232ff0"
+      },
+      "declaration_identity": {
+        "git_blob": "f1d359f41a021b95be36467e874258da2ff1cc13",
+        "bytes": 2457,
+        "sha256": "72361b79d4cb1e4602c109859ee4585895fb546bd408faace57e6e0748f6a867"
+      },
+      "explicit_arguments": [
+        "L",
+        "q",
+        "ha",
+        "i",
+        "hi",
+        "hfirst",
+        "n"
+      ]
+    }
+  ],
+  "public_types": [
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "def",
+      "name": "nineState",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nineState",
+      "visibility": "public",
+      "source_start_utf16": 732,
+      "source_end_utf16": 873,
+      "full_header": "def nineState (overflow low high : Nat) : State",
+      "binders": "(overflow low high : Nat)",
+      "return_type": "State",
+      "full_type": "∀ (overflow low high : Nat),\n  State",
+      "full_declaration": "def nineState (overflow low high : Nat) : State :=\n  ⟨overflow, low, high,\n    if overflow = 0 then -1 else Int.ofNat (9 * (1 - high)), true⟩",
+      "header_identity": {
+        "git_blob": "d6cb7a8c5490c29d0dad51ff00726216bec2a9d7",
+        "bytes": 47,
+        "sha256": "cbcd9a271ed89db01c79b9aaa9d461b4b5de0ee6b1e3e7322e579c453e25801e"
+      },
+      "declaration_identity": {
+        "git_blob": "7f99a9566d2c9131c619b9446674db343a176251",
+        "bytes": 145,
+        "sha256": "97f82cd503f069c379f8395d01c28e43a896c796c7ab4e51db40d69e5ebec259"
+      },
+      "explicit_arguments": [
+        "overflow",
+        "low",
+        "high"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "def",
+      "name": "nineDigit",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nineDigit",
+      "visibility": "public",
+      "source_start_utf16": 875,
+      "source_end_utf16": 947,
+      "full_header": "def nineDigit (low high : Nat) : Nat",
+      "binders": "(low high : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (low high : Nat),\n  Nat",
+      "full_declaration": "def nineDigit (low high : Nat) : Nat :=\n  9 * (1 - low) + 9 * (1 - high)",
+      "header_identity": {
+        "git_blob": "4821075d91f768a78e860b4b55ad9adbed644656",
+        "bytes": 36,
+        "sha256": "b34765597915f5ec4ba0fd2729f354a7eb12449cf19d7963338942a53d410ca7"
+      },
+      "declaration_identity": {
+        "git_blob": "752f4b73d4560006f3df84ce440d98b634024a83",
+        "bytes": 72,
+        "sha256": "c0f153a8405dd3f026410300eacde082c2354e28e9ab317af19dc0bf1741437e"
+      },
+      "explicit_arguments": [
+        "low",
+        "high"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "def",
+      "name": "blockWord",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.blockWord",
+      "visibility": "public",
+      "source_start_utf16": 949,
+      "source_end_utf16": 1116,
+      "full_header": "def blockWord (digit : Nat) (left right : List Nat)\n    (c : Option Nat) (n : Nat) : Agent107.FoldedTransducer.Word",
+      "binders": "(digit : Nat) (left right : List Nat)\n    (c : Option Nat) (n : Nat)",
+      "return_type": "Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit : Nat) (left right : List Nat)\n    (c : Option Nat) (n : Nat),\n  Agent107.FoldedTransducer.Word",
+      "full_declaration": "def blockWord (digit : Nat) (left right : List Nat)\n    (c : Option Nat) (n : Nat) : Agent107.FoldedTransducer.Word :=\n  ⟨(left ++ List.replicate n digit) ++ right, c⟩",
+      "header_identity": {
+        "git_blob": "df936d0a8981410c90845703a48ea88cf40bc1f5",
+        "bytes": 115,
+        "sha256": "50b4795eeefabf60ac0874fad356557d8db6d34513eef3ebacf20d314a6422d0"
+      },
+      "declaration_identity": {
+        "git_blob": "16fe208ff2009844b6ec2ddc1a71cd357f18884a",
+        "bytes": 171,
+        "sha256": "89e3f0671d96dde52ddd88750601eefd09e6d50dc53fa7bf657386c67fe28768"
+      },
+      "explicit_arguments": [
+        "digit",
+        "left",
+        "right",
+        "c",
+        "n"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "nine_edge_state",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_edge_state",
+      "visibility": "public",
+      "source_start_utf16": 1118,
+      "source_end_utf16": 1631,
+      "full_header": "theorem nine_edge_state {s t : State}\n    (hs : s.low ≤ 1) (he : Transition s 9 t) :\n    t = nineState s.overflow s.low s.high",
+      "binders": "{s t : State}\n    (hs : s.low ≤ 1) (he : Transition s 9 t)",
+      "return_type": "t = nineState s.overflow s.low s.high",
+      "full_type": "∀ {s t : State}\n    (hs : s.low ≤ 1) (he : Transition s 9 t),\n  t = nineState s.overflow s.low s.high",
+      "full_declaration": "theorem nine_edge_state {s t : State}\n    (hs : s.low ≤ 1) (he : Transition s 9 t) :\n    t = nineState s.overflow s.low s.high := by\n  have ht := he.2.2.1\n  have hc := he.2.2.2.1\n  have hh : t.high = s.high := by omega\n  have hh' : s.high ≤ 1 := by omega\n  have hl : (9 + s.low) / 10 = s.low := by omega\n  have hm : (9 + s.high) % 10 = 9 * (1 - s.high) := by omega\n  calc\n    t = nextState s 9 t.high := he.2.2.2.2\n    _ = nineState s.overflow s.low s.high := by\n      simp only [nextState, nineState, hh, hl, hm]",
+      "header_identity": {
+        "git_blob": "b5c66485daac75f2157880558734ed3f8c4f6902",
+        "bytes": 128,
+        "sha256": "3f4dd1e88b01b435c4ba16f1835435bf84ecd0e734d14b4ebf908cdbb64a21f8"
+      },
+      "declaration_identity": {
+        "git_blob": "895532614ced762cbbaf4268b5e9208630a83441",
+        "bytes": 517,
+        "sha256": "9c3d2f401d1e12a5d0da4944b5e6172cf8c1dbacc2b5b316efa8b7134fed6e4a"
+      },
+      "explicit_arguments": [
+        "hs",
+        "he"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "nine_loop",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_loop",
+      "visibility": "public",
+      "source_start_utf16": 1633,
+      "source_end_utf16": 2435,
+      "full_header": "theorem nine_loop (b low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    Transition (nineState b low high) 9 (nineState b low high) ∧\n      emit (nineState b low high) 9 high = nineDigit low high",
+      "binders": "(b low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1)",
+      "return_type": "Transition (nineState b low high) 9 (nineState b low high) ∧\n      emit (nineState b low high) 9 high = nineDigit low high",
+      "full_type": "∀ (b low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1),\n  Transition (nineState b low high) 9 (nineState b low high) ∧\n      emit (nineState b low high) 9 high = nineDigit low high",
+      "full_declaration": "theorem nine_loop (b low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    Transition (nineState b low high) 9 (nineState b low high) ∧\n      emit (nineState b low high) 9 high = nineDigit low high := by\n  have hdl : (9 + low) / 10 = low := by omega\n  have hdh : (9 + high) / 10 = high := by omega\n  have hml : (9 + low) % 10 = 9 * (1 - low) := by omega\n  have hmh : (9 + high) % 10 = 9 * (1 - high) := by omega\n  constructor\n  · refine ⟨by decide, ?_, hh, ?_, ?_⟩\n    · simp [nineState]\n    · simpa only [nineState] using hdh\n    · simp only [nextState, nineState, hdl, hmh]\n  · by_cases hb : b = 0\n    · subst b\n      simp [nineState, emit, nineDigit, hml, hmh]\n    · simp [nineState, emit, nineDigit, hb, hml]\n      have hh01 : high = 0 ∨ high = 1 := by omega\n      rcases hh01 with rfl | rfl <;> rfl",
+      "header_identity": {
+        "git_blob": "f367c433b3f09f3e923de3f49a5d208bc1919978",
+        "bytes": 202,
+        "sha256": "1efe43f581383e0d6ebdf8ccce21fb97c37aa9c435ae1e779a3d288b0bbe25eb"
+      },
+      "declaration_identity": {
+        "git_blob": "939070ed2e33ff345283673961866b58b20384df",
+        "bytes": 821,
+        "sha256": "5191168b65d34687d6ca4172d75b66a5479823fa318824e26994b88e2bff8e4b"
+      },
+      "explicit_arguments": [
+        "b",
+        "low",
+        "high",
+        "hl",
+        "hh"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "nine_digit_cases",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_digit_cases",
+      "visibility": "public",
+      "source_start_utf16": 2437,
+      "source_end_utf16": 2691,
+      "full_header": "theorem nine_digit_cases (low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    (low = 0 ∧ high = 0 ∧ nineDigit low high = 18) ∨\n    (low ≠ high ∧ nineDigit low high = 9) ∨\n    (low = 1 ∧ high = 1 ∧ nineDigit low high = 0)",
+      "binders": "(low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1)",
+      "return_type": "(low = 0 ∧ high = 0 ∧ nineDigit low high = 18) ∨\n    (low ≠ high ∧ nineDigit low high = 9) ∨\n    (low = 1 ∧ high = 1 ∧ nineDigit low high = 0)",
+      "full_type": "∀ (low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1),\n  (low = 0 ∧ high = 0 ∧ nineDigit low high = 18) ∨\n    (low ≠ high ∧ nineDigit low high = 9) ∨\n    (low = 1 ∧ high = 1 ∧ nineDigit low high = 0)",
+      "full_declaration": "theorem nine_digit_cases (low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    (low = 0 ∧ high = 0 ∧ nineDigit low high = 18) ∨\n    (low ≠ high ∧ nineDigit low high = 9) ∨\n    (low = 1 ∧ high = 1 ∧ nineDigit low high = 0) := by\n  unfold nineDigit\n  omega",
+      "header_identity": {
+        "git_blob": "d08b4bf53709c6ef175e51577c6de65f8682b5f2",
+        "bytes": 241,
+        "sha256": "32dea387d8cd3e46e0836724badec5813582893a633b6ce2c4688a37c19c44af"
+      },
+      "declaration_identity": {
+        "git_blob": "e2ecfc78569e5b6a1a18b4f60fe8446925334704",
+        "bytes": 274,
+        "sha256": "be92f04ddb307dcd581c9451a37e65bf424453382257fe2e7931ac0a53f63e47"
+      },
+      "explicit_arguments": [
+        "low",
+        "high",
+        "hl",
+        "hh"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "nine_path",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_path",
+      "visibility": "public",
+      "source_start_utf16": 3045,
+      "source_end_utf16": 3668,
+      "full_header": "theorem nine_path (b low high n : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    PairPath (nineState b low high) (List.replicate n 9)\n      (List.replicate n (nineDigit low high)) (nineState b low high)",
+      "binders": "(b low high n : Nat) (hl : low ≤ 1) (hh : high ≤ 1)",
+      "return_type": "PairPath (nineState b low high) (List.replicate n 9)\n      (List.replicate n (nineDigit low high)) (nineState b low high)",
+      "full_type": "∀ (b low high n : Nat) (hl : low ≤ 1) (hh : high ≤ 1),\n  PairPath (nineState b low high) (List.replicate n 9)\n      (List.replicate n (nineDigit low high)) (nineState b low high)",
+      "full_declaration": "theorem nine_path (b low high n : Nat) (hl : low ≤ 1) (hh : high ≤ 1) :\n    PairPath (nineState b low high) (List.replicate n 9)\n      (List.replicate n (nineDigit low high)) (nineState b low high) := by\n  induction n with\n  | zero => exact PairPath.nil _\n  | succ n ih =>\n      have h := PairPath.cons (nine_loop b low high hl hh).1 ih\n      change PairPath (nineState b low high) (9 :: List.replicate n 9)\n        (emit (nineState b low high) 9 high :: List.replicate n (nineDigit low high))\n        (nineState b low high) at h\n      rw [(nine_loop b low high hl hh).2] at h\n      simpa only [List.replicate_succ] using h",
+      "header_identity": {
+        "git_blob": "d9edfbe1671b388e4dd923d3657ee7e8612a1988",
+        "bytes": 201,
+        "sha256": "37f183f1f52c126671b7da7be20c1f5586f66ee04e675a785e7fa4b481b44695"
+      },
+      "declaration_identity": {
+        "git_blob": "a79dd633df2df78be03ef894455e0a909a315117",
+        "bytes": 627,
+        "sha256": "630d928c9f638f397b85a5a9c50c0232cae988e43acad195b284ddfd791b0b34"
+      },
+      "explicit_arguments": [
+        "b",
+        "low",
+        "high",
+        "n",
+        "hl",
+        "hh"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "nine_transfer",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_transfer",
+      "visibility": "public",
+      "source_start_utf16": 3670,
+      "source_end_utf16": 4475,
+      "full_header": "theorem nine_transfer (b low high n : Nat)\n    (hb : b ≤ 1) (hl : low ≤ 1) (hh : high ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) left left' (nineState b low high))\n    (hq : PairPath (nineState b low high) right right' t)\n    (ht : Terminal t c) :\n    Ready (blockWord 9 left right c n) ∧\n      stepWord (blockWord 9 left right c n) =\n        blockWord (nineDigit low high) left'\n          (right' ++ (terminalExtra t c).toList) (terminalCenter t c) n",
+      "binders": "(b low high n : Nat)\n    (hb : b ≤ 1) (hl : low ≤ 1) (hh : high ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) left left' (nineState b low high))\n    (hq : PairPath (nineState b low high) right right' t)\n    (ht : Terminal t c)",
+      "return_type": "Ready (blockWord 9 left right c n) ∧\n      stepWord (blockWord 9 left right c n) =\n        blockWord (nineDigit low high) left'\n          (right' ++ (terminalExtra t c).toList) (terminalCenter t c) n",
+      "full_type": "∀ (b low high n : Nat)\n    (hb : b ≤ 1) (hl : low ≤ 1) (hh : high ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) left left' (nineState b low high))\n    (hq : PairPath (nineState b low high) right right' t)\n    (ht : Terminal t c),\n  Ready (blockWord 9 left right c n) ∧\n      stepWord (blockWord 9 left right c n) =\n        blockWord (nineDigit low high) left'\n          (right' ++ (terminalExtra t c).toList) (terminalCenter t c) n",
+      "full_declaration": "theorem nine_transfer (b low high n : Nat)\n    (hb : b ≤ 1) (hl : low ≤ 1) (hh : high ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) left left' (nineState b low high))\n    (hq : PairPath (nineState b low high) right right' t)\n    (ht : Terminal t c) :\n    Ready (blockWord 9 left right c n) ∧\n      stepWord (blockWord 9 left right c n) =\n        blockWord (nineDigit low high) left'\n          (right' ++ (terminalExtra t c).toList) (terminalCenter t c) n := by\n  have hp' := path_append hp (path_append (nine_path b low high n hl hh) hq)\n  have h := pairPath_semantics b hb\n    (left ++ (List.replicate n 9 ++ right))\n    (left' ++ (List.replicate n (nineDigit low high) ++ right')) t c hp' ht\n  simpa only [blockWord, List.append_assoc] using h",
+      "header_identity": {
+        "git_blob": "7dc8678280c57638800259c1b1d183c7cde7b4f5",
+        "bytes": 522,
+        "sha256": "a0153272fc5a730ed7b9338bd2c69c791901b244ea9a49963057603e5266edde"
+      },
+      "declaration_identity": {
+        "git_blob": "35a92aac2eba770770f97d35b05cea4d5d4c04f3",
+        "bytes": 813,
+        "sha256": "1703bce3c3b5070f187a60392a597c6e6373635fdecd0589a4512c7b2c1c8d3d"
+      },
+      "explicit_arguments": [
+        "b",
+        "low",
+        "high",
+        "n",
+        "hb",
+        "hl",
+        "hh",
+        "left",
+        "right",
+        "left'",
+        "right'",
+        "c",
+        "t",
+        "hp",
+        "hq",
+        "ht"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "actual_nine_state",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.actual_nine_state",
+      "visibility": "public",
+      "source_start_utf16": 4477,
+      "source_end_utf16": 4895,
+      "full_header": "theorem actual_nine_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2) (hfirst : q i = 9) :\n    actualState L q (i + 1) =\n      nineState (carry q L) (actualState L q i).low (actualState L q i).high",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2) (hfirst : q i = 9)",
+      "return_type": "actualState L q (i + 1) =\n      nineState (carry q L) (actualState L q i).low (actualState L q i).high",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2) (hfirst : q i = 9),\n  actualState L q (i + 1) =\n      nineState (carry q L) (actualState L q i).low (actualState L q i).high",
+      "full_declaration": "theorem actual_nine_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2) (hfirst : q i = 9) :\n    actualState L q (i + 1) =\n      nineState (carry q L) (actualState L q i).low (actualState L q i).high := by\n  have hs : (actualState L q i).low ≤ 1 :=\n    carry_bounded q L ha.2.2.1 i (by omega)\n  have he := actual_transition L q ha i hi\n  rw [hfirst] at he\n  exact nine_edge_state hs he",
+      "header_identity": {
+        "git_blob": "b2b4736d0096e024c32d86bafcac75134dc7b4b6",
+        "bytes": 234,
+        "sha256": "06e80c6e7b230055b0719791f383f366c00fdd070842c745e1a79cbf2915d091"
+      },
+      "declaration_identity": {
+        "git_blob": "1b2c89bd80712efb062f85c75f7f4131813b14ff",
+        "bytes": 422,
+        "sha256": "c24caff951856828533aec071ad396b0a4b02f1eb7049e86be4eb1ff462ef4aa"
+      },
+      "explicit_arguments": [
+        "L",
+        "q",
+        "ha",
+        "i",
+        "hi",
+        "hfirst"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "ready_nine_state",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.ready_nine_state",
+      "visibility": "public",
+      "source_start_utf16": 4897,
+      "source_end_utf16": 5313,
+      "full_header": "theorem ready_nine_state (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i < width w / 2) (hfirst : columns w i = 9) :\n    actualState (width w) (columns w) (i + 1) =\n      nineState (carry (columns w) (width w))\n        (actualState (width w) (columns w) i).low\n        (actualState (width w) (columns w) i).high",
+      "binders": "(w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i < width w / 2) (hfirst : columns w i = 9)",
+      "return_type": "actualState (width w) (columns w) (i + 1) =\n      nineState (carry (columns w) (width w))\n        (actualState (width w) (columns w) i).low\n        (actualState (width w) (columns w) i).high",
+      "full_type": "∀ (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i < width w / 2) (hfirst : columns w i = 9),\n  actualState (width w) (columns w) (i + 1) =\n      nineState (carry (columns w) (width w))\n        (actualState (width w) (columns w) i).low\n        (actualState (width w) (columns w) i).high",
+      "full_declaration": "theorem ready_nine_state (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i < width w / 2) (hfirst : columns w i = 9) :\n    actualState (width w) (columns w) (i + 1) =\n      nineState (carry (columns w) (width w))\n        (actualState (width w) (columns w) i).low\n        (actualState (width w) (columns w) i).high :=\n  actual_nine_state (width w) (columns w) (ready_admissible hr) i hi hfirst",
+      "header_identity": {
+        "git_blob": "5fc06f613572a41436bfb9a4cded90153458aec8",
+        "bytes": 337,
+        "sha256": "9f18bb6428599586c80425226fe4f216fef70e7a36865ab422011a4bbc624c71"
+      },
+      "declaration_identity": {
+        "git_blob": "c953601650a43a9baeff9fbcd139b35637bb78d2",
+        "bytes": 416,
+        "sha256": "7e94020c45a585dff491fda9f470b1cfbd92c1052d0405a18c9b7b80060d119f"
+      },
+      "explicit_arguments": [
+        "w",
+        "hr",
+        "i",
+        "hi",
+        "hfirst"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "theorem",
+      "name": "actual_nine_insertion",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.actual_nine_insertion",
+      "visibility": "public",
+      "source_start_utf16": 5472,
+      "source_end_utf16": 7919,
+      "full_header": "theorem actual_nine_insertion (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2)\n    (hfirst : q i = 9) (n : Nat) :\n    Ready (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      blockWord (nineDigit (actualState L q i).low (actualState L q i).high)\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2)\n    (hfirst : q i = 9) (n : Nat)",
+      "return_type": "Ready (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      blockWord (nineDigit (actualState L q i).low (actualState L q i).high)\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2)\n    (hfirst : q i = 9) (n : Nat),\n  Ready (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      blockWord (nineDigit (actualState L q i).low (actualState L q i).high)\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n",
+      "full_declaration": "theorem actual_nine_insertion (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2)\n    (hfirst : q i = 9) (n : Nat) :\n    Ready (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      blockWord (nineDigit (actualState L q i).low (actualState L q i).high)\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n := by\n  have hb : carry q L ≤ 1 :=\n    carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hl : (actualState L q i).low ≤ 1 :=\n    carry_bounded q L ha.2.2.1 i (by omega)\n  have he := actual_transition L q ha i hi\n  rw [hfirst] at he\n  have hh : (actualState L q i).high ≤ 1 := by\n    have ht := he.2.2.1\n    have hc := he.2.2.2.1\n    omega\n  have hstate := actual_nine_state L q ha i hi hfirst\n  have hp : PairPath (initial (carry q L))\n      (inputWindow q 0 (i + 1)) (outputWindow L q 0 (i + 1))\n      (nineState (carry q L) (actualState L q i).low (actualState L q i).high) := by\n    have h := PairPath.ofFn (i + 1) q (actualState L q)\n      (fun j hj => actual_transition L q ha j (by omega))\n    rw [actual_initial L q ha, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.zero_add] using h\n  have hq : PairPath\n      (nineState (carry q L) (actualState L q i).low (actualState L q i).high)\n      (inputWindow q (i + 1) (L / 2 - (i + 1)))\n      (outputWindow L q (i + 1) (L / 2 - (i + 1)))\n      (actualState L q (L / 2)) := by\n    have h := PairPath.ofFn (L / 2 - (i + 1))\n      (fun j => q (i + 1 + j)) (fun j => actualState L q (i + 1 + j))\n      (fun j hj => actual_transition L q ha (i + 1 + j) (by omega))\n    have hend : i + 1 + (L / 2 - (i + 1)) = L / 2 := by omega\n    simp only [Nat.add_zero, hend, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.add_assoc] using h\n  exact nine_transfer (carry q L)\n    (actualState L q i).low (actualState L q i).high n hb hl hh\n    (inputWindow q 0 (i + 1))\n    (inputWindow q (i + 1) (L / 2 - (i + 1)))\n    (outputWindow L q 0 (i + 1))\n    (outputWindow L q (i + 1) (L / 2 - (i + 1)))\n    (inputCenter L q) (actualState L q (L / 2)) hp hq\n    (actual_terminal L q ha)",
+      "header_identity": {
+        "git_blob": "da53e466891a0213214acaa34f769919b7d5b8cc",
+        "bytes": 708,
+        "sha256": "49de72dcf0cad276f4844fd37768024f1d7339f4ef1e542b4311c17a56232ff0"
+      },
+      "declaration_identity": {
+        "git_blob": "f1d359f41a021b95be36467e874258da2ff1cc13",
+        "bytes": 2457,
+        "sha256": "72361b79d4cb1e4602c109859ee4585895fb546bd408faace57e6e0748f6a867"
+      },
+      "explicit_arguments": [
+        "L",
+        "q",
+        "ha",
+        "i",
+        "hi",
+        "hfirst",
+        "n"
+      ]
+    }
+  ],
+  "ordered_audits": [
+    "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_edge_state",
+    "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_loop",
+    "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_digit_cases",
+    "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_path",
+    "P196.OriginalArithmeticGuard.OriginalNineInterior.nine_transfer",
+    "P196.OriginalArithmeticGuard.OriginalNineInterior.actual_nine_state",
+    "P196.OriginalArithmeticGuard.OriginalNineInterior.ready_nine_state",
+    "P196.OriginalArithmeticGuard.OriginalNineInterior.actual_nine_insertion"
+  ],
+  "imported_type_driver": {
+    "source": {
+      "git_blob": "424fd9a75b7e014f43b4906c47178dc4dffa8b55",
+      "bytes": 4565,
+      "sha256": "b52d2f460a17967e96d9cee549d12951b9933c38e2fb27f3d46f60f711f8dd35"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.OriginalNineInterior\n\nnamespace P196.OriginalArithmeticGuard.OriginalNineInterior.ImportedPublicTypes\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.OriginalEighteenInterior\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (overflow low high : Nat),\n  State :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.nineState\n\nexample : ∀ (low high : Nat),\n  Nat :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.nineDigit\n\nexample : ∀ (digit : Nat) (left right : List Nat)\n    (c : Option Nat) (n : Nat),\n  Agent107.FoldedTransducer.Word :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.blockWord\n\nexample : ∀ {s t : State}\n    (hs : s.low ≤ 1) (he : Transition s 9 t),\n  t = nineState s.overflow s.low s.high :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.nine_edge_state\n\nexample : ∀ (b low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1),\n  Transition (nineState b low high) 9 (nineState b low high) ∧\n      emit (nineState b low high) 9 high = nineDigit low high :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.nine_loop\n\nexample : ∀ (low high : Nat) (hl : low ≤ 1) (hh : high ≤ 1),\n  (low = 0 ∧ high = 0 ∧ nineDigit low high = 18) ∨\n    (low ≠ high ∧ nineDigit low high = 9) ∨\n    (low = 1 ∧ high = 1 ∧ nineDigit low high = 0) :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.nine_digit_cases\n\nexample : ∀ (b low high n : Nat) (hl : low ≤ 1) (hh : high ≤ 1),\n  PairPath (nineState b low high) (List.replicate n 9)\n      (List.replicate n (nineDigit low high)) (nineState b low high) :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.nine_path\n\nexample : ∀ (b low high n : Nat)\n    (hb : b ≤ 1) (hl : low ≤ 1) (hh : high ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) left left' (nineState b low high))\n    (hq : PairPath (nineState b low high) right right' t)\n    (ht : Terminal t c),\n  Ready (blockWord 9 left right c n) ∧\n      stepWord (blockWord 9 left right c n) =\n        blockWord (nineDigit low high) left'\n          (right' ++ (terminalExtra t c).toList) (terminalCenter t c) n :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.nine_transfer\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2) (hfirst : q i = 9),\n  actualState L q (i + 1) =\n      nineState (carry q L) (actualState L q i).low (actualState L q i).high :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.actual_nine_state\n\nexample : ∀ (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (i : Nat) (hi : i < width w / 2) (hfirst : columns w i = 9),\n  actualState (width w) (columns w) (i + 1) =\n      nineState (carry (columns w) (width w))\n        (actualState (width w) (columns w) i).low\n        (actualState (width w) (columns w) i).high :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.ready_nine_state\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L / 2)\n    (hfirst : q i = 9) (n : Nat),\n  Ready (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n    stepWord (blockWord 9 (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n      blockWord (nineDigit (actualState L q i).low (actualState L q i).high)\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n        (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n :=\n  P196.OriginalArithmeticGuard.OriginalNineInterior.actual_nine_insertion\n\n#print axioms P196.OriginalArithmeticGuard.OriginalNineInterior.nine_edge_state\n#print axioms P196.OriginalArithmeticGuard.OriginalNineInterior.nine_loop\n#print axioms P196.OriginalArithmeticGuard.OriginalNineInterior.nine_digit_cases\n#print axioms P196.OriginalArithmeticGuard.OriginalNineInterior.nine_path\n#print axioms P196.OriginalArithmeticGuard.OriginalNineInterior.nine_transfer\n#print axioms P196.OriginalArithmeticGuard.OriginalNineInterior.actual_nine_state\n#print axioms P196.OriginalArithmeticGuard.OriginalNineInterior.ready_nine_state\n#print axioms P196.OriginalArithmeticGuard.OriginalNineInterior.actual_nine_insertion\n\nend P196.OriginalArithmeticGuard.OriginalNineInterior.ImportedPublicTypes\n",
+    "public_types": 11,
+    "ordered_audits": 8
+  },
+  "direct_defining_contracts": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "kind": "theorem",
+      "name": "carry_bounded",
+      "qualified_name": "DecimalDigits.carry_bounded",
+      "visibility": "public",
+      "full_header": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1",
+      "binders": "(q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18)",
+      "return_type": "∀ i, i ≤ L → carry q i ≤ 1",
+      "full_type": "∀ (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18),\n  ∀ i, i ≤ L → carry q i ≤ 1",
+      "full_declaration": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega",
+      "source_start_utf16": 19791,
+      "source_end_utf16": 20096,
+      "header_identity": {
+        "git_blob": "4974dac5d762deb33d1c270d760db9b6568f2ac5",
+        "bytes": 129,
+        "sha256": "07992b917d65645bd07d096137ecd4459e64493aa7ca011ecb4f269089384aaa"
+      },
+      "declaration_identity": {
+        "git_blob": "0b5e60d22043a50ba0390c4b968de78c09038459",
+        "bytes": 321,
+        "sha256": "a1a3c10b1a49eafb9d5c7cde743f30dff4710bd32a96ffc098f2ecfe729d53d0"
+      },
+      "provider_object": {
+        "bytes": 13922984,
+        "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "kind": "def",
+      "name": "Admissible",
+      "qualified_name": "FoldedDecimal.Admissible",
+      "visibility": "public",
+      "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "binders": "(L : Nat) (q : Nat → Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat),\n  Prop",
+      "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "source_start_utf16": 58023,
+      "source_end_utf16": 58203,
+      "header_identity": {
+        "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+        "bytes": 49,
+        "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+      },
+      "declaration_identity": {
+        "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+        "bytes": 206,
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+      },
+      "provider_object": {
+        "bytes": 13922984,
+        "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "structure",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "visibility": "public",
+      "full_header": "structure State",
+      "binders": "",
+      "return_type": "",
+      "full_type": "Type",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "structure",
+      "name": "Word",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "visibility": "public",
+      "full_header": "structure Word",
+      "binders": "",
+      "return_type": "",
+      "full_type": "Type",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "initial",
+      "qualified_name": "Agent107.FoldedTransducer.initial",
+      "visibility": "public",
+      "full_header": "def initial (h : Nat) : State",
+      "binders": "(h : Nat)",
+      "return_type": "State",
+      "full_type": "∀ (h : Nat),\n  State",
+      "full_declaration": "def initial (h : Nat) : State :=\n  ⟨h, 0, h, if h = 0 then -1 else 1, false⟩",
+      "source_start_utf16": 681,
+      "source_end_utf16": 757,
+      "header_identity": {
+        "git_blob": "3f2c37f9b2b9341ac43406f36530277f4cec9d2f",
+        "bytes": 29,
+        "sha256": "2c11dd76fef18781be0ea5c0ed0b05b25b3f0678f1c44cb9b6455cd700aa5138"
+      },
+      "declaration_identity": {
+        "git_blob": "08fb4ce522f192f13298052ef782f1edfd272578",
+        "bytes": 80,
+        "sha256": "21b2db212b8a27e9622c5168058da026a0ed765b36e0cd6df810c4611de21115"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "nextState",
+      "qualified_name": "Agent107.FoldedTransducer.nextState",
+      "visibility": "public",
+      "full_header": "def nextState (s : State) (q b : Nat) : State",
+      "binders": "(s : State) (q b : Nat)",
+      "return_type": "State",
+      "full_type": "∀ (s : State) (q b : Nat),\n  State",
+      "full_declaration": "def nextState (s : State) (q b : Nat) : State :=\n  ⟨s.overflow, (q + s.low) / 10, b,\n    if s.overflow = 0 then -1 else Int.ofNat ((q + b) % 10), true⟩",
+      "source_start_utf16": 759,
+      "source_end_utf16": 910,
+      "header_identity": {
+        "git_blob": "66fec2f6b607872c79d6dfe99d1d520cdc5fac9f",
+        "bytes": 45,
+        "sha256": "145656e81dab3caee29ff4442d1101e850ae174ca73500904811f1a6be4cf923"
+      },
+      "declaration_identity": {
+        "git_blob": "1f51f5845dbf85b784a5e2dafc253bcebb32457f",
+        "bytes": 155,
+        "sha256": "6e52a875e440fb657d07e5ecfb41e1d27aa622003b9db85ac54afaaae2ccb564"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "Transition",
+      "qualified_name": "Agent107.FoldedTransducer.Transition",
+      "visibility": "public",
+      "full_header": "def Transition (s : State) (q : Nat) (t : State) : Prop",
+      "binders": "(s : State) (q : Nat) (t : State)",
+      "return_type": "Prop",
+      "full_type": "∀ (s : State) (q : Nat) (t : State),\n  Prop",
+      "full_declaration": "def Transition (s : State) (q : Nat) (t : State) : Prop :=\n  q ≤ 18 ∧ (s.started = false → 0 < q) ∧ t.high ≤ 1 ∧\n    (q + t.high) / 10 = s.high ∧ t = nextState s q t.high\n\ninstance (s : State) (q : Nat) (t : State) : Decidable (Transition s q t) := by\n  unfold Transition\n  infer_instance",
+      "source_start_utf16": 1052,
+      "source_end_utf16": 1340,
+      "header_identity": {
+        "git_blob": "dc187b2e831b277bd258c0163e989ce1ebaa9e37",
+        "bytes": 55,
+        "sha256": "81e8962b3a197dcfe323fb31e12bb497e42888be164d88aa76cb56a90416db68"
+      },
+      "declaration_identity": {
+        "git_blob": "3b0926bbd90c152b067b3d271f5917ca4b07e6da",
+        "bytes": 302,
+        "sha256": "0d031563a996165223593be38e7b1890acc1786ae72c1ec2e9573700a804a40a"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "actualState",
+      "qualified_name": "Agent107.FoldedTransducer.actualState",
+      "visibility": "public",
+      "full_header": "def actualState (L : Nat) (q : Nat → Nat) (i : Nat) : State",
+      "binders": "(L : Nat) (q : Nat → Nat) (i : Nat)",
+      "return_type": "State",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat) (i : Nat),\n  State",
+      "full_declaration": "def actualState (L : Nat) (q : Nat → Nat) (i : Nat) : State :=\n  ⟨carry q L, carry q i, carry q (L - i),\n    if carry q L = 0 then -1 else Int.ofNat (extended q L (L - i)),\n    decide (0 < i)⟩",
+      "source_start_utf16": 2329,
+      "source_end_utf16": 2521,
+      "header_identity": {
+        "git_blob": "0abeb6fc330505281acd9bcc767498840ae00cea",
+        "bytes": 61,
+        "sha256": "3038862c54218115845b5b2dac490aa15907b40d1907136f00682554b4093cbb"
+      },
+      "declaration_identity": {
+        "git_blob": "ba1177733ec85b77298ec37a8d22468fea62f231",
+        "bytes": 198,
+        "sha256": "93c6acb2b11154299586c6ded421599bb8e82513706b8791aa5b784836eee10a"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "Terminal",
+      "qualified_name": "Agent107.FoldedTransducer.Terminal",
+      "visibility": "public",
+      "full_header": "def Terminal (s : State) (c : Option Nat) : Prop",
+      "binders": "(s : State) (c : Option Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ (s : State) (c : Option Nat),\n  Prop",
+      "full_declaration": "def Terminal (s : State) (c : Option Nat) : Prop :=\n  (s.started = true ∨ 0 < c.getD 0) ∧\n    match c with\n    | none => s.low = s.high\n    | some v => v ≤ 18 ∧ v % 2 = 0 ∧ (v + s.low) / 10 = s.high\n\ninstance (s : State) (c : Option Nat) : Decidable (Terminal s c) := by\n  unfold Terminal\n  cases c <;> infer_instance",
+      "source_start_utf16": 1342,
+      "source_end_utf16": 1659,
+      "header_identity": {
+        "git_blob": "ce592b01d8d1c90c8579d10e418342265c5ef724",
+        "bytes": 48,
+        "sha256": "e0ab10e33d9a0f37fa8c33c7fa1eab994a92dd854c9f9e3918c86c583dc4b784"
+      },
+      "declaration_identity": {
+        "git_blob": "a7e21d3b3e7c6c38e458678d4a8af8c24ab7f1f5",
+        "bytes": 327,
+        "sha256": "0ef5138682efb21c9ec92c9ba7a0979977f9b9e5a257141ead1ce6d072286f80"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "emit",
+      "qualified_name": "Agent107.FoldedTransducer.emit",
+      "visibility": "public",
+      "full_header": "def emit (s : State) (q b : Nat) : Nat",
+      "binders": "(s : State) (q b : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (s : State) (q b : Nat),\n  Nat",
+      "full_declaration": "def emit (s : State) (q b : Nat) : Nat :=\n  if s.overflow = 0 then (q + s.low) % 10 + (q + b) % 10\n  else (q + s.low) % 10 + s.delay.toNat",
+      "source_start_utf16": 912,
+      "source_end_utf16": 1050,
+      "header_identity": {
+        "git_blob": "92e6ef3f7d97252d64b74a1beaa1186dd83a1b59",
+        "bytes": 38,
+        "sha256": "e7b9ea1ea22eeb9f23c7b72f51eeb6157df7a05fbc76456182ef44aff494ce88"
+      },
+      "declaration_identity": {
+        "git_blob": "c7f15c42cac3b48dbe612d365481de5762e92f1c",
+        "bytes": 138,
+        "sha256": "1f1e8fad139f0486cb1a1cc22413fb1769791f6965981f07d7ab2e00dd9c8527"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "inputCenter",
+      "qualified_name": "Agent107.FoldedTransducer.inputCenter",
+      "visibility": "public",
+      "full_header": "def inputCenter (L : Nat) (q : Nat → Nat) : Option Nat",
+      "binders": "(L : Nat) (q : Nat → Nat)",
+      "return_type": "Option Nat",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat),\n  Option Nat",
+      "full_declaration": "def inputCenter (L : Nat) (q : Nat → Nat) : Option Nat :=\n  if L % 2 = 0 then none else some (q (L / 2))",
+      "source_start_utf16": 2022,
+      "source_end_utf16": 2126,
+      "header_identity": {
+        "git_blob": "17a16a7da771485b5141b6f3f42ef24fb5a4c8ef",
+        "bytes": 56,
+        "sha256": "57c0b117b4f3f5362a08a99342ccf7bcd896e000d9a3cdfba5c50cd2ada5e2f7"
+      },
+      "declaration_identity": {
+        "git_blob": "ee0abd4866af9892d63b887d6359e60be88bada1",
+        "bytes": 106,
+        "sha256": "1e8d30b1da8fdae79408063122cede119b96e7153d9c426bb2d58ee6410df4f9"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "terminalExtra",
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "visibility": "public",
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "binders": "(s : State) (c : Option Nat)",
+      "return_type": "Option Nat",
+      "full_type": "∀ (s : State) (c : Option Nat),\n  Option Nat",
+      "full_declaration": "def terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)",
+      "source_start_utf16": 1661,
+      "source_end_utf16": 1810,
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "terminalCenter",
+      "qualified_name": "Agent107.FoldedTransducer.terminalCenter",
+      "visibility": "public",
+      "full_header": "def terminalCenter (s : State) (c : Option Nat) : Option Nat",
+      "binders": "(s : State) (c : Option Nat)",
+      "return_type": "Option Nat",
+      "full_type": "∀ (s : State) (c : Option Nat),\n  Option Nat",
+      "full_declaration": "def terminalCenter (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then c.map (fun v => 2 * ((v + s.low) % 10))\n  else match c with\n    | none => some (2 * s.delay.toNat)\n    | some _ => none",
+      "source_start_utf16": 1812,
+      "source_end_utf16": 2020,
+      "header_identity": {
+        "git_blob": "389c7f11d79d39e9e10407b433e0c2dca540709b",
+        "bytes": 60,
+        "sha256": "179a219ca7f7a749b72aca3ec34af9d6c644aa8451194fac196d01695a577325"
+      },
+      "declaration_identity": {
+        "git_blob": "3cde8eee2d6cafaef13c1553dc99b7eecd52d233",
+        "bytes": 208,
+        "sha256": "ff027a87985ba7e34ecfe054eebf11a4f17bd53bab077a9b5fac59cda40c5216"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "source": {
+        "git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "bytes": 7538,
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "kind": "theorem",
+      "name": "actual_initial",
+      "qualified_name": "Agent107.FoldedTransducer.actual_initial",
+      "visibility": "public",
+      "full_header": "theorem actual_initial (L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q) :\n    actualState L q 0 = initial (carry q L)",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q)",
+      "return_type": "actualState L q 0 = initial (carry q L)",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q),\n  actualState L q 0 = initial (carry q L)",
+      "full_declaration": "theorem actual_initial (L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q) :\n    actualState L q 0 = initial (carry q L) := by\n  have hb := carry_bounded q L hAd.2.2.1 L (Nat.le_refl L)\n  by_cases hz : carry q L = 0\n  · simp [actualState, initial, hz, carry]\n  · have ho : carry q L = 1 := by omega\n    simp [actualState, initial, ho, extended, carry]",
+      "source_start_utf16": 475,
+      "source_end_utf16": 827,
+      "header_identity": {
+        "git_blob": "6a625e761bce2b72c0208bd4390ebb787ee7d460",
+        "bytes": 123,
+        "sha256": "3d69f660278eff4927f0dc2070bcf0ed8d4b39b742bb55b68f44215640afed22"
+      },
+      "declaration_identity": {
+        "git_blob": "6fbd1b3da2331f2dc39c66ddda46ba5ce83778ac",
+        "bytes": 356,
+        "sha256": "df4237d450ecee44f44f8153e9dadfb6135ec0603b07f859531a4f7a6e5d7ab0"
+      },
+      "provider_object": {
+        "bytes": 505216,
+        "git_blob": "1c7d1356cdfb7b3c223c9b3fbe54497d235596ae",
+        "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "source": {
+        "git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "bytes": 7538,
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "kind": "theorem",
+      "name": "actual_transition",
+      "qualified_name": "Agent107.FoldedTransducer.actual_transition",
+      "visibility": "public",
+      "full_header": "theorem actual_transition (L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q) (i : Nat) (hi : i < L / 2) :\n    Transition (actualState L q i) (q i) (actualState L q (i + 1))",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q) (i : Nat) (hi : i < L / 2)",
+      "return_type": "Transition (actualState L q i) (q i) (actualState L q (i + 1))",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q) (i : Nat) (hi : i < L / 2),\n  Transition (actualState L q i) (q i) (actualState L q (i + 1))",
+      "full_declaration": "theorem actual_transition (L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q) (i : Nat) (hi : i < L / 2) :\n    Transition (actualState L q i) (q i) (actualState L q (i + 1)) := by\n  have hiL : i < L := by omega\n  refine ⟨hAd.2.2.1 i hiL, ?_, ?_, ?_, actual_nextState L q hAd i hi⟩\n  · intro hfalse\n    have hi0 : i = 0 := by\n      by_cases hzero : i = 0\n      · exact hzero\n      · have hp : 0 < i := by omega\n        simp [actualState, hp] at hfalse\n    simpa [hi0] using hAd.2.1\n  · exact carry_bounded q L hAd.2.2.1 (L - (i + 1)) (by omega)\n  · have hh := (folded_carry_transition q L i hiL hAd.2.2.2.1).2\n    have hs : L - 1 - i = L - (i + 1) := by omega\n    simpa only [actualState, hs] using hh.symm",
+      "source_start_utf16": 1322,
+      "source_end_utf16": 2028,
+      "header_identity": {
+        "git_blob": "273e1c009181d93d87d56a77d6b182c5adc521c4",
+        "bytes": 176,
+        "sha256": "89b19896672e44cad2bcb04add1d85a4ae8ff49e5f9a2a4b5a1961406f6f8ea3"
+      },
+      "declaration_identity": {
+        "git_blob": "22c820cf01d444021334fff6dc39a60dea01f61c",
+        "bytes": 717,
+        "sha256": "603654dcb47ff4a585bc8776ce1b5c31df182ec6a4c3cc872e756420d16d30c6"
+      },
+      "provider_object": {
+        "bytes": 505216,
+        "git_blob": "1c7d1356cdfb7b3c223c9b3fbe54497d235596ae",
+        "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "source": {
+        "git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "bytes": 7538,
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "kind": "theorem",
+      "name": "actual_terminal",
+      "qualified_name": "Agent107.FoldedTransducer.actual_terminal",
+      "visibility": "public",
+      "full_header": "theorem actual_terminal (L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q) :\n    Terminal (actualState L q (L / 2)) (inputCenter L q)",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q)",
+      "return_type": "Terminal (actualState L q (L / 2)) (inputCenter L q)",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q),\n  Terminal (actualState L q (L / 2)) (inputCenter L q)",
+      "full_declaration": "theorem actual_terminal (L : Nat) (q : Nat → Nat)\n    (hAd : Admissible L q) :\n    Terminal (actualState L q (L / 2)) (inputCenter L q) := by\n  have hL : 0 < L := hAd.1\n  have hn : (actualState L q (L / 2)).started = true ∨\n      0 < (inputCenter L q).getD 0 := by\n    by_cases hk : 0 < L / 2\n    · left\n      simp [actualState, hk]\n    · have he : L = 1 := by omega\n      right\n      simpa [inputCenter, he] using hAd.2.1\n  refine ⟨hn, ?_⟩\n  by_cases heven : L % 2 = 0\n  · have he : L - L / 2 = L / 2 := by omega\n    simp [inputCenter, heven, actualState, he]\n  · have hk : L / 2 < L := by omega\n    have he : L - 1 - L / 2 = L / 2 := by omega\n    have hw : L = 2 * (L / 2) + 1 := by omega\n    simp only [inputCenter, heven, if_false, actualState]\n    refine ⟨hAd.2.2.1 _ hk, hAd.2.2.2.2 _ hk (by omega), ?_⟩\n    have hc := odd_center_carry q (L / 2)\n    simpa only [← hw] using hc.symm",
+      "source_start_utf16": 2030,
+      "source_end_utf16": 2917,
+      "header_identity": {
+        "git_blob": "56b0ad18e1d031a77369fa6824f1c9397f97387f",
+        "bytes": 137,
+        "sha256": "8648a349142c643da4bcb3ee30ca8a180303c8eac631a6825ec523a9627ba70f"
+      },
+      "declaration_identity": {
+        "git_blob": "4655644e018c3fd256d6bd78b61934a044a39dec",
+        "bytes": 905,
+        "sha256": "2ff6b49e1cdfa5c7854901831b46d1ee79dd0c62bde204b68e8985a1ac90d447"
+      },
+      "provider_object": {
+        "bytes": 505216,
+        "git_blob": "1c7d1356cdfb7b3c223c9b3fbe54497d235596ae",
+        "sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "source": {
+        "bytes": 11120,
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "kind": "inductive",
+      "name": "PairPath",
+      "qualified_name": "P196.OriginalForwardImage.PairPath",
+      "visibility": "public",
+      "full_header": "inductive PairPath : State → List Nat → List Nat → State → Prop",
+      "binders": "",
+      "return_type": "State → List Nat → List Nat → State → Prop",
+      "full_type": "State → List Nat → List Nat → State → Prop",
+      "full_declaration": "inductive PairPath : State → List Nat → List Nat → State → Prop\n  | nil (s : State) : PairPath s [] [] s\n  | cons {s t u : State} {q : Nat} {xs ys : List Nat}\n      (edge : Transition s q t) (tail : PairPath t xs ys u) :\n      PairPath s (q :: xs) (emit s q t.high :: ys) u",
+      "source_start_utf16": 657,
+      "source_end_utf16": 930,
+      "header_identity": {
+        "git_blob": "08d30e6cafe32abb1439be43da493e606f59c759",
+        "bytes": 71,
+        "sha256": "a3c2940f3c9ea912803eee9b8a91f9a6a35202154ace9dc1d76cde11e8da617b"
+      },
+      "declaration_identity": {
+        "git_blob": "1d3ff087927f881b8834f15ad8c2a526bd713de5",
+        "bytes": 281,
+        "sha256": "f731bc9bb90cc16d7291369df7f723b24cd31d1fa875d379ca7d99e8a3b99912"
+      },
+      "provider_object": {
+        "bytes": 470864,
+        "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+        "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "source": {
+        "bytes": 11120,
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "kind": "theorem",
+      "name": "PairPath.ofFn",
+      "qualified_name": "P196.OriginalForwardImage.PairPath.ofFn",
+      "visibility": "public",
+      "full_header": "theorem PairPath.ofFn (k : Nat) (q : Nat → Nat) (p : Nat → State)\n    (hp : ∀ i, i < k → Transition (p i) (q i) (p (i+1))) :\n    PairPath (p 0) (List.ofFn (fun i : Fin k => q i.val))\n      (List.ofFn (fun i : Fin k => emit (p i.val) (q i.val) (p (i.val+1)).high))\n      (p k)",
+      "binders": "(k : Nat) (q : Nat → Nat) (p : Nat → State)\n    (hp : ∀ i, i < k → Transition (p i) (q i) (p (i+1)))",
+      "return_type": "PairPath (p 0) (List.ofFn (fun i : Fin k => q i.val))\n      (List.ofFn (fun i : Fin k => emit (p i.val) (q i.val) (p (i.val+1)).high))\n      (p k)",
+      "full_type": "∀ (k : Nat) (q : Nat → Nat) (p : Nat → State)\n    (hp : ∀ i, i < k → Transition (p i) (q i) (p (i+1))),\n  PairPath (p 0) (List.ofFn (fun i : Fin k => q i.val))\n      (List.ofFn (fun i : Fin k => emit (p i.val) (q i.val) (p (i.val+1)).high))\n      (p k)",
+      "full_declaration": "theorem PairPath.ofFn (k : Nat) (q : Nat → Nat) (p : Nat → State)\n    (hp : ∀ i, i < k → Transition (p i) (q i) (p (i+1))) :\n    PairPath (p 0) (List.ofFn (fun i : Fin k => q i.val))\n      (List.ofFn (fun i : Fin k => emit (p i.val) (q i.val) (p (i.val+1)).high))\n      (p k) := by\n  induction k generalizing q p with\n  | zero => exact PairPath.nil _\n  | succ k ih =>\n    rw [List.ofFn_succ, List.ofFn_succ]\n    apply PairPath.cons (hp 0 (by omega))\n    have ht := ih (fun i => q (i+1)) (fun i => p (i+1))\n      (fun i hi => hp (i+1) (by omega))\n    simpa only [Fin.val_succ, Nat.add_assoc] using ht",
+      "source_start_utf16": 932,
+      "source_end_utf16": 1531,
+      "header_identity": {
+        "git_blob": "df52443afabae1f2036958c82d873ea926c826c7",
+        "bytes": 283,
+        "sha256": "7f82f2e604a09d900382e283e5de73a1382812cacd64b3f4a3af6720be03d3a7"
+      },
+      "declaration_identity": {
+        "git_blob": "620e69eeb1b1dcf8385382a670554ff169cb2522",
+        "bytes": 607,
+        "sha256": "68618c449b731b5cf8fd81279413fc676015fc0fc97111cbe05e073539e8d5e2"
+      },
+      "provider_object": {
+        "bytes": 470864,
+        "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+        "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "source": {
+        "bytes": 11120,
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "kind": "theorem",
+      "name": "pairPath_semantics",
+      "qualified_name": "P196.OriginalForwardImage.pairPath_semantics",
+      "visibility": "public",
+      "full_header": "theorem pairPath_semantics (b : Nat) (hb : b ≤ 1)\n    (xs ys : List Nat) (t : State) (c : Option Nat)\n    (hp : PairPath (initial b) xs ys t) (ht : Terminal t c) :\n    Ready (⟨xs, c⟩ : Word) ∧\n      stepWord (⟨xs, c⟩ : Word) =\n        ⟨ys ++ (terminalExtra t c).toList, terminalCenter t c⟩",
+      "binders": "(b : Nat) (hb : b ≤ 1)\n    (xs ys : List Nat) (t : State) (c : Option Nat)\n    (hp : PairPath (initial b) xs ys t) (ht : Terminal t c)",
+      "return_type": "Ready (⟨xs, c⟩ : Word) ∧\n      stepWord (⟨xs, c⟩ : Word) =\n        ⟨ys ++ (terminalExtra t c).toList, terminalCenter t c⟩",
+      "full_type": "∀ (b : Nat) (hb : b ≤ 1)\n    (xs ys : List Nat) (t : State) (c : Option Nat)\n    (hp : PairPath (initial b) xs ys t) (ht : Terminal t c),\n  Ready (⟨xs, c⟩ : Word) ∧\n      stepWord (⟨xs, c⟩ : Word) =\n        ⟨ys ++ (terminalExtra t c).toList, terminalCenter t c⟩",
+      "full_declaration": "theorem pairPath_semantics (b : Nat) (hb : b ≤ 1)\n    (xs ys : List Nat) (t : State) (c : Option Nat)\n    (hp : PairPath (initial b) xs ys t) (ht : Terminal t c) :\n    Ready (⟨xs, c⟩ : Word) ∧\n      stepWord (⟨xs, c⟩ : Word) =\n        ⟨ys ++ (terminalExtra t c).toList, terminalCenter t c⟩ := by\n  obtain ⟨p, h0, hend, htrans, hout⟩ := hp.realization\n  let L := inputWidth xs c\n  let q := inputRow xs c\n  have hhalf : L / 2 = xs.length := inputWidth_half xs c\n  have hcenter : inputCenter L q = c := inputCenter_row xs c\n  have hfold : foldPrefix L q = (⟨xs, c⟩ : Word) := foldPrefix_inputRow xs c\n  have hp' : Accepts L q p := by\n    refine ⟨⟨b, hb, h0⟩, ?_, ?_⟩\n    · intro i hi\n      have hix : i < xs.length := by simpa only [hhalf] using hi\n      change Transition (p i) (inputRow xs c i) (p (i+1))\n      rw [inputRow, if_pos hix]\n      exact htrans i hix\n    · rw [hhalf, hend, hcenter]\n      exact ht\n  have ha := reconstructed_admissible L q p hp'\n  have hin : foldPrefix L (symmetrize L q) = (⟨xs, c⟩ : Word) :=\n    (foldPrefix_symmetrize L q).trans hfold\n  have hout' : pathOutput L q p =\n      (⟨ys ++ (terminalExtra t c).toList, terminalCenter t c⟩ : Word) := by\n    unfold pathOutput\n    rw [hhalf, hcenter, hend]\n    have he : List.ofFn (fun i : Fin xs.length =>\n        emit (p i.val) (q i.val) (p (i.val+1)).high) = ys := by\n      rw [hout]\n      congr 1\n      funext i\n      change emit (p i.val) (inputRow xs c i.val) (p (i.val+1)).high = _\n      rw [inputRow, if_pos i.isLt]\n    rw [he]\n  refine ⟨?_, ?_⟩\n  · rw [← hin]\n    exact ready_foldPrefix ha\n  · rw [← hin, stepWord_foldPrefix ha,\n      ← accepting_output L (symmetrize L q) p ha\n        ((accepts_symmetrize L q p).mpr hp'),\n      pathOutput_symmetrize]\n    exact hout'",
+      "source_start_utf16": 4586,
+      "source_end_utf16": 6333,
+      "header_identity": {
+        "git_blob": "8a2e8182cbef9549f18913e74e7fbe70f518d339",
+        "bytes": 305,
+        "sha256": "886150e613a04e5ebe9a0db4c3afcc0e9a563c63212c7f15f2b05c6138713773"
+      },
+      "declaration_identity": {
+        "git_blob": "2b400125d8c45d99c9bb67f35f4ac216b68c4f16",
+        "bytes": 1801,
+        "sha256": "f8b208be4d42219835aac63f167f399acb2f47ae4ae2649432df0c06397e0e0d"
+      },
+      "provider_object": {
+        "bytes": 470864,
+        "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+        "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "Ready",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Ready",
+      "visibility": "public",
+      "full_header": "def Ready (w : Word) : Prop",
+      "binders": "(w : Word)",
+      "return_type": "Prop",
+      "full_type": "∀ (w : Word),\n  Prop",
+      "full_declaration": "def Ready (w : Word) : Prop :=\n  0 < width w ∧ 0 < columns w 0 ∧\n  (∀ i : Fin (width w), columns w i.val ≤ 18) ∧\n  (∀ i : Fin (width w), columns w i.val = columns w (width w - 1 - i.val)) ∧\n  (∀ i : Fin (width w), i.val = width w - 1 - i.val →\n    columns w i.val % 2 = 0) ∧\n  foldPrefix (width w) (columns w) = w\n\ninstance (w : Word) : Decidable (Ready w) := by\n  unfold Ready\n  infer_instance",
+      "source_start_utf16": 892,
+      "source_end_utf16": 1286,
+      "header_identity": {
+        "git_blob": "5aa23125e796918789e963ee411b34af8fd369a4",
+        "bytes": 27,
+        "sha256": "1f58bb9d0ef608289417d43ceea63c04cb6b6b4db6f0416385bb7cbb514f0ebf"
+      },
+      "declaration_identity": {
+        "git_blob": "f004773a315c026b3312c319646eb459d75e4d11",
+        "bytes": 414,
+        "sha256": "1538893b370e84da35a37d6be81d77d3ac15e7c7bdef1d8c688c0621fd8979d8"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "width",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+      "visibility": "public",
+      "full_header": "def width (w : Word) : Nat",
+      "binders": "(w : Word)",
+      "return_type": "Nat",
+      "full_type": "∀ (w : Word),\n  Nat",
+      "full_declaration": "def width (w : Word) : Nat := (fullCoefficients w).length",
+      "source_start_utf16": 677,
+      "source_end_utf16": 734,
+      "header_identity": {
+        "git_blob": "91a2b1f3ba17684352b1d68bf56569f861c61372",
+        "bytes": 26,
+        "sha256": "f2fe40d79d5b205c6d9e6b09556cae202095c9fbabe1eb245f94fbcd5a98ca99"
+      },
+      "declaration_identity": {
+        "git_blob": "e7abb1bc17ea5061cd9d96fa85cec3161c27c442",
+        "bytes": 57,
+        "sha256": "6bc4ee757a072cea81de73828e3019eb38f2830c1fbb74b299bda5122def347f"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "columns",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.columns",
+      "visibility": "public",
+      "full_header": "def columns (w : Word) (i : Nat) : Nat",
+      "binders": "(w : Word) (i : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (w : Word) (i : Nat),\n  Nat",
+      "full_declaration": "def columns (w : Word) (i : Nat) : Nat :=\n  (fullCoefficients w).getD i 0",
+      "source_start_utf16": 736,
+      "source_end_utf16": 809,
+      "header_identity": {
+        "git_blob": "91192cea9d4e1d97d612969da212b311cea41a0b",
+        "bytes": 38,
+        "sha256": "039e3f4ab3df550b138db5e5a2450883d2a58bad11fdd6f98e21aff646c7b05c"
+      },
+      "declaration_identity": {
+        "git_blob": "43c86e6bd8e036786c2329543e6f10ca8553a7d4",
+        "bytes": 73,
+        "sha256": "85f942197c94842a4ca83c6eb4c3f8a0470199cadff3b45f98469e440f19c852"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "stepWord",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+      "visibility": "public",
+      "full_header": "def stepWord (w : Word) : Word",
+      "binders": "(w : Word)",
+      "return_type": "Word",
+      "full_type": "∀ (w : Word),\n  Word",
+      "full_declaration": "def stepWord (w : Word) : Word :=\n  foldPrefix (nextWidth (columns w) (width w))\n    (nextColumns (columns w) (width w))",
+      "source_start_utf16": 1752,
+      "source_end_utf16": 1872,
+      "header_identity": {
+        "git_blob": "64916a3ca3ac62f8de04c4a4c0c10cd0c7ebadea",
+        "bytes": 30,
+        "sha256": "8844c1044634e1b0023595ad53759c3ff9c7dc3000ebafc6ffc959200ac4ef3b"
+      },
+      "declaration_identity": {
+        "git_blob": "d5e03822284b3639063c1035f0a7700e6214a62f",
+        "bytes": 120,
+        "sha256": "052eb2a3e212924c0289c1794d48177fbafb722d7c6e8a2c3a74b38aeedfa522"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "theorem",
+      "name": "ready_admissible",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.ready_admissible",
+      "visibility": "public",
+      "full_header": "theorem ready_admissible {w : Word} (h : Ready w) :\n    Admissible (width w) (columns w)",
+      "binders": "{w : Word} (h : Ready w)",
+      "return_type": "Admissible (width w) (columns w)",
+      "full_type": "∀ {w : Word} (h : Ready w),\n  Admissible (width w) (columns w)",
+      "full_declaration": "theorem ready_admissible {w : Word} (h : Ready w) :\n    Admissible (width w) (columns w) := by\n  rcases h with ⟨hwidth, hhead, hbound, hsym, hcenter, _⟩\n  exact ⟨hwidth, hhead,\n    fun i hi => hbound ⟨i, hi⟩,\n    fun i hi => hsym ⟨i, hi⟩,\n    fun i hi he => hcenter ⟨i, hi⟩ he⟩",
+      "source_start_utf16": 1288,
+      "source_end_utf16": 1565,
+      "header_identity": {
+        "git_blob": "992e8d39de00f25ebcca636d70afed88729dea98",
+        "bytes": 88,
+        "sha256": "982684f243cb60e157f9fdb5527d093dce2bccf3767a52bfd872a7088b115414"
+      },
+      "declaration_identity": {
+        "git_blob": "1ca4d44ddcd02c3a559e1627d57bb7a8d838c236",
+        "bytes": 297,
+        "sha256": "9127b081c779a98a1e8356a0fcd1d2c49a1144ff202c5f2778c4cd1308873fd2"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_status": "ACTUAL_GUARD13_PASS_OR_EXACT_PRIOR_RESTORATION"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalEighteenInterior",
+      "source": {
+        "git_blob": "db90e3a8515222268a1984ac78c5ea05d61989df",
+        "bytes": 5151,
+        "sha256": "9dc3f62ca3294bce3465cfaa7f0677dcfc1e88cb2d5ef2d4f5b22c639d5cfc89"
+      },
+      "kind": "def",
+      "name": "inputWindow",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalEighteenInterior.inputWindow",
+      "visibility": "public",
+      "full_header": "def inputWindow (q : Nat → Nat) (start count : Nat) : List Nat",
+      "binders": "(q : Nat → Nat) (start count : Nat)",
+      "return_type": "List Nat",
+      "full_type": "∀ (q : Nat → Nat) (start count : Nat),\n  List Nat",
+      "full_declaration": "def inputWindow (q : Nat → Nat) (start count : Nat) : List Nat :=\n  List.ofFn (fun j : Fin count => q (start + j.val))",
+      "source_start_utf16": 2163,
+      "source_end_utf16": 2281,
+      "header_identity": {
+        "git_blob": "25e0fc6f0bee0efc3ba2c331d880a88a3065bf89",
+        "bytes": 64,
+        "sha256": "75cdc8cbeae90fba8fbe863b864d153b010c4b3cd3a45afe2c865ffd666e0bd2"
+      },
+      "declaration_identity": {
+        "git_blob": "ad417ce4be46ed220efba1ca4683baf1dacb0d43",
+        "bytes": 120,
+        "sha256": "a093ac26433d04ceb95943485cfc685981b547bb5f03c0d0c31c5dd7cf93a439"
+      },
+      "provider_object": {
+        "bytes": 235728,
+        "git_blob": "90fff8ed54e74f8d76325fda3ad14d526baf2de5",
+        "sha256": "cdad142e8216140c05e43ec5b4e3085d586c8abff8c27137d98f7573b305bc63"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalEighteenInterior",
+      "source": {
+        "git_blob": "db90e3a8515222268a1984ac78c5ea05d61989df",
+        "bytes": 5151,
+        "sha256": "9dc3f62ca3294bce3465cfaa7f0677dcfc1e88cb2d5ef2d4f5b22c639d5cfc89"
+      },
+      "kind": "def",
+      "name": "outputWindow",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalEighteenInterior.outputWindow",
+      "visibility": "public",
+      "full_header": "def outputWindow (L : Nat) (q : Nat → Nat) (start count : Nat) : List Nat",
+      "binders": "(L : Nat) (q : Nat → Nat) (start count : Nat)",
+      "return_type": "List Nat",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat) (start count : Nat),\n  List Nat",
+      "full_declaration": "def outputWindow (L : Nat) (q : Nat → Nat) (start count : Nat) : List Nat :=\n  List.ofFn (fun j : Fin count =>\n    emit (actualState L q (start + j.val)) (q (start + j.val))\n      (actualState L q (start + j.val + 1)).high)",
+      "source_start_utf16": 2283,
+      "source_end_utf16": 2506,
+      "header_identity": {
+        "git_blob": "b79f06ed6658735d824c6c0e0a4b523955c541f5",
+        "bytes": 75,
+        "sha256": "604b1d1646ea246163297ee7a522a6a43b5e0cbb837827fd6a040e5fe1bf4d97"
+      },
+      "declaration_identity": {
+        "git_blob": "d26b2c575107cb543aeb4e89eb6311b761e5fe95",
+        "bytes": 225,
+        "sha256": "19999576435669fa2075ae2bbcdd1fc967a97f6720a8acfd7f818fc4de7e675f"
+      },
+      "provider_object": {
+        "bytes": 235728,
+        "git_blob": "90fff8ed54e74f8d76325fda3ad14d526baf2de5",
+        "sha256": "cdad142e8216140c05e43ec5b4e3085d586c8abff8c27137d98f7573b305bc63"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    }
+  ],
+  "complete_source_closure": {
+    "git_blob": "6e2f2bba87f84cbda4862dcaad21236f82c1969f",
+    "bytes": 426161,
+    "sha256": "1c311a483a2b12e289a9928c5b65f9715d6584b47e6ab59ca2cd0dceed2f03c3"
+  },
+  "current_provider_authority": {
+    "cache": {
+      "git_blob": "64ea8432f6f6c6cc4fb63fcf13bba51ac84578ea",
+      "bytes": 132091,
+      "sha256": "b78acc547f0423059505d038be1a46aa5a55f991c2235fb8a109f8965c874fa3"
+    },
+    "adoption": {
+      "git_blob": "3d55a85b41e49021e1d8ff9f441f9dfec50be81e",
+      "bytes": 49438,
+      "sha256": "aa3b56204263ec85e7c51128101863095250fdc12e6bce76a4a1700620926669"
+    }
+  },
+  "current_pending_parent": null,
+  "work": {
+    "git_blob": "fec7c3c4f131c9313599e8258d359943b2eb8c80",
+    "bytes": 2577,
+    "sha256": "6a2da477aceed6c437c368f5208a25db0d3557284804e84ea557a9a6f5529998"
+  },
+  "parser": {
+    "git_blob": "b1a44dcebe5a9872a522756e7634c4386479e8d9",
+    "bytes": 1922,
+    "sha256": "7d7107c1847a2744feb3dbebc3ef72d8dc3a23e7c25118671700c51af0a84890"
+  },
+  "checker": {
+    "git_blob": "d604aff66aa67b50dc6d63e5bbc38d8e1f560a58",
+    "bytes": 3657,
+    "sha256": "4fcb0fd9e6e47dc287b8e6b7b5da86345e66f18fc6af572b02487d2456577a24"
+  },
+  "checks": {
+    "git_blob": "8de85468931ee98af044fcf7062446dc4b5f67b0",
+    "bytes": 25720,
+    "sha256": "c15e236518ad00b76734285fe51ccfd45f638965055b4594df8f827956d03568"
+  },
+  "counts": {
+    "own_declarations": 12,
+    "public_types": 11,
+    "ordered_audits": 8,
+    "direct_contracts": 26,
+    "whole_sources": 17,
+    "actual_providers": 16,
+    "pending_parents": 0,
+    "own_sources": 1,
+    "project_edges": 19,
+    "sdk_edges": 1,
+    "static_comparisons": 225,
+    "findings": 0,
+    "source_bytes": 8293
+  },
+  "execution": {
+    "source": 0,
+    "provider": 0,
+    "native": 0,
+    "original_endpoint": 0,
+    "historical_source_entries": 1,
+    "historical_run": 53001143093,
+    "historical_subject_status": "REJECTED"
+  },
+  "peer": "PENDING_CURRENT_MEASURED_REPAIR_WHOLE_PEER",
+  "previous_api": {
+    "git_blob": "db8c26dbac3954d2c83c70fef7a36b43ecd54297",
+    "bytes": 123269,
+    "sha256": "0317d5602833b8fc2126294323c04d4796eff2e17dec657a7560b1da20dc6e1d"
+  },
+  "repair_inverse": {
+    "git_blob": "06b51d5e19e5d5d7df5bca18b2de2010f100e17d",
+    "bytes": 18187,
+    "sha256": "d7e42d72c1ce22310bee71cf6acf873904a7ceac701fb8e09a07ae93555b4970"
+  },
+  "public_headers_unchanged": true,
+  "ordered_audits_unchanged": true,
+  "driver_unchanged": true,
+  "historical_whole_inverse": {
+    "git_blob": "7c382082a460c3bfda0f221fc94f83ddf589be08",
+    "bytes": 17889,
+    "sha256": "46cf97402988740cd8ab83f3dcfb85739bc3815800e73470e3ac3208cd30646a"
+  },
+  "historical_author_review": {
+    "git_blob": "1daed48cda81f00875d9c47f415fef54dcb27a67",
+    "bytes": 1968,
+    "sha256": "2411a2e2326e19936a1fc1b7903ffaf0fd02fec0f6eb75577c8857ef0ec299cd"
+  },
+  "whole_inverse": {
+    "git_blob": "06b51d5e19e5d5d7df5bca18b2de2010f100e17d",
+    "bytes": 18187,
+    "sha256": "d7e42d72c1ce22310bee71cf6acf873904a7ceac701fb8e09a07ae93555b4970"
+  },
+  "current_qualified_parent": {
+    "module": "P196.OriginalArithmeticGuard.OriginalEighteenInterior",
+    "source": {
+      "bytes": 5151,
+      "git_blob": "db90e3a8515222268a1984ac78c5ea05d61989df",
+      "sha256": "9dc3f62ca3294bce3465cfaa7f0677dcfc1e88cb2d5ef2d4f5b22c639d5cfc89"
+    },
+    "object": {
+      "bytes": 235728,
+      "git_blob": "90fff8ed54e74f8d76325fda3ad14d526baf2de5",
+      "sha256": "cdad142e8216140c05e43ec5b4e3085d586c8abff8c27137d98f7573b305bc63"
+    },
+    "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+    "original_run": {
+      "run_id": 53001143093,
+      "job_id": 164107368546,
+      "attempt": 1,
+      "head": "778911abb987b9c3b064533dc154cd1f4640f802"
+    },
+    "qualified_receipt": {
+      "git_blob": "f28926cd4f226689b1c25089d8c7fbe043502f86",
+      "bytes": 4734,
+      "sha256": "c35a8608728abb6fc25d809003212de8c5c5943b5c357d6b6f8e45d039946f42"
+    },
+    "public_type_receipt": {
+      "git_blob": "a0331b29d99af4a5747e76e31aadf075d51ceca2",
+      "bytes": 2026,
+      "sha256": "9c2c2b3c186c8e7b4b431325c1025f539390bec5b79a774098dfa111da94d72a"
+    }
+  },
+  "previous_repair_inverse": {
+    "git_blob": "b497179b8f07ca0911e1332cff525c7e869ae995",
+    "bytes": 17796,
+    "sha256": "9ad9fa07abeaeffd0d438f2c8646d934b2a3ab63d9df687bc4108243356d188a"
+  }
+}
