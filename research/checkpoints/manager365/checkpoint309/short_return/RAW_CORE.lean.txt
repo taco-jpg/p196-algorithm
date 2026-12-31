@@ -1,0 +1,272 @@
+import P196.Direct196Nongrowth.TwoEntryTenBoundaryTransportCore
+import P196.Direct196Nongrowth.TwoEntryPostReturnCarryCore
+import P196.Agent104P620Witness.ActualPrefix
+
+/-! SOURCE_ONLY_UNCOMPILED. The first-return index is supplied and retained.
+The actual seed prefix removes the penultimate return boundary. A terminal
+return remains possible at this interface and has a forced zero-reflected
+central corridor. A one reflected inlet propagates to the same return.
+No actual196 membership, new return, or short-arm closure is asserted. -/
+namespace Direct196Nongrowth.TwoEntryTenShortReturnCore
+open DecimalDigits FoldedDecimal SevenColumnProjection
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+open Direct196Nongrowth.TwoEntryPostReturnCarryCore
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem mapped_ng (P : Nat) (h p : Nat → Nat) (i : Nat)
+    (ha : Admissible P h) (out : carry h P = 0)
+    (map : ∀ n, n < P → nextColumns h P n = p n) (hi : i < P) :
+    p i + 10 * (carry h (i + 1) + carry h (P - i)) =
+      2 * h i + carry h i + carry h (P - (i + 1)) := by
+  have eq := next_column_no_overflow h P i hi ha.2.2.2.1 out
+  rw [map i hi] at eq
+  have index : P - 1 - i = P - (i + 1) := by omega
+  simpa only [index] using eq
+
+private theorem reflected_step (P : Nat) (g : Nat → Nat) (i : Nat)
+    (ha : Admissible P g) (hi : i < P) :
+    carry g (P - i) = (g i + carry g (P - (i + 1))) / 10 := by
+  have eq := (folded_carry_transition g P i hi ha.2.2.2.1).2
+  have index : P - 1 - i = P - (i + 1) := by omega
+  simpa only [index] using eq
+
+private theorem three_map (L : Nat) (q r : Nat → Nat)
+    (ha : Admissible L q) (h3 : 3 ≤ L)
+    (hmap : ∀ i, i < 3 → nextColumns q L i = r i) :
+    forwardPrefix [q 0, q 1, q 2] (carry q (L - 3)) =
+      [r 0, r 1, r 2] := by
+  have h := actual_forwardPrefix q L 3 ha h3
+  change forwardPrefix [q 0, q 1, q 2] (carry q (L - 3)) =
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2] at h
+  rw [hmap 0 (by decide), hmap 1 (by decide), hmap 2 (by decide)] at h
+  exact h
+
+theorem three_four_nine_seed
+    (P : Nat) (h p g : Nat → Nat)
+    (ctx : SameCoupledContext P h p g) (room : 3 < P)
+    (h0 : h 0 = 3) (h1 : h 1 = 4) (h2 : h 2 = 9)
+    (h3 : h 3 = 9) (p3 : p 3 = 9) (g3 : g 3 = 9) :
+    p 0 = 6 ∧ p 1 = 9 ∧ p 2 = 9 ∧
+    g 0 = 13 ∧ g 1 = 9 ∧ g 2 = 9 ∧
+    carry h (P - 4) = 1 ∧ carry p (P - 4) = 1 := by
+  rcases ctx with ⟨hah, hap, _hag, hout, pout, _gout, hp, pg, _guard⟩
+  have ch3 : carry h 3 = 0 := by simp [carry, h0, h1, h2]
+  have ch4 : carry h 4 = 0 := by simp [carry, h0, h1, h2, h3]
+  have he3 := mapped_ng P h p 3 hah hout hp room
+  have bh4cap := carry_bounded h P hah.2.2.1 (P - 4) (by omega)
+  change p 3 + 10 * (carry h 4 + carry h (P - 3)) =
+    2 * h 3 + carry h 3 + carry h (P - 4) at he3
+  have bh3 : carry h (P - 3) = 1 := by omega
+  have bh4 : carry h (P - 4) = 1 := by omega
+  have hvals : h 0 = 3 ∧ h 1 = 4 ∧ h 2 = 9 := ⟨h0, h1, h2⟩
+  have pfx := three_map P h p hah (by omega) (fun i hi => hp i (by omega))
+  rw [hvals.1, hvals.2.1, hvals.2.2, bh3] at pfx
+  change [6,9,9] = [p 0,p 1,p 2] at pfx
+  have pvals : p 0 = 6 ∧ p 1 = 9 ∧ p 2 = 9 := by simpa using pfx.symm
+  have cp3 : carry p 3 = 0 := by simp [carry, pvals.1, pvals.2.1, pvals.2.2]
+  have cp4 : carry p 4 = 0 := by simp [carry, pvals.1, pvals.2.1, pvals.2.2, p3]
+  have pe3 := mapped_ng P p g 3 hap pout pg room
+  have bp4cap := carry_bounded p P hap.2.2.1 (P - 4) (by omega)
+  change g 3 + 10 * (carry p 4 + carry p (P - 3)) =
+    2 * p 3 + carry p 3 + carry p (P - 4) at pe3
+  have bp3 : carry p (P - 3) = 1 := by omega
+  have bp4 : carry p (P - 4) = 1 := by omega
+  have gfx := three_map P p g hap (by omega) (fun i hi => pg i (by omega))
+  rw [pvals.1, pvals.2.1, pvals.2.2, bp3] at gfx
+  change [13,9,9] = [g 0,g 1,g 2] at gfx
+  have gvals : g 0 = 13 ∧ g 1 = 9 ∧ g 2 = 9 := by simpa using gfx.symm
+  exact ⟨pvals.1, pvals.2.1, pvals.2.2,
+    gvals.1, gvals.2.1, gvals.2.2, bh4, bp4⟩
+
+theorem first_return_low_column
+    (P : Nat) (g : Nat → Nat) (j r i : Nat)
+    (hag : Admissible P g)
+    (first : FirstGReturn P g j r)
+    (hji : j ≤ i) (hir : i < r) :
+    g i ≤ 9 ∧ carry g (i + 1) = 0 := by
+  have hi : i < P := by have := first.2.1; omega
+  have out := first.2.2.2.2.2 i hji hir
+  have tr := folded_carry_transition g P i hi hag.2.2.2.1
+  have eq := tr.1
+  rw [out] at eq
+  exact ⟨by omega, out⟩
+
+theorem first_return_reflection
+    (P : Nat) (g : Nat → Nat) (j r : Nat)
+    (hag : Admissible P g)
+    (first : FirstGReturn P g j r)
+    (hj : 1 ≤ j)
+    (prefix : ∀ i, 1 ≤ i → i < j → g i = 9) :
+    (2 * r ≤ P - 1 ∨ r = P - 1) ∧ r + 1 ≠ P - 1 := by
+  have hr : r < P := first.2.1
+  have high : 10 ≤ g r := first.2.2.2.2.1
+  have earlier : j < r := first.1
+  have reflected : g (P - 1 - r) = g r :=
+    (hag.2.2.2.1 r hr).symm
+  have alternative : 2 * r ≤ P - 1 ∨ r = P - 1 := by
+    by_cases lower : r ≤ P - 1 - r
+    · exact Or.inl (by omega)
+    · have beforeReturn : P - 1 - r < r := by omega
+      by_cases afterExit : j ≤ P - 1 - r
+      · have small := first_return_low_column P g j r (P - 1 - r)
+          hag first afterExit beforeReturn
+        rw [reflected] at small
+        omega
+      · have beforeExit : P - 1 - r < j := by omega
+        by_cases outer : P - 1 - r = 0
+        · exact Or.inr (by omega)
+        · have nine := prefix (P - 1 - r) (by omega) beforeExit
+          rw [reflected] at nine
+          omega
+  refine ⟨alternative, ?_⟩
+  intro lastButOne
+  rcases alternative with lower | outer <;> omega
+
+
+private theorem first_return_carry_zero
+    (P : Nat) (g : Nat → Nat) (j r i : Nat)
+    (first : FirstGReturn P g j r) (hji : j < i) (hir : i ≤ r) :
+    carry g i = 0 := by
+  have out := first.2.2.2.2.2 (i - 1) (by omega) (by omega)
+  have index : i - 1 + 1 = i := by omega
+  simpa only [index] using out
+
+def TerminalReturnCorridor (P : Nat) (g : Nat → Nat) (j : Nat) : Prop :=
+  carry g (P - (j + 1)) = 0 ∧
+  (∀ i, j ≤ i → i < P - 1 → g i ≤ 9) ∧
+  ∀ i, j < i → i ≤ P - 1 - j →
+    g i ≤ 9 ∧ g (i - 1) ≤ 9 ∧
+    carry g i = 0 ∧ carry g (i + 1) = 0 ∧
+    carry g (P - i) = 0 ∧ carry g (P - i + 1) = 0 ∧
+    nextColumns g P i = g i + g (i - 1) ∧
+    g i + g (i - 1) ≤ 14 ∧
+    LowGuard (g i + g (i - 1))
+      (carry (nextColumns g P) i) (carry (nextColumns g P) (P - i))
+
+theorem terminal_return_corridor
+    (P : Nat) (g : Nat → Nat) (j : Nat)
+    (hag : Admissible P g) (hout : carry g P = 1)
+    (guard : Direct196History100.SourceGuard g P)
+    (first : FirstGReturn P g j (P - 1))
+    (hj : 1 ≤ j) (room : 2 * j < P - 1) :
+    TerminalReturnCorridor P g j := by
+  have firstLow (i : Nat) (hji : j ≤ i) (hir : i < P - 1) : g i ≤ 9 :=
+    (first_return_low_column P g j (P - 1) i hag first hji hir).1
+  have zero (i : Nat) (hji : j < i) (hir : i ≤ P - 1) : carry g i = 0 :=
+    first_return_carry_zero P g j (P - 1) i first hji hir
+  refine ⟨zero (P - (j + 1)) (by omega) (by omega), firstLow, ?_⟩
+  intro i hji hir
+  have hi : i < P := by omega
+  have hi0 : 0 < i := by omega
+  have current := firstLow i (by omega) (by omega)
+  have previous := firstLow (i - 1) (by omega) (by omega)
+  have low := zero i hji (by omega)
+  have out := zero (i + 1) (by omega) (by omega)
+  have back := zero (P - i) (by omega) (by omega)
+  have outer := zero (P - i + 1) (by omega) (by omega)
+  have eq := next_column_overflow_interior g P i hi0 hi hag.2.2.2.1 hout
+  have image : nextColumns g P i = g i + g (i - 1) := by omega
+  have column := guarded_r_column P g i hag hout guard (by omega)
+  rcases column with
+    ⟨_bound, _lo, _bo, _ln, _bn, _le, _be, fullGuard, alphabet⟩
+  have cap : nextColumns g P i ≤ 14 := by
+    rcases alphabet with ⟨small, _ports⟩ | ⟨nine, _ports⟩ |
+      ⟨_high, upper, _ports⟩ <;> omega
+  rw [image] at fullGuard
+  exact ⟨current, previous, low, out, back, outer, image, by omega, fullGuard⟩
+
+theorem reflected_one_nine_corridor
+    (P : Nat) (g : Nat → Nat) (j r : Nat)
+    (hag : Admissible P g) (first : FirstGReturn P g j r)
+    (inlet : carry g (P - (j + 1)) = 1) :
+    ∀ i, j < i → i < r →
+      g i = 9 ∧ carry g i = 0 ∧ carry g (i + 1) = 0 ∧
+      carry g (P - i) = 1 ∧ carry g (P - (i + 1)) = 1 := by
+  have step (i : Nat) (hji : j < i) (hir : i < r)
+      (back : carry g (P - i) = 1) :
+      g i = 9 ∧ carry g (P - (i + 1)) = 1 := by
+    have hi : i < P := by have := first.2.1; omega
+    have small := (first_return_low_column P g j r i hag first (by omega) hir).1
+    have eq := reflected_step P g i hag hi
+    have bit := carry_bounded g P hag.2.2.1 (P - (i + 1)) (by omega)
+    constructor <;> omega
+  have propagated : ∀ n, j + 1 + n ≤ r →
+      carry g (P - (j + 1 + n)) = 1 := by
+    intro n
+    induction n with
+    | zero =>
+      intro _room
+      simpa only [Nat.add_zero] using inlet
+    | succ n ih =>
+      intro room
+      have old := ih (by omega)
+      have next := (step (j + 1 + n) (by omega) (by omega) old).2
+      have index : j + 1 + n + 1 = j + 1 + (n + 1) := by omega
+      simpa only [index] using next
+  intro i hji hir
+  have back := propagated (i - (j + 1)) (by omega)
+  have index : j + 1 + (i - (j + 1)) = i := by omega
+  rw [index] at back
+  have next := step i hji hir back
+  exact ⟨next.1, first_return_carry_zero P g j r i first hji (by omega),
+    first.2.2.2.2.2 i (by omega) hir, back, next.2⟩
+
+theorem one_inlet_center_return
+    (P : Nat) (g : Nat → Nat) (j r : Nat)
+    (hag : Admissible P g) (hout : carry g P = 1)
+    (guard : Direct196History100.SourceGuard g P)
+    (first : FirstGReturn P g j r)
+    (inlet : carry g (P - (j + 1)) = 1) (gap : j + 1 < r) :
+    g r ≤ 14 ∧
+    (P = 2 * r + 1 →
+      (g r = 10 ∨ g r = 12 ∨ g r = 14) ∧ g (r + 1) = 9) ∧
+    (P = 2 * r + 2 →
+      (g r = 10 ∨ g r = 11 ∨ g r = 14) ∧ g (r + 1) = g r) := by
+  have prior := (reflected_one_nine_corridor P g j r hag first inlet
+    (r - 1) (by omega) (by omega)).1
+  have column := first_return_column P g j r hag hout guard first
+  have high := column.1
+  have hr := first.2.1
+  have cap : g r ≤ 14 := by
+    rcases column.2.2.2.2.2.2.2.2 with nine | low
+    · exact nine.2.2.1
+    · have := low.1
+      omega
+  refine ⟨cap, ?_, ?_⟩
+  · intro center
+    have self : r = P - 1 - r := by omega
+    have even := hag.2.2.2.2 r hr self
+    have nextRoom : r + 1 < P := by omega
+    have mirror := hag.2.2.2.1 (r + 1) nextRoom
+    have index : P - 1 - (r + 1) = r - 1 := by omega
+    rw [index, prior] at mirror
+    exact ⟨by omega, mirror⟩
+  · intro center
+    have nextRoom : r + 1 < P := by omega
+    have mirror := hag.2.2.2.1 (r + 1) nextRoom
+    have index : P - 1 - (r + 1) = r := by omega
+    rw [index] at mirror
+    have cell := next_return_cell P g j r hag hout guard first nextRoom
+    have alternatives := (next_return_alternatives P g r cell).2
+    rw [mirror] at alternatives
+    refine ⟨?_, mirror⟩
+    rcases alternatives with low | nine | highNext
+    · have := low.1
+      omega
+    · have := nine.1
+      omega
+    · rcases highNext.2.2.2.2 with lowSum | sameSum | highSum <;> omega
+
+
+#print axioms three_four_nine_seed
+#print axioms first_return_low_column
+#print axioms first_return_reflection
+#print axioms TerminalReturnCorridor
+#print axioms terminal_return_corridor
+#print axioms reflected_one_nine_corridor
+#print axioms one_inlet_center_return
+end Direct196Nongrowth.TwoEntryTenShortReturnCore

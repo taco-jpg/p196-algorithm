@@ -1,0 +1,108 @@
+import P196.Direct196Nongrowth.TwoEntryTenBoundaryTransportCore
+
+/-! SOURCE_ONLY_UNCOMPILED. The g-nine band is not a p-nine band.
+The same retained high-fourteen predecessor supplies p7=14 and the
+nonzero p cuts at8. The k5 exit retains the whole physical history;
+it does not give an actual-orbit exclusion or a new caller premise. -/
+namespace Direct196Nongrowth.TwoEntryTenKFiveCarryCore
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenShiftedPhaseCore
+open Direct196Nongrowth.TwoEntryTenBoundaryTransportCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def NineZeroPorts (P : Nat) (p : Nat → Nat) (i : Nat) : Prop :=
+  p i = 9 ∧ carry p i = 1 ∧ carry p (i + 1) = 1 ∧
+  carry p (P - i) = 1 ∧ carry p (P - (i + 1)) = 1
+
+theorem nongrowing_nine_zero_ports
+    (P : Nat) (p g : Nat → Nat) (i : Nat)
+    (hp : Admissible P p) (pend : carry p P = 0)
+    (map : ∀ n, n < P → nextColumns p P n = g n)
+    (hi : i < P) (p9 : p i = 9) (g0 : g i = 0) :
+    NineZeroPorts P p i := by
+  have eq := next_column_no_overflow p P i hi hp.2.2.2.1 pend
+  rw [map i hi] at eq
+  have index : P - 1 - i = P - (i + 1) := by omega
+  rw [index] at eq
+  have tr := folded_carry_transition p P i hi hp.2.2.2.1
+  have low := tr.1
+  have back := tr.2
+  rw [index] at back
+  have lowBit := carry_bounded p P hp.2.2.1 i (by omega)
+  have backBit := carry_bounded p P hp.2.2.1 (P - (i + 1)) (by omega)
+  have lowSame : carry p (i + 1) = carry p i := by omega
+  have backSame : carry p (P - i) = carry p (P - (i + 1)) := by omega
+  rw [p9, g0, lowSame, backSame] at eq
+  have lowOne : carry p i = 1 := by omega
+  have backOne : carry p (P - (i + 1)) = 1 := by omega
+  exact ⟨p9, lowOne, by omega, by omega, backOne⟩
+
+theorem high_fourteen_exit_ports
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (following : HighFourteenFollowing L W P a r u v q h p j)
+    (room : j + 1 < W)
+    (exited : GrowingCoupledLowExit W P q h p g (j + 1)) :
+    HighFourteenFollowing L W P a r u v q h p j ∧
+    GrowingCoupledLowExit W P q h p g (j + 1) ∧
+    h (j + 1) = 9 ∧ p (j + 1) = 9 ∧ g (j + 1) = 0 ∧
+    carry h (j + 1) = 1 ∧ carry h (j + 2) = 1 ∧
+    carry h (P - (j + 1)) = 0 ∧ carry h (P - (j + 2)) = 0 ∧
+    NineZeroPorts P p (j + 1) := by
+  have original := following
+  have zeros := (high_fourteen_following_exit L W P a r u v q h p g j
+    ctx following room).2 exited
+  rcases following with
+    ⟨_a9, _al, _ab, _abNext, _r4, _rl, _rb, _u9, _ul, _ub,
+      _v18, _vl, _vb, _q18, _ql, _qb, _h17, hl, hb, _p14, _pl, _pb⟩
+  rcases ctx with ⟨width, _hq, _qend, _qh, hh, hp, _hg,
+    _hend, pend, _gend, _hpmap, pgmap, _guard⟩
+  have hi : j + 1 < P := by omega
+  have pports := nongrowing_nine_zero_ports P p g (j + 1)
+    hp pend pgmap hi zeros.2.1 zeros.2.2
+  have tr := folded_carry_transition h P (j + 1) hi hh.2.2.2.1
+  have low := tr.1
+  have back := tr.2
+  have addIndex : j + 1 + 1 = j + 2 := by omega
+  have backIndex : P - 1 - (j + 1) = P - (j + 2) := by omega
+  rw [addIndex] at low
+  rw [backIndex] at back
+  have bit := carry_bounded h P hh.2.2.1 (P - (j + 2)) (by omega)
+  exact ⟨original, exited, zeros.1, zeros.2.1, zeros.2.2,
+    hl, by omega, hb, by omega, pports⟩
+
+theorem same_high_fourteen_k5_ports
+    (L W P : Nat) (a r u v q h p g : Nat → Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (state : TenHighPhaseAt L W P a r u v q h p g 6)
+    (room : 8 < L) (zero : carry r 7 = 0)
+    (before : GrowingCoupledNineAt W P q h p g 7)
+    (exited : GrowingCoupledLowExit W P q h p g 8) :
+    SameGrowingCoupledContext W P q h p g ∧
+    GrowingAncestralHistory L W a r u v q ∧
+    TenHighPhaseAt L W P a r u v q h p g 6 ∧
+    carry r 7 = 0 ∧
+    GrowingCoupledNineAt W P q h p g 7 ∧
+    HighFourteenFollowing L W P a r u v q h p 7 ∧
+    GrowingCoupledLowExit W P q h p g 8 ∧
+    h 8 = 9 ∧ p 8 = 9 ∧ g 8 = 0 ∧
+    carry h 8 = 1 ∧ carry h 9 = 1 ∧
+    carry h (P - 8) = 0 ∧ carry h (P - 9) = 0 ∧
+    NineZeroPorts P p 8 := by
+  have following := high_fourteen_nine_following L W P a r u v q h p g 6
+    ctx history state room zero before
+  have width : W = L + 1 := history.1
+  have result := high_fourteen_exit_ports L W P a r u v q h p g 7
+    ctx following (by omega) exited
+  exact ⟨ctx, history, state, zero, before, result⟩
+
+#print axioms NineZeroPorts
+#print axioms nongrowing_nine_zero_ports
+#print axioms high_fourteen_exit_ports
+#print axioms same_high_fourteen_k5_ports
+end Direct196Nongrowth.TwoEntryTenKFiveCarryCore

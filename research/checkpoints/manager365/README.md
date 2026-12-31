@@ -1,11 +1,11 @@
-# P196 checkpoint308
+# Manager365 checkpoint309 — prepared Native3
 
-P196 remains OPEN. Owned admitted modules:16; new admissions in this checkpoint:0. Parent checkpoint30743a12a retains complete original native2 proof/custody evidence.
+P196 remains OPEN. Owned admissions remain16. This setup contains no new native result.
 
-Native3 has not been activated. The selected driver reuses two admitted original objects 和 preserves39 new gates. Source overlays d0f1(target3) 和68c4(target6) change proof bodies only. The12-source focused scan is complete; the inherited-prefix control review passed112 scoped source/DATA checks, without Python execution.
+Native3 reuses two admitted original objects 和 six original gates. It permits39 remaining gates under the same task:421 seconds conservatively charged,179 available, cap600. Deadlines149/154/157/176/179 retain the first-step clock. Every admitted result requires strict Lean4.19, official replay of the same object, full imported audit 和 complete original inline custody.
 
-Activation is blocked: emitter52b088 can report complete capture despite missing mandatory records, 和 does not join all snapshots to original EXECUTION event identities. The exact draft is preserved here.390 owns correction;295 owns independent emitter/deadline review; Root owns overall controls/current binding.
+The final caller review closes capture-preparation, final-accounting 和 exception-output timing defects. The enabled workflow is at .github/workflows/p196-original7-prefix-continuation-attempt3.yml. Setup must produce zero runs. Activation requires a trigger-only child 和 owner binding populated from the actual observed run; template run fields remain null.
 
-392's new source-only short-return reflection theorem preserves the supplied return 和 excludes the penultimate position under a whole nine-prefix premise. Its original9 actual attachment is pending. Neither short exit k4/k5 is closed.
+The new short-return source retains the full original-nine result 和 SAME words, supplies seed/width internally, excludes the penultimate return 和 constrains terminal/center cases. The seed proof reuses existing b670 calculations. The compact k5 theorem forces four p ports1; it does not exclude k5. Both short arms remain open. These sources are uncompiled.
 
-Same task accounting remains421/600,179 remaining. No new native or DATA run. Tool stores were lost during the environment update; exact required state was restored from the published checkpoint. All Lean material here is .lean.txt outside the verified source tree. Complete source/review packets preserve every embedded original body without duplicating their entire prior checkpoint layout.
+Agent295 owns q4=8. Agent392 owns the k5 terminal-return boundary. Agent390 owns DATA-only inline custody. Root owns activation, independent result review 和 integration. Verified Lean sources 和 main are unchanged.
