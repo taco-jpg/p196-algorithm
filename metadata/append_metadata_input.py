@@ -422,8 +422,11 @@ def selected_table(I, profile, raw):
          and counts["target_files"] == counts["base_files"] + len(rows) <= ROW_CAP, "TABLE_COUNTS")
     for label in ("retained_predecessor_aliases","within_attachment_aliases","inline_originals","opaque_content_aliases"):
         need(label not in table or isinstance(table[label],list), "ALIAS_DOMAIN")
+    if "ref_updates" in table:
+        need(type(table["ref_updates"]) is list and len(table["ref_updates"]) == 0,
+             "INERT_REF_UPDATES_ONLY")
     arrays = {"stages","new_files","retained_predecessor_aliases","within_attachment_aliases",
-              "inline_originals","opaque_content_aliases"}
+              "inline_originals","opaque_content_aliases","ref_updates"}
     need(all(not isinstance(value,list) or key in arrays for key,value in table.items()),
          "UNRECOGNIZED_TABLE_ARRAY")
     return table

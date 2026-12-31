@@ -450,6 +450,23 @@ class MetadataInputCases(unittest.TestCase):
         table=A.selected_table(I,PROFILE,A.read_file(HERE/"tables"/"metadata-input-1281.json",8388608))
         self.assertEqual(table["counts"]["added"],1281)
         self.assertEqual(table["counts"]["modified"],0)
+        self.assertEqual(table["ref_updates"],[])
+        def selected_owned(value):
+            raw=I.encoded(value)
+            profile=copy.deepcopy(PROFILE)
+            profile["table"]=A.identity(raw)
+            profile["continuation_key"]="accepted_intake_append_"+profile["table"]["git_blob"]
+            return A.selected_table(I,profile,raw)
+        self.assertEqual(selected_owned(copy.deepcopy(table))["ref_updates"],[])
+        absent=copy.deepcopy(table);del absent["ref_updates"]
+        self.assertNotIn("ref_updates",selected_owned(absent))
+        for updates in ([{"ref":"refs/heads/main","new_sha":"0"*40}], [None], False, 0, None, {}, ""):
+            bad=copy.deepcopy(table);bad["ref_updates"]=updates
+            with self.assertRaisesRegex(A.Refusal,"INERT_REF_UPDATES_ONLY"):
+                selected_owned(bad)
+        unknown=copy.deepcopy(table);unknown["unknown_array"]=[]
+        with self.assertRaisesRegex(A.Refusal,"UNRECOGNIZED_TABLE_ARRAY"):
+            selected_owned(unknown)
         self.assertEqual(len(A.physical_adoptions(I,HERE,PROFILE)),1)
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);body=root/"body";body.write_bytes(b"owned")

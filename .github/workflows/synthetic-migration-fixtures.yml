@@ -1,44 +1,51 @@
-name: Recover original synthetic fixture evidence
+name: Repaired metadata migration fixtures
 on:
   push:
     branches:
       - organization/synthetic-migration-fixtures-01
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: p196-synthetic-migration-fixtures-01
   cancel-in-progress: false
 jobs:
-  recover-original:
+  owned-fixtures:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 70
     steps:
-      - name: Check out immutable recovery source
+      - name: Check out immutable fixture source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
-      - name: Authenticate exact recovery source
+      - name: Authenticate the runner and exact fixture manifest
+        env:
+          P196_RUNNER_SHA256: c993a90d6c2fa9d9a88c04a3ecb07aea39c2ae9e0a5301d775124efc68c5908f
+          P196_GUARD_SHA256: d37bd75f1837ffc2b36ef19a8765c37fc22f4d0c5bf2c1a569dc799b693e33f7
+          P196_MANIFEST_SHA256: 42cc4ccb1fc2a995abf12d13dfb774d11f5236af6f470ca32ca6885b25d87c65
         run: |
           python3 -I -B - <<'PY'
-          import hashlib
+          import hashlib, os
           from pathlib import Path
-          p = Path("recover_original.py")
-          if not p.is_file() or p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest() != "5f789db52cc28e5c7b465a4084616a979b8eff17bfbac7f1d4b81c9bb9490a08":
-              raise SystemExit("Exact recovery source required")
+          for name, key in (("fixture_runner.py", "P196_RUNNER_SHA256"),
+                            ("guard_fixture.py", "P196_GUARD_SHA256"),
+                            ("fixture_manifest.json", "P196_MANIFEST_SHA256")):
+              path = Path(name)
+              if not path.is_file() or path.is_symlink():
+                  raise SystemExit("Missing exact control file: " + name)
+              if hashlib.sha256(path.read_bytes()).hexdigest() != os.environ[key]:
+                  raise SystemExit("Control identity mismatch: " + name)
           PY
-      - name: Recover only the original failed diagnostic artifact
-        env:
-          P196_GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -I -B recover_original.py
-      - name: Retain complete original and receipt
+      - name: Run the 94 repaired metadata Python cases
+        run: python3 -I -B fixture_runner.py "$RUNNER_TEMP/p196-synthetic-fixture-evidence"
+      - name: Preserve complete synthetic results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: p196-synthetic-original-recovery-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/p196-synthetic-original-recovery
+          name: p196-synthetic-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-synthetic-fixture-evidence
           if-no-files-found: error
           retention-days: 30
           compression-level: 6
+          include-hidden-files: true

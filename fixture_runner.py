@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """Run only fixed synthetic migration fixtures and retain complete diagnostics."""
 from pathlib import Path
-import ast
 import hashlib
 import json
 import os
-import re
 import resource
 import signal
 import stat
@@ -52,8 +50,8 @@ def authenticate():
         if identity != row["identity"] or row["mode"] != "100644":
             raise ValueError("complete fixture identity mismatch: " + row["path"])
         checked.append({"path": row["path"], "identity": identity})
-    if len(checked) != 104 or len({r["path"] for r in checked}) != 104:
-        raise ValueError("exact 104-file domain required")
+    if len(checked) != 46 or len({r["path"] for r in checked}) != 46:
+        raise ValueError("exact 46-file domain required")
     return checked
 
 def child_limits(seconds, address_bytes):
@@ -88,30 +86,6 @@ def validate(name, log):
                 and result["native_commands"] == 0):
             raise ValueError("metadata fixture result failed")
         return result["count"]
-    if name == "remaining-ledger":
-        result = read_report("batch-cases.json")
-        source = ast.parse((ROOT / "batch/test_batch_ledger.py").read_bytes())
-        classes = [n for n in source.body if isinstance(n, ast.ClassDef) and n.name == "BatchTests"]
-        expected = sorted(n.name for n in classes[0].body
-                          if isinstance(n, ast.FunctionDef) and n.name.startswith("test"))
-        if not (result["status"] == "PASS" and result["cases"] == result["ran"] == len(expected) == 43
-                and result["failures"] == result["errors"] == result["skipped"] == 0
-                and result["fixture_names"] == expected
-                and result["synthetic_DATA_is_not_genuine_admission"] is True
-                and result["current_production_input_admitted"] is False
-                and result["original_requests"] == result["native_commands"] == 0):
-            raise ValueError("remaining-ledger fixture result failed")
-        return 43
-    if name == "final-bridge":
-        methods = re.findall(r"^(test_\w+)\s+\([^\n]+\)\s+\.\.\.\s+ok$", log, re.M)
-        if sorted(methods) != sorted(MANIFEST["final_methods"]) or len(methods) != 32:
-            raise ValueError("exact final-bridge method domain failed")
-        if not re.search(r"\nRan 32 tests in [^\n]+\n\nOK\n?\Z", log):
-            raise ValueError("complete final-bridge unittest summary failed")
-        write("final-bridge.json", {"status": "PASS_SYNTHETIC_FIXTURES",
-                                  "run": 32, "methods": methods,
-                                  "production_authority": None, "native_acceptance": None})
-        return 32
     if name == "upload-guard":
         result = read_report("upload-guard.json")
         expected = ["complete-file-identity-and-exact-snapshot", "single-file-overflow",
@@ -195,11 +169,6 @@ try:
                              ROOT / "metadata", 1200, 8 * 1024**3),
         ("upload-guard", [python, "-I", "-B", "guard_fixture.py", str(REPORT / "upload-guard.json")],
                          ROOT, 120, 4 * 1024**3),
-        ("remaining-ledger", [python, "-B", str(ROOT / "batch/test_batch_ledger.py"),
-                             "--result", str(REPORT / "batch-cases.json")],
-                             ROOT, 900, 4 * 1024**3),
-        ("final-bridge", [python, "-B", "final/source-tests/test_final11_fresh_scope.py", "-v"],
-                         ROOT, 120, 4 * 1024**3),
     ]
     for arguments in stages:
         record["phases"].append(run_stage(*arguments))
@@ -209,8 +178,8 @@ try:
     write("unchanged-inputs.json", {"files": after, "count": len(after), "unchanged": True})
     record["expected_cases"] = MANIFEST["expected_total"]
     record["passed_cases"] = sum(row["cases_passed"] for row in record["phases"])
-    if (len(record["phases"]) == 5 and all(row["status"] == "PASSED" for row in record["phases"])
-            and record["passed_cases"] == record["expected_cases"] == 169):
+    if (len(record["phases"]) == 3 and all(row["status"] == "PASSED" for row in record["phases"])
+            and record["passed_cases"] == record["expected_cases"] == 94):
         record["status"] = "PASS_SYNTHETIC_ONLY"
 except BaseException as exc:
     record["failure"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}

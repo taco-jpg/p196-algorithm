@@ -497,7 +497,10 @@ class BoundaryCases(unittest.TestCase):
     def test05_missing_or_false_successful_DATA_refuses(self):
         control,binding,adoption=input_fixture()
         self.assertEqual(C.successful_input_scope(control,binding,adoption),binding["source_input_files"])
-        for field,value in (("status","FAILED"),("actual_source_process_exit",1),
+        reordered=dict(reversed(list(adoption.items())))
+        self.assertEqual(C.successful_input_scope(control,binding,reordered),binding["source_input_files"])
+        for field,value in (("status","FAILED"),("actual_source_process_exit",0.0),
+                ("actual_source_process_exit",1),
                 ("actual_source_process_exit",False),("actual_source_process_complete",False),
                 ("native_acceptance",True),("source_program",pin_fixture()),("input_kind","post14d")):
             bad=copy.deepcopy(adoption);bad[field]=value
@@ -627,7 +630,7 @@ class BoundaryCases(unittest.TestCase):
             with self.assertRaises(C.G.Refusal): C.phase_custody(phase, folder, label)
 
     def test12_limits_and_future_fields_stay_finite(self):
-        self.assertEqual(C.SPEC["append_case_count"], 22)
+        self.assertEqual(C.SPEC["append_case_count"], 52)
         self.assertEqual(C.SPEC["extension_policy"]["maximum_stages"], 16)
         self.assertIsNone(C.SPEC["extension_policy"]["next_table"])
         self.assertLessEqual(C.SPEC["target"]["derived_files"], C.LIMITS["inventory_rows"])

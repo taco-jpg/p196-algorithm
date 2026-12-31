@@ -24,7 +24,7 @@ import zipfile
 import zlib
 
 SCHEMA = "p196.ledger-append.runtime.v1"
-SPEC_PIN = {"bytes":42196,"sha256":"c5fdb2cc763c5355805c96739a554a36c3b84720d1a24d78c948681f944cdc0f","git_blob":"864024dc12c3a7b1f014597ce006236f1d106805"}
+SPEC_PIN = {"bytes":42196,"sha256":"b539c9295c730c2cad15646e01bd72b6fb8084ed86b0abd749bb7098714e3e75","git_blob":"7085f6c0cac764da4bd523f9ad137e2811df1ad3"}
 UTILITY_PIN = {"bytes":39997,"sha256":"9ed81e236f74261ddb934bfdac2ee152fffeb0b5859f3178b8aefbe3fe7a3da3","git_blob":"ac3fd6311a084c049cef0809f43d7c03a2eec355"}
 BUNDLE = Path(__file__).resolve().parent
 UTILITY = BUNDLE / "generation_runner.py"
@@ -388,7 +388,7 @@ def successful_input_scope(control,binding,adoption):
     need(control["input_DATA_adoption"]==SPEC["typed_metadata_input"]["Root_DATA_adoption"],
          "EXACT_GENUINE_CURRENT95_DATA_SELECTION")
     raw=read(BUNDLE/"metadata-input"/"Root-current95-DATA.json",LIMITS["metadata_file_bytes"])
-    need(pin(raw)==control["input_DATA_adoption"] and parsed(raw)==adoption,
+    need(pin(raw)==control["input_DATA_adoption"] and encoded(parsed(raw))==encoded(adoption),
          "WHOLE_CURRENT95_DATA_BODY")
     profile_raw=read(BUNDLE/"profiles"/"metadata-input-1281.json",1048576)
     need(pin(profile_raw)==SPEC["profile"],"WHOLE_TYPED_INPUT_PROFILE")
