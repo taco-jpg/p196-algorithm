@@ -1,0 +1,2364 @@
+{
+  "schema": "P196_REVIEWER_ONLY_CHECKER_CORRECTION_V1",
+  "initial_checker": "function reviewInteriorRepairs(M,H){\n const rows=[];const ck=(name,pass)=>rows.push({name,pass:!!pass});const same=(a,b)=>H.equal(a,b);const pin=x=>({git_blob:x.git_blob,bytes:x.bytes,sha256:x.sha256});\n for(const s of M.subjects){\n  const tag=s.tag,a=s.api,old=s.old_api,inv=s.inverse,cur=s.source,before=inv.before_text;\n  ck(tag+\".old_identity\",same(H.textPin(before),pin(s.before_pin)));ck(tag+\".new_identity\",same(H.textPin(cur),pin(s.after_pin)));\n  ck(tag+\".single_edit\",inv.edits.length===1);const e=inv.edits[0];\n  ck(tag+\".unique_old_site\",before.split(e.before).length===2);ck(tag+\".unique_new_site\",cur.split(e.after).length===2);\n  ck(tag+\".forward_inverse\",before.replace(e.before,e.after)===cur);ck(tag+\".reverse_inverse\",cur.replace(e.after,e.before)===before);\n  ck(tag+\".exact_beta_fix\",e.before===\"    rw [Nat.add_zero, hend, hstate] at h\"&&e.after===\"    simp only [Nat.add_zero, hend, hstate] at h\");\n  ck(tag+\".whole_inverse_after\",inv.after_text===cur);ck(tag+\".api_source\",a.subject.source_text===cur&&same(pin(a.subject.source),pin(s.after_pin)));\n  ck(tag+\".old_api_source\",old.subject.source_text===before&&same(pin(old.subject.source),pin(s.before_pin)));\n  ck(tag+\".public_types_literal\",same(a.public_types,old.public_types));ck(tag+\".ordered_audits_literal\",same(a.ordered_audits,old.ordered_audits));\n  ck(tag+\".driver_literal\",same(a.imported_type_driver,old.imported_type_driver));\n  ck(tag+\".driver_hash\",same(H.textPin(a.imported_type_driver.source_text),pin(a.imported_type_driver.source)));\n  ck(tag+\".imports_literal\",same(before.match(/^import .+$/gm),cur.match(/^import .+$/gm)));\n  ck(tag+\".options_literal\",same(before.match(/^set_option .+$/gm),cur.match(/^set_option .+$/gm)));\n  ck(tag+\".source_labels_literal\",same(before.match(/^#print axioms .+$/gm),cur.match(/^#print axioms .+$/gm)));\n  ck(tag+\".public_count\",a.public_types.length===s.public_count);ck(tag+\".audit_count\",a.ordered_audits.length===s.audit_count);\n  ck(tag+\".no_admission\",!/(^|\\\\s)(sorry|admit|axiom)(\\\\s|$)/m.test(cur));ck(tag+\".no_native_decide\",!cur.includes(\"native_decide\"));\n  for(const d of a.own_declarations){\n   const od=old.own_declarations.find(x=>x.qualified_name===d.qualified_name);\n   ck(tag+\".\"+d.name+\".header\",d.full_header===od.full_header);\n   ck(tag+\".\"+d.name+\".full_type\",d.full_type===od.full_type);\n   ck(tag+\".\"+d.name+\".binders\",same(d.binders,od.binders)&&d.return_type===od.return_type);\n   ck(tag+\".\"+d.name+\".source_literal\",cur.includes(d.full_declaration)&&d.full_declaration.startsWith(d.full_header));\n   ck(tag+\".\"+d.name+\".header_identity\",same(H.textPin(d.full_header),pin(d.header_identity)));\n   ck(tag+\".\"+d.name+\".body_change\",d.name===s.changed?od.full_declaration.replace(e.before,e.after)===d.full_declaration:od.full_declaration===d.full_declaration);\n  }\n  const c=s.closure,by=new Map(c.modules.map(n=>[n.module,n]));let projectEdges=0,sdk=0;\n  ck(tag+\".whole_closure_count\",by.size===s.closure_count);\n  for(const [i,n] of c.modules.entries()){\n   ck(tag+\".\"+n.module+\".source_hash\",same(H.textPin(n.source_text),pin(n.source)));\n   const imports=[...n.source_text.matchAll(/^import (.+)$/gm)].map(x=>x[1]);ck(tag+\".\"+n.module+\".imports\",same(imports,n.imports));\n   for(const im of imports){if(im.startsWith(\"P196.\")){projectEdges++;ck(tag+\".\"+n.module+\".topology_\"+im,c.modules.findIndex(x=>x.module===im)>=0&&c.modules.findIndex(x=>x.module===im)<i);}else sdk++;}\n   if(n.object){const p=M.cache.restored_rows.find(p=>p.module===n.module);ck(tag+\".\"+n.module+\".accepted_source\",!!p&&same(pin(p.source),pin(n.source)));ck(tag+\".\"+n.module+\".accepted_object\",!!p&&same(pin(p.object),pin(n.object)));}\n   else ck(tag+\".\"+n.module+\".pending_not_admitted\",/SOURCE|PENDING/.test(n.current_status));\n  }\n  ck(tag+\".project_edges\",projectEdges===s.edge_count);ck(tag+\".sdk_edges\",sdk===1);\n  ck(tag+\".same_actual15\",c.modules.filter(n=>n.object).length===15);\n  for(const d of a.direct_defining_contracts){const n=by.get(d.module);ck(tag+\".\"+d.qualified_name+\".contract_source\",!!n&&same(pin(d.source),pin(n.source)));ck(tag+\".\"+d.qualified_name+\".contract_body\",!!n&&n.source_text.includes(d.full_declaration));ck(tag+\".\"+d.qualified_name+\".contract_header\",d.full_declaration.startsWith(d.full_header));ck(tag+\".\"+d.qualified_name+\".contract_type\",typeof d.full_type===\"string\"&&d.full_type.length>0);}\n  ck(tag+\".closure_cache\",same(c.current_cache,M.cache_pin));ck(tag+\".closure_adoption\",same(c.current_adoption,M.adoption_pin));\n  ck(tag+\".api_cache\",same(a.current_provider_authority.cache,M.cache_pin));ck(tag+\".api_adoption\",same(a.current_provider_authority.adoption,M.adoption_pin));\n }\n ck(\"original_run\",M.batch.run_id===52995894788&&M.batch.attempt===1);\n const failed=M.batch.results.find(x=>x.index===0),uninvoked=M.batch.uninvoked.find(x=>x.index===1);\n ck(\"original18_failed\",failed.status===\"REJECTED\"&&same(pin(failed.source),pin(M.subjects[0].before_pin)));\n ck(\"original9_uninvoked\",uninvoked.status===\"EXPLICIT_UNINVOKED\"&&uninvoked.compiler_invocations===0&&same(pin(uninvoked.source),pin(M.subjects[1].before_pin)));\n ck(\"source_receipt_exit1\",M.receipt.status===\"REJECTED\"&&M.receipt.exit_code===1&&M.receipt.original_invocations===1);\n ck(\"source_receipt_pin\",same(pin(M.receipt.source),pin(M.subjects[0].before_pin)));\n ck(\"source_stdout_pin\",same(pin(M.receipt.stdout),M.stdout_pin));\n ck(\"measured_beta_redex\",M.stdout.includes(\"tactic 'rewrite' failed\")&&M.stdout.includes(\"((fun j => actualState L q (i + 1 + j)) (L / 2 - (i + 1)))\"));\n ck(\"nine_pending_repaired18\",same(pin(M.subjects[1].api.current_pending_parent.source),pin(M.subjects[0].after_pin)));\n ck(\"new_sources_unaccepted\",M.subjects.every(s=>!M.cache.restored_rows.some(x=>x.source.git_blob===s.after_pin.git_blob)));\n for(const x of M.map_readbacks)ck(\"map.\"+x.path,same(H.textPin(x.raw),pin(x.expected)));\n ck(\"map_count\",M.map_readbacks.length===16);\n return {schema:\"P196_INDEPENDENT_INTERIOR_REPAIR_CHECKS_V1\",comparisons:rows.length,findings:rows.filter(x=>!x.pass),rows,execution:{source:0,driver:0,provider:0,endpoint:0}};\n}",
+  "initial_results": {
+    "schema": "P196_INDEPENDENT_INTERIOR_REPAIR_CHECKS_V1",
+    "comparisons": 580,
+    "findings": [
+      {
+        "name": "Original18.public_types_literal",
+        "pass": false
+      },
+      {
+        "name": "Original9.public_types_literal",
+        "pass": false
+      },
+      {
+        "name": "source_stdout_pin",
+        "pass": false
+      }
+    ],
+    "rows": [
+      {
+        "name": "Original18.old_identity",
+        "pass": true
+      },
+      {
+        "name": "Original18.new_identity",
+        "pass": true
+      },
+      {
+        "name": "Original18.single_edit",
+        "pass": true
+      },
+      {
+        "name": "Original18.unique_old_site",
+        "pass": true
+      },
+      {
+        "name": "Original18.unique_new_site",
+        "pass": true
+      },
+      {
+        "name": "Original18.forward_inverse",
+        "pass": true
+      },
+      {
+        "name": "Original18.reverse_inverse",
+        "pass": true
+      },
+      {
+        "name": "Original18.exact_beta_fix",
+        "pass": true
+      },
+      {
+        "name": "Original18.whole_inverse_after",
+        "pass": true
+      },
+      {
+        "name": "Original18.api_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.old_api_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.public_types_literal",
+        "pass": false
+      },
+      {
+        "name": "Original18.ordered_audits_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.driver_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.driver_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.imports_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.options_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.source_labels_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.public_count",
+        "pass": true
+      },
+      {
+        "name": "Original18.audit_count",
+        "pass": true
+      },
+      {
+        "name": "Original18.no_admission",
+        "pass": true
+      },
+      {
+        "name": "Original18.no_native_decide",
+        "pass": true
+      },
+      {
+        "name": "Original18.two_eighteen_state.header",
+        "pass": true
+      },
+      {
+        "name": "Original18.two_eighteen_state.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.two_eighteen_state.binders",
+        "pass": true
+      },
+      {
+        "name": "Original18.two_eighteen_state.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.two_eighteen_state.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original18.two_eighteen_state.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_two_eighteen.header",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_two_eighteen.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_two_eighteen.binders",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_two_eighteen.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_two_eighteen.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_two_eighteen.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original18.ready_two_eighteen.header",
+        "pass": true
+      },
+      {
+        "name": "Original18.ready_two_eighteen.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.ready_two_eighteen.binders",
+        "pass": true
+      },
+      {
+        "name": "Original18.ready_two_eighteen.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.ready_two_eighteen.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original18.ready_two_eighteen.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original18.inputWindow.header",
+        "pass": true
+      },
+      {
+        "name": "Original18.inputWindow.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.inputWindow.binders",
+        "pass": true
+      },
+      {
+        "name": "Original18.inputWindow.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.inputWindow.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original18.inputWindow.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original18.outputWindow.header",
+        "pass": true
+      },
+      {
+        "name": "Original18.outputWindow.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.outputWindow.binders",
+        "pass": true
+      },
+      {
+        "name": "Original18.outputWindow.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.outputWindow.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original18.outputWindow.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_stock_insertion.header",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_stock_insertion.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_stock_insertion.binders",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_stock_insertion.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_stock_insertion.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original18.actual_stock_insertion.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original18.whole_closure_count",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Foundations.LychrelDigitSums.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Foundations.LychrelDigitSums.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Foundations.LychrelDigitSums.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Foundations.LychrelDigitSums.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerDefs.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerDefs.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerDefs.topology_P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerDefs.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerDefs.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerPath.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerPath.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerPath.topology_P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerPath.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerPath.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerOutput.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerOutput.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerOutput.topology_P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerOutput.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerOutput.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.topology_P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.topology_P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.topology_P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.topology_P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.Numeric.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.Numeric.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.Numeric.topology_P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.Numeric.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.Numeric.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerInput.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerInput.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerInput.topology_P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerInput.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.Agent107FoldedTransducer.Agent107TransducerInput.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.TransducerLists.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.TransducerLists.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.TransducerLists.topology_P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.TransducerLists.topology_P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.TransducerLists.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.TransducerLists.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.CollaredNine.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.CollaredNine.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.CollaredNine.topology_P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.CollaredNine.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.CollaredNine.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarFamily.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarFamily.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarFamily.topology_P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarFamily.topology_P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarFamily.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarFamily.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.topology_P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.topology_P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.topology_P196.OriginalArithmeticGuard.GrowingCollarThirdStep",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.OriginalEighteenInterior.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.OriginalEighteenInterior.imports",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.OriginalEighteenInterior.topology_P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.OriginalEighteenInterior.pending_not_admitted",
+        "pass": true
+      },
+      {
+        "name": "Original18.project_edges",
+        "pass": true
+      },
+      {
+        "name": "Original18.sdk_edges",
+        "pass": true
+      },
+      {
+        "name": "Original18.same_actual15",
+        "pass": true
+      },
+      {
+        "name": "Original18.DecimalDigits.carry_bounded.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.DecimalDigits.carry_bounded.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.DecimalDigits.carry_bounded.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.DecimalDigits.carry_bounded.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.FoldedDecimal.Admissible.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.FoldedDecimal.Admissible.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.FoldedDecimal.Admissible.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.FoldedDecimal.Admissible.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.State.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.State.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.State.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.State.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Word.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Word.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Word.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Word.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.initial.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.initial.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.initial.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.initial.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.nextState.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.nextState.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.nextState.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.nextState.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Transition.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Transition.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Transition.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Transition.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actualState.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actualState.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actualState.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actualState.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Terminal.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Terminal.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Terminal.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.Terminal.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.emit.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.emit.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.emit.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.emit.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.inputCenter.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.inputCenter.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.inputCenter.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.inputCenter.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.terminalExtra.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.terminalExtra.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.terminalExtra.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.terminalExtra.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.terminalCenter.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.terminalCenter.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.terminalCenter.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.terminalCenter.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_initial.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_initial.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_initial.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_initial.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_transition.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_transition.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_transition.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_transition.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_terminal.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_terminal.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_terminal.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_terminal.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_accepts.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_accepts.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_accepts.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent107.FoldedTransducer.actual_accepts.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.PairPath.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.PairPath.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.PairPath.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.PairPath.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.PairPath.ofFn.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.PairPath.ofFn.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.PairPath.ofFn.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.PairPath.ofFn.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.pairPath_semantics.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.pairPath_semantics.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.pairPath_semantics.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalForwardImage.pairPath_semantics.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.Ready.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.Ready.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.Ready.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.Ready.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.width.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.width.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.width.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.width.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.columns.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.columns.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.columns.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.columns.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.stepWord.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.stepWord.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.stepWord.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.stepWord.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.ready_admissible.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.ready_admissible.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.ready_admissible.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.Agent104.DFASafety.FinitePrefixCertificate.ready_admissible.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockState.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockState.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockState.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockState.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_path.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_path.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_path.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_path.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_transfer.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_transfer.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_transfer.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original18.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_transfer.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original18.closure_cache",
+        "pass": true
+      },
+      {
+        "name": "Original18.closure_adoption",
+        "pass": true
+      },
+      {
+        "name": "Original18.api_cache",
+        "pass": true
+      },
+      {
+        "name": "Original18.api_adoption",
+        "pass": true
+      },
+      {
+        "name": "Original9.old_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.new_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.single_edit",
+        "pass": true
+      },
+      {
+        "name": "Original9.unique_old_site",
+        "pass": true
+      },
+      {
+        "name": "Original9.unique_new_site",
+        "pass": true
+      },
+      {
+        "name": "Original9.forward_inverse",
+        "pass": true
+      },
+      {
+        "name": "Original9.reverse_inverse",
+        "pass": true
+      },
+      {
+        "name": "Original9.exact_beta_fix",
+        "pass": true
+      },
+      {
+        "name": "Original9.whole_inverse_after",
+        "pass": true
+      },
+      {
+        "name": "Original9.api_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.old_api_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.public_types_literal",
+        "pass": false
+      },
+      {
+        "name": "Original9.ordered_audits_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.driver_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.driver_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.imports_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.options_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.source_labels_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.public_count",
+        "pass": true
+      },
+      {
+        "name": "Original9.audit_count",
+        "pass": true
+      },
+      {
+        "name": "Original9.no_admission",
+        "pass": true
+      },
+      {
+        "name": "Original9.no_native_decide",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineState.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineState.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineState.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineState.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineState.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineState.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineDigit.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineDigit.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineDigit.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineDigit.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineDigit.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.nineDigit.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.blockWord.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.blockWord.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.blockWord.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.blockWord.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.blockWord.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.blockWord.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_edge_state.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_edge_state.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_edge_state.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_edge_state.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_edge_state.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_edge_state.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_loop.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_loop.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_loop.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_loop.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_loop.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_loop.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_digit_cases.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_digit_cases.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_digit_cases.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_digit_cases.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_digit_cases.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_digit_cases.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.path_append.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.path_append.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.path_append.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.path_append.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.path_append.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.path_append.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_path.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_path.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_path.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_path.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_path.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_path.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_transfer.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_transfer.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_transfer.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_transfer.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_transfer.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.nine_transfer.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_state.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_state.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_state.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_state.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_state.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_state.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.ready_nine_state.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.ready_nine_state.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.ready_nine_state.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.ready_nine_state.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.ready_nine_state.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.ready_nine_state.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_insertion.header",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_insertion.full_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_insertion.binders",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_insertion.source_literal",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_insertion.header_identity",
+        "pass": true
+      },
+      {
+        "name": "Original9.actual_nine_insertion.body_change",
+        "pass": true
+      },
+      {
+        "name": "Original9.whole_closure_count",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Foundations.LychrelDigitSums.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Foundations.LychrelDigitSums.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Foundations.LychrelDigitSums.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Foundations.LychrelDigitSums.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerDefs.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerDefs.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerDefs.topology_P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerDefs.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerDefs.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerPath.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerPath.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerPath.topology_P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerPath.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerPath.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerOutput.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerOutput.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerOutput.topology_P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerOutput.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerOutput.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.topology_P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerTablesData.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.topology_P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.topology_P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.topology_P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.Numeric.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.Numeric.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.Numeric.topology_P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.Numeric.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.Numeric.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerInput.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerInput.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerInput.topology_P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerInput.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.Agent107FoldedTransducer.Agent107TransducerInput.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.TransducerLists.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.TransducerLists.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.TransducerLists.topology_P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.TransducerLists.topology_P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.TransducerLists.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.TransducerLists.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.CollaredNine.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.CollaredNine.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.CollaredNine.topology_P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.CollaredNine.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.CollaredNine.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarFamily.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarFamily.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarFamily.topology_P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarFamily.topology_P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarFamily.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarFamily.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.topology_P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarTwoStep.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.topology_P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarThirdStep.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.topology_P196.OriginalArithmeticGuard.GrowingCollarThirdStep",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.accepted_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.accepted_object",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.topology_P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.pending_not_admitted",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalNineInterior.source_hash",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalNineInterior.imports",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalNineInterior.topology_P196.OriginalArithmeticGuard.OriginalEighteenInterior",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalNineInterior.pending_not_admitted",
+        "pass": true
+      },
+      {
+        "name": "Original9.project_edges",
+        "pass": true
+      },
+      {
+        "name": "Original9.sdk_edges",
+        "pass": true
+      },
+      {
+        "name": "Original9.same_actual15",
+        "pass": true
+      },
+      {
+        "name": "Original9.DecimalDigits.carry_bounded.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.DecimalDigits.carry_bounded.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.DecimalDigits.carry_bounded.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.DecimalDigits.carry_bounded.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.FoldedDecimal.Admissible.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.FoldedDecimal.Admissible.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.FoldedDecimal.Admissible.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.FoldedDecimal.Admissible.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.State.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.State.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.State.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.State.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Word.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Word.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Word.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Word.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.initial.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.initial.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.initial.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.initial.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.nextState.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.nextState.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.nextState.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.nextState.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Transition.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Transition.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Transition.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Transition.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actualState.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actualState.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actualState.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actualState.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Terminal.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Terminal.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Terminal.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.Terminal.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.emit.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.emit.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.emit.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.emit.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.inputCenter.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.inputCenter.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.inputCenter.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.inputCenter.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.terminalExtra.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.terminalExtra.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.terminalExtra.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.terminalExtra.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.terminalCenter.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.terminalCenter.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.terminalCenter.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.terminalCenter.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_initial.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_initial.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_initial.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_initial.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_transition.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_transition.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_transition.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_transition.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_terminal.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_terminal.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_terminal.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent107.FoldedTransducer.actual_terminal.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.PairPath.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.PairPath.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.PairPath.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.PairPath.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.PairPath.ofFn.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.PairPath.ofFn.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.PairPath.ofFn.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.PairPath.ofFn.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.pairPath_semantics.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.pairPath_semantics.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.pairPath_semantics.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalForwardImage.pairPath_semantics.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.Ready.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.Ready.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.Ready.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.Ready.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.width.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.width.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.width.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.width.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.columns.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.columns.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.columns.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.columns.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.stepWord.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.stepWord.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.stepWord.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.stepWord.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.ready_admissible.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.ready_admissible.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.ready_admissible.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.Agent104.DFASafety.FinitePrefixCertificate.ready_admissible.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.inputWindow.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.inputWindow.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.inputWindow.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.inputWindow.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.outputWindow.contract_source",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.outputWindow.contract_body",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.outputWindow.contract_header",
+        "pass": true
+      },
+      {
+        "name": "Original9.P196.OriginalArithmeticGuard.OriginalEighteenInterior.outputWindow.contract_type",
+        "pass": true
+      },
+      {
+        "name": "Original9.closure_cache",
+        "pass": true
+      },
+      {
+        "name": "Original9.closure_adoption",
+        "pass": true
+      },
+      {
+        "name": "Original9.api_cache",
+        "pass": true
+      },
+      {
+        "name": "Original9.api_adoption",
+        "pass": true
+      },
+      {
+        "name": "original_run",
+        "pass": true
+      },
+      {
+        "name": "original18_failed",
+        "pass": true
+      },
+      {
+        "name": "original9_uninvoked",
+        "pass": true
+      },
+      {
+        "name": "source_receipt_exit1",
+        "pass": true
+      },
+      {
+        "name": "source_receipt_pin",
+        "pass": true
+      },
+      {
+        "name": "source_stdout_pin",
+        "pass": false
+      },
+      {
+        "name": "measured_beta_redex",
+        "pass": true
+      },
+      {
+        "name": "nine_pending_repaired18",
+        "pass": true
+      },
+      {
+        "name": "new_sources_unaccepted",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/INDEX.json",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/WORK.json",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/CHECKER.js",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/PARSER.js",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/eighteen/SOURCE.lean",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/eighteen/API.json",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/eighteen/SOURCE_CLOSURE.json",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/eighteen/CHECKS.json",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/eighteen/WHOLE_INVERSE.json",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/eighteen/PublicTypeAudit.lean",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/nine/SOURCE.lean",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/nine/API.json",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/nine/SOURCE_CLOSURE.json",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/nine/CHECKS.json",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/nine/WHOLE_INVERSE.json",
+        "pass": true
+      },
+      {
+        "name": "map.research/checkpoints/494839-original-interior-repair/nine/PublicTypeAudit.lean",
+        "pass": true
+      },
+      {
+        "name": "map_count",
+        "pass": true
+      }
+    ],
+    "execution": {
+      "source": 0,
+      "driver": 0,
+      "provider": 0,
+      "endpoint": 0
+    }
+  },
+  "edits": [
+    {
+      "before": "same(a.public_types,old.public_types)",
+      "after": "same(a.public_types.map(x=>({qualified_name:x.qualified_name,full_header:x.full_header,full_type:x.full_type})),old.public_types.map(x=>({qualified_name:x.qualified_name,full_header:x.full_header,full_type:x.full_type})))",
+      "reason": "The historical public_types rows contain only qualified_name/full_header/full_type. The current API adds source/body/offset metadata; all three actual interface fields remain literal."
+    },
+    {
+      "before": "same(pin(M.receipt.stdout),M.stdout_pin)",
+      "after": "M.receipt.stdout.bytes===M.stdout_pin.bytes&&M.receipt.stdout.sha256===M.stdout_pin.sha256",
+      "reason": "Original process receipt stdout records only bytes and SHA256. The separate immutable Git pin is authenticated by retrieval and adoption; the receipt does not contain a git_blob key."
+    }
+  ],
+  "source_changes": 0,
+  "api_changes": 0
+}

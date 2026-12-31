@@ -1,0 +1,163 @@
+import P196.OriginalArithmeticGuard.EvenCollarFamily
+import P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer
+
+/-!
+Exact original continuation of the two even head-one caps.
+The source retains the same original words and physical final carries.
+No orbit search, cofinal entry, cap cycle, or source execution is asserted.
+-/
+namespace P196.OriginalArithmeticGuard.EvenHeadOneContinuation
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard
+open P196.OriginalArithmeticGuard.CollaredNine (collarWord)
+open P196.OriginalArithmeticGuard.GrowingCollarTwoStep (nearFullWord)
+open P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer
+  (stockWord stockState stock_transfer)
+open P196.OriginalForwardImage
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Positive-stock third image, indexed by its remaining eighteen stock. -/
+def thirdWord (h n : Nat) : Word :=
+  stockWord [5, 17] [4 * h - 13] (some (8 * h - 38)) n
+
+def fourthWord (h n : Nat) : Word :=
+  stockWord [11, 15] [8 * h - 44] (some (16 * h - 94)) n
+
+/-- The fifth image has two fewer stock cells than the original even collar. -/
+def exitWord (h n : Nat) : Word :=
+  stockWord [2, 8, 15] (if h = 6 then [13, 6] else [12, 12]) none n
+
+def zeroThirdWord (h : Nat) : Word :=
+  ⟨[5, 4 * h - 14], some (8 * h - 38)⟩
+
+def zeroFourthWord (h : Nat) : Word :=
+  ⟨[11, 8 * h - 47], some (16 * h - 94)⟩
+
+def zeroExitWord (h : Nat) : Word :=
+  if h = 6 then ⟨[2, 3, 3], none⟩ else ⟨[2, 2, 9], none⟩
+
+private def flat01 : State := ⟨0, 0, 1, -1, true⟩
+private def flat10 : State := ⟨0, 1, 0, -1, true⟩
+private def growing (low high : Nat) (delay : Int) : State :=
+  ⟨1, low, high, delay, true⟩
+
+private theorem path_cons_eq {s t u : State} {q y : Nat}
+    {xs ys : List Nat}
+    (he : Transition s q t) (hy : emit s q t.high = y)
+    (ht : PairPath t xs ys u) :
+    PairPath s (q :: xs) (y :: ys) u := by
+  rw [← hy]
+  exact PairPath.cons he ht
+
+/-- One stock cell is consumed. This is an all-size literal original path. -/
+theorem nearFull_positive_step (h n : Nat) (hh : h = 6 ∨ h = 7) :
+    Ready (nearFullWord 1 (h + 1) h (n + 1)) ∧
+      stepWord (nearFullWord 1 (h + 1) h (n + 1)) = thirdWord h n := by
+  have hp : PairPath (initial 0) ([2] ++ List.replicate 1 18)
+      [5, 17] (stockState 0) := by
+    exact path_cons_eq (t := flat01) (by decide) (by decide)
+      (path_cons_eq (t := stockState 0) (by decide) (by decide)
+        (PairPath.nil _))
+  have hn : 1 + n = n + 1 := by omega
+  rcases hh with rfl | rfl
+  · have hq : PairPath (stockState 0) [15] [11] flat10 := by
+      exact path_cons_eq (by decide) (by decide) (PairPath.nil _)
+    have hs := stock_transfer 0 1 n (by decide)
+      [2] [15] [5, 17] [11] (some 4) flat10 hp hq (by decide)
+    rw [hn] at hs
+    simpa [nearFullWord, thirdWord, stockWord, terminalExtra,
+      terminalCenter, flat10] using hs
+  · have hq : PairPath (stockState 0) [17] [15] flat10 := by
+      exact path_cons_eq (by decide) (by decide) (PairPath.nil _)
+    have hs := stock_transfer 0 1 n (by decide)
+      [2] [17] [5, 17] [15] (some 8) flat10 hp hq (by decide)
+    rw [hn] at hs
+    simpa [nearFullWord, thirdWord, stockWord, terminalExtra,
+      terminalCenter, flat10] using hs
+
+/-- Empty stock uses its own two-edge path; no truncated subtraction is used. -/
+theorem nearFull_zero_step (h : Nat) (hh : h = 6 ∨ h = 7) :
+    Ready (nearFullWord 1 (h + 1) h 0) ∧
+      stepWord (nearFullWord 1 (h + 1) h 0) = zeroThirdWord h := by
+  rcases hh with rfl | rfl
+  · have hp : PairPath (initial 0) [2, 15] [5, 10] flat10 := by
+      exact path_cons_eq (t := flat01) (by decide) (by decide)
+        (path_cons_eq (t := flat10) (by decide) (by decide) (PairPath.nil _))
+    have hs := pairPath_semantics 0 (by decide) _ _ _ (some 4) hp (by decide)
+    simpa [nearFullWord, zeroThirdWord, terminalExtra, terminalCenter,
+      flat10] using hs
+  · have hp : PairPath (initial 0) [2, 17] [5, 14] flat10 := by
+      exact path_cons_eq (t := flat01) (by decide) (by decide)
+        (path_cons_eq (t := flat10) (by decide) (by decide) (PairPath.nil _))
+    have hs := pairPath_semantics 0 (by decide) _ _ _ (some 8) hp (by decide)
+    simpa [nearFullWord, zeroThirdWord, terminalExtra, terminalCenter,
+      flat10] using hs
+
+theorem nearFull_flat (h n : Nat) (hh : h = 6 ∨ h = 7) :
+    carry (columns (nearFullWord 1 (h + 1) h n))
+      (width (nearFullWord 1 (h + 1) h n)) = 0 := by
+  have hr : Ready (nearFullWord 1 (h + 1) h n) := by
+    cases n with
+    | zero => exact (nearFull_zero_step h hh).1
+    | succ n => exact (nearFull_positive_step h n hh).1
+  exact NormalizationBridge.outer_small_no_overflow _ _
+    (ready_admissible hr) (by change 2 ≤ 8; decide)
+
+/-- The fourth edge preserves every remaining stock cell, including zero. -/
+theorem third_ready_step (h n : Nat) (hh : h = 6 ∨ h = 7) :
+    Ready (thirdWord h n) ∧ stepWord (thirdWord h n) = fourthWord h n := by
+  have hp : PairPath (initial 0) ([5, 17] ++ List.replicate 0 18)
+      [11, 15] (stockState 0) := by
+    exact path_cons_eq (t := flat01) (by decide) (by decide)
+      (path_cons_eq (t := stockState 0) (by decide) (by decide) (PairPath.nil _))
+  rcases hh with rfl | rfl
+  · have hq : PairPath (stockState 0) [11] [4] (stockState 0) := by
+      exact path_cons_eq (by decide) (by decide) (PairPath.nil _)
+    have hs := stock_transfer 0 0 n (by decide)
+      [5, 17] [11] [11, 15] [4] (some 10) (stockState 0) hp hq (by decide)
+    simpa [thirdWord, fourthWord, stockWord, terminalExtra,
+      terminalCenter, stockState] using hs
+  · have hq : PairPath (stockState 0) [15] [12] (stockState 0) := by
+      exact path_cons_eq (by decide) (by decide) (PairPath.nil _)
+    have hs := stock_transfer 0 0 n (by decide)
+      [5, 17] [15] [11, 15] [12] (some 18) (stockState 0) hp hq (by decide)
+    simpa [thirdWord, fourthWord, stockWord, terminalExtra,
+      terminalCenter, stockState] using hs
+
+theorem third_flat (h n : Nat) (hh : h = 6 ∨ h = 7) :
+    carry (columns (thirdWord h n)) (width (thirdWord h n)) = 0 := by
+  exact NormalizationBridge.outer_small_no_overflow _ _
+    (ready_admissible (third_ready_step h n hh).1)
+    (by change 5 ≤ 8; decide)
+
+theorem zero_third_step (h : Nat) (hh : h = 6 ∨ h = 7) :
+    Ready (zeroThirdWord h) ∧ stepWord (zeroThirdWord h) = zeroFourthWord h := by
+  rcases hh with rfl | rfl
+  · have hp : PairPath (initial 0) [5, 10] [11, 1] (stockState 0) := by
+      exact path_cons_eq (t := flat01) (by decide) (by decide)
+        (path_cons_eq (t := stockState 0) (by decide) (by decide) (PairPath.nil _))
+    have hs := pairPath_semantics 0 (by decide) _ _ _ (some 10) hp (by decide)
+    simpa [zeroThirdWord, zeroFourthWord, terminalExtra, terminalCenter,
+      stockState] using hs
+  · have hp : PairPath (initial 0) [5, 14] [11, 9] (stockState 0) := by
+      exact path_cons_eq (t := flat01) (by decide) (by decide)
+        (path_cons_eq (t := stockState 0) (by decide) (by decide) (PairPath.nil _))
+    have hs := pairPath_semantics 0 (by decide) _ _ _ (some 18) hp (by decide)
+    simpa [zeroThirdWord, zeroFourthWord, terminalExtra, terminalCenter,
+      stockState] using hs
+
+#print axioms nearFull_positive_step
+#print axioms nearFull_zero_step
+#print axioms nearFull_flat
+#print axioms third_ready_step
+#print axioms third_flat
+#print axioms zero_third_step
+
+end P196.OriginalArithmeticGuard.EvenHeadOneContinuation
