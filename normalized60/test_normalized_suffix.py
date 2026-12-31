@@ -26,7 +26,7 @@ def source_scope_fixture():
     s=I.parsed((HERE/"normalized-selection.json").read_bytes())
     producer=s["producer"];q=whole(b"OWNED fixture identity, not an authority")
     suites={name:{"count":len(row["methods"]),"source":row["source"],
-                   "methods":row["methods"]} for name,row in producer["exact_case_suites"].items()}
+                   "methods":list(row["methods"])} for name,row in producer["exact_case_suites"].items()}
     contract={"schema":S.PREDECESSOR_SCHEMA+".execution-contract","source":producer["SOURCE"],
         "helper":producer["program"],"selection":producer["selection"],"source_target":producer["source_target"],
         "output_files":sorted(S.INPUTS),"execution_authority":None,
@@ -466,7 +466,9 @@ class NormalizedSuffixTests(unittest.TestCase):
 
     def test07_suffix_case_source_and_all32_names_are_literal(self):
         f=source_scope_fixture();self.assertEqual(f["contract"]["case_suites"]["suffix"]["count"],32)
+        selection_before=S.encoded(f["selection"])
         f["contract"]["case_suites"]["suffix"]["methods"][0]="test_changed"
+        self.assertEqual(S.encoded(f["selection"]),selection_before)
         with self.assertRaisesRegex(Exception,"LITERAL_PREDECESSOR_SUITE_SOURCE_AND_NAMES"):check_source_scope(f)
 
     def test08_literal_A_suite_and_runtime_bundle_join_are_required(self):
