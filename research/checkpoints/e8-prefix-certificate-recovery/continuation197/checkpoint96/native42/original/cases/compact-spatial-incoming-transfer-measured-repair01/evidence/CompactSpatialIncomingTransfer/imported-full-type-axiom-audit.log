@@ -1,0 +1,82 @@
+theorem Rec0Rotation.CompactSpatialIncomingTransfer.incoming_transfer_iff : ∀ (p q : Profile) (x : Column),
+  (∀ (i : Time), (q i).hi ≤ 1) →
+    (Link p x q ↔
+      ∃ O M,
+        p = predecessorProfile q O M ∧
+          x = predecessorColumn q O ∧
+            (∀ (i : Time), ↑(M i) = (p i).lo) ∧
+              (∀ (i : Time), ↑i % 2 ≠ 0 → (↑(O i) = 1 ↔ (p i).hi ≠ (q i).lo)) ∧ CarryCompatible q O M) :=
+fun p q x hhi =>
+  {
+    mp := fun h =>
+      let O := fun i => if (p i).hi = (q i).lo then 0 else 1;
+      let M := fun i =>
+        ⟨(p i).lo,
+          let_fun hb := (h i).left.left;
+          Decidable.byContradiction fun a => incoming_transfer_iff._proof_48 p i hb a⟩;
+      let_fun hO := fun i a =>
+        if hh : (p i).hi = (q i).lo then
+          of_eq_true
+            (Eq.trans
+              (congr
+                (congrArg Iff
+                  (Eq.trans
+                    (congrArg (fun x => ↑x = 1)
+                      (ite_cond_eq_true 0 1 (Eq.trans (congrArg (fun x => x = (q i).lo) hh) (eq_self (q i).lo))))
+                    (eq_false' fun h => Nat.noConfusion h)))
+                (Eq.trans (congrArg (fun x => x ≠ (q i).lo) hh)
+                  (Eq.trans (congrArg Not (eq_self (q i).lo)) not_true_eq_false)))
+              (iff_self False))
+        else
+          of_eq_true
+            (Eq.trans
+              (congr
+                (congrArg Iff (Eq.trans (congrArg (fun x => ↑x = 1) (ite_cond_eq_false 0 1 (eq_false hh))) (eq_self 1)))
+                (Eq.trans (congrArg Not (eq_false hh)) not_false_eq_true))
+              (iff_self True));
+      let_fun hM := fun i => rfl;
+      let_fun hx := Rec0Rotation.CompactSpatialIncomingTransfer.recover_column✝ p q x O hhi h hO;
+      let_fun hcompat := Rec0Rotation.CompactSpatialIncomingTransfer.compatible_of_actual✝ p q x O M hhi h hO hM hx;
+      let_fun ha := Eq.mp (congrArg (fun x => Link p x q) hx) h;
+      let_fun hc := Rec0Rotation.CompactSpatialIncomingTransfer.link_of_compatible✝ q O M hhi hcompat;
+      let_fun hp :=
+        funext fun i =>
+          Rec0Rotation.CompactSpatialTwelveSourceInverse.source_unique✝ (↑i) (predecessorColumn q O i)
+            (predecessorColumn q O (tick i)) (p i) (predecessorProfile q O M i) (q i) (ha i) (hc i) fun he =>
+            id
+              (Eq.mpr
+                (id
+                  (congrArg (Eq (p i).lo)
+                    (ite_congr (Eq.trans (congrArg (fun x => x = 0) he) (eq_self 0)) (fun a => Eq.refl ↑(M i)) fun a =>
+                      Eq.refl ((predecessorColumn q O (tick i) + (q i).hi) % 2))))
+                (Eq.symm (hM i)));
+      Exists.intro O (Exists.intro M ⟨hp, ⟨hx, ⟨hM, ⟨hO, hcompat⟩⟩⟩⟩),
+    mpr := fun a =>
+      Exists.casesOn a fun O h =>
+        Exists.casesOn h fun M h =>
+          And.casesOn h fun hp right =>
+            And.casesOn right fun hx right =>
+              And.casesOn right fun left right =>
+                And.casesOn right fun left hcompat =>
+                  Eq.mpr (id (congrFun (congr (congrArg Link hp) hx) q))
+                    (Rec0Rotation.CompactSpatialIncomingTransfer.link_of_compatible✝ q O M hhi hcompat) }
+'Rec0Rotation.CompactSpatialIncomingTransfer.incoming_transfer_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+theorem Rec0Rotation.CompactSpatialIncomingTransfer.second_family_transfer : ∀ (B C D E F : TwelveBlock → Fin 2)
+  (N O M : Time → Fin 2),
+  (∀ (j : TwelveBlock), ↑(B j) ≤ ↑(D j)) →
+    (∀ (j : TwelveBlock), ↑(E j) ≤ ↑(B j)) →
+      (∀ (i : Time), ↑(phase i) = 2 → ↑(N i) ≤ 4 * ↑(C (block i)) + 2 * ↑(D (block i)) - ↑(B (block i))) →
+        (∀ (i : Time), ↑(phase i) = 6 → ↑(B (block i)) ≤ ↑(N i)) →
+          CarryCompatible (outerProfile B C D E F N) O M →
+            Link (predecessorProfile (outerProfile B C D E F N) O M) (predecessorColumn (outerProfile B C D E F N) O)
+                (outerProfile B C D E F N) ∧
+              Link (outerProfile B C D E F N) (outerColumn B C D E F) (innerProfile B C D E F) :=
+fun B C D E F N O M hBD hEB h2 h6 hcarry =>
+  let_fun hs := second_extension_link B C D E F N hBD hEB h2 h6;
+  let_fun hhi := fun i => (hs i).left.right.left;
+  ⟨Rec0Rotation.CompactSpatialIncomingTransfer.link_of_compatible✝ (outerProfile B C D E F N) O M hhi hcarry, hs⟩
+'Rec0Rotation.CompactSpatialIncomingTransfer.second_family_transfer' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
