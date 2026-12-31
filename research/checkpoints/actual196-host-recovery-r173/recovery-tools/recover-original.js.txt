@@ -1,0 +1,20 @@
+function recoverOriginalLog(log,run,head){
+ const p="root95:r173:",m={exports:{}};new Function("module",load(p+"HashHelper"))(m);const{H,U}=m.exports,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pe=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ const prefix="P196_RAW_EVIDENCE_V1 ",rec=[];for(const line of log.split("\n")){const i=line.indexOf(prefix);if(i>=0)rec.push(JSON.parse(line.slice(i+prefix.length)));}
+ const begin=rec[0],end=rec.at(-1);if(begin?.kind!=="begin"||end?.kind!=="end"||begin.repository!=="taco-jpg/p196-algorithm"||begin.run_id!==String(run)||begin.head!==head||begin.scope!=="COMPLETE_ORIGINAL_FILE_INDEX"||end.run_id!==begin.run_id||end.head!==head||end.run_attempt!==begin.run_attempt||begin.maximum_raw_bytes!==16777216||begin.maximum_file_bytes!==12582912||begin.maximum_files!==512||begin.chunk_raw_bytes!==9216)throw Error("identity/scope");
+ let at=1,ordinal=0,total=0;const files=[],rows=[],paths=new Set();
+ while(at<rec.length-1){const f=rec[at++];if(f.kind!=="file"||f.ordinal!==ordinal||f.pin.bytes>begin.maximum_file_bytes||!/^[A-Za-z0-9_./-]+$/.test(f.path)||f.path.split("/").includes("..")||paths.has(f.path))throw Error("file header");paths.add(f.path);
+ const raw=new Uint8Array(f.pin.bytes),encoded=[];let offset=0,part=0;
+ while(rec[at]?.kind==="chunk"){const c=rec[at++];if(c.ordinal!==ordinal||c.index!==part++)throw Error("chunk order");const b=U.decode64(c.data);if(b.length!==c.raw_bytes||b.length>begin.chunk_raw_bytes||offset+b.length>raw.length)throw Error("chunk bounds");raw.set(b,offset);offset+=b.length;encoded.push(c.data);}
+ const last=rec[at++];if(last.kind!=="file_end"||last.ordinal!==ordinal||last.chunks!==part||offset!==raw.length)throw Error("file end");const pin=U.pin(raw);if(!pe(pin,f.pin))throw Error("file pin "+f.path);
+ if(f.path.endsWith(".olean")){const content=encoded.join("");if(U.decode64(content).length!==raw.length)throw Error("binary join");files.push({path:f.path,content,encoding:"base64",raw_pin:pin});}
+ else {const content=U.decodeUtf8(raw);if(!pe(H(content),pin))throw Error("UTF8 round trip");files.push({path:f.path,content});}
+ rows.push({path:f.path,...pin});ordinal++;total+=raw.length;
+ }
+ if(ordinal!==begin.file_count||ordinal!==end.file_count||total!==begin.raw_bytes||total!==end.raw_bytes||total>begin.maximum_raw_bytes||ordinal>begin.maximum_files||!pe(begin.manifest_pin,end.manifest_pin))throw Error("complete count");
+ const canonical=JSON.stringify(rows.map(r=>Object.fromEntries(Object.entries(r).sort(([a],[b])=>a.localeCompare(b)))));if(!pe(H(canonical),begin.manifest_pin))throw Error("export manifest");
+ const get=path=>files.find(f=>f.path===path),index=JSON.parse(get("FILE_INDEX.json").content),observed=Object.fromEntries(rows.filter(r=>r.path!=="FILE_INDEX.json").map(({path,...pin})=>[path,pin]));
+ if(Object.keys(index).length!==Object.keys(observed).length||Object.keys(index).some(k=>!pe(index[k],observed[k])))throw Error("original FILE_INDEX");
+ const manifest=JSON.parse(get("MANIFEST.json").content),state=JSON.parse(get("STATE.json").content),results=files.filter(f=>/^targets\/[^/]+\/RESULT\.json$/.test(f.path)).map(f=>JSON.parse(f.content));
+ return{files,rows,begin,end,manifest,state,results};
+}
