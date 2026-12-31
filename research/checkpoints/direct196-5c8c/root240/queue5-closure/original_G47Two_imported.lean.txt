@@ -1,0 +1,9 @@
+import P196.Direct196Overflow.COneAOneG47TwoParents
+#check Direct196Overflow.COneAOneG47TwoParents.TwoJHeads
+#print axioms Direct196Overflow.COneAOneG47TwoParents.TwoJHeads
+#check Direct196Overflow.COneAOneG47TwoParents.G47TwoParentHistoryAt
+#print axioms Direct196Overflow.COneAOneG47TwoParents.G47TwoParentHistoryAt
+#check Direct196Overflow.COneAOneG47TwoParents.actual_g47_two_parents
+#print axioms Direct196Overflow.COneAOneG47TwoParents.actual_g47_two_parents
+#check Direct196Overflow.COneAOneG47TwoParents.actual_g47_paired_two_parents
+#print axioms Direct196Overflow.COneAOneG47TwoParents.actual_g47_paired_two_parents

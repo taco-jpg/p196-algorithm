@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneG47FirstKSeventeen
+#check Direct196Overflow.COneAOneG47FirstKSeventeen.actual_first_k_tenth_ne_seventeen
+#print axioms Direct196Overflow.COneAOneG47FirstKSeventeen.actual_first_k_tenth_ne_seventeen
+#check Direct196Overflow.COneAOneG47FirstKSeventeen.actual_first_k_tenth_eighteen
+#print axioms Direct196Overflow.COneAOneG47FirstKSeventeen.actual_first_k_tenth_eighteen

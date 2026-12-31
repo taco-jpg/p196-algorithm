@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.COneAOneG47FirstKOlder
+#check Direct196Overflow.COneAOneG47FirstKOlder.actual_first_k_high_middle_state
+#print axioms Direct196Overflow.COneAOneG47FirstKOlder.actual_first_k_high_middle_state

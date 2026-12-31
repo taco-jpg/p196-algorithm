@@ -1,0 +1,31 @@
+return function review(I,H){const R=[],ck=(n,x)=>R.push({name:n,pass:!!x}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),A=I.selector,B=I.ports,ac=JSON.parse(A.contracts)[0],bc=JSON.parse(B.contracts),ap=JSON.parse(A.plan),bp=JSON.parse(B.plan),s=A.source,t=B.source;
+ck("sole original actual caller",ac.arguments==="t n d can head");
+ck("literal selector public type",s.includes("theorem actual_middle_k_ancestors\n    "+ac.header+" := by")&&A.full.includes("example "+ac.header+" :=\n  "+ac.name+" "+ac.arguments));
+ck("three same actual parents",["(t-1)) l L","(t-2)) m M","(t-3)) v V"].every(x=>ac.header.includes(x)));
+ck("three full maps",["i<n","i<L","i<M"].every(x=>ac.header.includes("∀ i,"+x+" → nextColumns")));
+ck("exact widths and modes",ac.header.includes("L=n ∧ M+1=L ∧ V=M")&&ac.header.endsWith("carry (columnSum v V) V=0"));
+const raw=s.slice(s.indexOf("private theorem raw_rows_checked"),s.indexOf("private theorem room_of_head")),ms=[...raw.matchAll(/fastPrefixPredecessors (\[[^\n]+\]) =\s*(\[[^\n]*\])/g)],rs=JSON.parse(A.slice).records;
+ck("only four complete saved raw rows",ms.length===4&&rs.length===4&&ms.every((m,i)=>eq(JSON.parse(m[1]),rs[i].record.word)&&eq(JSON.parse(m[2]),rs[i].record.all)));
+ck("kernel checks saved equations",raw.includes("decide +kernel")&&(s.match(/decide \+kernel/g)||[]).length===1&&!s.includes("#eval"));
+ck("three actual factory calls",(s.match(/reuseG42MiddleFactory\[previous_raw\]/g)||[]).length===3);
+ck("actual clock rewrites",s.includes("show t-1-1=t-2 by omega")&&s.includes("show t-2-1=t-3 by omega"));
+ck("forbidden M actual invariant",s.includes("actual_prefix_mem_from_two\n        (t-2) M m canM")&&s.includes("one_fifteen_five_absent"));
+ck("empty M same V membership",s.includes("rw [empty,raw_rows_checked.2.2.2] at memberV")&&s.includes("simpa only [List.not_mem_nil] using memberV"));
+ck("no extra earlier V selector",!s.includes("previous_raw] (t-3)"));
+const old=ac.header.slice(ac.header.indexOf(" :\n")+3),now=bc[2].header.slice(bc[2].header.indexOf(" :\n")+3);
+ck("entire old same-witness result retained",now.startsWith(old+" ∧\n      MiddlePortsAt"));
+ck("only two stated new coordinates",bc[2].arguments===ac.arguments+" fourteen small"&&bc[2].header.includes("(fourteen : columnSum d n 7=14)")&&bc[2].header.includes("(small : columnSum d n 8=0 ∨ columnSum d n 8=2)"));
+ck("same selected history called once",t.split("COneAOneG42MiddleKHistory.actual_middle_k_ancestors").length===2&&t.includes("t n d can head"));
+ck("same complete witnesses returned",t.includes("mapL,mapM,mapV,exactL,exactM,exactV,headL,headM,headV,zeroL,oneM,zeroV,ports"));
+const tuples=[[0,9,7,2,3,11],[0,9,7,11,3,15],[0,9,16,2,8,1],[0,9,16,11,8,5],[2,10,7,3,3,11],[2,10,7,12,3,16],[2,10,16,3,8,1],[2,10,16,12,8,6]],names=["k8","l8","m7","m8","v7","v8"];
+ck("eight complete correlated tuples",bc[0].body===tuples.map(a=>"("+a.map((v,i)=>names[i]+"="+v).join(" ∧ ")+")").join(" ∨\n  "));
+ck("all20 port fields",(bc[1].body.match(/ ∧/g)||[]).length===19);
+for(const d of bc){ck("full typed "+d.name,d.kind==="theorem"?B.full.includes("example "+d.header+" :=\n  "+d.name+" "+d.arguments):B.full.includes(d.name+" "+d.arguments+" ↔\n    ("+d.body+") := Iff.rfl"));ck("three axiom queries "+d.name,t.includes("#print axioms "+d.name.split(".").pop())&&B.full.includes("#print axioms "+d.name)&&B.imported.includes("#print axioms "+d.name));}
+ck("own-width reflected indices",["show L-1-7=L-8","show L-1-8=L-9","show M-1-7=M-8","show M-1-8=M-9","show V-1-7=V-8","show V-1-8=V-9"].every(x=>t.includes(x)));
+ck("no proof escapes",[s,t].every(x=>!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(x)));
+ck("ports have no inverse evaluation",!/fastPrefixPredecessors|decide \+kernel|#eval/.test(t));
+ck("whole selector remains pending",eq(bp.pending_providers[ap.targets[0].module],ap.targets[0]));
+for(const[p,n,e,pc]of[[ap,86,148,1],[bp,88,151,2]]){const all={...p.providers,...p.pending_providers,...Object.fromEntries(p.targets.map(x=>[x.module,x]))},seen=new Set(),active=new Set(),order=[];function visit(m){if(p.standard_roots.includes(m))return;if(seen.has(m))return;if(active.has(m)||!all[m])throw Error("closure");active.add(m);all[m].imports.forEach(visit);active.delete(m);seen.add(m);order.push(m);}p.targets.forEach(x=>visit(x.module));ck("minimal exact closure "+n,seen.size===n&&Object.keys(all).length===n&&eq(order,p.topological_order)&&Object.values(p.graph).flat().filter(m=>all[m]).length===e&&p.pending_provider_count===pc);}
+ck("selector128 replay",I.selector_replay.comparisons.length===128&&I.selector_replay.failures===0);
+ck("ports190 replay",I.ports_replay.passed===190&&I.ports_replay.failed===0);
+return{schema:"P196_G42_MIDDLE_K_ROOT_PEER_RESULT_V1",checks:R,passed:R.filter(x=>x.pass).length,failed:R.filter(x=>!x.pass).length,native_calls:0,provider_replays:0,new_inverse_calls:0};};

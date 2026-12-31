@@ -1,0 +1,9 @@
+import P196.Direct196Overflow.COneAOneG47ThreeParents
+#check Direct196Overflow.COneAOneG47ThreeParents.ThreeJHeads
+#print axioms Direct196Overflow.COneAOneG47ThreeParents.ThreeJHeads
+#check Direct196Overflow.COneAOneG47ThreeParents.G47ThreeParentHistoryAt
+#print axioms Direct196Overflow.COneAOneG47ThreeParents.G47ThreeParentHistoryAt
+#check Direct196Overflow.COneAOneG47ThreeParents.actual_g47_three_parents
+#print axioms Direct196Overflow.COneAOneG47ThreeParents.actual_g47_three_parents
+#check Direct196Overflow.COneAOneG47ThreeParents.actual_g47_paired_three_parents
+#print axioms Direct196Overflow.COneAOneG47ThreeParents.actual_g47_paired_three_parents
