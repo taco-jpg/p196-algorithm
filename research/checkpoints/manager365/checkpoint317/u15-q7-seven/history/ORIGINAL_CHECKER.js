@@ -1,0 +1,27 @@
+return function(I,H,S,G){
+const out=[];const add=(name,ok,detail)=>out.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const ds=S.scan(I.source),pub=ds.filter(d=>!d.private),prv=ds.filter(d=>d.private),by=n=>ds.find(d=>d.name===n),qs=s=>[...s.matchAll(/^#print axioms\s+(\S+)/gm)].map(m=>m[1]);
+add("source_identity",eq(H.ident(I.source),I.api.source));add("partial_identity",eq(H.ident(I.partial),I.inverse.partial));
+add("public7_52_5",pub.length===7&&pub.reduce((n,d)=>n+d.arity,0)===52&&pub.filter(d=>d.kind==="def").length===5);add("private10",prv.length===10);
+for(const d of ds){const a=[...I.api.public,...I.api.private].find(x=>x.name===d.name);add("header."+d.name,a?.header===d.header);add("args."+d.name,eq(a?.args,d.args));add("body."+d.name,a?.body===d.body);}
+for(const d of pub){const sec=G.section([d]);add("own_namespace."+d.name,sec.slice(0,sec.indexOf("example")).includes("open "+d.namespace));}
+add("donor_identity",eq(H.ident(I.donor),I.inverse.copied_private_helpers[0].source));
+for(const d of I.inverse.copied_private_helpers){add("donor_span."+d.name,I.donor.slice(d.offset,d.end)===d.declaration);add("helper_literal."+d.name,by(d.name)?.declaration===d.declaration);}
+add("Foundation_identity",eq(H.ident(I.foundation),I.api.primitive_source_owners[0].source));
+for(const d of I.api.primitive_source_owners){add("primitive_span."+d.qualified,I.foundation.slice(d.start_offset,d.end_offset)===d.body);add("primitive_full_query."+d.qualified,qs(I.parent_audit).includes(d.qualified));}
+for(const u of I.api.used_public){const owner=I.used_sources.find(x=>H.ident(x.body).git_blob===u.source.git_blob);const d=owner&&S.scan(owner.body).find(x=>x.qualified===u.qualified);add("used_header."+u.qualified,d?.header===u.header);add("used_body."+u.qualified,d?.body===u.body);add("used_args."+u.qualified,eq(d?.args,u.args));add("used_full_query."+u.qualified,qs(I.parent_audit).includes(u.qualified));}
+const sp=I.inverse.ordered_spans[0];add("one_source_span",I.inverse.ordered_spans.length===1&&I.partial.slice(sp.offset)===sp.before);add("source_forward",I.partial.slice(0,sp.offset)+sp.after===I.source);add("source_inverse",I.source.slice(0,sp.offset)+sp.before===I.partial);
+add("public_audit_generation",I.public_audit===I.inverse.audit.public_import+G.section(pub));add("full_audit_generation",I.full_audit===I.inverse.audit.prefix+I.parent_audit+I.inverse.audit.suffix);add("full_added_section",I.inverse.audit.suffix==="\n\n"+G.section(pub));add("parent_audit_identity",eq(H.ident(I.parent_audit),I.inverse.audit.parent));
+const fq=qs(I.full_audit);add("full_unique242",fq.length===242&&new Set(fq).size===242);add("full_examples242",(I.full_audit.match(/^example\b/gm)||[]).length===242);add("full_arguments1865",1813+pub.reduce((n,d)=>n+d.arity,0)===1865);add("full_bodies134",129+pub.filter(d=>d.kind==="def").length===134);
+add("imports_before_examples",!/^import /m.test(I.full_audit.slice(I.full_audit.indexOf("example"))));add("declared_carry_owner",!/\bFoldedDecimal\.carry\b/.test(I.full_audit));add("no_holes",!/\b(?:sorry|admit|axiom|native_decide)\b/.test(I.source));add("one_direct_import",(I.source.match(/^import /gm)||[]).length===1);
+const first=by("seven_ancestor_ports"),main=by("eight_seven_ancestor_from_ports");add("first14",first.arity===14);add("main13",main.arity===13);add("seven_conditional",main.header.includes("(q 7 = 7 → EightSevenAncestorData L W P a r u v q h p g)"));
+add("whole_records_retained",main.header.includes("EightEntrySystem L W P a r u v q h p g ∧\n    EightFifteenEightPorts L W P a r u v q h p g ∧\n    EightAllLowReturnData W P q h p g ∧"));add("parent_called_once",(main.body.match(/\beight_all_low_return_from_ports\b/g)||[]).length===1);
+add("same_return",main.body.includes("simpa only [immediate] using first"));add("full_same_postreturn",main.body.includes("have post := (data.1.2.2.1 returnIndex first).1"));add("true_a8_room",main.body.includes("actual_growing_cell L a 8 aa endA (by omega) room"));
+for(const[n,m]of[["r","mapR"],["u","mapU"],["v","mapV"]]){add("true_cell8."+n,main.body.includes("actual_ng_cell W "+n+" 8"));add("same_map8."+n,main.body.includes("rw ["+m+" 8 (by omega)]"));}
+add("local_three18_exclusion",main.body.includes("have qcap : q 8 ≤ 16")&&main.body.includes("have threePorts : g 7 = 3 →"));add("no_new_caller_clock",!main.binders.includes("Canonical")&&!main.binders.includes("returnIndex"));
+const table=by("ImmediateAncestorTable").body;add("common_rv_low9",table.startsWith("carry r 9 = 1 ∧ carry v 9 = 1 ∧"));add("eleven_rows",I.rows.length===11);
+const names=["q 8","r 8","u 8","v 8","carry u 9","carry r (W - 9)","carry u (W - 9)","carry v (W - 9)"];
+for(const[i,row]of I.rows.entries())add("literal_row."+i,table.includes("("+names.map((n,j)=>n+" = "+row[j]).join(" ∧ ")+")"),row);
+add("data_full_postreturn",by("EightSevenAncestorData").body.includes("RetainedPostReturn W P q h p g 7 returnIndex"));add("a_true_reflected9",by("ImmediateGrowingPhase").body.includes("carry a (L - 9)"));
+return{schema:"p196.q68-upstream-eight.executed-checks.v1",checks:out,passed:out.filter(x=>x.pass).length,total:out.length,failed:out.filter(x=>!x.pass),scope:"Cloud JS text/API/hash/inverse only; no arithmetic enumeration, fixture search, Lean/native/parser/host/provider/ref action."};
+};
