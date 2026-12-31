@@ -1,0 +1,377 @@
+{
+  "REST": {
+    "base_run_activation_owner_job_GETs": 4,
+    "donor_metadata_and_redirect_GETs": 14,
+    "entry_reserve": 150,
+    "final_artifact_metadata_GETs_maximum": 3,
+    "final_artifact_metadata_GETs_normal": 1,
+    "hard_cap": 750,
+    "maximum_wait_and_metadata_budget_simulation": {
+      "entered": 6,
+      "final_requests": 311,
+      "guards": [
+        {
+          "first": 255,
+          "second": 257,
+          "target": 1
+        },
+        {
+          "first": 264,
+          "second": 266,
+          "target": 2
+        },
+        {
+          "first": 273,
+          "second": 275,
+          "target": 3
+        },
+        {
+          "first": 282,
+          "second": 284,
+          "target": 4
+        },
+        {
+          "first": 291,
+          "second": 293,
+          "target": 5
+        },
+        {
+          "first": 300,
+          "second": 302,
+          "target": 6
+        }
+      ],
+      "stop": null,
+      "unentered": 0
+    },
+    "noncached_original_stream_GETs_per_validation_pass": 21,
+    "normal_all_pass_total": 148,
+    "normal_budget_simulation": {
+      "entered": 6,
+      "final_requests": 148,
+      "guards": [
+        {
+          "first": 118,
+          "second": 120,
+          "target": 1
+        },
+        {
+          "first": 123,
+          "second": 125,
+          "target": 2
+        },
+        {
+          "first": 128,
+          "second": 130,
+          "target": 3
+        },
+        {
+          "first": 133,
+          "second": 135,
+          "target": 4
+        },
+        {
+          "first": 138,
+          "second": 140,
+          "target": 5
+        },
+        {
+          "first": 143,
+          "second": 145,
+          "target": 6
+        }
+      ],
+      "stop": null,
+      "unentered": 0
+    },
+    "owned_validation_passes": 2,
+    "per_entered_target_artifact_metadata_GETs_maximum": 6,
+    "per_entered_target_artifact_metadata_GETs_normal": 2,
+    "per_entered_target_authority_GETs": 3,
+    "pinned_JSON_first_fetches": 42,
+    "prebinding_maximum": 108,
+    "prebinding_normal": 104,
+    "probe_and_context_metadata_GETs_maximum": 6,
+    "probe_and_context_metadata_GETs_normal": 2,
+    "qualification": "311 is the finite same-route conservative GET bound for six independent targets,20 binding polls and up to3 metadata polls per upload. Both unchanged150-request entry guards remain effective. Modeled counts are not an availability, authorization, timing or completion guarantee; any actual denial stops network and new entry.",
+    "ungated_conservative_total": 311,
+    "wait_GETs_first_poll_all_bindings": 13,
+    "wait_GETs_maximum": 146,
+    "wait_polls": 20
+  },
+  "all_mask_models_agree": true,
+  "basis": {
+    "bytes": 32693,
+    "git_blob": "f239cd3a3a8d5375ea8d997675c06f75e7f3c347",
+    "sha256": "f62a6ff89aa1f798fed48426157397e4a4d078189b9a73b439ee395fce61f020"
+  },
+  "complete_reproduction_program": "function modelSchedules(catalog){\n const n=catalog.sources.length,parents=Array.from({length:n},()=>[]);for(const e of catalog.selected_target_dependencies)parents[e.consumer_target-1].push(e.provider_target-1);\n const histogram={},samples=[],initial=new Set(catalog.sources.flatMap(s=>s.imports.filter(m=>!catalog.sources.some(t=>t.module===m)))),byModule=Object.fromEntries(catalog.sources.map((s,i)=>[s.module,i]));\n let maximumEntered=0,maximumAudits=0,maximumArtifacts=0,disagreements=0;\n for(let mask=0;mask<(1<<n);mask++){\n  let pass=0,entered=0,audits=0,blocked=0;const statuses=[],available=new Set(initial),independent=[];\n  for(let i=0;i<n;i++){\n   const ready=parents[i].every(p=>(pass&(1<<p))!==0),ok=(mask&(1<<i))!==0;\n   if(ready){entered++;if(ok){pass|=(1<<i);audits+=catalog.sources[i].expected_audit_count;}statuses.push(ok?\"PASS\":\"REJECTED\");}else{blocked++;statuses.push(\"UNENTERED_BLOCKED\");}\n   const fullReady=catalog.sources[i].imports.filter(m=>m.startsWith(\"P196.\")).every(m=>available.has(m));\n   independent.push(fullReady?(ok?\"PASS\":\"REJECTED\"):\"UNENTERED_BLOCKED\");if(fullReady&&ok)available.add(catalog.sources[i].module);\n  }\n  if(statuses.some((s,i)=>s!==independent[i]))disagreements++;\n  const key=entered+\":\"+blocked+\":\"+audits;histogram[key]=(histogram[key]||0)+1;\n  const artifacts=3+2*entered;\n  maximumEntered=Math.max(maximumEntered,entered);maximumAudits=Math.max(maximumAudits,audits);maximumArtifacts=Math.max(maximumArtifacts,artifacts);\n  if(mask===0||mask===(1<<n)-1||(mask&(mask-1))===0||((mask^((1<<n)-1))&((mask^((1<<n)-1))-1))===0)samples.push({mask,entered,blocked,audits,controller_artifacts:artifacts,statuses});\n }\n function budgetScenario(start,metadataPerArtifact){let requests=start,entered=0,reason=null,guards=[];for(let i=0;i<n;i++){if(requests+150>750){reason=\"COHORT_ENTRY_GUARD\";break;}requests++;if(requests+150>750){reason=\"FIRST_RESERVATION_GUARD\";break;}const first=requests;requests+=2;if(requests+150>750){reason=\"SECOND_RESERVATION_GUARD\";break;}guards.push({target:i+1,first,second:requests});entered++;requests+=2*metadataPerArtifact;}requests+=metadataPerArtifact;return{entered,unentered:n-entered,final_requests:requests,stop:reason,guards};}\n return {schema:\"FFBA_SIX_FRESH_REPAIR_TARGET_EXHAUSTIVE_SCHEDULE_MODEL_V1\",patterns:1<<n,topological_parent_vectors:parents.map(a=>a.map(i=>i+1)),all_mask_models_agree:disagreements===0,disagreements,maximum_entered:maximumEntered,maximum_verified_audits:maximumAudits,maximum_target_native_processes:3*maximumEntered,maximum_controller_artifacts:maximumArtifacts,fallback_artifacts:1,maximum_total_artifacts:maximumArtifacts+1,histogram,samples,REST:{pinned_JSON_first_fetches:42,noncached_original_stream_GETs_per_validation_pass:21,owned_validation_passes:2,base_run_activation_owner_job_GETs:4,donor_metadata_and_redirect_GETs:14,probe_and_context_metadata_GETs_normal:2,probe_and_context_metadata_GETs_maximum:6,prebinding_normal:104,prebinding_maximum:108,wait_polls:20,wait_GETs_maximum:146,wait_GETs_first_poll_all_bindings:13,per_entered_target_authority_GETs:3,per_entered_target_artifact_metadata_GETs_normal:2,per_entered_target_artifact_metadata_GETs_maximum:6,final_artifact_metadata_GETs_normal:1,final_artifact_metadata_GETs_maximum:3,normal_all_pass_total:148,ungated_conservative_total:311,hard_cap:750,entry_reserve:150,normal_budget_simulation:budgetScenario(117,1),maximum_wait_and_metadata_budget_simulation:budgetScenario(254,3),qualification:\"311 is the finite same-route conservative GET bound for six independent targets,20 binding polls and up to3 metadata polls per upload. Both unchanged150-request entry guards remain effective. Modeled counts are not an availability, authorization, timing or completion guarantee; any actual denial stops network and new entry.\"},time:{cohort_budget_seconds:19800,job_timeout_seconds:21600,per_native_process_seconds:1200,target_reserve_seconds:5260,final_reserve_seconds:1010,latest_entry_offset_from_job_start_seconds:13530,root_wait_seconds:600,qualification:\"18 target processes is structural. They are not all guaranteed1200s; the unchanged13530s source-entry cutoff,19800s cohort budget and21600s job timeout remain effective.\"}};\n}",
+  "disagreements": 0,
+  "fallback_artifacts": 1,
+  "histogram": {
+    "6:0:0": 1,
+    "6:0:1": 3,
+    "6:0:10": 3,
+    "6:0:11": 1,
+    "6:0:2": 4,
+    "6:0:3": 6,
+    "6:0:4": 9,
+    "6:0:5": 9,
+    "6:0:6": 9,
+    "6:0:7": 9,
+    "6:0:8": 6,
+    "6:0:9": 4
+  },
+  "inherited_request_count_basis": {
+    "changed_source_count": 6,
+    "conservative_total_derivation": "108+146+6*(3+6)+3 =311",
+    "normal_total_derivation": "104+13+6*(3+2)+1 =148",
+    "repository_writes": 0,
+    "unchanged_provider_catalog": {
+      "bytes": 384092,
+      "git_blob": "2ca91368ea4c880964e11b9ec665088719ea9989",
+      "sha256": "2ff211753efd7e62df5a565628e68ad93cf6d464e20a55e155a3c45926be1724"
+    },
+    "unchanged_provider_validation_functions": true,
+    "wait_first_poll_derivation": "2*6+1 =13",
+    "wait_maximum_derivation": "20*(6+1)+6 =146",
+    "zero_selected_edges": true
+  },
+  "maximum_controller_artifacts": 15,
+  "maximum_entered": 6,
+  "maximum_target_native_processes": 18,
+  "maximum_total_artifacts": 16,
+  "maximum_verified_audits": 11,
+  "patterns": 64,
+  "samples": [
+    {
+      "audits": 0,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 0,
+      "statuses": [
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED"
+      ]
+    },
+    {
+      "audits": 3,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 1,
+      "statuses": [
+        "PASS",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED"
+      ]
+    },
+    {
+      "audits": 3,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 2,
+      "statuses": [
+        "REJECTED",
+        "PASS",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED"
+      ]
+    },
+    {
+      "audits": 1,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 4,
+      "statuses": [
+        "REJECTED",
+        "REJECTED",
+        "PASS",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED"
+      ]
+    },
+    {
+      "audits": 1,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 8,
+      "statuses": [
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "PASS",
+        "REJECTED",
+        "REJECTED"
+      ]
+    },
+    {
+      "audits": 1,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 16,
+      "statuses": [
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "PASS",
+        "REJECTED"
+      ]
+    },
+    {
+      "audits": 9,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 31,
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "REJECTED"
+      ]
+    },
+    {
+      "audits": 2,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 32,
+      "statuses": [
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "REJECTED",
+        "PASS"
+      ]
+    },
+    {
+      "audits": 10,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 47,
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "REJECTED",
+        "PASS"
+      ]
+    },
+    {
+      "audits": 10,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 55,
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "REJECTED",
+        "PASS",
+        "PASS"
+      ]
+    },
+    {
+      "audits": 10,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 59,
+      "statuses": [
+        "PASS",
+        "PASS",
+        "REJECTED",
+        "PASS",
+        "PASS",
+        "PASS"
+      ]
+    },
+    {
+      "audits": 8,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 61,
+      "statuses": [
+        "PASS",
+        "REJECTED",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ]
+    },
+    {
+      "audits": 8,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 62,
+      "statuses": [
+        "REJECTED",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ]
+    },
+    {
+      "audits": 11,
+      "blocked": 0,
+      "controller_artifacts": 15,
+      "entered": 6,
+      "mask": 63,
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ]
+    }
+  ],
+  "schema": "FFBA_SIX_FRESH_REPAIR_TARGET_EXHAUSTIVE_SCHEDULE_MODEL_V1",
+  "time": {
+    "cohort_budget_seconds": 19800,
+    "final_reserve_seconds": 1010,
+    "job_timeout_seconds": 21600,
+    "latest_entry_offset_from_job_start_seconds": 13530,
+    "per_native_process_seconds": 1200,
+    "qualification": "18 target processes is structural. They are not all guaranteed1200s; the unchanged13530s source-entry cutoff,19800s cohort budget and21600s job timeout remain effective.",
+    "root_wait_seconds": 600,
+    "target_reserve_seconds": 5260
+  },
+  "topological_parent_vectors": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+  ]
+}
