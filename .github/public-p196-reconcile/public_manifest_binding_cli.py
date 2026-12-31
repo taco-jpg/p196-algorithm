@@ -23,7 +23,7 @@ import traceback
 SCHEMA = "p196.public-manifest-binding-cli.v1"
 MAX_BLOB = 100663296
 MAX_EVIDENCE = 2147483648
-MAX_PATHS = 100000
+MAX_PATHS = 120000
 MAP_PATH = "docs/history/physical_migration.json"
 BASE = "517b895d18591aaa1fb7730d1e016de89cc23153"
 OBSERVED = "869a38e8edb46b7d79802296fa0acb639d7a11a6"
@@ -194,7 +194,7 @@ def tree(repo, selected, evidence, label):
              and re.fullmatch("[0-9a-f]{40}", blob) and size.isdecimal()
              and path not in entries, "Exact supported local tree tuple")
         entries[path] = {"mode": mode, "type": kind, "git_blob": blob, "bytes": int(size)}
-    need(len(entries) <= MAX_PATHS, "Unchanged public tracked-path limit")
+    need(len(entries) <= MAX_PATHS, "Selected finite public tracked-path limit")
     return entries
 
 
