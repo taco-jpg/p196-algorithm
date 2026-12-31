@@ -1,0 +1,120 @@
+import Lean
+import P196.Actual196TwoFourteenPZeroAOneSixteenNine
+import P196.Actual196FourteenSourceEighteenRestriction
+import P196.Actual196BSecondNongrowingRootOneGrowingRestriction
+import P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+
+/-! SOURCE_ONLY_NOT_RUN.
+For the SAME actual [1,0,11,8,v], 8<=v<=15 and width>=7, retain the
+original CP159 growing history and bound the sixth coefficient by v+3.
+The actual reflected carry at index K-3 is recovered from the physical
+column equation. No scalar terminal witness is substituted for it. -/
+set_option autoImplicit false
+set_option Elab.async false
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196TwoFourteenPZeroAOne
+
+namespace Direct196Nongrowth.COneNineOneZeroElevenEightSixthBound
+
+macro "oneZeroEightCells[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "oneZeroEightBalance[" n:ident "]" : term => do
+  let owner := `P196.Actual196FourteenSourceEighteenRestriction
+  let scope := `Actual196FourteenSourceEighteenRestriction
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+theorem supplied_one_zero_eleven_eight_sixth_bound
+    (t L v : Nat) (d : Nat → Nat) (vLower : 8≤v) (vUpper : v≤15)
+    (fit : 7≤L) (data : OneZeroElevenEightGrowingHistory t L d)
+    (front : wordPrefix (columnSum d L) 5=[1,0,11,8,v]) :
+    columnSum d L 5≤v+3 ∧ OneZeroElevenEightGrowingHistory t L d := by
+  have retained := data
+  obtain ⟨e,K,r,_,canE,width,_,rBit,_,widthMap,columns,mode,sourceFront,_⟩ := data
+  let Q := columnSum e K
+  let R := columnSum d L
+  have ad : Admissible K Q := canonical_admissible _ _ _ canE
+  have fitK : 6≤K := by omega
+  have edge : PhysicalStep Q R K L :=
+    ⟨widthMap.symm,fun i hi => (columns i hi).symm⟩
+  have q0 : Q 0=10 := congrArg (fun xs : List Nat => xs.getD 0 0) sourceFront
+  have q1 : Q 1=9 := congrArg (fun xs : List Nat => xs.getD 1 0) sourceFront
+  have q2 : Q 2=1 := congrArg (fun xs : List Nat => xs.getD 2 0) sourceFront
+  have q3 : Q 3=7+9*r := congrArg (fun xs : List Nat => xs.getD 3 0) sourceFront
+  have r3 : R 3=8 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have r4 : R 4=v := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have lowOne : carry Q 1=1 := by
+    change (Q 0+carry Q 0)/10=1
+    rw [q0]
+  have lowTwo : carry Q 2=1 := by
+    change (Q 1+carry Q 1)/10=1
+    rw [q1,lowOne]
+  have lowThree : carry Q 3=0 := by
+    change (Q 2+carry Q 2)/10=0
+    rw [q2,lowTwo]
+  have lowFour : carry Q 4=r := by
+    change (Q 3+carry Q 3)/10=r
+    rw [q3,lowThree]
+    omega
+  have farThreeBit : carry Q (K-3)<2 :=
+    Nat.lt_succ_of_le (carry_bounded Q K ad.2.2.1 (K-3) (Nat.sub_le K 3))
+  have emittedThree : R 3=(Q 3+carry Q 3)%10+
+      (Q 2+carry Q (K-3))%10 :=
+    oneZeroEightCells[g_cell] Q R K L 3 ad edge (by decide) (by omega) mode
+  rw [r3,q3,q2,lowThree] at emittedThree
+  have farThree : carry Q (K-3)=r := by omega
+  have upperFour : carry Q (K-4+1)=r := by
+    have index : K-4+1=K-3 := by omega
+    rw [index]
+    exact farThree
+  have emittedFour : nextColumns Q K 4=7+(v-7) := by
+    have output : nextColumns Q K 4=v := (columns 4 (by omega)).trans r4
+    omega
+  have balance := oneZeroEightBalance[growing_actual_interior_balance]
+    Q K 4 7 (v-7) r ad (by decide) (by omega) mode
+    (by omega) (by omega) rBit q3 lowFour upperFour emittedFour
+  let b := carry Q (K-4)
+  have bBit : b<2 :=
+    Nat.lt_succ_of_le (carry_bounded Q K ad.2.2.1 (K-4) (Nat.sub_le K 4))
+  have q4 : Q 4=(v-7)+9*b := balance.1
+  have lowFive : carry Q 5=b := balance.2
+  have farFiveBit : carry Q (K-5)<2 :=
+    Nat.lt_succ_of_le (carry_bounded Q K ad.2.2.1 (K-5) (Nat.sub_le K 5))
+  have highFour : carry Q (K-4)=(Q 4+carry Q (K-5))/10 :=
+    oneZeroEightCells[reflected_cell] Q K 4 ad (by omega)
+  have upper : SevenColumn.carry ((v-7)+9*b) (carry Q (K-5))=b := by
+    rw [q4] at highFour
+    exact highFour.symm
+  have output : R 5=SevenColumn.lowDigit (Q 5) b+
+      SevenColumn.lowDigit ((v-7)+9*b) (carry Q (K-5)) := by
+    have cell := oneZeroEightCells[g_cell] Q R K L 5 ad edge
+      (by decide) (by omega) mode
+    rw [q4,lowFive] at cell
+    exact cell
+  have bounds :=
+    Actual196BSecondNongrowingRootOneGrowingRestriction.growing_output_bounds
+      (v-7) b (R 5) (Q 5) (carry Q (K-5)) bBit farFiveBit upper output
+  exact ⟨by omega,retained⟩
+
+theorem actual_one_zero_eleven_eight_sixth_bound
+    (t L v : Nat) (d : Nat → Nat) (vLower : 8≤v) (vUpper : v≤15)
+    (fit : 7≤L) (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5=[1,0,11,8,v]) :
+    columnSum d L 5≤v+3 ∧ OneZeroElevenEightGrowingHistory t L d := by
+  let R := columnSum d L
+  have r0 : R 0=1 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : R 1=0 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : R 2=11 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have r3 : R 3=8 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have firstFour : wordPrefix R 4=[1,0,11,8] := by
+    change [R 0,R 1,R 2,R 3]=_
+    rw [r0,r1,r2,r3]
+  have data := actual_one_zero_eleven_eight_growing_history
+    t L d (by omega) can firstFour
+  exact supplied_one_zero_eleven_eight_sixth_bound
+    t L v d vLower vUpper fit data front
+
+end Direct196Nongrowth.COneNineOneZeroElevenEightSixthBound
