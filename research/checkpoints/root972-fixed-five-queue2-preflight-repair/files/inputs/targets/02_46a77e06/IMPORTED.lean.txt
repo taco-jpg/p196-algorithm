@@ -1,0 +1,7 @@
+import P196.Direct196Overflow.COneAOneFiveParentFinite
+#check Direct196Overflow.COneAOneFiveParentFinite.FiveParentHeads
+#print axioms Direct196Overflow.COneAOneFiveParentFinite.FiveParentHeads
+#check Direct196Overflow.COneAOneFiveParentFinite.filteredPredecessors
+#print axioms Direct196Overflow.COneAOneFiveParentFinite.filteredPredecessors
+#check Direct196Overflow.COneAOneFiveParentFinite.five_of_four_back
+#print axioms Direct196Overflow.COneAOneFiveParentFinite.five_of_four_back

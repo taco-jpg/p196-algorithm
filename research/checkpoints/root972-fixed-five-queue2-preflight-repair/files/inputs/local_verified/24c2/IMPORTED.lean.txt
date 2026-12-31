@@ -1,0 +1,15 @@
+import P196.Direct196Overflow.EighthBoundaryLift
+#check Direct196Overflow.EighthBoundaryLift.lowCarry
+#print axioms Direct196Overflow.EighthBoundaryLift.lowCarry
+#check Direct196Overflow.EighthBoundaryLift.inferredGrowth
+#print axioms Direct196Overflow.EighthBoundaryLift.inferredGrowth
+#check Direct196Overflow.EighthBoundaryLift.seventhImage
+#print axioms Direct196Overflow.EighthBoundaryLift.seventhImage
+#check Direct196Overflow.EighthBoundaryLift.eighthImage
+#print axioms Direct196Overflow.EighthBoundaryLift.eighthImage
+#check Direct196Overflow.EighthBoundaryLift.liftCandidates
+#print axioms Direct196Overflow.EighthBoundaryLift.liftCandidates
+#check Direct196Overflow.EighthBoundaryLift.inferredGrowth_actual
+#print axioms Direct196Overflow.EighthBoundaryLift.inferredGrowth_actual
+#check Direct196Overflow.EighthBoundaryLift.actual_eighth_lift
+#print axioms Direct196Overflow.EighthBoundaryLift.actual_eighth_lift
