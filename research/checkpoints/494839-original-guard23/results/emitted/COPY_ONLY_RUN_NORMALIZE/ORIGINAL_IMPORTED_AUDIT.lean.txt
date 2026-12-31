@@ -1,0 +1,13 @@
+import P196.CarrySwitchRunNormalize
+
+#print axioms N152CarrySeparation.CarrySwitchRunNormalize.norm_run
+
+#print axioms N152CarrySeparation.CarrySwitchRunNormalize.norm_runs
+
+#print axioms N152CarrySeparation.CarrySwitchRunNormalize.normalize_runs
+
+#print axioms N152CarrySeparation.CarrySwitchRunNormalize.emittedRuns_labels
+
+#print axioms N152CarrySeparation.CarrySwitchRunNormalize.emittedRuns_length
+
+#print axioms N152CarrySeparation.CarrySwitchRunNormalize.norm_same_labels

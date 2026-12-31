@@ -1,0 +1,38 @@
+{
+  "schema": "P196_GUARD23_RUN_NORMALIZE_CARRIER_FORMAT_DERIVATION_V1",
+  "status": "SAVED_ORIGINAL_CONTROL_READ_NO_CARRIER_ACQUISITION",
+  "original_receipt": {
+    "git_blob": "bb779bec4786b80e49ad27ccd52827e5e2b3bfad",
+    "bytes": 18892,
+    "sha256": "8ce4349d9a64856827fce56c55f1a142f138c5d3e31c2d64002b31922c4ca798"
+  },
+  "original_manifest": {
+    "git_blob": "9283efecce04b8ede2b0efefec78a2f0f67cf6a7",
+    "bytes": 66628,
+    "sha256": "96a5f37e7535dbf6d6e6eed2a1714ffa70554161536fe3316a35d984068cea94"
+  },
+  "original_controller": {
+    "git_blob": "e450456ab8c8a5a72ef8a19d42bfa4db77c43ba4",
+    "bytes": 128972,
+    "sha256": "254c3069774b3d1a4beb4f675cd89da29a3413c8848158315b60d09fe6dbc030"
+  },
+  "functions": {
+    "preserve_compile_stage": "def preserve_compile_stage(index, record, source_path, object_path):\n    paths = [(\"source/\" + record[\"module\"].replace(\".\", \"/\") + \".lean\", source_path)]\n    label = \"target\" + str(index).zfill(3)\n    source_receipt = EVIDENCE / (label + \"-compile.json\")\n    write_json(source_receipt.relative_to(EVIDENCE).as_posix(), record)\n    paths.append((\"compile_receipt.json\", source_receipt))\n    for stream in (\"stdout\", \"stderr\"):\n        paths.append((\"compile.\" + stream + \".txt\", EVIDENCE / (label + \"-compile.\" + stream + \".txt\")))\n    if object_path.is_file():\n        paths.append((\"object/\" + record[\"module\"].replace(\".\", \"/\") + \".olean\", object_path))\n    return upload_package(label + \"-compile\", paths)\n\n",
+    "package_files": "def package_files(label, paths):\n    if not re.fullmatch(r\"[a-z0-9-]+\", label):\n        raise RuntimeError(\"Unsafe artifact label\")\n    destination = PACKAGES / (label + \".tar.gz\")\n    if destination.exists():\n        raise RuntimeError(\"Artifact package cannot be overwritten\")\n    with tarfile.open(destination, \"x:gz\") as archive:\n        seen = set()\n        for name, path in paths:\n            if name in seen or name.startswith(\"/\") or \"..\" in name.split(\"/\"):\n                raise RuntimeError(\"Invalid or duplicate package member\")\n            if not path.is_file() or path.is_symlink():\n                raise RuntimeError(\"Only literal regular files enter object packages\")\n            seen.add(name)\n            info = archive.gettarinfo(str(path), arcname=name)\n            info.uid = info.gid = 0\n            info.uname = info.gname = \"\"\n            info.mtime = 0\n            with path.open(\"rb\") as stream:\n                archive.addfile(info, stream)\n    return destination, file_identity(destination)\n\n\n",
+    "compact_receipt": "def compact_receipt(record):\n    value = json.loads(json.dumps(record))\n    for stage in value.get(\"stages\", {}).values():\n        stage.pop(\"stdout\", None)\n        stage.pop(\"stderr\", None)\n    value.pop(\"exact_source_utf8\", None)\n    return value\n\n"
+  },
+  "derived_member_paths": [
+    "source/P196/CarrySwitchRunNormalize.lean",
+    "object/P196/CarrySwitchRunNormalize.olean",
+    "compile_receipt.json",
+    "compile.stdout.txt",
+    "compile.stderr.txt"
+  ],
+  "member_contract": "Exactly five unique regular files for a successful captured original compile; no directories or symlinks are included by package_files. Source/object/stream identities are independently pinned in the final original receipt. Captured compile metadata has no previously exposed standalone pin; the exact pinned original outer ZIP and inner TAR.GZ bind its bytes.",
+  "original_compaction": "Saved final receipt intentionally removes exact_source_utf8 and embedded stage stdout/stderr. Original compile package retains those fields; compare them with the pinned source and exact original compile streams.",
+  "compile_metadata_status": "COMPILE_COLLECTED_AWAITING_CHECKS",
+  "qualification": "This is a transport-format derivation from immutable original control, not a new mathematical result or a new native check.",
+  "source_or_provider_execution": 0,
+  "original_endpoint_reads": 0,
+  "archive_acquisitions": 0
+}
