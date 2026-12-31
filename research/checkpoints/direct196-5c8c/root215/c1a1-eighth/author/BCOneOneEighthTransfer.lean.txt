@@ -1,0 +1,93 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Eighth-coordinate transfer for the SAME nongrowing R -> P -> current rows
+with R/P incoming cut7=(low1,reflected0). Coordinates are zero-based.
+These incoming cuts are the output of the existing c1a1 seventh theorem;
+they are not selected freely in its actual-history application.
+Every outgoing cut8 below is the original carry of that SAME row.
+No current-row outgoing carry, physical attainability, or all-history
+exclusion is asserted. No inverse row or finite table is recomputed.
+-/
+namespace Direct196Overflow.BCOneOneEighthTransfer
+open DecimalDigits FoldedDecimal NormalizationBridge
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
+def COneOneEighthTable (n : Nat) (r p d : Nat → Nat) : Prop :=
+  let b := carry r (n-8)
+  let j := carry p (n-8)
+  b<2 ∧ j<2 ∧
+  ((r 7≤3 ∧ carry r 8=0 ∧ carry p 8=0 ∧
+      p 7=2*r 7+1+b ∧ d 7=4*r 7+3+2*b+j) ∨
+   (r 7=4 ∧ carry r 8=0 ∧ b=0 ∧
+      p 7=9 ∧ carry p 8=1 ∧ j=0 ∧ d 7=9) ∨
+   (r 7=9 ∧ carry r 8=1 ∧ b=0 ∧
+      p 7=9 ∧ carry p 8=1 ∧ j=0 ∧ d 7=9))
+
+theorem c_one_one_eighth_transfer
+    (n : Nat) (r p d : Nat → Nat) (room : 8≤n)
+    (adR : Admissible n r) (adP : Admissible n p)
+    (zeroR : carry r n=0) (zeroP : carry p n=0)
+    (mapR : ∀ i,i<n → nextColumns r n i=p i)
+    (mapP : ∀ i,i<n → nextColumns p n i=d i)
+    (lowR : carry r 7=1) (farR : carry r (n-7)=0)
+    (lowP : carry p 7=1) (farP : carry p (n-7)=0) :
+    COneOneEighthTable n r p d := by
+  have bBit := carry_bounded r n adR.2.2.1 (n-8) (by omega)
+  have jBit := carry_bounded p n adP.2.2.1 (n-8) (by omega)
+  have lowR8 : carry r 8=(r 7+1)/10 := by
+    change (r 7+carry r 7)/10=(r 7+1)/10
+    rw [lowR]
+  have lowP8 : carry p 8=(p 7+1)/10 := by
+    change (p 7+carry p 7)/10=(p 7+1)/10
+    rw [lowP]
+  have reverseR := (folded_carry_transition r n 7 (by omega) adR.2.2.2.1).2
+  have reverseP := (folded_carry_transition p n 7 (by omega) adP.2.2.2.1).2
+  rw [farR,show n-1-7=n-8 by omega] at reverseR
+  rw [farP,show n-1-7=n-8 by omega] at reverseP
+  have emittedR := folded_emission_no_overflow r n 7 (by omega) adR.2.2.2.1 zeroR
+  have emittedP := folded_emission_no_overflow p n 7 (by omega) adP.2.2.2.1 zeroP
+  rw [lowR,show n-1-7=n-8 by omega,mapR 7 (by omega)] at emittedR
+  rw [lowP,show n-1-7=n-8 by omega,mapP 7 (by omega)] at emittedP
+  dsimp only [COneOneEighthTable]
+  refine ⟨by omega,by omega,?_⟩
+  by_cases small : r 7≤3
+  · left
+    refine ⟨small,?_,?_,?_,?_⟩ <;> omega
+  · right
+    by_cases four : r 7=4
+    · left
+      refine ⟨four,?_,?_,?_,?_,?_,?_⟩ <;> omega
+    · right
+      have nine : r 7=9 := by omega
+      refine ⟨nine,?_,?_,?_,?_,?_,?_⟩ <;> omega
+
+theorem c_one_one_eighth_bounds
+    (n : Nat) (r p d : Nat → Nat) (table : COneOneEighthTable n r p d) :
+    (r 7≤4 ∨ r 7=9) ∧ p 7≤9 ∧ 3≤d 7 ∧ d 7≤18 := by
+  dsimp only [COneOneEighthTable] at table
+  rcases table with ⟨bBit,jBit,branches⟩
+  rcases branches with branch | branch | branch <;> omega
+
+theorem c_one_one_eighth_nine_iff
+    (n : Nat) (r p d : Nat → Nat) (table : COneOneEighthTable n r p d) :
+    d 7=9 ↔
+      (r 7=1 ∧ p 7=4 ∧ carry r 8=0 ∧ carry r (n-8)=1 ∧
+        carry p 8=0 ∧ carry p (n-8)=0) ∨
+      (r 7=4 ∧ p 7=9 ∧ carry r 8=0 ∧ carry r (n-8)=0 ∧
+        carry p 8=1 ∧ carry p (n-8)=0) ∨
+      (r 7=9 ∧ p 7=9 ∧ carry r 8=1 ∧ carry r (n-8)=0 ∧
+        carry p 8=1 ∧ carry p (n-8)=0) := by
+  dsimp only [COneOneEighthTable] at table
+  rcases table with ⟨bBit,jBit,branches⟩
+  rcases branches with branch | branch | branch <;> omega
+
+#print axioms COneOneEighthTable
+#print axioms c_one_one_eighth_transfer
+#print axioms c_one_one_eighth_bounds
+#print axioms c_one_one_eighth_nine_iff
+end Direct196Overflow.BCOneOneEighthTransfer
