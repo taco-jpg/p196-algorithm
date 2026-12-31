@@ -1,0 +1,494 @@
+import P196.Direct196Nongrowth.TwoEntryDirectFlatHighNineRACompatibility
+import P196.Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+import P196.Direct196Nongrowth.TwoEntryTenEightSevenSecondAncestor
+import P196.Direct196Nongrowth.TwoEntryTenEightSevenOuterAncestor
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The complete supplied high-Q9 result is retained first. The SAME positive
+high-walk count supplies its actual last two-step record at s-2.
+Only the rho=1, U(s)=1, R(s)=0 implication is refined. The ancestor
+exclusion requires all six displayed ordinary/reflected B/C/E inlets
+to be zero; no exclusion of the wider high-Q9 branch is asserted.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryDirectFlatHighNineAncestorCompatibility
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+open Direct196Nongrowth.TwoEntryTenEightSevenSecondAncestor
+open Direct196Nongrowth.TwoEntryTenEightSevenOuterAncestor
+open Direct196Nongrowth.TwoEntryTenSeventeenAncestorPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryReversedHNineTransport
+open Direct196Nongrowth.TwoEntryDirectFlatUVCompatibility
+open Direct196Nongrowth.TwoEntryDirectFlatHighTransport
+open Direct196Nongrowth.TwoEntryDirectFlatHighNineGate
+open Direct196Nongrowth.TwoEntryTenNineAIncomingGate
+open Direct196Nongrowth.TwoEntryDirectFlatHighNineRACompatibility
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem actual_a_window
+    (L W : Nat) (a r : Nat → Nat) (s : Nat)
+    (width : W = L + 1) (ha : Admissible L a) (endA : carry a L = 1)
+    (mapA : ∀ i, i < W → nextColumns a L i = r i)
+    (positive : 0 < s) (room : s + 1 < L) :
+    ActualAGrowingWindow L W a r s := by
+  have cb := carry_bounded a L ha.2.2.1
+  have previous := folded_carry_transition a L (s - 1) (by omega) ha.2.2.2.1
+  have previousIndex : s - 1 + 1 = s := by omega
+  have reflectedIndex : L - 1 - (s - 1) = L - s := by omega
+  rw [previousIndex, reflectedIndex] at previous
+  have current := actual_growing_cell L a s ha endA positive (by omega)
+  rw [mapA s (by omega)] at current
+  have following := actual_growing_cell L a (s + 1) ha endA (by omega) room
+  have followingPrevious : s + 1 - 1 = s := by omega
+  have followingNext : s + 1 + 1 = s + 2 := by omega
+  rw [followingPrevious, followingNext, mapA (s + 1) (by omega)] at following
+  rcases current with ⟨yb, lb, ob, outb, bb, ib, currentLow, currentBack, currentEmit⟩
+  rcases following with ⟨zb, _outb, _bb, nob, _ib, nib,
+    followingLow, followingBack, followingEmit⟩
+  refine ⟨positive, room, width, ha, endA, mapA, ?_⟩
+  exact ⟨ha.2.2.1 (s - 1) (by omega), yb, zb, cb (s - 1) (by omega),
+    lb, ob, outb, bb, ib, nob, nib, previous.1, previous.2,
+    currentLow, currentBack, followingLow, followingBack, currentEmit, followingEmit⟩
+
+private theorem supplied_exit_center_bound
+    (W P : Nat) (q h p g : Nat → Nat) (k : Nat)
+    (width : P = W + 1) (large : 8 < W)
+    (before : ∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) :
+    3 + k ≤ W / 2 := by
+  apply Classical.byContradiction
+  intro tooLate
+  have centerLarge : 3 ≤ W / 2 := by omega
+  have prior : W / 2 - 3 < k := by omega
+  have nine := (before (W / 2 - 3) prior).1.1
+  have index : 3 + (W / 2 - 3) = W / 2 := by omega
+  rw [index] at nine
+  have center : P = 2 * (W / 2) + 1 ∨ P = 2 * (W / 2) + 2 := by omega
+  exact nine_state_not_at_center P g (W / 2) center nine
+
+private theorem growing_one_three_high_impossible
+    (previous x y z d l outer out back inner nextOut nextInner finalOut finalInner last : Nat)
+    (window : GrowingAWindow previous x y d l outer out back inner nextOut nextInner 1 3)
+    (following : GCell z y last nextOut inner finalOut nextInner finalInner)
+    (high : 15 ≤ last) : False := by
+  rcases window with
+    ⟨_previousBound, _xBound, _yBound, _db, lb, _ob, _outb, _bb, ib, _nob, nib,
+      _previousLow, previousBack, currentLow, _currentBack,
+      followingLow, followingBack, currentEmit, followingEmit⟩
+  rcases following with
+    ⟨_zb, _nlb, _nib, _finalOutBound, _nextInnerBound, _finalInnerBound,
+      finalLow, _finalBack, finalEmit⟩
+  have firstSmall : x + l ≤ 1 + 10 * out := by omega
+  have reflectedSmall : x + inner ≤ 3 + 10 * back := by omega
+  have sameFirst : out = back := by omega
+  have secondPositive : 1 + 10 * nextOut ≤ y + out := by omega
+  have secondSmall : y + out ≤ 3 + 10 * nextOut := by omega
+  have sameSecond : nextOut = inner := by omega
+  have reflectedFollowing : y + nextInner ≤ 4 + 10 * inner := by omega
+  omega
+
+private theorem zero_ancestor_chain
+    (L : Nat) (a b c e : Nat → Nat) (t kappa : Nat)
+    (ab : Admissible L b) (endB : carry b L = 0)
+    (mapB : ∀ i, i < L → nextColumns b L i = a i)
+    (ac : Admissible L c) (endC : carry c L = 0)
+    (mapC : ∀ i, i < L → nextColumns c L i = b i)
+    (ae : Admissible L e) (endE : carry e L = 0)
+    (mapE : ∀ i, i < L → nextColumns e L i = c i)
+    (room : t + 3 < L) (kb : kappa ≤ 1)
+    (a0 : a t = 8) (a1 : a (t + 1) = 9) (a2 : a (t + 2) = 10)
+    (a3 : a (t + 3) = 4 + 9 * kappa)
+    (bLow : carry b t = 0) (bBack : carry b (L - t) = 0)
+    (cLow : carry c t = 0) (cBack : carry c (L - t) = 0)
+    (eLow : carry e t = 0) (eBack : carry e (L - t) = 0) :
+    e (t + 1) = 1 ∧ e (t + 2) = 3 ∧ e (t + 3) = 15 + kappa := by
+  have b0Cell := actual_ng_cell L b t ab endB (by omega)
+  rw [mapB t (by omega), a0] at b0Cell
+  rw [bLow, bBack] at b0Cell
+  have b0Ports : b t = 4 ∧
+      carry b (t + 1) = 0 ∧
+      carry b (L - (t + 1)) = 0 := by
+    rcases b0Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have b1Cell := actual_ng_cell L b (t + 1) ab endB (by omega)
+  have b1Next : t + 1 + 1 = t + 2 := by omega
+  rw [b1Next] at b1Cell
+  rw [mapB (t + 1) (by omega), a1] at b1Cell
+  rw [b0Ports.2.1, b0Ports.2.2] at b1Cell
+  have b1Ports : b (t + 1) = 4 ∧
+      carry b (t + 2) = 0 ∧
+      carry b (L - (t + 2)) = 1 := by
+    rcases b1Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have b2Cell := actual_ng_cell L b (t + 2) ab endB (by omega)
+  have b2Next : t + 2 + 1 = t + 3 := by omega
+  rw [b2Next] at b2Cell
+  rw [mapB (t + 2) (by omega), a2] at b2Cell
+  rw [b1Ports.2.1, b1Ports.2.2] at b2Cell
+  have b2Ports : b (t + 2) = 15 ∧
+      carry b (t + 3) = 1 ∧
+      carry b (L - (t + 3)) = 0 := by
+    rcases b2Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have b3Cell := actual_ng_cell L b (t + 3) ab endB (by omega)
+  have b3Next : t + 3 + 1 = t + 4 := by omega
+  rw [b3Next] at b3Cell
+  rw [mapB (t + 3) (by omega), a3] at b3Cell
+  rw [b2Ports.2.1, b2Ports.2.2] at b3Cell
+  have b3Ports : b (t + 3) = 1 + 5 * kappa ∧
+      carry b (t + 4) = 0 ∧
+      carry b (L - (t + 4)) + kappa = 1 := by
+    rcases b3Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have c0Cell := actual_ng_cell L c t ac endC (by omega)
+  rw [mapC t (by omega), b0Ports.1] at c0Cell
+  rw [cLow, cBack] at c0Cell
+  have c0Ports : c t = 2 ∧
+      carry c (t + 1) = 0 ∧
+      carry c (L - (t + 1)) = 0 := by
+    rcases c0Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have c1Cell := actual_ng_cell L c (t + 1) ac endC (by omega)
+  have c1Next : t + 1 + 1 = t + 2 := by omega
+  rw [c1Next] at c1Cell
+  rw [mapC (t + 1) (by omega), b1Ports.1] at c1Cell
+  rw [c0Ports.2.1, c0Ports.2.2] at c1Cell
+  have c1Ports : c (t + 1) = 2 ∧
+      carry c (t + 2) = 0 ∧
+      carry c (L - (t + 2)) = 0 := by
+    rcases c1Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have c2Cell := actual_ng_cell L c (t + 2) ac endC (by omega)
+  have c2Next : t + 2 + 1 = t + 3 := by omega
+  rw [c2Next] at c2Cell
+  rw [mapC (t + 2) (by omega), b2Ports.1] at c2Cell
+  rw [c1Ports.2.1, c1Ports.2.2] at c2Cell
+  have c2Ports : c (t + 2) = 7 ∧
+      carry c (t + 3) = 0 ∧
+      carry c (L - (t + 3)) = 1 := by
+    rcases c2Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have c3Cell := actual_ng_cell L c (t + 3) ac endC (by omega)
+  have c3Next : t + 3 + 1 = t + 4 := by omega
+  rw [c3Next] at c3Cell
+  rw [mapC (t + 3) (by omega), b3Ports.1] at c3Cell
+  rw [c2Ports.2.1, c2Ports.2.2] at c3Cell
+  have c3Ports : c (t + 3) = 10 + 3 * kappa ∧
+      carry c (t + 4) = 1 ∧
+      carry c (L - (t + 4)) + kappa = 1 := by
+    rcases c3Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have e0Cell := actual_ng_cell L e t ae endE (by omega)
+  rw [mapE t (by omega), c0Ports.1] at e0Cell
+  rw [eLow, eBack] at e0Cell
+  have e0Ports : e t = 1 ∧
+      carry e (t + 1) = 0 ∧
+      carry e (L - (t + 1)) = 0 := by
+    rcases e0Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have e1Cell := actual_ng_cell L e (t + 1) ae endE (by omega)
+  have e1Next : t + 1 + 1 = t + 2 := by omega
+  rw [e1Next] at e1Cell
+  rw [mapE (t + 1) (by omega), c1Ports.1] at e1Cell
+  rw [e0Ports.2.1, e0Ports.2.2] at e1Cell
+  have e1Ports : e (t + 1) = 1 ∧
+      carry e (t + 2) = 0 ∧
+      carry e (L - (t + 2)) = 0 := by
+    rcases e1Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have e2Cell := actual_ng_cell L e (t + 2) ae endE (by omega)
+  have e2Next : t + 2 + 1 = t + 3 := by omega
+  rw [e2Next] at e2Cell
+  rw [mapE (t + 2) (by omega), c2Ports.1] at e2Cell
+  rw [e1Ports.2.1, e1Ports.2.2] at e2Cell
+  have e2Ports : e (t + 2) = 3 ∧
+      carry e (t + 3) = 0 ∧
+      carry e (L - (t + 3)) = 1 := by
+    rcases e2Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  have e3Cell := actual_ng_cell L e (t + 3) ae endE (by omega)
+  have e3Next : t + 3 + 1 = t + 4 := by omega
+  rw [e3Next] at e3Cell
+  rw [mapE (t + 3) (by omega), c3Ports.1] at e3Cell
+  rw [e2Ports.2.1, e2Ports.2.2] at e3Cell
+  have e3Ports : e (t + 3) = 15 + kappa ∧
+      carry e (t + 4) = 1 ∧
+      carry e (L - (t + 4)) = kappa := by
+    rcases e3Cell with ⟨xb, _lb, _bb, lob, bib, low, back, emitted⟩
+    omega
+  exact ⟨e1Ports.1, e2Ports.1, e3Ports.1⟩
+
+private theorem actual_zero_ancestor_inlets_impossible
+    (L J : Nat) (a b c e f : Nat → Nat) (s kappa : Nat)
+    (incoming : EightAcceptedIncoming L a b)
+    (second : EightSevenSecondIncoming L b c)
+    (outer : EightSevenOuterIncoming L J c e f)
+    (positive : 3 ≤ s) (room : s + 1 < J) (kb : kappa ≤ 1)
+    (aEarly : a (s - 2) = 8) (aPrevious : a (s - 1) = 9)
+    (aCurrent : a s = 10) (aNext : a (s + 1) = 4 + 9 * kappa) :
+    ¬ (carry b (s - 2) = 0 ∧ carry b (L - (s - 2)) = 0 ∧
+      carry c (s - 2) = 0 ∧ carry c (L - (s - 2)) = 0 ∧
+      carry e (s - 2) = 0 ∧ carry e (L - (s - 2)) = 0) := by
+  intro allZero
+  rcases allZero with ⟨bLow, bBack, cLow, cBack, eLow, eBack⟩
+  rcases incoming with ⟨ab, endB, mapB, _b0, _b1, _b2, _b3, _a3⟩
+  rcases second with ⟨ac, endC, mapC, _c0, _c1, _c2, _c3⟩
+  rcases outer with
+    ⟨width, ae, endE, mapE, _e0, _e1, _e2, _e3,
+      af, endF, mapF, _f0, _f1, _f2, _f3⟩
+  have firstIndex : s - 2 + 1 = s - 1 := by omega
+  have secondIndex : s - 2 + 2 = s := by omega
+  have thirdIndex : s - 2 + 3 = s + 1 := by omega
+  have chain := zero_ancestor_chain L a b c e (s - 2) kappa
+    ab endB mapB ac endC mapC ae endE mapE (by omega) kb
+    aEarly (by simpa only [firstIndex] using aPrevious)
+    (by simpa only [secondIndex] using aCurrent)
+    (by simpa only [thirdIndex] using aNext) bLow bBack cLow cBack eLow eBack
+  rw [firstIndex, secondIndex, thirdIndex] at chain
+  have actual := actual_a_window J L f e (s - 1) (by omega) af endF mapF
+    (by omega) (by omega)
+  have window := actual.2.2.2.2.2.2
+  have previousIndex : s - 1 - 1 = s - 2 := by omega
+  have currentIndex : s - 1 + 1 = s := by omega
+  have nextIndex : s - 1 + 2 = s + 1 := by omega
+  rw [previousIndex, currentIndex, nextIndex, chain.1, chain.2.1] at window
+  have following := actual_growing_cell J f (s + 1) af endF (by omega) room
+  have followingPrevious : s + 1 - 1 = s := by omega
+  have followingNext : s + 1 + 1 = s + 2 := by omega
+  rw [followingPrevious, followingNext, mapF (s + 1) (by omega)] at following
+  exact growing_one_three_high_impossible
+    (f (s - 2)) (f (s - 1)) (f s) (f (s + 1))
+    (carry f (s - 2)) (carry f (s - 1)) (carry f (J - (s - 2)))
+    (carry f s) (carry f (J - (s - 1))) (carry f (J - s))
+    (carry f (s + 1)) (carry f (J - (s + 1)))
+    (carry f (s + 2)) (carry f (J - (s + 2))) (e (s + 1))
+    window following (by omega)
+
+/-- Actual last-step data and one guarded joint ancestor exclusion. -/
+def HighNineRhoOneEarlierData
+    (L W P J : Nat) (a r u v q h p g b c e : Nat → Nat) (s : Nat) : Prop :=
+  3 ≤ s ∧ s + 1 < J ∧
+  HighDirectFlatUVTenAt W P q h p g u v (s - 2) ∧
+  u (s - 2) = 1 ∧ v (s - 2) = 4 ∧
+  carry u (s - 2) = 1 ∧ carry v (s - 2) = 1 ∧
+  carry u (W - (s - 2)) = 0 ∧ carry v (W - (s - 2)) = 0 ∧
+  r (s - 2) = 10 ∧ carry r (s - 2) = 0 ∧
+  carry r (W - (s - 2)) = 1 ∧
+  a (s - 2) = 8 ∧ carry a (L - (s - 2)) = 0 ∧
+  a (s - 3) = 2 + 9 * carry a (s - 2) ∧
+  carry a (L - (s - 3)) = carry a (s - 2) ∧
+  ¬ (carry b (s - 2) = 0 ∧ carry b (L - (s - 2)) = 0 ∧
+      carry c (s - 2) = 0 ∧ carry c (L - (s - 2)) = 0 ∧
+      carry e (s - 2) = 0 ∧ carry e (L - (s - 2)) = 0)
+
+/-- The entire prior R/A result and both prior-digit alternatives precede the new implication. -/
+def HighNineAncestorData
+    (L W P J : Nat) (a r u v q h p g b c e : Nat → Nat) (s : Nat) : Prop :=
+  HighNineRAData L W P a r u v q h p g s ∧
+  (u s = 1 → r s = 0 →
+    ((carry r s = 0 ∧
+      a (s - 2) = 7 + 9 * carry a (s - 1) ∧
+      carry a (L - (s - 2)) = carry a (s - 1)) ∨
+     (carry r s = 1 ∧ a (s - 2) = 8 ∧
+      carry a (L - (s - 2)) = 0))) ∧
+  (u s = 1 → r s = 0 → carry r s = 1 →
+    HighNineRhoOneEarlierData L W P J a r u v q h p g b c e s)
+
+private theorem actual_rho_one_earlier
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) (s : Nat)
+    (old : EightSeventeenOlderData L W P J a r u v q h p g b c e f)
+    (positive : 3 ≤ s) (room : s + 1 < J)
+    (data : HighNineRAData L W P a r u v q h p g s)
+    (last : HighDirectFlatUVTenAt W P q h p g u v (s - 2))
+    (one : u s = 1) (zero : r s = 0) (rho : carry r s = 1) :
+    HighNineRhoOneEarlierData L W P J a r u v q h p g b c e s := by
+  have suppliedLast := last
+  have prior := (high_nine_prior_digit L W P a r u v q h p g s data).2 one zero
+  have aEarly : a (s - 2) = 8 ∧ carry a (L - (s - 2)) = 0 := by
+    rcases prior with previous | current
+    · have bad := previous.1
+      omega
+    · exact current.2
+  rcases data with
+    ⟨gate, _previousUV, _currentUV, _followingUV, _two, _aRoom,
+      _actual, _bounds, rProfiles, conditional⟩
+  have aProfile :
+      a (s - 1) = 9 ∧ a s = 10 ∧
+      a (s + 1) = 4 + 9 * carry a (L - (s + 1)) ∧ carry a (s - 1) = 0 := by
+    rcases conditional one zero with first | second
+    · have bad := first.1
+      omega
+    · exact ⟨second.2.1, second.2.2.1, second.2.2.2.1, second.2.2.2.2.1⟩
+  have rPrevious :
+      carry r (s - 1) = 1 ∧ carry r (W - (s - 1)) = 1 := by
+    rcases rProfiles with first | second
+    · rcases first with
+        ⟨_up, _uc, _un, _rp, currentR, _rn, previousLow, previousBack, _tail⟩
+      omega
+    · have eleven : u s = 11 := second.2.1
+      omega
+  have uPrevious : carry u (s - 1) = 0 := by
+    rcases gate.2.2.2.2.2 with first | second
+    · exact first.1
+    · have eleven : u s = 11 := second.2.2.1
+      omega
+  have vPrevious : carry v (s - 1) = 0 := gate.2.2.2.1
+  rcases last with
+    ⟨_flat, _nine, _cells, _q10, _qOut, _qBack,
+      uIn, vIn, _uo, _vo, uBack, vBack, vValue, uValue, _uInner, _vInner⟩
+  have previousIndex : s - 2 + 1 = s - 1 := by omega
+  rw [previousIndex] at uBack vBack vValue uValue
+  have uEarly : u (s - 2) = 1 := by omega
+  have vEarly : v (s - 2) = 4 := by omega
+  have uReflected : carry u (W - (s - 2)) = 0 := by omega
+  have vReflected : carry v (W - (s - 2)) = 0 := by omega
+  have system := old.1.1.1
+  rcases system with
+    ⟨_large, width, _ctx, aa, ar, _au, _av, endA, endR, _endU, _endV,
+      mapA, mapR, _mapU, _mapV, _ports⟩
+  have ancestorWidth : J + 1 = L := old.2.2.1.1
+  have rCell := actual_ng_cell W r (s - 2) ar endR (by omega)
+  rw [mapR (s - 2) (by omega), uEarly, previousIndex, rPrevious.1, rPrevious.2] at rCell
+  have rEarly :
+      r (s - 2) = 10 ∧ carry r (s - 2) = 0 ∧
+      carry r (W - (s - 2)) = 1 := by
+    rcases rCell with ⟨xb, lb, bb, _ob, _ib, low, back, emitted⟩
+    omega
+  have aCell := actual_growing_cell L a (s - 2) aa endA (by omega) (by omega)
+  have earlierIndex : s - 2 - 1 = s - 3 := by omega
+  rw [earlierIndex, previousIndex, mapA (s - 2) (by omega),
+    aEarly.1, aEarly.2, aProfile.2.2.2, rEarly.1] at aCell
+  have transition := folded_carry_transition a L (s - 3) (by omega) aa.2.2.2.1
+  have ordinaryIndex : s - 3 + 1 = s - 2 := by omega
+  have reflectedIndex : L - 1 - (s - 3) = L - (s - 2) := by omega
+  rw [ordinaryIndex, reflectedIndex, aEarly.2] at transition
+  have earlierDigit := aa.2.2.1 (s - 3) (by omega)
+  have earlierBit := carry_bounded a L aa.2.2.1 (s - 3) (by omega)
+  have aEarlier :
+      a (s - 3) = 2 + 9 * carry a (s - 2) ∧
+      carry a (L - (s - 3)) = carry a (s - 2) := by
+    rcases aCell with ⟨_xb, lb, ob, _lob, _bb, _bib, _low, _back, emitted⟩
+    have previousLow := transition.1
+    have previousBack := transition.2
+    omega
+  have kappaBound := carry_bounded a L aa.2.2.1 (L - (s + 1)) (by omega)
+  have excluded := actual_zero_ancestor_inlets_impossible L J a b c e f s
+    (carry a (L - (s + 1))) old.1.1.2.2.1 old.2.1 old.2.2.1
+    positive room kappaBound aEarly.1 aProfile.1 aProfile.2.1 aProfile.2.2.1
+  exact ⟨positive, room, suppliedLast, uEarly, vEarly, uIn, vIn,
+    uReflected, vReflected, rEarly.1, rEarly.2.1, rEarly.2.2,
+    aEarly.1, aEarly.2, aEarlier.1, aEarlier.2, excluded⟩
+
+theorem high_nine_ancestor_from_older_history
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : EightSeventeenOlderData L W P J a r u v q h p g b c e f) :
+    (EightSeventeenOlderData L W P J a r u v q h p g b c e f ∧
+    ∀ k, 1 ≤ k →
+      (∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) →
+      ∀ i, HighDirectFlatExitData W P q h p g u v i (3 + k) →
+        (HighDirectFlatExitData W P q h p g u v i (3 + k) ∧
+          HighNineDepartureRestriction W P q h p g u v i (3 + k)) ∧
+        ∀ count, 0 < count → i + 2 * count ≤ 3 + k →
+          HighDirectFlatWalk W P q h p g u v i (3 + k) count →
+          q (i + 2 * count) = 9 →
+          3 + k = i + 2 * count + 1 ∧
+            HighNineRAData L W P a r u v q h p g (i + 2 * count)) ∧
+    ∀ k, 1 ≤ k →
+      (∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) →
+      ∀ i, HighDirectFlatExitData W P q h p g u v i (3 + k) →
+        ∀ count, 0 < count → i + 2 * count ≤ 3 + k →
+          HighDirectFlatWalk W P q h p g u v i (3 + k) count →
+          q (i + 2 * count) = 9 →
+          3 + k = i + 2 * count + 1 ∧
+            HighNineAncestorData L W P J a r u v q h p g b c e (i + 2 * count) := by
+  have retained := high_nine_ra_from_older_history L W P J a r u v q h p g b c e f old
+  refine ⟨retained, ?_⟩
+  intro k positiveK before i highExit count positive bounded walk nine
+  obtain ⟨sameExit, ra⟩ :=
+    (retained.2 k positiveK before i highExit).2 count positive bounded walk nine
+  have prior := high_nine_prior_digit L W P a r u v q h p g (i + 2 * count) ra
+  refine ⟨sameExit, prior.1, prior.2, ?_⟩
+  intro one zero rho
+  have system := old.1.1.1
+  rcases system with
+    ⟨large, width, ctx, _aa, _ar, _au, _av, _endA, _endR, _endU, _endV,
+      _mapA, _mapR, _mapU, _mapV, ports⟩
+  have hStart : h i = 9 := highExit.1.1.1
+  have hZero : h 0 = 3 := ports.1
+  have startPositive : 0 < i := by
+    by_cases zeroIndex : i = 0
+    · rw [zeroIndex] at hStart
+      omega
+    · omega
+  have three : 3 ≤ i + 2 * count := by omega
+  have center := supplied_exit_center_bound W P q h p g k ctx.1 (by omega) before
+  have ancestorWidth : J + 1 = L := old.2.2.1.1
+  have fRoom : i + 2 * count + 1 < J := by omega
+  have last := walk (count - 1) (by omega)
+  have lastIndex : i + 2 * (count - 1) = i + 2 * count - 2 := by omega
+  rw [lastIndex] at last
+  exact actual_rho_one_earlier L W P J a r u v q h p g b c e f (i + 2 * count)
+    old three fRoom ra last.1 one zero rho
+
+#print axioms HighNineRhoOneEarlierData
+#print axioms HighNineAncestorData
+#print axioms high_nine_ancestor_from_older_history
+
+end Direct196Nongrowth.TwoEntryDirectFlatHighNineAncestorCompatibility
