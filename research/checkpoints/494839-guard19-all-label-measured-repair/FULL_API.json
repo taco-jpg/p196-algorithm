@@ -1,0 +1,1849 @@
+{
+  "schema": "P196_ALLLABEL_GUARD19_MEASURED_REPAIR_FULL_API_V1",
+  "status": "SOURCE_ONLY_FRESH_SUCCESSOR_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+    "source": {
+      "git_blob": "5517601da334a7003684cad522b376161355afa3",
+      "bytes": 5619,
+      "sha256": "d2f1bb9eba4d40f40c669e3fa4a2f8d2d67268cf1bf67c395bbeb92dfb4bcc3e"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.ActualStockPump\nimport P196.OriginalArithmeticGuard.OriginalScalarInterior\n\n/-!\nOne original full-word pumping interface for every constant coefficient.\nThe 9/18 cases reuse their existing exact insertion rules. All other labels\nuse the scalar cut state. The same actual exterior, center, terminal and\nclosed DFA are retained; accepted pumped words are not actual-orbit witnesses.\n-/\nnamespace P196.OriginalArithmeticGuard.AllLabelStockPump\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard.OriginalEighteenInterior\nopen P196.OriginalArithmeticGuard.OriginalNineInterior\nopen P196.OriginalArithmeticGuard.AcceptedStockCut\nopen P196.OriginalArithmeticGuard.ActualStockPump\nopen P196.OriginalArithmeticGuard.OriginalScalarInterior\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem actual_scalar_accepted_cut {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)\n    (hloop : CutLoop M digit L q (i + 1) n) :\n    Ready (cutInput digit L q (i + 1) n) ∧\n      M.accepts (cutInput digit L q (i + 1) n) ∧\n      stepWord (cutInput digit L q (i + 1) n) =\n        cutOutput (scalarDigit digit) L q (i + 1) n ∧\n      M.accepts (cutOutput (scalarDigit digit) L q (i + 1) n) := by\n  have hs := actual_scalar_insertion L q ha digit hd i hi hfirst hsecond n\n  have hr : Ready (cutInput digit L q (i + 1) n) := by\n    simpa only [cutInput] using hs.1\n  have he : stepWord (cutInput digit L q (i + 1) n) =\n      cutOutput (scalarDigit digit) L q (i + 1) n := by\n    simpa only [cutInput, cutOutput] using hs.2\n  have hm := cutInput_accepted M digit L q (i + 1) n\n    (by omega) haccept hloop\n  have hout := ready_step_accepted M hc hr hm\n  rw [he] at hout\n  exact ⟨hr, hm, he, hout⟩\n\ntheorem actual_scalar_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hd : ScalarLabel digit)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (scalarDigit digit) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (scalarDigit digit) L q (i + 1) (k * p)) := by\n  obtain ⟨b, p, hb, hp, hbp, hlo⟩ :=\n    actual_constant_cut_period M digit L q a hstock\n  have hi : a + b + 1 < L / 2 := by omega\n  have hfirst : q (a + b) = digit := hstock b (by omega)\n  have hsecond : q (a + b + 1) = digit := by\n    simpa only [Nat.add_assoc] using hstock (b + 1) (by omega)\n  refine ⟨a + b, p, by omega, by omega, hp, by omega, ?_⟩\n  intro k\n  exact actual_scalar_accepted_cut M hc L q ha haccept digit hd\n    (a + b) hi hfirst hsecond (k * p) (hlo k)\n\ndef pumpOutputDigit (digit L : Nat) (q : Nat → Nat) (i : Nat) : Nat :=\n  if digit = 9 then\n    nineDigit (actualState L q i).low (actualState L q i).high\n  else if digit = 18 then 18\n  else scalarDigit digit\n\n/-- No restriction to a chosen cap pattern or to coefficient 9/18.\nThe coefficient bound is derived from this SAME original admissible row. -/\ntheorem actual_constant_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p)) := by\n  have hfirst : q a = digit := by\n    simpa only [Nat.add_zero] using hstock 0 (by omega)\n  have hbound : digit ≤ 18 := by\n    rw [← hfirst]\n    exact ha.2.2.1 a (by omega)\n  by_cases h9 : digit = 9\n  · have hstock9 : ∀ j : Nat, j < N + 2 → q (a + j) = 9 := by\n      intro j hj\n      exact (hstock j hj).trans h9\n    simpa only [h9, pumpOutputDigit, if_pos (show (9 : Nat) = 9 from rfl)] using\n      actual_nine_pump M hc L q ha haccept a hreserve hstock9\n  · by_cases h18 : digit = 18\n    · have hstock18 : ∀ j : Nat, j < N + 2 → q (a + j) = 18 := by\n        intro j hj\n        exact (hstock j hj).trans h18\n      have hn : ¬ (18 : Nat) = 9 := by decide\n      simpa only [h18, pumpOutputDigit, if_neg hn,\n        if_pos (show (18 : Nat) = 18 from rfl)] using\n        actual_eighteen_pump M hc L q ha haccept a hreserve hstock18\n    · have hd : ScalarLabel digit := by\n        unfold ScalarLabel\n        omega\n      simpa only [pumpOutputDigit, if_neg h9, if_neg h18] using\n        actual_scalar_pump M hc L q ha haccept a digit hd hreserve hstock\n\n#print axioms actual_scalar_accepted_cut\n#print axioms actual_scalar_pump\n#print axioms actual_constant_pump\n\nend P196.OriginalArithmeticGuard.AllLabelStockPump\n",
+    "declarations": [
+      {
+        "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+        "source": {
+          "git_blob": "5517601da334a7003684cad522b376161355afa3",
+          "bytes": 5619,
+          "sha256": "d2f1bb9eba4d40f40c669e3fa4a2f8d2d67268cf1bf67c395bbeb92dfb4bcc3e"
+        },
+        "kind": "theorem",
+        "name": "actual_scalar_accepted_cut",
+        "qualified_name": "P196.OriginalArithmeticGuard.AllLabelStockPump.actual_scalar_accepted_cut",
+        "visibility": "public",
+        "source_start_utf16": 1022,
+        "source_end_utf16": 2140,
+        "full_header": "theorem actual_scalar_accepted_cut {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)\n    (hloop : CutLoop M digit L q (i + 1) n) :\n    Ready (cutInput digit L q (i + 1) n) ∧\n      M.accepts (cutInput digit L q (i + 1) n) ∧\n      stepWord (cutInput digit L q (i + 1) n) =\n        cutOutput (scalarDigit digit) L q (i + 1) n ∧\n      M.accepts (cutOutput (scalarDigit digit) L q (i + 1) n)",
+        "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)\n    (hloop : CutLoop M digit L q (i + 1) n)",
+        "return_type": "Ready (cutInput digit L q (i + 1) n) ∧\n      M.accepts (cutInput digit L q (i + 1) n) ∧\n      stepWord (cutInput digit L q (i + 1) n) =\n        cutOutput (scalarDigit digit) L q (i + 1) n ∧\n      M.accepts (cutOutput (scalarDigit digit) L q (i + 1) n)",
+        "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)\n    (hloop : CutLoop M digit L q (i + 1) n),\n  Ready (cutInput digit L q (i + 1) n) ∧\n      M.accepts (cutInput digit L q (i + 1) n) ∧\n      stepWord (cutInput digit L q (i + 1) n) =\n        cutOutput (scalarDigit digit) L q (i + 1) n ∧\n      M.accepts (cutOutput (scalarDigit digit) L q (i + 1) n)",
+        "full_declaration": "theorem actual_scalar_accepted_cut {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)\n    (hloop : CutLoop M digit L q (i + 1) n) :\n    Ready (cutInput digit L q (i + 1) n) ∧\n      M.accepts (cutInput digit L q (i + 1) n) ∧\n      stepWord (cutInput digit L q (i + 1) n) =\n        cutOutput (scalarDigit digit) L q (i + 1) n ∧\n      M.accepts (cutOutput (scalarDigit digit) L q (i + 1) n) := by\n  have hs := actual_scalar_insertion L q ha digit hd i hi hfirst hsecond n\n  have hr : Ready (cutInput digit L q (i + 1) n) := by\n    simpa only [cutInput] using hs.1\n  have he : stepWord (cutInput digit L q (i + 1) n) =\n      cutOutput (scalarDigit digit) L q (i + 1) n := by\n    simpa only [cutInput, cutOutput] using hs.2\n  have hm := cutInput_accepted M digit L q (i + 1) n\n    (by omega) haccept hloop\n  have hout := ready_step_accepted M hc hr hm\n  rw [he] at hout\n  exact ⟨hr, hm, he, hout⟩",
+        "header_identity": {
+          "git_blob": "84441ee7fd155be125432ea4533fd28ffb074d3b",
+          "bytes": 622,
+          "sha256": "e6889cca955863c6ef86223903e42191161da92596c188289d73f89f9d3bd20e"
+        },
+        "declaration_identity": {
+          "git_blob": "f997202d3696609bba645fc9cadebe256aca26de",
+          "bytes": 1130,
+          "sha256": "360a37e05e1f24db4200742405e2ea4690d3771c5c8e01a7dc3a8a93b842144a"
+        },
+        "explicit_arguments": [
+          "M",
+          "hc",
+          "L",
+          "q",
+          "ha",
+          "haccept",
+          "digit",
+          "hd",
+          "i",
+          "hi",
+          "hfirst",
+          "hsecond",
+          "n",
+          "hloop"
+        ]
+      },
+      {
+        "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+        "source": {
+          "git_blob": "5517601da334a7003684cad522b376161355afa3",
+          "bytes": 5619,
+          "sha256": "d2f1bb9eba4d40f40c669e3fa4a2f8d2d67268cf1bf67c395bbeb92dfb4bcc3e"
+        },
+        "kind": "theorem",
+        "name": "actual_scalar_pump",
+        "qualified_name": "P196.OriginalArithmeticGuard.AllLabelStockPump.actual_scalar_pump",
+        "visibility": "public",
+        "source_start_utf16": 2142,
+        "source_end_utf16": 3289,
+        "full_header": "theorem actual_scalar_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hd : ScalarLabel digit)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (scalarDigit digit) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (scalarDigit digit) L q (i + 1) (k * p))",
+        "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hd : ScalarLabel digit)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit)",
+        "return_type": "∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (scalarDigit digit) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (scalarDigit digit) L q (i + 1) (k * p))",
+        "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hd : ScalarLabel digit)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n  ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (scalarDigit digit) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (scalarDigit digit) L q (i + 1) (k * p))",
+        "full_declaration": "theorem actual_scalar_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hd : ScalarLabel digit)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (scalarDigit digit) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (scalarDigit digit) L q (i + 1) (k * p)) := by\n  obtain ⟨b, p, hb, hp, hbp, hlo⟩ :=\n    actual_constant_cut_period M digit L q a hstock\n  have hi : a + b + 1 < L / 2 := by omega\n  have hfirst : q (a + b) = digit := hstock b (by omega)\n  have hsecond : q (a + b + 1) = digit := by\n    simpa only [Nat.add_assoc] using hstock (b + 1) (by omega)\n  refine ⟨a + b, p, by omega, by omega, hp, by omega, ?_⟩\n  intro k\n  exact actual_scalar_accepted_cut M hc L q ha haccept digit hd\n    (a + b) hi hfirst hsecond (k * p) (hlo k)",
+        "header_identity": {
+          "git_blob": "a0ceaa290787157267d76826a143163ef57421cf",
+          "bytes": 697,
+          "sha256": "32ce53f1862ee81066a3733e026a9e5f5fb940b2369044859cd06bc356daed41"
+        },
+        "declaration_identity": {
+          "git_blob": "8a2b116869a617b48b9d903708c62d5d01a9be12",
+          "bytes": 1185,
+          "sha256": "a17f30c001d3e26e25c7afc7cce37bd0287a5d7a261cda4d0944017844df912d"
+        },
+        "explicit_arguments": [
+          "M",
+          "hc",
+          "L",
+          "q",
+          "ha",
+          "haccept",
+          "a",
+          "digit",
+          "hd",
+          "hreserve",
+          "hstock"
+        ]
+      },
+      {
+        "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+        "source": {
+          "git_blob": "5517601da334a7003684cad522b376161355afa3",
+          "bytes": 5619,
+          "sha256": "d2f1bb9eba4d40f40c669e3fa4a2f8d2d67268cf1bf67c395bbeb92dfb4bcc3e"
+        },
+        "kind": "def",
+        "name": "pumpOutputDigit",
+        "qualified_name": "P196.OriginalArithmeticGuard.AllLabelStockPump.pumpOutputDigit",
+        "visibility": "public",
+        "source_start_utf16": 3291,
+        "source_end_utf16": 3498,
+        "full_header": "def pumpOutputDigit (digit L : Nat) (q : Nat → Nat) (i : Nat) : Nat",
+        "binders": "(digit L : Nat) (q : Nat → Nat) (i : Nat)",
+        "return_type": "Nat",
+        "full_type": "∀ (digit L : Nat) (q : Nat → Nat) (i : Nat),\n  Nat",
+        "full_declaration": "def pumpOutputDigit (digit L : Nat) (q : Nat → Nat) (i : Nat) : Nat :=\n  if digit = 9 then\n    nineDigit (actualState L q i).low (actualState L q i).high\n  else if digit = 18 then 18\n  else scalarDigit digit",
+        "header_identity": {
+          "git_blob": "fbd7a382e0c3c1105a3c222e53cd77d27bfca9b6",
+          "bytes": 69,
+          "sha256": "d5ff1ab9dbf4e434c2c9e5c7981686ea152e23b87b73dcf0e24845dbdde6f0da"
+        },
+        "declaration_identity": {
+          "git_blob": "872d0148f8cec8560145945bfd8ebdd0942a72e2",
+          "bytes": 209,
+          "sha256": "e0419b748f8e5fdc086ea3907603a6e25fd015d0f905bee45f64add9451252f7"
+        },
+        "explicit_arguments": [
+          "digit",
+          "L",
+          "q",
+          "i"
+        ]
+      },
+      {
+        "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+        "source": {
+          "git_blob": "5517601da334a7003684cad522b376161355afa3",
+          "bytes": 5619,
+          "sha256": "d2f1bb9eba4d40f40c669e3fa4a2f8d2d67268cf1bf67c395bbeb92dfb4bcc3e"
+        },
+        "kind": "theorem",
+        "name": "actual_constant_pump",
+        "qualified_name": "P196.OriginalArithmeticGuard.AllLabelStockPump.actual_constant_pump",
+        "visibility": "public",
+        "source_start_utf16": 3643,
+        "source_end_utf16": 5357,
+        "full_header": "theorem actual_constant_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p))",
+        "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit)",
+        "return_type": "∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p))",
+        "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n  ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p))",
+        "full_declaration": "theorem actual_constant_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p)) := by\n  have hfirst : q a = digit := by\n    simpa only [Nat.add_zero] using hstock 0 (by omega)\n  have hbound : digit ≤ 18 := by\n    rw [← hfirst]\n    exact ha.2.2.1 a (by omega)\n  by_cases h9 : digit = 9\n  · have hstock9 : ∀ j : Nat, j < N + 2 → q (a + j) = 9 := by\n      intro j hj\n      exact (hstock j hj).trans h9\n    simpa only [h9, pumpOutputDigit, if_pos (show (9 : Nat) = 9 from rfl)] using\n      actual_nine_pump M hc L q ha haccept a hreserve hstock9\n  · by_cases h18 : digit = 18\n    · have hstock18 : ∀ j : Nat, j < N + 2 → q (a + j) = 18 := by\n        intro j hj\n        exact (hstock j hj).trans h18\n      have hn : ¬ (18 : Nat) = 9 := by decide\n      simpa only [h18, pumpOutputDigit, if_neg hn,\n        if_pos (show (18 : Nat) = 18 from rfl)] using\n        actual_eighteen_pump M hc L q ha haccept a hreserve hstock18\n    · have hd : ScalarLabel digit := by\n        unfold ScalarLabel\n        omega\n      simpa only [pumpOutputDigit, if_neg h9, if_neg h18] using\n        actual_scalar_pump M hc L q ha haccept a digit hd hreserve hstock",
+        "header_identity": {
+          "git_blob": "bd2f4532e26f2f6780c5334ecd0e091e414fe013",
+          "bytes": 690,
+          "sha256": "5b1eb66fc8cba45800f45f727ede3b8a331e2b1bf00192e97ad4574cb7c40592"
+        },
+        "declaration_identity": {
+          "git_blob": "5af74c96e4ef9fa9b2f0b510b433a1c6f6fcf32a",
+          "bytes": 1761,
+          "sha256": "8c138127101472d527695339795e1528aac3e33dc0dfd19cd36921d67ac59348"
+        },
+        "explicit_arguments": [
+          "M",
+          "hc",
+          "L",
+          "q",
+          "ha",
+          "haccept",
+          "a",
+          "digit",
+          "hreserve",
+          "hstock"
+        ]
+      }
+    ],
+    "public_types": [
+      {
+        "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+        "source": {
+          "git_blob": "5517601da334a7003684cad522b376161355afa3",
+          "bytes": 5619,
+          "sha256": "d2f1bb9eba4d40f40c669e3fa4a2f8d2d67268cf1bf67c395bbeb92dfb4bcc3e"
+        },
+        "kind": "theorem",
+        "name": "actual_scalar_accepted_cut",
+        "qualified_name": "P196.OriginalArithmeticGuard.AllLabelStockPump.actual_scalar_accepted_cut",
+        "visibility": "public",
+        "source_start_utf16": 1022,
+        "source_end_utf16": 2140,
+        "full_header": "theorem actual_scalar_accepted_cut {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)\n    (hloop : CutLoop M digit L q (i + 1) n) :\n    Ready (cutInput digit L q (i + 1) n) ∧\n      M.accepts (cutInput digit L q (i + 1) n) ∧\n      stepWord (cutInput digit L q (i + 1) n) =\n        cutOutput (scalarDigit digit) L q (i + 1) n ∧\n      M.accepts (cutOutput (scalarDigit digit) L q (i + 1) n)",
+        "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)\n    (hloop : CutLoop M digit L q (i + 1) n)",
+        "return_type": "Ready (cutInput digit L q (i + 1) n) ∧\n      M.accepts (cutInput digit L q (i + 1) n) ∧\n      stepWord (cutInput digit L q (i + 1) n) =\n        cutOutput (scalarDigit digit) L q (i + 1) n ∧\n      M.accepts (cutOutput (scalarDigit digit) L q (i + 1) n)",
+        "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)\n    (hloop : CutLoop M digit L q (i + 1) n),\n  Ready (cutInput digit L q (i + 1) n) ∧\n      M.accepts (cutInput digit L q (i + 1) n) ∧\n      stepWord (cutInput digit L q (i + 1) n) =\n        cutOutput (scalarDigit digit) L q (i + 1) n ∧\n      M.accepts (cutOutput (scalarDigit digit) L q (i + 1) n)",
+        "full_declaration": "theorem actual_scalar_accepted_cut {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)\n    (hloop : CutLoop M digit L q (i + 1) n) :\n    Ready (cutInput digit L q (i + 1) n) ∧\n      M.accepts (cutInput digit L q (i + 1) n) ∧\n      stepWord (cutInput digit L q (i + 1) n) =\n        cutOutput (scalarDigit digit) L q (i + 1) n ∧\n      M.accepts (cutOutput (scalarDigit digit) L q (i + 1) n) := by\n  have hs := actual_scalar_insertion L q ha digit hd i hi hfirst hsecond n\n  have hr : Ready (cutInput digit L q (i + 1) n) := by\n    simpa only [cutInput] using hs.1\n  have he : stepWord (cutInput digit L q (i + 1) n) =\n      cutOutput (scalarDigit digit) L q (i + 1) n := by\n    simpa only [cutInput, cutOutput] using hs.2\n  have hm := cutInput_accepted M digit L q (i + 1) n\n    (by omega) haccept hloop\n  have hout := ready_step_accepted M hc hr hm\n  rw [he] at hout\n  exact ⟨hr, hm, he, hout⟩",
+        "header_identity": {
+          "git_blob": "84441ee7fd155be125432ea4533fd28ffb074d3b",
+          "bytes": 622,
+          "sha256": "e6889cca955863c6ef86223903e42191161da92596c188289d73f89f9d3bd20e"
+        },
+        "declaration_identity": {
+          "git_blob": "f997202d3696609bba645fc9cadebe256aca26de",
+          "bytes": 1130,
+          "sha256": "360a37e05e1f24db4200742405e2ea4690d3771c5c8e01a7dc3a8a93b842144a"
+        },
+        "explicit_arguments": [
+          "M",
+          "hc",
+          "L",
+          "q",
+          "ha",
+          "haccept",
+          "digit",
+          "hd",
+          "i",
+          "hi",
+          "hfirst",
+          "hsecond",
+          "n",
+          "hloop"
+        ]
+      },
+      {
+        "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+        "source": {
+          "git_blob": "5517601da334a7003684cad522b376161355afa3",
+          "bytes": 5619,
+          "sha256": "d2f1bb9eba4d40f40c669e3fa4a2f8d2d67268cf1bf67c395bbeb92dfb4bcc3e"
+        },
+        "kind": "theorem",
+        "name": "actual_scalar_pump",
+        "qualified_name": "P196.OriginalArithmeticGuard.AllLabelStockPump.actual_scalar_pump",
+        "visibility": "public",
+        "source_start_utf16": 2142,
+        "source_end_utf16": 3289,
+        "full_header": "theorem actual_scalar_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hd : ScalarLabel digit)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (scalarDigit digit) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (scalarDigit digit) L q (i + 1) (k * p))",
+        "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hd : ScalarLabel digit)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit)",
+        "return_type": "∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (scalarDigit digit) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (scalarDigit digit) L q (i + 1) (k * p))",
+        "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hd : ScalarLabel digit)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n  ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (scalarDigit digit) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (scalarDigit digit) L q (i + 1) (k * p))",
+        "full_declaration": "theorem actual_scalar_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hd : ScalarLabel digit)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (scalarDigit digit) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (scalarDigit digit) L q (i + 1) (k * p)) := by\n  obtain ⟨b, p, hb, hp, hbp, hlo⟩ :=\n    actual_constant_cut_period M digit L q a hstock\n  have hi : a + b + 1 < L / 2 := by omega\n  have hfirst : q (a + b) = digit := hstock b (by omega)\n  have hsecond : q (a + b + 1) = digit := by\n    simpa only [Nat.add_assoc] using hstock (b + 1) (by omega)\n  refine ⟨a + b, p, by omega, by omega, hp, by omega, ?_⟩\n  intro k\n  exact actual_scalar_accepted_cut M hc L q ha haccept digit hd\n    (a + b) hi hfirst hsecond (k * p) (hlo k)",
+        "header_identity": {
+          "git_blob": "a0ceaa290787157267d76826a143163ef57421cf",
+          "bytes": 697,
+          "sha256": "32ce53f1862ee81066a3733e026a9e5f5fb940b2369044859cd06bc356daed41"
+        },
+        "declaration_identity": {
+          "git_blob": "8a2b116869a617b48b9d903708c62d5d01a9be12",
+          "bytes": 1185,
+          "sha256": "a17f30c001d3e26e25c7afc7cce37bd0287a5d7a261cda4d0944017844df912d"
+        },
+        "explicit_arguments": [
+          "M",
+          "hc",
+          "L",
+          "q",
+          "ha",
+          "haccept",
+          "a",
+          "digit",
+          "hd",
+          "hreserve",
+          "hstock"
+        ]
+      },
+      {
+        "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+        "source": {
+          "git_blob": "5517601da334a7003684cad522b376161355afa3",
+          "bytes": 5619,
+          "sha256": "d2f1bb9eba4d40f40c669e3fa4a2f8d2d67268cf1bf67c395bbeb92dfb4bcc3e"
+        },
+        "kind": "def",
+        "name": "pumpOutputDigit",
+        "qualified_name": "P196.OriginalArithmeticGuard.AllLabelStockPump.pumpOutputDigit",
+        "visibility": "public",
+        "source_start_utf16": 3291,
+        "source_end_utf16": 3498,
+        "full_header": "def pumpOutputDigit (digit L : Nat) (q : Nat → Nat) (i : Nat) : Nat",
+        "binders": "(digit L : Nat) (q : Nat → Nat) (i : Nat)",
+        "return_type": "Nat",
+        "full_type": "∀ (digit L : Nat) (q : Nat → Nat) (i : Nat),\n  Nat",
+        "full_declaration": "def pumpOutputDigit (digit L : Nat) (q : Nat → Nat) (i : Nat) : Nat :=\n  if digit = 9 then\n    nineDigit (actualState L q i).low (actualState L q i).high\n  else if digit = 18 then 18\n  else scalarDigit digit",
+        "header_identity": {
+          "git_blob": "fbd7a382e0c3c1105a3c222e53cd77d27bfca9b6",
+          "bytes": 69,
+          "sha256": "d5ff1ab9dbf4e434c2c9e5c7981686ea152e23b87b73dcf0e24845dbdde6f0da"
+        },
+        "declaration_identity": {
+          "git_blob": "872d0148f8cec8560145945bfd8ebdd0942a72e2",
+          "bytes": 209,
+          "sha256": "e0419b748f8e5fdc086ea3907603a6e25fd015d0f905bee45f64add9451252f7"
+        },
+        "explicit_arguments": [
+          "digit",
+          "L",
+          "q",
+          "i"
+        ]
+      },
+      {
+        "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+        "source": {
+          "git_blob": "5517601da334a7003684cad522b376161355afa3",
+          "bytes": 5619,
+          "sha256": "d2f1bb9eba4d40f40c669e3fa4a2f8d2d67268cf1bf67c395bbeb92dfb4bcc3e"
+        },
+        "kind": "theorem",
+        "name": "actual_constant_pump",
+        "qualified_name": "P196.OriginalArithmeticGuard.AllLabelStockPump.actual_constant_pump",
+        "visibility": "public",
+        "source_start_utf16": 3643,
+        "source_end_utf16": 5357,
+        "full_header": "theorem actual_constant_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p))",
+        "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit)",
+        "return_type": "∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p))",
+        "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n  ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p))",
+        "full_declaration": "theorem actual_constant_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p)) := by\n  have hfirst : q a = digit := by\n    simpa only [Nat.add_zero] using hstock 0 (by omega)\n  have hbound : digit ≤ 18 := by\n    rw [← hfirst]\n    exact ha.2.2.1 a (by omega)\n  by_cases h9 : digit = 9\n  · have hstock9 : ∀ j : Nat, j < N + 2 → q (a + j) = 9 := by\n      intro j hj\n      exact (hstock j hj).trans h9\n    simpa only [h9, pumpOutputDigit, if_pos (show (9 : Nat) = 9 from rfl)] using\n      actual_nine_pump M hc L q ha haccept a hreserve hstock9\n  · by_cases h18 : digit = 18\n    · have hstock18 : ∀ j : Nat, j < N + 2 → q (a + j) = 18 := by\n        intro j hj\n        exact (hstock j hj).trans h18\n      have hn : ¬ (18 : Nat) = 9 := by decide\n      simpa only [h18, pumpOutputDigit, if_neg hn,\n        if_pos (show (18 : Nat) = 18 from rfl)] using\n        actual_eighteen_pump M hc L q ha haccept a hreserve hstock18\n    · have hd : ScalarLabel digit := by\n        unfold ScalarLabel\n        omega\n      simpa only [pumpOutputDigit, if_neg h9, if_neg h18] using\n        actual_scalar_pump M hc L q ha haccept a digit hd hreserve hstock",
+        "header_identity": {
+          "git_blob": "bd2f4532e26f2f6780c5334ecd0e091e414fe013",
+          "bytes": 690,
+          "sha256": "5b1eb66fc8cba45800f45f727ede3b8a331e2b1bf00192e97ad4574cb7c40592"
+        },
+        "declaration_identity": {
+          "git_blob": "5af74c96e4ef9fa9b2f0b510b433a1c6f6fcf32a",
+          "bytes": 1761,
+          "sha256": "8c138127101472d527695339795e1528aac3e33dc0dfd19cd36921d67ac59348"
+        },
+        "explicit_arguments": [
+          "M",
+          "hc",
+          "L",
+          "q",
+          "ha",
+          "haccept",
+          "a",
+          "digit",
+          "hreserve",
+          "hstock"
+        ]
+      }
+    ],
+    "ordered_audits": [
+      "P196.OriginalArithmeticGuard.AllLabelStockPump.actual_scalar_accepted_cut",
+      "P196.OriginalArithmeticGuard.AllLabelStockPump.actual_scalar_pump",
+      "P196.OriginalArithmeticGuard.AllLabelStockPump.actual_constant_pump"
+    ],
+    "driver": {
+      "module": "P196.OriginalArithmeticGuard.AllLabelStockPumpTypes",
+      "source": {
+        "git_blob": "f64e60d547fb43657f3b94203f04bd011e2c338f",
+        "bytes": 3519,
+        "sha256": "057b2012cf302578ecddd92475a0905be67e4975edf279fbc9b5dc92c99747fa"
+      },
+      "source_text": "import P196.OriginalArithmeticGuard.AllLabelStockPump\n\nnamespace P196.OriginalArithmeticGuard.AllLabelStockPumpTypes\n\nopen P196.OriginalArithmeticGuard.AllLabelStockPump\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard.OriginalEighteenInterior\nopen P196.OriginalArithmeticGuard.OriginalNineInterior\nopen P196.OriginalArithmeticGuard.AcceptedStockCut\nopen P196.OriginalArithmeticGuard.ActualStockPump\nopen P196.OriginalArithmeticGuard.OriginalScalarInterior\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)\n    (hloop : CutLoop M digit L q (i + 1) n) :\n    Ready (cutInput digit L q (i + 1) n) ∧\n      M.accepts (cutInput digit L q (i + 1) n) ∧\n      stepWord (cutInput digit L q (i + 1) n) =\n        cutOutput (scalarDigit digit) L q (i + 1) n ∧\n      M.accepts (cutOutput (scalarDigit digit) L q (i + 1) n) := by\n  exact P196.OriginalArithmeticGuard.AllLabelStockPump.actual_scalar_accepted_cut M hc L q ha haccept digit hd i hi hfirst hsecond n hloop\n\nexample {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hd : ScalarLabel digit)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (scalarDigit digit) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (scalarDigit digit) L q (i + 1) (k * p)) := by\n  exact P196.OriginalArithmeticGuard.AllLabelStockPump.actual_scalar_pump M hc L q ha haccept a digit hd hreserve hstock\n\nexample (digit L : Nat) (q : Nat → Nat) (i : Nat) :\n    Nat := by\n  exact P196.OriginalArithmeticGuard.AllLabelStockPump.pumpOutputDigit digit L q i\n\nexample {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput digit L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput digit L q (i + 1) (k * p)) ∧\n        stepWord (cutInput digit L q (i + 1) (k * p)) =\n          cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (pumpOutputDigit digit L q i) L q (i + 1) (k * p)) := by\n  exact P196.OriginalArithmeticGuard.AllLabelStockPump.actual_constant_pump M hc L q ha haccept a digit hreserve hstock\n\n#print axioms P196.OriginalArithmeticGuard.AllLabelStockPump.actual_scalar_accepted_cut\n#print axioms P196.OriginalArithmeticGuard.AllLabelStockPump.actual_scalar_pump\n#print axioms P196.OriginalArithmeticGuard.AllLabelStockPump.actual_constant_pump\n\nend P196.OriginalArithmeticGuard.AllLabelStockPumpTypes\n"
+    }
+  },
+  "historical": {
+    "whole_source": {
+      "git_blob": "8a9c55a138eed91b1f15caf2493351fd1a602fdc",
+      "bytes": 5396,
+      "sha256": "6dab197920e26cd73aa21ff9b02ef5b2f6ce505aff1823579a3e09dc20bd43cf"
+    },
+    "full_api": {
+      "git_blob": "9f0b88a6b03d241a8ca0418a1bb68d06931a854c",
+      "bytes": 455607,
+      "sha256": "fbb6c5c95271783dbe02289e59a2aef3062df7eaad6a1172c3cd48df692a0d5b"
+    },
+    "original_run_id": "53021627327",
+    "original_job_id": "164176009816",
+    "original_head": "7ef6c9c8360672fd8058a93b540b408f06e7dc3a",
+    "batch": {
+      "git_blob": "168b0793f35ed0112fcc9cde49179502025391f2",
+      "bytes": 626534,
+      "sha256": "63112b2ff37674c5cb352a82c4da450d96ff776d279eebbce967fe28f7dd7ced"
+    },
+    "qualified_rejection_receipt": {
+      "git_blob": "c77d87effb4d54e8d6cf84b5edb6070a4c5a0e7c",
+      "bytes": 1547,
+      "sha256": "bee1ee525abf093daa799a406d3a6efcad54828913c76d9d7bfb0c4f11d36850"
+    },
+    "stdout": {
+      "git_blob": "d91e31520ba49e1e13fee9a57d8f0fd9bc3474bc",
+      "bytes": 1036,
+      "sha256": "b39c8261ce40010172de6b40dd0ec893285b3830e8d9974eafd7559c72118ed7"
+    },
+    "original_rejection_retained": true
+  },
+  "measured_repair": {
+    "declaration": "P196.OriginalArithmeticGuard.AllLabelStockPump.actual_constant_pump",
+    "sites": [
+      {
+        "before": "  · subst digit\n    simpa only [pumpOutputDigit, if_pos (show (9 : Nat) = 9 from rfl)] using\n      actual_nine_pump M hc L q ha haccept a hreserve hstock",
+        "after": "  · have hstock9 : ∀ j : Nat, j < N + 2 → q (a + j) = 9 := by\n      intro j hj\n      exact (hstock j hj).trans h9\n    simpa only [h9, pumpOutputDigit, if_pos (show (9 : Nat) = 9 from rfl)] using\n      actual_nine_pump M hc L q ha haccept a hreserve hstock9",
+        "at_utf16": 4509
+      },
+      {
+        "before": "    · subst digit\n      have hn : ¬ (18 : Nat) = 9 := by decide\n      simpa only [pumpOutputDigit, if_neg hn,\n        if_pos (show (18 : Nat) = 18 from rfl)] using\n        actual_eighteen_pump M hc L q ha haccept a hreserve hstock",
+        "after": "    · have hstock18 : ∀ j : Nat, j < N + 2 → q (a + j) = 18 := by\n        intro j hj\n        exact (hstock j hj).trans h18\n      have hn : ¬ (18 : Nat) = 9 := by decide\n      simpa only [h18, pumpOutputDigit, if_neg hn,\n        if_pos (show (18 : Nat) = 18 from rfl)] using\n        actual_eighteen_pump M hc L q ha haccept a hreserve hstock18",
+        "at_utf16": 4796
+      }
+    ],
+    "reason": "Avoid eliminating digit through q a = digit; compose each original constant-run equality with the branch equality before passing it to the literal-9/18 supplier.",
+    "statement_changes": 0,
+    "other_declaration_changes": 0,
+    "driver_changes": 0
+  },
+  "whole_inverse": {
+    "git_blob": "2bc60fb36b85bceef14b9fd8c5d3fdcb49155808",
+    "bytes": 13463,
+    "sha256": "4df87edd006b1a827ccff032fcd8ac18a8f002d7bd05066052306c23797bbb53"
+  },
+  "direct_defining_contracts": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "kind": "theorem",
+      "name": "carry_bounded",
+      "qualified_name": "DecimalDigits.carry_bounded",
+      "visibility": "public",
+      "full_header": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1",
+      "binders": "(q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18)",
+      "return_type": "∀ i, i ≤ L → carry q i ≤ 1",
+      "full_type": "∀ (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18),\n  ∀ i, i ≤ L → carry q i ≤ 1",
+      "full_declaration": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega",
+      "source_start_utf16": 19791,
+      "source_end_utf16": 20096,
+      "header_identity": {
+        "git_blob": "4974dac5d762deb33d1c270d760db9b6568f2ac5",
+        "bytes": 129,
+        "sha256": "07992b917d65645bd07d096137ecd4459e64493aa7ca011ecb4f269089384aaa"
+      },
+      "declaration_identity": {
+        "git_blob": "0b5e60d22043a50ba0390c4b968de78c09038459",
+        "bytes": 321,
+        "sha256": "a1a3c10b1a49eafb9d5c7cde743f30dff4710bd32a96ffc098f2ecfe729d53d0"
+      },
+      "provider_object": {
+        "bytes": 13922984,
+        "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER",
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[0]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "kind": "def",
+      "name": "Admissible",
+      "qualified_name": "FoldedDecimal.Admissible",
+      "visibility": "public",
+      "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "binders": "(L : Nat) (q : Nat → Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat),\n  Prop",
+      "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "source_start_utf16": 58023,
+      "source_end_utf16": 58203,
+      "header_identity": {
+        "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+        "bytes": 49,
+        "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+      },
+      "declaration_identity": {
+        "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+        "bytes": 206,
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+      },
+      "provider_object": {
+        "bytes": 13922984,
+        "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[0]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            0
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "structure",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "visibility": "public",
+      "full_header": "structure State",
+      "binders": "",
+      "return_type": "",
+      "full_type": "Type",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER",
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[1]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            1
+          ]
+        }
+      }
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "structure",
+      "name": "Word",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "visibility": "public",
+      "full_header": "structure Word",
+      "binders": "",
+      "return_type": "Type",
+      "full_type": "Type",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[1]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            1
+          ]
+        }
+      },
+      "type_sort_qualification": "The structure header omits an explicit sort; the complete defining source declares an ordinary Type-valued structure.",
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "actualState",
+      "qualified_name": "Agent107.FoldedTransducer.actualState",
+      "visibility": "public",
+      "source_start_utf16": 2329,
+      "source_end_utf16": 2613,
+      "full_header": "def actualState (L : Nat) (q : Nat → Nat) (i : Nat) : State",
+      "binders": "(L : Nat) (q : Nat → Nat) (i : Nat)",
+      "return_type": "State",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat) (i : Nat),\n  State",
+      "full_declaration": "def actualState (L : Nat) (q : Nat → Nat) (i : Nat) : State :=\n  ⟨carry q L, carry q i, carry q (L - i),\n    if carry q L = 0 then -1 else Int.ofNat (extended q L (L - i)),\n    decide (0 < i)⟩\n\nstructure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "0abeb6fc330505281acd9bcc767498840ae00cea",
+        "bytes": 61,
+        "sha256": "3038862c54218115845b5b2dac490aa15907b40d1907136f00682554b4093cbb"
+      },
+      "declaration_identity": {
+        "git_blob": "d798fc0d8f7b8005e8f9a14986e283f7ca1e7386",
+        "bytes": 290,
+        "sha256": "094f6f2b6080e375dc3d4d11100645b4ebd1a7770e005c3f123c3e95807f5053"
+      },
+      "explicit_arguments": [
+        "L",
+        "q",
+        "i"
+      ],
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[1]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            1
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "Ready",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Ready",
+      "visibility": "public",
+      "full_header": "def Ready (w : Word) : Prop",
+      "binders": "(w : Word)",
+      "return_type": "Prop",
+      "full_type": "∀ (w : Word),\n  Prop",
+      "full_declaration": "def Ready (w : Word) : Prop :=\n  0 < width w ∧ 0 < columns w 0 ∧\n  (∀ i : Fin (width w), columns w i.val ≤ 18) ∧\n  (∀ i : Fin (width w), columns w i.val = columns w (width w - 1 - i.val)) ∧\n  (∀ i : Fin (width w), i.val = width w - 1 - i.val →\n    columns w i.val % 2 = 0) ∧\n  foldPrefix (width w) (columns w) = w\n\ninstance (w : Word) : Decidable (Ready w) := by\n  unfold Ready\n  infer_instance",
+      "source_start_utf16": 892,
+      "source_end_utf16": 1286,
+      "header_identity": {
+        "git_blob": "5aa23125e796918789e963ee411b34af8fd369a4",
+        "bytes": 27,
+        "sha256": "1f58bb9d0ef608289417d43ceea63c04cb6b6b4db6f0416385bb7cbb514f0ebf"
+      },
+      "declaration_identity": {
+        "git_blob": "f004773a315c026b3312c319646eb459d75e4d11",
+        "bytes": 414,
+        "sha256": "1538893b370e84da35a37d6be81d77d3ac15e7c7bdef1d8c688c0621fd8979d8"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[6]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            8
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "stepWord",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+      "visibility": "public",
+      "full_header": "def stepWord (w : Word) : Word",
+      "binders": "(w : Word)",
+      "return_type": "Word",
+      "full_type": "∀ (w : Word),\n  Word",
+      "full_declaration": "def stepWord (w : Word) : Word :=\n  foldPrefix (nextWidth (columns w) (width w))\n    (nextColumns (columns w) (width w))",
+      "source_start_utf16": 1752,
+      "source_end_utf16": 1872,
+      "header_identity": {
+        "git_blob": "64916a3ca3ac62f8de04c4a4c0c10cd0c7ebadea",
+        "bytes": 30,
+        "sha256": "8844c1044634e1b0023595ad53759c3ff9c7dc3000ebafc6ffc959200ac4ef3b"
+      },
+      "declaration_identity": {
+        "git_blob": "d5e03822284b3639063c1035f0a7700e6214a62f",
+        "bytes": 120,
+        "sha256": "052eb2a3e212924c0289c1794d48177fbafb722d7c6e8a2c3a74b38aeedfa522"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[6]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            8
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "kind": "structure",
+      "name": "DFA",
+      "visibility": "public",
+      "full_header": "structure DFA (N : Nat)",
+      "binders": "(N : Nat)",
+      "return_type": "Type",
+      "full_type": "∀ (N : Nat), Type",
+      "full_declaration": "structure DFA (N : Nat) where\n  positive : 0 < N\n  step : Fin N → Nat → Fin N\n  final : Fin N → Option Nat → Bool",
+      "explicit_arguments": [
+        "N"
+      ],
+      "type_sort_qualification": "The exact structure header omits an explicit sort; its ordinary inductive structure has result sort Type.",
+      "qualified_name": "Agent107.FoldedDFA.DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "source_start_utf16": 799,
+      "source_end_utf16": 912,
+      "metadata_qualification": {
+        "historical_catalogue": "aa7a1e39eaeff4e6e4c1a6354a4e5843395707f4",
+        "reason": "The inherited catalogue omitted an explicit complete-type field or defining offset. This current catalogue derives the complete type and literal defining span from the unchanged whole source.",
+        "historical_header": "structure DFA (N : Nat)"
+      },
+      "header_identity": {
+        "git_blob": "7e8d9456ea00fc6f808d1660a524d94691819fad",
+        "bytes": 23,
+        "sha256": "da394537fc140396579f0d270217ef364b51d53e6f04521967a8344665003f69"
+      },
+      "declaration_identity": {
+        "git_blob": "20d0fb123de559dd820dd9db079da6c56b0a477e",
+        "bytes": 121,
+        "sha256": "ccddad30b60d546081b78830cada662177e5611c41497d1f0717a4a978bc49f4"
+      },
+      "provider_object": {
+        "bytes": 107344,
+        "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+        "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[5]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            7
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "kind": "def",
+      "name": "accepts",
+      "qualified_name": "Agent107.FoldedDFA.DFA.accepts",
+      "visibility": "public",
+      "source_start_utf16": 1079,
+      "source_end_utf16": 1183,
+      "full_header": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop",
+      "binders": "{N : Nat} (M : DFA N) (w : Word)",
+      "return_type": "Prop",
+      "full_type": "∀ {N : Nat} (M : DFA N) (w : Word),\n  Prop",
+      "full_declaration": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop :=\n  M.final (M.run M.start w.pairs) w.center = true",
+      "header_identity": {
+        "git_blob": "93398b79266a9275683f28ce6369c1573914e37b",
+        "bytes": 51,
+        "sha256": "deadbe541b3dff5f1b4a79605a3faefba5c686d99b789582f70766fff246adfb"
+      },
+      "declaration_identity": {
+        "git_blob": "c4ede4bddf9baa24a23bdad582fbe9a8054e52e8",
+        "bytes": 104,
+        "sha256": "b06c1118e1556edd1b72cc94eac63452cdf1bcc66b2598a53d3d4bf6df17fd61"
+      },
+      "explicit_arguments": [
+        "M",
+        "w"
+      ],
+      "metadata_qualification": {
+        "historical_catalogue": "aa7a1e39eaeff4e6e4c1a6354a4e5843395707f4",
+        "reason": "The inherited catalogue omitted an explicit complete-type field or defining offset. This current catalogue derives the complete type and literal defining span from the unchanged whole source.",
+        "historical_header": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop"
+      },
+      "provider_object": {
+        "bytes": 107344,
+        "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+        "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[5]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            7
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "Closed",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Closed",
+      "visibility": "public",
+      "source_start_utf16": 2432,
+      "source_end_utf16": 2590,
+      "full_header": "def Closed {N : Nat} (M : DFA N) : Prop",
+      "binders": "{N : Nat} (M : DFA N)",
+      "return_type": "Prop",
+      "full_type": "∀ {N : Nat} (M : DFA N),\n  Prop",
+      "full_declaration": "def Closed {N : Nat} (M : DFA N) : Prop :=\n  ∀ L q, Admissible L q → M.accepts (foldPrefix L q) →\n    M.accepts (foldPrefix (nextWidth q L) (nextColumns q L))",
+      "header_identity": {
+        "git_blob": "7d070ef3e9af26e20deed443b9abade1fffae0c2",
+        "bytes": 39,
+        "sha256": "ad728f0be94376221faddf882390e16f847a332ade894fbec02319b5aa826de9"
+      },
+      "declaration_identity": {
+        "git_blob": "73f418e21970d6d6a60374f21e34f9938a1a824a",
+        "bytes": 164,
+        "sha256": "8f5a036ac7c718aaa640a601b69036cba60b21c58ed03927621681e08fbbfb58"
+      },
+      "explicit_arguments": [
+        "M"
+      ],
+      "metadata_qualification": {
+        "historical_catalogue": "aa7a1e39eaeff4e6e4c1a6354a4e5843395707f4",
+        "reason": "The inherited catalogue omitted an explicit complete-type field or defining offset. This current catalogue derives the complete type and literal defining span from the unchanged whole source.",
+        "historical_header": "def Closed {N : Nat} (M : DFA N) : Prop"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[6]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            8
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "foldPrefix",
+      "qualified_name": "Agent107.FoldedTransducer.foldPrefix",
+      "visibility": "public",
+      "full_header": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word",
+      "binders": "(L : Nat) (q : Nat → Nat)",
+      "return_type": "Word",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat),\n  Word",
+      "full_declaration": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word :=\n  ⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩",
+      "source_start_utf16": 2615,
+      "source_end_utf16": 2729,
+      "header_identity": {
+        "git_blob": "ac48c153cc785e38dcb4763ab80ec926dea4b48f",
+        "bytes": 49,
+        "sha256": "77b466e3ffa2e2955b67a7b935128900ad2145186c45712a5471c7b1ab8b7a6a"
+      },
+      "declaration_identity": {
+        "git_blob": "bec0f7fff79321a83148a4064dc199a547e2eeb4",
+        "bytes": 120,
+        "sha256": "afe7b150cea2ec18e7b3547cf5d48b0a5be5803aacec841cfba0acff37cc4b85"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[1]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            1
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalNineInterior",
+      "source": {
+        "git_blob": "db377e0c539072552762e0097999e7c4fcc61195",
+        "bytes": 8293,
+        "sha256": "f6bc728f5135d662f9c9dbf291fd8ea164024a6704ceabb66c7ad2a926f6d667"
+      },
+      "kind": "def",
+      "name": "nineDigit",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalNineInterior.nineDigit",
+      "visibility": "public",
+      "source_start_utf16": 875,
+      "source_end_utf16": 947,
+      "full_header": "def nineDigit (low high : Nat) : Nat",
+      "binders": "(low high : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (low high : Nat),\n  Nat",
+      "full_declaration": "def nineDigit (low high : Nat) : Nat :=\n  9 * (1 - low) + 9 * (1 - high)",
+      "header_identity": {
+        "git_blob": "4821075d91f768a78e860b4b55ad9adbed644656",
+        "bytes": 36,
+        "sha256": "b34765597915f5ec4ba0fd2729f354a7eb12449cf19d7963338942a53d410ca7"
+      },
+      "declaration_identity": {
+        "git_blob": "752f4b73d4560006f3df84ce440d98b634024a83",
+        "bytes": 72,
+        "sha256": "c0f153a8405dd3f026410300eacde082c2354e28e9ab317af19dc0bf1741437e"
+      },
+      "explicit_arguments": [
+        "low",
+        "high"
+      ],
+      "provider_object": {
+        "bytes": 694912,
+        "git_blob": "5f26564b1e20cb169b0dc22e3640639aa4a3d3e1",
+        "sha256": "1a35712d6219b4a1baa8b1b9e20e287dd88f2a6701f0e937381f637754bbecf1"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[16]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            59
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "theorem",
+      "name": "ready_step_accepted",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.ready_step_accepted",
+      "visibility": "public",
+      "source_start_utf16": 2703,
+      "source_end_utf16": 2929,
+      "full_header": "theorem ready_step_accepted {N : Nat} (M : DFA N) (hc : Closed M)\n    {w : Word} (hr : Ready w) (ha : M.accepts w) :\n    M.accepts (stepWord w)",
+      "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    {w : Word} (hr : Ready w) (ha : M.accepts w)",
+      "return_type": "M.accepts (stepWord w)",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    {w : Word} (hr : Ready w) (ha : M.accepts w),\n  M.accepts (stepWord w)",
+      "full_declaration": "theorem ready_step_accepted {N : Nat} (M : DFA N) (hc : Closed M)\n    {w : Word} (hr : Ready w) (ha : M.accepts w) :\n    M.accepts (stepWord w) := by\n  apply hc (width w) (columns w) (ready_admissible hr)\n  rwa [ready_fold hr]",
+      "header_identity": {
+        "git_blob": "73645d962c773d1d947ee265f31f5184df8263e3",
+        "bytes": 143,
+        "sha256": "010afc5e8a9c401c04110f88615907ccd4fc9b1d1391d2a962c96768467569fe"
+      },
+      "declaration_identity": {
+        "git_blob": "3ea30141bb9449699135f688adbd249b92569c37",
+        "bytes": 226,
+        "sha256": "2866344c072ad79956ee6ee46c22e99fd279ea017b34e31814c4324ae5811dbb"
+      },
+      "explicit_arguments": [
+        "M",
+        "hc",
+        "hr",
+        "ha"
+      ],
+      "metadata_qualification": {
+        "historical_catalogue": "aa7a1e39eaeff4e6e4c1a6354a4e5843395707f4",
+        "reason": "The inherited catalogue omitted an explicit complete-type field or defining offset. This current catalogue derives the complete type and literal defining span from the unchanged whole source.",
+        "historical_header": "theorem ready_step_accepted {N : Nat} (M : DFA N) (hc : Closed M)\n    {w : Word} (hr : Ready w) (ha : M.accepts w) :\n    M.accepts (stepWord w)"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[6]",
+        "original": {
+          "document": {
+            "git_blob": "564870e66456023820e5eed6ede71d8d3faf6731",
+            "bytes": 388477,
+            "sha256": "78261a8984721a17d8514802c29d1c544464382e6d98b51c7a460b2eb084e504"
+          },
+          "path": [
+            "native_restored_rows",
+            8
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.AcceptedStockCut",
+      "source": {
+        "git_blob": "b159cdc3a73aef9feedff5ae325d37e91f0d8e04",
+        "bytes": 10792,
+        "sha256": "84579020d738dfc4ca6bc61daba1a8c22b6ccbb6daafa0c7908f5468fb6dd384"
+      },
+      "kind": "def",
+      "name": "cutInput",
+      "qualified_name": "P196.OriginalArithmeticGuard.AcceptedStockCut.cutInput",
+      "visibility": "public",
+      "source_start_utf16": 1038,
+      "source_end_utf16": 1234,
+      "full_header": "def cutInput (digit L : Nat) (q : Nat → Nat) (cut n : Nat) :\n    Agent107.FoldedTransducer.Word",
+      "binders": "(digit L : Nat) (q : Nat → Nat) (cut n : Nat)",
+      "return_type": "Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat) (cut n : Nat),\n  Agent107.FoldedTransducer.Word",
+      "full_declaration": "def cutInput (digit L : Nat) (q : Nat → Nat) (cut n : Nat) :\n    Agent107.FoldedTransducer.Word :=\n  blockWord digit (inputWindow q 0 cut)\n    (inputWindow q cut (L / 2 - cut)) (inputCenter L q) n",
+      "header_identity": {
+        "git_blob": "a19e5029de09d800835485ab0bc4eee830aaefd0",
+        "bytes": 97,
+        "sha256": "95fe7d9e14eadc9ce49b1b696c904a6ae92f28d4c9fb74a1a30c40ff9b494224"
+      },
+      "declaration_identity": {
+        "git_blob": "dfb7ed3dcca7c0350a33fad3d412300c88c94fcf",
+        "bytes": 198,
+        "sha256": "e330e36fafe46f6b8f0bfa7756e7c6283e625900679988a8c613d2c99b5c42cf"
+      },
+      "explicit_arguments": [
+        "digit",
+        "L",
+        "q",
+        "cut",
+        "n"
+      ],
+      "provider_object": {
+        "bytes": 251952,
+        "git_blob": "9fb57573a31f01397cc680ad54f995e3e9aff880",
+        "sha256": "fbbccfe721f4c62b19b61c2a80a540fe0ce2a65cb413d5fcded01ba2f1563c6f"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[17]",
+        "original": {
+          "document": {
+            "git_blob": "a81d5b2f994d00fe35cf47172a3b66524ea539ab",
+            "bytes": 27997,
+            "sha256": "e394cadc68876f6978b94f3e9a9eaa4a746f2b0d775b445bf4c51fd53b55f0b0"
+          },
+          "path": [
+            "accepted",
+            0
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.AcceptedStockCut",
+      "source": {
+        "git_blob": "b159cdc3a73aef9feedff5ae325d37e91f0d8e04",
+        "bytes": 10792,
+        "sha256": "84579020d738dfc4ca6bc61daba1a8c22b6ccbb6daafa0c7908f5468fb6dd384"
+      },
+      "kind": "def",
+      "name": "cutOutput",
+      "qualified_name": "P196.OriginalArithmeticGuard.AcceptedStockCut.cutOutput",
+      "visibility": "public",
+      "source_start_utf16": 1236,
+      "source_end_utf16": 1562,
+      "full_header": "def cutOutput (digit L : Nat) (q : Nat → Nat) (cut n : Nat) :\n    Agent107.FoldedTransducer.Word",
+      "binders": "(digit L : Nat) (q : Nat → Nat) (cut n : Nat)",
+      "return_type": "Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat) (cut n : Nat),\n  Agent107.FoldedTransducer.Word",
+      "full_declaration": "def cutOutput (digit L : Nat) (q : Nat → Nat) (cut n : Nat) :\n    Agent107.FoldedTransducer.Word :=\n  blockWord digit (outputWindow L q 0 cut)\n    (outputWindow L q cut (L / 2 - cut) ++\n      (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n    (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n",
+      "header_identity": {
+        "git_blob": "3502bc55d350d3efc9eea3801245707cc2d7ae5f",
+        "bytes": 98,
+        "sha256": "500203087f329f44267887cff77929c41a968eb7a911cd66bdf9cc4d912a5ed7"
+      },
+      "declaration_identity": {
+        "git_blob": "2e3b23e8d57ab651c33abbe1c38128d61ff21593",
+        "bytes": 328,
+        "sha256": "f0b776a0aa23458bce9591c5e40d04faad65d939a1e9d930892ee3216449dd1e"
+      },
+      "explicit_arguments": [
+        "digit",
+        "L",
+        "q",
+        "cut",
+        "n"
+      ],
+      "provider_object": {
+        "bytes": 251952,
+        "git_blob": "9fb57573a31f01397cc680ad54f995e3e9aff880",
+        "sha256": "fbbccfe721f4c62b19b61c2a80a540fe0ce2a65cb413d5fcded01ba2f1563c6f"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[17]",
+        "original": {
+          "document": {
+            "git_blob": "a81d5b2f994d00fe35cf47172a3b66524ea539ab",
+            "bytes": 27997,
+            "sha256": "e394cadc68876f6978b94f3e9a9eaa4a746f2b0d775b445bf4c51fd53b55f0b0"
+          },
+          "path": [
+            "accepted",
+            0
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.AcceptedStockCut",
+      "source": {
+        "git_blob": "b159cdc3a73aef9feedff5ae325d37e91f0d8e04",
+        "bytes": 10792,
+        "sha256": "84579020d738dfc4ca6bc61daba1a8c22b6ccbb6daafa0c7908f5468fb6dd384"
+      },
+      "kind": "def",
+      "name": "CutLoop",
+      "qualified_name": "P196.OriginalArithmeticGuard.AcceptedStockCut.CutLoop",
+      "visibility": "public",
+      "source_start_utf16": 1642,
+      "source_end_utf16": 1848,
+      "full_header": "def CutLoop {N : Nat} (M : DFA N) (digit L : Nat)\n    (q : Nat → Nat) (cut n : Nat) : Prop",
+      "binders": "{N : Nat} (M : DFA N) (digit L : Nat)\n    (q : Nat → Nat) (cut n : Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ {N : Nat} (M : DFA N) (digit L : Nat)\n    (q : Nat → Nat) (cut n : Nat),\n  Prop",
+      "full_declaration": "def CutLoop {N : Nat} (M : DFA N) (digit L : Nat)\n    (q : Nat → Nat) (cut n : Nat) : Prop :=\n  M.run (M.run M.start (inputWindow q 0 cut)) (List.replicate n digit) =\n    M.run M.start (inputWindow q 0 cut)",
+      "header_identity": {
+        "git_blob": "a10957871771bc79e77e6dd7c8fdfa6333b4901e",
+        "bytes": 92,
+        "sha256": "1a33348148d79957ec7c9fb187cafee335daee367df182ae58aaa7e2a16123d0"
+      },
+      "declaration_identity": {
+        "git_blob": "66d61823d47b95a7b7537c6630c2babfef1ace95",
+        "bytes": 208,
+        "sha256": "7dd08d38b022008c699822af2c6ae67da27212f68557c355f730297a212677c7"
+      },
+      "explicit_arguments": [
+        "M",
+        "digit",
+        "L",
+        "q",
+        "cut",
+        "n"
+      ],
+      "provider_object": {
+        "bytes": 251952,
+        "git_blob": "9fb57573a31f01397cc680ad54f995e3e9aff880",
+        "sha256": "fbbccfe721f4c62b19b61c2a80a540fe0ce2a65cb413d5fcded01ba2f1563c6f"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[17]",
+        "original": {
+          "document": {
+            "git_blob": "a81d5b2f994d00fe35cf47172a3b66524ea539ab",
+            "bytes": 27997,
+            "sha256": "e394cadc68876f6978b94f3e9a9eaa4a746f2b0d775b445bf4c51fd53b55f0b0"
+          },
+          "path": [
+            "accepted",
+            0
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.ActualStockPump",
+      "source": {
+        "git_blob": "3d73788bbe4e1ce0c7ab50b26756018c0596c1e8",
+        "bytes": 5870,
+        "sha256": "f17e6ef9f47b6f954c806a88b6cf68cfb986d334c87016ccd94c5be6d69a5ee8"
+      },
+      "kind": "theorem",
+      "name": "actual_constant_cut_period",
+      "qualified_name": "P196.OriginalArithmeticGuard.ActualStockPump.actual_constant_cut_period",
+      "visibility": "public",
+      "source_start_utf16": 1556,
+      "source_end_utf16": 3063,
+      "full_header": "theorem actual_constant_cut_period {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (a : Nat)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ b p : Nat, b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      ∀ k : Nat, CutLoop M digit L q (a + b + 1) (k * p)",
+      "binders": "{N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (a : Nat)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit)",
+      "return_type": "∃ b p : Nat, b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      ∀ k : Nat, CutLoop M digit L q (a + b + 1) (k * p)",
+      "full_type": "∀ {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (a : Nat)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n  ∃ b p : Nat, b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      ∀ k : Nat, CutLoop M digit L q (a + b + 1) (k * p)",
+      "full_declaration": "theorem actual_constant_cut_period {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (a : Nat)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ b p : Nat, b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      ∀ k : Nat, CutLoop M digit L q (a + b + 1) (k * p) := by\n  classical\n  let f : Fin (N + 1) → Fin N := fun j =>\n    M.run M.start (inputWindow q 0 (a + j.val + 1))\n  have hex : ∃ i j : Fin (N + 1), i.val < j.val ∧ f i = f j := by\n    apply Classical.byContradiction\n    intro hn\n    have hinj : ∀ i j, f i = f j → i = j := by\n      intro i j he\n      by_cases hij : i.val < j.val\n      · exact False.elim (hn ⟨i, j, hij, he⟩)\n      by_cases hji : j.val < i.val\n      · exact False.elim (hn ⟨j, i, hji, he.symm⟩)\n      exact Fin.ext (by omega)\n    have hcard := fin_injective_le (N + 1) N f hinj\n    omega\n  obtain ⟨i, j, hij, he⟩ := hex\n  let p := j.val - i.val\n  have hp : 0 < p := by\n    dsimp only [p]\n    omega\n  have hsum : i.val + p = j.val := by\n    dsimp only [p]\n    omega\n  have hjN : j.val ≤ N := by omega\n  have hlo : CutLoop M digit L q (a + i.val + 1) p := by\n    apply cut_loop_of_actual_repeat M digit L q (a + i.val + 1) p\n    · intro k hk\n      have hidx : i.val + 1 + k < N + 2 := by omega\n      simpa only [Nat.add_assoc] using hstock (i.val + 1 + k) hidx\n    · have hpos : a + i.val + 1 + p = a + j.val + 1 := by omega\n      rw [hpos]\n      exact he.symm\n  refine ⟨i.val, p, by omega, hp, by omega, ?_⟩\n  intro k\n  exact cut_loop_multiples M digit L q (a + i.val + 1) p hlo k",
+      "header_identity": {
+        "git_blob": "abb52962986fa9994e54a84138275f2956145c97",
+        "bytes": 280,
+        "sha256": "2d5481f56b3f5c3694fd9ed66e1dfceb09c097108a8a2b5f279fef61a31be150"
+      },
+      "declaration_identity": {
+        "git_blob": "42f5fa1c4dd608da40ee6e5d51b84d8e247c7044",
+        "bytes": 1557,
+        "sha256": "52aa92b041398e910596e67acf67f42b96cc0899a3d08a71560ef9882275cde3"
+      },
+      "explicit_arguments": [
+        "M",
+        "digit",
+        "L",
+        "q",
+        "a",
+        "hstock"
+      ],
+      "provider_object": {
+        "bytes": 300832,
+        "git_blob": "0904297f8b99714a71dbe631b4d9f3fe4355c254",
+        "sha256": "36c2f3867711266cd7a965e934638cdacfdd3edefadfe521f0de56b5bf68a6c4"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[18]",
+        "original": {
+          "document": {
+            "git_blob": "a81d5b2f994d00fe35cf47172a3b66524ea539ab",
+            "bytes": 27997,
+            "sha256": "e394cadc68876f6978b94f3e9a9eaa4a746f2b0d775b445bf4c51fd53b55f0b0"
+          },
+          "path": [
+            "accepted",
+            2
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.ActualStockPump",
+      "source": {
+        "git_blob": "3d73788bbe4e1ce0c7ab50b26756018c0596c1e8",
+        "bytes": 5870,
+        "sha256": "f17e6ef9f47b6f954c806a88b6cf68cfb986d334c87016ccd94c5be6d69a5ee8"
+      },
+      "kind": "theorem",
+      "name": "actual_eighteen_pump",
+      "qualified_name": "P196.OriginalArithmeticGuard.ActualStockPump.actual_eighteen_pump",
+      "visibility": "public",
+      "source_start_utf16": 3255,
+      "source_end_utf16": 4307,
+      "full_header": "theorem actual_eighteen_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = 18) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput 18 L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput 18 L q (i + 1) (k * p)) ∧\n        stepWord (cutInput 18 L q (i + 1) (k * p)) =\n          cutOutput 18 L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput 18 L q (i + 1) (k * p))",
+      "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = 18)",
+      "return_type": "∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput 18 L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput 18 L q (i + 1) (k * p)) ∧\n        stepWord (cutInput 18 L q (i + 1) (k * p)) =\n          cutOutput 18 L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput 18 L q (i + 1) (k * p))",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = 18),\n  ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput 18 L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput 18 L q (i + 1) (k * p)) ∧\n        stepWord (cutInput 18 L q (i + 1) (k * p)) =\n          cutOutput 18 L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput 18 L q (i + 1) (k * p))",
+      "full_declaration": "theorem actual_eighteen_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = 18) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput 18 L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput 18 L q (i + 1) (k * p)) ∧\n        stepWord (cutInput 18 L q (i + 1) (k * p)) =\n          cutOutput 18 L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput 18 L q (i + 1) (k * p)) := by\n  obtain ⟨b, p, hb, hp, hbp, hlo⟩ :=\n    actual_constant_cut_period M 18 L q a hstock\n  have hi : a + b + 1 < L / 2 := by omega\n  have hfirst : q (a + b) = 18 := hstock b (by omega)\n  have hsecond : q (a + b + 1) = 18 := by\n    simpa only [Nat.add_assoc] using hstock (b + 1) (by omega)\n  refine ⟨a + b, p, by omega, by omega, hp, by omega, ?_⟩\n  intro k\n  exact actual_eighteen_accepted_cut M hc L q ha haccept (a + b) hi\n    hfirst hsecond (k * p) (hlo k)",
+      "header_identity": {
+        "git_blob": "b0699e08fecd5d221013523cccb0081116d15426",
+        "bytes": 618,
+        "sha256": "e389ad42b4d1d825ff8d0e5f3539d1056f5a93faeb3fb097c25096fdb71ef250"
+      },
+      "declaration_identity": {
+        "git_blob": "cda2e77b60841c68fd1be66f8c5f14039c89f106",
+        "bytes": 1090,
+        "sha256": "c5293d36c9fbc4a618562826c079f9022e9d9125512bf7a5fa68dd2065a4a0fc"
+      },
+      "explicit_arguments": [
+        "M",
+        "hc",
+        "L",
+        "q",
+        "ha",
+        "haccept",
+        "a",
+        "hreserve",
+        "hstock"
+      ],
+      "provider_object": {
+        "bytes": 300832,
+        "git_blob": "0904297f8b99714a71dbe631b4d9f3fe4355c254",
+        "sha256": "36c2f3867711266cd7a965e934638cdacfdd3edefadfe521f0de56b5bf68a6c4"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[18]",
+        "original": {
+          "document": {
+            "git_blob": "a81d5b2f994d00fe35cf47172a3b66524ea539ab",
+            "bytes": 27997,
+            "sha256": "e394cadc68876f6978b94f3e9a9eaa4a746f2b0d775b445bf4c51fd53b55f0b0"
+          },
+          "path": [
+            "accepted",
+            2
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.ActualStockPump",
+      "source": {
+        "git_blob": "3d73788bbe4e1ce0c7ab50b26756018c0596c1e8",
+        "bytes": 5870,
+        "sha256": "f17e6ef9f47b6f954c806a88b6cf68cfb986d334c87016ccd94c5be6d69a5ee8"
+      },
+      "kind": "theorem",
+      "name": "actual_nine_pump",
+      "qualified_name": "P196.OriginalArithmeticGuard.ActualStockPump.actual_nine_pump",
+      "visibility": "public",
+      "source_start_utf16": 4520,
+      "source_end_utf16": 5579,
+      "full_header": "theorem actual_nine_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = 9) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput 9 L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput 9 L q (i + 1) (k * p)) ∧\n        stepWord (cutInput 9 L q (i + 1) (k * p)) =\n          cutOutput (nineDigit (actualState L q i).low\n            (actualState L q i).high) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (nineDigit (actualState L q i).low\n          (actualState L q i).high) L q (i + 1) (k * p))",
+      "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = 9)",
+      "return_type": "∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput 9 L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput 9 L q (i + 1) (k * p)) ∧\n        stepWord (cutInput 9 L q (i + 1) (k * p)) =\n          cutOutput (nineDigit (actualState L q i).low\n            (actualState L q i).high) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (nineDigit (actualState L q i).low\n          (actualState L q i).high) L q (i + 1) (k * p))",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = 9),\n  ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput 9 L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput 9 L q (i + 1) (k * p)) ∧\n        stepWord (cutInput 9 L q (i + 1) (k * p)) =\n          cutOutput (nineDigit (actualState L q i).low\n            (actualState L q i).high) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (nineDigit (actualState L q i).low\n          (actualState L q i).high) L q (i + 1) (k * p))",
+      "full_declaration": "theorem actual_nine_pump {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = 9) :\n    ∃ i p : Nat, a ≤ i ∧ i < a + N ∧ 0 < p ∧ p ≤ N ∧\n      ∀ k : Nat,\n        Ready (cutInput 9 L q (i + 1) (k * p)) ∧\n        M.accepts (cutInput 9 L q (i + 1) (k * p)) ∧\n        stepWord (cutInput 9 L q (i + 1) (k * p)) =\n          cutOutput (nineDigit (actualState L q i).low\n            (actualState L q i).high) L q (i + 1) (k * p) ∧\n        M.accepts (cutOutput (nineDigit (actualState L q i).low\n          (actualState L q i).high) L q (i + 1) (k * p)) := by\n  obtain ⟨b, p, hb, hp, hbp, hlo⟩ :=\n    actual_constant_cut_period M 9 L q a hstock\n  have hi : a + b < L / 2 := by omega\n  have hfirst : q (a + b) = 9 := hstock b (by omega)\n  refine ⟨a + b, p, by omega, by omega, hp, by omega, ?_⟩\n  intro k\n  exact actual_nine_accepted_cut M hc L q ha haccept (a + b) hi\n    hfirst (k * p) (hlo k)",
+      "header_identity": {
+        "git_blob": "08752483009a2ff9d832365dfd739c44336a057d",
+        "bytes": 748,
+        "sha256": "d8c8dc25f8c08b36aac77ab5735d1ba88b68352cc350081c1a9eecf34a9e2b73"
+      },
+      "declaration_identity": {
+        "git_blob": "c084168463493b3d8fb4b69ffb7ab633ab8530f0",
+        "bytes": 1097,
+        "sha256": "0684c2bdd0f382e24cd9d95520c985e79162519276aea1edbf30a0d620bde799"
+      },
+      "explicit_arguments": [
+        "M",
+        "hc",
+        "L",
+        "q",
+        "ha",
+        "haccept",
+        "a",
+        "hreserve",
+        "hstock"
+      ],
+      "provider_object": {
+        "bytes": 300832,
+        "git_blob": "0904297f8b99714a71dbe631b4d9f3fe4355c254",
+        "sha256": "36c2f3867711266cd7a965e934638cdacfdd3edefadfe521f0de56b5bf68a6c4"
+      },
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[18]",
+        "original": {
+          "document": {
+            "git_blob": "a81d5b2f994d00fe35cf47172a3b66524ea539ab",
+            "bytes": 27997,
+            "sha256": "e394cadc68876f6978b94f3e9a9eaa4a746f2b0d775b445bf4c51fd53b55f0b0"
+          },
+          "path": [
+            "accepted",
+            2
+          ]
+        }
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalScalarInterior",
+      "source": {
+        "git_blob": "2ff8b437da415064f17d25325d041bed2bcd82b6",
+        "bytes": 9166,
+        "sha256": "6aa89938d302ca2941cee30c5f3d44740fc360af291fc1e36bcaa45d455f371d"
+      },
+      "kind": "def",
+      "name": "ScalarLabel",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalScalarInterior.ScalarLabel",
+      "visibility": "public",
+      "source_start_utf16": 875,
+      "source_end_utf16": 954,
+      "full_header": "def ScalarLabel (digit : Nat) : Prop",
+      "binders": "(digit : Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ (digit : Nat),\n  Prop",
+      "full_declaration": "def ScalarLabel (digit : Nat) : Prop :=\n  digit ≤ 8 ∨ (10 ≤ digit ∧ digit ≤ 17)",
+      "header_identity": {
+        "git_blob": "4908a0e41a0740d5f29356c45556f97930c2ed33",
+        "bytes": 36,
+        "sha256": "3844134a493a4b0185273c70189b3cd6a790af2dc0cb970c98e605e773a380db"
+      },
+      "declaration_identity": {
+        "git_blob": "493d3141ba676d53146bc0d6aef71885d9aca775",
+        "bytes": 89,
+        "sha256": "8b7f758c70cdca179971859fac01600f3f8c8feef69550f836af2c885bd61bc8"
+      },
+      "explicit_arguments": [
+        "digit"
+      ],
+      "provider_object": {
+        "bytes": 541456,
+        "git_blob": "6287099f8396f72830649529a1f5583732fda4be",
+        "sha256": "5de06247948cb4c48341917e2389cd123a8ea270596605305406222c40389b33"
+      },
+      "provider_status": "ACTUAL_ORIGINAL_GUARD19_SOURCE_AND_TYPE_PASS",
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "original_guard19.scalar_row",
+        "root_final_adoption": "NOT_YET_SUPPLIED"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalScalarInterior",
+      "source": {
+        "git_blob": "2ff8b437da415064f17d25325d041bed2bcd82b6",
+        "bytes": 9166,
+        "sha256": "6aa89938d302ca2941cee30c5f3d44740fc360af291fc1e36bcaa45d455f371d"
+      },
+      "kind": "def",
+      "name": "scalarDigit",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalScalarInterior.scalarDigit",
+      "visibility": "public",
+      "source_start_utf16": 1021,
+      "source_end_utf16": 1110,
+      "full_header": "def scalarDigit (digit : Nat) : Nat",
+      "binders": "(digit : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (digit : Nat),\n  Nat",
+      "full_declaration": "def scalarDigit (digit : Nat) : Nat :=\n  if digit ≤ 8 then 2 * digit else 2 * (digit - 9)",
+      "header_identity": {
+        "git_blob": "e20c1d385730870189efc4b2b42117ce40305983",
+        "bytes": 35,
+        "sha256": "836952c931b1893ef6b18c0c910304ec19864bd36a3155037109ea1b2802e4ce"
+      },
+      "declaration_identity": {
+        "git_blob": "828720cd6d5af0db3ac4d1c3143ca1690db91912",
+        "bytes": 91,
+        "sha256": "5b425c0a88fa9f19c6b2422647d2f92bb8d07c515ab29e861ae943fc58b61a0f"
+      },
+      "explicit_arguments": [
+        "digit"
+      ],
+      "provider_object": {
+        "bytes": 541456,
+        "git_blob": "6287099f8396f72830649529a1f5583732fda4be",
+        "sha256": "5de06247948cb4c48341917e2389cd123a8ea270596605305406222c40389b33"
+      },
+      "provider_status": "ACTUAL_ORIGINAL_GUARD19_SOURCE_AND_TYPE_PASS",
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "original_guard19.scalar_row",
+        "root_final_adoption": "NOT_YET_SUPPLIED"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OriginalScalarInterior",
+      "source": {
+        "git_blob": "2ff8b437da415064f17d25325d041bed2bcd82b6",
+        "bytes": 9166,
+        "sha256": "6aa89938d302ca2941cee30c5f3d44740fc360af291fc1e36bcaa45d455f371d"
+      },
+      "kind": "theorem",
+      "name": "actual_scalar_insertion",
+      "qualified_name": "P196.OriginalArithmeticGuard.OriginalScalarInterior.actual_scalar_insertion",
+      "visibility": "public",
+      "source_start_utf16": 6663,
+      "source_end_utf16": 8788,
+      "full_header": "theorem actual_scalar_insertion (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat) :\n    Ready (blockWord digit (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n      stepWord (blockWord digit (inputWindow q 0 (i + 1))\n        (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n        blockWord (scalarDigit digit) (outputWindow L q 0 (i + 1))\n          (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n            (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n          (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat)",
+      "return_type": "Ready (blockWord digit (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n      stepWord (blockWord digit (inputWindow q 0 (i + 1))\n        (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n        blockWord (scalarDigit digit) (outputWindow L q 0 (i + 1))\n          (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n            (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n          (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat),\n  Ready (blockWord digit (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n      stepWord (blockWord digit (inputWindow q 0 (i + 1))\n        (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n        blockWord (scalarDigit digit) (outputWindow L q 0 (i + 1))\n          (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n            (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n          (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n",
+      "full_declaration": "theorem actual_scalar_insertion (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (digit : Nat) (hd : ScalarLabel digit)\n    (i : Nat) (hi : i + 1 < L / 2)\n    (hfirst : q i = digit) (hsecond : q (i + 1) = digit) (n : Nat) :\n    Ready (blockWord digit (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) ∧\n      stepWord (blockWord digit (inputWindow q 0 (i + 1))\n        (inputWindow q (i + 1) (L / 2 - (i + 1))) (inputCenter L q) n) =\n        blockWord (scalarDigit digit) (outputWindow L q 0 (i + 1))\n          (outputWindow L q (i + 1) (L / 2 - (i + 1)) ++\n            (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n          (terminalCenter (actualState L q (L / 2)) (inputCenter L q)) n := by\n  have hb : carry q L ≤ 1 :=\n    carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hstate := actual_two_scalar L q ha digit hd i hi hfirst hsecond\n  have hp : PairPath (initial (carry q L))\n      (inputWindow q 0 (i + 1)) (outputWindow L q 0 (i + 1))\n      (scalarState (carry q L) digit) := by\n    have h := PairPath.ofFn (i + 1) q (actualState L q)\n      (fun j hj => actual_transition L q ha j (by omega))\n    rw [actual_initial L q ha, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.zero_add] using h\n  have hq : PairPath (scalarState (carry q L) digit)\n      (inputWindow q (i + 1) (L / 2 - (i + 1)))\n      (outputWindow L q (i + 1) (L / 2 - (i + 1)))\n      (actualState L q (L / 2)) := by\n    have h := PairPath.ofFn (L / 2 - (i + 1))\n      (fun j => q (i + 1 + j)) (fun j => actualState L q (i + 1 + j))\n      (fun j hj => actual_transition L q ha (i + 1 + j) (by omega))\n    have hend : i + 1 + (L / 2 - (i + 1)) = L / 2 := by omega\n    simp only [Nat.add_zero, hend, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.add_assoc] using h\n  exact scalar_transfer (carry q L) digit n hb hd\n    (inputWindow q 0 (i + 1))\n    (inputWindow q (i + 1) (L / 2 - (i + 1)))\n    (outputWindow L q 0 (i + 1))\n    (outputWindow L q (i + 1) (L / 2 - (i + 1)))\n    (inputCenter L q) (actualState L q (L / 2)) hp hq\n    (actual_terminal L q ha)",
+      "header_identity": {
+        "git_blob": "da0905c28640a1623e173ee9fd2448ac68fa15e5",
+        "bytes": 762,
+        "sha256": "195cd721232d7ca2aa36472ebb4f02dcffd3429ccf9bec1e079e22df38a462cc"
+      },
+      "declaration_identity": {
+        "git_blob": "d2bf88424eb7fe37b544aa7f760818a20533b8e0",
+        "bytes": 2131,
+        "sha256": "96969efc2abd1f220eb1a27124503b9b060233041bd646f79e4ab602065c932b"
+      },
+      "explicit_arguments": [
+        "L",
+        "q",
+        "ha",
+        "digit",
+        "hd",
+        "i",
+        "hi",
+        "hfirst",
+        "hsecond",
+        "n"
+      ],
+      "provider_object": {
+        "bytes": 541456,
+        "git_blob": "6287099f8396f72830649529a1f5583732fda4be",
+        "sha256": "5de06247948cb4c48341917e2389cd123a8ea270596605305406222c40389b33"
+      },
+      "provider_status": "ACTUAL_ORIGINAL_GUARD19_SOURCE_AND_TYPE_PASS",
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "original_guard19.scalar_row",
+        "root_final_adoption": "NOT_YET_SUPPLIED"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.AcceptedStockCut",
+      "source": {
+        "git_blob": "b159cdc3a73aef9feedff5ae325d37e91f0d8e04",
+        "bytes": 10792,
+        "sha256": "84579020d738dfc4ca6bc61daba1a8c22b6ccbb6daafa0c7908f5468fb6dd384"
+      },
+      "kind": "theorem",
+      "name": "cutInput_accepted",
+      "qualified_name": "P196.OriginalArithmeticGuard.AcceptedStockCut.cutInput_accepted",
+      "visibility": "public",
+      "source_start_utf16": 4993,
+      "source_end_utf16": 5612,
+      "full_header": "theorem cutInput_accepted {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut n : Nat)\n    (hcut : cut ≤ L / 2) (ha : M.accepts (foldPrefix L q))\n    (hloop : CutLoop M digit L q cut n) :\n    M.accepts (cutInput digit L q cut n)",
+      "binders": "{N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut n : Nat)\n    (hcut : cut ≤ L / 2) (ha : M.accepts (foldPrefix L q))\n    (hloop : CutLoop M digit L q cut n)",
+      "return_type": "M.accepts (cutInput digit L q cut n)",
+      "full_type": "∀ {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut n : Nat)\n    (hcut : cut ≤ L / 2) (ha : M.accepts (foldPrefix L q))\n    (hloop : CutLoop M digit L q cut n),\n  M.accepts (cutInput digit L q cut n)",
+      "full_declaration": "theorem cutInput_accepted {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut n : Nat)\n    (hcut : cut ≤ L / 2) (ha : M.accepts (foldPrefix L q))\n    (hloop : CutLoop M digit L q cut n) :\n    M.accepts (cutInput digit L q cut n) := by\n  classical\n  apply Classical.byContradiction\n  intro hn\n  have hbase := ha\n  rw [foldPrefix_window_split L q cut hcut] at hbase\n  have hdist := common_suffix_distinguishes M\n    (inputWindow q 0 cut)\n    (inputWindow q 0 cut ++ List.replicate n digit)\n    (inputWindow q cut (L / 2 - cut)) (inputCenter L q) hbase hn\n  apply hdist\n  rw [M.run_append]\n  exact Eq.symm hloop",
+      "header_identity": {
+        "git_blob": "01e1dcc2d0d05acbe00ef850b0315cc0ab23fa38",
+        "bytes": 243,
+        "sha256": "d30a83f8e0082706b84d2c8937cd8a3873b65f90688bd42388c39c2bc9d90726"
+      },
+      "declaration_identity": {
+        "git_blob": "3960f790f652feac3828ff7c38ceb09e7258ed59",
+        "bytes": 623,
+        "sha256": "aeafd1da17f866d9bd94b0036f2a50970df88dd9b6cf3da68b5e90255d18d392"
+      },
+      "explicit_arguments": [
+        "M",
+        "digit",
+        "L",
+        "q",
+        "cut",
+        "n",
+        "hcut",
+        "ha",
+        "hloop"
+      ],
+      "provider_object": {
+        "bytes": 251952,
+        "git_blob": "9fb57573a31f01397cc680ad54f995e3e9aff880",
+        "sha256": "fbbccfe721f4c62b19b61c2a80a540fe0ce2a65cb413d5fcded01ba2f1563c6f"
+      },
+      "provider_status": "ACTUAL_QUALIFIED_PROVIDER",
+      "provider_authority": {
+        "record": {
+          "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+          "bytes": 50694,
+          "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+        },
+        "locator": "prior_rows[17]",
+        "original": {
+          "document": {
+            "git_blob": "a81d5b2f994d00fe35cf47172a3b66524ea539ab",
+            "bytes": 27997,
+            "sha256": "e394cadc68876f6978b94f3e9a9eaa4a746f2b0d775b445bf4c51fd53b55f0b0"
+          },
+          "path": [
+            "accepted",
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "complete_source_closure": {
+    "git_blob": "bac218c083bdff961793abd2cc2a4414bf9bc58a",
+    "bytes": 468136,
+    "sha256": "78640e80be1af854da7b4b65d73c942e61a0046abfc61545ad28d3bef4609447"
+  },
+  "current_authority": {
+    "git_blob": "33ac570ab8d6c8c7bb777f0a039dd2a66a927a2d",
+    "bytes": 50694,
+    "sha256": "df795af2544a2b85ee51da04668ab77d4032904ba6f205a17a4839520eee03ba"
+  },
+  "counts": {
+    "own_declarations": 4,
+    "public_types": 4,
+    "ordered_audits": 3,
+    "direct_contracts": 23,
+    "whole_modules": 21,
+    "previously_qualified_providers": 19,
+    "new_scalar_original_source_and_type_pass": 1,
+    "current_source_uncompiled": 1,
+    "source_bytes": 5619,
+    "driver_bytes": 3519
+  },
+  "mathematical_scope": {
+    "schema": "P196_ORIGINAL_SCALAR_ALL_LABEL_PUMP_WORK_V1",
+    "status": "SOURCE_ONLY_UNCOMPILED_OUTSIDE_FIXED_GUARD18",
+    "sources": [
+      {
+        "module": "P196.OriginalArithmeticGuard.OriginalScalarInterior",
+        "source": {
+          "git_blob": "2ff8b437da415064f17d25325d041bed2bcd82b6",
+          "bytes": 9166,
+          "sha256": "6aa89938d302ca2941cee30c5f3d44740fc360af291fc1e36bcaa45d455f371d"
+        },
+        "driver": {
+          "git_blob": "bc2e18d69dbb35bb6ad3b2efa8cd9cb002ae79d5",
+          "bytes": 4741,
+          "sha256": "6628cc8365e68fdc575f28116d625725b888c2fdc53a34972a8df03c06091875"
+        },
+        "public_types": 11,
+        "audits": 7
+      },
+      {
+        "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+        "source": {
+          "git_blob": "8a9c55a138eed91b1f15caf2493351fd1a602fdc",
+          "bytes": 5396,
+          "sha256": "6dab197920e26cd73aa21ff9b02ef5b2f6ce505aff1823579a3e09dc20bd43cf"
+        },
+        "driver": {
+          "git_blob": "f64e60d547fb43657f3b94203f04bd011e2c338f",
+          "bytes": 3519,
+          "sha256": "057b2012cf302578ecddd92475a0905be67e4975edf279fbc9b5dc92c99747fa"
+        },
+        "public_types": 4,
+        "audits": 3
+      }
+    ],
+    "proof_argument": [
+      "For scalar c<=8, both actual carries after two adjacentc cells are0; for10<=c<=17 both are1. The actual G-delay is exactly Int.ofNat((c+bit)%10).",
+      "The state has a true original self-loop. It emits2*c or2*(c-9), with the same rule for F/G; ScalarLabel is closed under this map.",
+      "Repeat the loop inside the existing actual PairPath, retaining full original prefix/suffix/center/terminal; use the established pairPath_semantics.",
+      "Reuse ActualStockPump.actual_constant_cut_period to choose a positive internal DFA repeat; every inserted multiple is accepted by the SAME Closed DFA.",
+      "The universal theorem splits c=9,c=18,orScalarLabel. The coefficient bound comes from the SAME Admissible row; existing9/18 pumps are consumed directly."
+    ],
+    "direct_foundations": {
+      "original_nine": "db377e0c539072552762e0097999e7c4fcc61195",
+      "object": "5f26564b1e20cb169b0dc22e3640639aa4a3d3e1",
+      "eighteen": "db90e3a8515222268a1984ac78c5ea05d61989df",
+      "stock_cut_pending": "b159cdc3a73aef9feedff5ae325d37e91f0d8e04",
+      "actual_stock_pump_pending": "3d73788bbe4e1ce0c7ab50b26756018c0596c1e8"
+    },
+    "literal_helper_reuse": "The private path_append body is copied literally from the native-qualified Nine module because that helper is not public. It is not reported as a new result or an independently rediscovered path theorem.",
+    "duplication_check": {
+      "local_source": "6d83dd895d793bc4964cfaa29aff7064f38f24ca",
+      "iteration_source": "8928b6a90f915d9eaaa7687506e32ec2366b995f",
+      "scope": "Those endpoints transport a contracted constant core; they do not insert stock with the full original exterior/terminal/acceptance interface.",
+      "repository_wide_absence_claim": false
+    },
+    "remaining_obligations": [
+      "Distinct whole-source/API review and actual Lean compilation of both exact sources and full-type drivers.",
+      "StockCut and ActualStockPump must first qualify under the separate fixed Guard18.",
+      "No actual occurrence of pumped words, global maximality attainment, repeatable safe cycle, future Bad, or P196 resolution is inferred."
+    ],
+    "source_invocations": 0,
+    "provider_invocations": 0,
+    "reservation": {
+      "issue": 506,
+      "comment": 8260748387
+    }
+  },
+  "qualification": {
+    "scalar": "Original Guard19 source and full 11-type audit PASS are bound from the saved batch; final Root adoption overlay was not yet supplied when this packet was sealed.",
+    "current": "No source/compiler/type execution; the repaired source must receive its own future native invocation.",
+    "history": "The prior AllLabel rejection and Replacement uninvoked state remain literal original records."
+  }
+}
