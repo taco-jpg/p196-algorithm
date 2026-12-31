@@ -1,0 +1,148 @@
+name: Root95 exact original job log recovery
+on:
+  push:
+    branches: [research/serotine95-host-recovery-r173]
+    paths:
+      - 'research/checkpoints/actual196-host-recovery-r173/original-job-log-recovery-53013484966/RECOVER.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine95-original-job-log-53013484966
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - name: Authenticate original log 和 plan bounded parts
+        id: plan
+        env:
+          P196_RECOVERY_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          import hashlib, json, os, pathlib, re, sys, urllib.request
+          try:
+              repo = "taco-jpg/p196-algorithm"
+              branch = "research/serotine95-host-recovery-r173"
+              assert os.environ["GITHUB_REPOSITORY"] == repo
+              assert os.environ["GITHUB_REF"] == "refs/heads/" + branch
+              assert os.environ["GITHUB_EVENT_NAME"] == "push"
+              head = os.environ["GITHUB_SHA"]
+              assert re.fullmatch(r"[0-9a-f]{40}", head)
+              prefix = "research/checkpoints/actual196-host-recovery-r173/original-job-log-recovery-53013484966"
+              workflow_path = ".github/workflows/research-serotine95-original-job-log-recovery.yml"
+              base = "https://raw.githubusercontent.com/" + repo + "/" + head + "/"
+              class NoRedirect(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self, req, fp, code, msg, headers, newurl):
+                      return None
+              opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+              def fetch(path, maximum):
+                  request = urllib.request.Request(base + path, method="GET", headers={"Accept-Encoding": "identity"})
+                  with opener.open(request, timeout=120) as response:
+                      assert response.status == 200
+                      assert response.headers.get("Content-Encoding", "identity").lower() == "identity"
+                      data = response.read(maximum + 1)
+                  assert len(data) <= maximum
+                  return data
+              def pin(data):
+                  return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                          "git_blob": hashlib.sha1(("blob " + str(len(data)) + "\0").encode("ascii") + data).hexdigest()}
+              def unique(pairs):
+                  value = {}
+                  for key, item in pairs:
+                      assert key not in value
+                      value[key] = item
+                  return value
+              spec = json.loads(fetch(prefix + "/RECOVER.json", 16384), object_pairs_hook=unique)
+              assert spec["execution_kind"] == "ORIGINAL_JOB_LOG_RECOVERY_ONLY"
+              assert spec["original"] == {"repository":"taco-jpg/p196-algorithm","branch":"research/serotine95-host-recovery-r173","run_id":"53013484966","run_attempt":"1","head":"78c7cf5071850953cae4513363d79f4cfc3c5092","job_id":"164148813992","job_name":"exact-native","workflow_path":".github/workflows/research-serotine95-durable-history.yml"}
+              assert spec["limits"] == {"maximum_log_bytes": 33554432, "part_bytes": 2097152, "maximum_parts": 16, "maximum_part_output_bytes": 3145728}
+              assert spec["native_acceptance_interpreted"] is False
+              assert spec["script"]["path"] == prefix + "/recover_original_job_log.py"
+              assert spec["workflow"]["path"] == workflow_path
+              assert pin(fetch(workflow_path, 65536)) == spec["workflow"]["pin"]
+              script = fetch(spec["script"]["path"], 65536)
+              assert pin(script) == spec["script"]["pin"]
+              control = pathlib.Path(os.environ["RUNNER_TEMP"]) / "p196-original-job-log-prepare"
+              control.mkdir(mode=0o700, exist_ok=False)
+              path = control / "recover_original_job_log.py"
+              path.write_bytes(script)
+              os.execve(sys.executable, [sys.executable, "-I", str(path), "prepare"], os.environ.copy())
+          except Exception:
+              print("ORIGINAL_JOB_LOG_RECOVERY_BOOTSTRAP_FAILED", flush=True)
+              raise SystemExit(1)
+          PY
+  emit:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Emit one verified 2MiB original log part
+        env:
+          P196_RECOVERY_TOKEN: ${{ github.token }}
+          P196_RECOVERY_PLAN: ${{ needs.prepare.outputs.plan }}
+          P196_RECOVERY_PART: ${{ matrix.part }}
+        run: |
+          python3 -I - <<'PY'
+          import hashlib, json, os, pathlib, re, sys, urllib.request
+          try:
+              repo = "taco-jpg/p196-algorithm"
+              branch = "research/serotine95-host-recovery-r173"
+              assert os.environ["GITHUB_REPOSITORY"] == repo
+              assert os.environ["GITHUB_REF"] == "refs/heads/" + branch
+              assert os.environ["GITHUB_EVENT_NAME"] == "push"
+              head = os.environ["GITHUB_SHA"]
+              assert re.fullmatch(r"[0-9a-f]{40}", head)
+              prefix = "research/checkpoints/actual196-host-recovery-r173/original-job-log-recovery-53013484966"
+              workflow_path = ".github/workflows/research-serotine95-original-job-log-recovery.yml"
+              base = "https://raw.githubusercontent.com/" + repo + "/" + head + "/"
+              class NoRedirect(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self, req, fp, code, msg, headers, newurl):
+                      return None
+              opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+              def fetch(path, maximum):
+                  request = urllib.request.Request(base + path, method="GET", headers={"Accept-Encoding": "identity"})
+                  with opener.open(request, timeout=120) as response:
+                      assert response.status == 200
+                      assert response.headers.get("Content-Encoding", "identity").lower() == "identity"
+                      data = response.read(maximum + 1)
+                  assert len(data) <= maximum
+                  return data
+              def pin(data):
+                  return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                          "git_blob": hashlib.sha1(("blob " + str(len(data)) + "\0").encode("ascii") + data).hexdigest()}
+              def unique(pairs):
+                  value = {}
+                  for key, item in pairs:
+                      assert key not in value
+                      value[key] = item
+                  return value
+              spec = json.loads(fetch(prefix + "/RECOVER.json", 16384), object_pairs_hook=unique)
+              assert spec["execution_kind"] == "ORIGINAL_JOB_LOG_RECOVERY_ONLY"
+              assert spec["original"] == {"repository":"taco-jpg/p196-algorithm","branch":"research/serotine95-host-recovery-r173","run_id":"53013484966","run_attempt":"1","head":"78c7cf5071850953cae4513363d79f4cfc3c5092","job_id":"164148813992","job_name":"exact-native","workflow_path":".github/workflows/research-serotine95-durable-history.yml"}
+              assert spec["limits"] == {"maximum_log_bytes": 33554432, "part_bytes": 2097152, "maximum_parts": 16, "maximum_part_output_bytes": 3145728}
+              assert spec["native_acceptance_interpreted"] is False
+              assert spec["script"]["path"] == prefix + "/recover_original_job_log.py"
+              assert spec["workflow"]["path"] == workflow_path
+              assert pin(fetch(workflow_path, 65536)) == spec["workflow"]["pin"]
+              script = fetch(spec["script"]["path"], 65536)
+              assert pin(script) == spec["script"]["pin"]
+              control = pathlib.Path(os.environ["RUNNER_TEMP"]) / "p196-original-job-log-emit"
+              control.mkdir(mode=0o700, exist_ok=False)
+              path = control / "recover_original_job_log.py"
+              path.write_bytes(script)
+              os.execve(sys.executable, [sys.executable, "-I", str(path), "emit"], os.environ.copy())
+          except Exception:
+              print("ORIGINAL_JOB_LOG_RECOVERY_BOOTSTRAP_FAILED", flush=True)
+              raise SystemExit(1)
+          PY
