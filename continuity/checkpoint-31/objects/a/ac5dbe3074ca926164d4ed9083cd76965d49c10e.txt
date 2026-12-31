@@ -1,0 +1,33 @@
+return function(H,sourceRaw,externalRawByExactRole={},mode="check"){
+const source=JSON.parse(sourceRaw),checks=[],raw={};
+const eq=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+function need(ok,label){checks.push({label,pass:!!ok});if(!ok)throw Error(label);}
+need(source.schema==="p196.durable-artifact-native.SOURCE.v1","CURRENT_SOURCE_SCHEMA");
+need(source.status==="SOURCE_ONLY_DATA_BINDING_AUTHORITY_AND_WORKFLOW_PENDING","SOURCE_ONLY_STATUS");
+need(Array.isArray(source.records)&&source.records.length===source.record_count,"COMPLETE_RECORD_COUNT");
+const seen=new Set();
+for(const r of source.records){
+ need(typeof r.role==="string"&&!seen.has(r.role),"UNIQUE_EXACT_ROLE:"+r.role);seen.add(r.role);
+ const body=r.delivery==="inline"?r.complete_utf8:externalRawByExactRole[r.role];
+ need(typeof body==="string","WHOLE_REQUIRED_BODY:"+r.role);
+ need(eq(H.pin(body),r.identity),"WHOLE_BODY_IDENTITY:"+r.role);
+ raw[r.role]=body;
+}
+const contract=JSON.parse(raw["current/contract.json"]);
+need(Object.values(source.current_actual).every(v=>v===null),"NO_INVENTED_CURRENT_ACTUALS");
+need(source.current_operative.compilation_progress.git_blob===H.pin(raw["current/compilation_progress.py"]).git_blob,"OPERATIVE_CURRENT_PROGRESS_SOURCE");
+need(eq(source.current_operative.tests,H.pin(raw["current/test_durable_artifact_native.py"])),"OPERATIVE_CURRENT_CASES");
+need(source.current_operative.required_current_cases.total===116&&contract.required_current_cases.total===116,"ALL_CURRENT_116_CASES_PENDING");
+if(mode==="package")return{schema:"p196.durable-artifact-native.package-replay.v1",status:"PASS_PACKAGE_ONLY",conditions:checks.length,checks,python_execution:null,native_execution:null};
+if(mode==="record")return raw;
+const observed=new Function(raw["check-source.js"])()(H,raw),expected=JSON.parse(raw["proof/source-check-result.json"]);
+need(JSON.stringify(observed)===JSON.stringify(expected),"EXACT_CURRENT_AUTHOR_REPLAY");
+const rebuilt=new Function(raw["build.js"])()(H,raw);
+need(rebuilt.results.every(x=>x.whole_inverse),"CURRENT_THREE_WHOLE_INVERSES");
+return{schema:"p196.durable-artifact-native.complete-replay.v1",status:"PASS_SOURCE_ONLY",
+ source:H.pin(sourceRaw),package_conditions:checks.length,source_conditions:observed.condition_count,
+ contract_models:observed.model_count,pairs:observed.whole_pairs,spans:observed.spans,
+ source_result:H.pin(raw["proof/source-check-result.json"]),records:source.record_count,
+ package_checks:checks,source_result_complete:observed,
+ current_python:null,current_native:null,current_DATA:null,current_authority:null};
+};

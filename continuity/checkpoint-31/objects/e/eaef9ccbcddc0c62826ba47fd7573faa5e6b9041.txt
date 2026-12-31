@@ -1,0 +1,28 @@
+return function(H, records) {
+const proof=JSON.parse(records["proof/whole-control-correspondence.json"]);
+const canonical=v=>JSON.stringify(v,Object.keys(v).sort());
+const eq=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+const need=(ok,label)=>{if(!ok)throw Error(label);};
+need(proof.schema==="p196.durable-artifact-native.whole-control-correspondence.v1"&&proof.pair_count===3&&proof.span_count===10,"EXACT_THREE_PAIR_TEN_SPAN_DOMAIN");
+const outputs={},results=[];
+for(const pair of proof.pairs){
+ const original=records[pair.before_role], expected=records[pair.after_role];
+ need(typeof original==="string"&&typeof expected==="string","COMPLETE_WHOLE_CONTROL_PAIR");
+ need(eq(H.pin(original),pair.before)&&eq(H.pin(expected),pair.after),"WHOLE_PAIR_IDENTITIES");
+ let current=original;
+ for(const span of pair.spans){
+  need(Number.isInteger(span.offset_utf16)&&span.offset_utf16>=0&&span.offset_utf16<=current.length,"FINITE_SPAN_OFFSET");
+  need(current.slice(span.offset_utf16,span.offset_utf16+span.before.length)===span.before,"LITERAL_SPAN_BEFORE");
+  current=current.slice(0,span.offset_utf16)+span.after+current.slice(span.offset_utf16+span.before.length);
+ }
+ need(current===expected,"COMPLETE_CURRENT_CONTROL_REPRODUCTION");
+ outputs[pair.file]=current;
+ for(const span of [...pair.spans].reverse()){
+  need(current.slice(span.offset_utf16,span.offset_utf16+span.after.length)===span.after,"LITERAL_SPAN_AFTER");
+  current=current.slice(0,span.offset_utf16)+span.before+current.slice(span.offset_utf16+span.after.length);
+ }
+ need(current===original,"COMPLETE_WHOLE_ORIGINAL_INVERSE");
+ results.push({file:pair.file,before:pair.before,after:pair.after,spans:pair.spans.length,whole_inverse:true});
+}
+return{schema:"p196.durable-artifact-native.builder-result.v1",status:"SOURCE_REPRODUCED",outputs,results,python_executed:false,native_acceptance:false};
+};

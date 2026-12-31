@@ -1,0 +1,67 @@
+return function build(H, configurationRaw, files) {
+  const checks=[];
+  const stable=x=>Array.isArray(x)?"["+x.map(stable).join(",")+"]":x&&typeof x==="object"?"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+stable(x[k])).join(",")+"}":JSON.stringify(x);
+  const need=(v,n)=>{checks.push({check:n,pass:!!v});if(!v)throw Error(n);};
+  const get=n=>{need(typeof files[n]==="string","complete-body:"+n);return files[n];};
+  const J=n=>JSON.parse(get(n)), same=(x,y,n)=>need(stable(x)===stable(y),n);
+  const encoded=x=>JSON.stringify(x,null,2)+"\n";
+  const cfg=JSON.parse(configurationRaw);
+  need(cfg.schema==="p196.metadata-input.bundle-configuration.v1","configuration-schema");
+  const py=get("runtime/append_metadata_input.py");
+  function object(name) {
+    const marker="\n"+name+" = {",start=py.indexOf(marker);
+    need(start>=0&&py.indexOf(marker,start+1)<0,"one-constant:"+name);
+    const at=start+marker.length-1;let depth=0,quoted=false,escape=false;
+    for(let i=at;i<py.length;i++){
+      const c=py[i];
+      if(quoted){if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')quoted=false;continue;}
+      if(c==='"'){quoted=true;continue;}
+      if(c==="{")depth++;if(c==="}"&&--depth===0)return JSON.parse(py.slice(at,i+1));
+    }
+    throw Error("incomplete-object:"+name);
+  }
+  const producer=object("METADATA_PRODUCER"),limits=object("LIMITS"),transportLimits=object("METADATA_TRANSPORT_LIMITS");
+  const contract=JSON.parse(JSON.stringify(cfg.contract_template)),profile=JSON.parse(JSON.stringify(cfg.profile_template));
+  const data=J("runtime/metadata-input/Root-current95-DATA.json");
+  const selection=J("runtime/metadata-input/selection.json"), table=J("runtime/tables/metadata-input-1281.json");
+  same(H.pin(get("runtime/metadata-input/current95-SOURCE.json")),producer.source,"whole-current95-source");
+  same(H.pin(get("runtime/metadata-input/Root-current95-SOURCE.json")),producer.Root_source_adoption,"whole-current95-source-adoption");
+  same(H.pin(get("runtime/metadata-input/Root-current95-DATA.json")),producer.current_DATA,"whole-current95-DATA");
+  same(data.producer_SOURCE,producer.source,"DATA-current-source");
+  same(data.producer_SOURCE_adoption,producer.Root_source_adoption,"DATA-current-source-adoption");
+  need(data.author==="/root"&&data.status==="ACCEPTED_COMPLETE_SUCCESSFUL_LEDGER_SOURCE_EXPORT"&&data.input_kind==="metadata-owner-composition","genuine-DATA-kind");
+  same(data.metadata_composition.owned_cases,producer.required_case_counts,"genuine-current95-cases");
+  need(data.metadata_composition.owned_cases_complete===true&&data.native_acceptance===null&&data.execution_authority===null,"DATA-not-authority-or-native");
+  same(H.pin(get("runtime/metadata-input/Root-source-adoption.json")),producer.component_history.Root_source_adoption,"whole-old88-component");
+  same(selection.final_physical_target,profile.source_base,"physical-prior-target");
+  same(table.source_base,profile.source_base,"A-table-base");
+  same(table.source_target,profile.source_target,"A-table-target");
+  same(table.stages,profile.stages,"A-table-stages");
+  same(table.counts,profile.counts,"A-table-counts");
+  need(table.counts.added===1281&&table.counts.modified===0&&table.counts.deleted===0,"fixed1281-A-only");
+  same(H.pin(get("runtime/tables/metadata-input-1281.json")),profile.table,"whole-A-table");
+  const adoptionRole="runtime/"+profile.stage_proofs[0].adoption_file;
+  same(H.pin(get(adoptionRole)),profile.stage_proofs[0].adoption,"whole-physical-adoption");
+  same(profile.source_contract,H.pin(get("runtime/source-contract.json")),"literal-old-contract");
+  contract.adapter=H.pin(py);
+  contract.literal_append_contract=profile.source_contract;
+  contract.current_bounds=limits;
+  contract.producer=producer;
+  contract.transport={schema:"p196.metadata-input.gzip-Git-transport.v1",reader:H.pin(get("runtime/restore_metadata_custody.py")),reader_file:"restore_metadata_custody.py",limits:transportLimits};
+  const contractRaw=encoded(contract);
+  profile.input_producer=producer;profile.limits=limits;
+  profile.metadata_input_contract={file:"metadata-input-contract.json",identity:H.pin(contractRaw)};
+  profile.metadata_transport=contract.transport;
+  need(profile.current_successful_input===null&&profile.Root_DATA_admission===null&&profile.execution_authority===null&&profile.native_acceptance===null&&profile.canonical_gate_result===null,"inert-profile-not-Root-INPUT");
+  const profileRaw=encoded(profile);
+  const outputs={"runtime/metadata-input-contract.json":contractRaw,"runtime/profiles/metadata-input-1281.json":profileRaw}, bundle={};
+  for(const [path,role]of Object.entries(cfg.bundle_roles)){
+    need(role==="runtime/"+path&&!path.startsWith("/")&&!path.split("/").some(x=>["",".","..",".git"].includes(x)),"safe-bundle-path:"+path);
+    bundle[path]=H.pin(outputs[role]===undefined?get(role):outputs[role]);
+  }
+  need(Object.keys(bundle).length===38,"exact38-bundle-files");
+  const sum=Object.values(bundle).reduce((s,p)=>s+p.bytes,0);
+  need(sum<=32*1024*1024&&Math.max(...Object.values(bundle).map(p=>p.bytes))<=8*1024*1024,"finite-complete-bundle");
+  need(cfg.required_cases.literal_append===22&&cfg.required_cases.current_metadata_input===30&&cfg.required_cases.total===52,"exact52-pending-owned-cases");
+  return {schema:"p196.metadata-input.bundle-derivation.v1",checks,outputs,bundle_files:bundle,total_bundle_bytes:sum,required_cases:cfg.required_cases,current_Python:null,Root_INPUT:null,authority:null};
+};

@@ -1,0 +1,30 @@
+return function verifySource(H,T,sourceRaw,external){
+const S=JSON.parse(sourceRaw),checks=[],ck=(id,p)=>{checks.push({id,pass:!!p});if(!p)throw Error(id);},same=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),R={};let inline=0,outside=0,bytes=0;
+ck("source-schema",S.schema==="p196.language226-to240-single-M-source.v1");
+ck("fixed-source-base",S.source_base.commit==="cbf69a101ec825fe3e94cb321a9f0fb635390bac"&&S.source_base.tree==="e5a04f8473a726bd7f39c943e1c5bb73dfad5fd8");
+ck("fixed-source-target",S.source_target.commit==="35dae5494f2e8b73eb60b138a85401870f9afd7a"&&S.source_target.tree==="90e1928dd8d1d2f6aa87b0ba0142c0fbc071ec43");
+ck("one-physical-parent",eq(S.ordered_parents,[S.source_base.commit]));
+for(const[i,r]of S.records.entries()){
+ ck("unique-record/"+i,!Object.hasOwn(R,r.role)&&typeof r.role==="string"&&r.role.length>0);
+ ck("supported-delivery/"+i,r.delivery==="inline"||r.delivery==="external");
+ const raw=r.delivery==="inline"?r.complete_utf8:external[r.role];ck("complete-body/"+i,typeof raw==="string");ck("exact-whole-body/"+i,same(H.pin(raw),r.identity));R[r.role]=raw;bytes+=r.identity.bytes;
+ if(r.delivery==="inline")inline++;else{outside++;ck("ordinary-whole-external/"+i,r.whole_ordinary_git_blob===true&&r.repository==="taco-jpg/p196-algorithm");}
+}
+ck("complete-record-domain",S.record_count===S.records.length&&inline===S.inline_count&&outside===S.external_count&&Object.keys(external).length===outside&&Object.keys(external).every(k=>Object.hasOwn(R,k)));
+const composed=new Function(R["compose-builder"])()(H,R);
+ck("exact-composite-plan-reproduction",JSON.stringify(composed.plan,null,2)+"\n"===R["composite-plan"]);
+ck("exact-composition-proof-reproduction",JSON.stringify(composed.proof,null,2)+"\n"===R["composition-proof"]);
+const actual=new Function(R["actual-check"])()(H,T,R["actual"],R["composite-plan"],R["tree-builder"],R["frontier"],R["operation"],R["forward"],R["current-A-table"]);
+ck("exact-actual-proof-reproduction",JSON.stringify(actual,null,2)+"\n"===R["actual-result"]);
+const A=JSON.parse(R["actual"]);ck("actual-composition-inputs",same(A.inputs["compose-builder"],H.pin(R["compose-builder"]))&&same(A.inputs["composition-proof"],H.pin(R["composition-proof"])));
+const tab=new Function(R["table-builder"])()(H,R["composite-plan"],R["actual"],R["actual-check"],R["actual-result"],R["forward"],R["current-A-table"],R["prior-M-table"],R["prior-M-adoption"],R["current-A-SOURCE"],R["current-A-handoff"],Object.hasOwn(R,"current-A-adoption")?R["current-A-adoption"]:null);
+ck("exact-table-reproduction",JSON.stringify(tab.table,null,2)+"\n"===R["table"]);
+ck("exact-table-proof-reproduction",JSON.stringify(tab.proof,null,2)+"\n"===R["table-result"]);
+ck("source-table-target-join",eq(tab.table.source_base,S.source_base)&&eq(tab.table.source_target,S.source_target)&&eq(tab.table.ordered_parents,S.ordered_parents));
+ck("one-M-counts",S.physical_delta.added===0&&S.physical_delta.modified===1&&S.physical_delta.deleted===0&&tab.table.counts.base_files===81545&&tab.table.counts.target_files===81545);
+ck("all-constituent-plans-preserved",eq(S.constituent_original_plans,composed.plan.constituent_original_plans)&&eq(S.whole_intermediate_bodies,composed.plan.whole_intermediate_bodies)&&composed.plan.intermediate_owner_commits.length===0);
+ck("current-A-adoption-honest",S.current_A_Root_adoption===null?tab.table.current_A_join.Root_adoption===null:same(S.current_A_Root_adoption,tab.table.current_A_join.Root_adoption));
+ck("prior-M-adoption-genuine-pin",same(S.required_prior_metadata_adoption,H.pin(R["prior-M-adoption"])));
+ck("no-inherited-gate-credit",S.Root_target_adoption===null&&S.independent_target_review===null&&S.current_native===false&&S.current_Python===false&&S.current_Lean===false&&S.current_runtime_owner_accounting===false&&S.current_runtime_composition===false&&S.original_Actions_requests===0&&S.ref_updates===0);
+return{schema:"p196.language226-to240-single-M-source-check-result.v1",status:"PASS",source:H.pin(sourceRaw),package_conditions:checks.length,record_count:S.records.length,inline_count:inline,external_count:outside,complete_record_bytes:bytes,composition_conditions:composed.proof.conditions,actual_conditions:actual.conditions,forward_inverse_conditions:actual.whole_forward_inverse.counts.conditions,table_conditions:tab.proof.conditions,exact_output_bodies:["composite-plan","composition-proof","actual-result","table","table-result"].map(role=>({role,identity:H.pin(R[role])})),base:S.source_base,target:S.source_target,physical_delta:S.physical_delta,whole_original_plans:3,whole_intermediate_bodies:2,whole_original_and_English_bodies:28,complete_English_pairs:14,conjunction_spans:157,exact_insertion_bytes:7494,current_A_Root_adoption:S.current_A_Root_adoption,current_Root_adoption:null,current_native:false,current_Python:false,current_Lean:false,current_runtime_composition:false,checks,qualification:"Complete bounded SOURCE reproduction of this exact single-M author packet. It does not rerun the1220 A source package or confer native, runtime owner, generation, final-publication or independent-review acceptance."};
+};
