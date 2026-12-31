@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneG47FirstKNext
+#check Direct196Overflow.COneAOneG47FirstKNext.FirstKNextCases
+#print axioms Direct196Overflow.COneAOneG47FirstKNext.FirstKNextCases
+#check Direct196Overflow.COneAOneG47FirstKNext.actual_first_k_next_cases
+#print axioms Direct196Overflow.COneAOneG47FirstKNext.actual_first_k_next_cases

@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.COneAOneG47FirstKTenth
+#check Direct196Overflow.COneAOneG47FirstKTenth.actual_first_k_zero_nine_tenth_cases
+#print axioms Direct196Overflow.COneAOneG47FirstKTenth.actual_first_k_zero_nine_tenth_cases
