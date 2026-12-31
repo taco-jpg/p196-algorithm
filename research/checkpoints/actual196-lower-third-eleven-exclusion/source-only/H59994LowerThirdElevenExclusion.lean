@@ -126,7 +126,7 @@ theorem refine_supplied_physical_history
     change wordPrefix (columnSum e K) 5=(physicalProfile i).source.take 5 at firstFive
     have targetFive := firstFive.trans firstWord
     have bound := actual_nine_sixteen_three_sixteen_eleven_sixth_bound
-      (t-1) K e (by omega) old.1 targetFive
+      (t-1) K e (by omega) old.1.1 targetFive
     omega
 
 #print axioms refine_supplied_physical_history
