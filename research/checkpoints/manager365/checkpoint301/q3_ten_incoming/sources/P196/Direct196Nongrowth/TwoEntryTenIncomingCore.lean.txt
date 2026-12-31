@@ -1,0 +1,240 @@
+import P196.Direct196Nongrowth.KFourUnitFourOneTenAncestryCore
+
+/-! SOURCE_ONLY_UNCOMPILED. Two supplied true incoming maps retain both
+width modes until the exact equations exclude them. The existing one/ten
+image bound supplies the required earlier-history restriction. The new
+joint cut relation is conditional on the two already derived u4/u5 arms. -/
+namespace Direct196Nongrowth.TwoEntryTenIncomingCore
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.KFourUnitFourOneTenAncestryCore
+set_option autoImplicit false
+set_option Elab.async false
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem cell_even (n x lo bi : Nat) (h : Cell x (2 * n) 0 0 lo bi) :
+    x = n ∧ lo = 0 ∧ bi = 0 := by
+  rcases h with ⟨hx, _hl, _hh, hlo, hbi, low, back, eq⟩
+  omega
+
+private theorem cell_three (x lo bi : Nat) (h : Cell x 3 0 0 lo bi) :
+    x = 1 ∧ lo = 0 ∧ bi = 1 := by
+  rcases h with ⟨hx, _hl, _hh, hlo, hbi, low, back, eq⟩
+  omega
+
+private theorem cell_zero (x lo bi : Nat) (h : Cell x 0 0 1 lo bi) :
+    x = 10 ∧ lo = 1 ∧ bi = 0 := by
+  rcases h with ⟨hx, _hl, _hh, hlo, hbi, low, back, eq⟩
+  omega
+
+private theorem cell_nine (x lo bi : Nat) (h : Cell x 9 1 0 lo bi) :
+    (x = 4 ∧ lo = 0 ∧ bi = 0) ∨ (x = 9 ∧ lo = 1 ∧ bi = 0) := by
+  rcases h with ⟨hx, _hl, _hh, hlo, hbi, low, back, eq⟩
+  omega
+
+private theorem grow_head_three (x l b : Nat)
+    (hx : x ≤ 18) (hl : l ≤ 1) (hb : b ≤ 1)
+    (low : l = x / 10) (back : 1 = (x + b) / 10)
+    (eq : 3 + 10 * l = x + 1) :
+    x = 12 ∧ l = 1 := by omega
+
+private theorem grow_zero_after_twelve (x l b : Nat)
+    (hx : x ≤ 18) (hl : l ≤ 1) (hb : b ≤ 1)
+    (low : l = (x + 1) / 10)
+    (eq : 10 * (l + 1) = x + 13 + b) : False := by omega
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem growing_three_zero_impossible (L : Nat) (a b : Nat → Nat)
+    (ha : Admissible L a) (hL : 2 ≤ L) (hc : carry a L = 1)
+    (map : ∀ i, i < L + 1 → nextColumns a L i = b i)
+    (b0 : b 0 = 3) (b1 : b 1 = 0) : False := by
+  have cb := carry_bounded a L ha.2.2.1
+  have e0 := next_column_overflow_outer a L (by omega) hc
+  rw [map 0 (by omega), b0] at e0
+  have low1 : carry a 1 = a 0 / 10 := rfl
+  have back0 := actual_back L a 0 ha (by omega)
+  change carry a L = (a 0 + carry a (L - 1)) / 10 at back0
+  rw [hc] at back0
+  obtain ⟨a0, c1⟩ := grow_head_three (a 0) (carry a 1) (carry a (L - 1))
+    (ha.2.2.1 0 (by omega)) (cb 1 (by omega)) (cb (L - 1) (by omega))
+    low1 back0 e0
+  have e1 := actual_growing_eq L a 1 ha hc (by omega) (by omega)
+  rw [map 1 (by omega), b1] at e1
+  change 0 + 10 * (carry a 2 + carry a L) =
+    a 1 + a 0 + carry a 1 + carry a (L - 1) at e1
+  rw [hc, a0, c1] at e1
+  have low2 : carry a 2 = (a 1 + carry a 1) / 10 := rfl
+  rw [c1] at low2
+  exact grow_zero_after_twelve (a 1) (carry a 2) (carry a (L - 1))
+    (ha.2.2.1 1 (by omega)) (cb 2 (by omega)) (cb (L - 1) (by omega))
+    low2 (by omega)
+
+private theorem cell_seven_one (x lo bi : Nat) (h : Cell x 7 1 0 lo bi) :
+    x = 3 ∧ lo = 0 ∧ bi = 0 := by
+  rcases h with ⟨hx, _hl, _hh, hlo, hbi, low, back, eq⟩
+  omega
+
+private theorem cell_nine_zero (x lo bi : Nat) (h : Cell x 9 0 0 lo bi) :
+    x = 4 ∧ lo = 0 ∧ bi = 1 := by
+  rcases h with ⟨hx, _hl, _hh, hlo, hbi, low, back, eq⟩
+  omega
+
+private theorem cell_high_from_zero (x y lo bi : Nat)
+    (h : Cell x y 0 0 lo bi) (hy : 15 ≤ y) :
+    7 ≤ x ∧ x ≤ 9 ∧ lo = 0 ∧ y = 2 * x + bi := by
+  rcases h with ⟨hx, _hl, _hh, hlo, hbi, low, back, eq⟩
+  have x9 : x ≤ 9 := by omega
+  have lo0 : lo = 0 := by omega
+  exact ⟨by omega, x9, lo0, by omega⟩
+
+private theorem cell_low_from_one (x y lo bi : Nat)
+    (h : Cell x y 0 1 lo bi) (hy : y ≤ 4) :
+    10 ≤ x ∧ x ≤ 12 ∧ lo = 1 ∧ y + 20 = 2 * x + bi := by
+  rcases h with ⟨hx, _hl, _hh, hlo, hbi, low, back, eq⟩
+  have x10 : 10 ≤ x := by
+    by_contra small
+    have lo0 : lo = 0 := by omega
+    omega
+  have lo1 : lo = 1 := by omega
+  exact ⟨x10, by omega, lo1, by omega⟩
+
+theorem same_3097_incoming_correlation
+    (L M U b : Nat) (a r u : Nat → Nat)
+    (ha : Admissible L a) (hr : Admissible M r)
+    (widthA : nextWidth a L = M)
+    (mapA : ∀ i, i < M → nextColumns a L i = r i)
+    (widthR : nextWidth r M = U)
+    (mapR : ∀ i, i < U → nextColumns r M i = u i)
+    (hU : 6 ≤ U)
+    (u0 : u 0 = 3) (u1 : u 1 = 0) (u2 : u 2 = 9) (u3 : u 3 = 7)
+    (branch :
+      (b = 0 ∧ u 4 = 6 ∧ 15 ≤ u 5 ∧ u 5 ≤ 18) ∨
+      (b = 1 ∧ u 4 = 9 ∧ u 5 ≤ 4)) :
+    M = U ∧ carry r M = 0 ∧
+    carry a L = 1 ∧ L + 1 = M ∧ a 0 = 10 ∧ a 1 = 18 ∧
+    carry a 1 = 1 ∧ carry a 2 = 1 ∧ carry a (L - 1) = 1 ∧
+    r 0 = 1 ∧ r 1 = 10 ∧ r 2 = 9 ∧ r 3 = 3 ∧
+    carry r 1 = 0 ∧ carry r 2 = 1 ∧ carry r 3 = 1 ∧ carry r 4 = 0 ∧
+    carry r (M - 1) = 1 ∧ carry r (M - 2) = 0 ∧
+    carry r (M - 3) = 0 ∧ carry r (M - 4) = 0 ∧
+    carry r 5 = 0 ∧ carry r 6 = b ∧ carry r (M - 5) = b ∧
+    u 5 + 20 * b = 2 * r 5 + carry r (M - 6) ∧
+    ((b = 0 ∧ u 4 = 6 ∧ r 4 = 3 ∧ 7 ≤ r 5 ∧ r 5 ≤ 9) ∨
+     (b = 1 ∧ u 4 = 9 ∧ r 4 = 4 ∧ 10 ≤ r 5 ∧ r 5 ≤ 12)) := by
+  have modeBound : carry r M ≤ 1 := carry_bounded r M hr.2.2.1 M (by omega)
+  have room : 5 ≤ M := by
+    by_cases ng : carry r M = 0
+    · have width : U = M := by simpa only [nextWidth, ng, if_true] using widthR.symm
+      omega
+    · have growing : carry r M = 1 := by omega
+      have width : U = M + 1 := by
+        simpa only [nextWidth, growing, Nat.one_ne_zero, if_false] using widthR.symm
+      omega
+  have ng : carry r M = 0 := by
+    by_contra notNG
+    have growing : carry r M = 1 := by omega
+    have width : U = M + 1 := by
+      simpa only [nextWidth, growing, Nat.one_ne_zero, if_false] using widthR.symm
+    have maps : ∀ i, i < M + 1 → nextColumns r M i = u i := by
+      intro i hi
+      exact mapR i (by omega)
+    exact growing_three_zero_impossible M r u hr (by omega) growing maps u0 u1
+  have equalWidth : M = U := by
+    simpa only [nextWidth, ng, if_true] using widthR
+  have maps : ∀ i, i < M → nextColumns r M i = u i := by
+    intro i hi
+    exact mapR i (by omega)
+  have c0 := actual_ng_cell M r 0 hr ng (by omega)
+  rw [maps 0 (by omega), u0] at c0
+  change Cell (r 0) 3 (carry r 0) (carry r M)
+    (carry r 1) (carry r (M - 1)) at c0
+  have zero : carry r 0 = 0 := rfl
+  rw [zero, ng] at c0
+  obtain ⟨r0, l1, b1⟩ := cell_three (r 0) (carry r 1) (carry r (M - 1)) c0
+  have c1 := actual_ng_cell M r 1 hr ng (by omega)
+  rw [maps 1 (by omega), u1] at c1
+  change Cell (r 1) 0 (carry r 1) (carry r (M - 1))
+    (carry r 2) (carry r (M - 2)) at c1
+  rw [l1, b1] at c1
+  obtain ⟨r1, l2, b2⟩ := cell_zero (r 1) (carry r 2) (carry r (M - 2)) c1
+  have earlier := one_ten_image_source_lower a r L M ha widthA mapA (by omega) r0 r1
+  rcases earlier with ⟨ag, width, a0, a1, al1, al2, ab1, r2lower⟩
+  change carry a (L - 1) = 1 at ab1
+  have c2 := actual_ng_cell M r 2 hr ng (by omega)
+  rw [maps 2 (by omega), u2] at c2
+  change Cell (r 2) 9 (carry r 2) (carry r (M - 2))
+    (carry r 3) (carry r (M - 3)) at c2
+  rw [l2, b2] at c2
+  have r2ports : r 2 = 9 ∧ carry r 3 = 1 ∧ carry r (M - 3) = 0 := by
+    rcases cell_nine (r 2) (carry r 3) (carry r (M - 3)) c2 with four | nine
+    · omega
+    · exact nine
+  rcases r2ports with ⟨r2, l3, b3⟩
+  have c3 := actual_ng_cell M r 3 hr ng (by omega)
+  rw [maps 3 (by omega), u3] at c3
+  change Cell (r 3) 7 (carry r 3) (carry r (M - 3))
+    (carry r 4) (carry r (M - 4)) at c3
+  rw [l3, b3] at c3
+  obtain ⟨r3, l4, b4⟩ := cell_seven_one (r 3) (carry r 4) (carry r (M - 4)) c3
+  have c4 := actual_ng_cell M r 4 hr ng (by omega)
+  rw [maps 4 (by omega)] at c4
+  change Cell (r 4) (u 4) (carry r 4) (carry r (M - 4))
+    (carry r 5) (carry r (M - 5)) at c4
+  rw [l4, b4] at c4
+  have c5 := actual_ng_cell M r 5 hr ng (by omega)
+  rw [maps 5 (by omega)] at c5
+  change Cell (r 5) (u 5) (carry r 5) (carry r (M - 5))
+    (carry r 6) (carry r (M - 6)) at c5
+  refine ⟨equalWidth, ng, ag, width, a0, a1, al1, al2, ab1,
+    r0, r1, r2, r3, l1, l2, l3, l4, b1, b2, b3, b4, ?_⟩
+  rcases branch with ⟨b0, u4, u5lower, _u5upper⟩ | ⟨b1', u4, u5upper⟩
+  · rw [u4] at c4
+    obtain ⟨r4, l5, b5⟩ := cell_even 3 (r 4) (carry r 5) (carry r (M - 5)) c4
+    rw [l5, b5] at c5
+    obtain ⟨r5lower, r5upper, l6, balance⟩ :=
+      cell_high_from_zero (r 5) (u 5) (carry r 6) (carry r (M - 6)) c5 u5lower
+    refine ⟨l5, by omega, by omega, ?_, Or.inl ⟨b0, u4, r4, r5lower, r5upper⟩⟩
+    simpa only [b0, Nat.mul_zero, Nat.add_zero] using balance
+  · rw [u4] at c4
+    obtain ⟨r4, l5, b5⟩ := cell_nine_zero (r 4) (carry r 5) (carry r (M - 5)) c4
+    rw [l5, b5] at c5
+    obtain ⟨r5lower, r5upper, l6, balance⟩ :=
+      cell_low_from_one (r 5) (u 5) (carry r 6) (carry r (M - 6)) c5 u5upper
+    refine ⟨l5, by omega, by omega, ?_, Or.inr ⟨b1', u4, r4, r5lower, r5upper⟩⟩
+    simpa only [b1', Nat.mul_one] using balance
+
+#print axioms same_3097_incoming_correlation
+end Direct196Nongrowth.TwoEntryTenIncomingCore

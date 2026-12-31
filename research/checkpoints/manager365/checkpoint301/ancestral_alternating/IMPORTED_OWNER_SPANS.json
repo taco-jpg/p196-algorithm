@@ -1,0 +1,196 @@
+{
+  "schema": "p196.ancestral-alternating.owner-spans.v1",
+  "owners": [
+    {
+      "pin": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "status": "Existing accepted Foundation reused",
+      "records": [
+        {
+          "kind": "def",
+          "name": "Canonical",
+          "body": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=\n  0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n"
+        },
+        {
+          "kind": "def",
+          "name": "Admissible",
+          "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)"
+        },
+        {
+          "kind": "def",
+          "name": "value",
+          "body": "def value (d : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | L + 1 => value d L + d L * 10 ^ L"
+        },
+        {
+          "kind": "def",
+          "name": "carry",
+          "body": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10"
+        },
+        {
+          "kind": "def",
+          "name": "nextWidth",
+          "body": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1"
+        },
+        {
+          "kind": "def",
+          "name": "nextColumns",
+          "body": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i"
+        },
+        {
+          "kind": "def",
+          "name": "iterPairs",
+          "body": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)\n  | 0 => (L,q)\n  | k+1 =>\n    let prev := iterPairs q L k\n    (nextWidth prev.2 prev.1, nextColumns prev.2 prev.1)"
+        },
+        {
+          "kind": "theorem",
+          "name": "valid_word_realizable",
+          "body": "theorem valid_word_realizable (q : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (houter : 0 < q 0)\n    (hq : ∀ i, i < L → q i ≤ 18)\n    (hs : ∀ i, i < L → q i = q (L - 1 - i))\n    (hcenter : ∀ i, i < L → i = L - 1 - i → q i % 2 = 0) :\n    ∃ n d, 0 < n ∧ Canonical n d L ∧\n      ∀ i, i < L → columnSum d L i = q i := by\n  let d := realizingDigit q L\n  have hlead : 0 < d (L - 1) :=\n    realizingDigit_leading_positive q L hL houter hs hcenter\n  refine ⟨value d L, d, value_positive d L hL hlead,\n    ⟨hL, realizingDigit_bounded q L hq, hlead, rfl⟩, ?_⟩\n  exact realizingDigit_columns q L hs hcenter"
+        },
+        {
+          "kind": "theorem",
+          "name": "step_eq_word_value",
+          "body": "theorem step_eq_word_value (n : Nat) (d q : Nat → Nat) (L : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    Lychrel196.step n = value q L := by\n  rcases hcan with ⟨hL, hd, hlead, hn⟩\n  rw [← hn, step_value d L hd (Or.inr hlead), value_output]\n  exact value_congr (columnSum d L) q L hrep"
+        },
+        {
+          "kind": "theorem",
+          "name": "representation_next",
+          "body": "theorem representation_next (n : Nat) (d q : Nat → Nat) (L : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    ∃ e, Canonical (Lychrel196.step n) e (nextWidth q L) ∧\n      ∀ i, i < nextWidth q L → columnSum e (nextWidth q L) i = nextColumns q L i := by\n  have hcarry := carry_congr_upto (columnSum d L) q L hrep L (Nat.le_refl L)\n  rcases actual_overflow_cases d L hcan.2.1 with hc | hc\n  · have hq : carry q L = 0 := hcarry.symm.trans hc\n    have hw : nextWidth q L = L := by simp [nextWidth, hq]\n    rw [hw]\n    refine ⟨output (columnSum d L), canonical_next_no_overflow n d L hcan hc, ?_⟩\n    intro i hi\n    have hm : L - 1 - i < L := by omega\n    simp only [nextColumns, hq, ite_true, columnSum, reflected]\n    rw [output_congr_upto (columnSum d L) q L hrep i hi,\n      output_congr_upto (columnSum d L) q L hrep (L - 1 - i) hm]\n  · have hq : carry q L = 1 := hcarry.symm.trans hc\n    have hw : nextWidth q L = L + 1 := by simp [nextWidth, hq]\n    rw [hw]\n    refine ⟨extended (columnSum d L) L, canonical_next_overflow n d L hcan hc, ?_⟩\n    intro i _\n    simp only [nextColumns, hq, Nat.one_ne_zero, if_false, columnSum, reflected]\n    rw [extended_congr_upto (columnSum d L) q L hrep i,\n      extended_congr_upto (columnSum d L) q L hrep (L + 1 - 1 - i)]"
+        },
+        {
+          "kind": "theorem",
+          "name": "step_mod_of_dvd99",
+          "body": "theorem step_mod_of_dvd99 (M n : Nat) (d : Nat → Nat) (L : Nat)\n    (hM : M ∣ 99) (hc : Canonical n d L) :\n    step n % M = ((if L % 2 = 0 then 11 else 2) * n) % M := by\n  have h := congrArg (fun x => x % M) (step_mod99 n d L hc)\n  simpa only [Nat.mod_mod_of_dvd _ hM] using h"
+        },
+        {
+          "kind": "theorem",
+          "name": "orbit_mod11_eq_zero_of_six_le",
+          "body": "theorem orbit_mod11_eq_zero_of_six_le (n k : Nat) (hn : 0 < n)\n    (hk : 6 ≤ k) : orbit n k % 11 = 0 := by\n  have h := orbit_eventually_dvd11 n (k - 6) hn\n  have he : 6 + (k - 6) = k := by omega\n  rw [he] at h\n  exact Nat.mod_eq_zero_of_dvd h"
+        },
+        {
+          "kind": "theorem",
+          "name": "ten_pow_mod99",
+          "body": "theorem ten_pow_mod99 (L : Nat) :\n    10 ^ L % 99 = if L % 2 = 0 then 1 else 10 := by\n  induction L with\n  | zero => decide\n  | succ L ih =>\n    rw [Nat.pow_succ, Nat.mul_mod, ih]\n    by_cases h : L % 2 = 0\n    · have hs : (L + 1) % 2 ≠ 0 := by omega\n      simp [h, hs]\n    · have hs : (L + 1) % 2 = 0 := by omega\n      simp [h, hs]"
+        },
+        {
+          "kind": "theorem",
+          "name": "value_congr",
+          "body": "theorem value_congr (a b : Nat → Nat) (L : Nat)\n    (h : ∀ i, i < L → a i = b i) : value a L = value b L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n    simp only [value, ih (fun i hi => h i (by omega)), h L (by omega)]"
+        },
+        {
+          "kind": "theorem",
+          "name": "admissible_next",
+          "body": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L) := by\n  obtain ⟨n,d,_,hc,hr⟩ := valid_word_realizable q L ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  obtain ⟨e,he,hr'⟩ := representation_next n d q L hc hr\n  exact admissible_congr _ _ _ (canonical_admissible _ _ _ he) hr'"
+        },
+        {
+          "kind": "theorem",
+          "name": "canonical_admissible",
+          "body": "theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L) := by\n  refine ⟨hc.1, ?_, columnSum_bounded d L hc.2.1, columnSum_symmetric d L, ?_⟩\n  · have hl := hc.2.2.1\n    simp only [columnSum, reflected, Nat.sub_zero]\n    omega\n  · intro i hi heq\n    simp only [columnSum, reflected, ← heq]\n    omega"
+        }
+      ]
+    },
+    {
+      "pin": "596184f0069aad99bf88a7f31f09fc9daf2980ae",
+      "status": "Existing reviewed source; no execution credit added",
+      "records": [
+        {
+          "kind": "def",
+          "name": "WeightedCut",
+          "body": "def WeightedCut (a u v : Nat → Nat) (i : Nat) : Nat :=\n  4 * carry a i + 2 * carry u i + carry v i"
+        },
+        {
+          "kind": "def",
+          "name": "ThreeNongrowingHistory",
+          "body": "def ThreeNongrowingHistory (W : Nat) (a u v q : Nat → Nat) : Prop :=\n  Admissible W a ∧ Admissible W u ∧ Admissible W v ∧ Admissible W q ∧\n  carry a W = 0 ∧ carry u W = 0 ∧ carry v W = 0 ∧\n  (∀ i, i < W → nextColumns a W i = u i) ∧\n  (∀ i, i < W → nextColumns u W i = v i) ∧\n  (∀ i, i < W → nextColumns v W i = q i)"
+        },
+        {
+          "kind": "def",
+          "name": "AncestralIn",
+          "body": "def AncestralIn\n    (W P : Nat) (a u v q h p : Nat → Nat) (i : Nat) : Nat :=\n  4 * (WeightedCut a u v i + WeightedCut a u v (W - 1 - i) +\n    WeightedCut a u v (i - 1) + WeightedCut a u v (W - i)) +\n  4 * (carry q i + carry q (W - i)) +\n  2 * (carry h i + carry h (P - 1 - i)) +\n  carry p i + carry p (P - 1 - i)"
+        },
+        {
+          "kind": "def",
+          "name": "AncestralOut",
+          "body": "def AncestralOut\n    (W P : Nat) (a u v q h p : Nat → Nat) (i : Nat) : Nat :=\n  4 * (WeightedCut a u v (i + 1) + WeightedCut a u v (W - i) +\n    WeightedCut a u v i + WeightedCut a u v (W - i + 1)) +\n  4 * (carry q (i + 1) + carry q (W - i + 1)) +\n  2 * (carry h (i + 1) + carry h (P - i)) +\n  carry p (i + 1) + carry p (P - i)"
+        },
+        {
+          "kind": "def",
+          "name": "AncestralColumnBalance",
+          "body": "def AncestralColumnBalance\n    (W P : Nat) (a u v q h p g : Nat → Nat) (i : Nat) : Prop :=\n  UpstreamColumnBalance W a u v q i ∧\n  UpstreamColumnBalance W a u v q (i - 1) ∧\n  AllIncomingBalance W P q h p g i ∧\n  AncestralIn W P a u v q h p i ≤ 126 ∧\n  AncestralOut W P a u v q h p i ≤ 126 ∧\n  g i + 10 * AncestralOut W P a u v q h p i =\n    32 * (a i + a (i - 1)) + AncestralIn W P a u v q h p i"
+        },
+        {
+          "kind": "def",
+          "name": "AncestralReturnData",
+          "body": "def AncestralReturnData\n    (W P : Nat) (a u v q h p g : Nat → Nat) (j r : Nat) : Prop :=\n  FirstGReturn P g j r ∧ FirstReturnColumn P g r ∧\n  (∀ i, j < i → i < r →\n    ZeroCarryCorridorCell P g i ∧ AllIncomingBalance W P q h p g i) ∧\n  ((r < W ∧ AllIncomingBalance W P q h p g r) ∨\n    (r = W ∧ h r = h 0 ∧ p r = p 0 ∧ g r = g 0 ∧\n      h r + 10 * carry q 1 = q 0 + 1)) ∧\n  (FirstGReturn P g j r ∧ FirstReturnColumn P g r ∧\n    (r = W ∨\n      (r + 1 < P ∧ NextReturnCell P g r ∧\n        (15 ≤ g r → g (r + 1) = 9 →\n          g r = 18 ∧ UpperNineAt P g (r + 1) ∧\n          nextColumns g P (r + 1) = 9 ∧ EighteenNinePFamily P p r) ∧\n        ((r + 1 < W ∧ AdjacentQJoin W P q h p g r ∧\n            AllIncomingBalance W P q h p g r ∧\n            AllIncomingBalance W P q h p g (r + 1)) ∨\n          (r + 1 = W ∧ h (r + 1) = h 0 ∧ p (r + 1) = p 0 ∧\n            g (r + 1) = g 0 ∧\n            h (r + 1) + 10 * carry q 1 = q 0 + 1))))) ∧\n  ThreeNongrowingHistory W a u v q ∧\n  (∀ i, i ≤ W → WeightedCut a u v i ≤ 7) ∧\n  (∀ i, i < W → UpstreamColumnBalance W a u v q i) ∧\n  (∀ i, 0 < i → i < W → AncestralColumnBalance W P a u v q h p g i) ∧\n  (∀ i, 0 < i → i + 1 < W → AdjacentAncestralBalance W P a u v q h p g i) ∧\n  (r + 1 < W → 15 ≤ g r → g (r + 1) = 9 →\n    g r = 18 ∧\n    32 * a (r + 1) + AncestralIn W P a u v q h p (r + 1) +\n        10 * AncestralOut W P a u v q h p r + 9 =\n      32 * a (r - 1) + AncestralIn W P a u v q h p r +\n        10 * AncestralOut W P a u v q h p (r + 1))"
+        },
+        {
+          "kind": "theorem",
+          "name": "ancestral_column_balance",
+          "body": "theorem ancestral_column_balance\n    (W P : Nat) (a u v q h p g : Nat → Nat) (i : Nat)\n    (ctx : SameGrowingCoupledContext W P q h p g)\n    (history : ThreeNongrowingHistory W a u v q)\n    (hi0 : 0 < i) (hi : i < W) :\n    AncestralColumnBalance W P a u v q h p g i := by\n  have width := ctx.1\n  have current := upstream_column_balance W a u v q i history hi\n  have prior := upstream_column_balance W a u v q (i - 1) history (by omega)\n  have incoming := all_incoming_balance W P q h p g i ctx hi0 hi\n  have k0 := weighted_cut_bound W a u v q i history (by omega)\n  have k1 := weighted_cut_bound W a u v q (W - 1 - i) history (by omega)\n  have k2 := weighted_cut_bound W a u v q (i - 1) history (by omega)\n  have k3 := weighted_cut_bound W a u v q (W - i) history (by omega)\n  have k4 := weighted_cut_bound W a u v q (i + 1) history (by omega)\n  have k5 := weighted_cut_bound W a u v q (W - i + 1) history (by omega)\n  have qbits (n : Nat) (hn : n ≤ W) : carry q n ≤ 1 :=\n    carry_bounded q W ctx.2.1.2.2.1 n hn\n  have hbits (n : Nat) (hn : n ≤ P) : carry h n ≤ 1 :=\n    carry_bounded h P ctx.2.2.2.2.1.2.2.1 n hn\n  have pbits (n : Nat) (hn : n ≤ P) : carry p n ≤ 1 :=\n    carry_bounded p P ctx.2.2.2.2.2.1.2.2.1 n hn\n  have q0 := qbits i (by omega)\n  have q1 := qbits (W - i) (by omega)\n  have q2 := qbits (i + 1) (by omega)\n  have q3 := qbits (W - i + 1) (by omega)\n  have h0 := hbits i (by omega)\n  have h1 := hbits (P - 1 - i) (by omega)\n  have h2 := hbits (i + 1) (by omega)\n  have h3 := hbits (P - i) (by omega)\n  have p0 := pbits i (by omega)\n  have p1 := pbits (P - 1 - i) (by omega)\n  have p2 := pbits (i + 1) (by omega)\n  have p3 := pbits (P - i) (by omega)\n  have boundIn : AncestralIn W P a u v q h p i ≤ 126 := by\n    dsimp only [AncestralIn]\n    omega\n  have boundOut : AncestralOut W P a u v q h p i ≤ 126 := by\n    dsimp only [AncestralOut]\n    omega\n  refine ⟨current, prior, incoming, boundIn, boundOut, ?_⟩\n  have ieq := incoming.2.2\n  have ceq := current\n  have peq := prior\n  dsimp only [UpstreamColumnBalance] at ceq peq\n  have index0 : i - 1 + 1 = i := by omega\n  have index1 : W - (i - 1) = W - i + 1 := by omega\n  have index2 : W - 1 - (i - 1) = W - i := by omega\n  simp only [index0, index1, index2] at peq\n  dsimp only [AncestralIn, AncestralOut]\n  omega"
+        }
+      ]
+    },
+    {
+      "pin": "6232bb5c451c9513ee7814c431432b8c8668d16a",
+      "status": "Existing SAME-witness source retained",
+      "records": [
+        {
+          "kind": "def",
+          "name": "SameAncestralWords",
+          "body": "def SameAncestralWords\n    (tau W : Nat) (w v u rho a : Nat → Nat) (L : Nat) : Prop :=\n  6 ≤ W ∧ 5 ≤ L ∧ 100 ≤ tau - 4 ∧ L + 1 = W ∧\n  Canonical (orbit 196 tau) w W ∧\n  Canonical (orbit 196 (tau - 1)) v W ∧\n  step (orbit 196 (tau - 1)) = orbit 196 tau ∧\n  SameIncomingDigits v w W W ∧\n  SixZeroEighteenPorts (columnSum v W) W W ∧\n  Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix (columnSum v W) 3) ∧\n  TwelveOneSeventeenDigits w W ∧\n  Canonical (orbit 196 (tau - 2)) u W ∧\n  step (orbit 196 (tau - 2)) = orbit 196 (tau - 1) ∧\n  SameIncomingDigits u v W W ∧\n  ThreeZeroNinePorts (columnSum u W) W W ∧\n  Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix (columnSum u W) 3) ∧\n  SixZeroEighteenDigits v W ∧\n  columnSum v W 3 = 10 ∧ carry (columnSum v W) 4 = 1 ∧\n  carry (columnSum v W) (W - 4) = 0 ∧\n  columnSum v W 4 = 8 ∧ carry (columnSum v W) 5 = 0 ∧\n  carry (columnSum v W) (W - 5) = 0 ∧\n  columnSum u W 3 = 5 ∧ carry (columnSum u W) 4 = 0 ∧\n  carry (columnSum u W) (W - 4) = 0 ∧\n  columnSum u W 4 = 4 ∧ carry (columnSum u W) 5 = 0 ∧\n  carry (columnSum u W) (W - 5) = 0 ∧\n  Canonical (orbit 196 (tau - 3)) rho W ∧\n  step (orbit 196 (tau - 3)) = orbit 196 (tau - 2) ∧\n  SameIncomingDigits rho u W W ∧\n  Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix (columnSum rho W) 3) ∧\n  Canonical (orbit 196 (tau - 4)) a L ∧\n  step (orbit 196 (tau - 4)) = orbit 196 (tau - 3) ∧\n  SameIncomingDigits a rho L W ∧\n  Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix (columnSum a L) 3) ∧\n  carry (columnSum rho W) W = 0 ∧ carry (columnSum a L) L = 1 ∧\n  Forced11922Ports W (columnSum rho W) ∧\n  Growing1018Ports L (columnSum a L)"
+        },
+        {
+          "kind": "def",
+          "name": "ActualAncestralReturns",
+          "body": "def ActualAncestralReturns (t P : Nat) (d p g : Nat → Nat) : Prop :=\n  ActualThirdBranchHistory t P d p g ∧\n  ∃ w W, Canonical (orbit 196 (t - 5)) w W ∧\n    step (orbit 196 (t - 5)) = orbit 196 (t - 4) ∧\n    SameIncomingDigits w d W P ∧\n    Surviving349 (columnSum w W) W P ∧\n    Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix (columnSum w W) 3) ∧\n    Output349Digits d P ∧\n    SameGrowingCoupledContext W P (columnSum w W) (columnSum d P) p g ∧\n    (columnSum w W 3 = 1 →\n      columnSum w W 4 = 17 ∧\n      carry (columnSum w W) 4 = 0 ∧\n      carry (columnSum w W) 5 = 1 ∧\n      carry (columnSum w W) (W - 3) = 0 ∧\n      carry (columnSum w W) (W - 4) = 1 ∧\n      GrowingCoupledNineAt W P (columnSum w W) (columnSum d P) p g 3 ∧\n      GrowingCoupledNineAt W P (columnSum w W) (columnSum d P) p g 4 ∧\n      columnSum d P 3 = 9 ∧ columnSum d P 4 = 9 ∧\n      p 3 = 9 ∧ p 4 = 9 ∧ g 3 = 9 ∧ g 4 = 9) ∧\n    (columnSum w W 3 = 1 →\n      Actual12117117Ancestry (t - 5) W w ∧\n      ∃ v u rho a L,\n        SameAncestralWords (t - 5) W w v u rho a L ∧\n        ThreeNongrowingHistory W\n          (columnSum rho W) (columnSum u W) (columnSum v W) (columnSum w W) ∧\n        AncestralCutStart W (columnSum rho W) (columnSum u W) (columnSum v W) ∧\n        AncestralIn W P (columnSum rho W) (columnSum u W) (columnSum v W)\n          (columnSum w W) (columnSum d P) p 4 = 31 ∧\n        AncestralOut W P (columnSum rho W) (columnSum u W) (columnSum v W)\n          (columnSum w W) (columnSum d P) p 4 = 15 ∧\n        ∃ k r, 1 ≤ k ∧ 5 ≤ 3 + k ∧ 3 + k ≤ (P - 1) / 2 ∧\n          GrowingCoupledLowExit W P (columnSum w W) (columnSum d P) p g (3 + k) ∧\n          (∀ i, i < k →\n            GrowingCoupledNineAt W P (columnSum w W) (columnSum d P) p g (3 + i)) ∧\n          AncestralReturnData W P\n            (columnSum rho W) (columnSum u W) (columnSum v W)\n            (columnSum w W) (columnSum d P) p g (3 + k) r)"
+        }
+      ]
+    },
+    {
+      "pin": "983beb610cb2cf73967c15a1d8b698d3b0b2e9ed",
+      "status": "Existing full physical context",
+      "records": [
+        {
+          "kind": "def",
+          "name": "SameGrowingCoupledContext",
+          "body": "def SameGrowingCoupledContext\n    (W P : Nat) (q h p g : Nat → Nat) : Prop :=\n  P = W + 1 ∧ Admissible W q ∧ carry q W = 1 ∧\n  (∀ i, i < P → nextColumns q W i = h i) ∧\n  SameCoupledContext P h p g"
+        }
+      ]
+    },
+    {
+      "pin": "f8d7afec3db857d0bc5847d0442dc0990dee7288",
+      "status": "Existing full guard and two nongrowing maps",
+      "records": [
+        {
+          "kind": "def",
+          "name": "SameCoupledContext",
+          "body": "def SameCoupledContext (P : Nat) (h p g : Nat → Nat) : Prop :=\n  Admissible P h ∧ Admissible P p ∧ Admissible P g ∧\n  carry h P = 0 ∧ carry p P = 0 ∧ carry g P = 1 ∧\n  (∀ i, i < P → nextColumns h P i = p i) ∧\n  (∀ i, i < P → nextColumns p P i = g i) ∧\n  Direct196History100.SourceGuard g P"
+        }
+      ]
+    },
+    {
+      "pin": "2120ab3ff89eed3f924de1e4ed9ab5a4cc34a021",
+      "status": "Existing least-return record",
+      "records": [
+        {
+          "kind": "def",
+          "name": "FirstGReturn",
+          "body": "def FirstGReturn (P : Nat) (g : Nat → Nat) (j r : Nat) : Prop :=\n  j < r ∧ r < P ∧ carry g r = 0 ∧ carry g (r + 1) = 1 ∧\n  10 ≤ g r ∧ ∀ i, j ≤ i → i < r → carry g (i + 1) = 0"
+        }
+      ]
+    }
+  ],
+  "spans": 28,
+  "age_and_seed_sources": {
+    "age": {
+      "bytes": 3365,
+      "sha256": "feebd2a8a83c5ced1b1a81c72fb8dceb29f98a034dfb7369f40aa0ee6a38f71a",
+      "git_blob": "9ea94f34fc02a519cfbbae17a538250517c8bf56"
+    },
+    "seed": {
+      "bytes": 4010,
+      "sha256": "c44c47afa7779799940be24ff7fda319ed7ea2c3ecad49c405c5db1c4eb33da9",
+      "git_blob": "212c0ecdef2f5599f4e8da0da927400ba5672d6e"
+    },
+    "qualification_complete": "433a291ad05ffdbc6f7a965666036146252d7307",
+    "qualification_receipt": "dcb6cd9d01a3955ea3f4f5e9cb9b8cfd31e88f4d"
+  }
+}

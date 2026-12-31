@@ -1,29 +1,19 @@
-# P196 manager checkpoint300
+# P196 management checkpoint301
 
-P196 remains OPEN. Local admissions are14; canonical integration remains separate.
+P196 remains OPEN. Substantive source, full audit drafts, original native evidence, acquisition recipes, ownership, 和 unresolved obligations are preserved here.
 
-## Closed native scope
+## Existing prerequisite admitted
 
-All five original growing-return targets have strict Lean4.19 compilation, official SAME-object replay, 和 complete audits across the original run 和 its continuations. The last two admissions are recorded in verification/LOCAL_ADMISSION.json. Root checked276 exact joins 和37 axiom queries. The conservative original600-second cumulative debit is233.25939441999992; no new allowance or continuation is created here.
+`KFourUnitFourOneTenAncestryCore` is locally admitted from original run52759191126/job163295285662: strict Lean4.19 compilation, official same-object replay, full2/39 imported audit. Root matched the live GitHub job output to the original controller record, decoded the original object, verified its exact identity, 和 reviewed56 evidence/contract checks. Admission `fc5484e71e67c1d312b1d86298bae31444ee5f1a`. No proof gate was rerun. The14 owned frontier admissions remain separate; canonical integration is pending.
 
-The width13 theorem is a complete physical counterexample to a generic local exclusion. It gives no actual196 ancestry. The post-return theorem retains all its conditional branches.
+## Mathematical frontier
 
-## Preserved original evidence
+The q3=10 incoming packet retains SAME history, both q4=8/17 arms, 和 original caller inputs. The oldest-seed phase packet retains the actual digit-tail boundary. Both are SOURCE_ONLY_UNCOMPILED. Agent392 is formalizing q4=17⇒r5≤11,u5≤3. Agent295 is proving a uniform24-period physical family with oldest width264*k+261, residue0, all9 maps, whole SourceGuard, 和 first exit5/return6. Neither current assignment has an admitted result.
 
-original_continuation3 contains all96 original artifact members. original_api contains all3 recovery API records. Recovery52903254090 took70.35258225599999 DATA seconds 和 ran no proof. RECOVERY_INDEX.json binds the exact archive, CRCs, hashes, paths, 和 whole-read receipts. The original native 和 recovery job logs are preserved in logs.
+## Next verification
 
-## Active mathematical obligations
-
-392 owns the SAME-nine-input q3=10 attachment 和 its earlier-u-predecessor obstruction. Both exact arms remain open. Full source, imported/public audits, argument, inverse, checks, 和 history are in q3_ten.
-
-295 owns the oldest actual residue/return-cut relation. The later g checksum is already forced by the physical context 和 supplies no seed information. The current complete telescope, scope correction, audits, argument, 和 inverse are in ancestral_alternating. These files remain SOURCE_ONLY_UNCOMPILED.
-
-390 owns original7 preparation. The NEW a208 audit passed independent source/API review (40 comparisons 和9 topics); Lean execution remains pending. The selected265-node graph has250 existing provider routes,14 source-only object gaps, 和 a separate NextGuard original-custody gap. PostReturn is admitted reuse-only. The new current full3/13 audit is explicit NEW source, with original-audit custody UNKNOWN. No new original7 native task is activated.
+Original7 has15 selected source modules:14 first entries plus1 labelled NEW NextGuard verification. Its250 existing providers/500 files have exact routes:200 acquisitions,95,334,430 payload bytes,16 containers,343 selected members,185,594,888 final bytes. A bounded DATA materializer including3 TAR.GZ containers is assigned. Manifest key ordering was corrected by f75279356f8bb0ef641bf6c6f8db4bc591593a96; Root replayed both directions to exact bytes. No new native scope is active.
 
 ## Continuation
 
-Read CURRENT.json 和 FRONTIER_DEPENDENCIES.json, then original7_manifest/MANIFEST.json. Apply the independently reviewed new a208 audit selection; select any necessary NextGuard verification as NEW; bind a separate exact source/object/runtime task before execution. Reuse all admitted providers without compilation or replay.
-
-Root494 retains fixed7 canonical integration. The requested current-context key-mode decision remains pending. Serotine manager registration returned AGENT_LIMIT409; no session was acquired. The host remains unavailable withHTTP502; no new host probe was made.
-
-A checkpoint is preservation, not termination.
+The original five-target600-second scope is CLOSED at233.25939441999992 seconds. Serotine manager registration remains blocked by AGENT_LIMIT409; no session exists. The local executor remains unavailable from the recorded502 failure; no new host probe occurred. GitHub coordination remains active. Assignments 和 exact dependencies are in CURRENT.json 和 FRONTIER_DEPENDENCIES.json. Work continues after this checkpoint.

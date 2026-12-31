@@ -1,0 +1,49 @@
+import P196.Direct196Nongrowth.TwoEntryAncestralAlternatingCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The later checksum is physical, not seed-specific. The q and h widths
+have opposite parity; an even-width reverse-add step forces modulo11
+zero before the later return. This does not constrain the oldest
+canonical digit allocation before information loss.
+-/
+namespace Direct196Nongrowth.TwoEntryAncestralChecksumScope
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryAncestralAlternatingCore
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem even_width_word_mod11_zero
+    (L : Nat) (q : Nat → Nat)
+    (admissible : Admissible L q) (even : L % 2 = 0) :
+    value q L % 11 = 0 := by
+  obtain ⟨n, d, _positive, canonical, columns⟩ :=
+    valid_word_realizable q L admissible.1 admissible.2.1
+      admissible.2.2.1 admissible.2.2.2.1 admissible.2.2.2.2
+  have represented := step_eq_word_value n d q L canonical columns
+  have modular := AstraModular.step_mod_of_dvd99 11 n d L (by decide) canonical
+  rw [represented, if_pos even] at modular
+  rw [modular]
+  simp [Nat.mul_mod]
+
+theorem growing_context_later_checksum
+    (W P : Nat) (q h p g : Nat → Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g) :
+    SameGrowingCoupledContext W P q h p g ∧ value g P % 11 = 0 ∧
+    (∀ k, value (iterPairs g P k).2 (iterPairs g P k).1 % 11 = 0) := by
+  have haq : Admissible W q := ctx.2.1
+  have hag : Admissible P g := ctx.2.2.2.2.2.2.1
+  have zero : value g P % 11 = 0 := by
+    by_cases even : P % 2 = 0
+    · exact even_width_word_mod11_zero P g hag even
+    · have priorEven : W % 2 = 0 := by have := ctx.1; omega
+      have qzero := even_width_word_mod11_zero W q haq priorEven
+      exact (same_coupled_mod11_zero W P q h p g ctx qzero).2.2.2.1
+  refine ⟨ctx, zero, ?_⟩
+  intro k
+  exact (iterPairs_all_mod11_zero P k g hag zero).2
+
+#print axioms even_width_word_mod11_zero
+#print axioms growing_context_later_checksum
+end Direct196Nongrowth.TwoEntryAncestralChecksumScope
