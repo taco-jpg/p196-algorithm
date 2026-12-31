@@ -1,0 +1,1 @@
+Fetch all exact identities in INPUTS.json. Verify whole UTF-8 bytes before using them. Evaluate review_q1.js with Function('I','M',checker)(inputBodies,manifest). Serialize the result with JSON.stringify(result,null,2)+'\n'; require equality with REPORT.json. This executes source-text checks only, not Lean. No provider/host/native action is authorized by this packet.

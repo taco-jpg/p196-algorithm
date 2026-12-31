@@ -1,0 +1,222 @@
+import P196.Direct196Nongrowth.TwoEntryTenOneTwoStepReturn
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Transport the actual V=5+10N phase toward the SAME supplied low exit.
+Every step retains the full physical local relation; actual U/V cuts
+parameterize the walk. A Q10 return is conditional. Distance induction
+ends at the original low cut or an earlier non-Q10 departure.
+No constant exit bound, new return premise, or actual196 occurrence is asserted.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryTenOneVariableTransport
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenSeventeenAncestorPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenSixShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenFifteenLongPhase
+open Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+open Direct196Nongrowth.TwoEntryTenOnePhaseDeparture
+open Direct196Nongrowth.TwoEntryTenOneZeroOrdinaryContinuation
+open Direct196Nongrowth.TwoEntryTenOneTwoStepReturn
+
+def OneTenCanonicalWalk
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j count : Nat) : Prop :=
+  ∀ t, t < count →
+    OneTenTwoStepData W P q h p g u v (i + 2 * t) j
+      (carry u (i + 2 * t)) (carry u (W - (i + 2 * t)))
+      (carry v (W - (i + 2 * t))) ∧
+    (t + 1 < count →
+      OneTenReturnAt W P q h p g u v (i + 2 * (t + 1))
+        (carry u (i + 2 * t)) (carry u (W - (i + 2 * t)))
+        (carry v (W - (i + 2 * t))))
+
+def OneTenExitData
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  GrowingCoupledLowExit W P q h p g j ∧
+  (∀ s, i ≤ s → s < j → GrowingCoupledNineAt W P q h p g s) ∧
+  ∃ count, 0 < count ∧ i + 2 * count ≤ j ∧
+    q (i + 2 * count) ≠ 10 ∧
+    OneTenCanonicalWalk W P q h p g u v i j count ∧
+    OneTenTwoStepData W P q h p g u v (i + 2 * (count - 1)) j
+      (carry u (i + 2 * (count - 1)))
+      (carry u (W - (i + 2 * (count - 1))))
+      (carry v (W - (i + 2 * (count - 1)))) ∧
+    ((i + 2 * count = j ∧
+        GrowingCoupledLowExit W P q h p g (i + 2 * count)) ∨
+      (i + 2 * count < j ∧
+        GrowingCoupledNineAt W P q h p g (i + 2 * count) ∧
+        (q (i + 2 * count) = 1 ∨ q (i + 2 * count) = 6 ∨
+          q (i + 2 * count) = 9 ∨ q (i + 2 * count) = 15 ∨
+          q (i + 2 * count) = 18)))
+
+private theorem phase_actual
+    (W P : Nat) (q h p g u v : Nat → Nat) (i a m n : Nat)
+    (state : OneTenPhaseAt W P q h p g u v i a m n) :
+    OneTenPhaseAt W P q h p g u v i
+      (carry u i) (carry u (W - i)) (carry v (W - i)) := by
+  have kept := state
+  rcases state with
+    ⟨_ab, _mb, _nb, _flat, _growing, actualA, _vZero, actualM, actualN, _rest⟩
+  simpa only [actualA, actualM, actualN] using kept
+
+private theorem step_actual
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j a m n : Nat)
+    (data : OneTenTwoStepData W P q h p g u v i j a m n) :
+    OneTenTwoStepData W P q h p g u v i j
+      (carry u i) (carry u (W - i)) (carry v (W - i)) := by
+  have state := data.1
+  rcases state with
+    ⟨_ab, _mb, _nb, _flat, _growing, actualA, _vZero, actualM, actualN, _rest⟩
+  simpa only [actualA, actualM, actualN] using data
+
+private theorem return_actual
+    (W P : Nat) (q h p g u v : Nat → Nat) (i a m n : Nat)
+    (returned : OneTenReturnAt W P q h p g u v i a m n) :
+    OneTenPhaseAt W P q h p g u v i
+      (carry u i) (carry u (W - i)) (carry v (W - i)) := by
+  rcases returned with ⟨_eight, state⟩ | ⟨_seventeen, state⟩
+  · exact phase_actual W P q h p g u v i (1 - a) ((m + n) % 2) n state
+  · exact phase_actual W P q h p g u v i (1 - a) m (1 - n) state
+
+private theorem exit_by_distance
+    (W P : Nat) (q h p g u v : Nat → Nat) (j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (room : j < W) (fuel : Nat) :
+    ∀ i a m n, i + fuel = j →
+      OneTenTwoStepData W P q h p g u v i j a m n →
+      OneTenExitData W P q h p g u v i j := by
+  induction fuel using Nat.strong_induction_on with
+  | h fuel ih =>
+    intro i a m n distance step
+    have actual := step_actual W P q h p g u v i j a m n step
+    have actualConditional := actual.2.2.2.2.2.2.1
+    rcases step with
+      ⟨_state, exited, before, gap, _room, _middle, conditional, branches⟩
+    by_cases ten : q (i + 2) = 10
+    · have returned := conditional ten
+      have nextState := return_actual W P q h p g u v
+        (i + 2) a m n returned.2
+      have nextBefore :
+          ∀ s, i + 2 ≤ s → s < j → GrowingCoupledNineAt W P q h p g s := by
+        intro s afterNext beforeJ
+        exact before s (by omega) beforeJ
+      have nextStep := one_ten_two_step W P q h p g u v (i + 2) j
+        (carry u (i + 2)) (carry u (W - (i + 2)))
+        (carry v (W - (i + 2)))
+        ctx hu hv cu cv uv vq returned.1 room nextState exited nextBefore
+      have tail := ih (j - (i + 2)) (by omega) (i + 2)
+        (carry u (i + 2)) (carry u (W - (i + 2)))
+        (carry v (W - (i + 2))) (by omega) nextStep
+      rcases tail with
+        ⟨_tailExit, _tailBefore, count, positive, bounded,
+          notTen, walk, lastStep, outcome⟩
+      have endIndex : i + 2 + 2 * count = i + 2 * (count + 1) := by omega
+      have lastIndex :
+          i + 2 + 2 * (count - 1) = i + 2 * ((count + 1) - 1) := by omega
+      refine ⟨exited, before, count + 1, by omega, by omega, ?_, ?_, ?_, ?_⟩
+      · simpa only [endIndex] using notTen
+      · intro t ht
+        by_cases zero : t = 0
+        · subst t
+          refine ⟨?_, ?_⟩
+          · simpa only [Nat.mul_zero, Nat.add_zero] using actual
+          · intro _nextBefore
+            simpa only [Nat.mul_zero, Nat.add_zero, Nat.zero_add, Nat.mul_one]
+              using (actualConditional ten).2
+        · have shifted := walk (t - 1) (by omega)
+          have here : i + 2 + 2 * (t - 1) = i + 2 * t := by omega
+          have there :
+              i + 2 + 2 * ((t - 1) + 1) = i + 2 * (t + 1) := by omega
+          refine ⟨?_, ?_⟩
+          · simpa only [here] using shifted.1
+          · intro nextBefore
+            have linked := shifted.2 (by omega)
+            simpa only [here, there] using linked
+      · simpa only [lastIndex] using lastStep
+      · simpa only [endIndex] using outcome
+    · have endpoint :
+          (i + 2 = j ∧ GrowingCoupledLowExit W P q h p g (i + 2)) ∨
+          (i + 2 < j ∧ GrowingCoupledNineAt W P q h p g (i + 2) ∧
+            (q (i + 2) = 1 ∨ q (i + 2) = 6 ∨ q (i + 2) = 9 ∨
+              q (i + 2) = 15 ∨ q (i + 2) = 18)) := by
+        rcases branches with low | ⟨strict, growing, alternatives⟩
+        · exact Or.inl low
+        · refine Or.inr ⟨strict, growing, ?_⟩
+          rcases alternatives with back | other
+          · exact False.elim (ten back.1)
+          · exact other
+      refine ⟨exited, before, 1, by omega, by omega, ?_, ?_, ?_, ?_⟩
+      · simpa only [Nat.mul_one] using ten
+      · intro t ht
+        have zero : t = 0 := by omega
+        subst t
+        refine ⟨?_, ?_⟩
+        · simpa only [Nat.mul_zero, Nat.add_zero] using actual
+        · intro impossible
+          omega
+      · simpa only [Nat.sub_self, Nat.mul_zero, Nat.add_zero] using actual
+      · simpa only [Nat.mul_one] using endpoint
+
+theorem one_ten_to_existing_exit
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j a m n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (later : i < j) (room : j < W)
+    (state : OneTenPhaseAt W P q h p g u v i a m n)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ s, i ≤ s → s < j → GrowingCoupledNineAt W P q h p g s) :
+    OneTenTwoStepData W P q h p g u v i j a m n ∧
+      OneTenExitData W P q h p g u v i j := by
+  have kept := one_ten_two_step W P q h p g u v i j a m n
+    ctx hu hv cu cv uv vq later room state exited before
+  exact ⟨kept, exit_by_distance W P q h p g u v j
+    ctx hu hv cu cv uv vq room (j - i) i a m n (by omega) kept⟩
+
+theorem one_departure_to_existing_exit
+    (W P : Nat) (q h p g u v : Nat → Nat) (d j m n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ s, d ≤ s → s < j → GrowingCoupledNineAt W P q h p g s)
+    (data : OneZeroOrdinaryNextData W P q h p g u v d j m n) :
+    (OneZeroOrdinaryNextData W P q h p g u v d j m n ∧
+      (q (d + 2) = 10 →
+        OneTenTwoStepData W P q h p g u v (d + 2) j 0
+          (carry u (W - (d + 2))) (carry v (W - (d + 2))))) ∧
+      (q (d + 2) = 10 → OneTenExitData W P q h p g u v (d + 2) j) := by
+  have kept := one_departure_local_return W P q h p g u v d j m n
+    ctx hu hv cu cv uv vq exited before data
+  refine ⟨kept, ?_⟩
+  intro ten
+  have step := kept.2 ten
+  have gap : d + 2 + 2 ≤ j := step.2.2.2.1
+  have room : j < W := step.2.2.2.2.1
+  exact exit_by_distance W P q h p g u v j ctx hu hv cu cv uv vq
+    room (j - (d + 2)) (d + 2) 0
+    (carry u (W - (d + 2))) (carry v (W - (d + 2))) (by omega) step
+
+#print axioms OneTenCanonicalWalk
+#print axioms OneTenExitData
+#print axioms one_ten_to_existing_exit
+#print axioms one_departure_to_existing_exit
+end Direct196Nongrowth.TwoEntryTenOneVariableTransport

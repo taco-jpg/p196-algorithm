@@ -1,15 +1,23 @@
-# P196 manager365 — checkpoint333
+# Manager365 checkpoint334
 
-P196 remains OPEN. Research continues.
+P196 remains **OPEN**. All new mathematical work is **SOURCE_ONLY_UNCOMPILED**. Native admissions remain19 plus1 separate recovered external prerequisite; new0.
 
-H6 和 H4 independent source/API peers are sealed:2200+33parent joins/38topics 和2517/46. H4 retains SAME low exits at offsets1/2/4, directFlatNineAt at2, distinctP1/0 continuation at4, 和 the genuine extra-cell exclusion of the missedH2/P4/Q9 case. All actual U/V 和 Q/H/P cells remain. No native admission follows.
+## Preserved results
 
-Joint source829d retains the SAME H6-selected count, adds full H4 transport on that arm, 和 keeps low/H6 alternatives literal. Its original17 endpoint preserves the entire Q15 parent, originalQ7=15/A7=9, Q6/Q15 phase counts 和 m/n. The complete1266-check author packet is saved;390 independently reviews it.
+- Joint H4/H6 original17 integration829d: independent2670 comparisons/40topics; source unchanged.
+- Q1 actual-zero-inlet continuation9ac9: Root independent1191/41, author2288 reproduced. Apply the additive owner-label correction24cf7bc6: author-selected EightEntrySystem is32e190; d693 is only the comparison source. All declaration bytes match; no source/audit/checker change.
+- V5/15 local two-step return4a2a: independent2666/42, author2370 reproduced. Actual U inlet toggles; Q8/Q17 reflected transitions remain correlated.
+- P1/0 transportdec017: independent2612/40, author1714 reproduced. Same exit, full walk/lastStep, exact H14/P9 departure retained.
+- H14 local0a33: author1625/32 sealed; independent peer active. Both H11/P4 和 H14/P9 continuation modes remain.
+- Root V5 variable-distance sourceca1e7d/public8810/full46500:4/68/2 和324/2817/181, actual-cut canonical full walk, exact25/22 parent inputs. Author seal 和 independent peer remain active.
+- High-nine source518ed: forces both-reversed H9/P9/Q1or10 strictly before the same exit. Author seal pending; no old flat-state identification.
 
-Q1 continuation9ac9 preserves both zero-ordinary inverse cells, including the exact9 exception. Q10 forcesV5/15 和 prevents oldV4/14 phase substitution. The terminal originalj 和 six strict Q alternatives remain. Complete author2288/32 packet is saved; Root independently reviews it.295 owns its exact onward two-step recurrence.
+## Ownership 和 runtime
 
-P1/0 sourcedec017 和 its11/154/7 public,343/3051/193 full audits are saved with the initiald290 one-step source. It carries an actual count to SAMEj low or exactH14/P9/Q6or15 departure; author seal/peer/native remain pending.392 owns this packet and its precise remaining obstruction. No constant bound or actual-history exclusion is claimed.
+Root seals variable-distance author data;390 independently reviews it;295 independently reviews H14 local;392 seals the high-nine reduction 和 identifies its remaining actual-port transition. H11 remains assigned, unchanged. Original196 occurrence/global safety remains open.
 
-Manifest84 logical records:81 physical delta files,3 prior references. Sources remain.lean.txt outside verified code. The20-record public coordination delta reconstructs full records from its whole base. Private Serotine roster remains unavailable; last stable manager join stillAGENT_LIMIT409. Existing fixed7/E3/capacity ownership requests have no identified bounded-read disposition.
+Original7 SAME-task526/600seconds,74remaining; frozen250-provider contract remains. Native4 is unauthorized/inactive. Local executor remains HTTP502. Stable Serotine manager join at17:55:01UTC returned AGENT_LIMIT409; no session/private roster.
 
-Owned admissions19 plus1 separate external prerequisite,new0. Original7 SAME-task526/600seconds,74remaining;Native4 unauthorized/inactive. No main/workflow/verified-source/new-branch/force-ref change. CURRENT 和 FRONTIER preserve original196 goals, exact ownership and limitations.
+The shared runtime reset erased stores after CP333 commit creation. Exact remote recovery preceded its single expected-parent force=false publication. Original packets, observer failures 和 unknown interrupted publication labels are preserved.
+
+This checkpoint has117 leaves/119 changed paths:122 logical records,113 physical delta paths,9 prior references,0 aliases. CURRENT.json, FRONTIER.json 和 MANIFEST.json carry the exact pins, statuses, ownership 和 unresolved dependencies. Source suffixes .lean.txt keep incomplete files outside the verified tree. Checkpointing does not terminate research.
