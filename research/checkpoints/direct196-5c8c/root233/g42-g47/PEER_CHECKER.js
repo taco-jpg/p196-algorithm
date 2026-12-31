@@ -1,0 +1,38 @@
+function(input,H){
+ const checks=[]; const check=(name,ok)=>checks.push({name,pass:!!ok});
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const k of ["source","full","imported","plan","reference_source","reference_plan"])check("whole-pin-"+k,same(H.pin(input[k].body),input[k].pin));
+ const src=input.source.body,full=input.full.body,imp=input.imported.body,p=JSON.parse(input.plan.body),ref=JSON.parse(input.reference_plan.body),t=p.targets[0];
+ check("selected-source",input.source.pin.git_blob==="e8c50b0b492e8eb9828aad391840e3f7094bd819");
+ for(const [kind,key] of [["source","source"],["audit","full"],["imported_audit","imported"]])check("target-"+kind,same(t[kind],input[key].pin));
+ check("two-literal-public-headers",t.contracts.length===2&&t.contracts.every(c=>src.includes("theorem "+c.name.split(".").pop()+"\n    "+c.header+" := by")&&full.includes("example "+c.header+" :=\n  "+c.name+" "+c.arguments)));
+ check("exact-contracts",t.contracts.every((c,i)=>c.header===`(t n : Nat) (d : Nat → Nat)\n    (can : Canonical (orbit 196 t) d n)\n    (head : wordPrefix (columnSum d n) 7=[${i?"10,15,1,16,16,16,11":"10,15,1,16,7,16,2"}]) :\n    9≤columnSum d n 7`&&c.arguments==="t n d can head"));
+ check("source-only-status",p.status==="SOURCE_ONLY_UNCOMPILED"&&t.status==="SOURCE_ONLY_UNCOMPILED"&&t.object===null);
+ check("qualified-count",Object.keys(p.providers).length===85&&p.provider_count===85);
+ check("zero-pending",Object.keys(p.pending_providers).length===0&&p.pending_provider_count===0);
+ check("literal-qualified-records",same(p.providers,ref.providers));
+ check("graph-counts",Object.keys(p.graph).length===86&&Object.values(p.graph).reduce((n,v)=>n+v.filter(m=>m.startsWith("P196.")).length,0)===149&&p.node_count===86&&p.project_import_edges===149);
+ const seen=new Set();function visit(m){if(seen.has(m))return;seen.add(m);(p.graph[m]||[]).filter(x=>x.startsWith("P196.")).forEach(visit);}visit(t.module);check("graph-reachability",seen.size===86&&[...seen].every(m=>m in p.providers||m===t.module));
+ check("ordered-native-events",same(p.ordered_native_events,[2,0,4,2]));
+ check("no-execution",p.native_actions===0&&p.provider_replays===0&&p.object_acquisitions===0);
+ check("original-complete-inverse",src.includes("fastPrefixPredecessors [10,15,1,16,7,16,2] =\n      [[5,7,10,17,13,7,11]]")&&src.includes("fastPrefixPredecessors [10,15,1,16,16,16,11] =\n      [[5,7,10,17,17,17,15]]"));
+ check("original-filter-retained",src.includes("(fastPrefixPredecessors w).filter fun v =>")&&src.includes("Agent124.CodeCert.lookupC Agent124.FwdW3.fset"));
+ check("finite-certificates-kernel",(src.match(/decide \+kernel/g)||[]).length===2);
+ const helper=s=>s.slice(s.indexOf("private theorem previous_filtered"),s.indexOf("  exact invariant.2",s.indexOf("private theorem previous_filtered"))+"  exact invariant.2".length);
+ check("previous-filter-helper-literal",helper(src).replaceAll("reuseG42G47Original","reuseG46Original")===helper(input.reference_source.body));
+ check("derived-width-clock",src.includes("have room := room_of_head")&&src.includes("have clock : 19≤t := by omega")&&src.includes("DecimalWidthGrowth.numeric196_width_bounds t"));
+ check("same-two-actual-predecessors",src.includes("previous_filtered t n d")&&src.includes("previous_filtered (t-1) A a")&&src.includes("mapA 7")&&src.includes("mapB 7"));
+ check("same-width-modes",src.includes("have exactA : A=n")&&src.includes("have exactB : B+1=A")&&src.includes("outer_small_no_overflow")&&src.includes("outer_large_overflow"));
+ check("exact-grandparent-ports",src.includes("w.getD 6 0=8 ∨ w.getD 6 0=17")&&src.includes("w.getD 6 0=6 ∨ w.getD 6 0=15"));
+ check("own-width-growing-emission",src.includes("reuseG42G47Lift[growing_emission]\n    (columnSum b B) B 7")&&src.includes("carry (columnSum b B) (B-7)"));
+ check("derived-parent-lower",src.includes("have lowerA : 5≤columnSum a A 7 := by")&&src.includes("rcases tailB with six | eight | fifteen | seventeen"));
+ check("own-parent-cuts",src.includes("carry (columnSum a A) 7=1 ∧\n      carry (columnSum a A) (A-7)=0"));
+ check("reflected-recurrence-essential",src.includes("(folded_carry_transition (columnSum a A) A 7")&&src.includes("rw [cuts.2,show A-1-7=A-8 by omega] at reverse7"));
+ check("exact-flat-emission",src.includes("folded_emission_no_overflow (columnSum a A) A 7")&&src.includes("lowerA bit8A reverse7.symm emitted7"));
+ check("private-nat-lemma-no-extra-assumptions",src.includes("(h b g : Nat) (lower : 5≤h) (bit : b≤1)\n    (reverse : (h+b)/10=0)\n    (emitted : g=(h+1)%10+(h+b)%10) : 9≤g"));
+ check("two-distinct-public-instantiations",src.includes("exact actual_eighth_lower false t n d can head")&&src.includes("exact actual_eighth_lower true t n d can head"));
+ check("literal-event-counts",(src.match(/^#print axioms /gm)||[]).length===2&&(full.match(/^#print axioms /gm)||[]).length===2&&(imp.match(/^#check /gm)||[]).length===2&&(imp.match(/^#print axioms /gm)||[]).length===2);
+ check("no-proof-escapes",!/\b(sorry|admit|native_decide|unsafe|axiom)\b/.test(src)&&!/^set_option\s+(debug.skipKernelTC|trace.Elab)/m.test(src));
+ check("no-new-caller-width-or-future",t.contracts.every(c=>!/\b(room|clock|cut|nine|future|width|carry|Admissible)\b/.test(c.header)));
+ return {schema:"P196_G42_G47_ROOT_DISTINCT_PEER_RESULT_V1",status:checks.every(x=>x.pass)?"PASS_SOURCE_API_REVIEW_ONLY":"FAIL_SOURCE_API_REVIEW",checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,native_calls:0};
+}
