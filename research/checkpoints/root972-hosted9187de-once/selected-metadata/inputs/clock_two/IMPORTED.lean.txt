@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.ActualPrefixFromTwo
+#check Direct196Overflow.ActualPrefixFromTwo.second_prefix_member
+#check Direct196Overflow.ActualPrefixFromTwo.actual_prefix_mem_from_two
+#print axioms Direct196Overflow.ActualPrefixFromTwo.second_prefix_member
+#print axioms Direct196Overflow.ActualPrefixFromTwo.actual_prefix_mem_from_two

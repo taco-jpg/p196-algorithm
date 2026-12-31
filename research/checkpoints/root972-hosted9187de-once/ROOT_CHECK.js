@@ -1,0 +1,54 @@
+return (function(I,H){
+const out=[],ok=(name,p)=>out.push({name,pass:!!p}),J=k=>JSON.parse(I[k]);
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+const C=J("config"),OC=J("old_config"),F=J("guard"),OF=J("old_guard"),P=J("hosted_plan"),OP=J("old_hosted_plan"),M=J("map"),OM=J("old_map");
+function blocks(s){const a=[...s.matchAll(/^(?:def|class) ([A-Za-z0-9_]+).*$/gm)];return Object.fromEntries(a.map((m,i)=>[m[1],s.slice(m.index,a[i+1]?.index??s.length)]));}
+const A=blocks(I.adapter),B=blocks(I.old_adapter);
+ok("same22 complete operations",eq(Object.keys(A),Object.keys(B))&&Object.keys(A).length===22);
+for(const n of Object.keys(B).filter(n=>n!=="authority"))ok("literal complete operation "+n,A[n]===B[n]);
+const a=A.authority.indexOf('    failed_clock=C["preceding156b1b"]'),b=A.authority.indexOf("    if ENTRY_READY_PIN is not None:",a);
+ok("new joins only before old return",a>0&&b>a);
+let inv=A.authority.slice(0,a)+A.authority.slice(b);
+inv=inv.replace('                                      "156b1b1eca8879964c9964a6e921490b6cd66a2a",\n                                      "24c2d96d2f94ab7010a120ce8f84b99c00ba695d",\n                                      "9187de358d85e89f094769be886f58a236f07169"] and','                                      "156b1b1eca8879964c9964a6e921490b6cd66a2a"] and').replace('need(len(F["post_basis_entries"])==5 and','need(len(F["post_basis_entries"])==3 and').replace('         F["post_basis_entries"][2]["source"]==PRECEDING6F47_SOURCE and\n         F["post_basis_entries"][3]["source"]==PRECEDING156_SOURCE and\n         F["post_basis_entries"][4]["source"]==PRECEDING24C_SOURCE,\n         "Missing exact original646, failed6e41, repaired6f47, failed156b1b and accepted24c2 consumptions")','         F["post_basis_entries"][2]["source"]==PRECEDING6F47_SOURCE,\n         "Missing exact original646, failed6e41 and repaired6f47 consumption extensions")');
+ok("whole authority strict inverse",inv===B.authority);
+let header=I.adapter.slice(0,I.adapter.indexOf("class LocalError")).replace(/^SELECTED = .+$/m,I.old_adapter.match(/^SELECTED = .+$/m)[0]);
+for(const n of ["PRECEDING156_SOURCE","PRECEDING156_MODULE","FAILED156_CONSUMPTION_PIN","FAILED156_COMPLETION_PIN","PRECEDING24C_SOURCE","PRECEDING24C_MODULE","PRECEDING24C_CONSUMPTION_PIN","PRECEDING24C_COMPLETION_PIN"])header=header.replace(new RegExp("^"+n+" = .+\\n","m"),"");
+ok("whole header strict inverse",header===I.old_adapter.slice(0,I.old_adapter.indexOf("class LocalError")));
+for(const[x,e,d,accepted,stages]of [["failed","failed156_entry","failed156_completion",false,1],["lift","accepted24_entry","accepted24_completion",true,4]]){
+const E=J(e),D=J(d);
+ok(x+" source/module joins",E.source===D.source&&E.module===D.module&&eq(D.source_consumption,H.pin(I[e])));
+ok(x+" actual observed accounting",D.accepted===accepted&&D.actual_stages===stages&&D.started_stages===stages&&D.provider_executions===0);
+ok(x+" cannot reenter",E.automatic_reentry_allowed===false&&F.consumed_source_ids.includes(E.source));
+ok(x+" strict acceptance code",A.authority.includes(x+'_done["accepted"] is '+(accepted?"True":"False")));
+ok(x+" strict entry code",A.authority.includes(x+'_entry["source"]=='+x+'_done["source"]'));
+}
+for(const[n,k]of Object.entries({FAILED156_CONSUMPTION_PIN:"failed156_entry",FAILED156_COMPLETION_PIN:"failed156_completion",PRECEDING24C_CONSUMPTION_PIN:"accepted24_entry",PRECEDING24C_COMPLETION_PIN:"accepted24_completion"}))ok("original literal "+n,eq(JSON.parse(I.adapter.match(new RegExp("^"+n+" = (.+)$","m"))[1]),H.pin(I[k])));
+ok("sole repaired selector",eq(Object.keys(JSON.parse(I.adapter.match(/^SELECTED = (.+)$/m)[1])),["9187de"]));
+ok("source one-line inverse",I.source.replace("  show (lookupC Agent124.FwdW3.fset (wordCode [6,13,13])).isSome = true\n","")===I.old_source);
+ok("26 original provider graph literal",eq(J("source_plan").providers,J("old_source_plan").providers)&&eq(J("source_plan").graph,J("old_source_plan").graph));
+ok("Root distinct source peer26",J("math_peer").failed===0&&J("math_peer").checks===26&&eq(J("math_peer").source,H.pin(I.source)));
+ok("no source proofholes",!/\b(?:sorry|admit|native_decide)\b|^\s*axiom\b/m.test(I.source));
+ok("bounded860 exact new union",eq(F.consumed_source_ids,[...new Set(OF.consumed_source_ids.concat([J("failed156_entry").source,J("accepted24_entry").source]))].sort())&&F.consumed_count===860);
+ok("44 reservations preserved",eq(F.reserved_source_ids,OF.reserved_source_ids)&&F.reserved_source_ids.length===44);
+ok("new source absent old consumption",!F.consumed_source_ids.includes(H.pin(I.source).git_blob)&&!F.reserved_source_ids.includes(H.pin(I.source).git_blob));
+for(const k of ["provider_basis","provider_finalizer","limits","runner_budget_seconds","finalization_reserve_seconds","toolchain","checker_root","original_runner","basis_ready","consumption_root","automatic_target_iteration","preceding_run","preceding_run_evidence","preceding6e41","preceding6f47"])ok("config unchanged "+k,eq(C[k],OC[k]));
+ok("config controls exact",eq(C.adapter_pin,H.pin(I.adapter))&&eq(C.fresh_authority.pin,H.pin(I.guard)));
+ok("audits unchanged",eq(C.inputs.audit,OC.inputs.audit)&&eq(C.inputs.imported_axiom,OC.inputs.imported_axiom));
+ok("88 unique mapped rows",M.files.length===88&&new Set(M.files.map(r=>r.path)).size===88&&eq(P.fresh.files,M.files));
+const paths={"controls/local_clock_two.py":"adapter","CONFIG.local.json":"config",[C.fresh_authority.path]:"guard",[C.inputs.source.path]:"source",[C.inputs.plan.path]:"source_plan",[C.inputs.target.path]:"target",[C.inputs.source_peer.path]:"source_peer"};
+for(const[p,k]of Object.entries(paths))ok("mapped exact "+k,eq(M.files.find(r=>r.path===p).pin,H.pin(I[k])));
+for(const r of OM.files.filter(r=>!Object.keys(paths).includes(r.path)))ok("unchanged metadata "+r.path,eq(r,M.files.find(s=>s.path===r.path)));
+const extra=M.files.filter(r=>!OM.files.some(s=>s.path===r.path));
+ok("exact4 receipt additions",extra.length===4&&eq(extra.map(r=>r.pin.git_blob).sort(),["failed156_entry","failed156_completion","accepted24_entry","accepted24_completion"].map(k=>H.pin(I[k]).git_blob).sort()));
+const label=s=>s.replaceAll("156b1b1eca8879964c9964a6e921490b6cd66a2a","9187de358d85e89f094769be886f58a236f07169").replaceAll("82b5cc13c318849832e5cafa2d52804b9381a965","d10be6b501b9db0cca6b39ad00774753a3fc41cb").replaceAll("156b1b","9187de").replaceAll("156B1B","9187DE").replaceAll("len(rows)==84","len(rows)==88");
+ok("whole controller exact donor plus data",I.controller===label(I.old_controller).replace(/^PLAN_PIN=.+$/m,"PLAN_PIN="+JSON.stringify(H.pin(I.hosted_plan))));
+ok("whole workflow exact donor plus data",I.workflow===label(I.old_workflow).replace(/CONTROLLER_PIN=\{[^\n]+\}/,"CONTROLLER_PIN="+JSON.stringify(H.pin(I.controller))));
+ok("whole eight tests exact donor plus data",I.tests===label(I.old_tests).replaceAll("exact84","exact88").replaceAll(",84)",",88)"));
+for(const k of ["original_artifact","original","original_scope","original_envelope","hydration_limits","original_transport_exports","original_envelope_exports"])ok("unchanged hosted "+k,eq(P[k],OP[k]));
+for(const[k,r]of Object.entries({adapter:"adapter",config:"config",guard:"guard",input_map:"map",source_peer:"source_peer"}))ok("hosted exact "+k,eq(P.fresh[k],H.pin(I[r])));
+ok("26/55 and2/0/4/2",P.fresh.effective_provider_count===26&&P.fresh.fresh_context_files===55&&eq(P.execution.query_events,[2,0,4,2]));
+ok("unchanged execution limits",eq(Object.fromEntries(Object.entries(P.execution).filter(([k])=>k!=="targets")),Object.fromEntries(Object.entries(OP.execution).filter(([k])=>k!=="targets"))));
+ok("qualified historical donor peer",eq(P.fresh.independent_adapter_peer,OP.fresh.independent_adapter_peer)&&P.fresh.adapter_peer_scope.includes("fresh Root final control PASS"));
+ok("new control status",P.independent_control_review.required_report_status==="PASS_HOSTED9187DE_CLOCK_TWO_ENVELOPE_REVIEW");
+return{schema:"P196_ROOT972_9187_DISTINCT_FINAL_CONTROL_CHECK_V1",checks:out.length,failed:out.filter(x=>!x.pass).length,comparisons:out,native_calls:0,Python_calls:0,qualification:"Distinct whole-byte inverse/control review; source entry pending."};
+})(I,H);
