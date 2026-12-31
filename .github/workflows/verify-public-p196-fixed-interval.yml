@@ -1,0 +1,150 @@
+name: Public P196 fixed-interval manifest tests
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/public-p196-fixed-interval/**'
+      - '.github/workflows/verify-public-p196-fixed-interval.yml'
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  fixed_interval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - name: Check out exact fixed-interval test controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/public-p196-fixed-interval/
+      - name: Check out the complete fixed physical repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 22806421f1474e067935e9778e50e74ed38d01d6
+          path: public-source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run all66 historical cases with complete preservation accounting
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          interval_controls="$GITHUB_WORKSPACE/controls/.github/public-p196-fixed-interval"
+          interval_source="$GITHUB_WORKSPACE/controls/.github/public-p196-fixed-interval/config.json"
+          printf '%s  %s\n' 'bdad6c6ea6cdff1473da80983f0eae498dc536f668688460701a3a2c5edc6e43' "$interval_source" | sha256sum --check --strict
+          printf '%s  %s\n' '3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b' "$interval_controls/public_maintenance.py" | sha256sum --check --strict
+          printf '%s  %s\n' 'e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517' "$interval_controls/process_runtime.py" | sha256sum --check --strict
+          printf '%s  %s\n' '4c182024ea4d3e52b7b162bcfa40b12ec4dedf6f845ec10020f0e3b0258f3c13' "$interval_controls/public_manifest_inspect.py" | sha256sum --check --strict
+          test ! -e "$interval_controls/interval_config.json"
+          cp -- "$interval_source" "$interval_controls/interval_config.json"
+          cmp -- "$interval_source" "$interval_controls/interval_config.json"
+          python3 -I -B -c 'import ast,pathlib,sys; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in sys.argv[1:]]' "$interval_controls/public_maintenance.py" "$interval_controls/process_runtime.py" "$interval_controls/reconstruct_fixed_interval_fixtures.py" "$interval_controls/verify_fixed_interval_cases.py"
+          python3 -I -B "$interval_controls/public_maintenance.py" --config "$interval_controls/interval_config.json" --repo "$GITHUB_WORKSPACE/public-source" --out "$RUNNER_TEMP/p196-public-fixed-interval-evidence"
+      - name: Show complete actual fixed-interval case receipt
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          python3 -I -B "$GITHUB_WORKSPACE/controls/.github/public-p196-fixed-interval/verify_fixed_interval_cases.py" --result "$RUNNER_TEMP/p196-public-fixed-interval-evidence/fixed-interval-cases.json" --test-source "$GITHUB_WORKSPACE/public-source/tools/tests/test_audit_fixed_interval_manifests.py"
+      - name: Print bounded authenticated historical-case failure streams
+        if: failure()
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          diagnostic_runtime="$GITHUB_WORKSPACE/controls/.github/public-p196-fixed-interval/process_runtime.py"
+          printf '%s  %s\n' 'e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517' "$diagnostic_runtime" | sha256sum --check --strict
+          timeout --signal=TERM --kill-after=5s 90s python3 -I -B - "$diagnostic_runtime" <<'PY'
+          import importlib.util
+          import os
+          from pathlib import Path
+          import sys
+          
+          runtime_path = Path(sys.argv[1])
+          spec = importlib.util.spec_from_file_location("p196_diagnostic_runtime", runtime_path)
+          R = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(R)
+          R.match(R.read_path(str(runtime_path), 32768), {"bytes":23330,"sha256":"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517","git_blob":"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"}, "DIAGNOSTIC_RUNTIME")
+          root = R.canonical_dir(os.environ["RUNNER_TEMP"] + "/p196-public-fixed-interval-evidence", True)
+          MAX_RECORD = 4194304
+          MAX_STREAM = 67108864
+          MAX_PRINT = 4194304
+          printed = 0
+          
+          def emit(value):
+              global printed
+              raw = R.encoded(value)
+              R.need(printed + len(raw) <= MAX_PRINT, "DIAGNOSTIC_PRINT_CAP")
+              sys.stdout.buffer.write(raw)
+              sys.stdout.buffer.flush()
+              printed += len(raw)
+          
+          result_raw = R.read_beneath(root, "result.json", MAX_RECORD, True)
+          result = R.parsed(result_raw)
+          R.need(result.get("schema") == "p196.public.repository-maintenance.v1", "DIAGNOSTIC_SCHEMA")
+          R.need(result.get("configuration") == {"bytes":29198,"sha256":"bdad6c6ea6cdff1473da80983f0eae498dc536f668688460701a3a2c5edc6e43","git_blob":"2bdcbf2f157c884d93b95a1ac9e5ab8edbbecee3"}, "DIAGNOSTIC_CONFIG")
+          R.need(result.get("runtime") == {"bytes":23330,"sha256":"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517","git_blob":"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"}, "DIAGNOSTIC_RUNTIME_RECEIPT")
+          R.need(result.get("driver") == {"bytes":13286,"sha256":"3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b","git_blob":"23c99d53bdc4fbd90c038a2b0ab6bfd387933e91"}, "DIAGNOSTIC_DRIVER")
+          R.need(result.get("target") == {"commit":"22806421f1474e067935e9778e50e74ed38d01d6","tree":"255346dc08c531088719458f0a23d37006c8db57"}, "DIAGNOSTIC_TARGET")
+          commands = result.get("commands")
+          R.need(isinstance(commands, list) and len(commands) <= 128, "DIAGNOSTIC_COMMAND_CAP")
+          expected_commands = {"005-reconstruct-fixed-interval-fixtures":["python3","-I","-B","<public-controls>/reconstruct_fixed_interval_fixtures.py","--index","<public-controls>/fixture-delivery.json","--output","<external-evidence>/fixed-interval-fixture.json"],"006-fixed-interval-owned-cases":["python3","-I","-B","tools/tests/test_audit_fixed_interval_manifests.py","--fixtures","<external-evidence>/fixed-interval-fixture.json","--evidence","<external-evidence>/fixed-interval-cases.json"],"007-verify-fixed-interval-case-receipt":["python3","-I","-B","<public-controls>/verify_fixed_interval_cases.py","--result","<external-evidence>/fixed-interval-cases.json","--test-source","tools/tests/test_audit_fixed_interval_manifests.py"]}
+          selected = [row for row in commands if row.get("label") in expected_commands]
+          R.need(len(selected) <= 3 and len({row["label"] for row in selected}) == len(selected), "DIAGNOSTIC_PHASE_UNIQUE")
+          emit({"diagnostic": "public-fixed-interval-failure", "result": R.pin(result_raw),
+                "status": result.get("status"), "checked_tree": result.get("checked_tree"),
+                "failed_phases": [{"label": row.get("label"), "status": row.get("status"),
+                                   "exit_code": row.get("exit_code"), "failure": row.get("failure")}
+                                  for row in commands if row.get("status") != "PASS"],
+                "selected_command_present": bool(selected), "original_status_unchanged": True,
+                "complete_streams_retained_in_artifact": True})
+          for phase in selected:
+              label = phase["label"]
+              expected = [part.replace("<public-controls>", str(runtime_path.parent)).replace("<external-evidence>", str(root)) for part in expected_commands[label]]
+              R.need(phase.get("argv", [])[1:] == expected[1:], "DIAGNOSTIC_TEST_COMMAND")
+              receipt_raw = R.read_beneath(root, "phases/" + label + ".result.json", MAX_RECORD, True)
+              receipt = R.parsed(receipt_raw)
+              comparable = dict(phase)
+              R.need(comparable.pop("scope", None) == "ordinary-public-repository-maintenance", "DIAGNOSTIC_SCOPE")
+              R.need(receipt == comparable, "DIAGNOSTIC_PHASE_RECEIPT")
+              emit({"phase": label, "receipt": R.pin(receipt_raw), "status": phase.get("status"),
+                    "exit_code": phase.get("exit_code"), "stream_complete": phase.get("stream_complete"),
+                    "cleanup": phase.get("cleanup")})
+              R.need(set(phase.get("streams", {})) == {"stdout", "stderr"}, "DIAGNOSTIC_STREAM_DOMAIN")
+              captured = sum(R.valid_pin(row["identity"])["bytes"] for row in phase["streams"].values())
+              R.need(captured == phase.get("captured_bytes") and captured <= MAX_STREAM, "DIAGNOSTIC_COMBINED_CAP")
+              R.need(phase.get("limits", {}).get("stream_bytes_combined") == MAX_STREAM, "DIAGNOSTIC_CAPTURE_LIMIT")
+              for name in ("stderr", "stdout"):
+                  relative = "phases/" + label + "." + name
+                  descriptor = phase["streams"][name]
+                  R.need(descriptor.get("path") == str(root / relative), "DIAGNOSTIC_STREAM_PATH")
+                  raw = R.read_beneath(root, relative, MAX_STREAM, True)
+                  R.match(raw, descriptor["identity"], "DIAGNOSTIC_STREAM_IDENTITY")
+                  ranges = [(0, len(raw))] if len(raw) <= 262144 else [(0, 65536), (len(raw) - 196608, len(raw))]
+                  emit({"phase": label, "stream": name, "identity": descriptor["identity"],
+                        "ranges": ranges, "omitted_bytes": len(raw) - sum(end - start for start, end in ranges),
+                        "display_codec": "UTF-8 with backslash replacement; JSON escapes controls",
+                        "complete_captured_stream_authenticated": True})
+                  for start, end in ranges:
+                      for offset in range(start, end, 8192):
+                          chunk = raw[offset:min(offset + 8192, end)]
+                          emit({"phase": label, "stream": name, "offset": offset, "bytes": len(chunk),
+                                "chunk_sha256": R.pin(chunk)["sha256"],
+                                "text": chunk.decode("utf-8", errors="backslashreplace")})
+          PY
+      - name: Preserve complete historical-case results on success or failure
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-public-fixed-interval-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-public-fixed-interval-evidence
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
