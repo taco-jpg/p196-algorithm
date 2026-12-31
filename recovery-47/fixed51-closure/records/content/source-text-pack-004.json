@@ -1,0 +1,1664 @@
+{
+  "schema": "p196.fixed51.whole-original-source-pack.v1",
+  "scanner": {
+    "bytes": 1410,
+    "sha256": "12b02fd1c3720334624b01d5bce88497f9be853bc47fe679e2e6e05df7cf2a66",
+    "git_blob": "f88932e26b164a1d81d71b71c4748a61c2e6f0c4"
+  },
+  "records": [
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "f44e9c0775c0634a118b950d0176562481dadafc",
+          "bytes": 7196
+        },
+        "indexes": [
+          1412,
+          2373
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_38/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_38/ORIGINAL_PROOF_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 7196,
+        "sha256": "e82f677e391557487f65b3887facd59b97faa1cb105c688c9d53d4f141f9c78a",
+        "git_blob": "f44e9c0775c0634a118b950d0176562481dadafc"
+      },
+      "complete_utf8": "import P196.OriginalForwardImage.Recognizer\n\n/-!\nExact regular preimages under the unchanged original folded-word update.\nThe existing finite transducer states, complete list-path semantics and\ndeterminization are reused. The input word is Ready by path semantics.\nThis source does not infer backwards safety or acceptance by the old DFA.\n-/\nnamespace P196.OriginalForwardImage.Preimage\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef preimageStep {N : Nat} (A : DFA N) :\n    ImageState N → Nat → ImageState N → Prop\n  | .live a s, q, .live a' t =>\n      Transition s.decode q t.decode ∧\n        a' = A.step a (emit s.decode q t.decode.high)\n  | _, _, _ => False\n\ndef preimageFinal {N : Nat} (A : DFA N) :\n    ImageState N → Option Nat → Prop\n  | .live a s, c =>\n      Terminal s.decode c ∧\n        A.final (A.run a (terminalExtra s.decode c).toList)\n          (terminalCenter s.decode c) = true\n  | .done, _ => False\n\ndef preimageNFA {N : Nat} (A : DFA N) : NFA (ImageState N) where\n  states := imageStates N\n  complete := imageStates_complete N\n  start := imageStart A\n  step := preimageStep A\n  final := preimageFinal A\n\ndef preimageMeaning {N : Nat} (A : DFA N) :\n    ImageState N → List Nat → Option Nat → Prop\n  | .live a s, xs, c =>\n      ∃ ys t, PairPath s.decode xs ys t ∧ Terminal t c ∧\n        A.final (A.run a (ys ++ (terminalExtra t c).toList))\n          (terminalCenter t c) = true\n  | .done, _, _ => False\n\ntheorem preimage_path_sound {N : Nat} (A : DFA N)\n    {s t : ImageState N} {xs : List Nat}\n    (hp : NFA.Path (preimageNFA A) s xs t)\n    (c : Option Nat) (hf : preimageFinal A t c) :\n    preimageMeaning A s xs c := by\n  induction hp generalizing c with\n  | nil s =>\n    cases s with\n    | live a b =>\n      refine ⟨[], b.decode, PairPath.nil _, hf.1, ?_⟩\n      simpa only [List.nil_append] using hf.2\n    | done => exact False.elim hf\n  | @cons s t u q xs hedge hpath ih =>\n    have ht := ih c hf\n    cases s with\n    | done => exact False.elim hedge\n    | live a b =>\n      cases t with\n      | done => exact False.elim hedge\n      | live a' b' =>\n        obtain ⟨he, ha⟩ := hedge\n        obtain ⟨ys, v, hp, hv, hfinal⟩ := ht\n        refine ⟨emit b.decode q b'.decode.high :: ys, v,\n          PairPath.cons he hp, hv, ?_⟩\n        change A.final\n          (A.run (A.step a (emit b.decode q b'.decode.high))\n            (ys ++ (terminalExtra v c).toList))\n          (terminalCenter v c) = true\n        rw [← ha]\n        exact hfinal\n\ntheorem preimage_pairPath_complete {N : Nat} (A : DFA N)\n    {s t : State} {xs ys : List Nat} (hp : PairPath s xs ys t)\n    (a : Fin N) (b : SmallState) (hb : b.decode = s) :\n    ∃ d : SmallState,\n      NFA.Path (preimageNFA A) (ImageState.live a b) xs\n        (ImageState.live (A.run a ys) d) ∧ d.decode = t := by\n  induction hp generalizing a b with\n  | nil s =>\n    exact ⟨b, NFA.Path.nil _, hb⟩\n  | @cons s t u q xs ys he hp ih =>\n    have hs : BoundedState s := by simpa only [hb] using b.bounded\n    obtain ⟨b', hb'⟩ := bounded_lift t (bounded_transition hs he)\n    obtain ⟨d, hd, hdecode⟩ :=\n      ih (A.step a (emit s q t.high)) b' hb'\n    refine ⟨d, NFA.Path.cons ?_ hd, hdecode⟩\n    change Transition b.decode q b'.decode ∧\n      A.step a (emit s q t.high) =\n        A.step a (emit b.decode q b'.decode.high)\n    constructor\n    · simpa only [hb, hb'] using he\n    · rw [hb, hb']\n\ntheorem preimageNFA_accepts {N : Nat} (A : DFA N) (w : Word) :\n    (preimageNFA A).accepts w ↔ Ready w ∧ A.accepts (stepWord w) := by\n  constructor\n  · rintro ⟨s, t, hs, hp, hf⟩\n    have hm := preimage_path_sound A hp w.center hf\n    cases s with\n    | done => exact False.elim hs\n    | live a b =>\n      obtain ⟨ha, k, hk, hinit⟩ := hs\n      obtain ⟨ys, u, hpath, hu, hfinal⟩ := hm\n      have hsem := pairPath_semantics k hk w.pairs ys u w.center\n        (by simpa only [hinit] using hpath) hu\n      refine ⟨hsem.1, ?_⟩\n      rw [hsem.2]\n      change A.final (A.run A.start\n        (ys ++ (terminalExtra u w.center).toList))\n        (terminalCenter u w.center) = true\n      simpa only [ha] using hfinal\n  · rintro ⟨hr, hw⟩\n    let L := width w\n    let q := columns w\n    let p := actualState L q\n    have had : Admissible L q := ready_admissible hr\n    have hp : Accepts L q p := actual_accepts L q had\n    obtain ⟨k, hk, h0⟩ := hp.1\n    have hpath := PairPath.ofFn (L / 2) q p hp.2.1\n    rw [h0] at hpath\n    obtain ⟨b, hb⟩ := bounded_lift (initial k) (bounded_initial k hk)\n    obtain ⟨d, hd, hdecode⟩ := preimage_pairPath_complete A hpath A.start b hb\n    have hfold : foldPrefix L q = w := ready_fold hr\n    rw [← hfold]\n    refine ⟨ImageState.live A.start b,\n      ImageState.live\n        (A.run A.start (List.ofFn (fun i : Fin (L / 2) =>\n          emit (p i.val) (q i.val) (p (i.val + 1)).high))) d,\n      ⟨rfl, k, hk, hb⟩, hd, ?_⟩\n    change Terminal d.decode (inputCenter L q) ∧\n      A.final\n        (A.run\n          (A.run A.start (List.ofFn (fun i : Fin (L / 2) =>\n            emit (p i.val) (q i.val) (p (i.val + 1)).high)))\n          (terminalExtra d.decode (inputCenter L q)).toList)\n        (terminalCenter d.decode (inputCenter L q)) = true\n    rw [hdecode]\n    refine ⟨hp.2.2, ?_⟩\n    have hout : pathOutput L q p = stepWord w := actual_output L q had\n    have hfin : A.final\n        (A.run A.start\n          ((List.ofFn (fun i : Fin (L / 2) =>\n            emit (p i.val) (q i.val) (p (i.val + 1)).high)) ++\n            (terminalExtra (p (L / 2)) (inputCenter L q)).toList))\n        (terminalCenter (p (L / 2)) (inputCenter L q)) = true := by\n      change A.accepts (pathOutput L q p)\n      rw [hout]\n      exact hw\n    rw [A.run_append] at hfin\n    exact hfin\n\n/-- The preimage uses the actual step and includes precisely its Ready inputs. -/\ntheorem exists_step_preimage (N : Nat) (A : DFA N) :\n    ∃ K : Nat, ∃ B : DFA K, ∀ w : Word,\n      B.accepts w ↔ Ready w ∧ A.accepts (stepWord w) := by\n  obtain ⟨K, B, hB⟩ := NFA.exists_dfa (preimageNFA A)\n  exact ⟨K, B, fun w => (hB w).trans (preimageNFA_accepts A w)⟩\n\n/-- Same-image sources have identical membership in this new DFA.\nNo equivalence of their membership in the original A is asserted. -/\ntheorem exists_same_image_recognizer (N : Nat) (A : DFA N) :\n    ∃ K : Nat, ∃ B : DFA K,\n      (∀ w : Word, B.accepts w ↔ Ready w ∧ A.accepts (stepWord w)) ∧\n      ∀ w z : Word, Ready w → Ready z →\n        stepWord z = stepWord w → (B.accepts z ↔ B.accepts w) := by\n  obtain ⟨K, B, hB⟩ := exists_step_preimage N A\n  refine ⟨K, B, hB, ?_⟩\n  intro w z hw hz he\n  rw [hB z, hB w, he]\n  exact ⟨fun h => ⟨hw, h.2⟩, fun h => ⟨hz, h.2⟩⟩\n\n#print axioms preimage_path_sound\n#print axioms preimage_pairPath_complete\n#print axioms preimageNFA_accepts\n#print axioms exists_step_preimage\n#print axioms exists_same_image_recognizer\n\nend P196.OriginalForwardImage.Preimage\n",
+      "projection": {
+        "identity": {
+          "bytes": 7196,
+          "sha256": "e82f677e391557487f65b3887facd59b97faa1cb105c688c9d53d4f141f9c78a",
+          "git_blob": "f44e9c0775c0634a118b950d0176562481dadafc"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_38/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_38/ORIGINAL_PROOF_SOURCE.txt"
+        ],
+        "line_count": 189,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalForwardImage.Recognizer",
+            "names": [
+              "P196.OriginalForwardImage.Recognizer"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 9,
+            "kind": "namespace",
+            "name": "P196.OriginalForwardImage.Preimage"
+          },
+          {
+            "line": 188,
+            "kind": "end",
+            "name": "P196.OriginalForwardImage.Preimage"
+          }
+        ],
+        "declarations": [
+          {
+            "line": 21,
+            "kind": "def",
+            "name": "preimageStep",
+            "literal": "def preimageStep {N : Nat} (A : DFA N) :"
+          },
+          {
+            "line": 28,
+            "kind": "def",
+            "name": "preimageFinal",
+            "literal": "def preimageFinal {N : Nat} (A : DFA N) :"
+          },
+          {
+            "line": 36,
+            "kind": "def",
+            "name": "preimageNFA",
+            "literal": "def preimageNFA {N : Nat} (A : DFA N) : NFA (ImageState N) where"
+          },
+          {
+            "line": 43,
+            "kind": "def",
+            "name": "preimageMeaning",
+            "literal": "def preimageMeaning {N : Nat} (A : DFA N) :"
+          },
+          {
+            "line": 51,
+            "kind": "theorem",
+            "name": "preimage_path_sound",
+            "literal": "theorem preimage_path_sound {N : Nat} (A : DFA N)"
+          },
+          {
+            "line": 82,
+            "kind": "theorem",
+            "name": "preimage_pairPath_complete",
+            "literal": "theorem preimage_pairPath_complete {N : Nat} (A : DFA N)"
+          },
+          {
+            "line": 104,
+            "kind": "theorem",
+            "name": "preimageNFA_accepts",
+            "literal": "theorem preimageNFA_accepts {N : Nat} (A : DFA N) (w : Word) :"
+          },
+          {
+            "line": 163,
+            "kind": "theorem",
+            "name": "exists_step_preimage",
+            "literal": "theorem exists_step_preimage (N : Nat) (A : DFA N) :"
+          },
+          {
+            "line": 171,
+            "kind": "theorem",
+            "name": "exists_same_image_recognizer",
+            "literal": "theorem exists_same_image_recognizer (N : Nat) (A : DFA N) :"
+          }
+        ],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "fa9d5fd70f77cb1862a7fdcfbc77a32ee3d95a90",
+          "bytes": 2278
+        },
+        "indexes": [
+          1417,
+          2378
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_38/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_38/ORIGINAL_TYPE_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 2278,
+        "sha256": "8bdb0dec2b04cb645503d9511ff144c8bdb92b47980c7e1bc8176c94b9c53af9",
+        "git_blob": "fa9d5fd70f77cb1862a7fdcfbc77a32ee3d95a90"
+      },
+      "complete_utf8": "import P196.OriginalForwardImage.Preimage\n\nnoncomputable section\nnamespace P196.OriginalForwardImage.Preimage\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nset_option autoImplicit false\nset_option Elab.async false\n\nexample {N : Nat} (A : DFA N) :\n    ImageState N → Nat → ImageState N → Prop :=\n  preimageStep A\n\nexample {N : Nat} (A : DFA N) :\n    ImageState N → Option Nat → Prop :=\n  preimageFinal A\n\nexample {N : Nat} (A : DFA N) : NFA (ImageState N) :=\n  preimageNFA A\n\nexample {N : Nat} (A : DFA N) :\n    ImageState N → List Nat → Option Nat → Prop :=\n  preimageMeaning A\n\nexample {N : Nat} (A : DFA N)\n    {s t : ImageState N} {xs : List Nat}\n    (hp : NFA.Path (preimageNFA A) s xs t)\n    (c : Option Nat) (hf : preimageFinal A t c) :\n    preimageMeaning A s xs c :=\n  preimage_path_sound A hp c hf\n\nexample {N : Nat} (A : DFA N)\n    {s t : State} {xs ys : List Nat} (hp : PairPath s xs ys t)\n    (a : Fin N) (b : SmallState) (hb : b.decode = s) :\n    ∃ d : SmallState,\n      NFA.Path (preimageNFA A) (ImageState.live a b) xs\n        (ImageState.live (A.run a ys) d) ∧ d.decode = t :=\n  preimage_pairPath_complete A hp a b hb\n\nexample {N : Nat} (A : DFA N) (w : Word) :\n    (preimageNFA A).accepts w ↔ Ready w ∧ A.accepts (stepWord w) :=\n  preimageNFA_accepts A w\n\nexample (N : Nat) (A : DFA N) :\n    ∃ K : Nat, ∃ B : DFA K, ∀ w : Word,\n      B.accepts w ↔ Ready w ∧ A.accepts (stepWord w) :=\n  exists_step_preimage N A\n\nexample (N : Nat) (A : DFA N) :\n    ∃ K : Nat, ∃ B : DFA K,\n      (∀ w : Word, B.accepts w ↔ Ready w ∧ A.accepts (stepWord w)) ∧\n      ∀ w z : Word, Ready w → Ready z →\n        stepWord z = stepWord w → (B.accepts z ↔ B.accepts w) :=\n  exists_same_image_recognizer N A\n\nend P196.OriginalForwardImage.Preimage\n\n#print axioms P196.OriginalForwardImage.Preimage.preimage_path_sound\n#print axioms P196.OriginalForwardImage.Preimage.preimage_pairPath_complete\n#print axioms P196.OriginalForwardImage.Preimage.preimageNFA_accepts\n#print axioms P196.OriginalForwardImage.Preimage.exists_step_preimage\n#print axioms P196.OriginalForwardImage.Preimage.exists_same_image_recognizer\n\nend\n",
+      "projection": {
+        "identity": {
+          "bytes": 2278,
+          "sha256": "8bdb0dec2b04cb645503d9511ff144c8bdb92b47980c7e1bc8176c94b9c53af9",
+          "git_blob": "fa9d5fd70f77cb1862a7fdcfbc77a32ee3d95a90"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_38/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_38/ORIGINAL_TYPE_SOURCE.txt"
+        ],
+        "line_count": 67,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalForwardImage.Preimage",
+            "names": [
+              "P196.OriginalForwardImage.Preimage"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 4,
+            "kind": "namespace",
+            "name": "P196.OriginalForwardImage.Preimage"
+          },
+          {
+            "line": 58,
+            "kind": "end",
+            "name": "P196.OriginalForwardImage.Preimage"
+          }
+        ],
+        "declarations": [],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "f8bf11275d3edecc048b6ced9b8bdb426d4f33e2",
+          "bytes": 3350
+        },
+        "indexes": [
+          1425,
+          2386
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_39/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_39/ORIGINAL_PROOF_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 3350,
+        "sha256": "f0d4c03ec1fc682bd34f1166f47685c8225e15e2c89aa597ba689e2b466c5637",
+        "git_blob": "f8bf11275d3edecc048b6ced9b8bdb426d4f33e2"
+      },
+      "complete_utf8": "import P196.OriginalForwardImage.Preimage\n\n/-!\nClosed original predecessor languages with explicit future safety.\nThe new DFA accepts Ready sources whose actual next word is accepted by M.\nClosure transfers to it. Safety is retained at the next word, not silently\nasserted at the newly admitted source.\n-/\nnamespace P196.OriginalForwardImage.PreimageClosure\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage.Preimage\nopen P196.OriginalArithmeticGuard (ready_foldPrefix stepWord_foldPrefix)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem exact_preimage_closed {N K : Nat} (M : DFA N) (B : DFA K)\n    (hc : Closed M)\n    (hB : ∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w)) :\n    Closed B := by\n  intro L q had hb\n  have hm := ((hB (foldPrefix L q)).mp hb).2\n  have hr := ready_foldPrefix (NormalizationBridge.admissible_next q L had)\n  apply (hB _).mpr\n  refine ⟨hr, ready_step_accepted M hc hr ?_⟩\n  simpa only [stepWord_foldPrefix had] using hm\n\ntheorem same_image_predecessor_accepted {N K : Nat} (M : DFA N) (B : DFA K)\n    (hc : Closed M)\n    (hB : ∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w))\n    (w z : Word) (hw : Ready w) (hz : Ready z)\n    (ha : M.accepts w) (he : stepWord z = stepWord w) :\n    B.accepts z := by\n  apply (hB z).mpr\n  refine ⟨hz, ?_⟩\n  rw [he]\n  exact ready_step_accepted M hc hw ha\n\ntheorem accepted_preimage_has_no_future_bad_chain\n    {N K : Nat} (M : DFA N) (B : DFA K)\n    (hc : Closed M) (hs : Safe M)\n    (hB : ∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w))\n    (w : Word) (hw : B.accepts w) (ws : List Word) :\n    checkBadChain (stepWord w) ws ≠ true := by\n  intro hbad\n  exact (badChain_rejected M hc hs (stepWord w) ws hbad)\n    ((hB w).mp hw).2\n\n/-- A genuine new finite closed DFA accepts all Ready same-image alternatives\nof original accepted words. The exact future-Bad restriction is retained. -/\ntheorem original_closed_preimage_normal_form {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :\n    ∃ K : Nat, ∃ B : DFA K,\n      Closed B ∧ B.accepts (⟨[7], some 18⟩ : Word) ∧\n      (∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w)) ∧\n      (∀ w z : Word, Ready w → Ready z → M.accepts w →\n        stepWord z = stepWord w → B.accepts z) ∧\n      (∀ w : Word, B.accepts w →\n        ∀ ws : List Word, checkBadChain (stepWord w) ws ≠ true) := by\n  obtain ⟨K, B, hB⟩ := exists_step_preimage N M\n  have hrseed : Ready (⟨[7], some 18⟩ : Word) := by decide\n  refine ⟨K, B, exact_preimage_closed M B hc hB, ?_, hB, ?_, ?_⟩\n  · exact same_image_predecessor_accepted M B hc hB _ _\n      hrseed hrseed hseed rfl\n  · intro w z hw hz ha he\n    exact same_image_predecessor_accepted M B hc hB w z hw hz ha he\n  · intro w hw ws\n    exact accepted_preimage_has_no_future_bad_chain M B hc hs hB w hw ws\n\n#print axioms exact_preimage_closed\n#print axioms same_image_predecessor_accepted\n#print axioms accepted_preimage_has_no_future_bad_chain\n#print axioms original_closed_preimage_normal_form\n\nend P196.OriginalForwardImage.PreimageClosure\n",
+      "projection": {
+        "identity": {
+          "bytes": 3350,
+          "sha256": "f0d4c03ec1fc682bd34f1166f47685c8225e15e2c89aa597ba689e2b466c5637",
+          "git_blob": "f8bf11275d3edecc048b6ced9b8bdb426d4f33e2"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_39/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_39/ORIGINAL_PROOF_SOURCE.txt"
+        ],
+        "line_count": 82,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalForwardImage.Preimage",
+            "names": [
+              "P196.OriginalForwardImage.Preimage"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 9,
+            "kind": "namespace",
+            "name": "P196.OriginalForwardImage.PreimageClosure"
+          },
+          {
+            "line": 81,
+            "kind": "end",
+            "name": "P196.OriginalForwardImage.PreimageClosure"
+          }
+        ],
+        "declarations": [
+          {
+            "line": 22,
+            "kind": "theorem",
+            "name": "exact_preimage_closed",
+            "literal": "theorem exact_preimage_closed {N K : Nat} (M : DFA N) (B : DFA K)"
+          },
+          {
+            "line": 33,
+            "kind": "theorem",
+            "name": "same_image_predecessor_accepted",
+            "literal": "theorem same_image_predecessor_accepted {N K : Nat} (M : DFA N) (B : DFA K)"
+          },
+          {
+            "line": 44,
+            "kind": "theorem",
+            "name": "accepted_preimage_has_no_future_bad_chain",
+            "literal": "theorem accepted_preimage_has_no_future_bad_chain"
+          },
+          {
+            "line": 56,
+            "kind": "theorem",
+            "name": "original_closed_preimage_normal_form",
+            "literal": "theorem original_closed_preimage_normal_form {N : Nat} (M : DFA N)"
+          }
+        ],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "e0ba3b069af28008481076fc1b9edb96442f6a4e",
+          "bytes": 2241
+        },
+        "indexes": [
+          1430,
+          2391
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_39/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_39/ORIGINAL_TYPE_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 2241,
+        "sha256": "01916f51d08cc734979975db8a68f6b14e92acbb042352a2bfb6d17a03c90e8d",
+        "git_blob": "e0ba3b069af28008481076fc1b9edb96442f6a4e"
+      },
+      "complete_utf8": "import P196.OriginalForwardImage.PreimageClosure\n\nnoncomputable section\nnamespace P196.OriginalForwardImage.PreimageClosure\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage.Preimage\nopen P196.OriginalArithmeticGuard (ready_foldPrefix stepWord_foldPrefix)\nset_option autoImplicit false\nset_option Elab.async false\n\nexample {N K : Nat} (M : DFA N) (B : DFA K)\n    (hc : Closed M)\n    (hB : ∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w)) :\n    Closed B :=\n  exact_preimage_closed M B hc hB\n\nexample {N K : Nat} (M : DFA N) (B : DFA K)\n    (hc : Closed M)\n    (hB : ∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w))\n    (w z : Word) (hw : Ready w) (hz : Ready z)\n    (ha : M.accepts w) (he : stepWord z = stepWord w) :\n    B.accepts z :=\n  same_image_predecessor_accepted M B hc hB w z hw hz ha he\n\nexample\n    {N K : Nat} (M : DFA N) (B : DFA K)\n    (hc : Closed M) (hs : Safe M)\n    (hB : ∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w))\n    (w : Word) (hw : B.accepts w) (ws : List Word) :\n    checkBadChain (stepWord w) ws ≠ true :=\n  accepted_preimage_has_no_future_bad_chain M B hc hs hB w hw ws\n\nexample {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :\n    ∃ K : Nat, ∃ B : DFA K,\n      Closed B ∧ B.accepts (⟨[7], some 18⟩ : Word) ∧\n      (∀ w : Word, B.accepts w ↔ Ready w ∧ M.accepts (stepWord w)) ∧\n      (∀ w z : Word, Ready w → Ready z → M.accepts w →\n        stepWord z = stepWord w → B.accepts z) ∧\n      (∀ w : Word, B.accepts w →\n        ∀ ws : List Word, checkBadChain (stepWord w) ws ≠ true) :=\n  original_closed_preimage_normal_form M hc hs hseed\n\nend P196.OriginalForwardImage.PreimageClosure\n\n#print axioms P196.OriginalForwardImage.PreimageClosure.exact_preimage_closed\n#print axioms P196.OriginalForwardImage.PreimageClosure.same_image_predecessor_accepted\n#print axioms P196.OriginalForwardImage.PreimageClosure.accepted_preimage_has_no_future_bad_chain\n#print axioms P196.OriginalForwardImage.PreimageClosure.original_closed_preimage_normal_form\n\nend\n",
+      "projection": {
+        "identity": {
+          "bytes": 2241,
+          "sha256": "01916f51d08cc734979975db8a68f6b14e92acbb042352a2bfb6d17a03c90e8d",
+          "git_blob": "e0ba3b069af28008481076fc1b9edb96442f6a4e"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_39/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_39/ORIGINAL_TYPE_SOURCE.txt"
+        ],
+        "line_count": 55,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalForwardImage.PreimageClosure",
+            "names": [
+              "P196.OriginalForwardImage.PreimageClosure"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 4,
+            "kind": "namespace",
+            "name": "P196.OriginalForwardImage.PreimageClosure"
+          },
+          {
+            "line": 47,
+            "kind": "end",
+            "name": "P196.OriginalForwardImage.PreimageClosure"
+          }
+        ],
+        "declarations": [],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+          "bytes": 7671
+        },
+        "indexes": [
+          1438,
+          2399
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_4/ORIGINAL_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_4/ORIGINAL_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 7671,
+        "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26",
+        "git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7"
+      },
+      "complete_utf8": "import P196.Agent107FoldedTransducer.Agent107TransducerPath\n\n/-! Exact emitted folded words, including the odd-overflow extra pair. -/\nnamespace Agent107.FoldedTransducer\nopen DecimalDigits FoldedDecimal\n\ntheorem actual_emit_no_overflow (L : Nat) (q : Nat → Nat) (i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    emit (actualState L q i) (q i) (actualState L q (i + 1)).high =\n      nextColumns q L i := by\n  have he : L - (i + 1) = L - 1 - i := by omega\n  simpa [emit, actualState, hc, he] using\n    (folded_emission_no_overflow q L i hi hs hc).symm\n\ntheorem actual_emit_overflow (L : Nat) (q : Nat → Nat) (i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    emit (actualState L q i) (q i) (actualState L q (i + 1)).high =\n      nextColumns q L i := by\n  simpa [emit, actualState, hc] using\n    (folded_emission_overflow q L i hi hc).symm\n\ntheorem actual_emit (L : Nat) (q : Nat → Nat) (hAd : Admissible L q)\n    (i : Nat) (hi : i < L / 2) :\n    emit (actualState L q i) (q i) (actualState L q (i + 1)).high =\n      nextColumns q L i := by\n  have hb := carry_bounded q L hAd.2.2.1 L (by omega)\n  have hiL : i < L := by omega\n  by_cases hc : carry q L = 0\n  · exact actual_emit_no_overflow L q i hiL hAd.2.2.2.1 hc\n  · exact actual_emit_overflow L q i hiL (by omega)\n\ntheorem foldPrefix_congr (L : Nat) (q r : Nat → Nat)\n    (h : ∀ i, i < L → q i = r i) : foldPrefix L q = foldPrefix L r := by\n  have hp : List.ofFn (fun i : Fin (L / 2) => q i.val) =\n      List.ofFn (fun i : Fin (L / 2) => r i.val) := by\n    congr 1\n    funext i\n    exact h i.val (by have := i.isLt; omega)\n  have hc : inputCenter L q = inputCenter L r := by\n    unfold inputCenter\n    split\n    · rfl\n    · rw [h (L / 2) (by omega)]\n  unfold foldPrefix\n  rw [hp, hc]\n\ntheorem pathOutput_congr (L : Nat) (q : Nat → Nat) (p r : Nat → State)\n    (h : ∀ i, i ≤ L / 2 → p i = r i) :\n    pathOutput L q p = pathOutput L q r := by\n  have hp : List.ofFn (fun i : Fin (L / 2) => emit (p i.val) (q i.val) (p (i.val+1)).high) =\n      List.ofFn (fun i : Fin (L / 2) => emit (r i.val) (q i.val) (r (i.val+1)).high) := by\n    congr 1\n    funext i\n    rw [h i.val (by have := i.isLt; omega),\n      h (i.val+1) (by have := i.isLt; omega)]\n  simp only [pathOutput, hp, h (L / 2) (by omega)]\n\ntheorem ofFn_append_last (f : Nat → Nat) (k : Nat) :\n    List.ofFn (fun i : Fin (k+1) => f i.val) =\n      List.ofFn (fun i : Fin k => f i.val) ++ [f k] := by\n  apply List.ext_getElem\n  · simp\n  · intro i hi hj\n    by_cases hik : i < k\n    · rw [List.getElem_append_left (by simpa only [List.length_ofFn] using hik)]\n      simp only [List.getElem_ofFn]\n    · have hie : i = k := by simp only [List.length_ofFn] at hi; omega\n      subst i\n      rw [List.getElem_append_right (by simp only [List.length_ofFn]; omega)]\n      simp only [List.getElem_ofFn, List.length_ofFn, Nat.sub_self,\n        List.getElem_cons_zero]\n\ntheorem actual_output_even_no_overflow (k : Nat) (q : Nat → Nat)\n    (hs : ∀ i, i < 2*k → q i = q (2*k-1-i))\n    (hc : carry q (2*k) = 0) :\n    pathOutput (2*k) q (actualState (2*k) q) = foldPrefix (2*k) (nextColumns q (2*k)) := by\n  have hd : 2*k/2 = k := by omega\n  have hm : (2*k)%2 = 0 := by omega\n  simp only [pathOutput, foldPrefix, inputCenter, hd, hm, ite_true,\n    terminalExtra, terminalCenter, actualState, hc, ite_true, Option.map_none,\n    Option.toList_none, List.append_nil]\n  congr 1\n  congr 1\n  funext i\n  simpa only [actualState, hc, ite_true] using\n    actual_emit_no_overflow (2*k) q i.val (by have := i.isLt; omega) hs hc\n\ntheorem actual_output_even_overflow (k : Nat) (q : Nat → Nat)\n    (hc : carry q (2*k) = 1) :\n    pathOutput (2*k) q (actualState (2*k) q) = foldPrefix (2*k+1) (nextColumns q (2*k)) := by\n  have hd : 2*k/2 = k := by omega\n  have hd' : (2*k+1)/2 = k := by omega\n  have hm : (2*k)%2 = 0 := by omega\n  have hm' : (2*k+1)%2 = 1 := by omega\n  have hk : 2*k-k = k := by omega\n  have hcenter := even_center_overflow q k hc\n  simp only [pathOutput, foldPrefix, inputCenter, hd, hd', hm, hm', ite_true,\n    Nat.one_ne_zero, ite_false, terminalExtra, terminalCenter, actualState,\n    hc, Nat.one_ne_zero, ite_false, Option.map, Option.toList,\n    List.append_nil, Int.toNat, hk]\n  rw [hd, hd']\n  congr 1\n  · congr 1\n    funext i\n    simpa only [actualState, hc, Nat.one_ne_zero, ite_false] using\n      actual_emit_overflow (2*k) q i.val (by have := i.isLt; omega) hc\n  · exact congrArg some hcenter.symm\n\ntheorem actual_output_odd_no_overflow (k : Nat) (q : Nat → Nat)\n    (hs : ∀ i, i < 2*k+1 → q i = q (2*k+1-1-i))\n    (hc : carry q (2*k+1) = 0) :\n    pathOutput (2*k+1) q (actualState (2*k+1) q) =\n      foldPrefix (2*k+1) (nextColumns q (2*k+1)) := by\n  have hd : (2*k+1)/2 = k := by omega\n  have hm : (2*k+1)%2 = 1 := by omega\n  have hcenter := odd_center_no_overflow q k hc\n  simp only [pathOutput, foldPrefix, inputCenter, hd, hm, Nat.one_ne_zero,\n    ite_false, terminalExtra, terminalCenter, actualState, hc, ite_true,\n    Option.map_some, Option.toList_none, List.append_nil]\n  congr 1\n  · congr 1\n    funext i\n    simpa only [actualState, hc, ite_true] using\n      actual_emit_no_overflow (2*k+1) q i.val (by have := i.isLt; omega) hs hc\n  · exact congrArg some hcenter.symm\n\ntheorem actual_output_odd_overflow (k : Nat) (q : Nat → Nat)\n    (hc : carry q (2*k+1) = 1) :\n    pathOutput (2*k+1) q (actualState (2*k+1) q) =\n      foldPrefix (2*k+2) (nextColumns q (2*k+1)) := by\n  have hd : (2*k+1)/2 = k := by omega\n  have hd' : (2*k+2)/2 = k+1 := by omega\n  have hm : (2*k+1)%2 = 1 := by omega\n  have hm' : (2*k+2)%2 = 0 := by omega\n  have hk : 2*k+1-k = k+1 := by omega\n  have hcenter := odd_center_overflow q k hc\n  simp only [pathOutput, foldPrefix, inputCenter, hd, hd', hm, hm',\n    Nat.one_ne_zero, ite_false, ite_true, terminalExtra, terminalCenter,\n    actualState, hc, Nat.one_ne_zero, ite_false, Option.map,\n    Option.toList, Int.toNat, hk]\n  rw [hd, hd']\n  congr 1\n  rw [ofFn_append_last (nextColumns q (2*k+1)) k]\n  congr 1\n  · congr 1\n    funext i\n    simpa only [actualState, hc, Nat.one_ne_zero, ite_false] using\n      actual_emit_overflow (2*k+1) q i.val (by have := i.isLt; omega) hc\n  · exact congrArg (fun n => [n]) hcenter.symm\n\ntheorem actual_output (L : Nat) (q : Nat → Nat) (hAd : Admissible L q) :\n    pathOutput L q (actualState L q) = foldPrefix (nextWidth q L) (nextColumns q L) := by\n  have hb := carry_bounded q L hAd.2.2.1 L (by omega)\n  have hrepr : L = 2*(L/2) + L%2 := by omega\n  by_cases he : L%2=0\n  · have hL : L=2*(L/2) := by omega\n    generalize hk : L/2 = k at *\n    subst L\n    by_cases hc : carry q (2*k)=0\n    · simpa [nextWidth, hc] using actual_output_even_no_overflow k q hAd.2.2.2.1 hc\n    · have hc1 : carry q (2*k)=1 := by omega\n      simpa [nextWidth, hc1] using actual_output_even_overflow k q hc1\n  · have hL : L=2*(L/2)+1 := by omega\n    generalize hk : L/2 = k at *\n    subst L\n    by_cases hc : carry q (2*k+1)=0\n    · simpa [nextWidth, hc] using actual_output_odd_no_overflow k q hAd.2.2.2.1 hc\n    · have hc1 : carry q (2*k+1)=1 := by omega\n      simpa [nextWidth, hc1, Nat.add_assoc] using actual_output_odd_overflow k q hc1\n\ntheorem accepting_output (L : Nat) (q : Nat → Nat) (p : Nat → State)\n    (hAd : Admissible L q) (hp : Accepts L q p) :\n    pathOutput L q p = foldPrefix (nextWidth q L) (nextColumns q L) := by\n  rw [pathOutput_congr L q p (actualState L q)\n    (accepting_state_eq_actual L q p hAd hp)]\n  exact actual_output L q hAd\n\n#print axioms actual_emit\n#print axioms foldPrefix_congr\n#print axioms actual_output\n#print axioms accepting_output\n\nend Agent107.FoldedTransducer\n",
+      "projection": {
+        "identity": {
+          "bytes": 7671,
+          "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26",
+          "git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_4/ORIGINAL_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_4/ORIGINAL_SOURCE.txt"
+        ],
+        "line_count": 185,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.Agent107FoldedTransducer.Agent107TransducerPath",
+            "names": [
+              "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 4,
+            "kind": "namespace",
+            "name": "Agent107.FoldedTransducer"
+          },
+          {
+            "line": 184,
+            "kind": "end",
+            "name": "Agent107.FoldedTransducer"
+          }
+        ],
+        "declarations": [
+          {
+            "line": 7,
+            "kind": "theorem",
+            "name": "actual_emit_no_overflow",
+            "literal": "theorem actual_emit_no_overflow (L : Nat) (q : Nat → Nat) (i : Nat)"
+          },
+          {
+            "line": 16,
+            "kind": "theorem",
+            "name": "actual_emit_overflow",
+            "literal": "theorem actual_emit_overflow (L : Nat) (q : Nat → Nat) (i : Nat)"
+          },
+          {
+            "line": 23,
+            "kind": "theorem",
+            "name": "actual_emit",
+            "literal": "theorem actual_emit (L : Nat) (q : Nat → Nat) (hAd : Admissible L q)"
+          },
+          {
+            "line": 33,
+            "kind": "theorem",
+            "name": "foldPrefix_congr",
+            "literal": "theorem foldPrefix_congr (L : Nat) (q r : Nat → Nat)"
+          },
+          {
+            "line": 48,
+            "kind": "theorem",
+            "name": "pathOutput_congr",
+            "literal": "theorem pathOutput_congr (L : Nat) (q : Nat → Nat) (p r : Nat → State)"
+          },
+          {
+            "line": 59,
+            "kind": "theorem",
+            "name": "ofFn_append_last",
+            "literal": "theorem ofFn_append_last (f : Nat → Nat) (k : Nat) :"
+          },
+          {
+            "line": 74,
+            "kind": "theorem",
+            "name": "actual_output_even_no_overflow",
+            "literal": "theorem actual_output_even_no_overflow (k : Nat) (q : Nat → Nat)"
+          },
+          {
+            "line": 89,
+            "kind": "theorem",
+            "name": "actual_output_even_overflow",
+            "literal": "theorem actual_output_even_overflow (k : Nat) (q : Nat → Nat)"
+          },
+          {
+            "line": 110,
+            "kind": "theorem",
+            "name": "actual_output_odd_no_overflow",
+            "literal": "theorem actual_output_odd_no_overflow (k : Nat) (q : Nat → Nat)"
+          },
+          {
+            "line": 128,
+            "kind": "theorem",
+            "name": "actual_output_odd_overflow",
+            "literal": "theorem actual_output_odd_overflow (k : Nat) (q : Nat → Nat)"
+          },
+          {
+            "line": 152,
+            "kind": "theorem",
+            "name": "actual_output",
+            "literal": "theorem actual_output (L : Nat) (q : Nat → Nat) (hAd : Admissible L q) :"
+          },
+          {
+            "line": 172,
+            "kind": "theorem",
+            "name": "accepting_output",
+            "literal": "theorem accepting_output (L : Nat) (q : Nat → Nat) (p : Nat → State)"
+          }
+        ],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "fca3557517f7426ae0fd478723d6dcace8266848",
+          "bytes": 1998
+        },
+        "indexes": [
+          1446,
+          2407
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_40/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_40/ORIGINAL_PROOF_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 1998,
+        "sha256": "fc44803d984e74676f838f674c3477bb5b43af1f1c3587421eb3dc60c86e5c69",
+        "git_blob": "fca3557517f7426ae0fd478723d6dcace8266848"
+      },
+      "complete_utf8": "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core\n\n/-!\nAcceptance and certified rejection transport across one literal shared successor.\nThe original predecessor is Ready. No acceptance or readiness premise is imposed\non the comparison predecessor. All dynamics and finite-path soundness are reused\nfrom the original Core.\n-/\nnamespace P196.OriginalArithmeticGuard.SharedStepObstruction\n\nopen Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem accepted_shared_step {N : Nat} (M : DFA N) (hc : Closed M)\n    (w z : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (himage : stepWord z = stepWord w)\n    (ha : M.accepts w) :\n    M.accepts (stepWord z) := by\n  rw [himage]\n  exact ready_step_accepted M hc hr ha\n\ntheorem shared_step_bad_chain_rejected {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (w z : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (himage : stepWord z = stepWord w)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hbad : checkBadChain (stepWord z) ws = true) :\n    ¬ M.accepts w := by\n  intro ha\n  exact (badChain_rejected M hc hs (stepWord z) ws hbad)\n    (accepted_shared_step M hc w z hr himage ha)\n\ntheorem accepted_shared_step_no_bad_chain {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (w z : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (himage : stepWord z = stepWord w)\n    (ha : M.accepts w) :\n    ∀ ws : List Agent107.FoldedTransducer.Word,\n      checkBadChain (stepWord z) ws = false := by\n  intro ws\n  cases hcheck : checkBadChain (stepWord z) ws with\n  | false => rfl\n  | true =>\n      exact False.elim\n        ((shared_step_bad_chain_rejected M hc hs w z hr himage ws hcheck) ha)\n\n#print axioms accepted_shared_step\n#print axioms shared_step_bad_chain_rejected\n#print axioms accepted_shared_step_no_bad_chain\n\nend P196.OriginalArithmeticGuard.SharedStepObstruction\n",
+      "projection": {
+        "identity": {
+          "bytes": 1998,
+          "sha256": "fc44803d984e74676f838f674c3477bb5b43af1f1c3587421eb3dc60c86e5c69",
+          "git_blob": "fca3557517f7426ae0fd478723d6dcace8266848"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_40/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_40/ORIGINAL_PROOF_SOURCE.txt"
+        ],
+        "line_count": 57,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+            "names": [
+              "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 9,
+            "kind": "namespace",
+            "name": "P196.OriginalArithmeticGuard.SharedStepObstruction"
+          },
+          {
+            "line": 56,
+            "kind": "end",
+            "name": "P196.OriginalArithmeticGuard.SharedStepObstruction"
+          }
+        ],
+        "declarations": [
+          {
+            "line": 19,
+            "kind": "theorem",
+            "name": "accepted_shared_step",
+            "literal": "theorem accepted_shared_step {N : Nat} (M : DFA N) (hc : Closed M)"
+          },
+          {
+            "line": 27,
+            "kind": "theorem",
+            "name": "shared_step_bad_chain_rejected",
+            "literal": "theorem shared_step_bad_chain_rejected {N : Nat} (M : DFA N)"
+          },
+          {
+            "line": 38,
+            "kind": "theorem",
+            "name": "accepted_shared_step_no_bad_chain",
+            "literal": "theorem accepted_shared_step_no_bad_chain {N : Nat} (M : DFA N)"
+          }
+        ],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "6fc62a53a781b2f42a8316ec59fe24d423b74f8c",
+          "bytes": 1755
+        },
+        "indexes": [
+          1451,
+          2412
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_40/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_40/ORIGINAL_TYPE_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 1755,
+        "sha256": "909c58f9e3a0fdaa02bef76624686d1339689ba9cf332b3337b903eaebb1370e",
+        "git_blob": "6fc62a53a781b2f42a8316ec59fe24d423b74f8c"
+      },
+      "complete_utf8": "import P196.OriginalArithmeticGuard.SharedStepObstruction\n\nnamespace P196OriginalGuardAudit.SharedStepObstruction\n\nopen Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nnoncomputable section\n\nexample {N : Nat} (M : DFA N) (hc : Closed M)\n    (w z : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (himage : stepWord z = stepWord w)\n    (ha : M.accepts w) :\n    M.accepts (stepWord z) :=\n  P196.OriginalArithmeticGuard.SharedStepObstruction.accepted_shared_step M hc w z hr himage ha\n\nexample {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (w z : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (himage : stepWord z = stepWord w)\n    (ws : List Agent107.FoldedTransducer.Word)\n    (hbad : checkBadChain (stepWord z) ws = true) :\n    ¬ M.accepts w :=\n  P196.OriginalArithmeticGuard.SharedStepObstruction.shared_step_bad_chain_rejected M hc hs w z hr himage ws hbad\n\nexample {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (w z : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (himage : stepWord z = stepWord w)\n    (ha : M.accepts w) :\n    ∀ ws : List Agent107.FoldedTransducer.Word,\n      checkBadChain (stepWord z) ws = false :=\n  P196.OriginalArithmeticGuard.SharedStepObstruction.accepted_shared_step_no_bad_chain M hc hs w z hr himage ha\n\n#print axioms P196.OriginalArithmeticGuard.SharedStepObstruction.accepted_shared_step\n#print axioms P196.OriginalArithmeticGuard.SharedStepObstruction.shared_step_bad_chain_rejected\n#print axioms P196.OriginalArithmeticGuard.SharedStepObstruction.accepted_shared_step_no_bad_chain\n\nend\nend P196OriginalGuardAudit.SharedStepObstruction\n",
+      "projection": {
+        "identity": {
+          "bytes": 1755,
+          "sha256": "909c58f9e3a0fdaa02bef76624686d1339689ba9cf332b3337b903eaebb1370e",
+          "git_blob": "6fc62a53a781b2f42a8316ec59fe24d423b74f8c"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_40/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_40/ORIGINAL_TYPE_SOURCE.txt"
+        ],
+        "line_count": 46,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalArithmeticGuard.SharedStepObstruction",
+            "names": [
+              "P196.OriginalArithmeticGuard.SharedStepObstruction"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 3,
+            "kind": "namespace",
+            "name": "P196OriginalGuardAudit.SharedStepObstruction"
+          },
+          {
+            "line": 45,
+            "kind": "end",
+            "name": "P196OriginalGuardAudit.SharedStepObstruction"
+          }
+        ],
+        "declarations": [],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "b9749f4d8927b23dc8c2d789f1e1f13d06f2bec1",
+          "bytes": 4278
+        },
+        "indexes": [
+          1459,
+          2420
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_41/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_41/ORIGINAL_PROOF_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 4278,
+        "sha256": "e1ea0d819569f9ec66b40aeb1c6f23630d33753ad37945d298edab6bbc35e051",
+        "git_blob": "b9749f4d8927b23dc8c2d789f1e1f13d06f2bec1"
+      },
+      "complete_utf8": "import P196.OriginalArithmeticGuard.SharedStepObstruction\nimport P196.OriginalArithmeticGuard.CanonicalGrowingEntry\n\n/-!\nThe canonical construction preserves the original accepted predecessor.\nOnly the common first image is asserted accepted. Existing finite bad-path\nsoundness therefore restricts that image without assuming the canonical source\nbelongs to the original language.\n-/\nnamespace P196.OriginalArithmeticGuard.CanonicalImageObstruction\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.TwoStepRefinement\nopen P196.OriginalArithmeticGuard.OddTwoStepNormalForm\nopen P196.OriginalArithmeticGuard.OddNearFullAllParity\nopen P196.OriginalArithmeticGuard.CanonicalGrowingEntry\nopen P196.OriginalArithmeticGuard.SharedStepObstruction\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem provenance_canonical_safe_image {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance M v m w)\n    (hG : carry (columns w) (width w) = 1) :\n    M.accepts\n        (stepWord (canonicalPredecessor (columns w) (width w) m)) ∧\n      ∀ ws : List Agent107.FoldedTransducer.Word,\n        checkBadChain\n          (stepWord (canonicalPredecessor (columns w) (width w) m))\n          ws = false := by\n  obtain ⟨_, _, _, _, himage, _⟩ :=\n    provenance_canonical_middle M v m w old hG\n  exact ⟨\n    accepted_shared_step M hc w\n      (canonicalPredecessor (columns w) (width w) m)\n      old.source_ready himage old.source_accepted,\n    accepted_shared_step_no_bad_chain M hc hs w\n      (canonicalPredecessor (columns w) (width w) m)\n      old.source_ready himage old.source_accepted⟩\n\ntheorem original_canonical_growing_safe_image_normal_form {N : Nat}\n    (M : DFA N) (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts\n      (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)) :\n    ∃ K : Nat, ∃ P : DFA K,\n      Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 M v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word,\n        P.accepts v → Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      ∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word, OddEntryProvenance M v m w ∧\n          AllParityCases (columns w) (width w) m ∧\n          (carry (columns w) (width w) = 1 →\n            Ready (canonicalPredecessor (columns w) (width w) m) ∧\n              G (canonicalPredecessor (columns w) (width w) m) ∧\n              carry\n                (columns (canonicalPredecessor (columns w) (width w) m))\n                (width (canonicalPredecessor (columns w) (width w) m)) = 1 ∧\n              stepWord (canonicalPredecessor (columns w) (width w) m) =\n                stepWord w ∧\n              v = stepWord (stepWord\n                (canonicalPredecessor (columns w) (width w) m)) ∧\n              M.accepts\n                (stepWord (canonicalPredecessor (columns w) (width w) m)) ∧\n              ∀ ws : List Agent107.FoldedTransducer.Word,\n                checkBadChain\n                  (stepWord (canonicalPredecessor (columns w) (width w) m))\n                  ws = false) := by\n  obtain ⟨K, P, hcP, hsP, hseedP, hP, hgood, hentry⟩ :=\n    original_canonical_growing_entry_normal_form M hc hs hseed\n  refine ⟨K, P, hcP, hsP, hseedP, hP, hgood, ?_⟩\n  intro v m hv hshape\n  obtain ⟨w, old, hparity, hcanonical⟩ := hentry v m hv hshape\n  refine ⟨w, old, hparity, ?_⟩\n  intro hG\n  obtain ⟨hready, hguard, hcarry, himage, hterminal⟩ := hcanonical hG\n  obtain ⟨haccepted, hnoBad⟩ :=\n    provenance_canonical_safe_image M hc hs v m w old hG\n  exact ⟨hready, hguard, hcarry, himage, hterminal, haccepted, hnoBad⟩\n\n#print axioms provenance_canonical_safe_image\n#print axioms original_canonical_growing_safe_image_normal_form\n\nend P196.OriginalArithmeticGuard.CanonicalImageObstruction\n",
+      "projection": {
+        "identity": {
+          "bytes": 4278,
+          "sha256": "e1ea0d819569f9ec66b40aeb1c6f23630d33753ad37945d298edab6bbc35e051",
+          "git_blob": "b9749f4d8927b23dc8c2d789f1e1f13d06f2bec1"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_41/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_41/ORIGINAL_PROOF_SOURCE.txt"
+        ],
+        "line_count": 95,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalArithmeticGuard.SharedStepObstruction",
+            "names": [
+              "P196.OriginalArithmeticGuard.SharedStepObstruction"
+            ]
+          },
+          {
+            "line": 2,
+            "literal": "import P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+            "names": [
+              "P196.OriginalArithmeticGuard.CanonicalGrowingEntry"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 10,
+            "kind": "namespace",
+            "name": "P196.OriginalArithmeticGuard.CanonicalImageObstruction"
+          },
+          {
+            "line": 94,
+            "kind": "end",
+            "name": "P196.OriginalArithmeticGuard.CanonicalImageObstruction"
+          }
+        ],
+        "declarations": [
+          {
+            "line": 27,
+            "kind": "theorem",
+            "name": "provenance_canonical_safe_image",
+            "literal": "theorem provenance_canonical_safe_image {N : Nat} (M : DFA N)"
+          },
+          {
+            "line": 49,
+            "kind": "theorem",
+            "name": "original_canonical_growing_safe_image_normal_form",
+            "literal": "theorem original_canonical_growing_safe_image_normal_form {N : Nat}"
+          }
+        ],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "bc600a2d38b3c93bfee7e43c5cbecfd965ee74b5",
+          "bytes": 3283
+        },
+        "indexes": [
+          1464,
+          2425
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_41/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_41/ORIGINAL_TYPE_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 3283,
+        "sha256": "a32ae11da0da9ec185f357f06bf488047008bfaf6ad9cd62a0780fd59bfd59e7",
+        "git_blob": "bc600a2d38b3c93bfee7e43c5cbecfd965ee74b5"
+      },
+      "complete_utf8": "import P196.OriginalArithmeticGuard.CanonicalImageObstruction\n\nnamespace P196OriginalGuardAudit.CanonicalImageObstruction\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.TwoStepRefinement\nopen P196.OriginalArithmeticGuard.OddTwoStepNormalForm\nopen P196.OriginalArithmeticGuard.OddNearFullAllParity\nopen P196.OriginalArithmeticGuard.CanonicalGrowingEntry\nopen P196.OriginalArithmeticGuard.SharedStepObstruction\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nnoncomputable section\n\nexample {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M)\n    (v : Agent107.FoldedTransducer.Word) (m : Nat)\n    (w : Agent107.FoldedTransducer.Word)\n    (old : OddEntryProvenance M v m w)\n    (hG : carry (columns w) (width w) = 1) :\n    M.accepts\n        (stepWord (canonicalPredecessor (columns w) (width w) m)) ∧\n      ∀ ws : List Agent107.FoldedTransducer.Word,\n        checkBadChain\n          (stepWord (canonicalPredecessor (columns w) (width w) m))\n          ws = false :=\n  P196.OriginalArithmeticGuard.CanonicalImageObstruction.provenance_canonical_safe_image M hc hs v m w old hG\n\nexample {N : Nat}\n    (M : DFA N) (hc : Closed M) (hs : Safe M)\n    (hseed : M.accepts\n      (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word)) :\n    ∃ K : Nat, ∃ P : DFA K,\n      Closed P ∧ Safe P ∧\n      P.accepts (⟨[7], some 18⟩ : Agent107.FoldedTransducer.Word) ∧\n      (∀ v : Agent107.FoldedTransducer.Word, P.accepts v ↔ H2 M v) ∧\n      (∀ v : Agent107.FoldedTransducer.Word,\n        P.accepts v → Ready v ∧ G v ∧ ¬ NearFull18 v) ∧\n      ∀ (v : Agent107.FoldedTransducer.Word) (m : Nat),\n        P.accepts v → OddNearFull18At v m →\n        ∃ w : Agent107.FoldedTransducer.Word, OddEntryProvenance M v m w ∧\n          AllParityCases (columns w) (width w) m ∧\n          (carry (columns w) (width w) = 1 →\n            Ready (canonicalPredecessor (columns w) (width w) m) ∧\n              G (canonicalPredecessor (columns w) (width w) m) ∧\n              carry\n                (columns (canonicalPredecessor (columns w) (width w) m))\n                (width (canonicalPredecessor (columns w) (width w) m)) = 1 ∧\n              stepWord (canonicalPredecessor (columns w) (width w) m) =\n                stepWord w ∧\n              v = stepWord (stepWord\n                (canonicalPredecessor (columns w) (width w) m)) ∧\n              M.accepts\n                (stepWord (canonicalPredecessor (columns w) (width w) m)) ∧\n              ∀ ws : List Agent107.FoldedTransducer.Word,\n                checkBadChain\n                  (stepWord (canonicalPredecessor (columns w) (width w) m))\n                  ws = false) :=\n  P196.OriginalArithmeticGuard.CanonicalImageObstruction.original_canonical_growing_safe_image_normal_form M hc hs hseed\n\n#print axioms P196.OriginalArithmeticGuard.CanonicalImageObstruction.provenance_canonical_safe_image\n#print axioms P196.OriginalArithmeticGuard.CanonicalImageObstruction.original_canonical_growing_safe_image_normal_form\n\nend\nend P196OriginalGuardAudit.CanonicalImageObstruction\n",
+      "projection": {
+        "identity": {
+          "bytes": 3283,
+          "sha256": "a32ae11da0da9ec185f357f06bf488047008bfaf6ad9cd62a0780fd59bfd59e7",
+          "git_blob": "bc600a2d38b3c93bfee7e43c5cbecfd965ee74b5"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_41/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_41/ORIGINAL_TYPE_SOURCE.txt"
+        ],
+        "line_count": 73,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalArithmeticGuard.CanonicalImageObstruction",
+            "names": [
+              "P196.OriginalArithmeticGuard.CanonicalImageObstruction"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 3,
+            "kind": "namespace",
+            "name": "P196OriginalGuardAudit.CanonicalImageObstruction"
+          },
+          {
+            "line": 72,
+            "kind": "end",
+            "name": "P196OriginalGuardAudit.CanonicalImageObstruction"
+          }
+        ],
+        "declarations": [],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "e23a72f3c6a6a421b58e497a19055fe53c92e6d7",
+          "bytes": 5734
+        },
+        "indexes": [
+          1472,
+          2433
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_42/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_42/ORIGINAL_PROOF_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 5734,
+        "sha256": "cff53ce8e943a7e3bc1797405f80e38bf43d09ce0d0e42fa18e69adc81292722",
+        "git_blob": "e23a72f3c6a6a421b58e497a19055fe53c92e6d7"
+      },
+      "complete_utf8": "import P196.OriginalArithmeticGuard.CanonicalGrowingEntry\nimport P196.OriginalArithmeticGuard.GrowingCollarFiniteBad\n\n/-!\nFinite original Bad certificates remove actual small first-growing odd\nentries from a hypothetical Closed/Safe language. The SAME accepted H2\nsource is retained. No acceptance of a canonical source is used.\n-/\nnamespace P196.OriginalArithmeticGuard.SmallOddEntryExclusion\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.TwoStepRefinement\nopen P196.OriginalArithmeticGuard.OddNearFullFirstEdge\nopen P196.OriginalArithmeticGuard.OddTwoStepNormalForm\nopen P196.OriginalArithmeticGuard.CanonicalGrowingEntry\nopen P196.OriginalArithmeticGuard.GrowingCollarFiniteBad\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem upper_zero_stock_recorded (a b c : Nat)\n    (ha : a ≤ 9) (hb : b ≤ 8) (hc : UpperCaps a b c) :\n    ∃ t : Nat, RecordedHit a (c / 2) 0 t := by\n  rcases hc with ⟨hs, rfl⟩ | ⟨hs, rfl⟩ | ⟨hs, rfl⟩\n  · have ha' : a = 6 ∨ a = 7 ∨ a = 8 ∨ a = 9 := by omega\n    rcases ha' with rfl | rfl | rfl | rfl\n    · exact ⟨12, by unfold RecordedHit; decide⟩\n    · exact ⟨5, by unfold RecordedHit; decide⟩\n    · exact ⟨10, by unfold RecordedHit; decide⟩\n    · exact ⟨18, by unfold RecordedHit; decide⟩\n  · have ha' : a = 8 ∨ a = 9 := by omega\n    rcases ha' with rfl | rfl\n    · exact ⟨16, by unfold RecordedHit; decide⟩\n    · exact ⟨26, by unfold RecordedHit; decide⟩\n  · have ha' : a = 9 := by omega\n    subst a\n    exact ⟨7, by unfold RecordedHit; decide⟩\n\nprivate theorem provenance_terminal_accepted {N : Nat}\n    (M : DFA N) (hc : Closed M) (v : Word) (m : Nat) (w : Word)\n    (old : OddEntryProvenance M v m w) : M.accepts v := by\n  rw [old.image]\n  exact ready_step_accepted M hc (ready_step old.source_ready)\n    (ready_step_accepted M hc old.source_ready old.source_accepted)\n\n/-- An actual odd near-full entry with three pairs must have a flat first edge. -/\ntheorem provenance_three_pairs_flat {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) (v w : Word)\n    (old : OddEntryProvenance M v 3 w) :\n    carry (columns w) (width w) = 0 := by\n  by_cases hF : carry (columns w) (width w) = 0\n  · exact hF\n  · have hbound := old.first_edge.carry_bound\n    have hG : carry (columns w) (width w) = 1 := by omega\n    have hcaps := old.first_edge.growing_caps (by decide) hG\n    obtain ⟨t, ht⟩ := upper_zero_stock_recorded _ _ _\n      old.first_edge.prior.head_bound old.first_edge.prior.inner_bound hcaps\n    have he := (provenance_canonical_middle M v 3 w old hG).2.2.2.2.2\n    change v = stepWord (stepWord\n      (GrowingCollarFamily.sourceWord\n        (nextColumns (columns w) (width w) 0)\n        (nextColumns (columns w) (width w) 3 / 2) 0)) at he\n    have hav := provenance_terminal_accepted M hc v 3 w old\n    have hbad := after_two_rejected M hc hs ht\n    exact False.elim (hbad (by rw [← he]; exact hav))\n\n/-- The one additionally recorded stock-one source removes this exact\nfive-pair cap at its SAME original first-growing entry. -/\ntheorem provenance_special_five_pairs_flat {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) (v w : Word)\n    (old : OddEntryProvenance M v 5 w)\n    (hhead : nextColumns (columns w) (width w) 0 = 9)\n    (hcenter : nextColumns (columns w) (width w) 5 = 10) :\n    carry (columns w) (width w) = 0 := by\n  by_cases hF : carry (columns w) (width w) = 0\n  · exact hF\n  · have hbound := old.first_edge.carry_bound\n    have hG : carry (columns w) (width w) = 1 := by omega\n    have he := (provenance_canonical_middle M v 5 w old hG).2.2.2.2.2\n    change v = stepWord (stepWord\n      (GrowingCollarFamily.sourceWord\n        (nextColumns (columns w) (width w) 0)\n        (nextColumns (columns w) (width w) 5 / 2) 1)) at he\n    rw [hhead, hcenter] at he\n    have hbad := after_two_rejected M hc hs\n      (by unfold RecordedHit; decide : RecordedHit 9 5 1 11)\n    have hav := provenance_terminal_accepted M hc v 5 w old\n    exact False.elim (hbad (by rw [← he]; exact hav))\n\n/-- Every actual first-growing odd-stock entry has at least three stock\npositions: m-2 >= 3. This is an all-DFA necessary restriction. -/\ntheorem provenance_odd_growing_stock_lower {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) (v : Word) (m : Nat) (w : Word)\n    (old : OddEntryProvenance M v m w)\n    (hm : 3 ≤ m) (hn : (m - 2) % 2 = 1)\n    (hG : carry (columns w) (width w) = 1) : 5 ≤ m := by\n  have hne : m ≠ 3 := by\n    intro he\n    subst m\n    have hF := provenance_three_pairs_flat M hc hs v w old\n    omega\n  omega\n\n/-- The (a,c)=(9,10) first-growing odd cap has at least five stock positions. -/\ntheorem provenance_special_growing_stock_lower {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) (v : Word) (m : Nat) (w : Word)\n    (old : OddEntryProvenance M v m w)\n    (hm : 3 ≤ m) (hn : (m - 2) % 2 = 1)\n    (hG : carry (columns w) (width w) = 1)\n    (hhead : nextColumns (columns w) (width w) 0 = 9)\n    (hcenter : nextColumns (columns w) (width w) m = 10) : 7 ≤ m := by\n  have h5 := provenance_odd_growing_stock_lower M hc hs v m w old hm hn hG\n  have hne : m ≠ 5 := by\n    intro he\n    subst m\n    have hF := provenance_special_five_pairs_flat M hc hs v w old hhead hcenter\n    omega\n  omega\n\n#print axioms provenance_three_pairs_flat\n#print axioms provenance_special_five_pairs_flat\n#print axioms provenance_odd_growing_stock_lower\n#print axioms provenance_special_growing_stock_lower\n\nend P196.OriginalArithmeticGuard.SmallOddEntryExclusion\n",
+      "projection": {
+        "identity": {
+          "bytes": 5734,
+          "sha256": "cff53ce8e943a7e3bc1797405f80e38bf43d09ce0d0e42fa18e69adc81292722",
+          "git_blob": "e23a72f3c6a6a421b58e497a19055fe53c92e6d7"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_42/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_42/ORIGINAL_PROOF_SOURCE.txt"
+        ],
+        "line_count": 131,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+            "names": [
+              "P196.OriginalArithmeticGuard.CanonicalGrowingEntry"
+            ]
+          },
+          {
+            "line": 2,
+            "literal": "import P196.OriginalArithmeticGuard.GrowingCollarFiniteBad",
+            "names": [
+              "P196.OriginalArithmeticGuard.GrowingCollarFiniteBad"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 9,
+            "kind": "namespace",
+            "name": "P196.OriginalArithmeticGuard.SmallOddEntryExclusion"
+          },
+          {
+            "line": 130,
+            "kind": "end",
+            "name": "P196.OriginalArithmeticGuard.SmallOddEntryExclusion"
+          }
+        ],
+        "declarations": [
+          {
+            "line": 26,
+            "kind": "theorem",
+            "name": "upper_zero_stock_recorded",
+            "literal": "private theorem upper_zero_stock_recorded (a b c : Nat)"
+          },
+          {
+            "line": 44,
+            "kind": "theorem",
+            "name": "provenance_terminal_accepted",
+            "literal": "private theorem provenance_terminal_accepted {N : Nat}"
+          },
+          {
+            "line": 52,
+            "kind": "theorem",
+            "name": "provenance_three_pairs_flat",
+            "literal": "theorem provenance_three_pairs_flat {N : Nat} (M : DFA N)"
+          },
+          {
+            "line": 74,
+            "kind": "theorem",
+            "name": "provenance_special_five_pairs_flat",
+            "literal": "theorem provenance_special_five_pairs_flat {N : Nat} (M : DFA N)"
+          },
+          {
+            "line": 97,
+            "kind": "theorem",
+            "name": "provenance_odd_growing_stock_lower",
+            "literal": "theorem provenance_odd_growing_stock_lower {N : Nat} (M : DFA N)"
+          },
+          {
+            "line": 110,
+            "kind": "theorem",
+            "name": "provenance_special_growing_stock_lower",
+            "literal": "theorem provenance_special_growing_stock_lower {N : Nat} (M : DFA N)"
+          }
+        ],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "9f10e7d4c2a61bda521ba62428e9bab2e37aa68b",
+          "bytes": 2372
+        },
+        "indexes": [
+          1477,
+          2438
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_42/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_42/ORIGINAL_TYPE_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 2372,
+        "sha256": "2f172cae258b5267f31c1c4e94458177ccf90ed4183ca6fc6d0138c357837af3",
+        "git_blob": "9f10e7d4c2a61bda521ba62428e9bab2e37aa68b"
+      },
+      "complete_utf8": "import P196.OriginalArithmeticGuard.SmallOddEntryExclusion\n\nnoncomputable section\nnamespace P196.OriginalArithmeticGuard.SmallOddEntryExclusion\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.TwoStepRefinement\nopen P196.OriginalArithmeticGuard.OddNearFullFirstEdge\nopen P196.OriginalArithmeticGuard.OddTwoStepNormalForm\nopen P196.OriginalArithmeticGuard.CanonicalGrowingEntry\nopen P196.OriginalArithmeticGuard.GrowingCollarFiniteBad\nset_option autoImplicit false\nset_option Elab.async false\n\nexample {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) (v w : Word)\n    (old : OddEntryProvenance M v 3 w) :\n    carry (columns w) (width w) = 0 :=\n  provenance_three_pairs_flat M hc hs v w old\n\nexample {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) (v w : Word)\n    (old : OddEntryProvenance M v 5 w)\n    (hhead : nextColumns (columns w) (width w) 0 = 9)\n    (hcenter : nextColumns (columns w) (width w) 5 = 10) :\n    carry (columns w) (width w) = 0 :=\n  provenance_special_five_pairs_flat M hc hs v w old hhead hcenter\n\nexample {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) (v : Word) (m : Nat) (w : Word)\n    (old : OddEntryProvenance M v m w)\n    (hm : 3 ≤ m) (hn : (m - 2) % 2 = 1)\n    (hG : carry (columns w) (width w) = 1) : 5 ≤ m :=\n  provenance_odd_growing_stock_lower M hc hs v m w old hm hn hG\n\nexample {N : Nat} (M : DFA N)\n    (hc : Closed M) (hs : Safe M) (v : Word) (m : Nat) (w : Word)\n    (old : OddEntryProvenance M v m w)\n    (hm : 3 ≤ m) (hn : (m - 2) % 2 = 1)\n    (hG : carry (columns w) (width w) = 1)\n    (hhead : nextColumns (columns w) (width w) 0 = 9)\n    (hcenter : nextColumns (columns w) (width w) m = 10) : 7 ≤ m :=\n  provenance_special_growing_stock_lower M hc hs v m w old hm hn hG hhead hcenter\n\nend P196.OriginalArithmeticGuard.SmallOddEntryExclusion\n\n#print axioms P196.OriginalArithmeticGuard.SmallOddEntryExclusion.provenance_three_pairs_flat\n#print axioms P196.OriginalArithmeticGuard.SmallOddEntryExclusion.provenance_special_five_pairs_flat\n#print axioms P196.OriginalArithmeticGuard.SmallOddEntryExclusion.provenance_odd_growing_stock_lower\n#print axioms P196.OriginalArithmeticGuard.SmallOddEntryExclusion.provenance_special_growing_stock_lower\n\nend\n",
+      "projection": {
+        "identity": {
+          "bytes": 2372,
+          "sha256": "2f172cae258b5267f31c1c4e94458177ccf90ed4183ca6fc6d0138c357837af3",
+          "git_blob": "9f10e7d4c2a61bda521ba62428e9bab2e37aa68b"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_42/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_42/ORIGINAL_TYPE_SOURCE.txt"
+        ],
+        "line_count": 56,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalArithmeticGuard.SmallOddEntryExclusion",
+            "names": [
+              "P196.OriginalArithmeticGuard.SmallOddEntryExclusion"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 4,
+            "kind": "namespace",
+            "name": "P196.OriginalArithmeticGuard.SmallOddEntryExclusion"
+          },
+          {
+            "line": 48,
+            "kind": "end",
+            "name": "P196.OriginalArithmeticGuard.SmallOddEntryExclusion"
+          }
+        ],
+        "declarations": [],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "16296c084c88b7f66f8705cb9b22f68d6a585adc",
+          "bytes": 16335
+        },
+        "indexes": [
+          1485,
+          2446
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_43/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_43/ORIGINAL_PROOF_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 16335,
+        "sha256": "44a4b6ddee84a89182365ecadef9746ce9cf24c1da74faea9ed6bd3085474601",
+        "git_blob": "16296c084c88b7f66f8705cb9b22f68d6a585adc"
+      },
+      "complete_utf8": "import P196.OriginalArithmeticGuard.GrowingCollarThirdStep\n\n/-!\nExact original cap transport through a literal block of eighteens.\nThis source retains the accepted all-k third edge and supplies an explicit\nstock-consumption interface. It makes no cap-cycle or eventual-entry claim.\nSource-only: no compiler or transducer execution has occurred.\n-/\nnamespace P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.GrowingCollarFamily\nopen P196.OriginalArithmeticGuard.GrowingCollarThirdStep\nopen P196.OriginalForwardImage\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef stockWord (left right : List Nat) (c : Option Nat) (n : Nat) : Word :=\n  ⟨(left ++ List.replicate n 18) ++ right, c⟩\n\n/-- The same physical carry interface for a flat or growing eighteen stock. -/\ndef stockState (overflow : Nat) : State :=\n  ⟨overflow, 1, 1, if overflow = 0 then -1 else 9, true⟩\n\nprivate theorem path_cons_eq {s t u : State} {q y : Nat}\n    {xs ys : List Nat}\n    (he : Transition s q t) (hy : emit s q t.high = y)\n    (ht : PairPath t xs ys u) :\n    PairPath s (q :: xs) (y :: ys) u := by\n  rw [← hy]\n  exact PairPath.cons he ht\n\nprivate theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)\n\ntheorem stock_loop (b : Nat) :\n    Transition (stockState b) 18 (stockState b) ∧\n      emit (stockState b) 18 1 = 18 := by\n  by_cases hb : b = 0\n  · subst b\n    decide\n  · simp [Transition, stockState, nextState, emit, hb]\n\ntheorem stock_path (b n : Nat) :\n    PairPath (stockState b) (List.replicate n 18)\n      (List.replicate n 18) (stockState b) := by\n  induction n with\n  | zero => exact PairPath.nil _\n  | succ n ih =>\n      simpa only [List.replicate_succ] using\n        path_cons_eq (stock_loop b).1 (stock_loop b).2 ih\n\n/-- A literal stock transfer, including n=0. The consumed block d is part\nof the actual incoming cap path; the residual n is unchanged at its same\ncarry interface. This can be composed only when the next cap path matches. -/\ntheorem stock_transfer (b d n : Nat) (hb : b ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) (left ++ List.replicate d 18)\n      left' (stockState b))\n    (hq : PairPath (stockState b) right right' t)\n    (ht : Terminal t c) :\n    Ready (stockWord left right c (d + n)) ∧\n      stepWord (stockWord left right c (d + n)) =\n        stockWord left' (right' ++ (terminalExtra t c).toList)\n          (terminalCenter t c) n := by\n  have hp' := path_append hp (path_append (stock_path b n) hq)\n  have hs := pairPath_semantics b hb\n    ((left ++ List.replicate d 18) ++ (List.replicate n 18 ++ right))\n    (left' ++ (List.replicate n 18 ++ right')) t c hp' ht\n  simpa only [stockWord, ← List.replicate_append_replicate, List.append_assoc] using hs\n\ndef fourthWord (a b n : Nat) : Word :=\n  stockWord [4 * a - 17, 4 * a - 19] [4 * b - 17, 4 * b - 15] none n\n\nprivate def flatHead : State := ⟨0, 0, 1, -1, true⟩\nprivate def flatTail : State := ⟨0, 1, 0, -1, true⟩\nprivate def flatEnd : State := ⟨0, 0, 0, -1, true⟩\n\nprivate theorem fourth_head (a : Nat) (ha6 : 6 ≤ a) (ha8 : a ≤ 8) :\n    Transition (initial 0) (2 * a - 9) flatHead ∧\n      emit (initial 0) (2 * a - 9) 1 = 4 * a - 17 := by\n  have hd0 : (2 * a - 9) / 10 = 0 := by omega\n  have hd1 : (2 * a - 9 + 1) / 10 = 0 := by omega\n  have hm0 : (2 * a - 9) % 10 = 2 * a - 9 := by omega\n  have hm1 : (2 * a - 9 + 1) % 10 = 2 * a - 8 := by omega\n  constructor\n  · refine ⟨by omega, ?_, Nat.le_refl 1, ?_, ?_⟩\n    · intro _\n      omega\n    · simpa only [initial, flatHead] using hd1\n    · simp [initial, flatHead, nextState, hd0]\n  · change (2 * a - 9 + 0) % 10 + (2 * a - 9 + 1) % 10 =\n      4 * a - 17\n    omega\n\nprivate theorem fourth_second (a : Nat) (ha6 : 6 ≤ a) (ha8 : a ≤ 8) :\n    Transition flatHead (2 * a) (stockState 0) ∧\n      emit flatHead (2 * a) 1 = 4 * a - 19 := by\n  have hd0 : (2 * a) / 10 = 1 := by omega\n  have hd1 : (2 * a + 1) / 10 = 1 := by omega\n  have hm0 : (2 * a) % 10 = 2 * a - 10 := by omega\n  have hm1 : (2 * a + 1) % 10 = 2 * a - 9 := by omega\n  constructor\n  · refine ⟨by omega, ?_, Nat.le_refl 1, ?_, ?_⟩\n    · simp [flatHead]\n    · simpa only [flatHead, stockState] using hd1\n    · simp [flatHead, stockState, nextState, hd0]\n  · change (2 * a + 0) % 10 + (2 * a + 1) % 10 = 4 * a - 19\n    omega\n\nprivate theorem fourth_tail (b : Nat) (hb6 : 6 ≤ b) (hb8 : b ≤ 8) :\n    PairPath (stockState 0) [2 * b + 1, 2 * b - 8]\n      [4 * b - 17, 4 * b - 15] flatEnd := by\n  have hd : (2 * b + 1) / 10 = 1 := by omega\n  have hd' : (2 * b + 1 + 1) / 10 = 1 := by omega\n  have hm : (2 * b + 1) % 10 = 2 * b - 9 := by omega\n  have hm' : (2 * b + 1 + 1) % 10 = 2 * b - 8 := by omega\n  have he : Transition (stockState 0) (2 * b + 1) flatTail := by\n    refine ⟨by omega, ?_, Nat.zero_le 1, ?_, ?_⟩\n    · simp [stockState]\n    · simpa only [stockState, flatTail, Nat.add_zero] using hd\n    · simp [stockState, flatTail, nextState, hd']\n  have hy : emit (stockState 0) (2 * b + 1) 0 = 4 * b - 17 := by\n    change (2 * b + 1 + 1) % 10 + (2 * b + 1 + 0) % 10 =\n      4 * b - 17\n    omega\n  have hf0 : (2 * b - 8) / 10 = 0 := by omega\n  have hf1 : (2 * b - 8 + 1) / 10 = 0 := by omega\n  have hmf0 : (2 * b - 8) % 10 = 2 * b - 8 := by omega\n  have hmf1 : (2 * b - 8 + 1) % 10 = 2 * b - 7 := by omega\n  have hf : Transition flatTail (2 * b - 8) flatEnd := by\n    refine ⟨by omega, ?_, Nat.zero_le 1, ?_, ?_⟩\n    · simp [flatTail]\n    · simpa only [flatTail, flatEnd, Nat.add_zero] using hf0\n    · simp [flatTail, flatEnd, nextState, hf1]\n  have hz : emit flatTail (2 * b - 8) 0 = 4 * b - 15 := by\n    change (2 * b - 8 + 1) % 10 + (2 * b - 8 + 0) % 10 =\n      4 * b - 15\n    omega\n  exact path_cons_eq he hy (path_cons_eq hf hz (PairPath.nil _))\n\n/-- The proposed fourth image is the actual flat original step for every\nstock n, including n=0. The cap relation a+b=14 is not needed for this edge. -/\ntheorem fourth_ready_step (a b n : Nat)\n    (ha6 : 6 ≤ a) (ha8 : a ≤ 8) (hb6 : 6 ≤ b) (hb8 : b ≤ 8) :\n    Ready (afterNearFullWord a b 5 n) ∧\n      stepWord (afterNearFullWord a b 5 n) = fourthWord a b n := by\n  have ea := fourth_head a ha6 ha8\n  have es := fourth_second a ha6 ha8\n  have hp : PairPath (initial 0) ([2 * a - 9, 2 * a] ++ List.replicate 0 18)\n      [4 * a - 17, 4 * a - 19] (stockState 0) := by\n    exact path_cons_eq ea.1 ea.2\n      (path_cons_eq es.1 es.2 (PairPath.nil _))\n  have hs := stock_transfer 0 0 n (by decide)\n    [2 * a - 9, 2 * a] [2 * b + 1, 2 * b - 8]\n    [4 * a - 17, 4 * a - 19] [4 * b - 17, 4 * b - 15]\n    none flatEnd hp (fourth_tail b hb6 hb8)\n    (by decide : Terminal flatEnd none)\n  simpa [afterNearFullWord, lateCap, fourthWord, stockWord,\n    terminalExtra, terminalCenter, flatEnd] using hs\n\ntheorem fourth_flat (a b n : Nat)\n    (ha6 : 6 ≤ a) (ha8 : a ≤ 8) (hb6 : 6 ≤ b) (hb8 : b ≤ 8) :\n    carry (columns (afterNearFullWord a b 5 n))\n      (width (afterNearFullWord a b 5 n)) = 0 := by\n  have hr := (fourth_ready_step a b n ha6 ha8 hb6 hb8).1\n  have ha := ready_admissible hr\n  have hpos := ha.1\n  have he := column_equation (columns (afterNearFullWord a b 5 n))\n    (width (afterNearFullWord a b 5 n) - 1)\n  have hi : width (afterNearFullWord a b 5 n) - 1 + 1 =\n      width (afterNearFullWord a b 5 n) := by omega\n  rw [hi] at he\n  have hb := carry_bounded (columns (afterNearFullWord a b 5 n))\n    (width (afterNearFullWord a b 5 n)) ha.2.2.1\n    (width (afterNearFullWord a b 5 n) - 1) (by omega)\n  have hsym := ha.2.2.2.1 0 ha.1\n  simp only [Nat.sub_zero, afterNearFull_head] at hsym\n  omega\n\n/-- The fourth edge is attached to the exact same accepted third image. -/\ntheorem h5_fourth_step (a k : Nat) (ha6 : 6 ≤ a) (ha8 : a ≤ 8) :\n    stepWord (stepWord (stepWord (stepWord (sourceWord a 5 k)))) =\n      fourthWord a (14 - a) (2 * k) ∧\n    carry (columns (afterNearFullWord a (14 - a) 5 (2 * k)))\n      (width (afterNearFullWord a (14 - a) 5 (2 * k))) = 0 := by\n  have hthird := upper_three_steps a 5 k (Or.inl rfl) (by omega) (by omega)\n  have hb6 : 6 ≤ 14 - a := by omega\n  have hb8 : 14 - a ≤ 8 := by omega\n  have hb : 9 - a + 5 = 14 - a := by omega\n  rw [hb] at hthird\n  have hfourth := fourth_ready_step a (14 - a) (2 * k) ha6 ha8 hb6 hb8\n  exact ⟨by rw [hthird.2.2.1, hfourth.2],\n    fourth_flat a (14 - a) (2 * k) ha6 ha8 hb6 hb8⟩\n\n\nprivate def growing (low high : Nat) (delay : Int) : State :=\n  ⟨1, low, high, delay, true⟩\n\n/-- One eighteen is consumed at the incoming a=6 cap. The remaining stock\nis transported through the same flat carry interface. -/\ntheorem fifth_six_positive (n : Nat) :\n    Ready (fourthWord 6 8 (n + 1)) ∧\n      stepWord (fourthWord 6 8 (n + 1)) =\n        stockWord [14, 11, 17] [12, 16] none n := by\n  have hp : PairPath (initial 0) ([7, 5] ++ List.replicate 1 18)\n      [14, 11, 17] (stockState 0) := by\n    exact path_cons_eq (t := flatEnd) (by decide) (by decide)\n      (path_cons_eq (t := flatHead) (by decide) (by decide)\n        (path_cons_eq (t := stockState 0) (by decide) (by decide)\n          (PairPath.nil _)))\n  have hq : PairPath (stockState 0) [15, 17] [12, 16] (stockState 0) := by\n    exact path_cons_eq (t := stockState 0) (by decide) (by decide)\n      (path_cons_eq (t := stockState 0) (by decide) (by decide)\n        (PairPath.nil _))\n  have hs := stock_transfer 0 1 n (by decide)\n    [7, 5] [15, 17] [14, 11, 17] [12, 16] none (stockState 0)\n    hp hq (by decide)\n  have hn : 1 + n = n + 1 := by omega\n  rw [hn] at hs\n  simpa [fourthWord, stockWord, terminalExtra, terminalCenter, stockState] using hs\n\n/-- The a=7 cap uses the growing carry interface and exposes the exact\nnew center eight. The one-eighteen decrement is literal. -/\ntheorem fifth_seven_positive (n : Nat) :\n    Ready (fourthWord 7 7 (n + 1)) ∧\n      stepWord (fourthWord 7 7 (n + 1)) =\n        stockWord [2, 2, 9] [11, 6] (some 8) n := by\n  have hp : PairPath (initial 1) ([11, 9] ++ List.replicate 1 18)\n      [2, 2, 9] (stockState 1) := by\n    exact path_cons_eq (t := growing 1 1 2) (by decide) (by decide)\n      (path_cons_eq (t := growing 1 1 0) (by decide) (by decide)\n        (path_cons_eq (t := stockState 1) (by decide) (by decide)\n          (PairPath.nil _)))\n  have hq : PairPath (stockState 1) [11, 13] [11, 6] (growing 1 1 4) := by\n    exact path_cons_eq (t := growing 1 1 2) (by decide) (by decide)\n      (path_cons_eq (t := growing 1 1 4) (by decide) (by decide)\n        (PairPath.nil _))\n  have hs := stock_transfer 1 1 n (by decide)\n    [11, 9] [11, 13] [2, 2, 9] [11, 6] none (growing 1 1 4)\n    hp hq (by decide)\n  have hn : 1 + n = n + 1 := by omega\n  rw [hn] at hs\n  simpa [fourthWord, stockWord, terminalExtra, terminalCenter, growing] using hs\n\n/-- The a=8 terminal cap requires its own last-eighteen edge. The two\nexposed eighteens consume one net stock cell: n+2 becomes n+1. -/\ntheorem fifth_eight_positive (n : Nat) :\n    Ready (fourthWord 8 6 (n + 2)) ∧\n      stepWord (fourthWord 8 6 (n + 2)) =\n        stockWord [6, 10, 13] [16, 16] (some 18) (n + 1) := by\n  have hp : PairPath (initial 1) ([15, 13] ++ List.replicate 1 18)\n      [6, 10, 13] (stockState 1) := by\n    exact path_cons_eq (t := growing 1 1 6) (by decide) (by decide)\n      (path_cons_eq (t := growing 1 1 4) (by decide) (by decide)\n        (path_cons_eq (t := stockState 1) (by decide) (by decide)\n          (PairPath.nil _)))\n  have hq : PairPath (stockState 1) [18, 7, 9] [18, 16, 16]\n      (growing 0 0 9) := by\n    exact path_cons_eq (t := growing 1 0 8) (by decide) (by decide)\n      (path_cons_eq (t := growing 0 0 7) (by decide) (by decide)\n        (path_cons_eq (t := growing 0 0 9) (by decide) (by decide)\n          (PairPath.nil _)))\n  have hs := stock_transfer 1 1 n (by decide)\n    [15, 13] [18, 7, 9] [6, 10, 13] [18, 16, 16]\n    none (growing 0 0 9) hp hq (by decide)\n  have hn : 1 + n = n + 1 := by omega\n  rw [hn] at hs\n  simpa [fourthWord, stockWord, terminalExtra, terminalCenter, growing,\n    ← List.replicate_append_replicate, List.append_assoc] using hs\n\n/-- Zero stock is retained as three literal boundary paths, not obtained\nby subtracting one from a positive-stock formula. -/\ntheorem fifth_zero_stock :\n    stepWord (fourthWord 6 8 0) = (⟨[14, 11, 11, 16], none⟩ : Word) ∧\n    stepWord (fourthWord 7 7 0) = (⟨[2, 2, 2, 6], some 8⟩ : Word) ∧\n    stepWord (fourthWord 8 6 0) = (⟨[6, 10, 11, 16], some 18⟩ : Word) := by\n  have h6 : PairPath (initial 0) [7, 5, 15, 17] [14, 11, 11, 16]\n      (stockState 0) := by\n    exact path_cons_eq (t := flatEnd) (by decide) (by decide)\n      (path_cons_eq (t := flatHead) (by decide) (by decide)\n        (path_cons_eq (t := stockState 0) (by decide) (by decide)\n          (path_cons_eq (t := stockState 0) (by decide) (by decide)\n            (PairPath.nil _))))\n  have h7 : PairPath (initial 1) [11, 9, 11, 13] [2, 2, 2, 6]\n      (growing 1 1 4) := by\n    exact path_cons_eq (t := growing 1 1 2) (by decide) (by decide)\n      (path_cons_eq (t := growing 1 1 0) (by decide) (by decide)\n        (path_cons_eq (t := growing 1 1 2) (by decide) (by decide)\n          (path_cons_eq (t := growing 1 1 4) (by decide) (by decide)\n            (PairPath.nil _))))\n  have h8 : PairPath (initial 1) [15, 13, 7, 9] [6, 10, 11, 16]\n      (growing 0 0 9) := by\n    exact path_cons_eq (t := growing 1 1 6) (by decide) (by decide)\n      (path_cons_eq (t := growing 1 0 3) (by decide) (by decide)\n        (path_cons_eq (t := growing 0 0 7) (by decide) (by decide)\n          (path_cons_eq (t := growing 0 0 9) (by decide) (by decide)\n            (PairPath.nil _))))\n  have hs6 := (pairPath_semantics 0 (by decide) _ _ _ none h6 (by decide)).2\n  have hs7 := (pairPath_semantics 1 (by decide) _ _ _ none h7 (by decide)).2\n  have hs8 := (pairPath_semantics 1 (by decide) _ _ _ none h8 (by decide)).2\n  exact ⟨by simpa [fourthWord, stockWord, terminalExtra, terminalCenter, stockState]\n      using hs6,\n    by simpa [fourthWord, stockWord, terminalExtra, terminalCenter, growing]\n      using hs7,\n    by simpa [fourthWord, stockWord, terminalExtra, terminalCenter, growing]\n      using hs8⟩\n\n\n\n/-- The SAME original a=6 history loses exactly one stock cell by its\nfifth image when the original stock is positive. -/\ntheorem h5_fifth_six (k : Nat) :\n    stepWord (stepWord (stepWord (stepWord (stepWord (sourceWord 6 5 (k + 1)))))) =\n      stockWord [14, 11, 17] [12, 16] none (2 * k + 1) := by\n  have h4 := (h5_fourth_step 6 (k + 1) (by decide) (by decide)).1\n  have h5 := (fifth_six_positive (2 * k + 1)).2\n  have hn : 2 * (k + 1) = (2 * k + 1) + 1 := by omega\n  rw [h4, hn]\n  exact h5\n\ntheorem h5_fifth_seven (k : Nat) :\n    stepWord (stepWord (stepWord (stepWord (stepWord (sourceWord 7 5 (k + 1)))))) =\n      stockWord [2, 2, 9] [11, 6] (some 8) (2 * k + 1) := by\n  have h4 := (h5_fourth_step 7 (k + 1) (by decide) (by decide)).1\n  have h5 := (fifth_seven_positive (2 * k + 1)).2\n  have hn : 2 * (k + 1) = (2 * k + 1) + 1 := by omega\n  rw [h4, hn]\n  exact h5\n\ntheorem h5_fifth_eight (k : Nat) :\n    stepWord (stepWord (stepWord (stepWord (stepWord (sourceWord 8 5 (k + 1)))))) =\n      stockWord [6, 10, 13] [16, 16] (some 18) (2 * k + 1) := by\n  have h4 := (h5_fourth_step 8 (k + 1) (by decide) (by decide)).1\n  have h5 := (fifth_eight_positive (2 * k)).2\n  have hn : 2 * (k + 1) = 2 * k + 2 := by omega\n  rw [h4, hn]\n  exact h5\n\n\n#print axioms stock_loop\n#print axioms stock_path\n#print axioms stock_transfer\n#print axioms fourth_ready_step\n#print axioms fourth_flat\n#print axioms h5_fourth_step\n#print axioms fifth_six_positive\n#print axioms fifth_seven_positive\n#print axioms fifth_eight_positive\n#print axioms fifth_zero_stock\n#print axioms h5_fifth_six\n#print axioms h5_fifth_seven\n#print axioms h5_fifth_eight\n\nend P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\n",
+      "projection": {
+        "identity": {
+          "bytes": 16335,
+          "sha256": "44a4b6ddee84a89182365ecadef9746ce9cf24c1da74faea9ed6bd3085474601",
+          "git_blob": "16296c084c88b7f66f8705cb9b22f68d6a585adc"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_43/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_43/ORIGINAL_PROOF_SOURCE.txt"
+        ],
+        "line_count": 371,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalArithmeticGuard.GrowingCollarThirdStep",
+            "names": [
+              "P196.OriginalArithmeticGuard.GrowingCollarThirdStep"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 9,
+            "kind": "namespace",
+            "name": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer"
+          },
+          {
+            "line": 370,
+            "kind": "end",
+            "name": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer"
+          }
+        ],
+        "declarations": [
+          {
+            "line": 24,
+            "kind": "def",
+            "name": "stockWord",
+            "literal": "def stockWord (left right : List Nat) (c : Option Nat) (n : Nat) : Word :="
+          },
+          {
+            "line": 28,
+            "kind": "def",
+            "name": "stockState",
+            "literal": "def stockState (overflow : Nat) : State :="
+          },
+          {
+            "line": 31,
+            "kind": "theorem",
+            "name": "path_cons_eq",
+            "literal": "private theorem path_cons_eq {s t u : State} {q y : Nat}"
+          },
+          {
+            "line": 39,
+            "kind": "theorem",
+            "name": "path_append",
+            "literal": "private theorem path_append {s t : State} {xs ys : List Nat}"
+          },
+          {
+            "line": 51,
+            "kind": "theorem",
+            "name": "stock_loop",
+            "literal": "theorem stock_loop (b : Nat) :"
+          },
+          {
+            "line": 59,
+            "kind": "theorem",
+            "name": "stock_path",
+            "literal": "theorem stock_path (b n : Nat) :"
+          },
+          {
+            "line": 71,
+            "kind": "theorem",
+            "name": "stock_transfer",
+            "literal": "theorem stock_transfer (b d n : Nat) (hb : b ≤ 1)"
+          },
+          {
+            "line": 87,
+            "kind": "def",
+            "name": "fourthWord",
+            "literal": "def fourthWord (a b n : Nat) : Word :="
+          },
+          {
+            "line": 90,
+            "kind": "def",
+            "name": "flatHead",
+            "literal": "private def flatHead : State := ⟨0, 0, 1, -1, true⟩"
+          },
+          {
+            "line": 91,
+            "kind": "def",
+            "name": "flatTail",
+            "literal": "private def flatTail : State := ⟨0, 1, 0, -1, true⟩"
+          },
+          {
+            "line": 92,
+            "kind": "def",
+            "name": "flatEnd",
+            "literal": "private def flatEnd : State := ⟨0, 0, 0, -1, true⟩"
+          },
+          {
+            "line": 94,
+            "kind": "theorem",
+            "name": "fourth_head",
+            "literal": "private theorem fourth_head (a : Nat) (ha6 : 6 ≤ a) (ha8 : a ≤ 8) :"
+          },
+          {
+            "line": 111,
+            "kind": "theorem",
+            "name": "fourth_second",
+            "literal": "private theorem fourth_second (a : Nat) (ha6 : 6 ≤ a) (ha8 : a ≤ 8) :"
+          },
+          {
+            "line": 126,
+            "kind": "theorem",
+            "name": "fourth_tail",
+            "literal": "private theorem fourth_tail (b : Nat) (hb6 : 6 ≤ b) (hb8 : b ≤ 8) :"
+          },
+          {
+            "line": 159,
+            "kind": "theorem",
+            "name": "fourth_ready_step",
+            "literal": "theorem fourth_ready_step (a b n : Nat)"
+          },
+          {
+            "line": 177,
+            "kind": "theorem",
+            "name": "fourth_flat",
+            "literal": "theorem fourth_flat (a b n : Nat)"
+          },
+          {
+            "line": 197,
+            "kind": "theorem",
+            "name": "h5_fourth_step",
+            "literal": "theorem h5_fourth_step (a k : Nat) (ha6 : 6 ≤ a) (ha8 : a ≤ 8) :"
+          },
+          {
+            "line": 212,
+            "kind": "def",
+            "name": "growing",
+            "literal": "private def growing (low high : Nat) (delay : Int) : State :="
+          },
+          {
+            "line": 217,
+            "kind": "theorem",
+            "name": "fifth_six_positive",
+            "literal": "theorem fifth_six_positive (n : Nat) :"
+          },
+          {
+            "line": 240,
+            "kind": "theorem",
+            "name": "fifth_seven_positive",
+            "literal": "theorem fifth_seven_positive (n : Nat) :"
+          },
+          {
+            "line": 263,
+            "kind": "theorem",
+            "name": "fifth_eight_positive",
+            "literal": "theorem fifth_eight_positive (n : Nat) :"
+          },
+          {
+            "line": 289,
+            "kind": "theorem",
+            "name": "fifth_zero_stock",
+            "literal": "theorem fifth_zero_stock :"
+          },
+          {
+            "line": 328,
+            "kind": "theorem",
+            "name": "h5_fifth_six",
+            "literal": "theorem h5_fifth_six (k : Nat) :"
+          },
+          {
+            "line": 337,
+            "kind": "theorem",
+            "name": "h5_fifth_seven",
+            "literal": "theorem h5_fifth_seven (k : Nat) :"
+          },
+          {
+            "line": 346,
+            "kind": "theorem",
+            "name": "h5_fifth_eight",
+            "literal": "theorem h5_fifth_eight (k : Nat) :"
+          }
+        ],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "4b8b41ea59eee6624d24802224fff1862774f8d1",
+          "bytes": 5814
+        },
+        "indexes": [
+          1490,
+          2451
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_43/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_43/ORIGINAL_TYPE_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 5814,
+        "sha256": "8a4c7d4b7d8e6d74ddb477f773620c32f8132445100a6bcd75202f51def31793",
+        "git_blob": "4b8b41ea59eee6624d24802224fff1862774f8d1"
+      },
+      "complete_utf8": "import P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\n\nnamespace P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.PublicTypeAudit\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.GrowingCollarFamily\nopen P196.OriginalArithmeticGuard.GrowingCollarThirdStep\nopen P196.OriginalForwardImage\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nnoncomputable section\n\nexample : ∀ (left right : List Nat) (c : Option Nat) (n : Nat),\n  Word :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord\n\nexample : ∀ (overflow : Nat),\n  State :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockState\n\nexample : ∀ (b : Nat),\n  Transition (stockState b) 18 (stockState b) ∧\n      emit (stockState b) 18 1 = 18 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_loop\n\nexample : ∀ (b n : Nat),\n  PairPath (stockState b) (List.replicate n 18)\n      (List.replicate n 18) (stockState b) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_path\n\nexample : ∀ (b d n : Nat) (hb : b ≤ 1)\n    (left right left' right' : List Nat) (c : Option Nat) (t : State)\n    (hp : PairPath (initial b) (left ++ List.replicate d 18)\n      left' (stockState b))\n    (hq : PairPath (stockState b) right right' t)\n    (ht : Terminal t c),\n  Ready (stockWord left right c (d + n)) ∧\n      stepWord (stockWord left right c (d + n)) =\n        stockWord left' (right' ++ (terminalExtra t c).toList)\n          (terminalCenter t c) n :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_transfer\n\nexample : ∀ (a b n : Nat),\n  Word :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fourthWord\n\nexample : ∀ (a b n : Nat)\n    (ha6 : 6 ≤ a) (ha8 : a ≤ 8) (hb6 : 6 ≤ b) (hb8 : b ≤ 8),\n  Ready (afterNearFullWord a b 5 n) ∧\n      stepWord (afterNearFullWord a b 5 n) = fourthWord a b n :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fourth_ready_step\n\nexample : ∀ (a b n : Nat)\n    (ha6 : 6 ≤ a) (ha8 : a ≤ 8) (hb6 : 6 ≤ b) (hb8 : b ≤ 8),\n  carry (columns (afterNearFullWord a b 5 n))\n      (width (afterNearFullWord a b 5 n)) = 0 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fourth_flat\n\nexample : ∀ (a k : Nat) (ha6 : 6 ≤ a) (ha8 : a ≤ 8),\n  stepWord (stepWord (stepWord (stepWord (sourceWord a 5 k)))) =\n      fourthWord a (14 - a) (2 * k) ∧\n    carry (columns (afterNearFullWord a (14 - a) 5 (2 * k)))\n      (width (afterNearFullWord a (14 - a) 5 (2 * k))) = 0 :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.h5_fourth_step\n\nexample : ∀ (n : Nat),\n  Ready (fourthWord 6 8 (n + 1)) ∧\n      stepWord (fourthWord 6 8 (n + 1)) =\n        stockWord [14, 11, 17] [12, 16] none n :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fifth_six_positive\n\nexample : ∀ (n : Nat),\n  Ready (fourthWord 7 7 (n + 1)) ∧\n      stepWord (fourthWord 7 7 (n + 1)) =\n        stockWord [2, 2, 9] [11, 6] (some 8) n :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fifth_seven_positive\n\nexample : ∀ (n : Nat),\n  Ready (fourthWord 8 6 (n + 2)) ∧\n      stepWord (fourthWord 8 6 (n + 2)) =\n        stockWord [6, 10, 13] [16, 16] (some 18) (n + 1) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fifth_eight_positive\n\nexample : stepWord (fourthWord 6 8 0) = (⟨[14, 11, 11, 16], none⟩ : Word) ∧\n    stepWord (fourthWord 7 7 0) = (⟨[2, 2, 2, 6], some 8⟩ : Word) ∧\n    stepWord (fourthWord 8 6 0) = (⟨[6, 10, 11, 16], some 18⟩ : Word) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fifth_zero_stock\n\nexample : ∀ (k : Nat),\n  stepWord (stepWord (stepWord (stepWord (stepWord (sourceWord 6 5 (k + 1)))))) =\n      stockWord [14, 11, 17] [12, 16] none (2 * k + 1) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.h5_fifth_six\n\nexample : ∀ (k : Nat),\n  stepWord (stepWord (stepWord (stepWord (stepWord (sourceWord 7 5 (k + 1)))))) =\n      stockWord [2, 2, 9] [11, 6] (some 8) (2 * k + 1) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.h5_fifth_seven\n\nexample : ∀ (k : Nat),\n  stepWord (stepWord (stepWord (stepWord (stepWord (sourceWord 8 5 (k + 1)))))) =\n      stockWord [6, 10, 13] [16, 16] (some 18) (2 * k + 1) :=\n  @P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.h5_fifth_eight\n\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_loop\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_path\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stock_transfer\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fourth_ready_step\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fourth_flat\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.h5_fourth_step\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fifth_six_positive\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fifth_seven_positive\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fifth_eight_positive\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.fifth_zero_stock\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.h5_fifth_six\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.h5_fifth_seven\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.h5_fifth_eight\n\nend\nend P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.PublicTypeAudit\n",
+      "projection": {
+        "identity": {
+          "bytes": 5814,
+          "sha256": "8a4c7d4b7d8e6d74ddb477f773620c32f8132445100a6bcd75202f51def31793",
+          "git_blob": "4b8b41ea59eee6624d24802224fff1862774f8d1"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_43/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_43/ORIGINAL_TYPE_SOURCE.txt"
+        ],
+        "line_count": 127,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer",
+            "names": [
+              "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 3,
+            "kind": "namespace",
+            "name": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.PublicTypeAudit"
+          },
+          {
+            "line": 126,
+            "kind": "end",
+            "name": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.PublicTypeAudit"
+          }
+        ],
+        "declarations": [],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "d33437aa9be8e2866dc796a8bdd8d6cd844fc52f",
+          "bytes": 13002
+        },
+        "indexes": [
+          1498,
+          2459
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_44/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_44/ORIGINAL_PROOF_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 13002,
+        "sha256": "d8b6f355fa2059522de8ce21ea3681e1efb17b28c69e52364ff0a0b55c56ae7b",
+        "git_blob": "d33437aa9be8e2866dc796a8bdd8d6cd844fc52f"
+      },
+      "complete_utf8": "import P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\n\n/-!\nExact h=5, a=9 continuation with the literal empty-stock boundary.\nThe generic eighteen-stock transport is imported unchanged.\nSource-only: no source or certificate evaluation has occurred.\nThe finite cap transitions do not assert a repeated cycle.\n-/\nnamespace P196.OriginalArithmeticGuard.GrowingCollarNineContinuation\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.GrowingCollarFamily\nopen P196.OriginalArithmeticGuard.GrowingCollarThirdStep\nopen P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\nopen P196.OriginalForwardImage\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef thirdWord (n : Nat) : Agent107.FoldedTransducer.Word :=\n  afterNearFullWord 9 5 5 n\n\ndef fourthWord (n : Nat) : Agent107.FoldedTransducer.Word :=\n  stockWord [10, 8] [11, 4] (some 4) n\n\ndef fifthWord (n : Nat) : Agent107.FoldedTransducer.Word :=\n  stockWord [1, 9, 17] [11, 6, 8] none n\n\ndef fifthZero : Agent107.FoldedTransducer.Word :=\n  ⟨[1, 9, 10, 6, 8], none⟩\n\ndef sixthWord (n : Nat) : Agent107.FoldedTransducer.Word :=\n  stockWord [3, 9, 15] [3, 13, 16] none n\n\ndef seventhWord (n : Nat) : Agent107.FoldedTransducer.Word :=\n  stockWord [7, 9, 11] [17, 8, 7, 14] none n\n\nprivate def growing (low high : Nat) (delay : Int) : State :=\n  ⟨1, low, high, delay, true⟩\n\nprivate def flat (low high : Nat) : State :=\n  ⟨0, low, high, -1, true⟩\n\nprivate theorem path_cons_eq {s t u : State} {q y : Nat}\n    {xs ys : List Nat}\n    (he : Transition s q t) (hy : emit s q t.high = y)\n    (ht : PairPath t xs ys u) :\n    PairPath s (q :: xs) (y :: ys) u := by\n  rw [← hy]\n  exact PairPath.cons he ht\n\nprivate theorem ready_next {w : Agent107.FoldedTransducer.Word}\n    (hr : Ready w) : Ready (stepWord w) := by\n  exact ready_foldPrefix\n    (NormalizationBridge.admissible_next (columns w) (width w)\n      (ready_admissible hr))\n\n/-- The proposed fourth image is literal for every stock, including zero. -/\ntheorem fourth_ready_step (n : Nat) :\n    Ready (thirdWord n) ∧ stepWord (thirdWord n) = fourthWord n := by\n  have hp : PairPath (initial 1) ([9, 18] ++ List.replicate 0 18)\n      [10, 8] (stockState 1) := by\n    exact path_cons_eq (t := growing 0 1 0) (by decide) (by decide)\n      (path_cons_eq (t := stockState 1) (by decide) (by decide)\n        (PairPath.nil _))\n  have hq : PairPath (stockState 1) [11, 2] [11, 4]\n      (growing 0 0 2) := by\n    exact path_cons_eq (t := growing 1 0 1) (by decide) (by decide)\n      (path_cons_eq (t := growing 0 0 2) (by decide) (by decide)\n        (PairPath.nil _))\n  have hs := stock_transfer 1 0 n (by decide)\n    [9, 18] [11, 2] [10, 8] [11, 4] none (growing 0 0 2)\n    hp hq (by decide)\n  simpa [thirdWord, afterNearFullWord, lateCap, fourthWord, stockWord,\n    terminalExtra, terminalCenter, growing] using hs\n\n/-- The fourth edge has the original physical overflow one. -/\ntheorem fourth_growth (n : Nat) :\n    carry (columns (thirdWord n)) (width (thirdWord n)) = 1 := by\n  have hr := (fourth_ready_step n).1\n  have ha := ready_admissible hr\n  have hw : width (thirdWord n) = 2 * n + 8 := by\n    simpa only [thirdWord] using afterNearFull_width 9 5 5 n\n  have h0 : columns (thirdWord n) 0 = 9 := by rfl\n  have h1 : columns (thirdWord n) 1 = 18 := by rfl\n  have hs0 := ha.2.2.2.1 0 ha.1\n  rw [h0, Nat.sub_zero] at hs0\n  have hs1 := ha.2.2.2.1 1 (by omega)\n  have hi : width (thirdWord n) - 1 - 1 = width (thirdWord n) - 2 := by omega\n  rw [h1, hi] at hs1\n  have e1 := column_equation (columns (thirdWord n)) (width (thirdWord n) - 2)\n  have hidx1 : width (thirdWord n) - 2 + 1 = width (thirdWord n) - 1 := by omega\n  rw [hidx1, ← hs1] at e1\n  have o1 := output_bounded (columns (thirdWord n)) (width (thirdWord n) - 2)\n  have b1 := carry_bounded (columns (thirdWord n)) (width (thirdWord n))\n    ha.2.2.1 (width (thirdWord n) - 1) (by omega)\n  have hc1 : carry (columns (thirdWord n)) (width (thirdWord n) - 1) = 1 := by\n    omega\n  have e0 := column_equation (columns (thirdWord n)) (width (thirdWord n) - 1)\n  have hidx0 : width (thirdWord n) - 1 + 1 = width (thirdWord n) := by omega\n  rw [hidx0, ← hs0, hc1] at e0\n  have o0 := output_bounded (columns (thirdWord n)) (width (thirdWord n) - 1)\n  have b0 := carry_bounded (columns (thirdWord n)) (width (thirdWord n))\n    ha.2.2.1 (width (thirdWord n)) (Nat.le_refl _)\n  omega\n\n/-- One eighteen is consumed by the incoming fifth-edge cap. -/\ntheorem fifth_positive_ready_step (n : Nat) :\n    Ready (fourthWord (n + 1)) ∧\n      stepWord (fourthWord (n + 1)) = fifthWord n := by\n  have hp : PairPath (initial 1) ([10, 8] ++ List.replicate 1 18)\n      [1, 9, 17] (stockState 1) := by\n    exact path_cons_eq (t := growing 1 0 0) (by decide) (by decide)\n      (path_cons_eq (t := growing 0 1 9) (by decide) (by decide)\n        (path_cons_eq (t := stockState 1) (by decide) (by decide)\n          (PairPath.nil _)))\n  have hq : PairPath (stockState 1) [11, 4] [11, 6]\n      (growing 0 0 4) := by\n    exact path_cons_eq (t := growing 1 0 1) (by decide) (by decide)\n      (path_cons_eq (t := growing 0 0 4) (by decide) (by decide)\n        (PairPath.nil _))\n  have hs := stock_transfer 1 1 n (by decide)\n    [10, 8] [11, 4] [1, 9, 17] [11, 6] (some 4) (growing 0 0 4)\n    hp hq (by decide)\n  have hn : 1 + n = n + 1 := by omega\n  rw [hn] at hs\n  simpa [fourthWord, fifthWord, stockWord, terminalExtra, terminalCenter,\n    growing, List.append_assoc] using hs\n\n/-- Empty stock follows its own path; no truncated subtraction is used. -/\ntheorem fifth_zero_ready_step :\n    Ready (fourthWord 0) ∧ stepWord (fourthWord 0) = fifthZero := by\n  have hp : PairPath (initial 1) [10, 8, 11, 4] [1, 9, 10, 6]\n      (growing 0 0 4) := by\n    exact path_cons_eq (t := growing 1 0 0) (by decide) (by decide)\n      (path_cons_eq (t := growing 0 1 9) (by decide) (by decide)\n        (path_cons_eq (t := growing 1 0 1) (by decide) (by decide)\n          (path_cons_eq (t := growing 0 0 4) (by decide) (by decide)\n            (PairPath.nil _))))\n  have hs := pairPath_semantics 1 (by decide) _ _ _ (some 4) hp (by decide)\n  simpa [fourthWord, fifthZero, stockWord, terminalExtra, terminalCenter,\n    growing] using hs\n\n/-- The positive-stock formula cannot extend to zero by replacing n-1 with zero. -/\ntheorem fifth_zero_not_positive_formula :\n    stepWord (fourthWord 0) ≠ fifthWord 0 := by\n  rw [fifth_zero_ready_step.2]\n  intro he\n  have hl := congrArg (fun w : Agent107.FoldedTransducer.Word => w.pairs.length) he\n  change (5 : Nat) = 6 at hl\n  omega\n\n/-- This next flat cap transformation preserves the remaining eighteen stock. -/\ntheorem sixth_ready_step (n : Nat) :\n    Ready (fifthWord n) ∧ stepWord (fifthWord n) = sixthWord n := by\n  have hp : PairPath (initial 0) ([1, 9, 17] ++ List.replicate 0 18)\n      [3, 9, 15] (stockState 0) := by\n    exact path_cons_eq (t := flat 0 1) (by decide) (by decide)\n      (path_cons_eq (t := flat 0 1) (by decide) (by decide)\n        (path_cons_eq (t := stockState 0) (by decide) (by decide)\n          (PairPath.nil _)))\n  have hq : PairPath (stockState 0) [11, 6, 8] [3, 13, 16] (flat 0 0) := by\n    exact path_cons_eq (t := flat 1 0) (by decide) (by decide)\n      (path_cons_eq (t := flat 0 0) (by decide) (by decide)\n        (path_cons_eq (t := flat 0 0) (by decide) (by decide)\n          (PairPath.nil _)))\n  have hs := stock_transfer 0 0 n (by decide)\n    [1, 9, 17] [11, 6, 8] [3, 9, 15] [3, 13, 16]\n    none (flat 0 0) hp hq (by decide)\n  simpa [fifthWord, sixthWord, stockWord, terminalExtra, terminalCenter, flat] using hs\n\n/-- One final eighteen belongs to the actual outgoing seventh-edge cap. -/\ntheorem seventh_positive_ready_step (n : Nat) :\n    Ready (sixthWord (n + 1)) ∧\n      stepWord (sixthWord (n + 1)) = seventhWord n := by\n  have hp : PairPath (initial 0) ([3, 9, 15] ++ List.replicate 0 18)\n      [7, 9, 11] (stockState 0) := by\n    exact path_cons_eq (t := flat 0 1) (by decide) (by decide)\n      (path_cons_eq (t := flat 0 1) (by decide) (by decide)\n        (path_cons_eq (t := stockState 0) (by decide) (by decide)\n          (PairPath.nil _)))\n  have hq : PairPath (stockState 0) [18, 3, 13, 16]\n      [17, 8, 7, 14] (stockState 0) := by\n    exact path_cons_eq (t := flat 1 0) (by decide) (by decide)\n      (path_cons_eq (t := flat 0 1) (by decide) (by decide)\n        (path_cons_eq (t := stockState 0) (by decide) (by decide)\n          (path_cons_eq (t := stockState 0) (by decide) (by decide)\n            (PairPath.nil _))))\n  have hs := stock_transfer 0 0 n (by decide)\n    [3, 9, 15] [18, 3, 13, 16] [7, 9, 11] [17, 8, 7, 14]\n    none (stockState 0) hp hq (by decide)\n  simpa [sixthWord, seventhWord, stockWord, terminalExtra, terminalCenter,\n    stockState, ← List.replicate_append_replicate, List.append_assoc] using hs\n\n/-- Four concrete edges consume exactly two stock cells.\nThe target is a new cap state, not an asserted return to the input cap. -/\ntheorem four_edge_transition (n : Nat) :\n    stepWord (stepWord (stepWord (stepWord (thirdWord (n + 2))))) =\n      seventhWord n := by\n  rw [(fourth_ready_step (n + 2)).2]\n  have hf := (fifth_positive_ready_step (n + 1)).2\n  have hn : n + 1 + 1 = n + 2 := by omega\n  rw [hn] at hf\n  rw [hf, (sixth_ready_step (n + 1)).2, (seventh_positive_ready_step n).2]\n\n/-- The outgoing cap cannot simply be iterated as the same input cap. -/\ntheorem seventh_ne_third (n m : Nat) :\n    seventhWord n ≠ thirdWord m := by\n  intro he\n  have hh := congrArg (fun w : Agent107.FoldedTransducer.Word => columns w 0) he\n  change 7 = 9 at hh\n  omega\n\n/-- The canonical fourth image retains Ready and the original arithmetic guard. -/\ntheorem canonical_fourth (k : Nat) :\n    stepWord (stepWord (stepWord (stepWord (sourceWord 9 5 k)))) =\n      fourthWord (2 * k) ∧\n    Ready (fourthWord (2 * k)) ∧ G (fourthWord (2 * k)) := by\n  have h3 := upper_three_steps 9 5 k (Or.inl rfl) (by decide) (by decide)\n  have he3 : stepWord (stepWord (stepWord (sourceWord 9 5 k))) =\n      thirdWord (2 * k) := by\n    simpa [thirdWord] using h3.2.2.1\n  have h4 := fourth_ready_step (2 * k)\n  have hg3 : G (thirdWord (2 * k)) := by\n    simpa [thirdWord] using h3.2.2.2.2.2.1\n  have hr4 := ready_next h4.1\n  have hg4 := G_stepWord _ h4.1 hg3\n  rw [h4.2] at hr4 hg4\n  exact ⟨by rw [he3, h4.2], hr4, hg4⟩\n\n/-- Positive canonical stock k+1 reaches the exact seventh cap with stock 2*k. -/\ntheorem canonical_seventh (k : Nat) :\n    stepWord (stepWord (stepWord (stepWord (stepWord (stepWord (stepWord (sourceWord 9 5 (k + 1)))))))) =\n      seventhWord (2 * k) := by\n  have h3 := upper_three_steps 9 5 (k + 1) (Or.inl rfl) (by decide) (by decide)\n  have he3 : stepWord (stepWord (stepWord (sourceWord 9 5 (k + 1)))) =\n      thirdWord (2 * k + 2) := by\n    simpa [thirdWord, Nat.mul_add] using h3.2.2.1\n  rw [he3]\n  exact four_edge_transition (2 * k)\n\n/-- The same four edges preserve the original arithmetic guard. -/\ntheorem four_edge_ready_guard (n : Nat) (hg : G (thirdWord (n + 2))) :\n    Ready (seventhWord n) ∧ G (seventhWord n) := by\n  have h4 := fourth_ready_step (n + 2)\n  have h5 := fifth_positive_ready_step (n + 1)\n  have hn : n + 1 + 1 = n + 2 := by omega\n  rw [hn] at h5\n  have h6 := sixth_ready_step (n + 1)\n  have h7 := seventh_positive_ready_step n\n  have g4 := G_stepWord _ h4.1 hg\n  rw [h4.2] at g4\n  have g5 := G_stepWord _ h5.1 g4\n  rw [h5.2] at g5\n  have g6 := G_stepWord _ h6.1 g5\n  rw [h6.2] at g6\n  have g7 := G_stepWord _ h7.1 g6\n  have r7 := ready_next h7.1\n  rw [h7.2] at g7 r7\n  exact ⟨r7, g7⟩\n\n/-- Acceptance is transported from the SAME original input word.\nNo acceptance of a replacement canonical predecessor is assumed. -/\ntheorem four_edge_accepted {N : Nat} (M : Agent107.FoldedDFA.DFA N)\n    (hc : Closed M) (n : Nat) (ha : M.accepts (thirdWord (n + 2))) :\n    M.accepts (seventhWord n) := by\n  have h4 := fourth_ready_step (n + 2)\n  have h5 := fifth_positive_ready_step (n + 1)\n  have hn : n + 1 + 1 = n + 2 := by omega\n  rw [hn] at h5\n  have h6 := sixth_ready_step (n + 1)\n  have h7 := seventh_positive_ready_step n\n  have a4 := ready_step_accepted M hc h4.1 ha\n  rw [h4.2] at a4\n  have a5 := ready_step_accepted M hc h5.1 a4\n  rw [h5.2] at a5\n  have a6 := ready_step_accepted M hc h6.1 a5\n  rw [h6.2] at a6\n  have a7 := ready_step_accepted M hc h7.1 a6\n  rwa [h7.2] at a7\n\n#print axioms fourth_ready_step\n#print axioms fourth_growth\n#print axioms fifth_positive_ready_step\n#print axioms fifth_zero_ready_step\n#print axioms fifth_zero_not_positive_formula\n#print axioms sixth_ready_step\n#print axioms seventh_positive_ready_step\n#print axioms four_edge_transition\n#print axioms seventh_ne_third\n#print axioms canonical_fourth\n#print axioms canonical_seventh\n#print axioms four_edge_ready_guard\n#print axioms four_edge_accepted\n\nend P196.OriginalArithmeticGuard.GrowingCollarNineContinuation\n",
+      "projection": {
+        "identity": {
+          "bytes": 13002,
+          "sha256": "d8b6f355fa2059522de8ce21ea3681e1efb17b28c69e52364ff0a0b55c56ae7b",
+          "git_blob": "d33437aa9be8e2866dc796a8bdd8d6cd844fc52f"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_44/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_44/ORIGINAL_PROOF_SOURCE.txt"
+        ],
+        "line_count": 302,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer",
+            "names": [
+              "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 9,
+            "kind": "namespace",
+            "name": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation"
+          },
+          {
+            "line": 301,
+            "kind": "end",
+            "name": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation"
+          }
+        ],
+        "declarations": [
+          {
+            "line": 25,
+            "kind": "def",
+            "name": "thirdWord",
+            "literal": "def thirdWord (n : Nat) : Agent107.FoldedTransducer.Word :="
+          },
+          {
+            "line": 28,
+            "kind": "def",
+            "name": "fourthWord",
+            "literal": "def fourthWord (n : Nat) : Agent107.FoldedTransducer.Word :="
+          },
+          {
+            "line": 31,
+            "kind": "def",
+            "name": "fifthWord",
+            "literal": "def fifthWord (n : Nat) : Agent107.FoldedTransducer.Word :="
+          },
+          {
+            "line": 34,
+            "kind": "def",
+            "name": "fifthZero",
+            "literal": "def fifthZero : Agent107.FoldedTransducer.Word :="
+          },
+          {
+            "line": 37,
+            "kind": "def",
+            "name": "sixthWord",
+            "literal": "def sixthWord (n : Nat) : Agent107.FoldedTransducer.Word :="
+          },
+          {
+            "line": 40,
+            "kind": "def",
+            "name": "seventhWord",
+            "literal": "def seventhWord (n : Nat) : Agent107.FoldedTransducer.Word :="
+          },
+          {
+            "line": 43,
+            "kind": "def",
+            "name": "growing",
+            "literal": "private def growing (low high : Nat) (delay : Int) : State :="
+          },
+          {
+            "line": 46,
+            "kind": "def",
+            "name": "flat",
+            "literal": "private def flat (low high : Nat) : State :="
+          },
+          {
+            "line": 49,
+            "kind": "theorem",
+            "name": "path_cons_eq",
+            "literal": "private theorem path_cons_eq {s t u : State} {q y : Nat}"
+          },
+          {
+            "line": 57,
+            "kind": "theorem",
+            "name": "ready_next",
+            "literal": "private theorem ready_next {w : Agent107.FoldedTransducer.Word}"
+          },
+          {
+            "line": 64,
+            "kind": "theorem",
+            "name": "fourth_ready_step",
+            "literal": "theorem fourth_ready_step (n : Nat) :"
+          },
+          {
+            "line": 83,
+            "kind": "theorem",
+            "name": "fourth_growth",
+            "literal": "theorem fourth_growth (n : Nat) :"
+          },
+          {
+            "line": 113,
+            "kind": "theorem",
+            "name": "fifth_positive_ready_step",
+            "literal": "theorem fifth_positive_ready_step (n : Nat) :"
+          },
+          {
+            "line": 136,
+            "kind": "theorem",
+            "name": "fifth_zero_ready_step",
+            "literal": "theorem fifth_zero_ready_step :"
+          },
+          {
+            "line": 150,
+            "kind": "theorem",
+            "name": "fifth_zero_not_positive_formula",
+            "literal": "theorem fifth_zero_not_positive_formula :"
+          },
+          {
+            "line": 159,
+            "kind": "theorem",
+            "name": "sixth_ready_step",
+            "literal": "theorem sixth_ready_step (n : Nat) :"
+          },
+          {
+            "line": 178,
+            "kind": "theorem",
+            "name": "seventh_positive_ready_step",
+            "literal": "theorem seventh_positive_ready_step (n : Nat) :"
+          },
+          {
+            "line": 202,
+            "kind": "theorem",
+            "name": "four_edge_transition",
+            "literal": "theorem four_edge_transition (n : Nat) :"
+          },
+          {
+            "line": 212,
+            "kind": "theorem",
+            "name": "seventh_ne_third",
+            "literal": "theorem seventh_ne_third (n m : Nat) :"
+          },
+          {
+            "line": 220,
+            "kind": "theorem",
+            "name": "canonical_fourth",
+            "literal": "theorem canonical_fourth (k : Nat) :"
+          },
+          {
+            "line": 237,
+            "kind": "theorem",
+            "name": "canonical_seventh",
+            "literal": "theorem canonical_seventh (k : Nat) :"
+          },
+          {
+            "line": 248,
+            "kind": "theorem",
+            "name": "four_edge_ready_guard",
+            "literal": "theorem four_edge_ready_guard (n : Nat) (hg : G (thirdWord (n + 2))) :"
+          },
+          {
+            "line": 269,
+            "kind": "theorem",
+            "name": "four_edge_accepted",
+            "literal": "theorem four_edge_accepted {N : Nat} (M : Agent107.FoldedDFA.DFA N)"
+          }
+        ],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "905acd29ac0745ec1baad24cd348caf841890b7e",
+          "bytes": 5227
+        },
+        "indexes": [
+          1503,
+          2464
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_44/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_44/ORIGINAL_TYPE_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 5227,
+        "sha256": "74a44ed54f1676f1765d531e820560289c4f0774698faed4365368a5b4f6cfc3",
+        "git_blob": "905acd29ac0745ec1baad24cd348caf841890b7e"
+      },
+      "complete_utf8": "import P196.OriginalArithmeticGuard.GrowingCollarNineContinuation\n\nnamespace P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.TypeAudit\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.GrowingCollarFamily\nopen P196.OriginalArithmeticGuard.GrowingCollarThirdStep\nopen P196.OriginalArithmeticGuard.GrowingCollarNineContinuation\n\nset_option autoImplicit false\nnoncomputable section\n\nexample (n : Nat) : Agent107.FoldedTransducer.Word := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.thirdWord n\n\nexample (n : Nat) : Agent107.FoldedTransducer.Word := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fourthWord n\n\nexample (n : Nat) : Agent107.FoldedTransducer.Word := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fifthWord n\n\nexample : Agent107.FoldedTransducer.Word := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fifthZero\n\nexample (n : Nat) : Agent107.FoldedTransducer.Word := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.sixthWord n\n\nexample (n : Nat) : Agent107.FoldedTransducer.Word := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventhWord n\n\nexample (n : Nat) :\n    Ready (thirdWord n) ∧ stepWord (thirdWord n) = fourthWord n := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fourth_ready_step n\n\nexample (n : Nat) :\n    carry (columns (thirdWord n)) (width (thirdWord n)) = 1 := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fourth_growth n\n\nexample (n : Nat) :\n    Ready (fourthWord (n + 1)) ∧\n      stepWord (fourthWord (n + 1)) = fifthWord n := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fifth_positive_ready_step n\n\nexample :\n    Ready (fourthWord 0) ∧ stepWord (fourthWord 0) = fifthZero := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fifth_zero_ready_step\n\nexample :\n    stepWord (fourthWord 0) ≠ fifthWord 0 := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fifth_zero_not_positive_formula\n\nexample (n : Nat) :\n    Ready (fifthWord n) ∧ stepWord (fifthWord n) = sixthWord n := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.sixth_ready_step n\n\nexample (n : Nat) :\n    Ready (sixthWord (n + 1)) ∧\n      stepWord (sixthWord (n + 1)) = seventhWord n := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventh_positive_ready_step n\n\nexample (n : Nat) :\n    stepWord (stepWord (stepWord (stepWord (thirdWord (n + 2))))) =\n      seventhWord n := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.four_edge_transition n\n\nexample (n m : Nat) :\n    seventhWord n ≠ thirdWord m := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventh_ne_third n m\n\nexample (k : Nat) :\n    stepWord (stepWord (stepWord (stepWord (sourceWord 9 5 k)))) =\n      fourthWord (2 * k) ∧\n    Ready (fourthWord (2 * k)) ∧ G (fourthWord (2 * k)) := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.canonical_fourth k\n\nexample (k : Nat) :\n    stepWord (stepWord (stepWord (stepWord (stepWord (stepWord (stepWord (sourceWord 9 5 (k + 1)))))))) =\n      seventhWord (2 * k) := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.canonical_seventh k\n\nexample (n : Nat) (hg : G (thirdWord (n + 2))) :\n    Ready (seventhWord n) ∧ G (seventhWord n) := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.four_edge_ready_guard n hg\n\nexample {N : Nat} (M : Agent107.FoldedDFA.DFA N)\n    (hc : Closed M) (n : Nat) (ha : M.accepts (thirdWord (n + 2))) :\n    M.accepts (seventhWord n) := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.four_edge_accepted M hc n ha\n\nend\n\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fourth_ready_step\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fourth_growth\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fifth_positive_ready_step\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fifth_zero_ready_step\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.fifth_zero_not_positive_formula\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.sixth_ready_step\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventh_positive_ready_step\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.four_edge_transition\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventh_ne_third\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.canonical_fourth\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.canonical_seventh\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.four_edge_ready_guard\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.four_edge_accepted\n\nend P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.TypeAudit\n",
+      "projection": {
+        "identity": {
+          "bytes": 5227,
+          "sha256": "74a44ed54f1676f1765d531e820560289c4f0774698faed4365368a5b4f6cfc3",
+          "git_blob": "905acd29ac0745ec1baad24cd348caf841890b7e"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_44/ORIGINAL_TYPE_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_44/ORIGINAL_TYPE_SOURCE.txt"
+        ],
+        "line_count": 110,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalArithmeticGuard.GrowingCollarNineContinuation",
+            "names": [
+              "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 3,
+            "kind": "namespace",
+            "name": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.TypeAudit"
+          },
+          {
+            "line": 109,
+            "kind": "end",
+            "name": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.TypeAudit"
+          }
+        ],
+        "declarations": [],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    },
+    {
+      "selector": {
+        "identity": {
+          "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+          "bytes": 10845
+        },
+        "indexes": [
+          1511,
+          2472
+        ],
+        "paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_45/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_45/ORIGINAL_PROOF_SOURCE.txt"
+        ]
+      },
+      "identity": {
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945",
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305"
+      },
+      "complete_utf8": "import P196.OriginalArithmeticGuard.Product\n\n/-!\nExact six-state complement of the original current-word FiniteBad predicate.\nRuntime authored the saved representation lemmas and machine definitions;\nSemantic completed the run invariants and exact acceptance theorem.\nThe original checkpoint is retained by the whole inverse. No closure or\nsafe-filter transfer theorem is claimed here. SOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalArithmeticGuard.CurrentBadComplement\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen FoldedDecimal\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate def AllLow (xs : List Nat) : Prop :=\n  ∀ q ∈ xs, q ≤ 9\n\nprivate def AllZeroEleven (xs : List Nat) : Prop :=\n  ∀ q ∈ xs, q = 0 ∨ q = 11\n\nprivate instance low_decidable (xs : List Nat) : Decidable (AllLow xs) := by\n  unfold AllLow\n  infer_instance\n\nprivate instance zeroEleven_decidable (xs : List Nat) :\n    Decidable (AllZeroEleven xs) := by\n  unfold AllZeroEleven\n  infer_instance\n\nprivate theorem bounded_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔\n      ∀ q ∈ xs, P q := by\n  induction xs with\n  | nil => simp\n  | cons a xs ih =>\n      constructor\n      · intro h q hq\n        rcases List.mem_cons.mp hq with hq | hq\n        · subst q\n          exact h 0 (by simp)\n        · apply ih.mp ?_ q hq\n          intro i hi\n          exact h (i + 1) (by simpa only [List.length_cons] using Nat.succ_lt_succ hi)\n      · intro h i hi\n        cases i with\n        | zero => exact h a (List.mem_cons_self)\n        | succ i =>\n            have ht : ∀ q ∈ xs, P q := by\n              intro q hq\n              exact h q (List.mem_cons_of_mem a hq)\n            exact ih.mpr ht i (Nat.lt_of_succ_lt_succ hi)\n\nprivate theorem fin_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔\n      ∀ q ∈ xs, P q := by\n  constructor\n  · intro h\n    apply (bounded_getD_iff xs P).mp\n    intro i hi\n    exact h ⟨i, hi⟩\n  · intro h i\n    exact (bounded_getD_iff xs P).mpr h i.val i.isLt\n\nprivate theorem folded_all_iff (w : Word) (P : Nat → Prop) :\n    (∀ i : Fin (width w), P (columns w i.val)) ↔\n      (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q) := by\n  change (∀ i : Fin (fullCoefficients w).length,\n    P ((fullCoefficients w).getD i.val 0)) ↔ _\n  rw [fin_getD_iff]\n  have hlogic :\n      (∀ q, (q ∈ w.pairs ∨ q ∈ w.center.toList ∨ q ∈ w.pairs) → P q) ↔\n        (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q) := by\n    constructor\n    · intro h\n      exact ⟨fun q hq => h q (Or.inl hq),\n        fun q hq => h q (Or.inr (Or.inl hq))⟩\n    · intro h q hq\n      rcases hq with hq | hq | hq\n      · exact h.1 q hq\n      · exact h.2 q hq\n      · exact h.1 q hq\n  simpa only [fullCoefficients, List.mem_append, List.mem_reverse, or_assoc] using hlogic\n\nprivate def lowDFA : DFA 2 where\n  positive := by decide\n  step s q := if s = 0 ∧ q ≤ 9 then 0 else 1\n  final s c := decide (s = 0 ∧ AllLow c.toList)\n\nprivate def elevenDFA : DFA 3 where\n  positive := by decide\n  step s q :=\n    if s = 0 then (if q = 11 then 1 else 2)\n    else if s = 1 ∧ (q = 0 ∨ q = 11) then 1 else 2\n  final s c :=\n    decide ((s = 0 ∧ c = some 11) ∨ (s = 1 ∧ AllZeroEleven c.toList))\n\n/-- Six-state complement of the two exact original current-word bad patterns. -/\ndef noBadDFA : DFA 6 :=\n  combine lowDFA elevenDFA (fun a b => !(a || b))\n\ntheorem finiteBad_iff_badWord (w : Word) :\n    FiniteBad w ↔ BadWord (width w) (columns w) := by\n  constructor\n  · exact finiteBad_sound\n  · intro h\n    rcases h with h | ⟨hhead, h⟩\n    · exact Or.inl (fun i => h i.val i.isLt)\n    · exact Or.inr ⟨hhead, fun i => h i.val i.isLt⟩\n\n\nprivate theorem allLow_cons (q : Nat) (xs : List Nat) :\n    AllLow (q :: xs) ↔ q ≤ 9 ∧ AllLow xs := by\n  simp [AllLow]\n\nprivate theorem allZeroEleven_cons (q : Nat) (xs : List Nat) :\n    AllZeroEleven (q :: xs) ↔ (q = 0 ∨ q = 11) ∧ AllZeroEleven xs := by\n  simp [AllZeroEleven]\n\nprivate theorem low_run_dead (xs : List Nat) :\n    lowDFA.run 1 xs = 1 := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n      have hs : lowDFA.step 1 q = 1 := rfl\n      rw [DFA.run_cons, hs, ih]\n\nprivate theorem low_run_zero (xs : List Nat) :\n    lowDFA.run 0 xs = if AllLow xs then 0 else 1 := by\n  induction xs with\n  | nil => simp [AllLow]\n  | cons q xs ih =>\n      by_cases hq : q ≤ 9\n      · have hs : lowDFA.step 0 q = 0 := by simp [lowDFA, hq]\n        rw [DFA.run_cons, hs, ih]\n        simp [allLow_cons, hq]\n      · have hs : lowDFA.step 0 q = 1 := by simp [lowDFA, hq]\n        rw [DFA.run_cons, hs, low_run_dead]\n        simp [allLow_cons, hq]\n\nprivate theorem eleven_run_dead (xs : List Nat) :\n    elevenDFA.run 2 xs = 2 := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n      have hs : elevenDFA.step 2 q = 2 := rfl\n      rw [DFA.run_cons, hs, ih]\n\nprivate theorem eleven_run_one (xs : List Nat) :\n    elevenDFA.run 1 xs = if AllZeroEleven xs then 1 else 2 := by\n  induction xs with\n  | nil => simp [AllZeroEleven]\n  | cons q xs ih =>\n      by_cases hq : q = 0 ∨ q = 11\n      · have hs : elevenDFA.step 1 q = 1 := by simp [elevenDFA, hq]\n        rw [DFA.run_cons, hs, ih]\n        simp [allZeroEleven_cons, hq]\n      · have hs : elevenDFA.step 1 q = 2 := by simp [elevenDFA, hq]\n        rw [DFA.run_cons, hs, eleven_run_dead]\n        simp [allZeroEleven_cons, hq]\n\nprivate theorem eleven_run_cons (q : Nat) (xs : List Nat) :\n    elevenDFA.run 0 (q :: xs) =\n      if q = 11 ∧ AllZeroEleven xs then 1 else 2 := by\n  by_cases hq : q = 11\n  · have hs : elevenDFA.step 0 q = 1 := by simp [elevenDFA, hq]\n    rw [DFA.run_cons, hs, eleven_run_one]\n    simp [hq]\n  · have hs : elevenDFA.step 0 q = 2 := by simp [elevenDFA, hq]\n    rw [DFA.run_cons, hs, eleven_run_dead]\n    simp [hq]\n\nprivate theorem low_accepts (w : Word) :\n    lowDFA.accepts w ↔\n      ∀ i : Fin (width w), columns w i.val ≤ 9 := by\n  have hp : lowDFA.run lowDFA.start w.pairs = 0 ↔ AllLow w.pairs := by\n    change lowDFA.run 0 w.pairs = 0 ↔ AllLow w.pairs\n    rw [low_run_zero]\n    by_cases h : AllLow w.pairs <;> simp [h]\n  change decide (lowDFA.run lowDFA.start w.pairs = 0 ∧\n    AllLow w.center.toList) = true ↔ _\n  rw [decide_eq_true_eq, hp]\n  exact (folded_all_iff w (fun q => q ≤ 9)).symm\n\nprivate theorem eleven_accepts (w : Word) :\n    elevenDFA.accepts w ↔\n      columns w 0 = 11 ∧\n        ∀ i : Fin (width w), columns w i.val = 0 ∨ columns w i.val = 11 := by\n  rw [folded_all_iff w (fun q : Nat => q = 0 ∨ q = 11)]\n  rcases w with ⟨xs, c⟩\n  cases xs with\n  | nil =>\n      cases c with\n      | none =>\n          simp [DFA.accepts, DFA.start, elevenDFA, columns, fullCoefficients,\n            AllZeroEleven]\n      | some q =>\n          by_cases hq : q = 11 <;>\n            simp [DFA.accepts, DFA.start, elevenDFA, columns, fullCoefficients,\n              AllZeroEleven, hq]\n  | cons q xs =>\n      change\n        decide ((elevenDFA.run 0 (q :: xs) = 0 ∧ c = some 11) ∨\n          (elevenDFA.run 0 (q :: xs) = 1 ∧ AllZeroEleven c.toList)) = true ↔\n        q = 11 ∧ (AllZeroEleven (q :: xs) ∧ AllZeroEleven c.toList)\n      rw [eleven_run_cons]\n      by_cases hq : q = 11 <;> by_cases ht : AllZeroEleven xs <;>\n        simp [hq, ht, allZeroEleven_cons]\n\nprivate theorem nor_eq_true (a b : Bool) :\n    (!(a || b) = true) ↔ ¬ (a = true ∨ b = true) := by\n  cases a <;> cases b <;> decide\n\n/-- Exact current-word recognition, including empty pairs and arbitrary centers.\nNo readiness, ancestry, or language-closure premise is needed. -/\ntheorem noBadDFA_accepts (w : Word) :\n    noBadDFA.accepts w ↔ ¬ FiniteBad w := by\n  unfold noBadDFA DFA.accepts\n  have hnor (a b : Bool) :\n      (Bool.not (a || b) = true) ↔ ¬ (a = true ∨ b = true) := by\n    cases a <;> cases b <;> decide\n  rw [combine_final, hnor]\n  change ¬ (lowDFA.accepts w ∨ elevenDFA.accepts w) ↔ ¬ FiniteBad w\n  constructor\n  · intro h hb\n    rcases hb with hlo | heleven\n    · exact h (Or.inl ((low_accepts w).mpr hlo))\n    · exact h (Or.inr ((eleven_accepts w).mpr heleven))\n  · intro h hb\n    rcases hb with hlo | heleven\n    · exact h (Or.inl ((low_accepts w).mp hlo))\n    · exact h (Or.inr ((eleven_accepts w).mp heleven))\n\n\nprivate theorem foldPrefix_all_of_prefix {L : Nat} {q : Nat → Nat}\n    (hL : 0 < L) (P : Nat → Prop)\n    (hp : ∀ i : Nat, i < L → P (q i)) :\n    ∀ i : Fin (width (foldPrefix L q)),\n      P (columns (foldPrefix L q) i.val) := by\n  apply (folded_all_iff (foldPrefix L q) P).mpr\n  constructor\n  · intro x hx\n    change x ∈ List.ofFn (fun i : Fin (L / 2) => q i.val) at hx\n    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx\n    exact hp i.val (Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self L 2))\n  · intro x hx\n    change x ∈ (inputCenter L q).toList at hx\n    by_cases he : L % 2 = 0\n    · simp [inputCenter, he] at hx\n    · have hxq : x = q (L / 2) := by\n        simpa only [inputCenter, he, if_false, Option.toList_some,\n          List.mem_singleton] using hx\n      subst x\n      exact hp (L / 2) (Nat.div_lt_self hL (by decide))\n\nprivate theorem foldPrefix_head {L : Nat} (q : Nat → Nat) (hL : 0 < L) :\n    columns (foldPrefix L q) 0 = q 0 := by\n  cases hh : L / 2 with\n  | zero =>\n      have hL1 : L = 1 := by omega\n      subst L\n      simp only [columns, fullCoefficients, foldPrefix, inputCenter,\n        List.ofFn_zero, List.nil_append, List.reverse_nil, List.append_nil] <;> rfl\n  | succ k =>\n      have hp : 0 < L / 2 := by omega\n      change ((List.ofFn (fun i : Fin (L / 2) => q i.val)) ++\n        (inputCenter L q).toList ++\n        (List.ofFn (fun i : Fin (L / 2) => q i.val)).reverse).getD 0 0 = q 0\n      rw [List.getD_eq_getElem?_getD]\n      simp only [List.append_assoc]\n      rw [List.getElem?_append_left (by simpa only [List.length_ofFn] using hp)]\n      rw [List.getElem?_ofFn, dif_pos hp]\n      rfl\n\n/-- Only the original forbidden-pattern implication needed by a safe filter.\nThe folded pair and optional center entries all come from indices below L. -/\ntheorem badWord_foldPrefix {L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q) :\n    FiniteBad (foldPrefix L q) := by\n  rcases hb with hlo | ⟨hhead, heleven⟩\n  · exact Or.inl (foldPrefix_all_of_prefix ha.1 (fun x => x ≤ 9) hlo)\n  · exact Or.inr ⟨(foldPrefix_head q ha.1).trans hhead,\n      foldPrefix_all_of_prefix ha.1 (fun x => x = 0 ∨ x = 11) heleven⟩\n\n#print axioms finiteBad_iff_badWord\n#print axioms noBadDFA_accepts\n#print axioms badWord_foldPrefix\n\nend P196.OriginalArithmeticGuard.CurrentBadComplement\n",
+      "projection": {
+        "identity": {
+          "bytes": 10845,
+          "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945",
+          "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305"
+        },
+        "original_paths": [
+          "research/checkpoints/494839-original-guard17/original-run-53006821258/raw/restored_45/ORIGINAL_PROOF_SOURCE.txt",
+          "research/checkpoints/494839-original-guard18/original-run-53014964391/raw/restored_45/ORIGINAL_PROOF_SOURCE.txt"
+        ],
+        "line_count": 296,
+        "ends_with_newline": true,
+        "han_count": 0,
+        "json_payload": false,
+        "imports": [
+          {
+            "line": 1,
+            "literal": "import P196.OriginalArithmeticGuard.Product",
+            "names": [
+              "P196.OriginalArithmeticGuard.Product"
+            ]
+          }
+        ],
+        "namespaces": [
+          {
+            "line": 10,
+            "kind": "namespace",
+            "name": "P196.OriginalArithmeticGuard.CurrentBadComplement"
+          },
+          {
+            "line": 295,
+            "kind": "end",
+            "name": "P196.OriginalArithmeticGuard.CurrentBadComplement"
+          }
+        ],
+        "declarations": [
+          {
+            "line": 22,
+            "kind": "def",
+            "name": "AllLow",
+            "literal": "private def AllLow (xs : List Nat) : Prop :="
+          },
+          {
+            "line": 25,
+            "kind": "def",
+            "name": "AllZeroEleven",
+            "literal": "private def AllZeroEleven (xs : List Nat) : Prop :="
+          },
+          {
+            "line": 28,
+            "kind": "instance",
+            "name": "low_decidable",
+            "literal": "private instance low_decidable (xs : List Nat) : Decidable (AllLow xs) := by"
+          },
+          {
+            "line": 32,
+            "kind": "instance",
+            "name": "zeroEleven_decidable",
+            "literal": "private instance zeroEleven_decidable (xs : List Nat) :"
+          },
+          {
+            "line": 37,
+            "kind": "theorem",
+            "name": "bounded_getD_iff",
+            "literal": "private theorem bounded_getD_iff (xs : List Nat) (P : Nat → Prop) :"
+          },
+          {
+            "line": 60,
+            "kind": "theorem",
+            "name": "fin_getD_iff",
+            "literal": "private theorem fin_getD_iff (xs : List Nat) (P : Nat → Prop) :"
+          },
+          {
+            "line": 71,
+            "kind": "theorem",
+            "name": "folded_all_iff",
+            "literal": "private theorem folded_all_iff (w : Word) (P : Nat → Prop) :"
+          },
+          {
+            "line": 91,
+            "kind": "def",
+            "name": "lowDFA",
+            "literal": "private def lowDFA : DFA 2 where"
+          },
+          {
+            "line": 96,
+            "kind": "def",
+            "name": "elevenDFA",
+            "literal": "private def elevenDFA : DFA 3 where"
+          },
+          {
+            "line": 105,
+            "kind": "def",
+            "name": "noBadDFA",
+            "literal": "def noBadDFA : DFA 6 :="
+          },
+          {
+            "line": 108,
+            "kind": "theorem",
+            "name": "finiteBad_iff_badWord",
+            "literal": "theorem finiteBad_iff_badWord (w : Word) :"
+          },
+          {
+            "line": 118,
+            "kind": "theorem",
+            "name": "allLow_cons",
+            "literal": "private theorem allLow_cons (q : Nat) (xs : List Nat) :"
+          },
+          {
+            "line": 122,
+            "kind": "theorem",
+            "name": "allZeroEleven_cons",
+            "literal": "private theorem allZeroEleven_cons (q : Nat) (xs : List Nat) :"
+          },
+          {
+            "line": 126,
+            "kind": "theorem",
+            "name": "low_run_dead",
+            "literal": "private theorem low_run_dead (xs : List Nat) :"
+          },
+          {
+            "line": 134,
+            "kind": "theorem",
+            "name": "low_run_zero",
+            "literal": "private theorem low_run_zero (xs : List Nat) :"
+          },
+          {
+            "line": 147,
+            "kind": "theorem",
+            "name": "eleven_run_dead",
+            "literal": "private theorem eleven_run_dead (xs : List Nat) :"
+          },
+          {
+            "line": 155,
+            "kind": "theorem",
+            "name": "eleven_run_one",
+            "literal": "private theorem eleven_run_one (xs : List Nat) :"
+          },
+          {
+            "line": 168,
+            "kind": "theorem",
+            "name": "eleven_run_cons",
+            "literal": "private theorem eleven_run_cons (q : Nat) (xs : List Nat) :"
+          },
+          {
+            "line": 179,
+            "kind": "theorem",
+            "name": "low_accepts",
+            "literal": "private theorem low_accepts (w : Word) :"
+          },
+          {
+            "line": 191,
+            "kind": "theorem",
+            "name": "eleven_accepts",
+            "literal": "private theorem eleven_accepts (w : Word) :"
+          },
+          {
+            "line": 216,
+            "kind": "theorem",
+            "name": "nor_eq_true",
+            "literal": "private theorem nor_eq_true (a b : Bool) :"
+          },
+          {
+            "line": 222,
+            "kind": "theorem",
+            "name": "noBadDFA_accepts",
+            "literal": "theorem noBadDFA_accepts (w : Word) :"
+          },
+          {
+            "line": 241,
+            "kind": "theorem",
+            "name": "foldPrefix_all_of_prefix",
+            "literal": "private theorem foldPrefix_all_of_prefix {L : Nat} {q : Nat → Nat}"
+          },
+          {
+            "line": 262,
+            "kind": "theorem",
+            "name": "foldPrefix_head",
+            "literal": "private theorem foldPrefix_head {L : Nat} (q : Nat → Nat) (hL : 0 < L) :"
+          },
+          {
+            "line": 283,
+            "kind": "theorem",
+            "name": "badWord_foldPrefix",
+            "literal": "theorem badWord_foldPrefix {L : Nat} {q : Nat → Nat}"
+          }
+        ],
+        "text_features": [],
+        "qualification": "Whole bytes authenticated. Imports, declarations, names and status tokens are lexical features only; no parsing, compilation, theorem proof, axiom audit or official object replay is performed."
+      }
+    }
+  ],
+  "qualification": "Additional original source/audit bodies named SOURCE.txt, PROOF_SOURCE.txt or TYPE_SOURCE.txt; whole ordinary Git authentication, no execution or status promotion."
+}

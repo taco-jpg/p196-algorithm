@@ -1,0 +1,155 @@
+name: Reconcile complete public P196 migration metadata
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/public-p196-reconcile/**'
+      - '.github/workflows/verify-public-p196-reconcile.yml'
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Check out exact public reconciliation controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/public-p196-reconcile/
+      - name: Check out the complete adopted physical repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: a3658ef9a67605a6f5bcee4fc5951a244b28eae6
+          path: public-source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Obtain the exact preservation baseline and adopted transition objects
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          git -C "$GITHUB_WORKSPACE/public-source" fetch --no-tags --depth=1 origin 517b895d18591aaa1fb7730d1e016de89cc23153 869a38e8edb46b7d79802296fa0acb639d7a11a6 0c056ffb427b5e455e8a03db315694fc68e565f7 0885ef680e3b834866ce7f51b231c870d2b00ca9 6b84d350a48c9f1033880399b1db9ce3482b889c c7c0017671be47966f284e60765d077c8077a293 29b6825c6572adbb467f5276c36d67055b7886b2 faed87bd9ca3b92b8d993b97b568d7485f57a18d 204a72c10ad0113409cc6101313368a4db71d7f7 db30c70e24ee37d7d373272199fc3a30a187146a
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse '517b895d18591aaa1fb7730d1e016de89cc23153^{tree}')" = b193c5ab4e7b8ac1a74d177cb43a082746c9b80c
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse '869a38e8edb46b7d79802296fa0acb639d7a11a6^{tree}')" = 7a5286994f311e3814fc05087e3167774b389800
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse '0c056ffb427b5e455e8a03db315694fc68e565f7^{tree}')" = e3ddde4fb243ddd815100a1f711a7f479b5a471c
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse '0885ef680e3b834866ce7f51b231c870d2b00ca9^{tree}')" = e27d26395bbf81a6fd2f4c8b7e17e7f95d952b98
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse '6b84d350a48c9f1033880399b1db9ce3482b889c^{tree}')" = 4be1debe73b63782df03184cdd5295adff5b3e17
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse 'c7c0017671be47966f284e60765d077c8077a293^{tree}')" = 7f2daea6520f6beb48296b1b11735d78d7a18da6
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse '29b6825c6572adbb467f5276c36d67055b7886b2^{tree}')" = 5be02555ff76e00aede8bd522f41f2508629ef44
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse 'faed87bd9ca3b92b8d993b97b568d7485f57a18d^{tree}')" = 45a05a706e160033ab806a25af61b784ec12496a
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse '204a72c10ad0113409cc6101313368a4db71d7f7^{tree}')" = 48968124f2b9f7f8f1a56c5bef6540ceefef6ec3
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse 'db30c70e24ee37d7d373272199fc3a30a187146a^{tree}')" = ba26844a8f4accf6c8e9c3dbc26e75fbb4110d18
+      - name: Run owned cases, exact map repair, generators and unchanged final checks
+        timeout-minutes: 310
+        run: |
+          set -euo pipefail
+          reconcile_controls="$GITHUB_WORKSPACE/controls/.github/public-p196-reconcile"
+          printf '%s  %s\n' '0879bda0e7dd1364c21db93c5dceee0d54e81c2a73a2a5dc6a8dde6fdacba9a1' "$reconcile_controls/config.json" | sha256sum --check --strict
+          printf '%s  %s\n' '3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b' "$reconcile_controls/public_maintenance.py" | sha256sum --check --strict
+          printf '%s  %s\n' 'e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517' "$reconcile_controls/process_runtime.py" | sha256sum --check --strict
+          python3 -I -B -c 'import ast,pathlib,sys; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in sys.argv[1:]]' "$reconcile_controls/public_maintenance.py" "$reconcile_controls/process_runtime.py" "$reconcile_controls/public_manifest_binding_cli.py" "$reconcile_controls/public_manifest_rebind_core.py" "$reconcile_controls/public_generated_manifest_binding.py" "$reconcile_controls/test_public_manifest_rebinding.py"
+          python3 -I -B "$reconcile_controls/public_maintenance.py" --config "$reconcile_controls/config.json" --repo "$GITHUB_WORKSPACE/public-source" --out "$RUNNER_TEMP/p196-public-reconcile-evidence"
+      - name: Display bounded failure diagnostics
+        if: failure()
+        timeout-minutes: 2
+        run: |
+          python3 -I -B - <<'PY'
+          """Display bounded public failure diagnostics without changing verification."""
+          import json
+          import os
+          from pathlib import Path
+          
+          root = (Path(os.environ["RUNNER_TEMP"]) / "p196-public-reconcile-evidence").resolve()
+          total = 0
+          limit = 65536
+          per_file = 8192
+          seen = set()
+          
+          
+          def show(path):
+              global total
+              if total >= limit or len(seen) >= 12:
+                  return
+              try:
+                  if path.is_symlink():
+                      raise ValueError("symlink diagnostic refused")
+                  actual = path.resolve(strict=True)
+                  if not actual.is_relative_to(root) or not actual.is_file():
+                      raise ValueError("diagnostic outside the exact evidence directory")
+                  name = actual.relative_to(root).as_posix()
+                  if name in seen:
+                      return
+                  seen.add(name)
+                  size = actual.stat().st_size
+                  take = min(per_file, limit - total)
+                  with actual.open("rb") as stream:
+                      raw = stream.read(take)
+                  total += len(raw)
+                  print(json.dumps({"public_failure_diagnostic": name, "complete_file_bytes": size,
+                                    "displayed_bytes": len(raw), "display_is_complete": len(raw) == size,
+                                    "verification_result_changed": False}), flush=True)
+                  print(raw.decode("utf-8", errors="replace"), flush=True)
+                  if size > len(raw) and total < limit:
+                      tail_take = min(per_file, limit - total, size - len(raw))
+                      tail_offset = size - tail_take
+                      with actual.open("rb") as stream:
+                          stream.seek(tail_offset)
+                          tail = stream.read(tail_take)
+                      total += len(tail)
+                      print(json.dumps({"public_failure_diagnostic": name,
+                                        "segment": "suffix", "offset": tail_offset,
+                                        "complete_file_bytes": size, "displayed_bytes": len(tail),
+                                        "display_is_complete": False,
+                                        "verification_result_changed": False}), flush=True)
+                      print(tail.decode("utf-8", errors="replace"), flush=True)
+              except (OSError, ValueError) as error:
+                  print(json.dumps({"diagnostic_read_error": str(error),
+                                    "verification_result_changed": False}), flush=True)
+          
+          
+          for name in ("controller-exception.txt", "derive/exception.txt", "derive/result.json"):
+              path = root / name
+              if path.exists():
+                  show(path)
+          result_path = root / "result.json"
+          if result_path.is_file() and not result_path.is_symlink():
+              try:
+                  if result_path.stat().st_size > 1048576:
+                      raise ValueError("result exceeds the diagnostic-only parse bound")
+                  result = json.loads(result_path.read_bytes())
+                  print(json.dumps({"recorded_status": result.get("status"),
+                                    "recorded_failures": result.get("failures"),
+                                    "qualification": "Bounded diagnostic display only; complete artifact remains authoritative."}), flush=True)
+                  commands = result.get("commands", [])
+                  if not isinstance(commands, list) or len(commands) > 128:
+                      raise ValueError("unexpected diagnostic command domain")
+                  for command in commands:
+                      if command.get("status") != "PASS":
+                          for name in ("stderr", "stdout"):
+                              item = command.get("streams", {}).get(name, {})
+                              if isinstance(item.get("path"), str):
+                                  show(Path(item["path"]))
+              except (OSError, ValueError, TypeError) as error:
+                  print(json.dumps({"result_diagnostic_error": str(error),
+                                    "verification_result_changed": False}), flush=True)
+          else:
+              print("No complete controller result is available; inspect the retained workflow failure.", flush=True)
+          PY
+      - name: Preserve complete outputs and failure evidence
+        if: always()
+        timeout-minutes: 10
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-public-reconcile-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-public-reconcile-evidence
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
