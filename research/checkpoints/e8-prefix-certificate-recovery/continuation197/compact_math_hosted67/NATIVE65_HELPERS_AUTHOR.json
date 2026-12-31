@@ -1,0 +1,921 @@
+{
+  "schema": "root197-native65-helpers-v34-source-author-v1",
+  "status": "SOURCE_ONLY_51_STATIC_CHECKS_12_EXACT_GROUPS_20_REPLACEMENTS",
+  "repository": "taco-jpg/p196-algorithm",
+  "task": "Native65 exact preparation/gate/report/V34 successor from selected Native64 sources.",
+  "baseline_native": 64,
+  "selected_native": 65,
+  "validator_baseline": "V33",
+  "validator_selected": "V34",
+  "complete_source_inverse": {
+    "git_blob": "fdaa2d6acc374d9cb987e784125e6872107435f0",
+    "bytes": 106576,
+    "sha256": "bf1f679e86c19dd511904b91a4434c46f4429a4d0582e0884a641f04558f4745"
+  },
+  "inverse_fresh_full_readback": true,
+  "selected_programs": [
+    {
+      "role": "prepare",
+      "baseline": {
+        "git_blob": "58c496f92eda0d491640f78b5890af47039480e1",
+        "bytes": 7952,
+        "sha256": "e323f2d46d79f05d7d8a8dbd25a77c6bafb1b134559dda31fd66ce10acc777b3"
+      },
+      "selected": {
+        "git_blob": "c88229d1f01dcf8637680007035fa4d331fea209",
+        "bytes": 7952,
+        "sha256": "a87d314320330a3632725c9dc4d63051ddafc6e3b4b56acb50bdca15f2ea5db6"
+      },
+      "complete_program": "from pathlib import Path, PurePosixPath\nimport argparse, hashlib, json, os, re, shutil, subprocess, zipfile\ndef pb(b):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest(),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef pin(p):\n assert p.is_file() and not p.is_symlink(),str(p)\n return pb(p.read_bytes())\ndef save(p,o):\n p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(o,indent=2,sort_keys=True)+\"\\n\")\ndef safe(n):\n p=PurePosixPath(n);assert n and not p.is_absolute() and \"..\" not in p.parts and \".\" not in p.parts\n return p\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"mode\",choices=[\"bind\",\"copy\"]);ap.add_argument(\"--root\",required=True);a=ap.parse_args()\n root=Path(a.root).resolve();ctl=root/\"controls\";c=json.loads((ctl/\"CONTROL.json\").read_bytes());work=Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\n for n,v in c[\"files\"].items():assert Path(n).name==n and pin(ctl/n)==v,n\n if a.mode==\"bind\":\n  ev=json.loads(Path(os.environ[\"GITHUB_EVENT_PATH\"]).read_bytes());an=c[\"packet_path\"]+\"/ACTIVATION.json\";raw=(work/an).read_bytes();act=json.loads(raw)\n  assert os.environ[\"GITHUB_REPOSITORY\"]==c[\"repository\"] and os.environ[\"GITHUB_REF\"]==\"refs/heads/\"+c[\"branch\"]\n  assert os.environ[\"GITHUB_EVENT_NAME\"]==\"push\" and os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n  assert ev[\"created\"] is False and ev[\"deleted\"] is False and ev[\"forced\"] is False\n  def git(*args):return subprocess.check_output([\"git\",\"-C\",str(work),*args],timeout=60)\n  head=os.environ[\"GITHUB_SHA\"];parent=git(\"rev-parse\",\"HEAD^\").decode().strip()\n  assert git(\"rev-parse\",\"HEAD\").decode().strip()==head and parent==act[\"preparation_commit\"]==ev[\"before\"]\n  assert act[\"control\"]==pin(ctl/\"CONTROL.json\") and act[\"workflow\"]==pin(work/c[\"workflow_path\"])\n  assert act[\"case_ids\"]==[x[\"id\"] for x in c[\"cases\"]] and act[\"branch\"]==c[\"branch\"]\n  assert ev[\"head_commit\"][\"message\"]==c[\"activation_message\"] and git(\"show\",\"-s\",\"--format=%B\",\"HEAD\").decode().strip()==c[\"activation_message\"]\n  assert git(\"diff-tree\",\"--no-commit-id\",\"--name-only\",\"-r\",\"HEAD\").decode().splitlines()==[an]\n  out=root/\"evidence/preentry\";assert not (out/\"ACTIVATION_BOUND.json\").exists();out.mkdir(parents=True,exist_ok=True)\n  for ref,name in [(head,\"activation.commit\"),(parent,\"preparation.commit\")]:\n   b=git(\"cat-file\",\"commit\",ref);assert hashlib.sha1(b\"commit \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()==ref;(out/name).write_bytes(b)\n   if ref==parent:\n    headers,message=b.split(b\"\\n\\n\",1)\n    parents=[line.split(b\" \",1)[1].decode() for line in headers.splitlines() if line.startswith(b\"parent \")]\n    assert parents==[c[\"preparation_parent\"]] and message.decode().strip()==c[\"preparation_message\"]\n  (out/\"ACTIVATION.json\").write_bytes(raw)\n  save(out/\"ACTIVATION_BOUND.json\",{\"status\":\"EXACT_ACTIVATION_BOUND_NO_NATIVE_ENTRY\",\"head\":head,\"parent\":parent,\"run_id\":int(os.environ[\"GITHUB_RUN_ID\"]),\"run_attempt\":1,\"control\":pin(ctl/\"CONTROL.json\"),\"workflow\":act[\"workflow\"],\"activation\":pb(raw),\"case_ids\":act[\"case_ids\"]})\n  print(json.dumps({\"status\":\"BOUND\",\"head\":head}),flush=True);return\n assert (root/\"evidence/preentry/ACTIVATION_BOUND.json\").is_file()\n rt=Path(os.environ[\"RUNNER_TEMP\"])/\"p196-2fda-native162\";runtime=json.loads((rt/\"evidence/runtime.json\").read_bytes())\n assert runtime[\"status\"]==\"PASSED\" and runtime[\"toolchain\"]==\"leanprover/lean4:v4.19.0\"\n for field,expected in [(\"compiler\",c[\"runtime\"][\"lean_sha256\"]),(\"checker\",c[\"runtime\"][\"checker_sha256\"])]:\n  assert runtime[field][\"sha256\"]==expected and pin(Path(runtime[field][\"path\"]))[\"sha256\"]==expected\n save(root/\"evidence/RUNTIME_COPY_AUTHORITY.json\",runtime)\n cat={\"base89\":[],\"bridge39\":[],\"local_accepted_archive\":[]};zs=[]\n for kind,folder in [(\"base89\",\"root197-base89-download\"),(\"bridge39\",\"root197-bridge39-download\")]:\n  d=Path(os.environ[\"RUNNER_TEMP\"])/folder;assert d.is_dir()\n  for p in d.rglob(\"*\"):\n   assert not p.is_symlink()\n   if p.is_file():cat[kind].append((\"file\",p,p.relative_to(d).as_posix(),p.stat().st_size))\n for row in c[\"archives\"]:\n  p=work/safe(row[\"path\"]);assert pin(p)==row[\"pin\"];z=zipfile.ZipFile(p);zs.append(z);seen=set()\n  for i in z.infolist():\n   safe(i.filename);assert i.filename not in seen;seen.add(i.filename)\n   assert not i.is_dir() and ((i.external_attr>>16)&0o170000)!=0o120000\n   cat[\"local_accepted_archive\"].append((\"zip\",z,i.filename,i.file_size))\n def find(kind,rel,want):\n  for typ,obj,name,size in cat[kind]:\n   if size!=want[\"bytes\"] or not (name==rel or name.endswith(\"/\"+rel)):continue\n   b=obj.read_bytes() if typ==\"file\" else obj.read(name)\n   if pb(b)==want:return b,{\"kind\":kind,\"member\":name,\"pin\":want}\n  raise RuntimeError(\"Exact accepted input missing: \"+kind+\"/\"+rel)\n authority=json.loads((ctl/\"BASE89_AUTHORITY.json\").read_bytes())\n assert authority[\"status\"]==\"EXACT_ORIGINAL_BYTES_RESTORED_NO_NATIVE_ENTRY\" and len(authority[\"providers\"])==authority[\"provider_count\"]==89\n b,_=find(\"base89\",\"RESULT.json\",c[\"base_original_result\"])\n out=root/\"evidence/provider_originals\";out.mkdir(parents=True,exist_ok=True);(out/\"BASE_ORIGINAL_RESULT.json\").write_bytes(b)\n restored=[];seen=set()\n for row in c[\"providers\"]:\n  m=row[\"module\"];assert re.fullmatch(r\"[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*\",m) and m not in seen;seen.add(m)\n  r={\"module\":m,\"source\":row[\"source\"],\"object\":row[\"object\"],\"origin\":row[\"origin\"],\"copies\":[]}\n  for sub,ext,key in [(\"sources\",\".lean\",\"source\"),(\"objects\",\".olean\",\"object\")]:\n   rel=m.replace(\".\",\"/\")+ext;b,where=find(row[\"origin\"],rel,row[key]);dest=root/\"providers\"/sub/rel\n   dest.parent.mkdir(parents=True,exist_ok=True);assert not dest.exists();dest.write_bytes(b);dest.chmod(0o444);assert pin(dest)==row[key];r[\"copies\"].append(where)\n  if row[\"origin\"]==\"base89\":\n   original=next(x for x in authority[\"providers\"] if x[\"module\"]==m);assert original[\"source\"]==row[\"source\"] and original[\"object\"]==row[\"object\"]\n  else:\n   rp=ctl/row[\"receipt_file\"];receipt=json.loads(rp.read_bytes())\n   if m==\"CompactArbitraryCycle\":\n    assert receipt[\"status\"]==\"PASS_FROZEN_COMPACT_MATHEMATICS_BATCH\"\n    accepted=next(x for x in receipt[\"modules\"] if x[\"module\"]==m)\n    assert accepted[\"status\"]==\"STRICT_REPLAY_FULL_TYPES_AXIOMS_PASS\" and accepted[\"source\"]==row[\"source\"] and accepted[\"object\"]==row[\"object\"]\n    assert accepted[\"stage_intent_exists\"] and accepted[\"stage_receipts_reconciled\"] and len(accepted[\"stages\"])==3\n    assert all(x[\"status\"]==\"PASS\" and x[\"exit_code\"]==0 for x in accepted[\"stages\"])\n    assert all(set(v)<={\"Classical.choice\",\"Quot.sound\",\"propext\"} for v in accepted[\"endpoint_axioms\"].values())\n   else:\n    assert receipt[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\" and receipt[\"module\"]==m and receipt[\"object\"]==row[\"object\"] and receipt[\"source\"]==row[\"source\"]\n   r[\"acceptance_receipt\"]=pin(rp)\n  restored.append(r)\n assert len(restored)==216\n for x in c[\"cases\"]:\n  case=root/\"cases\"/x[\"id\"];assert re.fullmatch(r\"[a-z0-9-]+\",x[\"id\"]) and not case.exists()\n  for sub in (\"sources\",\"audits\",\"objects\",\"evidence\"):(case/sub).mkdir(parents=True,exist_ok=True)\n  for sub,field,key in [(\"sources\",\"source_file\",\"source\"),(\"audits\",\"audit_file\",\"audit\")]:\n   src=ctl/x[field];assert pin(src)==x[key];s=src.read_text();assert not re.search(r\"\\b(sorry|admit|native_decide|axiom|unsafe)\\b\",s) and \"skipKernel\" not in s and \"debug.\" not in s\n   dest=case/sub/src.name;shutil.copyfile(src,dest);dest.chmod(0o444)\n  save(case/\"CASE.json\",x)\n for z in zs:z.close()\n save(root/\"evidence/PROVIDERS_RESTORED.json\",{\"status\":\"EXACT_ACCEPTED_OBJECT_COPY_ONLY\",\"providers\":restored,\"provider_count\":216,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"base_original_result\":c[\"base_original_result\"],\"archives\":c[\"archives\"],\"artifacts\":c[\"artifacts\"]})\n print(json.dumps({\"status\":\"EXACT_ACCEPTED_OBJECT_COPY_ONLY\",\"providers\":216,\"cases\":len(c[\"cases\"])}),flush=True)\nif __name__==\"__main__\":main()\n",
+      "whole_readback_verified": true,
+      "inverse_group_count": 1,
+      "replacements": 3
+    },
+    {
+      "role": "gate",
+      "baseline": {
+        "git_blob": "7ffeab94d856b5c0b37e0acae0dd28e47f68fce7",
+        "bytes": 15073,
+        "sha256": "e2c7359585958a8eb1ddceba0a0e67e2c0252f6c73d7a60004a5b3e6a07d8d3f"
+      },
+      "selected": {
+        "git_blob": "5c0bac0cf2993d5c603b7f38d59bd9241159f3c6",
+        "bytes": 15072,
+        "sha256": "5dd3a5ea34195a3573b40356c9f54da7c3f30fdfb6c78fed93c6031f51d01aed"
+      },
+      "complete_program": "from pathlib import Path\nimport argparse, fcntl, importlib.util, json, math, os, re, time\ndef direct_imports(text):\n # Only canonical initial import lines are admitted; comments may precede them.\n pos=0;out=[]\n while True:\n  while pos<len(text):\n   if text[pos].isspace():pos+=1;continue\n   if text.startswith(\"--\",pos):\n    end=text.find(\"\\n\",pos);pos=len(text) if end<0 else end+1;continue\n   if text.startswith(\"/-\",pos):\n    pos+=2;depth=1\n    while pos<len(text) and depth:\n     if text.startswith(\"/-\",pos):depth+=1;pos+=2\n     elif text.startswith(\"-/\",pos):depth-=1;pos+=2\n     else:pos+=1\n    if depth:raise ValueError(\"Unclosed header comment\")\n    continue\n   break\n  if not re.match(r\"import\\b\",text[pos:]):break\n  end=text.find(\"\\n\",pos)\n  if end<0:end=len(text)\n  line=text[pos:end]\n  match=re.fullmatch(r\"import[ \\t]+([A-Za-z_][A-Za-z0-9_'.]*(?:[ \\t]+[A-Za-z_][A-Za-z0-9_'.]*)*)[ \\t]*(?:--[^\\n]*)?\",line)\n  if not match:raise ValueError(\"Unsupported import header\")\n  out.extend(match.group(1).split());pos=end\n if not out:raise ValueError(\"Missing canonical import header\")\n return list(dict.fromkeys(out))\n\ndef validate_dependency_graph(root,c,providers,g):\n rows=[];queued={};seen_ids=set();baseline={p[\"module\"] for p in providers}\n g.need(isinstance(c[\"cases\"],list) and bool(c[\"cases\"]),\"Missing queued cases\")\n g.need(len(baseline)==216 and len(providers)==216,\"Baseline provider identity\")\n for index,x in enumerate(c[\"cases\"]):\n  module=x[\"module\"];case_id=x[\"id\"]\n  g.need(module not in queued and module not in baseline and case_id not in seen_ids,\"Duplicate or accepted queued module\")\n  g.need(re.fullmatch(r\"[A-Za-z_][A-Za-z0-9_]*\",module) is not None,\"Unsupported queued module path\")\n  g.need(re.fullmatch(r\"[a-z0-9][a-z0-9-]*\",case_id) is not None,\"Unsupported case path\")\n  g.need(x[\"source_file\"]==module+\".lean\",\"Queued module/source filename\")\n  queued[module]={\"index\":index,\"case\":x};seen_ids.add(case_id)\n for index,x in enumerate(c[\"cases\"]):\n  case=root/\"cases\"/x[\"id\"];src=case/\"sources\"/x[\"source_file\"];aud=case/\"audits\"/x[\"audit_file\"]\n  g.need(g.pin(src)==x[\"source\"] and g.pin(aud)==x[\"audit\"],\"Queued source/audit binding\")\n  g.need(json.loads((case/\"CASE.json\").read_bytes())==x,\"Queued CASE/control binding\")\n  imports=direct_imports(src.read_text(encoding=\"utf-8\"))\n  expected=[{\"module\":m,\"source\":queued[m][\"case\"][\"source\"]} for m in imports if m in queued]\n  g.need(isinstance(x.get(\"requires_cases\"),list) and x[\"requires_cases\"]==expected,\"Direct queued-import dependency binding\")\n  g.need(all(queued[d[\"module\"]][\"index\"]<index for d in expected),\"Non-topological queued import\")\n  rows.append({\"id\":x[\"id\"],\"module\":x[\"module\"],\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"case\":g.pin(case/\"CASE.json\"),\"direct_imports\":imports,\"requires_cases\":expected})\n graph={\"schema\":\"root197-native65-dependency-graph-v1\",\"status\":\"EXACT_DIRECT_IMPORTS_TOPOLOGICAL_NO_CASE_ENTRY\",\"control\":g.pin(root/\"controls/CONTROL.json\"),\"baseline_provider_count\":len(providers),\"cases\":rows}\n path=root/\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\";g.need(not path.exists(),\"Existing dependency graph: no automatic reentry\");g.save(path,graph)\n return queued,g.pin(path)\n\ndef resolve_dependencies(root,x,queued,completed,providers,bound,control_pin,g):\n bindings=[];missing=[]\n for req in x[\"requires_cases\"]:\n  parent=queued[req[\"module\"]][\"case\"];prior=completed.get(req[\"module\"]);result_pin=None\n  if prior is not None:\n   path=root/\"cases\"/parent[\"id\"]/\"evidence/RESULT.json\"\n   result_pin=g.pin(path);saved=json.loads(path.read_bytes())\n   g.need(result_pin==prior[\"result_pin\"] and saved=={k:v for k,v in prior.items() if k!=\"result_pin\"},\"Prior original case result changed\")\n   g.need(saved[\"id\"]==parent[\"id\"] and saved[\"module\"]==req[\"module\"] and saved[\"source\"]==req[\"source\"],\"Prior result/source identity\")\n   g.need(saved[\"head\"]==bound[\"head\"] and saved[\"run_id\"]==bound[\"run_id\"] and saved[\"run_attempt\"]==1 and saved[\"control\"]==control_pin,\"Prior result original-run identity\")\n  if prior is None or prior[\"status\"]!=\"PASS_STRICT_REPLAY_FULL_AUDIT\":\n   missing.append({\"module\":req[\"module\"],\"source\":req[\"source\"],\"case_id\":parent[\"id\"],\"parent_status\":None if prior is None else prior[\"status\"],\"prior_result_pin\":result_pin})\n   continue\n  stages=prior[\"stages\"]\n  g.need([r[\"stage\"] for r in stages]==[\"strict-build\",\"official-same-object-replay\",\"imported-full-type-axiom-audit\"] and all(r[\"status\"]==\"PASS\" and r[\"exit_code\"]==0 for r in stages),\"Parent lacks three original PASS stages\")\n  matches=[p for p in providers if p[\"module\"]==req[\"module\"]]\n  g.need(len(matches)==1,\"Missing unique dynamic provider\");p=matches[0]\n  g.need(p.get(\"accepted_in_this_original_run\") is True and p[\"case_id\"]==parent[\"id\"] and p[\"source\"]==req[\"source\"] and p[\"object\"]==prior[\"object\"] and p[\"prior_result_pin\"]==result_pin,\"Dynamic provider/result binding\")\n  source=root/\"cases\"/parent[\"id\"]/\"sources\"/parent[\"source_file\"]\n  obj=Path(p[\"path\"])\n  g.need(g.pin(source)==req[\"source\"] and g.pin(obj)==prior[\"object\"] and obj.stat().st_mode & 0o222==0,\"Prior source/object custody\")\n  bindings.append({\"case_id\":parent[\"id\"],\"module\":req[\"module\"],\"source\":req[\"source\"],\"object\":prior[\"object\"],\"prior_result_pin\":result_pin})\n return bindings,missing\n\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"--root\",required=True);a=ap.parse_args();root=Path(a.root).resolve();ctl=root/\"controls\"\n c=json.loads((ctl/\"CONTROL.json\").read_bytes())\n spec=importlib.util.spec_from_file_location(\"root197_original_stage_helpers\",ctl/\"strict_original01.py\")\n g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g)\n for name,p in c[\"files\"].items():assert g.pin(ctl/name)==p\n assert g.pin(ctl/\"strict_original01.py\")=={\"git_blob\":\"0fa6f6712eef0e44432f16b1b34380110de33437\",\"bytes\":8509,\"sha256\":\"9cca2db8aa6cbcd929c5c88fd65c98a4998bbfb168ea39fdf68c5f89028a30b4\"}\n assert g.LIMITS==c[\"limits\"]=={\"cpus\":1,\"as_bytes\":8589934592,\"cpu_seconds\":120,\"wall_seconds\":150}\n assert c[\"completion_reserve_seconds\"]==360 and c[\"case_entry_guard_seconds\"]==810 and c[\"stage_deadline_offset_seconds\"]==360\n assert c[\"case_entry_guard_seconds\"]==c[\"completion_reserve_seconds\"]+3*c[\"limits\"][\"wall_seconds\"]\n lock=(root/\"native.lock\").open(\"a\");fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)\n with (root/\"evidence/NATIVE_ENTRY_EXCLUSIVE\").open(\"x\") as f:f.write(\"Original65; no automatic reentry\\n\")\n bound=json.loads((root/\"evidence/preentry/ACTIVATION_BOUND.json\").read_bytes());assert bound[\"status\"]==\"EXACT_ACTIVATION_BOUND_NO_NATIVE_ENTRY\"\n restore=json.loads((root/\"evidence/PROVIDERS_RESTORED.json\").read_bytes());assert restore[\"status\"]==\"EXACT_ACCEPTED_OBJECT_COPY_ONLY\" and restore[\"provider_count\"]==216\n rt=json.loads((root/\"evidence/RUNTIME_COPY_AUTHORITY.json\").read_bytes());assert rt[\"status\"]==\"PASSED\"\n lean=Path(rt[\"compiler\"][\"path\"]);checker=Path(rt[\"checker\"][\"path\"])\n assert g.pin(lean)[\"sha256\"]==c[\"runtime\"][\"lean_sha256\"] and g.pin(checker)[\"sha256\"]==c[\"runtime\"][\"checker_sha256\"]\n prior=c[\"original_budget\"];start=json.loads((root/\"evidence/PREPARATION_START.json\").read_bytes())[\"monotonic\"]\n assert prior[\"original_seconds\"]==19800 and prior[\"next_debit_seconds\"]==18826 and prior[\"next_remaining_seconds\"]==974\n deadline=start+prior[\"next_remaining_seconds\"];stage_deadline=deadline-c[\"stage_deadline_offset_seconds\"]\n control_pin=g.pin(ctl/\"CONTROL.json\");completed={}\n providers=[{\"module\":x[\"module\"],\"source\":x[\"source\"],\"object\":x[\"object\"],\"path\":str(root/\"providers/objects\"/(x[\"module\"].replace(\".\",\"/\")+\".olean\"))} for x in restore[\"providers\"]]\n result={\"schema\":\"root197-remote-native65-result-v1\",\"status\":\"RUNNING\",\"head\":bound[\"head\"],\"run_id\":bound[\"run_id\"],\"run_attempt\":1,\"control\":g.pin(ctl/\"CONTROL.json\"),\"budget_prior\":prior,\"cases\":[],\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"P196\":\"OPEN\"}\n def budget():\n  elapsed=time.monotonic()-start;debit=math.ceil(prior[\"next_debit_seconds\"]+elapsed)\n  return {**prior,\"next_debit_seconds\":debit,\"next_remaining_seconds\":19800-debit,\"known_measured_subtotal_seconds\":prior[\"known_measured_subtotal_seconds\"]+elapsed,\"cumulative_actual_elapsed_seconds\":None,\"previous_run_id\":bound[\"run_id\"],\"previous_local_case\":None,\"previous_original_result\":None}\n try:\n  queued,graph_pin=validate_dependency_graph(root,c,providers,g);result[\"dependency_graph\"]=graph_pin\n  for x in c[\"cases\"]:\n   case=root/\"cases\"/x[\"id\"];module=x[\"module\"];g.ROOT=case;records=[]\n   src=case/\"sources\"/x[\"source_file\"];aud=case/\"audits\"/x[\"audit_file\"]\n   assert g.pin(src)==x[\"source\"] and g.pin(aud)==x[\"audit\"]\n   assert not (case/\"evidence/ENTRY_INTENT.json\").exists() and not (case/\"evidence/RESULT.json\").exists()\n   dependency_bindings,missing_requires_cases=resolve_dependencies(root,x,queued,completed,providers,bound,control_pin,g)\n   if missing_requires_cases:\n    assert not (case/\"evidence\"/module).exists() and not (case/\"objects\"/(module+\".olean\")).exists()\n    row={\"id\":x[\"id\"],\"module\":module,\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"case\":g.pin(case/\"CASE.json\"),\"head\":bound[\"head\"],\"run_id\":bound[\"run_id\"],\"run_attempt\":1,\"control\":control_pin,\"status\":\"UNENTERED_DEPENDENCY\",\"stages\":[],\"object\":None,\"entry_intent\":None,\"native_entry\":False,\"requires_cases\":x[\"requires_cases\"],\"dependency_bindings\":dependency_bindings,\"missing_requires_cases\":missing_requires_cases,\"provider_count\":len(providers),\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"budget_prior\":budget(),\"P196\":\"OPEN\"}\n    row[\"budget_after\"]=budget();g.save(case/\"evidence/RESULT.json\",row);row[\"result_pin\"]=g.pin(case/\"evidence/RESULT.json\")\n    completed[module]=row;result[\"cases\"].append(row);g.save(root/\"evidence/RESULT.json\",{**result,\"budget_after\":budget()})\n    print(json.dumps({\"module\":module,\"status\":row[\"status\"],\"missing_requires_cases\":missing_requires_cases}),flush=True)\n    continue\n   g.need(deadline-time.monotonic()>=c[\"case_entry_guard_seconds\"],\"BUDGET_STOP_BEFORE_NEW_CASE\")\n   for p in providers:\n    source=Path(p[\"path\"]);assert g.pin(source)==p[\"object\"]\n    dest=case/\"objects\"/(p[\"module\"].replace(\".\",\"/\")+\".olean\");dest.parent.mkdir(parents=True,exist_ok=True);assert not dest.exists();os.link(source,dest)\n   target=case/\"objects\"/(module+\".olean\");assert not target.exists()\n   intent={\"status\":\"ENTRY_INTENT_NO_AUTOMATIC_REENTRY\",\"module\":module,\"case\":g.pin(case/\"CASE.json\"),\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"providers\":providers,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"budget\":budget(),\"control\":g.pin(ctl/\"CONTROL.json\"),\"runtime\":g.pin(root/\"evidence/RUNTIME_COPY_AUTHORITY.json\")}\n   intent.update(head=bound[\"head\"],run_id=bound[\"run_id\"],run_attempt=1,requires_cases=x[\"requires_cases\"],dependency_bindings=dependency_bindings,dependency_graph=graph_pin)\n   g.save(case/\"evidence/ENTRY_INTENT.json\",intent)\n   row={\"id\":x[\"id\"],\"module\":module,\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"case\":g.pin(case/\"CASE.json\"),\"status\":\"NOT_ACCEPTED\",\"stages\":records,\"provider_count\":len(providers),\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"budget_prior\":budget(),\"P196\":\"OPEN\"}\n   row.update(head=bound[\"head\"],run_id=bound[\"run_id\"],run_attempt=1,control=control_pin,entry_intent=g.pin(case/\"evidence/ENTRY_INTENT.json\"),requires_cases=x[\"requires_cases\"],dependency_bindings=dependency_bindings,missing_requires_cases=[])\n   folder=case/\"evidence\"/module;env=g.child_env({\"lean\":{\"path\":str(lean)}})\n   try:\n    rec=g.stage(folder,\"strict-build\",[str(lean),\"-j1\",\"-s131072\",\"-Dprofiler=true\",\"-Dprofiler.threshold=100\",\"-DElab.async=false\",\"-o\",str(target),module+\".lean\"],env,stage_deadline);records.append(rec);g.need(rec[\"status\"]==\"PASS\",\"Strict compilation failed\")\n    obj=g.pin(target);row[\"object\"]=obj;g.need(\"sorryAx\" not in (folder/\"strict-build.log\").read_text(),\"Unjustified proof dependency\")\n    rec=g.stage(folder,\"official-same-object-replay\",[str(checker),\"-v\",module],env,stage_deadline);records.append(rec);g.need(rec[\"status\"]==\"PASS\",\"Official same-object replay failed\");g.need(g.pin(target)==obj,\"Object changed\")\n    rec=g.stage(folder,\"imported-full-type-axiom-audit\",[str(lean),\"-j1\",\"-s131072\",str(aud)],env,stage_deadline);records.append(rec);g.need(rec[\"status\"]==\"PASS\",\"Full imported audit failed\");g.need(g.pin(target)==obj,\"Object changed\")\n    output=(folder/\"imported-full-type-axiom-audit.log\").read_text();g.need(\"sorryAx\" not in output,\"Unjustified proof dependency\");found={}\n    for name,body in re.findall(r\"'([^']+)' depends on axioms:\\s*\\[([^\\]]*)\\]\",output,re.S):\n     names=sorted(z.strip() for z in body.split(\",\") if z.strip());g.need(set(names)<={\"Classical.choice\",\"Quot.sound\",\"propext\"},\"Unapproved axiom\");found[name]=names\n    for name in re.findall(r\"\\'([^\\']+)\\' does not depend on any axioms\",output):\n     g.need(name not in found or found[name]==[],\"Conflicting axiom reports\");found[name]=[]\n    for name in x[\"endpoints\"]:g.need(name in found,\"Missing endpoint axioms \"+name);g.need(name.split(\".\")[-1] in aud.read_text(),\"Missing full type audit\")\n    row.update(status=\"PASS_STRICT_REPLAY_FULL_AUDIT\",endpoint_axioms={n:found[n] for n in x[\"endpoints\"]});target.chmod(0o444)\n   except BaseException as err:\n    row.update(status=\"STOPPED_NO_ACCEPTANCE\",error_type=type(err).__name__,error=str(err))\n    for name in (\"strict-build\",\"official-same-object-replay\",\"imported-full-type-axiom-audit\"):\n     p=folder/(name+\".json\")\n     if p.exists() and not any(r[\"stage\"]==name for r in records):records.append(json.loads(p.read_bytes()))\n   finally:\n    row[\"budget_after\"]=budget();g.save(case/\"evidence/RESULT.json\",row);row[\"result_pin\"]=g.pin(case/\"evidence/RESULT.json\");result[\"cases\"].append(row)\n    completed[module]=row\n    g.save(root/\"evidence/RESULT.json\",{**result,\"budget_after\":budget()})\n   if row[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\":\n    providers.append({\"module\":module,\"source\":x[\"source\"],\"object\":row[\"object\"],\"path\":str(target),\"accepted_in_this_original_run\":True,\"case_id\":x[\"id\"],\"prior_result_pin\":row[\"result_pin\"]})\n   print(json.dumps({\"module\":module,\"status\":row[\"status\"],\"object\":row.get(\"object\"),\"error\":row.get(\"error\")}),flush=True)\n   if row[\"status\"]!=\"PASS_STRICT_REPLAY_FULL_AUDIT\":continue\n  result[\"status\"]=\"PASS_ALL_ORIGINAL_CASES\" if all(row[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\" for row in result[\"cases\"]) else \"COMPLETED_WITH_ORIGINAL_FAILURES\"\n except BaseException as err:\n  result.update(status=\"STOPPED_WITH_EXACT_CASE_RESULTS\",error_type=type(err).__name__,error=str(err))\n finally:\n  result.update(budget_after=budget(),elapsed_from_preparation_seconds=time.monotonic()-start)\n  g.save(root/\"evidence/RESULT.json\",result)\n print(json.dumps({\"status\":result[\"status\"],\"accepted\":[x[\"module\"] for x in result[\"cases\"] if x[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\"],\"budget_remaining\":result[\"budget_after\"][\"next_remaining_seconds\"]}),flush=True)\n if result[\"status\"]!=\"PASS_ALL_ORIGINAL_CASES\":raise SystemExit(1)\nif __name__==\"__main__\":main()\n",
+      "whole_readback_verified": true,
+      "inverse_group_count": 4,
+      "replacements": 7
+    },
+    {
+      "role": "report",
+      "baseline": {
+        "git_blob": "74097f333997f1a0c8b886054cb44bc11fea5566",
+        "bytes": 4890,
+        "sha256": "1c6953af28c69a6571831d270f969dca6eb5c8bac6276580eda65ccd91038e69"
+      },
+      "selected": {
+        "git_blob": "86d525b59d054567bcb93d4c36616a91c67e0a4d",
+        "bytes": 4890,
+        "sha256": "83bb7e75707391b8c473d4e6569d1665c46697a6c142b55e1dbdb0ece8dcccb4"
+      },
+      "complete_program": "from pathlib import Path\nimport argparse, base64, hashlib, json, zipfile\ndef pin(b):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest(),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"--root\",required=True);a=ap.parse_args();root=Path(a.root).resolve()\n c=json.loads((root/\"controls/CONTROL.json\").read_bytes());chosen={}\n def add(p):\n  if p.is_file() and not p.is_symlink():chosen[p.relative_to(root).as_posix()]=p.read_bytes()\n for p in (root/\"controls\").rglob(\"*\"):add(p)\n for p in (root/\"accepted-provider-imports\").rglob(\"*\"):add(p)\n for p in (root/\"evidence\").rglob(\"*\"):\n  if p.suffix in (\".json\",\".commit\") and \"heartbeat\" not in p.name:add(p)\n for x in c[\"cases\"]:\n  case=root/\"cases\"/x[\"id\"]\n  for sub in (\"sources\",\"audits\",\"evidence\"):\n   for p in (case/sub).rglob(\"*\"):\n    if \"heartbeat\" not in p.name:add(p)\n  add(case/\"CASE.json\");add(case/\"objects\"/(x[\"module\"]+\".olean\"))\n out=root/\"exports\";out.mkdir(exist_ok=True);archive=out/\"Root197_Native65_Original_NewCases.zip\"\n assert not archive.exists()\n with zipfile.ZipFile(archive,\"w\",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:\n  for name,b in sorted(chosen.items()):\n   i=zipfile.ZipInfo(name,(1980,1,1,0,0,0));i.create_system=3;i.external_attr=0o100644<<16;i.compress_type=zipfile.ZIP_DEFLATED\n   z.writestr(i,b,compresslevel=9)\n raw=archive.read_bytes();meta={\"schema\":\"root197-native65-complete-export-v1\",\"archive\":pin(raw),\"filename\":archive.name,\"members\":[{\"path\":n,\"pin\":pin(b)} for n,b in sorted(chosen.items())]}\n (out/\"EXPORT.json\").write_text(json.dumps(meta,indent=2,sort_keys=True)+\"\\n\")\n # Only this auxiliary summary reaches stdout; all original bytes remain in ZIP/EXPORT.\n member_pins={m[\"path\"]:m[\"pin\"] for m in meta[\"members\"]}\n result_raw=chosen.get(\"evidence/RESULT.json\")\n summary={\"schema\":\"root197-native-bounded-summary-v1\",\"purpose\":\"REPORTED_OUTCOMES_NOT_ACCEPTANCE\",\n  \"archive\":meta[\"archive\"],\"archive_filename\":meta[\"filename\"],\n  \"export\":pin((out/\"EXPORT.json\").read_bytes()),\"member_count\":len(meta[\"members\"]),\n  \"original_result\":member_pins.get(\"evidence/RESULT.json\"),\n  \"original_graph\":member_pins.get(\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\"),\n  \"queued_case_count\":len(c[\"cases\"]),\"reported_case_count\":0,\"cases\":[],\n  \"case_preview_limit\":64,\"cases_omitted\":0,\"summary_error\":None}\n def short(v,n):\n  return v[:n] if isinstance(v,str) else None\n def integer(v):\n  return v if type(v) is int and abs(v)<10**20 else None\n def sequence(v):\n  return v if isinstance(v,list) else []\n try:\n  result=json.loads(result_raw) if result_raw is not None else None\n  if not isinstance(result,dict):raise ValueError(\"No original result object\")\n  rows=result.get(\"cases\")\n  if not isinstance(rows,list):raise ValueError(\"No original case array\")\n  statuses=(\"PASS_STRICT_REPLAY_FULL_AUDIT\",\"STOPPED_NO_ACCEPTANCE\",\"UNENTERED_DEPENDENCY\")\n  counts={status:0 for status in statuses};counts[\"OTHER\"]=0\n  for row in rows:\n   status=row.get(\"status\") if isinstance(row,dict) else None\n   counts[status if status in statuses else \"OTHER\"]+=1\n  summary.update(reported_status=short(result.get(\"status\"),80),\n    reported_head=short(result.get(\"head\"),40),reported_run_id=integer(result.get(\"run_id\")),\n    reported_run_attempt=integer(result.get(\"run_attempt\")),reported_case_count=len(rows),\n    reported_status_counts=counts)\n  for row in rows[:64]:\n   if not isinstance(row,dict):\n    summary[\"cases\"].append({\"summary_error\":\"NONOBJECT_ORIGINAL_CASE\"});continue\n   rid=row.get(\"id\");path=\"cases/\"+rid+\"/evidence/RESULT.json\" if isinstance(rid,str) else \"\"\n   stages=[{\"stage\":short(z.get(\"stage\"),64),\"status\":short(z.get(\"status\"),48),\n            \"exit_code\":integer(z.get(\"exit_code\"))}\n           for z in sequence(row.get(\"stages\"))[:3] if isinstance(z,dict)]\n   error=row.get(\"error\")\n   summary[\"cases\"].append({\"id\":short(rid,96),\"module\":short(row.get(\"module\"),128),\n    \"reported_status\":short(row.get(\"status\"),80),\"original_result\":member_pins.get(path),\n    \"stages\":stages,\"error_type\":short(row.get(\"error_type\"),80),\n    \"error_preview\":short(error,160),\"error_preview_truncated\":isinstance(error,str) and len(error)>160})\n except Exception as error:\n  summary[\"summary_error\"]=\"ORIGINAL_RESULT_SUMMARY_\"+type(error).__name__\n prefix=\"ROOT197_NATIVE_SUMMARY \"\n while True:\n  summary[\"cases_omitted\"]=max(0,summary[\"reported_case_count\"]-len(summary[\"cases\"]))\n  payload=json.dumps(summary,sort_keys=True,separators=(\",\",\":\"))\n  if len((prefix+payload+\"\\n\").encode(\"utf-8\"))<=32768:break\n  if summary[\"cases\"]:summary[\"cases\"].pop()\n  else:raise RuntimeError(\"Fixed summary header exceeds stdout bound; original ZIP/EXPORT retained\")\n (out/\"SUMMARY.json\").write_bytes((payload+\"\\n\").encode(\"utf-8\"))\n print(prefix+payload,flush=True)\nif __name__==\"__main__\":main()\n",
+      "whole_readback_verified": true,
+      "inverse_group_count": 2,
+      "replacements": 2
+    },
+    {
+      "role": "validator",
+      "baseline": {
+        "git_blob": "6d30ec53b72649c9a3572d6e6763b8c455d8ca90",
+        "bytes": 12719,
+        "sha256": "f6829dc13265ab12f615cd68042b83a86da2733bb7bfcd8698d3bc476ff0bdbf"
+      },
+      "selected": {
+        "git_blob": "625d4afc5db0464d33393bf382e2d76e4ef305aa",
+        "bytes": 12762,
+        "sha256": "d603df66692d9c2af57ea167a975871ef65e04f3d351025d6288e2aa54dec853"
+      },
+      "complete_program": "function validateNativeResult(n){\n const H=eval(load(\"RootRecoveryUtilitiesSource\")),k=\"Root197Remote\"+n,r=load(k+\"OriginalResult\"),files=load(k+\"OriginalFiles\"),queue=load(k+\"Queue\"),meta=load(k+\"ArchiveMetadata\"),ctl=load(k+\"Control\"),same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),fail=m=>{throw Error(m)},byPath=p=>files.find(f=>f.path===p)||fail(\"Missing \"+p);\n if(r.head!==load(k+\"ActivatedCommit\")||!same(r.control,load(k+\"ControlPin\"))||r.budget_prior.next_remaining_seconds!==ctl.original_budget.next_remaining_seconds||r.budget_after.original_seconds!==19800)fail(\"Terminal identity/budget\");\n if(r.provider_compile_calls!==0||r.provider_replay_calls!==0||r.cases.length>queue.length)fail(\"Provider/coverage\");\n const accepted=[],completed=new Map(),queued=new Map(queue.map((q,i)=>[q.module,{q,index:i}]));\n if(n!==65||ctl.providers.length!==216||ctl.archives.length!==45||!same(ctl.cases,queue)||r.run_id!==load(k+\"RunFinal\").id||r.run_attempt!==1)fail(\"Native65 queue/run binding\");\n if(!same(ctl.limits,{cpus:1,as_bytes:8589934592,cpu_seconds:120,wall_seconds:150})||ctl.completion_reserve_seconds!==360||ctl.case_entry_guard_seconds!==810||ctl.stage_deadline_offset_seconds!==360)fail(\"Native65 strict limits\");\n if(queued.size!==queue.length||new Set(queue.map(q=>q.id)).size!==queue.length||queue.some(q=>ctl.providers.some(p=>p.module===q.module)))fail(\"Queued module shadowing\");\n const graphFile=byPath(\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\"),graph=JSON.parse(graphFile.text);\n if(!same(graphFile.pin,r.dependency_graph)||graph.status!==\"EXACT_DIRECT_IMPORTS_TOPOLOGICAL_NO_CASE_ENTRY\"||!same(graph.control,load(k+\"ControlPin\"))||graph.baseline_provider_count!==216||graph.cases.length!==queue.length)fail(\"Original dependency graph\");\n const stageNames=[\"strict-build\",\"official-same-object-replay\",\"imported-full-type-axiom-audit\"];\n for(let i=0;i<queue.length;i++){\n  const q=queue[i],base=\"cases/\"+q.id+\"/\",source=byPath(base+\"sources/\"+q.source_file),cf=byPath(base+\"CASE.json\");\n  const imports=[...new Set([...source.text.matchAll(/^import[ \\t]+([^\\r\\n]+)/gm)].flatMap(m=>m[1].replace(/--.*$/,\"\").trim().split(/\\s+/)))];\n  const req=imports.filter(m=>queued.has(m)).map(m=>({module:m,source:queued.get(m).q.source}));\n  if(!same(req,q.requires_cases)||req.some(d=>queued.get(d.module).index>=i)||!same(JSON.parse(cf.text),q))fail(\"Exact direct queued imports\");\n  if(imports.some(m=>!queued.has(m)&&!ctl.providers.some(p=>p.module===m)&&m!==\"Lean.PrivateName\"))fail(\"Unqualified direct import\");\n  if(!same(graph.cases[i],{id:q.id,module:q.module,source:q.source,audit:q.audit,case:cf.pin,direct_imports:imports,requires_cases:req}))fail(\"Graph row\");\n }\n for(let i=0;i<queue.length;i++){const q=queue[i],base=\"cases/\"+q.id+\"/\",s=byPath(base+\"sources/\"+q.source_file),a=byPath(base+\"audits/\"+q.audit_file);if(!same(s.pin,q.source)||!same(a.pin,q.audit))fail(\"Queued source/audit\");if(i>=r.cases.length)continue;const c=r.cases[i];if(c.id!==q.id||c.module!==q.module||!same(c.source,q.source)||!same(c.audit,q.audit))fail(\"Case binding\");const original=JSON.parse(byPath(base+\"evidence/RESULT.json\").text),row=JSON.parse(JSON.stringify(c));delete row.result_pin;if(!same(original,row)||!same(byPath(base+\"evidence/RESULT.json\").pin,c.result_pin))fail(\"Original result\");\n if(c.head!==r.head||c.run_id!==r.run_id||c.run_attempt!==1||!same(c.control,r.control)||!same(c.requires_cases,q.requires_cases)||!same(c.case,byPath(base+\"CASE.json\").pin)||c.provider_compile_calls!==0||c.provider_replay_calls!==0)fail(\"Case run/dependency identity\");\n if(c.provider_count!==216+accepted.length)fail(\"Exact current provider count\");\n const bindings=[],missing=[];\n for(const req of q.requires_cases){const parent=completed.get(req.module);if(!parent)fail(\"Parent result missing before child\");if(parent.status===\"PASS_STRICT_REPLAY_FULL_AUDIT\"){if(!accepted.some(v=>v.case.module===req.module))fail(\"Parent was not fully admitted\");bindings.push({case_id:parent.id,module:parent.module,source:parent.source,object:parent.object,prior_result_pin:parent.result_pin});}else missing.push({module:req.module,source:req.source,case_id:parent.id,parent_status:parent.status,prior_result_pin:parent.result_pin});}\n if(!same(c.dependency_bindings,bindings)||!same(c.missing_requires_cases,missing))fail(\"Original parent result/object lineage\");\n if(c.status===\"UNENTERED_DEPENDENCY\"){\n  if(!missing.length||c.stages.length||c.object!==null||c.entry_intent!==null||c.native_entry!==false||files.some(f=>f.path===base+\"evidence/ENTRY_INTENT.json\"||f.path.startsWith(base+\"evidence/\"+c.module+\"/\"))||meta.members.some(m=>m.path===base+\"objects/\"+c.module+\".olean\"))fail(\"Dependency skip entered compiler\");\n  completed.set(c.module,c);continue;\n }\n if(missing.length)fail(\"Entered with missing parent\");\n const intentFile=byPath(base+\"evidence/ENTRY_INTENT.json\"),intent=JSON.parse(intentFile.text);\n if(!same(intentFile.pin,c.entry_intent)||intent.head!==r.head||intent.run_id!==r.run_id||intent.run_attempt!==1||!same(intent.control,r.control)||!same(intent.source,q.source)||!same(intent.audit,q.audit)||!same(intent.case,c.case)||!same(intent.requires_cases,q.requires_cases)||!same(intent.dependency_bindings,bindings)||!same(intent.dependency_graph,r.dependency_graph)||intent.provider_compile_calls!==0||intent.provider_replay_calls!==0||intent.providers.length!==c.provider_count)fail(\"Original entry intent\");\n const expectedProviders=[...ctl.providers.map(p=>({module:p.module,source:p.source,object:p.object,accepted_in_this_original_run:false,case_id:null,prior_result_pin:null})),...accepted.map(v=>({module:v.case.module,source:v.case.source,object:v.case.object,accepted_in_this_original_run:true,case_id:v.case.id,prior_result_pin:v.case.result_pin}))];\n const actualProviders=intent.providers.map(p=>({module:p.module,source:p.source,object:p.object,accepted_in_this_original_run:p.accepted_in_this_original_run===true,case_id:p.case_id??null,prior_result_pin:p.prior_result_pin??null}));\n if(!same(actualProviders,expectedProviders))fail(\"Complete exact provider population\");\n for(const b of bindings){const ps=intent.providers.filter(p=>p.module===b.module);if(ps.length!==1||!same(ps[0].source,b.source)||!same(ps[0].object,b.object)||!same(ps[0].prior_result_pin,b.prior_result_pin)||ps[0].case_id!==b.case_id||ps[0].accepted_in_this_original_run!==true)fail(\"Intent parent provider custody\");}\n completed.set(c.module,c);\n if(!same(c.stages.map(st=>st.stage),stageNames.slice(0,c.stages.length)))fail(\"Original stage order\");\n for(const st of c.stages){if(!same(st.limits,ctl.limits))fail(\"Original stage limits\");const sj=byPath(base+\"evidence/\"+c.module+\"/\"+st.stage+\".json\"),sl=byPath(base+\"evidence/\"+c.module+\"/\"+st.stage+\".log\");if(!same(JSON.parse(sj.text),st)||!same(sl.pin,st.log))fail(\"Original stage\");}\n if(c.status!==\"PASS_STRICT_REPLAY_FULL_AUDIT\")continue;if(c.stages.length!==3||c.stages.some(t=>t.status!==\"PASS\"||t.exit_code!==0))fail(\"Accepted stages\");\n const al=byPath(base+\"evidence/\"+c.module+\"/imported-full-type-axiom-audit.log\"),obj=meta.members.find(m=>m.path===base+\"objects/\"+c.module+\".olean\");if(al.text.includes(\"sorryAx\")||!obj||!same(obj.pin,c.object))fail(\"Accepted object/audit\");if(Object.values(c.endpoint_axioms).some(xs=>xs.some(x=>![\"Classical.choice\",\"Quot.sound\",\"propext\"].includes(x))))fail(\"Axioms\");\n const hs=[\"86be1eab703c065825400a4e743263fec69409c1\",\"3c39d9fc351df303529ac0db167ab243ef4ff4ee\",\"1b8e5f1b1bb6441e0970e10c3851f56b8a6e7e78\",\"cbaf115c5d9199c52e7f1f7f8a3d918757782a71\",\"fdfc413f5af93e6d7046cb095d855d87e870ef2a\",\"8c32ca3cf9d80b4aa44778e65c4871c18055b771\",\"77f8f55dea75822ebcc5ab7696aae9aecd1737e8\",\"03e848c5ffabd54e192faeba4f0528b9cdbd302a\",\"2bf256777bad1777f8828607af28a3f78f2aeab6\",\"43a12dfc32bac146666ca47b5d18c0b1ae0543d1\",\"29469765a77a79a51f0b8faf0b2d89583f8fecf6\",\"1a40ddaca9a3fbd96160a61f7b79e361cacd9650\",\"92383f7b9aaa8431d0579769d89887d5bd312cb3\",\"c563c440487219789c40a9a66ae07bf271db1c60\",\"39e8587cc1a6b6c8927495cbee9300db07e39cbc\",\"e9472654a36cfc23ef1b3499393f62159ad8968a\",\"0cda6150f34f1b0442702d9a4c59090eea2c218c\"].includes(s.pin.git_blob)?[...s.text.matchAll(/^theorem (\\w+)([\\s\\S]*?)\\s*:=/gm)].map(m=>m[0].replace(/\\s*:=$/,\"\")):[...s.text.matchAll(/^theorem (\\w+)([\\s\\S]*?)\\s*:= by/gm)].map(m=>m[0].replace(/\\s*:= by$/,\"\"));if(hs.length!==q.endpoints.length)fail(\"Public header coverage\");for(const e of q.endpoints)if(!(a.text.includes(\"#print \"+e)||([\"053185db1e1672595931af1984ac39df248f74b1\",\"48fba8412587f2961e2111626d19f9dcd41440c1\",\"2a8bddd3c3751237806b0e090c0ab0c7d611653a\",\"8abad76ad2ad2d4a4e37e795027b5d3b2d4eb2aa\",\"19558b25f7cd7af6fb65c431d2299dc0f2263d58\",\"5eca529c34994a778c57ae8fbd26dc93d4a8212e\",\"30b92196d16cf6c405b1a5db3282eaf603cd7bbf\",\"260d324704b9ccab036f28348ada03d881910033\",\"a5506c9640e13c0f557777de50a7aad3b6c3b283\",\"9e3ebc46a18b49dff4e0afbd2d7572183ff7a93b\",\"df496089e10645d32775858ed0f913562c42c483\",\"e8cef3ec58fa5c74bbe47103546b0589a997caa1\",\"4b4848cec62204a53460abe538e75b35b94d1960\",\"7c0aea0a8d853efbafb3fd97c065e9c750dcca50\",\"bbdfeaab79c684b1e03ef406a06135ec6ea8bf61\",\"b5d128df487043b16e772238365720f538511ccb\",\"e5369f3309384cc5416e390b17d48a7c2fa67f1d\",\"647245c965223ce75498f67da88ea97ffdf66908\",\"3887f02bf349404ce682f0c1b66e0513f27adfad\",\"536af508d851948f64192a4b15f4b4281c3977e5\",\"ea2cb8b0202740fd7cb50405dbe134e95a38db9b\",\"83239bc76498e2264c8bca406a872cfdf13f8145\",\"be9804c060b64a914d1aac4dc556e6337b205409\",\"bcfcf5202acce236dded8186b5ad7041fd33111a\",\"cb75d3ff85f6fc4f6973df0608565e4bb2777f96\",\"606c43a45874c1e15385255266bb29af29ef1c74\",\"524afd01aa0e6d65724c2905b4146b52cac8e727\",\"6367da3be389c91338d3cee7da270921d61cbbfd\",\"3265c96cd17f61f8191d5101be36f52fd09bbbfb\",\"fed88e761f25331fbfbd18628fcc7583189179f3\",\"49b6bef671348987e8e24a76ef422ab32b4eae1d\",\"e0b709513875e6cad4c58a7ea8a572233e3e4e39\",\"351fa254c6b2370b956a53628f8ff48f2bb705ba\",\"f8b7b69505589040bc072b80c5fe081139bdbff2\",\"b592225af20dddff009985e862d841d80ce5ebf1\",\"7b2be8bd70962c223a77bcfac28d30f3938c325b\",\"71c542963ce3b82ba70d478dc740c8a849582085\",\"e6acfa996e3db2b050bd26e16aa33ae406bb1f16\",\"3a1791d3b0eb402d9f2add9e6bc62fdac73bbd3e\",\"b4841628cffd8f8b97637ec7e09b590c16a4e724\"].includes(a.pin.git_blob)&&a.text.includes(\"#check @\"+e)&&(a.text.match(/^example\\b/gm)||[]).length===q.endpoints.length)||([\"6048c2de25fdf14d05af7e85e7ebac1dacc1c1c6\",\"308bae70458f7bcc7d104c8b86c90c91461227de\",\"a23d0370d6763bcf28497b923276aeac1210dff4\",\"3eb1e0619f70c86e2e889fbe53da5d2a2d11cac4\",\"a4f6bf1d2a2ec258d3fa1b7af6d4b2c9dbc55128\",\"10665597004aa1510376d90f032f4aea7b97ad4a\",\"8f6dccd30b1d70b20b5e7b993e5385c7db2fc193\",\"840083bb1b19452215f3e738184250f8d312fe3f\",\"c1d7530131af9b1a6773ab79a023a240595e9ca8\",\"df9198ddf801a525b2a9a860155259445bcc098c\",\"fd04d5de5dab3e14a7391bc78d21a52c6392c395\",\"72b760c0f3b0a47526a5811e4fb2784f05ac2fad\",\"85681724d4dc380b30b5ba5b9d6cc0622c616212\",\"59c96bffd4fdd8a1ffa1f774e20948453eabf30b\",\"76e850040324c5d4717157e969cf8587ac363846\",\"904ddaba3eafea825326cfae3ed0dc726c8195e1\",\"61af4c26d4db9468eebdc2085b3d760522965401\",\"c9df1aa272675d3d7334f7e98eef742e00ed9cd5\",\"89ed019e209644cc9edd7c0634455acc9427fbc4\",\"5fb32883b3871489e7dd67cd2e04a6c7aee524e8\",\"b5d128df487043b16e772238365720f538511ccb\",\"7c0aea0a8d853efbafb3fd97c065e9c750dcca50\",\"bbdfeaab79c684b1e03ef406a06135ec6ea8bf61\",\"e5369f3309384cc5416e390b17d48a7c2fa67f1d\",\"053185db1e1672595931af1984ac39df248f74b1\",\"952208ea39972c228d52787f6d530b835a37b2f1\",\"a734cf43f15b5979365987f926af506ea5a0f0b8\",\"48fba8412587f2961e2111626d19f9dcd41440c1\",\"2a8bddd3c3751237806b0e090c0ab0c7d611653a\"].includes(a.pin.git_blob)&&a.text.includes(\"#check @\"+e)&&(a.text.match(/^example /gm)||[]).length===q.endpoints.length))||!a.text.includes(\"#print axioms \"+e)||!al.text.includes(e)||!c.endpoint_axioms[e])fail(\"Endpoint \"+e);accepted.push({case:c,source:s,audit:a,auditLog:al,headers:hs});\n }\n if(load(k+\"RunFinal\").status!==\"completed\"||load(k+\"FullJobsFinal\").jobs.some(j=>j.status!==\"completed\")||load(k+\"FullJobsFinal\").jobs.find(j=>j.name===\"cleanup\").conclusion!==\"success\"||load(k+\"RefAbsentRaw\").structuredContent?.error_code!==\"NOT_FOUND\")fail(\"Lifecycle\");\n store(k+\"AcceptedCases\",accepted);store(k+\"RefAbsent\",{branch:ctl.branch,confirmed:true,error_code:\"NOT_FOUND\",observed_error:load(k+\"RefAbsentRaw\").structuredContent});return{accepted:accepted.map(a=>({module:a.case.module,headers:a.headers,receipt:a.case.result_pin})),failed:r.cases.filter(c=>c.status!==\"PASS_STRICT_REPLAY_FULL_AUDIT\"&&c.status!==\"UNENTERED_DEPENDENCY\").map(c=>c.module),blocked:r.cases.filter(c=>c.status===\"UNENTERED_DEPENDENCY\").map(c=>({module:c.module,missing:c.missing_requires_cases})),unentered:queue.slice(r.cases.length).map(q=>q.module),remaining:r.budget_after.next_remaining_seconds};\n}",
+      "whole_readback_verified": true,
+      "inverse_group_count": 5,
+      "replacements": 8
+    }
+  ],
+  "exact_deltas": [
+    {
+      "role": "prepare",
+      "delta": "Only three provider population literals214→216; original89 authority and all activation/copy/receipt/lexical/runtime guards are byte-literal."
+    },
+    {
+      "role": "gate",
+      "delta": "Only216 baseline/restored population, native65 schemas, exact18826/974 prior ledger, and Original65 entry marker. The consumed64 marker read Original63; that historical text remains in the inverse."
+    },
+    {
+      "role": "report",
+      "delta": "OnlyNative65 original archive filename and native65 export schema. Complete source/audit/evidence/owner-object selection, ZIP/EXPORT custody and bounded auxiliary stdout are byte-literal."
+    },
+    {
+      "role": "validator",
+      "delta": "Only65/216/45 identity/population literals and one exact High38Left full-example audit hash. No old exception, proof gate, stage, axiom, original-result, dependency, provider lineage or lifecycle check is removed or changed."
+    }
+  ],
+  "actual_settled_budget": {
+    "source": {
+      "git_blob": "18db9594921b69b2e8cb609475bb7e1fa0cce357",
+      "bytes": 59644,
+      "sha256": "f7981e1d04f845fd805d7aca2fae3cb7047caf54823ee4fadc8ce48358df5483"
+    },
+    "fresh_whole_readback": true,
+    "original_seconds": 19800,
+    "next_debit_seconds": 18826,
+    "next_remaining_seconds": 974,
+    "active_original_reservations": [],
+    "previous_run_id": 53033562981,
+    "original64_charge": {
+      "run_id": 53033562981,
+      "head": "c9d9b1e1854e11c66c5234925ca0f1f9098ba292",
+      "observed_workflow_span_seconds": 210,
+      "charged_seconds": 211,
+      "original_gate_reported_debit": 18697,
+      "original_gate_internal_elapsed_charge_seconds": 185,
+      "whole_span_replaces_internal_partial_charge": true,
+      "reservation": {
+        "git_blob": "ef5a7283397ca8dfc472b224a6787dd333d99981",
+        "bytes": 1928,
+        "sha256": "132dabd1a90681fef08f30f324c080d5fd16b84a41d250339c54ecebbdc39281"
+      },
+      "original_result": {
+        "bytes": 5948550,
+        "git_blob": "a96d9694aee333c527fbcc4136264d2bbb2597b5",
+        "sha256": "0188acdeefe0e0e8c4cd8d1e4cd13c5294368e899916e02c6fa3f4e7208190bb"
+      },
+      "recovered_archive": {
+        "git_blob": "a9e07b637a870c3b8d557ef873a9064f6f003c73",
+        "bytes": 11936155,
+        "sha256": "bde8a13f308cbff4447a1dade530de624b6da551416c1340ce982f6d2589268a"
+      },
+      "archive_readback": {
+        "git_blob": "a6078fedc9026ef3384e7580401a0b6f433c4b85",
+        "bytes": 4734,
+        "sha256": "19425ef6ec006f6f46825278c34d7ec37a076e59acbfa887005571ebed1eb1e6"
+      },
+      "case_gate_entered": true,
+      "accepted": 2,
+      "failed": 2,
+      "dependency_skipped": 40,
+      "unentered_queue_tail": 0,
+      "basis": "Whole actual original job-start through owned cleanup span plus one timestamp second, replacing the internal partial elapsed figure exactly once."
+    },
+    "original64_data_only_charge": {
+      "run_id": 53034801823,
+      "head": "ccc72bfe67ee3a69a4c4cdfea59f4e9389f1408e",
+      "observed_workflow_span_seconds": 102,
+      "charged_seconds": 103,
+      "lifecycle": {
+        "git_blob": "2ea3a7ebc0c56cefd8f167b2e54bc82e9f77c6ed",
+        "bytes": 3121,
+        "sha256": "3f22dc2fe6d3f83b22e37075dd8de3b51c0aaefef74e7bb840705b0ac192f2d6"
+      },
+      "original_control": {
+        "git_blob": "a60aa5c70328ca826c1257a2a21881a3f99ad8e4",
+        "bytes": 583087,
+        "sha256": "2fdd186655f62450b12e3043d32d0a7fa9f64c8d7dada952d3694312dd8148a8"
+      },
+      "native_calls": 0,
+      "solver_calls": 0,
+      "basis": "Whole actual DATA_ONLY recovery-start through owned cleanup span plus one timestamp second."
+    },
+    "statement": "211 original64 seconds +103 DATA_ONLY64 seconds were settled once. The source binds18826 used/974 remaining from the original19800. It creates no reservation."
+  },
+  "accepted_population": {
+    "baseline_provider_count": 216,
+    "baseline_archive_count": 45,
+    "previous_provider_count": 214,
+    "previous_archive_count": 44,
+    "source": "Root's settled Native64 admission handoff: exactly FourthHigh30 and EscapeTerminalExclusion admitted. The exact per-provider source/object/receipt population remains an external CONTROL binding.",
+    "acceptance_receipts_created": 0,
+    "queued_cases_recompiled_by_this_packet": 0
+  },
+  "strict_unchanged": {
+    "pin": {
+      "git_blob": "0fa6f6712eef0e44432f16b1b34380110de33437",
+      "bytes": 8509,
+      "sha256": "9cca2db8aa6cbcd929c5c88fd65c98a4998bbfb168ea39fdf68c5f89028a30b4"
+    },
+    "complete_source": "from pathlib import Path\nimport hashlib,json,os,resource,signal,subprocess,time\nimport argparse\ndef need(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef pin(path):\n    path = Path(path)\n    need(path.is_file() and not path.is_symlink(), \"Not a regular file: \" + str(path))\n    n = path.stat().st_size\n    h, g = hashlib.sha256(), hashlib.sha1(b\"blob \" + str(n).encode() + b\"\\0\")\n    with path.open(\"rb\") as f:\n        for b in iter(lambda: f.read(1048576), b\"\"):\n            h.update(b); g.update(b)\n    need(path.stat().st_size == n, \"File changed during read\")\n    return {\"bytes\": n, \"sha256\": h.hexdigest(), \"git_blob\": g.hexdigest()}\n\ndef save(path, value):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    tmp = path.with_name(path.name + \".tmp\")\n    tmp.write_text(json.dumps(value, indent=2, sort_keys=True) + \"\\n\")\n    tmp.replace(path)\n\ndef child_env(runtime):\n    return {\"PATH\": str(Path(runtime[\"lean\"][\"path\"]).parent) + \":/usr/bin:/bin\",\n            \"LANG\": \"C.UTF-8\", \"LC_ALL\": \"C.UTF-8\", \"LEAN_NUM_THREADS\": \"1\",\n            \"LEAN_ABORT_ON_PANIC\": \"1\",\n            \"LEAN_PATH\": str(ROOT / \"objects\") + \":\" +\n                         str(Path(runtime[\"lean\"][\"path\"]).parent.parent / \"lib/lean\")}\n\nLIMITS = {\"cpus\": 1, \"as_bytes\": 8589934592, \"cpu_seconds\": 120, \"wall_seconds\": 150}\ndef before_exec():\n    os.setsid()\n    os.sched_setaffinity(0, {sorted(os.sched_getaffinity(0))[0]})\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    resource.setrlimit(resource.RLIMIT_AS, (8589934592, 8589934592))\n    resource.setrlimit(resource.RLIMIT_CPU, (120, 120))\n\ndef stage(folder, name, argv, env, deadline):\n    need(deadline - time.monotonic() >= 150, \"BUDGET_STOP_BEFORE_NEW_STAGE\")\n    log, receipt = folder / (name + \".log\"), folder / (name + \".json\")\n    need(not log.exists() and not receipt.exists(), \"Existing intent: no automatic re-entry\")\n    record = {\"stage\": name, \"argv\": argv, \"cwd\": str(ROOT / \"sources\"), \"limits\": LIMITS,\n              \"environment\": env, \"credential_variables_forwarded\": [],\n              \"status\": \"LAUNCH_INTENT_UNKNOWN_UNTIL_PID\", \"started\": time.monotonic()}\n    save(receipt, record)\n    proc = None\n    usage0 = resource.getrusage(resource.RUSAGE_CHILDREN)\n    try:\n        with log.open(\"xb\") as stream:\n            proc = subprocess.Popen(argv, cwd=ROOT / \"sources\", env=env, stdout=stream,\n                                    stderr=subprocess.STDOUT, preexec_fn=before_exec)\n            record.update(status=\"RUNNING\", pid=proc.pid)\n            save(receipt, record)\n            timed = False\n            while True:\n                elapsed = time.monotonic() - record[\"started\"]\n                if elapsed >= 150:\n                    timed = True\n                    os.killpg(proc.pid, signal.SIGKILL)\n                    code = proc.wait()\n                    break\n                try:\n                    code = proc.wait(timeout=min(10, 150 - elapsed))\n                    break\n                except subprocess.TimeoutExpired:\n                    save(folder / (name + \".heartbeat.json\"), {\"pid\": proc.pid, \"seconds\": elapsed})\n        usage1 = resource.getrusage(resource.RUSAGE_CHILDREN)\n        record.update(status=\"PASS\" if code == 0 and not timed else \"FAILED\",\n                      exit_code=code, wall_timeout=timed, seconds=time.monotonic() - record[\"started\"],\n                      cpu_user_seconds=usage1.ru_utime - usage0.ru_utime,\n                      cpu_system_seconds=usage1.ru_stime - usage0.ru_stime,\n                      maxrss_kib=usage1.ru_maxrss, log=pin(log))\n    except BaseException as error:\n        if proc is not None:\n            try: os.killpg(proc.pid, signal.SIGKILL)\n            except ProcessLookupError: pass\n            proc.wait()\n        record.update(status=\"UNKNOWN_INTERRUPTED_NO_AUTOMATIC_REENTRY\", error_type=type(error).__name__)\n        if log.exists(): record[\"log\"] = pin(log)\n        save(receipt, record)\n        raise\n    save(receipt, record)\n    print(json.dumps({\"module\": folder.name, \"stage\": name, \"status\": record[\"status\"],\n                      \"exit_code\": code, \"seconds\": record[\"seconds\"]}), flush=True)\n    return record\n\nROOT=Path(\"/workspace/scratch/e8e69f9d0f3e/p196-root197/local-variable-root01\")\nCACHE=Path(\"/workspace/scratch/e8e69f9d0f3e/p196-root197/provider-cache/math16-accepted89\")\nCUSTODY=ROOT.parent/\"custody\"\nSOURCE=json.loads(r'''{\"git_blob\":\"3a24e783c3fb24072b9bbf7347623c60b2c70cae\",\"bytes\":7386,\"sha256\":\"3dd82a72bfdfc73644fdce4d6b065d2fa0057ed78b0598122496866301fa5b92\"}''')\nAUDIT=json.loads(r'''{\"git_blob\":\"60121f833ce446e28aa7de58f1029b5d8320241a\",\"bytes\":1458,\"sha256\":\"fcf26a26cada962046bce357c4166c562be133e760de64714c3b64d6377c6bd2\"}''')\nMODULE=\"CompactVariableRoot\"\n\ndef main():\n    ap=argparse.ArgumentParser()\n    ap.add_argument(\"--budget-receipt\",required=True)\n    ap.add_argument(\"--peer-receipt\",required=True)\n    args=ap.parse_args()\n    start=time.monotonic()\n    budget=json.loads(Path(args.budget_receipt).read_text())\n    need(budget[\"next_remaining_seconds\"]>=150,\"Insufficient remaining original budget\")\n    need(budget[\"original_seconds\"]==19800,\"Wrong original budget\")\n    peer=json.loads(Path(args.peer_receipt).read_text())\n    need(peer[\"status\"]==\"CLOSED\" and peer[\"source\"]==SOURCE and peer[\"audit\"]==AUDIT,\"Source peer binding\")\n    need(not (ROOT/\"evidence/ENTRY_INTENT.json\").exists(),\"This source already consumed\")\n    need(pin(ROOT/\"sources\"/(MODULE+\".lean\"))==SOURCE,\"Source bytes changed\")\n    need(pin(ROOT/\"audits\"/(MODULE+\"FullTypeAudit01.lean\"))==AUDIT,\"Audit bytes changed\")\n    runtime_check=json.loads((CUSTODY/\"local-toolchain-comparison.json\").read_text())\n    need(runtime_check[\"status\"]==\"PASS\" and runtime_check[\"checked_regular_files\"]==4605 and not runtime_check[\"missing\"] and not runtime_check[\"mismatch\"],\"Original runtime file comparison incomplete\")\n    restore=json.loads((CUSTODY/\"local-accepted89-restore.json\").read_text())\n    need(restore[\"status\"]==\"EXACT_ORIGINAL_BYTES_RESTORED_NO_NATIVE_ENTRY\" and restore[\"provider_count\"]==89,\"Provider copy authority\")\n    for item in restore[\"providers\"]:\n        rel=item[\"module\"].replace(\".\",\"/\")+\".olean\"\n        src=CACHE/\"objects\"/rel\n        need(pin(src)==item[\"object\"],\"Accepted provider object changed\")\n        dest=ROOT/\"objects\"/rel\n        dest.parent.mkdir(parents=True,exist_ok=True)\n        if dest.exists(): need(pin(dest)==item[\"object\"],\"Existing provider object mismatch\")\n        else: os.link(src,dest)\n    lean=Path(runtime_check[\"path\"])/\"bin/lean\"\n    need(pin(lean)[\"sha256\"]==\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\"Original compiler identity\")\n    env=child_env({\"lean\":{\"path\":str(lean)}})\n    intent={\"schema\":\"p196.root197.local-variable-root-original01-intent.v1\",\"source\":SOURCE,\"audit\":AUDIT,\"module\":MODULE,\"budget\":budget,\"peer\":pin(Path(args.peer_receipt)),\"provider_count\":89,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"runtime_comparison\":pin(CUSTODY/\"local-toolchain-comparison.json\"),\"archive_copy_authority\":pin(CUSTODY/\"local-accepted89-restore.json\"),\"status\":\"STRICT_COMPILATION_ONLY_ORIGINAL_ENTRY\",\"official_replay\":\"PENDING_ORIGINAL_CHECKER_COPY\",\"full_imported_audit\":\"PENDING_AFTER_SAME_OBJECT_REPLAY\"}\n    save(ROOT/\"evidence/ENTRY_INTENT.json\",intent)\n    record=stage(ROOT/\"evidence\"/MODULE,\"strict-build\",\n      [str(lean),\"-j1\",\"-s131072\",\"-Dprofiler=true\",\"-Dprofiler.threshold=100\",\"-DElab.async=false\",\"-o\",str(ROOT/\"objects\"/(MODULE+\".olean\")),MODULE+\".lean\"],\n      env,start+budget[\"next_remaining_seconds\"])\n    out={\"schema\":\"p196.root197.local-variable-root-original01-result.v1\",\"source\":SOURCE,\"audit\":AUDIT,\"module\":MODULE,\"strict_stage\":record,\"provider_count\":89,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"elapsed_from_setup_seconds\":time.monotonic()-start,\"budget_prior\":budget,\"official_replay\":\"PENDING\",\"full_imported_audit\":\"PENDING\",\"P196\":\"OPEN\"}\n    target=ROOT/\"objects\"/(MODULE+\".olean\")\n    if record[\"status\"]==\"PASS\":\n        need(target.is_file(),\"Missing new object\")\n        out[\"object\"]=pin(target)\n        out[\"status\"]=\"STRICT_ONLY_PASS_PENDING_SAME_OBJECT_REPLAY_AND_FULL_AUDIT\"\n    else:out[\"status\"]=\"ORIGINAL_STRICT_REJECTION_NOT_ACCEPTED\"\n    save(ROOT/\"evidence/RESULT.json\",out)\n    print(json.dumps({\"status\":out[\"status\"],\"elapsed_from_setup_seconds\":out[\"elapsed_from_setup_seconds\"],\"object\":out.get(\"object\")}),flush=True)\n\nif __name__==\"__main__\":\n    main()\n",
+    "limits": {
+      "cpus": 1,
+      "as_bytes": 8589934592,
+      "cpu_seconds": 120,
+      "wall_seconds": 150
+    }
+  },
+  "timing_unchanged": {
+    "completion_reserve_seconds": 360,
+    "case_entry_guard_seconds": 810,
+    "stage_deadline_offset_seconds": 360,
+    "entry_arithmetic": "810=3*150+360",
+    "original_budget_deadline": "PREPARATION_START.monotonic+974",
+    "stage_deadline": "PREPARATION_START.monotonic+614",
+    "earliest_case_stop_relation": "A new eligible case must begin with at least810 seconds remaining under the original deadline. Missing-parent rows are still recorded without compiler entry.",
+    "prospective_root_workflow": {
+      "native_minutes": 12,
+      "cleanup_minutes": 4,
+      "nominal_seconds": 960,
+      "with_one_timestamp_second": 961,
+      "within_current974": true,
+      "status": "ROOT_PROPOSED_NOT_BOUND_BY_THIS_PACKET"
+    },
+    "custody_qualification": "Nominal job/cleanup caps do not guarantee a separate DATA_ONLY allowance. Actual complete lifecycle spans, gaps and later custody must be charged against the same original remainder. No reset, spend or execution occurs here."
+  },
+  "whitelist": {
+    "baseline_arrays": [
+      {
+        "target": "s",
+        "pins": [
+          "86be1eab703c065825400a4e743263fec69409c1",
+          "3c39d9fc351df303529ac0db167ab243ef4ff4ee",
+          "1b8e5f1b1bb6441e0970e10c3851f56b8a6e7e78",
+          "cbaf115c5d9199c52e7f1f7f8a3d918757782a71",
+          "fdfc413f5af93e6d7046cb095d855d87e870ef2a",
+          "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+          "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+          "03e848c5ffabd54e192faeba4f0528b9cdbd302a",
+          "2bf256777bad1777f8828607af28a3f78f2aeab6",
+          "43a12dfc32bac146666ca47b5d18c0b1ae0543d1",
+          "29469765a77a79a51f0b8faf0b2d89583f8fecf6",
+          "1a40ddaca9a3fbd96160a61f7b79e361cacd9650",
+          "92383f7b9aaa8431d0579769d89887d5bd312cb3",
+          "c563c440487219789c40a9a66ae07bf271db1c60",
+          "39e8587cc1a6b6c8927495cbee9300db07e39cbc",
+          "e9472654a36cfc23ef1b3499393f62159ad8968a",
+          "0cda6150f34f1b0442702d9a4c59090eea2c218c"
+        ]
+      },
+      {
+        "target": "a",
+        "pins": [
+          "053185db1e1672595931af1984ac39df248f74b1",
+          "48fba8412587f2961e2111626d19f9dcd41440c1",
+          "2a8bddd3c3751237806b0e090c0ab0c7d611653a",
+          "8abad76ad2ad2d4a4e37e795027b5d3b2d4eb2aa",
+          "19558b25f7cd7af6fb65c431d2299dc0f2263d58",
+          "5eca529c34994a778c57ae8fbd26dc93d4a8212e",
+          "30b92196d16cf6c405b1a5db3282eaf603cd7bbf",
+          "260d324704b9ccab036f28348ada03d881910033",
+          "a5506c9640e13c0f557777de50a7aad3b6c3b283",
+          "9e3ebc46a18b49dff4e0afbd2d7572183ff7a93b",
+          "df496089e10645d32775858ed0f913562c42c483",
+          "e8cef3ec58fa5c74bbe47103546b0589a997caa1",
+          "4b4848cec62204a53460abe538e75b35b94d1960",
+          "7c0aea0a8d853efbafb3fd97c065e9c750dcca50",
+          "bbdfeaab79c684b1e03ef406a06135ec6ea8bf61",
+          "b5d128df487043b16e772238365720f538511ccb",
+          "e5369f3309384cc5416e390b17d48a7c2fa67f1d",
+          "647245c965223ce75498f67da88ea97ffdf66908",
+          "3887f02bf349404ce682f0c1b66e0513f27adfad",
+          "536af508d851948f64192a4b15f4b4281c3977e5",
+          "ea2cb8b0202740fd7cb50405dbe134e95a38db9b",
+          "83239bc76498e2264c8bca406a872cfdf13f8145",
+          "be9804c060b64a914d1aac4dc556e6337b205409",
+          "bcfcf5202acce236dded8186b5ad7041fd33111a",
+          "cb75d3ff85f6fc4f6973df0608565e4bb2777f96",
+          "606c43a45874c1e15385255266bb29af29ef1c74",
+          "524afd01aa0e6d65724c2905b4146b52cac8e727",
+          "6367da3be389c91338d3cee7da270921d61cbbfd",
+          "3265c96cd17f61f8191d5101be36f52fd09bbbfb",
+          "fed88e761f25331fbfbd18628fcc7583189179f3",
+          "49b6bef671348987e8e24a76ef422ab32b4eae1d",
+          "e0b709513875e6cad4c58a7ea8a572233e3e4e39",
+          "351fa254c6b2370b956a53628f8ff48f2bb705ba",
+          "f8b7b69505589040bc072b80c5fe081139bdbff2",
+          "b592225af20dddff009985e862d841d80ce5ebf1",
+          "7b2be8bd70962c223a77bcfac28d30f3938c325b",
+          "71c542963ce3b82ba70d478dc740c8a849582085",
+          "e6acfa996e3db2b050bd26e16aa33ae406bb1f16",
+          "3a1791d3b0eb402d9f2add9e6bc62fdac73bbd3e"
+        ]
+      },
+      {
+        "target": "a",
+        "pins": [
+          "6048c2de25fdf14d05af7e85e7ebac1dacc1c1c6",
+          "308bae70458f7bcc7d104c8b86c90c91461227de",
+          "a23d0370d6763bcf28497b923276aeac1210dff4",
+          "3eb1e0619f70c86e2e889fbe53da5d2a2d11cac4",
+          "a4f6bf1d2a2ec258d3fa1b7af6d4b2c9dbc55128",
+          "10665597004aa1510376d90f032f4aea7b97ad4a",
+          "8f6dccd30b1d70b20b5e7b993e5385c7db2fc193",
+          "840083bb1b19452215f3e738184250f8d312fe3f",
+          "c1d7530131af9b1a6773ab79a023a240595e9ca8",
+          "df9198ddf801a525b2a9a860155259445bcc098c",
+          "fd04d5de5dab3e14a7391bc78d21a52c6392c395",
+          "72b760c0f3b0a47526a5811e4fb2784f05ac2fad",
+          "85681724d4dc380b30b5ba5b9d6cc0622c616212",
+          "59c96bffd4fdd8a1ffa1f774e20948453eabf30b",
+          "76e850040324c5d4717157e969cf8587ac363846",
+          "904ddaba3eafea825326cfae3ed0dc726c8195e1",
+          "61af4c26d4db9468eebdc2085b3d760522965401",
+          "c9df1aa272675d3d7334f7e98eef742e00ed9cd5",
+          "89ed019e209644cc9edd7c0634455acc9427fbc4",
+          "5fb32883b3871489e7dd67cd2e04a6c7aee524e8",
+          "b5d128df487043b16e772238365720f538511ccb",
+          "7c0aea0a8d853efbafb3fd97c065e9c750dcca50",
+          "bbdfeaab79c684b1e03ef406a06135ec6ea8bf61",
+          "e5369f3309384cc5416e390b17d48a7c2fa67f1d",
+          "053185db1e1672595931af1984ac39df248f74b1",
+          "952208ea39972c228d52787f6d530b835a37b2f1",
+          "a734cf43f15b5979365987f926af506ea5a0f0b8",
+          "48fba8412587f2961e2111626d19f9dcd41440c1",
+          "2a8bddd3c3751237806b0e090c0ab0c7d611653a"
+        ]
+      }
+    ],
+    "selected_arrays": [
+      {
+        "target": "s",
+        "pins": [
+          "86be1eab703c065825400a4e743263fec69409c1",
+          "3c39d9fc351df303529ac0db167ab243ef4ff4ee",
+          "1b8e5f1b1bb6441e0970e10c3851f56b8a6e7e78",
+          "cbaf115c5d9199c52e7f1f7f8a3d918757782a71",
+          "fdfc413f5af93e6d7046cb095d855d87e870ef2a",
+          "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+          "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+          "03e848c5ffabd54e192faeba4f0528b9cdbd302a",
+          "2bf256777bad1777f8828607af28a3f78f2aeab6",
+          "43a12dfc32bac146666ca47b5d18c0b1ae0543d1",
+          "29469765a77a79a51f0b8faf0b2d89583f8fecf6",
+          "1a40ddaca9a3fbd96160a61f7b79e361cacd9650",
+          "92383f7b9aaa8431d0579769d89887d5bd312cb3",
+          "c563c440487219789c40a9a66ae07bf271db1c60",
+          "39e8587cc1a6b6c8927495cbee9300db07e39cbc",
+          "e9472654a36cfc23ef1b3499393f62159ad8968a",
+          "0cda6150f34f1b0442702d9a4c59090eea2c218c"
+        ]
+      },
+      {
+        "target": "a",
+        "pins": [
+          "053185db1e1672595931af1984ac39df248f74b1",
+          "48fba8412587f2961e2111626d19f9dcd41440c1",
+          "2a8bddd3c3751237806b0e090c0ab0c7d611653a",
+          "8abad76ad2ad2d4a4e37e795027b5d3b2d4eb2aa",
+          "19558b25f7cd7af6fb65c431d2299dc0f2263d58",
+          "5eca529c34994a778c57ae8fbd26dc93d4a8212e",
+          "30b92196d16cf6c405b1a5db3282eaf603cd7bbf",
+          "260d324704b9ccab036f28348ada03d881910033",
+          "a5506c9640e13c0f557777de50a7aad3b6c3b283",
+          "9e3ebc46a18b49dff4e0afbd2d7572183ff7a93b",
+          "df496089e10645d32775858ed0f913562c42c483",
+          "e8cef3ec58fa5c74bbe47103546b0589a997caa1",
+          "4b4848cec62204a53460abe538e75b35b94d1960",
+          "7c0aea0a8d853efbafb3fd97c065e9c750dcca50",
+          "bbdfeaab79c684b1e03ef406a06135ec6ea8bf61",
+          "b5d128df487043b16e772238365720f538511ccb",
+          "e5369f3309384cc5416e390b17d48a7c2fa67f1d",
+          "647245c965223ce75498f67da88ea97ffdf66908",
+          "3887f02bf349404ce682f0c1b66e0513f27adfad",
+          "536af508d851948f64192a4b15f4b4281c3977e5",
+          "ea2cb8b0202740fd7cb50405dbe134e95a38db9b",
+          "83239bc76498e2264c8bca406a872cfdf13f8145",
+          "be9804c060b64a914d1aac4dc556e6337b205409",
+          "bcfcf5202acce236dded8186b5ad7041fd33111a",
+          "cb75d3ff85f6fc4f6973df0608565e4bb2777f96",
+          "606c43a45874c1e15385255266bb29af29ef1c74",
+          "524afd01aa0e6d65724c2905b4146b52cac8e727",
+          "6367da3be389c91338d3cee7da270921d61cbbfd",
+          "3265c96cd17f61f8191d5101be36f52fd09bbbfb",
+          "fed88e761f25331fbfbd18628fcc7583189179f3",
+          "49b6bef671348987e8e24a76ef422ab32b4eae1d",
+          "e0b709513875e6cad4c58a7ea8a572233e3e4e39",
+          "351fa254c6b2370b956a53628f8ff48f2bb705ba",
+          "f8b7b69505589040bc072b80c5fe081139bdbff2",
+          "b592225af20dddff009985e862d841d80ce5ebf1",
+          "7b2be8bd70962c223a77bcfac28d30f3938c325b",
+          "71c542963ce3b82ba70d478dc740c8a849582085",
+          "e6acfa996e3db2b050bd26e16aa33ae406bb1f16",
+          "3a1791d3b0eb402d9f2add9e6bc62fdac73bbd3e",
+          "b4841628cffd8f8b97637ec7e09b590c16a4e724"
+        ]
+      },
+      {
+        "target": "a",
+        "pins": [
+          "6048c2de25fdf14d05af7e85e7ebac1dacc1c1c6",
+          "308bae70458f7bcc7d104c8b86c90c91461227de",
+          "a23d0370d6763bcf28497b923276aeac1210dff4",
+          "3eb1e0619f70c86e2e889fbe53da5d2a2d11cac4",
+          "a4f6bf1d2a2ec258d3fa1b7af6d4b2c9dbc55128",
+          "10665597004aa1510376d90f032f4aea7b97ad4a",
+          "8f6dccd30b1d70b20b5e7b993e5385c7db2fc193",
+          "840083bb1b19452215f3e738184250f8d312fe3f",
+          "c1d7530131af9b1a6773ab79a023a240595e9ca8",
+          "df9198ddf801a525b2a9a860155259445bcc098c",
+          "fd04d5de5dab3e14a7391bc78d21a52c6392c395",
+          "72b760c0f3b0a47526a5811e4fb2784f05ac2fad",
+          "85681724d4dc380b30b5ba5b9d6cc0622c616212",
+          "59c96bffd4fdd8a1ffa1f774e20948453eabf30b",
+          "76e850040324c5d4717157e969cf8587ac363846",
+          "904ddaba3eafea825326cfae3ed0dc726c8195e1",
+          "61af4c26d4db9468eebdc2085b3d760522965401",
+          "c9df1aa272675d3d7334f7e98eef742e00ed9cd5",
+          "89ed019e209644cc9edd7c0634455acc9427fbc4",
+          "5fb32883b3871489e7dd67cd2e04a6c7aee524e8",
+          "b5d128df487043b16e772238365720f538511ccb",
+          "7c0aea0a8d853efbafb3fd97c065e9c750dcca50",
+          "bbdfeaab79c684b1e03ef406a06135ec6ea8bf61",
+          "e5369f3309384cc5416e390b17d48a7c2fa67f1d",
+          "053185db1e1672595931af1984ac39df248f74b1",
+          "952208ea39972c228d52787f6d530b835a37b2f1",
+          "a734cf43f15b5979365987f926af506ea5a0f0b8",
+          "48fba8412587f2961e2111626d19f9dcd41440c1",
+          "2a8bddd3c3751237806b0e090c0ab0c7d611653a"
+        ]
+      }
+    ],
+    "previous_occurrences": 85,
+    "selected_occurrences": 86,
+    "all_previous_occurrences_literal_ordered": true,
+    "sole_new_exact_audit": "b4841628cffd8f8b97637ec7e09b590c16a4e724",
+    "unneeded_hashes_not_added": [
+      "7aaadcfbbabf94d1e74d9a6886f43e0d2c5df854",
+      "fc2434eba3d99c2473ff475be1b5cc293c95ccce"
+    ],
+    "unchanged_condition": "exact audit hash && \"#check @\"+endpoint && /^example\\b/gm count===endpoints.length; complete \"#print axioms\", original audit output, endpoint axiom map and all three PASS stages still required.",
+    "prior_queue_coverage_qualification": "Root separately confirmed all44 prior Native64 audits use an existing V33 admission branch. This packet independently compares all three new whole audits to their exact closed peers and complete theorem headers."
+  },
+  "complete_new_audit_reviews": [
+    {
+      "module": "CompactDonorNineHigh39Obstruction",
+      "source": {
+        "git_blob": "526f98e3aa07416b156c648c2a1afba7a3e86951",
+        "bytes": 7687,
+        "sha256": "6dfe89df3a1c1a836fb558ee1fc84d9b1b34025bd46242dc982b94064b3a533a"
+      },
+      "audit": {
+        "git_blob": "7aaadcfbbabf94d1e74d9a6886f43e0d2c5df854",
+        "bytes": 1805,
+        "sha256": "da1a78e62dc449ed84ec57b3d83395af2d928b09a8268912f65fc8668decce21"
+      },
+      "closed_source_peer": {
+        "git_blob": "9b6775b958211992e19b4dd48b65e62f84073945",
+        "bytes": 71443,
+        "sha256": "6d906a6e9441fec10b13c8b752d35a122e1631724ab0da713caaea50e099ae2e"
+      },
+      "peer_status": "CLOSED_72_STATIC_PLUS_8_MATHEMATICAL_API_NO_CORRECTION_SOURCE_ONLY",
+      "peer_findings": [],
+      "unresolved_peer_findings": [],
+      "complete_source": "import CompactDonorNineHigh39Tail\nimport CompactDonorThirdSeam4856\n\n/-! The actual high39 tail cannot continue through the SAME next two\nright-hand Step cells. The existing finite-tail readout supplies the\npremises; no independently valid final profile is introduced. -/\nnamespace Rec0Rotation.CompactDonorNineHigh39Obstruction\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactDonorBranchPatch\nopen Rec0Rotation.CompactDonorColumn\nopen Rec0Rotation.CompactDonorFirstCarryRestrictions\nopen Rec0Rotation.CompactDonorLow30Window\nopen Rec0Rotation.CompactDonorLow30One38NineCarry\nopen Rec0Rotation.CompactDonorNineHigh39Tail\nopen Rec0Rotation.CompactDonorThirdSeam4856\nopen Rec0Rotation.CompactFiniteColumnCycle\nopen Rec0Rotation.CompactSpatialTwelvePorts\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nprivate theorem local_small_b47\n    (u44 u45 u46 : Port) (b45 b46 b47 : Nat)\n    (f44 : Step 0 (⟨1,0,6⟩ : Port) 5 b45 u44)\n    (f45 : Step 1 (⟨0,1,0⟩ : Port) b45 b46 u45)\n    (f46 : Step 2 (⟨1,1,0⟩ : Port) b46 b47 u46)\n    (bu44 : u44.hi≤1) (du44 : u44.delay≤9)\n    (bu45 : u45.hi≤1) (bu46 : u46.hi≤1) :\n    b47≤2 := by\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at f44 f45 f46\n  have upper45 : b45≤15 := by omega\n  have lower46 : 9≤b46 := by omega\n  have upper46 : b46≤11 := by omega\n  omega\n\nprivate theorem local_small48\n    (t47 u47 : Port) (a48 b47 b48 : Nat)\n    (small47 : b47≤2)\n    (f47 : Step 3 (⟨0,0,0⟩ : Port) 0 a48 t47)\n    (g47 : Step 3 t47 b47 b48 u47)\n    (bu47 : u47.hi≤1) :\n    a48=0 ∧ b48≤5 := by\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at f47 g47\n  have ht47 : t47.hi=0 := by omega\n  have lt47 : t47.lo=0 := by omega\n  exact ⟨by omega,by omega⟩\n\nprivate theorem local_zero48\n    (s48 t48 u48 : Port) (z49 a49 b48 b49 : Nat)\n    (small48 : b48≤5)\n    (f48 : Step 0 (⟨0,0,9⟩ : Port) 9 z49 s48)\n    (g48 : Step 0 s48 0 a49 t48)\n    (k48 : Step 0 t48 b48 b49 u48)\n    (bu48 : u48.hi≤1) :\n    z49=9 ∧ a49≤5 := by\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at f48 g48 k48\n  have ls48 : s48.lo=0 := by omega\n  have hs48 : s48.hi=0 := by omega\n  have ds48 : s48.delay=0 := by omega\n  have lt48 : t48.lo=0 := by omega\n  have ht48 : t48.hi=0 := by omega\n  have dt48 : t48.delay=b48 := by omega\n  exact ⟨by omega,by omega⟩\n\nprivate theorem local_final49\n    (s49 t49 : Port) (z50 a49 a50 : Nat)\n    (small49 : a49≤5)\n    (f49 : Step 1 (⟨0,1,0⟩ : Port) 9 z50 s49)\n    (g49 : Step 1 s49 a49 a50 t49)\n    (bt49 : t49.hi≤1) : False := by\n  have bs49:=g49.1.2.1\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at f49 g49\n  have hs49 : s49.hi=1 := by omega\n  omega\n\ntheorem b_one_one38_nine_high39_no_terminal_cap\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (hhigh39 : b (at80 j ⟨39,by omega⟩)=9)\n    (E : Time → Fin 2) (cs : List Column)\n    : ¬ Joined cs v (fun i => portFamily i.val (E i)) := by\n  intro htail\n  obtain ⟨hp50,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_⟩ :=\n    b_one_one38_nine_terminal_readout B p q r s t u v x y z a b c\n      hfirst hsecond hthird hfourth hfifth hsixth hseventh\n      j hB h30 h34 h36 h38 hmode hnine E cs htail\n  obtain ⟨_,_,_,_,_,_,ez48,er48,_,es47,_,_,_,_,ea47,et44,et45,et46,_,eb44,_⟩ :=\n    b_one_one38_nine_high39_tail B p q r s t u v x y z a b c\n      hfirst hsecond hthird hfourth hfifth hsixth hseventh\n      j hB h30 h34 h36 h38 hmode hnine hhigh39 E cs htail\n  have hr : ∀ i : Time, Valid i.val (r i) := fun i => (hfourth i).1\n  have er49:=(b_one_zero_fifty B p q r x y hfirst hsecond hthird hr j hB hp50).third49\n  have phase44 : (44 : Fin 80).val%4=0 := by\n    change (44 : Nat)%4=0\n    decide +kernel\n  have phase45 : (45 : Fin 80).val%4=1 := by\n    change (45 : Nat)%4=1\n    decide +kernel\n  have phase46 : (46 : Fin 80).val%4=2 := by\n    change (46 : Nat)%4=2\n    decide +kernel\n  have phase47 : (47 : Fin 80).val%4=3 := by\n    change (47 : Nat)%4=3\n    decide +kernel\n  have phase48 : (48 : Fin 80).val%4=0 := by\n    change (48 : Nat)%4=0\n    decide +kernel\n  have phase49 : (49 : Fin 80).val%4=1 := by\n    change (49 : Nat)%4=1\n    decide +kernel\n  have f6_44 : Step 0 (⟨1,0,6⟩ : Port) 5 (b (at80 j 45)) (u (at80 j 44)) := by\n    simpa only [phase44,et44,eb44] using\n      (lowThirtyLinkAt _ _ _ hsixth j (44 : Fin 80) (45 : Fin 80) (by rfl))\n  have f6_45 : Step 1 (⟨0,1,0⟩ : Port)\n      (b (at80 j 45)) (b (at80 j 46)) (u (at80 j 45)) := by\n    simpa only [phase45,et45] using\n      (lowThirtyLinkAt _ _ _ hsixth j (45 : Fin 80) (46 : Fin 80) (by rfl))\n  have f6_46 : Step 2 (⟨1,1,0⟩ : Port)\n      (b (at80 j 46)) (b (at80 j 47)) (u (at80 j 46)) := by\n    simpa only [phase46,et46] using\n      (lowThirtyLinkAt _ _ _ hsixth j (46 : Fin 80) (47 : Fin 80) (by rfl))\n  have small47:=local_small_b47\n    (f44 := f6_44) (f45 := f6_45) (f46 := f6_46)\n    (bu44 := (hseventh (at80 j 44)).1.2.1)\n    (du44 := (hseventh (at80 j 44)).1.2.2.1)\n    (bu45 := (hseventh (at80 j 45)).1.2.1)\n    (bu46 := (hseventh (at80 j 46)).1.2.1)\n  have f5_47 : Step 3 (⟨0,0,0⟩ : Port) 0 (a (at80 j 48)) (t (at80 j 47)) := by\n    simpa only [phase47,es47,ea47] using\n      (lowThirtyLinkAt _ _ _ hfifth j (47 : Fin 80) (48 : Fin 80) (by rfl))\n  have f6_47 : Step 3 (t (at80 j 47))\n      (b (at80 j 47)) (b (at80 j 48)) (u (at80 j 47)) := by\n    simpa only [phase47] using\n      (lowThirtyLinkAt _ _ _ hsixth j (47 : Fin 80) (48 : Fin 80) (by rfl))\n  obtain ⟨ea48,small48⟩:=local_small48\n    (small47 := small47) (f47 := f5_47) (g47 := f6_47)\n    (bu47 := (hseventh (at80 j 47)).1.2.1)\n  have f4_48 : Step 0 (⟨0,0,9⟩ : Port) 9 (z (at80 j 49)) (s (at80 j 48)) := by\n    simpa only [phase48,er48,ez48] using\n      (lowThirtyLinkAt _ _ _ hfourth j (48 : Fin 80) (49 : Fin 80) (by rfl))\n  have f5_48 : Step 0 (s (at80 j 48)) 0 (a (at80 j 49)) (t (at80 j 48)) := by\n    simpa only [phase48,ea48] using\n      (lowThirtyLinkAt _ _ _ hfifth j (48 : Fin 80) (49 : Fin 80) (by rfl))\n  have f6_48 : Step 0 (t (at80 j 48))\n      (b (at80 j 48)) (b (at80 j 49)) (u (at80 j 48)) := by\n    simpa only [phase48] using\n      (lowThirtyLinkAt _ _ _ hsixth j (48 : Fin 80) (49 : Fin 80) (by rfl))\n  obtain ⟨ez49,small49⟩:=local_zero48\n    (small48 := small48) (f48 := f4_48) (g48 := f5_48) (k48 := f6_48)\n    (bu48 := (hseventh (at80 j 48)).1.2.1)\n  have f4_49 : Step 1 (⟨0,1,0⟩ : Port) 9 (z (at80 j 50)) (s (at80 j 49)) := by\n    simpa only [phase49,er49,ez49] using\n      (lowThirtyLinkAt _ _ _ hfourth j (49 : Fin 80) (50 : Fin 80) (by rfl))\n  have f5_49 : Step 1 (s (at80 j 49))\n      (a (at80 j 49)) (a (at80 j 50)) (t (at80 j 49)) := by\n    simpa only [phase49] using\n      (lowThirtyLinkAt _ _ _ hfifth j (49 : Fin 80) (50 : Fin 80) (by rfl))\n  exact local_final49 (small49 := small49) (f49 := f4_49) (g49 := f5_49)\n    (bt49 := (hsixth (at80 j 49)).1.2.1)\n\n#check @b_one_one38_nine_high39_no_terminal_cap\n#print axioms b_one_one38_nine_high39_no_terminal_cap\nend Rec0Rotation.CompactDonorNineHigh39Obstruction\n",
+      "complete_audit": "import CompactDonorNineHigh39Obstruction\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactDonorBranchPatch\nopen Rec0Rotation.CompactDonorColumn\nopen Rec0Rotation.CompactDonorFirstCarryRestrictions\nopen Rec0Rotation.CompactDonorLow30Window\nopen Rec0Rotation.CompactDonorLow30One38NineCarry\nopen Rec0Rotation.CompactDonorNineHigh39Tail\nopen Rec0Rotation.CompactDonorThirdSeam4856\nopen Rec0Rotation.CompactFiniteColumnCycle\nopen Rec0Rotation.CompactSpatialTwelvePorts\nset_option autoImplicit false\n\n#check @Rec0Rotation.CompactDonorNineHigh39Obstruction.b_one_one38_nine_high39_no_terminal_cap\n#print Rec0Rotation.CompactDonorNineHigh39Obstruction.b_one_one38_nine_high39_no_terminal_cap\n#print axioms Rec0Rotation.CompactDonorNineHigh39Obstruction.b_one_one38_nine_high39_no_terminal_cap\n\nexample\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (hhigh39 : b (at80 j ⟨39,by omega⟩)=9)\n    (E : Time → Fin 2) (cs : List Column)\n    : ¬ Joined cs v (fun i => portFamily i.val (E i)) := by\n  exact Rec0Rotation.CompactDonorNineHigh39Obstruction.b_one_one38_nine_high39_no_terminal_cap B p q r s t u v x y z a b c\n    hfirst hsecond hthird hfourth hfifth hsixth hseventh\n    j hB h30 h34 h36 h38 hmode hnine hhigh39 E cs\n",
+      "complete_public_headers": [
+        "theorem b_one_one38_nine_high39_no_terminal_cap\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (hhigh39 : b (at80 j ⟨39,by omega⟩)=9)\n    (E : Time → Fin 2) (cs : List Column)\n    : ¬ Joined cs v (fun i => portFamily i.val (E i))"
+      ],
+      "complete_example_types": [
+        "\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (hhigh39 : b (at80 j ⟨39,by omega⟩)=9)\n    (E : Time → Fin 2) (cs : List Column)\n    : ¬ Joined cs v (fun i => portFamily i.val (E i))"
+      ],
+      "full_type_equal": true,
+      "endpoint": "Rec0Rotation.CompactDonorNineHigh39Obstruction.b_one_one38_nine_high39_no_terminal_cap",
+      "qualified_check": true,
+      "complete_print": true,
+      "axiom_print": true,
+      "full_example_count": 1,
+      "requires_new_audit_exception": false,
+      "whole_peer_source_equal": true,
+      "whole_peer_audit_equal": true,
+      "readback": {
+        "source": true,
+        "audit": true,
+        "peer": true
+      },
+      "scope": "Reuse of closed source/API review and exact full audit only; no new compilation or provider admission."
+    },
+    {
+      "module": "CompactDonorNineHigh38Left",
+      "source": {
+        "git_blob": "4c0c010aef766d4c48dbd961fa76edd73f191e5a",
+        "bytes": 11348,
+        "sha256": "1e1a7306826da6ddfaaffc25019676cb3f13b9382645590f8684706002d87130"
+      },
+      "audit": {
+        "git_blob": "b4841628cffd8f8b97637ec7e09b590c16a4e724",
+        "bytes": 3737,
+        "sha256": "3984c39384450d377a2ebc2c794d45ff893106c94c64dc7f285b291ad376f30d"
+      },
+      "closed_source_peer": {
+        "git_blob": "657ade2dfb27b48c6b63c61208e261482096ef92",
+        "bytes": 79297,
+        "sha256": "216dcc91252a27e7ea49ee434762e64227d2f3a755dc9f24e7a8b9e2dabd47b5"
+      },
+      "peer_status": "CLOSED_74_STATIC_PLUS_10_MATHEMATICAL_API_NO_CORRECTION_SOURCE_ONLY",
+      "peer_findings": [],
+      "unresolved_peer_findings": [],
+      "complete_source": "import CompactDonorNineLow39Left\nimport CompactDonorPersistentNinePair\n\n/-! The actual high-T38 arm of the b39=8 nine contact.\nThe coefficient9 case keeps every live full-port contact. -/\nnamespace Rec0Rotation.CompactDonorNineHigh38Left\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactDonorBranchPatch\nopen Rec0Rotation.CompactDonorColumn\nopen Rec0Rotation.CompactDonorFirstCarryRestrictions\nopen Rec0Rotation.CompactDonorLow30Window\nopen Rec0Rotation.CompactDonorLow30One38NineSixthMiddle\nopen Rec0Rotation.CompactDonorNineLow39Left\nopen Rec0Rotation.CompactDonorPersistentNinePair\nopen Rec0Rotation.CompactFiniteColumnCycle\nopen Rec0Rotation.CompactSpatialTwelvePorts\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nprivate theorem local_high38_prefix\n    (v36 v37 : Port) (c37 c38 : Nat)\n    (g36 : Step 0 (⟨0,0,7⟩ : Port) 7 c37 v36)\n    (g37 : Step 1 (⟨1,0,0⟩ : Port) c37 c38 v37) :\n    7≤c37 ∧ c37≤9 ∧ v36.lo=0 ∧\n    v36.delay+v36.hi+7=c37 ∧ v37.delay=0 := by\n  have high36:=g36.2.2.2.2.1\n  have high37:=g37.2.2.2.2.1\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at g36 g37\n  exact ⟨by omega,by omega,by omega,by omega,by omega⟩\n\nprivate theorem local_high38_below_nine\n    (u38 v37 v38 : Port) (c37 c38 c39 : Nat)\n    (lower : 7≤c37) (upper : c37≤8)\n    (lu38 : u38.lo=1) (du38 : u38.delay=1+u38.hi)\n    (g37 : Step 1 (⟨1,0,0⟩ : Port) c37 c38 v37)\n    (g38 : Step 2 u38 c38 c39 v38)\n    (bv37 : v37.hi≤1) (bv38 : v38.hi≤1) :\n    v37.lo=0 ∧ c38=2*c37+1+v37.hi ∧\n    u38=(⟨1,1,2⟩ : Port) ∧ v38.lo=1 ∧\n    v38.delay+9=2*c37+v37.hi+v38.hi ∧\n    c39+6=2*c37+v37.hi := by\n  have high37:=g37.2.2.2.2.1\n  have high38:=g38.2.2.2.2.1\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at g37 g38\n  have ec38 : c38=2*c37+1+v37.hi := by omega\n  have lower38 : 15≤c38 := by omega\n  have hu38 : u38.hi=1 := by omega\n  exact ⟨by omega,ec38,\n    lowThirtyPortEq _ 1 1 2 lu38 hu38 (by omega),\n    by omega,by omega,by omega⟩\n\nprivate theorem local_high38_nine\n    (u38 u39 v37 v38 v39 : Port) (c38 c39 c40 : Nat)\n    (lu38 : u38.lo=1) (du38 : u38.delay=1+u38.hi)\n    (lu39 : u39.lo=0)\n    (g37 : Step 1 (⟨1,0,0⟩ : Port) 9 c38 v37)\n    (g38 : Step 2 u38 c38 c39 v38)\n    (g39 : Step 3 u39 c39 c40 v39)\n    (bv38 : v38.hi≤1) (bv39 : v39.hi≤1) :\n    v37=(⟨1,0,0⟩ : Port) ∧ c38=9 ∧ u39.hi=0 ∧\n    v38.lo=1 ∧ u38.hi=v38.hi ∧ v38.delay+9*v38.hi=9 ∧\n    v39.lo=0 ∧ v39.delay=0 ∧\n    c39=1+v38.hi ∧ c40=2+2*v38.hi+v39.hi := by\n  have high37:=g37.2.2.2.2.1\n  have high38:=g38.2.2.2.2.1\n  have high39:=g39.2.2.2.2.1\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at g37 g38 g39\n  have hv37 : v37.hi=0 := by omega\n  have ec38 : c38=9 := by omega\n  have bits38 : v38.hi=0 ∨ v38.hi=1 := by omega\n  have equal38 : u38.hi=v38.hi := by\n    rcases bits38 with hz | ho <;> omega\n  have ec39 : c39=1+v38.hi := by omega\n  have hu39 : u39.hi=0 := by omega\n  have dv38 : v38.delay+9*v38.hi=9 := by\n    rcases bits38 with hz | ho <;> omega\n  exact ⟨lowThirtyPortEq _ 1 0 0 (by omega) hv37 (by omega),\n    ec38,hu39,by omega,equal38,dv38,by omega,by omega,ec39,by omega⟩\n\ntheorem b_one_one38_nine_low39_high38\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (h8 : b (at80 j ⟨39,by omega⟩)=8)\n    (hK1 : (t (at80 j ⟨38,by omega⟩)).hi=1)\n    (E : Time → Fin 2) (cs : List Column)\n    (htail : Joined cs v (fun i => portFamily i.val (E i))) :\n    (c (at80 j ⟨37,by omega⟩)=7 ∨\n      c (at80 j ⟨37,by omega⟩)=8 ∨ c (at80 j ⟨37,by omega⟩)=9) ∧\n    v (at80 j ⟨34,by omega⟩)=\n      (⟨1,(v (at80 j ⟨34,by omega⟩)).hi,8+(v (at80 j ⟨34,by omega⟩)).hi⟩ : Port) ∧\n    v (at80 j ⟨35,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n    c (at80 j ⟨36,by omega⟩)=7 ∧\n    (v (at80 j ⟨36,by omega⟩)).lo=0 ∧\n    (v (at80 j ⟨36,by omega⟩)).delay+(v (at80 j ⟨36,by omega⟩)).hi+7=\n      c (at80 j ⟨37,by omega⟩) ∧\n    (v (at80 j ⟨37,by omega⟩)).delay=0 ∧\n    (c (at80 j ⟨37,by omega⟩)≤8 →\n      (v (at80 j ⟨37,by omega⟩)).lo=0 ∧\n      c (at80 j ⟨38,by omega⟩)=2*c (at80 j ⟨37,by omega⟩)+1+\n        (v (at80 j ⟨37,by omega⟩)).hi ∧\n      u (at80 j ⟨38,by omega⟩)=(⟨1,1,2⟩ : Port) ∧\n      (v (at80 j ⟨38,by omega⟩)).lo=1 ∧\n      (v (at80 j ⟨38,by omega⟩)).delay+9=\n        2*c (at80 j ⟨37,by omega⟩)+(v (at80 j ⟨37,by omega⟩)).hi+\n          (v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨39,by omega⟩)+6=\n        2*c (at80 j ⟨37,by omega⟩)+(v (at80 j ⟨37,by omega⟩)).hi) ∧\n    (c (at80 j ⟨37,by omega⟩)=9 →\n      v (at80 j ⟨37,by omega⟩)=(⟨1,0,0⟩ : Port) ∧\n      c (at80 j ⟨38,by omega⟩)=9 ∧\n      u (at80 j ⟨39,by omega⟩)=(⟨0,0,0⟩ : Port) ∧\n      (u (at80 j ⟨38,by omega⟩)).hi=(v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨39,by omega⟩)=1+(v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨40,by omega⟩)=2+2*(v (at80 j ⟨38,by omega⟩)).hi+\n        (v (at80 j ⟨39,by omega⟩)).hi ∧\n      ((v (at80 j ⟨38,by omega⟩)=(⟨1,0,9⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,1,0⟩ : Port)) ∨\n       (v (at80 j ⟨38,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,0,0⟩ : Port)) ∨\n       (v (at80 j ⟨38,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,1,0⟩ : Port)))) := by\n  obtain ⟨_,_,pu36,pu37,pu38,_,_,pc36,pv34,pv35⟩ :=\n    b_one_one38_nine_low39_left B p q r s t u v x y z a b c\n      hfirst hsecond hthird hfourth hfifth hsixth hseventh\n      j hB h30 h34 h36 h38 hmode hnine h8 E cs htail\n  have eu36 : u (at80 j ⟨36,by omega⟩)=(⟨0,0,7⟩ : Port) := by\n    simpa only [hK1,Nat.mul_one,(show (2 : Nat)+5=7 from rfl)] using pu36\n  have eu37 : u (at80 j ⟨37,by omega⟩)=(⟨1,0,0⟩ : Port) := by\n    simpa only [hK1,Nat.sub_self] using pu37\n  have eu38 : u (at80 j ⟨38,by omega⟩)=\n      (⟨1,(u (at80 j ⟨38,by omega⟩)).hi,1+(u (at80 j ⟨38,by omega⟩)).hi⟩ : Port) := by\n    simpa only [hK1,(show (2 : Nat)-1=1 from rfl)] using pu38\n  have ec36 : c (at80 j ⟨36,by omega⟩)=7 := by\n    simpa only [hK1,Nat.mul_one,(show (2 : Nat)+5=7 from rfl)] using pc36\n  have ev34 : v (at80 j ⟨34,by omega⟩)=\n      (⟨1,(v (at80 j ⟨34,by omega⟩)).hi,8+(v (at80 j ⟨34,by omega⟩)).hi⟩ : Port) := by\n    simpa only [hK1,Nat.mul_one,(show (6 : Nat)+2=8 from rfl)] using pv34\n  have ev35 : v (at80 j ⟨35,by omega⟩)=(⟨1,1,0⟩ : Port) := by\n    simpa only [hK1] using pv35\n  have phase36 : (⟨36,by omega⟩ : Fin 80).val%4=0 := by\n    change (36 : Nat)%4=0\n    decide +kernel\n  have phase37 : (⟨37,by omega⟩ : Fin 80).val%4=1 := by\n    change (37 : Nat)%4=1\n    decide +kernel\n  have phase38 : (⟨38,by omega⟩ : Fin 80).val%4=2 := by\n    change (38 : Nat)%4=2\n    decide +kernel\n  have phase39 : (⟨39,by omega⟩ : Fin 80).val%4=3 := by\n    change (39 : Nat)%4=3\n    decide +kernel\n  have g36:=lowThirtyLinkAt _ _ _ hseventh j ⟨36,by omega⟩ ⟨37,by omega⟩ (by rfl)\n  simp only [phase36] at g36\n  rw [eu36,ec36] at g36\n  have g37:=lowThirtyLinkAt _ _ _ hseventh j ⟨37,by omega⟩ ⟨38,by omega⟩ (by rfl)\n  simp only [phase37] at g37\n  rw [eu37] at g37\n  have g38:=lowThirtyLinkAt _ _ _ hseventh j ⟨38,by omega⟩ ⟨39,by omega⟩ (by rfl)\n  simp only [phase38] at g38\n  have g39:=lowThirtyLinkAt _ _ _ hseventh j ⟨39,by omega⟩ ⟨40,by omega⟩ (by rfl)\n  simp only [phase39] at g39\n  have hv (i : Time) : Valid i.val (v i) :=\n    (joined_rows_physical E cs v htail i).1\n  obtain ⟨lower37,upper37,lv36,dv36,dv37⟩ :=\n    local_high38_prefix (g36 := g36) (g37 := g37)\n  refine ⟨by omega,ev34,ev35,ec36,lv36,dv36,dv37,?_,?_⟩\n  · intro hc37\n    exact local_high38_below_nine\n      (lower := lower37) (upper := hc37)\n      (lu38 := congrArg Port.lo eu38) (du38 := congrArg Port.delay eu38)\n      (g37 := g37) (g38 := g38)\n      (bv37 := (hv (at80 j ⟨37,by omega⟩)).2.1)\n      (bv38 := (hv (at80 j ⟨38,by omega⟩)).2.1)\n  · intro h9\n    obtain ⟨_,_,eu39,_⟩ :=\n      Rec0Rotation.CompactDonorLow30One38NineSixthMiddle.b_one_one38_nine_sixth_middle\n        B p q r s t u v x y z a b c\n        hfirst hsecond hthird hfourth hfifth hsixth hseventh\n        j hB h30 h34 h36 h38 hmode hnine E cs htail\n    have g37':=g37\n    rw [h9] at g37'\n    have bh38:=(hv (at80 j ⟨38,by omega⟩)).2.1\n    have bh39:=(hv (at80 j ⟨39,by omega⟩)).2.1\n    obtain ⟨ev37,ec38,hu39,lv38,equal38,dv38,lv39,dv39,ec39,ec40⟩ :=\n      local_high38_nine\n        (lu38 := congrArg Port.lo eu38) (du38 := congrArg Port.delay eu38)\n        (lu39 := congrArg Port.lo eu39)\n        (g37 := g37') (g38 := g38) (g39 := g39)\n        (bv38 := bh38) (bv39 := bh39)\n    have eu39' : u (at80 j ⟨39,by omega⟩)=(⟨0,0,0⟩ : Port) := by\n      simpa only [hu39] using eu39\n    refine ⟨ev37,ec38,eu39',equal38,ec39,ec40,?_⟩\n    have bits38 : (v (at80 j ⟨38,by omega⟩)).hi=0 ∨\n        (v (at80 j ⟨38,by omega⟩)).hi=1 := by omega\n    have bits39 : (v (at80 j ⟨39,by omega⟩)).hi=0 ∨\n        (v (at80 j ⟨39,by omega⟩)).hi=1 := by omega\n    rcases bits38 with h38zero | h38one\n    · have ev38 : v (at80 j ⟨38,by omega⟩)=(⟨1,0,9⟩ : Port) :=\n        lowThirtyPortEq _ 1 0 9 lv38 h38zero (by omega)\n      have h39one : (v (at80 j ⟨39,by omega⟩)).hi=1 := by\n        rcases bits39 with h39zero | h39one\n        · have ev39 : v (at80 j ⟨39,by omega⟩)=(⟨0,0,0⟩ : Port) :=\n            lowThirtyPortEq _ 0 0 0 lv39 h39zero dv39\n          have hj:=j.isLt\n          have clock38 : (at80 j ⟨38,by omega⟩).val%4=2 := by\n            dsimp only [at80]\n            omega\n          have next38 : tick (at80 j ⟨38,by omega⟩)=at80 j ⟨39,by omega⟩ := by\n            apply Fin.ext\n            dsimp only [tick,at80]\n            omega\n          have hp : NinePair v (at80 j ⟨38,by omega⟩) :=\n            ⟨ev38,by simpa only [next38] using ev39⟩\n          exact False.elim\n            ((nine_pair_no_terminal_cap E cs v (at80 j ⟨38,by omega⟩) clock38 hp) htail)\n        · exact h39one\n      exact Or.inl ⟨ev38,lowThirtyPortEq _ 0 1 0 lv39 h39one dv39⟩\n    · have ev38 : v (at80 j ⟨38,by omega⟩)=(⟨1,1,0⟩ : Port) :=\n        lowThirtyPortEq _ 1 1 0 lv38 h38one (by omega)\n      rcases bits39 with h39zero | h39one\n      · exact Or.inr (Or.inl ⟨ev38,lowThirtyPortEq _ 0 0 0 lv39 h39zero dv39⟩)\n      · exact Or.inr (Or.inr ⟨ev38,lowThirtyPortEq _ 0 1 0 lv39 h39one dv39⟩)\n\n#check @b_one_one38_nine_low39_high38\n#print axioms b_one_one38_nine_low39_high38\nend Rec0Rotation.CompactDonorNineHigh38Left\n",
+      "complete_audit": "import CompactDonorNineHigh38Left\n\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactDonorBranchPatch\nopen Rec0Rotation.CompactDonorColumn\nopen Rec0Rotation.CompactDonorFirstCarryRestrictions\nopen Rec0Rotation.CompactDonorLow30Window\nopen Rec0Rotation.CompactDonorLow30One38NineSixthMiddle\nopen Rec0Rotation.CompactDonorNineLow39Left\nopen Rec0Rotation.CompactDonorPersistentNinePair\nopen Rec0Rotation.CompactFiniteColumnCycle\nopen Rec0Rotation.CompactSpatialTwelvePorts\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (h8 : b (at80 j ⟨39,by omega⟩)=8)\n    (hK1 : (t (at80 j ⟨38,by omega⟩)).hi=1)\n    (E : Time → Fin 2) (cs : List Column)\n    (htail : Joined cs v (fun i => portFamily i.val (E i))) :\n    (c (at80 j ⟨37,by omega⟩)=7 ∨\n      c (at80 j ⟨37,by omega⟩)=8 ∨ c (at80 j ⟨37,by omega⟩)=9) ∧\n    v (at80 j ⟨34,by omega⟩)=\n      (⟨1,(v (at80 j ⟨34,by omega⟩)).hi,8+(v (at80 j ⟨34,by omega⟩)).hi⟩ : Port) ∧\n    v (at80 j ⟨35,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n    c (at80 j ⟨36,by omega⟩)=7 ∧\n    (v (at80 j ⟨36,by omega⟩)).lo=0 ∧\n    (v (at80 j ⟨36,by omega⟩)).delay+(v (at80 j ⟨36,by omega⟩)).hi+7=\n      c (at80 j ⟨37,by omega⟩) ∧\n    (v (at80 j ⟨37,by omega⟩)).delay=0 ∧\n    (c (at80 j ⟨37,by omega⟩)≤8 →\n      (v (at80 j ⟨37,by omega⟩)).lo=0 ∧\n      c (at80 j ⟨38,by omega⟩)=2*c (at80 j ⟨37,by omega⟩)+1+\n        (v (at80 j ⟨37,by omega⟩)).hi ∧\n      u (at80 j ⟨38,by omega⟩)=(⟨1,1,2⟩ : Port) ∧\n      (v (at80 j ⟨38,by omega⟩)).lo=1 ∧\n      (v (at80 j ⟨38,by omega⟩)).delay+9=\n        2*c (at80 j ⟨37,by omega⟩)+(v (at80 j ⟨37,by omega⟩)).hi+\n          (v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨39,by omega⟩)+6=\n        2*c (at80 j ⟨37,by omega⟩)+(v (at80 j ⟨37,by omega⟩)).hi) ∧\n    (c (at80 j ⟨37,by omega⟩)=9 →\n      v (at80 j ⟨37,by omega⟩)=(⟨1,0,0⟩ : Port) ∧\n      c (at80 j ⟨38,by omega⟩)=9 ∧\n      u (at80 j ⟨39,by omega⟩)=(⟨0,0,0⟩ : Port) ∧\n      (u (at80 j ⟨38,by omega⟩)).hi=(v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨39,by omega⟩)=1+(v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨40,by omega⟩)=2+2*(v (at80 j ⟨38,by omega⟩)).hi+\n        (v (at80 j ⟨39,by omega⟩)).hi ∧\n      ((v (at80 j ⟨38,by omega⟩)=(⟨1,0,9⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,1,0⟩ : Port)) ∨\n       (v (at80 j ⟨38,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,0,0⟩ : Port)) ∨\n       (v (at80 j ⟨38,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,1,0⟩ : Port)))) :=\n  Rec0Rotation.CompactDonorNineHigh38Left.b_one_one38_nine_low39_high38\n    B p q r s t u v x y z a b c hfirst hsecond hthird hfourth hfifth hsixth hseventh\n    j hB h30 h34 h36 h38 hmode hnine h8 hK1 E cs htail\n\n#check @Rec0Rotation.CompactDonorNineHigh38Left.b_one_one38_nine_low39_high38\n#print axioms Rec0Rotation.CompactDonorNineHigh38Left.b_one_one38_nine_low39_high38\n",
+      "complete_public_headers": [
+        "theorem b_one_one38_nine_low39_high38\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (h8 : b (at80 j ⟨39,by omega⟩)=8)\n    (hK1 : (t (at80 j ⟨38,by omega⟩)).hi=1)\n    (E : Time → Fin 2) (cs : List Column)\n    (htail : Joined cs v (fun i => portFamily i.val (E i))) :\n    (c (at80 j ⟨37,by omega⟩)=7 ∨\n      c (at80 j ⟨37,by omega⟩)=8 ∨ c (at80 j ⟨37,by omega⟩)=9) ∧\n    v (at80 j ⟨34,by omega⟩)=\n      (⟨1,(v (at80 j ⟨34,by omega⟩)).hi,8+(v (at80 j ⟨34,by omega⟩)).hi⟩ : Port) ∧\n    v (at80 j ⟨35,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n    c (at80 j ⟨36,by omega⟩)=7 ∧\n    (v (at80 j ⟨36,by omega⟩)).lo=0 ∧\n    (v (at80 j ⟨36,by omega⟩)).delay+(v (at80 j ⟨36,by omega⟩)).hi+7=\n      c (at80 j ⟨37,by omega⟩) ∧\n    (v (at80 j ⟨37,by omega⟩)).delay=0 ∧\n    (c (at80 j ⟨37,by omega⟩)≤8 →\n      (v (at80 j ⟨37,by omega⟩)).lo=0 ∧\n      c (at80 j ⟨38,by omega⟩)=2*c (at80 j ⟨37,by omega⟩)+1+\n        (v (at80 j ⟨37,by omega⟩)).hi ∧\n      u (at80 j ⟨38,by omega⟩)=(⟨1,1,2⟩ : Port) ∧\n      (v (at80 j ⟨38,by omega⟩)).lo=1 ∧\n      (v (at80 j ⟨38,by omega⟩)).delay+9=\n        2*c (at80 j ⟨37,by omega⟩)+(v (at80 j ⟨37,by omega⟩)).hi+\n          (v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨39,by omega⟩)+6=\n        2*c (at80 j ⟨37,by omega⟩)+(v (at80 j ⟨37,by omega⟩)).hi) ∧\n    (c (at80 j ⟨37,by omega⟩)=9 →\n      v (at80 j ⟨37,by omega⟩)=(⟨1,0,0⟩ : Port) ∧\n      c (at80 j ⟨38,by omega⟩)=9 ∧\n      u (at80 j ⟨39,by omega⟩)=(⟨0,0,0⟩ : Port) ∧\n      (u (at80 j ⟨38,by omega⟩)).hi=(v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨39,by omega⟩)=1+(v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨40,by omega⟩)=2+2*(v (at80 j ⟨38,by omega⟩)).hi+\n        (v (at80 j ⟨39,by omega⟩)).hi ∧\n      ((v (at80 j ⟨38,by omega⟩)=(⟨1,0,9⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,1,0⟩ : Port)) ∨\n       (v (at80 j ⟨38,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,0,0⟩ : Port)) ∨\n       (v (at80 j ⟨38,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,1,0⟩ : Port))))"
+      ],
+      "complete_example_types": [
+        "\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (h8 : b (at80 j ⟨39,by omega⟩)=8)\n    (hK1 : (t (at80 j ⟨38,by omega⟩)).hi=1)\n    (E : Time → Fin 2) (cs : List Column)\n    (htail : Joined cs v (fun i => portFamily i.val (E i))) :\n    (c (at80 j ⟨37,by omega⟩)=7 ∨\n      c (at80 j ⟨37,by omega⟩)=8 ∨ c (at80 j ⟨37,by omega⟩)=9) ∧\n    v (at80 j ⟨34,by omega⟩)=\n      (⟨1,(v (at80 j ⟨34,by omega⟩)).hi,8+(v (at80 j ⟨34,by omega⟩)).hi⟩ : Port) ∧\n    v (at80 j ⟨35,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n    c (at80 j ⟨36,by omega⟩)=7 ∧\n    (v (at80 j ⟨36,by omega⟩)).lo=0 ∧\n    (v (at80 j ⟨36,by omega⟩)).delay+(v (at80 j ⟨36,by omega⟩)).hi+7=\n      c (at80 j ⟨37,by omega⟩) ∧\n    (v (at80 j ⟨37,by omega⟩)).delay=0 ∧\n    (c (at80 j ⟨37,by omega⟩)≤8 →\n      (v (at80 j ⟨37,by omega⟩)).lo=0 ∧\n      c (at80 j ⟨38,by omega⟩)=2*c (at80 j ⟨37,by omega⟩)+1+\n        (v (at80 j ⟨37,by omega⟩)).hi ∧\n      u (at80 j ⟨38,by omega⟩)=(⟨1,1,2⟩ : Port) ∧\n      (v (at80 j ⟨38,by omega⟩)).lo=1 ∧\n      (v (at80 j ⟨38,by omega⟩)).delay+9=\n        2*c (at80 j ⟨37,by omega⟩)+(v (at80 j ⟨37,by omega⟩)).hi+\n          (v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨39,by omega⟩)+6=\n        2*c (at80 j ⟨37,by omega⟩)+(v (at80 j ⟨37,by omega⟩)).hi) ∧\n    (c (at80 j ⟨37,by omega⟩)=9 →\n      v (at80 j ⟨37,by omega⟩)=(⟨1,0,0⟩ : Port) ∧\n      c (at80 j ⟨38,by omega⟩)=9 ∧\n      u (at80 j ⟨39,by omega⟩)=(⟨0,0,0⟩ : Port) ∧\n      (u (at80 j ⟨38,by omega⟩)).hi=(v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨39,by omega⟩)=1+(v (at80 j ⟨38,by omega⟩)).hi ∧\n      c (at80 j ⟨40,by omega⟩)=2+2*(v (at80 j ⟨38,by omega⟩)).hi+\n        (v (at80 j ⟨39,by omega⟩)).hi ∧\n      ((v (at80 j ⟨38,by omega⟩)=(⟨1,0,9⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,1,0⟩ : Port)) ∨\n       (v (at80 j ⟨38,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,0,0⟩ : Port)) ∨\n       (v (at80 j ⟨38,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n          v (at80 j ⟨39,by omega⟩)=(⟨0,1,0⟩ : Port))))"
+      ],
+      "full_type_equal": true,
+      "endpoint": "Rec0Rotation.CompactDonorNineHigh38Left.b_one_one38_nine_low39_high38",
+      "qualified_check": true,
+      "complete_print": false,
+      "axiom_print": true,
+      "full_example_count": 1,
+      "requires_new_audit_exception": true,
+      "whole_peer_source_equal": true,
+      "whole_peer_audit_equal": true,
+      "readback": {
+        "source": true,
+        "audit": true,
+        "peer": true
+      },
+      "scope": "Reuse of closed source/API review and exact full audit only; no new compilation or provider admission."
+    },
+    {
+      "module": "CompactDonorNineLow38High43",
+      "source": {
+        "git_blob": "bc2b1a883ce244f9380c2751d28aafdefdbc5f16",
+        "bytes": 13371,
+        "sha256": "9fefb60667cc9431e8689f23c1c71b15efb894ae24656c4e339d15c0fd4f9bb6"
+      },
+      "audit": {
+        "git_blob": "fc2434eba3d99c2473ff475be1b5cc293c95ccce",
+        "bytes": 1906,
+        "sha256": "003a1dd005da35bc857cb1e489668bf63e7d51a2cdd46c959f70ddf4526fef98"
+      },
+      "closed_source_peer": {
+        "git_blob": "91d9e9dda8179b50e9adc25cc7b0778f0e2ef9bd",
+        "bytes": 123545,
+        "sha256": "f89619ed30b180185f4262695023407d9bc03652250d118323d6be278e91af5b"
+      },
+      "peer_status": "CLOSED_100_STATIC_PLUS_9_MATHEMATICAL_API_TWO_PREENTRY_PROJECTION_CORRECTIONS_RESOLVED_SOURCE_ONLY",
+      "peer_findings": [
+        {
+          "id": "F1",
+          "severity": "BLOCKING_SOURCE_API",
+          "source": "c8650161443de9813ec96b9a5ba8377d056a86cf",
+          "site": "exact Or.inr high.2.2.1",
+          "required": "z (at80 j 47)=8",
+          "actual_selected": "z (at80 j 48)=18",
+          "correct_projection": "high.2.1",
+          "supplier": "9693915436294fd2458f8140907ba5c951e794fd",
+          "status": "RESOLVED_IN_SOURCE_PEER_SUCCESSOR_NO_NATIVE_FAILURE",
+          "selected_source": "bc2b1a883ce244f9380c2751d28aafdefdbc5f16",
+          "repair_inverse": "199b2e5ca133fbdd562cf0b119353da14f744b86"
+        },
+        {
+          "id": "F2",
+          "severity": "RELATED_PROOF_SELECTION",
+          "source": "c8650161443de9813ec96b9a5ba8377d056a86cf",
+          "site": "have impossible:=bad.2.2.1",
+          "required_for_intended_contradiction": "z (at80 j 47)=8",
+          "actual_selected": "z (at80 j 48)=18",
+          "correct_projection": "bad.2.1",
+          "supplier": "9693915436294fd2458f8140907ba5c951e794fd",
+          "status": "RESOLVED_IN_SOURCE_PEER_SUCCESSOR_NO_NATIVE_FAILURE",
+          "selected_source": "bc2b1a883ce244f9380c2751d28aafdefdbc5f16",
+          "repair_inverse": "199b2e5ca133fbdd562cf0b119353da14f744b86"
+        }
+      ],
+      "unresolved_peer_findings": [],
+      "complete_source": "import CompactDonorNineLow39Left\nimport CompactDonorNineHigh39Obstruction\nimport CompactDonorHighFiftyHigh52\nimport Lean.PrivateName\n\n/-! The low38 arm of the actual eight-contact branch cannot retain low43.\nThe final47--49 contradiction reuses the exact High39Obstruction contracts. -/\nnamespace Rec0Rotation.CompactDonorNineLow38High43\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactDonorBranchPatch\nopen Rec0Rotation.CompactDonorColumn\nopen Rec0Rotation.CompactDonorFirstCarryRestrictions\nopen Rec0Rotation.CompactDonorLow30Window\nopen Rec0Rotation.CompactDonorLow30One38NineCarry\nopen Rec0Rotation.CompactDonorNineLow39Left\nopen Rec0Rotation.CompactDonorZero50Low48Fifth\nopen Rec0Rotation.CompactDonorThirdSeam4856\nopen Rec0Rotation.CompactDonorHighFiftyHigh52\nopen Rec0Rotation.CompactFiniteColumnCycle\nopen Rec0Rotation.CompactSpatialTwelvePorts\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nmacro \"nineLowRightSmall48\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorNineHigh39Obstruction\n    `Rec0Rotation.CompactDonorNineHigh39Obstruction.local_small48))\nmacro \"nineLowRightZero48\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorNineHigh39Obstruction\n    `Rec0Rotation.CompactDonorNineHigh39Obstruction.local_zero48))\nmacro \"nineLowRightFinal49\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorNineHigh39Obstruction\n    `Rec0Rotation.CompactDonorNineHigh39Obstruction.local_final49))\n\nprivate theorem local_boundary44\n    (s44 t44 : Port) (z45 a45 : Nat)\n    (f44 : Step 0 (⟨0,0,5⟩ : Port) 5 z45 s44)\n    (g44 : Step 0 s44 4 a45 t44)\n    (bt44 : t44.hi≤1) :\n    s44=(⟨0,0,4⟩ : Port) ∧ z45=9 := by\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at f44 g44\n  have ls44 : s44.lo=0 := by omega\n  have hs44 : s44.hi=0 := by omega\n  have ds44 : s44.delay=4 := by omega\n  exact ⟨lowThirtyPortEq _ 0 0 4 ls44 hs44 ds44,by omega⟩\n\nprivate theorem local_fourth_tail\n    (r46 s45 s46 : Port) (z46 z47 : Nat)\n    (lr46 : r46.lo=1) (dr46 : r46.delay=3+r46.hi)\n    (choices : z47=4 ∨ z47=8)\n    (f45 : Step 1 (⟨0,1,0⟩ : Port) 9 z46 s45)\n    (f46 : Step 2 r46 z46 z47 s46)\n    (bs45 : s45.hi≤1) (bs46 : s46.hi≤1) :\n    s45=(⟨0,1,0⟩ : Port) ∧ z47=4 ∧ s46=(⟨1,1,0⟩ : Port) := by\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at f45 f46\n  have ez46 : z46=9 := by omega\n  have ez47 : z47=3+r46.hi := by omega\n  have hr46 : r46.hi=1 := by\n    rcases choices with four | eight <;> omega\n  exact ⟨lowThirtyPortEq _ 0 1 0 (by omega) (by omega) (by omega),\n    by omega,lowThirtyPortEq _ 1 1 0 (by omega) (by omega) (by omega)⟩\n\nprivate theorem local_fifth_modes\n    (t44 t45 t46 : Port) (a45 a46 a47 : Nat)\n    (f44 : Step 0 (⟨0,0,4⟩ : Port) 4 a45 t44)\n    (f45 : Step 1 (⟨0,1,0⟩ : Port) a45 a46 t45)\n    (f46 : Step 2 (⟨1,1,0⟩ : Port) a46 a47 t46)\n    (bt44 : t44.hi≤1) (dt44 : t44.delay≤9)\n    (bt45 : t45.hi≤1) (bt46 : t46.hi≤1) :\n    (t44.lo=0 ∧ t44.delay+t44.hi=5 ∧\n      t45=(⟨0,1,0⟩ : Port) ∧ t46=(⟨1,1,0⟩ : Port) ∧ a47=0) ∨\n    (t44=(⟨0,1,9⟩ : Port) ∧ t45=(⟨1,1,0⟩ : Port)) := by\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at f44 f45 f46\n  have upper45 : a45≤14 := by omega\n  have lower46 : 9≤a46 := by omega\n  have choices45 : a45=9 ∨ a45=14 := by omega\n  rcases choices45 with nine | fourteen\n  · have ea46 : a46=9 := by omega\n    exact Or.inl ⟨by omega,by omega,\n      lowThirtyPortEq _ 0 1 0 (by omega) (by omega) (by omega),\n      lowThirtyPortEq _ 1 1 0 (by omega) (by omega) (by omega),by omega⟩\n  · exact Or.inr ⟨lowThirtyPortEq _ 0 1 9 (by omega) (by omega) (by omega),\n      lowThirtyPortEq _ 1 1 0 (by omega) (by omega) (by omega)⟩\n\nprivate theorem local_small_b47\n    (t44 u44 u45 u46 : Port) (b44 b45 b46 b47 : Nat)\n    (lt44 : t44.lo=0) (dt44 : t44.delay+t44.hi=5)\n    (f44 : Step 0 t44 b44 b45 u44)\n    (f45 : Step 1 (⟨0,1,0⟩ : Port) b45 b46 u45)\n    (f46 : Step 2 (⟨1,1,0⟩ : Port) b46 b47 u46)\n    (bu44 : u44.hi≤1) (du44 : u44.delay≤9)\n    (bu45 : u45.hi≤1) (bu46 : u46.hi≤1) :\n    b47≤2 := by\n  have bt44:=f44.1.2.1\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at f44 f45 f46\n  have bits44 : t44.hi=0 ∨ t44.hi=1 := by omega\n  have upper45 : b45≤15 := by\n    rcases bits44 with zero | one <;> omega\n  have lower46 : 9≤b46 := by omega\n  have upper46 : b46≤11 := by omega\n  omega\n\ntheorem b_one_one38_nine_low38_high43\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (h8 : b (at80 j ⟨39,by omega⟩)=8)\n    (hK0 : (t (at80 j ⟨38,by omega⟩)).hi=0)\n    (E : Time → Fin 2) (cs : List Column)\n    (htail : Joined cs v (fun i => portFamily i.val (E i))) :\n    (t (at80 j 43)).hi=1 := by\n  have bt43:=(hsixth (at80 j 43)).1.2.1\n  by_cases hone : (t (at80 j 43)).hi=1\n  · exact hone\n  · exfalso\n    have ht43zero : (t (at80 j 43)).hi=0 := by omega\n    obtain ⟨hp50,_,_,_,er44,_,_,ez44,_,hq48,_,_,_,er45,_,lr46,dr46,_,_,_,_,_,_,_,_,_,_⟩ :=\n      b_one_one38_nine_terminal_readout B p q r s t u v x y z a b c\n        hfirst hsecond hthird hfourth hfifth hsixth hseventh\n        j hB h30 h34 h36 h38 hmode hnine E cs htail\n    obtain ⟨_,_,_,_,_,_,_,_,join44,_,_,_,_,_⟩ :=\n      b_one_one38_nine_low39_low38 B p q r s t u v x y z a b c\n        hfirst hsecond hthird hfourth hfifth hsixth hseventh\n        j hB h30 h34 h36 h38 hmode hnine h8 hK0 E cs htail\n    have ea44 : a (at80 j 44)=4 := by\n      simpa only [ht43zero,Nat.add_zero] using join44\n    have hr : ∀ i : Time, Valid i.val (r i) := fun i => (hfourth i).1\n    have er49:=(b_one_zero_fifty B p q r x y hfirst hsecond hthird hr j hB hp50).third49\n    have tail48:=b_one_zero50_low48_five_links B p q r s t x y z a\n      hfirst hsecond hthird hfourth hfifth j hB hp50 hq48\n    have choices47 : z (at80 j 47)=4 ∨ z (at80 j 47)=8 := by\n      rcases tail48 with low | high\n      · exact Or.inl low.2.1\n      · exact Or.inr high.2.1\n    have phase44 : (44 : Fin 80).val%4=0 := by\n      change (44 : Nat)%4=0\n      decide +kernel\n    have phase45 : (45 : Fin 80).val%4=1 := by\n      change (45 : Nat)%4=1\n      decide +kernel\n    have phase46 : (46 : Fin 80).val%4=2 := by\n      change (46 : Nat)%4=2\n      decide +kernel\n    have phase47 : (47 : Fin 80).val%4=3 := by\n      change (47 : Nat)%4=3\n      decide +kernel\n    have phase48 : (48 : Fin 80).val%4=0 := by\n      change (48 : Nat)%4=0\n      decide +kernel\n    have phase49 : (49 : Fin 80).val%4=1 := by\n      change (49 : Nat)%4=1\n      decide +kernel\n    have f4_44 : Step 0 (⟨0,0,5⟩ : Port) 5 (z (at80 j 45)) (s (at80 j 44)) := by\n      simpa only [phase44,er44,ez44] using\n        (lowThirtyLinkAt _ _ _ hfourth j (44 : Fin 80) (45 : Fin 80) (by rfl))\n    have f5_44raw : Step 0 (s (at80 j 44)) 4 (a (at80 j 45)) (t (at80 j 44)) := by\n      simpa only [phase44,ea44] using\n        (lowThirtyLinkAt _ _ _ hfifth j (44 : Fin 80) (45 : Fin 80) (by rfl))\n    obtain ⟨es44,ez45⟩:=local_boundary44 (f44 := f4_44) (g44 := f5_44raw)\n      (bt44 := (hsixth (at80 j 44)).1.2.1)\n    have f4_45 : Step 1 (⟨0,1,0⟩ : Port) 9 (z (at80 j 46)) (s (at80 j 45)) := by\n      simpa only [phase45,er45,ez45] using\n        (lowThirtyLinkAt _ _ _ hfourth j (45 : Fin 80) (46 : Fin 80) (by rfl))\n    have f4_46 : Step 2 (r (at80 j 46))\n        (z (at80 j 46)) (z (at80 j 47)) (s (at80 j 46)) := by\n      simpa only [phase46] using\n        (lowThirtyLinkAt _ _ _ hfourth j (46 : Fin 80) (47 : Fin 80) (by rfl))\n    obtain ⟨es45,ez47,es46⟩:=local_fourth_tail\n      (lr46 := lr46) (dr46 := dr46) (choices := choices47)\n      (f45 := f4_45) (f46 := f4_46)\n      (bs45 := (hfifth (at80 j 45)).1.2.1)\n      (bs46 := (hfifth (at80 j 46)).1.2.1)\n    have low48 :\n        r (at80 j 48)=(⟨0,0,9⟩ : Port) ∧ z (at80 j 47)=4 ∧ z (at80 j 48)=9 ∧\n        s (at80 j 47)=(⟨0,0,0⟩ : Port) ∧ (s (at80 j 48)).hi=0 := by\n      rcases tail48 with good | bad\n      · exact good\n      · have impossible:=bad.2.1\n        omega\n    obtain ⟨er48,_,ez48,es47,_⟩:=low48\n    have f5_44 : Step 0 (⟨0,0,4⟩ : Port) 4 (a (at80 j 45)) (t (at80 j 44)) := by\n      simpa only [es44] using f5_44raw\n    have f5_45 : Step 1 (⟨0,1,0⟩ : Port)\n        (a (at80 j 45)) (a (at80 j 46)) (t (at80 j 45)) := by\n      simpa only [phase45,es45] using\n        (lowThirtyLinkAt _ _ _ hfifth j (45 : Fin 80) (46 : Fin 80) (by rfl))\n    have f5_46 : Step 2 (⟨1,1,0⟩ : Port)\n        (a (at80 j 46)) (a (at80 j 47)) (t (at80 j 46)) := by\n      simpa only [phase46,es46] using\n        (lowThirtyLinkAt _ _ _ hfifth j (46 : Fin 80) (47 : Fin 80) (by rfl))\n    have modes:=local_fifth_modes\n      (f44 := f5_44) (f45 := f5_45) (f46 := f5_46)\n      (bt44 := (hsixth (at80 j 44)).1.2.1)\n      (dt44 := (hsixth (at80 j 44)).1.2.2.1)\n      (bt45 := (hsixth (at80 j 45)).1.2.1)\n      (bt46 := (hsixth (at80 j 46)).1.2.1)\n    rcases modes with good | pair\n    · obtain ⟨lt44,dt44,et45,et46,ea47⟩:=good\n      have f6_44 : Step 0 (t (at80 j 44))\n          (b (at80 j 44)) (b (at80 j 45)) (u (at80 j 44)) := by\n        simpa only [phase44] using\n          (lowThirtyLinkAt _ _ _ hsixth j (44 : Fin 80) (45 : Fin 80) (by rfl))\n      have f6_45 : Step 1 (⟨0,1,0⟩ : Port)\n          (b (at80 j 45)) (b (at80 j 46)) (u (at80 j 45)) := by\n        simpa only [phase45,et45] using\n          (lowThirtyLinkAt _ _ _ hsixth j (45 : Fin 80) (46 : Fin 80) (by rfl))\n      have f6_46 : Step 2 (⟨1,1,0⟩ : Port)\n          (b (at80 j 46)) (b (at80 j 47)) (u (at80 j 46)) := by\n        simpa only [phase46,et46] using\n          (lowThirtyLinkAt _ _ _ hsixth j (46 : Fin 80) (47 : Fin 80) (by rfl))\n      have small47:=local_small_b47 (lt44 := lt44) (dt44 := dt44)\n        (f44 := f6_44) (f45 := f6_45) (f46 := f6_46)\n        (bu44 := (hseventh (at80 j 44)).1.2.1)\n        (du44 := (hseventh (at80 j 44)).1.2.2.1)\n        (bu45 := (hseventh (at80 j 45)).1.2.1)\n        (bu46 := (hseventh (at80 j 46)).1.2.1)\n      have f5_47 : Step 3 (⟨0,0,0⟩ : Port) 0 (a (at80 j 48)) (t (at80 j 47)) := by\n        simpa only [phase47,es47,ea47] using\n          (lowThirtyLinkAt _ _ _ hfifth j (47 : Fin 80) (48 : Fin 80) (by rfl))\n      have f6_47 : Step 3 (t (at80 j 47))\n          (b (at80 j 47)) (b (at80 j 48)) (u (at80 j 47)) := by\n        simpa only [phase47] using\n          (lowThirtyLinkAt _ _ _ hsixth j (47 : Fin 80) (48 : Fin 80) (by rfl))\n      obtain ⟨ea48,small48⟩:=nineLowRightSmall48\n        (small47 := small47) (f47 := f5_47) (g47 := f6_47)\n        (bu47 := (hseventh (at80 j 47)).1.2.1)\n      have f4_48 : Step 0 (⟨0,0,9⟩ : Port) 9 (z (at80 j 49)) (s (at80 j 48)) := by\n        simpa only [phase48,er48,ez48] using\n          (lowThirtyLinkAt _ _ _ hfourth j (48 : Fin 80) (49 : Fin 80) (by rfl))\n      have f5_48 : Step 0 (s (at80 j 48)) 0 (a (at80 j 49)) (t (at80 j 48)) := by\n        simpa only [phase48,ea48] using\n          (lowThirtyLinkAt _ _ _ hfifth j (48 : Fin 80) (49 : Fin 80) (by rfl))\n      have f6_48 : Step 0 (t (at80 j 48))\n          (b (at80 j 48)) (b (at80 j 49)) (u (at80 j 48)) := by\n        simpa only [phase48] using\n          (lowThirtyLinkAt _ _ _ hsixth j (48 : Fin 80) (49 : Fin 80) (by rfl))\n      obtain ⟨ez49,small49⟩:=nineLowRightZero48\n        (small48 := small48) (f48 := f4_48) (g48 := f5_48) (k48 := f6_48)\n        (bu48 := (hseventh (at80 j 48)).1.2.1)\n      have f4_49 : Step 1 (⟨0,1,0⟩ : Port) 9 (z (at80 j 50)) (s (at80 j 49)) := by\n        simpa only [phase49,er49,ez49] using\n          (lowThirtyLinkAt _ _ _ hfourth j (49 : Fin 80) (50 : Fin 80) (by rfl))\n      have f5_49 : Step 1 (s (at80 j 49))\n          (a (at80 j 49)) (a (at80 j 50)) (t (at80 j 49)) := by\n        simpa only [phase49] using\n          (lowThirtyLinkAt _ _ _ hfifth j (49 : Fin 80) (50 : Fin 80) (by rfl))\n      exact nineLowRightFinal49 (small49 := small49) (f49 := f4_49) (g49 := f5_49)\n        (bt49 := (hsixth (at80 j 49)).1.2.1)\n    · have hj:=j.isLt\n      have fullPhase44 : (at80 j (44 : Fin 80)).val%4=0 := by\n        dsimp only [at80]\n        change (80*j.val+44)%4=0\n        omega\n      have next44 : tick (at80 j (44 : Fin 80))=at80 j (45 : Fin 80) := by\n        apply Fin.ext\n        dsimp only [tick,at80]\n        change (80*j.val+44+1)%240=80*j.val+45\n        omega\n      have hp : MovingNinePair t (at80 j 44) :=\n        ⟨pair.1,by simpa only [next44] using pair.2⟩\n      have tail : Joined (b::c::cs) t (fun i => portFamily i.val (E i)) :=\n        ⟨u,hsixth,⟨v,hseventh,htail⟩⟩\n      exact (moving_nine_pair_no_terminal_cap E (b::c::cs) t (at80 j 44) fullPhase44 hp) tail\n\n#check @b_one_one38_nine_low38_high43\n#print axioms b_one_one38_nine_low38_high43\nend Rec0Rotation.CompactDonorNineLow38High43\n",
+      "complete_audit": "import CompactDonorNineLow38High43\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactDonorBranchPatch\nopen Rec0Rotation.CompactDonorColumn\nopen Rec0Rotation.CompactDonorFirstCarryRestrictions\nopen Rec0Rotation.CompactDonorLow30Window\nopen Rec0Rotation.CompactDonorLow30One38NineCarry\nopen Rec0Rotation.CompactDonorNineLow39Left\nopen Rec0Rotation.CompactDonorZero50Low48Fifth\nopen Rec0Rotation.CompactDonorThirdSeam4856\nopen Rec0Rotation.CompactDonorHighFiftyHigh52\nopen Rec0Rotation.CompactFiniteColumnCycle\nopen Rec0Rotation.CompactSpatialTwelvePorts\nset_option autoImplicit false\n\n#check @Rec0Rotation.CompactDonorNineLow38High43.b_one_one38_nine_low38_high43\n#print Rec0Rotation.CompactDonorNineLow38High43.b_one_one38_nine_low38_high43\n#print axioms Rec0Rotation.CompactDonorNineLow38High43.b_one_one38_nine_low38_high43\n\nexample\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (h8 : b (at80 j ⟨39,by omega⟩)=8)\n    (hK0 : (t (at80 j ⟨38,by omega⟩)).hi=0)\n    (E : Time → Fin 2) (cs : List Column)\n    (htail : Joined cs v (fun i => portFamily i.val (E i))) :\n    (t (at80 j 43)).hi=1 := by\n  exact Rec0Rotation.CompactDonorNineLow38High43.b_one_one38_nine_low38_high43 B p q r s t u v x y z a b c\n    hfirst hsecond hthird hfourth hfifth hsixth hseventh\n    j hB h30 h34 h36 h38 hmode hnine h8 hK0 E cs htail\n",
+      "complete_public_headers": [
+        "theorem b_one_one38_nine_low38_high43\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (h8 : b (at80 j ⟨39,by omega⟩)=8)\n    (hK0 : (t (at80 j ⟨38,by omega⟩)).hi=0)\n    (E : Time → Fin 2) (cs : List Column)\n    (htail : Joined cs v (fun i => portFamily i.val (E i))) :\n    (t (at80 j 43)).hi=1"
+      ],
+      "complete_example_types": [
+        "\n    (B : Branches) (p q r s t u v : Profile) (x y z a b c : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s a t)\n    (hsixth : Link t b u) (hseventh : Link u c v)\n    (j : Epoch) (hB : B j=1)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0)\n    (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0)\n    (h38 : (p (at80 j ⟨38,by omega⟩)).hi=1)\n    (hmode : a (at80 j ⟨38,by omega⟩)≠2)\n    (hnine : z (at80 j ⟨41,by omega⟩)=9)\n    (h8 : b (at80 j ⟨39,by omega⟩)=8)\n    (hK0 : (t (at80 j ⟨38,by omega⟩)).hi=0)\n    (E : Time → Fin 2) (cs : List Column)\n    (htail : Joined cs v (fun i => portFamily i.val (E i))) :\n    (t (at80 j 43)).hi=1"
+      ],
+      "full_type_equal": true,
+      "endpoint": "Rec0Rotation.CompactDonorNineLow38High43.b_one_one38_nine_low38_high43",
+      "qualified_check": true,
+      "complete_print": true,
+      "axiom_print": true,
+      "full_example_count": 1,
+      "requires_new_audit_exception": false,
+      "whole_peer_source_equal": true,
+      "whole_peer_audit_equal": true,
+      "readback": {
+        "source": true,
+        "audit": true,
+        "peer": true
+      },
+      "scope": "Reuse of closed source/API review and exact full audit only; no new compilation or provider admission."
+    }
+  ],
+  "static_checks": [
+    {
+      "id": "prepare_whole_inverse",
+      "pass": true,
+      "detail": "Complete selected text reverses through current-text positional edits to the exact selected Native64 baseline."
+    },
+    {
+      "id": "prepare_whole_hash",
+      "pass": true,
+      "detail": {
+        "git_blob": "c88229d1f01dcf8637680007035fa4d331fea209",
+        "bytes": 7952,
+        "sha256": "a87d314320330a3632725c9dc4d63051ddafc6e3b4b56acb50bdca15f2ea5db6"
+      }
+    },
+    {
+      "id": "gate_whole_inverse",
+      "pass": true,
+      "detail": "Complete selected text reverses through current-text positional edits to the exact selected Native64 baseline."
+    },
+    {
+      "id": "gate_whole_hash",
+      "pass": true,
+      "detail": {
+        "git_blob": "5c0bac0cf2993d5c603b7f38d59bd9241159f3c6",
+        "bytes": 15072,
+        "sha256": "5dd3a5ea34195a3573b40356c9f54da7c3f30fdfb6c78fed93c6031f51d01aed"
+      }
+    },
+    {
+      "id": "report_whole_inverse",
+      "pass": true,
+      "detail": "Complete selected text reverses through current-text positional edits to the exact selected Native64 baseline."
+    },
+    {
+      "id": "report_whole_hash",
+      "pass": true,
+      "detail": {
+        "git_blob": "86d525b59d054567bcb93d4c36616a91c67e0a4d",
+        "bytes": 4890,
+        "sha256": "83bb7e75707391b8c473d4e6569d1665c46697a6c142b55e1dbdb0ece8dcccb4"
+      }
+    },
+    {
+      "id": "validator_whole_inverse",
+      "pass": true,
+      "detail": "Complete selected text reverses through current-text positional edits to the exact selected Native64 baseline."
+    },
+    {
+      "id": "validator_whole_hash",
+      "pass": true,
+      "detail": {
+        "git_blob": "625d4afc5db0464d33393bf382e2d76e4ef305aa",
+        "bytes": 12762,
+        "sha256": "d603df66692d9c2af57ea167a975871ef65e04f3d351025d6288e2aa54dec853"
+      }
+    },
+    {
+      "id": "budget_original",
+      "pass": true,
+      "detail": "Original allowance is retained."
+    },
+    {
+      "id": "budget_settled",
+      "pass": true,
+      "detail": {
+        "git_blob": "18db9594921b69b2e8cb609475bb7e1fa0cce357",
+        "bytes": 59644,
+        "sha256": "f7981e1d04f845fd805d7aca2fae3cb7047caf54823ee4fadc8ce48358df5483"
+      }
+    },
+    {
+      "id": "budget_no_active",
+      "pass": true,
+      "detail": "No active reservation is invented by this source packet."
+    },
+    {
+      "id": "budget_native64",
+      "pass": true,
+      "detail": "Whole original64 charge is settled."
+    },
+    {
+      "id": "budget_custody64",
+      "pass": true,
+      "detail": "Whole DATA_ONLY64 charge is settled."
+    },
+    {
+      "id": "prepare_count_only",
+      "pass": true,
+      "detail": "Three exact provider-count literals only."
+    },
+    {
+      "id": "base89_authority",
+      "pass": true,
+      "detail": "The original 89-provider authority is unchanged."
+    },
+    {
+      "id": "prepare_activation",
+      "pass": true,
+      "detail": "Full binding, accepted-object copy, source/object/receipt, lexical and runtime checks are unchanged before the count assertion."
+    },
+    {
+      "id": "strict_pin",
+      "pass": true,
+      "detail": "Pinned original strict helper is exact."
+    },
+    {
+      "id": "strict_limits",
+      "pass": true,
+      "detail": "120 CPU /150 wall /1CPU /8GiB unchanged."
+    },
+    {
+      "id": "timing_guards",
+      "pass": true,
+      "detail": "360/810/360 retained."
+    },
+    {
+      "id": "entry_arithmetic",
+      "pass": true,
+      "detail": "All three stage ceilings remain funded at case entry."
+    },
+    {
+      "id": "entry_label",
+      "pass": true,
+      "detail": "Historical consumed64 marker Original63 is changed only to Original65."
+    },
+    {
+      "id": "gate_budget",
+      "pass": true,
+      "detail": "Actual settled ledger only."
+    },
+    {
+      "id": "gate_baseline_population",
+      "pass": true,
+      "detail": "No provider data or object admission is created by the helper."
+    },
+    {
+      "id": "gate_literal_direct_imports",
+      "pass": true,
+      "detail": {
+        "bytes": 1034,
+        "pin": {
+          "git_blob": "850acb01d6239d691343876571b3c15c8ff7348d",
+          "bytes": 1034,
+          "sha256": "f689381afe5d3a479f26bbde0d56187c643b684887e39cf7475319edabc3efbb"
+        }
+      }
+    },
+    {
+      "id": "gate_literal_resolve_dependencies",
+      "pass": true,
+      "detail": {
+        "bytes": 2098,
+        "pin": {
+          "git_blob": "b38157c1c25285c31757bfe3380539ca3872fb69",
+          "bytes": 2098,
+          "sha256": "341853df5a0330ea007fa28b7380a3ecf6166a2ef3c8464c93cc2fff77bc4464"
+        }
+      }
+    },
+    {
+      "id": "gate_literal_case_loop",
+      "pass": true,
+      "detail": {
+        "bytes": 6628,
+        "pin": {
+          "git_blob": "f41fb01e488a0eb410c7b21c90d28ca63f281d68",
+          "bytes": 6628,
+          "sha256": "23fe1a14409ef7e14972e174d2eb21e0463a611ff0d1fd9e2f06ee9dee212e47"
+        }
+      }
+    },
+    {
+      "id": "report_identity_only",
+      "pass": true,
+      "detail": "Whole archive selection, original ZIP/EXPORT bytes, bounded summary, failures and stdout semantics recover literally."
+    },
+    {
+      "id": "report_stdout_bound",
+      "pass": true,
+      "detail": "Existing bounded auxiliary summary remains at most32768 bytes,64 case previews; whole archive retains every selected member."
+    },
+    {
+      "id": "validator_identity_population",
+      "pass": true,
+      "detail": "Fixed Native65 /216/45 selected."
+    },
+    {
+      "id": "validator_graph_population",
+      "pass": true,
+      "detail": "Exact baseline graph count."
+    },
+    {
+      "id": "validator_dynamic_population",
+      "pass": true,
+      "detail": "Original accepted dynamic-provider lineage retained."
+    },
+    {
+      "id": "validator_timing_limits",
+      "pass": true,
+      "detail": "All original strict/time checks retained."
+    },
+    {
+      "id": "whitelist_old_count",
+      "pass": true,
+      "detail": "17 direct-source +39 full-example +29 historical audit occurrences."
+    },
+    {
+      "id": "whitelist_old_order",
+      "pass": true,
+      "detail": "All85 old occurrences remain literal and ordered, including duplicates."
+    },
+    {
+      "id": "whitelist_only_one",
+      "pass": true,
+      "detail": "Only the reviewed High38Left audit is appended."
+    },
+    {
+      "id": "high39_complete_readback",
+      "pass": true,
+      "detail": "Whole supplier/peer selected source and audit bytes match."
+    },
+    {
+      "id": "high39_full_example_type",
+      "pass": true,
+      "detail": "Complete example type equals complete public theorem type after whitespace normalization."
+    },
+    {
+      "id": "high39_qualified_check_axioms",
+      "pass": true,
+      "detail": "Rec0Rotation.CompactDonorNineHigh39Obstruction.b_one_one38_nine_high39_no_terminal_cap"
+    },
+    {
+      "id": "high39_admission_format",
+      "pass": true,
+      "detail": {
+        "has_full_print": true,
+        "has_exact_full_example_exception": false
+      }
+    },
+    {
+      "id": "high39_no_new_proof_admission",
+      "pass": true,
+      "detail": "Prior source peer is not compilation or provider acceptance."
+    },
+    {
+      "id": "high38_complete_readback",
+      "pass": true,
+      "detail": "Whole supplier/peer selected source and audit bytes match."
+    },
+    {
+      "id": "high38_full_example_type",
+      "pass": true,
+      "detail": "Complete example type equals complete public theorem type after whitespace normalization."
+    },
+    {
+      "id": "high38_qualified_check_axioms",
+      "pass": true,
+      "detail": "Rec0Rotation.CompactDonorNineHigh38Left.b_one_one38_nine_low39_high38"
+    },
+    {
+      "id": "high38_admission_format",
+      "pass": true,
+      "detail": {
+        "has_full_print": false,
+        "has_exact_full_example_exception": true
+      }
+    },
+    {
+      "id": "high38_no_new_proof_admission",
+      "pass": true,
+      "detail": "Prior source peer is not compilation or provider acceptance."
+    },
+    {
+      "id": "low38high43_complete_readback",
+      "pass": true,
+      "detail": "Whole supplier/peer selected source and audit bytes match."
+    },
+    {
+      "id": "low38high43_full_example_type",
+      "pass": true,
+      "detail": "Complete example type equals complete public theorem type after whitespace normalization."
+    },
+    {
+      "id": "low38high43_qualified_check_axioms",
+      "pass": true,
+      "detail": "Rec0Rotation.CompactDonorNineLow38High43.b_one_one38_nine_low38_high43"
+    },
+    {
+      "id": "low38high43_admission_format",
+      "pass": true,
+      "detail": {
+        "has_full_print": true,
+        "has_exact_full_example_exception": false
+      }
+    },
+    {
+      "id": "low38high43_no_new_proof_admission",
+      "pass": true,
+      "detail": "Prior source peer is not compilation or provider acceptance."
+    },
+    {
+      "id": "no_protocol_or_case_execution",
+      "pass": true,
+      "detail": "Only text/hash/inverse/API work; none of the four selected programs or validator was invoked."
+    }
+  ],
+  "final_binding_holds": {
+    "parent_commit": null,
+    "control": null,
+    "workflow": null,
+    "case_catalog": null,
+    "reservation": null,
+    "activation": null
+  },
+  "execution": {
+    "native": 0,
+    "compiler": 0,
+    "checker": 0,
+    "provider_replay": 0,
+    "solver": 0,
+    "encoder": 0,
+    "map": 0,
+    "validator_invocation": 0,
+    "generated_receipt_validation": 0,
+    "archive_download": 0,
+    "workflow_action": 0,
+    "ref_mutation": 0
+  },
+  "publication": "Only ordinary git/blobs source/review objects with fresh whole readback."
+}

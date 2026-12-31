@@ -1,0 +1,1155 @@
+{
+  "schema": "root197-native67-five-helper-complete-positional-inverse-v1",
+  "status": "SOURCE_ONLY_HELD_NO_RUNTIME",
+  "repository": "taco-jpg/p196-algorithm",
+  "baseline_native": 66,
+  "selected_native": 67,
+  "files": [
+    {
+      "role": "strict",
+      "filename": "strict_original01.py",
+      "original": {
+        "git_blob": "8ca2f1d8d8929237f3f6660d3b39f2752cf76103",
+        "bytes": 8501,
+        "sha256": "7e4d01091d1dae45671e405b7af7f119e9fd5e8a8116946641cef43dc0570367"
+      },
+      "selected": {
+        "git_blob": "2f41592888d0cd057f6620cd42599e3f0a30ccd4",
+        "bytes": 8501,
+        "sha256": "723cfa07c7ed58ea83a7bd26f66e161c177584f5e197ada3acb29cee4f6c1fd6"
+      },
+      "complete_original": "from pathlib import Path\nimport hashlib,json,os,resource,signal,subprocess,time\nimport argparse\ndef need(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef pin(path):\n    path = Path(path)\n    need(path.is_file() and not path.is_symlink(), \"Not a regular file: \" + str(path))\n    n = path.stat().st_size\n    h, g = hashlib.sha256(), hashlib.sha1(b\"blob \" + str(n).encode() + b\"\\0\")\n    with path.open(\"rb\") as f:\n        for b in iter(lambda: f.read(1048576), b\"\"):\n            h.update(b); g.update(b)\n    need(path.stat().st_size == n, \"File changed during read\")\n    return {\"bytes\": n, \"sha256\": h.hexdigest(), \"git_blob\": g.hexdigest()}\n\ndef save(path, value):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    tmp = path.with_name(path.name + \".tmp\")\n    tmp.write_text(json.dumps(value, indent=2, sort_keys=True) + \"\\n\")\n    tmp.replace(path)\n\ndef child_env(runtime):\n    return {\"PATH\": str(Path(runtime[\"lean\"][\"path\"]).parent) + \":/usr/bin:/bin\",\n            \"LANG\": \"C.UTF-8\", \"LC_ALL\": \"C.UTF-8\", \"LEAN_NUM_THREADS\": \"1\",\n            \"LEAN_ABORT_ON_PANIC\": \"1\",\n            \"LEAN_PATH\": str(ROOT / \"objects\") + \":\" +\n                         str(Path(runtime[\"lean\"][\"path\"]).parent.parent / \"lib/lean\")}\n\nLIMITS = {\"cpus\": 1, \"as_bytes\": 8589934592, \"cpu_seconds\": 60, \"wall_seconds\": 75}\ndef before_exec():\n    os.setsid()\n    os.sched_setaffinity(0, {sorted(os.sched_getaffinity(0))[0]})\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    resource.setrlimit(resource.RLIMIT_AS, (8589934592, 8589934592))\n    resource.setrlimit(resource.RLIMIT_CPU, (60, 60))\n\ndef stage(folder, name, argv, env, deadline):\n    need(deadline - time.monotonic() >= 75, \"BUDGET_STOP_BEFORE_NEW_STAGE\")\n    log, receipt = folder / (name + \".log\"), folder / (name + \".json\")\n    need(not log.exists() and not receipt.exists(), \"Existing intent: no automatic re-entry\")\n    record = {\"stage\": name, \"argv\": argv, \"cwd\": str(ROOT / \"sources\"), \"limits\": LIMITS,\n              \"environment\": env, \"credential_variables_forwarded\": [],\n              \"status\": \"LAUNCH_INTENT_UNKNOWN_UNTIL_PID\", \"started\": time.monotonic()}\n    save(receipt, record)\n    proc = None\n    usage0 = resource.getrusage(resource.RUSAGE_CHILDREN)\n    try:\n        with log.open(\"xb\") as stream:\n            proc = subprocess.Popen(argv, cwd=ROOT / \"sources\", env=env, stdout=stream,\n                                    stderr=subprocess.STDOUT, preexec_fn=before_exec)\n            record.update(status=\"RUNNING\", pid=proc.pid)\n            save(receipt, record)\n            timed = False\n            while True:\n                elapsed = time.monotonic() - record[\"started\"]\n                if elapsed >= 75:\n                    timed = True\n                    os.killpg(proc.pid, signal.SIGKILL)\n                    code = proc.wait()\n                    break\n                try:\n                    code = proc.wait(timeout=min(10, 75 - elapsed))\n                    break\n                except subprocess.TimeoutExpired:\n                    save(folder / (name + \".heartbeat.json\"), {\"pid\": proc.pid, \"seconds\": elapsed})\n        usage1 = resource.getrusage(resource.RUSAGE_CHILDREN)\n        record.update(status=\"PASS\" if code == 0 and not timed else \"FAILED\",\n                      exit_code=code, wall_timeout=timed, seconds=time.monotonic() - record[\"started\"],\n                      cpu_user_seconds=usage1.ru_utime - usage0.ru_utime,\n                      cpu_system_seconds=usage1.ru_stime - usage0.ru_stime,\n                      maxrss_kib=usage1.ru_maxrss, log=pin(log))\n    except BaseException as error:\n        if proc is not None:\n            try: os.killpg(proc.pid, signal.SIGKILL)\n            except ProcessLookupError: pass\n            proc.wait()\n        record.update(status=\"UNKNOWN_INTERRUPTED_NO_AUTOMATIC_REENTRY\", error_type=type(error).__name__)\n        if log.exists(): record[\"log\"] = pin(log)\n        save(receipt, record)\n        raise\n    save(receipt, record)\n    print(json.dumps({\"module\": folder.name, \"stage\": name, \"status\": record[\"status\"],\n                      \"exit_code\": code, \"seconds\": record[\"seconds\"]}), flush=True)\n    return record\n\nROOT=Path(\"/workspace/scratch/e8e69f9d0f3e/p196-root197/local-variable-root01\")\nCACHE=Path(\"/workspace/scratch/e8e69f9d0f3e/p196-root197/provider-cache/math16-accepted89\")\nCUSTODY=ROOT.parent/\"custody\"\nSOURCE=json.loads(r'''{\"git_blob\":\"3a24e783c3fb24072b9bbf7347623c60b2c70cae\",\"bytes\":7386,\"sha256\":\"3dd82a72bfdfc73644fdce4d6b065d2fa0057ed78b0598122496866301fa5b92\"}''')\nAUDIT=json.loads(r'''{\"git_blob\":\"60121f833ce446e28aa7de58f1029b5d8320241a\",\"bytes\":1458,\"sha256\":\"fcf26a26cada962046bce357c4166c562be133e760de64714c3b64d6377c6bd2\"}''')\nMODULE=\"CompactVariableRoot\"\n\ndef main():\n    ap=argparse.ArgumentParser()\n    ap.add_argument(\"--budget-receipt\",required=True)\n    ap.add_argument(\"--peer-receipt\",required=True)\n    args=ap.parse_args()\n    start=time.monotonic()\n    budget=json.loads(Path(args.budget_receipt).read_text())\n    need(budget[\"next_remaining_seconds\"]>=75,\"Insufficient remaining original budget\")\n    need(budget[\"original_seconds\"]==19800,\"Wrong original budget\")\n    peer=json.loads(Path(args.peer_receipt).read_text())\n    need(peer[\"status\"]==\"CLOSED\" and peer[\"source\"]==SOURCE and peer[\"audit\"]==AUDIT,\"Source peer binding\")\n    need(not (ROOT/\"evidence/ENTRY_INTENT.json\").exists(),\"This source already consumed\")\n    need(pin(ROOT/\"sources\"/(MODULE+\".lean\"))==SOURCE,\"Source bytes changed\")\n    need(pin(ROOT/\"audits\"/(MODULE+\"FullTypeAudit01.lean\"))==AUDIT,\"Audit bytes changed\")\n    runtime_check=json.loads((CUSTODY/\"local-toolchain-comparison.json\").read_text())\n    need(runtime_check[\"status\"]==\"PASS\" and runtime_check[\"checked_regular_files\"]==4605 and not runtime_check[\"missing\"] and not runtime_check[\"mismatch\"],\"Original runtime file comparison incomplete\")\n    restore=json.loads((CUSTODY/\"local-accepted89-restore.json\").read_text())\n    need(restore[\"status\"]==\"EXACT_ORIGINAL_BYTES_RESTORED_NO_NATIVE_ENTRY\" and restore[\"provider_count\"]==89,\"Provider copy authority\")\n    for item in restore[\"providers\"]:\n        rel=item[\"module\"].replace(\".\",\"/\")+\".olean\"\n        src=CACHE/\"objects\"/rel\n        need(pin(src)==item[\"object\"],\"Accepted provider object changed\")\n        dest=ROOT/\"objects\"/rel\n        dest.parent.mkdir(parents=True,exist_ok=True)\n        if dest.exists(): need(pin(dest)==item[\"object\"],\"Existing provider object mismatch\")\n        else: os.link(src,dest)\n    lean=Path(runtime_check[\"path\"])/\"bin/lean\"\n    need(pin(lean)[\"sha256\"]==\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\"Original compiler identity\")\n    env=child_env({\"lean\":{\"path\":str(lean)}})\n    intent={\"schema\":\"p196.root197.local-variable-root-original01-intent.v1\",\"source\":SOURCE,\"audit\":AUDIT,\"module\":MODULE,\"budget\":budget,\"peer\":pin(Path(args.peer_receipt)),\"provider_count\":89,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"runtime_comparison\":pin(CUSTODY/\"local-toolchain-comparison.json\"),\"archive_copy_authority\":pin(CUSTODY/\"local-accepted89-restore.json\"),\"status\":\"STRICT_COMPILATION_ONLY_ORIGINAL_ENTRY\",\"official_replay\":\"PENDING_ORIGINAL_CHECKER_COPY\",\"full_imported_audit\":\"PENDING_AFTER_SAME_OBJECT_REPLAY\"}\n    save(ROOT/\"evidence/ENTRY_INTENT.json\",intent)\n    record=stage(ROOT/\"evidence\"/MODULE,\"strict-build\",\n      [str(lean),\"-j1\",\"-s131072\",\"-Dprofiler=true\",\"-Dprofiler.threshold=100\",\"-DElab.async=false\",\"-o\",str(ROOT/\"objects\"/(MODULE+\".olean\")),MODULE+\".lean\"],\n      env,start+budget[\"next_remaining_seconds\"])\n    out={\"schema\":\"p196.root197.local-variable-root-original01-result.v1\",\"source\":SOURCE,\"audit\":AUDIT,\"module\":MODULE,\"strict_stage\":record,\"provider_count\":89,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"elapsed_from_setup_seconds\":time.monotonic()-start,\"budget_prior\":budget,\"official_replay\":\"PENDING\",\"full_imported_audit\":\"PENDING\",\"P196\":\"OPEN\"}\n    target=ROOT/\"objects\"/(MODULE+\".olean\")\n    if record[\"status\"]==\"PASS\":\n        need(target.is_file(),\"Missing new object\")\n        out[\"object\"]=pin(target)\n        out[\"status\"]=\"STRICT_ONLY_PASS_PENDING_SAME_OBJECT_REPLAY_AND_FULL_AUDIT\"\n    else:out[\"status\"]=\"ORIGINAL_STRICT_REJECTION_NOT_ACCEPTED\"\n    save(ROOT/\"evidence/RESULT.json\",out)\n    print(json.dumps({\"status\":out[\"status\"],\"elapsed_from_setup_seconds\":out[\"elapsed_from_setup_seconds\"],\"object\":out.get(\"object\")}),flush=True)\n\nif __name__==\"__main__\":\n    main()\n",
+      "complete_selected": "from pathlib import Path\nimport hashlib,json,os,resource,signal,subprocess,time\nimport argparse\ndef need(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef pin(path):\n    path = Path(path)\n    need(path.is_file() and not path.is_symlink(), \"Not a regular file: \" + str(path))\n    n = path.stat().st_size\n    h, g = hashlib.sha256(), hashlib.sha1(b\"blob \" + str(n).encode() + b\"\\0\")\n    with path.open(\"rb\") as f:\n        for b in iter(lambda: f.read(1048576), b\"\"):\n            h.update(b); g.update(b)\n    need(path.stat().st_size == n, \"File changed during read\")\n    return {\"bytes\": n, \"sha256\": h.hexdigest(), \"git_blob\": g.hexdigest()}\n\ndef save(path, value):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    tmp = path.with_name(path.name + \".tmp\")\n    tmp.write_text(json.dumps(value, indent=2, sort_keys=True) + \"\\n\")\n    tmp.replace(path)\n\ndef child_env(runtime):\n    return {\"PATH\": str(Path(runtime[\"lean\"][\"path\"]).parent) + \":/usr/bin:/bin\",\n            \"LANG\": \"C.UTF-8\", \"LC_ALL\": \"C.UTF-8\", \"LEAN_NUM_THREADS\": \"1\",\n            \"LEAN_ABORT_ON_PANIC\": \"1\",\n            \"LEAN_PATH\": str(ROOT / \"objects\") + \":\" +\n                         str(Path(runtime[\"lean\"][\"path\"]).parent.parent / \"lib/lean\")}\n\nLIMITS = {\"cpus\": 1, \"as_bytes\": 8589934592, \"cpu_seconds\": 30, \"wall_seconds\": 40}\ndef before_exec():\n    os.setsid()\n    os.sched_setaffinity(0, {sorted(os.sched_getaffinity(0))[0]})\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    resource.setrlimit(resource.RLIMIT_AS, (8589934592, 8589934592))\n    resource.setrlimit(resource.RLIMIT_CPU, (30, 30))\n\ndef stage(folder, name, argv, env, deadline):\n    need(deadline - time.monotonic() >= 40, \"BUDGET_STOP_BEFORE_NEW_STAGE\")\n    log, receipt = folder / (name + \".log\"), folder / (name + \".json\")\n    need(not log.exists() and not receipt.exists(), \"Existing intent: no automatic re-entry\")\n    record = {\"stage\": name, \"argv\": argv, \"cwd\": str(ROOT / \"sources\"), \"limits\": LIMITS,\n              \"environment\": env, \"credential_variables_forwarded\": [],\n              \"status\": \"LAUNCH_INTENT_UNKNOWN_UNTIL_PID\", \"started\": time.monotonic()}\n    save(receipt, record)\n    proc = None\n    usage0 = resource.getrusage(resource.RUSAGE_CHILDREN)\n    try:\n        with log.open(\"xb\") as stream:\n            proc = subprocess.Popen(argv, cwd=ROOT / \"sources\", env=env, stdout=stream,\n                                    stderr=subprocess.STDOUT, preexec_fn=before_exec)\n            record.update(status=\"RUNNING\", pid=proc.pid)\n            save(receipt, record)\n            timed = False\n            while True:\n                elapsed = time.monotonic() - record[\"started\"]\n                if elapsed >= 40:\n                    timed = True\n                    os.killpg(proc.pid, signal.SIGKILL)\n                    code = proc.wait()\n                    break\n                try:\n                    code = proc.wait(timeout=min(10, 40 - elapsed))\n                    break\n                except subprocess.TimeoutExpired:\n                    save(folder / (name + \".heartbeat.json\"), {\"pid\": proc.pid, \"seconds\": elapsed})\n        usage1 = resource.getrusage(resource.RUSAGE_CHILDREN)\n        record.update(status=\"PASS\" if code == 0 and not timed else \"FAILED\",\n                      exit_code=code, wall_timeout=timed, seconds=time.monotonic() - record[\"started\"],\n                      cpu_user_seconds=usage1.ru_utime - usage0.ru_utime,\n                      cpu_system_seconds=usage1.ru_stime - usage0.ru_stime,\n                      maxrss_kib=usage1.ru_maxrss, log=pin(log))\n    except BaseException as error:\n        if proc is not None:\n            try: os.killpg(proc.pid, signal.SIGKILL)\n            except ProcessLookupError: pass\n            proc.wait()\n        record.update(status=\"UNKNOWN_INTERRUPTED_NO_AUTOMATIC_REENTRY\", error_type=type(error).__name__)\n        if log.exists(): record[\"log\"] = pin(log)\n        save(receipt, record)\n        raise\n    save(receipt, record)\n    print(json.dumps({\"module\": folder.name, \"stage\": name, \"status\": record[\"status\"],\n                      \"exit_code\": code, \"seconds\": record[\"seconds\"]}), flush=True)\n    return record\n\nROOT=Path(\"/workspace/scratch/e8e69f9d0f3e/p196-root197/local-variable-root01\")\nCACHE=Path(\"/workspace/scratch/e8e69f9d0f3e/p196-root197/provider-cache/math16-accepted89\")\nCUSTODY=ROOT.parent/\"custody\"\nSOURCE=json.loads(r'''{\"git_blob\":\"3a24e783c3fb24072b9bbf7347623c60b2c70cae\",\"bytes\":7386,\"sha256\":\"3dd82a72bfdfc73644fdce4d6b065d2fa0057ed78b0598122496866301fa5b92\"}''')\nAUDIT=json.loads(r'''{\"git_blob\":\"60121f833ce446e28aa7de58f1029b5d8320241a\",\"bytes\":1458,\"sha256\":\"fcf26a26cada962046bce357c4166c562be133e760de64714c3b64d6377c6bd2\"}''')\nMODULE=\"CompactVariableRoot\"\n\ndef main():\n    ap=argparse.ArgumentParser()\n    ap.add_argument(\"--budget-receipt\",required=True)\n    ap.add_argument(\"--peer-receipt\",required=True)\n    args=ap.parse_args()\n    start=time.monotonic()\n    budget=json.loads(Path(args.budget_receipt).read_text())\n    need(budget[\"next_remaining_seconds\"]>=40,\"Insufficient remaining original budget\")\n    need(budget[\"original_seconds\"]==19800,\"Wrong original budget\")\n    peer=json.loads(Path(args.peer_receipt).read_text())\n    need(peer[\"status\"]==\"CLOSED\" and peer[\"source\"]==SOURCE and peer[\"audit\"]==AUDIT,\"Source peer binding\")\n    need(not (ROOT/\"evidence/ENTRY_INTENT.json\").exists(),\"This source already consumed\")\n    need(pin(ROOT/\"sources\"/(MODULE+\".lean\"))==SOURCE,\"Source bytes changed\")\n    need(pin(ROOT/\"audits\"/(MODULE+\"FullTypeAudit01.lean\"))==AUDIT,\"Audit bytes changed\")\n    runtime_check=json.loads((CUSTODY/\"local-toolchain-comparison.json\").read_text())\n    need(runtime_check[\"status\"]==\"PASS\" and runtime_check[\"checked_regular_files\"]==4605 and not runtime_check[\"missing\"] and not runtime_check[\"mismatch\"],\"Original runtime file comparison incomplete\")\n    restore=json.loads((CUSTODY/\"local-accepted89-restore.json\").read_text())\n    need(restore[\"status\"]==\"EXACT_ORIGINAL_BYTES_RESTORED_NO_NATIVE_ENTRY\" and restore[\"provider_count\"]==89,\"Provider copy authority\")\n    for item in restore[\"providers\"]:\n        rel=item[\"module\"].replace(\".\",\"/\")+\".olean\"\n        src=CACHE/\"objects\"/rel\n        need(pin(src)==item[\"object\"],\"Accepted provider object changed\")\n        dest=ROOT/\"objects\"/rel\n        dest.parent.mkdir(parents=True,exist_ok=True)\n        if dest.exists(): need(pin(dest)==item[\"object\"],\"Existing provider object mismatch\")\n        else: os.link(src,dest)\n    lean=Path(runtime_check[\"path\"])/\"bin/lean\"\n    need(pin(lean)[\"sha256\"]==\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\"Original compiler identity\")\n    env=child_env({\"lean\":{\"path\":str(lean)}})\n    intent={\"schema\":\"p196.root197.local-variable-root-original01-intent.v1\",\"source\":SOURCE,\"audit\":AUDIT,\"module\":MODULE,\"budget\":budget,\"peer\":pin(Path(args.peer_receipt)),\"provider_count\":89,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"runtime_comparison\":pin(CUSTODY/\"local-toolchain-comparison.json\"),\"archive_copy_authority\":pin(CUSTODY/\"local-accepted89-restore.json\"),\"status\":\"STRICT_COMPILATION_ONLY_ORIGINAL_ENTRY\",\"official_replay\":\"PENDING_ORIGINAL_CHECKER_COPY\",\"full_imported_audit\":\"PENDING_AFTER_SAME_OBJECT_REPLAY\"}\n    save(ROOT/\"evidence/ENTRY_INTENT.json\",intent)\n    record=stage(ROOT/\"evidence\"/MODULE,\"strict-build\",\n      [str(lean),\"-j1\",\"-s131072\",\"-Dprofiler=true\",\"-Dprofiler.threshold=100\",\"-DElab.async=false\",\"-o\",str(ROOT/\"objects\"/(MODULE+\".olean\")),MODULE+\".lean\"],\n      env,start+budget[\"next_remaining_seconds\"])\n    out={\"schema\":\"p196.root197.local-variable-root-original01-result.v1\",\"source\":SOURCE,\"audit\":AUDIT,\"module\":MODULE,\"strict_stage\":record,\"provider_count\":89,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"elapsed_from_setup_seconds\":time.monotonic()-start,\"budget_prior\":budget,\"official_replay\":\"PENDING\",\"full_imported_audit\":\"PENDING\",\"P196\":\"OPEN\"}\n    target=ROOT/\"objects\"/(MODULE+\".olean\")\n    if record[\"status\"]==\"PASS\":\n        need(target.is_file(),\"Missing new object\")\n        out[\"object\"]=pin(target)\n        out[\"status\"]=\"STRICT_ONLY_PASS_PENDING_SAME_OBJECT_REPLAY_AND_FULL_AUDIT\"\n    else:out[\"status\"]=\"ORIGINAL_STRICT_REJECTION_NOT_ACCEPTED\"\n    save(ROOT/\"evidence/RESULT.json\",out)\n    print(json.dumps({\"status\":out[\"status\"],\"elapsed_from_setup_seconds\":out[\"elapsed_from_setup_seconds\"],\"object\":out.get(\"object\")}),flush=True)\n\nif __name__==\"__main__\":\n    main()\n",
+      "groups": [
+        {
+          "name": "limit record30CPU40wall",
+          "before": "\"cpu_seconds\": 60, \"wall_seconds\": 75",
+          "after": "\"cpu_seconds\": 30, \"wall_seconds\": 40",
+          "count": 1,
+          "offsets_before_utf16": [
+            1287
+          ],
+          "before_pin": {
+            "git_blob": "038bc73fa58c50d5d896c360c5bedc41e0cfdb68",
+            "bytes": 37,
+            "sha256": "1971598ac217b45846a87ef1932c44ef9efe6164a41a566b30d369c533e187a7"
+          },
+          "after_pin": {
+            "git_blob": "b83b2ad1cb6be56595b1fbc8cbfe8bbede201c0e",
+            "bytes": 37,
+            "sha256": "f0281c439d9f73c34583d806b23305fc89254cfd0200f3d880b13e5d8a21584c"
+          },
+          "offsets_after_utf16": [
+            1287
+          ]
+        },
+        {
+          "name": "OS CPU hard and soft limit",
+          "before": "resource.setrlimit(resource.RLIMIT_CPU, (60, 60))",
+          "after": "resource.setrlimit(resource.RLIMIT_CPU, (30, 30))",
+          "count": 1,
+          "offsets_before_utf16": [
+            1553
+          ],
+          "before_pin": {
+            "git_blob": "c67dd182358b21364f7cc6af850d6eedc5e35a69",
+            "bytes": 49,
+            "sha256": "ac11ebb551064d16115760a6fc9782ec555f39a9f53291c916dc97dd27cc9fd8"
+          },
+          "after_pin": {
+            "git_blob": "c2edb314415869471983568dbb647746993c79e6",
+            "bytes": 49,
+            "sha256": "6fc330574205aa6428340df04c7ed7376b5009036086b307c6e55eba017ab1ed"
+          },
+          "offsets_after_utf16": [
+            1553
+          ]
+        },
+        {
+          "name": "before-stage wall admission",
+          "before": "need(deadline - time.monotonic() >= 75, \"BUDGET_STOP_BEFORE_NEW_STAGE\")",
+          "after": "need(deadline - time.monotonic() >= 40, \"BUDGET_STOP_BEFORE_NEW_STAGE\")",
+          "count": 1,
+          "offsets_before_utf16": [
+            1654
+          ],
+          "before_pin": {
+            "git_blob": "6a5efa40beffffc24b874884df8da01e4ba66c13",
+            "bytes": 71,
+            "sha256": "fd1c6c9771a9f6925eb6d6c14668c19815016e54e3b61b3db5a75e838417a481"
+          },
+          "after_pin": {
+            "git_blob": "a38227bc6b843a5daf976d8cf210e844f6a4c346",
+            "bytes": 71,
+            "sha256": "5c2d1af41cd614a209e641bc9866f2421b2307a756a6fa3252f2db9ed149c55e"
+          },
+          "offsets_after_utf16": [
+            1654
+          ]
+        },
+        {
+          "name": "wall kill threshold",
+          "before": "if elapsed >= 75:",
+          "after": "if elapsed >= 40:",
+          "count": 1,
+          "offsets_before_utf16": [
+            2685
+          ],
+          "before_pin": {
+            "git_blob": "e948d775cbe99a5043e6b166dcfe6ed3478ee41a",
+            "bytes": 17,
+            "sha256": "76c3abfa6ad0c47a882c5ff34d7b4a128b392f09a46c5bb2dad5a2561d3dc797"
+          },
+          "after_pin": {
+            "git_blob": "6a4c4f336a3e31c48c46adcf5840ef6dc70d1e6d",
+            "bytes": 17,
+            "sha256": "5f375f584f5dcba574163039fbb5ef8e43ce122c488ab40b3ffcd0b45325c539"
+          },
+          "offsets_after_utf16": [
+            2685
+          ]
+        },
+        {
+          "name": "remaining wall wait",
+          "before": "proc.wait(timeout=min(10, 75 - elapsed))",
+          "after": "proc.wait(timeout=min(10, 40 - elapsed))",
+          "count": 1,
+          "offsets_before_utf16": [
+            2905
+          ],
+          "before_pin": {
+            "git_blob": "324fb9acb8b67f170067775059875f5da13f135a",
+            "bytes": 40,
+            "sha256": "f63f4e009c164ce481f04b982d1cd926bb2f3f7f100717cf8bbb1dc190a7dc7f"
+          },
+          "after_pin": {
+            "git_blob": "f278025886c30822ad327f1634f202c185549ac5",
+            "bytes": 40,
+            "sha256": "97c002e2f81e572c27ecad884464fbab8ee9ade7de580ac8bca53d0893990771"
+          },
+          "offsets_after_utf16": [
+            2905
+          ]
+        },
+        {
+          "name": "standalone legacy minimum guard",
+          "before": "need(budget[\"next_remaining_seconds\"]>=75,\"Insufficient remaining original budget\")",
+          "after": "need(budget[\"next_remaining_seconds\"]>=40,\"Insufficient remaining original budget\")",
+          "count": 1,
+          "offsets_before_utf16": [
+            5026
+          ],
+          "before_pin": {
+            "git_blob": "f17ed34164c8db7fe48c04cfb5eea445ca3d388a",
+            "bytes": 83,
+            "sha256": "bdf5065d335256a9143f77a7425eb3148ccd83795a8629525bab52372c19626f"
+          },
+          "after_pin": {
+            "git_blob": "9b3213c2975e7d07e68d2fb48a10e5c3bce8fb7d",
+            "bytes": 83,
+            "sha256": "98489fe03ffda20dfd318a7cff435c4fa4eb961b7c48771c3124eb2c11c2b89e"
+          },
+          "offsets_after_utf16": [
+            5026
+          ]
+        }
+      ],
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    },
+    {
+      "role": "prepare",
+      "filename": "prepare.py",
+      "original": {
+        "git_blob": "0ab53ff9025d75a7e76a0f11786e6a2338b1925c",
+        "bytes": 7952,
+        "sha256": "cfec4131977faa47a1efd442aa021347a665ddbc8e519b7b68697e07fc32dc3d"
+      },
+      "selected": {
+        "git_blob": "c7ac6f5c80a7f724c18848eda1a2f721e8f1949f",
+        "bytes": 7952,
+        "sha256": "0a525d84ed24fd8d043c06a09379aa3c16f6c396f7285c7db469947fd7c0a029"
+      },
+      "complete_original": "from pathlib import Path, PurePosixPath\nimport argparse, hashlib, json, os, re, shutil, subprocess, zipfile\ndef pb(b):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest(),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef pin(p):\n assert p.is_file() and not p.is_symlink(),str(p)\n return pb(p.read_bytes())\ndef save(p,o):\n p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(o,indent=2,sort_keys=True)+\"\\n\")\ndef safe(n):\n p=PurePosixPath(n);assert n and not p.is_absolute() and \"..\" not in p.parts and \".\" not in p.parts\n return p\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"mode\",choices=[\"bind\",\"copy\"]);ap.add_argument(\"--root\",required=True);a=ap.parse_args()\n root=Path(a.root).resolve();ctl=root/\"controls\";c=json.loads((ctl/\"CONTROL.json\").read_bytes());work=Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\n for n,v in c[\"files\"].items():assert Path(n).name==n and pin(ctl/n)==v,n\n if a.mode==\"bind\":\n  ev=json.loads(Path(os.environ[\"GITHUB_EVENT_PATH\"]).read_bytes());an=c[\"packet_path\"]+\"/ACTIVATION.json\";raw=(work/an).read_bytes();act=json.loads(raw)\n  assert os.environ[\"GITHUB_REPOSITORY\"]==c[\"repository\"] and os.environ[\"GITHUB_REF\"]==\"refs/heads/\"+c[\"branch\"]\n  assert os.environ[\"GITHUB_EVENT_NAME\"]==\"push\" and os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n  assert ev[\"created\"] is False and ev[\"deleted\"] is False and ev[\"forced\"] is False\n  def git(*args):return subprocess.check_output([\"git\",\"-C\",str(work),*args],timeout=60)\n  head=os.environ[\"GITHUB_SHA\"];parent=git(\"rev-parse\",\"HEAD^\").decode().strip()\n  assert git(\"rev-parse\",\"HEAD\").decode().strip()==head and parent==act[\"preparation_commit\"]==ev[\"before\"]\n  assert act[\"control\"]==pin(ctl/\"CONTROL.json\") and act[\"workflow\"]==pin(work/c[\"workflow_path\"])\n  assert act[\"case_ids\"]==[x[\"id\"] for x in c[\"cases\"]] and act[\"branch\"]==c[\"branch\"]\n  assert ev[\"head_commit\"][\"message\"]==c[\"activation_message\"] and git(\"show\",\"-s\",\"--format=%B\",\"HEAD\").decode().strip()==c[\"activation_message\"]\n  assert git(\"diff-tree\",\"--no-commit-id\",\"--name-only\",\"-r\",\"HEAD\").decode().splitlines()==[an]\n  out=root/\"evidence/preentry\";assert not (out/\"ACTIVATION_BOUND.json\").exists();out.mkdir(parents=True,exist_ok=True)\n  for ref,name in [(head,\"activation.commit\"),(parent,\"preparation.commit\")]:\n   b=git(\"cat-file\",\"commit\",ref);assert hashlib.sha1(b\"commit \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()==ref;(out/name).write_bytes(b)\n   if ref==parent:\n    headers,message=b.split(b\"\\n\\n\",1)\n    parents=[line.split(b\" \",1)[1].decode() for line in headers.splitlines() if line.startswith(b\"parent \")]\n    assert parents==[c[\"preparation_parent\"]] and message.decode().strip()==c[\"preparation_message\"]\n  (out/\"ACTIVATION.json\").write_bytes(raw)\n  save(out/\"ACTIVATION_BOUND.json\",{\"status\":\"EXACT_ACTIVATION_BOUND_NO_NATIVE_ENTRY\",\"head\":head,\"parent\":parent,\"run_id\":int(os.environ[\"GITHUB_RUN_ID\"]),\"run_attempt\":1,\"control\":pin(ctl/\"CONTROL.json\"),\"workflow\":act[\"workflow\"],\"activation\":pb(raw),\"case_ids\":act[\"case_ids\"]})\n  print(json.dumps({\"status\":\"BOUND\",\"head\":head}),flush=True);return\n assert (root/\"evidence/preentry/ACTIVATION_BOUND.json\").is_file()\n rt=Path(os.environ[\"RUNNER_TEMP\"])/\"p196-2fda-native162\";runtime=json.loads((rt/\"evidence/runtime.json\").read_bytes())\n assert runtime[\"status\"]==\"PASSED\" and runtime[\"toolchain\"]==\"leanprover/lean4:v4.19.0\"\n for field,expected in [(\"compiler\",c[\"runtime\"][\"lean_sha256\"]),(\"checker\",c[\"runtime\"][\"checker_sha256\"])]:\n  assert runtime[field][\"sha256\"]==expected and pin(Path(runtime[field][\"path\"]))[\"sha256\"]==expected\n save(root/\"evidence/RUNTIME_COPY_AUTHORITY.json\",runtime)\n cat={\"base89\":[],\"bridge39\":[],\"local_accepted_archive\":[]};zs=[]\n for kind,folder in [(\"base89\",\"root197-base89-download\"),(\"bridge39\",\"root197-bridge39-download\")]:\n  d=Path(os.environ[\"RUNNER_TEMP\"])/folder;assert d.is_dir()\n  for p in d.rglob(\"*\"):\n   assert not p.is_symlink()\n   if p.is_file():cat[kind].append((\"file\",p,p.relative_to(d).as_posix(),p.stat().st_size))\n for row in c[\"archives\"]:\n  p=work/safe(row[\"path\"]);assert pin(p)==row[\"pin\"];z=zipfile.ZipFile(p);zs.append(z);seen=set()\n  for i in z.infolist():\n   safe(i.filename);assert i.filename not in seen;seen.add(i.filename)\n   assert not i.is_dir() and ((i.external_attr>>16)&0o170000)!=0o120000\n   cat[\"local_accepted_archive\"].append((\"zip\",z,i.filename,i.file_size))\n def find(kind,rel,want):\n  for typ,obj,name,size in cat[kind]:\n   if size!=want[\"bytes\"] or not (name==rel or name.endswith(\"/\"+rel)):continue\n   b=obj.read_bytes() if typ==\"file\" else obj.read(name)\n   if pb(b)==want:return b,{\"kind\":kind,\"member\":name,\"pin\":want}\n  raise RuntimeError(\"Exact accepted input missing: \"+kind+\"/\"+rel)\n authority=json.loads((ctl/\"BASE89_AUTHORITY.json\").read_bytes())\n assert authority[\"status\"]==\"EXACT_ORIGINAL_BYTES_RESTORED_NO_NATIVE_ENTRY\" and len(authority[\"providers\"])==authority[\"provider_count\"]==89\n b,_=find(\"base89\",\"RESULT.json\",c[\"base_original_result\"])\n out=root/\"evidence/provider_originals\";out.mkdir(parents=True,exist_ok=True);(out/\"BASE_ORIGINAL_RESULT.json\").write_bytes(b)\n restored=[];seen=set()\n for row in c[\"providers\"]:\n  m=row[\"module\"];assert re.fullmatch(r\"[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*\",m) and m not in seen;seen.add(m)\n  r={\"module\":m,\"source\":row[\"source\"],\"object\":row[\"object\"],\"origin\":row[\"origin\"],\"copies\":[]}\n  for sub,ext,key in [(\"sources\",\".lean\",\"source\"),(\"objects\",\".olean\",\"object\")]:\n   rel=m.replace(\".\",\"/\")+ext;b,where=find(row[\"origin\"],rel,row[key]);dest=root/\"providers\"/sub/rel\n   dest.parent.mkdir(parents=True,exist_ok=True);assert not dest.exists();dest.write_bytes(b);dest.chmod(0o444);assert pin(dest)==row[key];r[\"copies\"].append(where)\n  if row[\"origin\"]==\"base89\":\n   original=next(x for x in authority[\"providers\"] if x[\"module\"]==m);assert original[\"source\"]==row[\"source\"] and original[\"object\"]==row[\"object\"]\n  else:\n   rp=ctl/row[\"receipt_file\"];receipt=json.loads(rp.read_bytes())\n   if m==\"CompactArbitraryCycle\":\n    assert receipt[\"status\"]==\"PASS_FROZEN_COMPACT_MATHEMATICS_BATCH\"\n    accepted=next(x for x in receipt[\"modules\"] if x[\"module\"]==m)\n    assert accepted[\"status\"]==\"STRICT_REPLAY_FULL_TYPES_AXIOMS_PASS\" and accepted[\"source\"]==row[\"source\"] and accepted[\"object\"]==row[\"object\"]\n    assert accepted[\"stage_intent_exists\"] and accepted[\"stage_receipts_reconciled\"] and len(accepted[\"stages\"])==3\n    assert all(x[\"status\"]==\"PASS\" and x[\"exit_code\"]==0 for x in accepted[\"stages\"])\n    assert all(set(v)<={\"Classical.choice\",\"Quot.sound\",\"propext\"} for v in accepted[\"endpoint_axioms\"].values())\n   else:\n    assert receipt[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\" and receipt[\"module\"]==m and receipt[\"object\"]==row[\"object\"] and receipt[\"source\"]==row[\"source\"]\n   r[\"acceptance_receipt\"]=pin(rp)\n  restored.append(r)\n assert len(restored)==218\n for x in c[\"cases\"]:\n  case=root/\"cases\"/x[\"id\"];assert re.fullmatch(r\"[a-z0-9-]+\",x[\"id\"]) and not case.exists()\n  for sub in (\"sources\",\"audits\",\"objects\",\"evidence\"):(case/sub).mkdir(parents=True,exist_ok=True)\n  for sub,field,key in [(\"sources\",\"source_file\",\"source\"),(\"audits\",\"audit_file\",\"audit\")]:\n   src=ctl/x[field];assert pin(src)==x[key];s=src.read_text();assert not re.search(r\"\\b(sorry|admit|native_decide|axiom|unsafe)\\b\",s) and \"skipKernel\" not in s and \"debug.\" not in s\n   dest=case/sub/src.name;shutil.copyfile(src,dest);dest.chmod(0o444)\n  save(case/\"CASE.json\",x)\n for z in zs:z.close()\n save(root/\"evidence/PROVIDERS_RESTORED.json\",{\"status\":\"EXACT_ACCEPTED_OBJECT_COPY_ONLY\",\"providers\":restored,\"provider_count\":218,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"base_original_result\":c[\"base_original_result\"],\"archives\":c[\"archives\"],\"artifacts\":c[\"artifacts\"]})\n print(json.dumps({\"status\":\"EXACT_ACCEPTED_OBJECT_COPY_ONLY\",\"providers\":218,\"cases\":len(c[\"cases\"])}),flush=True)\nif __name__==\"__main__\":main()\n",
+      "complete_selected": "from pathlib import Path, PurePosixPath\nimport argparse, hashlib, json, os, re, shutil, subprocess, zipfile\ndef pb(b):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest(),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef pin(p):\n assert p.is_file() and not p.is_symlink(),str(p)\n return pb(p.read_bytes())\ndef save(p,o):\n p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(o,indent=2,sort_keys=True)+\"\\n\")\ndef safe(n):\n p=PurePosixPath(n);assert n and not p.is_absolute() and \"..\" not in p.parts and \".\" not in p.parts\n return p\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"mode\",choices=[\"bind\",\"copy\"]);ap.add_argument(\"--root\",required=True);a=ap.parse_args()\n root=Path(a.root).resolve();ctl=root/\"controls\";c=json.loads((ctl/\"CONTROL.json\").read_bytes());work=Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\n for n,v in c[\"files\"].items():assert Path(n).name==n and pin(ctl/n)==v,n\n if a.mode==\"bind\":\n  ev=json.loads(Path(os.environ[\"GITHUB_EVENT_PATH\"]).read_bytes());an=c[\"packet_path\"]+\"/ACTIVATION.json\";raw=(work/an).read_bytes();act=json.loads(raw)\n  assert os.environ[\"GITHUB_REPOSITORY\"]==c[\"repository\"] and os.environ[\"GITHUB_REF\"]==\"refs/heads/\"+c[\"branch\"]\n  assert os.environ[\"GITHUB_EVENT_NAME\"]==\"push\" and os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n  assert ev[\"created\"] is False and ev[\"deleted\"] is False and ev[\"forced\"] is False\n  def git(*args):return subprocess.check_output([\"git\",\"-C\",str(work),*args],timeout=60)\n  head=os.environ[\"GITHUB_SHA\"];parent=git(\"rev-parse\",\"HEAD^\").decode().strip()\n  assert git(\"rev-parse\",\"HEAD\").decode().strip()==head and parent==act[\"preparation_commit\"]==ev[\"before\"]\n  assert act[\"control\"]==pin(ctl/\"CONTROL.json\") and act[\"workflow\"]==pin(work/c[\"workflow_path\"])\n  assert act[\"case_ids\"]==[x[\"id\"] for x in c[\"cases\"]] and act[\"branch\"]==c[\"branch\"]\n  assert ev[\"head_commit\"][\"message\"]==c[\"activation_message\"] and git(\"show\",\"-s\",\"--format=%B\",\"HEAD\").decode().strip()==c[\"activation_message\"]\n  assert git(\"diff-tree\",\"--no-commit-id\",\"--name-only\",\"-r\",\"HEAD\").decode().splitlines()==[an]\n  out=root/\"evidence/preentry\";assert not (out/\"ACTIVATION_BOUND.json\").exists();out.mkdir(parents=True,exist_ok=True)\n  for ref,name in [(head,\"activation.commit\"),(parent,\"preparation.commit\")]:\n   b=git(\"cat-file\",\"commit\",ref);assert hashlib.sha1(b\"commit \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()==ref;(out/name).write_bytes(b)\n   if ref==parent:\n    headers,message=b.split(b\"\\n\\n\",1)\n    parents=[line.split(b\" \",1)[1].decode() for line in headers.splitlines() if line.startswith(b\"parent \")]\n    assert parents==[c[\"preparation_parent\"]] and message.decode().strip()==c[\"preparation_message\"]\n  (out/\"ACTIVATION.json\").write_bytes(raw)\n  save(out/\"ACTIVATION_BOUND.json\",{\"status\":\"EXACT_ACTIVATION_BOUND_NO_NATIVE_ENTRY\",\"head\":head,\"parent\":parent,\"run_id\":int(os.environ[\"GITHUB_RUN_ID\"]),\"run_attempt\":1,\"control\":pin(ctl/\"CONTROL.json\"),\"workflow\":act[\"workflow\"],\"activation\":pb(raw),\"case_ids\":act[\"case_ids\"]})\n  print(json.dumps({\"status\":\"BOUND\",\"head\":head}),flush=True);return\n assert (root/\"evidence/preentry/ACTIVATION_BOUND.json\").is_file()\n rt=Path(os.environ[\"RUNNER_TEMP\"])/\"p196-2fda-native162\";runtime=json.loads((rt/\"evidence/runtime.json\").read_bytes())\n assert runtime[\"status\"]==\"PASSED\" and runtime[\"toolchain\"]==\"leanprover/lean4:v4.19.0\"\n for field,expected in [(\"compiler\",c[\"runtime\"][\"lean_sha256\"]),(\"checker\",c[\"runtime\"][\"checker_sha256\"])]:\n  assert runtime[field][\"sha256\"]==expected and pin(Path(runtime[field][\"path\"]))[\"sha256\"]==expected\n save(root/\"evidence/RUNTIME_COPY_AUTHORITY.json\",runtime)\n cat={\"base89\":[],\"bridge39\":[],\"local_accepted_archive\":[]};zs=[]\n for kind,folder in [(\"base89\",\"root197-base89-download\"),(\"bridge39\",\"root197-bridge39-download\")]:\n  d=Path(os.environ[\"RUNNER_TEMP\"])/folder;assert d.is_dir()\n  for p in d.rglob(\"*\"):\n   assert not p.is_symlink()\n   if p.is_file():cat[kind].append((\"file\",p,p.relative_to(d).as_posix(),p.stat().st_size))\n for row in c[\"archives\"]:\n  p=work/safe(row[\"path\"]);assert pin(p)==row[\"pin\"];z=zipfile.ZipFile(p);zs.append(z);seen=set()\n  for i in z.infolist():\n   safe(i.filename);assert i.filename not in seen;seen.add(i.filename)\n   assert not i.is_dir() and ((i.external_attr>>16)&0o170000)!=0o120000\n   cat[\"local_accepted_archive\"].append((\"zip\",z,i.filename,i.file_size))\n def find(kind,rel,want):\n  for typ,obj,name,size in cat[kind]:\n   if size!=want[\"bytes\"] or not (name==rel or name.endswith(\"/\"+rel)):continue\n   b=obj.read_bytes() if typ==\"file\" else obj.read(name)\n   if pb(b)==want:return b,{\"kind\":kind,\"member\":name,\"pin\":want}\n  raise RuntimeError(\"Exact accepted input missing: \"+kind+\"/\"+rel)\n authority=json.loads((ctl/\"BASE89_AUTHORITY.json\").read_bytes())\n assert authority[\"status\"]==\"EXACT_ORIGINAL_BYTES_RESTORED_NO_NATIVE_ENTRY\" and len(authority[\"providers\"])==authority[\"provider_count\"]==89\n b,_=find(\"base89\",\"RESULT.json\",c[\"base_original_result\"])\n out=root/\"evidence/provider_originals\";out.mkdir(parents=True,exist_ok=True);(out/\"BASE_ORIGINAL_RESULT.json\").write_bytes(b)\n restored=[];seen=set()\n for row in c[\"providers\"]:\n  m=row[\"module\"];assert re.fullmatch(r\"[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*\",m) and m not in seen;seen.add(m)\n  r={\"module\":m,\"source\":row[\"source\"],\"object\":row[\"object\"],\"origin\":row[\"origin\"],\"copies\":[]}\n  for sub,ext,key in [(\"sources\",\".lean\",\"source\"),(\"objects\",\".olean\",\"object\")]:\n   rel=m.replace(\".\",\"/\")+ext;b,where=find(row[\"origin\"],rel,row[key]);dest=root/\"providers\"/sub/rel\n   dest.parent.mkdir(parents=True,exist_ok=True);assert not dest.exists();dest.write_bytes(b);dest.chmod(0o444);assert pin(dest)==row[key];r[\"copies\"].append(where)\n  if row[\"origin\"]==\"base89\":\n   original=next(x for x in authority[\"providers\"] if x[\"module\"]==m);assert original[\"source\"]==row[\"source\"] and original[\"object\"]==row[\"object\"]\n  else:\n   rp=ctl/row[\"receipt_file\"];receipt=json.loads(rp.read_bytes())\n   if m==\"CompactArbitraryCycle\":\n    assert receipt[\"status\"]==\"PASS_FROZEN_COMPACT_MATHEMATICS_BATCH\"\n    accepted=next(x for x in receipt[\"modules\"] if x[\"module\"]==m)\n    assert accepted[\"status\"]==\"STRICT_REPLAY_FULL_TYPES_AXIOMS_PASS\" and accepted[\"source\"]==row[\"source\"] and accepted[\"object\"]==row[\"object\"]\n    assert accepted[\"stage_intent_exists\"] and accepted[\"stage_receipts_reconciled\"] and len(accepted[\"stages\"])==3\n    assert all(x[\"status\"]==\"PASS\" and x[\"exit_code\"]==0 for x in accepted[\"stages\"])\n    assert all(set(v)<={\"Classical.choice\",\"Quot.sound\",\"propext\"} for v in accepted[\"endpoint_axioms\"].values())\n   else:\n    assert receipt[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\" and receipt[\"module\"]==m and receipt[\"object\"]==row[\"object\"] and receipt[\"source\"]==row[\"source\"]\n   r[\"acceptance_receipt\"]=pin(rp)\n  restored.append(r)\n assert len(restored)==219\n for x in c[\"cases\"]:\n  case=root/\"cases\"/x[\"id\"];assert re.fullmatch(r\"[a-z0-9-]+\",x[\"id\"]) and not case.exists()\n  for sub in (\"sources\",\"audits\",\"objects\",\"evidence\"):(case/sub).mkdir(parents=True,exist_ok=True)\n  for sub,field,key in [(\"sources\",\"source_file\",\"source\"),(\"audits\",\"audit_file\",\"audit\")]:\n   src=ctl/x[field];assert pin(src)==x[key];s=src.read_text();assert not re.search(r\"\\b(sorry|admit|native_decide|axiom|unsafe)\\b\",s) and \"skipKernel\" not in s and \"debug.\" not in s\n   dest=case/sub/src.name;shutil.copyfile(src,dest);dest.chmod(0o444)\n  save(case/\"CASE.json\",x)\n for z in zs:z.close()\n save(root/\"evidence/PROVIDERS_RESTORED.json\",{\"status\":\"EXACT_ACCEPTED_OBJECT_COPY_ONLY\",\"providers\":restored,\"provider_count\":219,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"base_original_result\":c[\"base_original_result\"],\"archives\":c[\"archives\"],\"artifacts\":c[\"artifacts\"]})\n print(json.dumps({\"status\":\"EXACT_ACCEPTED_OBJECT_COPY_ONLY\",\"providers\":219,\"cases\":len(c[\"cases\"])}),flush=True)\nif __name__==\"__main__\":main()\n",
+      "groups": [
+        {
+          "name": "restored provider count",
+          "before": "len(restored)==218",
+          "after": "len(restored)==219",
+          "count": 1,
+          "offsets_before_utf16": [
+            6888
+          ],
+          "before_pin": {
+            "git_blob": "1ea476f5b5bd9b59bf593be900f40d1ad0763557",
+            "bytes": 18,
+            "sha256": "a5b937d268a37b320743ecf061725134130134e8fa06249405d718812104a48e"
+          },
+          "after_pin": {
+            "git_blob": "8345f55938b4d76fd8f392bdb9cdd7c92e0c3bc3",
+            "bytes": 18,
+            "sha256": "67a702f66284ba8a2c1f28a6a1c92eb66028c09d7070686eb3c35d7cf06947b8"
+          },
+          "offsets_after_utf16": [
+            6888
+          ]
+        },
+        {
+          "name": "restored authority provider count",
+          "before": "\"provider_count\":218",
+          "after": "\"provider_count\":219",
+          "count": 1,
+          "offsets_before_utf16": [
+            7628
+          ],
+          "before_pin": {
+            "git_blob": "ae10e23033a794a3403d0fd4d82e38b28de15d53",
+            "bytes": 20,
+            "sha256": "6bcfe1fed02954f78857cab4b8566cb10c0f56b6ae1a1ebd255f481cb8eb19f5"
+          },
+          "after_pin": {
+            "git_blob": "394afa18414ea06e8a30585f4fd2e09039c8c84f",
+            "bytes": 20,
+            "sha256": "a4b23f30bc35f242c53404bb27c9ddbe42adc80f21afa0e76f3d7f5c3a2109c2"
+          },
+          "offsets_after_utf16": [
+            7628
+          ]
+        },
+        {
+          "name": "restored summary provider count",
+          "before": "\"providers\":218",
+          "after": "\"providers\":219",
+          "count": 1,
+          "offsets_before_utf16": [
+            7867
+          ],
+          "before_pin": {
+            "git_blob": "0b5766ad159de920c4fc84dcbb8b575c26015369",
+            "bytes": 15,
+            "sha256": "34110831e7ccc732c9867f8fd77f1ce810c3733656f762f86b2a17697704084a"
+          },
+          "after_pin": {
+            "git_blob": "34f1d0191fff8febcbb1f7e33b2d663ddb2b95f8",
+            "bytes": 15,
+            "sha256": "85701aa8256881efe3edff3eeb3f2cb4f41a8b3b90c653074d9f1be02b66552f"
+          },
+          "offsets_after_utf16": [
+            7867
+          ]
+        }
+      ],
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    },
+    {
+      "role": "gate",
+      "filename": "native_gate.py",
+      "original": {
+        "git_blob": "2db448c056915494d68ada5211cc8aebc5480319",
+        "bytes": 15070,
+        "sha256": "4185a0ff421b59fd2b76a93da76f29b95295d04d57d46e3bad4de500428e7e73"
+      },
+      "selected": {
+        "git_blob": "181cbca398199a39344fd520e22a2de86cb84c7a",
+        "bytes": 15070,
+        "sha256": "75271febb00c450a7dcab07e3f692df147397fb8d81a90e39bdd47172296bf2d"
+      },
+      "complete_original": "from pathlib import Path\nimport argparse, fcntl, importlib.util, json, math, os, re, time\ndef direct_imports(text):\n # Only canonical initial import lines are admitted; comments may precede them.\n pos=0;out=[]\n while True:\n  while pos<len(text):\n   if text[pos].isspace():pos+=1;continue\n   if text.startswith(\"--\",pos):\n    end=text.find(\"\\n\",pos);pos=len(text) if end<0 else end+1;continue\n   if text.startswith(\"/-\",pos):\n    pos+=2;depth=1\n    while pos<len(text) and depth:\n     if text.startswith(\"/-\",pos):depth+=1;pos+=2\n     elif text.startswith(\"-/\",pos):depth-=1;pos+=2\n     else:pos+=1\n    if depth:raise ValueError(\"Unclosed header comment\")\n    continue\n   break\n  if not re.match(r\"import\\b\",text[pos:]):break\n  end=text.find(\"\\n\",pos)\n  if end<0:end=len(text)\n  line=text[pos:end]\n  match=re.fullmatch(r\"import[ \\t]+([A-Za-z_][A-Za-z0-9_'.]*(?:[ \\t]+[A-Za-z_][A-Za-z0-9_'.]*)*)[ \\t]*(?:--[^\\n]*)?\",line)\n  if not match:raise ValueError(\"Unsupported import header\")\n  out.extend(match.group(1).split());pos=end\n if not out:raise ValueError(\"Missing canonical import header\")\n return list(dict.fromkeys(out))\n\ndef validate_dependency_graph(root,c,providers,g):\n rows=[];queued={};seen_ids=set();baseline={p[\"module\"] for p in providers}\n g.need(isinstance(c[\"cases\"],list) and bool(c[\"cases\"]),\"Missing queued cases\")\n g.need(len(baseline)==218 and len(providers)==218,\"Baseline provider identity\")\n for index,x in enumerate(c[\"cases\"]):\n  module=x[\"module\"];case_id=x[\"id\"]\n  g.need(module not in queued and module not in baseline and case_id not in seen_ids,\"Duplicate or accepted queued module\")\n  g.need(re.fullmatch(r\"[A-Za-z_][A-Za-z0-9_]*\",module) is not None,\"Unsupported queued module path\")\n  g.need(re.fullmatch(r\"[a-z0-9][a-z0-9-]*\",case_id) is not None,\"Unsupported case path\")\n  g.need(x[\"source_file\"]==module+\".lean\",\"Queued module/source filename\")\n  queued[module]={\"index\":index,\"case\":x};seen_ids.add(case_id)\n for index,x in enumerate(c[\"cases\"]):\n  case=root/\"cases\"/x[\"id\"];src=case/\"sources\"/x[\"source_file\"];aud=case/\"audits\"/x[\"audit_file\"]\n  g.need(g.pin(src)==x[\"source\"] and g.pin(aud)==x[\"audit\"],\"Queued source/audit binding\")\n  g.need(json.loads((case/\"CASE.json\").read_bytes())==x,\"Queued CASE/control binding\")\n  imports=direct_imports(src.read_text(encoding=\"utf-8\"))\n  expected=[{\"module\":m,\"source\":queued[m][\"case\"][\"source\"]} for m in imports if m in queued]\n  g.need(isinstance(x.get(\"requires_cases\"),list) and x[\"requires_cases\"]==expected,\"Direct queued-import dependency binding\")\n  g.need(all(queued[d[\"module\"]][\"index\"]<index for d in expected),\"Non-topological queued import\")\n  rows.append({\"id\":x[\"id\"],\"module\":x[\"module\"],\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"case\":g.pin(case/\"CASE.json\"),\"direct_imports\":imports,\"requires_cases\":expected})\n graph={\"schema\":\"root197-native66-dependency-graph-v1\",\"status\":\"EXACT_DIRECT_IMPORTS_TOPOLOGICAL_NO_CASE_ENTRY\",\"control\":g.pin(root/\"controls/CONTROL.json\"),\"baseline_provider_count\":len(providers),\"cases\":rows}\n path=root/\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\";g.need(not path.exists(),\"Existing dependency graph: no automatic reentry\");g.save(path,graph)\n return queued,g.pin(path)\n\ndef resolve_dependencies(root,x,queued,completed,providers,bound,control_pin,g):\n bindings=[];missing=[]\n for req in x[\"requires_cases\"]:\n  parent=queued[req[\"module\"]][\"case\"];prior=completed.get(req[\"module\"]);result_pin=None\n  if prior is not None:\n   path=root/\"cases\"/parent[\"id\"]/\"evidence/RESULT.json\"\n   result_pin=g.pin(path);saved=json.loads(path.read_bytes())\n   g.need(result_pin==prior[\"result_pin\"] and saved=={k:v for k,v in prior.items() if k!=\"result_pin\"},\"Prior original case result changed\")\n   g.need(saved[\"id\"]==parent[\"id\"] and saved[\"module\"]==req[\"module\"] and saved[\"source\"]==req[\"source\"],\"Prior result/source identity\")\n   g.need(saved[\"head\"]==bound[\"head\"] and saved[\"run_id\"]==bound[\"run_id\"] and saved[\"run_attempt\"]==1 and saved[\"control\"]==control_pin,\"Prior result original-run identity\")\n  if prior is None or prior[\"status\"]!=\"PASS_STRICT_REPLAY_FULL_AUDIT\":\n   missing.append({\"module\":req[\"module\"],\"source\":req[\"source\"],\"case_id\":parent[\"id\"],\"parent_status\":None if prior is None else prior[\"status\"],\"prior_result_pin\":result_pin})\n   continue\n  stages=prior[\"stages\"]\n  g.need([r[\"stage\"] for r in stages]==[\"strict-build\",\"official-same-object-replay\",\"imported-full-type-axiom-audit\"] and all(r[\"status\"]==\"PASS\" and r[\"exit_code\"]==0 for r in stages),\"Parent lacks three original PASS stages\")\n  matches=[p for p in providers if p[\"module\"]==req[\"module\"]]\n  g.need(len(matches)==1,\"Missing unique dynamic provider\");p=matches[0]\n  g.need(p.get(\"accepted_in_this_original_run\") is True and p[\"case_id\"]==parent[\"id\"] and p[\"source\"]==req[\"source\"] and p[\"object\"]==prior[\"object\"] and p[\"prior_result_pin\"]==result_pin,\"Dynamic provider/result binding\")\n  source=root/\"cases\"/parent[\"id\"]/\"sources\"/parent[\"source_file\"]\n  obj=Path(p[\"path\"])\n  g.need(g.pin(source)==req[\"source\"] and g.pin(obj)==prior[\"object\"] and obj.stat().st_mode & 0o222==0,\"Prior source/object custody\")\n  bindings.append({\"case_id\":parent[\"id\"],\"module\":req[\"module\"],\"source\":req[\"source\"],\"object\":prior[\"object\"],\"prior_result_pin\":result_pin})\n return bindings,missing\n\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"--root\",required=True);a=ap.parse_args();root=Path(a.root).resolve();ctl=root/\"controls\"\n c=json.loads((ctl/\"CONTROL.json\").read_bytes())\n spec=importlib.util.spec_from_file_location(\"root197_original_stage_helpers\",ctl/\"strict_original01.py\")\n g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g)\n for name,p in c[\"files\"].items():assert g.pin(ctl/name)==p\n assert g.pin(ctl/\"strict_original01.py\")=={\"git_blob\":\"8ca2f1d8d8929237f3f6660d3b39f2752cf76103\",\"bytes\":8501,\"sha256\":\"7e4d01091d1dae45671e405b7af7f119e9fd5e8a8116946641cef43dc0570367\"}\n assert g.LIMITS==c[\"limits\"]=={\"cpus\":1,\"as_bytes\":8589934592,\"cpu_seconds\":60,\"wall_seconds\":75}\n assert c[\"completion_reserve_seconds\"]==360 and c[\"case_entry_guard_seconds\"]==585 and c[\"stage_deadline_offset_seconds\"]==360\n assert c[\"case_entry_guard_seconds\"]==c[\"completion_reserve_seconds\"]+3*c[\"limits\"][\"wall_seconds\"]\n lock=(root/\"native.lock\").open(\"a\");fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)\n with (root/\"evidence/NATIVE_ENTRY_EXCLUSIVE\").open(\"x\") as f:f.write(\"Original66; no automatic reentry\\n\")\n bound=json.loads((root/\"evidence/preentry/ACTIVATION_BOUND.json\").read_bytes());assert bound[\"status\"]==\"EXACT_ACTIVATION_BOUND_NO_NATIVE_ENTRY\"\n restore=json.loads((root/\"evidence/PROVIDERS_RESTORED.json\").read_bytes());assert restore[\"status\"]==\"EXACT_ACCEPTED_OBJECT_COPY_ONLY\" and restore[\"provider_count\"]==218\n rt=json.loads((root/\"evidence/RUNTIME_COPY_AUTHORITY.json\").read_bytes());assert rt[\"status\"]==\"PASSED\"\n lean=Path(rt[\"compiler\"][\"path\"]);checker=Path(rt[\"checker\"][\"path\"])\n assert g.pin(lean)[\"sha256\"]==c[\"runtime\"][\"lean_sha256\"] and g.pin(checker)[\"sha256\"]==c[\"runtime\"][\"checker_sha256\"]\n prior=c[\"original_budget\"];start=json.loads((root/\"evidence/PREPARATION_START.json\").read_bytes())[\"monotonic\"]\n assert prior[\"original_seconds\"]==19800 and prior[\"next_debit_seconds\"]==19079 and prior[\"next_remaining_seconds\"]==721\n deadline=start+prior[\"next_remaining_seconds\"];stage_deadline=deadline-c[\"stage_deadline_offset_seconds\"]\n control_pin=g.pin(ctl/\"CONTROL.json\");completed={}\n providers=[{\"module\":x[\"module\"],\"source\":x[\"source\"],\"object\":x[\"object\"],\"path\":str(root/\"providers/objects\"/(x[\"module\"].replace(\".\",\"/\")+\".olean\"))} for x in restore[\"providers\"]]\n result={\"schema\":\"root197-remote-native66-result-v1\",\"status\":\"RUNNING\",\"head\":bound[\"head\"],\"run_id\":bound[\"run_id\"],\"run_attempt\":1,\"control\":g.pin(ctl/\"CONTROL.json\"),\"budget_prior\":prior,\"cases\":[],\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"P196\":\"OPEN\"}\n def budget():\n  elapsed=time.monotonic()-start;debit=math.ceil(prior[\"next_debit_seconds\"]+elapsed)\n  return {**prior,\"next_debit_seconds\":debit,\"next_remaining_seconds\":19800-debit,\"known_measured_subtotal_seconds\":prior[\"known_measured_subtotal_seconds\"]+elapsed,\"cumulative_actual_elapsed_seconds\":None,\"previous_run_id\":bound[\"run_id\"],\"previous_local_case\":None,\"previous_original_result\":None}\n try:\n  queued,graph_pin=validate_dependency_graph(root,c,providers,g);result[\"dependency_graph\"]=graph_pin\n  for x in c[\"cases\"]:\n   case=root/\"cases\"/x[\"id\"];module=x[\"module\"];g.ROOT=case;records=[]\n   src=case/\"sources\"/x[\"source_file\"];aud=case/\"audits\"/x[\"audit_file\"]\n   assert g.pin(src)==x[\"source\"] and g.pin(aud)==x[\"audit\"]\n   assert not (case/\"evidence/ENTRY_INTENT.json\").exists() and not (case/\"evidence/RESULT.json\").exists()\n   dependency_bindings,missing_requires_cases=resolve_dependencies(root,x,queued,completed,providers,bound,control_pin,g)\n   if missing_requires_cases:\n    assert not (case/\"evidence\"/module).exists() and not (case/\"objects\"/(module+\".olean\")).exists()\n    row={\"id\":x[\"id\"],\"module\":module,\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"case\":g.pin(case/\"CASE.json\"),\"head\":bound[\"head\"],\"run_id\":bound[\"run_id\"],\"run_attempt\":1,\"control\":control_pin,\"status\":\"UNENTERED_DEPENDENCY\",\"stages\":[],\"object\":None,\"entry_intent\":None,\"native_entry\":False,\"requires_cases\":x[\"requires_cases\"],\"dependency_bindings\":dependency_bindings,\"missing_requires_cases\":missing_requires_cases,\"provider_count\":len(providers),\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"budget_prior\":budget(),\"P196\":\"OPEN\"}\n    row[\"budget_after\"]=budget();g.save(case/\"evidence/RESULT.json\",row);row[\"result_pin\"]=g.pin(case/\"evidence/RESULT.json\")\n    completed[module]=row;result[\"cases\"].append(row);g.save(root/\"evidence/RESULT.json\",{**result,\"budget_after\":budget()})\n    print(json.dumps({\"module\":module,\"status\":row[\"status\"],\"missing_requires_cases\":missing_requires_cases}),flush=True)\n    continue\n   g.need(deadline-time.monotonic()>=c[\"case_entry_guard_seconds\"],\"BUDGET_STOP_BEFORE_NEW_CASE\")\n   for p in providers:\n    source=Path(p[\"path\"]);assert g.pin(source)==p[\"object\"]\n    dest=case/\"objects\"/(p[\"module\"].replace(\".\",\"/\")+\".olean\");dest.parent.mkdir(parents=True,exist_ok=True);assert not dest.exists();os.link(source,dest)\n   target=case/\"objects\"/(module+\".olean\");assert not target.exists()\n   intent={\"status\":\"ENTRY_INTENT_NO_AUTOMATIC_REENTRY\",\"module\":module,\"case\":g.pin(case/\"CASE.json\"),\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"providers\":providers,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"budget\":budget(),\"control\":g.pin(ctl/\"CONTROL.json\"),\"runtime\":g.pin(root/\"evidence/RUNTIME_COPY_AUTHORITY.json\")}\n   intent.update(head=bound[\"head\"],run_id=bound[\"run_id\"],run_attempt=1,requires_cases=x[\"requires_cases\"],dependency_bindings=dependency_bindings,dependency_graph=graph_pin)\n   g.save(case/\"evidence/ENTRY_INTENT.json\",intent)\n   row={\"id\":x[\"id\"],\"module\":module,\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"case\":g.pin(case/\"CASE.json\"),\"status\":\"NOT_ACCEPTED\",\"stages\":records,\"provider_count\":len(providers),\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"budget_prior\":budget(),\"P196\":\"OPEN\"}\n   row.update(head=bound[\"head\"],run_id=bound[\"run_id\"],run_attempt=1,control=control_pin,entry_intent=g.pin(case/\"evidence/ENTRY_INTENT.json\"),requires_cases=x[\"requires_cases\"],dependency_bindings=dependency_bindings,missing_requires_cases=[])\n   folder=case/\"evidence\"/module;env=g.child_env({\"lean\":{\"path\":str(lean)}})\n   try:\n    rec=g.stage(folder,\"strict-build\",[str(lean),\"-j1\",\"-s131072\",\"-Dprofiler=true\",\"-Dprofiler.threshold=100\",\"-DElab.async=false\",\"-o\",str(target),module+\".lean\"],env,stage_deadline);records.append(rec);g.need(rec[\"status\"]==\"PASS\",\"Strict compilation failed\")\n    obj=g.pin(target);row[\"object\"]=obj;g.need(\"sorryAx\" not in (folder/\"strict-build.log\").read_text(),\"Unjustified proof dependency\")\n    rec=g.stage(folder,\"official-same-object-replay\",[str(checker),\"-v\",module],env,stage_deadline);records.append(rec);g.need(rec[\"status\"]==\"PASS\",\"Official same-object replay failed\");g.need(g.pin(target)==obj,\"Object changed\")\n    rec=g.stage(folder,\"imported-full-type-axiom-audit\",[str(lean),\"-j1\",\"-s131072\",str(aud)],env,stage_deadline);records.append(rec);g.need(rec[\"status\"]==\"PASS\",\"Full imported audit failed\");g.need(g.pin(target)==obj,\"Object changed\")\n    output=(folder/\"imported-full-type-axiom-audit.log\").read_text();g.need(\"sorryAx\" not in output,\"Unjustified proof dependency\");found={}\n    for name,body in re.findall(r\"'([^']+)' depends on axioms:\\s*\\[([^\\]]*)\\]\",output,re.S):\n     names=sorted(z.strip() for z in body.split(\",\") if z.strip());g.need(set(names)<={\"Classical.choice\",\"Quot.sound\",\"propext\"},\"Unapproved axiom\");found[name]=names\n    for name in re.findall(r\"\\'([^\\']+)\\' does not depend on any axioms\",output):\n     g.need(name not in found or found[name]==[],\"Conflicting axiom reports\");found[name]=[]\n    for name in x[\"endpoints\"]:g.need(name in found,\"Missing endpoint axioms \"+name);g.need(name.split(\".\")[-1] in aud.read_text(),\"Missing full type audit\")\n    row.update(status=\"PASS_STRICT_REPLAY_FULL_AUDIT\",endpoint_axioms={n:found[n] for n in x[\"endpoints\"]});target.chmod(0o444)\n   except BaseException as err:\n    row.update(status=\"STOPPED_NO_ACCEPTANCE\",error_type=type(err).__name__,error=str(err))\n    for name in (\"strict-build\",\"official-same-object-replay\",\"imported-full-type-axiom-audit\"):\n     p=folder/(name+\".json\")\n     if p.exists() and not any(r[\"stage\"]==name for r in records):records.append(json.loads(p.read_bytes()))\n   finally:\n    row[\"budget_after\"]=budget();g.save(case/\"evidence/RESULT.json\",row);row[\"result_pin\"]=g.pin(case/\"evidence/RESULT.json\");result[\"cases\"].append(row)\n    completed[module]=row\n    g.save(root/\"evidence/RESULT.json\",{**result,\"budget_after\":budget()})\n   if row[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\":\n    providers.append({\"module\":module,\"source\":x[\"source\"],\"object\":row[\"object\"],\"path\":str(target),\"accepted_in_this_original_run\":True,\"case_id\":x[\"id\"],\"prior_result_pin\":row[\"result_pin\"]})\n   print(json.dumps({\"module\":module,\"status\":row[\"status\"],\"object\":row.get(\"object\"),\"error\":row.get(\"error\")}),flush=True)\n   if row[\"status\"]!=\"PASS_STRICT_REPLAY_FULL_AUDIT\":continue\n  result[\"status\"]=\"PASS_ALL_ORIGINAL_CASES\" if all(row[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\" for row in result[\"cases\"]) else \"COMPLETED_WITH_ORIGINAL_FAILURES\"\n except BaseException as err:\n  result.update(status=\"STOPPED_WITH_EXACT_CASE_RESULTS\",error_type=type(err).__name__,error=str(err))\n finally:\n  result.update(budget_after=budget(),elapsed_from_preparation_seconds=time.monotonic()-start)\n  g.save(root/\"evidence/RESULT.json\",result)\n print(json.dumps({\"status\":result[\"status\"],\"accepted\":[x[\"module\"] for x in result[\"cases\"] if x[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\"],\"budget_remaining\":result[\"budget_after\"][\"next_remaining_seconds\"]}),flush=True)\n if result[\"status\"]!=\"PASS_ALL_ORIGINAL_CASES\":raise SystemExit(1)\nif __name__==\"__main__\":main()\n",
+      "complete_selected": "from pathlib import Path\nimport argparse, fcntl, importlib.util, json, math, os, re, time\ndef direct_imports(text):\n # Only canonical initial import lines are admitted; comments may precede them.\n pos=0;out=[]\n while True:\n  while pos<len(text):\n   if text[pos].isspace():pos+=1;continue\n   if text.startswith(\"--\",pos):\n    end=text.find(\"\\n\",pos);pos=len(text) if end<0 else end+1;continue\n   if text.startswith(\"/-\",pos):\n    pos+=2;depth=1\n    while pos<len(text) and depth:\n     if text.startswith(\"/-\",pos):depth+=1;pos+=2\n     elif text.startswith(\"-/\",pos):depth-=1;pos+=2\n     else:pos+=1\n    if depth:raise ValueError(\"Unclosed header comment\")\n    continue\n   break\n  if not re.match(r\"import\\b\",text[pos:]):break\n  end=text.find(\"\\n\",pos)\n  if end<0:end=len(text)\n  line=text[pos:end]\n  match=re.fullmatch(r\"import[ \\t]+([A-Za-z_][A-Za-z0-9_'.]*(?:[ \\t]+[A-Za-z_][A-Za-z0-9_'.]*)*)[ \\t]*(?:--[^\\n]*)?\",line)\n  if not match:raise ValueError(\"Unsupported import header\")\n  out.extend(match.group(1).split());pos=end\n if not out:raise ValueError(\"Missing canonical import header\")\n return list(dict.fromkeys(out))\n\ndef validate_dependency_graph(root,c,providers,g):\n rows=[];queued={};seen_ids=set();baseline={p[\"module\"] for p in providers}\n g.need(isinstance(c[\"cases\"],list) and bool(c[\"cases\"]),\"Missing queued cases\")\n g.need(len(baseline)==219 and len(providers)==219,\"Baseline provider identity\")\n for index,x in enumerate(c[\"cases\"]):\n  module=x[\"module\"];case_id=x[\"id\"]\n  g.need(module not in queued and module not in baseline and case_id not in seen_ids,\"Duplicate or accepted queued module\")\n  g.need(re.fullmatch(r\"[A-Za-z_][A-Za-z0-9_]*\",module) is not None,\"Unsupported queued module path\")\n  g.need(re.fullmatch(r\"[a-z0-9][a-z0-9-]*\",case_id) is not None,\"Unsupported case path\")\n  g.need(x[\"source_file\"]==module+\".lean\",\"Queued module/source filename\")\n  queued[module]={\"index\":index,\"case\":x};seen_ids.add(case_id)\n for index,x in enumerate(c[\"cases\"]):\n  case=root/\"cases\"/x[\"id\"];src=case/\"sources\"/x[\"source_file\"];aud=case/\"audits\"/x[\"audit_file\"]\n  g.need(g.pin(src)==x[\"source\"] and g.pin(aud)==x[\"audit\"],\"Queued source/audit binding\")\n  g.need(json.loads((case/\"CASE.json\").read_bytes())==x,\"Queued CASE/control binding\")\n  imports=direct_imports(src.read_text(encoding=\"utf-8\"))\n  expected=[{\"module\":m,\"source\":queued[m][\"case\"][\"source\"]} for m in imports if m in queued]\n  g.need(isinstance(x.get(\"requires_cases\"),list) and x[\"requires_cases\"]==expected,\"Direct queued-import dependency binding\")\n  g.need(all(queued[d[\"module\"]][\"index\"]<index for d in expected),\"Non-topological queued import\")\n  rows.append({\"id\":x[\"id\"],\"module\":x[\"module\"],\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"case\":g.pin(case/\"CASE.json\"),\"direct_imports\":imports,\"requires_cases\":expected})\n graph={\"schema\":\"root197-native67-dependency-graph-v1\",\"status\":\"EXACT_DIRECT_IMPORTS_TOPOLOGICAL_NO_CASE_ENTRY\",\"control\":g.pin(root/\"controls/CONTROL.json\"),\"baseline_provider_count\":len(providers),\"cases\":rows}\n path=root/\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\";g.need(not path.exists(),\"Existing dependency graph: no automatic reentry\");g.save(path,graph)\n return queued,g.pin(path)\n\ndef resolve_dependencies(root,x,queued,completed,providers,bound,control_pin,g):\n bindings=[];missing=[]\n for req in x[\"requires_cases\"]:\n  parent=queued[req[\"module\"]][\"case\"];prior=completed.get(req[\"module\"]);result_pin=None\n  if prior is not None:\n   path=root/\"cases\"/parent[\"id\"]/\"evidence/RESULT.json\"\n   result_pin=g.pin(path);saved=json.loads(path.read_bytes())\n   g.need(result_pin==prior[\"result_pin\"] and saved=={k:v for k,v in prior.items() if k!=\"result_pin\"},\"Prior original case result changed\")\n   g.need(saved[\"id\"]==parent[\"id\"] and saved[\"module\"]==req[\"module\"] and saved[\"source\"]==req[\"source\"],\"Prior result/source identity\")\n   g.need(saved[\"head\"]==bound[\"head\"] and saved[\"run_id\"]==bound[\"run_id\"] and saved[\"run_attempt\"]==1 and saved[\"control\"]==control_pin,\"Prior result original-run identity\")\n  if prior is None or prior[\"status\"]!=\"PASS_STRICT_REPLAY_FULL_AUDIT\":\n   missing.append({\"module\":req[\"module\"],\"source\":req[\"source\"],\"case_id\":parent[\"id\"],\"parent_status\":None if prior is None else prior[\"status\"],\"prior_result_pin\":result_pin})\n   continue\n  stages=prior[\"stages\"]\n  g.need([r[\"stage\"] for r in stages]==[\"strict-build\",\"official-same-object-replay\",\"imported-full-type-axiom-audit\"] and all(r[\"status\"]==\"PASS\" and r[\"exit_code\"]==0 for r in stages),\"Parent lacks three original PASS stages\")\n  matches=[p for p in providers if p[\"module\"]==req[\"module\"]]\n  g.need(len(matches)==1,\"Missing unique dynamic provider\");p=matches[0]\n  g.need(p.get(\"accepted_in_this_original_run\") is True and p[\"case_id\"]==parent[\"id\"] and p[\"source\"]==req[\"source\"] and p[\"object\"]==prior[\"object\"] and p[\"prior_result_pin\"]==result_pin,\"Dynamic provider/result binding\")\n  source=root/\"cases\"/parent[\"id\"]/\"sources\"/parent[\"source_file\"]\n  obj=Path(p[\"path\"])\n  g.need(g.pin(source)==req[\"source\"] and g.pin(obj)==prior[\"object\"] and obj.stat().st_mode & 0o222==0,\"Prior source/object custody\")\n  bindings.append({\"case_id\":parent[\"id\"],\"module\":req[\"module\"],\"source\":req[\"source\"],\"object\":prior[\"object\"],\"prior_result_pin\":result_pin})\n return bindings,missing\n\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"--root\",required=True);a=ap.parse_args();root=Path(a.root).resolve();ctl=root/\"controls\"\n c=json.loads((ctl/\"CONTROL.json\").read_bytes())\n spec=importlib.util.spec_from_file_location(\"root197_original_stage_helpers\",ctl/\"strict_original01.py\")\n g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g)\n for name,p in c[\"files\"].items():assert g.pin(ctl/name)==p\n assert g.pin(ctl/\"strict_original01.py\")=={\"git_blob\":\"2f41592888d0cd057f6620cd42599e3f0a30ccd4\",\"bytes\":8501,\"sha256\":\"723cfa07c7ed58ea83a7bd26f66e161c177584f5e197ada3acb29cee4f6c1fd6\"}\n assert g.LIMITS==c[\"limits\"]=={\"cpus\":1,\"as_bytes\":8589934592,\"cpu_seconds\":30,\"wall_seconds\":40}\n assert c[\"completion_reserve_seconds\"]==120 and c[\"case_entry_guard_seconds\"]==240 and c[\"stage_deadline_offset_seconds\"]==120\n assert c[\"case_entry_guard_seconds\"]==c[\"completion_reserve_seconds\"]+3*c[\"limits\"][\"wall_seconds\"]\n lock=(root/\"native.lock\").open(\"a\");fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)\n with (root/\"evidence/NATIVE_ENTRY_EXCLUSIVE\").open(\"x\") as f:f.write(\"Original67; no automatic reentry\\n\")\n bound=json.loads((root/\"evidence/preentry/ACTIVATION_BOUND.json\").read_bytes());assert bound[\"status\"]==\"EXACT_ACTIVATION_BOUND_NO_NATIVE_ENTRY\"\n restore=json.loads((root/\"evidence/PROVIDERS_RESTORED.json\").read_bytes());assert restore[\"status\"]==\"EXACT_ACCEPTED_OBJECT_COPY_ONLY\" and restore[\"provider_count\"]==219\n rt=json.loads((root/\"evidence/RUNTIME_COPY_AUTHORITY.json\").read_bytes());assert rt[\"status\"]==\"PASSED\"\n lean=Path(rt[\"compiler\"][\"path\"]);checker=Path(rt[\"checker\"][\"path\"])\n assert g.pin(lean)[\"sha256\"]==c[\"runtime\"][\"lean_sha256\"] and g.pin(checker)[\"sha256\"]==c[\"runtime\"][\"checker_sha256\"]\n prior=c[\"original_budget\"];start=json.loads((root/\"evidence/PREPARATION_START.json\").read_bytes())[\"monotonic\"]\n assert prior[\"original_seconds\"]==19800 and prior[\"next_debit_seconds\"]==19371 and prior[\"next_remaining_seconds\"]==429\n deadline=start+prior[\"next_remaining_seconds\"];stage_deadline=deadline-c[\"stage_deadline_offset_seconds\"]\n control_pin=g.pin(ctl/\"CONTROL.json\");completed={}\n providers=[{\"module\":x[\"module\"],\"source\":x[\"source\"],\"object\":x[\"object\"],\"path\":str(root/\"providers/objects\"/(x[\"module\"].replace(\".\",\"/\")+\".olean\"))} for x in restore[\"providers\"]]\n result={\"schema\":\"root197-remote-native67-result-v1\",\"status\":\"RUNNING\",\"head\":bound[\"head\"],\"run_id\":bound[\"run_id\"],\"run_attempt\":1,\"control\":g.pin(ctl/\"CONTROL.json\"),\"budget_prior\":prior,\"cases\":[],\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"P196\":\"OPEN\"}\n def budget():\n  elapsed=time.monotonic()-start;debit=math.ceil(prior[\"next_debit_seconds\"]+elapsed)\n  return {**prior,\"next_debit_seconds\":debit,\"next_remaining_seconds\":19800-debit,\"known_measured_subtotal_seconds\":prior[\"known_measured_subtotal_seconds\"]+elapsed,\"cumulative_actual_elapsed_seconds\":None,\"previous_run_id\":bound[\"run_id\"],\"previous_local_case\":None,\"previous_original_result\":None}\n try:\n  queued,graph_pin=validate_dependency_graph(root,c,providers,g);result[\"dependency_graph\"]=graph_pin\n  for x in c[\"cases\"]:\n   case=root/\"cases\"/x[\"id\"];module=x[\"module\"];g.ROOT=case;records=[]\n   src=case/\"sources\"/x[\"source_file\"];aud=case/\"audits\"/x[\"audit_file\"]\n   assert g.pin(src)==x[\"source\"] and g.pin(aud)==x[\"audit\"]\n   assert not (case/\"evidence/ENTRY_INTENT.json\").exists() and not (case/\"evidence/RESULT.json\").exists()\n   dependency_bindings,missing_requires_cases=resolve_dependencies(root,x,queued,completed,providers,bound,control_pin,g)\n   if missing_requires_cases:\n    assert not (case/\"evidence\"/module).exists() and not (case/\"objects\"/(module+\".olean\")).exists()\n    row={\"id\":x[\"id\"],\"module\":module,\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"case\":g.pin(case/\"CASE.json\"),\"head\":bound[\"head\"],\"run_id\":bound[\"run_id\"],\"run_attempt\":1,\"control\":control_pin,\"status\":\"UNENTERED_DEPENDENCY\",\"stages\":[],\"object\":None,\"entry_intent\":None,\"native_entry\":False,\"requires_cases\":x[\"requires_cases\"],\"dependency_bindings\":dependency_bindings,\"missing_requires_cases\":missing_requires_cases,\"provider_count\":len(providers),\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"budget_prior\":budget(),\"P196\":\"OPEN\"}\n    row[\"budget_after\"]=budget();g.save(case/\"evidence/RESULT.json\",row);row[\"result_pin\"]=g.pin(case/\"evidence/RESULT.json\")\n    completed[module]=row;result[\"cases\"].append(row);g.save(root/\"evidence/RESULT.json\",{**result,\"budget_after\":budget()})\n    print(json.dumps({\"module\":module,\"status\":row[\"status\"],\"missing_requires_cases\":missing_requires_cases}),flush=True)\n    continue\n   g.need(deadline-time.monotonic()>=c[\"case_entry_guard_seconds\"],\"BUDGET_STOP_BEFORE_NEW_CASE\")\n   for p in providers:\n    source=Path(p[\"path\"]);assert g.pin(source)==p[\"object\"]\n    dest=case/\"objects\"/(p[\"module\"].replace(\".\",\"/\")+\".olean\");dest.parent.mkdir(parents=True,exist_ok=True);assert not dest.exists();os.link(source,dest)\n   target=case/\"objects\"/(module+\".olean\");assert not target.exists()\n   intent={\"status\":\"ENTRY_INTENT_NO_AUTOMATIC_REENTRY\",\"module\":module,\"case\":g.pin(case/\"CASE.json\"),\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"providers\":providers,\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"budget\":budget(),\"control\":g.pin(ctl/\"CONTROL.json\"),\"runtime\":g.pin(root/\"evidence/RUNTIME_COPY_AUTHORITY.json\")}\n   intent.update(head=bound[\"head\"],run_id=bound[\"run_id\"],run_attempt=1,requires_cases=x[\"requires_cases\"],dependency_bindings=dependency_bindings,dependency_graph=graph_pin)\n   g.save(case/\"evidence/ENTRY_INTENT.json\",intent)\n   row={\"id\":x[\"id\"],\"module\":module,\"source\":x[\"source\"],\"audit\":x[\"audit\"],\"case\":g.pin(case/\"CASE.json\"),\"status\":\"NOT_ACCEPTED\",\"stages\":records,\"provider_count\":len(providers),\"provider_compile_calls\":0,\"provider_replay_calls\":0,\"budget_prior\":budget(),\"P196\":\"OPEN\"}\n   row.update(head=bound[\"head\"],run_id=bound[\"run_id\"],run_attempt=1,control=control_pin,entry_intent=g.pin(case/\"evidence/ENTRY_INTENT.json\"),requires_cases=x[\"requires_cases\"],dependency_bindings=dependency_bindings,missing_requires_cases=[])\n   folder=case/\"evidence\"/module;env=g.child_env({\"lean\":{\"path\":str(lean)}})\n   try:\n    rec=g.stage(folder,\"strict-build\",[str(lean),\"-j1\",\"-s131072\",\"-Dprofiler=true\",\"-Dprofiler.threshold=100\",\"-DElab.async=false\",\"-o\",str(target),module+\".lean\"],env,stage_deadline);records.append(rec);g.need(rec[\"status\"]==\"PASS\",\"Strict compilation failed\")\n    obj=g.pin(target);row[\"object\"]=obj;g.need(\"sorryAx\" not in (folder/\"strict-build.log\").read_text(),\"Unjustified proof dependency\")\n    rec=g.stage(folder,\"official-same-object-replay\",[str(checker),\"-v\",module],env,stage_deadline);records.append(rec);g.need(rec[\"status\"]==\"PASS\",\"Official same-object replay failed\");g.need(g.pin(target)==obj,\"Object changed\")\n    rec=g.stage(folder,\"imported-full-type-axiom-audit\",[str(lean),\"-j1\",\"-s131072\",str(aud)],env,stage_deadline);records.append(rec);g.need(rec[\"status\"]==\"PASS\",\"Full imported audit failed\");g.need(g.pin(target)==obj,\"Object changed\")\n    output=(folder/\"imported-full-type-axiom-audit.log\").read_text();g.need(\"sorryAx\" not in output,\"Unjustified proof dependency\");found={}\n    for name,body in re.findall(r\"'([^']+)' depends on axioms:\\s*\\[([^\\]]*)\\]\",output,re.S):\n     names=sorted(z.strip() for z in body.split(\",\") if z.strip());g.need(set(names)<={\"Classical.choice\",\"Quot.sound\",\"propext\"},\"Unapproved axiom\");found[name]=names\n    for name in re.findall(r\"\\'([^\\']+)\\' does not depend on any axioms\",output):\n     g.need(name not in found or found[name]==[],\"Conflicting axiom reports\");found[name]=[]\n    for name in x[\"endpoints\"]:g.need(name in found,\"Missing endpoint axioms \"+name);g.need(name.split(\".\")[-1] in aud.read_text(),\"Missing full type audit\")\n    row.update(status=\"PASS_STRICT_REPLAY_FULL_AUDIT\",endpoint_axioms={n:found[n] for n in x[\"endpoints\"]});target.chmod(0o444)\n   except BaseException as err:\n    row.update(status=\"STOPPED_NO_ACCEPTANCE\",error_type=type(err).__name__,error=str(err))\n    for name in (\"strict-build\",\"official-same-object-replay\",\"imported-full-type-axiom-audit\"):\n     p=folder/(name+\".json\")\n     if p.exists() and not any(r[\"stage\"]==name for r in records):records.append(json.loads(p.read_bytes()))\n   finally:\n    row[\"budget_after\"]=budget();g.save(case/\"evidence/RESULT.json\",row);row[\"result_pin\"]=g.pin(case/\"evidence/RESULT.json\");result[\"cases\"].append(row)\n    completed[module]=row\n    g.save(root/\"evidence/RESULT.json\",{**result,\"budget_after\":budget()})\n   if row[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\":\n    providers.append({\"module\":module,\"source\":x[\"source\"],\"object\":row[\"object\"],\"path\":str(target),\"accepted_in_this_original_run\":True,\"case_id\":x[\"id\"],\"prior_result_pin\":row[\"result_pin\"]})\n   print(json.dumps({\"module\":module,\"status\":row[\"status\"],\"object\":row.get(\"object\"),\"error\":row.get(\"error\")}),flush=True)\n   if row[\"status\"]!=\"PASS_STRICT_REPLAY_FULL_AUDIT\":continue\n  result[\"status\"]=\"PASS_ALL_ORIGINAL_CASES\" if all(row[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\" for row in result[\"cases\"]) else \"COMPLETED_WITH_ORIGINAL_FAILURES\"\n except BaseException as err:\n  result.update(status=\"STOPPED_WITH_EXACT_CASE_RESULTS\",error_type=type(err).__name__,error=str(err))\n finally:\n  result.update(budget_after=budget(),elapsed_from_preparation_seconds=time.monotonic()-start)\n  g.save(root/\"evidence/RESULT.json\",result)\n print(json.dumps({\"status\":result[\"status\"],\"accepted\":[x[\"module\"] for x in result[\"cases\"] if x[\"status\"]==\"PASS_STRICT_REPLAY_FULL_AUDIT\"],\"budget_remaining\":result[\"budget_after\"][\"next_remaining_seconds\"]}),flush=True)\n if result[\"status\"]!=\"PASS_ALL_ORIGINAL_CASES\":raise SystemExit(1)\nif __name__==\"__main__\":main()\n",
+      "groups": [
+        {
+          "name": "baseline provider identities",
+          "before": "len(baseline)==218 and len(providers)==218",
+          "after": "len(baseline)==219 and len(providers)==219",
+          "count": 1,
+          "offsets_before_utf16": [
+            1340
+          ],
+          "before_pin": {
+            "git_blob": "d571e4e36a9f1b9feba6861f0e8f71ad0a6857b7",
+            "bytes": 42,
+            "sha256": "a8566f3d5f3e2b2ffbf6af9eeca24baa02702c862548f7fb7aee2a0d9f7c0473"
+          },
+          "after_pin": {
+            "git_blob": "49152e2e75ab85ba9e074d4b80e0d4471c36281f",
+            "bytes": 42,
+            "sha256": "314ed83adf1e80687be1c6e47ad4ab97c9c29aaef36eda247859d3e749cbe4ad"
+          },
+          "offsets_after_utf16": [
+            1340
+          ]
+        },
+        {
+          "name": "native dependency and result schema labels",
+          "before": "native66",
+          "after": "native67",
+          "count": 2,
+          "offsets_before_utf16": [
+            2838,
+            7665
+          ],
+          "before_pin": {
+            "git_blob": "46c02a43c0a782908ab4a9177d6f4b724b5a0ccd",
+            "bytes": 8,
+            "sha256": "fefdf6a088bb6fea0d0d0bbefc5b84c91d89f5de30f09321e3f72f9cb4416c72"
+          },
+          "after_pin": {
+            "git_blob": "519983534fe9f7321dd026d7671ccecc625b8c4a",
+            "bytes": 8,
+            "sha256": "83a5f9b1af170adb8b13074db2f833793562ecef1308e0f2a3bd9a44420e2cd8"
+          },
+          "offsets_after_utf16": [
+            2838,
+            7665
+          ]
+        },
+        {
+          "name": "exact strict helper identity",
+          "before": "{\"git_blob\":\"8ca2f1d8d8929237f3f6660d3b39f2752cf76103\",\"bytes\":8501,\"sha256\":\"7e4d01091d1dae45671e405b7af7f119e9fd5e8a8116946641cef43dc0570367\"}",
+          "after": "{\"git_blob\":\"2f41592888d0cd057f6620cd42599e3f0a30ccd4\",\"bytes\":8501,\"sha256\":\"723cfa07c7ed58ea83a7bd26f66e161c177584f5e197ada3acb29cee4f6c1fd6\"}",
+          "count": 1,
+          "offsets_before_utf16": [
+            5776
+          ],
+          "before_pin": {
+            "git_blob": "b383113e05767606ae6c4f78daef08b89d2cdb01",
+            "bytes": 144,
+            "sha256": "7370c9524ea3717352b85cb0a9fa41ee6501e1333d6b39b597db0e33c4e114c2"
+          },
+          "after_pin": {
+            "git_blob": "2faf962406ae81792217ac9e95e0234a90c3aeb8",
+            "bytes": 144,
+            "sha256": "29eb908e2b1d209d1d78598281a57f1218f80034d5234b2ec46643a935b34c84"
+          },
+          "offsets_after_utf16": [
+            5776
+          ]
+        },
+        {
+          "name": "strict limit comparison",
+          "before": "\"cpu_seconds\":60,\"wall_seconds\":75",
+          "after": "\"cpu_seconds\":30,\"wall_seconds\":40",
+          "count": 1,
+          "offsets_before_utf16": [
+            5984
+          ],
+          "before_pin": {
+            "git_blob": "3ecec7ac8ca4e26ed5391e4b40593fc6ed7341f3",
+            "bytes": 34,
+            "sha256": "44bbd38264b3d9e83cedc0434a6fa5f0ca55c8642b35c42ff1317d76e1c7a5ee"
+          },
+          "after_pin": {
+            "git_blob": "2298883c2bbd9e3061c320f7075ebc48cee04d05",
+            "bytes": 34,
+            "sha256": "50d5a611a07dcb66651f6758af95cc3ec93f4efb641b689e940ae20080c4b395"
+          },
+          "offsets_after_utf16": [
+            5984
+          ]
+        },
+        {
+          "name": "strict timing comparison",
+          "before": "c[\"completion_reserve_seconds\"]==360 and c[\"case_entry_guard_seconds\"]==585 and c[\"stage_deadline_offset_seconds\"]==360",
+          "after": "c[\"completion_reserve_seconds\"]==120 and c[\"case_entry_guard_seconds\"]==240 and c[\"stage_deadline_offset_seconds\"]==120",
+          "count": 1,
+          "offsets_before_utf16": [
+            6028
+          ],
+          "before_pin": {
+            "git_blob": "3949d0aa90f40520a70d9b91cb5ed25ff42d7a0d",
+            "bytes": 119,
+            "sha256": "d3089baa0f43006a75895c2e23f800ae5da0f9e76f1643fa6a915ac009a0cacf"
+          },
+          "after_pin": {
+            "git_blob": "02b625be40725e13e584d0450e0e1cab42c52c79",
+            "bytes": 119,
+            "sha256": "04e2ee5ff777602147c526253512aa45cfe2f5b22bed48dabae77945ad906c2e"
+          },
+          "offsets_after_utf16": [
+            6028
+          ]
+        },
+        {
+          "name": "exclusive-entry identity marker",
+          "before": "Original66; no automatic reentry",
+          "after": "Original67; no automatic reentry",
+          "count": 1,
+          "offsets_before_utf16": [
+            6403
+          ],
+          "before_pin": {
+            "git_blob": "1cbd69051c926ca2d41886d0bd8a4d28c66e009e",
+            "bytes": 32,
+            "sha256": "4bc65b2db21e5eb0c067a009c25dee4977a9e84c3d6d29208809638b79901e07"
+          },
+          "after_pin": {
+            "git_blob": "f8cac936565e587c3bf46db5e6084a7e89c82844",
+            "bytes": 32,
+            "sha256": "1d49ae7426e083a8f540951951dd2e6ebe0a3f9193fbec92ad47d8c9cc2df1a2"
+          },
+          "offsets_after_utf16": [
+            6403
+          ]
+        },
+        {
+          "name": "restored provider authority count",
+          "before": "restore[\"provider_count\"]==218",
+          "after": "restore[\"provider_count\"]==219",
+          "count": 1,
+          "offsets_before_utf16": [
+            6726
+          ],
+          "before_pin": {
+            "git_blob": "27acca108081375ea825e41bf8bc74dc131123ce",
+            "bytes": 30,
+            "sha256": "783dafaa0ad25daa3d845b1515a6aea0a515743b33f5c5032dc1a98248dd6aa7"
+          },
+          "after_pin": {
+            "git_blob": "e692fb3c90ab3237e302838bac6b65e0af488bf5",
+            "bytes": 30,
+            "sha256": "443ec6ffa46062acc2340ce1203f79d1a4be45a5c31fdcd3d571558645b395db"
+          },
+          "offsets_after_utf16": [
+            6726
+          ]
+        },
+        {
+          "name": "exact actual observed whole-lifecycle settlement",
+          "before": "prior[\"original_seconds\"]==19800 and prior[\"next_debit_seconds\"]==19079 and prior[\"next_remaining_seconds\"]==721",
+          "after": "prior[\"original_seconds\"]==19800 and prior[\"next_debit_seconds\"]==19371 and prior[\"next_remaining_seconds\"]==429",
+          "count": 1,
+          "offsets_before_utf16": [
+            7174
+          ],
+          "before_pin": {
+            "git_blob": "738d4a06656848a86990ab2feb13805848bd1509",
+            "bytes": 112,
+            "sha256": "9521af8dc005ee1808e94171c8208b375c8074bbcefe10ea0c8e626850fac2c2"
+          },
+          "after_pin": {
+            "git_blob": "ac3e7b614fea5d5a3e34ed3f2ae185c2f10ca064",
+            "bytes": 112,
+            "sha256": "2c2ac17bfec54e64723a24363b85ec90defabee581588bc81e8b5792e66893ef"
+          },
+          "offsets_after_utf16": [
+            7174
+          ]
+        }
+      ],
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    },
+    {
+      "role": "report",
+      "filename": "report.py",
+      "original": {
+        "git_blob": "9c1a209fa1ea37ceebbc6f92d678aa2a08646d5a",
+        "bytes": 4890,
+        "sha256": "b36c3a9aff99d65afda6c98cd3b8fe479d2ce2490b642a53f87001659d1f6927"
+      },
+      "selected": {
+        "git_blob": "3388350b4ca8dd389f2eef79464002014ab28141",
+        "bytes": 4890,
+        "sha256": "b523f8eb2518e1c5d7ce910078c4fc7c372a785f7cad565d725430de51376597"
+      },
+      "complete_original": "from pathlib import Path\nimport argparse, base64, hashlib, json, zipfile\ndef pin(b):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest(),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"--root\",required=True);a=ap.parse_args();root=Path(a.root).resolve()\n c=json.loads((root/\"controls/CONTROL.json\").read_bytes());chosen={}\n def add(p):\n  if p.is_file() and not p.is_symlink():chosen[p.relative_to(root).as_posix()]=p.read_bytes()\n for p in (root/\"controls\").rglob(\"*\"):add(p)\n for p in (root/\"accepted-provider-imports\").rglob(\"*\"):add(p)\n for p in (root/\"evidence\").rglob(\"*\"):\n  if p.suffix in (\".json\",\".commit\") and \"heartbeat\" not in p.name:add(p)\n for x in c[\"cases\"]:\n  case=root/\"cases\"/x[\"id\"]\n  for sub in (\"sources\",\"audits\",\"evidence\"):\n   for p in (case/sub).rglob(\"*\"):\n    if \"heartbeat\" not in p.name:add(p)\n  add(case/\"CASE.json\");add(case/\"objects\"/(x[\"module\"]+\".olean\"))\n out=root/\"exports\";out.mkdir(exist_ok=True);archive=out/\"Root197_Native66_Original_NewCases.zip\"\n assert not archive.exists()\n with zipfile.ZipFile(archive,\"w\",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:\n  for name,b in sorted(chosen.items()):\n   i=zipfile.ZipInfo(name,(1980,1,1,0,0,0));i.create_system=3;i.external_attr=0o100644<<16;i.compress_type=zipfile.ZIP_DEFLATED\n   z.writestr(i,b,compresslevel=9)\n raw=archive.read_bytes();meta={\"schema\":\"root197-native66-complete-export-v1\",\"archive\":pin(raw),\"filename\":archive.name,\"members\":[{\"path\":n,\"pin\":pin(b)} for n,b in sorted(chosen.items())]}\n (out/\"EXPORT.json\").write_text(json.dumps(meta,indent=2,sort_keys=True)+\"\\n\")\n # Only this auxiliary summary reaches stdout; all original bytes remain in ZIP/EXPORT.\n member_pins={m[\"path\"]:m[\"pin\"] for m in meta[\"members\"]}\n result_raw=chosen.get(\"evidence/RESULT.json\")\n summary={\"schema\":\"root197-native-bounded-summary-v1\",\"purpose\":\"REPORTED_OUTCOMES_NOT_ACCEPTANCE\",\n  \"archive\":meta[\"archive\"],\"archive_filename\":meta[\"filename\"],\n  \"export\":pin((out/\"EXPORT.json\").read_bytes()),\"member_count\":len(meta[\"members\"]),\n  \"original_result\":member_pins.get(\"evidence/RESULT.json\"),\n  \"original_graph\":member_pins.get(\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\"),\n  \"queued_case_count\":len(c[\"cases\"]),\"reported_case_count\":0,\"cases\":[],\n  \"case_preview_limit\":64,\"cases_omitted\":0,\"summary_error\":None}\n def short(v,n):\n  return v[:n] if isinstance(v,str) else None\n def integer(v):\n  return v if type(v) is int and abs(v)<10**20 else None\n def sequence(v):\n  return v if isinstance(v,list) else []\n try:\n  result=json.loads(result_raw) if result_raw is not None else None\n  if not isinstance(result,dict):raise ValueError(\"No original result object\")\n  rows=result.get(\"cases\")\n  if not isinstance(rows,list):raise ValueError(\"No original case array\")\n  statuses=(\"PASS_STRICT_REPLAY_FULL_AUDIT\",\"STOPPED_NO_ACCEPTANCE\",\"UNENTERED_DEPENDENCY\")\n  counts={status:0 for status in statuses};counts[\"OTHER\"]=0\n  for row in rows:\n   status=row.get(\"status\") if isinstance(row,dict) else None\n   counts[status if status in statuses else \"OTHER\"]+=1\n  summary.update(reported_status=short(result.get(\"status\"),80),\n    reported_head=short(result.get(\"head\"),40),reported_run_id=integer(result.get(\"run_id\")),\n    reported_run_attempt=integer(result.get(\"run_attempt\")),reported_case_count=len(rows),\n    reported_status_counts=counts)\n  for row in rows[:64]:\n   if not isinstance(row,dict):\n    summary[\"cases\"].append({\"summary_error\":\"NONOBJECT_ORIGINAL_CASE\"});continue\n   rid=row.get(\"id\");path=\"cases/\"+rid+\"/evidence/RESULT.json\" if isinstance(rid,str) else \"\"\n   stages=[{\"stage\":short(z.get(\"stage\"),64),\"status\":short(z.get(\"status\"),48),\n            \"exit_code\":integer(z.get(\"exit_code\"))}\n           for z in sequence(row.get(\"stages\"))[:3] if isinstance(z,dict)]\n   error=row.get(\"error\")\n   summary[\"cases\"].append({\"id\":short(rid,96),\"module\":short(row.get(\"module\"),128),\n    \"reported_status\":short(row.get(\"status\"),80),\"original_result\":member_pins.get(path),\n    \"stages\":stages,\"error_type\":short(row.get(\"error_type\"),80),\n    \"error_preview\":short(error,160),\"error_preview_truncated\":isinstance(error,str) and len(error)>160})\n except Exception as error:\n  summary[\"summary_error\"]=\"ORIGINAL_RESULT_SUMMARY_\"+type(error).__name__\n prefix=\"ROOT197_NATIVE_SUMMARY \"\n while True:\n  summary[\"cases_omitted\"]=max(0,summary[\"reported_case_count\"]-len(summary[\"cases\"]))\n  payload=json.dumps(summary,sort_keys=True,separators=(\",\",\":\"))\n  if len((prefix+payload+\"\\n\").encode(\"utf-8\"))<=32768:break\n  if summary[\"cases\"]:summary[\"cases\"].pop()\n  else:raise RuntimeError(\"Fixed summary header exceeds stdout bound; original ZIP/EXPORT retained\")\n (out/\"SUMMARY.json\").write_bytes((payload+\"\\n\").encode(\"utf-8\"))\n print(prefix+payload,flush=True)\nif __name__==\"__main__\":main()\n",
+      "complete_selected": "from pathlib import Path\nimport argparse, base64, hashlib, json, zipfile\ndef pin(b):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest(),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"--root\",required=True);a=ap.parse_args();root=Path(a.root).resolve()\n c=json.loads((root/\"controls/CONTROL.json\").read_bytes());chosen={}\n def add(p):\n  if p.is_file() and not p.is_symlink():chosen[p.relative_to(root).as_posix()]=p.read_bytes()\n for p in (root/\"controls\").rglob(\"*\"):add(p)\n for p in (root/\"accepted-provider-imports\").rglob(\"*\"):add(p)\n for p in (root/\"evidence\").rglob(\"*\"):\n  if p.suffix in (\".json\",\".commit\") and \"heartbeat\" not in p.name:add(p)\n for x in c[\"cases\"]:\n  case=root/\"cases\"/x[\"id\"]\n  for sub in (\"sources\",\"audits\",\"evidence\"):\n   for p in (case/sub).rglob(\"*\"):\n    if \"heartbeat\" not in p.name:add(p)\n  add(case/\"CASE.json\");add(case/\"objects\"/(x[\"module\"]+\".olean\"))\n out=root/\"exports\";out.mkdir(exist_ok=True);archive=out/\"Root197_Native67_Original_NewCases.zip\"\n assert not archive.exists()\n with zipfile.ZipFile(archive,\"w\",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:\n  for name,b in sorted(chosen.items()):\n   i=zipfile.ZipInfo(name,(1980,1,1,0,0,0));i.create_system=3;i.external_attr=0o100644<<16;i.compress_type=zipfile.ZIP_DEFLATED\n   z.writestr(i,b,compresslevel=9)\n raw=archive.read_bytes();meta={\"schema\":\"root197-native67-complete-export-v1\",\"archive\":pin(raw),\"filename\":archive.name,\"members\":[{\"path\":n,\"pin\":pin(b)} for n,b in sorted(chosen.items())]}\n (out/\"EXPORT.json\").write_text(json.dumps(meta,indent=2,sort_keys=True)+\"\\n\")\n # Only this auxiliary summary reaches stdout; all original bytes remain in ZIP/EXPORT.\n member_pins={m[\"path\"]:m[\"pin\"] for m in meta[\"members\"]}\n result_raw=chosen.get(\"evidence/RESULT.json\")\n summary={\"schema\":\"root197-native-bounded-summary-v1\",\"purpose\":\"REPORTED_OUTCOMES_NOT_ACCEPTANCE\",\n  \"archive\":meta[\"archive\"],\"archive_filename\":meta[\"filename\"],\n  \"export\":pin((out/\"EXPORT.json\").read_bytes()),\"member_count\":len(meta[\"members\"]),\n  \"original_result\":member_pins.get(\"evidence/RESULT.json\"),\n  \"original_graph\":member_pins.get(\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\"),\n  \"queued_case_count\":len(c[\"cases\"]),\"reported_case_count\":0,\"cases\":[],\n  \"case_preview_limit\":64,\"cases_omitted\":0,\"summary_error\":None}\n def short(v,n):\n  return v[:n] if isinstance(v,str) else None\n def integer(v):\n  return v if type(v) is int and abs(v)<10**20 else None\n def sequence(v):\n  return v if isinstance(v,list) else []\n try:\n  result=json.loads(result_raw) if result_raw is not None else None\n  if not isinstance(result,dict):raise ValueError(\"No original result object\")\n  rows=result.get(\"cases\")\n  if not isinstance(rows,list):raise ValueError(\"No original case array\")\n  statuses=(\"PASS_STRICT_REPLAY_FULL_AUDIT\",\"STOPPED_NO_ACCEPTANCE\",\"UNENTERED_DEPENDENCY\")\n  counts={status:0 for status in statuses};counts[\"OTHER\"]=0\n  for row in rows:\n   status=row.get(\"status\") if isinstance(row,dict) else None\n   counts[status if status in statuses else \"OTHER\"]+=1\n  summary.update(reported_status=short(result.get(\"status\"),80),\n    reported_head=short(result.get(\"head\"),40),reported_run_id=integer(result.get(\"run_id\")),\n    reported_run_attempt=integer(result.get(\"run_attempt\")),reported_case_count=len(rows),\n    reported_status_counts=counts)\n  for row in rows[:64]:\n   if not isinstance(row,dict):\n    summary[\"cases\"].append({\"summary_error\":\"NONOBJECT_ORIGINAL_CASE\"});continue\n   rid=row.get(\"id\");path=\"cases/\"+rid+\"/evidence/RESULT.json\" if isinstance(rid,str) else \"\"\n   stages=[{\"stage\":short(z.get(\"stage\"),64),\"status\":short(z.get(\"status\"),48),\n            \"exit_code\":integer(z.get(\"exit_code\"))}\n           for z in sequence(row.get(\"stages\"))[:3] if isinstance(z,dict)]\n   error=row.get(\"error\")\n   summary[\"cases\"].append({\"id\":short(rid,96),\"module\":short(row.get(\"module\"),128),\n    \"reported_status\":short(row.get(\"status\"),80),\"original_result\":member_pins.get(path),\n    \"stages\":stages,\"error_type\":short(row.get(\"error_type\"),80),\n    \"error_preview\":short(error,160),\"error_preview_truncated\":isinstance(error,str) and len(error)>160})\n except Exception as error:\n  summary[\"summary_error\"]=\"ORIGINAL_RESULT_SUMMARY_\"+type(error).__name__\n prefix=\"ROOT197_NATIVE_SUMMARY \"\n while True:\n  summary[\"cases_omitted\"]=max(0,summary[\"reported_case_count\"]-len(summary[\"cases\"]))\n  payload=json.dumps(summary,sort_keys=True,separators=(\",\",\":\"))\n  if len((prefix+payload+\"\\n\").encode(\"utf-8\"))<=32768:break\n  if summary[\"cases\"]:summary[\"cases\"].pop()\n  else:raise RuntimeError(\"Fixed summary header exceeds stdout bound; original ZIP/EXPORT retained\")\n (out/\"SUMMARY.json\").write_bytes((payload+\"\\n\").encode(\"utf-8\"))\n print(prefix+payload,flush=True)\nif __name__==\"__main__\":main()\n",
+      "groups": [
+        {
+          "name": "original archive identity",
+          "before": "Root197_Native66_Original_NewCases.zip",
+          "after": "Root197_Native67_Original_NewCases.zip",
+          "count": 1,
+          "offsets_before_utf16": [
+            1047
+          ],
+          "before_pin": {
+            "git_blob": "8a7f7993d82f2ba74e4627ba707b09abd175a096",
+            "bytes": 38,
+            "sha256": "8b68421e0151dd64852cf220e806a487fbe9d4c8cdf9beeb2ad9451197a4912b"
+          },
+          "after_pin": {
+            "git_blob": "4c4040e4031bc7b5a44c7b31251ee645d663ff05",
+            "bytes": 38,
+            "sha256": "3ac5264e74d8b5675f3c199425623b74ed8d4cd0fee3688df5bfbad64975fae3"
+          },
+          "offsets_after_utf16": [
+            1047
+          ]
+        },
+        {
+          "name": "complete-export schema",
+          "before": "root197-native66-complete-export-v1",
+          "after": "root197-native67-complete-export-v1",
+          "count": 1,
+          "offsets_before_utf16": [
+            1451
+          ],
+          "before_pin": {
+            "git_blob": "8ef1ef97bfed1b553e5b78204d641627e8c31e03",
+            "bytes": 35,
+            "sha256": "b14b5926c99dde2ac45c9c19d6ef45a6aa13636a2b4620e4ba1361bd2c721525"
+          },
+          "after_pin": {
+            "git_blob": "5182ab5a020478258ea6ff72db80c2a828f86d64",
+            "bytes": 35,
+            "sha256": "6c7857452fb91a6563be72c9d3304783eec6c88c9bf6f3de1d863fdd5069d775"
+          },
+          "offsets_after_utf16": [
+            1451
+          ]
+        }
+      ],
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    },
+    {
+      "role": "validator",
+      "filename": "RESULT_VALIDATOR_V36.js",
+      "original": {
+        "git_blob": "ee80cda047ccc0960afa6345340f3a8412f95870",
+        "bytes": 12760,
+        "sha256": "f13f93b14217e2204b02a49861b9198223a5beb32b70ff03d9efd667fe014ca6"
+      },
+      "selected": {
+        "git_blob": "14f4a6e974ab6cf785cbdf80e32b3b8dc86b4ac8",
+        "bytes": 12760,
+        "sha256": "e1afe2149c55117b14de5411b764a216aee2bc95f7e71ccfc398b991ba6d78e8"
+      },
+      "complete_original": "function validateNativeResult(n){\n const H=eval(load(\"RootRecoveryUtilitiesSource\")),k=\"Root197Remote\"+n,r=load(k+\"OriginalResult\"),files=load(k+\"OriginalFiles\"),queue=load(k+\"Queue\"),meta=load(k+\"ArchiveMetadata\"),ctl=load(k+\"Control\"),same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),fail=m=>{throw Error(m)},byPath=p=>files.find(f=>f.path===p)||fail(\"Missing \"+p);\n if(r.head!==load(k+\"ActivatedCommit\")||!same(r.control,load(k+\"ControlPin\"))||r.budget_prior.next_remaining_seconds!==ctl.original_budget.next_remaining_seconds||r.budget_after.original_seconds!==19800)fail(\"Terminal identity/budget\");\n if(r.provider_compile_calls!==0||r.provider_replay_calls!==0||r.cases.length>queue.length)fail(\"Provider/coverage\");\n const accepted=[],completed=new Map(),queued=new Map(queue.map((q,i)=>[q.module,{q,index:i}]));\n if(n!==66||ctl.providers.length!==218||ctl.archives.length!==46||!same(ctl.cases,queue)||r.run_id!==load(k+\"RunFinal\").id||r.run_attempt!==1)fail(\"Native66 queue/run binding\");\n if(!same(ctl.limits,{cpus:1,as_bytes:8589934592,cpu_seconds:60,wall_seconds:75})||ctl.completion_reserve_seconds!==360||ctl.case_entry_guard_seconds!==585||ctl.stage_deadline_offset_seconds!==360)fail(\"Native66 strict limits\");\n if(queued.size!==queue.length||new Set(queue.map(q=>q.id)).size!==queue.length||queue.some(q=>ctl.providers.some(p=>p.module===q.module)))fail(\"Queued module shadowing\");\n const graphFile=byPath(\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\"),graph=JSON.parse(graphFile.text);\n if(!same(graphFile.pin,r.dependency_graph)||graph.status!==\"EXACT_DIRECT_IMPORTS_TOPOLOGICAL_NO_CASE_ENTRY\"||!same(graph.control,load(k+\"ControlPin\"))||graph.baseline_provider_count!==218||graph.cases.length!==queue.length)fail(\"Original dependency graph\");\n const stageNames=[\"strict-build\",\"official-same-object-replay\",\"imported-full-type-axiom-audit\"];\n for(let i=0;i<queue.length;i++){\n  const q=queue[i],base=\"cases/\"+q.id+\"/\",source=byPath(base+\"sources/\"+q.source_file),cf=byPath(base+\"CASE.json\");\n  const imports=[...new Set([...source.text.matchAll(/^import[ \\t]+([^\\r\\n]+)/gm)].flatMap(m=>m[1].replace(/--.*$/,\"\").trim().split(/\\s+/)))];\n  const req=imports.filter(m=>queued.has(m)).map(m=>({module:m,source:queued.get(m).q.source}));\n  if(!same(req,q.requires_cases)||req.some(d=>queued.get(d.module).index>=i)||!same(JSON.parse(cf.text),q))fail(\"Exact direct queued imports\");\n  if(imports.some(m=>!queued.has(m)&&!ctl.providers.some(p=>p.module===m)&&m!==\"Lean.PrivateName\"))fail(\"Unqualified direct import\");\n  if(!same(graph.cases[i],{id:q.id,module:q.module,source:q.source,audit:q.audit,case:cf.pin,direct_imports:imports,requires_cases:req}))fail(\"Graph row\");\n }\n for(let i=0;i<queue.length;i++){const q=queue[i],base=\"cases/\"+q.id+\"/\",s=byPath(base+\"sources/\"+q.source_file),a=byPath(base+\"audits/\"+q.audit_file);if(!same(s.pin,q.source)||!same(a.pin,q.audit))fail(\"Queued source/audit\");if(i>=r.cases.length)continue;const c=r.cases[i];if(c.id!==q.id||c.module!==q.module||!same(c.source,q.source)||!same(c.audit,q.audit))fail(\"Case binding\");const original=JSON.parse(byPath(base+\"evidence/RESULT.json\").text),row=JSON.parse(JSON.stringify(c));delete row.result_pin;if(!same(original,row)||!same(byPath(base+\"evidence/RESULT.json\").pin,c.result_pin))fail(\"Original result\");\n if(c.head!==r.head||c.run_id!==r.run_id||c.run_attempt!==1||!same(c.control,r.control)||!same(c.requires_cases,q.requires_cases)||!same(c.case,byPath(base+\"CASE.json\").pin)||c.provider_compile_calls!==0||c.provider_replay_calls!==0)fail(\"Case run/dependency identity\");\n if(c.provider_count!==218+accepted.length)fail(\"Exact current provider count\");\n const bindings=[],missing=[];\n for(const req of q.requires_cases){const parent=completed.get(req.module);if(!parent)fail(\"Parent result missing before child\");if(parent.status===\"PASS_STRICT_REPLAY_FULL_AUDIT\"){if(!accepted.some(v=>v.case.module===req.module))fail(\"Parent was not fully admitted\");bindings.push({case_id:parent.id,module:parent.module,source:parent.source,object:parent.object,prior_result_pin:parent.result_pin});}else missing.push({module:req.module,source:req.source,case_id:parent.id,parent_status:parent.status,prior_result_pin:parent.result_pin});}\n if(!same(c.dependency_bindings,bindings)||!same(c.missing_requires_cases,missing))fail(\"Original parent result/object lineage\");\n if(c.status===\"UNENTERED_DEPENDENCY\"){\n  if(!missing.length||c.stages.length||c.object!==null||c.entry_intent!==null||c.native_entry!==false||files.some(f=>f.path===base+\"evidence/ENTRY_INTENT.json\"||f.path.startsWith(base+\"evidence/\"+c.module+\"/\"))||meta.members.some(m=>m.path===base+\"objects/\"+c.module+\".olean\"))fail(\"Dependency skip entered compiler\");\n  completed.set(c.module,c);continue;\n }\n if(missing.length)fail(\"Entered with missing parent\");\n const intentFile=byPath(base+\"evidence/ENTRY_INTENT.json\"),intent=JSON.parse(intentFile.text);\n if(!same(intentFile.pin,c.entry_intent)||intent.head!==r.head||intent.run_id!==r.run_id||intent.run_attempt!==1||!same(intent.control,r.control)||!same(intent.source,q.source)||!same(intent.audit,q.audit)||!same(intent.case,c.case)||!same(intent.requires_cases,q.requires_cases)||!same(intent.dependency_bindings,bindings)||!same(intent.dependency_graph,r.dependency_graph)||intent.provider_compile_calls!==0||intent.provider_replay_calls!==0||intent.providers.length!==c.provider_count)fail(\"Original entry intent\");\n const expectedProviders=[...ctl.providers.map(p=>({module:p.module,source:p.source,object:p.object,accepted_in_this_original_run:false,case_id:null,prior_result_pin:null})),...accepted.map(v=>({module:v.case.module,source:v.case.source,object:v.case.object,accepted_in_this_original_run:true,case_id:v.case.id,prior_result_pin:v.case.result_pin}))];\n const actualProviders=intent.providers.map(p=>({module:p.module,source:p.source,object:p.object,accepted_in_this_original_run:p.accepted_in_this_original_run===true,case_id:p.case_id??null,prior_result_pin:p.prior_result_pin??null}));\n if(!same(actualProviders,expectedProviders))fail(\"Complete exact provider population\");\n for(const b of bindings){const ps=intent.providers.filter(p=>p.module===b.module);if(ps.length!==1||!same(ps[0].source,b.source)||!same(ps[0].object,b.object)||!same(ps[0].prior_result_pin,b.prior_result_pin)||ps[0].case_id!==b.case_id||ps[0].accepted_in_this_original_run!==true)fail(\"Intent parent provider custody\");}\n completed.set(c.module,c);\n if(!same(c.stages.map(st=>st.stage),stageNames.slice(0,c.stages.length)))fail(\"Original stage order\");\n for(const st of c.stages){if(!same(st.limits,ctl.limits))fail(\"Original stage limits\");const sj=byPath(base+\"evidence/\"+c.module+\"/\"+st.stage+\".json\"),sl=byPath(base+\"evidence/\"+c.module+\"/\"+st.stage+\".log\");if(!same(JSON.parse(sj.text),st)||!same(sl.pin,st.log))fail(\"Original stage\");}\n if(c.status!==\"PASS_STRICT_REPLAY_FULL_AUDIT\")continue;if(c.stages.length!==3||c.stages.some(t=>t.status!==\"PASS\"||t.exit_code!==0))fail(\"Accepted stages\");\n const al=byPath(base+\"evidence/\"+c.module+\"/imported-full-type-axiom-audit.log\"),obj=meta.members.find(m=>m.path===base+\"objects/\"+c.module+\".olean\");if(al.text.includes(\"sorryAx\")||!obj||!same(obj.pin,c.object))fail(\"Accepted object/audit\");if(Object.values(c.endpoint_axioms).some(xs=>xs.some(x=>![\"Classical.choice\",\"Quot.sound\",\"propext\"].includes(x))))fail(\"Axioms\");\n const hs=[\"86be1eab703c065825400a4e743263fec69409c1\",\"3c39d9fc351df303529ac0db167ab243ef4ff4ee\",\"1b8e5f1b1bb6441e0970e10c3851f56b8a6e7e78\",\"cbaf115c5d9199c52e7f1f7f8a3d918757782a71\",\"fdfc413f5af93e6d7046cb095d855d87e870ef2a\",\"8c32ca3cf9d80b4aa44778e65c4871c18055b771\",\"77f8f55dea75822ebcc5ab7696aae9aecd1737e8\",\"03e848c5ffabd54e192faeba4f0528b9cdbd302a\",\"2bf256777bad1777f8828607af28a3f78f2aeab6\",\"43a12dfc32bac146666ca47b5d18c0b1ae0543d1\",\"29469765a77a79a51f0b8faf0b2d89583f8fecf6\",\"1a40ddaca9a3fbd96160a61f7b79e361cacd9650\",\"92383f7b9aaa8431d0579769d89887d5bd312cb3\",\"c563c440487219789c40a9a66ae07bf271db1c60\",\"39e8587cc1a6b6c8927495cbee9300db07e39cbc\",\"e9472654a36cfc23ef1b3499393f62159ad8968a\",\"0cda6150f34f1b0442702d9a4c59090eea2c218c\"].includes(s.pin.git_blob)?[...s.text.matchAll(/^theorem (\\w+)([\\s\\S]*?)\\s*:=/gm)].map(m=>m[0].replace(/\\s*:=$/,\"\")):[...s.text.matchAll(/^theorem (\\w+)([\\s\\S]*?)\\s*:= by/gm)].map(m=>m[0].replace(/\\s*:= by$/,\"\"));if(hs.length!==q.endpoints.length)fail(\"Public header coverage\");for(const e of q.endpoints)if(!(a.text.includes(\"#print \"+e)||([\"053185db1e1672595931af1984ac39df248f74b1\",\"48fba8412587f2961e2111626d19f9dcd41440c1\",\"2a8bddd3c3751237806b0e090c0ab0c7d611653a\",\"8abad76ad2ad2d4a4e37e795027b5d3b2d4eb2aa\",\"19558b25f7cd7af6fb65c431d2299dc0f2263d58\",\"5eca529c34994a778c57ae8fbd26dc93d4a8212e\",\"30b92196d16cf6c405b1a5db3282eaf603cd7bbf\",\"260d324704b9ccab036f28348ada03d881910033\",\"a5506c9640e13c0f557777de50a7aad3b6c3b283\",\"9e3ebc46a18b49dff4e0afbd2d7572183ff7a93b\",\"df496089e10645d32775858ed0f913562c42c483\",\"e8cef3ec58fa5c74bbe47103546b0589a997caa1\",\"4b4848cec62204a53460abe538e75b35b94d1960\",\"7c0aea0a8d853efbafb3fd97c065e9c750dcca50\",\"bbdfeaab79c684b1e03ef406a06135ec6ea8bf61\",\"b5d128df487043b16e772238365720f538511ccb\",\"e5369f3309384cc5416e390b17d48a7c2fa67f1d\",\"647245c965223ce75498f67da88ea97ffdf66908\",\"3887f02bf349404ce682f0c1b66e0513f27adfad\",\"536af508d851948f64192a4b15f4b4281c3977e5\",\"ea2cb8b0202740fd7cb50405dbe134e95a38db9b\",\"83239bc76498e2264c8bca406a872cfdf13f8145\",\"be9804c060b64a914d1aac4dc556e6337b205409\",\"bcfcf5202acce236dded8186b5ad7041fd33111a\",\"cb75d3ff85f6fc4f6973df0608565e4bb2777f96\",\"606c43a45874c1e15385255266bb29af29ef1c74\",\"524afd01aa0e6d65724c2905b4146b52cac8e727\",\"6367da3be389c91338d3cee7da270921d61cbbfd\",\"3265c96cd17f61f8191d5101be36f52fd09bbbfb\",\"fed88e761f25331fbfbd18628fcc7583189179f3\",\"49b6bef671348987e8e24a76ef422ab32b4eae1d\",\"e0b709513875e6cad4c58a7ea8a572233e3e4e39\",\"351fa254c6b2370b956a53628f8ff48f2bb705ba\",\"f8b7b69505589040bc072b80c5fe081139bdbff2\",\"b592225af20dddff009985e862d841d80ce5ebf1\",\"7b2be8bd70962c223a77bcfac28d30f3938c325b\",\"71c542963ce3b82ba70d478dc740c8a849582085\",\"e6acfa996e3db2b050bd26e16aa33ae406bb1f16\",\"3a1791d3b0eb402d9f2add9e6bc62fdac73bbd3e\",\"b4841628cffd8f8b97637ec7e09b590c16a4e724\"].includes(a.pin.git_blob)&&a.text.includes(\"#check @\"+e)&&(a.text.match(/^example\\b/gm)||[]).length===q.endpoints.length)||([\"6048c2de25fdf14d05af7e85e7ebac1dacc1c1c6\",\"308bae70458f7bcc7d104c8b86c90c91461227de\",\"a23d0370d6763bcf28497b923276aeac1210dff4\",\"3eb1e0619f70c86e2e889fbe53da5d2a2d11cac4\",\"a4f6bf1d2a2ec258d3fa1b7af6d4b2c9dbc55128\",\"10665597004aa1510376d90f032f4aea7b97ad4a\",\"8f6dccd30b1d70b20b5e7b993e5385c7db2fc193\",\"840083bb1b19452215f3e738184250f8d312fe3f\",\"c1d7530131af9b1a6773ab79a023a240595e9ca8\",\"df9198ddf801a525b2a9a860155259445bcc098c\",\"fd04d5de5dab3e14a7391bc78d21a52c6392c395\",\"72b760c0f3b0a47526a5811e4fb2784f05ac2fad\",\"85681724d4dc380b30b5ba5b9d6cc0622c616212\",\"59c96bffd4fdd8a1ffa1f774e20948453eabf30b\",\"76e850040324c5d4717157e969cf8587ac363846\",\"904ddaba3eafea825326cfae3ed0dc726c8195e1\",\"61af4c26d4db9468eebdc2085b3d760522965401\",\"c9df1aa272675d3d7334f7e98eef742e00ed9cd5\",\"89ed019e209644cc9edd7c0634455acc9427fbc4\",\"5fb32883b3871489e7dd67cd2e04a6c7aee524e8\",\"b5d128df487043b16e772238365720f538511ccb\",\"7c0aea0a8d853efbafb3fd97c065e9c750dcca50\",\"bbdfeaab79c684b1e03ef406a06135ec6ea8bf61\",\"e5369f3309384cc5416e390b17d48a7c2fa67f1d\",\"053185db1e1672595931af1984ac39df248f74b1\",\"952208ea39972c228d52787f6d530b835a37b2f1\",\"a734cf43f15b5979365987f926af506ea5a0f0b8\",\"48fba8412587f2961e2111626d19f9dcd41440c1\",\"2a8bddd3c3751237806b0e090c0ab0c7d611653a\"].includes(a.pin.git_blob)&&a.text.includes(\"#check @\"+e)&&(a.text.match(/^example /gm)||[]).length===q.endpoints.length))||!a.text.includes(\"#print axioms \"+e)||!al.text.includes(e)||!c.endpoint_axioms[e])fail(\"Endpoint \"+e);accepted.push({case:c,source:s,audit:a,auditLog:al,headers:hs});\n }\n if(load(k+\"RunFinal\").status!==\"completed\"||load(k+\"FullJobsFinal\").jobs.some(j=>j.status!==\"completed\")||load(k+\"FullJobsFinal\").jobs.find(j=>j.name===\"cleanup\").conclusion!==\"success\"||load(k+\"RefAbsentRaw\").structuredContent?.error_code!==\"NOT_FOUND\")fail(\"Lifecycle\");\n store(k+\"AcceptedCases\",accepted);store(k+\"RefAbsent\",{branch:ctl.branch,confirmed:true,error_code:\"NOT_FOUND\",observed_error:load(k+\"RefAbsentRaw\").structuredContent});return{accepted:accepted.map(a=>({module:a.case.module,headers:a.headers,receipt:a.case.result_pin})),failed:r.cases.filter(c=>c.status!==\"PASS_STRICT_REPLAY_FULL_AUDIT\"&&c.status!==\"UNENTERED_DEPENDENCY\").map(c=>c.module),blocked:r.cases.filter(c=>c.status===\"UNENTERED_DEPENDENCY\").map(c=>({module:c.module,missing:c.missing_requires_cases})),unentered:queue.slice(r.cases.length).map(q=>q.module),remaining:r.budget_after.next_remaining_seconds};\n}",
+      "complete_selected": "function validateNativeResult(n){\n const H=eval(load(\"RootRecoveryUtilitiesSource\")),k=\"Root197Remote\"+n,r=load(k+\"OriginalResult\"),files=load(k+\"OriginalFiles\"),queue=load(k+\"Queue\"),meta=load(k+\"ArchiveMetadata\"),ctl=load(k+\"Control\"),same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),fail=m=>{throw Error(m)},byPath=p=>files.find(f=>f.path===p)||fail(\"Missing \"+p);\n if(r.head!==load(k+\"ActivatedCommit\")||!same(r.control,load(k+\"ControlPin\"))||r.budget_prior.next_remaining_seconds!==ctl.original_budget.next_remaining_seconds||r.budget_after.original_seconds!==19800)fail(\"Terminal identity/budget\");\n if(r.provider_compile_calls!==0||r.provider_replay_calls!==0||r.cases.length>queue.length)fail(\"Provider/coverage\");\n const accepted=[],completed=new Map(),queued=new Map(queue.map((q,i)=>[q.module,{q,index:i}]));\n if(n!==67||ctl.providers.length!==219||ctl.archives.length!==47||!same(ctl.cases,queue)||r.run_id!==load(k+\"RunFinal\").id||r.run_attempt!==1)fail(\"Native67 queue/run binding\");\n if(!same(ctl.limits,{cpus:1,as_bytes:8589934592,cpu_seconds:30,wall_seconds:40})||ctl.completion_reserve_seconds!==120||ctl.case_entry_guard_seconds!==240||ctl.stage_deadline_offset_seconds!==120)fail(\"Native67 strict limits\");\n if(queued.size!==queue.length||new Set(queue.map(q=>q.id)).size!==queue.length||queue.some(q=>ctl.providers.some(p=>p.module===q.module)))fail(\"Queued module shadowing\");\n const graphFile=byPath(\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\"),graph=JSON.parse(graphFile.text);\n if(!same(graphFile.pin,r.dependency_graph)||graph.status!==\"EXACT_DIRECT_IMPORTS_TOPOLOGICAL_NO_CASE_ENTRY\"||!same(graph.control,load(k+\"ControlPin\"))||graph.baseline_provider_count!==219||graph.cases.length!==queue.length)fail(\"Original dependency graph\");\n const stageNames=[\"strict-build\",\"official-same-object-replay\",\"imported-full-type-axiom-audit\"];\n for(let i=0;i<queue.length;i++){\n  const q=queue[i],base=\"cases/\"+q.id+\"/\",source=byPath(base+\"sources/\"+q.source_file),cf=byPath(base+\"CASE.json\");\n  const imports=[...new Set([...source.text.matchAll(/^import[ \\t]+([^\\r\\n]+)/gm)].flatMap(m=>m[1].replace(/--.*$/,\"\").trim().split(/\\s+/)))];\n  const req=imports.filter(m=>queued.has(m)).map(m=>({module:m,source:queued.get(m).q.source}));\n  if(!same(req,q.requires_cases)||req.some(d=>queued.get(d.module).index>=i)||!same(JSON.parse(cf.text),q))fail(\"Exact direct queued imports\");\n  if(imports.some(m=>!queued.has(m)&&!ctl.providers.some(p=>p.module===m)&&m!==\"Lean.PrivateName\"))fail(\"Unqualified direct import\");\n  if(!same(graph.cases[i],{id:q.id,module:q.module,source:q.source,audit:q.audit,case:cf.pin,direct_imports:imports,requires_cases:req}))fail(\"Graph row\");\n }\n for(let i=0;i<queue.length;i++){const q=queue[i],base=\"cases/\"+q.id+\"/\",s=byPath(base+\"sources/\"+q.source_file),a=byPath(base+\"audits/\"+q.audit_file);if(!same(s.pin,q.source)||!same(a.pin,q.audit))fail(\"Queued source/audit\");if(i>=r.cases.length)continue;const c=r.cases[i];if(c.id!==q.id||c.module!==q.module||!same(c.source,q.source)||!same(c.audit,q.audit))fail(\"Case binding\");const original=JSON.parse(byPath(base+\"evidence/RESULT.json\").text),row=JSON.parse(JSON.stringify(c));delete row.result_pin;if(!same(original,row)||!same(byPath(base+\"evidence/RESULT.json\").pin,c.result_pin))fail(\"Original result\");\n if(c.head!==r.head||c.run_id!==r.run_id||c.run_attempt!==1||!same(c.control,r.control)||!same(c.requires_cases,q.requires_cases)||!same(c.case,byPath(base+\"CASE.json\").pin)||c.provider_compile_calls!==0||c.provider_replay_calls!==0)fail(\"Case run/dependency identity\");\n if(c.provider_count!==219+accepted.length)fail(\"Exact current provider count\");\n const bindings=[],missing=[];\n for(const req of q.requires_cases){const parent=completed.get(req.module);if(!parent)fail(\"Parent result missing before child\");if(parent.status===\"PASS_STRICT_REPLAY_FULL_AUDIT\"){if(!accepted.some(v=>v.case.module===req.module))fail(\"Parent was not fully admitted\");bindings.push({case_id:parent.id,module:parent.module,source:parent.source,object:parent.object,prior_result_pin:parent.result_pin});}else missing.push({module:req.module,source:req.source,case_id:parent.id,parent_status:parent.status,prior_result_pin:parent.result_pin});}\n if(!same(c.dependency_bindings,bindings)||!same(c.missing_requires_cases,missing))fail(\"Original parent result/object lineage\");\n if(c.status===\"UNENTERED_DEPENDENCY\"){\n  if(!missing.length||c.stages.length||c.object!==null||c.entry_intent!==null||c.native_entry!==false||files.some(f=>f.path===base+\"evidence/ENTRY_INTENT.json\"||f.path.startsWith(base+\"evidence/\"+c.module+\"/\"))||meta.members.some(m=>m.path===base+\"objects/\"+c.module+\".olean\"))fail(\"Dependency skip entered compiler\");\n  completed.set(c.module,c);continue;\n }\n if(missing.length)fail(\"Entered with missing parent\");\n const intentFile=byPath(base+\"evidence/ENTRY_INTENT.json\"),intent=JSON.parse(intentFile.text);\n if(!same(intentFile.pin,c.entry_intent)||intent.head!==r.head||intent.run_id!==r.run_id||intent.run_attempt!==1||!same(intent.control,r.control)||!same(intent.source,q.source)||!same(intent.audit,q.audit)||!same(intent.case,c.case)||!same(intent.requires_cases,q.requires_cases)||!same(intent.dependency_bindings,bindings)||!same(intent.dependency_graph,r.dependency_graph)||intent.provider_compile_calls!==0||intent.provider_replay_calls!==0||intent.providers.length!==c.provider_count)fail(\"Original entry intent\");\n const expectedProviders=[...ctl.providers.map(p=>({module:p.module,source:p.source,object:p.object,accepted_in_this_original_run:false,case_id:null,prior_result_pin:null})),...accepted.map(v=>({module:v.case.module,source:v.case.source,object:v.case.object,accepted_in_this_original_run:true,case_id:v.case.id,prior_result_pin:v.case.result_pin}))];\n const actualProviders=intent.providers.map(p=>({module:p.module,source:p.source,object:p.object,accepted_in_this_original_run:p.accepted_in_this_original_run===true,case_id:p.case_id??null,prior_result_pin:p.prior_result_pin??null}));\n if(!same(actualProviders,expectedProviders))fail(\"Complete exact provider population\");\n for(const b of bindings){const ps=intent.providers.filter(p=>p.module===b.module);if(ps.length!==1||!same(ps[0].source,b.source)||!same(ps[0].object,b.object)||!same(ps[0].prior_result_pin,b.prior_result_pin)||ps[0].case_id!==b.case_id||ps[0].accepted_in_this_original_run!==true)fail(\"Intent parent provider custody\");}\n completed.set(c.module,c);\n if(!same(c.stages.map(st=>st.stage),stageNames.slice(0,c.stages.length)))fail(\"Original stage order\");\n for(const st of c.stages){if(!same(st.limits,ctl.limits))fail(\"Original stage limits\");const sj=byPath(base+\"evidence/\"+c.module+\"/\"+st.stage+\".json\"),sl=byPath(base+\"evidence/\"+c.module+\"/\"+st.stage+\".log\");if(!same(JSON.parse(sj.text),st)||!same(sl.pin,st.log))fail(\"Original stage\");}\n if(c.status!==\"PASS_STRICT_REPLAY_FULL_AUDIT\")continue;if(c.stages.length!==3||c.stages.some(t=>t.status!==\"PASS\"||t.exit_code!==0))fail(\"Accepted stages\");\n const al=byPath(base+\"evidence/\"+c.module+\"/imported-full-type-axiom-audit.log\"),obj=meta.members.find(m=>m.path===base+\"objects/\"+c.module+\".olean\");if(al.text.includes(\"sorryAx\")||!obj||!same(obj.pin,c.object))fail(\"Accepted object/audit\");if(Object.values(c.endpoint_axioms).some(xs=>xs.some(x=>![\"Classical.choice\",\"Quot.sound\",\"propext\"].includes(x))))fail(\"Axioms\");\n const hs=[\"86be1eab703c065825400a4e743263fec69409c1\",\"3c39d9fc351df303529ac0db167ab243ef4ff4ee\",\"1b8e5f1b1bb6441e0970e10c3851f56b8a6e7e78\",\"cbaf115c5d9199c52e7f1f7f8a3d918757782a71\",\"fdfc413f5af93e6d7046cb095d855d87e870ef2a\",\"8c32ca3cf9d80b4aa44778e65c4871c18055b771\",\"77f8f55dea75822ebcc5ab7696aae9aecd1737e8\",\"03e848c5ffabd54e192faeba4f0528b9cdbd302a\",\"2bf256777bad1777f8828607af28a3f78f2aeab6\",\"43a12dfc32bac146666ca47b5d18c0b1ae0543d1\",\"29469765a77a79a51f0b8faf0b2d89583f8fecf6\",\"1a40ddaca9a3fbd96160a61f7b79e361cacd9650\",\"92383f7b9aaa8431d0579769d89887d5bd312cb3\",\"c563c440487219789c40a9a66ae07bf271db1c60\",\"39e8587cc1a6b6c8927495cbee9300db07e39cbc\",\"e9472654a36cfc23ef1b3499393f62159ad8968a\",\"0cda6150f34f1b0442702d9a4c59090eea2c218c\"].includes(s.pin.git_blob)?[...s.text.matchAll(/^theorem (\\w+)([\\s\\S]*?)\\s*:=/gm)].map(m=>m[0].replace(/\\s*:=$/,\"\")):[...s.text.matchAll(/^theorem (\\w+)([\\s\\S]*?)\\s*:= by/gm)].map(m=>m[0].replace(/\\s*:= by$/,\"\"));if(hs.length!==q.endpoints.length)fail(\"Public header coverage\");for(const e of q.endpoints)if(!(a.text.includes(\"#print \"+e)||([\"053185db1e1672595931af1984ac39df248f74b1\",\"48fba8412587f2961e2111626d19f9dcd41440c1\",\"2a8bddd3c3751237806b0e090c0ab0c7d611653a\",\"8abad76ad2ad2d4a4e37e795027b5d3b2d4eb2aa\",\"19558b25f7cd7af6fb65c431d2299dc0f2263d58\",\"5eca529c34994a778c57ae8fbd26dc93d4a8212e\",\"30b92196d16cf6c405b1a5db3282eaf603cd7bbf\",\"260d324704b9ccab036f28348ada03d881910033\",\"a5506c9640e13c0f557777de50a7aad3b6c3b283\",\"9e3ebc46a18b49dff4e0afbd2d7572183ff7a93b\",\"df496089e10645d32775858ed0f913562c42c483\",\"e8cef3ec58fa5c74bbe47103546b0589a997caa1\",\"4b4848cec62204a53460abe538e75b35b94d1960\",\"7c0aea0a8d853efbafb3fd97c065e9c750dcca50\",\"bbdfeaab79c684b1e03ef406a06135ec6ea8bf61\",\"b5d128df487043b16e772238365720f538511ccb\",\"e5369f3309384cc5416e390b17d48a7c2fa67f1d\",\"647245c965223ce75498f67da88ea97ffdf66908\",\"3887f02bf349404ce682f0c1b66e0513f27adfad\",\"536af508d851948f64192a4b15f4b4281c3977e5\",\"ea2cb8b0202740fd7cb50405dbe134e95a38db9b\",\"83239bc76498e2264c8bca406a872cfdf13f8145\",\"be9804c060b64a914d1aac4dc556e6337b205409\",\"bcfcf5202acce236dded8186b5ad7041fd33111a\",\"cb75d3ff85f6fc4f6973df0608565e4bb2777f96\",\"606c43a45874c1e15385255266bb29af29ef1c74\",\"524afd01aa0e6d65724c2905b4146b52cac8e727\",\"6367da3be389c91338d3cee7da270921d61cbbfd\",\"3265c96cd17f61f8191d5101be36f52fd09bbbfb\",\"fed88e761f25331fbfbd18628fcc7583189179f3\",\"49b6bef671348987e8e24a76ef422ab32b4eae1d\",\"e0b709513875e6cad4c58a7ea8a572233e3e4e39\",\"351fa254c6b2370b956a53628f8ff48f2bb705ba\",\"f8b7b69505589040bc072b80c5fe081139bdbff2\",\"b592225af20dddff009985e862d841d80ce5ebf1\",\"7b2be8bd70962c223a77bcfac28d30f3938c325b\",\"71c542963ce3b82ba70d478dc740c8a849582085\",\"e6acfa996e3db2b050bd26e16aa33ae406bb1f16\",\"3a1791d3b0eb402d9f2add9e6bc62fdac73bbd3e\",\"b4841628cffd8f8b97637ec7e09b590c16a4e724\"].includes(a.pin.git_blob)&&a.text.includes(\"#check @\"+e)&&(a.text.match(/^example\\b/gm)||[]).length===q.endpoints.length)||([\"6048c2de25fdf14d05af7e85e7ebac1dacc1c1c6\",\"308bae70458f7bcc7d104c8b86c90c91461227de\",\"a23d0370d6763bcf28497b923276aeac1210dff4\",\"3eb1e0619f70c86e2e889fbe53da5d2a2d11cac4\",\"a4f6bf1d2a2ec258d3fa1b7af6d4b2c9dbc55128\",\"10665597004aa1510376d90f032f4aea7b97ad4a\",\"8f6dccd30b1d70b20b5e7b993e5385c7db2fc193\",\"840083bb1b19452215f3e738184250f8d312fe3f\",\"c1d7530131af9b1a6773ab79a023a240595e9ca8\",\"df9198ddf801a525b2a9a860155259445bcc098c\",\"fd04d5de5dab3e14a7391bc78d21a52c6392c395\",\"72b760c0f3b0a47526a5811e4fb2784f05ac2fad\",\"85681724d4dc380b30b5ba5b9d6cc0622c616212\",\"59c96bffd4fdd8a1ffa1f774e20948453eabf30b\",\"76e850040324c5d4717157e969cf8587ac363846\",\"904ddaba3eafea825326cfae3ed0dc726c8195e1\",\"61af4c26d4db9468eebdc2085b3d760522965401\",\"c9df1aa272675d3d7334f7e98eef742e00ed9cd5\",\"89ed019e209644cc9edd7c0634455acc9427fbc4\",\"5fb32883b3871489e7dd67cd2e04a6c7aee524e8\",\"b5d128df487043b16e772238365720f538511ccb\",\"7c0aea0a8d853efbafb3fd97c065e9c750dcca50\",\"bbdfeaab79c684b1e03ef406a06135ec6ea8bf61\",\"e5369f3309384cc5416e390b17d48a7c2fa67f1d\",\"053185db1e1672595931af1984ac39df248f74b1\",\"952208ea39972c228d52787f6d530b835a37b2f1\",\"a734cf43f15b5979365987f926af506ea5a0f0b8\",\"48fba8412587f2961e2111626d19f9dcd41440c1\",\"2a8bddd3c3751237806b0e090c0ab0c7d611653a\"].includes(a.pin.git_blob)&&a.text.includes(\"#check @\"+e)&&(a.text.match(/^example /gm)||[]).length===q.endpoints.length))||!a.text.includes(\"#print axioms \"+e)||!al.text.includes(e)||!c.endpoint_axioms[e])fail(\"Endpoint \"+e);accepted.push({case:c,source:s,audit:a,auditLog:al,headers:hs});\n }\n if(load(k+\"RunFinal\").status!==\"completed\"||load(k+\"FullJobsFinal\").jobs.some(j=>j.status!==\"completed\")||load(k+\"FullJobsFinal\").jobs.find(j=>j.name===\"cleanup\").conclusion!==\"success\"||load(k+\"RefAbsentRaw\").structuredContent?.error_code!==\"NOT_FOUND\")fail(\"Lifecycle\");\n store(k+\"AcceptedCases\",accepted);store(k+\"RefAbsent\",{branch:ctl.branch,confirmed:true,error_code:\"NOT_FOUND\",observed_error:load(k+\"RefAbsentRaw\").structuredContent});return{accepted:accepted.map(a=>({module:a.case.module,headers:a.headers,receipt:a.case.result_pin})),failed:r.cases.filter(c=>c.status!==\"PASS_STRICT_REPLAY_FULL_AUDIT\"&&c.status!==\"UNENTERED_DEPENDENCY\").map(c=>c.module),blocked:r.cases.filter(c=>c.status===\"UNENTERED_DEPENDENCY\").map(c=>({module:c.module,missing:c.missing_requires_cases})),unentered:queue.slice(r.cases.length).map(q=>q.module),remaining:r.budget_after.next_remaining_seconds};\n}",
+      "groups": [
+        {
+          "name": "native invocation identity",
+          "before": "n!==66",
+          "after": "n!==67",
+          "count": 1,
+          "offsets_before_utf16": [
+            843
+          ],
+          "before_pin": {
+            "git_blob": "3862370191974c6a90202589d7b9ff970b161cb3",
+            "bytes": 6,
+            "sha256": "59d0bcb46d49e2fb09a68ba839dd4e3ed9decd3d210085a40c600b7c446e18f8"
+          },
+          "after_pin": {
+            "git_blob": "da13d0f7437737f700a372230b083502244b46c9",
+            "bytes": 6,
+            "sha256": "d230a78de4477181ba09c5098bdce19d029c0c8cf3a69045270b778fdfa5c709"
+          },
+          "offsets_after_utf16": [
+            843
+          ]
+        },
+        {
+          "name": "provider population",
+          "before": "!==218",
+          "after": "!==219",
+          "count": 3,
+          "offsets_before_utf16": [
+            871,
+            1702,
+            3611
+          ],
+          "before_pin": {
+            "git_blob": "06ee35e3fe10364c63364f9464362dd729c131af",
+            "bytes": 6,
+            "sha256": "2adcd3a6b8134c1c2f62b7b2030f5e8f96bf7af97784700151758ae6c4ba5951"
+          },
+          "after_pin": {
+            "git_blob": "4b83d0ef212974a6e867615cc4e503ce936f5282",
+            "bytes": 6,
+            "sha256": "99233d78204f024961a5c626ad31dccd4052dff66b161c5a69a017937b827caa"
+          },
+          "offsets_after_utf16": [
+            871,
+            1702,
+            3611
+          ]
+        },
+        {
+          "name": "archive population",
+          "before": "ctl.archives.length!==46",
+          "after": "ctl.archives.length!==47",
+          "count": 1,
+          "offsets_before_utf16": [
+            879
+          ],
+          "before_pin": {
+            "git_blob": "0ddc2d3cff72d8a87949ec94e4d4dfcebec43688",
+            "bytes": 24,
+            "sha256": "e2f699a9d53e04a5177c806b9992283f25e618f5d763f7cc3d3cb1dba7d330e4"
+          },
+          "after_pin": {
+            "git_blob": "a8503032e2eb654999e1d0819c27e10ba86bd831",
+            "bytes": 24,
+            "sha256": "772ce3e9d9a1f09c7fc7aad50c7fbca504f616042361db967fcd898a41afdc46"
+          },
+          "offsets_after_utf16": [
+            879
+          ]
+        },
+        {
+          "name": "native validation labels",
+          "before": "Native66",
+          "after": "Native67",
+          "count": 2,
+          "offsets_before_utf16": [
+            987,
+            1220
+          ],
+          "before_pin": {
+            "git_blob": "5a6a391f51b0c7a1e6a65bb989b41387fc3230dd",
+            "bytes": 8,
+            "sha256": "5e15f1b28b127bd2341c8d072eaa21cc1bb781b6e62a8bfc501dc3a1d499ec18"
+          },
+          "after_pin": {
+            "git_blob": "2fd61cd7e321d47d94d203225777bfd9f278a927",
+            "bytes": 8,
+            "sha256": "4197ded5970af01dde4e7eb5a7d6366e0e0e1ec36d182fe9379fb88b1d502c30"
+          },
+          "offsets_after_utf16": [
+            987,
+            1220
+          ]
+        },
+        {
+          "name": "strict limit comparison",
+          "before": "cpu_seconds:60,wall_seconds:75",
+          "after": "cpu_seconds:30,wall_seconds:40",
+          "count": 1,
+          "offsets_before_utf16": [
+            1066
+          ],
+          "before_pin": {
+            "git_blob": "5982c084676b59bab731f984bb5b5c81cb4ad275",
+            "bytes": 30,
+            "sha256": "1a79c88132bbea355a617701fa7580e63f174c3b613a163965edbc3f56371e51"
+          },
+          "after_pin": {
+            "git_blob": "1b48dd1691a86fd63e85417b9678bb1bdc206be1",
+            "bytes": 30,
+            "sha256": "a8273bc5436c73d556122197ba0c289b2783227df13401cc1d9184a356a65353"
+          },
+          "offsets_after_utf16": [
+            1066
+          ]
+        },
+        {
+          "name": "strict timing comparison",
+          "before": "ctl.completion_reserve_seconds!==360||ctl.case_entry_guard_seconds!==585||ctl.stage_deadline_offset_seconds!==360",
+          "after": "ctl.completion_reserve_seconds!==120||ctl.case_entry_guard_seconds!==240||ctl.stage_deadline_offset_seconds!==120",
+          "count": 1,
+          "offsets_before_utf16": [
+            1100
+          ],
+          "before_pin": {
+            "git_blob": "8f8b9d6bcf6fb0976647451a3885d6d5caab3c20",
+            "bytes": 113,
+            "sha256": "d935a7d75e78a4e91220d7055f43c750155c70d4effecc77790fc55011b01023"
+          },
+          "after_pin": {
+            "git_blob": "aedd0202696684cc06b2e49f9c7d3f9e7bd88ea4",
+            "bytes": 113,
+            "sha256": "62a03b43b43b82f407ad83d611418cdb730a62624612925100ab64c4c7ff9737"
+          },
+          "offsets_after_utf16": [
+            1100
+          ]
+        }
+      ],
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    }
+  ],
+  "counts": {
+    "programs": 5,
+    "groups": 25,
+    "replacements": 29
+  },
+  "method": "Replace only the recorded literals in order; reverse the groups in reverse order to recover each complete original Native66 program. All occurrence counts and whole forward/reverse equalities are checked without invoking a program or validator.",
+  "selected_resource_contract": {
+    "cpu_seconds": 30,
+    "wall_seconds": 40,
+    "cpus": 1,
+    "as_bytes": 8589934592,
+    "completion_reserve_seconds": 120,
+    "case_entry_guard_seconds": 240,
+    "stage_deadline_offset_seconds": 120,
+    "original_budget_seconds": 19800,
+    "observed_settled_debit_seconds": 19371,
+    "observed_remaining_seconds": 429,
+    "expected_provider_count": 219,
+    "expected_archive_count": 47
+  },
+  "actual_authority_qualification": "Root reports Native66 lifecycle214 and DATA_ONLY66 lifecycle78. Full artifact custody, V35 admission and final published settlement/manifest pins remain Root-owned and pending when this inverse is authored. This source record grants no entry.",
+  "checks": [
+    {
+      "name": "strict baseline exact pin",
+      "pass": true
+    },
+    {
+      "name": "strict selected exact pin",
+      "pass": true
+    },
+    {
+      "name": "strict exact forward occurrences limit record30CPU40wall",
+      "pass": true
+    },
+    {
+      "name": "strict exact forward occurrences OS CPU hard and soft limit",
+      "pass": true
+    },
+    {
+      "name": "strict exact forward occurrences before-stage wall admission",
+      "pass": true
+    },
+    {
+      "name": "strict exact forward occurrences wall kill threshold",
+      "pass": true
+    },
+    {
+      "name": "strict exact forward occurrences remaining wall wait",
+      "pass": true
+    },
+    {
+      "name": "strict exact forward occurrences standalone legacy minimum guard",
+      "pass": true
+    },
+    {
+      "name": "strict exact reverse occurrences standalone legacy minimum guard",
+      "pass": true
+    },
+    {
+      "name": "strict exact reverse occurrences remaining wall wait",
+      "pass": true
+    },
+    {
+      "name": "strict exact reverse occurrences wall kill threshold",
+      "pass": true
+    },
+    {
+      "name": "strict exact reverse occurrences before-stage wall admission",
+      "pass": true
+    },
+    {
+      "name": "strict exact reverse occurrences OS CPU hard and soft limit",
+      "pass": true
+    },
+    {
+      "name": "strict exact reverse occurrences limit record30CPU40wall",
+      "pass": true
+    },
+    {
+      "name": "strict complete forward inverse",
+      "pass": true
+    },
+    {
+      "name": "strict complete reverse inverse",
+      "pass": true
+    },
+    {
+      "name": "prepare baseline exact pin",
+      "pass": true
+    },
+    {
+      "name": "prepare selected exact pin",
+      "pass": true
+    },
+    {
+      "name": "prepare exact forward occurrences restored provider count",
+      "pass": true
+    },
+    {
+      "name": "prepare exact forward occurrences restored authority provider count",
+      "pass": true
+    },
+    {
+      "name": "prepare exact forward occurrences restored summary provider count",
+      "pass": true
+    },
+    {
+      "name": "prepare exact reverse occurrences restored summary provider count",
+      "pass": true
+    },
+    {
+      "name": "prepare exact reverse occurrences restored authority provider count",
+      "pass": true
+    },
+    {
+      "name": "prepare exact reverse occurrences restored provider count",
+      "pass": true
+    },
+    {
+      "name": "prepare complete forward inverse",
+      "pass": true
+    },
+    {
+      "name": "prepare complete reverse inverse",
+      "pass": true
+    },
+    {
+      "name": "gate baseline exact pin",
+      "pass": true
+    },
+    {
+      "name": "gate selected exact pin",
+      "pass": true
+    },
+    {
+      "name": "gate exact forward occurrences baseline provider identities",
+      "pass": true
+    },
+    {
+      "name": "gate exact forward occurrences native dependency and result schema labels",
+      "pass": true
+    },
+    {
+      "name": "gate exact forward occurrences exact strict helper identity",
+      "pass": true
+    },
+    {
+      "name": "gate exact forward occurrences strict limit comparison",
+      "pass": true
+    },
+    {
+      "name": "gate exact forward occurrences strict timing comparison",
+      "pass": true
+    },
+    {
+      "name": "gate exact forward occurrences exclusive-entry identity marker",
+      "pass": true
+    },
+    {
+      "name": "gate exact forward occurrences restored provider authority count",
+      "pass": true
+    },
+    {
+      "name": "gate exact forward occurrences exact actual observed whole-lifecycle settlement",
+      "pass": true
+    },
+    {
+      "name": "gate exact reverse occurrences exact actual observed whole-lifecycle settlement",
+      "pass": true
+    },
+    {
+      "name": "gate exact reverse occurrences restored provider authority count",
+      "pass": true
+    },
+    {
+      "name": "gate exact reverse occurrences exclusive-entry identity marker",
+      "pass": true
+    },
+    {
+      "name": "gate exact reverse occurrences strict timing comparison",
+      "pass": true
+    },
+    {
+      "name": "gate exact reverse occurrences strict limit comparison",
+      "pass": true
+    },
+    {
+      "name": "gate exact reverse occurrences exact strict helper identity",
+      "pass": true
+    },
+    {
+      "name": "gate exact reverse occurrences native dependency and result schema labels",
+      "pass": true
+    },
+    {
+      "name": "gate exact reverse occurrences baseline provider identities",
+      "pass": true
+    },
+    {
+      "name": "gate complete forward inverse",
+      "pass": true
+    },
+    {
+      "name": "gate complete reverse inverse",
+      "pass": true
+    },
+    {
+      "name": "report baseline exact pin",
+      "pass": true
+    },
+    {
+      "name": "report selected exact pin",
+      "pass": true
+    },
+    {
+      "name": "report exact forward occurrences original archive identity",
+      "pass": true
+    },
+    {
+      "name": "report exact forward occurrences complete-export schema",
+      "pass": true
+    },
+    {
+      "name": "report exact reverse occurrences complete-export schema",
+      "pass": true
+    },
+    {
+      "name": "report exact reverse occurrences original archive identity",
+      "pass": true
+    },
+    {
+      "name": "report complete forward inverse",
+      "pass": true
+    },
+    {
+      "name": "report complete reverse inverse",
+      "pass": true
+    },
+    {
+      "name": "validator baseline exact pin",
+      "pass": true
+    },
+    {
+      "name": "validator selected exact pin",
+      "pass": true
+    },
+    {
+      "name": "validator exact forward occurrences native invocation identity",
+      "pass": true
+    },
+    {
+      "name": "validator exact forward occurrences provider population",
+      "pass": true
+    },
+    {
+      "name": "validator exact forward occurrences archive population",
+      "pass": true
+    },
+    {
+      "name": "validator exact forward occurrences native validation labels",
+      "pass": true
+    },
+    {
+      "name": "validator exact forward occurrences strict limit comparison",
+      "pass": true
+    },
+    {
+      "name": "validator exact forward occurrences strict timing comparison",
+      "pass": true
+    },
+    {
+      "name": "validator exact reverse occurrences strict timing comparison",
+      "pass": true
+    },
+    {
+      "name": "validator exact reverse occurrences strict limit comparison",
+      "pass": true
+    },
+    {
+      "name": "validator exact reverse occurrences native validation labels",
+      "pass": true
+    },
+    {
+      "name": "validator exact reverse occurrences archive population",
+      "pass": true
+    },
+    {
+      "name": "validator exact reverse occurrences provider population",
+      "pass": true
+    },
+    {
+      "name": "validator exact reverse occurrences native invocation identity",
+      "pass": true
+    },
+    {
+      "name": "validator complete forward inverse",
+      "pass": true
+    },
+    {
+      "name": "validator complete reverse inverse",
+      "pass": true
+    },
+    {
+      "name": "strict 30/40 limit record",
+      "pass": true
+    },
+    {
+      "name": "OS CPU hard/soft30",
+      "pass": true
+    },
+    {
+      "name": "actual stage wall admission40",
+      "pass": true
+    },
+    {
+      "name": "actual wall kill40",
+      "pass": true
+    },
+    {
+      "name": "actual wait residual40",
+      "pass": true
+    },
+    {
+      "name": "one CPU affinity unchanged",
+      "pass": true
+    },
+    {
+      "name": "8GiB hard/soft unchanged",
+      "pass": true
+    },
+    {
+      "name": "core dumps disabled",
+      "pass": true
+    },
+    {
+      "name": "no credential forwarding",
+      "pass": true
+    },
+    {
+      "name": "all process group cleanup preserved",
+      "pass": true
+    },
+    {
+      "name": "strict main legacy identities literal",
+      "pass": true
+    },
+    {
+      "name": "gate exact selected strict pin",
+      "pass": true
+    },
+    {
+      "name": "gate 30/40 limits",
+      "pass": true
+    },
+    {
+      "name": "gate120/240/120",
+      "pass": true
+    },
+    {
+      "name": "caseguard formula unchanged",
+      "pass": true
+    },
+    {
+      "name": "caseguard arithmetic",
+      "pass": true
+    },
+    {
+      "name": "literal19371/429 and19800",
+      "pass": true
+    },
+    {
+      "name": "original allowance arithmetic",
+      "pass": true
+    },
+    {
+      "name": "no dynamic budget guard substitution",
+      "pass": true
+    },
+    {
+      "name": "elapsed budget update literal",
+      "pass": true
+    },
+    {
+      "name": "same PREPARATION clock",
+      "pass": true
+    },
+    {
+      "name": "stage deadline applies selectedoffset",
+      "pass": true
+    },
+    {
+      "name": "all three stage names literal",
+      "pass": true
+    },
+    {
+      "name": "same object equality both later stages",
+      "pass": true
+    },
+    {
+      "name": "accepted axiom whitelist unchanged",
+      "pass": true
+    },
+    {
+      "name": "source sorryAx rejection retained",
+      "pass": true
+    },
+    {
+      "name": "no automatic reentry literal",
+      "pass": true
+    },
+    {
+      "name": "baseline219 graph populations",
+      "pass": true
+    },
+    {
+      "name": "direct dependency topology guard preserved",
+      "pass": true
+    },
+    {
+      "name": "skip-before-entry guard preserved",
+      "pass": true
+    },
+    {
+      "name": "prepare three219 counts",
+      "pass": true
+    },
+    {
+      "name": "base89 unchanged",
+      "pass": true
+    },
+    {
+      "name": "prepare lexical proof guard unchanged",
+      "pass": true
+    },
+    {
+      "name": "prepare exact activation-only bind retained",
+      "pass": true
+    },
+    {
+      "name": "provider object copy only unchanged",
+      "pass": true
+    },
+    {
+      "name": "report exact67 archive/schema",
+      "pass": true
+    },
+    {
+      "name": "bounded report original ZIP+EXPORT preserved",
+      "pass": true
+    },
+    {
+      "name": "validator67/219/47",
+      "pass": true
+    },
+    {
+      "name": "validator dynamic219 population",
+      "pass": true
+    },
+    {
+      "name": "validator graph219 population",
+      "pass": true
+    },
+    {
+      "name": "validator30/40/120/240/120",
+      "pass": true
+    },
+    {
+      "name": "all86 whitelist occurrences literal",
+      "pass": true
+    },
+    {
+      "name": "validator proof body from stageNames onward exact exceptdynamic count",
+      "pass": true
+    },
+    {
+      "name": "dynamic queue length no43 restriction",
+      "pass": true
+    },
+    {
+      "name": "unchanged CPU/memory no increased limits",
+      "pass": true
+    },
+    {
+      "name": "no source/compiler/validator invocation",
+      "pass": true,
+      "detail": "Only source strings, metadata pins and whole inverses are processed."
+    }
+  ]
+}

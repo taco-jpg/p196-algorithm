@@ -1,0 +1,487 @@
+{
+  "audit": {
+    "bytes": 3008,
+    "git_blob": "b154c2d3ceb3a2480a7fda7788a89db6e09fe6c7",
+    "sha256": "c095b5364f2ef3ec1a8655e6af5918f9acb3903bb4e7405adcb85d2cca52e2a4"
+  },
+  "complete_audit": "import CompactSpatialTwelveSecondExtension\nopen W20Spatial Rec0Rotation\nopen Rec0Rotation.CompactSpatialTwelveInner\nopen Rec0Rotation.CompactSpatialTwelveExtension\nopen Rec0Rotation.CompactSpatialTwelveSecondExtension\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (B C D E F : TwelveBlock → Fin 2)\n    (M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (M i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(M i).val) :\n    Link (outerProfile B C D E F M) (outerColumn B C D E F)\n      (innerProfile B C D E F) :=\n  second_extension_link B C D E F M hBD hEB h2 h6\n\nexample (B C D E F : TwelveBlock → Fin 2)\n    (M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (M i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(M i).val) :\n    ∀ i : Time,\n      outerRow B C D E F i=\n        frame (outerColumn B C D E F i) (capRow (fun _ => 1) B i) ∧\n      Valid i.val (outerProfile B C D E F M i) ∧\n      compactOK i.val (outerProfile B C D E F M i) (outerRow B C D E F i)=true ∧\n      compactStep i.val (outerProfile B C D E F M i) (outerRow B C D E F i)=\n        outerRow B C D E F (tick i) ∧\n      (outerRow B C D E F i).reverse=outerRow B C D E F i ∧\n      (outerRow B C D E F i).length=4+terminalWidth i.val ∧\n      (outerRow B C D E F i).all (fun x => decide (x≤18))=true ∧\n      ((outerRow B C D E F i).drop 2).take (terminalWidth i.val)=terminalRow i.val :=\n  second_extension_physical B C D E F M hBD hEB h2 h6\n\nexample (B C D E F : TwelveBlock → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val) :\n    Link (outerProfile B C D E F (canonicalLow B)) (outerColumn B C D E F)\n      (innerProfile B C D E F) ∧\n    Link (innerProfile B C D E F) (capColumn (fun _ => 1) B)\n      (centerProfile (fun _ => 1) B) ∧\n    ∀ i : Time,\n      Valid i.val (outerProfile B C D E F (canonicalLow B) i) ∧\n      compactOK i.val (outerProfile B C D E F (canonicalLow B) i)\n        (outerRow B C D E F i)=true ∧\n      compactStep i.val (outerProfile B C D E F (canonicalLow B) i)\n        (outerRow B C D E F i)=outerRow B C D E F (tick i) :=\n  canonical_second_extension B C D E F hBD hEB\n\n#print Rec0Rotation.CompactSpatialTwelveSecondExtension.second_extension_link\n#print Rec0Rotation.CompactSpatialTwelveSecondExtension.second_extension_physical\n#print Rec0Rotation.CompactSpatialTwelveSecondExtension.canonical_second_extension\n#print axioms Rec0Rotation.CompactSpatialTwelveSecondExtension.second_extension_link\n#print axioms Rec0Rotation.CompactSpatialTwelveSecondExtension.second_extension_physical\n#print axioms Rec0Rotation.CompactSpatialTwelveSecondExtension.canonical_second_extension\n",
+  "complete_source": "import CompactSpatialTwelveExtension\n\n/-! A second explicit original-operator extension of the twelve-phase center.\nFive binary words may vary over all twenty blocks of Time240. The same actual\ncolumn and two carry interfaces are retained; no donor-side cap is asserted. -/\nnamespace Rec0Rotation.CompactSpatialTwelveSecondExtension\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialTwelveRing\nopen Rec0Rotation.CompactSpatialTwelveInner\nopen Rec0Rotation.CompactSpatialTwelveExtension\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 4000000\n\ndef firstLow (c d e f : Fin 2) (t : Phase12) : Fin 2 :=\n  match t.val with\n  | 0 => 1\n  | 2 => 1\n  | 4 => c\n  | 6 => d\n  | 8 => e\n  | 10 => f\n  | _ => 0\n\ndef innerLow (C D E F : TwelveBlock → Fin 2) : Time → Fin 2 :=\n  fun i => firstLow (C (block i)) (D (block i))\n    (E (block i)) (F (block i)) (phase i)\n\ndef secondCoefficient (t : Phase12) (b c d e f : Fin 2) : Nat :=\n  match t.val with\n  | 0 => 12\n  | 1 => 6\n  | 2 => 12\n  | 3 => 2+4*c.val+2*d.val-b.val\n  | 4 => 4+9*c.val+4*d.val-2*b.val\n  | 5 => 12+4*d.val-2*b.val\n  | 6 => 5+9*d.val-5*b.val\n  | 7 => 11-10*b.val+2*f.val+5*e.val\n  | 8 => 4+4*f.val+9*e.val\n  | 9 => 12+4*f.val\n  | 10 => 5+9*f.val\n  | _ => 6\n\ndef secondPort (t : Phase12) (b c d e f m : Fin 2) : Port :=\n  match t.val with\n  | 0 => ⟨m.val,1,2+m.val⟩\n  | 1 => ⟨0,0,0⟩\n  | 2 => ⟨m.val,1,4*c.val+2*d.val-b.val-m.val⟩\n  | 3 => ⟨c.val,0,0⟩\n  | 4 => ⟨m.val,c.val,4+4*d.val-2*b.val-c.val+m.val⟩\n  | 5 => ⟨d.val-b.val,1,0⟩\n  | 6 => ⟨m.val,d.val-b.val,6-5*b.val+2*f.val+5*e.val+d.val-m.val⟩\n  | 7 => ⟨1-e.val,1-b.val,0⟩\n  | 8 => ⟨m.val,e.val,4+4*f.val-e.val+m.val⟩\n  | 9 => ⟨f.val,1,0⟩\n  | 10 => ⟨m.val,f.val,1+f.val-m.val⟩\n  | _ => ⟨0,0,0⟩\n\ndef localRow (t : Phase12) (b c d e f : Fin 2) : List Nat :=\n  frame (secondCoefficient t b c d e f)\n    (frame (coefficient 1 1 b t) (terminalRow t.val))\n\nprivate def sampled {α : Type}\n    (g : Phase12 → Fin 2 → Fin 2 → Fin 2 → Fin 2 → Fin 2 → α)\n    (B C D E F : TwelveBlock → Fin 2) : Time → α :=\n  fun i => g (phase i) (B (block i)) (C (block i))\n    (D (block i)) (E (block i)) (F (block i))\n\ndef outerColumn (B C D E F : TwelveBlock → Fin 2) : Column :=\n  sampled secondCoefficient B C D E F\n\ndef outerProfile (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2) : Profile :=\n  fun i => secondPort (phase i) (B (block i)) (C (block i))\n    (D (block i)) (E (block i)) (F (block i)) (M i)\n\ndef innerProfile (B C D E F : TwelveBlock → Fin 2) : Profile :=\n  capProfile (fun _ => 1) B (innerLow C D E F)\n\ndef outerRow (B C D E F : TwelveBlock → Fin 2) : Time → List Nat :=\n  sampled localRow B C D E F\n\nprivate theorem finite_second_extension :\n    ∀ t : Phase12, ∀ b c d e f m : Fin 2,\n      b.val≤d.val → e.val≤b.val →\n      (t.val=2 → m.val≤4*c.val+2*d.val-b.val) →\n      (t.val=6 → b.val≤m.val) →\n      Step t.val (secondPort t b c d e f m)\n        (secondCoefficient t b c d e f)\n        (secondCoefficient (nextPhase t) b c d e f)\n        (sourcePort 1 1 b (firstLow c d e f t) t) ∧\n      compactOK t.val (secondPort t b c d e f m) (localRow t b c d e f)=true ∧\n      compactStep t.val (secondPort t b c d e f m) (localRow t b c d e f)=\n        localRow (nextPhase t) b c d e f ∧\n      (localRow t b c d e f).reverse=localRow t b c d e f ∧\n      (localRow t b c d e f).length=4+terminalWidth t.val ∧\n      (localRow t b c d e f).all (fun x => decide (x≤18))=true ∧\n      ((localRow t b c d e f).drop 2).take (terminalWidth t.val)=terminalRow t.val := by\n  unfold Step Valid Legal Emit W20Spatial.Bind\n  decide +kernel\n\nprivate theorem sampled_next {α : Type}\n    (g : Phase12 → Fin 2 → Fin 2 → Fin 2 → Fin 2 → Fin 2 → α)\n    (h0 : ∀ b c d e f, g 0 b c d e f=g 0 0 0 0 0 0)\n    (B C D E F : TwelveBlock → Fin 2) (i : Time) :\n    sampled g B C D E F (tick i)=\n      g (nextPhase (phase i)) (B (block i)) (C (block i))\n        (D (block i)) (E (block i)) (F (block i)) := by\n  have hi : i.val<240 := i.isLt\n  by_cases hlast : (phase i).val=11\n  · have hp : phase (tick i)=0 := by\n      apply Fin.ext\n      dsimp only [phase,W20Spatial.tick] at hlast ⊢\n      omega\n    have hn : nextPhase (phase i)=0 := by\n      apply Fin.ext\n      dsimp only [nextPhase]\n      rw [hlast]\n    simp only [sampled,hp,hn,h0]\n  · have hp : phase (tick i)=nextPhase (phase i) := by\n      apply Fin.ext\n      dsimp only [phase,nextPhase,W20Spatial.tick]\n      omega\n    have hb : block (tick i)=block i := by\n      apply Fin.ext\n      dsimp only [block,W20Spatial.tick,phase] at hlast ⊢\n      omega\n    simp only [sampled,hp,hb]\n\nprivate theorem column_next (B C D E F : TwelveBlock → Fin 2) (i : Time) :\n    outerColumn B C D E F (tick i)=\n      secondCoefficient (nextPhase (phase i)) (B (block i)) (C (block i))\n        (D (block i)) (E (block i)) (F (block i)) := by\n  exact sampled_next secondCoefficient (by intros; rfl) B C D E F i\n\nprivate theorem row_next (B C D E F : TwelveBlock → Fin 2) (i : Time) :\n    outerRow B C D E F (tick i)=\n      localRow (nextPhase (phase i)) (B (block i)) (C (block i))\n        (D (block i)) (E (block i)) (F (block i)) := by\n  exact sampled_next localRow (by intros; rfl) B C D E F i\n\nprivate theorem row_as_frame (B C D E F : TwelveBlock → Fin 2) (i : Time) :\n    outerRow B C D E F i=\n      frame (outerColumn B C D E F i) (capRow (fun _ => 1) B i) := by\n  have h4 : (i.val%12)%4=i.val%4 := by omega\n  simp only [outerRow,sampled,localRow,outerColumn,capRow,capColumn,\n    terminalRow,terminalWidth,phase12,phase,Nat.mod_mod,h4]\n\n/-- The explicit next column, with both original carry interfaces. -/\ntheorem second_extension_link (B C D E F : TwelveBlock → Fin 2)\n    (M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (M i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(M i).val) :\n    Link (outerProfile B C D E F M) (outerColumn B C D E F)\n      (innerProfile B C D E F) := by\n  intro i\n  change Step i.val (outerProfile B C D E F M i) (outerColumn B C D E F i)\n    (outerColumn B C D E F (tick i)) (innerProfile B C D E F i)\n  have hf := finite_second_extension (phase i) (B (block i)) (C (block i))\n    (D (block i)) (E (block i)) (F (block i)) (M i)\n    (hBD (block i)) (hEB (block i)) (h2 i) (h6 i)\n  rw [column_next B C D E F i]\n  have h4 : (i.val%12)%4=i.val%4 := by omega\n  have h2mod : (i.val%12)%2=i.val%2 := by omega\n  simpa only [outerProfile,outerColumn,sampled,innerProfile,capProfile,innerLow,\n    phase,Step,Valid,Legal,Emit,W20Spatial.Bind,W20ScalarT240.clock,\n    W20ScalarT240.advance,h4,h2mod] using hf.1\n\n/-- The SAME rows give an original finite symmetric trace of widths6/5. -/\ntheorem second_extension_physical (B C D E F : TwelveBlock → Fin 2)\n    (M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (M i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(M i).val) :\n    ∀ i : Time,\n      outerRow B C D E F i=\n        frame (outerColumn B C D E F i) (capRow (fun _ => 1) B i) ∧\n      Valid i.val (outerProfile B C D E F M i) ∧\n      compactOK i.val (outerProfile B C D E F M i) (outerRow B C D E F i)=true ∧\n      compactStep i.val (outerProfile B C D E F M i) (outerRow B C D E F i)=\n        outerRow B C D E F (tick i) ∧\n      (outerRow B C D E F i).reverse=outerRow B C D E F i ∧\n      (outerRow B C D E F i).length=4+terminalWidth i.val ∧\n      (outerRow B C D E F i).all (fun x => decide (x≤18))=true ∧\n      ((outerRow B C D E F i).drop 2).take (terminalWidth i.val)=terminalRow i.val := by\n  intro i\n  have hf := finite_second_extension (phase i) (B (block i)) (C (block i))\n    (D (block i)) (E (block i)) (F (block i)) (M i)\n    (hBD (block i)) (hEB (block i)) (h2 i) (h6 i)\n  have hl := second_extension_link B C D E F M hBD hEB h2 h6 i\n  refine ⟨row_as_frame B C D E F i,hl.1,?_⟩\n  rw [row_next B C D E F i]\n  have h4 : (i.val%12)%4=i.val%4 := by omega\n  have h2mod : (i.val%12)%2=i.val%2 := by omega\n  simpa only [outerRow,sampled,outerProfile,phase,compactOK,compactStep,\n    terminalWidth,terminalRow,phase12,Nat.mod_mod,h4,h2mod] using hf.2\n\n/-- A canonical free-low choice supplies two joined actual Links and the trace. -/\ntheorem canonical_second_extension (B C D E F : TwelveBlock → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val) :\n    Link (outerProfile B C D E F (canonicalLow B)) (outerColumn B C D E F)\n      (innerProfile B C D E F) ∧\n    Link (innerProfile B C D E F) (capColumn (fun _ => 1) B)\n      (centerProfile (fun _ => 1) B) ∧\n    ∀ i : Time,\n      Valid i.val (outerProfile B C D E F (canonicalLow B) i) ∧\n      compactOK i.val (outerProfile B C D E F (canonicalLow B) i)\n        (outerRow B C D E F i)=true ∧\n      compactStep i.val (outerProfile B C D E F (canonicalLow B) i)\n        (outerRow B C D E F i)=outerRow B C D E F (tick i) := by\n  have h2 : ∀ i, (phase i).val=2 →\n      (canonicalLow B i).val≤\n        4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val := by\n    intro i hi\n    have hn : (phase i).val≠6 := by omega\n    simpa only [canonicalLow,hn,ite_false] using\n      (Nat.zero_le (4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val))\n  have h6 : ∀ i, (phase i).val=6 →\n      (B (block i)).val≤(canonicalLow B i).val := by\n    intro i hi\n    simpa only [canonicalLow,hi,ite_true] using (Nat.le_refl ((B (block i)).val))\n  have hfirst6 : ∀ i, (phase i).val=6 →\n      (B (block i)).val≤(innerLow C D E F i).val := by\n    intro i hi\n    simpa only [innerLow,firstLow,hi] using (hBD (block i))\n  have hfirst10 : ∀ i, (phase i).val=10 →\n      (innerLow C D E F i).val≤((fun _ : TwelveBlock => (1 : Fin 2))\n        (nextBlock (block i))).val := by\n    intro i hi\n    have hf : (F (block i)).val≤1 := by have h := (F (block i)).isLt; omega\n    simpa only [innerLow,firstLow,hi] using hf\n  refine ⟨second_extension_link B C D E F (canonicalLow B) hBD hEB h2 h6,\n    extension_link (fun _ => 1) B (innerLow C D E F) hfirst6 hfirst10,?_⟩\n  intro i\n  have h := second_extension_physical B C D E F (canonicalLow B) hBD hEB h2 h6 i\n  exact ⟨h.2.1,h.2.2.1,h.2.2.2.1⟩\n\n#print axioms second_extension_link\n#print axioms second_extension_physical\n#print axioms canonical_second_extension\nend Rec0Rotation.CompactSpatialTwelveSecondExtension\n",
+  "constructive_progress": {
+    "donor_source": {
+      "bytes": 642,
+      "git_blob": "f11a3e71e70cce35020e5bf55aada6f1f578d31a",
+      "sha256": "e13558b33243d7a64eed2a4f145e4d471aceb2d70da85d3598e3626e1450d6b4"
+    },
+    "outer_connection": "Still missing a finite donor-to-outerProfile cap. No original compactCheck witness or seed is claimed.",
+    "result": "An explicit additional physical column and joined two-column finite center construction.",
+    "time0": "Displayed outerPort at time0=(M0,1,2+M0), hence delay<=3. Stored original u0 donor time0=(1,1,8), so this displayed boundary is not the donor itself."
+  },
+  "declarations": [
+    "firstLow",
+    "innerLow",
+    "secondCoefficient",
+    "secondPort",
+    "localRow",
+    "sampled",
+    "outerColumn",
+    "outerProfile",
+    "innerProfile",
+    "outerRow",
+    "finite_second_extension",
+    "sampled_next",
+    "column_next",
+    "row_next",
+    "row_as_frame",
+    "second_extension_link",
+    "second_extension_physical",
+    "canonical_second_extension"
+  ],
+  "direct_provider": {
+    "audit": {
+      "bytes": 2079,
+      "git_blob": "bd60ddc6db605ebc1be15be9a3d86c6acfefac42",
+      "sha256": "c03e7d73460f5d6985a89823f7f008f2b3e37df667cbdfffe3a88ee3b3fcef3f"
+    },
+    "author": {
+      "bytes": 25597,
+      "git_blob": "478392774245f7de92381b3117173f4ca671139d",
+      "sha256": "dd566c59a03a3087a16a8d4c5f356861bff9157baf7326d0b2874f7613989f8e"
+    },
+    "module": "CompactSpatialTwelveExtension",
+    "source": {
+      "bytes": 8563,
+      "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+      "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+    },
+    "status": "Frozen exact source; unentered after Native33 stopped at Ports. No prior proof body changed or replayed."
+  },
+  "execution": {
+    "encoder": 0,
+    "lean": 0,
+    "official_checker": 0,
+    "original_map_or_normalizer": 0,
+    "provider_replay": 0,
+    "ref_or_workflow_mutation": 0,
+    "solver": 0,
+    "width_scan": 0
+  },
+  "findings": [
+    "The new column is explicit in five block words and does not call an encoder, solver or original map.",
+    "Two monotone bit relations ensure every displayed arithmetic subtraction and digit bound required by the constructor.",
+    "The low carry remains an actual source port component; it is not inferred from a scalar head alone.",
+    "Both adjacent Link interfaces are the same concrete innerProfile function.",
+    "The original wrap is handled before public Link application, including independent word changes between blocks.",
+    "The complete finite row statement retains both the new outer coefficient and the old exact inner rows.",
+    "The construction contains the original ring-column specialization B0,C1,D1,E0,F1 by inspection; no ring proof is repeated.",
+    "All public types are copied in full into the separate imported audit.",
+    "The new source and its finite decision have not been elaborated or kernel-checked here.",
+    "Only ordinary immutable source/audit/report blobs are created in this lane.",
+    "An eventual donor cap must still bind every240 actual port and coefficient, not only time0.",
+    "No all-width impossibility, complete incoming classification, literal196 conclusion or SAT outcome is inferred."
+  ],
+  "finite_source_obligation": {
+    "antecedents": [
+      "b<=d",
+      "e<=b",
+      "phase2 -> m<=4*c+2*d-b",
+      "phase6 -> b<=m"
+    ],
+    "domains": [
+      "Phase12",
+      "six Fin2 parameters b,c,d,e,f,m"
+    ],
+    "kind": "Unexecuted kernel decision over original Step and complete compact row operators.",
+    "literal_parameter_tuples": 768,
+    "predicate_unfolds": [
+      "Step",
+      "Valid",
+      "Legal",
+      "Emit",
+      "W20Spatial.Bind"
+    ],
+    "resources": "Existing source options retained: maxRecDepth20000 and maxHeartbeats4000000; runtime cost unmeasured."
+  },
+  "local_table": [
+    {
+      "coefficient": "12",
+      "inner_low": "1",
+      "outer_port": [
+        "m",
+        "1",
+        "2+m"
+      ],
+      "phase": 0
+    },
+    {
+      "coefficient": "6",
+      "inner_low": "0",
+      "outer_port": [
+        "0",
+        "0",
+        "0"
+      ],
+      "phase": 1
+    },
+    {
+      "coefficient": "12",
+      "inner_low": "1",
+      "outer_port": [
+        "m",
+        "1",
+        "4*c+2*d-b-m"
+      ],
+      "phase": 2
+    },
+    {
+      "coefficient": "2+4*c+2*d-b",
+      "inner_low": "0",
+      "outer_port": [
+        "c",
+        "0",
+        "0"
+      ],
+      "phase": 3
+    },
+    {
+      "coefficient": "4+9*c+4*d-2*b",
+      "inner_low": "c",
+      "outer_port": [
+        "m",
+        "c",
+        "4+4*d-2*b-c+m"
+      ],
+      "phase": 4
+    },
+    {
+      "coefficient": "12+4*d-2*b",
+      "inner_low": "0",
+      "outer_port": [
+        "d-b",
+        "1",
+        "0"
+      ],
+      "phase": 5
+    },
+    {
+      "coefficient": "5+9*d-5*b",
+      "inner_low": "d",
+      "outer_port": [
+        "m",
+        "d-b",
+        "6-5*b+2*f+5*e+d-m"
+      ],
+      "phase": 6
+    },
+    {
+      "coefficient": "11-10*b+2*f+5*e",
+      "inner_low": "0",
+      "outer_port": [
+        "1-e",
+        "1-b",
+        "0"
+      ],
+      "phase": 7
+    },
+    {
+      "coefficient": "4+4*f+9*e",
+      "inner_low": "e",
+      "outer_port": [
+        "m",
+        "e",
+        "4+4*f-e+m"
+      ],
+      "phase": 8
+    },
+    {
+      "coefficient": "12+4*f",
+      "inner_low": "0",
+      "outer_port": [
+        "f",
+        "1",
+        "0"
+      ],
+      "phase": 9
+    },
+    {
+      "coefficient": "5+9*f",
+      "inner_low": "f",
+      "outer_port": [
+        "m",
+        "f",
+        "1+f-m"
+      ],
+      "phase": 10
+    },
+    {
+      "coefficient": "6",
+      "inner_low": "0",
+      "outer_port": [
+        "0",
+        "0",
+        "0"
+      ],
+      "phase": 11
+    }
+  ],
+  "module": "CompactSpatialTwelveSecondExtension",
+  "original_api_regions": [
+    {
+      "body": "def compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\ndef compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)",
+      "pin": {
+        "bytes": 359,
+        "git_blob": "85d6fd9f49f1ff2bae40234561fe5ead72b65f35",
+        "sha256": "2ef4db1c989d4ac6b037a22e8c285847d94c7ff2291042c1fb60dc6f304c6fe4"
+      },
+      "provider": {
+        "bytes": 3095,
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      }
+    },
+    {
+      "body": "def Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)\n\ndef Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay",
+      "pin": {
+        "bytes": 155,
+        "git_blob": "c97d37999b0f11383c28011dfd76ff13325f2e8e",
+        "sha256": "b03a79b96014b869c45351c6e1cc662b03a08394925850fe90d3492ddaad613c"
+      },
+      "provider": {
+        "bytes": 3565,
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      }
+    },
+    {
+      "body": "abbrev Time := Fin 240\nabbrev Column := Time → Nat\nabbrev Profile := Time → Port\ndef tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩",
+      "pin": {
+        "bytes": 164,
+        "git_blob": "2a64874c89cb558c54587be49b2a812d97426120",
+        "sha256": "22412a575ce61d8a288283d9bccf13a701ae5192ad968bce79a137130565a795"
+      },
+      "provider": {
+        "bytes": 5107,
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      }
+    },
+    {
+      "body": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)",
+      "pin": {
+        "bytes": 110,
+        "git_blob": "0f3f4d1f0655bc1c3d46a000a67756e28e6bc049",
+        "sha256": "eb3a1cc6f3034e641e244d8dc715f75493c1427f373362035b45fdaa9d60313c"
+      },
+      "provider": {
+        "bytes": 5107,
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      }
+    },
+    {
+      "body": "def phase12 (t : Nat) : Phase12 := ⟨t % 12, by omega⟩\ndef terminalWidth (t : Nat) : Nat :=\n  if t % 4 = 0 ∨ t % 4 = 3 then 2 else 1\ndef terminalRow (t : Nat) : List Nat :=\n  List.replicate (terminalWidth t) (ringRow (phase12 t) 0)",
+      "pin": {
+        "bytes": 236,
+        "git_blob": "54b8fa449d3ede7c6f447eb560aac1aac42ec9e2",
+        "sha256": "0db9a457ec898d195b60438ab71adc5b2983154c1baf941cce4abff0f84761b2"
+      },
+      "provider": {
+        "bytes": 8854,
+        "git_blob": "1d8613b45d594a9cb5b038012754b1d46a15867c",
+        "sha256": "6b9150b7df647353f953db1e8b6d74d603c3f57228d41e7e6847756bfcbc3984"
+      }
+    }
+  ],
+  "ownership": {
+    "frontier": "Owns separate necessity from the full120-bit terminal input; source796017 was received. No duplicate necessity proof is supplied here.",
+    "issue506_read": "Retains the bounded130-comment read in first-extension author478392; no external claim/ref action.",
+    "root": "Owns native verification and n50 encoder/solver entry.",
+    "this_lane": "Owns explicit next outward constructor and physical rows."
+  },
+  "parameter_scope": {
+    "canonical_low": "Reuse the exact existing canonicalLow B: B at phase6 and0 otherwise.",
+    "low_word": "M : Time240 -> Fin2; at phase2 require M<=4*C+2*D-B and at phase6 require B<=M. Odd entries do not affect secondPort.",
+    "qualification": "A sufficient next-layer constructor, not a necessity theorem or a replacement for the complete120-bit terminal classification.",
+    "target": "First extension's A word is constant1, B remains arbitrary. First low bits at phases0,2,4,6,8,10 are1,1,C,D,E,F.",
+    "words": "B,C,D,E,F : Fin20 -> Fin2, independently indexed over the twenty original twelve-step blocks, subject only to B<=D and E<=B pointwise."
+  },
+  "physical_binding": {
+    "links": "Canonical theorem supplies BOTH actual Links outerProfile->innerProfile->centerProfile, reusing the frozen first extension theorem.",
+    "properties": [
+      "original Valid",
+      "original compactOK=true",
+      "original compactStep to the SAME row at tick",
+      "symmetry",
+      "coefficients<=18",
+      "exact drop2/take middle terminalRow"
+    ],
+    "rows": "The actual outer row equals frame(new coefficient)(capRow constant-one B), with widths6/5."
+  },
+  "ports_dependency": {
+    "measured_proof_only_successor": {
+      "bytes": 6612,
+      "git_blob": "b8d72ecad630187dce7d0ad5412ad4e48847555d",
+      "sha256": "42baf14084585bf8af9764339f02afee19a8d6e80c6a3804db1f188674de1abb"
+    },
+    "original": {
+      "bytes": 5671,
+      "git_blob": "e6d4819cbfbe32bdbb02035f4a3a8d226e2491aa",
+      "sha256": "74af41889427d05d7a11a02e5d0889ca1dbb396e0d21794d40d0eaf631da6362"
+    },
+    "repair_author": {
+      "bytes": 24739,
+      "git_blob": "c0110945b6dcb138ed7985c170d28a350d7ae0d8",
+      "sha256": "c10e20e6351e3448f890f4d1224887b391dbff3e3f477768becea939eea8f110"
+    },
+    "status": "Private decision repair supplied to Root; no acceptance inferred.",
+    "unchanged_audit": {
+      "bytes": 1517,
+      "git_blob": "a3b4ab89dade048b55612652bff92ff302e71c0b",
+      "sha256": "338c7cee2102d486a215e5e4592757687aee80896f4c1d37e3e47bbbc216401f"
+    }
+  },
+  "public_headers": [
+    {
+      "full_type": "theorem second_extension_link (B C D E F : TwelveBlock → Fin 2)\n    (M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (M i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(M i).val) :\n    Link (outerProfile B C D E F M) (outerColumn B C D E F)\n      (innerProfile B C D E F)",
+      "name": "second_extension_link"
+    },
+    {
+      "full_type": "theorem second_extension_physical (B C D E F : TwelveBlock → Fin 2)\n    (M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (M i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(M i).val) :\n    ∀ i : Time,\n      outerRow B C D E F i=\n        frame (outerColumn B C D E F i) (capRow (fun _ => 1) B i) ∧\n      Valid i.val (outerProfile B C D E F M i) ∧\n      compactOK i.val (outerProfile B C D E F M i) (outerRow B C D E F i)=true ∧\n      compactStep i.val (outerProfile B C D E F M i) (outerRow B C D E F i)=\n        outerRow B C D E F (tick i) ∧\n      (outerRow B C D E F i).reverse=outerRow B C D E F i ∧\n      (outerRow B C D E F i).length=4+terminalWidth i.val ∧\n      (outerRow B C D E F i).all (fun x => decide (x≤18))=true ∧\n      ((outerRow B C D E F i).drop 2).take (terminalWidth i.val)=terminalRow i.val",
+      "name": "second_extension_physical"
+    },
+    {
+      "full_type": "theorem canonical_second_extension (B C D E F : TwelveBlock → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val) :\n    Link (outerProfile B C D E F (canonicalLow B)) (outerColumn B C D E F)\n      (innerProfile B C D E F) ∧\n    Link (innerProfile B C D E F) (capColumn (fun _ => 1) B)\n      (centerProfile (fun _ => 1) B) ∧\n    ∀ i : Time,\n      Valid i.val (outerProfile B C D E F (canonicalLow B) i) ∧\n      compactOK i.val (outerProfile B C D E F (canonicalLow B) i)\n        (outerRow B C D E F i)=true ∧\n      compactStep i.val (outerProfile B C D E F (canonicalLow B) i)\n        (outerRow B C D E F i)=outerRow B C D E F (tick i)",
+      "name": "canonical_second_extension"
+    }
+  ],
+  "schema": "root197.constructive-inner-extension.v1",
+  "source": {
+    "bytes": 10710,
+    "git_blob": "81b9a9a31e9cf1b2bc492896ca98d679316a0453",
+    "sha256": "df8a3505abde4650a99ed7125ad6d26937d96a5ce7d061fe221bc00c83d35462"
+  },
+  "static_checks": [
+    {
+      "name": "sole_selected_dependency",
+      "pass": true
+    },
+    {
+      "name": "source_has_no_forbidden_escape",
+      "pass": true
+    },
+    {
+      "name": "source_options_match_frozen_extension",
+      "pass": true
+    },
+    {
+      "name": "three_public_types",
+      "pass": true
+    },
+    {
+      "name": "three_full_type_examples",
+      "pass": true
+    },
+    {
+      "name": "three_axiom_requests",
+      "pass": true
+    },
+    {
+      "name": "all_original_predicates_explicit",
+      "pass": true
+    },
+    {
+      "name": "finite_obligation_not_executed",
+      "pass": true
+    },
+    {
+      "name": "word_constraints_retained",
+      "pass": true
+    },
+    {
+      "name": "source_low_constraints_retained",
+      "pass": true
+    },
+    {
+      "name": "time_wrap_is_original_tick",
+      "pass": true
+    },
+    {
+      "name": "word_changes_only_at_block_boundary",
+      "pass": true
+    },
+    {
+      "name": "end_block_sample_uses_same_zero_value",
+      "pass": true
+    },
+    {
+      "name": "same_inner_frame_in_public_type",
+      "pass": true
+    },
+    {
+      "name": "middle_drop_two_exact",
+      "pass": true
+    },
+    {
+      "name": "first_link_reuses_frozen_theorem",
+      "pass": true
+    },
+    {
+      "name": "no_donor_equality_claim",
+      "pass": true
+    },
+    {
+      "name": "old_dependency_unmodified",
+      "pass": true
+    }
+  ],
+  "status": "SOURCE_ONLY_UNENTERED",
+  "supplier_regions": [
+    {
+      "body": "abbrev TwelveBlock := Fin 20\ndef block (i : Time) : TwelveBlock := ⟨i.val/12,by have h:=i.isLt; omega⟩\ndef nextBlock (j : TwelveBlock) : TwelveBlock := ⟨(j.val+1)%20,by omega⟩\ndef phase (i : Time) : Phase12 := ⟨i.val%12,by omega⟩",
+      "label": "block_and_phase",
+      "pin": {
+        "bytes": 241,
+        "git_blob": "7de9dfd69025eef0d145bb24d94ced0c975ba987",
+        "sha256": "6bed73c80f48ecf93a55d63035f2e0200fcccaea4cdfff0688ac1f3e06be70e5"
+      },
+      "provider": {
+        "bytes": 8563,
+        "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+        "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+      }
+    },
+    {
+      "body": "def coefficient (a an b : Fin 2) (t : Phase12) : Nat :=\n  match t.val with\n  | 0 => 3+9*a.val\n  | 1 => 7\n  | 2 => 14\n  | 3 => 8\n  | 4 => 17\n  | 5 => 13\n  | 6 => 8\n  | 7 => 13+5*b.val\n  | 8 => 8+9*b.val\n  | 9 => 10\n  | 10 => 1\n  | _ => 1+5*an.val\n\ndef nextCoefficient (a an b : Fin 2) (t : Phase12) : Nat :=\n  if t.val=11 then 3+9*an.val else coefficient a an b (nextPhase t)\n\ndef terminalBit (a b : Fin 2) (t : Phase12) : Fin 2 :=\n  match t.val with\n  | 0 => a\n  | 2 => 1\n  | 4 => 1\n  | 8 => b\n  | _ => 0\n\ndef sourcePort (a an b l : Fin 2) (t : Phase12) : Port :=\n  match t.val with\n  | 0 => ⟨l.val,a.val,3-a.val+l.val⟩\n  | 1 => ⟨0,0,0⟩\n  | 2 => ⟨l.val,1,4-l.val⟩\n  | 3 => ⟨0,0,0⟩\n  | 4 => ⟨l.val,1,7+l.val⟩\n  | 5 => ⟨1,1,0⟩\n  | 6 => ⟨l.val,0,5+5*b.val-l.val⟩\n  | 7 => ⟨1-b.val,1,0⟩\n  | 8 => ⟨l.val,b.val,8-b.val+l.val⟩\n  | 9 => ⟨1,1,0⟩\n  | 10 => ⟨l.val,0,5*an.val-l.val⟩\n  | _ => ⟨1-an.val,0,0⟩\n\ndef frame (x : Nat) (C : List Nat) : List Nat := [x]++C++[x]\n\ndef capColumn (A B : TwelveBlock → Fin 2) : Column :=\n  fun i => coefficient (A (block i)) (A (nextBlock (block i)))\n    (B (block i)) (phase i)\ndef capProfile (A B : TwelveBlock → Fin 2) (L : Time → Fin 2) : Profile :=\n  fun i => sourcePort (A (block i)) (A (nextBlock (block i)))\n    (B (block i)) (L i) (phase i)\ndef centerProfile (A B : TwelveBlock → Fin 2) : Profile :=\n  fun i => portFamily i.val (terminalBit (A (block i)) (B (block i)) (phase i))\ndef capRow (A B : TwelveBlock → Fin 2) (i : Time) : List Nat :=\n  frame (capColumn A B i) (terminalRow i.val)\ndef canonicalLow (B : TwelveBlock → Fin 2) (i : Time) : Fin 2 :=\n  if (phase i).val=6 then B (block i) else 0",
+      "label": "first_column_and_port_tables",
+      "pin": {
+        "bytes": 1693,
+        "git_blob": "cc60b8b6b691cec59939801faafba168491049fa",
+        "sha256": "5c0bfdf247cc7fdc0b1a6dfbf3a83637a34440308f7ace1d0ec59fe656869b61"
+      },
+      "provider": {
+        "bytes": 8563,
+        "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+        "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+      }
+    },
+    {
+      "body": "theorem extension_link (A B : TwelveBlock → Fin 2) (L : Time → Fin 2)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(L i).val)\n    (h10 : ∀ i, (phase i).val=10 →\n      (L i).val≤(A (nextBlock (block i))).val) :\n    Link (capProfile A B L) (capColumn A B) (centerProfile A B) := by\n  intro i\n  change Step i.val (capProfile A B L i) (capColumn A B i)\n    (capColumn A B (tick i)) (centerProfile A B i)\n  have hf := finite_extension (phase i) (A (block i))\n    (A (nextBlock (block i))) (B (block i)) (L i) (h6 i) (h10 i)\n  have hfour : (i.val%12)%4=i.val%4 := by omega\n  have htwo : (i.val%12)%2=i.val%2 := by omega\n  rw [column_next A B i]\n  simpa only [capProfile,capColumn,centerProfile,phase,portFamily,Nat.mod_mod,\n    Step,Valid,Legal,Emit,W20Spatial.Bind,W20ScalarT240.clock,\n    W20ScalarT240.advance,hfour,htwo] using hf.1",
+      "label": "reused_first_link",
+      "pin": {
+        "bytes": 851,
+        "git_blob": "78bb32cfe93baf96e4b33b9eeddcf102590c287c",
+        "sha256": "9b218e4dab67a2d6532a04f813e5b9eb93f399cfdf099d41d4f671551910e340"
+      },
+      "provider": {
+        "bytes": 8563,
+        "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+        "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+      }
+    }
+  ],
+  "temporal_binding": {
+    "nonfinal_phase": "Same block; phase advances.",
+    "phase11": "Coefficient at next phase0 is12 and complete next row is fixed [12,12,4,4,12,12], independent of the next block's five words.",
+    "seam": "The same proof covers block19->0 and Time239->0. No12-periodicity is assumed.",
+    "time": "Original Fin240 and W20Spatial.tick, not a new clock."
+  }
+}
