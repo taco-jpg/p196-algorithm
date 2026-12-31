@@ -1,0 +1,145 @@
+import P196.Direct196Nongrowth.TwoEntryTenEightFifteenSeventeenPorts
+
+/-!
+SOURCE_ONLY_UNCOMPILED checkpoint. Exact B4/B5/B6 restrictions on the
+already supplied nongrowing B -> A map. The guarded q6=17 result stays
+whole and first. No q7 premise, replacement word or extra room is used.
+The older C/E1/E2 continuation is not yet attached in this checkpoint.
+-/
+namespace Direct196Nongrowth.TwoEntryTenSeventeenIncomingSix
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+open Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+open Direct196Nongrowth.TwoEntryTenEightFifteenSeventeenPorts
+set_option autoImplicit false
+set_option Elab.async false
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem b_three_cells
+    (x4 x5 x6 target l5 b5 l6 b6 l7 b7 : Nat)
+    (fourth : Cell x4 9 1 0 l5 b5)
+    (fifth : Cell x5 16 l5 b5 l6 b6)
+    (sixth : Cell x6 target l6 b6 l7 b7)
+    (selected : target = 4 ∨ target = 13) :
+    (x4 = 4 ∧ x5 = 8 ∧ l5 = 0 ∧ b5 = 0 ∧ l6 = 0 ∧ b6 = 0 ∧
+      ((target = 4 ∧ x6 = 2 ∧ l7 = 0 ∧ b7 = 0) ∨
+       (target = 13 ∧ x6 = 6 ∧ l7 = 0 ∧ b7 = 1))) ∨
+    (x4 = 9 ∧ x5 = 7 ∧ l5 = 1 ∧ b5 = 0 ∧ l6 = 0 ∧ b6 = 1 ∧
+      ((target = 4 ∧ x6 = 12 ∧ l7 = 1 ∧ b7 = 0) ∨
+       (target = 13 ∧ x6 = 16 ∧ l7 = 1 ∧ b7 = 1))) := by
+  rcases fourth with ⟨x4b, _, _, l5b, b5b, low4, back4, eq4⟩
+  rcases fifth with ⟨x5b, _, _, l6b, b6b, low5, back5, eq5⟩
+  rcases sixth with ⟨x6b, _, _, l7b, b7b, low6, back6, eq6⟩
+  by_cases low : l5 = 0
+  · have values : x4 = 4 ∧ x5 = 8 ∧ b5 = 0 ∧ l6 = 0 ∧ b6 = 0 := by omega
+    refine Or.inl ⟨values.1, values.2.1, low, values.2.2.1,
+      values.2.2.2.1, values.2.2.2.2, ?_⟩
+    rcases selected with four | thirteen
+    · exact Or.inl ⟨four, by omega, by omega, by omega⟩
+    · exact Or.inr ⟨thirteen, by omega, by omega, by omega⟩
+  · have values : x4 = 9 ∧ x5 = 7 ∧ l5 = 1 ∧ b5 = 0 ∧ l6 = 0 ∧ b6 = 1 := by omega
+    refine Or.inr ⟨values.1, values.2.1, values.2.2.1, values.2.2.2.1,
+      values.2.2.2.2.1, values.2.2.2.2.2, ?_⟩
+    rcases selected with four | thirteen
+    · exact Or.inl ⟨four, by omega, by omega, by omega⟩
+    · exact Or.inr ⟨thirteen, by omega, by omega, by omega⟩
+
+def SeventeenBPhaseData (L : Nat) (a b : Nat → Nat) : Prop :=
+  a 4 = 9 ∧ a 5 = 16 ∧ carry b 4 = 1 ∧ carry b (L - 4) = 0 ∧
+  (∀ target, (target = 4 ∨ target = 13) → a 6 = target →
+    (b 4 = 4 ∧ b 5 = 8 ∧ carry b 5 = 0 ∧ carry b (L - 5) = 0 ∧
+      carry b 6 = 0 ∧ carry b (L - 6) = 0 ∧
+      ((target = 4 ∧ b 6 = 2 ∧ carry b 7 = 0 ∧ carry b (L - 7) = 0) ∨
+       (target = 13 ∧ b 6 = 6 ∧ carry b 7 = 0 ∧ carry b (L - 7) = 1))) ∨
+    (b 4 = 9 ∧ b 5 = 7 ∧ carry b 5 = 1 ∧ carry b (L - 5) = 0 ∧
+      carry b 6 = 0 ∧ carry b (L - 6) = 1 ∧
+      ((target = 4 ∧ b 6 = 12 ∧ carry b 7 = 1 ∧ carry b (L - 7) = 0) ∨
+       (target = 13 ∧ b 6 = 16 ∧ carry b 7 = 1 ∧ carry b (L - 7) = 1))))
+
+theorem accepted_fifteen_b_phases
+    (L W P : Nat) (a r u v q h p g b : Nat → Nat)
+    (system : EightEntrySystem L W P a r u v q h p g)
+    (joined : GrowingTenJoin L 0 a r u)
+    (incoming : EightAcceptedIncoming L a b) (fifteen : u 5 = 15) :
+    EightEntrySystem L W P a r u v q h p g ∧
+    GrowingTenJoin L 0 a r u ∧ EightAcceptedIncoming L a b ∧
+    SeventeenBPhaseData L a b := by
+  have high := eight_entry_accepted_high_fifth L W P a r u v q h p g b
+    system joined incoming
+  rcases high with ⟨_, _, _, bl4, bb4, a49, _al5, _ab4,
+    _a5eq, _al6, _ab5, _amin, _amax, highFifteen⟩
+  have a516 := (highFifteen fifteen).2
+  have room : 8 < L := system.1
+  have retainedIncoming := incoming
+  rcases incoming with ⟨ab, endB, mapB, _b0, _b1, _b2, _b3, _a3⟩
+  refine ⟨system, joined, retainedIncoming, a49, a516, bl4, bb4, ?_⟩
+  intro target selected a6
+  have fourth := actual_ng_cell L b 4 ab endB (by omega)
+  rw [mapB 4 (by omega)] at fourth
+  change Cell (b 4) (a 4) (carry b 4) (carry b (L - 4))
+    (carry b 5) (carry b (L - 5)) at fourth
+  rw [a49, bl4, bb4] at fourth
+  have fifth := actual_ng_cell L b 5 ab endB (by omega)
+  rw [mapB 5 (by omega)] at fifth
+  change Cell (b 5) (a 5) (carry b 5) (carry b (L - 5))
+    (carry b 6) (carry b (L - 6)) at fifth
+  rw [a516] at fifth
+  have sixth := actual_ng_cell L b 6 ab endB (by omega)
+  rw [mapB 6 (by omega)] at sixth
+  change Cell (b 6) (a 6) (carry b 6) (carry b (L - 6))
+    (carry b 7) (carry b (L - 7)) at sixth
+  rw [a6] at sixth
+  exact b_three_cells (b 4) (b 5) (b 6) target
+    (carry b 5) (carry b (L - 5)) (carry b 6) (carry b (L - 6))
+    (carry b 7) (carry b (L - 7)) fourth fifth sixth selected
+
+theorem same_seventeen_b_six
+    (L W P : Nat) (a r u v q h p g b : Nat → Nat)
+    (system : EightEntrySystem L W P a r u v q h p g)
+    (joined : GrowingTenJoin L 0 a r u)
+    (incoming : EightAcceptedIncoming L a b)
+    (fifteen : u 5 = 15) (seventeen : q 6 = 17) :
+    (EightEntrySystem L W P a r u v q h p g ∧
+      GrowingTenJoin L 0 a r u ∧ EightAcceptedIncoming L a b ∧
+      EightFifteenSeventeenPorts L W P a r u v q h p g) ∧
+    SeventeenBPhaseData L a b ∧
+    ((b 4 = 4 ∧ b 5 = 8 ∧ b 6 = 2 ∧ carry b 7 = 0 ∧ carry b (L - 7) = 0) ∨
+     (b 4 = 9 ∧ b 5 = 7 ∧ b 6 = 12 ∧ carry b 7 = 1 ∧ carry b (L - 7) = 0)) := by
+  have old := eight_fifteen_seventeen_ports L W P a r u v q h p g b
+    system joined incoming fifteen seventeen
+  have phases := (accepted_fifteen_b_phases L W P a r u v q h p g b
+    system joined incoming fifteen).2.2.2
+  have a64 : a 6 = 4 := old.2.2.2.2.1
+  have selected := phases.2.2.2.2 4 (Or.inl rfl) a64
+  refine ⟨old, phases, ?_⟩
+  rcases selected with low | high
+  · rcases low with ⟨b4, b5, _l5, _b5, _l6, _b6, branch⟩
+    rcases branch with ⟨_four, b6, l7, back7⟩ | ⟨bad, _⟩
+    · exact Or.inl ⟨b4, b5, b6, l7, back7⟩
+    · omega
+  · rcases high with ⟨b4, b5, _l5, _b5, _l6, _b6, branch⟩
+    rcases branch with ⟨_four, b6, l7, back7⟩ | ⟨bad, _⟩
+    · exact Or.inr ⟨b4, b5, b6, l7, back7⟩
+    · omega
+
+#print axioms SeventeenBPhaseData
+#print axioms accepted_fifteen_b_phases
+#print axioms same_seventeen_b_six
+end Direct196Nongrowth.TwoEntryTenSeventeenIncomingSix

@@ -1,0 +1,309 @@
+import P196.Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The supplied u5=18 history retains its complete physical system, growing join,
+accepted incoming row, and existing first-exit result. The true upstream
+cells exclude q6=9; no Original9 wrapper or actual-orbit realization is added.
+All reflected cuts use their source width. The later return remains the
+one supplied by the caller's unchanged history.
+-/
+namespace Direct196Nongrowth.TwoEntryTenEightEighteenUpstreamCore
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+open Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+set_option autoImplicit false
+set_option Elab.async false
+
+/- Literal existing physical-cell adapters; no new inlet is assumed. -/
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem eighteen_fifth_ports
+    (v5 ul6 ub6 vl6 vb6 : Nat)
+    (uc : Cell 18 v5 0 1 ul6 ub6)
+    (vc : Cell v5 16 1 1 vl6 vb6) :
+    v5 = 17 ∧ ul6 = 1 ∧ ub6 = 1 ∧ vl6 = 1 ∧ vb6 = 1 := by
+  rcases uc with ⟨_, _, _, ulBound, ubBound, ulow, _, ueq⟩
+  have ulOne : ul6 = 1 := by omega
+  have vrange : 16 ≤ v5 ∧ v5 ≤ 17 := by omega
+  rcases vc with ⟨_, _, _, vlBound, vbBound, vlow, _, veq⟩
+  have vlOne : vl6 = 1 := by omega
+  omega
+
+private theorem growing_after_eighteen
+    (x y lo b bi : Nat)
+    (cell : GCell x 18 y 1 1 lo b bi) (small : y ≤ 9) :
+    (x = 0 ∧ lo = 0 ∧ b = 0 ∧ y = 9) ∨
+      (x = 9 ∧ lo = 1 ∧ y = 8 + b ∧ b = bi) := by
+  rcases cell with ⟨bound, _, _, lowBound, backBound, nextBound,
+    low, back, eq⟩
+  have sourceCases : x = 0 ∨ x = 9 := by omega
+  rcases sourceCases with zero | nine
+  · left
+    omega
+  · right
+    omega
+
+private theorem growing_after_nine
+    (x y lo bi : Nat)
+    (cell : GCell x 9 y 1 0 lo 0 bi) (small : y ≤ 9) :
+    x = 9 ∧ y = 9 ∧ lo = 1 ∧ bi = 0 := by
+  rcases cell with ⟨bound, _, _, lowBound, _, nextBound,
+    low, back, eq⟩
+  omega
+
+private theorem cell_nine_no_carry
+    (y lo bi : Nat) (cell : Cell 9 y 0 0 lo bi) :
+    y = 18 := by
+  rcases cell with ⟨_, _, _, lowBound, nextBound, low, back, eq⟩
+  omega
+
+private theorem cell_eighteen_one_one
+    (y lo bi : Nat) (cell : Cell 18 y 1 1 lo bi) :
+    17 ≤ y := by
+  rcases cell with ⟨_, _, _, lowBound, nextBound, low, _, eq⟩
+  omega
+
+def EightEighteenUpstreamData
+    (L W : Nat) (a r u v q : Nat → Nat) : Prop :=
+  u 5 = 18 ∧ q 5 = 16 ∧ a 5 = 18 ∧ r 5 = 9 ∧
+  carry r (W - 6) = 0 ∧ carry a 6 = 1 ∧ carry a (L - 5) = 1 ∧
+  ((a 6 = 0 ∧ carry a 7 = 0 ∧ carry a (L - 6) = 0 ∧ r 6 = 9) ∨
+    (a 6 = 9 ∧ carry a 7 = 1 ∧ r 6 = 8 + carry a (L - 6) ∧
+      carry a (L - 6) = carry a (L - 7))) ∧
+  8 ≤ r 6 ∧ r 6 ≤ 9 ∧ carry r 7 = 0 ∧
+  carry u 6 = 1 ∧ carry u (W - 6) = 1 ∧
+  v 5 = 17 ∧ carry v 6 = 1 ∧ carry v (W - 6) = 1 ∧
+  16 ≤ u 6 ∧ u 6 ≤ 18 ∧ 13 ≤ v 6 ∧ v 6 ≤ 18 ∧
+  carry u 7 = 1 ∧ carry v 7 = 1 ∧
+  u 6 = 2 * r 6 + carry r (W - 7) ∧
+  v 6 + 20 = 2 * u 6 + 1 + carry u (W - 7) ∧
+  q 6 + 20 = 2 * v 6 + 1 + carry v (W - 7) ∧
+  7 ≤ q 6 ∧ q 6 ≤ 18 ∧ q 6 ≠ 9 ∧
+  carry q 6 = 1 ∧ carry q 7 = q 6 / 10
+
+theorem eight_eighteen_upstream
+    (L W P : Nat) (a r u v q h p g b : Nat → Nat)
+    (system : EightEntrySystem L W P a r u v q h p g)
+    (joined : GrowingTenJoin L 0 a r u)
+    (incoming : EightAcceptedIncoming L a b)
+    (eighteen : u 5 = 18) :
+    EightEntrySystem L W P a r u v q h p g ∧
+    GrowingTenJoin L 0 a r u ∧ EightAcceptedIncoming L a b ∧
+    EightFirstExitData W P u v q h p g ∧
+    EightEighteenUpstreamData L W a r u v q := by
+  have retainedSystem := system
+  have retainedJoin := joined
+  have retainedIncoming := incoming
+  have first := eight_entry_first_exit_data L W P a r u v q h p g system
+  have q516 : q 5 = 16 := by
+    rcases first.2.1 with fifteen | sixteen | seventeen | last
+    · have different := fifteen.1
+      omega
+    · have different := sixteen.1
+      omega
+    · have different := seventeen.1
+      omega
+    · exact last.2.1
+  have high := eight_entry_accepted_high_fifth L W P
+    a r u v q h p g b system joined incoming
+  rcases high with ⟨_, _, _, _bl4, _bb4, _a49, _al5, _ab4,
+    a5eq, al6, ab5, _amin, _amax, _fifteen⟩
+  rcases system with ⟨room, width, ctx, aa, ar, au, av,
+    endA, endR, endU, endV, mapA, mapR, mapU, mapV, ports⟩
+  rcases ports with ⟨_h0, _h1, _h2, _h3, _h4, _p3, _p4, _g4,
+    _q4, ql5, _qb4, rl6, _rb5, rlo, rhi, ueq, _umin, _umax,
+    ul5, ub5, vl5, vb5, _oldA, _band4⟩
+  have aq := ctx.2.1
+  have cbr := carry_bounded r W ar.2.2.1
+  have cbu := carry_bounded u W au.2.2.1
+  have cbv := carry_bounded v W av.2.2.1
+  have rb6bit : carry r (W - 6) ≤ 1 := cbr (W - 6) (by omega)
+  have r59 : r 5 = 9 := by omega
+  have rb6 : carry r (W - 6) = 0 := by omega
+  have a518 : a 5 = 18 := by omega
+
+  have uc5 := actual_ng_cell W u 5 au endU (by omega)
+  rw [mapU 5 (by omega)] at uc5
+  change Cell (u 5) (v 5) (carry u 5) (carry u (W - 5))
+    (carry u 6) (carry u (W - 6)) at uc5
+  rw [eighteen, ul5, ub5] at uc5
+  have vc5 := actual_ng_cell W v 5 av endV (by omega)
+  rw [mapV 5 (by omega)] at vc5
+  change Cell (v 5) (q 5) (carry v 5) (carry v (W - 5))
+    (carry v 6) (carry v (W - 6)) at vc5
+  rw [q516, vl5, vb5] at vc5
+  obtain ⟨v517, ul6, ub6, vl6, vb6⟩ :=
+    eighteen_fifth_ports (v 5) (carry u 6) (carry u (W - 6))
+      (carry v 6) (carry v (W - 6)) uc5 vc5
+
+  have rback6 := actual_back W r 6 ar (by omega)
+  rw [rb6] at rback6
+  have r6upper : r 6 ≤ 9 := by omega
+  have ac6 := actual_growing_cell L a 6 aa endA (by omega) (by omega)
+  rw [mapA 6 (by omega)] at ac6
+  change GCell (a 6) (a 5) (r 6) (carry a 6) (carry a (L - 5))
+    (carry a 7) (carry a (L - 6)) (carry a (L - 7)) at ac6
+  rw [a518, al6, ab5] at ac6
+  have aPhase := growing_after_eighteen (a 6) (r 6) (carry a 7)
+    (carry a (L - 6)) (carry a (L - 7)) ac6 r6upper
+  have r6lower : 8 ≤ r 6 := by
+    rcases aPhase with ⟨_, _, _, eq⟩ | ⟨_, _, eq, _⟩ <;> omega
+  have rl7 : carry r 7 = 0 := by
+    change (r 6 + carry r 6) / 10 = 0
+    rw [rl6]
+    omega
+  have rc6 := actual_ng_cell W r 6 ar endR (by omega)
+  rw [mapR 6 (by omega)] at rc6
+  change Cell (r 6) (u 6) (carry r 6) (carry r (W - 6))
+    (carry r 7) (carry r (W - 7)) at rc6
+  rw [rl6, rb6, rl7] at rc6
+  have rEq : u 6 = 2 * r 6 + carry r (W - 7) := by
+    rcases rc6 with ⟨_, _, _, _, _, _, _, eq⟩
+    omega
+  have u6lower : 16 ≤ u 6 := by omega
+  have u6upper : u 6 ≤ 18 := au.2.2.1 6 (by omega)
+  have ul7 : carry u 7 = 1 := by
+    change (u 6 + carry u 6) / 10 = 1
+    rw [ul6]
+    omega
+  have uc6 := actual_ng_cell W u 6 au endU (by omega)
+  rw [mapU 6 (by omega)] at uc6
+  change Cell (u 6) (v 6) (carry u 6) (carry u (W - 6))
+    (carry u 7) (carry u (W - 7)) at uc6
+  rw [ul6, ub6, ul7] at uc6
+  have uEq : v 6 + 20 = 2 * u 6 + 1 + carry u (W - 7) := by
+    rcases uc6 with ⟨_, _, _, _, _, _, _, eq⟩
+    omega
+  have v6lower : 13 ≤ v 6 := by omega
+  have v6upper : v 6 ≤ 18 := av.2.2.1 6 (by omega)
+  have vl7 : carry v 7 = 1 := by
+    change (v 6 + carry v 6) / 10 = 1
+    rw [vl6]
+    omega
+  have vc6 := actual_ng_cell W v 6 av endV (by omega)
+  rw [mapV 6 (by omega)] at vc6
+  change Cell (v 6) (q 6) (carry v 6) (carry v (W - 6))
+    (carry v 7) (carry v (W - 7)) at vc6
+  rw [vl6, vb6, vl7] at vc6
+  have vEq : q 6 + 20 = 2 * v 6 + 1 + carry v (W - 7) := by
+    rcases vc6 with ⟨_, _, _, _, _, _, _, eq⟩
+    omega
+  have q6lower : 7 ≤ q 6 := by omega
+  have q6upper : q 6 ≤ 18 := aq.2.2.1 6 (by omega)
+  have rb7bit : carry r (W - 7) ≤ 1 := cbr (W - 7) (by omega)
+  have ub7bit : carry u (W - 7) ≤ 1 := cbu (W - 7) (by omega)
+  have vb7bit : carry v (W - 7) ≤ 1 := cbv (W - 7) (by omega)
+
+  have q6notNine : q 6 ≠ 9 := by
+    intro nine
+    have vSix : v 6 = 14 ∧ carry v (W - 7) = 0 := by omega
+    have uSix : u 6 = 16 ∧ carry u (W - 7) = 1 := by omega
+    have rSix : r 6 = 8 ∧ carry r (W - 7) = 0 := by omega
+    have aSix : a 6 = 9 ∧ carry a 7 = 1 ∧
+        carry a (L - 6) = 0 ∧ carry a (L - 7) = 0 := by
+      rcases aPhase with ⟨aZero, low, back, rNine⟩ |
+        ⟨aNine, low, image, backs⟩
+      · omega
+      · exact ⟨aNine, low, by omega, by omega⟩
+    have rback7 := actual_back W r 7 ar (by omega)
+    rw [rSix.2] at rback7
+    have r7upper : r 7 ≤ 9 := by omega
+    have ac7 := actual_growing_cell L a 7 aa endA (by omega) (by omega)
+    rw [mapA 7 (by omega)] at ac7
+    change GCell (a 7) (a 6) (r 7) (carry a 7) (carry a (L - 6))
+      (carry a 8) (carry a (L - 7)) (carry a (L - 8)) at ac7
+    rw [aSix.1, aSix.2.1, aSix.2.2.1, aSix.2.2.2] at ac7
+    obtain ⟨_a79, r79, _al8, _ab8⟩ :=
+      growing_after_nine (a 7) (r 7) (carry a 8)
+        (carry a (L - 8)) ac7 r7upper
+    have rc7 := actual_ng_cell W r 7 ar endR (by omega)
+    rw [mapR 7 (by omega)] at rc7
+    change Cell (r 7) (u 7) (carry r 7) (carry r (W - 7))
+      (carry r 8) (carry r (W - 8)) at rc7
+    rw [r79, rl7, rSix.2] at rc7
+    have u718 := cell_nine_no_carry (u 7) (carry r 8)
+      (carry r (W - 8)) rc7
+    have uc7 := actual_ng_cell W u 7 au endU (by omega)
+    rw [mapU 7 (by omega)] at uc7
+    change Cell (u 7) (v 7) (carry u 7) (carry u (W - 7))
+      (carry u 8) (carry u (W - 8)) at uc7
+    rw [u718, ul7, uSix.2] at uc7
+    have v7lower := cell_eighteen_one_one (v 7) (carry u 8)
+      (carry u (W - 8)) uc7
+    have vback7 := actual_back W v 7 av (by omega)
+    rw [vSix.2] at vback7
+    omega
+
+  have ql6 : carry q 6 = 1 := by
+    change (q 5 + carry q 5) / 10 = 1
+    rw [q516, ql5] <;> decide
+  have ql7 : carry q 7 = q 6 / 10 := by
+    change (q 6 + carry q 6) / 10 = q 6 / 10
+    rw [ql6]
+    omega
+  refine ⟨retainedSystem, retainedJoin, retainedIncoming, first, ?_⟩
+  exact ⟨eighteen, q516, a518, r59, rb6, al6, ab5, aPhase,
+    r6lower, r6upper, rl7, ul6, ub6, v517, vl6, vb6,
+    u6lower, u6upper, v6lower, v6upper, ul7, vl7,
+    rEq, uEq, vEq, q6lower, q6upper, q6notNine, ql6, ql7⟩
+
+#print axioms EightEighteenUpstreamData
+#print axioms eight_eighteen_upstream
+end Direct196Nongrowth.TwoEntryTenEightEighteenUpstreamCore
