@@ -50,7 +50,7 @@ theorem word_positive (b : Nat) (s : Phase) (n : Nat) (h : Legal b s) :
   have hr : s.R=[] := by
     have hl:=congrArg List.length he
     simp only [word,band,List.length_append,List.length_replicate,List.length_nil] at hl
-    exact List.length_eq_zero.mp (by omega)
+    exact List.length_eq_zero_iff.mp (by omega)
   have hh:=h.2.2.2.2.2.2
   simp [hr] at hh
 
@@ -94,7 +94,7 @@ theorem edge_word_step (b : Nat) (s t : Phase) (grow : Bool) (n : Nat)
       · rw [he,word_slide t n hc]
   | true =>
       change outPhase b s=growRaw t at he
-      simpa only [he,word_grow,if_true]
+      simp only [he,word_grow,if_true]
 
 theorem edge_ordinary_step (b : Nat) (s t : Phase) (grow : Bool) (n : Nat)
     (h : Legal b s) (he : EdgeOK b s t grow) :

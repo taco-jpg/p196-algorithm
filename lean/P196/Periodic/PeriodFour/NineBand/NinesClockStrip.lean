@@ -128,8 +128,8 @@ theorem centerPeriods_nines_clock_one (B H : Word)
   have hz := nines_count_zero_of_no_wrap
     (pair (fixedDigits H (leftEntry B) ++ [9*leftEntry B])) hn
   rw [centerPeriods_nines_mixed B H hv.outer_bounded hv.center_bounded hmix, hg]
-  simpa only [List.replicate_succ, List.replicate_zero, List.cons_append,
-    List.nil_append, hz] using congrArg (fun n : Nat => n+1) hz
+  simp only [List.replicate_succ, List.replicate_zero, List.cons_append,
+    List.nil_append, hz]
 
 end Agent1.Periodic
 

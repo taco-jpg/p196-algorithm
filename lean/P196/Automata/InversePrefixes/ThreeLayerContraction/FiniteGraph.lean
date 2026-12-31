@@ -22,8 +22,13 @@ def graph (D : Data) : Graph Nat where
 def bounded {V : Type} (G : Graph V) : Graph V :=
   { G with edge := fun u v bit => bit ≤ 1 ∧ G.edge u v bit }
 
-def CoverageRow (P : Data) (component : Nat → Nat) (selected count : Nat)
-    (members memberIndex : Nat → Nat) (u : Nat) : Prop :=
+def CoverageRow :
+    (P : Data) →
+    (component : Nat → Nat) →
+    (selected count : Nat) →
+    (members memberIndex : Nat → Nat) →
+    (u : Nat) →
+    (Prop) := fun _P component selected count members memberIndex u =>
   component u = selected → memberIndex u < count ∧ members (memberIndex u) = u
 
 def FieldRow (P H : Data) (members : Nat → Nat) (z : Nat) : Prop :=

@@ -9,9 +9,12 @@ private theorem head67_seven_checked : ∀ a : Fin 19, ∀ k : Fin 2,
     (a.val+1)%10+(a.val+k.val)%10=7 → a.val=13 := by
   decide +kernel
 
-theorem head67_seven (a k : Nat) (ha : a≤18) (hk : k≤1)
-    (hg : (a+k)/10=1)
-    (hx : (a+1)%10+(a+k)%10=7) : a=13 :=
+theorem head67_seven (a k : Nat) :
+    (ha : a≤18) →
+    (hk : k≤1) →
+    (hg : (a+k)/10=1) →
+    (hx : (a+1)%10+(a+k)%10=7) →
+    (a=13) := fun _ha hk hg hx =>
   head67_seven_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hg hx
 
 private theorem head66_thirteen_checked : ∀ a : Fin 19, ∀ k : Fin 2,
@@ -27,9 +30,12 @@ private theorem head65_fourteen_checked : ∀ a : Fin 19, ∀ k : Fin 2,
     a.val%10+(a.val+k.val)%10=14 → a.val=17 := by
   decide +kernel
 
-theorem head65_fourteen (a k : Nat) (ha : a≤18) (hk : k≤1)
-    (hg : (a+k)/10=1)
-    (hx : a%10+(a+k)%10=14) : a=17 :=
+theorem head65_fourteen (a k : Nat) :
+    (ha : a≤18) →
+    (hk : k≤1) →
+    (hg : (a+k)/10=1) →
+    (hx : a%10+(a+k)%10=14) →
+    (a=17) := fun _ha hk hg hx =>
   head65_fourteen_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hg hx
 
 private theorem head65_five_checked : ∀ a : Fin 19, ∀ k : Fin 2,
@@ -37,9 +43,12 @@ private theorem head65_five_checked : ∀ a : Fin 19, ∀ k : Fin 2,
     a.val%10+(a.val+k.val)%10=5 → a.val=12 ∧ k.val=1 := by
   decide +kernel
 
-theorem head65_five (a k : Nat) (ha : a≤18) (hk : k≤1)
-    (hg : (a+k)/10=1)
-    (hx : a%10+(a+k)%10=5) : a=12 ∧ k=1 :=
+theorem head65_five (a k : Nat) :
+    (ha : a≤18) →
+    (hk : k≤1) →
+    (hg : (a+k)/10=1) →
+    (hx : a%10+(a+k)%10=5) →
+    (a=12 ∧ k=1) := fun _ha hk hg hx =>
   head65_five_checked ⟨a,by omega⟩ ⟨k,by omega⟩ hg hx
 
 private theorem head64_twelve_checked : ∀ a : Fin 19, ∀ k : Fin 2,

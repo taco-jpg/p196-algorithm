@@ -28,8 +28,9 @@ def rebasedComponent (r p u v i : Nat) : Nat :=
 
 /-- The four-site correction has exactly the previously checked overlap
 defect after adding its left-zero-extended previous coefficient. -/
-theorem rebase_delta_overlap (r i : Nat) (hr : 1 ≤ r) :
-    rebaseDelta r i + previous (rebaseDelta r) i = overflowDefect r i := by
+theorem rebase_delta_overlap (r i : Nat) :
+    (hr : 1 ≤ r) →
+    (rebaseDelta r i + previous (rebaseDelta r) i = overflowDefect r i) := fun _hr => by
   cases i with
   | zero => simp [previous, rebaseDelta, overflowDefect]
   | succ i =>

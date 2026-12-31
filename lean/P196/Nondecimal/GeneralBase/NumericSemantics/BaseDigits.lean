@@ -18,10 +18,10 @@ namespace Agent422BaseDigits
 
 /-- Numeric reversal by repeated quotient and remainder. -/
 def reverseAux (b : Nat) (hb : 1 < b) (n acc : Nat) : Nat :=
-  if h : n = 0 then acc
+  if _h : n = 0 then acc
   else reverseAux b hb (n / b) (b * acc + n % b)
 termination_by n
-decreasing_by exact Nat.div_lt_self (Nat.pos_of_ne_zero h) hb
+decreasing_by exact Nat.div_lt_self (Nat.pos_of_ne_zero _h) hb
 
 def reverse (b : Nat) (hb : 1 < b) (n : Nat) : Nat := reverseAux b hb n 0
 

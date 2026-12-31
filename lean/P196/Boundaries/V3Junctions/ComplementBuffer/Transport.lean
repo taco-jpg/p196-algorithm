@@ -109,7 +109,7 @@ theorem normalizations (t : Nat) (P R : List Nat)
   constructor
   · change (norm 10 P (mwcU 10 (B t) (U t))).2 = 1-rightCarry t at hp
     rw [norm_append,hp]
-    simpa only [dual,hr,capIn,highCarry] using rfl
+    simp only [dual,hr,capIn,highCarry]
   · simp only [List.reverse_append,dual_reverse,norm_append,hl,exitLow]
 
 theorem actual_opposition (t : Nat) (P R : List Nat)

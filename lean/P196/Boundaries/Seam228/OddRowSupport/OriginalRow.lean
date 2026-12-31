@@ -11,8 +11,11 @@ def leftState (r : List Nat) : Nat := stateCode (r.getD 1 0) (r.getD 6 0)
 def rightState (r : List Nat) : Nat := stateCode (r.getD 3 0) (r.getD 4 0)
 
 theorem stateCode_injective (l h l' h' : Nat)
-    (hl : l<2) (hh : h<2) (hl' : l'<2) (hh' : h'<2) :
-    stateCode l h=stateCode l' h' ↔ l=l' ∧ h=h' := by
+    (hl : l<2) :
+    (hh : h<2) →
+    (hl' : l'<2) →
+    (hh' : h'<2) →
+    (stateCode l h=stateCode l' h' ↔ l=l' ∧ h=h') := fun _hh hl' _hh' => by
   unfold stateCode
   omega
 

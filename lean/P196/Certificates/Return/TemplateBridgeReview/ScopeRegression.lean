@@ -69,7 +69,7 @@ theorem canonical_is_not_realizable :
     | cons x xs =>
       have hxlen : xs.length + 1 = 1 := by
         simpa only [hd, List.length_cons] using hlen
-      have hxs : xs = [] := List.length_eq_zero.mp (by omega)
+      have hxs : xs = [] := List.length_eq_zero_iff.mp (by omega)
       have he : x + x = 1 := by
         simpa [pairWord, hd, hxs, pair, zipAdd] using hn
       omega

@@ -51,17 +51,17 @@ theorem refill_predecessor_complete_splice (t r q : Nat) (A : List Nat)
 theorem digit_carry_bound (x e : Nat) (hx : x≤18) (he : e≤1) :
     (x+e)/10≤1 := by omega
 
-private theorem inverse13 (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse13 (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=0) (hc : (x+e)%10+x%10=13) : x=6 ∧ e=1 := by omega
-private theorem inverse10high (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse10high (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=1) (hc : (x+e)%10+x%10=10) : x=15 ∧ e=0 := by omega
 private theorem inverse10low (x e : Nat) (hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=0) (hc : (x+e)%10+(x+1)%10=10) : x=4 ∧ e=1 := by omega
-private theorem inverse4 (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse4 (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=1) (hc : (x+e)%10+x%10=4) : x=12 ∧ e=0 := by omega
-private theorem inverse1 (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse1 (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=0) (hc : (x+e)%10+(x+1)%10=1) : x=0 ∧ e=0 := by omega
-private theorem inverse3 (x e : Nat) (hx : x≤18) (he : e≤1)
+private theorem inverse3 (x e : Nat) (_hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=0) (hc : (x+e)%10+x%10=3) : x=1 ∧ e=1 := by omega
 private theorem inverse8 (x e : Nat) (hx : x≤18) (he : e≤1)
     (ho : (x+e)/10=1) (hc : (x+e)%10+x%10=8) : x=14 ∧ e=0 := by omega

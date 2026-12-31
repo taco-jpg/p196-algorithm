@@ -8,9 +8,9 @@ open Agent120.Neutral MovingWall N76AssemblyMod11 LatticeBand
 open N76PhysicalBridge
 
 theorem row_3434 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 20 41) + (1) * (lowAt Q 20 41) + (-10) * (lowAt Q 20 42)) ∧ ((1) * (coefficientAt Q 20 41) + (1) * (lowAt Q 20 41) + (-10) * (lowAt Q 20 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 20 41) + (1) * (lowAt Q 20 41) + (-10) * (lowAt Q 20 42)) ∧ ((1) * (coefficientAt Q 20 41) + (1) * (lowAt Q 20 41) + (-10) * (lowAt Q 20 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 20).J.length = 21 :=
     source_length Q 20 (by decide) (hQ 20 (by decide))
   have hv : (edge Q 20).V.length = 3 := by change (pieces 20).V.length = 3; decide
@@ -33,9 +33,9 @@ theorem row_3436 (Q : Nat → List Nat)
   omega
 
 theorem row_3437 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (lowAt Q 20 42) + (-10) * (lowAt Q 20 43)) ∧ ((1) * (lowAt Q 20 42) + (-10) * (lowAt Q 20 43)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (lowAt Q 20 42) + (-10) * (lowAt Q 20 43)) ∧ ((1) * (lowAt Q 20 42) + (-10) * (lowAt Q 20 43)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 20).J.length = 21 :=
     source_length Q 20 (by decide) (hQ 20 (by decide))
   have hv : (edge Q 20).V.length = 3 := by change (pieces 20).V.length = 3; decide
@@ -48,9 +48,9 @@ theorem row_3437 (Q : Nat → List Nat)
   omega
 
 theorem row_3438 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (highAt Q 20 43) + (-10) * (highAt Q 20 42)) ∧ ((1) * (highAt Q 20 43) + (-10) * (highAt Q 20 42)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (highAt Q 20 43) + (-10) * (highAt Q 20 42)) ∧ ((1) * (highAt Q 20 43) + (-10) * (highAt Q 20 42)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 20).J.length = 21 :=
     source_length Q 20 (by decide) (hQ 20 (by decide))
   have hv : (edge Q 20).V.length = 3 := by change (pieces 20).V.length = 3; decide
@@ -81,9 +81,9 @@ theorem row_3439 (Q : Nat → List Nat)
   omega
 
 theorem row_3590 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 21 38) + (1) * (lowAt Q 21 38) + (-10) * (lowAt Q 21 39)) ∧ ((1) * (coefficientAt Q 21 38) + (1) * (lowAt Q 21 38) + (-10) * (lowAt Q 21 39)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 21 38) + (1) * (lowAt Q 21 38) + (-10) * (lowAt Q 21 39)) ∧ ((1) * (coefficientAt Q 21 38) + (1) * (lowAt Q 21 38) + (-10) * (lowAt Q 21 39)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 21).J.length = 21 :=
     source_length Q 21 (by decide) (hQ 21 (by decide))
   have hv : (edge Q 21).V.length = 3 := by change (pieces 21).V.length = 3; decide
@@ -119,9 +119,9 @@ theorem row_3598 (Q : Nat → List Nat)
   omega
 
 theorem row_3599 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 21 41) + (1) * (lowAt Q 21 41) + (-10) * (lowAt Q 21 42)) ∧ ((1) * (coefficientAt Q 21 41) + (1) * (lowAt Q 21 41) + (-10) * (lowAt Q 21 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 21 41) + (1) * (lowAt Q 21 41) + (-10) * (lowAt Q 21 42)) ∧ ((1) * (coefficientAt Q 21 41) + (1) * (lowAt Q 21 41) + (-10) * (lowAt Q 21 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 21).J.length = 21 :=
     source_length Q 21 (by decide) (hQ 21 (by decide))
   have hv : (edge Q 21).V.length = 3 := by change (pieces 21).V.length = 3; decide
@@ -131,9 +131,9 @@ theorem row_3599 (Q : Nat → List Nat)
   omega
 
 theorem row_3600 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 21 41) + (1) * (highAt Q 21 42) + (-10) * (highAt Q 21 41)) ∧ ((1) * (coefficientAt Q 21 41) + (1) * (highAt Q 21 42) + (-10) * (highAt Q 21 41)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 21 41) + (1) * (highAt Q 21 42) + (-10) * (highAt Q 21 41)) ∧ ((1) * (coefficientAt Q 21 41) + (1) * (highAt Q 21 42) + (-10) * (highAt Q 21 41)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 21).J.length = 21 :=
     source_length Q 21 (by decide) (hQ 21 (by decide))
   have hv : (edge Q 21).V.length = 3 := by change (pieces 21).V.length = 3; decide
@@ -156,9 +156,9 @@ theorem row_3601 (Q : Nat → List Nat)
   omega
 
 theorem row_3602 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-5) ≤ ((1) * (lowAt Q 21 42) + (-10) * (lowAt Q 21 43)) ∧ ((1) * (lowAt Q 21 42) + (-10) * (lowAt Q 21 43)) ≤ (4) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-5) ≤ ((1) * (lowAt Q 21 42) + (-10) * (lowAt Q 21 43)) ∧ ((1) * (lowAt Q 21 42) + (-10) * (lowAt Q 21 43)) ≤ (4)) := fun _hE => by
   have hlen : (edge Q 21).J.length = 21 :=
     source_length Q 21 (by decide) (hQ 21 (by decide))
   have hv : (edge Q 21).V.length = 3 := by change (pieces 21).V.length = 3; decide
@@ -171,9 +171,9 @@ theorem row_3602 (Q : Nat → List Nat)
   omega
 
 theorem row_3603 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-5) ≤ ((1) * (highAt Q 21 43) + (-10) * (highAt Q 21 42)) ∧ ((1) * (highAt Q 21 43) + (-10) * (highAt Q 21 42)) ≤ (4) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-5) ≤ ((1) * (highAt Q 21 43) + (-10) * (highAt Q 21 42)) ∧ ((1) * (highAt Q 21 43) + (-10) * (highAt Q 21 42)) ≤ (4)) := fun _hE => by
   have hlen : (edge Q 21).J.length = 21 :=
     source_length Q 21 (by decide) (hQ 21 (by decide))
   have hv : (edge Q 21).V.length = 3 := by change (pieces 21).V.length = 3; decide
@@ -204,9 +204,9 @@ theorem row_3604 (Q : Nat → List Nat)
   omega
 
 theorem row_3766 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 22 41) + (1) * (highAt Q 22 42) + (-10) * (highAt Q 22 41)) ∧ ((1) * (coefficientAt Q 22 41) + (1) * (highAt Q 22 42) + (-10) * (highAt Q 22 41)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 22 41) + (1) * (highAt Q 22 42) + (-10) * (highAt Q 22 41)) ∧ ((1) * (coefficientAt Q 22 41) + (1) * (highAt Q 22 42) + (-10) * (highAt Q 22 41)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 22).J.length = 21 :=
     source_length Q 22 (by decide) (hQ 22 (by decide))
   have hv : (edge Q 22).V.length = 3 := by change (pieces 22).V.length = 3; decide
@@ -216,9 +216,9 @@ theorem row_3766 (Q : Nat → List Nat)
   omega
 
 theorem row_3768 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (lowAt Q 22 42) + (-10) * (lowAt Q 22 43)) ∧ ((1) * (lowAt Q 22 42) + (-10) * (lowAt Q 22 43)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (lowAt Q 22 42) + (-10) * (lowAt Q 22 43)) ∧ ((1) * (lowAt Q 22 42) + (-10) * (lowAt Q 22 43)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 22).J.length = 21 :=
     source_length Q 22 (by decide) (hQ 22 (by decide))
   have hv : (edge Q 22).V.length = 3 := by change (pieces 22).V.length = 3; decide
@@ -231,9 +231,9 @@ theorem row_3768 (Q : Nat → List Nat)
   omega
 
 theorem row_3769 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (highAt Q 22 43) + (-10) * (highAt Q 22 42)) ∧ ((1) * (highAt Q 22 43) + (-10) * (highAt Q 22 42)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (highAt Q 22 43) + (-10) * (highAt Q 22 42)) ∧ ((1) * (highAt Q 22 43) + (-10) * (highAt Q 22 42)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 22).J.length = 21 :=
     source_length Q 22 (by decide) (hQ 22 (by decide))
   have hv : (edge Q 22).V.length = 3 := by change (pieces 22).V.length = 3; decide
@@ -262,9 +262,9 @@ theorem row_3770 (Q : Nat → List Nat)
   omega
 
 theorem row_3933 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 23 42) + (1) * (lowAt Q 23 42) + (-10) * (lowAt Q 23 43)) ∧ ((1) * (coefficientAt Q 23 42) + (1) * (lowAt Q 23 42) + (-10) * (lowAt Q 23 43)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 23 42) + (1) * (lowAt Q 23 42) + (-10) * (lowAt Q 23 43)) ∧ ((1) * (coefficientAt Q 23 42) + (1) * (lowAt Q 23 42) + (-10) * (lowAt Q 23 43)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 23).J.length = 21 :=
     source_length Q 23 (by decide) (hQ 23 (by decide))
   have hv : (edge Q 23).V.length = 3 := by change (pieces 23).V.length = 3; decide
@@ -274,9 +274,9 @@ theorem row_3933 (Q : Nat → List Nat)
   omega
 
 theorem row_3934 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 23 42) + (1) * (highAt Q 23 43) + (-10) * (highAt Q 23 42)) ∧ ((1) * (coefficientAt Q 23 42) + (1) * (highAt Q 23 43) + (-10) * (highAt Q 23 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 23 42) + (1) * (highAt Q 23 43) + (-10) * (highAt Q 23 42)) ∧ ((1) * (coefficientAt Q 23 42) + (1) * (highAt Q 23 43) + (-10) * (highAt Q 23 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 23).J.length = 21 :=
     source_length Q 23 (by decide) (hQ 23 (by decide))
   have hv : (edge Q 23).V.length = 3 := by change (pieces 23).V.length = 3; decide
@@ -299,9 +299,9 @@ theorem row_3935 (Q : Nat → List Nat)
   omega
 
 theorem row_3936 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-5) ≤ ((1) * (lowAt Q 23 43) + (-10) * (lowAt Q 23 44)) ∧ ((1) * (lowAt Q 23 43) + (-10) * (lowAt Q 23 44)) ≤ (4) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-5) ≤ ((1) * (lowAt Q 23 43) + (-10) * (lowAt Q 23 44)) ∧ ((1) * (lowAt Q 23 43) + (-10) * (lowAt Q 23 44)) ≤ (4)) := fun _hE => by
   have hlen : (edge Q 23).J.length = 21 :=
     source_length Q 23 (by decide) (hQ 23 (by decide))
   have hv : (edge Q 23).V.length = 3 := by change (pieces 23).V.length = 3; decide
@@ -314,9 +314,9 @@ theorem row_3936 (Q : Nat → List Nat)
   omega
 
 theorem row_3937 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-5) ≤ ((1) * (highAt Q 23 44) + (-10) * (highAt Q 23 43)) ∧ ((1) * (highAt Q 23 44) + (-10) * (highAt Q 23 43)) ≤ (4) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-5) ≤ ((1) * (highAt Q 23 44) + (-10) * (highAt Q 23 43)) ∧ ((1) * (highAt Q 23 44) + (-10) * (highAt Q 23 43)) ≤ (4)) := fun _hE => by
   have hlen : (edge Q 23).J.length = 21 :=
     source_length Q 23 (by decide) (hQ 23 (by decide))
   have hv : (edge Q 23).V.length = 3 := by change (pieces 23).V.length = 3; decide
@@ -347,9 +347,9 @@ theorem row_3938 (Q : Nat → List Nat)
   omega
 
 theorem row_4099 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 24 42) + (1) * (lowAt Q 24 42) + (-10) * (lowAt Q 24 43)) ∧ ((1) * (coefficientAt Q 24 42) + (1) * (lowAt Q 24 42) + (-10) * (lowAt Q 24 43)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 24 42) + (1) * (lowAt Q 24 42) + (-10) * (lowAt Q 24 43)) ∧ ((1) * (coefficientAt Q 24 42) + (1) * (lowAt Q 24 42) + (-10) * (lowAt Q 24 43)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 24).J.length = 21 :=
     source_length Q 24 (by decide) (hQ 24 (by decide))
   have hv : (edge Q 24).V.length = 3 := by change (pieces 24).V.length = 3; decide
@@ -372,9 +372,9 @@ theorem row_4101 (Q : Nat → List Nat)
   omega
 
 theorem row_4102 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (lowAt Q 24 43) + (-10) * (lowAt Q 24 44)) ∧ ((1) * (lowAt Q 24 43) + (-10) * (lowAt Q 24 44)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (lowAt Q 24 43) + (-10) * (lowAt Q 24 44)) ∧ ((1) * (lowAt Q 24 43) + (-10) * (lowAt Q 24 44)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 24).J.length = 21 :=
     source_length Q 24 (by decide) (hQ 24 (by decide))
   have hv : (edge Q 24).V.length = 3 := by change (pieces 24).V.length = 3; decide
@@ -387,9 +387,9 @@ theorem row_4102 (Q : Nat → List Nat)
   omega
 
 theorem row_4103 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (highAt Q 24 44) + (-10) * (highAt Q 24 43)) ∧ ((1) * (highAt Q 24 44) + (-10) * (highAt Q 24 43)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (highAt Q 24 44) + (-10) * (highAt Q 24 43)) ∧ ((1) * (highAt Q 24 44) + (-10) * (highAt Q 24 43)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 24).J.length = 21 :=
     source_length Q 24 (by decide) (hQ 24 (by decide))
   have hv : (edge Q 24).V.length = 3 := by change (pieces 24).V.length = 3; decide
@@ -420,9 +420,9 @@ theorem row_4104 (Q : Nat → List Nat)
   omega
 
 theorem row_4255 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 25 39) + (1) * (lowAt Q 25 39) + (-10) * (lowAt Q 25 40)) ∧ ((1) * (coefficientAt Q 25 39) + (1) * (lowAt Q 25 39) + (-10) * (lowAt Q 25 40)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 25 39) + (1) * (lowAt Q 25 39) + (-10) * (lowAt Q 25 40)) ∧ ((1) * (coefficientAt Q 25 39) + (1) * (lowAt Q 25 39) + (-10) * (lowAt Q 25 40)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 25).J.length = 21 :=
     source_length Q 25 (by decide) (hQ 25 (by decide))
   have hv : (edge Q 25).V.length = 3 := by change (pieces 25).V.length = 3; decide
@@ -445,9 +445,9 @@ theorem row_4260 (Q : Nat → List Nat)
   omega
 
 theorem row_4261 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 25 41) + (1) * (lowAt Q 25 41) + (-10) * (lowAt Q 25 42)) ∧ ((1) * (coefficientAt Q 25 41) + (1) * (lowAt Q 25 41) + (-10) * (lowAt Q 25 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 25 41) + (1) * (lowAt Q 25 41) + (-10) * (lowAt Q 25 42)) ∧ ((1) * (coefficientAt Q 25 41) + (1) * (lowAt Q 25 41) + (-10) * (lowAt Q 25 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 25).J.length = 21 :=
     source_length Q 25 (by decide) (hQ 25 (by decide))
   have hv : (edge Q 25).V.length = 3 := by change (pieces 25).V.length = 3; decide
@@ -457,9 +457,9 @@ theorem row_4261 (Q : Nat → List Nat)
   omega
 
 theorem row_4262 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 25 41) + (1) * (highAt Q 25 42) + (-10) * (highAt Q 25 41)) ∧ ((1) * (coefficientAt Q 25 41) + (1) * (highAt Q 25 42) + (-10) * (highAt Q 25 41)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 25 41) + (1) * (highAt Q 25 42) + (-10) * (highAt Q 25 41)) ∧ ((1) * (coefficientAt Q 25 41) + (1) * (highAt Q 25 42) + (-10) * (highAt Q 25 41)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 25).J.length = 21 :=
     source_length Q 25 (by decide) (hQ 25 (by decide))
   have hv : (edge Q 25).V.length = 3 := by change (pieces 25).V.length = 3; decide
@@ -482,9 +482,9 @@ theorem row_4263 (Q : Nat → List Nat)
   omega
 
 theorem row_4264 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 25 42) + (1) * (lowAt Q 25 42) + (-10) * (lowAt Q 25 43)) ∧ ((1) * (coefficientAt Q 25 42) + (1) * (lowAt Q 25 42) + (-10) * (lowAt Q 25 43)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 25 42) + (1) * (lowAt Q 25 42) + (-10) * (lowAt Q 25 43)) ∧ ((1) * (coefficientAt Q 25 42) + (1) * (lowAt Q 25 42) + (-10) * (lowAt Q 25 43)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 25).J.length = 21 :=
     source_length Q 25 (by decide) (hQ 25 (by decide))
   have hv : (edge Q 25).V.length = 3 := by change (pieces 25).V.length = 3; decide
@@ -494,9 +494,9 @@ theorem row_4264 (Q : Nat → List Nat)
   omega
 
 theorem row_4265 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 25 42) + (1) * (highAt Q 25 43) + (-10) * (highAt Q 25 42)) ∧ ((1) * (coefficientAt Q 25 42) + (1) * (highAt Q 25 43) + (-10) * (highAt Q 25 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 25 42) + (1) * (highAt Q 25 43) + (-10) * (highAt Q 25 42)) ∧ ((1) * (coefficientAt Q 25 42) + (1) * (highAt Q 25 43) + (-10) * (highAt Q 25 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 25).J.length = 21 :=
     source_length Q 25 (by decide) (hQ 25 (by decide))
   have hv : (edge Q 25).V.length = 3 := by change (pieces 25).V.length = 3; decide
@@ -519,9 +519,9 @@ theorem row_4266 (Q : Nat → List Nat)
   omega
 
 theorem row_4267 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-5) ≤ ((1) * (lowAt Q 25 43) + (-10) * (lowAt Q 25 44)) ∧ ((1) * (lowAt Q 25 43) + (-10) * (lowAt Q 25 44)) ≤ (4) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-5) ≤ ((1) * (lowAt Q 25 43) + (-10) * (lowAt Q 25 44)) ∧ ((1) * (lowAt Q 25 43) + (-10) * (lowAt Q 25 44)) ≤ (4)) := fun _hE => by
   have hlen : (edge Q 25).J.length = 21 :=
     source_length Q 25 (by decide) (hQ 25 (by decide))
   have hv : (edge Q 25).V.length = 3 := by change (pieces 25).V.length = 3; decide
@@ -534,9 +534,9 @@ theorem row_4267 (Q : Nat → List Nat)
   omega
 
 theorem row_4268 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-5) ≤ ((1) * (highAt Q 25 44) + (-10) * (highAt Q 25 43)) ∧ ((1) * (highAt Q 25 44) + (-10) * (highAt Q 25 43)) ≤ (4) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-5) ≤ ((1) * (highAt Q 25 44) + (-10) * (highAt Q 25 43)) ∧ ((1) * (highAt Q 25 44) + (-10) * (highAt Q 25 43)) ≤ (4)) := fun _hE => by
   have hlen : (edge Q 25).J.length = 21 :=
     source_length Q 25 (by decide) (hQ 25 (by decide))
   have hv : (edge Q 25).V.length = 3 := by change (pieces 25).V.length = 3; decide
@@ -580,9 +580,9 @@ theorem row_4426 (Q : Nat → List Nat)
   omega
 
 theorem row_4427 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 26 41) + (1) * (lowAt Q 26 41) + (-10) * (lowAt Q 26 42)) ∧ ((1) * (coefficientAt Q 26 41) + (1) * (lowAt Q 26 41) + (-10) * (lowAt Q 26 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 26 41) + (1) * (lowAt Q 26 41) + (-10) * (lowAt Q 26 42)) ∧ ((1) * (coefficientAt Q 26 41) + (1) * (lowAt Q 26 41) + (-10) * (lowAt Q 26 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 26).J.length = 21 :=
     source_length Q 26 (by decide) (hQ 26 (by decide))
   have hv : (edge Q 26).V.length = 3 := by change (pieces 26).V.length = 3; decide
@@ -605,9 +605,9 @@ theorem row_4429 (Q : Nat → List Nat)
   omega
 
 theorem row_4430 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 26 42) + (1) * (lowAt Q 26 42) + (-10) * (lowAt Q 26 43)) ∧ ((1) * (coefficientAt Q 26 42) + (1) * (lowAt Q 26 42) + (-10) * (lowAt Q 26 43)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 26 42) + (1) * (lowAt Q 26 42) + (-10) * (lowAt Q 26 43)) ∧ ((1) * (coefficientAt Q 26 42) + (1) * (lowAt Q 26 42) + (-10) * (lowAt Q 26 43)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 26).J.length = 21 :=
     source_length Q 26 (by decide) (hQ 26 (by decide))
   have hv : (edge Q 26).V.length = 3 := by change (pieces 26).V.length = 3; decide
@@ -630,9 +630,9 @@ theorem row_4432 (Q : Nat → List Nat)
   omega
 
 theorem row_4433 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (lowAt Q 26 43) + (-10) * (lowAt Q 26 44)) ∧ ((1) * (lowAt Q 26 43) + (-10) * (lowAt Q 26 44)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (lowAt Q 26 43) + (-10) * (lowAt Q 26 44)) ∧ ((1) * (lowAt Q 26 43) + (-10) * (lowAt Q 26 44)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 26).J.length = 21 :=
     source_length Q 26 (by decide) (hQ 26 (by decide))
   have hv : (edge Q 26).V.length = 3 := by change (pieces 26).V.length = 3; decide
@@ -645,9 +645,9 @@ theorem row_4433 (Q : Nat → List Nat)
   omega
 
 theorem row_4434 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (highAt Q 26 44) + (-10) * (highAt Q 26 43)) ∧ ((1) * (highAt Q 26 44) + (-10) * (highAt Q 26 43)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (highAt Q 26 44) + (-10) * (highAt Q 26 43)) ∧ ((1) * (highAt Q 26 44) + (-10) * (highAt Q 26 43)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 26).J.length = 21 :=
     source_length Q 26 (by decide) (hQ 26 (by decide))
   have hv : (edge Q 26).V.length = 3 := by change (pieces 26).V.length = 3; decide
@@ -678,9 +678,9 @@ theorem row_4435 (Q : Nat → List Nat)
   omega
 
 theorem row_4586 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 27 39) + (1) * (lowAt Q 27 39) + (-10) * (lowAt Q 27 40)) ∧ ((1) * (coefficientAt Q 27 39) + (1) * (lowAt Q 27 39) + (-10) * (lowAt Q 27 40)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 27 39) + (1) * (lowAt Q 27 39) + (-10) * (lowAt Q 27 40)) ∧ ((1) * (coefficientAt Q 27 39) + (1) * (lowAt Q 27 39) + (-10) * (lowAt Q 27 40)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 27).J.length = 21 :=
     source_length Q 27 (by decide) (hQ 27 (by decide))
   have hv : (edge Q 27).V.length = 3 := by change (pieces 27).V.length = 3; decide
@@ -716,9 +716,9 @@ theorem row_4591 (Q : Nat → List Nat)
   omega
 
 theorem row_4593 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 27 41) + (1) * (highAt Q 27 42) + (-10) * (highAt Q 27 41)) ∧ ((1) * (coefficientAt Q 27 41) + (1) * (highAt Q 27 42) + (-10) * (highAt Q 27 41)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 27 41) + (1) * (highAt Q 27 42) + (-10) * (highAt Q 27 41)) ∧ ((1) * (coefficientAt Q 27 41) + (1) * (highAt Q 27 42) + (-10) * (highAt Q 27 41)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 27).J.length = 21 :=
     source_length Q 27 (by decide) (hQ 27 (by decide))
   have hv : (edge Q 27).V.length = 3 := by change (pieces 27).V.length = 3; decide
@@ -741,9 +741,9 @@ theorem row_4594 (Q : Nat → List Nat)
   omega
 
 theorem row_4595 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 27 42) + (1) * (lowAt Q 27 42) + (-10) * (lowAt Q 27 43)) ∧ ((1) * (coefficientAt Q 27 42) + (1) * (lowAt Q 27 42) + (-10) * (lowAt Q 27 43)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 27 42) + (1) * (lowAt Q 27 42) + (-10) * (lowAt Q 27 43)) ∧ ((1) * (coefficientAt Q 27 42) + (1) * (lowAt Q 27 42) + (-10) * (lowAt Q 27 43)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 27).J.length = 21 :=
     source_length Q 27 (by decide) (hQ 27 (by decide))
   have hv : (edge Q 27).V.length = 3 := by change (pieces 27).V.length = 3; decide
@@ -753,9 +753,9 @@ theorem row_4595 (Q : Nat → List Nat)
   omega
 
 theorem row_4596 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 27 42) + (1) * (highAt Q 27 43) + (-10) * (highAt Q 27 42)) ∧ ((1) * (coefficientAt Q 27 42) + (1) * (highAt Q 27 43) + (-10) * (highAt Q 27 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 27 42) + (1) * (highAt Q 27 43) + (-10) * (highAt Q 27 42)) ∧ ((1) * (coefficientAt Q 27 42) + (1) * (highAt Q 27 43) + (-10) * (highAt Q 27 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 27).J.length = 21 :=
     source_length Q 27 (by decide) (hQ 27 (by decide))
   have hv : (edge Q 27).V.length = 3 := by change (pieces 27).V.length = 3; decide
@@ -778,9 +778,9 @@ theorem row_4597 (Q : Nat → List Nat)
   omega
 
 theorem row_4598 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-2) ≤ ((1) * (lowAt Q 27 43) + (-10) * (lowAt Q 27 44)) ∧ ((1) * (lowAt Q 27 43) + (-10) * (lowAt Q 27 44)) ≤ (7) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-2) ≤ ((1) * (lowAt Q 27 43) + (-10) * (lowAt Q 27 44)) ∧ ((1) * (lowAt Q 27 43) + (-10) * (lowAt Q 27 44)) ≤ (7)) := fun _hE => by
   have hlen : (edge Q 27).J.length = 21 :=
     source_length Q 27 (by decide) (hQ 27 (by decide))
   have hv : (edge Q 27).V.length = 3 := by change (pieces 27).V.length = 3; decide
@@ -793,9 +793,9 @@ theorem row_4598 (Q : Nat → List Nat)
   omega
 
 theorem row_4599 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-2) ≤ ((1) * (highAt Q 27 44) + (-10) * (highAt Q 27 43)) ∧ ((1) * (highAt Q 27 44) + (-10) * (highAt Q 27 43)) ≤ (7) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-2) ≤ ((1) * (highAt Q 27 44) + (-10) * (highAt Q 27 43)) ∧ ((1) * (highAt Q 27 44) + (-10) * (highAt Q 27 43)) ≤ (7)) := fun _hE => by
   have hlen : (edge Q 27).J.length = 21 :=
     source_length Q 27 (by decide) (hQ 27 (by decide))
   have hv : (edge Q 27).V.length = 3 := by change (pieces 27).V.length = 3; decide
@@ -826,9 +826,9 @@ theorem row_4600 (Q : Nat → List Nat)
   omega
 
 theorem row_4749 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 28 38) + (1) * (lowAt Q 28 38) + (-10) * (lowAt Q 28 39)) ∧ ((1) * (coefficientAt Q 28 38) + (1) * (lowAt Q 28 38) + (-10) * (lowAt Q 28 39)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 28 38) + (1) * (lowAt Q 28 38) + (-10) * (lowAt Q 28 39)) ∧ ((1) * (coefficientAt Q 28 38) + (1) * (lowAt Q 28 38) + (-10) * (lowAt Q 28 39)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 28).J.length = 21 :=
     source_length Q 28 (by decide) (hQ 28 (by decide))
   have hv : (edge Q 28).V.length = 3 := by change (pieces 28).V.length = 3; decide
@@ -864,9 +864,9 @@ theorem row_4757 (Q : Nat → List Nat)
   omega
 
 theorem row_4758 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 28 41) + (1) * (lowAt Q 28 41) + (-10) * (lowAt Q 28 42)) ∧ ((1) * (coefficientAt Q 28 41) + (1) * (lowAt Q 28 41) + (-10) * (lowAt Q 28 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 28 41) + (1) * (lowAt Q 28 41) + (-10) * (lowAt Q 28 42)) ∧ ((1) * (coefficientAt Q 28 41) + (1) * (lowAt Q 28 41) + (-10) * (lowAt Q 28 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 28).J.length = 21 :=
     source_length Q 28 (by decide) (hQ 28 (by decide))
   have hv : (edge Q 28).V.length = 3 := by change (pieces 28).V.length = 3; decide
@@ -889,9 +889,9 @@ theorem row_4760 (Q : Nat → List Nat)
   omega
 
 theorem row_4761 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 28 42) + (1) * (lowAt Q 28 42) + (-10) * (lowAt Q 28 43)) ∧ ((1) * (coefficientAt Q 28 42) + (1) * (lowAt Q 28 42) + (-10) * (lowAt Q 28 43)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 28 42) + (1) * (lowAt Q 28 42) + (-10) * (lowAt Q 28 43)) ∧ ((1) * (coefficientAt Q 28 42) + (1) * (lowAt Q 28 42) + (-10) * (lowAt Q 28 43)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 28).J.length = 21 :=
     source_length Q 28 (by decide) (hQ 28 (by decide))
   have hv : (edge Q 28).V.length = 3 := by change (pieces 28).V.length = 3; decide
@@ -914,9 +914,9 @@ theorem row_4763 (Q : Nat → List Nat)
   omega
 
 theorem row_4764 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-4) ≤ ((1) * (lowAt Q 28 43) + (-10) * (lowAt Q 28 44)) ∧ ((1) * (lowAt Q 28 43) + (-10) * (lowAt Q 28 44)) ≤ (5) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-4) ≤ ((1) * (lowAt Q 28 43) + (-10) * (lowAt Q 28 44)) ∧ ((1) * (lowAt Q 28 43) + (-10) * (lowAt Q 28 44)) ≤ (5)) := fun _hE => by
   have hlen : (edge Q 28).J.length = 21 :=
     source_length Q 28 (by decide) (hQ 28 (by decide))
   have hv : (edge Q 28).V.length = 3 := by change (pieces 28).V.length = 3; decide
@@ -929,9 +929,9 @@ theorem row_4764 (Q : Nat → List Nat)
   omega
 
 theorem row_4765 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-4) ≤ ((1) * (highAt Q 28 44) + (-10) * (highAt Q 28 43)) ∧ ((1) * (highAt Q 28 44) + (-10) * (highAt Q 28 43)) ≤ (5) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-4) ≤ ((1) * (highAt Q 28 44) + (-10) * (highAt Q 28 43)) ∧ ((1) * (highAt Q 28 44) + (-10) * (highAt Q 28 43)) ≤ (5)) := fun _hE => by
   have hlen : (edge Q 28).J.length = 21 :=
     source_length Q 28 (by decide) (hQ 28 (by decide))
   have hv : (edge Q 28).V.length = 3 := by change (pieces 28).V.length = 3; decide
@@ -962,9 +962,9 @@ theorem row_4766 (Q : Nat → List Nat)
   omega
 
 theorem row_4920 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 29 40) + (1) * (lowAt Q 29 40) + (-10) * (lowAt Q 29 41)) ∧ ((1) * (coefficientAt Q 29 40) + (1) * (lowAt Q 29 40) + (-10) * (lowAt Q 29 41)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 29 40) + (1) * (lowAt Q 29 40) + (-10) * (lowAt Q 29 41)) ∧ ((1) * (coefficientAt Q 29 40) + (1) * (lowAt Q 29 40) + (-10) * (lowAt Q 29 41)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 29).J.length = 21 :=
     source_length Q 29 (by decide) (hQ 29 (by decide))
   have hv : (edge Q 29).V.length = 3 := by change (pieces 29).V.length = 3; decide
@@ -987,9 +987,9 @@ theorem row_4922 (Q : Nat → List Nat)
   omega
 
 theorem row_4924 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 29 41) + (1) * (highAt Q 29 42) + (-10) * (highAt Q 29 41)) ∧ ((1) * (coefficientAt Q 29 41) + (1) * (highAt Q 29 42) + (-10) * (highAt Q 29 41)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 29 41) + (1) * (highAt Q 29 42) + (-10) * (highAt Q 29 41)) ∧ ((1) * (coefficientAt Q 29 41) + (1) * (highAt Q 29 42) + (-10) * (highAt Q 29 41)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 29).J.length = 21 :=
     source_length Q 29 (by decide) (hQ 29 (by decide))
   have hv : (edge Q 29).V.length = 3 := by change (pieces 29).V.length = 3; decide
@@ -1012,9 +1012,9 @@ theorem row_4925 (Q : Nat → List Nat)
   omega
 
 theorem row_4926 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 29 42) + (1) * (lowAt Q 29 42) + (-10) * (lowAt Q 29 43)) ∧ ((1) * (coefficientAt Q 29 42) + (1) * (lowAt Q 29 42) + (-10) * (lowAt Q 29 43)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 29 42) + (1) * (lowAt Q 29 42) + (-10) * (lowAt Q 29 43)) ∧ ((1) * (coefficientAt Q 29 42) + (1) * (lowAt Q 29 42) + (-10) * (lowAt Q 29 43)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 29).J.length = 21 :=
     source_length Q 29 (by decide) (hQ 29 (by decide))
   have hv : (edge Q 29).V.length = 3 := by change (pieces 29).V.length = 3; decide
@@ -1024,9 +1024,9 @@ theorem row_4926 (Q : Nat → List Nat)
   omega
 
 theorem row_4927 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 29 42) + (1) * (highAt Q 29 43) + (-10) * (highAt Q 29 42)) ∧ ((1) * (coefficientAt Q 29 42) + (1) * (highAt Q 29 43) + (-10) * (highAt Q 29 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 29 42) + (1) * (highAt Q 29 43) + (-10) * (highAt Q 29 42)) ∧ ((1) * (coefficientAt Q 29 42) + (1) * (highAt Q 29 43) + (-10) * (highAt Q 29 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 29).J.length = 21 :=
     source_length Q 29 (by decide) (hQ 29 (by decide))
   have hv : (edge Q 29).V.length = 3 := by change (pieces 29).V.length = 3; decide
@@ -1049,9 +1049,9 @@ theorem row_4928 (Q : Nat → List Nat)
   omega
 
 theorem row_4929 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-5) ≤ ((1) * (lowAt Q 29 43) + (-10) * (lowAt Q 29 44)) ∧ ((1) * (lowAt Q 29 43) + (-10) * (lowAt Q 29 44)) ≤ (4) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-5) ≤ ((1) * (lowAt Q 29 43) + (-10) * (lowAt Q 29 44)) ∧ ((1) * (lowAt Q 29 43) + (-10) * (lowAt Q 29 44)) ≤ (4)) := fun _hE => by
   have hlen : (edge Q 29).J.length = 21 :=
     source_length Q 29 (by decide) (hQ 29 (by decide))
   have hv : (edge Q 29).V.length = 3 := by change (pieces 29).V.length = 3; decide
@@ -1064,9 +1064,9 @@ theorem row_4929 (Q : Nat → List Nat)
   omega
 
 theorem row_4930 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-5) ≤ ((1) * (highAt Q 29 44) + (-10) * (highAt Q 29 43)) ∧ ((1) * (highAt Q 29 44) + (-10) * (highAt Q 29 43)) ≤ (4) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-5) ≤ ((1) * (highAt Q 29 44) + (-10) * (highAt Q 29 43)) ∧ ((1) * (highAt Q 29 44) + (-10) * (highAt Q 29 43)) ≤ (4)) := fun _hE => by
   have hlen : (edge Q 29).J.length = 21 :=
     source_length Q 29 (by decide) (hQ 29 (by decide))
   have hv : (edge Q 29).V.length = 3 := by change (pieces 29).V.length = 3; decide
@@ -1123,9 +1123,9 @@ theorem row_5091 (Q : Nat → List Nat)
   omega
 
 theorem row_5093 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 30 42) + (1) * (highAt Q 30 43) + (-10) * (highAt Q 30 42)) ∧ ((1) * (coefficientAt Q 30 42) + (1) * (highAt Q 30 43) + (-10) * (highAt Q 30 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 30 42) + (1) * (highAt Q 30 43) + (-10) * (highAt Q 30 42)) ∧ ((1) * (coefficientAt Q 30 42) + (1) * (highAt Q 30 43) + (-10) * (highAt Q 30 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 30).J.length = 21 :=
     source_length Q 30 (by decide) (hQ 30 (by decide))
   have hv : (edge Q 30).V.length = 3 := by change (pieces 30).V.length = 3; decide
@@ -1148,9 +1148,9 @@ theorem row_5094 (Q : Nat → List Nat)
   omega
 
 theorem row_5095 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (lowAt Q 30 43) + (-10) * (lowAt Q 30 44)) ∧ ((1) * (lowAt Q 30 43) + (-10) * (lowAt Q 30 44)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (lowAt Q 30 43) + (-10) * (lowAt Q 30 44)) ∧ ((1) * (lowAt Q 30 43) + (-10) * (lowAt Q 30 44)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 30).J.length = 21 :=
     source_length Q 30 (by decide) (hQ 30 (by decide))
   have hv : (edge Q 30).V.length = 3 := by change (pieces 30).V.length = 3; decide
@@ -1163,9 +1163,9 @@ theorem row_5095 (Q : Nat → List Nat)
   omega
 
 theorem row_5096 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (highAt Q 30 44) + (-10) * (highAt Q 30 43)) ∧ ((1) * (highAt Q 30 44) + (-10) * (highAt Q 30 43)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (highAt Q 30 44) + (-10) * (highAt Q 30 43)) ∧ ((1) * (highAt Q 30 44) + (-10) * (highAt Q 30 43)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 30).J.length = 21 :=
     source_length Q 30 (by decide) (hQ 30 (by decide))
   have hv : (edge Q 30).V.length = 3 := by change (pieces 30).V.length = 3; decide
@@ -1194,9 +1194,9 @@ theorem row_5097 (Q : Nat → List Nat)
   omega
 
 theorem row_5254 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 31 41) + (1) * (lowAt Q 31 41) + (-10) * (lowAt Q 31 42)) ∧ ((1) * (coefficientAt Q 31 41) + (1) * (lowAt Q 31 41) + (-10) * (lowAt Q 31 42)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 31 41) + (1) * (lowAt Q 31 41) + (-10) * (lowAt Q 31 42)) ∧ ((1) * (coefficientAt Q 31 41) + (1) * (lowAt Q 31 41) + (-10) * (lowAt Q 31 42)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 31).J.length = 24 :=
     source_length Q 31 (by decide) (hQ 31 (by decide))
   have hv : (edge Q 31).V.length = 3 := by change (pieces 31).V.length = 3; decide
@@ -1219,9 +1219,9 @@ theorem row_5259 (Q : Nat → List Nat)
   omega
 
 theorem row_5260 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 31 43) + (1) * (lowAt Q 31 43) + (-10) * (lowAt Q 31 44)) ∧ ((1) * (coefficientAt Q 31 43) + (1) * (lowAt Q 31 43) + (-10) * (lowAt Q 31 44)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 31 43) + (1) * (lowAt Q 31 43) + (-10) * (lowAt Q 31 44)) ∧ ((1) * (coefficientAt Q 31 43) + (1) * (lowAt Q 31 43) + (-10) * (lowAt Q 31 44)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 31).J.length = 24 :=
     source_length Q 31 (by decide) (hQ 31 (by decide))
   have hv : (edge Q 31).V.length = 3 := by change (pieces 31).V.length = 3; decide
@@ -1231,9 +1231,9 @@ theorem row_5260 (Q : Nat → List Nat)
   omega
 
 theorem row_5261 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 31 43) + (1) * (highAt Q 31 44) + (-10) * (highAt Q 31 43)) ∧ ((1) * (coefficientAt Q 31 43) + (1) * (highAt Q 31 44) + (-10) * (highAt Q 31 43)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 31 43) + (1) * (highAt Q 31 44) + (-10) * (highAt Q 31 43)) ∧ ((1) * (coefficientAt Q 31 43) + (1) * (highAt Q 31 44) + (-10) * (highAt Q 31 43)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 31).J.length = 24 :=
     source_length Q 31 (by decide) (hQ 31 (by decide))
   have hv : (edge Q 31).V.length = 3 := by change (pieces 31).V.length = 3; decide
@@ -1256,9 +1256,9 @@ theorem row_5262 (Q : Nat → List Nat)
   omega
 
 theorem row_5263 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-2) ≤ ((1) * (lowAt Q 31 44) + (-10) * (lowAt Q 31 45)) ∧ ((1) * (lowAt Q 31 44) + (-10) * (lowAt Q 31 45)) ≤ (7) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-2) ≤ ((1) * (lowAt Q 31 44) + (-10) * (lowAt Q 31 45)) ∧ ((1) * (lowAt Q 31 44) + (-10) * (lowAt Q 31 45)) ≤ (7)) := fun _hE => by
   have hlen : (edge Q 31).J.length = 24 :=
     source_length Q 31 (by decide) (hQ 31 (by decide))
   have hv : (edge Q 31).V.length = 3 := by change (pieces 31).V.length = 3; decide
@@ -1271,9 +1271,9 @@ theorem row_5263 (Q : Nat → List Nat)
   omega
 
 theorem row_5264 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-2) ≤ ((1) * (highAt Q 31 45) + (-10) * (highAt Q 31 44)) ∧ ((1) * (highAt Q 31 45) + (-10) * (highAt Q 31 44)) ≤ (7) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-2) ≤ ((1) * (highAt Q 31 45) + (-10) * (highAt Q 31 44)) ∧ ((1) * (highAt Q 31 45) + (-10) * (highAt Q 31 44)) ≤ (7)) := fun _hE => by
   have hlen : (edge Q 31).J.length = 24 :=
     source_length Q 31 (by decide) (hQ 31 (by decide))
   have hv : (edge Q 31).V.length = 3 := by change (pieces 31).V.length = 3; decide
@@ -1304,9 +1304,9 @@ theorem row_5265 (Q : Nat → List Nat)
   omega
 
 theorem row_5426 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 32 43) + (1) * (lowAt Q 32 43) + (-10) * (lowAt Q 32 44)) ∧ ((1) * (coefficientAt Q 32 43) + (1) * (lowAt Q 32 43) + (-10) * (lowAt Q 32 44)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 32 43) + (1) * (lowAt Q 32 43) + (-10) * (lowAt Q 32 44)) ∧ ((1) * (coefficientAt Q 32 43) + (1) * (lowAt Q 32 43) + (-10) * (lowAt Q 32 44)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 32).J.length = 24 :=
     source_length Q 32 (by decide) (hQ 32 (by decide))
   have hv : (edge Q 32).V.length = 3 := by change (pieces 32).V.length = 3; decide
@@ -1329,9 +1329,9 @@ theorem row_5428 (Q : Nat → List Nat)
   omega
 
 theorem row_5429 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-4) ≤ ((1) * (lowAt Q 32 44) + (-10) * (lowAt Q 32 45)) ∧ ((1) * (lowAt Q 32 44) + (-10) * (lowAt Q 32 45)) ≤ (5) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-4) ≤ ((1) * (lowAt Q 32 44) + (-10) * (lowAt Q 32 45)) ∧ ((1) * (lowAt Q 32 44) + (-10) * (lowAt Q 32 45)) ≤ (5)) := fun _hE => by
   have hlen : (edge Q 32).J.length = 24 :=
     source_length Q 32 (by decide) (hQ 32 (by decide))
   have hv : (edge Q 32).V.length = 3 := by change (pieces 32).V.length = 3; decide
@@ -1344,9 +1344,9 @@ theorem row_5429 (Q : Nat → List Nat)
   omega
 
 theorem row_5430 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-4) ≤ ((1) * (highAt Q 32 45) + (-10) * (highAt Q 32 44)) ∧ ((1) * (highAt Q 32 45) + (-10) * (highAt Q 32 44)) ≤ (5) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-4) ≤ ((1) * (highAt Q 32 45) + (-10) * (highAt Q 32 44)) ∧ ((1) * (highAt Q 32 45) + (-10) * (highAt Q 32 44)) ≤ (5)) := fun _hE => by
   have hlen : (edge Q 32).J.length = 24 :=
     source_length Q 32 (by decide) (hQ 32 (by decide))
   have hv : (edge Q 32).V.length = 3 := by change (pieces 32).V.length = 3; decide
@@ -1377,9 +1377,9 @@ theorem row_5431 (Q : Nat → List Nat)
   omega
 
 theorem row_5591 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 33 43) + (1) * (lowAt Q 33 43) + (-10) * (lowAt Q 33 44)) ∧ ((1) * (coefficientAt Q 33 43) + (1) * (lowAt Q 33 43) + (-10) * (lowAt Q 33 44)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 33 43) + (1) * (lowAt Q 33 43) + (-10) * (lowAt Q 33 44)) ∧ ((1) * (coefficientAt Q 33 43) + (1) * (lowAt Q 33 43) + (-10) * (lowAt Q 33 44)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 33).J.length = 24 :=
     source_length Q 33 (by decide) (hQ 33 (by decide))
   have hv : (edge Q 33).V.length = 3 := by change (pieces 33).V.length = 3; decide
@@ -1389,9 +1389,9 @@ theorem row_5591 (Q : Nat → List Nat)
   omega
 
 theorem row_5592 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 33 43) + (1) * (highAt Q 33 44) + (-10) * (highAt Q 33 43)) ∧ ((1) * (coefficientAt Q 33 43) + (1) * (highAt Q 33 44) + (-10) * (highAt Q 33 43)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 33 43) + (1) * (highAt Q 33 44) + (-10) * (highAt Q 33 43)) ∧ ((1) * (coefficientAt Q 33 43) + (1) * (highAt Q 33 44) + (-10) * (highAt Q 33 43)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 33).J.length = 24 :=
     source_length Q 33 (by decide) (hQ 33 (by decide))
   have hv : (edge Q 33).V.length = 3 := by change (pieces 33).V.length = 3; decide
@@ -1414,9 +1414,9 @@ theorem row_5593 (Q : Nat → List Nat)
   omega
 
 theorem row_5594 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-5) ≤ ((1) * (lowAt Q 33 44) + (-10) * (lowAt Q 33 45)) ∧ ((1) * (lowAt Q 33 44) + (-10) * (lowAt Q 33 45)) ≤ (4) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-5) ≤ ((1) * (lowAt Q 33 44) + (-10) * (lowAt Q 33 45)) ∧ ((1) * (lowAt Q 33 44) + (-10) * (lowAt Q 33 45)) ≤ (4)) := fun _hE => by
   have hlen : (edge Q 33).J.length = 24 :=
     source_length Q 33 (by decide) (hQ 33 (by decide))
   have hv : (edge Q 33).V.length = 3 := by change (pieces 33).V.length = 3; decide
@@ -1429,9 +1429,9 @@ theorem row_5594 (Q : Nat → List Nat)
   omega
 
 theorem row_5595 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-5) ≤ ((1) * (highAt Q 33 45) + (-10) * (highAt Q 33 44)) ∧ ((1) * (highAt Q 33 45) + (-10) * (highAt Q 33 44)) ≤ (4) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-5) ≤ ((1) * (highAt Q 33 45) + (-10) * (highAt Q 33 44)) ∧ ((1) * (highAt Q 33 45) + (-10) * (highAt Q 33 44)) ≤ (4)) := fun _hE => by
   have hlen : (edge Q 33).J.length = 24 :=
     source_length Q 33 (by decide) (hQ 33 (by decide))
   have hv : (edge Q 33).V.length = 3 := by change (pieces 33).V.length = 3; decide
@@ -1462,9 +1462,9 @@ theorem row_5596 (Q : Nat → List Nat)
   omega
 
 theorem row_5757 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (0) ≤ ((1) * (coefficientAt Q 34 43) + (1) * (lowAt Q 34 43) + (-10) * (lowAt Q 34 44)) ∧ ((1) * (coefficientAt Q 34 43) + (1) * (lowAt Q 34 43) + (-10) * (lowAt Q 34 44)) ≤ (9) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((0) ≤ ((1) * (coefficientAt Q 34 43) + (1) * (lowAt Q 34 43) + (-10) * (lowAt Q 34 44)) ∧ ((1) * (coefficientAt Q 34 43) + (1) * (lowAt Q 34 43) + (-10) * (lowAt Q 34 44)) ≤ (9)) := fun _hE => by
   have hlen : (edge Q 34).J.length = 24 :=
     source_length Q 34 (by decide) (hQ 34 (by decide))
   have hv : (edge Q 34).V.length = 3 := by change (pieces 34).V.length = 3; decide
@@ -1474,9 +1474,9 @@ theorem row_5757 (Q : Nat → List Nat)
   omega
 
 theorem row_5760 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (lowAt Q 34 44) + (-10) * (lowAt Q 34 45)) ∧ ((1) * (lowAt Q 34 44) + (-10) * (lowAt Q 34 45)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (lowAt Q 34 44) + (-10) * (lowAt Q 34 45)) ∧ ((1) * (lowAt Q 34 44) + (-10) * (lowAt Q 34 45)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 34).J.length = 24 :=
     source_length Q 34 (by decide) (hQ 34 (by decide))
   have hv : (edge Q 34).V.length = 3 := by change (pieces 34).V.length = 3; decide
@@ -1489,9 +1489,9 @@ theorem row_5760 (Q : Nat → List Nat)
   omega
 
 theorem row_5761 (Q : Nat → List Nat)
-    (hQ : ∀ t, t < 76 → (Q t).length = 18)
-    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) :
-    (-10) ≤ ((1) * (highAt Q 34 45) + (-10) * (highAt Q 34 44)) ∧ ((1) * (highAt Q 34 45) + (-10) * (highAt Q 34 44)) ≤ (-1) := by
+    (hQ : ∀ t, t < 76 → (Q t).length = 18) :
+    (hE : ∀ t, t < 76 → mwedgeOK 10 (edge Q t) = true) →
+    ((-10) ≤ ((1) * (highAt Q 34 45) + (-10) * (highAt Q 34 44)) ∧ ((1) * (highAt Q 34 45) + (-10) * (highAt Q 34 44)) ≤ (-1)) := fun _hE => by
   have hlen : (edge Q 34).J.length = 24 :=
     source_length Q 34 (by decide) (hQ 34 (by decide))
   have hv : (edge Q 34).V.length = 3 := by change (pieces 34).V.length = 3; decide

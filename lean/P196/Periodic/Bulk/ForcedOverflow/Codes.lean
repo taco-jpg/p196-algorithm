@@ -98,8 +98,8 @@ def rotate3 (x : State3) : State3 := code3 (d1 x) (d2 x) (d0 x)
 def rotate4 (x : State4) : State4 := code4 (d1 x) (d2 x) (d3 x) (d0 x)
 def Spatial3 (x : State3) : Prop := ∀ s : Fin 3, 0 < s.val → iter rotate3 x s.val ≠ x
 def Spatial4 (x : State4) : Prop := ∀ s : Fin 4, 0 < s.val → iter rotate4 x s.val ≠ x
-instance (x : State3) : Decidable (Spatial3 x) := inferInstanceAs (Decidable (∀ s : Fin 3, _))
-instance (x : State4) : Decidable (Spatial4 x) := inferInstanceAs (Decidable (∀ s : Fin 4, _))
+instance (x : State3) : Decidable (Spatial3 x) := inferInstanceAs (Decidable (∀ _s : Fin 3, _))
+instance (x : State4) : Decidable (Spatial4 x) := inferInstanceAs (Decidable (∀ _s : Fin 4, _))
 
 def period3 (x : State3) : Nat := if iter next3 x 2 = x then 2 else 6
 def period4 (x : State4) : Nat :=
@@ -116,8 +116,8 @@ theorem minimalCheck_cycle {r : Nat} (f : Fin r → Fin r) (x : Fin r) (p : Nat)
 
 def Canon3 (x : State3) : Prop := ∀ t : Fin 18, x.val ≤ (iter next3 x t.val).val
 def Canon4 (x : State4) : Prop := ∀ t : Fin 24, x.val ≤ (iter next4 x t.val).val
-instance (x : State3) : Decidable (Canon3 x) := inferInstanceAs (Decidable (∀ t : Fin 18, _))
-instance (x : State4) : Decidable (Canon4 x) := inferInstanceAs (Decidable (∀ t : Fin 24, _))
+instance (x : State3) : Decidable (Canon3 x) := inferInstanceAs (Decidable (∀ _t : Fin 18, _))
+instance (x : State4) : Decidable (Canon4 x) := inferInstanceAs (Decidable (∀ _t : Fin 24, _))
 
 def join4 (d : Fin 9) (x : State3) : State4 := ⟨x.val + 729 * d.val, by have := x.isLt; have := d.isLt; omega⟩
 def split4 (x : State4) : Fin 9 × State3 :=

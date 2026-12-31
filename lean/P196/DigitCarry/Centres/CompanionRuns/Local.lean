@@ -16,7 +16,9 @@ theorem base_range (s : Nat) (hlo : 1≤s) (hhi : s≤17) (hn : s≠9) :
   unfold base kap
   split <;> omega
 
-theorem own_companion (s : Nat) (hs : s≤18) (hn : s≠9) : Companion (base s) s := by
+theorem own_companion (s : Nat) (hs : s≤18) :
+    (hn : s≠9) →
+    (Companion (base s) s) := fun _hn => by
   unfold Companion base kap
   split <;> omega
 
@@ -25,15 +27,21 @@ theorem reset_arithmetic (s u : Nat) (hs : s≤18) (hn : s≠9) (hu : u≤1) :
   unfold kap
   split <;> omega
 
-theorem reset_pair_iff (s u v : Nat) (hs : s≤18) (hn : s≠9)
-    (hu : u≤1) (hv : v≤1) :
-    (s+u)%10+(s+v)%10=F s ↔ u=kap s ∧ v=kap s := by
+theorem reset_pair_iff (s u v : Nat) (hs : s≤18) :
+    (hn : s≠9) →
+    (hu : u≤1) →
+    (hv : v≤1) →
+    ((s+u)%10+(s+v)%10=F s ↔ u=kap s ∧ v=kap s) := fun _hn hu hv => by
   unfold F base kap
   split <;> omega
 
-theorem outside_no_overflow (s t u : Nat) (hs : s≤18) (hn : s≠9)
-    (ht : t≤18) (hu : u≤1) (hd : (t+u)/10=kap s) (hne : t≠s) :
-    (t+u)%10+(t+kap s)%10 ≠ F s := by
+theorem outside_no_overflow (s t u : Nat) (hs : s≤18) :
+    (hn : s≠9) →
+    (ht : t≤18) →
+    (hu : u≤1) →
+    (hd : (t+u)/10=kap s) →
+    (hne : t≠s) →
+    ((t+u)%10+(t+kap s)%10 ≠ F s) := fun _hn _ht hu hd hne => by
   by_cases hk : 10≤s
   · simp only [F,base,kap,hk,if_true] at hd ⊢
     omega

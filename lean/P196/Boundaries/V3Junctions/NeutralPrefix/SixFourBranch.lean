@@ -15,7 +15,7 @@ private theorem prefix_carry_le (t : Nat) (A S : List Nat)
   · exact (background_hyp t (A ++ S) hJ).cU_le
 
 private theorem six_four_branch_arithmetic (p q r e f : Nat)
-    (hp : p ≤ 1) (hq : q ≤ 1) (hr : r ≤ 1)
+    (_hp : p ≤ 1) (hq : q ≤ 1) (hr : r ≤ 1)
     (h : (2+4*p+2*q+r=2 ∧ e=0) ∨
       (2+4*p+2*q+r=4 ∧ e=1 ∧ f=0) ∨ (2+4*p+2*q+r=6 ∧ e=1)) :
     r=0 ∧ p+q≤1 ∧ e=p+q ∧ (q=1 → f=0) := by omega

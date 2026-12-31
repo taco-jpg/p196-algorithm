@@ -160,10 +160,10 @@ theorem numeric_canonical_next (g n : Nat) (d : Nat → Nat)
   · exact ((step_eq_word_value n d (source g) (width g) hc hr).trans
       (source_value_normalized g)).symm
 
-theorem numeric_no_overflow (g n : Nat) (d : Nat → Nat)
-    (hc : Canonical n d (width g))
-    (hr : ∀ i, i < width g → columnSum d (width g) i = source g i) :
-    carry (columnSum d (width g)) (width g) = 0 := by
+theorem numeric_no_overflow (g n : Nat) (d : Nat → Nat) :
+    (hc : Canonical n d (width g)) →
+    (hr : ∀ i, i < width g → columnSum d (width g) i = source g i) →
+    (carry (columnSum d (width g)) (width g) = 0) := fun _hc hr => by
   exact (carry_congr_upto _ _ (width g) hr (width g) (Nat.le_refl _)).trans (no_overflow g)
 
 /-- The ordinary input and its first two outputs are all nonpalindromic.

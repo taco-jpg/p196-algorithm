@@ -41,11 +41,13 @@ theorem output_zero_tail (q : Nat → Nat) (A i : Nat)
 /-- With a zero column between the supports, the forward normalization
 of the sum is the sum of the two independently computed normalizations. -/
 theorem forward_separated (p v : Nat → Nat) (A D : Nat)
-    (hp : ∀ i, p i ≤ 18) (hv : ∀ i, v i ≤ 18)
-    (hpz : ∀ i, A ≤ i → p i = 0)
-    (hvz : ∀ i, i < D → v i = 0) (hgap : A < D) :
-    (∀ i, carry (fun j => p j + v j) i = carry p i + carry v i) ∧
-    (∀ i, output (fun j => p j + v j) i = output p i + output v i) := by
+    (hp : ∀ i, p i ≤ 18) :
+    (hv : ∀ i, v i ≤ 18) →
+    (hpz : ∀ i, A ≤ i → p i = 0) →
+    (hvz : ∀ i, i < D → v i = 0) →
+    (hgap : A < D) →
+    ((∀ i, carry (fun j => p j + v j) i = carry p i + carry v i) ∧
+    (∀ i, output (fun j => p j + v j) i = output p i + output v i)) := fun _hv hpz hvz hgap => by
   have hc : ∀ i, carry (fun j => p j + v j) i = carry p i + carry v i := by
     intro i
     induction i with

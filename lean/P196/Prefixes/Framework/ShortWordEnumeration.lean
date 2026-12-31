@@ -167,24 +167,24 @@ theorem short_lookup_exclusion_of_check (rank : List Nat → Option Nat)
 
 private theorem six_equations_impossible
     {a b c d0 d1 d2 d3 d4 d5 x1 x2 x3 x4 x5 : Nat}
-    (h1 : x1 ≤ 1) (h2 : x2 ≤ 1) (h3 : x3 ≤ 1) (h4 : x4 ≤ 1) (h5 : x5 ≤ 1)
+    (h1 : x1 ≤ 1) (h2 : x2 ≤ 1) (_h3 : x3 ≤ 1) (h4 : x4 ≤ 1) (h5 : x5 ≤ 1)
     (e0 : d0 + 10 * x1 = a) (e1 : d1 + 10 * x2 = b + x1)
     (e2 : d2 + 10 * x3 = c + x2) (e3 : d3 + 10 * x4 = c + x3)
     (e4 : d4 + 10 * x5 = b + x4) (e5 : d5 = a + x5)
     (p0 : d0 + d5 = 7) (p1 : d1 + d4 = 3) (p2 : d2 + d3 = 9) : False := by
   have first : x1 = 0 ∧ x5 = 1 ∧ a = 3 := by
-    clear h2 h3 h4 e1 e2 e3 e4 p1 p2
+    clear h2 _h3 h4 e1 e2 e3 e4 p1 p2
     omega
   rcases first with ⟨rfl, rfl, rfl⟩
   have second : x2 = 1 ∧ x4 = 1 ∧ b = 11 := by
-    clear h1 h3 h5 e0 e2 e3 e5 p0 p2
+    clear h1 _h3 h5 e0 e2 e3 e5 p0 p2
     omega
   rcases second with ⟨rfl, rfl, rfl⟩
   clear h1 h2 h4 h5 e0 e1 e4 e5 p0 p1
   omega
 
 private theorem overflow_equations_impossible
-    {a d0 d1 d4 x1 x4 : Nat} (h1 : x1 ≤ 1) (h4 : x4 ≤ 1)
+    {a d0 d1 d4 x1 x4 : Nat} (_h1 : x1 ≤ 1) (h4 : x4 ≤ 1)
     (e0 : d0 + 10 * x1 = a) (e4 : d4 + 10 = a + x4)
     (p0 : d0 + 1 = 7) (p1 : d1 + d4 = 3) : False := by
   omega

@@ -34,8 +34,9 @@ theorem first_domain (r : Nat) (hr : 1 ≤ r) : GroupIII.Domain r 1 10 6 := by
 theorem first_return_component (r : Nat) :
     GroupIII.returnedComponent r 1 10 6 = afterTwo r := rfl
 
-theorem afterTwo_carry (r : Nat) (hr : 1 ≤ r) :
-    ∀ i, i ≤ 2*r+6 → carry (afterTwo r) i = 0 := by
+theorem afterTwo_carry (r : Nat) :
+    (hr : 1 ≤ r) →
+    (∀ i, i ≤ 2*r+6 → carry (afterTwo r) i = 0) := fun _hr => by
   apply carry_certificate _ (fun _ => 0) _ rfl
   intro i hi
   simp only [afterTwo, sixWord]

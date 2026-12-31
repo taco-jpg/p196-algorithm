@@ -66,7 +66,7 @@ theorem no_complete_period (q : Nat → Nat) (s : Nat)
   all_goals first
     | omega
     | have hv := outer_after_width_one q 1 0 ha w0
-      simpa [ScalarClock.step, h0, h1] using hv
+      simp [ScalarClock.step, h0, h1] at hv
     | have hw : widthAt q 1 1 = 2 := by omega
       have hv := outer_after_width_two_seven q 1 1 ha hw h1
       simp only [Nat.reduceAdd] at hv

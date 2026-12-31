@@ -29,8 +29,12 @@ theorem ofBlocks_high (a b : Int) (hb0 : 0 ≤ b) (hb : b < 10000) :
   simp only [ofBlocks, Prefix.high, reverseFour]
   omega
 
-theorem ofBlocks_valid (a b : Int) (ha0 : 0 ≤ a) (ha : a < 10000)
-    (hb0 : 0 ≤ b) (hb : b < 9000) : Valid (ofBlocks a b) := by
+theorem ofBlocks_valid (a b : Int) :
+    (ha0 : 0 ≤ a) →
+    (ha : a < 10000) →
+    (hb0 : 0 ≤ b) →
+    (hb : b < 9000) →
+    (Valid (ofBlocks a b)) := fun _ha0 _ha hb0 hb => by
   simp only [Valid, ofBlocks]
   omega
 

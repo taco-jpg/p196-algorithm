@@ -78,15 +78,15 @@ theorem leaf_162_10_1_0_1_0_1 (x : Nat → Int)
     (r17327 : Covered (0 + (-1) * x 554 + 1 * x 572 + (-10) * x 556 + 10 * x 573 + 10 * x 4766 + (-10) * x 4768 + (-11) * x 555 + 99 * x 4767 + 100 * x 4713) [(0, 1)])
     (r17440 : Covered (0 + 1 * x 593 + (-2) * x 557 + (-2) * x 4714 + 20 * x 4769) [(2, 3)])
     : False := by
-  have a503_mem : x 503 ∈ [5] := by simpa [a503]
-  have a4768_mem : x 4768 ∈ [1] := by simpa [a4768]
-  have a4769_mem : x 4769 ∈ [1] := by simpa [a4769]
-  have a485_mem : x 485 ∈ [10] := by simpa [a485]
-  have a4548_mem : x 4548 ∈ [1] := by simpa [a4548]
-  have a4218_mem : x 4218 ∈ [0] := by simpa [a4218]
-  have a3887_mem : x 3887 ∈ [1] := by simpa [a3887]
-  have a4714_mem : x 4714 ∈ [0] := by simpa [a4714]
-  have a4547_mem : x 4547 ∈ [1] := by simpa [a4547]
+  have a503_mem : x 503 ∈ [5] := by simp [a503]
+  have a4768_mem : x 4768 ∈ [1] := by simp [a4768]
+  have a4769_mem : x 4769 ∈ [1] := by simp [a4769]
+  have a485_mem : x 485 ∈ [10] := by simp [a485]
+  have a4548_mem : x 4548 ∈ [1] := by simp [a4548]
+  have a4218_mem : x 4218 ∈ [0] := by simp [a4218]
+  have a3887_mem : x 3887 ∈ [1] := by simp [a3887]
+  have a4714_mem : x 4714 ∈ [0] := by simp [a4714]
+  have a4547_mem : x 4547 ∈ [1] := by simp [a4547]
   have s2_v521_0 : Covered 0 [(0, 0)] := zero_covered
   have s2_v521_1 : Covered (0 + 1 * x 500) [(0, 18)] :=
     shift_sound 1 (0) (x 500) [(0, 0)] [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] [(0, 18)] (by decide +kernel) s2_v521_0 d500

@@ -24,24 +24,25 @@ def four (f : Series) (i : Nat) : Int :=
 /-- Seven leading coefficient inequalities force the leading input to vanish.
 All arithmetic is linear over integers. No solver certificate is assumed. -/
 theorem prefix_rigidity
-    (a0 a1 a2 a3 a4 a5 a6 : Int)
-    (b1 : -5 ≤ a1 ∧ a1 ≤ 5)
-    (b2 : -5 ≤ a2 ∧ a2 ≤ 5)
-    (b3 : -5 ≤ a3 ∧ a3 ≤ 5)
-    (b4 : -5 ≤ a4 ∧ a4 ≤ 5)
-    (b5 : -5 ≤ a5 ∧ a5 ≤ 5)
-    (b6 : -5 ≤ a6 ∧ a6 ≤ 5)
-    (h0 : -1 ≤ a0 ∧ a0 ≤ 1)
-    (h1 : -1 ≤ a1 + 4*a0 ∧ a1 + 4*a0 ≤ 1)
-    (h2 : -1 ≤ a2 + 4*a1 + 6*a0 ∧ a2 + 4*a1 + 6*a0 ≤ 1)
+    (a0 a1 a2 a3 a4 a5 a6 : Int) :
+    (b1 : -5 ≤ a1 ∧ a1 ≤ 5) →
+    (b2 : -5 ≤ a2 ∧ a2 ≤ 5) →
+    (b3 : -5 ≤ a3 ∧ a3 ≤ 5) →
+    (b4 : -5 ≤ a4 ∧ a4 ≤ 5) →
+    (b5 : -5 ≤ a5 ∧ a5 ≤ 5) →
+    (b6 : -5 ≤ a6 ∧ a6 ≤ 5) →
+    (h0 : -1 ≤ a0 ∧ a0 ≤ 1) →
+    (h1 : -1 ≤ a1 + 4*a0 ∧ a1 + 4*a0 ≤ 1) →
+    (h2 : -1 ≤ a2 + 4*a1 + 6*a0 ∧ a2 + 4*a1 + 6*a0 ≤ 1) →
     (h3 : -1 ≤ a3 + 4*a2 + 6*a1 + 4*a0 ∧
-                a3 + 4*a2 + 6*a1 + 4*a0 ≤ 1)
+                a3 + 4*a2 + 6*a1 + 4*a0 ≤ 1) →
     (h4 : -1 ≤ a4 + 4*a3 + 6*a2 + 4*a1 + a0 ∧
-                a4 + 4*a3 + 6*a2 + 4*a1 + a0 ≤ 1)
+                a4 + 4*a3 + 6*a2 + 4*a1 + a0 ≤ 1) →
     (h5 : -1 ≤ a5 + 4*a4 + 6*a3 + 4*a2 + a1 ∧
-                a5 + 4*a4 + 6*a3 + 4*a2 + a1 ≤ 1)
+                a5 + 4*a4 + 6*a3 + 4*a2 + a1 ≤ 1) →
     (h6 : -1 ≤ a6 + 4*a5 + 6*a4 + 4*a3 + a2 ∧
-                a6 + 4*a5 + 6*a4 + 4*a3 + a2 ≤ 1) : a0 = 0 := by
+                a6 + 4*a5 + 6*a4 + 4*a3 + a2 ≤ 1) →
+    (a0 = 0) := fun _b1 _b2 b3 b4 _b5 b6 h0 h1 h2 h3 h4 h5 h6 => by
   omega
 
 private theorem lag_shift (f : Series) (m j k : Nat)

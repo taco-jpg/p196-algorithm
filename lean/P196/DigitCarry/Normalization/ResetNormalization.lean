@@ -123,9 +123,10 @@ Its terminal carry slot is retained even when zero. -/
 def ordinary (b : Int) (xs : List (Int × Bool)) : List Int :=
   placed b 0 (ordinaryTags xs)
 
-theorem low_columns_zero (b : Int) (xs : List (Int × Bool))
-    (hb : 2 ≤ b) (hlow : ∀ p ∈ xs, 0 ≤ p.1 ∧ p.1 < b) :
-    ∀ p ∈ columns b 0 xs, p.2 = 0 := by
+theorem low_columns_zero (b : Int) (xs : List (Int × Bool)) :
+    (hb : 2 ≤ b) →
+    (hlow : ∀ p ∈ xs, 0 ≤ p.1 ∧ p.1 < b) →
+    (∀ p ∈ columns b 0 xs, p.2 = 0) := fun _hb hlow => by
   induction xs with
   | nil => simp [columns]
   | cons a xs ih =>
