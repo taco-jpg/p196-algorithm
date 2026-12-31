@@ -1,4 +1,4 @@
-name: Repaired normalized preservation fixtures
+name: Preserve original generation and normalized fixture evidence
 on:
   push:
     branches:
@@ -10,40 +10,50 @@ concurrency:
   group: p196-synthetic-migration-fixtures-01
   cancel-in-progress: false
 jobs:
-  owned-fixtures:
+  recover-original:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 8
     steps:
-      - name: Check out immutable fixture source
+      - name: Check out immutable recovery source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
-      - name: Authenticate exact current runner and selection
+      - name: Authenticate both exact recovery sources
+        id: authenticate
         run: |
           python3 -I -B - <<'PY'
           import ast
           import hashlib
           from pathlib import Path
           expected = {
-              "run_normalized60_repair.py": "e70c99327a0a8d06dddab91530a04b858b6538bb1421ef12ae6131905456f857",
-              "normalized60_repair_manifest.json": "6b64f88e07e5f4277a945c2b1a546871223a4940c9da6374cd9e5c6dd949f1bf",
+              "recover_generation12.py": "8219cf0bb2eb145c0d0653ddca288202826e012bf52846deaa9a4cd81d86383b",
+              "recover_normalized60_repair.py": "0d98b773fb86de07bc22f00becbe21ebae2090c0963e1aa6ddd526569ad3c32e",
           }
-          for name, sha256 in expected.items():
-              path = Path(name)
-              if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != sha256:
-                  raise SystemExit("Exact current fixture controls required")
-          ast.parse(Path("run_normalized60_repair.py").read_bytes(), filename="run_normalized60_repair.py")
+          for name, digest in expected.items():
+              p = Path(name)
+              if not p.is_file() or p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest() != digest:
+                  raise SystemExit("Exact recovery source required")
+              ast.parse(p.read_bytes(), filename=str(p))
           PY
-      - name: Execute the exact repaired 60 synthetic cases
-        run: python3 -I -B run_normalized60_repair.py "${{ runner.temp }}/p196-normalized60-repair-fixtures"
-      - name: Preserve complete original fixture evidence
+      - name: Recover the original twelve generation fixtures
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I -B recover_generation12.py
+      - name: Recover the original repaired sixty fixtures
+        if: ${{ always() && steps.authenticate.outcome == 'success' }}
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I -B recover_normalized60_repair.py
+      - name: Retain both complete originals and receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: p196-normalized60-repair-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/p196-normalized60-repair-fixtures
+          name: p196-generation12-normalized60-original-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-generation12-original-data-recovery
+            ${{ runner.temp }}/p196-normalized60-repair-original-data-recovery
           if-no-files-found: error
           retention-days: 30
           compression-level: 6
