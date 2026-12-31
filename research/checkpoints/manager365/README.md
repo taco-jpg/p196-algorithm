@@ -1,13 +1,13 @@
-# P196 manager365 — checkpoint331
+# P196 manager365 — checkpoint332
 
 P196 remains OPEN. Research continues after publication.
 
-Terminal-at-selected-cut 和 Q9 zero-gate independent reviews are closed at source/API scope only:1438 comparisons/35 topics 和2049/36. Both preserve the original count/exit/full histories; neither excludes occurrence.
+The selected-cut classifier now has a sealed independent source/API peer after three concrete coverage corrections: missing Q1 import, five omitted Q1 audit queries, and missing owning namespace in both audits. Source0735/public043913/full267751 retain all mathematical declarations and assertion bodies. The original reports, exact corrections, 100-check metadata overlay and independent4736 comparisons/34topics are preserved.
 
-Changed-H sourcec3ed gives a variable-length actual-U/V walk to the SAME supplied exit or explicit H4/H6 departures. Root inspected the full source 和 reproduced author1276 checks; its independent peer is underway. Q15 companion e567 retains distinct U/V1/0 ports 和 the entire low alternative. R gate86be preserves all three correlated pairs(1,0),(10,9),(0,10). Complete author packets are preserved; independent reviews remain assigned. New H6 next-exit sourcef478 is also physical, with its full author seal pending.
+The shared changed-H sourcec3ed has Root's independent1199-comparison/35-topic peer. Its SAME-j variable-length induction retains actual U/V cells, all physical cuts and the distinct originalQ7=15/A7=9 branch. Q15 companion e567 has an independent2123/35 peer; R-gate86be has an independent1168/33 peer and retains all3 necessary profiles. No occurrence or whole-arm exclusion follows.
 
-Root's selected-cut composition retains the terminal/interior alternatives 和 all Q1/Q6/Q9/Q15/Q18 restrictions. Independent review identified three genuine coverage defects: missing Q1 import, five omitted Q1 audit queries, 和 missing own namespace in both audits. Source0735 corrects the import. Current public043913/full267751 preserve all contracts with explicit namespace opens. Original reports/audits, earlier corrections 和 the pending namespace overlay are physical; no native event is inferred.
+H6 sourcef478 and its complete author packet force the SAME next exit at source level, with fullH9/H14/H15 output correlations;390 reviews it independently.392 continues H4. A material correction is explicit: the H7/P14 route returns withP1/0, not the older FlatNineAt P0/1. Its additionalH2/P4/Q9 case must be handled by a true following-cell contradiction.295 owns the separateQ1 U/V0/0 continuation. No completed source or native result is fabricated for either assignment.
 
-The manifest maps148 logical records to143 physical delta files,4 prior references 和1 exact same-checkpoint alias. Sources use.lean.txt outside verified code. The24-record public coordination delta reconstructs full records exactly from its previous whole base; private roster remains unavailable.
+The manifest maps87 logical records to84 physical delta files and3 exact prior references. Sources use.lean.txt outside verified code. The22-record coordination delta reconstructs every full public record from its fixed whole base. Private Serotine roster is unavailable; the stable manager join remains AGENT_LIMIT409 with no session.
 
-Owned admissions19 plus1 separate external prerequisite; new0. Original7 remains526/600seconds,74 remaining;Native4 unauthorized/inactive. Manager join16:39:15UTC remains AGENT_LIMIT409 with no session. No main/workflow/verified-source/force-ref/new-branch change. CURRENT 和 FRONTIER preserve exact ownership and unresolved original196 obligations.
+Owned admissions19 plus1 separate external prerequisite; new0. Original7 remains526/600seconds,74remaining;Native4 unauthorized/inactive. No main/workflow/verified-source/force-ref/new-branch change. CURRENT and FRONTIER retain all original196 obligations and exact named ownership.
