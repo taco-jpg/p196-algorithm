@@ -1,0 +1,86 @@
+function reviewGuard18OriginalRestorer(M,H){
+ const C=[],ck=(name,pass)=>C.push({name,pass:pass===true}),eq=(name,a,b)=>ck(name,H.equal(a,b));
+ const D=JSON.parse(M.descriptor.raw),V=JSON.parse(M.inverse.raw),T=M.texts;
+ const raw=p=>{const w=T[p.git_blob];if(!w)throw Error("Missing text "+p.git_blob);return w.raw;};
+ const J=p=>JSON.parse(raw(p)),phys=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256});
+ const inv=J(D.inventory),rev=J(D.root_custody_review),ad=J(D.root_acceptance),b=J(D.batch),cache=J(D.cache),original=J(D.original_manifest),selection=J(D.original_selection);
+ const members=new Map(inv.files.map(x=>[x.path,x.pin]));
+ for(const w of Object.values(T))eq("Text identity "+w.pin.git_blob,H.textPin(w.raw),w.pin);
+ eq("Descriptor identity",H.textPin(M.descriptor.raw),M.descriptor.pin);
+ eq("Current helper identity",H.textPin(M.helper.raw),M.helper.pin);
+ eq("Whole inverse identity",H.textPin(M.inverse.raw),M.inverse.pin);
+ let s=V.original_full_source;
+ V.operations.forEach((o,i)=>{ck("Forward region "+i,s.slice(o.before_start_utf16,o.before_start_utf16+o.before.length)===o.before);s=s.slice(0,o.before_start_utf16)+o.after+s.slice(o.before_start_utf16+o.before.length);});
+ ck("Complete forward equality",s===M.helper.raw&&s===V.current_full_source);
+ [...V.operations].reverse().forEach((o,i)=>{ck("Reverse region "+i,s.slice(o.after_start_utf16,o.after_start_utf16+o.after.length)===o.after);s=s.slice(0,o.after_start_utf16)+o.before+s.slice(o.after_start_utf16+o.after.length);});
+ ck("Complete reverse equality",s===V.original_full_source);
+ eq("Donor helper identity",H.textPin(s),V.original_source);eq("Current inverse endpoint",V.current_source,M.helper.pin);
+ ck("Whole donor body retained",M.parent.raw.includes(s));
+ ck("Correction is exactly one inventory-key suffix",M.helper.raw===M.superseded.raw.replace('"job_log":1','"job_logs":1'));
+ ck("Current endpoint dictionary key",M.helper.raw.includes('"metadata":1,"job_logs":1,"artifact_metadata":1'));
+ eq("Historical failing endpoint dictionary recorded",JSON.parse(M.superseded_inverse.raw).current_source,M.superseded.pin);
+ ck("Exactly one source-only correction",M.helper.pin.bytes===M.superseded.pin.bytes+1);
+ eq("Inventory complete run identity",{run_id:inv.run_id,job_id:inv.job_id,head:inv.head},{run_id:53006821258,job_id:164126485213,head:"0da61a994bdb8a99d6bad212e0fc06e63223b992"});
+ eq("Inventory schema",inv.schema,"P196_ROOT_RECOVERED_ORIGINAL_GUARD17_STREAM_V1");
+ eq("Inventory endpoint acquisition dictionary",inv.original_endpoint_acquisitions,{metadata:1,job_logs:1,artifact_metadata:1});
+ eq("Original run reexecutions",inv.original_run_reexecutions,0);
+ eq("Inventory path count",inv.files.length,842);eq("Inventory declared count",inv.file_count,842);eq("Inventory unique paths",members.size,842);
+ eq("Inventory chunks",inv.chunk_count,906);eq("Inventory byte total",inv.files.reduce((a,x)=>a+x.pin.bytes,0),5210355);eq("Inventory declared bytes",inv.raw_bytes,5210355);
+ eq("Review schema",rev.schema,"P196_ROOT_GUARD17_NATIVE_REVIEW_V1");eq("Review findings",rev.findings,[]);eq("Review checks",rev.checks.length,129);eq("Review comparisons",rev.comparisons,129);ck("All actual custody checks pass",rev.checks.every(x=>x.pass===true));
+ eq("Actual four source entries",rev.source_invocations,4);eq("Actual three type entries",rev.type_invocations,3);eq("No provider replay",rev.provider_replay,0);eq("No source replay",rev.original_source_replay,0);
+ eq("Accepted module order",rev.accepted,D.rows.map(x=>x.module));eq("Failed module order",rev.source_failed,D.original_failed.map(x=>x.module));eq("No held source",rev.type_held,[]);eq("No uninvoked original",rev.uninvoked,[]);
+ eq("Actual accepted source audit count",rev.clean_source_audits,29);eq("Actual accepted type count",rev.accepted_public_types,37);
+ eq("Adoption schema",ad.schema,"P196_ROOT_GUARD17_ACCEPTED_FRESH_OBJECTS_V1");eq("Adoption status",ad.status,"THREE_SOURCE_AND_TYPE_PASSES_ONE_SOURCE_FAILURE");
+ for(const [a,d] of [["root_review","root_custody_review"],["inventory","inventory"],["batch","batch"],["cache","cache"]])eq("Adoption binding "+a,ad[a],D[d]);
+ eq("Adoption replay",ad.provider_or_source_replay,0);eq("Adoption failed rows",ad.failed,D.original_failed);eq("Adoption held rows",ad.held,D.original_held);eq("Adoption uninvoked rows",ad.uninvoked,D.original_uninvoked);
+ eq("Exact adoption totals",ad.counts,{prior_qualified_objects:59,prior_object_bytes:45115904,accepted_fresh_objects:3,accepted_fresh_bytes:1136304,qualified_pool_objects:62,qualified_pool_bytes:46252208,accepted_source_audits:29,accepted_public_types:37,qualified_pool_source_audits:565,qualified_pool_public_types:557,actual_source_invocations:4,actual_imported_type_invocations:3});
+ for(const k of ["source_compiler_invocations","provider_compiler_invocations","imported_type_audit_invocations","original_endpoint_requests","historical_registry_or_ledger_writes"])eq("Descriptor copy-only "+k,D[k],0);
+ eq("No automatic retries",D.automatic_retry_allowed,false);eq("No separate checker claim",D.separate_official_object_checker,false);
+ eq("Exact descriptor origin",D.original_run,{run_id:53006821258,job_id:164126485213,head:"0da61a994bdb8a99d6bad212e0fc06e63223b992",attempt:1});
+ eq("Descriptor schema",D.schema,"P196_ORIGINAL_GUARD18_EXACT_GUARD17_PASS_RESTORATION_V1");eq("Descriptor transport",D.transport,"PUBLISHED_AUTHENTICATED_ORIGINAL_GIT_BLOBS");
+ const controls={};for(const[k,x]of Object.entries(D.control_members)){eq("Original control membership "+k,members.get(x.path),x.pin);controls[k]=J(x.pin);}
+ for(const k of ["batch","cache"])eq("Control descriptor "+k,D.control_members[k].pin,D[k]);
+ for(const k of ["manifest","selection","authority"])eq("Control original "+k,D.control_members[k].pin,D["original_"+k]);
+ for(const k of ["controller","authority","manifest","selection"])eq("Executed activation "+k,controls.activation[k],D["original_"+k]);
+ for(const k of ["manifest","selection"])eq("Executed authority "+k,controls.authority[k],D["original_"+k]);
+ eq("Batch result indices",b.results.map(x=>x.index),[0,1,2,3]);eq("Batch result statuses",b.results.map(x=>x.status),["PASS","PASS","REJECTED","PASS"]);
+ for(const k of ["manifest","selection"])eq("Batch "+k,b[k],D["original_"+k]);for(const k of ["run_id","head","attempt"])eq("Batch origin "+k,b[k],D.original_run[k]);
+ eq("Batch source total",b.source_compiler_invocations,4);eq("Batch fresh entries",b.new_guard_source_compiler_invocations,4);eq("Batch type total",b.imported_type_audit_compiler_invocations,3);eq("Batch copied providers",b.prior_fresh_objects_copied,59);
+ for(const k of ["dependency_cache_compiler_invocations","restored_provider_compiler_invocations","prior_passed_type_audit_reexecutions"])eq("Batch zero "+k,b[k],0);
+ eq("Cache copied count",cache.copied_dependency_count,59);eq("Cache restored count",cache.restored_rows.length,59);eq("Cache obsolete builds",cache.rows,[]);eq("Cache fresh count",cache.verified_new_guard_objects.length,3);
+ for(const[k,p]of Object.entries(D.prior_restorations))eq("Retained original descriptor "+k,original[k],p);
+ eq("Selected original source count",original.build_order.length,4);
+ eq("Fresh source positions",D.rows.map(x=>x.index),[0,1,3]);eq("Fresh restored positions",D.rows.map(x=>x.restored_index),[59,60,61]);
+ const ready=new Map(cache.restored_rows.map(x=>[x.module,x]));
+ eq("Prior ready uniqueness",ready.size,59);eq("Prior ready bytes",cache.restored_rows.reduce((a,r)=>a+r.object.bytes,0),45115904);
+ const axes=s=>[...s.matchAll(/'([^']+)'\s+depends on axioms:\s*\[([\s\S]*?)\]/g)].map(m=>({declaration:m[1],axioms:m[2].split(",").map(x=>x.trim()).filter(Boolean)}));
+ const imports=s=>[...s.matchAll(/^import[ \t]+([^\r\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ for(const[pos,row]of D.rows.entries()){
+  const prefix="Row "+row.index+" ";
+  for(const[k,v]of Object.entries(ad.accepted[pos]))eq(prefix+"complete admitted "+k,row[k],v);
+  for(const[set,obj]of [["proof",row.evidence],["type",row.type_evidence]])for(const[k,x]of Object.entries(obj)){eq(prefix+set+" original member "+k,members.get(x.path),x.pin);if(k!=="object")eq(prefix+set+" fetched "+k,H.textPin(raw(x.pin)),x.pin);}
+  const proof=J(row.receipt),qualified=J(row.qualified_receipt),audit=J(row.imported_type_receipt),consumed=J(row.evidence.consumed.pin),started=J(row.evidence.process_started.pin),entry=J(row.type_evidence.entry.pin);
+  eq(prefix+"source pin",row.evidence.source.pin,phys(row.source));eq(prefix+"object pin",row.evidence.object.pin,row.object);eq(prefix+"proof receipt pin",row.evidence.receipt.pin,row.receipt);eq(prefix+"type receipt pin",row.type_evidence.receipt.pin,row.imported_type_receipt);eq(prefix+"type source pin",row.type_evidence.source.pin,phys(row.type_descriptor.source));
+  eq(prefix+"type descriptor",row.type_descriptor,original.new_source_public_type_audits[row.index]);eq(prefix+"original target",row.original_target,original.build_order[row.index]);
+  eq(prefix+"source status",proof.status,"PASS");eq(prefix+"source exit",proof.exit_code,0);eq(prefix+"source adoptable",proof.adoptable_object,true);eq(prefix+"source once",proof.original_invocations,1);eq(prefix+"source identity",proof.source,row.source);eq(prefix+"source module",proof.module,row.module);eq(prefix+"source object",proof.candidate_object,row.object);eq(prefix+"source limits",proof.limits,original.limits);
+  eq(prefix+"no provider proof entry",proof.dependency_cache_compiler_invocations,0);eq(prefix+"one fresh proof",proof.new_guard_source_compiler_invocations,1);
+  const ps=raw(row.evidence.stdout.pin),pe=raw(row.evidence.stderr.pin),ts=raw(row.type_evidence.stdout.pin),te=raw(row.type_evidence.stderr.pin);
+  eq(prefix+"empty source stderr",pe,"");eq(prefix+"empty type stderr",te,"");
+  for(const[k,s,p]of [["proof stdout",ps,proof.stdout],["proof stderr",pe,proof.stderr],["type stdout",ts,audit.stdout],["type stderr",te,audit.stderr]]){const hp=H.textPin(s);eq(prefix+k+" bytes",hp.bytes,p.bytes);eq(prefix+k+" SHA256",hp.sha256,p.sha256);if(p.git_blob)eq(prefix+k+" Git",hp.git_blob,p.git_blob);}
+  eq(prefix+"source axiom transcript",axes(ps),proof.printed_axioms);eq(prefix+"type axiom transcript",axes(ts),audit.printed_axioms);eq(prefix+"source audit count",proof.printed_axioms.length,row.source_audit_count);eq(prefix+"source declarations",proof.printed_axioms.map(x=>x.declaration),row.audits);eq(prefix+"type declarations",audit.printed_axioms.map(x=>x.declaration),row.type_descriptor.audits);ck(prefix+"allowed axioms only",[...axes(ps),...axes(ts)].every(x=>x.axioms.every(a=>["propext","Classical.choice","Quot.sound"].includes(a))));
+  eq(prefix+"admitted source audits",row.source_audits,proof.printed_axioms);for(const [k,v]of Object.entries({status:"PASS",count:row.imported_public_type_count,source:row.type_descriptor.source,audits:audit.printed_axioms}))eq(prefix+"public type "+k,row.public_types[k],v);eq(prefix+"six complete original type members",row.public_types.original_members.length,6);for(const x of row.public_types.original_members)eq(prefix+"complete type inventory "+x.path,members.get(x.path),x.pin);
+  eq(prefix+"ordered declarations",row.ordered_declarations,row.audits);eq(prefix+"original audit order",row.original_target.audits,row.audits);
+  eq(prefix+"consumed before process",consumed.status,"CONSUMED_BEFORE_PROCESS_ENTRY");eq(prefix+"consumed target",consumed.target,row.original_target);eq(prefix+"consumed limits",consumed.limits,original.limits);eq(prefix+"consumed role",consumed.role,"new_guard_source");eq(prefix+"reentry prohibited",consumed.reentry_allowed,false);eq(prefix+"exact command arity",consumed.command.length,6);eq(prefix+"jobs and object arguments",consumed.command.slice(1,4),["-j","1","-o"]);eq(prefix+"command source",consumed.command.at(-1),row.original_target.relative_source);
+  for(const k of ["module","source"])eq(prefix+"process "+k,started[k],row[k]);eq(prefix+"process role",started.role,"new_guard_source");eq(prefix+"process provider count",started.dependency_cache_compiler_invocations,0);eq(prefix+"process source count",started.new_guard_source_compiler_invocations,1);ck(prefix+"process positive PID",Number.isInteger(started.pid)&&started.pid>0);
+  eq(prefix+"type status",audit.status,"PASS");eq(prefix+"type exit",audit.exit_code,0);eq(prefix+"type limits",audit.limits,original.limits);eq(prefix+"type source",audit.source,row.type_descriptor.source);eq(prefix+"type count",audit.public_type_count,row.imported_public_type_count);eq(prefix+"descriptor type count",audit.public_type_count,row.type_descriptor.public_type_count);
+  for(const k of ["original_subject_proof_recompilations","accepted_provider_source_invocations"])eq(prefix+"type zero "+k,audit[k],0);eq(prefix+"type no separate checker",audit.separate_official_object_checker,false);ck(prefix+"type receipt in batch",b.imported_type_audit_results.some(x=>H.equal(x,audit)));
+  for(const k of ["source","command","limits"])eq(prefix+"audit entry "+k,entry[k],audit[k]);for(const k of ["accepted_provider_source_invocations","original_subject_proof_recompilations"])eq(prefix+"entry zero "+k,entry[k],0);eq(prefix+"entry no retry",entry.automatic_retry_allowed,false);
+  eq(prefix+"qualified exact batch row",qualified,b.results[row.index]);eq(prefix+"qualified status",qualified.status,"PASS");eq(prefix+"qualified usability",qualified.usable_fresh_object,true);eq(prefix+"qualified original",qualified.original,proof);eq(prefix+"qualified type",qualified.imported_type_audit,audit);
+  eq(prefix+"cache original object record",cache.verified_new_guard_objects[pos],{module:row.module,fresh:{index:row.index,source:row.source,object:row.object,origin:"ORIGINAL_GUARD17_SOURCE_BUILD"}});
+  eq(prefix+"evidence role",row.evidence_kind,"LEAN_THEOREM_AND_DEFINITION_SOURCE");eq(prefix+"qualified role",qualified.evidence_kind,row.evidence_kind);eq(prefix+"original target role",row.original_target.evidence_kind,row.evidence_kind);
+  eq(prefix+"source import list",imports(raw(row.evidence.source.pin)),row.imports);eq(prefix+"original imports",row.imports,row.original_target.imports);ck(prefix+"imports available",row.imports.every(x=>ready.has(x)||["Init","Lean","Std"].includes(x)));ck(prefix+"new module unique",!ready.has(row.module));ready.set(row.module,row);
+ }
+ eq("Three object bytes",D.rows.reduce((s,r)=>s+r.object.bytes,0),1136304);eq("Final native object bytes",[...ready.values()].reduce((s,r)=>s+r.object.bytes,0),46252208);eq("Final native object count",ready.size,62);eq("Three source audits",D.rows.reduce((s,r)=>s+r.source_audit_count,0),29);eq("Three public types",D.rows.reduce((s,r)=>s+r.imported_public_type_count,0),37);
+ ck("Rejected supplier excluded",D.original_failed.every(x=>!ready.has(x.module)));eq("Original rejected target",b.results[2].source,D.original_failed[0].source);eq("Rejected object unusable",b.results[2].usable_fresh_object,false);
+ return {checks:C,comparisons:C.length,findings:C.filter(x=>!x.pass)};
+}

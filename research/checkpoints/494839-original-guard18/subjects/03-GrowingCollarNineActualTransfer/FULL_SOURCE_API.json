@@ -1,0 +1,1309 @@
+{
+  "schema": "P196_NINE_ACTUAL_COFINAL_TRANSFER_FULL_API_V1",
+  "status": "SOURCE_ONLY_NOT_COMPILED_DISTINCT_PEER_PENDING",
+  "subject": {
+    "module": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer",
+    "source": {
+      "git_blob": "4a27615e3a2f72eadf3e99810e537db5b332772f",
+      "bytes": 11872,
+      "sha256": "eb64a0e5b7000fce430f168cc695f542bda437f292ef7faa693c7621b28ed685"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate\nimport P196.CarrySwitchMaximalRuns\n\n/-!\nConditional transport of the existing a9 cap edge on the SAME original row\nfamily. The source profile is an actual cofinal profile, not DFA acceptance.\nIts stock coordinate moves from index3 to index4 and loses exactly one cell.\nPositive residual stock, zero residual stock, and the distinct zero-input\nexit retain their own reduced encodings. No actual source entry, maximality\nof the target profile, cycle, or original low-switch bound is asserted.\nSOURCE_ONLY_NOT_COMPILED.\n-/\nnamespace P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer\n\nopen DecimalDigits FoldedDecimal CarryHistory\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\nopen P196.OriginalArithmeticGuard.GrowingCollarNineContinuation\nopen P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchMaximalRuns\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef actualWord (q : Nat → Nat) (L t : Nat) :\n    Agent107.FoldedTransducer.Word :=\n  foldPrefix (fullWidth q L t) (rows q L t)\n\ndef seventhRuns (m : Nat) : List Run :=\n  [(7,1),(9,1),(11,1),(18,m),(17,1),(8,1),(7,1),(14,1)]\n\ndef seventhPattern : List Nat := [7,9,11,18,17,8,7,14]\n\ndef seventhProfile (i : Fin 8) : Option Nat :=\n  if i.val = 3 then none else some 1\n\ndef tenthRuns (n : Nat) : List Run :=\n  [(12,1),(11,1),(7,1),(6,1),(18,n),(12,1),(10,1),(9,1),(13,1)]\n\ndef tenthPattern : List Nat := [12,11,7,6,18,12,10,9,13]\n\ndef tenthProfile (i : Fin 9) : Option Nat :=\n  if i.val = 4 then none else some 1\n\ndef tenthResidualZeroRuns : List Run :=\n  [(12,1),(11,1),(7,1),(6,1),(12,1),(10,1),(9,1),(13,1)]\n\ndef tenthInputZeroRuns : List Run :=\n  [(12,1),(11,1),(7,1),(0,1),(10,1),(9,1),(13,1)]\n\nprivate theorem center_fold (q : Nat → Nat) (L : Nat) :\n    centerWord q L = (foldPrefix L q).center.toList := by\n  by_cases h : L % 2 = 0 <;>\n    simp only [centerWord, foldPrefix, inputCenter, h, if_true, if_false,\n      Option.toList]\n\nprivate theorem word_ext\n    (u v : Agent107.FoldedTransducer.Word)\n    (hp : u.pairs = v.pairs) (hc : u.center = v.center) : u = v := by\n  cases u with\n  | mk xs c =>\n    cases v with\n    | mk ys d =>\n      change xs = ys at hp\n      change c = d at hc\n      cases hp\n      cases hc\n      rfl\n\nprivate theorem center_none (c : Option Nat) (h : c.toList = []) :\n    c = none := by\n  cases c with\n  | none => rfl\n  | some a => simp only [Option.toList, List.cons_ne_nil] at h\n\nprivate theorem runs_eq_of_labels_lengths (rs ss : List Run)\n    (hlabels : rs.map Prod.fst = ss.map Prod.fst)\n    (hlengths : ∀ i, i < rs.length →\n      (rs.getD i (0,0)).2 = (ss.getD i (0,0)).2) : rs = ss := by\n  induction rs generalizing ss with\n  | nil =>\n    cases ss with\n    | nil => rfl\n    | cons s ss =>\n      exact False.elim (List.cons_ne_nil s.1 (ss.map Prod.fst) hlabels.symm)\n  | cons r rs ih =>\n    cases ss with\n    | nil => simp only [List.map_nil, List.map_cons, List.cons_ne_nil] at hlabels\n    | cons s ss =>\n      have hparts : r.1 = s.1 ∧ rs.map Prod.fst = ss.map Prod.fst := by\n        simpa only [List.map_cons, List.cons.injEq] using hlabels\n      have hvalue : r.2 = s.2 := by\n        simpa only [List.getD_cons_zero] using\n          hlengths 0 (by simp only [List.length_cons]; omega)\n      have hrs : rs = ss := ih ss hparts.2 (by\n        intro i hi\n        have h := hlengths (i+1) (by simp only [List.length_cons]; omega)\n        simpa only [List.getD_cons_succ] using h)\n      have hrs0 : r = s := Prod.ext hparts.1 hvalue\n      rw [hrs0, hrs]\n\ntheorem seventh_lengths (m : Nat) (i : Fin 8) :\n    ((seventhRuns m).getD i.val (0,0)).2 =\n      if i.val = 3 then m else 1 := by\n  rcases i with ⟨i,hi⟩\n  have h : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 := by omega\n  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl\n\ntheorem tenth_lengths (n : Nat) (i : Fin 9) :\n    ((tenthRuns n).getD i.val (0,0)).2 =\n      if i.val = 4 then n else 1 := by\n  rcases i with ⟨i,hi⟩\n  have h : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 ∨ i=8 := by omega\n  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl\n\ntheorem seventh_expansion (m : Nat) :\n    expand (seventhRuns m) = (seventhWord m).pairs := by\n  simp only [seventhRuns, expand, seventhWord, stockWord,\n    List.replicate_succ, List.replicate_zero, List.nil_append,\n    List.cons_append, List.append_assoc]\n\ntheorem tenth_positive_encoding (n : Nat) (hn : 0 < n) :\n    Reduced (tenthRuns n) ∧\n      expand (tenthRuns n) = (tenthWord n).pairs ∧\n      (tenthRuns n).map Prod.fst = tenthPattern := by\n  refine ⟨?_,?_,rfl⟩\n  · cases n with\n    | zero => omega\n    | succ n =>\n      simp [tenthRuns, Reduced, expand, List.replicate_succ]\n  · simp only [tenthRuns, expand, tenthWord, stockWord,\n      List.replicate_succ, List.replicate_zero, List.nil_append,\n      List.cons_append, List.append_assoc]\n\n/-- Residual stock zero has eight runs; zero INPUT has a distinct seven-run exit. -/\ntheorem tenth_zero_encodings :\n    Reduced tenthResidualZeroRuns ∧\n    expand tenthResidualZeroRuns = (tenthWord 0).pairs ∧\n    Reduced tenthInputZeroRuns ∧\n    expand tenthInputZeroRuns = tenthZero.pairs ∧\n    tenthResidualZeroRuns.length = 8 ∧ tenthInputZeroRuns.length = 7 := by\n  decide\n\ntheorem actual_word_succ (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) :\n    actualWord q L (t+1) = stepWord (actualWord q L t) := by\n  exact (stepWord_foldPrefix (iterPairs_admissible q L t ha)).symm\n\nprivate theorem actual_word_three (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) :\n    actualWord q L (t+3) =\n      stepWord (stepWord (stepWord (actualWord q L t))) := by\n  calc\n    actualWord q L (t+3) = stepWord (actualWord q L (t+2)) :=\n      actual_word_succ q L (t+2) ha\n    _ = stepWord (stepWord (actualWord q L (t+1))) :=\n      congrArg stepWord (actual_word_succ q L (t+1) ha)\n    _ = stepWord (stepWord (stepWord (actualWord q L t))) :=\n      congrArg (fun w => stepWord (stepWord w)) (actual_word_succ q L t ha)\n\n/-- The supplied cap entry is an equality on the SAME original time t. -/\ntheorem actual_three_edge (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualWord q L (t+3) = tenthWord n := by\n  rw [actual_word_three q L t ha, hentry]\n  exact three_edge_positive n\n\ntheorem actual_three_edge_input_zero (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord 0) :\n    actualWord q L (t+3) = tenthZero := by\n  rw [actual_word_three q L t ha, hentry]\n  exact three_edge_zero\n\n/-- The actual target label list has nine coordinates, center [0], and\nexactly the residual stock at coordinate4; its other coordinates equal1. -/\ntheorem actual_tenth_coordinates (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q) (hn : 0 < n)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualRuns q L (t+3) = tenthRuns n ∧\n    centerWord (rows q L (t+3)) (fullWidth q L (t+3)) = [0] ∧\n    ∀ i : Fin 9, actualLengths q L 9 (t+3) i =\n      if i.val = 4 then n else 1 := by\n  have hw := actual_three_edge q L t n ha hentry\n  have hp : halfWord (rows q L (t+3)) (fullWidth q L (t+3)) =\n      (tenthWord n).pairs := congrArg\n        (fun w : Agent107.FoldedTransducer.Word => w.pairs) hw\n  have he := tenth_positive_encoding n hn\n  have hr : actualRuns q L (t+3) = tenthRuns n :=\n    reducedRuns_eq _ _ he.1 (he.2.1.trans hp.symm)\n  refine ⟨hr,?_,?_⟩\n  · rw [center_fold]\n    change (actualWord q L (t+3)).center.toList = [0]\n    rw [hw]\n    rfl\n  · intro i\n    change ((actualRuns q L (t+3)).getD i.val (0,0)).2 = _\n    rw [hr]\n    exact tenth_lengths n i\n\n/-- The source profile's labels and literal finite values recover the\nactual folded entry. This is stronger evidence than acceptance in a DFA. -/\ntheorem actual_seventh_of_match (q : Nat → Nat) (L threshold t K : Nat)\n    (hcontrol : ActualControl q L threshold seventhPattern [] K t)\n    (hfits : ∀ i : Fin 8,\n      coordinateMatch (seventhProfile i) K (actualLengths q L 8 t i)) :\n    let m := actualLengths q L 8 t ⟨3,by decide⟩\n    K ≤ m ∧ actualWord q L t = seventhWord m := by\n  let m := actualLengths q L 8 t ⟨3,by decide⟩\n  have hm : K ≤ m := by\n    exact hfits ⟨3,by decide⟩\n  have hlen : (actualRuns q L t).length = 8 := by\n    have h := congrArg List.length hcontrol.2.1\n    simpa only [List.length_map, seventhPattern, List.length_cons,\n      List.length_nil] using h\n  have hr : actualRuns q L t = seventhRuns m := by\n    apply runs_eq_of_labels_lengths\n    · exact hcontrol.2.1\n    · intro i hi\n      have hi8 : i < 8 := by omega\n      let j : Fin 8 := ⟨i,hi8⟩\n      by_cases h3 : i = 3\n      · subst i\n        rfl\n      · have h1 : actualLengths q L 8 t j = 1 := by\n          simpa only [seventhProfile, show j.val = i from rfl,\n            if_neg h3, coordinateMatch] using hfits j\n        have h2 : ((seventhRuns m).getD i (0,0)).2 = 1 := by\n          simpa only [show j.val = i from rfl, if_neg h3] using\n            seventh_lengths m j\n        exact h1.trans h2.symm\n  have hexp := (reducedRuns_spec\n    (halfWord (rows q L t) (fullWidth q L t))).2\n  change expand (actualRuns q L t) =\n    halfWord (rows q L t) (fullWidth q L t) at hexp\n  rw [hr] at hexp\n  have hp : (actualWord q L t).pairs = (seventhWord m).pairs :=\n    hexp.symm.trans (seventh_expansion m)\n  have hc : (actualWord q L t).center = none :=\n    center_none _ ((center_fold (rows q L t) (fullWidth q L t)).symm.trans\n      hcontrol.2.2)\n  exact ⟨hm, word_ext _ _ hp hc⟩\n\n/-- An actual cofinal source node supplies an actual cofinal target node.\nThe infinite coordinate is identified explicitly: source3 becomes target4.\nNo maximality of this target profile or existence of the source node follows. -/\ntheorem cofinal_seventh_to_tenth (q : Nat → Nat) (L threshold : Nat)\n    (ha : Admissible L q)\n    (hsource : Profile (ActualControl q L threshold seventhPattern [])\n      (actualLengths q L 8) seventhProfile) :\n    Profile (ActualControl q L threshold tenthPattern [0])\n      (actualLengths q L 9) tenthProfile := by\n  intro K\n  obtain ⟨t,ht,hcontrol,hfits⟩ := hsource (K+2)\n  let m := actualLengths q L 8 t ⟨3,by decide⟩\n  have hs := actual_seventh_of_match q L threshold t (K+2) hcontrol hfits\n  have hm : K+2 ≤ m := hs.1\n  let n := m-1\n  have hsplit : m = n+1 := by omega\n  have hn : 0 < n := by omega\n  have hentry : actualWord q L t = seventhWord (n+1) := by\n    rw [← hsplit]\n    exact hs.2\n  obtain ⟨hr,hcenter,hlengths⟩ :=\n    actual_tenth_coordinates q L t n ha hn hentry\n  refine ⟨t+3,by omega,?_,?_⟩\n  · refine ⟨by have h := hcontrol.1; omega,?_,hcenter⟩\n    rw [hr]\n    rfl\n  · intro i\n    rw [hlengths i]\n    by_cases hi : i.val = 4\n    · simpa only [tenthProfile, if_pos hi, coordinateMatch] using\n        (show K ≤ n by omega)\n    · simp only [tenthProfile, if_neg hi, coordinateMatch]\n\n#print axioms seventh_lengths\n#print axioms tenth_lengths\n#print axioms seventh_expansion\n#print axioms tenth_positive_encoding\n#print axioms tenth_zero_encodings\n#print axioms actual_word_succ\n#print axioms actual_three_edge\n#print axioms actual_three_edge_input_zero\n#print axioms actual_tenth_coordinates\n#print axioms actual_seventh_of_match\n#print axioms cofinal_seventh_to_tenth\n\nend P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer\n",
+    "imports": [
+      "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate",
+      "P196.CarrySwitchMaximalRuns"
+    ]
+  },
+  "declarations": [
+    {
+      "name": "actualWord",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actualWord",
+      "kind": "def",
+      "private": false,
+      "header": "def actualWord (q : Nat → Nat) (L t : Nat) :\n    Agent107.FoldedTransducer.Word",
+      "full_declaration": "def actualWord (q : Nat → Nat) (L t : Nat) :\n    Agent107.FoldedTransducer.Word :=\n  foldPrefix (fullWidth q L t) (rows q L t)",
+      "header_identity": {
+        "git_blob": "aa4e586566f3cb10ef4558208678865c217025b1",
+        "bytes": 81,
+        "sha256": "917c6e66f7d9b5e18e6fcedfa18b1b53c17b4720d33270ee753de0692da6dc40"
+      },
+      "declaration_identity": {
+        "git_blob": "fe017677f8b5e66e04c3e9718d71c6a0a7a4a49c",
+        "bytes": 128,
+        "sha256": "8c80de3277f50e3399aeadc0e11372bccbfba6dc63ced06fbe2c68406aa43a4f"
+      },
+      "source_start_utf16": 1402,
+      "source_end_utf16": 1528
+    },
+    {
+      "name": "seventhRuns",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventhRuns",
+      "kind": "def",
+      "private": false,
+      "header": "def seventhRuns (m : Nat) : List Run",
+      "full_declaration": "def seventhRuns (m : Nat) : List Run :=\n  [(7,1),(9,1),(11,1),(18,m),(17,1),(8,1),(7,1),(14,1)]",
+      "header_identity": {
+        "git_blob": "5b154dab30b11baea53e29d8467ab3807f52764b",
+        "bytes": 36,
+        "sha256": "6c5f3d9efedb9cd604f4738934db1896cc92dc09946df9ae9acfd6781ced7199"
+      },
+      "declaration_identity": {
+        "git_blob": "5ff61d902745e0600ff91a25de206c6a4b8f6530",
+        "bytes": 95,
+        "sha256": "2fd63ccf6d8d406d0ff1d2fb9ba8b781c7b41ad464be67e2718f9a22e7d6906d"
+      },
+      "source_start_utf16": 1530,
+      "source_end_utf16": 1625
+    },
+    {
+      "name": "seventhPattern",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventhPattern",
+      "kind": "def",
+      "private": false,
+      "header": "def seventhPattern : List Nat",
+      "full_declaration": "def seventhPattern : List Nat := [7,9,11,18,17,8,7,14]",
+      "header_identity": {
+        "git_blob": "a8d9a31297fea1f3aa0c8fb22cc02e9d962f42af",
+        "bytes": 29,
+        "sha256": "2c41f25b8fd7530a69cf7f92e2807c46e021674fcd7a4b85babda680b75efb34"
+      },
+      "declaration_identity": {
+        "git_blob": "996ba17abc5e9f9207053ca3d53ba0156013b0fd",
+        "bytes": 54,
+        "sha256": "1b0a878857af29db5466347ce223d144e165d5200648e222589b7bf1df8f9ecd"
+      },
+      "source_start_utf16": 1627,
+      "source_end_utf16": 1681
+    },
+    {
+      "name": "seventhProfile",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventhProfile",
+      "kind": "def",
+      "private": false,
+      "header": "def seventhProfile (i : Fin 8) : Option Nat",
+      "full_declaration": "def seventhProfile (i : Fin 8) : Option Nat :=\n  if i.val = 3 then none else some 1",
+      "header_identity": {
+        "git_blob": "088820ea72a5a38abc1b9ce938eadffe3fe9a7ca",
+        "bytes": 43,
+        "sha256": "9479fa694e34258117b5aad187613a52c560404e40560511026deeb5b4b8314b"
+      },
+      "declaration_identity": {
+        "git_blob": "3a64520385b3e6f9c87b0d2ac47121c2d48266cc",
+        "bytes": 83,
+        "sha256": "523205b5702d9a0f9cc09694c6beccda09032b1b81e34ed4ca8737e202e9b87e"
+      },
+      "source_start_utf16": 1683,
+      "source_end_utf16": 1766
+    },
+    {
+      "name": "tenthRuns",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthRuns",
+      "kind": "def",
+      "private": false,
+      "header": "def tenthRuns (n : Nat) : List Run",
+      "full_declaration": "def tenthRuns (n : Nat) : List Run :=\n  [(12,1),(11,1),(7,1),(6,1),(18,n),(12,1),(10,1),(9,1),(13,1)]",
+      "header_identity": {
+        "git_blob": "39bfbe95f0042837fc1d6c4b3cd6eb7701956461",
+        "bytes": 34,
+        "sha256": "687df3bfb567eb5345e2e9e15a635cd1c06923352770faa28589f3f5e75e2521"
+      },
+      "declaration_identity": {
+        "git_blob": "e6a5cf3842bc131fba3d64027009ea3ba84b4004",
+        "bytes": 101,
+        "sha256": "b9bba4d4125f3ec9bd21257fb8be14e9f78a82d69e1760bf6044b78717f80c36"
+      },
+      "source_start_utf16": 1768,
+      "source_end_utf16": 1869
+    },
+    {
+      "name": "tenthPattern",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthPattern",
+      "kind": "def",
+      "private": false,
+      "header": "def tenthPattern : List Nat",
+      "full_declaration": "def tenthPattern : List Nat := [12,11,7,6,18,12,10,9,13]",
+      "header_identity": {
+        "git_blob": "fabd1d17d68f8e10f1e8a58c41ad8f02e7a0d00c",
+        "bytes": 27,
+        "sha256": "02fb536f3f4b91bb0e7009308ff7ab0a1ed15a468207f2cb739fa1a934a039b3"
+      },
+      "declaration_identity": {
+        "git_blob": "7c4385365be0468a18f9b64769b7a0fffb12d7cc",
+        "bytes": 56,
+        "sha256": "fab53a2cee4524048c8c82e57818ea2166e035f81aeeec061d45b5fbfb2a0442"
+      },
+      "source_start_utf16": 1871,
+      "source_end_utf16": 1927
+    },
+    {
+      "name": "tenthProfile",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthProfile",
+      "kind": "def",
+      "private": false,
+      "header": "def tenthProfile (i : Fin 9) : Option Nat",
+      "full_declaration": "def tenthProfile (i : Fin 9) : Option Nat :=\n  if i.val = 4 then none else some 1",
+      "header_identity": {
+        "git_blob": "551a7645d9a7f05d30c168b93df0b1937562df07",
+        "bytes": 41,
+        "sha256": "905e25c467bde6a46328534b94e2918561d4da5f559fe2310261cd738421c1fe"
+      },
+      "declaration_identity": {
+        "git_blob": "24a5cee8158f503a71ce117211a9a684d440a332",
+        "bytes": 81,
+        "sha256": "ff968a7f574ddef2c5e5cedac478407a681d483fadc6957df3104adbc2c06f0e"
+      },
+      "source_start_utf16": 1929,
+      "source_end_utf16": 2010
+    },
+    {
+      "name": "tenthResidualZeroRuns",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthResidualZeroRuns",
+      "kind": "def",
+      "private": false,
+      "header": "def tenthResidualZeroRuns : List Run",
+      "full_declaration": "def tenthResidualZeroRuns : List Run :=\n  [(12,1),(11,1),(7,1),(6,1),(12,1),(10,1),(9,1),(13,1)]",
+      "header_identity": {
+        "git_blob": "e8769f04f8d73b8b66e483582b566298dbb684d7",
+        "bytes": 36,
+        "sha256": "a8c23e6d99fdddb1f0f5efef102e4a1a3086e33538279eed6ee78303d9fa08c5"
+      },
+      "declaration_identity": {
+        "git_blob": "fc8c199e43c1a075a0f521e5710298a5b0bfa2a4",
+        "bytes": 96,
+        "sha256": "7d9f7f2dd3c19fe95562f812db63ef3fa43c13aba1976bfbeaa4c1278a113d0e"
+      },
+      "source_start_utf16": 2012,
+      "source_end_utf16": 2108
+    },
+    {
+      "name": "tenthInputZeroRuns",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthInputZeroRuns",
+      "kind": "def",
+      "private": false,
+      "header": "def tenthInputZeroRuns : List Run",
+      "full_declaration": "def tenthInputZeroRuns : List Run :=\n  [(12,1),(11,1),(7,1),(0,1),(10,1),(9,1),(13,1)]",
+      "header_identity": {
+        "git_blob": "0e25ee0ee3733a47dca55b520dce0d76b3dee2dc",
+        "bytes": 33,
+        "sha256": "f0fde062ce0ab37a1da2d330f07c33ac6bb6471d2a276bf47bf1cd20f81e274c"
+      },
+      "declaration_identity": {
+        "git_blob": "102d29f4a7f7b32b527a8c37bd9de13c905698d3",
+        "bytes": 86,
+        "sha256": "0e51b7d99c2dbcf216a7412914196264c5d27428c163d8b4938119c16b76c488"
+      },
+      "source_start_utf16": 2110,
+      "source_end_utf16": 2196
+    },
+    {
+      "name": "center_fold",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.center_fold",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem center_fold (q : Nat → Nat) (L : Nat) :\n    centerWord q L = (foldPrefix L q).center.toList",
+      "full_declaration": "private theorem center_fold (q : Nat → Nat) (L : Nat) :\n    centerWord q L = (foldPrefix L q).center.toList := by\n  by_cases h : L % 2 = 0 <;>\n    simp only [centerWord, foldPrefix, inputCenter, h, if_true, if_false,\n      Option.toList]",
+      "header_identity": {
+        "git_blob": "e8a83314bdf871252a1483adae4b13bcb76b07d0",
+        "bytes": 109,
+        "sha256": "94479ae2daff4eb6ed951b4fad00df3e384292a937ceed320e4a5b7bc1e3f23f"
+      },
+      "declaration_identity": {
+        "git_blob": "fee7575429f9c4ed47aef7cef640f2aa80d6a0fd",
+        "bytes": 239,
+        "sha256": "63cea495f0602ff55a4519f59d281a8a74ad9a5022d3e9e6abbb37c85d1a7f95"
+      },
+      "source_start_utf16": 2198,
+      "source_end_utf16": 2435
+    },
+    {
+      "name": "word_ext",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.word_ext",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem word_ext\n    (u v : Agent107.FoldedTransducer.Word)\n    (hp : u.pairs = v.pairs) (hc : u.center = v.center) : u = v",
+      "full_declaration": "private theorem word_ext\n    (u v : Agent107.FoldedTransducer.Word)\n    (hp : u.pairs = v.pairs) (hc : u.center = v.center) : u = v := by\n  cases u with\n  | mk xs c =>\n    cases v with\n    | mk ys d =>\n      change xs = ys at hp\n      change c = d at hc\n      cases hp\n      cases hc\n      rfl",
+      "header_identity": {
+        "git_blob": "aba31055d908fd13f1ddcc65358c3c53a0549fd5",
+        "bytes": 131,
+        "sha256": "de6655a4cf9f5773a1941935a84fda6c8ba3f5d8b39d2c84909cf591dbf9a28e"
+      },
+      "declaration_identity": {
+        "git_blob": "92a7f9acd56b865a1d49198c60c2024c3c71cd85",
+        "bytes": 293,
+        "sha256": "5dd13bb87a39ddddb371d832984dab0025bcab651769b48f2ca11142902fb05d"
+      },
+      "source_start_utf16": 2437,
+      "source_end_utf16": 2730
+    },
+    {
+      "name": "center_none",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.center_none",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem center_none (c : Option Nat) (h : c.toList = []) :\n    c = none",
+      "full_declaration": "private theorem center_none (c : Option Nat) (h : c.toList = []) :\n    c = none := by\n  cases c with\n  | none => rfl\n  | some a => simp only [Option.toList, List.cons_ne_nil] at h",
+      "header_identity": {
+        "git_blob": "bd21e38802ce9bbbd6e7c05eac41fae89a862052",
+        "bytes": 79,
+        "sha256": "34af52a12a4b78e3df3349e2034afc57da764bcaf980b2d83006be4a5d905e99"
+      },
+      "declaration_identity": {
+        "git_blob": "d52fd5d48cd2007582fd98c45b336f26d2fd90b6",
+        "bytes": 179,
+        "sha256": "cf648c79483eb31fd640b924a4331dd1598345f7ad1ed9af6c1561814e81b679"
+      },
+      "source_start_utf16": 2732,
+      "source_end_utf16": 2911
+    },
+    {
+      "name": "runs_eq_of_labels_lengths",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.runs_eq_of_labels_lengths",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem runs_eq_of_labels_lengths (rs ss : List Run)\n    (hlabels : rs.map Prod.fst = ss.map Prod.fst)\n    (hlengths : ∀ i, i < rs.length →\n      (rs.getD i (0,0)).2 = (ss.getD i (0,0)).2) : rs = ss",
+      "full_declaration": "private theorem runs_eq_of_labels_lengths (rs ss : List Run)\n    (hlabels : rs.map Prod.fst = ss.map Prod.fst)\n    (hlengths : ∀ i, i < rs.length →\n      (rs.getD i (0,0)).2 = (ss.getD i (0,0)).2) : rs = ss := by\n  induction rs generalizing ss with\n  | nil =>\n    cases ss with\n    | nil => rfl\n    | cons s ss =>\n      exact False.elim (List.cons_ne_nil s.1 (ss.map Prod.fst) hlabels.symm)\n  | cons r rs ih =>\n    cases ss with\n    | nil => simp only [List.map_nil, List.map_cons, List.cons_ne_nil] at hlabels\n    | cons s ss =>\n      have hparts : r.1 = s.1 ∧ rs.map Prod.fst = ss.map Prod.fst := by\n        simpa only [List.map_cons, List.cons.injEq] using hlabels\n      have hvalue : r.2 = s.2 := by\n        simpa only [List.getD_cons_zero] using\n          hlengths 0 (by simp only [List.length_cons]; omega)\n      have hrs : rs = ss := ih ss hparts.2 (by\n        intro i hi\n        have h := hlengths (i+1) (by simp only [List.length_cons]; omega)\n        simpa only [List.getD_cons_succ] using h)\n      have hrs0 : r = s := Prod.ext hparts.1 hvalue\n      rw [hrs0, hrs]",
+      "header_identity": {
+        "git_blob": "f6c060e46d1788ea0f2be491fcb8dd133fe4012f",
+        "bytes": 210,
+        "sha256": "d88a8f614e3420985d59543533d64c41a732e363e8f91d333527018e1216e49b"
+      },
+      "declaration_identity": {
+        "git_blob": "5bdf595a8ed0b1050fd446847c4d630f591cc8d4",
+        "bytes": 1081,
+        "sha256": "c272fc83d984f75f4d75e3b8c5a3db7222542ac07a1184792e757d43326b6617"
+      },
+      "source_start_utf16": 2913,
+      "source_end_utf16": 3988
+    },
+    {
+      "name": "seventh_lengths",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventh_lengths",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem seventh_lengths (m : Nat) (i : Fin 8) :\n    ((seventhRuns m).getD i.val (0,0)).2 =\n      if i.val = 3 then m else 1",
+      "full_declaration": "theorem seventh_lengths (m : Nat) (i : Fin 8) :\n    ((seventhRuns m).getD i.val (0,0)).2 =\n      if i.val = 3 then m else 1 := by\n  rcases i with ⟨i,hi⟩\n  have h : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 := by omega\n  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl",
+      "header_identity": {
+        "git_blob": "86a5ce1c9a3db2bd0c209a2262f9199f78a06aa0",
+        "bytes": 123,
+        "sha256": "7bfc74c87f5523a3ba62564a60505079bf6558b69376b930c3c6dab794ddae95"
+      },
+      "declaration_identity": {
+        "git_blob": "056019168a25da41941d638d0321478d8d7228ba",
+        "bytes": 295,
+        "sha256": "16e5eaee776e3c15f79c3f08752a9552dfa689e7f1b1a516ec2f76b85b828507"
+      },
+      "source_start_utf16": 3990,
+      "source_end_utf16": 4267
+    },
+    {
+      "name": "tenth_lengths",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_lengths",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem tenth_lengths (n : Nat) (i : Fin 9) :\n    ((tenthRuns n).getD i.val (0,0)).2 =\n      if i.val = 4 then n else 1",
+      "full_declaration": "theorem tenth_lengths (n : Nat) (i : Fin 9) :\n    ((tenthRuns n).getD i.val (0,0)).2 =\n      if i.val = 4 then n else 1 := by\n  rcases i with ⟨i,hi⟩\n  have h : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 ∨ i=8 := by omega\n  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl",
+      "header_identity": {
+        "git_blob": "9e62cf1eff69b9a8708924d0cd67d9dac56f198b",
+        "bytes": 119,
+        "sha256": "61661bcbcd3d52b23fddecdea556314c414e498e8ad995686242d046db1c056a"
+      },
+      "declaration_identity": {
+        "git_blob": "23e2712534752cb92d39666e58dfa60af7e8f6d6",
+        "bytes": 303,
+        "sha256": "1f0e1d0587a15adeee9574faed69ded09641559bd818824a1df5f92a665c25ec"
+      },
+      "source_start_utf16": 4269,
+      "source_end_utf16": 4552
+    },
+    {
+      "name": "seventh_expansion",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventh_expansion",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem seventh_expansion (m : Nat) :\n    expand (seventhRuns m) = (seventhWord m).pairs",
+      "full_declaration": "theorem seventh_expansion (m : Nat) :\n    expand (seventhRuns m) = (seventhWord m).pairs := by\n  simp only [seventhRuns, expand, seventhWord, stockWord,\n    List.replicate_succ, List.replicate_zero, List.nil_append,\n    List.cons_append, List.append_assoc]",
+      "header_identity": {
+        "git_blob": "0514d2b88435984057b967e1ab28b7d680721eff",
+        "bytes": 88,
+        "sha256": "d4e8c42d747bb15c74c3da7d121b20d8aac28b5fc9d9a65e9a5b11008606bb12"
+      },
+      "declaration_identity": {
+        "git_blob": "0c26d353bb5288da6299b9aa334b71f58f29fd29",
+        "bytes": 256,
+        "sha256": "658659850ac0257a01ac36208b1618358cfbf2512916e04f1ce480a24461b0e8"
+      },
+      "source_start_utf16": 4554,
+      "source_end_utf16": 4810
+    },
+    {
+      "name": "tenth_positive_encoding",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_positive_encoding",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem tenth_positive_encoding (n : Nat) (hn : 0 < n) :\n    Reduced (tenthRuns n) ∧\n      expand (tenthRuns n) = (tenthWord n).pairs ∧\n      (tenthRuns n).map Prod.fst = tenthPattern",
+      "full_declaration": "theorem tenth_positive_encoding (n : Nat) (hn : 0 < n) :\n    Reduced (tenthRuns n) ∧\n      expand (tenthRuns n) = (tenthWord n).pairs ∧\n      (tenthRuns n).map Prod.fst = tenthPattern := by\n  refine ⟨?_,?_,rfl⟩\n  · cases n with\n    | zero => omega\n    | succ n =>\n      simp [tenthRuns, Reduced, expand, List.replicate_succ]\n  · simp only [tenthRuns, expand, tenthWord, stockWord,\n      List.replicate_succ, List.replicate_zero, List.nil_append,\n      List.cons_append, List.append_assoc]\n\n/-- Residual stock zero has eight runs; zero INPUT has a distinct seven-run exit. -/",
+      "header_identity": {
+        "git_blob": "2b37b34fcf8108ce09b7e95be6c093ae52b1278f",
+        "bytes": 187,
+        "sha256": "4c86316d16af984f8bf555bff9b05fc81db1d2e6fa7f987d37490b51d08945da"
+      },
+      "declaration_identity": {
+        "git_blob": "9ee328b9ff3cc642cc9899a0afb9b30a8e1bd168",
+        "bytes": 584,
+        "sha256": "400daf9a59dd3559cfa952eadce56c5758c1a4fdc060e325149d6805663887dd"
+      },
+      "source_start_utf16": 4812,
+      "source_end_utf16": 5386
+    },
+    {
+      "name": "tenth_zero_encodings",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_zero_encodings",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem tenth_zero_encodings :\n    Reduced tenthResidualZeroRuns ∧\n    expand tenthResidualZeroRuns = (tenthWord 0).pairs ∧\n    Reduced tenthInputZeroRuns ∧\n    expand tenthInputZeroRuns = tenthZero.pairs ∧\n    tenthResidualZeroRuns.length = 8 ∧ tenthInputZeroRuns.length = 7",
+      "full_declaration": "theorem tenth_zero_encodings :\n    Reduced tenthResidualZeroRuns ∧\n    expand tenthResidualZeroRuns = (tenthWord 0).pairs ∧\n    Reduced tenthInputZeroRuns ∧\n    expand tenthInputZeroRuns = tenthZero.pairs ∧\n    tenthResidualZeroRuns.length = 8 ∧ tenthInputZeroRuns.length = 7 := by\n  decide",
+      "header_identity": {
+        "git_blob": "b03e0ed05a66bcaf535e0bcda3e2588f735bcd5e",
+        "bytes": 285,
+        "sha256": "8265f8815111ad57de0d9c0297038446ef0e8c024cf4f8392318ee08e0766fab"
+      },
+      "declaration_identity": {
+        "git_blob": "5064199ae0e0386cefebe3a0ccabfb4a614547c2",
+        "bytes": 300,
+        "sha256": "e2877745db2aa146ea8ed93de4662da66ee484ac5ce07cd90c7f5af1d9954264"
+      },
+      "source_start_utf16": 5387,
+      "source_end_utf16": 5677
+    },
+    {
+      "name": "actual_word_succ",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_word_succ",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem actual_word_succ (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) :\n    actualWord q L (t+1) = stepWord (actualWord q L t)",
+      "full_declaration": "theorem actual_word_succ (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) :\n    actualWord q L (t+1) = stepWord (actualWord q L t) := by\n  exact (stepWord_foldPrefix (iterPairs_admissible q L t ha)).symm",
+      "header_identity": {
+        "git_blob": "e07f0575d8349088749fed09a92ccc3da965676e",
+        "bytes": 137,
+        "sha256": "a4f0a906478ef1c69eb2ca5a67e9ccb658603d084019a9000200b3ac7256da35"
+      },
+      "declaration_identity": {
+        "git_blob": "d23072822ec10ec3e4616d53d85c29e14f61dd1d",
+        "bytes": 210,
+        "sha256": "55f4970bd4d328891aa95d968bdaa8144d080eba35be6d9c2dbe7f3976bd5120"
+      },
+      "source_start_utf16": 5679,
+      "source_end_utf16": 5887
+    },
+    {
+      "name": "actual_word_three",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_word_three",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem actual_word_three (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) :\n    actualWord q L (t+3) =\n      stepWord (stepWord (stepWord (actualWord q L t)))",
+      "full_declaration": "private theorem actual_word_three (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) :\n    actualWord q L (t+3) =\n      stepWord (stepWord (stepWord (actualWord q L t))) := by\n  calc\n    actualWord q L (t+3) = stepWord (actualWord q L (t+2)) :=\n      actual_word_succ q L (t+2) ha\n    _ = stepWord (stepWord (actualWord q L (t+1))) :=\n      congrArg stepWord (actual_word_succ q L (t+1) ha)\n    _ = stepWord (stepWord (stepWord (actualWord q L t))) :=\n      congrArg (fun w => stepWord (stepWord w)) (actual_word_succ q L t ha)\n\n/-- The supplied cap entry is an equality on the SAME original time t. -/",
+      "header_identity": {
+        "git_blob": "20c74bbbc4f47a237d37b2817378830d8a0016bf",
+        "bytes": 174,
+        "sha256": "78ff597a5e9daf66c14d302308bdba7b50e69d91a46a1bc9822dbfebd44677ba"
+      },
+      "declaration_identity": {
+        "git_blob": "6c593020b3ce5ec63cd659463253c795a6e5e0b7",
+        "bytes": 607,
+        "sha256": "be7205c77aa8cd7019b231c4c244b7be899c7168cfe984baf0a04a9d8f9de6c3"
+      },
+      "source_start_utf16": 5889,
+      "source_end_utf16": 6494
+    },
+    {
+      "name": "actual_three_edge",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_three_edge",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem actual_three_edge (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualWord q L (t+3) = tenthWord n",
+      "full_declaration": "theorem actual_three_edge (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualWord q L (t+3) = tenthWord n := by\n  rw [actual_word_three q L t ha, hentry]\n  exact three_edge_positive n",
+      "header_identity": {
+        "git_blob": "da69ef4d7ce2fb1e6dfc350b56387d689bfc4d7d",
+        "bytes": 176,
+        "sha256": "58beb35e3b887b8eaa97429099d1c62fa1e604f314f8218c5d6560105f7efadd"
+      },
+      "declaration_identity": {
+        "git_blob": "fbca82f23e93181e0a0b35fd11703f6f5696f8f4",
+        "bytes": 254,
+        "sha256": "abd06ab481cef8d6eacee86c9235ec914974623dba4ca3372ad945908eaa00a9"
+      },
+      "source_start_utf16": 6495,
+      "source_end_utf16": 6747
+    },
+    {
+      "name": "actual_three_edge_input_zero",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_three_edge_input_zero",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem actual_three_edge_input_zero (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord 0) :\n    actualWord q L (t+3) = tenthZero",
+      "full_declaration": "theorem actual_three_edge_input_zero (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord 0) :\n    actualWord q L (t+3) = tenthZero := by\n  rw [actual_word_three q L t ha, hentry]\n  exact three_edge_zero\n\n/-- The actual target label list has nine coordinates, center [0], and\nexactly the residual stock at coordinate4; its other coordinates equal1. -/",
+      "header_identity": {
+        "git_blob": "98f2c7cb079684216802c32b4eb4ee44c918d8a8",
+        "bytes": 179,
+        "sha256": "a32c8b74a5c0b6a273fd4b1739952acefbfa8f1b466ce77b029af5ac498085d7"
+      },
+      "declaration_identity": {
+        "git_blob": "86ec04750567e65c6d9a8579a457d2fa05d853ec",
+        "bytes": 399,
+        "sha256": "9cd83afef352fdc7cfa391714865e43a0bb6e8e998d834633a8ff70fd526f5ae"
+      },
+      "source_start_utf16": 6749,
+      "source_end_utf16": 7146
+    },
+    {
+      "name": "actual_tenth_coordinates",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_tenth_coordinates",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem actual_tenth_coordinates (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q) (hn : 0 < n)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualRuns q L (t+3) = tenthRuns n ∧\n    centerWord (rows q L (t+3)) (fullWidth q L (t+3)) = [0] ∧\n    ∀ i : Fin 9, actualLengths q L 9 (t+3) i =\n      if i.val = 4 then n else 1",
+      "full_declaration": "theorem actual_tenth_coordinates (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q) (hn : 0 < n)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualRuns q L (t+3) = tenthRuns n ∧\n    centerWord (rows q L (t+3)) (fullWidth q L (t+3)) = [0] ∧\n    ∀ i : Fin 9, actualLengths q L 9 (t+3) i =\n      if i.val = 4 then n else 1 := by\n  have hw := actual_three_edge q L t n ha hentry\n  have hp : halfWord (rows q L (t+3)) (fullWidth q L (t+3)) =\n      (tenthWord n).pairs := congrArg\n        (fun w : Agent107.FoldedTransducer.Word => w.pairs) hw\n  have he := tenth_positive_encoding n hn\n  have hr : actualRuns q L (t+3) = tenthRuns n :=\n    reducedRuns_eq _ _ he.1 (he.2.1.trans hp.symm)\n  refine ⟨hr,?_,?_⟩\n  · rw [center_fold]\n    change (actualWord q L (t+3)).center.toList = [0]\n    rw [hw]\n    rfl\n  · intro i\n    change ((actualRuns q L (t+3)).getD i.val (0,0)).2 = _\n    rw [hr]\n    exact tenth_lengths n i\n\n/-- The source profile's labels and literal finite values recover the\nactual folded entry. This is stronger evidence than acceptance in a DFA. -/",
+      "header_identity": {
+        "git_blob": "cac283db9c5bf208481688618d002e7e9c2bf394",
+        "bytes": 346,
+        "sha256": "c8c36ab4203ed9eaa0e7975574d7f263ad4e56cab6c81e8bf1bac631cb834881"
+      },
+      "declaration_identity": {
+        "git_blob": "6acecd3b91d894e9d7dadef49c48ee868baea799",
+        "bytes": 1086,
+        "sha256": "b1f0a03beffb7b13c80fcd4c3dc454089c87911712b297b6d00f5351e8fcc50d"
+      },
+      "source_start_utf16": 7147,
+      "source_end_utf16": 8219
+    },
+    {
+      "name": "actual_seventh_of_match",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_seventh_of_match",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem actual_seventh_of_match (q : Nat → Nat) (L threshold t K : Nat)\n    (hcontrol : ActualControl q L threshold seventhPattern [] K t)\n    (hfits : ∀ i : Fin 8,\n      coordinateMatch (seventhProfile i) K (actualLengths q L 8 t i)) :\n    let m := actualLengths q L 8 t ⟨3,by decide⟩\n    K ≤ m ∧ actualWord q L t = seventhWord m",
+      "full_declaration": "theorem actual_seventh_of_match (q : Nat → Nat) (L threshold t K : Nat)\n    (hcontrol : ActualControl q L threshold seventhPattern [] K t)\n    (hfits : ∀ i : Fin 8,\n      coordinateMatch (seventhProfile i) K (actualLengths q L 8 t i)) :\n    let m := actualLengths q L 8 t ⟨3,by decide⟩\n    K ≤ m ∧ actualWord q L t = seventhWord m := by\n  let m := actualLengths q L 8 t ⟨3,by decide⟩\n  have hm : K ≤ m := by\n    exact hfits ⟨3,by decide⟩\n  have hlen : (actualRuns q L t).length = 8 := by\n    have h := congrArg List.length hcontrol.2.1\n    simpa only [List.length_map, seventhPattern, List.length_cons,\n      List.length_nil] using h\n  have hr : actualRuns q L t = seventhRuns m := by\n    apply runs_eq_of_labels_lengths\n    · exact hcontrol.2.1\n    · intro i hi\n      have hi8 : i < 8 := by omega\n      let j : Fin 8 := ⟨i,hi8⟩\n      by_cases h3 : i = 3\n      · subst i\n        rfl\n      · have h1 : actualLengths q L 8 t j = 1 := by\n          simpa only [seventhProfile, show j.val = i from rfl,\n            if_neg h3, coordinateMatch] using hfits j\n        have h2 : ((seventhRuns m).getD i (0,0)).2 = 1 := by\n          simpa only [show j.val = i from rfl, if_neg h3] using\n            seventh_lengths m j\n        exact h1.trans h2.symm\n  have hexp := (reducedRuns_spec\n    (halfWord (rows q L t) (fullWidth q L t))).2\n  change expand (actualRuns q L t) =\n    halfWord (rows q L t) (fullWidth q L t) at hexp\n  rw [hr] at hexp\n  have hp : (actualWord q L t).pairs = (seventhWord m).pairs :=\n    hexp.symm.trans (seventh_expansion m)\n  have hc : (actualWord q L t).center = none :=\n    center_none _ ((center_fold (rows q L t) (fullWidth q L t)).symm.trans\n      hcontrol.2.2)\n  exact ⟨hm, word_ext _ _ hp hc⟩\n\n/-- An actual cofinal source node supplies an actual cofinal target node.\nThe infinite coordinate is identified explicitly: source3 becomes target4.\nNo maximality of this target profile or existence of the source node follows. -/",
+      "header_identity": {
+        "git_blob": "9cda1208e9ecef79ebe42bfb2a47ba65840cb5b5",
+        "bytes": 342,
+        "sha256": "2ee77f38ad4d8867958c7d44e6992104acdab456deab23f4282b17beedeec133"
+      },
+      "declaration_identity": {
+        "git_blob": "f3ceaee559e3d0a94101d064d9ccbc68f23b81a4",
+        "bytes": 1975,
+        "sha256": "c58dbd6bf4a18fc33b9c13e166ec6c87f1f07a030096f480f10ee661401b9741"
+      },
+      "source_start_utf16": 8220,
+      "source_end_utf16": 10161
+    },
+    {
+      "name": "cofinal_seventh_to_tenth",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.cofinal_seventh_to_tenth",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem cofinal_seventh_to_tenth (q : Nat → Nat) (L threshold : Nat)\n    (ha : Admissible L q)\n    (hsource : Profile (ActualControl q L threshold seventhPattern [])\n      (actualLengths q L 8) seventhProfile) :\n    Profile (ActualControl q L threshold tenthPattern [0])\n      (actualLengths q L 9) tenthProfile",
+      "full_declaration": "theorem cofinal_seventh_to_tenth (q : Nat → Nat) (L threshold : Nat)\n    (ha : Admissible L q)\n    (hsource : Profile (ActualControl q L threshold seventhPattern [])\n      (actualLengths q L 8) seventhProfile) :\n    Profile (ActualControl q L threshold tenthPattern [0])\n      (actualLengths q L 9) tenthProfile := by\n  intro K\n  obtain ⟨t,ht,hcontrol,hfits⟩ := hsource (K+2)\n  let m := actualLengths q L 8 t ⟨3,by decide⟩\n  have hs := actual_seventh_of_match q L threshold t (K+2) hcontrol hfits\n  have hm : K+2 ≤ m := hs.1\n  let n := m-1\n  have hsplit : m = n+1 := by omega\n  have hn : 0 < n := by omega\n  have hentry : actualWord q L t = seventhWord (n+1) := by\n    rw [← hsplit]\n    exact hs.2\n  obtain ⟨hr,hcenter,hlengths⟩ :=\n    actual_tenth_coordinates q L t n ha hn hentry\n  refine ⟨t+3,by omega,?_,?_⟩\n  · refine ⟨by have h := hcontrol.1; omega,?_,hcenter⟩\n    rw [hr]\n    rfl\n  · intro i\n    rw [hlengths i]\n    by_cases hi : i.val = 4\n    · simpa only [tenthProfile, if_pos hi, coordinateMatch] using\n        (show K ≤ n by omega)\n    · simp only [tenthProfile, if_neg hi, coordinateMatch]",
+      "header_identity": {
+        "git_blob": "8cd82f7847ec751b29ef70bbc77c07536d8c7234",
+        "bytes": 313,
+        "sha256": "46116e0e31820d34f0582e7221c68010073e4c1e0497dff3ec3ee1ce5876f9cd"
+      },
+      "declaration_identity": {
+        "git_blob": "c47ffd7dd856d036f1a8a9ac0096330841b2883d",
+        "bytes": 1133,
+        "sha256": "3b3f5400fd189824fd70feb6e2f1d33d1f0b57da6870746c26dfa956be993b61"
+      },
+      "source_start_utf16": 10162,
+      "source_end_utf16": 11263
+    }
+  ],
+  "public_type_driver": {
+    "source": {
+      "git_blob": "60c87e6f75e58a08a326371147c22d482fbeb4eb",
+      "bytes": 6266,
+      "sha256": "c8957804a45e5a35e460397ce0c9b04ec52dfcb25e636525ab01b4ce35351b08"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer\n\nnamespace P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.PublicTypeAudit\nopen DecimalDigits FoldedDecimal CarryHistory\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\nopen P196.OriginalArithmeticGuard.GrowingCollarNineContinuation\nopen P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchMaximalRuns\n\nset_option autoImplicit false\nset_option Elab.async false\nnoncomputable section\n\nexample : (Nat → Nat) → Nat → Nat → Agent107.FoldedTransducer.Word := P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actualWord\n\nexample : Nat → List Run := P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventhRuns\n\nexample : List Nat := P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventhPattern\n\nexample : Fin 8 → Option Nat := P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventhProfile\n\nexample : Nat → List Run := P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthRuns\n\nexample : List Nat := P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthPattern\n\nexample : Fin 9 → Option Nat := P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthProfile\n\nexample : List Run := P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthResidualZeroRuns\n\nexample : List Run := P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthInputZeroRuns\n\nexample (m : Nat) (i : Fin 8) :\n    ((seventhRuns m).getD i.val (0,0)).2 =\n      if i.val = 3 then m else 1 := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventh_lengths m i\n\nexample (n : Nat) (i : Fin 9) :\n    ((tenthRuns n).getD i.val (0,0)).2 =\n      if i.val = 4 then n else 1 := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_lengths n i\n\nexample (m : Nat) :\n    expand (seventhRuns m) = (seventhWord m).pairs := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventh_expansion m\n\nexample (n : Nat) (hn : 0 < n) :\n    Reduced (tenthRuns n) ∧\n      expand (tenthRuns n) = (tenthWord n).pairs ∧\n      (tenthRuns n).map Prod.fst = tenthPattern := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_positive_encoding n hn\n\nexample :\n    Reduced tenthResidualZeroRuns ∧\n    expand tenthResidualZeroRuns = (tenthWord 0).pairs ∧\n    Reduced tenthInputZeroRuns ∧\n    expand tenthInputZeroRuns = tenthZero.pairs ∧\n    tenthResidualZeroRuns.length = 8 ∧ tenthInputZeroRuns.length = 7 := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_zero_encodings\n\nexample (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) :\n    actualWord q L (t+1) = stepWord (actualWord q L t) := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_word_succ q L t ha\n\nexample (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualWord q L (t+3) = tenthWord n := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_three_edge q L t n ha hentry\n\nexample (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord 0) :\n    actualWord q L (t+3) = tenthZero := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_three_edge_input_zero q L t ha hentry\n\nexample (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q) (hn : 0 < n)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualRuns q L (t+3) = tenthRuns n ∧\n    centerWord (rows q L (t+3)) (fullWidth q L (t+3)) = [0] ∧\n    ∀ i : Fin 9, actualLengths q L 9 (t+3) i =\n      if i.val = 4 then n else 1 := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_tenth_coordinates q L t n ha hn hentry\n\nexample (q : Nat → Nat) (L threshold t K : Nat)\n    (hcontrol : ActualControl q L threshold seventhPattern [] K t)\n    (hfits : ∀ i : Fin 8,\n      coordinateMatch (seventhProfile i) K (actualLengths q L 8 t i)) :\n    let m := actualLengths q L 8 t ⟨3,by decide⟩;\n    K ≤ m ∧ actualWord q L t = seventhWord m := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_seventh_of_match q L threshold t K hcontrol hfits\n\nexample (q : Nat → Nat) (L threshold : Nat)\n    (ha : Admissible L q)\n    (hsource : Profile (ActualControl q L threshold seventhPattern [])\n      (actualLengths q L 8) seventhProfile) :\n    Profile (ActualControl q L threshold tenthPattern [0])\n      (actualLengths q L 9) tenthProfile := by\n  exact P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.cofinal_seventh_to_tenth q L threshold ha hsource\n\nend\n\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventh_lengths\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_lengths\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventh_expansion\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_positive_encoding\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_zero_encodings\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_word_succ\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_three_edge\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_three_edge_input_zero\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_tenth_coordinates\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_seventh_of_match\n#print axioms P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.cofinal_seventh_to_tenth\n\nend P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.PublicTypeAudit\n",
+    "complete_types": [
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actualWord",
+        "kind": "def",
+        "expected_type": "(Nat → Nat) → Nat → Nat → Agent107.FoldedTransducer.Word",
+        "source_header": "def actualWord (q : Nat → Nat) (L t : Nat) :\n    Agent107.FoldedTransducer.Word"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventhRuns",
+        "kind": "def",
+        "expected_type": "Nat → List Run",
+        "source_header": "def seventhRuns (m : Nat) : List Run"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventhPattern",
+        "kind": "def",
+        "expected_type": "List Nat",
+        "source_header": "def seventhPattern : List Nat"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventhProfile",
+        "kind": "def",
+        "expected_type": "Fin 8 → Option Nat",
+        "source_header": "def seventhProfile (i : Fin 8) : Option Nat"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthRuns",
+        "kind": "def",
+        "expected_type": "Nat → List Run",
+        "source_header": "def tenthRuns (n : Nat) : List Run"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthPattern",
+        "kind": "def",
+        "expected_type": "List Nat",
+        "source_header": "def tenthPattern : List Nat"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthProfile",
+        "kind": "def",
+        "expected_type": "Fin 9 → Option Nat",
+        "source_header": "def tenthProfile (i : Fin 9) : Option Nat"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthResidualZeroRuns",
+        "kind": "def",
+        "expected_type": "List Run",
+        "source_header": "def tenthResidualZeroRuns : List Run"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenthInputZeroRuns",
+        "kind": "def",
+        "expected_type": "List Run",
+        "source_header": "def tenthInputZeroRuns : List Run"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventh_lengths",
+        "kind": "theorem",
+        "expected_header": "example (m : Nat) (i : Fin 8) :\n    ((seventhRuns m).getD i.val (0,0)).2 =\n      if i.val = 3 then m else 1",
+        "source_header": "theorem seventh_lengths (m : Nat) (i : Fin 8) :\n    ((seventhRuns m).getD i.val (0,0)).2 =\n      if i.val = 3 then m else 1",
+        "definitionally_identical_explicit_let_separator": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_lengths",
+        "kind": "theorem",
+        "expected_header": "example (n : Nat) (i : Fin 9) :\n    ((tenthRuns n).getD i.val (0,0)).2 =\n      if i.val = 4 then n else 1",
+        "source_header": "theorem tenth_lengths (n : Nat) (i : Fin 9) :\n    ((tenthRuns n).getD i.val (0,0)).2 =\n      if i.val = 4 then n else 1",
+        "definitionally_identical_explicit_let_separator": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventh_expansion",
+        "kind": "theorem",
+        "expected_header": "example (m : Nat) :\n    expand (seventhRuns m) = (seventhWord m).pairs",
+        "source_header": "theorem seventh_expansion (m : Nat) :\n    expand (seventhRuns m) = (seventhWord m).pairs",
+        "definitionally_identical_explicit_let_separator": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_positive_encoding",
+        "kind": "theorem",
+        "expected_header": "example (n : Nat) (hn : 0 < n) :\n    Reduced (tenthRuns n) ∧\n      expand (tenthRuns n) = (tenthWord n).pairs ∧\n      (tenthRuns n).map Prod.fst = tenthPattern",
+        "source_header": "theorem tenth_positive_encoding (n : Nat) (hn : 0 < n) :\n    Reduced (tenthRuns n) ∧\n      expand (tenthRuns n) = (tenthWord n).pairs ∧\n      (tenthRuns n).map Prod.fst = tenthPattern",
+        "definitionally_identical_explicit_let_separator": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_zero_encodings",
+        "kind": "theorem",
+        "expected_header": "example :\n    Reduced tenthResidualZeroRuns ∧\n    expand tenthResidualZeroRuns = (tenthWord 0).pairs ∧\n    Reduced tenthInputZeroRuns ∧\n    expand tenthInputZeroRuns = tenthZero.pairs ∧\n    tenthResidualZeroRuns.length = 8 ∧ tenthInputZeroRuns.length = 7",
+        "source_header": "theorem tenth_zero_encodings :\n    Reduced tenthResidualZeroRuns ∧\n    expand tenthResidualZeroRuns = (tenthWord 0).pairs ∧\n    Reduced tenthInputZeroRuns ∧\n    expand tenthInputZeroRuns = tenthZero.pairs ∧\n    tenthResidualZeroRuns.length = 8 ∧ tenthInputZeroRuns.length = 7",
+        "definitionally_identical_explicit_let_separator": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_word_succ",
+        "kind": "theorem",
+        "expected_header": "example (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) :\n    actualWord q L (t+1) = stepWord (actualWord q L t)",
+        "source_header": "theorem actual_word_succ (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) :\n    actualWord q L (t+1) = stepWord (actualWord q L t)",
+        "definitionally_identical_explicit_let_separator": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_three_edge",
+        "kind": "theorem",
+        "expected_header": "example (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualWord q L (t+3) = tenthWord n",
+        "source_header": "theorem actual_three_edge (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualWord q L (t+3) = tenthWord n",
+        "definitionally_identical_explicit_let_separator": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_three_edge_input_zero",
+        "kind": "theorem",
+        "expected_header": "example (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord 0) :\n    actualWord q L (t+3) = tenthZero",
+        "source_header": "theorem actual_three_edge_input_zero (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q)\n    (hentry : actualWord q L t = seventhWord 0) :\n    actualWord q L (t+3) = tenthZero",
+        "definitionally_identical_explicit_let_separator": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_tenth_coordinates",
+        "kind": "theorem",
+        "expected_header": "example (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q) (hn : 0 < n)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualRuns q L (t+3) = tenthRuns n ∧\n    centerWord (rows q L (t+3)) (fullWidth q L (t+3)) = [0] ∧\n    ∀ i : Fin 9, actualLengths q L 9 (t+3) i =\n      if i.val = 4 then n else 1",
+        "source_header": "theorem actual_tenth_coordinates (q : Nat → Nat) (L t n : Nat)\n    (ha : Admissible L q) (hn : 0 < n)\n    (hentry : actualWord q L t = seventhWord (n+1)) :\n    actualRuns q L (t+3) = tenthRuns n ∧\n    centerWord (rows q L (t+3)) (fullWidth q L (t+3)) = [0] ∧\n    ∀ i : Fin 9, actualLengths q L 9 (t+3) i =\n      if i.val = 4 then n else 1",
+        "definitionally_identical_explicit_let_separator": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_seventh_of_match",
+        "kind": "theorem",
+        "expected_header": "example (q : Nat → Nat) (L threshold t K : Nat)\n    (hcontrol : ActualControl q L threshold seventhPattern [] K t)\n    (hfits : ∀ i : Fin 8,\n      coordinateMatch (seventhProfile i) K (actualLengths q L 8 t i)) :\n    let m := actualLengths q L 8 t ⟨3,by decide⟩;\n    K ≤ m ∧ actualWord q L t = seventhWord m",
+        "source_header": "theorem actual_seventh_of_match (q : Nat → Nat) (L threshold t K : Nat)\n    (hcontrol : ActualControl q L threshold seventhPattern [] K t)\n    (hfits : ∀ i : Fin 8,\n      coordinateMatch (seventhProfile i) K (actualLengths q L 8 t i)) :\n    let m := actualLengths q L 8 t ⟨3,by decide⟩\n    K ≤ m ∧ actualWord q L t = seventhWord m",
+        "definitionally_identical_explicit_let_separator": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.cofinal_seventh_to_tenth",
+        "kind": "theorem",
+        "expected_header": "example (q : Nat → Nat) (L threshold : Nat)\n    (ha : Admissible L q)\n    (hsource : Profile (ActualControl q L threshold seventhPattern [])\n      (actualLengths q L 8) seventhProfile) :\n    Profile (ActualControl q L threshold tenthPattern [0])\n      (actualLengths q L 9) tenthProfile",
+        "source_header": "theorem cofinal_seventh_to_tenth (q : Nat → Nat) (L threshold : Nat)\n    (ha : Admissible L q)\n    (hsource : Profile (ActualControl q L threshold seventhPattern [])\n      (actualLengths q L 8) seventhProfile) :\n    Profile (ActualControl q L threshold tenthPattern [0])\n      (actualLengths q L 9) tenthProfile",
+        "definitionally_identical_explicit_let_separator": false
+      }
+    ],
+    "ordered_audits": [
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventh_lengths",
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_lengths",
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.seventh_expansion",
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_positive_encoding",
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.tenth_zero_encodings",
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_word_succ",
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_three_edge",
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_three_edge_input_zero",
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_tenth_coordinates",
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.actual_seventh_of_match",
+      "P196.OriginalArithmeticGuard.GrowingCollarNineActualTransfer.cofinal_seventh_to_tenth"
+    ],
+    "noncomputable": true
+  },
+  "direct_contracts": [
+    {
+      "name": "ActualControl",
+      "module": "P196.CarrySwitchMaximalRuns",
+      "source": {
+        "bytes": 5905,
+        "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431",
+        "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885"
+      },
+      "literal": "def ActualControl (q : Nat → Nat) (L threshold : Nat)\n    (pattern center : List Nat) (_K n : Nat) : Prop :=\n  threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=pattern ∧\n    centerWord (rows q L n) (fullWidth q L n)=center"
+    },
+    {
+      "name": "actualRuns",
+      "module": "P196.CarrySwitchMaximalRuns",
+      "source": {
+        "bytes": 5905,
+        "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431",
+        "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885"
+      },
+      "literal": "noncomputable def actualRuns (q : Nat → Nat) (L n : Nat) : List Run :=\n  reducedRuns (halfWord (rows q L n) (fullWidth q L n))"
+    },
+    {
+      "name": "actualLengths",
+      "module": "P196.CarrySwitchMaximalRuns",
+      "source": {
+        "bytes": 5905,
+        "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431",
+        "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885"
+      },
+      "literal": "noncomputable def actualLengths (q : Nat → Nat) (L d : Nat)\n    (n : Nat) (i : Fin d) : Nat :=\n  ((actualRuns q L n).getD i.val (0,0)).2"
+    },
+    {
+      "name": "reducedRuns_eq",
+      "module": "P196.CarrySwitchMaximalRuns",
+      "source": {
+        "bytes": 5905,
+        "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431",
+        "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885"
+      },
+      "literal": "theorem reducedRuns_eq (w : List Nat) (rs : List Run)\n    (hr : Reduced rs) (he : expand rs=w) : reducedRuns w=rs "
+    },
+    {
+      "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.Profile",
+      "source": {
+        "bytes": 9316,
+        "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a",
+        "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36"
+      },
+      "literal": "def Profile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) : Prop :=\n  Live (fun K n => R K n ∧ ∀ i, coordinateMatch (p i) K (x n i))"
+    },
+    {
+      "name": "N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch",
+      "source": {
+        "bytes": 7332,
+        "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f",
+        "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813"
+      },
+      "literal": "def coordinateMatch (o : Option Nat) (K x : Nat) : Prop :=\n  match o with\n  | some a => x = a\n  | none => K ≤ x"
+    },
+    {
+      "name": "reducedRuns_spec",
+      "module": "P196.CarrySwitchMaximalRuns",
+      "source": {
+        "bytes": 5905,
+        "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431",
+        "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885"
+      },
+      "literal": "theorem reducedRuns_spec (w : List Nat) :\n    Reduced (reducedRuns w) ∧ expand (reducedRuns w)=w :=\n  Classical.choose_spec (reduced_exists w)"
+    },
+    {
+      "name": "Agent107.FoldedTransducer.Word",
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "literal": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr"
+    },
+    {
+      "name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "literal": "def stepWord (w : Word) : Word :=\n  foldPrefix (nextWidth (columns w) (width w))\n    (nextColumns (columns w) (width w))\n"
+    },
+    {
+      "name": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer.stockWord",
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer",
+      "source": {
+        "git_blob": "16296c084c88b7f66f8705cb9b22f68d6a585adc",
+        "bytes": 16335,
+        "sha256": "44a4b6ddee84a89182365ecadef9746ce9cf24c1da74faea9ed6bd3085474601"
+      },
+      "literal": "def stockWord (left right : List Nat) (c : Option Nat) (n : Nat) : Word :=\n  ⟨(left ++ List.replicate n 18) ++ right, c⟩\n\n/-- The same physical carry interface for a flat or growing eighteen stock. -/\n"
+    },
+    {
+      "name": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation.seventhWord",
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarNineContinuation",
+      "source": {
+        "name": "GrowingCollarNineContinuation.lean",
+        "git_blob": "d33437aa9be8e2866dc796a8bdd8d6cd844fc52f",
+        "bytes": 13002,
+        "sha256": "d8b6f355fa2059522de8ce21ea3681e1efb17b28c69e52364ff0a0b55c56ae7b"
+      },
+      "literal": "def seventhWord (n : Nat) : Agent107.FoldedTransducer.Word :=\n  stockWord [7, 9, 11] [17, 8, 7, 14] none n"
+    },
+    {
+      "name": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthWord",
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate",
+      "source": {
+        "name": "GrowingCollarNineStockUpdate.lean",
+        "git_blob": "3ae25a2bb1270f6f20c86a34420d2ffe2f00513d",
+        "bytes": 11719,
+        "sha256": "7ef0f5822b492c5c35e63babd3cec8805fe82f81eafbcad8d39dea2ce5edcec8"
+      },
+      "literal": "def tenthWord (n : Nat) : Agent107.FoldedTransducer.Word :=\n  stockWord [12, 11, 7, 6] [12, 10, 9, 13] (some 0) n"
+    },
+    {
+      "name": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.tenthZero",
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate",
+      "source": {
+        "name": "GrowingCollarNineStockUpdate.lean",
+        "git_blob": "3ae25a2bb1270f6f20c86a34420d2ffe2f00513d",
+        "bytes": 11719,
+        "sha256": "7ef0f5822b492c5c35e63babd3cec8805fe82f81eafbcad8d39dea2ce5edcec8"
+      },
+      "literal": "def tenthZero : Agent107.FoldedTransducer.Word :=\n  ⟨[12, 11, 7, 0, 10, 9, 13], some 0⟩"
+    },
+    {
+      "name": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_positive",
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate",
+      "source": {
+        "name": "GrowingCollarNineStockUpdate.lean",
+        "git_blob": "3ae25a2bb1270f6f20c86a34420d2ffe2f00513d",
+        "bytes": 11719,
+        "sha256": "7ef0f5822b492c5c35e63babd3cec8805fe82f81eafbcad8d39dea2ce5edcec8"
+      },
+      "literal": "theorem three_edge_positive (n : Nat) :\n    stepWord (stepWord (stepWord (seventhWord (n + 1)))) = tenthWord n := by\n  rw [(eighth_ready_step (n + 1)).2, (ninth_positive_ready_step n).2,\n    (tenth_ready_step n).2]"
+    },
+    {
+      "name": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate.three_edge_zero",
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate",
+      "source": {
+        "name": "GrowingCollarNineStockUpdate.lean",
+        "git_blob": "3ae25a2bb1270f6f20c86a34420d2ffe2f00513d",
+        "bytes": 11719,
+        "sha256": "7ef0f5822b492c5c35e63babd3cec8805fe82f81eafbcad8d39dea2ce5edcec8"
+      },
+      "literal": "theorem three_edge_zero :\n    stepWord (stepWord (stepWord (seventhWord 0))) = tenthZero := by\n  rw [(eighth_ready_step 0).2, ninth_zero_ready_step.2, tenth_zero_ready_step.2]"
+    },
+    {
+      "name": "rows",
+      "module": "P196.CarrySwitchPhysicalEvolution",
+      "source": {
+        "bytes": 5886,
+        "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+        "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+      },
+      "literal": "def rows (q : Nat → Nat) (L t : Nat) : Nat → Nat :=\n  (iterPairs q L t).2"
+    },
+    {
+      "name": "fullWidth",
+      "module": "P196.CarrySwitchPhysicalEvolution",
+      "source": {
+        "bytes": 5886,
+        "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+        "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+      },
+      "literal": "def fullWidth (q : Nat → Nat) (L t : Nat) : Nat :=\n  (iterPairs q L t).1"
+    },
+    {
+      "name": "halfWord",
+      "module": "P196.CarrySwitchPhysicalSeeds",
+      "source": {
+        "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528",
+        "bytes": 13655,
+        "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444"
+      },
+      "literal": "def halfWord (q : Nat → Nat) (L : Nat) : List Nat :=\n  coefficientWord q (L / 2)"
+    },
+    {
+      "name": "coefficientWord",
+      "module": "P196.CarrySwitchPhysicalSeeds",
+      "source": {
+        "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528",
+        "bytes": 13655,
+        "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444"
+      },
+      "literal": "def coefficientWord (q : Nat → Nat) (n : Nat) : List Nat :=\n  List.ofFn (fun i : Fin n => q i.val)"
+    },
+    {
+      "name": "centerWord",
+      "module": "P196.CarrySwitchPhysicalSeeds",
+      "source": {
+        "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528",
+        "bytes": 13655,
+        "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444"
+      },
+      "literal": "def centerWord (q : Nat → Nat) (L : Nat) : List Nat :=\n  if L % 2 = 0 then [] else [q (L / 2)]"
+    },
+    {
+      "name": "expand",
+      "module": "P196.RunLengthDynamics.ThreeRun.Count",
+      "source": {
+        "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee",
+        "bytes": 11803,
+        "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a"
+      },
+      "literal": "def expand : List Run → List Nat\n  | [] => []\n  | (a,m)::rs => List.replicate m a ++ expand rs"
+    },
+    {
+      "name": "Reduced",
+      "module": "P196.RunLengthDynamics.ThreeRun.Count",
+      "source": {
+        "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee",
+        "bytes": 11803,
+        "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a"
+      },
+      "literal": "def Reduced : List Run → Prop\n  | [] => True\n  | (a,m)::rs => 0<m ∧ (expand rs).head? ≠ some a ∧ Reduced rs"
+    },
+    {
+      "name": "Live",
+      "module": "P196.CarrySwitchCofinalProfile",
+      "source": {
+        "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+        "bytes": 7332,
+        "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+      },
+      "literal": "def Live (R : Nat → Nat → Prop) : Prop :=\n  ∀ K, ∃ n, K ≤ n ∧ R K n"
+    },
+    {
+      "name": "foldPrefix",
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "literal": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word :=\n  ⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩"
+    },
+    {
+      "name": "inputCenter",
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "literal": "def inputCenter (L : Nat) (q : Nat → Nat) : Option Nat :=\n  if L % 2 = 0 then none else some (q (L / 2))"
+    },
+    {
+      "name": "stepWord_foldPrefix",
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "source": {
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "bytes": 16068,
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "literal": "theorem stepWord_foldPrefix {L : Nat} {q : Nat → Nat} (ha : Admissible L q) :\n    stepWord (foldPrefix L q) =\n      foldPrefix (nextWidth q L) (nextColumns q L) := by\n  unfold stepWord\n  rw [width_foldPrefix ha]\n  have he := columns_foldPrefix ha\n  have hw := nextWidth_congr (columns (foldPrefix L q)) q L he\n  rw [hw]\n  apply foldPrefix_congr\n  intro i hi\n  exact nextColumns_congr (columns (foldPrefix L q)) q L he i\n    (by rw [hw]; exact hi)"
+    },
+    {
+      "name": "iterPairs",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "literal": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)\n  | 0 => (L,q)\n  | k+1 =>\n    let prev := iterPairs q L k\n    (nextWidth prev.2 prev.1, nextColumns prev.2 prev.1)"
+    },
+    {
+      "name": "iterPairs_admissible",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "literal": "theorem iterPairs_admissible (q : Nat → Nat) (L k : Nat) (ha : Admissible L q) :\n    Admissible (iterPairs q L k).1 (iterPairs q L k).2 := by\n  induction k with\n  | zero => exact ha\n  | succ k ih => exact NormalizationBridge.admissible_next _ _ ih"
+    }
+  ],
+  "whole_owner_references": {
+    "original_actual_run_api": {
+      "git_blob": "37ab6e2dfd40acf489226e3297d727876342415c",
+      "bytes": 1589005,
+      "sha256": "f2f38e9c25356f4f2869e3c6e5f532772e3597e78bb3e27dd53ed1ced17b555a"
+    },
+    "cap_api": {
+      "git_blob": "aa7a1e39eaeff4e6e4c1a6354a4e5843395707f4",
+      "bytes": 145163,
+      "sha256": "6d058dad4aa64a97d94a5d94ce2cd99ca306c256472ca3995472298ffbee3fda"
+    },
+    "cap_closure": {
+      "name": "COMPLETE_SOURCES.json",
+      "git_blob": "af952667f21ecb62e1e54067fedc35f83285761a",
+      "bytes": 427532,
+      "sha256": "eb7118b4992d3b2ba32ff1bb8a7faa4e96245aa161a47a00e4995b3986d982b7"
+    }
+  },
+  "dependency_qualification": {
+    "record": {
+      "git_blob": "9355ca371ee0c68087dffb2109abeacde2ee5dba",
+      "bytes": 10158,
+      "sha256": "a96b4aad5a5c4526534e0fea9630f396babca7d3ae5dc447958795c970bf313c"
+    },
+    "direct_imports": [
+      {
+        "module": "P196.OriginalArithmeticGuard.GrowingCollarNineStockUpdate",
+        "source": {
+          "name": "GrowingCollarNineStockUpdate.lean",
+          "git_blob": "3ae25a2bb1270f6f20c86a34420d2ffe2f00513d",
+          "bytes": 11719,
+          "sha256": "7ef0f5822b492c5c35e63babd3cec8805fe82f81eafbcad8d39dea2ce5edcec8"
+        },
+        "api": {
+          "git_blob": "aa7a1e39eaeff4e6e4c1a6354a4e5843395707f4",
+          "bytes": 145163,
+          "sha256": "6d058dad4aa64a97d94a5d94ce2cd99ca306c256472ca3995472298ffbee3fda"
+        },
+        "complete_closure": {
+          "name": "COMPLETE_SOURCES.json",
+          "git_blob": "af952667f21ecb62e1e54067fedc35f83285761a",
+          "bytes": 427532,
+          "sha256": "eb7118b4992d3b2ba32ff1bb8a7faa4e96245aa161a47a00e4995b3986d982b7"
+        },
+        "status": "DISTINCT_SOURCE_PEER_CLOSED_NATIVE_PENDING"
+      },
+      {
+        "module": "P196.CarrySwitchMaximalRuns",
+        "source": {
+          "bytes": 5905,
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "object": {
+          "bytes": 179352,
+          "sha256": "3e2e64efec441b8d1268bfef12a2bc68e2ded6b4beda7466df464a27677c3dd1",
+          "git_blob": "3ae69e1e79008df68bc09ca9ebe39186cd8388eb"
+        },
+        "receipt": {
+          "git_blob": "e65f46ab06bfa59a332f1b96bbab067c5299ef14",
+          "bytes": 19658,
+          "sha256": "0568cd5bb83c6a450d2278a73619b64cee3fd4f303c0195db42c2a6652b81712"
+        },
+        "root_adoption": {
+          "git_blob": "06ac91517bf210ab2f93b910ffb61bacebe1dfb9",
+          "bytes": 39308,
+          "sha256": "32fb70c2ef5ce4477e2aa3740abb6dcc002d61eb5af8b052779767a1cb3aa8ce"
+        },
+        "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "public_type_audits": [],
+        "imports": {
+          "P196.CarrySwitchCofinalRuns": {
+            "source": {
+              "bytes": 9319,
+              "git_blob": "7a970561d4f44635c1f3d91defb3c8a881d080f3",
+              "sha256": "9ec44e2b6c0af7f83f07c10fcb2f848eccda4ef1c8510f062ef88908c097b92d"
+            },
+            "object": {
+              "bytes": 394608,
+              "sha256": "57e6a5ba2361baa804842f6b4e4ed4fd6007f23a6aa8d619c1dbf9edfe19fbc5",
+              "git_blob": "abe6cd8ddd116e98b59709d3a1744fd1a9d2a1e0"
+            },
+            "imports": [
+              "P196.CarrySwitchOriginalRuns",
+              "P196.CarrySwitchCofinalProfile"
+            ],
+            "origin": {
+              "kind": "PRIOR_FULLY_CHECKED_PASS_THIS_COHORT",
+              "verification_scope": "PUBLIC_THEOREM_AUDITS",
+              "source_inline_audits": 1,
+              "imported_api_type_checks": [],
+              "canonical_new_mathematics_credit": 0,
+              "checkpoint_commit": "ae4d1882d748c5e37f267a6eb3227074fd80a3ac",
+              "compile_carrier": 18330498262,
+              "final_carrier": 18331126686
+            }
+          },
+          "P196.CarrySwitchCofinalMaximal": {
+            "source": {
+              "bytes": 9316,
+              "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a",
+              "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36"
+            },
+            "object": {
+              "bytes": 265608,
+              "sha256": "595222baa06d986f9b4d5235face5124fefd0415953e50b7bf364082ec27502f",
+              "git_blob": "b2e87a2e318a5a3938ce1da37d15af3d3c2dba68"
+            },
+            "imports": [
+              "P196.CarrySwitchCofinalProfile"
+            ],
+            "origin": {
+              "kind": "UNCHANGED_ORIGINAL_THREE_GATE_PASS",
+              "receipt": {
+                "bytes": 18673,
+                "git_blob": "fab06b1ebe18926a76d1830193a6a78cc9c3aafc",
+                "sha256": "ca3e0d5a09b49ffd853b237d82153c7f8c5ef1cc12e952fae67815dc8862343a"
+              },
+              "runtime_receipt": {
+                "bytes": 802,
+                "git_blob": "a981ebf446d053abcc81112d54cfe0aefcc48d2b",
+                "sha256": "0432445155a9d9843d8e3fa1029e062e8fc5b8a391602a060f67f58cac5adcba"
+              },
+              "literal_recorded_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+              "compile_artifact": {
+                "artifact_id": 18328086994,
+                "artifact_name": "ffba-carry-cofinal-fresh-52959706038-target007-compile",
+                "donor_id": "originalfbf74dda52959706038",
+                "head": "e9cf34be7cde19570c48ac9275024aed30a0a3e9",
+                "inner_archive": {
+                  "bytes": 93861,
+                  "git_blob": "419fa4d73464b6dbafb0b802a8695cd170f8caa9",
+                  "sha256": "1e5a25e1f4919112a077323d37235625cb0068b22e1b4c14f3b8b60cb2c77f28"
+                },
+                "inner_archive_member_suffix": "target007-compile.tar.gz",
+                "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ",
+                "outer_archive": {
+                  "bytes": 94023,
+                  "sha256": "8cc25d420332aac8948824ab0aa7c187b997e46ca5323f7be6fe99dd6215f324"
+                },
+                "run": 52959706038
+              },
+              "official_checker_claim": "ORIGINAL_EXACT_SAME_OBJECT_CHECKER_EXIT0_PRESERVED",
+              "verification_scope": "PUBLIC_THEOREM_AUDITS",
+              "source_inline_audit_count": 5,
+              "imported_api_type_checks": [],
+              "no_compile": true,
+              "no_replay": true
+            }
+          }
+        }
+      }
+    ],
+    "profile_definition_owners": [
+      {
+        "module": "P196.CarrySwitchCofinalProfile",
+        "object": {
+          "bytes": 206216,
+          "git_blob": "9570b91b282805277410d3f89931a0099fe23572",
+          "sha256": "d9bdd20cc466148fea9e489f7e30f1c9e666bbcfe6e4eb83b7800fd1dd6cd907"
+        },
+        "receipt": {
+          "bytes": 17953,
+          "git_blob": "79576aa682bf324db0066975a8e5d3ff6d39abe1",
+          "sha256": "c81ae7470caaeca3332b139ba1c65f969a3345a5864d2338378c51b5111f4938"
+        },
+        "source": {
+          "bytes": 7332,
+          "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+          "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+        }
+      },
+      {
+        "module": "P196.CarrySwitchCofinalMaximal",
+        "object": {
+          "bytes": 265608,
+          "git_blob": "b2e87a2e318a5a3938ce1da37d15af3d3c2dba68",
+          "sha256": "595222baa06d986f9b4d5235face5124fefd0415953e50b7bf364082ec27502f"
+        },
+        "receipt": {
+          "bytes": 18673,
+          "git_blob": "fab06b1ebe18926a76d1830193a6a78cc9c3aafc",
+          "sha256": "ca3e0d5a09b49ffd853b237d82153c7f8c5ef1cc12e952fae67815dc8862343a"
+        },
+        "source": {
+          "bytes": 9316,
+          "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+          "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+        }
+      }
+    ],
+    "exact_import_authority": {
+      "manifest": {
+        "git_blob": "d895652027b6c91e5fdb856bfd65cab88fa49166",
+        "bytes": 74757,
+        "sha256": "f8bfb2a9fdc1a16f2827c41b6cfa6ee4c4df47d8c0118bbc295d43f3572f1493"
+      },
+      "initial_provider_catalog": {
+        "bytes": 172155,
+        "git_blob": "827ec523f5c51c938cd52692b5e4f57cf27829c2",
+        "sha256": "76c5092bed84752f55c0ed0240ee65abfe134e3060f06216c5040dd9317cb0c1"
+      },
+      "source_catalog": {
+        "bytes": 43566,
+        "git_blob": "24138db3262909275cd3d9d7a938e05192144be4",
+        "sha256": "012f3508fb55f05bac50a354162ed508ec92d44bf237a2e4e9b28e70c6f0f744"
+      },
+      "foundation_qualification": {
+        "bounded_restoration": "Validate exact compressed identity, decode at most original_size+1 bytes, require exact size/hash/complete zlib stream/no unused or unconsumed data, then install the unchanged original object once.",
+        "canonical_registry_acceptance_claim": false,
+        "carrier_descriptor": {
+          "bytes": 1191,
+          "git_blob": "d5a201c7e0d15f6f522e3f722c53236267468207",
+          "sha256": "da4a8eb5eb411e6cdf23a6c96d867c450cfac6d2ad3a6d0948412304ce238eef"
+        },
+        "compressed": {
+          "bytes": 4623361,
+          "git_blob": "2872ff56eb3ebb460810ea86a150f475adc8d97a",
+          "sha256": "c231dd4b9d490066458d1a632fb34619b6439cbee68ee08dde7e19e5890f3e14"
+        },
+        "independent_original_imported_audit_claim": false,
+        "module": "P196.Foundations.LychrelDigitSums",
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "ordered_inline_audits": 126,
+        "original": {
+          "attempt": 1,
+          "head": "56565d7b06b2dcefe605af6047f0139a7272a8fd",
+          "job_id": 163879659750,
+          "run_id": 52932851288
+        },
+        "original_native_compiler_invocations": 1,
+        "receipt": {
+          "bytes": 23502,
+          "git_blob": "70e148b30dbec20262793ff71421e93ea1dc87a8",
+          "sha256": "f191489d9a0550ce9939bc926e186b2bf9d9236c5f325b3c9f2fdffd203fd67e"
+        },
+        "runtime_receipt": {
+          "bytes": 746,
+          "git_blob": "fcffd9747cc55be4cafa7cc590e1558a33e8b40c",
+          "sha256": "2553f35b47e489d03e8dd9f5e8e055bd8a5985463273c3fba1bb70bb1e291433"
+        },
+        "separate_original_checker_claim": false,
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      }
+    }
+  },
+  "source_history": {
+    "initial": {
+      "git_blob": "118b5a0896e5722c129cbf07a4d1a2e874b12351",
+      "bytes": 11894,
+      "sha256": "1249f2fe3f72bef43b5328c74881399b220f67581724186423760ac341fe3d62"
+    },
+    "work": {
+      "git_blob": "98ba8cacb60420d77881fad0d4a151ac1ca20736",
+      "bytes": 1499,
+      "sha256": "209d92c032bb1dfd7bc32ba3032527fe41e02bf4ff4496389c11c42f3fbeee99"
+    },
+    "current_whole_inverse": {
+      "git_blob": "a26431f43654b8b3407baba95460b5768290e7eb",
+      "bytes": 26240,
+      "sha256": "6e2441028388bb260fc22e6eb2d2053864fbd6aceefedc854bc7227314b7d683"
+    },
+    "two_site_intermediate": "0610b2ce61027ef6eaa493a6d509129ac3c7a9b2",
+    "two_site_inverse": "af5d7a520d14392139246066f6f590a57dc3637c"
+  },
+  "mathematical_scope": {
+    "premise": "An actual cofinal Profile on the SAME q,L,threshold and exact eight-run seventh pattern; Admissible L q.",
+    "conclusion": "An actual cofinal Profile on the SAME trajectory at t+3, exact nine-run tenth pattern and center [0].",
+    "source_pattern": [
+      7,
+      9,
+      11,
+      18,
+      17,
+      8,
+      7,
+      14
+    ],
+    "target_pattern": [
+      12,
+      11,
+      7,
+      6,
+      18,
+      12,
+      10,
+      9,
+      13
+    ],
+    "source_infinite_index": 3,
+    "target_infinite_index": 4,
+    "finite_values": 1,
+    "reserve": "Query source at K+2; input m has m>=K+2; residual n=m-1>=K+1.",
+    "residual_zero": "Input stock 1 reaches an eight-run tenthWord 0.",
+    "input_zero": "Input stock 0 reaches the distinct seven-run tenthZero.",
+    "not_claimed": [
+      "Actual existence of the source cofinal profile",
+      "Target MaximalProfile",
+      "Global maximal infinite-coordinate count across different control dimensions",
+      "A repeated control cycle",
+      "Canonical DFA acceptance implies actual Q(n) membership",
+      "P=C or P196 nonregularity"
+    ]
+  },
+  "counts": {
+    "source_bytes": 11872,
+    "public_types": 20,
+    "private_helpers": 5,
+    "ordered_audits": 11,
+    "direct_contracts": 28,
+    "static_comparisons": 109,
+    "static_findings": 0
+  },
+  "checker": {
+    "git_blob": "2fb4e0d932c83206b83e47e9caebbebb834f60fe",
+    "bytes": 2982,
+    "sha256": "22c849013a21e85c01d22fdfd3bf79c1f2a95af7e783d3e5e9a8f718891c0564"
+  },
+  "checks": {
+    "git_blob": "fc5a96cb8e555c1f5f6b150f4c2d89c34de81819",
+    "bytes": 9453,
+    "sha256": "ebdd743987a6b44dd20f8b13d986deb1e90bc5c92a04f231c578e20352e838a9"
+  },
+  "reservation": {
+    "issue": 506,
+    "comment": 8259779543,
+    "url": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8259779543"
+  },
+  "source_admission": {
+    "guard16": false,
+    "guard17": false,
+    "candidate_native_status": "UNINVOKED",
+    "dependent_stock_update_native_status": "UNINVOKED"
+  },
+  "execution": {
+    "source": 0,
+    "driver": 0,
+    "providers": 0,
+    "new_trajectory_search": 0,
+    "original_endpoints": 0
+  }
+}
