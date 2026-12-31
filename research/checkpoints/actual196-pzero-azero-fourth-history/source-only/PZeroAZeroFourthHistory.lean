@@ -59,13 +59,13 @@ theorem refine_supplied_azero_fourth
   have fAd := canonical_admissible _ _ _ fCan
   have gAd := canonical_admissible _ _ _ gCan
   have eForward := (actual_forwardPrefix (columnSum e K) K 4 eAd (by omega)).trans
-    (Actual196FourteenSourceEighteenBranch.image_four
+    (Actual196FourteenSourceEighteenZeroReturn.image_four
       (columnSum e K) K J7 e7 (by omega) eMap)
   have fForward := (actual_forwardPrefix (columnSum f H) H 4 fAd (by omega)).trans
-    (Actual196FourteenSourceEighteenBranch.image_four
+    (Actual196FourteenSourceEighteenZeroReturn.image_four
       (columnSum f H) H K e (by omega) fMap)
   have gForward := (actual_forwardPrefix (columnSum g N) N 4 gAd (by omega)).trans
-    (Actual196FourteenSourceEighteenBranch.image_four
+    (Actual196FourteenSourceEighteenZeroReturn.image_four
       (columnSum g N) N H f (by omega) gMap)
   have eBit : DecimalDigits.carry (columnSum e K) (K-4)<2 := by
     have bound := DecimalDigits.carry_bounded (columnSum e K) K eAd.2.2.1
