@@ -1,0 +1,20 @@
+return function review(I,H){const checks=[],ck=(name,ok)=>checks.push({name,pass:!!ok}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),s=I.build.source,old=I.old_source,d=JSON.parse(I.build.correction),p=JSON.parse(I.plan),basis=JSON.parse(I.build.qualified_basis),prior=basis.pending_providers[p.targets[0].module],t=p.targets[0];
+let f=old;for(const e of d.exact_edits){ck("unique old "+e.finding,f.split(e.old).length===2);f=f.replace(e.old,e.new);}ck("whole forward",f===s);
+let inv=s;for(const e of [...d.exact_edits].reverse())inv=inv.replace(e.new,e.old);ck("whole inverse",inv===old);
+ck("exact four measured edits",d.exact_edits.length===4&&d.original_failure.git_blob===H.pin(I.compile_log).git_blob);
+for(const name of ["actual_g47_paired_history","actual_g47_paired_successor"]){const header=x=>{const a=x.indexOf("theorem "+name+"\n");return x.slice(a,x.indexOf(" := by",a));};ck("complete public caller/result "+name,header(s)===header(old));}
+const definition=x=>x.slice(x.indexOf("def G47PairedHistoryAt"),x.indexOf("\ntheorem actual_g47_paired_history"));ck("whole state body",definition(s)===definition(old));
+ck("literal imported audit",H.pin(I.build.imported).git_blob==="4cdee8f27416abe62ed0891153cd179f46451558");ck("literal full audit",H.pin(I.build.full).git_blob==="1331e4ae87ed614ebe799c308d573420ec1540af");
+ck("output equalities retained",s.includes("rw [two] at emitted")&&s.includes("rw [eleven] at emitted"));
+ck("small remainder exposes exact linear bound",s.includes("have lowMod : z%10=z := Nat.mod_eq_of_lt (by omega)")&&s.includes("have nextMod : (2+k)%10=2+k := Nat.mod_eq_of_lt (by omega)")&&s.includes("rw [lowMod,nextMod] at emittedR"));
+ck("both carry7 goals definitionally exposed",s.includes("change (columnSum j J 6+carry (columnSum j J) 6)/10=0")&&s.includes("change (columnSum j J 6+carry (columnSum j J) 6)/10=1"));
+ck("no unchecked escape",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(s));
+ck("all original qualified rows literal",eq(p.providers,basis.providers));
+ck("only selected target source changes",eq(Object.keys(t).filter(k=>!eq(t[k],prior[k])),["source"]));
+ck("exact public audit contracts",eq(t.contracts,prior.contracts)&&eq(t.query_names,prior.query_names));
+ck("no pending provider",p.provider_count===87&&p.pending_provider_count===0&&p.node_count===88&&p.project_import_edges===152);
+ck("native events retained",eq(p.ordered_native_events,[3,0,6,3]));
+const entry=JSON.parse(I.consumption),done=JSON.parse(I.completion);
+ck("old consumed failure remains",entry.source===H.pin(old).git_blob&&entry.automatic_reentry_allowed===false&&done.accepted===false&&done.actual_stages===1&&done.not_run_stages.length===3);
+ck("new source fresh",t.source.git_blob===H.pin(s).git_blob&&t.object===null&&d.new_source_status==="UNENTERED_SOURCE_ONLY_UNCOMPILED");
+return{schema:"P196_G47_HISTORY_REPAIR_ROOT_PEER_RESULT_V1",checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,native_calls:0,provider_replays:0,inverse_research_calls:0};};
