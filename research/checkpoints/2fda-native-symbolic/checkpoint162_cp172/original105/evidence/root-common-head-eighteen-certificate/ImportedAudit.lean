@@ -1,5 +1,0 @@
-import P196.Actual196CommonHeadEighteenCertificate
-#check @Actual196CommonHeadEighteenCertificate.new_frontier_rows
-#print axioms Actual196CommonHeadEighteenCertificate.new_frontier_rows
-#check @Actual196CommonHeadEighteenCertificate.head_eighteen_correlated_dead
-#print axioms Actual196CommonHeadEighteenCertificate.head_eighteen_correlated_dead

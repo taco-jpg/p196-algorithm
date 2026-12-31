@@ -1,3 +1,0 @@
-import P196.Actual196C2BZeroOneZeroScalar
-#check @Actual196C2BZeroOneZeroScalar.one_zero_seventh_cases
-#print axioms Actual196C2BZeroOneZeroScalar.one_zero_seventh_cases

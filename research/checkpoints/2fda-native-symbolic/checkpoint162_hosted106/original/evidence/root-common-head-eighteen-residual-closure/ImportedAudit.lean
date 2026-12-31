@@ -1,3 +1,0 @@
-import P196.Actual196CommonHeadEighteenResidualClosure
-#check @Actual196CommonHeadEighteenResidualClosure.residual_path_dead
-#print axioms Actual196CommonHeadEighteenResidualClosure.residual_path_dead

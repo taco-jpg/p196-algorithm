@@ -1,5 +1,0 @@
-import P196.Actual196C2BOneFifthCoupling
-#check @Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history
-#print axioms Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history
-#check @Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming
-#print axioms Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming

@@ -1,0 +1,1147 @@
+"""Relay one saved failed recovery artifact as inert data only.
+
+The original ledger ZIP has already been consumed once. This controller permits
+only the exact saved recovery endpoint. It never executes recovered payloads.
+"""
+import argparse
+import base64
+import hashlib
+import json
+import os
+import re
+import resource
+import signal
+import ssl
+import stat
+import struct
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+FIXED = json.loads("{\"schema\":\"p196-saved-ledger498-data-recovery-target-v1\",\"repository\":\"taco-jpg/p196-algorithm\",\"repository_id\":1417407400,\"owner_id\":173271134,\"actor\":\"sodium-qed\",\"actor_id\":128518157,\"workflow_path\":\".github/workflows/recover-ledger-hydration-data.yml\",\"original\":{\"run_id\":52874950204,\"job_id\":163689369488,\"attempt\":1,\"head\":\"db3409744917cb801b16c9645b862029d15b112e\",\"workflow_path\":\".github/workflows/append-physical-ledger.yml\",\"artifact_id\":18291888480,\"artifact_name\":\"physical-ledger-append-52874950204-1\",\"archive\":{\"bytes\":97537629,\"sha256\":\"6634f8be69f5615c1cbc464ca0204b9d38c28febb553b50778be840c2df82815\",\"git_blob\":\"ae3dabb9f0ff98fe0cfc73d919405c713ed34ef2\"},\"file_count\":498,\"expected_reports\":[\"p196-ledger-integration-evidence/execution.json\",\"p196-ledger-integration-evidence/failure.json\",\"p196-ledger-integration-evidence/append-cases.json\",\"p196-ledger-integration-evidence/wrapper-cases.json\",\"p196-ledger-integration-evidence/metadata-cases.json\",\"p196-ledger-integration-evidence/target-commit.raw\",\"p196-ledger-integration-evidence/target-tree.raw\",\"p196-ledger-integration-evidence/baseline-commit.raw\",\"p196-ledger-integration-evidence/baseline-tree.raw\",\"p196-ledger-integration-wire/bootstrap.json\",\"publication/admission.json\",\"publication/diagnostic.json\"]},\"limits\":{\"wall_seconds\":1800,\"request_seconds\":60,\"cpu_seconds\":900,\"address_space_bytes\":2147483648,\"file_bytes\":268435456,\"event_bytes\":1048576,\"metadata_bytes\":131072,\"git_response_bytes\":2097152,\"error_response_bytes\":65536,\"redirect_response_bytes\":4096,\"request_body_bytes\":2097152,\"zip_members\":1024,\"zip_directory_bytes\":1048576,\"zip_name_bytes\":512,\"member_bytes\":67108864,\"total_member_bytes\":1073741824,\"wire_part_bytes\":700000,\"wire_carrier_bytes\":1000000,\"wire_files\":672,\"metadata_gets\":3,\"archive_gets\":1,\"signed_delivery_gets\":1,\"object_gets\":2,\"blob_posts\":674,\"tree_posts\":1,\"commit_posts\":1,\"requests\":683,\"received_bytes\":268435456,\"sent_bytes\":603979776,\"post_spacing_milliseconds\":1250,\"disk_bytes\":2147483648,\"diagnostic_member_bytes\":33554432,\"diagnostic_total_bytes\":67108864,\"disk_files\":1792,\"saved_member_bytes\":97537629,\"saved_total_member_bytes\":1073741824,\"saved_metadata_member_bytes\":1048576,\"saved_metadata_total_bytes\":8388608,\"saved_metadata_files\":32},\"status\":{\"original_pipeline\":\"FAILED_REQUIRED_PROCESS_FAILED:70-input-custody-catalog\",\"prior_recovery\":\"FAILED_BOUNDED_DIAGNOSTIC_EXPORT\",\"historical_original_ZIP_requests\":1,\"current_original_ZIP_requests\":0,\"current_saved_ZIP_requests\":0,\"original_log_endpoint_requests\":0,\"saved_log_endpoint_requests\":0,\"recovery_scope\":\"DATA_ONLY_SAVED_ARTIFACT\",\"native_acceptance\":false,\"kernel_replay_acceptance\":false,\"branch_ref_writes\":0,\"archive_execution\":false},\"saved\":{\"run_id\":52880402823,\"job_id\":163707432528,\"attempt\":1,\"head\":\"f57c52cf437fe650edd13791feca4cb0be37968f\",\"workflow_path\":\".github/workflows/recover-ledger-hydration-data.yml\",\"artifact_id\":18294542563,\"artifact_name\":\"original-ledger-data-recovery-52880402823-1\",\"archive\":{\"bytes\":218715519,\"sha256\":\"e27ea5d146a78d801c62e91809c12476808cc3943da9a56670386cc28d9e5c19\"},\"file_count\":339,\"output_prefix\":\"p196-ledger-data-output-52880402823-1/\",\"bundle_prefix\":\"p196-ledger-data-recovery-52880402823-1/\",\"cases_prefix\":\"p196-ledger-data-recovery-52880402823-1-cases/\",\"nested_original_path\":\"p196-ledger-data-output-52880402823-1/original.zip\",\"receipt\":{\"bytes\":5056,\"git_blob\":\"25288ed784ef5714ffb32d178df6ce208cca1f75\",\"sha256\":\"25eb3bfb509b22e32a48e136b878780a11046acea1b8c0e7352294b705945620\"},\"selection\":{\"bytes\":6109,\"git_blob\":\"00cfe44f1eb215f85254528b91e69bba5cc8e54a\",\"sha256\":\"29ed0cbb71bd6b5a62407bfef4e8d0a30933e290350fab55ada25c20f75c1dba\"},\"programs\":{\"recovery.py\":{\"bytes\":50851,\"sha256\":\"da4068628a8fe9221246a359a3f8d6a0cb55303ce471c304b5732513eef81242\",\"git_blob\":\"0d39555f449e42ecde1f215912309b8d97ad9c88\"},\"test_recovery.py\":{\"bytes\":30573,\"sha256\":\"8de10be29ed53c837c7d6bbc6f3f90aa46822f231ccd3598297ab376c0b7e270\",\"git_blob\":\"f29b9516d08f2d34dbd328980c730e6e9efb0693\"}},\"case_count\":35,\"case_stream\":{\"bytes\":3785,\"git_blob\":\"8b55012a2b9f14dbe12269bb89f4c1bb55cd60f3\",\"sha256\":\"a52a482580f32bfa180a4099c3c684f269a53dec3ab726127a47d0b187e70852\"}},\"historical_files\":{\"prior-recovery-failure.json\":{\"bytes\":4366,\"sha256\":\"595f0e4a20332f0a7156103ca0ce5ed428ee5163bc02bb9cb73c5412be4ac154\",\"git_blob\":\"11e1fc6fde55b41bed11411b5989aea38634636c\"},\"prior-recovery.LOG\":{\"bytes\":144631,\"sha256\":\"deabb7f46848cdf6781aec433f53e37868c3b78c87c514d410f857d255d57719\",\"git_blob\":\"c0d894b41168fcd7d44c381f650a1c822b558c70\"}}}")
+
+
+REPOSITORY = FIXED["repository"]
+API = "https://api.github.com/repos/" + REPOSITORY
+ORIGINAL = FIXED["original"]
+TARGET = FIXED["saved"]
+LIMITS = FIXED["limits"]
+RUN_URL = API + "/actions/runs/" + str(TARGET["run_id"])
+JOB_URL = API + "/actions/jobs/" + str(TARGET["job_id"])
+ARTIFACT_URL = API + "/actions/artifacts/" + str(TARGET["artifact_id"])
+ZIP_URL = ARTIFACT_URL + "/zip"
+BLOB_URL, TREE_URL, COMMIT_URL = (API + "/git/" + k for k in ("blobs", "trees", "commits"))
+DOWNLOAD_SUFFIXES = (".blob.core.windows.net", ".actions.githubusercontent.com")
+CASE_COUNT = 46
+
+class Stop(Exception):
+    pass
+
+def need(value, code):
+    if not value:
+        raise Stop(code)
+
+def identity(raw):
+    need(isinstance(raw, bytes), "IDENTITY_BYTES")
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+def encode(value):
+    return (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2) + "\n").encode("utf-8")
+
+def parse(raw):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            need(key not in result, "DUPLICATE_JSON_KEY")
+            result[key] = value
+        return result
+    def invalid(_):
+        raise Stop("NONFINITE_JSON")
+    need(isinstance(raw, bytes), "JSON_BYTES")
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid)
+
+def pin(value):
+    return (isinstance(value, dict) and set(value) == {"bytes", "sha256", "git_blob"}
+            and type(value["bytes"]) is int and 0 <= value["bytes"] <= LIMITS["file_bytes"]
+            and isinstance(value["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", value["sha256"])
+            and isinstance(value["git_blob"], str) and re.fullmatch(r"[0-9a-f]{40}", value["git_blob"]))
+
+def regular_bytes(path, maximum):
+    path = Path(path)
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and 0 <= before.st_size <= maximum,
+         "REGULAR_BOUNDED_INPUT")
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(descriptor, "rb") as stream:
+        current = os.fstat(stream.fileno())
+        need((current.st_dev, current.st_ino, current.st_size) ==
+             (before.st_dev, before.st_ino, before.st_size), "INPUT_CHANGED_BEFORE_READ")
+        raw = stream.read(maximum + 1)
+        after = os.fstat(stream.fileno())
+    need(len(raw) == before.st_size and after.st_size == before.st_size, "INPUT_CHANGED_DURING_READ")
+    return raw
+
+def fresh_file(path, raw):
+    need(isinstance(raw, bytes) and len(raw) <= LIMITS["file_bytes"], "OWNED_FILE_SIZE")
+    with Path(path).open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return identity(raw)
+
+def selection_scope(value):
+    need(isinstance(value, dict) and set(value) == {
+        "schema", "fixed", "programs", "main_before", "source_review", "execution",
+        "permissions", "historical_evidence"}, "SELECTION_FIELDS")
+    need(value["schema"] == "p196-saved-ledger-data-recovery-selection-v1"
+         and value["fixed"] == FIXED, "FIXED_SELECTION")
+    need(value["permissions"] == {"actions": "read", "contents": "write",
+         "writes": ["POST /git/blobs", "POST /git/trees", "POST /git/commits"],
+         "refs": False, "cache_restore": False, "payload_execution": False,
+         "native_acceptance": False}, "SELECTION_PERMISSIONS")
+    need(value["historical_evidence"].get("files") == FIXED["historical_files"],
+         "EXACT_HISTORICAL_EVIDENCE")
+    before = value["main_before"]
+    need(isinstance(before, dict) and set(before) == {"commit", "tree"}
+         and all(isinstance(before[k], str) and re.fullmatch(r"[0-9a-f]{40}", before[k])
+                 and before[k] != "0" * 40 for k in before), "BOUND_MAIN_REQUIRED")
+    need(pin(value["source_review"]) and value["execution"] is None, "ROOT_SOURCE_REVIEW_REQUIRED")
+    need(set(value["programs"]) == {"recovery.py", "test_recovery.py"}
+         and all(pin(p) for p in value["programs"].values()), "PROGRAM_PINS")
+    return value
+
+def event_binding(selected, event, env):
+    selection_scope(selected)
+    head, before = env.get("GITHUB_SHA", ""), selected["main_before"]["commit"]
+    need(re.fullmatch(r"[0-9a-f]{40}", head) is not None and head not in (before, "0" * 40),
+         "EVENT_HEAD")
+    expected = {"GITHUB_REPOSITORY": REPOSITORY,
+                "GITHUB_REPOSITORY_ID": str(FIXED["repository_id"]),
+                "GITHUB_REPOSITORY_OWNER_ID": str(FIXED["owner_id"]),
+                "GITHUB_ACTOR": FIXED["actor"], "GITHUB_ACTOR_ID": str(FIXED["actor_id"]),
+                "GITHUB_RUN_ATTEMPT": "1", "GITHUB_EVENT_NAME": "push",
+                "GITHUB_REF": "refs/heads/main",
+                "GITHUB_WORKFLOW_REF": REPOSITORY + "/" + FIXED["workflow_path"] + "@refs/heads/main",
+                "GITHUB_WORKFLOW_SHA": head}
+    need(all(env.get(k) == v for k, v in expected.items()), "EXACT_WORKFLOW_ENVIRONMENT")
+    run = env.get("GITHUB_RUN_ID", "")
+    need(run.isdigit() and int(run) > 0 and int(run) not in (TARGET["run_id"], ORIGINAL["run_id"]), "RECOVERY_RUN")
+    need(event.get("created") is False and event.get("deleted") is False
+         and event.get("forced") is False and event.get("before") == before
+         and event.get("after") == head and event.get("ref") == "refs/heads/main"
+         and event.get("repository", {}).get("id") == FIXED["repository_id"]
+         and event.get("repository", {}).get("full_name") == REPOSITORY
+         and event.get("repository", {}).get("owner", {}).get("id") == FIXED["owner_id"]
+         and event.get("sender", {}).get("id") == FIXED["actor_id"], "EXACT_ONE_USE_PUSH")
+    return {"run_id": int(run), "attempt": 1, "head": head, "before": before,
+            "source_review": selected["source_review"]}
+
+def delivery_url(url):
+    need(isinstance(url, str) and 0 < len(url) <= 16384, "DELIVERY_LENGTH")
+    value = urllib.parse.urlsplit(url)
+    need(value.scheme == "https" and value.port in (None, 443)
+         and value.username is None and value.password is None and not value.fragment
+         and value.hostname is not None and re.fullmatch(r"[a-z0-9.-]+", value.hostname)
+         and any(value.hostname.endswith(s) for s in DOWNLOAD_SUFFIXES)
+         and not any(ord(c) < 32 or ord(c) == 127 for c in url), "DELIVERY_SCOPE")
+    return url
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+class SecretScan:
+    def __init__(self, token):
+        self.patterns = (token.encode("ascii"), base64.b64encode(token.encode("ascii")))
+        self.tail = b""
+        self.keep = max(map(len, self.patterns)) - 1
+    def update(self, raw):
+        joined = self.tail + raw
+        need(all(p not in joined for p in self.patterns), "PRIVATE_BYTES_REJECTED")
+        self.tail = joined[-self.keep:] if self.keep else b""
+
+def safe_error(error):
+    if isinstance(error, Stop) and re.fullmatch(r"[A-Z0-9_]{1,96}", str(error)):
+        return str(error)
+    if isinstance(error, (TimeoutError, urllib.error.URLError)):
+        return "TRANSPORT_FAILURE"
+    if isinstance(error, MemoryError):
+        return "MEMORY_FAILURE"
+    if isinstance(error, (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile)):
+        return "LOCAL_OR_RESPONSE_FAILURE"
+    return "UNEXPECTED_FAILURE"
+
+def verify_run(value):
+    need(value.get("id") == TARGET["run_id"] and value.get("run_attempt") == TARGET["attempt"]
+         and value.get("head_sha") == TARGET["head"] and value.get("head_branch") == "main"
+         and value.get("event") == "push" and value.get("status") == "completed"
+         and value.get("conclusion") in ("failure", "timed_out")
+         and value.get("path") == TARGET["workflow_path"]
+         and value.get("repository", {}).get("id") == FIXED["repository_id"]
+         and value.get("head_repository", {}).get("id") == FIXED["repository_id"], "SAVED_RUN_JOIN")
+
+def verify_job(value):
+    need(value.get("id") == TARGET["job_id"] and value.get("run_id") == TARGET["run_id"]
+         and value.get("run_attempt") == TARGET["attempt"] and value.get("head_sha") == TARGET["head"]
+         and value.get("status") == "completed" and value.get("conclusion") in ("failure", "timed_out"),
+         "SAVED_JOB_JOIN")
+
+def verify_artifact(value):
+    run = value.get("workflow_run", {})
+    need(value.get("id") == TARGET["artifact_id"] and value.get("name") == TARGET["artifact_name"]
+         and value.get("size_in_bytes") == TARGET["archive"]["bytes"] and value.get("expired") is False
+         and value.get("digest") == "sha256:" + TARGET["archive"]["sha256"]
+         and value.get("url") == ARTIFACT_URL and value.get("archive_download_url") == ZIP_URL
+         and run.get("id") == TARGET["run_id"] and run.get("head_sha") == TARGET["head"]
+         and run.get("head_branch") == "main" and run.get("repository_id") == FIXED["repository_id"]
+         and run.get("head_repository_id") == FIXED["repository_id"], "SAVED_ARTIFACT_JOIN")
+
+def zip_directory_scope(path):
+    size = Path(path).stat().st_size
+    with Path(path).open("rb") as stream:
+        stream.seek(max(0, size - 65557))
+        tail = stream.read(65557)
+    offset = tail.rfind(b"PK\x05\x06")
+    need(offset >= 0 and offset + 22 <= len(tail), "ZIP_EOCD")
+    _, disk, cd_disk, disk_count, count, cd_size, cd_offset, comment = struct.unpack(
+        "<4s4H2IH", tail[offset:offset + 22])
+    absolute = max(0, size - 65557) + offset
+    need(disk == 0 and cd_disk == 0 and disk_count == count and 0 < count <= LIMITS["zip_members"]
+         and count != 65535 and cd_size != 4294967295 and cd_offset != 4294967295,
+         "ZIP_SINGLE_DISK_COUNT")
+    need(cd_size <= LIMITS["zip_directory_bytes"] and cd_offset + cd_size == absolute
+         and absolute + 22 + comment == size, "ZIP_DIRECTORY_BOUNDS")
+    return {"member_count": count, "central_directory_bytes": cd_size,
+            "central_directory_offset": cd_offset, "eocd_offset": absolute}
+
+def member_scope(info, archive_bytes, member_maximum=None):
+    name = info.filename
+    need(isinstance(name, str) and name == info.orig_filename and name.isascii()
+         and 0 < len(name) <= LIMITS["zip_name_bytes"]
+         and re.fullmatch(r"[A-Za-z0-9._/-]+", name) is not None, "ZIP_MEMBER_NAME")
+    pieces = name.rstrip("/").split("/")
+    need(not name.startswith("/") and all(p not in ("", ".", "..") for p in pieces),
+         "ZIP_MEMBER_TRAVERSAL")
+    need((info.flag_bits & ~(0x800 | 0x08 | 0x02 | 0x04)) == 0
+         and info.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED), "ZIP_MEMBER_ENCODING")
+    mode = (info.external_attr >> 16) & 0o170000
+    need(mode in (0, stat.S_IFREG, stat.S_IFDIR)
+         and ((info.is_dir() and mode != stat.S_IFREG)
+              or (not info.is_dir() and mode != stat.S_IFDIR)), "ZIP_MEMBER_TYPE")
+    maximum = LIMITS["member_bytes"] if member_maximum is None else member_maximum
+    need(type(maximum) is int and 0 <= info.file_size <= maximum
+         and 0 <= info.compress_size <= archive_bytes and 0 <= info.header_offset < archive_bytes
+         and (not info.is_dir() or info.file_size == 0), "ZIP_MEMBER_SIZE")
+    extra = info.extra
+    while extra:
+        need(len(extra) >= 4, "ZIP_EXTRA_HEADER")
+        kind, size = struct.unpack("<HH", extra[:4])
+        need(kind != 1 and 4 + size <= len(extra), "ZIP64_OR_EXTRA_BOUND")
+        extra = extra[4 + size:]
+    return {"path": name, "declared_bytes": info.file_size, "compressed_bytes": info.compress_size,
+            "CRC32": info.CRC, "method": info.compress_type, "flags": info.flag_bits,
+            "external_attr": info.external_attr, "header_offset": info.header_offset,
+            "directory": info.is_dir()}
+
+def utf8_slices(raw, maximum):
+    need(type(maximum) is int and maximum >= 4, "UTF8_PART_CAP")
+    raw.decode("utf-8")
+    offset = 0
+    if not raw:
+        yield (0, b"")
+    while offset < len(raw):
+        end = min(len(raw), offset + maximum)
+        while end < len(raw) and end > offset and raw[end] & 0xC0 == 0x80:
+            end -= 1
+        need(end > offset, "UTF8_PROGRESS")
+        part = raw[offset:end]
+        part.decode("utf-8")
+        yield (offset, part)
+        offset = end
+
+def git_tree_identity(entries):
+    names = [x["path"] for x in entries]
+    need(len(names) == len(set(names)) and all(re.fullmatch(r"[A-Za-z0-9._-]+", n) for n in names),
+         "FLAT_CUSTODY_TREE")
+    body = b""
+    for row in sorted(entries, key=lambda r: r["path"].encode("ascii")):
+        need(row["mode"] == "100644" and row["type"] == "blob"
+             and re.fullmatch(r"[0-9a-f]{40}", row["sha"]), "CUSTODY_TREE_ENTRY")
+        body += b"100644 " + row["path"].encode("ascii") + b"\0" + bytes.fromhex(row["sha"])
+    return hashlib.sha1(b"tree " + str(len(body)).encode() + b"\0" + body).hexdigest()
+
+
+def diagnostic_groups():
+    prefix = "p196-ledger-integration-evidence/"
+    phases = ("01-cases-wrapper", "02-cases-append", "03-cases-metadata", "70-input-custody-catalog")
+    return {
+        "state": [prefix + n + ".json" for n in ("execution", "failure")],
+        "case_reports": [prefix + n + "-cases.json" for n in ("append", "wrapper", "metadata")],
+        "phase_results": [prefix + "phases/" + n + ".result.json" for n in phases],
+        "phase_stdout": [prefix + "phases/" + n + ".stdout" for n in phases],
+        "phase_stderr": [prefix + "phases/" + n + ".stderr" for n in phases],
+        "commit_objects": [prefix + n + "-commit.raw" for n in ("target", "source-base", "baseline")],
+        "complete_trees": [prefix + n + "-tree.raw" for n in ("target", "source-base", "baseline")],
+        "availability_receipts": [prefix + n + "-blob-custody.json" for n in ("target", "source-base", "baseline")],
+        "input_metadata": [prefix + "inputs/" + n for n in (
+            "Root-controls.json", "bootstrap.json", "input-binding.json", "Root-input-DATA.json",
+            "ownership.json", "recovery-terminal.json", "recovery-publication.json")],
+        "upload_records": ["publication/admission.json", "publication/diagnostic.json"],
+        "bootstrap": ["p196-ledger-integration-wire/bootstrap.json"]}
+
+def diagnostic_member_scope(path):
+    return any(path in paths for paths in diagnostic_groups().values())
+
+def historical_diagnostic_member_scope(path):
+    prefix = r"p196-ledger-integration-evidence/"
+    pattern = prefix + r"(?:(?:execution|failure|append-cases|wrapper-cases|metadata-cases)\.json|phases/[0-9]+-[A-Za-z0-9_-]+\.(?:result\.json|stdout|stderr)|[A-Za-z0-9_-]+-(?:commit|tree)\.raw|[A-Za-z0-9_-]+-blob-custody\.json)"
+    return path in ORIGINAL["expected_reports"] or re.fullmatch(pattern, path) is not None or re.fullmatch(r"publication/(?:admission|diagnostic)\.json", path) is not None
+
+class Recovery:
+    def __init__(self, token, context, selected, output, opener=None,
+                 clock=time.monotonic, sleeper=time.sleep):
+        need(isinstance(token, str) and 20 <= len(token) <= 4096 and token.isascii()
+             and all(33 <= ord(c) < 127 for c in token), "JOB_TOKEN")
+        self.token, self.context, self.selected = token, context, selected
+        self.output, self.clock, self.sleeper = Path(output), clock, sleeper
+        need(self.output.is_dir() and not self.output.is_symlink()
+             and not any(self.output.iterdir()), "FRESH_OUTPUT_DIRECTORY")
+        (self.output / "members").mkdir(mode=0o700)
+        (self.output / "wire").mkdir(mode=0o700)
+        (self.output / "saved-members").mkdir(mode=0o700)
+        self.opener = opener or urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), NoRedirect(),
+            urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+        self.deadline = clock() + LIMITS["wall_seconds"]
+        self.last_post = None
+        self.counts = {k: 0 for k in (
+            "metadata_gets", "archive_gets", "signed_delivery_gets",
+            "object_gets", "blob_posts", "tree_posts", "commit_posts",
+            "requests", "received_bytes", "sent_bytes")}
+        self.http, self.members, self.wires, self.objects, self.publications = [], [], [], [], []
+        self.created_tree, self.created_commit = None, None
+        self.archive_identity = None
+        self.saved_archive_identity = None
+        self.saved_members = []
+        self.saved_inventory_complete = False
+        self.saved_correspondence_complete = False
+        self.saved_manifest_pin = None
+        self.prior_failure_diagnosis = None
+        self.inventory_complete = False
+        self.custody_complete = False
+        self.stage, self.failure = "before_metadata", None
+        self.manifest_pin, self.index_pin, self.hosted_receipt_pin = None, None, None
+
+    def remaining(self):
+        seconds = self.deadline - self.clock()
+        need(seconds > 0, "WALL_DEADLINE")
+        return seconds
+
+    def scan(self, raw):
+        SecretScan(self.token).update(raw)
+
+    def save(self, name, raw):
+        need(re.fullmatch(r"[A-Za-z0-9._-]+", name) is not None, "OWNED_OUTPUT_NAME")
+        self.scan(raw)
+        return fresh_file(self.output / name, raw)
+
+    def journal(self, value):
+        raw = json.dumps(value, ensure_ascii=True, sort_keys=True).encode("ascii") + b"\n"
+        self.scan(raw)
+        path = self.output / "request-journal.jsonl"
+        need(not path.is_symlink(), "JOURNAL_SYMLINK")
+        with path.open("ab") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+    def once(self, method, url, category, data=None):
+        self.remaining()
+        allowed = {
+            "metadata_gets": method == "GET" and url in (RUN_URL, JOB_URL, ARTIFACT_URL) and data is None,
+            "archive_gets": method == "GET" and url == ZIP_URL and data is None,
+            "signed_delivery_gets": method == "GET" and data is None,
+            "object_gets": method == "GET" and data is None and
+                ((self.created_tree is not None and url == TREE_URL + "/" + self.created_tree)
+                 or (self.created_commit is not None and url == COMMIT_URL + "/" + self.created_commit)),
+            "blob_posts": method == "POST" and url == BLOB_URL and isinstance(data, bytes),
+            "tree_posts": method == "POST" and url == TREE_URL and isinstance(data, bytes),
+            "commit_posts": method == "POST" and url == COMMIT_URL and isinstance(data, bytes),
+        }
+        need(category in allowed and allowed[category], "REQUEST_SCOPE")
+        authenticated = category != "signed_delivery_gets"
+        if not authenticated:
+            delivery_url(url)
+        need(self.counts[category] < LIMITS[category]
+             and self.counts["requests"] < LIMITS["requests"], "REQUEST_COUNT")
+        if data is not None:
+            need(len(data) <= LIMITS["request_body_bytes"]
+                 and self.counts["sent_bytes"] + len(data) <= LIMITS["sent_bytes"], "REQUEST_BYTES")
+        if method == "POST":
+            now = self.clock()
+            if self.last_post is not None:
+                delay = LIMITS["post_spacing_milliseconds"] / 1000 - (now - self.last_post)
+                if delay > 0:
+                    need(delay < self.remaining(), "POST_PACING_DEADLINE")
+                    self.sleeper(delay)
+            self.last_post = self.clock()
+        headers = {"User-Agent": "p196-original-ledger-data-recovery-v1", "Accept-Encoding": "identity"}
+        if authenticated:
+            headers.update({"Authorization": "Bearer " + self.token,
+                            "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        self.counts[category] += 1
+        self.counts["requests"] += 1
+        self.counts["sent_bytes"] += len(data) if data is not None else 0
+        record = {"sequence": self.counts["requests"], "category": category,
+                  "method": method, "authenticated": authenticated,
+                  "status": None, "outcome": "REQUEST_SENT_RESPONSE_UNKNOWN"}
+        self.http.append(record)
+        self.journal(dict(record))
+        try:
+            response = self.opener.open(urllib.request.Request(url, data=data, headers=headers, method=method),
+                                        timeout=min(LIMITS["request_seconds"], self.remaining()))
+        except urllib.error.HTTPError as error:
+            response = error
+        record.update(status=int(response.code), outcome="HTTP_RESPONSE_RECEIVED")
+        self.journal(dict(record))
+        return response, record
+
+    def body(self, response, record, maximum):
+        need(response.headers.get("Content-Encoding", "identity").lower() in ("", "identity"),
+             "RESPONSE_ENCODING")
+        declared = response.headers.get("Content-Length")
+        need(declared is None or (re.fullmatch(r"[0-9]{1,20}", declared) is not None
+                                  and int(declared) <= maximum), "RESPONSE_DECLARED_LENGTH")
+        pieces, length = [], 0
+        while True:
+            self.remaining()
+            part = response.read(min(65536, maximum + 1 - length))
+            if not part:
+                break
+            length += len(part)
+            self.counts["received_bytes"] += len(part)
+            need(length <= maximum and self.counts["received_bytes"] <= LIMITS["received_bytes"],
+                 "RESPONSE_BYTE_CAP")
+            pieces.append(part)
+        raw = b"".join(pieces)
+        self.scan(raw)
+        need(declared is None or int(declared) == len(raw), "RESPONSE_LENGTH")
+        record["body_identity"] = identity(raw)
+        self.journal(dict(record))
+        return raw
+
+    def expect(self, response, record, status, maximum):
+        if response.code != status:
+            try:
+                raw = self.body(response, record, LIMITS["error_response_bytes"])
+                record["error_body_file"] = "network-error-%03d.bin" % record["sequence"]
+                self.save(record["error_body_file"], raw)
+                record["error_body_complete"] = True
+            except Exception:
+                record["error_body_complete"] = False
+            raise Stop("HTTP_STATUS_REJECTED")
+        return self.body(response, record, maximum)
+
+    def get_metadata(self, url, verifier, name):
+        response, record = self.once("GET", url, "metadata_gets")
+        try:
+            raw = self.expect(response, record, 200, LIMITS["metadata_bytes"])
+            verifier(parse(raw))
+            value = self.save(name, raw)
+            self.add_wire(name, raw, "saved-recovery-actions-metadata", name)
+            return value
+        finally:
+            response.close()
+
+    def archive(self):
+        response, record = self.once("GET", ZIP_URL, "archive_gets")
+        try:
+            if response.code == 302:
+                url = delivery_url(response.headers.get("Location"))
+                self.body(response, record, LIMITS["redirect_response_bytes"])
+                response.close()
+                response, record = self.once("GET", url, "signed_delivery_gets")
+            if response.code != 200:
+                self.expect(response, record, 200, TARGET["archive"]["bytes"])
+            need(response.headers.get("Content-Encoding", "identity").lower() in ("", "identity"),
+                 "ARCHIVE_ENCODING")
+            declared = response.headers.get("Content-Length")
+            need(declared is None or (re.fullmatch(r"[0-9]{1,20}", declared) is not None
+                 and int(declared) == TARGET["archive"]["bytes"]), "ARCHIVE_DECLARED_LENGTH")
+            length, sha = 0, hashlib.sha256()
+            git = hashlib.sha1(b"blob " + str(TARGET["archive"]["bytes"]).encode("ascii") + b"\0")
+            scanner = SecretScan(self.token)
+            with (self.output / "saved-recovery.zip").open("xb") as stream:
+                while True:
+                    self.remaining()
+                    part = response.read(min(65536, TARGET["archive"]["bytes"] + 1 - length))
+                    if not part:
+                        break
+                    length += len(part)
+                    self.counts["received_bytes"] += len(part)
+                    need(length <= TARGET["archive"]["bytes"]
+                         and self.counts["received_bytes"] <= LIMITS["received_bytes"], "ARCHIVE_STREAM_CAP")
+                    scanner.update(part)
+                    sha.update(part)
+                    git.update(part)
+                    stream.write(part)
+                stream.flush()
+                os.fsync(stream.fileno())
+            value = {"bytes": length, "sha256": sha.hexdigest(), "git_blob": git.hexdigest()}
+            need(length == TARGET["archive"]["bytes"]
+                 and value["sha256"] == TARGET["archive"]["sha256"], "EXACT_SAVED_ARCHIVE")
+            raw = regular_bytes(self.output / "saved-recovery.zip", TARGET["archive"]["bytes"])
+            need(identity(raw) == value, "ARCHIVE_DISK_READBACK")
+            self.saved_archive_identity = value
+            record["body_identity"] = value
+            self.journal(dict(record))
+        finally:
+            response.close()
+
+    def add_wire(self, name, raw, provenance, logical_path):
+        need(re.fullmatch(r"[A-Za-z0-9._-]+", name) is not None
+             and all(r["name"] != name for r in self.wires), "UNIQUE_WIRE_NAME")
+        need(len(raw) <= LIMITS["wire_carrier_bytes"] and len(self.wires) < LIMITS["wire_files"],
+             "WIRE_BOUND")
+        self.scan(raw)
+        value = fresh_file(self.output / "wire" / name, raw)
+        self.wires.append({"name": name, "identity": value, "provenance": provenance,
+                           "logical_path": logical_path})
+        return value
+
+    def make_parts(self, raw, kind, logical_path, provenance, force_binary=False):
+        whole = identity(raw)
+        is_text = not force_binary
+        if is_text:
+            try:
+                raw.decode("utf-8")
+            except UnicodeDecodeError:
+                is_text = False
+        if is_text:
+            slices = utf8_slices(raw, LIMITS["wire_part_bytes"])
+        else:
+            slices = ((offset, raw[offset:offset + LIMITS["wire_part_bytes"]])
+                      for offset in range(0, max(len(raw), 1), LIMITS["wire_part_bytes"]))
+        parts, observed = [], bytearray()
+        for sequence, (offset, part) in enumerate(slices):
+            self.remaining()
+            part_pin = identity(part)
+            if is_text:
+                wire, suffix, encoding = part, ".utf8", "utf-8"
+            else:
+                wire = encode({"schema": "p196-lossless-base64-wire-part-v1", "logical_path": logical_path,
+                               "sequence": sequence, "offset": offset, "part_identity": part_pin,
+                               "base64": base64.b64encode(part).decode("ascii")})
+                suffix, encoding = ".json", "base64-json-v1"
+            name = kind + "-part-%04d" % sequence + suffix
+            wire_pin = self.add_wire(name, wire, provenance, logical_path)
+            restored = wire if is_text else base64.b64decode(parse(wire)["base64"], validate=True)
+            need(restored == part and identity(restored) == part_pin and offset == len(observed),
+                 "PART_FORWARD_INVERSE")
+            observed.extend(restored)
+            parts.append({"sequence": sequence, "offset": offset, "name": name,
+                          "encoding": encoding, "part_identity": part_pin, "wire_identity": wire_pin})
+        need(bytes(observed) == raw and identity(bytes(observed)) == whole, "WHOLE_FORWARD_INVERSE")
+        value = {"logical_path": logical_path, "provenance": provenance,
+                 "whole_identity": whole, "utf8": is_text, "parts": parts,
+                 "complete_forward_inverse": True}
+        self.objects.append(value)
+        return value
+
+
+    def inspect_saved_members(self):
+        path = self.output / "saved-recovery.zip"
+        directory = zip_directory_scope(path)
+        names, offsets, total, files, metadata_files, metadata_bytes = set(), set(), 0, 0, 0, 0
+        with zipfile.ZipFile(path, "r", allowZip64=False) as package:
+            infos = package.infolist()
+            need(len(infos) == directory["member_count"], "SAVED_DIRECTORY_COUNT")
+            for index, info in enumerate(infos):
+                row = member_scope(info, TARGET["archive"]["bytes"], LIMITS["saved_member_bytes"])
+                name = row["path"]
+                need(name not in names and info.header_offset not in offsets, "SAVED_DUPLICATE_MEMBER")
+                names.add(name); offsets.add(info.header_offset)
+                need(info.header_offset + 30 + len(name.encode("ascii")) + info.compress_size
+                     <= directory["central_directory_offset"], "SAVED_MEMBER_DIRECTORY_OVERLAP")
+                total += info.file_size
+                need(total <= LIMITS["saved_total_member_bytes"], "SAVED_TOTAL_EXPANSION")
+                member_match = re.fullmatch(re.escape(TARGET["output_prefix"]) + r"members/member-([0-9]{4})\.bin", name)
+                wire_match = re.fullmatch(re.escape(TARGET["output_prefix"]) + r"wire/((?:archive|member-[0-9]{4})-part-[0-9]{4}\.(?:json|utf8))", name)
+                if info.is_dir():
+                    kind, local = "directory", None
+                elif name == TARGET["nested_original_path"]:
+                    kind, local = "nested-original", self.output / "original.zip"
+                elif member_match:
+                    kind, local = "original-member-copy", None
+                    row["original_index"] = int(member_match.group(1))
+                elif wire_match:
+                    kind, local = "derived-original-wire-copy", None
+                    row["prior_wire_name"] = wire_match.group(1)
+                else:
+                    need(any(name.startswith(TARGET[k]) for k in ("output_prefix", "bundle_prefix", "cases_prefix")),
+                         "SAVED_ROOT_SCOPE")
+                    metadata_files += 1; metadata_bytes += info.file_size
+                    need(metadata_files <= LIMITS["saved_metadata_files"]
+                         and info.file_size <= LIMITS["saved_metadata_member_bytes"]
+                         and metadata_bytes <= LIMITS["saved_metadata_total_bytes"], "BOUNDED_SAVED_EVIDENCE")
+                    kind, local = "complete-saved-evidence", self.output / "saved-members" / ("saved-%04d.bin" % index)
+                length, sha = 0, hashlib.sha256()
+                git = hashlib.sha1(b"blob " + str(info.file_size).encode("ascii") + b"\0")
+                scanner = SecretScan(self.token)
+                out = local.open("xb") if local is not None else None
+                try:
+                    with package.open(info, "r") as stream:
+                        while True:
+                            self.remaining()
+                            raw = stream.read(min(65536, info.file_size + 1 - length))
+                            if not raw:
+                                break
+                            length += len(raw)
+                            need(length <= info.file_size, "SAVED_MEMBER_EXPANSION")
+                            scanner.update(raw); sha.update(raw); git.update(raw)
+                            if out is not None:
+                                out.write(raw)
+                    if out is not None:
+                        out.flush(); os.fsync(out.fileno())
+                finally:
+                    if out is not None:
+                        out.close()
+                need(length == info.file_size, "SAVED_MEMBER_LENGTH")
+                value = {"bytes": length, "sha256": sha.hexdigest(), "git_blob": git.hexdigest()}
+                row.update(saved_index=index, identity=value, complete_CRC_checked=True, storage=kind,
+                           local_file=local.relative_to(self.output).as_posix() if local is not None else None)
+                if info.is_dir():
+                    need(length == 0, "SAVED_DIRECTORY_BODY")
+                else:
+                    files += 1
+                if kind == "nested-original":
+                    need(value == ORIGINAL["archive"], "EXACT_NESTED_ORIGINAL_ARCHIVE")
+                    raw = regular_bytes(local, ORIGINAL["archive"]["bytes"])
+                    need(identity(raw) == value, "NESTED_ORIGINAL_DISK_READBACK")
+                    self.archive_identity = value
+                    obj = self.make_parts(raw, "archive", "original.zip", "original-actions-artifact", True)
+                    row["whole_original_object"] = obj["whole_identity"]
+                elif kind == "complete-saved-evidence":
+                    raw = regular_bytes(local, LIMITS["saved_metadata_member_bytes"])
+                    need(identity(raw) == value, "SAVED_EVIDENCE_DISK_READBACK")
+                    obj = self.make_parts(raw, "saved-%04d" % index, name, "saved-recovery-artifact-member")
+                    row["wire_parts"] = obj["parts"]
+                self.saved_members.append(row)
+        need(files == TARGET["file_count"] and self.archive_identity == ORIGINAL["archive"],
+             "COMPLETE_SAVED_AND_NESTED_FILE_COUNTS")
+        need(identity(regular_bytes(path, TARGET["archive"]["bytes"])) == self.saved_archive_identity,
+             "SAVED_ARCHIVE_AFTER_CENSUS")
+        self.saved_inventory_complete = True
+        self.saved_directory = directory
+        self.saved_total = total
+        self.save("saved-census-before-original.json", encode({
+            "schema": "p196-saved-recovery-census-before-original-v1", "complete": True,
+            "saved_target": TARGET, "saved_archive": self.saved_archive_identity,
+            "directory": directory, "members": self.saved_members, "file_count": files,
+            "total_uncompressed_bytes": total, "original_correspondence_complete": False}))
+        self.verify_prior_evidence()
+
+    def saved_body(self, path):
+        row = next((r for r in self.saved_members if r["path"] == path), None)
+        need(row is not None and row["storage"] == "complete-saved-evidence" and row["local_file"],
+             "REQUIRED_SAVED_EVIDENCE")
+        raw = regular_bytes(self.output / row["local_file"], LIMITS["saved_metadata_member_bytes"])
+        need(identity(raw) == row["identity"], "SAVED_EVIDENCE_REREAD")
+        return raw
+
+    def verify_prior_evidence(self):
+        receipt_raw = self.saved_body(TARGET["output_prefix"] + "recovery-receipt.json")
+        need(identity(receipt_raw) == TARGET["receipt"], "EXACT_PRIOR_RECEIPT")
+        receipt = parse(receipt_raw)
+        need(receipt.get("failure") == "BOUNDED_DIAGNOSTIC_EXPORT"
+             and receipt.get("archive_identity") == ORIGINAL["archive"]
+             and receipt.get("counts", {}).get("archive_gets") == 1
+             and receipt.get("custody_commit") is None and receipt.get("custody_tree") is None
+             and receipt.get("inventory_complete") is False and receipt.get("custody_complete") is False
+             and receipt.get("publications") == [] and receipt.get("native_acceptance") is False,
+             "PRIOR_FAILURE_AND_CONSUMPTION")
+        terminal = parse(self.saved_body(TARGET["output_prefix"] + "terminal.json"))
+        need(terminal.get("failure") == "BOUNDED_DIAGNOSTIC_EXPORT"
+             and terminal.get("actual_original_archive") == ORIGINAL["archive"]
+             and terminal.get("original_ZIP_requests") == 1 and terminal.get("original_LOG_requests") == 0
+             and terminal.get("custody_commit") is None and terminal.get("custody_tree") is None
+             and terminal.get("native_acceptance") is False, "EXACT_PRIOR_TERMINAL")
+        for name, expected in TARGET["programs"].items():
+            need(identity(self.saved_body(TARGET["bundle_prefix"] + name)) == expected,
+                 "EXACT_PRIOR_PROGRAM")
+        selection_raw = self.saved_body(TARGET["bundle_prefix"] + "selection.json")
+        need(identity(selection_raw) == TARGET["selection"], "EXACT_PRIOR_SELECTION")
+        selection = parse(selection_raw)
+        need(selection.get("fixed", {}).get("original", {}).get("artifact_id") == ORIGINAL["artifact_id"]
+             and selection.get("programs") == TARGET["programs"], "PRIOR_SELECTION_ORIGINAL_JOIN")
+        cases = parse(self.saved_body(TARGET["cases_prefix"] + "result.json"))
+        need(cases.get("schema") == "p196-ledger-recovery-owned-cases-v1"
+             and cases.get("programs") == TARGET["programs"] and cases.get("selection") == TARGET["selection"]
+             and cases.get("run") == TARGET["case_count"] and cases.get("failures") == 0
+             and cases.get("errors") == 0 and cases.get("skipped") == 0
+             and cases.get("successful") is True and cases.get("network_requests") == 0
+             and len(cases.get("case_names", [])) == TARGET["case_count"]
+             and len(set(cases["case_names"])) == TARGET["case_count"], "EXACT_PRIOR_CASE_REPORT")
+        stream = self.saved_body(TARGET["cases_prefix"] + "complete-unittest-output.txt")
+        need(identity(stream) == TARGET["case_stream"] == cases.get("complete_output"),
+             "EXACT_PRIOR_CASE_STREAM")
+
+    def verify_saved_correspondence(self):
+        need(self.saved_inventory_complete and self.inventory_complete, "BOTH_ARCHIVE_CENSUSES")
+        original = {r["original_index"]: r for r in self.members}
+        current_wires = {r["name"]: r["identity"] for r in self.wires}
+        wire_groups = {}
+        for row in self.saved_members:
+            kind = row["storage"]
+            if kind == "original-member-copy":
+                source = original.get(row["original_index"])
+                need(source is not None and source["identity"] == row["identity"], "SAVED_ORIGINAL_MEMBER_INVERSE")
+                row["preservation"] = {"via": "complete-original-archive", "original_path": source["path"],
+                                       "original_index": row["original_index"], "identity": source["identity"]}
+            elif kind == "derived-original-wire-copy":
+                name = row["prior_wire_name"]
+                if name.startswith("archive-part-"):
+                    need(current_wires.get(name) == row["identity"], "SAVED_ARCHIVE_WIRE_INVERSE")
+                    row["preservation"] = {"via": "literal-current-original-archive-wire", "name": name,
+                                           "identity": row["identity"]}
+                else:
+                    match = re.fullmatch(r"member-([0-9]{4})-part-([0-9]{4})\.(json|utf8)", name)
+                    need(match is not None, "SAVED_MEMBER_WIRE_NAME")
+                    wire_groups.setdefault(int(match.group(1)), []).append(row)
+            else:
+                need(kind in ("directory", "nested-original", "complete-saved-evidence"),
+                     "COMPLETE_SAVED_PRESERVATION_KIND")
+        for number, rows in wire_groups.items():
+            source = original.get(number)
+            need(source is not None and not source["directory"], "SAVED_WIRE_ORIGINAL_MEMBER")
+            body = regular_bytes(self.output / source["local_file"], LIMITS["member_bytes"])
+            need(identity(body) == source["identity"], "SAVED_WIRE_SOURCE_REREAD")
+            try:
+                body.decode("utf-8"); is_text = True
+            except UnicodeDecodeError:
+                is_text = False
+            slices = (utf8_slices(body, LIMITS["wire_part_bytes"]) if is_text else
+                      ((offset, body[offset:offset + LIMITS["wire_part_bytes"]])
+                       for offset in range(0, max(len(body), 1), LIMITS["wire_part_bytes"])))
+            expected = {}
+            for sequence, (offset, part) in enumerate(slices):
+                wire = part if is_text else encode({
+                    "schema": "p196-lossless-base64-wire-part-v1", "logical_path": source["path"],
+                    "sequence": sequence, "offset": offset, "part_identity": identity(part),
+                    "base64": base64.b64encode(part).decode("ascii")})
+                name = "member-%04d-part-%04d" % (number, sequence) + (".utf8" if is_text else ".json")
+                expected[name] = identity(wire)
+            for row in rows:
+                need(expected.get(row["prior_wire_name"]) == row["identity"], "SAVED_MEMBER_WIRE_INVERSE")
+                row["preservation"] = {"via": "exact-prior-wire-constructor-from-original-archive",
+                    "original_path": source["path"], "original_index": number,
+                    "wire_name": row["prior_wire_name"], "identity": row["identity"]}
+        diagnostic_total, offending = 0, None
+        for row in self.members:
+            if not row["directory"] and historical_diagnostic_member_scope(row["path"]):
+                length = row["identity"]["bytes"]
+                if length > LIMITS["diagnostic_member_bytes"] or diagnostic_total + length > LIMITS["diagnostic_total_bytes"]:
+                    offending = {"original_index": row["original_index"], "path": row["path"],
+                        "identity": row["identity"], "prior_selected_bytes": diagnostic_total,
+                        "member_limit": LIMITS["diagnostic_member_bytes"],
+                        "aggregate_limit": LIMITS["diagnostic_total_bytes"],
+                        "member_limit_exceeded": length > LIMITS["diagnostic_member_bytes"],
+                        "aggregate_limit_exceeded": diagnostic_total + length > LIMITS["diagnostic_total_bytes"]}
+                    break
+                diagnostic_total += length
+        saved_indices = [r["original_index"] for r in self.saved_members if r["storage"] == "original-member-copy"]
+        need(offending is not None and saved_indices and max(saved_indices) == offending["original_index"],
+             "EXACT_PRIOR_FAILED_MEMBER_BOUNDARY")
+        self.prior_failure_diagnosis = {"schema": "p196-exact-reconstructed-prior-export-failure-v1",
+            "status": "EXACT_RECONSTRUCTION_FROM_SAVED_BYTES_AND_LITERAL_PRIOR_SELECTOR",
+            "offending": offending, "prior_member_files": len(saved_indices),
+            "historical_failure": "BOUNDED_DIAGNOSTIC_EXPORT", "new_original_request": False,
+            "qualification": "This is a deterministic reconstruction of the former bound check from complete archive identities and the exact last saved original member. It is not a new original execution or acceptance."}
+        self.saved_correspondence_complete = True
+        value = {"schema": "p196-saved-ledger-complete-preservation-inventory-v1",
+            "saved_target": TARGET, "saved_archive": self.saved_archive_identity,
+            "original": ORIGINAL, "original_archive": self.archive_identity,
+            "directory": self.saved_directory, "members": self.saved_members,
+            "file_count": sum(not r["directory"] for r in self.saved_members),
+            "total_uncompressed_bytes": self.saved_total,
+            "all_saved_members_crc_checked": True, "complete_original_correspondence": True,
+            "all_unique_saved_member_bytes_preserved": True,
+            "complete_saved_zip_local": "saved-recovery.zip",
+            "complete_saved_zip_individual_Git_custody": False,
+            "prior_failure_diagnosis": self.prior_failure_diagnosis,
+            "members_executed": False, "native_acceptance": False,
+            "qualification": "Every saved file is either individually wired evidence, the whole unchanged original ZIP, an exact original member copy, or an exact reversible wire encoding of that original data. The complete outer ZIP remains local and in the always-saved recovery artifact."}
+        raw = encode(value)
+        self.saved_manifest_pin = self.save("saved-member-inventory.json", raw)
+        self.add_wire("saved-member-inventory.json", raw, "current-saved-archive-preservation", "saved-member-inventory.json")
+
+    def inspect_members(self):
+        path = self.output / "original.zip"
+        directory = zip_directory_scope(path)
+        names, offsets, total, files = set(), set(), 0, 0
+        with zipfile.ZipFile(path, "r", allowZip64=False) as package:
+            infos = package.infolist()
+            need(len(infos) == directory["member_count"], "ZIP_DIRECTORY_COUNT")
+            for index, info in enumerate(infos):
+                row = member_scope(info, ORIGINAL["archive"]["bytes"])
+                need(row["path"] not in names and info.header_offset not in offsets, "ZIP_DUPLICATE_MEMBER")
+                names.add(row["path"])
+                offsets.add(info.header_offset)
+                need(info.header_offset + 30 + len(info.filename.encode("ascii")) +
+                     info.compress_size <= directory["central_directory_offset"], "ZIP_MEMBER_DIRECTORY_OVERLAP")
+                total += info.file_size
+                need(total <= LIMITS["total_member_bytes"], "ZIP_TOTAL_EXPANSION")
+                local = "member-%04d.bin" % index
+                length, sha = 0, hashlib.sha256()
+                git = hashlib.sha1(b"blob " + str(info.file_size).encode("ascii") + b"\0")
+                scanner = SecretScan(self.token)
+                with (self.output / "members" / local).open("xb") as out:
+                    with package.open(info, "r") as stream:
+                        while True:
+                            self.remaining()
+                            raw = stream.read(min(65536, info.file_size + 1 - length))
+                            if not raw:
+                                break
+                            length += len(raw)
+                            need(length <= info.file_size, "ZIP_MEMBER_EXPANSION")
+                            scanner.update(raw)
+                            sha.update(raw)
+                            git.update(raw)
+                            out.write(raw)
+                    out.flush()
+                    os.fsync(out.fileno())
+                need(length == info.file_size, "ZIP_MEMBER_LENGTH")
+                value = {"bytes": length, "sha256": sha.hexdigest(), "git_blob": git.hexdigest()}
+                body = regular_bytes(self.output / "members" / local, LIMITS["member_bytes"])
+                need(identity(body) == value, "MEMBER_DISK_READBACK")
+                row.update(original_index=index, identity=value, local_file="members/" + local, complete_CRC_checked=True)
+                if info.is_dir():
+                    need(body == b"", "DIRECTORY_BODY")
+                    row.update(wire_parts=[], storage="directory")
+                else:
+                    files += 1
+                    if diagnostic_member_scope(row["path"]):
+                        diagnostic_total = length + sum(r["identity"]["bytes"] for r in self.members
+                            if r.get("storage") == "complete-archive-and-individual-wire")
+                        need(length <= LIMITS["diagnostic_member_bytes"] and
+                             diagnostic_total <= LIMITS["diagnostic_total_bytes"],
+                             "BOUNDED_DIAGNOSTIC_EXPORT")
+                        obj = self.make_parts(body, "member-%04d" % index, row["path"], "original-actions-artifact-member")
+                        row.update(wire_parts=obj["parts"], storage="complete-archive-and-individual-wire")
+                    else:
+                        row.update(wire_parts=[], storage="complete-archive-only")
+                self.members.append(row)
+        need(files == ORIGINAL["file_count"], "EXACT_ORIGINAL_FILE_COUNT")
+        need(identity(regular_bytes(path, ORIGINAL["archive"]["bytes"])) == self.archive_identity,
+             "ARCHIVE_AFTER_CENSUS")
+        presence = []
+        by_path = {r["path"]: r for r in self.members}
+        for name in ORIGINAL["expected_reports"]:
+            row = by_path.get(name)
+            presence.append({"path": name, "present": row is not None and not row["directory"],
+                             "identity": row["identity"] if row is not None else None})
+        self.inventory_complete = True
+        manifest = {"schema": "p196-original-ledger-complete-member-inventory-v1",
+                    "target": ORIGINAL, "archive": self.archive_identity, "directory": directory,
+                    "members": self.members, "file_count": files, "total_uncompressed_bytes": total,
+                    "expected_report_presence": presence, "diagnostic_exports": self.diagnostic_exports(),
+                    "all_members_crc_checked": True,
+                    "storage_policy": {"complete_archive_preserves_every_member": True,
+                        "individual_wire_exports": sum(r.get("storage") == "complete-archive-and-individual-wire" for r in self.members),
+                        "archive_only_members": sum(r.get("storage") == "complete-archive-only" for r in self.members),
+                        "no_member_content_discarded": True},
+                    "members_executed": False, "cache_restored": False, "native_acceptance": False,
+                    "qualification": "Every original member is preserved in the complete unchanged archive and has a whole-byte identity and complete CRC check. Selected diagnostics also have individual wire parts; archive-only members do not claim individual wire custody. Expected-report absence is literal. The original integration failed at REQUIRED_PROCESS_FAILED:70-input-custody-catalog; exact stderr and source-suite outcomes require the original records."}
+        raw = encode(manifest)
+        self.manifest_pin = self.save("member-inventory.json", raw)
+        self.add_wire("member-inventory.json", raw, "current-recovery-census", "member-inventory.json")
+
+    def diagnostic_exports(self):
+        return {"schema": "p196-ledger-failure-diagnostic-selectors-v2",
+                "groups": {name: [{"path": row["path"], "identity": row["identity"],
+                                  "wire_parts": row["wire_parts"]}
+                                 for row in self.members if not row["directory"] and row["path"] in paths]
+                           for name, paths in diagnostic_groups().items()},
+                "expected_paths": diagnostic_groups(),
+                "scope": "Exact failure70 and three suite streams plus bounded root metadata. Every other original member remains in the complete unchanged ZIP with its full identity and CRC. Filenames do not infer outcomes.",
+                "payloads_executed": False, "native_acceptance": False}
+
+    def post_blob(self, name, raw):
+        expected = identity(raw)
+        self.scan(raw)
+        body = encode({"content": base64.b64encode(raw).decode("ascii"), "encoding": "base64"})
+        row = {"name": name, "identity": expected, "acknowledged": False,
+               "request_bytes": len(body), "outcome": "REQUEST_NOT_SENT"}
+        self.publications.append(row)
+        row["outcome"] = "REQUEST_OUTCOME_UNKNOWN"
+        response, record = self.once("POST", BLOB_URL, "blob_posts", body)
+        try:
+            reply = parse(self.expect(response, record, 201, LIMITS["git_response_bytes"]))
+            need(reply.get("sha") == expected["git_blob"], "CREATED_BLOB_IDENTITY")
+            row.update(acknowledged=True, outcome="IMMUTABLE_BLOB_ACKNOWLEDGED")
+        finally:
+            response.close()
+        return expected
+
+    def custody(self):
+        need(self.inventory_complete and self.saved_inventory_complete
+             and self.saved_correspondence_complete and pin(self.saved_archive_identity)
+             and pin(self.archive_identity),
+             "COMPLETE_DATA_BEFORE_CUSTODY")
+        index = {"schema": "p196-saved-ledger-lossless-wire-index-v1", "target": ORIGINAL,
+                 "saved_target": TARGET, "saved_archive_identity": self.saved_archive_identity,
+                 "saved_member_inventory": self.saved_manifest_pin,
+                 "context": self.context,
+                 "objects": self.objects, "wires": self.wires,
+                 "archive_identity": self.archive_identity,
+                 "member_inventory": self.manifest_pin, "complete": True,
+                 "cache_restored": False, "cache_census_authenticated": False,
+                 "native_acceptance": False, "payload_execution": False, "ref_writes": False}
+        index_raw = encode(index)
+        self.index_pin = self.save("wire-index.json", index_raw)
+        self.add_wire("wire-index.json", index_raw, "current-recovery-index", "wire-index.json")
+        planned = [{"path": r["name"], "mode": "100644", "type": "blob", "sha": r["identity"]["git_blob"]}
+                   for r in self.wires]
+        need(len(planned) + 1 <= LIMITS["blob_posts"] and len(planned) <= LIMITS["wire_files"],
+             "COMPLETE_CUSTODY_REQUEST_FIT")
+        for row in list(self.wires):
+            raw = regular_bytes(self.output / "wire" / row["name"], LIMITS["wire_carrier_bytes"])
+            need(identity(raw) == row["identity"], "PREPUBLICATION_READBACK")
+            self.post_blob(row["name"], raw)
+        self.stage = "create_custody_tree"
+        tree_request = encode({"tree": planned})
+        expected_tree = git_tree_identity(planned)
+        response, record = self.once("POST", TREE_URL, "tree_posts", tree_request)
+        try:
+            reply = parse(self.expect(response, record, 201, LIMITS["git_response_bytes"]))
+            need(reply.get("sha") == expected_tree and reply.get("truncated") is False, "CREATED_TREE_IDENTITY")
+            actual = [{k: r[k] for k in ("path", "mode", "type", "sha")} for r in reply.get("tree", [])]
+            need(sorted(actual, key=lambda r: r["path"]) == sorted(planned, key=lambda r: r["path"]),
+                 "CREATED_TREE_COMPLETE_ROWS")
+            self.created_tree = expected_tree
+        finally:
+            response.close()
+        response, record = self.once("GET", TREE_URL + "/" + self.created_tree, "object_gets")
+        try:
+            raw = self.expect(response, record, 200, LIMITS["git_response_bytes"])
+            tree = parse(raw)
+            actual = [{k: r[k] for k in ("path", "mode", "type", "sha")} for r in tree.get("tree", [])]
+            need(tree.get("sha") == expected_tree and tree.get("truncated") is False
+                 and sorted(actual, key=lambda r: r["path"]) == sorted(planned, key=lambda r: r["path"])
+                 and git_tree_identity(actual) == expected_tree, "COMPLETE_TREE_READBACK")
+            self.save("custody-tree-provider.json", raw)
+        finally:
+            response.close()
+        self.stage = "create_custody_commit"
+        date = datetime.now(timezone.utc).replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
+        actor = {"name": "P196 original DATA recovery", "email": "p196-data-recovery@users.noreply.github.com",
+                 "date": date}
+        message = ("Relay saved52880402823 original ledger52874950204 DATA only; recovery " +
+                   str(self.context["run_id"]) + " attempt 1; native acceptance remains pending")
+        request = encode({"message": message, "tree": expected_tree, "parents": [TARGET["head"]],
+                          "author": actor, "committer": actor})
+        response, record = self.once("POST", COMMIT_URL, "commit_posts", request)
+        try:
+            reply = parse(self.expect(response, record, 201, LIMITS["git_response_bytes"]))
+            need(isinstance(reply.get("sha"), str) and re.fullmatch(r"[0-9a-f]{40}", reply["sha"])
+                 and reply.get("tree", {}).get("sha") == expected_tree
+                 and [p["sha"] for p in reply.get("parents", [])] == [TARGET["head"]]
+                 and reply.get("message") == message, "CREATED_CUSTODY_COMMIT")
+            self.created_commit = reply["sha"]
+        finally:
+            response.close()
+        response, record = self.once("GET", COMMIT_URL + "/" + self.created_commit, "object_gets")
+        try:
+            raw = self.expect(response, record, 200, LIMITS["git_response_bytes"])
+            reply = parse(raw)
+            need(reply.get("sha") == self.created_commit and reply.get("tree", {}).get("sha") == expected_tree
+                 and [p["sha"] for p in reply.get("parents", [])] == [TARGET["head"]]
+                 and reply.get("message") == message and reply.get("author") == actor
+                 and reply.get("committer") == actor, "COMPLETE_COMMIT_READBACK")
+            self.save("custody-commit-provider.json", raw)
+        finally:
+            response.close()
+        self.custody_complete = True
+        self.stage = "complete_data_custody"
+
+    def receipt(self):
+        return {"schema": "p196-saved-ledger-data-recovery-receipt-v1",
+                "status": "COMPLETE_DATA_CUSTODY" if self.custody_complete else "INCOMPLETE_DATA_CUSTODY",
+                "stage": self.stage, "failure": self.failure, "context": self.context,
+                "original": ORIGINAL, "saved_target": TARGET, "counts": self.counts,
+                "http": self.http, "publications": self.publications,
+                "archive_identity": self.archive_identity,
+                "saved_archive_identity": self.saved_archive_identity,
+                "saved_member_inventory": self.saved_manifest_pin,
+                "member_inventory": self.manifest_pin, "wire_index": self.index_pin,
+                "hosted_custody_receipt": self.hosted_receipt_pin,
+                "inventory_complete": self.inventory_complete,
+                "saved_inventory_complete": self.saved_inventory_complete,
+                "saved_correspondence_complete": self.saved_correspondence_complete,
+                "prior_failure_diagnosis": self.prior_failure_diagnosis,
+                "custody_complete": self.custody_complete,
+                "custody_commit": self.created_commit, "custody_tree": self.created_tree,
+                "custody_parent": TARGET["head"], "original_LOG_requests": 0,
+                "original_ZIP_requests": 0, "saved_LOG_requests": 0,
+                "saved_ZIP_requests": self.counts["archive_gets"],
+                "historical_original_ZIP_requests": 1,
+                "cache_restored": False, "cache_census_authenticated": False,
+                "payload_execution": False, "native_acceptance": False,
+                "kernel_replay_acceptance": False, "ref_writes": False,
+                "qualification": "DATA-only relay of the single saved recovery archive. The original18291888480 endpoint is excluded. All498 original member bodies are preserved through the whole exact nested original ZIP. All339 saved files are hashed and either exported as complete evidence or exactly reconstructed from those original bytes; the complete saved ZIP also remains local for the failure artifact. No ledger DATA adoption or native acceptance is inferred."}
+
+def install_limits():
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    for name, limit in (("RLIMIT_CPU", LIMITS["cpu_seconds"]),
+                        ("RLIMIT_AS", LIMITS["address_space_bytes"]),
+                        ("RLIMIT_FSIZE", LIMITS["file_bytes"]), ("RLIMIT_NOFILE", 64)):
+        current_soft, current_hard = resource.getrlimit(getattr(resource, name))
+        bound = limit if current_hard == resource.RLIM_INFINITY else min(limit, current_hard)
+        resource.setrlimit(getattr(resource, name), (bound, bound))
+    def stop(_number, _frame):
+        raise Stop("SIGNAL_INTERRUPTED")
+    for name in ("SIGALRM", "SIGTERM", "SIGINT"):
+        signal.signal(getattr(signal, name), stop)
+    signal.alarm(LIMITS["wall_seconds"] + 20)
+
+def disk_census(root):
+    rows, total, directories = [], 0, 0
+    for path, dirs, files in os.walk(root, followlinks=False):
+        directories += 1
+        need(directories <= 8 and all(not (Path(path) / d).is_symlink() for d in dirs), "OUTPUT_DIRECTORY_BOUND")
+        for name in sorted(files):
+            member = Path(path) / name
+            mode = member.lstat()
+            need(stat.S_ISREG(mode.st_mode) and mode.st_nlink == 1, "OUTPUT_REGULAR_ONLY")
+            total += mode.st_size
+            need(total <= LIMITS["disk_bytes"] and len(rows) < LIMITS["disk_files"], "OUTPUT_DISK_BOUND")
+            rows.append({"path": member.relative_to(root).as_posix(), "bytes": mode.st_size})
+    return {"files": rows, "total_bytes": total, "directories": directories}
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--selection", required=True)
+    parser.add_argument("--cases", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+    os.umask(0o077)
+    install_limits()
+    output = Path(args.output)
+    need(output.is_absolute() and not output.exists(), "FRESH_ABSOLUTE_OUTPUT")
+    output.mkdir(mode=0o700)
+    recovery = None
+    failure = None
+    try:
+        selected_raw = regular_bytes(args.selection, LIMITS["event_bytes"])
+        need(hashlib.sha256(selected_raw).hexdigest() == os.environ.get("P196_SELECTION_SHA256"),
+             "SELECTED_WHOLE_BYTES")
+        selected = selection_scope(parse(selected_raw))
+        programs = {}
+        for name in ("recovery.py", "test_recovery.py"):
+            raw = regular_bytes(Path(args.selection).parent / name, LIMITS["event_bytes"])
+            need(identity(raw) == selected["programs"][name], "EXECUTED_PROGRAM_IDENTITY")
+            programs[name] = raw
+        need(Path(__file__).resolve() == (Path(args.selection).parent / "recovery.py").resolve(),
+             "EXECUTED_PROGRAM_PATH")
+        historical = {}
+        for name, expected in FIXED["historical_files"].items():
+            raw = regular_bytes(Path(args.selection).parent / name, LIMITS["event_bytes"])
+            need(identity(raw) == expected, "WHOLE_HISTORICAL_SOURCE_EVIDENCE")
+            historical[name] = raw
+        prior_failure = parse(historical["prior-recovery-failure.json"])
+        need(prior_failure.get("status") == "FAILED_BOUNDED_DIAGNOSTIC_EXPORT"
+             and prior_failure.get("run") == TARGET["run_id"]
+             and prior_failure.get("job") == TARGET["job_id"]
+             and prior_failure.get("consumption", {}).get("original_ZIP_requests") == 1
+             and prior_failure["consumption"].get("saved_artifact", {}).get("id") == TARGET["artifact_id"],
+             "GENUINE_PRIOR_FAILURE_BINDING")
+        cases_raw = regular_bytes(args.cases, LIMITS["event_bytes"])
+        cases = parse(cases_raw)
+        need(cases.get("schema") == "p196-ledger-recovery-owned-cases-v1"
+             and cases.get("programs") == selected["programs"]
+             and cases.get("selection") == identity(selected_raw)
+             and cases.get("run") == CASE_COUNT and cases.get("failures") == 0
+             and cases.get("errors") == 0 and cases.get("skipped") == 0
+             and cases.get("successful") is True and cases.get("network_requests") == 0
+             and len(cases.get("case_names", [])) == CASE_COUNT
+             and len(set(cases["case_names"])) == CASE_COUNT, "CURRENT_OWNED_CASES_REQUIRED")
+        case_stream = regular_bytes(Path(args.cases).parent / "complete-unittest-output.txt", LIMITS["event_bytes"])
+        need(identity(case_stream) == cases.get("complete_output"), "COMPLETE_CASE_STREAM")
+        event = parse(regular_bytes(os.environ["GITHUB_EVENT_PATH"], LIMITS["event_bytes"]))
+        context = event_binding(selected, event, os.environ)
+        token = os.environ.pop("GITHUB_TOKEN", "")
+        recovery = Recovery(token, context, selected, output)
+        for name, raw in list(programs.items()) + [
+                ("selection.json", selected_raw), ("owned-cases.json", cases_raw),
+                ("complete-unittest-output.txt", case_stream)]:
+            recovery.save("executed-" + name + ".txt", raw)
+            recovery.add_wire("executed-" + name + ".txt", raw, "current-owned-recovery-source", name)
+        for name, raw in historical.items():
+            recovery.save(name, raw)
+            recovery.add_wire(name, raw, "immutable-prior-recovery-evidence", name)
+        recovery.get_metadata(RUN_URL, verify_run, "saved-run.json")
+        recovery.get_metadata(JOB_URL, verify_job, "saved-job.json")
+        recovery.get_metadata(ARTIFACT_URL, verify_artifact, "saved-artifact.json")
+        recovery.stage = "single_saved_zip_acquisition"
+        recovery.archive()
+        recovery.stage = "complete_saved_member_census"
+        recovery.inspect_saved_members()
+        recovery.stage = "complete_nested_original_member_census"
+        recovery.inspect_members()
+        recovery.stage = "complete_saved_original_forward_inverse"
+        recovery.verify_saved_correspondence()
+        recovery.save("pre-custody-disk-census.json", encode(disk_census(output)))
+        recovery.stage = "creation_only_custody"
+        recovery.custody()
+        snapshot = recovery.receipt()
+        snapshot["receipt_timing"] = "After complete custody commit readback; before this immutable receipt blob POST."
+        snapshot_raw = encode(snapshot)
+        recovery.save("custody-receipt-snapshot.json", snapshot_raw)
+        recovery.hosted_receipt_pin = recovery.post_blob("custody-receipt-snapshot.json", snapshot_raw)
+    except Exception as error:
+        failure = safe_error(error)
+        if recovery is not None:
+            recovery.failure = failure
+    finally:
+        signal.alarm(0)
+        if recovery is not None:
+            receipt = recovery.receipt()
+        else:
+            receipt = {"schema": "p196-saved-ledger-data-recovery-receipt-v1",
+                       "status": "REFUSED_BEFORE_NETWORK", "failure": failure,
+                       "original_ZIP_requests": 0, "original_LOG_requests": 0,
+                       "saved_ZIP_requests": 0, "saved_LOG_requests": 0,
+                       "native_acceptance": False, "ref_writes": False}
+        raw = encode(receipt)
+        receipt_pin = fresh_file(output / "recovery-receipt.json", raw)
+        terminal = {"schema": "p196-saved-ledger-data-recovery-terminal-v1",
+                    "local_receipt_identity": receipt_pin, "status": receipt["status"], "failure": failure,
+                    "hosted_custody_receipt": recovery.hosted_receipt_pin if recovery else None,
+                    "actual_original_archive": recovery.archive_identity if recovery else None,
+                    "actual_saved_archive": recovery.saved_archive_identity if recovery else None,
+                    "saved_member_inventory": recovery.saved_manifest_pin if recovery else None,
+                    "prior_failure_diagnosis": recovery.prior_failure_diagnosis if recovery else None,
+                    "source_context": recovery.context if recovery else None,
+                    "custody_commit": recovery.created_commit if recovery else None,
+                    "custody_tree": recovery.created_tree if recovery else None,
+                    "member_inventory": recovery.manifest_pin if recovery else None,
+                    "wire_index": recovery.index_pin if recovery else None,
+                    "original_ZIP_requests": 0, "saved_LOG_requests": 0,
+                    "saved_ZIP_requests": recovery.counts["archive_gets"] if recovery else 0,
+                    "historical_original_ZIP_requests": 1,
+                    "original_LOG_requests": 0, "native_acceptance": False, "ref_writes": False}
+        terminal_raw = encode(terminal)
+        fresh_file(output / "terminal.json", terminal_raw)
+        print("P196_SAVED_LEDGER_DATA_RECOVERY_TERMINAL " + json.dumps(terminal, sort_keys=True))
+    return 0 if recovery is not None and recovery.custody_complete and failure is None else 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())
