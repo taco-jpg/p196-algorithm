@@ -1,0 +1,228 @@
+import Lean
+import U18BinaryPullbackLanguage607
+import P196.Direct196Nongrowth.COneNineFourteenTwelveThird
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The actual prefix [5,8,7] has only a growing predecessor, with prefix
+[14,3,4+9B]. The SAME supplied predecessor and its complete PhysicalStep
+are retained. The nongrowing chain ends at the unchanged accepted
+no_one_seven_one_predecessor contract; its proof is not repeated.
+The current source has no assembled native provider union.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineFourteenTwelveThird
+
+namespace Direct196Nongrowth.COneNineFiveEightSevenGrowing
+
+macro "fiveEightCommon[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem inverse_five_eight_seven :
+    SevenColumn.prefixPredecessors [5,8,7] =
+      [[2,14,3],[14,3,4],[14,3,13],[14,12,4],[14,12,13]] := by
+  decide
+
+private theorem inverse_two_fourteen_three :
+    SevenColumn.prefixPredecessors [2,14,3] = [[1,7,1]] := by
+  decide
+
+private theorem actual_previous_three
+    (t L : Nat) (d : Nat → Nat) (fit : 7≤L)
+    (can : Canonical (orbit 196 t) d L) :
+    ∃ (e : Nat → Nat) (K : Nat),
+      Canonical (orbit 196 (t-1)) e K ∧ 6≤K ∧ L≤K+1 ∧
+      Admissible K (columnSum e K) ∧
+      PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+      wordPrefix (columnSum e K) 3 ∈
+        SevenColumn.prefixPredecessors (wordPrefix (columnSum d L) 3) := by
+  obtain ⟨e,K,canE,fitE,adE,edge⟩ :=
+    fiveEightCommon[actual_previous_wide] t L d fit can
+  have upper : nextWidth (columnSum e K) K≤K+1 := by
+    unfold nextWidth
+    split
+    · exact Nat.le_succ K
+    · exact Nat.le_refl (K+1)
+  have bound : L≤K+1 := calc
+    L = nextWidth (columnSum e K) K := edge.1
+    _ ≤ K+1 := upper
+  have image :
+      wordPrefix (nextColumns (columnSum e K) K) 3 =
+        wordPrefix (columnSum d L) 3 := by
+    change [nextColumns (columnSum e K) K 0,
+      nextColumns (columnSum e K) K 1,nextColumns (columnSum e K) K 2] =
+      [columnSum d L 0,columnSum d L 1,columnSum d L 2]
+    rw [← edge.2 0 (by omega),← edge.2 1 (by omega),
+      ← edge.2 2 (by omega)]
+  have member := actual_mem_prefixPredecessors
+    (columnSum e K) K 3 adE (by decide)
+    (Nat.le_trans (by decide : 3≤6) fitE)
+  rw [image] at member
+  exact ⟨e,K,canE,fitE,bound,adE,edge,member⟩
+
+private theorem growing_from_head
+    (q r : Nat → Nat) (K L X Y : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (inHead : q 0=X) (outHead : r 0=Y)
+    (notFlat : ∀ H : Nat, H<2 → Y ≠ X%10+(X+H)%10) :
+    carry q K=1 := by
+  have bound := carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+  by_cases flat : carry q K=0
+  · have width : L=K := by
+      simpa only [nextWidth,flat,if_true] using edge.1
+    have lowZero : carry q 0=0 := rfl
+    have emitted :
+        r 0=(q 0+0)%10+(q 0+carry q (K-1))%10 := by
+      rw [edge.2 0 (by rw [width]; exact ad.1)]
+      simpa only [lowZero,Nat.sub_zero] using
+        folded_emission_no_overflow q K 0 ad.1 ad.2.2.2.1 flat
+    rw [outHead,inHead,Nat.add_zero] at emitted
+    have hBit : carry q (K-1)<2 :=
+      Nat.lt_succ_of_le
+        (carry_bounded q K ad.2.2.1 (K-1) (Nat.sub_le K 1))
+    exact False.elim ((notFlat (carry q (K-1)) hBit) emitted)
+  · omega
+
+private theorem nongrowing_from_small_source_head
+    (q r : Nat → Nat) (K L X Y : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (inHead : q 0=X) (outHead : r 0=Y) (gap : X+1<Y) :
+    carry q K=0 := by
+  have bound := carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+  by_cases flat : carry q K=0
+  · exact flat
+  · have one : carry q K=1 := by omega
+    have width : L=K+1 := by
+      simpa only [nextWidth,one,Nat.one_ne_zero,if_false] using edge.1
+    have balance := next_column_overflow_outer q K ad.1 one
+    rw [← edge.2 0 (by omega),outHead,inHead] at balance
+    omega
+
+private theorem actual_two_fourteen_three_impossible
+    (t L : Nat) (d : Nat → Nat) (fit : 8≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3=[2,14,3]) : False := by
+  obtain ⟨e,K,canE,_fitE,boundE,_adE,_edgeE,memberE⟩ :=
+    actual_previous_three t L d (by omega) can
+  have frontE : wordPrefix (columnSum e K) 3=[1,7,1] := by
+    simpa only [front,inverse_two_fourteen_three,List.mem_singleton] using memberE
+  have wideE : 7≤K := by omega
+  obtain ⟨f,J,_canF,fitF,_boundF,adF,edgeF,_memberF⟩ :=
+    actual_previous_three (t-1) K e wideE canE
+  have image :
+      wordPrefix (nextColumns (columnSum f J) J) 3=[1,7,1] := by
+    have imageToE :
+        wordPrefix (nextColumns (columnSum f J) J) 3 =
+          wordPrefix (columnSum e K) 3 := by
+      change [nextColumns (columnSum f J) J 0,
+        nextColumns (columnSum f J) J 1,nextColumns (columnSum f J) J 2] =
+        [columnSum e K 0,columnSum e K 1,columnSum e K 2]
+      rw [← edgeF.2 0 (by omega),← edgeF.2 1 (by omega),
+        ← edgeF.2 2 (by omega)]
+    exact imageToE.trans frontE
+  have relation := actual_longCompatible (columnSum f J) J 3
+    adF (by decide) (Nat.le_trans (by decide : 3≤6) fitF)
+  rw [image] at relation
+  exact P196.Direct196Nongrowth.U18BinaryPullback607.no_one_seven_one_predecessor
+    (wordPrefix (columnSum f J) 3) relation
+
+def FiveEightSevenGrowingSource
+    (t L K : Nat) (d e : Nat → Nat) : Prop :=
+  Canonical (orbit 196 (t-1)) e K ∧ 7≤K ∧
+  Admissible K (columnSum e K) ∧
+  PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+  carry (columnSum e K) K=1 ∧ K+1=L ∧
+  ∃ B : Nat, B<2 ∧ wordPrefix (columnSum e K) 3=[14,3,4+9*B]
+
+def FiveEightSevenGrowingHistory
+    (t L : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) (K : Nat), FiveEightSevenGrowingSource t L K d e
+
+theorem supplied_five_eight_seven_growing_source
+    (t L K : Nat) (d e : Nat → Nat) (fit : 8≤L)
+    (canE : Canonical (orbit 196 (t-1)) e K) (fitE : 6≤K)
+    (adE : Admissible K (columnSum e K))
+    (edge : PhysicalStep (columnSum e K) (columnSum d L) K L)
+    (front : wordPrefix (columnSum d L) 3=[5,8,7]) :
+    FiveEightSevenGrowingSource t L K d e := by
+  have upper : nextWidth (columnSum e K) K≤K+1 := by
+    unfold nextWidth
+    split
+    · exact Nat.le_succ K
+    · exact Nat.le_refl (K+1)
+  have bound : L≤K+1 := calc
+    L = nextWidth (columnSum e K) K := edge.1
+    _ ≤ K+1 := upper
+  have wideE : 7≤K := by omega
+  have d0 : columnSum d L 0=5 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have image :
+      wordPrefix (nextColumns (columnSum e K) K) 3=[5,8,7] := by
+    have imageToD :
+        wordPrefix (nextColumns (columnSum e K) K) 3 =
+          wordPrefix (columnSum d L) 3 := by
+      change [nextColumns (columnSum e K) K 0,
+        nextColumns (columnSum e K) K 1,nextColumns (columnSum e K) K 2] =
+        [columnSum d L 0,columnSum d L 1,columnSum d L 2]
+      rw [← edge.2 0 (by omega),← edge.2 1 (by omega),
+        ← edge.2 2 (by omega)]
+    exact imageToD.trans front
+  have member := actual_mem_prefixPredecessors
+    (columnSum e K) K 3 adE (by decide)
+    (Nat.le_trans (by decide : 3≤6) fitE)
+  rw [image,inverse_five_eight_seven] at member
+  have choices :
+      wordPrefix (columnSum e K) 3=[2,14,3] ∨
+      wordPrefix (columnSum e K) 3=[14,3,4] ∨
+      wordPrefix (columnSum e K) 3=[14,3,13] ∨
+      wordPrefix (columnSum e K) 3=[14,12,4] ∨
+      wordPrefix (columnSum e K) 3=[14,12,13] := by
+    simpa only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] using member
+  have finish (B : Nat) (bit : B<2)
+      (selected : wordPrefix (columnSum e K) 3=[14,3,4+9*B]) :
+      FiveEightSevenGrowingSource t L K d e := by
+    have e0 : columnSum e K 0=14 :=
+      congrArg (fun xs : List Nat => xs.getD 0 0) selected
+    have mode := growing_from_head (columnSum e K) (columnSum d L) K L 14 5
+      adE edge e0 d0 (by
+        intro H hBit
+        have casesH : H=0 ∨ H=1 := by omega
+        rcases casesH with rfl | rfl <;> decide)
+    have width : L=K+1 := by
+      simpa only [nextWidth,mode,Nat.one_ne_zero,if_false] using edge.1
+    exact ⟨canE,wideE,adE,edge,mode,width.symm,B,bit,selected⟩
+  rcases choices with blocked | first | second | third | fourth
+  · have e0 : columnSum e K 0=2 :=
+      congrArg (fun xs : List Nat => xs.getD 0 0) blocked
+    have flat := nongrowing_from_small_source_head
+      (columnSum e K) (columnSum d L) K L 2 5 adE edge e0 d0 (by decide)
+    have width : L=K := by
+      simpa only [nextWidth,flat,if_true] using edge.1
+    exact False.elim
+      (actual_two_fourteen_three_impossible (t-1) K e (by omega) canE blocked)
+  · exact finish 0 (by decide) first
+  · exact finish 1 (by decide) second
+  · exact False.elim
+      (actual_fourteen_twelve_four_thirteen_impossible
+        (t-1) K 0 e wideE (by decide) canE third)
+  · exact False.elim
+      (actual_fourteen_twelve_four_thirteen_impossible
+        (t-1) K 1 e wideE (by decide) canE fourth)
+
+theorem actual_five_eight_seven_growing_history
+    (t L : Nat) (d : Nat → Nat) (fit : 8≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3=[5,8,7]) :
+    FiveEightSevenGrowingHistory t L d := by
+  obtain ⟨e,K,canE,fitE,_boundE,adE,edgeE,_memberE⟩ :=
+    actual_previous_three t L d (Nat.le_trans (by decide : 7≤8) fit) can
+  exact ⟨e,K,supplied_five_eight_seven_growing_source
+    t L K d e fit canE fitE adE edgeE front⟩
+
+end Direct196Nongrowth.COneNineFiveEightSevenGrowing
