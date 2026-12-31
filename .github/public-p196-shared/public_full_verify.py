@@ -20,7 +20,7 @@ import time
 import traceback
 
 PACKAGE=Path(__file__).resolve().parent
-PINS={"public_common.py":{"bytes":19386,"sha256":"bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67","git_blob":"4706b97c3dd3f1820903c7a45e57986ae0b3f7f9"},"public_products.py":{"bytes":12038,"sha256":"72f66fe066768c5a300694263821f013baf1697bb7e3d93d34e50d78dda64e8a","git_blob":"207950cdae8129a5ef8e5e6d2ca7dca24f953a1e"},"public_report.py":{"bytes":6718,"sha256":"5807557e384cf7783830a2be629f6591e0720617cf8b3cc8efb1503060e10a96","git_blob":"45b0a1654722ff8edaa3aa7e568f8402997fceaf"},"public_native_call.py":{"bytes":8752,"sha256":"1f3cf97339a7803332bc9f6edb01841e13ec690e3b52d15aaa888896c8f11579","git_blob":"c76f7d9f8a2179b2f32b7c829447b1892487c65a"},"public_input.json":{"bytes":22243,"sha256":"2bc08ee302fac6af86d03fa9e3990c92f5145d3bd89cfb5eea16af3aef121325","git_blob":"c80de319706a186a8a6a5ad19f9de0521ef9a3bd"},"test_public_full.py":{"bytes":13566,"sha256":"f7a7ce1481a0b0a9c19d99eb936af246696b4d3a0f48fb2ac2e96387c9efc306","git_blob":"fdb5b902e3651a1b1eb87575b1710eebd64424d4"},"public_schedule.py":{"bytes":19988,"sha256":"68935d4317446116e077b6f34363079ed33e60f2ba604eb99c9377249aee48f6","git_blob":"6a19215153583de096230e270489ca82c6d2795b"},"test_public_schedule.py":{"bytes":22879,"sha256":"3156a6d3657011d991d979456248097e9a5fc993d2f99a8fcead8c56056ac394","git_blob":"7cae6f23e4ee8d5513b1a174d9c09a6c24497efd"},"public_shared_delivery.py":{"bytes":3155,"sha256":"35bce0cf8a6f728eb0824b12f2ba84663f12eff63178c86d74c59a092d6957ca","git_blob":"a0b91f6d79659a54f6452b18f8e9b3f528143cd7"}}
+PINS={"public_common.py":{"bytes":19386,"sha256":"bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67","git_blob":"4706b97c3dd3f1820903c7a45e57986ae0b3f7f9"},"public_products.py":{"bytes":12038,"sha256":"72f66fe066768c5a300694263821f013baf1697bb7e3d93d34e50d78dda64e8a","git_blob":"207950cdae8129a5ef8e5e6d2ca7dca24f953a1e"},"public_report.py":{"bytes":6718,"sha256":"5807557e384cf7783830a2be629f6591e0720617cf8b3cc8efb1503060e10a96","git_blob":"45b0a1654722ff8edaa3aa7e568f8402997fceaf"},"public_native_call.py":{"bytes":8752,"sha256":"1f3cf97339a7803332bc9f6edb01841e13ec690e3b52d15aaa888896c8f11579","git_blob":"c76f7d9f8a2179b2f32b7c829447b1892487c65a"},"public_input.json":{"bytes":24735,"sha256":"42b24703ec6a83278a09c82e01f74cba03c9bff72358bfb36c41e7b7b35b3fe6","git_blob":"b470591e443d37b2969d01690086b63ebbd55bc7"},"test_public_full.py":{"bytes":13566,"sha256":"f7a7ce1481a0b0a9c19d99eb936af246696b4d3a0f48fb2ac2e96387c9efc306","git_blob":"fdb5b902e3651a1b1eb87575b1710eebd64424d4"},"public_schedule.py":{"bytes":19988,"sha256":"68935d4317446116e077b6f34363079ed33e60f2ba604eb99c9377249aee48f6","git_blob":"6a19215153583de096230e270489ca82c6d2795b"},"test_public_schedule.py":{"bytes":22879,"sha256":"3156a6d3657011d991d979456248097e9a5fc993d2f99a8fcead8c56056ac394","git_blob":"7cae6f23e4ee8d5513b1a174d9c09a6c24497efd"},"public_shared_delivery.py":{"bytes":3155,"sha256":"35bce0cf8a6f728eb0824b12f2ba84663f12eff63178c86d74c59a092d6957ca","git_blob":"a0b91f6d79659a54f6452b18f8e9b3f528143cd7"}}
 
 def load(name):
     path=PACKAGE/name;raw=path.read_bytes()
@@ -395,8 +395,16 @@ class Runtime:
         self.selection=S.plan(set(self.source["modules_sha256"]),self.source["graph"],self.source["weights"])
         selected=self.config["closed_prefix_schedule"]
         S.same(self.selection["literal_four_plan"],selected["literal_four_plan"],"Exact measured four-way graph and weights")
-        C.need(self.selection["common_modules"]==selected["expected_common_modules"]==6741
-               and self.selection["exclusive_modules"]==selected["expected_exclusive_modules"]==751
+        C.need(selected["graph_binding_complete"] is True
+               and type(selected["expected_common_modules"]) is int
+               and type(selected["expected_exclusive_modules"]) is int,
+               "Complete typed current graph binding")
+        S.same(C.pin(C.encoded(self.selection)),selected["literal_shared_plan"],
+               "Exact whole current measured shared plan")
+        C.need(self.selection["graph_sha256"]==selected["measured_graph_sha256"],
+               "Exact whole current measured import graph")
+        C.need(self.selection["common_modules"]==selected["expected_common_modules"]==6666
+               and self.selection["exclusive_modules"]==selected["expected_exclusive_modules"]==826
                and self.selection["module_count"]==self.config["expected_modules"]==7492
                and selected["common_batches"]==S.COMMON_BATCHES==32
                and selected["total_batches"]==S.BATCHES==36
@@ -547,6 +555,34 @@ class Runtime:
         return {"schema":"p196.public-full.complete-diagnostics.v1","files":result,"file_count":len(result),
                 "total_bytes":total,"native_scope":self.record["status"],"Root_acceptance":None}
 
+    def failure_display(self):
+        """Bounded failure-only display; the original evidence remains authoritative."""
+        if self.record.get("status") != "FAILED_OR_INCOMPLETE":
+            return
+        paths=["driver-error.txt"]
+        phases=self.record.get("phases",[])
+        if phases:
+            receipt=phases[-1].get("receipt","")
+            C.need(isinstance(receipt,str) and re.fullmatch(r"phases/[0-9]{3}-[a-z0-9-]+/receipt\.json",receipt),
+                   "Exact last failure-display phase")
+            paths.extend([receipt,receipt.rsplit("/",1)[0]+"/stdout.log",receipt.rsplit("/",1)[0]+"/stderr.log"])
+        remaining=262144
+        for name in paths:
+            path=self.evidence/name
+            if not path.exists():
+                continue
+            C.need(path.resolve().is_relative_to(self.evidence) and not path.is_symlink(),
+                   "Owned bounded failure-display body")
+            whole=C.file_pin(path,1073741824)
+            with path.open("rb") as stream:
+                value=stream.read(min(65536,remaining))
+            remaining-=len(value)
+            print("PUBLIC_NATIVE_FAILURE_BODY "+json.dumps({"path":name,"whole":whole,
+                  "displayed_bytes":len(value),"complete_display":len(value)==whole["bytes"],
+                  "utf8":value.decode("utf-8","replace"),
+                  "qualification":"Bounded display only; whole original bytes and identities remain in complete diagnostics."},
+                  sort_keys=True),flush=True)
+
     def finish(self,error=None):
         cleanup=C.cleanup_owned()
         self.record["final_cleanup"]=cleanup
@@ -575,6 +611,13 @@ class Runtime:
             self.record["status"]="FAILED_OR_INCOMPLETE"
             self.record["diagnostic_error"]={"type":type(diagnostic_error).__name__,"message":str(diagnostic_error)}
             C.atomic(self.evidence/"execution.json",self.record)
+        if self.record["status"]=="FAILED_OR_INCOMPLETE":
+            try:
+                self.failure_display()
+            except BaseException as display_error:
+                self.record["failure_display_error"]={"type":type(display_error).__name__,"message":str(display_error)[:1024]}
+                C.atomic(self.evidence/"execution.json",self.record)
+                print("PUBLIC_NATIVE_FAILURE_DISPLAY_ERROR "+json.dumps(self.record["failure_display_error"],sort_keys=True),flush=True)
         print("PUBLIC_P196_FULL_RESULT "+json.dumps({"status":self.record["status"],"mode":self.args.mode,
               "partition":self.args.partition,"execution":C.file_pin(self.evidence/"execution.json"),
               "snapshot":self.config["snapshot"],"Root_acceptance":None,"final_repository_acceptance":False},sort_keys=True),flush=True)
