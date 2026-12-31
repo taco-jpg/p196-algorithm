@@ -1,0 +1,9 @@
+# Exact four remaining b0 source families — Lean 4.19 verified
+
+Within the complete original SevenStepFrame specialized p=a=b=0, the only remaining (z,r,c) alternatives are(0,0,1),(0,1,0),(1,0,0),(1,0,1). Therefore its SAME actual e7 source has one of the exact four column-sum prefixes[12,7,4,11],[12,7,4,4],[12,7,6,5],[12,7,6,14]. The complete original frame 和 PZeroActualSource are both retained in the conclusion. No occurrence or exclusion of those four survivors is asserted.
+
+This composes the verified a0 fourth classifier, actual127413 exclusion 和 full original ZRone exclusion. Both new complete public contracts/48 explicit callers passed source compilation, exact audit 和 explicit new-module kernel replay, only propext/Classical.choice/Quot.sound. Source4076/4557f3408b8c4fd30ddea34f7bff8441e9d6c2e8; audit1847/1250594fb99d83e54b0c1c65ba3af008749549e1; object540656/a08532233a426044b95e7df0c768297b57eb3638.
+
+The first source attempt destructured the source hypothesis before reusing it; the final repair retains sourceKeep, leaving both contracts unchanged. The second invocation stopped after imports because this Lean4.19 distribution rejects the documented -M option as unknown max_memory. The runner now uses an explicit6GiB OS address-space limit, one Lean thread, 和 declaration profiling. Third invocation passed all stages; failures are preserved separately. No dependency was recompiled/replayed.
+
+Other observed barrier: M193's original B1 source24da compilation received SIGKILL(-9) after188.298s, recorded maxRSS8092196KiB, no log; audit/checker were not run. The exact failed receipt is preserved and its author is repairing proof elaboration. This is not acceptance or a mathematical exclusion. P196 remains open; the four surviving b0 families, a1 branch 和 the complementary b1 work continue.

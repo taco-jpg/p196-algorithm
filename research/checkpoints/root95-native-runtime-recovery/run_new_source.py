@@ -3,6 +3,9 @@ ROOT=pathlib.Path(__file__).resolve().parent
 BASE=pathlib.Path('/workspace/scratch/5c8c105226cc/fresh_restore')
 LEAN=BASE/'runtime/lean-4.19.0-linux/bin/lean'
 CHECKER=BASE/'runtime/checker_git/.lake/build/bin/lean4checker'
+CHILD_ADDRESS_SPACE_LIMIT=6*1024*1024*1024
+def limit_child_address_space():
+ resource.setrlimit(resource.RLIMIT_AS,(CHILD_ADDRESS_SPACE_LIMIT,CHILD_ADDRESS_SPACE_LIMIT))
 def pin(data):
  return {'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'git_blob':hashlib.sha1(('blob '+str(len(data))+'\0').encode()+data).hexdigest()}
 def save(path,obj):
@@ -58,15 +61,15 @@ env['PATH']=str(LEAN.parent)+os.pathsep+env.get('PATH','')
 env['LEAN_PATH']=os.pathsep.join([str(ROOT/'lib'),str(ROOT/'accepted/lib'),str(BASE/'providers124/lib')])
 version=subprocess.run([str(LEAN),'--version'],cwd=ROOT,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=True).stdout
 assert 'version 4.19.0' in version,version
-start={'status':'RUNNING','pid':os.getpid(),'module':module,'key':key,'source':pin(source.read_bytes()),'audit':pin(audit.read_bytes()),'lean_version':version.strip(),'lean_binary':pin(LEAN.read_bytes()),'checker_binary':pin(CHECKER.read_bytes()),'accepted_provider_count':len(providers),'start_epoch':time.time(),'provider_compilations':0,'provider_replays':0,'external_native_entries_changed':False}
+start={'status':'RUNNING','pid':os.getpid(),'module':module,'key':key,'source':pin(source.read_bytes()),'audit':pin(audit.read_bytes()),'lean_version':version.strip(),'lean_binary':pin(LEAN.read_bytes()),'checker_binary':pin(CHECKER.read_bytes()),'accepted_provider_count':len(providers),'start_epoch':time.time(),'child_address_space_limit_bytes':CHILD_ADDRESS_SPACE_LIMIT,'provider_compilations':0,'provider_replays':0,'external_native_entries_changed':False}
 save(out/'START.json',start)
 obj=ROOT/'lib'/pathlib.Path(*module.split('.')).with_suffix('.olean')
 obj.parent.mkdir(parents=True,exist_ok=True)
 aobj=ROOT/'lib'/pathlib.Path(auditrel).with_suffix('.olean')
 aobj.parent.mkdir(parents=True,exist_ok=True)
 stages=[
- ('compile',[str(LEAN),'-o',str(obj),str(source.relative_to(ROOT))]),
- ('audit',[str(LEAN),'-o',str(aobj),str(audit.relative_to(ROOT))]),
+ ('compile',[str(LEAN),'-j','1','--profile','-o',str(obj),str(source.relative_to(ROOT))]),
+ ('audit',[str(LEAN),'-j','1','-o',str(aobj),str(audit.relative_to(ROOT))]),
  ('kernel_replay',[str(CHECKER),'-v',module])]
 receipt=dict(start);receipt['stages']=[]
 for name,cmd in stages:
@@ -75,7 +78,7 @@ for name,cmd in stages:
  log=out/(name+'.log')
  with open(log,'wb') as f:
   try:
-   r=subprocess.run(cmd,cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=900)
+   r=subprocess.run(cmd,cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=900,preexec_fn=limit_child_address_space)
    code=r.returncode
   except subprocess.TimeoutExpired: code=124
  record={'stage':name,'command':cmd,'returncode':code,'elapsed_seconds':time.monotonic()-t,'log':pin(log.read_bytes())}
