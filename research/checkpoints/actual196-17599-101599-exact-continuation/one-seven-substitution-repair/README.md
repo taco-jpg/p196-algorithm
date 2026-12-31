@@ -1,0 +1,5 @@
+# Measured OneSeven proof repair — pending native verification
+
+Original source0bea entered Lean once in run52905493753, job163790175046, and failed after1.722218622 seconds with exit1. No object was created; audit and replay were not invoked. All112 accepted provider pairs restored successfully and remained unchanged. The exact27 original files and original job log are preserved in the adjacent host-recovery checkpoint.
+
+The failure was caused by `subst` choosing existing carry equalities instead of the intended scalar constants, then removing dependent hypotheses. The repair retains the same witnessed p=1,q=0,B=9 equalities, explicitly derives A=15 and r=0, and rewrites only those equalities into the original terminal equation. Both public theorem types, all10 caller arguments, the complete GrowingHistory predicate, imports, options, full audit, and the entire actual-predecessor theorem body are unchanged. No mathematical premise or conclusion is changed. New source57c9332c is uninvoked until its fresh exact stage runs.
