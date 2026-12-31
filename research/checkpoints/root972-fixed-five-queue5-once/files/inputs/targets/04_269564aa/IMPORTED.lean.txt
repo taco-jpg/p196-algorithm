@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneG42ThreeGrandparents
+#check Direct196Overflow.COneAOneG42ThreeGrandparents.ThreeJHeads
+#print axioms Direct196Overflow.COneAOneG42ThreeGrandparents.ThreeJHeads
+#check Direct196Overflow.COneAOneG42ThreeGrandparents.actual_g42_three_grandparents
+#print axioms Direct196Overflow.COneAOneG42ThreeGrandparents.actual_g42_three_grandparents

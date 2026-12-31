@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneG42KStepHistory
+#check Direct196Overflow.COneAOneG42KStepHistory.KStepState
+#print axioms Direct196Overflow.COneAOneG42KStepHistory.KStepState
+#check Direct196Overflow.COneAOneG42KStepHistory.actual_g42_k_step
+#print axioms Direct196Overflow.COneAOneG42KStepHistory.actual_g42_k_step

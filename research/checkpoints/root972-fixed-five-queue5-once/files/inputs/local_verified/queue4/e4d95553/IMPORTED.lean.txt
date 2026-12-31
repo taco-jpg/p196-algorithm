@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneG42LowKBound
+#check Direct196Overflow.COneAOneG42LowKBound.LowKHead
+#print axioms Direct196Overflow.COneAOneG42LowKBound.LowKHead
+#check Direct196Overflow.COneAOneG42LowKBound.actual_low_k_eighth_bound
+#print axioms Direct196Overflow.COneAOneG42LowKBound.actual_low_k_eighth_bound

@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.COneAOneG47FirstLiveEighth
+#check Direct196Overflow.COneAOneG47FirstLiveEighth.actual_first_live_eighth_ne_one
+#print axioms Direct196Overflow.COneAOneG47FirstLiveEighth.actual_first_live_eighth_ne_one

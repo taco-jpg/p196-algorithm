@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.BHighCarryShortBlock
+#check Direct196Overflow.BHighCarryShortBlock.high_carry_three_edges_impossible
+#print axioms Direct196Overflow.BHighCarryShortBlock.high_carry_three_edges_impossible
