@@ -9,6 +9,8 @@ open CarryHistory SevenColumnProjection Direct196Overflow
 open OverflowCarryNormalization SevenColumn
 open Actual196FourteenSourceEighteenZeroReturn
 open Actual196TwoFourteenPZeroAOne
+open Actual196BSecondNongrowingRootOneGrowingRestriction
+open Actual196BSecondNongrowingRootOneNongrowingUniqueness
 set_option autoImplicit false
 set_option Elab.async false
 set_option maxRecDepth 20000
