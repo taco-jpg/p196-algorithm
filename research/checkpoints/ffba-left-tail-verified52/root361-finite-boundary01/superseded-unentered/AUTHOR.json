@@ -1,0 +1,78 @@
+{
+  "schema": "FFBA_ROOT_FINITE_BOUNDARY_AUTHOR_V1",
+  "status": "SOURCE_ONLY_NOT_COMPILED",
+  "owner": "/root",
+  "subject": {
+    "module": "P196.CarrySwitchFiniteBoundary",
+    "identity": {
+      "git_blob": "44f4bfe5e8993e265f81afdd7c0615d4c8199a72",
+      "bytes": 6797,
+      "sha256": "f53e12a2d8e8c6d023c198869bfdf04f7e19088e1cb3724a7eb01a9137097e4e"
+    },
+    "full_text": "import P196.CarrySwitchDifferencePropagation\nimport P196.CarrySwitchSeedBound\nimport P196.CarrySwitchForwardCones\n\n/-! Exact conditional finite-boundary composition. Original row equations,\ncarry tracks, final bounds, and modulus saturation remain explicit hypotheses.\nThe existing maximal-run definition is not copied or replaced. -/\nnamespace N152CarrySeparation.CarrySwitchFiniteBoundary\nopen N152CarrySeparation.CarrySwitchDifferencePropagation\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchForwardCones\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef concreteSeeds (low high : Nat → Nat → Nat)\n    (width : Nat → Nat) (isF : Nat → Bool) (t : Nat) : List Nat :=\n  differenceSeeds (transitionSupport (width t) (low t))\n    (transitionSupport (width t) (high t)) (width t) (!(isF t))\n\nprivate theorem nodup_length_le_cover (xs ys : List Nat)\n    (hNodup : xs.Nodup) (hCover : ∀ x, x ∈ xs → x ∈ ys) :\n    xs.length ≤ ys.length := by\n  induction xs generalizing ys with\n  | nil => simp\n  | cons a xs ih =>\n      obtain ⟨hNot,hTail⟩ := List.nodup_cons.mp hNodup\n      have ha : a ∈ ys := hCover a List.mem_cons_self\n      have hRest : ∀ b, b ∈ xs → b ∈ ys.erase a := by\n        intro b hb\n        have hba : b ≠ a := by\n          intro he\n          subst b\n          exact hNot hb\n        exact (List.mem_erase_of_ne hba).mpr\n          (hCover b (List.mem_cons_of_mem a hb))\n      have hLength := ih (ys.erase a) hTail hRest\n      have hErase := List.length_erase_of_mem ha\n      have hPositive : 0 < ys.length := by\n        cases ys with\n        | nil => cases ha\n        | cons b ys => simp\n      simp only [List.length_cons]\n      omega\n\n/-- The filtered range counts each nonconstant internal boundary once.\nThe covering list may contain repeated or out-of-range entries. -/\ntheorem boundary_count_le_cover (q : Nat → Nat) (m : Nat) (cover : List Nat)\n    (hCover : ∀ i, 1 ≤ i → i < m → q i ≠ q (i-1) → i ∈ cover) :\n    (transitionSupport (m-1) q).length ≤ cover.length := by\n  have hNodup : (transitionSupport (m-1) q).Nodup := by\n    exact List.Pairwise.filter\n      (fun j => decide (q j ≠ q (j+1)))\n      (List.nodup_range (n := m-1))\n  have hSubset : ∀ j, j ∈ transitionSupport (m-1) q →\n      j ∈ cover.map (fun i => i-1) := by\n    intro j hj\n    obtain ⟨hjRange,hChange⟩ :=\n      (transitionSupport_mem_iff (m-1) q j).mp hj\n    have hNext : j+1 < m := by omega\n    have hDifferent : q (j+1) ≠ q ((j+1)-1) := by\n      simpa only [Nat.add_sub_cancel] using Ne.symm hChange\n    have hCut := hCover (j+1) (by omega) hNext hDifferent\n    exact List.mem_map.mpr ⟨j+1,hCut,by omega⟩\n  have hLength := nodup_length_le_cover\n    (transitionSupport (m-1) q) (cover.map (fun i => i-1)) hNodup hSubset\n  simpa only [List.length_map] using hLength\n\n/-- All seed obligations are supplied by the proved switch translations\nand the two G-only birth indices. -/\ntheorem concrete_evolution (rows low high : Nat → Nat → Nat)\n    (width : Nat → Nat) (isF : Nat → Bool) (modulus : Nat → Int) (K : Nat)\n    (hRow : ∀ t, t < K →\n      RowStep (rows t) (rows (t+1)) (low t) (high t)\n        (width t) (width (t+1)) (isF t))\n    (hZero : modulus 0 = 1)\n    (hF : ∀ t, t < K → isF t = true → modulus (t+1) = 2*modulus t)\n    (hG : ∀ t, t < K → isF t = false → modulus (t+1) = modulus t) :\n    Evolution rows low high width isF modulus\n      (concreteSeeds low high width isF) K := by\n  refine ⟨hRow,hZero,hF,hG,?_,?_⟩\n  · intro t ht j hj hSwitch\n    exact (differenceSeeds_cover (width t) (low t) (high t) (!(isF t))).1\n      j hj hSwitch\n  · intro t ht hg\n    have hGrowth : (!(isF t)) = true := by rw [hg]; rfl\n    exact (differenceSeeds_cover (width t) (low t) (high t) (!(isF t))).2 hGrowth\n\n/-- Conditional twelve-step boundary bound. No actual-orbit switch budget\nor physical realization is asserted by this statement. -/\ntheorem twelve_step_boundary_count (rows low high : Nat → Nat → Nat)\n    (width : Nat → Nat) (isF : Nat → Bool) (modulus : Nat → Int) (B : Nat)\n    (hRow : ∀ t, t < 12 →\n      RowStep (rows t) (rows (t+1)) (low t) (high t)\n        (width t) (width (t+1)) (isF t))\n    (hZero : modulus 0 = 1)\n    (hF : ∀ t, t < 12 → isF t = true → modulus (t+1) = 2*modulus t)\n    (hG : ∀ t, t < 12 → isF t = false → modulus (t+1) = modulus t)\n    (hLow : ∀ t, t < 12 → (transitionSupport (width t) (low t)).length ≤ B)\n    (hHigh : ∀ t, t < 12 → (transitionSupport (width t) (high t)).length ≤ B+1)\n    (hBound : ∀ j, j < width 12 → rows 12 j ≤ 18)\n    (h32 : (32 : Int) ∣ modulus 12) :\n    (transitionSupport (width 12-1) (rows 12)).length ≤ 78*(6*B+5) ∧\n    (∀ i, 1 ≤ i → i < width 12 →\n      i ∉ cone (concreteSeeds low high width isF) 12 →\n      rows 12 i = rows 12 (i-1)) := by\n  classical\n  have hData := concrete_evolution rows low high width isF modulus 12\n    hRow hZero hF hG\n  have hPropagation := bad_divisibility_support rows low high width isF\n    modulus (concreteSeeds low high width isF) 12 hData\n  have hSize : ∀ t, t < 12 →\n      (concreteSeeds low high width isF t).length ≤ 6*B+5 := by\n    intro t ht\n    exact differenceSeeds_length_le\n      (transitionSupport (width t) (low t))\n      (transitionSupport (width t) (high t))\n      (width t) B (!(isF t)) (hLow t ht) (hHigh t ht)\n  obtain ⟨hCover,hLength⟩ := propagation_cover_twelve\n    (concreteSeeds low high width isF)\n    (badDivisibility rows width modulus) (6*B+5)\n    hPropagation.1 hPropagation.2 hSize\n  have hGood : ∀ i, 1 ≤ i → i < width 12 →\n      i ∉ cone (concreteSeeds low high width isF) 12 →\n      rows 12 i = rows 12 (i-1) := by\n    intro i hi hiWidth hiOutside\n    apply adjacent_equal_of_not_bad rows width modulus 12 i hi hiWidth hBound h32\n    intro hBad\n    exact hiOutside (hCover i hBad)\n  have hNonconstant : ∀ i, 1 ≤ i → i < width 12 →\n      rows 12 i ≠ rows 12 (i-1) →\n      i ∈ cone (concreteSeeds low high width isF) 12 := by\n    intro i hi hiWidth hDifferent\n    by_cases hMem : i ∈ cone (concreteSeeds low high width isF) 12\n    · exact hMem\n    · exact False.elim (hDifferent (hGood i hi hiWidth hMem))\n  have hCount := boundary_count_le_cover (rows 12) (width 12)\n    (cone (concreteSeeds low high width isF) 12) hNonconstant\n  exact ⟨Nat.le_trans hCount hLength,hGood⟩\n\nend N152CarrySeparation.CarrySwitchFiniteBoundary\n\n#print axioms N152CarrySeparation.CarrySwitchFiniteBoundary.boundary_count_le_cover\n#print axioms N152CarrySeparation.CarrySwitchFiniteBoundary.concrete_evolution\n#print axioms N152CarrySeparation.CarrySwitchFiniteBoundary.twelve_step_boundary_count\n"
+  },
+  "full_API": {
+    "git_blob": "5a8669111534546ef7f60769e79fb969a3fd3ef6",
+    "bytes": 1045521,
+    "sha256": "88ce5f3694cd6c5b41171c64e045f4b07d4d7dcf7f6e71201bd4414efb8bc291"
+  },
+  "public_endpoints": [
+    "N152CarrySeparation.CarrySwitchFiniteBoundary.boundary_count_le_cover",
+    "N152CarrySeparation.CarrySwitchFiniteBoundary.concrete_evolution",
+    "N152CarrySeparation.CarrySwitchFiniteBoundary.twelve_step_boundary_count"
+  ],
+  "body_counts": {
+    "private": 1,
+    "public": 3,
+    "total": 4,
+    "definitions": 1,
+    "audits": 3
+  },
+  "dependencies": [
+    {
+      "module": "P196.CarrySwitchDifferencePropagation",
+      "source": "30fef4ed6d472f73dbb85e7fb56fc90091ae4095",
+      "status": "SOURCE_ONLY_NOT_COMPILED"
+    },
+    {
+      "module": "P196.CarrySwitchSeedBound",
+      "source": "850fb3c59fe4eb4c4e4541ef19fbfafeace25d6b",
+      "status": "SOURCE_ONLY_NOT_COMPILED_INDEPENDENT_PEER_CLOSED"
+    },
+    {
+      "module": "P196.CarrySwitchForwardCones",
+      "source": "cc0f170950e7ade70ebe64c1d1570c5697d83b7b",
+      "status": "ORIGINAL_ENTERED_RECEIPT_RECOVERY_PENDING"
+    }
+  ],
+  "mathematical_statement": "For twelve RowStep transitions, exact modulus recurrence starting at1, low/high outward switch support lengths at mostB/B+1, final coefficients at most18, and32 dividing final modulus, the exact internal-boundary support has length at most78*(6*B+5). Every valid cut outside the explicit seed cone has equal adjacent coefficients.",
+  "proof_components": [
+    "A nodup filtered range counts each changing boundary exactly once; its shifted members lie in the arbitrary covering list. Erasing one covering occurrence proves the length bound even when the cover has duplicates.",
+    "concrete_evolution fills all seed translation and G-only birth fields using the existing seed theorem, leaving no unproved seed-cover assumption.",
+    "The original conditional difference source yields exact seed/stay/right propagation; the cone theorem bounds cover length; saturation forces equality outside the cover."
+  ],
+  "scope_boundaries": [
+    "All RowStep equations and both width cases are explicit caller hypotheses.",
+    "Both carry support bounds remain explicit; the true-center word-count lemma is available separately but is not silently assumed here.",
+    "Final32-divisibility is explicit; the reused original twelve-step clock bound still needs an original physical attachment.",
+    "No actual uniform switch budget, runCount import/definition, whole-D result, original DFA obstruction, or P196 resolution."
+  ],
+  "pinned_Std_review": {
+    "version": "v4.19.0",
+    "modern_unavailable_lemma": "Nodup.length_le_of_subset exists in current Lean search but not in the exact pinned Perm body; it is not called.",
+    "private_utility": "The finite-list counting induction uses pinned nodup_cons, mem_erase_of_ne and length_erase_of_mem."
+  },
+  "source_readback_exact": true,
+  "independent_peer": "PENDING_B537",
+  "execution": {
+    "compiler_entries": 0,
+    "provider_replays": 0
+  },
+  "existing_research_used": [
+    "bb902 and4729 original seven audited endpoints",
+    "cc0f cone support interface",
+    "30fef exact adjacent-difference support and collapse32 reuse",
+    "850fb switch support translations and6B+5 length"
+  ],
+  "runCount_custody_report": "a22a4d510c2a13544021d19ed273dc1126bdd0a6"
+}
