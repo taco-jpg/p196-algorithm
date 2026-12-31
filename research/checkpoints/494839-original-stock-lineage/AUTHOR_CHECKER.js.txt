@@ -1,0 +1,59 @@
+function checkStockLineage(I,H){
+ const checks=[],eq=(name,a,b)=>checks.push({name,ok:H.equal(a,b)});
+ eq("source_identity",H.textPin(I.source),I.source_pin);
+ eq("driver_identity",H.textPin(I.driver),I.driver_pin);
+ eq("own_count",I.declarations.length,25);
+ eq("public_count",I.public_types.length,15);
+ eq("source_audits",Array.from(I.source.matchAll(/^#print axioms (.+)$/gm),m=>I.namespace+"."+m[1]),I.audits);
+ eq("driver_audits",Array.from(I.driver.matchAll(/^#print axioms (.+)$/gm),m=>m[1]),I.audits);
+ eq("audit_count",I.audits.length,11);
+ eq("forbidden_source_tokens",/\b(?:sorry|axiom|native_decide|admit)\b/.test(I.source),false);
+ eq("source_import",I.source.split("\n")[0],"import P196.CarrySwitchOriginalPhysicalPeriodicity");
+ eq("driver_import",I.driver.split("\n")[0],"import P196.CarrySwitchStockLineage");
+ eq("driver_noncomputable",I.driver.includes("\nnoncomputable section\n"),true);
+ for(const d of I.declarations){
+  const tag="own:"+d.name;
+  eq(tag+":source",d.source,I.source_pin);
+  eq(tag+":slice",I.source.slice(d.source_start_utf16,d.source_end_utf16),d.full_declaration);
+  eq(tag+":header_identity",H.textPin(d.full_header),d.header_identity);
+  eq(tag+":declaration_identity",H.textPin(d.full_declaration),d.declaration_identity);
+ }
+ for(const t of I.public_types){
+  const d=I.declarations[t.source_declaration_index],tag="type:"+t.name;
+  eq(tag+":source_header",t.full_header,d.full_header);
+  eq(tag+":full_type",t.full_type,d.full_type);
+  eq(tag+":visibility",d.visibility,"public");
+  eq(tag+":unique_example",I.driver.split(t.full_example).length-1,1);
+  eq(tag+":example_identity",H.textPin(t.full_example),t.example_identity);
+ }
+ for(const c of I.contracts){
+  const owner=I.owners[c.module],tag="contract:"+c.qualified_name;
+  eq(tag+":owner_identity",H.textPin(owner.text),c.source);
+  eq(tag+":literal_slice",owner.text.slice(c.source_start_utf16,c.source_end_utf16),c.full_declaration);
+  eq(tag+":header_identity",H.textPin(c.full_header),c.header_identity);
+  eq(tag+":whole_identity",H.textPin(c.full_declaration),c.declaration_identity);
+ }
+ const seen=new Set();
+ for(const m of I.closure.modules){
+  eq("closure_unique:"+m.module,seen.has(m.module),false);
+  for(const imp of m.imports){if(imp==="Std")eq("standard_import:"+m.module,imp,"Std");else eq("topology:"+m.module+"<-"+imp,seen.has(imp),true);}
+  seen.add(m.module);
+ }
+ eq("closure_count",I.closure.modules.length,45);
+ eq("object_count",I.closure.modules.filter(m=>m.object).length,37);
+ for(const a of I.adoption.accepted){
+  const m=I.closure.modules.find(m=>m.module===a.module);if(!m)continue;
+  eq("adopted_source:"+m.module,m.source,a.source);
+  eq("adopted_object:"+m.module,m.object,a.object);
+  eq("adopted_status:"+m.module,m.status,a.status);
+ }
+ for(const f of I.inverse.files){
+  eq("inverse_empty:"+f.path,[f.before_exists,f.before_utf8],[false,""]);
+  eq("inverse_after:"+f.path,H.textPin(f.after_utf8),f.after_identity);
+ }
+ eq("inverse_source",I.inverse.files[0].after_utf8,I.source);
+ eq("inverse_driver",I.inverse.files[1].after_utf8,I.driver);
+ eq("raw_not_native",I.execution,{source:false,compiler:false,provider:false,native:false,original_endpoints:false,archive:false,ref:false});
+ return {schema:"P196_STOCK_LINEAGE_AUTHOR_STATIC_CHECKS_V1",comparison_count:checks.length,findings:checks.filter(c=>!c.ok),checks,
+ mathematical_scope:"Static identity/type/contract joins only. Lean source and imported types are uncompiled."};
+}
