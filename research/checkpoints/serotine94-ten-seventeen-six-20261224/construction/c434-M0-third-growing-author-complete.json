@@ -1,0 +1,626 @@
+{
+  "schema": "P196_C434_M0_THIRD_GROWING_AUTHOR_V1",
+  "api": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c434-M0-third-growing-complete-source-api.json",
+    "blob": "375b3bcac14b2769657bca3df72fc82fcebbd41a",
+    "bytes": 423159,
+    "sha256": "ac17002342c9ded05b52534a09bf4d78fb18900563bc96cc71e8c317f65fa807"
+  },
+  "checker": "function(input,U,extract){\n  const records=[];const check=(name,ok,details)=>records.push({name,pass:!!ok,...(details===undefined?{}:{details})});\n  const norm=s=>s.replace(/\\s+/g,\" \").trim();\n  const safe=raw=>!/\\b(?:sorry|admit|native_decide|unsafe|axiom)\\b/.test(raw.replace(/\\/-[\\s\\S]*?-\\//g,\"\").replace(/--[^\\n]*/g,\"\"));\n  function pin(label,p,raw){check(label+\" whole Git/bytes/SHA\",p.blob===U.git(raw)&&p.bytes===U.bytes(raw)&&p.sha256===U.sha256(raw));}\n  function binders(header){\n    const body=header.replace(/^(?:private\\s+)?(?:theorem|def)\\s+\\S+/,\"\"), names=[];\n    for(let i=0;i<body.length;i++){if(body[i]!== \"(\"&&body[i]!==\"{\"&&body[i]!==\"[\")continue;const left=body[i],right=left===\"(\"?\")\":left===\"{\"?\"}\":\"]\";let depth=1,j=i+1;for(;j<body.length&&depth;j++){if(body[j]===left)depth++;if(body[j]===right)depth--;}const g=body.slice(i+1,j-1);let level=0,col=-1;for(let k=0;k<g.length;k++){if(\"({[\".includes(g[k]))level++;if(\")}]\".includes(g[k]))level--;if(g[k]===\":\"&&level===0){col=k;break;}}if(col>=0)names.push(...g.slice(0,col).trim().split(/\\s+/));i=j-1;if(body.slice(i+1).trimStart().startsWith(\":\"))break;}\n    return names;\n  }\n  const summary={};\n  for(const [label,a]of Object.entries(input.apis)){\n    const raw=a.inputs.selected.raw,audit=a.inputs.audit.raw;summary[label]={module:a.module,source:a.inputs.selected.pin,audit:a.inputs.audit.pin,inputs:Object.keys(a.inputs).length,owners:a.owners.length,endpoints:a.endpoints.length,full_inputs:a.endpoints.reduce((n,e)=>n+e.full_inputs,0)};\n    for(const[k,v]of Object.entries(a.inputs))pin(label+\"/\"+k,v.pin,v.raw);\n    check(label+\" source forbidden declarations absent\",safe(raw));check(label+\" audit forbidden declarations absent\",safe(audit));\n    check(label+\" explicit input and synchronous elaboration\",raw.includes(\"set_option autoImplicit false\")&&raw.includes(\"set_option Elab.async false\"));\n    check(label+\" namespace exact\",raw.includes(\"namespace \"+a.namespace+\"\\n\")&&raw.trimEnd().endsWith(\"end \"+a.namespace));\n    for(const o of a.owners){const x=a.inputs[o.input],s=o.span;check(label+\"/owner \"+o.input+\"/\"+o.declaration+\" whole binding\",!!x&&U.eq(o.source,x.pin));check(label+\"/owner \"+o.input+\"/\"+o.declaration+\" complete span\",!!x&&x.raw.slice(s.offset,s.offset+s.length)===o.complete_declaration&&U.bytes(o.complete_declaration)===s.bytes&&U.sha256(o.complete_declaration)===s.sha256);check(label+\"/owner \"+o.input+\"/\"+o.declaration+\" declaration present\",new RegExp(\"^(?:private\\\\s+)?(?:protected\\\\s+)?(?:noncomputable\\\\s+)?(?:theorem|def|abbrev|structure|inductive)\\\\s+\"+o.declaration.replace(/[.*+?^${}()|[\\]\\\\]/g,\"\\\\$&\")+\"\\\\b\",\"m\").test(o.complete_declaration));}\n    for(const e of a.endpoints){const d=extract(raw,e.name).raw;check(label+\"/endpoint \"+e.name+\" whole declaration\",raw.slice(extract(raw,e.name).start,extract(raw,e.name).start+e.complete_declaration.length)===e.complete_declaration);const header=d.slice(0,d.indexOf(\":=\")).trim();check(label+\"/endpoint \"+e.name+\" full typed header\",norm(header)===norm(e.header));check(label+\"/endpoint \"+e.name+\" explicit arguments\",U.eq(binders(header),e.ordered_arguments)&&e.ordered_arguments.length===e.full_inputs);const example=header.replace(/^theorem\\s+\\S+/,\"example\")+\" :=\\n  \"+e.name+\" \"+e.ordered_arguments.join(\" \");check(label+\"/endpoint \"+e.name+\" fully applied audit\",norm(audit).includes(norm(example)));check(label+\"/endpoint \"+e.name+\" exact axiom request\",audit.includes(\"#print axioms \"+e.lean_name+\"\\n\"));}\n    for(const p of a.predicates){check(label+\"/predicate \"+p.name+\" whole declaration\",raw.slice(extract(raw,p.name).start,extract(raw,p.name).start+p.complete_declaration.length)===p.complete_declaration);check(label+\"/predicate \"+p.name+\" explicit audit\",norm(audit).includes(norm(\"#check (\"+p.name+\" : \"+p.explicit_type+\")\")));}\n    for(const p of a.new_private)check(label+\"/private \"+p.name+\" whole declaration\",raw.slice(extract(raw,p.name).start,extract(raw,p.name).start+p.complete_declaration.length)===p.complete_declaration);\n    for(const m of a.macro_ownership){check(label+\"/macro \"+m.macro+\" exact ownership\",raw.includes('macro \"'+m.macro+'[\"')&&raw.includes(\"let owner := `\"+m.module+\"\\n\")&&raw.includes(\"let scope := `\"+m.namespace+\"\\n\"));for(const n of m.calls)check(label+\"/macro \"+m.macro+\" owner \"+n,a.owners.some(o=>o.module===m.module&&o.namespace===m.namespace&&o.declaration===n)&&raw.includes(m.macro+\"[\"+n+\"]\"));}\n    const iv=a.reuse_inverse||a.scoped_source_inverse;\n    if(iv){let s=iv.old_source.raw;pin(label+\"/inverse original\",iv.old_source.pin,s);for(const [i,e]of iv.sequential_spans.entries()){check(label+\"/inverse forward span\"+i,s.slice(e.offset,e.offset+e.before.length)===e.before);s=s.slice(0,e.offset)+e.after+s.slice(e.offset+e.before.length);}check(label+\"/inverse whole forward\",s===raw);for(const[i,e]of [...iv.sequential_spans].reverse().entries()){check(label+\"/inverse backward span\"+i,s.slice(e.offset,e.offset+e.after.length)===e.after);s=s.slice(0,e.offset)+e.before+s.slice(e.offset+e.after.length);}check(label+\"/inverse whole backward\",s===iv.old_source.raw);check(label+\"/inverse audit literal\",U.eq(iv.unchanged_audit,a.inputs.audit.pin));}\n  }\n  return {status:records.every(x=>x.pass)?\"SOURCE_API_AUTHOR_PASS_NATIVE_NOT_RUN\":\"SOURCE_API_FINDINGS\",checks:records.length,passed:records.filter(x=>x.pass).length,failed:records.filter(x=>!x.pass),summary,records};\n}",
+  "integrity_container": {
+    "blob": "f99953d0fbf9776cc65dfabfa06ff7f5f7d6281b",
+    "field": "integrityCode"
+  },
+  "extractor": "function(raw,name){const escaped=name.replace(/[.*+?^\\u0024{}()|[\\]\\\\]/g,\"\\\\$&\");const pattern=new RegExp(\"^(?:(?:private|protected|noncomputable|unsafe) +)*(?:theorem|lemma|def|abbrev|structure|inductive) +\"+escaped+\"(?=\\\\s|\\\\(|\\\\{|:)\",\"gm\");const matches=[...raw.matchAll(pattern)];if(matches.length!==1)throw Error(\"unique declaration \"+name+\" \"+matches.length);const start=matches[0].index,rest=raw.slice(start+matches[0][0].length),next=/^(?:(?:private|protected|noncomputable|unsafe) +)*(?:theorem|lemma|def|abbrev|structure|inductive|macro|namespace|end|section|variable|open|set_option)\\b/m.exec(rest);const end=next?start+matches[0][0].length+next.index:raw.length;return{start,end,raw:raw.slice(start,end).trimEnd()};}",
+  "result": {
+    "status": "SOURCE_API_AUTHOR_PASS_NATIVE_NOT_RUN",
+    "checks": 145,
+    "passed": 145,
+    "failed": [],
+    "summary": {
+      "third_growing": {
+        "module": "P196.Direct196Nongrowth.COneNineMZeroThirdGrowingIncoming",
+        "source": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c434-COneNineMZeroThirdGrowingIncoming.lean.txt",
+          "blob": "d27576343b27c18d68c765fc8aa2a9e8e2d24882",
+          "bytes": 6728,
+          "sha256": "37359ee6e00b8b64d0862f59fe51d573c59d95c5b7c5dfe0f873638ae1040801"
+        },
+        "audit": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c434-COneNineMZeroThirdGrowingIncoming-full10-4-6-10.lean.txt",
+          "blob": "b7d69806f6679596a54252789d095105310743eb",
+          "bytes": 2438,
+          "sha256": "2ddd8ecd07ad1231cf8bf44550eb33083cf058a083984c9f8582a6bcc1e0bf1f"
+        },
+        "inputs": 13,
+        "owners": 33,
+        "endpoints": 4,
+        "full_inputs": 30
+      }
+    },
+    "records": [
+      {
+        "name": "third_growing/selected whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/audit whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/upper whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/common whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/cells whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/foundation whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/physical whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/actual_prefix whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/prefix_inverse whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/flat whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/five_one whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/flat_sixth whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing/ten_three whole Git/bytes/SHA",
+        "pass": true
+      },
+      {
+        "name": "third_growing source forbidden declarations absent",
+        "pass": true
+      },
+      {
+        "name": "third_growing audit forbidden declarations absent",
+        "pass": true
+      },
+      {
+        "name": "third_growing explicit input and synchronous elaboration",
+        "pass": true
+      },
+      {
+        "name": "third_growing namespace exact",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner common/actual_previous_wide whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner common/actual_previous_wide complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner common/actual_previous_wide declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner common/ng_at whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner common/ng_at complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner common/ng_at declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner cells/reflected_cell whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner cells/reflected_cell complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner cells/reflected_cell declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/Admissible whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/Admissible complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/Admissible declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/carry_bounded whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/carry_bounded complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/carry_bounded declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner physical/PhysicalStep whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner physical/PhysicalStep complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner physical/PhysicalStep declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner actual_prefix/wordPrefix whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner actual_prefix/wordPrefix complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner actual_prefix/wordPrefix declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/Canonical whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/Canonical complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/Canonical declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/orbit whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/orbit complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/orbit declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/columnSum whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/columnSum complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/columnSum declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/nextWidth whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/nextWidth complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/nextWidth declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/nextColumns whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/nextColumns complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/nextColumns declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/carry whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/carry complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/carry declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/extended whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/extended complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/extended declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner prefix_inverse/carry whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner prefix_inverse/carry complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner prefix_inverse/carry declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner prefix_inverse/lowDigit whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner prefix_inverse/lowDigit complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner prefix_inverse/lowDigit declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner actual_prefix/segment whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner actual_prefix/segment complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner actual_prefix/segment declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner cells/ng_cell whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner cells/ng_cell complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner cells/ng_cell declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat/RemainingFlatEarlierHistory whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat/RemainingFlatEarlierHistory complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat/RemainingFlatEarlierHistory declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat/actual_nine_seventeen_six_remaining_flat_earlier_history whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat/actual_nine_seventeen_six_remaining_flat_earlier_history complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat/actual_nine_seventeen_six_remaining_flat_earlier_history declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat/actual_nine_seventeen_six_complete_flat_earlier_history whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat/actual_nine_seventeen_six_complete_flat_earlier_history complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat/actual_nine_seventeen_six_complete_flat_earlier_history declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner five_one/FiveOneSource whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner five_one/FiveOneSource complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner five_one/FiveOneSource declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner five_one/EarlierProfile whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner five_one/EarlierProfile complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner five_one/EarlierProfile declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner five_one/TailPorts whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner five_one/TailPorts complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner five_one/TailPorts declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner upper/actual_one_five_eight_eight_five_sixth_upper whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner upper/actual_one_five_eight_eight_five_sixth_upper complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner upper/actual_one_five_eight_eight_five_sixth_upper declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/canonical_admissible whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/canonical_admissible complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner foundation/canonical_admissible declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/ThirdFlatIncomingHistory whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/ThirdFlatIncomingHistory complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/ThirdFlatIncomingHistory declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/FiveOneThirdFlatSixthData whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/FiveOneThirdFlatSixthData complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/FiveOneThirdFlatSixthData declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/RemainingThirdFlatSixthHistory whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/RemainingThirdFlatSixthHistory complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/RemainingThirdFlatSixthHistory declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/actual_nine_seventeen_six_remaining_third_flat_sixth whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/actual_nine_seventeen_six_remaining_third_flat_sixth complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/actual_nine_seventeen_six_remaining_third_flat_sixth declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/actual_nine_seventeen_six_complete_third_flat_sixth whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/actual_nine_seventeen_six_complete_third_flat_sixth complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner flat_sixth/actual_nine_seventeen_six_complete_third_flat_sixth declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner ten_three/FlatProfile whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner ten_three/FlatProfile complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner ten_three/FlatProfile declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner ten_three/TenThreeNineNineTenSource whole binding",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner ten_three/TenThreeNineNineTenSource complete span",
+        "pass": true
+      },
+      {
+        "name": "third_growing/owner ten_three/TenThreeNineNineTenSource declaration present",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint supplied_five_one_third_growing whole declaration",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint supplied_five_one_third_growing full typed header",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint supplied_five_one_third_growing explicit arguments",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint supplied_five_one_third_growing fully applied audit",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint supplied_five_one_third_growing exact axiom request",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint supplied_remaining_third_growing whole declaration",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint supplied_remaining_third_growing full typed header",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint supplied_remaining_third_growing explicit arguments",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint supplied_remaining_third_growing fully applied audit",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint supplied_remaining_third_growing exact axiom request",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint actual_nine_seventeen_six_remaining_third_growing whole declaration",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint actual_nine_seventeen_six_remaining_third_growing full typed header",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint actual_nine_seventeen_six_remaining_third_growing explicit arguments",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint actual_nine_seventeen_six_remaining_third_growing fully applied audit",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint actual_nine_seventeen_six_remaining_third_growing exact axiom request",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint actual_nine_seventeen_six_complete_third_growing whole declaration",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint actual_nine_seventeen_six_complete_third_growing full typed header",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint actual_nine_seventeen_six_complete_third_growing explicit arguments",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint actual_nine_seventeen_six_complete_third_growing fully applied audit",
+        "pass": true
+      },
+      {
+        "name": "third_growing/endpoint actual_nine_seventeen_six_complete_third_growing exact axiom request",
+        "pass": true
+      },
+      {
+        "name": "third_growing/predicate ThirdGrowingIncomingHistory whole declaration",
+        "pass": true
+      },
+      {
+        "name": "third_growing/predicate ThirdGrowingIncomingHistory explicit audit",
+        "pass": true
+      },
+      {
+        "name": "third_growing/predicate FiveOneThirdGrowingData whole declaration",
+        "pass": true
+      },
+      {
+        "name": "third_growing/predicate FiveOneThirdGrowingData explicit audit",
+        "pass": true
+      },
+      {
+        "name": "third_growing/predicate RemainingThirdGrowingHistory whole declaration",
+        "pass": true
+      },
+      {
+        "name": "third_growing/predicate RemainingThirdGrowingHistory explicit audit",
+        "pass": true
+      },
+      {
+        "name": "third_growing/macro thirdGrowingCells exact ownership",
+        "pass": true
+      },
+      {
+        "name": "third_growing/macro thirdGrowingCells owner ng_cell",
+        "pass": true
+      },
+      {
+        "name": "third_growing/macro thirdGrowingCells owner reflected_cell",
+        "pass": true
+      }
+    ]
+  },
+  "native": "NOT_RUN",
+  "p196": "UNRESOLVED"
+}

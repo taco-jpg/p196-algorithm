@@ -1,0 +1,146 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineMZeroThirdFlatSixth
+
+/-! SOURCE_ONLY_NOT_RUN.
+Paired-flat ninth columns force the SAME retained q sixth column to zero.
+Its original incoming profile forces reflected fifth carry one, a contradiction.
+Only the M=1 third-profile nongrowing incoming alternative is excluded.
+Every original carrier and witness is retained. -/
+set_option autoImplicit false
+set_option Elab.async false
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineOneFourThirteenIncoming
+  Direct196Nongrowth.COneNineMZeroRemainingHistory
+  Direct196Nongrowth.COneNineTenThreeNineNineTenIncoming
+  Direct196Nongrowth.COneNineMZeroEarlierHistory
+  Direct196Nongrowth.COneNineFiveOneEarlier
+  Direct196Nongrowth.COneNineMZeroFlatEarlierHistory
+  Direct196Nongrowth.COneNineMZeroThirdFlatSixth
+namespace Direct196Nongrowth.COneNineMZeroThirdGrowingIncoming
+
+macro "thirdGrowingCells[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+def ThirdGrowingIncomingHistory (t L : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) (K : Nat),
+    Canonical (orbit 196 (t-1)) e K ∧ 6≤K ∧
+    Admissible K (columnSum e K) ∧
+    PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+    carry (columnSum e K) K=1
+
+def FiveOneThirdGrowingData
+    (t L K M N : Nat) (d e : Nat → Nat) : Prop :=
+  FiveOneThirdFlatSixthData t L K M N d e ∧
+  (M=1 → ThirdGrowingIncomingHistory (t-1) K e)
+
+theorem supplied_five_one_third_growing
+    (t L K M N : Nat) (d e : Nat → Nat)
+    (data : FiveOneThirdFlatSixthData t L K M N d e)
+    (adD : Admissible L (columnSum d L))
+    (farD : M=1 → carry (columnSum d L) (L-5)=1) :
+    FiveOneThirdGrowingData t L K M N d e := by
+  refine ⟨data,?_⟩
+  intro oneM
+  obtain ⟨s,R,canS,fitS,adS,edgeSE,flat⟩ := data.2 oneM
+  rcases data.1 with ⟨_canE,width,fitE,adE,edgeED,modeE,profile⟩
+  let E := columnSum e K
+  let D := columnSum d L
+  have fitD : 7≤L := by omega
+  have lowE : carry E 5=1 := by
+    rcases profile.2.2.2.2 with zero | high
+    · have impossible : (1 : Nat)=0 := oneM.symm.trans zero.1
+      exact False.elim ((by decide : (1 : Nat)≠0) impossible)
+    · have ports : TailPorts E K 1 M 1 M 1 M := high.2.2
+      exact ports.2.2.1
+  refine ⟨s,R,canS,fitS,adS,edgeSE,?_⟩
+  have bit := carry_bounded (columnSum s R) R adS.2.2.1 R (Nat.le_refl R)
+  have modes : carry (columnSum s R) R=0 ∨ carry (columnSum s R) R=1 := by omega
+  rcases modes with zero | one
+  · obtain ⟨_sameWidth,_frontS,_sNine,eNine,_farS,farE⟩ := flat zero
+    have output : D 5=(E 5+carry E 5)%10+(E 5+carry E (K-6))%10 :=
+      thirdGrowingCells[ng_cell] E D K L 5 adE edgeED
+        (Nat.lt_of_lt_of_le (by decide : 5<7) fitE) modeE
+    have zeroD : D 5=0 := by
+      simpa only [eNine,lowE,farE,Nat.reduceAdd,Nat.reduceMod] using output
+    have highD : carry D (L-5)=(D 5+carry D (L-6))/10 :=
+      thirdGrowingCells[reflected_cell] D L 5 adD
+        (Nat.lt_of_lt_of_le (by decide : 5<7) fitD)
+    have farOne : carry D (L-5)=1 := farD oneM
+    rw [farOne,zeroD] at highD
+    have farBit : carry D (L-6)<2 :=
+      Nat.lt_succ_of_le (carry_bounded D L adD.2.2.1 (L-6) (Nat.sub_le L 6))
+    omega
+  · exact one
+
+def RemainingThirdGrowingHistory (t L : Nat) (d : Nat → Nat) : Prop :=
+  RemainingThirdFlatSixthHistory t L d ∧
+  ∃ e f g v K H,
+    FlatFive t L [4,18,12,18,4] d e ∧
+    FlatFive (t-1) L [2,9,6,9,2] e f ∧
+    FlatFive (t-1-1) L [1,4,13,9,0] f g ∧
+    OneFourThirteenSource (t-1-1-1) L K g v ∧
+    7 ≤ K ∧ H<2 ∧
+    wordPrefix (columnSum v K) 5 = [10,3,9,9,10] ∧
+    PortsThreeToFive (columnSum e L) L 1 1 0 1 0 1 ∧
+    PortsThreeToFive (columnSum f L) L 0 0 0 0 0 0 ∧
+    PortsThreeToFive (columnSum g L) L 1 1 0 0 0 1 ∧
+    PortsThreeToFive (columnSum v K) K 0 0 1 1 1 H ∧
+    ∃ (q : Nat → Nat) (J : Nat),
+      TenThreeNineNineTenSource (t-1-1-1-1) K J v q ∧
+      (carry (columnSum q J) J=0 →
+        ∃ (M N : Nat) (p : Nat → Nat) (I : Nat),
+          M<2 ∧ N<2 ∧ M≤N ∧
+          wordPrefix (columnSum q J) 5=[5,1,9+5*M,9+5*N,15-10*M-N] ∧
+          FiveOneThirdGrowingData (t-1-1-1-1-1) J I M N q p)
+
+theorem supplied_remaining_third_growing
+    (t L : Nat) (d : Nat → Nat) (history : RemainingThirdFlatSixthHistory t L d) :
+    RemainingThirdGrowingHistory t L d := by
+  refine ⟨history,?_⟩
+  obtain ⟨e,f,g,v,K,H,eFlat,fFlat,gFlat,oneFour,fitK,hBit,
+    frontV,ePorts,fPorts,gPorts,vPorts,q,J,incoming,flat⟩ := history.2
+  refine ⟨e,f,g,v,K,H,eFlat,fFlat,gFlat,oneFour,fitK,hBit,
+    frontV,ePorts,fPorts,gPorts,vPorts,q,J,incoming,?_⟩
+  intro modeQ
+  obtain ⟨M,N,p,I,mBit,nBit,order,frontQ,earlier⟩ := flat modeQ
+  have farQ : M=1 → carry (columnSum q J) (J-5)=1 := by
+    intro oneM
+    have oneN : N=1 := by omega
+    have q3 : columnSum q J 3=9+5*N :=
+      congrArg (fun xs : List Nat => xs.getD 3 0) frontQ
+    rcases incoming.2.2.2.2 with zero | growing
+    · obtain ⟨A,B,_aBit,_bBit,_order,actualFront,
+        _lowOne,_lowTwo,_lowThree,_lowFour,_lowFive,
+        _farOne,_farTwo,_farThree,_farFour,farFive⟩ := zero.2.2
+      have actualQ3 : columnSum q J 3=9+5*B :=
+        congrArg (fun xs : List Nat => xs.getD 3 0) actualFront
+      have oneB : B=1 := by omega
+      exact farFive.trans oneB
+    · have impossible := growing.1
+      omega
+  have refined := supplied_five_one_third_growing
+    (t-1-1-1-1-1) J I M N q p earlier incoming.2.2.1 farQ
+  exact ⟨M,N,p,I,mBit,nBit,order,frontQ,refined⟩
+
+theorem actual_nine_seventeen_six_remaining_third_growing
+    (t L : Nat) (d : Nat → Nat)
+    (fit : 8≤L) (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5=[9,17,6,17,10]) :
+    RemainingThirdGrowingHistory t L d := by
+  exact supplied_remaining_third_growing t L d
+    (actual_nine_seventeen_six_remaining_third_flat_sixth t L d fit can front)
+
+theorem actual_nine_seventeen_six_complete_third_growing
+    (t L C F : Nat) (d : Nat → Nat)
+    (fit : 8≤L) (can : Canonical (orbit 196 t) d L)
+    (cBit : C<2) (fBit : F<2)
+    (front : wordPrefix (columnSum d L) 5=[9,17,6,8+9*C,1+9*F]) :
+    C=1 ∧ F=1 ∧ RemainingThirdGrowingHistory t L d := by
+  obtain ⟨cOne,fOne,history⟩ :=
+    actual_nine_seventeen_six_complete_third_flat_sixth t L C F d fit can cBit fBit front
+  exact ⟨cOne,fOne,supplied_remaining_third_growing t L d history⟩
+
+end Direct196Nongrowth.COneNineMZeroThirdGrowingIncoming
