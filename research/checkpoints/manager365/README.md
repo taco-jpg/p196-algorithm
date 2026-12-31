@@ -1,9 +1,13 @@
-# Checkpoint326 — P196 OPEN
+# Manager365 checkpoint327
 
-Frozen 2026-12-31 14:55:14 UTC. Parent `c2d856b98ed9c12dd8aef5d73c0e87783632fe30`.
+P196 remains OPEN. All new mathematical sources are SOURCE_ONLY_UNCOMPILED.
 
-Source reviews are closed for the A6=6 supplier, ninth return, 和 u18 return intersection. The remaining-exit partition now has both composition 和 supplier reviews. These results remain SOURCE_ONLY_UNCOMPILED.
+Five complete packets preserve the u18 seventh-return peer, u17 long-phase peer, tenth proof amendment, selected tenth independent peer, and two prerequisite core-proof amendments. The actual uniform four-phase source, its parent, bounded-minimum correction, and corrected direct donor are physical files pending final independent review.
 
-Complete new Lean packets preserve the A6=15 long-phase survivors, the Q8=9/G9=0 tenth return, 和 the u18/q6=11 seventh return.295 reviews the long phase;390 reviews the seventh return;392 targets a uniform interior transition;Root handles higher u18 phases 和 the tenth-return review. Original decimalP196, uniform closure, 和 native verification remain open.
+The exact external Std-only `by_contra` failure triggered bounded compatibility corrections. Statements, definition bodies, imports and audit queries are preserved; no kernel or axiom execution is inferred. Earlier exposed imports remain open. Source files use `.lean.txt` outside the verified tree.
 
-Owned native admissions19; SAME task526/600seconds with74remaining;Native4inactive. Serotine stable manager retry still returnsAGENT_LIMIT409, no private session. CURRENT.json records exact scope/ownership; FRONTIER.json records dependencies; MANIFEST.json resolves aliases/priorfiles. Source-only files use.lean.txt outside the verified tree. Checkpointing does not terminate work.
+CURRENT.json records current source-selection overrides, owners, budget and public coordination. FRONTIER.json retains the immutable prior graph and identifies the uniform five-departure closure, delayed-return, higher-u18 and actual global obligations. No prior unresolved node is silently closed. MANIFEST.json maps every physical member.
+
+Owned native admissions19 plus1 separate recovered prerequisite; original526/600 seconds,74 remaining. Native4 unauthorized/inactive. No main, workflow or verified-source edit. No new provider/host/native execution.
+
+Checkpointing is followed by the assigned proof review, compatibility repair and uniform-transition work.
