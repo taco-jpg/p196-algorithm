@@ -1,0 +1,39 @@
+function currentFourCustody(I,U){
+ const checks=[];function check(name,p){checks.push({name,pass:!!p});if(!p)throw Error(name);}
+ function identity(a,b){return !!a&&!!b&&["blob","bytes","sha256"].every(k=>a[k]===b[k]);}
+ for(const[k,b]of Object.entries(I.boxes))check("exact ordinary metadata "+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ for(const[name,bb]of Object.entries(I.stage_boxes))for(const[k,b]of Object.entries(bb))check("exact original stage metadata "+name+" "+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ check("same immutable original publication commit",I.physical_commit.sha==="c2dda65429e2b318c9ab3b7d8827bf72fde799dc"&&I.physical_commit.tree.sha==="1d196999179da4e725cea3f51a94a46c9d02dd85");
+ const closure=JSON.parse(I.boxes.closure159.raw),parent=JSON.parse(I.boxes.parentClosure.raw),rows=closure.rows,parentRows=parent.rows;
+ check("literal existing accepted pool165",I.current165_module_order.length===165&&new Set(I.current165_module_order).size===165&&I.current165_projection_pin.blob==="29d491a243b5fd08609da2c153af66981f14f58f");
+ const roots=[["NextBit","PZeroGate",8,"RECOVERY_ONLY_STRICT_REPLAY_IMPORTED8_PASS"],["Correlation","CorrelationGate",4,"PASSED_STRICT_REPLAY_IMPORTED4"],["Ancestry","AncestryGate",14,"PASSED_STRICT_REPLAY_IMPORTED14"],["Eleven","ElevenGate",11,"PASSED_STRICT_REPLAY_IMPORTED11"]];
+ const routes=[];
+ for(const[name,gk,count,status]of roots){
+  const gb=I.boxes[gk],g=JSON.parse(gb.raw),trb=I.boxes[name+"TransportResult"],tr=JSON.parse(trb.raw),peerb=I.boxes[name+"Peer"],peer=JSON.parse(peerb.raw),driver=I.boxes[name+"TransportDriver"];
+  const row=rows.find(x=>x.module===g.module),pr=parentRows.find(x=>x.module===g.module);
+  check(name+" exact literal CP159 source/object",!!row&&identity(row.source,g.source)&&identity(row.object,g.object));
+  check(name+" same literal CP158 row",!!pr&&U.eq(pr,row));
+  check(name+" original direct imports",U.eq(row.imports,g.imports));
+  check(name+" absent from current165",!I.current165_module_order.includes(g.module));
+  check(name+" exact original passed gate",g.status===status&&g.stages.length===3&&g.same_object_replay_and_audit===true);
+  check(name+" original identities after all stages",g.all_parent_objects_unchanged===true&&g.all_source_texts_unchanged===true&&g.recovered_object_readonly_independent===true);
+  check(name+" original Lean and checker",g.compiler.sha256==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"&&g.checker.sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"&&g.checker.commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f");
+  check(name+" historical limits literal",U.eq(g.limits,{cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1}));
+  const sb=I.stage_boxes[name],stageNames=["strict-build","official-replay","imported-audit"];
+  for(let i=0;i<3;i++){const label=["strict","replay","audit"][i],r=JSON.parse(sb[label].raw),s=g.stages[i];check(name+" exact original "+label+" receipt",U.eq(r,s)&&r.name===stageNames[i]&&r.status==="passed"&&r.exit_code===0&&r.wall_timeout===false);check(name+" original "+label+" limits and thread",U.eq(r.limits,g.limits)&&r.LEAN_NUM_THREADS==="1"&&U.eq(r.cpu_affinity,[0]));}
+  const audit=sb.audit_source.raw,queries=[...audit.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);
+  check(name+" literal imported endpoint audit",audit.startsWith("import "+g.module+"\n")&&queries.length===count&&U.eq(queries,g.public_endpoints));
+  check(name+" no stronger full-type audit claimed",!/^example\b|^#check\b|^theorem\b/m.test(audit));
+  check(name+" exact original axiom sets",U.eq(g.strict_axioms,g.imported_axioms)&&U.eq(Object.keys(g.imported_axioms).sort(),[...queries].sort())&&Object.values(g.imported_axioms).every(xs=>xs.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))));
+  check(name+" same original transport source/object",tr.module===g.module&&identity(tr.source,g.source)&&identity(tr.raw_object,g.object)&&identity(tr.native_gate||tr.recovery_gate,gb.pin));
+  check(name+" original once-only encoding evidence retained",tr.input_unchanged===true&&tr.further_encoding_for_this_window_forbidden===true&&tr.counts.objects===1&&tr.counts.zlib_calls===1&&tr.counts.base64_calls===1&&tr.counts.decodes===0&&tr.counts.parent_proofs===0);
+  check(name+" exact encoder field contract",driver.raw.includes('compressed=zlib.compress(raw,9)')&&driver.raw.includes('encoded=base64.b64encode(compressed).decode("ascii")')&&driver.raw.includes('"payload":encoded')&&driver.raw.includes('"compressed":h(compressed)')&&driver.raw.includes('"encoded":h(encoded.encode("ascii"))'));
+  check(name+" separately completed historical source peer",peer.status.startsWith("COMPLETE_INDEPENDENT")&&peer.counts.failed===0&&identity(peer.current_source,g.source)&&identity(peer.current_raw_object,g.object)&&identity(peer.current_native_gate||peer.current_recovery_native_gate,gb.pin));
+  const physical=I.physical_routes.filter(x=>x.module===g.module);check(name+" all five original physical roles",physical.length===5);
+  for(const x of physical){const loc=x.locations[0],actual=I.physical_readback[loc.row.repository_path];check(name+" exact catalogue "+x.role,identity(loc.row.pin,x.pin));check(name+" actual immutable tree "+x.role,!!actual&&actual.sha===x.pin.blob&&actual.size===x.pin.bytes&&actual.type==="blob");}
+  const src=physical.find(x=>x.role==="source"),pkt=physical.find(x=>x.role==="packet");check(name+" packet exact original result",identity(pkt.pin,tr.packet));
+  if(name==="NextBit")check("NextBit recovery-only lost-history qualification",g.historical_packet_status==="LOST_NOT_REPRODUCED"&&g.new_mathematical_credit===false&&g.historical_object_identity_matches===true&&tr.historical_packet_status==="LOST_NOT_REPRODUCED"&&tr.counts.new_mathematical_results===0&&driver.raw.includes('"recovery_origin"'));
+  routes.push({module:g.module,source:g.source,object:g.object,imports:g.imports,cp159_record:row,cp159_selector:"/rows/"+rows.indexOf(row),cp158_record:pr,cp158_selector:"/rows/"+parentRows.indexOf(pr),original_gate:gb.pin,original_complete_gate:g,original_stage_receipts:Object.fromEntries(Object.entries(sb).map(([k,b])=>[k,b.pin])),imported_axiom_query_count:count,explicit_full_type_examples:0,source_route:{...src.pin,path:src.locations[0].row.repository_path},object_route:{kind:"existing_json_zlib_base64_original_object",carrier:{...tr.packet,path:pkt.locations[0].row.repository_path},json_payload_field:"payload",compression:"zlib",encoding:"base64",expected_compressed:tr.compressed,expected_encoded:tr.encoded,expected_raw:g.object,original_transport_result:trb.pin,encoder_field_contract:driver.pin,packet_schema:name==="NextBit"?"p196.native-olean-recovery-transport.v1":"p196.native-olean-transport.v1"},later_source_peer:{pin:peerb.pin,status:peer.status,counts:peer.counts,executed_now:false},historical_qualification:{gate_status:g.status,historical_packet_status:g.historical_packet_status||null,historical_limits:g.limits,original_source_peer_status:g.independent_source_peer_status||null,canonical_admission:"SEPARATE_NOT_PERFORMED",raw_object_standalone_blob_access:"NOT_ASSERTED",new_mathematical_credit:false},physical_roles:physical});
+ }
+ return{schema:"R94_C424_PZERO_LATER_FOUR_CUSTODY_METADATA_CHECK_V1",status:"PASS",checks,count:checks.length,routes,current_scope:"FOUR_EXISTING_ORIGINAL_METADATA_ROUTES_ONLY_NO_NEW_COHORT",proof_processes:0,old_program_invocations:0,opaque_payloads:0,object_decodes:0,object_encodings:0,ref_mutations:0,p196:"UNRESOLVED"};
+}

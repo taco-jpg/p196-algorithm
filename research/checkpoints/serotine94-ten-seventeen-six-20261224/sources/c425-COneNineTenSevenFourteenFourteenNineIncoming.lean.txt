@@ -1,0 +1,185 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineTenSevenFourteenGrowing
+import P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Extend the SAME growing predecessor of the actual prefix [10,7,14,14,9].
+No finite predecessor census is repeated. The existing three-column supplier
+fixes [9,17,6+9*B]; the fourth and fifth physical cells give
+[9,17,6+9*B,8+9*C,1+9*F], with all five low and reflected carry ports.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineTenSevenFourteenGrowing
+
+namespace Direct196Nongrowth.COneNineTenSevenFourteenFourteenNineIncoming
+
+macro "tenSevenFourteenFiveCells[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+def GrowingFiveData (t L K : Nat) (d e : Nat → Nat) : Prop :=
+  Canonical (orbit 196 (t-1)) e K ∧ 8 ≤ K ∧
+  Admissible K (columnSum e K) ∧
+  PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+  carry (columnSum e K) K = 1 ∧ K+1 = L ∧
+  ∃ B C F G : Nat, B < 2 ∧ C < 2 ∧ F < 2 ∧ G < 2 ∧
+    wordPrefix (columnSum e K) 5 = [9,17,6+9*B,8+9*C,1+9*F] ∧
+    carry (columnSum e K) 1 = 0 ∧
+    carry (columnSum e K) 2 = 1 ∧
+    carry (columnSum e K) 3 = B ∧
+    carry (columnSum e K) 4 = C ∧
+    carry (columnSum e K) 5 = F ∧
+    carry (columnSum e K) (K-1) = 1 ∧
+    carry (columnSum e K) (K-2) = B ∧
+    carry (columnSum e K) (K-3) = C ∧
+    carry (columnSum e K) (K-4) = F ∧
+    carry (columnSum e K) (K-5) = G
+
+private theorem front_three (q : Nat → Nat)
+    (front : wordPrefix q 5 = [10,7,14,14,9]) :
+    wordPrefix q 3 = [10,7,14] := by
+  have q0 : q 0 = 10 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have q1 : q 1 = 7 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have q2 : q 2 = 14 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  change [q 0,q 1,q 2] = _
+  rw [q0,q1,q2]
+
+private theorem fourth_cell_value
+    (X B C F : Nat) (_xBound : X ≤ 18)
+    (bBit : B < 2) (cBit : C < 2) (fBit : F < 2)
+    (_high : C = (X+F)/10)
+    (_out : 14 = (X+B)%10+(6+9*B+C)%10) :
+    X = 8+9*C := by
+  rcases tenSevenFourteenFiveCells[bit_cases_lt] B bBit with rfl | rfl <;>
+    rcases tenSevenFourteenFiveCells[bit_cases_lt] C cBit with rfl | rfl <;>
+    rcases tenSevenFourteenFiveCells[bit_cases_lt] F fBit with rfl | rfl <;> omega
+
+private theorem fifth_cell_value
+    (X C F G : Nat) (_xBound : X ≤ 18)
+    (cBit : C < 2) (fBit : F < 2) (gBit : G < 2)
+    (_high : F = (X+G)/10)
+    (_out : 9 = (X+C)%10+(8+9*C+F)%10) :
+    X = 1+9*F := by
+  rcases tenSevenFourteenFiveCells[bit_cases_lt] C cBit with rfl | rfl <;>
+    rcases tenSevenFourteenFiveCells[bit_cases_lt] F fBit with rfl | rfl <;>
+    rcases tenSevenFourteenFiveCells[bit_cases_lt] G gBit with rfl | rfl <;> omega
+
+theorem supplied_ten_seven_fourteen_fourteen_nine_history
+    (t L K : Nat) (d e : Nat → Nat)
+    (fitL : 9 ≤ L)
+    (canE : Canonical (orbit 196 (t-1)) e K)
+    (fitK : 8 ≤ K)
+    (adE : Admissible K (columnSum e K))
+    (edge : PhysicalStep (columnSum e K) (columnSum d L) K L)
+    (front : wordPrefix (columnSum d L) 5 = [10,7,14,14,9]) :
+    GrowingFiveData t L K d e := by
+  obtain ⟨mode,width,B,bBit,frontE⟩ :=
+    supplied_ten_seven_fourteen_growing_source t L K d e fitL canE fitK adE edge
+      (front_three (columnSum d L) front)
+  have e0 : columnSum e K 0 = 9 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) frontE
+  have e1 : columnSum e K 1 = 17 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) frontE
+  have e2 : columnSum e K 2 = 6+9*B :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) frontE
+  have d3 : columnSum d L 3 = 14 :=
+    congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have d4 : columnSum d L 4 = 9 :=
+    congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have low1 : carry (columnSum e K) 1 = 0 := by
+    change (columnSum e K 0+0)/10 = 0
+    rw [e0]
+  have low2 : carry (columnSum e K) 2 = 1 := by
+    change (columnSum e K 1+carry (columnSum e K) 1)/10 = 1
+    rw [e1,low1]
+  have low3 : carry (columnSum e K) 3 = B := by
+    change (columnSum e K 2+carry (columnSum e K) 2)/10 = B
+    rw [e2,low2]
+    omega
+  let C := carry (columnSum e K) (K-3)
+  let F := carry (columnSum e K) (K-4)
+  let G := carry (columnSum e K) (K-5)
+  have cBit : C < 2 := by
+    have bound := carry_bounded (columnSum e K) K adE.2.2.1 (K-3) (by omega)
+    change carry (columnSum e K) (K-3) < 2
+    omega
+  have fBit : F < 2 := by
+    have bound := carry_bounded (columnSum e K) K adE.2.2.1 (K-4) (by omega)
+    change carry (columnSum e K) (K-4) < 2
+    omega
+  have gBit : G < 2 := by
+    have bound := carry_bounded (columnSum e K) K adE.2.2.1 (K-5) (by omega)
+    change carry (columnSum e K) (K-5) < 2
+    omega
+  have out3 := tenSevenFourteenFiveCells[g_cell]
+    (columnSum e K) (columnSum d L) K L 3 adE edge
+    (by decide) (by omega) mode
+  change columnSum d L 3 =
+    (columnSum e K 3+carry (columnSum e K) 3)%10+
+      (columnSum e K 2+C)%10 at out3
+  rw [d3,low3,e2] at out3
+  have high3 : C = (columnSum e K 3+F)/10 :=
+    tenSevenFourteenFiveCells[reflected_cell]
+      (columnSum e K) K 3 adE (by omega)
+  have e3 : columnSum e K 3 = 8+9*C :=
+    fourth_cell_value (columnSum e K 3) B C F (adE.2.2.1 3 (by omega))
+      bBit cBit fBit high3 out3
+  have low4 : carry (columnSum e K) 4 = C := by
+    change (columnSum e K 3+carry (columnSum e K) 3)/10 = C
+    rw [e3,low3]
+    omega
+  have out4 := tenSevenFourteenFiveCells[g_cell]
+    (columnSum e K) (columnSum d L) K L 4 adE edge
+    (by decide) (by omega) mode
+  change columnSum d L 4 =
+    (columnSum e K 4+carry (columnSum e K) 4)%10+
+      (columnSum e K 3+F)%10 at out4
+  rw [d4,low4,e3] at out4
+  have high4 : F = (columnSum e K 4+G)/10 :=
+    tenSevenFourteenFiveCells[reflected_cell]
+      (columnSum e K) K 4 adE (by omega)
+  have e4 : columnSum e K 4 = 1+9*F :=
+    fifth_cell_value (columnSum e K 4) C F G (adE.2.2.1 4 (by omega))
+      cBit fBit gBit high4 out4
+  have low5 : carry (columnSum e K) 5 = F := by
+    change (columnSum e K 4+carry (columnSum e K) 4)/10 = F
+    rw [e4,low4]
+    omega
+  have far1Bound := carry_bounded (columnSum e K) K adE.2.2.1 (K-1) (by omega)
+  have reflected0 := tenSevenFourteenFiveCells[reflected_cell]
+    (columnSum e K) K 0 adE (by omega)
+  change carry (columnSum e K) K =
+    (columnSum e K 0+carry (columnSum e K) (K-1))/10 at reflected0
+  rw [mode,e0] at reflected0
+  have far1 : carry (columnSum e K) (K-1) = 1 := by omega
+  have reflected2 := tenSevenFourteenFiveCells[reflected_cell]
+    (columnSum e K) K 2 adE (by omega)
+  change carry (columnSum e K) (K-2) = (columnSum e K 2+C)/10 at reflected2
+  rw [e2] at reflected2
+  have far2 : carry (columnSum e K) (K-2) = B := by omega
+  have frontFive : wordPrefix (columnSum e K) 5 =
+      [9,17,6+9*B,8+9*C,1+9*F] := by
+    change [columnSum e K 0,columnSum e K 1,columnSum e K 2,
+      columnSum e K 3,columnSum e K 4] = _
+    rw [e0,e1,e2,e3,e4]
+  exact ⟨canE,fitK,adE,edge,mode,width,B,C,F,G,bBit,cBit,fBit,gBit,
+    frontFive,low1,low2,low3,low4,low5,far1,far2,rfl,rfl,rfl⟩
+
+theorem actual_ten_seven_fourteen_fourteen_nine_history
+    (t L : Nat) (d : Nat → Nat) (fit : 9 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5 = [10,7,14,14,9]) :
+    ∃ (e : Nat → Nat) (K : Nat), GrowingFiveData t L K d e := by
+  obtain ⟨e,K,_B,canE,fitK,adE,edge,_mode,_width,_bBit,_frontE⟩ :=
+    actual_ten_seven_fourteen_growing_history t L d fit can
+      (front_three (columnSum d L) front)
+  exact ⟨e,K,supplied_ten_seven_fourteen_fourteen_nine_history
+    t L K d e fit canE fitK adE edge front⟩
+
+end Direct196Nongrowth.COneNineTenSevenFourteenFourteenNineIncoming

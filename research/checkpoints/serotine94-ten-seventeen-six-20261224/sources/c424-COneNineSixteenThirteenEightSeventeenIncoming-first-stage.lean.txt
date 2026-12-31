@@ -1,0 +1,134 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+import P196.Direct196Nongrowth.COneNineSixteenThirteenEightZeroExclusion
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+First saved stage of the surviving R3 B=0,D=1 incoming history.
+Existing inverse-cell and fourth-port suppliers are reused directly.
+The actual predecessor keeps every ordinary/reflected port through five.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196FourteenSourceEighteenZeroReturn
+
+namespace Direct196Nongrowth.COneNineSixteenThirteenEightSeventeenIncoming
+
+macro "seventeenIncomingCommon[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "seventeenIncomingZero[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineSixteenThirteenEightZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineSixteenThirteenEightZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem seventeen_half
+    (C : Nat) (cBit : C < 2) : 10*(1-C)+8 = 18-10*C := by
+  omega
+
+def SixteenThirteenEightSeventeenFirstData
+    (t L C : Nat) (d e : Nat → Nat) (K : Nat) : Prop :=
+  Canonical (orbit 196 t) d L ∧ 7 ≤ L ∧ C < 2 ∧
+  wordPrefix (columnSum d L) 5 = [16,13,8,2+9*C,17] ∧
+  Canonical (orbit 196 (t-1)) e K ∧ K = L ∧ 7 ≤ K ∧
+  Admissible K (columnSum e K) ∧
+  PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+  DecimalDigits.carry (columnSum e K) K = 0 ∧
+  wordPrefix (columnSum e K) 5 = [8,6,14,5*C,18-10*C] ∧
+  DecimalDigits.carry (columnSum e K) 1 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 2 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 3 = 1 ∧
+  DecimalDigits.carry (columnSum e K) 4 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 5 = 1-C ∧
+  DecimalDigits.carry (columnSum e K) (K-1) = 0 ∧
+  DecimalDigits.carry (columnSum e K) (K-2) = 1 ∧
+  DecimalDigits.carry (columnSum e K) (K-3) = 0 ∧
+  DecimalDigits.carry (columnSum e K) (K-4) = 1-C ∧
+  DecimalDigits.carry (columnSum e K) (K-5) = 1
+
+theorem actual_sixteen_thirteen_eight_seventeen_first
+    (t L C : Nat) (d : Nat → Nat) (fit : 7 ≤ L) (cBit : C < 2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5 = [16,13,8,2+9*C,17]) :
+    ∃ (e : Nat → Nat) (K : Nat),
+      SixteenThirteenEightSeventeenFirstData t L C d e K := by
+  let D := columnSum d L
+  have d0 : D 0 = 16 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have d1 : D 1 = 13 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have d2 : D 2 = 8 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have d3 : D 3 = 2+9*C := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have d4 : D 4 = 17 := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have frontFour : wordPrefix D 4 = [16,13,8,2+9*C] := by
+    change [D 0,D 1,D 2,D 3] = _
+    rw [d0,d1,d2,d3]
+  have mode : ∀ q K, Admissible K q → 4 ≤ K →
+      wordPrefix (nextColumns q K) 4 = [16,13,8,2+9*C] →
+      DecimalDigits.carry q K = 0 := by
+    intro q K ad _wide image
+    have first : nextColumns q K 0 = 16 :=
+      congrArg (fun xs : List Nat => xs.getD 0 0) image
+    exact forward_head_gt_ten_nongrowing q K ad (by rw [first]; decide)
+  obtain ⟨e,K,canE,widthE,nextE,mapE,modeE,_rel⟩ :=
+    actual_nongrowing_four_relation t L 16 13 8 (2+9*C) d
+      (Nat.le_trans (by decide : 5 ≤ 7) fit) can frontFour mode
+  let E := columnSum e K
+  have fitE : 7 ≤ K := by rw [widthE]; exact fit
+  have adE : Admissible K E := canonical_admissible _ _ _ canE
+  have edgeED : PhysicalStep E D K L :=
+    ⟨nextE.symm,fun i hi => (mapE i hi).symm⟩
+  have first := seventeenIncomingCommon[ng_at] E D K L 0 16 0 0
+    adE edgeED (Nat.lt_of_lt_of_le (by decide : 0 < 7) fitE)
+    modeE d0 rfl modeE (by decide) (by decide) (by decide)
+  have e0 : E 0 = 8 := first.1
+  have farOneE : carry E (K-1) = 0 := first.2.1
+  have lowOneE : carry E 1 = 0 := first.2.2
+  have second := seventeenIncomingCommon[ng_at] E D K L 1 13 0 0
+    adE edgeED (Nat.lt_of_lt_of_le (by decide : 1 < 7) fitE)
+    modeE d1 lowOneE farOneE (by decide) (by decide) (by decide)
+  have e1 : E 1 = 6 := second.1
+  have farTwoE : carry E (K-2) = 1 := second.2.1
+  have lowTwoE : carry E 2 = 0 := second.2.2
+  have third := seventeenIncomingCommon[ng_at] E D K L 2 8 0 1
+    adE edgeED (Nat.lt_of_lt_of_le (by decide : 2 < 7) fitE)
+    modeE d2 lowTwoE farTwoE (by decide) (by decide) (by decide)
+  have e2 : E 2 = 14 := third.1
+  have farThreeE : carry E (K-3) = 0 := third.2.1
+  have lowThreeE : carry E 3 = 1 := third.2.2
+  have highFourth : carry E (K-3) = (E 3+carry E (K-4))/10 :=
+    seventeenIncomingZero[reflected_cell] E K 3 adE
+      (Nat.lt_of_lt_of_le (by decide : 3 < 7) fitE)
+  have fourthCell : D 3 =
+      (E 3+carry E 3)%10+(E 3+carry E (K-4))%10 :=
+    seventeenIncomingZero[ng_cell] E D K L 3 adE edgeED
+      (Nat.lt_of_lt_of_le (by decide : 3 < 7) fitE) modeE
+  rw [d3,lowThreeE] at fourthCell
+  obtain ⟨e3,farFourE⟩ :=
+    seventeenIncomingZero[sixteen_fourth_cell] C (E 3) (carry E (K-4)) cBit
+      (Nat.lt_succ_of_le (carry_bounded E K adE.2.2.1 (K-4) (Nat.sub_le K 4)))
+      (highFourth.symm.trans farThreeE) fourthCell
+  have lowFourE : carry E 4 = 0 := by
+    change (E 3+carry E 3)/10 = 0
+    rw [e3,lowThreeE]
+    exact seventeenIncomingZero[sixteen_fourth_low] C cBit
+  have fifth := seventeenIncomingCommon[ng_at] E D K L 4 17 0 (1-C)
+    adE edgeED (Nat.lt_of_lt_of_le (by decide : 4 < 7) fitE)
+    modeE d4 lowFourE farFourE (by decide) (by decide) (by decide)
+  have e4 : E 4 = 18-10*C := by
+    calc
+      E 4 = 10*(1-C)+8 := fifth.1
+      _ = 18-10*C := seventeen_half C cBit
+  have farFiveE : carry E (K-5) = 1 := fifth.2.1
+  have lowFiveE : carry E 5 = 1-C := fifth.2.2
+  have frontE : wordPrefix E 5 = [8,6,14,5*C,18-10*C] := by
+    change [E 0,E 1,E 2,E 3,E 4] = _
+    rw [e0,e1,e2,e3,e4]
+  exact ⟨e,K,can,fit,cBit,front,canE,widthE,fitE,adE,edgeED,modeE,frontE,
+    lowOneE,lowTwoE,lowThreeE,lowFourE,lowFiveE,
+    farOneE,farTwoE,farThreeE,farFourE,farFiveE⟩
+
+end Direct196Nongrowth.COneNineSixteenThirteenEightSeventeenIncoming
