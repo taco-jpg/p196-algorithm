@@ -1,0 +1,9 @@
+import P196.Direct196Overflow.COneAOneG47FirstKOne
+#check Direct196Overflow.COneAOneG47FirstKOne.growing_upper_nine_state_impossible
+#print axioms Direct196Overflow.COneAOneG47FirstKOne.growing_upper_nine_state_impossible
+#check Direct196Overflow.COneAOneG47FirstKOne.OneExitAt
+#print axioms Direct196Overflow.COneAOneG47FirstKOne.OneExitAt
+#check Direct196Overflow.COneAOneG47FirstKOne.growing_paired_one_exit
+#print axioms Direct196Overflow.COneAOneG47FirstKOne.growing_paired_one_exit
+#check Direct196Overflow.COneAOneG47FirstKOne.actual_first_k_eighteen_one_exit
+#print axioms Direct196Overflow.COneAOneG47FirstKOne.actual_first_k_eighteen_one_exit
