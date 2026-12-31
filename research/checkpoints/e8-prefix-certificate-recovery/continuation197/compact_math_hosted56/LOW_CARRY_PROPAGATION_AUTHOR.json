@@ -1,0 +1,355 @@
+{
+  "schema": "root197.source_author.v1",
+  "status": "SOURCE_ONLY_UNENTERED",
+  "module": "CompactSpatialLowCarryPropagation",
+  "source": {
+    "git_blob": "3c39d9fc351df303529ac0db167ab243ef4ff4ee",
+    "bytes": 9619,
+    "sha256": "5d7cbe576c5d870f9192f04aea3b8f37949a633cb549ff2677277c4acb3e77b1"
+  },
+  "audit": {
+    "git_blob": "a23d0370d6763bcf28497b923276aeac1210dff4",
+    "bytes": 2675,
+    "sha256": "3cea7dc6c9cae15cda4f022cf661cce1cc903d84211765f2be0aea98ab5a39c3"
+  },
+  "complete_source": "import CompactCanonicalLowCarry\nimport Lean.PrivateName\n\n/-! Spatial propagation of feasible even low-carry choices.\nThe inner target and odd choices are the SAME, so the current column is\nunchanged. At a growing phase its next outward coefficient changes by\nexactly nine per changed low bit. At a moving phase the same law holds\nwhen the actual next-time outer coefficients agree. No donor reachability\npreservation or greedy canonical-path claim is made. -/\nnamespace Rec0Rotation.CompactSpatialLowCarryPropagation\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactCanonicalLowCarry\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nmacro \"lowPropagationGrowing\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.column_growing))\nmacro \"lowPropagationPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.phase_step))\nmacro \"lowPropagationMoving\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.moving_data))\n\nprivate theorem residue_adjacent (h d : Nat) (hh : h≤1) (hd : 1≤d) (hd9 : d≤9) :\n    residueValue 1 h (d-1)=residueValue 0 h d+9 := by\n  have hc : h=0 ∨ h=1 := by omega\n  rcases hc with rfl | rfl\n  · have h0 : residueValue 0 0 d=d := by\n      by_cases he : d=9 <;> simp [residueValue,he]\n    have hn : d-1≠9 := by omega\n    have ha : 10+(d-1)=d+9 := by omega\n    have h1 : residueValue 1 0 (d-1)=d+9 := by\n      simpa [residueValue,hn] using ha\n    rw [h0,h1]\n  · have hz : d≠0 := by omega\n    have h0 : residueValue 0 1 d=d-1 := by simp [residueValue,hz]\n    have h1 : residueValue 1 1 (d-1)=(d-1)+9 := by\n      by_cases he : d=1\n      · simp [residueValue,he]\n      · have hn : d-1≠0 := by omega\n        have ha : 10+(d-1)-1=(d-1)+9 := by omega\n        simpa [residueValue,hn] using ha\n    rw [h0,h1]\n\nprivate theorem scalar_zero_one (x y h : Nat) (hx : x≤18) (hh : h≤1)\n    (hc : (x+0)/10=(x+1)/10)\n    (h0 : (x+0)%10≤y ∧ y≤(x+0)%10+9)\n    (h1 : (x+1)%10≤y ∧ y≤(x+1)%10+9) :\n    residueValue 0 h (y-(x+0)%10)+9=residueValue 1 h (y-(x+1)%10) := by\n  rcases h0 with ⟨hl0,hu0⟩\n  rcases h1 with ⟨hl1,hu1⟩\n  have hn : x≠9 := by intro he; omega\n  have hr : (x+1)%10=x%10+1 := by omega\n  let d:=y-x%10\n  have hd : 1≤d := by dsimp only [d]; omega\n  have hd9 : d≤9 := by dsimp only [d]; omega\n  have he0 : y-(x+0)%10=d := rfl\n  have he1 : y-(x+1)%10=d-1 := by dsimp only [d]; omega\n  rw [he0,he1]\n  exact (residue_adjacent h d hh hd hd9).symm\n\nprivate theorem scalar_balance (x y h : Nat) (a b : Fin 2)\n    (hx : x≤18) (hh : h≤1) (hc : (x+a.val)/10=(x+b.val)/10)\n    (ha : (x+a.val)%10≤y ∧ y≤(x+a.val)%10+9)\n    (hb : (x+b.val)%10≤y ∧ y≤(x+b.val)%10+9) :\n    residueValue a.val h (y-(x+a.val)%10)+9*b.val=\n      residueValue b.val h (y-(x+b.val)%10)+9*a.val := by\n  have bit_cases (z : Fin 2) : z=0 ∨ z=1 := by\n    have hz:=z.isLt\n    have hv : z.val=0 ∨ z.val=1 := by omega\n    rcases hv with h0 | h1\n    · exact Or.inl (Fin.ext h0)\n    · exact Or.inr (Fin.ext h1)\n  rcases bit_cases a with rfl | rfl\n  · rcases bit_cases b with rfl | rfl\n    · rfl\n    · change residueValue 0 h (y-(x+0)%10)+9=\n        residueValue 1 h (y-(x+1)%10)\n      exact scalar_zero_one x y h hx hh hc ha hb\n  · rcases bit_cases b with rfl | rfl\n    · change residueValue 1 h (y-(x+1)%10)=\n        residueValue 0 h (y-(x+0)%10)+9\n      exact (scalar_zero_one x y h hx hh hc.symm hb ha).symm\n    · rfl\n\nprivate theorem source_high_bound (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) (i : Time) :\n    (predecessorProfile q O M i).hi≤1 := by\n  have hx : predecessorColumn q O i≤18 := (h i).1\n  have hq:=hhi i\n  change (predecessorColumn q O i+(q i).hi)/10≤1\n  omega\n\n/-- All feasible even-low choices obey an exact next-spatial-layer balance.\nThe two outer odd words are arbitrary because a growing coefficient is target-determined. -/\ntheorem growing_layer_balance (q : Profile) (O M N A B : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1)\n    (hM : CarryCompatible q O M) (hN : CarryCompatible q O N)\n    (i : Time) (hi : i.val%4=2) :\n    predecessorColumn (predecessorProfile q O M) A i+9*(N i).val=\n      predecessorColumn (predecessorProfile q O N) B i+9*(M i).val := by\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  have he : i.val%2=0 := by omega\n  have hz : i.val%4≠0 := by omega\n  have hm : x≤18 ∧ (x+(M i).val)/10=(q i).lo ∧\n      (q i).delay≤9 ∧ (x+(M i).val)%10≤y ∧ y≤(x+(M i).val)%10+9 := by\n    simpa only [predecessorLow,he,ite_true,hz,ite_false] using hM i\n  have hn : x≤18 ∧ (x+(N i).val)/10=(q i).lo ∧\n      (q i).delay≤9 ∧ (x+(N i).val)%10≤y ∧ y≤(x+(N i).val)%10+9 := by\n    simpa only [predecessorLow,he,ite_true,hz,ite_false] using hN i\n  have hh : (x+(q i).hi)/10≤1 := by\n    have hx:=hm.1\n    have hq:=hhi i\n    omega\n  have hpM : predecessorProfile q O M i=\n      ⟨(M i).val,(x+(q i).hi)/10,y-(x+(M i).val)%10⟩ := by\n    simp only [predecessorProfile,predecessorLow,he,ite_true,hz,ite_false]\n  have hpN : predecessorProfile q O N i=\n      ⟨(N i).val,(x+(q i).hi)/10,y-(x+(N i).val)%10⟩ := by\n    simp only [predecessorProfile,predecessorLow,he,ite_true,hz,ite_false]\n  have hs:=scalar_balance x y ((x+(q i).hi)/10) (M i) (N i)\n    hm.1 hh (hm.2.1.trans hn.2.1.symm) hm.2.2.2 hn.2.2.2\n  rw [lowPropagationGrowing (predecessorProfile q O M) A i hi,\n    lowPropagationGrowing (predecessorProfile q O N) B i hi,hpM,hpN]\n  exact hs\n\n/-- The same balance holds for the actual columns of two original incoming Links. -/\ntheorem growing_actual_balance (q : Profile) (O M N : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1)\n    (hM : CarryCompatible q O M) (hN : CarryCompatible q O N)\n    (pM pN : Profile) (xM xN : Column)\n    (hLM : Link pM xM (predecessorProfile q O M))\n    (hLN : Link pN xN (predecessorProfile q O N))\n    (i : Time) (hi : i.val%4=2) :\n    xM i+9*(N i).val=xN i+9*(M i).val := by\n  have hhM:=source_high_bound q O M hhi hM\n  have hhN:=source_high_bound q O N hhi hN\n  rcases (incoming_transfer_iff pM (predecessorProfile q O M) xM hhM).mp hLM\n    with ⟨A,U,_,hxM,_⟩\n  rcases (incoming_transfer_iff pN (predecessorProfile q O N) xN hhN).mp hLN\n    with ⟨B,V,_,hxN,_⟩\n  rw [hxM,hxN]\n  exact growing_layer_balance q O M N A B hhi hM hN i hi\n\n/-- Moving-phase propagation retains the actual next-time outer coefficient.\nWithout this equality, changes at a following growing site also propagate here. -/\ntheorem moving_actual_balance (q : Profile) (O M N : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1)\n    (hM : CarryCompatible q O M) (hN : CarryCompatible q O N)\n    (pM pN : Profile) (xM xN : Column)\n    (hLM : Link pM xM (predecessorProfile q O M))\n    (hLN : Link pN xN (predecessorProfile q O N))\n    (i : Time) (hi : i.val%4=0) (hnext : xM (tick i)=xN (tick i)) :\n    xM i+9*(N i).val=xN i+9*(M i).val := by\n  let x:=predecessorColumn q O i\n  let y:=xM (tick i)\n  have he : i.val%2=0 := by omega\n  have hx : x≤18 := (hM i).1\n  have hcM : (x+(M i).val)/10=(q i).lo := by\n    simpa only [predecessorLow,he,ite_true] using (hM i).2.1\n  have hcN : (x+(N i).val)/10=(q i).lo := by\n    simpa only [predecessorLow,he,ite_true] using (hN i).2.1\n  have hh : (x+(q i).hi)/10≤1 := by\n    have hq:=hhi i\n    omega\n  have hpM : predecessorProfile q O M i=\n      ⟨(M i).val,(x+(q i).hi)/10,(x+(M i).val)%10⟩ := by\n    simp only [predecessorProfile,predecessorLow,he,ite_true,hi]\n  have hpN : predecessorProfile q O N i=\n      ⟨(N i).val,(x+(q i).hi)/10,(x+(N i).val)%10⟩ := by\n    simp only [predecessorProfile,predecessorLow,he,ite_true,hi]\n  have hsM : Step 0 (pM i) (xM i) (xM (tick i)) (predecessorProfile q O M i) := by\n    simpa only [hi] using lowPropagationPhase hLM i\n  have hsN : Step 0 (pN i) (xN i) (xN (tick i)) (predecessorProfile q O N i) := by\n    simpa only [hi] using lowPropagationPhase hLN i\n  have hdM:=lowPropagationMoving (pM i) (predecessorProfile q O M i)\n    (xM i) (xM (tick i)) (source_high_bound q O M hhi hM i) hsM\n  have hdN:=lowPropagationMoving (pN i) (predecessorProfile q O N i)\n    (xN i) (xN (tick i)) (source_high_bound q O N hhi hN i) hsN\n  have hny : xN (tick i)=y := hnext.symm\n  rw [hny] at hdN\n  have hbM : (x+(M i).val)%10≤y ∧ y≤(x+(M i).val)%10+9 := by\n    simpa only [hpM] using hdM.2\n  have hbN : (x+(N i).val)%10≤y ∧ y≤(x+(N i).val)%10+9 := by\n    simpa only [hpN] using hdN.2\n  have hs:=scalar_balance x y ((x+(q i).hi)/10) (M i) (N i)\n    hx hh (hcM.trans hcN.symm) hbM hbN\n  rw [hdM.1,hdN.1,hpM,hpN]\n  exact hs\n\n/-- Canonicalization preserves this quantified balance, not the next source profile. -/\ntheorem canonical_growing_balance (q : Profile) (O M A B : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (i : Time) (hi : i.val%4=2) :\n    predecessorColumn (predecessorProfile q O M) A i+9*(canonicalBits q O i).val=\n      predecessorColumn (predecessorProfile q O (canonicalBits q O)) B i+9*(M i).val :=\n  growing_layer_balance q O M (canonicalBits q O) A B hhi hM\n    (canonical_carry_compatible q O M hM) i hi\n\n#print axioms growing_layer_balance\n#print axioms growing_actual_balance\n#print axioms moving_actual_balance\n#print axioms canonical_growing_balance\nend Rec0Rotation.CompactSpatialLowCarryPropagation\n",
+  "complete_audit": "import CompactSpatialLowCarryPropagation\n\nnamespace Rec0Rotation.CompactSpatialLowCarryPropagationAudit\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactCanonicalLowCarry\nopen Rec0Rotation.CompactSpatialLowCarryPropagation\nset_option autoImplicit false\n\nexample : ∀ (q : Profile) (O M N A B : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1)\n    (hM : CarryCompatible q O M) (hN : CarryCompatible q O N)\n    (i : Time) (hi : i.val%4=2),\npredecessorColumn (predecessorProfile q O M) A i+9*(N i).val=\n      predecessorColumn (predecessorProfile q O N) B i+9*(M i).val :=\n  @Rec0Rotation.CompactSpatialLowCarryPropagation.growing_layer_balance\n\nexample : ∀ (q : Profile) (O M N : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1)\n    (hM : CarryCompatible q O M) (hN : CarryCompatible q O N)\n    (pM pN : Profile) (xM xN : Column)\n    (hLM : Link pM xM (predecessorProfile q O M))\n    (hLN : Link pN xN (predecessorProfile q O N))\n    (i : Time) (hi : i.val%4=2),\nxM i+9*(N i).val=xN i+9*(M i).val :=\n  @Rec0Rotation.CompactSpatialLowCarryPropagation.growing_actual_balance\n\nexample : ∀ (q : Profile) (O M N : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1)\n    (hM : CarryCompatible q O M) (hN : CarryCompatible q O N)\n    (pM pN : Profile) (xM xN : Column)\n    (hLM : Link pM xM (predecessorProfile q O M))\n    (hLN : Link pN xN (predecessorProfile q O N))\n    (i : Time) (hi : i.val%4=0) (hnext : xM (tick i)=xN (tick i)),\nxM i+9*(N i).val=xN i+9*(M i).val :=\n  @Rec0Rotation.CompactSpatialLowCarryPropagation.moving_actual_balance\n\nexample : ∀ (q : Profile) (O M A B : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (i : Time) (hi : i.val%4=2),\npredecessorColumn (predecessorProfile q O M) A i+9*(canonicalBits q O i).val=\n      predecessorColumn (predecessorProfile q O (canonicalBits q O)) B i+9*(M i).val :=\n  @Rec0Rotation.CompactSpatialLowCarryPropagation.canonical_growing_balance\n\n#check @Rec0Rotation.CompactSpatialLowCarryPropagation.growing_layer_balance\n#print axioms Rec0Rotation.CompactSpatialLowCarryPropagation.growing_layer_balance\n#check @Rec0Rotation.CompactSpatialLowCarryPropagation.growing_actual_balance\n#print axioms Rec0Rotation.CompactSpatialLowCarryPropagation.growing_actual_balance\n#check @Rec0Rotation.CompactSpatialLowCarryPropagation.moving_actual_balance\n#print axioms Rec0Rotation.CompactSpatialLowCarryPropagation.moving_actual_balance\n#check @Rec0Rotation.CompactSpatialLowCarryPropagation.canonical_growing_balance\n#print axioms Rec0Rotation.CompactSpatialLowCarryPropagation.canonical_growing_balance\nend Rec0Rotation.CompactSpatialLowCarryPropagationAudit\n",
+  "public_headers": [
+    {
+      "name": "growing_layer_balance",
+      "header": "theorem growing_layer_balance (q : Profile) (O M N A B : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1)\n    (hM : CarryCompatible q O M) (hN : CarryCompatible q O N)\n    (i : Time) (hi : i.val%4=2) :\n    predecessorColumn (predecessorProfile q O M) A i+9*(N i).val=\n      predecessorColumn (predecessorProfile q O N) B i+9*(M i).val"
+    },
+    {
+      "name": "growing_actual_balance",
+      "header": "theorem growing_actual_balance (q : Profile) (O M N : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1)\n    (hM : CarryCompatible q O M) (hN : CarryCompatible q O N)\n    (pM pN : Profile) (xM xN : Column)\n    (hLM : Link pM xM (predecessorProfile q O M))\n    (hLN : Link pN xN (predecessorProfile q O N))\n    (i : Time) (hi : i.val%4=2) :\n    xM i+9*(N i).val=xN i+9*(M i).val"
+    },
+    {
+      "name": "moving_actual_balance",
+      "header": "theorem moving_actual_balance (q : Profile) (O M N : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1)\n    (hM : CarryCompatible q O M) (hN : CarryCompatible q O N)\n    (pM pN : Profile) (xM xN : Column)\n    (hLM : Link pM xM (predecessorProfile q O M))\n    (hLN : Link pN xN (predecessorProfile q O N))\n    (i : Time) (hi : i.val%4=0) (hnext : xM (tick i)=xN (tick i)) :\n    xM i+9*(N i).val=xN i+9*(M i).val"
+    },
+    {
+      "name": "canonical_growing_balance",
+      "header": "theorem canonical_growing_balance (q : Profile) (O M A B : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (i : Time) (hi : i.val%4=2) :\n    predecessorColumn (predecessorProfile q O M) A i+9*(canonicalBits q O i).val=\n      predecessorColumn (predecessorProfile q O (canonicalBits q O)) B i+9*(M i).val"
+    }
+  ],
+  "declarations": [
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "lowPropagationGrowing"
+    },
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "lowPropagationPhase"
+    },
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "lowPropagationMoving"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "residue_adjacent"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "scalar_zero_one"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "scalar_balance"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "source_high_bound"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "growing_layer_balance"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "growing_actual_balance"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "moving_actual_balance"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "canonical_growing_balance"
+    }
+  ],
+  "purpose": "Exact spatial propagation of an inner even-low choice through one additional original incoming layer.",
+  "direct_imports": [
+    "CompactCanonicalLowCarry",
+    "Lean.PrivateName"
+  ],
+  "providers": [
+    {
+      "pin": {
+        "git_blob": "b19213cb489caa7e7b76e1fdcce29adce61ab816",
+        "bytes": 5464,
+        "sha256": "57e6e9333234f593496c5c5b275889fc2cd31933da890384cffcf911a7a9dc79"
+      },
+      "status": "SOURCE_ONLY_PENDING",
+      "role": "Root canonical feasible low-word selection; current target and coefficient preserved, source profile may change."
+    },
+    {
+      "pin": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "status": "SOURCE_ONLY_PENDING",
+      "role": "Original Step-derived incoming transfer, including exact residue-boundary9 rules and actual-column characterization."
+    }
+  ],
+  "original_api_regions": [
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "def residueValue",
+      "region_pin": {
+        "git_blob": "59f0dc01b06c6c018d2a007f3222b4c60aa7a72a",
+        "bytes": 103,
+        "sha256": "2313b6dd19a6f9deecefb5a8da70593e7f0721ff9af962e03151a9a461e7867a"
+      },
+      "text": "def residueValue (lo hi r : Nat) : Nat :=\n  if (hi=0 ∧ r=9) ∨ (hi=1 ∧ r=0) then 9 else 10*lo+r-hi"
+    },
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "def growingValue",
+      "region_pin": {
+        "git_blob": "5927dd93ed28edc4c2362512667bb045cd577011",
+        "bytes": 67,
+        "sha256": "3d66dd2e663122b8e96a5359c53a2785cdc0f93899ccb25f6737c187738edfc5"
+      },
+      "text": "def growingValue (q : Port) : Nat := residueValue q.lo q.hi q.delay"
+    },
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "def movingValue",
+      "region_pin": {
+        "git_blob": "e4ec8fe772b1ca47c719946f4bb4a090d1660f50",
+        "bytes": 82,
+        "sha256": "148785a81182d91587db1d13c709cdd442b58b896eb3ad14ee30ca30ec864578"
+      },
+      "text": "def movingValue (q : Port) (y : Nat) : Nat :=\n  residueValue q.lo q.hi (y-q.delay)"
+    },
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "def predecessorColumn",
+      "region_pin": {
+        "git_blob": "356450b83dd2e6bba82bf79d98469a4b3ee10568",
+        "bytes": 483,
+        "sha256": "528fd6a97a724701d69d78d753cbf08bc4c58342b260bc06d524881817116ed3"
+      },
+      "text": "def predecessorColumn (q : Profile) (O : Time → Fin 2) : Column :=\n  fun i =>\n    match i.val%4 with\n    | 0 => movingValue (q i)\n        (oddValue (q (tick i)) (growingValue (q (tick (tick i)))) (O (tick i)))\n    | 1 => oddValue (q i) (growingValue (q (tick i))) (O i)\n    | 2 => growingValue (q i)\n    | _ => oddValue (q i)\n        (movingValue (q (tick i))\n          (oddValue (q (tick (tick i))) (growingValue (q (tick (tick (tick i)))))\n            (O (tick (tick i))))) (O i)"
+    },
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "def predecessorLow",
+      "region_pin": {
+        "git_blob": "894fddc646cc3c7088a29cc3a6704c011e6e85c4",
+        "bytes": 156,
+        "sha256": "21d5f5db51dc92a9659b8c783a65bccc44dbb7f82debd187f60a18f9465fc01c"
+      },
+      "text": "def predecessorLow (q : Profile) (O M : Time → Fin 2) (i : Time) : Nat :=\n  if i.val%2=0 then (M i).val\n  else (predecessorColumn q O (tick i)+(q i).hi)%2"
+    },
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "def predecessorProfile",
+      "region_pin": {
+        "git_blob": "fe5c9f336a1fc6ed688de26652063913cd6b6db0",
+        "bytes": 303,
+        "sha256": "103eb54ddbc7b96120d981941bef59f5aaa0b31f15f4667095774f3f1b207c54"
+      },
+      "text": "def predecessorProfile (q : Profile) (O M : Time → Fin 2) : Profile :=\n  fun i =>\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    ⟨l,(x+(q i).hi)/10,\n      if i.val%4=0 then (x+l)%10\n      else if i.val%2=0 then y-(x+l)%10 else 0⟩"
+    },
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "def CarryCompatible",
+      "region_pin": {
+        "git_blob": "21fc7097e0d0ca85b5f08660884a45c3ffe0486b",
+        "bytes": 529,
+        "sha256": "cf583bda6b338ae0d74cb489834381e6d40636fdfca0ebddbfcd82e053989a37"
+      },
+      "text": "def CarryCompatible (q : Profile) (O M : Time → Fin 2) : Prop :=\n  ∀ i : Time,\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    x≤18 ∧ (x+l)/10=(q i).lo ∧\n    if i.val%2=0 then\n      if i.val%4=0 then (q i).delay≤y ∧ y≤(q i).delay+9\n      else (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9\n    else\n      (q i).delay=0 ∧\n      if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n      else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo"
+    },
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "private theorem column_growing",
+      "region_pin": {
+        "git_blob": "310976eda1128cf851dc5e8a71ece42d8c5ba26a",
+        "bytes": 187,
+        "sha256": "78408fddb01aaab3346e3af836612f226f2210372de7c458f8e5b900aaab320a"
+      },
+      "text": "private theorem column_growing (q : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%4=2) :\n    predecessorColumn q O i=growingValue (q i) := by\n  simp only [predecessorColumn,hi]"
+    },
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "private theorem phase_step",
+      "region_pin": {
+        "git_blob": "b0e25dffd9a95d2b42b4d161172cbc6bfca604c3",
+        "bytes": 222,
+        "sha256": "c7d8984b61bae82403c4bc5ba54ed1aa677b1d5ba368343cc1c7eb961bc30e54"
+      },
+      "text": "private theorem phase_step {p q : Profile} {x : Column}\n    (h : Link p x q) (i : Time) :\n    Step (i.val%4) (p i) (x i) (x (tick i)) (q i) :=\n  (incomingTransferOriginalPhase i.val (p i) (q i) (x i) (x (tick i))).mp (h i)"
+    },
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "private theorem moving_data",
+      "region_pin": {
+        "git_blob": "3640926cf635a479ea0bb2b950bc5252acfa4617",
+        "bytes": 547,
+        "sha256": "7e5b3b3bd3c6aaa42798d20266140fdaf0343d84979be933f3587d898754d19c"
+      },
+      "text": "private theorem moving_data (p q : Port) (x y : Nat)\n    (hh : q.hi≤1) (h : Step 0 p x y q) :\n    x=movingValue q y ∧ q.delay≤y ∧ y≤q.delay+9 := by\n  have hv : p.lo≤1 := h.1.1\n  have hx : x≤18 := h.2.1\n  have hl : (x+p.lo)/10=q.lo := h.2.2.2.1\n  have hr : (x+q.hi)%10+q.delay=y := by\n    simpa [W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance]\n      using h.2.2.2.2.2.2\n  have he : (x+q.hi)%10=y-q.delay := by omega\n  have hc := residue_recover x p.lo q.lo q.hi (y-q.delay) hx hv hh hl he\n  exact ⟨hc,by omega,by omega⟩"
+    },
+    {
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "label": "theorem incoming_transfer_iff",
+      "region_pin": {
+        "git_blob": "32c859e7082bfb99ccd9b370a0698a04ee21c411",
+        "bytes": 1511,
+        "sha256": "55ad6774e9e5eb79222b51061768ecb74b60c27820bf77309cd68b5a9407fe68"
+      },
+      "text": "theorem incoming_transfer_iff (p q : Profile) (x : Column)\n    (hhi : ∀ i, (q i).hi≤1) :\n    Link p x q ↔\n    ∃ O M : Time → Fin 2,\n      p=predecessorProfile q O M ∧ x=predecessorColumn q O ∧\n      (∀ i, (M i).val=(p i).lo) ∧\n      (∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo)) ∧\n      CarryCompatible q O M := by\n  constructor\n  · intro h\n    let O : Time → Fin 2 := fun i => if (p i).hi=(q i).lo then 0 else 1\n    let M : Time → Fin 2 := fun i =>\n      ⟨(p i).lo,by have hb : (p i).lo≤1 := (h i).1.1; omega⟩\n    have hO : ∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo) := by\n      intro i _\n      by_cases hh : (p i).hi=(q i).lo <;> simp [O,hh]\n    have hM (i : Time) : (M i).val=(p i).lo := rfl\n    have hx:=recover_column p q x O hhi h hO\n    have hcompat:=compatible_of_actual p q x O M hhi h hO hM hx\n    have ha : Link p (predecessorColumn q O) q := by\n      simpa only [hx] using h\n    have hc:=link_of_compatible q O M hhi hcompat\n    have hp : p=predecessorProfile q O M := by\n      funext i\n      apply incomingTransferSourceUnique i.val (predecessorColumn q O i)\n        (predecessorColumn q O (tick i)) (p i) (predecessorProfile q O M i)\n        (q i) (ha i) (hc i)\n      intro he\n      change (p i).lo=predecessorLow q O M i\n      simpa only [predecessorLow,he,ite_true] using (hM i).symm\n    exact ⟨O,M,hp,hx,hM,hO,hcompat⟩\n  · rintro ⟨O,M,hp,hx,_,_,hcompat⟩\n    simpa only [hp,hx] using link_of_compatible q O M hhi hcompat"
+    },
+    {
+      "source": {
+        "git_blob": "b19213cb489caa7e7b76e1fdcce29adce61ab816",
+        "bytes": 5464,
+        "sha256": "57e6e9333234f593496c5c5b275889fc2cd31933da890384cffcf911a7a9dc79"
+      },
+      "label": "def canonicalBits",
+      "region_pin": {
+        "git_blob": "49b49bec8767428a255668da264822b6ec107045",
+        "bytes": 234,
+        "sha256": "45d6921fb206952c2ea9f4339d596b780ca6baf0d0447a42526e4ce552b46db2"
+      },
+      "text": "def canonicalBits (q : Profile) (O : Time → Fin 2) : Time → Fin 2 :=\n  fun i =>\n    if i.val%2=0 then\n      canonicalBit (decide (i.val%4≠0))\n        (predecessorColumn q O i) (predecessorColumn q O (tick i)) (q i).lo\n    else 0"
+    },
+    {
+      "source": {
+        "git_blob": "b19213cb489caa7e7b76e1fdcce29adce61ab816",
+        "bytes": 5464,
+        "sha256": "57e6e9333234f593496c5c5b275889fc2cd31933da890384cffcf911a7a9dc79"
+      },
+      "label": "theorem canonical_carry_compatible",
+      "region_pin": {
+        "git_blob": "ebdc6a373c0bb14a9361d0b228478706fb90b843",
+        "bytes": 1596,
+        "sha256": "9fbbeaf6d5685a618c716ade4496f420903b7ee6364f56a7f4c8fc9066dd364b"
+      },
+      "text": "theorem canonical_carry_compatible (q : Profile) (O M : Time → Fin 2)\n    (h : CarryCompatible q O M) :\n    CarryCompatible q O (canonicalBits q O) := by\n  intro i\n  have hi:=h i\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  by_cases he : i.val%2=0\n  · have hl : (M i).val≤1 := by\n      have ht:=(M i).isLt\n      omega\n    by_cases hz : i.val%4=0\n    · have hs : x≤18 ∧ (x+(M i).val)/10=(q i).lo ∧\n          (q i).delay≤y ∧ y≤(q i).delay+9 := by\n        simpa only [predecessorLow,he,ite_true,hz] using hi\n      have hc:=scalar_choice false x y (q i).lo (M i).val\n        hs.1 hl hs.2.1 (by intro hf; cases hf)\n      have hn : x≤18 ∧ (x+(canonicalBit false x y (q i).lo).val)/10=(q i).lo ∧\n          (q i).delay≤y ∧ y≤(q i).delay+9 :=\n        ⟨hs.1,hc.1,hs.2.2⟩\n      simpa [predecessorLow,canonicalBits,he,hz,x,y] using hn\n    · have hs : x≤18 ∧ (x+(M i).val)/10=(q i).lo ∧\n          (q i).delay≤9 ∧ (x+(M i).val)%10≤y ∧ y≤(x+(M i).val)%10+9 := by\n        simpa only [predecessorLow,he,ite_true,hz,ite_false] using hi\n      have hc:=scalar_choice true x y (q i).lo (M i).val\n        hs.1 hl hs.2.1 (fun _ => hs.2.2.2)\n      have hn : x≤18 ∧ (x+(canonicalBit true x y (q i).lo).val)/10=(q i).lo ∧\n          (q i).delay≤9 ∧\n          (x+(canonicalBit true x y (q i).lo).val)%10≤y ∧\n          y≤(x+(canonicalBit true x y (q i).lo).val)%10+9 :=\n        ⟨hs.1,hc.1,hs.2.2.1,hc.2 rfl⟩\n      simpa [predecessorLow,canonicalBits,he,hz,x,y] using hn\n  · simpa only [predecessorLow,he,ite_false] using hi"
+    }
+  ],
+  "canonical_private_bindings": [
+    {
+      "macro": "lowPropagationGrowing",
+      "module": "CompactSpatialIncomingTransfer",
+      "declaration": "Rec0Rotation.CompactSpatialIncomingTransfer.column_growing"
+    },
+    {
+      "macro": "lowPropagationPhase",
+      "module": "CompactSpatialIncomingTransfer",
+      "declaration": "Rec0Rotation.CompactSpatialIncomingTransfer.phase_step"
+    },
+    {
+      "macro": "lowPropagationMoving",
+      "module": "CompactSpatialIncomingTransfer",
+      "declaration": "Rec0Rotation.CompactSpatialIncomingTransfer.moving_data"
+    }
+  ],
+  "findings": [
+    "Both compared inner sources use the SAME target q and odd word O. Therefore the current incoming coefficient column and computed source high carry agree exactly; only the feasible even-low word changes.",
+    "For unequal low bits, the common quotient constraint and current coefficient bound exclude the x=9 quotient jump. The two source residues differ by exactly one.",
+    "The scalar proof preserves residueValue's boundary9 alternatives. It explicitly handles both high-carry values and the d=1/d=9 edges.",
+    "At every original growing phase, the next outward coefficient obeys z_M+9*N=z_N+9*M. Thus a feasible low0-to-low1 change raises that next coefficient by exactly9.",
+    "The first endpoint is independent of either outer odd word because a growing coefficient depends only on its target port.",
+    "The second endpoint recovers the SAME actual outer columns from incoming_transfer_iff. No alternate existential column is substituted.",
+    "The moving-phase endpoint retains equality of the actual next-time outer coefficients. Omitting that equality would ignore temporal propagation from the following growing coefficient.",
+    "The canonical endpoint is a specialization using Root's exact canonical_carry_compatible theorem. It supplies no greedy finite-cap or donor-reachability preservation rule.",
+    "All statements quantify original Time240 indices and use the original tick in every successor. No 12-periodic or 80-periodic low-word restriction is imposed.",
+    "This law identifies a real spatial cost of changing stock-exit low bits. It neither constructs a finite donor connection nor establishes a parameter-independent obstruction to all such connections.",
+    "No new original Step proof, scalar trace evaluation, finite tuple enumeration, solver, native entry, artifact download, provider replay or ref mutation occurred."
+  ],
+  "checks": {
+    "source_full_readback": true,
+    "audit_full_readback": true,
+    "declarations": 11,
+    "public_full_types": 4,
+    "complete_examples": 4,
+    "axiom_reports": 4,
+    "canonical_private_bindings": 3,
+    "complete_supplier_regions": 13,
+    "no_sorry_or_admit": true,
+    "no_new_finite_evaluation": true,
+    "all_time_type": "W20Spatial.Time = Fin 240",
+    "separate_target_high_bound": true,
+    "moving_same_next_coefficient_explicit": true
+  },
+  "execution": {
+    "lean": false,
+    "kernel": false,
+    "solver": false,
+    "encoder": false,
+    "map": false,
+    "accepted": false
+  },
+  "remaining_obligation": "Construct or rule out a SAME finite sequence of full-profile transfers ending at the unchanged donor boundary. The exact low-bit propagation law alone does not settle this."
+}

@@ -1,0 +1,216 @@
+{
+  "schema": "p196.compact-canonical-low-carry.independent-peer.v1",
+  "status": "CLOSED_SOURCE_API_NO_CONCRETE_CORRECTION",
+  "owner": "/root",
+  "reviewer": "/root/two_lap_runner_audit",
+  "selected": {
+    "source": {
+      "git_blob": "b19213cb489caa7e7b76e1fdcce29adce61ab816",
+      "bytes": 5464,
+      "sha256": "57e6e9333234f593496c5c5b275889fc2cd31933da890384cffcf911a7a9dc79"
+    },
+    "audit": {
+      "git_blob": "742a2d44c42a6663b9a52681e2c4f920fcfa06a4",
+      "bytes": 1208,
+      "sha256": "616cbd51ac6e6eec73acb9551978d3c22464e162cf758e02cb11305a27c76ff2"
+    },
+    "corrected_author": {
+      "git_blob": "df3815f76e3c769c258183cde92ae4dee67e1795",
+      "bytes": 12169,
+      "sha256": "076ea9fb475ce9c70127d5d0b42817e2630e4ef56a879db55281f86a22fe5490"
+    }
+  },
+  "full_public_types": [
+    {
+      "name": "canonical_carry_compatible",
+      "header": "theorem canonical_carry_compatible (q : Profile) (O M : Time → Fin 2)\n    (h : CarryCompatible q O M) :\n    CarryCompatible q O (canonicalBits q O)"
+    },
+    {
+      "name": "canonical_carry_iff",
+      "header": "theorem canonical_carry_iff (q : Profile) (O : Time → Fin 2) :\n    (∃ M : Time → Fin 2, CarryCompatible q O M) ↔\n      CarryCompatible q O (canonicalBits q O)"
+    },
+    {
+      "name": "canonical_incoming_link",
+      "header": "theorem canonical_incoming_link (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O (canonicalBits q O))\n      (predecessorColumn q O) q"
+    }
+  ],
+  "exact_supplier_regions": [
+    {
+      "name": "quotient_away_nine",
+      "complete_source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "exact_region_pin": {
+        "git_blob": "fd7cd520b30a71a4a35e6b8fd036eb40209173f9",
+        "bytes": 144,
+        "sha256": "e4775395227f5949a7497aae924ec6c01dc6a0d85d71815820005cb5049c9f6c"
+      },
+      "exact_text": "private theorem quotient_away_nine (x a b : Nat)\n    (hx : x≤18) (ha : a≤1) (hb : b≤1) (hn : x≠9) :\n    (x+a)/10=(x+b)/10 := by\n  omega\n"
+    },
+    {
+      "name": "link_of_compatible",
+      "complete_source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "exact_region_pin": {
+        "git_blob": "809bc2f82d6cd876c9daa61e27fe9262da28ddf5",
+        "bytes": 2027,
+        "sha256": "4f8a469fc1800c89f51501c1d41e2c1a1237ccc75da32e9bfa216ebfcb8761f9"
+      },
+      "exact_text": "private theorem link_of_compatible (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O M) (predecessorColumn q O) q := by\n  intro i\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  let l:=predecessorLow q O M i\n  have hc:=h i\n  have hx : x≤18 := hc.1\n  have hy : y≤18 := (h (tick i)).1\n  have hl : l≤1 := low_bound q O M i\n  have hcarry : (x+l)/10=(q i).lo := hc.2.1\n  by_cases he : i.val%2=0\n  · by_cases hm : i.val%4=0\n    · have hw : (q i).delay≤y ∧ y≤(q i).delay+9 := by\n        simpa only [he,hm,ite_true] using hc.2.2\n      have hv : x=movingValue (q i) y := column_moving q O i hm\n      have hb:=build_moving (q i) x y l (hhi i) hl hx hy hcarry hw hv\n      simpa [x,y,l,predecessorProfile,Step,Valid,Legal,Emit,W20Spatial.Bind,\n        W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n    · have hg : i.val%4=2 := by omega\n      have hw : (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9 := by\n        simpa only [he,hm,ite_true,ite_false] using hc.2.2\n      have hv : x=growingValue (q i) := column_growing q O i hg\n      have hb:=build_growing (q i) x y l (hhi i) hl hx hy hcarry hw hv\n      simpa [x,y,l,predecessorProfile,Step,Valid,Legal,Emit,W20Spatial.Bind,\n        W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n  · have hm : i.val%4≠0 := by omega\n    have hw : (q i).delay=0 ∧\n        (if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n         else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo) := by\n      simpa only [he,ite_false] using hc.2.2\n    have hv : x=oddValue (q i) y (O i) := column_odd q O i he\n    have hcarry' : (x+(y+(q i).hi)%2)/10=(q i).lo := by\n      simpa only [l,predecessorLow,he,ite_false] using hcarry\n    have hb:=build_odd (q i) x y (O i) (hhi i) hx hy hcarry' hw.1 hw.2 hv\n    simpa [x,y,l,predecessorProfile,predecessorLow,Step,Valid,Legal,Emit,\n      W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n"
+    }
+  ],
+  "static_checks": [
+    {
+      "name": "full source corrected-author equality",
+      "result": "PASS"
+    },
+    {
+      "name": "full audit corrected-author equality",
+      "result": "PASS"
+    },
+    {
+      "name": "exact original transfer pin",
+      "result": "PASS"
+    },
+    {
+      "name": "three restored full public headers",
+      "result": "PASS"
+    },
+    {
+      "name": "three complete imported examples",
+      "result": "PASS"
+    },
+    {
+      "name": "exact audit type canonical_carry_compatible",
+      "result": "PASS"
+    },
+    {
+      "name": "exact audit type canonical_carry_iff",
+      "result": "PASS"
+    },
+    {
+      "name": "exact audit type canonical_incoming_link",
+      "result": "PASS"
+    },
+    {
+      "name": "two complete original private helper regions",
+      "result": "PASS"
+    },
+    {
+      "name": "both canonical private macro owners exact",
+      "result": "PASS"
+    },
+    {
+      "name": "exception9 handled before nonexception rule",
+      "result": "PASS"
+    },
+    {
+      "name": "scalar bounds include both coefficient and original low carry",
+      "result": "PASS"
+    },
+    {
+      "name": "exception9 original quotient forces binary carry",
+      "result": "PASS"
+    },
+    {
+      "name": "nonexception quotient0 and1 use exact original lemma",
+      "result": "PASS"
+    },
+    {
+      "name": "residue no-wrap identity guarded by x bounds and x-not9",
+      "result": "PASS"
+    },
+    {
+      "name": "growing upper endpoint10 selects bit1",
+      "result": "PASS"
+    },
+    {
+      "name": "all other growing values select bit0 with original interval",
+      "result": "PASS"
+    },
+    {
+      "name": "even phase dispatch and odd unused bits explicit",
+      "result": "PASS"
+    },
+    {
+      "name": "moving residual inequalities untouched",
+      "result": "PASS"
+    },
+    {
+      "name": "growing original delay bound preserved",
+      "result": "PASS"
+    },
+    {
+      "name": "odd branch ignores canonicalBits exactly through predecessorLow",
+      "result": "PASS"
+    },
+    {
+      "name": "canonical iff only existential M for fixed q/O",
+      "result": "PASS"
+    },
+    {
+      "name": "actual Link keeps same target and column with changed source",
+      "result": "PASS"
+    },
+    {
+      "name": "actual Link retains target hhi",
+      "result": "PASS"
+    },
+    {
+      "name": "all three audit full-type and axiom commands",
+      "result": "PASS"
+    },
+    {
+      "name": "no admission or evaluation commands",
+      "result": "PASS"
+    },
+    {
+      "name": "corrected author retains source-only dependency status",
+      "result": "PASS"
+    }
+  ],
+  "findings": [
+    {
+      "topic": "x=9",
+      "finding": "With0≤l≤1, the original quotient (9+l)/10 determines a∈{0,1} 和 forces l=a. Both subbranches keep that forced bit, so the residue discontinuity at9 is preserved."
+    },
+    {
+      "topic": "x≠9",
+      "finding": "For0≤x≤18, either low bit has the same quotient. Neither x+l nor x+1 crosses the next decimal boundary. For a growing phase the allowed union is [x%10,x%10+10]; only the final endpoint needs bit1. Every other feasible value fits bit0."
+    },
+    {
+      "topic": "Phase behavior",
+      "finding": "Phase0 residual inequalities are independent of low carry. Phase2 retains the original delay≤9 和 emission interval. Odd predecessorLow is independent of M, so canonicalBits=0 at odd times does not alter the arithmetic body."
+    },
+    {
+      "topic": "One-layer scope",
+      "finding": "The certificate retains q 和 O, hence the exact incoming coefficient column. It can change the source profile's even low/delay fields. Its new Link uses that explicit changed source. A prescribed donor or earlier spatial layer is not transported automatically."
+    },
+    {
+      "topic": "Transfer witness distinction",
+      "finding": "canonicalBits at odd times need not equal the reconstructed source's odd low carry. This is valid because the direct link_of_compatible constructor needs only CarryCompatible; the theorem does not claim canonicalBits itself satisfies every auxiliary equality in the full incoming_transfer_iff witness."
+    },
+    {
+      "topic": "Elaboration",
+      "finding": "The source has explicit x=9/a branches, two original quotient applications, local residue/interval facts, phase-separated unfolding of predecessorLow/canonicalBits 和 a fully explicit constructor call. No concrete source elaboration defect was identified."
+    }
+  ],
+  "corrections": [],
+  "qualification": "Source/API peer only; no Lean/native compilation or proof acceptance. The original transfer dependency remains pending. No cross-layer pruning, fixed-source equivalence, donor attachment or candidate witness is inferred.",
+  "actions": {
+    "ordinary_source_reads": true,
+    "ordinary_peer_blob_publication": true,
+    "finite_predicate_evaluations": 0,
+    "encoder_calls": 0,
+    "map_calls": 0,
+    "solver_calls": 0,
+    "native_calls": 0,
+    "workflow_calls": 0,
+    "ref_mutations": 0
+  }
+}

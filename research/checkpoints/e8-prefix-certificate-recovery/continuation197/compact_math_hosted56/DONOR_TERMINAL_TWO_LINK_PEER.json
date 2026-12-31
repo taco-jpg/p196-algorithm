@@ -1,0 +1,683 @@
+{
+  "schema": "ROOT197_DONOR_TERMINAL_TWO_LINK_EXCLUSION_INDEPENDENT_PEER_V1",
+  "status": "CLOSED_SOURCE_ONLY_NO_CORRECTION",
+  "reviewer": "recovered_frontier",
+  "selected": {
+    "source": {
+      "git_blob": "4dbb8c4b694b107f22f027f02af2b1abc286f30b",
+      "bytes": 4769,
+      "sha256": "ecc04a6088f022e8c336882c72ee3d796e14e12463a7ff688058e2501dfbbd21"
+    },
+    "audit": {
+      "git_blob": "952208ea39972c228d52787f6d530b835a37b2f1",
+      "bytes": 1442,
+      "sha256": "fdae01b760a41e04bd2dd3a1e0d670b49ad106747486acc68f65f0c90497aaa2"
+    },
+    "author": {
+      "git_blob": "27491417ea00c4ab622400502bac229a386e612c",
+      "bytes": 12019,
+      "sha256": "6aacadd0b1844dd95636e94a671cc16ba1d95d1bb029e661084533dac2aee30e"
+    }
+  },
+  "complete_selected_source": "import CompactSpatialTwelveTwoIncoming\nimport CompactCutRotation\nimport CompactDonorNineteenRingMeeting\nimport CompactDonorSecondBranchPatch\nimport CompactSpatialMeetingCycle\nimport Lean.PrivateName\n\n/-! Every original donor cut is excluded from a two-Link meeting with\nthe full terminal profile family. The accepted two-incoming necessary\ndata and accepted donor rotation supply the obstruction directly.\nBoth actual Links retain the same middle profile. Longer caps remain open. -/\nnamespace Rec0Rotation.CompactDonorTerminalTwoLinkExclusion\nopen W20Spatial\nopen Rec0Rotation.CompactDonorColumn\nopen Rec0Rotation.CompactCutRotation\nopen Rec0Rotation.CompactSpatialTwelveRing\nopen Rec0Rotation.CompactSpatialTwelveExtension\nopen Rec0Rotation.CompactSpatialTwelveExtensionNecessary\nopen Rec0Rotation.CompactSpatialTwelvePorts\nopen Rec0Rotation.CompactSpatialTwelveTwoIncoming\nopen Rec0Rotation.CompactDonorSecondBranchPatch\nopen Rec0Rotation.CompactSpatialMeetingCycle\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 2000000\n\nmacro \"terminalDonorRotation\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactCutRotation\n    `Rec0Rotation.CompactCutRotation.donorPort_rotation))\nmacro \"terminalDonorNineteenPorts\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorNineteenRingMeeting\n    `Rec0Rotation.CompactDonorNineteenRingMeeting.donor_ports))\nmacro \"terminalDonorAtPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorSecondBranchPatch\n    `Rec0Rotation.CompactDonorSecondBranchPatch.at_phase))\nmacro \"terminalDonorProfileAt\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorSecondBranchPatch\n    `Rec0Rotation.CompactDonorSecondBranchPatch.profile_at))\n\ndef witnessBlock (u : Fin 20) : TwelveBlock :=\n  ⟨(3*u.val+3)%20,by omega⟩\n\nprivate theorem donor_zero_thirty_six :\n    donorPort 0 36=(⟨0,1,3⟩ : Port) := by\n  have hr := terminalDonorRotation (19 : Fin 20) (0 : Fin 80)\n  change donorPort 19 0=donorPort 0 36 at hr\n  have hp : donorPort 19 0=(⟨0,1,3⟩ : Port) :=\n    (terminalDonorNineteenPorts).1\n  exact hr.symm.trans hp\n\n/-- A twelve-block phase0 at which every donor cut has the obstructing port. -/\ntheorem donor_witness_port (u : Fin 20) :\n    donorProfile u.val (atTime (witnessBlock u) 0)=(⟨0,1,3⟩ : Port) := by\n  let i : Time := atTime (witnessBlock u) 0\n  let r : Fin 80 := ⟨i.val%80,by omega⟩\n  have hp : donorProfile u.val i=donorPort u.val r.val := by\n    calc\n      donorProfile u.val i =\n          donorProfile u.val (CompactDonorBranchPatch.at80 (epoch80 i) r) :=\n        congrArg (donorProfile u.val) (terminalDonorAtPhase i r rfl)\n      _ = donorPort u.val r.val := terminalDonorProfileAt u.val (epoch80 i) r\n  have hs : (r.val+cutShift u)%80=36 := by\n    dsimp only [r,i,atTime,witnessBlock,cutShift]\n    omega\n  change donorProfile u.val i=(⟨0,1,3⟩ : Port)\n  exact hp.trans ((terminalDonorRotation u r).trans\n    ((congrArg (donorPort 0) hs).trans donor_zero_thirty_six))\n\n/-- No two SAME original Links join any original donor cut to any member\nof the full terminal family. E retains every Time240 carry choice. -/\ntheorem donor_no_two_terminal_links\n    (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (p : Profile) (x y : Column)\n    (hout : Link (donorProfile u) x p)\n    (hin : Link p y (fullCenterProfile E)) : False := by\n  let v : Fin 20 := ⟨u,by omega⟩\n  have hd := (two_incoming_forced_data E p (donorProfile u) y x hin hout).2\n    (witnessBlock v)\n  rcases hd with ⟨_,_,_,_,_,_,_,hdelay,_,_,_⟩\n  have hp := donor_witness_port v\n  change donorProfile u (atTime (witnessBlock v) 0)=(⟨0,1,3⟩ : Port) at hp\n  rw [hp] at hdelay\n  change 3=2+0 at hdelay\n  omega\n\n/-- The accepted complete cyclic meeting solver returns none on this\nentire all-cut terminal-family input, without executing its search. -/\ntheorem donor_terminal_meeting_none\n    (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (hp : ∀ i : Time, (donorProfile u i).lo≤1) :\n    solveMeeting (donorProfile u) (fullCenterProfile E) hp=none := by\n  have ht := (terminal_profile_iff (fullCenterProfile E)).mpr\n    ⟨E,fun _ => rfl⟩\n  have hq : ∀ i : Time, ((fullCenterProfile E) i).hi≤1 :=\n    fun i => (ht i).1.2.1\n  cases he : solveMeeting (donorProfile u) (fullCenterProfile E) hp with\n  | none => rfl\n  | some m =>\n    have hm := solveMeeting_sound (donorProfile u) (fullCenterProfile E) hp hq m he\n    exact False.elim (donor_no_two_terminal_links u hu E\n      m.middleProfile m.outerColumn m.innerColumn hm.1 hm.2.1)\n\n#print axioms donor_witness_port\n#print axioms donor_no_two_terminal_links\n#print axioms donor_terminal_meeting_none\nend Rec0Rotation.CompactDonorTerminalTwoLinkExclusion\n",
+  "complete_selected_audit": "import CompactDonorTerminalTwoLinkExclusion\nnamespace Root197DonorTerminalTwoLinkAudit\nopen W20Spatial\nopen Rec0Rotation.CompactDonorColumn\nopen Rec0Rotation.CompactSpatialTwelveExtensionNecessary\nopen Rec0Rotation.CompactSpatialMeetingCycle\nopen Rec0Rotation.CompactDonorTerminalTwoLinkExclusion\nset_option autoImplicit false\nexample (u : Fin 20) :\n    donorProfile u.val (atTime (witnessBlock u) 0)=(⟨0,1,3⟩ : Port) :=\n  donor_witness_port u\nexample (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (p : Profile) (x y : Column)\n    (hout : Link (donorProfile u) x p)\n    (hin : Link p y (fullCenterProfile E)) : False :=\n  donor_no_two_terminal_links u hu E p x y hout hin\nexample (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (hp : ∀ i : Time, (donorProfile u i).lo≤1) :\n    solveMeeting (donorProfile u) (fullCenterProfile E) hp=none :=\n  donor_terminal_meeting_none u hu E hp\n#print Rec0Rotation.CompactDonorTerminalTwoLinkExclusion.donor_witness_port\n#print axioms Rec0Rotation.CompactDonorTerminalTwoLinkExclusion.donor_witness_port\n#print Rec0Rotation.CompactDonorTerminalTwoLinkExclusion.donor_no_two_terminal_links\n#print axioms Rec0Rotation.CompactDonorTerminalTwoLinkExclusion.donor_no_two_terminal_links\n#print Rec0Rotation.CompactDonorTerminalTwoLinkExclusion.donor_terminal_meeting_none\n#print axioms Rec0Rotation.CompactDonorTerminalTwoLinkExclusion.donor_terminal_meeting_none\nend Root197DonorTerminalTwoLinkAudit\n",
+  "all_declaration_headers": [
+    {
+      "name": "terminalDonorRotation",
+      "header": "macro \"terminalDonorRotation\" : term",
+      "macro": true
+    },
+    {
+      "name": "terminalDonorNineteenPorts",
+      "header": "macro \"terminalDonorNineteenPorts\" : term",
+      "macro": true
+    },
+    {
+      "name": "terminalDonorAtPhase",
+      "header": "macro \"terminalDonorAtPhase\" : term",
+      "macro": true
+    },
+    {
+      "name": "terminalDonorProfileAt",
+      "header": "macro \"terminalDonorProfileAt\" : term",
+      "macro": true
+    },
+    {
+      "name": "witnessBlock",
+      "header": "def witnessBlock (u : Fin 20) : TwelveBlock",
+      "macro": false
+    },
+    {
+      "name": "donor_zero_thirty_six",
+      "header": "private theorem donor_zero_thirty_six :\n    donorPort 0 36=(⟨0,1,3⟩ : Port)",
+      "macro": false
+    },
+    {
+      "name": "donor_witness_port",
+      "header": "theorem donor_witness_port (u : Fin 20) :\n    donorProfile u.val (atTime (witnessBlock u) 0)=(⟨0,1,3⟩ : Port)",
+      "macro": false
+    },
+    {
+      "name": "donor_no_two_terminal_links",
+      "header": "theorem donor_no_two_terminal_links\n    (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (p : Profile) (x y : Column)\n    (hout : Link (donorProfile u) x p)\n    (hin : Link p y (fullCenterProfile E)) : False",
+      "macro": false
+    },
+    {
+      "name": "donor_terminal_meeting_none",
+      "header": "theorem donor_terminal_meeting_none\n    (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (hp : ∀ i : Time, (donorProfile u i).lo≤1) :\n    solveMeeting (donorProfile u) (fullCenterProfile E) hp=none",
+      "macro": false
+    }
+  ],
+  "complete_public_headers": [
+    {
+      "name": "donor_witness_port",
+      "header": "theorem donor_witness_port (u : Fin 20) :\n    donorProfile u.val (atTime (witnessBlock u) 0)=(⟨0,1,3⟩ : Port)"
+    },
+    {
+      "name": "donor_no_two_terminal_links",
+      "header": "theorem donor_no_two_terminal_links\n    (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (p : Profile) (x y : Column)\n    (hout : Link (donorProfile u) x p)\n    (hin : Link p y (fullCenterProfile E)) : False"
+    },
+    {
+      "name": "donor_terminal_meeting_none",
+      "header": "theorem donor_terminal_meeting_none\n    (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (hp : ∀ i : Time, (donorProfile u i).lo≤1) :\n    solveMeeting (donorProfile u) (fullCenterProfile E) hp=none"
+    }
+  ],
+  "private_bindings": [
+    {
+      "module": "CompactCutRotation",
+      "name": "Rec0Rotation.CompactCutRotation.donorPort_rotation",
+      "source": {
+        "git_blob": "130b34d8f9c946da9cfdf01eef82c543f24233ea",
+        "bytes": 14462,
+        "sha256": "5bf62ee30c868e58aeb46de9383095e14b581889534b2a13f9c8f796899ff069"
+      },
+      "literal_present": true,
+      "literal_declaration": "private theorem donorPort_rotation :\n    ∀ u : Fin 20, ∀ t : Fin 80,\n      donorPort u.val t.val = donorPort 0 ((t.val + cutShift u) % 80) := by\n  intro u0\n  refine Fin.cases donorPort_rotation_cut00 ?_ u0\n  intro u1\n  refine Fin.cases donorPort_rotation_cut01 ?_ u1\n  intro u2\n  refine Fin.cases donorPort_rotation_cut02 ?_ u2\n  intro u3\n  refine Fin.cases donorPort_rotation_cut03 ?_ u3\n  intro u4\n  refine Fin.cases donorPort_rotation_cut04 ?_ u4\n  intro u5\n  refine Fin.cases donorPort_rotation_cut05 ?_ u5\n  intro u6\n  refine Fin.cases donorPort_rotation_cut06 ?_ u6\n  intro u7\n  refine Fin.cases donorPort_rotation_cut07 ?_ u7\n  intro u8\n  refine Fin.cases donorPort_rotation_cut08 ?_ u8\n  intro u9\n  refine Fin.cases donorPort_rotation_cut09 ?_ u9\n  intro u10\n  refine Fin.cases donorPort_rotation_cut10 ?_ u10\n  intro u11\n  refine Fin.cases donorPort_rotation_cut11 ?_ u11\n  intro u12\n  refine Fin.cases donorPort_rotation_cut12 ?_ u12\n  intro u13\n  refine Fin.cases donorPort_rotation_cut13 ?_ u13\n  intro u14\n  refine Fin.cases donorPort_rotation_cut14 ?_ u14\n  intro u15\n  refine Fin.cases donorPort_rotation_cut15 ?_ u15\n  intro u16\n  refine Fin.cases donorPort_rotation_cut16 ?_ u16\n  intro u17\n  refine Fin.cases donorPort_rotation_cut17 ?_ u17\n  intro u18\n  refine Fin.cases donorPort_rotation_cut18 ?_ u18\n  intro u19\n  refine Fin.cases donorPort_rotation_cut19 ?_ u19\n  intro u20\n  exact Fin.elim0 u20"
+    },
+    {
+      "module": "CompactDonorNineteenRingMeeting",
+      "name": "Rec0Rotation.CompactDonorNineteenRingMeeting.donor_ports",
+      "source": {
+        "bytes": 3441,
+        "git_blob": "255f93a3216d04d63b4c4aed73c9bbdf5fff78d1",
+        "sha256": "5003be80dc78a6cfdfbdf576a75e1885e417f77fff1e5cf4cfa577b8a6e00b16"
+      },
+      "literal_present": true,
+      "literal_declaration": "private theorem donor_ports :\n    donorPort 19 0 = (⟨0,1,3⟩ : Port) ∧\n    donorPort 19 1 = (⟨1,1,0⟩ : Port) := by\n  decide +kernel"
+    },
+    {
+      "module": "CompactDonorSecondBranchPatch",
+      "name": "Rec0Rotation.CompactDonorSecondBranchPatch.at_phase",
+      "source": {
+        "bytes": 23654,
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "literal_present": true,
+      "literal_declaration": "private theorem at_phase (i : Time) (r : Fin 80) (h : phase80 i=r.val) :\n    i=CompactDonorBranchPatch.at80 (epoch80 i) r := by\n  apply Fin.ext\n  dsimp only [phase80,epoch80,CompactDonorBranchPatch.at80] at *\n  omega"
+    },
+    {
+      "module": "CompactDonorSecondBranchPatch",
+      "name": "Rec0Rotation.CompactDonorSecondBranchPatch.profile_at",
+      "source": {
+        "bytes": 23654,
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "literal_present": true,
+      "literal_declaration": "private theorem profile_at (u : Nat) (j : Fin 3) (r : Fin 80) :\n    donorProfile u (CompactDonorBranchPatch.at80 j r)=donorPort u r.val := by\n  exact secondBranchPeriodic u j.val r.val"
+    }
+  ],
+  "supplier_source_matches": [
+    {
+      "module": "CompactSpatialTwelveTwoIncoming",
+      "source": {
+        "git_blob": "e0c77a6598d8d1eaaf81bfe34c9ccc0e81c52672",
+        "bytes": 1759,
+        "sha256": "e08474ab3f9101204f8d1e7524640680431a0cd04af2ff0d021a53ed6cd534ef"
+      },
+      "source_exact": true,
+      "previous_accepted_inventory": true,
+      "previous_case_source": false,
+      "current_object": {
+        "bytes": 70704,
+        "git_blob": "ab201140e0a077f76ea02b9f62e6d0050e8b8bf8",
+        "sha256": "dbbc9582a8bf63acab6f6465ecfa1bcc83256b55d476af0345a417e55c7494d5"
+      },
+      "acceptance_basis": "Existing accepted provider inventory"
+    },
+    {
+      "module": "CompactCutRotation",
+      "source": {
+        "git_blob": "130b34d8f9c946da9cfdf01eef82c543f24233ea",
+        "bytes": 14462,
+        "sha256": "5bf62ee30c868e58aeb46de9383095e14b581889534b2a13f9c8f796899ff069"
+      },
+      "source_exact": true,
+      "previous_accepted_inventory": true,
+      "previous_case_source": false,
+      "current_object": {
+        "git_blob": "075259c4631f2a530c2696e6cfe6765c41e92e4d",
+        "bytes": 512080,
+        "sha256": "fc4d6b18f993d84d93eb2757e1fa17b77dd084d52081717c21f9c1a37b33b4a1"
+      },
+      "acceptance_basis": "Existing accepted provider inventory"
+    },
+    {
+      "module": "CompactDonorNineteenRingMeeting",
+      "source": {
+        "git_blob": "255f93a3216d04d63b4c4aed73c9bbdf5fff78d1",
+        "bytes": 3441,
+        "sha256": "5003be80dc78a6cfdfbdf576a75e1885e417f77fff1e5cf4cfa577b8a6e00b16"
+      },
+      "source_exact": true,
+      "previous_accepted_inventory": true,
+      "previous_case_source": false,
+      "current_object": {
+        "bytes": 680616,
+        "git_blob": "91863a68db97dd460787af166e64e440827ae06a",
+        "sha256": "426c5dd05508063972a4d67d13179b66c8f72316e3a0dd40e404c340780345dc"
+      },
+      "acceptance_basis": "Existing accepted provider inventory"
+    },
+    {
+      "module": "CompactDonorSecondBranchPatch",
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "source_exact": true,
+      "previous_accepted_inventory": true,
+      "previous_case_source": false,
+      "current_object": {
+        "bytes": 4452952,
+        "git_blob": "f62eba3663b508f39dabea8c4b68902f153d6785",
+        "sha256": "718fe68e14d1bc930cbf0e21e954c3c835d7ab65784ebf7e2fac3329f8621f9f"
+      },
+      "acceptance_basis": "Existing accepted provider inventory"
+    },
+    {
+      "module": "CompactSpatialMeetingCycle",
+      "source": {
+        "git_blob": "4d9f6a104201ff69b6eafbe3d1085706090ab141",
+        "bytes": 31768,
+        "sha256": "bdafc163cb68106e8f6dbd25ed69676a8603ef2c3bdf1367d2cf84220e3cf7fa"
+      },
+      "source_exact": true,
+      "previous_accepted_inventory": false,
+      "previous_case_source": true,
+      "current_object": {
+        "bytes": 1285904,
+        "git_blob": "04f7899cb54d3a12f5856035a6f886df9d5aebbd",
+        "sha256": "887cce1a3b50444d6e1cfa18d67ff686c7caf28493120178708f80bd13b725b8"
+      },
+      "acceptance_basis": "Root reported Native52 all-three-stage acceptance; exact source also matches prior Native51 selected case. No object or provider execution."
+    },
+    {
+      "module": "CompactSpatialTwelvePorts",
+      "source": {
+        "git_blob": "b8d72ecad630187dce7d0ad5412ad4e48847555d",
+        "bytes": 6612,
+        "sha256": "42baf14084585bf8af9764339f02afee19a8d6e80c6a3804db1f188674de1abb"
+      },
+      "source_exact": true,
+      "previous_accepted_inventory": true,
+      "previous_case_source": false,
+      "current_object": {
+        "bytes": 837792,
+        "git_blob": "a1ba09e280a83609949d055ab44f13729c79ad08",
+        "sha256": "a4e3d7aa9421fd881acd64ee5139d3fb4594fd8ad564a6e171733d835519c2cf"
+      },
+      "acceptance_basis": "Existing accepted provider inventory"
+    },
+    {
+      "module": "CompactSpatialTwelveExtensionNecessary",
+      "source": {
+        "git_blob": "3f6c6f65ecd866ff669a1323b2049d57661a8c2f",
+        "bytes": 12279,
+        "sha256": "186cff16dc8b7846fc93a2609c6a3ef405ebb69ce3f794301fc7daf8215390da"
+      },
+      "source_exact": true,
+      "previous_accepted_inventory": true,
+      "previous_case_source": false,
+      "current_object": {
+        "bytes": 2192008,
+        "git_blob": "831a92f0a39449f6464bca33b4b176bf8a452d08",
+        "sha256": "94c43135242674c641043efc4eadec9c59312cc71d8816bb83e22129a967e0e6"
+      },
+      "acceptance_basis": "Existing accepted provider inventory"
+    },
+    {
+      "module": "CompactDonorColumn",
+      "source": {
+        "git_blob": "03e848c5ffabd54e192faeba4f0528b9cdbd302a",
+        "bytes": 7121,
+        "sha256": "ef82a34618cb4f03ffb98e8de1206ee9c16866375add8d16f7e92dff2505c674"
+      },
+      "source_exact": true,
+      "previous_accepted_inventory": true,
+      "previous_case_source": false,
+      "current_object": {
+        "bytes": 620976,
+        "git_blob": "3fc6687b25ca04ff3f9a4ae4ce535d6922d25eeb",
+        "sha256": "5d107a3e6435dceb6ea10c542640e7eee7df82c780c53363d52d3f9e758cba33"
+      },
+      "acceptance_basis": "Existing accepted provider inventory"
+    }
+  ],
+  "supplemental_phase_type_source": {
+    "bytes": 3702,
+    "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+    "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+  },
+  "supplier_regions": [
+    {
+      "source": {
+        "git_blob": "e0c77a6598d8d1eaaf81bfe34c9ccc0e81c52672",
+        "bytes": 1759,
+        "sha256": "e08474ab3f9101204f8d1e7524640680431a0cd04af2ff0d021a53ed6cd534ef"
+      },
+      "start": "theorem two_incoming_forced_data",
+      "body": "theorem two_incoming_forced_data\n    (E : Time → Fin 2) (inner outer : Profile) (innerColumn outerColumn : Column)\n    (hinner : Link inner innerColumn (fullCenterProfile E))\n    (houter : Link outer outerColumn inner) :\n    firstWord E=(fun _ => 1) ∧\n    ∀ j : TwelveBlock,\n      (inner (atTime j 0)).lo=1 ∧ (inner (atTime j 2)).lo=1 ∧\n      outerColumn (atTime j 0)=12 ∧ outerColumn (atTime j 1)=6 ∧\n      outerColumn (atTime j 2)=12 ∧ outerColumn (atTime j 11)=6 ∧\n      (outer (atTime j 0)).hi=1 ∧\n      (outer (atTime j 0)).delay=2+(outer (atTime j 0)).lo ∧\n      (outer (atTime j 11)).lo=0 ∧ (outer (atTime j 11)).hi=0 ∧\n      (outer (atTime j 11)).delay=0 := by\n  rcases (incoming_cap_iff E inner innerColumn).mp hinner with\n    ⟨L,hp,_,_,hL,_,_⟩\n  have ho : Link outer outerColumn (capProfile (firstWord E) (ninthWord E) L) := by\n    simpa only [hp] using houter\n  have hd := second_incoming_forced_data (firstWord E) (ninthWord E) L\n    outer outerColumn ho\n  refine ⟨hd.1,?_⟩\n  intro j\n  simpa only [hL] using hd.2 j\n",
+      "pin": {
+        "git_blob": "93ea1425a52c5f3e216553c4cd3bd080f6958dc2",
+        "bytes": 1061,
+        "sha256": "c6c090d7dac6882247895e1376ace8494de7f667490326b2002169d80d8fefa8"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "130b34d8f9c946da9cfdf01eef82c543f24233ea",
+        "bytes": 14462,
+        "sha256": "5bf62ee30c868e58aeb46de9383095e14b581889534b2a13f9c8f796899ff069"
+      },
+      "start": "def cutShift",
+      "body": "def cutShift (u : Fin 20) : Nat := (44 * u.val) % 80\n",
+      "pin": {
+        "git_blob": "b56aaeb6182296b20c3dd891fcde85030200363c",
+        "bytes": 53,
+        "sha256": "28b2aad663c9fd06109bae37d5ca1331995697450c5325895087090d333c1010"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "255f93a3216d04d63b4c4aed73c9bbdf5fff78d1",
+        "bytes": 3441,
+        "sha256": "5003be80dc78a6cfdfbdf576a75e1885e417f77fff1e5cf4cfa577b8a6e00b16"
+      },
+      "start": "private theorem donor_ports",
+      "body": "private theorem donor_ports :\n    donorPort 19 0 = (⟨0,1,3⟩ : Port) ∧\n    donorPort 19 1 = (⟨1,1,0⟩ : Port) := by\n  decide +kernel\n",
+      "pin": {
+        "git_blob": "6cbc3cfeb3241b8ebaf5a2b1f85bd7031722670c",
+        "bytes": 141,
+        "sha256": "1dc506a45935f1ca8cdd40c8bcd7eb82746adb326f8dfea503c5d3e97b772734"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "start": "def phase80",
+      "body": "def phase80 (i : Time) : Nat := i.val%80\n",
+      "pin": {
+        "git_blob": "f027683cb82caf2a4b651d527f00aae737c21cd7",
+        "bytes": 41,
+        "sha256": "d8ef355bca07399f1cb061b5e77ee6b2f20d8264b9133a07fcff4e8f219952b2"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "start": "def epoch80",
+      "body": "def epoch80 (i : Time) : Fin 3 := ⟨i.val/80,by omega⟩\n",
+      "pin": {
+        "git_blob": "960673a1cc18abff77c457d3b54154e23a39e650",
+        "bytes": 58,
+        "sha256": "0f8040673637b20d161d37bf79b8111b1d39d7cbbba72b3ad838d56c32236e5c"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "start": "private theorem at_phase",
+      "body": "private theorem at_phase (i : Time) (r : Fin 80) (h : phase80 i=r.val) :\n    i=CompactDonorBranchPatch.at80 (epoch80 i) r := by\n  apply Fin.ext\n  dsimp only [phase80,epoch80,CompactDonorBranchPatch.at80] at *\n  omega\n",
+      "pin": {
+        "git_blob": "247aefeabe2369821a30df3a933888812b3fc7b6",
+        "bytes": 217,
+        "sha256": "35f715a2bb311009a295e66793806f805042a619515e869bb6fc63c4c307e9b3"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "819ac773154988c1927a7f20d4206233db079b05",
+        "bytes": 23654,
+        "sha256": "dd8953a0e9894b7b3d1747d24e50ed213f53d10c8ab6a924d3447a3a16a93a57"
+      },
+      "start": "private theorem profile_at",
+      "body": "private theorem profile_at (u : Nat) (j : Fin 3) (r : Fin 80) :\n    donorProfile u (CompactDonorBranchPatch.at80 j r)=donorPort u r.val := by\n  exact secondBranchPeriodic u j.val r.val\n",
+      "pin": {
+        "git_blob": "94df13508dea0230b78ffd90e76c37b1390488a5",
+        "bytes": 185,
+        "sha256": "39ab974619c90ac1e0a1139c04effc85cb3009fe479b3cabaee3af5636ffcc4c"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "03e848c5ffabd54e192faeba4f0528b9cdbd302a",
+        "bytes": 7121,
+        "sha256": "ef82a34618cb4f03ffb98e8de1206ee9c16866375add8d16f7e92dff2505c674"
+      },
+      "start": "def donorProfile",
+      "body": "def donorProfile (u : Nat) : Profile := fun i => donorPort u i.val\n",
+      "pin": {
+        "git_blob": "9729e7ba645d5d2d4e51de062e6550c1eda0f4f6",
+        "bytes": 67,
+        "sha256": "088e6f764f78e91cdf79fa3d05471c92d07a2e2ab1a88a29c9e94c65261a03f9"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "3f6c6f65ecd866ff669a1323b2049d57661a8c2f",
+        "bytes": 12279,
+        "sha256": "186cff16dc8b7846fc93a2609c6a3ef405ebb69ce3f794301fc7daf8215390da"
+      },
+      "start": "def atTime",
+      "body": "def atTime (j : TwelveBlock) (r : Phase12) : Time :=\n  ⟨12*j.val+r.val,by have hj:=j.isLt; have hr:=r.isLt; omega⟩\n",
+      "pin": {
+        "git_blob": "305dfe8b61362d39727c5348b1a475ad9a879c6d",
+        "bytes": 119,
+        "sha256": "4ac1adfbe588f975b6738c9544c7c8a77355441e692f9c0e87edcc7105abd412"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "3f6c6f65ecd866ff669a1323b2049d57661a8c2f",
+        "bytes": 12279,
+        "sha256": "186cff16dc8b7846fc93a2609c6a3ef405ebb69ce3f794301fc7daf8215390da"
+      },
+      "start": "def fullCenterProfile",
+      "body": "def fullCenterProfile (E : Time → Fin 2) : Profile :=\n  fun i => portFamily i.val (E i)\n\nopen Lean in\n",
+      "pin": {
+        "git_blob": "1905039928952de9400490874d8c50dc4f953f29",
+        "bytes": 104,
+        "sha256": "cd5127ee739903487d023f0cadf73440ce823415ad2909f65724a7e0a8441014"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+        "bytes": 8563,
+        "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+      },
+      "start": "abbrev TwelveBlock",
+      "body": "abbrev TwelveBlock := Fin 20\n",
+      "pin": {
+        "git_blob": "78aa363263cb18d66c692eb413687d4e49337f85",
+        "bytes": 29,
+        "sha256": "e7094f720cf27b2753bdae2522ed8e832fcaefb8b71aeb3e960c589412a57eaf"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+        "bytes": 3702,
+        "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+      },
+      "start": "abbrev Phase12",
+      "body": "abbrev Phase12 := Fin 12\n",
+      "pin": {
+        "git_blob": "876221bfc54e359915e02064e3f8936fdafbcd9b",
+        "bytes": 25,
+        "sha256": "34a3d81738b6df497a0d8d781520ac83337e7f713663b01a450c52d7d3a29a18"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "b8d72ecad630187dce7d0ad5412ad4e48847555d",
+        "bytes": 6612,
+        "sha256": "42baf14084585bf8af9764339f02afee19a8d6e80c6a3804db1f188674de1abb"
+      },
+      "start": "theorem terminal_profile_iff",
+      "body": "theorem terminal_profile_iff (p : Profile) :\n    (∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i) (terminalRow i.val)=true ∧\n      compactStep i.val (p i) (terminalRow i.val)=terminalRow (tick i).val) ↔\n    ∃ e : Time → Fin 2, ∀ i, p i=portFamily i.val (e i) := by\n  constructor\n  · intro h\n    have hc (i : Time) : ∃ e : Fin 2, p i=portFamily i.val e := by\n      apply (terminal_port_iff i.val (p i)).mp\n      exact ⟨(h i).1,(h i).2.1,\n        (h i).2.2.trans (terminal_next_wrap i).symm⟩\n    refine ⟨fun i => Classical.choose (hc i),?_⟩\n    intro i\n    exact Classical.choose_spec (hc i)\n  · rintro ⟨e,he⟩ i\n    have h := (terminal_port_iff i.val (p i)).mpr ⟨e i,he i⟩\n    exact ⟨h.1,h.2.1,h.2.2.trans (terminal_next_wrap i)⟩\n\n/-- A concrete alternative center boundary; no exterior cap is supplied. -/\n",
+      "pin": {
+        "git_blob": "8d97232451d627896f162bf93d24d6e505d4bda8",
+        "bytes": 861,
+        "sha256": "872f3f55d88edad55f286ccfb5c1270d38411280fce4bd1831f19c2b69796b76"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "4d9f6a104201ff69b6eafbe3d1085706090ab141",
+        "bytes": 31768,
+        "sha256": "bdafc163cb68106e8f6dbd25ed69676a8603ef2c3bdf1367d2cf84220e3cf7fa"
+      },
+      "start": "structure Meeting",
+      "body": "structure Meeting where\n  choices : Word\n  middleProfile : Profile\n  outerColumn : Column\n  innerColumn : Column\n",
+      "pin": {
+        "git_blob": "729b19005bf6a84e9617c4281ea2d7c0fb97e734",
+        "bytes": 113,
+        "sha256": "5af9e375edb4371c302d0adbec6be0be4432ea3300e0ff781e671e92eb264f53"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "4d9f6a104201ff69b6eafbe3d1085706090ab141",
+        "bytes": 31768,
+        "sha256": "bdafc163cb68106e8f6dbd25ed69676a8603ef2c3bdf1367d2cf84220e3cf7fa"
+      },
+      "start": "def solveMeeting",
+      "body": "def solveMeeting (p q : Profile) (hp : ∀ i, (p i).lo≤1) : Option Meeting :=\n  match searchTrace (meetingEdge p q hp) with\n  | none => none\n  | some w => some (buildMeeting p q (traceWord w))\n",
+      "pin": {
+        "git_blob": "e75c580fe971d1e218c9c223573deebb7f9ff646",
+        "bytes": 195,
+        "sha256": "8c511416e5b33074bbf0576f347ca2f3a240d3dc7850297b8b71816d5fe576be"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "4d9f6a104201ff69b6eafbe3d1085706090ab141",
+        "bytes": 31768,
+        "sha256": "bdafc163cb68106e8f6dbd25ed69676a8603ef2c3bdf1367d2cf84220e3cf7fa"
+      },
+      "start": "theorem solveMeeting_sound",
+      "body": "theorem solveMeeting_sound (p q : Profile) (hp : ∀ i, (p i).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) (m : Meeting)\n    (h : solveMeeting p q hp=some m) :\n    Link p m.outerColumn m.middleProfile ∧\n    Link m.middleProfile m.innerColumn q ∧\n    m.innerColumn=predecessorColumn q (oddWord m.choices) ∧\n    m.outerColumn=rebuild p m.middleProfile ∧\n    Cycle (meetingEdge p q hp) m.choices := by\n  have hmatchMap (z : Option Trace) (f : Trace → Meeting) :\n      (match z with\n       | none => (none : Option Meeting)\n       | some v => some (f v)) = z.map f := by\n    cases z <;> rfl\n  have hmap :\n      (searchTrace (meetingEdge p q hp)).map\n        (fun w : Trace => buildMeeting p q (traceWord w))=some m :=\n    Eq.trans\n      (hmatchMap (searchTrace (meetingEdge p q hp))\n        (fun w : Trace => buildMeeting p q (traceWord w))).symm h\n  rcases Option.map_eq_some'.mp hmap with ⟨w,hs,hm⟩\n  have hcy:=searchTrace_sound (meetingEdge p q hp) w hs\n  rcases (cycle_meeting_iff p q hp hq (traceWord w)).mp hcy with ⟨M,x,hM,hx⟩\n  obtain ⟨_,_,_,ho,hi⟩:=\n    recover_same_middle p q (oddWord (traceWord w)) M x hq hM hx\n  have hout : Link p (rebuild p (middle p q (traceWord w)))\n      (middle p q (traceWord w)) := by\n    rw [rebuild_eq p (middle p q (traceWord w)) x ho]\n    exact ho\n  exact Eq.mp\n    (congrArg\n      (fun z : Meeting =>\n        Link p z.outerColumn z.middleProfile ∧\n        Link z.middleProfile z.innerColumn q ∧\n        z.innerColumn=predecessorColumn q (oddWord z.choices) ∧\n        z.outerColumn=rebuild p z.middleProfile ∧\n        Cycle (meetingEdge p q hp) z.choices) hm)\n    ⟨hout,hi,rfl,rfl,hcy⟩\n\n/-- Every actual two-Link meeting is represented, with all odd choices retained. -/\n",
+      "pin": {
+        "git_blob": "9f48faf5396824dbebd94241a0a63cf80f36b31e",
+        "bytes": 1737,
+        "sha256": "3a8d271b6e659c38fdfd1c6b8294d29cab48a9422d44034f0c84e2ee7f785851"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "077e40264ce6612e6c5bdab996667fb7bca0ddc8",
+        "bytes": 5680,
+        "sha256": "eb3546aba35793f947425cbbbc0d76a821f57474455b08a99a6820dcf3c0f3d1"
+      },
+      "start": "private theorem donor_port_periodic",
+      "body": "private theorem donor_port_periodic (u j t : Nat) :\n    donorPort u (80*j+t) = donorPort u t := by\n  obtain ⟨hm, ho⟩ := eighty_coordinates j t\n  simp only [donorPort, place, hm, ho]\n",
+      "pin": {
+        "git_blob": "f87c121bd5d45d91138209576d7b800b2001772e",
+        "bytes": 186,
+        "sha256": "0a89c89175c8c818f3f552968467c292be0ce5556530bc053ef7e04d42070753"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "selected source ordinary identity",
+      "pass": true
+    },
+    {
+      "name": "selected audit ordinary identity",
+      "pass": true
+    },
+    {
+      "name": "author source binding",
+      "pass": true
+    },
+    {
+      "name": "author audit binding",
+      "pass": true
+    },
+    {
+      "name": "whole full audit exact",
+      "pass": true
+    },
+    {
+      "name": "eight complete supplier source identities",
+      "pass": true
+    },
+    {
+      "name": "seven existing provider matches plus accepted52 Meeting source",
+      "pass": true
+    },
+    {
+      "name": "four canonical private bindings",
+      "pass": true
+    },
+    {
+      "name": "all nine own declaration headers",
+      "pass": true
+    },
+    {
+      "name": "all three public types exact",
+      "pass": true
+    },
+    {
+      "name": "three complete audit examples",
+      "pass": true
+    },
+    {
+      "name": "three full theorem prints",
+      "pass": true
+    },
+    {
+      "name": "three imported axiom audits",
+      "pass": true
+    },
+    {
+      "name": "all-cut Nat bound explicit",
+      "pass": true
+    },
+    {
+      "name": "full Time240 terminal word retained",
+      "pass": true
+    },
+    {
+      "name": "actual middle shared",
+      "pass": true
+    },
+    {
+      "name": "arbitrary original columns",
+      "pass": true
+    },
+    {
+      "name": "accepted two-incoming orientation",
+      "pass": true
+    },
+    {
+      "name": "correct eighth conjunction extraction",
+      "pass": true
+    },
+    {
+      "name": "bounded witnessBlock exact",
+      "pass": true
+    },
+    {
+      "name": "Fin240 to Fin80 same-port reduction",
+      "pass": true
+    },
+    {
+      "name": "rotation direction retained",
+      "pass": true
+    },
+    {
+      "name": "accepted donor19 port reused",
+      "pass": true
+    },
+    {
+      "name": "terminal validity derives high domain",
+      "pass": true
+    },
+    {
+      "name": "soundness yields same two Links",
+      "pass": true
+    },
+    {
+      "name": "no proof holes or new donor decision",
+      "pass": true
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "finding": "The exclusion keeps an arbitrary middle profile, two arbitrary original columns, all u≤19 and the full Time→Fin2 terminal word. No constant or period12 premise is imposed on E."
+    },
+    {
+      "id": 2,
+      "finding": "The two_incoming_forced_data call uses the accepted argument order inner/outer, innerColumn/outerColumn, hinner/houter. Its selected outer is exactly donorProfile u in the first actual Link."
+    },
+    {
+      "id": 3,
+      "finding": "The source correctly selects the eighth of eleven conjunction fields: delay=2+lo at atTime j0. The earlier hi field and coefficient equalities are not substituted."
+    },
+    {
+      "id": 4,
+      "finding": "Accepted B124 at_phase/profile_at supply the original all240-to-Fin80 same-port reduction using r=i.val%80 and epoch80 i. The Fin80 donor rotation is never applied to an out-of-domain time."
+    },
+    {
+      "id": 5,
+      "finding": "The bounded witness j=(3*u+3)%20 has actual time12*j. Its rotation index plus44*u is congruent to36 modulo80. The source leaves the arithmetic as an omega obligation; no table was evaluated."
+    },
+    {
+      "id": 6,
+      "finding": "The full port(0,1,3) is obtained from accepted donor19 time0, first through the inverse equality to donor0 time36 and then the forward all-cut rotation. All three port fields remain together."
+    },
+    {
+      "id": 7,
+      "finding": "The exact necessary relation rewrites to3=2+0. The exclusion itself adds no target-validity premise and retains the SAME actual middle profile."
+    },
+    {
+      "id": 8,
+      "finding": "The solver consumer obtains final hi≤1 from accepted terminal_profile_iff applied to literal fullCenterProfile E; its input hp low-domain premise is preserved."
+    },
+    {
+      "id": 9,
+      "finding": "The symbolic some branch uses accepted solveMeeting_sound and the SAME returned middleProfile, outerColumn and innerColumn. This is a proof consequence, not a searchTrace or solver execution."
+    },
+    {
+      "id": 10,
+      "finding": "No concrete mathematical, private-name, indexing or audit defect was found. New-source native acceptance is pending. Exactly two Links are excluded; no longer-cap or actual196 claim follows."
+    }
+  ],
+  "counts": {
+    "checks": 26,
+    "findings": 10,
+    "own_declarations": 9,
+    "private_bindings": 4,
+    "public_types": 3,
+    "source_provider_joins": 8,
+    "supplier_regions": 17
+  },
+  "acceptance_qualification": "Seven source/object provider rows match the earlier accepted inventory. The exact Meeting4d9 source matches the previous selected original case and Root reports all three stages accepted in Native52; the current object identity is recorded from Root's author. No object was fetched, executed or independently replayed.",
+  "execution": {
+    "lean": 0,
+    "checker": 0,
+    "solver": 0,
+    "donor_or_table_evaluation": 0,
+    "map": 0,
+    "provider_replay": 0,
+    "archive_or_cache": 0,
+    "ref_or_workflow": 0
+  },
+  "scope": "Independent bounded source/API review only. No correction requested; no native acceptance of this new leaf is claimed."
+}
