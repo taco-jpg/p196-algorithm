@@ -1,0 +1,452 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.CarrySwitchOriginalGlobalRank",
+  "source": {
+    "bytes": 5259,
+    "sha256": "2edcd1415213ebfaf9ab0e910d7223a2cab4de3290458965b4631298993c9f84",
+    "git_blob": "97518ccec98b72862be055862778f7a678c2c05f"
+  },
+  "exact_source_utf8": "import P196.CarrySwitchMaximalRuns\nimport P196.CarrySwitchGlobalRank\n\n/-! Global infinite-rank selection for the SAME original actual row family.\nEvery competing label pattern, true center, and dependent profile is compared.\nThe original admissibility and eventual low-switch bound remain explicit.\nExisting actual-profile witness transport can be applied to the returned\nProfile; it is not reproved here. SOURCE_ONLY_NOT_COMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalGlobalRank\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchOriginalRuns\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchMaximalRuns\nopen N152CarrySeparation.CarrySwitchGlobalRank\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The existing eventual run bound controls the dimension of EVERY realized\nactual profile, not only the pattern initially chosen by cofinal selection. -/\ntheorem actual_profile_dimension_bound\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat)\n    (hp : Profile (ActualControl q L threshold pattern center)\n      (actualLengths q L pattern.length) p) :\n    pattern.length ≤ 78*(6*B+5)+1 := by\n  obtain ⟨n,hn,hControl,hFits⟩ := hp 0\n  change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=pattern ∧\n    centerWord (rows q L n) (fullWidth q L n)=center at hControl\n  obtain ⟨rs,hReduced,hExpand,hLength,hAlphabet⟩ :=\n    eventual_original_reduced_runs q L B threshold ha hLow n hControl.1\n  have hCanonical : actualRuns q L n=rs :=\n    reducedRuns_eq (halfWord (rows q L n) (fullWidth q L n))\n      rs hReduced hExpand\n  have hLabels : rs.map Prod.fst=pattern := by\n    rw [← hCanonical]\n    exact hControl.2.1\n  have hSameLength : rs.length=pattern.length := by\n    have hh := congrArg List.length hLabels\n    simpa only [List.length_map] using hh\n  rw [← hSameLength]\n  exact hLength\n\n/-- A realized original profile with a nonempty infinite mask attains the\nglobal maximum rank over ALL actual patterns and true centers. Its own mask\nis also inclusion-maximal. No actual source-entry or cycle follows here. -/\ntheorem eventual_original_global_rank_profile\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B) :\n    ∃ pattern center : List Nat,\n      pattern.length≤78*(6*B+5)+1 ∧\n      ∃ p : Fin pattern.length → Option Nat,\n        (∃ i, p i=none) ∧\n        MaximalProfile (ActualControl q L threshold pattern center)\n          (actualLengths q L pattern.length) p ∧\n        infiniteRank pattern.length p≤78*(6*B+5)+1 ∧\n        ∀ otherPattern otherCenter : List Nat,\n          ∀ r : Fin otherPattern.length → Option Nat,\n            Profile (ActualControl q L threshold otherPattern otherCenter)\n              (actualLengths q L otherPattern.length) r →\n            infiniteRank otherPattern.length r≤infiniteRank pattern.length p := by\n  obtain ⟨pattern₀,center₀,hPattern₀,hCenter₀,p₀,hInfinite₀,hMaximal₀,\n      hBounds₀,hProfiles₀,hActual₀⟩ :=\n    eventual_original_maximal_run_profile q L B threshold ha hLow\n  let dim : (List Nat × List Nat) → Nat := fun a => a.1.length\n  let R : (List Nat × List Nat) → Nat → Nat → Prop :=\n    fun a => ActualControl q L threshold a.1 a.2\n  let x : (a : List Nat × List Nat) → Nat → Fin (dim a) → Nat :=\n    fun a => actualLengths q L a.1.length\n  have hNonempty : ∃ a, ∃ p : Fin (dim a) → Option Nat,\n      Profile (R a) (x a) p := by\n    exact ⟨(pattern₀,center₀),p₀,hMaximal₀.1⟩\n  have hBound : ∀ a (p : Fin (dim a) → Option Nat),\n      Profile (R a) (x a) p → infiniteRank (dim a) p≤78*(6*B+5)+1 := by\n    intro a p hp\n    exact Nat.le_trans (infiniteRank_le_dimension (dim a) p)\n      (actual_profile_dimension_bound q L B threshold ha hLow a.1 a.2 p hp)\n  obtain ⟨a,p,hMaximal,hGlobal⟩ :=\n    exists_global_maximal_profile dim R x (78*(6*B+5)+1) hNonempty hBound\n  have hPositive : 0 < infiniteRank (dim a) p := by\n    have hInitial : 0 < infiniteRank pattern₀.length p₀ :=\n      (infiniteRank_positive_iff pattern₀.length p₀).mpr hInfinite₀\n    have hCompare := hGlobal (pattern₀,center₀) p₀ hMaximal₀.1\n    exact Nat.lt_of_lt_of_le hInitial hCompare\n  have hDimension : a.1.length≤78*(6*B+5)+1 :=\n    actual_profile_dimension_bound q L B threshold ha hLow a.1 a.2 p hMaximal.1\n  refine ⟨a.1,a.2,hDimension,p,\n    (infiniteRank_positive_iff (dim a) p).mp hPositive,\n    hMaximal,hBound a p hMaximal.1,?_⟩\n  intro otherPattern otherCenter r hr\n  exact hGlobal (otherPattern,otherCenter) r hr\n\n#print axioms actual_profile_dimension_bound\n#print axioms eventual_original_global_rank_profile\nend N152CarrySeparation.CarrySwitchOriginalGlobalRank\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 2,
+  "expected_imported_axiom_reports": 2,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 22458,
+    "sha256": "a8dabd5109381854bcccb77c4a079d27d94452b8c5e50252f4029843ef56e944",
+    "git_blob": "6d05f4038319b4f3c29e67ff7df2d65f1f88dff2"
+  },
+  "source_catalog_index": 1,
+  "input_manifest": {
+    "bytes": 42125,
+    "sha256": "d30aae041d6353c05ae663333b012e2bbf5c7be25481231d55bd2dbabb91ae32",
+    "git_blob": "b3afddd07b7e1160ec174ef9bcf63459e72e1123"
+  },
+  "source_commit": "33704f0d393627355d9140a9d007f403bb15168f",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target002.json",
+  "imports": [
+    "P196.CarrySwitchMaximalRuns",
+    "P196.CarrySwitchGlobalRank"
+  ],
+  "status": "COMPILE_COLLECTED_AWAITING_CHECKS",
+  "stages": {
+    "compile": {
+      "label": "target002-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/context/P196/CarrySwitchOriginalGlobalRank.olean",
+        "P196/CarrySwitchOriginalGlobalRank.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/context",
+      "pid": 2301,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.3698394349999887,
+      "stdout": "'N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 295,
+        "sha256": "599f39c396e350966f515b66c03b34a958964fda8c6b44a44326785a4ca8e5c1",
+        "git_blob": "0149a3e4ed802fc779eadd646beeea0b717b39aa"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/97518ccec98b72862be055862778f7a678c2c05f.json",
+  "original_entry": {
+    "commit": "a7486a210a5733c3cb71c2eab5c5e5731654d030",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/97518ccec98b72862be055862778f7a678c2c05f.json",
+    "binding_identity": {
+      "bytes": 4570,
+      "sha256": "9a9a00f161761b4d776a134ebb74e5ea471c289ef712140ac65f9b0e7e4ed56c",
+      "git_blob": "20f08b8156c04e73abfd45b10471cfd54bc76185"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53010934753",
+      "run_attempt": 1,
+      "head": "33704f0d393627355d9140a9d007f403bb15168f",
+      "workflow_id": 475929059,
+      "workflow_path": ".github/workflows/ffba-root361-original-global-rank-artifact-only.yml",
+      "job_id": 164140297807,
+      "job_name": "FFBA original global rank artifact-only",
+      "owner_anchor": 8252230249,
+      "claim_marker": "FFBA_ORIGINAL_GLOBAL_RANK_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 42125,
+        "sha256": "d30aae041d6353c05ae663333b012e2bbf5c7be25481231d55bd2dbabb91ae32",
+        "git_blob": "b3afddd07b7e1160ec174ef9bcf63459e72e1123"
+      },
+      "controller": {
+        "bytes": 133415,
+        "sha256": "4c323f5a48f6d3f0aaff27f09f8f79d3741599d1e4b2958a710d70783d51b39a",
+        "git_blob": "10cfd983c70dde36c93368627f581a8a5a7c0cb9"
+      },
+      "source_catalog": {
+        "bytes": 22458,
+        "sha256": "a8dabd5109381854bcccb77c4a079d27d94452b8c5e50252f4029843ef56e944",
+        "git_blob": "6d05f4038319b4f3c29e67ff7df2d65f1f88dff2"
+      },
+      "provider_catalog": {
+        "bytes": 185768,
+        "sha256": "96f1eecec45b94e262af56eba29382a2b44390e24fa06b9226d50133d0d05ba8",
+        "git_blob": "e896a1e18f6103a3e51dcaf3dbefeeed221ac83a"
+      },
+      "module": "P196.CarrySwitchOriginalGlobalRank",
+      "source": {
+        "bytes": 5259,
+        "sha256": "2edcd1415213ebfaf9ab0e910d7223a2cab4de3290458965b4631298993c9f84",
+        "git_blob": "97518ccec98b72862be055862778f7a678c2c05f"
+      },
+      "ordered_audits": [
+        "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+        "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile"
+      ],
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18348162506,
+      "initial_context_artifact": 18347578736,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.CarrySwitchMaximalRuns",
+          "source": {
+            "bytes": 5905,
+            "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+            "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+          },
+          "object": {
+            "bytes": 179352,
+            "git_blob": "3ae69e1e79008df68bc09ca9ebe39186cd8388eb",
+            "sha256": "3e2e64efec441b8d1268bfef12a2bc68e2ded6b4beda7466df464a27677c3dd1"
+          }
+        },
+        {
+          "kind": "PLANNED_EARLIER_FRESH_TARGET",
+          "module": "P196.CarrySwitchGlobalRank",
+          "source": {
+            "bytes": 6865,
+            "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+            "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+          },
+          "target_index": 1,
+          "ordered_audits": [
+            "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+            "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+            "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+            "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+            "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile"
+          ],
+          "verification_scope": "PUBLIC_THEOREM_AUDITS",
+          "required_status": "REQUIRE_FULL_PASS",
+          "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/97518ccec98b72862be055862778f7a678c2c05f.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "97518ccec98b72862be055862778f7a678c2c05f",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/97518ccec98b72862be055862778f7a678c2c05f.json",
+          "content_identity": {
+            "bytes": 4570,
+            "sha256": "9a9a00f161761b4d776a134ebb74e5ea471c289ef712140ac65f9b0e7e4ed56c",
+            "git_blob": "20f08b8156c04e73abfd45b10471cfd54bc76185"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "a7486a210a5733c3cb71c2eab5c5e5731654d030"
+        }
+      },
+      "commit": "a7486a210a5733c3cb71c2eab5c5e5731654d030",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.CarrySwitchMaximalRuns",
+        "source": {
+          "bytes": 5905,
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "object": {
+          "bytes": 179352,
+          "git_blob": "3ae69e1e79008df68bc09ca9ebe39186cd8388eb",
+          "sha256": "3e2e64efec441b8d1268bfef12a2bc68e2ded6b4beda7466df464a27677c3dd1"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      },
+      {
+        "kind": "PLANNED_EARLIER_FRESH_TARGET",
+        "module": "P196.CarrySwitchGlobalRank",
+        "source": {
+          "bytes": 6865,
+          "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+          "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+        },
+        "target_index": 1,
+        "ordered_audits": [
+          "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+          "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+          "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+          "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+          "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile"
+        ],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "required_status": "REQUIRE_FULL_PASS",
+        "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY",
+        "object": {
+          "bytes": 211096,
+          "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+          "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+        },
+        "resolution": "SAME_RUN_THREE_GATES_AND_BOTH_ORIGINAL_ARTIFACTS_REVALIDATED",
+        "original_binding_commit": "64bbec82e898745e433f34965a1d454e171254c8",
+        "final_local_receipt": {
+          "bytes": 30667,
+          "sha256": "431fa133c5d6388432bf4d6bec64c1919d69cb3b0b0397e5b26d0eaff14642a1",
+          "git_blob": "e23a75793856d2062f3a4fae8b2ed14e03f3f769"
+        },
+        "compile_carrier": {
+          "artifact_id": 18347819412,
+          "artifact_name": "ffba-original-global-rank-artifact-only-53010934753-target001-compile",
+          "run": "53010934753",
+          "head": "33704f0d393627355d9140a9d007f403bb15168f",
+          "outer_archive": {
+            "bytes": 77345,
+            "sha256": "ab76f29155d6ca995544fbaacb36b9b19320aa7eca94ad53c05e2f6f17f7b99e"
+          },
+          "package": {
+            "bytes": 77183,
+            "sha256": "0b275e888072f3bd987406d1a5b4126a28dc7c0056cec1a59f3981c3088c9a01",
+            "git_blob": "b7dd99b22cdd97878e0519a6945bd89f16530c27"
+          },
+          "package_member": "target001-compile.tar.gz",
+          "transport": {
+            "label": "target001-compile",
+            "artifact_name": "ffba-original-global-rank-artifact-only-53010934753-target001-compile",
+            "package": {
+              "bytes": 77183,
+              "sha256": "0b275e888072f3bd987406d1a5b4126a28dc7c0056cec1a59f3981c3088c9a01",
+              "git_blob": "b7dd99b22cdd97878e0519a6945bd89f16530c27"
+            },
+            "exit_code": 0,
+            "wall_timeout": false,
+            "elapsed_seconds": 0.966688951000009,
+            "logs": {
+              "stdout": {
+                "original_identity": {
+                  "bytes": 3822,
+                  "sha256": "0e47ff5531b65b5c8cb58a18926707082704f9ce8f260a7a8156ce3a95f29a4b",
+                  "git_blob": "cff4ffcb0706950918455c860409fd70e9e4500f"
+                },
+                "published_identity": {
+                  "bytes": 3291,
+                  "sha256": "6803151fe71dfc750f0534dd4bbef2e3a571718682430fe56983cc38d74e9424",
+                  "git_blob": "b69bc7cfdf4b47c14cf9e9f9778c63448eb8fba3"
+                },
+                "redactions": 1,
+                "published_path": "transport/target001-compile.stdout.txt"
+              },
+              "stderr": {
+                "original_identity": {
+                  "bytes": 422,
+                  "sha256": "df031d5abe7d1fe18b7f5b27299420db20025e0d4f4a1c46143448a14f47d0d7",
+                  "git_blob": "d3cf1c8a285aec0e21033d69637cfe1e4370fceb"
+                },
+                "published_identity": {
+                  "bytes": 422,
+                  "sha256": "df031d5abe7d1fe18b7f5b27299420db20025e0d4f4a1c46143448a14f47d0d7",
+                  "git_blob": "d3cf1c8a285aec0e21033d69637cfe1e4370fceb"
+                },
+                "redactions": 0,
+                "published_path": "transport/target001-compile.stderr.txt"
+              }
+            }
+          },
+          "immutable_overwrite": false
+        },
+        "final_carrier": {
+          "artifact_id": 18348677127,
+          "artifact_name": "ffba-original-global-rank-artifact-only-53010934753-target001-result",
+          "run": "53010934753",
+          "head": "33704f0d393627355d9140a9d007f403bb15168f",
+          "outer_archive": {
+            "bytes": 7610,
+            "sha256": "afe82c1ec72204d9a28aa9278a738dc6d86917d0a32f33c410f7ccb821d08b0b"
+          },
+          "package": {
+            "bytes": 7450,
+            "sha256": "788e02711ad2f74d8bf46dbc85145c5abd123fa9fd63ba2eb05ab059438a281e",
+            "git_blob": "e3c3d9febad2a8f5a291896245b04315fe3d573f"
+          },
+          "package_member": "target001-result.tar.gz",
+          "transport": {
+            "label": "target001-result",
+            "artifact_name": "ffba-original-global-rank-artifact-only-53010934753-target001-result",
+            "package": {
+              "bytes": 7450,
+              "sha256": "788e02711ad2f74d8bf46dbc85145c5abd123fa9fd63ba2eb05ab059438a281e",
+              "git_blob": "e3c3d9febad2a8f5a291896245b04315fe3d573f"
+            },
+            "exit_code": 0,
+            "wall_timeout": false,
+            "elapsed_seconds": 0.9666673629999991,
+            "logs": {
+              "stdout": {
+                "original_identity": {
+                  "bytes": 3832,
+                  "sha256": "504084875ae9d25d8327eb2f7799b63cdb356bda4b63bd14e9688c63554d8127",
+                  "git_blob": "3fb0d31a272d825be7b68ac504aadac895c69df4"
+                },
+                "published_identity": {
+                  "bytes": 3293,
+                  "sha256": "5ac304a4dc55453ab82c5292f59a83d4753929042b93d858f1e6d3d33e363e96",
+                  "git_blob": "49144dfc7d162c5545de6e95011ba2ebcc9bb6b1"
+                },
+                "redactions": 1,
+                "published_path": "transport/target001-result.stdout.txt"
+              },
+              "stderr": {
+                "original_identity": {
+                  "bytes": 422,
+                  "sha256": "40d2a9bfb3fed6264c13f6f3cc5269b7f80cf7ee9c8f49b4e3b8ccfe0d147176",
+                  "git_blob": "3f6b51726ca32a98c90f1545fc9652a77bc70cc4"
+                },
+                "published_identity": {
+                  "bytes": 422,
+                  "sha256": "40d2a9bfb3fed6264c13f6f3cc5269b7f80cf7ee9c8f49b4e3b8ccfe0d147176",
+                  "git_blob": "3f6b51726ca32a98c90f1545fc9652a77bc70cc4"
+                },
+                "redactions": 0,
+                "published_path": "transport/target001-result.stderr.txt"
+              }
+            }
+          },
+          "immutable_overwrite": false
+        }
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+      "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile"
+    ]
+  },
+  "source_after": {
+    "bytes": 5259,
+    "sha256": "2edcd1415213ebfaf9ab0e910d7223a2cab4de3290458965b4631298993c9f84",
+    "git_blob": "97518ccec98b72862be055862778f7a678c2c05f"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 161928,
+        "sha256": "5a5336ad9e8c6ef25775789f77f3c8158c042480af8f15d179bfee70bb7793aa",
+        "git_blob": "8c835753999125f74174660272b2445d06218f44"
+      },
+      "path": "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/quarantine/97518ccec98b72862be055862778f7a678c2c05f/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 161928,
+    "sha256": "5a5336ad9e8c6ef25775789f77f3c8158c042480af8f15d179bfee70bb7793aa",
+    "git_blob": "8c835753999125f74174660272b2445d06218f44"
+  }
+}

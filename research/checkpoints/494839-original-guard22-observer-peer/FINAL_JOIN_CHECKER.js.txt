@@ -1,0 +1,26 @@
+function checkObserverFinalJoin(I,H){
+const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass});
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+const old=JSON.parse(I.oldPlanRaw),now=JSON.parse(I.planRaw);
+ck("Exact final plan identity",H.equal(H.textPin(I.planRaw),I.planPin));
+ck("Exact final observer identity",H.equal(H.textPin(I.source),I.sourcePin));
+ck("Same complete plan key set",eq(Object.keys(old).sort(),Object.keys(now).sort()));
+for(const k of Object.keys(old).filter(k=>!["status","frozen","controller_review"].includes(k)))ck("Literal plan contract "+k,eq(old[k],now[k]));
+ck("Frozen authority/controller/workflow",eq(now.frozen,I.frozen));
+const m=I.source.match(/^ const pp=(\{[^\n]*\});$/m);
+ck("Observer exact immutable expected plan",m&&H.equal(JSON.parse(m[1]),I.planPin));
+ck("Only observer plan pin changed",I.source.replace(/^ const pp=.*$/m," const pp=<PIN>;")===I.oldSource.replace(/^ const pp=.*$/m," const pp=<PIN>;"));
+ck("Closed whole and combined bootstrap/freeze bindings present",["whole","bootstrap_and_freeze"].every(k=>now.controller_review[k]!==null&&now.controller_review[k]!==undefined));
+ck("Original explicit unknown outcomes preserved",eq(now.unknown_live_fields,old.unknown_live_fields));
+ck("Expected contract remains non-outcome",now.qualification===old.qualification);
+
+ck("Exact final frozen-expectation status",now.status==="EXPECTED_FIXED_FROZEN_CONTRACT_NOT_ACTUAL_EVIDENCE");
+ck("Whole-control review identity",H.equal(now.controller_review.whole,I.wholeControlPin));
+ck("Whole-control review closed",I.wholeControlPeer.status==="CLOSED_EXACT_CURRENT_CONTROL_DATA_AND_ROOT_FREEZE_NO_EXECUTION"&&I.wholeControlPeer.checks.open_findings===0);
+for(const k of ["controller","authority","workflow"])ck("Whole-control review frozen "+k,eq(I.wholeControlPeer.current[k],I.frozen[k]));
+ck("Exact bounded bootstrap review",H.equal(now.controller_review.bootstrap_and_freeze,I.bootstrapPeer));
+ck("Copy3 component review unchanged",eq(now.controller_review.copy_component,old.controller_review.copy_component));
+ck("Saved45 component review unchanged",eq(now.controller_review.saved45_component,old.controller_review.saved45_component));
+ck("Whole-control counts match frozen plan",eq(I.wholeControlPeer.counts,now.counts));
+return{comparisons:checks.length,checks,findings:checks.filter(x=>!x.pass)};}
