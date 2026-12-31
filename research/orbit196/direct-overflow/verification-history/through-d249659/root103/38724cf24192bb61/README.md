@@ -1,0 +1,11 @@
+# Exact 8949 native preparation
+
+This fresh singleton context selects `P196.Direct196Overflow.BEightNineFourNineReturn`: one complete theorem assertion, one predicate signature and literal predicate-body assertion, and two axiom endpoints. The complete source and audit are unchanged. The independent source/API review remains its original397 passing checks and28 substantive assessments, including its nonblocking width observation.
+
+The source graph has131 existing accepted providers and132 nodes. All130 already accepted provider records from the frozen author plan remain literal. Its pending2262 record remains unchanged inside that plan and inside the original source review. A separate additive record binds the identical2262 source/audit to its actual four successful actions, registry, completion and exact object. Only object, verification_status and acceptance differ in the active2262 row.
+
+The original124-provider authority is loaded only through its three exact pure verifier helpers and owned metadata. The seven extensions comprise two original CP162 three-gate suppliers, two original historical three-gate suppliers, the labeled349 exact-object reproduction, the original accepted1018 core, and actual accepted2262. Original three-gate/1210-second qualifications, CP162 duplicate011 disclosure, lost original349 records and zero-credit reproduction, and the1018 partial-batch boundary are retained. No historical fourth gate or active-main adoption is inferred.
+
+Only Root may run the new target. The four action bodies and shared stage-input checks are literal copies of the established controller: strict compilation, official same-object checker, imported axiom audit, and complete selected type/body audit. Each action retains1200 seconds,8 GiB and one thread. The runtime compiler/checker and official runtime equivalence records are unchanged. Preparation and preflight use CPU6 and invoke neither Lean nor the checker.
+
+Run preparation, preflight and sealing once in that order. Root reviews the sealed manifest and may then invoke `controls/run_eight_nine_four_nine.py` on CPU7 with that manifest's exact SHA256. Existing accepted source/object pairs are copied by exact byte identity; none is rebuilt or replayed. No native result is asserted by this preparation packet.

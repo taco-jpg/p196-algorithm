@@ -1,0 +1,100 @@
+import P196.Direct196Overflow.BCZeroSevenLocalCycle
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Five new cached local edges join the existing c0 entry at index5.
+The remaining42 entry edges and199-cycle are imported without recomputation.
+This excludes only a rank certificate for the unchanged local predecessor
+relation. It is not an actual-orbit cycle or an exclusion of the actual branch.
+-/
+namespace Direct196Overflow.BCOneSevenLocalCycleBridge
+open SevenColumn SevenColumn.Certificate SevenColumnProjection
+open Agent124.Forward Agent124.CodeCert
+open _root_.Direct196Overflow.BCZeroSevenLocalCycle
+  (FilteredEdge filteredPred cycleAt repeated_cycle)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+
+def bridgeRows : List (List Nat) := [
+    [1,7,7,8,14,14,9],
+    [10,15,1,16,16,7,11],
+    [5,7,10,17,17,13,5],
+    [14,11,17,18,17,5,0],
+    [7,5,18,18,18,2,0],
+    [3,12,18,18,18,10,9]
+  ]
+def bridgeAt (i : Nat) : List Nat := bridgeRows.getD i []
+
+theorem bridge_checks :
+    ∀ i : Fin 5,
+      bridgeAt (i.val+1) ∈ fastPrefixPredecessors (bridgeAt i.val) ∧
+      Mem Agent124.FwdW3.fset ((bridgeAt (i.val+1)).take 3) := by
+  decide +kernel
+
+private theorem path_of_edges {R : List Nat → List Nat → Prop}
+    (n : Nat) (w : Nat → List Nat)
+    (edges : ∀ i, i<n → R (w i) (w (i+1))) :
+    BackPath R n (w 0) (w n) := by
+  induction n generalizing w with
+  | zero => exact BackPath.refl _
+  | succ n ih =>
+    apply BackPath.step (edges 0 (by omega))
+    exact ih (fun i => w (i+1)) (by
+      intro i hi
+      exact edges (i+1) (by omega))
+
+
+private theorem append_path {R : List Nat → List Nat → Prop}
+    {a : Nat} {p q : List Nat} (left : BackPath R a p q) :
+    ∀ {b : Nat} {z : List Nat}, BackPath R b q z →
+      BackPath R (a+b) p z := by
+  induction left with
+  | refl p =>
+    intro b z right
+    simpa only [Nat.zero_add] using right
+  | @step p q z n edge tail ih =>
+    intro b w right
+    have result := BackPath.step edge (ih right)
+    simpa only [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using result
+
+
+private theorem bridge_path :
+    BackPath FilteredEdge 5 [1,7,7,8,14,14,9]
+      (BCZeroSevenLocalCycle.entryAt 5) := by
+  have path := path_of_edges (R := FilteredEdge) 5 bridgeAt (by
+    intro i hi
+    have row := bridge_checks ⟨i,hi⟩
+    exact ⟨mem_fastPrefixPredecessors_iff.mp row.1,row.2⟩)
+  exact path
+
+private theorem old_tail_path :
+    BackPath FilteredEdge 42 (BCZeroSevenLocalCycle.entryAt 5) (cycleAt 0) := by
+  have path := path_of_edges (R := FilteredEdge) 42
+    (fun i => BCZeroSevenLocalCycle.entryAt (i+5)) (by
+      intro i hi
+      have row := BCZeroSevenLocalCycle.entry_checks ⟨i+5,by omega⟩
+      exact ⟨mem_fastPrefixPredecessors_iff.mp row.1,row.2⟩)
+  exact path
+
+theorem entry_backPath :
+    BackPath FilteredEdge 47 [1,7,7,8,14,14,9] (cycleAt 0) := by
+  exact append_path bridge_path old_tail_path
+
+theorem no_rank_certificate (tree : RankTree) (r : Nat)
+    (checked : CheckedRows tree filteredPred)
+    (root : lookup tree [1,7,7,8,14,14,9] = some r) : False := by
+  have complete (p q : List Nat) (edge : FilteredEdge p q) :
+      q ∈ filteredPred p := by
+    apply List.mem_filter.mpr
+    exact ⟨mem_fastPrefixPredecessors_iff.mpr edge.1,edge.2⟩
+  have path := append_path entry_backPath (repeated_cycle (r+1))
+  have bound := backPath_length_le checked complete path root (Nat.le_refl r)
+  omega
+
+end Direct196Overflow.BCOneSevenLocalCycleBridge
+#print axioms Direct196Overflow.BCOneSevenLocalCycleBridge.bridgeRows
+#print axioms Direct196Overflow.BCOneSevenLocalCycleBridge.bridgeAt
+#print axioms Direct196Overflow.BCOneSevenLocalCycleBridge.bridge_checks
+#print axioms Direct196Overflow.BCOneSevenLocalCycleBridge.entry_backPath
+#print axioms Direct196Overflow.BCOneSevenLocalCycleBridge.no_rank_certificate

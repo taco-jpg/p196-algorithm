@@ -1,0 +1,43 @@
+function review(x){
+ const checks=[];const c=(name,pass)=>checks.push({name,pass:!!pass});
+ let inverse=x.new_source;
+ c("new header occurs once",inverse.split(x.edits.header.after).length===2);
+ inverse=inverse.replace(x.edits.header.after,x.edits.header.before);
+ for(const line of x.edits.imports){c("single exact import "+line.trim(),inverse.split(line).length===2);inverse=inverse.replace(line,"");}
+ c("single exact diagnostic insertion",inverse.split(x.edits.diagnostic).length===2);
+ inverse=inverse.replace(x.edits.diagnostic,"");
+ c("entire source inverse byte-exact",inverse===x.old_source);
+ c("643-byte ASCII delta",x.new_source.length-x.old_source.length===643);
+ c("official endpoint recommends selected Accept",x.contract.facts.recommended_accept==="application/vnd.github+json");
+ c("old status expressly remains unknown",x.contract.evidence_limit.includes("does not retroactively assign"));
+ c("integer status bounded100..599",x.edits.diagnostic.includes("isinstance(error.code, int) and 100 <= error.code <= 599"));
+ c("reason only canonical HTTPStatus phrase",x.edits.diagnostic.includes("HTTPStatus(status).phrase"));
+ c("unknown reason fixed literal",x.edits.diagnostic.includes('"Unrecognized HTTP status"'));
+ c("endpoint output only two fixed classes",x.edits.diagnostic.includes('"github_api"')&&x.edits.diagnostic.includes('"artifact_storage"'));
+ c("no raw reason or body diagnostic",!x.edits.diagnostic.includes("error.reason")&&!x.edits.diagnostic.includes("error.read")&&!x.edits.diagnostic.includes("str(error)"));
+ c("URL used only hostname classifier",x.edits.diagnostic.split("error.url").length===2&&x.edits.diagnostic.includes("urlsplit(error.url).hostname"));
+ const op=JSON.parse(x.old_policy),np=JSON.parse(x.new_policy);
+ c("policy base moves to original relay head",np.activation_base==="7a60824e6ff0d35d4971430ca0b841f63142ee1c");
+ np.activation_base=op.activation_base;c("all original policy fields literal",JSON.stringify(op)===JSON.stringify(np));
+ c("44 original members unchanged",op.member_count===44&&JSON.stringify(op.selected_members)===JSON.stringify(np.selected_members));
+ c("original run and artifact unchanged",JSON.stringify(op.original)===JSON.stringify(np.original));
+ const newHash="8e9cea7a6782af6610219a2b726c480b1d863ecf134b9b935730dd3b47bdbfe5",oldHash="2ecc974500678c78842623d4bfa87a6c0c5faf3800f9d2b59141849cacab665b";
+ c("two bootstrap source digests",x.new_workflow.split(newHash).length===3);
+ c("entire workflow inverse byte-exact",x.new_workflow.split(newHash).join(oldHash)===x.old_workflow);
+ c("read-only workflow permissions",x.new_workflow.includes("contents: read\n  actions: read"));
+ c("original ref and source-artifact workflow remain",x.new_workflow.includes("research/direct196-terminal-three-5c8c")&&x.new_workflow.includes("18247170934"));
+ const m=JSON.parse(x.new_activation),o=JSON.parse(x.old_activation);
+ c("same maintenance_only mode",m.mode==="maintenance_only");
+ c("sole base parent and event.before",m.base_commit==="7a60824e6ff0d35d4971430ca0b841f63142ee1c"&&m.event_before===m.base_commit&&JSON.stringify(m.parents)==='["7a60824e6ff0d35d4971430ca0b841f63142ee1c"]');
+ c("candidate actual sole parent",x.commit.parents.length===1&&x.commit.parents[0].sha===m.base_commit);
+ c("candidate actual tree exact",x.commit.tree.sha==="5adde817a660a1572f27995833a572ed363a73a6");
+ c("candidate commit pins review manifest",x.commit.message.includes("Terminal-CI-Manifest: 44b308254275d86174c58fa948a152534b043e57"));
+ c("three changed actual files only",x.compare.files.length===3);
+ const expected={"research/checkpoints/direct196-5c8c/terminal-three-ci/artifact_relay.py":"84c33a433c548634207780be13365af37f62734d","research/checkpoints/direct196-5c8c/terminal-three-ci/ARTIFACT_RELAY_POLICY.json":"7e1ac635292952475f2494a2d736414502635ef9",".github/workflows/p196-terminal-three.yml":"8b2483eb2a5c34747628ea5495cb9694e3ae0fe8"};
+ for(const f of x.compare.files)c("actual changed leaf "+f.filename,expected[f.filename]===f.sha&&f.status==="modified");
+ for(const key of ["unchanged_policy_files","reviewed_generated_outputs","reviewed_maintenance_files","unknown_prior_runs_untouched"])c("unchanged manifest "+key,JSON.stringify(m[key])===JSON.stringify(o[key]));
+ c("whole relay parent peer is completed with no findings",x.whole_parent_peer.status==="PASS_ORIGINAL_ARTIFACT_RELAY_REVIEW"&&x.whole_parent_peer.open_findings.length===0);
+ c("original failure preserved separately",x.original_failure.run_id===52775321786&&x.original_failure.native_actions===0);
+ return{schema:"p196.original-relay-http-root-review-execution.v1",checks,passed:checks.filter(q=>q.pass).length,failed:checks.filter(q=>!q.pass).length,scope:"Exact narrow HTTP contract/diagnostic successor only; inherited whole relay review is reused. No Python/archive/native action."};
+}
+return review;

@@ -1,0 +1,370 @@
+import P196.DigitCarry.PrefixCylinderAncestry
+
+namespace DecimalSurvivingCylinderAncestry
+open DecimalDigits Lychrel196 FoldedDecimal PaperSaturatedReturn
+open DecimalTwoClockParity DecimalThirdClockAncestry DecimalGrowthAncestry
+open DecimalGrowth11Fibers DecimalFifthClockFibers DecimalEntireGrowth11Ancestry
+open DecimalRemainingGrowth11Edge DecimalExampleFamilyExclusion DecimalPrefixCylinderAncestry
+
+def Cover (ps : List (List Nat)) (q : Nat → Nat) : Prop :=
+  ∃ p,p∈ps ∧ cols q 0 p.length=p
+
+def coverageCheck (a b : List (List Nat)) : Bool :=
+  a.all fun p => decide (1≤p.length ∧ p.length≤8) &&
+    (rootsInv p).all fun q => b.any fun r => decide (r.length≤q.length ∧ q.take r.length=r)
+
+theorem cols_length (q : Nat → Nat) (i n : Nat) : (cols q i n).length=n := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih => simp [cols,ih]
+
+theorem take_cols (q : Nat → Nat) (i n m : Nat) (hm : m≤n) :
+    (cols q i n).take m=cols q i m := by
+  induction n generalizing i m with
+  | zero =>
+    have h : m=0 := by omega
+    subst m
+    rfl
+  | succ n ih =>
+    cases m with
+    | zero => rfl
+    | succ m => simp [cols,ih _ _ (by omega : m≤n)]
+
+/-- A checked list of mixed-length cylinders can cover the complete
+inverse layer without retaining all long, redundant suffixes. -/
+theorem coverageCheck_sound (a b : List (List Nat)) (v : Nat)
+    (d e : Nat → Nat) (K J : Nat)
+    (hK : 8≤K) (hd : Canonical v d K) (he : Canonical (step v) e J)
+    (hc : coverageCheck a b=true) (ha : Cover a (columnSum e J)) :
+    Cover b (columnSum d K) := by
+  obtain ⟨p,hp,hp'⟩ := ha
+  have hh := List.all_eq_true.mp hc p hp
+  simp only [Bool.and_eq_true,decide_eq_true_eq] at hh
+  obtain ⟨⟨hlo,hhi⟩,h⟩ := hh
+  have hInv := actual_prefix_inverse v d e K J p.length hd he hlo (by omega)
+  rw [hp'] at hInv
+  have hh' := List.all_eq_true.mp h _ hInv
+  obtain ⟨r,hr,hr'⟩ := List.any_eq_true.mp hh'
+  have hr'' := of_decide_eq_true hr'
+  rw [cols_length] at hr''
+  exact ⟨r,hr,(take_cols _ _ _ _ hr''.1).symm.trans hr''.2⟩
+
+/-- A finite sequence of verified covers works for arbitrary orbit
+age; it is not a bounded enumeration of the 196 orbit. -/
+def coverChain : List (List (List Nat)) → Bool
+  | [] => true
+  | [_] => true
+  | a::b::rest => coverageCheck a b && coverChain (b::rest)
+
+theorem coverChain_actual196 (xs : List (List (List Nat))) (t K : Nat)
+    (d : Nat → Nat) (hd : Canonical (orbit 196 t) d K)
+    (ht : xs.length+24≤t)
+    (hc : coverChain xs=true)
+    (hm : Cover (xs.headD []) (columnSum d K)) :
+    ∃ e J, Canonical (orbit 196 (t+1-xs.length)) e J ∧
+      Cover (xs.getLastD []) (columnSum e J) := by
+  induction xs generalizing t K d with
+  | nil => obtain ⟨p,hp,_⟩ := hm; exact False.elim (List.not_mem_nil hp)
+  | cons a xs ih =>
+    cases xs with
+    | nil => exact ⟨d,K,by simpa using hd,hm⟩
+    | cons b rest =>
+      let s := t-1
+      have hs : t=s+1 := by dsimp [s]; omega
+      obtain ⟨e,J,he,hlow,_⟩ := DecimalWidthGrowth.numeric196_width_bounds s
+      have hJ : 8≤J := by simp only [List.length_cons] at ht; dsimp [s] at *; omega
+      have hd' : Canonical (step (orbit 196 s)) d K := by rw [hs] at hd; exact hd
+      simp only [coverChain,Bool.and_eq_true] at hc
+      have he' : Cover b (columnSum e J) := coverageCheck_sound a b _ e d J K hJ he hd' hc.1 hm
+      obtain ⟨f,W,hf,hfm⟩ := ih s J e he (by simp only [List.length_cons] at *; dsimp [s]; omega) hc.2 he'
+      have htime : s+1-(b::rest).length=t+1-(a::b::rest).length := by simp only [List.length_cons]; omega
+      rw [htime] at hf
+      exact ⟨f,W,hf,hfm⟩
+
+def cover0 : List (List Nat) := [[5, 10, 5, 0, 0, 5, 15, 15], [5, 10, 5, 0, 5, 10, 5], [5, 10, 5, 0, 5, 15, 9, 9], [5, 10, 5, 0, 5, 15, 9, 15], [5, 10, 5, 0, 5, 15, 15], [5, 15, 9, 9, 9, 15, 5], [5, 15, 9, 9, 15, 5]]
+def cover1 : List (List Nat) := [[2, 15, 2, 0], [2, 17, 14, 4, 4], [2, 17, 14, 4, 7], [2, 17, 14, 9, 4, 7], [2, 17, 14, 9, 7, 2], [2, 17, 14, 9, 9, 7, 2], [14, 5, 0], [14, 14, 0, 0, 5, 5], [14, 14, 0, 0, 5, 9, 9, 9], [14, 14, 0, 0, 5, 14], [14, 14, 0, 0, 14, 5], [14, 14, 0, 0, 14, 14, 0], [14, 14, 0, 0, 14, 14, 9], [14, 14, 0, 0, 14, 14, 10], [14, 14, 9, 9]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover1_checked : coverageCheck cover0 cover1=true := by decide
+
+def cover2 : List (List Nat) := [[1, 8, 17, 1, 12], [1, 8, 17, 1, 13], [1, 8, 17, 4, 2], [1, 8, 17, 4, 3], [1, 8, 17, 4, 4], [1, 8, 17, 9, 1, 13], [1, 8, 17, 9, 3, 1], [1, 8, 17, 9, 4, 3], [1, 8, 17, 9, 9, 3, 1], [7, 2, 10], [7, 7, 0, 0, 2, 9, 9, 9], [7, 7, 0, 0, 2, 9, 9, 14], [7, 7, 0, 0, 2, 9, 14, 14], [7, 7, 0, 0, 2, 12], [7, 7, 0, 0, 2, 14], [7, 7, 0, 0, 2, 17], [7, 7, 0, 0, 7, 2], [7, 7, 0, 0, 7, 7, 0], [7, 7, 0, 0, 7, 7, 4], [7, 7, 0, 0, 7, 7, 5], [7, 7, 4, 9], [7, 7, 4, 14]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover2_checked : coverageCheck cover1 cover2=true := by decide
+
+def cover3 : List (List Nat) := [[3, 11, 4], [3, 13], [10, 7, 9, 14], [16, 0, 0], [16, 0, 4], [16, 0, 13], [16, 9, 9, 9, 11, 7, 2], [16, 9, 9, 9, 11, 7, 7, 6], [16, 9, 9, 9, 11, 7, 7, 7], [16, 9, 9, 9, 11, 7, 7, 16], [16, 9, 9, 9, 11, 7, 7, 17], [16, 9, 9, 9, 11, 7, 11, 6], [16, 9, 9, 9, 11, 7, 11, 7], [16, 9, 9, 9, 11, 7, 11, 16], [16, 9, 9, 9, 11, 7, 11, 17], [16, 9, 9, 9, 11, 7, 16, 6], [16, 9, 9, 9, 11, 7, 16, 7], [16, 9, 9, 9, 11, 7, 16, 16], [16, 9, 9, 9, 11, 7, 16, 17], [16, 9, 9, 9, 11, 16, 2], [16, 9, 9, 9, 11, 16, 7], [16, 9, 9, 9, 11, 16, 11], [16, 9, 9, 9, 11, 16, 16], [16, 9, 9, 9, 16, 0], [16, 9, 9, 9, 16, 9, 3], [16, 9, 9, 9, 16, 9, 4], [16, 9, 9, 9, 16, 9, 9], [16, 9, 9, 9, 16, 9, 13], [16, 9, 9, 9, 16, 9, 14], [16, 9, 13, 4], [16, 9, 13, 5], [16, 9, 13, 14], [16, 9, 13, 15]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover3_checked : coverageCheck cover2 cover3=true := by decide
+
+def cover4 : List (List Nat) := [[1, 15], [1, 16], [5, 3, 9], [5, 3, 14], [8, 0, 0], [8, 0, 2], [8, 0, 6], [8, 4, 9, 9, 15, 13, 0], [8, 4, 9, 9, 15, 13, 3, 3], [8, 4, 9, 9, 15, 13, 3, 8], [8, 4, 9, 9, 15, 13, 5, 3], [8, 4, 9, 9, 15, 13, 5, 8], [8, 4, 9, 9, 15, 13, 7, 13], [8, 4, 9, 9, 15, 13, 7, 18], [8, 4, 9, 9, 15, 17, 10], [8, 4, 9, 9, 15, 17, 13], [8, 4, 9, 9, 15, 17, 15], [8, 4, 9, 9, 15, 17, 17], [8, 4, 9, 9, 18, 4, 1], [8, 4, 9, 9, 18, 4, 2], [8, 4, 9, 9, 18, 4, 4], [8, 4, 9, 9, 18, 4, 6], [8, 4, 9, 9, 18, 4, 7], [8, 4, 9, 9, 18, 9], [8, 4, 9, 14, 15], [8, 4, 9, 14, 17], [8, 4, 14, 14], [8, 4, 16, 11], [8, 4, 16, 12], [8, 4, 16, 16], [8, 4, 16, 17]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover4_checked : coverageCheck cover3 cover4=true := by decide
+
+def cover5 : List (List Nat) := [[2, 11, 14], [2, 11, 16], [4, 0, 0], [4, 0, 1], [4, 0, 3], [4, 2, 4, 9, 17], [4, 2, 4, 14, 17, 6, 0], [4, 2, 4, 14, 17, 6, 1, 11], [4, 2, 4, 14, 17, 6, 1, 14], [4, 2, 4, 14, 17, 6, 2, 11], [4, 2, 4, 14, 17, 6, 2, 14], [4, 2, 4, 14, 17, 6, 3, 16], [4, 2, 4, 14, 17, 8, 5], [4, 2, 4, 14, 17, 8, 6], [4, 2, 4, 14, 17, 8, 7], [4, 2, 4, 14, 17, 8, 8], [4, 2, 4, 14, 18, 11, 10], [4, 2, 4, 14, 18, 11, 11], [4, 2, 4, 14, 18, 11, 12], [4, 2, 4, 14, 18, 11, 13], [4, 2, 4, 14, 18, 14], [4, 2, 4, 17, 7], [4, 2, 4, 17, 8], [4, 2, 7, 7], [4, 2, 8, 5], [4, 2, 8, 6], [4, 2, 8, 8]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover5_checked : coverageCheck cover4 cover5=true := by decide
+
+def cover6 : List (List Nat) := [[1, 5, 17], [1, 5, 18], [2, 0, 0], [2, 0, 1], [2, 1, 2, 4, 18], [2, 1, 2, 7, 8, 13, 0, 5], [2, 1, 2, 7, 8, 13, 0, 7], [2, 1, 2, 7, 8, 13, 0, 15], [2, 1, 2, 7, 8, 13, 0, 17], [2, 1, 2, 7, 8, 13, 1, 8], [2, 1, 2, 7, 8, 14, 2], [2, 1, 2, 7, 8, 14, 3], [2, 1, 2, 7, 9, 5, 15], [2, 1, 2, 7, 9, 5, 16], [2, 1, 2, 7, 9, 7], [2, 1, 2, 8, 13], [2, 1, 2, 8, 14], [2, 1, 3, 13], [2, 1, 4, 2], [2, 1, 4, 3], [2, 1, 4, 4], [11, 18]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover6_checked : coverageCheck cover5 cover6=true := by decide
+
+def cover7 : List (List Nat) := [[1, 0, 0], [1, 0, 11, 3, 4, 6, 10, 2], [1, 0, 11, 3, 4, 6, 10, 3], [1, 0, 11, 3, 4, 6, 10, 7], [1, 0, 11, 3, 4, 6, 10, 8], [1, 0, 11, 3, 4, 6, 10, 13], [1, 0, 11, 3, 4, 7, 1], [1, 0, 11, 3, 4, 12, 17], [1, 0, 11, 3, 4, 13], [1, 0, 11, 3, 16], [1, 0, 11, 3, 17], [1, 0, 11, 16], [1, 0, 12, 0], [1, 0, 12, 1]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover7_checked : coverageCheck cover6 cover7=true := by decide
+
+def cover8 : List (List Nat) := [[10, 9, 1, 2, 2, 4, 6, 0], [10, 9, 1, 2, 2, 4, 6, 1], [10, 9, 1, 2, 2, 4, 6, 2], [10, 9, 1, 2, 2, 4, 6, 6], [10, 9, 1, 2, 2, 4, 6, 7], [10, 9, 1, 2, 2, 4, 6, 10], [10, 9, 1, 2, 2, 4, 6, 11], [10, 9, 1, 2, 2, 4, 6, 12], [10, 9, 1, 2, 2, 4, 6, 16], [10, 9, 1, 2, 2, 4, 6, 17], [10, 9, 1, 2, 2, 4, 15], [10, 9, 1, 2, 2, 13], [10, 9, 1, 2, 11], [10, 9, 1, 11, 2], [10, 9, 1, 11, 11]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover8_checked : coverageCheck cover7 cover8=true := by decide
+
+def cover9 : List (List Nat) := [[5, 4, 10], [9, 9, 11, 0, 2, 2], [9, 9, 11, 0, 2, 11], [9, 9, 11, 0, 11, 2], [9, 9, 11, 0, 11, 11], [9, 9, 11, 9, 11, 2, 4], [9, 9, 11, 9, 11, 2, 13], [9, 9, 11, 9, 11, 11, 4], [9, 9, 11, 9, 11, 11, 13, 1], [9, 9, 11, 9, 11, 11, 13, 2], [9, 9, 11, 9, 11, 11, 13, 3], [9, 9, 11, 9, 11, 11, 13, 5], [9, 9, 11, 9, 11, 11, 13, 6], [9, 9, 11, 9, 11, 11, 13, 7], [9, 9, 11, 9, 11, 11, 13, 8], [9, 9, 11, 9, 11, 11, 13, 11], [9, 9, 11, 9, 11, 11, 13, 12], [9, 9, 11, 9, 11, 11, 13, 13], [9, 9, 11, 9, 11, 11, 13, 15], [9, 9, 11, 9, 11, 11, 13, 16], [9, 9, 11, 9, 11, 11, 13, 17], [9, 9, 11, 9, 11, 11, 13, 18], [9, 9, 11, 18]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover9_checked : coverageCheck cover8 cover9=true := by decide
+
+def cover10 : List (List Nat) := [[2, 12, 4], [4, 9, 15, 9, 10, 10], [4, 9, 15, 9, 10, 15], [4, 9, 15, 9, 15, 0], [4, 9, 15, 9, 15, 5], [4, 9, 15, 14], [4, 9, 15, 18], [4, 14, 15, 4], [4, 14, 15, 8], [4, 14, 15, 9, 5, 1, 2], [4, 14, 15, 9, 5, 1, 6], [4, 14, 15, 9, 5, 5, 12], [4, 14, 15, 9, 5, 5, 16, 10], [4, 14, 15, 9, 5, 5, 16, 11], [4, 14, 15, 9, 5, 5, 16, 12], [4, 14, 15, 9, 5, 5, 16, 13], [4, 14, 15, 9, 5, 5, 16, 15], [4, 14, 15, 9, 5, 5, 16, 16], [4, 14, 15, 9, 5, 5, 16, 17], [4, 14, 15, 9, 5, 5, 16, 18], [14, 9, 0], [14, 9, 10]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover10_checked : coverageCheck cover9 cover10=true := by decide
+
+def cover11 : List (List Nat) := [[1, 6, 2], [2, 4, 17, 14, 4, 15], [2, 4, 17, 14, 4, 17], [2, 4, 17, 14, 7, 0], [2, 4, 17, 14, 7, 2], [2, 4, 17, 16], [2, 4, 17, 18], [2, 7, 7, 9, 12, 10, 0], [2, 7, 7, 9, 12, 10, 2], [2, 7, 7, 9, 12, 12, 5], [2, 7, 7, 9, 12, 12, 7, 15], [2, 7, 7, 9, 12, 12, 7, 16], [2, 7, 7, 9, 12, 12, 7, 17], [2, 7, 7, 9, 12, 12, 7, 18], [2, 7, 7, 12], [2, 7, 7, 14], [7, 4, 10], [7, 4, 15]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover11_checked : coverageCheck cover10 cover11=true := by decide
+
+def cover12 : List (List Nat) := [[1, 2, 8, 17, 1, 17], [1, 2, 8, 17, 1, 18], [1, 2, 8, 17, 3, 0], [1, 2, 8, 17, 3, 1], [1, 2, 8, 18], [1, 3, 13], [3, 12, 4], [3, 12, 7], [11, 5, 2, 9], [11, 14, 2]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover12_checked : coverageCheck cover11 cover12=true := by decide
+
+def cover13 : List (List Nat) := [[1, 16], [5, 12, 10, 14], [5, 17, 0]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover13_checked : coverageCheck cover12 cover13=true := by decide
+
+def cover14 : List (List Nat) := [[2, 16, 4], [2, 18, 9]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover14_checked : coverageCheck cover13 cover14=true := by decide
+
+def cover15 : List (List Nat) := [[1, 8, 2], [1, 9, 4]]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover15_checked : coverageCheck cover14 cover15=true := by decide
+
+def cover16 : List (List Nat) := []
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem cover16_checked : coverageCheck cover15 cover16=true := by decide
+
+def certifiedChain : List (List (List Nat)) := [cover0,cover1,cover2,cover3,cover4,cover5,cover6,cover7,cover8,cover9,cover10,cover11,cover12,cover13,cover14,cover15,cover16]
+theorem certifiedChain_checked : coverChain certifiedChain=true := by
+  simp only [certifiedChain,coverChain,cover1_checked,cover2_checked,cover3_checked,cover4_checked,cover5_checked,cover6_checked,cover7_checked,cover8_checked,cover9_checked,cover10_checked,cover11_checked,cover12_checked,cover13_checked,cover14_checked,cover15_checked,cover16_checked,Bool.and_true]
+
+
+theorem actual196_no_cover0_if_two_clock_pal (t K : Nat) (d : Nat → Nat)
+    (hd : Canonical (orbit 196 t) d K) (hp : Palindrome (orbit 196 (t+2))) :
+    ¬ Cover cover0 (columnSum d K) := by
+  intro hm
+  by_cases ht : 41≤t
+  · obtain ⟨e,J,he,hfalse⟩ := coverChain_actual196 certifiedChain t K d hd
+      (by change 17+24≤t; omega) certifiedChain_checked hm
+    change Cover [] (columnSum e J) at hfalse
+    obtain ⟨p,hp',_⟩ := hfalse
+    exact List.not_mem_nil hp'
+  · exact no_palindrome_through_100 (t+2) (by omega) hp
+
+def bitWords : Nat → List (List Nat)
+  | 0 => [[]]
+  | n+1 => (bitWords n).flatMap fun tail => [0::tail,1::tail]
+
+theorem bitCols_mem (c : Nat → Nat) (i n : Nat)
+    (h : ∀ j,i≤j → j<i+n → c j≤1) : cols c i n∈bitWords n := by
+  induction n generalizing i with
+  | zero => simp [cols,bitWords]
+  | succ n ih =>
+    have hbit : c i=0 ∨ c i=1 := by have hh := h i (by omega) (by omega); omega
+    have ht := ih (i+1) (fun j hj hj' => h j (by omega) (by omega))
+    simp only [cols,bitWords,List.mem_flatMap,List.mem_cons,List.mem_nil_iff,or_false]
+    refine ⟨_,ht,?_⟩
+    rcases hbit with h0|h1
+    · left; rw [h0]
+    · right; rw [h1]
+
+def predictedPair (a b c : Nat) : Nat :=
+  (20*b+11*((a+c)%2)-a-c)/2
+
+def predictedWord : List Nat → List Nat
+  | a::b::c::rest => predictedPair a b c :: predictedWord (b::c::rest)
+  | _ => []
+
+def no101 : List Nat → Bool
+  | a::b::c::rest => !(a==1 && b==0 && c==1) && no101 (b::c::rest)
+  | _ => true
+
+theorem predictedWord_sound (d : Nat → Nat) (L i n : Nat)
+    (hd : ∀ j,j<L → d j≤9)
+    (hs : ∀ j,j<L → columnSum (output (columnSum d L)) L j=0 ∨
+      columnSum (output (columnSum d L)) L j=11)
+    (hi : i+n<L) :
+    let q := columnSum d L
+    predictedWord (cols (carry q) i (n+2))=cols q i n := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    let q := columnSum d L
+    let c := carry q
+    have hh := folded_three_bit_equation d L i hd hs (by omega)
+    change 2*q i+c i+c (i+2)=20*c (i+1)+11*((c i+c (i+2))%2) at hh
+    have hpair : predictedPair (c i) (c (i+1)) (c (i+2))=q i := by unfold predictedPair; omega
+    have ht := ih (i+1) (by omega)
+    change predictedWord (cols c (i+1) (n+2))=cols q (i+1) n at ht
+    change predictedPair (c i) (c (i+1)) (c (i+2)) ::
+      predictedWord (cols c (i+1) (n+2))=q i::cols q (i+1) n
+    rw [hpair,ht]
+
+theorem no101_sound (d : Nat → Nat) (L i n : Nat)
+    (hd : ∀ j,j<L → d j≤9)
+    (hs : ∀ j,j<L → columnSum (output (columnSum d L)) L j=0 ∨
+      columnSum (output (columnSum d L)) L j=11)
+    (hi : i+n<L) :
+    no101 (cols (carry (columnSum d L)) i (n+2))=true := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    let c := carry (columnSum d L)
+    have hn := no_interior_101_of_next_special d L i hd hs (by omega)
+    change ¬ (c i=1 ∧ c (i+1)=0 ∧ c (i+2)=1) at hn
+    change (!(c i==1 && c (i+1)==0 && c (i+2)==1) &&
+      no101 (cols c (i+1) (n+2)))=true
+    simp only [Bool.and_eq_true,Bool.not_eq_true,Bool.and_eq_false_iff,beq_eq_false_iff_ne]
+    constructor
+    · by_cases h1 : c i=1 <;> by_cases h2 : c (i+1)=0 <;> by_cases h3 : c (i+2)=1 <;> simp_all
+    · exact ih (i+1) (by omega)
+
+def remainingEight : List (List Nat) :=
+ [[5,10,5,0,0,0,0,0],[5,10,5,0,0,0,0,5],
+  [5,10,5,0,0,0,5,10],[5,10,5,0,0,0,5,15],
+  [5,10,5,0,0,5,10,5],[5,10,5,0,0,5,15,9],
+  [5,15,9,9,9,9,15,5],[5,15,9,9,9,9,9,15],[5,15,9,9,9,9,9,9]]
+
+def allCandidatesCovered (p : List Nat) : Bool :=
+  (badCylinders++cover0++remainingEight).any fun r =>
+    decide (r.length≤p.length ∧ p.take r.length=r)
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+/-- Exact finite check of the local three-bit equations, not a
+finite-time orbit or width experiment. -/
+theorem all_eight_carry_windows_covered :
+    (bitWords 7).all (fun bs => (if no101 (0::0::1::bs) then
+      allCandidatesCovered (predictedWord (0::0::1::bs)) else true))=true := by decide
+
+theorem eight_prefix_refinement (d : Nat → Nat) (L : Nat)
+    (hL : 9≤L) (hd : ∀ j,j<L → d j≤9)
+    (hz : carry (columnSum d L) L=0)
+    (h0 : columnSum (output (columnSum d L)) L 0=11)
+    (hs : ∀ j,j<L → columnSum (output (columnSum d L)) L j=0 ∨
+      columnSum (output (columnSum d L)) L j=11) :
+    Cover (badCylinders++cover0++remainingEight) (columnSum d L) := by
+  let q := columnSum d L
+  let c := carry q
+  obtain ⟨_,hc1,hc2,_⟩ := first_carry_boundary_of_next_special d L (by omega) hd hz h0 hs
+  change c 1=0 at hc1
+  change c 2=1 at hc2
+  have hc0 : c 0=0 := rfl
+  have hb := carry_bounded q L (columnSum_bounded d L hd)
+  let bs := cols c 3 7
+  have hmem : bs∈bitWords 7 := bitCols_mem c 3 7 (fun j _ hj => hb j (by omega))
+  have hcols : cols c 0 (8+2)=0::0::1::bs := by
+    change c 0::c 1::c 2::bs=_
+    rw [hc0,hc1,hc2]
+  have hn := no101_sound d L 0 8 hd hs (by omega)
+  change no101 (cols c 0 (8+2))=true at hn
+  rw [hcols] at hn
+  have hw := predictedWord_sound d L 0 8 hd hs (by omega)
+  change predictedWord (cols c 0 (8+2))=cols q 0 8 at hw
+  rw [hcols] at hw
+  have hh := List.all_eq_true.mp all_eight_carry_windows_covered bs hmem
+  rw [hn,if_pos rfl,hw] at hh
+  obtain ⟨r,hr,hr'⟩ := List.any_eq_true.mp hh
+  have hr'' := of_decide_eq_true hr'
+  rw [cols_length] at hr''
+  exact ⟨r,hr,(take_cols _ _ _ _ hr''.1).symm.trans hr''.2⟩
+
+/-- At all ages, the two previously surviving five-column cylinders
+with endings 5 and 15, respectively, are entirely eliminated.
+Only nine length-eight cylinders remain from the necessary local
+carry classification; no claim of physical realizability is made. -/
+theorem actual196_two_clock_growth_palindrome_remaining_eight
+    (t L : Nat) (d : Nat → Nat)
+    (hL : 9≤L) (hd : Canonical (orbit 196 t) d L)
+    (hz : carry (columnSum d L) L=0)
+    (hg : carry (columnSum (output (columnSum d L)) L) L=1)
+    (hp : Palindrome (orbit 196 (t+2))) :
+    Cover remainingEight (columnSum d L) := by
+  let y := output (columnSum d L)
+  obtain ⟨hyL,hy,hyLead,hyV⟩ := canonical_next_no_overflow (orbit 196 t) d L hd hz
+  have hp' := hp
+  change Palindrome (step (step (orbit 196 t))) at hp'
+  rw [← hyV] at hp'
+  obtain ⟨h0,hs⟩ := (step_palindrome_iff_overflow y L hyL hy hyLead hg).mp hp'
+  obtain ⟨r,hr,hq⟩ := eight_prefix_refinement d L hL hd.2.1 hz h0 hs
+  rcases List.mem_append.mp hr with h|h
+  · rcases List.mem_append.mp h with hbad|hcover
+    · have hlen : r.length=5 := by
+        simp only [badCylinders,List.mem_cons,List.mem_nil_iff,or_false] at hbad
+        rcases hbad with rfl|rfl|rfl|rfl|rfl <;> rfl
+      rw [hlen] at hq
+      exact False.elim (actual196_first_hit_not_bad_cylinder t L d hd hp (hq.symm ▸ hbad))
+    · exact False.elim (actual196_no_cover0_if_two_clock_pal t L d hd hp ⟨r,hcover,hq⟩)
+  · exact ⟨r,h,hq⟩
+
+
+/-- Width<9 is impossible at an actual palindromic clock t+2:
+the original width bound would put it inside the checked initial
+100-step safety theorem. Thus the refinement really is all-width. -/
+theorem actual196_two_clock_growth_palindrome_all_widths
+    (t L : Nat) (d : Nat → Nat)
+    (hd : Canonical (orbit 196 t) d L)
+    (hz : carry (columnSum d L) L=0)
+    (hg : carry (columnSum (output (columnSum d L)) L) L=1)
+    (hp : Palindrome (orbit 196 (t+2))) :
+    Cover remainingEight (columnSum d L) := by
+  obtain ⟨e,W,he,hlow,_⟩ := DecimalWidthGrowth.numeric196_width_bounds t
+  obtain ⟨hLW,_⟩ := canonical_unique _ d e L W hd he
+  have hL : 9≤L := by
+    by_cases hn : 9≤L
+    · exact hn
+    · exfalso
+      exact no_palindrome_through_100 (t+2) (by omega) hp
+  exact actual196_two_clock_growth_palindrome_remaining_eight t L d hL hd hz hg hp
+
+/-- The four five-column survivors from event21457 are now just
+two: (5,10,5,0,0) or (5,15,9,9,9). This is an unrestricted
+canonical-width, all-age necessary condition. -/
+theorem actual196_two_clock_growth_palindrome_two_remaining_five
+    (t L : Nat) (d : Nat → Nat)
+    (hd : Canonical (orbit 196 t) d L)
+    (hz : carry (columnSum d L) L=0)
+    (hg : carry (columnSum (output (columnSum d L)) L) L=1)
+    (hp : Palindrome (orbit 196 (t+2))) :
+    cols (columnSum d L) 0 5=[5,10,5,0,0] ∨
+    cols (columnSum d L) 0 5=[5,15,9,9,9] := by
+  obtain ⟨r,hr,hq⟩ := actual196_two_clock_growth_palindrome_all_widths t L d hd hz hg hp
+  have hlen : r.length=8 := by
+    simp only [remainingEight,List.mem_cons,List.mem_nil_iff,or_false] at hr
+    rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl
+  rw [hlen] at hq
+  have he := take_cols (columnSum d L) 0 8 5 (by decide)
+  rw [hq] at he
+  rw [← he]
+  simp only [remainingEight,List.mem_cons,List.mem_nil_iff,or_false] at hr
+  rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+
+end DecimalSurvivingCylinderAncestry

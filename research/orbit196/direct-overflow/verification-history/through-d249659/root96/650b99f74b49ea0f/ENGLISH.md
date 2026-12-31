@@ -1,0 +1,52 @@
+# Complete English companion
+
+Frozen original: research/orbit196/direct-overflow/verification-history/through-d249659/root96/650b99f74b49ea0f/accepted15_active_two.md
+Original Git blob: 650b99f74b49ea0f458d734f061423d1e836c816
+Original SHA256: 5708542798595d4d45d091606b05cc506d86ee95067cb472e201fb27b1d3aa00
+
+This is a complete reading copy. The original bytes, historical identities, qualifications and execution statuses remain authoritative. This companion supplies no new execution, theorem acceptance or current authority.
+
+---
+
+## Root96 /5c8c — fifteen continuations accepted; P196 UNDECIDED
+
+The complete first13 accepted-module ledger is preserved at Git blob c2699bfa53b6b812367dd58ec96b58bff55db4a0. Original claims, qualifications, failures and recovery records remain there. Total current acceptance:15 modules,35 public theorem assertions,18 predicate bodies,60 successful required actions. The original44 failed audit is preserved separately.
+
+### New actual6911/6912 continuation — all four gates passed
+
+Module `P196.Direct196Overflow.BSixNineEdgeReturn`; source19cfe31d29de66e02df6534910a71bd3fe271d83; full3/three-predicate audit569ec11e68b4483683be5a7d188d2019588e2a88; plan6cefdba809de86ce1ad05280d1b212df07e62074,132 providers/133 nodes. Public endpoints: `previous_seven_sixteen_eight`, `previous_fifteen_twelve_edge`, `previous_six_nine_eleven_or_twelve`.
+
+Actual[6,9,11+v],v<2,ownwidth≥5 retains SAME G[15,12,17+v]→NG[7,16,8]→G[16,18,9] and complete accepted1618 history on that exact row. Own width≥9,time≥7;v0 implies width≥10/current fourth17/16189 fourth9;v1 implies current fourth≥8. No mode is inferred for the older894 row. Full maps, carry ports, cut states and reflection restrictions remain.
+
+CPU7session66935: strict22.735047002s, official same-object replay10.350756621s, imported axiom audit1.850861986s, full-type audit1.966057519s. Allowed axioms only. Outcome f850545f36e53ec2e013ae64788bb036b286b836 (9319B/SHA25622ca3a7b660666ed5dab488f9eeb593af25439b82be99b857da7e79d4231e92b); registry50f7306a512141888d51e97defc13e087ade933f; completion1deb66aee35f4a06cdcdad785b754b5b121af256. Raw object3071832B/SHA256971c9a7c8b00c2cea1f048290e7c742b7c65730af4a4ba705ed26e38ee48320d; physical compact carrier715d9f7824f4596190b749c49d6d3387e61c547c (1366555B/SHA256cd18cf2cad3b6daf7be86b5a4331e55e06ffa291299d5c9dad19988bac600311). All25 new evidence/control/carrier bodies are physically remote with complete readbacks.
+
+Host manifestfe9079f1cbcfd597f3a1a1b05de2a2697274331c (SHA25643ef0d3063df3b365cc498b6e50150f4b779dedffd3b10e052d515930abac8a8),184 frozen files; Root393/0+18 source peer1d3797f8075bbb9d476e30e78295d0e8d3777ff1. Initial host preparation stopped before native because the15129 object path was absent. One original accepted object was recovered from Root90 archive descriptor0aff2e24f792bf406d8705513968550912f43450, Librarylibfile_de8df28aa88081918f9ce524a9ac4a0b. Exact recovery547aaa415598ac75d02a68feb38b341d7b79417a explicitly records one restoration, zero rebuilds/replays. Original qualification preserved.
+
+### 44 — accepted after the single corrected audit
+
+Source49b50afac271c6ba30de9d81e6b5954ad21c3bde passed strict19.021184626s, kernel replay5.847637297s and imported audit1.750690165s. Full audit failed4.383306080s because a theorem doc comment was included inside the predicate equality. Original outcome1e40f7586493393b88e5ffe282c095a09200752a / diagnostic799b2a24a3f48dcc265845841597ea1b4c25bca9 are preserved.
+
+Exact153-byte comment deletion gives audit e81fed2feedd2d77c992a093700e86cdf81b3754 (4041B/SHA2565ff1424a09b788896dd90ebb4480fe79522364d9ff1b8667b4123120a1edf44e); repairb62727403d6bfabd9c89c1c22d5271daa319b3a2; patch1f0059217ba3bce9ffe7277a3fce41e2ce39f4f7; planc5f5ca7d4cc7ac80493b6587293bfbf5549d69f7. Source and object2200024B/SHA2562656e14c92ba7691491f163a2ebc73447f0a430af152851365cd51628edd1f84 remain literal. Narrow independent peer40/0+6: map0d8eb595ff0d0f513743d5af1b6360b7050218b9, report109f5d477065e6a3f24bbb3ac18864bc936cb304. Original1339/23 peer's missed parser error is explicitly corrected. The single corrected fourth action passed2.978169236s in CPU7session62747; the three successful original actions were reused without repetition.
+
+The source proves actual1300 impossible at ownwidth≥4 and classifies actual[4,4,2v] at ownwidth≥5 as SAME NG[2,2,v] or G[13,9a,2v+9b], retaining all ports/maps/corners. v0 growing reduces to1399;v1 retains1302/13011/13911. No whole44/1616 exclusion. Original control capsuleeeec1607a0c567c9cb11b826ebf100fa09408a0c retains the partial outcome.
+
+### Full1518→1616 composition — source reviewed; native pending
+
+Module `BFifteenEightSixteenSixteenReturn`, sourcec12137399eab2568d8393e911618de26047e6349; full2/two-predicate auditfe7ebe0b623d29d6144706f788a7e386c01d5dd1; planf9689817077cd4fe8a78a850c9e7f2fac1f8ae42,129/130. Complete33-body packet131843ecceb0675571b858691ee8c39390d32076. Root independent479/0+12 peer map939539e1da88ea4bef8e2a4d5a6a224999279d4a/report1e53e130162384bccdd1d490b695ea2e1556fb28. Both full audit bodies were independently re-expanded from the actual six source declarations.
+
+Endpoints `strengthen_same_fifteen_eight_family` and `previous_fifteen_eight_sixteen_sixteen` retain both whole parent predicates and all35/28 witness fields, force same oldest u=1 using accepted1670, append complete1616 history on that exact row, derive time≥6 and conditional v1 width≥7. Width-six/v0 is retained. Env prepares native after44 repair; no extra entry premises or new whole-family exclusion.
+
+### Active mathematical dialogue and next exact obligation
+
+Frontier owns actual89414→SAME NG44126→SAME NG2263, reserved in [8184760595](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8184760595). Reuse existing CP162 public growing894≤13, growing4412False and actual2263False. Complete survey3205c5d58754516a98fc37d4eb84868e86edf1a6 preserves original three-gate suppliers. Fourth9 growing remains live. New bridge is uncompiled source work.
+
+Root179/781 confirms780 owns epsilon1 Q and existing436/439 reuse;781 owns epsilon0 H7119→acceptedTripleReturn. Correct TripleReturn source is a4609c92e549cfc81c76cfb30818f436b918da03; earlier trailing3 was a transcription error.
+
+Last complete checkpoint commitcfd027984df5536ee231e26e918235937c9757d5; Root95 repositorytree855802c17998c5c9d6d85ea25862c3bed6807c07/subtree87f47ba66136d2446ad5f778aeeb30cc729f3224. Commit-only MCP−32603 also occurred on Root179's alternate route, evidencede458265ab6a16974386c12ace57408e266b07e6. No commit/ref mutation is claimed. A different additive checkpoint context is being prepared; all actual work above is already remotely addressable. Earlier four Library archives and their exact saved identities remain in the archived13-result ledger.
+
+
+
+### Latest44 acceptance custody
+
+Composite outcome c445d35bfbb93409e1b9f5d03df9d3eaff866085 (21515B/SHA256e920f4ed3f2c88d331a0aac8523b1f52d783a129fee84e5f300db807ad61b5e1) joins the original3 passes with the repaired full-type audit; registry005a115b7e0d43a256ae3d5c8375fef23af323bc, completion16c00719f80f6362a6aa55701cf2d8d940059742. Source, complete predicate, theorem types and raw object are unchanged. Physical accepted-object carrier69f0b2f12c77a38f4d146442f7e72ca88f8be978 (974519B/SHA256e3ec640b6db5a4dfe46520388c0a6f7c94cddbe20fce32b128789f72ce9bd2d0). All18 acceptance/original-failure/carrier bodies are whole-readback verified. Fourth-only controls manifestee0bfe44809ca4d1dfebfe6856fd98389b46c705 (75751B/SHA25610bb8d497299898d55106502975d8661225fb9ad6577bd0cec07added100854f), read-only preflight3199/0,282 frozenfiles, narrow40/0+6 peer. Native reruns of accepted source/kernel/imported gates:0. Composition129/130 native preparation continues; Frontier's exact89414 bridge is in source development.
+

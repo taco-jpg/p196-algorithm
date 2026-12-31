@@ -1,0 +1,172 @@
+import Lean
+import P196.Direct196Overflow.BTenEighteenZeroNineReturn
+import P196.Actual196BSecondNongrowingRootOneGrowingRestriction
+
+/-! SOURCE_ONLY_UNCOMPILED.
+An arbitrary-fourth bound for actual [6,8,7] and its exact
+[12,16,15,17] nongrowing parent. The existing physical carry APIs
+and accepted source balances are reused without copying their proofs.
+This removes one residual in the owned [5,7,9,16] ancestry analysis;
+it does not exclude all of that ancestry or decide P196.
+-/
+namespace Direct196Overflow.BSixEightSevenFourthBound
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow OverflowCarryNormalization
+open SevenColumn (OverflowTail)
+open _root_.Actual196FourteenSourceNineReturnSlice
+  (prefix_four first_three_of_four image_four overflow_uncons
+   growing_four_frame actual_width_four_positive forward_head_gt_ten_nongrowing)
+open _root_.Actual196FourteenSourceEighteenZeroReturn
+  (actual_nongrowing_four_relation)
+open _root_.Actual196BSecondNongrowingRootOneGrowingRestriction
+  (growing_source_balance growing_output_bounds)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+macro "accepted687Ten[" n:ident "]" : term => do
+  let supplier := `P196.Direct196Overflow.BTenEighteenZeroNineReturn
+  let space := `Direct196Overflow.BTenEighteenZeroNineReturn
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (space ++ n.getId))).raw⟩
+
+private theorem nongrowing_six_eight_seven_fourth_bound
+    (q : Nat → Nat) (R v : Nat) (ad : Admissible R q)
+    (room : 4≤R) (zero : carry q R=0)
+    (head : wordPrefix (nextColumns q R) 4=[6,8,7,v]) : v≤17 := by
+  have y0 : nextColumns q R 0=6 := congrArg (fun xs : List Nat => xs.getD 0 0) head
+  have y1 : nextColumns q R 1=8 := congrArg (fun xs : List Nat => xs.getD 1 0) head
+  have y2 : nextColumns q R 2=7 := congrArg (fun xs : List Nat => xs.getD 2 0) head
+  have y3 : nextColumns q R 3=v := congrArg (fun xs : List Nat => xs.getD 3 0) head
+  have cell0 := accepted687Ten[ng_cell] q R 0 0 0 6 ad (by omega) zero rfl
+    (by simpa only [Nat.sub_zero] using zero) y0
+  obtain ⟨_q0,far1,low1⟩ := accepted687Ten[ng_old_inverse] _ _ _ _ _ _ cell0
+    (by decide) (by decide) (by decide) (by decide)
+  change carry q (R-1)=0 at far1
+  change carry q 1=0 at low1
+  have cell1 := accepted687Ten[ng_cell] q R 1 0 0 8 ad (by omega) zero low1 far1 y1
+  obtain ⟨_q1,far2,low2⟩ := accepted687Ten[ng_old_inverse] _ _ _ _ _ _ cell1
+    (by decide) (by decide) (by decide) (by decide)
+  change carry q (R-2)=0 at far2
+  change carry q 2=0 at low2
+  have cell2 := accepted687Ten[ng_cell] q R 2 0 0 7 ad (by omega) zero low2 far2 y2
+  obtain ⟨_q2,far3,low3⟩ := accepted687Ten[ng_old_inverse] _ _ _ _ _ _ cell2
+    (by decide) (by decide) (by decide) (by decide)
+  change carry q (R-3)=1 at far3
+  change carry q 3=0 at low3
+  have cell3 := accepted687Ten[ng_cell] q R 3 0 1 v ad (by omega) zero low3 far3 y3
+  obtain ⟨hx,ha,hb,low,_high,balance⟩ := cell3
+  omega
+
+private theorem growing_six_eight_seven_fourth_bound
+    (v : Nat) (s : List Nat) (tail : OverflowTail [8,7,v] s 15 1 1) :
+    v≤15 := by
+  obtain ⟨a,z,_s1,_hs1,ha,hz,hy1,hv1,tail1⟩ := overflow_uncons tail
+  obtain ⟨b,w,_s2,_hs2,hb,hw,hy2,hv2,tail2⟩ := overflow_uncons tail1
+  obtain ⟨d,f,_s3,_hs3,_hd,hf,hy3,hv3,_tail3⟩ := overflow_uncons tail2
+  obtain ⟨aform,alow⟩ := growing_source_balance 6 2 1 a z w
+    (by decide) (by decide) (by decide) ha hz hw hy1 hv1 hy2
+  rw [alow,aform] at hv2
+  rw [aform] at hy2
+  obtain ⟨bform,blow⟩ := growing_source_balance 2 5 z b w f
+    (by decide) (by decide) hz hb hw hf hy2 hv2 hy3
+  rw [blow,bform] at hv3
+  rw [bform] at hy3
+  exact (growing_output_bounds 5 w v d f hw hf hy3 hv3).2
+
+theorem actual_six_eight_seven_fourth_le_seventeen
+    (t n : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 t) d n)
+    (head : wordPrefix (columnSum d n) 3=[6,8,7]) :
+    columnSum d n 3≤17 := by
+  have room := accepted687Ten[actual_room_five_of_three] t n 6 8 7 d can head
+    (by decide) (by decide)
+  have head4 := accepted687Ten[prefix_three_four] (columnSum d n) 6 8 7 head
+  have positive := actual_width_four_positive t n d (by omega) can
+  obtain ⟨r,R,canR,widthR,mapsR⟩ :=
+    _root_.Direct196Overflow.ZeroGapASecondActual.previous_columns t n d positive can
+  let q := columnSum r R
+  have ad : Admissible R q := canonical_admissible _ _ _ canR
+  change nextWidth q R=n at widthR
+  have widthUpper : nextWidth q R≤R+1 := by
+    unfold nextWidth
+    split <;> omega
+  have roomR : 4≤R := by omega
+  have image := (image_four q R n d (by omega) mapsR).trans head4
+  by_cases zero : carry q R=0
+  · exact nongrowing_six_eight_seven_fourth_bound q R (columnSum d n 3) ad roomR zero image
+  · have bounded := DecimalDigits.carry_bounded q R ad.2.2.1 R (Nat.le_refl R)
+    have one : carry q R=1 := by omega
+    obtain ⟨_first,tail⟩ := growing_four_frame 6 8 7 (columnSum d n 3)
+      (by decide) (by decide) q R ad roomR one image
+    have bound := growing_six_eight_seven_fourth_bound (columnSum d n 3) (segment q 1 3) tail
+    omega
+
+theorem actual_six_eight_seven_eighteen_impossible
+    (t n : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 t) d n)
+    (head : wordPrefix (columnSum d n) 4=[6,8,7,18]) : False := by
+  have bound := actual_six_eight_seven_fourth_le_seventeen t n d can
+    (first_three_of_four _ 6 8 7 18 head)
+  have fourth : columnSum d n 3=18 := congrArg (fun xs : List Nat => xs.getD 3 0) head
+  omega
+
+private theorem nongrowing_twelve_sixteen_fifteen_seventeen_source
+    (q : Nat → Nat) (R : Nat) (ad : Admissible R q)
+    (room : 4≤R) (zero : carry q R=0)
+    (head : wordPrefix (nextColumns q R) 4=[12,16,15,17]) :
+    wordPrefix q 4=[6,8,7,18] := by
+  have y0 : nextColumns q R 0=12 := congrArg (fun xs : List Nat => xs.getD 0 0) head
+  have y1 : nextColumns q R 1=16 := congrArg (fun xs : List Nat => xs.getD 1 0) head
+  have y2 : nextColumns q R 2=15 := congrArg (fun xs : List Nat => xs.getD 2 0) head
+  have y3 : nextColumns q R 3=17 := congrArg (fun xs : List Nat => xs.getD 3 0) head
+  have cell0 := accepted687Ten[ng_cell] q R 0 0 0 12 ad (by omega) zero rfl
+    (by simpa only [Nat.sub_zero] using zero) y0
+  obtain ⟨q0,far1,low1⟩ := accepted687Ten[ng_old_inverse] _ _ _ _ _ _ cell0
+    (by decide) (by decide) (by decide) (by decide)
+  change q 0=6 at q0
+  change carry q (R-1)=0 at far1
+  change carry q 1=0 at low1
+  have cell1 := accepted687Ten[ng_cell] q R 1 0 0 16 ad (by omega) zero low1 far1 y1
+  obtain ⟨q1,far2,low2⟩ := accepted687Ten[ng_old_inverse] _ _ _ _ _ _ cell1
+    (by decide) (by decide) (by decide) (by decide)
+  change q 1=8 at q1
+  change carry q (R-2)=0 at far2
+  change carry q 2=0 at low2
+  have cell2 := accepted687Ten[ng_cell] q R 2 0 0 15 ad (by omega) zero low2 far2 y2
+  obtain ⟨q2,far3,low3⟩ := accepted687Ten[ng_old_inverse] _ _ _ _ _ _ cell2
+    (by decide) (by decide) (by decide) (by decide)
+  change q 2=7 at q2
+  change carry q (R-3)=1 at far3
+  change carry q 3=0 at low3
+  have cell3 := accepted687Ten[ng_cell] q R 3 0 1 17 ad (by omega) zero low3 far3 y3
+  obtain ⟨q3,_far4,_low4⟩ := accepted687Ten[ng_old_inverse] _ _ _ _ _ _ cell3
+    (by decide) (by decide) (by decide) (by decide)
+  change q 3=18 at q3
+  rw [prefix_four,q0,q1,q2,q3]
+
+theorem actual_twelve_sixteen_fifteen_seventeen_impossible
+    (t n : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 t) d n)
+    (head : wordPrefix (columnSum d n) 4=[12,16,15,17]) : False := by
+  have room := accepted687Ten[actual_room_five_of_three] t n 12 16 15 d can
+    (first_three_of_four _ 12 16 15 17 head) (by decide) (by decide)
+  have mode : ∀ q R, Admissible R q → 4≤R →
+      wordPrefix (nextColumns q R) 4=[12,16,15,17] → carry q R=0 := by
+    intro q R ad _room image
+    have first : nextColumns q R 0=12 := congrArg (fun xs : List Nat => xs.getD 0 0) image
+    exact forward_head_gt_ten_nongrowing q R ad (by omega)
+  obtain ⟨r,R,canR,widthR,_nextR,mapsR,zeroR,_rawR⟩ :=
+    actual_nongrowing_four_relation t n 12 16 15 17 d room can head mode
+  let q := columnSum r R
+  have ad : Admissible R q := canonical_admissible _ _ _ canR
+  have image := (image_four q R n d (by omega) mapsR).trans head
+  have source := nongrowing_twelve_sixteen_fifteen_seventeen_source q R ad (by omega) zeroR image
+  exact actual_six_eight_seven_eighteen_impossible (t-1) R r canR source
+
+end Direct196Overflow.BSixEightSevenFourthBound
+
+#print axioms Direct196Overflow.BSixEightSevenFourthBound.actual_six_eight_seven_fourth_le_seventeen
+#print axioms Direct196Overflow.BSixEightSevenFourthBound.actual_six_eight_seven_eighteen_impossible
+#print axioms Direct196Overflow.BSixEightSevenFourthBound.actual_twelve_sixteen_fifteen_seventeen_impossible

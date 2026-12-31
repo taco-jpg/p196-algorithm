@@ -1,0 +1,33 @@
+return function(I,H){
+const files=I.files,checks=[],put=(name,pass)=>checks.push({name,pass:!!pass}),canon=x=>JSON.stringify(x&&typeof x==="object"?Array.isArray(x)?x.map(y=>JSON.parse(canon(y))):Object.fromEntries(Object.keys(x).sort().map(k=>[k,JSON.parse(canon(x[k]))])):x),same=(a,b)=>canon(a)===canon(b),J=k=>JSON.parse(files[k].body);
+for(const[k,v]of Object.entries(files))put("whole_pin:"+k,same(H.pin(v.body),v.pin));
+function parts(s){const a=[...s.matchAll(/^(?:def|class) ([A-Za-z_]\w*)[^\n]*/gm)],o={HEADER:s.slice(0,a[0].index)};a.forEach((m,i)=>o[m[1]]=s.slice(m.index,a[i+1]?.index??s.length));return o;}
+const O=parts(files.NativeEntryAdapter.body),N=parts(files.NativeFreshAdapter.body),changed=new Set(["HEADER","configuration","authority","run","main"]);
+for(const k of Object.keys(O).filter(k=>!changed.has(k)))put("original_literal_body:"+k,O[k]===N[k]);
+put("new_helpers_only",same(Object.keys(N).filter(k=>!Object.hasOwn(O,k)),["prepared_context","rebind_record","rebind"]));
+put("original_header_controls_literal",O.HEADER.replace(/^""".*"""$/m,"").replace(/^ENTRY_REBIND_PIN = None\n/m,"")===N.HEADER.replace(/^""".*"""$/m,"").replace(/^ENTRY_REBIND_PIN = None\n/m,""));
+const old=J("NativeEntryConfig"),C=J("NativeFreshConfig"),F=J("NativeFreshGuard"),M=J("NativeFreshMap"),R=J("Copy125Ready"),G=J("NativeGuard1To7Packet"),G8=J("NativeGuard8Packet"),reg=J("NativeReviewCanonical1104"),global=J("NativeReviewCanonical803"),local=J("NativeReviewRoot8"),legacy=J("NativeReviewOldSelection"),owner=J("NativeFreshOwnerSnapshot");
+for(const[k,v]of Object.entries(old))if(!["adapter_pin","qualification"].includes(k))put("unchanged_config:"+k,same(C[k],v));
+put("only_two_new_config_keys",same(Object.keys(C).filter(k=>!Object.hasOwn(old,k)).sort(),["fresh_authority","prepared_origin"]));
+put("config_adapter_pin",same(C.adapter_pin,files.NativeFreshAdapter.pin));put("config_guard_pin",same(C.fresh_authority.pin,files.NativeFreshGuard.pin));put("origin_same",same(C.prepared_origin,F.prepared_origin));
+put("origin_ready",same(C.prepared_origin.ready.pin,files.Copy125Ready.pin));put("origin_adapter",same(C.prepared_origin.adapter.pin,files.NativeEntryAdapter.pin));put("origin_config",same(C.prepared_origin.config.pin,files.NativeEntryConfig.pin));
+put("draft_cannot_execute",F.status==="UNSELECTED_ROOT_REVIEW_PENDING"&&F.execution_authorized===false&&N.authority.includes('F["status"]=="ROOT_FROZEN_ONE_NATIVE_ENTRY" and F["execution_authorized"] is True'));
+put("exact_singleton",F.target==="646137d668645465989a23a11863737669216e09"&&F.module===R.module&&R.source===F.target&&R.target==="646137");
+put("canonical_snapshot",reg.length===1104&&new Set(reg.map(x=>x.module)).size===1104&&global.count===803&&global.consumed_source_ids.length===803&&global.automatic_reentry_allowed===false);
+const locals=local.local_actual_entries.map(x=>x.source),consumed=[...new Set([...global.consumed_source_ids,...locals,...G8.combined.local_consumed_source_ids])].sort();
+put("eight_authentic_local",locals.length===8&&local.automatic_reentry_allowed===false);
+put("known_consumed_union",same(consumed,F.consumed_source_ids)&&consumed.length===851&&F.consumed_count===851);
+const legacyIDs=[...new Set([...legacy.subjects.map(x=>x.source.git_blob),...local.external_native64_additions])].sort();
+put("historical73_retained",legacyIDs.length===73&&same(F.historical_excluded_source_ids,legacyIDs));
+const selected=new Set([...legacyIDs,...G8.combined.all_guard1_to8_selected_source_ids]),reserved=[...selected].filter(x=>!consumed.includes(x)).sort();
+put("conservative_reserved44",reserved.length===44&&same(reserved,F.reserved_source_ids));
+for(const s of F.root_reserved_sources)put("owned_target_unconsumed_unreserved:"+s,!consumed.includes(s)&&!selected.has(s)&&!reg.some(x=>x.source.git_blob===s));
+put("exact_owner_handoff",owner.id===8252230896&&owner.updated_at===F.owner_snapshot_updated_at&&owner.body.includes(files.Copy125Ready.pin.git_blob)&&owner.body.includes("did not enter646137 or41e334"));
+put("guard_scope_count",F.guards.length===8);for(let i=0;i<8;i++){const a=F.guards[i],b=i===7?G8.guard8:G.guards[i];put("guard_authority:"+i,a.label==="Guard"+(i+1)&&a.status==="SEALED_EXACT_SOURCE_SCOPE"&&same(a.authority.pin,b.authority)&&same(a.selection.pin,b.selection));put("guard_selected:"+i,same([...a.source_ids].sort(),[...new Set([...b.source_ids,...b.dependency_cache_source_ids])].sort()));put("guard_consumed:"+i,same([...a.consumed_source_ids].sort(),b.consumed.map(x=>x.source_id).sort())&&a.consumed_receipts.every(x=>b.consumed.some(y=>y.source_id===x.source&&same(y.receipt,x.pin))));}
+const modules=new Set(reg.map(x=>x.module)),src=new Set(reg.map(x=>x.source.git_blob)),sh=new Set(reg.map(x=>x.source.sha256)),obj=new Set(reg.map(x=>x.object.git_blob)),oh=new Set(reg.map(x=>x.object.sha256));
+put("ready_inventory",R.provider_count===125&&R.restored_accepted_objects.length===125&&R.context_files.length===253&&R.runtime_records.length===1497);
+for(const x of R.restored_accepted_objects)put("no_original_provider_overlap:"+x.module,!modules.has(x.module)&&!src.has(x.source_git_blob)&&!sh.has(x.source_identity.sha256)&&!obj.has(x.object_git_blob)&&!oh.has(x.sha256));
+put("map67_unique_relative",M.files.length===67&&new Set(M.files.map(x=>x.path)).size===67&&M.files.every(x=>!x.path.startsWith("/")&&!x.path.split("/").some(y=>y===".."||y==="."||y==="")));
+for(const d of[...Object.values(F.inputs),...F.guards.flatMap(g=>[g.authority,g.selection,...g.consumed_receipts]),...Object.values(C.prepared_origin).filter(x=>x&&x.path&&!x.path.startsWith("contexts/"))])put("map_binding:"+d.path,M.files.some(x=>x.path===d.path&&same(x.pin,d.pin)));
+for(const [name,needle]of [["exact_original_tuple","Original prepared tuple changed"],["no_other_config_change","Changed non-authority configuration: "],["all_guard8_required","Unsealed native guard scope"],["old73_guard","Historical nonduplication exclusions differ"],["reject_consumed_target","unconsumed(target,ids,registry)"],["rebind_only","choices=(\"rebind\",\"run\")"],["no_new_ready","R=dict(original_ready);R[\"public_authority\"]=A"],["exact_rebind","unique(rebound)==rebind_record(C,CP,name,original_ready,raw,A)"],["local_durable_marker","consume_once(CONSUMPTION,T,entry)"],["single_process_lock","fcntl.LOCK_EX|fcntl.LOCK_NB"],["original_finalizer","ok=obj.finalize()"]])put("control:"+name,files.NativeFreshAdapter.body.includes(needle));
+return{schema:"p196-root-fresh-adapter-peer-result-v1",status:"SOURCE_REVIEW_ONLY_NO_EXECUTION",comparisons:checks.length,failures:checks.filter(x=>!x.pass).length,checks};}

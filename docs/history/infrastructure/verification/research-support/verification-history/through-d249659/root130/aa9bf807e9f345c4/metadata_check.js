@@ -1,0 +1,83 @@
+return function check(D,H){
+ const checks=[];const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const need=(ok,label)=>checks.push({label,pass:!!ok});
+ const norm=p=>({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob||p.blob});
+ const j=n=>JSON.parse(D[n]);
+ const plan=j("selected125_plan"),old=j("original132"),oldC=j("original132_config"),manifest=j("original132_manifest");
+ const base=j("base140"),gate=j("eighteen_original_gate"),later=j("eighteen_gate"),closure=j("eighteen_closure"),restored=j("restoration_report");
+ const module="P196.Actual196FourteenSourceEighteenOneGrowing",target="P196.Direct196Overflow.BSevenElevenTenFourthBound",p=plan.providers[module],b=base.providers[module],e=b.evidence,state=e.original_state;
+ need(Object.keys(plan.providers).length===125&&plan.accepted_provider_count===125&&plan.pending_provider_count===0&&plan.node_count===126,"frozen125 accepted and zero pending");
+ need(Object.keys(old.providers).length===132,"complete original132 table");
+ const common=Object.keys(plan.providers).filter(n=>n in old.providers),added=Object.keys(plan.providers).filter(n=>!(n in old.providers));
+ need(common.length===124&&eq(added,[module]),"exact124 subset plus one historical provider");
+ for(const n of common)need(eq(plan.providers[n],old.providers[n]),"whole shared row "+n);
+ need(manifest.files.length===230&&!manifest.files.some(x=>x.relative_path.endsWith(".olean")),"230 original metadata files contain no objects");
+ const normCommon=D.v4_helper.slice(D.v4_helper.indexOf("def norm("),D.v4_helper.indexOf("def verify_provider_authority("));
+ need(D.source.includes(normCommon),"literal inherited context and isolated-module helper definitions");
+ need(D.source.includes("old.verify_provider_authority(oldC,oldP,O,Path(oldC['ram_stage']),L,K,exact,need,sha,pin)"),"literal old verifier invocation on original C/P/W");
+ need(!/subprocess|write_bytes|write_text|os\.system|urlopen|requests\./.test(D.source),"helper has no native/network/write execution");
+ const retained=Object.keys(oldC.retained_acceptances).filter(n=>n in plan.providers);
+ need(eq(retained,["P196.Direct196Overflow.BThreeFourNineReturn","P196.Direct196Overflow.BTenEighteenZeroNineReturn"]),"exact two original scoped descriptors retained");
+ const historical={...oldC.historical_boundaries,additional_historical:39};
+ need(historical.original84+historical.additional_historical+historical.inherited_scoped_native_providers===125,"historical84+39 and two scoped totals125");
+ need(historical.original_historical_gate_count===3&&historical.historical_wall_seconds===1210&&!historical.new_fourth_historical_gate_imputed&&!historical.canonical_adoption_imputed,"original qualification flags preserved");
+ need(Object.keys(base.providers).length===140&&base.provider_count===140,"whole base140 metadata");
+ need(b.original_authority==="checkpoint152-original-research-three-gates","historical three-stage label");
+ for(const key of ["source","object"]){
+  for(const [label,v] of [["base",b[key]],["evidence",e[key]],["state",state[key]],["gate",gate[key]]])need(eq(norm(p[key]),norm(v)),label+" exact "+key);
+ }
+ need(eq(p.imports,b.imports),"original imports agree");
+ need(eq(norm(e.gate),norm(state.native_gate))&&e.gate.git_blob==="8ebb79a6d47724bd373bb0f50b8fc71d92fc3898","actual original gate pointer");
+ need(gate.module===module&&state.module===module&&gate.status===state.native_status&&gate.status==="PASS_STRICT_SAME_OBJECT_REPLAY_IMPORTED_AUDIT","exact historical target status");
+ need(eq(gate.endpoints,state.public_theorems)&&gate.endpoints.length===state.public_endpoints&&state.public_endpoints===14,"all14 historical endpoints");
+ need(gate.accepted_rebuilds===0&&gate.actual196_resolved===false,"original no rebuild/global solution claim");
+ need(gate.inputs_unchanged&&gate.same_object_unchanged&&e.same_object,"original input and object preservation");
+ need(e.original_gate_count===3&&e.historical_wall_seconds===1210&&!e.fourth_gate_imputed&&!e.canonical_adoption_imputed&&state.canonical_adoption==="NOT_PERFORMED_IN_CHECKPOINT152","original three-stage qualification unchanged");
+ const names=["strict","official-replay","imported-axioms"],logs=["eighteen_original_strict_log","eighteen_original_replay_log","eighteen_original_strict_log"];
+ need(eq(gate.stages.map(a=>a.name),names)&&e.actions.length===3,"all three stages");
+ for(let i=0;i<3;i++){
+  const a=gate.stages[i],log=D[logs[i]];
+  need(eq(a,e.actions[i].original_action),"whole original action "+names[i]);
+  need(eq(norm(a.log_pin),norm(e.actions[i].recovered_log)),"original log binding "+names[i]);
+  need(H.utf8(log).length===a.log_pin.bytes&&H.sha256(log)===a.log_pin.sha256,"whole log bytes/hash "+names[i]);
+  need(a.status==="PASS"&&a.exit_code===0&&!a.wall_timeout,"original action passed "+names[i]);
+  need(eq(a.limits,{cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1}),"historical limits "+names[i]);
+ }
+ need(gate.stages[0].command.at(-1).endsWith("/"+module.replaceAll(".","/")+".lean"),"original strict source");
+ need(gate.stages[1].command.at(-1)===module&&D.eighteen_original_replay_log==="","same-object replay module and empty log");
+ need(gate.stages[2].command.at(-1).endsWith("/ImportedAudit.lean"),"original imported audit");
+ need(eq(gate.strict_axioms,gate.imported_axioms),"complete axioms agree");
+ const parsed={};
+ const rx=/'([^']+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)/g;
+ let match;while((match=rx.exec(D.eighteen_original_strict_log))!==null){need(!(match[1] in parsed),"unique original printed endpoint "+match[1]);parsed[match[1]]=match[2]===undefined?[]:match[2].split(",").map(x=>x.trim()).filter(Boolean);}
+ need(eq(parsed,gate.strict_axioms),"whole strict/imported log parses exactly all14 axioms");
+ for(const ep of gate.endpoints)need((gate.strict_axioms[ep]||[]).every(a=>oldC.allowed_axioms.includes(a)),"allowed original axioms "+ep);
+ need(later.module==="P196.Actual196TwoFourteenPZeroAOneFiveNineEleven"&&later.module!==module,"later gate distinguished from original Growing acceptance");
+ const suffix="/"+module.replaceAll(".","/");
+ const ls=Object.entries(later.sources).filter(([k])=>k.endsWith(suffix+".lean"));
+ const lo=Object.entries(later.parent_objects).filter(([k])=>k.endsWith(suffix+".olean"));
+ need(ls.length===1&&lo.length===1,"unique later inherited source/object");
+ need(eq(norm(ls[0][1]),norm(p.source))&&eq(norm(lo[0][1]),norm(p.object)),"later exact inherited pair");
+ const cr=closure.rows.filter(r=>r.module===module);
+ need(cr.length===1,"unique later closure row");
+ need(eq(norm(cr[0].source),norm(p.source))&&eq(norm(cr[0].object),norm(p.object))&&eq(cr[0].imports,p.imports),"later closure exact triple");
+ need(cr[0].authority==="closed_compact_defining_source","later custody qualification retained");
+ need(p.acceptance.status==="EXISTING_ACCEPTED_IMPORT_ONLY"&&p.acceptance.native_invocations_this_recovery===0&&p.acceptance.provider_replays_this_recovery===0,"literal provider import-only status");
+ need(p.acceptance.authority.current_native_gate==="8e9932db23c627c92583ea031ca47d7fcc76dff1"&&p.acceptance.authority.complete_closure==="23762b8481b8c6f18e441aaa370b92721a16ea32","literal later authority pointers");
+ need(p.custody_origin.authority.kind==="literal_base140"&&p.custody_origin.authority.key===module&&p.custody_origin.authority.pin.git_blob==="fc84d0afd73ebcc4eeb968f53b0d395433916e0f","literal base140 origin");
+ need(restored.status==="RESTORED_EXACT_SELECTED_PAIRS"&&restored.pair_count===8&&restored.rows.length===8,"actual complete restoration report");
+ need(restored.native_actions===0&&restored.accepted_provider_rebuilds===0&&restored.accepted_provider_replays===0,"no native in restoration");
+ const rr=restored.rows.filter(r=>r.module===module);
+ need(rr.length===1&&eq(rr[0].original_row,p),"restoration whole frozen row");
+ for(const key of ["source","object"])need(eq(norm(rr[0][key].pin),norm(p[key]))&&rr[0][key].written===true,"restored exact "+key+" metadata only");
+ need(plan.target.module===target&&plan.target.full_theorem_count===3&&plan.target.definition_count===0,"full3 frozen source target");
+ const graph=Object.fromEntries(Object.entries(plan.providers).map(([n,r])=>[n,r.imports]));graph[target]=plan.target.imports;
+ need(eq(graph,plan.graph),"exact selected graph metadata");
+ const order=plan.topological_order,position=Object.fromEntries(order.map((n,i)=>[n,i])),seen=new Set(),standard=new Set();
+ need(order.length===126&&new Set(order).size===126&&Object.keys(graph).every(n=>n in position),"topological126 inventory");
+ function visit(n){if(seen.has(n))return;seen.add(n);for(const d of graph[n]){if(d.startsWith("P196.")){need(d in graph&&position[d]<position[n],"acyclic edge "+n+" -> "+d);visit(d);}else standard.add(d);}}
+ visit(target);
+ need(seen.size===126&&eq([...standard].sort(),["Lean","Std"]),"all126 nodes reachable with Lean/Std only");
+ const failures=checks.filter(c=>!c.pass);
+ return {schema:"p196.next71110.helper125.static-metadata-check.v1",status:failures.length?"FAILED_METADATA_STATIC_CHECK":"PASS_METADATA_STATIC_CHECK_HOST_EXECUTION_PENDING",passed:checks.length-failures.length,failed:failures.length,checks,failures,qualification:{python_helper_execution:false,original132_verifier_execution:false,native_actions:0,object_reads:0,source_edits:0,main_context_mutations:0,original_gate_count:3,later_gate_is_custody_only:true}};
+};

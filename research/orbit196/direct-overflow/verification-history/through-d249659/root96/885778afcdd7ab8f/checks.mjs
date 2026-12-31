@@ -1,0 +1,81 @@
+function inspectControls(I){
+ const out=[];const ck=(name,ok,detail="")=>out.push({name,passed:!!ok,detail});
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),count=(s,t)=>s.split(t).length-1;
+ const norm=p=>({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob});
+ let transformed=I.templateRun;
+ for(const [a,b]of I.runnerChanges){ck("unique runner replacement: "+a,count(transformed,a)===1);transformed=transformed.replace(a,b);}
+ ck("complete runner forward",transformed===I.runner);
+ let inverse=I.runner;
+ for(const [a,b]of [...I.runnerChanges].reverse()){ck("unique runner inverse: "+b,count(inverse,b)===1);inverse=inverse.replace(b,a);}
+ ck("complete runner inverse",inverse===I.templateRun);
+ const block=s=>s.slice(s.indexOf(" text=action('strict-build'"),s.indexOf(" assert pin(obj)==receipt['object'];inputs(True)"));
+ ck("all four native gate bodies literal",block(I.runner)===block(I.templateRun));
+ ck("four named actions only",["strict-build","official-same-object-replay","imported-axiom-audit","full-type-audit"].every(n=>count(block(I.runner),"action('"+n+"'")===1));
+ ck("sole new-target native call dispatcher",count(I.runner,"u.run(")===1&&!I.runner.includes("subprocess."));
+ ck("CPU7 mandatory",I.runner.includes("assert os.sched_getaffinity(0)=={7}"));
+ ck("shared native lock retained",I.runner.includes("lock=(W.parent/'native_lane.lock').open('a');fcntl.flock(lock,fcntl.LOCK_EX)"));
+ ck("1200 wall seconds passed explicitly",I.runner.includes("wall=1200"));
+ ck("compiler j1/warnings fixed",count(block(I.runner),"'-j1','-DwarningAsError=true'")===3);
+ ck("same-object replay target fixed",I.runner.includes("action('official-same-object-replay',[str(K),name])"));
+ ck("same object unchanged through completion",I.runner.includes("assert pin(obj)==receipt['object'];inputs(True)"));
+ ck("fresh attempt only",I.runner.includes("not obj.exists() and not (R/'attempts').exists() and not (R/'accepted.json').exists()"));
+ ck("all source/object paths and pins frozen",I.runner.includes("for kind in ('source','object'):assert pin(Path(p[kind]['path']))==p[kind]"));
+ ck("exact object/source inventories",I.runner.includes("set((R/'lib').rglob('*.olean'))==expected")&&I.runner.includes("set((R/'sources').rglob('*.lean'))==expected_sources"));
+ ck("full failure receipt preserved",I.runner.includes("status='FAILED_PRESERVED'")&&I.runner.includes("except BaseException"));
+ ck("received completed independent peer",I.peer.status==="SOURCE_API_PASS_NATIVE_PENDING"&&I.peer.passed===393&&I.peer.failed===0&&I.peer.open_findings.length===0);
+ ck("18 mathematical assessments",I.peer.mathematical_scope_assessments.length===18);
+ ck("original336 plus alias57",I.originalPeer.passed===336&&I.peer.delta_passed===57&&I.originalPeer.passed+I.peer.delta_passed===393);
+ ck("original dedup finding preserved and resolved",I.originalPeer.status==="SOURCE_API_REVIEW_WITH_DEDUP_FINDING_NATIVE_UNCALLED"&&I.peer.resolved_findings.some(x=>x.id==="DEDUP-1"));
+ ck("independent author disclosure",I.peer.reviewer==="/root"&&I.peer.source_author==="/root/issue_frontier"&&I.contract.controls_author==="/root/issue_frontier"&&I.peer.role_disclosure.length>0);
+ ck("selected source equals peer",equal(norm(I.contract.source),norm(I.peer.source)));
+ ck("audit equals peer",equal(norm(I.contract.audit),norm(I.peer.audit)));
+ ck("selected plan equals peer",equal(norm(I.contract.source_plan),norm(I.peer.dependency_plan)));
+ ck("all six printed endpoints",equal((I.source.match(/^#print axioms (.+)$/gm)||[]).map(x=>x.slice(14)),I.contract.endpoints));
+ ck("audit print order literal",equal((I.audit.match(/^#print axioms (.+)$/gm)||[]).map(x=>x.slice(14)),I.contract.endpoints));
+ ck("six endpoint accounting",I.contract.full_theorems===3&&I.contract.predicates===3&&I.contract.predicate_body_audits===3&&I.contract.axiom_endpoints===6);
+ ck("selected import header",equal(I.source.match(/^import (.+)$/gm).map(x=>x.slice(7)),I.plan.imports));
+ ck("selected plan source",equal(norm(I.plan.source),norm(I.contract.source)));
+ ck("selected plan audit",equal(norm(I.plan.audit),norm(I.contract.audit)));
+ ck("all original132 providers literal",equal(I.plan.providers,I.originalPlan.providers));
+ ck("all original topology literal",equal(I.plan.topological_order,I.originalPlan.topological_order));
+ ck("original qualification literal",I.plan.qualification===I.originalPlan.qualification);
+ const names=Object.keys(I.plan.providers),ready=new Set();
+ ck("132 providers133 nodes",names.length===132&&I.plan.provider_count===132&&I.plan.p196_graph_nodes===133);
+ ck("target not an accepted provider",!names.includes(I.contract.module));
+ ck("unique complete topological order",I.plan.topological_order.length===132&&new Set(I.plan.topological_order).size===132&&I.plan.topological_order.every(n=>names.includes(n)));
+ for(const n of I.plan.topological_order){
+  const p=I.plan.providers[n];
+  ck("provider topological imports "+n,p.module===n&&p.imports.every(d=>ready.has(d)||["Lean","Std"].includes(d)));
+  ready.add(n);
+  ck("provider source/object pin complete "+n,["source","object"].every(k=>Number.isInteger(p[k].bytes)&&p[k].bytes>0&&/^[a-f0-9]{64}$/.test(p[k].sha256)&&/^[a-f0-9]{40}$/.test(p[k].git_blob)));
+  ck("catalogued source/object candidates "+n,["source","object"].every(k=>I.locations[n][k].length>0&&I.locations[n][k].every(p=>typeof p==="string"&&p.startsWith("/"))));
+ }
+ const reached=new Set();function visit(n){if(["Lean","Std"].includes(n)||reached.has(n))return;if(!I.plan.providers[n])throw Error("Missing provider "+n);reached.add(n);I.plan.providers[n].imports.forEach(visit);}
+ I.plan.imports.forEach(visit);
+ ck("minimal exact reached provider set",reached.size===132&&names.every(n=>reached.has(n)));
+ ck("Lean and Std unchanged roots",equal(I.plan.standard_roots,["Lean","Std"])&&equal(I.contract.standard_runtime_roots,["Lean","Std"]));
+ ck("literal accepted gate utility",I.utility===I.templateUtility);
+ ck("utility 8GiB and1200CPU unchanged",I.utility.includes("resource.setrlimit(resource.RLIMIT_CPU, (1200, 1200))")&&I.utility.includes("resource.setrlimit(resource.RLIMIT_AS, (8 * 1024**3, 8 * 1024**3))"));
+ ck("utility main not invoked",!I.runner.includes("u.main(")&&!I.prepare.includes("u.main(")&&!I.seal.includes("u.main("));
+ ck("limits literal contract",I.contract.seconds_per_action===1200&&I.contract.address_space_bytes===8589934592&&I.contract.threads===1);
+ ck("runtime executable identities unchanged",equal(I.contract.compiler,I.templateConfig.compiler)&&equal(I.contract.checker,I.templateConfig.checker)&&I.contract.toolchain===I.templateConfig.toolchain);
+ ck("same runtime report successful original record",I.runtimeReport.status==="PASS"&&I.runtimeReport.checks.length===4617&&I.runtimeReport.checks.every(x=>x.passed)&&!I.runtimeReport.failed.length);
+ ck("preparation no execution or network primitive",![I.prepare,I.seal,I.common].some(s=>/\bsubprocess\b|\burllib\b|\brequests\b|\bos\.system\s*\(|\bos\.popen\s*\(/.test(s.replace(/"""[\s\S]*?"""/g,""))));
+ ck("preparation fail closed before copies",I.prepare.indexOf("if missing:")<I.prepare.indexOf("copy_exact(location[name,kind]")&&I.prepare.includes("BLOCKED_MISSING_EXACT_EXISTING_INPUTS"));
+ ck("override can change only existing provider locations",I.prepare.includes("set(overrides)<=set(plan['providers'])")&&I.prepare.includes("set(row)<={'source','object'}"));
+ ck("every chosen byte validated",I.prepare.includes("norm(observed)==norm(row[kind])"));
+ ck("whole original provider records retained",I.prepare.includes("original_provider=original")&&I.seal.includes("row['original_provider']==plan['providers'][row['module']]"));
+ ck("whole peer bodies pinned before seal",I.seal.includes("for row in PM['payloads']:exact(W/'peer'/Path(row['path']).name,row)"));
+ ck("complete peer before any host manifest",I.seal.indexOf("review['passed']==393")<I.seal.indexOf("put_json(W/'manifest.json'"));
+ ck("no peer pending placeholder in active scripts",!I.prepare.includes("'PENDING_HOST_BINDING'")&&!I.seal.includes("'PENDING_HOST_BINDING'"));
+ ck("host AST parse remains future action",I.prepare.includes("ast.parse(")&&I.seal.includes("ast.parse("));
+ ck("all six endpoints counted in receipt",I.runner.includes("predicate_signatures=3,predicate_body_audits=3,axiom_endpoint_count=6,provider_count=132"));
+ ck("all six counts retained in completion",I.runner.includes("predicate_signatures=3,predicate_body_audits=3,axiom_endpoints=6,successful_proof_actions=4"));
+ ck("host source and audit exact",I.seal.includes("exact(C['source']['path'],review['source']);exact(C['audit']['path'],review['audit'])"));
+ ck("capsule pin required on host",I.common.includes("Root must supply the reviewed capsule SHA256"));
+ ck("host manifest pin required on runner",I.runner.includes("dig(M.read_bytes())['sha256']==sys.argv[1]"));
+ ck("host preflight not claimed by cloud",I.contract.host_preflight_executed===false&&I.contract.cpu6_preflight_executed===false);
+ ck("native and restoration zero",I.contract.native_actions===0&&I.contract.provider_restoration===false&&I.contract.accepted_dependency_compilation===false&&I.contract.accepted_dependency_replay===false);
+ return {status:out.every(x=>x.passed)?"PASS_CLOUD_STATIC_ONLY_HOST_PREFLIGHT_REQUIRED":"FAIL",passed:out.filter(x=>x.passed).length,failed:out.filter(x=>!x.passed).length,checks:out,python_ast_executed:false,host_preflight_executed:false,cpu6_preflight_executed:false,native_actions:0,provider_rebuilds:0,accepted_proof_replays:0};
+}
+export { inspectControls };

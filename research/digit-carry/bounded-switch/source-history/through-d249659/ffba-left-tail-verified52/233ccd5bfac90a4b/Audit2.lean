@@ -1,0 +1,7 @@
+import P196.CarrySwitchMaximalRuns
+
+#print axioms N152CarrySeparation.CarrySwitchMaximalRuns.reducedRuns_spec
+
+#print axioms N152CarrySeparation.CarrySwitchMaximalRuns.reducedRuns_eq
+
+#print axioms N152CarrySeparation.CarrySwitchMaximalRuns.eventual_original_maximal_run_profile

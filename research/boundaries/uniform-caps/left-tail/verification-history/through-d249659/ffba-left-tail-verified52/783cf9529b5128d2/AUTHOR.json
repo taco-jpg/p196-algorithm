@@ -1,0 +1,426 @@
+{
+  "schema": "P196_CARRY_SWITCH_ORIGINAL_RUNS_MEASURED_REPAIR_AUTHOR_V1",
+  "status": "INDEPENDENT_SOURCE_API_PEER_CLOSED_NATIVE_PENDING",
+  "owner": "Root361",
+  "module": "P196.CarrySwitchOriginalRuns",
+  "source": {
+    "git_blob": "37977a8d0f4d737be8c148023c42cf9c41c09e2c",
+    "bytes": 4716,
+    "sha256": "cf752192944ea33ffa70e8d4d91bf4cb97c8e8966ba420640829e393d357c079"
+  },
+  "full_source": "import P196.CarrySwitchOriginalBoundary\nimport P196.RunLengthDynamics.ThreeRun.Count\n\n/-! Exact attachment to the existing maximal-run definition.\nThe low-switch premise remains an explicit actual-orbit hypothesis. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalRuns\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchOriginalBoundary\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem runCount_ofFn_succ (q : Nat → Nat) (n : Nat) :\n    runCount (List.ofFn (fun i : Fin (n + 1) => q i.val)) =\n      ((List.range n).map (fun j =>\n        changeBit (q j) (q (j + 1)))).sum + 1 := by\n  induction n generalizing q with\n  | zero =>\n      simp only [List.ofFn_succ, List.ofFn_zero, runCount,\n        List.range_zero, List.map_nil, List.sum_nil, Nat.zero_add]\n  | succ n ih =>\n      rw [List.ofFn_succ, runCount_cons]\n      change\n        runCount (List.ofFn (fun i : Fin (n + 1) => q (i.val + 1))) +\n          (if (List.ofFn (fun i : Fin (n + 1) => q (i.val + 1))).head? =\n            some (q 0) then 0 else 1) =\n        ((List.range (n + 1)).map (fun j =>\n          changeBit (q j) (q (j + 1)))).sum + 1\n      have hHead :\n          (List.ofFn (fun i : Fin (n + 1) => q (i.val + 1))).head? =\n            some (q 1) := by\n        simp only [List.ofFn_succ, List.head?_cons, Fin.val_zero, Nat.zero_add]\n      rw [ih (fun j => q (j + 1)), hHead, List.range_succ_eq_map]\n      simp only [List.map_cons, List.map_map, List.sum_cons,\n        Function.comp_def, Nat.succ_eq_add_one]\n      by_cases h : q 0 = q 1\n      · simp [changeBit, h, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]\n      · simp [changeBit, h, Ne.symm h, Nat.add_assoc, Nat.add_comm,\n          Nat.add_left_comm]\n\n/-- The empty word has zero runs. Every nonempty literal coefficient word\nhas one more maximal run than its number of internal unequal adjacencies. -/\ntheorem runCount_coefficientWord (q : Nat → Nat) (m : Nat) :\n    runCount (coefficientWord q m) =\n      (transitionSupport (m - 1) q).length + (if m = 0 then 0 else 1) := by\n  cases m with\n  | zero =>\n      simp [coefficientWord, runCount, transitionSupport]\n  | succ m =>\n      rw [transitionSupport_length_eq_sum]\n      simpa only [coefficientWord, Nat.add_sub_cancel, Nat.succ_ne_zero,\n        if_false] using runCount_ofFn_succ q m\n\n/-- The existing maximal-run count of the actual half-row is eventually\nbounded by the same original low-switch budget after twelve clocks. -/\ntheorem eventual_original_run_count\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∀ n, threshold + 12 ≤ n →\n      runCount (halfWord (rows q L n) (fullWidth q L n)) ≤\n        78 * (6 * B + 5) + 1 := by\n  intro n hn\n  have hBoundary := eventual_original_boundary_count q L B threshold ha hLow n hn\n  change runCount (coefficientWord (rows q L n) (halfWidth q L n)) ≤\n    78 * (6 * B + 5) + 1\n  rw [runCount_coefficientWord]\n  split <;> omega\n\n/-- A bounded reduced run presentation of each sufficiently late actual\nhalf-row, using the pre-existing expand/Reduced definitions and alphabet.\nNo finite template cycle or actual uniform low budget is asserted. -/\ntheorem eventual_original_reduced_runs\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B) :\n    ∀ n, threshold + 12 ≤ n →\n      ∃ rs : List PaperThreeRun.Run,\n        Reduced rs ∧\n        expand rs = halfWord (rows q L n) (fullWidth q L n) ∧\n        rs.length ≤ 78 * (6 * B + 5) + 1 ∧\n        (∀ a ∈ expand rs, a ≤ 18) := by\n  intro n hn\n  obtain ⟨rs, hReduced, hExpand⟩ :=\n    reduced_exists (halfWord (rows q L n) (fullWidth q L n))\n  refine ⟨rs, hReduced, hExpand, ?_, ?_⟩\n  · rw [← runCount_expand rs hReduced, hExpand]\n    exact eventual_original_run_count q L B threshold ha hLow n hn\n  · intro a haMem\n    rw [hExpand] at haMem\n    change a ∈ List.ofFn\n      (fun i : Fin (halfWidth q L n) => rows q L n i.val) at haMem\n    obtain ⟨i, hi⟩ := List.mem_ofFn.mp haMem\n    rw [← hi]\n    exact (original_row_bounds q L ha n).2.1 i.val i.isLt\n\n#print axioms runCount_coefficientWord\n#print axioms eventual_original_run_count\n#print axioms eventual_original_reduced_runs\nend N152CarrySeparation.CarrySwitchOriginalRuns\n",
+  "full_API": {
+    "git_blob": "381b7d8e8f1d94bc2dddcb01e6164de2bc36d221",
+    "bytes": 1544154,
+    "sha256": "e62509db3f6d1c04e89ba88c2132927ef6b086d53e9370b347fb60295fae2f93"
+  },
+  "imports": [
+    "P196.CarrySwitchOriginalBoundary",
+    "P196.RunLengthDynamics.ThreeRun.Count"
+  ],
+  "theorem_bodies": 4,
+  "private_bodies": 1,
+  "ordered_public_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalRuns.runCount_coefficientWord",
+    "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_run_count",
+    "N152CarrySeparation.CarrySwitchOriginalRuns.eventual_original_reduced_runs"
+  ],
+  "mathematical_statements": [
+    {
+      "theorem": "runCount_coefficientWord",
+      "statement": "For every coefficient function q and length m, the pre-existing maximal-run count equals the filtered internal unequal-adjacency count plus0 for m=0 and plus1 otherwise.",
+      "scope": "No boundedness, symmetry or orbit premise."
+    },
+    {
+      "theorem": "eventual_original_run_count",
+      "statement": "Original Admissible L q plus the actual eventual low-carry-switch budgetB from threshold implies the actual half-row has at most78(6B+5)+1 maximal constant runs for every n≥threshold+12.",
+      "scope": "Uses eventual_original_boundary_count directly; does not prove its low-switch hypothesis."
+    },
+    {
+      "theorem": "eventual_original_reduced_runs",
+      "statement": "Every such actual half-row has a Reduced list of at most78(6B+5)+1 original run pairs, expanding exactly to that half-row, with every expanded coefficient≤18.",
+      "scope": "Reuses original reduced_exists/runCount_expand; no replacement run encoding or compact cycle theorem."
+    }
+  ],
+  "source_review_topics": [
+    {
+      "topic": "measured private-head normalization",
+      "finding": "Original7363 compile failed at hHead with residual some(q(↑0+1))=some(q1). Only Fin.val_zero and Nat.zero_add are added to the existing simp-only list."
+    },
+    {
+      "topic": "source identity",
+      "finding": "One span changes. The inverse restores exact consumed7363. Public headers, guards, bodies, imports, options and three ordered audits are unchanged."
+    },
+    {
+      "topic": "original actual-row scope",
+      "finding": "The exact original Admissible premise and eventual actual low-switch budget remain. Same q,L,B,threshold and threshold+12 guard; no independent stock model or actual B proof is introduced."
+    },
+    {
+      "topic": "existing run representation",
+      "finding": "Existing runCount, Reduced, expand, reduced_exists and runCount_expand remain the defining API. Empty and nonempty words retain their distinct offsets."
+    },
+    {
+      "topic": "complete defining owners",
+      "finding": "17 current full project owners and33 complete pinned standard owners were hash-checked.18 exact project contracts, including the current a0fa eventual boundary theorem, and the two added standard declarations match literally."
+    },
+    {
+      "topic": "independent source review",
+      "finding": "B581 peer11b16/APIa1e7 reads all four bodies and closes87 checks/12 topics without corrections. Prior454/cf7 missed uncompiled7363 finite-zero normalization; its source review is amended by the measured failure."
+    },
+    {
+      "topic": "native boundary",
+      "finding": "This source37977 remains unentered. Consumed7363 is rejected; its three sorryAx diagnostic reports are not accepted. No provider is replayed."
+    }
+  ],
+  "checks": [
+    {
+      "name": "exact_one_span_forward",
+      "pass": true
+    },
+    {
+      "name": "exact_one_span_inverse",
+      "pass": true
+    },
+    {
+      "name": "unchanged_public_body_suffix",
+      "pass": true
+    },
+    {
+      "name": "source_identity",
+      "pass": true
+    },
+    {
+      "name": "no_forbidden_tokens",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.N152CarrySeparation.NeutralRunInverse",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.N152CarrySeparation.TraceExit",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.N152CarrySeparation.CarrySeparation",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.CarrySwitchBalance",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.CarrySwitchPrefixSum",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.CarrySwitchForwardCones",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.CarrySwitchDifferencePropagation",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.CarrySwitchSeedBound",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.Foundations.LychrelDigitSums",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.CarrySwitchPhysicalEvolution",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.CarrySwitchFiniteBoundary",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.CarrySwitchPhysicalWindows",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.CarrySwitchPhysicalSeeds",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.CarrySwitchOriginalBoundary",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.RunLengthDynamics.ThreeRun.Count",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.RunLengthDynamics.ThreeRun.Normalize",
+      "pass": true
+    },
+    {
+      "name": "complete_project_owner:P196.SaturatedProfile.TemplateStep",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Classical.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Core.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Int.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Int/DivMod.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Int/DivMod/Bootstrap.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Int/DivMod/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Int/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Nat/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Prelude.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Std.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Std/Tactic.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Pairwise.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Erase.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Nat/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Count.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Sublist.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Perm.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Int/Pow.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Nat.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/OfFn.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/List/Nat/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Nat/MinMax.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Fin/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Option/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Fin/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "complete_standard_owner:src/Init/Data/Fin.lean",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:runCount",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:runCount_cons",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:Run",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:Reduced",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:expand",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:reduced_exists",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:runCount_expand",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:coefficientWord",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:halfWord",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:transitionSupport",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:transitionSupport_length_eq_sum",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:rows",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:fullWidth",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:halfWidth",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:low",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:original_row_bounds",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:eventual_original_boundary_count",
+      "pass": true
+    },
+    {
+      "name": "exact_project_contract:changeBit",
+      "pass": true
+    },
+    {
+      "name": "new_exact_standard_contract:Fin.val_zero",
+      "pass": true
+    },
+    {
+      "name": "new_exact_standard_contract:Nat.zero_add",
+      "pass": true
+    }
+  ],
+  "source_readback": {
+    "source": "37977a8d0f4d737be8c148023c42cf9c41c09e2c",
+    "prior_exact_readback": true
+  },
+  "independent_peer": {
+    "git_blob": "11b16a28863aa93035a32231242dec3a6aa1f1d8",
+    "bytes": 23962,
+    "sha256": "172890f5d9c86dde6bee5a9c49a4e26b307514d84c579438923795cacb977579"
+  },
+  "independent_peer_API": {
+    "git_blob": "a1e7e99f3acf877d55c77af325662428adbc0d6a",
+    "bytes": 1555515,
+    "sha256": "22aa85de565c2b36c998ca4d6a747ea731e2023642f82d86f0f447575c0ca6cd"
+  },
+  "exact_delta": {
+    "before": "        simp only [List.ofFn_succ, List.head?_cons]\n",
+    "after": "        simp only [List.ofFn_succ, List.head?_cons, Fin.val_zero, Nat.zero_add]\n",
+    "only_one_occurrence": true,
+    "public_headers_unchanged": true,
+    "full_inverse_equal": true,
+    "prior_consumed_source": "7363e190b74caf0f3351a75805965140b2450072",
+    "measured_receipt": "fecbe45db95c39e3afdfa81408385a74efce86c2",
+    "measured_stdout": "e63378c076a484de2172918c37a3c7684d92f676",
+    "historical_preventive_change": {
+      "old_source": {
+        "git_blob": "1f845f95ba60eb26aa198e1360fd67a1bc74f6b5",
+        "bytes": 4676,
+        "sha256": "53852ba867495d7214b9b42e61805998f718317784bf64c97db4a9192cdae76e"
+      },
+      "old_span": "        rw [List.ofFn_succ]\n        rfl\n",
+      "new_span": "        simp only [List.ofFn_succ, List.head?_cons]\n",
+      "inverse_exact": true,
+      "reason": "B537 independent source review: prevent redundant rfl after rw closes hHead by reducible reflexivity; no native failure claimed.",
+      "public_statements_unchanged": true
+    }
+  },
+  "execution": {
+    "native_invocations": 0,
+    "checker_invocations": 0,
+    "imported_audit_invocations": 0,
+    "provider_replays": 0,
+    "forbidden_tokens_found": []
+  },
+  "coordination": {
+    "issue": 506,
+    "anchor": 8211901373,
+    "assignment": "Repair the unique measured OriginalRuns failure; unlock unchanged unentered CofinalRuns90b0 and held MaximalRuns6baf.",
+    "open_goals": "Actual uniform B, compact periodic control, cofinal contact, whole-D and P196 remain open."
+  }
+}

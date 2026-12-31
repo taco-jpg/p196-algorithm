@@ -1,0 +1,9 @@
+# M203 actual Lean acceptance
+
+Exact repaired source a915eb7d261c005dca5b9caa8b44854d3e37be12 passed strict Lean4.19.0 compilation, official same-object kernel replay, and the complete six-example imported audit. Times: 19.835432405 s, 8.103248556 s, 1.930827665 s. All three exit codes are zero. The six source and six imported axiom reports use only propext, Classical.choice, and Quot.sound. The original object is retained as a raw Git blob in this checkpoint. All five previously accepted dependencies were reused by their exact original source/object hashes; zero accepted proofs were rebuilt or replayed.
+
+Established for the SAME canonical actual orbit row: width at least5 gives [6,5] third at least9; [12,10] third18; [3,0] third9/17/18; [6,0] third18; [12,1] third16/17. Width at least6 and first pair[3,4] gives the SAME growing predecessor at k−1 and widthW−1, with all physical carry maps and complete column join, and exactly the three retained cases (current third,a,source third)=(8,0,16),(9,0,17),(10,1,18). No third, fourth, cut or independent-bit hypothesis was added.
+
+Original failed import and nine carry-normalization attempts remain at the source repair checkpoint. They were rejected and produced no object; their sorryAx reports never count as accepted results. The only final proof changes normalized existing equalities. Complete raw types, explicit caller order, source/audit inputs and original run logs are retained here.
+
+Reuse these checked endpoints directly in the correlated [11,3,5]/[18,3,9] continuation. Root95 owns the complementary [6,1]/[12,2] refinement, M191 the small-width palette and [3,3] composition. The [3,4,6] exclusion and [3,4,8] unique-source composition remain in this same-history lane. P196 remains undecided; no complete actual infinite orbit invariant or palindrome exclusion has been supplied.

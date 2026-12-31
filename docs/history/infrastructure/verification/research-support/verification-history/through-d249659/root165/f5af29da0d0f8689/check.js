@@ -1,0 +1,31 @@
+const checks=[];const ok=(name,pass)=>checks.push({name,pass:!!pass});const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),norm=s=>s.replace(/\s+/g,"");
+const S=I.selected,src=S.source.body,full=S.full.body,imp=S.imported.body,plan=JSON.parse(S.plan.body),oldPlan=JSON.parse(I.parent_687_plan.body),fPlan=JSON.parse(I.parent_F_plan.body);
+for(const[k,v]of Object.entries(S))ok("selected exact identity:"+k,H.pin(v.body).git_blob===v.sha);
+const ns="Direct196Overflow.BSixEightSevenFifteenThreeFourteen",theorem="actual_six_eight_seven_fifteen_three_fourteen_history",c=A(src,"P196."+ns,ns,theorem).contract;
+ok("public original five arguments",eq(c.argument_names,I.expected_public_arguments));
+const ex=full.split(/^example\b/m).slice(1);ok("full theorem and predicate",ex.length===2);
+const decl=c.literal_declaration.slice(c.literal_declaration.indexOf("\n")+1);
+ok("complete literal theorem audit",norm(ex[0].slice(0,ex[0].indexOf(":=")))===norm(decl));
+const mark=" : Prop :=\n",oldBody=I.old_definition.slice(I.old_definition.indexOf(mark)+mark.length),newBody=I.new_definition.slice(I.new_definition.indexOf(mark)+mark.length),exist="  ∃ r R,\n",cut=oldBody.indexOf(exist);
+ok("same complete outer history",newBody.slice(0,cut)===oldBody.slice(0,cut));
+ok("whole previous predecessor body one conjunct",norm(newBody.slice(cut+exist.length)).startsWith("("+norm(oldBody.slice(cut+exist.length))+")∧"));
+ok("literal complete predicate audit",norm(ex[1].slice(0,ex[1].indexOf(":=")))===norm("(t n : Nat) (d : Nat → Nat) : SixEightSevenFifteenThreeFourteenHistory t n d = ("+newBody+")"));
+ok("same prior canonical fields",src.includes("have prior := body.1")&&src.includes("(t-1) R r canR sourceHead far4"));
+ok("whole old result retained",src.includes("r,R,keepBody,attached"));
+ok("future public six arguments",eq(A(I.future_source.body,"P196.Direct196Overflow.BSixteenEightFourZeroCallerThreeFourteen","Direct196Overflow.BSixteenEightFourZeroCallerThreeFourteen","actual_fifteen_eleven_five_nine_three_fourteen_future").contract.argument_names,["t","n","d","can","head","selected"]));
+ok("two imported axiom targets",imp.includes("#print axioms "+ns+"."+theorem)&&imp.includes("#print axioms "+ns+".SixEightSevenFifteenThreeFourteenHistory"));
+ok("no placeholders",!/\b(?:sorry|admit|native_decide|axiom)\b/.test(src));
+for(const[m,r]of Object.entries(fPlan.providers))ok("original F provider:"+m,eq(r,plan.providers[m]));
+for(const[m,r]of Object.entries(oldPlan.accepted_providers))ok("saturated687 provider:"+m,eq(r,plan.providers[m]));
+for(const[m,r]of Object.entries(fPlan.pending_providers))ok("original F pending:"+m,eq(r,plan.pending_providers[m]));
+for(const r of fPlan.targets)ok("parent target pending:"+r.module,eq(r,plan.pending_providers[r.module]));
+ok("old selected687 target pending",eq(oldPlan.target,plan.pending_providers[oldPlan.target.module]));
+ok("170 inherited/90 pending/one target",Object.keys(plan.providers).length===170&&Object.keys(plan.pending_providers).length===90&&plan.targets.length===1);
+const keys=Object.keys(plan.graph),seen=new Set,active=new Set;let edges=0;
+function walk(m){if(seen.has(m))return;if(active.has(m))throw Error("cycle");active.add(m);for(const d of plan.graph[m])if(d.startsWith("P196."))walk(d);active.delete(m);seen.add(m);}
+walk("P196."+ns);ok("exact minimal261",keys.length===261&&seen.size===261&&plan.node_count===261);
+for(const[m,deps]of Object.entries(plan.graph)){for(const d of deps)if(d.startsWith("P196.")){edges++;ok("topological closed edge:"+m+"->"+d,!!plan.graph[d]&&plan.topological_order.indexOf(d)<plan.topological_order.indexOf(m));}}
+ok("exact401 edges",edges===401&&plan.project_import_edges===401);
+ok("old helper imports",eq(plan.graph[oldPlan.target.module],oldPlan.target.imports));
+ok("new imports",eq(plan.graph["P196."+ns],["P196.Direct196Overflow.BSixEightSevenFifteenCallerPorts","P196.Direct196Overflow.BSixteenEightFourZeroCallerThreeFourteen"]));
+return {checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length};

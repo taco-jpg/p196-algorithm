@@ -1,0 +1,76 @@
+return function(I) {
+const H=new Function(I.checksum_helper)(),G=new Function(I.tree_codec)()(H),patch=new Function(I.tree_patch)(),checks=[];
+function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function check(name,value){checks.push({name,passed:!!value});if(!value)throw Error(name);}
+const P="research/checkpoints/direct196-5c8c/terminal-three-ci",WF=".github/workflows/p196-terminal-three.yml",BASE="7c912ad86cb8cb8c44b96c47d200cf54b3ec6ec9",A=I.selected_activation;
+for(const [name,raw] of Object.entries(I.bodies))check("Whole body "+name,same(H.pin(raw),I.body_pins[name]));
+check("Exact selected candidate",I.selected_candidate.sha==="f5edfdadda5c5112d173703000335fbb9568fee1");
+check("Exact sole parent",same(I.selected_candidate.parents.map(r=>r.sha),[BASE]));
+check("Selected actual Git root",I.selected_candidate.tree.sha==="0a1706474578a163c21890121527046d56785bdf");
+check("Actual root canonical bytes",G.pinTree(I.selected_root_tree.tree).sha===I.selected_candidate.tree.sha);
+check("Exact acyclic activation base",A.base_commit===BASE&&same(A.parents,[BASE])&&A.event_before===BASE);
+check("Review candidate cannot authorize",A.mode==="maintenance_only"&&A.independent_control_review.status==="PENDING");
+check("One detached manifest trailer",I.selected_candidate.message.split("Terminal-CI-Manifest: ").length===2&&I.selected_candidate.message.includes(I.selected_activation_pin.git_blob));
+check("Exact actual three-path compare",same(I.selected_compare.files.map(r=>r.filename).sort(),A.delta.map(r=>r.path).sort()));
+for(const file of I.selected_compare.files)check("Selected API leaf "+file.filename,A.delta.some(r=>r.path===file.filename&&r.new.git_blob===file.sha));
+for(const [path,row] of Object.entries(I.original_activation.reviewed_files))check("Inherited execution "+path,path===WF||same(A.reviewed_files[path],row));
+check("Two added execution bodies",Object.keys(A.reviewed_files).length===Object.keys(I.original_activation.reviewed_files).length+2);
+for(const [path,row] of Object.entries(I.original_activation.unchanged_policy_files))check("Literal policy "+path,same(A.unchanged_policy_files[path],row));
+for(const [path,row] of Object.entries(I.original_activation.reviewed_maintenance_files))check("Literal maintenance "+path,same(A.reviewed_maintenance_files[path],row));
+check("Prior generated scope literal",same(A.reviewed_generated_outputs,I.original_activation.reviewed_generated_outputs));
+const before=I.repair.exact_before,after=I.repair.exact_after;
+check("NGIT01 whole exact inverse",I.bodies["git_publish_maintenance.py"].split(after).length===2&&I.bodies["git_publish_maintenance.py"].replace(after,before)===I.bodies["runner.NGIT01.original.py"]);
+check("NGIT01 thirteen bytes",I.body_pins["git_publish_maintenance.py"].bytes-I.body_pins["runner.NGIT01.original.py"].bytes===13);
+check("Workflow exact two digest inverse",I.bodies["workflow.yml"].split(I.body_pins["git_publish_maintenance.py"].sha256).length===3&&I.bodies["workflow.yml"].split(I.body_pins["git_publish_maintenance.py"].sha256).join(I.body_pins["runner.NGIT01.original.py"].sha256)===I.bodies["workflow.NGIT01.original.yml"]);
+const run=I.bodies["git_publish_maintenance.py"],push='["push","--porcelain","--no-force","--no-follow-tags",REMOTE,commit+":"+REF]';
+check("Actual push explicit no-force",run.includes("return "+push));
+check("Mandatory push check aligned",run.includes('push_args("56"*20)==["push","--porcelain","--no-force","--no-follow-tags",REMOTE,'));
+check("No legacy POST invocation",!/\boriginal\.(stage|post_single_blob)\s*\(/.test(run));
+check("One actual Git push call",run.split("git_call(root,push_args(selected_commit),deadline,").length===2);
+check("Pre-push hook actually selected",run.includes("token=token,seconds=600,push_hook=hookdir")&&run.includes('settings.append(("core.hooksPath",str(push_hook)))'));
+check("Actual hook receipt blocking",run.includes('hook_value["status"]=="PASS_EXACT_EXPECTED_OLD_NEW_EXISTING_REF"'));
+check("Exact existing destination hook",I.bodies["git_publication_pre_push.py"].includes('fields==[new,new,REF,old]')&&I.bodies["git_publication_pre_push.py"].includes('args==[REMOTE,REMOTE]'));
+check("All original nine tests still mandatory",run.includes("legacy.testsRun==9 and not legacy.failures and not legacy.errors")&&run.includes("and not legacy.skipped"));
+check("Credential output protection",run.includes('text.replace(secret,"[REDACTED]")')&&run.includes('("x-access-token:"+token).encode()'));
+check("Full original remote readback",run.includes("original.get_exact_blob(original.MEMBER,token,deadline)")&&run.includes('receipt["original_member_remote_readback"]==original.MEMBER'));
+const wf=I.bodies["workflow.yml"],matches=[...wf.matchAll(/"([^"]+\.(?:py|json))":"([0-9a-f]{64})"/g)];
+check("All twelve bootstrap hash entries",matches.length===12);
+for(const m of matches)check("Workflow hash "+m[1],A.reviewed_files[P+"/"+m[1]]?.sha256===m[2]);
+check("Normal GITHUB_TOKEN only",wf.includes("GIT_PUBLICATION_TOKEN: $"+"{{ secrets.GITHUB_TOKEN }}")&&!wf.includes("secrets.PAT"));
+check("Job-only Contents write",wf.split("contents: write").length===2&&wf.includes("permissions:\n  contents: read"));
+check("No native or maintenance workflow job",!/\n  (?:native|maintenance):/.test(wf));
+check("Controller shallow depth2",wf.includes("fetch-depth: 2")&&!wf.includes("fetch-depth: 0"));
+check("Finite job/stage/receipt time",wf.includes("timeout-minutes: 30")&&wf.includes("timeout-minutes: 22")&&wf.includes("timeout-minutes: 2"));
+check("Recipe exact15",I.plan.targets.length===15&&new Set(I.plan.targets.map(r=>r.path)).size===15&&!I.plan.targets.some(r=>r.path===WF));
+const originals=[...I.assembly.generated_outputs,...I.assembly.reference_components].filter(r=>r.path!==WF);
+for(const r of originals){const got=I.plan.targets.find(x=>x.path===r.path);check("Exact original selected leaf "+r.path,!!got&&["mode","bytes","sha256","git_blob"].every(k=>got[k]===r[k])&&same(got.old,r.old));}
+function sorted(v){if(Array.isArray(v))return v.map(sorted);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])]));return v;}
+check("Canonical plan pinned in executable",run.includes('EXPECTED_PLAN_SHA256 = "'+H.sha256(H.utf8(JSON.stringify(sorted(I.plan))))+'"'));
+check("Fixed normal push policy",I.plan.push.attempts_max===1&&!I.plan.push.force&&!I.plan.push.new_ref&&!I.plan.push.automatic_retry);
+check("Exact hook policy",I.plan.push.pre_push_hook.expected_old==="ACTUAL_GUARD_VERIFIED_GITHUB_SHA"&&I.plan.push.pre_push_hook.exact_one_update===true);
+check("Original42MB member literal",I.plan.original_member.git_blob==="e00539a1bf4aafd88ddd473e78fc7b32e30d89e8"&&I.plan.original_member.bytes===42505068);
+check("No byte change/regeneration",I.plan.targets.reduce((s,r)=>s+r.bytes,0)===92347182);
+const cache=JSON.parse(JSON.stringify(I.original_trees));
+for(const [sha,obj] of Object.entries(cache))check("Whole original canonical tree "+sha,obj.sha===sha&&!obj.truncated&&G.pinTree(obj.tree).sha===sha);
+check("Git empty-tree known identity",G.pinTree([]).sha==="4b825dc642cb6eb9a060e54bf8d69288fbee4904");
+const repairs=[{path:P+"/git_publish_maintenance.py",mode:"100644",...I.body_pins["git_publish_maintenance.py"],old:{mode:"100644",git_blob:I.body_pins["runner.NGIT01.original.py"].git_blob}},{path:WF,mode:"100644",...I.body_pins["workflow.yml"],old:{mode:"100644",git_blob:I.body_pins["workflow.NGIT01.original.yml"].git_blob}}];
+const C=patch(H,G,cache,I.original_candidate.tree.sha,repairs);
+check("Full measured control-tree repair",C.root===I.selected_candidate.tree.sha&&C.leaves.length===2);
+const M=patch(H,G,cache,C.root,I.plan.targets),raw=G.commitRaw(M.root,I.selected_candidate.sha,I.plan.commit_recipe),oid=G.typed("commit",H.utf8(raw));
+check("Actual15 predicted tree",M.root===I.prediction.M.tree&&M.leaves.length===15&&same(M.leaves,I.prediction.M.exact_leaf_changes));
+check("Exact predicted single-parent commit",oid===I.prediction.M.commit&&raw===I.prediction.M.raw_commit&&raw.split("\nparent ").length===2);
+check("Concrete parent equals guarded controller",I.prediction.M.parents[0]===I.selected_candidate.sha);
+const N=patch(H,G,cache,M.root,[{path:WF,mode:"100644",...I.body_pins["workflow.maintenance.selected.yml"],old:{mode:"100644",git_blob:I.body_pins["workflow.yml"].git_blob}}]);
+check("Exact workflow-only N tree",N.root===I.prediction.N.tree&&N.leaves.length===1);
+check("Bounded new object closure",I.prediction.new_object_bytes===92381187&&I.prediction.new_object_bytes<=I.plan.limits.new_object_bytes);
+check("Original maintenance workflow inverse",I.bodies["workflow.maintenance.selected.yml"].replace("fetch-depth: 11","fetch-depth: 8")===I.bodies["workflow.maintenance.original.yml"]);
+check("Native dependency unchanged",I.bodies["workflow.maintenance.selected.yml"].includes("needs: maintenance")&&I.bodies["workflow.maintenance.selected.yml"].includes("needs.maintenance.outputs.native_ready == 'true'"));
+check("Native sparse depth unchanged",I.bodies["workflow.maintenance.selected.yml"].includes("fetch-depth: 1"));
+for(let i=0;i<I.ancestry.actual_linear_heads.length-1;i++){const sha=I.ancestry.actual_linear_heads[i],next=I.ancestry.actual_linear_heads[i+1];check("Actual ancestry edge "+sha,same(I.ancestry_commits[sha].parents.map(p=>p.sha),[next]));}
+check("Minimal later depth11",I.ancestry.actual_linear_heads.length===8&&I.ancestry.required_commit_depth===11&&I.ancestry.N_to_cf4728_edges===10);
+check("Prospective N exact generated originals",Object.keys(I.prospective_N.reviewed_generated_outputs).length===12&&I.prospective_N.delta.length===1&&I.prospective_N.base_commit===I.prediction.M.commit);
+check("Prospective N cannot authorize",I.prospective_N.independent_control_review.status==="PENDING"&&I.prospective_N.original_maintenance_custody.whole_e005_remote_readback==="NOT_YET_OBSERVED");
+check("All unknown prior runs retained",same(A.unknown_prior_runs_untouched,["6697","30107","8810"]));
+check("Run9 remains failure",A.preserved_run9.post_http_status===422&&A.preserved_run9.cause==="UNESTABLISHED"&&A.preserved_run9.tests.passed===9&&A.preserved_run9.exact_raw_lookup_http_status===404);
+return {schema:"p196.normal-git.executed-author-checks.v1",status:"PASS_SOURCE_AND_IMMUTABLE_METADATA_CHECKS_ONLY",passed:checks.length,failed:0,checks,qualification:"This JavaScript checker was actually executed on the complete retained inputs. No Python, Git command, network transport, push, POST, ref or native action was executed. All runtime tests remain mandatory in the independently reviewed future job.",Python_status:"NOT_RUN_HOST_OFFLINE",Git_push_actions:0,Git_blob_POST_actions:0,native_actions:0,ref_actions:0};
+};

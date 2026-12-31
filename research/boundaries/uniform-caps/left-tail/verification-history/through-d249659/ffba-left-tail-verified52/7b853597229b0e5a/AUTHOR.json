@@ -1,0 +1,719 @@
+{
+  "schema": "P196_LEAN_SOURCE_AUTHOR_V1",
+  "status": "AUTHOR_AND_INDEPENDENT_PEER_CLOSED_NATIVE_PENDING",
+  "owner": "Root361",
+  "module": "P196.CarrySwitchLiteralCutoff",
+  "source": {
+    "bytes": 4831,
+    "sha256": "3e724be6ecf4ecb29c67345558eb10e92caa23d6c261d3ea0e34c2cb3b702889",
+    "git_blob": "95d75b2a6d3672db5c65394bd82827e81c2a64c0"
+  },
+  "full_source": "import P196.CarrySwitchCofinalMaximal\n\n/-! A maximal infinite mask bounds literal realizations outside that mask.\nThe cutoff applies to every sufficiently late realization with all mask\ncoordinates simultaneously large, not only to limiting profiles. -/\nnamespace N152CarrySeparation.CarrySwitchLiteralCutoff\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Every coordinate outside the maximal infinite mask has a literal\ncutoff, uniformly over all late realizations of the same family. -/\ntheorem maximal_coordinate_cutoff {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) (i : Fin d) :\n    ∃ H, ∀ n, H≤n → R H n →\n      (∀ j, p j=none → H≤x n j) →\n      p i≠none → x n i<H := by\n  classical\n  by_cases hi : p i=none\n  · refine ⟨0,?_⟩\n    intro n hn hR hMask hFinite\n    exact False.elim (hFinite hi)\n  · let S : Nat → Nat → Prop := fun K n =>\n      R K n ∧ (∀ j, p j=none → K≤x n j) ∧ K≤x n i\n    have hSDown : Downward S := by\n      intro A B n hAB h\n      refine ⟨hDown A B n hAB h.1,?_,Nat.le_trans hAB h.2.2⟩\n      intro j hj\n      exact Nat.le_trans hAB (h.2.1 j hj)\n    have hNotLive : ¬ Live S := by\n      intro hLive\n      obtain ⟨r,hr⟩ := live_vector_profile d S x hSDown hLive\n      have hrR : Profile R x r := by\n        intro K\n        obtain ⟨n,hn,hS,hMatch⟩ := hr K\n        exact ⟨n,hn,hS.1,hMatch⟩\n      have hForced : ∀ j, (∀ K n, S K n → K≤x n j) → r j=none := by\n        intro j hLarge\n        cases hj : r j with\n        | none => rfl\n        | some a =>\n            obtain ⟨n,hn,hS,hMatch⟩ := hr (a+1)\n            have hFixed : x n j=a := by\n              simpa only [hj,coordinateMatch] using hMatch j\n            have hTooLarge : a+1≤x n j := hLarge (a+1) n hS\n            omega\n      have hpr : Extends p r := by\n        intro j hj\n        exact hForced j (fun K n h => h.2.1 j hj)\n      have hri : r i=none := hForced i (fun K n h => h.2.2)\n      exact hi (hp.2 r hrR hpr i hri)\n    change ¬ (∀ K, ∃ n, K≤n ∧ S K n) at hNotLive\n    obtain ⟨H,hH⟩ := Classical.not_forall.mp hNotLive\n    refine ⟨H,?_⟩\n    intro n hn hR hMask hFinite\n    by_cases hLarge : H≤x n i\n    · exact False.elim (hH ⟨n,hn,hR,hMask,hLarge⟩)\n    · omega\n\nprivate theorem cutoff_on_list {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) (as : List (Fin d)) :\n    ∃ H, ∀ n, H≤n → R H n →\n      (∀ j, p j=none → H≤x n j) →\n      ∀ i ∈ as, p i≠none → x n i<H := by\n  induction as with\n  | nil =>\n      refine ⟨0,?_⟩\n      intro n hn hR hMask i hi\n      exact False.elim (List.not_mem_nil hi)\n  | cons i as ih =>\n      obtain ⟨A,hA⟩ := ih\n      obtain ⟨B,hB⟩ := maximal_coordinate_cutoff R x p hDown hp i\n      refine ⟨max A B,?_⟩\n      intro n hn hR hMask j hj hFinite\n      have hAn : A≤n := Nat.le_trans (Nat.le_max_left A B) hn\n      have hBn : B≤n := Nat.le_trans (Nat.le_max_right A B) hn\n      have hRA : R A n := hDown A (max A B) n (Nat.le_max_left A B) hR\n      have hRB : R B n := hDown B (max A B) n (Nat.le_max_right A B) hR\n      have hMaskA : ∀ k, p k=none → A≤x n k := by\n        intro k hk\n        exact Nat.le_trans (Nat.le_max_left A B) (hMask k hk)\n      have hMaskB : ∀ k, p k=none → B≤x n k := by\n        intro k hk\n        exact Nat.le_trans (Nat.le_max_right A B) (hMask k hk)\n      rcases List.mem_cons.mp hj with hji | hj\n      · subst j\n        have hBound : x n i<B := hB n hBn hRB hMaskB hFinite\n        have hLe : B≤max A B := Nat.le_max_right A B\n        omega\n      · have hBound : x n j<A := hA n hAn hRA hMaskA j hj hFinite\n        have hLe : A≤max A B := Nat.le_max_left A B\n        omega\n\n/-- One common time/depth cutoff bounds every literal finite collar.\nNo transition or recurrent-control assumption is needed. -/\ntheorem maximal_literal_cutoff {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) :\n    ∃ H, ∀ n, H≤n → R H n →\n      (∀ j, p j=none → H≤x n j) →\n      ∀ i, p i≠none → x n i<H := by\n  obtain ⟨H,hH⟩ := cutoff_on_list R x p hDown hp\n    (List.ofFn (fun i : Fin d => i))\n  refine ⟨H,?_⟩\n  intro n hn hR hMask i hi\n  exact hH n hn hR hMask i (List.mem_ofFn.mpr ⟨i,rfl⟩) hi\n\n#print axioms maximal_coordinate_cutoff\n#print axioms maximal_literal_cutoff\nend N152CarrySeparation.CarrySwitchLiteralCutoff\n",
+  "full_API": {
+    "git_blob": "0d0ec08268a0dde1cdbd50b56e2cc6cb664351a5",
+    "bytes": 1120466,
+    "sha256": "335617a670aafad48d30a65969ec678ec07086186220a832f8bd072c5a592ad8",
+    "adoption": "Exact independently prepared complete API is adopted directly; no duplicate API reconstruction."
+  },
+  "independent_peer": {
+    "git_blob": "89bd8b28e64947e200512bbff42aff1820a096ac",
+    "bytes": 32326,
+    "sha256": "c5544b57f9f1374015ab7fb55a7e5570f3ba44744ee5433a55c3a5cbd5083a6a"
+  },
+  "imports": [
+    "P196.CarrySwitchCofinalMaximal"
+  ],
+  "theorem_bodies": 3,
+  "private_bodies": 1,
+  "exact_ordered_audits": [
+    "N152CarrySeparation.CarrySwitchLiteralCutoff.maximal_coordinate_cutoff",
+    "N152CarrySeparation.CarrySwitchLiteralCutoff.maximal_literal_cutoff"
+  ],
+  "mathematical_statement": "For the same downward family R and map x, a MaximalProfile p admits H such that every n>=H with R H n and every infinite-mask coordinate at least H has every other literal coordinate <H. The statement covers empty dimension and an all-infinite mask.",
+  "new_scope": "Strengthens existing finite-coordinate bounds on limiting profiles to a uniform bound on all literal late/deep realizations. No dynamical closure or cofinal matching of finite values is asserted.",
+  "accepted_parents": [
+    {
+      "compile_artifact": {
+        "artifact_id": 18327681587,
+        "artifact_name": "ffba-carry-cofinal-fresh-52959706038-target005-compile",
+        "inner_archive": {
+          "bytes": 73976,
+          "git_blob": "3e3fb8b22ce81aeb34ad212f664c31a4d933e648",
+          "sha256": "fc297787c65cdcfd6d738bbe078199d6fdb51758c865e35d2ca7fe4e8819e816"
+        },
+        "member": "target005-compile.tar.gz",
+        "outer_archive": {
+          "bytes": 74138,
+          "sha256": "c3924a8b674a3d84a726675c60bbb8812ec9189e7fb5cfda2c758a52890db5d3"
+        }
+      },
+      "imported_report_count": 6,
+      "module": "P196.CarrySwitchCofinalProfile",
+      "object": {
+        "bytes": 206216,
+        "git_blob": "9570b91b282805277410d3f89931a0099fe23572",
+        "sha256": "d9bdd20cc466148fea9e489f7e30f1c9e666bbcfe6e4eb83b7800fd1dd6cd907"
+      },
+      "ordered_imported_reports": [
+        {
+          "axioms": [],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch_downward"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_finite_choice"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_coordinate"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_vector_profile"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.mem_labelPatterns"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_label_pattern"
+        }
+      ],
+      "ordered_inline_reports": [
+        {
+          "axioms": [],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch_downward"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_finite_choice"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_coordinate"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_vector_profile"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.mem_labelPatterns"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalProfile.live_label_pattern"
+        }
+      ],
+      "public_inline_count": 6,
+      "receipt": {
+        "bytes": 17953,
+        "git_blob": "79576aa682bf324db0066975a8e5d3ff6d39abe1",
+        "sha256": "c81ae7470caaeca3332b139ba1c65f969a3345a5864d2338378c51b5111f4938"
+      },
+      "result_artifact": {
+        "artifact_id": 18325979974,
+        "artifact_name": "ffba-carry-cofinal-fresh-52959706038-target005-result",
+        "inner_archive": {
+          "bytes": 6479,
+          "git_blob": "3c4b397f4dc042f36e4e0f1f3ae2e5780dcf751a",
+          "sha256": "0895b049afb3fe7c78e669a84d334ba3eeca050d32bedd316784671899b36f05"
+        },
+        "member": "target005-result.tar.gz",
+        "outer_archive": {
+          "bytes": 6639,
+          "sha256": "e253f0fc75f2d6e4772737c7f990c89a0e369f34688efc53ba00548a0e7d0fca"
+        }
+      },
+      "sequence": 5,
+      "source": {
+        "bytes": 7332,
+        "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+        "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+      },
+      "source_invocations": 1,
+      "stages": {
+        "compile": {
+          "elapsed_seconds": 0.4709914389999881,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 854,
+            "git_blob": "b667c3f55dd3d81d34df7604fc5ee0c3d29afc5f",
+            "sha256": "472965e2ff68e3a604bbe9258ae6644e5b5118bacd3adeaffaa84984fa78f7fe"
+          },
+          "wall_timeout": false
+        },
+        "imported_axiom_audit": {
+          "elapsed_seconds": 0.32076201699999274,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 720,
+            "git_blob": "03e0725f6f09ad20ba31f2a80b3d6acf7dbc7b4b",
+            "sha256": "3b2e641b98586c3b3ade4e38e215effdcf56a624329b937662328b658b00f32e"
+          },
+          "wall_timeout": false
+        },
+        "official_checker": {
+          "elapsed_seconds": 0.37102648199999066,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 41,
+            "git_blob": "45f644658189431af90c26aa699812eeaba8716b",
+            "sha256": "3682cbccde833e59763f61c51e8b8a67d0dc93af086690db338f97238050447d"
+          },
+          "wall_timeout": false
+        }
+      },
+      "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+    },
+    {
+      "compile_artifact": {
+        "artifact_id": 18328086994,
+        "artifact_name": "ffba-carry-cofinal-fresh-52959706038-target007-compile",
+        "inner_archive": {
+          "bytes": 93861,
+          "git_blob": "419fa4d73464b6dbafb0b802a8695cd170f8caa9",
+          "sha256": "1e5a25e1f4919112a077323d37235625cb0068b22e1b4c14f3b8b60cb2c77f28"
+        },
+        "member": "target007-compile.tar.gz",
+        "outer_archive": {
+          "bytes": 94023,
+          "sha256": "8cc25d420332aac8948824ab0aa7c187b997e46ca5323f7be6fe99dd6215f324"
+        }
+      },
+      "imported_report_count": 5,
+      "module": "P196.CarrySwitchCofinalMaximal",
+      "object": {
+        "bytes": 265608,
+        "git_blob": "b2e87a2e318a5a3938ce1da37d15af3d3c2dba68",
+        "sha256": "595222baa06d986f9b4d5235face5124fefd0415953e50b7bf364082ec27502f"
+      },
+      "ordered_imported_reports": [
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.extend_to_maximal_profile"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.exists_maximal_profile"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.maximal_profile_coordinate_bound"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.maximal_profile_bounds"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.maximal_profiles_finite"
+        }
+      ],
+      "ordered_inline_reports": [
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.extend_to_maximal_profile"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.exists_maximal_profile"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.maximal_profile_coordinate_bound"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.maximal_profile_bounds"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "name": "N152CarrySeparation.CarrySwitchCofinalMaximal.maximal_profiles_finite"
+        }
+      ],
+      "public_inline_count": 5,
+      "receipt": {
+        "bytes": 18673,
+        "git_blob": "fab06b1ebe18926a76d1830193a6a78cc9c3aafc",
+        "sha256": "ca3e0d5a09b49ffd853b237d82153c7f8c5ef1cc12e952fae67815dc8862343a"
+      },
+      "result_artifact": {
+        "artifact_id": 18328495579,
+        "artifact_name": "ffba-carry-cofinal-fresh-52959706038-target007-result",
+        "inner_archive": {
+          "bytes": 6802,
+          "git_blob": "b6c19820d70e6217ae5e21fe11018ddb84fd0b9b",
+          "sha256": "fcbcf516236a83b2192bafee19cdfcc6b937b35db8b8f54149e4c3e47bea5142"
+        },
+        "member": "target007-result.tar.gz",
+        "outer_archive": {
+          "bytes": 6962,
+          "sha256": "1c97d66ae5962a35d38df4b4c306e46eed102c355df73ad6831201354cf8fca5"
+        }
+      },
+      "sequence": 7,
+      "source": {
+        "bytes": 9316,
+        "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+        "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+      },
+      "source_invocations": 1,
+      "stages": {
+        "compile": {
+          "elapsed_seconds": 0.6234888230000024,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 674,
+            "git_blob": "3c6dbc22fb26fc297f51d812113b4ae0dc7ade60",
+            "sha256": "a0dcad7c5782659d09b2db4aea597dab8eb266988c2cdee407622b9a198873a5"
+          },
+          "wall_timeout": false
+        },
+        "imported_axiom_audit": {
+          "elapsed_seconds": 0.32112857500001724,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 674,
+            "git_blob": "3c6dbc22fb26fc297f51d812113b4ae0dc7ade60",
+            "sha256": "a0dcad7c5782659d09b2db4aea597dab8eb266988c2cdee407622b9a198873a5"
+          },
+          "wall_timeout": false
+        },
+        "official_checker": {
+          "elapsed_seconds": 0.42110453399999415,
+          "exit_code": 0,
+          "stderr": {
+            "bytes": 0,
+            "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 41,
+            "git_blob": "fefb96c84106ed2d620abd52e27c168440d2c0b2",
+            "sha256": "b8ea6fecb9e7eb8b9e4910779deecebab07f42469175a80728277d9b63d1a699"
+          },
+          "wall_timeout": false
+        }
+      },
+      "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+    }
+  ],
+  "checks": [
+    {
+      "name": "peer_source_exact",
+      "pass": true
+    },
+    {
+      "name": "subject_identity_exact",
+      "pass": true
+    },
+    {
+      "name": "peer_closed_without_correction",
+      "pass": true
+    },
+    {
+      "name": "peer82checks_pass",
+      "pass": true
+    },
+    {
+      "name": "project_owner_P196.CarrySwitchCofinalMaximal",
+      "pass": true
+    },
+    {
+      "name": "project_owner_P196.CarrySwitchCofinalProfile",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Classical.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Core.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Int.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Int/DivMod.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Int/DivMod/Bootstrap.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Int/DivMod/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Int/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Nat/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Prelude.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Std.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Std/Tactic.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Pairwise.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Erase.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Nat/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Count.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Sublist.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Perm.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Int/Pow.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Nat.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/OfFn.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/List/Nat/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Nat/MinMax.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Fin/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Option/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Fin/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "standard_owner_src/Init/Data/Fin.lean",
+      "pass": true
+    },
+    {
+      "name": "project_capture_N152CarrySeparation.CarrySwitchCofinalProfile.Live",
+      "pass": true
+    },
+    {
+      "name": "project_capture_N152CarrySeparation.CarrySwitchCofinalProfile.Downward",
+      "pass": true
+    },
+    {
+      "name": "project_capture_N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch",
+      "pass": true
+    },
+    {
+      "name": "project_capture_N152CarrySeparation.CarrySwitchCofinalProfile.live_vector_profile",
+      "pass": true
+    },
+    {
+      "name": "project_capture_N152CarrySeparation.CarrySwitchCofinalMaximal.Profile",
+      "pass": true
+    },
+    {
+      "name": "project_capture_N152CarrySeparation.CarrySwitchCofinalMaximal.Extends",
+      "pass": true
+    },
+    {
+      "name": "project_capture_N152CarrySeparation.CarrySwitchCofinalMaximal.MaximalProfile",
+      "pass": true
+    },
+    {
+      "name": "standard_capture_List.not_mem_nil",
+      "pass": true
+    },
+    {
+      "name": "standard_capture_List.mem_cons",
+      "pass": true
+    },
+    {
+      "name": "standard_capture_List.ofFn",
+      "pass": true
+    },
+    {
+      "name": "standard_capture_List.mem_ofFn",
+      "pass": true
+    },
+    {
+      "name": "standard_capture_Nat.le_trans",
+      "pass": true
+    },
+    {
+      "name": "standard_capture_False.elim",
+      "pass": true
+    },
+    {
+      "name": "standard_capture_Classical.not_forall",
+      "pass": true
+    },
+    {
+      "name": "standard_capture_Nat.le_max_left",
+      "pass": true
+    },
+    {
+      "name": "standard_capture_Nat.le_max_right",
+      "pass": true
+    },
+    {
+      "name": "three_bodies_two_audits",
+      "pass": true
+    },
+    {
+      "name": "no_forbidden_proof",
+      "pass": true
+    },
+    {
+      "name": "no_source_or_guard_change",
+      "pass": true
+    }
+  ],
+  "source_review_topics": [
+    {
+      "topic": "Coordinate cutoff",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "One downward family S retains R and every original infinite-mask reserve. A live S would produce a strict mask extension through the existing joint-profile theorem."
+    },
+    {
+      "topic": "Literal bound",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "Failure of Live S supplies a threshold for every literal realization meeting the same time, family and joint-depth conditions."
+    },
+    {
+      "topic": "Maximality direction",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "hpr is Extends p r; hp.2 returns Extends r p; hri then contradicts p i ≠ none."
+    },
+    {
+      "topic": "Forced infinite coordinate",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "The finite alternative a is tested at depth a+1 at the same witness n, where coordinateMatch and the lower reserve conflict."
+    },
+    {
+      "topic": "Downward orientation",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "All uses lower the depth from B to A with A ≤ B. The list induction uses max A B and transports both family and all mask reserves."
+    },
+    {
+      "topic": "Empty dimension",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "The empty-list case is explicit. Fin 0 introduces no coordinate obligation and no positive-dimension premise."
+    },
+    {
+      "topic": "All-infinite mask",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "The coordinate case p i = none is vacuous under the conclusion's finite-coordinate guard. No finite coordinate is assumed."
+    },
+    {
+      "topic": "Joint cutoff",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "List induction combines strict bounds with one maximum. The exact ofFn membership witness includes every coordinate without an independent subsequence intersection."
+    },
+    {
+      "topic": "Definitional joins",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "Live, Profile, Extends, Downward and S retain the same n and x. Flattened pair terms match their exact definitions."
+    },
+    {
+      "topic": "Lean API",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "All explicit project contracts and nine Std declarations are captured from exact held owners. No unsupported by_contra tactic is used."
+    },
+    {
+      "topic": "Supplier adoption",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "CofinalProfile and CofinalMaximal are adopted through exact full sources and the existing parent API. No imported-body or execution credit is added."
+    },
+    {
+      "topic": "Scope",
+      "result": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+      "finding": "Three local bodies and two audits are source-reviewed only. No dynamics, carry budget, continuity, cycle or P196 conclusion is claimed."
+    }
+  ],
+  "execution": {
+    "source_invocations": 0,
+    "compile": "NOT_RUN",
+    "official_checker": "NOT_RUN",
+    "imported_axiom_audit": "NOT_RUN",
+    "provider_replays": 0
+  },
+  "coordination": {
+    "issue": 506,
+    "anchor": 8252230249,
+    "peer": "B581"
+  },
+  "p196": "OPEN"
+}

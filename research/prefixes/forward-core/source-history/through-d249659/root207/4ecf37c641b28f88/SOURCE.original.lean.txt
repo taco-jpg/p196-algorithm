@@ -1,0 +1,155 @@
+import Lean
+import P196.Agent124ForwardInvariant.A124W3Final
+import P196.OriginalArithmeticGuard.Numeric
+
+/-!
+Source-only bridge from the original checked three-column set to original
+folded words. The word, Ready, stepWord and admissibility definitions are
+unchanged. Membership uses the full symmetric coefficient prefix, including
+the center and reflected coefficients at small widths.
+
+The two exact entry words are retained. The only new tree reduction is the
+single [6,13,13] lookup. No closure table or orbit is generated here.
+The final DFA theorem requires an explicit recognizer equivalence; this
+module does not claim to have constructed that recognizer or a safe DFA.
+-/
+namespace P196.OriginalForwardInvariant.FoldedPrefix4194
+
+open DecimalDigits FoldedDecimal SevenColumnProjection
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Agent124.Forward
+open P196.OriginalArithmeticGuard (ready_foldPrefix stepWord_foldPrefix)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+macro "reuseFoldedNumeric[" n:ident "]" : term => do
+  let supplier := `P196.OriginalArithmeticGuard.Numeric
+  let space := `P196.OriginalArithmeticGuard
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (space ++ n.getId))).raw⟩
+
+/-- The full reconstructed row, rather than only the stored pair list,
+supplies the prefix used by the original invariant. -/
+def PrefixGuard (w : Word) : Prop :=
+  Ready w ∧
+    (w = (⟨[7], some 18⟩ : Word) ∨
+      w = (⟨[15], some 16⟩ : Word) ∨
+      (3 ≤ width w ∧
+        Mem Agent124.FwdW3.fset (wordPrefix (columns w) 3)))
+
+private theorem full_prefix_fold {L : Nat} {q : Nat → Nat}
+    (ha : Admissible L q) (k : Nat) (room : k ≤ L) :
+    wordPrefix (columns (foldPrefix L q)) k = wordPrefix q k := by
+  simp only [wordPrefix_eq_range_map]
+  apply List.map_congr_left
+  intro i hi
+  exact reuseFoldedNumeric[columns_foldPrefix] ha i
+    (Nat.lt_of_lt_of_le (List.mem_range.mp hi) room)
+
+/-- One exact lookup in the original already checked 4194-key tree. -/
+set_option maxHeartbeats 0 in
+theorem second_image_prefix_mem :
+    Mem Agent124.FwdW3.fset [6,13,13] := by
+  decide +kernel
+
+private theorem first_image :
+    stepWord (⟨[15], some 16⟩ : Word) = (⟨[6,13], none⟩ : Word) := by
+  decide
+
+/-- Universal original folded-word transport. No actual-orbit premise
+or independent replacement for the actual inner carry occurs here. -/
+theorem folded_prefix_mem_step (w : Word) (ready : Ready w)
+    (room : 3 ≤ width w)
+    (member : Mem Agent124.FwdW3.fset (wordPrefix (columns w) 3)) :
+    3 ≤ width (stepWord w) ∧
+      Mem Agent124.FwdW3.fset (wordPrefix (columns (stepWord w)) 3) := by
+  let q := columns w
+  let L := width w
+  have ad : Admissible L q := ready_admissible ready
+  have nextAd : Admissible (nextWidth q L) (nextColumns q L) :=
+    NormalizationBridge.admissible_next q L ad
+  have nextRoom : 3 ≤ nextWidth q L := by
+    have lower := OverflowCarryNormalization.width_le_nextWidth q L
+    change 3 ≤ L at room
+    omega
+  have nextWidthExact : width (stepWord w) = nextWidth q L :=
+    reuseFoldedNumeric[width_foldPrefix] nextAd
+  have nextPrefixExact :
+      wordPrefix (columns (stepWord w)) 3 =
+        wordPrefix (nextColumns q L) 3 :=
+    full_prefix_fold nextAd 3 nextRoom
+  have bounded : ∀ x ∈ wordPrefix q 3, x < 19 := by
+    intro x hx
+    rw [wordPrefix_eq_range_map] at hx
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
+    have index := List.mem_range.mp hi
+    have bound := ad.2.2.1 i (by change 3 ≤ L at room; omega)
+    omega
+  have length : (wordPrefix q 3).length = 3 := by
+    rw [wordPrefix_eq_range_map, List.length_map, List.length_range]
+  have innerBit : DecimalDigits.carry q (L - 3) ≤ 1 :=
+    DecimalDigits.carry_bounded q L ad.2.2.1 (L - 3) (by omega)
+  have nextMember :
+      Mem Agent124.FwdW3.fset (wordPrefix (nextColumns q L) 3) := by
+    rw [← actual_forwardPrefix q L 3 ad room]
+    exact Agent124.Forward.mem_forward (by decide) Agent124.FwdW3.closed
+      bounded length member innerBit
+  refine ⟨?_, ?_⟩
+  · rw [nextWidthExact]
+    exact nextRoom
+  · rw [nextPrefixExact]
+    exact nextMember
+
+theorem prefix_guard_seed : PrefixGuard (⟨[7], some 18⟩ : Word) :=
+  ⟨by decide, Or.inl rfl⟩
+
+theorem prefix_guard_first : PrefixGuard (⟨[15], some 16⟩ : Word) :=
+  ⟨by decide, Or.inr (Or.inl rfl)⟩
+
+/-- Closure on every selected original folded word. -/
+theorem prefix_guard_step (w : Word) (selected : PrefixGuard w) :
+    PrefixGuard (stepWord w) := by
+  obtain ⟨ready, entry⟩ := selected
+  refine ⟨ready_foldPrefix
+    (NormalizationBridge.admissible_next (columns w) (width w)
+      (ready_admissible ready)), ?_⟩
+  rcases entry with seed | first | main
+  · rw [seed, reuseFoldedNumeric[seed_stepWord]]
+    exact Or.inr (Or.inl rfl)
+  · rw [first, first_image]
+    apply Or.inr
+    apply Or.inr
+    refine ⟨by decide, ?_⟩
+    change Mem Agent124.FwdW3.fset [6,13,13]
+    exact second_image_prefix_mem
+  · exact Or.inr (Or.inr (folded_prefix_mem_step w ready main.1 main.2))
+
+/-- The original all-width Admissible interface used by Closed. -/
+theorem prefix_guard_original_closed (L : Nat) (q : Nat → Nat)
+    (ad : Admissible L q) (selected : PrefixGuard (foldPrefix L q)) :
+    PrefixGuard (foldPrefix (nextWidth q L) (nextColumns q L)) := by
+  have next := prefix_guard_step (foldPrefix L q) selected
+  rwa [stepWord_foldPrefix ad] at next
+
+/-- An explicit recognizer equivalence is still required to obtain an
+original finite DFA. No finite-state witness is supplied by this theorem. -/
+theorem recognized_prefix_guard_closed {N : Nat} (M : DFA N)
+    (recognizes : ∀ w : Word, M.accepts w ↔ PrefixGuard w) :
+    Closed M := by
+  intro L q ad accepted
+  apply (recognizes _).mpr
+  exact prefix_guard_original_closed L q ad ((recognizes _).mp accepted)
+
+#print axioms PrefixGuard
+#print axioms second_image_prefix_mem
+#print axioms folded_prefix_mem_step
+#print axioms prefix_guard_seed
+#print axioms prefix_guard_first
+#print axioms prefix_guard_step
+#print axioms prefix_guard_original_closed
+#print axioms recognized_prefix_guard_closed
+
+end P196.OriginalForwardInvariant.FoldedPrefix4194
