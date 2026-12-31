@@ -1,0 +1,501 @@
+{
+  "schema": "FIXED_ORIGINAL_TABLE_LOOKUP_V1",
+  "status": "DATA_ONLY_NO_LEAN_EXECUTION",
+  "original_sources": [
+    {
+      "role": "data0",
+      "identity": {
+        "bytes": 47093,
+        "sha256": "a187a2ca29a66df8b9c0946d13723c4afa374835651cd46b790932296718a7d6",
+        "git_blob": "e67df34f67fd8800f7549e0733b242be34324fb2"
+      }
+    },
+    {
+      "role": "data1",
+      "identity": {
+        "bytes": 48686,
+        "sha256": "4cfd2e35e2983b66b6671ca070975994ed5022237fbcd29dd9316b75ec73aeae",
+        "git_blob": "e8fc3151f65252daa0b29411f66444c55aeef128"
+      }
+    },
+    {
+      "role": "tree",
+      "identity": {
+        "bytes": 774,
+        "sha256": "c6c129d427e2b87fa3a17ed5951d3918ec5c33def5e8bac2599a3f8f7c81d0a6",
+        "git_blob": "46db660016cf59b08212b170d08a1fcf6f1dd273"
+      }
+    },
+    {
+      "role": "codeCert",
+      "identity": {
+        "bytes": 16407,
+        "sha256": "9509a0dae4d4726411d4e6599a420f14553ab47b73a1d36190931dd617f39495",
+        "git_blob": "f1234771c7942a5af9dc0f08731f2f2c1e9818c0"
+      }
+    },
+    {
+      "role": "forward",
+      "identity": {
+        "bytes": 8542,
+        "sha256": "b999af4fce6bebefbc517522d2d6489c43b74626fef3ba6bdb388e6e39a83453",
+        "git_blob": "81b4aa1677282a13aea40acec8a3209b0664ba31"
+      }
+    },
+    {
+      "role": "final",
+      "identity": {
+        "bytes": 1816,
+        "sha256": "f2b990f651f121dc8c0036b586175e16ecee9c35590efc5e8fa57be1b1d6dd7c",
+        "git_blob": "1a0a060799de7456027e361da08047cc64fc0e4a"
+      }
+    },
+    {
+      "role": "tripleCycles",
+      "identity": {
+        "bytes": 22204,
+        "sha256": "e0b124868248bd245d746426a5c19b19cb6e9e4da826e48de3a4479b277b2a3b",
+        "git_blob": "c31c74ade073af94c9e624638dfbb8c429bd7995"
+      }
+    }
+  ],
+  "exact_encoding_and_lookup": {
+    "source": "f1234771c7942a5af9dc0f08731f2f2c1e9818c0",
+    "codeStep": "def codeStep (a d : Nat) : Nat := 19 * a + d",
+    "wordCode_eq": "theorem wordCode_eq (w : List Nat) : wordCode w = w.foldl codeStep 1 := rfl",
+    "lookupC": "def lookupC : CodeTree → Nat → Option Nat\n  | .empty, _ => none\n  | .node k r l rt, c =>\n      cond (Nat.blt c k) (lookupC l c) (cond (Nat.blt k c) (lookupC rt c) (some r))",
+    "fixed_lookup_keys": [
+      {
+        "word": [
+          2,
+          13,
+          11
+        ],
+        "key": 7839,
+        "value": {
+          "some": 0
+        }
+      },
+      {
+        "word": [
+          14,
+          2,
+          2
+        ],
+        "key": 11953,
+        "value": {
+          "some": 0
+        }
+      },
+      {
+        "word": [
+          14,
+          2,
+          11
+        ],
+        "key": 11962,
+        "value": {
+          "some": 0
+        }
+      },
+      {
+        "word": [
+          14,
+          11,
+          2
+        ],
+        "key": 12124,
+        "value": {
+          "some": 0
+        }
+      },
+      {
+        "word": [
+          14,
+          11,
+          11
+        ],
+        "key": 12133,
+        "value": {
+          "some": 0
+        }
+      }
+    ]
+  },
+  "original_engine": {
+    "identity": {
+      "bytes": 1839,
+      "sha256": "0f6e182bd29acb4aafa5338350a1d867ca4219b51865f6eb65dfb8d4c9cfff38",
+      "git_blob": "d0de218fa1e1b6593470df17be21b26cb19f8981"
+    },
+    "source": "function readDefinitions(bodies) {\n const definitions = new Map();\n for (const [owner, body] of Object.entries(bodies)) {\n  const re = /^def (leaf\\d+|fset) : CodeTree := /gm;\n  let m;\n  while ((m = re.exec(body))) {\n   const start = re.lastIndex;\n   let depth = 0, stop = -1;\n   for (let i=start;i<body.length;i++) {\n    if (body[i] === \"(\") depth++;\n    if (body[i] === \")\" && --depth === 0) { stop=i+1; break; }\n   }\n   if (stop<0) throw Error(\"Unclosed stored expression \" + m[1]);\n   const expression=body.slice(start,stop);\n   definitions.set(m[1],{owner,expression,tokens:expression.match(/\\.node|\\.empty|leaf\\d+|\\d+|[()]/g)});\n  }\n }\n const memo = new Map();\n function parse(name) {\n  if (memo.has(name)) return memo.get(name);\n  const d=definitions.get(name); if(!d) throw Error(\"Unknown definition \" + name);\n  let p=0;\n  function term() {\n   const token=d.tokens[p++];\n   if(token===\"(\") { const v=term(); if(d.tokens[p++]!==\")\")throw Error(\"Closing parenthesis\"); return v; }\n   if(token===\".empty\")return null;\n   if(token===\".node\") { const key=Number(d.tokens[p++]),rank=Number(d.tokens[p++]); return {key,rank,left:term(),right:term()}; }\n   if(/^leaf\\d+$/.test(token))return parse(token);\n   throw Error(\"Unexpected token \" + token);\n  }\n  const value=term();if(p!==d.tokens.length)throw Error(\"Trailing stored tokens \" + name);\n  memo.set(name,value);return value;\n }\n return {root:parse(\"fset\"),definitions};\n}\nfunction wordCode(word) { return word.reduce((a,d)=>19*a+d,1); }\nfunction lookup(root,code) {\n const path=[];let node=root;\n while(node) {\n  const comparison=code<node.key?\"left\":node.key<code?\"right\":\"equal\";\n  path.push({key:node.key,rank:node.rank,comparison});\n  if(comparison===\"equal\")return {value:{some:node.rank},path};\n  node=comparison===\"left\"?node.left:node.right;\n }\n return {value:null,path};\n}\n"
+  },
+  "fixed_results": [
+    {
+      "word": [
+        2,
+        13,
+        11
+      ],
+      "key": 7839,
+      "value": {
+        "some": 0
+      },
+      "path": [
+        {
+          "key": 10527,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 9080,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 8365,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 7754,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 7976,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 7861,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 7794,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 7828,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 7836,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 7857,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 7838,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 7839,
+          "rank": 0,
+          "comparison": "equal"
+        }
+      ]
+    },
+    {
+      "word": [
+        14,
+        2,
+        2
+      ],
+      "key": 11953,
+      "value": {
+        "some": 0
+      },
+      "path": [
+        {
+          "key": 10527,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12190,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 11399,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11739,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11965,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 11841,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11889,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11948,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11957,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 11953,
+          "rank": 0,
+          "comparison": "equal"
+        }
+      ]
+    },
+    {
+      "word": [
+        14,
+        2,
+        11
+      ],
+      "key": 11962,
+      "value": {
+        "some": 0
+      },
+      "path": [
+        {
+          "key": 10527,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12190,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 11399,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11739,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11965,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 11841,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11889,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11948,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11957,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11961,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11963,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 11962,
+          "rank": 0,
+          "comparison": "equal"
+        }
+      ]
+    },
+    {
+      "word": [
+        14,
+        11,
+        2
+      ],
+      "key": 12124,
+      "value": {
+        "some": 0
+      },
+      "path": [
+        {
+          "key": 10527,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12190,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 11399,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11739,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11965,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12105,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12138,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 12122,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12130,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 12126,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 12124,
+          "rank": 0,
+          "comparison": "equal"
+        }
+      ]
+    },
+    {
+      "word": [
+        14,
+        11,
+        11
+      ],
+      "key": 12133,
+      "value": {
+        "some": 0
+      },
+      "path": [
+        {
+          "key": 10527,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12190,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 11399,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11739,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 11965,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12105,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12138,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 12122,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12130,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12134,
+          "rank": 0,
+          "comparison": "left"
+        },
+        {
+          "key": 12132,
+          "rank": 0,
+          "comparison": "right"
+        },
+        {
+          "key": 12133,
+          "rank": 0,
+          "comparison": "equal"
+        }
+      ]
+    }
+  ],
+  "original_interfaces": {
+    "invariant": "theorem invariant {t : CodeTree} {k : Nat} (hk0 : 0 < k) (hk : k ≤ 32)\n    (closed : t.All (fun c _ => fwdOK t k c = true))\n    (q : Nat → Nat) (L : Nat) (ha : Admissible L q) (hkL : k ≤ L)\n    (h0 : Mem t (wordPrefix q k)) :\n    ∀ s, Mem t (wordPrefix (iterPairs q L s).2 k)\n  | 0 => h0\n  | s + 1 => by\n      have ih",
+    "closed": "theorem closed : fset.All (fun c _ => fwdOK fset 3 c = true)",
+    "init": "theorem init : Mem fset (wordPrefix q100 3)",
+    "no_196_outside": "theorem no_196_outside_fset : ∀ T pre, pre.length = 3 → noOverflowPre pre = true →\n    lookupC fset (wordCode pre) = none → ¬ PalStartsL pre (orbit 196 T)"
+  },
+  "applicability": "The new actual predecessor clock is t-10>=100 and canonical width>=4. Each candidate has lookup some0, so none is excluded. no_196_outside_fset concerns PalStartsL and is not applied to a generic paired source row.",
+  "projected_prior_art": {
+    "source": "c31c74ade073af94c9e624638dfbb8c429bd7995",
+    "literal_ValidChain": "def ValidChain : Triple → List InvStep → Prop\n  | target, [] => target ∈ cycleStates\n  | target, s :: rest =>\n    1 ≤ s.s0 ∧ s.s0 ≤ 18 ∧ s.s1 ≤ 18 ∧ s.s2 ≤ 18 ∧ s.e ≤ 1 ∧\n    nextTriple s.s0 s.s1 s.s2 s.e = target ∧ ValidChain (asTriple s) rest",
+    "literal_path54": "def path54 : List InvStep := [\n  ⟨2, 12, 9, 0⟩,\n  ⟨1, 6, 4, 1⟩,\n  ⟨10, 14, 9, 0⟩,\n  ⟨5, 7, 4, 1⟩,\n  ⟨2, 13, 11, 1⟩,\n  ⟨1, 6, 15, 1⟩,\n  ⟨10, 5, 9, 1⟩,\n  ⟨5, 2, 9, 1⟩,\n  ⟨2, 11, 4, 0⟩,\n  ⟨1, 5, 12, 0⟩,\n  ⟨10, 4, 8, 0⟩,\n  ⟨5, 2, 4, 0⟩,\n  ⟨2, 11, 1, 1⟩\n]\ntheorem path54_valid : ValidFirst 5 4 9 path54 := by decide +kernel\n#print axioms path54_valid",
+    "scope": "Finite overapproximation; e is retained literally, not identified with an actual growth flag."
+  },
+  "no_classifier_or_seed_regeneration": true,
+  "no_closure_rerun": true,
+  "no_actual_occurrence_inferred": true
+}

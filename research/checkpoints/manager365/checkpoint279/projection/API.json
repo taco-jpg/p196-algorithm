@@ -1,0 +1,366 @@
+{
+  "schema": "exact-existing-prefix-table-and-physical-api-v1",
+  "spans": [
+    {
+      "module": "P196.Agent104P620Witness.ActualPrefix",
+      "source": {
+        "bytes": 12661,
+        "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+        "git_blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647"
+      },
+      "line": 32,
+      "body": "def lowDigits : List Nat → Nat → List Nat\n  | [], _ => []\n  | a :: s, x => (a + x) % 10 :: lowDigits s ((a + x) / 10)\n\n/-- The deterministic high scan. The carry is passed from the end of the\nlist toward its head; the result is the outer carry and the high digits. -/"
+    },
+    {
+      "module": "P196.Agent104P620Witness.ActualPrefix",
+      "source": {
+        "bytes": 12661,
+        "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+        "git_blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647"
+      },
+      "line": 38,
+      "body": "def highDigits : List Nat → Nat → Nat × List Nat\n  | [], e => (e, [])\n  | a :: s, e =>\n      let tail := highDigits s e\n      ((a + tail.1) / 10, (a + tail.1) % 10 :: tail.2)\n\n/-- Literal list counterpart of `verify_certificates.py:forward_prefixes`\nfor one selected high inner carry. A nonzero outer carry shifts the high\nlist by the appended leading digit 1. -/"
+    },
+    {
+      "module": "P196.Agent104P620Witness.PrefixCertificate",
+      "source": {
+        "bytes": 7753,
+        "sha256": "2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9",
+        "git_blob": "ad2f0d745b82ac796e7008894254f753ee396817"
+      },
+      "line": 22,
+      "body": "def wordCode (w : Word) : Nat := w.foldl (fun a d => 19 * a + d) 1"
+    },
+    {
+      "module": "P196.Agent117P2641.Agent124CodeCert",
+      "source": {
+        "bytes": 16407,
+        "sha256": "9509a0dae4d4726411d4e6599a420f14553ab47b73a1d36190931dd617f39495",
+        "git_blob": "f1234771c7942a5af9dc0f08731f2f2c1e9818c0"
+      },
+      "line": 45,
+      "body": "def lookupC : CodeTree → Nat → Option Nat\n  | .empty, _ => none\n  | .node k r l rt, c =>\n      cond (Nat.blt c k) (lookupC l c) (cond (Nat.blt k c) (lookupC rt c) (some r))"
+    },
+    {
+      "module": "P196.Agent104P620Witness.ActualPrefix",
+      "source": {
+        "bytes": 12661,
+        "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+        "git_blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647"
+      },
+      "start_line": 47,
+      "body": "def forwardPrefix (s : List Nat) (e : Nat) : List Nat :=\n  let lo := lowDigits s 0\n  let hi := highDigits s e\n  if hi.1 = 0 then List.zipWith (· + ·) lo hi.2\n  else List.zipWith (· + ·) lo (1 :: hi.2)\n\n/-- The two possible boundary carries used by the finite prefix abstraction. -/"
+    },
+    {
+      "module": "P196.Agent104P620Witness.ActualPrefix",
+      "source": {
+        "bytes": 12661,
+        "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+        "git_blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647"
+      },
+      "start_line": 122,
+      "body": "theorem actual_forwardPrefix (q : Nat → Nat) (L k : Nat)\n    (ha : Admissible L q) (hk : k ≤ L) :\n    forwardPrefix (wordPrefix q k) (DecimalDigits.carry q (L - k)) =\n      wordPrefix (nextColumns q L) k := by\n  have hh := highDigits_segment q L 0 k ha.2.2.2.1 (by omega)\n  simp only [Nat.zero_add, Nat.sub_zero] at hh\n  have hl := lowDigits_segment q 0 k\n  simp only [DecimalDigits.carry] at hl\n  unfold forwardPrefix wordPrefix\n  rw [hl, hh]\n  simp only\n  by_cases ho : DecimalDigits.carry q L = 0\n  · simp only [ho, if_true]\n    apply zip_segments (· + ·) (output q) (fun i => output q (L - 1 - i))\n      (nextColumns q L) 0 0 0 k k (Nat.le_refl k)\n    intro i hi\n    simp only [Nat.zero_add, nextColumns, ho, if_true, columnSum, reflected]\n  · simp only [ho, if_false]\n    have hb := DecimalDigits.carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n    have ho1 : DecimalDigits.carry q L = 1 := by omega\n    cases k with\n    | zero => rfl\n    | succ k =>\n        simp only [segment, List.zipWith_cons_cons]\n        congr 1\n        · have he := folded_emission_overflow q L 0 ha.1 ho1\n          simpa only [Nat.sub_zero, extended, Nat.lt_irrefl, if_false, ho1, output]\n            using he.symm\n        · apply zip_segments (· + ·) (output q)\n            (fun i => output q (L - 1 - i)) (nextColumns q L)\n            1 0 1 k (k + 1) (by omega)\n          intro i hi\n          have he := folded_emission_overflow q L (1 + i) (by omega) ho1\n          have hidx : L - (1 + i) = L - 1 - i := by omega\n          have hbound : L - 1 - i < L := by omega\n          simpa only [Nat.zero_add, extended, hbound, if_true, hidx, output]\n            using he.symm\n\n/-- Actual transitions are admitted, with the exact input boundary value\nretained rather than an unrelated existential carry trace. -/"
+    },
+    {
+      "module": "P196.Agent124ForwardInvariant.Agent124Forward",
+      "source": {
+        "bytes": 8542,
+        "sha256": "b999af4fce6bebefbc517522d2d6489c43b74626fef3ba6bdb388e6e39a83453",
+        "git_blob": "81b4aa1677282a13aea40acec8a3209b0664ba31"
+      },
+      "start_line": 29,
+      "body": "def Mem (t : CodeTree) (w : List Nat) : Prop := (lookupC t (wordCode w)).isSome = true\n\n/-- Forward-closure check of one stored key. Keys of other lengths are ignored. -/"
+    },
+    {
+      "module": "P196.Agent124ForwardInvariant.Agent124Forward",
+      "source": {
+        "bytes": 8542,
+        "sha256": "b999af4fce6bebefbc517522d2d6489c43b74626fef3ba6bdb388e6e39a83453",
+        "git_blob": "81b4aa1677282a13aea40acec8a3209b0664ba31"
+      },
+      "start_line": 49,
+      "body": "theorem mem_forward {t : CodeTree} {k : Nat} (hk : k ≤ 32)\n    (closed : t.All (fun c _ => fwdOK t k c = true))\n    {w : List Nat} (hb : ∀ x ∈ w, x < 19) (hl : w.length = k) (hw : Mem t w)\n    {e : Nat} (he : e ≤ 1) : Mem t (forwardPrefix w e) := by\n  unfold Mem at hw\n  obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp hw\n  have hok := lookupC_all closed hr\n  unfold fwdOK at hok\n  rw [decode_wordCode w hb (by omega)] at hok\n  have hlen : Nat.beq w.length k = true := by simp only [Nat.beq_eq]; exact hl\n  rw [hlen] at hok\n  simp only [Bool.not_true, Bool.false_or, Bool.and_eq_true] at hok\n  have : e = 0 ∨ e = 1 := by omega\n  rcases this with rfl | rfl\n  · exact hok.1\n  · exact hok.2"
+    },
+    {
+      "module": "P196.Agent124ForwardInvariant.Agent124Forward",
+      "source": {
+        "bytes": 8542,
+        "sha256": "b999af4fce6bebefbc517522d2d6489c43b74626fef3ba6bdb388e6e39a83453",
+        "git_blob": "81b4aa1677282a13aea40acec8a3209b0664ba31"
+      },
+      "start_line": 77,
+      "body": "theorem invariant {t : CodeTree} {k : Nat} (hk0 : 0 < k) (hk : k ≤ 32)\n    (closed : t.All (fun c _ => fwdOK t k c = true))\n    (q : Nat → Nat) (L : Nat) (ha : Admissible L q) (hkL : k ≤ L)\n    (h0 : Mem t (wordPrefix q k)) :\n    ∀ s, Mem t (wordPrefix (iterPairs q L s).2 k)\n  | 0 => h0\n  | s + 1 => by\n      have ih := invariant hk0 hk closed q L ha hkL h0 s\n      let v := iterPairs q L s\n      have hv : Admissible v.1 v.2 := iterPairs_admissible q L s ha\n      have hkv : k ≤ v.1 := Nat.le_trans hkL (iterPairs_width_ge q L s)\n      change Mem t (wordPrefix (nextColumns v.2 v.1) k)\n      rw [← actual_forwardPrefix v.2 v.1 k hv hkv]\n      have hc := DecimalDigits.carry_bounded v.2 v.1 hv.2.2.1 (v.1 - k) (by omega)\n      exact mem_forward hk closed (wordPrefix_lt19 v.2 v.1 k hv hkv)\n        (prefix_length v.2 k) ih hc\n\n/-- With a prefix of full certificate width, the initial family is that prefix. -/"
+    },
+    {
+      "module": "P196.Agent124ForwardInvariant.A124W3Final",
+      "source": {
+        "bytes": 1816,
+        "sha256": "f2b990f651f121dc8c0036b586175e16ecee9c35590efc5e8fa57be1b1d6dd7c",
+        "git_blob": "1a0a060799de7456027e361da08047cc64fc0e4a"
+      },
+      "start_line": 14,
+      "body": "theorem closed : fset.All (fun c _ => fwdOK fset 3 c = true) :=\n  ⟨⟨⟨⟨fwd_leaf0000, fwd_branch0003, fwd_leaf0001⟩, fwd_branch0002, ⟨fwd_leaf0002, fwd_branch0004, fwd_leaf0003⟩⟩, fwd_branch0001, ⟨⟨fwd_leaf0004, fwd_branch0006, fwd_leaf0005⟩, fwd_branch0005, ⟨fwd_leaf0006, fwd_branch0007, fwd_leaf0007⟩⟩⟩, fwd_branch0000, ⟨⟨⟨fwd_leaf0008, fwd_branch0010, fwd_leaf0009⟩, fwd_branch0009, ⟨fwd_leaf0010, fwd_branch0011, fwd_leaf0011⟩⟩, fwd_branch0008, ⟨⟨fwd_leaf0012, fwd_branch0013, fwd_leaf0013⟩, fwd_branch0012, ⟨fwd_leaf0014, fwd_branch0014, fwd_leaf0015⟩⟩⟩⟩\n\nset_option maxHeartbeats 0 in"
+    },
+    {
+      "module": "P196.Agent124ForwardInvariant.A124W3Final",
+      "source": {
+        "bytes": 1816,
+        "sha256": "f2b990f651f121dc8c0036b586175e16ecee9c35590efc5e8fa57be1b1d6dd7c",
+        "git_blob": "1a0a060799de7456027e361da08047cc64fc0e4a"
+      },
+      "start_line": 18,
+      "body": "theorem init : Mem fset (wordPrefix q100 3) := by\n  show (lookupC fset (wordCode (wordPrefix q100 3))).isSome = true\n  decide +kernel\n\n/-- No state of the 196 orbit, at any time, is a palindrome beginning with a 3-digit\nword missing from `fset` (when a final overflow into it is impossible). -/"
+    },
+    {
+      "module": "P196.Direct196Nongrowth.Scalar",
+      "source": {
+        "bytes": 2893,
+        "sha256": "b7d1b6d4c2ecd7e5d6b9d4ac57d1843a04691fc4f50fd58e34a63bad3d3f2d0f",
+        "git_blob": "2856b2d6dc9c821ed726cc68d2a9e5d8eb8bcf1c"
+      },
+      "start_line": 17,
+      "body": "def LowGuard (a l h : Nat) : Prop :=\n  (a = 9 ∧ 1 ≤ l + h) ∨\n    (a ≠ 9 ∧ 2 * (a % 10) + l + h ≤ 9)\n\n/-- The coefficient nine is the unique carry-sensitive wrap exception. -/"
+    },
+    {
+      "module": "P196.Direct196Nongrowth.Scalar",
+      "source": {
+        "bytes": 2893,
+        "sha256": "b7d1b6d4c2ecd7e5d6b9d4ac57d1843a04691fc4f50fd58e34a63bad3d3f2d0f",
+        "git_blob": "2856b2d6dc9c821ed726cc68d2a9e5d8eb8bcf1c"
+      },
+      "start_line": 22,
+      "body": "theorem image_small_iff (a l h : Nat)\n    (ha : a ≤ 18) (hl : l ≤ 1) (hh : h ≤ 1) :\n    image a l h ≤ 9 ↔ LowGuard a l h := by\n  unfold image LowGuard\n  by_cases h9 : a = 9\n  · subst a\n    omega\n  · omega"
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "start_line": 1252,
+      "body": "theorem folded_emission_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10 := by\n  simp only [nextColumns, hc, ite_true, columnSum, reflected, output]\n  rw [← hs i hi]\n\n/-- Overflow emission uses the previous high digit. At the first pair\nthat delayed digit is the appended carry 1. -/"
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "start_line": 1262,
+      "body": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i) := by\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, extended, hi, if_pos, output]\n\n/-- The delayed high digit after reading a pair is precisely the one\ncomputed from the guessed backward carry. -/"
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "start_line": 1241,
+      "body": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]\n\n/-- Without overflow the emitted folded symbol is the sum of the two\ndigits calculated by the forward and backward carry states. -/"
+    },
+    {
+      "module": "P196.Direct196History100.Criterion",
+      "source": {
+        "bytes": 5350,
+        "sha256": "1f354d40fadc8b49b250794fe40e18ea2bc08670117bbb0d630e20b680ee8067",
+        "git_blob": "e5d5d29cb75f6f56f11b506034a4caf278272d4b"
+      },
+      "start_line": 28,
+      "body": "def SourceGuard (q : Nat → Nat) (L : Nat) : Prop :=\n  ∀ i, i < L + 1 → LowGuard (sourceCoefficient q L i)\n    (carry (nextColumns q L) i) (carry (nextColumns q L) (L - i))\n\n/-- Exact equality includes both exteriors, every interior position, and\nthe midpoint for either parity of the original physical width. -/"
+    },
+    {
+      "module": "P196.Direct196History100.Criterion",
+      "source": {
+        "bytes": 5350,
+        "sha256": "1f354d40fadc8b49b250794fe40e18ea2bc08670117bbb0d630e20b680ee8067",
+        "git_blob": "e5d5d29cb75f6f56f11b506034a4caf278272d4b"
+      },
+      "start_line": 34,
+      "body": "theorem sourceCoefficient_eq_next (q : Nat → Nat) (L i : Nat)\n    (hL : 0 < L) (hi : i < L + 1)\n    (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 1) :\n    sourceCoefficient q L i = nextColumns q L i := by\n  have houter : nextColumns q L 0 = q 0 % 10 + 1 := by\n    have h := next_column_overflow_outer q L hL hc\n    have hfirst : carry q 1 = q 0 / 10 := by simp [carry]\n    rw [hfirst] at h\n    have hd := Nat.mod_add_div (q 0) 10\n    omega\n  by_cases hi0 : i = 0\n  · subst i\n    simpa only [sourceCoefficient, true_or, if_true] using houter.symm\n  by_cases hiL : i = L\n  · subst i\n    have hsym := overflow_symm q L hc 0 (by omega)\n    have hlast : nextColumns q L L = nextColumns q L 0 := by\n      simpa only [Nat.add_sub_cancel, Nat.sub_zero] using hsym.symm\n    simp only [sourceCoefficient, or_true, if_true]\n    exact houter.symm.trans hlast.symm\n  · have hin : i < L := by omega\n    have hip : 0 < i := by omega\n    simp only [sourceCoefficient, hi0, hiL, or_self, if_false]\n    exact (overflow_interior_eq_mix q L i hip hin hs hc).symm\n\n/-- The next actual nongrowth word is low at every coefficient exactly\nwhen the source guard holds. Both later inlets are calculated from the\nsame complete overflow output; the equivalence has no independent ports. -/"
+    }
+  ],
+  "accepted_provider_rows": [
+    {
+      "module": "P196.Agent124ForwardInvariant.Agent124Forward",
+      "imports": [
+        "P196.Agent117P2641.Agent124PrefixL",
+        "P196.Agent117P2641.Agent124CodeCert"
+      ],
+      "selected_records": [
+        {
+          "bytes": 348656,
+          "sha256": "12a647c550d88b4ccaf09a6a6bd6cfcfbfedf19fdbdc8d5faef55f2d89a1a0ca",
+          "git_blob": "0fe8270501e0d0e44091f2548617af09a1ba9421"
+        },
+        {
+          "bytes": 8542,
+          "sha256": "b999af4fce6bebefbc517522d2d6489c43b74626fef3ba6bdb388e6e39a83453",
+          "git_blob": "81b4aa1677282a13aea40acec8a3209b0664ba31"
+        }
+      ],
+      "acceptance": {
+        "kind": "ORIGINAL_ACCEPTED_SOURCE_OBJECT_JOIN",
+        "carrier": {
+          "bytes": 886304,
+          "sha256": "2fe2fab4da02a89d82fd30a8b1a10b728c963b03c5df8edd66ed2f92cee0c57e",
+          "git_blob": "688baa03c1f5d5f5fd5d43906f85836112a89d08"
+        },
+        "row_module": "P196.Agent124ForwardInvariant.Agent124Forward",
+        "original_acceptance_record": {
+          "bytes": 226922,
+          "sha256": "ec4449b761cf8185e8218460f5f99657c95d47f28fab7ebf5fa791b387bd69cd",
+          "git_blob": "3f9e0ac8e7b560815d66ffa1e8ae2dcbe2ae016e"
+        },
+        "original_independent_context_review": "85d3a0126d9d400c314c9132bee2a91d88d6a875",
+        "cache_flag_is_not_acceptance": true
+      }
+    },
+    {
+      "module": "P196.Agent124ForwardInvariant.A124W3Data000",
+      "imports": [
+        "P196.Agent117P2641.Agent124CodeCert"
+      ],
+      "selected_records": [
+        {
+          "bytes": 2173120,
+          "sha256": "febfc46adde892a1576cb43af4c004958fae00c8a630e8509833be59add95063",
+          "git_blob": "2b93298285ce818bbfabf19c444b41c46aa40299"
+        },
+        {
+          "bytes": 47093,
+          "sha256": "a187a2ca29a66df8b9c0946d13723c4afa374835651cd46b790932296718a7d6",
+          "git_blob": "e67df34f67fd8800f7549e0733b242be34324fb2"
+        }
+      ],
+      "acceptance": {
+        "kind": "ORIGINAL_ACCEPTED_SOURCE_OBJECT_JOIN",
+        "carrier": {
+          "bytes": 886304,
+          "sha256": "2fe2fab4da02a89d82fd30a8b1a10b728c963b03c5df8edd66ed2f92cee0c57e",
+          "git_blob": "688baa03c1f5d5f5fd5d43906f85836112a89d08"
+        },
+        "row_module": "P196.Agent124ForwardInvariant.A124W3Data000",
+        "original_acceptance_record": {
+          "bytes": 226922,
+          "sha256": "ec4449b761cf8185e8218460f5f99657c95d47f28fab7ebf5fa791b387bd69cd",
+          "git_blob": "3f9e0ac8e7b560815d66ffa1e8ae2dcbe2ae016e"
+        },
+        "original_independent_context_review": "85d3a0126d9d400c314c9132bee2a91d88d6a875",
+        "cache_flag_is_not_acceptance": true
+      }
+    },
+    {
+      "module": "P196.Agent124ForwardInvariant.A124W3Data001",
+      "imports": [
+        "P196.Agent117P2641.Agent124CodeCert"
+      ],
+      "selected_records": [
+        {
+          "bytes": 2172064,
+          "sha256": "72522f9a246da35088a2141ce3793ac01ebad90f0d56a99ea2bde8394c7d97b5",
+          "git_blob": "4ba24867f2dc326203e31d6e6ce5655c268760d7"
+        },
+        {
+          "bytes": 48686,
+          "sha256": "4cfd2e35e2983b66b6671ca070975994ed5022237fbcd29dd9316b75ec73aeae",
+          "git_blob": "e8fc3151f65252daa0b29411f66444c55aeef128"
+        }
+      ],
+      "acceptance": {
+        "kind": "ORIGINAL_ACCEPTED_SOURCE_OBJECT_JOIN",
+        "carrier": {
+          "bytes": 886304,
+          "sha256": "2fe2fab4da02a89d82fd30a8b1a10b728c963b03c5df8edd66ed2f92cee0c57e",
+          "git_blob": "688baa03c1f5d5f5fd5d43906f85836112a89d08"
+        },
+        "row_module": "P196.Agent124ForwardInvariant.A124W3Data001",
+        "original_acceptance_record": {
+          "bytes": 226922,
+          "sha256": "ec4449b761cf8185e8218460f5f99657c95d47f28fab7ebf5fa791b387bd69cd",
+          "git_blob": "3f9e0ac8e7b560815d66ffa1e8ae2dcbe2ae016e"
+        },
+        "original_independent_context_review": "85d3a0126d9d400c314c9132bee2a91d88d6a875",
+        "cache_flag_is_not_acceptance": true
+      }
+    },
+    {
+      "module": "P196.Agent124ForwardInvariant.A124W3Tree",
+      "imports": [
+        "P196.Agent124ForwardInvariant.A124W3Data000",
+        "P196.Agent124ForwardInvariant.A124W3Data001"
+      ],
+      "selected_records": [
+        {
+          "bytes": 41144,
+          "sha256": "4118c012b2cccc8a4d65e69a1d80999f8ad62c7553538f79c9e8b57deedf6f74",
+          "git_blob": "79ade79403db5e83bb3f5ac8e249d645ab974242"
+        },
+        {
+          "bytes": 774,
+          "sha256": "c6c129d427e2b87fa3a17ed5951d3918ec5c33def5e8bac2599a3f8f7c81d0a6",
+          "git_blob": "46db660016cf59b08212b170d08a1fcf6f1dd273"
+        }
+      ],
+      "acceptance": {
+        "kind": "ORIGINAL_ACCEPTED_SOURCE_OBJECT_JOIN",
+        "carrier": {
+          "bytes": 886304,
+          "sha256": "2fe2fab4da02a89d82fd30a8b1a10b728c963b03c5df8edd66ed2f92cee0c57e",
+          "git_blob": "688baa03c1f5d5f5fd5d43906f85836112a89d08"
+        },
+        "row_module": "P196.Agent124ForwardInvariant.A124W3Tree",
+        "original_acceptance_record": {
+          "bytes": 226922,
+          "sha256": "ec4449b761cf8185e8218460f5f99657c95d47f28fab7ebf5fa791b387bd69cd",
+          "git_blob": "3f9e0ac8e7b560815d66ffa1e8ae2dcbe2ae016e"
+        },
+        "original_independent_context_review": "85d3a0126d9d400c314c9132bee2a91d88d6a875",
+        "cache_flag_is_not_acceptance": true
+      }
+    },
+    {
+      "module": "P196.Agent124ForwardInvariant.A124W3Final",
+      "imports": [
+        "P196.Agent124ForwardInvariant.A124W3Fwd000",
+        "P196.Agent124ForwardInvariant.A124W3Fwd001",
+        "P196.Agent124ForwardInvariant.A124W3Fwd002",
+        "P196.Agent124ForwardInvariant.A124W3Fwd003",
+        "P196.Agent124ForwardInvariant.A124W3Branch"
+      ],
+      "selected_records": [
+        {
+          "bytes": 46480,
+          "sha256": "a5fae2649b3a64d32726e21c08eec19abc7f933618373a4043f9648ca5cd70de",
+          "git_blob": "27bed097414469f260174088a949a9523cb368bc"
+        },
+        {
+          "bytes": 1816,
+          "sha256": "f2b990f651f121dc8c0036b586175e16ecee9c35590efc5e8fa57be1b1d6dd7c",
+          "git_blob": "1a0a060799de7456027e361da08047cc64fc0e4a"
+        }
+      ],
+      "acceptance": {
+        "kind": "ORIGINAL_ACCEPTED_SOURCE_OBJECT_JOIN",
+        "carrier": {
+          "bytes": 886304,
+          "sha256": "2fe2fab4da02a89d82fd30a8b1a10b728c963b03c5df8edd66ed2f92cee0c57e",
+          "git_blob": "688baa03c1f5d5f5fd5d43906f85836112a89d08"
+        },
+        "row_module": "P196.Agent124ForwardInvariant.A124W3Final",
+        "original_acceptance_record": {
+          "bytes": 226922,
+          "sha256": "ec4449b761cf8185e8218460f5f99657c95d47f28fab7ebf5fa791b387bd69cd",
+          "git_blob": "3f9e0ac8e7b560815d66ffa1e8ae2dcbe2ae016e"
+        },
+        "original_independent_context_review": "85d3a0126d9d400c314c9132bee2a91d88d6a875",
+        "cache_flag_is_not_acceptance": true
+      }
+    }
+  ],
+  "route_map": "6129b2e8704406d43549929dbd4dcc41dee5522b",
+  "binary_acquisition": false,
+  "replay": false
+}

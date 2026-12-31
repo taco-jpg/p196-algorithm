@@ -1,0 +1,6 @@
+return function(input){
+const allowed=(x,y)=>{const low=z=>z<=4||(9<=z&&z<=14);const np=z=>z<=5||(9<=z&&z<=14)||z===18;const w=z=>z%10+Math.floor(z/10);return (x===9&&np(y))||(y===9&&np(x))||(x!==9&&y!==9&&low(w(x)+w(y)));};
+const rows=input.orbit_0_through_112.map((v,t)=>{const ds=[...v].reverse().map(Number),W=ds.length,q=ds.map((x,i)=>x+ds[W-1-i]);const bad=[];for(let i=1;i<W;i++)if(!allowed(q[i-1],q[i]))bad.push(i);const c=[0];for(let i=0;i<W;i++)c.push(Math.floor((q[i]+c[i])/10));return {t,value:v,width:W,head:q[0],columns:q,carries:c,palindrome:v===[...v].reverse().join(""),bad_pair_positions:bad,P:q[0]!==13||bad.length>0};});
+const head13=rows.filter(x=>x.head===13);
+return {schema:"held-actual-chain-head13-test-v1",input_git:"b6fc8dee4f24e0f6b7cb2fa39eca62ff26cef09c",new_orbit_iterations:0,rows,head13_times:head13.map(x=>({t:x.t,width:x.width,bad_pair_positions:x.bad_pair_positions,P:x.P})),late_checks:rows.filter(x=>x.t>=108).map(x=>({t:x.t,head:x.head,P:x.P})),failed_one_step_P:rows.slice(1).flatMap((x,i)=>rows[i].P&&!x.P?[{from:i,to:i+1,from_columns:rows[i].columns,to_columns:x.columns,from_carries:rows[i].carries,nonpal_before:!rows[i].palindrome,nonpal_after:!x.palindrome}]:[]),classification:"COMPUTATIONAL_EVIDENCE_ONLY_ON_PREVIOUSLY_RECORDED_STATES"};
+};

@@ -1,0 +1,1401 @@
+import P196.Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Uniform complete symmetric words with arbitrary k.
+W=4*k+13, P=W+1, j=2*k+5. No actual196 ancestry, actual clock,
+FwdW3 membership, or original-seven first-hit premise is supplied.
+This reconstruction preserves the previous unpublished proof design.
+-/
+namespace Direct196Nongrowth.TwoEntryCompleteSymmetricFamily
+open Lychrel196 DecimalDigits FoldedDecimal Direct196History100
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+set_option autoImplicit false
+set_option Elab.async false
+
+private def W (k : Nat) : Nat := 4 * k + 13
+private def P (k : Nat) : Nat := 4 * k + 14
+private def j (k : Nat) : Nat := 2 * k + 5
+private def mirrored (L : Nat) (f : Nat → Nat) (i : Nat) : Nat :=
+  if i < L then f (if i ≤ L - 1 - i then i else L - 1 - i) else 0
+
+private def qLeft (k b : Nat) : Nat :=
+  if b = 0 then 12 else if b = 1 then 1 else if b = 2 then 17
+  else if b < j k then (if b % 2 = 1 then 1 else 8)
+  else if b = j k then 7 else 2
+private def hLeft (k b : Nat) : Nat :=
+  if b = 0 then 3 else if b = 1 then 4
+  else if b = j k then 15 else 9
+private def pLeft (k b : Nat) : Nat :=
+  if b = 0 then 6 else if b < j k then 9
+  else if b = j k then 11 else 0
+private def gLeft (k b : Nat) : Nat :=
+  if b = 0 then 13 else if b < j k then 9
+  else if b = j k then 2 else 1
+private def rLeft (k b : Nat) : Nat :=
+  if b = 0 then 4 else if b = 1 then 3
+  else if b < j k then 9 else if b = j k then 12
+  else if b = j k + 1 then 3 else 2
+
+private def qWord (k : Nat) : Nat → Nat := mirrored (W k) (qLeft k)
+private def hWord (k : Nat) : Nat → Nat := mirrored (P k) (hLeft k)
+private def pWord (k : Nat) : Nat → Nat := mirrored (P k) (pLeft k)
+private def gWord (k : Nat) : Nat → Nat := mirrored (P k) (gLeft k)
+private def rWord (k : Nat) : Nat → Nat := mirrored (P k + 1) (rLeft k)
+private def qCut (k i : Nat) : Nat :=
+  if i = 1 ∨ i = 3 ∨ i = W k - 2 ∨ i = W k then 1 else 0
+private def hCut (k i : Nat) : Nat :=
+  if j k + 1 ≤ i ∧ i ≤ P k - 2 then 1 else 0
+private def pCut (k i : Nat) : Nat :=
+  if i = j k + 1 ∨ (j k + 4 ≤ i ∧ i ≤ P k - 1) then 1 else 0
+private def gCut (k i : Nat) : Nat :=
+  if (1 ≤ i ∧ i ≤ j k) ∨ i = P k then 1 else 0
+private def rCut (k i : Nat) : Nat :=
+  if i = j k + 1 ∨ (j k + 5 ≤ i ∧ i ≤ P k - 1) then 1 else 0
+
+private theorem mirrored_left (L : Nat) (f : Nat → Nat) (i : Nat)
+    (hi : i < L) (hl : i ≤ L - 1 - i) :
+    mirrored L f i = f i := by
+  simp only [mirrored, if_pos hi, if_pos hl]
+
+private theorem mirrored_right (L : Nat) (f : Nat → Nat) (i : Nat)
+    (hi : i < L) (hl : ¬ i ≤ L - 1 - i) :
+    mirrored L f i = f (L - 1 - i) := by
+  simp only [mirrored, if_pos hi, if_neg hl]
+
+private theorem mirrored_bounded (L : Nat) (f : Nat → Nat)
+    (hf : ∀ b, f b ≤ 18) : ∀ i, mirrored L f i ≤ 18 := by
+  intro i
+  unfold mirrored
+  split
+  · exact hf _
+  · omega
+
+private theorem mirrored_symmetric (L : Nat) (f : Nat → Nat)
+    (i : Nat) (hi : i < L) :
+    mirrored L f i = mirrored L f (L - 1 - i) := by
+  have hm : L - 1 - i < L := by omega
+  have hrr : L - 1 - (L - 1 - i) = i := by omega
+  simp only [mirrored, if_pos hi, if_pos hm, hrr]
+  by_cases hl : i ≤ L - 1 - i
+  · by_cases hr : L - 1 - i ≤ i
+    · simp only [if_pos hl, if_pos hr]
+      exact congrArg f (by omega)
+    · simp only [if_pos hl, if_neg hr]
+  · have hr : L - 1 - i ≤ i := by omega
+    simp only [if_neg hl, if_pos hr]
+
+private theorem symmetric_ext (L : Nat) (a b : Nat → Nat)
+    (ha : ∀ i, i < L → a i = a (L - 1 - i))
+    (hb : ∀ i, i < L → b i = b (L - 1 - i))
+    (left : ∀ i, i < L → i ≤ L - 1 - i → a i = b i) :
+    ∀ i, i < L → a i = b i := by
+  intro i hi
+  by_cases hl : i ≤ L - 1 - i
+  · exact left i hi hl
+  · have hm : L - 1 - i < L := by omega
+    have hmleft : L - 1 - i ≤ L - 1 - (L - 1 - i) := by omega
+    calc
+      a i = a (L - 1 - i) := ha i hi
+      _ = b (L - 1 - i) := left (L - 1 - i) hm hmleft
+      _ = b i := (hb i hi).symm
+
+private theorem carry_from_recurrence (L : Nat) (a c : Nat → Nat)
+    (zero : c 0 = 0)
+    (step : ∀ i, i < L → c (i + 1) = (a i + c i) / 10) :
+    ∀ i, i ≤ L → carry a i = c i := by
+  intro i
+  induction i with
+  | zero =>
+      intro hi
+      simpa only [carry] using zero.symm
+  | succ i ih =>
+      intro hi
+      change (a i + carry a i) / 10 = c (i + 1)
+      rw [ih (by omega)]
+      exact (step i (by omega)).symm
+
+private theorem nongrowing_symmetric (L : Nat) (a : Nat → Nat)
+    (hc : carry a L = 0) :
+    ∀ i, i < L → nextColumns a L i = nextColumns a L (L - 1 - i) := by
+  intro i hi
+  simpa only [nextColumns, if_pos hc] using
+    (columnSum_symmetric (output a) L i hi)
+
+private theorem growing_symmetric (L : Nat) (a : Nat → Nat)
+    (hc : carry a L = 1) :
+    ∀ i, i < L + 1 →
+      nextColumns a L i = nextColumns a L (L + 1 - 1 - i) := by
+  intro i hi
+  have hn : carry a L ≠ 0 := by omega
+  simpa only [nextColumns, if_neg hn] using
+    (columnSum_symmetric (extended a L) (L + 1) i hi)
+
+private theorem q_left (k i : Nat) (hi : i < W k)
+    (hl : i ≤ (W k) - 1 - i) : qWord k i = qLeft k i :=
+  mirrored_left (W k) (qLeft k) i hi hl
+
+private theorem q_right (k i : Nat) (hi : i < W k)
+    (hl : ¬ i ≤ (W k) - 1 - i) :
+    qWord k i = qLeft k ((W k) - 1 - i) :=
+  mirrored_right (W k) (qLeft k) i hi hl
+
+private theorem h_left (k i : Nat) (hi : i < P k)
+    (hl : i ≤ (P k) - 1 - i) : hWord k i = hLeft k i :=
+  mirrored_left (P k) (hLeft k) i hi hl
+
+private theorem h_right (k i : Nat) (hi : i < P k)
+    (hl : ¬ i ≤ (P k) - 1 - i) :
+    hWord k i = hLeft k ((P k) - 1 - i) :=
+  mirrored_right (P k) (hLeft k) i hi hl
+
+private theorem p_left (k i : Nat) (hi : i < P k)
+    (hl : i ≤ (P k) - 1 - i) : pWord k i = pLeft k i :=
+  mirrored_left (P k) (pLeft k) i hi hl
+
+private theorem p_right (k i : Nat) (hi : i < P k)
+    (hl : ¬ i ≤ (P k) - 1 - i) :
+    pWord k i = pLeft k ((P k) - 1 - i) :=
+  mirrored_right (P k) (pLeft k) i hi hl
+
+private theorem g_left (k i : Nat) (hi : i < P k)
+    (hl : i ≤ (P k) - 1 - i) : gWord k i = gLeft k i :=
+  mirrored_left (P k) (gLeft k) i hi hl
+
+private theorem g_right (k i : Nat) (hi : i < P k)
+    (hl : ¬ i ≤ (P k) - 1 - i) :
+    gWord k i = gLeft k ((P k) - 1 - i) :=
+  mirrored_right (P k) (gLeft k) i hi hl
+
+private theorem r_left (k i : Nat) (hi : i < P k + 1)
+    (hl : i ≤ (P k + 1) - 1 - i) : rWord k i = rLeft k i :=
+  mirrored_left (P k + 1) (rLeft k) i hi hl
+
+private theorem r_right (k i : Nat) (hi : i < P k + 1)
+    (hl : ¬ i ≤ (P k + 1) - 1 - i) :
+    rWord k i = rLeft k ((P k + 1) - 1 - i) :=
+  mirrored_right (P k + 1) (rLeft k) i hi hl
+
+private theorem q_profile_bounded (k b : Nat) : qLeft k b ≤ 18 := by
+  simp only [qLeft, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem q_bounded (k i : Nat) : qWord k i ≤ 18 :=
+  mirrored_bounded (W k) (qLeft k) (q_profile_bounded k) i
+
+private theorem h_profile_bounded (k b : Nat) : hLeft k b ≤ 18 := by
+  simp only [hLeft, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem h_bounded (k i : Nat) : hWord k i ≤ 18 :=
+  mirrored_bounded (P k) (hLeft k) (h_profile_bounded k) i
+
+private theorem p_profile_bounded (k b : Nat) : pLeft k b ≤ 18 := by
+  simp only [pLeft, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem p_bounded (k i : Nat) : pWord k i ≤ 18 :=
+  mirrored_bounded (P k) (pLeft k) (p_profile_bounded k) i
+
+private theorem g_profile_bounded (k b : Nat) : gLeft k b ≤ 18 := by
+  simp only [gLeft, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem g_bounded (k i : Nat) : gWord k i ≤ 18 :=
+  mirrored_bounded (P k) (gLeft k) (g_profile_bounded k) i
+
+private theorem r_profile_bounded (k b : Nat) : rLeft k b ≤ 18 := by
+  simp only [rLeft, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem r_bounded (k i : Nat) : rWord k i ≤ 18 :=
+  mirrored_bounded (P k + 1) (rLeft k) (r_profile_bounded k) i
+
+private theorem q_admissible (k : Nat) : Admissible (W k) (qWord k) := by
+  refine ⟨by dsimp [W, P]; omega, ?_, ?_, ?_, ?_⟩
+  · rw [q_left k 0 (by dsimp [W, P]; omega) (by omega)]
+    simp only [qLeft, W, P, j]
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · intro i hi
+    exact q_bounded k i
+  · intro i hi
+    exact mirrored_symmetric (W k) (qLeft k) i hi
+  · intro i hi hcenter
+    rw [q_left k i hi (by omega)]
+    simp only [qLeft, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+
+private theorem h_admissible (k : Nat) : Admissible (P k) (hWord k) := by
+  refine ⟨by dsimp [W, P]; omega, ?_, ?_, ?_, ?_⟩
+  · rw [h_left k 0 (by dsimp [W, P]; omega) (by omega)]
+    simp only [hLeft, W, P, j]
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · intro i hi
+    exact h_bounded k i
+  · intro i hi
+    exact mirrored_symmetric (P k) (hLeft k) i hi
+  · intro i hi hcenter
+    dsimp [P] at hi hcenter
+    omega
+
+private theorem p_admissible (k : Nat) : Admissible (P k) (pWord k) := by
+  refine ⟨by dsimp [W, P]; omega, ?_, ?_, ?_, ?_⟩
+  · rw [p_left k 0 (by dsimp [W, P]; omega) (by omega)]
+    simp only [pLeft, W, P, j]
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · intro i hi
+    exact p_bounded k i
+  · intro i hi
+    exact mirrored_symmetric (P k) (pLeft k) i hi
+  · intro i hi hcenter
+    dsimp [P] at hi hcenter
+    omega
+
+private theorem g_admissible (k : Nat) : Admissible (P k) (gWord k) := by
+  refine ⟨by dsimp [W, P]; omega, ?_, ?_, ?_, ?_⟩
+  · rw [g_left k 0 (by dsimp [W, P]; omega) (by omega)]
+    simp only [gLeft, W, P, j]
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · intro i hi
+    exact g_bounded k i
+  · intro i hi
+    exact mirrored_symmetric (P k) (gLeft k) i hi
+  · intro i hi hcenter
+    dsimp [P] at hi hcenter
+    omega
+
+private theorem r_admissible (k : Nat) : Admissible (P k + 1) (rWord k) := by
+  refine ⟨by dsimp [W, P]; omega, ?_, ?_, ?_, ?_⟩
+  · rw [r_left k 0 (by dsimp [W, P]; omega) (by omega)]
+    simp only [rLeft, W, P, j]
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · intro i hi
+    exact r_bounded k i
+  · intro i hi
+    exact mirrored_symmetric (P k + 1) (rLeft k) i hi
+  · intro i hi hcenter
+    rw [r_left k i hi (by omega)]
+    simp only [rLeft, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+
+private theorem q_cut_zero (k : Nat) : qCut k 0 = 0 := by
+  simp only [qCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem q_cut_step (k i : Nat) (hi : i < W k) :
+    qCut k (i + 1) = (qWord k i + qCut k i) / 10 := by
+  by_cases hl : i ≤ (W k) - 1 - i
+  · rw [q_left k i hi hl]
+    simp only [qLeft, qCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · rw [q_right k i hi hl]
+    simp only [qLeft, qCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+
+private theorem q_carry (k i : Nat) (hi : i ≤ W k) :
+    carry (qWord k) i = qCut k i :=
+  carry_from_recurrence (W k) (qWord k) (qCut k)
+    (q_cut_zero k) (q_cut_step k) i hi
+
+private theorem h_cut_zero (k : Nat) : hCut k 0 = 0 := by
+  simp only [hCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem h_cut_step (k i : Nat) (hi : i < P k) :
+    hCut k (i + 1) = (hWord k i + hCut k i) / 10 := by
+  by_cases hl : i ≤ (P k) - 1 - i
+  · rw [h_left k i hi hl]
+    simp only [hLeft, hCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · rw [h_right k i hi hl]
+    simp only [hLeft, hCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+
+private theorem h_carry (k i : Nat) (hi : i ≤ P k) :
+    carry (hWord k) i = hCut k i :=
+  carry_from_recurrence (P k) (hWord k) (hCut k)
+    (h_cut_zero k) (h_cut_step k) i hi
+
+private theorem p_cut_zero (k : Nat) : pCut k 0 = 0 := by
+  simp only [pCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem p_cut_step (k i : Nat) (hi : i < P k) :
+    pCut k (i + 1) = (pWord k i + pCut k i) / 10 := by
+  by_cases hl : i ≤ (P k) - 1 - i
+  · rw [p_left k i hi hl]
+    simp only [pLeft, pCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · rw [p_right k i hi hl]
+    simp only [pLeft, pCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+
+private theorem p_carry (k i : Nat) (hi : i ≤ P k) :
+    carry (pWord k) i = pCut k i :=
+  carry_from_recurrence (P k) (pWord k) (pCut k)
+    (p_cut_zero k) (p_cut_step k) i hi
+
+private theorem g_cut_zero (k : Nat) : gCut k 0 = 0 := by
+  simp only [gCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem g_cut_step (k i : Nat) (hi : i < P k) :
+    gCut k (i + 1) = (gWord k i + gCut k i) / 10 := by
+  by_cases hl : i ≤ (P k) - 1 - i
+  · rw [g_left k i hi hl]
+    simp only [gLeft, gCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · rw [g_right k i hi hl]
+    simp only [gLeft, gCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+
+private theorem g_carry (k i : Nat) (hi : i ≤ P k) :
+    carry (gWord k) i = gCut k i :=
+  carry_from_recurrence (P k) (gWord k) (gCut k)
+    (g_cut_zero k) (g_cut_step k) i hi
+
+private theorem r_cut_zero (k : Nat) : rCut k 0 = 0 := by
+  simp only [rCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem r_cut_step (k i : Nat) (hi : i < P k + 1) :
+    rCut k (i + 1) = (rWord k i + rCut k i) / 10 := by
+  by_cases hl : i ≤ (P k + 1) - 1 - i
+  · rw [r_left k i hi hl]
+    simp only [rLeft, rCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · rw [r_right k i hi hl]
+    simp only [rLeft, rCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+
+private theorem r_carry (k i : Nat) (hi : i ≤ P k + 1) :
+    carry (rWord k) i = rCut k i :=
+  carry_from_recurrence (P k + 1) (rWord k) (rCut k)
+    (r_cut_zero k) (r_cut_step k) i hi
+
+private theorem q_terminal (k : Nat) : carry (qWord k) (W k) = 1 := by
+  rw [q_carry k (W k) (by omega)]
+  simp only [qCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem h_terminal (k : Nat) : carry (hWord k) (P k) = 0 := by
+  rw [h_carry k (P k) (by omega)]
+  simp only [hCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem p_terminal (k : Nat) : carry (pWord k) (P k) = 0 := by
+  rw [p_carry k (P k) (by omega)]
+  simp only [pCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem g_terminal (k : Nat) : carry (gWord k) (P k) = 1 := by
+  rw [g_carry k (P k) (by omega)]
+  simp only [gCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem r_terminal (k : Nat) : carry (rWord k) (P k + 1) = 0 := by
+  rw [r_carry k (P k + 1) (by omega)]
+  simp only [rCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem q_h_outer (k : Nat) :
+    hWord k 0 + 10 * qCut k 1 = qWord k 0 + 1 := by
+  rw [q_left k 0 (by dsimp [W]; omega) (by omega),
+    h_left k 0 (by dsimp [P]; omega) (by omega)]
+  simp only [qLeft, hLeft, qCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem q_h_balance (k i : Nat)
+    (hi0 : 0 < i) (hi : i < P k) (hl : i ≤ P k - 1 - i) :
+    hWord k i + 10 * (qCut k (i + 1) + qCut k (W k - i + 1)) =
+      qWord k i + qWord k (i - 1) + qCut k i + qCut k (W k - i) := by
+  rw [h_left k i hi hl,
+    q_left k i (by dsimp [W, P] at *; omega) (by dsimp [W, P] at *; omega),
+    q_left k (i - 1) (by dsimp [W, P] at *; omega)
+      (by dsimp [W, P] at *; omega)]
+  simp only [qLeft, hLeft, qCut, W, P, j] at *
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem h_p_balance (k i : Nat)
+    (hi : i < P k) (hl : i ≤ P k - 1 - i) :
+    pWord k i + 10 * (hCut k (i + 1) + hCut k (P k - i)) =
+      2 * hWord k i + hCut k i + hCut k (P k - 1 - i) := by
+  rw [h_left k i hi hl, p_left k i hi hl]
+  simp only [hLeft, pLeft, hCut, W, P, j] at *
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem p_g_balance (k i : Nat)
+    (hi : i < P k) (hl : i ≤ P k - 1 - i) :
+    gWord k i + 10 * (pCut k (i + 1) + pCut k (P k - i)) =
+      2 * pWord k i + pCut k i + pCut k (P k - 1 - i) := by
+  rw [p_left k i hi hl, g_left k i hi hl]
+  simp only [pLeft, gLeft, pCut, W, P, j] at *
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem g_r_outer (k : Nat) :
+    rWord k 0 + 10 * gCut k 1 = gWord k 0 + 1 := by
+  rw [g_left k 0 (by dsimp [P]; omega) (by omega),
+    r_left k 0 (by dsimp [P]; omega) (by omega)]
+  simp only [gLeft, rLeft, gCut, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem g_r_balance (k i : Nat)
+    (hi0 : 0 < i) (hi : i < P k + 1) (hl : i ≤ P k + 1 - 1 - i) :
+    rWord k i + 10 * (gCut k (i + 1) + gCut k (P k - i + 1)) =
+      gWord k i + gWord k (i - 1) + gCut k i + gCut k (P k - i) := by
+  rw [r_left k i hi hl,
+    g_left k (i - 1) (by dsimp [P] at *; omega) (by omega)]
+  have hiP : i < P k := by dsimp [P] at *; omega
+  by_cases hleft : i ≤ P k - 1 - i
+  · rw [g_left k i hiP hleft]
+    simp only [gLeft, rLeft, gCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · rw [g_right k i hiP hleft]
+    simp only [gLeft, rLeft, gCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+
+
+private theorem q_map (k : Nat) :
+    ∀ i, i < P k → nextColumns (qWord k) (W k) i = hWord k i := by
+  have width : P k = W k + 1 := by dsimp [W, P]; omega
+  have sym : ∀ i, i < P k →
+      nextColumns (qWord k) (W k) i =
+        nextColumns (qWord k) (W k) (P k - 1 - i) := by
+    intro i hi
+    have hs := growing_symmetric (W k) (qWord k) (q_terminal k) i (by omega)
+    simpa only [← width] using hs
+  apply symmetric_ext (P k) (nextColumns (qWord k) (W k)) (hWord k)
+    sym (h_admissible k).2.2.2.1
+  intro i hi hl
+  by_cases hz : i = 0
+  · subst i
+    have eq := next_column_overflow_outer (qWord k) (W k)
+      (by dsimp [W]; omega) (q_terminal k)
+    rw [q_carry k 1 (by dsimp [W]; omega)] at eq
+    have expected := q_h_outer k
+    omega
+  · have hi0 : 0 < i := by omega
+    have hiW : i < W k := by dsimp [W, P] at *; omega
+    have eq := next_column_overflow_interior (qWord k) (W k) i hi0 hiW
+      (q_admissible k).2.2.2.1 (q_terminal k)
+    rw [q_carry k (i + 1) (by omega),
+      q_carry k (W k - i + 1) (by omega),
+      q_carry k i (by omega), q_carry k (W k - i) (by omega)] at eq
+    have expected := q_h_balance k i hi0 hi hl
+    omega
+
+private theorem h_map (k : Nat) :
+    ∀ i, i < P k → nextColumns (hWord k) (P k) i = pWord k i := by
+  apply symmetric_ext (P k) (nextColumns (hWord k) (P k)) (pWord k)
+    (nongrowing_symmetric (P k) (hWord k) (h_terminal k))
+    (p_admissible k).2.2.2.1
+  intro i hi hl
+  have eq := next_column_no_overflow (hWord k) (P k) i hi
+    (h_admissible k).2.2.2.1 (h_terminal k)
+  rw [h_carry k (i + 1) (by omega), h_carry k (P k - i) (by omega),
+    h_carry k i (by omega), h_carry k (P k - 1 - i) (by omega)] at eq
+  have expected := h_p_balance k i hi hl
+  omega
+
+private theorem p_map (k : Nat) :
+    ∀ i, i < P k → nextColumns (pWord k) (P k) i = gWord k i := by
+  apply symmetric_ext (P k) (nextColumns (pWord k) (P k)) (gWord k)
+    (nongrowing_symmetric (P k) (pWord k) (p_terminal k))
+    (g_admissible k).2.2.2.1
+  intro i hi hl
+  have eq := next_column_no_overflow (pWord k) (P k) i hi
+    (p_admissible k).2.2.2.1 (p_terminal k)
+  rw [p_carry k (i + 1) (by omega), p_carry k (P k - i) (by omega),
+    p_carry k i (by omega), p_carry k (P k - 1 - i) (by omega)] at eq
+  have expected := p_g_balance k i hi hl
+  omega
+
+private theorem g_map (k : Nat) :
+    ∀ i, i < P k + 1 → nextColumns (gWord k) (P k) i = rWord k i := by
+  apply symmetric_ext (P k + 1) (nextColumns (gWord k) (P k)) (rWord k)
+    (growing_symmetric (P k) (gWord k) (g_terminal k))
+    (r_admissible k).2.2.2.1
+  intro i hi hl
+  by_cases hz : i = 0
+  · subst i
+    have eq := next_column_overflow_outer (gWord k) (P k)
+      (by dsimp [P]; omega) (g_terminal k)
+    rw [g_carry k 1 (by dsimp [P]; omega)] at eq
+    have expected := g_r_outer k
+    omega
+  · have hi0 : 0 < i := by omega
+    have hiP : i < P k := by dsimp [P] at *; omega
+    have eq := next_column_overflow_interior (gWord k) (P k) i hi0 hiP
+      (g_admissible k).2.2.2.1 (g_terminal k)
+    rw [g_carry k (i + 1) (by omega),
+      g_carry k (P k - i + 1) (by omega),
+      g_carry k i (by omega), g_carry k (P k - i) (by omega)] at eq
+    have expected := g_r_balance k i hi0 hi hl
+    omega
+
+private theorem next_g_carry (k i : Nat) (hi : i ≤ P k + 1) :
+    carry (nextColumns (gWord k) (P k)) i = rCut k i := by
+  have same := carry_congr_upto (nextColumns (gWord k) (P k))
+    (rWord k) (P k + 1) (g_map k) i hi
+  exact same.trans (r_carry k i hi)
+
+private theorem low_guard_swap (x a b : Nat) (h : LowGuard x a b) :
+    LowGuard x b a := by
+  unfold LowGuard at *
+  omega
+
+private theorem r_guard_left (k i : Nat)
+    (hi : i < P k + 1) (hl : i ≤ P k + 1 - 1 - i) :
+    LowGuard (rWord k i) (rCut k i) (rCut k (P k - i)) := by
+  rw [r_left k i hi hl]
+  simp only [LowGuard, rLeft, rCut, W, P, j] at *
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem r_guard (k i : Nat) (hi : i < P k + 1) :
+    LowGuard (rWord k i) (rCut k i) (rCut k (P k - i)) := by
+  by_cases hl : i ≤ P k - i
+  · exact r_guard_left k i hi (by omega)
+  · have hm : P k - i < P k + 1 := by omega
+    have hmleft : P k - i ≤ P k + 1 - 1 - (P k - i) := by omega
+    have back := r_guard_left k (P k - i) hm hmleft
+    have double : P k - (P k - i) = i := by omega
+    have sym : rWord k i = rWord k (P k - i) := by
+      have hs := (r_admissible k).2.2.2.1 i hi
+      simpa only [Nat.add_sub_cancel] using hs
+    rw [double, ← sym] at back
+    exact low_guard_swap (rWord k i) (rCut k (P k - i)) (rCut k i) back
+
+private theorem source_guard (k : Nat) : SourceGuard (gWord k) (P k) := by
+  unfold SourceGuard
+  intro i hi
+  have coefficient := sourceCoefficient_eq_next (gWord k) (P k) i
+    (by dsimp [P]; omega) hi (g_admissible k).2.2.2.1 (g_terminal k)
+  rw [coefficient, g_map k i hi,
+    next_g_carry k i (by omega), next_g_carry k (P k - i) (by omega)]
+  exact r_guard k i hi
+
+private theorem complete_context (k : Nat) :
+    SameGrowingCoupledContext (W k) (P k)
+      (qWord k) (hWord k) (pWord k) (gWord k) := by
+  unfold SameGrowingCoupledContext SameCoupledContext
+  exact ⟨by dsimp [W, P]; omega, q_admissible k, q_terminal k, q_map k,
+    h_admissible k, p_admissible k, g_admissible k,
+    h_terminal k, p_terminal k, g_terminal k, h_map k, p_map k,
+    source_guard k⟩
+
+private theorem band_data (k i : Nat) (hi2 : 2 ≤ i) (hi : i < j k) :
+    gWord k i = 9 ∧ rWord k i = 9 ∧
+    gCut k (i + 1) = 1 ∧ gCut k (P k - 1 - i) = 0 ∧
+    rCut k (i + 1) = 0 ∧ rCut k (P k - i) = 1 := by
+  rw [g_left k i (by dsimp [P, j] at *; omega) (by dsimp [P, j] at *; omega),
+    r_left k i (by dsimp [P, j] at *; omega) (by dsimp [P, j] at *; omega)]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals simp only [gLeft, rLeft, gCut, rCut, W, P, j] at *
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem nine_band (k i : Nat) (hi2 : 2 ≤ i) (hi : i < j k) :
+    NineBandAt (P k) (gWord k) i := by
+  unfold NineBandAt
+  rw [g_map k i (by dsimp [P, j] at *; omega),
+    g_carry k (i + 1) (by dsimp [P, j] at *; omega),
+    g_carry k (P k - 1 - i) (by omega),
+    next_g_carry k (i + 1) (by dsimp [P, j] at *; omega),
+    next_g_carry k (P k - i) (by omega)]
+  exact band_data k i hi2 hi
+
+private theorem before_exit (k i : Nat) (hi3 : 3 ≤ i) (hi : i < j k) :
+    GrowingCoupledNineAt (W k) (P k)
+      (qWord k) (hWord k) (pWord k) (gWord k) i := by
+  have ctx := complete_context k
+  have old := nine_coupled_at (P k) (hWord k) (pWord k) (gWord k) i
+    ctx.2.2.2.2 (by dsimp [P, j] at *; omega)
+    (nine_band k i (by omega) hi)
+  exact growing_nine_at (W k) (P k) (qWord k) (hWord k) (pWord k)
+    (gWord k) i ctx (by omega) (by dsimp [W, j] at *; omega) old
+
+private theorem low_exit (k : Nat) : NineLowExit (P k) (gWord k) (j k) := by
+  unfold NineLowExit
+  rw [g_map k (j k) (by dsimp [P, j]; omega),
+    g_carry k (j k) (by dsimp [P, j]; omega),
+    g_carry k (j k + 1) (by dsimp [P, j]; omega),
+    g_carry k (P k - j k) (by omega),
+    next_g_carry k (j k) (by dsimp [P, j]; omega),
+    next_g_carry k (j k + 1) (by dsimp [P, j]; omega),
+    next_g_carry k (P k + 1 - j k) (by omega),
+    g_carry k (P k - 1 - j k) (by omega),
+    next_g_carry k (P k - j k) (by omega)]
+  rw [g_left k (j k) (by dsimp [P, j]; omega) (by dsimp [P, j]; omega),
+    r_left k (j k) (by dsimp [P, j]; omega) (by dsimp [P, j]; omega)]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals simp only [gLeft, rLeft, gCut, rCut, LowGuard, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem growing_exit (k : Nat) :
+    GrowingCoupledLowExit (W k) (P k)
+      (qWord k) (hWord k) (pWord k) (gWord k) (j k) := by
+  have ctx := complete_context k
+  have old := low_exit_coupled (P k) (hWord k) (pWord k) (gWord k) (j k)
+    ctx.2.2.2.2 (by dsimp [P, j]; omega) (low_exit k)
+  exact growing_low_exit (W k) (P k) (qWord k) (hWord k) (pWord k)
+    (gWord k) (j k) ctx (by dsimp [j]; omega)
+    (by dsimp [W, j]; omega) old
+
+private theorem first_return (k : Nat) :
+    FirstGReturn (P k) (gWord k) (j k) (W k) := by
+  unfold FirstGReturn
+  refine ⟨by dsimp [W, j]; omega, by dsimp [W, P]; omega, ?_, ?_, ?_, ?_⟩
+  · rw [g_carry k (W k) (by dsimp [W, P]; omega)]
+    simp only [gCut, W, P, j]
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · rw [g_carry k (W k + 1) (by dsimp [W, P]; omega)]
+    simp only [gCut, W, P, j]
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · rw [g_right k (W k) (by dsimp [W, P]; omega) (by dsimp [W, P]; omega)]
+    simp only [gLeft, W, P, j]
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · intro i hj hi
+    rw [g_carry k (i + 1) (by dsimp [W, P] at *; omega)]
+    simp only [gCut, W, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+
+private theorem return_column (k : Nat) :
+    FirstReturnColumn (P k) (gWord k) (W k) :=
+  first_return_column (P k) (gWord k) (j k) (W k)
+    (g_admissible k) (g_terminal k) (source_guard k) (first_return k)
+
+private theorem q_repeated_blocks (k u : Nat) (hu : u < k + 1) :
+    qWord k (3 + 2 * u) = 1 ∧ qWord k (4 + 2 * u) = 8 ∧
+    qWord k (j k + 3 + 2 * u) = 8 ∧ qWord k (j k + 4 + 2 * u) = 1 := by
+  rw [q_left k (3 + 2 * u) (by dsimp [W]; omega) (by dsimp [W]; omega),
+    q_left k (4 + 2 * u) (by dsimp [W]; omega) (by dsimp [W]; omega),
+    q_right k (j k + 3 + 2 * u) (by dsimp [W, j]; omega) (by dsimp [W, j]; omega),
+    q_right k (j k + 4 + 2 * u) (by dsimp [W, j]; omega) (by dsimp [W, j]; omega)]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  all_goals simp only [qLeft, W, P, j] at *
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem q_boundary_blocks (k : Nat) :
+    qWord k 0 = 12 ∧ qWord k 1 = 1 ∧ qWord k 2 = 17 ∧
+    qWord k (j k) = 7 ∧ qWord k (j k + 1) = 2 ∧ qWord k (j k + 2) = 7 ∧
+    qWord k (W k - 3) = 17 ∧ qWord k (W k - 2) = 1 ∧ qWord k (W k - 1) = 12 := by
+  rw [q_left k 0 (by dsimp [W]; omega) (by omega),
+    q_left k 1 (by dsimp [W]; omega) (by dsimp [W]; omega),
+    q_left k 2 (by dsimp [W]; omega) (by dsimp [W]; omega),
+    q_left k (j k) (by dsimp [W, j]; omega) (by dsimp [W, j]; omega),
+    q_left k (j k + 1) (by dsimp [W, j]; omega) (by dsimp [W, j]; omega),
+    q_right k (j k + 2) (by dsimp [W, j]; omega) (by dsimp [W, j]; omega),
+    q_right k (W k - 3) (by dsimp [W]; omega) (by dsimp [W]; omega),
+    q_right k (W k - 2) (by dsimp [W]; omega) (by dsimp [W]; omega),
+    q_right k (W k - 1) (by dsimp [W]; omega) (by dsimp [W]; omega)]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals simp only [qLeft, W, P, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem physical_endpoint (k : Nat) :
+    hWord k (W k) = hWord k 0 ∧ pWord k (W k) = pWord k 0 ∧
+    gWord k (W k) = gWord k 0 ∧
+    hWord k (W k) + 10 * carry (qWord k) 1 = qWord k 0 + 1 := by
+  have hw : W k < P k := by dsimp [W, P]; omega
+  have idx : P k - 1 - W k = 0 := by dsimp [W, P]; omega
+  have hh := (h_admissible k).2.2.2.1 (W k) hw
+  have hp := (p_admissible k).2.2.2.1 (W k) hw
+  have hg := (g_admissible k).2.2.2.1 (W k) hw
+  rw [idx] at hh hp hg
+  refine ⟨hh, hp, hg, ?_⟩
+  rw [hh, q_carry k 1 (by dsimp [W]; omega)]
+  exact q_h_outer k
+
+/- The final nongrowing R-to-S step is part of the same complete-word family. -/
+private def sLeft (k b : Nat) : Nat :=
+  if b = 0 then 8 else if b = 1 then 7
+  else if b < j k then 9 else if b = j k then 4
+  else if b = j k + 1 then 7 else 4
+private def sWord (k : Nat) : Nat → Nat := mirrored (P k + 1) (sLeft k)
+
+private theorem s_left (k i : Nat) (hi : i < P k + 1)
+    (hl : i ≤ P k + 1 - 1 - i) : sWord k i = sLeft k i :=
+  mirrored_left (P k + 1) (sLeft k) i hi hl
+
+private theorem s_profile_low (k b : Nat) : sLeft k b ≤ 9 := by
+  simp only [sLeft, j]
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem s_low (k i : Nat) : sWord k i ≤ 9 := by
+  unfold sWord mirrored
+  split
+  · exact s_profile_low k _
+  · omega
+
+private theorem s_admissible (k : Nat) : Admissible (P k + 1) (sWord k) := by
+  refine ⟨by dsimp [P]; omega, ?_, ?_, ?_, ?_⟩
+  · rw [s_left k 0 (by dsimp [P]; omega) (by omega)]
+    simp only [sLeft, j]
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+  · intro i hi
+    have low := s_low k i
+    omega
+  · intro i hi
+    exact mirrored_symmetric (P k + 1) (sLeft k) i hi
+  · intro i hi hcenter
+    rw [s_left k i hi (by omega)]
+    simp only [sLeft, P, j] at *
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals (first | omega | split)
+    all_goals omega
+
+private theorem s_carry (k i : Nat) (hi : i ≤ P k + 1) :
+    carry (sWord k) i = 0 := by
+  have allCuts := carry_from_recurrence (P k + 1) (sWord k) (fun _ => 0)
+    (by rfl) (by
+      intro a ha
+      have low := s_low k a
+      omega)
+  exact allCuts i hi
+
+private theorem r_s_balance (k i : Nat)
+    (hi : i < P k + 1) (hl : i ≤ P k + 1 - 1 - i) :
+    sWord k i + 10 * (rCut k (i + 1) + rCut k (P k + 1 - i)) =
+      2 * rWord k i + rCut k i + rCut k (P k + 1 - 1 - i) := by
+  rw [r_left k i hi hl, s_left k i hi hl]
+  simp only [rLeft, sLeft, rCut, W, P, j] at *
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals (first | omega | split)
+  all_goals omega
+
+private theorem r_map (k : Nat) :
+    ∀ i, i < P k + 1 → nextColumns (rWord k) (P k + 1) i = sWord k i := by
+  apply symmetric_ext (P k + 1) (nextColumns (rWord k) (P k + 1)) (sWord k)
+    (nongrowing_symmetric (P k + 1) (rWord k) (r_terminal k))
+    (s_admissible k).2.2.2.1
+  intro i hi hl
+  have eq := next_column_no_overflow (rWord k) (P k + 1) i hi
+    (r_admissible k).2.2.2.1 (r_terminal k)
+  rw [r_carry k (i + 1) (by omega),
+    r_carry k (P k + 1 - i) (by omega),
+    r_carry k i (by omega),
+    r_carry k (P k + 1 - 1 - i) (by omega)] at eq
+  have expected := r_s_balance k i hi hl
+  omega
+
+/-- Complete symmetric admissible words for every k. All maps, carry cuts,
+the entire SourceGuard, the first low exit, the endpoint first return, and
+the final nongrowing R-to-S step are retained. No actual-orbit supply is claimed. -/
+theorem complete_symmetric_family (k : Nat) :
+    ∃ q h p g R S : Nat → Nat,
+    q = (fun i =>
+      if i < 4 * k + 13 then
+        let b := if i ≤ (4 * k + 13) - 1 - i then i else (4 * k + 13) - 1 - i
+        if b = 0 then 12 else if b = 1 then 1 else if b = 2 then 17
+          else if b < 2 * k + 5 then (if b % 2 = 1 then 1 else 8)
+          else if b = 2 * k + 5 then 7 else 2
+      else 0) ∧
+    h = (fun i =>
+      if i < 4 * k + 14 then
+        let b := if i ≤ (4 * k + 14) - 1 - i then i else (4 * k + 14) - 1 - i
+        if b = 0 then 3 else if b = 1 then 4
+          else if b = 2 * k + 5 then 15 else 9
+      else 0) ∧
+    p = (fun i =>
+      if i < 4 * k + 14 then
+        let b := if i ≤ (4 * k + 14) - 1 - i then i else (4 * k + 14) - 1 - i
+        if b = 0 then 6 else if b < 2 * k + 5 then 9
+          else if b = 2 * k + 5 then 11 else 0
+      else 0) ∧
+    g = (fun i =>
+      if i < 4 * k + 14 then
+        let b := if i ≤ (4 * k + 14) - 1 - i then i else (4 * k + 14) - 1 - i
+        if b = 0 then 13 else if b < 2 * k + 5 then 9
+          else if b = 2 * k + 5 then 2 else 1
+      else 0) ∧
+    R = (fun i =>
+      if i < (4 * k + 14) + 1 then
+        let b := if i ≤ ((4 * k + 14) + 1) - 1 - i then i else ((4 * k + 14) + 1) - 1 - i
+        if b = 0 then 4 else if b = 1 then 3
+          else if b < 2 * k + 5 then 9 else if b = 2 * k + 5 then 12
+          else if b = (2 * k + 5) + 1 then 3 else 2
+      else 0) ∧
+    S = (fun i =>
+      if i < (4 * k + 14) + 1 then
+        let b := if i ≤ ((4 * k + 14) + 1) - 1 - i then i else ((4 * k + 14) + 1) - 1 - i
+        if b = 0 then 8 else if b = 1 then 7
+          else if b < 2 * k + 5 then 9 else if b = 2 * k + 5 then 4
+          else if b = (2 * k + 5) + 1 then 7 else 4
+      else 0) ∧
+    SameGrowingCoupledContext (4 * k + 13) (4 * k + 14) q h p g ∧
+    (∀ i, i ≤ 4 * k + 13 →
+      carry q i = if i = 1 ∨ i = 3 ∨ i = (4 * k + 13) - 2 ∨ i = 4 * k + 13
+        then 1 else 0) ∧
+    (∀ i, i ≤ 4 * k + 14 →
+      carry h i = if (2 * k + 5) + 1 ≤ i ∧ i ≤ (4 * k + 14) - 2
+        then 1 else 0) ∧
+    (∀ i, i ≤ 4 * k + 14 →
+      carry p i = if i = (2 * k + 5) + 1 ∨
+        ((2 * k + 5) + 4 ≤ i ∧ i ≤ (4 * k + 14) - 1) then 1 else 0) ∧
+    (∀ i, i ≤ 4 * k + 14 →
+      carry g i = if (1 ≤ i ∧ i ≤ 2 * k + 5) ∨ i = 4 * k + 14 then 1 else 0) ∧
+    (∀ i, i ≤ (4 * k + 14) + 1 →
+      carry R i = if i = (2 * k + 5) + 1 ∨
+        ((2 * k + 5) + 5 ≤ i ∧ i ≤ (4 * k + 14) - 1) then 1 else 0) ∧
+    (∀ i, i ≤ (4 * k + 14) + 1 → carry S i = 0) ∧
+    (∀ u, u < k + 1 →
+      q (3 + 2 * u) = 1 ∧ q (4 + 2 * u) = 8 ∧
+      q ((2 * k + 5) + 3 + 2 * u) = 8 ∧
+      q ((2 * k + 5) + 4 + 2 * u) = 1) ∧
+    (q 0 = 12 ∧ q 1 = 1 ∧ q 2 = 17 ∧
+      q (2 * k + 5) = 7 ∧ q ((2 * k + 5) + 1) = 2 ∧ q ((2 * k + 5) + 2) = 7 ∧
+      q ((4 * k + 13) - 3) = 17 ∧ q ((4 * k + 13) - 2) = 1 ∧
+      q ((4 * k + 13) - 1) = 12) ∧
+    (∀ i, 2 ≤ i → i < 2 * k + 5 → NineBandAt (4 * k + 14) g i) ∧
+    (∀ i, 3 ≤ i → i < 2 * k + 5 →
+      GrowingCoupledNineAt (4 * k + 13) (4 * k + 14) q h p g i) ∧
+    GrowingCoupledLowExit (4 * k + 13) (4 * k + 14) q h p g (2 * k + 5) ∧
+    FirstGReturn (4 * k + 14) g (2 * k + 5) (4 * k + 13) ∧
+    FirstReturnColumn (4 * k + 14) g (4 * k + 13) ∧
+    (h (4 * k + 13) = h 0 ∧ p (4 * k + 13) = p 0 ∧ g (4 * k + 13) = g 0 ∧
+      h (4 * k + 13) + 10 * carry q 1 = q 0 + 1) ∧
+    (∀ i, i < (4 * k + 14) + 1 → nextColumns g (4 * k + 14) i = R i) ∧
+    carry R ((4 * k + 14) + 1) = 0 ∧
+    (∀ i, i < (4 * k + 14) + 1 →
+      nextColumns R ((4 * k + 14) + 1) i = S i) ∧
+    carry S ((4 * k + 14) + 1) = 0 ∧
+    Admissible ((4 * k + 14) + 1) R ∧
+    Admissible ((4 * k + 14) + 1) S ∧
+    (∀ i, i < (4 * k + 14) + 1 → S i ≤ 9) := by
+  refine ⟨qWord k, hWord k, pWord k, gWord k, rWord k, sWord k,
+    rfl, rfl, rfl, rfl, rfl, rfl, complete_context k,
+    q_carry k, h_carry k, p_carry k, g_carry k, r_carry k, s_carry k,
+    q_repeated_blocks k, q_boundary_blocks k, nine_band k, before_exit k,
+    growing_exit k, first_return k, return_column k, physical_endpoint k,
+    g_map k, r_terminal k, r_map k, s_carry k (P k + 1) (by omega),
+    r_admissible k, s_admissible k, ?_⟩
+  intro i hi
+  exact s_low k i
+
+#print axioms complete_symmetric_family
+end Direct196Nongrowth.TwoEntryCompleteSymmetricFamily

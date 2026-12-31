@@ -1,0 +1,15 @@
+# P196 Manager365 checkpoint294
+
+P196 remains OPEN. Nine prior local admissions remain; this checkpoint adds no native or canonical admission. Freeze:2026-12-31 02:22:52 UTC. Parent:fd9a5695a7d1fd7f8a6790fa4bf44cbfb2aacbe3. This is continued management, not task completion.
+
+The new primitive source excludes a complete two-step physical ancestry of prefix[3,0,9,5,1], retaining both true width modes. Its separate actual attachment forces the necessary SAME earlier rows from actual196 prefix[12,1,17,1,8] at tau≥105. Full public3/43 audits and Root's mathematical review are preserved. Independent peer004a332b is sealed:364 DATA/API checks and27 mathematical/scope topics with no defect; full28/131 public/imported audit6a7f6c3a is preserved. Root whole-read/rehashed all18 peer members. Author complete custody is still awaiting direct root handoff. Everything remains UNCOMPILED. The actual ancestry import b9d also remains source-only. The period4 predecessor construction is preserved as a separate private partial.
+
+The full uniform-family source peer is closed210 checks/28 topics, retaining every physical map, center, guard, endpoint return 和 final low row. It does not supply actual orbit membership. The isolated incorrect stronger[1,10] bound and its exact correction are preserved.
+
+The original five-target entrance peer is closed254 checks+6 joins. Exact existing runtime transport is located: artifact17786433755/run51633588102, original restoration33d5a386, unchanged checker/compiler, all1476 file joins. No new binary acquisition or provider execution occurred. Fresh owner/task/attempt, setup accounting, worker preflight and an outer600s cleanup/capture/exit boundary remain mandatory. A disabled concrete controller is being prepared; no claim, queue or activation is inferred.
+
+Root494's independent fixed7 review closed838 checks/0 across all41 declarations/393 arguments/19 authorities. Its exact composition interface and complete review inputs/checks are preserved. Root494 retains the canonical integration/envelope/catalog/publication assignment. Existing intake8238323529 now requires the actual gate result or precise missing field/command; no synthetic PASS or provider reexecution is permitted. Native handoff8241336195 contains the exact payload and closed runtime transport.
+
+CURRENT.json is the current management state. Parent checkpoints retain the nine original local admission receipts, exact objects, Original7 graph265/428/8, full previous source packets, frozen scopes and original failures. The frozen exact173 budget remains488.46564749900006/720s consumed; no new allowance is inferred. Local host remains FAILED/HTTP502; manager registration remains unavailable after the actual AGENT_LIMIT409 response. Coordination continues through GitHub under existing user authorization.
+
+Resume with the actual controller/source peer artifacts, independent review, owner disposition, one original execution if fully bound, and the outstanding canonical composition. Keep raw/source review distinct from strict compilation, axiom reports, SAME-object replay and admission.

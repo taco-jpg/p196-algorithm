@@ -1,0 +1,113 @@
+import P196.Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore
+
+open DecimalDigits FoldedDecimal DecimalZeroGap
+open Direct196Nongrowth.KFourPositiveSecondCore
+open Direct196Nongrowth.KFourPositiveExitResetCore
+
+set_option autoImplicit false
+set_option Elab.async false
+
+example (q : Nat → Nat) (L : Nat)
+    (hC : LowWordContext q L) (hL : 4 ≤ L)
+    (h0 : q 0 = 1) (h1 : q 1 = 0) (h2 : q 2 = 9) :
+    row1 q L 2 = 9 ∧ row2 q L 2 = 9 ∧ TripleLowCut q L 3 ∧
+      backCarry q L 3 = 1 ∧
+      backCarry (row1 q L) L 3 = 1 ∧
+      backCarry (row2 q L) L 3 = 1 ∧
+      (q 3 = 9 ∨ q 3 = 14 ∨ q 3 = 17 ∨ q 3 = 18) := by
+  exact Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.low_zero_nine_third_domain q L hC hL h0 h1 h2
+
+#print axioms Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.low_zero_nine_third_domain
+
+example
+    (B G E : Nat → Nat) (U : Nat) (hU : 4 ≤ U)
+    (hB : Admissible U B) (hG : Admissible U G)
+    (hNG : carry B U = 0) (hGrow : carry G U = 1)
+    (hBG : ∀ i, i < U → nextColumns B U i = G i)
+    (hGE : ∀ i, i < U + 1 → nextColumns G U i = E i)
+    (hG0 : G 0 = 10)
+    (hGsecond : G 1 = 0 ∨ G 1 = 1 ∨ G 1 = 2 ∨
+      G 1 = 9 ∨ G 1 = 10 ∨ G 1 = 11)
+    (hE0 : E 0 = 1) (hC : LowWordContext E (U + 1))
+    (h0 : B 0 = 5) (h1 : B 1 = 4) (h2 : B 2 = 9) :
+    G 1 = 9 ∧ G 2 = 9 ∧ carry B 3 = 0 ∧ backCarry B U 3 = 1 ∧
+      9 ≤ B 3 ∧ G 3 ≤ 17 ∧ E 1 = backCarry G U 3 ∧
+      E 3 + 10 * carry G 4 + 9 * E 1 = G 3 + 10 ∧
+      (B 3 = 9 ∨ 12 ≤ B 3) ∧
+      ((E 1 = 0 ∧ E 2 = 9 ∧
+          row1 E (U + 1) 2 = 9 ∧ row2 E (U + 1) 2 = 9 ∧
+          row3 E (U + 1) 2 = 9 ∧ TripleLowCut E (U + 1) 3 ∧
+          backCarry E (U + 1) 3 = 1 ∧
+          backCarry (row1 E (U + 1)) (U + 1) 3 = 1 ∧
+          backCarry (row2 E (U + 1)) (U + 1) 3 = 1 ∧
+          (E 3 = 9 ∨ E 3 = 14 ∨ E 3 = 17 ∨ E 3 = 18)) ∨
+       (E 1 = 1 ∧ E 2 = 0 ∧ E 3 ≤ 8)) := by
+  exact Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.five_four_nine_fourth_restriction B G E U hU hB hG hNG hGrow hBG hGE hG0 hGsecond hE0 hC h0 h1 h2
+
+#print axioms Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.five_four_nine_fourth_restriction
+
+example
+    (B G E : Nat → Nat) (U : Nat) (hU : 4 ≤ U)
+    (hB : Admissible U B) (hG : Admissible U G)
+    (hNG : carry B U = 0) (hGrow : carry G U = 1)
+    (hBG : ∀ i, i < U → nextColumns B U i = G i)
+    (hGE : ∀ i, i < U + 1 → nextColumns G U i = E i)
+    (hG0 : G 0 = 10)
+    (hGsecond : G 1 = 0 ∨ G 1 = 1 ∨ G 1 = 2 ∨
+      G 1 = 9 ∨ G 1 = 10 ∨ G 1 = 11)
+    (hE0 : E 0 = 1) (hC : LowWordContext E (U + 1))
+    (h0 : B 0 = 5) (h1 : B 1 = 4) (h2 : B 2 = 9)
+    (hE1 : E 1 = 0) : B 3 ≠ 15 ∧ B 3 ≠ 16 := by
+  exact Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.five_four_nine_zero_fourth_not_fifteen_sixteen B G E U hU hB hG hNG hGrow hBG hGE hG0 hGsecond hE0 hC h0 h1 h2 hE1
+
+#print axioms Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.five_four_nine_zero_fourth_not_fifteen_sixteen
+
+example (q : Nat → Nat) (L : Nat)
+    (hC : LowWordContext q L) (hL : 4 ≤ L)
+    (h0 : q 0 = 1) (h1 : q 1 = 0) (h2 : q 2 = 9) :
+    row1 q L 0 = 2 ∧ row1 q L 1 = 1 ∧ row1 q L 2 = 9 ∧
+      row2 q L 0 = 4 ∧ row2 q L 1 = 3 ∧ row2 q L 2 = 9 ∧
+      row3 q L 0 = 8 ∧ row3 q L 1 = 7 ∧ row3 q L 2 = 9 := by
+  exact Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.low_zero_nine_successive_prefixes q L hC hL h0 h1 h2
+
+#print axioms Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.low_zero_nine_successive_prefixes
+
+example
+    (B G E : Nat → Nat) (U : Nat) (hU : 4 ≤ U)
+    (hB : Admissible U B) (hG : Admissible U G)
+    (hNG : carry B U = 0) (hGrow : carry G U = 1)
+    (hBG : ∀ i, i < U → nextColumns B U i = G i)
+    (hGE : ∀ i, i < U + 1 → nextColumns G U i = E i)
+    (hG0 : G 0 = 10)
+    (hGsecond : G 1 = 0 ∨ G 1 = 1 ∨ G 1 = 2 ∨
+      G 1 = 9 ∨ G 1 = 10 ∨ G 1 = 11)
+    (hE0 : E 0 = 1) (hC : LowWordContext E (U + 1))
+    (h0 : B 0 = 5) (h1 : B 1 = 4) (h2 : B 2 = 9)
+    (hE1 : E 1 = 0) :
+    G 3 ≤ 9 ∧ B 3 ≤ 14 ∧
+      (10 ≤ E 3 → carry G 4 = 0 ∧ carry B 4 = 1 ∧
+        E 3 + 10 = 2 * B 3 + backCarry B U 4) := by
+  exact Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.five_four_nine_zero_reflected_upper B G E U hU hB hG hNG hGrow hBG hGE hG0 hGsecond hE0 hC h0 h1 h2 hE1
+
+#print axioms Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.five_four_nine_zero_reflected_upper
+
+example
+    (B G E : Nat → Nat) (U : Nat) (hU : 4 ≤ U)
+    (hB : Admissible U B) (hG : Admissible U G)
+    (hNG : carry B U = 0) (hGrow : carry G U = 1)
+    (hBG : ∀ i, i < U → nextColumns B U i = G i)
+    (hGE : ∀ i, i < U + 1 → nextColumns G U i = E i)
+    (hG0 : G 0 = 10)
+    (hGsecond : G 1 = 0 ∨ G 1 = 1 ∨ G 1 = 2 ∨
+      G 1 = 9 ∨ G 1 = 10 ∨ G 1 = 11)
+    (hE0 : E 0 = 1) (hC : LowWordContext E (U + 1))
+    (h0 : B 0 = 5) (h1 : B 1 = 4) (h2 : B 2 = 9)
+    (hE1 : E 1 = 0) :
+    (B 3 = 9 ∧ backCarry B U 4 = 1 ∧ G 3 = 9 ∧ E 3 = 9) ∨
+      (B 3 = 12 ∧ backCarry B U 4 = 0 ∧ G 3 = 4 ∧ E 3 = 14) ∨
+      (B 3 = 13 ∧ backCarry B U 4 = 1 ∧ G 3 = 7 ∧ E 3 = 17) ∨
+      (B 3 = 14 ∧ backCarry B U 4 = 0 ∧ G 3 = 8 ∧ E 3 = 18) ∨
+      (B 3 = 14 ∧ backCarry B U 4 = 1 ∧ G 3 = 9 ∧ E 3 = 9) := by
+  exact Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.five_four_nine_zero_correlated_fourth B G E U hU hB hG hNG hGrow hBG hGE hG0 hGsecond hE0 hC h0 h1 h2 hE1
+
+#print axioms Direct196Nongrowth.KFourFiveFourNineUnitTwoDownstreamCore.five_four_nine_zero_correlated_fourth
