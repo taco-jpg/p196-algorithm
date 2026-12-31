@@ -1,0 +1,304 @@
+import OneEightLow111FirstHitHeadElevenZeroRunLateCore
+
+namespace P196.Research.OneEightLow111FirstHitHeadElevenZeroRunStrictWidth
+open DecimalDigits FoldedDecimal Lychrel196 DecimalWidthGrowth
+open NormalizationBridge OverflowCarryNormalization CarryHistory SevenColumnProjection
+open Direct196Nongrowth.FirstHitReduction Direct196Nongrowth.FullProfiledFrontier
+open P196.Research.OneEightLow111FirstHitHeadElevenZeroRunAncestry
+open P196.Research.OneEightLow111FirstHitHeadElevenZeroRunLate
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 8000000
+
+/- An actual positive-time high-head row has a flat actual predecessor.
+An even strict half-prefix of an even-width flat image preserves both
+paired boundary carries at zero, so its middle output is also even.
+The accepted actual even/high-head theorem then makes this row palindromic.
+Applied to the SAME earlier zero-filled ancestry under first-hit history,
+this excludes equality in the old width bound. The nine-filled arm remains. -/
+
+private theorem even_output_zero_boundary
+    (x h : Nat) (bit : h≤1)
+    (backward : (x+h)/10=0)
+    (even : (x%10+(x+h)%10)%2=0) :
+    h=0 ∧ x/10=0 := by
+  have sumSmall : x+h<10 := by omega
+  have xSmall : x<10 := by omega
+  rw [Nat.mod_eq_of_lt xSmall,Nat.mod_eq_of_lt sumSmall] at even
+  have zero : h=0 := by omega
+  exact ⟨zero,Nat.div_eq_of_lt xSmall⟩
+
+private theorem flat_even_prefix_carries
+    (q : Nat → Nat) (N b : Nat)
+    (admissible : Admissible N q) (flat : carry q N=0)
+    (room : b≤N)
+    (prefixEven : ∀ i : Nat, i<b → nextColumns q N i%2=0) :
+    ∀ i : Nat, i≤b → carry q i=0 ∧ carry q (N-i)=0 := by
+  intro i
+  induction i with
+  | zero =>
+      intro _inside
+      exact ⟨rfl,by simpa only [Nat.sub_zero] using flat⟩
+  | succ i ih =>
+      intro inside
+      have before : i<b := by omega
+      have inWidth : i<N := by omega
+      have prior := ih (by omega)
+      have transition := folded_carry_transition q N i inWidth admissible.2.2.2.1
+      have backward : (q i+carry q (N-1-i))/10=0 := by
+        have row := transition.2
+        rw [prior.2] at row
+        exact row.symm
+      have even : (q i%10+(q i+carry q (N-1-i))%10)%2=0 := by
+        have row := prefixEven i before
+        rw [folded_emission_no_overflow q N i inWidth
+          admissible.2.2.2.1 flat,prior.1,Nat.add_zero] at row
+        exact row
+      have bit := carry_bounded q N admissible.2.2.1
+        (N-1-i) (by omega)
+      obtain ⟨zero,quotient⟩ :=
+        even_output_zero_boundary (q i) (carry q (N-1-i)) bit backward even
+      have nextLow : carry q (i+1)=0 := by
+        have row := transition.1
+        rw [prior.1,Nat.add_zero,quotient] at row
+        exact row
+      have index : N-(i+1)=N-1-i := by omega
+      exact ⟨nextLow,by simpa only [index] using zero⟩
+
+private theorem flat_even_strict_half_middle
+    (q : Nat → Nat) (N b : Nat)
+    (admissible : Admissible N q) (flat : carry q N=0)
+    (width : N=2*b+2)
+    (prefixEven : ∀ i : Nat, i<b → nextColumns q N i%2=0) :
+    nextColumns q N b%2=0 := by
+  have inWidth : b<N := by omega
+  have pair := flat_even_prefix_carries q N b admissible flat (by omega)
+    prefixEven b (Nat.le_refl b)
+  have index : N-1-b=b+1 := by omega
+  have transition := folded_carry_transition q N b inWidth admissible.2.2.2.1
+  have backward : (q b+carry q (b+1))/10=0 := by
+    have row := transition.2
+    rw [pair.2,index] at row
+    exact row.symm
+  have small : q b<10 := by omega
+  have middleCarry : carry q (b+1)=0 := by
+    have row := transition.1
+    rw [pair.1,Nat.add_zero] at row
+    exact row.trans (Nat.div_eq_of_lt small)
+  have row := folded_emission_no_overflow q N b inWidth
+    admissible.2.2.2.1 flat
+  rw [pair.1,index,middleCarry,Nat.add_zero] at row
+  rw [row]
+  omega
+
+private theorem even_half_prefix_complete
+    (q : Nat → Nat) (J n : Nat)
+    (admissible : Admissible J q)
+    (cover : J≤2*n+1)
+    (prefixEven : ∀ i : Nat, i<n → q i%2=0) :
+    PaperEvenProfiles.AllEven q J := by
+  intro i inside
+  by_cases left : i<n
+  · exact prefixEven i left
+  · by_cases right : J-1-i<n
+    · rw [admissible.2.2.2.1 i inside]
+      exact prefixEven (J-1-i) right
+    · have centre : i=J-1-i := by omega
+      exact admissible.2.2.2.2 i inside centre
+
+theorem actual_even_half_prefix_high_head_palindrome
+    (t N b : Nat) (d : Nat → Nat)
+    (positive : 0<t) (canonical : Canonical (orbit 196 t) d N)
+    (width : N=2*b+2) (head : 10<columnSum d N 0)
+    (prefixEven : ∀ i : Nat, i<b → columnSum d N i%2=0) :
+    columnSum d N b%2=0 ∧ Palindrome (orbit 196 t) := by
+  obtain ⟨p,K,previous,physicalWidth,physical⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns t N d positive canonical
+  let q := columnSum p K
+  have admissible : Admissible K q :=
+    canonical_admissible (orbit 196 (t-1)) p K previous
+  have flat : carry q K=0 := by
+    by_cases zero : carry q K=0
+    · exact zero
+    · have bit := carry_bounded q K admissible.2.2.1 K (Nat.le_refl K)
+      have grow : carry q K=1 := by omega
+      have row := folded_emission_overflow q K 0 admissible.1 grow
+      have low : carry q 0=0 := rfl
+      simp only [Nat.sub_zero,extended,Nat.lt_irrefl,if_false,
+        grow,low,Nat.add_zero] at row
+      have image : nextColumns q K 0=columnSum d N 0 := physical 0 canonical.1
+      rw [image] at row
+      have bounded := Nat.mod_lt (q 0) (by decide : 0<10)
+      omega
+  have imageWidth : nextWidth q K=N := physicalWidth
+  have sameWidth : K=N := by
+    simpa only [nextWidth,flat,if_pos] using imageWidth
+  subst K
+  have imageEven : ∀ i : Nat, i<b → nextColumns q N i%2=0 := by
+    intro i before
+    have image : nextColumns q N i=columnSum d N i := physical i (by omega)
+    rw [image]
+    exact prefixEven i before
+  have middle := flat_even_strict_half_middle q N b admissible flat width imageEven
+  have middleEven : columnSum d N b%2=0 := by
+    have image : nextColumns q N b=columnSum d N b := physical b (by omega)
+    rw [image] at middle
+    exact middle
+  have allEven : PaperEvenProfiles.AllEven (columnSum d N) N := by
+    apply even_half_prefix_complete (columnSum d N) N (b+1)
+      (canonical_admissible (orbit 196 t) d N canonical) (by omega)
+    intro i inside
+    by_cases before : i<b
+    · exact prefixEven i before
+    · have centre : i=b := by omega
+      subst i
+      exact middleEven
+  exact ⟨middleEven,
+    Direct196Overflow.ZeroGapAFirstHit.actual_even_high_head_palindrome
+      t N d positive canonical allEven head⟩
+
+private theorem earlier_zero_prefix_even
+    (q : Nat → Nat) (m : Nat)
+    (pattern : wordPrefix q (m+3)=EarlierRunWord 14 0 m) :
+    ∀ i : Nat, i<m+3 → q i%2=0 := by
+  have length : (EarlierRunWord 14 0 m).length=m+3 := by
+    simp only [EarlierRunWord,List.length_cons,List.length_replicate]
+  have values : ∀ v ∈ EarlierRunWord 14 0 m, v%2=0 := by
+    intro v member
+    simp only [EarlierRunWord,List.mem_cons,List.mem_replicate] at member
+    omega
+  intro i inside
+  have insideWord : i<(EarlierRunWord 14 0 m).length := by
+    rw [length]
+    exact inside
+  have even : (EarlierRunWord 14 0 m)[i]%2=0 :=
+    values _ (List.mem_of_getElem (rfl :
+      (EarlierRunWord 14 0 m)[i]=(EarlierRunWord 14 0 m)[i]))
+  have read := Direct196Overflow.ZeroGapBWhole.prefix_value q (m+3)
+    (EarlierRunWord 14 0 m) pattern i inside
+  rw [read]
+  simpa only [List.getD_eq_getElem?_getD,
+    List.getElem?_eq_getElem insideWord] using even
+
+def StrictLateZeroRunData (t W m : Nat) (d : Nat → Nat) : Prop := 3≤t ∧ m+4≤W ∧
+  ∃ e : Nat → Nat, ∃ f : Nat → Nat,
+    Canonical (orbit 196 (t-1)) e W ∧
+    Canonical (orbit 196 (t-2)) f (W-1) ∧
+    carry (columnSum e W) W=0 ∧
+    carry (columnSum f (W-1)) (W-1)=1 ∧
+    columnSum e W 0=5 ∧ columnSum f (W-1) 0=14 ∧
+    wordPrefix (columnSum e W) (m+3)=FiveRunWord m ∧
+    (wordPrefix (columnSum f (W-1)) (m+3)=EarlierRunWord 5 0 m ∨
+      wordPrefix (columnSum f (W-1)) (m+3)=EarlierRunWord 14 0 m ∨
+      wordPrefix (columnSum f (W-1)) (m+3)=EarlierRunWord 14 9 m) ∧
+    nextWidth (columnSum e W) W=W ∧
+    nextWidth (columnSum f (W-1)) (W-1)=W ∧
+    (∀ i : Nat, i<W →
+      nextColumns (columnSum f (W-1)) (W-1) i=columnSum e W i) ∧
+    (∀ i : Nat, i<W →
+      nextColumns (columnSum e W) W i=columnSum d W i) ∧
+    ((wordPrefix (columnSum f (W-1)) (m+3)=EarlierRunWord 14 0 m ∧
+        2*m+9≤W) ∨
+      wordPrefix (columnSum f (W-1)) (m+3)=EarlierRunWord 14 9 m) ∧
+    ((wordPrefix (columnSum f (W-1)) (m+3)=EarlierRunWord 14 0 m ∧
+        2*m+10≤W) ∨
+      wordPrefix (columnSum f (W-1)) (m+3)=EarlierRunWord 14 9 m)
+
+private theorem same_strict_late_data
+    (t W m : Nat) (d : Nat → Nat)
+    (parent : ActualLateZeroRunAncestry t W m d)
+    (first : ∀ s : Nat, s≤t → Palindrome (orbit 196 s) → False) :
+    StrictLateZeroRunData t W m d := by
+  obtain ⟨time,room,e,f,eCanonical,fCanonical,eFlat,fGrow,eHead,fHead,
+    ePrefix,rows,eWidth,fWidth,firstMap,secondMap,remaining⟩ := parent.2
+  have strongRemaining :
+      (wordPrefix (columnSum f (W-1)) (m+3)=EarlierRunWord 14 0 m ∧
+        2*m+10≤W) ∨
+      wordPrefix (columnSum f (W-1)) (m+3)=EarlierRunWord 14 9 m := by
+    rcases remaining with ⟨zero,lower⟩ | nine
+    · refine Or.inl ⟨zero,?_⟩
+      by_cases enough : 2*m+10≤W
+      · exact enough
+      · have minimal : W=2*m+9 := by omega
+        have width : W-1=2*(m+3)+2 := by omega
+        have prefixEven :=
+          earlier_zero_prefix_even (columnSum f (W-1)) m zero
+        have high : 10<columnSum f (W-1) 0 := by
+          rw [fHead]
+          decide
+        have forced := actual_even_half_prefix_high_head_palindrome
+          (t-2) (W-1) (m+3) f (by omega) fCanonical width high prefixEven
+        exact False.elim (first (t-2) (Nat.sub_le _ _) forced.2)
+    · exact Or.inr nine
+  exact ⟨time,room,e,f,eCanonical,fCanonical,eFlat,fGrow,eHead,fHead,
+    ePrefix,rows,eWidth,fWidth,firstMap,secondMap,remaining,strongRemaining⟩
+
+def ActualStrictZeroRunAncestry (t W m : Nat) (d : Nat → Nat) : Prop :=
+  ActualLateZeroRunAncestry t W m d ∧ StrictLateZeroRunData t W m d
+
+theorem actual_unfinished_zero_run_strict_width
+    (t W m : Nat) (d : Nat → Nat)
+    (canonical : Canonical (orbit 196 t) d W)
+    (positive : 1≤m) (fit : m+3≤W)
+    (pattern : wordPrefix (columnSum d W) (m+3)=ZeroRunWord m)
+    (late : 102≤t)
+    (first : ∀ s : Nat, s≤t → Palindrome (orbit 196 s) → False) :
+    ActualStrictZeroRunAncestry t W m d := by
+  have parent := actual_unfinished_zero_run_late_first_hit
+    t W m d canonical positive fit pattern late first
+  exact ⟨parent,same_strict_late_data t W m d parent first⟩
+
+def FullHeadElevenStrictZeroRunCases (t L : Nat) (d : Nat → Nat) : Prop :=
+  FullHeadElevenLateZeroRunCases t L d ∧
+  ∀ W : Nat, ∀ g : Nat → Nat, ∀ e : Nat → Nat,
+    Canonical (orbit 196 (t-3)) g W →
+    carry (columnSum g W) W=1 →
+    FullProfiledRun t L 3 d e →
+    ∀ m : Nat, 1≤m → m+3≤W →
+      wordPrefix (columnSum g W) (m+3)=ZeroRunWord m →
+      ActualStrictZeroRunAncestry (t-3) W m g
+
+theorem first_hit_full_head_eleven_strict_zero_run_cases
+    (t L : Nat) (d : Nat → Nat)
+    (ht : 110≤t) (canonical : Canonical (orbit 196 t) d L)
+    (first : ∀ s,s≤t → Palindrome (orbit 196 s) → False)
+    (palindrome : Palindrome (orbit 196 (t+1))) :
+    FullHeadElevenStrictZeroRunCases t L d := by
+  have parent := first_hit_full_head_eleven_late_zero_run_cases
+    t L d ht canonical first palindrome
+  refine ⟨parent,?_⟩
+  intro W g e incoming grow profile m positive fit pattern
+  have ancestry := parent.2 W g e incoming grow profile m positive fit pattern
+  have earlierFirst : ∀ s : Nat, s≤t-3 → Palindrome (orbit 196 s) → False := by
+    intro s before hp
+    exact first s (Nat.le_trans before (Nat.sub_le _ _)) hp
+  exact ⟨ancestry,same_strict_late_data (t-3) W m g ancestry earlierFirst⟩
+
+theorem not_conjecture_iff_full_head_eleven_strict_zero_run_frontier :
+    (Decimal196Conjecture → False) ↔
+    ∃ t : Nat, ∃ L : Nat, ∃ d : Nat → Nat,
+      110≤t ∧ Canonical (orbit 196 t) d L ∧
+      (∀ s,s≤t → Palindrome (orbit 196 s) → False) ∧
+      Palindrome (orbit 196 (t+1)) ∧ FullHeadElevenStrictZeroRunCases t L d := by
+  constructor
+  · intro notConjecture
+    obtain ⟨t,L,d,ht,canonical,first,palindrome⟩ :=
+      exists_first_hit_canonical_of_not_conjecture notConjecture
+    exact ⟨t,L,d,ht,canonical,first,palindrome,
+      first_hit_full_head_eleven_strict_zero_run_cases
+        t L d ht canonical first palindrome⟩
+  · rintro ⟨t,L,d,_ht,_canonical,_first,palindrome,_cases⟩ conjecture
+    exact conjecture (t+1) palindrome
+
+#check P196.Research.OneEightLow111FirstHitHeadElevenZeroRunStrictWidth.actual_even_half_prefix_high_head_palindrome
+#print axioms P196.Research.OneEightLow111FirstHitHeadElevenZeroRunStrictWidth.actual_even_half_prefix_high_head_palindrome
+#check P196.Research.OneEightLow111FirstHitHeadElevenZeroRunStrictWidth.actual_unfinished_zero_run_strict_width
+#print axioms P196.Research.OneEightLow111FirstHitHeadElevenZeroRunStrictWidth.actual_unfinished_zero_run_strict_width
+#check P196.Research.OneEightLow111FirstHitHeadElevenZeroRunStrictWidth.first_hit_full_head_eleven_strict_zero_run_cases
+#print axioms P196.Research.OneEightLow111FirstHitHeadElevenZeroRunStrictWidth.first_hit_full_head_eleven_strict_zero_run_cases
+#check P196.Research.OneEightLow111FirstHitHeadElevenZeroRunStrictWidth.not_conjecture_iff_full_head_eleven_strict_zero_run_frontier
+#print axioms P196.Research.OneEightLow111FirstHitHeadElevenZeroRunStrictWidth.not_conjecture_iff_full_head_eleven_strict_zero_run_frontier
+
+end P196.Research.OneEightLow111FirstHitHeadElevenZeroRunStrictWidth
