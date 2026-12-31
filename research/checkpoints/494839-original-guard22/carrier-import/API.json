@@ -1,0 +1,1108 @@
+{
+  "schema": "P196_GUARD22_COPY_ONLY_CARRIER_IMPORT_API_V1",
+  "status": "DISABLED_STATIC_COMPLETE_NO_EXECUTION_DISTINCT_PEER_PENDING",
+  "helper": {
+    "git_blob": "ac402824f6d7833034da7853596c3e53e52bf4b1",
+    "bytes": 36170,
+    "sha256": "7a6620b53620553971bbdb34756e445efb2f905512e420e7d1e6de2770671516"
+  },
+  "whole_helper_source": "\"\"\"Disabled exact three-provider COPY_ONLY_CARRIER_IMPORT.\nNo main block, compiler, checker, type-audit, source claim, or ref operation.\nOnly explicit restore_rank_carriers() may perform the three reviewed first acquisitions.\n\"\"\"\nimport gzip\nimport hashlib\nimport io\nimport json\nfrom pathlib import Path\nimport re\nimport shutil\nimport tarfile\nimport time\nimport urllib.error\nimport urllib.request\nimport zipfile\n\nREPO = \"taco-jpg/p196-algorithm\"\nAPI = \"https://api.github.com/repos/\" + REPO\nPASS = \"PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS\"\nDESCRIPTOR_PIN = {\"git_blob\":\"ebd7f82193e1766def7a40c49c6ed17439a636d7\",\"bytes\":34307,\"sha256\":\"0c1e1f86ced6895cefe929d3135c2b9693f9d88485f9cf2ae7f1330c1045c927\"}\nARTIFACT_IDS = (18347819412, 18348108675, 18355108777)\nMODULES = (\"P196.CarrySwitchGlobalRank\", \"P196.CarrySwitchOriginalGlobalRank\",\n           \"P196.CarrySwitchGlobalRankTransport\")\nROOT = EVIDENCE = CONTEXT = TOKEN = M = None\nPROVIDER_PINS = {}\nINITIAL_PROVIDER_MODULES = set()\nRECEIPT_CACHE = {}\nNETWORK_BLOCKED = None\n_STARTED = False\n_READ_BLOB = _API_JSON = _DOWNLOAD = None\n_TEXT_PINS = {}\n_TEXT_BYTES = {}\n_COUNTS = {}\n_STARTED_ARTIFACTS = set()\n_METADATA_IDS = set()\n_ACTIVE_ARTIFACT = None\n\ndef ident(data):\n    return {\n        \"bytes\": len(data),\n        \"sha256\": hashlib.sha256(data).hexdigest(),\n        \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest(),\n    }\n\ndef checked(data, expected, label):\n    actual = ident(data)\n    for k in (\"bytes\", \"sha256\", \"git_blob\"):\n        if k in expected and actual[k] != expected[k]:\n            raise RuntimeError(label + \": identity mismatch \" + k)\n    return actual\n\ndef write_json(name, value):\n    path = EVIDENCE / name\n    path.parent.mkdir(parents=True, exist_ok=True)\n    data = (json.dumps(value, ensure_ascii=False, indent=2) + \"\\n\").encode()\n    path.write_bytes(data)\n    return ident(data)\n\ndef blob(sha):\n    pin = _TEXT_PINS.get(sha)\n    if pin is None:\n        raise RuntimeError(\"Original text pin is outside the reviewed descriptor\")\n    data = _READ_BLOB(pin)\n    if not isinstance(data, bytes):\n        raise RuntimeError(\"Immutable text reader must return bytes\")\n    checked(data, pin, \"Exact reviewed original text\")\n    _TEXT_BYTES[sha] = data\n    return data\n\ndef module_path(module, suffix):\n    if not re.fullmatch(r\"P196(?:\\.[A-Za-z0-9_]+)+\", module):\n        raise RuntimeError(\"Invalid project module path\")\n    return CONTEXT.joinpath(*module.split(\".\")).with_suffix(suffix)\n\ndef audit_output(result, expected):\n    reports = []\n    text = result[\"stdout\"] + \"\\n\" + result[\"stderr\"]\n    pattern = r\"'([^']+)'\\s+(?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\"\n    for match in re.finditer(pattern, text, re.S):\n        axioms = [] if match.group(2) is None else [x.strip() for x in match.group(2).split(\",\") if x.strip()]\n        reports.append({\"name\": match.group(1), \"axioms\": axioms})\n    passed = (\n        result[\"exit_code\"] == 0 and not result[\"wall_timeout\"]\n        and [r[\"name\"] for r in reports] == expected\n        and all(set(r[\"axioms\"]) <= set(M[\"allowed_axioms\"]) for r in reports)\n    )\n    return {\"passed\": passed, \"reports\": reports, \"expected\": expected}\n\ndef observe_http_failure(exc):\n    global NETWORK_BLOCKED\n    if exc.code in (401, 403, 429) or exc.headers.get(\"Retry-After\"):\n        NETWORK_BLOCKED = {\n            \"transport\": \"rest\", \"http_status\": exc.code, \"observed_at\": time.time(),\n            \"retry_after\": exc.headers.get(\"Retry-After\"),\n            \"ratelimit_reset\": exc.headers.get(\"X-RateLimit-Reset\"),\n            \"ratelimit_remaining\": exc.headers.get(\"X-RateLimit-Remaining\"),\n            \"ratelimit_limit\": exc.headers.get(\"X-RateLimit-Limit\"),\n            \"action\": \"STOP_NEW_ENTRIES_AND_NETWORK_PUBLICATION_NO_RETRY\",\n        }\n        write_json(\"network_backoff.json\", NETWORK_BLOCKED)\n\ndef pinned_json(pin, label):\n    if not all(k in pin for k in (\"git_blob\", \"bytes\", \"sha256\")):\n        raise RuntimeError(label + \": incomplete immutable pin\")\n    if pin[\"git_blob\"] not in RECEIPT_CACHE:\n        raw = blob(pin[\"git_blob\"])\n        checked(raw, pin, label)\n        RECEIPT_CACHE[pin[\"git_blob\"]] = (json.loads(raw), raw)\n    value, raw = RECEIPT_CACHE[pin[\"git_blob\"]]\n    checked(raw, pin, label)\n    return value, raw\n\ndef file_identity(path):\n    count = path.stat().st_size\n    sh = hashlib.sha256()\n    gh = hashlib.sha1(b\"blob \" + str(count).encode() + b\"\\0\")\n    with path.open(\"rb\") as stream:\n        for chunk in iter(lambda: stream.read(1024 * 1024), b\"\"):\n            sh.update(chunk)\n            gh.update(chunk)\n    return {\"bytes\": count, \"sha256\": sh.hexdigest(), \"git_blob\": gh.hexdigest()}\n\ndef check_file(path, expected, label):\n    result = file_identity(path)\n    for key in (\"bytes\", \"sha256\", \"git_blob\"):\n        if key in expected and result[key] != expected[key]:\n            raise RuntimeError(label + \": file identity mismatch \" + key)\n    return result\n\ndef install_provider(module, source, obj, source_expected, object_expected, imports, origin):\n    si = checked(source, source_expected, module + \" source\")\n    oi = checked(obj, object_expected, module + \" object\")\n    if re.findall(r\"^import\\s+(\\S+)\\s*$\", source.decode(), re.M) != imports:\n        raise RuntimeError(\"Provider source import mismatch\")\n    sp, op = module_path(module, \".lean\"), module_path(module, \".olean\")\n    if sp.exists() or op.exists() or module in PROVIDER_PINS:\n        raise RuntimeError(\"Duplicate provider destination\")\n    sp.parent.mkdir(parents=True, exist_ok=True)\n    sp.write_bytes(source)\n    op.write_bytes(obj)\n    PROVIDER_PINS[module] = {\"source\": si, \"object\": oi, \"imports\": imports, \"origin\": origin}\n    INITIAL_PROVIDER_MODULES.add(module)\n    return {\"module\": module, **PROVIDER_PINS[module]}\n\ndef assert_provider_integrity():\n    for module, pin in PROVIDER_PINS.items():\n        check_file(module_path(module, \".lean\"), pin[\"source\"], module + \" source\")\n        check_file(module_path(module, \".olean\"), pin[\"object\"], module + \" object\")\n\ndef unique_zip_member(archive, suffix, expected, output=None):\n    if suffix.startswith(\"/\") or \"..\" in suffix.split(\"/\"):\n        raise RuntimeError(\"Unsafe immutable archive suffix\")\n    matches = [i for i in archive.infolist()\n               if i.filename == suffix or i.filename.endswith(\"/\" + suffix)]\n    if len(matches) != 1:\n        raise RuntimeError(\"Archive member is absent or nonunique: \" + suffix)\n    item = matches[0]\n    mode = (item.external_attr >> 16) & 0o170000\n    if item.is_dir() or mode not in (0, 0o100000) or item.file_size != expected[\"bytes\"]:\n        raise RuntimeError(\"Wrong archive member type or size\")\n    if output is None:\n        data = archive.read(item)\n        checked(data, expected, \"Exact selected archive member\")\n        return data\n    with archive.open(item) as inp, output.open(\"xb\") as out:\n        shutil.copyfileobj(inp, out, 1024 * 1024)\n    check_file(output, expected, \"Exact inner provider archive\")\n    return output\n\ndef identity_fields_match(actual, expected, label):\n    for key in (\"bytes\", \"sha256\", \"git_blob\"):\n        if key in expected and actual.get(key) != expected[key]:\n            raise RuntimeError(label + \": literal identity differs\")\n\ndef validate_old_audit(reports, names):\n    if [r[\"name\"] for r in reports] != names:\n        raise RuntimeError(\"Original receipt ordered audit-name mismatch\")\n    for report in reports:\n        axioms = report.get(\"axioms\", report.get(\"axioms_in_reported_order\"))\n        if not isinstance(axioms, list) or not set(axioms) <= set(M[\"allowed_axioms\"]):\n            raise RuntimeError(\"Original receipt audit contains unapproved axioms\")\n\ndef original_compile_payload(provider, receipt, archive):\n    expected_names = {provider[\"source_member\"], provider[\"object_member\"],\n                      provider[\"compile_receipt_member\"], provider[\"compile_stdout_member\"],\n                      provider[\"compile_stderr_member\"]}\n    members = archive.getmembers()\n    if len(members) != 5 or {m.name for m in members} != expected_names:\n        raise RuntimeError(\"Original compile package member set differs\")\n    if any(not m.isfile() or m.name.startswith(\"/\") or \"..\" in m.name.split(\"/\") for m in members):\n        raise RuntimeError(\"Original compile package contains a nonregular or unsafe member\")\n    by_name = {m.name: m for m in members}\n    def read_member(name, expected=None, maximum=None):\n        member = by_name[name]\n        if expected is not None and member.size != expected[\"bytes\"]:\n            raise RuntimeError(\"Original compile member size differs: \" + name)\n        if maximum is not None and member.size > maximum:\n            raise RuntimeError(\"Original compile metadata exceeds its fixed bound\")\n        handle = archive.extractfile(member)\n        if handle is None:\n            raise RuntimeError(\"Original compile member cannot be read\")\n        with handle:\n            data = handle.read(member.size + 1)\n        if len(data) != member.size:\n            raise RuntimeError(\"Original compile member length differs\")\n        if expected is not None:\n            checked(data, expected, \"Original compile member \" + name)\n        return data\n    source = read_member(provider[\"source_member\"], provider[\"source\"])\n    obj = read_member(provider[\"object_member\"], provider[\"object\"])\n    captured = json.loads(read_member(provider[\"compile_receipt_member\"], maximum=262144))\n    if (captured[\"schema\"] != receipt[\"schema\"] or captured[\"module\"] != provider[\"module\"]\n            or captured[\"status\"] != \"COMPILE_COLLECTED_AWAITING_CHECKS\" or captured[\"invocations\"] != 1\n            or captured[\"source_commit\"] != provider[\"original_head\"] or captured[\"imports\"] != provider[\"imports\"]):\n        raise RuntimeError(\"Preserved original compile receipt differs\")\n    for key, expected in ((\"source\", provider[\"source\"]), (\"source_after\", provider[\"source\"]),\n                          (\"object\", provider[\"object\"]), (\"input_manifest\", provider[\"original_manifest\"])):\n        identity_fields_match(captured[key], expected, \"Original compile \" + key)\n    original = receipt[\"stages\"][\"compile\"]\n    stage = captured[\"stages\"][\"compile\"]\n    for key, value in original.items():\n        if stage.get(key) != value:\n            raise RuntimeError(\"Preserved compile-stage field differs: \" + key)\n    stdout = read_member(provider[\"compile_stdout_member\"], original[\"stdout_identity\"]).decode()\n    stderr = read_member(provider[\"compile_stderr_member\"], original[\"stderr_identity\"]).decode()\n    if stage.get(\"stdout\") != stdout or stage.get(\"stderr\") != stderr:\n        raise RuntimeError(\"Preserved original compile streams differ\")\n    audit = audit_output({**original, \"stdout\": stdout, \"stderr\": stderr}, provider[\"exact_ordered_audit_names\"])\n    if (not audit[\"passed\"] or audit[\"reports\"] != provider[\"recorded_audit_reports\"]\n            or captured[\"inline_axiom_audit\"] != audit):\n        raise RuntimeError(\"Preserved original compile audit differs\")\n    if captured[\"runtime_integrity_before\"] != receipt[\"runtime_integrity_before\"]:\n        raise RuntimeError(\"Preserved original compile runtime differs\")\n    checked(captured[\"exact_source_utf8\"].encode(), provider[\"source\"], \"Original compile source text\")\n    write_json(\"owned-original-pass/\" + provider[\"source\"][\"git_blob\"] + \"-compile-receipt.json\", captured)\n    return source, obj\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None\n\n\ndef record_request(kind):\n    if kind not in _COUNTS or kind not in (\n            \"new_external_archive_acquisition_attempts\", \"artifact_metadata_requests\",\n            \"artifact_redirect_requests\", \"bounded_public_download_attempts\",\n            \"new_external_archive_acquisitions\", \"providers_installed\"):\n        raise RuntimeError(\"Unrecognized copy-only request counter\")\n    _COUNTS[kind] += 1\n    if _COUNTS[kind] > 3:\n        raise RuntimeError(\"The exact three-provider request bound was exceeded\")\n    write_json(\"REQUEST_COUNTS.json\", {\n        \"schema\": \"P196_GUARD22_COPY_ONLY_CARRIER_REQUESTS_V1\",\n        \"counts\": dict(_COUNTS), \"started_artifact_ids\": sorted(_STARTED_ARTIFACTS),\n        \"metadata_artifact_ids\": sorted(_METADATA_IDS)})\n\ndef api(path):\n    if not re.fullmatch(r\"/actions/artifacts/[0-9]+\", path):\n        raise RuntimeError(\"Only the exact three new artifact metadata paths are allowed\")\n    artifact = int(path.rsplit(\"/\", 1)[1])\n    if artifact not in ARTIFACT_IDS or artifact != _ACTIVE_ARTIFACT or artifact in _METADATA_IDS:\n        raise RuntimeError(\"Artifact outside the current first-acquisition allowlist\")\n    _METADATA_IDS.add(artifact)\n    record_request(\"artifact_metadata_requests\")\n    return _API_JSON(\"/repos/\" + REPO + path, maximum=1024 * 1024)\n\ndef download_public(url, destination, expected):\n    if _ACTIVE_ARTIFACT not in ARTIFACT_IDS:\n        raise RuntimeError(\"No exact current artifact acquisition\")\n    record_request(\"bounded_public_download_attempts\")\n    _DOWNLOAD(url, destination, expected, auth=False)\n    check_file(destination, expected, \"Exact bounded original archive download\")\n    record_request(\"new_external_archive_acquisitions\")\n\ndef download_exact_donor(donor):\n    expected = donor[\"outer_archive\"]\n    metadata = api(\"/actions/artifacts/\" + str(donor[\"artifact_id\"]))\n    if metadata[\"expired\"] or metadata[\"size_in_bytes\"] != expected[\"bytes\"]:\n        raise RuntimeError(\"Original donor unavailable or changed\")\n    if metadata.get(\"digest\") != \"sha256:\" + expected[\"sha256\"]:\n        raise RuntimeError(\"Original donor digest mismatch\")\n    if metadata[\"workflow_run\"][\"id\"] != donor[\"run\"] or metadata[\"workflow_run\"][\"head_sha\"] != donor[\"head\"]:\n        raise RuntimeError(\"Original donor run/head mismatch\")\n    if metadata[\"name\"] != donor[\"artifact_name\"]:\n        raise RuntimeError(\"Original donor name mismatch\")\n    write_json(\"donors/\" + donor[\"donor_id\"] + \".json\", metadata)\n    request = urllib.request.Request(\n        API + \"/actions/artifacts/\" + str(donor[\"artifact_id\"]) + \"/zip\",\n        headers={\"Authorization\": \"Bearer \" + TOKEN, \"User-Agent\": \"FFBA-Whole-C-original-check\"})\n    location = None\n    record_request(\"artifact_redirect_requests\")\n    try:\n        urllib.request.build_opener(NoRedirect).open(request, timeout=120)\n    except urllib.error.HTTPError as exc:\n        if exc.code in (301, 302, 303, 307, 308):\n            location = exc.headers.get(\"Location\")\n        else:\n            observe_http_failure(exc)\n            raise RuntimeError(\"Donor redirect HTTP \" + str(exc.code))\n    if not location or not location.startswith(\"https://\"):\n        raise RuntimeError(\"Missing secure donor redirect\")\n    destination = ROOT / (\"donor-\" + donor[\"donor_id\"] + \".zip\")\n    # Never persist the signed redirect or forward the Authorization header.\n    download_public(location, destination, expected)\n    return destination\n\ndef canonical_bytes(value):\n    return (json.dumps(value, ensure_ascii=False, sort_keys=True,\n                       separators=(\",\", \":\")) + \"\\n\").encode(\"utf-8\")\n\ndef validate_rank_descriptor(d, official_runtime):\n    if (d[\"schema\"] != \"P196_GUARD22_COPY_ONLY_CARRIER_IMPORT_DESCRIPTOR_V1\"\n            or d[\"status\"] != \"DISABLED_COPY_ONLY_COMPONENT_NO_EXECUTION\"\n            or d[\"repository\"] != REPO\n            or d[\"original_function_donor\"][\"git_blob\"] != \"4ecf65abcc51e81eaee8e81b8dc5ff3aab3d4ec3\"\n            or d[\"allowed_artifacts\"] != list(ARTIFACT_IDS)\n            or [p[\"module\"] for p in d[\"providers\"]] != list(MODULES)):\n        raise RuntimeError(\"The exact three-provider disabled descriptor differs\")\n    if (d[\"official_runtime\"] != official_runtime\n            or official_runtime[\"executable\"][\"sha256\"] !=\n                \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\n            or official_runtime[\"archive\"][\"sha256\"] !=\n                \"6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe\"\n            or d[\"standard_object_catalog\"][\"git_blob\"] !=\n                \"c61513526f4dbc8d56dbc2e006df20a49d046dfc\"):\n        raise RuntimeError(\"Same official Lean4.19 runtime requirement differs\")\n    expected = {\"providers\": 3, \"objects\": 3, \"object_bytes\": 469792,\n                \"source_bytes\": 16649, \"outer_archive_bytes\": 182972,\n                \"original_named_audits\": 10, \"new_full_public_type_credit\": 0}\n    if d[\"counts\"] != expected:\n        raise RuntimeError(\"Exact carrier-import counts differ\")\n    if (len(d[\"text_pins\"]) != 24 or len(_TEXT_PINS) != 24\n            or d[\"allowed_axioms\"] != [\"propext\", \"Classical.choice\", \"Quot.sound\"]):\n        raise RuntimeError(\"Exact text authority or axiom allowlist differs\")\n    for i, provider in enumerate(d[\"providers\"]):\n        carrier = provider[\"compile_artifact\"]\n        if (carrier[\"artifact_id\"] != ARTIFACT_IDS[i]\n                or carrier[\"donor_id\"] != \"rank-\" + str(i + 1)\n                or provider[\"carrier_kind\"] != \"ORIGINAL_COMPILE_ARTIFACT_FIRST_ACQUISITION\"\n                or provider[\"saved_git_alternative_selected\"] is not False\n                or provider[\"verification_scope\"] != \"PUBLIC_THEOREM_AUDITS\"\n                or provider[\"proof_claim\"] != \"EXACT_ORDERED_AUDITED_THEOREMS_ONLY\"\n                or provider[\"imported_type_check_names\"] != []\n                or provider[\"new_full_public_type_credit\"] != 0\n                or provider[\"max_uncompressed_tar_bytes\"] != 2097152):\n            raise RuntimeError(\"Exact first-acquisition route or original audit scope differs\")\n        paths = [m[\"path\"] for m in provider[\"members\"]]\n        if (len(paths) != 5 or len(set(paths)) != 5\n                or set(paths) != {provider[\"source_member\"], provider[\"object_member\"],\n                    provider[\"compile_receipt_member\"], provider[\"compile_stdout_member\"],\n                    provider[\"compile_stderr_member\"]}):\n            raise RuntimeError(\"The exact five original compile members differ\")\n    return d\n\ndef validate_rank_receipt(provider, ready):\n    receipt, _ = pinned_json(provider[\"original_receipt\"], \"Original full PASS receipt\")\n    adoption, _ = pinned_json(provider[\"original_adoption\"], \"Original Root qualification\")\n    accepted = adoption\n    for key in provider[\"adoption_locator\"]:\n        accepted = accepted[key]\n    checked(canonical_bytes(accepted), provider[\"adoption_row_digest\"],\n            \"Exact narrower original qualification row\")\n    for key in (\"source\", \"object\"):\n        identity_fields_match(accepted[key], provider[key], \"Root accepted \" + key)\n    identity_fields_match(accepted[\"receipt\"], provider[\"original_receipt\"], \"Root accepted receipt\")\n    adopted_audits = (provider[\"exact_ordered_audit_names\"] if provider[\"module\"] == MODULES[2]\n                      else provider[\"recorded_audit_reports\"])\n    if accepted[\"audits\"] != adopted_audits:\n        raise RuntimeError(\"Original Root named-audit scope differs\")\n    if provider[\"module\"] == MODULES[2] and (\n            accepted[\"inline_axiom_audit\"] != receipt[\"inline_axiom_audit\"]\n            or accepted[\"imported_axiom_audit\"] != receipt[\"imported_axiom_audit\"]):\n        raise RuntimeError(\"Original third-provider complete audit reports differ\")\n    if (receipt[\"schema\"] != provider[\"original_receipt_schema\"]\n            or receipt[\"module\"] != provider[\"module\"]\n            or receipt[\"status\"] != PASS or receipt[\"verification_status\"] != PASS\n            or receipt[\"invocations\"] != 1\n            or receipt[\"source_entry_claim_created\"] is not True\n            or receipt[\"compile_preserved_before_checker\"] is not True\n            or receipt[\"provider_source_objects_unchanged\"] is not True\n            or receipt[\"accepted_provider_compiles\"] != 0\n            or receipt[\"accepted_provider_replays\"] != 0):\n        raise RuntimeError(\"Original three-stage qualification is incomplete\")\n    for key, pin in ((\"source\", provider[\"source\"]), (\"source_after\", provider[\"source\"]),\n                     (\"object\", provider[\"object\"]), (\"input_manifest\", provider[\"original_manifest\"])):\n        identity_fields_match(receipt[key], pin, \"Original receipt \" + key)\n    checked(receipt[\"exact_source_utf8\"].encode(\"utf-8\"), provider[\"source\"], \"Original source text\")\n    if (receipt[\"imports\"] != provider[\"imports\"]\n            or receipt[\"source_commit\"] != provider[\"original_head\"]\n            or receipt[\"verification_scope\"] != \"PUBLIC_THEOREM_AUDITS\"\n            or receipt[\"proof_claim\"] != \"EXACT_ORDERED_AUDITED_THEOREMS_ONLY\"\n            or receipt[\"expected_existing_api_type_checks\"] != []\n            or receipt[\"imported_api_type_checks\"][\"names\"] != []\n            or receipt[\"imported_api_type_checks\"][\"passed\"] is not True):\n        raise RuntimeError(\"Original imports, source generation, or narrower audit scope differs\")\n    names = provider[\"exact_ordered_audit_names\"]\n    if (receipt[\"expected_public_theorem_audits\"] != len(names)\n            or receipt[\"expected_imported_axiom_reports\"] != len(names)):\n        raise RuntimeError(\"Original named-audit count differs\")\n    checked(receipt[\"imported_audit_source_utf8\"].encode(\"utf-8\"),\n            provider[\"imported_audit_source\"], \"Original imported theorem-audit source\")\n    identity_fields_match(receipt[\"imported_api_type_checks\"][\"source\"],\n                          provider[\"imported_audit_source\"], \"Original imported audit identity\")\n    entry = receipt[\"original_entry\"]\n    binding = entry[\"binding\"]\n    if (str(binding[\"run_id\"]) != str(provider[\"original_run_id\"])\n            or binding[\"run_attempt\"] != 1 or binding[\"head\"] != provider[\"original_head\"]\n            or binding[\"module\"] != provider[\"module\"] or binding[\"ordered_audits\"] != names\n            or entry[\"readback_complete\"] is not True\n            or entry[\"repository_write_by_runner\"] is not False):\n        raise RuntimeError(\"Original owned-entry binding differs\")\n    identity_fields_match(entry[\"binding_identity\"], provider[\"original_binding\"], \"Original entry\")\n    identity_fields_match(binding[\"source\"], provider[\"source\"], \"Original entry source\")\n    direct = [{\"module\": p[\"module\"], \"source\": p[\"source\"], \"object\": p[\"object\"]}\n              for p in entry[\"resolved_project_providers_before_entry\"]]\n    if (direct != provider[\"original_direct_providers\"]\n            or {p[\"module\"] for p in direct} != {n for n in provider[\"imports\"] if n.startswith(\"P196.\")}):\n        raise RuntimeError(\"Original direct supplier qualification differs\")\n    for dependency in direct:\n        module = dependency[\"module\"]\n        if module not in ready:\n            raise RuntimeError(\"An original qualified direct supplier is unavailable\")\n        identity_fields_match(ready[module][\"source\"], dependency[\"source\"], \"Current supplier source\")\n        identity_fields_match(ready[module][\"object\"], dependency[\"object\"], \"Current supplier object\")\n        check_file(module_path(module, \".olean\"), dependency[\"object\"], \"Unchanged installed supplier\")\n    for key in (\"runtime_integrity_before\", \"runtime_integrity_after\"):\n        runtime = receipt[key]\n        if (runtime != provider[\"original_runtime\"] or runtime[\"status\"] != \"EXACT\"\n                or runtime[\"standard_object_count\"] != 1471\n                or runtime[\"standard_catalog\"] != M[\"standard_object_catalog\"]\n                or runtime[\"lean_sha256\"] != M[\"official_runtime\"][\"executable\"][\"sha256\"]):\n            raise RuntimeError(\"Original official runtime identity differs\")\n    if not receipt[\"object_versions\"] or receipt[\"object_versions\"][0][\"stage\"] != \"compile\":\n        raise RuntimeError(\"Original compiled object capture is absent\")\n    for version in receipt[\"object_versions\"]:\n        identity_fields_match(version[\"identity\"], provider[\"object\"], \"Original object version\")\n    if set(receipt[\"stages\"]) != {\"compile\", \"official_checker\", \"imported_axiom_audit\"}:\n        raise RuntimeError(\"Original three-stage receipt is incomplete\")\n    outputs = {}\n    for name, stage in receipt[\"stages\"].items():\n        if (stage[\"exit_code\"] != 0 or stage[\"wall_timeout\"]\n                or stage[\"status\"] != \"COLLECTED\" or stage[\"process_created\"] is not True):\n            raise RuntimeError(\"Original stage was not a clean PASS\")\n        current = dict(stage)\n        for stream in (\"stdout\", \"stderr\"):\n            pin = stage[stream + \"_identity\"]\n            data = blob(pin[\"git_blob\"])\n            checked(data, pin, \"Original exact stage stream\")\n            current[stream] = data.decode(\"utf-8\")\n            if current[stream] != stage[stream]:\n                raise RuntimeError(\"Original embedded stream differs from its saved bytes\")\n        outputs[name] = current\n    if \"replaying \" + provider[\"module\"] not in outputs[\"official_checker\"][\"stdout\"]:\n        raise RuntimeError(\"Original official checker module binding differs\")\n    for key, stage, reports in (\n            (\"inline_axiom_audit\", \"compile\", provider[\"recorded_audit_reports\"]),\n            (\"imported_axiom_audit\", \"imported_axiom_audit\", provider[\"recorded_imported_audit_reports\"])):\n        actual = audit_output(outputs[stage], names)\n        if (not actual[\"passed\"] or actual != receipt[key] or actual[\"reports\"] != reports):\n            raise RuntimeError(\"Original clean ordered theorem-audit record differs\")\n        validate_old_audit(reports, names)\n    carrier, donor = receipt[\"compile_carrier\"], provider[\"compile_artifact\"]\n    for key in (\"artifact_id\", \"artifact_name\", \"head\", \"outer_archive\"):\n        if carrier[key] != donor[key]:\n            raise RuntimeError(\"Original compile carrier differs\")\n    if (str(carrier[\"run\"]) != str(donor[\"run\"]) or carrier[\"immutable_overwrite\"] is not False\n            or carrier[\"package\"] != donor[\"inner_archive\"]\n            or carrier[\"package_member\"] != donor[\"inner_archive_member_suffix\"]):\n        raise RuntimeError(\"Original exact inner carrier differs\")\n    write_json(\"original-qualifications/\" + provider[\"source\"][\"git_blob\"] + \".json\", receipt)\n    return receipt\n\ndef verified_compile_archive(provider, receipt, outer):\n    donor = provider[\"compile_artifact\"]\n    inner = ROOT / (donor[\"donor_id\"] + \".tar.gz\")\n    with zipfile.ZipFile(outer) as archive:\n        entries = archive.infolist()\n        if len(entries) != 1 or entries[0].filename != donor[\"inner_archive_member_suffix\"]:\n            raise RuntimeError(\"Original compile ZIP must contain exactly its pinned inner archive\")\n        unique_zip_member(archive, donor[\"inner_archive_member_suffix\"], donor[\"inner_archive\"], inner)\n    with inner.open(\"rb\") as handle:\n        with gzip.GzipFile(fileobj=handle, mode=\"rb\") as packed:\n            unpacked = packed.read(provider[\"max_uncompressed_tar_bytes\"] + 1)\n    if len(unpacked) > provider[\"max_uncompressed_tar_bytes\"]:\n        raise RuntimeError(\"Original inner TAR exceeds the explicit decompression bound\")\n    with tarfile.open(fileobj=io.BytesIO(unpacked), mode=\"r:\") as archive:\n        entries = archive.getmembers()\n        expected = {m[\"path\"]: m[\"identity\"] for m in provider[\"members\"]}\n        if len(entries) != 5 or len({m.name for m in entries}) != 5 or {m.name for m in entries} != set(expected):\n            raise RuntimeError(\"Original inner TAR must contain exactly five unique pinned members\")\n        for member in entries:\n            if (not member.isfile() or member.name.startswith(\"/\")\n                    or \"..\" in member.name.split(\"/\") or \"\\\\\" in member.name\n                    or member.size != expected[member.name][\"bytes\"]):\n                raise RuntimeError(\"Original compile TAR member is unsafe or has a changed size\")\n            handle = archive.extractfile(member)\n            if handle is None:\n                raise RuntimeError(\"Original member is unavailable\")\n            with handle:\n                data = handle.read(member.size + 1)\n            checked(data, expected[member.name], \"Exact original compile member \" + member.name)\n        source, obj = original_compile_payload(provider, receipt, archive)\n    return source, obj, inner\n\ndef restore_rank_carriers(descriptor_pin, imports, ready, evidence_root,\n                          read_blob, api_json, download, token, official_runtime):\n    global ROOT, EVIDENCE, CONTEXT, TOKEN, M, _READ_BLOB, _API_JSON, _DOWNLOAD\n    global _TEXT_PINS, _TEXT_BYTES, _STARTED, _COUNTS, _ACTIVE_ARTIFACT\n    if _STARTED:\n        raise RuntimeError(\"This exact first-copy component cannot be entered twice\")\n    _STARTED = True\n    if descriptor_pin != DESCRIPTOR_PIN:\n        raise RuntimeError(\"Only the exact reviewed carrier descriptor may be selected\")\n    _READ_BLOB, _API_JSON, _DOWNLOAD = read_blob, api_json, download\n    raw = read_blob(descriptor_pin)\n    if not isinstance(raw, bytes):\n        raise RuntimeError(\"The exact descriptor reader must return bytes\")\n    checked(raw, descriptor_pin, \"Three-provider descriptor\")\n    d = json.loads(raw)\n    _TEXT_PINS = {p[\"git_blob\"]: p for p in d[\"text_pins\"]}\n    _TEXT_BYTES = {}\n    M = validate_rank_descriptor(d, official_runtime)\n    CONTEXT = Path(imports).resolve()\n    if not CONTEXT.is_dir():\n        raise RuntimeError(\"Existing qualified import directory is required\")\n    EVIDENCE = Path(evidence_root).resolve()\n    EVIDENCE.mkdir(parents=True, exist_ok=False)\n    ROOT = EVIDENCE / \"archives\"\n    ROOT.mkdir(exist_ok=False)\n    TOKEN = token\n    _COUNTS = {\n        \"new_external_archive_acquisition_attempts\": 0,\n        \"artifact_metadata_requests\": 0, \"artifact_redirect_requests\": 0,\n        \"bounded_public_download_attempts\": 0, \"new_external_archive_acquisitions\": 0,\n        \"providers_installed\": 0, \"existing_guard_1_through_21_endpoint_rereads\": 0,\n        \"source_compiler_invocations\": 0, \"provider_compiler_invocations\": 0,\n        \"imported_type_audit_invocations\": 0, \"official_checker_invocations\": 0,\n        \"refs_written\": 0, \"new_full_public_type_credit\": 0}\n    restored = []\n    failure = None\n    try:\n        for provider in d[\"providers\"]:\n            module = provider[\"module\"]\n            if module in ready or module_path(module, \".lean\").exists() or module_path(module, \".olean\").exists():\n                raise RuntimeError(\"A new external provider would overwrite an existing qualification\")\n            receipt = validate_rank_receipt(provider, ready)\n            donor = provider[\"compile_artifact\"]\n            artifact = donor[\"artifact_id\"]\n            if artifact in _STARTED_ARTIFACTS:\n                raise RuntimeError(\"An original carrier may only be acquired once by this component\")\n            _ACTIVE_ARTIFACT = artifact\n            _STARTED_ARTIFACTS.add(artifact)\n            record_request(\"new_external_archive_acquisition_attempts\")\n            outer = download_exact_donor(donor)\n            source, obj, inner = verified_compile_archive(provider, receipt, outer)\n            installed = install_provider(module, source, obj, provider[\"source\"], provider[\"object\"],\n                                         provider[\"imports\"], \"RESTORED_ROOT361_FIRST_CARRIER_IMPORT\")\n            assert_provider_integrity()\n            retained = EVIDENCE / \"objects\" / Path(*module.split(\".\")).with_suffix(\".olean\")\n            retained.parent.mkdir(parents=True, exist_ok=True)\n            with retained.open(\"xb\") as handle:\n                handle.write(obj)\n            check_file(retained, provider[\"object\"], \"Permanently retained new exact object\")\n            retained_source = EVIDENCE / \"sources\" / Path(*module.split(\".\")).with_suffix(\".lean.txt\")\n            retained_source.parent.mkdir(parents=True, exist_ok=True)\n            with retained_source.open(\"xb\") as handle:\n                handle.write(source)\n            record = {\n                \"schema\": \"P196_GUARD22_COPY_ONLY_CARRIER_IMPORT_RECEIPT_V1\",\n                \"module\": module, \"source\": provider[\"source\"], \"object\": provider[\"object\"],\n                \"imports\": provider[\"imports\"],\n                \"status\": \"EXACT_ORIGINAL_QUALIFIED_OBJECT_COPIED_AFTER_FIRST_CARRIER_VERIFICATION\",\n                \"kind\": \"ROOT361_ORIGINAL_NAMED_AUDITS\",\n                \"original_receipt\": provider[\"original_receipt\"],\n                \"original_adoption\": provider[\"original_adoption\"],\n                \"original_adoption_locator\": provider[\"adoption_locator\"],\n                \"original_qualification_digest\": provider[\"adoption_row_digest\"],\n                \"verification_scope\": provider[\"verification_scope\"],\n                \"proof_claim\": provider[\"proof_claim\"],\n                \"original_named_audits\": provider[\"exact_ordered_audit_names\"],\n                \"original_full_public_type_credit\": 0, \"new_full_public_type_credit\": 0,\n                \"source_compiler_invocations\": 0, \"provider_compiler_invocations\": 0,\n                \"imported_type_audit_invocations\": 0, \"official_checker_invocations\": 0,\n                \"existing_guard_1_through_21_endpoint_rereads\": 0,\n                \"new_external_archive_acquisitions\": 1,\n                \"exact_original_outer_archive\": check_file(outer, donor[\"outer_archive\"], \"Original outer archive\"),\n                \"exact_original_inner_archive\": check_file(inner, donor[\"inner_archive\"], \"Original inner archive\"),\n                \"original_member_identities\": provider[\"members\"],\n                \"retained_object_path\": retained.relative_to(EVIDENCE).as_posix(),\n                \"retained_source_path\": retained_source.relative_to(EVIDENCE).as_posix(),\n                \"new_object_cloud_bytes_must_be_emitted\": True,\n                \"same_official_runtime_requirement\": d[\"official_runtime\"],\n                \"original_runtime_integrity\": provider[\"original_runtime\"],\n                \"historical_records_unchanged\": True}\n            receipt_pin = write_json(\"receipts/\" + provider[\"object\"][\"git_blob\"] + \".json\", record)\n            ready[module] = {\"source\": installed[\"source\"], \"object\": installed[\"object\"],\n                             \"origin\": \"RESTORED_ROOT361_FIRST_CARRIER_IMPORT\",\n                             \"original_qualification\": provider[\"original_receipt\"],\n                             \"current_copy_receipt\": receipt_pin,\n                             \"verification_scope\": \"PUBLIC_THEOREM_AUDITS\"}\n            restored.append(record)\n            record_request(\"providers_installed\")\n            _ACTIVE_ARTIFACT = None\n        assert_provider_integrity()\n        expected = {\n            \"new_external_archive_acquisition_attempts\": 3,\n            \"artifact_metadata_requests\": 3, \"artifact_redirect_requests\": 3,\n            \"bounded_public_download_attempts\": 3, \"new_external_archive_acquisitions\": 3,\n            \"providers_installed\": 3, \"existing_guard_1_through_21_endpoint_rereads\": 0,\n            \"source_compiler_invocations\": 0, \"provider_compiler_invocations\": 0,\n            \"imported_type_audit_invocations\": 0, \"official_checker_invocations\": 0,\n            \"refs_written\": 0, \"new_full_public_type_credit\": 0}\n        if _COUNTS != expected or sum(r[\"object\"][\"bytes\"] for r in restored) != 469792:\n            raise RuntimeError(\"Completed copy-only accounting differs\")\n        return ready, restored\n    except Exception as exc:\n        failure = type(exc).__name__\n        raise\n    finally:\n        _ACTIVE_ARTIFACT = None\n        write_json(\"COPY_ONLY_CARRIER_IMPORT_RESULT.json\", {\n            \"schema\": \"P196_GUARD22_COPY_ONLY_CARRIER_IMPORT_RESULT_V1\",\n            \"status\": \"COMPLETE_EXACT_COPY_ONLY\" if failure is None and len(restored) == 3\n                      else \"INCOMPLETE_COPY_ONLY_NO_SOURCE_ENTRY\",\n            \"descriptor\": descriptor_pin, \"counts\": dict(_COUNTS),\n            \"artifact_ids_started\": sorted(_STARTED_ARTIFACTS),\n            \"copies\": restored, \"failure_class\": failure,\n            \"old_guard_records_unchanged\": True,\n            \"no_new_theorem_or_full_public_type_credit\": True,\n            \"all_new_object_bytes_retained_and_required_in_cloud\": True,\n            \"no_signed_urls_or_tokens_recorded\": True})\n\n",
+  "descriptor": {
+    "git_blob": "ebd7f82193e1766def7a40c49c6ed17439a636d7",
+    "bytes": 34307,
+    "sha256": "0c1e1f86ced6895cefe929d3135c2b9693f9d88485f9cf2ae7f1330c1045c927"
+  },
+  "descriptor_record": {
+    "schema": "P196_GUARD22_COPY_ONLY_CARRIER_IMPORT_DESCRIPTOR_V1",
+    "status": "DISABLED_COPY_ONLY_COMPONENT_NO_EXECUTION",
+    "repository": "taco-jpg/p196-algorithm",
+    "original_function_donor": {
+      "git_blob": "4ecf65abcc51e81eaee8e81b8dc5ff3aab3d4ec3",
+      "bytes": 46955,
+      "sha256": "f030ccbfa0cad04df6d5f4581405ca7016cf352a5779d4d0a2c29dc64dbf4d35"
+    },
+    "original_function_donor_peer": {
+      "git_blob": "e35f54ebf474b0463fb31cb09f6fe1533a9c2d9c",
+      "bytes": 2622,
+      "sha256": "3cd47c55a5b1e0c1e4cecdfc97b14f0e7cf92034650990672dcca8f9a1e83474"
+    },
+    "providers": [
+      {
+        "module": "P196.CarrySwitchGlobalRank",
+        "source": {
+          "bytes": 6865,
+          "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+          "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+        },
+        "object": {
+          "bytes": 211096,
+          "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+          "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+        },
+        "imports": [
+          "P196.CarrySwitchCofinalMaximal"
+        ],
+        "original_receipt": {
+          "git_blob": "e23a75793856d2062f3a4fae8b2ed14e03f3f769",
+          "bytes": 30667,
+          "sha256": "431fa133c5d6388432bf4d6bec64c1919d69cb3b0b0397e5b26d0eaff14642a1"
+        },
+        "original_compile_receipt": {
+          "git_blob": "f010ba35798a0db489d11602abde23cb76a9230c",
+          "bytes": 20142,
+          "sha256": "45e7cf08b3aa8be6c6b5acfa7f65cbd01594f2c25e0cf1ecfadd27ce1a77d69b"
+        },
+        "original_receipt_schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+        "original_adoption": {
+          "git_blob": "cd1c55aa1d61eefac009eb04f6a146bb5121c3cf",
+          "bytes": 27721,
+          "sha256": "a4cc2bcf8a2de9192cb53e07409cf3e2dc67eedbbf01a068fce709dc3f245724"
+        },
+        "adoption_locator": [
+          "verified",
+          0
+        ],
+        "adoption_row_digest": {
+          "git_blob": "e7c2f221ddd92cba40d13ae1a5e0cf82adde7691",
+          "bytes": 4556,
+          "sha256": "750811c432201a279292545b6b8077121e8b8e5c9434998ca8c089f7640b4eda"
+        },
+        "original_route": {
+          "git_blob": "b49f88120f4a317bc2da1da737700bbb09cf6bdd",
+          "bytes": 24795,
+          "sha256": "ae8081133e494213959fd63d5d59be1480ecc8605e043926d3a891e6cf50cda9"
+        },
+        "original_evidence_index": null,
+        "original_run_id": 53010934753,
+        "original_head": "33704f0d393627355d9140a9d007f403bb15168f",
+        "original_manifest": {
+          "bytes": 42125,
+          "sha256": "d30aae041d6353c05ae663333b012e2bbf5c7be25481231d55bd2dbabb91ae32",
+          "git_blob": "b3afddd07b7e1160ec174ef9bcf63459e72e1123"
+        },
+        "original_binding": {
+          "bytes": 3818,
+          "sha256": "d755c28405ce49108cac686c4620d3a1ae7e530da29ef006a7f191986b50b6b7",
+          "git_blob": "0aa84f8857fb619cbf3d8622f1a458862daa5700"
+        },
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "new_full_public_type_credit": 0,
+        "imported_type_check_names": [],
+        "exact_ordered_audit_names": [
+          "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+          "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+          "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+          "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+          "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile"
+        ],
+        "recorded_audit_reports": [
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile",
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          }
+        ],
+        "recorded_imported_audit_reports": [
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile",
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          }
+        ],
+        "imported_audit_source": {
+          "bytes": 446,
+          "sha256": "67f9048c213b706ff536b4845e6f8be78e233ca7873ed0568e7c3455431d34a6",
+          "git_blob": "9af079c3f5f6550668152b87b8ed28b339abf0ca"
+        },
+        "original_runtime": {
+          "standard_object_count": 1471,
+          "standard_catalog": {
+            "bytes": 260922,
+            "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+            "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+          },
+          "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+          "checker_identity": {
+            "bytes": 154840392,
+            "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+            "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+          },
+          "status": "EXACT"
+        },
+        "original_direct_providers": [
+          {
+            "module": "P196.CarrySwitchCofinalMaximal",
+            "source": {
+              "bytes": 9316,
+              "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+              "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+            },
+            "object": {
+              "bytes": 265608,
+              "git_blob": "b2e87a2e318a5a3938ce1da37d15af3d3c2dba68",
+              "sha256": "595222baa06d986f9b4d5235face5124fefd0415953e50b7bf364082ec27502f"
+            }
+          }
+        ],
+        "compile_artifact": {
+          "donor_id": "rank-1",
+          "artifact_id": 18347819412,
+          "artifact_name": "ffba-original-global-rank-artifact-only-53010934753-target001-compile",
+          "run": 53010934753,
+          "head": "33704f0d393627355d9140a9d007f403bb15168f",
+          "outer_archive": {
+            "bytes": 77345,
+            "sha256": "ab76f29155d6ca995544fbaacb36b9b19320aa7eca94ad53c05e2f6f17f7b99e"
+          },
+          "inner_archive": {
+            "bytes": 77183,
+            "sha256": "0b275e888072f3bd987406d1a5b4126a28dc7c0056cec1a59f3981c3088c9a01",
+            "git_blob": "b7dd99b22cdd97878e0519a6945bd89f16530c27"
+          },
+          "inner_archive_member_suffix": "target001-compile.tar.gz"
+        },
+        "members": [
+          {
+            "path": "source/P196/CarrySwitchGlobalRank.lean",
+            "identity": {
+              "bytes": 6865,
+              "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+              "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+            }
+          },
+          {
+            "path": "object/P196/CarrySwitchGlobalRank.olean",
+            "identity": {
+              "bytes": 211096,
+              "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+              "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+            }
+          },
+          {
+            "path": "compile_receipt.json",
+            "identity": {
+              "git_blob": "f010ba35798a0db489d11602abde23cb76a9230c",
+              "bytes": 20142,
+              "sha256": "45e7cf08b3aa8be6c6b5acfa7f65cbd01594f2c25e0cf1ecfadd27ce1a77d69b"
+            }
+          },
+          {
+            "path": "compile.stdout.txt",
+            "identity": {
+              "bytes": 612,
+              "sha256": "85ab15bada522e7ac62fc3cd2e5c3b81ec88c22be3e53656c487f3b06604cc93",
+              "git_blob": "a335c2b7761f55e8c2c1e98e4aee08253c7075aa"
+            }
+          },
+          {
+            "path": "compile.stderr.txt",
+            "identity": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+            }
+          }
+        ],
+        "source_member": "source/P196/CarrySwitchGlobalRank.lean",
+        "object_member": "object/P196/CarrySwitchGlobalRank.olean",
+        "compile_receipt_member": "compile_receipt.json",
+        "compile_stdout_member": "compile.stdout.txt",
+        "compile_stderr_member": "compile.stderr.txt",
+        "carrier_kind": "ORIGINAL_COMPILE_ARTIFACT_FIRST_ACQUISITION",
+        "saved_git_alternative_selected": false,
+        "max_uncompressed_tar_bytes": 2097152
+      },
+      {
+        "module": "P196.CarrySwitchOriginalGlobalRank",
+        "source": {
+          "bytes": 5259,
+          "sha256": "2edcd1415213ebfaf9ab0e910d7223a2cab4de3290458965b4631298993c9f84",
+          "git_blob": "97518ccec98b72862be055862778f7a678c2c05f"
+        },
+        "object": {
+          "bytes": 161928,
+          "sha256": "5a5336ad9e8c6ef25775789f77f3c8158c042480af8f15d179bfee70bb7793aa",
+          "git_blob": "8c835753999125f74174660272b2445d06218f44"
+        },
+        "imports": [
+          "P196.CarrySwitchMaximalRuns",
+          "P196.CarrySwitchGlobalRank"
+        ],
+        "original_receipt": {
+          "git_blob": "b18bdcadaf9a75281f3cb78807771fee8e33ce89",
+          "bytes": 34432,
+          "sha256": "5818f7b32efe9542b2ce748235ada18fd721ff23c82baf19f1a451e99a17db67"
+        },
+        "original_compile_receipt": {
+          "git_blob": "28df9f874b1c8395d0357cf906872292974ebb20",
+          "bytes": 25146,
+          "sha256": "c5de06090d7fb3ccbdf62df26f2db45675565362af981188169cb1f9ffbd5a93"
+        },
+        "original_receipt_schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+        "original_adoption": {
+          "git_blob": "cd1c55aa1d61eefac009eb04f6a146bb5121c3cf",
+          "bytes": 27721,
+          "sha256": "a4cc2bcf8a2de9192cb53e07409cf3e2dc67eedbbf01a068fce709dc3f245724"
+        },
+        "adoption_locator": [
+          "verified",
+          1
+        ],
+        "adoption_row_digest": {
+          "git_blob": "a8b64c7d65d34cb0de915add7276cadd1546c4c6",
+          "bytes": 4234,
+          "sha256": "e78d416750024e9a53017a3d12ddc943b30e165f1323b0e4422a41b4ec427eef"
+        },
+        "original_route": {
+          "git_blob": "9426800066ae660224e8cd63b07f4c63981053f9",
+          "bytes": 37947,
+          "sha256": "30f66766f0a9720869116be982b7310534c4a492b006bb59ee1675b1226365bd"
+        },
+        "original_evidence_index": null,
+        "original_run_id": 53010934753,
+        "original_head": "33704f0d393627355d9140a9d007f403bb15168f",
+        "original_manifest": {
+          "bytes": 42125,
+          "sha256": "d30aae041d6353c05ae663333b012e2bbf5c7be25481231d55bd2dbabb91ae32",
+          "git_blob": "b3afddd07b7e1160ec174ef9bcf63459e72e1123"
+        },
+        "original_binding": {
+          "bytes": 4570,
+          "sha256": "9a9a00f161761b4d776a134ebb74e5ea471c289ef712140ac65f9b0e7e4ed56c",
+          "git_blob": "20f08b8156c04e73abfd45b10471cfd54bc76185"
+        },
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "new_full_public_type_credit": 0,
+        "imported_type_check_names": [],
+        "exact_ordered_audit_names": [
+          "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+          "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile"
+        ],
+        "recorded_audit_reports": [
+          {
+            "name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile",
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          }
+        ],
+        "recorded_imported_audit_reports": [
+          {
+            "name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile",
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          }
+        ],
+        "imported_audit_source": {
+          "bytes": 241,
+          "sha256": "028082d99203bffb518fa7e2bec33677067e479dd3b6212c3904358795edb785",
+          "git_blob": "6763d092fcce83a937fd5eddd89130a4dfe4945b"
+        },
+        "original_runtime": {
+          "standard_object_count": 1471,
+          "standard_catalog": {
+            "bytes": 260922,
+            "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+            "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+          },
+          "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+          "checker_identity": {
+            "bytes": 154840392,
+            "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+            "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+          },
+          "status": "EXACT"
+        },
+        "original_direct_providers": [
+          {
+            "module": "P196.CarrySwitchMaximalRuns",
+            "source": {
+              "bytes": 5905,
+              "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+              "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+            },
+            "object": {
+              "bytes": 179352,
+              "git_blob": "3ae69e1e79008df68bc09ca9ebe39186cd8388eb",
+              "sha256": "3e2e64efec441b8d1268bfef12a2bc68e2ded6b4beda7466df464a27677c3dd1"
+            }
+          },
+          {
+            "module": "P196.CarrySwitchGlobalRank",
+            "source": {
+              "bytes": 6865,
+              "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+              "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+            },
+            "object": {
+              "bytes": 211096,
+              "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+              "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+            }
+          }
+        ],
+        "compile_artifact": {
+          "donor_id": "rank-2",
+          "artifact_id": 18348108675,
+          "artifact_name": "ffba-original-global-rank-artifact-only-53010934753-target002-compile",
+          "run": 53010934753,
+          "head": "33704f0d393627355d9140a9d007f403bb15168f",
+          "outer_archive": {
+            "bytes": 63622,
+            "sha256": "a9496c5c3d9baba972091ddb4ac4469569a6e23498419aa5873dbbd1947e7a0e"
+          },
+          "inner_archive": {
+            "bytes": 63460,
+            "sha256": "239ebfdacd8c525caca5011036cee0f1f87859775c12e3067722172600d841ea",
+            "git_blob": "4b043f5030a94977399c7f7512d7e51a4f006729"
+          },
+          "inner_archive_member_suffix": "target002-compile.tar.gz"
+        },
+        "members": [
+          {
+            "path": "source/P196/CarrySwitchOriginalGlobalRank.lean",
+            "identity": {
+              "bytes": 5259,
+              "sha256": "2edcd1415213ebfaf9ab0e910d7223a2cab4de3290458965b4631298993c9f84",
+              "git_blob": "97518ccec98b72862be055862778f7a678c2c05f"
+            }
+          },
+          {
+            "path": "object/P196/CarrySwitchOriginalGlobalRank.olean",
+            "identity": {
+              "bytes": 161928,
+              "sha256": "5a5336ad9e8c6ef25775789f77f3c8158c042480af8f15d179bfee70bb7793aa",
+              "git_blob": "8c835753999125f74174660272b2445d06218f44"
+            }
+          },
+          {
+            "path": "compile_receipt.json",
+            "identity": {
+              "git_blob": "28df9f874b1c8395d0357cf906872292974ebb20",
+              "bytes": 25146,
+              "sha256": "c5de06090d7fb3ccbdf62df26f2db45675565362af981188169cb1f9ffbd5a93"
+            }
+          },
+          {
+            "path": "compile.stdout.txt",
+            "identity": {
+              "bytes": 295,
+              "sha256": "599f39c396e350966f515b66c03b34a958964fda8c6b44a44326785a4ca8e5c1",
+              "git_blob": "0149a3e4ed802fc779eadd646beeea0b717b39aa"
+            }
+          },
+          {
+            "path": "compile.stderr.txt",
+            "identity": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+            }
+          }
+        ],
+        "source_member": "source/P196/CarrySwitchOriginalGlobalRank.lean",
+        "object_member": "object/P196/CarrySwitchOriginalGlobalRank.olean",
+        "compile_receipt_member": "compile_receipt.json",
+        "compile_stdout_member": "compile.stdout.txt",
+        "compile_stderr_member": "compile.stderr.txt",
+        "carrier_kind": "ORIGINAL_COMPILE_ARTIFACT_FIRST_ACQUISITION",
+        "saved_git_alternative_selected": false,
+        "max_uncompressed_tar_bytes": 2097152
+      },
+      {
+        "module": "P196.CarrySwitchGlobalRankTransport",
+        "source": {
+          "bytes": 4525,
+          "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812",
+          "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca"
+        },
+        "object": {
+          "bytes": 96768,
+          "sha256": "1748f3b1a052bd6fabd68b88dc956079942970de619f24eb65b87abd156a56eb",
+          "git_blob": "54bf11794db9fe02dc54b55f89c0f2c3db1d2bb5"
+        },
+        "imports": [
+          "P196.CarrySwitchGlobalRank"
+        ],
+        "original_receipt": {
+          "git_blob": "9d31bdaaf2b9f489e98b0839d459b5f0c1f0db76",
+          "bytes": 50435,
+          "sha256": "3a9e2a4276ef112fca0f1b3dd1ca22732207db0a88442f072ee5baf8aacdc47f"
+        },
+        "original_compile_receipt": {
+          "git_blob": "dc0bd8f3a6fe1e5c18405896744d71add3af9b66",
+          "bytes": 36823,
+          "sha256": "eecd7dc388282cf496fff7449f07dc803c232b4d559fcbef3268cef48ac1982c"
+        },
+        "original_receipt_schema": "FFBA_ROOT361_TRANSPORT_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+        "original_adoption": {
+          "git_blob": "00462919d71c661b8672389836861589fbcbddf4",
+          "bytes": 11062,
+          "sha256": "b187eb6fc0bc71d43b263ff783cddeb924440202f2efeeae329622419cf86171"
+        },
+        "adoption_locator": [
+          "targets",
+          0
+        ],
+        "adoption_row_digest": {
+          "git_blob": "2fd09eef159ac26c4ec2e0a7c1d41c42df03bd69",
+          "bytes": 3740,
+          "sha256": "6981e1570a9ec3870142571fe31751005980aca613a0eae583d891ce953484da"
+        },
+        "original_route": null,
+        "original_evidence_index": {
+          "git_blob": "51c7775f8519937fc7560b8f70f20380f28b6bc8",
+          "bytes": 14525,
+          "sha256": "e236d24f291dbcc5d1f6a358a0f1d73754d06b6e299e18f07046c4db9d0ce331"
+        },
+        "original_run_id": 53026753964,
+        "original_head": "153b9a83799f466c9ae1545b021f1ed0cf81b1d6",
+        "original_manifest": {
+          "bytes": 57046,
+          "sha256": "0ab65b26c1ff10f285a4fadab9c609d192d0350cabc74fbfeb0ad62ea034b234",
+          "git_blob": "214ef619d1db0d0d9e310bcd450accd87818da82"
+        },
+        "original_binding": {
+          "bytes": 6344,
+          "sha256": "d5e63d662837c4b2e63750b39e7e3e60fbdc1cfaa0e85c1f43cbe0f357b9ed7a",
+          "git_blob": "907bc8ff7e33320984a442b47bb7b49544d58bdb"
+        },
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "new_full_public_type_credit": 0,
+        "imported_type_check_names": [],
+        "exact_ordered_audit_names": [
+          "N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le",
+          "N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound",
+          "N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport"
+        ],
+        "recorded_audit_reports": [
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          }
+        ],
+        "recorded_imported_audit_reports": [
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          {
+            "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport",
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ]
+          }
+        ],
+        "imported_audit_source": {
+          "bytes": 320,
+          "sha256": "1de79ec9b49d48d5e1080be79e404cc9eec0ec17407c89e18e030d325289985e",
+          "git_blob": "2598c8a36f4387fba23f5d821d0c9a505ddb596b"
+        },
+        "original_runtime": {
+          "standard_object_count": 1471,
+          "standard_catalog": {
+            "bytes": 260922,
+            "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+            "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+          },
+          "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+          "checker_identity": {
+            "bytes": 154840392,
+            "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+            "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+          },
+          "status": "EXACT"
+        },
+        "original_direct_providers": [
+          {
+            "module": "P196.CarrySwitchGlobalRank",
+            "source": {
+              "bytes": 6865,
+              "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+              "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+            },
+            "object": {
+              "bytes": 211096,
+              "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+              "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+            }
+          }
+        ],
+        "compile_artifact": {
+          "donor_id": "rank-3",
+          "artifact_id": 18355108777,
+          "artifact_name": "ffba-global-rank-transport-zero-entry-continuation-53026753964-target001-compile",
+          "run": 53026753964,
+          "head": "153b9a83799f466c9ae1545b021f1ed0cf81b1d6",
+          "outer_archive": {
+            "bytes": 42005,
+            "sha256": "f13d2d50ee5c5a0766d4fc91d8c849b5c306cd198daadb3c7afd2aca22caffdd"
+          },
+          "inner_archive": {
+            "bytes": 41843,
+            "sha256": "813b207acad1f237c7a2518156b8c21fdf337c5a91e2ea128babeab7d705c104",
+            "git_blob": "5caaedccbaf3fe161856ff0bfe180f082d62fb2d"
+          },
+          "inner_archive_member_suffix": "target001-compile.tar.gz"
+        },
+        "members": [
+          {
+            "path": "source/P196/CarrySwitchGlobalRankTransport.lean",
+            "identity": {
+              "bytes": 4525,
+              "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812",
+              "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca"
+            }
+          },
+          {
+            "path": "object/P196/CarrySwitchGlobalRankTransport.olean",
+            "identity": {
+              "bytes": 96768,
+              "sha256": "1748f3b1a052bd6fabd68b88dc956079942970de619f24eb65b87abd156a56eb",
+              "git_blob": "54bf11794db9fe02dc54b55f89c0f2c3db1d2bb5"
+            }
+          },
+          {
+            "path": "compile_receipt.json",
+            "identity": {
+              "git_blob": "dc0bd8f3a6fe1e5c18405896744d71add3af9b66",
+              "bytes": 36823,
+              "sha256": "eecd7dc388282cf496fff7449f07dc803c232b4d559fcbef3268cef48ac1982c"
+            }
+          },
+          {
+            "path": "compile.stdout.txt",
+            "identity": {
+              "bytes": 362,
+              "sha256": "84bc005ff14dab43f3b3e16d84750dede2cad2b15f752621d1baff85648bfa41",
+              "git_blob": "eb6dcc814cc7fae1cc546ad1127ecc8e53523dea"
+            }
+          },
+          {
+            "path": "compile.stderr.txt",
+            "identity": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+            }
+          }
+        ],
+        "source_member": "source/P196/CarrySwitchGlobalRankTransport.lean",
+        "object_member": "object/P196/CarrySwitchGlobalRankTransport.olean",
+        "compile_receipt_member": "compile_receipt.json",
+        "compile_stdout_member": "compile.stdout.txt",
+        "compile_stderr_member": "compile.stderr.txt",
+        "carrier_kind": "ORIGINAL_COMPILE_ARTIFACT_FIRST_ACQUISITION",
+        "saved_git_alternative_selected": false,
+        "max_uncompressed_tar_bytes": 2097152
+      }
+    ],
+    "text_pins": [
+      {
+        "git_blob": "e23a75793856d2062f3a4fae8b2ed14e03f3f769",
+        "bytes": 30667,
+        "sha256": "431fa133c5d6388432bf4d6bec64c1919d69cb3b0b0397e5b26d0eaff14642a1"
+      },
+      {
+        "git_blob": "f010ba35798a0db489d11602abde23cb76a9230c",
+        "bytes": 20142,
+        "sha256": "45e7cf08b3aa8be6c6b5acfa7f65cbd01594f2c25e0cf1ecfadd27ce1a77d69b"
+      },
+      {
+        "git_blob": "cd1c55aa1d61eefac009eb04f6a146bb5121c3cf",
+        "bytes": 27721,
+        "sha256": "a4cc2bcf8a2de9192cb53e07409cf3e2dc67eedbbf01a068fce709dc3f245724"
+      },
+      {
+        "git_blob": "b49f88120f4a317bc2da1da737700bbb09cf6bdd",
+        "bytes": 24795,
+        "sha256": "ae8081133e494213959fd63d5d59be1480ecc8605e043926d3a891e6cf50cda9"
+      },
+      {
+        "bytes": 446,
+        "sha256": "67f9048c213b706ff536b4845e6f8be78e233ca7873ed0568e7c3455431d34a6",
+        "git_blob": "9af079c3f5f6550668152b87b8ed28b339abf0ca"
+      },
+      {
+        "bytes": 6865,
+        "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+        "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+      },
+      {
+        "bytes": 612,
+        "sha256": "85ab15bada522e7ac62fc3cd2e5c3b81ec88c22be3e53656c487f3b06604cc93",
+        "git_blob": "a335c2b7761f55e8c2c1e98e4aee08253c7075aa"
+      },
+      {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      {
+        "bytes": 37,
+        "sha256": "8c4f02455290dbd76f28ba31abbf880816ace5a355121249106aa5e8676d1b71",
+        "git_blob": "9c274bc265851aee4a3fe63859b260b6bf796518"
+      },
+      {
+        "git_blob": "b18bdcadaf9a75281f3cb78807771fee8e33ce89",
+        "bytes": 34432,
+        "sha256": "5818f7b32efe9542b2ce748235ada18fd721ff23c82baf19f1a451e99a17db67"
+      },
+      {
+        "git_blob": "28df9f874b1c8395d0357cf906872292974ebb20",
+        "bytes": 25146,
+        "sha256": "c5de06090d7fb3ccbdf62df26f2db45675565362af981188169cb1f9ffbd5a93"
+      },
+      {
+        "git_blob": "9426800066ae660224e8cd63b07f4c63981053f9",
+        "bytes": 37947,
+        "sha256": "30f66766f0a9720869116be982b7310534c4a492b006bb59ee1675b1226365bd"
+      },
+      {
+        "bytes": 241,
+        "sha256": "028082d99203bffb518fa7e2bec33677067e479dd3b6212c3904358795edb785",
+        "git_blob": "6763d092fcce83a937fd5eddd89130a4dfe4945b"
+      },
+      {
+        "bytes": 5259,
+        "sha256": "2edcd1415213ebfaf9ab0e910d7223a2cab4de3290458965b4631298993c9f84",
+        "git_blob": "97518ccec98b72862be055862778f7a678c2c05f"
+      },
+      {
+        "bytes": 295,
+        "sha256": "599f39c396e350966f515b66c03b34a958964fda8c6b44a44326785a4ca8e5c1",
+        "git_blob": "0149a3e4ed802fc779eadd646beeea0b717b39aa"
+      },
+      {
+        "bytes": 45,
+        "sha256": "440a5f1ce366ec27be5b389408f1c79698d555d387a94c79ae21901d1664b51b",
+        "git_blob": "2afafa6bc1af0754aaed30b7b1e1545e1e987d11"
+      },
+      {
+        "git_blob": "9d31bdaaf2b9f489e98b0839d459b5f0c1f0db76",
+        "bytes": 50435,
+        "sha256": "3a9e2a4276ef112fca0f1b3dd1ca22732207db0a88442f072ee5baf8aacdc47f"
+      },
+      {
+        "git_blob": "dc0bd8f3a6fe1e5c18405896744d71add3af9b66",
+        "bytes": 36823,
+        "sha256": "eecd7dc388282cf496fff7449f07dc803c232b4d559fcbef3268cef48ac1982c"
+      },
+      {
+        "git_blob": "00462919d71c661b8672389836861589fbcbddf4",
+        "bytes": 11062,
+        "sha256": "b187eb6fc0bc71d43b263ff783cddeb924440202f2efeeae329622419cf86171"
+      },
+      {
+        "git_blob": "51c7775f8519937fc7560b8f70f20380f28b6bc8",
+        "bytes": 14525,
+        "sha256": "e236d24f291dbcc5d1f6a358a0f1d73754d06b6e299e18f07046c4db9d0ce331"
+      },
+      {
+        "bytes": 320,
+        "sha256": "1de79ec9b49d48d5e1080be79e404cc9eec0ec17407c89e18e030d325289985e",
+        "git_blob": "2598c8a36f4387fba23f5d821d0c9a505ddb596b"
+      },
+      {
+        "bytes": 4525,
+        "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812",
+        "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca"
+      },
+      {
+        "bytes": 362,
+        "sha256": "84bc005ff14dab43f3b3e16d84750dede2cad2b15f752621d1baff85648bfa41",
+        "git_blob": "eb6dcc814cc7fae1cc546ad1127ecc8e53523dea"
+      },
+      {
+        "bytes": 46,
+        "sha256": "37e02c0dba6e2d5197ffad37fd6361101729a33457243793ad3f4fd4310f6bf3",
+        "git_blob": "064274fc5db3d10cb6d13ef3d91c3c1c362f6a5c"
+      }
+    ],
+    "official_runtime": {
+      "hydration_pin": {
+        "git_blob": "d1e8b150e4cf3bdb5ca39f7c4f0e07c1025d2aba",
+        "bytes": 1367,
+        "sha256": "51ceb93ebbdd9b9362a0b2d47d30c9e21f89e8f44a94de5ae03c87d9869c4f2a"
+      },
+      "original_result_pin": {
+        "git_blob": "770e671f24a4684ec3a45cb271126d7339249a75",
+        "bytes": 12685,
+        "sha256": "dad2967eeb63c15bde943fe309cc19781e9f6df2b4790840d19d468471688174"
+      },
+      "version": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+      "archive": {
+        "bytes": 343842845,
+        "filename": "OFFICIAL_LEAN_4_19_0.tar.zst",
+        "sha256": "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe",
+        "source": "same single official release download"
+      },
+      "official_asset_id": 250981932,
+      "official_url": "https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst",
+      "executable": {
+        "bytes": 8880,
+        "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "git_blob": "1d71eb1937c09bbb698499dfa83dc5cdd5900c7d"
+      },
+      "stdlib": "Supplied by the exact official archive; no external package build is required by this selected import cone."
+    },
+    "standard_object_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "counts": {
+      "providers": 3,
+      "objects": 3,
+      "object_bytes": 469792,
+      "source_bytes": 16649,
+      "outer_archive_bytes": 182972,
+      "original_named_audits": 10,
+      "new_full_public_type_credit": 0
+    },
+    "allowed_artifacts": [
+      18347819412,
+      18348108675,
+      18355108777
+    ],
+    "planned_transport": {
+      "new_external_archive_acquisitions": 3,
+      "artifact_metadata_requests": 3,
+      "artifact_redirect_requests": 3,
+      "bounded_public_downloads": 3,
+      "existing_guard_1_through_21_endpoint_rereads": 0,
+      "source_compiler_invocations": 0,
+      "provider_compiler_invocations": 0,
+      "imported_type_audit_invocations": 0,
+      "official_checker_invocations": 0,
+      "one_attempt_per_request": true,
+      "no_signed_url_persistence": true,
+      "no_authorization_on_redirect_download": true
+    },
+    "custody": {
+      "retain_original_outer_and_inner_archives": true,
+      "retain_exact_new_objects": true,
+      "emit_new_objects_in_cloud": true,
+      "existing_guard_records_immutable": true
+    },
+    "selection_qualification": "No archive has been acquired by this author. The exact three new external artifacts are a prospective first-copy route, separately reviewed before Root execution. If exact saved Git carriers arrive before selection, issue a reviewed successor selecting them; no network discovery or implicit fallback is permitted.",
+    "prior_missing_raw_probes": {
+      "git_blob": "8e59a5a24d35958a85b3daf271943e238a5d66c6",
+      "bytes": 2161,
+      "sha256": "3a030992dca0fee943a8dbfbd74a59128d7035faf5cbf6c9121f9b439c687c33"
+    },
+    "prior_missing_inner_probes": {
+      "git_blob": "5f1325f2ffb1bbf35377a205f1d9a9d83dd49368",
+      "bytes": 1398,
+      "sha256": "4eb7c53b999368968bbd2bad2ee1add9611b7dbe1f5ed8e8352dc129c43106d9"
+    },
+    "bounded_search": {
+      "git_blob": "33de01e93fa5c14851eeec567bf64751e4aa29ce",
+      "bytes": 59844,
+      "sha256": "ca16fde0ccf2365b2e9798b445fedcd946df4049ca864c07c8ece11092ad4560"
+    },
+    "author_execution": {
+      "archives": 0,
+      "providers": 0,
+      "sources": 0,
+      "types": 0,
+      "original_endpoints": 0,
+      "refs": 0
+    }
+  },
+  "interface": {
+    "git_blob": "436c2058430987758cad86d27ab38117f716f07f",
+    "bytes": 3860,
+    "sha256": "f658ce868f2ec47d7cd00001f97a91a09514c53cbfca2b1bf4484c2c6d166e4c"
+  },
+  "interface_record": {
+    "schema": "P196_GUARD22_COPY_ONLY_CARRIER_IMPORT_INTERFACE_V1",
+    "status": "DISABLED_SEPARATE_COMPONENT_NATIVE_INTEGRATION_PENDING",
+    "helper": {
+      "git_blob": "ac402824f6d7833034da7853596c3e53e52bf4b1",
+      "bytes": 36170,
+      "sha256": "7a6620b53620553971bbdb34756e445efb2f905512e420e7d1e6de2770671516"
+    },
+    "descriptor": {
+      "git_blob": "ebd7f82193e1766def7a40c49c6ed17439a636d7",
+      "bytes": 34307,
+      "sha256": "0c1e1f86ced6895cefe929d3135c2b9693f9d88485f9cf2ae7f1330c1045c927"
+    },
+    "whole_inverse": {
+      "git_blob": "63622e74c7a581846c986bea4ea401100926b70b",
+      "bytes": 157197,
+      "sha256": "182e37720e6ca0e6d6e902083e4d2ab0b26c0c8f2ebb37acaf61c87192143254"
+    },
+    "narrow_schema_correction": {
+      "git_blob": "ae605d2115657004a819fa53501590e78a1138ed",
+      "bytes": 77899,
+      "sha256": "2135db8215467abc25e657ce73312bb593fcf819690ddc7bf2dc113c1d43814f"
+    },
+    "entrypoint": "restore_rank_carriers(descriptor_pin, imports, ready, evidence_root, read_blob, api_json, download, token, official_runtime)",
+    "contract": {
+      "before": "The caller has restored required old qualified providers from exact saved carriers. Ready entries contain exact source/object identities and installed .olean bytes. The three rank modules are absent.",
+      "runtime": "official_runtime is the unchanged reviewed official Lean4.19 archive/executable requirement. The caller installs that exact runtime before any selected Lean entry; this component does not execute or probe Lean.",
+      "read_blob": "Immutable Git pin -> exact bytes; no Actions endpoint.",
+      "api_json": "Authenticated bounded read-only GitHub REST callback. Only the three allowlisted artifact metadata paths and one metadata attempt each are permitted.",
+      "download": "Bounded caller downloader(url,path,pin,auth=False). Exact length/SHA; no authentication forwarded to the signed redirect.",
+      "token": "Caller secret used only for the original artifact redirect; never recorded.",
+      "evidence_root": "Fresh subdirectory inside OUT. Retain complete archives, exact source/object bytes, original qualifications, receipts and final accounting.",
+      "after": "The same ready mapping gains exactly three already-qualified objects. Return (ready, three copy records). No proof/native/type admission is newly earned.",
+      "failure": "Mismatch or transport failure propagates. Partial accounting remains. No automatic retry, source entry or fallback."
+    },
+    "artifact_ids": [
+      18347819412,
+      18348108675,
+      18355108777
+    ],
+    "counts": {
+      "providers": 3,
+      "objects": 3,
+      "object_bytes": 469792,
+      "source_bytes": 16649,
+      "outer_archive_bytes": 182972,
+      "original_named_audits": 10,
+      "new_full_public_type_credit": 0
+    },
+    "actual_execution": {
+      "archives": 0,
+      "sources": 0,
+      "providers": 0,
+      "types": 0,
+      "checker": 0,
+      "original_endpoints": 0
+    },
+    "prospective_complete_execution": {
+      "new_external_archive_acquisitions": 3,
+      "artifact_metadata_requests": 3,
+      "artifact_redirect_requests": 3,
+      "bounded_public_download_attempts": 3,
+      "source_compiler_invocations": 0,
+      "provider_compiler_invocations": 0,
+      "imported_type_audit_invocations": 0,
+      "official_checker_invocations": 0,
+      "existing_guard_1_through_21_endpoint_rereads": 0
+    },
+    "cloud_custody": {
+      "new_three_object_payloads": "EMIT_IN_FULL",
+      "old_existing_payloads": "Separate reviewed gate omission policy remains unchanged.",
+      "archives": "Retain exact outer ZIP and inner TAR.GZ. No archived source/binary is executed."
+    },
+    "saved_git_preference": "If exact saved carriers arrive before selection, review an explicit Git-copy successor and do not invoke this component. No discovery or implicit fallback.",
+    "separate_future_scope": "Fixed five-source Guard22 controls and selection require separate review/freeze."
+  },
+  "whole_inverse": {
+    "git_blob": "63622e74c7a581846c986bea4ea401100926b70b",
+    "bytes": 157197,
+    "sha256": "182e37720e6ca0e6d6e902083e4d2ab0b26c0c8f2ebb37acaf61c87192143254"
+  },
+  "resolved_schema_correction": {
+    "git_blob": "ae605d2115657004a819fa53501590e78a1138ed",
+    "bytes": 77899,
+    "sha256": "2135db8215467abc25e657ce73312bb593fcf819690ddc7bf2dc113c1d43814f"
+  },
+  "original_function_donor": {
+    "git_blob": "4ecf65abcc51e81eaee8e81b8dc5ff3aab3d4ec3",
+    "bytes": 46955,
+    "sha256": "f030ccbfa0cad04df6d5f4581405ca7016cf352a5779d4d0a2c29dc64dbf4d35"
+  },
+  "original_function_donor_peer": {
+    "git_blob": "e35f54ebf474b0463fb31cb09f6fe1533a9c2d9c",
+    "bytes": 2622,
+    "sha256": "3cd47c55a5b1e0c1e4cecdfc97b14f0e7cf92034650990672dcca8f9a1e83474"
+  },
+  "literal_inherited_functions_and_class": [
+    "ident",
+    "checked",
+    "write_json",
+    "blob",
+    "module_path",
+    "audit_output",
+    "observe_http_failure",
+    "pinned_json",
+    "file_identity",
+    "check_file",
+    "install_provider",
+    "assert_provider_integrity",
+    "unique_zip_member",
+    "identity_fields_match",
+    "validate_old_audit",
+    "original_compile_payload",
+    "NoRedirect"
+  ],
+  "original_donor_request_change": "Only one explicit redirect-attempt accounting call; hash/metadata/redirect semantics retained.",
+  "static_checker": {
+    "git_blob": "41fd53bec63d9c6433b0c2ea8b6af31b97e7307a",
+    "bytes": 10918,
+    "sha256": "2e5bb216d4149171db4e25a93384f865395766562aa275615cecc26fcef3e198"
+  },
+  "static_inputs": {
+    "git_blob": "7730e761f1ee45633fde173fad515f2efc0f59ab",
+    "bytes": 7981,
+    "sha256": "7c2ae6b509449ed8e3e62ad7227e4fa42de011e1a0bc0f99fcbef27c60447997"
+  },
+  "static_checks": {
+    "git_blob": "eb6c32b1673324a4a76a96619a276c7892aa9550",
+    "bytes": 30968,
+    "sha256": "6e9b36dbb96652b1783ad21a330d39cb403504a2d83ba82f7d718d1f917ee95b"
+  },
+  "author_review": {
+    "git_blob": "de4ff37ad57426998610ed1a4d45ae37103a634a",
+    "bytes": 3701,
+    "sha256": "24287d00011cc3a5bae7f9062e90055b1e6e6a8c1441c9b100bb9e27b808b2e0"
+  },
+  "comparisons": 405,
+  "findings": 0,
+  "history": {
+    "initial_helper": {
+      "git_blob": "f9e4fd557de26969151c0226a472e363d3625c01",
+      "bytes": 35740,
+      "sha256": "fdef75baa91c47abefc3d11f77d463ae78d6d76d521184933d5a03b82bb878fc"
+    },
+    "initial_whole_inverse": {
+      "git_blob": "64eb259080230325774cad4bd31ea72244312c1d",
+      "bytes": 159279,
+      "sha256": "ce623e2f205dd62e58e6f97a71a165ff97853f4821f6e6c8c22298ee50d43d44"
+    },
+    "missing_original_text_resolved": {
+      "git_blob": "2598c8a36f4387fba23f5d821d0c9a505ddb596b",
+      "bytes": 320,
+      "sha256": "1de79ec9b49d48d5e1080be79e404cc9eec0ec17407c89e18e030d325289985e"
+    }
+  },
+  "copy_authority": "Exactly three already-qualified external providers. Original scopes remain PUBLIC_THEOREM_AUDITS with 5/2/3 ordered names. No full public-type credit is newly granted.",
+  "prospective_archive_acquisitions": 3,
+  "actual_execution": {
+    "python_helper": 0,
+    "archives": 0,
+    "sources": 0,
+    "providers": 0,
+    "types": 0,
+    "official_checker": 0,
+    "original_endpoints": 0,
+    "refs": 0
+  }
+}
