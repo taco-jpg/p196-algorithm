@@ -113,23 +113,28 @@ private theorem select_profile
       (s.getD 4 0+(s.getD 5 0+m.val)/10)%10) :
     ∃ i : Fin 12, (physicalProfile i).y=Y ∧
       s=(physicalProfile i).source ∧ m.val=(physicalProfile i).high.getD 6 0 := by
+  let indices : List (Fin 12) := [⟨0,by decide⟩,⟨1,by decide⟩,⟨2,by decide⟩,⟨3,by decide⟩,⟨4,by decide⟩,⟨5,by decide⟩,⟨6,by decide⟩,⟨7,by decide⟩,⟨8,by decide⟩,⟨9,by decide⟩,⟨10,by decide⟩,⟨11,by decide⟩]
   have checked : ∀ y : Fin 2, ∀ m : Fin 2,
       (lowerThirdGrowingRows (y.val+2)).all (fun row =>
         decide (row.getD 2 0+row.getD 3 0=19 →
           (y.val+2)+9=
             (row.getD 5 0+DecimalDigits.carry (fun j => row.getD j 0) 5)%10+
             (row.getD 4 0+(row.getD 5 0+m.val)/10)%10 →
-          ∃ i : Fin 12, (physicalProfile i).y=y.val+2 ∧
+          indices.any (fun i => decide ((physicalProfile i).y=y.val+2 ∧
             row=(physicalProfile i).source ∧
-            m.val=(physicalProfile i).high.getD 6 0))=true := by decide
-  have choices : Y=2 ∨ Y=3 := by omega
-  rcases choices with rfl | rfl
-  · have result := of_decide_eq_true
-      ((List.all_eq_true.mp (checked ⟨0,by decide⟩ m)) s member)
-    exact result opposite emission
-  · have result := of_decide_eq_true
-      ((List.all_eq_true.mp (checked ⟨1,by decide⟩ m)) s member)
-    exact result opposite emission
+            m.val=(physicalProfile i).high.getD 6 0))=true))=true := by decide
+  have selected : indices.any (fun i => decide ((physicalProfile i).y=Y ∧
+      s=(physicalProfile i).source ∧ m.val=(physicalProfile i).high.getD 6 0))=true := by
+    have choices : Y=2 ∨ Y=3 := by omega
+    rcases choices with rfl | rfl
+    · have result := of_decide_eq_true
+        ((List.all_eq_true.mp (checked ⟨0,by decide⟩ m)) s member)
+      exact result opposite emission
+    · have result := of_decide_eq_true
+        ((List.all_eq_true.mp (checked ⟨1,by decide⟩ m)) s member)
+      exact result opposite emission
+  obtain ⟨i,_listed,equalities⟩ := List.any_eq_true.mp selected
+  exact ⟨i,of_decide_eq_true equalities⟩
 
 private theorem actual_profile_ports
     (q : Nat → Nat) (K Y : Nat)

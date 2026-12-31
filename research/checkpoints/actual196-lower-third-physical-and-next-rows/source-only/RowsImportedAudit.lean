@@ -1,6 +1,6 @@
 import P196.Actual196NongrowthAdjacency.H59994LowerOppositeNextRows
 open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
-open SevenColumnProjection OverflowCarryNormalization
+open SevenColumn SevenColumnProjection OverflowCarryNormalization
 open P196.Actual196NongrowthAdjacency.H59994LowerOppositeNextRows
 set_option autoImplicit false
 set_option Elab.async false

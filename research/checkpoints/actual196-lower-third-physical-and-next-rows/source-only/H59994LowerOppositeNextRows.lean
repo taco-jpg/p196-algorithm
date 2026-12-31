@@ -5,7 +5,7 @@ The four targets are absent from the accepted Native52 cache. Existing
 CP158/159 four-coordinate actual ancestry is reused separately, not reproved. -/
 namespace P196.Actual196NongrowthAdjacency.H59994LowerOppositeNextRows
 open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
-open SevenColumnProjection OverflowCarryNormalization
+open SevenColumn SevenColumnProjection OverflowCarryNormalization
 set_option autoImplicit false
 set_option Elab.async false
 set_option maxRecDepth 20000
