@@ -1,4 +1,4 @@
-import P196.Actual196TwoFourteenPZeroAZero
+import P196.Actual196TwoFourteenPZeroWidthBoundary
 import P196.Actual196NongrowthAdjacency.PZeroAZeroFourthScalar
 
 /-! SOURCE_ONLY_UNCOMPILED. Refine the original accepted e45cc558 ancestry.
@@ -155,37 +155,22 @@ theorem supplied_azero_width_six
     (t L J7 z r b c n7 K H N w v : Nat) (e7 e f g : Nat → Nat)
     (parent : SuppliedAZeroHistory t L J7 z r b c n7 K H N w v e7 e f g) :
     6≤J7 := by
-  obtain ⟨source,first,second,third⟩ := parent
-  obtain ⟨_e7Can,_totalJoin,wide,_zBit,_rBit,_ports,_low,e7Word⟩ := source
-  have eJoin := first.2.1
-  have fJoin := second.2.1
-  have gJoin := third.2.1
-  have gWord := third.2.2.2.2.2.2.1
-  by_cases enough : 6≤J7
-  · exact enough
-  · have currentWidth : J7=5 := by omega
-    have terminalWidth : N=5 := by omega
-    have currentThird := congrArg (fun s : List Nat => s.getD 2 0) e7Word
-    have terminalThird := congrArg (fun s : List Nat => s.getD 2 0) gWord
-    change columnSum e7 J7 2=4+2*z+9*b at currentThird
-    change columnSum g N 2=17+b at terminalThird
-    rw [currentWidth] at currentThird
-    rw [terminalWidth] at terminalThird
-    have currentCenter := odd_center_input e7 2
-    have terminalCenter := odd_center_input g 2
-    change columnSum e7 5 2=2*e7 2 at currentCenter
-    change columnSum g 5 2=2*g 2 at terminalCenter
-    omega
+  have source := parent.1
+  obtain ⟨_keep,g,Q,u,x,_can,join,wide,_time,_less,_uBit,_bu,_word,_next⟩ :=
+    Actual196TwoFourteenPZeroWidthBoundary.pzero_azero_width_and_next
+      t L J7 z r b c n7 e7 source
+  have totalJoin := source.2.1
+  omega
 
 theorem pzero_azero_width_six
     (t L J7 z r b c n7 : Nat) (e7 : Nat → Nat)
     (source : PZeroActualSource t L J7 z r 0 b c n7 e7) :
     6≤J7 := by
-  obtain ⟨keep,e,K,first,f,H,w,g,N,v,second,third⟩ :=
-    Actual196TwoFourteenPZeroAZero.pzero_azero_three_predecessors
+  obtain ⟨_keep,g,Q,u,x,_can,join,wide,_time,_less,_uBit,_bu,_word,_next⟩ :=
+    Actual196TwoFourteenPZeroWidthBoundary.pzero_azero_width_and_next
       t L J7 z r b c n7 e7 source
-  exact supplied_azero_width_six t L J7 z r b c n7 K H N w v e7 e f g
-    ⟨keep,first,second,third⟩
+  have totalJoin := source.2.1
+  omega
 
 #print axioms refine_supplied_azero_fourth
 #print axioms pzero_azero_fourth_history
