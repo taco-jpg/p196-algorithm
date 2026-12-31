@@ -1,0 +1,6 @@
+return async function readBodies(tools,load,store,H,count){
+ const queue=load("tail_next:content-body-queue"),selected=queue.slice(0,count),raws=load("tail_next:content-bodies"),receipts=load("tail_next:content-body-read-receipts"),rs=await Promise.allSettled(selected.map(b=>tools.mcp__codex_apps__github_fetch_blob({repository_full_name:"taco-jpg/p196-algorithm",blob_sha:b.identity.git_blob})));
+ for(let n=0;n<rs.length;n++){if(rs[n].status!=="fulfilled")throw Error("ordinary body request/"+selected[n].identity.git_blob);const raw=rs[n].value.structuredContent?.content;if(typeof raw!=="string")throw Error("whole body missing/"+selected[n].identity.git_blob);const pin=H.pin(raw);if(JSON.stringify(pin)!==JSON.stringify(selected[n].identity))throw Error("whole body identity/"+selected[n].identity.git_blob);raws[pin.git_blob]=raw;receipts.push({identity:pin,acquisition:"FRESH_ORDINARY_IMMUTABLE_GIT_BODY_READ_FOR_CURRENT_SOURCE_REPLAY",whole_authenticated:true});}
+ store("tail_next:content-bodies",raws);store("tail_next:content-body-read-receipts",receipts);store("tail_next:content-body-queue",queue.slice(selected.length));
+ return{bodies:Object.keys(raws).length,remaining:queue.length-selected.length,bytes:receipts.reduce((n,r)=>n+r.identity.bytes,0)};
+};

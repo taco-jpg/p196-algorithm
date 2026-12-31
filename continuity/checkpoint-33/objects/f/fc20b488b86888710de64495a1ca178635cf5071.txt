@@ -1,0 +1,283 @@
+import Actual196OuterTenTemporalEntryCore
+
+namespace P196.Research.Actual196OuterTenReturnSecondColumns
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+open P196.Research.Actual196OuterTenTemporalEntry
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 4000000
+
+/- All states are original actual196 paired-column iterates.
+   Representation and second-column helpers receive zero new credit.
+   The finite relation is necessary only; compatible scalar rows are
+   not assumed to be actual histories. -/
+
+def ActualHigh (t : Nat) : Nat :=
+  carry (ActualColumns t) (ActualWidth t-1)
+
+private theorem seed_canonical : Canonical 196 SeedDigits 3 := by
+  have hb : ∀ i : Fin 3, SeedDigits i.val ≤ 9 := by decide
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro i hi
+  exact hb ⟨i,hi⟩
+
+private theorem actual_admissible (t : Nat) :
+    Admissible (ActualWidth t) (ActualColumns t) := by
+  exact CarryHistory.iterPairs_admissible (columnSum SeedDigits 3) 3 t
+    (NormalizationBridge.canonical_admissible 196 SeedDigits 3 seed_canonical)
+
+private theorem actual_representation (t : Nat) :
+    ∃ e : Nat → Nat,
+      Canonical (orbit 196 t) e (ActualWidth t) ∧
+      (∀ i, i < ActualWidth t →
+        columnSum e (ActualWidth t) i = ActualColumns t i) := by
+  exact iterPairs_representation 196 SeedDigits (columnSum SeedDigits 3) 3 t
+    seed_canonical (fun _ _ => rfl)
+
+private theorem actual_second_room (t : Nat) : 1<ActualWidth t := by
+  have initial := NormalizationBridge.canonical_admissible
+    196 SeedDigits 3 seed_canonical
+  have bound := DecimalWidthGrowth.width_lower_bound
+    (columnSum SeedDigits 3) 3 t initial
+  change t+4*3≤4*ActualWidth t+4 at bound
+  omega
+
+private theorem actual_high_bit (t : Nat) : ActualHigh t≤1 := by
+  have admissible := actual_admissible t
+  exact carry_bounded (ActualColumns t) (ActualWidth t)
+    admissible.2.2.1 (ActualWidth t-1) (Nat.sub_le _ _)
+
+private theorem actual_inner_bit (t : Nat) :
+    carry (ActualColumns t) (ActualWidth t-1-1)≤1 := by
+  have admissible := actual_admissible t
+  exact carry_bounded (ActualColumns t) (ActualWidth t)
+    admissible.2.2.1 (ActualWidth t-1-1)
+    (Nat.le_trans (Nat.sub_le _ _) (Nat.sub_le _ _))
+
+private theorem actual_reflected_second (t : Nat) :
+    ActualHigh t=
+      (ActualColumns t 1+
+        carry (ActualColumns t) (ActualWidth t-1-1))/10 := by
+  have admissible := actual_admissible t
+  exact (folded_carry_transition (ActualColumns t) (ActualWidth t)
+    1 (actual_second_room t) admissible.2.2.2.1).2
+
+private theorem actual_growing_second (t : Nat)
+    (growing : ActualGrowth t=1) (large : 10≤ActualHead t) :
+    ActualColumns (t+1) 1=
+      (ActualColumns t 1+1)%10+(ActualHead t+ActualHigh t)%10 := by
+  let Q := ActualColumns t
+  let W := ActualWidth t
+  have admissible : Admissible W Q := actual_admissible t
+  have headBound : ActualHead t≤18 := admissible.2.2.1 0 admissible.1
+  have low : carry Q 1=1 := by
+    change (ActualHead t+0)/10=1
+    omega
+  have delayed : extended Q W (W-1)=
+      (ActualHead t+ActualHigh t)%10 := by
+    simpa only [Nat.zero_add,Nat.sub_zero] using
+      (folded_delay_update Q W 0 admissible.1 admissible.2.2.2.1)
+  change nextColumns Q W 1=_
+  rw [folded_emission_overflow Q W 1 (actual_second_room t) growing,
+    delayed,low]
+
+private theorem actual_flat_second (t : Nat)
+    (flat : ActualGrowth t=0) (small : ActualHead t≤9) :
+    ActualColumns (t+1) 1=
+      ActualColumns t 1%10+
+      (ActualColumns t 1+
+        carry (ActualColumns t) (ActualWidth t-1-1))%10 := by
+  have admissible := actual_admissible t
+  have low : carry (ActualColumns t) 1=0 := by
+    change ActualHead t/10=0
+    exact Nat.div_eq_of_lt (Nat.lt_succ_of_le small)
+  change nextColumns (ActualColumns t) (ActualWidth t) 1=_
+  simpa only [low,Nat.add_zero] using
+    (folded_emission_no_overflow (ActualColumns t) (ActualWidth t)
+      1 (actual_second_room t) admissible.2.2.2.1 flat)
+
+private theorem actual_flat_head (t : Nat)
+    (flat : ActualGrowth t=0) (small : ActualHead t≤9) :
+    ActualHead (t+1)=2*ActualHead t+ActualHigh t := by
+  let Q := ActualColumns t
+  let W := ActualWidth t
+  have admissible : Admissible W Q := actual_admissible t
+  have low : carry Q 1=0 := by
+    change (ActualHead t+0)/10=0
+    omega
+  have final : carry Q W=0 := flat
+  have initial : carry Q 0=0 := rfl
+  have raw := next_column_no_overflow Q W 0 admissible.1
+    admissible.2.2.2.1 flat
+  have equation : ActualHead (t+1)+10*carry Q 1=
+      2*ActualHead t+ActualHigh t := by
+    simpa only [Nat.zero_add,Nat.sub_zero,initial,final,Nat.add_zero] using raw
+  simpa only [low,Nat.mul_zero,Nat.add_zero] using equation
+
+def TenSecondTransition (x u : Nat) : Prop :=
+  ((x=3 ∨ x=12) ∧ u=18) ∨
+  ((x=4 ∨ x=13) ∧ u≤7) ∨
+  ((x=5 ∨ x=14) ∧ 8≤u ∧ u≤15) ∨
+  ((x=6 ∨ x=15) ∧ 16≤u ∧ u≤18)
+
+private theorem scalar_ten_return
+    (x a b c d p r q u : Nat)
+    (xBound : x≤18) (aBit : a≤1) (bBit : b≤1)
+    (cBit : c≤1) (dBit : d≤1)
+    (pRow : p=(x+1)%10+(10+(x+a)/10)%10)
+    (rRow : r=p%10+(p+b)%10)
+    (qRow : q=r%10+(r+c)%10)
+    (uRow : u=q%10+(q+d)%10)
+    (pHigh : (p+b)/10=0)
+    (rHigh : (r+c)/10=1)
+    (qHigh : (q+d)/10=0) : TenSecondTransition x u := by
+  have finite : ∀ x : Fin 19, ∀ a b c d : Fin 2,
+      let p := (x.val+1)%10+(10+(x.val+a.val)/10)%10
+      let r := p%10+(p+b.val)%10
+      let q := r%10+(r+c.val)%10
+      let u := q%10+(q+d.val)%10
+      (p+b.val)/10=0 → (r+c.val)/10=1 → (q+d.val)/10=0 →
+      TenSecondTransition x.val u := by
+    unfold TenSecondTransition
+    decide
+  subst p
+  subst r
+  subst q
+  subst u
+  exact finite ⟨x,Nat.lt_succ_of_le xBound⟩
+    ⟨a,Nat.lt_succ_of_le aBit⟩ ⟨b,Nat.lt_succ_of_le bBit⟩
+    ⟨c,Nat.lt_succ_of_le cBit⟩ ⟨d,Nat.lt_succ_of_le dBit⟩
+    pHigh rHigh qHigh
+
+/-- Exact necessary second-column transition for the actual four-step
+10-to1-to2-to5-to10 return. The inner carries remain physically linked. -/
+theorem same_actual_ten_return_second_columns
+    (s : Nat) (edge : FourStepTenReturn s) :
+    TenSecondTransition (ActualColumns s 1) (ActualColumns (s+4) 1) := by
+  rcases edge with
+    ⟨sHead,pHead,rHead,qHead,uHead,growing,pFlat,rFlat,qFlat,_width⟩
+  let x := ActualColumns s 1
+  let a := carry (ActualColumns s) (ActualWidth s-1-1)
+  let b := carry (ActualColumns (s+1)) (ActualWidth (s+1)-1-1)
+  let c := carry (ActualColumns (s+2)) (ActualWidth (s+2)-1-1)
+  let d := carry (ActualColumns (s+3)) (ActualWidth (s+3)-1-1)
+  have xBound : x≤18 :=
+    (actual_admissible s).2.2.1 1 (actual_second_room s)
+  have pHigh : ActualHigh (s+1)=0 := by
+    have equation := actual_flat_head (s+1) pFlat (by omega)
+    change ActualHead (s+2)=2*ActualHead (s+1)+ActualHigh (s+1) at equation
+    rw [pHead,rHead] at equation
+    omega
+  have rHigh : ActualHigh (s+2)=1 := by
+    have equation := actual_flat_head (s+2) rFlat (by omega)
+    change ActualHead (s+3)=2*ActualHead (s+2)+ActualHigh (s+2) at equation
+    rw [rHead,qHead] at equation
+    omega
+  have qHigh : ActualHigh (s+3)=0 := by
+    have equation := actual_flat_head (s+3) qFlat (by omega)
+    change ActualHead (s+4)=2*ActualHead (s+3)+ActualHigh (s+3) at equation
+    rw [qHead,uHead] at equation
+    omega
+  have pRow : ActualColumns (s+1) 1=
+      (x+1)%10+(10+(x+a)/10)%10 := by
+    have row := actual_growing_second s growing (by omega)
+    rw [sHead,actual_reflected_second s] at row
+    exact row
+  have rRow : ActualColumns (s+2) 1=
+      ActualColumns (s+1) 1%10+(ActualColumns (s+1) 1+b)%10 :=
+    actual_flat_second (s+1) pFlat (by omega)
+  have qRow : ActualColumns (s+3) 1=
+      ActualColumns (s+2) 1%10+(ActualColumns (s+2) 1+c)%10 :=
+    actual_flat_second (s+2) rFlat (by omega)
+  have uRow : ActualColumns (s+4) 1=
+      ActualColumns (s+3) 1%10+(ActualColumns (s+3) 1+d)%10 :=
+    actual_flat_second (s+3) qFlat (by omega)
+  have pRise : (ActualColumns (s+1) 1+b)/10=0 :=
+    (actual_reflected_second (s+1)).symm.trans pHigh
+  have rRise : (ActualColumns (s+2) 1+c)/10=1 :=
+    (actual_reflected_second (s+2)).symm.trans rHigh
+  have qRise : (ActualColumns (s+3) 1+d)/10=0 :=
+    (actual_reflected_second (s+3)).symm.trans qHigh
+  exact scalar_ten_return x a b c d
+    (ActualColumns (s+1) 1) (ActualColumns (s+2) 1)
+    (ActualColumns (s+3) 1) (ActualColumns (s+4) 1)
+    xBound (actual_inner_bit s) (actual_inner_bit (s+1))
+    (actual_inner_bit (s+2)) (actual_inner_bit (s+3))
+    pRow rRow qRow uRow pRise rRise qRise
+
+/-- Two consecutive actual returns already restrict the earlier source
+second coefficient to4,5,13,14. All first-return endpoint data is retained. -/
+theorem same_two_consecutive_ten_return_source
+    (s : Nat) (first : FourStepTenReturn s)
+    (second : FourStepTenReturn (s+4)) :
+    TenSecondTransition (ActualColumns s 1) (ActualColumns (s+4) 1) ∧
+    TenSecondTransition (ActualColumns (s+4) 1)
+      (ActualColumns ((s+4)+4) 1) ∧
+    (ActualColumns s 1=4 ∨ ActualColumns s 1=5 ∨
+      ActualColumns s 1=13 ∨ ActualColumns s 1=14) := by
+  have firstResult := same_actual_ten_return_second_columns s first
+  have secondResult := same_actual_ten_return_second_columns (s+4) second
+  refine ⟨firstResult,secondResult,?_⟩
+  unfold TenSecondTransition at firstResult secondResult
+  omega
+
+def TenReturnSecondData (t W : Nat) : Prop :=
+  ∃ r count : Nat,
+    t=r+4*count ∧ OuterTenEntry r ∧
+    (∀ j,j≤count → ActualHead (r+4*j)=10) ∧
+    (∀ j,j<count → FourStepTenReturn (r+4*j)) ∧
+    W=ActualWidth r+count ∧
+    ((∀ u,u<t → ActualHead u≠10) → r=t ∧ count=0) ∧
+    (∀ j,j<count →
+      TenSecondTransition (ActualColumns (r+4*j) 1)
+        (ActualColumns (r+4*(j+1)) 1)) ∧
+    (∀ j,j+1<count →
+      ActualColumns (r+4*j) 1=4 ∨ ActualColumns (r+4*j) 1=5 ∨
+      ActualColumns (r+4*j) 1=13 ∨ ActualColumns (r+4*j) 1=14)
+
+/-- Complete actual temporal descent with the SAME selected entry,
+return count, edge family, width law and first-visit specialization.
+No finite return bound or first-hit entry is assumed. -/
+theorem same_actual196_outer_ten_temporal_second_descent
+    (t : Nat) (d : Nat → Nat) (W : Nat)
+    (hc : Canonical (orbit 196 t) d W)
+    (houter : columnSum d W 0=10) :
+    ActualWidth t=W ∧
+    (∀ i,i<W → ActualColumns t i=columnSum d W i) ∧
+    (∀ u,u≤t → ∃ e : Nat → Nat,
+      Canonical (orbit 196 u) e (ActualWidth u) ∧
+      (∀ i,i<ActualWidth u →
+        columnSum e (ActualWidth u) i=ActualColumns u i)) ∧
+    (∀ u,u<t →
+      ActualWidth (u+1)=nextWidth (ActualColumns u) (ActualWidth u) ∧
+      (∀ i,i<ActualWidth (u+1) →
+        ActualColumns (u+1) i=nextColumns (ActualColumns u) (ActualWidth u) i)) ∧
+    TenReturnSecondData t W := by
+  have parent := same_actual196_outer_ten_temporal_descent t d W hc houter
+  rcases parent with
+    ⟨width,columns,history,steps,r,count,time,entry,heads,edges,entryWidth,first⟩
+  refine ⟨width,columns,history,steps,r,count,time,entry,heads,edges,
+    entryWidth,first,?_,?_⟩
+  · intro j before
+    have row := same_actual_ten_return_second_columns (r+4*j) (edges j before)
+    have next : (r+4*j)+4=r+4*(j+1) := by omega
+    simpa only [next] using row
+  · intro j before
+    have firstEdge := edges j (by omega)
+    have secondEdge : FourStepTenReturn ((r+4*j)+4) := by
+      have next : (r+4*j)+4=r+4*(j+1) := by omega
+      rw [next]
+      exact edges (j+1) before
+    exact (same_two_consecutive_ten_return_source
+      (r+4*j) firstEdge secondEdge).2.2
+
+#check P196.Research.Actual196OuterTenReturnSecondColumns.same_actual_ten_return_second_columns
+#print axioms P196.Research.Actual196OuterTenReturnSecondColumns.same_actual_ten_return_second_columns
+#check P196.Research.Actual196OuterTenReturnSecondColumns.same_two_consecutive_ten_return_source
+#print axioms P196.Research.Actual196OuterTenReturnSecondColumns.same_two_consecutive_ten_return_source
+#check P196.Research.Actual196OuterTenReturnSecondColumns.same_actual196_outer_ten_temporal_second_descent
+#print axioms P196.Research.Actual196OuterTenReturnSecondColumns.same_actual196_outer_ten_temporal_second_descent
+
+end P196.Research.Actual196OuterTenReturnSecondColumns

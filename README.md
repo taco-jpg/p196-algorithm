@@ -1,25 +1,29 @@
-# P196 repository reorganization — recovery checkpoint32
+# P196 physical reorganization — checkpoint 33
 
-The reorganization is in progress. P196 remains unresolved. This checkpoint preserves work and original verification evidence; it does not declare the final repository accepted or published to main.
+**Work remains in progress. This is a recoverable continuity checkpoint, not the completed reorganization or a proof of P196. The final research tree has not been published to main by this lane.**
 
-## Physically reorganized staging tree
+## Current physical tree
 
-The accepted staging commit is `232b9865f45872197a657c7b323c6114442463f2`, tree `fe95f6662953ab873412c38326b3c1019fffe4c1`, with 82,385 derived files. Its ancestry contains the accepted 840-file subject-organized intake and the separately reviewed language 240-to-248 metadata transition. Exact physical changes, old/new original-version coverage, source review, runtime evidence, and Root adoption records are retained in the [recovery index](continuity/checkpoint-32/INDEX.json).
+The inspected validation ref `organization/physical-reorganization-validation` points to `ce823b387b06e904030a608f67157496a7f4378d`, tree `949fd420caae4bde2653eb4f46898b49bee4012c`. The derived count is 88,225 files; this is not a fresh global runtime census. Since checkpoint32, A2544 physically incorporated 2,544 new subject-routed files while preserving 3,453 original versions, and M258 added two explicit language-owner records in one existing metadata file. Their complete adoption, actual-tree, preservation, and independent-review evidence is indexed below.
 
-The fixed next research intake is `d42a22f35d552c25258d1de4512729319fa0e0bc` to `56e947166b308d4a4bb730611e9b7cbce591aa06`. Recovery owns that physical extension. It has not been added to the accepted staging tree.
+The separate seven-path candidate `8f79aaca8a3edb2f0d45b3815eb6b6ba336eec6b` shortens inactive workflow-history paths and repairs both locator documents. It has not been adopted at this checkpoint cut. Its complete source, changed bodies, exact inverses, actual tree, and typed transition table are retained. A checkpoint parent relationship does not adopt a candidate.
 
-## Verification and current limits
+## Recover the task
 
-The complete 840 SOURCE runtime passed. The repaired producer's 94 isolated cases passed, with the original log, archive, and twelve original members preserved. The current batch's 43 isolated cases also passed; its original job log is preserved, while the six original artifact members remain pending recovery. The older 169-case diagnostic remains recorded as failed.
+Read [STATE.json](STATE.json) for exact ownership, current heads, operational qualifications, and remaining gates; [PROGRESS.json](PROGRESS.json) for the concise status; and [continuity/checkpoint-33/INDEX.json](continuity/checkpoint-33/INDEX.json) for 1,719 logical selectors over 1,384 exact immutable objects. Every multipart source part is included. The index deduplicates identical object identities while preserving their distinct roles.
 
-The fresh full Lean verifier is still running as run 52882675665, job 163714995267. Acceptance still requires all 7,492 official same-object kernel replays and all five complete type/axiom audits, with zero inherited replay credit.
+[ MATERIALIZATION.json](MATERIALIZATION.json) records all 1,344 additions and five root replacements on the 4,734-file checkpoint32 base. All five old root documents are copied unchanged under [continuity/checkpoint-33/prior/checkpoint32](continuity/checkpoint-33/prior/checkpoint32). All other prior leaves remain unchanged; there are no deletions. The derived checkpoint tree contains 6,078 files. [CUSTODY.json](CUSTODY.json) preserves original endpoint counts and binary-envelope qualifications. This tree deliberately has no active GitHub Actions workflow.
 
-Current production ledger execution remains pending genuine Serotine ownership. A stable registration request returned AGENT_LIMIT; no replacement session or current lease is claimed. The current producer and batch still require their actual production DATA. Generated references, reproduction paths, registries, imports, preservation accounting, all eleven final global gates, final independent review, normal main publication, and inspection of the published tree remain open.
+## Genuine verification and its limits
 
-## Recovery entry points
+The isolated generation12 run passed all 12 cases, and the repaired normalized60 run passed all 60 cases. Both original artifacts were recovered through a separate DATA-only workflow; their complete 12 raw members and individual outcomes are retained. Independent custody review is pending at this fixed cut. The earlier failed176 outcome remains failed.
 
-[STATE.json](STATE.json) records exact completed migrations, pending work, ownership, and verification scope. [PROGRESS.json](PROGRESS.json) provides a compact status. [CUSTODY.json](CUSTODY.json) preserves original endpoint accounting. [MATERIALIZATION.json](MATERIALIZATION.json) specifies the exact checkpoint delta.
+The distinct snapshot72 candidate `ab657dfe6239d54f8b5119be7d5cbaf91006cd7f` is prepared but has not been reviewed or activated by Root at this cut. The snapshot publisher's renderer correction has independent source review; no original snapshot ZIP has been acquired. The unchanged capacity cap is 100,663,296 bytes, while the current conservative bound is 102,118,718 bytes. This does not establish actual overflow or fit. Exact normalization measurement of existing DATA is assigned.
 
-All five previous root documents remain byte-for-byte under [previous/checkpoint-31](previous/checkpoint-31). All other checkpoint 31 files remain unchanged. The recovery index maps each artifact role to exact bytes and a readable Git path; exact parent locators retain the full 840 CI inputs without duplicating them. Credentials and private sessions are excluded.
+The full native run timed out at build target 4,543 of 7,494. Fresh canonical compilation, same-object official kernel replay, axiom audits, registry/import checks, complete reference/reproduction validation, production preservation and generation, and final independent review remain mandatory. Synthetic fixture success is not native or production acceptance.
 
-The authoritative mathematical obligations remain `docs/OPEN_PROBLEMS.md` in the research tree. The generated formalization coverage catalog is a separate index, not a second authority or a proof that conditional hypotheses have been constructed.
+## Coordination and publication
+
+Root owns integration, isolated activation, recoverable checkpoint publication, and eventual normal main publication. Other reviewers have separate actual-tree and source tasks recorded in STATE.json. Private Serotine registration is still blocked by the service's agent limit, so no private session or production fence is claimed. Public coordination remains under the existing issue506 lane.
+
+Concurrent original main `36ad96cdd34f3d90d91addd3f8f824b14a72a7da` is retained as a parent. Work after fixed intake `6ee19a45f7938fc77be97486263bbb1b639ee7c2` remains an incremental intake obligation. The completed research tree must pass every gate, be published normally to main, and be inspected there before this task can be marked complete. P196 remains unresolved.

@@ -1,0 +1,23 @@
+return function build(H,T,frontier,operation){
+const checks=[],ck=(id,p)=>{checks.push({id,pass:!!p});if(!p)throw Error(id);};
+const clean=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})}),same=(a,b)=>a&&b&&a.mode===b.mode&&a.type===b.type&&a.sha===b.sha&&a.size===b.size;
+const names=["docs/audit","docs",""],leaf="documentation_language_exceptions.json";
+ck("one-exact-M",operation.path==="docs/audit/"+leaf&&operation.status==="M"&&operation.before.mode==="100644"&&operation.after.mode==="100644"&&operation.before.type==="blob"&&operation.after.type==="blob");
+ck("frontier-exact-domain",JSON.stringify(Object.keys(frontier).sort())===JSON.stringify(["","docs","docs/audit"]));
+const recipes=[],boundaries=[],made={};
+for(let i=0;i<names.length;i++){
+ const path=names[i],p=frontier[path];ck("complete-before/"+path,p&&Array.isArray(p.tree)&&T(H,p.tree).sha===p.sha);
+ const old=p.tree.map(clean),map=new Map(old.map(e=>[e.path,e]));ck("unique-before/"+path,map.size===old.length);
+ const name=i===0?leaf:i===1?"audit":"docs";
+ const before=i===0?{path:name,...operation.before}:{path:name,mode:"040000",type:"tree",sha:frontier[names[i-1]].sha};
+ const after=i===0?{path:name,...operation.after}:{path:name,mode:"040000",type:"tree",sha:made[names[i-1]].sha};
+ ck("exact-replaced-before/"+path,same(map.get(name),before));
+ map.set(name,after);const tree=[...map.values()].sort((a,b)=>a.path.localeCompare(b.path));const hash=T(H,tree);made[path]={sha:hash.sha,tree};
+ ck("actual-identity-change/"+path,hash.sha!==p.sha);
+ const inv=tree.map(e=>e.path===name?before:e);ck("complete-inverse/"+path,T(H,inv).sha===p.sha);
+ for(const e of old){const q=map.get(e.path);if(e.path!==name){ck("unchanged-entry/"+path+"/"+e.path,same(e,q));boundaries.push({...clean(e),path:path?path+"/"+e.path:e.path,basename:e.path});}}
+ recipes.push({path,before:{sha:p.sha,tree:old},after:{sha:hash.sha,tree},replaced_before:before,replaced_after:after,inverse_tree:T(H,inv).sha});
+}
+recipes.sort((a,b)=>a.path.localeCompare(b.path));boundaries.sort((a,b)=>a.path.localeCompare(b.path));
+return{schema:"p196.language248-to256-one-M-forward-inverse.v1",status:"PASS",base_tree:frontier[""].sha,candidate_tree:made[""].sha,operation,counts:{added:0,modified:1,deleted:0,changed_directories:3,new_directories:0,unchanged_boundaries:boundaries.length,conditions:checks.length},recipes,unchanged_boundaries:boundaries,checks};
+};

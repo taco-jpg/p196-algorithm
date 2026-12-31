@@ -1,0 +1,67 @@
+return function reproduce(H,SOURCEraw,external={},mode="check"){
+const S=JSON.parse(SOURCEraw),checks=[],need=(v,n)=>{if(!v)throw Error(n);checks.push(n);};
+const required=["M-SOURCE","M-after","M-before","M-correction","M-independent","M-plan","M-table","Root-A","Root-M","Root-prior-M","build-correspondence","build-helper","build-interface","build-test-map","correspondence","current-helper","current-selection","current-tests","evidence-boundary","format-functions","format-model-checker","format-model-result","function-edits","generation-checker","generation-result","hash","history-checker","history-functions","history-replay","literal/append_accepted_ledger.py","literal/append_metadata_input.py","literal/batch_ledger.py","literal/compose_metadata_owners.py","literal/integrate_post14d.py","literal/physical_migration.py","literal/repair_physical_ledger.py","literal/restore_metadata_custody.py","normalized-inverse-function","owned-input-parts","pending-helper","pending-selection","pending-tests","prior-M-table","prior-helper","prior-language-function","prior-runtime-interface","prior-selection","prior-test-map","prior-tests","prior32-runtime","regions","reproducer","runtime-interface","source-checker","source-contract","source-result","test-map"],F={},canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+const equal=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+need(S.schema==="p196.normalized-ledger-suffix.v1.SOURCE"&&S.status==="SEALED_INERT_SOURCE_CURRENT60_UNRUN","EXACT_SOURCE_SCHEMA");
+need(S.author==="/root/intake_actual_review"&&Array.isArray(S.records)&&S.records.length===57,"EXACT_SOURCE_RECORD_DOMAIN");
+for(const r of S.records){
+ need(r&&typeof r.role==="string"&&typeof r.complete_utf8==="string"&&!Object.prototype.hasOwnProperty.call(F,r.role),"UNIQUE_COMPLETE_ROLE:"+r.role);
+ need(equal(H.pin(r.complete_utf8),r.identity),"WHOLE_ROLE_IDENTITY:"+r.role);
+ F[r.role]=r.complete_utf8;
+}
+need(equal(Object.keys(F).sort(),required),"COMPLETE_REQUIRED_ROLES");
+need(equal(S.reproducer,H.pin(F.reproducer)),"EXACT_SELECTED_REPRODUCER");
+need(equal(S.current.helper,H.pin(F["current-helper"]))&&equal(S.current.selection,H.pin(F["current-selection"]))
+ &&equal(S.current.tests,H.pin(F["current-tests"])),"CURRENT_OPERATIVE_JOIN");
+need(equal(S.current.interface,H.pin(F["runtime-interface"]))&&equal(S.current.test_map,H.pin(F["test-map"])),"CURRENT_DELIVERY_JOIN");
+need(S.current_Python===null&&S.production_INPUT===null&&S.production_DATA===null&&S.execution_authority===null&&S.native_acceptance===null,"NO_SOURCE_RUNTIME_GRANT");
+need(S.original_endpoint_requests===0&&S.ref_updates===0,"NO_ORIGINAL_OR_REF_ACTIVITY");
+const packageResult={schema:"p196.normalized-ledger-suffix.v1.package-check",status:"PASS_COMPLETE_WHOLE_RECORDS",conditions:checks.length,checks:[...checks],
+ SOURCE:H.pin(SOURCEraw),records:S.records.length,complete_inline_records:S.records.length,external_control_records:0,
+ runtime_data_parts:37,whole_runtime_data_reread:false,current_Python:null,production_DATA:null,authority:null,native_acceptance:null};
+if(mode.startsWith("record:")){const role=mode.slice(7);need(Object.prototype.hasOwnProperty.call(F,role),"EXACT_REQUESTED_ROLE");return F[role];}
+if(mode==="package")return packageResult;
+if(mode==="pairs")return JSON.parse(F.correspondence);
+if(mode==="generate")return new Function(F["generation-checker"])()(H,F);
+if(mode==="source")return new Function(F["source-checker"])()(H,F);
+if(mode==="full-history"){
+ const index=JSON.parse(F["owned-input-parts"]),wholes={},reads=[];
+ for(const [name,row]of Object.entries(index.records)){
+  if(typeof external[name]==="string"){wholes[name]=external[name];reads.push({kind:"whole",name,identity:H.pin(external[name])});}
+  else{
+   let raw="",at=0;
+   for(const part of row.parts){const body=external[part.file];
+    need(typeof body==="string"&&equal(H.pin(body),part.identity),"COMPLETE_EXACT_DATA_PART:"+part.file);
+    need(part.utf16_start===at&&part.utf16_end===at+body.length,"PART_COORDINATES:"+part.file);
+    raw+=body;at=part.utf16_end;reads.push({kind:"part",file:part.file,identity:H.pin(body)});
+   }
+   wholes[name]=raw;
+  }
+  need(equal(H.pin(wholes[name]),row.identity),"WHOLE_RECONSTRUCTED_DATA:"+name);
+ }
+ const result=new Function(F["history-checker"])()(H,wholes.table,wholes.manifest,wholes.history);
+ need(JSON.stringify(result,null,2)+"\n"===F["history-replay"],"EXACT_FRESH_HISTORY_REPLAY");
+ const table=JSON.parse(wholes.table),allowed=["stages","new_files","retained_predecessor_aliases","within_attachment_aliases","inline_originals","opaque_content_aliases"];
+ const arrays=Object.fromEntries(Object.entries(table).filter(([,v])=>Array.isArray(v)).map(([k,v])=>[k,v.length]));
+ need(Object.keys(arrays).every(k=>allowed.includes(k)),"LITERAL_A_TOP_LEVEL_ARRAY_DOMAIN");
+ return {schema:"p196.normalized-ledger-suffix.v1.fresh-complete-history-replay",status:"PASS_EXACT_FULL_HISTORY",
+ result,result_identity:H.pin(JSON.stringify(result,null,2)+"\n"),delivery:reads,top_level_arrays:arrays,
+ fresh_indexed_history_reexecution:true,Python:null,production_DATA:null,authority:null,native_acceptance:null};
+}
+need(mode==="check","EXACT_REPRODUCTION_MODE");
+const sourceResult=new Function(F["source-checker"])()(H,F),sourceRaw=JSON.stringify(sourceResult,null,2)+"\n";
+need(sourceRaw===F["source-result"],"EXACT_CURRENT_SOURCE_RESULT");
+const gen=new Function(F["generation-checker"])()(H,F);
+need(JSON.stringify(gen.result,null,2)+"\n"===F["generation-result"],"EXACT_CURRENT_GENERATION_RESULT");
+const formatResult=new Function(F["format-model-checker"])()(H);
+need(JSON.stringify(formatResult,null,2)+"\n"===F["format-model-result"],"EXACT_FORMAT_MODEL_RESULT");
+return {schema:"p196.normalized-ledger-suffix.v1.complete-replay",
+ status:"PASS_COMPLETE_CURRENT_SOURCE_AND_QUALIFIED_REUSE",
+ SOURCE:H.pin(SOURCEraw),package:packageResult,
+ source:{identity:H.pin(sourceRaw),conditions:sourceResult.conditions},
+ generation:{identity:H.pin(F["generation-result"]),conditions:gen.result.conditions,complete_pairs:gen.result.complete_pairs,complete_spans:gen.result.complete_spans,correspondence_conditions:gen.result.correspondence_conditions},
+ byte_format:{identity:H.pin(F["format-model-result"]),conditions:formatResult.conditions,positive:formatResult.positive_byte_models,negative:formatResult.rejecting_inverse_models},
+ history_reuse:{identity:H.pin(F["history-replay"]),checker:H.pin(F["history-checker"]),conditions:116796,versions:11495,before_versions:38,omitted_aliases:3,exact_prior_execution:true,current_whole_data_reread:false},
+ current_Python:null,production_INPUT:null,production_DATA:null,execution_authority:null,native_acceptance:null,
+ qualification:"Complete controls were authenticated and all current bounded source/generation/model checks executed. The unchanged original matrix/history proof is explicitly reused. Mode full-history independently reproduces that exact proof when supplied the three whole originals or all37 bounded part bodies. No Python, native, repository publication or original endpoint action is performed by this reproducer."};
+};

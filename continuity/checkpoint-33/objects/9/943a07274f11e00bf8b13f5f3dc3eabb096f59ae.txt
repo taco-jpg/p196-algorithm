@@ -1,0 +1,3 @@
+import P196.Actual196C2BOneEarlierFifthTerminalLift
+#check @Actual196C2BOneEarlierFifthTerminalLift.earlier_fifth_terminal_sixth_lift
+#print axioms Actual196C2BOneEarlierFifthTerminalLift.earlier_fifth_terminal_sixth_lift
