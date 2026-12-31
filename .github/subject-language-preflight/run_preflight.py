@@ -47,11 +47,28 @@ def bind(raw, expected, label):
     need(all(actual.get(k) == v for k, v in expected.items()), "Identity differs: " + label)
     return actual
 
+GIT_FAILURE_DIR = None
+
 def git(root, *args):
-    completed = subprocess.run(["git", "-C", str(root), *args],
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               timeout=90, check=False)
-    need(completed.returncode == 0, "Git read failed: " + repr(args))
+    command = ["git", "-c", "core.preloadIndex=false", "-c", "index.threads=1",
+               "-c", "core.packedGitLimit=256m", "-c", "core.packedGitWindowSize=32m",
+               "-C", str(root), *args]
+    environment = dict(os.environ)
+    environment["GIT_OPTIONAL_LOCKS"] = "0"
+    completed = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               timeout=90, check=False, env=environment)
+    if completed.returncode != 0:
+        if GIT_FAILURE_DIR is not None:
+            (GIT_FAILURE_DIR / "git-failure.stdout").write_bytes(completed.stdout)
+            (GIT_FAILURE_DIR / "git-failure.stderr").write_bytes(completed.stderr)
+        diagnostic = {"command": command, "returncode": completed.returncode,
+                      "stdout": ident(completed.stdout), "stderr": ident(completed.stderr),
+                      "stderr_display_complete": len(completed.stderr) <= 16384,
+                      "stderr_display": completed.stderr[:16384].decode("utf-8", errors="replace")}
+        if GIT_FAILURE_DIR is not None:
+            (GIT_FAILURE_DIR / "git-failure.json").write_bytes(encode(diagnostic))
+        print(json.dumps({"git_read_failure": diagnostic}), flush=True)
+        raise ValueError("Git read failed: " + repr(args))
     need(len(completed.stdout) <= 33554432, "Git read output limit")
     return completed.stdout
 
@@ -83,6 +100,10 @@ def main():
     output = Path(sys.argv[2]).resolve()
     need(output != root and root not in output.parents, "Evidence must be outside source tree")
     output.mkdir(parents=True, exist_ok=False)
+    global GIT_FAILURE_DIR
+    GIT_FAILURE_DIR = output
+    (output / "config.json").write_bytes(cfg_raw)
+    (output / "subject-plan.json").write_bytes(read(controls, "subject-plan.json"))
     resource.setrlimit(resource.RLIMIT_AS, (2147483648, 2147483648))
     resource.setrlimit(resource.RLIMIT_CPU, (240, 240))
     need(git(root, "rev-parse", "HEAD").decode().strip() == cfg["target"]["commit"], "Target commit")
