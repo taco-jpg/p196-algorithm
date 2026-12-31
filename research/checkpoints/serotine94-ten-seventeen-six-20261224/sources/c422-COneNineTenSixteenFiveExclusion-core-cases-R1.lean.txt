@@ -1,0 +1,368 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+import P196.Direct196Nongrowth.Earlier100PrefixTenSixteenTwo
+import P196.Actual196TwoFourteenPZeroAOneFiveNineEleven
+
+/-! SOURCE_ONLY_NOT_RUN.
+Actual [10,16,5] is excluded by its SAME predecessor history.
+The [2,14,0] arm reuses the original accepted private 1070/2140
+obstructions. The other arm reaches [7,6,4], where the original CP158
+actual seven/six supplier forces a growing source and a new third bound.
+No accepted endpoint is independently reproved. -/
+set_option autoImplicit false
+set_option Elab.async false
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Actual196BSecondNongrowingRootOneGrowingRestriction
+  Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+
+namespace Direct196Nongrowth.COneNineTenSixteenFiveExclusion
+
+macro "tenFiveIncoming[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "tenFiveCell[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "acceptedTenSixteen[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.Earlier100PrefixTenSixteenTwo
+  let scope := `P196.Direct196Nongrowth.Earlier100PrefixTenSixteenTwo
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem physical_prefix
+    (q r : Nat → Nat) (K L a b c : Nat)
+    (edge : PhysicalStep q r K L) (fit : 3≤L)
+    (front : wordPrefix r 3=[a,b,c]) :
+    Prefix (nextColumns q K) (nextWidth q K) a b c := by
+  have r0 : r 0=a := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=b := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=c := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  refine ⟨?_,?_,?_,?_⟩
+  · rw [← edge.1]
+    exact fit
+  · exact (edge.2 0 (by omega)).symm.trans r0
+  · exact (edge.2 1 (by omega)).symm.trans r1
+  · exact (edge.2 2 (by omega)).symm.trans r2
+
+private theorem sixteen_six_third_lower
+    (q r : Nat → Nat) (K L : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 3≤K) (mode : carry q K=1)
+    (head : q 0=16) (second : r 1=6) : 9≤r 2 := by
+  have lowOne : carry q 1=1 := by
+    change (q 0+0)/10=1
+    rw [head]
+  have bits (i : Nat) : carry q (K-i)<2 :=
+    Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1 (K-i) (Nat.sub_le K i))
+  have highOne := tenFiveCell[reflected_cell] q K 1 ad (by omega)
+  have outOne := tenFiveCell[g_cell] q r K L 1 ad edge (by decide) (by omega) mode
+  rw [second,lowOne,head] at outOne
+  have qOneBound : q 1≤18 := ad.2.2.1 1 (by omega)
+  have selected : q 1=9 ∧ carry q (K-1)=0 ∧ carry q (K-2)=0 := by
+    rcases tenFiveCell[bit_cases_lt] (carry q (K-1)) (bits 1) with f0 | f1
+    · rw [f0] at highOne outOne
+      have hBit := bits 2
+      exact ⟨by omega,f0,by omega⟩
+    · rw [f1] at outOne
+      omega
+  have lowTwo : carry q 2=1 := by
+    change (q 1+carry q 1)/10=1
+    rw [selected.1,lowOne]
+  have outTwo := tenFiveCell[g_cell] q r K L 2 ad edge (by decide) (by omega) mode
+  rw [lowTwo,selected.1,selected.2.2] at outTwo
+  omega
+
+theorem actual_seven_six_third_lower
+    (t L v w : Nat) (d : Nat → Nat) (fit : 5≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 4=[7,6,v,w]) : 9≤v := by
+  obtain ⟨e,K,canE,nextE,mapE,modeE,widthE,headE,_tailE⟩ :=
+    Actual196TwoFourteenPZeroAOne.actual_seven_six_growing_predecessor
+      t L v w d fit can front
+  have adE := canonical_admissible _ _ _ canE
+  have edgeE : PhysicalStep (columnSum e K) (columnSum d L) K L :=
+    ⟨nextE.symm,fun i hi => (mapE i hi).symm⟩
+  have second : columnSum d L 1=6 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have third : columnSum d L 2=v :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have lower := sixteen_six_third_lower (columnSum e K) (columnSum d L) K L
+    adE edgeE (by omega) modeE headE second
+  simpa only [third] using lower
+
+private theorem inverse_ten_sixteen_five
+    (q r : Nat → Nat) (K L : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 3≤K) (front : wordPrefix r 3=[10,16,5]) :
+    carry q K=0 ∧ K=L ∧ wordPrefix q 3=[5,8,2] := by
+  have r0 : r 0=10 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=16 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=5 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have mode : carry q K=0 := by
+    by_cases zero : carry q K=0
+    · exact zero
+    · have topBit := carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+      have one : carry q K=1 := by omega
+      have width : L=K+1 := by
+        simpa only [nextWidth,one,Nat.one_ne_zero,if_false] using edge.1
+      have outer := next_column_overflow_outer q K ad.1 one
+      have outputHead : nextColumns q K 0=10 :=
+        (edge.2 0 (by omega)).symm.trans r0
+      rw [outputHead] at outer
+      have qZeroBound := ad.2.2.1 0 ad.1
+      have head : q 0=9 := by omega
+      have lowOne : carry q 1=0 := by omega
+      have farOneBit : carry q (K-1)<2 :=
+        Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1 (K-1) (Nat.sub_le K 1))
+      have highZero := tenFiveCell[reflected_cell] q K 0 ad ad.1
+      simp only [Nat.sub_zero,one,head] at highZero
+      have farOne : carry q (K-1)=1 := by omega
+      have outOne := tenFiveCell[g_cell] q r K L 1 ad edge (by decide) (by omega) one
+      rw [r1,lowOne,head,farOne] at outOne
+      omega
+  have width : K=L := by
+    have h : L=K := by simpa only [nextWidth,mode,if_true] using edge.1
+    exact h.symm
+  have lowZero : carry q 0=0 := rfl
+  have farZero : carry q (K-0)=0 := by simpa only [Nat.sub_zero] using mode
+  have first := tenFiveIncoming[ng_at] q r K L 0 10 0 0 ad edge
+    (by omega) mode r0 lowZero farZero (by decide) (by decide) (by decide)
+  have q0 : q 0=5 := first.1
+  have lowOne : carry q 1=0 := first.2.2
+  have farOne : carry q (K-1)=0 := first.2.1
+  have second := tenFiveIncoming[ng_at] q r K L 1 16 0 0 ad edge
+    (by omega) mode r1 lowOne farOne (by decide) (by decide) (by decide)
+  have q1 : q 1=8 := second.1
+  have lowTwo : carry q 2=0 := second.2.2
+  have farTwo : carry q (K-2)=0 := second.2.1
+  have third := tenFiveIncoming[ng_at] q r K L 2 5 0 0 ad edge
+    (by omega) mode r2 lowTwo farTwo (by decide) (by decide) (by decide)
+  have q2 : q 2=2 := third.1
+  refine ⟨mode,width,?_⟩
+  change [q 0,q 1,q 2]=_
+  rw [q0,q1,q2]
+
+private theorem inverse_five_eight_two
+    (q r : Nat → Nat) (K L : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 4≤K) (front : wordPrefix r 3=[5,8,2]) :
+    (carry q K=0 ∧ K=L ∧ wordPrefix q 3=[2,14,0]) ∨
+    (carry q K=1 ∧ K+1=L ∧ wordPrefix q 3=[14,12,9] ∧
+      carry q 3=1 ∧ carry q (K-3)=0) := by
+  have r0 : r 0=5 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=8 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=2 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  by_cases mode : carry q K=0
+  · left
+    have width : K=L := by
+      have h : L=K := by simpa only [nextWidth,mode,if_true] using edge.1
+      exact h.symm
+    have lowZero : carry q 0=0 := rfl
+    have farZero : carry q (K-0)=0 := by simpa only [Nat.sub_zero] using mode
+    have first := tenFiveIncoming[ng_at] q r K L 0 5 0 0 ad edge
+      (by omega) mode r0 lowZero farZero (by decide) (by decide) (by decide)
+    have q0 : q 0=2 := first.1
+    have lowOne : carry q 1=0 := first.2.2
+    have farOne : carry q (K-1)=1 := first.2.1
+    have second := tenFiveIncoming[ng_at] q r K L 1 8 0 1 ad edge
+      (by omega) mode r1 lowOne farOne (by decide) (by decide) (by decide)
+    have q1 : q 1=14 := second.1
+    have lowTwo : carry q 2=1 := second.2.2
+    have farTwo : carry q (K-2)=0 := second.2.1
+    have third := tenFiveIncoming[ng_at] q r K L 2 2 1 0 ad edge
+      (by omega) mode r2 lowTwo farTwo (by decide) (by decide) (by decide)
+    have q2 : q 2=0 := third.1
+    refine ⟨mode,width,?_⟩
+    change [q 0,q 1,q 2]=_
+    rw [q0,q1,q2]
+  · right
+    have topBit := carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+    have one : carry q K=1 := by omega
+    have width : K+1=L := by
+      have h : L=K+1 := by
+        simpa only [nextWidth,one,Nat.one_ne_zero,if_false] using edge.1
+      exact h.symm
+    have q0 : q 0=14 :=
+      tenFiveIncoming[growing_head] q r K L 5 ad edge fit one r0 (by decide) (by decide)
+    have lowOne : carry q 1=1 := by
+      change (q 0+0)/10=1
+      rw [q0]
+    have bits (i : Nat) : carry q (K-i)<2 :=
+      Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1 (K-i) (Nat.sub_le K i))
+    have highZero := tenFiveCell[reflected_cell] q K 0 ad ad.1
+    simp only [Nat.sub_zero,one,q0] at highZero
+    have highOne := tenFiveCell[reflected_cell] q K 1 ad (by omega)
+    have outOne := tenFiveCell[g_cell] q r K L 1 ad edge (by decide) (by omega) one
+    rw [r1,lowOne,q0] at outOne
+    obtain ⟨q1,lowTwoRaw⟩ := growing_source_balance
+      5 3 1 (q 1) (carry q (K-1)) (carry q (K-2))
+      (by decide) (by decide) (by decide)
+      (Nat.lt_succ_of_le (ad.2.2.1 1 (by omega))) (bits 1) (bits 2)
+      highZero.symm outOne highOne.symm
+    have lowTwo : carry q 2=carry q (K-1) := by
+      change (q 1+carry q 1)/10=carry q (K-1)
+      rw [lowOne]
+      exact lowTwoRaw
+    have outTwo := tenFiveCell[g_cell] q r K L 2 ad edge (by decide) (by omega) one
+    rw [r2,lowTwo,q1] at outTwo
+    have qTwoBound : q 2≤18 := ad.2.2.1 2 (by omega)
+    have selected : carry q (K-1)=1 ∧ carry q (K-2)=0 ∧ q 2=9 := by
+      have hBit := bits 2
+      rcases tenFiveCell[bit_cases_lt] (carry q (K-1)) (bits 1) with f0 | f1
+      · rw [f0] at outTwo
+        omega
+      · rw [f1] at outTwo
+        exact ⟨f1,by omega,by omega⟩
+    have qOne : q 1=12 := by rw [q1,selected.1]
+    have lowThree : carry q 3=1 := by
+      change (q 2+carry q 2)/10=1
+      rw [selected.2.2,lowTwo,selected.1]
+    have highTwo := tenFiveCell[reflected_cell] q K 2 ad (by omega)
+    rw [selected.2.1,selected.2.2] at highTwo
+    have farThree : carry q (K-3)=0 := by omega
+    refine ⟨one,width,?_,lowThree,farThree⟩
+    change [q 0,q 1,q 2]=_
+    rw [q0,qOne,selected.2.2]
+
+private theorem inverse_fourteen_twelve_nine
+    (q r : Nat → Nat) (K L : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 3≤K) (front : wordPrefix r 3=[14,12,9]) :
+    carry q K=0 ∧ K=L ∧ wordPrefix q 3=[7,6,4] := by
+  have r0 : r 0=14 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=12 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=9 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have mode : carry q K=0 := by
+    by_cases zero : carry q K=0
+    · exact zero
+    · have topBit := carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+      have one : carry q K=1 := by omega
+      have width : L=K+1 := by
+        simpa only [nextWidth,one,Nat.one_ne_zero,if_false] using edge.1
+      have outer := next_column_overflow_outer q K ad.1 one
+      have outputHead : nextColumns q K 0=14 :=
+        (edge.2 0 (by omega)).symm.trans r0
+      rw [outputHead] at outer
+      have lowOne : carry q 1=q 0/10 := rfl
+      have qZeroBound := ad.2.2.1 0 ad.1
+      omega
+  have width : K=L := by
+    have h : L=K := by simpa only [nextWidth,mode,if_true] using edge.1
+    exact h.symm
+  have lowZero : carry q 0=0 := rfl
+  have farZero : carry q (K-0)=0 := by simpa only [Nat.sub_zero] using mode
+  have first := tenFiveIncoming[ng_at] q r K L 0 14 0 0 ad edge
+    (by omega) mode r0 lowZero farZero (by decide) (by decide) (by decide)
+  have q0 : q 0=7 := first.1
+  have lowOne : carry q 1=0 := first.2.2
+  have farOne : carry q (K-1)=0 := first.2.1
+  have second := tenFiveIncoming[ng_at] q r K L 1 12 0 0 ad edge
+    (by omega) mode r1 lowOne farOne (by decide) (by decide) (by decide)
+  have q1 : q 1=6 := second.1
+  have lowTwo : carry q 2=0 := second.2.2
+  have farTwo : carry q (K-2)=0 := second.2.1
+  have highTwo := tenFiveCell[reflected_cell] q K 2 ad (by omega)
+  rw [farTwo] at highTwo
+  have outTwo := tenFiveCell[ng_cell] q r K L 2 ad edge (by omega) mode
+  rw [r2,lowTwo] at outTwo
+  have nextBit : carry q (K-3)<2 :=
+    Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1 (K-3) (Nat.sub_le K 3))
+  have q2 : q 2=4 := by omega
+  refine ⟨mode,width,?_⟩
+  change [q 0,q 1,q 2]=_
+  rw [q0,q1,q2]
+
+private theorem actual_two_fourteen_zero_impossible
+    (t L : Nat) (d : Nat → Nat) (fit : 7≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3=[2,14,0]) : False := by
+  obtain ⟨e,K,canE,_fitE,adE,edgeE⟩ :=
+    tenFiveIncoming[actual_previous_wide] t L d fit can
+  have imageE := physical_prefix (columnSum e K) (columnSum d L) K L 2 14 0
+    edgeE (by omega) front
+  obtain ⟨modeE,profileE⟩ :=
+    acceptedTenSixteen[inverse_two_fourteen_zero] (columnSum e K) K adE imageE
+  have widthE : K=L := by
+    have h : L=K := by simpa only [nextWidth,modeE,if_true] using edgeE.1
+    exact h.symm
+  have wideE : 7≤K := by omega
+  have frontE : wordPrefix (columnSum e K) 3=[1,7,0] := by
+    change [columnSum e K 0,columnSum e K 1,columnSum e K 2]=_
+    rw [profileE.2.1,profileE.2.2.1,profileE.2.2.2]
+  obtain ⟨f,J,_canF,_fitF,adF,edgeF⟩ :=
+    tenFiveIncoming[actual_previous_wide] (t-1) K e wideE canE
+  have imageF := physical_prefix (columnSum f J) (columnSum e K) J K 1 7 0
+    edgeF (by omega) frontE
+  exact acceptedTenSixteen[no_output_one_seven_zero] (columnSum f J) J adF imageF
+
+private theorem actual_fourteen_twelve_nine_impossible
+    (t L : Nat) (d : Nat → Nat) (fit : 7≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3=[14,12,9]) : False := by
+  obtain ⟨e,K,canE,fitE,adE,edgeE⟩ :=
+    tenFiveIncoming[actual_previous_wide] t L d fit can
+  obtain ⟨_modeE,widthE,frontE⟩ :=
+    inverse_fourteen_twelve_nine (columnSum e K) (columnSum d L) K L
+      adE edgeE (by omega) front
+  have q0 : columnSum e K 0=7 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) frontE
+  have q1 : columnSum e K 1=6 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) frontE
+  have q2 : columnSum e K 2=4 :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) frontE
+  have frontFour : wordPrefix (columnSum e K) 4=[7,6,4,columnSum e K 3] := by
+    change [columnSum e K 0,columnSum e K 1,columnSum e K 2,columnSum e K 3]=_
+    rw [q0,q1,q2]
+  have impossible := actual_seven_six_third_lower (t-1) K 4 (columnSum e K 3)
+    e (by omega) canE frontFour
+  omega
+
+private theorem actual_five_eight_two_impossible
+    (t L : Nat) (d : Nat → Nat) (fit : 7≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3=[5,8,2]) : False := by
+  obtain ⟨e,K,canE,fitE,adE,edgeE⟩ :=
+    tenFiveIncoming[actual_previous_wide] t L d fit can
+  have casesE := inverse_five_eight_two (columnSum e K) (columnSum d L) K L
+    adE edgeE (by omega) front
+  rcases casesE with ⟨_modeE,widthE,frontE⟩ |
+    ⟨_modeE,_widthE,frontE,lowThree,farThree⟩
+  · exact actual_two_fourteen_zero_impossible (t-1) K e (by omega) canE frontE
+  · have wideE : 7≤K := by
+      by_cases wide : 7≤K
+      · exact wide
+      · have six : K=6 := by omega
+        have wrong : carry (columnSum e K) 3=0 := by
+          simpa only [six] using farThree
+        exact False.elim (by omega)
+    exact actual_fourteen_twelve_nine_impossible (t-1) K e wideE canE frontE
+
+theorem actual_ten_sixteen_five_impossible
+    (t L : Nat) (d : Nat → Nat) (fit : 7≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3=[10,16,5]) : False := by
+  obtain ⟨e,K,canE,fitE,adE,edgeE⟩ :=
+    tenFiveIncoming[actual_previous_wide] t L d fit can
+  obtain ⟨_modeE,widthE,frontE⟩ :=
+    inverse_ten_sixteen_five (columnSum e K) (columnSum d L) K L
+      adE edgeE (by omega) front
+  exact actual_five_eight_two_impossible (t-1) K e (by omega) canE frontE
+
+theorem actual_ten_source_bit_order
+    (t L A B : Nat) (d : Nat → Nat) (fit : 7≤L)
+    (can : Canonical (orbit 196 t) d L) (aBit : A<2) (bBit : B<2)
+    (front : wordPrefix (columnSum d L) 3=[10,7+9*A,5+9*B]) : A≤B := by
+  by_cases ordered : A≤B
+  · exact ordered
+  · have aOne : A=1 := by omega
+    have bZero : B=0 := by omega
+    have forbidden : wordPrefix (columnSum d L) 3=[10,16,5] := by
+      simpa only [aOne,bZero] using front
+    exact False.elim (actual_ten_sixteen_five_impossible t L d fit can forbidden)
+
+end Direct196Nongrowth.COneNineTenSixteenFiveExclusion

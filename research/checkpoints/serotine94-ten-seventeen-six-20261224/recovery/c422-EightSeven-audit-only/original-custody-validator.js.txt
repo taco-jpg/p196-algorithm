@@ -1,0 +1,73 @@
+function validateEightSevenAuditOnlyCustody(I,U){
+ const checks=[];function check(name,pass){checks.push({name,pass:!!pass});if(!pass)throw Error(name);}
+ const P=I.publication,D=I.diff,A=P.archive,X=I.index||{files:{}},F=new Map(D.changes.map(c=>[c.path,c.new]));
+ const readable=Object.entries(P.readable_files),expected=new Set(readable.map(([,p])=>p.path));
+ expected.add(I.publication_pin.path);
+ check("same original source parent",U.eq(I.commit.parents.map(p=>p.sha),[I.source]));
+ check("actual original publication source/run/attempt",P.source_commit===I.source&&String(P.run_id)===String(I.run_id)&&String(P.attempt)===String(I.attempt));
+ check("exact terminal original push attempt",I.run.id===Number(I.run_id)&&I.run.head_sha===I.source&&I.run.run_attempt===Number(I.attempt)&&I.run.event==="push"&&I.run.status==="completed");
+ check("original-only proof scope",P.p196==="UNRESOLVED");
+ check("all published readable outputs recovered",Object.keys(I.raw).length===readable.length&&Object.keys(I.raw).every(k=>Object.hasOwn(P.readable_files,k)));
+ for(const [name,p]of readable){
+   check("readable single exact published file "+name,p.storage==="single_blob");
+   const f=F.get(p.path),r=I.raw[name];
+   check("readable exact tree identity "+name,!!f&&f.sha===p.blob_sha&&f.size===p.bytes);
+   check("readable full original bytes "+name,typeof r==="string"&&U.git(r)===p.blob_sha&&U.bytes(r)===p.bytes&&U.sha256(r)===p.sha256);
+ }
+ const pp=I.publication_pin,pt=F.get(pp.path);
+ check("publication full bytes and actual tree",!!pt&&pt.sha===pp.blob&&pt.size===pp.bytes&&U.git(I.publication_raw)===pp.blob&&U.bytes(I.publication_raw)===pp.bytes&&U.sha256(I.publication_raw)===pp.sha256);
+ if(A.storage==="concatenated_chunks"){
+   const descriptor=I.descriptor,p=I.descriptor_pin,f=F.get(p.path);expected.add(p.path);
+   check("archive descriptor full original bytes",!!f&&f.sha===p.blob&&f.size===p.bytes&&U.git(I.descriptor_raw)===p.blob&&U.bytes(I.descriptor_raw)===p.bytes&&U.sha256(I.descriptor_raw)===p.sha256);
+   check("archive descriptor literal publication",descriptor.bytes===A.bytes&&descriptor.sha256===A.sha256&&U.eq(descriptor.parts,A.parts)&&descriptor.reconstructed_path===A.path&&p.blob===A.parts_manifest_blob_sha&&p.sha256===A.parts_manifest_sha256);
+   check("original archive chunk metadata",A.blob_sha===null&&A.parts.length>0);
+   let offset=0;for(let i=0;i<A.parts.length;i++){const p=A.parts[i],f=F.get(p.path);expected.add(p.path);check("archive part actual tree/offset "+i,p.index===i&&p.offset===offset&&!!f&&f.sha===p.blob_sha&&f.size===p.bytes);offset+=p.bytes;}check("whole original archive reported byte count",offset===A.bytes);
+ }else{
+   check("original archive exact single blob",A.storage==="single_blob"&&typeof A.blob_sha==="string"&&A.bytes>0);
+   expected.add(A.path);const f=F.get(A.path);check("single original archive actual tree",!!f&&f.sha===A.blob_sha&&f.size===A.bytes);
+ }
+ check("only exact original evidence additions",D.counts.MOD===0&&D.counts.DEL===0&&D.counts.ADD===expected.size&&D.changes.length===expected.size&&D.changes.every(c=>c.path.startsWith(I.prefix+"/")&&expected.has(c.path)));
+ const sums=JSON.parse(I.raw["SHA256SUMS.json"]);
+ for(const [member,p]of Object.entries(X.files))check("indexed original checksum "+member,!!sums[member]&&sums[member].bytes===p.bytes&&sums[member].sha256===p.sha256);
+ const recorded=JSON.parse(I.raw["job-outcomes.json"]);
+ check("actual recorded job source/run/attempt",recorded.source_commit===I.source&&String(recorded.run_id)===String(I.run_id)&&String(recorded.attempt)===String(I.attempt));
+ const stages={};
+ if(Object.hasOwn(I.raw,"stage-qualified-restoration.json")){
+   const tr=JSON.parse(I.raw["stage-qualified-restoration.json"]);stages.original_restoration=tr.status;
+   check("actual133 providers and stage-qualified target",tr.status==="passed"&&tr.restored_original_provider_count===133&&tr.original_object_eligible_for_import===false&&tr.new_complete_acceptance===false&&tr.source_compilations===0&&tr.official_replay_invocations===0);
+   check("literal original archive",U.eq(tr.archive,I.plan.archive));
+   const expected=I.context.original_rows.flatMap(r=>[r.source.member,r.object.member]).concat(I.plan.source_member,I.plan.object.member).sort();
+   check("268 original source/object members",expected.length===268&&new Set(expected).size===268&&U.eq(tr.selected_members,expected));
+   const obs=tr.observed;
+   check("133 original module order",obs.original_provider_count===133&&U.eq(obs.project_provider_modules,I.plan.project_provider_modules));
+   check("134 restored object pairs",Object.keys(obs.all_restored_modules).length===134);
+   const identity=p=>({blob:p.blob,bytes:p.bytes,sha256:p.sha256});
+   for(const row of I.context.original_rows.concat({module:I.plan.module,source:I.plan.source,object:I.plan.object}))for(const kind of ["source","object"]){
+     check("original restored identity "+row.module+" "+kind,U.eq(obs.all_restored_modules[row.module][kind],identity(row[kind])));
+     const member="stage-qualified-work/"+(kind==="source"?"sources/":"objects/")+row.module.replaceAll(".","/")+(kind==="source"?".lean":".olean");
+     if(I.index)check("original restored FILE_INDEX "+row.module+" "+kind,U.eq(X.files[member],identity(row[kind])));
+   }
+   check("original archive transport receipt",Object.hasOwn(I.raw,"archive-transport.json"));
+   const transport=JSON.parse(I.raw["archive-transport.json"]);
+   check("one exact original archive intake",transport.status==="IDENTITY_PASSED"&&U.eq(transport.archive,I.plan.archive)&&transport.proof_processes===0&&transport.observed.bytes===I.plan.archive.bytes&&transport.observed.sha256===I.plan.archive.sha256);
+   check("eleven exact original parts",transport.parts.length===11&&I.plan.archive.parts.length===11);
+   for(let i=0;i<11;i++){const a=transport.parts[i],p=I.plan.archive.parts[i];check("original part "+i+" descriptor",U.eq(a.pin,p));check("original part "+i+" actual bytes",U.eq(a.observed,identity(p)));}
+ }else stages.original_restoration="NO_COMPLETION_RECORD";
+ if(Object.hasOwn(I.raw,"runtime-identity.json")){
+   const runtime=JSON.parse(I.raw["runtime-identity.json"]);stages.runtime="OBSERVED";
+   check("actual pinned Lean4.19",runtime.version.startsWith("Lean (version 4.19.0,")&&runtime.files["bin/lean"]==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"&&runtime.files["lib/lean/libleanshared.so"]==="2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d");
+ }else stages.runtime="NO_COMPLETION_RECORD";
+ check("no current official-checker stage or source compile/replay receipt",!Object.keys(I.raw).some(n=>/^(official-checker-|official-replay-|compile-)/.test(n)));
+ stages.original_checker="REUSED_WITH_ORIGINAL_C421_PROVENANCE_NO_NEW_REPLAY";
+ for(const [name,pin]of Object.entries(I.frozen_functions)){const p=X.files["actual-controls/"+name+".py.txt"];if(p)check("literal executed frozen verification leaf "+name,p.blob===pin.blob&&p.bytes===pin.bytes&&p.sha256===pin.sha256);}
+ for(const [member,pin]of Object.entries(I.executed_controls)){const p=X.files[member];if(p)check("exact actual control "+member,p.blob===pin.blob&&p.bytes===pin.bytes&&p.sha256===pin.sha256);}
+ if(recorded.outcomes.COLLECT_OUTCOME==="success"){
+   check("completed collect has FILE_INDEX",!!I.index);
+   check("all frozen leaves collected",Object.keys(I.frozen_functions).every(name=>Object.hasOwn(X.files,"actual-controls/"+name+".py.txt")));
+   check("all selected controls collected",Object.keys(I.executed_controls).every(member=>Object.hasOwn(X.files,member)));
+ }
+ const artifact=I.artifacts.artifacts.find(a=>a.workflow_run?.id===Number(I.run_id)&&a.workflow_run?.head_sha===I.source);
+ check("actual original artifact fallback metadata",!!artifact&&Number.isInteger(artifact.id)&&artifact.size_in_bytes>0&&/^sha256:[0-9a-f]{64}$/.test(artifact.digest||""));
+ check("complete actual original job log",U.git(I.job_log.raw)===I.job_log.pin.blob&&U.bytes(I.job_log.raw)===I.job_log.pin.bytes&&U.sha256(I.job_log.raw)===I.job_log.pin.sha256);
+ return{status:"ACTUAL_ORIGINAL_CUSTODY_PASS",checks,count:checks.length,source:I.source,run_id:I.run_id,attempt:I.attempt,original_terminal_conclusion:I.run.conclusion,publication_mathematical_status:P.mathematical_status,published_math_acceptance:P.mathematical_acceptance,recorded_job_outcomes:recorded.outcomes,stages,actual_added_files:expected.size,actual_readables:readable.length,file_index_available:!!I.index,artifact,mathematical_acceptance_requires_separate_exact_stage_validation:true,opaque_payloads_acquired:false,archive_decodes:0,proof_processes:0,ref_mutations:0};
+}

@@ -1,0 +1,354 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFiveNineTwelveEightGrowing
+import P196.Actual196TwoFourteenPZeroAOneFiveNineEleven
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Retain the SAME P8 source and its SAME actual two-predecessor history.
+The accepted CP158 seven-two obstruction forces A=1; the retained
+fourth and fifth cells force B=1 and D=H. Both H cases remain.
+No new caller occurrence, clock or width is added to the supplied consumer.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  CarryHistory SevenColumnProjection Direct196Overflow
+  P196.Prefix10171.Branch1279Transport OverflowCarryNormalization SevenColumn
+  Actual196FourteenSourceEighteenZeroReturn
+  Actual196BSecondNongrowingRootOneGrowingRestriction
+  Actual196TwoFourteenPZeroAOne
+  Direct196Nongrowth.COneNineFiveNineTwelveEightGrowing
+
+namespace Direct196Nongrowth.COneNinePEightEarlier
+
+macro "pEightSevenSix[" n:ident "]" : term => do
+  let owner := `P196.Actual196TwoFourteenPZeroAOneFiveNineEleven
+  let scope := `Actual196TwoFourteenPZeroAOne
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem bit_halves (B : Nat) (bit : B < 2) :
+    (4+9*B)/2=2+4*B ∧ (4+9*B)%2=B ∧
+    (8+9*B)/2=4+4*B ∧ (8+9*B)%2=B := by
+  rcases pEightBase[bit_cases_lt] B bit with rfl | rfl <;> decide
+
+private theorem fourth_one_port
+    (X B D F : Nat) (bound : X ≤ 18)
+    (bBit : B < 2) (dBit : D < 2) (fBit : F < 2) (dLeB : D ≤ B)
+    (high : B=(X+F)/10)
+    (out : 9*D=(X+1)%10+(X+F)%10) :
+    B=1 ∧ X=9+5*D ∧ F=1-D ∧ (X+1)/10=1 := by
+  rcases pEightBase[bit_cases_lt] B bBit with rfl | rfl <;>
+    rcases pEightBase[bit_cases_lt] D dBit with rfl | rfl <;>
+    refine ⟨?_,?_,?_,?_⟩ <;> omega
+
+private theorem fourteen_high_one
+    (X F : Nat) (bound : X ≤ 18) (fBit : F < 2)
+    (high : 1=(X+F)/10)
+    (out : 14=(X+1)%10+(X+F)%10) : X=16 := by
+  have low : (X+1)/10=1 := by omega
+  have firstDivision := Nat.mod_add_div (X+1) 10
+  have secondDivision := Nat.mod_add_div (X+F) 10
+  have balance : 2*X+F=33 := by omega
+  omega
+
+def PEightEarlierHistory (t K H : Nat) (d : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) d K ∧ 6 ≤ K ∧ H < 2 ∧
+  PEightGrowingColumns (columnSum d K) K H ∧
+  wordPrefix (columnSum d K) 6 = [14,13,17,9*H,14*H,9] ∧
+  DecimalDigits.carry (columnSum d K) 2=1 ∧
+  DecimalDigits.carry (columnSum d K) 3=1 ∧
+  DecimalDigits.carry (columnSum d K) 4=H ∧
+  ∃ (e : Nat → Nat) (J : Nat),
+    Canonical (orbit 196 (t-1)) e J ∧ J=K ∧ 6 ≤ J ∧
+    Admissible J (columnSum e J) ∧
+    PhysicalStep (columnSum e J) (columnSum d K) J K ∧
+    DecimalDigits.carry (columnSum e J) J=0 ∧
+    NoOverflow [14,13,17,9*H] (wordPrefix (columnSum e J) 4) 0 0 ∧
+    wordPrefix (columnSum e J) 4=[7,6,18,9+5*H] ∧
+    DecimalDigits.carry (columnSum e J) 1=0 ∧
+    DecimalDigits.carry (columnSum e J) 2=0 ∧
+    DecimalDigits.carry (columnSum e J) 3=1 ∧
+    DecimalDigits.carry (columnSum e J) 4=1 ∧
+    DecimalDigits.carry (columnSum e J) (J-1)=0 ∧
+    DecimalDigits.carry (columnSum e J) (J-2)=1 ∧
+    DecimalDigits.carry (columnSum e J) (J-3)=1 ∧
+    DecimalDigits.carry (columnSum e J) (J-4)=1-H ∧
+    ∃ (f : Nat → Nat) (N F : Nat),
+      Canonical (orbit 196 (t-1-1)) f N ∧ N+1=J ∧ 5 ≤ N ∧
+      Admissible N (columnSum f N) ∧
+      PhysicalStep (columnSum f N) (columnSum e J) N J ∧
+      DecimalDigits.carry (columnSum f N) N=1 ∧ F < 2 ∧
+      wordPrefix (columnSum f N) 4=[16,9,8,1+5*H+9*F] ∧
+      OverflowTail [6,18,9+5*H] (segment (columnSum f N) 1 3) 16 1 1 ∧
+      DecimalDigits.carry (columnSum f N) 1=1 ∧
+      DecimalDigits.carry (columnSum f N) 2=1 ∧
+      DecimalDigits.carry (columnSum f N) 3=0 ∧
+      DecimalDigits.carry (columnSum f N) 4=F ∧
+      DecimalDigits.carry (columnSum f N) (N-1)=0 ∧
+      DecimalDigits.carry (columnSum f N) (N-2)=0 ∧
+      DecimalDigits.carry (columnSum f N) (N-3)=F
+
+theorem actual_p_eight_earlier
+    (t K H : Nat) (d : Nat → Nat) (fit : 6 ≤ K)
+    (can : Canonical (orbit 196 t) d K)
+    (columns : PEightGrowingColumns (columnSum d K) K H) :
+    PEightEarlierHistory t K H d := by
+  have retainedColumns := columns
+  let q := columnSum d K
+  have adQ : Admissible K q := canonical_admissible _ _ _ can
+  obtain ⟨A,B,D,aBit,bBit,dBit,dLeB,dLeH,frontQ,
+    _qLowOne,qLowTwo,qLowThree,qLowFour,qLowFive,_qLowSix,
+    _qFarOne,_qFarTwo,_qFarThree,_qFarFour,_qFarFive,_qFarSix⟩ := columns
+  have hBit : H < 2 := by
+    rw [← qLowFive]
+    exact Nat.lt_succ_of_le (carry_bounded q K adQ.2.2.1 5
+      (Nat.le_trans (by decide : 5 ≤ 6) fit))
+  have qZero : q 0=14 := congrArg (fun xs : List Nat => xs.getD 0 0) frontQ
+  have qOne : q 1=4+9*A := congrArg (fun xs : List Nat => xs.getD 1 0) frontQ
+  have qTwo : q 2=8+9*B := congrArg (fun xs : List Nat => xs.getD 2 0) frontQ
+  have qThree : q 3=9*D := congrArg (fun xs : List Nat => xs.getD 3 0) frontQ
+  have qFour : q 4=14*H := congrArg (fun xs : List Nat => xs.getD 4 0) frontQ
+  have frontFour : wordPrefix q 4=[14,4+9*A,8+9*B,9*D] :=
+    congrArg (fun xs : List Nat => xs.take 4) frontQ
+  have modeOfImage : ∀ r J, Admissible J r → 4 ≤ J →
+      wordPrefix (nextColumns r J) 4=[14,4+9*A,8+9*B,9*D] →
+      DecimalDigits.carry r J=0 := by
+    intro r J ad _wide image
+    have first := congrArg (fun xs : List Nat => xs.getD 0 0) image
+    change nextColumns r J 0=14 at first
+    exact Actual196FourteenSourceEighteenZeroReturn.forward_head_gt_ten_nongrowing
+      r J ad (by rw [first]; decide)
+  obtain ⟨e,J,canR,widthR,nextR,mapR,modeR,relationR⟩ :=
+    actual_nongrowing_four_relation t K 14 (4+9*A) (8+9*B) (9*D)
+      d (Nat.le_trans (by decide : 5 ≤ 6) fit) can frontFour modeOfImage
+  let r := columnSum e J
+  have fitR : 6 ≤ J := by rw [widthR]; exact fit
+  have adR : Admissible J r := canonical_admissible _ _ _ canR
+  have edgeR : PhysicalStep r q J K :=
+    ⟨nextR.symm,fun i hi => (mapR i hi).symm⟩
+  have indexR (i : Nat) (small : i ≤ 5) : i < J :=
+    Nat.lt_of_le_of_lt small (Nat.lt_of_lt_of_le (by decide : 5 < 6) fitR)
+  have bitsR (i : Nat) : DecimalDigits.carry r (J-i) < 2 :=
+    Nat.lt_succ_of_le (carry_bounded r J adR.2.2.1 (J-i) (Nat.sub_le J i))
+  have farZeroR : DecimalDigits.carry r (J-0)=0 := by
+    change DecimalDigits.carry r J=0
+    exact modeR
+  have headR := pEightCommon[ng_at] r q J K 0 14 0 0 adR edgeR
+    (indexR 0 (by decide)) modeR qZero rfl farZeroR
+    (by decide) (by decide) (by decide)
+  have rZero : r 0=7 := headR.1
+  have lowOneR : DecimalDigits.carry r 1=0 := headR.2.2
+  have farOneR : DecimalDigits.carry r (J-1)=0 := headR.2.1
+  have secondR := pEightCommon[ng_at] r q J K 1 (4+9*A) 0 0 adR edgeR
+    (indexR 1 (by decide)) modeR qOne lowOneR farOneR
+    (by omega) (by omega) (by omega)
+  have halvesA := bit_halves A aBit
+  have rOne : r 1=2+4*A := by
+    have value : r 1=(4+9*A)/2 := secondR.1
+    exact value.trans halvesA.1
+  have lowTwoR : DecimalDigits.carry r 2=0 := secondR.2.2
+  have farTwoR : DecimalDigits.carry r (J-2)=A :=
+    secondR.2.1.trans halvesA.2.1
+  have thirdR := pEightCommon[ng_at] r q J K 2 (8+9*B) 0 A adR edgeR
+    (indexR 2 (by decide)) modeR qTwo lowTwoR farTwoR
+    (by omega) (by omega) (by omega)
+  have halvesB := bit_halves B bBit
+  have rTwo : r 2=4+10*A+4*B := by
+    have value : r 2=10*A+(8+9*B)/2 := thirdR.1
+    rw [halvesB.2.2.1] at value
+    omega
+  have lowThreeR : DecimalDigits.carry r 3=A := thirdR.2.2
+  have farThreeR : DecimalDigits.carry r (J-3)=B :=
+    thirdR.2.1.trans halvesB.2.2.2
+  have oneA : A=1 := by
+    rcases pEightBase[bit_cases_lt] A aBit with zeroA | oneA
+    · have forbidden : wordPrefix r 4=[7,2,4+4*B,r 3] := by
+        change [r 0,r 1,r 2,r 3]=_
+        rw [rZero,rOne,rTwo,zeroA]
+      exact False.elim (actual_seven_two_small_impossible (t-1) J (4+4*B)
+        (r 3) e (Nat.le_trans (by decide : 5 ≤ 6) fitR) (by omega)
+        canR forbidden)
+    · exact oneA
+  have highThreeR : B=(r 3+DecimalDigits.carry r (J-4))/10 := by
+    have cell := pEightBase[reflected_cell] r J 3 adR (indexR 3 (by decide))
+    rw [farThreeR] at cell
+    exact cell
+  have outThreeR : 9*D=(r 3+1)%10+
+      (r 3+DecimalDigits.carry r (J-4))%10 := by
+    have cell : q 3=(r 3+DecimalDigits.carry r 3)%10+
+        (r 3+DecimalDigits.carry r (J-4))%10 :=
+      pEightBase[ng_cell] r q J K 3 adR edgeR (indexR 3 (by decide)) modeR
+    rw [qThree,lowThreeR,oneA] at cell
+    exact cell
+  obtain ⟨oneB,rThree,farFourR,lowFourRaw⟩ :=
+    fourth_one_port (r 3) B D (DecimalDigits.carry r (J-4))
+      (adR.2.2.1 3 (indexR 3 (by decide))) bBit dBit (bitsR 4) dLeB
+      highThreeR outThreeR
+  have lowThreeOne : DecimalDigits.carry r 3=1 := lowThreeR.trans oneA
+  have lowFourR : DecimalDigits.carry r 4=1 := by
+    change (r 3+DecimalDigits.carry r 3)/10=1
+    rw [lowThreeOne]
+    exact lowFourRaw
+  have rOneSix : r 1=6 := by rw [rOne,oneA]
+  have rTwoEighteen : r 2=18 := by rw [rTwo,oneA,oneB]
+  have frontR : wordPrefix r 4=[7,6,18,9+5*D] := by
+    change [r 0,r 1,r 2,r 3]=_
+    rw [rZero,rOneSix,rTwoEighteen,rThree]
+  obtain ⟨f,N,canS,nextS,mapS,modeS,widthS,sZero,tailS⟩ :=
+    actual_seven_six_growing_predecessor (t-1) J 18 (9+5*D) e
+      (Nat.le_trans (by decide : 5 ≤ 6) fitR) canR frontR
+  let s := columnSum f N
+  have sZeroValue : s 0=16 := sZero
+  have adS : Admissible N s := canonical_admissible _ _ _ canS
+  have edgeS : PhysicalStep s r N J :=
+    ⟨nextS.symm,fun i hi => (mapS i hi).symm⟩
+  have fitS : 5 ≤ N := by
+    have successor : 6 ≤ N+1 := by rw [widthS]; exact fitR
+    exact Nat.le_of_succ_le_succ successor
+  have indexS (i : Nat) (small : i ≤ 4) : i < N :=
+    Nat.lt_of_le_of_lt small (Nat.lt_of_lt_of_le (by decide : 4 < 5) fitS)
+  have bitsS (i : Nat) : DecimalDigits.carry s (N-i) < 2 :=
+    Nat.lt_succ_of_le (carry_bounded s N adS.2.2.1 (N-i) (Nat.sub_le N i))
+  obtain ⟨_X,_R,_T,segmentS,_xBound,_rBit,_tBit,_out,_high,_reverse⟩ :=
+    pEightSevenSix[seven_six_growing_middle] 8 (9+5*D)
+      (by decide) (by decide) _ tailS
+  have sOne : s 1=9 := congrArg (fun xs : List Nat => xs.getD 0 0) segmentS
+  have sTwo : s 2=8 := congrArg (fun xs : List Nat => xs.getD 1 0) segmentS
+  have lowOneS : DecimalDigits.carry s 1=1 := by
+    change (s 0+0)/10=1
+    rw [sZeroValue]
+  have lowTwoS : DecimalDigits.carry s 2=1 := by
+    change (s 1+DecimalDigits.carry s 1)/10=1
+    rw [sOne,lowOneS]
+  have lowThreeS : DecimalDigits.carry s 3=0 := by
+    change (s 2+DecimalDigits.carry s 2)/10=0
+    rw [sTwo,lowTwoS]
+  have firstS : 6=(9+1)%10+(16+DecimalDigits.carry s (N-1))%10 := by
+    have cell : r 1=(s 1+DecimalDigits.carry s 1)%10+
+        (s 0+DecimalDigits.carry s (N-1))%10 :=
+      pEightBase[g_cell] s r N J 1 adS edgeS (by decide)
+        (indexS 1 (by decide)) modeS
+    rw [rOneSix,sOne,lowOneS,sZeroValue] at cell
+    exact cell
+  have farOneS : DecimalDigits.carry s (N-1)=0 := by
+    have bit := bitsS 1
+    omega
+  have highOneS := pEightBase[reflected_cell] s N 1 adS (indexS 1 (by decide))
+  rw [farOneS,sOne] at highOneS
+  have farTwoS : DecimalDigits.carry s (N-2)=0 := by
+    have bit := bitsS 2
+    omega
+  let F := DecimalDigits.carry s (N-3)
+  have fBit : F < 2 := bitsS 3
+  have highTwoS : SevenColumn.carry (8+9*0) F=0 := by
+    have cell := pEightBase[reflected_cell] s N 2 adS (indexS 2 (by decide))
+    rw [farTwoS,sTwo] at cell
+    exact cell.symm
+  have highThreeS : SevenColumn.carry (s 3) (DecimalDigits.carry s (N-4))=F :=
+    (pEightBase[reflected_cell] s N 3 adS (indexS 3 (by decide))).symm
+  have outThreeS : 8+(1+5*D)=SevenColumn.lowDigit (s 3) 0+
+      SevenColumn.lowDigit (8+9*0) F := by
+    have cell : r 3=(s 3+DecimalDigits.carry s 3)%10+
+        (s 2+DecimalDigits.carry s (N-3))%10 :=
+      pEightBase[g_cell] s r N J 3 adS edgeS (by decide)
+        (indexS 3 (by decide)) modeS
+    rw [rThree,lowThreeS,sTwo,Nat.add_zero] at cell
+    calc
+      8+(1+5*D)=9+5*D := by omega
+      _=SevenColumn.lowDigit (s 3) 0+
+          SevenColumn.lowDigit (8+9*0) F := cell
+  obtain ⟨sThree,lowFourSRaw⟩ :=
+    growing_source_balance 8 (1+5*D) 0 (s 3) F
+      (DecimalDigits.carry s (N-4))
+      (by omega) (by omega) (by decide)
+      (Nat.lt_succ_of_le (adS.2.2.1 3 (indexS 3 (by decide))))
+      fBit (bitsS 4) highTwoS outThreeS highThreeS
+  have lowFourS : DecimalDigits.carry s 4=F := by
+    change (s 3+DecimalDigits.carry s 3)/10=F
+    rw [lowThreeS]
+    exact lowFourSRaw
+  have zeroDForcesZeroH : D=0 → H=0 := by
+    intro zeroD
+    rcases pEightBase[bit_cases_lt] H hBit with zeroH | oneH
+    · exact zeroH
+    · have highR : 1=(r 4+DecimalDigits.carry r (J-5))/10 := by
+        have cell := pEightBase[reflected_cell] r J 4 adR (indexR 4 (by decide))
+        rw [farFourR,zeroD] at cell
+        exact cell
+      have outR : 14=(r 4+1)%10+(r 4+DecimalDigits.carry r (J-5))%10 := by
+        have cell : q 4=(r 4+DecimalDigits.carry r 4)%10+
+            (r 4+DecimalDigits.carry r (J-5))%10 :=
+          pEightBase[ng_cell] r q J K 4 adR edgeR (indexR 4 (by decide)) modeR
+        rw [qFour,oneH,lowFourR] at cell
+        exact cell
+      have rFour := fourteen_high_one (r 4) (DecimalDigits.carry r (J-5))
+        (adR.2.2.1 4 (indexR 4 (by decide))) (bitsR 5) highR outR
+      have reverse : SevenColumn.carry (1+9*F)
+          (DecimalDigits.carry s (N-4))=F := by
+        rw [sThree,zeroD] at highThreeS
+        exact highThreeS
+      have emitted : r 4=SevenColumn.lowDigit (s 4) F+
+          SevenColumn.lowDigit (1+9*F) (DecimalDigits.carry s (N-4)) := by
+        have cell : r 4=(s 4+DecimalDigits.carry s 4)%10+
+            (s 3+DecimalDigits.carry s (N-4))%10 :=
+          pEightBase[g_cell] s r N J 4 adS edgeS (by decide)
+            (indexS 4 (by decide)) modeS
+        rw [lowFourS,sThree,zeroD] at cell
+        exact cell
+      have upper := (growing_output_bounds 1 F (r 4) (s 4)
+        (DecimalDigits.carry s (N-4)) fBit (bitsS 4) reverse emitted).2
+      rw [rFour] at upper
+      exact False.elim ((by decide : ¬ (16 ≤ 11)) upper)
+  have sameDH : D=H := by
+    rcases pEightBase[bit_cases_lt] D dBit with zeroD | oneD
+    · exact zeroD.trans (zeroDForcesZeroH zeroD).symm
+    · have oneH : H=1 := by omega
+      exact oneD.trans oneH.symm
+  have normalizedQ : wordPrefix q 6=[14,13,17,9*H,14*H,9] := by
+    rw [oneA,oneB,sameDH] at frontQ
+    exact frontQ
+  have normalizedR : wordPrefix r 4=[7,6,18,9+5*H] := by
+    rw [sameDH] at frontR
+    exact frontR
+  have normalizedRelation : NoOverflow [14,13,17,9*H] (wordPrefix r 4) 0 0 := by
+    rw [oneA,oneB,sameDH] at relationR
+    exact relationR
+  have normalizedS : wordPrefix s 4=[16,9,8,1+5*H+9*F] := by
+    change [s 0,s 1,s 2,s 3]=_
+    rw [sZeroValue,sOne,sTwo,sThree,sameDH]
+  have normalizedTail : OverflowTail [6,18,9+5*H] (segment s 1 3) 16 1 1 := by
+    rw [sameDH] at tailS
+    exact tailS
+  refine ⟨can,fit,hBit,retainedColumns,normalizedQ,qLowTwo.trans oneA,
+    qLowThree.trans oneB,qLowFour.trans sameDH,
+    e,J,canR,widthR,fitR,adR,edgeR,modeR,normalizedRelation,normalizedR,
+    lowOneR,lowTwoR,lowThreeOne,lowFourR,farOneR,farTwoR.trans oneA,
+    farThreeR.trans oneB,?_,
+    f,N,F,canS,widthS,fitS,adS,edgeS,modeS,fBit,normalizedS,normalizedTail,
+    lowOneS,lowTwoS,lowThreeS,lowFourS,farOneS,farTwoS,rfl⟩
+  rw [sameDH] at farFourR
+  exact farFourR
+
+def FiveNineTwelveEightEarlierData
+    (t L H : Nat) (d : Nat → Nat) : Prop :=
+  FiveNineTwelveEightGrowingData t L H d ∧
+  ∃ (e : Nat → Nat) (K : Nat),
+    Canonical (orbit 196 (t-1)) e K ∧ K+1=L ∧ 6 ≤ K ∧
+    Admissible K (columnSum e K) ∧
+    PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+    DecimalDigits.carry (columnSum e K) K=1 ∧
+    PEightGrowingColumns (columnSum e K) K H ∧
+    PEightEarlierHistory (t-1) K H e
+
+theorem supplied_five_nine_twelve_eight_earlier
+    (t L H : Nat) (d : Nat → Nat)
+    (data : FiveNineTwelveEightGrowingData t L H d) :
+    FiveNineTwelveEightEarlierData t L H d := by
+  have retained := data
+  obtain ⟨_can,_fit,_hBit,_front,_choices,_sixth,e,K,canE,width,fitK,
+    adE,edge,mode,columns⟩ := data
+  have earlier := actual_p_eight_earlier (t-1) K H e fitK canE columns
+  exact ⟨retained,e,K,canE,width,fitK,adE,edge,mode,columns,earlier⟩
+
+end Direct196Nongrowth.COneNinePEightEarlier
