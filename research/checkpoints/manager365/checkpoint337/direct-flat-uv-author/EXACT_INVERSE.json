@@ -1,0 +1,76 @@
+{
+  "schema": "p196.295.direct-flat-uv.inverse.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "source_creation": {
+    "before": "ABSENT_NEW_MODULE",
+    "after_identity": {
+      "bytes": 5599,
+      "sha256": "ef1a87f3980c863b15bceba03a5fb57b232fd0297c6cd09fbdca4ff6f60a8b09",
+      "git_blob": "48a6d9ecae2ee8ae7309814d6c785763efc3c560"
+    },
+    "added_body": "import P196.Direct196Nongrowth.TwoEntryReversedHFourTransport\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nComplete U/V inverse at a supplied direct-flat Q8/17 endpoint.\nThe labels are genuine cuts of the supplied U/V words; no independent\ninlet, new occurrence premise, return witness or old-phase reentry is used.\n-/\n\nset_option autoImplicit false\nset_option Elab.async false\n\nnamespace Direct196Nongrowth.TwoEntryDirectFlatUVInverse\n\nopen DecimalDigits FoldedDecimal\nopen Direct196Nongrowth.TwoEntryReversedHNineTransport\nopen Direct196Nongrowth.TwoEntryReversedHFourTransport\n\nprivate def Cell (x y l h lo bi : Nat) : Prop :=\n  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧\n  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧\n  y + 10 * (lo + h) = 2 * x + l + bi\n\nprivate theorem cell_equal_outgoing_of_output_ne_nine\n    (x y l h lo bi : Nat)\n    (cell : Cell x y l h lo bi) (notNine : y ≠ 9) :\n    lo = h := by\n  rcases cell with ⟨cap, lb, hb, lob, bib, low, back, balance⟩\n  by_cases small : x ≤ 8\n  · omega\n  · by_cases nine : x = 9\n    · by_cases same : lo = h\n      · exact same\n      · have lowBit : lo = l := by omega\n        have backBit : h = bi := by omega\n        have opposite : l + bi = 1 := by omega\n        have outputNine : y = 9 := by omega\n        exact False.elim (notNine outputNine)\n    · have high : 10 ≤ x := by omega\n      omega\n\nprivate theorem pair_inverse\n    (U V Q a b m n ul ui vl vi : Nat)\n    (uc : Cell U V a m ul ui)\n    (vc : Cell V Q b n vl vi)\n    (qModes : Q = 8 ∨ Q = 17) :\n    ul = m ∧ vl = n ∧\n    ((Q = 8 ∧ b = 0 ∧ V = 4 + 10 * n ∧\n        U + a = 2 + 5 * n + 10 * m ∧ ui = a ∧ vi = 0) ∨\n     (Q = 8 ∧ b = 1 ∧ V = 3 + 10 * n ∧\n        U = 1 + 5 * n + 10 * m ∧ ui + a = 1 ∧ vi = 1) ∨\n     (Q = 17 ∧ V = 8 + 10 * n ∧\n        U + a = 4 + 5 * n + 10 * m ∧ ui = a ∧ vi + b = 1)) := by\n  have qNotNine : Q ≠ 9 := by\n    intro nine\n    rcases qModes with eight | seventeen <;> omega\n  have vOut := cell_equal_outgoing_of_output_ne_nine V Q b n vl vi vc qNotNine\n  have vNotNine : V ≠ 9 := by\n    intro nine\n    rcases vc with ⟨_cap, bb, nb, vlb, vib, lowV, backV, eqV⟩\n    have lowBit : vl = b := by omega\n    have backBit : n = vi := by omega\n    rcases qModes with eight | seventeen <;> omega\n  have uOut := cell_equal_outgoing_of_output_ne_nine U V a m ul ui uc vNotNine\n  refine ⟨uOut, vOut, ?_⟩\n  rcases uc with ⟨_ucap, ab, mb, ulb, uib, _lowU, _backU, eqU⟩\n  rcases vc with ⟨_vcap, bb, nb, vlb, vib, _lowV, _backV, eqV⟩\n  rcases qModes with eight | seventeen\n  · by_cases zero : b = 0\n    · have inner0 : vi = 0 := by omega\n      have vValue : V = 4 + 10 * n := by omega\n      have uParity : ui = a := by omega\n      exact Or.inl ⟨eight, zero, vValue, by omega, uParity, inner0⟩\n    · have one : b = 1 := by omega\n      have inner1 : vi = 1 := by omega\n      have vValue : V = 3 + 10 * n := by omega\n      have uParity : ui + a = 1 := by omega\n      exact Or.inr (Or.inl ⟨eight, one, vValue, by omega, uParity, inner1⟩)\n  · have vParity : vi + b = 1 := by omega\n    have vValue : V = 8 + 10 * n := by omega\n    have uParity : ui = a := by omega\n    exact Or.inr (Or.inr ⟨seventeen, vValue, by omega, uParity, vParity⟩)\n\ndef EightSeventeenUVAt (W : Nat) (u v q : Nat → Nat) (i : Nat) : Prop :=\n  TrueUVAt W u v q i ∧\n  carry u i ≤ 1 ∧ carry v i ≤ 1 ∧\n  carry u (W - i) ≤ 1 ∧ carry v (W - i) ≤ 1 ∧\n  carry u (i + 1) ≤ 1 ∧ carry v (i + 1) ≤ 1 ∧\n  carry u (W - (i + 1)) ≤ 1 ∧ carry v (W - (i + 1)) ≤ 1 ∧\n  carry u (i + 1) = carry u (W - i) ∧\n  carry v (i + 1) = carry v (W - i) ∧\n  ((q i = 8 ∧ carry v i = 0 ∧\n      v i = 4 + 10 * carry v (W - i) ∧\n      u i + carry u i = 2 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧\n      carry u (W - (i + 1)) = carry u i ∧\n      carry v (W - (i + 1)) = 0) ∨\n   (q i = 8 ∧ carry v i = 1 ∧\n      v i = 3 + 10 * carry v (W - i) ∧\n      u i = 1 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧\n      carry u (W - (i + 1)) + carry u i = 1 ∧\n      carry v (W - (i + 1)) = 1) ∨\n   (q i = 17 ∧ v i = 8 + 10 * carry v (W - i) ∧\n      u i + carry u i = 4 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧\n      carry u (W - (i + 1)) = carry u i ∧\n      carry v (W - (i + 1)) + carry v i = 1))\n\ntheorem true_uv_eight_seventeen_inverse\n    (W : Nat) (u v q : Nat → Nat) (i : Nat)\n    (supplied : TrueUVAt W u v q i)\n    (qModes : q i = 8 ∨ q i = 17) :\n    EightSeventeenUVAt W u v q i := by\n  refine ⟨supplied, ?_⟩\n  rcases supplied with ⟨uc, vc, _wholeBalance⟩\n  have up := pair_inverse (u i) (v i) (q i)\n    (carry u i) (carry v i) (carry u (W - i)) (carry v (W - i))\n    (carry u (i + 1)) (carry u (W - (i + 1)))\n    (carry v (i + 1)) (carry v (W - (i + 1))) uc vc qModes\n  rcases uc with ⟨_ucap, ab, mb, ulb, uib, _lowU, _backU, _eqU⟩\n  rcases vc with ⟨_vcap, bb, nb, vlb, vib, _lowV, _backV, _eqV⟩\n  exact ⟨ab, bb, mb, nb, ulb, vlb, uib, vib, up.1, up.2.1, up.2.2⟩\n\ntheorem direct_flat_uv_inverse\n    (W P : Nat) (q h p g u v : Nat → Nat) (i : Nat)\n    (supplied : H4NineAt W P q h p g u v i 8 9 9 0 1 0 1) :\n    H4NineAt W P q h p g u v i 8 9 9 0 1 0 1 ∧\n      EightSeventeenUVAt W u v q i := by\n  refine ⟨supplied, ?_⟩\n  have uv : TrueUVAt W u v q i := supplied.2.1.2.2.1\n  have qModes : q i = 8 ∨ q i = 17 := by\n    rcases supplied.2.2.2.2.1 with eight | seventeen\n    · exact Or.inl eight\n    · exact Or.inr (by omega)\n  exact true_uv_eight_seventeen_inverse W u v q i uv qModes\n\nend Direct196Nongrowth.TwoEntryDirectFlatUVInverse\n"
+  },
+  "public_audit_creation": {
+    "before": "ABSENT_NEW_AUDIT",
+    "after_identity": {
+      "bytes": 2320,
+      "sha256": "a8856e62a7a8112d15bbf28cc1d917b6595caac7fc31dfaa66d029ea5a019725",
+      "git_blob": "150e29b4e38f6f7d44774ee865e06f1e5d132b59"
+    },
+    "added_body": "import P196.Direct196Nongrowth.TwoEntryDirectFlatUVInverse\n\nset_option autoImplicit false\nset_option Elab.async false\n\nopen DecimalDigits FoldedDecimal\nopen Direct196Nongrowth.TwoEntryReversedHNineTransport\nopen Direct196Nongrowth.TwoEntryReversedHFourTransport\nopen Direct196Nongrowth.TwoEntryDirectFlatUVInverse\n\nexample (W : Nat) (u v q : Nat → Nat) (i : Nat) :\n    Direct196Nongrowth.TwoEntryDirectFlatUVInverse.EightSeventeenUVAt W u v q i ↔\n    (TrueUVAt W u v q i ∧\n  carry u i ≤ 1 ∧ carry v i ≤ 1 ∧\n  carry u (W - i) ≤ 1 ∧ carry v (W - i) ≤ 1 ∧\n  carry u (i + 1) ≤ 1 ∧ carry v (i + 1) ≤ 1 ∧\n  carry u (W - (i + 1)) ≤ 1 ∧ carry v (W - (i + 1)) ≤ 1 ∧\n  carry u (i + 1) = carry u (W - i) ∧\n  carry v (i + 1) = carry v (W - i) ∧\n  ((q i = 8 ∧ carry v i = 0 ∧\n      v i = 4 + 10 * carry v (W - i) ∧\n      u i + carry u i = 2 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧\n      carry u (W - (i + 1)) = carry u i ∧\n      carry v (W - (i + 1)) = 0) ∨\n   (q i = 8 ∧ carry v i = 1 ∧\n      v i = 3 + 10 * carry v (W - i) ∧\n      u i = 1 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧\n      carry u (W - (i + 1)) + carry u i = 1 ∧\n      carry v (W - (i + 1)) = 1) ∨\n   (q i = 17 ∧ v i = 8 + 10 * carry v (W - i) ∧\n      u i + carry u i = 4 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧\n      carry u (W - (i + 1)) = carry u i ∧\n      carry v (W - (i + 1)) + carry v i = 1))) := by\n  exact Iff.rfl\n\n#print axioms Direct196Nongrowth.TwoEntryDirectFlatUVInverse.EightSeventeenUVAt\n\nexample (W : Nat) (u v q : Nat → Nat) (i : Nat)\n    (supplied : TrueUVAt W u v q i)\n    (qModes : q i = 8 ∨ q i = 17) :\n    EightSeventeenUVAt W u v q i := by\n  exact Direct196Nongrowth.TwoEntryDirectFlatUVInverse.true_uv_eight_seventeen_inverse W u v q i supplied qModes\n\n#print axioms Direct196Nongrowth.TwoEntryDirectFlatUVInverse.true_uv_eight_seventeen_inverse\n\nexample (W P : Nat) (q h p g u v : Nat → Nat) (i : Nat)\n    (supplied : H4NineAt W P q h p g u v i 8 9 9 0 1 0 1) :\n    H4NineAt W P q h p g u v i 8 9 9 0 1 0 1 ∧\n      EightSeventeenUVAt W u v q i := by\n  exact Direct196Nongrowth.TwoEntryDirectFlatUVInverse.direct_flat_uv_inverse W P q h p g u v i supplied\n\n#print axioms Direct196Nongrowth.TwoEntryDirectFlatUVInverse.direct_flat_uv_inverse\n"
+  },
+  "full_audit": {
+    "before_identity": {
+      "bytes": 490092,
+      "sha256": "69e55b9fec04b96f615a41b9b34d98d802847c357a991c5f7d9407a87ea41d86",
+      "git_blob": "a2e5b49a4400da25f105d3d41d20a7f6937a4f00"
+    },
+    "after_identity": {
+      "bytes": 492354,
+      "sha256": "afee9cbff7385dbdb226fa9808b363c2e642636c9290e80bb4a7f20eb2edd128",
+      "git_blob": "d0953290d5fb685a37006ce5d56b470a4255c836"
+    },
+    "prefix": "import P196.Direct196Nongrowth.TwoEntryDirectFlatUVInverse\n",
+    "suffix": "\n\nopen DecimalDigits FoldedDecimal\nopen Direct196Nongrowth.TwoEntryReversedHNineTransport\nopen Direct196Nongrowth.TwoEntryReversedHFourTransport\nopen Direct196Nongrowth.TwoEntryDirectFlatUVInverse\n\nexample (W : Nat) (u v q : Nat → Nat) (i : Nat) :\n    Direct196Nongrowth.TwoEntryDirectFlatUVInverse.EightSeventeenUVAt W u v q i ↔\n    (TrueUVAt W u v q i ∧\n  carry u i ≤ 1 ∧ carry v i ≤ 1 ∧\n  carry u (W - i) ≤ 1 ∧ carry v (W - i) ≤ 1 ∧\n  carry u (i + 1) ≤ 1 ∧ carry v (i + 1) ≤ 1 ∧\n  carry u (W - (i + 1)) ≤ 1 ∧ carry v (W - (i + 1)) ≤ 1 ∧\n  carry u (i + 1) = carry u (W - i) ∧\n  carry v (i + 1) = carry v (W - i) ∧\n  ((q i = 8 ∧ carry v i = 0 ∧\n      v i = 4 + 10 * carry v (W - i) ∧\n      u i + carry u i = 2 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧\n      carry u (W - (i + 1)) = carry u i ∧\n      carry v (W - (i + 1)) = 0) ∨\n   (q i = 8 ∧ carry v i = 1 ∧\n      v i = 3 + 10 * carry v (W - i) ∧\n      u i = 1 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧\n      carry u (W - (i + 1)) + carry u i = 1 ∧\n      carry v (W - (i + 1)) = 1) ∨\n   (q i = 17 ∧ v i = 8 + 10 * carry v (W - i) ∧\n      u i + carry u i = 4 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧\n      carry u (W - (i + 1)) = carry u i ∧\n      carry v (W - (i + 1)) + carry v i = 1))) := by\n  exact Iff.rfl\n\n#print axioms Direct196Nongrowth.TwoEntryDirectFlatUVInverse.EightSeventeenUVAt\n\nexample (W : Nat) (u v q : Nat → Nat) (i : Nat)\n    (supplied : TrueUVAt W u v q i)\n    (qModes : q i = 8 ∨ q i = 17) :\n    EightSeventeenUVAt W u v q i := by\n  exact Direct196Nongrowth.TwoEntryDirectFlatUVInverse.true_uv_eight_seventeen_inverse W u v q i supplied qModes\n\n#print axioms Direct196Nongrowth.TwoEntryDirectFlatUVInverse.true_uv_eight_seventeen_inverse\n\nexample (W P : Nat) (q h p g u v : Nat → Nat) (i : Nat)\n    (supplied : H4NineAt W P q h p g u v i 8 9 9 0 1 0 1) :\n    H4NineAt W P q h p g u v i 8 9 9 0 1 0 1 ∧\n      EightSeventeenUVAt W u v q i := by\n  exact Direct196Nongrowth.TwoEntryDirectFlatUVInverse.direct_flat_uv_inverse W P q h p g u v i supplied\n\n#print axioms Direct196Nongrowth.TwoEntryDirectFlatUVInverse.direct_flat_uv_inverse\n",
+    "forward": "prefix + exact parent full audit + suffix",
+    "inverse": "Remove exact prefix and suffix, recovering the complete parent audit literally."
+  },
+  "unchanged_parent": {
+    "source": {
+      "bytes": 42671,
+      "sha256": "99b56054031fc03f8eea7ac755d91159160edf6f8e1894ff8e768035b3edbca8",
+      "git_blob": "25df7df2652131d6b4f979d4968b2e728a221375"
+    },
+    "full": {
+      "bytes": 490092,
+      "sha256": "69e55b9fec04b96f615a41b9b34d98d802847c357a991c5f7d9407a87ea41d86",
+      "git_blob": "a2e5b49a4400da25f105d3d41d20a7f6937a4f00"
+    },
+    "API": {
+      "bytes": 336466,
+      "sha256": "9b63da353648a968637dedff66343e1034641a76fc5b6c7ed64d53976c3eba47",
+      "git_blob": "a1926e2b9d8f2015162e722c6d7eb78f7186cf5a"
+    }
+  },
+  "copied_private": [
+    {
+      "name": "Cell",
+      "input": "ZERO_DONOR",
+      "owner": {
+        "bytes": 19823,
+        "sha256": "128d31e5257c7895c40f4fb4ba37e6ad857d50c36f30217c071ba79b61cd8653",
+        "git_blob": "9ac9b3ea49969f7de5b54ee3693dfbcb3c5ef6dc"
+      },
+      "declaration": "private def Cell (x y l h lo bi : Nat) : Prop :=\n  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧\n  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧\n  y + 10 * (lo + h) = 2 * x + l + bi"
+    }
+  ],
+  "new_proof_scope": "Cell is literal; both new private proof bodies and both new public theorem bodies are new current formalization, not substitutions presented as an accepted provider.",
+  "execution": {
+    "lean": 0,
+    "native": 0,
+    "host": 0,
+    "provider": 0,
+    "ref": 0,
+    "enumeration": 0
+  }
+}
