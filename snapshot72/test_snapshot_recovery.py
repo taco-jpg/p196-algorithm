@@ -19,6 +19,7 @@ import unittest
 from unittest import mock
 import urllib.error
 import zipfile
+import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import inspect_snapshot_data as I
@@ -319,7 +320,8 @@ class OwnedReceiverCases(unittest.TestCase):
         part = next(values[0].glob("*.bin"))
         raw = part.read_bytes()
         part.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
-        self.rejects(lambda: self.inspect(values))
+        with self.assertRaises(zlib.error):
+            self.inspect(values)
 
     def test08_successful_original_cannot_replace_exact_timeout(self):
         def change(f):
