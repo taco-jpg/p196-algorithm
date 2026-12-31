@@ -1,0 +1,258 @@
+{
+  "schema": "FFBA_CARRY_SWITCH_PHYSICAL_SEEDS_SOURCE02_AUTHOR_V1",
+  "owner": "/root/b581_residual",
+  "status": "SOURCE_ONLY_INDEPENDENT_PEER_AND_NATIVE_PENDING",
+  "module": "P196.CarrySwitchPhysicalSeeds",
+  "path": "P196/CarrySwitchPhysicalSeeds.lean",
+  "source_identity": {
+    "bytes": 13633,
+    "sha256": "0faa938d201da9e30f9c065ecc5cc944719d883c2ef4618fd533940ee0f9fde8",
+    "git_blob": "6c5a294e16118bf0e5f8ec0df299071f2ffa3c12"
+  },
+  "full_source_utf8": "import P196.Foundations.LychrelDigitSums\nimport P196.CarrySwitchSeedBound\n\nnamespace N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation.CarrySwitchPrefixSum\nopen N152CarrySeparation.CarrySwitchSeedBound\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- The literal first n coefficients of the original full row. -/\ndef coefficientWord (q : Nat → Nat) (n : Nat) : List Nat :=\n  List.ofFn (fun i : Fin n => q i.val)\n\ndef halfWord (q : Nat → Nat) (L : Nat) : List Nat :=\n  coefficientWord q (L / 2)\n\n/-- The actual center is retained, including the odd-width coefficient. -/\ndef centerWord (q : Nat → Nat) (L : Nat) : List Nat :=\n  if L % 2 = 0 then [] else [q (L / 2)]\n\nprivate theorem coefficientWord_take (q : Nat → Nat) (L n : Nat)\n    (hn : n ≤ L) :\n    (coefficientWord q L).take n = coefficientWord q n := by\n  apply List.ext_getElem\n    (by simp only [List.length_take, coefficientWord, List.length_ofFn,\n      Nat.min_eq_left hn])\n  intro i hi hj\n  simp only [List.getElem_take, coefficientWord, List.getElem_ofFn]\n\nprivate theorem coefficientWord_succ (q : Nat → Nat) (n : Nat) :\n    coefficientWord q (n + 1) = coefficientWord q n ++ [q n] := by\n  let W := coefficientWord q (n + 1)\n  have hn : n < W.length := by\n    simp only [W, coefficientWord, List.length_ofFn]\n    omega\n  have hTake : W.take (n + 1) = W :=\n    List.take_of_length_le\n      (by simpa only [W, coefficientWord, List.length_ofFn] using\n        (Nat.le_refl (n + 1)))\n  have hPrefix : W.take n = coefficientWord q n :=\n    coefficientWord_take q (n + 1) n (by omega)\n  calc\n    coefficientWord q (n + 1) = W.take (n + 1) := hTake.symm\n    _ = W.take n ++ [W[n]] := List.take_succ_eq_append_getElem hn\n    _ = coefficientWord q n ++ [q n] := by\n      rw [hPrefix]\n      simp only [W, coefficientWord, List.getElem_ofFn]\n\n/-- The missing cross-namespace identification, with no coefficient bound\nand no altered incoming carry on an interior interval. -/\ntheorem exitCarry_coefficientWord (q : Nat → Nat) (n : Nat) :\n    exitCarry (coefficientWord q n) 0 = DecimalDigits.carry q n := by\n  induction n with\n  | zero =>\n      simp only [coefficientWord, List.ofFn_zero, exitCarry, DecimalDigits.carry]\n  | succ n ih =>\n      rw [coefficientWord_succ, exit_append]\n      change (q n + exitCarry (coefficientWord q n) 0) / 10 =\n        (q n + DecimalDigits.carry q n) / 10\n      rw [ih]\n\nprivate theorem coefficientWord_reverse (q : Nat → Nat) (L : Nat)\n    (hSym : ∀ i, i < L → q i = q (L - 1 - i)) :\n    (coefficientWord q L).reverse = coefficientWord q L := by\n  apply List.ext_getElem\n    (by simp only [List.length_reverse])\n  intro i hi hj\n  have hiL : i < L := by\n    simpa only [coefficientWord, List.length_ofFn] using hj\n  rw [List.getElem_reverse]\n  simpa only [coefficientWord, List.length_ofFn, List.getElem_ofFn] using\n    (hSym i hiL).symm\n\nprivate theorem half_center_prefix (q : Nat → Nat) (L : Nat) :\n    halfWord q L ++ centerWord q L = coefficientWord q (L - L / 2) := by\n  by_cases hEven : L % 2 = 0\n  · have hIndex : L - L / 2 = L / 2 := by omega\n    simp only [halfWord, centerWord, if_pos hEven, List.append_nil, hIndex]\n  · have hIndex : L - L / 2 = L / 2 + 1 := by omega\n    simpa only [halfWord, centerWord, if_neg hEven, hIndex] using\n      (coefficientWord_succ q (L / 2)).symm\n\n/-- Prefix identifications are restricted to the physical half-row.\nNo equality of irrelevant infinite carry tracks is asserted. -/\nstructure PhysicalCarryData (q : Nat → Nat) (L : Nat) : Prop where\n  half_length : (halfWord q L).length = L / 2\n  center_length : (centerWord q L).length = L % 2\n  whole_word : coefficientWord q L =\n    (halfWord q L ++ centerWord q L) ++ (halfWord q L).reverse\n  center_inlet : exitCarry (halfWord q L ++ centerWord q L) 0 =\n    DecimalDigits.carry q (L - L / 2)\n  low_prefix : ∀ i, i ≤ L / 2 →\n    exitCarry ((halfWord q L).take i) 0 = DecimalDigits.carry q i\n  high_prefix : ∀ i, i ≤ L / 2 →\n    exitCarry ((halfWord q L).reverse.take (L / 2 - i))\n      (exitCarry (halfWord q L ++ centerWord q L) 0) =\n      DecimalDigits.carry q (L - i)\n  whole_exit : exitCarry (coefficientWord q L) 0 = DecimalDigits.carry q L\n\ntheorem physical_carry_tracks (q : Nat → Nat) (L : Nat)\n    (hSym : ∀ i, i < L → q i = q (L - 1 - i)) :\n    PhysicalCarryData q L := by\n  let m := L / 2\n  let W := coefficientWord q L\n  let A := halfWord q L\n  let C := centerWord q L\n  have hm : m ≤ L := by dsimp [m]; omega\n  have hWLength : W.length = L := by\n    simp only [W, coefficientWord, List.length_ofFn]\n  have hALength : A.length = m := by\n    simp only [A, halfWord, coefficientWord, List.length_ofFn, m]\n  have hCLength : C.length = L % 2 := by\n    by_cases hEven : L % 2 = 0\n    · simp only [C, centerWord, if_pos hEven, List.length_nil, hEven]\n    · have hRem : L % 2 = 1 := by omega\n      simp only [C, centerWord, if_neg hEven, List.length_cons,\n        List.length_nil, hRem]\n  have hAPrefix : A = W.take m := by\n    change coefficientWord q m = (coefficientWord q L).take m\n    exact (coefficientWord_take q L m hm).symm\n  have hWReverse : W.reverse = W := coefficientWord_reverse q L hSym\n  have hAReverse : A.reverse = W.drop (L - m) := by\n    rw [hAPrefix, List.reverse_take, hWReverse, hWLength]\n  have hAC : A ++ C = coefficientWord q (L - m) :=\n    half_center_prefix q L\n  have hCenter : exitCarry (A ++ C) 0 = DecimalDigits.carry q (L - m) := by\n    rw [hAC]\n    exact exitCarry_coefficientWord q (L - m)\n  have hBase : exitCarry (W.take (L - m)) 0 = exitCarry (A ++ C) 0 := by\n    change exitCarry ((coefficientWord q L).take (L - m)) 0 =\n      exitCarry (A ++ C) 0\n    rw [coefficientWord_take q L (L - m) (by omega), hAC]\n  have hWhole : W = (A ++ C) ++ A.reverse := by\n    calc\n      W = W.take (L - m) ++ W.drop (L - m) :=\n        (List.take_append_drop (L - m) W).symm\n      _ = (A ++ C) ++ A.reverse := by\n        rw [← hAReverse]\n        change (coefficientWord q L).take (L - m) ++ A.reverse =\n          (A ++ C) ++ A.reverse\n        rw [coefficientWord_take q L (L - m) (by omega), hAC]\n  have hLow : ∀ i, i ≤ m →\n      exitCarry (A.take i) 0 = DecimalDigits.carry q i := by\n    intro i hi\n    change exitCarry ((coefficientWord q m).take i) 0 =\n      DecimalDigits.carry q i\n    rw [coefficientWord_take q m i hi]\n    exact exitCarry_coefficientWord q i\n  have hHigh : ∀ i, i ≤ m →\n      exitCarry (A.reverse.take (m - i)) (exitCarry (A ++ C) 0) =\n        DecimalDigits.carry q (L - i) := by\n    intro i hi\n    have hIndex : (L - m) + (m - i) = L - i := by omega\n    have hCut : W.take (L - i) =\n        W.take (L - m) ++ (W.drop (L - m)).take (m - i) := by\n      simpa only [hIndex] using\n        (List.take_add (l := W) (i := L - m) (j := m - i))\n    calc\n      exitCarry (A.reverse.take (m - i)) (exitCarry (A ++ C) 0) =\n          exitCarry ((W.drop (L - m)).take (m - i))\n            (exitCarry (W.take (L - m)) 0) := by\n        rw [hAReverse, hBase]\n      _ = exitCarry (W.take (L - i)) 0 := by\n        rw [hCut, exit_append]\n      _ = DecimalDigits.carry q (L - i) := by\n        change exitCarry ((coefficientWord q L).take (L - i)) 0 =\n          DecimalDigits.carry q (L - i)\n        rw [coefficientWord_take q L (L - i) (by omega)]\n        exact exitCarry_coefficientWord q (L - i)\n  exact\n    { half_length := hALength\n      center_length := hCLength\n      whole_word := hWhole\n      center_inlet := hCenter\n      low_prefix := hLow\n      high_prefix := hHigh\n      whole_exit := exitCarry_coefficientWord q L }\n\nprivate theorem support_congr_upto (m : Nat) (f g : Nat → Nat)\n    (h : ∀ i, i ≤ m → f i = g i) :\n    transitionSupport m f = transitionSupport m g := by\n  unfold transitionSupport\n  apply List.filter_congr\n  intro j hj\n  have hjm : j < m := List.mem_range.mp hj\n  rw [h j (by omega), h (j + 1) (by omega)]\n\ndef physicalSeeds (q : Nat → Nat) (L : Nat) (growth : Bool) : List Nat :=\n  differenceSeeds\n    (transitionSupport (L / 2) (DecimalDigits.carry q))\n    (transitionSupport (L / 2) (fun i => DecimalDigits.carry q (L - i)))\n    (L / 2) growth\n\nstructure PhysicalSeedData (q : Nat → Nat) (L B : Nat)\n    (growth : Bool) : Prop where\n  physical : PhysicalCarryData q L\n  half_bounded : ∀ a ∈ halfWord q L, a ≤ 18\n  center_bounded : ∀ a ∈ centerWord q L, a ≤ 18\n  low_count :\n    (transitionSupport (L / 2) (DecimalDigits.carry q)).length =\n      carrySwitches (halfWord q L) 0\n  high_count :\n    (transitionSupport (L / 2) (fun i => DecimalDigits.carry q (L - i))).length =\n      carrySwitches (halfWord q L).reverse\n        (exitCarry (halfWord q L ++ centerWord q L) 0)\n  low_budget : (transitionSupport (L / 2) (DecimalDigits.carry q)).length ≤ B\n  high_budget :\n    (transitionSupport (L / 2) (fun i => DecimalDigits.carry q (L - i))).length ≤ B + 1\n  seed_budget : (physicalSeeds q L growth).length ≤ 6 * B + 5\n  switch_cover : ∀ j, j < L / 2 →\n    (DecimalDigits.carry q j ≠ DecimalDigits.carry q (j + 1) ∨\n      DecimalDigits.carry q (L - j) ≠ DecimalDigits.carry q (L - (j + 1))) →\n    j ∈ physicalSeeds q L growth ∧ j + 1 ∈ physicalSeeds q L growth ∧\n      j + 2 ∈ physicalSeeds q L growth\n  growth_births : growth = true →\n    1 ∈ physicalSeeds q L growth ∧ L / 2 ∈ physicalSeeds q L growth\n\n/-- The only switch-budget hypothesis concerns the actual low carry.\nThe reflected budget follows through the true center inlet. -/\ntheorem physical_symmetric_seed_bound (q : Nat → Nat) (L B : Nat)\n    (growth : Bool)\n    (hBound : ∀ i, i < L → q i ≤ 18)\n    (hSym : ∀ i, i < L → q i = q (L - 1 - i))\n    (hLow : (transitionSupport (L / 2) (DecimalDigits.carry q)).length ≤ B) :\n    PhysicalSeedData q L B growth := by\n  let m := L / 2\n  let A := halfWord q L\n  let C := centerWord q L\n  let h := exitCarry (A ++ C) 0\n  have hm : m ≤ L := by dsimp [m]; omega\n  have hPhysical := physical_carry_tracks q L hSym\n  have hALength : A.length = m := hPhysical.half_length\n  have hA : ∀ a ∈ A, a ≤ 18 := by\n    intro a ha\n    change a ∈ List.ofFn (fun i : Fin m => q i.val) at ha\n    obtain ⟨i, hi⟩ := List.mem_ofFn.mp ha\n    rw [← hi]\n    exact hBound i.val (Nat.lt_of_lt_of_le i.isLt hm)\n  have hC : ∀ a ∈ C, a ≤ 18 := by\n    intro a ha\n    by_cases hEven : L % 2 = 0\n    · have hFalse : a ∈ ([] : List Nat) := by\n        simpa only [C, centerWord, if_pos hEven] using ha\n      cases hFalse\n    · have hEq : a = q m := List.mem_singleton.mp\n        (by simpa only [C, centerWord, if_neg hEven] using ha)\n      rw [hEq]\n      exact hBound m (by dsimp [m]; omega)\n  have hLowSupport :\n      transitionSupport m (fun i => exitCarry (A.take i) 0) =\n        transitionSupport m (DecimalDigits.carry q) :=\n    support_congr_upto m _ _ hPhysical.low_prefix\n  have hHighSupport :\n      transitionSupport m (fun i => exitCarry (A.reverse.take (m - i)) h) =\n        transitionSupport m (fun i => DecimalDigits.carry q (L - i)) :=\n    support_congr_upto m _ _ hPhysical.high_prefix\n  have hListLowCount :\n      (transitionSupport m (fun i => exitCarry (A.take i) 0)).length =\n        carrySwitches A 0 := by\n    rw [transitionSupport_length_eq_sum]\n    simpa only [hALength] using (carrySwitches_eq_prefix_sum A 0).symm\n  have hListLow : carrySwitches A 0 ≤ B := by\n    rw [← hListLowCount, hLowSupport]\n    exact hLow\n  obtain ⟨_, hLowCount, hHighCount, _, hHighBudget, hSeedBudget, _, _⟩ :=\n    symmetric_word_difference_seed_bound A C B growth hA hC hListLow\n  change (transitionSupport A.length (fun j => exitCarry (A.take j) 0)).length =\n    carrySwitches A 0 at hLowCount\n  rw [hALength, hLowSupport] at hLowCount\n  change (transitionSupport A.length\n    (fun j => exitCarry (A.reverse.take (A.length - j)) h)).length =\n      carrySwitches A.reverse h at hHighCount\n  rw [hALength, hHighSupport] at hHighCount\n  change (transitionSupport A.length\n    (fun j => exitCarry (A.reverse.take (A.length - j)) h)).length ≤ B + 1\n      at hHighBudget\n  rw [hALength, hHighSupport] at hHighBudget\n  change (differenceSeeds\n    (transitionSupport A.length (fun j => exitCarry (A.take j) 0))\n    (transitionSupport A.length\n      (fun j => exitCarry (A.reverse.take (A.length - j)) h))\n    A.length growth).length ≤ 6 * B + 5 at hSeedBudget\n  rw [hALength, hLowSupport, hHighSupport] at hSeedBudget\n  have hCover := differenceSeeds_cover m (DecimalDigits.carry q)\n    (fun i => DecimalDigits.carry q (L - i)) growth\n  exact\n    { physical := hPhysical\n      half_bounded := hA\n      center_bounded := hC\n      low_count := hLowCount\n      high_count := hHighCount\n      low_budget := hLow\n      high_budget := hHighBudget\n      seed_budget := hSeedBudget\n      switch_cover := hCover.1\n      growth_births := hCover.2 }\n\n/-- Original admissibility supplies the coefficient bounds and symmetry.\nThe remaining premise is exactly the indexed low-switch sum at this row. -/\ntheorem physical_admissible_seed_bound (q : Nat → Nat) (L B : Nat)\n    (growth : Bool) (h : FoldedDecimal.Admissible L q)\n    (hLow : ((List.range (L / 2)).map (fun j =>\n      changeBit (DecimalDigits.carry q j)\n        (DecimalDigits.carry q (j + 1)))).sum ≤ B) :\n    PhysicalSeedData q L B growth := by\n  apply physical_symmetric_seed_bound q L B growth h.2.2.1 h.2.2.2.1\n  rw [transitionSupport_length_eq_sum]\n  exact hLow\n\n#print axioms exitCarry_coefficientWord\n#print axioms physical_carry_tracks\n#print axioms physical_symmetric_seed_bound\n#print axioms physical_admissible_seed_bound\nend N152CarrySeparation.CarrySwitchPhysicalSeeds\n",
+  "complete_API": {
+    "bytes": 1140391,
+    "sha256": "08b5eaaff6133b75d336f229206a61877001d63f47598080328d009393dacf24",
+    "git_blob": "aa2b5741a8ca7ed18bd642992c6946ef0500fe8b"
+  },
+  "direct_imports": [
+    "P196.Foundations.LychrelDigitSums",
+    "P196.CarrySwitchSeedBound"
+  ],
+  "body_count": {
+    "private": 5,
+    "public": 4,
+    "total": 9
+  },
+  "definitions": 4,
+  "records": {
+    "PhysicalCarryData": 7,
+    "PhysicalSeedData": 10
+  },
+  "exact_ordered_audits": [
+    "N152CarrySeparation.CarrySwitchPhysicalSeeds.exitCarry_coefficientWord",
+    "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_carry_tracks",
+    "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_symmetric_seed_bound",
+    "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_admissible_seed_bound"
+  ],
+  "checks": [
+    {
+      "id": "standalone_readback",
+      "pass": true
+    },
+    {
+      "id": "project:P196.N152CarrySeparation.CarrySeparation",
+      "pass": true
+    },
+    {
+      "id": "project:P196.N152CarrySeparation.TraceExit",
+      "pass": true
+    },
+    {
+      "id": "project:P196.N152CarrySeparation.NeutralRunInverse",
+      "pass": true
+    },
+    {
+      "id": "project:P196.CarrySwitchBalance",
+      "pass": true
+    },
+    {
+      "id": "project:P196.CarrySwitchPrefixSum",
+      "pass": true
+    },
+    {
+      "id": "project:P196.CarrySwitchSeedBound",
+      "pass": true
+    },
+    {
+      "id": "project:P196.Foundations.LychrelDigitSums",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Prelude.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Core.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/List/Basic.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/List/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/Nat/Basic.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/List/Range.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/List/Nat/Range.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/List.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/List/Nat.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Std.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Std/Tactic.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/List/Count.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/List/OfFn.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/List/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/List/Nat/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "id": "Std:src/Init/Data/Nat/MinMax.lean",
+      "pass": true
+    },
+    {
+      "id": "four_audits",
+      "pass": true
+    },
+    {
+      "id": "nine_bodies",
+      "pass": true
+    },
+    {
+      "id": "five_private",
+      "pass": true
+    },
+    {
+      "id": "no_forbidden",
+      "pass": true
+    },
+    {
+      "id": "bounded_high_domain",
+      "pass": true
+    },
+    {
+      "id": "literal_center",
+      "pass": true
+    },
+    {
+      "id": "no_high_budget_premise",
+      "pass": true
+    },
+    {
+      "id": "seed_supplier",
+      "pass": true
+    },
+    {
+      "id": "append_supplier",
+      "pass": true
+    },
+    {
+      "id": "selected_source02_exact_readback_and_single_inverse",
+      "pass": true
+    },
+    {
+      "id": "typed_refl_full_decl_captured",
+      "pass": true
+    }
+  ],
+  "findings": [
+    "Only the new N152 exitCarry/original DecimalDigits.carry namespace identification is proved; the accepted exit_append and verified indexed-switch bridge are reused.",
+    "The literal first n coefficients are List.ofFn of the original q; no shifted whole-row hypothesis occurs.",
+    "Symmetry supplies the exact full word A ++ center ++ A.reverse.",
+    "Even center is empty; odd center is the original q(L/2). Its actual inlet is carry q(L-L/2).",
+    "Low and reflected prefix identities are restricted to i≤L/2. No all-Nat high-track equality is asserted.",
+    "Each support transition j<m accesses only j and j+1≤m.",
+    "The high track is exactly carry q(L-i), using the same actual center inlet.",
+    "The only switch-budget premise is the physical low support length≤B, or its exact indexed sum in the admissible wrapper.",
+    "The existing seed supplier derives high≤B+1 and length≤6B+5; neither is an independent premise.",
+    "Full switch-cover membership j/j+1/j+2 and G births1,m are retained.",
+    "All finite-word nil/even/odd cases, including L=0 in the generic symmetric endpoint, remain permitted.",
+    "Original Admissible supplies its existing bounds and symmetry; positivity and center parity are not silently substituted for new premises.",
+    "No original recurrence, time-window transfer, scheduler, uniform actual-orbit B or P196 conclusion is proved here.",
+    "The interface matches the definitionally identical low/high lambdas of c030 PhysicalEvolution. growth=true is G; a consumer uses growth=!(isF t).",
+    "Foundation's recorded original compilation/126 inline audits and restorable object route remain distinguished from unperformed separate checker/imported-audit stages.",
+    "SeedBound850fb is independently source-reviewed but not yet compiled; this author packet does not admit it as an actual PASS object.",
+    "Independent source review identified one uncompiled simp-only Nat inequality. The selected successor uses an explicit typed Nat.le_refl term; all public/private theorem statements, definitions, records, imports/options and four audits remain unchanged."
+  ],
+  "prior_art_scope": {
+    "physical_packet": "d3fc2424d224bf8711bbff71858b52d8e82bc0b9",
+    "physical_API": "d22e4600a33ea1ee391833d31f83ca6eda7a91bb",
+    "seed_peer": "e4939ce39dcbdf6f5c8e268eaaf747bb6dd564d8",
+    "corrected_seed_API": "be83e0f27baa85a20fa1ccea7cf28fafb0c46966",
+    "Foundation_route": "8f0331adc0de9b0dc659e6511bba1b12c42bb38b"
+  },
+  "execution": {
+    "compiler": 0,
+    "checker": 0,
+    "provider_replay": 0,
+    "source_entry": 0,
+    "object_acquisition": 0
+  },
+  "next_gate": "Independent complete source/API peer; then Root-controlled exact dependency qualification and fresh-source native admission. No execution is authorized by this packet.",
+  "revision": {
+    "previous_source": {
+      "bytes": 13590,
+      "sha256": "b45e0ed54b941cd8fae0fd36637a9c7654bf5c07216e9eded31fc6e0858c7b0b",
+      "git_blob": "f8fb1c06bc473058800d7c3cc513e60b51877dd6"
+    },
+    "previous_AUTHOR": {
+      "bytes": 20399,
+      "sha256": "3944060ddf6dc08d465d73b093b596bf3a478c614fcac365039837625d1c6477",
+      "git_blob": "c68894c2ab44643421d673091ffca2c2bcb1e285"
+    },
+    "previous_API": {
+      "bytes": 1138134,
+      "sha256": "cc60ce809aef15cf75ba0d0e917db2e40454a5c6ab6962086e9afee277061fae",
+      "git_blob": "defeb9d3a8b3f3e7d84451d8c20bbebb96ec0bf9"
+    },
+    "exact_delta": {
+      "before": "    List.take_of_length_le (by simp only [W, coefficientWord, List.length_ofFn])",
+      "after": "    List.take_of_length_le\n      (by simpa only [W, coefficientWord, List.length_ofFn] using\n        (Nat.le_refl (n + 1)))",
+      "predecessor": {
+        "bytes": 13590,
+        "sha256": "b45e0ed54b941cd8fae0fd36637a9c7654bf5c07216e9eded31fc6e0858c7b0b",
+        "git_blob": "f8fb1c06bc473058800d7c3cc513e60b51877dd6"
+      },
+      "selected": {
+        "bytes": 13633,
+        "sha256": "0faa938d201da9e30f9c065ecc5cc944719d883c2ef4618fd533940ee0f9fde8",
+        "git_blob": "6c5a294e16118bf0e5f8ec0df299071f2ffa3c12"
+      },
+      "exact_forward_inverse": true,
+      "scope": "One explicit Nat.le_refl proof argument; mathematical statements and every other source byte unchanged.",
+      "trigger": "Independent uncompiled source finding; no observed compiler failure."
+    },
+    "previous_source_entry": 0,
+    "selected_source_entry": 0
+  }
+}
