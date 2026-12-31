@@ -1,0 +1,310 @@
+{
+  "schema": "root197-spatial-twelve-ring-stock-source-v1",
+  "status": "SOURCE_ONLY_UNENTERED",
+  "module": "CompactSpatialTwelveRingStock",
+  "source": {
+    "git_blob": "97a9a730817cdd749cc5f6327e6d37e005692f49",
+    "bytes": 8647,
+    "sha256": "f8f86fb837378444ca85727d85edc9a8ec131f3146a4cd654d50c757a44000cf"
+  },
+  "audit": {
+    "git_blob": "b374354bc45ffc3e2d9d597a4f69d795d57d63f4",
+    "bytes": 1563,
+    "sha256": "a199e5d2a6fda1f8ddf9a31b6c510e0e828c641901ea57adaf45a517421625c7"
+  },
+  "complete_source": "import CompactSpatialTwelveSecondSourceInverse\nimport Lean.PrivateName\n\n/-! Exact full-profile recognition of the existing spatial ring inside the\naccepted Second family. Odd entries of the auxiliary low word are irrelevant.\nThis reuses ring_links and does not classify other incoming paths or assert\na donor connection. In particular the ring branch keeps low0=low10=0. -/\nnamespace Rec0Rotation.CompactSpatialTwelveRingStock\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialTwelveRing\nopen Rec0Rotation.CompactSpatialTwelveExtension\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nmacro \"ringStockOriginalEvenLow\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialTwelveSecondSourceInverse\n    `Rec0Rotation.CompactSpatialTwelveSecondSourceInverse.even_second_low))\n\ndef Stock (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2) : Prop :=\n  (∀ j, B j=0 ∧ C j=1 ∧ D j=1 ∧ E j=0 ∧ F j=1) ∧\n  ∀ i : Time, i.val%2=0 → (M i).val=(ringProfile 2 i).lo\n\nprivate def atTime (j : TwelveBlock) (r : Phase12) : Time :=\n  ⟨12*j.val+r.val,by have hj:=j.isLt; have hr:=r.isLt; omega⟩\n\nprivate theorem phase_at (j : TwelveBlock) (r : Phase12) :\n    phase (atTime j r)=r := by\n  apply Fin.ext\n  change (12*j.val+r.val)%12=r.val\n  have hr:=r.isLt\n  omega\n\nprivate theorem block_at (j : TwelveBlock) (r : Phase12) :\n    block (atTime j r)=j := by\n  apply Fin.ext\n  change (12*j.val+r.val)/12=j.val\n  have hr:=r.isLt\n  omega\n\nprivate theorem words_from_two_ports (b c d e f m2 m6 : Fin 2)\n    (h2 : CompactSpatialTwelveSecondExtension.secondPort 2 b c d e f m2=ringPort 2 2)\n    (h6 : CompactSpatialTwelveSecondExtension.secondPort 6 b c d e f m6=ringPort 6 2) :\n    b=0 ∧ c=1 ∧ d=1 ∧ e=0 ∧ f=1 := by\n  have hb:=b.isLt\n  have hc:=c.isLt\n  have hd:=d.isLt\n  have he:=e.isLt\n  have hf:=f.isLt\n  have hm2:=congrArg Port.lo h2\n  have hv2:=congrArg Port.delay h2\n  change m2.val=1 at hm2\n  change 4*c.val+2*d.val-b.val-m2.val=5 at hv2\n  have hv : b.val=0 ∧ c.val=1 ∧ d.val=1 := by omega\n  have hb0 : b=0 := Fin.ext hv.1\n  have hc1 : c=1 := Fin.ext hv.2.1\n  have hd1 : d=1 := Fin.ext hv.2.2\n  have hm6:=congrArg Port.lo h6\n  have hv6:=congrArg Port.delay h6\n  change m6.val=0 at hm6\n  change 6-5*b.val+2*f.val+5*e.val+d.val-m6.val=9 at hv6\n  rw [hb0,hd1] at hv6\n  change 6+2*f.val+5*e.val+1-m6.val=9 at hv6\n  have hw : e.val=0 ∧ f.val=1 := by omega\n  exact ⟨hb0,hc1,hd1,Fin.ext hw.1,Fin.ext hw.2⟩\n\nprivate theorem stock_port (t : Phase12) (m : Fin 2)\n    (hm : t.val%2=0 → m.val=(ringPort t 2).lo) :\n    CompactSpatialTwelveSecondExtension.secondPort t 0 1 1 0 1 m=ringPort t 2 := by\n  rcases t with ⟨t,ht⟩\n  have hc : t=0 ∨ t=1 ∨ t=2 ∨ t=3 ∨ t=4 ∨ t=5 ∨\n    t=6 ∨ t=7 ∨ t=8 ∨ t=9 ∨ t=10 ∨ t=11 := by omega\n  rcases hc with rfl | rfl | rfl | rfl | rfl | rfl |\n    rfl | rfl | rfl | rfl | rfl | rfl\n  all_goals\n    simp [CompactSpatialTwelveSecondExtension.secondPort,ringPort,ringCarry,\n      ringRow,row4,prevSite,Port.mk.injEq] at hm ⊢\n  all_goals omega\n\nprivate theorem stock_data (t : Phase12) :\n    CompactSpatialTwelveSecondExtension.secondCoefficient t 0 1 1 0 1=ringRow t 2 ∧\n    sourcePort 1 1 0 (CompactSpatialTwelveSecondExtension.firstLow 1 1 0 1 t) t=\n      ringPort t 3 ∧\n    coefficient 1 1 0 t=ringRow t 3 ∧\n    CompactSpatialTwelvePorts.portFamily t.val (terminalBit 1 0 t)=ringPort t 0 := by\n  rcases t with ⟨t,ht⟩\n  have hc : t=0 ∨ t=1 ∨ t=2 ∨ t=3 ∨ t=4 ∨ t=5 ∨\n    t=6 ∨ t=7 ∨ t=8 ∨ t=9 ∨ t=10 ∨ t=11 := by omega\n  rcases hc with rfl | rfl | rfl | rfl | rfl | rfl |\n    rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨rfl,rfl,rfl,rfl⟩\n\n/-- Necessary and sufficient recognition of the SAME full240 ring profile.\nNo periodicity assumption on the five words or low word is added. -/\ntheorem second_ring_profile_iff (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2) :\n    CompactSpatialTwelveSecondExtension.outerProfile B C D E F M=ringProfile 2 ↔\n      Stock B C D E F M := by\n  constructor\n  · intro hp\n    constructor\n    · intro j\n      have h2:=congrFun hp (atTime j 2)\n      have h6:=congrFun hp (atTime j 6)\n      change CompactSpatialTwelveSecondExtension.secondPort\n        (phase (atTime j 2)) (B (block (atTime j 2))) (C (block (atTime j 2)))\n        (D (block (atTime j 2))) (E (block (atTime j 2))) (F (block (atTime j 2)))\n        (M (atTime j 2))=ringPort (phase (atTime j 2)) 2 at h2\n      change CompactSpatialTwelveSecondExtension.secondPort\n        (phase (atTime j 6)) (B (block (atTime j 6))) (C (block (atTime j 6)))\n        (D (block (atTime j 6))) (E (block (atTime j 6))) (F (block (atTime j 6)))\n        (M (atTime j 6))=ringPort (phase (atTime j 6)) 2 at h6\n      simp only [phase_at,block_at] at h2 h6\n      exact words_from_two_ports (B j) (C j) (D j) (E j) (F j)\n        (M (atTime j 2)) (M (atTime j 6)) h2 h6\n    · intro i hi\n      have he : (phase i).val%2=0 := by\n        change (i.val%12)%2=0\n        omega\n      have hl:=ringStockOriginalEvenLow (B (block i)) (C (block i))\n        (D (block i)) (E (block i)) (F (block i)) (M i) (phase i) he\n      have hp':=congrArg Port.lo (congrFun hp i)\n      change (CompactSpatialTwelveSecondExtension.secondPort (phase i)\n        (B (block i)) (C (block i)) (D (block i)) (E (block i))\n        (F (block i)) (M i)).lo=(ringProfile 2 i).lo at hp'\n      exact hl.symm.trans hp'\n  · rintro ⟨hw,hM⟩\n    funext i\n    obtain ⟨hb,hc,hd,he,hf⟩:=hw (block i)\n    change CompactSpatialTwelveSecondExtension.secondPort (phase i)\n      (B (block i)) (C (block i)) (D (block i)) (E (block i))\n      (F (block i)) (M i)=ringPort (phase i) 2\n    rw [hb,hc,hd,he,hf]\n    apply stock_port\n    intro hi\n    have hi' : i.val%2=0 := by\n      change (i.val%12)%2=0 at hi\n      omega\n    simpa only [ringProfile,phase] using hM i hi'\n\n/-- The actual Second column and both interfaces coincide with the original\ntwo ring edges. This is equality of complete profiles, not one-time heads. -/\ntheorem second_ring_matching (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2)\n    (hs : Stock B C D E F M) :\n    CompactSpatialTwelveSecondExtension.outerColumn B C D E F=ringColumn 2 ∧\n    CompactSpatialTwelveSecondExtension.innerProfile B C D E F=ringProfile 3 ∧\n    capColumn (fun _ => 1) B=ringColumn 3 ∧\n    centerProfile (fun _ => 1) B=ringProfile 0 := by\n  have hw:=hs.1\n  refine ⟨?_,?_,?_,?_⟩\n  · funext i\n    obtain ⟨hb,hc,hd,he,hf⟩:=hw (block i)\n    change CompactSpatialTwelveSecondExtension.secondCoefficient (phase i)\n      (B (block i)) (C (block i)) (D (block i)) (E (block i))\n      (F (block i))=ringRow (phase i) 2\n    rw [hb,hc,hd,he,hf]\n    exact (stock_data (phase i)).1\n  · funext i\n    obtain ⟨hb,hc,hd,he,hf⟩:=hw (block i)\n    change sourcePort 1 1 (B (block i))\n      (CompactSpatialTwelveSecondExtension.firstLow (C (block i)) (D (block i))\n        (E (block i)) (F (block i)) (phase i)) (phase i)=ringPort (phase i) 3\n    rw [hb,hc,hd,he,hf]\n    exact (stock_data (phase i)).2.1\n  · funext i\n    have hb:=(hw (block i)).1\n    change coefficient 1 1 (B (block i)) (phase i)=ringRow (phase i) 3\n    rw [hb]\n    exact (stock_data (phase i)).2.2.1\n  · funext i\n    have hb:=(hw (block i)).1\n    change CompactSpatialTwelvePorts.portFamily i.val\n      (terminalBit 1 (B (block i)) (phase i))=ringPort (phase i) 0\n    rw [hb]\n    simpa only [CompactSpatialTwelvePorts.portFamily,phase,Nat.mod_mod] using\n      (stock_data (phase i)).2.2.2\n\n/-- The SAME two original ring Links are reused; no ring proof is rerun. -/\ntheorem second_ring_links (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2)\n    (hs : Stock B C D E F M) :\n    Link (CompactSpatialTwelveSecondExtension.outerProfile B C D E F M)\n      (CompactSpatialTwelveSecondExtension.outerColumn B C D E F)\n      (CompactSpatialTwelveSecondExtension.innerProfile B C D E F) ∧\n    Link (CompactSpatialTwelveSecondExtension.innerProfile B C D E F)\n      (capColumn (fun _ => 1) B) (centerProfile (fun _ => 1) B) := by\n  have hp:=(second_ring_profile_iff B C D E F M).mpr hs\n  obtain ⟨hx,hq,hz,ht⟩:=second_ring_matching B C D E F M hs\n  have h2:=ring_links (2 : Site4)\n  have h3:=ring_links (3 : Site4)\n  change Link (ringProfile 2) (ringColumn 2) (ringProfile 3) at h2\n  change Link (ringProfile 3) (ringColumn 3) (ringProfile 0) at h3\n  constructor\n  · simpa only [hp,hx,hq] using h2\n  · simpa only [hq,hz,ht] using h3\n\n#print axioms second_ring_profile_iff\n#print axioms second_ring_matching\n#print axioms second_ring_links\nend Rec0Rotation.CompactSpatialTwelveRingStock\n",
+  "complete_audit": "import CompactSpatialTwelveRingStock\n\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialTwelveRing\nopen Rec0Rotation.CompactSpatialTwelveExtension\nopen Rec0Rotation.CompactSpatialTwelveRingStock\nset_option autoImplicit false\n\nexample : ∀ (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2),\n    Rec0Rotation.CompactSpatialTwelveSecondExtension.outerProfile B C D E F M=\n      ringProfile 2 ↔ Stock B C D E F M :=\n  @second_ring_profile_iff\n\nexample : ∀ (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2),\n    Stock B C D E F M →\n    Rec0Rotation.CompactSpatialTwelveSecondExtension.outerColumn B C D E F=ringColumn 2 ∧\n    Rec0Rotation.CompactSpatialTwelveSecondExtension.innerProfile B C D E F=ringProfile 3 ∧\n    capColumn (fun _ => 1) B=ringColumn 3 ∧\n    centerProfile (fun _ => 1) B=ringProfile 0 :=\n  @second_ring_matching\n\nexample : ∀ (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2),\n    Stock B C D E F M →\n    Link (Rec0Rotation.CompactSpatialTwelveSecondExtension.outerProfile B C D E F M)\n      (Rec0Rotation.CompactSpatialTwelveSecondExtension.outerColumn B C D E F)\n      (Rec0Rotation.CompactSpatialTwelveSecondExtension.innerProfile B C D E F) ∧\n    Link (Rec0Rotation.CompactSpatialTwelveSecondExtension.innerProfile B C D E F)\n      (capColumn (fun _ => 1) B) (centerProfile (fun _ => 1) B) :=\n  @second_ring_links\n\n#check @second_ring_profile_iff\n#check @second_ring_matching\n#check @second_ring_links\n#print axioms second_ring_profile_iff\n#print axioms second_ring_matching\n#print axioms second_ring_links\n",
+  "public_headers": [
+    {
+      "name": "second_ring_profile_iff",
+      "header": "theorem second_ring_profile_iff (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2) :\n    CompactSpatialTwelveSecondExtension.outerProfile B C D E F M=ringProfile 2 ↔\n      Stock B C D E F M"
+    },
+    {
+      "name": "second_ring_matching",
+      "header": "theorem second_ring_matching (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2)\n    (hs : Stock B C D E F M) :\n    CompactSpatialTwelveSecondExtension.outerColumn B C D E F=ringColumn 2 ∧\n    CompactSpatialTwelveSecondExtension.innerProfile B C D E F=ringProfile 3 ∧\n    capColumn (fun _ => 1) B=ringColumn 3 ∧\n    centerProfile (fun _ => 1) B=ringProfile 0"
+    },
+    {
+      "name": "second_ring_links",
+      "header": "theorem second_ring_links (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2)\n    (hs : Stock B C D E F M) :\n    Link (CompactSpatialTwelveSecondExtension.outerProfile B C D E F M)\n      (CompactSpatialTwelveSecondExtension.outerColumn B C D E F)\n      (CompactSpatialTwelveSecondExtension.innerProfile B C D E F) ∧\n    Link (CompactSpatialTwelveSecondExtension.innerProfile B C D E F)\n      (capColumn (fun _ => 1) B) (centerProfile (fun _ => 1) B)"
+    }
+  ],
+  "declarations": [
+    "macro \"ringStockOriginalEvenLow\" : term =>",
+    "def Stock (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2) : Prop :=",
+    "private def atTime (j : TwelveBlock) (r : Phase12) : Time :=",
+    "private theorem phase_at (j : TwelveBlock) (r : Phase12) :",
+    "private theorem block_at (j : TwelveBlock) (r : Phase12) :",
+    "private theorem words_from_two_ports (b c d e f m2 m6 : Fin 2)",
+    "private theorem stock_port (t : Phase12) (m : Fin 2)",
+    "private theorem stock_data (t : Phase12) :",
+    "theorem second_ring_profile_iff (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2) :",
+    "theorem second_ring_matching (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2)",
+    "theorem second_ring_links (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2)"
+  ],
+  "purpose": "Recognize the already-accepted full twelve-phase spatial ring inside the complete accepted Second family. The actual low0=low10=0 branch remains distinct from the narrower Third constructor. Reuse the original two ring Links after exact source/column/target identities.",
+  "providers": [
+    {
+      "module": "CompactSpatialTwelveRing",
+      "source": {
+        "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+        "bytes": 3702,
+        "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+      },
+      "acceptance": "Root accepted94, original strict/replay/full audit",
+      "receipt": "30b319adea44693e71cc46454ada2de142eba0a7"
+    },
+    {
+      "module": "CompactSpatialTwelveExtension",
+      "source": {
+        "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+        "bytes": 8563,
+        "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+      },
+      "acceptance": "Root accepted101, original Native34",
+      "receipt": "5858a96a762864396a97edfb7b7925ff42cfc5fb"
+    },
+    {
+      "module": "CompactSpatialTwelveSecondExtension",
+      "source": {
+        "git_blob": "1c22cf33edab5b95f93321ecfcfc697aecd1142c",
+        "bytes": 11392,
+        "sha256": "70759813a41bced4d0e4daac19008cb49d28f6c0e9a984f746faabeaa376f077"
+      },
+      "acceptance": "Root reported original Native37 three-stage PASS; accepted copy-only provider"
+    },
+    {
+      "module": "CompactSpatialTwelveSecondSourceInverse",
+      "source": {
+        "git_blob": "246480da6cb931099879cde74e84fcf873be6f0b",
+        "bytes": 21577,
+        "sha256": "7451caf6d55630b705a8bf8d43a625198598e6bab07363f5f82eddf1351bc533"
+      },
+      "acceptance": "Root accepted109, original Native38 three-stage PASS",
+      "receipt": "6ee9e66e60e5c04684fef07824a7be48403b2a26",
+      "object": "c2319d7604bd0ad5baea18c20d5dbc9e1f1df3c9",
+      "registry": "b5013c82e8d755def4417ca3b56cf3983803102d"
+    }
+  ],
+  "original_api_regions": [
+    {
+      "source": {
+        "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+        "bytes": 3702,
+        "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+      },
+      "start": "def ringRow ",
+      "end": "def mirrorSite ",
+      "region_pin": {
+        "git_blob": "d266b3b6153fdcf76e5213010cea96dd04acf702",
+        "bytes": 852,
+        "sha256": "990c96c3bf46b8296ec1730acb50e20463a1a41e0068b92a24ac3e3d12bb6121"
+      },
+      "text": "def ringRow (t : Phase12) : Site4 → Nat :=\n  match t.val with\n  | 0 => row4 4 4 12 12\n  | 1 => row4 8 7 6 7\n  | 2 => row4 16 14 12 14\n  | 3 => row4 12 12 8 8\n  | 4 => row4 5 5 17 17\n  | 5 => row4 10 13 16 13\n  | 6 => row4 2 8 14 8\n  | 7 => row4 10 10 13 13\n  | 8 => row4 2 2 8 8\n  | 9 => row4 4 10 16 10\n  | 10 => row4 10 1 14 1\n  | _ => row4 2 2 6 6\ndef ringCarry (t : Phase12) (j : Site4) : Nat :=\n  if 10 ≤ ringRow t j then 1 else 0\ndef ringPort (t : Phase12) (j : Site4) : Port :=\n  ⟨ringCarry t (prevSite j),ringCarry t j,\n    if t.val%4=0 then (ringRow t j+ringCarry t (prevSite j))%10\n    else if t.val%4=2 then (ringRow t (prevSite j)+ringCarry t j)%10\n    else 0⟩\ndef ringColumn (j : Site4) : Column :=\n  fun i => ringRow ⟨i.val%12,by omega⟩ j\ndef ringProfile (j : Site4) : Profile :=\n  fun i => ringPort ⟨i.val%12,by omega⟩ j\n"
+    },
+    {
+      "source": {
+        "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+        "bytes": 3702,
+        "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+      },
+      "start": "theorem ring_links ",
+      "end": "theorem ring_lap_values ",
+      "region_pin": {
+        "git_blob": "49ee8a08e7c3f9acaa94b9d6810f7cfd04eec0b9",
+        "bytes": 568,
+        "sha256": "f5114fd7b22220cd4dee1d1071dabaeeee1d2a1762267ac57a44c77bd11d2016"
+      },
+      "text": "theorem ring_links (j : Site4) :\n    Link (ringProfile j) (ringColumn j) (ringProfile (nextSite j)) := by\n  intro i\n  let t : Phase12 := ⟨i.val%12,by omega⟩\n  have hs := finite_ring_steps t j\n  have hs' := (twelveRingStepPhase t.val (ringPort t j)\n    (ringPort t (nextSite j)) (ringRow t j)\n    (ringRow (nextPhase t) j)).mp hs\n  have hm : (i.val%12)%4=i.val%4 := by omega\n  have hn : ((i.val+1)%240)%12=(i.val%12+1)%12 := by omega\n  apply (twelveRingStepPhase i.val _ _ _ _).mpr\n  simpa only [ringProfile,ringColumn,W20Spatial.tick,t,nextPhase,hm,hn] using hs'\n\n"
+    },
+    {
+      "source": {
+        "git_blob": "1c22cf33edab5b95f93321ecfcfc697aecd1142c",
+        "bytes": 11392,
+        "sha256": "70759813a41bced4d0e4daac19008cb49d28f6c0e9a984f746faabeaa376f077"
+      },
+      "start": "def firstLow ",
+      "end": "def localRow ",
+      "region_pin": {
+        "git_blob": "3c522e1ccfb231834f89afd72f18b7c94d232c25",
+        "bytes": 1208,
+        "sha256": "58fb07827586fb474317dd283ad65ddef5d5358170a92a157b442a548d4dddc6"
+      },
+      "text": "def firstLow (c d e f : Fin 2) (t : Phase12) : Fin 2 :=\n  match t.val with\n  | 0 => 1\n  | 2 => 1\n  | 4 => c\n  | 6 => d\n  | 8 => e\n  | 10 => f\n  | _ => 0\n\ndef innerLow (C D E F : TwelveBlock → Fin 2) : Time → Fin 2 :=\n  fun i => firstLow (C (block i)) (D (block i))\n    (E (block i)) (F (block i)) (phase i)\n\ndef secondCoefficient (t : Phase12) (b c d e f : Fin 2) : Nat :=\n  match t.val with\n  | 0 => 12\n  | 1 => 6\n  | 2 => 12\n  | 3 => 2+4*c.val+2*d.val-b.val\n  | 4 => 4+9*c.val+4*d.val-2*b.val\n  | 5 => 12+4*d.val-2*b.val\n  | 6 => 5+9*d.val-5*b.val\n  | 7 => 11-10*b.val+2*f.val+5*e.val\n  | 8 => 4+4*f.val+9*e.val\n  | 9 => 12+4*f.val\n  | 10 => 5+9*f.val\n  | _ => 6\n\ndef secondPort (t : Phase12) (b c d e f m : Fin 2) : Port :=\n  match t.val with\n  | 0 => ⟨m.val,1,2+m.val⟩\n  | 1 => ⟨0,0,0⟩\n  | 2 => ⟨m.val,1,4*c.val+2*d.val-b.val-m.val⟩\n  | 3 => ⟨c.val,0,0⟩\n  | 4 => ⟨m.val,c.val,4+4*d.val-2*b.val-c.val+m.val⟩\n  | 5 => ⟨d.val-b.val,1,0⟩\n  | 6 => ⟨m.val,d.val-b.val,6-5*b.val+2*f.val+5*e.val+d.val-m.val⟩\n  | 7 => ⟨1-e.val,1-b.val,0⟩\n  | 8 => ⟨m.val,e.val,4+4*f.val-e.val+m.val⟩\n  | 9 => ⟨f.val,1,0⟩\n  | 10 => ⟨m.val,f.val,1+f.val-m.val⟩\n  | _ => ⟨0,0,0⟩\n\n"
+    },
+    {
+      "source": {
+        "git_blob": "1c22cf33edab5b95f93321ecfcfc697aecd1142c",
+        "bytes": 11392,
+        "sha256": "70759813a41bced4d0e4daac19008cb49d28f6c0e9a984f746faabeaa376f077"
+      },
+      "start": "def outerColumn ",
+      "end": "def outerRow ",
+      "region_pin": {
+        "git_blob": "68fa73e7418f05a5a6014d5817a4357e984dec85",
+        "bytes": 417,
+        "sha256": "7b362c0396c31969c9e540ceb09da6754cde24b4382ac0f0490f224df3014ab0"
+      },
+      "text": "def outerColumn (B C D E F : TwelveBlock → Fin 2) : Column :=\n  sampled secondCoefficient B C D E F\n\ndef outerProfile (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2) : Profile :=\n  fun i => secondPort (phase i) (B (block i)) (C (block i))\n    (D (block i)) (E (block i)) (F (block i)) (M i)\n\ndef innerProfile (B C D E F : TwelveBlock → Fin 2) : Profile :=\n  capProfile (fun _ => 1) B (innerLow C D E F)\n\n"
+    },
+    {
+      "source": {
+        "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+        "bytes": 8563,
+        "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+      },
+      "start": "abbrev TwelveBlock ",
+      "end": "def coefficient ",
+      "region_pin": {
+        "git_blob": "a9199510935c22cc7f785d17e0a0a5662132c59c",
+        "bytes": 243,
+        "sha256": "603a62335e038e81a83edc89cefd9e674f9804ee77fe250c9b501af2b5edaa33"
+      },
+      "text": "abbrev TwelveBlock := Fin 20\ndef block (i : Time) : TwelveBlock := ⟨i.val/12,by have h:=i.isLt; omega⟩\ndef nextBlock (j : TwelveBlock) : TwelveBlock := ⟨(j.val+1)%20,by omega⟩\ndef phase (i : Time) : Phase12 := ⟨i.val%12,by omega⟩\n\n"
+    },
+    {
+      "source": {
+        "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+        "bytes": 8563,
+        "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+      },
+      "start": "def coefficient ",
+      "end": "def frame ",
+      "region_pin": {
+        "git_blob": "cda621b70e47de59b87444f431f06ffd724a61a5",
+        "bytes": 945,
+        "sha256": "b382209f42108d5937a9f9a48ab9cce7e46175c575f511a4497ce908c7e53575"
+      },
+      "text": "def coefficient (a an b : Fin 2) (t : Phase12) : Nat :=\n  match t.val with\n  | 0 => 3+9*a.val\n  | 1 => 7\n  | 2 => 14\n  | 3 => 8\n  | 4 => 17\n  | 5 => 13\n  | 6 => 8\n  | 7 => 13+5*b.val\n  | 8 => 8+9*b.val\n  | 9 => 10\n  | 10 => 1\n  | _ => 1+5*an.val\n\ndef nextCoefficient (a an b : Fin 2) (t : Phase12) : Nat :=\n  if t.val=11 then 3+9*an.val else coefficient a an b (nextPhase t)\n\ndef terminalBit (a b : Fin 2) (t : Phase12) : Fin 2 :=\n  match t.val with\n  | 0 => a\n  | 2 => 1\n  | 4 => 1\n  | 8 => b\n  | _ => 0\n\ndef sourcePort (a an b l : Fin 2) (t : Phase12) : Port :=\n  match t.val with\n  | 0 => ⟨l.val,a.val,3-a.val+l.val⟩\n  | 1 => ⟨0,0,0⟩\n  | 2 => ⟨l.val,1,4-l.val⟩\n  | 3 => ⟨0,0,0⟩\n  | 4 => ⟨l.val,1,7+l.val⟩\n  | 5 => ⟨1,1,0⟩\n  | 6 => ⟨l.val,0,5+5*b.val-l.val⟩\n  | 7 => ⟨1-b.val,1,0⟩\n  | 8 => ⟨l.val,b.val,8-b.val+l.val⟩\n  | 9 => ⟨1,1,0⟩\n  | 10 => ⟨l.val,0,5*an.val-l.val⟩\n  | _ => ⟨1-an.val,0,0⟩\n\n"
+    },
+    {
+      "source": {
+        "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+        "bytes": 8563,
+        "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+      },
+      "start": "def capColumn ",
+      "end": "def capRow ",
+      "region_pin": {
+        "git_blob": "afb63d5e373d243f7491ff7fc370c8a242a5bd9f",
+        "bytes": 463,
+        "sha256": "96583b91afc2aa25f171f7e8cd37dbafa90286edf1848759e7b77233f39aa4ed"
+      },
+      "text": "def capColumn (A B : TwelveBlock → Fin 2) : Column :=\n  fun i => coefficient (A (block i)) (A (nextBlock (block i)))\n    (B (block i)) (phase i)\ndef capProfile (A B : TwelveBlock → Fin 2) (L : Time → Fin 2) : Profile :=\n  fun i => sourcePort (A (block i)) (A (nextBlock (block i)))\n    (B (block i)) (L i) (phase i)\ndef centerProfile (A B : TwelveBlock → Fin 2) : Profile :=\n  fun i => portFamily i.val (terminalBit (A (block i)) (B (block i)) (phase i))\n"
+    },
+    {
+      "source": {
+        "git_blob": "246480da6cb931099879cde74e84fcf873be6f0b",
+        "bytes": 21577,
+        "sha256": "7451caf6d55630b705a8bf8d43a625198598e6bab07363f5f82eddf1351bc533"
+      },
+      "start": "private theorem even_second_low ",
+      "end": "/-- The five-word constructor",
+      "region_pin": {
+        "git_blob": "643a7ba7d1b1476042e8ab9a50fb2914a5bef081",
+        "bytes": 312,
+        "sha256": "09bbafb43f259d87f2e8ffccb0323d1b02f788851cc5c7848544e941b8720be7"
+      },
+      "text": "private theorem even_second_low (b c d e f m : Fin 2) (r : Phase12)\n    (hr : r.val%2=0) : (secondPort r b c d e f m).lo=m.val := by\n  rcases r with ⟨r,hrlt⟩\n  change r%2=0 at hr\n  have hc : r=0 ∨ r=2 ∨ r=4 ∨ r=6 ∨ r=8 ∨ r=10 := by omega\n  rcases hc with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl\n\n"
+    }
+  ],
+  "canonical_private_binding": {
+    "module": "CompactSpatialTwelveSecondSourceInverse",
+    "declaration": "Rec0Rotation.CompactSpatialTwelveSecondSourceInverse.even_second_low",
+    "arguments": 2,
+    "exact_source": {
+      "git_blob": "246480da6cb931099879cde74e84fcf873be6f0b",
+      "bytes": 21577,
+      "sha256": "7451caf6d55630b705a8bf8d43a625198598e6bab07363f5f82eddf1351bc533"
+    }
+  },
+  "scope_boundaries": {
+    "all240_profile_equality": true,
+    "arbitrary_20_block_words": true,
+    "odd_M_entries_unrestricted": true,
+    "no_extra_initial_word_or_later_row_assumption": true,
+    "Step_or_Link_reproof": false,
+    "ring_links_reused": [
+      2,
+      3
+    ],
+    "donor_connection_supplied": false,
+    "arbitrary_width_exclusion": false,
+    "all_terminal_profiles_equal_ring": false,
+    "Time80_lift_assumed": false
+  },
+  "exact_matching": {
+    "words": {
+      "B": 0,
+      "C": 1,
+      "D": 1,
+      "E": 0,
+      "F": 1
+    },
+    "even_low_at_phases_0_2_4_6_8_10": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "actual_columns": [
+      "ringColumn 2",
+      "ringColumn 3"
+    ],
+    "actual_profiles": [
+      "ringProfile 2",
+      "ringProfile 3",
+      "ringProfile 0"
+    ],
+    "necessity": "Equality at phases2 and6 of each actual block forces the five words. The accepted even_second_low projection then recovers the SAME auxiliary even low carry.",
+    "sufficiency": "Twelve definitional Port cases establish complete profile equality. Fixed column/target equalities are literal table identities. Original ring_links supplies both Step chains, including temporal239-to-zero."
+  },
+  "boundary_check": {
+    "framework": {
+      "git_blob": "fbcd3dad40313eb568140b3ca7661f735b0674ee",
+      "bytes": 2465,
+      "sha256": "f733ffd2cb95a7dae9d99c6b8f2c36feda88434a80ad9de1f666b3adc95f0385"
+    },
+    "core_exclusion": {
+      "git_blob": "6a3e61232fc895ae0e49dfa15358bb63244344ac",
+      "bytes": 1077,
+      "sha256": "5dd0f707c32c86e082be87e6a6e15aa59ac36d0d26a663e2d930e17924c08d81"
+    },
+    "separation": {
+      "git_blob": "fdd9019f260709ef93061ca0058fefbb4d5f3db2",
+      "bytes": 7460,
+      "sha256": "04a4c198e0542baf6fdd5a93a6ce9ede6ad7e688e9a6935e6338328823272552"
+    },
+    "applicability": "These existing finite-cap obstruction APIs use Time80 profiles/columns lifted to Time240. This new full240 stock recognition does not supply that premise for arbitrary terminal-family paths and does not extend those obstruction claims."
+  },
+  "checks": {
+    "source_complete_ordinary_readback": true,
+    "audit_complete_ordinary_readback": true,
+    "source_imports": [
+      "CompactSpatialTwelveSecondSourceInverse",
+      "Lean.PrivateName"
+    ],
+    "declarations": 11,
+    "public_full_types": 3,
+    "full_type_examples": 3,
+    "axiom_prints": 3,
+    "private_binding_two_arguments": true,
+    "provider_region_pins_complete": 8,
+    "original_ring_source_literal": true,
+    "original_second_source_literal": true,
+    "original_first_source_literal": true,
+    "no_new_Step_definition": true,
+    "no_new_Link_definition": true,
+    "no_encoder_solver_or_native_calls": true
+  },
+  "execution": {
+    "native": 0,
+    "checker": 0,
+    "solver": 0,
+    "encoder": 0,
+    "provider_replay": 0,
+    "ref_mutation": 0
+  },
+  "remaining_constructive_obligation": "This decides exact membership in an existing ring branch. It does not decide whether a different finite outward path joins the original donor. That path remains the independent arithmetic-cap obligation."
+}
