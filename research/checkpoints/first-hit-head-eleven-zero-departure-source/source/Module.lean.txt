@@ -1,0 +1,428 @@
+import OneEightLow111FirstHitHeadElevenZeroRunLateCore
+
+namespace P196.Research.OneEightLow111FirstHitHeadElevenZeroDeparture
+open DecimalDigits FoldedDecimal Lychrel196 NormalizationBridge
+open SevenColumnProjection
+open Direct196Nongrowth.FirstHitReduction
+open Direct196Nongrowth.FullProfiledFrontier
+open P196.Research.OneEightLow111FirstHitOddHighNineCorridor
+open P196.Research.OneEightLow111FirstHitGrowingSmallPrefix
+open P196.Research.OneEightLow111FirstHitHeadElevenSmallPrefix
+open P196.Research.OneEightLow111FirstHitHeadElevenZeroSecondBoundary
+open P196.Research.OneEightLow111FirstHitHeadElevenZeroRunAncestry
+open P196.Research.OneEightLow111FirstHitHeadElevenZeroRunLate
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 8000000
+
+/- The selected actual Q/B frame remains fixed. The unfinished zero run
+   has a least nonzero departure before or at the SAME first B-high.
+   Interior and terminal carry ports are kept correlated. The original
+   actual ancestry is applied at exactly m=j-3; its late first-hit
+   strengthening is attached to that same selected index.
+   No finite inverse table, orbit computation, or new follower premise
+   is used. Compatible local rows are not asserted to be actual histories. -/
+
+def ZeroDeparturePort (Q B : Nat → Nat) (W b j : Nat) : Prop :=
+  (j<b →
+    (Q j=1 ∨ Q j=2 ∨ Q j=10 ∨ Q j=11) ∧
+    B j=Q j-9*carry Q (j+1) ∧
+    (B j=1 ∨ B j=2) ∧
+    carry Q (j+1)=carry Q (W-j) ∧
+    (j+1=b → B j=1 ∧ (Q j=1 ∨ Q j=10))) ∧
+  (j=b →
+    Q j=9 ∧ B j=10 ∧ carry Q j=0 ∧ carry Q (j+1)=0 ∧
+    carry Q (W-j)=1 ∧ carry Q (W-1-j)=1 ∧ 2*j+3≤W)
+
+def ZeroDepartureCore (Q B : Nat → Nat) (W b j : Nat) : Prop :=
+  5≤b ∧ 4≤j ∧ j≤b ∧ j<W ∧ Q j≠0 ∧
+  (∀ i : Nat, 3≤i → i<j → Q i=0) ∧ carry Q j=0 ∧
+  1≤j-3 ∧ (j-3)+3≤W ∧
+  wordPrefix Q ((j-3)+3)=ZeroRunWord (j-3) ∧
+  ZeroDeparturePort Q B W b j
+
+private theorem zero_successor_carry
+    (Q : Nat → Nat) (W k : Nat)
+    (admissible : Admissible W Q) (inside : k<W) (zero : Q k=0) :
+    carry Q (k+1)=0 := by
+  have bit := carry_bounded Q W admissible.2.2.1 k (Nat.le_of_lt inside)
+  have row := (folded_carry_transition Q W k inside admissible.2.2.2.1).1
+  rw [row,zero,Nat.zero_add]
+  exact Nat.div_eq_of_lt (Nat.lt_of_le_of_lt bit (by decide : 1<10))
+
+private theorem after_zero_growing_row
+    (Q : Nat → Nat) (W j : Nat)
+    (admissible : Admissible W Q) (grow : carry Q W=1)
+    (positive : 0<j) (inside : j<W) (previousZero : Q (j-1)=0) :
+    carry Q j=0 ∧
+    nextColumns Q W j=Q j%10+carry Q (W-j) := by
+  have previousInside : j-1<W := by omega
+  have previousIndex : (j-1)+1=j := by omega
+  have reflectedIndex : W-1-(j-1)=W-j := by omega
+  have low : carry Q j=0 := by
+    simpa only [previousIndex] using
+      zero_successor_carry Q W (j-1) admissible previousInside previousZero
+  have highBit := carry_bounded Q W admissible.2.2.1 (W-j) (Nat.sub_le _ _)
+  have delay := folded_delay_update Q W (j-1) previousInside admissible.2.2.2.1
+  rw [previousIndex,reflectedIndex,previousZero,Nat.zero_add,
+    Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt highBit (by decide : 1<10))] at delay
+  have row := folded_emission_overflow Q W j inside grow
+  rw [low,Nat.add_zero,delay] at row
+  exact ⟨low,row⟩
+
+private theorem third_balance_excludes_four
+    (b B3 high : Nat)
+    (four : 4≤b) (balance : B3=2+high)
+    (last : b=4 → B3≤1) : 5≤b := by
+  by_cases atFour : b=4
+  · have small := last atFour
+    omega
+  · omega
+
+private theorem selected_first_high_after_four
+    (Q : Nat → Nat) (W b : Nat)
+    (admissible : Admissible W Q)
+    (smallPrefix : GrowingSmallPrefix Q W b)
+    (four : 4≤b)
+    (lastSmall : nextColumns Q W (b-1)≤1)
+    (second : Q 1=0) (third : Q 2=11) (fourth : Q 3=0) :
+    5≤b := by
+  have inside : b<W := smallPrefix.2.1
+  have twoInside : 2<W := by omega
+  have threeInside : 3<W := by omega
+  have lowTwo : carry Q 2=0 := by
+    exact zero_successor_carry Q W 1 admissible (by omega) second
+  have lowThree : carry Q 3=1 := by
+    simpa only [third,lowTwo] using
+      (folded_carry_transition Q W 2 twoInside admissible.2.2.2.1).1
+  have lowFour : carry Q 4=0 :=
+    zero_successor_carry Q W 3 admissible threeInside fourth
+  have row := (smallPrefix.2.2.2.2.2.2.2.2 3 (by decide) (by omega)).1
+  have balance : nextColumns Q W 3=2+carry Q (W-3) := by
+    simpa only [fourth,third,lowThree,lowFour,Nat.mul_zero,Nat.zero_sub,
+      Nat.zero_add,Nat.add_zero] using row
+  apply third_balance_excludes_four b (nextColumns Q W 3) (carry Q (W-3))
+    four balance
+  intro atFour
+  simpa only [atFour] using lastSmall
+
+private theorem least_nonzero_from_witness
+    (Q : Nat → Nat) (b : Nat)
+    (witness : ∃ k : Nat, 4≤k ∧ k≤b ∧ Q k≠0) :
+    ∃ j : Nat, 4≤j ∧ j≤b ∧ Q j≠0 ∧
+      (∀ i : Nat, 4≤i → i<j → Q i=0) := by
+  classical
+  have choose : ∀ k : Nat, 4≤k → k≤b → Q k≠0 →
+      ∃ j : Nat, 4≤j ∧ j≤b ∧ Q j≠0 ∧
+        (∀ i : Nat, 4≤i → i<j → Q i=0) := by
+    intro k
+    induction k using Nat.strongRecOn with
+    | ind k ih =>
+      intro lower upper nonzero
+      by_cases earlier : ∃ i : Nat, 4≤i ∧ i<k ∧ Q i≠0
+      · obtain ⟨i,iLower,before,iNonzero⟩ := earlier
+        exact ih i before iLower (Nat.le_trans (Nat.le_of_lt before) upper) iNonzero
+      · refine ⟨k,lower,upper,nonzero,?_⟩
+        intro i iLower before
+        by_cases zero : Q i=0
+        · exact zero
+        · exact False.elim (earlier ⟨i,iLower,before,zero⟩)
+  obtain ⟨k,lower,upper,nonzero⟩ := witness
+  exact choose k lower upper nonzero
+
+private theorem zero_run_word_getD
+    (Q : Nat → Nat) (m : Nat)
+    (head : Q 0=11) (second : Q 1=0) (third : Q 2=11)
+    (zeros : ∀ i : Nat, 3≤i → i<m+3 → Q i=0) :
+    ∀ i : Nat, i<m+3 → Q i=(ZeroRunWord m).getD i 0 := by
+  intro i inside
+  by_cases atZero : i=0
+  · subst i
+    exact head
+  · by_cases atOne : i=1
+    · subst i
+      exact second
+    · by_cases atTwo : i=2
+      · subst i
+        exact third
+      · have after : 3≤i := by omega
+        have index : i=(i-3)+3 := by omega
+        rw [zeros i after inside]
+        rw [index]
+        change 0=(List.replicate m 0).getD (i-3) 0
+        rw [List.getD_eq_getElem?_getD]
+        simp [List.getElem?_replicate]
+
+private theorem zero_prefix_from_interval
+    (Q : Nat → Nat) (m : Nat)
+    (head : Q 0=11) (second : Q 1=0) (third : Q 2=11)
+    (zeros : ∀ i : Nat, 3≤i → i<m+3 → Q i=0) :
+    wordPrefix Q (m+3)=ZeroRunWord m := by
+  have values := zero_run_word_getD Q m head second third zeros
+  apply List.ext_getElem
+  · simp only [wordPrefix_eq_range_map,List.length_map,List.length_range,
+      ZeroRunWord,List.length_cons,List.length_replicate]
+  · intro i left right
+    have inside : i<m+3 := by
+      simpa only [wordPrefix_eq_range_map,List.length_map,List.length_range] using left
+    have raw := Direct196Overflow.ZeroGapBWhole.prefix_value Q (m+3)
+      (wordPrefix Q (m+3)) rfl i inside
+    have equalD : (wordPrefix Q (m+3)).getD i 0=(ZeroRunWord m).getD i 0 :=
+      raw.symm.trans (values i inside)
+    simpa only [List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem left,List.getElem?_eq_getElem right] using equalD
+
+private theorem terminal_scalar
+    (x a h v : Nat) (xBound : x≤18) (aBit : a≤1) (_hBit : h≤1)
+    (quotient : h=(x+a)/10) (row : v=x%10+h)
+    (high : v=10 ∨ v=11 ∨ v=12) :
+    x=9 ∧ v=10 ∧ h=1 ∧ a=1 := by
+  have decomposition := Nat.mod_add_div x 10
+  have remainder := Nat.mod_lt x (by decide : 0<10)
+  rcases high with ten | eleven | twelve <;> omega
+
+private theorem interior_scalar
+    (x a : Nat) (_aBit : a≤1) (quotient : a=x/10)
+    (maskBound : x-9*a≤2) (nonzero : x≠0)
+    (support : x=0 ∨ x=1 ∨ x=2 ∨ x=9 ∨ x=10 ∨ x=11) :
+    (x=1 ∨ x=2 ∨ x=10 ∨ x=11) ∧
+    (x-9*a=1 ∨ x-9*a=2) := by
+  rcases support with zero | one | two | nine | ten | eleven <;> omega
+
+private theorem terminal_reflection_room
+    (Q : Nat → Nat) (W j : Nat)
+    (admissible : Admissible W Q) (inside : j<W)
+    (head : Q 0=11) (second : Q 1=0) (third : Q 2=11)
+    (zeros : ∀ i : Nat, 3≤i → i<j → Q i=0)
+    (nine : Q j=9)
+    (lowOut : carry Q (j+1)=0) (highIn : carry Q (W-1-j)=1) :
+    2*j+3≤W := by
+  have symmetry := admissible.2.2.2.1 j inside
+  have notBefore : ¬(W-1-j<j) := by
+    intro before
+    by_cases atZero : W-1-j=0
+    · rw [atZero,nine,head] at symmetry
+      omega
+    · by_cases atOne : W-1-j=1
+      · rw [atOne,nine,second] at symmetry
+        omega
+      · by_cases atTwo : W-1-j=2
+        · rw [atTwo,nine,third] at symmetry
+          omega
+        · have zero := zeros (W-1-j) (by omega) before
+          rw [nine,zero] at symmetry
+          omega
+  have notCentre : j≠W-1-j := by
+    intro centre
+    have even := admissible.2.2.2.2 j inside centre
+    rw [nine] at even
+    omega
+  have margin : 2*j+2≤W := by omega
+  have notAdjacent : W≠2*j+2 := by
+    intro adjacent
+    have sameIndex : W-1-j=j+1 := by omega
+    rw [sameIndex,lowOut] at highIn
+    omega
+  omega
+
+private theorem least_physical_zero_departure
+    (Q : Nat → Nat) (W b : Nat)
+    (admissible : Admissible W Q) (grow : carry Q W=1)
+    (smallPrefix : GrowingSmallPrefix Q W b)
+    (four : 4≤b) (lastSmall : nextColumns Q W (b-1)≤1)
+    (high : nextColumns Q W b=10 ∨ nextColumns Q W b=11 ∨
+      nextColumns Q W b=12)
+    (head : Q 0=11) (second : Q 1=0) (third : Q 2=11) (fourth : Q 3=0) :
+    ∃ j : Nat, ZeroDepartureCore Q (nextColumns Q W) W b j := by
+  have five : 5≤b := selected_first_high_after_four
+    Q W b admissible smallPrefix four lastSmall second third fourth
+  have bInside : b<W := smallPrefix.2.1
+  have bounds := carry_bounded Q W admissible.2.2.1
+  have witness : ∃ k : Nat, 4≤k ∧ k≤b ∧ Q k≠0 := by
+    by_cases atHigh : Q b=0
+    · by_cases atPrevious : Q (b-1)=0
+      · have row := (after_zero_growing_row Q W b admissible grow
+          (by omega) bInside atPrevious).2
+        have bit := bounds (W-b) (Nat.sub_le _ _)
+        rw [atHigh] at row
+        rcases high with ten | eleven | twelve <;> omega
+      · exact ⟨b-1,by omega,Nat.sub_le _ _,atPrevious⟩
+    · exact ⟨b,by omega,Nat.le_refl _,atHigh⟩
+  obtain ⟨j,jFour,jBefore,nonzero,least⟩ :=
+    least_nonzero_from_witness Q b witness
+  have jInside : j<W := Nat.lt_of_le_of_lt jBefore bInside
+  have zeros : ∀ i : Nat, 3≤i → i<j → Q i=0 := by
+    intro i lower before
+    by_cases initial : i=3
+    · simpa only [initial] using fourth
+    · exact least i (by omega) before
+  have previousZero : Q (j-1)=0 := zeros (j-1) (by omega) (by omega)
+  obtain ⟨low,delayedRow⟩ :=
+    after_zero_growing_row Q W j admissible grow (by omega) jInside previousZero
+  have positiveRun : 1≤j-3 := by omega
+  have prefixLength : (j-3)+3=j := by omega
+  have fit : (j-3)+3≤W := by omega
+  have pattern : wordPrefix Q ((j-3)+3)=ZeroRunWord (j-3) :=
+    zero_prefix_from_interval Q (j-3) head second third (by
+      intro i lower before
+      exact zeros i lower (by simpa only [prefixLength] using before))
+  have ports : ZeroDeparturePort Q (nextColumns Q W) W b j := by
+    constructor
+    · intro interior
+      have support := smallPrefix.2.2.2.2.2.2.1 j interior
+      have nextBit := bounds (j+1) (by omega)
+      have quotient : carry Q (j+1)=Q j/10 := by
+        simpa only [low,Nat.add_zero] using
+          (folded_carry_transition Q W j jInside admissible.2.2.2.1).1
+      obtain ⟨qCases,maskCases⟩ := interior_scalar (Q j) (carry Q (j+1))
+        nextBit quotient support.1 nonzero support.2.2
+      have physical := smallPrefix.2.2.2.2.2.2.2.2 j (by omega) interior
+      have aligned : carry Q (j+1)=carry Q (W-j) := by
+        rcases physical.2.2.2 with same | exception
+        · exact same
+        · have lowOne := exception.2.2.1
+          rw [low] at lowOne
+          omega
+      have maskRow : nextColumns Q W j=Q j-9*carry Q (j+1) := by
+        have row := physical.1
+        rw [previousZero,Nat.zero_sub,aligned] at row
+        omega
+      have outputCases : nextColumns Q W j=1 ∨ nextColumns Q W j=2 := by
+        rw [maskRow]
+        exact maskCases
+      refine ⟨qCases,maskRow,outputCases,aligned,?_⟩
+      intro final
+      have index : j=b-1 := by omega
+      have last : nextColumns Q W j≤1 := by
+        rw [index]
+        exact lastSmall
+      have one : nextColumns Q W j=1 := by omega
+      have qOneTen : Q j=1 ∨ Q j=10 := by
+        rcases qCases with oneQ | twoQ | tenQ | elevenQ <;> omega
+      exact ⟨one,qOneTen⟩
+    · intro terminal
+      have highHere : nextColumns Q W j=10 ∨ nextColumns Q W j=11 ∨
+          nextColumns Q W j=12 := by
+        simpa only [terminal] using high
+      have highBit := bounds (W-j) (Nat.sub_le _ _)
+      have highInputBit := bounds (W-1-j) (by omega)
+      have quotient := (folded_carry_transition Q W j jInside admissible.2.2.2.1).2
+      obtain ⟨nine,ten,highOut,highIn⟩ := terminal_scalar
+        (Q j) (carry Q (W-1-j)) (carry Q (W-j)) (nextColumns Q W j)
+        (admissible.2.2.1 j jInside) highInputBit highBit quotient delayedRow highHere
+      have lowOut : carry Q (j+1)=0 := by
+        simpa only [nine,low] using
+          (folded_carry_transition Q W j jInside admissible.2.2.2.1).1
+      have room := terminal_reflection_room Q W j admissible jInside
+        head second third zeros nine lowOut highIn
+      exact ⟨nine,ten,low,lowOut,highOut,highIn,room⟩
+  exact ⟨j,five,jFour,jBefore,jInside,nonzero,zeros,low,
+    positiveRun,fit,pattern,ports⟩
+
+private theorem zero_or_one_bound (x : Nat) (values : x=0 ∨ x=1) : x≤1 := by
+  rcases values with zero | one <;> omega
+
+def HeadElevenZeroDepartureProfiled (t L W : Nat) (d e g : Nat → Nat) : Prop :=
+  let Q := columnSum g W
+  let B := columnSum e L
+  HeadElevenZeroRunProfiled t L W d e g ∧
+  (Q 0=11 →
+    ∀ b : Nat, ∀ c : Nat,
+      FirstHigh B L b → FirstHigh (nextColumns B L) L c →
+      b<c → (B b=10 ∨ B b=11 ∨ B b=12) →
+      Q 1=0 → Q 2=11 → Q 3=0 →
+      ∃ j : Nat, ZeroDepartureCore Q B W b j ∧
+        ActualZeroRunAncestry (t-3) W (j-3) g)
+
+theorem same_profiled_head_eleven_zero_departure
+    (t L W : Nat) (d e g : Nat → Nat)
+    (incoming : Canonical (orbit 196 (t-3)) g W)
+    (grow : carry (columnSum g W) W=1)
+    (profile : FullProfiledRun t L 3 d e) :
+    HeadElevenZeroDepartureProfiled t L W d e g := by
+  have parent := same_profiled_head_eleven_zero_run_ancestry
+    t L W d e g incoming grow profile
+  refine ⟨parent,?_⟩
+  intro head b c firstB firstC before high second third fourth
+  let Q := columnSum g W
+  let B := columnSum e L
+  have zeroParent : HeadElevenZeroSecondProfiled t L W d e g := parent.1
+  have smallParent : HeadElevenProfiledSmallPrefix t L W d e g := zeroParent.1
+  have four : 4≤b := zeroParent.2 head b c firstB firstC before high second
+  have inlet := smallParent.1.2.2.2.2.2 b c firstB firstC
+  have smallPrefix : GrowingSmallPrefix Q W b := inlet.2 before high
+  have physical : ∀ i : Nat, i<L → nextColumns Q W i=B i :=
+    smallParent.1.2.2.2.2.1
+  have lastSmall : nextColumns Q W (b-1)≤1 := by
+    rw [physical (b-1) (Nat.lt_of_le_of_lt (Nat.sub_le _ _) firstB.1)]
+    exact zero_or_one_bound (B (b-1)) (inlet.1.2 before high).2.2.2.1
+  have highPhysical :
+      nextColumns Q W b=10 ∨ nextColumns Q W b=11 ∨ nextColumns Q W b=12 := by
+    simpa only [physical b firstB.1] using high
+  have admissible : Admissible W Q :=
+    canonical_admissible (orbit 196 (t-3)) g W incoming
+  obtain ⟨j,core⟩ := least_physical_zero_departure Q W b admissible grow
+    smallPrefix four lastSmall highPhysical head second third fourth
+  obtain ⟨five,jFour,jBefore,jInside,nonzero,zeros,low,positiveRun,fit,pattern,ports⟩ := core
+  have actualPorts : ZeroDeparturePort Q B W b j := by
+    unfold ZeroDeparturePort at ports ⊢
+    simpa only [physical j (Nat.lt_of_le_of_lt jBefore firstB.1)] using ports
+  have ancestry : ActualZeroRunAncestry (t-3) W (j-3) g :=
+    parent.2 (j-3) positiveRun fit pattern
+  exact ⟨j,⟨five,jFour,jBefore,jInside,nonzero,zeros,low,
+    positiveRun,fit,pattern,actualPorts⟩,ancestry⟩
+
+def FullHeadElevenZeroDepartureCases (t L : Nat) (d : Nat → Nat) : Prop :=
+  FullHeadElevenLateZeroRunCases t L d ∧
+  ∀ W : Nat, ∀ g : Nat → Nat, ∀ e : Nat → Nat,
+    Canonical (orbit 196 (t-3)) g W →
+    carry (columnSum g W) W=1 →
+    FullProfiledRun t L 3 d e →
+      HeadElevenZeroDepartureProfiled t L W d e g ∧
+      (∀ b : Nat, ∀ j : Nat,
+        ZeroDepartureCore (columnSum g W) (columnSum e L) W b j →
+          ActualLateZeroRunAncestry (t-3) W (j-3) g)
+
+theorem first_hit_full_head_eleven_zero_departure_cases
+    (t L : Nat) (d : Nat → Nat)
+    (ht : 110≤t) (canonical : Canonical (orbit 196 t) d L)
+    (first : ∀ s,s≤t → Palindrome (orbit 196 s) → False)
+    (palindrome : Palindrome (orbit 196 (t+1))) :
+    FullHeadElevenZeroDepartureCases t L d := by
+  have parent := first_hit_full_head_eleven_late_zero_run_cases
+    t L d ht canonical first palindrome
+  refine ⟨parent,?_⟩
+  intro W g e incoming grow profile
+  refine ⟨same_profiled_head_eleven_zero_departure
+    t L W d e g incoming grow profile,?_⟩
+  intro b j core
+  obtain ⟨_five,_jFour,_jBefore,_jInside,_nonzero,_zeros,_low,
+    positiveRun,fit,pattern,_ports⟩ := core
+  exact parent.2 W g e incoming grow profile (j-3) positiveRun fit pattern
+
+theorem not_conjecture_iff_full_head_eleven_zero_departure_frontier :
+    (Decimal196Conjecture → False) ↔
+    ∃ t : Nat, ∃ L : Nat, ∃ d : Nat → Nat,
+      110≤t ∧ Canonical (orbit 196 t) d L ∧
+      (∀ s,s≤t → Palindrome (orbit 196 s) → False) ∧
+      Palindrome (orbit 196 (t+1)) ∧ FullHeadElevenZeroDepartureCases t L d := by
+  constructor
+  · intro notConjecture
+    obtain ⟨t,L,d,ht,canonical,first,palindrome⟩ :=
+      exists_first_hit_canonical_of_not_conjecture notConjecture
+    exact ⟨t,L,d,ht,canonical,first,palindrome,
+      first_hit_full_head_eleven_zero_departure_cases
+        t L d ht canonical first palindrome⟩
+  · rintro ⟨t,L,d,_ht,_canonical,_first,palindrome,_cases⟩ conjecture
+    exact conjecture (t+1) palindrome
+
+#check P196.Research.OneEightLow111FirstHitHeadElevenZeroDeparture.same_profiled_head_eleven_zero_departure
+#print axioms P196.Research.OneEightLow111FirstHitHeadElevenZeroDeparture.same_profiled_head_eleven_zero_departure
+#check P196.Research.OneEightLow111FirstHitHeadElevenZeroDeparture.first_hit_full_head_eleven_zero_departure_cases
+#print axioms P196.Research.OneEightLow111FirstHitHeadElevenZeroDeparture.first_hit_full_head_eleven_zero_departure_cases
+#check P196.Research.OneEightLow111FirstHitHeadElevenZeroDeparture.not_conjecture_iff_full_head_eleven_zero_departure_frontier
+#print axioms P196.Research.OneEightLow111FirstHitHeadElevenZeroDeparture.not_conjecture_iff_full_head_eleven_zero_departure_frontier
+
+end P196.Research.OneEightLow111FirstHitHeadElevenZeroDeparture
