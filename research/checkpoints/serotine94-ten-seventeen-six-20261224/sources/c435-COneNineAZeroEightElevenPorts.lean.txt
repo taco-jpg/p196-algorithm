@@ -1,0 +1,115 @@
+import P196.Direct196Nongrowth.COneNineFiveNineElevenThirteenEightGrowing
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The surviving target sixth11 forces source sixth9 or18 on the SAME growing q.
+The source sixth9 arm fixes low6 and reflected6 to zero.
+The source sixth18 arm retains its independent reflected sixth bit.
+Neither alternative is excluded by this necessary port restriction.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineFiveNineElevenThirteenEightGrowing
+
+namespace Direct196Nongrowth.COneNineAZeroEightElevenPorts
+
+macro "eightElevenCells[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem eleven_two_ports
+    (X F H J : Nat)
+    (fBit : F<2) (hBit : H<2) (jBit : J<2)
+    (high : H=(X+J)/10)
+    (output : 11=(X+F)%10+(2+9*F+H)%10) :
+    (F=0 ∧ H=0 ∧ X=9 ∧ J=0 ∧ (X+F)/10=0) ∨
+    (H=1 ∧ X=18 ∧ (X+F)/10=1) := by
+  have fCases := eightElevenCells[bit_cases_lt] F fBit
+  have hCases := eightElevenCells[bit_cases_lt] H hBit
+  rcases fCases with rfl | rfl
+  · rcases hCases with rfl | rfl
+    · change 11=X%10+2 at output
+      have value : X=9 := by omega
+      have zeroJ : J=0 := by omega
+      exact Or.inl ⟨rfl,rfl,value,zeroJ,by rw [value]⟩
+    · change 11=X%10+3 at output
+      have value : X=18 := by omega
+      exact Or.inr ⟨rfl,value,by rw [value]⟩
+  · rcases hCases with rfl | rfl
+    · change 11=(X+1)%10+1 at output
+      have modBound := Nat.mod_lt (X+1) (by decide : 0<10)
+      omega
+    · change 11=(X+1)%10+2 at output
+      have value : X=18 := by omega
+      exact Or.inr ⟨rfl,value,by rw [value]⟩
+
+def FiveNineElevenThirteenEightElevenPortsData
+    (t L : Nat) (d q : Nat → Nat) (K : Nat) : Prop :=
+  FiveNineElevenThirteenEightGrowingData t L d q K ∧
+  (columnSum d L 5=11 →
+    ((columnSum q K 4=2 ∧ columnSum q K 5=9 ∧
+        carry (columnSum q K) 5=0 ∧ carry (columnSum q K) 6=0 ∧
+        carry (columnSum q K) (K-4)=0 ∧
+        carry (columnSum q K) (K-5)=0 ∧
+        carry (columnSum q K) (K-6)=0) ∨
+     (columnSum q K 5=18 ∧ carry (columnSum q K) 6=1 ∧
+        carry (columnSum q K) (K-5)=1)))
+
+theorem supplied_five_nine_eleven_thirteen_eight_eleven_ports
+    (t L : Nat) (d q : Nat → Nat) (K : Nat)
+    (data : FiveNineElevenThirteenEightGrowingData t L d q K) :
+    FiveNineElevenThirteenEightElevenPortsData t L d q K := by
+  refine ⟨data,?_⟩
+  intro eleven
+  obtain ⟨_can,_wide,_front,_canQ,_width,fitQ,adQ,edge,mode,_lower,_upper,
+    _A,_B,_C,F,H,_aBit,_bBit,_cBit,fBit,hBit,sourceFront,
+    _lowOne,_lowTwo,_lowThree,_lowFour,lowFive,
+    _farOne,_farTwo,_farThree,farFour,farFive⟩ := data
+  let Q := columnSum q K
+  let P := columnSum d L
+  have lowFiveQ : carry Q 5=F := lowFive
+  have farFourQ : carry Q (K-4)=F := farFour
+  have farFiveQ : carry Q (K-5)=H := farFive
+  have q4 : Q 4=2+9*F :=
+    congrArg (fun xs : List Nat => xs.getD 4 0) sourceFront
+  have high : carry Q (K-5)=(Q 5+carry Q (K-6))/10 :=
+    eightElevenCells[reflected_cell] Q K 5 adQ
+      (Nat.lt_of_lt_of_le (by decide : 5<8) fitQ)
+  rw [farFiveQ] at high
+  have output : P 5=(Q 5+carry Q 5)%10+(Q 4+carry Q (K-5))%10 :=
+    eightElevenCells[g_cell] Q P K L 5 adQ edge (by decide)
+      (Nat.lt_of_lt_of_le (by decide : 5<8) fitQ) mode
+  have p5 : P 5=11 := eleven
+  rw [p5,q4,lowFiveQ,farFiveQ] at output
+  have selected := eleven_two_ports (Q 5) F H (carry Q (K-6))
+    fBit hBit
+    (Nat.lt_succ_of_le (carry_bounded Q K adQ.2.2.1 (K-6) (Nat.sub_le K 6)))
+    high output
+  have lowSix : carry Q 6=(Q 5+F)/10 := by
+    change (Q 5+carry Q 5)/10=(Q 5+F)/10
+    rw [lowFiveQ]
+  rcases selected with nine | eighteen
+  · obtain ⟨zeroF,zeroH,value,zeroJ,zeroLow⟩ := nine
+    have qFour : Q 4=2 := by
+      rw [zeroF] at q4
+      exact q4
+    exact Or.inl ⟨qFour,value,lowFiveQ.trans zeroF,lowSix.trans zeroLow,
+      farFourQ.trans zeroF,farFiveQ.trans zeroH,zeroJ⟩
+  · obtain ⟨oneH,value,oneLow⟩ := eighteen
+    exact Or.inr ⟨value,lowSix.trans oneLow,farFiveQ.trans oneH⟩
+
+theorem actual_five_nine_eleven_thirteen_eight_eleven_ports
+    (t L : Nat) (d : Nat → Nat)
+    (fit : 7≤L) (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5=[5,9,11,13,8]) :
+    ∃ (q : Nat → Nat) (K : Nat),
+      FiveNineElevenThirteenEightElevenPortsData t L d q K := by
+  obtain ⟨q,K,data⟩ :=
+    actual_five_nine_eleven_thirteen_eight_growing t L d fit can front
+  exact ⟨q,K,supplied_five_nine_eleven_thirteen_eight_eleven_ports t L d q K data⟩
+
+end Direct196Nongrowth.COneNineAZeroEightElevenPorts
