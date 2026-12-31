@@ -1,0 +1,13 @@
+function correctCurrentEightSevenAxiomMapOrder(I,U){
+ const R=JSON.parse(I.prior_result_raw),A=JSON.parse(I.acceptance_raw),P=I.plan,log=I.audit_log_raw;
+ if(U.git(I.prior_result_raw)!=="86e5232fe4e6f3c68d2165d942f1739fcb51e636"||R.check_count!==864)throw Error("Exact prior current result");
+ const result=JSON.parse(I.prior_result_raw),allowed=new Set(["propext","Classical.choice","Quot.sound"]);
+ const keyPass=U.eq(Object.keys(A.observed_axioms).sort(),[...P.endpoints].sort())&&Object.values(A.observed_axioms).every(xs=>xs.every(x=>allowed.has(x)&&x!=="sorryAx"));
+ const re=/^'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)/gm,observed={},names=[];let m;while((m=re.exec(log))){names.push(m[1]);observed[m[1]]=(m[2]||"").split(",").map(x=>x.trim()).filter(Boolean);}
+ const logPass=U.eq(names,P.endpoints)&&new Set(names).size===names.length&&U.eq(observed,A.observed_axioms);
+ const updates={"full qualified axiom endpoint and allowed axioms":keyPass,"actual axiom log matches receipt":logPass};
+ for(const [name,pass] of Object.entries(updates)){const found=result.checks.filter(x=>x.name===name);if(found.length!==1)throw Error("Unique current check");found[0].pass=pass;}
+ if(result.checks.filter((x,i)=>x.pass!==R.checks[i].pass).length!==1)throw Error("Only prior metadata ordering failure changes");
+ result.all_checks_pass=result.checks.every(x=>x.pass);result.complete_acceptance=result.all_checks_pass;result.status=result.all_checks_pass?"EXPLICIT_CROSS_RUN_COMPLETION_VERIFIED":"ACTUAL_RECEIPT_FINDINGS";
+ return {result,delta_evidence:{schema:"P196_C422_CURRENT_ORDER_CORRECTION_EVALUATION_V1",map_identity:keyPass,exact_query_order:logPass,query_names:names,receipt_key_order:Object.keys(A.observed_axioms),untouched_prior_checks:862,whole_prior_result_retained:true,old_validator_reexecution:0,native_invocations:0}};
+}

@@ -1,0 +1,176 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+import P196.Agent104P620Witness.ActualPrefix
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Two actual five-column exclusions use the accepted finite predecessor
+enumerator and its actual completeness theorem. Each predecessor is
+supplied at the original orbit clock, and every width bound is derived
+from the same PhysicalStep. Both incoming modes are covered.
+All finite equalities below use kernel decide, never native_decide.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+  P196.Prefix10171.Branch1279Transport
+
+namespace Direct196Nongrowth.COneNineTenFourteenBitCuts
+
+macro "tenFourteenCommon[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem bit_cases (b : Nat) (bit : b < 2) : b=0 ∨ b=1 := by
+  omega
+
+private theorem inverse_ten_seven (C : Nat) (bit : C < 2) :
+    SevenColumn.prefixPredecessors [10,7,14,5+9*C,4] =
+      [[5,3,17,2+4*C,2+10*C]] := by
+  rcases bit_cases C bit with rfl | rfl <;> decide
+
+private theorem inverse_five_three (C : Nat) (bit : C < 2) :
+    SevenColumn.prefixPredecessors [5,3,17,2+4*C,2+10*C] =
+      [[2,11,18,2*C,11+5*C]] := by
+  rcases bit_cases C bit with rfl | rfl <;> decide
+
+private theorem empty_two_eleven (C : Nat) (bit : C < 2) :
+    SevenColumn.prefixPredecessors [2,11,18,2*C,11+5*C] = [] := by
+  rcases bit_cases C bit with rfl | rfl <;> decide
+
+private theorem inverse_ten_sixteen (F : Nat) (bit : F < 2) :
+    SevenColumn.prefixPredecessors [10,16,14,5,4+9*F] =
+      [[5,8,7,2,12+4*F]] := by
+  rcases bit_cases F bit with rfl | rfl <;> decide
+
+private theorem inverse_five_eight (F : Nat) (bit : F < 2) :
+    SevenColumn.prefixPredecessors [5,8,7,2,12+4*F] =
+      [[2,14,3,1,6+2*F]] := by
+  rcases bit_cases F bit with rfl | rfl <;> decide
+
+private theorem inverse_two_fourteen (F : Nat) (bit : F < 2) :
+    SevenColumn.prefixPredecessors [2,14,3,1,6+2*F] =
+      [[1,7,1,10,12+F]] := by
+  rcases bit_cases F bit with rfl | rfl <;> decide
+
+private theorem empty_one_seven (F : Nat) (bit : F < 2) :
+    SevenColumn.prefixPredecessors [1,7,1,10,12+F] = [] := by
+  rcases bit_cases F bit with rfl | rfl <;> decide
+
+private theorem actual_previous_five
+    (t L : Nat) (d : Nat → Nat) (fit : 7 ≤ L)
+    (can : Canonical (orbit 196 t) d L) :
+    ∃ (e : Nat → Nat) (K : Nat),
+      Canonical (orbit 196 (t-1)) e K ∧ 6 ≤ K ∧ L ≤ K+1 ∧
+      Admissible K (columnSum e K) ∧
+      PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+      wordPrefix (columnSum e K) 5 ∈
+        SevenColumn.prefixPredecessors (wordPrefix (columnSum d L) 5) := by
+  obtain ⟨e,K,canE,fitE,adE,edge⟩ :=
+    tenFourteenCommon[actual_previous_wide] t L d fit can
+  have upper : nextWidth (columnSum e K) K ≤ K+1 := by
+    unfold nextWidth
+    split
+    · exact Nat.le_succ K
+    · exact Nat.le_refl (K+1)
+  have bound : L ≤ K+1 := calc
+    L = nextWidth (columnSum e K) K := edge.1
+    _ ≤ K+1 := upper
+  have image :
+      wordPrefix (nextColumns (columnSum e K) K) 5 =
+        wordPrefix (columnSum d L) 5 := by
+    change [nextColumns (columnSum e K) K 0,
+      nextColumns (columnSum e K) K 1,
+      nextColumns (columnSum e K) K 2,
+      nextColumns (columnSum e K) K 3,
+      nextColumns (columnSum e K) K 4] =
+      [columnSum d L 0,columnSum d L 1,columnSum d L 2,
+        columnSum d L 3,columnSum d L 4]
+    rw [← edge.2 0 (by omega),← edge.2 1 (by omega),
+      ← edge.2 2 (by omega),← edge.2 3 (by omega),
+      ← edge.2 4 (by omega)]
+  have member := actual_mem_prefixPredecessors
+    (columnSum e K) K 5 adE (by decide) (by omega)
+  rw [image] at member
+  exact ⟨e,K,canE,fitE,bound,adE,edge,member⟩
+
+theorem actual_ten_seven_fourteen_five_four_impossible
+    (t L C : Nat) (d : Nat → Nat) (fit : 9 ≤ L)
+    (can : Canonical (orbit 196 t) d L) (cBit : C < 2)
+    (front : wordPrefix (columnSum d L) 5=[10,7,14,5+9*C,4]) :
+    False := by
+  obtain ⟨e,K,canE,_fitE,boundE,_adE,_edgeE,memberE⟩ :=
+    actual_previous_five t L d (by omega) can
+  have frontE : wordPrefix (columnSum e K) 5 =
+      [5,3,17,2+4*C,2+10*C] := by
+    simpa only [front,inverse_ten_seven C cBit,List.mem_singleton] using memberE
+  have wideE : 8 ≤ K := by omega
+  obtain ⟨f,J,canF,_fitF,boundF,_adF,_edgeF,memberF⟩ :=
+    actual_previous_five (t-1) K e (by omega) canE
+  have frontF : wordPrefix (columnSum f J) 5 =
+      [2,11,18,2*C,11+5*C] := by
+    simpa only [frontE,inverse_five_three C cBit,List.mem_singleton] using memberF
+  have wideF : 7 ≤ J := by omega
+  obtain ⟨g,W,_canG,_fitG,_boundG,_adG,_edgeG,memberG⟩ :=
+    actual_previous_five (t-1-1) J f wideF canF
+  have impossible : wordPrefix (columnSum g W) 5 ∈ ([] : List (List Nat)) := by
+    simpa only [frontF,empty_two_eleven C cBit] using memberG
+  cases impossible
+
+theorem actual_ten_sixteen_fourteen_five_impossible
+    (t L F : Nat) (d : Nat → Nat) (fit : 10 ≤ L)
+    (can : Canonical (orbit 196 t) d L) (fBit : F < 2)
+    (front : wordPrefix (columnSum d L) 5=[10,16,14,5,4+9*F]) :
+    False := by
+  obtain ⟨e,K,canE,_fitE,boundE,_adE,_edgeE,memberE⟩ :=
+    actual_previous_five t L d (by omega) can
+  have frontE : wordPrefix (columnSum e K) 5=[5,8,7,2,12+4*F] := by
+    simpa only [front,inverse_ten_sixteen F fBit,List.mem_singleton] using memberE
+  have wideE : 9 ≤ K := by omega
+  obtain ⟨f,J,canF,_fitF,boundF,_adF,_edgeF,memberF⟩ :=
+    actual_previous_five (t-1) K e (by omega) canE
+  have frontF : wordPrefix (columnSum f J) 5=[2,14,3,1,6+2*F] := by
+    simpa only [frontE,inverse_five_eight F fBit,List.mem_singleton] using memberF
+  have wideF : 8 ≤ J := by omega
+  obtain ⟨g,W,canG,_fitG,boundG,_adG,_edgeG,memberG⟩ :=
+    actual_previous_five (t-1-1) J f (by omega) canF
+  have frontG : wordPrefix (columnSum g W) 5=[1,7,1,10,12+F] := by
+    simpa only [frontF,inverse_two_fourteen F fBit,List.mem_singleton] using memberG
+  have wideG : 7 ≤ W := by omega
+  obtain ⟨v,N,_canV,_fitV,_boundV,_adV,_edgeV,memberV⟩ :=
+    actual_previous_five (t-1-1-1) W g wideG canG
+  have impossible : wordPrefix (columnSum v N) 5 ∈ ([] : List (List Nat)) := by
+    simpa only [frontG,empty_one_seven F fBit] using memberV
+  cases impossible
+
+theorem actual_ten_fourteen_bit_restrictions
+    (t L A C F : Nat) (d : Nat → Nat) (fit : 10 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (aBit : A < 2) (cBit : C < 2) (fBit : F < 2)
+    (front : wordPrefix (columnSum d L) 5 =
+      [10,7+9*A,14,5+9*C,4+9*F]) :
+    A ≤ C ∧ 1 ≤ A+F := by
+  have order : A ≤ C := by
+    by_cases ordered : A ≤ C
+    · exact ordered
+    · have oneA : A=1 := by omega
+      have zeroC : C=0 := by omega
+      have blocked : wordPrefix (columnSum d L) 5=[10,16,14,5,4+9*F] := by
+        simpa only [oneA,zeroC,Nat.reduceMul,Nat.reduceAdd] using front
+      exact False.elim
+        (actual_ten_sixteen_fourteen_five_impossible t L F d fit can fBit blocked)
+  have positive : 1 ≤ A+F := by
+    by_cases enough : 1 ≤ A+F
+    · exact enough
+    · have zeroA : A=0 := by omega
+      have zeroF : F=0 := by omega
+      have blocked : wordPrefix (columnSum d L) 5=[10,7,14,5+9*C,4] := by
+        simpa only [zeroA,zeroF,Nat.reduceMul,Nat.reduceAdd] using front
+      exact False.elim
+        (actual_ten_seven_fourteen_five_four_impossible t L C d
+          (Nat.le_trans (by decide : 9 ≤ 10) fit) can cBit blocked)
+  exact ⟨order,positive⟩
+
+end Direct196Nongrowth.COneNineTenFourteenBitCuts
