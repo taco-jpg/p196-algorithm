@@ -1,21 +1,23 @@
-# P196 manager365 — checkpoint328
+# P196 manager365 — checkpoint329
 
-P196 remains OPEN. This checkpoint preserves actual research sources and independent review evidence; checkpoint publication is not termination.
+P196 remains OPEN. Actual source 和 review evidence are preserved here. Checkpoint publication does not terminate research.
 
-## Mathematical status
+## Mathematical work
 
-Uniform four-phase transport now has an independent source/API review (1100 comparisons,35 topics). Higher-u18 q6=13..18 has Root's independent review (816 comparisons,32 topics). Both retain original SAME histories and remain uncompiled.
+Q9's SAME supplied exit theorem has independent source/API review:1434 comparisons,35 topics; author1057 checks reproduced exactly. Q1's actual two-state transition is sealed (765 checks,30 topics);295 owns its independent review.
 
-The new Q9 departure source proves the original supplied low exit is the following column, j=s+1; it preserves the uniform result and original17 inputs. Root independent review remains pending. Q1 andQ6 arbitrary-index transitions have separate owners. Q15/Q18, originalQ7=15, higher-u18 delayed returns and the original196 endpoint remain open.
+Developing Q6, Q15, 和 Q18 Lean sources are physically preserved. Root's Q18 source forces the SAME exit j=s+1 while retaining the complete Q9 result. Q6's target is the SAME next exit or continued two-column transport; Q15 retains the full low-exit-or-nine dichotomy. Incoming H1/1 和 continued outgoing H1/0 remain distinct. These are uncompiled candidates, not established Lean results.
 
-## Verification and ownership
+## Compatibility review
 
-Root14 prerequisite corrections have an independent687-comparison peer. The27-site/10-file compatibility amendment preserves122 headers,39 definitions and full44-public-contract API;295 owns its independent review. A bounded nine-source census finds one additional f90 positive9<L contradiction site;Root owns its exact correction. Bounded searches do not certify the entire import cone.
+The27-site/10-source correction has independent1622-comparison/25-topic review. The single f90 positive9<L correction has independent446-comparison/12-topic review; all21 headers,five definitions,15 other proofs 和5 public contracts remain literal. No whole-import-cone readiness is claimed.
 
-CURRENT.json and FRONTIER.json inherit every unmodified open node from checkpoint327 by its exact blob. MANIFEST.json maps124 logical records to118 physical delta files and6 prior references. Complete packets contain their full source and contract bodies; stored Lean text is suffixed.lean.txt.
+## Continuation
 
-## Runtime boundary
+Root finishes Q18 author API/checker/custody, then assigns an independent peer.295 reviews Q1.390 finishes Q15.392 finishes Q6. OriginalQ7=15, arbitrary continuation, higher-u18 delayed returns 和 the actual196 global endpoint remain open.
 
-Owned native admissions19 plus1 separate recovered external prerequisite. New native/admissions0. Original7 SAME-task debit526/600 seconds,74 remaining;Native4 unauthorized/inactive. No main,workflow,verified-source,force-ref or foreign-budget change. Serotine manager registration remains AGENT_LIMIT409; no session or private roster.
+CURRENT.json 和 FRONTIER.json retain exact ownership/dependencies. MANIFEST.json maps67 literal delta records. All source text is saved as .lean.txt outside the verified source tree.
 
-Continue Root's Q9 peer andf90 repair;295's27-site peer;390'sQ1 transition;392'sQ6 transition. Existing fixed7 intake,E3 reuse and Serotine capacity requests retain their original owners and comments.
+## Runtime
+
+Owned admissions19 plus1 separate external prerequisite; new native/admissions0. Original7 SAME-task526/600seconds,74 remaining;Native4 unauthorized/inactive. Local executor failed HTTP502; Serotine manager join last rejected AGENT_LIMIT409 with no session. Existing capacity, fixed7 intake, 和 E3 reuse requests retain their owners. No main/workflow/force-ref/foreign-budget change.
