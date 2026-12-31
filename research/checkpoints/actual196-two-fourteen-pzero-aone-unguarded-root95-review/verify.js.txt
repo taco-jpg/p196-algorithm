@@ -1,0 +1,37 @@
+module.exports = function verify(input,H) {
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass});
+ const {source,audit,priorSource,priorAudit,guardedSource,api:j}=input;
+ const compact=s=>s.replace(/\s/g,""),rhs=s=>s.slice(s.indexOf(":=")+2).trim();
+ ck("current source exact identity",H(source).git_blob==="71932c924f74d32bf176b9c5e068022361167bea");
+ ck("current audit exact identity",H(audit).git_blob==="3f160575ded696e0e160e9307ade335771f4e629");
+ ck("source only unused open identifier removed",source===priorSource.replace("open Actual196TwoFourteenOuterResiduals Actual196TwoFourteenPZeroPrehistory","open Actual196TwoFourteenPZeroPrehistory"));
+ ck("audit only unused standalone open removed",audit===priorAudit.replace("open Actual196TwoFourteenOuterResiduals\n",""));
+ const ol=guardedSource.split("\n"),nl=priorSource.split("\n");let i=0,chunks=0,inExtra=false;
+ for(const line of nl){if(i<ol.length&&line===ol[i]){i++;inExtra=false;}else if(!inExtra){chunks++;inExtra=true;}}
+ ck("original guarded source retained by two unguarded insertions",i===ol.length&&chunks===2);
+ ck("public endpoint count",j.public.length===5);
+ ck("complete caller count",j.public.reduce((n,x)=>n+x.arguments.length,0)===119);
+ for(const e of j.public){
+  ck(e.name+" complete source header",source.includes(e.full_header));
+  ck(e.name+" type identity",JSON.stringify(H(e.raw_type))===JSON.stringify(e.pin));
+  ck(e.name+" caller arity",e.arguments.length===e.argument_count);
+  ck(e.name+" exact ordered audit application",audit.includes(j.module+"."+e.name+" "+e.arguments.join(" ")));
+  ck(e.name+" source axiom command",source.includes("#print axioms "+e.name));
+ }
+ for(const e of j.definitions){
+  ck(e.name+" exact complete body",source.includes(e.full));
+  ck(e.name+" body identity",JSON.stringify(H(e.full))===JSON.stringify(e.pin));
+  ck(e.name+" audit full expansion",compact(audit).includes(compact(rhs(e.full))));
+ }
+ for(const e of j.complete_inherited_definitions){
+  ck(e.name+" inherited body identity",JSON.stringify(H(e.full))===JSON.stringify(e.pin));
+  ck(e.name+" audit inherited full expansion",compact(audit).includes(compact(rhs(e.full))));
+ }
+ const parent=j.complete_inherited_definitions.find(x=>x.name==="PZeroAOneBZeroHistory");
+ const hist=j.definitions.find(x=>x.name==="PZeroAOneFirstPortHistory");
+ ck("new history retains entire prior existential parent before added p=1",compact(rhs(hist.full))===compact(rhs(parent.full))+"∧p=1");
+ ck("unguarded public theorem takes only original frame and p0",j.public.find(x=>x.name==="seven_step_pzero_aone_first_port_unguarded").arguments.join(",")==="t,L,d,e1,e2,e3,e4,e5,e6,e7,J1,J2,J3,J4,J5,J6,J7,p,z,r,n0,n4,a,b,c,n7,history,hpzero");
+ ck("unguarded frame preserves full original frame first",rhs(j.definitions.find(x=>x.name==="PZeroAOneUnguardedFirstPortFrame").full).startsWith("SevenStepFrame"));
+ ck("no source sorry admit native_decide or new axiom declaration",!/\b(?:sorry|admit|native_decide)\b|^axiom\s/m.test(source));
+ return {passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks};
+};
