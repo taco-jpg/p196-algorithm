@@ -1,0 +1,384 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.SaturatedProfile.TemplateStep",
+  "source": {
+    "bytes": 31470,
+    "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed",
+    "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d"
+  },
+  "exact_source_utf8": "import Std\n\n/-!\nAgent #109: kernel-checked actual whole-word bridge for the complementary\ntwo-gap template of\n`proofs/contributions/2026-10-15-complementary-bulk-quotient/METHOD_AND_PROOF.md`.\n\nDefinitions `Word`, `zipAdd`, `pair`, `normalize`, `stepWord`, `template`\nare verbatim copies of Agent #8's `PeriodObstructions.lean`; `reverseAux`,\n`reverseFuel`, `reverse10`, `step` are verbatim copies of\n`Lychrel196` in `proofs/research/continuation/LychrelDigitSums.lean`.\n`Compat.lean` proves the copies equal to the originals.\n\nCore Lean 4.19.0 + Std only; see the token scan in `build.sh` and the axiom report of `Audit.lean`.\nNo cycle, safe orbit, Lychrel witness or statement about 196 is claimed.\n-/\n\nnamespace Agent109\n\nabbrev Word := List Nat\n\n/-! ## Verbatim copies of Agent #8 definitions -/\n\ndef zipAdd : Word → Word → Word\n  | x :: xs, y :: ys => (x + y) :: zipAdd xs ys\n  | _, _ => []\n\ndef pair (w : Word) : Word := zipAdd w w.reverse\n\ndef normalize : Word → Nat → Word\n  | [], e => if e = 0 then [] else [e]\n  | x :: xs, e => ((x + e) % 10) :: normalize xs ((x + e) / 10)\n\ndef stepWord (w : Word) : Word := pair (normalize w 0)\n\ndef template (c : Nat) (B A C : Word) (g h : Nat) : Word :=\n  B ++ List.replicate g c ++ A ++ List.replicate h (18 - c) ++ C ++\n    List.replicate h (18 - c) ++ A.reverse ++ List.replicate g c ++ B.reverse\n\n/-! ## Basic `zipAdd` algebra -/\n\ntheorem zipAdd_eq_zipWith (a b : Word) : zipAdd a b = List.zipWith (· + ·) a b := by\n  induction a generalizing b with\n  | nil => cases b <;> rfl\n  | cons x xs ih =>\n    cases b with\n    | nil => rfl\n    | cons y ys => simp [zipAdd, ih]\n\ntheorem zipAdd_append (a a' b b' : Word) (h : a.length = b.length) :\n    zipAdd (a ++ a') (b ++ b') = zipAdd a b ++ zipAdd a' b' := by\n  simp only [zipAdd_eq_zipWith]\n  exact List.zipWith_append h\n\ntheorem zipAdd_length (a b : Word) (h : a.length = b.length) :\n    (zipAdd a b).length = a.length := by\n  simp [zipAdd_eq_zipWith, List.length_zipWith, h]\n\ntheorem zipAdd_comm (a b : Word) : zipAdd a b = zipAdd b a := by\n  induction a generalizing b with\n  | nil => cases b <;> rfl\n  | cons x xs ih =>\n    cases b with\n    | nil => rfl\n    | cons y ys => simp [zipAdd, ih, Nat.add_comm]\n\ntheorem zipAdd_reverse (a b : Word) (h : a.length = b.length) :\n    (zipAdd a b).reverse = zipAdd a.reverse b.reverse := by\n  induction a generalizing b with\n  | nil => cases b <;> rfl\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [zipAdd, List.reverse_cons]\n      rw [ih ys h, zipAdd_append _ _ _ _ (by simp [h])]\n      rfl\n\ntheorem zipAdd_replicate (m p q : Nat) :\n    zipAdd (List.replicate m p) (List.replicate m q) = List.replicate m (p + q) := by\n  induction m with\n  | zero => rfl\n  | succ m ih => simp [List.replicate_succ, zipAdd, ih]\n\n/-! ## Normalization with an explicit final carry -/\n\n/-- Same-length normalized digit block and final carry. -/\ndef norm : Word → Nat → Word × Nat\n  | [], e => ([], e)\n  | x :: xs, e => (((x + e) % 10) :: (norm xs ((x + e) / 10)).1,\n                   (norm xs ((x + e) / 10)).2)\n\ndef carryWord (e : Nat) : Word := if e = 0 then [] else [e]\n\ntheorem normalize_eq_norm (w : Word) (e : Nat) :\n    normalize w e = (norm w e).1 ++ carryWord (norm w e).2 := by\n  induction w generalizing e with\n  | nil => simp [normalize, norm, carryWord]\n  | cons x xs ih => simp [normalize, norm, ih]\n\ntheorem norm_length (w : Word) (e : Nat) : (norm w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [norm, ih]\n\ntheorem norm_append (a b : Word) (e : Nat) :\n    norm (a ++ b) e = ((norm a e).1 ++ (norm b (norm a e).2).1,\n                       (norm b (norm a e).2).2) := by\n  induction a generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [norm, ih]\n\n/-- Coefficients at most 18 with incoming carry at most one. -/\ndef Bounded (w : Word) : Prop := ∀ x ∈ w, x ≤ 18\n\ntheorem norm_carry_le (w : Word) (e : Nat) (hw : Bounded w) (he : e ≤ 1) :\n    (norm w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => simpa [norm] using he\n  | cons x xs ih =>\n    simp only [norm]\n    apply ih\n    · intro y hy; exact hw y (by simp [hy])\n    · have := hw x (by simp); omega\n\ntheorem norm_digit_lt (w : Word) (e : Nat) :\n    ∀ y ∈ (norm w e).1, y < 10 := by\n  induction w generalizing e with\n  | nil => simp [norm]\n  | cons x xs ih =>\n    intro y hy\n    simp only [norm, List.mem_cons] at hy\n    rcases hy with hy | hy\n    · subst hy; exact Nat.mod_lt _ (by decide)\n    · exact ih _ y hy\n\n/-! ## Constant bands -/\n\ndef kOf (x : Nat) : Nat := if 10 ≤ x then 1 else 0\ndef tOf (x : Nat) : Nat := x - 9 * kOf x\n\n/-- A legal band phase. -/\ndef Phase (x : Nat) : Prop := 1 ≤ x ∧ x ≤ 17 ∧ x ≠ 9\n\ntheorem norm_band_tail (x m : Nat) (hx : x ≤ 18) :\n    norm (List.replicate m x) (kOf x) = (List.replicate m (tOf x), kOf x) := by\n  induction m with\n  | zero => rfl\n  | succ m ih =>\n    have h1 : (x + kOf x) % 10 = tOf x := by\n      unfold tOf kOf; split <;> omega\n    have h2 : (x + kOf x) / 10 = kOf x := by\n      unfold kOf; split <;> omega\n    simp only [List.replicate_succ, norm, h1, h2, ih]\n\n/-- First column of a band: digit `x+e-10k_x`, then the uniform tail. -/\ntheorem norm_band (x m e : Nat) (hx : x ≤ 18) (hx9 : x ≠ 9) (he : e ≤ 1) :\n    norm (List.replicate (m + 1) x) e =\n      ((x + e - 10 * kOf x) :: List.replicate m (tOf x), kOf x) := by\n  have h1 : (x + e) % 10 = x + e - 10 * kOf x := by\n    unfold kOf; split <;> omega\n  have h2 : (x + e) / 10 = kOf x := by\n    unfold kOf; split <;> omega\n  simp only [List.replicate_succ, norm, h1, h2, norm_band_tail x m hx]\n\ntheorem complement_k (c : Nat) (hc : Phase c) : kOf c + kOf (18 - c) = 1 := by\n  unfold Phase at hc; unfold kOf; split <;> split <;> omega\n\ntheorem complement_t (c : Nat) (hc : Phase c) : tOf c + tOf (18 - c) = 9 := by\n  unfold Phase at hc; unfold tOf kOf; split <;> split <;> omega\n\ntheorem complement_phase (c : Nat) (hc : Phase c) : Phase (18 - c) := by\n  simp only [Phase] at *; omega\n\ntheorem next_phase (c : Nat) (hc : Phase c) : Phase (tOf c + tOf c) := by\n  simp only [Phase] at *\n  by_cases h : 10 ≤ c <;> simp [tOf, kOf, h] <;> omega\n\ntheorem next_complement (c : Nat) (hc : Phase c) :\n    18 - (tOf c + tOf c) = tOf (18 - c) + tOf (18 - c) := by\n  have := complement_t c hc; omega\n\n/-! ## The whole template: normalization identity (5) -/\n\n/-- Block data (3) of the method note: normalized blocks and their carries. -/\nstructure Data where\n  DB : Word\n  DA : Word\n  DC : Word\n  DRA : Word\n  DRB : Word\n  e0 : Nat\n  e1 : Nat\n  e2 : Nat\n  e3 : Nat\n  γ : Nat\n\ndef data (c : Nat) (B A C : Word) : Data :=\n  { DB := (norm B 0).1, e0 := (norm B 0).2,\n    DA := (norm A (kOf c)).1, e1 := (norm A (kOf c)).2,\n    DC := (norm C (kOf (18 - c))).1, e2 := (norm C (kOf (18 - c))).2,\n    DRA := (norm A.reverse (kOf (18 - c))).1, e3 := (norm A.reverse (kOf (18 - c))).2,\n    DRB := (norm B.reverse (kOf c)).1, γ := (norm B.reverse (kOf c)).2 }\n\n/-- Entrance digits (4). -/\ndef u0 (c : Nat) (B A C : Word) : Nat := c + (data c B A C).e0 - 10 * kOf c\ndef u1 (c : Nat) (B A C : Word) : Nat := (18 - c) + (data c B A C).e1 - 10 * kOf (18 - c)\ndef u2 (c : Nat) (B A C : Word) : Nat := (18 - c) + (data c B A C).e2 - 10 * kOf (18 - c)\ndef u3 (c : Nat) (B A C : Word) : Nat := c + (data c B A C).e3 - 10 * kOf c\n\n/-- The digit word (5), for band lengths `g+1`, `h+1` (without the overflow digit). -/\ndef digitWord (c : Nat) (B A C : Word) (g h : Nat) : Word :=\n  (data c B A C).DB ++ (u0 c B A C :: List.replicate g (tOf c)) ++ (data c B A C).DA ++\n    (u1 c B A C :: List.replicate h (tOf (18 - c))) ++ (data c B A C).DC ++\n    (u2 c B A C :: List.replicate h (tOf (18 - c))) ++ (data c B A C).DRA ++\n    (u3 c B A C :: List.replicate g (tOf c)) ++ (data c B A C).DRB\n\ntheorem bounded_reverse (w : Word) (h : Bounded w) : Bounded w.reverse := by\n  intro x hx; exact h x (List.mem_reverse.mp hx)\n\n/-- Identity (5): the actual carry normalization of the template, for all band\nlengths at least one, with no freely chosen carries. -/\ntheorem norm_template (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) :\n    norm (template c B A C (g + 1) (h + 1)) 0 =\n      (digitWord c B A C g h, (data c B A C).γ) := by\n  have hc' := complement_phase c hc\n  unfold Phase at hc hc'\n  have kc : kOf c ≤ 1 := by unfold kOf; split <;> omega\n  have kd : kOf (18 - c) ≤ 1 := by unfold kOf; split <;> omega\n  have b0 := norm_carry_le B 0 hB (by decide)\n  have b1 := norm_carry_le A (kOf c) hA kc\n  have b2 := norm_carry_le C (kOf (18 - c)) hC kd\n  have b3 := norm_carry_le A.reverse (kOf (18 - c)) (bounded_reverse A hA) kd\n  simp only [template, norm_append,\n    norm_band c g _ (by omega) hc.2.2 b0,\n    norm_band (18 - c) h _ (by omega) hc'.2.2 b1,\n    norm_band (18 - c) h _ (by omega) hc'.2.2 b2,\n    norm_band c g _ (by omega) hc.2.2 b3]\n  simp [digitWord, data, u0, u1, u2, u3]\n\n/-- Identity (5) for Agent #8's `normalize`: digit word plus the overflow digit. -/\ntheorem normalize_template (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) :\n    normalize (template c B A C (g + 1) (h + 1)) 0 =\n      digitWord c B A C g h ++ carryWord (data c B A C).γ := by\n  rw [normalize_eq_norm, norm_template c B A C g h hc hB hA hC]\n\ntheorem gamma_le (c : Nat) (B A C : Word) (hB : Bounded B) :\n    (data c B A C).γ ≤ 1 := by\n  exact norm_carry_le B.reverse (kOf c) (bounded_reverse B hB)\n    (by unfold kOf; split <;> omega)\n\n/-! ## Pairing a symmetric-shaped digit word -/\n\ntheorem pair_split (X1 X2 X3 X4 X5 : Word) (m n p q : Nat)\n    (h15 : X1.length = X5.length) (h24 : X2.length = X4.length) :\n    pair (X1 ++ List.replicate m p ++ X2 ++ List.replicate n q ++ X3 ++\n          List.replicate n q ++ X4 ++ List.replicate m p ++ X5) =\n      zipAdd X1 X5.reverse ++ List.replicate m (p + p) ++ zipAdd X2 X4.reverse ++\n        List.replicate n (q + q) ++ pair X3 ++ List.replicate n (q + q) ++\n        (zipAdd X2 X4.reverse).reverse ++ List.replicate m (p + p) ++\n        (zipAdd X1 X5.reverse).reverse := by\n  unfold pair\n  simp only [List.reverse_append, List.reverse_replicate, List.append_assoc]\n  rw [zipAdd_append _ _ _ _ (by simp [h15]),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp [h24]),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp [h24]),\n      zipAdd_append _ _ _ _ (by simp)]\n  rw [zipAdd_reverse X2 X4.reverse (by simp [h24]),\n      zipAdd_reverse X1 X5.reverse (by simp [h15])]\n  simp only [List.reverse_reverse, zipAdd_replicate]\n  rw [zipAdd_comm X4 X2.reverse, zipAdd_comm X5 X1.reverse]\n\n/-! ## Identity (8): one actual step of the template -/\n\n/-- Returned exterior block `B_r` of (6)/(7). -/\ndef Br (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    zipAdd ((data c B A C).DB ++ [u0 c B A C]) ((data c B A C).DRB.reverse ++ [tOf c])\n  else\n    zipAdd ((data c B A C).DB ++ [u0 c B A C]) ([1] ++ (data c B A C).DRB.reverse)\n\n/-- Returned interface block `A_r` of (6)/(7). -/\ndef Ar (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    zipAdd ([tOf c] ++ (data c B A C).DA ++ [u1 c B A C])\n      ([u3 c B A C] ++ (data c B A C).DRA.reverse ++ [tOf (18 - c)])\n  else\n    zipAdd ((data c B A C).DA ++ [u1 c B A C])\n      ([u3 c B A C] ++ (data c B A C).DRA.reverse)\n\n/-- Returned central block `C_r` of (6)/(7). -/\ndef Cr (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    pair ([tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C])\n  else\n    pair ((data c B A C).DC ++ [u2 c B A C])\n\n/-- **Identity (8).** For every phase `c ∈ {1,…,17}∖{9}`, all blocks with\ncoefficients at most 18 (no symmetry or positivity needed at word level) and all\nband lengths `g+2, h+2 ≥ 2`, one actual step (Agent #8 `stepWord`) of the template\nis again a template with phase `2 t_c`, blocks `B_r,A_r,C_r` and band lengths\n`g+γ, h+γ`, where `γ` is the actual final carry. -/\ntheorem stepWord_template (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) :\n    stepWord (template c B A C (g + 2) (h + 2)) =\n      template (tOf c + tOf c) (Br c B A C) (Ar c B A C) (Cr c B A C)\n        (g + (data c B A C).γ) (h + (data c B A C).γ) := by\n  unfold stepWord\n  rw [normalize_template c B A C (g + 1) (h + 1) hc hB hA hC]\n  have hlB : (data c B A C).DB.length = B.length := norm_length _ _\n  have hlRB : (data c B A C).DRB.length = B.length := by\n    simp [data, norm_length]\n  have hlA : (data c B A C).DA.length = A.length := norm_length _ _\n  have hlRA : (data c B A C).DRA.length = A.length := by\n    simp [data, norm_length]\n  have hnext := next_complement c hc\n  have hγ1 := gamma_le c B A C hB\n  rcases (by omega : (data c B A C).γ = 0 ∨ (data c B A C).γ = 1) with hγ | hγ\n  · -- no overflow\n    have hw : digitWord c B A C (g + 1) (h + 1) ++ carryWord (data c B A C).γ =\n        ((data c B A C).DB ++ [u0 c B A C]) ++ List.replicate g (tOf c) ++\n        ([tOf c] ++ (data c B A C).DA ++ [u1 c B A C]) ++ List.replicate h (tOf (18 - c)) ++\n        ([tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C]) ++\n        List.replicate h (tOf (18 - c)) ++\n        ([tOf (18 - c)] ++ (data c B A C).DRA ++ [u3 c B A C]) ++\n        List.replicate g (tOf c) ++ ([tOf c] ++ (data c B A C).DRB) := by\n      simp only [digitWord, carryWord, hγ, if_true, List.append_nil,\n        List.replicate_succ', List.append_assoc, List.cons_append, List.singleton_append,\n        List.nil_append]\n    rw [hw, pair_split _ _ _ _ _ _ _ _ _ (by simp [hlB, hlRB]) (by simp [hlA, hlRA])]\n    simp only [template, Br, Ar, Cr, hγ, if_true, Nat.add_zero, hnext,\n      List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,\n      List.append_assoc, List.singleton_append, List.cons_append]\n  · -- overflow: the appended leading one shifts the reflected alignment\n    have hw : digitWord c B A C (g + 1) (h + 1) ++ carryWord (data c B A C).γ =\n        ((data c B A C).DB ++ [u0 c B A C]) ++ List.replicate (g + 1) (tOf c) ++\n        ((data c B A C).DA ++ [u1 c B A C]) ++ List.replicate (h + 1) (tOf (18 - c)) ++\n        ((data c B A C).DC ++ [u2 c B A C]) ++\n        List.replicate (h + 1) (tOf (18 - c)) ++\n        ((data c B A C).DRA ++ [u3 c B A C]) ++\n        List.replicate (g + 1) (tOf c) ++ ((data c B A C).DRB ++ [1]) := by\n      simp only [digitWord, carryWord, hγ, List.append_assoc, List.cons_append,\n        List.singleton_append, List.nil_append]\n      simp\n    rw [hw, pair_split _ _ _ _ _ _ _ _ _ (by simp [hlB, hlRB]) (by simp [hlA, hlRA])]\n    simp only [template, Br, Ar, Cr, hγ, hnext, List.reverse_append, List.reverse_cons,\n      List.reverse_nil, List.nil_append, List.append_assoc, List.singleton_append,\n      List.cons_append]\n    simp\n\n/-! ## Ordinary integers: verbatim copies of the accepted `Lychrel196` semantics -/\n\n/-- Decimal reversal, consuming the least significant digit at each step. -/\ndef reverseAux (n acc : Nat) : Nat :=\n  if h : n = 0 then acc\n  else reverseAux (n / 10) (10 * acc + n % 10)\ntermination_by n\ndecreasing_by\n  exact Nat.div_lt_self (Nat.pos_of_ne_zero h) (by decide)\n\n/-- Structurally recursive implementation used by kernel evaluation. -/\ndef reverseFuel : Nat → Nat → Nat → Nat\n  | 0, _, acc => acc\n  | fuel + 1, n, acc =>\n      if n = 0 then acc else reverseFuel fuel (n / 10) (10 * acc + n % 10)\n\ndef reverse10 (n : Nat) : Nat := reverseFuel n n 0\n\ndef Palindrome (n : Nat) : Prop := reverse10 n = n\n\ndef step (n : Nat) : Nat := n + reverse10 n\n\n/-- Verbatim copy of `Agent8.orbit` (word orbit). -/\ndef orbitWord (w : Word) : Nat → Word\n  | 0 => w\n  | n + 1 => stepWord (orbitWord w n)\n\n/-- Verbatim copy of `Lychrel196.orbit` (integer orbit). -/\ndef orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)\n\n/-! ## Decimal digit words (least significant digit first) -/\n\ndef evalL : Word → Nat\n  | [] => 0\n  | x :: xs => x + 10 * evalL xs\n\ndef digitsFuel : Nat → Nat → Word\n  | 0, _ => []\n  | fuel + 1, n => if n = 0 then [] else (n % 10) :: digitsFuel fuel (n / 10)\n\n/-- Canonical decimal digits of `n`, least significant first; `digits 0 = []`. -/\ndef digits (n : Nat) : Word := digitsFuel n n\n\n/-- Mirrored pair word of an ordinary integer: `D + rev D` for its digits `D`. -/\ndef pairWord (n : Nat) : Word := pair (digits n)\n\ntheorem digitsFuel_stable (f f' n : Nat) (hf : n ≤ f) (hf' : n ≤ f') :\n    digitsFuel f n = digitsFuel f' n := by\n  induction f generalizing f' n with\n  | zero =>\n    have : n = 0 := by omega\n    subst this; cases f' <;> simp [digitsFuel]\n  | succ f ih =>\n    cases f' with\n    | zero => have : n = 0 := by omega\n              subst this; simp [digitsFuel]\n    | succ f' =>\n      by_cases hn : n = 0\n      · subst hn; simp [digitsFuel]\n      · simp only [digitsFuel, hn, if_false]\n        have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n        rw [ih f' (n / 10) (by omega) (by omega)]\n\ntheorem digits_zero : digits 0 = [] := by simp [digits, digitsFuel]\n\ntheorem digits_pos (n : Nat) (hn : n ≠ 0) : digits n = (n % 10) :: digits (n / 10) := by\n  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩\n  simp only [digits, digitsFuel, hn, if_false]\n  have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n  rw [digitsFuel_stable m ((m + 1) / 10) ((m + 1) / 10) (by omega) (by omega)]\n\ntheorem evalL_digits (n : Nat) : evalL (digits n) = n := by\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n    by_cases hn : n = 0\n    · subst hn; simp [digits_zero, evalL]\n    · rw [digits_pos n hn, evalL]\n      have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n      rw [ih (n / 10) hd]; omega\n\ntheorem evalL_append (a b : Word) :\n    evalL (a ++ b) = evalL a + 10 ^ a.length * evalL b := by\n  induction a with\n  | nil => simp [evalL]\n  | cons x xs ih =>\n    simp only [List.cons_append, evalL, ih, List.length_cons, Nat.pow_succ]\n    rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm 10 (10 ^ xs.length)]\n    omega\n\ntheorem evalL_zipAdd (a b : Word) (h : a.length = b.length) :\n    evalL (zipAdd a b) = evalL a + evalL b := by\n  induction a generalizing b with\n  | nil => cases b <;> simp_all [zipAdd, evalL]\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [zipAdd, evalL, ih ys h]; omega\n\ntheorem reverseFuel_digits (fuel n acc : Nat) (h : n ≤ fuel) :\n    reverseFuel fuel n acc =\n      acc * 10 ^ (digits n).length + evalL (digits n).reverse := by\n  induction fuel generalizing n acc with\n  | zero =>\n    have : n = 0 := by omega\n    subst this; simp [reverseFuel, digits_zero, evalL]\n  | succ fuel ih =>\n    by_cases hn : n = 0\n    · subst hn; simp [reverseFuel, digits_zero, evalL]\n    · have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n      simp only [reverseFuel, hn, if_false]\n      rw [ih (n / 10) _ (by omega), digits_pos n hn, List.reverse_cons, evalL_append]\n      simp only [List.length_cons, List.length_reverse, evalL, Nat.pow_succ, Nat.mul_zero,\n        Nat.add_zero]\n      generalize 10 ^ List.length (digits (n / 10)) = P\n      have e1 : acc * (P * 10) = 10 * (acc * P) := by\n        rw [Nat.mul_comm P 10, Nat.mul_left_comm]\n      have e2 : n % 10 * P = P * (n % 10) := Nat.mul_comm _ _\n      have e3 : (10 * acc + n % 10) * P = 10 * (acc * P) + P * (n % 10) := by\n        rw [Nat.add_mul, Nat.mul_assoc, e2]\n      omega\n\ntheorem reverse10_eq (n : Nat) : reverse10 n = evalL (digits n).reverse := by\n  rw [reverse10, reverseFuel_digits n n 0 (Nat.le_refl n)]; simp\n\ntheorem step_eq_evalL_pair (n : Nat) : step n = evalL (pairWord n) := by\n  rw [step, reverse10_eq, pairWord, pair, evalL_zipAdd _ _ (by simp), evalL_digits]\n\n/-! ## Canonical digit words -/\n\n/-- All digits below ten and, if nonempty, the most significant digit is positive. -/\ndef Canon : Word → Prop\n  | [] => True\n  | [x] => 0 < x ∧ x < 10\n  | x :: y :: ys => x < 10 ∧ Canon (y :: ys)\n\ntheorem evalL_pos_of_canon (x : Nat) (xs : Word) (h : Canon (x :: xs)) :\n    0 < evalL (x :: xs) := by\n  induction xs generalizing x with\n  | nil => simp [Canon] at h; simp [evalL]; omega\n  | cons y ys ih =>\n    have := ih y h.2\n    simp only [evalL] at *; omega\n\ntheorem digits_evalL (D : Word) (h : Canon D) : digits (evalL D) = D := by\n  induction D with\n  | nil => simp [evalL, digits_zero]\n  | cons x xs ih =>\n    cases xs with\n    | nil =>\n      simp only [Canon] at h\n      rw [digits_pos _ (by simp [evalL]; omega)]\n      simp [evalL]\n      have : x % 10 = x := Nat.mod_eq_of_lt h.2\n      have : x / 10 = 0 := Nat.div_eq_of_lt h.2\n      simp_all [digits_zero]\n    | cons y ys =>\n      have hpos := evalL_pos_of_canon y ys h.2\n      have hx : x < 10 := h.1\n      rw [digits_pos _ (by simp only [evalL] at *; omega)]\n      have h1 : evalL (x :: y :: ys) % 10 = x := by simp only [evalL]; omega\n      have h2 : evalL (x :: y :: ys) / 10 = evalL (y :: ys) := by simp only [evalL]; omega\n      rw [h1, h2, ih h.2]\n\ntheorem evalL_norm (w : Word) (e : Nat) :\n    evalL (normalize w e) = evalL w + e := by\n  induction w generalizing e with\n  | nil => by_cases he : e = 0 <;> simp [normalize, evalL, he]\n  | cons x xs ih =>\n    simp only [normalize, evalL, ih]; omega\n\n/-- Last coefficient positive (the exterior of a nonempty word). -/\ndef LastPos (w : Word) : Prop := ∀ x, w.getLast? = some x → 0 < x\n\ntheorem canon_normalize (w : Word) (e : Nat) (hw : Bounded w) (he : e ≤ 1)\n    (hlast : LastPos w) : Canon (normalize w e) := by\n  induction w generalizing e with\n  | nil =>\n    by_cases h0 : e = 0\n    · simp [normalize, h0, Canon]\n    · simp [normalize, h0, Canon]; omega\n  | cons x xs ih =>\n    have hx := hw x (by simp)\n    cases xs with\n    | nil =>\n      have hxp : 0 < x := hlast x (by simp)\n      by_cases hc : (x + e) / 10 = 0\n      · simp [normalize, hc, Canon]; omega\n      · simp [normalize, hc, Canon]; omega\n    | cons y ys =>\n      have hb : Bounded (y :: ys) := fun z hz => hw z (by simp_all)\n      have hl : LastPos (y :: ys) := by\n        intro z hz; apply hlast z; simpa [List.getLast?_cons_cons] using hz\n      have ht := ih ((x + e) / 10) hb (by omega) hl\n      simp only [normalize] at ht ⊢\n      exact ⟨Nat.mod_lt _ (by decide), ht⟩\n\ntheorem bounded_pair_digits (n : Nat) : Bounded (pairWord n) := by\n  have hd : ∀ y ∈ digits n, y < 10 := by\n    intro y hy\n    induction n using Nat.strongRecOn with\n    | ind n ih =>\n      by_cases hn : n = 0\n      · subst hn; simp [digits_zero] at hy\n      · rw [digits_pos n hn] at hy\n        rcases List.mem_cons.mp hy with h | h\n        · subst h; exact Nat.mod_lt _ (by decide)\n        · exact ih (n / 10) (Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide)) h\n  have key : ∀ a b : Word, (∀ y ∈ a, y < 10) → (∀ y ∈ b, y < 10) → Bounded (zipAdd a b) := by\n    intro a; induction a with\n    | nil => intro b _ _ z hz; cases b <;> simp [zipAdd] at hz\n    | cons x xs ih =>\n      intro b ha hb z hz\n      cases b with\n      | nil => simp [zipAdd] at hz\n      | cons y ys =>\n        simp only [zipAdd, List.mem_cons] at hz\n        rcases hz with hz | hz\n        · have := ha x (by simp); have := hb y (by simp); omega\n        · exact ih ys (fun t ht => ha t (by simp [ht])) (fun t ht => hb t (by simp [ht])) z hz\n  exact key _ _ hd (fun y hy => hd y (List.mem_reverse.mp hy))\n\ntheorem canon_digits (n : Nat) : Canon (digits n) := by\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n    by_cases hn : n = 0\n    · subst hn; simp [digits_zero, Canon]\n    · rw [digits_pos n hn]\n      by_cases hq : n / 10 = 0\n      · rw [hq, digits_zero]; simp only [Canon]; omega\n      · have := ih (n / 10) (Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide))\n        rw [digits_pos (n / 10) hq] at this ⊢\n        exact ⟨Nat.mod_lt _ (by decide), this⟩\n\ntheorem canon_last_pos (E : Word) (z : Nat) (h : Canon (E ++ [z])) : 0 < z := by\n  induction E with\n  | nil => simp [Canon] at h; exact h.1\n  | cons a F ih =>\n    cases F with\n    | nil => simp [Canon] at h; exact h.2.1\n    | cons b F => exact ih h.2\n\ntheorem pair_last (E : Word) (z : Nat) (hz : 0 < z) :\n    LastPos (pair (E ++ [z])) := by\n  intro x hx\n  cases E with\n  | nil => simp [pair, zipAdd] at hx; omega\n  | cons z0 E' =>\n    have hw : pair (z0 :: E' ++ [z]) =\n        (z0 + z) :: (zipAdd E' E'.reverse ++ [z + z0]) := by\n      have : (z0 :: E' ++ [z]).reverse = z :: (E'.reverse ++ [z0]) := by simp\n      rw [pair, this, List.cons_append, zipAdd,\n        zipAdd_append _ _ _ _ (by simp : E'.length = E'.reverse.length)]\n      rfl\n    rw [hw] at hx\n    simp [List.getLast?_cons, List.getLast?_append] at hx\n    omega\n\ntheorem lastPos_pairWord (n : Nat) : LastPos (pairWord n) := by\n  by_cases hn : n = 0\n  · subst hn; intro x hx; simp [pairWord, digits_zero, pair, zipAdd] at hx\n  · have hc := canon_digits n\n    have hne : digits n ≠ [] := by rw [digits_pos n hn]; simp\n    obtain ⟨E, z, hEz⟩ : ∃ E z, digits n = E ++ [z] := by\n      cases hdec : (digits n).reverse with\n      | nil => simp at hdec; exact absurd hdec hne\n      | cons z E => exact ⟨E.reverse, z, by\n          have := congrArg List.reverse hdec; simpa using this⟩\n    rw [hEz] at hc\n    unfold pairWord; rw [hEz]\n    exact pair_last E z (canon_last_pos E z hc)\n\n/-- **Integer bridge.** For every natural `n`, the mirrored pair word of the\naccepted reverse-and-add `step n = n + reverse10 n` is Agent #8's `stepWord`\nof the mirrored pair word of `n`. -/\ntheorem pairWord_step (n : Nat) : pairWord (step n) = stepWord (pairWord n) := by\n  have hcan := canon_normalize (pairWord n) 0 (bounded_pair_digits n) (by decide)\n    (lastPos_pairWord n)\n  have hval : step n = evalL (normalize (pairWord n) 0) := by\n    rw [evalL_norm, step_eq_evalL_pair]; rfl\n  rw [stepWord, pairWord, hval, digits_evalL _ hcan]\n\n/-- The word orbit is the actual integer orbit, at every time. -/\ntheorem pairWord_orbit (n k : Nat) : pairWord (orbit n k) = orbitWord (pairWord n) k := by\n  induction k with\n  | zero => rfl\n  | succ k ih => rw [orbit, orbitWord, pairWord_step, ih]\n\n/-- Every later integer of the orbit is the value of the corresponding word. -/\ntheorem orbit_succ_value (n k : Nat) :\n    orbit n (k + 1) = evalL (orbitWord (pairWord n) k) := by\n  rw [orbit, step_eq_evalL_pair, pairWord_orbit]\n\n/-! ## Actual integers in template form, and palindromes -/\n\n/-- **Actual-orbit template step.** If an ordinary integer `n` has mirrored pair\nword equal to a template, then `n + reverse10 n` has the explicit returned\ntemplate as its mirrored pair word. -/\ntheorem actual_template_step (n c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C)\n    (hn : pairWord n = template c B A C (g + 2) (h + 2)) :\n    pairWord (step n) =\n      template (tOf c + tOf c) (Br c B A C) (Ar c B A C) (Cr c B A C)\n        (g + (data c B A C).γ) (h + (data c B A C).γ) := by\n  rw [pairWord_step, hn, stepWord_template c B A C g h hc hB hA hC]\n\ntheorem canon_iff (D : Word) : Canon D ↔ (∀ y ∈ D, y < 10) ∧ LastPos D := by\n  induction D with\n  | nil => simp [Canon, LastPos]\n  | cons x xs ih =>\n    cases xs with\n    | nil =>\n      simp only [Canon, LastPos, List.mem_singleton, forall_eq, List.getLast?_singleton,\n        Option.some.injEq, forall_eq']\n      constructor <;> intro h <;> exact ⟨h.2, h.1⟩\n    | cons y ys =>\n      have hl : LastPos (x :: y :: ys) ↔ LastPos (y :: ys) := by\n        simp [LastPos, List.getLast?_cons_cons]\n      simp only [Canon, ih, hl, List.mem_cons]\n      constructor\n      · rintro ⟨hx, hall, hlp⟩\n        refine ⟨?_, hlp⟩\n        intro z hz\n        rcases hz with hz | hz\n        · omega\n        · exact hall z (by simp_all)\n      · rintro ⟨hall, hlp⟩\n        exact ⟨hall x (Or.inl rfl), fun z hz => hall z (Or.inr hz), hlp⟩\n\ntheorem evalL_lt (W : Word) (h : ∀ y ∈ W, y < 10) : evalL W < 10 ^ W.length := by\n  induction W with\n  | nil => simp [evalL]\n  | cons x xs ih =>\n    have hx := h x (by simp)\n    have := ih (fun y hy => h y (by simp [hy]))\n    simp only [evalL, List.length_cons, Nat.pow_succ]\n    have : 10 * evalL xs + 10 ≤ 10 ^ xs.length * 10 := by\n      rw [Nat.mul_comm (10 ^ xs.length) 10]; omega\n    omega\n\ntheorem evalL_ge (x : Nat) (xs : Word) (h : Canon (x :: xs)) :\n    10 ^ xs.length ≤ evalL (x :: xs) := by\n  induction xs generalizing x with\n  | nil => simp [Canon] at h; simp [evalL]; omega\n  | cons y ys ih =>\n    have := ih y h.2\n    simp only [evalL, List.length_cons, Nat.pow_succ] at *\n    rw [Nat.mul_comm (10 ^ ys.length) 10]; omega\n\n/-- Palindromes of the accepted semantics are exactly integers whose canonical\ndigit word is a list palindrome. -/\ntheorem palindrome_iff (m : Nat) : Palindrome m ↔ (digits m).reverse = digits m := by\n  constructor\n  · intro hp\n    unfold Palindrome at hp\n    rw [reverse10_eq] at hp\n    have hc := canon_digits m\n    rcases hD : digits m with _ | ⟨d0, F⟩\n    · rfl\n    · rw [hD] at hp hc\n      have hall := ((canon_iff _).mp hc).1\n      by_cases hd0 : d0 = 0\n      · exfalso\n        subst hd0\n        have hlt : evalL (0 :: F).reverse < 10 ^ F.length := by\n          rw [List.reverse_cons, evalL_append]\n          simp only [List.length_reverse, evalL, Nat.mul_zero, Nat.add_zero]\n          have := evalL_lt F.reverse\n            (fun y hy => hall y (List.mem_cons_of_mem _ (List.mem_reverse.mp hy)))\n          simpa using this\n        have hge := evalL_ge _ F hc\n        have hm : evalL (digits m) = m := evalL_digits m\n        rw [hD] at hm\n        omega\n      · have hcr : Canon (d0 :: F).reverse := by\n          rw [canon_iff]\n          refine ⟨fun y hy => hall y (List.mem_reverse.mp hy), ?_⟩\n          intro x hx\n          simp [List.getLast?_reverse] at hx\n          omega\n        have h1 := digits_evalL _ hcr\n        rw [hp, hD] at h1\n        exact h1.symm\n  · intro h\n    unfold Palindrome\n    rw [reverse10_eq, h, evalL_digits]\n\n/-- Safety of the next integer is a property of the normalized word:\n`step n` is a palindrome iff `normalize (pairWord n) 0` is a list palindrome. -/\ntheorem step_palindrome_iff (n : Nat) :\n    Palindrome (step n) ↔\n      (normalize (pairWord n) 0).reverse = normalize (pairWord n) 0 := by\n  have hcan := canon_normalize (pairWord n) 0 (bounded_pair_digits n) (by decide)\n    (lastPos_pairWord n)\n  have hval : step n = evalL (normalize (pairWord n) 0) := by\n    rw [evalL_norm, step_eq_evalL_pair]; rfl\n  rw [palindrome_iff, hval, digits_evalL _ hcan]\n\n/-- Template form of the safety test: for `n` realizing the template, `step n`\nis a palindrome iff the explicit digit word (5) (with its overflow digit) is a\nlist palindrome. -/\ntheorem actual_template_palindrome_iff (n c : Nat) (B A C : Word) (g h : Nat)\n    (hc : Phase c) (hB : Bounded B) (hA : Bounded A) (hC : Bounded C)\n    (hn : pairWord n = template c B A C (g + 1) (h + 1)) :\n    Palindrome (step n) ↔\n      (digitWord c B A C g h ++ carryWord (data c B A C).γ).reverse =\n        digitWord c B A C g h ++ carryWord (data c B A C).γ := by\n  rw [step_palindrome_iff, hn, normalize_template c B A C g h hc hB hA hC]\n\nend Agent109\n",
+  "verification_scope": "EXISTING_CANONICAL_SOURCE_VALIDATION",
+  "proof_claim": "UNCHANGED_CANONICAL_SOURCE_NO_NEW_MATHEMATICS",
+  "expected_public_theorem_audits": 0,
+  "expected_imported_axiom_reports": 9,
+  "expected_existing_api_type_checks": [
+    "Agent109.normalize",
+    "Agent109.norm",
+    "Agent109.carryWord",
+    "Agent109.normalize_eq_norm",
+    "Agent109.norm_append",
+    "Agent109.kOf",
+    "Agent109.tOf",
+    "Agent109.norm_band_tail",
+    "Agent109.norm_band"
+  ],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 110101,
+    "sha256": "cd2a48e0aa9ad8b129492972cd48ba924ad6d9ce0bf3bdd14419b75591682216",
+    "git_blob": "480fa18d0f1426b5280a709cb54e74a78c06ecc4"
+  },
+  "source_catalog_index": 2,
+  "input_manifest": {
+    "bytes": 52021,
+    "sha256": "0e55b4b21e41b0d4a0ca8123edef1d732c9b3c9b6c51ff8afd69c28100c77e97",
+    "git_blob": "63a6b86fb6fb2d0da3bd05b43d44416091917e81"
+  },
+  "source_commit": "044c041cc1064a9834766319ee1a577fc4da761a",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target003.json",
+  "imports": [
+    "Std"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target003-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/context/P196/SaturatedProfile/TemplateStep.olean",
+        "P196/SaturatedProfile/TemplateStep.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/context",
+      "pid": 2293,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 4.130924006999976,
+      "stdout": "",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target003-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.SaturatedProfile.TemplateStep"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/context",
+      "pid": 2344,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.623111936000015,
+      "stdout": "replaying P196.SaturatedProfile.TemplateStep\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 45,
+        "sha256": "12fde82ce69c325d157464e6d40da06b6b42786d433edfae2c30a4bc9c7478be",
+        "git_blob": "ebda77d37c0b110fe1724c702893f86eb03abfd3"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target003-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/Audit3.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/context",
+      "pid": 2353,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.27001904200000126,
+      "stdout": "Agent109.normalize : Agent109.Word → Nat → Agent109.Word\n'Agent109.normalize' does not depend on any axioms\nAgent109.norm : Agent109.Word → Nat → Agent109.Word × Nat\n'Agent109.norm' does not depend on any axioms\nAgent109.carryWord : Nat → Agent109.Word\n'Agent109.carryWord' does not depend on any axioms\nAgent109.normalize_eq_norm : ∀ (w : Agent109.Word) (e : Nat),\n  Agent109.normalize w e = (Agent109.norm w e).fst ++ Agent109.carryWord (Agent109.norm w e).snd\n'Agent109.normalize_eq_norm' depends on axioms: [propext]\nAgent109.norm_append : ∀ (a b : Agent109.Word) (e : Nat),\n  Agent109.norm (a ++ b) e =\n    ((Agent109.norm a e).fst ++ (Agent109.norm b (Agent109.norm a e).snd).fst,\n      (Agent109.norm b (Agent109.norm a e).snd).snd)\n'Agent109.norm_append' depends on axioms: [propext]\nAgent109.kOf : Nat → Nat\n'Agent109.kOf' does not depend on any axioms\nAgent109.tOf : Nat → Nat\n'Agent109.tOf' does not depend on any axioms\nAgent109.norm_band_tail : ∀ (x m : Nat),\n  x ≤ 18 → Agent109.norm (List.replicate m x) (Agent109.kOf x) = (List.replicate m (Agent109.tOf x), Agent109.kOf x)\n'Agent109.norm_band_tail' depends on axioms: [propext, Quot.sound]\nAgent109.norm_band : ∀ (x m e : Nat),\n  x ≤ 18 →\n    x ≠ 9 →\n      e ≤ 1 →\n        Agent109.norm (List.replicate (m + 1) x) e =\n          ((x + e - 10 * Agent109.kOf x) :: List.replicate m (Agent109.tOf x), Agent109.kOf x)\n'Agent109.norm_band' depends on axioms: [propext, Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 1481,
+        "sha256": "ebf09aac01fe4c1f6256e5fa551a3ef40a9797c6a8c3fbcc75a2b24d33476b90",
+        "git_blob": "70183c9438739aabaa2a0ca82eb8ba58211c67f4"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "intended_claim_tag": "evidence/ffba-original-entry-75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+  "original_entry": {
+    "schema": "FFBA_ROOT361_ORIGINAL_ENTRY_V1",
+    "module": "P196.SaturatedProfile.TemplateStep",
+    "source": {
+      "bytes": 31470,
+      "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed",
+      "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d"
+    },
+    "run_id": "52952057812",
+    "attempt": 1,
+    "head": "044c041cc1064a9834766319ee1a577fc4da761a",
+    "manifest": {
+      "bytes": 52021,
+      "sha256": "0e55b4b21e41b0d4a0ca8123edef1d732c9b3c9b6c51ff8afd69c28100c77e97",
+      "git_blob": "63a6b86fb6fb2d0da3bd05b43d44416091917e81"
+    },
+    "status": "RESERVED_RESULT_UNCOLLECTED",
+    "command_kind": "ONE_ORIGINAL_SOURCE_COMPILE_THEN_SAME_OBJECT_CHECK_AND_IMPORTED_AUDIT",
+    "direct_project_providers": {},
+    "claim_transport": {
+      "tag": "evidence/ffba-original-entry-75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+      "commit": "94afc2401cae0a15169d98f4297a5bd8e157757a",
+      "method": "POST_CREATE_ONLY_201_THEN_EXACT_GET",
+      "create_response": {
+        "ref": "refs/tags/evidence/ffba-original-entry-75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LTc1MzI2ZDQxYzNmM2Q1NjhjYzMyZTg2YmM5YWE1Y2RlYjVmM2U0OWQ",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+        "object": {
+          "sha": "94afc2401cae0a15169d98f4297a5bd8e157757a",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/94afc2401cae0a15169d98f4297a5bd8e157757a"
+        }
+      },
+      "readback": {
+        "ref": "refs/tags/evidence/ffba-original-entry-75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LTc1MzI2ZDQxYzNmM2Q1NjhjYzMyZTg2YmM5YWE1Y2RlYjVmM2U0OWQ",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+        "object": {
+          "sha": "94afc2401cae0a15169d98f4297a5bd8e157757a",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/94afc2401cae0a15169d98f4297a5bd8e157757a"
+        }
+      },
+      "write_retries": 0
+    },
+    "claim_commit": "94afc2401cae0a15169d98f4297a5bd8e157757a",
+    "claim_tag": "evidence/ffba-original-entry-75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d"
+  },
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [],
+    "expected": []
+  },
+  "source_after": {
+    "bytes": 31470,
+    "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed",
+    "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 2235872,
+        "sha256": "aebdd4149a991d6a0a78ea4801f98fb0db73b3b995abcffc56e31d34d8dded06",
+        "git_blob": "978a09624b82f637b2451bd920afc6d06fcff2d4"
+      },
+      "path": "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/quarantine/75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 2235872,
+    "sha256": "aebdd4149a991d6a0a78ea4801f98fb0db73b3b995abcffc56e31d34d8dded06",
+    "git_blob": "978a09624b82f637b2451bd920afc6d06fcff2d4"
+  },
+  "compile_carrier": {
+    "artifact_id": 18324366945,
+    "artifact_name": "ffba-carry-original-runs-fresh-52952057812-target003-compile",
+    "run": "52952057812",
+    "head": "044c041cc1064a9834766319ee1a577fc4da761a",
+    "outer_archive": {
+      "bytes": 752928,
+      "sha256": "8990dc0d8b12d52e1a09944a963da2445ce4e5c6d4e84d6186d6687f6d42f9da"
+    },
+    "package": {
+      "bytes": 752766,
+      "sha256": "149939b03420da8cd97e784944e02f1d1aa925612c3972304bed6e254cc87b0f",
+      "git_blob": "82b1a7068cd4647fafbb36fb4a1c0a8699edf71f"
+    },
+    "package_member": "target003-compile.tar.gz",
+    "transport": {
+      "label": "target003-compile",
+      "artifact_name": "ffba-carry-original-runs-fresh-52952057812-target003-compile",
+      "package": {
+        "bytes": 752766,
+        "sha256": "149939b03420da8cd97e784944e02f1d1aa925612c3972304bed6e254cc87b0f",
+        "git_blob": "82b1a7068cd4647fafbb36fb4a1c0a8699edf71f"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.619504792000015,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3777,
+            "sha256": "15518c92754351366100c88936fc560673d3b0b682cce09187c9792d14a8d657",
+            "git_blob": "727ad7940fcc284b87c5f5e87a3bd1152206a1d6"
+          },
+          "published_identity": {
+            "bytes": 3246,
+            "sha256": "520ac0f72354bf5356cbef47421923cd364c6993161faeb5f528ce2cf056f438",
+            "git_blob": "2b35a88146fcfd791eb9778138df3a911795f926"
+          },
+          "redactions": 1,
+          "published_path": "transport/target003-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "3ded49b5a1f7e16094f3a14436c373087086209ad7b75044d7fce862cfa0301b",
+            "git_blob": "f028cc4ce21d409def5129767b7672fc7fbcd63b"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "3ded49b5a1f7e16094f3a14436c373087086209ad7b75044d7fce862cfa0301b",
+            "git_blob": "f028cc4ce21d409def5129767b7672fc7fbcd63b"
+          },
+          "redactions": 0,
+          "published_path": "transport/target003-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/Audit3.lean",
+  "imported_audit_source_utf8": "import P196.SaturatedProfile.TemplateStep\n\n#check @Agent109.normalize\n#print axioms Agent109.normalize\n\n#check @Agent109.norm\n#print axioms Agent109.norm\n\n#check @Agent109.carryWord\n#print axioms Agent109.carryWord\n\n#check @Agent109.normalize_eq_norm\n#print axioms Agent109.normalize_eq_norm\n\n#check @Agent109.norm_append\n#print axioms Agent109.norm_append\n\n#check @Agent109.kOf\n#print axioms Agent109.kOf\n\n#check @Agent109.tOf\n#print axioms Agent109.tOf\n\n#check @Agent109.norm_band_tail\n#print axioms Agent109.norm_band_tail\n\n#check @Agent109.norm_band\n#print axioms Agent109.norm_band\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "Agent109.normalize",
+        "axioms": []
+      },
+      {
+        "name": "Agent109.norm",
+        "axioms": []
+      },
+      {
+        "name": "Agent109.carryWord",
+        "axioms": []
+      },
+      {
+        "name": "Agent109.normalize_eq_norm",
+        "axioms": [
+          "propext"
+        ]
+      },
+      {
+        "name": "Agent109.norm_append",
+        "axioms": [
+          "propext"
+        ]
+      },
+      {
+        "name": "Agent109.kOf",
+        "axioms": []
+      },
+      {
+        "name": "Agent109.tOf",
+        "axioms": []
+      },
+      {
+        "name": "Agent109.norm_band_tail",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Agent109.norm_band",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "Agent109.normalize",
+      "Agent109.norm",
+      "Agent109.carryWord",
+      "Agent109.normalize_eq_norm",
+      "Agent109.norm_append",
+      "Agent109.kOf",
+      "Agent109.tOf",
+      "Agent109.norm_band_tail",
+      "Agent109.norm_band"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [
+      "Agent109.normalize",
+      "Agent109.norm",
+      "Agent109.carryWord",
+      "Agent109.normalize_eq_norm",
+      "Agent109.norm_append",
+      "Agent109.kOf",
+      "Agent109.tOf",
+      "Agent109.norm_band_tail",
+      "Agent109.norm_band"
+    ],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 587,
+      "sha256": "1b1b291144f6e1dd38e786e3dc512a2c0c7c89b4f1b262a60142c465157ea68f",
+      "git_blob": "32f04726d6891fb9d3bb16c4508e629c08a452a1"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+}

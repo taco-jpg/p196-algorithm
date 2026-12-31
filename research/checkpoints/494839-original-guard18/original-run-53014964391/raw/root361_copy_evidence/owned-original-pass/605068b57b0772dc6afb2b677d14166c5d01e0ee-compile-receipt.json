@@ -1,0 +1,195 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.RunLengthDynamics.ThreeRun.Count",
+  "source": {
+    "bytes": 11803,
+    "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a",
+    "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee"
+  },
+  "exact_source_utf8": "import P196.RunLengthDynamics.ThreeRun.Normalize\n\n/-! The number of maximal nonempty constant runs in a complete finite word. -/\n\nnamespace PaperThreeRun\n\ndef runCount : List Nat → Nat\n  | [] => 0\n  | [_] => 1\n  | a::b::xs => runCount (b::xs) + if a=b then 0 else 1\n\ntheorem runCount_cons (a : Nat) (xs : List Nat) :\n    runCount (a::xs) = runCount xs + if xs.head? = some a then 0 else 1 := by\n  cases xs with\n  | nil => simp [runCount]\n  | cons b xs =>\n    by_cases he : a=b\n    · subst b; simp [runCount]\n    · simp [runCount,he,Ne.symm he]\n\ntheorem runCount_pos (a : Nat) (xs : List Nat) : 0 < runCount (a::xs) := by\n  induction xs generalizing a with\n  | nil => simp [runCount]\n  | cons b xs ih =>\n    rw [runCount]\n    have h := ih b\n    split <;> omega\n\ntheorem runCount_zero_iff (xs : List Nat) : runCount xs = 0 ↔ xs=[] := by\n  cases xs with\n  | nil => simp [runCount]\n  | cons a xs =>\n    have h := runCount_pos a xs\n    simp only [List.cons_ne_nil,iff_false]\n    omega\n\ntheorem runCount_same (a : Nat) (xs : List Nat) :\n    runCount (a::a::xs) = runCount (a::xs) := by simp [runCount]\n\ntheorem runCount_replicate_succ_append (a m : Nat) (xs : List Nat) :\n    runCount (List.replicate (m+1) a ++ xs) = runCount (a::xs) := by\n  induction m with\n  | zero => rfl\n  | succ m ih =>\n    rw [List.replicate_succ,List.cons_append]\n    have he : List.replicate (m+1) a ++ xs = a :: (List.replicate m a ++ xs) := by\n      simp [List.replicate_succ]\n    rw [he,runCount_same]\n    exact ih\n\ntheorem runCount_replicate (a m : Nat) :\n    runCount (List.replicate m a) = if m=0 then 0 else 1 := by\n  cases m with\n  | zero => rfl\n  | succ m =>\n    have h := runCount_replicate_succ_append a m []\n    simpa [runCount] using h\n\ntheorem runCount_replicate_append (a m : Nat) (xs : List Nat) :\n    runCount (List.replicate m a ++ xs) =\n      if m=0 then runCount xs else runCount xs + if xs.head? = some a then 0 else 1 := by\n  cases m with\n  | zero => simp\n  | succ m => simp [runCount_replicate_succ_append,runCount_cons]\n\n/-- Distinct adjacent blocks add one maximal run, even when the tail\ncontains repeated labels farther from the boundary. -/\ntheorem runCount_separated (a b m : Nat) (xs : List Nat)\n    (hm : 0<m) (hab : a≠b) :\n    runCount (List.replicate m a ++ b::xs) = runCount (b::xs)+1 := by\n  rw [runCount_replicate_append,if_neg (by omega)]\n  simp [Ne.symm hab]\n\ntheorem first_run_unique (a m n : Nat) (xs ys : List Nat)\n    (hx : xs.head? ≠ some a) (hy : ys.head? ≠ some a)\n    (he : List.replicate m a ++ xs = List.replicate n a ++ ys) :\n    m=n ∧ xs=ys := by\n  induction m generalizing n with\n  | zero =>\n    cases n with\n    | zero => exact ⟨rfl,he⟩\n    | succ n =>\n      have hh := congrArg List.head? he\n      simp only [List.replicate_zero,List.nil_append,List.replicate_succ,\n        List.cons_append,List.head?_cons] at hh\n      exact False.elim (hx hh)\n  | succ m ih =>\n    cases n with\n    | zero =>\n      have hh := congrArg List.head? he\n      simp only [List.replicate_zero,List.nil_append,List.replicate_succ,\n        List.cons_append,List.head?_cons] at hh\n      exact False.elim (hy hh.symm)\n    | succ n =>\n      simp only [List.replicate_succ,List.cons_append,List.cons.injEq] at he\n      obtain ⟨hmn,hxy⟩ := ih n he.2\n      exact ⟨by omega,hxy⟩\n\ntheorem runCount_append_singleton (xs : List Nat) (a : Nat) :\n    runCount (xs++[a]) = runCount xs + if xs.getLast?=some a then 0 else 1 := by\n  induction xs with\n  | nil => simp [runCount]\n  | cons b xs ih =>\n    cases xs with\n    | nil =>\n      simp only [List.cons_append,List.nil_append,runCount,List.getLast?_cons,List.getLast?_nil]\n      split <;> simp_all\n    | cons c xs =>\n      simp only [List.cons_append,runCount] at ih ⊢\n      have hl : (b::c::xs).getLast?=(c::xs).getLast? := by simp\n      rw [hl]\n      omega\n\ntheorem runCount_reverse (xs : List Nat) : runCount xs.reverse=runCount xs := by\n  induction xs with\n  | nil => rfl\n  | cons a xs ih =>\n    rw [List.reverse_cons,runCount_append_singleton,ih,List.getLast?_reverse,runCount_cons]\n\nabbrev Run := Nat × Nat\n\ndef expand : List Run → List Nat\n  | [] => []\n  | (a,m)::rs => List.replicate m a ++ expand rs\n\ndef Reduced : List Run → Prop\n  | [] => True\n  | (a,m)::rs => 0<m ∧ (expand rs).head? ≠ some a ∧ Reduced rs\n\ndef Positive (rs : List Run) : Prop := ∀ r ∈ rs, 0<r.2\n\ntheorem expand_head (a m : Nat) (rs : List Run) (hm : 0<m) :\n    (expand ((a,m)::rs)).head?=some a := by\n  cases m with\n  | zero => omega\n  | succ m => simp [expand,List.replicate_succ]\n\ntheorem reduced_positive (rs : List Run) (hr : Reduced rs) : Positive rs := by\n  induction rs with\n  | nil => simp [Positive]\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    intro s hs\n    simp only [List.mem_cons] at hs\n    rcases hs with hs | hs\n    · subst s; exact hr.1\n    · exact ih hr.2.2 s hs\n\ntheorem runCount_expand_le (rs : List Run) (hp : Positive rs) :\n    runCount (expand rs) ≤ rs.length := by\n  induction rs with\n  | nil => simp [expand,runCount]\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    have hm := hp (a,m) (by simp)\n    have hs : Positive rs := fun s hs => hp s (by simp [hs])\n    have hh := ih hs\n    rw [expand,runCount_replicate_append,if_neg (by omega)]\n    simp only [List.length_cons]\n    split <;> omega\n\ntheorem runCount_expand_eq_iff (rs : List Run) (hp : Positive rs) :\n    runCount (expand rs)=rs.length ↔ Reduced rs := by\n  induction rs with\n  | nil => simp [expand,runCount,Reduced]\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    have hm := hp (a,m) (by simp)\n    have hs : Positive rs := fun s hs => hp s (by simp [hs])\n    have hle := runCount_expand_le rs hs\n    have heq := ih hs\n    rw [expand,runCount_replicate_append,if_neg (by omega)]\n    simp only [List.length_cons,Reduced]\n    constructor\n    · intro he\n      have hn : (expand rs).head? ≠ some a := by\n        intro hz\n        rw [if_pos hz] at he\n        omega\n      rw [if_neg hn] at he\n      exact ⟨hm,hn,heq.mp (by omega)⟩\n    · rintro ⟨_,hn,hr⟩\n      rw [if_neg hn,heq.mpr hr]\n\ntheorem runCount_expand (rs : List Run) (hr : Reduced rs) :\n    runCount (expand rs)=rs.length :=\n  (runCount_expand_eq_iff rs (reduced_positive rs hr)).mpr hr\n\ntheorem reduced_exists (xs : List Nat) : ∃ rs, Reduced rs ∧ expand rs=xs := by\n  induction xs using List.replicateRecOn with\n  | h0 => exact ⟨[],True.intro,rfl⟩\n  | hr a m hm =>\n    exact ⟨[(a,m)],⟨hm,by simp [expand],True.intro⟩,by simp [expand]⟩\n  | hi a b m xs hab hm ih =>\n    obtain ⟨rs,hr,he⟩ := ih\n    refine ⟨(a,m)::rs,⟨hm,?_,hr⟩,?_⟩\n    · rw [he]\n      simp [Ne.symm hab]\n    · simp [expand,he]\n\ntheorem expand_append (rs ss : List Run) : expand (rs++ss)=expand rs++expand ss := by\n  induction rs with\n  | nil => rfl\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    simp [expand,ih,List.append_assoc]\n\ntheorem expand_reverse (rs : List Run) : expand rs.reverse=(expand rs).reverse := by\n  induction rs with\n  | nil => rfl\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    simp [List.reverse_cons,expand_append,expand,ih,List.reverse_append]\n\ntheorem reduced_reverse (rs : List Run) (hr : Reduced rs) : Reduced rs.reverse := by\n  have hp : Positive rs.reverse := by\n    intro r hm\n    exact reduced_positive rs hr r (List.mem_reverse.mp hm)\n  apply (runCount_expand_eq_iff rs.reverse hp).mp\n  rw [expand_reverse,runCount_reverse,runCount_expand rs hr,List.length_reverse]\n\n/-- Positive lengths and distinct adjacent labels make the maximal-run\ndecomposition unique, including its actual lengths. -/\ntheorem reduced_unique (rs ss : List Run) (hr : Reduced rs) (hs : Reduced ss)\n    (he : expand rs=expand ss) : rs=ss := by\n  induction rs generalizing ss with\n  | nil =>\n    cases ss with\n    | nil => rfl\n    | cons s ss =>\n      rcases s with ⟨b,n⟩\n      have hh := congrArg List.head? he\n      rw [expand_head b n ss hs.1] at hh\n      contradiction\n  | cons r rs ih =>\n    rcases r with ⟨a,m⟩\n    cases ss with\n    | nil =>\n      have hh := congrArg List.head? he\n      rw [expand_head a m rs hr.1] at hh\n      contradiction\n    | cons s ss =>\n      rcases s with ⟨b,n⟩\n      have hh := congrArg List.head? he\n      rw [expand_head a m rs hr.1,expand_head b n ss hs.1] at hh\n      have hab : a=b := Option.some.inj hh\n      subst b\n      obtain ⟨hmn,hrs⟩ := first_run_unique a m n (expand rs) (expand ss) hr.2.1 hs.2.1 he\n      subst n\n      rw [ih ss hr.2.2 hs.2.2 hrs]\n\ntheorem symmetric_reduced (xs : List Nat) (hs : xs.reverse=xs)\n    (rs : List Run) (hr : Reduced rs) (he : expand rs=xs) : rs.reverse=rs := by\n  apply reduced_unique _ _ (reduced_reverse rs hr) hr\n  rw [expand_reverse,he,hs]\n\ntheorem runCount_three (a b u v : Nat) (hu : 0<u) (hv : 0<v) (hab : a≠b) :\n    runCount (three a b u v)=3 := by\n  let rs : List Run := [(a,u),(b,v),(a,u)]\n  have hr : Reduced rs := by\n    refine ⟨hu,?_,hv,?_,hu,?_,True.intro⟩\n    · rw [expand_head b v [(a,u)] hv]\n      simp [Ne.symm hab]\n    · rw [expand_head a u [] hu]\n      simp [hab]\n    · simp [expand]\n  have h := runCount_expand rs hr\n  simpa [rs,expand,three] using h\n\n/-- A symmetric nonempty word with fewer than five runs has exactly\none run or the literal three-run form with equal outer lengths. -/\ntheorem symmetric_small_shape (xs : List Nat) (hne : xs≠[])\n    (hs : xs.reverse=xs) (hc : runCount xs≤4) :\n    (∃ a L, 0<L ∧ xs=List.replicate L a) ∨\n      ∃ a b u v, 0<u ∧ 0<v ∧ a≠b ∧ xs=three a b u v := by\n  obtain ⟨rs,hr,he⟩ := reduced_exists xs\n  have hlen : rs.length≤4 := by rw [← runCount_expand rs hr,he]; exact hc\n  have hsym := symmetric_reduced xs hs rs hr he\n  cases rs with\n  | nil => exact False.elim (hne he.symm)\n  | cons r rs =>\n    rcases r with ⟨a,u⟩\n    cases rs with\n    | nil =>\n      left\n      refine ⟨a,u,hr.1,?_⟩\n      simpa [expand] using he.symm\n    | cons r rs =>\n      rcases r with ⟨b,v⟩\n      have hab : a≠b := by\n        have hn := hr.2.1\n        rw [expand_head b v rs hr.2.2.1] at hn\n        intro hab\n        exact hn (by rw [hab])\n      cases rs with\n      | nil =>\n        have hh := congrArg List.head? hsym\n        simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,\n          List.head?_cons,Option.some.injEq,Prod.mk.injEq] at hh\n        exact False.elim (hab hh.1.symm)\n      | cons r rs =>\n        rcases r with ⟨c,w⟩\n        cases rs with\n        | nil =>\n          have hh := congrArg List.head? hsym\n          simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,\n            List.head?_cons,Option.some.injEq,Prod.mk.injEq] at hh\n          obtain ⟨rfl,rfl⟩ := hh\n          right\n          refine ⟨a,b,u,v,hr.1,hr.2.2.1,hab,?_⟩\n          simpa [expand,three] using he.symm\n        | cons r rs =>\n          rcases r with ⟨d,z⟩\n          have hrs : rs=[] := by\n            cases rs with\n            | nil => rfl\n            | cons r rs => simp at hlen\n          subst rs\n          have hh := congrArg (fun rs : List Run => rs.drop 1 |>.head?) hsym\n          simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,\n            List.cons_append,List.drop_succ_cons,List.drop_zero,List.head?_cons,\n            Option.some.injEq,Prod.mk.injEq] at hh\n          have hn := hr.2.2.2.1\n          rw [expand_head c w [(d,z)] hr.2.2.2.2.1] at hn\n          exact False.elim (hn (by rw [hh.1]))\n\ntheorem symmetric_small_count (xs : List Nat) (hne : xs≠[])\n    (hs : xs.reverse=xs) (hc : runCount xs≤4) : runCount xs=1 ∨ runCount xs=3 := by\n  rcases symmetric_small_shape xs hne hs hc with ⟨a,L,hL,rfl⟩ | ⟨a,b,u,v,hu,hv,hab,rfl⟩\n  · left\n    rw [runCount_replicate,if_neg (by omega)]\n  · right\n    exact runCount_three a b u v hu hv hab\n\nend PaperThreeRun\n",
+  "verification_scope": "EXISTING_CANONICAL_SOURCE_VALIDATION",
+  "proof_claim": "UNCHANGED_CANONICAL_SOURCE_NO_NEW_MATHEMATICS",
+  "expected_public_theorem_audits": 0,
+  "expected_imported_axiom_reports": 7,
+  "expected_existing_api_type_checks": [
+    "PaperThreeRun.runCount",
+    "PaperThreeRun.runCount_cons",
+    "PaperThreeRun.Run",
+    "PaperThreeRun.Reduced",
+    "PaperThreeRun.expand",
+    "PaperThreeRun.reduced_exists",
+    "PaperThreeRun.runCount_expand"
+  ],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 112155,
+    "sha256": "f36a629d95d8da5c20bba48a6b70d767173b48851e5f90bfda0023c4e1a7e6dc",
+    "git_blob": "b17f81e521590b218aaed84616d4860c40f29912"
+  },
+  "source_catalog_index": 2,
+  "input_manifest": {
+    "bytes": 66628,
+    "sha256": "96a5f37e7535dbf6d6e6eed2a1714ffa70554161536fe3316a35d984068cea94",
+    "git_blob": "9283efecce04b8ede2b0efefec78a2f0f67cf6a7"
+  },
+  "source_commit": "e9cf34be7cde19570c48ac9275024aed30a0a3e9",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target003.json",
+  "imports": [
+    "P196.RunLengthDynamics.ThreeRun.Normalize"
+  ],
+  "status": "COMPILE_COLLECTED_AWAITING_CHECKS",
+  "stages": {
+    "compile": {
+      "label": "target003-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/context/P196/RunLengthDynamics/ThreeRun/Count.olean",
+        "P196/RunLengthDynamics/ThreeRun/Count.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/context",
+      "pid": 2562,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.9228983519999758,
+      "stdout": "",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "intended_claim_tag": "evidence/ffba-original-entry-605068b57b0772dc6afb2b677d14166c5d01e0ee",
+  "original_entry": {
+    "schema": "FFBA_ROOT361_ORIGINAL_ENTRY_V1",
+    "module": "P196.RunLengthDynamics.ThreeRun.Count",
+    "source": {
+      "bytes": 11803,
+      "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a",
+      "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee"
+    },
+    "run_id": "52959706038",
+    "attempt": 1,
+    "head": "e9cf34be7cde19570c48ac9275024aed30a0a3e9",
+    "manifest": {
+      "bytes": 66628,
+      "sha256": "96a5f37e7535dbf6d6e6eed2a1714ffa70554161536fe3316a35d984068cea94",
+      "git_blob": "9283efecce04b8ede2b0efefec78a2f0f67cf6a7"
+    },
+    "status": "RESERVED_RESULT_UNCOLLECTED",
+    "command_kind": "ONE_ORIGINAL_SOURCE_COMPILE_THEN_SAME_OBJECT_CHECK_AND_IMPORTED_AUDIT",
+    "direct_project_providers": {
+      "P196.RunLengthDynamics.ThreeRun.Normalize": {
+        "source": {
+          "bytes": 6526,
+          "sha256": "36d3306eb3a57bda6cf0f2f116f0e9cce351be62ddc0662f8b843bc4df076be8",
+          "git_blob": "c6e1403c609d9d4a4e7f5b9a59ea410be20a7c22"
+        },
+        "object": {
+          "bytes": 360632,
+          "sha256": "ac29f45828709dd8f4f8b51e7713c94eb59d445881ef7e01e33231f85b2e7e93",
+          "git_blob": "5f1ee784a34b1a66807877dfbf0c0b0a37357772"
+        },
+        "imports": [
+          "P196.SaturatedProfile.TemplateStep"
+        ],
+        "origin": {
+          "kind": "PRIOR_FULLY_CHECKED_PASS_THIS_COHORT",
+          "verification_scope": "EXISTING_CANONICAL_SOURCE_VALIDATION",
+          "source_inline_audits": 0,
+          "imported_api_type_checks": [
+            "PaperThreeRun.three"
+          ],
+          "canonical_new_mathematics_credit": 0,
+          "checkpoint_commit": "32788449ba9292930033ec4aea3bfaaf63550628",
+          "compile_carrier": 18326538697,
+          "final_carrier": 18327945887
+        }
+      }
+    },
+    "claim_transport": {
+      "tag": "evidence/ffba-original-entry-605068b57b0772dc6afb2b677d14166c5d01e0ee",
+      "commit": "640661f4dde06f5471c3eca3533d1bcdc6b8720a",
+      "method": "POST_CREATE_ONLY_201_THEN_EXACT_GET",
+      "create_response": {
+        "ref": "refs/tags/evidence/ffba-original-entry-605068b57b0772dc6afb2b677d14166c5d01e0ee",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LTYwNTA2OGI1N2IwNzcyZGM2YWZiMmI2NzdkMTQxNjZjNWQwMWUwZWU",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-605068b57b0772dc6afb2b677d14166c5d01e0ee",
+        "object": {
+          "sha": "640661f4dde06f5471c3eca3533d1bcdc6b8720a",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/640661f4dde06f5471c3eca3533d1bcdc6b8720a"
+        }
+      },
+      "readback": {
+        "ref": "refs/tags/evidence/ffba-original-entry-605068b57b0772dc6afb2b677d14166c5d01e0ee",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LTYwNTA2OGI1N2IwNzcyZGM2YWZiMmI2NzdkMTQxNjZjNWQwMWUwZWU",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-605068b57b0772dc6afb2b677d14166c5d01e0ee",
+        "object": {
+          "sha": "640661f4dde06f5471c3eca3533d1bcdc6b8720a",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/640661f4dde06f5471c3eca3533d1bcdc6b8720a"
+        }
+      },
+      "write_retries": 0
+    },
+    "claim_commit": "640661f4dde06f5471c3eca3533d1bcdc6b8720a",
+    "claim_tag": "evidence/ffba-original-entry-605068b57b0772dc6afb2b677d14166c5d01e0ee"
+  },
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [],
+    "expected": []
+  },
+  "source_after": {
+    "bytes": 11803,
+    "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a",
+    "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 493896,
+        "sha256": "855169ce358a4daa0c9ec55c828b922ecfbe73b6aa05a1325e4613bb8566ab64",
+        "git_blob": "0cc70daa36fabaaa39004161f834b6b050687275"
+      },
+      "path": "/home/runner/work/_temp/ffba-carry-cofinal-fresh-52959706038/quarantine/605068b57b0772dc6afb2b677d14166c5d01e0ee/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 493896,
+    "sha256": "855169ce358a4daa0c9ec55c828b922ecfbe73b6aa05a1325e4613bb8566ab64",
+    "git_blob": "0cc70daa36fabaaa39004161f834b6b050687275"
+  }
+}

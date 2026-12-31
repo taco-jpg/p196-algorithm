@@ -1,0 +1,309 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.CarrySwitchPhysicalSeeds",
+  "source": {
+    "bytes": 13655,
+    "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444",
+    "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528"
+  },
+  "exact_source_utf8": "import P196.Foundations.LychrelDigitSums\nimport P196.CarrySwitchSeedBound\n\nnamespace N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.CarrySwitchBalance\nopen N152CarrySeparation.CarrySwitchPrefixSum\nopen N152CarrySeparation.CarrySwitchSeedBound\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- The literal first n coefficients of the original full row. -/\ndef coefficientWord (q : Nat → Nat) (n : Nat) : List Nat :=\n  List.ofFn (fun i : Fin n => q i.val)\n\ndef halfWord (q : Nat → Nat) (L : Nat) : List Nat :=\n  coefficientWord q (L / 2)\n\n/-- The actual center is retained, including the odd-width coefficient. -/\ndef centerWord (q : Nat → Nat) (L : Nat) : List Nat :=\n  if L % 2 = 0 then [] else [q (L / 2)]\n\nprivate theorem coefficientWord_take (q : Nat → Nat) (L n : Nat)\n    (hn : n ≤ L) :\n    (coefficientWord q L).take n = coefficientWord q n := by\n  apply List.ext_getElem\n    (by simp only [List.length_take, coefficientWord, List.length_ofFn,\n      Nat.min_eq_left hn])\n  intro i hi hj\n  simp only [List.getElem_take, coefficientWord, List.getElem_ofFn]\n\nprivate theorem coefficientWord_succ (q : Nat → Nat) (n : Nat) :\n    coefficientWord q (n + 1) = coefficientWord q n ++ [q n] := by\n  let W := coefficientWord q (n + 1)\n  have hn : n < W.length := by\n    simp only [W, coefficientWord, List.length_ofFn]\n    omega\n  have hTake : W.take (n + 1) = W :=\n    List.take_of_length_le\n      (by simpa only [W, coefficientWord, List.length_ofFn] using\n        (Nat.le_refl (n + 1)))\n  have hPrefix : W.take n = coefficientWord q n :=\n    coefficientWord_take q (n + 1) n (by omega)\n  calc\n    coefficientWord q (n + 1) = W.take (n + 1) := hTake.symm\n    _ = W.take n ++ [W[n]] := List.take_succ_eq_append_getElem hn\n    _ = coefficientWord q n ++ [q n] := by\n      rw [hPrefix]\n      simp only [W, coefficientWord, List.getElem_ofFn]\n\n/-- The missing cross-namespace identification, with no coefficient bound\nand no altered incoming carry on an interior interval. -/\ntheorem exitCarry_coefficientWord (q : Nat → Nat) (n : Nat) :\n    exitCarry (coefficientWord q n) 0 = DecimalDigits.carry q n := by\n  induction n with\n  | zero =>\n      simp only [coefficientWord, List.ofFn_zero, exitCarry, DecimalDigits.carry]\n  | succ n ih =>\n      rw [coefficientWord_succ, exit_append]\n      change (q n + exitCarry (coefficientWord q n) 0) / 10 =\n        (q n + DecimalDigits.carry q n) / 10\n      rw [ih]\n\nprivate theorem coefficientWord_reverse (q : Nat → Nat) (L : Nat)\n    (hSym : ∀ i, i < L → q i = q (L - 1 - i)) :\n    (coefficientWord q L).reverse = coefficientWord q L := by\n  apply List.ext_getElem\n    (by simp only [List.length_reverse])\n  intro i hi hj\n  have hiL : i < L := by\n    simpa only [coefficientWord, List.length_ofFn] using hj\n  rw [List.getElem_reverse]\n  simpa only [coefficientWord, List.length_ofFn, List.getElem_ofFn] using\n    (hSym i hiL).symm\n\nprivate theorem half_center_prefix (q : Nat → Nat) (L : Nat) :\n    halfWord q L ++ centerWord q L = coefficientWord q (L - L / 2) := by\n  by_cases hEven : L % 2 = 0\n  · have hIndex : L - L / 2 = L / 2 := by omega\n    simp only [halfWord, centerWord, if_pos hEven, List.append_nil, hIndex]\n  · have hIndex : L - L / 2 = L / 2 + 1 := by omega\n    simpa only [halfWord, centerWord, if_neg hEven, hIndex] using\n      (coefficientWord_succ q (L / 2)).symm\n\n/-- Prefix identifications are restricted to the physical half-row.\nNo equality of irrelevant infinite carry tracks is asserted. -/\nstructure PhysicalCarryData (q : Nat → Nat) (L : Nat) : Prop where\n  half_length : (halfWord q L).length = L / 2\n  center_length : (centerWord q L).length = L % 2\n  whole_word : coefficientWord q L =\n    (halfWord q L ++ centerWord q L) ++ (halfWord q L).reverse\n  center_inlet : exitCarry (halfWord q L ++ centerWord q L) 0 =\n    DecimalDigits.carry q (L - L / 2)\n  low_prefix : ∀ i, i ≤ L / 2 →\n    exitCarry ((halfWord q L).take i) 0 = DecimalDigits.carry q i\n  high_prefix : ∀ i, i ≤ L / 2 →\n    exitCarry ((halfWord q L).reverse.take (L / 2 - i))\n      (exitCarry (halfWord q L ++ centerWord q L) 0) =\n      DecimalDigits.carry q (L - i)\n  whole_exit : exitCarry (coefficientWord q L) 0 = DecimalDigits.carry q L\n\ntheorem physical_carry_tracks (q : Nat → Nat) (L : Nat)\n    (hSym : ∀ i, i < L → q i = q (L - 1 - i)) :\n    PhysicalCarryData q L := by\n  let m := L / 2\n  let W := coefficientWord q L\n  let A := halfWord q L\n  let C := centerWord q L\n  have hm : m ≤ L := by dsimp [m]; omega\n  have hWLength : W.length = L := by\n    simp only [W, coefficientWord, List.length_ofFn]\n  have hALength : A.length = m := by\n    simp only [A, halfWord, coefficientWord, List.length_ofFn, m]\n  have hCLength : C.length = L % 2 := by\n    by_cases hEven : L % 2 = 0\n    · simpa only [C, centerWord, if_pos hEven, List.length_nil] using hEven.symm\n    · have hRem : L % 2 = 1 := by omega\n      simpa only [C, centerWord, if_neg hEven, List.length_cons,\n        List.length_nil] using hRem.symm\n  have hAPrefix : A = W.take m := by\n    change coefficientWord q m = (coefficientWord q L).take m\n    exact (coefficientWord_take q L m hm).symm\n  have hWReverse : W.reverse = W := coefficientWord_reverse q L hSym\n  have hAReverse : A.reverse = W.drop (L - m) := by\n    rw [hAPrefix, List.reverse_take, hWReverse, hWLength]\n  have hAC : A ++ C = coefficientWord q (L - m) :=\n    half_center_prefix q L\n  have hCenter : exitCarry (A ++ C) 0 = DecimalDigits.carry q (L - m) := by\n    rw [hAC]\n    exact exitCarry_coefficientWord q (L - m)\n  have hBase : exitCarry (W.take (L - m)) 0 = exitCarry (A ++ C) 0 := by\n    change exitCarry ((coefficientWord q L).take (L - m)) 0 =\n      exitCarry (A ++ C) 0\n    rw [coefficientWord_take q L (L - m) (by omega), hAC]\n  have hWhole : W = (A ++ C) ++ A.reverse := by\n    calc\n      W = W.take (L - m) ++ W.drop (L - m) :=\n        (List.take_append_drop (L - m) W).symm\n      _ = (A ++ C) ++ A.reverse := by\n        rw [← hAReverse]\n        change (coefficientWord q L).take (L - m) ++ A.reverse =\n          (A ++ C) ++ A.reverse\n        rw [coefficientWord_take q L (L - m) (by omega), hAC]\n  have hLow : ∀ i, i ≤ m →\n      exitCarry (A.take i) 0 = DecimalDigits.carry q i := by\n    intro i hi\n    change exitCarry ((coefficientWord q m).take i) 0 =\n      DecimalDigits.carry q i\n    rw [coefficientWord_take q m i hi]\n    exact exitCarry_coefficientWord q i\n  have hHigh : ∀ i, i ≤ m →\n      exitCarry (A.reverse.take (m - i)) (exitCarry (A ++ C) 0) =\n        DecimalDigits.carry q (L - i) := by\n    intro i hi\n    have hIndex : (L - m) + (m - i) = L - i := by omega\n    have hCut : W.take (L - i) =\n        W.take (L - m) ++ (W.drop (L - m)).take (m - i) := by\n      simpa only [hIndex] using\n        (List.take_add (l := W) (i := L - m) (j := m - i))\n    calc\n      exitCarry (A.reverse.take (m - i)) (exitCarry (A ++ C) 0) =\n          exitCarry ((W.drop (L - m)).take (m - i))\n            (exitCarry (W.take (L - m)) 0) := by\n        rw [hAReverse, hBase]\n      _ = exitCarry (W.take (L - i)) 0 := by\n        rw [hCut, exit_append]\n      _ = DecimalDigits.carry q (L - i) := by\n        change exitCarry ((coefficientWord q L).take (L - i)) 0 =\n          DecimalDigits.carry q (L - i)\n        rw [coefficientWord_take q L (L - i) (by omega)]\n        exact exitCarry_coefficientWord q (L - i)\n  exact\n    { half_length := hALength\n      center_length := hCLength\n      whole_word := hWhole\n      center_inlet := hCenter\n      low_prefix := hLow\n      high_prefix := hHigh\n      whole_exit := exitCarry_coefficientWord q L }\n\nprivate theorem support_congr_upto (m : Nat) (f g : Nat → Nat)\n    (h : ∀ i, i ≤ m → f i = g i) :\n    transitionSupport m f = transitionSupport m g := by\n  unfold transitionSupport\n  apply List.filter_congr\n  intro j hj\n  have hjm : j < m := List.mem_range.mp hj\n  rw [h j (by omega), h (j + 1) (by omega)]\n\ndef physicalSeeds (q : Nat → Nat) (L : Nat) (growth : Bool) : List Nat :=\n  differenceSeeds\n    (transitionSupport (L / 2) (DecimalDigits.carry q))\n    (transitionSupport (L / 2) (fun i => DecimalDigits.carry q (L - i)))\n    (L / 2) growth\n\nstructure PhysicalSeedData (q : Nat → Nat) (L B : Nat)\n    (growth : Bool) : Prop where\n  physical : PhysicalCarryData q L\n  half_bounded : ∀ a ∈ halfWord q L, a ≤ 18\n  center_bounded : ∀ a ∈ centerWord q L, a ≤ 18\n  low_count :\n    (transitionSupport (L / 2) (DecimalDigits.carry q)).length =\n      carrySwitches (halfWord q L) 0\n  high_count :\n    (transitionSupport (L / 2) (fun i => DecimalDigits.carry q (L - i))).length =\n      carrySwitches (halfWord q L).reverse\n        (exitCarry (halfWord q L ++ centerWord q L) 0)\n  low_budget : (transitionSupport (L / 2) (DecimalDigits.carry q)).length ≤ B\n  high_budget :\n    (transitionSupport (L / 2) (fun i => DecimalDigits.carry q (L - i))).length ≤ B + 1\n  seed_budget : (physicalSeeds q L growth).length ≤ 6 * B + 5\n  switch_cover : ∀ j, j < L / 2 →\n    (DecimalDigits.carry q j ≠ DecimalDigits.carry q (j + 1) ∨\n      DecimalDigits.carry q (L - j) ≠ DecimalDigits.carry q (L - (j + 1))) →\n    j ∈ physicalSeeds q L growth ∧ j + 1 ∈ physicalSeeds q L growth ∧\n      j + 2 ∈ physicalSeeds q L growth\n  growth_births : growth = true →\n    1 ∈ physicalSeeds q L growth ∧ L / 2 ∈ physicalSeeds q L growth\n\n/-- The only switch-budget hypothesis concerns the actual low carry.\nThe reflected budget follows through the true center inlet. -/\ntheorem physical_symmetric_seed_bound (q : Nat → Nat) (L B : Nat)\n    (growth : Bool)\n    (hBound : ∀ i, i < L → q i ≤ 18)\n    (hSym : ∀ i, i < L → q i = q (L - 1 - i))\n    (hLow : (transitionSupport (L / 2) (DecimalDigits.carry q)).length ≤ B) :\n    PhysicalSeedData q L B growth := by\n  let m := L / 2\n  let A := halfWord q L\n  let C := centerWord q L\n  let h := exitCarry (A ++ C) 0\n  have hm : m ≤ L := by dsimp [m]; omega\n  have hPhysical := physical_carry_tracks q L hSym\n  have hALength : A.length = m := hPhysical.half_length\n  have hA : ∀ a ∈ A, a ≤ 18 := by\n    intro a ha\n    change a ∈ List.ofFn (fun i : Fin m => q i.val) at ha\n    obtain ⟨i, hi⟩ := List.mem_ofFn.mp ha\n    rw [← hi]\n    exact hBound i.val (Nat.lt_of_lt_of_le i.isLt hm)\n  have hC : ∀ a ∈ C, a ≤ 18 := by\n    intro a ha\n    by_cases hEven : L % 2 = 0\n    · have hFalse : a ∈ ([] : List Nat) := by\n        simpa only [C, centerWord, if_pos hEven] using ha\n      cases hFalse\n    · have hEq : a = q m := List.mem_singleton.mp\n        (by simpa only [C, centerWord, if_neg hEven] using ha)\n      rw [hEq]\n      exact hBound m (by dsimp [m]; omega)\n  have hLowSupport :\n      transitionSupport m (fun i => exitCarry (A.take i) 0) =\n        transitionSupport m (DecimalDigits.carry q) :=\n    support_congr_upto m _ _ hPhysical.low_prefix\n  have hHighSupport :\n      transitionSupport m (fun i => exitCarry (A.reverse.take (m - i)) h) =\n        transitionSupport m (fun i => DecimalDigits.carry q (L - i)) :=\n    support_congr_upto m _ _ hPhysical.high_prefix\n  have hListLowCount :\n      (transitionSupport m (fun i => exitCarry (A.take i) 0)).length =\n        carrySwitches A 0 := by\n    rw [transitionSupport_length_eq_sum]\n    simpa only [hALength] using (carrySwitches_eq_prefix_sum A 0).symm\n  have hListLow : carrySwitches A 0 ≤ B := by\n    rw [← hListLowCount, hLowSupport]\n    exact hLow\n  obtain ⟨_, hLowCount, hHighCount, _, hHighBudget, hSeedBudget, _, _⟩ :=\n    symmetric_word_difference_seed_bound A C B growth hA hC hListLow\n  change (transitionSupport A.length (fun j => exitCarry (A.take j) 0)).length =\n    carrySwitches A 0 at hLowCount\n  rw [hALength, hLowSupport] at hLowCount\n  change (transitionSupport A.length\n    (fun j => exitCarry (A.reverse.take (A.length - j)) h)).length =\n      carrySwitches A.reverse h at hHighCount\n  rw [hALength, hHighSupport] at hHighCount\n  change (transitionSupport A.length\n    (fun j => exitCarry (A.reverse.take (A.length - j)) h)).length ≤ B + 1\n      at hHighBudget\n  rw [hALength, hHighSupport] at hHighBudget\n  change (differenceSeeds\n    (transitionSupport A.length (fun j => exitCarry (A.take j) 0))\n    (transitionSupport A.length\n      (fun j => exitCarry (A.reverse.take (A.length - j)) h))\n    A.length growth).length ≤ 6 * B + 5 at hSeedBudget\n  rw [hALength, hLowSupport, hHighSupport] at hSeedBudget\n  have hCover := differenceSeeds_cover m (DecimalDigits.carry q)\n    (fun i => DecimalDigits.carry q (L - i)) growth\n  exact\n    { physical := hPhysical\n      half_bounded := hA\n      center_bounded := hC\n      low_count := hLowCount\n      high_count := hHighCount\n      low_budget := hLow\n      high_budget := hHighBudget\n      seed_budget := hSeedBudget\n      switch_cover := hCover.1\n      growth_births := hCover.2 }\n\n/-- Original admissibility supplies the coefficient bounds and symmetry.\nThe remaining premise is exactly the indexed low-switch sum at this row. -/\ntheorem physical_admissible_seed_bound (q : Nat → Nat) (L B : Nat)\n    (growth : Bool) (h : FoldedDecimal.Admissible L q)\n    (hLow : ((List.range (L / 2)).map (fun j =>\n      changeBit (DecimalDigits.carry q j)\n        (DecimalDigits.carry q (j + 1)))).sum ≤ B) :\n    PhysicalSeedData q L B growth := by\n  apply physical_symmetric_seed_bound q L B growth h.2.2.1 h.2.2.2.1\n  rw [transitionSupport_length_eq_sum]\n  exact hLow\n\n#print axioms exitCarry_coefficientWord\n#print axioms physical_carry_tracks\n#print axioms physical_symmetric_seed_bound\n#print axioms physical_admissible_seed_bound\nend N152CarrySeparation.CarrySwitchPhysicalSeeds\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 4,
+  "expected_imported_axiom_reports": 4,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 110101,
+    "sha256": "cd2a48e0aa9ad8b129492972cd48ba924ad6d9ce0bf3bdd14419b75591682216",
+    "git_blob": "480fa18d0f1426b5280a709cb54e74a78c06ecc4"
+  },
+  "source_catalog_index": 0,
+  "input_manifest": {
+    "bytes": 52021,
+    "sha256": "0e55b4b21e41b0d4a0ca8123edef1d732c9b3c9b6c51ff8afd69c28100c77e97",
+    "git_blob": "63a6b86fb6fb2d0da3bd05b43d44416091917e81"
+  },
+  "source_commit": "044c041cc1064a9834766319ee1a577fc4da761a",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target001.json",
+  "imports": [
+    "P196.Foundations.LychrelDigitSums",
+    "P196.CarrySwitchSeedBound"
+  ],
+  "status": "COMPILE_COLLECTED_AWAITING_CHECKS",
+  "stages": {
+    "compile": {
+      "label": "target001-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/context/P196/CarrySwitchPhysicalSeeds.olean",
+        "P196/CarrySwitchPhysicalSeeds.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/context",
+      "pid": 2217,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.4367261219999818,
+      "stdout": "'N152CarrySeparation.CarrySwitchPhysicalSeeds.exitCarry_coefficientWord' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_carry_tracks' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_symmetric_seed_bound' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_admissible_seed_bound' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 521,
+        "sha256": "d8c696969c62397abf786c55e4701f4f2bda9c99edd9ba5be310065878f59209",
+        "git_blob": "693670ea6de4b1e83321d288c042df7f76fc55bd"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "intended_claim_tag": "evidence/ffba-original-entry-941f01c0e89f0d07a77418ab60e3285529746528",
+  "original_entry": {
+    "schema": "FFBA_ROOT361_ORIGINAL_ENTRY_V1",
+    "module": "P196.CarrySwitchPhysicalSeeds",
+    "source": {
+      "bytes": 13655,
+      "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444",
+      "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528"
+    },
+    "run_id": "52952057812",
+    "attempt": 1,
+    "head": "044c041cc1064a9834766319ee1a577fc4da761a",
+    "manifest": {
+      "bytes": 52021,
+      "sha256": "0e55b4b21e41b0d4a0ca8123edef1d732c9b3c9b6c51ff8afd69c28100c77e97",
+      "git_blob": "63a6b86fb6fb2d0da3bd05b43d44416091917e81"
+    },
+    "status": "RESERVED_RESULT_UNCOLLECTED",
+    "command_kind": "ONE_ORIGINAL_SOURCE_COMPILE_THEN_SAME_OBJECT_CHECK_AND_IMPORTED_AUDIT",
+    "direct_project_providers": {
+      "P196.Foundations.LychrelDigitSums": {
+        "source": {
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+        },
+        "object": {
+          "bytes": 13922984,
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3"
+        },
+        "imports": [
+          "Std"
+        ],
+        "origin": {
+          "kind": "UNCHANGED_ORIGINAL_NATIVE_AND_INLINE_AXIOMS_ONLY",
+          "receipt": {
+            "bytes": 23502,
+            "git_blob": "70e148b30dbec20262793ff71421e93ea1dc87a8",
+            "sha256": "f191489d9a0550ce9939bc926e186b2bf9d9236c5f325b3c9f2fdffd203fd67e"
+          },
+          "runtime_receipt": {
+            "bytes": 746,
+            "git_blob": "fcffd9747cc55be4cafa7cc590e1558a33e8b40c",
+            "sha256": "2553f35b47e489d03e8dd9f5e8e055bd8a5985463273c3fba1bb70bb1e291433"
+          },
+          "original": {
+            "attempt": 1,
+            "head": "56565d7b06b2dcefe605af6047f0139a7272a8fd",
+            "job_id": 163879659750,
+            "run_id": 52932851288
+          },
+          "carrier_descriptor": {
+            "bytes": 1191,
+            "git_blob": "d5a201c7e0d15f6f522e3f722c53236267468207",
+            "sha256": "da4a8eb5eb411e6cdf23a6c96d867c450cfac6d2ad3a6d0948412304ce238eef"
+          },
+          "compressed": {
+            "bytes": 4623361,
+            "git_blob": "2872ff56eb3ebb460810ea86a150f475adc8d97a",
+            "sha256": "c231dd4b9d490066458d1a632fb34619b6439cbee68ee08dde7e19e5890f3e14"
+          },
+          "ordered_inline_audits": 126,
+          "separate_original_checker_claim": false,
+          "independent_original_imported_audit_claim": false,
+          "canonical_registry_acceptance_claim": false,
+          "no_compile": true,
+          "no_replay": true
+        }
+      },
+      "P196.CarrySwitchSeedBound": {
+        "source": {
+          "bytes": 8066,
+          "sha256": "6eff4868c1dfc7e2cf671fa9b610a61101a87b375960fabc2623dea725e75d65",
+          "git_blob": "a0fd35581f59b99e08f496b3e7e133e80b203eb7"
+        },
+        "object": {
+          "bytes": 271360,
+          "sha256": "ea50738e1eebfb29da6ac7044e03f89385c5c24fc4bf50e3f3d5be65312e1549",
+          "git_blob": "ca9cc952dc364a58e12aeb7163eb6e8188feb11b"
+        },
+        "imports": [
+          "P196.CarrySwitchPrefixSum"
+        ],
+        "origin": {
+          "kind": "UNCHANGED_ORIGINAL_THREE_GATE_PASS",
+          "receipt": {
+            "bytes": 19610,
+            "git_blob": "186ec3a3dfda0b30331415f3ba85289a981919e5",
+            "sha256": "13efdb707ebbe3ffab2652d12698591de5c879e6fe7c829a8810c8d4578f01ad"
+          },
+          "runtime_receipt": {
+            "bytes": 802,
+            "git_blob": "a981ebf446d053abcc81112d54cfe0aefcc48d2b",
+            "sha256": "0432445155a9d9843d8e3fa1029e062e8fc5b8a391602a060f67f58cac5adcba"
+          },
+          "literal_recorded_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+          "compile_artifact": {
+            "artifact_id": 18321279679,
+            "artifact_name": "ffba-carry-physical-fresh-52947645775-target001-compile",
+            "donor_id": "originala0fd3552947645775",
+            "head": "620089fe5c8d24ac32c9481ec19b613ec6003049",
+            "inner_archive": {
+              "bytes": 96198,
+              "git_blob": "aecc266ba88802a8b741506bc5b4c111628c7e5d",
+              "sha256": "8c08c778a8fba6ed570c470362108a60dc17dccac7a31b902371b02bf1744701"
+            },
+            "inner_archive_member_suffix": "target001-compile.tar.gz",
+            "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ",
+            "outer_archive": {
+              "bytes": 96360,
+              "sha256": "d003f04a0a97fd3d000da00113fc8488b6375777b5df0ac61753d67352e34a88"
+            },
+            "run": 52947645775
+          },
+          "official_checker_claim": {
+            "checker_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+            "checker_invocations": 1,
+            "compile_invocations": 1,
+            "imported_audit_invocations": 1,
+            "kind": "ORIGINAL_SAME_OBJECT_OFFICIAL_CHECKER_AND_INDEPENDENT_IMPORTED_AUDIT_PASS",
+            "receipt": {
+              "bytes": 19610,
+              "git_blob": "186ec3a3dfda0b30331415f3ba85289a981919e5",
+              "sha256": "13efdb707ebbe3ffab2652d12698591de5c879e6fe7c829a8810c8d4578f01ad"
+            }
+          },
+          "no_compile": true,
+          "no_replay": true
+        }
+      }
+    },
+    "claim_transport": {
+      "tag": "evidence/ffba-original-entry-941f01c0e89f0d07a77418ab60e3285529746528",
+      "commit": "6f0469a3952a8b9ce9c202fe6230b409f977b03b",
+      "method": "POST_CREATE_ONLY_201_THEN_EXACT_GET",
+      "create_response": {
+        "ref": "refs/tags/evidence/ffba-original-entry-941f01c0e89f0d07a77418ab60e3285529746528",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LTk0MWYwMWMwZTg5ZjBkMDdhNzc0MThhYjYwZTMyODU1Mjk3NDY1Mjg",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-941f01c0e89f0d07a77418ab60e3285529746528",
+        "object": {
+          "sha": "6f0469a3952a8b9ce9c202fe6230b409f977b03b",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6f0469a3952a8b9ce9c202fe6230b409f977b03b"
+        }
+      },
+      "readback": {
+        "ref": "refs/tags/evidence/ffba-original-entry-941f01c0e89f0d07a77418ab60e3285529746528",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LTk0MWYwMWMwZTg5ZjBkMDdhNzc0MThhYjYwZTMyODU1Mjk3NDY1Mjg",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-941f01c0e89f0d07a77418ab60e3285529746528",
+        "object": {
+          "sha": "6f0469a3952a8b9ce9c202fe6230b409f977b03b",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6f0469a3952a8b9ce9c202fe6230b409f977b03b"
+        }
+      },
+      "write_retries": 0
+    },
+    "claim_commit": "6f0469a3952a8b9ce9c202fe6230b409f977b03b",
+    "claim_tag": "evidence/ffba-original-entry-941f01c0e89f0d07a77418ab60e3285529746528"
+  },
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.exitCarry_coefficientWord",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_carry_tracks",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_symmetric_seed_bound",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_admissible_seed_bound",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "N152CarrySeparation.CarrySwitchPhysicalSeeds.exitCarry_coefficientWord",
+      "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_carry_tracks",
+      "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_symmetric_seed_bound",
+      "N152CarrySeparation.CarrySwitchPhysicalSeeds.physical_admissible_seed_bound"
+    ]
+  },
+  "source_after": {
+    "bytes": 13655,
+    "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444",
+    "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 637336,
+        "sha256": "bb12245a14e2ba53a4e4ca5722d0fce8729ac3cc5eb2f1a48086a30e61f7a601",
+        "git_blob": "c9e96c23a2a559cb89edc1a55817b21dfe4fb810"
+      },
+      "path": "/home/runner/work/_temp/ffba-carry-original-runs-fresh-52952057812/quarantine/941f01c0e89f0d07a77418ab60e3285529746528/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 637336,
+    "sha256": "bb12245a14e2ba53a4e4ca5722d0fce8729ac3cc5eb2f1a48086a30e61f7a601",
+    "git_blob": "c9e96c23a2a559cb89edc1a55817b21dfe4fb810"
+  }
+}

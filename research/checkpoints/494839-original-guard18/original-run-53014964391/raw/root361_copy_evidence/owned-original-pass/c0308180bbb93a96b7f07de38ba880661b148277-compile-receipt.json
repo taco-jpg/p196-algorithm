@@ -1,0 +1,296 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.CarrySwitchPhysicalEvolution",
+  "source": {
+    "bytes": 5886,
+    "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+    "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+  },
+  "exact_source_utf8": "import P196.Foundations.LychrelDigitSums\nimport P196.CarrySwitchDifferencePropagation\n\nnamespace N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen CarrySwitchDifferencePropagation\nset_option Elab.async false\n\n/-- The original complete pair-sum row, with no alteration of its carry input. -/\ndef rows (q : Nat → Nat) (L t : Nat) : Nat → Nat :=\n  (iterPairs q L t).2\n\ndef fullWidth (q : Nat → Nat) (L t : Nat) : Nat :=\n  (iterPairs q L t).1\n\n/-- Only the strict outward half-word is used for adjacent differences. -/\ndef halfWidth (q : Nat → Nat) (L t : Nat) : Nat :=\n  fullWidth q L t / 2\n\ndef low (q : Nat → Nat) (L t i : Nat) : Nat :=\n  carry (rows q L t) i\n\ndef high (q : Nat → Nat) (L t i : Nat) : Nat :=\n  carry (rows q L t) (fullWidth q L t - i)\n\n/-- F is selected by the original full-word final carry being zero. -/\ndef isF (q : Nat → Nat) (L t : Nat) : Bool :=\n  decide (carry (rows q L t) (fullWidth q L t) = 0)\n\n/-- Every actual F step doubles the modulus; every actual G step preserves it. -/\ndef modulus (q : Nat → Nat) (L t : Nat) : Int :=\n  (2 : Int) ^ noOverflowCount (rows q L) (fullWidth q L) t\n\n/-- The exact original recurrence supplies all four RowStep clauses.\nThe G equation is used only at its original positive interior indices. -/\ntheorem original_row_step (q : Nat → Nat) (L t : Nat)\n    (ha : Admissible L q) :\n    RowStep (rows q L t) (rows q L (t+1))\n      (low q L t) (high q L t)\n      (halfWidth q L t) (halfWidth q L (t+1)) (isF q L t) := by\n  let Q := rows q L t\n  let W := fullWidth q L t\n  have had : Admissible W Q := iterPairs_admissible q L t ha\n  change RowStep Q (nextColumns Q W) (carry Q)\n    (fun i => carry Q (W-i)) (W/2) (nextWidth Q W/2)\n    (decide (carry Q W = 0))\n  refine ⟨?_, ?_, ?_, ?_⟩\n  · intro hF\n    have hc : carry Q W = 0 := of_decide_eq_true hF\n    simp only [nextWidth, if_pos hc]\n  · intro hG\n    have hc : carry Q W ≠ 0 := of_decide_eq_false hG\n    simp only [nextWidth, if_neg hc]\n    omega\n  · intro hF i hi\n    have hc : carry Q W = 0 := of_decide_eq_true hF\n    have hiW : i < W := by omega\n    have hind : W-(i+1) = W-1-i := by omega\n    simpa only [hind] using\n      next_column_no_overflow Q W i hiW had.2.2.2.1 hc\n  · intro hG i hi0 hi\n    have hc0 : carry Q W ≠ 0 := of_decide_eq_false hG\n    have hcBound : carry Q W ≤ 1 :=\n      carry_bounded Q W had.2.2.1 W (Nat.le_refl W)\n    have hc : carry Q W = 1 := by omega\n    have hiW : i < W := by omega\n    have hind : W-(i-1) = W-i+1 := by omega\n    simpa only [hind] using\n      next_column_overflow_interior Q W i hi0 hiW had.2.2.2.1 hc\n\n/-- Admissibility and both carry-bit bounds come from the same original row.\nNo nonempty half-word is required. -/\ntheorem original_row_bounds (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) :\n    ∀ t, Admissible (fullWidth q L t) (rows q L t) ∧\n      (∀ i, i < halfWidth q L t → rows q L t i ≤ 18) ∧\n      (∀ i, i ≤ halfWidth q L t →\n        low q L t i ≤ 1 ∧ high q L t i ≤ 1) := by\n  intro t\n  have had : Admissible (fullWidth q L t) (rows q L t) :=\n    iterPairs_admissible q L t ha\n  refine ⟨had, ?_, ?_⟩\n  · intro i hi\n    have hiW : i < fullWidth q L t := by\n      change i < fullWidth q L t / 2 at hi\n      omega\n    exact had.2.2.1 i hiW\n  · intro i hi\n    have hiW : i ≤ fullWidth q L t := by\n      change i ≤ fullWidth q L t / 2 at hi\n      omega\n    change carry (rows q L t) i ≤ 1 ∧\n      carry (rows q L t) (fullWidth q L t-i) ≤ 1\n    exact ⟨carry_bounded _ _ had.2.2.1 _ hiW,\n      carry_bounded _ _ had.2.2.1 _ (by omega)⟩\n\nprivate theorem thirty_two_dvd_two_pow (n : Nat) (hn : 5 ≤ n) :\n    (32 : Int) ∣ (2 : Int)^n := by\n  have hAll : ∀ d : Nat, (32 : Int) ∣ (2 : Int)^(5+d) := by\n    intro d\n    induction d with\n    | zero => exact ⟨1, by decide⟩\n    | succ d ih =>\n      obtain ⟨a, ha⟩ := ih\n      refine ⟨a*2, ?_⟩\n      calc\n        (2 : Int)^(5+(d+1)) = (2 : Int)^(5+d)*2 := by\n          simpa only [Nat.add_succ] using (Int.pow_succ (2 : Int) (5+d))\n        _ = (32*a)*2 := congrArg (fun z : Int => z*2) ha\n        _ = 32*(a*2) := Int.mul_assoc _ _ _\n  have hSplit : n = 5+(n-5) := by omega\n  simpa only [← hSplit] using hAll (n-5)\n\n/-- The already-proved original scheduler supplies at least five F steps\nwithin twelve steps. This theorem does not prove a new scheduler bound. -/\ntheorem original_modulus_relations (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) :\n    modulus q L 0 = 1 ∧\n    (∀ t, isF q L t = true →\n      modulus q L (t+1) = 2*modulus q L t) ∧\n    (∀ t, isF q L t = false →\n      modulus q L (t+1) = modulus q L t) ∧\n    5 ≤ noOverflowCount (rows q L) (fullWidth q L) 12 ∧\n    (32 : Int) ∣ modulus q L 12 := by\n  have hSchedule := nonoverflow_growth_bound q L 12 ha\n  change 12 ≤ 2*noOverflowCount (rows q L) (fullWidth q L) 12+3\n    at hSchedule\n  have hFive : 5 ≤ noOverflowCount (rows q L) (fullWidth q L) 12 := by\n    omega\n  refine ⟨rfl, ?_, ?_, hFive, ?_⟩\n  · intro t hF\n    have hc : carry (rows q L t) (fullWidth q L t) = 0 :=\n      of_decide_eq_true hF\n    change (2 : Int)^noOverflowCount (rows q L) (fullWidth q L) (t+1) =\n      2*(2 : Int)^noOverflowCount (rows q L) (fullWidth q L) t\n    simp only [noOverflowCount, if_pos hc]\n    exact Int.pow_succ' _ _\n  · intro t hG\n    have hc : carry (rows q L t) (fullWidth q L t) ≠ 0 :=\n      of_decide_eq_false hG\n    change (2 : Int)^noOverflowCount (rows q L) (fullWidth q L) (t+1) =\n      (2 : Int)^noOverflowCount (rows q L) (fullWidth q L) t\n    simp only [noOverflowCount, if_neg hc, Nat.add_zero]\n  · exact thirty_two_dvd_two_pow _ hFive\n\n#print axioms original_row_step\n#print axioms original_row_bounds\n#print axioms original_modulus_relations\n\nend N152CarrySeparation.CarrySwitchPhysicalEvolution\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 3,
+  "source_catalog": {
+    "bytes": 75327,
+    "git_blob": "20adbf2a503368d5e2bba8834a23727419e67dc7",
+    "sha256": "5cecf63b9619954e90e860cd7270547e4866e1fd3ea620ecce2e507af325a763"
+  },
+  "source_catalog_index": 2,
+  "input_manifest": {
+    "bytes": 40974,
+    "sha256": "a09439d45e28476b742891c6978da33c2b824a4d15bdbde668c9c65afeab3a24",
+    "git_blob": "57a08711a0f7096bf6d64ef0c11201cc4bd95114"
+  },
+  "source_commit": "620089fe5c8d24ac32c9481ec19b613ec6003049",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target003.json",
+  "imports": [
+    "P196.Foundations.LychrelDigitSums",
+    "P196.CarrySwitchDifferencePropagation"
+  ],
+  "status": "COMPILE_COLLECTED_AWAITING_CHECKS",
+  "stages": {
+    "compile": {
+      "label": "target003-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-carry-physical-fresh-52947645775/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-carry-physical-fresh-52947645775/context/P196/CarrySwitchPhysicalEvolution.olean",
+        "P196/CarrySwitchPhysicalEvolution.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-carry-physical-fresh-52947645775/context",
+      "pid": 2302,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.719343649999999,
+      "stdout": "'N152CarrySeparation.CarrySwitchPhysicalEvolution.original_row_step' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchPhysicalEvolution.original_row_bounds' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchPhysicalEvolution.original_modulus_relations' depends on axioms: [propext, Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 361,
+        "sha256": "435fb739db57a59b3338c2a33b2120c58032b55c91a762594ab37c7fa7c0160c",
+        "git_blob": "10bb8954b718e40b01f82870c69ec0eb46f3c5cc"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "intended_claim_tag": "evidence/ffba-original-entry-c0308180bbb93a96b7f07de38ba880661b148277",
+  "original_entry": {
+    "schema": "FFBA_ROOT361_ORIGINAL_ENTRY_V1",
+    "module": "P196.CarrySwitchPhysicalEvolution",
+    "source": {
+      "bytes": 5886,
+      "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+      "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+    },
+    "run_id": "52947645775",
+    "attempt": 1,
+    "head": "620089fe5c8d24ac32c9481ec19b613ec6003049",
+    "manifest": {
+      "bytes": 40974,
+      "sha256": "a09439d45e28476b742891c6978da33c2b824a4d15bdbde668c9c65afeab3a24",
+      "git_blob": "57a08711a0f7096bf6d64ef0c11201cc4bd95114"
+    },
+    "status": "RESERVED_RESULT_UNCOLLECTED",
+    "command_kind": "ONE_ORIGINAL_SOURCE_COMPILE_THEN_SAME_OBJECT_CHECK_AND_IMPORTED_AUDIT",
+    "direct_project_providers": {
+      "P196.Foundations.LychrelDigitSums": {
+        "source": {
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+        },
+        "object": {
+          "bytes": 13922984,
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3"
+        },
+        "imports": [
+          "Std"
+        ],
+        "origin": {
+          "kind": "UNCHANGED_ORIGINAL_NATIVE_AND_INLINE_AXIOMS_ONLY",
+          "receipt": {
+            "bytes": 23502,
+            "git_blob": "70e148b30dbec20262793ff71421e93ea1dc87a8",
+            "sha256": "f191489d9a0550ce9939bc926e186b2bf9d9236c5f325b3c9f2fdffd203fd67e"
+          },
+          "runtime_receipt": {
+            "bytes": 746,
+            "git_blob": "fcffd9747cc55be4cafa7cc590e1558a33e8b40c",
+            "sha256": "2553f35b47e489d03e8dd9f5e8e055bd8a5985463273c3fba1bb70bb1e291433"
+          },
+          "original": {
+            "attempt": 1,
+            "head": "56565d7b06b2dcefe605af6047f0139a7272a8fd",
+            "job_id": 163879659750,
+            "run_id": 52932851288
+          },
+          "carrier_descriptor": {
+            "bytes": 1191,
+            "git_blob": "d5a201c7e0d15f6f522e3f722c53236267468207",
+            "sha256": "da4a8eb5eb411e6cdf23a6c96d867c450cfac6d2ad3a6d0948412304ce238eef"
+          },
+          "compressed": {
+            "bytes": 4623361,
+            "git_blob": "2872ff56eb3ebb460810ea86a150f475adc8d97a",
+            "sha256": "c231dd4b9d490066458d1a632fb34619b6439cbee68ee08dde7e19e5890f3e14"
+          },
+          "ordered_inline_audits": 126,
+          "separate_original_checker_claim": false,
+          "independent_original_imported_audit_claim": false,
+          "canonical_registry_acceptance_claim": false,
+          "no_compile": true,
+          "no_replay": true
+        }
+      },
+      "P196.CarrySwitchDifferencePropagation": {
+        "source": {
+          "bytes": 11135,
+          "sha256": "dd33ca4deaa6e340a92004da9c2b1f3276e0b2968b1f7938012f6050fd14ca86",
+          "git_blob": "30fef4ed6d472f73dbb85e7fb56fc90091ae4095"
+        },
+        "object": {
+          "bytes": 614288,
+          "sha256": "f47875b7a81afde593190b8ab4044c9da2db21c56b5d737da6f0adc907a92522",
+          "git_blob": "5aa39c209834829a247d7deed947c91b80c674f4"
+        },
+        "imports": [
+          "P196.N152CarrySeparation.CarrySeparation"
+        ],
+        "origin": {
+          "kind": "UNCHANGED_ORIGINAL_THREE_GATE_PASS",
+          "receipt": {
+            "bytes": 17470,
+            "git_blob": "60700709964d5c99786180163ac713a59c5b4cb3",
+            "sha256": "4a866b7478fa2042531f5185d861abf98329cefb0a8dbe82e8e2eb81f158e854"
+          },
+          "runtime_receipt": {
+            "bytes": 802,
+            "git_blob": "a981ebf446d053abcc81112d54cfe0aefcc48d2b",
+            "sha256": "0432445155a9d9843d8e3fa1029e062e8fc5b8a391602a060f67f58cac5adcba"
+          },
+          "literal_recorded_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+          "compile_artifact": {
+            "artifact_id": 18321815245,
+            "artifact_name": "ffba-carry-boundary-repair-52943417292-target003-compile",
+            "donor_id": "original30fef52943417292",
+            "head": "730c4cc1a44d30dc42514e0799700a5792aed635",
+            "inner_archive": {
+              "bytes": 211425,
+              "git_blob": "f3364d7b8458e33f8fd360da8268e99053f32475",
+              "sha256": "918cec845b78211168bccba4c754125acb4ab6386557c8379b575d59d1ec22df"
+            },
+            "inner_archive_member_suffix": "target003-compile.tar.gz",
+            "kind": "ACTIONS_OUTER_ZIP_CONTAINING_ORIGINAL_COMPILE_TAR_GZ",
+            "outer_archive": {
+              "bytes": 211587,
+              "sha256": "4cf732ca9a97254a16c4cdc1e6fc9992b5a1c39c55b0e4e08cbd1f32b329656b"
+            },
+            "run": 52943417292
+          },
+          "official_checker_claim": {
+            "checker_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+            "checker_invocations": 1,
+            "compile_invocations": 1,
+            "imported_audit_invocations": 1,
+            "kind": "ORIGINAL_SAME_OBJECT_OFFICIAL_CHECKER_AND_INDEPENDENT_IMPORTED_AUDIT_PASS",
+            "receipt": {
+              "bytes": 17470,
+              "git_blob": "60700709964d5c99786180163ac713a59c5b4cb3",
+              "sha256": "4a866b7478fa2042531f5185d861abf98329cefb0a8dbe82e8e2eb81f158e854"
+            }
+          },
+          "no_compile": true,
+          "no_replay": true
+        }
+      }
+    },
+    "claim_transport": {
+      "tag": "evidence/ffba-original-entry-c0308180bbb93a96b7f07de38ba880661b148277",
+      "commit": "5532232f798be927b5e6e812a4d19c81ec045c6a",
+      "method": "POST_CREATE_ONLY_201_THEN_EXACT_GET",
+      "create_response": {
+        "ref": "refs/tags/evidence/ffba-original-entry-c0308180bbb93a96b7f07de38ba880661b148277",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LWMwMzA4MTgwYmJiOTNhOTZiN2YwN2RlMzhiYTg4MDY2MWIxNDgyNzc",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-c0308180bbb93a96b7f07de38ba880661b148277",
+        "object": {
+          "sha": "5532232f798be927b5e6e812a4d19c81ec045c6a",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/5532232f798be927b5e6e812a4d19c81ec045c6a"
+        }
+      },
+      "readback": {
+        "ref": "refs/tags/evidence/ffba-original-entry-c0308180bbb93a96b7f07de38ba880661b148277",
+        "node_id": "REF_kwDOVHvrqNoAT3JlZnMvdGFncy9ldmlkZW5jZS9mZmJhLW9yaWdpbmFsLWVudHJ5LWMwMzA4MTgwYmJiOTNhOTZiN2YwN2RlMzhiYTg4MDY2MWIxNDgyNzc",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/tags/evidence/ffba-original-entry-c0308180bbb93a96b7f07de38ba880661b148277",
+        "object": {
+          "sha": "5532232f798be927b5e6e812a4d19c81ec045c6a",
+          "type": "commit",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/5532232f798be927b5e6e812a4d19c81ec045c6a"
+        }
+      },
+      "write_retries": 0
+    },
+    "claim_commit": "5532232f798be927b5e6e812a4d19c81ec045c6a",
+    "claim_tag": "evidence/ffba-original-entry-c0308180bbb93a96b7f07de38ba880661b148277"
+  },
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.original_row_step",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.original_row_bounds",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.original_modulus_relations",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "N152CarrySeparation.CarrySwitchPhysicalEvolution.original_row_step",
+      "N152CarrySeparation.CarrySwitchPhysicalEvolution.original_row_bounds",
+      "N152CarrySeparation.CarrySwitchPhysicalEvolution.original_modulus_relations"
+    ]
+  },
+  "source_after": {
+    "bytes": 5886,
+    "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a",
+    "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 365200,
+        "sha256": "3598a4c8d72815f63ac8f834d2fcbcb797e2577f5406b0f375d68a748f26fbdd",
+        "git_blob": "d2c180ef38a8b0924d47d0e0da2fcfcfa3995100"
+      },
+      "path": "/home/runner/work/_temp/ffba-carry-physical-fresh-52947645775/quarantine/c0308180bbb93a96b7f07de38ba880661b148277/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 365200,
+    "sha256": "3598a4c8d72815f63ac8f834d2fcbcb797e2577f5406b0f375d68a748f26fbdd",
+    "git_blob": "d2c180ef38a8b0924d47d0e0da2fcfcfa3995100"
+  }
+}

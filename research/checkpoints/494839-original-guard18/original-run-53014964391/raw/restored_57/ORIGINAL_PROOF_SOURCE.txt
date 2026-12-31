@@ -1,0 +1,208 @@
+import P196.OriginalArithmeticGuard.EvenCollarFamily
+import P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation
+
+/-! Exact even-stock binary lifts, reusing accepted original edges.
+No actual cofinal entry, recurrent cycle or global P196 claim is asserted. -/
+namespace P196.OriginalArithmeticGuard.EvenCollarBinaryLifts
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalArithmeticGuard.CollaredNine
+open P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts
+  (bit carryState terminalState nine_edge head_edge final_edge)
+open P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant
+open P196.OriginalArithmeticGuard.OddNearFullAllParity (EvenGrowingCaps)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def endBit (v : Bool) : List (Bool × Bool) → Bool
+  | [] => v
+  | (_, s) :: rest => endBit s rest
+
+def tail (a h : Nat) (v : Bool) : List (Bool × Bool) → List Nat
+  | [] => [h + 9 * bit v]
+  | (r, s) :: rest =>
+      (9 - a + 9 * bit v) :: (a + 9 * bit r) :: tail a h s rest
+
+def sourceWord (a h : Nat) (blocks : List (Bool × Bool)) : Word :=
+  ⟨(a + 9) :: tail a h false blocks, none⟩
+
+theorem tail_length (a h : Nat) (v : Bool) (blocks : List (Bool × Bool)) :
+    (tail a h v blocks).length = 2 * blocks.length + 1 := by
+  induction blocks generalizing v with
+  | nil => rfl
+  | cons p rest ih =>
+      rcases p with ⟨r, s⟩
+      simp only [tail, List.length_cons, ih]
+      omega
+
+private theorem path_cons_eq {s t u : State} {q y : Nat}
+    {xs ys : List Nat} (he : Transition s q t)
+    (hy : emit s q t.high = y) (ht : PairPath t xs ys u) :
+    PairPath s (q :: xs) (y :: ys) u := by
+  rw [← hy]
+  exact PairPath.cons he ht
+
+theorem tail_path (a h : Nat) (u v : Bool) (blocks : List (Bool × Bool))
+    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :
+    PairPath (carryState (9 - a) u v) (tail a h v blocks)
+      (List.replicate (2 * blocks.length) 9 ++ [a + h])
+      (terminalState h (endBit v blocks)) := by
+  have hx0 : 1 ≤ 9 - a := by omega
+  have hx8 : 9 - a ≤ 8 := by omega
+  have hxx : 9 - (9 - a) = a := by omega
+  induction blocks generalizing u v with
+  | nil =>
+      have eh := final_edge (9 - a) h u v hx0 hx8 hh0 hh8
+      rw [hxx] at eh
+      change PairPath (carryState (9 - a) u v) [h + 9 * bit v]
+        [a + h] (terminalState h v)
+      exact path_cons_eq eh.1 eh.2 (PairPath.nil _)
+  | cons p rest ih =>
+      rcases p with ⟨r, s⟩
+      have e0 := nine_edge (9 - a) u v r hx0 hx8
+      rw [hxx] at e0
+      have e1 := nine_edge a v r s ha0 ha8
+      have hp := path_cons_eq e0.1 e0.2
+        (path_cons_eq e1.1 e1.2 (ih r s))
+      have hn : 2 * (rest.length + 1) = 2 * rest.length + 1 + 1 := by omega
+      simpa only [tail, endBit, List.length_cons, hn, List.replicate_succ,
+        List.cons_append] using hp
+
+theorem source_path (a h : Nat) (blocks : List (Bool × Bool))
+    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :
+    PairPath (initial 1) (sourceWord a h blocks).pairs
+      (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))
+      (terminalState h (endBit false blocks)) := by
+  have he := head_edge a ha0 ha8
+  exact path_cons_eq he.1 he.2 (tail_path a h true false blocks ha0 ha8 hh0 hh8)
+
+theorem source_ready_step (a h : Nat) (blocks : List (Bool × Bool))
+    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :
+    Ready (sourceWord a h blocks) ∧
+      stepWord (sourceWord a h blocks) =
+        collarWord a (a + h) (2 * h) (2 * blocks.length) := by
+  have hp := source_path a h blocks ha0 ha8 hh0 hh8
+  have ht : Terminal (terminalState h (endBit false blocks)) none := by
+    simp [Terminal, terminalState]
+  have hs := pairPath_semantics 1 (by decide)
+    ((a + 9) :: tail a h false blocks)
+    (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))
+    (terminalState h (endBit false blocks)) none hp ht
+  simpa [sourceWord, collarWord, terminalExtra, terminalCenter, terminalState] using hs
+
+theorem zero_tail (a h k : Nat) :
+    tail a h false (List.replicate k (false, false)) =
+      GrowingCollarFamily.alternating (9 - a) a k ++ [h] := by
+  induction k with
+  | zero => simp [tail, GrowingCollarFamily.alternating, bit]
+  | succ k ih =>
+      simp [List.replicate_succ, tail, GrowingCollarFamily.alternating, bit, ih]
+
+theorem zero_source (a h k : Nat) :
+    sourceWord a h (List.replicate k (false, false)) =
+      EvenCollarFamily.sourceWord a h k := by
+  simp only [sourceWord, EvenCollarFamily.sourceWord, zero_tail]
+
+theorem source_same_image (a h : Nat) (blocks : List (Bool × Bool))
+    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :
+    stepWord (sourceWord a h blocks) =
+      stepWord (EvenCollarFamily.sourceWord a h blocks.length) :=
+  (source_ready_step a h blocks ha0 ha8 hh0 hh8).2.trans
+    (EvenCollarFamily.source_ready_step a h blocks.length ha0
+      (by omega) hh8).2.symm
+
+theorem source_width (a h : Nat) (blocks : List (Bool × Bool)) :
+    width (sourceWord a h blocks) = 4 * blocks.length + 4 := by
+  simp only [width, fullCoefficients, sourceWord, Option.toList_none,
+    List.length_append, List.length_reverse, List.length_cons,
+    List.length_nil, tail_length]
+  omega
+
+theorem source_head (a h : Nat) (blocks : List (Bool × Bool)) :
+    columns (sourceWord a h blocks) 0 = a + 9 := by
+  rfl
+
+theorem source_second (a h : Nat) (blocks : List (Bool × Bool)) :
+    columns (sourceWord a h blocks) 1 =
+      match blocks with
+      | [] => h
+      | _ :: _ => 9 - a := by
+  cases blocks with
+  | nil => rfl
+  | cons p rest =>
+      rcases p with ⟨r, s⟩
+      rfl
+
+/-- Head11 is retained: the next coefficient excludes the all0/11 arm. -/
+theorem source_not_bad (a h : Nat) (blocks : List (Bool × Bool))
+    (ha0 : 1 ≤ a) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :
+    ¬ FiniteBad (sourceWord a h blocks) := by
+  have hw : 1 < width (sourceWord a h blocks) := by
+    rw [source_width]
+    omega
+  intro hbad
+  rcases hbad with hlow | ⟨hhead, hvalues⟩
+  · have hv := hlow ⟨0, by omega⟩
+    change columns (sourceWord a h blocks) 0 ≤ 9 at hv
+    rw [source_head] at hv
+    omega
+  · rw [source_head] at hhead
+    have ha : a = 2 := by omega
+    subst a
+    have hv := hvalues ⟨1, hw⟩
+    change columns (sourceWord 2 h blocks) 1 = 0 ∨
+      columns (sourceWord 2 h blocks) 1 = 11 at hv
+    rw [source_second] at hv
+    cases blocks with
+    | nil =>
+        change h = 0 ∨ h = 11 at hv
+        omega
+    | cons p rest =>
+        change 7 = 0 ∨ 7 = 11 at hv
+        omega
+
+theorem saturated_accepts_lift {N : Nat} (C : DFA N)
+    (hsat : SafeImageSaturated C) (a h : Nat) (blocks : List (Bool × Bool))
+    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)
+    (hw : C.accepts (EvenCollarFamily.sourceWord a h blocks.length)) :
+    C.accepts (sourceWord a h blocks) :=
+  hsat _ _ hw (source_ready_step a h blocks ha0 ha8 hh0 hh8).1
+    (source_not_bad a h blocks ha0 hh0 hh8)
+    (source_same_image a h blocks ha0 ha8 hh0 hh8)
+
+theorem saturated_even_caps {N : Nat} (C : DFA N)
+    (hsat : SafeImageSaturated C) (a b c : Nat)
+    (hc : EvenGrowingCaps a b c) (blocks : List (Bool × Bool))
+    (hw : C.accepts (EvenCollarFamily.sourceWord a (c / 2) blocks.length)) :
+    Ready (sourceWord a (c / 2) blocks) ∧
+      C.accepts (sourceWord a (c / 2) blocks) ∧
+      stepWord (sourceWord a (c / 2) blocks) =
+        collarWord a b c (2 * blocks.length) := by
+  have hp : 1 ≤ a ∧ a ≤ 8 ∧ 1 ≤ c / 2 ∧ c / 2 ≤ 8 ∧
+      a + c / 2 = b ∧ 2 * (c / 2) = c := by
+    rcases hc with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
+      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> decide
+  rcases hp with ⟨ha0, ha8, hh0, hh8, hab, hce⟩
+  have hs := source_ready_step a (c / 2) blocks ha0 ha8 hh0 hh8
+  refine ⟨hs.1, saturated_accepts_lift C hsat a (c / 2) blocks ha0 ha8 hh0 hh8 hw, ?_⟩
+  simpa only [hab, hce] using hs.2
+
+#print axioms tail_length
+#print axioms tail_path
+#print axioms source_path
+#print axioms source_ready_step
+#print axioms zero_tail
+#print axioms zero_source
+#print axioms source_same_image
+#print axioms source_width
+#print axioms source_head
+#print axioms source_second
+#print axioms source_not_bad
+#print axioms saturated_accepts_lift
+#print axioms saturated_even_caps
+
+end P196.OriginalArithmeticGuard.EvenCollarBinaryLifts
