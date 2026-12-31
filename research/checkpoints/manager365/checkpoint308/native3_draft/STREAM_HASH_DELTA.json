@@ -1,0 +1,28 @@
+{
+  "schema": "p196.native3.inline-capture.exact-delta.v1",
+  "before": {
+    "bytes": 16639,
+    "sha256": "69800cf575751ee1cee18e854ab72b83e082862af298c491d0ec1e21d38c1a3d",
+    "git_blob": "47e7be31f469c3280a435e8e20fb2c5a66a7d52a"
+  },
+  "after": {
+    "bytes": 17631,
+    "sha256": "4f10987fd0b11d2b1e67cb838e9288923816aae7b9011db6e57120b93163f612",
+    "git_blob": "52b08849c2dc9c476ec10ab70e6d9b500f939783"
+  },
+  "changes": [
+    {
+      "label": "bounded-stream-hash-for-carrier-covered-object",
+      "offset": 3196,
+      "before": "    def record(path, raw, known):\n",
+      "after": "    def hash_file(path, expected, limit):\n        safe(path)\n        size = path.stat().st_size\n        if size != expected[\"bytes\"] or not 0 <= size <= limit:\n            raise ValueError(\"REFERENCED_OBJECT_SIZE_BOUND\")\n        digest = hashlib.sha256()\n        git = hashlib.sha1(b\"blob \"+str(size).encode()+b\"\\0\")\n        count = 0\n        with path.open(\"rb\") as source:\n            while True:\n                check_time()\n                block = source.read(1048576)\n                if not block:\n                    break\n                count += len(block)\n                if count > size:\n                    raise ValueError(\"REFERENCED_OBJECT_CHANGED\")\n                digest.update(block)\n                git.update(block)\n        observed = {\"bytes\":count,\"sha256\":digest.hexdigest(),\"git_blob\":git.hexdigest()}\n        if observed != expected:\n            raise ValueError(\"REFERENCED_OBJECT_HASH_MISMATCH\")\n        return observed\n    def record(path, raw, known):\n"
+    },
+    {
+      "label": "avoid-small-text-bound-on-carrier-covered-binary",
+      "offset": 9252,
+      "before": "            raw = read_small(object_path)\n            if identity(raw) != capture[\"object\"] or capture[\"object\"] != target[\"object_after_all_gates\"]:\n",
+      "after": "            observed_object = hash_file(object_path, capture[\"object\"], 32*1024*1024)\n            if observed_object != capture[\"object\"] or capture[\"object\"] != target[\"object_after_all_gates\"]:\n"
+    }
+  ],
+  "scope": "Stream/hash complete carrier-covered objects up to32MiB; original DATA body limits and gate engine unchanged. Source-only; no observed failure or execution."
+}

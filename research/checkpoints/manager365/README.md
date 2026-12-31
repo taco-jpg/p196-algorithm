@@ -1,13 +1,11 @@
-# P196 management checkpoint307
+# P196 checkpoint308
 
-P196 remains OPEN. Snapshot: 2026-12-31 07:39:33 UTC.
+P196 remains OPEN. Owned admitted modules:16; new admissions in this checkpoint:0. Parent checkpoint30743a12a retains complete original native2 proof/custody evidence.
 
-Two original native2 targets are admitted after strict Lean4.19 compilation, official SAME-object replay, full imported type/body/axiom audit, original custody recovery, 和 independent object decoding. Admission:5f70d68b8a37a92b0089a8db12a7d9a55d2e05b0. Owned frontier16; canonical main intake remains pending.
+Native3 has not been activated. The selected driver reuses two admitted original objects 和 preserves39 new gates. Source overlays d0f1(target3) 和68c4(target6) change proof bodies only. The12-source focused scan is complete; the inherited-prefix control review passed112 scoped source/DATA checks, without Python execution.
 
-Native2 run52920935511 passed six gates, then target3 failed. Selected d0f1 repair changes two proof bodies;13 public headers,7 definitions 和 full13/40 audit are unchanged. The repair is uncompiled. Twelve later targets were unentered.
+Activation is blocked: emitter52b088 can report complete capture despite missing mandatory records, 和 does not join all snapshots to original EXECUTION event identities. The exact draft is preserved here.390 owns correction;295 owns independent emitter/deadline review; Root owns overall controls/current binding.
 
-DATA run52923111362 recovered all132 original regular members:131 whole-read Git blobs 和 one154840392-byte checker preserved through its exact original archive. Complete index5973eba4702449b11ac02125afd8a665797596de. Same-task conservative accounting421/600;179 remain for one explicitly bound continuation of39 new gates. The completed six gates must be reused.
+392's new source-only short-return reflection theorem preserves the supplied return 和 excludes the penultimate position under a whole nine-prefix premise. Its original9 actual attachment is pending. Neither short exit k4/k5 is closed.
 
-New research sources: actual boundary transport/short-exit restriction010365 with corrected inherited API addendum68a087 和 independent376-comparison review01f82; complete secondincoming family85d. Both are SOURCE_ONLY_UNCOMPILED. The short a14 exits k4/k5, long a9 arm, q4=8/u5=1 alternatives, 和 actual196 full-family identification remain open.
-
-All checkpoint Lean sources use .lean.txt to preserve incomplete work outside the verified source tree. Original binary objects retain their exact bytes. Main 和 verified source tree are unchanged. Current assignments 和 dependencies are in CURRENT.json 和 FRONTIER.json. Checkpoint publication does not terminate active work.
+Same task accounting remains421/600,179 remaining. No new native or DATA run. Tool stores were lost during the environment update; exact required state was restored from the published checkpoint. All Lean material here is .lean.txt outside the verified source tree. Complete source/review packets preserve every embedded original body without duplicating their entire prior checkpoint layout.
