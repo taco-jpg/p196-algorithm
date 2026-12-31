@@ -1,0 +1,233 @@
+import P196.Direct196Nongrowth.TwoEntryTenNineDepartureExit
+
+/-!
+SOURCE_ONLY_UNCOMPILED. A Q9 departure retains its original SAME low exit.
+The true U/V maps through the following zero force the last supplied phase
+to be (0,0). This is a necessary gate, not an occurrence exclusion.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryTenNineZeroCarryGate
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenSeventeenAncestorPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenSixShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenFifteenLongPhase
+open Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+open Direct196Nongrowth.TwoEntryTenNineDepartureExit
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem zero_output_reflected_zero
+    (x l lo bi : Nat) (cell : Cell x 0 l 0 lo bi) :
+    x = 0 ∧ l = 0 ∧ lo = 0 ∧ bi = 0 := by
+  rcases cell with ⟨_cap, lb, _back, lob, bib, low, back, emitted⟩
+  have smallBack : x + bi ≤ 9 := by omega
+  by_cases smallLow : x + l < 10
+  · have lo0 : lo = 0 := by omega
+    exact ⟨by omega, by omega, lo0, by omega⟩
+  · have x9 : x = 9 := by omega
+    have l1 : l = 1 := by omega
+    have bi0 : bi = 0 := by omega
+    have lo1 : lo = 1 := by omega
+    omega
+
+private theorem nine_uv_zero_ports
+    (W : Nat) (u v q : Nat → Nat) (s : Nat)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (room : s + 1 < W)
+    (ul : carry u s = 0) (vl : carry v s = 1)
+    (nine : q s = 9) (zero : q (s + 1) = 0) :
+    u s = 2 ∧ v s = 4 ∧
+    carry u (W - s) = 0 ∧ carry v (W - s) = 0 ∧
+    carry u (s + 1) = 0 ∧ carry v (s + 1) = 0 ∧
+    carry u (W - (s + 1)) = 0 ∧ carry v (W - (s + 1)) = 0 ∧
+    u (s + 1) = 0 ∧ v (s + 1) = 0 ∧
+    carry u (s + 2) = 0 ∧ carry v (s + 2) = 0 ∧
+    carry u (W - (s + 2)) = 0 ∧ carry v (W - (s + 2)) = 0 := by
+  have vc := actual_ng_cell W v s hv cv (by omega)
+  rw [vq s (by omega), vl, nine] at vc
+  rcases vc with ⟨_vcap, _vl, vbb, vlob, vbib, lowV, backV, emittedV⟩
+  have vInner0 : carry v (W - (s + 1)) = 0 := by omega
+  have vcNext := actual_ng_cell W v (s + 1) hv cv room
+  rw [vq (s + 1) room, zero, vInner0] at vcNext
+  obtain ⟨vNext0, vOut0, vNextOut0, vNextInner0⟩ :=
+    zero_output_reflected_zero (v (s + 1)) (carry v (s + 1))
+      (carry v (s + 1 + 1)) (carry v (W - (s + 1 + 1))) vcNext
+  have vSmall : v s ≤ 8 := by omega
+  have vBack0 : carry v (W - s) = 0 := by omega
+  have v4 : v s = 4 := by omega
+  have uc := actual_ng_cell W u s hu cu (by omega)
+  rw [uv s (by omega), ul, v4] at uc
+  rcases uc with ⟨_ucap, _ul, ubb, ulob, ubib, lowU, backU, emittedU⟩
+  have uInner0 : carry u (W - (s + 1)) = 0 := by omega
+  have ucNext := actual_ng_cell W u (s + 1) hu cu room
+  rw [uv (s + 1) room, vNext0, uInner0] at ucNext
+  obtain ⟨uNext0, uOut0, uNextOut0, uNextInner0⟩ :=
+    zero_output_reflected_zero (u (s + 1)) (carry u (s + 1))
+      (carry u (s + 1 + 1)) (carry u (W - (s + 1 + 1))) ucNext
+  have uBack0 : carry u (W - s) = 0 := by omega
+  have u2 : u s = 2 := by omega
+  have twice : s + 1 + 1 = s + 2 := by omega
+  rw [twice] at uNextOut0 vNextOut0 uNextInner0 vNextInner0
+  exact ⟨u2, v4, uBack0, vBack0, uOut0, vOut0, uInner0, vInner0,
+    uNext0, vNext0, uNextOut0, vNextOut0, uNextInner0, vNextInner0⟩
+
+def NineZeroCarryGateData
+    (W P : Nat) (q h p g u v : Nat → Nat) (s : Nat) : Prop :=
+  NineDepartureExitData W P q h p g s ∧
+  TenCarryPhaseAt W P q h p g u v (s - 2) 0 0 ∧
+  TenPhaseMiddleAt W P q h p g u v (s - 1) 0 0 ∧
+  carry u s = 0 ∧ carry v s = 1 ∧
+  u s = 2 ∧ v s = 4 ∧
+  carry u (W - s) = 0 ∧ carry v (W - s) = 0 ∧
+  carry u (s + 1) = 0 ∧ carry v (s + 1) = 0 ∧
+  carry u (W - (s + 1)) = 0 ∧ carry v (W - (s + 1)) = 0 ∧
+  u (s + 1) = 0 ∧ v (s + 1) = 0 ∧
+  carry u (s + 2) = 0 ∧ carry v (s + 2) = 0 ∧
+  carry u (W - (s + 2)) = 0 ∧ carry v (W - (s + 2)) = 0
+
+def NineZeroCarryRestriction
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  ∀ count, 0 < count → i + 2 * count ≤ j →
+    TenPhaseWalk W P q h p g u v i count →
+    q (i + 2 * count) = 9 →
+    j = i + 2 * count + 1 ∧
+      NineZeroCarryGateData W P q h p g u v (i + 2 * count)
+
+private theorem refine_supplied_nine_zero_gate
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (room : j < W)
+    (old : NineDepartureRestriction W P q h p g u v i j) :
+    NineZeroCarryRestriction W P q h p g u v i j := by
+  intro count positive bounded walk nine
+  obtain ⟨sameExit, departed⟩ := old count positive bounded walk nine
+  let s := i + 2 * count
+  have exactExit : j = s + 1 := sameExit
+  have nextRoom : s + 1 < W := by omega
+  have departedAt : NineDepartureExitData W P q h p g s := departed
+  have qNine : q s = 9 := nine
+  have qZero : q (s + 1) = 0 := departedAt.2.1
+  have previousEight : q (s - 1) = 8 := departedAt.1.1
+  obtain ⟨m, n, state, middle, _returned⟩ := walk (count - 1) (by omega)
+  have stateIndex : i + 2 * (count - 1) = s - 2 := by dsimp [s]; omega
+  have middleIndex : i + 2 * (count - 1) + 1 = s - 1 := by dsimp [s]; omega
+  rw [stateIndex] at state
+  rw [middleIndex] at middle
+  have keptMiddle := middle
+  rcases middle with ⟨mb, _nb, _flat, _growing, ul, vl, alternatives⟩
+  have adjacent : s - 1 + 1 = s := by dsimp [s]; omega
+  rw [adjacent] at ul vl alternatives
+  obtain ⟨u2, v4, uBack0, vBack0, uOut0, vOut0, uInner0, vInner0,
+      uNext0, vNext0, uNextOut0, vNextOut0, uNextInner0, vNextInner0⟩ :=
+    nine_uv_zero_ports W u v q s hu hv cu cv uv vq nextRoom ul vl qNine qZero
+  have phaseZero : m = 0 ∧ n = 0 := by
+    rcases alternatives with
+      ⟨_q8, _v8, _u8, uPhase, vPhase, _ql0, _qb0⟩ |
+      ⟨q17, _v17, _u17, _uPhase, _vPhase, _ql1, _qb1⟩
+    · have n0 : n = 0 := by omega
+      have m0 : m = 0 := by omega
+      exact ⟨m0, n0⟩
+    · omega
+  rcases phaseZero with ⟨m0, n0⟩
+  rw [m0, n0] at state keptMiddle
+  exact ⟨sameExit, departedAt, state, keptMiddle, ul, vl,
+    u2, v4, uBack0, vBack0, uOut0, vOut0, uInner0, vInner0,
+    uNext0, vNext0, uNextOut0, vNextOut0, uNextInner0, vNextInner0⟩
+
+theorem ten_phase_with_nine_zero_gate
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j m n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (later : i < j) (room : j < W)
+    (start : TenCarryPhaseAt W P q h p g u v i m n)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ s, i ≤ s → s < j → GrowingCoupledNineAt W P q h p g s) :
+    ((TenCarryPhaseAt W P q h p g u v i m n ∧
+      TenPhaseExitData W P q h p g u v i j) ∧
+      NineDepartureRestriction W P q h p g u v i j) ∧
+      NineZeroCarryRestriction W P q h p g u v i j := by
+  have retained := ten_phase_to_existing_exit_with_nine
+    W P q h p g u v i j m n ctx hu hv cu cv uv vq later room start exited before
+  exact ⟨retained, refine_supplied_nine_zero_gate W P q h p g u v i j
+    hu hv cu cv uv vq room retained.2⟩
+
+def SeventeenFifteenNineZeroGateData
+    (W P : Nat) (q h p g u v : Nat → Nat) : Prop :=
+  ∀ k, 6 ≤ k →
+    GrowingCoupledLowExit W P q h p g (3 + k) →
+    (∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) →
+    q 7 = 10 →
+    ((3 + k ≤ W / 2 ∧ TenPhaseExitData W P q h p g u v 7 (3 + k)) ∧
+      NineDepartureRestriction W P q h p g u v 7 (3 + k)) ∧
+      NineZeroCarryRestriction W P q h p g u v 7 (3 + k)
+
+theorem seventeen_fifteen_nine_zero_gate
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : EightSeventeenOlderData L W P J a r u v q h p g b c e f) :
+    (((((EightSeventeenOlderData L W P J a r u v q h p g b c e f ∧
+      (q 6 = 8 → SeventeenEightExitData W P u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 6 →
+      SeventeenSixExitData L W P J a r u v q h p g b c e f)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenLongData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenPhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNinePhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineZeroGateData W P q h p g u v) := by
+  have retained := seventeen_fifteen_nine_departure
+    L W P J a r u v q h p g b c e f old
+  refine ⟨retained, ?_⟩
+  intro seventeen fifteen k hk exited before ten
+  have supplied := retained.2 seventeen fifteen k hk exited before ten
+  have system := old.1.1.1
+  rcases system with
+    ⟨_large, _width, _ctx, _aa, _ar, au, av, _endA, _endR, endU, endV,
+      _mapA, _mapR, mapU, mapV, _ports⟩
+  have room : 3 + k < W := by
+    have center := supplied.1.1
+    omega
+  exact ⟨supplied, refine_supplied_nine_zero_gate W P q h p g u v 7 (3 + k)
+    au av endU endV mapU mapV room supplied.2⟩
+
+#print axioms NineZeroCarryGateData
+#print axioms NineZeroCarryRestriction
+#print axioms ten_phase_with_nine_zero_gate
+#print axioms SeventeenFifteenNineZeroGateData
+#print axioms seventeen_fifteen_nine_zero_gate
+end Direct196Nongrowth.TwoEntryTenNineZeroCarryGate
