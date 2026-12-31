@@ -1,0 +1,1308 @@
+{
+  "schema": "root197-validator-v26-review-v1",
+  "status": "STATIC_SOURCE_REVIEW_NATIVE57_PENDING",
+  "baseline": {
+    "git_blob": "b3553ebb311d942ae61654bb25408cb6f08d413a",
+    "bytes": 5326,
+    "sha256": "9763cf76739043aef79af61f7e84fc7154e6c74890c68f8f4fb6f92d20aaf40a"
+  },
+  "selected": {
+    "git_blob": "ba4a06ce04f656b62bfdc51e378b32f2c0395607",
+    "bytes": 11688,
+    "sha256": "bd9c2fd951b608d7a308b7735150013cf820e9f357bb2e54d3aa75f430cc2a57"
+  },
+  "exact_patches": [
+    {
+      "before": "const accepted=[];",
+      "after": "const accepted=[],completed=new Map(),queued=new Map(queue.map((q,i)=>[q.module,{q,index:i}]));\n if(n!==57||ctl.providers.length!==187||ctl.archives.length!==38||!same(ctl.cases,queue)||r.run_id!==load(k+\"RunFinal\").id||r.run_attempt!==1)fail(\"Native57 queue/run binding\");\n if(!same(ctl.limits,{cpus:1,as_bytes:8589934592,cpu_seconds:120,wall_seconds:150})||ctl.completion_reserve_seconds!==600||ctl.case_entry_guard_seconds!==1050||ctl.stage_deadline_offset_seconds!==600)fail(\"Native57 strict limits\");\n if(queued.size!==queue.length||new Set(queue.map(q=>q.id)).size!==queue.length||queue.some(q=>ctl.providers.some(p=>p.module===q.module)))fail(\"Queued module shadowing\");\n const graphFile=byPath(\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\"),graph=JSON.parse(graphFile.text);\n if(!same(graphFile.pin,r.dependency_graph)||graph.status!==\"EXACT_DIRECT_IMPORTS_TOPOLOGICAL_NO_CASE_ENTRY\"||!same(graph.control,load(k+\"ControlPin\"))||graph.baseline_provider_count!==187||graph.cases.length!==queue.length)fail(\"Original dependency graph\");\n const stageNames=[\"strict-build\",\"official-same-object-replay\",\"imported-full-type-axiom-audit\"];\n for(let i=0;i<queue.length;i++){\n  const q=queue[i],base=\"cases/\"+q.id+\"/\",source=byPath(base+\"sources/\"+q.source_file),cf=byPath(base+\"CASE.json\");\n  const imports=[...new Set([...source.text.matchAll(/^import[ \\t]+([^\\r\\n]+)/gm)].flatMap(m=>m[1].replace(/--.*$/,\"\").trim().split(/\\s+/)))];\n  const req=imports.filter(m=>queued.has(m)).map(m=>({module:m,source:queued.get(m).q.source}));\n  if(!same(req,q.requires_cases)||req.some(d=>queued.get(d.module).index>=i)||!same(JSON.parse(cf.text),q))fail(\"Exact direct queued imports\");\n  if(imports.some(m=>!queued.has(m)&&!ctl.providers.some(p=>p.module===m)&&m!==\"Lean.PrivateName\"))fail(\"Unqualified direct import\");\n  if(!same(graph.cases[i],{id:q.id,module:q.module,source:q.source,audit:q.audit,case:cf.pin,direct_imports:imports,requires_cases:req}))fail(\"Graph row\");\n }"
+    },
+    {
+      "before": "for(const st of c.stages){",
+      "after": "if(c.head!==r.head||c.run_id!==r.run_id||c.run_attempt!==1||!same(c.control,r.control)||!same(c.requires_cases,q.requires_cases)||!same(c.case,byPath(base+\"CASE.json\").pin)||c.provider_compile_calls!==0||c.provider_replay_calls!==0)fail(\"Case run/dependency identity\");\n const bindings=[],missing=[];\n for(const req of q.requires_cases){const parent=completed.get(req.module);if(!parent)fail(\"Parent result missing before child\");if(parent.status===\"PASS_STRICT_REPLAY_FULL_AUDIT\"){if(!accepted.some(v=>v.case.module===req.module))fail(\"Parent was not fully admitted\");bindings.push({case_id:parent.id,module:parent.module,source:parent.source,object:parent.object,prior_result_pin:parent.result_pin});}else missing.push({module:req.module,source:req.source,case_id:parent.id,parent_status:parent.status,prior_result_pin:parent.result_pin});}\n if(!same(c.dependency_bindings,bindings)||!same(c.missing_requires_cases,missing))fail(\"Original parent result/object lineage\");\n if(c.status===\"UNENTERED_DEPENDENCY\"){\n  if(!missing.length||c.stages.length||c.object!==null||c.entry_intent!==null||c.native_entry!==false||files.some(f=>f.path===base+\"evidence/ENTRY_INTENT.json\"||f.path.startsWith(base+\"evidence/\"+c.module+\"/\"))||meta.members.some(m=>m.path===base+\"objects/\"+c.module+\".olean\"))fail(\"Dependency skip entered compiler\");\n  completed.set(c.module,c);continue;\n }\n if(missing.length)fail(\"Entered with missing parent\");\n const intentFile=byPath(base+\"evidence/ENTRY_INTENT.json\"),intent=JSON.parse(intentFile.text);\n if(!same(intentFile.pin,c.entry_intent)||intent.head!==r.head||intent.run_id!==r.run_id||intent.run_attempt!==1||!same(intent.control,r.control)||!same(intent.source,q.source)||!same(intent.audit,q.audit)||!same(intent.case,c.case)||!same(intent.requires_cases,q.requires_cases)||!same(intent.dependency_bindings,bindings)||!same(intent.dependency_graph,r.dependency_graph)||intent.provider_compile_calls!==0||intent.provider_replay_calls!==0||intent.providers.length!==c.provider_count)fail(\"Original entry intent\");\n for(const b of bindings){const ps=intent.providers.filter(p=>p.module===b.module);if(ps.length!==1||!same(ps[0].source,b.source)||!same(ps[0].object,b.object)||!same(ps[0].prior_result_pin,b.prior_result_pin)||ps[0].case_id!==b.case_id||ps[0].accepted_in_this_original_run!==true)fail(\"Intent parent provider custody\");}\n completed.set(c.module,c);\n if(!same(c.stages.map(st=>st.stage),stageNames.slice(0,c.stages.length)))fail(\"Original stage order\");\n for(const st of c.stages){if(!same(st.limits,ctl.limits))fail(\"Original stage limits\");"
+    },
+    {
+      "before": "\"92383f7b9aaa8431d0579769d89887d5bd312cb3\"].includes(s.pin.git_blob)",
+      "after": "\"92383f7b9aaa8431d0579769d89887d5bd312cb3\",\"c563c440487219789c40a9a66ae07bf271db1c60\",\"39e8587cc1a6b6c8927495cbee9300db07e39cbc\"].includes(s.pin.git_blob)"
+    },
+    {
+      "before": "a.text.includes(\"#print \"+e)||(",
+      "after": "a.text.includes(\"#print \"+e)||([\"053185db1e1672595931af1984ac39df248f74b1\",\"48fba8412587f2961e2111626d19f9dcd41440c1\",\"2a8bddd3c3751237806b0e090c0ab0c7d611653a\",\"8abad76ad2ad2d4a4e37e795027b5d3b2d4eb2aa\",\"19558b25f7cd7af6fb65c431d2299dc0f2263d58\",\"5eca529c34994a778c57ae8fbd26dc93d4a8212e\",\"30b92196d16cf6c405b1a5db3282eaf603cd7bbf\",\"260d324704b9ccab036f28348ada03d881910033\",\"a5506c9640e13c0f557777de50a7aad3b6c3b283\",\"9e3ebc46a18b49dff4e0afbd2d7572183ff7a93b\",\"df496089e10645d32775858ed0f913562c42c483\",\"e8cef3ec58fa5c74bbe47103546b0589a997caa1\",\"4b4848cec62204a53460abe538e75b35b94d1960\",\"7c0aea0a8d853efbafb3fd97c065e9c750dcca50\",\"bbdfeaab79c684b1e03ef406a06135ec6ea8bf61\",\"b5d128df487043b16e772238365720f538511ccb\",\"e5369f3309384cc5416e390b17d48a7c2fa67f1d\"].includes(a.pin.git_blob)&&a.text.includes(\"#check @\"+e)&&(a.text.match(/^example\\b/gm)||[]).length===q.endpoints.length)||("
+    },
+    {
+      "before": "failed:r.cases.filter(c=>c.status!==\"PASS_STRICT_REPLAY_FULL_AUDIT\").map(c=>c.module)",
+      "after": "failed:r.cases.filter(c=>c.status!==\"PASS_STRICT_REPLAY_FULL_AUDIT\"&&c.status!==\"UNENTERED_DEPENDENCY\").map(c=>c.module),blocked:r.cases.filter(c=>c.status===\"UNENTERED_DEPENDENCY\").map(c=>({module:c.module,missing:c.missing_requires_cases}))"
+    },
+    {
+      "before": "const bindings=[],missing=[];",
+      "after": "if(c.provider_count!==187+accepted.length)fail(\"Exact current provider count\");\n const bindings=[],missing=[];"
+    },
+    {
+      "before": "for(const b of bindings){const ps=intent.providers.filter(p=>p.module===b.module);",
+      "after": "const expectedProviders=[...ctl.providers.map(p=>({module:p.module,source:p.source,object:p.object,accepted_in_this_original_run:false,case_id:null,prior_result_pin:null})),...accepted.map(v=>({module:v.case.module,source:v.case.source,object:v.case.object,accepted_in_this_original_run:true,case_id:v.case.id,prior_result_pin:v.case.result_pin}))];\n const actualProviders=intent.providers.map(p=>({module:p.module,source:p.source,object:p.object,accepted_in_this_original_run:p.accepted_in_this_original_run===true,case_id:p.case_id??null,prior_result_pin:p.prior_result_pin??null}));\n if(!same(actualProviders,expectedProviders))fail(\"Complete exact provider population\");\n for(const b of bindings){const ps=intent.providers.filter(p=>p.module===b.module);"
+    }
+  ],
+  "whole_inverse_closed": true,
+  "selected_queue": [
+    {
+      "module": "CompactDonorABranchObstruction",
+      "id": "compact-donor-abranch-obstruction-native57",
+      "source": {
+        "git_blob": "c563c440487219789c40a9a66ae07bf271db1c60",
+        "bytes": 9210,
+        "sha256": "d68f53f2809e1e6c2521509674bbdf458690fa01ae635b5426408c6e61ab2db2"
+      },
+      "audit": {
+        "git_blob": "053185db1e1672595931af1984ac39df248f74b1",
+        "bytes": 1729,
+        "sha256": "cca55e9e8b16215007a8e50c36f658954aaff664394b7a9cf6a1d957ff57e8a0"
+      },
+      "source_file": "CompactDonorABranchObstruction.lean",
+      "audit_file": "CompactDonorABranchObstructionFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorABranchObstruction.donor_a_zero_window_obstruction",
+        "Rec0Rotation.CompactDonorABranchObstruction.patched_second_requires_a_one",
+        "Rec0Rotation.CompactDonorABranchObstruction.patched_third_requires_a_one"
+      ],
+      "requires_cases": []
+    },
+    {
+      "module": "CompactDonorFirstColumn",
+      "id": "compact-donor-first-column-native57",
+      "source": {
+        "git_blob": "4f888e0321d95dc89b5aeb1775b860c7f3de1831",
+        "bytes": 24538,
+        "sha256": "bcc7d9a6d58ff8f2dafeeaa11b93da3e6626343c9233566656ccd8727974937c"
+      },
+      "audit": {
+        "git_blob": "48fba8412587f2961e2111626d19f9dcd41440c1",
+        "bytes": 1391,
+        "sha256": "f7c596587293e35b89bf7164bd55da50b2520d4fb56fd03b1145f2fef42ccacb"
+      },
+      "source_file": "CompactDonorFirstColumn.lean",
+      "audit_file": "CompactDonorFirstColumnFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorFirstColumn.donor_first_column_complete",
+        "Rec0Rotation.CompactDonorFirstColumn.donor_two_links_first_column",
+        "Rec0Rotation.CompactDonorFirstColumn.donor_first_column_iff"
+      ],
+      "requires_cases": []
+    },
+    {
+      "module": "CompactDonorBOneActualWindow",
+      "id": "compact-donor-bone-actual-window-native57",
+      "source": {
+        "git_blob": "a60485485b59be48410c875114ad8f5e352bfc33",
+        "bytes": 16230,
+        "sha256": "1da1cf5e55705b5ddf71854bddbca3bde00a4a28f6dd22b1140ac0c8d376275b"
+      },
+      "audit": {
+        "git_blob": "abe0542fde2781745b7d53c80df5b069db1cc900",
+        "bytes": 1320,
+        "sha256": "fd95a755a93e9a822d807fe892c31d7548e5736135e1615105da21db7c063ab2"
+      },
+      "source_file": "CompactDonorBOneActualWindow.lean",
+      "audit_file": "CompactDonorBOneActualWindowFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorBOneActualWindow.b_one_second_window",
+        "Rec0Rotation.CompactDonorBOneActualWindow.b_one_third_window"
+      ],
+      "requires_cases": []
+    },
+    {
+      "module": "CompactDonorSecondWindow32",
+      "id": "compact-donor-second-window32-native57",
+      "source": {
+        "git_blob": "e391705aa5b1656caf5b4bf61115128c9c79f505",
+        "bytes": 14886,
+        "sha256": "55650ce501afa61a9402a8e804a6464872239fdd93e2af23fb6685e3990c7ba2"
+      },
+      "audit": {
+        "git_blob": "2a8bddd3c3751237806b0e090c0ab0c7d611653a",
+        "bytes": 2030,
+        "sha256": "a02f6c2301b67369cc1ff63a236e27b2cd7c21a4aaa1fd4f5d0fbcc17979e84d"
+      },
+      "source_file": "CompactDonorSecondWindow32.lean",
+      "audit_file": "CompactDonorSecondWindow32FullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorSecondWindow32.local_window",
+        "Rec0Rotation.CompactDonorSecondWindow32.link_window",
+        "Rec0Rotation.CompactDonorSecondWindow32.next_link_window"
+      ],
+      "requires_cases": []
+    },
+    {
+      "module": "CompactDonorFirstColumnThreeLinks",
+      "id": "compact-donor-first-column-three-links-native57",
+      "source": {
+        "git_blob": "495f244f3bc74ca295a76578cdb5ded7d700d2af",
+        "bytes": 1318,
+        "sha256": "27d8a8f01ba8c5616e42954faf8d3c34483a5c3251fde4afb0d37d4aa04d53d6"
+      },
+      "audit": {
+        "git_blob": "8abad76ad2ad2d4a4e37e795027b5d3b2d4eb2aa",
+        "bytes": 666,
+        "sha256": "92d039d20a97dedfd7d1594d3367e8f673c4b0f3c42d3ab144c2fab1410d8b22"
+      },
+      "source_file": "CompactDonorFirstColumnThreeLinks.lean",
+      "audit_file": "CompactDonorFirstColumnThreeLinksFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorFirstColumnThreeLinks.donor_three_links_first_column"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorFirstColumn",
+          "source": {
+            "git_blob": "4f888e0321d95dc89b5aeb1775b860c7f3de1831",
+            "bytes": 24538,
+            "sha256": "bcc7d9a6d58ff8f2dafeeaa11b93da3e6626343c9233566656ccd8727974937c"
+          }
+        },
+        {
+          "module": "CompactDonorABranchObstruction",
+          "source": {
+            "git_blob": "c563c440487219789c40a9a66ae07bf271db1c60",
+            "bytes": 9210,
+            "sha256": "d68f53f2809e1e6c2521509674bbdf458690fa01ae635b5426408c6e61ab2db2"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorFirstCarryRestrictions",
+      "id": "compact-donor-first-carry-restrictions-native57",
+      "source": {
+        "git_blob": "39e8587cc1a6b6c8927495cbee9300db07e39cbc",
+        "bytes": 20247,
+        "sha256": "f7587a8b57da132da495e682ed610bcf96a495168b59547ac45c9c4bc34162e0"
+      },
+      "audit": {
+        "git_blob": "19558b25f7cd7af6fb65c431d2299dc0f2263d58",
+        "bytes": 2332,
+        "sha256": "2e72a5b0891327fed93fad163f10e5fb4427800615db040528c93570a93f00ed"
+      },
+      "source_file": "CompactDonorFirstCarryRestrictions.lean",
+      "audit_file": "CompactDonorFirstCarryRestrictionsFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorFirstCarryRestrictions.patched_second_first_carries",
+        "Rec0Rotation.CompactDonorFirstCarryRestrictions.patched_third_first_carries",
+        "Rec0Rotation.CompactDonorFirstCarryRestrictions.donor_three_links_first_carries"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorFirstColumnThreeLinks",
+          "source": {
+            "git_blob": "495f244f3bc74ca295a76578cdb5ded7d700d2af",
+            "bytes": 1318,
+            "sha256": "27d8a8f01ba8c5616e42954faf8d3c34483a5c3251fde4afb0d37d4aa04d53d6"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorSecondWindow2632",
+      "id": "compact-donor-second-window2632-native57",
+      "source": {
+        "git_blob": "cbb2f9105983771782d0dee2d12b501bd2d20443",
+        "bytes": 15399,
+        "sha256": "ae1ad1a673b6e072fdc3bd53632d62085065fbf75b22f5d3559426482e8b306d"
+      },
+      "audit": {
+        "git_blob": "5eca529c34994a778c57ae8fbd26dc93d4a8212e",
+        "bytes": 4527,
+        "sha256": "e56bd750c6df47a6bf18f83be67fcf1e002247f6442d89e38c94c7972a1025fb"
+      },
+      "source_file": "CompactDonorSecondWindow2632.lean",
+      "audit_file": "CompactDonorSecondWindow2632FullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorSecondWindow2632.patched_second_window",
+        "Rec0Rotation.CompactDonorSecondWindow2632.patched_third_high30",
+        "Rec0Rotation.CompactDonorSecondWindow2632.donor_four_links_high30"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorFirstCarryRestrictions",
+          "source": {
+            "git_blob": "39e8587cc1a6b6c8927495cbee9300db07e39cbc",
+            "bytes": 20247,
+            "sha256": "f7587a8b57da132da495e682ed610bcf96a495168b59547ac45c9c4bc34162e0"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorSecondWindow32Actual",
+      "id": "compact-donor-second-window32-actual-native57",
+      "source": {
+        "git_blob": "eaa5cd5680c1964b8530500286b2d7b80485fb02",
+        "bytes": 16452,
+        "sha256": "0ccb85cb14c99bc8fab3de08ce8324ca70d10136424745a02d9865faf7560cd0"
+      },
+      "audit": {
+        "git_blob": "30b92196d16cf6c405b1a5db3282eaf603cd7bbf",
+        "bytes": 2482,
+        "sha256": "f59a5a9c8d34814dd600d7125fb3f6caa621ff828e0fd8a4b5f892aa3b86e2ae"
+      },
+      "source_file": "CompactDonorSecondWindow32Actual.lean",
+      "audit_file": "CompactDonorSecondWindow32ActualFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorSecondWindow32Actual.donor_source_window",
+        "Rec0Rotation.CompactDonorSecondWindow32Actual.donor_second_window",
+        "Rec0Rotation.CompactDonorSecondWindow32Actual.donor_three_links_window"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorSecondWindow32",
+          "source": {
+            "git_blob": "e391705aa5b1656caf5b4bf61115128c9c79f505",
+            "bytes": 14886,
+            "sha256": "55650ce501afa61a9402a8e804a6464872239fdd93e2af23fb6685e3990c7ba2"
+          }
+        },
+        {
+          "module": "CompactDonorFirstCarryRestrictions",
+          "source": {
+            "git_blob": "39e8587cc1a6b6c8927495cbee9300db07e39cbc",
+            "bytes": 20247,
+            "sha256": "f7587a8b57da132da495e682ed610bcf96a495168b59547ac45c9c4bc34162e0"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorThirdCarry2632",
+      "id": "compact-donor-third-carry2632-native57",
+      "source": {
+        "git_blob": "1c87b73d742594d1176b723b1c409d8ffef154c5",
+        "bytes": 5238,
+        "sha256": "3acb3c6f29f4df46dccc0f0520b662444921a2fcd6b935be6f7b9fed93dc41ab"
+      },
+      "audit": {
+        "git_blob": "260d324704b9ccab036f28348ada03d881910033",
+        "bytes": 1849,
+        "sha256": "c8ad300b89bbc5877f80f46ae2aa328f4f6644bf2769888fdfb82aebf5f3a86f"
+      },
+      "source_file": "CompactDonorThirdCarry2632.lean",
+      "audit_file": "CompactDonorThirdCarry2632FullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorThirdCarry2632.patched_third_second_carry28",
+        "Rec0Rotation.CompactDonorThirdCarry2632.donor_four_links_second_carry28"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorSecondWindow2632",
+          "source": {
+            "git_blob": "cbb2f9105983771782d0dee2d12b501bd2d20443",
+            "bytes": 15399,
+            "sha256": "ae1ad1a673b6e072fdc3bd53632d62085065fbf75b22f5d3559426482e8b306d"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorThirdWindow32",
+      "id": "compact-donor-third-window32-native57",
+      "source": {
+        "git_blob": "8b71625632544021d68f6bcaa2cf219cfe2c6611",
+        "bytes": 17195,
+        "sha256": "2828c67e49c43a59f595a9ce017b1c6d2056e0d7b25eb68689f12a9efbc35dd2"
+      },
+      "audit": {
+        "git_blob": "a5506c9640e13c0f557777de50a7aad3b6c3b283",
+        "bytes": 4011,
+        "sha256": "634b4c45d11986d72c7bc1840d9842468f2714b8afc8a4ac2b22c250938940c3"
+      },
+      "source_file": "CompactDonorThirdWindow32.lean",
+      "audit_file": "CompactDonorThirdWindow32FullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorThirdWindow32.patched_third_carries32",
+        "Rec0Rotation.CompactDonorThirdWindow32.patched_high30_middle",
+        "Rec0Rotation.CompactDonorThirdWindow32.donor_four_links_carries32"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorThirdCarry2632",
+          "source": {
+            "git_blob": "1c87b73d742594d1176b723b1c409d8ffef154c5",
+            "bytes": 5238,
+            "sha256": "3acb3c6f29f4df46dccc0f0520b662444921a2fcd6b935be6f7b9fed93dc41ab"
+          }
+        },
+        {
+          "module": "CompactDonorSecondWindow32Actual",
+          "source": {
+            "git_blob": "eaa5cd5680c1964b8530500286b2d7b80485fb02",
+            "bytes": 16452,
+            "sha256": "0ccb85cb14c99bc8fab3de08ce8324ca70d10136424745a02d9865faf7560cd0"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorFourthHigh30",
+      "id": "compact-donor-fourth-high30-native57",
+      "source": {
+        "git_blob": "a5c44ccfdf82572a0a3d86396fe8148921ddd094",
+        "bytes": 9068,
+        "sha256": "9481c7fdc0ca7b63a62c5957ceb82e0e897c08c7418212a8f59c4d97f896191e"
+      },
+      "audit": {
+        "git_blob": "9e3ebc46a18b49dff4e0afbd2d7572183ff7a93b",
+        "bytes": 2748,
+        "sha256": "08c7f7bbf3cb038721d19825c9bc1816d94bd881b256c567c70bddcc9442efc0"
+      },
+      "source_file": "CompactDonorFourthHigh30.lean",
+      "audit_file": "CompactDonorFourthHigh30FullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorFourthHigh30.patched_fourth_high30",
+        "Rec0Rotation.CompactDonorFourthHigh30.donor_five_links_high30"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorThirdWindow32",
+          "source": {
+            "git_blob": "8b71625632544021d68f6bcaa2cf219cfe2c6611",
+            "bytes": 17195,
+            "sha256": "2828c67e49c43a59f595a9ce017b1c6d2056e0d7b25eb68689f12a9efbc35dd2"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorHigh30Obstruction",
+      "id": "compact-donor-high30-obstruction-native57",
+      "source": {
+        "git_blob": "a93bda7d6b5a3454a152810211a698d8b3303dcc",
+        "bytes": 6852,
+        "sha256": "333063a37814175fce22a7a7caa458a447df10b78438e3c57cfb9358cc9d940e"
+      },
+      "audit": {
+        "git_blob": "df496089e10645d32775858ed0f913562c42c483",
+        "bytes": 1383,
+        "sha256": "2739c93b0266993fc82a768ceff839de4a83caf6a1fe51e2e0889ea75b08bc8b"
+      },
+      "source_file": "CompactDonorHigh30Obstruction.lean",
+      "audit_file": "CompactDonorHigh30ObstructionFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorHigh30Obstruction.patched_fifth_forces_low30",
+        "Rec0Rotation.CompactDonorHigh30Obstruction.donor_six_links_low30"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorFourthHigh30",
+          "source": {
+            "git_blob": "a5c44ccfdf82572a0a3d86396fe8148921ddd094",
+            "bytes": 9068,
+            "sha256": "9481c7fdc0ca7b63a62c5957ceb82e0e897c08c7418212a8f59c4d97f896191e"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorLow30Window",
+      "id": "compact-donor-low30-window-native57",
+      "source": {
+        "git_blob": "1b67a5b4254e88250ec79c6f3297606bc019f8a4",
+        "bytes": 14994,
+        "sha256": "204078c7b9b90dbea1700a33dcdfbfee5b1d27ac8f09e8a2c20906175b21271f"
+      },
+      "audit": {
+        "git_blob": "db3e5c531d3d1837540a890d09e1ef15d552f48c",
+        "bytes": 2926,
+        "sha256": "d35647df47acd82d00088bd257e95a28a7bacfd63622803db734cf1536e51a79"
+      },
+      "source_file": "CompactDonorLow30Window.lean",
+      "audit_file": "CompactDonorLow30WindowFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorLow30Window.patched_low30_readout",
+        "Rec0Rotation.CompactDonorLow30Window.zero_zero_requires_high36"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorThirdWindow32",
+          "source": {
+            "git_blob": "8b71625632544021d68f6bcaa2cf219cfe2c6611",
+            "bytes": 17195,
+            "sha256": "2828c67e49c43a59f595a9ce017b1c6d2056e0d7b25eb68689f12a9efbc35dd2"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorSecondSeam4952",
+      "id": "compact-donor-second-seam4952-native57",
+      "source": {
+        "git_blob": "3c90c63e3978c9b11246ce766cbd87f8226a9d4f",
+        "bytes": 18653,
+        "sha256": "a2ef2be3ed365b82f63d6a220ec2b85b1ce7eefedbfcf07f546351ece567cffd"
+      },
+      "audit": {
+        "git_blob": "b97d5d1eb1726781b13166fc54a9262f0523339c",
+        "bytes": 2401,
+        "sha256": "a4ed0ca9c4905730deabab2c65c1ab24999610d15c0ed6eed7073fdf32452eda"
+      },
+      "source_file": "CompactDonorSecondSeam4952.lean",
+      "audit_file": "CompactDonorSecondSeam4952FullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorSecondSeam4952.donor_second_seam",
+        "Rec0Rotation.CompactDonorSecondSeam4952.b_one_high_seam",
+        "Rec0Rotation.CompactDonorSecondSeam4952.donor_second_late_seam",
+        "Rec0Rotation.CompactDonorSecondSeam4952.donor_second_joined_seams"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorBOneActualWindow",
+          "source": {
+            "git_blob": "a60485485b59be48410c875114ad8f5e352bfc33",
+            "bytes": 16230,
+            "sha256": "1da1cf5e55705b5ddf71854bddbca3bde00a4a28f6dd22b1140ac0c8d376275b"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorThirdWindow4044",
+      "id": "compact-donor-third-window4044-native57",
+      "source": {
+        "git_blob": "d5b56653156bde36d6b91b7d6297d45e82c1c920",
+        "bytes": 11998,
+        "sha256": "936a153715ad004a351f44bfb9af39d79e7dc0bd8946821c314cdf41d415ba0f"
+      },
+      "audit": {
+        "git_blob": "7ba25cc89eeac72c068878ebf133edd362f8bad2",
+        "bytes": 3708,
+        "sha256": "451d423069caf6d96cca5128450d0e1f13addf50a52fdb289ca30f961007e871"
+      },
+      "source_file": "CompactDonorThirdWindow4044.lean",
+      "audit_file": "CompactDonorThirdWindow4044FullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorThirdWindow4044.b_one_third_carry_window",
+        "Rec0Rotation.CompactDonorThirdWindow4044.b_one_four_links_carry_window",
+        "Rec0Rotation.CompactDonorThirdWindow4044.b_one_four_links_valid_low42",
+        "Rec0Rotation.CompactDonorThirdWindow4044.b_one_five_links_low42"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorBOneActualWindow",
+          "source": {
+            "git_blob": "a60485485b59be48410c875114ad8f5e352bfc33",
+            "bytes": 16230,
+            "sha256": "1da1cf5e55705b5ddf71854bddbca3bde00a4a28f6dd22b1140ac0c8d376275b"
+          }
+        },
+        {
+          "module": "CompactDonorSecondWindow32",
+          "source": {
+            "git_blob": "e391705aa5b1656caf5b4bf61115128c9c79f505",
+            "bytes": 14886,
+            "sha256": "55650ce501afa61a9402a8e804a6464872239fdd93e2af23fb6685e3990c7ba2"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorBOneRightWindow",
+      "id": "compact-donor-bone-right-window-native57",
+      "source": {
+        "git_blob": "9dcbe05b75a2b2da7e62cff960a80ad2cd8ae4bf",
+        "bytes": 7501,
+        "sha256": "519f21fd969de6ec0869669fad870179d9e85092f0b08609322513feefd2447b"
+      },
+      "audit": {
+        "git_blob": "8e1c0ef9e81b834940471a7fd55a7aa0335a9cbb",
+        "bytes": 1905,
+        "sha256": "ae81cc382f6c1c3a6152530863b0b1a8a5f0533fe274b4777dd14ee7999f6631"
+      },
+      "source_file": "CompactDonorBOneRightWindow.lean",
+      "audit_file": "CompactDonorBOneRightWindowFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorBOneRightWindow.b_one_low42_right_window",
+        "Rec0Rotation.CompactDonorBOneRightWindow.b_one_five_links_right_window"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorThirdWindow4044",
+          "source": {
+            "git_blob": "d5b56653156bde36d6b91b7d6297d45e82c1c920",
+            "bytes": 11998,
+            "sha256": "936a153715ad004a351f44bfb9af39d79e7dc0bd8946821c314cdf41d415ba0f"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorThirdSeam4856",
+      "id": "compact-donor-third-seam4856-native57",
+      "source": {
+        "git_blob": "9d6dfdc753dda6d3e6ff700ab3eb30d0cef57eb8",
+        "bytes": 15967,
+        "sha256": "e627a44172d2a6c9db56df2c584710653258ee0d15363be77cba534955c21445"
+      },
+      "audit": {
+        "git_blob": "e8cef3ec58fa5c74bbe47103546b0589a997caa1",
+        "bytes": 1978,
+        "sha256": "92aa6e4dde13486ccb1befe528203d671c91fc1c2adb43248a80dd36b2e2ce1d"
+      },
+      "source_file": "CompactDonorThirdSeam4856.lean",
+      "audit_file": "CompactDonorThirdSeam4856FullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorThirdSeam4856.b_one_zero_fifty",
+        "Rec0Rotation.CompactDonorThirdSeam4856.b_one_high_fifty_fiftyfour",
+        "Rec0Rotation.CompactDonorThirdSeam4856.donor_four_links_late_constraints"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorSecondSeam4952",
+          "source": {
+            "git_blob": "3c90c63e3978c9b11246ce766cbd87f8226a9d4f",
+            "bytes": 18653,
+            "sha256": "a2ef2be3ed365b82f63d6a220ec2b85b1ce7eefedbfcf07f546351ece567cffd"
+          }
+        },
+        {
+          "module": "CompactDonorFirstCarryRestrictions",
+          "source": {
+            "git_blob": "39e8587cc1a6b6c8927495cbee9300db07e39cbc",
+            "bytes": 20247,
+            "sha256": "f7587a8b57da132da495e682ed610bcf96a495168b59547ac45c9c4bc34162e0"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorFirstColumnInterface",
+      "id": "compact-donor-first-column-interface-native57",
+      "source": {
+        "git_blob": "6cfcc53e267a60a09fc3954a61f116ebe687994b",
+        "bytes": 3198,
+        "sha256": "daecaefb8bc00fd5c15070cb5cc904741cd58f94954ddfe1fc92a288508e58df"
+      },
+      "audit": {
+        "git_blob": "4b4848cec62204a53460abe538e75b35b94d1960",
+        "bytes": 1052,
+        "sha256": "c192380febe136c3b06458c35d6f0d07adb628349b46e91efc986ac131fbc50d"
+      },
+      "source_file": "CompactDonorFirstColumnInterface.lean",
+      "audit_file": "CompactDonorFirstColumnInterfaceFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorFirstColumnInterface.patch_one_eq_firstColumn",
+        "Rec0Rotation.CompactDonorFirstColumnInterface.donor_three_links_firstColumn"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorFirstColumnThreeLinks",
+          "source": {
+            "git_blob": "495f244f3bc74ca295a76578cdb5ded7d700d2af",
+            "bytes": 1318,
+            "sha256": "27d8a8f01ba8c5616e42954faf8d3c34483a5c3251fde4afb0d37d4aa04d53d6"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactDonorEscapeFourthBarrier",
+      "id": "compact-donor-escape-fourth-barrier-native57",
+      "source": {
+        "git_blob": "0480a3950cb43578340d67bc444767466198ec8b",
+        "bytes": 2883,
+        "sha256": "2b8b652cf79b2b64888a6eae5f6d4c7fd7076121277e3450904b8c2146f059e2"
+      },
+      "audit": {
+        "git_blob": "7c0aea0a8d853efbafb3fd97c065e9c750dcca50",
+        "bytes": 892,
+        "sha256": "1a90f09822f13fb290d1d7f917b2f7e2bc3fd2d73bab293151db087f368013fe"
+      },
+      "source_file": "CompactDonorEscapeFourthBarrier.lean",
+      "audit_file": "CompactDonorEscapeFourthBarrierFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorEscapeFourthBarrier.fourth_barrier_ports",
+        "Rec0Rotation.CompactDonorEscapeFourthBarrier.profile_four_no_next_link"
+      ],
+      "requires_cases": []
+    },
+    {
+      "module": "CompactDonorEscapeFourthRetarget",
+      "id": "compact-donor-escape-fourth-retarget-native57",
+      "source": {
+        "git_blob": "88a5cd6fe05d9c4996e436fcdcf979e7ff6786a4",
+        "bytes": 6390,
+        "sha256": "ce6599e9d2a44ccd44d447bdd05b8a530cf8a86adea3080831b16bf6036471b0"
+      },
+      "audit": {
+        "git_blob": "bbdfeaab79c684b1e03ef406a06135ec6ea8bf61",
+        "bytes": 1597,
+        "sha256": "bbcf399d7ee8f71eaf2000c2f9823bf7c48b9b89fad9babdd01e3bfbdd55dc8b"
+      },
+      "source_file": "CompactDonorEscapeFourthRetarget.lean",
+      "audit_file": "CompactDonorEscapeFourthRetargetFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorEscapeFourthRetarget.retargeted_four_links",
+        "Rec0Rotation.CompactDonorEscapeFourthRetarget.fourth_column_no_fifth",
+        "Rec0Rotation.CompactDonorEscapeFourthRetarget.retarget_fourth_no_next"
+      ],
+      "requires_cases": []
+    },
+    {
+      "module": "CompactDonorEscapeEpochs",
+      "id": "compact-donor-escape-epochs-native57",
+      "source": {
+        "git_blob": "0d74f6e1c51851041e4cd06b49ee2cab3197d56c",
+        "bytes": 7488,
+        "sha256": "c43ef221a33eb04c016d4d2926862eb3af1dfde3c2d26525bd1f738b12bda456"
+      },
+      "audit": {
+        "git_blob": "b5d128df487043b16e772238365720f538511ccb",
+        "bytes": 1974,
+        "sha256": "bf9124c6401619a6962b309025ed0a94451e149ee40b8828259941d5a29e70a0"
+      },
+      "source_file": "CompactDonorEscapeEpochs.lean",
+      "audit_file": "CompactDonorEscapeEpochsFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorEscapeEpochs.epoch_choice_link",
+        "Rec0Rotation.CompactDonorEscapeEpochs.epoch_choice_at",
+        "Rec0Rotation.CompactDonorEscapeEpochs.independent_epoch_four_links"
+      ],
+      "requires_cases": []
+    },
+    {
+      "module": "CompactDonorEscapeSecondBarrier",
+      "id": "compact-donor-escape-second-barrier-native57",
+      "source": {
+        "git_blob": "2a8044d2f23a17d8726d1dc5d95518537cebb418",
+        "bytes": 9099,
+        "sha256": "8e8a7a9ec759a0f46d4cb3a0a41c8d00ea219dd4eea57c6ac084c9aa8209e005"
+      },
+      "audit": {
+        "git_blob": "e5369f3309384cc5416e390b17d48a7c2fa67f1d",
+        "bytes": 522,
+        "sha256": "0ff379729f3a9fcf0156eb44f133fbc05dd6c507e0a64dd56a48aa42e0dfebfc"
+      },
+      "source_file": "CompactDonorEscapeSecondBarrier.lean",
+      "audit_file": "CompactDonorEscapeSecondBarrierFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorEscapeSecondBarrier.profile_two_no_three_more"
+      ],
+      "requires_cases": []
+    },
+    {
+      "module": "CompactDonorEscapeTerminalExclusion",
+      "id": "compact-donor-escape-terminal-exclusion-native57",
+      "source": {
+        "git_blob": "8c7c9a8e46b59144d4dfa90d70d296ed14e8c890",
+        "bytes": 4268,
+        "sha256": "d4fe27acf2f6d9bcd7742660918cae13427b8a7c6a207082024114c5dc926158"
+      },
+      "audit": {
+        "git_blob": "ee59a7706e52e186ad897858ac84259f11e90a40",
+        "bytes": 822,
+        "sha256": "abb474a2ff055c6424cc63649849476beacad4411ad73d804712a1493aaf9b4f"
+      },
+      "source_file": "CompactDonorEscapeTerminalExclusion.lean",
+      "audit_file": "CompactDonorEscapeTerminalExclusionFullTypeAuditNative57.lean",
+      "endpoints": [
+        "Rec0Rotation.CompactDonorEscapeTerminalExclusion.profile_two_no_finite_terminal_path"
+      ],
+      "requires_cases": [
+        {
+          "module": "CompactDonorEscapeSecondBarrier",
+          "source": {
+            "git_blob": "2a8044d2f23a17d8726d1dc5d95518537cebb418",
+            "bytes": 9099,
+            "sha256": "8e8a7a9ec759a0f46d4cb3a0a41c8d00ea219dd4eea57c6ac084c9aa8209e005"
+          }
+        }
+      ]
+    }
+  ],
+  "audit_qualification": [
+    {
+      "module": "CompactDonorABranchObstruction",
+      "source": {
+        "git_blob": "c563c440487219789c40a9a66ae07bf271db1c60",
+        "bytes": 9210,
+        "sha256": "d68f53f2809e1e6c2521509674bbdf458690fa01ae635b5426408c6e61ab2db2"
+      },
+      "audit": {
+        "git_blob": "053185db1e1672595931af1984ac39df248f74b1",
+        "bytes": 1729,
+        "sha256": "cca55e9e8b16215007a8e50c36f658954aaff664394b7a9cf6a1d957ff57e8a0"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorABranchObstruction.donor_a_zero_window_obstruction",
+        "Rec0Rotation.CompactDonorABranchObstruction.patched_second_requires_a_one",
+        "Rec0Rotation.CompactDonorABranchObstruction.patched_third_requires_a_one"
+      ],
+      "headers": [
+        "theorem donor_a_zero_window_obstruction\n    (j : Epoch) (p q : Profile) (x y : Column)\n    (hfirst : Link donor x p) (hsecond : Link p y q)\n    (hx26 : x (at80 j ⟨26,by omega⟩)=12)\n    (hx27 : x (at80 j ⟨27,by omega⟩)=9)\n    (hx28 : x (at80 j ⟨28,by omega⟩)=9)\n    (hx29 : x (at80 j ⟨29,by omega⟩)=17)\n    (hhi : (q (at80 j ⟨27,by omega⟩)).hi≤1) : False",
+        "theorem patched_second_requires_a_one\n    (A B : Branches) (p q : Profile) (x : Column)\n    (hfirst : Link donor (patchedColumn A B (donorColumn 0)) p)\n    (hsecond : Link p x q)\n    (hhi : ∀ j : Epoch, (q (at80 j ⟨27,by omega⟩)).hi≤1) :\n    ∀ j : Epoch, A j=1",
+        "theorem patched_third_requires_a_one\n    (A B : Branches) (p q r : Profile) (x y : Column)\n    (hfirst : Link donor (patchedColumn A B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r) :\n    ∀ j : Epoch, A j=1"
+      ],
+      "example_count": 3,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorFirstColumn",
+      "source": {
+        "git_blob": "4f888e0321d95dc89b5aeb1775b860c7f3de1831",
+        "bytes": 24538,
+        "sha256": "bcc7d9a6d58ff8f2dafeeaa11b93da3e6626343c9233566656ccd8727974937c"
+      },
+      "audit": {
+        "git_blob": "48fba8412587f2961e2111626d19f9dcd41440c1",
+        "bytes": 1391,
+        "sha256": "f7c596587293e35b89bf7164bd55da50b2520d4fb56fd03b1145f2fef42ccacb"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorFirstColumn.donor_first_column_complete",
+        "Rec0Rotation.CompactDonorFirstColumn.donor_two_links_first_column",
+        "Rec0Rotation.CompactDonorFirstColumn.donor_first_column_iff"
+      ],
+      "headers": [
+        "theorem donor_first_column_complete (x : Column) (p : Profile)\n    (h : Link (donorProfile 0) x p) (hp : ValidProfile p) :\n    ∃ A B : Branches,\n      x=patchedColumn A B (donorColumn 0) ∧ patchedProfile A B p=p",
+        "theorem donor_two_links_first_column (x y : Column) (p q : Profile)\n    (h : Link (donorProfile 0) x p) (hn : Link p y q) :\n    ∃ A B : Branches,\n      x=patchedColumn A B (donorColumn 0) ∧ patchedProfile A B p=p",
+        "theorem donor_first_column_iff (x : Column) :\n    (∃ p : Profile, ValidProfile p ∧ Link (donorProfile 0) x p) ↔\n      ∃ A B : Branches, x=patchedColumn A B (donorColumn 0)"
+      ],
+      "example_count": 3,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorBOneActualWindow",
+      "source": {
+        "git_blob": "a60485485b59be48410c875114ad8f5e352bfc33",
+        "bytes": 16230,
+        "sha256": "1da1cf5e55705b5ddf71854bddbca3bde00a4a28f6dd22b1140ac0c8d376275b"
+      },
+      "audit": {
+        "git_blob": "abe0542fde2781745b7d53c80df5b069db1cc900",
+        "bytes": 1320,
+        "sha256": "fd95a755a93e9a822d807fe892c31d7548e5736135e1615105da21db7c063ab2"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorBOneActualWindow.b_one_second_window",
+        "Rec0Rotation.CompactDonorBOneActualWindow.b_one_third_window"
+      ],
+      "headers": [
+        "theorem b_one_second_window\n    (B : Branches) (p q : Profile) (y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hq : ∀ i : Time, Valid i.val (q i))\n    (j : Epoch) (hB : B j=1)\n    (hp44 : p (at80 j 44)=(⟨0,0,6⟩ : Port)) :\n    BOneReadout p q y j",
+        "theorem b_one_third_window\n    (B : Branches) (p q r : Profile) (y z : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hthird : Link q z r)\n    (j : Epoch) (hB : B j=1)\n    (hp44 : p (at80 j 44)=(⟨0,0,6⟩ : Port)) :\n    BOneReadout p q y j"
+      ],
+      "example_count": 2,
+      "full_print": true,
+      "check_types": false
+    },
+    {
+      "module": "CompactDonorSecondWindow32",
+      "source": {
+        "git_blob": "e391705aa5b1656caf5b4bf61115128c9c79f505",
+        "bytes": 14886,
+        "sha256": "55650ce501afa61a9402a8e804a6464872239fdd93e2af23fb6685e3990c7ba2"
+      },
+      "audit": {
+        "git_blob": "2a8bddd3c3751237806b0e090c0ab0c7d611653a",
+        "bytes": 2030,
+        "sha256": "a02f6c2301b67369cc1ff63a236e27b2cd7c21a4aaa1fd4f5d0fbcc17979e84d"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorSecondWindow32.local_window",
+        "Rec0Rotation.CompactDonorSecondWindow32.link_window",
+        "Rec0Rotation.CompactDonorSecondWindow32.next_link_window"
+      ],
+      "headers": [
+        "theorem local_window (a b c : Fin 2) (y : Nat → Nat) (q : Nat → Port)\n    (h32 : Step 0 ⟨1,0,2⟩ (y 32) (y 33) (q 32))\n    (h33 : Step 1 ⟨1,0,0⟩ (y 33) (y 34) (q 33))\n    (h34 : Step 2 ⟨0,a.val,1+a.val⟩ (y 34) (y 35) (q 34))\n    (h35 : Step 3 ⟨0,0,0⟩ (y 35) (y 36) (q 35))\n    (h36 : Step 0 ⟨1,b.val,9-b.val⟩ (y 36) (y 37) (q 36))\n    (h37 : Step 1 ⟨1,1,0⟩ (y 37) (y 38) (q 37))\n    (h38 : Step 2 ⟨0,c.val,6+c.val⟩ (y 38) (y 39) (q 38))\n    (h39 : Step 3 ⟨1,1,0⟩ (y 39) (y 40) (q 39))\n    (h40 : Step 0 ⟨0,0,0⟩ (y 40) (y 41) (q 40))\n    (hhi : ∀ n, 32≤n → n≤40 → (q n).hi≤1)\n    (hdelay : (q 40).delay≤9) :\n    WindowData a.val b.val c.val y q",
+        "theorem link_window (p q : Profile) (y : Column)\n    (h : Link p y q) (hq : ∀ i, Valid i.val (q i))\n    (j : Epoch) (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    WindowData a.val b.val c.val (readColumn j y) (readProfile j q)",
+        "theorem next_link_window (p q r : Profile) (y z : Column)\n    (h : Link p y q) (hnext : Link q z r)\n    (j : Epoch) (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    WindowData a.val b.val c.val (readColumn j y) (readProfile j q)"
+      ],
+      "example_count": 3,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorFirstColumnThreeLinks",
+      "source": {
+        "git_blob": "495f244f3bc74ca295a76578cdb5ded7d700d2af",
+        "bytes": 1318,
+        "sha256": "27d8a8f01ba8c5616e42954faf8d3c34483a5c3251fde4afb0d37d4aa04d53d6"
+      },
+      "audit": {
+        "git_blob": "8abad76ad2ad2d4a4e37e795027b5d3b2d4eb2aa",
+        "bytes": 666,
+        "sha256": "92d039d20a97dedfd7d1594d3367e8f673c4b0f3c42d3ab144c2fab1410d8b22"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorFirstColumnThreeLinks.donor_three_links_first_column"
+      ],
+      "headers": [
+        "theorem donor_three_links_first_column\n    (x y z : Column) (p q r : Profile)\n    (h0 : Link (donorProfile 0) x p)\n    (h1 : Link p y q) (h2 : Link q z r) :\n    ∃ B : Branches,\n      x=patchedColumn (fun _ => 1) B (donorColumn 0) ∧\n      patchedProfile (fun _ => 1) B p=p"
+      ],
+      "example_count": 1,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorFirstCarryRestrictions",
+      "source": {
+        "git_blob": "39e8587cc1a6b6c8927495cbee9300db07e39cbc",
+        "bytes": 20247,
+        "sha256": "f7587a8b57da132da495e682ed610bcf96a495168b59547ac45c9c4bc34162e0"
+      },
+      "audit": {
+        "git_blob": "19558b25f7cd7af6fb65c431d2299dc0f2263d58",
+        "bytes": 2332,
+        "sha256": "2e72a5b0891327fed93fad163f10e5fb4427800615db040528c93570a93f00ed"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorFirstCarryRestrictions.patched_second_first_carries",
+        "Rec0Rotation.CompactDonorFirstCarryRestrictions.patched_third_first_carries",
+        "Rec0Rotation.CompactDonorFirstCarryRestrictions.donor_three_links_first_carries"
+      ],
+      "headers": [
+        "theorem patched_second_first_carries\n    (B : Branches) (p q : Profile) (x : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hq : ∀ i : Time, Valid i.val (q i)) :\n    ∀ j : Epoch,\n      p (at80 j ⟨26,by omega⟩)=(⟨1,0,7⟩ : Port) ∧\n      p (at80 j ⟨32,by omega⟩)=(⟨1,0,2⟩ : Port) ∧\n      (B j=1 → p (at80 j ⟨44,by omega⟩)=(⟨0,0,6⟩ : Port))",
+        "theorem patched_third_first_carries\n    (B : Branches) (p q r : Profile) (x y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r) :\n    ∀ j : Epoch,\n      p (at80 j ⟨26,by omega⟩)=(⟨1,0,7⟩ : Port) ∧\n      p (at80 j ⟨32,by omega⟩)=(⟨1,0,2⟩ : Port) ∧\n      (B j=1 → p (at80 j ⟨44,by omega⟩)=(⟨0,0,6⟩ : Port))",
+        "theorem donor_three_links_first_carries\n    (x y z : Column) (p q r : Profile)\n    (h0 : Link (donorProfile 0) x p)\n    (h1 : Link p y q) (h2 : Link q z r) :\n    ∃ B : Branches,\n      x=patchedColumn (fun _ => 1) B (donorColumn 0) ∧\n      patchedProfile (fun _ => 1) B p=p ∧\n      ∀ j : Epoch,\n        p (at80 j ⟨26,by omega⟩)=(⟨1,0,7⟩ : Port) ∧\n        p (at80 j ⟨32,by omega⟩)=(⟨1,0,2⟩ : Port) ∧\n        (B j=1 → p (at80 j ⟨44,by omega⟩)=(⟨0,0,6⟩ : Port))"
+      ],
+      "example_count": 3,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorSecondWindow2632",
+      "source": {
+        "git_blob": "cbb2f9105983771782d0dee2d12b501bd2d20443",
+        "bytes": 15399,
+        "sha256": "ae1ad1a673b6e072fdc3bd53632d62085065fbf75b22f5d3559426482e8b306d"
+      },
+      "audit": {
+        "git_blob": "5eca529c34994a778c57ae8fbd26dc93d4a8212e",
+        "bytes": 4527,
+        "sha256": "e56bd750c6df47a6bf18f83be67fcf1e002247f6442d89e38c94c7972a1025fb"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorSecondWindow2632.patched_second_window",
+        "Rec0Rotation.CompactDonorSecondWindow2632.patched_third_high30",
+        "Rec0Rotation.CompactDonorSecondWindow2632.donor_four_links_high30"
+      ],
+      "headers": [
+        "theorem patched_second_window\n    (B : Branches) (p q : Profile) (x : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (j : Epoch) :\n    p (at80 j ⟨27,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n    p (at80 j ⟨28,by omega⟩)=(⟨1,0,8⟩ : Port) ∧\n    p (at80 j ⟨29,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n    (p (at80 j ⟨30,by omega⟩)).lo=1 ∧\n    (p (at80 j ⟨30,by omega⟩)).delay=5+(p (at80 j ⟨30,by omega⟩)).hi ∧\n    p (at80 j ⟨31,by omega⟩)=(⟨0,1,0⟩ : Port) ∧\n    x (at80 j ⟨26,by omega⟩)=5 ∧\n    x (at80 j ⟨27,by omega⟩)=13 ∧\n    x (at80 j ⟨28,by omega⟩)=7 ∧\n    x (at80 j ⟨29,by omega⟩)=11+5*(p (at80 j ⟨30,by omega⟩)).hi ∧\n    x (at80 j ⟨30,by omega⟩)=4+9*(p (at80 j ⟨30,by omega⟩)).hi ∧\n    x (at80 j ⟨31,by omega⟩)=10 ∧\n    x (at80 j ⟨32,by omega⟩)=1 ∧\n    (q (at80 j ⟨26,by omega⟩)).lo=0 ∧\n    (q (at80 j ⟨26,by omega⟩)).delay=5+(q (at80 j ⟨26,by omega⟩)).hi ∧\n    q (at80 j ⟨27,by omega⟩)=(⟨1,0,0⟩ : Port) ∧\n    (q (at80 j ⟨28,by omega⟩)).lo=0 ∧\n    (q (at80 j ⟨28,by omega⟩)).delay+(q (at80 j ⟨28,by omega⟩)).hi=4+5*(p (at80 j ⟨30,by omega⟩)).hi ∧\n    q (at80 j ⟨29,by omega⟩)=(⟨1,1-(p (at80 j ⟨30,by omega⟩)).hi,0⟩ : Port) ∧\n    (q (at80 j ⟨30,by omega⟩)).lo=(p (at80 j ⟨30,by omega⟩)).hi ∧\n    (q (at80 j ⟨30,by omega⟩)).delay+(p (at80 j ⟨30,by omega⟩)).hi=4+(q (at80 j ⟨30,by omega⟩)).hi ∧\n    q (at80 j ⟨31,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n    (q (at80 j ⟨32,by omega⟩)).lo=0",
+        "theorem patched_third_high30\n    (B : Branches) (p q r : Profile) (x y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hr : ∀ i : Time, Valid i.val (r i)) (j : Epoch)\n    (hone : (p (at80 j ⟨30,by omega⟩)).hi=1) :\n    q (at80 j ⟨28,by omega⟩)=(⟨0,1,8⟩ : Port) ∧\n    q (at80 j ⟨30,by omega⟩)=(⟨1,1,4⟩ : Port) ∧\n    r (at80 j ⟨28,by omega⟩)=(⟨1,0,0⟩ : Port) ∧\n    y (at80 j ⟨28,by omega⟩)=18 ∧\n    y (at80 j ⟨29,by omega⟩)=8 ∧\n    y (at80 j ⟨30,by omega⟩)=17+(r (at80 j ⟨29,by omega⟩)).hi ∧\n    y (at80 j ⟨31,by omega⟩)=12+(r (at80 j ⟨29,by omega⟩)).hi ∧\n    y (at80 j ⟨32,by omega⟩)=5+2*(r (at80 j ⟨29,by omega⟩)).hi+(r (at80 j ⟨31,by omega⟩)).hi ∧\n    (r (at80 j ⟨29,by omega⟩)).lo=0 ∧\n    (r (at80 j ⟨30,by omega⟩)).lo=1 ∧\n    (r (at80 j ⟨31,by omega⟩)).lo=1",
+        "theorem donor_four_links_high30\n    (x y z w : Column) (p q r s : Profile)\n    (h0 : Link (donorProfile 0) x p)\n    (h1 : Link p y q) (h2 : Link q z r) (h3 : Link r w s) :\n    ∃ B : Branches,\n      x=patchedColumn (fun _ => 1) B (donorColumn 0) ∧\n      patchedProfile (fun _ => 1) B p=p ∧\n      ∀ j : Epoch, (p (at80 j ⟨30,by omega⟩)).hi=1 →\n      q (at80 j ⟨28,by omega⟩)=(⟨0,1,8⟩ : Port) ∧\n      q (at80 j ⟨30,by omega⟩)=(⟨1,1,4⟩ : Port) ∧\n      r (at80 j ⟨28,by omega⟩)=(⟨1,0,0⟩ : Port) ∧\n      z (at80 j ⟨28,by omega⟩)=18 ∧\n      z (at80 j ⟨29,by omega⟩)=8 ∧\n      z (at80 j ⟨30,by omega⟩)=17+(r (at80 j ⟨29,by omega⟩)).hi ∧\n      z (at80 j ⟨31,by omega⟩)=12+(r (at80 j ⟨29,by omega⟩)).hi ∧\n      z (at80 j ⟨32,by omega⟩)=5+2*(r (at80 j ⟨29,by omega⟩)).hi+(r (at80 j ⟨31,by omega⟩)).hi ∧\n      (r (at80 j ⟨29,by omega⟩)).lo=0 ∧\n      (r (at80 j ⟨30,by omega⟩)).lo=1 ∧\n      (r (at80 j ⟨31,by omega⟩)).lo=1"
+      ],
+      "example_count": 3,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorSecondWindow32Actual",
+      "source": {
+        "git_blob": "eaa5cd5680c1964b8530500286b2d7b80485fb02",
+        "bytes": 16452,
+        "sha256": "0ccb85cb14c99bc8fab3de08ce8324ca70d10136424745a02d9865faf7560cd0"
+      },
+      "audit": {
+        "git_blob": "30b92196d16cf6c405b1a5db3282eaf603cd7bbf",
+        "bytes": 2482,
+        "sha256": "f59a5a9c8d34814dd600d7125fb3f6caa621ff828e0fd8a4b5f892aa3b86e2ae"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorSecondWindow32Actual.donor_source_window",
+        "Rec0Rotation.CompactDonorSecondWindow32Actual.donor_second_window",
+        "Rec0Rotation.CompactDonorSecondWindow32Actual.donor_three_links_window"
+      ],
+      "headers": [
+        "theorem donor_source_window (B : Branches) (p q : Profile) (y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hq : ∀ i : Time, Valid i.val (q i))\n    (j : Epoch) :\n    ∃ a b c : Fin 2,\n      a.val=(p (at80 j ⟨34,by omega⟩)).hi ∧\n      b.val=(p (at80 j ⟨36,by omega⟩)).hi ∧\n      c.val=(p (at80 j ⟨38,by omega⟩)).hi ∧\n      SourceWindow a.val b.val c.val (readProfile j p)",
+        "theorem donor_second_window (B : Branches) (p q : Profile) (y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hq : ∀ i : Time, Valid i.val (q i))\n    (j : Epoch) :\n    ∃ a b c : Fin 2,\n      a.val=(p (at80 j ⟨34,by omega⟩)).hi ∧\n      b.val=(p (at80 j ⟨36,by omega⟩)).hi ∧\n      c.val=(p (at80 j ⟨38,by omega⟩)).hi ∧\n      SourceWindow a.val b.val c.val (readProfile j p) ∧\n      WindowData a.val b.val c.val (readColumn j y) (readProfile j q)",
+        "theorem donor_three_links_window (x y z : Column) (p q r : Profile)\n    (h0 : Link (donorProfile 0) x p)\n    (h1 : Link p y q) (h2 : Link q z r) :\n    ∃ B : Branches,\n      x=patchedColumn (fun _ => 1) B (donorColumn 0) ∧\n      patchedProfile (fun _ => 1) B p=p ∧\n      ∀ j : Epoch, ∃ a b c : Fin 2,\n        a.val=(p (at80 j ⟨34,by omega⟩)).hi ∧\n        b.val=(p (at80 j ⟨36,by omega⟩)).hi ∧\n        c.val=(p (at80 j ⟨38,by omega⟩)).hi ∧\n        SourceWindow a.val b.val c.val (readProfile j p) ∧\n        WindowData a.val b.val c.val (readColumn j y) (readProfile j q)"
+      ],
+      "example_count": 3,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorThirdCarry2632",
+      "source": {
+        "git_blob": "1c87b73d742594d1176b723b1c409d8ffef154c5",
+        "bytes": 5238,
+        "sha256": "3acb3c6f29f4df46dccc0f0520b662444921a2fcd6b935be6f7b9fed93dc41ab"
+      },
+      "audit": {
+        "git_blob": "260d324704b9ccab036f28348ada03d881910033",
+        "bytes": 1849,
+        "sha256": "c8ad300b89bbc5877f80f46ae2aa328f4f6644bf2769888fdfb82aebf5f3a86f"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorThirdCarry2632.patched_third_second_carry28",
+        "Rec0Rotation.CompactDonorThirdCarry2632.donor_four_links_second_carry28"
+      ],
+      "headers": [
+        "theorem patched_third_second_carry28\n    (B : Branches) (p q r : Profile) (x y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hr : ∀ i : Time, Valid i.val (r i)) (j : Epoch) :\n    q (at80 j ⟨28,by omega⟩)=\n      (⟨0,1,3+5*(p (at80 j ⟨30,by omega⟩)).hi⟩ : Port) ∧\n    y (at80 j ⟨28,by omega⟩)=13+5*(p (at80 j ⟨30,by omega⟩)).hi",
+        "theorem donor_four_links_second_carry28\n    (x y z w : Column) (p q r s : Profile)\n    (h0 : Link (donorProfile 0) x p)\n    (h1 : Link p y q) (h2 : Link q z r) (h3 : Link r w s) :\n    ∃ B : Branches,\n      x=patchedColumn (fun _ => 1) B (donorColumn 0) ∧\n      patchedProfile (fun _ => 1) B p=p ∧\n      ∀ j : Epoch,\n        q (at80 j ⟨28,by omega⟩)=\n          (⟨0,1,3+5*(p (at80 j ⟨30,by omega⟩)).hi⟩ : Port) ∧\n        z (at80 j ⟨28,by omega⟩)=13+5*(p (at80 j ⟨30,by omega⟩)).hi"
+      ],
+      "example_count": 2,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorThirdWindow32",
+      "source": {
+        "git_blob": "8b71625632544021d68f6bcaa2cf219cfe2c6611",
+        "bytes": 17195,
+        "sha256": "2828c67e49c43a59f595a9ce017b1c6d2056e0d7b25eb68689f12a9efbc35dd2"
+      },
+      "audit": {
+        "git_blob": "a5506c9640e13c0f557777de50a7aad3b6c3b283",
+        "bytes": 4011,
+        "sha256": "634b4c45d11986d72c7bc1840d9842468f2714b8afc8a4ac2b22c250938940c3"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorThirdWindow32.patched_third_carries32",
+        "Rec0Rotation.CompactDonorThirdWindow32.patched_high30_middle",
+        "Rec0Rotation.CompactDonorThirdWindow32.donor_four_links_carries32"
+      ],
+      "headers": [
+        "theorem patched_third_carries32\n    (B : Branches) (p q r : Profile) (x y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hr : ∀ i : Time, Valid i.val (r i)) (j : Epoch) :\n    q (at80 j ⟨30,by omega⟩)=\n      (⟨(p (at80 j ⟨30,by omega⟩)).hi,\n        (p (at80 j ⟨30,by omega⟩)).hi,4⟩ : Port) ∧\n    q (at80 j ⟨32,by omega⟩)=\n      (⟨0,0,4*(p (at80 j ⟨34,by omega⟩)).hi+\n        2*(p (at80 j ⟨36,by omega⟩)).hi⟩ : Port) ∧\n    y (at80 j ⟨32,by omega⟩)=\n      4*(p (at80 j ⟨34,by omega⟩)).hi+\n        2*(p (at80 j ⟨36,by omega⟩)).hi ∧\n    ((p (at80 j ⟨30,by omega⟩)).hi=1 →\n      (p (at80 j ⟨34,by omega⟩)).hi=1 ∧\n      (p (at80 j ⟨36,by omega⟩)).hi=1)",
+        "theorem patched_high30_middle\n    (B : Branches) (p q r : Profile) (x y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hr : ∀ i : Time, Valid i.val (r i)) (j : Epoch)\n    (hone : (p (at80 j ⟨30,by omega⟩)).hi=1) :\n    (p (at80 j ⟨34,by omega⟩)).hi=1 ∧\n    (p (at80 j ⟨36,by omega⟩)).hi=1 ∧\n    q (at80 j ⟨32,by omega⟩)=(⟨0,0,6⟩ : Port) ∧\n    y (at80 j ⟨32,by omega⟩)=6 ∧\n    q (at80 j ⟨36,by omega⟩)=\n      (⟨1,0,4+4*(p (at80 j ⟨38,by omega⟩)).hi⟩ : Port) ∧\n    y (at80 j ⟨33,by omega⟩)=12+(p (at80 j ⟨38,by omega⟩)).hi+\n      4*(q (at80 j ⟨34,by omega⟩)).hi ∧\n    y (at80 j ⟨34,by omega⟩)=4+2*(p (at80 j ⟨38,by omega⟩)).hi+\n      9*(q (at80 j ⟨34,by omega⟩)).hi ∧\n    y (at80 j ⟨35,by omega⟩)=11+2*(p (at80 j ⟨38,by omega⟩)).hi ∧\n    y (at80 j ⟨36,by omega⟩)=3+4*(p (at80 j ⟨38,by omega⟩)).hi ∧\n    (q (at80 j ⟨34,by omega⟩)).hi+(p (at80 j ⟨38,by omega⟩)).hi≤1 ∧\n    (r (at80 j ⟨33,by omega⟩)).hi=(q (at80 j ⟨34,by omega⟩)).hi ∧\n    (r (at80 j ⟨33,by omega⟩)).lo=1",
+        "theorem donor_four_links_carries32\n    (x y z w : Column) (p q r s : Profile)\n    (h0 : Link (donorProfile 0) x p)\n    (h1 : Link p y q) (h2 : Link q z r) (h3 : Link r w s) :\n    ∃ B : Branches,\n      x=patchedColumn (fun _ => 1) B (donorColumn 0) ∧\n      patchedProfile (fun _ => 1) B p=p ∧\n      ∀ j : Epoch,\n        q (at80 j ⟨30,by omega⟩)=\n          (⟨(p (at80 j ⟨30,by omega⟩)).hi,\n            (p (at80 j ⟨30,by omega⟩)).hi,4⟩ : Port) ∧\n        q (at80 j ⟨32,by omega⟩)=\n          (⟨0,0,4*(p (at80 j ⟨34,by omega⟩)).hi+\n            2*(p (at80 j ⟨36,by omega⟩)).hi⟩ : Port) ∧\n        z (at80 j ⟨32,by omega⟩)=\n          4*(p (at80 j ⟨34,by omega⟩)).hi+\n            2*(p (at80 j ⟨36,by omega⟩)).hi ∧\n        ((p (at80 j ⟨30,by omega⟩)).hi=1 →\n          (p (at80 j ⟨34,by omega⟩)).hi=1 ∧\n          (p (at80 j ⟨36,by omega⟩)).hi=1)"
+      ],
+      "example_count": 3,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorFourthHigh30",
+      "source": {
+        "git_blob": "a5c44ccfdf82572a0a3d86396fe8148921ddd094",
+        "bytes": 9068,
+        "sha256": "9481c7fdc0ca7b63a62c5957ceb82e0e897c08c7418212a8f59c4d97f896191e"
+      },
+      "audit": {
+        "git_blob": "9e3ebc46a18b49dff4e0afbd2d7572183ff7a93b",
+        "bytes": 2748,
+        "sha256": "08c7f7bbf3cb038721d19825c9bc1816d94bd881b256c567c70bddcc9442efc0"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorFourthHigh30.patched_fourth_high30",
+        "Rec0Rotation.CompactDonorFourthHigh30.donor_five_links_high30"
+      ],
+      "headers": [
+        "theorem patched_fourth_high30\n    (B : Branches) (p q r s : Profile) (x y z : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r) (hfourth : Link r z s)\n    (hs : ∀ i : Time, Valid i.val (s i)) (j : Epoch)\n    (hone : (p (at80 j ⟨30,by omega⟩)).hi=1) :\n    (q (at80 j ⟨34,by omega⟩)).hi=0 ∧\n    r (at80 j ⟨30,by omega⟩)=(⟨1,1,8⟩ : Port) ∧\n    r (at80 j ⟨32,by omega⟩)=\n      (⟨0,1,5+(p (at80 j ⟨38,by omega⟩)).hi⟩ : Port) ∧\n    z (at80 j ⟨28,by omega⟩)=9 ∧\n    z (at80 j ⟨29,by omega⟩)=9 ∧\n    z (at80 j ⟨30,by omega⟩)=18 ∧\n    z (at80 j ⟨31,by omega⟩)=17 ∧\n    z (at80 j ⟨32,by omega⟩)=15+(p (at80 j ⟨38,by omega⟩)).hi ∧\n    s (at80 j ⟨28,by omega⟩)=(⟨1,0,0⟩ : Port) ∧\n    s (at80 j ⟨29,by omega⟩)=(⟨0,0,0⟩ : Port) ∧\n    s (at80 j ⟨31,by omega⟩)=\n      (⟨1,(p (at80 j ⟨38,by omega⟩)).hi,0⟩ : Port)",
+        "theorem donor_five_links_high30\n    (x y z w v : Column) (p q r s t : Profile)\n    (h0 : Link (donorProfile 0) x p)\n    (h1 : Link p y q) (h2 : Link q z r)\n    (h3 : Link r w s) (h4 : Link s v t) :\n    ∃ B : Branches,\n      x=patchedColumn (fun _ => 1) B (donorColumn 0) ∧\n      patchedProfile (fun _ => 1) B p=p ∧\n      ∀ j : Epoch, (p (at80 j ⟨30,by omega⟩)).hi=1 →\n        (q (at80 j ⟨34,by omega⟩)).hi=0 ∧\n        r (at80 j ⟨30,by omega⟩)=(⟨1,1,8⟩ : Port) ∧\n        r (at80 j ⟨32,by omega⟩)=\n          (⟨0,1,5+(p (at80 j ⟨38,by omega⟩)).hi⟩ : Port) ∧\n        w (at80 j ⟨28,by omega⟩)=9 ∧\n        w (at80 j ⟨29,by omega⟩)=9 ∧\n        w (at80 j ⟨30,by omega⟩)=18 ∧\n        w (at80 j ⟨31,by omega⟩)=17 ∧\n        w (at80 j ⟨32,by omega⟩)=15+(p (at80 j ⟨38,by omega⟩)).hi ∧\n        s (at80 j ⟨28,by omega⟩)=(⟨1,0,0⟩ : Port) ∧\n        s (at80 j ⟨29,by omega⟩)=(⟨0,0,0⟩ : Port) ∧\n        s (at80 j ⟨31,by omega⟩)=\n          (⟨1,(p (at80 j ⟨38,by omega⟩)).hi,0⟩ : Port)"
+      ],
+      "example_count": 2,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorHigh30Obstruction",
+      "source": {
+        "git_blob": "a93bda7d6b5a3454a152810211a698d8b3303dcc",
+        "bytes": 6852,
+        "sha256": "333063a37814175fce22a7a7caa458a447df10b78438e3c57cfb9358cc9d940e"
+      },
+      "audit": {
+        "git_blob": "df496089e10645d32775858ed0f913562c42c483",
+        "bytes": 1383,
+        "sha256": "2739c93b0266993fc82a768ceff839de4a83caf6a1fe51e2e0889ea75b08bc8b"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorHigh30Obstruction.patched_fifth_forces_low30",
+        "Rec0Rotation.CompactDonorHigh30Obstruction.donor_six_links_low30"
+      ],
+      "headers": [
+        "theorem patched_fifth_forces_low30\n    (B : Branches) (p q r s t : Profile) (x y z w : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hfourth : Link r z s) (hfifth : Link s w t)\n    (ht : ∀ i : Time, Valid i.val (t i)) (j : Epoch) :\n    (p (at80 j ⟨30,by omega⟩)).hi=0",
+        "theorem donor_six_links_low30\n    (x y z w v u : Column) (p q r s t a : Profile)\n    (h0 : Link (donorProfile 0) x p)\n    (h1 : Link p y q) (h2 : Link q z r)\n    (h3 : Link r w s) (h4 : Link s v t) (h5 : Link t u a) :\n    ∀ j : Epoch, (p (at80 j ⟨30,by omega⟩)).hi=0"
+      ],
+      "example_count": 2,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorLow30Window",
+      "source": {
+        "git_blob": "1b67a5b4254e88250ec79c6f3297606bc019f8a4",
+        "bytes": 14994,
+        "sha256": "204078c7b9b90dbea1700a33dcdfbfee5b1d27ac8f09e8a2c20906175b21271f"
+      },
+      "audit": {
+        "git_blob": "db3e5c531d3d1837540a890d09e1ef15d552f48c",
+        "bytes": 2926,
+        "sha256": "d35647df47acd82d00088bd257e95a28a7bacfd63622803db734cf1536e51a79"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorLow30Window.patched_low30_readout",
+        "Rec0Rotation.CompactDonorLow30Window.zero_zero_requires_high36"
+      ],
+      "headers": [
+        "theorem patched_low30_readout\n    (B : Branches) (p q r : Profile) (x y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r)\n    (hr : ∀ i : Time, Valid i.val (r i)) (j : Epoch)\n    (hzero : (p (at80 j ⟨30,by omega⟩)).hi=0) :\n    q (at80 j ⟨28,by omega⟩)=(⟨0,1,3⟩ : Port) ∧\n    q (at80 j ⟨29,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n    q (at80 j ⟨30,by omega⟩)=(⟨0,0,4⟩ : Port) ∧\n    q (at80 j ⟨31,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n    q (at80 j ⟨32,by omega⟩)=(⟨0,0,4*(p (at80 j ⟨34,by omega⟩)).hi+2*(p (at80 j ⟨36,by omega⟩)).hi⟩ : Port) ∧\n    y (at80 j ⟨28,by omega⟩)=13 ∧\n    y (at80 j ⟨29,by omega⟩)=12+(p (at80 j ⟨34,by omega⟩)).hi ∧\n    y (at80 j ⟨30,by omega⟩)=5+2*(p (at80 j ⟨34,by omega⟩)).hi+(p (at80 j ⟨36,by omega⟩)).hi ∧\n    y (at80 j ⟨31,by omega⟩)=9+2*(p (at80 j ⟨34,by omega⟩)).hi+(p (at80 j ⟨36,by omega⟩)).hi ∧\n    y (at80 j ⟨32,by omega⟩)=4*(p (at80 j ⟨34,by omega⟩)).hi+2*(p (at80 j ⟨36,by omega⟩)).hi ∧\n    r (at80 j ⟨29,by omega⟩)=(⟨1,(p (at80 j ⟨36,by omega⟩)).hi,0⟩ : Port) ∧\n    r (at80 j ⟨31,by omega⟩)=(⟨1,1,0⟩ : Port) ∧\n    (r (at80 j ⟨28,by omega⟩)).lo=1 ∧\n    (r (at80 j ⟨28,by omega⟩)).delay+(r (at80 j ⟨28,by omega⟩)).hi=9+(p (at80 j ⟨34,by omega⟩)).hi ∧\n    (r (at80 j ⟨30,by omega⟩)).lo=0 ∧\n    (r (at80 j ⟨30,by omega⟩)).delay=5+2*(p (at80 j ⟨34,by omega⟩)).hi+(p (at80 j ⟨36,by omega⟩)).hi+(r (at80 j ⟨30,by omega⟩)).hi",
+        "theorem zero_zero_requires_high36\n    (B : Branches) (p q r s : Profile) (x y z : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p x q) (hthird : Link q y r) (hfourth : Link r z s)\n    (hs : ∀ i : Time, Valid i.val (s i)) (j : Epoch)\n    (h30 : (p (at80 j ⟨30,by omega⟩)).hi=0)\n    (h34 : (p (at80 j ⟨34,by omega⟩)).hi=0) (h36 : (p (at80 j ⟨36,by omega⟩)).hi=0) :\n    (q (at80 j ⟨36,by omega⟩)).hi=1"
+      ],
+      "example_count": 2,
+      "full_print": true,
+      "check_types": false
+    },
+    {
+      "module": "CompactDonorSecondSeam4952",
+      "source": {
+        "git_blob": "3c90c63e3978c9b11246ce766cbd87f8226a9d4f",
+        "bytes": 18653,
+        "sha256": "a2ef2be3ed365b82f63d6a220ec2b85b1ce7eefedbfcf07f546351ece567cffd"
+      },
+      "audit": {
+        "git_blob": "b97d5d1eb1726781b13166fc54a9262f0523339c",
+        "bytes": 2401,
+        "sha256": "a4ed0ca9c4905730deabab2c65c1ab24999610d15c0ed6eed7073fdf32452eda"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorSecondSeam4952.donor_second_seam",
+        "Rec0Rotation.CompactDonorSecondSeam4952.b_one_high_seam",
+        "Rec0Rotation.CompactDonorSecondSeam4952.donor_second_late_seam",
+        "Rec0Rotation.CompactDonorSecondSeam4952.donor_second_joined_seams"
+      ],
+      "headers": [
+        "theorem donor_second_seam\n    (B : Branches) (p q : Profile) (y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hq : ∀ i : Time, Valid i.val (q i))\n    (j : Epoch) : SeamData p q y j",
+        "theorem b_one_high_seam\n    (B : Branches) (p q : Profile) (y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hq : ∀ i : Time, Valid i.val (q i))\n    (j : Epoch) (hB : B j=1)\n    (hp44 : p (at80 j 44)=(⟨0,0,6⟩ : Port)) :\n    SeamData p q y j ∧\n    1≤(p (at80 j 50)).hi+(p (at80 j 52)).hi ∧\n    (q (at80 j 48)).delay+(q (at80 j 48)).hi+1=\n      2*(p (at80 j 52)).hi+5*(p (at80 j 50)).hi",
+        "theorem donor_second_late_seam\n    (B : Branches) (p q : Profile) (y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hq : ∀ i : Time, Valid i.val (q i))\n    (j : Epoch) : LateSeamData p q y j",
+        "theorem donor_second_joined_seams\n    (B : Branches) (p q : Profile) (y : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hq : ∀ i : Time, Valid i.val (q i))\n    (j : Epoch) :\n    SeamData p q y j ∧ LateSeamData p q y j ∧\n    (q (at80 j 52)).delay+(q (at80 j 52)).hi=\n      2+(p (at80 j 52)).hi+4*(p (at80 j 54)).hi"
+      ],
+      "example_count": 4,
+      "full_print": true,
+      "check_types": false
+    },
+    {
+      "module": "CompactDonorThirdWindow4044",
+      "source": {
+        "git_blob": "d5b56653156bde36d6b91b7d6297d45e82c1c920",
+        "bytes": 11998,
+        "sha256": "936a153715ad004a351f44bfb9af39d79e7dc0bd8946821c314cdf41d415ba0f"
+      },
+      "audit": {
+        "git_blob": "7ba25cc89eeac72c068878ebf133edd362f8bad2",
+        "bytes": 3708,
+        "sha256": "451d423069caf6d96cca5128450d0e1f13addf50a52fdb289ca30f961007e871"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorThirdWindow4044.b_one_third_carry_window",
+        "Rec0Rotation.CompactDonorThirdWindow4044.b_one_four_links_carry_window",
+        "Rec0Rotation.CompactDonorThirdWindow4044.b_one_four_links_valid_low42",
+        "Rec0Rotation.CompactDonorThirdWindow4044.b_one_five_links_low42"
+      ],
+      "headers": [
+        "theorem b_one_third_carry_window\n    (B : Branches) (p q r : Profile) (y z : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hthird : Link q z r)\n    (hr : ∀ i : Time, Valid i.val (r i))\n    (j : Epoch) (hB : B j=1)\n    (hp44 : p (at80 j 44)=(⟨0,0,6⟩ : Port))\n    (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    q (at80 j 40)=(⟨0,0,4+4*(p (at80 j 42)).hi⟩ : Port) ∧\n    z (at80 j 40)=4+4*(p (at80 j 42)).hi ∧\n    ((p (at80 j 42)).hi=0 → q (at80 j 42)=(⟨0,1,9⟩ : Port))",
+        "theorem b_one_four_links_carry_window\n    (B : Branches) (p q r s : Profile) (y z w : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hthird : Link q z r) (hfourth : Link r w s)\n    (j : Epoch) (hB : B j=1)\n    (hp44 : p (at80 j 44)=(⟨0,0,6⟩ : Port))\n    (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    q (at80 j 40)=(⟨0,0,4+4*(p (at80 j 42)).hi⟩ : Port) ∧\n    z (at80 j 40)=4+4*(p (at80 j 42)).hi ∧\n    ((p (at80 j 42)).hi=0 → q (at80 j 42)=(⟨0,1,9⟩ : Port))",
+        "theorem b_one_four_links_valid_low42\n    (B : Branches) (p q r s : Profile) (y z w : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hthird : Link q z r) (hfourth : Link r w s)\n    (hs : ∀ i : Time, Valid i.val (s i))\n    (j : Epoch) (hB : B j=1)\n    (hp44 : p (at80 j 44)=(⟨0,0,6⟩ : Port))\n    (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    (p (at80 j 42)).hi=0 ∧\n    q (at80 j 40)=(⟨0,0,4⟩ : Port) ∧\n    z (at80 j 40)=4 ∧ q (at80 j 42)=(⟨0,1,9⟩ : Port)",
+        "theorem b_one_five_links_low42\n    (B : Branches) (p q r s t : Profile) (y z w v : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hthird : Link q z r)\n    (hfourth : Link r w s) (hfifth : Link s v t)\n    (j : Epoch) (hB : B j=1)\n    (hp44 : p (at80 j 44)=(⟨0,0,6⟩ : Port))\n    (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    (p (at80 j 42)).hi=0 ∧\n    q (at80 j 40)=(⟨0,0,4⟩ : Port) ∧\n    z (at80 j 40)=4 ∧ q (at80 j 42)=(⟨0,1,9⟩ : Port)"
+      ],
+      "example_count": 4,
+      "full_print": true,
+      "check_types": false
+    },
+    {
+      "module": "CompactDonorBOneRightWindow",
+      "source": {
+        "git_blob": "9dcbe05b75a2b2da7e62cff960a80ad2cd8ae4bf",
+        "bytes": 7501,
+        "sha256": "519f21fd969de6ec0869669fad870179d9e85092f0b08609322513feefd2447b"
+      },
+      "audit": {
+        "git_blob": "8e1c0ef9e81b834940471a7fd55a7aa0335a9cbb",
+        "bytes": 1905,
+        "sha256": "ae81cc382f6c1c3a6152530863b0b1a8a5f0533fe274b4777dd14ee7999f6631"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorBOneRightWindow.b_one_low42_right_window",
+        "Rec0Rotation.CompactDonorBOneRightWindow.b_one_five_links_right_window"
+      ],
+      "headers": [
+        "theorem b_one_low42_right_window\n    (B : Branches) (p q r : Profile) (y z : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hthird : Link q z r)\n    (hr : ∀ i : Time, Valid i.val (r i))\n    (j : Epoch) (hB : B j=1)\n    (hp44 : p (at80 j 44)=(⟨0,0,6⟩ : Port))\n    (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p))\n    (hzero : (p (at80 j 42)).hi=0) :\n    RightReadout q r z j",
+        "theorem b_one_five_links_right_window\n    (B : Branches) (p q r s t : Profile) (y z w v : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hthird : Link q z r)\n    (hfourth : Link r w s) (hfifth : Link s v t)\n    (j : Epoch) (hB : B j=1)\n    (hp44 : p (at80 j 44)=(⟨0,0,6⟩ : Port))\n    (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    RightReadout q r z j"
+      ],
+      "example_count": 2,
+      "full_print": true,
+      "check_types": false
+    },
+    {
+      "module": "CompactDonorThirdSeam4856",
+      "source": {
+        "git_blob": "9d6dfdc753dda6d3e6ff700ab3eb30d0cef57eb8",
+        "bytes": 15967,
+        "sha256": "e627a44172d2a6c9db56df2c584710653258ee0d15363be77cba534955c21445"
+      },
+      "audit": {
+        "git_blob": "e8cef3ec58fa5c74bbe47103546b0589a997caa1",
+        "bytes": 1978,
+        "sha256": "92aa6e4dde13486ccb1befe528203d671c91fc1c2adb43248a80dd36b2e2ce1d"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorThirdSeam4856.b_one_zero_fifty",
+        "Rec0Rotation.CompactDonorThirdSeam4856.b_one_high_fifty_fiftyfour",
+        "Rec0Rotation.CompactDonorThirdSeam4856.donor_four_links_late_constraints"
+      ],
+      "headers": [
+        "theorem b_one_zero_fifty\n    (B : Branches) (p q r : Profile) (y z : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hthird : Link q z r)\n    (hr : ∀ i : Time, Valid i.val (r i))\n    (j : Epoch) (hB : B j=1) (hzero : (p (at80 j 50)).hi=0) :\n    ZeroFiftyReadout p q r z j",
+        "theorem b_one_high_fifty_fiftyfour\n    (B : Branches) (p q r : Profile) (y z : Column)\n    (hfirst : Link (donorProfile 0)\n      (patchedColumn (fun _ => 1) B (donorColumn 0)) p)\n    (hsecond : Link p y q) (hthird : Link q z r)\n    (hr : ∀ i : Time, Valid i.val (r i))\n    (j : Epoch) (hB : B j=1) :\n    1≤(p (at80 j 50)).hi+(p (at80 j 54)).hi",
+        "theorem donor_four_links_late_constraints\n    (x y z w : Column) (p q r s : Profile)\n    (h0 : Link (donorProfile 0) x p)\n    (h1 : Link p y q) (h2 : Link q z r) (h3 : Link r w s) :\n    ∃ B : Branches,\n      x=patchedColumn (fun _ => 1) B (donorColumn 0) ∧\n      patchedProfile (fun _ => 1) B p=p ∧\n      ∀ j : Epoch, B j=1 →\n        1≤(p (at80 j 50)).hi+(p (at80 j 54)).hi ∧\n        ((p (at80 j 50)).hi=0 → ZeroFiftyReadout p q r z j)"
+      ],
+      "example_count": 3,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorFirstColumnInterface",
+      "source": {
+        "git_blob": "6cfcc53e267a60a09fc3954a61f116ebe687994b",
+        "bytes": 3198,
+        "sha256": "daecaefb8bc00fd5c15070cb5cc904741cd58f94954ddfe1fc92a288508e58df"
+      },
+      "audit": {
+        "git_blob": "4b4848cec62204a53460abe538e75b35b94d1960",
+        "bytes": 1052,
+        "sha256": "c192380febe136c3b06458c35d6f0d07adb628349b46e91efc986ac131fbc50d"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorFirstColumnInterface.patch_one_eq_firstColumn",
+        "Rec0Rotation.CompactDonorFirstColumnInterface.donor_three_links_firstColumn"
+      ],
+      "headers": [
+        "theorem patch_one_eq_firstColumn (B : Branches) :\n    patchedColumn (fun _ => 1) B (donorColumn 0)=\n      Rec0Rotation.CompactDonorSecondBranchPatch.firstColumn B",
+        "theorem donor_three_links_firstColumn\n    (x y z : Column) (p q r : Profile)\n    (h0 : Link (donorProfile 0) x p)\n    (h1 : Link p y q) (h2 : Link q z r) :\n    ∃ B : Branches,\n      x=Rec0Rotation.CompactDonorSecondBranchPatch.firstColumn B ∧\n      patchedProfile (fun _ => 1) B p=p"
+      ],
+      "example_count": 2,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorEscapeFourthBarrier",
+      "source": {
+        "git_blob": "0480a3950cb43578340d67bc444767466198ec8b",
+        "bytes": 2883,
+        "sha256": "2b8b652cf79b2b64888a6eae5f6d4c7fd7076121277e3450904b8c2146f059e2"
+      },
+      "audit": {
+        "git_blob": "7c0aea0a8d853efbafb3fd97c065e9c750dcca50",
+        "bytes": 892,
+        "sha256": "1a90f09822f13fb290d1d7f917b2f7e2bc3fd2d73bab293151db087f368013fe"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorEscapeFourthBarrier.fourth_barrier_ports",
+        "Rec0Rotation.CompactDonorEscapeFourthBarrier.profile_four_no_next_link"
+      ],
+      "headers": [
+        "theorem fourth_barrier_ports :\n    profileFour (⟨34,by omega⟩ : Time)=(⟨1,0,7⟩ : Port) ∧\n    profileFour (⟨35,by omega⟩ : Time)=(⟨1,0,0⟩ : Port) ∧\n    profileFour (⟨36,by omega⟩ : Time)=(⟨0,0,1⟩ : Port)",
+        "theorem profile_four_no_next_link (p : Profile) (x : Column)\n    (h : Link profileFour x p) : False"
+      ],
+      "example_count": 2,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorEscapeFourthRetarget",
+      "source": {
+        "git_blob": "88a5cd6fe05d9c4996e436fcdcf979e7ff6786a4",
+        "bytes": 6390,
+        "sha256": "ce6599e9d2a44ccd44d447bdd05b8a530cf8a86adea3080831b16bf6036471b0"
+      },
+      "audit": {
+        "git_blob": "bbdfeaab79c684b1e03ef406a06135ec6ea8bf61",
+        "bytes": 1597,
+        "sha256": "bbcf399d7ee8f71eaf2000c2f9823bf7c48b9b89fad9babdd01e3bfbdd55dc8b"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorEscapeFourthRetarget.retargeted_four_links",
+        "Rec0Rotation.CompactDonorEscapeFourthRetarget.fourth_column_no_fifth",
+        "Rec0Rotation.CompactDonorEscapeFourthRetarget.retarget_fourth_no_next"
+      ],
+      "headers": [
+        "theorem retargeted_four_links :\n    Link (donorProfile 0) (firstColumn branches) middle ∧\n    Link middle columnTwo profileTwo ∧\n    Link profileTwo columnThree profileThree ∧\n    Link profileThree columnFour retargetFourth ∧\n    (∀ i : Time, Valid i.val (middle i)) ∧\n    (∀ i : Time, Valid i.val (profileTwo i)) ∧\n    (∀ i : Time, Valid i.val (profileThree i)) ∧\n    (∀ i : Time, Valid i.val (retargetFourth i))",
+        "theorem fourth_column_no_fifth (p q : Profile) (x : Column)\n    (h4 : Link profileThree columnFour p)\n    (h5 : Link p x q) : False",
+        "theorem retarget_fourth_no_next (p : Profile) (x : Column)\n    (h : Link retargetFourth x p) : False"
+      ],
+      "example_count": 3,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorEscapeEpochs",
+      "source": {
+        "git_blob": "0d74f6e1c51851041e4cd06b49ee2cab3197d56c",
+        "bytes": 7488,
+        "sha256": "c43ef221a33eb04c016d4d2926862eb3af1dfde3c2d26525bd1f738b12bda456"
+      },
+      "audit": {
+        "git_blob": "b5d128df487043b16e772238365720f538511ccb",
+        "bytes": 1974,
+        "sha256": "bf9124c6401619a6962b309025ed0a94451e149ee40b8828259941d5a29e70a0"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorEscapeEpochs.epoch_choice_link",
+        "Rec0Rotation.CompactDonorEscapeEpochs.epoch_choice_at",
+        "Rec0Rotation.CompactDonorEscapeEpochs.independent_epoch_four_links"
+      ],
+      "headers": [
+        "theorem epoch_choice_link (B : Branches)\n    (p0 p1 q0 q1 : Profile) (x0 x1 : Column)\n    (h0 : Link p0 x0 q0) (h1 : Link p1 x1 q1)\n    (hzero : ∀ i : Time, phase80 i=0 → x0 i=x1 i) :\n    Link (epochChoice B p0 p1) (epochChoice B x0 x1)\n      (epochChoice B q0 q1)",
+        "theorem epoch_choice_at {α : Type} (B : Branches) (x0 x1 : Time → α)\n    (j : Fin 3) (r : Fin 80) :\n    epochChoice B x0 x1 (at80 j r)=\n      if (B j).val=0 then x0 (at80 j r) else x1 (at80 j r)",
+        "theorem independent_epoch_four_links (B : Branches) :\n    Link (donorProfile 0) (selectedColumnOne B) (selectedProfileOne B) ∧\n    Link (selectedProfileOne B) (selectedColumnTwo B) (selectedProfileTwo B) ∧\n    Link (selectedProfileTwo B) (selectedColumnThree B) (selectedProfileThree B) ∧\n    Link (selectedProfileThree B) (selectedColumnFour B) (selectedProfileFour B) ∧\n    (∀ i : Time, Valid i.val (selectedProfileOne B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileTwo B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileThree B i)) ∧\n    (∀ i : Time, Valid i.val (selectedProfileFour B i))"
+      ],
+      "example_count": 3,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorEscapeSecondBarrier",
+      "source": {
+        "git_blob": "2a8044d2f23a17d8726d1dc5d95518537cebb418",
+        "bytes": 9099,
+        "sha256": "8e8a7a9ec759a0f46d4cb3a0a41c8d00ea219dd4eea57c6ac084c9aa8209e005"
+      },
+      "audit": {
+        "git_blob": "e5369f3309384cc5416e390b17d48a7c2fa67f1d",
+        "bytes": 522,
+        "sha256": "0ff379729f3a9fcf0156eb44f133fbc05dd6c507e0a64dd56a48aa42e0dfebfc"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorEscapeSecondBarrier.profile_two_no_three_more"
+      ],
+      "headers": [
+        "theorem profile_two_no_three_more (p q r : Profile) (x y z : Column)\n    (h1 : Link profileTwo x p)\n    (h2 : Link p y q)\n    (h3 : Link q z r) : False"
+      ],
+      "example_count": 1,
+      "full_print": false,
+      "check_types": true
+    },
+    {
+      "module": "CompactDonorEscapeTerminalExclusion",
+      "source": {
+        "git_blob": "8c7c9a8e46b59144d4dfa90d70d296ed14e8c890",
+        "bytes": 4268,
+        "sha256": "d4fe27acf2f6d9bcd7742660918cae13427b8a7c6a207082024114c5dc926158"
+      },
+      "audit": {
+        "git_blob": "ee59a7706e52e186ad897858ac84259f11e90a40",
+        "bytes": 822,
+        "sha256": "abb474a2ff055c6424cc63649849476beacad4411ad73d804712a1493aaf9b4f"
+      },
+      "endpoints": [
+        "Rec0Rotation.CompactDonorEscapeTerminalExclusion.profile_two_no_finite_terminal_path"
+      ],
+      "headers": [
+        "theorem profile_two_no_finite_terminal_path\n    (n : Nat) (P : Nat → Profile) (X : Nat → Column)\n    (E : Time → Fin 2)\n    (hstart : P 0=profileTwo)\n    (hend : P n=fullCenterProfile E)\n    (hchain : ∀ k : Nat, k<n → Link (P k) (X k) (P (k+1))) : False"
+      ],
+      "example_count": 1,
+      "full_print": true,
+      "check_types": false
+    }
+  ],
+  "preserved": "All previous stage/log/object/archive/axiom/full-type/lifecycle gates remain literal; two exact direct-term sources and exact reviewed typed-example audits added. No historical result changes.",
+  "new_checks": [
+    "Exact staged source/CASE/control/import graph",
+    "Topological queued source pins; baseline187 without shadowing",
+    "Original prior accepted RESULT/source/object/intent lineage",
+    "UNENTERED_DEPENDENCY zero stages/object/intent",
+    "120CPU/150wall exact per-stage limits",
+    "Head/run/control/attempt and stage order",
+    "Every row provider_count =187+prior fully admitted cases; every entered intent equals the whole baseline+prior accepted provider population"
+  ],
+  "runtime_entry": false,
+  "supersedes": {
+    "git_blob": "1981b8bfd34ff29baa322032889009cab9b3a870",
+    "bytes": 10931,
+    "sha256": "7a0977e20882760a35c247a5860d89753d71a5322f4f78c3274f511b40f6af4a"
+  }
+}
