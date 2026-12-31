@@ -1,0 +1,17 @@
+return async function(tools,H,T,collectorRaw,checkerRaw,S,maxPairs=96,maxStages=6){
+if(!Number.isSafeInteger(maxPairs)||maxPairs<1||maxPairs>128||!Number.isSafeInteger(maxStages)||maxStages<1||maxStages>8)throw Error("finite history batch");
+const collect=new Function(collectorRaw)(),check=new Function(checkerRaw)();let pairs=0,closed=0;const progress=[];
+while(S.stage_index<S.chain.length&&pairs<maxPairs&&closed<maxStages){
+ const i=S.stage_index,c=S.chain[i],b=i?{commit:S.chain[i-1].commit,tree:S.chain[i-1].tree}:S.before;
+ if(c.parent!==b.commit||S.chain.length!==56)throw Error("fixed linear56 chain");
+ if(!S.active)S.active={schema:"p196.fixed36ad-original-stage.v1",before:b,after:{commit:c.commit,tree:c.tree},commit_providers:[i?S.commit_providers[b.commit]:S.initial_commit_provider,S.commit_providers[c.commit]],queue:[{path:"",before:b.tree,after:c.tree}],directories:[],changes:[],unchanged_boundaries:[]};
+ const D=S.active;D.seed_providers=Object.values(S.tree_providers);
+ const p=await collect(tools,H,T,D,Math.min(48,maxPairs-pairs));pairs+=p.processed;D.seed_providers=[];
+ for(const d of D.directories)for(const side of["before","after"])if(d[side])S.tree_providers[d[side]]=d[side+"_provider"];
+ if(D.queue.length){progress.push({stage:i+1,...p});continue;}
+ const r=check(H,T,D),rr=JSON.stringify(r);
+ S.stages.push({sequence:i+1,before:D.before,after:D.after,directories:D.directories.map(d=>({path:d.path,before:d.before,after:d.after})),changes:D.changes,unchanged_boundaries:D.unchanged_boundaries,result_identity:H.pin(rr),condition_count:r.condition_count});
+ S.stage_results.push(r);S.stage_index++;S.active=null;closed++;progress.push({stage:i+1,status:r.status,counts:r.counts,directories:r.directories,conditions:r.condition_count});
+}
+return{pairs,closed,next_stage:S.stage_index+1,complete:S.stage_index===56,providers:Object.keys(S.tree_providers).length,progress};
+};

@@ -1,0 +1,8 @@
+return function(H,T,raw,prefix,root){
+const p=JSON.parse(raw),checks=[],ck=(k,v)=>{checks.push([k,!!v]);if(!v)throw Error(k);};ck("complete-recursive-provider",p.sha===root&&p.truncated===false&&Array.isArray(p.tree));
+const nodes=new Map([["",{path:"",mode:"040000",type:"tree",sha:root}]]),children=new Map([["",[]]]),leaves=[];
+for(const e of p.tree){ck("unique-safe-path/"+e.path,typeof e.path==="string"&&e.path.length>0&&!e.path.startsWith("/")&&!e.path.split("/").some(x=>!x||x==="."||x==="..")&&!nodes.has(e.path));ck("typed-object/"+e.path,/^[0-9a-f]{40}$/.test(e.sha)&&(e.type==="tree"?e.mode==="040000":e.type==="blob"&&["100644","100755"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0));nodes.set(e.path,e);if(e.type==="tree")children.set(e.path,[]);else leaves.push({path:prefix+"/"+e.path,mode:e.mode,type:e.type,sha:e.sha,size:e.size});}
+for(const e of p.tree){const at=e.path.lastIndexOf("/"),parent=at<0?"":e.path.slice(0,at),name=e.path.slice(at+1);ck("complete-parent/"+e.path,children.has(parent));children.get(parent).push({...e,path:name});}
+for(const[path,es]of children){ck("complete-raw-directory/"+path,T(H,es).sha===nodes.get(path).sha);}
+return{status:"PASS_COMPLETE_RECURSIVE_BRANCH",identity:H.pin(raw),root,prefix,leaves,directories:children.size,conditions:checks.length,checks};
+};

@@ -1,0 +1,52 @@
+return function checkPublicActual(H,T,hierarchy,actualRaw,sourceRaw){
+ const a=JSON.parse(actualRaw),source=JSON.parse(sourceRaw),checks=[];
+ function need(v,label){checks.push({label,passed:!!v});if(!v)throw Error(label);}
+ function norm(v){if(Array.isArray(v))return v.map(norm);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,norm(v[k])]));return v;}
+ function same(x,y){return JSON.stringify(norm(x))===JSON.stringify(norm(y));}
+ function provider(role){const raw=a.providers[role];need(typeof raw==="string","Whole actual provider "+role);return JSON.parse(raw);}
+ function fileMap(tree,label){need(tree.truncated!==true,"Complete recursive "+label);const map={};
+  for(const e of tree.tree)if(e.type==="blob"){need(!map[e.path],"Unique path "+label+":"+e.path);map[e.path]={mode:e.mode,type:e.type,sha:e.sha,size:e.size};}
+  const got=hierarchy(H,T,map);need(got.root===tree.sha,"Raw complete root "+label);
+  for(const e of tree.tree)if(e.type==="tree")need(got.directories[e.path]?.sha===e.sha,"Complete immediate subtree "+label+":"+e.path);
+  return{map,hierarchy:got};
+ }
+ need(a.schema==="p196.public-fixed-full.ACTUAL.v1"&&a.status==="DETACHED_SOURCE_ONLY_NATIVE_UNRUN","Actual inert schema");
+ need(same(a.SOURCE,H.pin(sourceRaw)),"Exact sealed public source");
+ need(a.parent.commit==="277acd8f0c9b72243c2b1b702dff5781155a52cb"&&a.parent.tree==="4ee85666cbd7e6244e947e0126c3610ae3dacadc","Exact completed144 parent");
+ need(a.candidate.commit==="ba46a7f507f30b4472eb8932b507e36b4950dbe9"&&a.candidate.tree==="72e79c34063a90d8fc2cee00dc645a476d8566fa","Exact detached public candidate");
+ const pc=provider("parent-commit"),cc=provider("candidate-commit");
+ need(pc.sha===a.parent.commit&&pc.tree.sha===a.parent.tree,"Fresh actual parent commit/root");
+ need(cc.sha===a.candidate.commit&&cc.tree.sha===a.candidate.tree&&same(cc.parents.map(p=>p.sha),[a.parent.commit]),"Exact sole-parent candidate");
+ for(const key of["current-ref","ref-before-materialization","ref-after-materialization"]){const ref=provider(key);need(ref.ref==="refs/heads/organization/synthetic-migration-fixtures-01"&&ref.object.type==="commit"&&ref.object.sha===a.parent.commit,"Unmoved fresh ref "+key);}
+ const before=fileMap(provider("parent-recursive"),"before"),after=fileMap(provider("candidate-recursive"),"after");
+ need(same(before.map,a.before_files)&&same(after.map,a.after_files),"Complete declared before/after inverse maps");
+ need(Object.keys(before.map).length===389&&Object.keys(after.map).length===398,"Exact389→398");
+ const newPaths=Object.keys(after.map).filter(p=>!before.map[p]).sort();
+ need(newPaths.length===9&&a.operations.length===9,"Exactly9 A");
+ for(const [path,row]of Object.entries(before.map))need(same(row,after.map[path]),"Literal prior fixture leaf "+path);
+ need(same(newPaths,a.operations.map(r=>r.path).sort()),"Exact operation domain");
+ const selected={};
+ for(const [name,pin]of Object.entries(source.current_controls))selected[".github/public-p196-full/"+name]=pin;
+ const manifestRecord=source.records.find(r=>r.role==="control_manifest.json");selected[".github/public-p196-full/control_manifest.json"]=manifestRecord.identity;
+ selected[".github/workflows/verify-public-p196-full.yml"]=source.workflow;
+ need(same(Object.keys(selected).sort(),newPaths),"Only selected public source controls added");
+ for(const operation of a.operations){const path=operation.path,row=after.map[path],pin=selected[path],fresh=a.fresh_new_bodies[path];
+  need(operation.mode==="100644"&&operation.type==="blob"&&operation.sha===pin.git_blob,"Exact new ordinary operation "+path);
+  need(row.mode==="100644"&&row.type==="blob"&&row.sha===pin.git_blob&&row.size===pin.bytes,"Actual selected path "+path);
+  need(fresh?.path===path&&same(fresh.identity,pin)&&same(H.pin(fresh.body),pin),"Fresh complete actual new body "+path);
+  const role=path.endsWith("verify-public-p196-full.yml")?"workflow.yml":path.split("/").pop();const sourceBody=source.records.find(r=>r.role===role)?.body;
+  need(typeof sourceBody==="string"&&sourceBody===fresh.body,"Complete SOURCE and current byte equality "+path);
+ }
+ let inverse={...after.map};for(const p of newPaths)delete inverse[p];
+ need(same(inverse,before.map)&&hierarchy(H,T,inverse).root===a.parent.tree,"Complete nine-A inverse reaches exact parent");
+ const changed=Object.keys(after.hierarchy.directories).filter(p=>before.hierarchy.directories[p]?.sha!==after.hierarchy.directories[p].sha).sort();
+ need(same(changed,["",".github",".github/public-p196-full",".github/workflows"].sort()),"Only four changed directories");
+ for(const p of changed){const current=provider("after:"+p);need(current.truncated!==true&&T(H,current.tree).sha===current.sha&&current.sha===after.hierarchy.directories[p].sha,"Fresh immediate current directory "+p);
+  if(before.hierarchy.directories[p]){const old=provider("before:"+p);need(old.truncated!==true&&T(H,old.tree).sha===old.sha&&old.sha===before.hierarchy.directories[p].sha,"Fresh immediate prior directory "+p);}
+ }
+ for(const [path,row]of Object.entries(before.hierarchy.directories))if(!changed.includes(path))need(after.hierarchy.directories[path]?.sha===row.sha,"Complete unchanged directory boundary "+path);
+ need(a.remote_ref_writes===0&&a.original_Actions_requests===0&&a.native_execution===null&&a.owned_Python_cases===null&&a.Root_adoption===null,"No unsupported current action or acceptance");
+ return{schema:"p196.public-fixed-full.actual-check.v1",status:"PASSED_DETACHED_ACTUAL_SOURCE_ONLY",conditions:checks.length,checks,
+  SOURCE:H.pin(sourceRaw),actual:H.pin(actualRaw),parent:a.parent,candidate:a.candidate,counts:{added:9,modified:0,deleted:0,prior_files:389,current_files:398,literal_prior_files:389,changed_directories:4},
+  native_execution:null,owned_Python_cases:null,Root_adoption:null,final_repository_acceptance:false,remote_ref_writes:0};
+};

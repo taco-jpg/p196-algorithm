@@ -1,0 +1,10 @@
+return async function reproduce(H,T,manifestRaw,checkerRaw,getWhole){
+ const M=JSON.parse(manifestRaw),same=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ if(!same(H.pin(checkerRaw),M.checker))throw Error("CHECKER_IDENTITY");
+ const B={records:{}};for(const [role,p]of Object.entries(M.inputs)){const raw=await getWhole(role,p);if(typeof raw!=="string"||!same(H.pin(raw),p))throw Error("WHOLE_INPUT:"+role);B.records[role]={identity:p,complete_utf8:raw};}
+ const C=JSON.parse(B.records["canonical-accounting"].complete_utf8),domain=new Map(C.sources.map(x=>["original/"+x.source.git_blob,x.source]));
+ const get=async(role,p)=>{if(!same(domain.get(role),p))throw Error("EXACT_ORIGINAL_DOMAIN:"+role);const raw=await getWhole(role,p);if(typeof raw!=="string"||!same(H.pin(raw),p))throw Error("WHOLE_ORIGINAL:"+role);return raw;};
+ const result=await new Function(checkerRaw)()(H,T,B,get),raw=JSON.stringify(result,null,2)+"\n";
+ if(!same(H.pin(raw),M.expected_result))throw Error("COMPLETE_RESULT_IDENTITY");
+ return{status:"PASS_EXACT_INDEPENDENT_SOURCE_REPLAY",result_identity:H.pin(raw),conditions:result.conditions,result};
+};

@@ -1,0 +1,283 @@
+{
+  "schema": "p196.public.maintenance-process-primitives.v1",
+  "source": {
+    "bytes": 51755,
+    "sha256": "e8c62a91f2fbb27c6c932895de57dee43a21797e79523d173dbca0323ada2a28",
+    "git_blob": "cce6969b18d8f4926751d9afee9deb9bb56573f1"
+  },
+  "target": {
+    "bytes": 23330,
+    "sha256": "e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517",
+    "git_blob": "0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"
+  },
+  "header": "#!/usr/bin/env python3\n\"\"\"Bounded subprocess recording for ordinary public repository maintenance.\n\nThis module retains the general file/process primitives listed in its exact\nsource correspondence. It performs no native proof admission, private session\noperation, protected cache restoration, publication, or network operation.\nThe calling maintenance job selects only the authorized public repository\ncommands and keeps the original repository validators unchanged.\n\"\"\"\nimport argparse\nimport ctypes\nimport datetime as dt\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport resource\nimport selectors\nimport signal\nimport stat\nimport subprocess\nimport sys\nimport time\n\nSCHEMA = \"p196.public.repository-maintenance\"\nNOFOLLOW = getattr(os, \"O_NOFOLLOW\", 0)\nCLOEXEC = getattr(os, \"O_CLOEXEC\", 0)\nACTIVE = None\n\n",
+  "components": [
+    {
+      "name": "Refusal",
+      "offset_utf16": 1490,
+      "offset_utf8": 1490,
+      "identity": {
+        "bytes": 114,
+        "sha256": "fee32b5f0c791b4f8d7f843f52cd1bd22f6a97595c241f354c56f7f406ccac8a",
+        "git_blob": "410ef26f2740650c64a7e057c6aa9ac8d79ebc43"
+      },
+      "complete_utf8": "class Refusal(Exception):\n    def __init__(self, code):\n        self.code = code\n        super().__init__(code)\n\n\n"
+    },
+    {
+      "name": "need",
+      "offset_utf16": 1604,
+      "offset_utf8": 1604,
+      "identity": {
+        "bytes": 71,
+        "sha256": "485f1821fcf4d806cd0f6654658d6c6f50d932bae47a49fe308351c30849eee7",
+        "git_blob": "4dcf874a434497ba954b2b2da72969c4194bb83b"
+      },
+      "complete_utf8": "def need(value, code):\n    if not value:\n        raise Refusal(code)\n\n\n"
+    },
+    {
+      "name": "encoded",
+      "offset_utf16": 1675,
+      "offset_utf8": 1675,
+      "identity": {
+        "bytes": 174,
+        "sha256": "679820f80a9a7c2daa81ce643cd01ebdbb43b64c306e041acb1166d5398a5cc9",
+        "git_blob": "132720d88956bfddac72bba8cb2aed405aa08872"
+      },
+      "complete_utf8": "def encoded(value):\n    return (json.dumps(value, ensure_ascii=True, sort_keys=True,\n                       separators=(\",\", \":\"), allow_nan=False) + \"\\n\").encode(\"ascii\")\n\n\n"
+    },
+    {
+      "name": "unique_pairs",
+      "offset_utf16": 1849,
+      "offset_utf8": 1849,
+      "identity": {
+        "bytes": 142,
+        "sha256": "ff92aa39e1d97823d5bcb57b2712454e88f6fd8173791591baad61204dc7b5b8",
+        "git_blob": "050b494f2d4d22cdd6d9b19ec2571b17159bc810"
+      },
+      "complete_utf8": "def unique_pairs(pairs):\n    out = {}\n    for k, v in pairs:\n        need(k not in out, \"JSON_DUPLICATE\")\n        out[k] = v\n    return out\n\n\n"
+    },
+    {
+      "name": "parsed",
+      "offset_utf16": 1991,
+      "offset_utf8": 1991,
+      "identity": {
+        "bytes": 285,
+        "sha256": "e66ac6156f5b9759768a32d148caa632cbb6b10596b55c55969629999e63d9eb",
+        "git_blob": "823c468e5ff2aac2959b428051f54a234fec15ce"
+      },
+      "complete_utf8": "def parsed(raw):\n    try:\n        return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=unique_pairs,\n                          parse_constant=lambda _: (_ for _ in ()).throw(Refusal(\"JSON_NONFINITE\")))\n    except (ValueError, UnicodeError):\n        raise Refusal(\"JSON_INVALID\")\n\n\n"
+    },
+    {
+      "name": "pin",
+      "offset_utf16": 2276,
+      "offset_utf8": 2276,
+      "identity": {
+        "bytes": 196,
+        "sha256": "4d6f77ca525bc535704c2cfb1cad80c6df0c76df20debd90f2fbb43d9de9a8e4",
+        "git_blob": "7235532076073c181950580c0c914c5c8fa97cbc"
+      },
+      "complete_utf8": "def pin(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()}\n\n\n"
+    },
+    {
+      "name": "valid_pin",
+      "offset_utf16": 2472,
+      "offset_utf8": 2472,
+      "identity": {
+        "bytes": 386,
+        "sha256": "afbf1686cb6d5946e815177afb0fdaf7cc333a7fd8b2a2b06918c1d06393b5dc",
+        "git_blob": "8cc6e001349970b47bbbdc1ad57b8dfae13859ad"
+      },
+      "complete_utf8": "def valid_pin(p):\n    need(isinstance(p, dict) and set(p) == {\"bytes\", \"sha256\", \"git_blob\"}, \"PIN_FIELDS\")\n    need(type(p[\"bytes\"]) is int and p[\"bytes\"] >= 0, \"PIN_BYTES\")\n    need(isinstance(p[\"sha256\"], str) and re.fullmatch(\"[0-9a-f]{64}\", p[\"sha256\"]), \"PIN_SHA\")\n    need(isinstance(p[\"git_blob\"], str) and re.fullmatch(\"[0-9a-f]{40}\", p[\"git_blob\"]), \"PIN_GIT\")\n    return p\n\n\n"
+    },
+    {
+      "name": "match",
+      "offset_utf16": 2858,
+      "offset_utf8": 2858,
+      "identity": {
+        "bytes": 82,
+        "sha256": "7c5e758b4111e75ace1a33c6de8ea9d7ec863d86723e45dbd609832177848263",
+        "git_blob": "d6f4fcf7851aa5825f6703dc2b61c89ac1517de5"
+      },
+      "complete_utf8": "def match(raw, expected, code):\n    need(pin(raw) == valid_pin(expected), code)\n\n\n"
+    },
+    {
+      "name": "safe_relative",
+      "offset_utf16": 2940,
+      "offset_utf8": 2940,
+      "identity": {
+        "bytes": 274,
+        "sha256": "3b3688923b31b6762124d6a19ee75009a5e42cdef76df73bc2bd2c4be8889cf7",
+        "git_blob": "c1c100a08bdf4517dcdb85ddaa323f618a8eb284"
+      },
+      "complete_utf8": "def safe_relative(value):\n    need(isinstance(value, str) and value and \"\\\\\" not in value and \"\\0\" not in value, \"PATH_TEXT\")\n    parts = value.split(\"/\")\n    need(not value.startswith(\"/\") and all(p not in (\"\", \".\", \"..\") for p in parts), \"PATH_ESCAPE\")\n    return parts\n\n\n"
+    },
+    {
+      "name": "canonical_dir",
+      "offset_utf16": 3214,
+      "offset_utf8": 3214,
+      "identity": {
+        "bytes": 408,
+        "sha256": "9d6fe3309a5312757a24c70b1e814cda2c9e53ba9a7a7dd31279f98f3cf256a3",
+        "git_blob": "a7ffbd66a4a973789bf250fc9749655d02ac81b4"
+      },
+      "complete_utf8": "def canonical_dir(value, private=False):\n    need(isinstance(value, str) and os.path.isabs(value), \"DIRECTORY_ABSOLUTE\")\n    p = Path(value)\n    need(str(p.resolve(strict=True)) == value, \"DIRECTORY_CANONICAL\")\n    st = os.lstat(value)\n    need(stat.S_ISDIR(st.st_mode), \"DIRECTORY_TYPE\")\n    if private:\n        need(st.st_uid == os.getuid() and st.st_mode & 0o077 == 0, \"DIRECTORY_PRIVATE\")\n    return p\n\n\n"
+    },
+    {
+      "name": "open_beneath",
+      "offset_utf16": 3622,
+      "offset_utf8": 3622,
+      "identity": {
+        "bytes": 456,
+        "sha256": "ff8c1f70d6df376c46cd1cfeda21445fef192bc998ea6d267e34176ad29543b7",
+        "git_blob": "46a1efb8f351184da84cf5f9d9d98796aaefb771"
+      },
+      "complete_utf8": "def open_beneath(root, relative):\n    parts = safe_relative(relative)\n    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | NOFOLLOW | CLOEXEC)\n    try:\n        for part in parts[:-1]:\n            new = os.open(part, os.O_RDONLY | os.O_DIRECTORY | NOFOLLOW | CLOEXEC, dir_fd=fd)\n            os.close(fd)\n            fd = new\n        return os.open(parts[-1], os.O_RDONLY | NOFOLLOW | CLOEXEC | os.O_NONBLOCK, dir_fd=fd)\n    finally:\n        os.close(fd)\n\n\n"
+    },
+    {
+      "name": "read_beneath",
+      "offset_utf16": 4078,
+      "offset_utf8": 4078,
+      "identity": {
+        "bytes": 853,
+        "sha256": "0e6573812aa0fea8bdb949018c7b4aa192997ad740b11252fc3bcf326c839376",
+        "git_blob": "91f6c591a1132a10f0f950e1515079aaf2d1f513"
+      },
+      "complete_utf8": "def read_beneath(root, relative, cap, owned=False):\n    fd = open_beneath(root, relative)\n    try:\n        st = os.fstat(fd)\n        need(stat.S_ISREG(st.st_mode) and st.st_nlink == 1, \"FILE_TYPE\")\n        need(not owned or st.st_uid == os.getuid(), \"FILE_OWNER\")\n        need(st.st_size <= cap, \"FILE_CAP\")\n        out = bytearray()\n        while len(out) <= cap:\n            block = os.read(fd, min(65536, cap + 1 - len(out)))\n            if not block:\n                break\n            out.extend(block)\n        end = os.fstat(fd)\n        need(len(out) == st.st_size and len(out) <= cap, \"FILE_LENGTH\")\n        need((st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns) ==\n             (end.st_dev, end.st_ino, end.st_size, end.st_mtime_ns, end.st_ctime_ns), \"FILE_CHANGED\")\n        return bytes(out)\n    finally:\n        os.close(fd)\n\n\n"
+    },
+    {
+      "name": "read_path",
+      "offset_utf16": 4931,
+      "offset_utf8": 4931,
+      "identity": {
+        "bytes": 239,
+        "sha256": "5235800f3012ae9ad3aa95737ab2a50524992bab62a6b4a2f77ff28a30f63ff2",
+        "git_blob": "7d2ec61566462008a498e3ebc6e622d79929c77d"
+      },
+      "complete_utf8": "def read_path(path, cap, owned=False):\n    p = Path(path)\n    parent = canonical_dir(str(p.parent.resolve(strict=True)))\n    need(str(parent / p.name) == str(p), \"FILE_CANONICAL_PATH\")\n    return read_beneath(parent, p.name, cap, owned)\n\n\n"
+    },
+    {
+      "name": "file_pin",
+      "offset_utf16": 5170,
+      "offset_utf8": 5170,
+      "identity": {
+        "bytes": 1183,
+        "sha256": "cf9d204a4ceea3fa169e93ac9cb6af1fed0bdcfdd7d75fe728d6e69000ae09cf",
+        "git_blob": "be98cd57e75ef9de5febc32c04fadd48e8036952"
+      },
+      "complete_utf8": "def file_pin(path, cap, owned=False):\n    p = Path(path)\n    parent = canonical_dir(str(p.parent.resolve(strict=True)))\n    need(str(parent / p.name) == str(p), \"FILE_CANONICAL_PATH\")\n    fd = open_beneath(parent, p.name)\n    try:\n        st = os.fstat(fd)\n        need(stat.S_ISREG(st.st_mode) and st.st_nlink == 1, \"FILE_TYPE\")\n        need(not owned or st.st_uid == os.getuid(), \"FILE_OWNER\")\n        need(st.st_size <= cap, \"FILE_CAP\")\n        h, g, count = hashlib.sha256(), hashlib.sha1(), 0\n        g.update(b\"blob \" + str(st.st_size).encode(\"ascii\") + b\"\\0\")\n        while True:\n            block = os.read(fd, min(65536, cap + 1 - count))\n            if not block:\n                break\n            count += len(block)\n            need(count <= cap, \"FILE_CAP\")\n            h.update(block)\n            g.update(block)\n        end = os.fstat(fd)\n        need(count == st.st_size and (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns) ==\n             (end.st_dev, end.st_ino, end.st_size, end.st_mtime_ns, end.st_ctime_ns), \"FILE_CHANGED\")\n        return {\"bytes\": count, \"sha256\": h.hexdigest(), \"git_blob\": g.hexdigest()}\n    finally:\n        os.close(fd)\n\n\n"
+    },
+    {
+      "name": "write_new",
+      "offset_utf16": 6353,
+      "offset_utf8": 6353,
+      "identity": {
+        "bytes": 413,
+        "sha256": "e0981de6bfc1fcb73d134a10d84fc529d66c967b117c05eee8e272a7476058be",
+        "git_blob": "a85be360f1d4b794951de32abfcd037eb7a29aec"
+      },
+      "complete_utf8": "def write_new(path, raw):\n    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | NOFOLLOW | CLOEXEC, 0o600)\n    try:\n        view = memoryview(raw)\n        while view:\n            n = os.write(fd, view)\n            need(n > 0, \"OUTPUT_SHORT_WRITE\")\n            view = view[n:]\n        os.fsync(fd)\n    finally:\n        os.close(fd)\n    need(file_pin(path, len(raw), True) == pin(raw), \"OUTPUT_READBACK\")\n\n\n"
+    },
+    {
+      "name": "checkpoint",
+      "offset_utf16": 6766,
+      "offset_utf8": 6766,
+      "identity": {
+        "bytes": 215,
+        "sha256": "59f6661aec026dc6ced3a03ba10c33cd761b76a112a97c23d29e88d174226d16",
+        "git_blob": "91a3786ea287439c695b28eb7d703ecbd0eb62ea"
+      },
+      "complete_utf8": "def checkpoint(path, value):\n    raw = encoded(value)\n    temp = str(path) + \".next\"\n    write_new(temp, raw)\n    os.replace(temp, path)\n    need(file_pin(path, len(raw), True) == pin(raw), \"CHECKPOINT_READBACK\")\n\n\n"
+    },
+    {
+      "name": "mkdir",
+      "offset_utf16": 6981,
+      "offset_utf8": 6981,
+      "identity": {
+        "bytes": 80,
+        "sha256": "31831e2fc6551d346442596210d099bc7ed4117edcebbcb2e2b259e116a0d6a1",
+        "git_blob": "26fc8b506c9edacbcb35323cf8f1ed0a232410d5"
+      },
+      "complete_utf8": "def mkdir(path):\n    os.mkdir(path, 0o700)\n    canonical_dir(str(path), True)\n\n\n"
+    },
+    {
+      "name": "stamp",
+      "offset_utf16": 7061,
+      "offset_utf8": 7061,
+      "identity": {
+        "bytes": 117,
+        "sha256": "04d9163a81c1dcae389e898b0810c0ac4f00ce1dff2e5359e35305a4b79b0116",
+        "git_blob": "4584d661fda52aeed122c9577071e8464f04abde"
+      },
+      "complete_utf8": "def stamp():\n    return dt.datetime.now(dt.timezone.utc).isoformat(timespec=\"microseconds\").replace(\"+00:00\", \"Z\")\n\n\n"
+    },
+    {
+      "name": "child_limits",
+      "offset_utf16": 17476,
+      "offset_utf8": 17476,
+      "identity": {
+        "bytes": 503,
+        "sha256": "930a227bba1c5d96632dff9583b6da5cc5a8cfd0d70db67004f96797b6235710",
+        "git_blob": "a487fb6944cb9310fe415a479d310486e7e3e18d"
+      },
+      "complete_utf8": "def child_limits(limits, cpu):\n    os.sched_setaffinity(0, {cpu})\n    need(os.sched_getaffinity(0) == {cpu}, \"CHILD_AFFINITY\")\n    for limit, value in ((resource.RLIMIT_CPU, 1200), (resource.RLIMIT_AS, 8589934592),\n                         (resource.RLIMIT_STACK, 67108864), (resource.RLIMIT_CORE, 0),\n                         (resource.RLIMIT_FSIZE, limits[\"object_bytes\"])):\n        resource.setrlimit(limit, (value, value))\n        need(resource.getrlimit(limit) == (value, value), \"CHILD_RLIMIT\")\n\n\n"
+    },
+    {
+      "name": "proc_record",
+      "offset_utf16": 18536,
+      "offset_utf8": 18536,
+      "identity": {
+        "bytes": 418,
+        "sha256": "8d5fc0660bd99a42ab32ee94b67a4fb877424b04dc23c2dc47b294c7f875781b",
+        "git_blob": "9ea90b8a4cdd9e70d9b001204a4f3a1184ec7b38"
+      },
+      "complete_utf8": "def proc_record(pid):\n    try:\n        raw = Path(\"/proc/\" + str(pid) + \"/stat\").read_bytes()\n    except (FileNotFoundError, ProcessLookupError):\n        return None\n    need(len(raw) <= 8192, \"PROC_STAT_CAP\")\n    tail = raw.rsplit(b\")\", 1)[1].split()\n    return {\"pid\": pid, \"ppid\": int(tail[1]), \"group\": int(tail[2]), \"session\": int(tail[3]),\n            \"birth\": int(tail[19]), \"state\": tail[0].decode(\"ascii\")}\n\n\n"
+    },
+    {
+      "name": "executable_mappings",
+      "offset_utf16": 18954,
+      "offset_utf8": 18954,
+      "identity": {
+        "bytes": 670,
+        "sha256": "fe63a894fdda1e7ab57fe1a89f998804fe06b2720a4c8374e55a15b32d1706ed",
+        "git_blob": "0451494e17a0aaccfedc3c5ca57e0fde9342727a"
+      },
+      "complete_utf8": "def executable_mappings(pid):\n    try:\n        with open(\"/proc/\" + str(pid) + \"/maps\", \"rb\", buffering=0) as handle:\n            raw = handle.read(1048577)\n    except (FileNotFoundError, ProcessLookupError):\n        return set()\n    need(len(raw) <= 1048576, \"RUNTIME_MAP_CAP\")\n    result = set()\n    for line in raw.decode(\"utf-8\", errors=\"strict\").splitlines():\n        fields = line.split(None, 5)\n        if len(fields) == 6 and \"x\" in fields[1] and fields[5].startswith(\"/\"):\n            need(not fields[5].endswith(\" (deleted)\"), \"RUNTIME_MAP_DELETED\")\n            path = str(Path(fields[5]).resolve(strict=True))\n            result.add(path)\n    return result\n\n\n"
+    },
+    {
+      "name": "Descendants",
+      "offset_utf16": 19624,
+      "offset_utf8": 19624,
+      "identity": {
+        "bytes": 6705,
+        "sha256": "bfdbb22c0df21b3f9664ebed702b7cb1765c58a3f83bea5983db6a9971c71267",
+        "git_blob": "70ddbd00c52f0100171ed92bd09c008172fc1776"
+      },
+      "complete_utf8": "class Descendants:\n    def __init__(self, root_pid, limits):\n        self.root = root_pid\n        self.limits = limits\n        self.known = {}\n        self.errors = []\n        self.reaped = []\n        self.launched = False\n        if root_pid is not None:\n            self.attach(root_pid)\n\n    def error(self, code):\n        if code not in self.errors:\n            self.errors.append(code)\n\n    def attach(self, pid):\n        self.root = pid\n        try:\n            rec = proc_record(pid)\n            if rec:\n                self.known[(pid, rec[\"birth\"])] = rec\n        except (OSError, ValueError, Refusal):\n            self.error(\"INITIAL_PROCESS_IDENTITY_UNKNOWN\")\n\n    def discover_direct(self):\n        # This path remains usable when a full /proc census or Popen itself fails.\n        path = \"/proc/\" + str(os.getpid()) + \"/task/\" + str(os.getpid()) + \"/children\"\n        with open(path, \"rb\", buffering=0) as stream:\n            raw = stream.read(65537)\n        need(len(raw) <= 65536, \"DIRECT_CHILD_CENSUS_CAP\")\n        for value in raw.split():\n            pid = int(value)\n            rec = proc_record(pid)\n            if rec and rec[\"ppid\"] == os.getpid():\n                key = (pid, rec[\"birth\"])\n                if key in self.known or len(self.known) < self.limits[\"max_tracked_processes\"]:\n                    self.known[key] = rec\n                else:\n                    self.error(\"TRACKED_PROCESS_BOUND\")\n\n    def refresh(self, strict=True):\n        table = {}\n        with os.scandir(\"/proc\") as entries:\n            for entry in entries:\n                if not entry.name.isdigit():\n                    continue\n                need(len(table) < self.limits[\"max_proc_entries\"], \"PROC_CENSUS_CAP\")\n                rec = proc_record(int(entry.name))\n                if rec:\n                    table[rec[\"pid\"]] = rec\n        parents = {os.getpid()}\n        root = table.get(self.root)\n        if root and (self.root, root[\"birth\"]) in self.known:\n            parents.add(self.root)\n        chosen = {}\n        changed = True\n        while changed:\n            changed = False\n            for pid, rec in table.items():\n                key = (pid, rec[\"birth\"])\n                if pid == os.getpid():\n                    continue\n                if rec[\"ppid\"] in parents or key in self.known:\n                    if pid not in chosen:\n                        chosen[pid] = rec\n                        parents.add(pid)\n                        changed = True\n        for rec in chosen.values():\n            key = (rec[\"pid\"], rec[\"birth\"])\n            if key in self.known or len(self.known) < self.limits[\"max_tracked_processes\"]:\n                self.known[key] = rec\n        live = [r for r in chosen.values() if r[\"state\"] != \"Z\"]\n        over = len(live) > self.limits[\"max_descendants\"] or len(chosen) > self.limits[\"max_tracked_processes\"]\n        if over:\n            self.error(\"DESCENDANT_BOUND\")\n            if strict:\n                raise Refusal(\"DESCENDANT_BOUND\")\n        return list(chosen.values()), over\n\n    def signal_known(self, sig, root_unreaped):\n        if self.launched:\n            try:\n                self.discover_direct()\n            except (OSError, ValueError, Refusal):\n                self.error(\"DIRECT_CHILD_CENSUS_ERROR\")\n        groups = set()\n        if root_unreaped and self.root is not None:\n            groups.add(self.root)\n        for (pid, birth), old in list(self.known.items()):\n            try:\n                current = proc_record(pid)\n                if current and current[\"birth\"] == birth and current[\"state\"] != \"Z\":\n                    groups.add(current[\"group\"])\n                    os.kill(pid, sig)\n            except (FileNotFoundError, ProcessLookupError):\n                pass\n            except (OSError, Refusal):\n                self.error(\"SIGNAL_IDENTITY_ERROR\")\n        for group in groups:\n            if group > 1 and group != os.getpgrp():\n                try:\n                    os.killpg(group, sig)\n                except ProcessLookupError:\n                    pass\n                except OSError:\n                    self.error(\"SIGNAL_GROUP_ERROR\")\n\n    def cleanup(self, proc, seconds, kill):\n        deadline = time.monotonic() + seconds\n        survivors, overflow = [], False\n        if proc is not None and self.root is None:\n            self.attach(proc.pid)\n        if kill:\n            self.signal_known(signal.SIGKILL, proc is not None and proc.returncode is None)\n        while True:\n            try:\n                if self.launched:\n                    self.discover_direct()\n                current, overflow = self.refresh(strict=False)\n                survivors = [r for r in current if r[\"state\"] != \"Z\"]\n                if survivors:\n                    self.signal_known(signal.SIGKILL, proc is not None and proc.returncode is None)\n            except (OSError, ValueError, Refusal):\n                self.error(\"CLEANUP_CENSUS_ERROR\")\n                self.signal_known(signal.SIGKILL, proc is not None and proc.returncode is None)\n                survivors = [{\"pid\": -1, \"birth\": None, \"state\": \"UNKNOWN\"}]\n            if proc is not None:\n                try:\n                    if proc.returncode is None:\n                        proc.wait(timeout=max(0.001, min(0.05, deadline - time.monotonic())))\n                except subprocess.TimeoutExpired:\n                    pass\n                except BaseException:\n                    self.error(\"CLEANUP_WAIT_ERROR\")\n            for (pid, birth), old in list(self.known.items()):\n                if proc is None or pid != proc.pid:\n                    try:\n                        cur = proc_record(pid)\n                        if cur and cur[\"birth\"] == birth and cur[\"state\"] == \"Z\":\n                            waited, status = os.waitpid(pid, os.WNOHANG)\n                            if waited:\n                                self.reaped.append({\"pid\": pid, \"birth\": birth, \"wait_status\": status,\n                                                    \"exit_code\": os.waitstatus_to_exitcode(status)})\n                    except (ChildProcessError, ProcessLookupError):\n                        pass\n            root_done = proc is None or proc.returncode is not None\n            if not survivors and not overflow and root_done:\n                return {\"complete\": not self.errors, \"survivors\": [], \"errors\": self.errors,\n                        \"reaped_descendants\": self.reaped}\n            if time.monotonic() >= deadline:\n                return {\"complete\": False, \"survivors\": survivors, \"errors\": self.errors,\n                        \"overflow\": overflow, \"reaped_descendants\": self.reaped}\n            time.sleep(0.01)\n\n\n"
+    },
+    {
+      "name": "enable_subreaper",
+      "offset_utf16": 26329,
+      "offset_utf8": 26329,
+      "identity": {
+        "bytes": 339,
+        "sha256": "d7cfbe92942a57f4d6015321a760e9a30c95781be0252aa692cc832b679cc1da",
+        "git_blob": "9d94a5fb55981e24f8a5b8b22391517371efbf4a"
+      },
+      "complete_utf8": "def enable_subreaper():\n    need(sys.platform.startswith(\"linux\"), \"LINUX_REQUIRED\")\n    libc = ctypes.CDLL(None, use_errno=True)\n    need(libc.prctl(36, 1, 0, 0, 0) == 0, \"SUBREAPER_SETUP\")\n    observed = ctypes.c_int()\n    need(libc.prctl(37, ctypes.byref(observed), 0, 0, 0) == 0 and observed.value == 1,\n         \"SUBREAPER_VERIFY\")\n\n\n"
+    },
+    {
+      "name": "run_process",
+      "offset_utf16": 26668,
+      "offset_utf8": 26668,
+      "identity": {
+        "bytes": 8171,
+        "sha256": "229c3006a5e1497fa3d82d7dedf40dfedf40297813115f6bef348015c77109db",
+        "git_blob": "f141355a51af3586b2fa94fb00485dfdd43687e5"
+      },
+      "complete_utf8": "def run_process(label, argv, cwd, env, folder, limits, cpu, aggregate_deadline, approved_paths=None):\n    global ACTIVE\n    started = time.monotonic()\n    phase = {\"schema\": SCHEMA + \".phase\", \"label\": label, \"argv\": argv, \"cwd\": str(cwd),\n             \"started_at\": stamp(), \"status\": \"STARTED\", \"exit_code\": None, \"failure\": None,\n             \"limits\": {k: limits[k] for k in (\"cpu_seconds\", \"wall_seconds\", \"address_space_bytes\",\n                                             \"stack_bytes\", \"affinity_count\", \"stream_bytes_combined\")},\n             \"cpu\": cpu, \"stream_complete\": False, \"cleanup\": None,\n             \"native_process_started\": False, \"spawn_outcome\": \"NOT_ATTEMPTED\"}\n    write_new(folder / (label + \".started.json\"), encoded(phase))\n    stdout = folder / (label + \".stdout\")\n    stderr = folder / (label + \".stderr\")\n    handles, pipe_labels = {}, {}\n    selector, proc, tracking = selectors.DefaultSelector(), None, None\n    consumed, overflow, failure = 0, False, None\n    eof = set()\n    mapped_paths = set()\n    cleanup = {\"complete\": True, \"survivors\": [], \"errors\": []}\n    usage = resource.getrusage(resource.RUSAGE_CHILDREN)\n    old_alarm = signal.getsignal(signal.SIGALRM)\n    old_timer = signal.getitimer(signal.ITIMER_REAL)\n    old_deadline = time.monotonic() + old_timer[0] if old_timer[0] else None\n    def wall_alarm(signum, frame):\n        raise Refusal(\"WALL_DEADLINE\")\n    signal.signal(signal.SIGALRM, wall_alarm)\n    signal.setitimer(signal.ITIMER_REAL, max(0.001, min(limits[\"wall_seconds\"],\n                                                       aggregate_deadline - time.monotonic())))\n    try:\n        need(time.monotonic() < aggregate_deadline, \"AGGREGATE_DEADLINE\")\n        for key, path in ((\"stdout\", stdout), (\"stderr\", stderr)):\n            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | NOFOLLOW | CLOEXEC, 0o600)\n            handles[key] = os.fdopen(fd, \"wb\", buffering=0)\n        guard = Descendants(None, limits)\n        existing, over = guard.refresh()\n        if existing or over:\n            cleanup = {\"complete\": False, \"survivors\": existing, \"errors\": [\"PREEXISTING_CHILDREN\"],\n                       \"disposition\": \"NO_LAUNCH_PREEXISTING_CHILDREN_NOT_SIGNALLED\"}\n            raise Refusal(\"PREEXISTING_CHILDREN\")\n        tracking = guard\n        tracking.launched = True\n        ACTIVE = (None, tracking, limits[\"cleanup_seconds\"])\n        phase[\"native_process_started\"] = None\n        phase[\"spawn_outcome\"] = \"UNKNOWN_CONSTRUCTOR_OUTCOME\"\n        proc = subprocess.Popen(argv, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL,\n                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,\n                                start_new_session=True, close_fds=True,\n                                preexec_fn=lambda: child_limits(limits, cpu))\n        phase[\"pid\"] = proc.pid\n        phase[\"native_process_started\"] = True\n        phase[\"spawn_outcome\"] = \"PROCESS_RETURNED\"\n        tracking.attach(proc.pid)\n        ACTIVE = (proc, tracking, limits[\"cleanup_seconds\"])\n        phase[\"process_birth\"] = next((r[\"birth\"] for r in tracking.known.values()\n                                       if r[\"pid\"] == proc.pid), None)\n        for name, pipe in ((\"stdout\", proc.stdout), (\"stderr\", proc.stderr)):\n            os.set_blocking(pipe.fileno(), False)\n            selector.register(pipe, selectors.EVENT_READ, name)\n            pipe_labels[pipe] = name\n        deadline = min(started + limits[\"wall_seconds\"], aggregate_deadline)\n        while selector.get_map() or proc.returncode is None:\n            now = time.monotonic()\n            need(now < deadline, \"WALL_DEADLINE\")\n            current, _ = tracking.refresh()\n            if approved_paths is not None:\n                for process in current:\n                    if process[\"state\"] != \"Z\":\n                        paths = executable_mappings(process[\"pid\"])\n                        need(paths <= approved_paths, \"RUNTIME_UNAPPROVED_EXECUTABLE_MAPPING\")\n                        mapped_paths.update(paths)\n            code = proc.poll()\n            if code is not None:\n                current, _ = tracking.refresh()\n                need(not [r for r in current if r[\"pid\"] != proc.pid and r[\"state\"] != \"Z\"],\n                     \"DESCENDANT_AFTER_EXIT\")\n            ready = selector.select(min(0.025, deadline - now))\n            for key, _ in ready:\n                remaining = limits[\"stream_bytes_combined\"] - consumed\n                try:\n                    block = os.read(key.fileobj.fileno(), min(65536, remaining + 1))\n                except BlockingIOError:\n                    continue\n                if not block:\n                    eof.add(key.data)\n                    selector.unregister(key.fileobj)\n                    continue\n                accepted = block[:remaining]\n                if accepted:\n                    written = handles[key.data].write(accepted)\n                    need(written == len(accepted), \"STREAM_SHORT_WRITE\")\n                    consumed += len(accepted)\n                if len(block) > remaining:\n                    overflow = True\n                    raise Refusal(\"STREAM_OVERFLOW\")\n            if code is not None and not selector.get_map():\n                break\n        need(proc.wait(timeout=0.01) == 0, \"PROCESS_NONZERO\")\n        need(approved_paths is None or str(Path(argv[0]).resolve(strict=True)) in mapped_paths,\n             \"RUNTIME_EXECUTABLE_MAPPING_UNOBSERVED\")\n    except BaseException as exc:\n        failure = exc.code if isinstance(exc, Refusal) else \"HOST_\" + type(exc).__name__.upper()\n    finally:\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        try:\n            if tracking is not None:\n                cleanup = tracking.cleanup(proc, limits[\"cleanup_seconds\"], kill=failure is not None)\n        finally:\n            signal.signal(signal.SIGALRM, old_alarm)\n            if old_deadline is not None:\n                signal.setitimer(signal.ITIMER_REAL, max(0.001, old_deadline - time.monotonic()))\n        ACTIVE = None\n        for pipe in list(pipe_labels):\n            try:\n                pipe.close()\n            except OSError:\n                if failure is None:\n                    failure = \"PIPE_CLOSE\"\n        selector.close()\n        for handle in handles.values():\n            try:\n                handle.flush()\n                os.fsync(handle.fileno())\n                handle.close()\n            except OSError:\n                if failure is None:\n                    failure = \"STREAM_CLOSE\"\n    if proc is not None:\n        phase[\"exit_code\"] = proc.returncode\n        phase[\"native_process_started\"] = True\n        phase[\"spawn_outcome\"] = \"PROCESS_RETURNED\"\n    end_usage = resource.getrusage(resource.RUSAGE_CHILDREN)\n    phase.update(failure=failure, overflow=overflow, captured_bytes=consumed, cleanup=cleanup,\n                 elapsed_seconds=time.monotonic() - started,\n                 cpu_user_seconds=end_usage.ru_utime - usage.ru_utime,\n                 cpu_system_seconds=end_usage.ru_stime - usage.ru_stime,\n                 host_children_highwater_kib=end_usage.ru_maxrss)\n    streams = {}\n    for name, path in ((\"stdout\", stdout), (\"stderr\", stderr)):\n        if path.exists():\n            raw = read_path(str(path), limits[\"stream_bytes_combined\"], True)\n            streams[name] = {\"path\": str(path), \"identity\": pin(raw)}\n            try:\n                raw.decode(\"utf-8\", errors=\"strict\")\n            except UnicodeError:\n                phase[\"failure\"] = phase[\"failure\"] or \"STREAM_NOT_UTF8\"\n    phase[\"streams\"] = streams\n    phase[\"captured_bytes\"] = sum(x[\"identity\"][\"bytes\"] for x in streams.values())\n    phase[\"observed_executable_mappings\"] = sorted(mapped_paths)\n    phase[\"runtime_mapping_enforced\"] = approved_paths is not None\n    phase[\"stream_complete\"] = eof == {\"stdout\", \"stderr\"} and not overflow and len(streams) == 2\n    phase[\"status\"] = (\"PASS\" if phase[\"exit_code\"] == 0 and phase[\"failure\"] is None and\n                       phase[\"stream_complete\"] and cleanup[\"complete\"] else \"FAILED\")\n    write_new(folder / (label + \".result.json\"), encoded(phase))\n    return phase\n\n"
+    }
+  ],
+  "whole_functions_literal": true,
+  "original_driver_unchanged": true,
+  "scope": "General file/process primitives only. No original admission, native execution, private controller, cache, or publication entry point is imported or invoked."
+}

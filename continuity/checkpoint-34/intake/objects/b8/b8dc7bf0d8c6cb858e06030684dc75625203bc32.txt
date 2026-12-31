@@ -1,0 +1,22 @@
+return function checkRouting(H,T,V,M,routeRaw,context,R){
+const checks=[],ck=(id,p)=>{checks.push([id,!!p]);if(!p)throw Error(id);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ck("fixed-version-domain",V.length===3079&&new Set(V.map(v=>v.path)).size===3033);
+ck("fixed-base",M.base.commit==="8f79aaca8a3edb2f0d45b3815eb6b6ba336eec6b"&&M.base.tree==="55a79e8ce8630876a45f776a5988ce115e53dc74");
+const B={},provider=new Map();
+for(const [sha,p]of Object.entries(M.providers)){ck("provider-whole/"+sha,eq(H.pin(p.complete_provider_utf8),p.identity));const o=JSON.parse(p.complete_provider_utf8);ck("provider-tree/"+sha,o.sha===sha&&o.truncated===false&&T(H,o.tree).sha===sha);provider.set(sha,o);}
+for(const [path,sha]of Object.entries(M.prefixes)){ck("selected-provider/"+path,provider.has(sha));if(path){const at=path.lastIndexOf("/"),par=at<0?"":path.slice(0,at),name=path.slice(at+1),e=provider.get(M.prefixes[par])?.tree.find(e=>e.path===name);ck("selected-parent/"+path,e?.type==="tree"&&e.sha===sha);}else ck("root-provider",sha===M.base.tree);}
+for(const s of M.selected){const at=s.path.lastIndexOf("/"),par=at<0?"":s.path.slice(0,at),name=s.path.slice(at+1),o=provider.get(M.prefixes[par]),e=o?.tree.find(e=>e.path===name);ck("selected-tuple/"+s.path,!!e&&eq([e.mode,e.type,e.sha,e.size],s.tuple));const key=JSON.stringify(s.tuple);ck("unique-selected-content/"+s.path,!B[key]);B[key]={path:s.path,tuple:s.tuple,parent:par,tree:M.prefixes[par]};}
+ck("selected-content-count",Object.keys(B).length===316);
+const actual=new Function(routeRaw)()(H,V,B,context);ck("whole-reproduced-routing",eq(actual,R));
+const byNew=new Map(R.new_files.map(x=>[x.path,x])),preserved=new Map(),content=new Set(),old=new Set();
+ck("unique-new-paths",byNew.size===2093);
+for(let i=0;i<V.length;i++){const v=V[i],r=R.versions[i];ck("row-origin/"+i,r.index===i&&r.path===v.path&&eq(r.tuple,v.tuple)&&eq(r.occurrences,v.occurrences));ck("literal-typed-blob/"+i,r.tuple[0]==="100644"&&r.tuple[1]==="blob"&&/^[0-9a-f]{40}$/.test(r.tuple[2])&&Number.isSafeInteger(r.tuple[3])&&r.tuple[3]>=0);ck("safe-destination/"+i,typeof r.canonical_path==="string"&&!r.canonical_path.startsWith("/")&&!r.canonical_path.split("/").some(x=>!x||x==="."||x==="..")&&r.canonical_path.length<=250);content.add(JSON.stringify(v.tuple));old.add(v.path);
+if(r.preservation==="existing_exact_alias"){const a=B[JSON.stringify(v.tuple)];ck("base-alias/"+i,!!a&&a.path===r.canonical_path);}
+else{const a=byNew.get(r.canonical_path);ck("new-or-within-tuple/"+i,!!a&&eq(a.tuple,r.tuple));ck("inactive-addition/"+i,!r.canonical_path.startsWith("lean/")&&!r.canonical_path.startsWith(".github/"));if(r.preservation==="within_intake_exact_alias")ck("within-exact-origin/"+i,a.original_path===r.alias_source_original_path);else ck("new-exact-origin/"+i,r.preservation==="new_literal_content"&&a.original_path===r.path);}
+const k=r.canonical_path,prior=preserved.get(k);ck("one-exact-content-per-destination/"+i,!prior||eq(prior,r.tuple));preserved.set(k,r.tuple);for(const o of r.occurrences)ck("literal-occurrence/"+i+"/"+o.stage+"/"+o.side,Number.isInteger(o.stage)&&o.stage>=1&&o.stage<=56&&["before","after"].includes(o.side)&&["A","M"].includes(o.change)&&/^[0-9a-f]{40}$/.test(o.snapshot));}
+ck("all-typed-contents",content.size===2409);
+ck("exact-counts",eq(R.counts,{versions:3079,new_literal_contents:2093,existing_aliases:617,within_aliases:369,beforeimage_versions:46}));
+ck("all-beforeimage-versions",V.filter(v=>v.occurrences.some(o=>o.side==="before")).length===46);
+const workflows=R.versions.filter(r=>r.path.startsWith(".github/"));ck("all-workflows-inactive",workflows.every(r=>r.canonical_path.startsWith("docs/history/infrastructure/verification/")));
+return{schema:"p196.fixed36ad.routing-check.v1",status:"PASS",conditions:checks.length,checks,counts:R.counts,unique_typed_contents:content.size,complete_selected_base_providers:provider.size,workflow_versions:workflows.length,qualification:"Exact history/domain and typed physical routing only. Selected alias membership is not a complete repository inventory. No compiled identity, active import closure, Root authority or runtime acceptance is inferred."};
+};

@@ -1,0 +1,76 @@
+return function(H,T,R){
+const checks=[];function ck(id,value){checks.push({id,pass:!!value});if(!value)throw Error(id);}
+function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+const sources={"public_maintenance.py":{role:"driver",sha:"23c99d53bdc4fbd90c038a2b0ab6bfd387933e91",bytes:13286},"process_runtime.py":{role:"runtime",sha:"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6",bytes:23330},"public_manifest_inspect.py":{role:"inspector",sha:"d7107b520ebae335c81906c5443f90781d437366",bytes:17411},"inspect_config.json":{role:"config",sha:"6d7ad406bf95529fa5de2af570bbc848ea6bea83",bytes:2661}};
+const add={};for(const[k,v]of Object.entries(sources))add[".github/public-p196-maintenance/"+k]={mode:"100644",type:"blob",sha:v.sha,size:v.bytes};
+add[".github/workflows/verify-public-p196-maintenance.yml"]={mode:"100644",type:"blob",sha:"ede3ecefe3771a4dabd4aed4c9fd5a0d608e45c2",size:3260};
+const expected={base:{commit:"ba46a7f507f30b4472eb8932b507e36b4950dbe9",tree:"72e79c34063a90d8fc2cee00dc645a476d8566fa",files:398},candidate:{commit:"c7bb3859ecd358d38eb3bdca4e578b9e624dcf28",tree:"880b495c9878cade5e8a05a597cab5ba66ad252f",files:403}};
+const treeProofs=[];
+function project(e){return{mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})};}
+function getTree(kind){
+ const provider=JSON.parse(R[kind+"_tree"]),root=JSON.parse(R[kind+"_root"]),commit=JSON.parse(R[kind+"_commit"]);
+ ck(kind+"-commit",commit.sha===expected[kind].commit&&commit.tree.sha===expected[kind].tree);
+ ck(kind+"-complete-recursive",provider.sha===expected[kind].tree&&provider.truncated===false);
+ ck(kind+"-immediate-root",root.sha===expected[kind].tree&&root.truncated===false&&T(H,root.tree).sha===root.sha);
+ const all=new Map(),dirs=new Map([["",expected[kind].tree]]),leaves=new Map();
+ for(const e of provider.tree){
+  ck(kind+"-unique-"+e.path,!all.has(e.path)&&typeof e.path==="string"&&e.path.split("/").every(p=>p!==""&&p!=="."&&p!=="..")&&!e.path.includes("\\")&&!e.path.includes("\0"));
+  ck(kind+"-tuple-"+e.path,/^[a-f0-9]{40}$/.test(e.sha)&&((e.type==="tree"&&e.mode==="040000")||(e.type==="blob"&&["100644","100755"].includes(e.mode)&&Number.isInteger(e.size)&&e.size>=0)));
+  all.set(e.path,e);if(e.type==="tree")dirs.set(e.path,e.sha);else leaves.set(e.path,project(e));
+ }
+ const groups=new Map([...dirs.keys()].map(k=>[k,[]]));
+ for(const e of provider.tree){const i=e.path.lastIndexOf("/"),parent=i<0?"":e.path.slice(0,i),name=e.path.slice(i+1);ck(kind+"-parent-"+e.path,groups.has(parent));groups.get(parent).push({...e,path:name});}
+ for(const[path,entries]of groups){
+  const got=T(H,entries);ck(kind+"-raw-directory-"+path,got.sha===dirs.get(path));
+  treeProofs.push({side:kind,path,tree:got.sha,entries:got.entries,raw_bytes:got.bytes});
+ }
+ ck(kind+"-root-provider-correspondence",same(root.tree.map(e=>({path:e.path,...project(e)})).sort((a,b)=>a.path.localeCompare(b.path)),groups.get("").map(e=>({path:e.path,...project(e)})).sort((a,b)=>a.path.localeCompare(b.path))));
+ ck(kind+"-leaf-count",leaves.size===expected[kind].files);
+ return{all,dirs,leaves,commit};
+}
+const b=getTree("base"),a=getTree("candidate");
+ck("sole-exact-parent",same(a.commit.parents.map(x=>x.sha),[expected.base.commit]));
+const actualA=[],actualM=[],actualD=[];
+for(const[p,v]of a.leaves){if(!b.leaves.has(p))actualA.push(p);else if(!same(v,b.leaves.get(p)))actualM.push(p);}
+for(const[p]of b.leaves)if(!a.leaves.has(p))actualD.push(p);
+ck("exact-five-additions",same(actualA.sort(),Object.keys(add).sort()));
+ck("zero-modifications-and-deletions",actualM.length===0&&actualD.length===0);
+for(const[p,v]of b.leaves)ck("complete-prior-leaf-"+p,same(a.leaves.get(p),v));
+for(const[p,v]of Object.entries(add))ck("exact-new-leaf-"+p,same(a.leaves.get(p),v));
+for(const[file,v]of Object.entries(sources)){const got=H.pin(R[v.role]);ck("whole-new-body-"+file,got.git_blob===v.sha&&got.bytes===v.bytes);}
+const wp=H.pin(R.workflow);ck("whole-new-workflow",wp.git_blob===add[".github/workflows/verify-public-p196-maintenance.yml"].sha&&wp.bytes===3260);
+function reconstruct(leaves){
+ const groups=new Map([["",[]]]);for(const[p,v]of leaves){const ps=p.split("/");ps.pop();let prefix="";for(const part of ps){prefix=prefix?prefix+"/"+part:part;if(!groups.has(prefix))groups.set(prefix,[]);}}
+ for(const[p,v]of leaves){const i=p.lastIndexOf("/");groups.get(i<0?"":p.slice(0,i)).push({path:p.slice(i+1),mode:v.mode,type:v.type,sha:v.sha});}
+ const rows=[...groups.keys()].sort((x,y)=>y.split("/").length-x.split("/").length||y.length-x.length);let root;
+ for(const path of rows){const h=T(H,groups.get(path)).sha;if(path===""){root=h;continue;}const i=path.lastIndexOf("/");groups.get(i<0?"":path.slice(0,i)).push({path:path.slice(i+1),mode:"040000",type:"tree",sha:h});}
+ return root;
+}
+const forward=new Map(b.leaves);for(const[p,v]of Object.entries(add))forward.set(p,v);
+ck("complete-forward-leaf-set",forward.size===a.leaves.size&&[...a.leaves].every(([p,v])=>same(forward.get(p),v)));
+ck("whole-forward-root",reconstruct(forward)===expected.candidate.tree);
+const inverse=new Map(a.leaves);for(const p of Object.keys(add))inverse.delete(p);
+ck("complete-inverse-leaf-set",inverse.size===b.leaves.size&&[...b.leaves].every(([p,v])=>same(inverse.get(p),v)));
+ck("whole-inverse-root",reconstruct(inverse)===expected.base.tree);
+const n=R.native_workflow,f=R.fixture_workflow,mp=R.workflow;
+ck("native-workflow-whole",H.pin(n).git_blob==="1f35e28f8e725491d9ac3964e7634372c98f000c"&&H.pin(n).bytes===22005);
+ck("fixture-workflow-whole",H.pin(f).git_blob==="82977aba91ee34b00911a5e51139f1e9d29ab1e3"&&H.pin(f).bytes===2260);
+ck("old-workflows-literal",same(a.leaves.get(".github/workflows/verify-public-p196-full.yml"),b.leaves.get(".github/workflows/verify-public-p196-full.yml"))&&same(a.leaves.get(".github/workflows/synthetic-migration-fixtures.yml"),b.leaves.get(".github/workflows/synthetic-migration-fixtures.yml")));
+ck("native-exact-path-domain",n.includes("    paths:\n      - .github/workflows/verify-public-p196-full.yml\n      - .github/public-p196-full/**\n"));
+ck("no-native-trigger-intersection",actualA.every(p=>p!==".github/workflows/verify-public-p196-full.yml"&&!p.startsWith(".github/public-p196-full/")));
+ck("all-new-maintenance-paths-trigger",actualA.every(p=>p===".github/workflows/verify-public-p196-maintenance.yml"||p.startsWith(".github/public-p196-maintenance/")));
+const fTrigger=f.slice(f.indexOf("on:"),f.indexOf("permissions:"));
+ck("existing-fixture-branchwide-trigger-retained",fTrigger.includes("organization/synthetic-migration-fixtures-01")&&!fTrigger.includes("paths:")&&!fTrigger.includes("paths-ignore:"));
+ck("fixture-is-owned-readonly-tests",f.includes("contents: read")&&f.includes("run_continuation144_fixtures.py")&&!/\/actions\/artifacts\/|\bgit push\b|\bupdate-ref\b/.test(f));
+const sourceDecision=JSON.parse(R.source_decision);
+ck("source-decision",sourceDecision.decision==="PASS_EXACT_INSPECT_ONLY_SOURCE"&&sourceDecision.source.workflow.git_blob===wp.git_blob&&sourceDecision.source.config.git_blob===H.pin(R.config).git_blob);
+return JSON.stringify({schema:"p196.public-manifest-inspection-independent-actual.v1",
+status:"PASS_ACTUAL_FIVE_ADDITION_TREE_WITH_DECLARED_EXISTING_FIXTURE_TRIGGER",conditions:checks.length,checks,
+inputs:Object.fromEntries(Object.entries(R).map(([k,v])=>[k,H.pin(v)])),source:expected.base,target:expected.candidate,ordered_parents:[expected.base.commit],
+delta:{A:5,M:0,D:0},all_prior_leaves_literal:398,new_files:add,directory_proofs:treeProofs,
+whole_forward_root:expected.candidate.tree,whole_inverse_root:expected.base.tree,
+trigger_outcomes:{maintenance_inspection:"MATCHES_EXACT_FIVE_ADDITION_PATH_DOMAIN",
+existing_full_native:"DOES_NOT_MATCH_ANY_CHANGED_PATH",
+existing_wrapper_fixture:"BRANCH_WIDE_EXISTING_WORKFLOW_WILL_ALSO_TRIGGER_144_SYNTHETIC_CASES"},
+qualification:"The existing branch-wide fixture workflow is retained literally; therefore sole-job execution is not claimed. No native rerun is triggered by this delta. Root owns any activation and all job evidence; this review executes no Python or original endpoint."},null,2)+"\n";
+};

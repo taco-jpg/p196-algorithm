@@ -1,0 +1,53 @@
+name: Continuation wrapper synthetic fixtures
+on:
+  push:
+    branches:
+      - organization/synthetic-migration-fixtures-01
+permissions:
+  contents: read
+concurrency:
+  group: p196-synthetic-migration-fixtures-01
+  cancel-in-progress: false
+jobs:
+  owned-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out immutable fixture source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate exact four-profile fixture controls
+        timeout-minutes: 2
+        run: |
+          python3 -I -B - <<'PY'
+          import ast
+          import hashlib
+          from pathlib import Path
+          expected = {
+              "run_continuation144_fixtures.py": "73f210ef1ba8f3a47b20428638dd1f845c9989ad923e481eb84e205b398f0e0e",
+              "continuation144_manifest.json": "98bd8031b9e8fa9e4488a7a2a67cf6d29e51053aa4a7448c41b784ce1fc3f036",
+              "continuation144_source_maps.json": "46b02cce1f85ce0fc3ad7e27963e9553219daa4afdf304755ddddded9fa208b2",
+          }
+          for name, sha256 in expected.items():
+              path = Path(name)
+              if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != sha256:
+                  raise SystemExit('Exact current fixture controls required')
+          ast.parse(Path('run_continuation144_fixtures.py').read_bytes(), filename='run_continuation144_fixtures.py')
+          PY
+      - name: Execute36 new wrapper cases in each of four isolated profiles
+        timeout-minutes: 26
+        run: python3 -I -B run_continuation144_fixtures.py "${{ runner.temp }}/p196-continuation144-fixtures"
+      - name: Preserve complete original fixture evidence
+        if: always()
+        timeout-minutes: 6
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-continuation144-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-continuation144-fixtures
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+          overwrite: false

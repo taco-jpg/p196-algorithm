@@ -1,0 +1,9 @@
+return function reproduce(H,T,manifestRaw,providerRaw,checkerRaw,externalRawByRole){
+ const M=JSON.parse(manifestRaw),P=JSON.parse(providerRaw),B={records:{}};
+ function same(a,b){return a.bytes===b.bytes&&a.git_blob===b.git_blob&&a.sha256===b.sha256;}
+ if(!same(H.pin(providerRaw),M.providers)||!same(H.pin(checkerRaw),M.checker))throw Error("WHOLE_CONTROL_IDENTITY");
+ for(const[role,r]of Object.entries(M.records)){const raw=r.delivery.kind==="provider-bundle-record"?P.records[role]?.complete_utf8:externalRawByRole[role];if(typeof raw!=="string"||!same(H.pin(raw),r.identity))throw Error("WHOLE_INPUT:"+role);B.records[role]={identity:r.identity,complete_utf8:raw};}
+ const result=new Function(checkerRaw)()(H,T,B),raw=JSON.stringify(result,null,2)+"\n";
+ if(!same(H.pin(raw),M.expected_result))throw Error("COMPLETE_RESULT_IDENTITY");
+ return {status:"PASS_EXACT_INDEPENDENT_REVIEW_REPLAY",result_identity:H.pin(raw),conditions:result.conditions,result};
+};

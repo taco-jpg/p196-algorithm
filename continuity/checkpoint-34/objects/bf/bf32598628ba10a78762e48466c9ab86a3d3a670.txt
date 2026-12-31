@@ -1,0 +1,120 @@
+return function checkPublicFullSource(H,T,hierarchy,files){
+ const checks=[];function need(value,label){checks.push({label,passed:!!value});if(!value)throw Error(label);}
+ function get(name){need(typeof files[name]==="string","Complete body "+name);return files[name];}
+ function json(name){return JSON.parse(get(name));}
+ function ordered(x){if(Array.isArray(x))return x.map(ordered);if(x&&typeof x==="object")return Object.fromEntries(Object.keys(x).sort().map(k=>[k,ordered(x[k])]));return x;}
+ function same(a,b){return JSON.stringify(ordered(a))===JSON.stringify(ordered(b));}
+ function tree(raw,label){const value=JSON.parse(raw);need(value.truncated!==true,label+" complete");let observed;
+  if(value.tree.some(r=>r.path.includes("/"))){const rows={};for(const r of value.tree)if(r.type==="blob")rows[r.path]={type:r.type,mode:r.mode,sha:r.sha,size:r.size};
+   const built=hierarchy(H,T,rows);observed=built.root;
+   for(const r of value.tree)if(r.type==="tree")need(built.directories[r.path]?.sha===r.sha,label+" subtree "+r.path);
+  }else observed=T(H,value.tree).sha;
+  need(observed===value.sha,label+" raw Git tree identity");return value;
+ }
+ const config=json("public_input.json"),manifest=json("control_manifest.json"),driver=get("public_full_verify.py"),
+ common=get("public_common.py"),products=get("public_products.py"),report=get("public_report.py"),native=get("public_native_call.py"),tests=get("test_public_full.py"),workflow=get("workflow.yml");
+ const expected={commit:"8f79aaca8a3edb2f0d45b3815eb6b6ba336eec6b",tree:"55a79e8ce8630876a45f776a5988ce115e53dc74",lean_tree:"92fcf88beff78845bd7f0ae1b1024b0496922c49"};
+ need(same(config.snapshot,expected),"Exact public physical snapshot");
+ need(config.expected_modules===7492&&config.expected_registry_fragments===685&&config.expected_input_files===8192&&config.expected_lean_files===8182,"Complete fixed native counts");
+ need(config.private_restore===false&&config.production_ledger_composition===false&&config.Serotine_ownership_granted===false&&config.execution_result===null&&config.Root_native_acceptance===null,"No private/production/native grant");
+ const set=["public_common.py","public_products.py","public_report.py","public_native_call.py","public_input.json","test_public_full.py","public_full_verify.py"].sort();
+ need(same(Object.keys(manifest.files).sort(),set),"Exact seven runtime controls");
+ for(const name of set)need(same(H.pin(get(name)),manifest.files[name]),"Whole runtime control "+name);
+ const embedded=JSON.parse(driver.match(/^PINS=(.+)$/m)[1]);
+ need(same(Object.keys(embedded).sort(),set.filter(s=>s!=="public_full_verify.py")),"Driver exact dependency domain");
+ for(const [name,pin]of Object.entries(embedded))need(same(pin,H.pin(get(name))),"Driver exact dependency "+name);
+ need(manifest.expected_owned_case_count===25&&manifest.full_native_outcome===null&&manifest.Root_adoption===null,"Current25 unrun");
+ const methods=[...tests.matchAll(/^    def (test\d+_[^(]+)\(self\):/gm)].map(m=>m[1]);
+ need(methods.length===25&&new Set(methods).size===25,"Complete25 owned methods");
+ for(let i=1;i<=25;i++)need(methods[i-1].startsWith("test"+String(i).padStart(2,"0")+"_"),"Owned method order "+i);
+ for(const name of ["COMMON_PIN","ALLOWED_AXIOMS","compiler_wrapper_bytes","wrapper_bytes","enable_reaping","cleanup_owned","replay_object","audit_arguments","observe_axioms"])need((common+native+report).includes(name),"Required bounded primitive "+name);
+ const regions=json("literal-regions.json");
+ need(regions.length===6,"Exactly six retained pure native/resource primitives");
+ for(const row of regions){need(common.includes(row.body),"Literal public reuse "+row.name);need(get("prior:"+row.source).includes(row.body),"Authenticated original region "+row.name);}
+ need(common.includes('ulimit -v 8388608')&&common.includes('ulimit -s 65536')&&common.includes('ulimit -t 1200')&&common.includes('timeout --signal=KILL 1200s'),"Literal per-file8GiB/1200/64MiB");
+ need(common.includes('FIXED_FLAGS = ["-j1", "-s65536", "-DElab.async=false", "-DwarningAsError=true"]'),"Exact fixed compiler policy");
+ need(common.includes('"LEAN_NUM_THREADS":"1"')&&driver.includes('KERNEL_REPLAY_JOBS="1"')&&driver.includes('KERNEL_REPLAY_BATCH_SIZE="1",KERNEL_REPLAY_CHUNK_SIZE="1"'),"One native process and one module replay");
+ need(!driver.includes("KERNEL_REPLAY_BUDGET_MIN")&&!common.includes("KERNEL_REPLAY_BUDGET_MIN"),"No replay budget acceptance");
+ need(driver.includes('cpu=max(1200,math.ceil(seconds))')&&!driver.includes('cpu=max(60,'),"Outer CPU hard bound admits unchanged nested1200");
+ need(tests.includes('resource.setrlimit(resource.RLIMIT_CPU,(1200,1200))')&&tests.includes('root/"nested-limit",10,cpu=1200'),"Actual owned nested resource fixture");
+ need(driver.includes('signal.alarm(20880)')&&driver.includes('C.limits(cpu=20880,address=8589934592)()'),"Whole driver hard bounds");
+ for(const token of ['not (self.repo/"lean/.lake").exists()','not ledger.exists() and not ledger.is_symlink()','self.config["expected_modules"]','full_verifier=C.file_pin(report_path)','inherited_native_or_replay_credit=0'])need(driver.includes(token),"Fresh public gate guard "+token);
+ need(driver.includes('[sys.executable,"-B",str(self.repo/"tools/verify.py"),"--report-json",str(report_path)]'),"Literal unmodified full verifier invocation");
+ need(driver.includes('[sys.executable,"-B",str(self.repo/"tools/verify.py"),"--rules-only","--report-json",str(report)]')&&driver.includes('body["mode"]=="rules-only"'),"Exact separately qualified rules-only preflight");
+ need(driver.includes('runtime=Runtime(args);runtime.fixtures();runtime.preflight()'),"Current25 fixtures before any native tool preparation");
+ need(report.includes('("accepted_unchanged_count",0)')&&report.includes('("incomplete_count",0)')&&report.includes('len(rows)==1')&&report.includes('set(replays)==set(modules)'),"Every current module receives fresh exact replay");
+ need(report.includes('before==m.get("object_after")')&&report.includes('keys==k["accepted_module_keys"]'),"Same-object/trace whole replay joins");
+ need(report.includes('audited={name:project for name,project in projects.items() if project["endpoints"]}')&&report.includes('set(observed)==set(audited)'),"Exact original nonempty endpoint audit domain");
+ need(native.includes('C.match(target["native_path"],target["native_identity"])')&&native.includes('C.need(before==after')&&driver.includes('self.runtime_unchanged()'),"Native/control/library before-after checks");
+ need(driver.includes('captured==build_streams')&&driver.includes('C.match(native/row["path"],identity,16777216)')&&driver.includes('stream_total<=16777216'),"Complete original build-stream rehash");
+ need(driver.includes('seconds=min(seconds,300-(start-shared_started))')&&report.includes('<=300,"Original shared five-minute'),"Exact OneLow/full22 shared budget");
+ const producerTokens=['range(4)','set().union','Acyclic complete P196 imports','No prior-run object transfer','Independent duplicate outputs differ','Fresh public build destination','No inherited replay credit','Complete byte-identical union'];
+ for(const s of producerTokens)need(products.includes(s),"Public generated-object predicate "+s);
+ need(products.includes('COMPLETE_CURRENT_PUBLIC_COMPILE_PARTITION')&&products.includes('unaccepted-partial-public-objects.v1')&&products.includes('PARTIAL_DATA_ONLY_NO_NATIVE_ACCEPTANCE'),"Interrupted compilation preserved separately without acceptance");
+ need(products.indexOf('def preserve_partial')>products.indexOf('def merge')&&!products.slice(products.indexOf('def merge'),products.indexOf('def preserve_partial')).includes('unaccepted-partial-public-objects.v1'),"Full merger does not admit partial schema");
+ need(tests.includes('test25_partial_public_progress_preserved_but_refused')&&tests.includes('with self.assertRaises(ValueError):P.merge(*args)'),"Meaningful partial custody refusal");
+ const cfgPolicy=config.resource_policy;need(cfgPolicy.address_space_bytes===8589934592&&cfgPolicy.cpu_seconds_per_native_call===1200&&cfgPolicy.wall_seconds_per_native_call===1200&&cfgPolicy.stack_bytes===67108864&&cfgPolicy.lean_threads===1&&cfgPolicy.inherited_replay_keys===0,"Exact current resource configuration");
+ const snapshot=json("snapshot-commit.json");need(snapshot.sha===expected.commit&&snapshot.tree.sha===expected.tree,"Current public commit/root provider");
+ const root=tree(get("root-tree.json"),"Current physical root");
+ need(root.sha===expected.tree&&root.tree.find(x=>x.path==="lean").sha===expected.lean_tree,"Current root/Lean boundary");
+ const lean=tree(get("Lean-recursive.json"),"Complete current Lean");need(lean.sha===expected.lean_tree,"Exact complete native tree");
+ const leaves=lean.tree.filter(r=>r.type==="blob"),mods=leaves.filter(r=>r.path.startsWith("P196/")&&r.path.endsWith(".lean")),regs=leaves.filter(r=>r.path.startsWith("registry.d/")&&r.path.endsWith(".json"));
+ need(leaves.length===8182&&mods.length===7492&&regs.length===685,"Actual complete native leaf domains");
+ for(const r of leaves)need(r.mode==="100644"&&Number.isSafeInteger(r.size)&&r.size>=0,"Ordinary current Lean leaf "+r.path);
+ const tools=tree(get("tools-tree.json"),"Current tools");
+ need(root.tree.find(x=>x.path==="tools").sha===tools.sha,"Current tools root membership");
+ for(const [path,pin]of Object.entries(config.native_files)){let row;
+  if(path.startsWith("lean/"))row=leaves.find(r=>r.path===path.slice(5));
+  else if(path.startsWith("tools/"))row=tools.tree.find(r=>r.path===path.slice(6));
+  else row=root.tree.find(r=>r.path===path);
+  need(row?.sha===pin.git_blob&&row.size===pin.bytes,"Current source membership "+path);
+  need(same(H.pin(get("input:"+path)),pin),"Whole source body "+path);
+ }
+ need(H.pin(get("input:tools/verify.py")).git_blob==="6c525c2261e20f137f513872d695d0040adf7200","Unchanged official repository verifier");
+ need(get("input:AGENTS.md").includes("8 GB")&&get("input:AGENTS.md").includes("20 minutes"),"Original repository resource instruction retained");
+ const auditTrees={};
+ for(const [role,body]of Object.entries(files))if(role.startsWith("audit-tree:"))auditTrees[role.slice(11)]=tree(body,"Audit directory "+role.slice(11));
+ need(auditTrees[""].sha===expected.tree&&Object.keys(auditTrees).length===14,"All14 actual literal-audit path providers");
+ for(const [path,node]of Object.entries(auditTrees))if(path){const bits=path.split("/"),leaf=bits.pop(),parent=bits.join("/");need(auditTrees[parent].tree.find(r=>r.path===leaf&&r.type==="tree")?.sha===node.sha,"Complete audit ancestor "+path);}
+ need(config.audits.length===5&&same(config.audits.map(x=>x.name),["incoming","twelve","fourteen","one-low","full22"]),"All five ordered fixed literal audits");
+ for(const audit of config.audits){const bits=audit.path.split("/"),leaf=bits.pop();const row=auditTrees[bits.join("/")].tree.find(r=>r.path===leaf);
+  need(row?.mode==="100644"&&row.sha===audit.identity.git_blob&&row.size===audit.identity.bytes,"Current literal audit membership "+audit.name);
+  const body=get("audit:"+audit.name);need(same(H.pin(body),audit.identity),"Whole literal full-type source "+audit.name);
+  need((body.match(/^#print axioms /gm)||[]).length===audit.endpoints.length,"Complete literal axiom queries "+audit.name);
+  for(const endpoint of audit.endpoints){const pieces=endpoint.split("."),leaf=pieces.pop(),prefix=pieces.join(".");need(body.includes("#print axioms "+endpoint)||body.split("\n").includes("open "+prefix)&&body.split("\n").includes("#print axioms "+leaf),"Exact literal endpoint query or explicit opened namespace "+endpoint);}
+ }
+ const compiler=json("official:lean-commit.json"),checker=json("official:checker-commit.json"),checkerTree=tree(get("official:checker-tree.json"),"Official checker source tree");
+ need(compiler.sha===config.lean_commit&&checker.sha===config.checker.commit&&checker.tree.sha===config.checker.tree&&checkerTree.sha===config.checker.tree,"Exact official Lean/checker commits");
+ need(H.pin(get("official:checker-main.lean")).git_blob==="c7a73b69eb03b5d710975104fc8e0c98d99c7964","Complete official checker implementation");
+ const release=json("official:elan-release.json");const asset=release.assets.find(a=>a.name==="elan-x86_64-unknown-linux-gnu.tar.gz");
+ need(release.tag_name==="v4.1.2"&&asset?.size===config.installer.bytes&&asset.browser_download_url===config.installer.url&&config.installer.preacquired_sha256===null,"Public installer exact version and truthful unacquired hash");
+ need(get("official:download-action.yml").includes("artifact-ids:")&&get("official:download-action.yml").includes("current workflow run"),"Pinned current-run artifact API interface");
+ const rendered=new Function(get("workflow-renderer.js"))()(H,get("public_input.json"),H.pin(driver),H.pin(get("control_manifest.json")));
+ need(rendered===workflow,"Complete deterministic5-job workflow generation");
+ need((workflow.match(/^  compile[0-3]:$/gm)||[]).length===4&&(workflow.match(/^  verify:$/gm)||[]).length===1,"Four public compile jobs plus one full gate");
+ need(workflow.includes("    paths:\n      - .github/workflows/verify-public-p196-full.yml\n      - .github/public-p196-full/**"),"Narrow native trigger");
+ need((workflow.match(/persist-credentials: false/g)||[]).length===10&&workflow.includes("permissions:\n  contents: read"),"All public checkouts have read-only nonpersisted credentials");
+ need(!workflow.includes("actions/cache")&&!workflow.includes("github-token:")&&!workflow.includes("workflow_dispatch"),"No protected cache or arbitrary dispatch/token override");
+ need((workflow.match(/artifact-ids:/g)||[]).length===4&&workflow.includes("needs: [compile0, compile1, compile2, compile3]"),"Only four successful exact public producer IDs");
+ need((workflow.match(/ref: 8f79aaca8a3edb2f0d45b3815eb6b6ba336eec6b/g)||[]).length===5,"Every mathematical checkout remains fixed");
+ const runBlocks=[];let current=null;
+ for(const line of workflow.split("\n")){if(line==="        run: |"){current=[];runBlocks.push(current);}else if(current){if(line.startsWith("          "))current.push(line.slice(10));else current=null;}}
+ need(runBlocks.length===6&&runBlocks.every(r=>r.join("\n").length<=21000),"All six complete workflow run blocks below21000");
+ const models=[];const render=new Function(get("workflow-renderer.js"))();function refuses(label,fn){let refused=false;try{fn();}catch(e){refused=true;}need(refused,"Owned renderer refusal "+label);models.push({label,outcome:"REFUSED",scope:"Executed JS renderer model only; no Python/native credit"});}
+ refuses("changed fixed source",()=>render(H,get("public_input.json")+" ",H.pin(driver),H.pin(get("control_manifest.json"))));
+ for(const field of["bytes","sha256","git_blob"]){const changed={...H.pin(driver),[field]:field==="bytes"?0:"invalid"};refuses("malformed driver "+field,()=>render(H,get("public_input.json"),changed,H.pin(get("control_manifest.json"))));}
+ for(const field of["bytes","sha256","git_blob"]){const changed={...H.pin(get("control_manifest.json")),[field]:field==="bytes"?true:"invalid"};refuses("malformed manifest "+field,()=>render(H,get("public_input.json"),H.pin(driver),changed));}
+ const history=json("correspondence.json");
+ for(const pair of history.pairs){const beforeBody=get(pair.before_role),afterBody=get(pair.after_role);need(same(H.pin(beforeBody),pair.before)&&same(H.pin(afterBody),pair.after),"Whole source pair "+pair.name);
+  let forward=beforeBody,inverse=afterBody;
+  for(const edit of[...pair.edits].sort((a,b)=>b.offset-a.offset)){need(forward.slice(edit.offset,edit.offset+edit.old.length)===edit.old,"Exact forward span "+pair.name);forward=forward.slice(0,edit.offset)+edit.new+forward.slice(edit.offset+edit.old.length);}
+  for(const edit of[...pair.edits].sort((a,b)=>b.after_offset-a.after_offset)){need(inverse.slice(edit.after_offset,edit.after_offset+edit.new.length)===edit.new,"Exact inverse span "+pair.name);inverse=inverse.slice(0,edit.after_offset)+edit.old+inverse.slice(edit.after_offset+edit.new.length);}
+  need(forward===afterBody&&inverse===beforeBody,"Complete before/after inverse "+pair.name);
+ }
+ need(history.native_execution===null&&history.authority===null,"All source-history outcomes qualified");
+ return {schema:"p196.public-full.source-check.v1",status:"PASSED_SOURCE_ONLY",conditions:checks.length,checks,
+  workflow:H.pin(workflow),driver:H.pin(driver),snapshot:expected,ordinary_Lean_files:leaves.length,modules:mods.length,registry_fragments:regs.length,
+  source_pairs:history.pairs.length,owned_Python_method_count:25,executed_JS_models:models,
+  owned_Python_results:null,native_execution:null,all7492_fresh_official_replays:null,five_literal_audit_results:null,
+  private_restore:false,protected_cache_selected:false,Serotine_ownership_granted:false,Root_adoption:null,final_repository_acceptance:false};
+};

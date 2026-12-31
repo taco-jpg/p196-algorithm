@@ -1,0 +1,112 @@
+def restore_original_guard1(m,imports):
+    restoration_raw=get_blob(m["restoration"]);r=json.loads(restoration_raw)
+    require(r["schema"]=="P196_ORIGINAL_GUARD2_EXACT_FRESH_CACHE_RESTORATION_V1" and
+            r["followup_provider_compiler_calls"]==r["historical_registry_or_ledger_writes"]==0 and
+            r["historical_original37_object_identity_claim"] is False,"Exact copy-only fresh cache restoration")
+    inventory=json.loads(get_blob(r["original_cloud_inventory"]))
+    require(inventory["schema"]=="p196-original-guard1-exact-cloud-custody-v1" and
+            inventory["run_id"]==52932851288 and inventory["job_id"]==163879659750 and
+            inventory["count"]==len(inventory["members"])==81 and inventory["all_byte_verified"] is True,
+            "Full authenticated original cloud-member inventory")
+    members={x["path"]:{k:x[k] for k in ("git_blob","bytes","sha256")} for x in inventory["members"]}
+    require(len(members)==81,"No repeated original inventory path")
+    art=r["artifact"];run=r["original_run"]
+    require(art["id"]==18316990341 and art["bytes"]==6116180 and
+            art["sha256"]=="45fe6f6dafffefaa5e46591d8364ad33c945b9dfcbffa65add228bbf0cfe0c01" and
+            run=={"run_id":52932851288,"job_id":163879659750,
+                  "head":"56565d7b06b2dcefe605af6047f0139a7272a8fd","attempt":1},
+            "Exact original archive authority")
+    meta=api_json("/repos/"+REPO+"/actions/artifacts/"+str(art["id"]))
+    require(meta["id"]==art["id"] and meta["name"]==art["name"] and
+            meta["size_in_bytes"]==art["bytes"] and meta["digest"]=="sha256:"+art["sha256"] and
+            meta["expired"] is False and meta["workflow_run"]["id"]==run["run_id"] and
+            meta["workflow_run"]["head_sha"]==run["head"],"Original artifact metadata")
+    archive=OUT.parent/("original-guard1-cache-"+os.environ["GITHUB_RUN_ID"]+".zip")
+    download("https://api.github.com/repos/"+REPO+"/actions/artifacts/"+str(art["id"])+"/zip",
+             archive,{"bytes":art["bytes"],"sha256":art["sha256"]},auth=True)
+    save(OUT/"PRIOR_ARTIFACT_METADATA.json",meta)
+    ready={};restored=[]
+    with zipfile.ZipFile(archive) as z:
+        names=[x.filename for x in z.infolist()]
+        require(len(names)==len(set(names)),"No duplicate original ZIP member")
+        for info in z.infolist():
+            name=info.filename.rstrip("/")
+            require(name and not name.startswith("/") and "\\" not in name and
+                    all(part not in ("",".","..") for part in name.split("/")) and
+                    not info.flag_bits & 1 and ((info.external_attr>>16)&0o170000)!=0o120000,
+                    "Safe original ZIP member")
+        def member(path,pin):
+            info=z.getinfo(path)
+            require(not info.is_dir() and info.file_size==pin["bytes"],"Exact original member length")
+            return check(z.read(info),pin,"Original artifact member "+path)
+        controls={}
+        for key,item in r["archive_control_members"].items():
+            require(members[item["path"]]==item["pin"],"Original control-member pin")
+            raw=member(item["path"],item["pin"])
+            require(raw==get_blob(item["pin"]),"Published and original control bytes agree")
+            controls[key]=json.loads(raw)
+        b=controls["batch"];cache=controls["fresh_cache"];original=controls["manifest"]
+        require(b["manifest"]==r["original_manifest"] and b["selection"]==r["original_selection"] and
+                len(cache["rows"])==len(r["rows"])==7 and cache["dependency_compiler_invocations"]==8,
+                "Original batch/cache partition")
+        for index,row in enumerate(r["rows"]):
+            require(row["index"]==index and row["original_target"]==original["build_order"][index] and
+                    row["original_receipt"]==b["results"][index]["original"] and
+                    row["qualified_receipt"]==b["results"][index] and row["fresh_cache_row"]==cache["rows"][index],
+                    "Exact original source, receipt and cache joins")
+            raw={}
+            for kind,path in row["archive_members"].items():
+                require(members[path]==row["member_pins"][kind],"Exact original file inventory join")
+                raw[kind]=member(path,row["member_pins"][kind])
+            source=check(raw["source"],row["source"],"Restored original source")
+            require(imports_of(source)==row["imports"] and source==get_blob(row["source"]),
+                    "Exact original supplier source without recompilation")
+            receipt=json.loads(raw["receipt"]);qualified=json.loads(raw["qualified_receipt"])
+            consumed=json.loads(raw["consumed"]);started=json.loads(raw["process_started"])
+            require(receipt==row["original_receipt"] and qualified==row["qualified_receipt"] and
+                    receipt["status"]==qualified["status"]=="PASS" and receipt["exit_code"]==0 and
+                    receipt["adoptable_object"] is True and qualified["usable_fresh_object"] is True and
+                    receipt["candidate_object"]==row["object"] and receipt["source"]==row["source"] and
+                    receipt["limits"]==m["limits"] and receipt["dependency_cache_compiler_invocations"]==1 and
+                    receipt["new_guard_source_compiler_invocations"]==0,"Original successful compile receipt")
+            require(raw["stderr"]==b"" and
+                    {"bytes":len(raw["stdout"]),"sha256":sha(raw["stdout"])}==receipt["stdout"] and
+                    {"bytes":len(raw["stderr"]),"sha256":sha(raw["stderr"])}==receipt["stderr"] and
+                    audits(raw["stdout"].decode("utf-8"),row["audits"])==receipt["printed_axioms"],
+                    "Original exact ordered audit and stream joins")
+            command=consumed["command"]
+            require(consumed["status"]=="CONSUMED_BEFORE_PROCESS_ENTRY" and
+                    consumed["target"]==row["original_target"] and consumed["limits"]==m["limits"] and
+                    consumed["role"]=="dependency_cache_rebuild" and consumed["reentry_allowed"] is False and
+                    len(command)==6 and command[1:4]==["-j","1","-o"] and
+                    command[-1]==row["original_target"]["relative_source"] and
+                    Path(command[4]).name==row["module"].split(".")[-1]+".olean" and
+                    started["module"]==row["module"] and started["source"]==row["source"] and
+                    started["role"]=="dependency_cache_rebuild" and
+                    started["dependency_cache_compiler_invocations"]==1 and
+                    started["new_guard_source_compiler_invocations"]==0 and
+                    isinstance(started["pid"],int) and started["pid"]>0,"Original real entry markers")
+            data=check(raw["object"],row["object"],"Exact original fresh .olean")
+            dest=imports/(row["module"].replace(".","/")+".olean")
+            require(not dest.exists(),"No restored object replacement")
+            dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data);dest.chmod(0o444)
+            check(dest.read_bytes(),row["object"],"Restored fresh object readback")
+            folder=OUT/("restored_"+str(index));folder.mkdir()
+            for kind,value in raw.items():
+                if kind!="object":
+                    (folder/("ORIGINAL_"+kind.upper()+(".txt" if kind in ("source","stdout","stderr") else ".json"))).write_bytes(value)
+            record={"module":row["module"],"source":row["source"],"object":row["object"],
+                "original_run":run,"artifact":art,"original_members":row["archive_members"],
+                "member_pins":row["member_pins"],"status":"RESTORED_EXACT_PRIOR_FRESH_OBJECT",
+                "source_compiler_invocations":0,"provider_compiler_invocations":0,
+                "historical_original37_object_identity_claim":False}
+            save(folder/"RESTORE_RECEIPT.json",record);emit_cloud_files(folder);restored.append(record)
+            ready[row["module"]]={"object":row["object"],"source":row["source"],"index":index,
+                                  "origin":"ORIGINAL_GUARD1_FRESH_CACHE_COPIED"}
+    require(len(restored)==7 and sum(x["object"]["bytes"] for x in restored)==18150808,
+            "All seven exact fresh objects restored")
+    save(OUT/"RESTORED_ORIGINAL_CACHE.json",{"status":"SEVEN_ORIGINAL_FRESH_OBJECTS_RESTORED",
+        "restoration":m["restoration"],"rows":restored,"archive_requests":1,"automatic_retry":False,
+        "source_compiler_invocations":0,"provider_compiler_invocations":0,"historical_registry_or_ledger_writes":0})
+    return ready,restored
+

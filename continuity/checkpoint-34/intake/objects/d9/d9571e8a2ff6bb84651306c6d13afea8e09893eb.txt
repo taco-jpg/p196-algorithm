@@ -1,0 +1,71 @@
+return async function reviewHistory(H,T,indexRaw,coreRaw,routingRaw,versionsRaw,summariesRaw,get){
+ let conditions=0;const groups={},inputs=[],partsRead=[],providers={},providerPins={},stages={},versions=new Map(),counts={A:0,M:0,D:0};let usedBytes=0;
+ function ok(g,p,d){conditions++;groups[g]=(groups[g]||0)+1;if(!p)throw Error(g+":"+d);}
+ function pe(a,b){return a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}
+ function read(raw,p,role){ok("input",typeof raw==="string"&&pe(H.pin(raw),p),role);inputs.push({role,identity:p});return JSON.parse(raw);}
+ const I=read(indexRaw,{git_blob:"d059548db4b3292f50d31bbeb482b1a9358d88c7",bytes:65229,sha256:"f6d036e17ee13ab3693b017b818e943c355c5ad8094bfc90d5f30c6095de60d5"},"history-index");
+ const C=read(coreRaw,I.core,"history-core"),R=read(routingRaw,{git_blob:"5dbd3dea4d1d41933f4d56a99ac58c193760150c",bytes:3699718,sha256:"8678cefc37c2bac20a6dbc9811b0ecaa22f9d8967a9ec6d06dabaa7cab00ad2a"},"routing"),V=read(versionsRaw,I.versions,"history-versions"),SS=read(summariesRaw,I.stage_summaries,"history-stage-summaries");
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),clean=e=>e?{path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(Number.isSafeInteger(e.size)?{size:e.size}:{})}:null,tid=e=>e?JSON.stringify([e.mode,e.type,e.sha]):null;
+ ok("fixed",C.before.commit==="6ee19a45f7938fc77be97486263bbb1b639ee7c2"&&C.before.tree==="4ef07e6464c62379810d3bb7ee46e3fca3fe2c1e"&&C.after.commit==="36ad96cdd34f3d90d91addd3f8f824b14a72a7da","cut");
+ ok("fixed",C.chain.length===56&&C.stage_index===56&&C.active===null&&SS.length===56&&I.parts.length===78,"complete-chain");
+ const commits=new Set();
+ const initial=JSON.parse(C.initial_commit_provider.complete_provider_utf8);
+ ok("commit",pe(H.pin(C.initial_commit_provider.complete_provider_utf8),C.initial_commit_provider.identity)&&initial.sha===C.before.commit&&initial.tree.sha===C.before.tree,"initial");
+ for(let i=0;i<C.chain.length;i++){const c=C.chain[i],prev=i?C.chain[i-1].commit:C.before.commit,p=C.commit_providers[c.commit],q=JSON.parse(p.complete_provider_utf8);
+  ok("commit",!commits.has(c.commit)&&pe(H.pin(p.complete_provider_utf8),p.identity),i);commits.add(c.commit);
+  ok("commit",q.sha===c.commit&&q.tree.sha===c.tree&&q.parents.length===1&&q.parents[0].sha===prev&&c.parent===prev,i+":exact-parent");
+ }
+ ok("commit",C.chain[55].commit===C.after.commit&&C.chain[55].tree===C.after.tree&&Object.keys(C.commit_providers).length===56,"last");
+ const roles=new Set();for(const p of I.parts){ok("index",!roles.has(p.role)&&p.role==="history/"+p.kind+"/part-"+String(p.sequence).padStart(3,"0"),p.role);roles.add(p.role);}
+ async function part(p){const raw=await get(p.role,p.identity);ok("part",pe(H.pin(raw),p.identity),p.role);const q=JSON.parse(raw);ok("part",q.schema==="p196.fixed36ad-history-custody-pack.v1"&&q.kind===p.kind&&q.sequence===p.sequence&&eq(q.records.map(x=>x[0]),p.record_keys),p.role+":domain");usedBytes+=p.identity.bytes;partsRead.push({role:p.role,identity:p.identity,records:q.records.length});return q;}
+ for(const p of I.parts.filter(p=>p.kind==="tree_providers")){
+  const q=await part(p);for(const [sha,r]of q.records){ok("provider",!providers[sha]&&pe(H.pin(r.complete_provider_utf8),r.identity),sha+":whole");const v=JSON.parse(r.complete_provider_utf8);
+   ok("provider",v.sha===sha&&v.truncated===false&&T(H,v.tree).sha===sha,sha+":raw-tree");const seen=new Set();providers[sha]=v.tree.map(e=>{ok("entry",!seen.has(e.path)&&e.path!==""&&!e.path.includes("/")&&["tree","blob"].includes(e.type),sha+":"+e.path);seen.add(e.path);ok("entry",e.type==="tree"?e.mode==="040000":Number.isSafeInteger(e.size)&&e.size>=0,sha+":"+e.path+":type");return clean(e);});providerPins[sha]=r.identity;
+  }
+ }
+ ok("count",Object.keys(providers).length===937,"937providers");
+ function recordVersion(path,e,seq,side,snapshot,kind){if(!e)return;const tuple=[e.mode,e.type,e.sha,e.size],key=JSON.stringify([path,tuple]);if(!versions.has(key))versions.set(key,{path,tuple,occurrences:[]});versions.get(key).occurrences.push({stage:seq,side,snapshot,change:kind});}
+ function getEntries(sha){if(sha===null)return [];ok("lookup",!!providers[sha],sha);return providers[sha];}
+ for(const p of I.parts.filter(p=>p.kind==="stages")){
+  const q=await part(p);for(const [key,d]of q.records){const seq=Number(key),c=C.chain[seq-1],before=seq===1?C.before:{commit:C.chain[seq-2].commit,tree:C.chain[seq-2].tree},after={commit:c?.commit,tree:c?.tree};
+   ok("stage",seq>=1&&seq<=56&&!stages[seq]&&d.sequence===seq&&eq(d.before,before)&&eq(d.after,after),key+":binding");
+   const dirs=new Map(d.directories.map(v=>[v.path,v])),declared=new Map(d.changes.map(v=>[v.path,v])),bound=new Map(d.unchanged_boundaries.map(v=>[v.path,v]));
+   ok("stage",dirs.size===d.directories.length&&declared.size===d.changes.length&&bound.size===d.unchanged_boundaries.length,key+":unique");
+   const queue=[{path:"",before:before.tree,after:after.tree}],seenDirs=new Set(),seenChanges=new Set(),seenBound=new Set(),changes=[],sc={A:0,M:0,D:0};let at=0;
+   while(at<queue.length){const x=queue[at++],given=dirs.get(x.path);ok("directory",!!given&&eq(given,x)&&!seenDirs.has(x.path),seq+":"+x.path);seenDirs.add(x.path);
+    const be=getEntries(x.before),ae=getEntries(x.after),bm=new Map(be.map(e=>[e.path,e])),am=new Map(ae.map(e=>[e.path,e])),fm=new Map(bm),im=new Map(am);
+    for(const name of [...new Set([...bm.keys(),...am.keys()])].sort()){const b=bm.get(name)||null,a=am.get(name)||null,path=x.path?x.path+"/"+name:name;
+     if(tid(b)===tid(a)){const v=bound.get(path);ok("boundary",!!v&&eq(v.entry,b)&&eq(b,a)&&!seenBound.has(path),seq+":"+path);seenBound.add(path);continue;}
+     if(b?.type==="tree"||a?.type==="tree"){ok("type",(!b||b.type==="tree")&&(!a||a.type==="tree"),path);queue.push({path,before:b?.sha||null,after:a?.sha||null});}
+     else{const kind=b?(a?"M":"D"):"A",v=declared.get(path);ok("change",!!v&&v.kind===kind&&eq(v.before,b)&&eq(v.after,a)&&!seenChanges.has(path),seq+":"+path);seenChanges.add(path);changes.push(v);counts[kind]++;sc[kind]++;recordVersion(path,b,seq,"before",before.commit,kind);recordVersion(path,a,seq,"after",after.commit,kind);}
+     if(a)fm.set(name,a);else fm.delete(name);if(b)im.set(name,b);else im.delete(name);
+    }
+    ok("forward",x.after?T(H,[...fm.values()]).sha===x.after:fm.size===0,seq+":"+x.path);
+    ok("inverse",x.before?T(H,[...im.values()]).sha===x.before:im.size===0,seq+":"+x.path);
+   }
+   ok("closure",seenDirs.size===dirs.size&&seenChanges.size===declared.size&&seenBound.size===bound.size,seq);
+   const summary={sequence:seq,before,after,changes:d.changes,result_identity:d.result_identity,condition_count:d.condition_count,directories:dirs.size,unchanged_boundaries:bound.size};
+   ok("summary",eq(summary,SS[seq-1]),seq);
+   stages[seq]={before,after,counts:sc,directories:dirs.size,unchanged_boundaries:bound.size,result_identity:d.result_identity,condition_count:d.condition_count};
+  }
+ }
+ ok("count",Object.keys(stages).length===56&&eq(counts,{A:3004,M:46,D:0}),"stages-counts");
+ let resultConditions=0;const resultSeq=new Set();
+ for(const p of I.parts.filter(p=>p.kind==="stage_results")){
+  const q=await part(p);for(const [key,r]of q.records){const n=Number(key),d=stages[n];ok("original-result",!!d&&!resultSeq.has(n)&&pe(H.pin(JSON.stringify(r)),d.result_identity),key+":whole");resultSeq.add(n);
+   ok("original-result",r.status==="PASS_COMPLETE_ORIGINAL_TREE_DELTA"&&eq(r.before,d.before)&&eq(r.after,d.after)&&eq(r.counts,d.counts)&&r.directories===d.directories&&r.unchanged_boundaries===d.unchanged_boundaries,key+":binding");
+   ok("original-result",r.condition_count===d.condition_count&&r.checks.length===r.condition_count&&r.checks.every(c=>c.pass===true)&&r.canonical_migration===null&&r.body_or_native_acceptance===null,key+":scope");
+   resultConditions+=r.condition_count;
+  }
+ }
+ ok("count",resultSeq.size===56&&resultConditions===86418,"original-result-domain");
+ const normalized=[...versions.values()].sort((a,b)=>a.path.localeCompare(b.path)||a.tuple[2].localeCompare(b.tuple[2]));
+ const vm=new Map(V.map(x=>[JSON.stringify([x.path,x.tuple]),x]));
+ ok("version",versions.size===3079&&vm.size===3079&&V.length===3079,"3079");
+ for(const [k,v]of versions){const x=vm.get(k);ok("version",!!x&&eq(x,v),v.path);}
+ ok("routing",R.versions.length===3079,"domain");let beforeCount=0;const sourcePaths=new Set(),tuples=new Set();
+ for(const r of R.versions){const x=versions.get(JSON.stringify([r.path,r.tuple]));ok("routing",!!x&&eq(x.occurrences,r.occurrences),r.path);sourcePaths.add(r.path);tuples.add(JSON.stringify(r.tuple));beforeCount+=x.occurrences.filter(o=>o.side==="before").length;}
+ ok("count",sourcePaths.size===3033&&tuples.size===2409&&beforeCount===46,"coverage");
+ ok("count",usedBytes===42578619&&partsRead.length===78,"whole-part-domain");
+ return{schema:"p196.A2123.independent-complete-original-history-review.v1",status:"PASS_ALL_56_ORIGINAL_TRANSITIONS_AND_3079_VERSION_JOINS",conditions,groups,inputs,before:C.before,after:C.after,counts:{commits:56,complete_raw_tree_providers:937,history_A:3004,history_M:46,history_D:0,versions:3079,unique_original_paths:3033,unique_typed_contents:2409,beforeimages:46,whole_parts:78,whole_part_bytes:usedBytes,authenticated_original_author_conditions:resultConditions},stages:Object.entries(stages).map(([sequence,d])=>({sequence:Number(sequence),...d})),parts:partsRead,complete_version_derivation_identity:H.pin(JSON.stringify(normalized)+"\n"),qualification:"All original transitions were independently reconstructed from authenticated complete raw directory providers, with forward/inverse hashes, literal boundaries and every version joined to the physical routing. The author's 86,418-condition outputs were whole authenticated and joined; this result does not mislabel that authentication as re-execution of the author's checker. Mathematical body/status, canonical verification, runtime admission and final publication remain distinct."};
+};

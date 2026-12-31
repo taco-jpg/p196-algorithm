@@ -1,0 +1,60 @@
+return function(H,R){
+let checks=[];function ck(id,value){checks.push({id,pass:!!value});if(!value)throw Error(id);}
+function eq(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function pinEq(a,b){return a.bytes===b.bytes&&a.git_blob===b.git_blob&&a.sha256===b.sha256;}
+const fixed={
+config:{bytes:2661,sha256:"8021bc8a97e38ad949cf55f8f0c91ad7acbcc0733661de22edb319138087216c",git_blob:"6d7ad406bf95529fa5de2af570bbc848ea6bea83"},
+workflow:{bytes:3260,sha256:"a7f63ecc13c7c46cca27629fce1220be32d50765ecc65f784a7683717734afcf",git_blob:"ede3ecefe3771a4dabd4aed4c9fd5a0d608e45c2"},
+driver:{bytes:13286,sha256:"3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b",git_blob:"23c99d53bdc4fbd90c038a2b0ab6bfd387933e91"},
+runtime:{bytes:23330,sha256:"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517",git_blob:"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"},
+inspector:{bytes:17411,sha256:"4c182024ea4d3e52b7b162bcfa40b12ec4dedf6f845ec10020f0e3b0258f3c13",git_blob:"d7107b520ebae335c81906c5443f90781d437366"},
+component_result:{bytes:11831,sha256:"5adb0bf6429d24b7413f96d4c1c7f7771d908cc075a4fbf0d1e51e880824e722",git_blob:"fb4d2200e83a4f27910338a90fadddb5ca9f865a"},
+inspector_source:{bytes:71018,sha256:"343d7d577733aa4e8c4958b5d62c9f88c610842b95a7a31002d6e0a9907061f4",git_blob:"651b6bf93f456aafe5366ff3d1f233dbb0a55f54"}};
+for(const[k,p]of Object.entries(fixed))ck("whole-"+k,typeof R[k]==="string"&&pinEq(H.pin(R[k]),p));
+const config=JSON.parse(R.config),w=R.workflow,d=R.driver,comp=JSON.parse(R.component_result),ins=JSON.parse(R.inspector_source);
+ck("component-scope-exact",comp.status==="PASS_CORRECTED_COMPONENT_SOURCE_ONLY_CONFIG_PENDING"&&comp.conditions===126&&comp.checks.every(x=>x.pass));
+ck("inspect-config-closed-domain",eq(Object.keys(config).sort(),["schema","repository","mode","remote_writes","target","source_pins","control_pins","commands","reviewed_manifest_transformation","declared_obsolete_generated_paths"].sort()));
+ck("config-schema",config.schema==="p196.public.repository-maintenance.v1.config");
+ck("public-repository",config.repository==="taco-jpg/p196-algorithm");
+ck("inspect-only",config.mode==="inspect"&&config.remote_writes===false&&config.reviewed_manifest_transformation===false);
+ck("no-deletions",eq(config.declared_obsolete_generated_paths,[]));
+ck("fixed-source",eq(config.target,{commit:"869a38e8edb46b7d79802296fa0acb639d7a11a6",tree:"7a5286994f311e3814fc05087e3167774b389800"}));
+const controls={"public_maintenance.py":"driver","process_runtime.py":"runtime","public_manifest_inspect.py":"inspector"};
+ck("three-exact-controls",eq(Object.keys(config.control_pins).sort(),Object.keys(controls).sort()));
+for(const[path,role]of Object.entries(controls))ck("control-"+path,pinEq(config.control_pins[path],fixed[role]));
+const sources=["physical_migration.py","audit_preservation.py","maintenance_preservation_edits.py","maintenance_preservation_map.py","research_catalog.py","reference_audit_support.py"];
+ck("six-public-source-pins",eq(Object.keys(config.source_pins).sort(),sources.map(x=>"tools/"+x).sort()));
+for(const file of sources)ck("source-"+file,typeof R["tools/"+file]==="string"&&pinEq(H.pin(R["tools/"+file]),config.source_pins["tools/"+file]));
+ck("single-command",config.commands.length===1);
+ck("exact-command",eq(config.commands[0],{stage:"inspect-current-public-manifest",argv:["python3","-I","-B","<public-controls>/public_manifest_inspect.py","--repo",".","--output","<external-evidence>/manifest-inspection"],critical:true}));
+ck("inspector-source-target",eq(ins.target,{commit:config.target.commit,tree:config.target.tree,declared_tracked_files:90348}));
+ck("inspector-fixed-map",ins.tracked_manifest.git_blob==="4d6ef631240fa14c08d230d0050d172d1078f41c"&&ins.tracked_manifest.bytes===55123794);
+ck("inspector-literal-source-body",ins.records.filter(x=>x.role==="public_manifest_inspect.py").length===1&&ins.records.find(x=>x.role==="public_manifest_inspect.py").complete_utf8===R.inspector);
+ck("workflow-read-only",w.includes("permissions:\n  contents: read\n"));
+ck("one-existing-branch",w.includes("branches: [organization/synthetic-migration-fixtures-01]")&&(w.match(/branches:/g)||[]).length===1);
+ck("two-selected-paths",w.includes("    paths:\n      - '.github/public-p196-maintenance/**'\n      - '.github/workflows/verify-public-p196-maintenance.yml'\n"));
+ck("push-only",w.includes("on:\n  push:\n")&&!/workflow_dispatch|pull_request|schedule:/.test(w));
+ck("one-inspection-job",w.includes("jobs:\n  inspect:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 70\n"));
+ck("two-pinned-checkouts",(w.match(/uses: actions\/checkout@11d5960a326750d5838078e36cf38b85af677262/g)||[]).length===2);
+ck("no-persisted-credentials",(w.match(/persist-credentials: false/g)||[]).length===2);
+ck("exact-controls-head",w.includes("ref: $"+"{{ github.sha }}\n          path: controls\n"));
+ck("controls-sparse-scope",w.includes("sparse-checkout-cone-mode: false\n          sparse-checkout: /.github/public-p196-maintenance/"));
+ck("full-fixed-target-checkout",w.includes("ref: "+config.target.commit+"\n          path: public-source\n          fetch-depth: 1\n          persist-credentials: false"));
+ck("fixed-read-only-baseline-fetch",w.includes('git -C "$GITHUB_WORKSPACE/public-source" fetch --no-tags --depth=1 origin 517b895d18591aaa1fb7730d1e016de89cc23153'));
+ck("exact-baseline-tree",w.includes("517b895d18591aaa1fb7730d1e016de89cc23153^{tree}')\" = b193c5ab4e7b8ac1a74d177cb43a082746c9b80c"));
+for(const[k,file]of [["config","inspect_config.json"],["driver","public_maintenance.py"],["runtime","process_runtime.py"],["inspector","public_manifest_inspect.py"]])
+ ck("workflow-whole-hash-"+k,w.includes("'"+fixed[k].sha256+"' \"$controls/"+file+"\" | sha256sum --check --strict"));
+ck("isolated-syntax-parse",w.includes("python3 -I -B -c 'import ast,pathlib,sys; [ast.parse("));
+ck("exact-driver-invocation",w.includes('python3 -I -B "$controls/public_maintenance.py" --config "$controls/inspect_config.json" --repo "$GITHUB_WORKSPACE/public-source" --out "$RUNNER_TEMP/p196-public-maintenance-evidence"'));
+ck("always-retain-artifacts",w.includes("if: always()\n        timeout-minutes: 3\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"));
+ck("complete-evidence-location",w.includes("path: $"+"{{ runner.temp }}/p196-public-maintenance-evidence\n"));
+ck("no-empty-or-overwrite",w.includes("if-no-files-found: error")&&w.includes("include-hidden-files: true")&&w.includes("overwrite: false"));
+ck("no-remote-write-or-original-endpoint-code",!/\bgit push\b|\bupdate-ref\b|\/actions\/artifacts\/|\/actions\/jobs\/|restore.*cache|native\.py|verify\.py/.test(w));
+ck("caller-child-resource-fix",d.includes('"object_bytes":MAX_BLOB,')&&R.runtime.includes('(resource.RLIMIT_FSIZE, limits["object_bytes"])'));
+ck("empty-inspect-change-domain",d.includes('allowed = set(generated) if config["mode"] == "final-maintenance" else set()'));
+return JSON.stringify({schema:"p196.public-inspection-independent-config-review.v1",status:"PASS_EXACT_PUBLIC_INSPECT_RUNNER_AND_WORKFLOW_SOURCE",
+conditions:checks.length,checks,inputs:{...fixed,...Object.fromEntries(sources.map(x=>["tools/"+x,H.pin(R["tools/"+x])]))},
+combined_scope:{component_conditions:126,configuration_conditions:checks.length,python_execution:false,actual_candidate_review:false},
+authorship_boundary:"The inspector is authored by this lane; this independent decision covers Root-authored driver, literal runtime extraction, correction, inspect config and workflow. Root separately reviews the complete inspector source.",
+decision_limits:["No final-maintenance operation or blanket hash refresh is authorized by this inspect-only decision.","The later concrete CI tree and exact five-file change require actual preservation checks before activation.","The job may create local Git index/tree objects for exact post-command accounting; it may not update branch refs or remote refs.","No Serotine ownership, original Actions acquisition, private cache, native verification or final P196 claim is supplied.","All actual inspection results, fixes and original unchanged public validator outcomes remain pending."]},null,2)+"\n";
+};

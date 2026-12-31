@@ -1,0 +1,17 @@
+return function reproducePublicFull(H,sourceRaw,externalByExactRole){
+ const source=JSON.parse(sourceRaw),files={},checks=[];function need(x,label){checks.push({label,passed:!!x});if(!x)throw Error(label);}
+ need(source.schema==="p196.public-fixed-full.SOURCE.v1"&&source.status==="PUBLIC_SOURCE_READY_NATIVE_UNRUN","Exact public SOURCE schema/status");
+ need(Array.isArray(source.records)&&source.records.length===source.record_count,"Complete declared source records");
+ for(const record of source.records){
+  need(typeof record.role==="string"&&!Object.hasOwn(files,record.role),"Unique exact source role "+record.role);
+  const body=Object.hasOwn(record,"body")?record.body:externalByExactRole[record.role];
+  need(typeof body==="string","Whole required record "+record.role);
+  const pin=H.pin(body);need(pin.bytes===record.identity.bytes&&pin.sha256===record.identity.sha256&&pin.git_blob===record.identity.git_blob,"Whole source record "+record.role);
+  files[record.role]=body;
+ }
+ need(Object.keys(externalByExactRole).length===1&&typeof externalByExactRole["Lean-recursive.json"]==="string","Only exact complete current Lean provider external");
+ need(source.current_runtime.Python_case_results===null&&source.current_runtime.native_acceptance===null&&source.current_runtime.Root_adoption===null,"No invented current result/adoption");
+ const checker=new Function(files["source-checker.js"])(),T=new Function(files["raw-tree.js"])(),hi=new Function(files["hierarchy.js"])();
+ const result=checker(H,T,hi,files);
+ return{schema:"p196.public-fixed-full.SOURCE-reproduction.v1",status:"PASSED_SOURCE_ONLY",source:H.pin(sourceRaw),package_conditions:checks.length,package_checks:checks,source_result:result};
+};

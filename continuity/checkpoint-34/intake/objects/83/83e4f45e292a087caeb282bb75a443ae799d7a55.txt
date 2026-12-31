@@ -1,0 +1,84 @@
+return function independentPhysical(H,T,B){
+"use strict";
+let n=0;const groups={};function ok(v,g,k){n++;groups[g]=(groups[g]||0)+1;if(v!==true)throw Error(g+":"+k);}
+const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v),eq=(a,b)=>stable(a)===stable(b),clean=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})}),sorted=es=>es.map(clean).sort((a,b)=>a.path.localeCompare(b.path));
+const raw={},pins={};for(const[role,r]of Object.entries(B.records)){ok(typeof r.complete_utf8==="string"&&eq(H.pin(r.complete_utf8),r.identity),"input",role);raw[role]=r.complete_utf8;pins[role]=r.identity;}
+const A=JSON.parse(raw.ACTUAL),O=JSON.parse(raw.operations),W=JSON.parse(raw["forward-inverse"]),cc=JSON.parse(raw["fresh-candidate-commit"]),bc=JSON.parse(raw["fresh-base-commit"]),cr=JSON.parse(raw["fresh-candidate-root"]),br=JSON.parse(raw["fresh-base-root"]);
+ok(pins.ACTUAL.git_blob==="18f469b76f045a7b5ef6dfaf0da5c0d28fc2320a"&&pins.operations.git_blob==="cc009e97e264c64d461095b4762f004cbb95b65b"&&pins["forward-inverse"].git_blob==="71eb4d0888c4ee2c9ae2306b4686bb1695063e0f","fixed","whole-inputs");
+ok(cc.sha==="988b5b3e633842d6e8292a0e9031b22e31652a27"&&cc.tree.sha==="05408fd9f1c6f48c8e206b9bf2d0d84d99ef591f","fixed","candidate");
+ok(eq(cc.parents.map(p=>p.sha),["8f79aaca8a3edb2f0d45b3815eb6b6ba336eec6b","36ad96cdd34f3d90d91addd3f8f824b14a72a7da"]),"fixed","ordered-parents");
+ok(bc.sha===cc.parents[0].sha&&bc.tree.sha==="55a79e8ce8630876a45f776a5988ce115e53dc74","fixed","base");
+for(const[r,sha]of[[cr,cc.tree.sha],[br,bc.tree.sha]])ok(r.sha===sha&&r.truncated===false&&T(H,r.tree).sha===sha,"fresh","whole-root");
+ok(eq(JSON.parse(A.commit_provider.complete_utf8),cc)&&eq(JSON.parse(A.base_commit_provider.complete_utf8),bc),"fresh","complete-author-provider-equality");
+ok(eq(H.pin(A.commit_provider.complete_utf8),A.commit_provider.identity)&&eq(H.pin(A.base_commit_provider.complete_utf8),A.base_commit_provider.identity),"input","embedded-commit-identities");
+const pathOK=p=>typeof p==="string"&&!p.includes("\0")&&!p.includes("\\")&&!p.startsWith("/")&&!p.endsWith("/")&&p.split("/").every(s=>s&&s!=="."&&s!=="..");
+const dirs=new Set([""]),ops=new Map(),byParent=new Map();
+for(const o of O){
+ ok(pathOK(o.path)&&!ops.has(o.path)&&o.status==="A"&&o.before===null&&o.after.type==="blob"&&o.after.mode==="100644"&&/^[0-9a-f]{40}$/.test(o.after.sha)&&Number.isSafeInteger(o.after.size)&&o.after.size>=0,"operation",o.path);
+ ops.set(o.path,o);let p=o.path.slice(0,o.path.lastIndexOf("/"));(byParent.get(p)||byParent.set(p,[]).get(p)).push(o);
+ while(p){dirs.add(p);const j=p.lastIndexOf("/");p=j<0?"":p.slice(0,j);}
+}
+ok(O.length===2123&&dirs.size===788,"operation","complete-domain");
+const D=new Map();
+function add(path,sha,entries){
+ ok((path===""||pathOK(path))&&!D.has(path)&&Array.isArray(entries),"directory","unique:"+path);
+ const seen=new Set();for(const e of entries){ok(typeof e.path==="string"&&e.path&&!e.path.includes("/")&&!seen.has(e.path),"directory","entry:"+path+"/"+e.path);seen.add(e.path);}
+ ok(T(H,entries).sha===sha,"directory","raw-hash:"+path);D.set(path,{sha,tree:sorted(entries)});
+}
+for(const rec of A.providers){
+ ok(eq(H.pin(rec.complete_provider_utf8),rec.identity),"provider","whole:"+rec.path);
+ const q=JSON.parse(rec.complete_provider_utf8);ok(q.sha===rec.sha&&q.truncated===false&&Array.isArray(q.tree),"provider","complete:"+rec.path);
+ if(rec.kind==="immediate")add(rec.path,q.sha,q.tree);
+ else{
+  ok(rec.kind==="recursive","provider","typed:"+rec.path);const local=new Map([["",{sha:q.sha,tree:[]}]]),seen=new Set();
+  for(const e of q.tree){ok(pathOK(e.path)&&!seen.has(e.path),"recursive","unique:"+e.path);seen.add(e.path);if(e.type==="tree"){ok(e.mode==="040000","recursive","tree-mode");local.set(e.path,{sha:e.sha,tree:[]});}else ok(e.type==="blob"&&["100644","100755"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0,"recursive","leaf");}
+  for(const e of q.tree){const j=e.path.lastIndexOf("/"),p=j<0?"":e.path.slice(0,j);ok(local.has(p),"recursive","parent:"+e.path);local.get(p).tree.push({...e,path:e.path.slice(j+1)});}
+  for(const[p,d]of local)add(p?rec.path+"/"+p:rec.path,d.sha,d.tree);
+ }
+}
+ok(A.providers.length===91&&D.size===788&&eq([...D.keys()].sort(),[...dirs].sort()),"directory","complete-actual-provider-domain");
+ok(eq(D.get("").tree,sorted(cr.tree)),"fresh","actual-root-join");
+
+const recipes=new Map();for(const r of W.recipes){ok(!recipes.has(r.path)&&dirs.has(r.path),"recipe","unique:"+r.path);recipes.set(r.path,r);}
+ok(recipes.size===dirs.size,"recipe","complete-domain");
+const children=new Map();for(const p of dirs)if(p){const j=p.lastIndexOf("/"),parent=j<0?"":p.slice(0,j);(children.get(parent)||children.set(parent,[]).get(parent)).push(p);}
+const boundaries=[];let existingDirectories=0,newDirectories=0,verifiedNewLeaves=0;
+for(const path of [...dirs].sort()){
+ const r=recipes.get(path),d=D.get(path),old=r.before?.tree||[];
+ ok(r.after.sha===d.sha&&eq(sorted(r.after.tree),d.tree),"recipe","actual-after:"+path);
+ if(r.before){existingDirectories++;ok(T(H,old).sha===r.before.sha,"inverse","whole-before:"+path);}else newDirectories++;
+ const expected=new Map(old.map(e=>[e.path,clean(e)]));
+ for(const o of byParent.get(path)||[]){const name=o.path.split("/").at(-1);ok(!expected.has(name),"forward","absent-new-path:"+o.path);expected.set(name,{path:name,...o.after});verifiedNewLeaves++;}
+ for(const child of children.get(path)||[]){
+  const name=child.split("/").at(-1),c=recipes.get(child),prior=expected.get(name);
+  ok(c.before?!!prior&&prior.type==="tree"&&prior.mode==="040000"&&prior.sha===c.before.sha:!prior,"forward","exact-before-child:"+child);
+  expected.set(name,{path:name,mode:"040000",type:"tree",sha:D.get(child).sha});
+ }
+ ok(eq(sorted([...expected.values()]),d.tree),"forward","whole-directory:"+path);
+ const inverse=new Map(d.tree.map(e=>[e.path,clean(e)]));
+ for(const o of byParent.get(path)||[]){const name=o.path.split("/").at(-1);ok(eq(inverse.get(name),{path:name,...o.after}),"inverse","exact-removed-addition:"+o.path);inverse.delete(name);}
+ for(const child of children.get(path)||[]){const name=child.split("/").at(-1),c=recipes.get(child);if(c.before)inverse.set(name,{path:name,mode:"040000",type:"tree",sha:c.before.sha});else inverse.delete(name);}
+ ok(r.before?T(H,[...inverse.values()]).sha===r.before.sha:inverse.size===0,"inverse","complete-directory:"+path);
+ ok(r.before?r.inverse_tree===r.before.sha&&r.inverse_empty===false:r.inverse_tree===null&&r.inverse_empty===true,"inverse","authored-inverse-join:"+path);
+ for(const e of old){const a=expected.get(e.path);if(eq(clean(e),a))boundaries.push({...clean(e),path:path?path+"/"+e.path:e.path,basename:e.path});}
+ if(path){const j=path.lastIndexOf("/"),par=j<0?"":path.slice(0,j),name=path.slice(j+1),e=D.get(par).tree.find(e=>e.path===name);ok(e?.mode==="040000"&&e.type==="tree"&&e.sha===d.sha,"topology","actual-parent:"+path);}
+}
+ok(existingDirectories===25&&newDirectories===763&&verifiedNewLeaves===2123,"counts","exact-directories-and-new-leaves");
+ok(eq(boundaries.sort((a,b)=>a.path.localeCompare(b.path)),W.unchanged_boundaries)&&boundaries.length===461,"boundary","complete-untouched-domain");
+const root=recipes.get("");ok(root.before.sha===bc.tree.sha&&eq(sorted(root.before.tree),sorted(br.tree))&&root.inverse_tree===bc.tree.sha,"inverse","fresh-whole-base-root");
+const changed=[],protectedRoots=[];
+for(const old of br.tree){const now=cr.tree.find(e=>e.path===old.path);if(eq(clean(old),clean(now)))protectedRoots.push(clean(old));else changed.push(old.path);}
+ok(eq(changed.sort(),["docs","research"])&&protectedRoots.length===11,"boundary","eleven-literal-active-roots");
+ok(!O.some(o=>/^(?:lean|calculation|reproduction|tools|results|\.github)\//.test(o.path)),"boundary","no-active-Lean-native-workflow-installation");
+ok(D.get("").tree.find(e=>e.path==="README.md").sha==="c77e76cfef1269e3fe1e278333944cc6cedcc22b","boundary","live-README-literal");
+ok(D.get("docs/audit").tree.find(e=>e.path==="documentation_language_exceptions.json").sha==="14446755cde6afe70a242e5e19018e2649543332","boundary","live-language258-literal");
+ok(A.base.derived_files===88225&&A.candidate.derived_files===90348&&A.candidate.derived_files-A.base.derived_files===O.length,"counts","derived-file-arithmetic");
+ok(A.Root_adoption===null&&A.native_acceptance===false&&A.ref_updates.length===0,"scope","no-inferred-authority");
+const depths={};let maximumDepth=0;for(const o of O){const depth=o.path.split("/").length;depths[depth]=(depths[depth]||0)+1;maximumDepth=Math.max(maximumDepth,depth);}
+return {schema:"p196.A2123.independent-physical-tree-review.v1",status:"PASS_EXACT_ACTUAL_DIFF_AND_WHOLE_INVERSE_ONLY",conditions:n,groups,
+ candidate:{commit:cc.sha,tree:cr.sha,ordered_parents:cc.parents.map(p=>p.sha)},base:{commit:bc.sha,tree:br.sha},
+ counts:{added:O.length,modified:0,deleted:0,changed_directories:D.size,existing_changed_directories:existingDirectories,new_directories:newDirectories,complete_actual_provider_bodies:A.providers.length,unchanged_boundaries:boundaries.length,protected_roots:protectedRoots.length,prior_derived_files:88225,target_derived_files:90348},
+ protected_roots:protectedRoots,complete_before_after_inverse_root:bc.tree.sha,inputs:pins,layout:{depth_distribution:depths,maximum_depth:maximumDepth},
+ qualification:"Independent reconstruction from every complete actual directory provider, every addition and each full before tree; the authored constructor was not called. Deleting exactly the additions and restoring the changed child entries hashes to the fresh original canonical root, which preserves all prior leaves. The 88225 base count is accepted prior-derived accounting, not a newly claimed whole repository census. Original-history completeness, body/status/source correspondence, English companions, table and final SOURCE remain separate review scopes.",
+ original_endpoint_requests:0,ref_updates:0,native_execution:false,native_acceptance:false,current_ownership:null,Root_adoption:null};
+};

@@ -1,0 +1,49 @@
+return function(H,R){
+const pins={
+driver_before:{git_blob:"d0783092f5ee6e4f797029d7f8e1102a09e4b45c",bytes:13251,sha256:"f0da82725db51bdb55a2f63cafc3913bccce735aa24fe01d2d369d7f060ebb01"},
+driver:{git_blob:"23c99d53bdc4fbd90c038a2b0ab6bfd387933e91",bytes:13286,sha256:"3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b"},
+correction:{git_blob:"96deb56774bfd7e4075f6a590afe2c69f70de2ec",bytes:1088,sha256:"2e9d5362766f0b4f4e4c687e7f31797fe7d5dad03654a60c3bc9314fcafe7b52"},
+runtime:{git_blob:"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6",bytes:23330,sha256:"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517"},
+correspondence:{git_blob:"a929b176d1793808373d1e91f20b6d1fff343650",bytes:32854,sha256:"1312263ea989b2a55ff678adbec77fcd7c3dd5fc94d594a67d2dd68a0908b5de"},
+original:{git_blob:"cce6969b18d8f4926751d9afee9deb9bb56573f1",bytes:51755,sha256:"e8c62a91f2fbb27c6c932895de57dee43a21797e79523d173dbca0323ada2a28"}};
+const checks=[];function ck(id,b){checks.push({id,pass:!!b});if(!b)throw Error(id);}
+function same(a,b){return a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}
+for(const[k,p]of Object.entries(pins))ck("whole-"+k,typeof R[k]==="string"&&same(H.pin(R[k]),p));
+const c=JSON.parse(R.correspondence),fix=JSON.parse(R.correction);
+ck("correspondence-source",same(c.source,pins.original));
+ck("correspondence-target",same(c.target,pins.runtime));
+const names=["Refusal","need","encoded","unique_pairs","parsed","pin","valid_pin","match","safe_relative","canonical_dir","open_beneath","read_beneath","read_path","file_pin","write_new","checkpoint","mkdir","stamp","child_limits","proc_record","executable_mappings","Descendants","enable_subreaper","run_process"];
+ck("24-complete-components",JSON.stringify(c.components.map(x=>x.name))===JSON.stringify(names));
+for(const x of c.components){
+ ck("component-identity-"+x.name,same(H.pin(x.complete_utf8),x.identity));
+ ck("complete-source-span-"+x.name,R.original.slice(x.offset_utf16,x.offset_utf16+x.complete_utf8.length)===x.complete_utf8);
+ ck("UTF8-offset-"+x.name,H.pin(R.original.slice(0,x.offset_utf16)).bytes===x.offset_utf8);
+ ck("whole-function-start-"+x.name,new RegExp("^(?:class|def) "+x.name+"(?:\\(|:)").test(x.complete_utf8));
+}
+ck("complete-runtime-reconstruction",c.header+c.components.map(x=>x.complete_utf8).join("")===R.runtime);
+ck("literal-functions-declared",c.whole_functions_literal===true&&c.original_driver_unchanged===true);
+ck("correction-before",same(fix.before,pins.driver_before));
+ck("correction-after",same(fix.after,pins.driver));
+ck("runtime-unchanged",same(fix.runtime_literal,pins.runtime));
+ck("one-old-span",R.driver_before.slice(fix.offset_utf16,fix.offset_utf16+fix.old.length)===fix.old);
+ck("complete-driver-forward",R.driver_before.slice(0,fix.offset_utf16)+fix.new+R.driver_before.slice(fix.offset_utf16+fix.old.length)===R.driver);
+ck("complete-driver-inverse",R.driver.slice(0,fix.offset_utf16)+fix.old+R.driver.slice(fix.offset_utf16+fix.new.length)===R.driver_before);
+ck("exact-added-bound",fix.new===fix.old+'\n          "object_bytes":MAX_BLOB,');
+ck("unchanged-per-file-cap",R.driver.includes("MAX_BLOB = 100663296\n"));
+ck("caller-requires-runtime-identity",R.driver.includes('if actual_runtime != RUNTIME:')&&R.driver.includes('R.need(R.pin(runtime_path.read_bytes()) == RUNTIME, "EXACT_PROCESS_RUNTIME")'));
+ck("explicit-executable-domain",R.driver.includes('R.need(argv[0] in ("python3","git"), "ORDINARY_EXECUTABLE")'));
+ck("initial-clean-required",R.driver.includes('== b"", "CLEAN_CHECKOUT")'));
+ck("inspection-generated-snapshot-empty",R.driver.includes('snapshot_names = generated + [MANIFEST] if config["mode"] == "final-maintenance" else []'));
+ck("inspection-empty-mutation-domain",R.driver.includes('allowed = set(generated) if config["mode"] == "final-maintenance" else set()'));
+ck("manifest-mutation-only-final",R.driver.includes('if config["mode"] == "final-maintenance" and config.get("reviewed_manifest_transformation"):'));
+ck("local-isolated-index",R.driver.includes('index_env = {"GIT_INDEX_FILE":str(out / "after.index")}'));
+ck("complete-diff-census",R.driver.includes('R.need(parts.pop() == b"" and len(parts) % 2 == 0, "COMPLETE_GIT_DIFF")'));
+ck("all-command-failures-retained",R.driver.includes('if result["status"] != "PASS":')&&R.driver.includes('state["failures"].append({"phase":label'));
+ck("mandatory-cleanup",R.driver.includes('R.need(result["cleanup"]["complete"], "OWNED_PROCESS_CLEANUP")'));
+ck("failure-derived-status",R.driver.includes('state["status"] = "PASS_SELECTED_PUBLIC_COMMANDS" if not state["failures"] else "FAILED"'));
+return JSON.stringify({schema:"p196.public-maintenance-independent-component-review.v1",
+status:"PASS_CORRECTED_COMPONENT_SOURCE_ONLY_CONFIG_PENDING",inputs:pins,conditions:checks.length,checks,
+mechanism_scope:"Whole source review and literal component/one-span correction identities. Static guard observations complement, rather than replace, manual mechanism review.",
+literal_general_components:names,
+limitations:["No Python or subprocess execution is claimed.","The exact inspect-only config and hosted workflow still require independent closure.","No final-maintenance config is approved.","Local Git object/index creation for tree accounting is distinct from ref writes; inspector itself only reads Git.","No original Actions endpoints, private authority, protected cache, native command or final repository acceptance is involved."]},null,2)+"\n";
+};

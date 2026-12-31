@@ -1,0 +1,12 @@
+return async function(H,get,progress){
+const checks=[],ck=(k,p)=>{checks.push([k,!!p]);if(!p)throw Error(k);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),D=JSON.parse(await get("language-review.json")),pattern=/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/gu;let affected=0,characters=0,bytes=0;
+ck("fixed-document-domain",D.document_domain.length===124&&D.scanned.length===123&&D.unread.length===1);
+for(let at=0;at<D.scanned.length;at+=3){const batch=D.scanned.slice(at,at+3),raws=await Promise.all(batch.map(d=>get("original/"+d.identity.git_blob)));
+for(let n=0;n<batch.length;n++){const d=batch[n],raw=raws[n],p=H.pin(raw),sha=p.git_blob;
+ck("whole-document/"+sha,eq(p,d.identity));ck("typed-origin/"+sha,D.document_domain.some(x=>x.path===d.path&&x.tuple[2]===sha&&x.tuple[3]===p.bytes));
+const chars=raw.match(pattern)||[],lines=raw.split("\n"),hits=[];for(let i=0;i<lines.length;i++)if((lines[i].match(pattern)||[]).length)hits.push({line:i+1,excerpt:lines[i].length<=1600?lines[i]:lines[i].slice(0,1600)});
+ck("whole-character-census/"+sha,chars.length===d.character_count&&[...new Set(chars)].join("")===d.distinct_characters);ck("whole-line-census/"+sha,eq(hits,d.affected_lines.map(x=>({line:x.line,excerpt:x.excerpt}))));characters+=chars.length;bytes+=p.bytes;if(chars.length)affected++;}
+if(progress&&((at+3)%24===0||at+3>=D.scanned.length))await progress({completed:Math.min(at+3,D.scanned.length),total:D.scanned.length,bytes});}
+const u=D.unread[0],v=D.document_domain.find(x=>x.tuple[2]===u.git_blob);ck("opaque-scope-explicit",u.git_blob==="d8a6835b69f6f4beec020c79f3cdbb8941d4fa71"&&v.tuple[3]===13791820&&D.current_language_gate===null&&D.Root_metadata_adoption===null);ck("complete-counts",affected===14&&characters===359&&bytes===29059405);
+return{schema:"p196.fixed36ad.complete-selected-document-check.v1",status:"PASS_QUALIFIED_SELECTED_SCOPE",conditions:checks.length,checks,counts:{selected_domain:124,whole_scanned:123,whole_scanned_bytes:bytes,mixed_language_originals:affected,translated_characters:characters,opaque_unread:1},scope:D.scope,current_language_gate:null};
+};

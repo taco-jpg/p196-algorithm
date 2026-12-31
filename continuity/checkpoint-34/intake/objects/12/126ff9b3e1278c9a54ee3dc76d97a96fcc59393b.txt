@@ -1,0 +1,3 @@
+# Literal phase37 prefix selects phase43 source12
+
+SOURCE_ONLY_NOT_COMPILED. Source5223ca6d5256121af27a605a9b3193cec9ff263f imports the unchanged23-field CompleteWordData from the separately measured arithmetic repair530328. The complete38/40/42 maps give U39prefix[7,11+r], T41head10 and S43head12 from Z37prefix[11,13], with r the actual suffix reverse carry. All three remaining tail maps are retained. Four proof bodies/one ordered public audit. The author packet contains both full sources; independent peer and native qualification are pending. No actual orbit membership, source12 exclusion or P196 resolution is claimed.

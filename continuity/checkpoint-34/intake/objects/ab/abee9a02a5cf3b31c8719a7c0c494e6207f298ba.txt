@@ -1,0 +1,35 @@
+return async function reviewDocumentation(H,B,getWhole){
+ let conditions=0;const groups={},inputs=[],pairs=[];function ok(g,p,d){conditions++;groups[g]=(groups[g]||0)+1;if(!p)throw Error(g+":"+d);}const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pe=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ function raw(role,sha){const r=B.records[role];ok("input",r&&typeof r.complete_utf8==="string"&&pe(H.pin(r.complete_utf8),r.identity)&&r.identity.git_blob===sha,role);inputs.push({role,identity:r.identity});return r.complete_utf8;}
+ const E=JSON.parse(raw("English-pairs","469be8910305f36bdc79830662178576a4b998cc")),D=JSON.parse(raw("language-review","0217b12265f3589d62d74c4c0279f61114cda841")),R=JSON.parse(raw("routing","5dbd3dea4d1d41933f4d56a99ac58c193760150c")),O=JSON.parse(raw("operations","cc009e97e264c64d461095b4762f004cbb95b65b"));
+ const Lb=raw("language-before","14446755cde6afe70a242e5e19018e2649543332"),La=raw("language-after","706bfd6b073eca91147d37dffaa06d204090b673"),Lp=JSON.parse(raw("language-plan","1bca7ee76c3e50f66b60221f6d7e96fe3842e5b6")),rb=raw("README-before.md","c77e76cfef1269e3fe1e278333944cc6cedcc22b"),ra=raw("README-after-proposal.md","00f4fc247c46d1c12965da1807d2a05a893aede5"),rp=JSON.parse(raw("README-proposal.json","25d401089ab68e2ad48e1a7935dc65c619d3bb44"));
+ const om=new Map(O.map(o=>[o.path,o])),seen=new Set(),words={"和":"and","我":"I","请":"Please"};let spans=0,bytes=0;
+ ok("domain",E.pairs.length===14&&D.companions.length===14&&E.current_language_owner===null&&D.Root_metadata_adoption===null&&D.current_language_gate===null,"14pending");
+ for(const c of E.pairs){
+  ok("pair",!seen.has(c.path)&&D.companions.some(x=>eq(x,c)),c.path+":contract");seen.add(c.path);
+  const b=await getWhole("original/"+c.source_identity.git_blob,c.source_identity),a=await getWhole("companion/"+c.identity.git_blob,c.identity);ok("whole",pe(H.pin(b),c.source_identity)&&pe(H.pin(a),c.identity),c.path);bytes+=c.source_identity.bytes+c.identity.bytes;
+  ok("source-location",R.versions.some(v=>v.canonical_path===c.source_path&&v.tuple[0]==="100644"&&v.tuple[1]==="blob"&&v.tuple[2]===c.source_identity.git_blob&&v.tuple[3]===c.source_identity.bytes),c.path);
+  const op=om.get(c.path);ok("actual-reading",op?.status==="A"&&op.before===null&&op.after.mode==="100644"&&op.after.sha===c.identity.git_blob&&op.after.size===c.identity.bytes,c.path);
+  let at=0,shift=0,out="";for(const p of c.spans){ok("translation",Number.isInteger(p.start_utf16)&&p.start_utf16>=at&&b.slice(p.start_utf16,p.start_utf16+p.before.length)===p.before&&Object.prototype.hasOwnProperty.call(words,p.before)&&words[p.before]===p.after&&p.after_start_utf16===p.start_utf16+shift,c.path+":"+p.start_utf16);out+=b.slice(at,p.start_utf16)+p.after;at=p.start_utf16+p.before.length;shift+=p.after.length-p.before.length;spans++;}
+  out+=b.slice(at);ok("whole-forward",out===a&&!/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/u.test(a),c.path);
+  let inverse=a;for(const p of c.spans.slice().reverse()){ok("inverse-span",inverse.slice(p.after_start_utf16,p.after_start_utf16+p.after.length)===p.after,c.path);inverse=inverse.slice(0,p.after_start_utf16)+p.before+inverse.slice(p.after_start_utf16+p.after.length);}
+  ok("whole-inverse",inverse===b,c.path);pairs.push({source_path:c.source_path,source:c.source_identity,companion_path:c.path,companion:c.identity,translation_spans:c.spans.length,whole_inverse:true});
+ }
+ ok("count",spans===359&&bytes===4847950,"whole-pairs");
+ const lb=JSON.parse(Lb),la=JSON.parse(La),at=Lp.whole_inverse.before_offset_utf16,text=Lp.whole_inverse.inserted_utf8;
+ ok("metadata-pin",pe(H.pin(Lb),Lp.before)&&pe(H.pin(La),Lp.after),"language");
+ ok("metadata-forward",Lb.slice(0,at)+text+Lb.slice(at)===La,"language");
+ ok("metadata-inverse",La.slice(at,at+text.length)===text&&La.slice(0,at)+La.slice(at+text.length)===Lb,"language");
+ ok("old-metadata",lb.exceptions.length===258&&la.exceptions.length===272&&eq(la.exceptions.slice(0,258),lb.exceptions),"rows");
+ for(const k of new Set([...Object.keys(lb),...Object.keys(la)]))if(k!=="exceptions")ok("old-metadata",eq(lb[k],la[k]),k);
+ const additions=la.exceptions.slice(258);ok("metadata-additions",eq(additions,Lp.new_exceptions)&&new Set(additions.map(x=>x.path)).size===14,"exact14");
+ for(const x of additions){const p=E.pairs.find(p=>p.path===x.english_companion);ok("metadata-addition",p&&p.source_path===x.path&&p.source_identity.sha256===x.sha256,x.path);}
+ ok("metadata-pending",Lp.status==="PROPOSAL_ONLY_NOT_APPLIED"&&Lp.Root_adoption===null&&Lp.current_owner_admission===null&&Lp.physical_file_count_delta===0&&!om.has(Lp.path),"language");
+ ok("readme-pins",pe(H.pin(rb),rp.before)&&pe(H.pin(ra),rp.after),"README");
+ ok("readme-inverse",rp.insertion_offset_utf16===rb.length&&ra===rb+rp.insertion_utf8&&ra.slice(0,rb.length)===rb,"README");
+ ok("readme-pending",rp.Root_adoption===null&&!om.has("README.md"),"README");
+ ok("backlog",ra.includes("[Open problems](docs/OPEN_PROBLEMS.md)")&&ra.includes("not an independently maintained backlog"),"single-authority");
+ ok("opaque-limit",D.document_domain.length===124&&D.scanned.length===123&&D.unread.length===1&&D.unread[0].git_blob==="d8a6835b69f6f4beec020c79f3cdbb8941d4fa71"&&D.unread[0].response.isError===true,"retained-failure");
+ const opaque=R.versions.filter(v=>v.tuple[2]===D.unread[0].git_blob);ok("opaque-preservation",opaque.length>=1&&opaque.every(v=>v.tuple[3]===13791820),"typed-only");
+ return{schema:"p196.A2123.independent-complete-English-and-inert-metadata-review.v1",status:"PASS_COMPLETE_ENGLISH_READINGS_AND_INERT_METADATA_INVERSES_ONLY",conditions,groups,inputs,counts:{complete_pairs:14,whole_pair_bytes:bytes,exact_translations:spans,live_exceptions:258,proposed_exceptions:272,exact_language_inserted_bytes:H.pin(text).bytes,README_inserted_bytes:H.pin(rp.insertion_utf8).bytes},pairs,unread_document:{git_blob:D.unread[0].git_blob,bytes:13791820,original_path:D.unread[0].path,preservation:"EXACT_TYPED_TUPLE_AND_ORIGINAL_HISTORY",whole_language_scan:false},qualification:"The fourteen entire English companions differ only by the exact recorded conjunction/pronoun/request-word translations; every other original byte and all status qualifications are preserved. Both maintained-metadata changes remain inert A-leaf evidence. Actual M owner/application, the opaque document's whole language scan and the complete current language gate are not accepted here."};
+};

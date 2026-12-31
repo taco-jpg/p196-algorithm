@@ -1,0 +1,59 @@
+return async function reviewSources(H,T,B,getWhole){
+ let conditions=0;const groups={},inputs=[],bodies=[],pairs=[],privateSources=[];function ok(g,p,d){conditions++;groups[g]=(groups[g]||0)+1;if(!p)throw Error(g+":"+d);}const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pe=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ function read(role,sha){const r=B.records[role];ok("input",r&&typeof r.complete_utf8==="string"&&pe(H.pin(r.complete_utf8),r.identity)&&r.identity.git_blob===sha,role);inputs.push({role,identity:r.identity});return JSON.parse(r.complete_utf8);}
+ const C=read("canonical-accounting","890fc289c7cea144bc1d7d246cf735c540098e6b"),R=read("routing","5dbd3dea4d1d41933f4d56a99ac58c193760150c"),S=read("status-accounting","2fca40d7c5a4d8e159063619eddb6a262ac00c4f"),E=read("module-extract","73b226917aa02a53afb93c991ea53fa92851ba60"),P=read("fresh-lean-recursive","44ddc735ff4e92f3c935d1cb9bf2726df00f12a9");
+ ok("scope",P.sha==="92fcf88beff78845bd7f0ae1b1024b0496922c49"&&P.truncated===false,"exact-live-Lean-root");ok("scope",C.current_registry_writes===0&&C.current_main_Lean_changes===0&&C.native_acceptance===false&&pe(C.status_accounting_identity,B.records["status-accounting"].identity),"no-active-admission");
+ const dirs=new Map([["",[]]]),dirsha=new Map([["",P.sha]]),leaves=new Map(),seen=new Set();
+ for(const e of P.tree){ok("recursive",!seen.has(e.path)&&e.path.split("/").every(p=>p!==""&&p!=="."&&p!==".."),e.path);seen.add(e.path);if(e.type==="tree"){dirs.set(e.path,[]);dirsha.set(e.path,e.sha);}else{ok("recursive",e.type==="blob"&&Number.isSafeInteger(e.size),e.path+":leaf");leaves.set("lean/"+e.path,{path:"lean/"+e.path,mode:e.mode,type:e.type,sha:e.sha,size:e.size});}}
+ for(const e of P.tree){const at=e.path.lastIndexOf("/"),parent=at<0?"":e.path.slice(0,at),name=e.path.slice(at+1);ok("recursive",dirs.has(parent),e.path+":parent");dirs.get(parent).push({...e,path:name});}
+ for(const [path,es]of dirs)ok("raw-tree",T(H,es).sha===dirsha.get(path),path);
+ ok("recursive",leaves.size===8182&&dirs.size===1506&&P.tree.length===9687,"complete-domain");
+ const expected=new Set(R.versions.filter(v=>/\.lean(?:\.txt)?$/.test(v.path)).map(v=>v.tuple[2])),seenSources=new Set(),unresolved=new Map();let literal=0,accepted=0,changed=0,distinct=0,audits=0,totalBytes=0;
+ for(const x of C.sources){
+  const sha=x.source.git_blob,raw=await getWhole("original/"+sha,x.source);ok("source",typeof raw==="string"&&pe(H.pin(raw),x.source),sha+":whole");ok("source",expected.has(sha)&&!seenSources.has(sha),sha+":domain");seenSources.add(sha);totalBytes+=x.source.bytes;
+  const loc=R.versions.filter(v=>v.tuple[2]===sha).map(v=>({original:v.path,canonical:v.canonical_path,logical:v.logical_subject_path,preservation:v.preservation}));ok("location",eq(loc,x.locations),sha);
+  const lines=raw.split("\n"),trim=lines.map(l=>l.trim());for(const [kind,list]of [["namespace",x.namespaces],["declaration",x.declared_statement_headers],["axiom-directive",x.ordered_axiom_directives]]){let at=0;for(const line of list){const found=lines.indexOf(line,at);ok("literal-feature",found>=at,sha+":"+kind+":"+line);at=found+1;}}
+  const imports=lines.filter(l=>/^\s*import\s+/.test(l)).flatMap(l=>l.replace(/^\s*import\s+/,"").replace(/\s*--.*$/,"").trim().split(/\s+/).filter(Boolean));ok("imports",eq(imports,x.import_edges.map(e=>e.original)),sha+":domain");
+  const sourcePaths=loc.map(l=>l.original).filter(p=>/\.lean(?:\.txt)?$/.test(p)).sort();
+  for(const e of x.import_edges){
+   if(/^(?:Lean|Std)(?:\.|$)/.test(e.original)){ok("import-official",e.kind==="OFFICIAL_RUNTIME_MODULE"&&e.canonical===e.original,sha+":"+e.original);continue;}
+   const mapped=E.module_mapping[e.original]||e.original,path="lean/"+mapped.replace(/\./g,"/")+".lean",leaf=leaves.get(path);
+   if(leaf)ok("import-current",e.kind==="ACCEPTED_CURRENT_MODULE_LOCATOR"&&e.canonical===mapped&&eq(e.current_leaf,leaf),sha+":"+e.original);
+   else{ok("import-unresolved",e.kind==="UNRESOLVED_PROJECT_IMPORT"&&e.canonical===null&&e.current_leaf===null,sha+":"+e.original);if(!unresolved.has(e.original))unresolved.set(e.original,[]);unresolved.get(e.original).push({source:x.source,original_paths:sourcePaths});}
+  }
+  const lc=x.canonical_correspondence.literal_current_leaves,ap=x.canonical_correspondence.accepted_import_only_pairs;
+  if(lc.length)literal++;if(ap.length)accepted++;if(lc.length||ap.length)distinct++;
+  for(const l of lc)ok("literal-active",eq(leaves.get(l.path),l)&&l.sha===sha&&l.size===x.source.bytes,sha+":"+l.path);
+  for(const pair of ap){
+   ok("prior-map",E.source_matches.some(m=>eq(m,pair))&&pe(pair.source,x.source),sha);
+   let at=0,out="",shift=0;const spans=[];
+   for(const t of pair.transformations){
+    ok("import-span",t.kind==="import"&&t.start>=at&&t.end===t.start+t.before.length&&raw.slice(t.start,t.end)===t.before,sha+":"+t.start);
+    const lineStart=raw.lastIndexOf("\n",t.start-1)+1,prefix=raw.slice(lineStart,t.start),next=raw.slice(t.end,t.end+1);
+    ok("import-span",/^\s*import\s+(?:[A-Za-z0-9_'.]+\s+)*$/.test(prefix)&&/^[A-Za-z0-9_'.]+$/.test(t.before)&&/^[A-Za-z0-9_'.]+$/.test(t.after)&&(!next||/\s/.test(next)),sha+":import-only");
+    out+=raw.slice(at,t.start)+t.after;spans.push({start:t.start+shift,before:t.before,after:t.after});shift+=t.after.length-t.before.length;at=t.end;
+   }
+   out+=raw.slice(at);ok("whole-after",pe(H.pin(out),pair.active_identity),sha);
+   let inv=out;for(const t of spans.slice().reverse()){ok("inverse-span",inv.slice(t.start,t.start+t.after.length)===t.after,sha);inv=inv.slice(0,t.start)+t.before+inv.slice(t.start+t.after.length);}
+   ok("whole-inverse",inv===raw,sha);const leaf=leaves.get(pair.active_path);ok("actual-active",leaf?.sha===pair.active_identity.git_blob&&leaf.size===pair.active_identity.bytes&&leaf.mode==="100644",sha);
+   if(pair.active_identity.git_blob!==sha)changed++;
+   pairs.push({source:x.source,current_path:pair.active_path,current_identity:pair.active_identity,import_spans:spans.length,whole_inverse:true,current_native_credit:false});
+  }
+  const sensitivity=raw.includes("Lean.PrivateName")||raw.includes("_private");ok("private-sensitivity",x.private_module_identity_sensitive===sensitivity,sha);
+  const hasPrivateDecl=lines.some(l=>/^\s*private\s+(?:noncomputable\s+)?(?:def|theorem|lemma|abbrev|opaque|instance)\b/.test(l));
+  if(sensitivity||hasPrivateDecl)privateSources.push({source:x.source,literal_private_name_reference:sensitivity,private_declaration_text:hasPrivateDecl,qualification:"Textual sensitivity observation; frozen bytes are unchanged. Any future renamed active identity still requires its exact private-name correspondence and fresh verification."});
+  if(!x.declared_statement_headers.length)audits++;
+  ok("source-role",x.source_role===(x.declared_statement_headers.length?"MATHEMATICAL_SOURCE_WITH_LITERAL_DECLARATIONS":"AUDIT_OR_COMMAND_SOURCE_WITHOUT_EXTRACTED_DECLARATION"),sha);
+  ok("status-join",eq(x.original_status_event_indices,S.events.filter(e=>e.source.git_blob===sha).map(e=>e.event_index)),sha);
+  ok("obligation",typeof x.remaining_obligation==="string"&&x.remaining_obligation.length>100&&x.current_status_qualification===(x.original_status_event_indices.length?"Exact original status evidence is listed by event index; no verification transfer to a changed canonical identity.":"No current native result is supplied for this exact body. Keep the source or audit driver inactive pending explicit canonical selection and required verification."),sha);
+  ok("active-scope",x.active_installation===(lc.length||ap.length?"ALREADY_CURRENT_EXACT_IDENTITY_OR_ACCEPTED_LITERAL_TRANSFORM":"NOT_INSTALLED_BY_THIS_PHYSICAL_INTAKE"),sha);
+  bodies.push({identity:x.source,source_locations:loc.length,imports:imports.length,reported_declaration_headers:x.declared_statement_headers.length,ordered_axiom_directives:x.ordered_axiom_directives.length,original_status_event_indices:x.original_status_event_indices});
+ }
+ ok("counts",expected.size===296&&seenSources.size===296&&C.sources.length===296&&totalBytes===7522455,"296whole");
+ ok("counts",literal===2&&accepted===16&&changed===14&&distinct===16&&audits===71,"correspondences");
+ ok("counts",unresolved.size===246&&C.unresolved_imports.length===246,"unresolved");
+ const ownerKey=x=>JSON.stringify([x.source,[...x.original_paths].sort()]);
+ for(const x of C.unresolved_imports){const want=unresolved.get(x.module);ok("unresolved-owner",!!want&&eq(want.map(ownerKey).sort(),x.owners.map(ownerKey).sort()),x.module);}
+ ok("no-status-transfer",S.current_native_execution===false&&S.current_registry_admission===false&&S.current_canonical_verification===false,"status");
+ return{schema:"p196.A2123.independent-whole-source-and-import-correspondence-review.v1",status:"PASS_WHOLE_SOURCE_PRESERVATION_AND_EXACT_IMPORT_CORRESPONDENCES_ONLY",conditions,groups,inputs,counts:{whole_source_bodies:296,whole_source_bytes:totalBytes,live_Lean_root_leaf_count:leaves.size,live_complete_directory_hashes:dirs.size,literal_active_sources:literal,accepted_prior_pairs:accepted,changed_import_only_pairs:changed,distinct_corresponding_sources:distinct,audit_or_command_sources:audits,unresolved_project_imports:unresolved.size},whole_source_receipts:bodies,complete_import_only_pairs:pairs,private_sensitivity_observations:privateSources,qualification:"The exact original bodies and active correspondences are authenticated; all changed bytes in the sixteen selected pairs are confined to declared import module tokens and fully inverted. The A-only candidate leaves the active Lean root literal. Text features are not Lean elaboration or proof. The 246 unresolved import names and owner sets remain explicit. No changed identity inherits native/compiler/kernel/axiom credit, and no original result settles P196."};
+};

@@ -1,0 +1,59 @@
+name: Public P196 migration-manifest inspection
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/public-p196-maintenance/**'
+      - '.github/workflows/verify-public-p196-maintenance.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - name: Check out exact public inspection controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/public-p196-maintenance/
+      - name: Check out the complete fixed physical repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 869a38e8edb46b7d79802296fa0acb639d7a11a6
+          path: public-source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Obtain the exact original preservation baseline
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          git -C "$GITHUB_WORKSPACE/public-source" fetch --no-tags --depth=1 origin 517b895d18591aaa1fb7730d1e016de89cc23153
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse '517b895d18591aaa1fb7730d1e016de89cc23153^{tree}')" = b193c5ab4e7b8ac1a74d177cb43a082746c9b80c
+      - name: Inspect the actual current manifest without modifying the checkout
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          controls="$GITHUB_WORKSPACE/controls/.github/public-p196-maintenance"
+          printf '%s  %s\n' '8021bc8a97e38ad949cf55f8f0c91ad7acbcc0733661de22edb319138087216c' "$controls/inspect_config.json" | sha256sum --check --strict
+          printf '%s  %s\n' '3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b' "$controls/public_maintenance.py" | sha256sum --check --strict
+          printf '%s  %s\n' 'e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517' "$controls/process_runtime.py" | sha256sum --check --strict
+          printf '%s  %s\n' '4c182024ea4d3e52b7b162bcfa40b12ec4dedf6f845ec10020f0e3b0258f3c13' "$controls/public_manifest_inspect.py" | sha256sum --check --strict
+          python3 -I -B -c 'import ast,pathlib,sys; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in sys.argv[1:]]' "$controls/public_maintenance.py" "$controls/process_runtime.py" "$controls/public_manifest_inspect.py"
+          python3 -I -B "$controls/public_maintenance.py" --config "$controls/inspect_config.json" --repo "$GITHUB_WORKSPACE/public-source" --out "$RUNNER_TEMP/p196-public-maintenance-evidence"
+      - name: Preserve complete inspection results on success or failure
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-public-manifest-inspection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-public-maintenance-evidence
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false

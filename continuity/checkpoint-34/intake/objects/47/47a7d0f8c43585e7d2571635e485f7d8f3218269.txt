@@ -1,0 +1,34 @@
+return async function(H,T,get){
+const checks=[],ck=(k,p)=>{checks.push([k,!!p]);if(!p)throw Error(k);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pe=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256,J=async k=>JSON.parse(await get(k));
+const route=await J("routing.json"),C=await J("canonical-source-obligations.json"),P=await J("semantic-projection.json"),E=await J("module-extract.json"),S=await J("status-accounting.json"),project=new Function(await get("semantic-projector.js"))();
+const rec=new Function(await get("recursive-check.js"))()(H,T,await get("canonical-lean-recursive.json"),"lean","92fcf88beff78845bd7f0ae1b1024b0496922c49"),leaves=new Map(rec.leaves.map(x=>[x.path,x])),unresolved=new Map(),seen=new Set();let literal=0,pairs=0,changed=0,union=0,audit=0;
+ck("source-domain",C.sources.length===296&&Object.keys(P).length===296);
+for(const x of C.sources){
+const sha=x.source.git_blob,raw=await get("original/"+sha),p=P[sha];ck("whole/"+sha,pe(H.pin(raw),x.source));ck("unique/"+sha,!seen.has(sha));seen.add(sha);
+const q=project(H,p.path,raw);for(const k of Object.keys(q))ck("feature/"+sha+"/"+k,eq(q[k],p[k]));
+const loc=route.versions.filter(r=>r.tuple[2]===sha&&/\.lean(?:\.txt)?$/.test(r.path)).map(r=>({original:r.path,canonical:r.canonical_path,logical:r.logical_subject_path,preservation:r.preservation}));
+ck("all-locations/"+sha,eq(loc,x.locations));ck("literal-declarations/"+sha,eq(x.namespaces,p.namespaces)&&eq(x.declared_statement_headers,p.declaration_headers)&&eq(x.ordered_axiom_directives,p.axiom_directives));ck("private-name/"+sha,x.private_module_identity_sensitive===(raw.includes("Lean.PrivateName")||raw.includes("_private")));if(!p.declaration_headers.length)audit++;
+const imports=p.imports.flatMap(l=>l.replace(/^\s*import\s+/,"").replace(/\s*--.*$/,"").trim().split(/\s+/).filter(Boolean));ck("import-domain/"+sha,eq(imports,x.import_edges.map(e=>e.original)));
+for(const e of x.import_edges){
+if(/^(?:Lean|Std)(?:\.|$)/.test(e.original))ck("official-import/"+sha+"/"+e.original,e.kind==="OFFICIAL_RUNTIME_MODULE"&&e.canonical===e.original);
+else{const m=E.module_mapping[e.original]||e.original,path="lean/"+m.replace(/\./g,"/")+".lean",leaf=leaves.get(path);
+if(leaf)ck("current-locator/"+sha+"/"+e.original,e.kind==="ACCEPTED_CURRENT_MODULE_LOCATOR"&&e.canonical===m&&eq(e.current_leaf,leaf));
+else{ck("unresolved/"+sha+"/"+e.original,e.kind==="UNRESOLVED_PROJECT_IMPORT"&&e.canonical===null&&e.current_leaf===null);if(!unresolved.has(e.original))unresolved.set(e.original,[]);unresolved.get(e.original).push({source:x.source,original_paths:x.locations.map(l=>l.original)});}}}
+const ls=x.canonical_correspondence.literal_current_leaves,ps=x.canonical_correspondence.accepted_import_only_pairs;if(ls.length)literal++;if(ps.length)pairs++;if(ls.length||ps.length)union++;
+for(const l of ls)ck("literal-leaf/"+sha+"/"+l.path,eq(leaves.get(l.path),l)&&l.sha===sha&&l.size===x.source.bytes);
+for(const pair of ps){
+ck("prior-extract/"+sha,E.source_matches.some(m=>eq(m,pair)));let at=0,out="",shift=0,undo=[];
+for(const s of pair.transformations){ck("before-span/"+sha+"/"+s.start,Number.isInteger(s.start)&&s.start>=at&&s.end===s.start+s.before.length&&raw.slice(s.start,s.end)===s.before);out+=raw.slice(at,s.start)+s.after;undo.push({start:s.start+shift,before:s.before,after:s.after});shift+=s.after.length-s.before.length;at=s.end;}
+out+=raw.slice(at);ck("whole-after/"+sha,pe(H.pin(out),pair.active_identity));let inv=out;
+for(const s of undo.reverse()){ck("inverse-span/"+sha+"/"+s.start,inv.slice(s.start,s.start+s.after.length)===s.after);inv=inv.slice(0,s.start)+s.before+inv.slice(s.start+s.after.length);}
+ck("whole-inverse/"+sha,inv===raw);const l=leaves.get(pair.active_path);ck("current-active-leaf/"+sha,l?.sha===pair.active_identity.git_blob&&l.size===pair.active_identity.bytes&&l.mode==="100644");if(pair.active_identity.git_blob!==sha)changed++;}
+ck("original-status-joins/"+sha,eq(x.original_status_event_indices,S.events.filter(e=>e.source.git_blob===sha).map(e=>e.event_index)));ck("explicit-obligation/"+sha,typeof x.remaining_obligation==="string"&&x.remaining_obligation.length>100&&typeof x.current_status_qualification==="string");
+}
+ck("nonadditive-counts",literal===2&&pairs===16&&changed===14&&union===16&&audit===71&&C.counts.overlapping_evidence_joins===18&&C.counts.unique_sources_with_current_canonical_correspondence===16);
+ck("unresolved-domain",unresolved.size===246&&C.unresolved_imports.length===246);for(const x of C.unresolved_imports)ck("exact-import-owners/"+x.module,eq(unresolved.get(x.module),x.owners));
+ck("no-canonical-grant",C.current_registry_writes===0&&C.current_main_Lean_changes===0&&C.native_acceptance===false);
+const own=await J("status-input-index.json"),bs={};for(const [sha,d]of Object.entries(own)){const raw=await get("original/"+sha);ck("whole-status/"+sha,pe(H.pin(raw),d.identity));bs[sha]={...d,complete_utf8:raw};}
+const actual=new Function(await get("status-builder.js"))()(H,bs,await J("native67-map.json"),await J("native121122-map.json"),[await get("guard1-batch.json"),await get("guard2-batch.json")]);ck("complete-status-replay",eq(actual,S));
+ck("native122-unread",S.native122.status==="ORIGINAL_TERMINAL_INDIVIDUAL_RESULTS_UNREAD"&&S.native122.outer_steps.every(s=>s.source_identity===null&&s.individual_native_status==="UNREAD"));ck("no-new-native-credit",S.current_native_execution===false&&S.current_registry_admission===false&&S.current_canonical_verification===false);
+return{schema:"p196.fixed36ad.source-content-check.v1",status:"PASS",conditions:checks.length,checks,counts:{sources:296,literal_active:literal,accepted_prior_pairs:pairs,changed_pairs:changed,distinct_union:union,audit_sources:audit,unresolved_imports:unresolved.size,original_status_events:S.events.length,active_lean_modules:rec.leaves.filter(l=>l.path.endsWith(".lean")).length},scope:"Whole literal source features, exact original receipt qualifications, accepted current import locators and complete selected source inverses. This is not compilation, new proof work, a registry grant or current native verification."};
+};

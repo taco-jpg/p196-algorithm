@@ -1,0 +1,3 @@
+# Literal phase28 source1 target0 cut
+
+SOURCE_ONLY_NOT_COMPILED. Source09dcb1993d0ef67969ea8bb68e5a4c08ec968c1f preserves the complete phase26/28 words, maps 和 states. The source1/target0 case forces q=t=r1, target29head7-or8, 和 in the head8 branch its next cell0 with reverse carry0. AUTHOR_API.json retains the full actual definitions. Dependency dd746c48942ea5df3d6043f72c3caea1ea6ce5e5 has no qualified original object in this handoff; current entry/receipt custody must be reconciled before native admission. No accepted theorem is reentered merely to fill this gap. This source is outside the current7/12 cohort. Independent peer/native verification remain pending.
