@@ -1,0 +1,1 @@
+Fetch every INPUTS.json record by its exact repository blob identity and verify complete UTF-8 bytes. Evaluate Function('I','M',checker)(inputBodies,manifest), serialize with JSON.stringify(result,null,2)+'\n', and compare with REPORT.json. Checks inspect source text only. This does not authorize or execute a Lean/native/provider run.
