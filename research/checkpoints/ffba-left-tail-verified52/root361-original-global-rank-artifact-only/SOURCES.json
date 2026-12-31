@@ -1,0 +1,209 @@
+{
+  "schema": "FFBA_GLOBAL_RANK_ARTIFACT_ONLY_SOURCE_CATALOG_V1",
+  "status": "EXACT_TWO_FRESH_SOURCES_SEVEN_AUDITS_DISTINCT_SOURCE_PEER_CLOSED_NO_NATIVE_ENTRY",
+  "source_count": 2,
+  "audit_vector": [
+    5,
+    2
+  ],
+  "ordered_inline_audits": [
+    "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+    "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+    "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+    "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+    "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile",
+    "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+    "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile"
+  ],
+  "ordered_imported_audits": [
+    "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+    "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+    "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+    "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+    "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile",
+    "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+    "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile"
+  ],
+  "selected_target_dependencies": [
+    {
+      "consumer_target": 2,
+      "provider_target": 1,
+      "module": "P196.CarrySwitchGlobalRank",
+      "source": {
+        "bytes": 6865,
+        "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+        "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+      },
+      "required_status": "REQUIRE_FULL_PASS"
+    }
+  ],
+  "p196_impossibility_claims": 0,
+  "sources": [
+    {
+      "module": "P196.CarrySwitchGlobalRank",
+      "source_identity": {
+        "bytes": 6865,
+        "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+        "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+      },
+      "full_source_utf8": "import P196.CarrySwitchCofinalMaximal\n\n/-! An attained maximum number of infinite coordinates across a dependent\nfamily of realized profiles. Different family members may have different\ndimensions. The finite rank bound and nonempty realized family are explicit.\nNo transition, actual entry, uniform carry budget, or cycle is asserted.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchGlobalRank\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nuniverse u\n\n/-- Count each coordinate labelled none once, including the zero-dimensional\ncase. Finite coordinate values do not affect this rank. -/\ndef infiniteRank : (d : Nat) → (Fin d → Option Nat) → Nat\n  | 0, _ => 0\n  | d+1, p =>\n      (if p 0 = none then 1 else 0) +\n        infiniteRank d (fun i => p i.succ)\n\ntheorem infiniteRank_le_dimension (d : Nat) :\n    ∀ p : Fin d → Option Nat, infiniteRank d p ≤ d := by\n  induction d with\n  | zero =>\n      intro p\n      exact Nat.le_refl 0\n  | succ d ih =>\n      intro p\n      have hTail := ih (fun i => p i.succ)\n      change (if p 0 = none then 1 else 0) +\n        infiniteRank d (fun i => p i.succ) ≤ d+1\n      split <;> omega\n\ntheorem infiniteRank_positive_iff (d : Nat) :\n    ∀ p : Fin d → Option Nat,\n      0 < infiniteRank d p ↔ ∃ i, p i = none := by\n  induction d with\n  | zero =>\n      intro p\n      constructor\n      · intro h\n        change 0 < 0 at h\n        omega\n      · rintro ⟨i,hi⟩\n        exact Fin.elim0 i\n  | succ d ih =>\n      intro p\n      constructor\n      · intro hRank\n        by_cases hZero : p 0 = none\n        · exact ⟨0,hZero⟩\n        · have hTail : 0 < infiniteRank d (fun i => p i.succ) := by\n            change 0 < (if p 0 = none then 1 else 0) +\n              infiniteRank d (fun i => p i.succ) at hRank\n            rw [if_neg hZero] at hRank\n            omega\n          obtain ⟨i,hi⟩ := (ih (fun i => p i.succ)).mp hTail\n          exact ⟨i.succ,hi⟩\n      · rintro ⟨i,hi⟩\n        have hPoint : ∀ j : Fin (d+1),\n            p j = none → 0 < infiniteRank (d+1) p := by\n          intro j\n          refine Fin.cases ?_ ?_ j\n          · intro hZero\n            change 0 < (if p 0 = none then 1 else 0) +\n              infiniteRank d (fun i => p i.succ)\n            rw [if_pos hZero] <;> omega\n          · intro k hk\n            have hTail : 0 < infiniteRank d (fun i => p i.succ) :=\n              (ih (fun i => p i.succ)).mpr ⟨k,hk⟩\n            change 0 < (if p 0 = none then 1 else 0) +\n              infiniteRank d (fun i => p i.succ)\n            split <;> omega\n        exact hPoint i hi\n\n/-- Mask inclusion is used only within one dimension. -/\ntheorem infiniteRank_mono (d : Nat) :\n    ∀ p q : Fin d → Option Nat, Extends p q →\n      infiniteRank d p ≤ infiniteRank d q := by\n  induction d with\n  | zero =>\n      intro p q h\n      exact Nat.le_refl 0\n  | succ d ih =>\n      intro p q h\n      have hTail := ih (fun i => p i.succ) (fun i => q i.succ)\n        (fun i hi => h i.succ hi)\n      change (if p 0 = none then 1 else 0) +\n          infiniteRank d (fun i => p i.succ) ≤\n        (if q 0 = none then 1 else 0) +\n          infiniteRank d (fun i => q i.succ)\n      by_cases hZero : p 0 = none\n      · rw [if_pos hZero,if_pos (h 0 hZero)] <;> omega\n      · rw [if_neg hZero]\n        split <;> omega\n\nprivate theorem bounded_rank_maximum {α : Type u}\n    (Realized : α → Prop) (rank : α → Nat)\n    (hNonempty : ∃ a, Realized a) :\n    ∀ N, (∀ a, Realized a → rank a ≤ N) →\n      ∃ a, Realized a ∧ ∀ b, Realized b → rank b ≤ rank a := by\n  classical\n  intro N\n  induction N with\n  | zero =>\n      intro hBound\n      obtain ⟨a,ha⟩ := hNonempty\n      refine ⟨a,ha,?_⟩\n      intro b hb\n      have hZero := hBound b hb\n      omega\n  | succ N ih =>\n      intro hBound\n      by_cases hTop : ∃ a, Realized a ∧ rank a = N+1\n      · obtain ⟨a,ha,hRank⟩ := hTop\n        refine ⟨a,ha,?_⟩\n        intro b hb\n        simpa only [hRank] using hBound b hb\n      · apply ih\n        intro a ha\n        have hLe := hBound a ha\n        have hNe : rank a ≠ N+1 := by\n          intro hEq\n          exact hTop ⟨a,ha,hEq⟩\n        omega\n\n/-- The comparison ranges over every family member and its own dimension.\nNeither Extends nor a fixed label pattern restricts competing profiles. -/\ntheorem exists_global_rank_profile {ι : Type u}\n    (d : ι → Nat) (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat) (N : Nat)\n    (hNonempty : ∃ a, ∃ p : Fin (d a) → Option Nat,\n      Profile (R a) (x a) p)\n    (hBound : ∀ a (p : Fin (d a) → Option Nat),\n      Profile (R a) (x a) p → infiniteRank (d a) p ≤ N) :\n    ∃ a, ∃ p : Fin (d a) → Option Nat,\n      Profile (R a) (x a) p ∧\n      ∀ b (q : Fin (d b) → Option Nat), Profile (R b) (x b) q →\n        infiniteRank (d b) q ≤ infiniteRank (d a) p := by\n  let Candidate := Sigma (fun a : ι => Fin (d a) → Option Nat)\n  let Realized : Candidate → Prop :=\n    fun c => Profile (R c.1) (x c.1) c.2\n  let rank : Candidate → Nat := fun c => infiniteRank (d c.1) c.2\n  have hSome : ∃ c : Candidate, Realized c := by\n    obtain ⟨a,p,hp⟩ := hNonempty\n    exact ⟨⟨a,p⟩,hp⟩\n  have hAll : ∀ c : Candidate, Realized c → rank c ≤ N := by\n    intro c hc\n    exact hBound c.1 c.2 hc\n  obtain ⟨c,hc,hMax⟩ :=\n    bounded_rank_maximum Realized rank hSome N hAll\n  refine ⟨c.1,c.2,hc,?_⟩\n  intro b q hq\n  exact hMax ⟨b,q⟩ hq\n\n/-- A global rank maximizer may also be chosen inclusion-maximal within\nits own family member, using the existing maximal-profile extension. -/\ntheorem exists_global_maximal_profile {ι : Type u}\n    (d : ι → Nat) (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat) (N : Nat)\n    (hNonempty : ∃ a, ∃ p : Fin (d a) → Option Nat,\n      Profile (R a) (x a) p)\n    (hBound : ∀ a (p : Fin (d a) → Option Nat),\n      Profile (R a) (x a) p → infiniteRank (d a) p ≤ N) :\n    ∃ a, ∃ p : Fin (d a) → Option Nat,\n      MaximalProfile (R a) (x a) p ∧\n      ∀ b (q : Fin (d b) → Option Nat), Profile (R b) (x b) q →\n        infiniteRank (d b) q ≤ infiniteRank (d a) p := by\n  obtain ⟨a,p,hp,hGlobal⟩ :=\n    exists_global_rank_profile d R x N hNonempty hBound\n  obtain ⟨q,hpq,hq⟩ :=\n    extend_to_maximal_profile (R a) (x a) p hp\n  refine ⟨a,q,hq,?_⟩\n  intro b r hr\n  exact Nat.le_trans (hGlobal b r hr) (infiniteRank_mono (d a) p q hpq)\n\n#print axioms infiniteRank_le_dimension\n#print axioms infiniteRank_positive_iff\n#print axioms infiniteRank_mono\n#print axioms exists_global_rank_profile\n#print axioms exists_global_maximal_profile\nend N152CarrySeparation.CarrySwitchGlobalRank\n",
+      "relative_source": "P196/CarrySwitchGlobalRank.lean",
+      "imports": [
+        "P196.CarrySwitchCofinalMaximal"
+      ],
+      "exact_ordered_audit_names": [
+        "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+        "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+        "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+        "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+        "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+        "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+        "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+        "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+        "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile"
+      ],
+      "expected_audit_count": 5,
+      "expected_imported_audit_count": 5,
+      "literal_audit_directives": [
+        "#print axioms infiniteRank_le_dimension",
+        "#print axioms infiniteRank_positive_iff",
+        "#print axioms infiniteRank_mono",
+        "#print axioms exists_global_rank_profile",
+        "#print axioms exists_global_maximal_profile"
+      ],
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "name_construction": {
+            "api": "PUBLIC_QUALIFIED_NAME_LITERAL"
+          },
+          "qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension"
+        },
+        {
+          "declaration_visibility": "public",
+          "name_construction": {
+            "api": "PUBLIC_QUALIFIED_NAME_LITERAL"
+          },
+          "qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff"
+        },
+        {
+          "declaration_visibility": "public",
+          "name_construction": {
+            "api": "PUBLIC_QUALIFIED_NAME_LITERAL"
+          },
+          "qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono"
+        },
+        {
+          "declaration_visibility": "public",
+          "name_construction": {
+            "api": "PUBLIC_QUALIFIED_NAME_LITERAL"
+          },
+          "qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile"
+        },
+        {
+          "declaration_visibility": "public",
+          "name_construction": {
+            "api": "PUBLIC_QUALIFIED_NAME_LITERAL"
+          },
+          "qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile"
+        }
+      ],
+      "imported_audit_source_utf8": "import P196.CarrySwitchGlobalRank\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile\n",
+      "imported_audit_source_identity": {
+        "bytes": 446,
+        "sha256": "67f9048c213b706ff536b4845e6f8be78e233ca7873ed0568e7c3455431d34a6",
+        "git_blob": "9af079c3f5f6550668152b87b8ed28b339abf0ca"
+      },
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "full_topological_sequence": 1,
+      "original_catalog_sequence": null,
+      "predecessor": null,
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "native_entries_at_preparation": 0,
+      "source_review": {
+        "author": "f18437fea068e38e1557ccfdc931ade96ba35e2b",
+        "full_api": "d1e91406186b5bd5970419271a9742eaaefdcdbd",
+        "independent_peer": "8b81a1e7a098426362b8c24be723dfa4f154d0d3",
+        "independent_peer_api": "45bcea14a1d0306d23ffc465c4ef50308282dc98",
+        "status": "CLOSED_SOURCE_API_ONLY_NO_NATIVE_ENTRY"
+      }
+    },
+    {
+      "module": "P196.CarrySwitchOriginalGlobalRank",
+      "source_identity": {
+        "bytes": 5259,
+        "sha256": "2edcd1415213ebfaf9ab0e910d7223a2cab4de3290458965b4631298993c9f84",
+        "git_blob": "97518ccec98b72862be055862778f7a678c2c05f"
+      },
+      "full_source_utf8": "import P196.CarrySwitchMaximalRuns\nimport P196.CarrySwitchGlobalRank\n\n/-! Global infinite-rank selection for the SAME original actual row family.\nEvery competing label pattern, true center, and dependent profile is compared.\nThe original admissibility and eventual low-switch bound remain explicit.\nExisting actual-profile witness transport can be applied to the returned\nProfile; it is not reproved here. SOURCE_ONLY_NOT_COMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalGlobalRank\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchOriginalRuns\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchMaximalRuns\nopen N152CarrySeparation.CarrySwitchGlobalRank\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The existing eventual run bound controls the dimension of EVERY realized\nactual profile, not only the pattern initially chosen by cofinal selection. -/\ntheorem actual_profile_dimension_bound\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)\n    (pattern center : List Nat) (p : Fin pattern.length → Option Nat)\n    (hp : Profile (ActualControl q L threshold pattern center)\n      (actualLengths q L pattern.length) p) :\n    pattern.length ≤ 78*(6*B+5)+1 := by\n  obtain ⟨n,hn,hControl,hFits⟩ := hp 0\n  change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=pattern ∧\n    centerWord (rows q L n) (fullWidth q L n)=center at hControl\n  obtain ⟨rs,hReduced,hExpand,hLength,hAlphabet⟩ :=\n    eventual_original_reduced_runs q L B threshold ha hLow n hControl.1\n  have hCanonical : actualRuns q L n=rs :=\n    reducedRuns_eq (halfWord (rows q L n) (fullWidth q L n))\n      rs hReduced hExpand\n  have hLabels : rs.map Prod.fst=pattern := by\n    rw [← hCanonical]\n    exact hControl.2.1\n  have hSameLength : rs.length=pattern.length := by\n    have hh := congrArg List.length hLabels\n    simpa only [List.length_map] using hh\n  rw [← hSameLength]\n  exact hLength\n\n/-- A realized original profile with a nonempty infinite mask attains the\nglobal maximum rank over ALL actual patterns and true centers. Its own mask\nis also inclusion-maximal. No actual source-entry or cycle follows here. -/\ntheorem eventual_original_global_rank_profile\n    (q : Nat → Nat) (L B threshold : Nat) (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B) :\n    ∃ pattern center : List Nat,\n      pattern.length≤78*(6*B+5)+1 ∧\n      ∃ p : Fin pattern.length → Option Nat,\n        (∃ i, p i=none) ∧\n        MaximalProfile (ActualControl q L threshold pattern center)\n          (actualLengths q L pattern.length) p ∧\n        infiniteRank pattern.length p≤78*(6*B+5)+1 ∧\n        ∀ otherPattern otherCenter : List Nat,\n          ∀ r : Fin otherPattern.length → Option Nat,\n            Profile (ActualControl q L threshold otherPattern otherCenter)\n              (actualLengths q L otherPattern.length) r →\n            infiniteRank otherPattern.length r≤infiniteRank pattern.length p := by\n  obtain ⟨pattern₀,center₀,hPattern₀,hCenter₀,p₀,hInfinite₀,hMaximal₀,\n      hBounds₀,hProfiles₀,hActual₀⟩ :=\n    eventual_original_maximal_run_profile q L B threshold ha hLow\n  let dim : (List Nat × List Nat) → Nat := fun a => a.1.length\n  let R : (List Nat × List Nat) → Nat → Nat → Prop :=\n    fun a => ActualControl q L threshold a.1 a.2\n  let x : (a : List Nat × List Nat) → Nat → Fin (dim a) → Nat :=\n    fun a => actualLengths q L a.1.length\n  have hNonempty : ∃ a, ∃ p : Fin (dim a) → Option Nat,\n      Profile (R a) (x a) p := by\n    exact ⟨(pattern₀,center₀),p₀,hMaximal₀.1⟩\n  have hBound : ∀ a (p : Fin (dim a) → Option Nat),\n      Profile (R a) (x a) p → infiniteRank (dim a) p≤78*(6*B+5)+1 := by\n    intro a p hp\n    exact Nat.le_trans (infiniteRank_le_dimension (dim a) p)\n      (actual_profile_dimension_bound q L B threshold ha hLow a.1 a.2 p hp)\n  obtain ⟨a,p,hMaximal,hGlobal⟩ :=\n    exists_global_maximal_profile dim R x (78*(6*B+5)+1) hNonempty hBound\n  have hPositive : 0 < infiniteRank (dim a) p := by\n    have hInitial : 0 < infiniteRank pattern₀.length p₀ :=\n      (infiniteRank_positive_iff pattern₀.length p₀).mpr hInfinite₀\n    have hCompare := hGlobal (pattern₀,center₀) p₀ hMaximal₀.1\n    exact Nat.lt_of_lt_of_le hInitial hCompare\n  have hDimension : a.1.length≤78*(6*B+5)+1 :=\n    actual_profile_dimension_bound q L B threshold ha hLow a.1 a.2 p hMaximal.1\n  refine ⟨a.1,a.2,hDimension,p,\n    (infiniteRank_positive_iff (dim a) p).mp hPositive,\n    hMaximal,hBound a p hMaximal.1,?_⟩\n  intro otherPattern otherCenter r hr\n  exact hGlobal (otherPattern,otherCenter) r hr\n\n#print axioms actual_profile_dimension_bound\n#print axioms eventual_original_global_rank_profile\nend N152CarrySeparation.CarrySwitchOriginalGlobalRank\n",
+      "relative_source": "P196/CarrySwitchOriginalGlobalRank.lean",
+      "imports": [
+        "P196.CarrySwitchMaximalRuns",
+        "P196.CarrySwitchGlobalRank"
+      ],
+      "exact_ordered_audit_names": [
+        "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+        "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+        "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile"
+      ],
+      "expected_audit_count": 2,
+      "expected_imported_audit_count": 2,
+      "literal_audit_directives": [
+        "#print axioms actual_profile_dimension_bound",
+        "#print axioms eventual_original_global_rank_profile"
+      ],
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "name_construction": {
+            "api": "PUBLIC_QUALIFIED_NAME_LITERAL"
+          },
+          "qualified_name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound"
+        },
+        {
+          "declaration_visibility": "public",
+          "name_construction": {
+            "api": "PUBLIC_QUALIFIED_NAME_LITERAL"
+          },
+          "qualified_name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile",
+          "user_qualified_name": "N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile"
+        }
+      ],
+      "imported_audit_source_utf8": "import P196.CarrySwitchOriginalGlobalRank\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalGlobalRank.actual_profile_dimension_bound\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalGlobalRank.eventual_original_global_rank_profile\n",
+      "imported_audit_source_identity": {
+        "bytes": 241,
+        "sha256": "028082d99203bffb518fa7e2bec33677067e479dd3b6212c3904358795edb785",
+        "git_blob": "6763d092fcce83a937fd5eddd89130a4dfe4945b"
+      },
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "full_topological_sequence": 2,
+      "original_catalog_sequence": null,
+      "predecessor": null,
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "native_entries_at_preparation": 0,
+      "source_review": {
+        "author": "f18437fea068e38e1557ccfdc931ade96ba35e2b",
+        "full_api": "d1e91406186b5bd5970419271a9742eaaefdcdbd",
+        "independent_peer": "8b81a1e7a098426362b8c24be723dfa4f154d0d3",
+        "independent_peer_api": "45bcea14a1d0306d23ffc465c4ef50308282dc98",
+        "status": "CLOSED_SOURCE_API_ONLY_NO_NATIVE_ENTRY"
+      }
+    }
+  ]
+}
