@@ -1,0 +1,365 @@
+{
+  "schema": "Root197.CompactSpatialTwelveExtension.SourceAuthor01",
+  "status": "SOURCE_ONLY_UNENTERED",
+  "module": "CompactSpatialTwelveExtension",
+  "source": {
+    "filename": "CompactSpatialTwelveExtension.lean",
+    "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+    "bytes": 8563,
+    "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+  },
+  "audit": {
+    "filename": "CompactSpatialTwelveExtensionFullTypeAudit01.lean",
+    "git_blob": "bd60ddc6db605ebc1be15be9a3d86c6acfefac42",
+    "bytes": 2079,
+    "sha256": "c03e7d73460f5d6985a89823f7f008f2b3e37df667cbdfffe3a88ee3b3fcef3f"
+  },
+  "complete_source": "import CompactSpatialTwelvePorts\n\n/-! An explicit original-operator extension of the full terminal-port family.\nTwo arbitrary binary words select the twelve-phase blocks. The SAME actual\ncolumn pads the terminal rows to widths4/3; no outer donor cap is supplied. -/\nnamespace Rec0Rotation.CompactSpatialTwelveExtension\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialTwelveRing\nopen Rec0Rotation.CompactSpatialTwelveInner\nopen Rec0Rotation.CompactSpatialTwelvePorts\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 4000000\n\nabbrev TwelveBlock := Fin 20\ndef block (i : Time) : TwelveBlock := ⟨i.val/12,by have h:=i.isLt; omega⟩\ndef nextBlock (j : TwelveBlock) : TwelveBlock := ⟨(j.val+1)%20,by omega⟩\ndef phase (i : Time) : Phase12 := ⟨i.val%12,by omega⟩\n\ndef coefficient (a an b : Fin 2) (t : Phase12) : Nat :=\n  match t.val with\n  | 0 => 3+9*a.val\n  | 1 => 7\n  | 2 => 14\n  | 3 => 8\n  | 4 => 17\n  | 5 => 13\n  | 6 => 8\n  | 7 => 13+5*b.val\n  | 8 => 8+9*b.val\n  | 9 => 10\n  | 10 => 1\n  | _ => 1+5*an.val\n\ndef nextCoefficient (a an b : Fin 2) (t : Phase12) : Nat :=\n  if t.val=11 then 3+9*an.val else coefficient a an b (nextPhase t)\n\ndef terminalBit (a b : Fin 2) (t : Phase12) : Fin 2 :=\n  match t.val with\n  | 0 => a\n  | 2 => 1\n  | 4 => 1\n  | 8 => b\n  | _ => 0\n\ndef sourcePort (a an b l : Fin 2) (t : Phase12) : Port :=\n  match t.val with\n  | 0 => ⟨l.val,a.val,3-a.val+l.val⟩\n  | 1 => ⟨0,0,0⟩\n  | 2 => ⟨l.val,1,4-l.val⟩\n  | 3 => ⟨0,0,0⟩\n  | 4 => ⟨l.val,1,7+l.val⟩\n  | 5 => ⟨1,1,0⟩\n  | 6 => ⟨l.val,0,5+5*b.val-l.val⟩\n  | 7 => ⟨1-b.val,1,0⟩\n  | 8 => ⟨l.val,b.val,8-b.val+l.val⟩\n  | 9 => ⟨1,1,0⟩\n  | 10 => ⟨l.val,0,5*an.val-l.val⟩\n  | _ => ⟨1-an.val,0,0⟩\n\ndef frame (x : Nat) (C : List Nat) : List Nat := [x]++C++[x]\n\ndef capColumn (A B : TwelveBlock → Fin 2) : Column :=\n  fun i => coefficient (A (block i)) (A (nextBlock (block i)))\n    (B (block i)) (phase i)\ndef capProfile (A B : TwelveBlock → Fin 2) (L : Time → Fin 2) : Profile :=\n  fun i => sourcePort (A (block i)) (A (nextBlock (block i)))\n    (B (block i)) (L i) (phase i)\ndef centerProfile (A B : TwelveBlock → Fin 2) : Profile :=\n  fun i => portFamily i.val (terminalBit (A (block i)) (B (block i)) (phase i))\ndef capRow (A B : TwelveBlock → Fin 2) (i : Time) : List Nat :=\n  frame (capColumn A B i) (terminalRow i.val)\ndef canonicalLow (B : TwelveBlock → Fin 2) (i : Time) : Fin 2 :=\n  if (phase i).val=6 then B (block i) else 0\n\nprivate theorem finite_extension :\n    ∀ t : Phase12, ∀ a an b l : Fin 2,\n      (t.val=6 → b.val≤l.val) → (t.val=10 → l.val≤an.val) →\n      Step t.val (sourcePort a an b l t) (coefficient a an b t)\n        (nextCoefficient a an b t) (portFamily t.val (terminalBit a b t)) ∧\n      compactOK t.val (sourcePort a an b l t)\n        (frame (coefficient a an b t) (terminalRow t.val))=true ∧\n      compactStep t.val (sourcePort a an b l t)\n        (frame (coefficient a an b t) (terminalRow t.val))=\n        frame (nextCoefficient a an b t) (terminalRow (t.val+1)) ∧\n      (frame (coefficient a an b t) (terminalRow t.val)).reverse=\n        frame (coefficient a an b t) (terminalRow t.val) ∧\n      (frame (coefficient a an b t) (terminalRow t.val)).length=\n        2+terminalWidth t.val ∧\n      (frame (coefficient a an b t) (terminalRow t.val)).all\n        (fun x => decide (x≤18))=true ∧\n      ((frame (coefficient a an b t) (terminalRow t.val)).drop 1).take\n        (terminalWidth t.val)=terminalRow t.val := by\n  unfold Step Valid Legal Emit W20Spatial.Bind\n  decide +kernel\n\nprivate theorem column_next (A B : TwelveBlock → Fin 2) (i : Time) :\n    capColumn A B (tick i)=\n      nextCoefficient (A (block i)) (A (nextBlock (block i)))\n        (B (block i)) (phase i) := by\n  have hi : i.val<240 := i.isLt\n  by_cases hlast : (phase i).val=11\n  · have hp : phase (tick i)=0 := by\n      apply Fin.ext\n      dsimp only [phase,W20Spatial.tick] at hlast ⊢\n      omega\n    have hb : block (tick i)=nextBlock (block i) := by\n      apply Fin.ext\n      dsimp only [block,nextBlock,W20Spatial.tick,phase] at hlast ⊢\n      omega\n    simp only [capColumn,hb,hp,nextCoefficient,hlast,ite_true,coefficient]\n  · have hp : phase (tick i)=nextPhase (phase i) := by\n      apply Fin.ext\n      dsimp only [phase,nextPhase,W20Spatial.tick]\n      omega\n    have hb : block (tick i)=block i := by\n      apply Fin.ext\n      dsimp only [block,W20Spatial.tick,phase] at hlast ⊢\n      omega\n    simp only [capColumn,hb,hp,nextCoefficient,hlast,ite_false]\n\nprivate theorem terminal_after_phase (i : Time) :\n    terminalRow ((phase i).val+1)=terminalRow (tick i).val := by\n  have h4 : (i.val%12+1)%4=((i.val+1)%240)%4 := by omega\n  have h12 : (i.val%12+1)%12=((i.val+1)%240)%12 := by omega\n  simp only [terminalRow,terminalWidth,phase12,phase,W20Spatial.tick,h4,h12]\n\n/-- A concrete incoming column with arbitrary block words and stated low carries. -/\ntheorem extension_link (A B : TwelveBlock → Fin 2) (L : Time → Fin 2)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(L i).val)\n    (h10 : ∀ i, (phase i).val=10 →\n      (L i).val≤(A (nextBlock (block i))).val) :\n    Link (capProfile A B L) (capColumn A B) (centerProfile A B) := by\n  intro i\n  change Step i.val (capProfile A B L i) (capColumn A B i)\n    (capColumn A B (tick i)) (centerProfile A B i)\n  have hf := finite_extension (phase i) (A (block i))\n    (A (nextBlock (block i))) (B (block i)) (L i) (h6 i) (h10 i)\n  have hfour : (i.val%12)%4=i.val%4 := by omega\n  have htwo : (i.val%12)%2=i.val%2 := by omega\n  rw [column_next A B i]\n  simpa only [capProfile,capColumn,centerProfile,phase,portFamily,Nat.mod_mod,\n    Step,Valid,Legal,Emit,W20Spatial.Bind,W20ScalarT240.clock,\n    W20ScalarT240.advance,hfour,htwo] using hf.1\n\n/-- The SAME column gives a finite symmetric original compact trace of widths4/3. -/\ntheorem extension_physical (A B : TwelveBlock → Fin 2) (L : Time → Fin 2)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(L i).val)\n    (h10 : ∀ i, (phase i).val=10 →\n      (L i).val≤(A (nextBlock (block i))).val) :\n    ∀ i : Time,\n      Valid i.val (capProfile A B L i) ∧\n      compactOK i.val (capProfile A B L i) (capRow A B i)=true ∧\n      compactStep i.val (capProfile A B L i) (capRow A B i)=capRow A B (tick i) ∧\n      (capRow A B i).reverse=capRow A B i ∧\n      (capRow A B i).length=2+terminalWidth i.val ∧\n      (capRow A B i).all (fun x => decide (x≤18))=true ∧\n      ((capRow A B i).drop 1).take (terminalWidth i.val)=terminalRow i.val := by\n  intro i\n  have hf := finite_extension (phase i) (A (block i))\n    (A (nextBlock (block i))) (B (block i)) (L i) (h6 i) (h10 i)\n  have hl := extension_link A B L h6 h10 i\n  refine ⟨hl.1,?_⟩\n  have hn : capRow A B (tick i)=\n      frame (nextCoefficient (A (block i)) (A (nextBlock (block i)))\n        (B (block i)) (phase i)) (terminalRow ((phase i).val+1)) := by\n    rw [capRow,column_next A B i,← terminal_after_phase i]\n  rw [hn]\n  have hfour : (i.val%12)%4=i.val%4 := by omega\n  have htwo : (i.val%12)%2=i.val%2 := by omega\n  simpa only [capRow,capProfile,capColumn,phase,compactOK,compactStep,\n    terminalRow,terminalWidth,phase12,Nat.mod_mod,hfour,htwo] using hf.2\n\n/-- Every two-word choice has an explicit legal source profile and physical trace. -/\ntheorem canonical_extension (A B : TwelveBlock → Fin 2) :\n    Link (capProfile A B (canonicalLow B)) (capColumn A B) (centerProfile A B) ∧\n    ∀ i : Time,\n      Valid i.val (capProfile A B (canonicalLow B) i) ∧\n      compactOK i.val (capProfile A B (canonicalLow B) i) (capRow A B i)=true ∧\n      compactStep i.val (capProfile A B (canonicalLow B) i) (capRow A B i)=\n        capRow A B (tick i) := by\n  have h6 : ∀ i, (phase i).val=6 →\n      (B (block i)).val≤(canonicalLow B i).val := by\n    intro i hi\n    simpa only [canonicalLow,hi,ite_true] using\n      (Nat.le_refl ((B (block i)).val))\n  have h10 : ∀ i, (phase i).val=10 →\n      (canonicalLow B i).val≤(A (nextBlock (block i))).val := by\n    intro i hi\n    have hn : (phase i).val≠6 := by omega\n    simpa only [canonicalLow,hn,ite_false] using\n      (Nat.zero_le ((A (nextBlock (block i))).val))\n  refine ⟨extension_link A B (canonicalLow B) h6 h10,?_⟩\n  intro i\n  have h := extension_physical A B (canonicalLow B) h6 h10 i\n  exact ⟨h.1,h.2.1,h.2.2.1⟩\n\n#print axioms extension_link\n#print axioms extension_physical\n#print axioms canonical_extension\nend Rec0Rotation.CompactSpatialTwelveExtension\n",
+  "complete_audit": "import CompactSpatialTwelveExtension\nopen W20Spatial Rec0Rotation\nopen Rec0Rotation.CompactSpatialTwelveInner\nopen Rec0Rotation.CompactSpatialTwelveExtension\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (A B : TwelveBlock → Fin 2) (L : Time → Fin 2)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(L i).val)\n    (h10 : ∀ i, (phase i).val=10 →\n      (L i).val≤(A (nextBlock (block i))).val) :\n    Link (capProfile A B L) (capColumn A B) (centerProfile A B) :=\n  extension_link A B L h6 h10\n\nexample (A B : TwelveBlock → Fin 2) (L : Time → Fin 2)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(L i).val)\n    (h10 : ∀ i, (phase i).val=10 →\n      (L i).val≤(A (nextBlock (block i))).val) :\n    ∀ i : Time,\n      Valid i.val (capProfile A B L i) ∧\n      compactOK i.val (capProfile A B L i) (capRow A B i)=true ∧\n      compactStep i.val (capProfile A B L i) (capRow A B i)=capRow A B (tick i) ∧\n      (capRow A B i).reverse=capRow A B i ∧\n      (capRow A B i).length=2+terminalWidth i.val ∧\n      (capRow A B i).all (fun x => decide (x≤18))=true ∧\n      ((capRow A B i).drop 1).take (terminalWidth i.val)=terminalRow i.val :=\n  extension_physical A B L h6 h10\n\nexample (A B : TwelveBlock → Fin 2) :\n    Link (capProfile A B (canonicalLow B)) (capColumn A B) (centerProfile A B) ∧\n    ∀ i : Time,\n      Valid i.val (capProfile A B (canonicalLow B) i) ∧\n      compactOK i.val (capProfile A B (canonicalLow B) i) (capRow A B i)=true ∧\n      compactStep i.val (capProfile A B (canonicalLow B) i) (capRow A B i)=\n        capRow A B (tick i) :=\n  canonical_extension A B\n\n#print Rec0Rotation.CompactSpatialTwelveExtension.extension_link\n#print Rec0Rotation.CompactSpatialTwelveExtension.extension_physical\n#print Rec0Rotation.CompactSpatialTwelveExtension.canonical_extension\n#print axioms Rec0Rotation.CompactSpatialTwelveExtension.extension_link\n#print axioms Rec0Rotation.CompactSpatialTwelveExtension.extension_physical\n#print axioms Rec0Rotation.CompactSpatialTwelveExtension.canonical_extension\n",
+  "public_headers": [
+    {
+      "name": "extension_link",
+      "header": "theorem extension_link (A B : TwelveBlock → Fin 2) (L : Time → Fin 2)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(L i).val)\n    (h10 : ∀ i, (phase i).val=10 →\n      (L i).val≤(A (nextBlock (block i))).val) :\n    Link (capProfile A B L) (capColumn A B) (centerProfile A B)"
+    },
+    {
+      "name": "extension_physical",
+      "header": "theorem extension_physical (A B : TwelveBlock → Fin 2) (L : Time → Fin 2)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(L i).val)\n    (h10 : ∀ i, (phase i).val=10 →\n      (L i).val≤(A (nextBlock (block i))).val) :\n    ∀ i : Time,\n      Valid i.val (capProfile A B L i) ∧\n      compactOK i.val (capProfile A B L i) (capRow A B i)=true ∧\n      compactStep i.val (capProfile A B L i) (capRow A B i)=capRow A B (tick i) ∧\n      (capRow A B i).reverse=capRow A B i ∧\n      (capRow A B i).length=2+terminalWidth i.val ∧\n      (capRow A B i).all (fun x => decide (x≤18))=true ∧\n      ((capRow A B i).drop 1).take (terminalWidth i.val)=terminalRow i.val"
+    },
+    {
+      "name": "canonical_extension",
+      "header": "theorem canonical_extension (A B : TwelveBlock → Fin 2) :\n    Link (capProfile A B (canonicalLow B)) (capColumn A B) (centerProfile A B) ∧\n    ∀ i : Time,\n      Valid i.val (capProfile A B (canonicalLow B) i) ∧\n      compactOK i.val (capProfile A B (canonicalLow B) i) (capRow A B i)=true ∧\n      compactStep i.val (capProfile A B (canonicalLow B) i) (capRow A B i)=\n        capRow A B (tick i)"
+    }
+  ],
+  "imports": [
+    "CompactSpatialTwelvePorts"
+  ],
+  "direct_provider": {
+    "module": "CompactSpatialTwelvePorts",
+    "source": {
+      "git_blob": "e6d4819cbfbe32bdbb02035f4a3a8d226e2491aa",
+      "bytes": 5671,
+      "sha256": "74af41889427d05d7a11a02e5d0889ca1dbb396e0d21794d40d0eaf631da6362"
+    },
+    "audit": {
+      "git_blob": "a3b4ab89dade048b55612652bff92ff302e71c0b",
+      "bytes": 1517,
+      "sha256": "338c7cee2102d486a215e5e4592757687aee80896f4c1d37e3e47bbbc216401f"
+    },
+    "author": {
+      "git_blob": "842ae8bf28f750bfe2942956253a2469222333a0",
+      "bytes": 21227,
+      "sha256": "c7eff6e3129d43dadaa04d79f06e3cbf68757b2a49d0bc0f1ed5b0df34612432"
+    },
+    "status": "Frozen source-only. Root owns review and original native entry."
+  },
+  "terminal_rows_provider": {
+    "module": "CompactSpatialTwelveInner",
+    "source": {
+      "git_blob": "1d8613b45d594a9cb5b038012754b1d46a15867c",
+      "bytes": 8854,
+      "sha256": "6b9150b7df647353f953db1e8b6d74d603c3f57228d41e7e6847756bfcbc3984"
+    },
+    "audit": {
+      "git_blob": "5a715b6daacff6a66b11750717843a41eb136372",
+      "bytes": 3247,
+      "sha256": "f13558ef2bd1f0bc975f007dfac4f8b7a986ec5d24696227e90c11eb01da2186"
+    },
+    "status": "Root reported Native32 acceptance95 for this exact repair03 source. No original artifact was retrieved or replayed in this lane."
+  },
+  "original_api_regions": [
+    {
+      "provider": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "body": "def compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\ndef compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)",
+      "pin": {
+        "git_blob": "85d6fd9f49f1ff2bae40234561fe5ead72b65f35",
+        "bytes": 359,
+        "sha256": "2ef4db1c989d4ac6b037a22e8c285847d94c7ff2291042c1fb60dc6f304c6fe4"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "body": "def Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)\n\ndef Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay",
+      "pin": {
+        "git_blob": "c97d37999b0f11383c28011dfd76ff13325f2e8e",
+        "bytes": 155,
+        "sha256": "b03a79b96014b869c45351c6e1cc662b03a08394925850fe90d3492ddaad613c"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "body": "abbrev Time := Fin 240\nabbrev Column := Time → Nat\nabbrev Profile := Time → Port\ndef tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩",
+      "pin": {
+        "git_blob": "2a64874c89cb558c54587be49b2a812d97426120",
+        "bytes": 164,
+        "sha256": "22412a575ce61d8a288283d9bccf13a701ae5192ad968bce79a137130565a795"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "body": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)",
+      "pin": {
+        "git_blob": "0f3f4d1f0655bc1c3d46a000a67756e28e6bc049",
+        "bytes": 110,
+        "sha256": "eb3a1cc6f3034e641e244d8dc715f75493c1427f373362035b45fdaa9d60313c"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "1d8613b45d594a9cb5b038012754b1d46a15867c",
+        "bytes": 8854,
+        "sha256": "6b9150b7df647353f953db1e8b6d74d603c3f57228d41e7e6847756bfcbc3984"
+      },
+      "body": "def phase12 (t : Nat) : Phase12 := ⟨t % 12, by omega⟩\ndef terminalWidth (t : Nat) : Nat :=\n  if t % 4 = 0 ∨ t % 4 = 3 then 2 else 1\ndef terminalRow (t : Nat) : List Nat :=\n  List.replicate (terminalWidth t) (ringRow (phase12 t) 0)",
+      "pin": {
+        "git_blob": "54b8fa449d3ede7c6f447eb560aac1aac42ec9e2",
+        "bytes": 236,
+        "sha256": "0db9a457ec898d195b60438ab71adc5b2983154c1baf941cce4abff0f84761b2"
+      }
+    }
+  ],
+  "operator_scope": "Original Step, Valid, compactOK, compactStep, norm/pairs through CompactCheck. No alternative scalar evaluator is executed.",
+  "block_data": {
+    "A": "Arbitrary Fin20-to-Fin2 word",
+    "B": "Arbitrary Fin20-to-Fin2 word",
+    "A_next": "A((j+1)%20)",
+    "L": "Current source low bit; an arbitrary Time240-to-Fin2 word with the two stated bounds.",
+    "phase_columns": [
+      "t mod12",
+      "same incoming coefficient",
+      "source port [lo,hi,delay]",
+      "terminal family even bit"
+    ],
+    "phase_table": [
+      [
+        0,
+        "3+9*A",
+        "[L,A,3-A+L]",
+        "A"
+      ],
+      [
+        1,
+        "7",
+        "[0,0,0]",
+        "ignored"
+      ],
+      [
+        2,
+        "14",
+        "[L,1,4-L]",
+        "1"
+      ],
+      [
+        3,
+        "8",
+        "[0,0,0]",
+        "ignored"
+      ],
+      [
+        4,
+        "17",
+        "[L,1,7+L]",
+        "1"
+      ],
+      [
+        5,
+        "13",
+        "[1,1,0]",
+        "ignored"
+      ],
+      [
+        6,
+        "8",
+        "[L,0,5+5*B-L]",
+        "0"
+      ],
+      [
+        7,
+        "13+5*B",
+        "[1-B,1,0]",
+        "ignored"
+      ],
+      [
+        8,
+        "8+9*B",
+        "[L,B,8-B+L]",
+        "B"
+      ],
+      [
+        9,
+        "10",
+        "[1,1,0]",
+        "ignored"
+      ],
+      [
+        10,
+        "1",
+        "[L,0,5*A_next-L]",
+        "0"
+      ],
+      [
+        11,
+        "1+5*A_next",
+        "[1-A_next,0,0]",
+        "ignored"
+      ]
+    ],
+    "constraints": [
+      "At phase6: B_j≤L(t).",
+      "At phase10: L(t)≤A_(j+1)."
+    ],
+    "canonical_low": "L(t)=B_j at phase6; L(t)=0 otherwise. Both constraints hold for every pair of words.",
+    "physical_rows": "[incoming coefficient] ++ terminalRow(t) ++ [incoming coefficient]. Exact widths4/3, symmetric, all coefficients≤18, and the original terminal slice unchanged."
+  },
+  "selection_qualification": "This is an explicit40-bit subclass of the complete120-even-bit terminal family. It does not prove that every incoming Link belongs to this subclass. The complete all-ports family is unchanged. Frontier has a separate proposed necessity obligation beginning from all120 bits.",
+  "finite_source_obligation": {
+    "name": "finite_extension",
+    "domain": "Phase12 x Fin2 x Fin2 x Fin2 x Fin2",
+    "literal_parameter_tuples": 192,
+    "qualifier": "Closed kernel proof written, not evaluated here.",
+    "checks": "Original Step, compactOK/compactStep, symmetry, width, coefficient bound and exact middle slice."
+  },
+  "temporal_binding": {
+    "time": "Original W20Spatial.Time=Fin240",
+    "block": "i.val/12",
+    "phase": "i.val%12",
+    "same_next_column": "column_next keeps the current block except at phase11, where it uses the next block modulo20.",
+    "last_join": "Time239 uses A0 and returns to Time0. No independent closing row or shifted profile is substituted."
+  },
+  "ownership_check": {
+    "issue": "https://github.com/taco-jpg/p196-algorithm/issues/506",
+    "latest_page4_count": 100,
+    "latest_page5_count": 30,
+    "current_root_comments": [
+      8217617178,
+      8212905431
+    ],
+    "existing_scope_comment": 8241215976,
+    "native611": "Current Root197 question asks for an existing accepted cap terminating at exact period12 ring cut0. No supplied-cap reply was found in this bounded130-comment read; no global absence claim.",
+    "separation": "Root owns n50 full SAT generation and exact-ring incoming classification. This lane constructs a local extension of the wider coefficient-compatible family, with no search or solver."
+  },
+  "unclosed_outer_connection": {
+    "stored_u0_ports": {
+      "git_blob": "f11a3e71e70cce35020e5bf55aada6f1f578d31a",
+      "bytes": 642,
+      "sha256": "e13558b33243d7a64eed2a4f145e4d471aceb2d70da85d3598e3626e1450d6b4"
+    },
+    "complete_stored_table": "[[1,1,8],[1,1,0],[0,0,6],[1,1,0],[0,0,0],[0,0,0],[0,1,5],[1,1,0],[0,0,1],[0,0,0],[0,1,0],[1,0,0],[0,0,3],[1,0,0],[0,1,1],[0,0,0],[1,1,8],[1,1,0],[0,0,5],[0,0,0],[1,1,3],[0,0,0],[1,1,7],[1,1,0],[1,1,5],[0,0,0],[1,1,6],[0,1,0],[1,0,0],[0,1,0],[1,1,2],[1,0,0],[0,1,8],[1,1,0],[0,0,5],[1,0,0],[0,1,3],[1,1,0],[0,0,4],[1,1,0],[0,0,2],[0,0,0],[0,0,7],[0,1,0],[1,0,4],[1,0,0],[0,1,4],[1,1,0],[0,0,7],[0,1,0],[1,0,5],[1,0,0],[0,1,3],[0,1,0],[1,0,1],[0,0,0],[0,1,4],[0,0,0],[1,1,8],[0,1,0],[1,1,2],[1,0,0],[0,1,2],[0,0,0],[1,1,6],[0,0,0],[1,1,9],[1,1,0],[1,0,4],[0,1,0],[1,0,7],[1,1,0],[1,0,8],[1,1,0],[1,0,5],[0,1,0],[1,0,2],[1,0,0],[0,0,1],[0,0,0]]\n",
+    "time0_donor": [
+      1,
+      1,
+      8
+    ],
+    "displayed_cap_time0": "[L0,A0,3-A0+L0], with delay≤4.",
+    "scope": "This constructed local extension does not yet reach original u0 donor. No finite donor cap or all-width obstruction is claimed. Stored80 table was only read, never regenerated."
+  },
+  "findings": [
+    "The payload is a concrete coefficient/port construction for arbitrary binary words, with an unconditional canonical low-carry choice.",
+    "The target belongs to the full classified terminal family. Exact ringProfile0 is not imposed.",
+    "The explicit constructor uses free phase0 and phase8 target bits; no necessity or complete incoming classification is claimed.",
+    "The full coefficient column depends on the next block's A bit at phase11 and retains both temporal seams.",
+    "Current source high carry and target low carry are retained in every original Step.",
+    "The two low-bit inequalities keep phase6/10 delay digits legal and preserve the exact successor.",
+    "The SAME incoming column appears in Link and in both reflected outer coefficients.",
+    "The physical endpoint states actual compactOK and compactStep, as well as symmetry, width, coefficient bounds and exact middle.",
+    "The canonical endpoint assumes no existence of a port, coefficient column or successor.",
+    "No twelve-time repetition is assumed for the arbitrary20-block words.",
+    "The donor connection remains open; its time0 delay differs from this displayed boundary.",
+    "All new proofs and finite decisions remain unentered until Root selects their original native gate."
+  ],
+  "static_checks": [
+    {
+      "name": "Selected source complete readback",
+      "passed": true
+    },
+    {
+      "name": "Audit complete readback",
+      "passed": true
+    },
+    {
+      "name": "Three exact full audit types",
+      "passed": true
+    },
+    {
+      "name": "Twenty own declarations",
+      "passed": true
+    },
+    {
+      "name": "Two arbitrary20-block binary words",
+      "passed": true
+    },
+    {
+      "name": "Original240 block and phase coordinates",
+      "passed": true
+    },
+    {
+      "name": "All twelve coefficient values",
+      "passed": true
+    },
+    {
+      "name": "Next block participates in actual last row",
+      "passed": true
+    },
+    {
+      "name": "Same originalStep predicate",
+      "passed": true
+    },
+    {
+      "name": "Original Bind explicitly qualified",
+      "passed": true
+    },
+    {
+      "name": "Exactly two current low carry restrictions",
+      "passed": true
+    },
+    {
+      "name": "Both wrap branches explicit",
+      "passed": true
+    },
+    {
+      "name": "Same original compact flags and successors",
+      "passed": true
+    },
+    {
+      "name": "Same symmetric frame and retained middle",
+      "passed": true
+    },
+    {
+      "name": "Unconditional canonical construction",
+      "passed": true
+    },
+    {
+      "name": "All three theorem/axiom audits",
+      "passed": true
+    },
+    {
+      "name": "No admission or unsafe/native tactic",
+      "passed": true
+    }
+  ],
+  "execution": {
+    "lean": 0,
+    "official_checker": 0,
+    "encoder": 0,
+    "solver": 0,
+    "original_map_or_normalizer": 0,
+    "provider_replay": 0,
+    "width_scan": 0,
+    "ref_or_workflow_mutation": 0
+  }
+}

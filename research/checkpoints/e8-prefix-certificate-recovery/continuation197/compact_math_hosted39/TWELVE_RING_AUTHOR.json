@@ -1,0 +1,441 @@
+{
+  "schema": "p196.compact-spatial-twelve-ring.source-author.v1",
+  "status": "SOURCE_ONLY; ALL CLOSED DECISIONS AND NATIVE AUDITS UNENTERED",
+  "source": {
+    "module": "CompactSpatialTwelveRing",
+    "namespace": "Rec0Rotation.CompactSpatialTwelveRing",
+    "pin": {
+      "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+      "bytes": 3702,
+      "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+    },
+    "text": "import CompactRootPredecessor\nimport Lean.PrivateName\n\n/-! Literal twelve-time, four-spatial-column ring for ORIGINAL Step.\nHistorical CSV cycle0 rows occur at phases5,9,1. No census is rerun.\nA cyclic Link ring supplies neither a finite center nor a donor edge. -/\nnamespace Rec0Rotation.CompactSpatialTwelveRing\nopen W20Spatial W20ScalarT240\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nmacro \"twelveRingStepPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.step_phase))\n\nabbrev Phase12 := Fin 12\nabbrev Site4 := Fin 4\ndef nextSite (j : Site4) : Site4 := ⟨(j.val+1)%4,by omega⟩\ndef prevSite (j : Site4) : Site4 := ⟨(j.val+3)%4,by omega⟩\ndef nextPhase (t : Phase12) : Phase12 := ⟨(t.val+1)%12,by omega⟩\ndef row4 (a b c d : Nat) (j : Site4) : Nat :=\n  match j.val with\n  | 0 => a\n  | 1 => b\n  | 2 => c\n  | _ => d\ndef ringRow (t : Phase12) : Site4 → Nat :=\n  match t.val with\n  | 0 => row4 4 4 12 12\n  | 1 => row4 8 7 6 7\n  | 2 => row4 16 14 12 14\n  | 3 => row4 12 12 8 8\n  | 4 => row4 5 5 17 17\n  | 5 => row4 10 13 16 13\n  | 6 => row4 2 8 14 8\n  | 7 => row4 10 10 13 13\n  | 8 => row4 2 2 8 8\n  | 9 => row4 4 10 16 10\n  | 10 => row4 10 1 14 1\n  | _ => row4 2 2 6 6\ndef ringCarry (t : Phase12) (j : Site4) : Nat :=\n  if 10 ≤ ringRow t j then 1 else 0\ndef ringPort (t : Phase12) (j : Site4) : Port :=\n  ⟨ringCarry t (prevSite j),ringCarry t j,\n    if t.val%4=0 then (ringRow t j+ringCarry t (prevSite j))%10\n    else if t.val%4=2 then (ringRow t (prevSite j)+ringCarry t j)%10\n    else 0⟩\ndef ringColumn (j : Site4) : Column :=\n  fun i => ringRow ⟨i.val%12,by omega⟩ j\ndef ringProfile (j : Site4) : Profile :=\n  fun i => ringPort ⟨i.val%12,by omega⟩ j\ndef mirrorSite (t : Phase12) (j : Site4) : Site4 :=\n  ⟨((if t.val%4=0 ∨ t.val%4=3 then 1 else 0)+4-j.val)%4,by omega⟩\n\nprivate theorem finite_ring_steps :\n    ∀ t : Phase12, ∀ j : Site4,\n      Step t.val (ringPort t j) (ringRow t j)\n        (ringRow (nextPhase t) j) (ringPort t (nextSite j)) := by\n  unfold Step Valid Legal Emit W20Spatial.Bind\n  decide +kernel\n\n/-- Actual temporal239→0, local11→0 and spatial3→0 seams. -/\ntheorem ring_links (j : Site4) :\n    Link (ringProfile j) (ringColumn j) (ringProfile (nextSite j)) := by\n  intro i\n  let t : Phase12 := ⟨i.val%12,by omega⟩\n  have hs := finite_ring_steps t j\n  have hs' := (twelveRingStepPhase t.val (ringPort t j)\n    (ringPort t (nextSite j)) (ringRow t j)\n    (ringRow (nextPhase t) j)).mp hs\n  have hm : (i.val%12)%4=i.val%4 := by omega\n  have hn : ((i.val+1)%240)%12=(i.val%12+1)%12 := by omega\n  apply (twelveRingStepPhase i.val _ _ _ _).mpr\n  simpa only [ringProfile,ringColumn,W20Spatial.tick,t,nextPhase,hm,hn] using hs'\n\ntheorem ring_lap_values :\n    ringColumn 0 (0 : Time)=4 ∧ ringColumn 0 (80 : Time)=2 ∧\n    ringColumn 0 (160 : Time)=5 ∧\n    ringProfile 0 (0 : Time)=⟨1,0,5⟩ ∧\n    ringProfile 0 (80 : Time)=⟨0,0,2⟩ ∧\n    ringProfile 0 (160 : Time)=⟨1,0,6⟩ := by\n  decide +kernel\n\ntheorem ring_spatial_reflection :\n    ∀ t : Phase12, ∀ j : Site4,\n      ringRow t j = ringRow t (mirrorSite t j) := by\n  decide +kernel\n\n/-- Only retained coefficient rows, not historical bigint controls. -/\ntheorem ring_original_epoch_rows :\n    ∀ j : Site4,\n      ringRow 5 j=row4 10 13 16 13 j ∧\n      ringRow 9 j=row4 4 10 16 10 j ∧\n      ringRow 1 j=row4 8 7 6 7 j := by\n  decide +kernel\n\n#print axioms ring_links\n#print axioms ring_lap_values\n#print axioms ring_spatial_reflection\n#print axioms ring_original_epoch_rows\nend Rec0Rotation.CompactSpatialTwelveRing\n"
+  },
+  "audit": {
+    "pin": {
+      "git_blob": "2b37dc41da290497b62ff54019d63b9f4856bc9a",
+      "bytes": 1134,
+      "sha256": "010d1a3cd5fe28612d85d7344f46a02015f526a0e70857fe9fa7e17369f243ea"
+    },
+    "text": "import CompactSpatialTwelveRing\nopen W20Spatial Rec0Rotation.CompactSpatialTwelveRing\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nexample (j : Site4) :\n    Link (ringProfile j) (ringColumn j) (ringProfile (nextSite j)) :=\n  ring_links j\n\nexample :\n    ringColumn 0 (0 : Time)=4 ∧ ringColumn 0 (80 : Time)=2 ∧\n    ringColumn 0 (160 : Time)=5 ∧\n    ringProfile 0 (0 : Time)=⟨1,0,5⟩ ∧\n    ringProfile 0 (80 : Time)=⟨0,0,2⟩ ∧\n    ringProfile 0 (160 : Time)=⟨1,0,6⟩ :=\n  ring_lap_values\n\nexample :\n    ∀ t : Phase12, ∀ j : Site4,\n      ringRow t j = ringRow t (mirrorSite t j) :=\n  ring_spatial_reflection\n\nexample :\n    ∀ j : Site4,\n      ringRow 5 j=row4 10 13 16 13 j ∧\n      ringRow 9 j=row4 4 10 16 10 j ∧\n      ringRow 1 j=row4 8 7 6 7 j :=\n  ring_original_epoch_rows\n\n#print axioms Rec0Rotation.CompactSpatialTwelveRing.ring_links\n#print axioms Rec0Rotation.CompactSpatialTwelveRing.ring_lap_values\n#print axioms Rec0Rotation.CompactSpatialTwelveRing.ring_spatial_reflection\n#print axioms Rec0Rotation.CompactSpatialTwelveRing.ring_original_epoch_rows\n"
+  },
+  "preventive_correction": {
+    "baseline": {
+      "git_blob": "b7eb7a1f676ede37d3975e7c97b494b44719df45",
+      "bytes": 3655,
+      "sha256": "5372ed15f2bc5f9bcf34d0a7a3043fb0c0501b260c99b47093567ef0516ef83c"
+    },
+    "selected": {
+      "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+      "bytes": 3702,
+      "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+    },
+    "reason": "Pre-entry explicit original predicate unfolding exposes the existing Decidable instances; no observed failure of this ring source, no mathematical/type change.",
+    "patches": [
+      {
+        "before": "private theorem finite_ring_steps :\n    ∀ t : Phase12, ∀ j : Site4,\n      Step t.val (ringPort t j) (ringRow t j)\n        (ringRow (nextPhase t) j) (ringPort t (nextSite j)) := by\n  decide +kernel",
+        "after": "private theorem finite_ring_steps :\n    ∀ t : Phase12, ∀ j : Site4,\n      Step t.val (ringPort t j) (ringRow t j)\n        (ringRow (nextPhase t) j) (ringPort t (nextSite j)) := by\n  unfold Step Valid Legal Emit W20Spatial.Bind\n  decide +kernel"
+      }
+    ],
+    "inverse_exact": true,
+    "audit_unchanged": {
+      "git_blob": "2b37dc41da290497b62ff54019d63b9f4856bc9a",
+      "bytes": 1134,
+      "sha256": "010d1a3cd5fe28612d85d7344f46a02015f526a0e70857fe9fa7e17369f243ea"
+    }
+  },
+  "declarations": [
+    {
+      "private": false,
+      "kind": "abbrev",
+      "name": "Phase12"
+    },
+    {
+      "private": false,
+      "kind": "abbrev",
+      "name": "Site4"
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "nextSite"
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "prevSite"
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "nextPhase"
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "row4"
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "ringRow"
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "ringCarry"
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "ringPort"
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "ringColumn"
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "ringProfile"
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "mirrorSite"
+    },
+    {
+      "private": true,
+      "kind": "theorem",
+      "name": "finite_ring_steps"
+    },
+    {
+      "private": false,
+      "kind": "theorem",
+      "name": "ring_links"
+    },
+    {
+      "private": false,
+      "kind": "theorem",
+      "name": "ring_lap_values"
+    },
+    {
+      "private": false,
+      "kind": "theorem",
+      "name": "ring_spatial_reflection"
+    },
+    {
+      "private": false,
+      "kind": "theorem",
+      "name": "ring_original_epoch_rows"
+    }
+  ],
+  "exact_suppliers": [
+    {
+      "module": "CompactRootPredecessor",
+      "whole_source_pin": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "region_pin": {
+        "git_blob": "19b8aa1689c06dadee0eec7367943910f2670bbd",
+        "bytes": 235,
+        "sha256": "4c9705fbbfca0f913e013f77eb17029c9e63d1b6f11e13d65b8007243c32fe7b"
+      },
+      "region": "private theorem step_phase (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ Step (t%4) p x y q := by\n  have htwo : (t%4)%2 = t%2 := by omega\n  simp only [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Nat.mod_mod,htwo]\n"
+    },
+    {
+      "module": "W20Spatial.Port",
+      "whole_source_pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "region_pin": {
+        "git_blob": "ab06dada7403d835d423def00f6ae9990f5eccd9",
+        "bytes": 349,
+        "sha256": "c2918f7f1cb77b523ee5dd2d63282a7938918b0ec9065c676798c1b60b6677df"
+      },
+      "region": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq\n\ndef Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)\n\ndef Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay\n\ndef Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h\n"
+    },
+    {
+      "module": "W20Spatial.Port",
+      "whole_source_pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "region_pin": {
+        "git_blob": "fa098d3b9950fbda5adf6702fbf34c6641967cfb",
+        "bytes": 140,
+        "sha256": "b7658841087bcb22e44d646a8ffe76dd43a21907fb2c87542af35580ad863539"
+      },
+      "region": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y\n"
+    },
+    {
+      "module": "W20Spatial.Edge",
+      "whole_source_pin": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "region_pin": {
+        "git_blob": "a8d59e1ebfa5e1e258edb22a65c13fcf90738b0d",
+        "bytes": 235,
+        "sha256": "e8806b57c36e866e287855705d3cf0e05e8c48447be4fed48d06583e9ad9cb93"
+      },
+      "region": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay\n"
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "whole_source_pin": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "region_pin": {
+        "git_blob": "c9aee2f5caeb1484af6c843847767af0e70732e6",
+        "bytes": 277,
+        "sha256": "ec9138f61095b11982ae8ccf57326523fdd2951aa17e032755d04c98097563a8"
+      },
+      "region": "abbrev Time := Fin 240\nabbrev Column := Time → Nat\nabbrev Profile := Time → Port\ndef tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩\n\ndef Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)\n"
+    },
+    {
+      "module": "P196.W20ScalarT240.Spec",
+      "whole_source_pin": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "region_pin": {
+        "git_blob": "3aef4959efb1ad8611e4cbdbf1464d035190d0de",
+        "bytes": 153,
+        "sha256": "d37fbb25c1f5b911ef89bd7b9d8b47f7317f28007bc3de656c04015cd4090985"
+      },
+      "region": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0\ndef advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0\ndef cut (t : Nat) : Nat := (t + 3) / 4\n"
+    }
+  ],
+  "public_scope": {
+    "ring_links": "forall j:Fin4, original W20Spatial.Link (ringProfile j) (ringColumn j) (ringProfile (nextSite j)); Time is originalFin240.",
+    "ring_lap_values": "At column/cut0, coefficient0/80/160=4/2/5 and port0/80/160=(1,0,5)/(0,0,2)/(1,0,6).",
+    "ring_spatial_reflection": "Coefficient reflection j -> (axis+4-j)%4; axis1 at phases0/3 and0 at1/2.",
+    "ring_original_epoch_rows": "Old CSV cycle0 rows are literally phases5,9,1 of the new physical table."
+  },
+  "proof_arguments": {
+    "finite_certificate": "The literal Fin12 x Fin4 original Step decision retains both carries, the actual next coefficient, and the adjacent port. All48 cases, including time11->0 and site3->0, are pending a closed kernel decision; none was evaluated here.",
+    "temporal_lift": "Accepted private step_phase changes only the time argument to its residue modulo4. Twelve divides240 and is divisible by4. The two displayed modular equalities transport the SAME finite profile/column values across original tick, including239->0.",
+    "direction": "At every actual time, the edge at site j runs from cut j through coefficient j to cut(j+1)%4. This is the exterior-to-interior direction when a later finite path is selected.",
+    "field_integrity": "Ports retain (lo,hi,delay). The threshold carry definition is a literal candidate, and the pending original Step check supplies both carry recurrence obligations. No normalization or map implementation ran.",
+    "visible_limitation": "A cyclic spatial Link ring is not a finite Word/EndAt/Right terminal or a donor attachment. No original compact return or decimal seed is asserted."
+  },
+  "provenance": {
+    "immutable_ref": "5d19fb461435fe804370637fc9b38fb77321855b",
+    "csv": {
+      "path": "calculation/new_structures/periodic/period16-spatial4-three-cycle-census/cycle_data.csv",
+      "pin": {
+        "git_blob": "f6920b08752a31ea5771e62523cd2a0b497b7376",
+        "bytes": 1897,
+        "sha256": "4f77a901bb9e94916a558aa9740699f0d1f47fd50b5fa01d7db7b811af7461ac"
+      },
+      "text": "cycle_id,row0,row1,row2,Q_mod9,Q_all_cuts,q20_digits,q40_digits,q80_digits,q160_digits,measured_overflow_48steps,matches_target_g\r\n0,10 13 16 13,4 10 16 10,8 7 6 7,6,6 6 6 6,81,161,321,641,100010001000100010000111000100010101010101010100,no\r\n1,6 7 8 7,16 13 10 13,16 10 4 10,6,6 6 6 6,81,161,321,641,010010010101010101010100101010010101010101010101,no\r\n2,10 11 12 11,8 5 2 5,14 8 2 8,3,3 3 3 3,81,161,321,641,100001110000111000011100011000100011000100010001,no\r\n3,2 8 14 8,12 11 10 11,2 5 8 5,3,3 3 3 3,81,161,321,641,001100010001000100001110001000101010101010101001,no\r\n4,13 10 13 16,10 4 10 16,7 8 7 6,6,6 6 6 6,83,163,323,643,100101010100101010011100010011100010001000110001,no\r\n5,6 6 10 10,8 8 5 5,16 16 12 12,3,3 3 3 3,82,162,322,642,010010010101001010101010010010101010010101010010,no\r\n6,10 16 10 4,7 6 7 8,13 16 13 10,6,6 6 6 6,83,163,323,643,100010010001010100101010101010100100111000010101,no\r\n7,8 5 5 8,16 12 12 16,6 10 10 6,3,3 3 3 3,80,160,320,640,010101001100001010100100101010100101010010011100,no\r\n8,5 2 5 8,8 2 8 14,11 12 11 10,3,3 3 3 3,83,163,323,643,010001000011100010001000100010001100001010100100,no\r\n9,8 8 12 12,13 13 10 10,6 6 2 2,6,6 6 6 6,82,162,322,642,010101001010001010100101010101010101010011100001,no\r\n10,8 14 8 2,11 10 11 12,5 8 5 2,3,3 3 3 3,83,163,323,643,010101010101010101010101010010101001010001000100,no\r\n11,10 10 13 13,2 2 6 6,12 12 8 8,6,6 6 6 6,82,162,322,642,100001010101010100100101010100101010100101010010,no\r\n12,5 8 8 5,12 16 16 12,10 6 6 10,3,3 3 3 3,80,160,320,640,010001000101010101001010101010101001010101010101,no\r\n13,10 10 6 6,5 5 8 8,12 12 16 16,3,3 3 3 3,82,162,322,642,100001110001001110001000100011000100010101010101,no\r\n14,2 6 6 2,12 8 8 12,10 13 13 10,6,6 6 6 6,80,160,320,640,000111000010101001010101001001110000111000011100,no\r\n15,6 2 2 6,8 12 12 8,13 10 10 13,6,6 6 6 6,80,160,320,640,010010010101001001010101010101010101001001110001,no\r\n",
+      "line_endings": "Exact original CRLF retained."
+    },
+    "recovery_scope": {
+      "path": "calculation/new_structures/periodic/period16-spatial4-three-cycle-census/RECOVERY.md",
+      "pin": {
+        "git_blob": "fa4cc62ed4235b3854643d4b50cbaad9d0a8c332",
+        "bytes": 4428,
+        "sha256": "cab1ce07be31fe098641cd454e4e3430286ef2d6b8a401af3021171873679297"
+      },
+      "text": "# U32 source recovery and verification scope\n\nThe repository organization audit on 2026-12-23 found that the original\n`verify_p16_m4_48cycle.py` could not be parsed: the `continue` inside the\nfunctional-graph enumeration was over-indented, and the file ended in\nnon-UTF-8 bytes after the complete `tonum_lsd` function. Git history contains\nonly the already-damaged version of this file.\n\n## Preservation\n\n- [Exact original bytes](history/verify_p16_m4_48cycle.py.original.bin), SHA-256\n  `81607bf7ad72b7acbe0b1f08f3dea2560db58547868c34a8f8dd19fa14fa4fb2`.\n- [Original introduction](https://github.com/taco-jpg/p196-algorithm/blob/53af1d862dbd46dc9d0b0985eab2303881e07b70/calculation/new_structures/U32/verify_p16_m4_48cycle.py).\n- Original notes, mathematical claims, and [published CSV](cycle_data.csv)\n  are preserved. Their historical reports of successful runs are not new\n  verification evidence.\n\n## Working entry point\n\n```sh\npython3 calculation/new_structures/periodic/period16-spatial4-three-cycle-census/verify_p16_m4_48cycle.py\n```\n\nThe published recovery driver has been extended into one implementation using\nits surviving mathematical helpers. New independent carry comparisons, local\nequation checks and fixed-point lift controls supplement the recovered finite\ncensus and CSV checks. This is newly written verification code, not a claim that\nthe missing historical tail was recovered. Python's standard library suffices.\nThe driver rejects `python -O`, exits nonzero on failed checks, writes progress\nto standard error, and emits JSON to standard output.\n\nThe [completed execution receipt](reproduction_receipt.json) records its exact\nsource, original damaged-source and unchanged historical CSV hashes. The run\nreproduces the following finite results without changing historical numbers.\n\n## Reproduced checks\n\n| Check | Observed result |\n| --- | --- |\n| Complete four-cell row space | 130,321 starting rows |\n| Independent carry-map comparisons | 260,640: every non-neutral row, both overflow bits |\n| Prescribed 16-step map | 128,126 complete; 2,195 encounter the neutral row |\n| Functional-graph cycles | 110: 60 fixed points and 50 three-cycles |\n| Primitive reflected components | 48 fixed points; 16 three-cycles |\n| Historical CSV cycles | All 16 matched, including directed successor order |\n| Target cuts | All 64 checked; eight cycles of charge 3 and eight of charge 6 modulo 9 |\n| Local column/phase equations | 3,072 instances checked |\n| Fixed-point 48-phase lifts | All 48 have zero charge on every cut |\n| Canonical-root charge | 0 |\n\nThe bounds remain base 10, spatial period 4, epoch length 16, and clock `(01)^8`.\nThree-cycles are lifted to 48 phases; this does not assert minimal period 48.\nThe historical helper tries both initial carry bits. A new independent solver\nstarts at a non-9 coefficient, which forces an outgoing carry, and propagates\naround the ring in both directions. Their outputs and carry arrays agree over\nthe complete stated domain. The retained exhaustive graph routine is reused.\n\nThe reproduced CSV fields are `row0`, `row1`, `row2`, `Q_mod9`, and `Q_all_cuts`.\nExecution does not rewrite its source or [cycle_data.csv](cycle_data.csv).\nThese are **COMPUTED** checks. The general charge lemma remains the paper\nargument in [IDEAS.md](IDEAS.md); no Lean formalization or new proof of that\ngeneral lemma is supplied. No decimal Lychrel witness, general-clock exclusion,\nor exclusion of periods divisible by 144 follows from this driver.\n\n## Historical bigint controls remain unreproduced\n\nThe reports describe 64 real-bigint controls, for 16 cycles and\n`q=20,40,80,160`, but the retained U32 material does not specify:\n\n- The initial decimal digits, digit-splitting rule, and seed construction.\n- Band alignment, end padding, and boundary conventions.\n- The interior extraction and removal of boundary effects over 48 steps.\n- Which `q` corresponds to the single recorded overflow stream per cycle.\n\nAccordingly, `q20_digits`, `q40_digits`, `q80_digits`, `q160_digits`,\n`measured_overflow_48steps`, and `matches_target_g` were not regenerated or\nchanged. The receipt explicitly labels those controls `not_reproduced`.\nNo substitute seed construction was invented.\n\nThe original report bodies in [IDEAS.md](IDEAS.md), [NOTES.md](NOTES.md), and\n[TARGET.md](TARGET.md) remain below updated status banners. The historical command now invokes the single bounded driver above.\n"
+    },
+    "prior_census_report": {
+      "path": "results/periodic/absorbing-lattices/e2-period16-spatial4-temporal-cycles.md",
+      "pin": {
+        "git_blob": "1cbe9bbf1a3cc04500737635e1857e17e8af497d",
+        "bytes": 966,
+        "sha256": "fc112a9287e78ed855eb8b4e50e321f81d13d157205c364674dd9d76ba265e7e"
+      },
+      "text": "# Agent11E2P16M4AllTime\n\n**COMPUTED.** For base 10 `g=(01)^8`, all `19^4=130,321` spatial-4\ncoefficient rows (0..18) are exhaustively classified under the exact\n16-step cyclic absorbing-row map (all 16 intermediate times checked).\nThere are 128,126 valid mapped states and 2,195 dead ones. The directed\nfunctional graph has 110 cyclic components: 60 fixed points and 50 3-cycles\n(210 cyclic states total); no cycles of other length.\nAmong these, 64 have a reflection-symmetric primitive spatial-4 row:\n48 fixed points and **16 three-cycles** (temporal periods 16 and 48).\nThe same deterministic classification is independently reproduced in C++\nand Python; mandatory base-9/base-13 exterior controls are reproduced.\nNot claimed: root reachability of the 16 longer cycles, a decimal certificate,\ncentres, larger spatial periods, or the fate of 196.\nReproduce: `bash calculation/decimal_frontier/lattice_formats/code/period16_m4_alltime_reproduce.sh /tmp/a11-m4-all`.\n"
+    },
+    "original_phi_source": {
+      "path": "calculation/decimal_frontier/lattice_formats/code/period16_m4.py",
+      "pin": {
+        "git_blob": "a0aa64dabf3c6318625fac80724661b76b682436",
+        "bytes": 4388,
+        "sha256": "d0f287e9c832d79e9cecd565fafe15991d964641a1d04b6390b75c044ee720a6"
+      },
+      "executed": false
+    },
+    "original_charge_report": {
+      "path": "calculation/new_structures/periodic/period16-spatial4-three-cycle-census/IDEAS.md",
+      "pin": {
+        "git_blob": "642adc2afbdaa0a0b0287ebfb29915f261973b6b",
+        "bytes": 4170,
+        "sha256": "a4f78ab08b2f050654fab434a71301f4998c7f612e91623c8f520437ec37b32e"
+      },
+      "used_as_theorem": false
+    },
+    "join": "CSV row0,row1,row2 are exactly new phases5,9,1. Their indices advance by16 modulo12. The new source directly certifies original Step and does not assume a general old-map coordinate conversion.",
+    "prior_theorem_recovery": "Bounded searches of the old identifiers and literal rows found no exact accepted Lean ring theorem; RECOVERY explicitly labels its checks COMPUTED and the charge lemma PAPER. This is no global absence claim.",
+    "qualifications": [
+      "No19^4 census, coefficient map, carry-map test or finite-table evaluation was repeated.",
+      "Only historical row0,row1,row2 fields select this candidate. Old bigint/digit-count/overflow-stream/matches_target_g fields remain unreproduced as documented.",
+      "The reported charge6 is historical fixed-cut evidence; no unproved clock/gauge conversion to current donor charge is applied.",
+      "The old report states a48-phase lift, not minimal48. The new literal table requests a direct12-phase original-Step certificate."
+    ]
+  },
+  "stationary_scope": {
+    "handoff": {
+      "url": "https://github.com/taco-jpg/p196-algorithm/blob/0d596b9bd6a93f3388d985d44df9fc8f5d73705f/research/checkpoints/stationary-physical-refinement/NativeHandoff.md",
+      "pin": {
+        "git_blob": "c1233045d4c994fa605b8958acfa0b9678d0fa86",
+        "bytes": 2784,
+        "sha256": "3bcf7ead7345547e96cb09fdf470f2452f89ad18044bc5f68c9bb5f2810a9df9"
+      },
+      "text": "# Stationary finite certificate handoff\n\nWork stopped at the owner's team transition. No further verification, branch changes or merges are in progress from this handoff. The last proven milestone is [43055eea, PairLift](https://github.com/taco-jpg/p196-algorithm/blob/43055eea0c93604f9db90602aa4bc2fcc851cc3b/research/checkpoints/stationary-physical-refinement/PairLift.md). The [coordination message](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8173800976) identifies the exact next problem. The earlier [boundary exclusion](Wall.md), [mixed witnesses](Mixed.md), and [physical obstruction to both witness tables](PairLift.md) have separate scope. Other realizations of the mixed visible letters and the single-reference supplier remain open.\n\n## Unverified source for native continuation\n\nThe open obligation is to decide whether every independent window of at most four edges suffices for the accepted StationaryFourthFinite.check with both odd guards. A further draft tests whether three edges could suffice. All three files below are **unverified**, excluded from the default build and have no accepted theorem status.\n\n1. [StationaryGuardSplice](unverified/StationaryGuardSplice.lean.txt) is the revised attempt. The initial compile failed to reduce lambda applications in the splice proof. This draft adds explicit dsimp. It uses the checked StationaryPairLift.coefficient_unique and existing OddCutMemory.pair_code_injective.\n2. [StationaryGuardComplete](unverified/StationaryGuardComplete.lean.txt) is the draft induction for arbitrary horizons and a short obstruction. It uses the existing Segment, check_iff_projected, projected_iff_segment and check_iff_coherent.\n3. [StationaryGuardSharp](unverified/StationaryGuardSharp.lean.txt) is a source-only proposed sharpness example under the six-phase reference. It was never submitted to Lean.\n\nThe queued command for StationaryGuardSplice 02 followed by StationaryGuardComplete 01 was interrupted (exit 130) at owner stop. Neither has a verified receipt. No new build or replay was run for handoff. Native continuation should treat the files as source only, preserve the existing checked imports and audit each new result before use. No statement here solves decimal 196.\n\n## Coordination\n\nThe earlier Serotine tasks covered single-reference spatial propagation and the shared-predecessor obstruction to two successive observations of 14. Both have remote results linked above. After the Dot reboot the previously authenticated private session could no longer be resumed. No second identity was created. Serotine claim state could not be changed. The issue record is the handoff for the successor team. Work/Codex has relinquished the four-edge completeness question. No other assignments are implied.\n"
+    },
+    "distinction": "That handoff concerns four temporal windows, stationary OddGuards and shared-predecessor compatibility. This candidate is a closed four-spatial-edge original moving-clock ring. No old unverified window-completeness draft is assumed.",
+    "coordination": "Root selected this exact candidate after the bounded existing-lane check. Spatial separately owns finite symmetric inner closure. No duplicate solver, native contact or new issue mutation occurred in this publication."
+  },
+  "static_checks": [
+    {
+      "name": "selected source identity",
+      "ok": true
+    },
+    {
+      "name": "unchanged audit identity",
+      "ok": true
+    },
+    {
+      "name": "exact one-region inverse to historical b7eb",
+      "ok": true
+    },
+    {
+      "name": "only accepted predecessor and private-name imports",
+      "ok": true
+    },
+    {
+      "name": "canonical private phase helper",
+      "ok": true
+    },
+    {
+      "name": "twelve phase carrier",
+      "ok": true
+    },
+    {
+      "name": "four site carrier",
+      "ok": true
+    },
+    {
+      "name": "directed next spatial index",
+      "ok": true
+    },
+    {
+      "name": "previous spatial index",
+      "ok": true
+    },
+    {
+      "name": "next finite temporal index",
+      "ok": true
+    },
+    {
+      "name": "twelve literal rows",
+      "ok": true
+    },
+    {
+      "name": "finite actual Step and adjacent ports",
+      "ok": true
+    },
+    {
+      "name": "explicit original predicates before finite decision",
+      "ok": true
+    },
+    {
+      "name": "both original carries",
+      "ok": true
+    },
+    {
+      "name": "moving delay from low digit",
+      "ok": true
+    },
+    {
+      "name": "stationary-even delay from previous high digit",
+      "ok": true
+    },
+    {
+      "name": "odd delay zero",
+      "ok": true
+    },
+    {
+      "name": "column modulo12",
+      "ok": true
+    },
+    {
+      "name": "profile modulo12",
+      "ok": true
+    },
+    {
+      "name": "original phase preservation",
+      "ok": true
+    },
+    {
+      "name": "239-to0 seam",
+      "ok": true
+    },
+    {
+      "name": "original tick retained",
+      "ok": true
+    },
+    {
+      "name": "four public theorems",
+      "ok": true
+    },
+    {
+      "name": "four imported full-type examples",
+      "ok": true
+    },
+    {
+      "name": "four imported axiom queries",
+      "ok": true
+    },
+    {
+      "name": "no assumed theorem or native_decide",
+      "ok": true
+    },
+    {
+      "name": "selected source and audit ordinary readbacks",
+      "ok": true
+    },
+    {
+      "name": "CSV cycle0 exact three rows",
+      "ok": true
+    }
+  ],
+  "counts": {
+    "declarations": 17,
+    "public_endpoints": 4,
+    "complete_imported_types": 4,
+    "supplier_regions": 6,
+    "static_checks": 28,
+    "finite_step_pairs": 48,
+    "source_or_kernel_execution": 0,
+    "encoder_entries": 0,
+    "map_entries": 0,
+    "solver_entries": 0,
+    "native_entries": 0
+  },
+  "next_gate": {
+    "strict": "Original Lean4.19 strict compilation of this new source",
+    "replay": "Official replay of the same produced object",
+    "audit": "Unchanged four full imported types and four axiom prints",
+    "permitted_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "status": "PENDING; no accepted result inferred"
+  }
+}

@@ -1,0 +1,971 @@
+{
+  "schema": "p196.compact-spatial-incoming-transfer.author01.v1",
+  "status": "SOURCE_ONLY_NATIVE_UNENTERED",
+  "module": "CompactSpatialIncomingTransfer",
+  "source": {
+    "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+    "bytes": 20932,
+    "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+  },
+  "audit": {
+    "git_blob": "096450813417eb5a4fa69edb594fd7d116ac68be",
+    "bytes": 1727,
+    "sha256": "7031f82e0a3ae4ad1d13cd5f0a1c9c7b4512b71a51bc37555dea76844c407e6b"
+  },
+  "complete_source": "import CompactSpatialTwelveSecondSourceInverse\nimport Lean.PrivateName\n\n/-! An explicit original predecessor transfer over all of Time240.\nThe target profile is arbitrary. Its high-carry bound is stated separately.\nOnly odd carry-exception bits and even source low bits are selected; the\ncolumn and all source Port fields are then computed. -/\nnamespace Rec0Rotation.CompactSpatialIncomingTransfer\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialTwelveExtension\nopen Rec0Rotation.CompactSpatialTwelveSecondExtension\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 4000000\n\nopen Lean in\nmacro \"incomingTransferOriginalPhase\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.step_phase)\nopen Lean in\nmacro \"incomingTransferSourceUnique\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactSpatialTwelveSourceInverse\n    `Rec0Rotation.CompactSpatialTwelveSourceInverse.source_unique)\n\n/-- The two boundary residues both denote the physical coefficient9. -/\ndef residueValue (lo hi r : Nat) : Nat :=\n  if (hi=0 ∧ r=9) ∨ (hi=1 ∧ r=0) then 9 else 10*lo+r-hi\n\ndef growingValue (q : Port) : Nat := residueValue q.lo q.hi q.delay\n\n/-- e=1 selects the exceptional odd coefficient9; e=0 is the regular branch. -/\ndef oddValue (q : Port) (y : Nat) (e : Fin 2) : Nat :=\n  if e.val=1 then 9 else (y+20*q.lo-q.hi)/2\n\ndef movingValue (q : Port) (y : Nat) : Nat :=\n  residueValue q.lo q.hi (y-q.delay)\n\n/-- All look-ahead indices are original tick indices, including239→0. -/\ndef predecessorColumn (q : Profile) (O : Time → Fin 2) : Column :=\n  fun i =>\n    match i.val%4 with\n    | 0 => movingValue (q i)\n        (oddValue (q (tick i)) (growingValue (q (tick (tick i)))) (O (tick i)))\n    | 1 => oddValue (q i) (growingValue (q (tick i))) (O i)\n    | 2 => growingValue (q i)\n    | _ => oddValue (q i)\n        (movingValue (q (tick i))\n          (oddValue (q (tick (tick i))) (growingValue (q (tick (tick (tick i)))))\n            (O (tick (tick i))))) (O i)\n\ndef predecessorLow (q : Profile) (O M : Time → Fin 2) (i : Time) : Nat :=\n  if i.val%2=0 then (M i).val\n  else (predecessorColumn q O (tick i)+(q i).hi)%2\n\ndef predecessorProfile (q : Profile) (O M : Time → Fin 2) : Profile :=\n  fun i =>\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    ⟨l,(x+(q i).hi)/10,\n      if i.val%4=0 then (x+l)%10\n      else if i.val%2=0 then y-(x+l)%10 else 0⟩\n\n/-- Explicit arithmetic conditions; no Step, Link, or existential column is hidden here. -/\ndef CarryCompatible (q : Profile) (O M : Time → Fin 2) : Prop :=\n  ∀ i : Time,\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    x≤18 ∧ (x+l)/10=(q i).lo ∧\n    if i.val%2=0 then\n      if i.val%4=0 then (q i).delay≤y ∧ y≤(q i).delay+9\n      else (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9\n    else\n      (q i).delay=0 ∧\n      if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n      else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo\n\nprivate theorem quotient_away_nine (x a b : Nat)\n    (hx : x≤18) (ha : a≤1) (hb : b≤1) (hn : x≠9) :\n    (x+a)/10=(x+b)/10 := by\n  omega\n\nprivate theorem residue_recover (x a lo hi r : Nat)\n    (hx : x≤18) (ha : a≤1) (hh : hi≤1)\n    (hl : (x+a)/10=lo) (hr : (x+hi)%10=r) :\n    x=residueValue lo hi r := by\n  by_cases he : (hi=0 ∧ r=9) ∨ (hi=1 ∧ r=0)\n  · simp only [residueValue,he,ite_true]\n    rcases he with ⟨hh0,hr9⟩ | ⟨hh1,hr0⟩ <;> omega\n  · have hn : x≠9 := by\n      intro h9\n      have hc : hi=0 ∨ hi=1 := by omega\n      rcases hc with h0 | h1\n      · have hres : r=9 := by omega\n        exact he (Or.inl ⟨h0,hres⟩)\n      · have hres : r=0 := by omega\n        exact he (Or.inr ⟨h1,hres⟩)\n    have hq := quotient_away_nine x a hi hx ha hh hn\n    simp only [residueValue,he,ite_false]\n    omega\n\nprivate theorem residue_correct (lo hi r : Nat) (hh : hi≤1) (hr : r≤9) :\n    (residueValue lo hi r+hi)%10=r := by\n  by_cases he : (hi=0 ∧ r=9) ∨ (hi=1 ∧ r=0)\n  · rcases he with ⟨h0,h9⟩ | ⟨h1,hz⟩\n    · simp [residueValue,h0,h9]\n    · simp [residueValue,h1,hz]\n  · have hrh : hi≤r := by omega\n    simp only [residueValue,he,ite_false]\n    omega\n\nprivate theorem growing_data (p q : Port) (x y : Nat)\n    (hh : q.hi≤1) (h : Step 2 p x y q) :\n    x=growingValue q ∧ q.delay≤9 ∧\n    (x+p.lo)%10≤y ∧ y≤(x+p.lo)%10+9 := by\n  have hv : p.lo≤1 := h.1.1\n  have hx : x≤18 := h.2.1\n  have hl : (x+p.lo)/10=q.lo := h.2.2.2.1\n  have hr : (x+q.hi)%10=q.delay := by\n    simpa [W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance]\n      using h.2.2.2.2.2.2\n  have hc := residue_recover x p.lo q.lo q.hi q.delay hx hv hh hl hr\n  refine ⟨hc,?_⟩\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,W20ScalarT240.clock,\n    W20ScalarT240.advance] at h\n  omega\n\nprivate theorem moving_data (p q : Port) (x y : Nat)\n    (hh : q.hi≤1) (h : Step 0 p x y q) :\n    x=movingValue q y ∧ q.delay≤y ∧ y≤q.delay+9 := by\n  have hv : p.lo≤1 := h.1.1\n  have hx : x≤18 := h.2.1\n  have hl : (x+p.lo)/10=q.lo := h.2.2.2.1\n  have hr : (x+q.hi)%10+q.delay=y := by\n    simpa [W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance]\n      using h.2.2.2.2.2.2\n  have he : (x+q.hi)%10=y-q.delay := by omega\n  have hc := residue_recover x p.lo q.lo q.hi (y-q.delay) hx hv hh hl he\n  exact ⟨hc,by omega,by omega⟩\n\nprivate theorem odd_data (p q : Port) (x y : Nat)\n    (hh : q.hi≤1) (h : Step 1 p x y q) :\n    p.lo=(y+q.hi)%2 ∧ q.delay=0 ∧\n    (if p.hi=q.lo then\n      q.hi≤y+20*q.lo ∧ x=(y+20*q.lo-q.hi)/2\n     else y=9 ∧ q.lo≠q.hi ∧ x=9) := by\n  have hlow : p.lo≤1 := h.1.1\n  have hx : x≤18 := h.2.1\n  have hl : (x+p.lo)/10=q.lo := h.2.2.2.1\n  have hhigh : (x+q.hi)/10=p.hi := h.2.2.2.2.1\n  have hemit : (x+p.lo)%10+(x+q.hi)%10=y := by\n    simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance]\n      using h.2.2.2.2.2.1\n  have hd : q.delay=0 := by\n    simpa [W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance]\n      using h.2.2.2.2.2.2\n  have hpar : p.lo=(y+q.hi)%2 := by omega\n  refine ⟨hpar,hd,?_⟩\n  by_cases hr : p.hi=q.lo\n  · simp only [hr,ite_true]\n    omega\n  · simp only [hr,ite_false]\n    have hx9 : x=9 := by\n      by_cases hn : x=9\n      · exact hn\n      · have hq := quotient_away_nine x p.lo q.hi hx hlow hh hn\n        exact False.elim (by omega)\n    have hhi : p.hi=q.hi := by omega\n    have hlo : q.lo=p.lo := by omega\n    have hneq : q.lo≠q.hi := by omega\n    have hy : y=9 := by omega\n    exact ⟨hy,hneq,hx9⟩\n\nprivate theorem tick_four (i : Time) : (tick i).val%4=(i.val+1)%4 := by\n  dsimp only [W20Spatial.tick]\n  omega\n\nprivate theorem column_growing (q : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%4=2) :\n    predecessorColumn q O i=growingValue (q i) := by\n  simp only [predecessorColumn,hi]\n\nprivate theorem column_moving (q : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%4=0) :\n    predecessorColumn q O i=movingValue (q i) (predecessorColumn q O (tick i)) := by\n  have ht : (tick i).val%4=1 := by have h:=tick_four i; omega\n  simp only [predecessorColumn,hi,ht]\n\nprivate theorem column_odd (q : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%2≠0) :\n    predecessorColumn q O i=oddValue (q i) (predecessorColumn q O (tick i)) (O i) := by\n  have hc : i.val%4=1 ∨ i.val%4=3 := by omega\n  rcases hc with h1 | h3\n  · have ht : (tick i).val%4=2 := by have h:=tick_four i; omega\n    simp only [predecessorColumn,h1,ht]\n  · have ht : (tick i).val%4=0 := by have h:=tick_four i; omega\n    simp only [predecessorColumn,h3,ht]\n\nprivate theorem low_bound (q : Profile) (O M : Time → Fin 2) (i : Time) :\n    predecessorLow q O M i≤1 := by\n  by_cases hi : i.val%2=0\n  · have hm:=(M i).isLt\n    simpa only [predecessorLow,hi,ite_true] using (show (M i).val≤1 by omega)\n  · simp only [predecessorLow,hi,ite_false]\n    omega\n\nprivate theorem phase_step {p q : Profile} {x : Column}\n    (h : Link p x q) (i : Time) :\n    Step (i.val%4) (p i) (x i) (x (tick i)) (q i) :=\n  (incomingTransferOriginalPhase i.val (p i) (q i) (x i) (x (tick i))).mp (h i)\n\nprivate theorem odd_step {p q : Profile} {x : Column}\n    (h : Link p x q) (i : Time) (hi : i.val%2≠0) :\n    Step 1 (p i) (x i) (x (tick i)) (q i) := by\n  have hs:=phase_step h i\n  have hc : i.val%4=1 ∨ i.val%4=3 := by omega\n  rcases hc with hm | hm <;>\n    simpa [Step,Valid,Legal,Emit,W20Spatial.Bind,W20ScalarT240.clock,\n      W20ScalarT240.advance,hm] using hs\n\nprivate theorem build_moving (q : Port) (x y l : Nat)\n    (hh : q.hi≤1) (hl : l≤1) (hx : x≤18) (hy : y≤18)\n    (hcarry : (x+l)/10=q.lo) (hwindow : q.delay≤y ∧ y≤q.delay+9)\n    (hvalue : x=movingValue q y) :\n    Step 0 ⟨l,(x+q.hi)/10,(x+l)%10⟩ x y q := by\n  have hr : (x+q.hi)%10=y-q.delay := by\n    have hd:=residue_correct q.lo q.hi (y-q.delay) hh (by omega)\n    simpa only [hvalue,movingValue] using hd\n  have hhigh : (x+q.hi)/10≤1 := by omega\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,W20ScalarT240.clock,\n    W20ScalarT240.advance] <;> omega\n\nprivate theorem build_growing (q : Port) (x y l : Nat)\n    (hh : q.hi≤1) (hl : l≤1) (hx : x≤18) (hy : y≤18)\n    (hcarry : (x+l)/10=q.lo)\n    (hwindow : q.delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9)\n    (hvalue : x=growingValue q) :\n    Step 2 ⟨l,(x+q.hi)/10,y-(x+l)%10⟩ x y q := by\n  have hr : (x+q.hi)%10=q.delay := by\n    have hd:=residue_correct q.lo q.hi q.delay hh hwindow.1\n    simpa only [hvalue,growingValue] using hd\n  have hhigh : (x+q.hi)/10≤1 := by omega\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,W20ScalarT240.clock,\n    W20ScalarT240.advance] <;> omega\n\nprivate theorem build_odd (q : Port) (x y : Nat) (e : Fin 2)\n    (hh : q.hi≤1) (hx : x≤18) (hy : y≤18)\n    (hcarry : (x+(y+q.hi)%2)/10=q.lo) (hdelay : q.delay=0)\n    (hchoice : if e.val=1 then y=9 ∧ q.lo≠q.hi\n      else q.hi≤y+20*q.lo ∧ (x+q.hi)/10=q.lo)\n    (hvalue : x=oddValue q y e) :\n    Step 1 ⟨(y+q.hi)%2,(x+q.hi)/10,0⟩ x y q := by\n  have hemit : (x+(y+q.hi)%2)%10+(x+q.hi)%10=y := by\n    by_cases he : e.val=1\n    · have hc : y=9 ∧ q.lo≠q.hi := by simpa only [he,ite_true] using hchoice\n      have hx9 : x=9 := by simpa only [oddValue,he,ite_true] using hvalue\n      have hb : q.hi=0 ∨ q.hi=1 := by omega\n      rcases hb with hq | hq <;> simp [hx9,hc.1,hq]\n    · have hc : q.hi≤y+20*q.lo ∧ (x+q.hi)/10=q.lo := by\n        simpa only [he,ite_false] using hchoice\n      have hxv : x=(y+20*q.lo-q.hi)/2 := by\n        simpa only [oddValue,he,ite_false] using hvalue\n      omega\n  have hhigh : (x+q.hi)/10≤1 := by omega\n  have hlow : (y+q.hi)%2≤1 := by omega\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,W20ScalarT240.clock,\n    W20ScalarT240.advance,hdelay] <;> omega\n\nprivate theorem link_of_compatible (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O M) (predecessorColumn q O) q := by\n  intro i\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  let l:=predecessorLow q O M i\n  have hc:=h i\n  have hx : x≤18 := hc.1\n  have hy : y≤18 := (h (tick i)).1\n  have hl : l≤1 := low_bound q O M i\n  have hcarry : (x+l)/10=(q i).lo := hc.2.1\n  by_cases he : i.val%2=0\n  · by_cases hm : i.val%4=0\n    · have hw : (q i).delay≤y ∧ y≤(q i).delay+9 := by\n        simpa only [he,hm,ite_true] using hc.2.2\n      have hv : x=movingValue (q i) y := column_moving q O i hm\n      have hb:=build_moving (q i) x y l (hhi i) hl hx hy hcarry hw hv\n      simpa [x,y,l,predecessorProfile,Step,Valid,Legal,Emit,W20Spatial.Bind,\n        W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n    · have hg : i.val%4=2 := by omega\n      have hw : (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9 := by\n        simpa only [he,hm,ite_true,ite_false] using hc.2.2\n      have hv : x=growingValue (q i) := column_growing q O i hg\n      have hb:=build_growing (q i) x y l (hhi i) hl hx hy hcarry hw hv\n      simpa [x,y,l,predecessorProfile,Step,Valid,Legal,Emit,W20Spatial.Bind,\n        W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n  · have hm : i.val%4≠0 := by omega\n    have hw : (q i).delay=0 ∧\n        (if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n         else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo) := by\n      simpa only [he,ite_false] using hc.2.2\n    have hv : x=oddValue (q i) y (O i) := column_odd q O i he\n    have hcarry' : (x+(y+(q i).hi)%2)/10=(q i).lo := by\n      simpa only [l,predecessorLow,he,ite_false] using hcarry\n    have hb:=build_odd (q i) x y (O i) (hhi i) hx hy hcarry' hw.1 hw.2 hv\n    simpa [x,y,l,predecessorProfile,predecessorLow,Step,Valid,Legal,Emit,\n      W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n\nprivate theorem odd_recover (p q : Port) (x y : Nat) (e : Fin 2)\n    (hh : q.hi≤1) (h : Step 1 p x y q)\n    (he : e.val=1 ↔ p.hi≠q.lo) :\n    x=oddValue q y e := by\n  have hd:=odd_data p q x y hh h\n  by_cases hr : p.hi=q.lo\n  · have hn : e.val≠1 := by intro hv; exact (he.mp hv) hr\n    have hc : q.hi≤y+20*q.lo ∧ x=(y+20*q.lo-q.hi)/2 := by\n      simpa only [hr,ite_true] using hd.2.2\n    simpa only [oddValue,hn,ite_false] using hc.2\n  · have hv : e.val=1 := he.mpr hr\n    have hc : y=9 ∧ q.lo≠q.hi ∧ x=9 := by\n      simpa only [hr,ite_false] using hd.2.2\n    simpa only [oddValue,hv,ite_true] using hc.2.2\n\nprivate theorem recover_column (p q : Profile) (x : Column) (O : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : Link p x q)\n    (hO : ∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo)) :\n    x=predecessorColumn q O := by\n  have hg (i : Time) (hi : i.val%4=2) : x i=growingValue (q i) := by\n    have hs : Step 2 (p i) (x i) (x (tick i)) (q i) := by\n      simpa only [hi] using phase_step h i\n    exact (growing_data (p i) (q i) (x i) (x (tick i)) (hhi i) hs).1\n  have hm (i : Time) (hi : i.val%4=0) :\n      x i=movingValue (q i) (x (tick i)) := by\n    have hs : Step 0 (p i) (x i) (x (tick i)) (q i) := by\n      simpa only [hi] using phase_step h i\n    exact (moving_data (p i) (q i) (x i) (x (tick i)) (hhi i) hs).1\n  have ho (i : Time) (hi : i.val%2≠0) :\n      x i=oddValue (q i) (x (tick i)) (O i) :=\n    odd_recover (p i) (q i) (x i) (x (tick i)) (O i)\n      (hhi i) (odd_step h i hi) (hO i hi)\n  funext i\n  have hcases : i.val%4=0 ∨ i.val%4=1 ∨ i.val%4=2 ∨ i.val%4=3 := by omega\n  rcases hcases with h0 | h1 | h2 | h3\n  · have ht1 : (tick i).val%4=1 := by have ht:=tick_four i; omega\n    have ht2 : (tick (tick i)).val%4=2 := by have ht:=tick_four (tick i); omega\n    have hx1:=ho (tick i) (by omega)\n    have hx2:=hg (tick (tick i)) ht2\n    simpa only [predecessorColumn,h0,hx1,hx2] using hm i h0\n  · have ht2 : (tick i).val%4=2 := by have ht:=tick_four i; omega\n    have hx2:=hg (tick i) ht2\n    simpa only [predecessorColumn,h1,hx2] using ho i (by omega)\n  · simpa only [predecessorColumn,h2] using hg i h2\n  · have ht0 : (tick i).val%4=0 := by have ht:=tick_four i; omega\n    have ht1 : (tick (tick i)).val%4=1 := by have ht:=tick_four (tick i); omega\n    have ht2 : (tick (tick (tick i))).val%4=2 := by\n      have ht:=tick_four (tick (tick i)); omega\n    have hx0:=hm (tick i) ht0\n    have hx1:=ho (tick (tick i)) (by omega)\n    have hx2:=hg (tick (tick (tick i))) ht2\n    simpa only [predecessorColumn,h3,hx0,hx1,hx2] using ho i (by omega)\n\nprivate theorem compatible_of_actual (p q : Profile) (x : Column)\n    (O M : Time → Fin 2) (hhi : ∀ i, (q i).hi≤1) (h : Link p x q)\n    (hO : ∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo))\n    (hM : ∀ i, (M i).val=(p i).lo)\n    (hx : x=predecessorColumn q O) : CarryCompatible q O M := by\n  have hl (i : Time) : predecessorLow q O M i=(p i).lo := by\n    by_cases he : i.val%2=0\n    · simpa only [predecessorLow,he,ite_true] using hM i\n    · have hd:=odd_data (p i) (q i) (x i) (x (tick i)) (hhi i) (odd_step h i he)\n      simpa only [predecessorLow,he,ite_false,hx] using hd.1.symm\n  intro i\n  have hbound : predecessorColumn q O i≤18 := by\n    simpa only [hx] using (h i).2.1\n  have hcarry :\n      (predecessorColumn q O i+predecessorLow q O M i)/10=(q i).lo := by\n    simpa only [hx,hl i] using (h i).2.2.2.1\n  refine ⟨hbound,hcarry,?_⟩\n  by_cases he : i.val%2=0\n  · by_cases hm : i.val%4=0\n    · have hs : Step 0 (p i) (x i) (x (tick i)) (q i) := by\n        simpa only [hm] using phase_step h i\n      have hd:=moving_data (p i) (q i) (x i) (x (tick i)) (hhi i) hs\n      simpa only [he,hm,ite_true,hx] using hd.2\n    · have hg : i.val%4=2 := by omega\n      have hs : Step 2 (p i) (x i) (x (tick i)) (q i) := by\n        simpa only [hg] using phase_step h i\n      have hd:=growing_data (p i) (q i) (x i) (x (tick i)) (hhi i) hs\n      simpa only [he,hm,ite_true,ite_false,hx,hl i] using hd.2\n  · have hd:=odd_data (p i) (q i) (x i) (x (tick i)) (hhi i) (odd_step h i he)\n    by_cases ho : (O i).val=1\n    · have hr : (p i).hi≠(q i).lo := (hO i he).mp ho\n      have hc : x (tick i)=9 ∧ (q i).lo≠(q i).hi ∧ x i=9 := by\n        simpa only [hr,ite_false] using hd.2.2\n      have ht : (q i).delay=0 ∧ x (tick i)=9 ∧ (q i).lo≠(q i).hi :=\n        ⟨hd.2.1,hc.1,hc.2.1⟩\n      simpa only [he,ho,ite_true,ite_false,hx] using ht\n    · have hr : (p i).hi=(q i).lo := by\n        by_cases hp : (p i).hi=(q i).lo\n        · exact hp\n        · exact False.elim (ho ((hO i he).mpr hp))\n      have hc : (q i).hi≤x (tick i)+20*(q i).lo ∧\n          x i=(x (tick i)+20*(q i).lo-(q i).hi)/2 := by\n        simpa only [hr,ite_true] using hd.2.2\n      have hh : (x i+(q i).hi)/10=(q i).lo :=\n        ((h i).2.2.2.2.1).trans hr\n      have ht : (q i).delay=0 ∧ (q i).hi≤x (tick i)+20*(q i).lo ∧\n          (x i+(q i).hi)/10=(q i).lo := ⟨hd.2.1,hc.1,hh⟩\n      simpa only [he,ho,ite_true,ite_false,hx] using ht\n\n/-- Every actual incoming Link has the explicit transfer form. The target\nhigh-carry bound is an explicit hypothesis, not inferred from Step.\nThe residual CarryCompatible predicate contains arithmetic only. -/\ntheorem incoming_transfer_iff (p q : Profile) (x : Column)\n    (hhi : ∀ i, (q i).hi≤1) :\n    Link p x q ↔\n    ∃ O M : Time → Fin 2,\n      p=predecessorProfile q O M ∧ x=predecessorColumn q O ∧\n      (∀ i, (M i).val=(p i).lo) ∧\n      (∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo)) ∧\n      CarryCompatible q O M := by\n  constructor\n  · intro h\n    let O : Time → Fin 2 := fun i => if (p i).hi=(q i).lo then 0 else 1\n    let M : Time → Fin 2 := fun i =>\n      ⟨(p i).lo,by have hb : (p i).lo≤1 := (h i).1.1; omega⟩\n    have hO : ∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo) := by\n      intro i _\n      by_cases hh : (p i).hi=(q i).lo <;> simp [O,hh]\n    have hM (i : Time) : (M i).val=(p i).lo := rfl\n    have hx:=recover_column p q x O hhi h hO\n    have hcompat:=compatible_of_actual p q x O M hhi h hO hM hx\n    have ha : Link p (predecessorColumn q O) q := by\n      simpa only [hx] using h\n    have hc:=link_of_compatible q O M hhi hcompat\n    have hp : p=predecessorProfile q O M := by\n      funext i\n      apply incomingTransferSourceUnique i.val (predecessorColumn q O i)\n        (predecessorColumn q O (tick i)) (p i) (predecessorProfile q O M i)\n        (q i) (ha i) (hc i)\n      intro he\n      change (p i).lo=predecessorLow q O M i\n      simpa only [predecessorLow,he,ite_true] using (hM i).symm\n    exact ⟨O,M,hp,hx,hM,hO,hcompat⟩\n  · rintro ⟨O,M,hp,hx,_,_,hcompat⟩\n    simpa only [hp,hx] using link_of_compatible q O M hhi hcompat\n\n/-- Concrete constructive use for the complete five-word Second family.\nThe only new premise is its explicit arithmetic transfer certificate.\nBoth resulting Links use the same computed middle profile. -/\ntheorem second_family_transfer (B C D E F : TwelveBlock → Fin 2)\n    (N O M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (N i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(N i).val)\n    (hcarry : CarryCompatible (outerProfile B C D E F N) O M) :\n    Link (predecessorProfile (outerProfile B C D E F N) O M)\n      (predecessorColumn (outerProfile B C D E F N) O) (outerProfile B C D E F N) ∧\n    Link (outerProfile B C D E F N) (outerColumn B C D E F)\n      (innerProfile B C D E F) := by\n  have hs:=second_extension_link B C D E F N hBD hEB h2 h6\n  have hhi (i : Time) : (outerProfile B C D E F N i).hi≤1 := (hs i).1.2.1\n  exact ⟨link_of_compatible (outerProfile B C D E F N) O M hhi hcarry,hs⟩\n\n#print axioms incoming_transfer_iff\n#print axioms second_family_transfer\nend Rec0Rotation.CompactSpatialIncomingTransfer\n",
+  "complete_audit": "import CompactSpatialIncomingTransfer\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialTwelveExtension\nopen Rec0Rotation.CompactSpatialTwelveSecondExtension\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (p q : Profile) (x : Column)\n    (hhi : ∀ i, (q i).hi≤1) :\n    Link p x q ↔\n    ∃ O M : Time → Fin 2,\n      p=predecessorProfile q O M ∧ x=predecessorColumn q O ∧\n      (∀ i, (M i).val=(p i).lo) ∧\n      (∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo)) ∧\n      CarryCompatible q O M :=\n  Rec0Rotation.CompactSpatialIncomingTransfer.incoming_transfer_iff p q x hhi\n\nexample (B C D E F : TwelveBlock → Fin 2)\n    (N O M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (N i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(N i).val)\n    (hcarry : CarryCompatible (outerProfile B C D E F N) O M) :\n    Link (predecessorProfile (outerProfile B C D E F N) O M)\n      (predecessorColumn (outerProfile B C D E F N) O) (outerProfile B C D E F N) ∧\n    Link (outerProfile B C D E F N) (outerColumn B C D E F)\n      (innerProfile B C D E F) :=\n  Rec0Rotation.CompactSpatialIncomingTransfer.second_family_transfer B C D E F N O M hBD hEB h2 h6 hcarry\n\n#print Rec0Rotation.CompactSpatialIncomingTransfer.incoming_transfer_iff\n#print axioms Rec0Rotation.CompactSpatialIncomingTransfer.incoming_transfer_iff\n#print Rec0Rotation.CompactSpatialIncomingTransfer.second_family_transfer\n#print axioms Rec0Rotation.CompactSpatialIncomingTransfer.second_family_transfer\n",
+  "full_public_types": {
+    "incoming_transfer_iff": "theorem incoming_transfer_iff (p q : Profile) (x : Column)\n    (hhi : ∀ i, (q i).hi≤1) :\n    Link p x q ↔\n    ∃ O M : Time → Fin 2,\n      p=predecessorProfile q O M ∧ x=predecessorColumn q O ∧\n      (∀ i, (M i).val=(p i).lo) ∧\n      (∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo)) ∧\n      CarryCompatible q O M",
+    "second_family_transfer": "theorem second_family_transfer (B C D E F : TwelveBlock → Fin 2)\n    (N O M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (N i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(N i).val)\n    (hcarry : CarryCompatible (outerProfile B C D E F N) O M) :\n    Link (predecessorProfile (outerProfile B C D E F N) O M)\n      (predecessorColumn (outerProfile B C D E F N) O) (outerProfile B C D E F N) ∧\n    Link (outerProfile B C D E F N) (outerColumn B C D E F)\n      (innerProfile B C D E F)"
+  },
+  "declarations": [
+    {
+      "name": "residueValue",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def residueValue (lo hi r : Nat) : Nat",
+      "pin": {
+        "git_blob": "755219aa88bcd21c01d269d5f328e63004bb87f9",
+        "bytes": 105,
+        "sha256": "733f53e1d7b0fbc6119594552390e35956995736f158b8bb4ab42538f198b639"
+      }
+    },
+    {
+      "name": "growingValue",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def growingValue (q : Port) : Nat",
+      "pin": {
+        "git_blob": "45ee8a9cb56d485fdcc5a6b7ef92bfd49dca6050",
+        "bytes": 149,
+        "sha256": "a19d8ebaca72fbe6ad5d14b0b259ebe32172b15fb0fcb36f4612f20103c5f19f"
+      }
+    },
+    {
+      "name": "oddValue",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def oddValue (q : Port) (y : Nat) (e : Fin 2) : Nat",
+      "pin": {
+        "git_blob": "fbd1968c6686f53032624d21be0ee5528998c7de",
+        "bytes": 100,
+        "sha256": "aed86211799b6b0ed7d8350fe6e9b41d4ff78226dd11e8b0a7701868b6ceb6a8"
+      }
+    },
+    {
+      "name": "movingValue",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def movingValue (q : Port) (y : Nat) : Nat",
+      "pin": {
+        "git_blob": "9ad7706b4a99b8fc325c608b80c12866d2fbc4fd",
+        "bytes": 159,
+        "sha256": "466d95cdf5ba1702114f1d19dc901134c6a207ffdd0867181ef77f59745a34ad"
+      }
+    },
+    {
+      "name": "predecessorColumn",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def predecessorColumn (q : Profile) (O : Time → Fin 2) : Column",
+      "pin": {
+        "git_blob": "edeee203b2203222a659e5ced3da9292207291d9",
+        "bytes": 485,
+        "sha256": "5b343f58dfb699295371afae77fcbff43f34703a433cfc834c0976240972cf16"
+      }
+    },
+    {
+      "name": "predecessorLow",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def predecessorLow (q : Profile) (O M : Time → Fin 2) (i : Time) : Nat",
+      "pin": {
+        "git_blob": "758dd5983684fdcf6783cf1b04ed06a863a3e16c",
+        "bytes": 158,
+        "sha256": "e948ad4a0bb313da56af3f93000a701b67ccdd4a94ab2735a1b4d6cc1e3ac963"
+      }
+    },
+    {
+      "name": "predecessorProfile",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def predecessorProfile (q : Profile) (O M : Time → Fin 2) : Profile",
+      "pin": {
+        "git_blob": "04d30054c7d577f5465ea922852835210c0cde01",
+        "bytes": 397,
+        "sha256": "ce09a2e8ecf5c6c82883e4d40f68a335713f6eb0aac993d1f0bc9560d4bd0dbd"
+      }
+    },
+    {
+      "name": "CarryCompatible",
+      "visibility": "public",
+      "kind": "def",
+      "header": "def CarryCompatible (q : Profile) (O M : Time → Fin 2) : Prop",
+      "pin": {
+        "git_blob": "ca2150c2f7902a3e66515ef0bd9f54125a5e8c73",
+        "bytes": 531,
+        "sha256": "1c1e368fc5f992755d2be06dbdd8ceb048382941a20c68454ea34fd62fb64155"
+      }
+    },
+    {
+      "name": "quotient_away_nine",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem quotient_away_nine (x a b : Nat)\n    (hx : x≤18) (ha : a≤1) (hb : b≤1) (hn : x≠9) :\n    (x+a)/10=(x+b)/10",
+      "pin": {
+        "git_blob": "9e85129cab06b88577a97026a5ee1fc23c5d7a18",
+        "bytes": 145,
+        "sha256": "e666e48458f9bb5988d9d3fc3f4c52e1f8aacbac2fab7c46f3b3dc08452b6497"
+      }
+    },
+    {
+      "name": "residue_recover",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem residue_recover (x a lo hi r : Nat)\n    (hx : x≤18) (ha : a≤1) (hh : hi≤1)\n    (hl : (x+a)/10=lo) (hr : (x+hi)%10=r) :\n    x=residueValue lo hi r",
+      "pin": {
+        "git_blob": "41e8bb050445b02d76380a1e7e598254255a5d19",
+        "bytes": 698,
+        "sha256": "ca9c17f4f0bbf113317619a2524ee89ae4805d31dcae296c267f7283981ddb47"
+      }
+    },
+    {
+      "name": "residue_correct",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem residue_correct (lo hi r : Nat) (hh : hi≤1) (hr : r≤9) :\n    (residueValue lo hi r+hi)%10=r",
+      "pin": {
+        "git_blob": "48fd9b69dbd5c6abe712db5227363136f05d13cf",
+        "bytes": 368,
+        "sha256": "e2460682a025313c8e15ee724b59b0f04851295419ee4ac2e55b9c63120b2912"
+      }
+    },
+    {
+      "name": "growing_data",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem growing_data (p q : Port) (x y : Nat)\n    (hh : q.hi≤1) (h : Step 2 p x y q) :\n    x=growingValue q ∧ q.delay≤9 ∧\n    (x+p.lo)%10≤y ∧ y≤(x+p.lo)%10+9",
+      "pin": {
+        "git_blob": "d85eb7ea1f83cfa627198e242a247a8cb42c8af0",
+        "bytes": 618,
+        "sha256": "978b076733700731c306df646793f971c4d33d81b6b39147185f13eef02a109e"
+      }
+    },
+    {
+      "name": "moving_data",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem moving_data (p q : Port) (x y : Nat)\n    (hh : q.hi≤1) (h : Step 0 p x y q) :\n    x=movingValue q y ∧ q.delay≤y ∧ y≤q.delay+9",
+      "pin": {
+        "git_blob": "53ea513afe4bc307c7b10b9e23911c34526050e0",
+        "bytes": 549,
+        "sha256": "73ea645e626cf9304ef157ab16d6ff7058cf551197b36cf90ae35ffa2fd10fa1"
+      }
+    },
+    {
+      "name": "odd_data",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem odd_data (p q : Port) (x y : Nat)\n    (hh : q.hi≤1) (h : Step 1 p x y q) :\n    p.lo=(y+q.hi)%2 ∧ q.delay=0 ∧\n    (if p.hi=q.lo then\n      q.hi≤y+20*q.lo ∧ x=(y+20*q.lo-q.hi)/2\n     else y=9 ∧ q.lo≠q.hi ∧ x=9)",
+      "pin": {
+        "git_blob": "e8c974ea895e6a37b3666033d3dc850bb5dce762",
+        "bytes": 1156,
+        "sha256": "40a5038233c1b9ba00d04fd5219fcdc7f2e33740e3aa37eb5f6ddd37091f9786"
+      }
+    },
+    {
+      "name": "tick_four",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem tick_four (i : Time) : (tick i).val%4=(i.val+1)%4",
+      "pin": {
+        "git_blob": "f3029030bb7e8188bca14b21617b433f14d4eb34",
+        "bytes": 112,
+        "sha256": "6b8221753ca5f2dc4e410d265e5de37bc702fd14eaedebed26d6b5866dd65e32"
+      }
+    },
+    {
+      "name": "column_growing",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem column_growing (q : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%4=2) :\n    predecessorColumn q O i=growingValue (q i)",
+      "pin": {
+        "git_blob": "8245ad3990d36522664703187ec172ac0f27c13c",
+        "bytes": 189,
+        "sha256": "119541c0e909d91e1dce82a672ca676a31539ce1393a36b84fc7ba46bf4b6987"
+      }
+    },
+    {
+      "name": "column_moving",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem column_moving (q : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%4=0) :\n    predecessorColumn q O i=movingValue (q i) (predecessorColumn q O (tick i))",
+      "pin": {
+        "git_blob": "55e38cd2978a202fcbab1c8eb10169f95878c25c",
+        "bytes": 285,
+        "sha256": "9f468756e5059d4be342cb79489444dee177bc08fd460bdaaf010eb0d8a03ce4"
+      }
+    },
+    {
+      "name": "column_odd",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem column_odd (q : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%2≠0) :\n    predecessorColumn q O i=oddValue (q i) (predecessorColumn q O (tick i)) (O i)",
+      "pin": {
+        "git_blob": "a14c2a5013e19434152ebbe37ba934398628c368",
+        "bytes": 470,
+        "sha256": "7939fd9fd69c94138bf33d8b5de2b09ebf57a159402c74e4523041de0668b5f1"
+      }
+    },
+    {
+      "name": "low_bound",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem low_bound (q : Profile) (O M : Time → Fin 2) (i : Time) :\n    predecessorLow q O M i≤1",
+      "pin": {
+        "git_blob": "6c3f1d0033cffd56c7c1e9968bdb5eef931fd51d",
+        "bytes": 300,
+        "sha256": "dc706a3a62d6655ac5c152a48fa5704524df55b7ae509c4af867303128886a57"
+      }
+    },
+    {
+      "name": "phase_step",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem phase_step {p q : Profile} {x : Column}\n    (h : Link p x q) (i : Time) :\n    Step (i.val%4) (p i) (x i) (x (tick i)) (q i)",
+      "pin": {
+        "git_blob": "1559fe973a6e3586e7dec0eb1cfc23472e0e27d4",
+        "bytes": 224,
+        "sha256": "cf2dcd82677fba384e563de663d82795aa4c34d1a286819c9ff77390dcd65dcc"
+      }
+    },
+    {
+      "name": "odd_step",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem odd_step {p q : Profile} {x : Column}\n    (h : Link p x q) (i : Time) (hi : i.val%2≠0) :\n    Step 1 (p i) (x i) (x (tick i)) (q i)",
+      "pin": {
+        "git_blob": "1e9d2f6d84d7f28d51e6d63df1049c72041af5a1",
+        "bytes": 370,
+        "sha256": "0e0f62493efb3685e3d20c3342f0c7f81fee7095279b099e062d0644f25a55ce"
+      }
+    },
+    {
+      "name": "build_moving",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem build_moving (q : Port) (x y l : Nat)\n    (hh : q.hi≤1) (hl : l≤1) (hx : x≤18) (hy : y≤18)\n    (hcarry : (x+l)/10=q.lo) (hwindow : q.delay≤y ∧ y≤q.delay+9)\n    (hvalue : x=movingValue q y) :\n    Step 0 ⟨l,(x+q.hi)/10,(x+l)%10⟩ x y q",
+      "pin": {
+        "git_blob": "d074a51daa42a585cccc073ca7977c2734be43d4",
+        "bytes": 571,
+        "sha256": "e5d101af19594bb6f717b2243ecceb2da7a2461f3bb241bfdcd6493be8ad2e0d"
+      }
+    },
+    {
+      "name": "build_growing",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem build_growing (q : Port) (x y l : Nat)\n    (hh : q.hi≤1) (hl : l≤1) (hx : x≤18) (hy : y≤18)\n    (hcarry : (x+l)/10=q.lo)\n    (hwindow : q.delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9)\n    (hvalue : x=growingValue q) :\n    Step 2 ⟨l,(x+q.hi)/10,y-(x+l)%10⟩ x y q",
+      "pin": {
+        "git_blob": "aea61e07188a98260c327e4b35d9e3b63cdedbb7",
+        "bytes": 589,
+        "sha256": "9bbcdc55a7a909ee2de41d09e17d5cabf254c6c0ec288824ecff336aa92879d9"
+      }
+    },
+    {
+      "name": "build_odd",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem build_odd (q : Port) (x y : Nat) (e : Fin 2)\n    (hh : q.hi≤1) (hx : x≤18) (hy : y≤18)\n    (hcarry : (x+(y+q.hi)%2)/10=q.lo) (hdelay : q.delay=0)\n    (hchoice : if e.val=1 then y=9 ∧ q.lo≠q.hi\n      else q.hi≤y+20*q.lo ∧ (x+q.hi)/10=q.lo)\n    (hvalue : x=oddValue q y e) :\n    Step 1 ⟨(y+q.hi)%2,(x+q.hi)/10,0⟩ x y q",
+      "pin": {
+        "git_blob": "e0793c5259b3996f874cde8b627056a2592c9ba5",
+        "bytes": 1107,
+        "sha256": "241ea5414da474e362d368485989213bd05c4fe26808a4bc4f77f0fabbf616e4"
+      }
+    },
+    {
+      "name": "link_of_compatible",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem link_of_compatible (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O M) (predecessorColumn q O) q",
+      "pin": {
+        "git_blob": "5bde1bee19a79acd3965884779ffc2b7fdedea11",
+        "bytes": 2028,
+        "sha256": "cc726d43f51e228a326486b1b814bf4a6b1d184dc3820c8ee53b1c5047300aeb"
+      }
+    },
+    {
+      "name": "odd_recover",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem odd_recover (p q : Port) (x y : Nat) (e : Fin 2)\n    (hh : q.hi≤1) (h : Step 1 p x y q)\n    (he : e.val=1 ↔ p.hi≠q.lo) :\n    x=oddValue q y e",
+      "pin": {
+        "git_blob": "37005857deef484898c8890b3887c85158278fae",
+        "bytes": 627,
+        "sha256": "076dd06d1ac132361d1b23f3ba175072711b8187c1137b6287efb24a4055a2c7"
+      }
+    },
+    {
+      "name": "recover_column",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem recover_column (p q : Profile) (x : Column) (O : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : Link p x q)\n    (hO : ∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo)) :\n    x=predecessorColumn q O",
+      "pin": {
+        "git_blob": "d67a76c4e1d6578f173bbcc32b3ec53451c1fe75",
+        "bytes": 1980,
+        "sha256": "9790830fbc3d21b9196d6412947e5042f60398879c096e6d22c5dfc7c8bb3706"
+      }
+    },
+    {
+      "name": "compatible_of_actual",
+      "visibility": "private",
+      "kind": "theorem",
+      "header": "private theorem compatible_of_actual (p q : Profile) (x : Column)\n    (O M : Time → Fin 2) (hhi : ∀ i, (q i).hi≤1) (h : Link p x q)\n    (hO : ∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo))\n    (hM : ∀ i, (M i).val=(p i).lo)\n    (hx : x=predecessorColumn q O) : CarryCompatible q O M",
+      "pin": {
+        "git_blob": "3eea6c4323669c1be600d815caaa5a6506278c1e",
+        "bytes": 2660,
+        "sha256": "8a6fdfb9d7c1063c175bf9d7b600dc721917b594aa44b905602b9f198fe6cf3d"
+      }
+    },
+    {
+      "name": "incoming_transfer_iff",
+      "visibility": "public",
+      "kind": "theorem",
+      "header": "theorem incoming_transfer_iff (p q : Profile) (x : Column)\n    (hhi : ∀ i, (q i).hi≤1) :\n    Link p x q ↔\n    ∃ O M : Time → Fin 2,\n      p=predecessorProfile q O M ∧ x=predecessorColumn q O ∧\n      (∀ i, (M i).val=(p i).lo) ∧\n      (∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo)) ∧\n      CarryCompatible q O M",
+      "pin": {
+        "git_blob": "555e262e963ead9bbb89962691c2270f8fc864f4",
+        "bytes": 1717,
+        "sha256": "19311267c639c9dbf7178c58c5b8628ff8a21f4b6b80ff83a9eff0716ea198f0"
+      }
+    },
+    {
+      "name": "second_family_transfer",
+      "visibility": "public",
+      "kind": "theorem",
+      "header": "theorem second_family_transfer (B C D E F : TwelveBlock → Fin 2)\n    (N O M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (N i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(N i).val)\n    (hcarry : CarryCompatible (outerProfile B C D E F N) O M) :\n    Link (predecessorProfile (outerProfile B C D E F N) O M)\n      (predecessorColumn (outerProfile B C D E F N) O) (outerProfile B C D E F N) ∧\n    Link (outerProfile B C D E F N) (outerColumn B C D E F)\n      (innerProfile B C D E F)",
+      "pin": {
+        "git_blob": "8ab240b5f5764904def950f31e2ee86a97e5507e",
+        "bytes": 882,
+        "sha256": "aa9eb22e73dc0588f1b464784a479d17399c9c24b85ba7c9f6a0d00cacbbba96"
+      }
+    }
+  ],
+  "supplier_pins": {
+    "Port": {
+      "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+      "bytes": 3565,
+      "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+    },
+    "Edge": {
+      "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+      "bytes": 4820,
+      "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+    },
+    "Trace": {
+      "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+      "bytes": 5107,
+      "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+    },
+    "Clock": {
+      "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+      "bytes": 4236,
+      "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+    },
+    "Predecessor": {
+      "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+      "bytes": 18739,
+      "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+    },
+    "SourceInverse": {
+      "git_blob": "513f85c1234d003541893e51740244ccf77dfc5d",
+      "bytes": 7987,
+      "sha256": "114b4fb4f0784692f42dbb30640b8843051025f056ae6e596b7e99354be77276"
+    },
+    "Second": {
+      "git_blob": "1c22cf33edab5b95f93321ecfcfc697aecd1142c",
+      "bytes": 11392,
+      "sha256": "70759813a41bced4d0e4daac19008cb49d28f6c0e9a984f746faabeaa376f077"
+    },
+    "CompleteSecond": {
+      "git_blob": "246480da6cb931099879cde74e84fcf873be6f0b",
+      "bytes": 21577,
+      "sha256": "7451caf6d55630b705a8bf8d43a625198598e6bab07363f5f82eddf1351bc533"
+    }
+  },
+  "supplier_regions": [
+    {
+      "owner": "Port",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "name": "Port",
+      "pin": {
+        "git_blob": "e9fee620d7a0b7b8b4c8aa7f6a1d64f95ff393e0",
+        "bytes": 81,
+        "sha256": "6045bd3143c3f07fe2c64e9c93f462213a433abd8158be1fe56ef4bc83d14286"
+      },
+      "text": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Port",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "name": "Legal",
+      "pin": {
+        "git_blob": "b6ee9877e27bcc226732938c75a69ce3e3065a12",
+        "bytes": 69,
+        "sha256": "e66ce11df6969ae33460a9de43c10e86aeca841207ab0e43f31280a8bb5f4512"
+      },
+      "text": "def Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Port",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "name": "Valid",
+      "pin": {
+        "git_blob": "1383d461a124117422de480b155504a5a597ddfd",
+        "bytes": 88,
+        "sha256": "d0974308cfd317c8e3dd4b1d0f5960475b69ff91bcad7c24f8f0005da5b0f504"
+      },
+      "text": "def Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Port",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "name": "Bind",
+      "pin": {
+        "git_blob": "2c76c34d6dfa3b752acc8fc8e16afb8336a991a2",
+        "bytes": 112,
+        "sha256": "41e1fa7311fff0443570a1c4b44de75a38969798bf1908aa6a291f256603a414"
+      },
+      "text": "def Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Port",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "name": "Emit",
+      "pin": {
+        "git_blob": "73e3605be792dd37aaaf87484d7ce98eba839a1c",
+        "bytes": 141,
+        "sha256": "7490a25ac391e0116830770f569901606e43098ebe27a3acc3c037145a0c99f7"
+      },
+      "text": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Edge",
+      "source": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "name": "Step",
+      "pin": {
+        "git_blob": "4802e2fa8ada17ba75b505d0531faec1042353ec",
+        "bytes": 236,
+        "sha256": "60364be17289d267d93816af4e6b931185fd7d80d929259a4bf903df866f787d"
+      },
+      "text": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Trace",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "name": "Time",
+      "pin": {
+        "git_blob": "1002e5bb6c61292154a726eb3283803155b10faf",
+        "bytes": 23,
+        "sha256": "61160cfede5a35260c3ebbcc248e02baeae57034b90fbc5dc999ea3abe2f3f62"
+      },
+      "text": "abbrev Time := Fin 240\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Trace",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "name": "Column",
+      "pin": {
+        "git_blob": "4c145af52e502901b91ee642df754e526649d1ef",
+        "bytes": 30,
+        "sha256": "89fcf56551d3c4d4e3ce6c58c7bdd913e8055f3642a64039dfc0a0ff6340d9b0"
+      },
+      "text": "abbrev Column := Time → Nat\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Trace",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "name": "Profile",
+      "pin": {
+        "git_blob": "e5e34a860d36028fe8b43c3b1212f07ece1e40a0",
+        "bytes": 32,
+        "sha256": "a5f69efb34f0a7ccb185bba159ec580382360d3ff90931a6e8297233909dbabf"
+      },
+      "text": "abbrev Profile := Time → Port\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Trace",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "name": "tick",
+      "pin": {
+        "git_blob": "f3499f485b655092d35bc5a955b342aaa122acaf",
+        "bytes": 81,
+        "sha256": "42163b12473618f9dd023296ddb9b91125252414e89d2282b1262d9a1a9e92e1"
+      },
+      "text": "def tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Trace",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "name": "Link",
+      "pin": {
+        "git_blob": "7df6535aff6943c9173dae5ed2da26b77d89c6df",
+        "bytes": 112,
+        "sha256": "5b9782d881625791252a3936d5a2b7b90fa90cd0d203b9b936ba024a92471b6b"
+      },
+      "text": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Clock",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "clock",
+      "pin": {
+        "git_blob": "28884a2f07606726548af5d1b55dc8a3c159d245",
+        "bytes": 56,
+        "sha256": "bdddcaa9afbcfd4abcbac89b58eeae40e6af52287796a625bf285e1df76011da"
+      },
+      "text": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Clock",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "advance",
+      "pin": {
+        "git_blob": "65f4ea0467d807f41f25f9920bd55091abc80da5",
+        "bytes": 58,
+        "sha256": "0b2054f067dd8aa46dfc2dec161876976ef39df68062b0bd724e188714e65ccf"
+      },
+      "text": "def advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Predecessor",
+      "source": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "name": "step_phase",
+      "pin": {
+        "git_blob": "900725ba491d605988aa54d5d6e348a263b114c7",
+        "bytes": 236,
+        "sha256": "7c23dddb04c4feda47ef9de4a6f48b4f8e2e6989cefea63dcd2d4eb8577dfbf3"
+      },
+      "text": "private theorem step_phase (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ Step (t%4) p x y q := by\n  have htwo : (t%4)%2 = t%2 := by omega\n  simp only [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Nat.mod_mod,htwo]\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "SourceInverse",
+      "source": {
+        "git_blob": "513f85c1234d003541893e51740244ccf77dfc5d",
+        "bytes": 7987,
+        "sha256": "114b4fb4f0784692f42dbb30640b8843051025f056ae6e596b7e99354be77276"
+      },
+      "name": "source_unique",
+      "pin": {
+        "git_blob": "2d7f8bb918a692a266dce18a1a97873221dde073",
+        "bytes": 1498,
+        "sha256": "5444d39d723b91c5f88ff09b08f1b2a1a34329316e53463727336b6bf7edb8ff"
+      },
+      "text": "private theorem source_unique (t x y : Nat) (p0 p1 q : Port)\n    (h0 : Step t p0 x y q) (h1 : Step t p1 x y q)\n    (heven : t%2=0 → p0.lo=p1.lo) : p0=p1 := by\n  rcases h0 with ⟨v0,_,_,lo0,hi0,emit0,_⟩\n  rcases h1 with ⟨v1,_,_,lo1,hi1,emit1,_⟩\n  have hh : p0.hi=p1.hi := hi0.symm.trans hi1\n  have hl : p0.lo=p1.lo := by\n    by_cases ht : t%2=0\n    · exact heven ht\n    · have ha : t%4≠0 := by omega\n      simp [Emit,W20ScalarT240.clock,W20ScalarT240.advance,ht,ha] at emit0 emit1\n      omega\n  have hd : p0.delay=p1.delay := by\n    by_cases ht : t%2=0\n    · by_cases ha : t%4=0\n      · have e0 : (x+p0.lo)%10=p0.delay := by\n          simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance,ht,ha] using emit0\n        have e1 : (x+p1.lo)%10=p1.delay := by\n          simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance,ht,ha] using emit1\n        rw [hl] at e0\n        exact e0.symm.trans e1\n      · have e0 : (x+p0.lo)%10+p0.delay=y := by\n          simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance,ht,ha] using emit0\n        have e1 : (x+p1.lo)%10+p1.delay=y := by\n          simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance,ht,ha] using emit1\n        rw [hl] at e0\n        omega\n    · have hz : W20ScalarT240.clock t=0 := by simp [W20ScalarT240.clock,ht]\n      exact (v0.2.2.2 hz).trans (v1.2.2.2 hz).symm\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  change l0=l1 at hl\n  change h0=h1 at hh\n  change d0=d1 at hd\n  cases hl\n  cases hh\n  cases hd\n  rfl\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Second",
+      "source": {
+        "git_blob": "1c22cf33edab5b95f93321ecfcfc697aecd1142c",
+        "bytes": 11392,
+        "sha256": "70759813a41bced4d0e4daac19008cb49d28f6c0e9a984f746faabeaa376f077"
+      },
+      "name": "outerProfile",
+      "pin": {
+        "git_blob": "45ecdc59ac976ca24d9c5ef8e95fa4c7bccd3d58",
+        "bytes": 200,
+        "sha256": "1622cc3e426b655cc185557026166cb2980e87101cf86a2a3d7cbeb1bbedcdd8"
+      },
+      "text": "def outerProfile (B C D E F : TwelveBlock → Fin 2) (M : Time → Fin 2) : Profile :=\n  fun i => secondPort (phase i) (B (block i)) (C (block i))\n    (D (block i)) (E (block i)) (F (block i)) (M i)\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Second",
+      "source": {
+        "git_blob": "1c22cf33edab5b95f93321ecfcfc697aecd1142c",
+        "bytes": 11392,
+        "sha256": "70759813a41bced4d0e4daac19008cb49d28f6c0e9a984f746faabeaa376f077"
+      },
+      "name": "outerColumn",
+      "pin": {
+        "git_blob": "a8d32590ac5b74d58783947a87d4d5cda38885f4",
+        "bytes": 103,
+        "sha256": "6a1838c96514509d3f9151a13405453950b37fd4bae5ff23f0b0f731690964d6"
+      },
+      "text": "def outerColumn (B C D E F : TwelveBlock → Fin 2) : Column :=\n  sampled secondCoefficient B C D E F\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Second",
+      "source": {
+        "git_blob": "1c22cf33edab5b95f93321ecfcfc697aecd1142c",
+        "bytes": 11392,
+        "sha256": "70759813a41bced4d0e4daac19008cb49d28f6c0e9a984f746faabeaa376f077"
+      },
+      "name": "innerProfile",
+      "pin": {
+        "git_blob": "a1aa7c2fefcd838d7e65ede838c72f3b2e4cb156",
+        "bytes": 114,
+        "sha256": "7423ff35da62a7f40ecd07681f9f1f148ba5d341fc618efdbccb7d9e2e6b1717"
+      },
+      "text": "def innerProfile (B C D E F : TwelveBlock → Fin 2) : Profile :=\n  capProfile (fun _ => 1) B (innerLow C D E F)\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "Second",
+      "source": {
+        "git_blob": "1c22cf33edab5b95f93321ecfcfc697aecd1142c",
+        "bytes": 11392,
+        "sha256": "70759813a41bced4d0e4daac19008cb49d28f6c0e9a984f746faabeaa376f077"
+      },
+      "name": "second_extension_link",
+      "pin": {
+        "git_blob": "2cd4ecfa43348edca4b7b650e825beaba85e0537",
+        "bytes": 1177,
+        "sha256": "d4ff7fe57f2c7295fee46bf5a1aefccbb80e69ee9e7bacd2cebc49bba4a7bf51"
+      },
+      "text": "theorem second_extension_link (B C D E F : TwelveBlock → Fin 2)\n    (M : Time → Fin 2)\n    (hBD : ∀ j, (B j).val≤(D j).val)\n    (hEB : ∀ j, (E j).val≤(B j).val)\n    (h2 : ∀ i, (phase i).val=2 →\n      (M i).val≤4*(C (block i)).val+2*(D (block i)).val-(B (block i)).val)\n    (h6 : ∀ i, (phase i).val=6 → (B (block i)).val≤(M i).val) :\n    Link (outerProfile B C D E F M) (outerColumn B C D E F)\n      (innerProfile B C D E F) := by\n  intro i\n  change Step i.val (outerProfile B C D E F M i) (outerColumn B C D E F i)\n    (outerColumn B C D E F (tick i)) (innerProfile B C D E F i)\n  have hf := finite_second_extension (phase i) (B (block i)) (C (block i))\n    (D (block i)) (E (block i)) (F (block i)) (M i)\n    (hBD (block i)) (hEB (block i)) (h2 i) (h6 i)\n  rw [column_next B C D E F i]\n  have h4 : (i.val%12)%4=i.val%4 := by omega\n  have h2mod : (i.val%12)%2=i.val%2 := by omega\n  simpa only [outerProfile,outerColumn,sampled,innerProfile,capProfile,innerLow,\n    phase,Step,Valid,Legal,Emit,W20Spatial.Bind,W20ScalarT240.clock,\n    W20ScalarT240.advance,h4,h2mod] using hf.1\n\n/-- The SAME rows give an original finite symmetric trace of widths6/5. -/\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    },
+    {
+      "owner": "CompleteSecond",
+      "source": {
+        "git_blob": "246480da6cb931099879cde74e84fcf873be6f0b",
+        "bytes": 21577,
+        "sha256": "7451caf6d55630b705a8bf8d43a625198598e6bab07363f5f82eddf1351bc533"
+      },
+      "name": "incoming_cap_second_iff",
+      "pin": {
+        "git_blob": "837da4f4ad67a75d466ae9d515e16340e59d9546",
+        "bytes": 2276,
+        "sha256": "b52db75632623f6a96e85104dcc46021ab238bb467b20c32a73d31f5086e1668"
+      },
+      "text": "theorem incoming_cap_second_iff\n    (A B : TwelveBlock → Fin 2) (L : Time → Fin 2) (p : Profile) (x : Column) :\n    Link p x (capProfile A B L) ↔\n    A=(fun _ => 1) ∧\n    (∀ j, (L (atTime j 0)).val=1 ∧ (L (atTime j 2)).val=1) ∧\n    (∀ j, (B j).val≤(lowWord L 6 j).val) ∧\n    (∀ j, (lowWord L 8 j).val≤(B j).val) ∧\n    ∃ M : Time → Fin 2,\n      p=outerProfile B (lowWord L 4) (lowWord L 6) (lowWord L 8) (lowWord L 10) M ∧\n      x=outerColumn B (lowWord L 4) (lowWord L 6) (lowWord L 8) (lowWord L 10) ∧\n      (∀ i, (M i).val=(p i).lo) ∧\n      (∀ i, (phase i).val=2 →\n        (M i).val≤4*(lowWord L 4 (block i)).val+\n          2*(lowWord L 6 (block i)).val-(B (block i)).val) ∧\n      (∀ i, (phase i).val=6 → (B (block i)).val≤(M i).val) := by\n  constructor\n  · intro h\n    have hd := second_incoming_forced_data A B L p x h\n    have h02 : ∀ j, (L (atTime j 0)).val=1 ∧ (L (atTime j 2)).val=1 :=\n      fun j => ⟨(hd.2 j).1,(hd.2 j).2.1⟩\n    have ht : capProfile A B L=\n        innerProfile B (lowWord L 4) (lowWord L 6) (lowWord L 8) (lowWord L 10) := by\n      calc\n        capProfile A B L=capProfile (fun _ => 1) B L :=\n          congrArg (fun Z => capProfile Z B L) hd.1\n        _=innerProfile B (lowWord L 4) (lowWord L 6) (lowWord L 8) (lowWord L 10) :=\n          cap_as_inner B L (fun j => (h02 j).1) (fun j => (h02 j).2)\n    have hh : Link p x\n        (innerProfile B (lowWord L 4) (lowWord L 6) (lowWord L 8) (lowWord L 10)) := by\n      simpa only [ht] using h\n    rcases (incoming_second_iff B (lowWord L 4) (lowWord L 6)\n      (lowWord L 8) (lowWord L 10) p x).mp hh with ⟨hBD,hEB,hM⟩\n    exact ⟨hd.1,h02,hBD,hEB,hM⟩\n  · rintro ⟨hA,h02,hBD,hEB,hM⟩\n    have ht : capProfile A B L=\n        innerProfile B (lowWord L 4) (lowWord L 6) (lowWord L 8) (lowWord L 10) := by\n      calc\n        capProfile A B L=capProfile (fun _ => 1) B L :=\n          congrArg (fun Z => capProfile Z B L) hA\n        _=innerProfile B (lowWord L 4) (lowWord L 6) (lowWord L 8) (lowWord L 10) :=\n          cap_as_inner B L (fun j => (h02 j).1) (fun j => (h02 j).2)\n    have hh := (incoming_second_iff B (lowWord L 4) (lowWord L 6)\n      (lowWord L 8) (lowWord L 10) p x).mpr ⟨hBD,hEB,hM⟩\n    simpa only [ht] using hh\n\n",
+      "custody": "Literal complete region; its pin is a content identity, not an additional ordinary-publication claim."
+    }
+  ],
+  "dependency_status": {
+    "original_operator": "Original Port/Edge/Trace/Clock and RootPredecessor source are reused from retained hash-bound supplier custody. No provider replay occurs.",
+    "source_unique": {
+      "source": {
+        "git_blob": "513f85c1234d003541893e51740244ccf77dfc5d",
+        "bytes": 7987,
+        "sha256": "114b4fb4f0784692f42dbb30640b8843051025f056ae6e596b7e99354be77276"
+      },
+      "repair_author": {
+        "git_blob": "ca1fd81e20211de2dcfa30a93fe49d1135e7be2b",
+        "bytes": 48841,
+        "sha256": "d3980545721dd5fde45c1824c7849735a9dcc61b561177ed44beb43001f1cff9"
+      },
+      "status": "Root reports original Native37 strict/replay/full-type PASS for selected513f. The full original receipt is Root-owned; this author performs no replay. source_unique itself is literal."
+    },
+    "complete_second": {
+      "source": {
+        "git_blob": "246480da6cb931099879cde74e84fcf873be6f0b",
+        "bytes": 21577,
+        "sha256": "7451caf6d55630b705a8bf8d43a625198598e6bab07363f5f82eddf1351bc533"
+      },
+      "audit": {
+        "git_blob": "90c4202ead04777f2cc36f0cbf91f82e8445e549",
+        "bytes": 2184,
+        "sha256": "18a1e3c0a15a4115975257364a704e2b5f427b54edba49fa2a6e30ab380f8821"
+      },
+      "author": {
+        "git_blob": "2eaed3e813247d714bdc9111f220b3c1da455045",
+        "bytes": 67809,
+        "sha256": "ee12f6b9cb6314758190456263e570a1f1c2eea124bdc08b0151dc102460f983"
+      },
+      "original_source": "95cf6fa78b4c90511d84e8b834d98ae2ca011077",
+      "source_peer": "d86f6df2032e5877fb8c551c71ba88fa20e02db1",
+      "projection_peer": "1a8e6ce32d89e5f715294e563dcc88c3d31466c4",
+      "status": "Selected246480 repairs only two measured cap_as_inner record equalities after original Native37 failure of f55e. Both complete iff types and the consumed public region remain literal. Native acceptance of this module remains pending.",
+      "measured_repair_author": {
+        "git_blob": "80528cb36166edfef7352a1b69cfd080bf6c1350",
+        "bytes": 36621,
+        "sha256": "96e8cd79949685c6f4de8d4a232ef86f58a600df320cc632a774e228deb65d5f"
+      },
+      "failed_predecessor": {
+        "git_blob": "f55ede1d2b7aaaf490c4f857fdc4e2d1a0df260e",
+        "bytes": 21433,
+        "sha256": "8020877bbd74afe13c334b2501eb1c4bcd13051437d4107ae4ad7baf50367cc5"
+      },
+      "failure": {
+        "git_blob": "37ecc8c84d92de0afe10bd3d00c3a81d9d445500",
+        "bytes": 1824,
+        "sha256": "a0df2541c2d26fee9296e3668f02ebc4e2f27009dc46ea871f294738f9afffc2"
+      }
+    },
+    "second_constructor": {
+      "source": {
+        "git_blob": "1c22cf33edab5b95f93321ecfcfc697aecd1142c",
+        "bytes": 11392,
+        "sha256": "70759813a41bced4d0e4daac19008cb49d28f6c0e9a984f746faabeaa376f077"
+      },
+      "audit": {
+        "git_blob": "6c1a69a0edc2bd75ab452d7e0d3c4930dfc2fa2a",
+        "bytes": 3051,
+        "sha256": "329bd050a22781c1dc2b77563e643bf39246df098e1a344ffd2df48de4ab191c"
+      },
+      "status": "Root reports original Native37 strict/replay/full-type PASS for selected1c22. This source reuses its explicit family and actual Link without repeating any finite tuple or provider."
+    }
+  },
+  "decoder_contract": {
+    "target": "q : original W20Spatial.Profile = Fin240 → Port, with explicit ∀i,q(i).hi≤1",
+    "residue": "R(lo,hi,r)=9 if (hi=0 and r=9) or (hi=1 and r=0); otherwise 10*lo+r-hi, using Nat subtraction.",
+    "growing": "x=R(q.lo,q.hi,q.delay), determined by q alone.",
+    "odd": "For selected bit e, x=9 when e=1, otherwise floor((y+20*q.lo-q.hi)/2). The source low carry is (y+q.hi)%2. The exceptional branch requires y=9 and q.lo≠q.hi.",
+    "moving": "x=R(q.lo,q.hi,y-q.delay), with the explicit range q.delay≤y≤q.delay+9.",
+    "temporal_order": "Growing phase2 is computed directly; odd1 then moving0 follow backward. Odd3 uses the next moving0. Every lookup is original tick on Fin240, including239→0.",
+    "source_fields": "low is selected M at even times and the derived parity at odd times; high is (x+q.hi)/10; delay is (x+low)%10 at moving phases, y-(x+low)%10 at growing phases, and0 at odd phases.",
+    "residual_common": [
+      "x≤18",
+      "(x+sourceLow)/10=q.lo"
+    ],
+    "residual_moving": [
+      "q.delay≤y",
+      "y≤q.delay+9"
+    ],
+    "residual_growing": [
+      "q.delay≤9",
+      "(x+sourceLow)%10≤y",
+      "y≤(x+sourceLow)%10+9"
+    ],
+    "residual_odd": [
+      "q.delay=0",
+      "If e=1: y=9 and q.lo≠q.hi",
+      "If e≠1: q.hi≤y+20*q.lo and (x+q.hi)/10=q.lo"
+    ],
+    "hidden_assumptions": "CarryCompatible has no Step, Link, existential column, donor match, period12 premise, or supplied predecessor assumption."
+  },
+  "findings": [
+    "The target-high bound is explicit in incoming_transfer_iff. It is not inferred from an arbitrary original Step, whose target Port is not required to be Valid.",
+    "For an actual coefficient bounded by18, two bit carry inputs have equal decimal quotients unless the coefficient is9. This yields the exact two boundary residue cases.",
+    "A growing phase therefore has a q-only coefficient; no source-high bit or guessed coefficient is required.",
+    "At odd phases the source low carry is forced by (next coefficient+q.hi)%2. The sole extra coefficient9 branch occurs at next coefficient9 with different target low/high carries; the regular branch is an explicit quotient.",
+    "The selected odd exception bit is tied in the complete iff to the SAME actual source high carry differing from target low carry.",
+    "Moving phases use the same residue decoder on next coefficient minus target delay; explicit inequalities prevent truncated Nat subtraction from introducing false constructions.",
+    "The full column is computed with at most three original tick look-aheads. No temporal period smaller than240 is assumed, so all20 twelve-block words remain variable.",
+    "CarryCompatible is a finite arithmetic certificate over the computed column and source low word. The constructive proof derives original Step at every time, preserving both carries and delay.",
+    "Every original incoming Link with the stated target-high bound supplies canonical bits and satisfies that certificate. The existing source_unique theorem identifies the SAME complete p/x after reconstruction.",
+    "second_family_transfer instantiates the current exhaustive Second family and returns two joined actual Links. Its target-high bound comes from the existing actual Second constructor; the only added premise is the explicit carry certificate.",
+    "The generic transfer is separate from Spatial's selected outward constructors and forthcoming one-column physical assembly. It does not claim a finite symmetric row, donor attachment, compact return, or decimal witness.",
+    "The consumed n50 fixed-center result and the separate free-center search are unchanged. No new computation or finite exclusion is performed."
+  ],
+  "scope_coordination": {
+    "parent": "Root authorized a q-only constructive transfer with explicit arithmetic residuals and a concrete Second-family specialization.",
+    "spatial": "No equivalent frozen q-only endpoint was cached. Spatial supplied the boundary9/odd-exception observation and owns the separate physical one-column assembly and wider Fourth outward construction.",
+    "old_sources_unchanged": [
+      "513f85c1234d003541893e51740244ccf77dfc5d",
+      "1c22cf33edab5b95f93321ecfcfc697aecd1142c",
+      "246480da6cb931099879cde74e84fcf873be6f0b"
+    ],
+    "measured_prerequisite_repair": "The246480 proof-only successor and its inverse were separately published before this transfer author. Transfer source/audit were unchanged by that repair."
+  },
+  "checks": [
+    {
+      "id": "thirty_declarations",
+      "pass": true
+    },
+    {
+      "id": "two_public_theorems",
+      "pass": true
+    },
+    {
+      "id": "explicit_target_high_bound",
+      "pass": true
+    },
+    {
+      "id": "no_added_Valid_target_in_generic_type",
+      "pass": true
+    },
+    {
+      "id": "residue_two_boundary_nine_cases",
+      "pass": true
+    },
+    {
+      "id": "growing_value_q_only",
+      "pass": true
+    },
+    {
+      "id": "odd_regular_or_exception",
+      "pass": true
+    },
+    {
+      "id": "moving_residue_guarded",
+      "pass": true
+    },
+    {
+      "id": "odd_source_low_not_guessed",
+      "pass": true
+    },
+    {
+      "id": "both_source_carry_fields",
+      "pass": true
+    },
+    {
+      "id": "original_delay_polarity",
+      "pass": true
+    },
+    {
+      "id": "no_hidden_Step_Link_or_exists_in_arithmetic_predicate",
+      "pass": true
+    },
+    {
+      "id": "coefficient_bound_explicit",
+      "pass": true
+    },
+    {
+      "id": "low_quotient_explicit",
+      "pass": true
+    },
+    {
+      "id": "odd_regular_high_quotient_explicit",
+      "pass": true
+    },
+    {
+      "id": "odd_Nat_subtraction_feasibility",
+      "pass": true
+    },
+    {
+      "id": "growing_remainder_and_window",
+      "pass": true
+    },
+    {
+      "id": "odd_delay_and_exception",
+      "pass": true
+    },
+    {
+      "id": "tick_seam_retained",
+      "pass": true
+    },
+    {
+      "id": "no_period12_or80_reindexing",
+      "pass": true
+    },
+    {
+      "id": "canonical_actual_exception_choice",
+      "pass": true
+    },
+    {
+      "id": "canonical_actual_low_word",
+      "pass": true
+    },
+    {
+      "id": "same_source_uniqueness_join",
+      "pass": true
+    },
+    {
+      "id": "constructive_link_from_arithmetic",
+      "pass": true
+    },
+    {
+      "id": "Second_bound_from_actual_constructor",
+      "pass": true
+    },
+    {
+      "id": "Second_same_computed_middle",
+      "pass": true
+    },
+    {
+      "id": "full_audit_type_equality",
+      "pass": true
+    },
+    {
+      "id": "no_finite_or_native_evaluation",
+      "pass": true
+    },
+    {
+      "id": "two_private_bindings",
+      "pass": true
+    },
+    {
+      "id": "twenty_literal_supplier_regions",
+      "pass": true
+    },
+    {
+      "id": "selected_repair_sources",
+      "pass": true
+    }
+  ],
+  "execution": {
+    "original_Step_evaluation": 0,
+    "finite_enumeration": 0,
+    "encoder": 0,
+    "solver": 0,
+    "original_map": 0,
+    "Lean_native": 0,
+    "provider_replay": 0,
+    "new_task_or_model": 0,
+    "workflow_or_ref": 0
+  }
+}
