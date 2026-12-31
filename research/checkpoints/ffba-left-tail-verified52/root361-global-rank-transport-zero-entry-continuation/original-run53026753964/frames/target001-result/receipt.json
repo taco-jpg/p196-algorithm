@@ -1,0 +1,892 @@
+{
+  "schema": "FFBA_ROOT361_TRANSPORT_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+  "module": "P196.CarrySwitchGlobalRankTransport",
+  "source": {
+    "bytes": 4525,
+    "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812",
+    "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca"
+  },
+  "exact_source_utf8": "import P196.CarrySwitchGlobalRank\n\n/-! Exact rank-preserving maximal-mask transport.\nGenuine source/target profiles and source-rank retention remain explicit.\nNo physical window, reserve-loss bound, or orbit entry is constructed.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchGlobalRankTransport\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchGlobalRank\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nuniverse u\n\n/-- Within one dimension, inclusion and a reverse rank bound force reverse\ninclusion of infinite masks. Finite coordinate values may still differ. -/\ntheorem extends_reverse_of_rank_le (d : Nat) :\n    ∀ p q : Fin d → Option Nat, Extends p q →\n      infiniteRank d q ≤ infiniteRank d p → Extends q p := by\n  induction d with\n  | zero =>\n      intro p q hpq hRank i hi\n      exact Fin.elim0 i\n  | succ d ih =>\n      intro p q hpq hRank\n      have hTailExtends : Extends (fun i : Fin d => p i.succ)\n          (fun i : Fin d => q i.succ) :=\n        fun i hi => hpq i.succ hi\n      have hTailMono := infiniteRank_mono d\n        (fun i => p i.succ) (fun i => q i.succ) hTailExtends\n      have hHeads :\n          (q 0 = none → p 0 = none) ∧\n          (if q 0 = none then (1 : Nat) else 0) =\n            (if p 0 = none then 1 else 0) := by\n        by_cases hp0 : p 0 = none\n        · refine ⟨(fun _ => hp0),?_⟩\n          rw [if_pos (hpq 0 hp0),if_pos hp0]\n        · have hq0 : q 0 ≠ none := by\n            intro hq0\n            have hBad := hRank\n            change (if q 0 = none then 1 else 0) +\n                infiniteRank d (fun i => q i.succ) ≤\n              (if p 0 = none then 1 else 0) +\n                infiniteRank d (fun i => p i.succ) at hBad\n            rw [if_pos hq0,if_neg hp0] at hBad\n            omega\n          refine ⟨(fun hq => False.elim (hq0 hq)),?_⟩\n          rw [if_neg hq0,if_neg hp0]\n      have hTailLe : infiniteRank d (fun i => q i.succ) ≤\n          infiniteRank d (fun i => p i.succ) := by\n        change (if q 0 = none then 1 else 0) +\n            infiniteRank d (fun i => q i.succ) ≤\n          (if p 0 = none then 1 else 0) +\n            infiniteRank d (fun i => p i.succ) at hRank\n        rw [hHeads.2] at hRank\n        omega\n      have hTailBack := ih (fun i => p i.succ)\n        (fun i => q i.succ) hTailExtends hTailLe\n      intro i\n      exact Fin.cases hHeads.1 (fun j => hTailBack j) i\n\n/-- A realized profile with greatest rank has an inclusion-maximal mask. -/\ntheorem maximal_profile_of_rank_bound {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hp : Profile R x p)\n    (hRank : ∀ q, Profile R x q → infiniteRank d q ≤ infiniteRank d p) :\n    MaximalProfile R x p := by\n  refine ⟨hp,?_⟩\n  intro q hq hpq\n  exact extends_reverse_of_rank_le d p q hpq (hRank q hq)\n\n/-- A genuine target retaining a globally maximal source rank has exactly\nthat rank and is itself maximal. The two dimensions may differ. -/\ntheorem global_rank_transport {ι : Type u}\n    (d : ι → Nat) (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (a b : ι) (p : Fin (d a) → Option Nat)\n    (q : Fin (d b) → Option Nat)\n    (hp : Profile (R a) (x a) p)\n    (hGlobal : ∀ c (r : Fin (d c) → Option Nat),\n      Profile (R c) (x c) r →\n        infiniteRank (d c) r ≤ infiniteRank (d a) p)\n    (hq : Profile (R b) (x b) q)\n    (hRetain : infiniteRank (d a) p ≤ infiniteRank (d b) q) :\n    MaximalProfile (R a) (x a) p ∧\n      MaximalProfile (R b) (x b) q ∧\n      infiniteRank (d b) q = infiniteRank (d a) p ∧\n      ∀ c (r : Fin (d c) → Option Nat),\n        Profile (R c) (x c) r →\n          infiniteRank (d c) r ≤ infiniteRank (d b) q := by\n  have hEqual : infiniteRank (d b) q = infiniteRank (d a) p :=\n    Nat.le_antisymm (hGlobal b q hq) hRetain\n  have hTargetGlobal : ∀ c (r : Fin (d c) → Option Nat),\n      Profile (R c) (x c) r →\n        infiniteRank (d c) r ≤ infiniteRank (d b) q := by\n    intro c r hr\n    exact Nat.le_trans (hGlobal c r hr) hRetain\n  exact ⟨maximal_profile_of_rank_bound (R a) (x a) p hp (hGlobal a),\n    maximal_profile_of_rank_bound (R b) (x b) q hq (hTargetGlobal b),\n    hEqual,hTargetGlobal⟩\n\n#print axioms extends_reverse_of_rank_le\n#print axioms maximal_profile_of_rank_bound\n#print axioms global_rank_transport\nend N152CarrySeparation.CarrySwitchGlobalRankTransport\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 3,
+  "expected_imported_axiom_reports": 3,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 12222,
+    "git_blob": "3bc799ab7be4c6ce67f0941b4dffb2df558e3399",
+    "sha256": "4b0f7c598be78d44f8f7d1e50c63d984109eecedcb6613d9e6071c069209fba1"
+  },
+  "source_catalog_index": 0,
+  "input_manifest": {
+    "bytes": 57046,
+    "sha256": "0ab65b26c1ff10f285a4fadab9c609d192d0350cabc74fbfeb0ad62ea034b234",
+    "git_blob": "214ef619d1db0d0d9e310bcd450accd87818da82"
+  },
+  "source_commit": "153b9a83799f466c9ae1545b021f1ed0cf81b1d6",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target001.json",
+  "imports": [
+    "P196.CarrySwitchGlobalRank"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target001-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-global-rank-transport-zero-entry-continuation-53026753964/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-global-rank-transport-zero-entry-continuation-53026753964/context/P196/CarrySwitchGlobalRankTransport.olean",
+        "P196/CarrySwitchGlobalRankTransport.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-global-rank-transport-zero-entry-continuation-53026753964/context",
+      "pid": 2324,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.2686805609999965,
+      "stdout": "'N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound' depends on axioms: [propext,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport' depends on axioms: [propext, Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 362,
+        "sha256": "84bc005ff14dab43f3b3e16d84750dede2cad2b15f752621d1baff85648bfa41",
+        "git_blob": "eb6dcc814cc7fae1cc546ad1127ecc8e53523dea"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target001-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/ffba-global-rank-transport-zero-entry-continuation-53026753964/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.CarrySwitchGlobalRankTransport"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-global-rank-transport-zero-entry-continuation-53026753964/context",
+      "pid": 2341,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.31930539199998975,
+      "stdout": "replaying P196.CarrySwitchGlobalRankTransport\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 46,
+        "sha256": "37e02c0dba6e2d5197ffad37fd6361101729a33457243793ad3f4fd4310f6bf3",
+        "git_blob": "064274fc5db3d10cb6d13ef3d91c3c1c362f6a5c"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target001-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/ffba-global-rank-transport-zero-entry-continuation-53026753964/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/ffba-global-rank-transport-zero-entry-continuation-53026753964/Audit1.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-global-rank-transport-zero-entry-continuation-53026753964/context",
+      "pid": 2350,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.22039562999998452,
+      "stdout": "'N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound' depends on axioms: [propext,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport' depends on axioms: [propext, Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 362,
+        "sha256": "84bc005ff14dab43f3b3e16d84750dede2cad2b15f752621d1baff85648bfa41",
+        "git_blob": "eb6dcc814cc7fae1cc546ad1127ecc8e53523dea"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "root_continuation_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json",
+  "intended_continuation_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json",
+  "original_zero_entry_adoption": {
+    "bytes": 4117,
+    "sha256": "9269bc30d1542f1468b4184069b7ae76b45e5d29f430ffe6640d0cf8902a92d1",
+    "git_blob": "8899251f284967e6593d12a4cd9144948c1548fb"
+  },
+  "original_run_id": 53017692821,
+  "original_run_source_native_entries": 0,
+  "maximum_total_selected_source_native_entries": 1,
+  "recursive_continuation": false,
+  "original_entry": {
+    "schema": "FFBA_TRANSPORT_ZERO_ENTRY_CONTINUATION_NATIVE_ENTRY_V1",
+    "commit": "6f2cf6be8ea2ec7c994bec2b7eca9ea80e188c0d",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json",
+    "binding_identity": {
+      "bytes": 6344,
+      "sha256": "d5e63d662837c4b2e63750b39e7e3e60fbdc1cfaa0e85c1f43cbe0f357b9ed7a",
+      "git_blob": "907bc8ff7e33320984a442b47bb7b49544d58bdb"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_TRANSPORT_ZERO_ENTRY_CONTINUATION_FILE_V1",
+      "status": "ROOT_CREATE_ONLY_ZERO_ENTRY_CONTINUATION_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53026753964",
+      "run_attempt": 1,
+      "head": "153b9a83799f466c9ae1545b021f1ed0cf81b1d6",
+      "workflow_id": 476020683,
+      "workflow_path": ".github/workflows/ffba-root361-global-rank-transport-zero-entry-continuation.yml",
+      "job_id": 164193041588,
+      "job_name": "FFBA global rank transport zero-entry continuation",
+      "owner_anchor": 8252230249,
+      "claim_marker": "FFBA_GLOBAL_RANK_TRANSPORT_ZERO_ENTRY_CONTINUATION_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 57046,
+        "sha256": "0ab65b26c1ff10f285a4fadab9c609d192d0350cabc74fbfeb0ad62ea034b234",
+        "git_blob": "214ef619d1db0d0d9e310bcd450accd87818da82"
+      },
+      "controller": {
+        "bytes": 187548,
+        "git_blob": "62db9b2f7566ff058963e9aa248082cba8d34265",
+        "sha256": "3cc42e300e1310e81ecad419b9e6fb9306d0746cbb0df728c1a987a255d78677"
+      },
+      "source_catalog": {
+        "bytes": 12222,
+        "git_blob": "3bc799ab7be4c6ce67f0941b4dffb2df558e3399",
+        "sha256": "4b0f7c598be78d44f8f7d1e50c63d984109eecedcb6613d9e6071c069209fba1"
+      },
+      "provider_catalog": {
+        "bytes": 30889,
+        "git_blob": "b572b78f517e2725e83c67e1b222d5a8fb703eac",
+        "sha256": "adf7225f130ad94aded1ff56bba8b8621b2c24aa98a7f222254a8ad05c35d809"
+      },
+      "module": "P196.CarrySwitchGlobalRankTransport",
+      "source": {
+        "bytes": 4525,
+        "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812",
+        "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca"
+      },
+      "ordered_audits": [
+        "N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le",
+        "N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound",
+        "N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport"
+      ],
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18353714374,
+      "initial_context_artifact": 18355111710,
+      "maximum_total_selected_source_native_entries": 1,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.CarrySwitchGlobalRank",
+          "source": {
+            "bytes": 6865,
+            "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+            "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+          },
+          "object": {
+            "bytes": 211096,
+            "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+            "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+          }
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "original_run_authority": {
+        "run_id": 53017692821,
+        "run_attempt": 1,
+        "head": "3c8457b3e3005fb1ef04e6aa990253a9e95f4642",
+        "job_id": 164162847234,
+        "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json",
+        "binding_identity": {
+          "bytes": 3800,
+          "git_blob": "eb6d960e59a78500459a50296d87baa1a1c1c94b",
+          "sha256": "0e594f832f82334ce343943fbec960f2aab2dc216cefb3a408f94c8e84a926a5"
+        },
+        "binding_commit": "7a202b8ac0f0327632d82a1876a78ab3220d7a04",
+        "binding_schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "evidence": {
+          "adoption": {
+            "bytes": 4117,
+            "git_blob": "8899251f284967e6593d12a4cd9144948c1548fb",
+            "sha256": "9269bc30d1542f1468b4184069b7ae76b45e5d29f430ffe6640d0cf8902a92d1"
+          },
+          "failure_analysis": {
+            "bytes": 19271,
+            "git_blob": "b1069f2d823b75921ffcacff6cf2ac0c54b204e0",
+            "sha256": "b454ed2666aab8e3f59ac6ba378184669c66d2cb0265bb1c85ae63091a14a7b5"
+          },
+          "original_controller": {
+            "bytes": 146638,
+            "git_blob": "080e4a8bddcb41c6bfa2d6cf36a93ab5cb8dc4be",
+            "sha256": "1aed54ec7c1d3a2cac99b602ae222f368a22cf43970a7565ef1bed992e794cc4"
+          },
+          "original_custody": {
+            "bytes": 56155,
+            "git_blob": "25008a792e6871f1aa0c1f9e9ed8bbd3841bb759",
+            "sha256": "c61b8513830e9425f0573e1f6ffbac08565919843aef6d49d58220f096c0ec2d"
+          },
+          "original_manifest": {
+            "bytes": 41033,
+            "git_blob": "36652d9195f82f165c1744fe06afa5ebb198e935",
+            "sha256": "0b6cd688750d6a08c0f591acab6e6882db299d2a7bac4ceacb6db5e3824b0ce1"
+          },
+          "terminal_metadata": {
+            "bytes": 21742,
+            "git_blob": "ff8c4cdc4b28d53278517d06c06fc1f87c47ec48",
+            "sha256": "09c1ab250b62f1ed71237871ca70a81b494b415e7825cc38cfe9f5f34f6b0cb0"
+          },
+          "terminal_summary": {
+            "bytes": 9862,
+            "git_blob": "d64150be87dfb0aac09c003bd34e87ef8047e607",
+            "sha256": "725631fa15540fc038c3b3c1f87b33dd10cf052f37a588860761d894c7728227"
+          }
+        },
+        "original_native_entries": 0,
+        "status": "UNENTERED_INFRASTRUCTURE_STOP"
+      },
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+        "97518ccec98b72862be055862778f7a678c2c05f"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "recursive_continuation": false,
+      "original_global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json",
+      "continuation_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json",
+          "content_identity": {
+            "bytes": 6344,
+            "sha256": "d5e63d662837c4b2e63750b39e7e3e60fbdc1cfaa0e85c1f43cbe0f357b9ed7a",
+            "git_blob": "907bc8ff7e33320984a442b47bb7b49544d58bdb"
+          },
+          "sha_argument_supplied": false
+        },
+        "response": {
+          "commit_sha": "6f2cf6be8ea2ec7c994bec2b7eca9ea80e188c0d"
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+      },
+      "commit": "6f2cf6be8ea2ec7c994bec2b7eca9ea80e188c0d",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_CURRENT_CONTINUATION_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "original_run_authority": {
+      "schema": "FFBA_PRESERVED_TRANSPORT_ZERO_ENTRY_ORIGINAL_AUTHORITY_V1",
+      "source": {
+        "bytes": 4525,
+        "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca",
+        "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812"
+      },
+      "module": "P196.CarrySwitchGlobalRankTransport",
+      "ordered_audits": [
+        "N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le",
+        "N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound",
+        "N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport"
+      ],
+      "original_run_id": 53017692821,
+      "original_job_id": 164162847234,
+      "original_head": "3c8457b3e3005fb1ef04e6aa990253a9e95f4642",
+      "original_binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json",
+      "original_binding_identity": {
+        "bytes": 3800,
+        "sha256": "0e594f832f82334ce343943fbec960f2aab2dc216cefb3a408f94c8e84a926a5",
+        "git_blob": "eb6d960e59a78500459a50296d87baa1a1c1c94b"
+      },
+      "original_binding_commit": "7a202b8ac0f0327632d82a1876a78ab3220d7a04",
+      "original_binding": {
+        "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+        "repository": "taco-jpg/p196-algorithm",
+        "branch": "main",
+        "run_id": 53017692821,
+        "run_attempt": 1,
+        "head": "3c8457b3e3005fb1ef04e6aa990253a9e95f4642",
+        "workflow_id": 475965870,
+        "workflow_path": ".github/workflows/ffba-root361-global-rank-transport-artifact-only.yml",
+        "job_id": 164162847234,
+        "job_name": "FFBA global rank transport artifact-only",
+        "owner_anchor": 8252230249,
+        "claim_marker": "FFBA_GLOBAL_RANK_TRANSPORT_ARTIFACT_ONLY_HOSTED_RESERVED",
+        "manifest": {
+          "bytes": 41033,
+          "sha256": "0b6cd688750d6a08c0f591acab6e6882db299d2a7bac4ceacb6db5e3824b0ce1",
+          "git_blob": "36652d9195f82f165c1744fe06afa5ebb198e935"
+        },
+        "controller": {
+          "bytes": 146638,
+          "sha256": "1aed54ec7c1d3a2cac99b602ae222f368a22cf43970a7565ef1bed992e794cc4",
+          "git_blob": "080e4a8bddcb41c6bfa2d6cf36a93ab5cb8dc4be"
+        },
+        "source_catalog": {
+          "bytes": 10000,
+          "sha256": "e2d66a138fc6281862ef08b9b27ff572e2ed5191219056cd9b3937c870f1438d",
+          "git_blob": "ab813950d6192c96cc70919e371c3e3a9f55cf8d"
+        },
+        "provider_catalog": {
+          "bytes": 30889,
+          "sha256": "adf7225f130ad94aded1ff56bba8b8621b2c24aa98a7f222254a8ad05c35d809",
+          "git_blob": "b572b78f517e2725e83c67e1b222d5a8fb703eac"
+        },
+        "module": "P196.CarrySwitchGlobalRankTransport",
+        "source": {
+          "bytes": 4525,
+          "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca",
+          "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812"
+        },
+        "ordered_audits": [
+          "N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le",
+          "N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound",
+          "N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport"
+        ],
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "max_original_compiler_entries": 1,
+        "probe_artifact": 18350788463,
+        "initial_context_artifact": 18351058900,
+        "direct_project_dependency_plan": [
+          {
+            "kind": "COPIED_EXACT_PROVIDER",
+            "module": "P196.CarrySwitchGlobalRank",
+            "source": {
+              "bytes": 6865,
+              "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+              "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+            },
+            "object": {
+              "bytes": 211096,
+              "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+              "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+            }
+          }
+        ],
+        "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+        "excluded_prior_sources": [
+          "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+          "fa94213c3d10530f50330b157349c529443bee13",
+          "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+          "6ab2122ed38cae13d168bf7dceae145031444ab2",
+          "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+          "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+          "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+          "332ee5edce5b6a054738fc04c453872647254d3a",
+          "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+          "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+          "7698d0102016762e108876bf461522e678d01196",
+          "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+          "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+          "9670e96b77b167c676142e515e626a68fd6b5786",
+          "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+          "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+          "97518ccec98b72862be055862778f7a678c2c05f"
+        ],
+        "prior_http403_not_resolved_or_retried": true,
+        "root_create_only_file_required": true,
+        "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json"
+      },
+      "original_create_file_arguments": {
+        "repository_full_name": "taco-jpg/p196-algorithm",
+        "branch": "main",
+        "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json",
+        "message": "research(p196): bind original rank-transport source entry to run53017692821",
+        "content": "{\n  \"schema\": \"FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2\",\n  \"status\": \"ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"main\",\n  \"run_id\": 53017692821,\n  \"run_attempt\": 1,\n  \"head\": \"3c8457b3e3005fb1ef04e6aa990253a9e95f4642\",\n  \"workflow_id\": 475965870,\n  \"workflow_path\": \".github/workflows/ffba-root361-global-rank-transport-artifact-only.yml\",\n  \"job_id\": 164162847234,\n  \"job_name\": \"FFBA global rank transport artifact-only\",\n  \"owner_anchor\": 8252230249,\n  \"claim_marker\": \"FFBA_GLOBAL_RANK_TRANSPORT_ARTIFACT_ONLY_HOSTED_RESERVED\",\n  \"manifest\": {\n    \"bytes\": 41033,\n    \"sha256\": \"0b6cd688750d6a08c0f591acab6e6882db299d2a7bac4ceacb6db5e3824b0ce1\",\n    \"git_blob\": \"36652d9195f82f165c1744fe06afa5ebb198e935\"\n  },\n  \"controller\": {\n    \"bytes\": 146638,\n    \"sha256\": \"1aed54ec7c1d3a2cac99b602ae222f368a22cf43970a7565ef1bed992e794cc4\",\n    \"git_blob\": \"080e4a8bddcb41c6bfa2d6cf36a93ab5cb8dc4be\"\n  },\n  \"source_catalog\": {\n    \"bytes\": 10000,\n    \"sha256\": \"e2d66a138fc6281862ef08b9b27ff572e2ed5191219056cd9b3937c870f1438d\",\n    \"git_blob\": \"ab813950d6192c96cc70919e371c3e3a9f55cf8d\"\n  },\n  \"provider_catalog\": {\n    \"bytes\": 30889,\n    \"sha256\": \"adf7225f130ad94aded1ff56bba8b8621b2c24aa98a7f222254a8ad05c35d809\",\n    \"git_blob\": \"b572b78f517e2725e83c67e1b222d5a8fb703eac\"\n  },\n  \"module\": \"P196.CarrySwitchGlobalRankTransport\",\n  \"source\": {\n    \"bytes\": 4525,\n    \"sha256\": \"7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca\",\n    \"git_blob\": \"b6f7f2f079dbc52acf95d6ee2f5681aff129c812\"\n  },\n  \"ordered_audits\": [\n    \"N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le\",\n    \"N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound\",\n    \"N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport\"\n  ],\n  \"verification_scope\": \"PUBLIC_THEOREM_AUDITS\",\n  \"proof_claim\": \"EXACT_ORDERED_AUDITED_THEOREMS_ONLY\",\n  \"max_original_compiler_entries\": 1,\n  \"probe_artifact\": 18350788463,\n  \"initial_context_artifact\": 18351058900,\n  \"direct_project_dependency_plan\": [\n    {\n      \"kind\": \"COPIED_EXACT_PROVIDER\",\n      \"module\": \"P196.CarrySwitchGlobalRank\",\n      \"source\": {\n        \"bytes\": 6865,\n        \"sha256\": \"2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91\",\n        \"git_blob\": \"f694969e11ab046c93140c2fe7fb4a35d78ff237\"\n      },\n      \"object\": {\n        \"bytes\": 211096,\n        \"sha256\": \"33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e\",\n        \"git_blob\": \"399ba38e205b5dd6f512c3161ae19043f3897fc0\"\n      }\n    }\n  ],\n  \"fresh_dependency_policy\": \"REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN\",\n  \"excluded_prior_sources\": [\n    \"ff757ba480beff4a76ad03a2d6b368e235f6de9e\",\n    \"fa94213c3d10530f50330b157349c529443bee13\",\n    \"47b6f6b82d4592663ee8cc3f77b71cac7a3880d3\",\n    \"6ab2122ed38cae13d168bf7dceae145031444ab2\",\n    \"8fb982b7b529e596c9efcbb042e1ebdc06c38f2a\",\n    \"fe56594243e8da4d78bed368abf4e62a2c21c65b\",\n    \"819d42ea27ccca785917dab9d58b7ce9973a7a41\",\n    \"332ee5edce5b6a054738fc04c453872647254d3a\",\n    \"dbe843ed77be6b1cf5a6aa39140c39296903728d\",\n    \"14f2f968569289ecee9c3d7423af3b1202bdf4fe\",\n    \"7698d0102016762e108876bf461522e678d01196\",\n    \"b4308dea1e8d7f2cb9670c5a7fd265fa1108179b\",\n    \"73569257c839bbec34b0392efc60f2dc3aa2ffc9\",\n    \"9670e96b77b167c676142e515e626a68fd6b5786\",\n    \"eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a\",\n    \"f694969e11ab046c93140c2fe7fb4a35d78ff237\",\n    \"97518ccec98b72862be055862778f7a678c2c05f\"\n  ],\n  \"prior_http403_not_resolved_or_retried\": true,\n  \"root_create_only_file_required\": true,\n  \"global_entry_path\": \"research/checkpoints/ffba-left-tail-verified52/original_source_entries/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json\"\n}\n"
+      },
+      "original_create_file_response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "commit_sha": "7a202b8ac0f0327632d82a1876a78ab3220d7a04"
+        },
+        "isError": false
+      },
+      "original_single_added_file_commit": {
+        "sha": "7a202b8ac0f0327632d82a1876a78ab3220d7a04",
+        "parents": [
+          "3c8457b3e3005fb1ef04e6aa990253a9e95f4642"
+        ],
+        "file": {
+          "filename": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json",
+          "status": "added",
+          "sha": "eb6d960e59a78500459a50296d87baa1a1c1c94b"
+        }
+      },
+      "original_owner_admission": {
+        "schema": "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1",
+        "repository": "taco-jpg/p196-algorithm",
+        "run_id": 53017692821,
+        "run_attempt": 1,
+        "head": "3c8457b3e3005fb1ef04e6aa990253a9e95f4642",
+        "manifest": {
+          "bytes": 41033,
+          "sha256": "0b6cd688750d6a08c0f591acab6e6882db299d2a7bac4ceacb6db5e3824b0ce1",
+          "git_blob": "36652d9195f82f165c1744fe06afa5ebb198e935"
+        },
+        "entries": [
+          {
+            "source_git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812",
+            "tool": "mcp__codex_apps__github_create_file",
+            "request": {
+              "repository_full_name": "taco-jpg/p196-algorithm",
+              "branch": "main",
+              "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/b6f7f2f079dbc52acf95d6ee2f5681aff129c812.json",
+              "content_identity": {
+                "bytes": 3800,
+                "sha256": "0e594f832f82334ce343943fbec960f2aab2dc216cefb3a408f94c8e84a926a5",
+                "git_blob": "eb6d960e59a78500459a50296d87baa1a1c1c94b"
+              },
+              "sha_argument_supplied": false
+            },
+            "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+            "response": {
+              "commit_sha": "7a202b8ac0f0327632d82a1876a78ab3220d7a04"
+            }
+          }
+        ]
+      },
+      "original_binding_run_id_preserved_as_number": true,
+      "original_native_entries": 0,
+      "zero_entry_evidence": {
+        "adoption": {
+          "bytes": 4117,
+          "sha256": "9269bc30d1542f1468b4184069b7ae76b45e5d29f430ffe6640d0cf8902a92d1",
+          "git_blob": "8899251f284967e6593d12a4cd9144948c1548fb"
+        },
+        "original_controller": {
+          "bytes": 146638,
+          "sha256": "1aed54ec7c1d3a2cac99b602ae222f368a22cf43970a7565ef1bed992e794cc4",
+          "git_blob": "080e4a8bddcb41c6bfa2d6cf36a93ab5cb8dc4be"
+        },
+        "original_manifest": {
+          "bytes": 41033,
+          "sha256": "0b6cd688750d6a08c0f591acab6e6882db299d2a7bac4ceacb6db5e3824b0ce1",
+          "git_blob": "36652d9195f82f165c1744fe06afa5ebb198e935"
+        },
+        "original_custody": {
+          "bytes": 56155,
+          "sha256": "c61b8513830e9425f0573e1f6ffbac08565919843aef6d49d58220f096c0ec2d",
+          "git_blob": "25008a792e6871f1aa0c1f9e9ed8bbd3841bb759"
+        },
+        "terminal_metadata": {
+          "bytes": 21742,
+          "sha256": "09c1ab250b62f1ed71237871ca70a81b494b415e7825cc38cfe9f5f34f6b0cb0",
+          "git_blob": "ff8c4cdc4b28d53278517d06c06fc1f87c47ec48"
+        },
+        "terminal_summary": {
+          "bytes": 9862,
+          "sha256": "725631fa15540fc038c3b3c1f87b33dd10cf052f37a588860761d894c7728227",
+          "git_blob": "d64150be87dfb0aac09c003bd34e87ef8047e607"
+        },
+        "failure_analysis": {
+          "bytes": 19271,
+          "sha256": "b454ed2666aab8e3f59ac6ba378184669c66d2cb0265bb1c85ae63091a14a7b5",
+          "git_blob": "b1069f2d823b75921ffcacff6cf2ac0c54b204e0"
+        }
+      },
+      "zero_entry_control_flow": "EXACT_PINNED_WAIT_DOMINATES_SOLE_TARGET_ENTRY_PATH",
+      "original_failure_status_preserved": true,
+      "original_owner_block_was_not_valid_runtime_admission": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "readback_schema": "FFBA_TRANSPORT_ZERO_ENTRY_CONTINUATION_READBACK_V1",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "original_run_source_invocations": 0,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.CarrySwitchGlobalRank",
+        "source": {
+          "bytes": 6865,
+          "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+          "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+        },
+        "object": {
+          "bytes": 211096,
+          "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+          "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "maximum_total_selected_source_native_entries": 1,
+    "repository_write_by_runner": false,
+    "recursive_continuation": false,
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_CONTINUATION_CREATE_FILE_RESPONSE_PRESERVING_ORIGINAL_ZERO_ENTRY_AUTHORITY",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "continuation_authority_revalidations": {
+    "compile": {
+      "source": {
+        "bytes": 4525,
+        "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812",
+        "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca"
+      },
+      "original_binding": {
+        "bytes": 3800,
+        "sha256": "0e594f832f82334ce343943fbec960f2aab2dc216cefb3a408f94c8e84a926a5",
+        "git_blob": "eb6d960e59a78500459a50296d87baa1a1c1c94b"
+      },
+      "original_binding_commit": "7a202b8ac0f0327632d82a1876a78ab3220d7a04",
+      "zero_entry_adoption": {
+        "bytes": 4117,
+        "sha256": "9269bc30d1542f1468b4184069b7ae76b45e5d29f430ffe6640d0cf8902a92d1",
+        "git_blob": "8899251f284967e6593d12a4cd9144948c1548fb"
+      },
+      "continuation_binding": {
+        "bytes": 6344,
+        "sha256": "d5e63d662837c4b2e63750b39e7e3e60fbdc1cfaa0e85c1f43cbe0f357b9ed7a",
+        "git_blob": "907bc8ff7e33320984a442b47bb7b49544d58bdb"
+      },
+      "continuation_commit": "6f2cf6be8ea2ec7c994bec2b7eca9ea80e188c0d",
+      "runtime": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "providers_unchanged": true,
+      "local_exclusive_intent_unchanged": true,
+      "current_run_id": "53026753964",
+      "current_head": "153b9a83799f466c9ae1545b021f1ed0cf81b1d6",
+      "native_stage_label": "target001-compile",
+      "process_not_created_before_this_guard": true
+    },
+    "official_checker": {
+      "source": {
+        "bytes": 4525,
+        "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812",
+        "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca"
+      },
+      "original_binding": {
+        "bytes": 3800,
+        "sha256": "0e594f832f82334ce343943fbec960f2aab2dc216cefb3a408f94c8e84a926a5",
+        "git_blob": "eb6d960e59a78500459a50296d87baa1a1c1c94b"
+      },
+      "original_binding_commit": "7a202b8ac0f0327632d82a1876a78ab3220d7a04",
+      "zero_entry_adoption": {
+        "bytes": 4117,
+        "sha256": "9269bc30d1542f1468b4184069b7ae76b45e5d29f430ffe6640d0cf8902a92d1",
+        "git_blob": "8899251f284967e6593d12a4cd9144948c1548fb"
+      },
+      "continuation_binding": {
+        "bytes": 6344,
+        "sha256": "d5e63d662837c4b2e63750b39e7e3e60fbdc1cfaa0e85c1f43cbe0f357b9ed7a",
+        "git_blob": "907bc8ff7e33320984a442b47bb7b49544d58bdb"
+      },
+      "continuation_commit": "6f2cf6be8ea2ec7c994bec2b7eca9ea80e188c0d",
+      "runtime": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "providers_unchanged": true,
+      "local_exclusive_intent_unchanged": true,
+      "current_run_id": "53026753964",
+      "current_head": "153b9a83799f466c9ae1545b021f1ed0cf81b1d6",
+      "native_stage_label": "target001-official-checker",
+      "process_not_created_before_this_guard": true
+    },
+    "imported_audit": {
+      "source": {
+        "bytes": 4525,
+        "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812",
+        "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca"
+      },
+      "original_binding": {
+        "bytes": 3800,
+        "sha256": "0e594f832f82334ce343943fbec960f2aab2dc216cefb3a408f94c8e84a926a5",
+        "git_blob": "eb6d960e59a78500459a50296d87baa1a1c1c94b"
+      },
+      "original_binding_commit": "7a202b8ac0f0327632d82a1876a78ab3220d7a04",
+      "zero_entry_adoption": {
+        "bytes": 4117,
+        "sha256": "9269bc30d1542f1468b4184069b7ae76b45e5d29f430ffe6640d0cf8902a92d1",
+        "git_blob": "8899251f284967e6593d12a4cd9144948c1548fb"
+      },
+      "continuation_binding": {
+        "bytes": 6344,
+        "sha256": "d5e63d662837c4b2e63750b39e7e3e60fbdc1cfaa0e85c1f43cbe0f357b9ed7a",
+        "git_blob": "907bc8ff7e33320984a442b47bb7b49544d58bdb"
+      },
+      "continuation_commit": "6f2cf6be8ea2ec7c994bec2b7eca9ea80e188c0d",
+      "runtime": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "providers_unchanged": true,
+      "local_exclusive_intent_unchanged": true,
+      "current_run_id": "53026753964",
+      "current_head": "153b9a83799f466c9ae1545b021f1ed0cf81b1d6",
+      "native_stage_label": "target001-imported-audit",
+      "process_not_created_before_this_guard": true
+    }
+  },
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le",
+      "N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound",
+      "N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport"
+    ]
+  },
+  "source_after": {
+    "bytes": 4525,
+    "sha256": "7acd6230b532f85af7f4d43d6fd5219d77f28553d471cf6cfbe79862871a73ca",
+    "git_blob": "b6f7f2f079dbc52acf95d6ee2f5681aff129c812"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 96768,
+        "sha256": "1748f3b1a052bd6fabd68b88dc956079942970de619f24eb65b87abd156a56eb",
+        "git_blob": "54bf11794db9fe02dc54b55f89c0f2c3db1d2bb5"
+      },
+      "path": "/home/runner/work/_temp/ffba-global-rank-transport-zero-entry-continuation-53026753964/quarantine/b6f7f2f079dbc52acf95d6ee2f5681aff129c812/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 96768,
+    "sha256": "1748f3b1a052bd6fabd68b88dc956079942970de619f24eb65b87abd156a56eb",
+    "git_blob": "54bf11794db9fe02dc54b55f89c0f2c3db1d2bb5"
+  },
+  "compile_carrier": {
+    "artifact_id": 18355108777,
+    "artifact_name": "ffba-global-rank-transport-zero-entry-continuation-53026753964-target001-compile",
+    "run": "53026753964",
+    "head": "153b9a83799f466c9ae1545b021f1ed0cf81b1d6",
+    "outer_archive": {
+      "bytes": 42005,
+      "sha256": "f13d2d50ee5c5a0766d4fc91d8c849b5c306cd198daadb3c7afd2aca22caffdd"
+    },
+    "package": {
+      "bytes": 41843,
+      "sha256": "813b207acad1f237c7a2518156b8c21fdf337c5a91e2ea128babeab7d705c104",
+      "git_blob": "5caaedccbaf3fe161856ff0bfe180f082d62fb2d"
+    },
+    "package_member": "target001-compile.tar.gz",
+    "transport": {
+      "label": "target001-compile",
+      "artifact_name": "ffba-global-rank-transport-zero-entry-continuation-53026753964-target001-compile",
+      "package": {
+        "bytes": 41843,
+        "sha256": "813b207acad1f237c7a2518156b8c21fdf337c5a91e2ea128babeab7d705c104",
+        "git_blob": "5caaedccbaf3fe161856ff0bfe180f082d62fb2d"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.067569657000007,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3885,
+            "sha256": "43bc0c0a8787850c12a5932beabbbbc3315defed516a0eb8fe9850fc70b03823",
+            "git_blob": "297661442ad9ffccb50a49d51190de7f681fc8ec"
+          },
+          "published_identity": {
+            "bytes": 3350,
+            "sha256": "496b744b72818d51ef248a8909ddaae8a1b3f97fc580706d82300e1525744bfd",
+            "git_blob": "772898397de23c5328555b92bb3ed6c60d31edf1"
+          },
+          "redactions": 1,
+          "published_path": "transport/target001-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "8cee288d49df32f24c0d1e1f798e2ff046493704b838bc1e90644900a0295806",
+            "git_blob": "a3c0e077c2d90515a45588f6f2c48f1532d3d892"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "8cee288d49df32f24c0d1e1f798e2ff046493704b838bc1e90644900a0295806",
+            "git_blob": "a3c0e077c2d90515a45588f6f2c48f1532d3d892"
+          },
+          "redactions": 0,
+          "published_path": "transport/target001-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/ffba-global-rank-transport-zero-entry-continuation-53026753964/Audit1.lean",
+  "imported_audit_source_utf8": "import P196.CarrySwitchGlobalRankTransport\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "N152CarrySeparation.CarrySwitchGlobalRankTransport.extends_reverse_of_rank_le",
+      "N152CarrySeparation.CarrySwitchGlobalRankTransport.maximal_profile_of_rank_bound",
+      "N152CarrySeparation.CarrySwitchGlobalRankTransport.global_rank_transport"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 320,
+      "sha256": "1de79ec9b49d48d5e1080be79e404cc9eec0ec17407c89e18e030d325289985e",
+      "git_blob": "2598c8a36f4387fba23f5d821d0c9a505ddb596b"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+}
