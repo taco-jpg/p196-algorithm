@@ -1,0 +1,135 @@
+import P196.Direct196Nongrowth.TwoEntryReversedHFourTransport
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Complete U/V inverse at a supplied direct-flat Q8/17 endpoint.
+The labels are genuine cuts of the supplied U/V words; no independent
+inlet, new occurrence premise, return witness or old-phase reentry is used.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryDirectFlatUVInverse
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryReversedHNineTransport
+open Direct196Nongrowth.TwoEntryReversedHFourTransport
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem cell_equal_outgoing_of_output_ne_nine
+    (x y l h lo bi : Nat)
+    (cell : Cell x y l h lo bi) (notNine : y ≠ 9) :
+    lo = h := by
+  rcases cell with ⟨cap, lb, hb, lob, bib, low, back, balance⟩
+  by_cases small : x ≤ 8
+  · omega
+  · by_cases nine : x = 9
+    · by_cases same : lo = h
+      · exact same
+      · have lowBit : lo = l := by omega
+        have backBit : h = bi := by omega
+        have opposite : l + bi = 1 := by omega
+        have outputNine : y = 9 := by omega
+        exact False.elim (notNine outputNine)
+    · have high : 10 ≤ x := by omega
+      omega
+
+private theorem pair_inverse
+    (U V Q a b m n ul ui vl vi : Nat)
+    (uc : Cell U V a m ul ui)
+    (vc : Cell V Q b n vl vi)
+    (qModes : Q = 8 ∨ Q = 17) :
+    ul = m ∧ vl = n ∧
+    ((Q = 8 ∧ b = 0 ∧ V = 4 + 10 * n ∧
+        U + a = 2 + 5 * n + 10 * m ∧ ui = a ∧ vi = 0) ∨
+     (Q = 8 ∧ b = 1 ∧ V = 3 + 10 * n ∧
+        U = 1 + 5 * n + 10 * m ∧ ui + a = 1 ∧ vi = 1) ∨
+     (Q = 17 ∧ V = 8 + 10 * n ∧
+        U + a = 4 + 5 * n + 10 * m ∧ ui = a ∧ vi + b = 1)) := by
+  have qNotNine : Q ≠ 9 := by
+    intro nine
+    rcases qModes with eight | seventeen <;> omega
+  have vOut := cell_equal_outgoing_of_output_ne_nine V Q b n vl vi vc qNotNine
+  have vNotNine : V ≠ 9 := by
+    intro nine
+    rcases vc with ⟨_cap, bb, nb, vlb, vib, lowV, backV, eqV⟩
+    have lowBit : vl = b := by omega
+    have backBit : n = vi := by omega
+    rcases qModes with eight | seventeen <;> omega
+  have uOut := cell_equal_outgoing_of_output_ne_nine U V a m ul ui uc vNotNine
+  refine ⟨uOut, vOut, ?_⟩
+  rcases uc with ⟨_ucap, ab, mb, ulb, uib, _lowU, _backU, eqU⟩
+  rcases vc with ⟨_vcap, bb, nb, vlb, vib, _lowV, _backV, eqV⟩
+  rcases qModes with eight | seventeen
+  · by_cases zero : b = 0
+    · have inner0 : vi = 0 := by omega
+      have vValue : V = 4 + 10 * n := by omega
+      have uParity : ui = a := by omega
+      exact Or.inl ⟨eight, zero, vValue, by omega, uParity, inner0⟩
+    · have one : b = 1 := by omega
+      have inner1 : vi = 1 := by omega
+      have vValue : V = 3 + 10 * n := by omega
+      have uParity : ui + a = 1 := by omega
+      exact Or.inr (Or.inl ⟨eight, one, vValue, by omega, uParity, inner1⟩)
+  · have vParity : vi + b = 1 := by omega
+    have vValue : V = 8 + 10 * n := by omega
+    have uParity : ui = a := by omega
+    exact Or.inr (Or.inr ⟨seventeen, vValue, by omega, uParity, vParity⟩)
+
+def EightSeventeenUVAt (W : Nat) (u v q : Nat → Nat) (i : Nat) : Prop :=
+  TrueUVAt W u v q i ∧
+  carry u i ≤ 1 ∧ carry v i ≤ 1 ∧
+  carry u (W - i) ≤ 1 ∧ carry v (W - i) ≤ 1 ∧
+  carry u (i + 1) ≤ 1 ∧ carry v (i + 1) ≤ 1 ∧
+  carry u (W - (i + 1)) ≤ 1 ∧ carry v (W - (i + 1)) ≤ 1 ∧
+  carry u (i + 1) = carry u (W - i) ∧
+  carry v (i + 1) = carry v (W - i) ∧
+  ((q i = 8 ∧ carry v i = 0 ∧
+      v i = 4 + 10 * carry v (W - i) ∧
+      u i + carry u i = 2 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧
+      carry u (W - (i + 1)) = carry u i ∧
+      carry v (W - (i + 1)) = 0) ∨
+   (q i = 8 ∧ carry v i = 1 ∧
+      v i = 3 + 10 * carry v (W - i) ∧
+      u i = 1 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧
+      carry u (W - (i + 1)) + carry u i = 1 ∧
+      carry v (W - (i + 1)) = 1) ∨
+   (q i = 17 ∧ v i = 8 + 10 * carry v (W - i) ∧
+      u i + carry u i = 4 + 5 * carry v (W - i) + 10 * carry u (W - i) ∧
+      carry u (W - (i + 1)) = carry u i ∧
+      carry v (W - (i + 1)) + carry v i = 1))
+
+theorem true_uv_eight_seventeen_inverse
+    (W : Nat) (u v q : Nat → Nat) (i : Nat)
+    (supplied : TrueUVAt W u v q i)
+    (qModes : q i = 8 ∨ q i = 17) :
+    EightSeventeenUVAt W u v q i := by
+  refine ⟨supplied, ?_⟩
+  rcases supplied with ⟨uc, vc, _wholeBalance⟩
+  have up := pair_inverse (u i) (v i) (q i)
+    (carry u i) (carry v i) (carry u (W - i)) (carry v (W - i))
+    (carry u (i + 1)) (carry u (W - (i + 1)))
+    (carry v (i + 1)) (carry v (W - (i + 1))) uc vc qModes
+  rcases uc with ⟨_ucap, ab, mb, ulb, uib, _lowU, _backU, _eqU⟩
+  rcases vc with ⟨_vcap, bb, nb, vlb, vib, _lowV, _backV, _eqV⟩
+  exact ⟨ab, bb, mb, nb, ulb, vlb, uib, vib, up.1, up.2.1, up.2.2⟩
+
+theorem direct_flat_uv_inverse
+    (W P : Nat) (q h p g u v : Nat → Nat) (i : Nat)
+    (supplied : H4NineAt W P q h p g u v i 8 9 9 0 1 0 1) :
+    H4NineAt W P q h p g u v i 8 9 9 0 1 0 1 ∧
+      EightSeventeenUVAt W u v q i := by
+  refine ⟨supplied, ?_⟩
+  have uv : TrueUVAt W u v q i := supplied.2.1.2.2.1
+  have qModes : q i = 8 ∨ q i = 17 := by
+    rcases supplied.2.2.2.2.1 with eight | seventeen
+    · exact Or.inl eight
+    · exact Or.inr (by omega)
+  exact true_uv_eight_seventeen_inverse W u v q i uv qModes
+
+end Direct196Nongrowth.TwoEntryDirectFlatUVInverse

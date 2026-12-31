@@ -1,0 +1,1 @@
+Fetch INPUTS identities from the same repository as exact UTF-8. Pass role→raw strings as I and parsed INPUTS as M to Function('I','M',checker)(I,M). Compare JSON.stringify(result,null,2)+'\n' byte-exactly to REPORT. This is only a source-data check; no Lean command is run.

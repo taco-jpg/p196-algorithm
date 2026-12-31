@@ -1,0 +1,485 @@
+import P196.Direct196Nongrowth.TwoEntryBothReversedNineTransport
+
+/-!
+SOURCE_ONLY_UNCOMPILED. The H4/P9 departure with H outgoing0/0
+and P outgoing1/0 returns to the existing reversed-P transport after
+two actual cells, unless the second cell is the same supplied low.
+All actual U/V data, original guard, low exit and low-nine alias remain.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryBothReversedFourRejoin
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryReversedHNineTransport
+open Direct196Nongrowth.TwoEntryReversedHFourTransport
+open Direct196Nongrowth.TwoEntryReversedPNineTransport
+open Direct196Nongrowth.TwoEntryReversedPDepartureTransport
+open Direct196Nongrowth.TwoEntryReversedPHighNineReduction
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem packed_growing
+    (base x previous h l outer lo b bi : Nat)
+    (packed : previous + l = base + 10 * outer)
+    (qc : GCell x previous h l outer lo b bi) :
+    (x ≤ 8 ∧ lo = 0 ∧ b = 0 ∧ h = x + base) ∨
+    (x = 9 ∧ lo = l ∧ b = bi ∧ h + 10 * l = 9 + base + bi) ∨
+    (10 ≤ x ∧ lo = 1 ∧ b = 1 ∧ h + 9 = x + base) := by
+  rcases qc with ⟨xcap, lb, _ob, _lob, _bb, bib, lowQ, backQ, eqQ⟩
+  by_cases small : x ≤ 8
+  · exact Or.inl ⟨small, by omega, by omega, by omega⟩
+  · by_cases nine : x = 9
+    · exact Or.inr (Or.inl ⟨nine, by omega, by omega, by omega⟩)
+    · exact Or.inr (Or.inr ⟨by omega, by omega, by omega, by omega⟩)
+
+private theorem packed_one_upper
+    (x previous h l outer lo b bi : Nat)
+    (phase : (previous = 1 ∧ l = 0 ∧ outer = 0) ∨
+      (previous = 10 ∧ l = 1 ∧ outer = 1))
+    (qc : GCell x previous h l outer lo b bi) : h ≤ 11 := by
+  have packed : previous + l = 1 + 10 * outer := by
+    rcases phase with one | ten <;> omega
+  have parts := packed_growing 1 x previous h l outer lo b bi packed qc
+  have cap := qc.1
+  have bit := qc.2.2.2.2.2.1
+  rcases parts with small | boundary | high <;> omega
+
+private theorem three_growth_range
+    (x previous h l outer lo b bi : Nat)
+    (phase : (previous = 3 ∧ l = 0 ∧ outer = 0) ∨
+      (previous = 12 ∧ l = 1 ∧ outer = 1))
+    (qc : GCell x previous h l outer lo b bi) :
+    2 ≤ h ∧
+    (4 ≤ h → h ≤ 7 →
+      lo = x / 10 ∧ b = x / 10 ∧ x + 3 = h + 9 * (x / 10)) := by
+  have packed : previous + l = 3 + 10 * outer := by
+    rcases phase with three | twelve <;> omega
+  have parts := packed_growing 3 x previous h l outer lo b bi packed qc
+  have cap := qc.1
+  have lb := qc.2.1
+  have bit := qc.2.2.2.2.2.1
+  constructor
+  · rcases parts with small | boundary | high <;> omega
+  · intro lower upper
+    rcases parts with small | boundary | high
+    · exact ⟨by omega, by omega, by omega⟩
+    · omega
+    · exact ⟨by omega, by omega, by omega⟩
+
+private theorem one_growth_nine
+    (x previous l outer lo b bi : Nat)
+    (phase : (previous = 1 ∧ l = 0 ∧ outer = 0) ∨
+      (previous = 10 ∧ l = 1 ∧ outer = 1))
+    (qc : GCell x previous 9 l outer lo b bi) :
+    (x = 8 ∨ x = 17) ∧ lo = x / 10 ∧ b = x / 10 := by
+  have packed : previous + l = 1 + 10 * outer := by
+    rcases phase with one | ten <;> omega
+  have parts := packed_growing 1 x previous 9 l outer lo b bi packed qc
+  have cap := qc.1
+  have lb := qc.2.1
+  have bit := qc.2.2.2.2.2.1
+  rcases parts with small | boundary | high
+  · exact ⟨Or.inl (by omega), by omega, by omega⟩
+  · omega
+  · exact ⟨Or.inr (by omega), by omega, by omega⟩
+
+private theorem zero_zero_one_zero
+    (h p g hl hb pl pb : Nat)
+    (hc : Cell h p 0 0 hl hb) (pc : Cell p g 1 0 pl pb)
+    (lower : 2 ≤ h) (domain : g = 9 ∨ g ≤ 4) :
+    g = 9 ∧
+      ((h = 2 ∧ p = 4 ∧ hl = 0 ∧ hb = 0 ∧ pl = 0 ∧ pb = 0) ∨
+       (h = 4 ∧ p = 9 ∧ hl = 0 ∧ hb = 1 ∧ pl = 1 ∧ pb = 0)) := by
+  rcases hc with ⟨_hcap, _hin, _hback, hlb, hbb, lowH, backH, eqH⟩
+  rcases pc with ⟨_pcap, _pin, _pback, plb, pbb, lowP, backP, eqP⟩
+  have hUpper : h ≤ 9 := by omega
+  have hl0 : hl = 0 := by omega
+  have pUpper : p ≤ 9 := by omega
+  by_cases p9 : p = 9
+  · have pl1 : pl = 1 := by omega
+    have pb0 : pb = 0 := by omega
+    exact ⟨by omega, Or.inr ⟨by omega, p9, hl0, by omega, pl1, pb0⟩⟩
+  · have pl0 : pl = 0 := by omega
+    have g9 : g = 9 := by omega
+    exact ⟨g9, Or.inl ⟨by omega, by omega, hl0, by omega, pl0, by omega⟩⟩
+
+private theorem three_growth_two
+    (x previous l outer lo b bi : Nat)
+    (phase : (previous = 3 ∧ l = 0 ∧ outer = 0) ∨
+      (previous = 12 ∧ l = 1 ∧ outer = 1))
+    (qc : GCell x previous 2 l outer lo b bi) :
+    x = 9 ∧ previous = 12 ∧ l = 1 ∧ outer = 1 ∧ lo = 1 ∧ b = 0 ∧ bi = 0 := by
+  have packed : previous + l = 3 + 10 * outer := by
+    rcases phase with three | twelve <;> omega
+  have parts := packed_growing 3 x previous 2 l outer lo b bi packed qc
+  have lb := qc.2.1
+  have bit := qc.2.2.2.2.2.1
+  rcases parts with small | boundary | high
+  · omega
+  · rcases phase with three | twelve <;>
+      exact ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega⟩
+  · omega
+
+private theorem nine_zero_back_impossible
+    (x h p g qo qb qi hl hb pl pb : Nat)
+    (qc : GCell x 9 h 1 0 qo qb qi)
+    (hc : Cell h p 0 0 hl hb)
+    (pc : Cell p g 0 0 pl pb) : False := by
+  have parts := packed_growing 10 x 9 h 1 0 qo qb qi (by omega) qc
+  have qbit := qc.2.2.2.2.2.1
+  rcases hc with ⟨_hcap, _hin, _hback, hlb, hbb, lowH, backH, eqH⟩
+  rcases pc with ⟨_pcap, _pin, _pback, _plb, pbb, _lowP, backP, _eqP⟩
+  have hUpper : h ≤ 9 := by omega
+  have pUpper : p ≤ 9 := by omega
+  have h9 : h = 9 := by
+    rcases parts with small | boundary | high <;> omega
+  have hl0 : hl = 0 := by omega
+  have hb0 : hb = 0 := by omega
+  omega
+
+private theorem zero_one_one_zero
+    (h p g hl hb pl pb : Nat)
+    (hc : Cell h p 0 1 hl hb) (pc : Cell p g 1 0 pl pb)
+    (upper : h ≤ 11) (domain : g = 9 ∨ g ≤ 4) :
+    (h = 10 ∧ p ≤ 1 ∧ 1 ≤ g ∧ g ≤ 4 ∧
+      hl = 1 ∧ hb = p ∧ pl = 0 ∧ g = 1 + 2 * p + pb) ∨
+    (h = 9 ∧ p = 9 ∧ g = 9 ∧ hl = 0 ∧ hb = 1 ∧ pl = 1 ∧ pb = 0) := by
+  rcases hc with ⟨_hcap, _hin, _hback, hlb, hbb, lowH, backH, eqH⟩
+  rcases pc with ⟨_pcap, _pin, _pback, plb, pbb, lowP, backP, eqP⟩
+  have hLower : 9 ≤ h := by omega
+  have pUpper : p ≤ 9 := by omega
+  by_cases h9 : h = 9
+  · have hl0 : hl = 0 := by omega
+    have hb1 : hb = 1 := by omega
+    have p9 : p = 9 := by omega
+    exact Or.inr ⟨h9, p9, by omega, hl0, hb1, by omega, by omega⟩
+  · have hl1 : hl = 1 := by omega
+    have pSmall : p ≤ 3 := by omega
+    have pl0 : pl = 0 := by omega
+    have gSmall : g ≤ 4 := by omega
+    exact Or.inl ⟨by omega, by omega, by omega, gSmall,
+      hl1, by omega, pl0, by omega⟩
+
+private theorem one_growth_ten
+    (x previous l outer lo b bi : Nat)
+    (phase : (previous = 1 ∧ l = 0 ∧ outer = 0) ∨
+      (previous = 10 ∧ l = 1 ∧ outer = 1))
+    (qc : GCell x previous 10 l outer lo b bi) :
+    (x = 9 ∧ previous = 1 ∧ l = 0 ∧ outer = 0 ∧ lo = 0 ∧ b = 0 ∧ bi = 0) ∨
+    (x = 18 ∧ lo = 1 ∧ b = 1) := by
+  have packed : previous + l = 1 + 10 * outer := by
+    rcases phase with one | ten <;> omega
+  have parts := packed_growing 1 x previous 10 l outer lo b bi packed qc
+  have lb := qc.2.1
+  have bit := qc.2.2.2.2.2.1
+  rcases parts with small | boundary | high
+  · omega
+  · refine Or.inl ?_
+    rcases phase with one | ten <;>
+      exact ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega⟩
+  · exact Or.inr ⟨by omega, by omega, by omega⟩
+
+private theorem physical_cells
+    (W P : Nat) (q h p g u v : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (positive : 0 < i) (room : i < W) :
+    H4CellsAt W P q h p g u v i := by
+  have width := ctx.1
+  have aq := ctx.2.1
+  have qend := ctx.2.2.1
+  have qh := ctx.2.2.2.1
+  rcases ctx.2.2.2.2 with ⟨ah, ap, _ag, hend, pend, _gend, hp, pg, _guard⟩
+  have qc := actual_growing_cell W q i aq qend positive room
+  rw [qh i (by omega)] at qc
+  have hc := actual_ng_cell P h i ah hend (by omega)
+  rw [hp i (by omega)] at hc
+  have pc := actual_ng_cell P p i ap pend (by omega)
+  rw [pg i (by omega)] at pc
+  exact ⟨positive, room, true_uv_at W u v q i hu hv cu cv uv vq room, qc, hc, pc⟩
+
+private theorem next_at
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (limit : i ≤ j) (room : j < W)
+    (band : GrowingCoupledNineAt W P q h p g i)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ t, i ≤ t → t < j → GrowingCoupledNineAt W P q h p g t) :
+    i < j ∧ H4CellsAt W P q h p g u v (i + 1) ∧
+    (g (i + 1) = 9 ∨ g (i + 1) ≤ 4) ∧
+    (g (i + 1) = 9 → i + 1 < j ∧ GrowingCoupledNineAt W P q h p g (i + 1)) ∧
+    (g (i + 1) ≤ 4 → j = i + 1 ∧ GrowingCoupledLowExit W P q h p g (i + 1)) := by
+  have g9 : g i = 9 := band.1.1.1
+  have exitSmall : g j ≤ 4 := exited.1.1.1
+  have strict : i < j := by
+    by_cases same : i = j
+    · rw [same] at g9
+      omega
+    · omega
+  have nextRoom : i + 1 < W := by omega
+  have cells := physical_cells W P q h p g u v (i + 1)
+    ctx hu hv cu cv uv vq (by omega) nextRoom
+  have width := ctx.1
+  rcases ctx.2.2.2.2 with ⟨_ah, _ap, ag, _hend, _pend, gend, _hp, _pg, guard⟩
+  have following := nine_band_step P g i ag gend guard (by omega) band.1.1
+  have domain : g (i + 1) = 9 ∨ g (i + 1) ≤ 4 := by
+    rcases following with nine | low
+    · exact Or.inl nine.1
+    · exact Or.inr low.1
+  refine ⟨strict, cells, domain, ?_, ?_⟩
+  · intro nextNine
+    have nextStrict : i + 1 < j := by
+      by_cases same : i + 1 = j
+      · rw [same] at nextNine
+        omega
+      · omega
+    have nextBand : NineBandAt P g (i + 1) := by
+      rcases following with nine | low
+      · exact nine
+      · have small := low.1
+        omega
+    have coupled := nine_coupled_at P h p g (i + 1) ctx.2.2.2.2 (by omega) nextBand
+    exact ⟨nextStrict, growing_nine_at W P q h p g (i + 1) ctx (by omega) nextRoom coupled⟩
+  · intro small
+    have same : j = i + 1 := by
+      by_cases same : j = i + 1
+      · exact same
+      · have innerNine := (before (i + 1) (by omega) (by omega)).1.1.1
+        omega
+    exact ⟨same, by simpa only [same] using exited⟩
+
+private theorem h4_one_zero_first
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (limit : i ≤ j) (room : j < W)
+    (state : H4NineAt W P q h p g u v i 3 4 9 0 0 1 0)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ t, i ≤ t → t < j → GrowingCoupledNineAt W P q h p g t) :
+    i + 1 < j ∧ H4NineAt W P q h p g u v (i + 1) 1 4 9 0 1 1 0 := by
+  obtain ⟨_strict, cells, domain, nineAt, _lowAt⟩ :=
+    next_at W P q h p g u v i j ctx hu hv cu cv uv vq limit room state.1 exited before
+  rcases state with ⟨_band, _oldCells, _oldH, _oldP, qModes, ql, qb, hl, hb, pl, pb⟩
+  have phase : (q i = 3 ∧ carry q (i + 1) = 0 ∧ carry q (W - i) = 0) ∨
+      (q i = 12 ∧ carry q (i + 1) = 1 ∧ carry q (W - i) = 1) := by
+    rcases qModes with three | twelve
+    · exact Or.inl ⟨three, by omega, by omega⟩
+    · exact Or.inr ⟨twelve, by omega, by omega⟩
+  have retained := cells
+  rcases cells with ⟨_positive, nextRoom, _UV, qc, hc, pc⟩
+  have previous : i + 1 - 1 = i := by omega
+  simp only [previous] at qc
+  rw [hl, hb] at hc
+  rw [pl, pb] at pc
+  have bounds := three_growth_range (q (i + 1)) (q i) (h (i + 1))
+    (carry q (i + 1)) (carry q (W - i)) (carry q (i + 1 + 1))
+    (carry q (W - (i + 1))) (carry q (W - (i + 1 + 1))) phase qc
+  obtain ⟨g9, hpCases⟩ := zero_zero_one_zero (h (i + 1)) (p (i + 1)) (g (i + 1))
+    (carry h (i + 1 + 1)) (carry h (P - (i + 1 + 1)))
+    (carry p (i + 1 + 1)) (carry p (P - (i + 1 + 1))) hc pc bounds.1 domain
+  obtain ⟨nextStrict, nextBand⟩ := nineAt g9
+  rcases hpCases with two | four
+  · rcases two with ⟨h2, _p4, hl0, hb0, pl0, pb0⟩
+    rw [h2] at qc
+    obtain ⟨q9, _previous12, _ql1, _outer1, qout1, qback0, _qnext0⟩ :=
+      three_growth_two (q (i + 1)) (q i)
+        (carry q (i + 1)) (carry q (W - i)) (carry q (i + 1 + 1))
+        (carry q (W - (i + 1))) (carry q (W - (i + 1 + 1))) phase qc
+    have furtherRoom : i + 1 + 1 < W := by omega
+    have further := physical_cells W P q h p g u v (i + 1 + 1)
+      ctx hu hv cu cv uv vq (by omega) furtherRoom
+    rcases further with ⟨_fpos, _froom, _fUV, fqc, fhc, fpc⟩
+    have previousNext : i + 1 + 1 - 1 = i + 1 := by omega
+    simp only [previousNext] at fqc
+    rw [q9, qout1, qback0] at fqc
+    rw [hl0, hb0] at fhc
+    rw [pl0, pb0] at fpc
+    exact False.elim (nine_zero_back_impossible
+      (q (i + 1 + 1)) (h (i + 1 + 1)) (p (i + 1 + 1)) (g (i + 1 + 1))
+      (carry q (i + 1 + 1 + 1)) (carry q (W - (i + 1 + 1)))
+      (carry q (W - (i + 1 + 1 + 1)))
+      (carry h (i + 1 + 1 + 1)) (carry h (P - (i + 1 + 1 + 1)))
+      (carry p (i + 1 + 1 + 1)) (carry p (P - (i + 1 + 1 + 1))) fqc fhc fpc)
+  · rcases four with ⟨h4, p9, hl0, hb1, pl1, pb0⟩
+    obtain ⟨qlValue, qbValue, eqQ⟩ := bounds.2 (by omega) (by omega)
+    have cap := ctx.2.1.2.2.1 (i + 1) nextRoom
+    have qValues : q (i + 1) = 1 ∨ q (i + 1) = 10 := by
+      have quotient : q (i + 1) / 10 = 0 ∨ q (i + 1) / 10 = 1 := by omega
+      rcases quotient with zero | one <;> omega
+    exact ⟨nextStrict, nextBand, retained, h4, p9, qValues,
+      qlValue, qbValue, hl0, hb1, pl1, pb0⟩
+
+private theorem h4_reversed_p_step
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (limit : i ≤ j) (room : j < W)
+    (state : H4NineAt W P q h p g u v i 1 4 9 0 1 1 0)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ t, i ≤ t → t < j → GrowingCoupledNineAt W P q h p g t) :
+    (j = i + 1 ∧ H4LowAt W P q h p g u v (i + 1) 4) ∨
+    (i + 1 < j ∧ H4NineAt W P q h p g u v (i + 1) 8 9 9 0 1 1 0 ∧
+      ¬ FlatNineAt P h p g (i + 1)) := by
+  obtain ⟨_strict, cells, domain, nineAt, lowAt⟩ :=
+    next_at W P q h p g u v i j ctx hu hv cu cv uv vq limit room state.1 exited before
+  rcases state with ⟨_band, _oldCells, _h4, _p9, qModes, ql, qb, hl, hb, pl, pb⟩
+  have phase : (q i = 1 ∧ carry q (i + 1) = 0 ∧ carry q (W - i) = 0) ∨
+      (q i = 10 ∧ carry q (i + 1) = 1 ∧ carry q (W - i) = 1) := by
+    rcases qModes with one | ten
+    · exact Or.inl ⟨one, by omega, by omega⟩
+    · exact Or.inr ⟨ten, by omega, by omega⟩
+  have retained := cells
+  rcases cells with ⟨_positive, _nextRoom, _UV, qc, hc, pc⟩
+  have previous : i + 1 - 1 = i := by omega
+  simp only [previous] at qc
+  rw [hl, hb] at hc
+  rw [pl, pb] at pc
+  have upper := packed_one_upper (q (i + 1)) (q i) (h (i + 1))
+    (carry q (i + 1)) (carry q (W - i)) (carry q (i + 1 + 1))
+    (carry q (W - (i + 1))) (carry q (W - (i + 1 + 1))) phase qc
+  have hpCases := zero_one_one_zero (h (i + 1)) (p (i + 1)) (g (i + 1))
+    (carry h (i + 1 + 1)) (carry h (P - (i + 1 + 1)))
+    (carry p (i + 1 + 1)) (carry p (P - (i + 1 + 1))) hc pc upper domain
+  rcases hpCases with low | nine
+  · rcases low with ⟨h10, p1, g1, g4, hl1, hbP, pl0, eqG⟩
+    rw [h10] at qc
+    have qCases := one_growth_ten (q (i + 1)) (q i)
+      (carry q (i + 1)) (carry q (W - i)) (carry q (i + 1 + 1))
+      (carry q (W - (i + 1))) (carry q (W - (i + 1 + 1))) phase qc
+    obtain ⟨same, nextLow⟩ := lowAt g4
+    refine Or.inl ⟨same, nextLow, retained, Or.inr (Or.inr
+      ⟨rfl, hl, hb, pl, pb, h10, p1, g1, g4, hl1, hbP, pl0, eqG, ?_⟩)⟩
+    simpa only [previous] using qCases
+  · rcases nine with ⟨h9, p9, g9, hl0, hb1, pl1, pb0⟩
+    rw [h9] at qc
+    obtain ⟨qValues, qlValue, qbValue⟩ := one_growth_nine (q (i + 1)) (q i)
+      (carry q (i + 1)) (carry q (W - i)) (carry q (i + 1 + 1))
+      (carry q (W - (i + 1))) (carry q (W - (i + 1 + 1))) phase qc
+    obtain ⟨nextStrict, nextBand⟩ := nineAt g9
+    refine Or.inr ⟨nextStrict,
+      ⟨nextBand, retained, h9, p9, qValues, qlValue, qbValue, hl0, hb1, pl1, pb0⟩, ?_⟩
+    intro flat
+    have ordinaryZero := flat.2.2.2.2.2.1
+    omega
+
+/-- Complete two-cell return, with the original supplied exit retained. -/
+def BothReversedFourRejoinData
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  H4NineAt W P q h p g u v i 3 4 9 0 0 1 0 ∧
+  GrowingCoupledLowExit W P q h p g j ∧
+  (∀ t, i ≤ t → t < j → GrowingCoupledNineAt W P q h p g t) ∧
+  i + 1 < j ∧
+  H4NineAt W P q h p g u v (i + 1) 1 4 9 0 1 1 0 ∧
+  ((j = i + 2 ∧ H4LowAt W P q h p g u v (i + 2) 4) ∨
+   (i + 2 < j ∧
+    H4NineAt W P q h p g u v (i + 2) 8 9 9 0 1 1 0 ∧
+    ¬ FlatNineAt P h p g (i + 2) ∧
+    ReversedPNineAt W P q h p g u v (i + 2) ∧
+    ReversedPExitData W P q h p g u v (i + 2) j))
+
+theorem h4_rejoin_to_existing_exit
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (limit : i ≤ j) (room : j < W)
+    (state : H4NineAt W P q h p g u v i 3 4 9 0 0 1 0)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ t, i ≤ t → t < j → GrowingCoupledNineAt W P q h p g t) :
+    BothReversedFourRejoinData W P q h p g u v i j := by
+  obtain ⟨middleStrict, middle⟩ := h4_one_zero_first
+    W P q h p g u v i j ctx hu hv cu cv uv vq limit room state exited before
+  have middleBefore : ∀ t, i + 1 ≤ t → t < j →
+      GrowingCoupledNineAt W P q h p g t := by
+    intro t lower upper
+    exact before t (by omega) upper
+  have second := h4_reversed_p_step W P q h p g u v (i + 1) j
+    ctx hu hv cu cv uv vq (by omega) room middle exited middleBefore
+  refine ⟨state, exited, before, middleStrict, middle, ?_⟩
+  have index : i + 1 + 1 = i + 2 := by omega
+  rcases second with low | nine
+  · exact Or.inl (by simpa only [index] using low)
+  · rcases nine with ⟨strict, terminal, nonflat⟩
+    have nextState : H4NineAt W P q h p g u v (i + 2) 8 9 9 0 1 1 0 := by
+      simpa only [index] using terminal
+    have nextMode : ReversedPNineAt W P q h p g u v (i + 2) :=
+      Or.inr nextState
+    have nextBefore : ∀ t, i + 2 ≤ t → t < j →
+        GrowingCoupledNineAt W P q h p g t := by
+      intro t lower upper
+      exact before t (by omega) upper
+    have continued := reversed_p_to_existing_exit W P q h p g u v (i + 2) j
+      ctx hu hv cu cv uv vq (by omega) room nextMode exited nextBefore
+    exact Or.inr ⟨by omega, nextState,
+      by simpa only [index] using nonflat, nextMode, continued.2⟩
+
+end Direct196Nongrowth.TwoEntryBothReversedFourRejoin
