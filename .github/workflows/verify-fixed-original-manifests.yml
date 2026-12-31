@@ -1,0 +1,45 @@
+name: Verify exact frozen original manifest schemas
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/fixed-original-manifest-probe/**'
+      - '.github/workflows/verify-fixed-original-manifests.yml'
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  original-manifest-cases:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out exact frozen manifest reader controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/fixed-original-manifest-probe/
+      - name: Run all fifty-six original Python cases and dispatcher correspondence
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          manifest_probe="$GITHUB_WORKSPACE/.github/fixed-original-manifest-probe"
+          printf '%s  %s\n' '388380e8b3f01ee02361c499c93b47a624e80b106ac522bad2d4f7c722a09fac' "$manifest_probe/source-map.json" | sha256sum --check --strict
+          printf '%s  %s\n' '188f825eb36d8f883f4df5c179840e24bc052c439c0790b56263ec02dc796318' "$manifest_probe/run_probe.py" | sha256sum --check --strict
+          python3 -I -B -c 'import ast,pathlib,sys; ast.parse(pathlib.Path(sys.argv[1]).read_text(), filename=sys.argv[1])' "$manifest_probe/run_probe.py"
+          python3 -I -B "$manifest_probe/run_probe.py" "$RUNNER_TEMP/p196-fixed-original-manifest-evidence"
+      - name: Preserve complete metadata case outputs
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-fixed-original-manifest-cases-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-fixed-original-manifest-evidence
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
