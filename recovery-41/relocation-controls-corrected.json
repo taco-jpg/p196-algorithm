@@ -1,0 +1,309 @@
+{
+  "schema": "p196.reviewed-baseline-relocation-controls.v2",
+  "status": "SOURCE_REVIEW_ONLY_UPDATED_RUNTIME_PENDING",
+  "supersedes": {
+    "bytes": 45527,
+    "sha256": "f1722c242bc086f1122d0e20ac036d6ee041fbfc97d4777dc707262ceceac6f9",
+    "git_blob": "1772214c32963d82549e9ee6409993dec94154c3"
+  },
+  "observed_prior_112_result": {
+    "bytes": 40527,
+    "sha256": "c7ed0400e600c3803ba380abab01974cb3384d298545401217fdf810cc0d5f5b",
+    "git_blob": "4d2efb46fb128315938d8474c32363f111d51735"
+  },
+  "independent_findings": {
+    "approval_bytes_type": "Both requested before/after tuples now use the existing strict typed_tree validator; float and bool byte sizes are refused.",
+    "history_identity_type": "All three history commit/blob identities must be strings before the full SHA pattern."
+  },
+  "observed_catalog_binding_failure": {
+    "bytes": 6714,
+    "sha256": "cc4a18e203283959deebb6d65561955cfe59e421282b8197c044ff315869c8da",
+    "git_blob": "a6e2488f8ec227dc8c846f2a045915ebc312f492"
+  },
+  "rows": [
+    {
+      "role": "binding-core-after",
+      "before": {
+        "bytes": 31553,
+        "sha256": "11c01ac5fa55e4366e6b45deef14342977bfc1586d363c15f97781b2998835fa",
+        "git_blob": "f928f01222c64d34589e4b2bf1fbf328b9e4e345"
+      },
+      "after": {
+        "bytes": 35096,
+        "sha256": "95b07b024ab4c2e62ab2bb35f6ebb549cdf8329ae88f3423c41b1c7168d7f774",
+        "git_blob": "259ae00101c6519a0151455272eef01ad2b8c8c2"
+      },
+      "exact_spans": [
+        {
+          "before": "    modified = {op[\"path\"] for s in extension_stages for op in s[\"operations\"]\n",
+          "after": "    requests = context.get(\"baseline_extension_relocations\", [])\n    need(isinstance(requests, list), \"Explicit baseline relocation requests must be a list\")\n    reviewed = {}\n    for request in requests:\n        need(isinstance(request, dict) and set(request) == {\n            \"original_path\", \"source_commit\", \"target_commit\", \"relocation\"},\n            \"Exact reviewed baseline relocation request shape\")\n        old = safe_name(request[\"original_path\"])\n        need(old in baseline, \"Reviewed relocation original owner absent\")\n        op = request[\"relocation\"]\n        need(isinstance(op, dict) and op.get(\"operation\") == \"R\",\n             \"Reviewed baseline relocation requires one literal R operation\")\n        source, destination = safe_name(op.get(\"path\")), safe_name(op.get(\"destination\"))\n        for field in (\"source_commit\", \"target_commit\"):\n            value = request[field]\n            need(isinstance(value, str) and len(value) == 40\n                 and all(c in \"0123456789abcdef\" for c in value),\n                 \"Reviewed relocation requires exact commit identities\")\n        key = (request[\"source_commit\"], request[\"target_commit\"], source, destination)\n        need(key not in reviewed, \"Duplicate reviewed baseline relocation\")\n        reviewed[key] = request\n    modified = {op[\"path\"] for s in extension_stages for op in s[\"operations\"]\n"
+        },
+        {
+          "before": "    extra |= {x[\"previous_path\"] for x in relocations}\n    v = view",
+          "after": "    extra |= {x[\"previous_path\"] for x in relocations}\n    extra |= {r[\"relocation\"][field] for r in requests\n              for field in (\"path\", \"destination\")}\n    v = view"
+        },
+        {
+          "before": "    need(all(op[\"path\"] not in reverse and op[\"path\"] not in v[\"additions\"]\n             for op in extension_relocations),\n         \"Declared owner relocation requires a separately reviewed ownership transformation\")\n    relocation_history = {}\n    for stage in extension_stages:\n        for op in stage[\"operations\"]:\n            if op[\"operation\"] == \"R\":\n                history = relocation_history.pop(op[\"path\"], [])\n                history.append({\"old_path\": op[\"path\"], \"new_path\": op[\"destination\"],\n                                \"source_commit\": stage[\"source_commit\"],\n                                \"target_commit\": stage[\"target_commit\"],\n                                \"mode\": op[\"before\"][\"mode\"], \"bytes\": op[\"before\"][\"bytes\"],\n                                \"git_blob\": op[\"before\"][\"git_blob\"]})\n                need(op[\"destination\"] not in relocation_history,\n                     \"Unambiguous current relocation history\")\n                relocation_history[op[\"destination\"]] = history\n",
+          "after": "    relocation_history, baseline_history, consumed = {}, {}, set()\n    for stage in extension_stages:\n        for op in stage[\"operations\"]:\n            if op[\"operation\"] != \"R\":\n                continue\n            key = (stage[\"source_commit\"], stage[\"target_commit\"],\n                   op[\"path\"], op[\"destination\"])\n            record = {\"old_path\": op[\"path\"], \"new_path\": op[\"destination\"],\n                      \"source_commit\": stage[\"source_commit\"],\n                      \"target_commit\": stage[\"target_commit\"],\n                      \"mode\": op[\"before\"][\"mode\"], \"bytes\": op[\"before\"][\"bytes\"],\n                      \"git_blob\": op[\"before\"][\"git_blob\"]}\n            need(op[\"path\"] not in v[\"additions\"],\n                 \"Declared owner relocation requires a separately reviewed ownership transformation\")\n            old = reverse.get(op[\"path\"])\n            if old is not None:\n                request = reviewed.get(key)\n                need(request is not None,\n                     \"Declared owner relocation requires a separately reviewed ownership transformation\")\n                need(request[\"original_path\"] == old and request[\"relocation\"] == op,\n                     \"Reviewed baseline relocation owner or exact operation mismatch\")\n                need(op[\"destination\"] not in reverse\n                     and op[\"destination\"] not in v[\"additions\"],\n                     \"Reviewed baseline relocation owner collision\")\n                del reverse[op[\"path\"]]\n                reverse[op[\"destination\"]] = old\n                owners[old] = op[\"destination\"]\n                baseline_history.setdefault(old, []).append(record)\n                consumed.add(key)\n            else:\n                need(key not in reviewed, \"Reviewed relocation does not own a baseline source\")\n                history = relocation_history.pop(op[\"path\"], [])\n                history.append(record)\n                need(op[\"destination\"] not in relocation_history,\n                     \"Unambiguous current relocation history\")\n                relocation_history[op[\"destination\"]] = history\n    need(consumed == set(reviewed), \"Unmatched reviewed baseline relocation request\")\n    baseline_destinations = {owners[old] for old in baseline_history}\n"
+        },
+        {
+          "before": "    allowed |= {r[\"new_path\"] for r in relocations}\n",
+          "after": "    allowed |= {r[\"new_path\"] for r in relocations}\n    allowed |= baseline_destinations\n"
+        },
+        {
+          "before": "        if not path_changed and not payload_changed and not selected_owner:\n",
+          "after": "        if not path_changed and not payload_changed and not selected_owner and old not in baseline_history:\n"
+        },
+        {
+          "before": "        patch.update(path=destination, original_path=old, previous_path=previous)\n",
+          "after": "        patch.update(path=destination, original_path=old, previous_path=previous)\n        if old in baseline_history:\n            patch[\"path_relocations\"] = copy.deepcopy(baseline_history[old])\n"
+        },
+        {
+          "before": "        if old_move is not None:\n            after = updated_baseline_row(old_move, final, destination, previous, hunks, L)\n            after = followup(after, context, prior, final, patch, L, kind=\"baseline-move\")\n            replacements[move[\"key\"]] = after\n        elif path_changed:\n",
+          "after": "        if old_move is not None:\n            after = updated_baseline_row(old_move, final, destination, previous, hunks, L)\n            if old in baseline_history:\n                prior_history = after.get(\"path_relocations\", [])\n                need(isinstance(prior_history, list)\n                     and (not prior_history or prior_history[-1].get(\"new_path\") == previous),\n                     \"Existing baseline relocation history predecessor\")\n                after[\"path_relocations\"] = copy.deepcopy(prior_history) + copy.deepcopy(baseline_history[old])\n            after = followup(after, context, prior, final, patch, L, kind=\"baseline-move\")\n            replacements[move[\"key\"]] = after\n        elif path_changed or old in baseline_history:\n"
+        },
+        {
+          "before": "                \"reason\": \"Record the existing subject relocation with exact original/current inverses.\",\n            })\n",
+          "after": "                \"reason\": \"Record the existing subject relocation with exact original/current inverses.\",\n                **({\"path_relocations\": copy.deepcopy(baseline_history[old])}\n                   if old in baseline_history else {}),\n            })\n"
+        },
+        {
+          "before": "    need({r[\"new_path\"] for r in appends[\"moves\"]} <= set(inspected),\n",
+          "after": "    need({r[\"new_path\"] for r in appends[\"moves\"]} <= set(inspected) | baseline_destinations,\n"
+        },
+        {
+          "before": "        source, destination = safe_name(op.get(\"path\")), safe_name(op.get(\"destination\"))\n",
+          "after": "        source, destination = safe_name(op.get(\"path\")), safe_name(op.get(\"destination\"))\n        typed_tree({source: op.get(\"before\")})\n        typed_tree({destination: op.get(\"after\")})\n"
+        }
+      ],
+      "superseded_after": {
+        "bytes": 34998,
+        "sha256": "104259b9b7ccdc8e2bd663a8b041e72064cc756b3195a36f133a47c6c2ad3cc7",
+        "git_blob": "64084858365edf0ab53f90b12c57b99d6a34bc8c"
+      }
+    },
+    {
+      "role": "binding-tests-after",
+      "before": {
+        "bytes": 38542,
+        "sha256": "e26dd12ad101013666fce456a9067c61c80c12e95f4a336c89476de153f0509d",
+        "git_blob": "a28d4401949fee4c5578b83fd33209cce591d467"
+      },
+      "after": {
+        "bytes": 51725,
+        "sha256": "412e1c3f072d68b099400a58a7a05e2a5c97cf604b364acd447f69417aec119b",
+        "git_blob": "a269c74c9f2a1087d11b501250aac8f1159e6e44"
+      },
+      "exact_spans": [
+        {
+          "before": "\nif __name__ == \"__main__\":\n",
+          "after": "\n\nclass ReviewedBaselineRelocationTests(unittest.TestCase):\n    @staticmethod\n    def approve(f, original, operation, source=INSPECTED, target=NEXT):\n        request = {\"original_path\": original, \"source_commit\": source,\n                   \"target_commit\": target, \"relocation\": copy.deepcopy(operation)}\n        f[\"context\"].setdefault(\"baseline_extension_relocations\", []).append(request)\n        return request\n\n    def validate_originals(self, f, result):\n        self.assertEqual(inverse(result[\"map\"], result[\"map_evidence\"]), f[\"raw\"])\n        with tempfile.TemporaryDirectory() as folder:\n            root = Path(folder)\n            for name, body in {**f[\"bodies\"], C.MAP_PATH: result[\"map\"]}.items():\n                path = root / name\n                path.parent.mkdir(parents=True, exist_ok=True)\n                path.write_bytes(body)\n                path.chmod(0o644)\n            migration = P.PhysicalMigration(root, json.loads(result[\"map\"]))\n            migration._baseline = {p: (r[\"git_blob\"], r[\"mode\"], r[\"type\"])\n                                   for p, r in f[\"baseline\"].items()}\n            with patch.object(subprocess, \"run\", side_effect=AssertionError(\"No Git execution\")):\n                self.assertEqual(migration.validate(), [])\n                for name, original in f[\"originals\"].items():\n                    self.assertEqual(migration.read_before(name), original)\n\n    def test63_explicit_baseline_move_keeps_original_bytes_and_ownership(self):\n        f = fixture()\n        operation = LiteralRelocationTests.select(f, \"same.txt\", \"research/foundations/same.txt\")\n        self.approve(f, \"same.txt\", operation)\n        result = run(f)\n        document = json.loads(result[\"map\"])\n        row = next(r for r in document[\"moves\"] if r[\"old_path\"] == \"same.txt\")\n        self.assertEqual(row[\"new_path\"], operation[\"destination\"])\n        self.assertEqual(row[\"old_blob\"], row[\"new_blob\"])\n        self.assertEqual(row[\"path_relocations\"][0][\"old_path\"], \"same.txt\")\n        self.assertFalse(any(r[\"path\"] == operation[\"destination\"] for r in document[\"new_files\"]))\n        self.validate_originals(f, result)\n\n    def test64_existing_move_edit_and_authorship_survive_a_reviewed_move(self):\n        f = fixture()\n        before = copy.deepcopy(f[\"document\"][\"moves\"][0])\n        operation = LiteralRelocationTests.select(f, \"subject/moved.txt\", \"research/foundations/moved.txt\")\n        self.approve(f, \"old/moved.txt\", operation)\n        result = run(f)\n        document = json.loads(result[\"map\"])\n        row = next(r for r in document[\"moves\"] if r[\"old_path\"] == \"old/moved.txt\")\n        self.assertEqual(row[\"historical_annotation\"], before[\"historical_annotation\"])\n        self.assertEqual(row[\"reason\"], before[\"reason\"])\n        self.assertEqual(row[\"old_blob\"], before[\"old_blob\"])\n        self.assertEqual(row[\"new_path\"], operation[\"destination\"])\n        edit = next(r for r in document[\"edits\"] if r[\"path\"] == operation[\"destination\"])\n        self.assertEqual(P.restore_edits(f[\"bodies\"][operation[\"destination\"]],\n                                        edit[\"content_edits\"]), f[\"originals\"][\"old/moved.txt\"])\n        self.assertEqual(len(result[\"selected_discrepancy_closure\"]), 3)\n        self.validate_originals(f, result)\n\n    def test65_chained_baseline_moves_require_both_exact_approvals(self):\n        f = fixture()\n        first = LiteralRelocationTests.select(f, \"same.txt\", \"research/foundations/intermediate.txt\")\n        self.approve(f, \"same.txt\", first)\n        middle, final, last = first[\"destination\"], \"research/foundations/final.txt\", \"b\" * 40\n        entry = f[\"current\"].pop(middle)\n        f[\"current\"][final], f[\"bodies\"][final] = copy.deepcopy(entry), f[\"bodies\"].pop(middle)\n        second = {\"operation\": \"R\", \"path\": middle, \"destination\": final,\n                  \"before\": copy.deepcopy(entry), \"after\": copy.deepcopy(entry)}\n        f[\"extensions\"].append({\"source_commit\": NEXT, \"target_commit\": last, \"operations\": [second]})\n        f[\"context\"][\"target_commit\"] = last\n        with self.assertRaisesRegex(ValueError, \"Declared owner relocation\"):\n            run(f)\n        self.approve(f, \"same.txt\", second, NEXT, last)\n        result = run(f)\n        row = next(r for r in json.loads(result[\"map\"])[\"moves\"] if r[\"old_path\"] == \"same.txt\")\n        self.assertEqual([(r[\"old_path\"], r[\"new_path\"]) for r in row[\"path_relocations\"]],\n                         [(\"same.txt\", middle), (middle, final)])\n        self.validate_originals(f, result)\n\n    def test66_three_baseline_and_eighty_one_new_paths_accounted_exactly(self):\n        f = fixture()\n        for index in range(80):\n            f[\"bodies\"][f\"research/later-{index}.json\"] = ('{\"ordinal\":%d}\\n' % index).encode()\n        refresh(f)\n        original_by_source = {\"same.txt\": \"same.txt\", \"subject/moved.txt\": \"old/moved.txt\",\n                              \"archive/retired.txt\": \"retire.txt\"}\n        sources = list(original_by_source) + [\"research/new.json\"] + [\n            f\"research/later-{index}.json\" for index in range(80)]\n        operations = []\n        for index, source in enumerate(sources):\n            destination = f\"research/dynamics/retained-{index}.json\"\n            entry = f[\"current\"].pop(source)\n            f[\"current\"][destination] = copy.deepcopy(entry)\n            f[\"bodies\"][destination] = f[\"bodies\"].pop(source)\n            operation = {\"operation\": \"R\", \"path\": source, \"destination\": destination,\n                         \"before\": copy.deepcopy(entry), \"after\": copy.deepcopy(entry)}\n            operations.append(operation)\n            if source in original_by_source:\n                self.approve(f, original_by_source[source], operation)\n        f[\"extensions\"] = [{\"source_commit\": INSPECTED, \"target_commit\": NEXT, \"operations\": operations}]\n        f[\"context\"][\"target_commit\"] = NEXT\n        result = run(f)\n        document = json.loads(result[\"map\"])\n        moved = {r[\"new_path\"] for r in document[\"moves\"]}\n        added = {r[\"path\"] for r in document[\"new_files\"]}\n        self.assertTrue({op[\"destination\"] for op in operations[:3]} <= moved)\n        self.assertTrue({op[\"destination\"] for op in operations[3:]} <= added)\n        self.assertFalse(moved & added)\n        self.assertEqual(len(result[\"extension_relocations\"]), 84)\n        self.assertEqual(sum(\"path_relocations\" in r for r in document[\"new_files\"]), 81)\n        self.assertEqual(result[\"current_file_count\"], len(f[\"baseline\"]) + len(added) + 1)\n        self.validate_originals(f, result)\n\n    def test67_changed_reviewed_selector_or_tuple_cannot_authorize_a_move(self):\n        for change in (\"owner\", \"source-commit\", \"target-commit\", \"before-size\", \"after-blob\", \"extra-field\"):\n            with self.subTest(change=change):\n                f = fixture()\n                op = LiteralRelocationTests.select(f, \"same.txt\", \"research/foundations/same.txt\")\n                request = self.approve(f, \"same.txt\", op)\n                if change == \"owner\":\n                    request[\"original_path\"] = \"new-edit.txt\"\n                elif change == \"source-commit\":\n                    request[\"source_commit\"] = \"c\" * 40\n                elif change == \"target-commit\":\n                    request[\"target_commit\"] = \"d\" * 40\n                elif change == \"before-size\":\n                    request[\"relocation\"][\"before\"][\"bytes\"] += 1\n                elif change == \"after-blob\":\n                    request[\"relocation\"][\"after\"][\"git_blob\"] = \"e\" * 40\n                else:\n                    request[\"unexpected\"] = True\n                with self.assertRaises(ValueError):\n                    run(f)\n\n    def test68_an_unowned_source_cannot_acquire_baseline_ownership(self):\n        f = fixture()\n        op = LiteralRelocationTests.select(f)\n        self.approve(f, \"same.txt\", op)\n        with self.assertRaisesRegex(ValueError, \"does not own a baseline source\"):\n            run(f)\n\n    def test69_existing_addition_still_cannot_use_baseline_authorization(self):\n        f = fixture()\n        op = LiteralRelocationTests.select(f, \"reference.txt\", \"research/foundations/reference.txt\")\n        self.approve(f, \"same.txt\", op)\n        with self.assertRaisesRegex(ValueError, \"Declared owner relocation\"):\n            run(f)\n\n    def test70_duplicate_and_unused_authorizations_are_rejected(self):\n        f = fixture()\n        op = LiteralRelocationTests.select(f, \"same.txt\", \"research/foundations/same.txt\")\n        request = self.approve(f, \"same.txt\", op)\n        f[\"context\"][\"baseline_extension_relocations\"].append(copy.deepcopy(request))\n        with self.assertRaisesRegex(ValueError, \"Duplicate reviewed baseline relocation\"):\n            run(f)\n        f[\"context\"][\"baseline_extension_relocations\"].pop()\n        unused = copy.deepcopy(request)\n        unused[\"source_commit\"], unused[\"target_commit\"] = NEXT, \"b\" * 40\n        f[\"context\"][\"baseline_extension_relocations\"].append(unused)\n        with self.assertRaisesRegex(ValueError, \"Unmatched reviewed baseline relocation\"):\n            run(f)\n\n    def test71_reviewed_relocation_does_not_bypass_tuple_or_complete_tree_checks(self):\n        for change in (\"content\", \"mode\", \"extra-file\"):\n            with self.subTest(change=change):\n                f = fixture()\n                op = LiteralRelocationTests.select(f, \"same.txt\", \"research/foundations/same.txt\")\n                if change == \"content\":\n                    op[\"after\"] = tuple_for(b\"changed source\\n\")\n                    f[\"current\"][op[\"destination\"]] = copy.deepcopy(op[\"after\"])\n                    f[\"bodies\"][op[\"destination\"]] = b\"changed source\\n\"\n                elif change == \"mode\":\n                    op[\"after\"][\"mode\"] = \"100755\"\n                    f[\"current\"][op[\"destination\"]][\"mode\"] = \"100755\"\n                else:\n                    f[\"current\"][\"research/unrecorded.txt\"] = tuple_for(b\"unrecorded\\n\")\n                self.approve(f, \"same.txt\", op)\n                with self.assertRaisesRegex(ValueError, \"complete tuple|Complete public extension tree\"):\n                    run(f)\n\n    def test72_existing_history_is_preserved_and_must_end_at_the_source(self):\n        for endpoint in (\"subject/moved.txt\", \"research/wrong.txt\"):\n            with self.subTest(endpoint=endpoint):\n                f = fixture()\n                history = [{\"old_path\": \"research/prior-name.txt\", \"new_path\": endpoint,\n                            \"source_commit\": \"c\" * 40, \"target_commit\": \"d\" * 40,\n                            \"mode\": \"100644\", \"bytes\": len(f[\"bodies\"][\"subject/moved.txt\"]),\n                            \"git_blob\": L.ident(f[\"bodies\"][\"subject/moved.txt\"])[\"git_blob\"]}]\n                f[\"document\"][\"moves\"][0][\"path_relocations\"] = copy.deepcopy(history)\n                refresh(f)\n                op = LiteralRelocationTests.select(f, \"subject/moved.txt\", \"research/foundations/moved.txt\")\n                self.approve(f, \"old/moved.txt\", op)\n                if endpoint != op[\"path\"]:\n                    with self.assertRaisesRegex(ValueError, \"history predecessor\"):\n                        run(f)\n                else:\n                    result = run(f)\n                    row = next(r for r in json.loads(result[\"map\"])[\"moves\"] if r[\"old_path\"] == \"old/moved.txt\")\n                    self.assertEqual(row[\"path_relocations\"][:-1], history)\n                    self.validate_originals(f, result)\n\n    def test73_later_explicit_edit_preserves_original_baseline_and_move_tuple(self):\n        f = fixture()\n        op = LiteralRelocationTests.select(f, \"same.txt\", \"research/foundations/same.txt\")\n        self.approve(f, \"same.txt\", op)\n        destination, last = op[\"destination\"], \"b\" * 40\n        before = copy.deepcopy(f[\"current\"][destination])\n        f[\"bodies\"][destination] = b\"same\\nreviewed annotation\\n\"\n        after = tuple_for(f[\"bodies\"][destination])\n        f[\"current\"][destination] = copy.deepcopy(after)\n        f[\"extensions\"].append({\"source_commit\": NEXT, \"target_commit\": last, \"operations\": [\n            {\"operation\": \"M\", \"path\": destination, \"before\": before, \"after\": after}]})\n        f[\"context\"][\"target_commit\"] = last\n        result = run(f)\n        row = next(r for r in json.loads(result[\"map\"])[\"moves\"] if r[\"old_path\"] == \"same.txt\")\n        self.assertEqual(row[\"path_relocations\"][0][\"git_blob\"], before[\"git_blob\"])\n        self.assertEqual(row[\"new_blob\"], after[\"git_blob\"])\n        self.validate_originals(f, result)\n\n\nif __name__ == \"__main__\":\n"
+        },
+        {
+          "before": "\nif __name__ == \"__main__\":\n",
+          "after": "\n    def test74_reviewed_tuple_byte_sizes_require_integers_without_boolean_or_float_coercion(self):\n        for side in (\"before\", \"after\"):\n            for value in (5.0, True):\n                with self.subTest(side=side, value=value):\n                    f = fixture()\n                    op = LiteralRelocationTests.select(f, \"same.txt\", \"research/foundations/same.txt\")\n                    request = self.approve(f, \"same.txt\", op)\n                    self.assertEqual(op[side][\"bytes\"], 5)\n                    request[\"relocation\"][side][\"bytes\"] = value\n                    with self.assertRaisesRegex(ValueError, \"Unsupported tree tuple\"):\n                        run(f)\n\n\nif __name__ == \"__main__\":\n"
+        }
+      ],
+      "superseded_after": {
+        "bytes": 51045,
+        "sha256": "7234ffb19cf20985effd038a1e370f53f978a9383ee2147eb1d09c5385018902",
+        "git_blob": "6c4c826a5b6e5bcb6b1a5dce983221b11105f0e4"
+      }
+    },
+    {
+      "role": "physical-migration-after",
+      "before": {
+        "bytes": 18001,
+        "sha256": "a154415cb5a9f024c39d5958f7a5fc900eabafb36416daa16e8874cb49a68ece",
+        "git_blob": "a4087535605e2566318d0efec5c68f14705d8e4e"
+      },
+      "after": {
+        "bytes": 21772,
+        "sha256": "1c3e318b15868bdd7f7413b7eda8eacb25d0219372fd335abafb66987d88814c",
+        "git_blob": "4bcca5cfcc775e6c54c844cec361a03cc064e70e"
+      },
+      "exact_spans": [
+        {
+          "before": "        self._old_for_new = {}\n        self._baseline = None\n",
+          "after": "        self._old_for_new = {}\n        self._path_aliases = {}\n        self._alias_owners = {}\n        self._baseline = None\n"
+        },
+        {
+          "before": "            self.new_files[name] = row\n\n    @staticmethod\n",
+          "after": "            self.new_files[name] = row\n        self._load_relocation_aliases()\n\n    def _load_relocation_aliases(self):\n        \"\"\"Bind exact prior locations without creating new baseline owners.\"\"\"\n        current_paths = set(self._old_for_new) | set(self.new_files)\n        records = [(row, row[\"new_path\"], old, row[\"new_mode\"])\n                   for old, row in self.moves.items()]\n        records += [(row, current, None, row[\"mode\"])\n                    for current, row in self.new_files.items()]\n        fields = {\"old_path\", \"new_path\", \"source_commit\", \"target_commit\",\n                  \"mode\", \"bytes\", \"git_blob\"}\n        for row, destination, owner, mode in records:\n            if \"path_relocations\" not in row:\n                continue\n            history = row[\"path_relocations\"]\n            if not isinstance(history, list) or not history:\n                raise ValueError(\"Relocation history must be a nonempty list: \" + destination)\n            previous, visited = None, set()\n            for step in history:\n                if not isinstance(step, dict) or set(step) != fields:\n                    raise ValueError(\"Exact relocation history fields required: \" + destination)\n                old, new = repository_path(step[\"old_path\"]), repository_path(step[\"new_path\"])\n                if old == new or old in visited or new in visited:\n                    raise ValueError(\"Cyclic or repeated relocation history: \" + destination)\n                if previous is not None and old != previous:\n                    raise ValueError(\"Disconnected relocation history: \" + destination)\n                if (not all(_BLOB.fullmatch(str(step[field])) for field in\n                            (\"source_commit\", \"target_commit\", \"git_blob\"))\n                        or step[\"source_commit\"] == step[\"target_commit\"]\n                        or step[\"mode\"] != mode or mode not in _MODES\n                        or type(step[\"bytes\"]) is not int or step[\"bytes\"] < 0):\n                    raise ValueError(\"Invalid exact relocation history identity: \" + destination)\n                if old in current_paths:\n                    raise ValueError(\"Historical alias collides with a current file: \" + old)\n                if old in self.moves and old != owner:\n                    raise ValueError(\"Historical alias collides with a baseline owner: \" + old)\n                if old in self._path_aliases and (\n                        self._path_aliases[old] != destination or self._alias_owners[old] != owner):\n                    raise ValueError(\"Ambiguous historical path alias: \" + old)\n                self._path_aliases[old] = destination\n                self._alias_owners[old] = owner\n                visited.add(old)\n                previous = new\n            if previous != destination:\n                raise ValueError(\"Relocation history does not reach its current file: \" + destination)\n\n    def path_aliases(self):\n        \"\"\"Return a copy of exact historical locations and their current paths.\"\"\"\n        return dict(self._path_aliases)\n\n    @staticmethod\n"
+        },
+        {
+          "before": "        return self.moves.get(name, {}).get(\"new_path\", name)\n",
+          "after": "        return self.moves.get(name, {}).get(\"new_path\", self._path_aliases.get(name, name))\n"
+        },
+        {
+          "before": "        name = repository_path(name)\n        current = self.resolve(name)\n        old = self._old_for_new.get(current, name)\n",
+          "after": "        name = repository_path(name)\n        if (self.present and name in self._path_aliases and name in self._tree()\n                and name != self._alias_owners[name]):\n            raise ValueError(\"Historical alias collides with a baseline owner: \" + name)\n        current = self.resolve(name)\n        old = self._old_for_new.get(current, name)\n"
+        },
+        {
+          "before": "        destinations = set(self._old_for_new)\n        for old, row in self.moves.items():\n",
+          "after": "        destinations = set(self._old_for_new)\n        for alias, destination in self._path_aliases.items():\n            if alias in baseline and alias != self._alias_owners[alias]:\n                errors.append(\"Historical alias collides with a baseline owner: \" + alias)\n            path = self.root / alias\n            if path.exists() or path.is_symlink():\n                errors.append(\"Relocated source remains at its historical path: \" + alias)\n        for old, row in self.moves.items():\n"
+        },
+        {
+          "before": "                if (not all(_BLOB.fullmatch(str(step[field])) for field in\n",
+          "after": "                if (not all(isinstance(step[field], str) and _BLOB.fullmatch(step[field]) for field in\n"
+        }
+      ],
+      "superseded_after": {
+        "bytes": 21744,
+        "sha256": "c2b83124b82dcc02fdda0f5fd7c003b36e1dac1c40d800c213088c385ee9948a",
+        "git_blob": "4bec7b2309035571f5e9387ff304a864b1b189de"
+      }
+    },
+    {
+      "role": "physical-tests-after",
+      "before": {
+        "bytes": 18879,
+        "sha256": "3b04f9f3a42af52845c61122d301af519da7ac272d2d7233967bbd52ab11d73c",
+        "git_blob": "5439f08bb8bd5d4f7d378df8ca8a8bc559995a45"
+      },
+      "after": {
+        "bytes": 26748,
+        "sha256": "c72678687a0071d8470233a8f5948a4f4f0f82c789a374a9876ed33239857da7",
+        "git_blob": "ba3d43aaa46305ef5942dbe242f0883298647eed"
+      },
+      "exact_spans": [
+        {
+          "before": "\n\nclass EditAndPathTests(unittest.TestCase):",
+          "after": "\n\n    @staticmethod\n    def relocation(old, new, data=b\"old\\n\", source=\"a\" * 40, target=\"b\" * 40):\n        return {\"old_path\": old, \"new_path\": new, \"source_commit\": source,\n                \"target_commit\": target, \"mode\": \"100644\",\n                \"bytes\": len(data), \"git_blob\": git_blob(data)}\n\n    def test_baseline_historical_alias_recovers_the_original_owner(self):\n        self.fixture({\"original.md\": b\"old\\n\"})\n        row = self.move(\"original.md\", \"research/dynamics/result.md\")\n        row[\"path_relocations\"] = [self.relocation(\"reports/intermediate.md\", row[\"new_path\"])]\n        migration = self.migration()\n        self.assertEqual(migration.validate(), [])\n        self.assertEqual(migration.resolve(\"reports/intermediate.md\"), row[\"new_path\"])\n        self.assertEqual(migration.original_path(row[\"new_path\"]), \"original.md\")\n        self.assertEqual(migration.read_before(\"reports/intermediate.md\"), b\"old\\n\")\n        aliases = migration.path_aliases()\n        aliases[\"reports/intermediate.md\"] = \"elsewhere.md\"\n        self.assertEqual(migration.resolve(\"reports/intermediate.md\"), row[\"new_path\"])\n\n    def test_new_file_alias_does_not_create_a_baseline_payload(self):\n        self.fixture({\"baseline.md\": b\"old\\n\"})\n        row = self.addition(\"research/dynamics/new.md\", b\"new evidence\\n\")\n        row[\"path_relocations\"] = [\n            self.relocation(\"reports/prior.md\", row[\"path\"], b\"new evidence\\n\")]\n        migration = self.migration()\n        self.assertEqual(migration.validate(), [])\n        self.assertEqual(migration.resolve(\"reports/prior.md\"), row[\"path\"])\n        with self.assertRaisesRegex(ValueError, \"No pre-migration payload\"):\n            migration.read_before(\"reports/prior.md\")\n\n    def test_chained_aliases_preserve_intermediate_locations(self):\n        self.fixture({\"baseline.md\": b\"old\\n\"})\n        row = self.addition(\"research/dynamics/final.md\", b\"new evidence\\n\")\n        row[\"path_relocations\"] = [\n            self.relocation(\"reports/first.md\", \"reports/middle.md\", b\"new evidence\\n\"),\n            self.relocation(\"reports/middle.md\", row[\"path\"], b\"new evidence\\n\",\n                            source=\"c\" * 40, target=\"d\" * 40)]\n        migration = self.migration()\n        self.assertEqual(migration.validate(), [])\n        self.assertEqual(migration.path_aliases(), {\n            \"reports/first.md\": row[\"path\"], \"reports/middle.md\": row[\"path\"]})\n\n    def test_malformed_relocation_histories_are_rejected(self):\n        self.fixture({\"baseline.md\": b\"old\\n\"})\n        row = self.addition(\"research/dynamics/final.md\")\n        valid = [self.relocation(\"reports/old.md\", row[\"path\"], b\"new evidence\\n\")]\n        for change in (\"empty\", \"not-list\", \"missing-field\", \"unsafe\", \"self\", \"wrong-final\",\n                       \"bad-blob\", \"bad-commit\", \"same-commit\", \"negative-bytes\", \"bool-bytes\", \"mode\"):\n            with self.subTest(change=change):\n                history = copy.deepcopy(valid)\n                step = history[0]\n                if change == \"empty\":\n                    history = []\n                elif change == \"not-list\":\n                    history = {\"wrong\": True}\n                elif change == \"missing-field\":\n                    del step[\"git_blob\"]\n                elif change == \"unsafe\":\n                    step[\"old_path\"] = \"../escape\"\n                elif change == \"self\":\n                    step[\"new_path\"] = step[\"old_path\"]\n                elif change == \"wrong-final\":\n                    step[\"new_path\"] = \"research/wrong.md\"\n                elif change == \"bad-blob\":\n                    step[\"git_blob\"] = \"x\" * 40\n                elif change == \"bad-commit\":\n                    step[\"target_commit\"] = \"short\"\n                elif change == \"same-commit\":\n                    step[\"target_commit\"] = step[\"source_commit\"]\n                elif change == \"negative-bytes\":\n                    step[\"bytes\"] = -1\n                elif change == \"bool-bytes\":\n                    step[\"bytes\"] = True\n                else:\n                    step[\"mode\"] = \"100755\"\n                row[\"path_relocations\"] = history\n                with self.assertRaises(ValueError):\n                    self.migration()\n\n    def test_disconnected_or_cyclic_history_is_not_a_path_alias(self):\n        self.fixture({\"baseline.md\": b\"old\\n\"})\n        row = self.addition(\"research/final.md\")\n        for old, new in ((\"reports/disconnected.md\", row[\"path\"]),\n                         (\"reports/middle.md\", \"reports/first.md\")):\n            with self.subTest(old=old, new=new):\n                row[\"path_relocations\"] = [\n                    self.relocation(\"reports/first.md\", \"reports/middle.md\", b\"new evidence\\n\"),\n                    self.relocation(old, new, b\"new evidence\\n\", \"c\" * 40, \"d\" * 40)]\n                with self.assertRaisesRegex(ValueError, \"Disconnected|Cyclic\"):\n                    self.migration()\n\n    def test_alias_cannot_steal_a_current_file_or_another_baseline_owner(self):\n        self.fixture({\"untouched.md\": b\"old\\n\", \"original.md\": b\"other\\n\"})\n        self.move(\"original.md\", \"research/existing.md\")\n        row = self.addition(\"research/new.md\")\n        for old in (\"research/existing.md\", \"original.md\"):\n            with self.subTest(old=old):\n                row[\"path_relocations\"] = [self.relocation(old, row[\"path\"], b\"new evidence\\n\")]\n                with self.assertRaisesRegex(ValueError, \"alias collides\"):\n                    self.migration()\n        row[\"path_relocations\"] = [self.relocation(\"untouched.md\", row[\"path\"], b\"new evidence\\n\")]\n        migration = self.migration()\n        self.assertTrue(any(\"alias collides with a baseline owner\" in e for e in migration.validate()))\n        with self.assertRaisesRegex(ValueError, \"alias collides with a baseline owner\"):\n            migration.read_before(\"untouched.md\")\n\n    def test_one_historical_path_cannot_claim_two_destinations(self):\n        self.fixture({\"baseline.md\": b\"old\\n\"})\n        for name in (\"research/one.md\", \"research/two.md\"):\n            row = self.addition(name)\n            row[\"path_relocations\"] = [self.relocation(\"reports/one-old.md\", name, b\"new evidence\\n\")]\n        with self.assertRaisesRegex(ValueError, \"Ambiguous historical path alias\"):\n            self.migration()\n\n    def test_later_reviewed_content_edit_does_not_rewrite_relocation_history(self):\n        self.fixture({\"old.md\": b\"old\\n\"})\n        row = self.move(\"old.md\", \"research/current.md\", b\"new\\n\",\n                        hunks=[{\"offset\": 0, \"old\": \"old\", \"new\": \"new\"}])\n        row[\"path_relocations\"] = [self.relocation(\"reports/middle.md\", row[\"new_path\"])]\n        migration = self.migration()\n        self.assertEqual(migration.validate(), [])\n        self.assertEqual(migration.read_before(\"reports/middle.md\"), b\"old\\n\")\n        self.assertNotEqual(row[\"path_relocations\"][0][\"git_blob\"], row[\"new_blob\"])\n        (self.root / row[\"new_path\"]).write_bytes(b\"unreviewed\\n\")\n        self.assertTrue(migration.validate())\n\n    def test_a_retained_duplicate_at_a_historical_location_is_reported(self):\n        self.fixture({\"baseline.md\": b\"old\\n\"})\n        row = self.addition(\"research/new.md\")\n        row[\"path_relocations\"] = [self.relocation(\"reports/old.md\", row[\"path\"], b\"new evidence\\n\")]\n        path = self.root / \"reports/old.md\"\n        path.parent.mkdir(parents=True)\n        path.write_bytes(b\"new evidence\\n\")\n        self.assert_failure(\"Relocated source remains at its historical path\")\n\n\n\nclass EditAndPathTests(unittest.TestCase):"
+        },
+        {
+          "before": "                       \"bad-blob\", \"bad-commit\", \"same-commit\", \"negative-bytes\", \"bool-bytes\", \"mode\"):",
+          "after": "                       \"bad-blob\", \"bad-commit\", \"same-commit\", \"negative-bytes\", \"bool-bytes\", \"mode\",\n                       \"numeric-blob\", \"numeric-source-commit\", \"numeric-target-commit\"):"
+        },
+        {
+          "before": "                elif change == \"same-commit\":\n",
+          "after": "                elif change.startswith(\"numeric-\"):\n                    field = {\"numeric-blob\": \"git_blob\", \"numeric-source-commit\": \"source_commit\",\n                             \"numeric-target-commit\": \"target_commit\"}[change]\n                    step[field] = int(\"1\" * 40)\n                elif change == \"same-commit\":\n"
+        }
+      ],
+      "superseded_after": {
+        "bytes": 26381,
+        "sha256": "73515468bf1fe5be7705651503f388a97cb3a9b9751a0cb3d3d7d95e5c93c04c",
+        "git_blob": "080ea12911c3273ed8c03e28a5d74f46644d9315"
+      }
+    },
+    {
+      "role": "archive-catalog-after",
+      "before": {
+        "bytes": 49996,
+        "sha256": "77c031f54a696628ffeca7fe9fa6ce311a84f37fe265fe7e90d16a52a5da2545",
+        "git_blob": "991e83c9f2ce169acbb2f8ee0d1b368c901f9f7f"
+      },
+      "after": {
+        "bytes": 50421,
+        "sha256": "c233eb34d87319e0faa1606f182181897d54ff804ae33561af843a4c1302ed0b",
+        "git_blob": "7eacb6053162f07e0996c626eb01151207473b35"
+      },
+      "exact_spans": [
+        {
+          "before": "    \"research/checkpoints/494839-source-progress-cp431\": \"research/boundaries/terminal-carry/terminal-57-and-61/source-history/frozen-original/source-progress\",\n",
+          "after": "    \"research/checkpoints/494839-source-progress-cp431/root61_eleven_fifteen\": \"research/boundaries/terminal-carry/terminal-57-and-61/source-history/frozen-original/source-progress/phase-sixty-one-eleven-fifteen\",\n    \"research/checkpoints/494839-source-progress-cp431/root61_ten_peer\": \"research/boundaries/terminal-carry/terminal-57-and-61/source-history/frozen-original/source-progress/phase-sixty-one-twelve-ten-review\",\n    \"research/checkpoints/494839-source-progress-cp431\": \"research/boundaries/terminal-carry/terminal-57-and-61/source-history/frozen-original/source-progress\",\n"
+        }
+      ],
+      "superseded_after": null
+    },
+    {
+      "role": "cp431-tests-after",
+      "before": {
+        "bytes": 6114,
+        "sha256": "2761a8e1d064dd26353c29c0e3f6d3aa08759762177c9ca1ba1746cf347f847f",
+        "git_blob": "6223ca99a53cab9404085306c1d9eaf8dd303452"
+      },
+      "after": {
+        "bytes": 7236,
+        "sha256": "72cac52eb3320db51a7b84a81e39cafe87c397ac307768e3d4eebc28d75fc550",
+        "git_blob": "5b33a846b71a225cce017a1f7c0eeceda29d6a8d"
+      },
+      "exact_spans": [
+        {
+          "before": "\nif __name__ == '__main__':",
+          "after": "\n\n    def test_specific_phase_routes_precede_the_general_source_progress_route(self):\n        root = \"research/boundaries/terminal-carry/terminal-57-and-61/source-history/frozen-original/source-progress\"\n        for old, new in ((\"root61_eleven_fifteen\", \"phase-sixty-one-eleven-fifteen\"),\n                         (\"root61_ten_peer\", \"phase-sixty-one-twelve-ten-review\")):\n            with self.subTest(old=old):\n                original = archive.CP431_ROOT + \"/\" + old + \"/REVIEW.json\"\n                current = root + \"/\" + new + \"/REVIEW.json\"\n                self.assertEqual(archive.current_path(set(), original), current)\n                self.assertEqual(archive.current_path({original}, original), original)\n                self.assertEqual(archive.current_path({current}, original), current)\n                with self.assertRaisesRegex(ValueError, \"ambiguous original/current archive path\"):\n                    archive.current_path({original, current}, original)\n        self.assertEqual(archive.current_path(set(), archive.CP431_ROOT + \"/CHECKPOINT.json\"),\n                         root + \"/CHECKPOINT.json\")\n\n\nif __name__ == '__main__':"
+        }
+      ],
+      "superseded_after": null
+    },
+    {
+      "role": "reference-support-after",
+      "before": {
+        "bytes": 48990,
+        "sha256": "9b1675abf16ac06955444b2ef0c27d4e5df83a88c4d9711776bf4e4afd59b565",
+        "git_blob": "395663f9dbcca2b27cde6bf60b4529874fdb0af2"
+      },
+      "after": {
+        "bytes": 49122,
+        "sha256": "71932815eb139d459d5f0ec5d6303634a8c053e320e252f726475170a2d18a2d",
+        "git_blob": "00d9e9b44b1863fcf10a9d258d9c5006b2584e56"
+      },
+      "exact_spans": [
+        {
+          "before": "    moves = document_moves(ROOT, migration)\n",
+          "after": "    moves = document_moves(ROOT, migration)\n    relocation_aliases = migration.path_aliases()\n"
+        },
+        {
+          "before": "                    current = moves.get(candidate.relative_to(ROOT).as_posix())\n",
+          "after": "                    prior_path = candidate.relative_to(ROOT).as_posix()\n                    current = moves.get(prior_path) or relocation_aliases.get(prior_path)\n"
+        }
+      ],
+      "superseded_after": null
+    },
+    {
+      "role": "migration-reference-tests-after",
+      "before": {
+        "bytes": 4988,
+        "sha256": "c39b42f282c3a6650d9c427b794bba340d18ca7377e8bdf0efcf343b5a6070ac",
+        "git_blob": "3bebc620292b76ef05e54c1f2066c9681895a1ea"
+      },
+      "after": {
+        "bytes": 8146,
+        "sha256": "f5ddce7d3ff430c2285b6479eb2fef52ff39c7518be8e66540107f263ad1fbdf",
+        "git_blob": "51e61882b7fa29d5625d35faecb006ee3b44b170"
+      },
+      "exact_spans": [
+        {
+          "before": "\nif __name__ == \"__main__\":",
+          "after": "\n\n    def add_relocated_public_document(self, root, document):\n        current, prior = \"reports/dynamics/new-result.md\", \"reports/Agent84Result.md\"\n        body = b\"# Scoped result\\n\\nConditional source only.\\n\"\n        path = root / current\n        path.parent.mkdir(parents=True, exist_ok=True)\n        path.write_bytes(body)\n        document[\"new_files\"] = [{\"path\": current, \"blob\": git_blob(body), \"mode\": \"100644\",\n            \"reason\": \"Exact public addition with a recorded literal relocation.\",\n            \"path_relocations\": [{\"old_path\": prior, \"new_path\": current,\n                \"source_commit\": \"a\" * 40, \"target_commit\": \"b\" * 40,\n                \"mode\": \"100644\", \"bytes\": len(body), \"git_blob\": git_blob(body)}]}]\n        (root / \"docs/history/physical_migration.json\").write_text(json.dumps(document))\n        return prior, current\n\n    def test_literal_prior_public_path_resolves_with_explicit_historical_location(self):\n        with tempfile.TemporaryDirectory() as directory:\n            root, _, _, document = self.fixture(directory)\n            prior, current = self.add_relocated_public_document(root, document)\n            (root / \"README.md\").write_text(f\"Prior source location: \\u0060{prior}\\u0060.\\n\")\n            result = check_references.check(root)\n            self.assertEqual(result[\"errors\"], [])\n            rows = [r for r in result[\"references\"] if r[\"source\"] == \"README.md\"]\n            self.assertEqual(len(rows), 1)\n            self.assertEqual(rows[0][\"kind\"], \"source-path\")\n            self.assertEqual(rows[0][\"resolved\"], current)\n            self.assertEqual(rows[0][\"historical_path\"], prior)\n\n    def test_relocation_alias_does_not_make_removed_clickable_links_work(self):\n        with tempfile.TemporaryDirectory() as directory:\n            root, _, _, document = self.fixture(directory)\n            prior, current = self.add_relocated_public_document(root, document)\n            for target in (prior, \"https://github.com/taco-jpg/p196-algorithm/blob/main/\" + prior):\n                with self.subTest(target=target):\n                    (root / \"README.md\").write_text(f\"[Old location]({target})\\n\")\n                    result = check_references.check(root)\n                    errors = [r for r in result[\"errors\"] if r[\"source\"] == \"README.md\"]\n                    self.assertEqual(len(errors), 1)\n                    self.assertEqual(errors[0][\"status\"], \"missing-path\")\n            (root / \"README.md\").write_text(f\"[Current location]({current})\\n\")\n            self.assertEqual(check_references.check(root)[\"errors\"], [])\n\n    def test_tampered_public_addition_is_rejected_before_historical_aliasing(self):\n        with tempfile.TemporaryDirectory() as directory:\n            root, _, _, document = self.fixture(directory)\n            prior, current = self.add_relocated_public_document(root, document)\n            (root / \"README.md\").write_text(f\"Prior source location: \\u0060{prior}\\u0060.\\n\")\n            (root / current).write_text(\"Unreviewed stronger theorem\\n\")\n            with self.assertRaisesRegex(ValueError, \"Invalid physical migration\"):\n                check_references.check(root)\n\n\nif __name__ == \"__main__\":"
+        }
+      ],
+      "superseded_after": null
+    },
+    {
+      "role": "history-accounting-after",
+      "before": {
+        "bytes": 50362,
+        "sha256": "980cf6109fc1e50ba18c7d48d42c849c2bad6b7dc2593b7a1d1354b2d7176d14",
+        "git_blob": "5fbc598603cf9837bb47715f4661f5910c7abfbf"
+      },
+      "after": {
+        "bytes": 50362,
+        "sha256": "2f6565a565ac9cffdbadbebe82db3b7c9d520e14f857dbd29de264256480df4e",
+        "git_blob": "1ddc6585c91f69b96d9f9fb4746e1f348fcca067"
+      },
+      "exact_spans": [
+        {
+          "before": "f4c928233970e8d564f4798814e8bcbeb21de110af7164747d12b872f5697d6e",
+          "after": "e16d6860012284dcc5c17f120071275c4196d227a1db0c9d831567d11ebd3195"
+        },
+        {
+          "before": "a154415cb5a9f024c39d5958f7a5fc900eabafb36416daa16e8874cb49a68ece",
+          "after": "1c3e318b15868bdd7f7413b7eda8eacb25d0219372fd335abafb66987d88814c"
+        }
+      ],
+      "superseded_after": null
+    }
+  ],
+  "scope": {
+    "original_62_binding_methods_literal": true,
+    "total_binding_methods": 74,
+    "total_isolated_cases_expected": 113,
+    "new_physical_methods": 9,
+    "new_CP431_methods": 1,
+    "new_reference_methods": 3,
+    "accounting_dependency_pin_edits": 2,
+    "mathematical_source_changes": false,
+    "native_acceptance": false,
+    "actual_complete_repository_tests_required": true
+  }
+}
