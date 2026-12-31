@@ -1,0 +1,273 @@
+import P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant
+
+/-!
+Exact canonical provenance replacement inside one saturated original DFA.
+The full original terminal width, terminal run and first-edge profile are
+transported through the SAME first image. No minimum-size field is silently
+added to the existing raw provenance structure. The accepted H2 refinement
+remains a separate machine P contained in C.
+-/
+namespace P196.OriginalArithmeticGuard.CanonicalEntryProvenance
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard
+open P196.OriginalArithmeticGuard.TwoStepRefinement
+open P196.OriginalArithmeticGuard.OddNearFullBranches
+open P196.OriginalArithmeticGuard.OddNearFullFirstEdge
+open P196.OriginalArithmeticGuard.OddTwoStepNormalForm
+open P196.OriginalArithmeticGuard.CanonicalGrowingEntry
+open P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem folded_width (L : Nat) (q : Nat → Nat) :
+    width (foldPrefix L q) = L := by
+  have hcenter : (inputCenter L q).toList.length = L % 2 := by
+    unfold inputCenter
+    split <;> simp <;> omega
+  change ((List.ofFn fun i : Fin (L / 2) => q i.val) ++
+    (inputCenter L q).toList ++
+    (List.ofFn fun i : Fin (L / 2) => q i.val).reverse).length = L
+  simp only [List.length_append, List.length_reverse, List.length_ofFn, hcenter]
+  omega
+
+private theorem admissible_fold_injective (L : Nat) (q r : Nat → Nat)
+    (hq : Admissible L q) (hr : Admissible L r)
+    (he : foldPrefix L q = foldPrefix L r) :
+    ∀ i : Nat, i < L → q i = r i := by
+  have hleft : ∀ j : Nat, j < L / 2 → q j = r j := by
+    intro j hj
+    have h := congrArg (fun w : Word => w.pairs[j]?) he
+    have hsome : some (q j) = some (r j) := by
+      simpa only [foldPrefix, List.getElem?_ofFn, dif_pos hj] using h
+    exact Option.some.inj hsome
+  intro i hi
+  by_cases hlow : i < L / 2
+  · exact hleft i hlow
+  · by_cases hmid : i = L - 1 - i
+    · have hi' : i = L / 2 := by omega
+      have hodd : L % 2 ≠ 0 := by omega
+      have h := congrArg Word.center he
+      have hsome : some (q (L / 2)) = some (r (L / 2)) := by
+        simpa only [foldPrefix, inputCenter, if_neg hodd] using h
+      simpa only [hi'] using Option.some.inj hsome
+    · have hright : L - 1 - i < L / 2 := by omega
+      exact (hq.2.2.2.1 i hi).trans
+        ((hleft (L - 1 - i) hright).trans (hr.2.2.2.1 i hi).symm)
+
+private theorem growing_tail_eq_head (q : Nat → Nat) (L i : Nat)
+    (hL : 0 < L) (hG : carry q L = 1)
+    (hi : nextWidth q L ≤ i) :
+    nextColumns q L i = nextColumns q L 0 := by
+  have hne : carry q L ≠ 0 := by omega
+  have hwidth : nextWidth q L = L + 1 := by
+    simp only [nextWidth, if_neg hne]
+  have hiL : ¬ i < L := by omega
+  have href : L + 1 - 1 - i = 0 := by omega
+  have hhead : nextColumns q L 0 = output q 0 + carry q L := by
+    simp only [nextColumns, if_neg hne, columnSum, reflected,
+      Nat.add_sub_cancel, Nat.sub_zero, extended, if_pos hL,
+      if_neg (Nat.lt_irrefl L)]
+  rw [hhead]
+  simp only [nextColumns, if_neg hne, columnSum, reflected, href,
+    extended, if_neg hiL, if_pos hL]
+  omega
+
+/-- In the original growing branch, the complete first folded image determines
+both its physical width and its total nextColumns function. The out-of-width
+tail is the head value because extended repeats the final carry. -/
+theorem same_growing_image_rows (w z : Word)
+    (hw : Ready w) (hz : Ready z)
+    (hGw : carry (columns w) (width w) = 1)
+    (hGz : carry (columns z) (width z) = 1)
+    (he : stepWord z = stepWord w) :
+    nextWidth (columns z) (width z) = nextWidth (columns w) (width w) ∧
+      nextColumns (columns z) (width z) =
+        nextColumns (columns w) (width w) := by
+  have haw := ready_admissible hw
+  have haz := ready_admissible hz
+  have harw := NormalizationBridge.admissible_next (columns w) (width w) haw
+  have harz := NormalizationBridge.admissible_next (columns z) (width z) haz
+  have hwidth := congrArg width he
+  change width (foldPrefix (nextWidth (columns z) (width z))
+    (nextColumns (columns z) (width z))) =
+    width (foldPrefix (nextWidth (columns w) (width w))
+      (nextColumns (columns w) (width w))) at hwidth
+  rw [folded_width, folded_width] at hwidth
+  have harz' : Admissible (nextWidth (columns w) (width w))
+      (nextColumns (columns z) (width z)) := by
+    rw [← hwidth]
+    exact harz
+  have hfold : foldPrefix (nextWidth (columns w) (width w))
+      (nextColumns (columns z) (width z)) =
+      foldPrefix (nextWidth (columns w) (width w))
+        (nextColumns (columns w) (width w)) := by
+    change foldPrefix (nextWidth (columns z) (width z))
+      (nextColumns (columns z) (width z)) =
+      foldPrefix (nextWidth (columns w) (width w))
+        (nextColumns (columns w) (width w)) at he
+    rwa [hwidth] at he
+  have hfinite := admissible_fold_injective
+    (nextWidth (columns w) (width w))
+    (nextColumns (columns z) (width z))
+    (nextColumns (columns w) (width w)) harz' harw hfold
+  have hhead := hfinite 0 harw.1
+  refine ⟨hwidth, ?_⟩
+  funext i
+  by_cases hi : i < nextWidth (columns w) (width w)
+  · exact hfinite i hi
+  · have hiw : nextWidth (columns w) (width w) ≤ i := by omega
+    have hiz : nextWidth (columns z) (width z) ≤ i := by omega
+    exact (growing_tail_eq_head (columns z) (width z) i haz.1 hGz hiz).trans
+      (hhead.trans (growing_tail_eq_head
+        (columns w) (width w) i haw.1 hGw hiw).symm)
+
+/-- Transport every provenance field to a specified accepted growing source
+with the SAME first image. No existential choice or new terminal premise
+is used, and the original raw provenance requires no extra size assumption. -/
+theorem same_growing_image_provenance {N : Nat} (C : DFA N)
+    (v : Word) (m : Nat) (w z : Word)
+    (old : OddEntryProvenance C v m w)
+    (hz : Ready z) (haz : C.accepts z) (hguard : G z)
+    (hGw : carry (columns w) (width w) = 1)
+    (hGz : carry (columns z) (width z) = 1)
+    (he : stepWord z = stepWord w) :
+    OddEntryProvenance C v m z := by
+  obtain ⟨hwidth, hrow⟩ := same_growing_image_rows
+    w z old.source_ready hz hGw hGz he
+  have hsourcewidth : width z = width w := by
+    have hnw : carry (columns w) (width w) ≠ 0 := by omega
+    have hnz : carry (columns z) (width z) ≠ 0 := by omega
+    simp only [nextWidth, if_neg hnw, if_neg hnz] at hwidth
+    omega
+  have p : FirstEdgeProfile (columns z) (width z) m := {
+    prior := by
+      rw [hwidth, hrow]
+      exact old.first_edge.prior
+    carry_bound := by omega
+    growing_width := fun _ =>
+      hsourcewidth.trans (old.first_edge.growing_width hGw)
+    growing_center_bound := fun _ => by
+      rw [hrow]
+      exact old.first_edge.growing_center_bound hGw
+    growing_caps := fun hn _ => by
+      rw [hrow]
+      exact old.first_edge.growing_caps hn hGw
+    small_sum_flat := by
+      intro hsmall
+      have hsmall' : SmallSumCaps
+          (nextColumns (columns w) (width w) 0)
+          (nextColumns (columns w) (width w) (m - 1))
+          (nextColumns (columns w) (width w) m) := by
+        simpa only [hrow] using hsmall
+      have hflat := old.first_edge.small_sum_flat hsmall'
+      omega }
+  exact {
+    source_ready := hz
+    source_accepted := haz
+    source_guarded := hguard
+    image := old.image.trans (congrArg stepWord he).symm
+    terminal_width := by
+      rw [hrow, hwidth]
+      exact old.terminal_width
+    terminal_run := by
+      intro i hi1 hi
+      rw [hrow, hwidth]
+      exact old.terminal_run i hi1 hi
+    first_edge := p
+    odd_stock_cases := fun hn =>
+      odd_transition_cases (columns z) (width z) m p hn }
+
+/-- The exact canonical predecessor has FULL provenance inside the SAME C.
+Closed/Safe have already supplied old's complete original first-edge profile;
+safe-image saturation supplies acceptance of this specified replacement. -/
+theorem saturated_canonical_provenance {N : Nat} (C : DFA N)
+    (hsat : SafeImageSaturated C)
+    (v : Word) (m : Nat) (w : Word)
+    (old : OddEntryProvenance C v m w)
+    (hG : carry (columns w) (width w) = 1) :
+    OddEntryProvenance C v m
+      (canonicalPredecessor (columns w) (width w) m) := by
+  obtain ⟨hz, haz, hguard, hGz, he, _⟩ :=
+    saturated_canonical_history C hsat v m w old hG
+  exact same_growing_image_provenance C v m w
+    (canonicalPredecessor (columns w) (width w) m)
+    old hz haz hguard hG hGz he
+
+/-- The replacement is canonical with respect to its OWN identical first row. -/
+theorem canonical_replacement_fixed {N : Nat} (C : DFA N)
+    (v : Word) (m : Nat) (w : Word)
+    (old : OddEntryProvenance C v m w)
+    (hG : carry (columns w) (width w) = 1) :
+    let z := canonicalPredecessor (columns w) (width w) m
+    canonicalPredecessor (columns z) (width z) m = z := by
+  let z := canonicalPredecessor (columns w) (width w) m
+  obtain ⟨_, hz, _, hGz, he, _⟩ :=
+    provenance_canonical_middle C v m w old hG
+  have hrow := (same_growing_image_rows w z old.source_ready hz hG hGz he).2
+  change canonicalSource (nextColumns (columns z) (width z) 0)
+    (nextColumns (columns z) (width z) m) (m - 2) =
+    canonicalSource (nextColumns (columns w) (width w) 0)
+      (nextColumns (columns w) (width w) m) (m - 2)
+  rw [hrow]
+
+/-- A real entry has a flat witness or an accepted growing witness already
+fixed by the canonical replacement. Both alternatives retain v, m and C. -/
+theorem flat_or_canonical_provenance {N : Nat} (C : DFA N)
+    (hsat : SafeImageSaturated C)
+    (v : Word) (m : Nat) (w : Word)
+    (old : OddEntryProvenance C v m w) :
+    ∃ z : Word, OddEntryProvenance C v m z ∧
+      ((carry (columns z) (width z) = 0) ∨
+       (carry (columns z) (width z) = 1 ∧
+        canonicalPredecessor (columns z) (width z) m = z)) := by
+  by_cases hF : carry (columns w) (width w) = 0
+  · exact ⟨w, old, Or.inl hF⟩
+  · have hbound := old.first_edge.carry_bound
+    have hG : carry (columns w) (width w) = 1 := by omega
+    let z := canonicalPredecessor (columns w) (width w) m
+    have hz := saturated_canonical_provenance C hsat v m w old hG
+    have hGz := (provenance_canonical_middle C v m w old hG).2.2.2.1
+    exact ⟨z, hz, Or.inr ⟨hGz,
+      canonical_replacement_fixed C v m w old hG⟩⟩
+
+/-- One finite C and one H2 refinement P are selected before every entry.
+P remains contained in C; no equality, cofinal arrival or global obstruction
+is inferred. Growing entry witnesses themselves have full canonical provenance. -/
+theorem original_canonical_provenance_normal_form {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :
+    ∃ Q : Nat, ∃ C : DFA Q, ∃ K : Nat, ∃ P : DFA K,
+      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧
+      SafeImageSaturated C ∧
+      Closed P ∧ Safe P ∧ P.accepts (⟨[7], some 18⟩ : Word) ∧
+      (∀ v : Word, P.accepts v ↔ H2 C v) ∧
+      (∀ v : Word, P.accepts v → Ready v ∧ G v ∧ ¬ NearFull18 v) ∧
+      (∀ v : Word, P.accepts v → C.accepts v) ∧
+      (∀ (v : Word) (m : Nat), P.accepts v → OddNearFull18At v m →
+        ∃ z : Word, OddEntryProvenance C v m z ∧
+          ((carry (columns z) (width z) = 0) ∨
+           (carry (columns z) (width z) = 1 ∧
+            canonicalPredecessor (columns z) (width z) m = z))) := by
+  obtain ⟨Q, C, K, P, hcC, hsC, hseedC, hsat,
+      hcP, hsP, hseedP, hP, hgood, hsub, hentry⟩ :=
+    original_self_saturated_two_step M hc hs hseed
+  refine ⟨Q, C, K, P, hcC, hsC, hseedC, hsat,
+    hcP, hsP, hseedP, hP, hgood, hsub, ?_⟩
+  intro v m hv hshape
+  obtain ⟨w, old, _⟩ := hentry v m hv hshape
+  exact flat_or_canonical_provenance C hsat v m w old
+
+#print axioms same_growing_image_rows
+#print axioms same_growing_image_provenance
+#print axioms saturated_canonical_provenance
+#print axioms canonical_replacement_fixed
+#print axioms flat_or_canonical_provenance
+#print axioms original_canonical_provenance_normal_form
+
+end P196.OriginalArithmeticGuard.CanonicalEntryProvenance
