@@ -1,0 +1,557 @@
+{
+  "schema": "root197.source_author.v1",
+  "status": "SOURCE_ONLY_UNENTERED",
+  "module": "CompactSpatialOutgoingTransfer",
+  "source": {
+    "git_blob": "cbaf115c5d9199c52e7f1f7f8a3d918757782a71",
+    "bytes": 11089,
+    "sha256": "e6c5a331d299bcf966b94169c69e12b81e5c2993dedff640bea0319dc876887f"
+  },
+  "audit": {
+    "git_blob": "3eb1e0619f70c86e2e889fbe53da5d2a2d11cac4",
+    "bytes": 2178,
+    "sha256": "4338a00471038dc79b7338298d373babd0b3dda966a147def11586252c4013ac"
+  },
+  "complete_source": "import CompactSpatialIncomingTransfer\nimport Lean.PrivateName\n\n/-! Exact source-facing use of the original incoming transfer.\nExchange low/high carries and shift time by two to reverse a spatial Link.\nThe inverse shift is238; original Time240 endpoints and successors remain exact.\nValidity of the reversed source is explicit. -/\nnamespace Rec0Rotation.CompactSpatialOutgoingTransfer\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\ndef ValidProfile (p : Profile) : Prop := ∀ i : Time, Valid i.val (p i)\ndef exchange (p : Port) : Port := ⟨p.hi,p.lo,p.delay⟩\ndef shiftTime (r : Nat) (i : Time) : Time := ⟨(i.val+r)%240,by omega⟩\ndef exchangeShift (r : Nat) (p : Profile) : Profile :=\n  fun i => exchange (p (shiftTime r i))\ndef columnShift (r : Nat) (x : Column) : Column :=\n  fun i => x (shiftTime r i)\ndef dualProfile (p : Profile) : Profile := exchangeShift 2 p\ndef dualColumn (x : Column) : Column := columnShift 2 x\ndef restoreProfile (p : Profile) : Profile := exchangeShift 238 p\ndef restoreColumn (x : Column) : Column := columnShift 238 x\ndef outgoingProfile (p : Profile) (O M : Time → Fin 2) : Profile :=\n  restoreProfile (predecessorProfile (dualProfile p) O M)\ndef outgoingColumn (p : Profile) (O : Time → Fin 2) : Column :=\n  restoreColumn (predecessorColumn (dualProfile p) O)\n\nmacro \"outgoingOriginalPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.step_phase))\nmacro \"outgoingOriginalCompatible\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.link_of_compatible))\nmacro \"outgoingOriginalGrowing\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.column_growing))\n\nprivate theorem exchange_twice (p : Port) : exchange (exchange p)=p := by\n  cases p\n  rfl\n\nprivate theorem shift_tick (r : Nat) (i : Time) :\n    shiftTime r (tick i)=tick (shiftTime r i) := by\n  apply Fin.ext\n  change (((i.val+1)%240+r)%240)=(((i.val+r)%240+1)%240)\n  omega\n\nprivate theorem two_after_restore (i : Time) :\n    shiftTime 2 (shiftTime 238 i)=i := by\n  apply Fin.ext\n  change (((i.val+238)%240+2)%240)=i.val\n  have hi:=i.isLt\n  omega\n\nprivate theorem restore_after_two (i : Time) :\n    shiftTime 238 (shiftTime 2 i)=i := by\n  apply Fin.ext\n  change (((i.val+2)%240+238)%240)=i.val\n  have hi:=i.isLt\n  omega\n\nprivate theorem restore_dual_profile (p : Profile) :\n    restoreProfile (dualProfile p)=p := by\n  funext i\n  change exchange (exchange (p (shiftTime 2 (shiftTime 238 i))))=p i\n  simpa only [two_after_restore] using exchange_twice (p i)\n\nprivate theorem dual_restore_profile (p : Profile) :\n    dualProfile (restoreProfile p)=p := by\n  funext i\n  change exchange (exchange (p (shiftTime 238 (shiftTime 2 i))))=p i\n  simpa only [restore_after_two] using exchange_twice (p i)\n\nprivate theorem restore_dual_column (x : Column) :\n    restoreColumn (dualColumn x)=x := by\n  funext i\n  change x (shiftTime 2 (shiftTime 238 i))=x i\n  rw [two_after_restore]\n\nprivate theorem dual_restore_column (x : Column) :\n    dualColumn (restoreColumn x)=x := by\n  funext i\n  change x (shiftTime 238 (shiftTime 2 i))=x i\n  rw [restore_after_two]\n\nprivate theorem valid_exchange_at (t s : Nat) (hpar : t%2=s%2) (p : Port) :\n    Valid t (exchange p) ↔ Valid s p := by\n  simp only [Valid,Legal,exchange,W20ScalarT240.clock,hpar]\n  constructor\n  · rintro ⟨hh,hl,hd⟩\n    exact ⟨hl,hh,hd⟩\n  · rintro ⟨hl,hh,hd⟩\n    exact ⟨hh,hl,hd⟩\n\nprivate theorem valid_phase (t : Nat) (p : Port) :\n    Valid t p ↔ Valid (t%4) p := by\n  have he : (t%4)%2=t%2 := by omega\n  simp only [Valid,Legal,W20ScalarT240.clock,he]\n\nprivate theorem valid_exchange_shift (r : Nat) (hr : r%2=0)\n    (p : Profile) (hp : ValidProfile p) :\n    ValidProfile (exchangeShift r p) := by\n  intro i\n  have he : i.val%2=(shiftTime r i).val%2 := by\n    dsimp only [shiftTime]\n    omega\n  exact (valid_exchange_at i.val (shiftTime r i).val he (p (shiftTime r i))).mpr\n    (hp (shiftTime r i))\n\nprivate theorem reverse_phase (r : Nat) (hr : r<4) (p q : Port) (x y : Nat)\n    (hq : Valid r q) (h : Step r p x y q) :\n    Step ((r+2)%4) (exchange q) x y (exchange p) := by\n  have hp:=h.1\n  have he:=h.2.2.2.2.2.1\n  have hb:=h.2.2.2.2.2.2\n  have hpar : ((r+2)%4)%2=r%2 := by omega\n  have hv : Valid ((r+2)%4) (exchange q) :=\n    (valid_exchange_at _ _ hpar q).mpr hq\n  have hc : r=0 ∨ r=1 ∨ r=2 ∨ r=3 := by omega\n  have hem : Emit ((r+2)%4) (exchange q).delay\n      ((x+(exchange q).lo)%10) ((x+(exchange p).hi)%10) y := by\n    rcases hc with rfl | rfl | rfl | rfl\n    · simpa [Emit,W20Spatial.Bind,exchange,W20ScalarT240.clock,\n        W20ScalarT240.advance] using hb\n    · simpa [Emit,exchange,W20ScalarT240.clock,W20ScalarT240.advance,\n        Nat.add_comm] using he\n    · have hh : q.delay=(x+q.hi)%10 := by\n        simpa [W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance] using hb\n      simpa [Emit,exchange,W20ScalarT240.clock,W20ScalarT240.advance] using hh.symm\n    · simpa [Emit,exchange,W20ScalarT240.clock,W20ScalarT240.advance,\n        Nat.add_comm] using he\n  have hbind : W20Spatial.Bind ((r+2)%4) ((x+(exchange p).hi)%10) y\n      (exchange p).delay := by\n    rcases hc with rfl | rfl | rfl | rfl\n    · have hh : (x+p.lo)%10=p.delay := by\n        simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance] using he\n      simpa [W20Spatial.Bind,exchange,W20ScalarT240.clock,\n        W20ScalarT240.advance] using hh.symm\n    · have hz : p.delay=0 := hp.2.2.2 rfl\n      simpa [W20Spatial.Bind,exchange,W20ScalarT240.clock,W20ScalarT240.advance] using hz\n    · simpa [Emit,W20Spatial.Bind,exchange,W20ScalarT240.clock,\n        W20ScalarT240.advance] using he\n    · have hz : p.delay=0 := hp.2.2.2 rfl\n      simpa [W20Spatial.Bind,exchange,W20ScalarT240.clock,W20ScalarT240.advance] using hz\n  exact ⟨hv,h.2.1,h.2.2.1,h.2.2.2.2.1,h.2.2.2.1,hem,hbind⟩\n\nprivate theorem reverse_link_shift (r : Nat) (hr : r%4=2)\n    (p q : Profile) (x : Column) (hq : ValidProfile q) (h : Link p x q) :\n    Link (exchangeShift r q) (columnShift r x) (exchangeShift r p) := by\n  intro i\n  let j:=shiftTime r i\n  have hs := (outgoingOriginalPhase j.val (p j) (q j) (x j) (x (tick j))).mp (h j)\n  have hv := (valid_phase j.val (q j)).mp (hq j)\n  have ht := reverse_phase (j.val%4) (by omega) (p j) (q j)\n    (x j) (x (tick j)) hv hs\n  have hphase : (j.val%4+2)%4=i.val%4 := by\n    dsimp only [j,shiftTime]\n    omega\n  rw [hphase] at ht\n  apply (outgoingOriginalPhase i.val (exchangeShift r q i) (exchangeShift r p i)\n    (columnShift r x i) (columnShift r x (tick i))).mpr\n  simpa only [exchangeShift,columnShift,j,shift_tick] using ht\n\n/-- Exact spatial reversal retains the same column and cyclic successor. -/\ntheorem dual_link_iff (p q : Profile) (x : Column)\n    (hp : ValidProfile p) (hq : ValidProfile q) :\n    Link p x q ↔ Link (dualProfile q) (dualColumn x) (dualProfile p) := by\n  constructor\n  · exact reverse_link_shift 2 (by omega) p q x hq\n  · intro h\n    have hv : ValidProfile (dualProfile p) :=\n      valid_exchange_shift 2 (by omega) p hp\n    have hr := reverse_link_shift 238 (by omega)\n      (dualProfile q) (dualProfile p) (dualColumn x) hv h\n    change Link (restoreProfile (dualProfile p)) (restoreColumn (dualColumn x))\n      (restoreProfile (dualProfile q)) at hr\n    simpa only [restore_dual_profile,restore_dual_column] using hr\n\n/-- Feasible choices construct an actual inward neighbor of the prescribed source. -/\ntheorem outgoing_construct (p : Profile) (hp : ValidProfile p)\n    (O M : Time → Fin 2) (h : CarryCompatible (dualProfile p) O M) :\n    ValidProfile (outgoingProfile p O M) ∧\n    Link p (outgoingColumn p O) (outgoingProfile p O M) ∧\n    W20Spatial.rebuild p (outgoingProfile p O M)=outgoingColumn p O := by\n  have hv : ValidProfile (dualProfile p) :=\n    valid_exchange_shift 2 (by omega) p hp\n  have hh : ∀ i, (dualProfile p i).hi≤1 := fun i => (hv i).2.1\n  have hl := outgoingOriginalCompatible (dualProfile p) O M hh h\n  have hs : ValidProfile (predecessorProfile (dualProfile p) O M) :=\n    fun i => (hl i).1\n  have hq : ValidProfile (outgoingProfile p O M) :=\n    valid_exchange_shift 238 (by omega)\n      (predecessorProfile (dualProfile p) O M) hs\n  have hr := reverse_link_shift 238 (by omega)\n    (predecessorProfile (dualProfile p) O M) (dualProfile p)\n    (predecessorColumn (dualProfile p) O) hv hl\n  change Link (restoreProfile (dualProfile p)) (outgoingColumn p O)\n    (outgoingProfile p O M) at hr\n  rw [restore_dual_profile] at hr\n  exact ⟨hq,hr,W20Spatial.rebuild_eq p (outgoingProfile p O M) (outgoingColumn p O) hr⟩\n\n/-- All valid inward neighbors, with the actual carry bits and full target equality. -/\ntheorem outgoing_transfer_iff (p : Profile) (hp : ValidProfile p)\n    (q : Profile) (x : Column) :\n    (ValidProfile q ∧ Link p x q) ↔\n    ∃ O M : Time → Fin 2,\n      q=outgoingProfile p O M ∧ x=outgoingColumn p O ∧\n      (∀ i, (M i).val=(dualProfile q i).lo) ∧\n      (∀ i, i.val%2≠0 →\n        ((O i).val=1 ↔ (dualProfile q i).hi≠(dualProfile p i).lo)) ∧\n      CarryCompatible (dualProfile p) O M := by\n  constructor\n  · rintro ⟨hq,hl⟩\n    have hv : ValidProfile (dualProfile p) :=\n      valid_exchange_shift 2 (by omega) p hp\n    have hh : ∀ i, (dualProfile p i).hi≤1 := fun i => (hv i).2.1\n    have hd := (dual_link_iff p q x hp hq).mp hl\n    rcases (incoming_transfer_iff (dualProfile q) (dualProfile p)\n      (dualColumn x) hh).mp hd with ⟨O,M,hp',hx',hM,hO,hc⟩\n    have heq : q=outgoingProfile p O M := by\n      have ht:=congrArg restoreProfile hp'\n      simpa only [restore_dual_profile,outgoingProfile] using ht\n    have hex : x=outgoingColumn p O := by\n      have ht:=congrArg restoreColumn hx'\n      simpa only [restore_dual_column,outgoingColumn] using ht\n    exact ⟨O,M,heq,hex,hM,hO,hc⟩\n  · rintro ⟨O,M,rfl,rfl,_,_,hc⟩\n    obtain ⟨hv,hl,_⟩:=outgoing_construct p hp O M hc\n    exact ⟨hv,hl⟩\n\n/-- A deleting-site coefficient is fixed by the actual outer port alone. -/\ntheorem outgoing_deleting_column (p : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%4=0) :\n    outgoingColumn p O i=residueValue (p i).hi (p i).lo (p i).delay := by\n  have hj : (shiftTime 238 i).val%4=2 := by\n    dsimp only [shiftTime]\n    omega\n  change predecessorColumn (dualProfile p) O (shiftTime 238 i)=_\n  rw [outgoingOriginalGrowing (dualProfile p) O (shiftTime 238 i) hj]\n  change residueValue (exchange (p (shiftTime 2 (shiftTime 238 i)))).lo\n    (exchange (p (shiftTime 2 (shiftTime 238 i)))).hi\n    (exchange (p (shiftTime 2 (shiftTime 238 i)))).delay=_\n  simp only [two_after_restore,exchange]\n\n#print axioms dual_link_iff\n#print axioms outgoing_construct\n#print axioms outgoing_transfer_iff\n#print axioms outgoing_deleting_column\nend Rec0Rotation.CompactSpatialOutgoingTransfer\n",
+  "complete_audit": "import CompactSpatialOutgoingTransfer\n\nnamespace Rec0Rotation.CompactSpatialOutgoingTransferAudit\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactSpatialOutgoingTransfer\nset_option autoImplicit false\n\nexample : ∀ (p q : Profile) (x : Column)\n    (hp : ValidProfile p) (hq : ValidProfile q),\nLink p x q ↔ Link (dualProfile q) (dualColumn x) (dualProfile p) :=\n  @Rec0Rotation.CompactSpatialOutgoingTransfer.dual_link_iff\n\nexample : ∀ (p : Profile) (hp : ValidProfile p)\n    (O M : Time → Fin 2) (h : CarryCompatible (dualProfile p) O M),\nValidProfile (outgoingProfile p O M) ∧\n    Link p (outgoingColumn p O) (outgoingProfile p O M) ∧\n    W20Spatial.rebuild p (outgoingProfile p O M)=outgoingColumn p O :=\n  @Rec0Rotation.CompactSpatialOutgoingTransfer.outgoing_construct\n\nexample : ∀ (p : Profile) (hp : ValidProfile p)\n    (q : Profile) (x : Column),\n(ValidProfile q ∧ Link p x q) ↔\n    ∃ O M : Time → Fin 2,\n      q=outgoingProfile p O M ∧ x=outgoingColumn p O ∧\n      (∀ i, (M i).val=(dualProfile q i).lo) ∧\n      (∀ i, i.val%2≠0 →\n        ((O i).val=1 ↔ (dualProfile q i).hi≠(dualProfile p i).lo)) ∧\n      CarryCompatible (dualProfile p) O M :=\n  @Rec0Rotation.CompactSpatialOutgoingTransfer.outgoing_transfer_iff\n\nexample : ∀ (p : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%4=0),\noutgoingColumn p O i=residueValue (p i).hi (p i).lo (p i).delay :=\n  @Rec0Rotation.CompactSpatialOutgoingTransfer.outgoing_deleting_column\n\n#check @Rec0Rotation.CompactSpatialOutgoingTransfer.dual_link_iff\n#print axioms Rec0Rotation.CompactSpatialOutgoingTransfer.dual_link_iff\n#check @Rec0Rotation.CompactSpatialOutgoingTransfer.outgoing_construct\n#print axioms Rec0Rotation.CompactSpatialOutgoingTransfer.outgoing_construct\n#check @Rec0Rotation.CompactSpatialOutgoingTransfer.outgoing_transfer_iff\n#print axioms Rec0Rotation.CompactSpatialOutgoingTransfer.outgoing_transfer_iff\n#check @Rec0Rotation.CompactSpatialOutgoingTransfer.outgoing_deleting_column\n#print axioms Rec0Rotation.CompactSpatialOutgoingTransfer.outgoing_deleting_column\nend Rec0Rotation.CompactSpatialOutgoingTransferAudit\n",
+  "public_headers": [
+    {
+      "name": "dual_link_iff",
+      "header": "theorem dual_link_iff (p q : Profile) (x : Column)\n    (hp : ValidProfile p) (hq : ValidProfile q) :\n    Link p x q ↔ Link (dualProfile q) (dualColumn x) (dualProfile p)"
+    },
+    {
+      "name": "outgoing_construct",
+      "header": "theorem outgoing_construct (p : Profile) (hp : ValidProfile p)\n    (O M : Time → Fin 2) (h : CarryCompatible (dualProfile p) O M) :\n    ValidProfile (outgoingProfile p O M) ∧\n    Link p (outgoingColumn p O) (outgoingProfile p O M) ∧\n    W20Spatial.rebuild p (outgoingProfile p O M)=outgoingColumn p O"
+    },
+    {
+      "name": "outgoing_transfer_iff",
+      "header": "theorem outgoing_transfer_iff (p : Profile) (hp : ValidProfile p)\n    (q : Profile) (x : Column) :\n    (ValidProfile q ∧ Link p x q) ↔\n    ∃ O M : Time → Fin 2,\n      q=outgoingProfile p O M ∧ x=outgoingColumn p O ∧\n      (∀ i, (M i).val=(dualProfile q i).lo) ∧\n      (∀ i, i.val%2≠0 →\n        ((O i).val=1 ↔ (dualProfile q i).hi≠(dualProfile p i).lo)) ∧\n      CarryCompatible (dualProfile p) O M"
+    },
+    {
+      "name": "outgoing_deleting_column",
+      "header": "theorem outgoing_deleting_column (p : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%4=0) :\n    outgoingColumn p O i=residueValue (p i).hi (p i).lo (p i).delay"
+    }
+  ],
+  "declarations": [
+    {
+      "kind": "def",
+      "private": false,
+      "name": "ValidProfile"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "exchange"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "shiftTime"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "exchangeShift"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "columnShift"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "dualProfile"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "dualColumn"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "restoreProfile"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "restoreColumn"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "outgoingProfile"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "outgoingColumn"
+    },
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "outgoingOriginalPhase"
+    },
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "outgoingOriginalCompatible"
+    },
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "outgoingOriginalGrowing"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "exchange_twice"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "shift_tick"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "two_after_restore"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "restore_after_two"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "restore_dual_profile"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "dual_restore_profile"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "restore_dual_column"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "dual_restore_column"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "valid_exchange_at"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "valid_phase"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "valid_exchange_shift"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "reverse_phase"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "reverse_link_shift"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "dual_link_iff"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "outgoing_construct"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "outgoing_transfer_iff"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "outgoing_deleting_column"
+    }
+  ],
+  "purpose": "Construct every valid inward neighbor from a prescribed original outer profile, including the unchanged donor, by exact spatial reversal and the accepted incoming transfer.",
+  "provider_status": [
+    {
+      "pin": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "status": "Root-reported Native42 strict/replay/full-audit acceptance; original receipt not reacquired in this source-only lane."
+    },
+    {
+      "pin": {
+        "git_blob": "73e6fee175869ee1bf2dd3bff5098470bd72c02b",
+        "bytes": 3171,
+        "sha256": "7ba50e61c82be36f02d6b2bcc6e4943aef572fb80cada59cfbeb0e772993d53b"
+      },
+      "status": "Original accepted W20Spatial inverse API reused; no reproof or replay."
+    },
+    {
+      "pin": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "status": "Accepted Predecessor private step_phase interface reused."
+    }
+  ],
+  "original_api_regions": [
+    {
+      "source": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "label": "def Step",
+      "pin": {
+        "git_blob": "858a4acbe3379adba3ce705d71bf676c1c15176d",
+        "bytes": 234,
+        "sha256": "240b3be42add12d042df7ece3ccd1d91834ac901b20cc9919551d01e6f828d53"
+      },
+      "text": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay"
+    },
+    {
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "label": "structure Port",
+      "pin": {
+        "git_blob": "a0dc848a31d5b1a64e2e1c61486c0c1caa78324b",
+        "bytes": 79,
+        "sha256": "ea685ba45a6734decd59e2c22a51eb512262107f4d09ad50d454dbae51cb09dd"
+      },
+      "text": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq"
+    },
+    {
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "label": "def Legal",
+      "pin": {
+        "git_blob": "4d7f29219fc98972bc7fd4d726349ff6f5a50175",
+        "bytes": 67,
+        "sha256": "b54abfb8172407fd294f9214032972f48ddf7c03be1ee2f9184ad231e450c912"
+      },
+      "text": "def Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)"
+    },
+    {
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "label": "def Valid",
+      "pin": {
+        "git_blob": "4a9ebc1172ce9c12af56e3ddcd19db1284b04823",
+        "bytes": 86,
+        "sha256": "4cc5ce5a01c24942d9a6c1fbd2f1a0be42c3b991910c2f9031d1d656f7f9e7c5"
+      },
+      "text": "def Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay"
+    },
+    {
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "label": "def Bind",
+      "pin": {
+        "git_blob": "c9632daa5a85c608e5a870042be8928f4aede1c8",
+        "bytes": 110,
+        "sha256": "8e058e35bdcff9b0a21c5e6eb4cd5bbf176ba32ae2d94a1b7dd2bad4baedc190"
+      },
+      "text": "def Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h"
+    },
+    {
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "label": "def Emit",
+      "pin": {
+        "git_blob": "7e7e761fb3c4ad04a631aa6d0f4e08148792cc7a",
+        "bytes": 139,
+        "sha256": "11dde6aa0ca84d8d0f3f9ad047dadc5ffe0bc1a358a2d726304f84ae87a2540f"
+      },
+      "text": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y"
+    },
+    {
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "label": "abbrev Time",
+      "pin": {
+        "git_blob": "2a64874c89cb558c54587be49b2a812d97426120",
+        "bytes": 164,
+        "sha256": "22412a575ce61d8a288283d9bccf13a701ae5192ad968bce79a137130565a795"
+      },
+      "text": "abbrev Time := Fin 240\nabbrev Column := Time → Nat\nabbrev Profile := Time → Port\ndef tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩"
+    },
+    {
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "label": "def Link",
+      "pin": {
+        "git_blob": "0f3f4d1f0655bc1c3d46a000a67756e28e6bc049",
+        "bytes": 110,
+        "sha256": "eb3a1cc6f3034e641e244d8dc715f75493c1427f373362035b45fdaa9d60313c"
+      },
+      "text": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)"
+    },
+    {
+      "source": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "label": "def residueValue",
+      "pin": {
+        "git_blob": "59f0dc01b06c6c018d2a007f3222b4c60aa7a72a",
+        "bytes": 103,
+        "sha256": "2313b6dd19a6f9deecefb5a8da70593e7f0721ff9af962e03151a9a461e7867a"
+      },
+      "text": "def residueValue (lo hi r : Nat) : Nat :=\n  if (hi=0 ∧ r=9) ∨ (hi=1 ∧ r=0) then 9 else 10*lo+r-hi"
+    },
+    {
+      "source": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "label": "def predecessorColumn",
+      "pin": {
+        "git_blob": "356450b83dd2e6bba82bf79d98469a4b3ee10568",
+        "bytes": 483,
+        "sha256": "528fd6a97a724701d69d78d753cbf08bc4c58342b260bc06d524881817116ed3"
+      },
+      "text": "def predecessorColumn (q : Profile) (O : Time → Fin 2) : Column :=\n  fun i =>\n    match i.val%4 with\n    | 0 => movingValue (q i)\n        (oddValue (q (tick i)) (growingValue (q (tick (tick i)))) (O (tick i)))\n    | 1 => oddValue (q i) (growingValue (q (tick i))) (O i)\n    | 2 => growingValue (q i)\n    | _ => oddValue (q i)\n        (movingValue (q (tick i))\n          (oddValue (q (tick (tick i))) (growingValue (q (tick (tick (tick i)))))\n            (O (tick (tick i))))) (O i)"
+    },
+    {
+      "source": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "label": "def predecessorProfile",
+      "pin": {
+        "git_blob": "fe5c9f336a1fc6ed688de26652063913cd6b6db0",
+        "bytes": 303,
+        "sha256": "103eb54ddbc7b96120d981941bef59f5aaa0b31f15f4667095774f3f1b207c54"
+      },
+      "text": "def predecessorProfile (q : Profile) (O M : Time → Fin 2) : Profile :=\n  fun i =>\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    ⟨l,(x+(q i).hi)/10,\n      if i.val%4=0 then (x+l)%10\n      else if i.val%2=0 then y-(x+l)%10 else 0⟩"
+    },
+    {
+      "source": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "label": "def CarryCompatible",
+      "pin": {
+        "git_blob": "21fc7097e0d0ca85b5f08660884a45c3ffe0486b",
+        "bytes": 529,
+        "sha256": "cf583bda6b338ae0d74cb489834381e6d40636fdfca0ebddbfcd82e053989a37"
+      },
+      "text": "def CarryCompatible (q : Profile) (O M : Time → Fin 2) : Prop :=\n  ∀ i : Time,\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    x≤18 ∧ (x+l)/10=(q i).lo ∧\n    if i.val%2=0 then\n      if i.val%4=0 then (q i).delay≤y ∧ y≤(q i).delay+9\n      else (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9\n    else\n      (q i).delay=0 ∧\n      if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n      else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo"
+    },
+    {
+      "source": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "label": "private theorem column_growing",
+      "pin": {
+        "git_blob": "310976eda1128cf851dc5e8a71ece42d8c5ba26a",
+        "bytes": 187,
+        "sha256": "78408fddb01aaab3346e3af836612f226f2210372de7c458f8e5b900aaab320a"
+      },
+      "text": "private theorem column_growing (q : Profile) (O : Time → Fin 2)\n    (i : Time) (hi : i.val%4=2) :\n    predecessorColumn q O i=growingValue (q i) := by\n  simp only [predecessorColumn,hi]"
+    },
+    {
+      "source": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "label": "private theorem link_of_compatible",
+      "pin": {
+        "git_blob": "4d5c93000c9e033b9118df5db6a605c2c8fdfa38",
+        "bytes": 2026,
+        "sha256": "b0660af7051118d7fd1110f292aeb909e844bf9001c452dec473c99fd00b23b3"
+      },
+      "text": "private theorem link_of_compatible (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O M) (predecessorColumn q O) q := by\n  intro i\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  let l:=predecessorLow q O M i\n  have hc:=h i\n  have hx : x≤18 := hc.1\n  have hy : y≤18 := (h (tick i)).1\n  have hl : l≤1 := low_bound q O M i\n  have hcarry : (x+l)/10=(q i).lo := hc.2.1\n  by_cases he : i.val%2=0\n  · by_cases hm : i.val%4=0\n    · have hw : (q i).delay≤y ∧ y≤(q i).delay+9 := by\n        simpa only [he,hm,ite_true] using hc.2.2\n      have hv : x=movingValue (q i) y := column_moving q O i hm\n      have hb:=build_moving (q i) x y l (hhi i) hl hx hy hcarry hw hv\n      simpa [x,y,l,predecessorProfile,Step,Valid,Legal,Emit,W20Spatial.Bind,\n        W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n    · have hg : i.val%4=2 := by omega\n      have hw : (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9 := by\n        simpa only [he,hm,ite_true,ite_false] using hc.2.2\n      have hv : x=growingValue (q i) := column_growing q O i hg\n      have hb:=build_growing (q i) x y l (hhi i) hl hx hy hcarry hw hv\n      simpa [x,y,l,predecessorProfile,Step,Valid,Legal,Emit,W20Spatial.Bind,\n        W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n  · have hm : i.val%4≠0 := by omega\n    have hw : (q i).delay=0 ∧\n        (if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n         else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo) := by\n      simpa only [he,ite_false] using hc.2.2\n    have hv : x=oddValue (q i) y (O i) := column_odd q O i he\n    have hcarry' : (x+(y+(q i).hi)%2)/10=(q i).lo := by\n      simpa only [l,predecessorLow,he,ite_false] using hcarry\n    have hb:=build_odd (q i) x y (O i) (hhi i) hx hy hcarry' hw.1 hw.2 hv\n    simpa [x,y,l,predecessorProfile,predecessorLow,Step,Valid,Legal,Emit,\n      W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb"
+    },
+    {
+      "source": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "label": "theorem incoming_transfer_iff",
+      "pin": {
+        "git_blob": "32c859e7082bfb99ccd9b370a0698a04ee21c411",
+        "bytes": 1511,
+        "sha256": "55ad6774e9e5eb79222b51061768ecb74b60c27820bf77309cd68b5a9407fe68"
+      },
+      "text": "theorem incoming_transfer_iff (p q : Profile) (x : Column)\n    (hhi : ∀ i, (q i).hi≤1) :\n    Link p x q ↔\n    ∃ O M : Time → Fin 2,\n      p=predecessorProfile q O M ∧ x=predecessorColumn q O ∧\n      (∀ i, (M i).val=(p i).lo) ∧\n      (∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo)) ∧\n      CarryCompatible q O M := by\n  constructor\n  · intro h\n    let O : Time → Fin 2 := fun i => if (p i).hi=(q i).lo then 0 else 1\n    let M : Time → Fin 2 := fun i =>\n      ⟨(p i).lo,by have hb : (p i).lo≤1 := (h i).1.1; omega⟩\n    have hO : ∀ i, i.val%2≠0 → ((O i).val=1 ↔ (p i).hi≠(q i).lo) := by\n      intro i _\n      by_cases hh : (p i).hi=(q i).lo <;> simp [O,hh]\n    have hM (i : Time) : (M i).val=(p i).lo := rfl\n    have hx:=recover_column p q x O hhi h hO\n    have hcompat:=compatible_of_actual p q x O M hhi h hO hM hx\n    have ha : Link p (predecessorColumn q O) q := by\n      simpa only [hx] using h\n    have hc:=link_of_compatible q O M hhi hcompat\n    have hp : p=predecessorProfile q O M := by\n      funext i\n      apply incomingTransferSourceUnique i.val (predecessorColumn q O i)\n        (predecessorColumn q O (tick i)) (p i) (predecessorProfile q O M i)\n        (q i) (ha i) (hc i)\n      intro he\n      change (p i).lo=predecessorLow q O M i\n      simpa only [predecessorLow,he,ite_true] using (hM i).symm\n    exact ⟨O,M,hp,hx,hM,hO,hcompat⟩\n  · rintro ⟨O,M,hp,hx,_,_,hcompat⟩\n    simpa only [hp,hx] using link_of_compatible q O M hhi hcompat"
+    },
+    {
+      "source": {
+        "git_blob": "73e6fee175869ee1bf2dd3bff5098470bd72c02b",
+        "bytes": 3171,
+        "sha256": "7ba50e61c82be36f02d6b2bcc6e4943aef572fb80cada59cfbeb0e772993d53b"
+      },
+      "label": "theorem rebuild_eq",
+      "pin": {
+        "git_blob": "4a518da799fd12e5b619d5d6a348e3bec4fc0516",
+        "bytes": 153,
+        "sha256": "a5e8d98b731b410315d4cc573efb708073acdeafb265ba97851053a6aa0a8231"
+      },
+      "text": "theorem rebuild_eq (p q : Profile) (x : Column) (h : Link p x q) : rebuild p q = x := by\n  funext i\n  exact recover_eq p q x h 3 i (by unfold gap; omega)"
+    },
+    {
+      "source": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "label": "step_phase",
+      "pin": {
+        "git_blob": "900725ba491d605988aa54d5d6e348a263b114c7",
+        "bytes": 236,
+        "sha256": "7c23dddb04c4feda47ef9de4a6f48b4f8e2e6989cefea63dcd2d4eb8577dfbf3"
+      },
+      "text": "private theorem step_phase (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ Step (t%4) p x y q := by\n  have htwo : (t%4)%2 = t%2 := by omega\n  simp only [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Nat.mod_mod,htwo]\n\n"
+    },
+    {
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "label": "clock",
+      "pin": {
+        "git_blob": "28884a2f07606726548af5d1b55dc8a3c159d245",
+        "bytes": 56,
+        "sha256": "bdddcaa9afbcfd4abcbac89b58eeae40e6af52287796a625bf285e1df76011da"
+      },
+      "text": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0\n"
+    },
+    {
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "label": "advance",
+      "pin": {
+        "git_blob": "65f4ea0467d807f41f25f9920bd55091abc80da5",
+        "bytes": 58,
+        "sha256": "0b2054f067dd8aa46dfc2dec161876976ef39df68062b0bd724e188714e65ccf"
+      },
+      "text": "def advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0\n"
+    }
+  ],
+  "canonical_private_bindings": [
+    {
+      "macro": "outgoingOriginalPhase",
+      "module": "CompactRootPredecessor",
+      "declaration": "Rec0Rotation.CompactRootPredecessor.step_phase"
+    },
+    {
+      "macro": "outgoingOriginalCompatible",
+      "module": "CompactSpatialIncomingTransfer",
+      "declaration": "Rec0Rotation.CompactSpatialIncomingTransfer.link_of_compatible"
+    },
+    {
+      "macro": "outgoingOriginalGrowing",
+      "module": "CompactSpatialIncomingTransfer",
+      "declaration": "Rec0Rotation.CompactSpatialIncomingTransfer.column_growing"
+    }
+  ],
+  "transformed_orientation": {
+    "port": "exchange p = (p.hi,p.lo,p.delay)",
+    "dual_profile": "dualProfile p i = exchange (p ((i+2)%240))",
+    "dual_column": "dualColumn x i = x ((i+2)%240)",
+    "restore": "shift238 and exchange; both exact inverse identities are proved",
+    "reversed_link": "Link p x q <-> Link (dualProfile q) (dualColumn x) (dualProfile p), with both endpoint ValidProfile hypotheses",
+    "original_constructor": "outgoingProfile p O M = restoreProfile(predecessorProfile(dualProfile p) O M); outgoingColumn p O = restoreColumn(predecessorColumn(dualProfile p) O)"
+  },
+  "findings": [
+    "Spatial reversal swaps the two quotient equations. Phase0 Emit becomes phase2 Bind in the reversed edge; phase0 Bind becomes phase2 Emit. Phase2 is the inverse exchange.",
+    "At odd phases the emission sum reverses its two summands. The reversed target delay is zero because the original source is Valid; no target validity is inferred from a bare Step.",
+    "The reversed source requires the original target to be Valid. dual_link_iff retains both endpoint hypotheses, and outgoing_transfer_iff exposes ValidProfile q on its left side.",
+    "Time+2 is not asserted to be an involution. Time+238 is used as its exact inverse, and both 239→0 and all shifted successor joins follow from the proved shift_tick identity.",
+    "The outgoing constructor reuses link_of_compatible on the transformed prescribed source. Its computed target validity is inherited from that original Link's source Valid condition, then restored.",
+    "The original Inverse.rebuild_eq is applied to the constructed SAME Link. The public result identifies the supplied coefficient column, not merely an alternate existential column.",
+    "Completeness uses incoming_transfer_iff after the exact reversal. It restores full target-profile and column equalities and retains the actual transformed high-carry word and odd exception bits.",
+    "The deleting-site coefficient equals residueValue of the actual outer port's high carry, low carry and delay. No target choice changes this anchor coefficient.",
+    "All profiles and bit words range over the full original Time240. No 12-periodicity, 80-periodicity, canonical-low selection, or restricted Second-family branch is imposed.",
+    "This is an exact exterior constructor for a full-profile meeting seam with the existing interior recurrence. No compatible finite choice sequence or donor-to-terminal cap is supplied or claimed.",
+    "No original map, encoder, solver, finite tuple evaluation, native proof entry, provider replay, artifact download or ref mutation occurred."
+  ],
+  "checks": {
+    "source_readback": true,
+    "audit_readback": true,
+    "declarations": 31,
+    "public_types": 4,
+    "complete_examples": 4,
+    "axiom_reports": 4,
+    "canonical_private_bindings": 3,
+    "supplier_regions": 19,
+    "no_sorry_or_admit": true,
+    "no_finite_decision": true,
+    "forward_shift": 2,
+    "inverse_shift": 238,
+    "time_modulus": 240,
+    "dual_iff_source_valid": true,
+    "dual_iff_target_valid": true,
+    "outgoing_iff_target_valid_on_left": true,
+    "full_target_equality": true,
+    "same_column_rebuild": true,
+    "actual_carry_bits": true,
+    "no_canonical_pruning": true
+  },
+  "execution": {
+    "lean": false,
+    "kernel": false,
+    "solver": false,
+    "encoder": false,
+    "map": false,
+    "native": false,
+    "accepted": false
+  },
+  "remaining_obligation": "Supply actual outgoing choices from the donor whose resulting full profile meets an actual incoming terminal-family sequence, preserving every port and temporal seam."
+}
