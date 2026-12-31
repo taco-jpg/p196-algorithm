@@ -19,6 +19,8 @@ These published packets have their own scope, source manifest and verification r
 | [Exact growth quotient return checker](../research/checkpoints/growth-quotient-return-checker/README.md) | Exact checker and actual age-20 entry; no passing closure certificate. |
 | [Mature high chronology and inverse body grammar](../research/checkpoints/mature-high-chronology/README.md) | Independently replayed all-width high-only branch exclusions and inverse-flat ancestry; full non-high-only body ancestry remains open. |
 
+| [H13 exact seed ancestry](../research/checkpoints/h13-seed-ancestry/README.md) | Full alternative B excluded; exact seed-ancestry criterion and two off-orbit witnesses show the remaining A class needs a global invariant. |
+
 ### Original finite-DFA obstruction
 
 | Packet | Result and remaining gap |
@@ -27,6 +29,8 @@ These published packets have their own scope, source manifest and verification r
 | [Recurrent mixed blocks and charged loss](../research/checkpoints/recurrent-mixed-loss/README.md) | Actual mixed recurrence and 24-clock charge-loss theorem; productive accessible phase remains open. |
 | [Cross-age accepted graph](../research/checkpoints/cross-age-contact/README.md) | Compatible genuine cuts can be recombined across ages; actual forbidden-word connectivity is unresolved. |
 | [Charged zero-pair contacts and actual renewal](../research/checkpoints/charged-zero-pair/README.md) | True cofinal charged pair, zero-band connectivity, distinct zero birth and contact renewal; phase access and productive graph connection remain unresolved. |
+
+| [Actual zero-ray and maximal charged chambers](../research/checkpoints/actual-zero-ray/README.md) | Actual finite-zero-ray reduction, maximal zero-stock chamber and low-reader refinement; productive whole-word exit remains open. |
 
 **Decision status:** none of these packets proves literal 196 is Lychrel, proves the original all-N DFA impossibility theorem, or supplies a passing original DFA certificate. Follow the linked manifest and replay receipt for the exact scope of each result.
 
