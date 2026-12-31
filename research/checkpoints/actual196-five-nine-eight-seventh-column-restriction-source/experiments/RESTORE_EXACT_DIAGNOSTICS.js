@@ -1,0 +1,1 @@
+function restore(packet,index){const dec=x=>Array.isArray(x)?x.map(dec):x&&typeof x==="object"?Object.keys(x).length===1&&Object.hasOwn(x,"$seven")?packet.unique_seven_prefixes[x.$seven]:Object.fromEntries(Object.entries(x).map(([k,v])=>[k,dec(v)])):x;return JSON.stringify(dec(packet.documents[index].encoded),null,2)+"\n";}
