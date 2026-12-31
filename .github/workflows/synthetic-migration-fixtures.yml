@@ -1,4 +1,4 @@
-name: Preserve original generation and normalized fixture evidence
+name: Snapshot transport synthetic fixtures
 on:
   push:
     branches:
@@ -10,50 +10,40 @@ concurrency:
   group: p196-synthetic-migration-fixtures-01
   cancel-in-progress: false
 jobs:
-  recover-original:
+  owned-fixtures:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
-      - name: Check out immutable recovery source
+      - name: Check out immutable fixture source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
-      - name: Authenticate both exact recovery sources
-        id: authenticate
+      - name: Authenticate exact snapshot fixture controls
         run: |
           python3 -I -B - <<'PY'
           import ast
           import hashlib
           from pathlib import Path
           expected = {
-              "recover_generation12.py": "8219cf0bb2eb145c0d0653ddca288202826e012bf52846deaa9a4cd81d86383b",
-              "recover_normalized60_repair.py": "0d98b773fb86de07bc22f00becbe21ebae2090c0963e1aa6ddd526569ad3c32e",
+              "run_snapshot72_fixtures.py": "da84941d2943feb1210ed7ee26a3aced9d9ac48c78afa2eff8686126915c2f82",
+              "snapshot72_manifest.json": "9f0d130bfba2838330625accce812e8d0c2cdad941a839a3ebffa3a49a96ce4c",
           }
-          for name, digest in expected.items():
-              p = Path(name)
-              if not p.is_file() or p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest() != digest:
-                  raise SystemExit("Exact recovery source required")
-              ast.parse(p.read_bytes(), filename=str(p))
+          for name, sha256 in expected.items():
+              path = Path(name)
+              if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != sha256:
+                  raise SystemExit("Exact current fixture controls required")
+          ast.parse(Path("run_snapshot72_fixtures.py").read_bytes(), filename="run_snapshot72_fixtures.py")
           PY
-      - name: Recover the original twelve generation fixtures
-        env:
-          P196_GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -I -B recover_generation12.py
-      - name: Recover the original repaired sixty fixtures
-        if: ${{ always() && steps.authenticate.outcome == 'success' }}
-        env:
-          P196_GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -I -B recover_normalized60_repair.py
-      - name: Retain both complete originals and receipts
+      - name: Execute the exact 32 reader and 40 receiver synthetic cases
+        run: python3 -I -B run_snapshot72_fixtures.py "${{ runner.temp }}/p196-snapshot72-fixtures"
+      - name: Preserve complete original fixture evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: p196-generation12-normalized60-original-data-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/p196-generation12-original-data-recovery
-            ${{ runner.temp }}/p196-normalized60-repair-original-data-recovery
+          name: p196-snapshot72-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-snapshot72-fixtures
           if-no-files-found: error
           retention-days: 30
           compression-level: 6
