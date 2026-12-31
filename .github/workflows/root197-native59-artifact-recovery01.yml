@@ -1,0 +1,179 @@
+name: Root197 original59 DATA_ONLY artifact recovery01
+on:
+  push:
+    branches: [ci/root197-native59-artifact-recovery01]
+    paths:
+      - research/checkpoints/e8-prefix-certificate-recovery/continuation197/native59_artifact_recovery01/ACTIVATION.json
+permissions: {}
+concurrency:
+  group: root197-halfshift-native
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: >-
+      github.repository == 'taco-jpg/p196-algorithm' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/root197-native59-artifact-recovery01' &&
+      github.run_attempt == 1 &&
+      github.event.created == false &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.head_commit.message == 'ci(root197): recover original59 artifact data once'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      bound: ${{ steps.prepare.outputs.bound }}
+      artifact_id: ${{ steps.evidence.outputs['artifact-id'] }}
+      artifact_digest: ${{ steps.evidence.outputs['artifact-digest'] }}
+    steps:
+      - name: Checkout only the frozen data recovery controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/root197-native59-artifact-recovery01.yml
+            /research/checkpoints/e8-prefix-certificate-recovery/continuation197/native59_artifact_recovery01/**
+      - name: Bind exact DATA_ONLY activation before original artifact access
+        id: prepare
+        timeout-minutes: 2
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, subprocess, sys
+          root = Path(os.environ['RUNNER_TEMP']) / 'root197-native59-artifact-recovery01'
+          packet = Path(os.environ['GITHUB_WORKSPACE']) / 'research/checkpoints/e8-prefix-certificate-recovery/continuation197/native59_artifact_recovery01'
+          expected = {"git_blob":"80b0988529746e49f12c2d0bacaa5f648011a963","bytes":26770,"sha256":"ced97dcf2f815d4e3c8fd67898fa947eef3a43a1a8ff682622f9a0284f3901b7"}
+          def pin(b):
+              return {'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          root.mkdir(exist_ok=False)
+          (root/'controls').mkdir()
+          raw = (packet/'CONTROL.json').read_bytes()
+          if pin(raw) != expected: raise RuntimeError('Recovery control identity mismatch')
+          (root/'controls/CONTROL.json').write_bytes(raw)
+          (root/'controls/CONTROL.json').chmod(0o444)
+          control = json.loads(raw)
+          for name, want in control['files'].items():
+              if Path(name).name != name: raise RuntimeError('Unsafe recovery control filename')
+              source = packet/name
+              if not source.is_file() or source.is_symlink(): raise RuntimeError('Invalid recovery source')
+              data = source.read_bytes()
+              if pin(data) != want: raise RuntimeError('Recovery source identity mismatch')
+              dest = root/'controls'/name
+              dest.write_bytes(data)
+              dest.chmod(0o444)
+          subprocess.run([sys.executable,'-I','-B',str(root/'controls/bind.py'),'--root',str(root)],check=True,timeout=100)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('bound=true\n')
+          PY
+      - name: Recover immutable original bytes and publish ordinary data blobs
+        id: publication
+        timeout-minutes: 5
+        env:
+          P196_RECOVERY_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -B - <<'PY'
+          import os, subprocess, sys
+          root = os.environ['RUNNER_TEMP'] + '/root197-native59-artifact-recovery01'
+          env = {'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'}
+          for key in ('P196_RECOVERY_TOKEN','GITHUB_REPOSITORY','GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT'): env[key] = os.environ[key]
+          subprocess.run([sys.executable,'-I','-B',root+'/controls/recover.py','--output-dir',root+'/publication'],env=env,check=True,timeout=290)
+          PY
+      - name: Preserve data recovery metadata and original publication custody
+        id: evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 2
+        with:
+          name: root197-native59-recovery01-${{ github.run_id }}-attempt-1
+          path: |
+            ${{ runner.temp }}/root197-native59-artifact-recovery01/controls/
+            ${{ runner.temp }}/root197-native59-artifact-recovery01/evidence/
+            ${{ runner.temp }}/root197-native59-artifact-recovery01/publication/*.json
+            ${{ runner.temp }}/root197-native59-artifact-recovery01/publication/PUBLISH_JOURNAL.jsonl
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+          include-hidden-files: true
+  cleanup:
+    needs: recover
+    if: >-
+      always() &&
+      needs.recover.outputs.bound == 'true' &&
+      needs.recover.outputs.artifact_id != '' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-22.04
+    timeout-minutes: 4
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Delete only this unchanged temporary ref after evidence upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          P196_ARTIFACT_ID: ${{ needs.recover.outputs.artifact_id }}
+          P196_ARTIFACT_DIGEST: ${{ needs.recover.outputs.artifact_digest }}
+        run: |
+          python3 -I -B - <<'PY'
+          import base64, json, os, re, subprocess, tempfile, urllib.error, urllib.request
+          REPO = "taco-jpg/p196-algorithm"
+          REF = "refs/heads/ci/root197-native59-artifact-recovery01"
+          head, run_id = os.environ["GITHUB_SHA"], int(os.environ["GITHUB_RUN_ID"])
+          artifact_id, digest = os.environ["P196_ARTIFACT_ID"], os.environ["P196_ARTIFACT_DIGEST"]
+          if os.environ["GITHUB_REPOSITORY"] != REPO or os.environ["GITHUB_REF"] != REF:
+              raise SystemExit("Cleanup repository/ref mismatch")
+          if not re.fullmatch(r"[0-9a-f]{40}", head) or not artifact_id.isdigit():
+              raise SystemExit("Cleanup identity is invalid")
+          token = os.environ["GH_TOKEN"]
+          def get(path):
+              req = urllib.request.Request("https://api.github.com/repos/" + REPO + "/" + path,
+                    headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+token,
+                             "User-Agent":"p196-root197-halfshift-cleanup"})
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  return json.load(response)
+          try:
+              artifact = get("actions/artifacts/" + artifact_id)
+              if artifact["expired"] or artifact["workflow_run"]["id"] != run_id or artifact["workflow_run"]["head_sha"] != head:
+                  raise RuntimeError("Artifact does not preserve this exact run")
+              if artifact["name"] != "root197-native59-recovery01-" + str(run_id) + "-attempt-1":
+                  raise RuntimeError("Wrong original evidence artifact")
+              if artifact["digest"].removeprefix("sha256:") != digest.removeprefix("sha256:"):
+                  raise RuntimeError("Artifact digest mismatch")
+              try:
+                  current = get("git/ref/heads/ci/root197-native59-artifact-recovery01")
+              except urllib.error.HTTPError as error:
+                  if error.code == 404:
+                      print(json.dumps({"cleanup":"ALREADY_ABSENT","ref":REF}))
+                      raise SystemExit(0)
+                  raise
+              if current["ref"] != REF or current["object"]["sha"] != head:
+                  print(json.dumps({"cleanup":"PRESERVED_REF_CHANGED","ref":REF,"expected":head}))
+                  raise SystemExit(0)
+              # Exact-head lease makes deletion atomic against a concurrent update.
+              work = tempfile.mkdtemp(prefix="root197-owned-ref-cleanup-")
+              env = {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8",
+                     "GIT_CONFIG_COUNT":"2","GIT_CONFIG_KEY_0":"credential.helper","GIT_CONFIG_VALUE_0":"",
+                     "GIT_CONFIG_KEY_1":"http.https://github.com/.extraheader",
+                     "GIT_CONFIG_VALUE_1":"AUTHORIZATION: basic "+base64.b64encode(("x-access-token:"+token).encode()).decode()}
+              subprocess.run(["git","init","--bare",work],env={"PATH":"/usr/bin:/bin"},check=True,
+                             stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+              result = subprocess.run(["git","-C",work,"push","--porcelain",
+                         "--force-with-lease="+REF+":"+head,
+                         "https://github.com/"+REPO+".git",":"+REF],
+                         env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=120)
+              if result.returncode != 0:
+                  print(json.dumps({"cleanup":"NOT_DELETED","ref":REF,"exit_code":result.returncode,
+                                    "detail":result.stderr[-2000:],"automatic_retry":False}))
+                  raise SystemExit(1)
+              print(json.dumps({"cleanup":"DELETED_WITH_EXACT_HEAD_LEASE","ref":REF,"head":head,
+                                "artifact_id":int(artifact_id),"other_ref_updates":0}))
+          except urllib.error.HTTPError as error:
+              print(json.dumps({"cleanup":"NOT_DELETED_HTTP_ERROR","http_status":error.code,
+                                "automatic_retry":False,"permission_or_policy_may_deny_cleanup":True}))
+              raise SystemExit(1)
+          PY
