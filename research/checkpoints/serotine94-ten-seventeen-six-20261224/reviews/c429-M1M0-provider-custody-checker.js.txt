@@ -1,0 +1,133 @@
+function checkProviderClosure(D,B,U){
+ const checks=[],failures=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const check=(id,ok,detail)=>{const r={id,pass:!!ok};if(!ok)r.detail=detail??"comparison failed";checks.push(r);if(!ok)failures.push(r);};
+ const same=(id,a,b)=>check(id,eq(a,b));
+ const J=k=>JSON.parse(D.authorities[k].raw),N=p=>({blob:p.blob??p.git_blob??p.git_sha,bytes:p.bytes,sha256:p.sha256});
+ const id=(name,p,raw)=>{same(name+".git",U.git(raw),N(p).blob);same(name+".bytes",U.bytes(raw),p.bytes);same(name+".sha256",U.sha256(raw),p.sha256);};
+ for(const [k,v] of Object.entries(D.authorities))id("input."+k,v.pin,v.raw);
+ for(const [k,v] of Object.entries(D.historical_sources))id("historical_source."+k,v.pin,v.raw);
+ const base=J("original174"),pool=B.originalPool,ctx=B.sourceContext,rest=B.restoration;
+ const pmap=new Map(pool.provider_nodes.map(n=>[n.module,n])),baseMap=new Map(base.provider_nodes.map(n=>[n.module,n]));
+ const rmap=new Map(pool.historical_routes.map(n=>[n.module,n])),curmap=new Map(pool.original174_routes.map(n=>[n.module,n]));
+ same("base.nodes.whole",pool.provider_nodes.slice(0,174),base.provider_nodes);
+ same("base.members.whole",pool.base_module_members_literal,base.module_members);
+ same("base.archives.whole",pool.base_archives_literal,base.archives);
+ same("base.qualification",pool.original174_qualification_literal,base.qualification);
+ same("base.historical_qualification",pool.original174_historical_qualification_literal,base.historical_qualification);
+ same("pool.count",pool.provider_nodes.length,187);same("pool.unique",pmap.size,187);
+ same("pool.historical_count",rmap.size,13);same("pool.original_route_count",curmap.size,174);
+ const archivalCounts={};
+ for(let i=0;i<base.provider_nodes.length;i++){
+   const n=base.provider_nodes[i],r=curmap.get(n.module),mi=base.module_members.findIndex(x=>x.module===n.module),m=base.module_members[mi],stem=n.module.replaceAll(".","/");
+   same("route."+i+".owner_pointer",r.historical_node_selector,"/provider_nodes/"+i);
+   same("route."+i+".member_pointer",r.operative_member_selector,"/module_members/"+mi);
+   same("route."+i+".literal",r.operative_member_literal,m);same("route."+i+".authority",r.authority,D.authorities.original174.pin);
+   for(const kind of ["source","object"]){
+     const obj=r[kind+"_route"],old=n[kind],current=m[kind];
+     same("route."+i+"."+kind+".whole",{...obj,kind:undefined},{...current,kind:undefined});
+     same("route."+i+"."+kind+".bytes",old.bytes,current.bytes);same("route."+i+"."+kind+".sha256",old.sha256,current.sha256);
+     if(N(old).blob!==undefined)same("route."+i+"."+kind+".git",N(old).blob,N(current).blob);
+     same("route."+i+"."+kind+".member",obj.member,"target-work/"+(kind==="source"?"sources/":"objects/")+stem+(kind==="source"?".lean":".olean"));
+     check("route."+i+"."+kind+".archive_present",base.archives.some(a=>a.id===obj.archive_id),obj.archive_id);
+   }
+ }
+ const importLines=raw=>[...raw.matchAll(/^import\s+([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/)).filter(Boolean);
+ for(let i=0;i<pool.historical_routes.length;i++){
+   const r=pool.historical_routes[i],n=pmap.get(r.module),s=D.historical_sources[r.module];
+   same("historical."+i+".source",N(r.source),N(s.pin));same("historical."+i+".source_route",N(r.source_route.pin),N(s.pin));
+   same("historical."+i+".imports",importLines(s.raw),r.imports);same("historical."+i+".node.source",n.source,r.source);
+   same("historical."+i+".node.object",n.object,r.object);same("historical."+i+".node.imports",n.imports,r.imports);
+   same("historical."+i+".literal_record",n.original_record,r.original_record);same("historical."+i+".qualification",n.qualification,r.qualification);
+   same("historical."+i+".selector",n.restoration_selector,"/historical_routes/"+i);
+   same("historical."+i+".raw_object",N(r.object_route.expected_raw??r.object_route.expected_raw_object),N(r.object));
+   for(const imp of r.imports)check("historical."+i+".closed."+imp,/^(Lean|Std|Init)(\.|$)/.test(imp)||pmap.has(imp));
+ }
+ const cp=J("cp158"),cm=Object.fromEntries(Object.entries(cp.complete_owning_metadata).map(([k,v])=>[k,JSON.parse(v.raw)]));
+ const overlaps=cm.closure.rows.filter(x=>baseMap.has(x.module));same("CP158.overlap_count",overlaps.length,121);
+ for(const r of overlaps){const n=baseMap.get(r.module);same("CP158."+r.module+".source",N(r.source),N(n.source));same("CP158."+r.module+".object",N(r.object),N(n.object));same("CP158."+r.module+".imports",r.imports,n.imports);}
+ const std=x=>/^(Lean|Std|Init)(\.|$)/.test(x),emap=nodes=>nodes.flatMap(n=>n.imports.filter(x=>!std(x)).map(x=>[n.module,x])),smap=nodes=>nodes.flatMap(n=>n.imports.filter(std).map(x=>[n.module,x]));
+ same("pool.project_edges",pool.project_edges,emap(pool.provider_nodes));same("pool.standard_edges",pool.standard_import_edges,smap(pool.provider_nodes));
+ for(const e of pool.project_edges)check("pool.edge.closed."+e.join("->"),pmap.has(e[1]));
+ const graph=new Map(ctx.nodes.map(n=>[n.module,n])),order=ctx.topological_order;
+ same("graph.unique",graph.size,166);same("graph.node_order",ctx.nodes.map(n=>n.module),order);
+ same("graph.project_edges_set",ctx.project_edges.map(JSON.stringify).sort(),emap(ctx.nodes).map(JSON.stringify).sort());
+ same("graph.standard_edges_set",ctx.standard_import_edges.map(JSON.stringify).sort(),smap(ctx.nodes).map(JSON.stringify).sort());
+ for(const [a,b] of ctx.project_edges){check("graph.edge.closed."+a+"->"+b,graph.has(b));check("graph.edge.topological."+a+"->"+b,order.indexOf(b)<order.indexOf(a));}
+ const reached=new Set();function visit(m){if(reached.has(m))return;reached.add(m);for(const q of graph.get(m)?.imports??[])if(!std(q))visit(q);}ctx.roots.forEach(visit);
+ same("graph.all_reachable",Array.from(reached).sort(),order.slice().sort());same("graph.holes",ctx.holes,[]);same("graph.source_holes",ctx.source_import_holes,[]);
+ same("graph.counts",ctx.counts,{nodes:166,originals:147,pending:19,project_edges:266,standard_edges:25,holes:0});
+ same("graph.original_order",ctx.selected_original_order,order.filter(m=>pmap.has(m)));same("graph.pending_order",ctx.pending_modules,order.filter(m=>!pmap.has(m)));
+ for(const m of ctx.selected_original_order)same("graph.original_literal."+m,graph.get(m),pmap.get(m));
+ for(const m of ctx.pending_modules){const n=graph.get(m);id("pending."+m,n.source,n.complete_source_raw);same("pending."+m+".imports",importLines(n.complete_source_raw),n.imports);check("pending."+m+".no_object",n.object===undefined||n.object===null);if(n.complete_audit_raw)id("pending."+m+".audit",n.audit,n.complete_audit_raw);}
+ same("graph.old_M1_context",ctx.old_M1_context_literal,J("m1_api").source_context);same("graph.old_M1_holes",ctx.old_M1_holes_literal,J("m1_api").source_context.holes);
+ same("graph.old_M0_generic_API",ctx.old_M0_generic_API,D.authorities.m0_generic_api.pin);same("graph.old_M0_thin_API",ctx.old_M0_thin_API,D.authorities.m0_thin_api.pin);
+ same("restoration.counts",rest.counts,{selected_originals:147,current_archive_providers:134,historical_providers:13,source_object_identities:294,pending_sources:19});
+ same("restoration.order",rest.selected_original_order,ctx.selected_original_order);
+ same("restoration.current_exact",rest.original_current_routes,pool.original174_routes.filter(r=>ctx.selected_original_order.includes(r.module)));
+ same("restoration.historical_exact",rest.historical_routes,pool.historical_routes.filter(r=>ctx.selected_original_order.includes(r.module)));
+ same("restoration.archives",rest.current_archive_descriptors_literal,base.archives);
+ for(const r of rest.original_current_routes)archivalCounts[r.source_route.archive_id]=(archivalCounts[r.source_route.archive_id]??0)+1;
+ same("restoration.archive_distribution",archivalCounts,{"c427-mzero-nine-original-run52888298658-1":125,"c424-residual-five-original-run52878264422-1":9});
+ same("graph.actions",Object.values(ctx.actions),[0,0,0,0,0,0,0]);
+ check("scope.metadata_only",ctx.source_import_closure_complete&&ctx.restoration_metadata_complete&&!ctx.complete_executed_runtime_union&&!ctx.current_active_five_changed);
+ check("scope.no_new_native",pool.native_invocations===0&&pool.object_decodes===0&&pool.opaque_payload_acquisitions===0&&pool.old_program_invocations===0&&!pool.new_acceptance_claimed&&!pool.new_mathematical_credit&&!rest.payload_or_codec_execution&&!rest.active_five_changed&&rest.no_new_native_selection);
+
+ function stages(name,ss){same(name+".count",ss.length,3);ss.forEach((s,i)=>{const t=s.original_receipt??s;check(name+"."+i+".passed",(t.returncode??t.exit_code)===0);});}
+ J("cp_first_four").routes.forEach((r,i)=>{const x=rmap.get(r.module),a=r.native_authority.complete_selected_record;
+  same("first4."+i+".route",x.object_route,r.transport);same("first4."+i+".qualification",x.qualification,r.qualification);
+  same("first4."+i+".record",x.original_record,r.complete_literal_cp159_record);same("first4."+i+".acceptance",x.acceptance_metadata.complete_selected_record,a);
+  same("first4."+i+".status",a.status,"PASSED");same("first4."+i+".source",N(a.source_pin),N(x.source));same("first4."+i+".object",N(a.object_pin),N(x.object));
+  check("first4."+i+".historical_scope",r.qualification.full_type_gate_claimed===false&&r.qualification.new_canonical_adoption_claimed===false);
+ });
+ J("cp156").routes.forEach((r,i)=>{const x=rmap.get(r.module),g=r.original_complete_gate;
+  same("later4."+i+".route",x.object_route,r.object_route);same("later4."+i+".qualification",x.qualification,r.historical_qualification);
+  same("later4."+i+".record",x.original_record,r.cp159_record);same("later4."+i+".source",N(g.source),N(x.source));same("later4."+i+".object",N(g.object),N(x.object));
+  same("later4."+i+".stages",x.acceptance_metadata.stage_receipts,r.original_stage_receipts);stages("later4."+i+".original",g.stages);
+  same("later4."+i+".axiom_count",x.acceptance_metadata.imported_axiom_query_count,[8,4,14,11][i]);
+  same("later4."+i+".fulltype_not_upgraded",x.acceptance_metadata.explicit_full_type_examples,0);
+  same("later4."+i+".limits",x.acceptance_metadata.historical_limits,g.limits);
+ });
+ const next=rmap.get("P196.Actual196TwoFourteenPZeroAOneNextBit");
+ check("NextBit.lost_original_preserved",JSON.stringify(next.qualification).includes("LOST_NOT_REPRODUCED"));
+ const five=rmap.get("P196.Actual196TwoFourteenPZeroAOneFiveNineEleven"),fm=cm.transport_manifest;
+ same("CP158.gate.status",five.acceptance_metadata.status,"PASSED_STRICT_REPLAY_IMPORTED15");stages("CP158.original_stages",cm.gate.stages);
+ same("CP158.source",N(five.source),N(cm.gate.source));same("CP158.object",N(five.object),N(cm.gate.object));
+ same("CP158.original_record",five.original_record,cm.closure.rows.find(x=>x.module===five.module));
+ same("CP158.compressed",five.object_route.compressed,fm.compressed);same("CP158.encoded",five.object_route.encoded_complete,fm.encoded_complete);
+ same("CP158.raw",five.object_route.expected_raw,fm.raw_object);same("CP158.unknown",five.object_route.gate002_outcome,"UNKNOWN");
+ same("CP158.canonical_pending",five.object_route.canonical_admission,"SEPARATE_PENDING");
+ for(let i=0;i<fm.literal_parts.length;i++){const a=fm.literal_parts[i],b=five.object_route.literal_parts[i],c=J("cp158_catalogue").physical_artifacts.find(x=>x.pin.blob===a.pin.blob);
+  const q={...b};delete q.physical_pin;same("CP158.part."+i+".literal",q,a);same("CP158.part."+i+".physical",b.physical_pin,{...a.pin,path:c.repository_path});}
+ const g=rmap.get("P196.Direct196Nongrowth.GrowingMatchedOffset"),gr=J("growing_record"),ga=J("growing_admission"),gi=J("growing_independent_receipt"),gx=J("growing_actual");
+ same("Growing.decision",g.acceptance_metadata.decision,"ADMIT_EXACT_CONDITIONAL_FULL14");same("Growing.arguments",g.acceptance_metadata.full_explicit_inputs,14);
+ same("Growing.header",g.acceptance_metadata.public_header,ga.public_header);same("Growing.all_hypotheses",g.acceptance_metadata.all_entry_hypotheses_retained,true);
+ same("Growing.original_stages_literal",g.acceptance_metadata.stage_records,gx.results);stages("Growing.original_stages",gx.results);
+ same("Growing.carrier",g.object_route.carrier,N(ga.independent_complete));same("Growing.selectors",g.object_route.selectors,gr.growing_nested_restore.selector);
+ same("Growing.inner_json",g.object_route.outer_member_identity,N(gi.complete_members.find(x=>x.path==="ORIGINAL_CAPTURE.json")));
+ same("Growing.gzip",g.object_route.expected_gzip,N(gr.growing_nested_restore.gzip));same("Growing.raw",g.object_route.expected_raw,N(gr.growing_nested_restore.object));
+ same("Growing.encoding_authority",g.object_route.encoding_authority.literal,gi.binary_encoding);
+ check("Growing.missing_encoded_not_invented",g.object_route.encoded_identity_field_present===false&&!Object.hasOwn(g.object_route,"expected_encoded"));
+ check("Growing.no_standalone",g.object_route.standalone_raw_or_gzip_blob_access_claimed===false);
+ same("Growing.404",g.qualification.historical_404_status,gr.historical_404_status);
+ const ten=rmap.get("P196.Direct196Nongrowth.Earlier100PrefixTenSixteenTwo"),tr=J("ten162_result"),tm=J("ten162_manifest");
+ same("Ten162.stages_literal",ten.acceptance_metadata.stage_records,tr.stages);stages("Ten162.original_stages",tr.stages);
+ same("Ten162.gzip",N(ten.object_route.carrier),N(tm.object));same("Ten162.peer_pending_literal",ten.qualification.original_independent_review_status,tr.independent_review);
+ same("Ten162.scope_literal",ten.qualification.original_scope,tr.scope);
+ const four=rmap.get("U18FourInverseLanguage607"),fr=J("u18four_result");
+ stages("U18Four.original_stages",fr.stages);same("U18Four.source",N(four.source),N(fr.source));same("U18Four.object",N(four.object),N(fr.object));
+ same("U18Four.gzip",N(four.object_route.carrier),N(fr.object_gzip));same("U18Four.failed_original",four.qualification.original_failed_compile,fr.failed_compile);
+ check("U18Four.cover_not_claimed",four.qualification.physical_cover.startsWith("UNPROVED"));
+ const bin=rmap.get("U18BinaryPullbackLanguage607"),br=J("u18_binary_result"),bn=br.modules.find(x=>x.module===bin.module);
+ stages("U18Binary.original_stages",bn.stages);same("U18Binary.source",N(bin.source),N(bn.source));same("U18Binary.object",N(bin.object),N(bn.object));
+ same("U18Binary.environment",bin.acceptance_metadata.complete_environment_binding,J("u18binary_env"));
+ same("U18Binary.unknown_literal",bin.qualification.original_unknown_terminal_observation,br.unknown_terminal_observation);
+ check("U18Binary.unknown_not_selected",br.unknown_terminal_observation.accepted===false&&br.unknown_terminal_observation.object_sha256!==bin.object.sha256);
+ const pre=rmap.get("P196.Actual196TwoFourteenPZeroPrehistory");
+ same("Prehistory.missing_gzip",pre.object_route.compressed_intermediate_identity,null);same("Prehistory.unavailable_literal",rest.unavailable_fields[0],J("cp_first_four").unavailable_fields[0]);
+ const byKind={};for(const r of rest.historical_routes)byKind[r.object_route.kind]=(byKind[r.object_route.kind]??0)+1;
+ return {schema:"p196-c429-provider-original-metadata-check-v1",status:failures.length?"FAIL":"PASS",scope:"New original-custody/source-import metadata only; no source proof or original validator replay.",
+   inputs:Object.fromEntries(Object.entries(D.authorities).map(([k,v])=>[k,v.pin])),historical_sources:Object.fromEntries(Object.entries(D.historical_sources).map(([k,v])=>[k,v.pin])),
+   counts:{checks:checks.length,passed:checks.length-failures.length,failed:failures.length},checks,failures,
+   results:{pool:pool.counts,source_context:ctx.counts,restoration:rest.counts,current_archive_distribution:archivalCounts,historical_route_kinds:byKind},
+   actions:{proof_execution:0,old_checker_execution:0,object_decode:0,payload_acquisition:0,native:0,ref_changes:0}};
+}
