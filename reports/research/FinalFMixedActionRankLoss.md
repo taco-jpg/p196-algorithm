@@ -1,0 +1,21 @@
+# Final-F mixed-action separation and actual seed terminal rank loss
+
+Status: paper proof, not Lean-checked. No change to original DFA, Closed, Safe, or Boolean checker. No assertion of the all-N theorem.
+
+## Exact bridge
+
+At a flat paired column q, cuts (a,b) and (c,d) obey c=floor((q+a)/10), b=floor((q+d)/10), with emitted pair 2q+a+d-10(c+b). Write A={0,1,2,3,10,11,12,13}, L={0,1,2,3}, g0=2,g1=12. For q in A, k=[q>=10], c=b=k, emission 2(q-10k)+a+d lies in [0,8] for all incoming a,d in {0,1}.
+
+Let U be an actual positive-cut exterior with flat Low emissions, ending at (a,b), and V an actual flat Low suffix starting at (c,d), including its actual terminal z with Low emission. For every w in A*, the symmetric folded word U ++ [g_b] ++ w ++ [g_c] ++ V, z is admissible. The guard types exactly match the retained cut ports, all bridge emissions <=8, all retained emissions unchanged, and width/terminal remain genuine flat. If p=run(start,U) and r=run(start,actual prefix preceding V), then Closed/Safe/seed implies run(p,[g_b]++w++[g_c]) != r for every w in A*. Otherwise suffix acceptance transfers from its actual row and closure accepts the all-Low successor, contrary to the first clause of the original BadWord. Shortest interior path w (if any) has length <N, by ordinary cycle erasure in the DFA state graph.
+
+At two actual recurrent scalar cut states p,r under scalar q in A with matched q ports, replace the guards by positive multiples of the respective q periods. These maintain physical boundary type and fix p,r. Thus r is not reachable from p under ANY A-word. This also works for q=4 matched00 with guard lengths >=2: each boundary 4 has at least one adjacent 4 so its emission <=9. Consequently the actual segment between such recurrent cuts must leave the forward A-reachability set by a letter outside A. This is conditional on the actual clean favorable cuts, not a proof of cofinal availability.
+
+## Actual all-N terminal rank loss
+
+The literal decimal orbit gives n4=13783 and n14=227574622. Their folded pair lists are P4=[4,11], P14=[4,4,13,9], both center some14. Closed and seed acceptance force their acceptance. Set p4=run(start,P4), p14=run(start,P14) and K={run(p,w) : p in {p4,p14}, w in A*}. K is nonempty and forward-closed under all A letters.
+
+For either P, every w in A*, and terminal z in {none,some0,some2,some10,some12}, P++w,z has a genuine F all-Low successor. The first pair 4 guarantees no overflow, and emits 9 for P4 or 8 for P14. In P14 the second 4 emits 9. Every 11,13 and A letter emits <=8, and the 9 after 13 has incoming low1, so emits 0 or9. The absent center is flat compatible; at any listed present center the digit after ordinary carry is in [0,3]. If w ends with a letter in L, the last pair sets the incoming center carry to zero, so the same result holds for some4 and some14 (center output8).
+
+By Closed/Safe, all states of K reject each of those five fixed terminal slots. Define T={s in K : final(s,some14)=true}; p4,p14 are in T. For each r in K and l in L, step(r,l) is in K\T and rejects both center4 and center14. Thus for every nonempty A-word u ending in L, rank(run(-,u)|K) <= |K|-|T| < |K|. No such action is surjective on K, neither actual terminal state is recurrent under such an action, and no original candidate can be a permutation/group DFA. Also neither p4 nor p14 can recur under letter4: choose a returning 4^m with m>=2; each inserted 4 has at most one high neighbor, and center carry becomes0, giving an all-Low F successor.
+
+This supplies an all-N seed-specific necessary transition invariant, not an isolated lower bound. Finiteness does not force either the right-cap state into the guarded mixed reachability region or an actual terminal14 state into a low-ending image of K. Those are still open. The supplied #965 hash and PR were unavailable through the GitHub connector; the proof above is independent of the relaxed join lemma. Original definitions: lean/P196/Drafts/FiniteAutomata/MonitorVerification/DFA.lean; lean/P196/FoldedDFAMonitor/TerminalSaturation/Least.lean; lean/P196/Foundations/LychrelDigitSums.lean. The decimal literals were independently computed, but no Lean 4.19 executable was available for kernel verification.
