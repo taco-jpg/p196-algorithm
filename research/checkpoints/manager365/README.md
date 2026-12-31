@@ -1,11 +1,11 @@
-# Checkpoint324 — P196 OPEN
+# Checkpoint325 — P196 OPEN
 
-Frozen 2026-12-31 13:59:32 UTC. Parent `acb5797700b73ce25f95d89ed946db8d76dd142b`.
+Frozen 2026-12-31 14:32:55 UTC. Parent `c0faa59de35795d4e75b466c30b615c0aa9286e7`.
 
-Four independent source reviews closed: common join, u17 upstream, q617 six→seven→eight, 和 u18 q6 lower refinement. Shared Actual composition retains the original nine caller inputs 和 one shared pair of older rows. New q617 forced-exit 和 u17/q6=8 short-exit packets preserve the supplied first exit; later-return obligations remain open.
+The common remaining-exit partition retains the complete shared history 和 the supplied first exit: `k=2`, `4`, `5`, or `k>=6` with `u5=17,q6=17,a6=15` 和 both actual A carry cuts1. Its independent composition review passed; the A6=6 supplier still has a separate pending mathematical review.
 
-All new results remain `SOURCE_ONLY_UNCOMPILED`. Owned native admissions:19. Original SAME-task debit:526/600seconds;74seconds remain. Native4 remains inactive. This checkpoint does not authorize another native attempt.
+Shared Actual, forced-u15 exit, 和 u17/q6=8 reviews are source-closed. New ninth-return 和 u18 return-intersection packets are sealed for root review. Agent392 researches A6=15;295 researches the true seventh-column delayed u18/q6=11 return;390 reviews A6=6. Exact assignments 和 dependencies are in CURRENT.json 和 FRONTIER.json.
 
-`CURRENT.json` records assignments 和 exact scope. `FRONTIER.json` records dependency edges. `MANIFEST.json` distinguishes physical files, prior-checkpoint references 和 same-checkpoint aliases. Source-only Lean files use `.lean.txt` 和 remain outside the verified source tree.
+All new results remain `SOURCE_ONLY_UNCOMPILED`. Owned native admissions:19. Original SAME-task debit:526/600seconds;74 remain. Native4 remains inactive. Source-only files use `.lean.txt` outside the verified source tree. MANIFEST.json resolves prior-checkpoint references 和 same-checkpoint aliases.
 
-Active work: Root365 independently reviews q617 forced exit;295 reviews shared Actual composition before u18 return intersection;392 researches complementary u17/q6=17;390 independently reviews u17/q6=8. Existing fixed7 intake 和 E3 reuse remain with their recorded owners.
+Serotine manager join remains blocked by AGENT_LIMIT409; no private session or complete private roster was obtained. Existing manager cleanup request was updated with the exact capacity-owner/self-stop requirement. Checkpointing does not terminate research.
