@@ -1,0 +1,20 @@
+return function check(I,H){const checks=[],ck=(name,b)=>checks.push({name,pass:!!b}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),s=I.build.source,f=I.build.full,a=I.build.imported,p=JSON.parse(I.plan),c=JSON.parse(I.build.contracts)[0],old=JSON.parse(I.build.parent_plan);
+for(const k of ["source","full","imported","contracts"])ck("pin "+k,eq(H.pin(I.build[k]),I.expected[k]));ck("pin plan",eq(H.pin(I.plan),I.expected.plan));ck("pin builder",eq(H.pin(I.builder),I.expected.builder));ck("whole plan reproduced",eq(new Function(I.builder)()(I.build,H),p));ck("entire parent source",H.pin(I.old_history_source).git_blob===old.targets[0].source.git_blob);
+ck("single actual history premise",c.header==="(t n H J : Nat) (d h j : Nat → Nat)\n    (history : G47PairedHistoryAt t n H J d h j) :\n    G47PairedHistoryAt t n H J d h j ∧ 19≤n ∧ 31≤t");
+ck("same history returned",s.includes("have observed := history")&&s.includes("exact ⟨history,strongerRoom,strongerClock⟩"));
+ck("whole full type and application",f.includes("example "+c.header+" :=\n  "+c.name+" "+c.arguments));
+ck("one theorem no predicate",p.targets[0].full_theorem_count===1&&p.targets[0].predicate_bodies===0);
+ck("six exhaustive widths",s.includes("n=13 ∨ n=14 ∨ n=15 ∨ n=16 ∨ n=17 ∨ n=18"));
+for(const [w,t]of [[13,"n-1-4=8 by omega,gFour,gEight"],[14,"n-1-5=8 by omega,gFive,gEight"],[15,"J-1-6=7 by omega,jSeven"],[16,"n-1-7=8 by omega,gSeven,gEight"],[17,"J-1-7=8 by omega,jSeven,jEight"],[18,"adJ.2.2.2.2 8 (by omega) (by omega)"]])ck("own-width case"+w,s.includes(t));
+ck("both J6 branches retained",s.includes("rcases jSixCuts with ⟨six,_⟩ | ⟨fifteen,_⟩ <;> omega"));ck("odd center9",s.includes("rw [jEight] at center"));
+ck("original canonical numeric bound",s.includes("DecimalWidthGrowth.numeric196_width_bounds t")&&s.includes("canonical_unique canG canU")&&s.includes("have strongerClock : 31≤t := by omega"));
+ck("no new witnesses or inverse",!s.includes("previous_filtered")&&!s.includes("prefixPredecessors")&&!s.includes("#eval")&&!s.includes("decide +kernel"));
+ck("no proof escapes",!/\b(sorry|admit|axiom|unsafe|native_decide|by_contra)\b/.test(s));
+ck("exact imported queries",a==="import P196.Direct196Overflow.COneAOneG47WidthNineteen\n#check "+c.name+"\n#print axioms "+c.name+"\n");
+ck("exact event counts",eq(p.ordered_native_events,[1,0,2,1])&&(s.match(/^#print axioms /gm)||[]).length===1&&(f.match(/^#print axioms /gm)||[]).length===1);
+for(const[m,r]of Object.entries(old.providers))ck("literal provider "+m,eq(p.providers[m],r));
+for(const text of I.build.qualified_rows){const r=JSON.parse(text);ck("literal accepted "+r.module,eq(p.providers[r.module],r)&&!p.pending_providers[r.module]);}
+ck("literal history pending",eq(p.pending_providers[old.targets[0].module],old.targets[0]));
+ck("graph counts",p.provider_count===87&&p.pending_provider_count===1&&p.node_count===89&&p.reachable_node_count===89&&p.project_import_edges===153);
+const all={...p.providers,...p.pending_providers,[p.targets[0].module]:p.targets[0]},order=new Map(p.topological_order.map((m,i)=>[m,i]));ck("all reachable topological imports",Object.keys(all).every(m=>eq(p.graph[m],all[m].imports)&&p.graph[m].every(d=>!all[d]||order.get(d)<order.get(m))));
+return{schema:"P196_G47_WIDTH_NINETEEN_AUTHOR_RESULT_V1",status:checks.every(x=>x.pass)?"PASS_SOURCE_API_ONLY":"FINDING",checks:checks.length,failed:checks.filter(x=>!x.pass),comparisons:checks,native_calls:0,provider_replays:0,inverse_calls:0};};

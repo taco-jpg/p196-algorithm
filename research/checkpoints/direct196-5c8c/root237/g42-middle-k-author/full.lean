@@ -1,0 +1,28 @@
+import P196.Direct196Overflow.COneAOneG42MiddleKHistory
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumn SevenColumnProjection
+set_option autoImplicit false
+
+example (t n : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 t) d n)
+    (head : wordPrefix (columnSum d n) 7=[7,1,4,9,2,1,18]) :
+    10≤n ∧ 13≤t ∧
+    ∃ (l m v : Nat → Nat) (L M V : Nat),
+      Canonical (orbit 196 (t-1)) l L ∧
+      Canonical (orbit 196 (t-2)) m M ∧
+      Canonical (orbit 196 (t-3)) v V ∧
+      nextWidth (columnSum l L) L=n ∧
+      nextWidth (columnSum m M) M=L ∧
+      nextWidth (columnSum v V) V=M ∧
+      (∀ i,i<n → nextColumns (columnSum l L) L i=columnSum d n i) ∧
+      (∀ i,i<L → nextColumns (columnSum m M) M i=columnSum l L i) ∧
+      (∀ i,i<M → nextColumns (columnSum v V) V i=columnSum m M i) ∧
+      L=n ∧ M+1=L ∧ V=M ∧
+      wordPrefix (columnSum l L) 7=[3,10,11,14,0,10,18] ∧
+      wordPrefix (columnSum m M) 7=[12,7,4,9,10,18,18] ∧
+      wordPrefix (columnSum v V) 7=[6,3,12,4,5,9,9] ∧
+      carry (columnSum l L) L=0 ∧
+      carry (columnSum m M) M=1 ∧
+      carry (columnSum v V) V=0 :=
+  Direct196Overflow.COneAOneG42MiddleKHistory.actual_middle_k_ancestors t n d can head
+#print axioms Direct196Overflow.COneAOneG42MiddleKHistory.actual_middle_k_ancestors

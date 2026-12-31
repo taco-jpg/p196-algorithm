@@ -1,0 +1,57 @@
+return function review(I,H) {
+ const rows=[],failed=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const check=(name,pass)=>{rows.push({name,pass:!!pass});if(!pass)failed.push(name);};
+ const s=I.source,f=I.full,a=I.imported,p=JSON.parse(I.plan),old=JSON.parse(I.firstPlan),c=JSON.parse(I.contracts)[0],T=p.targets[0],slice=JSON.parse(I.slice);
+ for(const k of Object.keys(I.pins))check("immutable "+k,eq(H.pin(I[k]),I.pins[k]));
+ check("public whole header",s.includes("theorem actual_last_live_eighth_ninth_impossible\n    "+c.header+" := by"));
+ check("full whole application",f.includes("example "+c.header+" :=\n  "+c.name+" "+c.arguments));
+ check("unconditional actual interface",c.arguments==="t n d can head one nine"&&c.header.endsWith("(one : columnSum d n 7=1) (nine : columnSum d n 8=9) : False"));
+ check("exact imports",eq([...s.matchAll(/^import (\S+)$/gm)].map(m=>m[1]),T.imports));
+ check("one public theorem",(s.match(/^theorem /gm)||[]).length===1&&(s.match(/^def /gm)||[]).length===0);
+ check("queries1/0/2/1",eq([(s.match(/^#print axioms /gm)||[]).length,0,(a.match(/^#(?:check|print axioms) /gm)||[]).length,(f.match(/^#print axioms /gm)||[]).length],[1,0,2,1])&&eq(p.ordered_native_events,[1,0,2,1]));
+ check("no escapes",!(/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(s)));
+ check("no opaque filter/mask",!s.includes("Agent124.")&&!s.includes("liftCandidates")&&!s.includes("propagate"));
+ check("three original rows",slice.rows.length===3&&I.originalRows.reduce((n,r)=>n+r.rows.length,0)===3);
+ for(let i=0;i<3;i++){
+  const r=slice.rows[i],o=I.originalRows.find(x=>x.source.git_blob===r.source).rows.find(x=>x.local_index===r.local_index);
+  check("original whole row "+i,eq(o.record,r.record)&&o.exact);
+  check("complete raw singleton "+i,r.record.all.length===1&&r.record.blocked.length===0&&eq(r.record.edges,r.record.all));
+  check("Lean exact row "+i,s.includes("fastPrefixPredecessors ["+r.record.word.join(",")+"] =\n      [["+r.record.all[0].join(",")+"]]"));
+ }
+ check("ordinary kernel finite proof",s.includes("private theorem raw_rows_checked")&&s.includes("decide +kernel"));
+ check("same factory exact API",I.firstSource.includes("private theorem previous_raw\n    (t n : Nat) (d : Nat → Nat)\n    (clock : 1≤t) (room : 8≤n)")&&(s.match(/reuseG47LastFactory\[previous_raw\]/g)||[]).length===3);
+ check("three SAME full maps",["⟨a,A,canA,nextA,mapA,upperA,memberA⟩","⟨b,B,canB,nextB,mapB,upperB,memberB⟩","⟨c,C,canC,nextC,mapC,upperC,memberC⟩"].every(x=>s.includes(x)));
+ check("actual earlier clocks",s.includes("rw [show t-1-1=t-2 by omega] at canB")&&s.includes("rw [show t-2-1=t-3 by omega] at canC"));
+ check("derived room and clock",s.includes("have room : 10≤n := room_of_head")&&s.includes("have clock : 13≤t := by omega"));
+ check("small widths3..9 excluded",s.includes("n=3 ∨ n=4 ∨ n=5 ∨ n=6 ∨ n=7 ∨ n=8 ∨ n=9"));
+ check("exact flat/growing widths",s.includes("have exactA : A=n")&&s.includes("have exactB : B=A")&&s.includes("have exactC : C+1=B"));
+ check("no nil-tail risk",!s.includes("List.mem_cons")&&(s.match(/simpa only \[List.mem_singleton\]/g)||[]).length===3);
+ check("original reflected API",I.foundation.includes("carry q (L - i) = (q i + carry q (L - 1 - i)) / 10"));
+ check("original flat API",I.foundation.includes("(q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10"));
+ check("accepted growing orientation",I.lift.includes("(q i+carry q i)%10+(q (i-1)+carry q (n-i))%10"));
+ check("two accepted growing calls",(s.match(/reuseG47LastLift\[growing_emission\]/g)||[]).length===2);
+ for(const [row,l6,l7]of [["A",1,0],["B",0,1],["C",1,0]]){const d=row.toLowerCase();check("prefix carries "+row,s.includes("have low6"+row+" : carry (columnSum "+d+" "+row+") 6="+l6)&&s.includes("have low7"+row+" : carry (columnSum "+d+" "+row+") 7="+l7));}
+ check("same far7",s.includes("have far7A : carry (columnSum a A) (A-7)=1")&&s.includes("have far7B : carry (columnSum b B) (B-7)=0"));
+ check("four exact scalar calls",["flat_zero_one_emits_one","flat_one_one_emits_nine","flat_one_zero_emits_ten","flat_zero_one_emits_fourteen"].every(n=>(s.match(new RegExp(n,"g"))||[]).length===2));
+ check("same A seventh/eighth",s.includes("mapA 7 (by omega),one,low7A")&&s.includes("mapA 8 (by omega),nine,low8A"));
+ check("same B seventh/eighth",s.includes("mapB 7 (by omega),aSeven,low7B")&&s.includes("mapB 8 (by omega),aEight,low8B"));
+ check("growing reflected constraint",s.includes("(reverse : h=(x+b)/10)")&&s.includes("reverse7C emitted7C emitted8C"));
+ check("growing3/12 alternatives",s.includes("have alternatives : x=3 ∨ x=12 := by omega")&&s.includes("(here : 4=x%10+(1+h)%10)"));
+ check("next remainder bound13",s.includes("(emittedNext : u=(z+x/10)%10+(x+b)%10) : u≤13")&&s.includes("Nat.mod_lt _ (by decide)"));
+ check("same L8=17 contradiction",s.includes("mapC 8 (by omega),bEight,low8C")&&s.includes("(carry (columnSum c C) (C-8)) (columnSum c C 8) 17"));
+ for(const [m,r]of Object.entries(old.providers))check("literal parent "+m,eq(p.providers[m],r));
+ check("literal accepted Lift",eq(p.providers[I.qualifiedLift.module],I.qualifiedLift));
+ check("literal pending first cap",eq(p.pending_providers[old.targets[0].module],old.targets[0]));
+ check("closed first-cap peer",p.parents.first_live_peer==="a231bada3830c0502a3b345b04b0cd29cf808a24");
+ const all={...p.providers,...p.pending_providers,[T.module]:T},mods=Object.keys(all),seen=new Set();
+ function visit(m){if(seen.has(m)||!all[m])return;seen.add(m);for(const d of p.graph[m])visit(d);}visit(T.module);
+ check("87nodes all reachable",mods.length===87&&seen.size===87&&p.node_count===87&&p.reachable_node_count===87);
+ check("literal graph imports",mods.every(m=>eq(p.graph[m],all[m].imports)));
+ check("150project edges",mods.reduce((n,m)=>n+p.graph[m].filter(d=>all[d]).length,0)===150&&p.project_import_edges===150);
+ const order=new Map(p.topological_order.map((m,i)=>[m,i]));
+ check("topological graph",mods.every(m=>order.has(m)&&p.graph[m].every(d=>!all[d]||order.get(d)<order.get(m))));
+ check("85qualified1pending",Object.keys(p.providers).length===85&&Object.keys(p.pending_providers).length===1&&p.provider_count===85&&p.pending_provider_count===1);
+ check("83original2followon",p.original_provider_count===83&&p.accepted_followon_provider_count===2);
+ check("uncompiled target",T.object===null&&p.status==="SOURCE_ONLY_UNCOMPILED");
+ return {schema:"P196_G47_LAST_HEAD_DISTINCT_PEER_V1",status:failed.length?"FINDINGS_OPEN":"CLOSED_SOURCE_API_REVIEW",checks:rows.length,failures:failed.length,failed,comparisons:rows,native_calls:0,inverse_calls:0,pruning_calls:0,provider_replays:0,author_checks_recorded:276,author_checks_replayed:false};
+};
