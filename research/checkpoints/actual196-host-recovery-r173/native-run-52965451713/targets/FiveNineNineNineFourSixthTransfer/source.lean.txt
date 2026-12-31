@@ -1,0 +1,322 @@
+import Lean
+import P196.Actual196NongrowthAdjacency.FiveNineNineNineFourHighFifth
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Propagate the two supplied target fifth carries through the already selected
+SAME nongrowing witness. The three accepted source words remain distinct.
+No predecessor, inverse table, forward table, or actual clock is regenerated.
+The third source's neutral-nine sixth-column corner is retained. -/
+namespace P196.Actual196NongrowthAdjacency.FiveNineNineNineFourSixthTransfer
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection SevenColumn
+open P196.Actual196NongrowthAdjacency.FiveNineNineNineFourIncoming
+open P196.Actual196NongrowthAdjacency.FiveNineNineNineFourHighFifth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+def NongrowingWitness (t W : Nat) (d e : Nat → Nat) (K : Nat) : Prop :=
+    Canonical (orbit 196 (t-1)) e K ∧ Admissible K (columnSum e K) ∧
+    7≤K ∧ 1≤t ∧ nextWidth (columnSum e K) K=W ∧
+    (∀ i, i<W → nextColumns (columnSum e K) K i=columnSum d W i) ∧
+    DecimalDigits.carry (columnSum e K) K=0 ∧ K=W ∧
+    wordPrefix (columnSum e K) 5∈NongrowingSources ∧
+    NoOverflow [5,9,9,9,4] (wordPrefix (columnSum e K) 5) 0 0
+
+def SixthCases (q : Nat → Nat) (K D n : Nat) : Prop :=
+  (wordPrefix q 5=[2,9,9,9,12] ∧
+    DecimalDigits.carry q 5=1 ∧ DecimalDigits.carry q (K-5)=0 ∧
+    4≤q 5 ∧ q 5≤9 ∧ q 5+n≤9 ∧
+    D=(q 5+1)%10+q 5+n ∧ (q 5=9 → n=0 ∧ D=9)) ∨
+  (wordPrefix q 5=[2,14,14,4,2] ∧
+    DecimalDigits.carry q 5=0 ∧ DecimalDigits.carry q (K-5)=0 ∧
+    4≤q 5 ∧ q 5≤9 ∧ q 5+n≤9 ∧
+    D=2*q 5+n ∧ (q 5=4 → n=1)) ∨
+  (wordPrefix q 5=[2,14,14,9,1] ∧
+    DecimalDigits.carry q 5=0 ∧ DecimalDigits.carry q (K-5)=1 ∧
+    ((q 5=9 ∧ n=1 ∧ D=9) ∨
+     (14≤q 5 ∧ q 5≤18 ∧ D+20=2*q 5+n ∧ (q 5=14 → n=1))))
+
+def SixthRefinement (W K : Nat) (d e : Nat → Nat) : Prop :=
+  ∃ (n s : Nat),
+    n=DecimalDigits.carry (columnSum e K) (K-6) ∧
+    s=DecimalDigits.carry (columnSum d W) (W-6) ∧ n<2 ∧ s<2 ∧
+    DecimalDigits.carry (columnSum d W) 5=0 ∧
+    DecimalDigits.carry (columnSum d W) (W-5)=1 ∧
+    9≤columnSum d W 5 ∧ columnSum d W 5≤18 ∧
+    1=(columnSum d W 5+s)/10 ∧
+    DecimalDigits.carry (columnSum d W) 6=columnSum d W 5/10 ∧
+    (columnSum d W 5=9 →
+      s=1 ∧ DecimalDigits.carry (columnSum d W) 6=0) ∧
+    (columnSum d W 5=9 → 13≤W) ∧
+    (10≤columnSum d W 5 → DecimalDigits.carry (columnSum d W) 6=1) ∧
+    DecimalDigits.carry (columnSum e K) 6=
+      (columnSum e K 5+DecimalDigits.carry (columnSum e K) 5)/10 ∧
+    DecimalDigits.carry (columnSum e K) (K-5)=(columnSum e K 5+n)/10 ∧
+    columnSum d W 5=
+      (columnSum e K 5+DecimalDigits.carry (columnSum e K) 5)%10+
+      (columnSum e K 5+n)%10 ∧
+    SixthCases (columnSum e K) K (columnSum d W 5) n
+
+def SixthHistory (t W : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) (K : Nat),
+    NongrowingWitness t W d e K ∧ SixthRefinement W K d e
+
+private theorem first_sixth_scalar
+    (X n D s : Nat) (hn : n≤1) (hs : s≤1)
+    (target : 1=(D+s)/10) (source : 0=(X+n)/10)
+    (emission : D=(X+1)%10+(X+n)%10) :
+    4≤X ∧ X≤9 ∧ X+n≤9 ∧ D=(X+1)%10+X+n ∧
+      (X=9 → n=0 ∧ D=9) := by
+  omega
+
+private theorem second_sixth_scalar
+    (X n D s : Nat) (hn : n≤1) (hs : s≤1)
+    (target : 1=(D+s)/10) (source : 0=(X+n)/10)
+    (emission : D=(X+0)%10+(X+n)%10) :
+    4≤X ∧ X≤9 ∧ X+n≤9 ∧ D=2*X+n ∧ (X=4 → n=1) := by
+  omega
+
+private theorem third_sixth_scalar
+    (X n D s : Nat) (hX : X≤18) (hn : n≤1) (hs : s≤1)
+    (target : 1=(D+s)/10) (source : 1=(X+n)/10)
+    (emission : D=(X+0)%10+(X+n)%10) :
+    (X=9 ∧ n=1 ∧ D=9) ∨
+      (14≤X ∧ X≤18 ∧ D+20=2*X+n ∧ (X=14 → n=1)) := by
+  by_cases neutral : X=9
+  · exact Or.inl ⟨neutral,by omega,by omega⟩
+  · apply Or.inr
+    omega
+
+private theorem supplied_fifth_ports
+    (q : Nat → Nat) (K : Nat) (ad : Admissible K q) (room : 6≤K)
+    (zero : DecimalDigits.carry q K=0)
+    (image4 : nextColumns q K 4=4)
+    (words : wordPrefix q 5∈NongrowingSources) :
+    (wordPrefix q 5=[2,9,9,9,12] ∧
+      DecimalDigits.carry q 5=1 ∧ DecimalDigits.carry q (K-5)=0) ∨
+    (wordPrefix q 5=[2,14,14,4,2] ∧
+      DecimalDigits.carry q 5=0 ∧ DecimalDigits.carry q (K-5)=0) ∨
+    (wordPrefix q 5=[2,14,14,9,1] ∧
+      DecimalDigits.carry q 5=0 ∧ DecimalDigits.carry q (K-5)=1) := by
+  have emission := folded_emission_no_overflow q K 4 (by omega) ad.2.2.2.1 zero
+  rw [show K-1-4=K-5 by omega,image4] at emission
+  have bit := DecimalDigits.carry_bounded q K ad.2.2.1 (K-5) (by omega)
+  unfold NongrowingSources at words
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at words
+  rcases words with first | second | third
+  · have q0 := congrArg (fun xs : List Nat => xs.getD 0 0) first
+    have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) first
+    have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) first
+    have q3 := congrArg (fun xs : List Nat => xs.getD 3 0) first
+    have q4 := congrArg (fun xs : List Nat => xs.getD 4 0) first
+    change q 0=2 at q0
+    change q 1=9 at q1
+    change q 2=9 at q2
+    change q 3=9 at q3
+    change q 4=12 at q4
+    have low4 : DecimalDigits.carry q 4=0 := by
+      change (q 3+(q 2+(q 1+(q 0+0)/10)/10)/10)/10=0
+      rw [q0,q1,q2,q3]
+    have low5 : DecimalDigits.carry q 5=1 := by
+      change (q 4+DecimalDigits.carry q 4)/10=1
+      rw [q4,low4]
+    rw [q4,low4] at emission
+    have high5 : DecimalDigits.carry q (K-5)=0 := by omega
+    exact Or.inl ⟨first,low5,high5⟩
+  · have q0 := congrArg (fun xs : List Nat => xs.getD 0 0) second
+    have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) second
+    have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) second
+    have q3 := congrArg (fun xs : List Nat => xs.getD 3 0) second
+    have q4 := congrArg (fun xs : List Nat => xs.getD 4 0) second
+    change q 0=2 at q0
+    change q 1=14 at q1
+    change q 2=14 at q2
+    change q 3=4 at q3
+    change q 4=2 at q4
+    have low4 : DecimalDigits.carry q 4=0 := by
+      change (q 3+(q 2+(q 1+(q 0+0)/10)/10)/10)/10=0
+      rw [q0,q1,q2,q3]
+    have low5 : DecimalDigits.carry q 5=0 := by
+      change (q 4+DecimalDigits.carry q 4)/10=0
+      rw [q4,low4]
+    rw [q4,low4] at emission
+    have high5 : DecimalDigits.carry q (K-5)=0 := by omega
+    exact Or.inr (Or.inl ⟨second,low5,high5⟩)
+  · have q0 := congrArg (fun xs : List Nat => xs.getD 0 0) third
+    have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) third
+    have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) third
+    have q3 := congrArg (fun xs : List Nat => xs.getD 3 0) third
+    have q4 := congrArg (fun xs : List Nat => xs.getD 4 0) third
+    change q 0=2 at q0
+    change q 1=14 at q1
+    change q 2=14 at q2
+    change q 3=9 at q3
+    change q 4=1 at q4
+    have low4 : DecimalDigits.carry q 4=1 := by
+      change (q 3+(q 2+(q 1+(q 0+0)/10)/10)/10)/10=1
+      rw [q0,q1,q2,q3]
+    have low5 : DecimalDigits.carry q 5=0 := by
+      change (q 4+DecimalDigits.carry q 4)/10=0
+      rw [q4,low4]
+    rw [q4,low4] at emission
+    have high5 : DecimalDigits.carry q (K-5)=1 := by omega
+    exact Or.inr (Or.inr ⟨third,low5,high5⟩)
+
+private theorem supplied_sixth_cases
+    (q : Nat → Nat) (K D n s : Nat)
+    (bound : q 5≤18) (hn : n≤1) (hs : s≤1)
+    (target : 1=(D+s)/10)
+    (reverse : DecimalDigits.carry q (K-5)=(q 5+n)/10)
+    (emission : D=(q 5+DecimalDigits.carry q 5)%10+(q 5+n)%10)
+    (ports :
+      (wordPrefix q 5=[2,9,9,9,12] ∧
+        DecimalDigits.carry q 5=1 ∧ DecimalDigits.carry q (K-5)=0) ∨
+      (wordPrefix q 5=[2,14,14,4,2] ∧
+        DecimalDigits.carry q 5=0 ∧ DecimalDigits.carry q (K-5)=0) ∨
+      (wordPrefix q 5=[2,14,14,9,1] ∧
+        DecimalDigits.carry q 5=0 ∧ DecimalDigits.carry q (K-5)=1)) :
+    SixthCases q K D n := by
+  rcases ports with ⟨word,low,high⟩ | ⟨word,low,high⟩ | ⟨word,low,high⟩
+  · have cut := reverse
+    have emit := emission
+    rw [high] at cut
+    rw [low] at emit
+    exact Or.inl ⟨word,low,high,
+      first_sixth_scalar (q 5) n D s hn hs target cut emit⟩
+  · have cut := reverse
+    have emit := emission
+    rw [high] at cut
+    rw [low] at emit
+    exact Or.inr (Or.inl ⟨word,low,high,
+      second_sixth_scalar (q 5) n D s hn hs target cut emit⟩)
+  · have cut := reverse
+    have emit := emission
+    rw [high] at cut
+    rw [low] at emit
+    exact Or.inr (Or.inr ⟨word,low,high,
+      third_sixth_scalar (q 5) n D s bound hn hs target cut emit⟩)
+
+private theorem neutral_sixth_width
+    (q : Nat → Nat) (W : Nat) (wide : 11≤W)
+    (low6 : DecimalDigits.carry q 6=0)
+    (high5 : DecimalDigits.carry q (W-5)=1)
+    (high6 : DecimalDigits.carry q (W-6)=1) : 13≤W := by
+  by_cases enough : 13≤W
+  · exact enough
+  have widths : W=11 ∨ W=12 := by omega
+  rcases widths with eleven | twelve
+  · have bad := high5
+    rw [show W-5=6 by omega,low6] at bad
+    omega
+  · have bad := high6
+    rw [show W-6=6 by omega,low6] at bad
+    omega
+
+theorem refine_supplied_nongrowing_witness
+    (t W : Nat) (d e : Nat → Nat) (K : Nat) (wide : 11≤W)
+    (can : Canonical (orbit 196 t) d W)
+    (word : wordPrefix (columnSum d W) 5=[5,9,9,9,4])
+    (low5 : DecimalDigits.carry (columnSum d W) 5=0)
+    (high5 : DecimalDigits.carry (columnSum d W) (W-5)=1)
+    (witness : NongrowingWitness t W d e K) :
+    NongrowingWitness t W d e K ∧ SixthRefinement W K d e := by
+  have keep := witness
+  obtain ⟨_canE,ad,_room,_time,_width,map,zero,same,words,_cells⟩ := witness
+  have room : 11≤K := by omega
+  let q := columnSum e K
+  let p := columnSum d W
+  change Admissible K q at ad
+  change DecimalDigits.carry q K=0 at zero
+  change wordPrefix q 5∈NongrowingSources at words
+  change DecimalDigits.carry p 5=0 at low5
+  change DecimalDigits.carry p (W-5)=1 at high5
+  have currentAd := canonical_admissible _ _ _ can
+  change Admissible W p at currentAd
+  have d4 := congrArg (fun xs : List Nat => xs.getD 4 0) word
+  change p 4=4 at d4
+  have image4 : nextColumns q K 4=4 := (map 4 (by omega)).trans d4
+  have image5 : nextColumns q K 5=p 5 := map 5 (by omega)
+  have ports := supplied_fifth_ports q K ad (by omega) zero image4 words
+  let n := DecimalDigits.carry q (K-6)
+  let s := DecimalDigits.carry p (W-6)
+  have nbit : n≤1 := DecimalDigits.carry_bounded q K ad.2.2.1 (K-6) (by omega)
+  have sbit : s≤1 :=
+    DecimalDigits.carry_bounded p W currentAd.2.2.1 (W-6) (by omega)
+  have currentReverse := (folded_carry_transition p W 5
+    (by omega) currentAd.2.2.2.1).2
+  rw [show W-1-5=W-6 by omega,high5] at currentReverse
+  change 1=(p 5+s)/10 at currentReverse
+  have sourceReverse := (folded_carry_transition q K 5
+    (by omega) ad.2.2.2.1).2
+  rw [show K-1-5=K-6 by omega] at sourceReverse
+  change DecimalDigits.carry q (K-5)=(q 5+n)/10 at sourceReverse
+  have emission := folded_emission_no_overflow q K 5
+    (by omega) ad.2.2.2.1 zero
+  rw [show K-1-5=K-6 by omega,image5] at emission
+  change p 5=(q 5+DecimalDigits.carry q 5)%10+(q 5+n)%10 at emission
+  have currentBound : p 5≤18 := currentAd.2.2.1 5 (by omega)
+  have currentLower : 9≤p 5 := by omega
+  have currentLow6 : DecimalDigits.carry p 6=p 5/10 := by
+    change (p 5+DecimalDigits.carry p 5)/10=p 5/10
+    simp only [low5,Nat.add_zero]
+  have sourceLow6 : DecimalDigits.carry q 6=(q 5+DecimalDigits.carry q 5)/10 := by
+    rfl
+  have neutral : p 5=9 → s=1 ∧ DecimalDigits.carry p 6=0 := by
+    intro nine
+    refine ⟨by omega,?_⟩
+    rw [currentLow6]
+    omega
+  have neutralWide : p 5=9 → 13≤W := by
+    intro nine
+    have cuts := neutral nine
+    exact neutral_sixth_width p W wide cuts.2 high5 cuts.1
+  have high : 10≤p 5 → DecimalDigits.carry p 6=1 := by
+    intro ten
+    rw [currentLow6]
+    omega
+  have selected := supplied_sixth_cases q K (p 5) n s
+    (ad.2.2.1 5 (by omega)) nbit sbit currentReverse sourceReverse emission ports
+  exact ⟨keep,n,s,rfl,rfl,by omega,by omega,low5,high5,
+    currentLower,currentBound,currentReverse,currentLow6,neutral,neutralWide,high,
+    sourceLow6,sourceReverse,emission,selected⟩
+
+theorem sixth_history_preserves_nongrowing
+    (t W : Nat) (d : Nat → Nat) (history : SixthHistory t W d) :
+    NongrowingIncomingHistory t W d := by
+  obtain ⟨e,K,witness,_sixth⟩ := history
+  exact ⟨e,K,witness⟩
+
+theorem refine_supplied_nongrowing_sixth
+    (t W : Nat) (d : Nat → Nat) (wide : 11≤W)
+    (can : Canonical (orbit 196 t) d W)
+    (word : wordPrefix (columnSum d W) 5=[5,9,9,9,4])
+    (low5 : DecimalDigits.carry (columnSum d W) 5=0)
+    (high5 : DecimalDigits.carry (columnSum d W) (W-5)=1)
+    (history : NongrowingIncomingHistory t W d) :
+    NongrowingIncomingHistory t W d ∧ SixthHistory t W d := by
+  have keep := history
+  obtain ⟨e,K,witness⟩ := history
+  have refined := refine_supplied_nongrowing_witness
+    t W d e K wide can word low5 high5 witness
+  exact ⟨keep,e,K,refined.1,refined.2⟩
+
+theorem refine_supplied_high_fifth_sixth
+    (t W : Nat) (d : Nat → Nat) (wide : 11≤W)
+    (can : Canonical (orbit 196 t) d W)
+    (word : wordPrefix (columnSum d W) 5=[5,9,9,9,4])
+    (low5 : DecimalDigits.carry (columnSum d W) 5=0)
+    (high5 : DecimalDigits.carry (columnSum d W) (W-5)=1)
+    (history : IncomingHistory t W d) :
+    IncomingHistory t W d ∧ NongrowingIncomingHistory t W d ∧ SixthHistory t W d := by
+  have selected := refine_supplied_high_fifth_incoming t W d can history high5
+  have refined := refine_supplied_nongrowing_sixth
+    t W d wide can word low5 high5 selected.2
+  exact ⟨selected.1,refined.1,refined.2⟩
+
+#print axioms refine_supplied_nongrowing_witness
+#print axioms sixth_history_preserves_nongrowing
+#print axioms refine_supplied_nongrowing_sixth
+#print axioms refine_supplied_high_fifth_sixth
+end P196.Actual196NongrowthAdjacency.FiveNineNineNineFourSixthTransfer
