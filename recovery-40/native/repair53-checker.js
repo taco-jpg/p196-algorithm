@@ -1,0 +1,39 @@
+return function checkRepairSource(H,sourceRaw){
+const S=JSON.parse(sourceRaw),checks=[],check=(id,ok)=>{if(!ok)throw Error(id);checks.push({id,pass:true});},pin=(raw,p)=>{const q=H.pin(raw);return["bytes","git_blob","sha256"].every(k=>q[k]===p[k]);};
+check("SOURCE_SCHEMA",S.schema==="p196.public-native.compile0-source-repair.SOURCE.v1");check("INERT",S.status==="INERT_SOURCE_ONLY_UNRUN");for(const k of["production_authority","native_acceptance","physical_commit","ref_publication"])check("NULL_"+k,S[k]===null);
+check("EXACT_SNAPSHOT",S.source_snapshot.commit==="8f79aaca8a3edb2f0d45b3815eb6b6ba336eec6b"&&S.source_snapshot.lean_tree==="92fcf88beff78845bd7f0ae1b1024b0496922c49");
+check("RECORD_COUNT",S.records.length===16);const records={};for(const r of S.records){check("UNIQUE_ROLE:"+r.role,!records[r.role]);check("WHOLE_ROLE:"+r.role,pin(r.complete_utf8,r.identity));records[r.role]=r.complete_utf8;}
+const selected=JSON.parse(records["original-failure-selection"]),lint=JSON.parse(records["complete-lint-pairs"]),nogo=JSON.parse(records["complete-heartbeat-pair"]),files=[...lint.files,nogo];
+check("FILES_53",files.length===53&&new Set(files.map(f=>f.path)).size===53);check("ERRORS_203",selected.reduce((n,s)=>n+s.errors.length,0)===203);check("LINT_FILES_52",lint.files.length===52);
+const bodies=Object.fromEntries(files.map(f=>[f.path,f.raw_before])),derive=new Function(records["lint-deriver"])(),replayed=derive(H,selected,bodies);
+check("FULL_DERIVATION_BYTE_IDENTICAL",JSON.stringify(replayed,null,2)+"\n"===records["complete-lint-pairs"]);
+const delivery=JSON.parse(records["afterimage-whole-delivery"]);check("DELIVERY_53",delivery.length===53);
+const parserPrefix=records["lint-deriver"].slice(0,records["lint-deriver"].indexOf("\nreturn function"));check("SCANNER_PREFIX_BOUND",parserPrefix.length>2000);
+const getDecl=new Function(parserPrefix+"\nreturn lintDecl;")();
+let spans=0,api=0,targetSimp=0,hypSimp=0;
+for(const f of files){const id=f.path,sel=selected.find(x=>x.path===id);check("SELECTED:"+id,!!sel);check("BEFORE:"+id,pin(f.raw_before,f.before));check("AFTER:"+id,pin(f.raw_after,f.after));check("ORIGINAL_INPUT:"+id,pin(f.raw_before,sel.identity));
+const hosted=delivery.find(x=>x.path===id);check("HOSTED_AFTER:"+id,!!hosted&&pin(f.raw_after,hosted.identity)&&hosted.CREATE_acknowledged===true&&hosted.whole_readback===true);
+let at=0,reverseAt=0,forward="",inverse="";for(let i=0;i<f.edits.length;i++){const e=f.edits[i],label=id+":"+i;check("ORDER:"+label,e.start>=at&&e.after_start>=reverseAt);check("BEFORE_SPAN:"+label,f.raw_before.slice(e.start,e.end)===e.before);check("AFTER_SPAN:"+label,f.raw_after.slice(e.after_start,e.after_end)===e.after);forward+=f.raw_before.slice(at,e.start)+e.after;inverse+=f.raw_after.slice(reverseAt,e.after_start)+e.before;at=e.end;reverseAt=e.after_end;spans++;
+check("NO_BYPASS:"+label,!/\b(?:sorry|admit|native_decide|axiom|unsafe)\b|warningAsError|set_option\s+linter/.test(e.after));
+if(e.kind==="compiler-confirmed-target-simp")targetSimp++;if(e.kind==="compiler-confirmed-hypothesis-simp")hypSimp++;
+if(e.kind==="retain-public-type-anonymous-implementation"){api++;const d=getDecl(f.raw_before,e.start),groups=d.groups.map(g=>g.text),ret=[...e.retained_parameter_groups,...e.moved_parameter_groups];check("PARAMETER_GROUPS:"+label,JSON.stringify(groups)===JSON.stringify(ret));check("RETURN_TYPE:"+label,f.raw_before.slice(d.colon+1,d.assign).trim()===e.return_type);check("NAMED_TYPE_PRESERVED:"+label,e.after.includes(e.moved_parameter_groups.join(" →\n    ")+" →\n    ("+e.return_type+")"));check("PUBLIC_NAME:"+label,d.name===e.declaration);check("BODY_BOUNDARY:"+label,e.end===d.assign+2);check("ANONYMOUS_IMPLEMENTATION:"+label,e.unused_parameters.every(n=>e.implementation_args.includes("_"+n)));}}
+forward+=f.raw_before.slice(at);inverse+=f.raw_after.slice(reverseAt);check("WHOLE_FORWARD:"+id,forward===f.raw_after);check("WHOLE_INVERSE:"+id,inverse===f.raw_before);
+const lines=(r,p)=>r.split("\n").filter(x=>p.test(x));check("IMPORTS_LITERAL:"+id,JSON.stringify(lines(f.raw_before,/^\s*import /))===JSON.stringify(lines(f.raw_after,/^\s*import /)));check("AXIOM_AUDIT_COMMANDS_LITERAL:"+id,JSON.stringify(lines(f.raw_before,/^\s*#print axioms /))===JSON.stringify(lines(f.raw_after,/^\s*#print axioms /)));
+}
+check("SPANS_197",spans===197);check("PUBLIC_DECLARATIONS_94",api===94);check("TARGET_HYP_SIMP_69_1",targetSimp===69&&hypSimp===1);
+const n=nogo.edits[0];check("NOGO_ONLY_INSERTION",nogo.edits.length===1&&n.before===""&&n.after==="set_option maxHeartbeats 800000 in\n");check("NOGO_EXACT_DECLARATION",nogo.raw_before.slice(n.start).startsWith("/-- Exact fold-aligned one-step evolution when `pos + len = (digits b N).length / 2`. -/\ntheorem local_fold_step "));
+const call=JSON.parse(records["original-heartbeat-call-receipt"]);check("NOGO_REAL_CALL",call.returncode===1&&call.interrupted_signal===null&&call.duration_seconds===46.376206);check("RUNTIME_LIMITS_LITERAL",call.cpu_seconds===1200&&call.address_space_bytes===8589934592&&call.metadata.per_module_wall_seconds===1200);
+check("NOGO_DIAGNOSTICS",selected.find(s=>s.path===nogo.path).errors.every(e=>e.kind==="runtime.maxHeartbeats"&&e.data.includes("(200000)")));
+const scope=JSON.parse(records.scope);check("REPLAY_ALL_REQUIRED",scope.native.all_7492_fresh_official_same_object_replays_required===true&&scope.native.all_five_audits_required===true);check("FLAGS_INTACT",scope.native.warningAsError===true&&scope.native.compiler_flags_literal===true);check("RUNTIME_NOT_INFERRED",scope.runtime===null&&scope.Root_adoption===null);
+check("OFFICIAL_PUBLIC_BINDER_PATTERN",records["official-lean419-unused-variables"].includes("don't lint this unused variable because it is public API"));check("OFFICIAL_TWO_SIMPA_BRANCHES",records["official-lean419-simpa"].includes("try 'simp at")&&records["official-lean419-simpa"].includes("try 'simp' instead of 'simpa'"));check("OFFICIAL_INCLUDE_RETENTION",records["official-lean419-declaration-elaboration"].includes("sc.includedVars.contains varDecl.userName"));
+const models=[];const refuse=(name,fn)=>{let rejected=false;try{fn();}catch(_){rejected=true;}check("MODEL_REFUSAL:"+name,rejected);models.push({name,outcome:"REFUSED",scope:"JavaScript source/inverse, not Lean execution"});};
+refuse("altered-original-byte",()=>derive(H,selected,{...bodies,[selected[0].path]:bodies[selected[0].path]+" "}));
+refuse("missing-original",()=>derive(H,selected,{...bodies,[selected[0].path]:undefined}));
+refuse("unknown-diagnostic-kind",()=>derive(H,[{...selected[0],errors:[{...selected[0].errors[0],kind:"unknown"}]},...selected.slice(1)],bodies));
+refuse("wrong-compiler-simp-advice",()=>derive(H,[{...selected[0],errors:[{...selected[0].errors[0],data:"different advice"}]},...selected.slice(1)],bodies));
+refuse("wrong-diagnostic-position",()=>derive(H,[{...selected[0],errors:[{...selected[0].errors[0],pos:{line:1,column:0}}]},...selected.slice(1)],bodies));
+const apply=new Function(parserPrefix+"\nreturn lintApply;")();const first=lint.files[0];refuse("wrong-before-span",()=>apply(first.raw_before,first.edits.map((e,i)=>i?{...e}:{...e,before:e.before+" "})));
+refuse("overlapping-spans",()=>apply(first.raw_before,[{...first.edits[0]},{...first.edits[0]}]));
+const wrong=nogo.raw_after.replace("800000","0");check("MODEL_REJECT_UNBOUNDED_HEARTBEATS",!pin(wrong,nogo.after));models.push({name:"unbounded-heartbeats",outcome:"REFUSED_BY_EXACT_AFTERIMAGE"});
+return{schema:"p196.public-native.compile0-repair-source-check.v1",status:"PASS_SOURCE_ONLY",source:H.pin(sourceRaw),records:S.records.length,files:files.length,spans,observed_original_errors:203,public_signatures:api,checks,models,summary:{conditions:checks.length,qualified_JS_models:models.length},native_execution:null,physical_adoption:null};
+};
