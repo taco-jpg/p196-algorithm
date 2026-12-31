@@ -1,0 +1,9 @@
+import P196.Direct196Overflow.COneAOneLiveParentFinite
+#check Direct196Overflow.COneAOneLiveParentFinite.LiveParentHeads
+#check Direct196Overflow.COneAOneLiveParentFinite.filteredPredecessors
+#check Direct196Overflow.COneAOneLiveParentFinite.raw_growing_parent
+#check Direct196Overflow.COneAOneLiveParentFinite.live_of_three_back
+#print axioms Direct196Overflow.COneAOneLiveParentFinite.LiveParentHeads
+#print axioms Direct196Overflow.COneAOneLiveParentFinite.filteredPredecessors
+#print axioms Direct196Overflow.COneAOneLiveParentFinite.raw_growing_parent
+#print axioms Direct196Overflow.COneAOneLiveParentFinite.live_of_three_back
