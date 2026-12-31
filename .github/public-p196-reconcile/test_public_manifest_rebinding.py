@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import public_manifest_rebind_core as C
+import public_manifest_binding_cli as CLI
 import public_generated_manifest_binding as G
 import maintenance_preservation_edits as L
 import maintenance_preservation_map as B
@@ -491,6 +492,113 @@ class PublicManifestCases(unittest.TestCase):
         for row in closure:
             self.assertTrue(row["resolved"])
             self.assertEqual(row["current"], L.ident(f["bodies"][row["current_path"]]))
+
+
+class EvidenceTransportTests(unittest.TestCase):
+    def test45_small_json_retains_the_exact_existing_file_format(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = CLI.Evidence(Path(tmp) / "evidence", Path(tmp) / "repository")
+            value = {"small": [1, 2], "qualified": False}
+            saved = evidence.large_json("proof.json", value)
+            raw = (evidence.root / "proof.json").read_bytes()
+            self.assertEqual(raw, CLI.encode(value))
+            self.assertEqual(saved, {"file": "proof.json", "identity": CLI.identity(raw),
+                                     "mode": "100644"})
+            self.assertEqual(evidence.rows, [saved])
+
+    def test46_large_unicode_proof_has_an_exact_complete_part_inverse(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(CLI, "MAX_BLOB", 4096):
+            evidence = CLI.Evidence(Path(tmp) / "evidence", Path(tmp) / "repository")
+            value = {"proof": "\u03bb" * 6000, "rows": list(range(100))}
+            raw = CLI.encode(value)
+            evidence.large_json("proof.json", value)
+            index = json.loads((evidence.root / "proof.json").read_bytes())
+            self.assertEqual(index["schema"], CLI.SCHEMA + ".multipart-json")
+            self.assertEqual(index["original_name"], "proof.json")
+            self.assertTrue(index["complete_byte_inverse"])
+            offset, pieces = 0, []
+            for part in index["parts"]:
+                body = (evidence.root / part["file"]).read_bytes()
+                self.assertLessEqual(len(body), 4096)
+                self.assertEqual(part["offset"], offset)
+                self.assertEqual(CLI.identity(body), part["identity"])
+                offset += len(body)
+                pieces.append(body)
+            reconstructed = b"".join(pieces)
+            self.assertEqual(reconstructed, raw)
+            self.assertEqual(json.loads(reconstructed), value)
+            self.assertEqual(CLI.identity(reconstructed), index["whole"])
+            self.assertEqual(evidence.bytes, sum(r["identity"]["bytes"] for r in evidence.rows))
+            self.assertGreater(len(index["parts"]), 1)
+
+    def test47_corrupted_written_part_is_refused_before_index_publication(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(CLI, "MAX_BLOB", 4096):
+            evidence = CLI.Evidence(Path(tmp) / "evidence", Path(tmp) / "repository")
+            original_write = evidence.write
+
+            def corrupt_first(name, body):
+                saved = original_write(name, body)
+                if name.endswith(".parts/0000.bin"):
+                    path = evidence.root / name
+                    changed = bytearray(path.read_bytes())
+                    changed[-1] ^= 1
+                    path.write_bytes(changed)
+                return saved
+
+            with patch.object(evidence, "write", side_effect=corrupt_first):
+                with self.assertRaisesRegex(ValueError, "Multipart evidence part readback"):
+                    evidence.large_json("proof.json", {"proof": "x" * 9000})
+            self.assertFalse((evidence.root / "proof.json").exists())
+            self.assertTrue((evidence.root / "proof.json.parts/0000.bin").is_file())
+
+    def test48_index_and_parts_share_the_unchanged_total_evidence_budget(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(CLI, "MAX_BLOB", 4096):
+            evidence = CLI.Evidence(Path(tmp) / "evidence", Path(tmp) / "repository")
+            evidence.write("existing.bin", b"saved")
+            prior_rows, prior_bytes = list(evidence.rows), evidence.bytes
+            value = {"proof": "x" * 9000}
+            with patch.object(CLI, "MAX_EVIDENCE", prior_bytes + len(CLI.encode(value)) + 1):
+                with self.assertRaisesRegex(ValueError, "Multipart evidence total including index"):
+                    evidence.large_json("proof.json", value)
+            self.assertEqual(evidence.rows, prior_rows)
+            self.assertEqual(evidence.bytes, prior_bytes)
+            self.assertEqual(sorted(p.name for p in evidence.root.iterdir()), ["existing.bin"])
+
+    def test49_unsafe_proof_destination_is_refused_without_writes(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(CLI, "MAX_BLOB", 4096):
+            evidence = CLI.Evidence(Path(tmp) / "evidence", Path(tmp) / "repository")
+            with self.assertRaisesRegex(ValueError, "Safe relative path"):
+                evidence.large_json("../outside.json", {"proof": "x" * 9000})
+            self.assertEqual(evidence.rows, [])
+            self.assertEqual(evidence.bytes, 0)
+            self.assertFalse((Path(tmp) / "outside.json").exists())
+
+    def test50_existing_evidence_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = CLI.Evidence(Path(tmp) / "evidence", Path(tmp) / "repository")
+            value = {"original": True}
+            evidence.json("proof.json", value)
+            with self.assertRaises(FileExistsError):
+                evidence.large_json("proof.json", {"replacement": True})
+            self.assertEqual((evidence.root / "proof.json").read_bytes(), CLI.encode(value))
+            self.assertEqual(len(evidence.rows), 1)
+
+    def test51_exact_file_bound_and_first_oversize_byte_preserve_both_proofs(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(CLI, "MAX_BLOB", 4096):
+            evidence = CLI.Evidence(Path(tmp) / "evidence", Path(tmp) / "repository")
+            overhead = len(CLI.encode({"proof": ""}))
+            exact = {"proof": "x" * (4096 - overhead)}
+            overflow = {"proof": exact["proof"] + "x"}
+            self.assertEqual(len(CLI.encode(exact)), 4096)
+            self.assertEqual(len(CLI.encode(overflow)), 4097)
+            evidence.large_json("exact.json", exact)
+            evidence.large_json("overflow.json", overflow)
+            self.assertEqual((evidence.root / "exact.json").read_bytes(), CLI.encode(exact))
+            index = json.loads((evidence.root / "overflow.json").read_bytes())
+            self.assertEqual(len(index["parts"]), 2)
+            restored = b"".join((evidence.root / p["file"]).read_bytes() for p in index["parts"])
+            self.assertEqual(restored, CLI.encode(overflow))
+            self.assertEqual(CLI.identity(restored), index["whole"])
 
 
 if __name__ == "__main__":

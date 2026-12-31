@@ -112,6 +112,51 @@ class Evidence:
     def json(self, name, value):
         return self.write(name, encode(value))
 
+    def large_json(self, name, value):
+        """Retain one complete JSON proof without enlarging any evidence bound."""
+        safe(self.root, name)
+        raw = encode(value)
+        if len(raw) <= MAX_BLOB:
+            return self.write(name, raw)
+        need(len(raw) <= MAX_EVIDENCE - self.bytes, "Multipart evidence total bound")
+        chunk_bytes = min(4194304, MAX_BLOB)
+        need(chunk_bytes > 0, "Positive evidence part bound")
+        parts = []
+        for number, offset in enumerate(range(0, len(raw), chunk_bytes)):
+            body = raw[offset:offset + chunk_bytes]
+            parts.append({"file": name + ".parts/%04d.bin" % number,
+                          "offset": offset, "identity": identity(body), "mode": "100644"})
+        whole = identity(raw)
+        descriptor = {
+            "schema": SCHEMA + ".multipart-json", "original_name": name,
+            "encoding": "utf-8", "whole": whole, "parts": parts,
+            "part_byte_limit": chunk_bytes, "complete_byte_inverse": True,
+            "qualification": "Concatenate every part in listed order, check all part and whole identities, then decode the complete original JSON proof.",
+        }
+        index_raw = encode(descriptor)
+        need(len(index_raw) <= MAX_BLOB, "Multipart evidence index bound")
+        need(self.bytes + len(raw) + len(index_raw) <= MAX_EVIDENCE,
+             "Multipart evidence total including index")
+        for part in parts:
+            offset = part["offset"]
+            saved = self.write(part["file"], raw[offset:offset + part["identity"]["bytes"]])
+            need(saved == {k: part[k] for k in ("file", "identity", "mode")},
+                 "Multipart evidence exact stored part")
+        sha256 = hashlib.sha256()
+        git_sha1 = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0")
+        count = 0
+        for part in parts:
+            body, mode = read(safe(self.root, part["file"]))
+            need(mode == part["mode"] and identity(body) == part["identity"]
+                 and part["offset"] == count, "Multipart evidence part readback")
+            count += len(body)
+            sha256.update(body)
+            git_sha1.update(body)
+        need({"bytes": count, "sha256": sha256.hexdigest(),
+              "git_blob": git_sha1.hexdigest()} == whole,
+             "Multipart evidence complete byte inverse")
+        return self.write(name, index_raw)
+
 
 def git(repo, argv, maximum=MAX_BLOB):
     command = [shutil.which("git") or "git"] + argv
@@ -345,7 +390,7 @@ def do_derive(repo, controls, plan, evidence, libraries):
         prior_bodies.__getitem__, B, L, P, A, emit)
     after = result.pop("map")
     evidence.write("after-map.json", after)
-    evidence.json("map-forward-inverse.json", result.pop("map_evidence"))
+    evidence.large_json("map-forward-inverse.json", result.pop("map_evidence"))
     evidence.json("derivation.json", result)
     receipt = validate(repo, after, baseline, P, evidence)
     atomic_replace(safe(repo, MAP_PATH), raw, after)
@@ -432,7 +477,7 @@ def do_bind(repo, controls, plan, evidence, libraries, capture_path):
     bound_finals = result.pop("finals")
     evidence.write("before-map.json", before)
     evidence.write("after-map.json", after)
-    evidence.json("map-forward-inverse.json", result.pop("map_evidence"))
+    evidence.large_json("map-forward-inverse.json", result.pop("map_evidence"))
     evidence.json("binding.json", result)
     changed_after_generator = []
     for name in domains[family]:
