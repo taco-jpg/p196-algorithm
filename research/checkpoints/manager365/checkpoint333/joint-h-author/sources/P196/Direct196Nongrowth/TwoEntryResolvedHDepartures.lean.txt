@@ -1,0 +1,229 @@
+import P196.Direct196Nongrowth.TwoEntryReversedHFifteenComposition
+import P196.Direct196Nongrowth.TwoEntryReversedHSixExit
+import P196.Direct196Nongrowth.TwoEntryReversedHFourTransport
+
+namespace Direct196Nongrowth.TwoEntryResolvedHDepartures
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenSeventeenAncestorPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenSixShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenFifteenLongPhase
+open Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+open Direct196Nongrowth.TwoEntryTenSixDepartureTransition
+open Direct196Nongrowth.TwoEntryTenFifteenPhaseDeparture
+open Direct196Nongrowth.TwoEntryReversedHNineTransport
+open Direct196Nongrowth.TwoEntryReversedHFifteenComposition
+open Direct196Nongrowth.TwoEntryReversedHSixExit
+open Direct196Nongrowth.TwoEntryReversedHFourTransport
+
+/-- One supplied changed-H count, with both departure branches refined. -/
+def ResolvedHCountData
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  ∃ count, 0 < count ∧ i + count ≤ j ∧
+    ReversedHWalk W P q h p g u v i count ∧
+    ReversedHStepData W P q h p g u v (i + count - 1) j ∧
+    ((i + count = j ∧ ReversedHLowAt W P q h p g u v (i + count)) ∨
+      (i + count < j ∧ ReversedHDepartureAt W P q h p g u v (i + count) ∧
+        h (i + count) = 4 ∧ H4TransportData W P q h p g u v (i + count) j) ∨
+      (i + count < j ∧ i + count + 1 = j ∧
+        ReversedHDepartureAt W P q h p g u v (i + count) ∧
+        h (i + count) = 6 ∧ H6FollowingAt W P q h p g u v (i + count)))
+
+/-- The whole H6 supplier result is retained before the joint refinement. -/
+def ResolvedHExitData
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  (ReversedHExitData W P q h p g u v i j ∧
+    ReversedHSixResolvedData W P q h p g u v i j) ∧
+    ResolvedHCountData W P q h p g u v i j
+
+/-- Original Q15 phase witnesses and its immediate-low alternative remain. -/
+def FifteenResolvedHRefinement
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  ∀ count, 0 < count → i + 2 * count ≤ j →
+    TenPhaseWalk W P q h p g u v i count →
+    q (i + 2 * count) = 15 →
+    ∃ m n, FifteenDepartureData W P q h p g u v (i + 2 * count) j m n ∧
+      ((j = i + 2 * count + 1 ∧
+          GrowingCoupledLowExit W P q h p g (i + 2 * count + 1)) ∨
+        (i + 2 * count + 1 < j ∧
+          FifteenFollowingAt W P q h p g u v (i + 2 * count) ∧
+          ReversedHNineAt W P q h p g u v (i + 2 * count + 1) ∧
+          ResolvedHExitData W P q h p g u v (i + 2 * count + 1) j))
+
+/-- Genuine original Q7=15, Q6 departure and Q15 departure share the original j. -/
+def SeventeenResolvedHData
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) : Prop :=
+  ∀ k, 6 ≤ k →
+    GrowingCoupledLowExit W P q h p g (3 + k) →
+    (∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) →
+    ((q 7 = 15 → a 7 = 9 →
+        FifteenNineContinuationData L W P a r u v q h p g ∧
+        ResolvedHExitData W P q h p g u v 8 (3 + k)) ∧
+      (q 7 = 10 →
+        ∀ count, 0 < count → 7 + 2 * count ≤ 3 + k →
+          TenPhaseWalk W P q h p g u v 7 count →
+          q (7 + 2 * count) = 6 →
+          SixDepartureData W P q h p g u v (7 + 2 * count) (3 + k) ∧
+          ((3 + k = 7 + 2 * count + 1) ∨
+            ResolvedHExitData W P q h p g u v (7 + 2 * count + 2) (3 + k))) ∧
+      (q 7 = 10 → FifteenResolvedHRefinement W P q h p g u v 7 (3 + k)))
+
+private theorem resolve_same_count
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (room : j < W) (old : ReversedHExitData W P q h p g u v i j)
+    (supplied : ReversedHSixResolvedData W P q h p g u v i j) :
+    ResolvedHExitData W P q h p g u v i j := by
+  refine ⟨⟨old, supplied⟩, ?_⟩
+  have exited := old.1
+  have before := old.2.1
+  rcases supplied with ⟨count, positive, bounded, walk, lastStep, outcome⟩
+  refine ⟨count, positive, bounded, walk, lastStep, ?_⟩
+  rcases outcome with low | four | six
+  · exact Or.inl low
+  · rcases four with ⟨strict, departure, h4⟩
+    have beforeTail : ∀ s, i + count ≤ s → s < j →
+        GrowingCoupledNineAt W P q h p g s := by
+      intro s first last
+      exact before s (by omega) last
+    have refined := h_four_departure_transport W P q h p g u v
+      (i + count) j ctx hu hv cu cv uv vq bounded room departure h4 exited beforeTail
+    exact Or.inr (Or.inl ⟨strict, departure, h4, refined.2⟩)
+  · exact Or.inr (Or.inr six)
+
+/-- Consume the existing H6 selection once, then refine its SAME H4 witness. -/
+theorem reversed_h_exit_resolve_all
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (room : j < W) (old : ReversedHExitData W P q h p g u v i j) :
+    ResolvedHExitData W P q h p g u v i j := by
+  have supplied := reversed_h_exit_resolve_six W P q h p g u v i j
+    ctx hu hv cu cv uv vq room old
+  exact resolve_same_count W P q h p g u v i j
+    ctx hu hv cu cv uv vq room supplied.1 supplied.2
+
+/-- Literal22 inputs and the entire H6 generic result are preserved. -/
+theorem reversed_h_to_existing_exit_resolve_all
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (limit : i ≤ j) (room : j < W)
+    (state : ReversedHNineAt W P q h p g u v i)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ s, i ≤ s → s < j → GrowingCoupledNineAt W P q h p g s) :
+    ((ReversedHNineAt W P q h p g u v i ∧
+    ReversedHExitData W P q h p g u v i j) ∧ ReversedHSixResolvedData W P q h p g u v i j) ∧
+      ResolvedHCountData W P q h p g u v i j := by
+  have retained := reversed_h_to_existing_exit_resolve_six W P q h p g u v i j
+    ctx hu hv cu cv uv vq limit room state exited before
+  have resolved := resolve_same_count W P q h p g u v i j
+    ctx hu hv cu cv uv vq room retained.1.2 retained.2
+  exact ⟨retained, resolved.2⟩
+
+/-- The supplied phase count, m/n, full Q15 low branch and true U/V remain. -/
+theorem fifteen_refinement_resolve_h
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (room : j < W) (old : FifteenReversedHRefinement W P q h p g u v i j) :
+    FifteenReversedHRefinement W P q h p g u v i j ∧
+      FifteenResolvedHRefinement W P q h p g u v i j := by
+  refine ⟨old, ?_⟩
+  intro count positive bounded walk fifteen
+  obtain ⟨m, n, departure, outcome⟩ := old count positive bounded walk fifteen
+  refine ⟨m, n, departure, ?_⟩
+  rcases outcome with low | continued
+  · exact Or.inl low
+  · rcases continued with ⟨strict, following, state, existingExit⟩
+    have resolved := reversed_h_exit_resolve_all W P q h p g u v
+      (i + 2 * count + 1) j ctx hu hv cu cv uv vq room existingExit
+    exact Or.inr ⟨strict, following, state, resolved⟩
+
+private theorem supplied_exit_center_bound
+    (W P : Nat) (q h p g : Nat → Nat) (k : Nat)
+    (width : P = W + 1) (large : 8 < W)
+    (before : ∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) :
+    3 + k ≤ W / 2 := by
+  apply Classical.byContradiction
+  intro tooLate
+  have centerLarge : 3 ≤ W / 2 := by omega
+  have prior : W / 2 - 3 < k := by omega
+  have nine := (before (W / 2 - 3) prior).1.1
+  have index : 3 + (W / 2 - 3) = W / 2 := by omega
+  rw [index] at nine
+  have center : P = 2 * (W / 2) + 1 ∨ P = 2 * (W / 2) + 2 := by omega
+  exact nine_state_not_at_center P g (W / 2) center nine
+
+/-- Original17 scope, complete Q15 parent first, with SAME-j H4/H6 refinement. -/
+theorem seventeen_fifteen_resolved_h_departures
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : EightSeventeenOlderData L W P J a r u v q h p g b c e f) :
+    (((((((EightSeventeenOlderData L W P J a r u v q h p g b c e f ∧
+      (q 6 = 8 → SeventeenEightExitData W P u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 6 →
+      SeventeenSixExitData L W P J a r u v q h p g b c e f)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenLongData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenPhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenSixPhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenReversedHData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenDeparturePhaseData W P q h p g u v ∧
+      SeventeenFifteenReversedHPhaseData W P q h p g u v)) ∧
+      (q 6 = 17 → a 6 = 15 → SeventeenResolvedHData L W P a r u v q h p g) := by
+  have retained := seventeen_fifteen_reversed_h_departures
+    L W P J a r u v q h p g b c e f old
+  refine ⟨retained, ?_⟩
+  intro seventeen fifteen
+  have common := retained.1.2 seventeen fifteen
+  have phaseFifteen := (retained.2 seventeen fifteen).2
+  have system := old.1.1.1
+  rcases system with ⟨large, width, ctx, _aa, _ar, au, av,
+    _endA, _endR, endU, endV, _mapA, _mapR, mapU, mapV, _ports⟩
+  intro k hk exited before
+  have center := supplied_exit_center_bound W P q h p g k ctx.1 (by omega) before
+  have room : 3 + k < W := by omega
+  have selected := common k hk exited before
+  refine ⟨?_, ?_, ?_⟩
+  · intro qFifteen aNine
+    have original := selected.1 qFifteen aNine
+    refine ⟨original.1, ?_⟩
+    exact reversed_h_exit_resolve_all W P q h p g u v 8 (3 + k)
+      ctx au av endU endV mapU mapV room original.2
+  · intro ten count positive bounded walk six
+    have original := selected.2 ten count positive bounded walk six
+    refine ⟨original.1, ?_⟩
+    rcases original.2 with low | continued
+    · exact Or.inl low
+    · exact Or.inr (reversed_h_exit_resolve_all W P q h p g u v
+        (7 + 2 * count + 2) (3 + k) ctx au av endU endV mapU mapV room continued)
+  · intro ten
+    have original := phaseFifteen k hk exited before ten
+    exact (fifteen_refinement_resolve_h W P q h p g u v 7 (3 + k)
+      ctx au av endU endV mapU mapV room original).2
+
+end Direct196Nongrowth.TwoEntryResolvedHDepartures
