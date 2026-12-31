@@ -1,0 +1,9 @@
+# Verified original p0 frame fifth restrictions
+
+Source16243/8b35d661d8bafb192918b68244b0928d3240fc2f and unchanged audit7613/241b104fe73fb13bf86b61acc9ecfc5d19674865 passed Lean4.19 source147.13599s, imported audit1.42231s and explicit new-module kernel replay7.54948s.128 original accepted suppliers were reused with zero compilation/replay. Only propext/Classical.choice/Quot.sound; forgetting endpoint axiom-free.
+
+seven_step_pzero_fifth_refined retains the complete original SevenStepFrame, the original explicit terminal-fifth11/14 premise, all clocks/widths/maps/physical carries and p=0. It proves the correlated p0-source fifth sets recorded in PZeroFifthValues. A source fifth9 forces either z0,r1,c0 with reverse cut1 or z1,r0,c1 with reverse cut0. It also retains the reflection/width boundary and exact physical quotient relation. This is a guarded refinement; it is not an unguarded exclusion of p0.
+
+The original900s source timeout is retained. The first diagnostic narrowing exposed three nested quotient/modulo omega failures in13.106s. The final repair explicitly splits the bounded quotient into0/1, without changing public types, predicates or the imported audit. All failed sources/logs remain linked in prior checkpoints; their sorryAx reports do not enter this verified module.
+
+The original .olean is13,809,072 bytes, SHA256ff46f59d36b3c55007dec3a281cbf29806a1490eccd8decde3a24f13fe5b4d69, Git58cd60f746dd88372ed07e72657bcb8722106f75. For bounded exact transport, its zlib/base64 carrier is split into16 ordered text parts of at most400000 characters. objects/compiled.olean.zlib.json lists every part identity, the original single-carrier identity and exact decode method. Concatenate listed part text without inserting characters, base64-decode, zlib-decompress and verify the raw identity. This is the same original compiled object, not a reconstructed proof or replay.
