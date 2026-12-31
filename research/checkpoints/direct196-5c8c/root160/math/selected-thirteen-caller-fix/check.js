@@ -1,0 +1,28 @@
+"use strict";return function check(I){
+const H=new Function(I.hash_helper)(),P=new Function(I.parser)(),checks=[];
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(id,pass)=>checks.push({id,pass:!!pass});
+const r=I.record,o=I.old_plan,n=I.selected_plan,b=r.block;
+ck("one_original_block",I.old_source.split(b.before).length===2);
+ck("whole_forward",I.old_source.replace(b.before,b.after)===I.selected_source);
+ck("whole_inverse",I.selected_source.replace(b.after,b.before)===I.old_source);
+ck("original_pin",eq(H.pin(I.old_source),r.original_source));
+ck("selected_pin",eq(H.pin(I.selected_source),r.selected_source));
+const tn="actual_fifteen_eleven_five_nine_selected_thirteen_future",dn="FifteenElevenFiveNineSelectedThirteenFutureAt";
+ck("complete_public_type_literal",P.signature(I.old_source,tn)===P.signature(I.selected_source,tn));
+ck("complete_predicate_literal",P.decl(I.old_source,"def",dn)===P.decl(I.selected_source,"def",dn));
+ck("imports_literal",eq(I.old_source.match(/^import .*$/gm),I.selected_source.match(/^import .*$/gm)));
+for(const k of ["audit","imported_audit","theorem_endpoints","definition_endpoints","imports","status","full_theorem_count","definition_count"])ck("target_literal:"+k,eq(o.target[k],n.target[k]));
+ck("target_only_source_changed",eq({...o.target,source:n.target.source},n.target));
+for(const [k,v]of Object.entries(o.accepted_providers))ck("provider_literal:"+k,eq(v,n.accepted_providers[k]));
+ck("provider_keyset_literal",eq(Object.keys(o.accepted_providers),Object.keys(n.accepted_providers)));
+const m="P196.Direct196Overflow.SelectedThirteenSixthPortPhysical";
+for(const [k,v]of Object.entries(o.pending_providers))if(k!==m)ck("other_pending_literal:"+k,eq(v,n.pending_providers[k]));
+ck("root_parent_row_literal",eq(n.pending_providers[m],I.root_physical_plan.targets.find(x=>x.module===m)));
+ck("root_parent_previous_preserved",eq(o.pending_providers[m],r.physical_parent.original_row));
+for(const k of ["graph","topological_order","standard_runtime_roots","accepted_provider_count","pending_provider_count","node_count","project_import_edges"])ck("graph_literal:"+k,eq(o[k],n[k]));
+ck("same142_nodes214_edges",n.node_count===142&&n.project_import_edges===214);
+ck("same137_providers",Object.keys(n.accepted_providers).length===137);
+ck("unchanged_audits_recorded",eq(r.literal.full_audit,n.target.audit)&&eq(r.literal.imported_audit,n.target.imported_audit));
+ck("source_only",r.status==="SOURCE_ONLY_UNCOMPILED"&&r.native_actions===0);
+return {schema:"p196.selected-D13.consumer-proof-readiness-checks.v1",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,qualification:"Author exact one-block/source/metadata comparison only; no native or new independent peer."};
+};

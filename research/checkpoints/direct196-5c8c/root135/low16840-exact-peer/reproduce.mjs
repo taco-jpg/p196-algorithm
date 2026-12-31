@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import {createHash} from "node:crypto";
+import {fileURLToPath} from "node:url";
+import path from "node:path";
+import {reviewExactFifth} from "./review.mjs";
+import {enumerateExactFifths} from "./enumerate.mjs";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=name=>fs.readFileSync(path.join(root,name),"utf8");
+const pin=text=>{const b=Buffer.from(text,"utf8");return {bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),blob:createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const actual=reviewExactFifth(JSON.parse(read("inputs.json")),pin,enumerateExactFifths);
+const saved=JSON.parse(read("checks.json"));
+if(JSON.stringify(actual)!==JSON.stringify(saved))throw new Error("Exact saved review result differs");
+if(actual.failed!==0||actual.passed!==636)throw new Error("Unexpected review counts");
+process.stdout.write(JSON.stringify({passed:actual.passed,failed:actual.failed,three_cell_profiles:actual.scalar_profiles.three.length,four_edge_profiles:actual.scalar_profiles.four.length,native_actions:0})+"\n");

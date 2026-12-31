@@ -1,0 +1,164 @@
+import P196.DigitCarry.PrefixCylinderAncestry
+
+namespace DecimalTerminalPrefixCylinderAncestry
+open DecimalDigits Lychrel196 FoldedDecimal PaperSaturatedReturn
+open DecimalTwoClockParity DecimalThirdClockAncestry DecimalGrowthAncestry
+open DecimalGrowth11Fibers DecimalFifthClockFibers DecimalEntireGrowth11Ancestry
+open DecimalRemainingGrowth11Edge DecimalExampleFamilyExclusion
+
+open DecimalPrefixCylinderAncestry
+
+def terminalBit (p b : Nat) : Bool :=
+  (List.range 2).any fun z => decide ((p+z)/10=b)
+
+def growInvClosed (p a b : Nat) : List Nat → List (List Nat)
+  | [] => if terminalBit p b then [[]] else []
+  | r::rs => (List.range 2).flatMap fun ap =>
+    (List.range 2).flatMap fun bp =>
+      let q := r+10*ap-(p+bp)%10-a
+      if q≤18 ∧ (q+a)/10=ap ∧ (p+bp)/10=b ∧ (q+a)%10+(p+bp)%10=r then
+        (growInvClosed q ap bp rs).map (q::·)
+      else []
+
+def rootsInvClosed : List Nat → List (List Nat)
+  | [] => [[]]
+  | r::rs => ((flatInv 0 0 (r::rs)) ++
+      (List.range 19).flatMap fun q =>
+        if q%10+1=r then
+          (growInvClosed q (q/10) 1 rs).map (q::·)
+        else []).filter fun p => p.headD 0 > 0
+
+/-- The retained far carry at the last known source coefficient is realized
+by the SAME physical row's next reflected carry. No terminal bit is chosen
+independently of that row. -/
+theorem terminalBit_actual (d : Nat → Nat) (K i : Nat)
+    (hd : ∀ j,j<K → d j≤9) (hi : 1≤i) (hend : i≤K) :
+    terminalBit (columnSum d K (i-1)) (carry (columnSum d K) (K+1-i))=true := by
+  let q := columnSum d K
+  change terminalBit (q (i-1)) (carry q (K+1-i))=true
+  have hm : K-1-(i-1)=K-i := by omega
+  have hs : q (i-1)=q (K-i) := by
+    rw [← hm]
+    exact columnSum_symmetric d K (i-1) (by omega)
+  have hb : carry q (K-i)≤1 :=
+    carry_bounded q K (columnSum_bounded d K hd) (K-i) (by omega)
+  have hh : K-i+1=K+1-i := by omega
+  unfold terminalBit
+  apply List.any_eq_true.mpr
+  refine ⟨carry q (K-i),List.mem_range.mpr (by omega),?_⟩
+  simp only [decide_eq_true_eq]
+  rw [hs,← hh]
+  rfl
+
+theorem growInvClosed_sound (d : Nat → Nat) (K i n : Nat)
+    (hd : ∀ j,j<K → d j≤9) (hi : 1≤i) (hend : i+n≤K) :
+    let q := columnSum d K
+    let c := carry q
+    cols q i n ∈ growInvClosed (q (i-1)) (c i) (c (K+1-i))
+      (cols (columnSum (extended q K) (K+1)) i n) := by
+  induction n generalizing i with
+  | zero =>
+    have ht := terminalBit_actual d K i hd hi (by omega)
+    simp [cols,growInvClosed,ht]
+  | succ n ih =>
+    let q := columnSum d K
+    let c := carry q
+    change cols q i (n+1) ∈ growInvClosed (q (i-1)) (c i) (c (K+1-i)) (cols (columnSum (extended q K) (K+1)) i (n+1))
+    have hm : K-1-(i-1)=K-i := by omega
+    have hs : q (i-1)=q (K-i) := by rw [← hm]; exact columnSum_symmetric d K (i-1) (by omega)
+    have hq := columnSum_bounded d K hd i (by omega)
+    change q i≤18 at hq
+    have hb := carry_bounded q K (columnSum_bounded d K hd) (K-i) (by omega)
+    change c (K-i)≤1 at hb
+    have hhi : (q (i-1)+c (K-i))/10=c (K+1-i) := by
+      have hh : K-i+1=K+1-i := by omega
+      rw [hs,← hh]
+      rfl
+    have hsum : (q i+c i)%10+(q (i-1)+c (K-i))%10=columnSum (extended q K) (K+1) i := by
+      simp only [columnSum,reflected,extended,if_pos (show i<K by omega)]
+      have hh : K+1-1-i=K-i := by omega
+      rw [hh,if_pos (show K-i<K by omega),output,output,hs]
+    have hnext := ih (i+1) (by omega) (by omega)
+    change cols q (i+1) n ∈ growInvClosed (q (i+1-1)) (c (i+1)) (c (K+1-(i+1))) (cols (columnSum (extended q K) (K+1)) (i+1) n) at hnext
+    simp only [cols,growInvClosed,List.mem_flatMap,List.mem_range,List.mem_map]
+    have hca : c (i+1)≤1 := carry_bounded q K (columnSum_bounded d K hd) _ (by omega)
+    have hcl : (q i+c i)/10=c (i+1) := rfl
+    have hcalc : columnSum (extended q K) (K+1) i+10*c (i+1)-(q (i-1)+c (K-i))%10-c i=q i := by omega
+    refine ⟨c (i+1),by omega,c (K-i),by omega,?_⟩
+    simp only [hcalc,if_pos (And.intro hq (And.intro hcl (And.intro hhi hsum))),List.mem_map]
+    have hm' : K+1-(i+1)=K-i := by omega
+    exact ⟨_,by simpa only [Nat.add_sub_cancel,hm'] using hnext,rfl⟩
+
+
+theorem rootsInvClosed_flat_sound (v : Nat) (d : Nat → Nat) (K n : Nat)
+    (hd : Canonical v d K) (hn : 1≤n) (hk : n≤K)
+    (hz : carry (columnSum d K) K=0) :
+    cols (columnSum d K) 0 n ∈ rootsInvClosed (cols (columnSum (output (columnSum d K)) K) 0 n) := by
+  let q := columnSum d K
+  have h := flatInv_sound d K 0 n hd.2.1 (by omega)
+  change cols q 0 n ∈ flatInv (carry q 0) (carry q (K-0)) (cols (columnSum (output q) K) 0 n) at h
+  change carry q K=0 at hz
+  simp only [carry,Nat.sub_zero,hz] at h
+  have hq0 : 0<q 0 := by simp only [q,columnSum,reflected,Nat.sub_zero]; have hp := hd.2.2.1; omega
+  cases n with
+  | zero => omega
+  | succ n =>
+    apply List.mem_filter.mpr
+    refine ⟨?_,?_⟩
+    · exact List.mem_append.mpr (Or.inl h)
+    · simpa [cols] using hq0
+
+theorem rootsInvClosed_growth_sound (v : Nat) (d : Nat → Nat) (K n : Nat)
+    (hd : Canonical v d K) (hn : 1≤n) (hk : n≤K)
+    (hg : carry (columnSum d K) K=1) :
+    cols (columnSum d K) 0 n ∈ rootsInvClosed (cols (columnSum (extended (columnSum d K) K) (K+1)) 0 n) := by
+  let q := columnSum d K
+  have hq0 : 0<q 0 := by simp only [q,columnSum,reflected,Nat.sub_zero]; have hp := hd.2.2.1; omega
+  have hq := columnSum_bounded d K hd.2.1 0 (by omega)
+  change q 0≤18 at hq
+  change carry q K=1 at hg
+  have hr : columnSum (extended q K) (K+1) 0=q 0%10+1 := by
+    simp [columnSum,reflected,extended,show 0<K by omega,output,carry,hg]
+  cases n with
+  | zero => omega
+  | succ n =>
+    have h := growInvClosed_sound d K 1 n hd.2.1 (by omega) (by omega)
+    change cols q 1 n ∈ growInvClosed (q (1-1)) (carry q 1) (carry q (K+1-1)) (cols (columnSum (extended q K) (K+1)) 1 n) at h
+    simp only [Nat.add_sub_cancel,Nat.reduceSub,carry,Nat.add_zero,hg] at h
+    apply List.mem_filter.mpr
+    refine ⟨?_,?_⟩
+    · apply List.mem_append.mpr
+      right
+      simp only [cols,List.mem_flatMap,List.mem_range]
+      refine ⟨q 0,by omega,?_⟩
+      rw [hr,if_pos rfl]
+      exact List.mem_map.mpr ⟨_,h,rfl⟩
+    · simpa [cols] using hq0
+
+/-- Each actual canonical transition is covered by the finite inverse
+prefix relation. No artificial central compatibility is assumed. -/
+theorem actual_prefix_inverse_closed (v : Nat) (d e : Nat → Nat) (K J n : Nat)
+    (hd : Canonical v d K) (he : Canonical (step v) e J)
+    (hn : 1≤n) (hk : n≤K) :
+    cols (columnSum d K) 0 n ∈ rootsInvClosed (cols (columnSum e J) 0 n) := by
+  rcases actual_overflow_cases d K hd.2.1 with hz|hg
+  · have hy := canonical_next_no_overflow v d K hd hz
+    obtain ⟨hj,_⟩ := canonical_unique _ e (output (columnSum d K)) J K he hy
+    subst J
+    have h := rootsInvClosed_flat_sound v d K n hd hn hk hz
+    rw [cols_congr _ _ 0 n (fun j _ hj => actual_flat_columns v d e K hd he hz j (by omega))] at h
+    exact h
+  · have hy := canonical_next_overflow v d K hd hg
+    obtain ⟨hj,_⟩ := canonical_unique _ e (extended (columnSum d K) K) J (K+1) he hy
+    subst J
+    have h := rootsInvClosed_growth_sound v d K n hd hn hk hg
+    rw [cols_congr _ _ 0 n (fun j _ hj => actual_growing_columns v d e K hd he hg j (by omega))] at h
+    exact h
+
+#print axioms terminalBit_actual
+#print axioms growInvClosed_sound
+#print axioms rootsInvClosed_flat_sound
+#print axioms rootsInvClosed_growth_sound
+#print axioms actual_prefix_inverse_closed
+
+end DecimalTerminalPrefixCylinderAncestry

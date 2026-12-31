@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const base=path.dirname(fileURLToPath(import.meta.url));
+const inputs=JSON.parse(fs.readFileSync(path.join(base,"inputs.json"),"utf8"));
+const code=fs.readFileSync(path.join(base,"review.js"),"utf8");
+const result=new Function(code+";return review;")()(inputs);
+const expected=JSON.parse(fs.readFileSync(path.join(base,"actual_checks.json"),"utf8"));
+if(JSON.stringify(result)!==JSON.stringify(expected))throw Error("Exact stored review result differs");
+console.log(JSON.stringify({passed:result.passed,failed:result.failed}));
+if(result.failed)process.exitCode=1;

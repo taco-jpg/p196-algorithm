@@ -1,0 +1,3 @@
+import P196.DigitCarry.TerminalGrowingSixthExclusion
+#print axioms DecimalTerminalGrowingSixthExclusion.actual196_six_prefix_ancestry_closed
+#print axioms DecimalTerminalGrowingSixthExclusion.actual196_no_growing_sixth_late

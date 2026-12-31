@@ -1,0 +1,22 @@
+python3 -B - <<'PY'
+from pathlib import Path
+import hashlib,json,os,stat
+W=Path('/workspace/scratch/5c8c105226cc/local_firstentry_646137_v1')
+S=json.loads((W/'MATERIALIZATION_SPEC.json').read_bytes())
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+rows=[]
+for r in S['files']:
+ p=W/r['path'];p.parent.mkdir(parents=True,exist_ok=True)
+ if r['copy_from'] is not None:
+  q=Path(r['copy_from']);assert q.is_file() and not q.is_symlink();b=q.read_bytes();assert pin(b)==r['pin']
+  with p.open('xb') as f:f.write(b);f.flush();os.fsync(f.fileno())
+ else:
+  b=p.read_bytes()
+  if pin(b)!=r['pin'] and b.endswith(b'\n') and pin(b[:-1])==r['pin']:
+   with p.open('r+b') as f:f.truncate(len(b)-1)
+ assert p.is_file() and not p.is_symlink() and pin(p.read_bytes())==r['pin'],r['path']
+ rows.append({'path':r['path'],'pin':r['pin'],'whole_readback':True,'copied_from':r['copy_from']})
+R={'schema':'p196.consumer646137.actual-input-materialization.v1','status':'PASS_INPUTS_ONLY_NO_NATIVE','paths':len(rows),'rows':rows,'native_actions':0,'provider_payload_reads':0,'source_entries':0}
+with (W/'INPUT_MATERIALIZATION.json').open('xb') as f:f.write((json.dumps(R,indent=2)+'\n').encode())
+print(json.dumps({'paths':len(rows),'status':R['status'],'native_actions':0}))
+PY

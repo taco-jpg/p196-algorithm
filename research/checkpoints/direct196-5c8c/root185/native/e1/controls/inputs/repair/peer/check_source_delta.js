@@ -1,0 +1,50 @@
+"use strict";
+const checks=[];function ck(name,ok,detail){checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});}
+function eq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+for(const k of ["original","selected","delta","failure_log","full_audit","imported_audit","ten_api","foundation_api"]) ck("exact_bytes_"+k,eq(H.pin(I[k].body),I[k].pin),I[k].pin);
+const D=JSON.parse(I.delta.body), E=D.edits;
+ck("one_private_proof_edit",Array.isArray(E)&&E.length===1);
+const a=E[0].before,b=E[0].after,o=I.original.body,s=I.selected.body;
+ck("original_single_match",o.split(a).length===2);
+ck("selected_single_match",s.split(b).length===2);
+ck("forward_whole_exact",o.replace(a,b)===s);
+ck("inverse_whole_exact",s.replace(b,a)===o);
+ck("declared_original_identity",eq(D.original,I.original.pin));
+ck("declared_successor_identity",eq(D.successor,I.selected.pin));
+ck("delta_512_bytes",I.selected.pin.bytes-I.original.pin.bytes===512);
+ck("named_ngcell_components",b.includes("obtain ⟨bound,lowBit,farBit,lowEq,backEq,emitted⟩ := cell2"));
+ck("explicit_low_quotient",b.includes("have lowValue : carry q 3=(q 2+1)/10 := lowEq"));
+ck("explicit_reflected_quotient",b.includes("have farValue : 0=(q 2+carry q (K-3))/10 := backEq"));
+ck("explicit_linear_balance",b.includes("have balance : 18+10*carry q 3=2*q 2+1+carry q (K-3) := by\n      simpa only [Nat.add_zero] using emitted"));
+ck("derived_small_numerator",b.includes("have small : q 2+carry q (K-3)<10 := by omega"));
+ck("derived_q_bound",b.includes("have qSmall : q 2≤9 := by omega"));
+ck("nine_boundary_case",b.includes("by_cases nine : q 2=9")&&b.includes("have lowOne : carry q 3=1 := by simpa [nine] using lowValue"));
+ck("strict_small_division",b.includes("exact lowValue.trans (Nat.div_eq_of_lt smaller)"));
+ck("final_linear_pair",b.includes("refine ⟨?_,lowZero,?_⟩ <;> omega"));
+ck("no_unproved_admission_in_delta",!/\b(?:sorry|admit|axiom|native_decide)\b/.test(b));
+ck("cell_specialization_literal",s.includes("have cell2 := reuseR3018Ten[ng_cell] q K 2 1 0 18 ad (by omega)\n    zero low2 far2 y2"));
+const cell="private def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b";
+ck("supplier_six_conjunct_shape",I.ten_api.body.includes(cell));
+ck("supplier_actual_ports",I.ten_api.body.includes("NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by"));
+const off=I.foundation_api.body.indexOf("namespace DecimalDigits");
+ck("original_decimal_carry_definition",off>=0&&I.foundation_api.body.slice(off,off+6000).includes("def carry")&&I.foundation_api.body.slice(off,off+6000).includes("(q i + carry q i) / 10"));
+ck("earlier_listlength_repair_retained",s.includes("growing_prefix_frame 1 [10,8,13,4] q K ad\n    (by simpa using room) one head"));
+ck("public_tail_literal",s.slice(s.indexOf("private theorem growing_one_ten_ports"))===o.slice(o.indexOf("private theorem growing_one_ten_ports")));
+ck("header_and_all_prior_code_literal",s.slice(0,s.indexOf(b))===o.slice(0,o.indexOf(a)));
+ck("full_audit_pin_unchanged",D.full_audit===I.full_audit.pin.git_blob);
+ck("imported_audit_pin_unchanged",D.imported_audit===I.imported_audit.pin.git_blob);
+ck("exact_log_hash_from_delta",D.actual_original.log.bytes===I.failure_log.pin.bytes&&D.actual_original.log.sha256===I.failure_log.pin.sha256);
+ck("one_actual_compile_diagnostic",(I.failure_log.body.match(/: error:/g)||[]).length===1&&I.failure_log.body.includes(":80:4: error: omega"));
+ck("two_rejected_axiom_reports",(I.failure_log.body.match(/\bsorryAx\b/g)||[]).length===2);
+ck("no_listlength_diagnostic",!I.failure_log.body.includes(":114:")&&!I.failure_log.body.includes("application type mismatch"));
+ck("source_only_status",D.status==="SOURCE_ONLY_UNCOMPILED"&&D.native_actions===0);
+const solutions=[];let tested=0;
+for(let x=0;x<=18;x++)for(let lo=0;lo<=1;lo++)for(let far=0;far<=1;far++){
+tested++;
+if(lo===Math.floor((x+1)/10)&&0===Math.floor((x+far)/10)&&18+10*lo===2*x+1+far)solutions.push({x,low:lo,far});
+}
+ck("complete_one_cell_domain",tested===76);
+ck("unique_one_cell_solution",eq(solutions,[{x:8,low:0,far:1}]),solutions);
+ck("nine_branch_excluded",!solutions.some(r=>r.x===9));
+ck("source_body_not_recompiled",I.limits.native_actions===0&&I.limits.provider_replay===0&&I.limits.source_edits===0);
+return {schema:"p196-a0-v3-explicit-cell-source-peer-result-v1",status:checks.every(x=>x.pass)?"PASS_STATIC_SOURCE_DELTA":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,scalar_scope:{tested,solutions,meaning:"One isolated NgCell specialization only; no orbit or graph experiment, no Lean execution."},native_actions:0};

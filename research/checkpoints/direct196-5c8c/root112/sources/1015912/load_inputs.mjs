@@ -1,0 +1,2 @@
+const m=JSON.parse(read("input_manifest.json"));
+return Object.assign(Object.fromEntries(["integrity","source","audit","plan","origin","contracts","originalChecks"].map(k=>[k,read(m[k])])),{suppliers:Object.fromEntries(Object.entries(m.suppliers).map(([k,path])=>[k,read(path)]))});

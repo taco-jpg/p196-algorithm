@@ -1,0 +1,203 @@
+
+EXPECTED_PLAN_SHA256 = "b0138b83acd5338773b1bad40def823528297bbe5e3b317935324c0293192868"
+
+def canonical_plan(plan):
+    return json.dumps(plan,sort_keys=True,separators=(",",":"),
+                      ensure_ascii=True,allow_nan=False).encode("ascii")
+
+def verify_plan(plan):
+    require(hashlib.sha256(canonical_plan(plan)).hexdigest()==EXPECTED_PLAN_SHA256,
+            "Exact reviewed publication plan differs")
+    require(plan["schema"]=="p196.original-maintenance.normal-git-publication.v1"
+            and plan["repository"]==REPOSITORY and plan["ref"]==REF
+            and plan["activation_base"]==BASE,"Publication context differs")
+    require(plan["publish_parent"]=="ACTUAL_GUARD_VERIFIED_GITHUB_SHA"
+            and plan["limits"]==LIMITS,"Publication boundary differs")
+    rows=plan["targets"]
+    require(isinstance(rows,list) and len(rows)==15
+            and {r["path"] for r in rows}==TARGET_PATHS,"Exact15 paths differ")
+    require(WORKFLOW not in TARGET_PATHS
+            and all(r["mode"]=="100644" for r in rows),"Workflow/mode out of scope")
+    for row in rows:
+        original.shape_pin(pin_only(row),64*1024*1024)
+        old=row["old"]
+        require(old is None or (set(old)=={"mode","git_blob"}
+                and old["mode"]=="100644"
+                and HEX40.fullmatch(old["git_blob"])),"Original leaf pin differs")
+    member=plan["original_member"]
+    require(member["path"]=="docs/catalog/sources.json"
+            and pin_only(member)==original.MEMBER,"Original member differs")
+    require(pin_only(next(r for r in rows if r["path"]==member["path"]))==original.MEMBER,
+            "Original member target differs")
+    require(plan["push"]=={
+        "attempts_max":1,"force":False,"new_ref":False,"remote":REMOTE,
+        "precheck_exact_ref":True,"postcheck_exact_ref":True,
+        "automatic_retry":False,"pre_push_hook":{
+            "reviewed":True,"exact_one_update":True,
+            "expected_old":"ACTUAL_GUARD_VERIFIED_GITHUB_SHA",
+            "expected_new":"LOCALLY_COMPUTED_EXACT15_CHILD",
+            "expected_ref":REF,"expected_remote":REMOTE,
+            "no_force_with_lease":True}},"Normal single-push boundary differs")
+    require(plan["Git_blob_POST"]==plan["maintenance_actions"]==
+            plan["native_actions"]==plan["provider_actions"]==0,"Unexpected action")
+    return rows
+
+def pure_checks(plan):
+    result={"schema":"p196.normal-git.pure-checks.v1",
+            "network_actions":0,"post_actions":0,"ref_mutations":0,
+            "native_actions":0,"checks":[]}
+    def check(name,value):
+        result["checks"].append({"name":name,"passed":bool(value)})
+        require(value,"Pure check failed: "+name)
+    buffer=io.StringIO()
+    suite=unittest.defaultTestLoader.loadTestsFromName("test_original_blob_transport")
+    legacy=unittest.TextTestRunner(stream=buffer,verbosity=2).run(suite)
+    check("All9 original transport tests pass",
+          legacy.testsRun==9 and not legacy.failures and not legacy.errors
+          and not legacy.skipped)
+    result["original9"]={"tests":legacy.testsRun,"failures":len(legacy.failures),
+                         "errors":len(legacy.errors),"skips":len(legacy.skipped),
+                         "output_pin":identity(buffer.getvalue().encode())}
+    verify_plan(plan)
+    check("Whole publication plan bound",True)
+    rows={b"a":(b"100644","11"*20),b"a.txt":(b"100644","22"*20),
+          b"a0":(b"100644","33"*20),b"dir":(b"40000","44"*20)}
+    raw=tree_bytes(rows)
+    check("Tree byte roundtrip",parse_tree(raw)==rows)
+    ordered={b"a":(b"40000","11"*20),b"a.txt":(b"100644","22"*20)}
+    check("Git tree slash order",
+          tree_bytes(ordered).startswith(b"100644 a.txt\0"))
+    bad=copy.deepcopy(plan)
+    bad["targets"][0]["path"]=WORKFLOW
+    rejected=False
+    try:
+        verify_plan(bad)
+    except Exception:
+        rejected=True
+    check("Out-of-scope workflow rejected",rejected)
+    bad=copy.deepcopy(plan)
+    bad["push"]["force"]=True
+    rejected=False
+    try:
+        verify_plan(bad)
+    except Exception:
+        rejected=True
+    check("Force drift rejected",rejected)
+    token="TEST_ONLY_NOT_A_CREDENTIAL_65F3D"
+    encoded=base64.b64encode(("x-access-token:"+token).encode()).decode()
+    safe=safe_git_text(("remote "+token+" "+encoded).encode(),token)
+    check("Both credential forms redacted",token not in safe and encoded not in safe)
+    commit=build_commit("12"*20,"34"*20,plan["commit_recipe"])
+    check("Commit exact one parent",
+          commit.split(b"\n\n",1)[0].count(b"\nparent ")==1
+          and commit.startswith(b"tree "+b"12"*20+b"\nparent "+b"34"*20+b"\n"))
+    check("Push exact single ordinary ref",
+          push_args("56"*20)==["push","--porcelain","--no-follow-tags",REMOTE,
+                                "56"*20+":"+REF])
+    result["status"]="PASS"
+    result["passed"]=len(result["checks"])
+    result["failed"]=0
+    return result
+
+def get_reviewed_blob(row, token, deadline, allowed):
+    pin=pin_only(row)
+    require(pin["git_blob"] in allowed,"GET outside reviewed15 targets")
+    require(pin["bytes"]<=16*1024*1024,"Ordinary GET target too large")
+    conn=original.connection(deadline)
+    data=bytearray()
+    try:
+        conn.request("GET",original.BLOB_ENDPOINT+"/"+pin["git_blob"],
+            headers=original.headers(token,"application/vnd.github.raw+json"))
+        response=conn.getresponse()
+        original.validate_response(response,200,pin["bytes"])
+        original.read_response(response,conn,pin["bytes"],deadline,data.extend)
+    finally:
+        conn.close()
+    original.exact(data,pin,"Reviewed complete target blob differs")
+    return bytes(data)
+
+def put_object(root, work, kind, raw, deadline):
+    oid=typed_id(kind,raw)
+    path=work/(kind+"-"+oid)
+    if not path.exists():
+        write_private(path,raw)
+    else:
+        require(path.is_file() and not path.is_symlink()
+                and path.read_bytes()==raw,"Private object path differs")
+    got=git_ok(root,["hash-object","-t",kind,"--no-filters","-w","--",str(path)],
+               deadline,cap=65536).decode("ascii").strip()
+    require(got==oid,"Git object identity differs")
+    return oid
+
+def patch_tree(root,work,old_sha,changes,deadline,trace,prefix=""):
+    raw=git_ok(root,["cat-file","tree",old_sha],deadline) if old_sha else b""
+    require(not old_sha or typed_id("tree",raw)==old_sha,"Original tree identity")
+    original_rows=parse_tree(raw)
+    rows=dict(original_rows)
+    groups={}
+    for path,row in changes.items():
+        first,slash,rest=path.partition("/")
+        require(first and first not in (".",".."),"Invalid relative target")
+        groups.setdefault(first,[]).append((rest if slash else None,row))
+    for first,entries in groups.items():
+        key=first.encode("utf-8")
+        if all(rest is None for rest,_ in entries):
+            require(len(entries)==1,"Repeated target leaf")
+            row=entries[0][1]
+            old=original_rows.get(key)
+            wanted=None if row["old"] is None else (row["old"]["mode"].encode(),
+                                                   row["old"]["git_blob"])
+            require(old==wanted,"Exact original target mode/blob differs: "+row["path"])
+            rows[key]=(b"100644",row["git_blob"])
+        else:
+            require(all(rest is not None for rest,_ in entries),"File/directory collision")
+            old=original_rows.get(key)
+            require(old is None or old[0]==b"40000","Expected original directory")
+            child=patch_tree(root,work,None if old is None else old[1],
+                {rest:row for rest,row in entries},deadline,trace,prefix+first+"/")
+            rows[key]=(b"40000",child)
+    selected=tree_bytes(rows)
+    oid=put_object(root,work,"tree",selected,deadline)
+    require(len(trace)<64,"Changed tree count exceeded")
+    trace.append({"path":prefix,"old":old_sha,"new":oid,
+                  "bytes":len(selected),"sha256":hashlib.sha256(selected).hexdigest(),
+                  "original_entries":len(original_rows),"selected_entries":len(rows)})
+    return oid
+
+def push_args(commit):
+    require(HEX40.fullmatch(commit),"Invalid selected commit")
+    return ["push","--porcelain","--no-follow-tags",REMOTE,commit+":"+REF]
+
+def remote_ref(root, token, deadline):
+    code,out,err=git_call(root,["ls-remote","--exit-code","--refs",REMOTE,REF],
+                         deadline,token=token,cap=65536,seconds=120)
+    require(code==0,"Remote ref read failed")
+    lines=out.decode("ascii","strict").splitlines()
+    require(len(lines)==1,"Exact existing remote ref is required")
+    sha,name=lines[0].split("\t")
+    require(name==REF and HEX40.fullmatch(sha),"Remote ref identity differs")
+    return sha
+
+def check_changed_leaves(root,parent,commit,targets,deadline):
+    raw=git_ok(root,["diff-tree","--no-commit-id","--raw","-r","-z","--no-renames",
+                     "--no-abbrev",parent,commit,"--"],deadline,cap=262144)
+    fields=raw.split(b"\0")
+    if fields[-1:]==[b""]:
+        fields.pop()
+    require(len(fields)==2*len(targets),"Exact15 diff record count differs")
+    observed={}
+    for i in range(0,len(fields),2):
+        header=fields[i].decode("ascii")
+        path=fields[i+1].decode("utf-8")
+        require(header.startswith(":") and path not in observed,"Invalid exact diff")
+        oldmode,newmode,oldsha,newsha,status=header[1:].split()
+        require(status in ("A","M") and newmode=="100644","Unexpected diff operation")
+        observed[path]={"old":None if oldmode=="000000" else
+                        {"mode":oldmode,"git_blob":oldsha},
+                        "new":{"mode":newmode,"git_blob":newsha}}
+    require(set(observed)==TARGET_PATHS,"Whole diff path scope differs")
+    for row in targets:
+        require(observed[row["path"]]=={"old":row["old"],
+            "new":{"mode":"100644","git_blob":row["git_blob"]}},"Whole exact leaf diff differs")
+    require(WORKFLOW not in observed,"Workflow mutation is prohibited in this job")
+    return observed

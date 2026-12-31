@@ -1,0 +1,3 @@
+const rows=Array.from({length:10},(_,x)=>({x,v:(x+1)%10+9,retained:x!==2}));
+const checks=[{name:'removed source2 maps exactly to12',pass:rows.filter(r=>!r.retained).every(r=>r.v===12)},{name:'neutral9 remains current9',pass:rows[9].v===9&&rows[9].retained},{name:'retained bounds and gap',pass:rows.filter(r=>r.retained).every(r=>r.v>=9&&r.v<=18&&r.v!==12)},{name:'low nonneutral branch',pass:rows.filter(r=>r.retained&&r.v<=11&&r.v!==9).every(r=>r.x===r.v-10&&r.x<=1)}];
+return {scope:'New finite growing-emission map only. Exclusion x=2 depends on the pending actual119119 proof.',rows,checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,native_actions:0};

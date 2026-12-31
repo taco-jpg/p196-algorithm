@@ -1,0 +1,1 @@
+function generateSixthLayers(roots){function dedupLast(ps){const seen=new Set(),out=[];for(let i=ps.length-1;i>=0;i--){const key=ps[i].join(',');if(!seen.has(key)){seen.add(key);out.push(ps[i]);}}return out.reverse();}const layers=[Array.from({length:10},(_,i)=>[14,16,12,18,9,i+9])];for(let i=1;i<=11;i++)layers.push(dedupLast(layers[i-1].flatMap(roots)));return layers;}
