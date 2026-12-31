@@ -1,0 +1,2812 @@
+{
+  "schema": "P196_A9_BOUNDARY_REVIEWER_CHECKER_CORRECTION_V1",
+  "initial_checker": "function declarations(raw,module,pin,H){\n const matches=[...raw.matchAll(/^(?:@\\[[^\\]\\n]+\\]\\s+)?(?:(private|protected)\\s+)?(?:(noncomputable)\\s+)?(def|theorem|lemma|abbrev|structure|inductive|instance)\\s+([A-Za-z0-9_]+)/gm)];\n return matches.map((m,k)=>{\n let block=raw.slice(m.index,matches[k+1]?.index??raw.length);\n const cutTail=block.search(/\\n(?:\\/--|\\/-!|#print axioms|end(?:\\s|$))/);if(cutTail>=0)block=block.slice(0,cutTail);\n block=block.trimEnd();let cut=-1;\n if(m[3]===\"theorem\"||m[3]===\"lemma\"){const q=block.indexOf(\":= by\");if(q>=0)cut=q;}\n if(cut<0){\n let depth=0;cut=block.length;\n for(let i=m[0].length;i<block.length;i++){\n  const c=block[i];if(\"([{\".includes(c))depth++;else if(\")]}\".includes(c))depth--;\n  if(depth===0&&(block.slice(i,i+2)===\":=\"||/^where\\b/.test(block.slice(i))||block.slice(i,i+4)===\"\\n  |\")){cut=i;break;}\n }\n }\n const header=block.slice(0,cut).trimEnd(),prefix=(m[1]?m[1]+\" \":\"\")+(m[2]?m[2]+\" \":\"\")+m[3]+\" \"+m[4],rest=header.replace(/^@\\[[^\\]\\n]+\\]\\s+/,\"\").slice(prefix.length).trim();\n let depth=0,cpos=-1;for(let i=0;i<rest.length;i++){if(\"([{\".includes(rest[i]))depth++;else if(\")]}\".includes(rest[i]))depth--;else if(rest[i]===\":\"&&depth===0){cpos=i;break;}}\n const binders=cpos<0?\"\":rest.slice(0,cpos).trim(),type=cpos<0?rest:rest.slice(cpos+1).trim();\n return {module,source:pin,kind:m[3],name:m[4],qualified_name:module+\".\"+m[4],visibility:m[1]||\"public\",full_header:header,binders,return_type:type,full_type:binders?\"∀ \"+binders+\",\\n  \"+type:type,full_declaration:block,source_start_utf16:m.index,source_end_utf16:m.index+block.length,header_identity:H.textPin(header),declaration_identity:H.textPin(block)};\n });\n}\nfunction checkA9BoundaryPeer(I,H){\n const checks=[];const eq=(n,a,b)=>checks.push({name:n,ok:H.equal(a,b)}),ok=(n,a)=>checks.push({name:n,ok:!!a});\n const pin=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256}),norm=s=>s.replace(/\\s+/g,\" \").trim();\n const A=I.api,C=I.closure,S=I.source,D=I.driver,U=A.subjects[0],defs=declarations(S,U.module,H.textPin(S),H);\n eq(\"source.hash\",H.textPin(S),pin(U.source));eq(\"source.literal\",S,U.source_text);\n eq(\"driver.hash\",H.textPin(D),pin(A.public_type_drivers[0].source));eq(\"driver.literal\",D,A.public_type_drivers[0].source_text);\n eq(\"boundary_check_count\",I.boundary_checks.comparisons,61);eq(\"boundary_failed\",I.boundary_checks.failed,[]);\n for(const c of I.boundary_checks.checks)ok(\"prior_boundary.\"+c.name,c.ok);\n eq(\"declaration_count\",defs.length,13);eq(\"api_declaration_count\",A.own_declarations.length,13);\n let pub=0;\n const examples=[...D.matchAll(/^example([\\s\\S]*?) :=\\n\\s+([A-Za-z0-9_]+)[^\\n]*$/gm)];\n eq(\"public_type_count\",examples.length,12);\n for(let i=0;i<defs.length;i++){\n  const p=defs[i],a=A.own_declarations[i],n=p.name;eq(n+\".name\",p.name,a.name);eq(n+\".source\",pin(a.source),H.textPin(S));\n  eq(n+\".header\",p.full_header,a.full_header);eq(n+\".type\",norm(p.full_type),norm(a.full_type));\n  eq(n+\".declaration\",p.full_declaration,a.full_declaration);eq(n+\".extent\",S.slice(a.source_start_utf16,a.source_end_utf16),a.full_declaration);\n  eq(n+\".header_hash\",H.textPin(a.full_header),a.header_identity);eq(n+\".declaration_hash\",H.textPin(a.full_declaration),a.declaration_identity);\n  if(p.visibility!==\"private\"){\n   eq(n+\".driver_type\",norm(examples[pub][1]),norm(p.full_header.replace(/^(?:def|theorem)\\s+\\w+/,\"\")));\n   eq(n+\".driver_call\",examples[pub][2],p.name);pub++;\n  }\n }\n eq(\"public_count\",pub,12);eq(\"audits.literal\",D.match(/^#print axioms .*$/gm),S.match(/^#print axioms .*$/gm));\n eq(\"audits.count\",S.match(/^#print axioms .*$/gm).length,11);\n eq(\"audits.qualified\",S.match(/^#print axioms .*$/gm).map(x=>U.module+\".\"+x.slice(14)),A.ordered_audits);\n eq(\"source.inverse\",I.inverse.after_text,S);eq(\"source.inverse_pin\",pin(A.whole_inverse),I.inverse_pin);\n eq(\"whole_modules\",C.modules.length,39);eq(\"unique_modules\",new Set(C.modules.map(x=>x.module)).size,39);\n const edges=[];\n for(const m of C.modules){\n  eq(m.module+\".source_identity\",H.textPin(m.source_text),pin(m.source));\n  const imports=[...m.source_text.matchAll(/^import\\s+(.+)$/gm)].flatMap(x=>x[1].trim().split(/\\s+/)).filter(x=>x.startsWith(\"P196.\"));\n  eq(m.module+\".imports\",imports,m.imports.filter(x=>x.startsWith(\"P196.\")));\n  for(const provider of imports){ok(m.module+\"->\"+provider+\".present\",C.modules.some(x=>x.module===provider));edges.push({consumer:m.module,provider});}\n }\n const es=e=>e.map(x=>x.consumer+\"->\"+x.provider).sort();eq(\"graph.exact\",es(edges),es(A.graph));eq(\"graph.closure\",es(edges),es(C.graph));eq(\"graph.edge_count\",edges.length,52);\n const seen=new Set(),stack=new Set();let cycle=false;function visit(n){if(stack.has(n)){cycle=true;return;}if(seen.has(n))return;seen.add(n);stack.add(n);for(const e of edges.filter(x=>x.consumer===n))visit(e.provider);stack.delete(n);}visit(U.module);eq(\"graph.root_cone\",seen.size,39);eq(\"graph.acyclic\",cycle,false);\n eq(\"direct_contract_count\",A.direct_defining_contracts.length,38);\n for(const d of A.direct_defining_contracts){\n  const m=C.modules.find(x=>x.module===d.module),n=d.qualified_name;\n  eq(n+\".source\",pin(d.source),pin(m.source));eq(n+\".literal_extent\",m.source_text.slice(d.source_start_utf16,d.source_end_utf16),d.full_declaration);\n  ok(n+\".header_prefix\",d.full_declaration.startsWith(d.full_header));\n  eq(n+\".header_hash\",H.textPin(d.full_header),d.header_identity);eq(n+\".declaration_hash\",H.textPin(d.full_declaration),d.declaration_identity);\n }\n eq(\"providers.count\",A.current_provider_catalogue.length,32);\n for(const p of A.current_provider_catalogue){\n  const r=I.cache.restored_rows.find(x=>x.module===p.module),m=C.modules.find(x=>x.module===p.module);\n  eq(p.module+\".actual_source\",pin(p.source),pin(r.source));eq(p.module+\".actual_object\",pin(p.object),pin(r.object));\n  eq(p.module+\".receipt_custody\",p.original_receipt_pins,r.member_pins);eq(p.module+\".closure_source\",pin(p.source),pin(m.source));\n }\n eq(\"pending.count\",A.current_pending_prerequisites.length,6);\n for(const p of A.current_pending_prerequisites)eq(p.module+\".pending_source\",pin(p.source),pin(C.modules.find(x=>x.module===p.module).source));\n const mon=C.modules.find(x=>x.module===\"P196.OriginalArithmeticGuard.CurrentBadComplement\");\n eq(\"monitor.fresh_source\",pin(mon.source),I.monitor_peer.source);eq(\"monitor.fresh_fulltext\",mon.source_text,I.monitor_source);\n eq(\"monitor.old_source_retained\",C.monitor_overlay.original_source,I.adoption.failed[0].source.git_blob);\n eq(\"monitor.original_receipt\",C.monitor_overlay.original_receipt,I.adoption.failed[0].receipt);\n eq(\"monitor.peer_pin\",pin(A.monitor_repair.peer),I.monitor_peer_pin);\n eq(\"binary.peer_api\",I.binary_peer.author_api.git_blob,A.parent_binary_api.git_blob);\n for(const p of I.binary_peer.subjects)ok(\"binary.closed_subject.\"+p.git_blob,C.modules.some(x=>x.source.git_blob===p.git_blob));\n eq(\"current.authority_cache\",A.current_provider_authority.cache,I.cache_pin);\n eq(\"current.authority_adoption\",A.current_provider_authority.accepted,I.adoption_pin);\n eq(\"source_execution\",A.source_execution,0);eq(\"provider_replay\",A.provider_replay,0);\n ok(\"no_unchecked_admission\",!/^\\s*(?:axiom|sorry|admit)\\b/m.test(S));ok(\"no_native_decide\",!S.includes(\"native_decide\"));\n return {schema:\"P196_A9_BOUNDARY_DISTINCT_PEER_CHECKS_V1\",comparisons:checks.length,failed:checks.filter(x=>!x.ok),checks};\n}",
+  "initial_checks": {
+    "schema": "P196_A9_BOUNDARY_DISTINCT_PEER_CHECKS_V1",
+    "comparisons": 682,
+    "failed": [
+      {
+        "name": "P196.OriginalForwardImage.FiniteNFA.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalForwardImage.Recognizer.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalForwardImage.Preimage.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalForwardImage.PreimageClosure.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepNormalForm.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullEntry.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingOddCollar.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullAllParity.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.EvenCollarFamily.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry.receipt_custody",
+        "ok": false
+      }
+    ],
+    "checks": [
+      {
+        "name": "source.hash",
+        "ok": true
+      },
+      {
+        "name": "source.literal",
+        "ok": true
+      },
+      {
+        "name": "driver.hash",
+        "ok": true
+      },
+      {
+        "name": "driver.literal",
+        "ok": true
+      },
+      {
+        "name": "boundary_check_count",
+        "ok": true
+      },
+      {
+        "name": "boundary_failed",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.inverse.before",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.inverse.after",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.inverse.before_pin",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.inverse.after_pin",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.unique_before",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.unique_after",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.forward",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.reverse",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.one_edit",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peakBlocks.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peakBlocks.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peakBlocks_length.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peakBlocks_length.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.zero_edge.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.zero_edge.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peak_edge.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peak_edge.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_head_edge.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_head_edge.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_final_edge.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_final_edge.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.cons_emitting.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.cons_emitting.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_tail_path.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_tail_path.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_source_path.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_source_path.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_ready_step.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_ready_step.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_same_image.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.saturated_boundary_lift.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.saturated_boundary_lift.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.saturated_peak_lift.header",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.saturated_peak_lift.other_body",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.example_count",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peakBlocks.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peakBlocks.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peakBlocks_length.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peakBlocks_length.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.zero_edge.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.zero_edge.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peak_edge.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.peak_edge.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_head_edge.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_head_edge.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_final_edge.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_final_edge.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_tail_path.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_tail_path.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_source_path.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_source_path.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_ready_step.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_ready_step.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_same_image.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.boundary_same_image.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.saturated_boundary_lift.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.saturated_boundary_lift.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.saturated_peak_lift.driver_type",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.saturated_peak_lift.driver_target",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.audit_order",
+        "ok": true
+      },
+      {
+        "name": "prior_boundary.audit_count",
+        "ok": true
+      },
+      {
+        "name": "declaration_count",
+        "ok": true
+      },
+      {
+        "name": "api_declaration_count",
+        "ok": true
+      },
+      {
+        "name": "public_type_count",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks.name",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks.source",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks.header",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks.type",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks.declaration",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks.extent",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks.header_hash",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks.driver_type",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks.driver_call",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks_length.name",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks_length.source",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks_length.header",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks_length.type",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks_length.declaration",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks_length.extent",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks_length.header_hash",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks_length.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks_length.driver_type",
+        "ok": true
+      },
+      {
+        "name": "peakBlocks_length.driver_call",
+        "ok": true
+      },
+      {
+        "name": "zero_edge.name",
+        "ok": true
+      },
+      {
+        "name": "zero_edge.source",
+        "ok": true
+      },
+      {
+        "name": "zero_edge.header",
+        "ok": true
+      },
+      {
+        "name": "zero_edge.type",
+        "ok": true
+      },
+      {
+        "name": "zero_edge.declaration",
+        "ok": true
+      },
+      {
+        "name": "zero_edge.extent",
+        "ok": true
+      },
+      {
+        "name": "zero_edge.header_hash",
+        "ok": true
+      },
+      {
+        "name": "zero_edge.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "zero_edge.driver_type",
+        "ok": true
+      },
+      {
+        "name": "zero_edge.driver_call",
+        "ok": true
+      },
+      {
+        "name": "peak_edge.name",
+        "ok": true
+      },
+      {
+        "name": "peak_edge.source",
+        "ok": true
+      },
+      {
+        "name": "peak_edge.header",
+        "ok": true
+      },
+      {
+        "name": "peak_edge.type",
+        "ok": true
+      },
+      {
+        "name": "peak_edge.declaration",
+        "ok": true
+      },
+      {
+        "name": "peak_edge.extent",
+        "ok": true
+      },
+      {
+        "name": "peak_edge.header_hash",
+        "ok": true
+      },
+      {
+        "name": "peak_edge.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "peak_edge.driver_type",
+        "ok": true
+      },
+      {
+        "name": "peak_edge.driver_call",
+        "ok": true
+      },
+      {
+        "name": "boundary_head_edge.name",
+        "ok": true
+      },
+      {
+        "name": "boundary_head_edge.source",
+        "ok": true
+      },
+      {
+        "name": "boundary_head_edge.header",
+        "ok": true
+      },
+      {
+        "name": "boundary_head_edge.type",
+        "ok": true
+      },
+      {
+        "name": "boundary_head_edge.declaration",
+        "ok": true
+      },
+      {
+        "name": "boundary_head_edge.extent",
+        "ok": true
+      },
+      {
+        "name": "boundary_head_edge.header_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_head_edge.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_head_edge.driver_type",
+        "ok": true
+      },
+      {
+        "name": "boundary_head_edge.driver_call",
+        "ok": true
+      },
+      {
+        "name": "boundary_final_edge.name",
+        "ok": true
+      },
+      {
+        "name": "boundary_final_edge.source",
+        "ok": true
+      },
+      {
+        "name": "boundary_final_edge.header",
+        "ok": true
+      },
+      {
+        "name": "boundary_final_edge.type",
+        "ok": true
+      },
+      {
+        "name": "boundary_final_edge.declaration",
+        "ok": true
+      },
+      {
+        "name": "boundary_final_edge.extent",
+        "ok": true
+      },
+      {
+        "name": "boundary_final_edge.header_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_final_edge.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_final_edge.driver_type",
+        "ok": true
+      },
+      {
+        "name": "boundary_final_edge.driver_call",
+        "ok": true
+      },
+      {
+        "name": "cons_emitting.name",
+        "ok": true
+      },
+      {
+        "name": "cons_emitting.source",
+        "ok": true
+      },
+      {
+        "name": "cons_emitting.header",
+        "ok": true
+      },
+      {
+        "name": "cons_emitting.type",
+        "ok": true
+      },
+      {
+        "name": "cons_emitting.declaration",
+        "ok": true
+      },
+      {
+        "name": "cons_emitting.extent",
+        "ok": true
+      },
+      {
+        "name": "cons_emitting.header_hash",
+        "ok": true
+      },
+      {
+        "name": "cons_emitting.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_tail_path.name",
+        "ok": true
+      },
+      {
+        "name": "boundary_tail_path.source",
+        "ok": true
+      },
+      {
+        "name": "boundary_tail_path.header",
+        "ok": true
+      },
+      {
+        "name": "boundary_tail_path.type",
+        "ok": true
+      },
+      {
+        "name": "boundary_tail_path.declaration",
+        "ok": true
+      },
+      {
+        "name": "boundary_tail_path.extent",
+        "ok": true
+      },
+      {
+        "name": "boundary_tail_path.header_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_tail_path.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_tail_path.driver_type",
+        "ok": true
+      },
+      {
+        "name": "boundary_tail_path.driver_call",
+        "ok": true
+      },
+      {
+        "name": "boundary_source_path.name",
+        "ok": true
+      },
+      {
+        "name": "boundary_source_path.source",
+        "ok": true
+      },
+      {
+        "name": "boundary_source_path.header",
+        "ok": true
+      },
+      {
+        "name": "boundary_source_path.type",
+        "ok": true
+      },
+      {
+        "name": "boundary_source_path.declaration",
+        "ok": true
+      },
+      {
+        "name": "boundary_source_path.extent",
+        "ok": true
+      },
+      {
+        "name": "boundary_source_path.header_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_source_path.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_source_path.driver_type",
+        "ok": true
+      },
+      {
+        "name": "boundary_source_path.driver_call",
+        "ok": true
+      },
+      {
+        "name": "boundary_ready_step.name",
+        "ok": true
+      },
+      {
+        "name": "boundary_ready_step.source",
+        "ok": true
+      },
+      {
+        "name": "boundary_ready_step.header",
+        "ok": true
+      },
+      {
+        "name": "boundary_ready_step.type",
+        "ok": true
+      },
+      {
+        "name": "boundary_ready_step.declaration",
+        "ok": true
+      },
+      {
+        "name": "boundary_ready_step.extent",
+        "ok": true
+      },
+      {
+        "name": "boundary_ready_step.header_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_ready_step.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_ready_step.driver_type",
+        "ok": true
+      },
+      {
+        "name": "boundary_ready_step.driver_call",
+        "ok": true
+      },
+      {
+        "name": "boundary_same_image.name",
+        "ok": true
+      },
+      {
+        "name": "boundary_same_image.source",
+        "ok": true
+      },
+      {
+        "name": "boundary_same_image.header",
+        "ok": true
+      },
+      {
+        "name": "boundary_same_image.type",
+        "ok": true
+      },
+      {
+        "name": "boundary_same_image.declaration",
+        "ok": true
+      },
+      {
+        "name": "boundary_same_image.extent",
+        "ok": true
+      },
+      {
+        "name": "boundary_same_image.header_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_same_image.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "boundary_same_image.driver_type",
+        "ok": true
+      },
+      {
+        "name": "boundary_same_image.driver_call",
+        "ok": true
+      },
+      {
+        "name": "saturated_boundary_lift.name",
+        "ok": true
+      },
+      {
+        "name": "saturated_boundary_lift.source",
+        "ok": true
+      },
+      {
+        "name": "saturated_boundary_lift.header",
+        "ok": true
+      },
+      {
+        "name": "saturated_boundary_lift.type",
+        "ok": true
+      },
+      {
+        "name": "saturated_boundary_lift.declaration",
+        "ok": true
+      },
+      {
+        "name": "saturated_boundary_lift.extent",
+        "ok": true
+      },
+      {
+        "name": "saturated_boundary_lift.header_hash",
+        "ok": true
+      },
+      {
+        "name": "saturated_boundary_lift.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "saturated_boundary_lift.driver_type",
+        "ok": true
+      },
+      {
+        "name": "saturated_boundary_lift.driver_call",
+        "ok": true
+      },
+      {
+        "name": "saturated_peak_lift.name",
+        "ok": true
+      },
+      {
+        "name": "saturated_peak_lift.source",
+        "ok": true
+      },
+      {
+        "name": "saturated_peak_lift.header",
+        "ok": true
+      },
+      {
+        "name": "saturated_peak_lift.type",
+        "ok": true
+      },
+      {
+        "name": "saturated_peak_lift.declaration",
+        "ok": true
+      },
+      {
+        "name": "saturated_peak_lift.extent",
+        "ok": true
+      },
+      {
+        "name": "saturated_peak_lift.header_hash",
+        "ok": true
+      },
+      {
+        "name": "saturated_peak_lift.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "saturated_peak_lift.driver_type",
+        "ok": true
+      },
+      {
+        "name": "saturated_peak_lift.driver_call",
+        "ok": true
+      },
+      {
+        "name": "public_count",
+        "ok": true
+      },
+      {
+        "name": "audits.literal",
+        "ok": true
+      },
+      {
+        "name": "audits.count",
+        "ok": true
+      },
+      {
+        "name": "audits.qualified",
+        "ok": true
+      },
+      {
+        "name": "source.inverse",
+        "ok": true
+      },
+      {
+        "name": "source.inverse_pin",
+        "ok": true
+      },
+      {
+        "name": "whole_modules",
+        "ok": true
+      },
+      {
+        "name": "unique_modules",
+        "ok": true
+      },
+      {
+        "name": "P196.Foundations.LychrelDigitSums.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.Foundations.LychrelDigitSums.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerDefs->P196.Foundations.LychrelDigitSums.present",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerPath.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerPath.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerPath->P196.Agent107FoldedTransducer.Agent107TransducerDefs.present",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerOutput->P196.Agent107FoldedTransducer.Agent107TransducerPath.present",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData->P196.Agent107FoldedTransducer.Agent107TransducerDefs.present",
+        "ok": true
+      },
+      {
+        "name": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA->P196.Agent107FoldedTransducer.Agent107TransducerOutput.present",
+        "ok": true
+      },
+      {
+        "name": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA->P196.Agent107FoldedTransducer.Agent107TransducerTablesData.present",
+        "ok": true
+      },
+      {
+        "name": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core->P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.FiniteNFA.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.FiniteNFA.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.FiniteNFA->P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Numeric.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Numeric.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Numeric->P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.present",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerInput.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerInput.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerInput->P196.Agent107FoldedTransducer.Agent107TransducerPath.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.TransducerLists.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.TransducerLists.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.TransducerLists->P196.OriginalArithmeticGuard.Numeric.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.TransducerLists->P196.Agent107FoldedTransducer.Agent107TransducerInput.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Recognizer.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Recognizer.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Recognizer->P196.OriginalForwardImage.FiniteNFA.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Recognizer->P196.OriginalForwardImage.TransducerLists.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Preimage.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Preimage.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Preimage->P196.OriginalForwardImage.Recognizer.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PreimageClosure.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PreimageClosure.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PreimageClosure->P196.OriginalForwardImage.Preimage.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Product.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Product.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Product->P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CurrentBadComplement->P196.OriginalArithmeticGuard.Product.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.SafePreimage.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.SafePreimage.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.SafePreimage->P196.OriginalForwardImage.PreimageClosure.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.SafePreimage->P196.OriginalArithmeticGuard.CurrentBadComplement.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine->P196.OriginalArithmeticGuard.Numeric.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily->P196.OriginalArithmeticGuard.CollaredNine.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily->P196.OriginalForwardImage.TransducerLists.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep->P196.OriginalArithmeticGuard.GrowingCollarFamily.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Recognizer.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Recognizer.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Recognizer->P196.OriginalArithmeticGuard.Product.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Recognizer->P196.OriginalArithmeticGuard.Numeric.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GuardedDFA.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GuardedDFA.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GuardedDFA->P196.OriginalArithmeticGuard.Recognizer.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.UniformStock.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.UniformStock.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.UniformStock->P196.OriginalArithmeticGuard.Numeric.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.NearFullEntry.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.NearFullEntry.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.NearFullEntry->P196.OriginalArithmeticGuard.UniformStock.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepRefinement.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepRefinement.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepRefinement->P196.OriginalArithmeticGuard.GuardedDFA.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepRefinement->P196.OriginalArithmeticGuard.NearFullEntry.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepNormalForm.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepNormalForm.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepNormalForm->P196.OriginalArithmeticGuard.TwoStepRefinement.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepNormalForm->P196.OriginalForwardImage.Recognizer.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullEntry.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullEntry.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullEntry->P196.OriginalArithmeticGuard.NearFullEntry.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches->P196.OriginalArithmeticGuard.OddNearFullEntry.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches->P196.OriginalArithmeticGuard.CollaredNine.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingOddCollar.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingOddCollar.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingOddCollar->P196.OriginalArithmeticGuard.CollaredNine.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge->P196.OriginalArithmeticGuard.OddNearFullBranches.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge->P196.OriginalArithmeticGuard.GrowingOddCollar.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm->P196.OriginalArithmeticGuard.TwoStepNormalForm.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm->P196.OriginalArithmeticGuard.OddNearFullFirstEdge.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullAllParity.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullAllParity.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullAllParity->P196.OriginalArithmeticGuard.OddTwoStepNormalForm.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.EvenCollarFamily.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.EvenCollarFamily.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.EvenCollarFamily->P196.OriginalArithmeticGuard.GrowingCollarTwoStep.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.EvenCollarFamily->P196.OriginalArithmeticGuard.OddNearFullAllParity.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry->P196.OriginalArithmeticGuard.EvenCollarFamily.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalSafeSources.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalSafeSources.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalSafeSources->P196.OriginalForwardImage.SafePreimage.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalSafeSources->P196.OriginalArithmeticGuard.CanonicalGrowingEntry.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant->P196.OriginalArithmeticGuard.CanonicalSafeSources.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts->P196.OriginalArithmeticGuard.GrowingCollarFamily.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation->P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation->P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.present",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineBoundaryLifts.source_identity",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineBoundaryLifts.imports",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarNineBoundaryLifts->P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.present",
+        "ok": true
+      },
+      {
+        "name": "graph.exact",
+        "ok": true
+      },
+      {
+        "name": "graph.closure",
+        "ok": true
+      },
+      {
+        "name": "graph.edge_count",
+        "ok": true
+      },
+      {
+        "name": "graph.root_cone",
+        "ok": true
+      },
+      {
+        "name": "graph.acyclic",
+        "ok": true
+      },
+      {
+        "name": "direct_contract_count",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.State.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.State.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.State.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.State.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.State.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Word.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Word.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Word.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Word.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Word.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.initial.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.initial.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.initial.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.initial.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.initial.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.nextState.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.nextState.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.nextState.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.nextState.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.nextState.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.emit.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.emit.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.emit.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.emit.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.emit.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Transition.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Transition.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Transition.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Transition.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Transition.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Terminal.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Terminal.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Terminal.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Terminal.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.Terminal.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.terminalExtra.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.terminalExtra.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.terminalExtra.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.terminalExtra.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.terminalExtra.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.terminalCenter.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.terminalCenter.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.terminalCenter.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.terminalCenter.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedTransducer.terminalCenter.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PairPath.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PairPath.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PairPath.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PairPath.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PairPath.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.pairPath_semantics.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.pairPath_semantics.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.pairPath_semantics.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.pairPath_semantics.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.pairPath_semantics.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.alternating.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.alternating.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.alternating.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.alternating.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.alternating.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.sourceWord.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.sourceWord.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.sourceWord.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.sourceWord.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.sourceWord.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.source_ready_step.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.source_ready_step.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.source_ready_step.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.source_ready_step.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.source_ready_step.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients.source",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.width.source",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.width.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.width.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.width.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.width.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.columns.source",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.columns.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.columns.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.columns.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.columns.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Ready.source",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Ready.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Ready.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Ready.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Ready.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord.source",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.FiniteBad.source",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.FiniteBad.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.FiniteBad.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.FiniteBad.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.FiniteBad.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Closed.source",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Closed.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Closed.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Closed.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Closed.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Safe.source",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Safe.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Safe.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Safe.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent104.DFASafety.FinitePrefixCertificate.Safe.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_invariant.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_invariant.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_invariant.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_invariant.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_invariant.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedDFA.DFA.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedDFA.DFA.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedDFA.DFA.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedDFA.DFA.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedDFA.DFA.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedDFA.DFA.accepts.source",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedDFA.DFA.accepts.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedDFA.DFA.accepts.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedDFA.DFA.accepts.header_hash",
+        "ok": true
+      },
+      {
+        "name": "Agent107.FoldedDFA.DFA.accepts.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit_le_one.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.carryState.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.carryState.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.carryState.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.carryState.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.carryState.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.terminalState.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.terminalState.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.terminalState.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.terminalState.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.terminalState.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.tail.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.sourceWord.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.sourceWord.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.sourceWord.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.sourceWord.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.sourceWord.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_ready_step.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_same_image.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.source_not_bad.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.saturated_accepts_lift.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.collarWord.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.collarWord.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.collarWord.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.collarWord.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.collarWord.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Word.source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Word.literal_extent",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Word.header_prefix",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Word.header_hash",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Word.declaration_hash",
+        "ok": true
+      },
+      {
+        "name": "providers.count",
+        "ok": true
+      },
+      {
+        "name": "P196.Foundations.LychrelDigitSums.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Foundations.LychrelDigitSums.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.Foundations.LychrelDigitSums.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.Foundations.LychrelDigitSums.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerDefs.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerPath.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerPath.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerPath.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerPath.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerOutput.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.FiniteNFA.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.FiniteNFA.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.FiniteNFA.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalForwardImage.FiniteNFA.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Numeric.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Numeric.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Numeric.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Numeric.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerInput.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerInput.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerInput.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.Agent107FoldedTransducer.Agent107TransducerInput.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.TransducerLists.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.TransducerLists.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.TransducerLists.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.TransducerLists.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Recognizer.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Recognizer.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Recognizer.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalForwardImage.Recognizer.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Preimage.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Preimage.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.Preimage.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalForwardImage.Preimage.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PreimageClosure.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PreimageClosure.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.PreimageClosure.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalForwardImage.PreimageClosure.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Product.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Product.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Product.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Product.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CollaredNine.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarTwoStep.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Recognizer.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Recognizer.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Recognizer.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.Recognizer.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GuardedDFA.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GuardedDFA.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GuardedDFA.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GuardedDFA.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.UniformStock.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.UniformStock.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.UniformStock.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.UniformStock.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.NearFullEntry.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.NearFullEntry.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.NearFullEntry.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.NearFullEntry.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepRefinement.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepRefinement.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepRefinement.receipt_custody",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepRefinement.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepNormalForm.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepNormalForm.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepNormalForm.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.TwoStepNormalForm.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullEntry.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullEntry.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullEntry.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullEntry.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingOddCollar.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingOddCollar.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingOddCollar.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingOddCollar.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullFirstEdge.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddTwoStepNormalForm.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullAllParity.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullAllParity.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullAllParity.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullAllParity.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.EvenCollarFamily.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.EvenCollarFamily.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.EvenCollarFamily.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.EvenCollarFamily.closure_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry.actual_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry.actual_object",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry.receipt_custody",
+        "ok": false
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalGrowingEntry.closure_source",
+        "ok": true
+      },
+      {
+        "name": "pending.count",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.pending_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalForwardImage.SafePreimage.pending_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.CanonicalSafeSources.pending_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.pending_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.pending_source",
+        "ok": true
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation.pending_source",
+        "ok": true
+      },
+      {
+        "name": "monitor.fresh_source",
+        "ok": true
+      },
+      {
+        "name": "monitor.fresh_fulltext",
+        "ok": true
+      },
+      {
+        "name": "monitor.old_source_retained",
+        "ok": true
+      },
+      {
+        "name": "monitor.original_receipt",
+        "ok": true
+      },
+      {
+        "name": "monitor.peer_pin",
+        "ok": true
+      },
+      {
+        "name": "binary.peer_api",
+        "ok": true
+      },
+      {
+        "name": "binary.closed_subject.3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+        "ok": true
+      },
+      {
+        "name": "binary.closed_subject.0008d25974811dfc78e08574366fc2ad13178e1d",
+        "ok": true
+      },
+      {
+        "name": "current.authority_cache",
+        "ok": true
+      },
+      {
+        "name": "current.authority_adoption",
+        "ok": true
+      },
+      {
+        "name": "source_execution",
+        "ok": true
+      },
+      {
+        "name": "provider_replay",
+        "ok": true
+      },
+      {
+        "name": "no_unchecked_admission",
+        "ok": true
+      },
+      {
+        "name": "no_native_decide",
+        "ok": true
+      }
+    ]
+  },
+  "correction": {
+    "before": "eq(p.module+\".receipt_custody\",p.original_receipt_pins,r.member_pins);",
+    "after": "eq(p.module+\".receipt_custody\",p.original_receipt_pins,r.member_pins ?? null); if(!r.member_pins){ok(p.module+\".qualified_receipt\",/^[0-9a-f]{40}$/.test(r.qualified_receipt?.git_blob||\"\"));ok(p.module+\".original_receipt\",/^[0-9a-f]{40}$/.test(r.original_receipt?.git_blob||\"\"));ok(p.module+\".imported_type_receipt\",/^[0-9a-f]{40}$/.test(r.imported_type_receipt?.git_blob||\"\"));}"
+  },
+  "reason": "Sixteen actual cache rows use the original_receipt/qualified_receipt/imported_type_receipt schema instead of member_pins. The author truthfully serializes the optional member_pins field as null. Correct the reviewer null-versus-absent assumption and explicitly verify those alternate receipt locators.",
+  "source_or_api_changed": false,
+  "final_comparisons": 730,
+  "final_failed": []
+}

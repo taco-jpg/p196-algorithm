@@ -1,0 +1,86 @@
+import P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts
+import P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant
+
+/-!
+Acceptance of arbitrary binary lifts inside the SAME safe first-image
+saturated DFA. No backward acceptance in the original supplier M is used.
+This file changes neither the original transition nor the invariant machine.
+-/
+namespace P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts
+open P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Every independent carry choice is accepted by the SAME saturated C. -/
+theorem saturated_accepts_lift {N : Nat} (C : DFA N)
+    (hsat : SafeImageSaturated C)
+    (a h : Nat) (blocks : List (Bool × Bool)) (t : Bool)
+    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)
+    (hcanonical :
+      C.accepts (GrowingCollarFamily.sourceWord a h blocks.length)) :
+    C.accepts (sourceWord a h blocks t) := by
+  exact hsat (GrowingCollarFamily.sourceWord a h blocks.length)
+    (sourceWord a h blocks t) hcanonical
+    (source_ready_step a h blocks t (by omega) ha8 hh0 hh8).1
+    (source_not_bad a h blocks t ha3)
+    (source_same_image a h blocks t (by omega) ha8 hh0 hh8)
+
+/-- Fixing one accepted canonical stock keeps every binary lift in one C. -/
+theorem saturated_lift_family {N : Nat} (C : DFA N)
+    (hsat : SafeImageSaturated C)
+    (a h k : Nat)
+    (ha3 : 3 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)
+    (hcanonical : C.accepts (GrowingCollarFamily.sourceWord a h k)) :
+    ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →
+      Ready (sourceWord a h blocks t) ∧
+      ¬ FiniteBad (sourceWord a h blocks t) ∧
+      C.accepts (sourceWord a h blocks t) ∧
+      stepWord (sourceWord a h blocks t) =
+        stepWord (GrowingCollarFamily.sourceWord a h k) := by
+  intro blocks t hlen
+  have hc : C.accepts (GrowingCollarFamily.sourceWord a h blocks.length) := by
+    simpa only [hlen] using hcanonical
+  refine ⟨(source_ready_step a h blocks t (by omega) ha8 hh0 hh8).1,
+    source_not_bad a h blocks t ha3,
+    saturated_accepts_lift C hsat a h blocks t ha3 ha8 hh0 hh8 hc, ?_⟩
+  simpa only [hlen] using
+    source_same_image a h blocks t (by omega) ha8 hh0 hh8
+
+/-- Root's exact safe-preimage construction chooses C once, before every
+canonical stock and every independent binary choice. -/
+theorem original_binary_lift_invariant {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts (⟨[7], some 18⟩ : Word)) :
+    ∃ Q : Nat, ∃ C : DFA Q,
+      Closed C ∧ Safe C ∧ C.accepts (⟨[7], some 18⟩ : Word) ∧
+      SafeImageSaturated C ∧
+      (∀ u : Word, C.accepts u ↔
+        Ready u ∧ ¬ FiniteBad u ∧ M.accepts (stepWord u)) ∧
+      (∀ u : Word, Ready u → M.accepts u → C.accepts u) ∧
+      (∀ (a h k : Nat), 3 ≤ a → a ≤ 8 → 1 ≤ h → h ≤ 8 →
+        C.accepts (GrowingCollarFamily.sourceWord a h k) →
+        ∀ (blocks : List (Bool × Bool)) (t : Bool), blocks.length = k →
+          Ready (sourceWord a h blocks t) ∧
+          ¬ FiniteBad (sourceWord a h blocks t) ∧
+          C.accepts (sourceWord a h blocks t) ∧
+          stepWord (sourceWord a h blocks t) =
+            stepWord (GrowingCollarFamily.sourceWord a h k)) := by
+  obtain ⟨Q, C, hcC, hsC, hseedC, hsat, hC, hcontains, _⟩ :=
+    original_self_saturated_invariant M hc hs hseed
+  refine ⟨Q, C, hcC, hsC, hseedC, hsat, hC, hcontains, ?_⟩
+  intro a h k ha3 ha8 hh0 hh8 hcanonical
+  exact saturated_lift_family C hsat a h k ha3 ha8 hh0 hh8 hcanonical
+
+#print axioms saturated_accepts_lift
+#print axioms saturated_lift_family
+#print axioms original_binary_lift_invariant
+
+end P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation

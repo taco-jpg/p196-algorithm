@@ -1,0 +1,1160 @@
+{
+  "schema": "P196_CURRENT_BAD_COMPLEMENT_MEASURED_REPAIR_API_V1",
+  "status": "SOURCE_ONLY_MEASURED_REPAIR_DISTINCT_PEER_PENDING",
+  "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+  "source": {
+    "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+    "bytes": 10845,
+    "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+  },
+  "source_text": "import P196.OriginalArithmeticGuard.Product\n\n/-!\nExact six-state complement of the original current-word FiniteBad predicate.\nRuntime authored the saved representation lemmas and machine definitions;\nSemantic completed the run invariants and exact acceptance theorem.\nThe original checkpoint is retained by the whole inverse. No closure or\nsafe-filter transfer theorem is claimed here. SOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalArithmeticGuard.CurrentBadComplement\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen FoldedDecimal\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate def AllLow (xs : List Nat) : Prop :=\n  ∀ q ∈ xs, q ≤ 9\n\nprivate def AllZeroEleven (xs : List Nat) : Prop :=\n  ∀ q ∈ xs, q = 0 ∨ q = 11\n\nprivate instance low_decidable (xs : List Nat) : Decidable (AllLow xs) := by\n  unfold AllLow\n  infer_instance\n\nprivate instance zeroEleven_decidable (xs : List Nat) :\n    Decidable (AllZeroEleven xs) := by\n  unfold AllZeroEleven\n  infer_instance\n\nprivate theorem bounded_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔\n      ∀ q ∈ xs, P q := by\n  induction xs with\n  | nil => simp\n  | cons a xs ih =>\n      constructor\n      · intro h q hq\n        rcases List.mem_cons.mp hq with hq | hq\n        · subst q\n          exact h 0 (by simp)\n        · apply ih.mp ?_ q hq\n          intro i hi\n          exact h (i + 1) (by simpa only [List.length_cons] using Nat.succ_lt_succ hi)\n      · intro h i hi\n        cases i with\n        | zero => exact h a (List.mem_cons_self)\n        | succ i =>\n            have ht : ∀ q ∈ xs, P q := by\n              intro q hq\n              exact h q (List.mem_cons_of_mem a hq)\n            exact ih.mpr ht i (Nat.lt_of_succ_lt_succ hi)\n\nprivate theorem fin_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔\n      ∀ q ∈ xs, P q := by\n  constructor\n  · intro h\n    apply (bounded_getD_iff xs P).mp\n    intro i hi\n    exact h ⟨i, hi⟩\n  · intro h i\n    exact (bounded_getD_iff xs P).mpr h i.val i.isLt\n\nprivate theorem folded_all_iff (w : Word) (P : Nat → Prop) :\n    (∀ i : Fin (width w), P (columns w i.val)) ↔\n      (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q) := by\n  change (∀ i : Fin (fullCoefficients w).length,\n    P ((fullCoefficients w).getD i.val 0)) ↔ _\n  rw [fin_getD_iff]\n  have hlogic :\n      (∀ q, (q ∈ w.pairs ∨ q ∈ w.center.toList ∨ q ∈ w.pairs) → P q) ↔\n        (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q) := by\n    constructor\n    · intro h\n      exact ⟨fun q hq => h q (Or.inl hq),\n        fun q hq => h q (Or.inr (Or.inl hq))⟩\n    · intro h q hq\n      rcases hq with hq | hq | hq\n      · exact h.1 q hq\n      · exact h.2 q hq\n      · exact h.1 q hq\n  simpa only [fullCoefficients, List.mem_append, List.mem_reverse, or_assoc] using hlogic\n\nprivate def lowDFA : DFA 2 where\n  positive := by decide\n  step s q := if s = 0 ∧ q ≤ 9 then 0 else 1\n  final s c := decide (s = 0 ∧ AllLow c.toList)\n\nprivate def elevenDFA : DFA 3 where\n  positive := by decide\n  step s q :=\n    if s = 0 then (if q = 11 then 1 else 2)\n    else if s = 1 ∧ (q = 0 ∨ q = 11) then 1 else 2\n  final s c :=\n    decide ((s = 0 ∧ c = some 11) ∨ (s = 1 ∧ AllZeroEleven c.toList))\n\n/-- Six-state complement of the two exact original current-word bad patterns. -/\ndef noBadDFA : DFA 6 :=\n  combine lowDFA elevenDFA (fun a b => !(a || b))\n\ntheorem finiteBad_iff_badWord (w : Word) :\n    FiniteBad w ↔ BadWord (width w) (columns w) := by\n  constructor\n  · exact finiteBad_sound\n  · intro h\n    rcases h with h | ⟨hhead, h⟩\n    · exact Or.inl (fun i => h i.val i.isLt)\n    · exact Or.inr ⟨hhead, fun i => h i.val i.isLt⟩\n\n\nprivate theorem allLow_cons (q : Nat) (xs : List Nat) :\n    AllLow (q :: xs) ↔ q ≤ 9 ∧ AllLow xs := by\n  simp [AllLow]\n\nprivate theorem allZeroEleven_cons (q : Nat) (xs : List Nat) :\n    AllZeroEleven (q :: xs) ↔ (q = 0 ∨ q = 11) ∧ AllZeroEleven xs := by\n  simp [AllZeroEleven]\n\nprivate theorem low_run_dead (xs : List Nat) :\n    lowDFA.run 1 xs = 1 := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n      have hs : lowDFA.step 1 q = 1 := rfl\n      rw [DFA.run_cons, hs, ih]\n\nprivate theorem low_run_zero (xs : List Nat) :\n    lowDFA.run 0 xs = if AllLow xs then 0 else 1 := by\n  induction xs with\n  | nil => simp [AllLow]\n  | cons q xs ih =>\n      by_cases hq : q ≤ 9\n      · have hs : lowDFA.step 0 q = 0 := by simp [lowDFA, hq]\n        rw [DFA.run_cons, hs, ih]\n        simp [allLow_cons, hq]\n      · have hs : lowDFA.step 0 q = 1 := by simp [lowDFA, hq]\n        rw [DFA.run_cons, hs, low_run_dead]\n        simp [allLow_cons, hq]\n\nprivate theorem eleven_run_dead (xs : List Nat) :\n    elevenDFA.run 2 xs = 2 := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n      have hs : elevenDFA.step 2 q = 2 := rfl\n      rw [DFA.run_cons, hs, ih]\n\nprivate theorem eleven_run_one (xs : List Nat) :\n    elevenDFA.run 1 xs = if AllZeroEleven xs then 1 else 2 := by\n  induction xs with\n  | nil => simp [AllZeroEleven]\n  | cons q xs ih =>\n      by_cases hq : q = 0 ∨ q = 11\n      · have hs : elevenDFA.step 1 q = 1 := by simp [elevenDFA, hq]\n        rw [DFA.run_cons, hs, ih]\n        simp [allZeroEleven_cons, hq]\n      · have hs : elevenDFA.step 1 q = 2 := by simp [elevenDFA, hq]\n        rw [DFA.run_cons, hs, eleven_run_dead]\n        simp [allZeroEleven_cons, hq]\n\nprivate theorem eleven_run_cons (q : Nat) (xs : List Nat) :\n    elevenDFA.run 0 (q :: xs) =\n      if q = 11 ∧ AllZeroEleven xs then 1 else 2 := by\n  by_cases hq : q = 11\n  · have hs : elevenDFA.step 0 q = 1 := by simp [elevenDFA, hq]\n    rw [DFA.run_cons, hs, eleven_run_one]\n    simp [hq]\n  · have hs : elevenDFA.step 0 q = 2 := by simp [elevenDFA, hq]\n    rw [DFA.run_cons, hs, eleven_run_dead]\n    simp [hq]\n\nprivate theorem low_accepts (w : Word) :\n    lowDFA.accepts w ↔\n      ∀ i : Fin (width w), columns w i.val ≤ 9 := by\n  have hp : lowDFA.run lowDFA.start w.pairs = 0 ↔ AllLow w.pairs := by\n    change lowDFA.run 0 w.pairs = 0 ↔ AllLow w.pairs\n    rw [low_run_zero]\n    by_cases h : AllLow w.pairs <;> simp [h]\n  change decide (lowDFA.run lowDFA.start w.pairs = 0 ∧\n    AllLow w.center.toList) = true ↔ _\n  rw [decide_eq_true_eq, hp]\n  exact (folded_all_iff w (fun q => q ≤ 9)).symm\n\nprivate theorem eleven_accepts (w : Word) :\n    elevenDFA.accepts w ↔\n      columns w 0 = 11 ∧\n        ∀ i : Fin (width w), columns w i.val = 0 ∨ columns w i.val = 11 := by\n  rw [folded_all_iff w (fun q : Nat => q = 0 ∨ q = 11)]\n  rcases w with ⟨xs, c⟩\n  cases xs with\n  | nil =>\n      cases c with\n      | none =>\n          simp [DFA.accepts, DFA.start, elevenDFA, columns, fullCoefficients,\n            AllZeroEleven]\n      | some q =>\n          by_cases hq : q = 11 <;>\n            simp [DFA.accepts, DFA.start, elevenDFA, columns, fullCoefficients,\n              AllZeroEleven, hq]\n  | cons q xs =>\n      change\n        decide ((elevenDFA.run 0 (q :: xs) = 0 ∧ c = some 11) ∨\n          (elevenDFA.run 0 (q :: xs) = 1 ∧ AllZeroEleven c.toList)) = true ↔\n        q = 11 ∧ (AllZeroEleven (q :: xs) ∧ AllZeroEleven c.toList)\n      rw [eleven_run_cons]\n      by_cases hq : q = 11 <;> by_cases ht : AllZeroEleven xs <;>\n        simp [hq, ht, allZeroEleven_cons]\n\nprivate theorem nor_eq_true (a b : Bool) :\n    (!(a || b) = true) ↔ ¬ (a = true ∨ b = true) := by\n  cases a <;> cases b <;> decide\n\n/-- Exact current-word recognition, including empty pairs and arbitrary centers.\nNo readiness, ancestry, or language-closure premise is needed. -/\ntheorem noBadDFA_accepts (w : Word) :\n    noBadDFA.accepts w ↔ ¬ FiniteBad w := by\n  unfold noBadDFA DFA.accepts\n  have hnor (a b : Bool) :\n      (Bool.not (a || b) = true) ↔ ¬ (a = true ∨ b = true) := by\n    cases a <;> cases b <;> decide\n  rw [combine_final, hnor]\n  change ¬ (lowDFA.accepts w ∨ elevenDFA.accepts w) ↔ ¬ FiniteBad w\n  constructor\n  · intro h hb\n    rcases hb with hlo | heleven\n    · exact h (Or.inl ((low_accepts w).mpr hlo))\n    · exact h (Or.inr ((eleven_accepts w).mpr heleven))\n  · intro h hb\n    rcases hb with hlo | heleven\n    · exact h (Or.inl ((low_accepts w).mp hlo))\n    · exact h (Or.inr ((eleven_accepts w).mp heleven))\n\n\nprivate theorem foldPrefix_all_of_prefix {L : Nat} {q : Nat → Nat}\n    (hL : 0 < L) (P : Nat → Prop)\n    (hp : ∀ i : Nat, i < L → P (q i)) :\n    ∀ i : Fin (width (foldPrefix L q)),\n      P (columns (foldPrefix L q) i.val) := by\n  apply (folded_all_iff (foldPrefix L q) P).mpr\n  constructor\n  · intro x hx\n    change x ∈ List.ofFn (fun i : Fin (L / 2) => q i.val) at hx\n    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx\n    exact hp i.val (Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self L 2))\n  · intro x hx\n    change x ∈ (inputCenter L q).toList at hx\n    by_cases he : L % 2 = 0\n    · simp [inputCenter, he] at hx\n    · have hxq : x = q (L / 2) := by\n        simpa only [inputCenter, he, if_false, Option.toList_some,\n          List.mem_singleton] using hx\n      subst x\n      exact hp (L / 2) (Nat.div_lt_self hL (by decide))\n\nprivate theorem foldPrefix_head {L : Nat} (q : Nat → Nat) (hL : 0 < L) :\n    columns (foldPrefix L q) 0 = q 0 := by\n  cases hh : L / 2 with\n  | zero =>\n      have hL1 : L = 1 := by omega\n      subst L\n      simp only [columns, fullCoefficients, foldPrefix, inputCenter,\n        List.ofFn_zero, List.nil_append, List.reverse_nil, List.append_nil] <;> rfl\n  | succ k =>\n      have hp : 0 < L / 2 := by omega\n      change ((List.ofFn (fun i : Fin (L / 2) => q i.val)) ++\n        (inputCenter L q).toList ++\n        (List.ofFn (fun i : Fin (L / 2) => q i.val)).reverse).getD 0 0 = q 0\n      rw [List.getD_eq_getElem?_getD]\n      simp only [List.append_assoc]\n      rw [List.getElem?_append_left (by simpa only [List.length_ofFn] using hp)]\n      rw [List.getElem?_ofFn, dif_pos hp]\n      rfl\n\n/-- Only the original forbidden-pattern implication needed by a safe filter.\nThe folded pair and optional center entries all come from indices below L. -/\ntheorem badWord_foldPrefix {L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q) :\n    FiniteBad (foldPrefix L q) := by\n  rcases hb with hlo | ⟨hhead, heleven⟩\n  · exact Or.inl (foldPrefix_all_of_prefix ha.1 (fun x => x ≤ 9) hlo)\n  · exact Or.inr ⟨(foldPrefix_head q ha.1).trans hhead,\n      foldPrefix_all_of_prefix ha.1 (fun x => x = 0 ∨ x = 11) heleven⟩\n\n#print axioms finiteBad_iff_badWord\n#print axioms noBadDFA_accepts\n#print axioms badWord_foldPrefix\n\nend P196.OriginalArithmeticGuard.CurrentBadComplement\n",
+  "imports": [
+    "P196.OriginalArithmeticGuard.Product"
+  ],
+  "options": [
+    "autoImplicit false",
+    "Elab.async false",
+    "maxRecDepth 10000",
+    "maxHeartbeats 4000000"
+  ],
+  "attribution": {
+    "original_checkpoint_author": "runtime_setup",
+    "proof_completion_author": "semantic_review",
+    "scope_owner": "Root owns the separate SafePreimage transfer.",
+    "measured_repair_author": "semantic_review"
+  },
+  "own_declarations": [
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.AllLow",
+      "local_name": "AllLow",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def AllLow (xs : List Nat) : Prop",
+      "binders": "(xs : List Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ (xs : List Nat),\n  Prop",
+      "source_start_utf16": 747,
+      "source_end_utf16": 809,
+      "complete_declaration": "private def AllLow (xs : List Nat) : Prop :=\n  ∀ q ∈ xs, q ≤ 9"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.AllZeroEleven",
+      "local_name": "AllZeroEleven",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def AllZeroEleven (xs : List Nat) : Prop",
+      "binders": "(xs : List Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ (xs : List Nat),\n  Prop",
+      "source_start_utf16": 811,
+      "source_end_utf16": 889,
+      "complete_declaration": "private def AllZeroEleven (xs : List Nat) : Prop :=\n  ∀ q ∈ xs, q = 0 ∨ q = 11"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.low_decidable",
+      "local_name": "low_decidable",
+      "kind": "instance",
+      "visibility": "private",
+      "header": "private instance low_decidable (xs : List Nat) : Decidable (AllLow xs)",
+      "binders": "(xs : List Nat)",
+      "return_type": "Decidable (AllLow xs)",
+      "full_type": "∀ (xs : List Nat),\n  Decidable (AllLow xs)",
+      "source_start_utf16": 891,
+      "source_end_utf16": 1000,
+      "complete_declaration": "private instance low_decidable (xs : List Nat) : Decidable (AllLow xs) := by\n  unfold AllLow\n  infer_instance"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.zeroEleven_decidable",
+      "local_name": "zeroEleven_decidable",
+      "kind": "instance",
+      "visibility": "private",
+      "header": "private instance zeroEleven_decidable (xs : List Nat) :\n    Decidable (AllZeroEleven xs)",
+      "binders": "(xs : List Nat)",
+      "return_type": "Decidable (AllZeroEleven xs)",
+      "full_type": "∀ (xs : List Nat),\n  Decidable (AllZeroEleven xs)",
+      "source_start_utf16": 1002,
+      "source_end_utf16": 1136,
+      "complete_declaration": "private instance zeroEleven_decidable (xs : List Nat) :\n    Decidable (AllZeroEleven xs) := by\n  unfold AllZeroEleven\n  infer_instance"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.bounded_getD_iff",
+      "local_name": "bounded_getD_iff",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem bounded_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔\n      ∀ q ∈ xs, P q",
+      "binders": "(xs : List Nat) (P : Nat → Prop)",
+      "return_type": "(∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔\n      ∀ q ∈ xs, P q",
+      "full_type": "∀ (xs : List Nat) (P : Nat → Prop),\n  (∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔\n      ∀ q ∈ xs, P q",
+      "source_start_utf16": 1138,
+      "source_end_utf16": 1899,
+      "complete_declaration": "private theorem bounded_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔\n      ∀ q ∈ xs, P q := by\n  induction xs with\n  | nil => simp\n  | cons a xs ih =>\n      constructor\n      · intro h q hq\n        rcases List.mem_cons.mp hq with hq | hq\n        · subst q\n          exact h 0 (by simp)\n        · apply ih.mp ?_ q hq\n          intro i hi\n          exact h (i + 1) (by simpa only [List.length_cons] using Nat.succ_lt_succ hi)\n      · intro h i hi\n        cases i with\n        | zero => exact h a (List.mem_cons_self)\n        | succ i =>\n            have ht : ∀ q ∈ xs, P q := by\n              intro q hq\n              exact h q (List.mem_cons_of_mem a hq)\n            exact ih.mpr ht i (Nat.lt_of_succ_lt_succ hi)"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.fin_getD_iff",
+      "local_name": "fin_getD_iff",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem fin_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔\n      ∀ q ∈ xs, P q",
+      "binders": "(xs : List Nat) (P : Nat → Prop)",
+      "return_type": "(∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔\n      ∀ q ∈ xs, P q",
+      "full_type": "∀ (xs : List Nat) (P : Nat → Prop),\n  (∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔\n      ∀ q ∈ xs, P q",
+      "source_start_utf16": 1901,
+      "source_end_utf16": 2204,
+      "complete_declaration": "private theorem fin_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔\n      ∀ q ∈ xs, P q := by\n  constructor\n  · intro h\n    apply (bounded_getD_iff xs P).mp\n    intro i hi\n    exact h ⟨i, hi⟩\n  · intro h i\n    exact (bounded_getD_iff xs P).mpr h i.val i.isLt"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.folded_all_iff",
+      "local_name": "folded_all_iff",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem folded_all_iff (w : Word) (P : Nat → Prop) :\n    (∀ i : Fin (width w), P (columns w i.val)) ↔\n      (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q)",
+      "binders": "(w : Word) (P : Nat → Prop)",
+      "return_type": "(∀ i : Fin (width w), P (columns w i.val)) ↔\n      (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q)",
+      "full_type": "∀ (w : Word) (P : Nat → Prop),\n  (∀ i : Fin (width w), P (columns w i.val)) ↔\n      (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q)",
+      "source_start_utf16": 2206,
+      "source_end_utf16": 2978,
+      "complete_declaration": "private theorem folded_all_iff (w : Word) (P : Nat → Prop) :\n    (∀ i : Fin (width w), P (columns w i.val)) ↔\n      (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q) := by\n  change (∀ i : Fin (fullCoefficients w).length,\n    P ((fullCoefficients w).getD i.val 0)) ↔ _\n  rw [fin_getD_iff]\n  have hlogic :\n      (∀ q, (q ∈ w.pairs ∨ q ∈ w.center.toList ∨ q ∈ w.pairs) → P q) ↔\n        (∀ q ∈ w.pairs, P q) ∧ (∀ q ∈ w.center.toList, P q) := by\n    constructor\n    · intro h\n      exact ⟨fun q hq => h q (Or.inl hq),\n        fun q hq => h q (Or.inr (Or.inl hq))⟩\n    · intro h q hq\n      rcases hq with hq | hq | hq\n      · exact h.1 q hq\n      · exact h.2 q hq\n      · exact h.1 q hq\n  simpa only [fullCoefficients, List.mem_append, List.mem_reverse, or_assoc] using hlogic"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.lowDFA",
+      "local_name": "lowDFA",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def lowDFA : DFA 2",
+      "binders": "",
+      "return_type": "DFA 2",
+      "full_type": "DFA 2",
+      "source_start_utf16": 2980,
+      "source_end_utf16": 3129,
+      "complete_declaration": "private def lowDFA : DFA 2 where\n  positive := by decide\n  step s q := if s = 0 ∧ q ≤ 9 then 0 else 1\n  final s c := decide (s = 0 ∧ AllLow c.toList)"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.elevenDFA",
+      "local_name": "elevenDFA",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def elevenDFA : DFA 3",
+      "binders": "",
+      "return_type": "DFA 3",
+      "full_type": "DFA 3",
+      "source_start_utf16": 3131,
+      "source_end_utf16": 3384,
+      "complete_declaration": "private def elevenDFA : DFA 3 where\n  positive := by decide\n  step s q :=\n    if s = 0 then (if q = 11 then 1 else 2)\n    else if s = 1 ∧ (q = 0 ∨ q = 11) then 1 else 2\n  final s c :=\n    decide ((s = 0 ∧ c = some 11) ∨ (s = 1 ∧ AllZeroEleven c.toList))"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA",
+      "local_name": "noBadDFA",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def noBadDFA : DFA 6",
+      "binders": "",
+      "return_type": "DFA 6",
+      "full_type": "DFA 6",
+      "source_start_utf16": 3467,
+      "source_end_utf16": 3540,
+      "complete_declaration": "def noBadDFA : DFA 6 :=\n  combine lowDFA elevenDFA (fun a b => !(a || b))"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.finiteBad_iff_badWord",
+      "local_name": "finiteBad_iff_badWord",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem finiteBad_iff_badWord (w : Word) :\n    FiniteBad w ↔ BadWord (width w) (columns w)",
+      "binders": "(w : Word)",
+      "return_type": "FiniteBad w ↔ BadWord (width w) (columns w)",
+      "full_type": "∀ (w : Word),\n  FiniteBad w ↔ BadWord (width w) (columns w)",
+      "source_start_utf16": 3542,
+      "source_end_utf16": 3820,
+      "complete_declaration": "theorem finiteBad_iff_badWord (w : Word) :\n    FiniteBad w ↔ BadWord (width w) (columns w) := by\n  constructor\n  · exact finiteBad_sound\n  · intro h\n    rcases h with h | ⟨hhead, h⟩\n    · exact Or.inl (fun i => h i.val i.isLt)\n    · exact Or.inr ⟨hhead, fun i => h i.val i.isLt⟩"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.allLow_cons",
+      "local_name": "allLow_cons",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem allLow_cons (q : Nat) (xs : List Nat) :\n    AllLow (q :: xs) ↔ q ≤ 9 ∧ AllLow xs",
+      "binders": "(q : Nat) (xs : List Nat)",
+      "return_type": "AllLow (q :: xs) ↔ q ≤ 9 ∧ AllLow xs",
+      "full_type": "∀ (q : Nat) (xs : List Nat),\n  AllLow (q :: xs) ↔ q ≤ 9 ∧ AllLow xs",
+      "source_start_utf16": 3823,
+      "source_end_utf16": 3941,
+      "complete_declaration": "private theorem allLow_cons (q : Nat) (xs : List Nat) :\n    AllLow (q :: xs) ↔ q ≤ 9 ∧ AllLow xs := by\n  simp [AllLow]"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.allZeroEleven_cons",
+      "local_name": "allZeroEleven_cons",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem allZeroEleven_cons (q : Nat) (xs : List Nat) :\n    AllZeroEleven (q :: xs) ↔ (q = 0 ∨ q = 11) ∧ AllZeroEleven xs",
+      "binders": "(q : Nat) (xs : List Nat)",
+      "return_type": "AllZeroEleven (q :: xs) ↔ (q = 0 ∨ q = 11) ∧ AllZeroEleven xs",
+      "full_type": "∀ (q : Nat) (xs : List Nat),\n  AllZeroEleven (q :: xs) ↔ (q = 0 ∨ q = 11) ∧ AllZeroEleven xs",
+      "source_start_utf16": 3943,
+      "source_end_utf16": 4100,
+      "complete_declaration": "private theorem allZeroEleven_cons (q : Nat) (xs : List Nat) :\n    AllZeroEleven (q :: xs) ↔ (q = 0 ∨ q = 11) ∧ AllZeroEleven xs := by\n  simp [AllZeroEleven]"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.low_run_dead",
+      "local_name": "low_run_dead",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem low_run_dead (xs : List Nat) :\n    lowDFA.run 1 xs = 1",
+      "binders": "(xs : List Nat)",
+      "return_type": "lowDFA.run 1 xs = 1",
+      "full_type": "∀ (xs : List Nat),\n  lowDFA.run 1 xs = 1",
+      "source_start_utf16": 4102,
+      "source_end_utf16": 4308,
+      "complete_declaration": "private theorem low_run_dead (xs : List Nat) :\n    lowDFA.run 1 xs = 1 := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n      have hs : lowDFA.step 1 q = 1 := rfl\n      rw [DFA.run_cons, hs, ih]"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.low_run_zero",
+      "local_name": "low_run_zero",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem low_run_zero (xs : List Nat) :\n    lowDFA.run 0 xs = if AllLow xs then 0 else 1",
+      "binders": "(xs : List Nat)",
+      "return_type": "lowDFA.run 0 xs = if AllLow xs then 0 else 1",
+      "full_type": "∀ (xs : List Nat),\n  lowDFA.run 0 xs = if AllLow xs then 0 else 1",
+      "source_start_utf16": 4310,
+      "source_end_utf16": 4766,
+      "complete_declaration": "private theorem low_run_zero (xs : List Nat) :\n    lowDFA.run 0 xs = if AllLow xs then 0 else 1 := by\n  induction xs with\n  | nil => simp [AllLow]\n  | cons q xs ih =>\n      by_cases hq : q ≤ 9\n      · have hs : lowDFA.step 0 q = 0 := by simp [lowDFA, hq]\n        rw [DFA.run_cons, hs, ih]\n        simp [allLow_cons, hq]\n      · have hs : lowDFA.step 0 q = 1 := by simp [lowDFA, hq]\n        rw [DFA.run_cons, hs, low_run_dead]\n        simp [allLow_cons, hq]"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.eleven_run_dead",
+      "local_name": "eleven_run_dead",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem eleven_run_dead (xs : List Nat) :\n    elevenDFA.run 2 xs = 2",
+      "binders": "(xs : List Nat)",
+      "return_type": "elevenDFA.run 2 xs = 2",
+      "full_type": "∀ (xs : List Nat),\n  elevenDFA.run 2 xs = 2",
+      "source_start_utf16": 4768,
+      "source_end_utf16": 4983,
+      "complete_declaration": "private theorem eleven_run_dead (xs : List Nat) :\n    elevenDFA.run 2 xs = 2 := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n      have hs : elevenDFA.step 2 q = 2 := rfl\n      rw [DFA.run_cons, hs, ih]"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.eleven_run_one",
+      "local_name": "eleven_run_one",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem eleven_run_one (xs : List Nat) :\n    elevenDFA.run 1 xs = if AllZeroEleven xs then 1 else 2",
+      "binders": "(xs : List Nat)",
+      "return_type": "elevenDFA.run 1 xs = if AllZeroEleven xs then 1 else 2",
+      "full_type": "∀ (xs : List Nat),\n  elevenDFA.run 1 xs = if AllZeroEleven xs then 1 else 2",
+      "source_start_utf16": 4985,
+      "source_end_utf16": 5498,
+      "complete_declaration": "private theorem eleven_run_one (xs : List Nat) :\n    elevenDFA.run 1 xs = if AllZeroEleven xs then 1 else 2 := by\n  induction xs with\n  | nil => simp [AllZeroEleven]\n  | cons q xs ih =>\n      by_cases hq : q = 0 ∨ q = 11\n      · have hs : elevenDFA.step 1 q = 1 := by simp [elevenDFA, hq]\n        rw [DFA.run_cons, hs, ih]\n        simp [allZeroEleven_cons, hq]\n      · have hs : elevenDFA.step 1 q = 2 := by simp [elevenDFA, hq]\n        rw [DFA.run_cons, hs, eleven_run_dead]\n        simp [allZeroEleven_cons, hq]"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.eleven_run_cons",
+      "local_name": "eleven_run_cons",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem eleven_run_cons (q : Nat) (xs : List Nat) :\n    elevenDFA.run 0 (q :: xs) =\n      if q = 11 ∧ AllZeroEleven xs then 1 else 2",
+      "binders": "(q : Nat) (xs : List Nat)",
+      "return_type": "elevenDFA.run 0 (q :: xs) =\n      if q = 11 ∧ AllZeroEleven xs then 1 else 2",
+      "full_type": "∀ (q : Nat) (xs : List Nat),\n  elevenDFA.run 0 (q :: xs) =\n      if q = 11 ∧ AllZeroEleven xs then 1 else 2",
+      "source_start_utf16": 5500,
+      "source_end_utf16": 5910,
+      "complete_declaration": "private theorem eleven_run_cons (q : Nat) (xs : List Nat) :\n    elevenDFA.run 0 (q :: xs) =\n      if q = 11 ∧ AllZeroEleven xs then 1 else 2 := by\n  by_cases hq : q = 11\n  · have hs : elevenDFA.step 0 q = 1 := by simp [elevenDFA, hq]\n    rw [DFA.run_cons, hs, eleven_run_one]\n    simp [hq]\n  · have hs : elevenDFA.step 0 q = 2 := by simp [elevenDFA, hq]\n    rw [DFA.run_cons, hs, eleven_run_dead]\n    simp [hq]"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.low_accepts",
+      "local_name": "low_accepts",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem low_accepts (w : Word) :\n    lowDFA.accepts w ↔\n      ∀ i : Fin (width w), columns w i.val ≤ 9",
+      "binders": "(w : Word)",
+      "return_type": "lowDFA.accepts w ↔\n      ∀ i : Fin (width w), columns w i.val ≤ 9",
+      "full_type": "∀ (w : Word),\n  lowDFA.accepts w ↔\n      ∀ i : Fin (width w), columns w i.val ≤ 9",
+      "source_start_utf16": 5912,
+      "source_end_utf16": 6391,
+      "complete_declaration": "private theorem low_accepts (w : Word) :\n    lowDFA.accepts w ↔\n      ∀ i : Fin (width w), columns w i.val ≤ 9 := by\n  have hp : lowDFA.run lowDFA.start w.pairs = 0 ↔ AllLow w.pairs := by\n    change lowDFA.run 0 w.pairs = 0 ↔ AllLow w.pairs\n    rw [low_run_zero]\n    by_cases h : AllLow w.pairs <;> simp [h]\n  change decide (lowDFA.run lowDFA.start w.pairs = 0 ∧\n    AllLow w.center.toList) = true ↔ _\n  rw [decide_eq_true_eq, hp]\n  exact (folded_all_iff w (fun q => q ≤ 9)).symm"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.eleven_accepts",
+      "local_name": "eleven_accepts",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem eleven_accepts (w : Word) :\n    elevenDFA.accepts w ↔\n      columns w 0 = 11 ∧\n        ∀ i : Fin (width w), columns w i.val = 0 ∨ columns w i.val = 11",
+      "binders": "(w : Word)",
+      "return_type": "elevenDFA.accepts w ↔\n      columns w 0 = 11 ∧\n        ∀ i : Fin (width w), columns w i.val = 0 ∨ columns w i.val = 11",
+      "full_type": "∀ (w : Word),\n  elevenDFA.accepts w ↔\n      columns w 0 = 11 ∧\n        ∀ i : Fin (width w), columns w i.val = 0 ∨ columns w i.val = 11",
+      "source_start_utf16": 6393,
+      "source_end_utf16": 7352,
+      "complete_declaration": "private theorem eleven_accepts (w : Word) :\n    elevenDFA.accepts w ↔\n      columns w 0 = 11 ∧\n        ∀ i : Fin (width w), columns w i.val = 0 ∨ columns w i.val = 11 := by\n  rw [folded_all_iff w (fun q : Nat => q = 0 ∨ q = 11)]\n  rcases w with ⟨xs, c⟩\n  cases xs with\n  | nil =>\n      cases c with\n      | none =>\n          simp [DFA.accepts, DFA.start, elevenDFA, columns, fullCoefficients,\n            AllZeroEleven]\n      | some q =>\n          by_cases hq : q = 11 <;>\n            simp [DFA.accepts, DFA.start, elevenDFA, columns, fullCoefficients,\n              AllZeroEleven, hq]\n  | cons q xs =>\n      change\n        decide ((elevenDFA.run 0 (q :: xs) = 0 ∧ c = some 11) ∨\n          (elevenDFA.run 0 (q :: xs) = 1 ∧ AllZeroEleven c.toList)) = true ↔\n        q = 11 ∧ (AllZeroEleven (q :: xs) ∧ AllZeroEleven c.toList)\n      rw [eleven_run_cons]\n      by_cases hq : q = 11 <;> by_cases ht : AllZeroEleven xs <;>\n        simp [hq, ht, allZeroEleven_cons]"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.nor_eq_true",
+      "local_name": "nor_eq_true",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem nor_eq_true (a b : Bool) :\n    (!(a || b) = true) ↔ ¬ (a = true ∨ b = true)",
+      "binders": "(a b : Bool)",
+      "return_type": "(!(a || b) = true) ↔ ¬ (a = true ∨ b = true)",
+      "full_type": "∀ (a b : Bool),\n  (!(a || b) = true) ↔ ¬ (a = true ∨ b = true)",
+      "source_start_utf16": 7354,
+      "source_end_utf16": 7484,
+      "complete_declaration": "private theorem nor_eq_true (a b : Bool) :\n    (!(a || b) = true) ↔ ¬ (a = true ∨ b = true) := by\n  cases a <;> cases b <;> decide"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA_accepts",
+      "local_name": "noBadDFA_accepts",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem noBadDFA_accepts (w : Word) :\n    noBadDFA.accepts w ↔ ¬ FiniteBad w",
+      "binders": "(w : Word)",
+      "return_type": "noBadDFA.accepts w ↔ ¬ FiniteBad w",
+      "full_type": "∀ (w : Word),\n  noBadDFA.accepts w ↔ ¬ FiniteBad w",
+      "source_start_utf16": 7633,
+      "source_end_utf16": 8285,
+      "complete_declaration": "theorem noBadDFA_accepts (w : Word) :\n    noBadDFA.accepts w ↔ ¬ FiniteBad w := by\n  unfold noBadDFA DFA.accepts\n  have hnor (a b : Bool) :\n      (Bool.not (a || b) = true) ↔ ¬ (a = true ∨ b = true) := by\n    cases a <;> cases b <;> decide\n  rw [combine_final, hnor]\n  change ¬ (lowDFA.accepts w ∨ elevenDFA.accepts w) ↔ ¬ FiniteBad w\n  constructor\n  · intro h hb\n    rcases hb with hlo | heleven\n    · exact h (Or.inl ((low_accepts w).mpr hlo))\n    · exact h (Or.inr ((eleven_accepts w).mpr heleven))\n  · intro h hb\n    rcases hb with hlo | heleven\n    · exact h (Or.inl ((low_accepts w).mp hlo))\n    · exact h (Or.inr ((eleven_accepts w).mp heleven))"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.foldPrefix_all_of_prefix",
+      "local_name": "foldPrefix_all_of_prefix",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem foldPrefix_all_of_prefix {L : Nat} {q : Nat → Nat}\n    (hL : 0 < L) (P : Nat → Prop)\n    (hp : ∀ i : Nat, i < L → P (q i)) :\n    ∀ i : Fin (width (foldPrefix L q)),\n      P (columns (foldPrefix L q) i.val)",
+      "binders": "{L : Nat} {q : Nat → Nat}\n    (hL : 0 < L) (P : Nat → Prop)\n    (hp : ∀ i : Nat, i < L → P (q i))",
+      "return_type": "∀ i : Fin (width (foldPrefix L q)),\n      P (columns (foldPrefix L q) i.val)",
+      "full_type": "∀ {L : Nat} {q : Nat → Nat}\n    (hL : 0 < L) (P : Nat → Prop)\n    (hp : ∀ i : Nat, i < L → P (q i)),\n  ∀ i : Fin (width (foldPrefix L q)),\n      P (columns (foldPrefix L q) i.val)",
+      "source_start_utf16": 8288,
+      "source_end_utf16": 9105,
+      "complete_declaration": "private theorem foldPrefix_all_of_prefix {L : Nat} {q : Nat → Nat}\n    (hL : 0 < L) (P : Nat → Prop)\n    (hp : ∀ i : Nat, i < L → P (q i)) :\n    ∀ i : Fin (width (foldPrefix L q)),\n      P (columns (foldPrefix L q) i.val) := by\n  apply (folded_all_iff (foldPrefix L q) P).mpr\n  constructor\n  · intro x hx\n    change x ∈ List.ofFn (fun i : Fin (L / 2) => q i.val) at hx\n    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx\n    exact hp i.val (Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self L 2))\n  · intro x hx\n    change x ∈ (inputCenter L q).toList at hx\n    by_cases he : L % 2 = 0\n    · simp [inputCenter, he] at hx\n    · have hxq : x = q (L / 2) := by\n        simpa only [inputCenter, he, if_false, Option.toList_some,\n          List.mem_singleton] using hx\n      subst x\n      exact hp (L / 2) (Nat.div_lt_self hL (by decide))"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.foldPrefix_head",
+      "local_name": "foldPrefix_head",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem foldPrefix_head {L : Nat} (q : Nat → Nat) (hL : 0 < L) :\n    columns (foldPrefix L q) 0 = q 0",
+      "binders": "{L : Nat} (q : Nat → Nat) (hL : 0 < L)",
+      "return_type": "columns (foldPrefix L q) 0 = q 0",
+      "full_type": "∀ {L : Nat} (q : Nat → Nat) (hL : 0 < L),\n  columns (foldPrefix L q) 0 = q 0",
+      "source_start_utf16": 9107,
+      "source_end_utf16": 9894,
+      "complete_declaration": "private theorem foldPrefix_head {L : Nat} (q : Nat → Nat) (hL : 0 < L) :\n    columns (foldPrefix L q) 0 = q 0 := by\n  cases hh : L / 2 with\n  | zero =>\n      have hL1 : L = 1 := by omega\n      subst L\n      simp only [columns, fullCoefficients, foldPrefix, inputCenter,\n        List.ofFn_zero, List.nil_append, List.reverse_nil, List.append_nil] <;> rfl\n  | succ k =>\n      have hp : 0 < L / 2 := by omega\n      change ((List.ofFn (fun i : Fin (L / 2) => q i.val)) ++\n        (inputCenter L q).toList ++\n        (List.ofFn (fun i : Fin (L / 2) => q i.val)).reverse).getD 0 0 = q 0\n      rw [List.getD_eq_getElem?_getD]\n      simp only [List.append_assoc]\n      rw [List.getElem?_append_left (by simpa only [List.length_ofFn] using hp)]\n      rw [List.getElem?_ofFn, dif_pos hp]\n      rfl"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.badWord_foldPrefix",
+      "local_name": "badWord_foldPrefix",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem badWord_foldPrefix {L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q) :\n    FiniteBad (foldPrefix L q)",
+      "binders": "{L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q)",
+      "return_type": "FiniteBad (foldPrefix L q)",
+      "full_type": "∀ {L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q),\n  FiniteBad (foldPrefix L q)",
+      "source_start_utf16": 10051,
+      "source_end_utf16": 10424,
+      "complete_declaration": "theorem badWord_foldPrefix {L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q) :\n    FiniteBad (foldPrefix L q) := by\n  rcases hb with hlo | ⟨hhead, heleven⟩\n  · exact Or.inl (foldPrefix_all_of_prefix ha.1 (fun x => x ≤ 9) hlo)\n  · exact Or.inr ⟨(foldPrefix_head q ha.1).trans hhead,\n      foldPrefix_all_of_prefix ha.1 (fun x => x = 0 ∨ x = 11) heleven⟩"
+    }
+  ],
+  "public_declarations": [
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA",
+      "local_name": "noBadDFA",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def noBadDFA : DFA 6",
+      "binders": "",
+      "return_type": "DFA 6",
+      "full_type": "DFA 6",
+      "source_start_utf16": 3467,
+      "source_end_utf16": 3540,
+      "complete_declaration": "def noBadDFA : DFA 6 :=\n  combine lowDFA elevenDFA (fun a b => !(a || b))"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.finiteBad_iff_badWord",
+      "local_name": "finiteBad_iff_badWord",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem finiteBad_iff_badWord (w : Word) :\n    FiniteBad w ↔ BadWord (width w) (columns w)",
+      "binders": "(w : Word)",
+      "return_type": "FiniteBad w ↔ BadWord (width w) (columns w)",
+      "full_type": "∀ (w : Word),\n  FiniteBad w ↔ BadWord (width w) (columns w)",
+      "source_start_utf16": 3542,
+      "source_end_utf16": 3820,
+      "complete_declaration": "theorem finiteBad_iff_badWord (w : Word) :\n    FiniteBad w ↔ BadWord (width w) (columns w) := by\n  constructor\n  · exact finiteBad_sound\n  · intro h\n    rcases h with h | ⟨hhead, h⟩\n    · exact Or.inl (fun i => h i.val i.isLt)\n    · exact Or.inr ⟨hhead, fun i => h i.val i.isLt⟩"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA_accepts",
+      "local_name": "noBadDFA_accepts",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem noBadDFA_accepts (w : Word) :\n    noBadDFA.accepts w ↔ ¬ FiniteBad w",
+      "binders": "(w : Word)",
+      "return_type": "noBadDFA.accepts w ↔ ¬ FiniteBad w",
+      "full_type": "∀ (w : Word),\n  noBadDFA.accepts w ↔ ¬ FiniteBad w",
+      "source_start_utf16": 7633,
+      "source_end_utf16": 8285,
+      "complete_declaration": "theorem noBadDFA_accepts (w : Word) :\n    noBadDFA.accepts w ↔ ¬ FiniteBad w := by\n  unfold noBadDFA DFA.accepts\n  have hnor (a b : Bool) :\n      (Bool.not (a || b) = true) ↔ ¬ (a = true ∨ b = true) := by\n    cases a <;> cases b <;> decide\n  rw [combine_final, hnor]\n  change ¬ (lowDFA.accepts w ∨ elevenDFA.accepts w) ↔ ¬ FiniteBad w\n  constructor\n  · intro h hb\n    rcases hb with hlo | heleven\n    · exact h (Or.inl ((low_accepts w).mpr hlo))\n    · exact h (Or.inr ((eleven_accepts w).mpr heleven))\n  · intro h hb\n    rcases hb with hlo | heleven\n    · exact h (Or.inl ((low_accepts w).mp hlo))\n    · exact h (Or.inr ((eleven_accepts w).mp heleven))"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "name": "P196.OriginalArithmeticGuard.CurrentBadComplement.badWord_foldPrefix",
+      "local_name": "badWord_foldPrefix",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem badWord_foldPrefix {L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q) :\n    FiniteBad (foldPrefix L q)",
+      "binders": "{L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q)",
+      "return_type": "FiniteBad (foldPrefix L q)",
+      "full_type": "∀ {L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q),\n  FiniteBad (foldPrefix L q)",
+      "source_start_utf16": 10051,
+      "source_end_utf16": 10424,
+      "complete_declaration": "theorem badWord_foldPrefix {L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q) :\n    FiniteBad (foldPrefix L q) := by\n  rcases hb with hlo | ⟨hhead, heleven⟩\n  · exact Or.inl (foldPrefix_all_of_prefix ha.1 (fun x => x ≤ 9) hlo)\n  · exact Or.inr ⟨(foldPrefix_head q ha.1).trans hhead,\n      foldPrefix_all_of_prefix ha.1 (fun x => x = 0 ∨ x = 11) heleven⟩"
+    }
+  ],
+  "ordered_audits": [
+    "P196.OriginalArithmeticGuard.CurrentBadComplement.finiteBad_iff_badWord",
+    "P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA_accepts",
+    "P196.OriginalArithmeticGuard.CurrentBadComplement.badWord_foldPrefix"
+  ],
+  "driver": {
+    "source": {
+      "git_blob": "1ef58aa09ad18ebe8cb5a56c67ecbab65db6f9c1",
+      "bytes": 1253,
+      "sha256": "c529e3881affd27d2fd8b7b3520ee9bbddb4c0f059247c3830b1d3fd3a610bf9"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.CurrentBadComplement\n\nnamespace P196.OriginalArithmeticGuard.CurrentBadComplement\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen FoldedDecimal\n\nset_option autoImplicit false\nset_option Elab.async false\nnoncomputable section\n\nexample : DFA 6 :=\n  @P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA\n\nexample : ∀ (w : Agent107.FoldedTransducer.Word),\n    FiniteBad w ↔ BadWord (width w) (columns w) :=\n  @P196.OriginalArithmeticGuard.CurrentBadComplement.finiteBad_iff_badWord\n\nexample : ∀ (w : Agent107.FoldedTransducer.Word),\n    noBadDFA.accepts w ↔ ¬ FiniteBad w :=\n  @P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA_accepts\n\nexample : ∀ {L : Nat} {q : Nat → Nat}\n    (ha : Admissible L q) (hb : BadWord L q),\n    FiniteBad (foldPrefix L q) :=\n  @P196.OriginalArithmeticGuard.CurrentBadComplement.badWord_foldPrefix\n\n#print axioms P196.OriginalArithmeticGuard.CurrentBadComplement.finiteBad_iff_badWord\n#print axioms P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA_accepts\n#print axioms P196.OriginalArithmeticGuard.CurrentBadComplement.badWord_foldPrefix\n\nend\nend P196.OriginalArithmeticGuard.CurrentBadComplement\n",
+    "public_type_count": 4,
+    "ordered_audits": [
+      "P196.OriginalArithmeticGuard.CurrentBadComplement.finiteBad_iff_badWord",
+      "P196.OriginalArithmeticGuard.CurrentBadComplement.noBadDFA_accepts",
+      "P196.OriginalArithmeticGuard.CurrentBadComplement.badWord_foldPrefix"
+    ],
+    "word_alias": "Every driver Word type is explicitly Agent107.FoldedTransducer.Word.",
+    "noncomputable_scope": true
+  },
+  "direct_contracts": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "FoldedDecimal.Admissible",
+      "local_name": "Admissible",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "binders": "(L : Nat) (q : Nat → Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat),\n  Prop",
+      "source_start_utf16": 58023,
+      "source_end_utf16": 58203,
+      "complete_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "imports": [
+        "Std"
+      ]
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "FoldedDecimal.BadWord",
+      "local_name": "BadWord",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def BadWord (L : Nat) (q : Nat → Nat) : Prop",
+      "binders": "(L : Nat) (q : Nat → Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat),\n  Prop",
+      "source_start_utf16": 58276,
+      "source_end_utf16": 58397,
+      "complete_declaration": "def BadWord (L : Nat) (q : Nat → Nat) : Prop :=\n  (∀ i, i < L → q i ≤ 9) ∨\n  (q 0 = 11 ∧ ∀ i, i < L → q i = 0 ∨ q i = 11)",
+      "imports": [
+        "Std"
+      ]
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "name": "Agent107.FoldedTransducer.Word",
+      "local_name": "Word",
+      "kind": "structure",
+      "visibility": "public",
+      "header": "structure Word",
+      "binders": "",
+      "return_type": "Type",
+      "full_type": "Type",
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "complete_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "imports": [
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      "type_resolution": "Explicit constructor sort of the original closed Nat/List/Option structure."
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "name": "Agent107.FoldedTransducer.inputCenter",
+      "local_name": "inputCenter",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def inputCenter (L : Nat) (q : Nat → Nat) : Option Nat",
+      "binders": "(L : Nat) (q : Nat → Nat)",
+      "return_type": "Option Nat",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat),\n  Option Nat",
+      "source_start_utf16": 2022,
+      "source_end_utf16": 2126,
+      "complete_declaration": "def inputCenter (L : Nat) (q : Nat → Nat) : Option Nat :=\n  if L % 2 = 0 then none else some (q (L / 2))",
+      "imports": [
+        "P196.Foundations.LychrelDigitSums"
+      ]
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "name": "Agent107.FoldedTransducer.foldPrefix",
+      "local_name": "foldPrefix",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word",
+      "binders": "(L : Nat) (q : Nat → Nat)",
+      "return_type": "Word",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat),\n  Word",
+      "source_start_utf16": 2615,
+      "source_end_utf16": 2729,
+      "complete_declaration": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word :=\n  ⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩",
+      "imports": [
+        "P196.Foundations.LychrelDigitSums"
+      ]
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+      "local_name": "fullCoefficients",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def fullCoefficients (w : Word) : List Nat",
+      "binders": "(w : Word)",
+      "return_type": "List Nat",
+      "full_type": "∀ (w : Word),\n  List Nat",
+      "source_start_utf16": 582,
+      "source_end_utf16": 675,
+      "complete_declaration": "def fullCoefficients (w : Word) : List Nat :=\n  w.pairs ++ w.center.toList ++ w.pairs.reverse",
+      "imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ]
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+      "local_name": "width",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def width (w : Word) : Nat",
+      "binders": "(w : Word)",
+      "return_type": "Nat",
+      "full_type": "∀ (w : Word),\n  Nat",
+      "source_start_utf16": 677,
+      "source_end_utf16": 734,
+      "complete_declaration": "def width (w : Word) : Nat := (fullCoefficients w).length",
+      "imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ]
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "name": "Agent104.DFASafety.FinitePrefixCertificate.columns",
+      "local_name": "columns",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def columns (w : Word) (i : Nat) : Nat",
+      "binders": "(w : Word) (i : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (w : Word) (i : Nat),\n  Nat",
+      "source_start_utf16": 736,
+      "source_end_utf16": 809,
+      "complete_declaration": "def columns (w : Word) (i : Nat) : Nat :=\n  (fullCoefficients w).getD i 0",
+      "imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ]
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "name": "Agent104.DFASafety.FinitePrefixCertificate.FiniteBad",
+      "local_name": "FiniteBad",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def FiniteBad (w : Word) : Prop",
+      "binders": "(w : Word)",
+      "return_type": "Prop",
+      "full_type": "∀ (w : Word),\n  Prop",
+      "source_start_utf16": 1953,
+      "source_end_utf16": 2214,
+      "complete_declaration": "def FiniteBad (w : Word) : Prop :=\n  (∀ i : Fin (width w), columns w i.val ≤ 9) ∨\n  (columns w 0 = 11 ∧\n    ∀ i : Fin (width w), columns w i.val = 0 ∨ columns w i.val = 11)\n\ninstance (w : Word) : Decidable (FiniteBad w) := by\n  unfold FiniteBad\n  infer_instance",
+      "imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ]
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "name": "Agent104.DFASafety.FinitePrefixCertificate.finiteBad_sound",
+      "local_name": "finiteBad_sound",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem finiteBad_sound {w : Word} (h : FiniteBad w) :\n    BadWord (width w) (columns w)",
+      "binders": "{w : Word} (h : FiniteBad w)",
+      "return_type": "BadWord (width w) (columns w)",
+      "full_type": "∀ {w : Word} (h : FiniteBad w),\n  BadWord (width w) (columns w)",
+      "source_start_utf16": 2216,
+      "source_end_utf16": 2430,
+      "complete_declaration": "theorem finiteBad_sound {w : Word} (h : FiniteBad w) :\n    BadWord (width w) (columns w) := by\n  rcases h with h | ⟨hhead, h⟩\n  · exact Or.inl (fun i hi => h ⟨i, hi⟩)\n  · exact Or.inr ⟨hhead, fun i hi => h ⟨i, hi⟩⟩",
+      "imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ]
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "name": "Agent107.FoldedDFA.DFA",
+      "local_name": "DFA",
+      "kind": "structure",
+      "visibility": "public",
+      "header": "structure DFA (N : Nat)",
+      "binders": "(N : Nat)",
+      "return_type": "Type",
+      "full_type": "∀ (N : Nat), Type",
+      "source_start_utf16": 799,
+      "source_end_utf16": 912,
+      "complete_declaration": "structure DFA (N : Nat) where\n  positive : 0 < N\n  step : Fin N → Nat → Fin N\n  final : Fin N → Option Nat → Bool",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+      ],
+      "type_resolution": "Explicit original parameterized finite-DFA structure sort."
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "name": "Agent107.FoldedDFA.DFA.start",
+      "local_name": "start",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def start {N : Nat} (M : DFA N) : Fin N",
+      "binders": "{N : Nat} (M : DFA N)",
+      "return_type": "Fin N",
+      "full_type": "∀ {N : Nat} (M : DFA N),\n  Fin N",
+      "source_start_utf16": 929,
+      "source_end_utf16": 987,
+      "complete_declaration": "def start {N : Nat} (M : DFA N) : Fin N := ⟨0, M.positive⟩",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+      ]
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "name": "Agent107.FoldedDFA.DFA.run",
+      "local_name": "run",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def run {N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat) : Fin N",
+      "binders": "{N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat)",
+      "return_type": "Fin N",
+      "full_type": "∀ {N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat),\n  Fin N",
+      "source_start_utf16": 989,
+      "source_end_utf16": 1077,
+      "complete_declaration": "def run {N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat) : Fin N :=\n  xs.foldl M.step a",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+      ]
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "name": "Agent107.FoldedDFA.DFA.accepts",
+      "local_name": "accepts",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop",
+      "binders": "{N : Nat} (M : DFA N) (w : Word)",
+      "return_type": "Prop",
+      "full_type": "∀ {N : Nat} (M : DFA N) (w : Word),\n  Prop",
+      "source_start_utf16": 1079,
+      "source_end_utf16": 1183,
+      "complete_declaration": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop :=\n  M.final (M.run M.start w.pairs) w.center = true",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+      ]
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "name": "Agent107.FoldedDFA.DFA.run_nil",
+      "local_name": "run_nil",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "@[simp] theorem run_nil {N : Nat} (M : DFA N) (a : Fin N) :\n    M.run a [] = a",
+      "binders": "{N : Nat} (M : DFA N) (a : Fin N)",
+      "return_type": "M.run a [] = a",
+      "full_type": "∀ {N : Nat} (M : DFA N) (a : Fin N),\n  M.run a [] = a",
+      "source_start_utf16": 1185,
+      "source_end_utf16": 1270,
+      "complete_declaration": "@[simp] theorem run_nil {N : Nat} (M : DFA N) (a : Fin N) :\n    M.run a [] = a := rfl",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+      ]
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "name": "Agent107.FoldedDFA.DFA.run_cons",
+      "local_name": "run_cons",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "@[simp] theorem run_cons {N : Nat} (M : DFA N) (a : Fin N)\n    (q : Nat) (xs : List Nat) :\n    M.run a (q :: xs) = M.run (M.step a q) xs",
+      "binders": "{N : Nat} (M : DFA N) (a : Fin N)\n    (q : Nat) (xs : List Nat)",
+      "return_type": "M.run a (q :: xs) = M.run (M.step a q) xs",
+      "full_type": "∀ {N : Nat} (M : DFA N) (a : Fin N)\n    (q : Nat) (xs : List Nat),\n  M.run a (q :: xs) = M.run (M.step a q) xs",
+      "source_start_utf16": 1272,
+      "source_end_utf16": 1415,
+      "complete_declaration": "@[simp] theorem run_cons {N : Nat} (M : DFA N) (a : Fin N)\n    (q : Nat) (xs : List Nat) :\n    M.run a (q :: xs) = M.run (M.step a q) xs := rfl",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Product",
+      "source": {
+        "git_blob": "06a4f479ece676335a77c18cd945d14af3801a71",
+        "bytes": 4062,
+        "sha256": "6daa199322c63308b1126ebb6681403909932cd7b87cbf279ee8ecb5a1279799"
+      },
+      "name": "P196.OriginalArithmeticGuard.combine",
+      "local_name": "combine",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def combine {N K : Nat} (A : DFA N) (B : DFA K)\n    (op : Bool → Bool → Bool) : DFA (N * K)",
+      "binders": "{N K : Nat} (A : DFA N) (B : DFA K)\n    (op : Bool → Bool → Bool)",
+      "return_type": "DFA (N * K)",
+      "full_type": "∀ {N K : Nat} (A : DFA N) (B : DFA K)\n    (op : Bool → Bool → Bool),\n  DFA (N * K)",
+      "source_start_utf16": 1284,
+      "source_end_utf16": 1627,
+      "complete_declaration": "def combine {N K : Nat} (A : DFA N) (B : DFA K)\n    (op : Bool → Bool → Bool) : DFA (N * K) where\n  positive := Nat.mul_pos A.positive B.positive\n  step s q := packState (A.step (leftState B.positive s) q)\n    (B.step (rightState B.positive s) q)\n  final s c := op (A.final (leftState B.positive s) c)\n    (B.final (rightState B.positive s) c)",
+      "imports": [
+        "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Product",
+      "source": {
+        "git_blob": "06a4f479ece676335a77c18cd945d14af3801a71",
+        "bytes": 4062,
+        "sha256": "6daa199322c63308b1126ebb6681403909932cd7b87cbf279ee8ecb5a1279799"
+      },
+      "name": "P196.OriginalArithmeticGuard.combine_final",
+      "local_name": "combine_final",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem combine_final {N K : Nat} (A : DFA N) (B : DFA K)\n    (op : Bool → Bool → Bool) (w : Word) :\n    (combine A B op).final ((combine A B op).run (combine A B op).start w.pairs) w.center =\n      op (A.final (A.run A.start w.pairs) w.center)\n        (B.final (B.run B.start w.pairs) w.center)",
+      "binders": "{N K : Nat} (A : DFA N) (B : DFA K)\n    (op : Bool → Bool → Bool) (w : Word)",
+      "return_type": "(combine A B op).final ((combine A B op).run (combine A B op).start w.pairs) w.center =\n      op (A.final (A.run A.start w.pairs) w.center)\n        (B.final (B.run B.start w.pairs) w.center)",
+      "full_type": "∀ {N K : Nat} (A : DFA N) (B : DFA K)\n    (op : Bool → Bool → Bool) (w : Word),\n  (combine A B op).final ((combine A B op).run (combine A B op).start w.pairs) w.center =\n      op (A.final (A.run A.start w.pairs) w.center)\n        (B.final (B.run B.start w.pairs) w.center)",
+      "source_start_utf16": 2239,
+      "source_end_utf16": 2629,
+      "complete_declaration": "theorem combine_final {N K : Nat} (A : DFA N) (B : DFA K)\n    (op : Bool → Bool → Bool) (w : Word) :\n    (combine A B op).final ((combine A B op).run (combine A B op).start w.pairs) w.center =\n      op (A.final (A.run A.start w.pairs) w.center)\n        (B.final (B.run B.start w.pairs) w.center) := by\n  rw [combine_start, combine_run]\n  simp only [combine, leftState_pack, rightState_pack]",
+      "imports": [
+        "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ]
+    }
+  ],
+  "source_closure": {
+    "git_blob": "21e753688d5b44afa53deb92b975f3280d297a5d",
+    "bytes": 330690,
+    "sha256": "790c128ca8314297d6484f44fcb904bcf923d687d754a696a3656ee8242c1563"
+  },
+  "whole_inverse": {
+    "git_blob": "a7e65311cb15d5afcdcc70f0619ab3b258223e96",
+    "bytes": 24119,
+    "sha256": "8763f852b458afb344749f61e91228f3a5d2bd8f2e121f098bf3a763d0cdbfd0"
+  },
+  "historical_checkpoint": {
+    "git_blob": "36c52fd6deab6fad12b6bf92b766d46176bbc9eb",
+    "bytes": 3924,
+    "sha256": "46d5a4ae9178f7f9f515d6f9a728b0a92ddb9604fad8af8f76a9052fbe7b7e15"
+  },
+  "work": {
+    "git_blob": "e96fece8b4af2545caf2e36dafc8408c4a4b71eb",
+    "bytes": 5166,
+    "sha256": "3d1e9cfc370d9e1df7df9af8d19755b5b2509d4a5ace704bdde3ce8c0bbb7b9b"
+  },
+  "counts": {
+    "own_declarations": 25,
+    "public_declarations": 4,
+    "private_declarations": 21,
+    "source_audits": 3,
+    "driver_types": 4,
+    "direct_contracts": 18,
+    "project_modules": 9,
+    "actual_providers": 8
+  },
+  "scope": [
+    "The low machine has two states. State1 is dead; the state0 run equals0 exactly when every pair coefficient is <=9. The optional center obeys the same bound.",
+    "The eleven machine has three states. A nonempty pair list enters state1 only at its first letter11, then retains state1 exactly for further0/11 letters. Empty pairs accept this bad pattern exactly at center some11.",
+    "The six-state Boolean NOR recognizes not FiniteBad for every original Word, without Ready, width, symmetry, or ancestry premises.",
+    "The one-way original fold bridge uses positive L, bounded pair/center indices, and literal head equality at L=1 or positive pair count. It does not copy Numeric's private full-fold geometry.",
+    "No Closed or Safe property of noBadDFA, accepted-language transfer, finite trajectory, or universal-arrival claim is asserted."
+  ],
+  "current_provider_authority": {
+    "git_blob": "840a055d2c56d2564f8acdf8d6351db220a710a6",
+    "bytes": 36275,
+    "sha256": "71023dd384608cf4f795d8b71b605d750b8836786fd775eca322845984824387"
+  },
+  "checkpoint_helper_correction": {
+    "before": "exact ih.mpr ht i (by simpa only [List.length_cons] using hi)",
+    "after": "exact ih.mpr ht i (Nat.lt_of_succ_lt_succ hi)",
+    "reason": "The cons/successor reverse branch needs to cancel Nat.succ from a strict bound. List.length_cons alone leaves i+1<length xs+1; the explicit accepted Nat.lt_of_succ_lt_succ transport supplies i<length xs. This is a static source correction, not an observed native diagnostic.",
+    "header_changed": false,
+    "other_checkpoint_bodies_changed": 0
+  },
+  "sdk_transport": {
+    "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean",
+    "exact_declaration": "theorem lt_of_succ_lt_succ {n m : Nat} : succ n < succ m → n < m := le_of_succ_le_succ"
+  },
+  "source_execution": 0,
+  "provider_execution": 0,
+  "numerical_search": 0,
+  "independent_peer": "ROOT_CURRENT_REPAIR_REVIEW_PENDING",
+  "historical_api": {
+    "git_blob": "4a1ab38e5bc4aa9f13b9e58976ae90bebc322cf9",
+    "bytes": 71914,
+    "sha256": "c34f9a15de2f873d9abbe4642f759e87c56bf057880470f9bd6a8eb6b9e86d91"
+  },
+  "historical_index": {
+    "git_blob": "a9c2abab52d241455e1284b4d6e75cff07778fc9",
+    "bytes": 2453,
+    "sha256": "fdc84aa866e6649f1516dbb5e0cb18cfb42b984a3c6c15fa2e08ebb5de869865"
+  },
+  "historical_whole_inverse": {
+    "git_blob": "e451103dab4b2da400fb629013739b9ddbba7589",
+    "bytes": 24079,
+    "sha256": "2760bcc54d998757c01e037c59e787cb6ff06be093eb9c3ab4f631109be93bbd"
+  },
+  "measured_repair": {
+    "original_source": {
+      "git_blob": "62871ce3323ce2194841ef299cbe38bcee139fec",
+      "bytes": 10374,
+      "sha256": "49f40b1eec6d65656c996a2e37a6a0870103e8708c4fb8df8f073ed6ca98fa50"
+    },
+    "original_guard13_batch": {
+      "git_blob": "e64522fbe627e68c8b03581b8010b80d5aeb9cdd",
+      "bytes": 237053,
+      "sha256": "b5eb74b97c0ecf7832d378b974d6194d2fc07e3dd31080af7760b50213ad546d"
+    },
+    "original_guard13_cache": {
+      "git_blob": "1354d416211637e3da80252fd92b2302e2c40e29",
+      "bytes": 108350,
+      "sha256": "d8ff77a1cc32b27b75a24f4ee07cffb8baec6a09ccdebb106428a0d98a726113"
+    },
+    "original_stdout": {
+      "git_blob": "2691ecf3b7832e22b8310d42984a657a35500052",
+      "bytes": 1951,
+      "sha256": "ef6f756e26702d2b1316238937570b84a2a902f06a72518077a690cad4cd43f5"
+    },
+    "original_receipt": {
+      "adoptable_object": false,
+      "dependency_cache_compiler_invocations": 0,
+      "elapsed_seconds": 0.5674514550000254,
+      "exit_code": 1,
+      "historical_object_reused": false,
+      "historical_registry_or_ledger_writes": 0,
+      "limits": {
+        "address_space_bytes": 6442450944,
+        "jobs": 1,
+        "timeout_seconds": 1200
+      },
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "new_guard_source_compiler_invocations": 1,
+      "original_invocations": 1,
+      "role": "new_guard_source",
+      "schema": "P196_ORIGINAL_GUARD_ISOLATED_SOURCE_RECEIPT_V1",
+      "source": {
+        "bytes": 10374,
+        "git_blob": "62871ce3323ce2194841ef299cbe38bcee139fec",
+        "sha256": "49f40b1eec6d65656c996a2e37a6a0870103e8708c4fb8df8f073ed6ca98fa50"
+      },
+      "status": "REJECTED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1951,
+        "sha256": "ef6f756e26702d2b1316238937570b84a2a902f06a72518077a690cad4cd43f5"
+      }
+    },
+    "exact_edits": [
+      {
+        "id": "specialize_folded_coefficient_predicate",
+        "before": "  rw [folded_all_iff]\n  rcases w with ⟨xs, c⟩",
+        "after": "  rw [folded_all_iff w (fun q : Nat => q = 0 ∨ q = 11)]\n  rcases w with ⟨xs, c⟩"
+      },
+      {
+        "id": "explicit_boolean_not_bridge",
+        "before": "  rw [combine_final, nor_eq_true]\n",
+        "after": "  have hnor (a b : Bool) :\n      (Bool.not (a || b) = true) ↔ ¬ (a = true ∨ b = true) := by\n    cases a <;> cases b <;> decide\n  rw [combine_final, hnor]\n"
+      },
+      {
+        "id": "positive_pair_list_head",
+        "before": "  | succ k =>\n      simp only [columns, fullCoefficients, foldPrefix, hh,\n        List.ofFn_succ, List.cons_append] <;> rfl\n",
+        "after": "  | succ k =>\n      have hp : 0 < L / 2 := by omega\n      change ((List.ofFn (fun i : Fin (L / 2) => q i.val)) ++\n        (inputCenter L q).toList ++\n        (List.ofFn (fun i : Fin (L / 2) => q i.val)).reverse).getD 0 0 = q 0\n      rw [List.getD_eq_getElem?_getD]\n      simp only [List.append_assoc]\n      rw [List.getElem?_append_left (by simpa only [List.length_ofFn] using hp)]\n      rw [List.getElem?_ofFn, dif_pos hp]\n      rfl\n"
+      }
+    ],
+    "sdk": {
+      "git_blob": "8f203c68c10c23527088469b1e23c3dd4a62c2a8",
+      "bytes": 931,
+      "sha256": "3615853f6e57b067d67b6b3f8a259b5415b4322e84970cc440b29fd5f9a5c6d4"
+    },
+    "public_headers_unchanged": true,
+    "all_headers_unchanged": true,
+    "driver_unchanged": true,
+    "independent_peer_owner": "Root"
+  }
+}
