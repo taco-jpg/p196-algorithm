@@ -1,0 +1,65 @@
+
+function checkRoom404(I,H,E,R,X,F){
+ const checks=[];const eq=(id,a,b)=>{const pass=JSON.stringify(a)===JSON.stringify(b);checks.push({id,pass,...(pass?{}:{actual:a,expected:b})});};const yes=(id,b)=>checks.push({id,pass:!!b});
+ const n=s=>R.maskLeanPreservingLength(s).replace(/\s+/g," ").trim();
+ const parse=b=>{const p=R.topBoundary(b,"assign"),head=b.slice(7,p).trim(),c=R.topBoundary(head,"colon"),binders=head.slice(0,c).trim();return{binders,args:E.binderArgs(binders),type:head.slice(c+1).trim(),proof:b.slice(p+2).trim(),full_assertion:b}};
+ const read=s=>{const blocks=X(s),queries=[...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1].trim()),records=blocks.map(parse);return{blocks,queries,records,counts:{assertions:blocks.length,args:records.reduce((a,b)=>a+b.args.length,0),bodies:records.filter(x=>/^by\s+(?:exact (?:Iff\.rfl|rfl)$|funext\b|constructor\b)/.test(x.proof)).length,queries:queries.length}};};
+ const apply=(s,ops,rev=false)=>{for(const o of rev?[...ops].reverse():ops){const before=rev?o.after:o.before,after=rev?o.before:o.after;if(s.slice(o.offset,o.offset+before.length)!==before)throw Error("bad inverse offset");s=s.slice(0,o.offset)+after+s.slice(o.offset+before.length);}return s;};
+ const A=JSON.parse(I.API),V=JSON.parse(I.INVERSE),S=JSON.parse(I.SUPPLY),reuse=JSON.parse(I.FOUNDATION_REUSE);
+ const pub=read(I.PUBLIC),imp=read(I.IMPORTED),full=read(I.FULL),prior=read(I.PARENT_FULL);
+ eq("source identity",H.ident(I.SOURCE),A.selected_source);
+ eq("public inventory",pub.counts,{assertions:3,args:21,bodies:0,queries:3});
+ eq("Foundation inventory",imp.counts,{assertions:2,args:5,bodies:0,queries:2});
+ eq("full inventory",full.counts,{assertions:240,args:1839,bodies:129,queries:240});
+ eq("prior inventory",prior.counts,{assertions:235,args:1813,bodies:129,queries:235});
+ eq("public names",[...I.SOURCE.matchAll(/^theorem (\S+)/gm)].map(m=>m[1]),A.public.map(x=>x.name));
+ const ds=A.public.map(d=>E.apiDecl(I.SOURCE,d.name,H.ident(I.SOURCE).git_blob));
+ ds.forEach((d,i)=>{for(const k of ["name","qualified","namespace","kind","header","binders","type","args","arity","body","declaration","opens"])eq("public "+d.name+" "+k,d[k],A.public[i][k]);eq("public full assertion "+d.name,E.publicExample(d),pub.blocks[i]);eq("public axiom query "+d.name,d.qualified,pub.queries[i]);});
+ eq("all public argument count",ds.reduce((z,d)=>z+d.arity,0),21);
+ A.foundation_owners.forEach((m,i)=>{const d=E.apiDecl(I.FOUNDATION,m.name,H.ident(I.FOUNDATION).git_blob);eq("Foundation full owner "+m.name,d,m);eq("Foundation full audit "+m.name,E.publicExample(d),imp.blocks[i]);eq("Foundation query "+m.name,d.qualified,imp.queries[i]);});
+ eq("inherited parent identity",H.ident(I.PARENT_SOURCE),A.direct_import.source);
+ const phase=E.apiDecl(I.PARENT_SOURCE,"TenEightAllLowReturnPhaseAt",H.ident(I.PARENT_SOURCE).git_blob),actual=E.apiDecl(I.PARENT_SOURCE,"ActualTenEightAllLowReturnHistory",H.ident(I.PARENT_SOURCE).git_blob),end=E.apiDecl(I.PARENT_SOURCE,"retain_same_ten_eight_all_low_return",H.ident(I.PARENT_SOURCE).git_blob);
+ eq("phase complete source API",phase,A.retained_phase);eq("actual complete source API",actual,A.retained_actual);eq("Original9 complete source API",end,A.unchanged_original_nine);
+ eq("new Original9 literal binders",ds[2].binders,end.binders);eq("new Original9 literal argument order",ds[2].args,end.args);
+ eq("Original9 literal nine",ds[2].args,["t","P","d","p","g","ht","old","fourth","start"]);
+ const pf=F.rightSpineFields(phase.body,R.maskLeanPreservingLength);
+ eq("exact91 source fields",pf,A.ordered_phase_fields);eq("91 field count",pf.length,91);
+ const names=F.proofTupleNames(ds[1].body,"rcases supplied with");eq("91 destructure length",names.length,91);eq("destructure metadata",names,A.destructure_names);
+ for(const[index,name,kind,text]of [[61,"a","exists","a"],[62,"L","exists","L"],[63,"hA","field","Canonical (orbit 196 (t - 9)) a L"],[68,"age","field","101 ≤ t - 9"],[78,"entryAt","field",pf[77].text]]){
+  eq("named field "+index,names[index-1],name);eq("field kind "+index,pf[index-1].kind,kind);eq("field content "+index,pf[index-1].text||pf[index-1].name,text);
+ }
+ eq("only five selected fields",names.filter(x=>x!=="_"),["a","L","hA","age","entryAt"]);
+ eq("used field metadata",A.used_phase_fields,[61,62,63,68,78].map(index=>({index,...pf[index-1]})));
+ const sy=E.apiDecl(I.SYSTEM,"EightEntrySystem",H.ident(I.SYSTEM).git_blob),gr=E.apiDecl(I.GROWING,"SameGrowingCoupledContext",H.ident(I.GROWING).git_blob);
+ eq("system full owner",sy,A.system_owner);eq("growing full owner",gr,A.growing_context_owner);
+ const syf=F.rightSpineFields(sy.body,R.maskLeanPreservingLength),grf=F.rightSpineFields(gr.body,R.maskLeanPreservingLength);
+ eq("system width field",syf[1].text,"W = L + 1");eq("system context field",syf[2].text,"SameGrowingCoupledContext W P q h p g");eq("context width field",grf[0].text,"P = W + 1");
+ yes("width projections literal",ds[1].body.includes("have width : W = L + 1 := system.2.1")&&ds[1].body.includes("have nextWidth : P = W + 1 := system.2.2.1.1"));
+ const phaseOut=F.rightSpineFields(ds[1].type,R.maskLeanPreservingLength);eq("whole phase first",phaseOut[0].text,"TenEightAllLowReturnPhaseAt t W P w d p g");
+ yes("phase proof keeps old",ds[1].body.includes("refine ⟨old, ?_, ?_⟩"));
+ const actOut=F.rightSpineFields(ds[2].type,R.maskLeanPreservingLength);eq("whole Actual first",actOut[0].text,"ActualTenEightAllLowReturnHistory t P d p g");
+ eq("one original supplier call",(ds[2].body.match(/\bretain_same_ten_eight_all_low_return\b/g)||[]).length,1);
+ eq("one pointwise application",(ds[2].body.match(/\bretain_same_phase_late_room\b/g)||[]).length,1);
+ yes("universal uses supplied SAME w/W",ds[2].body.includes("intro w W phase\n  exact retain_same_phase_late_room t W P w d p g phase"));
+ yes("retains both canonical bounds",ds[0].type==="n + 11 ≤ 4 * L ∧ 2 * L ≤ n + 7");
+ yes("auxiliary witness only width",(ds[0].body.match(/\bnumeric196_width_bounds\b/g)||[]).length===1&&ds[0].body.includes("have sameWidth : K = L :=")&&ds[0].body.includes("rw [sameWidth] at lower upper\n  exact ⟨lower, upper⟩"));
+ yes("actual clock unchanged",ds[1].type.includes("Canonical (orbit 196 (t - 9)) e K"));
+ yes("lower width retained",ds[1].type.includes("28 ≤ K ∧ 9 < K"));yes("W/P guard exact",ds[1].type.includes("columnSum w W 4 = 8 →\n      29 ≤ W ∧ 30 ≤ P ∧ 9 < W ∧ 9 < P"));
+ yes("no q7-specific gate",!ds[1].header.includes("q 7")&&!ds[1].header.includes("W 7"));
+ prior.blocks.forEach((b,i)=>eq("unchanged inherited assertion/query "+(i+1),[full.blocks[i],full.queries[i]],[b,prior.queries[i]]));
+ imp.blocks.forEach((b,i)=>eq("appended Foundation assertion/query "+(i+1),[full.blocks[235+i],full.queries[235+i]],[b,imp.queries[i]]));
+ pub.blocks.forEach((b,i)=>eq("appended public assertion/query "+(i+1),[full.blocks[237+i],full.queries[237+i]],[b,pub.queries[i]]));
+ A.full_audit.assertions.forEach((m,i)=>{const r=full.records[i];eq("full API assertion "+(i+1),[m.index_1,m.query,m.binders,m.args,m.type,m.proof,m.full_assertion],[i+1,full.queries[i],r.binders,r.args,r.type,r.proof,r.full_assertion]);});
+ eq("full API count",A.full_audit.assertions.length,240);eq("full API identity",A.full_audit.identity,H.ident(I.FULL));eq("full API inventory",A.full_audit.counts,full.counts);
+ V.additions.forEach((x,i)=>{const body=[I.SOURCE,I.PUBLIC,I.IMPORTED][i];eq("addition"+i+" before",x.before,H.ident(""));eq("addition"+i+" after",x.after,H.ident(body));eq("addition"+i+" forward",apply("",x.operations),body);eq("addition"+i+" inverse",apply(body,x.operations,true),"");});
+ eq("full inverse old",V.full_audit.before,H.ident(I.PARENT_FULL));eq("full inverse new",V.full_audit.after,H.ident(I.FULL));eq("full forward",apply(I.PARENT_FULL,V.full_audit.operations),I.FULL);eq("full inverse",apply(I.FULL,V.full_audit.operations,true),I.PARENT_FULL);
+ const layout=V.prepublication_layout;eq("computed prior identity",H.ident(layout.initial_body),layout.initial_identity);eq("layout forward",apply(layout.initial_body,[layout.operation]),I.SOURCE);eq("layout reverse",apply(I.SOURCE,[layout.operation],true),layout.initial_body);eq("layout status",layout.initial_status,"COMPUTED_ONLY_NOT_PUBLISHED");
+ eq("old files edited",V.old_files_edited,0);
+ eq("source one import",[...I.SOURCE.matchAll(/^import (.+)$/gm)].map(m=>m[1]),["P196.Direct196Nongrowth.TwoEntryActualTenEightResidualReturns"]);
+ eq("unchanged options",[...I.SOURCE.matchAll(/^set_option .+$/gm)].map(m=>m[0]),["set_option autoImplicit false","set_option Elab.async false"]);
+ yes("no proof admission",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(R.maskLeanPreservingLength(I.SOURCE).replace(/^#print axioms.*$/gm,"")));
+ eq("existing Foundation source binding",reuse.source_sha256,H.ident(I.FOUNDATION).sha256);eq("existing Foundation object binding",reuse.object_sha256,"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4");eq("existing accepted source commit",reuse.accepted_source_commit,"92af573a93dc23479019fd189ca711318fb086a1");eq("existing source-only older bridge",H.ident(I.OLDER_BRIDGE),V.unchanged.prior_older_age_bridge);
+ eq("supply original binders",S.original_nine.binders,end.binders);eq("supply original nine args",S.original_nine.args,end.args);eq("supply full original declaration",S.original_nine.full_declaration,end.declaration);eq("supply phase body",S.same_phase.full_body,phase.body);eq("supply exact selected fields",S.same_phase.fields,A.used_phase_fields);eq("supply names",S.same_phase.destructure,names);
+ eq("supply source",S.source,H.ident(I.SOURCE));eq("supply no new input",S.no_new_original9_input,true);eq("supply no predecessor",S.no_new_predecessor,true);eq("supply no branch closure",S.no_branch_exclusion,true);
+ return{schema:"p196.392.shared-late-room.checks.v1",kind:"SOURCE_DATA_ONLY",total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks};
+}
