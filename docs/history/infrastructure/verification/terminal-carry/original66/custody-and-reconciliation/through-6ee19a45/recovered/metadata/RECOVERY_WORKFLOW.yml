@@ -1,0 +1,50 @@
+name: P196 Native66 read-only original evidence recovery
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/494839-native66-recovery/ACTIVATE.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-494839-native66-evidence-recovery
+  cancel-in-progress: false
+jobs:
+  preserve:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch exact recovery script without repository checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, urllib.request
+          blob = "4324322c7c48a5bbfecfa397c4196f5178b78ab8"
+          request = urllib.request.Request(
+              'https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/' + blob,
+              headers={'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'], 'Accept': 'application/vnd.github+json'})
+          with urllib.request.urlopen(request, timeout=120) as response:
+              value = json.load(response)
+          assert value['encoding'] == 'base64'
+          data = base64.b64decode(value['content'])
+          assert len(data) == 17689
+          assert hashlib.sha256(data).hexdigest() == "f22a8fe7a5333c4b7ae579f0a69c1888348e7df3efbdf644e15d84e4537a14db"
+          assert hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == blob
+          with open('recover_original.py', 'xb') as output:
+              output.write(data)
+          PY
+      - name: Recover original artifact and emit exact critical members
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 recover_original.py 4324322c7c48a5bbfecfa397c4196f5178b78ab8
+      - name: Preserve original ZIP, complete member manifest and exact critical files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-native66-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-native66-recovery
+          if-no-files-found: error
+          retention-days: 30

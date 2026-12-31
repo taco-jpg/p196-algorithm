@@ -1,0 +1,2110 @@
+{
+  "schema": "P196_NATIVE66_38_55_CHECKER_DEVELOPMENT_V1",
+  "before_checker": "function(input,H){\n const checks=[];\n function check(name,condition,detail){checks.push({name,pass:!!condition,...(detail===undefined?{}:{detail})});}\n const ex=eval(\"(\"+input.extraction.source+\")\");\n const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const pin=(s,p)=>H.equal(H.textPin(s),p);\n const lines=(s,re)=>s.match(re)||[];\n const counts={subjects:input.entries.length,headers:0,other_bodies:0,changed_bodies:0,audits:0,accepted:input.dependency_graph.accepted_nodes.length};\n const graph=new Map(input.dependency_graph.accepted_nodes.map(x=>[x.module,x]));\n check(\"two assigned subjects only\",same(input.entries.map(x=>x.index),[38,55]));\n check(\"baseline 1084/773 unchanged\",input.baseline.accepted_count===1084&&input.baseline.consumed_count===773);\n check(\"no missing project imports\",input.dependency_graph.missing.length===0);\n for(const e of input.entries){\n  const p=\"source\"+e.index+\": \";\n  check(p+\"old byte identity\",pin(e.full_before,e.before));\n  check(p+\"fresh byte identity\",pin(e.full_after,e.after));\n  check(p+\"fresh identity differs\",e.before.git_blob!==e.after.git_blob);\n  check(p+\"unique forward region\",e.full_before.split(e.operation.before).length===2);\n  check(p+\"unique reverse region\",e.full_after.split(e.operation.after).length===2);\n  check(p+\"whole forward exact\",e.full_before.replace(e.operation.before,e.operation.after)===e.full_after);\n  check(p+\"whole reverse exact\",e.full_after.replace(e.operation.after,e.operation.before)===e.full_before);\n  check(p+\"character offset\",e.full_before.indexOf(e.operation.before)===e.operation.offset_code_units);\n  check(p+\"byte offset\",unescape(encodeURIComponent(e.full_before.slice(0,e.operation.offset_code_units))).length===e.operation.offset_utf8_bytes);\n  const a=ex(e.full_before),b=ex(e.full_after);\n  check(p+\"declaration count\",a.length===b.length&&a.length===e.declaration_comparison.length);\n  for(let i=0;i<a.length;i++){\n   check(p+\"name \"+i,a[i].qualified_name===b[i].qualified_name);\n   check(p+\"type \"+a[i].name,a[i].full_type===b[i].full_type);counts.headers++;\n   check(p+\"stored old declaration \"+i,same(a[i],e.declaration_comparison[i].before));\n   check(p+\"stored fresh declaration \"+i,same(b[i],e.declaration_comparison[i].after));\n   if(a[i].name===e.measured_theorem){\n    check(p+\"only measured theorem body changes\",a[i].full_body!==b[i].full_body);counts.changed_bodies++;\n    check(p+\"kernel decision retained\",b[i].full_body.trimEnd().endsWith(\"decide +kernel\"));\n    check(p+\"no classical fallback\",!/\\bclassical\\b|Classical\\.propDecidable|\\bnative_decide\\b|\\baxiom\\b|\\bsorry\\b|\\badmit\\b/.test(e.operation.after));\n    check(p+\"local instances explicit\",/\\bletI\\b/.test(e.operation.after)&&/\\binfer_instance\\b/.test(e.operation.after));\n   }else{\n    check(p+\"other body \"+a[i].name,a[i].full_body===b[i].full_body);counts.other_bodies++;\n   }\n  }\n  for(const [field,re] of [[\"imports\",/^import .+$/gm],[\"options\",/^set_option .+$/gm],[\"audits\",/^#print axioms .+$/gm]]){\n   check(p+field+\" literal preservation\",same(lines(e.full_before,re),lines(e.full_after,re)));\n  }\n  check(p+\"imports match target\",same(lines(e.full_after,/^import .+$/gm).map(x=>x.slice(7)),e.imports));\n  check(p+\"options match target\",same(lines(e.full_after,/^set_option .+$/gm),e.options));\n  check(p+\"audit lines match target\",same(lines(e.full_after,/^#print axioms .+$/gm),e.literal_ordered_audits));\n  const ns=(e.full_after.match(/^namespace\\s+(\\S+)/m)||[])[1];\n  check(p+\"qualified audit names\",same(e.literal_ordered_audits.map(x=>ns+\".\"+x.slice(\"#print axioms \".length)),e.ordered_audits));\n  counts.audits+=e.ordered_audits.length;\n  for(const k of [\"receipt\",\"consumed\",\"stdout\",\"stderr\"])check(p+k+\" exact\",pin(e[k].raw,e[k].pin));\n  check(p+\"receipt raw and parsed\",same(JSON.parse(e.receipt.raw),e.receipt.parsed));\n  check(p+\"marker raw and parsed\",same(JSON.parse(e.consumed.raw),e.consumed.parsed));\n  const r=e.receipt.parsed,c=e.consumed.parsed;\n  check(p+\"receipt source\",same(r.source,e.before)&&r.module===e.module);\n  check(p+\"one original failure\",r.status===\"REJECTED\"&&r.exit_code===1&&r.original_invocations===1&&r.accepted_provider_invocations===0);\n  check(p+\"not adoptable\",r.adoptable_object===false);\n  check(p+\"stdout binding\",r.stdout.bytes===e.stdout.pin.bytes&&r.stdout.sha256===e.stdout.pin.sha256);\n  check(p+\"empty stderr binding\",r.stderr.bytes===0&&r.stderr.sha256===e.stderr.pin.sha256);\n  check(p+\"consumed no reentry\",c.status===\"CONSUMED_BEFORE_PROCESS_ENTRY\"&&c.reentry_allowed===false&&c.unknown_outcome_requires_preservation===true);\n  check(p+\"marker target identity\",c.target.index===e.index&&same(c.target.source,e.before)&&c.target.module===e.module&&c.target.relative_source===e.relative_source);\n  check(p+\"marker limits\",same(c.limits,r.limits)&&r.limits.timeout_seconds===1200&&r.limits.address_space_bytes===6442450944&&r.limits.jobs===1);\n  check(p+\"batch row exact\",same(e.original_batch_row,r));\n  check(p+\"exact measured error\",e.stdout.raw.startsWith(e.relative_source+\":\"+(e.index===38?\"96\":\"137\")+\":2: error: failed to synthesize\\n  Decidable\"));\n  check(p+\"one diagnostic error\",lines(e.stdout.raw,/: error:/g).length===1);\n  check(p+\"fresh absent from canonical consumption\",!input.consumed773_ids.includes(e.after.git_blob));\n  check(p+\"fresh absent from accepted providers\",![...graph.values()].some(x=>x.source.git_blob===e.after.git_blob));\n  for(const m of e.imports)check(p+\"accepted direct \"+m,graph.has(m));\n }\n for(const s of input.defining_sources){\n  check(\"supplier bytes \"+s.module,pin(s.full_source,s.source));\n  check(\"supplier source authority \"+s.module,same(graph.get(s.module)?.source,s.source));\n  check(\"supplier imports \"+s.module,same(lines(s.full_source,/^import .+$/gm).map(x=>x.slice(7)),s.imports)&&same(s.imports,graph.get(s.module)?.imports));\n  check(\"supplier declarations \"+s.module,same(ex(s.full_source),s.declarations));\n  for(const d of s.declarations)check(\"complete supplier header \"+d.qualified_name,d.full_type.length>0);\n }\n for(const n of graph.values()){\n  check(\"provider source pin \"+n.module,!!n.source?.git_blob&&n.source.bytes>0);\n  check(\"provider object authority \"+n.module,!!n.object?.sha256&&n.object.bytes>0&&!!n.provider);\n  for(const m of n.imports||[])check(\"graph resolves \"+n.module+\" -> \"+m,graph.has(m)||input.dependency_graph.sdk_boundary.includes(m));\n }\n const trace=input.entries.find(x=>x.index===55).full_after.match(/structure Trace where\\n([\\s\\S]*?)\\ndef trace/)[1];\n check(\"Trace fields retain 29 Nat coordinates\",(trace.match(/^  \\w+ : Nat$/gm)||[]).length===29);\n const selected=input.entries.find(x=>x.index===55).declaration_comparison.find(x=>x.before.name===\"selected_of_equations\");\n check(\"record-valued public conclusion complete\",selected.after.full_type.includes(\"Selected {c71:=\")&&selected.after.full_type.includes(\"a1:=F,p2:=p2} \"));\n check(\"all limits unchanged in repairs\",input.entries.every(x=>!x.operation.after.includes(\"set_option\")));\n check(\"local decision declarations 2 and5\",input.entries[0].operation.after.match(/\\bletI\\b/g).length===2&&input.entries[1].operation.after.match(/\\bletI\\b/g).length===5);\n check(\"baseline plus Original66 overlay qualified\",input.original_batch.summary.passes===9&&input.original_batch.summary.rejected===4&&input.original_batch.summary.uninvoked===49);\n check(\"no execution\",Object.values(input.execution).every(x=>x===0));\n return {schema:\"P196_NATIVE66_38_55_STATIC_CHECK_RESULT_V1\",counts,comparisons:checks.length,failures:checks.filter(x=>!x.pass).length,checks,qualification:\"Static source/metadata comparisons only. No Lean, source, predicate, certificate, arithmetic table, provider or control was evaluated.\"};\n}",
+  "before_result": {
+    "schema": "P196_NATIVE66_38_55_STATIC_CHECK_RESULT_V1",
+    "counts": {
+      "subjects": 2,
+      "headers": 48,
+      "other_bodies": 46,
+      "changed_bodies": 2,
+      "audits": 22,
+      "accepted": 21
+    },
+    "comparisons": 521,
+    "failures": 4,
+    "checks": [
+      {
+        "name": "two assigned subjects only",
+        "pass": true
+      },
+      {
+        "name": "baseline 1084/773 unchanged",
+        "pass": true
+      },
+      {
+        "name": "no missing project imports",
+        "pass": true
+      },
+      {
+        "name": "source38: old byte identity",
+        "pass": true
+      },
+      {
+        "name": "source38: fresh byte identity",
+        "pass": true
+      },
+      {
+        "name": "source38: fresh identity differs",
+        "pass": true
+      },
+      {
+        "name": "source38: unique forward region",
+        "pass": true
+      },
+      {
+        "name": "source38: unique reverse region",
+        "pass": true
+      },
+      {
+        "name": "source38: whole forward exact",
+        "pass": true
+      },
+      {
+        "name": "source38: whole reverse exact",
+        "pass": true
+      },
+      {
+        "name": "source38: character offset",
+        "pass": true
+      },
+      {
+        "name": "source38: byte offset",
+        "pass": true
+      },
+      {
+        "name": "source38: declaration count",
+        "pass": true
+      },
+      {
+        "name": "source38: name 0",
+        "pass": true
+      },
+      {
+        "name": "source38: type eighth67",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 0",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 0",
+        "pass": true
+      },
+      {
+        "name": "source38: other body eighth67",
+        "pass": true
+      },
+      {
+        "name": "source38: name 1",
+        "pass": true
+      },
+      {
+        "name": "source38: type ninth67",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 1",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 1",
+        "pass": true
+      },
+      {
+        "name": "source38: other body ninth67",
+        "pass": true
+      },
+      {
+        "name": "source38: name 2",
+        "pass": true
+      },
+      {
+        "name": "source38: type ninth68",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 2",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 2",
+        "pass": true
+      },
+      {
+        "name": "source38: other body ninth68",
+        "pass": true
+      },
+      {
+        "name": "source38: name 3",
+        "pass": true
+      },
+      {
+        "name": "source38: type eighth69",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 3",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 3",
+        "pass": true
+      },
+      {
+        "name": "source38: other body eighth69",
+        "pass": true
+      },
+      {
+        "name": "source38: name 4",
+        "pass": true
+      },
+      {
+        "name": "source38: type FirstPort",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 4",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 4",
+        "pass": true
+      },
+      {
+        "name": "source38: other body FirstPort",
+        "pass": true
+      },
+      {
+        "name": "source38: name 5",
+        "pass": true
+      },
+      {
+        "name": "source38: type image66_eighth",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 5",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 5",
+        "pass": true
+      },
+      {
+        "name": "source38: other body image66_eighth",
+        "pass": true
+      },
+      {
+        "name": "source38: name 6",
+        "pass": true
+      },
+      {
+        "name": "source38: type first_certificate",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 6",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 6",
+        "pass": true
+      },
+      {
+        "name": "source38: other body first_certificate",
+        "pass": true
+      },
+      {
+        "name": "source38: name 7",
+        "pass": true
+      },
+      {
+        "name": "source38: type first_sources",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 7",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 7",
+        "pass": true
+      },
+      {
+        "name": "source38: other body first_sources",
+        "pass": true
+      },
+      {
+        "name": "source38: name 8",
+        "pass": true
+      },
+      {
+        "name": "source38: type first_values",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 8",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 8",
+        "pass": true
+      },
+      {
+        "name": "source38: other body first_values",
+        "pass": true
+      },
+      {
+        "name": "source38: name 9",
+        "pass": true
+      },
+      {
+        "name": "source38: type image66_ninth",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 9",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 9",
+        "pass": true
+      },
+      {
+        "name": "source38: other body image66_ninth",
+        "pass": true
+      },
+      {
+        "name": "source38: name 10",
+        "pass": true
+      },
+      {
+        "name": "source38: type image67_ninth",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 10",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 10",
+        "pass": true
+      },
+      {
+        "name": "source38: other body image67_ninth",
+        "pass": true
+      },
+      {
+        "name": "source38: name 11",
+        "pass": true
+      },
+      {
+        "name": "source38: type low66_nine",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 11",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 11",
+        "pass": true
+      },
+      {
+        "name": "source38: other body low66_nine",
+        "pass": true
+      },
+      {
+        "name": "source38: name 12",
+        "pass": true
+      },
+      {
+        "name": "source38: type NoTrap",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 12",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 12",
+        "pass": true
+      },
+      {
+        "name": "source38: other body NoTrap",
+        "pass": true
+      },
+      {
+        "name": "source38: name 13",
+        "pass": true
+      },
+      {
+        "name": "source38: type NinthPort",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 13",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 13",
+        "pass": true
+      },
+      {
+        "name": "source38: other body NinthPort",
+        "pass": true
+      },
+      {
+        "name": "source38: name 14",
+        "pass": true
+      },
+      {
+        "name": "source38: type NinthGate",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 14",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 14",
+        "pass": true
+      },
+      {
+        "name": "source38: other body NinthGate",
+        "pass": true
+      },
+      {
+        "name": "source38: name 15",
+        "pass": true
+      },
+      {
+        "name": "source38: type ninth_certificate",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 15",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 15",
+        "pass": true
+      },
+      {
+        "name": "source38: only measured theorem body changes",
+        "pass": true
+      },
+      {
+        "name": "source38: kernel decision retained",
+        "pass": true
+      },
+      {
+        "name": "source38: no classical fallback",
+        "pass": true
+      },
+      {
+        "name": "source38: local instances explicit",
+        "pass": true
+      },
+      {
+        "name": "source38: name 16",
+        "pass": true
+      },
+      {
+        "name": "source38: type ninth_ports",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 16",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 16",
+        "pass": true
+      },
+      {
+        "name": "source38: other body ninth_ports",
+        "pass": true
+      },
+      {
+        "name": "source38: name 17",
+        "pass": true
+      },
+      {
+        "name": "source38: type ninth_values",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 17",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 17",
+        "pass": true
+      },
+      {
+        "name": "source38: other body ninth_values",
+        "pass": true
+      },
+      {
+        "name": "source38: name 18",
+        "pass": true
+      },
+      {
+        "name": "source38: type seven_source",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 18",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 18",
+        "pass": true
+      },
+      {
+        "name": "source38: other body seven_source",
+        "pass": true
+      },
+      {
+        "name": "source38: name 19",
+        "pass": true
+      },
+      {
+        "name": "source38: type nine_source",
+        "pass": true
+      },
+      {
+        "name": "source38: stored old declaration 19",
+        "pass": true
+      },
+      {
+        "name": "source38: stored fresh declaration 19",
+        "pass": true
+      },
+      {
+        "name": "source38: other body nine_source",
+        "pass": true
+      },
+      {
+        "name": "source38: imports literal preservation",
+        "pass": true
+      },
+      {
+        "name": "source38: options literal preservation",
+        "pass": true
+      },
+      {
+        "name": "source38: audits literal preservation",
+        "pass": true
+      },
+      {
+        "name": "source38: imports match target",
+        "pass": true
+      },
+      {
+        "name": "source38: options match target",
+        "pass": true
+      },
+      {
+        "name": "source38: audit lines match target",
+        "pass": true
+      },
+      {
+        "name": "source38: qualified audit names",
+        "pass": true
+      },
+      {
+        "name": "source38: receipt exact",
+        "pass": true
+      },
+      {
+        "name": "source38: consumed exact",
+        "pass": true
+      },
+      {
+        "name": "source38: stdout exact",
+        "pass": true
+      },
+      {
+        "name": "source38: stderr exact",
+        "pass": true
+      },
+      {
+        "name": "source38: receipt raw and parsed",
+        "pass": true
+      },
+      {
+        "name": "source38: marker raw and parsed",
+        "pass": true
+      },
+      {
+        "name": "source38: receipt source",
+        "pass": false
+      },
+      {
+        "name": "source38: one original failure",
+        "pass": true
+      },
+      {
+        "name": "source38: not adoptable",
+        "pass": true
+      },
+      {
+        "name": "source38: stdout binding",
+        "pass": true
+      },
+      {
+        "name": "source38: empty stderr binding",
+        "pass": true
+      },
+      {
+        "name": "source38: consumed no reentry",
+        "pass": true
+      },
+      {
+        "name": "source38: marker target identity",
+        "pass": false
+      },
+      {
+        "name": "source38: marker limits",
+        "pass": true
+      },
+      {
+        "name": "source38: batch row exact",
+        "pass": true
+      },
+      {
+        "name": "source38: exact measured error",
+        "pass": true
+      },
+      {
+        "name": "source38: one diagnostic error",
+        "pass": true
+      },
+      {
+        "name": "source38: fresh absent from canonical consumption",
+        "pass": true
+      },
+      {
+        "name": "source38: fresh absent from accepted providers",
+        "pass": true
+      },
+      {
+        "name": "source38: accepted direct P196.W20ScalarT240.Terminal69SixSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "source38: accepted direct P196.W20ScalarT240.Terminal65EightSeventhRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "source55: old byte identity",
+        "pass": true
+      },
+      {
+        "name": "source55: fresh byte identity",
+        "pass": true
+      },
+      {
+        "name": "source55: fresh identity differs",
+        "pass": true
+      },
+      {
+        "name": "source55: unique forward region",
+        "pass": true
+      },
+      {
+        "name": "source55: unique reverse region",
+        "pass": true
+      },
+      {
+        "name": "source55: whole forward exact",
+        "pass": true
+      },
+      {
+        "name": "source55: whole reverse exact",
+        "pass": true
+      },
+      {
+        "name": "source55: character offset",
+        "pass": true
+      },
+      {
+        "name": "source55: byte offset",
+        "pass": true
+      },
+      {
+        "name": "source55: declaration count",
+        "pass": true
+      },
+      {
+        "name": "source55: name 0",
+        "pass": true
+      },
+      {
+        "name": "source55: type seventh74",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 0",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 0",
+        "pass": true
+      },
+      {
+        "name": "source55: other body seventh74",
+        "pass": true
+      },
+      {
+        "name": "source55: name 1",
+        "pass": true
+      },
+      {
+        "name": "source55: type seventh75",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 1",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 1",
+        "pass": true
+      },
+      {
+        "name": "source55: other body seventh75",
+        "pass": true
+      },
+      {
+        "name": "source55: name 2",
+        "pass": true
+      },
+      {
+        "name": "source55: type fifth77",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 2",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 2",
+        "pass": true
+      },
+      {
+        "name": "source55: other body fifth77",
+        "pass": true
+      },
+      {
+        "name": "source55: name 3",
+        "pass": true
+      },
+      {
+        "name": "source55: type fifth78",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 3",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 3",
+        "pass": true
+      },
+      {
+        "name": "source55: other body fifth78",
+        "pass": true
+      },
+      {
+        "name": "source55: name 4",
+        "pass": true
+      },
+      {
+        "name": "source55: type fifth79",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 4",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 4",
+        "pass": true
+      },
+      {
+        "name": "source55: other body fifth79",
+        "pass": true
+      },
+      {
+        "name": "source55: name 5",
+        "pass": true
+      },
+      {
+        "name": "source55: type nextFifth",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 5",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 5",
+        "pass": true
+      },
+      {
+        "name": "source55: other body nextFifth",
+        "pass": true
+      },
+      {
+        "name": "source55: name 6",
+        "pass": true
+      },
+      {
+        "name": "source55: type fourth1",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 6",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 6",
+        "pass": true
+      },
+      {
+        "name": "source55: other body fourth1",
+        "pass": true
+      },
+      {
+        "name": "source55: name 7",
+        "pass": true
+      },
+      {
+        "name": "source55: type fourth2",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 7",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 7",
+        "pass": true
+      },
+      {
+        "name": "source55: other body fourth2",
+        "pass": true
+      },
+      {
+        "name": "source55: name 8",
+        "pass": true
+      },
+      {
+        "name": "source55: type seventh76",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 8",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 8",
+        "pass": true
+      },
+      {
+        "name": "source55: other body seventh76",
+        "pass": true
+      },
+      {
+        "name": "source55: name 9",
+        "pass": true
+      },
+      {
+        "name": "source55: type sixth77",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 9",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 9",
+        "pass": true
+      },
+      {
+        "name": "source55: other body sixth77",
+        "pass": true
+      },
+      {
+        "name": "source55: name 10",
+        "pass": true
+      },
+      {
+        "name": "source55: type sixth78",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 10",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 10",
+        "pass": true
+      },
+      {
+        "name": "source55: other body sixth78",
+        "pass": true
+      },
+      {
+        "name": "source55: name 11",
+        "pass": true
+      },
+      {
+        "name": "source55: type sixth79",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 11",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 11",
+        "pass": true
+      },
+      {
+        "name": "source55: other body sixth79",
+        "pass": true
+      },
+      {
+        "name": "source55: name 12",
+        "pass": true
+      },
+      {
+        "name": "source55: type nextSixth",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 12",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 12",
+        "pass": true
+      },
+      {
+        "name": "source55: other body nextSixth",
+        "pass": true
+      },
+      {
+        "name": "source55: name 13",
+        "pass": true
+      },
+      {
+        "name": "source55: type nextFirstFifth",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 13",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 13",
+        "pass": true
+      },
+      {
+        "name": "source55: other body nextFirstFifth",
+        "pass": true
+      },
+      {
+        "name": "source55: name 14",
+        "pass": true
+      },
+      {
+        "name": "source55: type image75_seventh",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 14",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 14",
+        "pass": true
+      },
+      {
+        "name": "source55: other body image75_seventh",
+        "pass": true
+      },
+      {
+        "name": "source55: name 15",
+        "pass": true
+      },
+      {
+        "name": "source55: type image76_sixth",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 15",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 15",
+        "pass": true
+      },
+      {
+        "name": "source55: other body image76_sixth",
+        "pass": true
+      },
+      {
+        "name": "source55: name 16",
+        "pass": true
+      },
+      {
+        "name": "source55: type image77_sixth",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 16",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 16",
+        "pass": true
+      },
+      {
+        "name": "source55: other body image77_sixth",
+        "pass": true
+      },
+      {
+        "name": "source55: name 17",
+        "pass": true
+      },
+      {
+        "name": "source55: type image78_sixth",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 17",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 17",
+        "pass": true
+      },
+      {
+        "name": "source55: other body image78_sixth",
+        "pass": true
+      },
+      {
+        "name": "source55: name 18",
+        "pass": true
+      },
+      {
+        "name": "source55: type image79_sixth",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 18",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 18",
+        "pass": true
+      },
+      {
+        "name": "source55: other body image79_sixth",
+        "pass": true
+      },
+      {
+        "name": "source55: name 19",
+        "pass": true
+      },
+      {
+        "name": "source55: type image0_fifth",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 19",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 19",
+        "pass": true
+      },
+      {
+        "name": "source55: other body image0_fifth",
+        "pass": true
+      },
+      {
+        "name": "source55: name 20",
+        "pass": true
+      },
+      {
+        "name": "source55: type Trace",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 20",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 20",
+        "pass": true
+      },
+      {
+        "name": "source55: other body Trace",
+        "pass": true
+      },
+      {
+        "name": "source55: name 21",
+        "pass": true
+      },
+      {
+        "name": "source55: type trace",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 21",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 21",
+        "pass": true
+      },
+      {
+        "name": "source55: other body trace",
+        "pass": true
+      },
+      {
+        "name": "source55: name 22",
+        "pass": true
+      },
+      {
+        "name": "source55: type Gate",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 22",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 22",
+        "pass": true
+      },
+      {
+        "name": "source55: other body Gate",
+        "pass": true
+      },
+      {
+        "name": "source55: name 23",
+        "pass": true
+      },
+      {
+        "name": "source55: type Selected",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 23",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 23",
+        "pass": true
+      },
+      {
+        "name": "source55: other body Selected",
+        "pass": true
+      },
+      {
+        "name": "source55: name 24",
+        "pass": true
+      },
+      {
+        "name": "source55: type fourteen_certificate",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 24",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 24",
+        "pass": true
+      },
+      {
+        "name": "source55: only measured theorem body changes",
+        "pass": true
+      },
+      {
+        "name": "source55: kernel decision retained",
+        "pass": true
+      },
+      {
+        "name": "source55: no classical fallback",
+        "pass": true
+      },
+      {
+        "name": "source55: local instances explicit",
+        "pass": true
+      },
+      {
+        "name": "source55: name 25",
+        "pass": true
+      },
+      {
+        "name": "source55: type early_seventy_three",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 25",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 25",
+        "pass": true
+      },
+      {
+        "name": "source55: other body early_seventy_three",
+        "pass": true
+      },
+      {
+        "name": "source55: name 26",
+        "pass": true
+      },
+      {
+        "name": "source55: type incoming_ten_linear",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 26",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 26",
+        "pass": true
+      },
+      {
+        "name": "source55: other body incoming_ten_linear",
+        "pass": true
+      },
+      {
+        "name": "source55: name 27",
+        "pass": true
+      },
+      {
+        "name": "source55: type selected_of_equations",
+        "pass": true
+      },
+      {
+        "name": "source55: stored old declaration 27",
+        "pass": true
+      },
+      {
+        "name": "source55: stored fresh declaration 27",
+        "pass": true
+      },
+      {
+        "name": "source55: other body selected_of_equations",
+        "pass": true
+      },
+      {
+        "name": "source55: imports literal preservation",
+        "pass": true
+      },
+      {
+        "name": "source55: options literal preservation",
+        "pass": true
+      },
+      {
+        "name": "source55: audits literal preservation",
+        "pass": true
+      },
+      {
+        "name": "source55: imports match target",
+        "pass": true
+      },
+      {
+        "name": "source55: options match target",
+        "pass": true
+      },
+      {
+        "name": "source55: audit lines match target",
+        "pass": true
+      },
+      {
+        "name": "source55: qualified audit names",
+        "pass": true
+      },
+      {
+        "name": "source55: receipt exact",
+        "pass": true
+      },
+      {
+        "name": "source55: consumed exact",
+        "pass": true
+      },
+      {
+        "name": "source55: stdout exact",
+        "pass": true
+      },
+      {
+        "name": "source55: stderr exact",
+        "pass": true
+      },
+      {
+        "name": "source55: receipt raw and parsed",
+        "pass": true
+      },
+      {
+        "name": "source55: marker raw and parsed",
+        "pass": true
+      },
+      {
+        "name": "source55: receipt source",
+        "pass": false
+      },
+      {
+        "name": "source55: one original failure",
+        "pass": true
+      },
+      {
+        "name": "source55: not adoptable",
+        "pass": true
+      },
+      {
+        "name": "source55: stdout binding",
+        "pass": true
+      },
+      {
+        "name": "source55: empty stderr binding",
+        "pass": true
+      },
+      {
+        "name": "source55: consumed no reentry",
+        "pass": true
+      },
+      {
+        "name": "source55: marker target identity",
+        "pass": false
+      },
+      {
+        "name": "source55: marker limits",
+        "pass": true
+      },
+      {
+        "name": "source55: batch row exact",
+        "pass": true
+      },
+      {
+        "name": "source55: exact measured error",
+        "pass": true
+      },
+      {
+        "name": "source55: one diagnostic error",
+        "pass": true
+      },
+      {
+        "name": "source55: fresh absent from canonical consumption",
+        "pass": true
+      },
+      {
+        "name": "source55: fresh absent from accepted providers",
+        "pass": true
+      },
+      {
+        "name": "source55: accepted direct P196.W20ScalarT240.Terminal69FiveSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "source55: accepted direct P196.W20ScalarT240.Terminal0SixOneFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier bytes P196.W20ScalarT240.Terminal69SixSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier source authority P196.W20ScalarT240.Terminal69SixSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier imports P196.W20ScalarT240.Terminal69SixSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier declarations P196.W20ScalarT240.Terminal69SixSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.eighth68",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.seventh69",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.eighth69",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.eighth70",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.eighth71",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.seventh73",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.source_fibres",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.scalar67_disjoint",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.lower69",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.image69_eighth",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.image70_eighth",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.image71_eighth",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.image72_seventh",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.first_bounds",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.EarlyPort",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.first_ports",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.late_forbidden_values",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.twelve_zero_future_values",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69SixSeventhColumnRefined.thirteen_zero_zero_future_values",
+        "pass": true
+      },
+      {
+        "name": "supplier bytes P196.W20ScalarT240.Terminal65EightSeventhRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier source authority P196.W20ScalarT240.Terminal65EightSeventhRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier imports P196.W20ScalarT240.Terminal65EightSeventhRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier declarations P196.W20ScalarT240.Terminal65EightSeventhRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.eighth67",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.eighth68",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.seventh69",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.seventh70",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.image66_eighth",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.image67_eighth",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.image68_seventh",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.image69_seventh",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.low67_seven",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.low68_seven",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.low69_six",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.incoming_nine_delay",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.incoming_fourteen_delay",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.incoming_delay_bound",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.incoming_upper",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.middle_upper",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.tail_bounds",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.bounded_tail_impossible",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.remaining_ports",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal65EightSeventhRefined.target_ten_ports",
+        "pass": true
+      },
+      {
+        "name": "supplier bytes P196.W20ScalarT240.Terminal0SixOneFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier source authority P196.W20ScalarT240.Terminal0SixOneFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier imports P196.W20ScalarT240.Terminal0SixOneFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier declarations P196.W20ScalarT240.Terminal0SixOneFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal0SixOneFifth.fourth1",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal0SixOneFifth.fourth2",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal0SixOneFifth.SourcePort",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal0SixOneFifth.anonymous_instance_at_22",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal0SixOneFifth.image0",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal0SixOneFifth.image1",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal0SixOneFifth.finite_port",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal0SixOneFifth.selected",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal0SixOneFifth.source_values",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal0SixOneFifth.phase1_values",
+        "pass": true
+      },
+      {
+        "name": "supplier bytes P196.W20ScalarT240.Terminal73TenSixthIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier source authority P196.W20ScalarT240.Terminal73TenSixthIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier imports P196.W20ScalarT240.Terminal73TenSixthIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier declarations P196.W20ScalarT240.Terminal73TenSixthIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.sixth74",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.sixth75",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.sixth76",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.fifth77",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.image73",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.image74",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.image75",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.IncomingPort",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.incoming_certificate",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.source_values",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal73TenSixthIncoming.phase76_values",
+        "pass": true
+      },
+      {
+        "name": "supplier bytes P196.W20ScalarT240.Terminal76OneSixthNextFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier source authority P196.W20ScalarT240.Terminal76OneSixthNextFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier imports P196.W20ScalarT240.Terminal76OneSixthNextFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier declarations P196.W20ScalarT240.Terminal76OneSixthNextFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.fifth77",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.fifth78",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.fifth79",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.nextFifth",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.image76",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.image77",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.image78",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.image79",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.Flow",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.Gate",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.flow_certificate",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal76OneSixthNextFifth.next_values",
+        "pass": true
+      },
+      {
+        "name": "supplier bytes P196.W20ScalarT240.Terminal69FiveSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier source authority P196.W20ScalarT240.Terminal69FiveSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier imports P196.W20ScalarT240.Terminal69FiveSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "supplier declarations P196.W20ScalarT240.Terminal69FiveSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.eighth68",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.seventh69",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.eighth69",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.eighth70",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.eighth71",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.eighth72",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.seventh73",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.seventh74",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.seventh75",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.source_fibres",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.scalar67_disjoint",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.upper69",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.image69_eighth",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.image70_eighth",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.image71_eighth",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.image72_seventh",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.image73_seventh",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.image74_seventh",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.RawEarlyPort",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.raw_early_certificate",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.raw_early",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.zero_incoming",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.small_late_impossible",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.EarlyPort",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.early_without_ten",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.late_refined",
+        "pass": true
+      },
+      {
+        "name": "complete supplier header W20ScalarT240.Terminal69FiveSeventhColumnRefined.source_values",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Spec",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Spec",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Spec -> Std",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.ExceptionalPrefix",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.ExceptionalPrefix",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.ExceptionalPrefix -> P196.W20ScalarT240.Spec",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Tail",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Tail",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Tail -> P196.W20ScalarT240.Spec",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.OuterHead",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.OuterHead",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.OuterHead -> P196.W20ScalarT240.Tail",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.HeadDomains",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.HeadDomains",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.HeadDomains -> P196.W20ScalarT240.OuterHead",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal76BoundaryAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal76BoundaryAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal76BoundaryAlgebra -> P196.W20ScalarT240.ExceptionalPrefix",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal76BoundaryAlgebra -> P196.W20ScalarT240.HeadDomains",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal76OneSixthNextFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal76OneSixthNextFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal76OneSixthNextFifthAlgebra -> P196.W20ScalarT240.Terminal76BoundaryAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal73TenSixthIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal73TenSixthIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal73TenSixthIncomingAlgebra -> P196.W20ScalarT240.Terminal76OneSixthNextFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal72FourSeventhPreimageAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal72FourSeventhPreimageAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal72FourSeventhPreimageAlgebra -> P196.W20ScalarT240.Terminal73TenSixthIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal72EighteenSeventhExcludedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal72EighteenSeventhExcludedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal72EighteenSeventhExcludedAlgebra -> P196.W20ScalarT240.Terminal72FourSeventhPreimageAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal69EightSeventhHighCutAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal69EightSeventhHighCutAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal69EightSeventhHighCutAlgebra -> P196.W20ScalarT240.Terminal72EighteenSeventhExcludedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal69NineSeventhFourNineExcludedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal69NineSeventhFourNineExcludedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal69NineSeventhFourNineExcludedAlgebra -> P196.W20ScalarT240.Terminal72FourSeventhPreimageAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal72NineSeventhExcludedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal72NineSeventhExcludedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal72NineSeventhExcludedAlgebra -> P196.W20ScalarT240.Terminal69NineSeventhFourNineExcludedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal69EightSeventhSeventeenFutureAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal69EightSeventhSeventeenFutureAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal69EightSeventhSeventeenFutureAlgebra -> P196.W20ScalarT240.Terminal69EightSeventhHighCutAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal69SixSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal69SixSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal69SixSeventhColumnRefinedAlgebra -> P196.W20ScalarT240.Terminal69EightSeventhHighCutAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal69SixSeventhColumnRefinedAlgebra -> P196.W20ScalarT240.Terminal72NineSeventhExcludedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal69SixSeventhColumnRefinedAlgebra -> P196.W20ScalarT240.Terminal69EightSeventhSeventeenFutureAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal67EightSeventhIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal67EightSeventhIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal67EightSeventhIncomingAlgebra -> P196.W20ScalarT240.Terminal72FourSeventhPreimageAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal65EightSeventhIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal65EightSeventhIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal65EightSeventhIncomingAlgebra -> P196.W20ScalarT240.Terminal67EightSeventhIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal65EightSeventhRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal65EightSeventhRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal65EightSeventhRefinedAlgebra -> P196.W20ScalarT240.Terminal65EightSeventhIncomingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal0SixOneFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal0SixOneFifthAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal0SixOneFifthAlgebra -> P196.W20ScalarT240.Terminal76BoundaryAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal69FiveSixSeventhRemainingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal69FiveSixSeventhRemainingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal69FiveSixSeventhRemainingAlgebra -> P196.W20ScalarT240.Terminal72NineSeventhExcludedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider source pin P196.W20ScalarT240.Terminal69FiveSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "provider object authority P196.W20ScalarT240.Terminal69FiveSeventhColumnRefinedAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal69FiveSeventhColumnRefinedAlgebra -> P196.W20ScalarT240.Terminal69FiveSixSeventhRemainingAlgebra",
+        "pass": true
+      },
+      {
+        "name": "graph resolves P196.W20ScalarT240.Terminal69FiveSeventhColumnRefinedAlgebra -> P196.W20ScalarT240.Terminal69EightSeventhHighCutAlgebra",
+        "pass": true
+      },
+      {
+        "name": "Trace fields retain 29 Nat coordinates",
+        "pass": true
+      },
+      {
+        "name": "record-valued public conclusion complete",
+        "pass": true
+      },
+      {
+        "name": "all limits unchanged in repairs",
+        "pass": true
+      },
+      {
+        "name": "local decision declarations 2 and5",
+        "pass": true
+      },
+      {
+        "name": "baseline plus Original66 overlay qualified",
+        "pass": true
+      },
+      {
+        "name": "no execution",
+        "pass": true
+      }
+    ],
+    "qualification": "Static source/metadata comparisons only. No Lean, source, predicate, certificate, arithmetic table, provider or control was evaluated."
+  },
+  "exact_replacement": {
+    "before": "const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);",
+    "after": "const same=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!==\"object\"||typeof b!==\"object\")return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();return ak.length===bk.length&&ak.every((k,i)=>k===bk[i]&&same(a[k],b[k]));};"
+  },
+  "reason": "Four first-pass source-pin comparisons used JSON property insertion order rather than field equality. Source identities agree fieldwise; object comparison now sorts keys while retaining array order. No source, evidence, theorem or acceptance condition changed.",
+  "source_delta": false
+}
