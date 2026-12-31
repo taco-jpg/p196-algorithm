@@ -1,0 +1,7 @@
+# Measured resource isolation, not full theorem acceptance
+
+The original Receiver earlier-history sourcef7aa57c4 timed out at900.023s,return124,maxRSS1123264KiB. Audit/checker were not invoked. Exact source and receipt are preserved in author's repairbf926e0ac8bcd756446a704ddda4bf4fa7c355c0. The private scalar-isolation candidate9fab979e is separate and still uninvoked at this checkpoint.
+
+For M193 fullsource83132874, literal cumulative source prefixes distinguish the resource location. First scalar2520B passes0.973s; through growingphysical5602B passes0.970s; through nongrowingphysical8121B passes2.271s. Through actualincoming14019B reaches measured OOM95.820s/maxRSS5855272KiB before any finiteclassifier is present. The longer classifierprefix30008B also OOM99.487s. Thus the remaining resource site is in the main refinement/actual attachment section after nongrowingphysical and before the finiteclassifier. No first-scalar or finite-table repair is justified by these measurements.
+
+The initial first-prefix invocation was PREENTRY: external input path not contained in Lean's root directory. The controller now copies identical bytes into each diagnostic run directory. Original PREENTRY log and source identity are preserved. Diagnostic runs compile only the literal prefix, no imported audit/checker; they do not admit the full B1 module, and are not dependencies of any new theorem. Accepted provider compilation/replay counts remainzero. All actual new-module verification remains serialized under NATIVE_LOCK.
