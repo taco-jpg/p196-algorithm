@@ -1,0 +1,11 @@
+# SAME p1 terminal00 exclusion
+
+Status: SOURCE_ONLY_UNCOMPILED. The source is complete but neither the new inverse rows nor this consumer has passed native Lean. Parent p1 pair is in original run53013903014.
+
+The new public actual exclusion assumes the original canonical orbit row, own width at least6, and five-prefix [10,5,6,17,9]. Three new ordinary-Lean inverse rows select SAME nongrowing predecessors [5,2,13,8,4], [2,11,6,4,2], then [1,5,13,1,11]. All widths are equal and each canonical predecessor is at the original preceding clock. The already-accepted CP162 Terminal public theorem actual_one_five_thirteen_small_impossible closes that last row with v=1<8. Its original three-stage receipt b924107c3feb1281ba27c4c00b5dc43514faf745 and source fb7234ebdd41e66524d907c4bd595deb225ac242 are reused directly; no old exclusion is reproved.
+
+PoneTerminalCutChain retains the entire supplied PoneEarlierChain first, followed by the SAME full a/A,b/B,c/C maps, clocks, widths, six-prefixes and carries. It adds only u=1 or v=1. The supplied top-level refiner adds no width or clock premise. Its actual wrapper retains own-width>=5 and the original current14117178 hypotheses. The p0 implication remains literal. Terminal01,10,11 survive; no whole p1 exclusion, induction or P196 resolution is claimed.
+
+Three new inverse queries were absent from the whole-read accepted Native52 cache. No inverse or forward query was evaluated outside Lean during this continuation. The exact proposed lists are in the new Rows source and await ordinary decide/kernel checking. Bounded code searches found the existing Terminal endpoint and did not identify the new actual source-prefix exclusion; no repository-wide absence claim is made.
+
+The closure has142 original accepted source/object pairs and four pending nodes: the earlier p1 Rows/History pair plus these two candidates. It has146 total nodes and220 project edges. Existing Terminal and Survivor objects are pinned by original CP162 receipts; their transport recipes still need to be bound into the current restoration plan. No accepted supplier is to be rebuilt or replayed. Exact sources, complete APIs, 21 predicate expansions, the full used legacy contract, original receipts and dependency bindings are preserved here.
