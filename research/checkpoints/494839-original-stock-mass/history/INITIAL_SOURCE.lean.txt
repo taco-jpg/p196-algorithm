@@ -1,0 +1,209 @@
+import P196.CarrySwitchStockLineage
+import P196.CarrySwitchOriginalProfileGrowth
+
+/-! Exact total stock mass on a realized full original profile.
+Finite coordinates are retained literally. A profile return cancels their
+total, leaving the existing original half-width gain as the total stock
+gain. Different requested windows may have different actual starts.
+SOURCE_ONLY_NOT_COMPILED. -/
+namespace N152CarrySeparation.CarrySwitchOriginalStockMass
+
+open PaperThreeRun
+open N152CarrySeparation.CarrySwitchCofinalProfile
+open N152CarrySeparation.CarrySwitchProfileFragments
+open N152CarrySeparation.CarrySwitchOriginalRuns
+open N152CarrySeparation.CarrySwitchPhysicalEvolution
+open N152CarrySeparation.CarrySwitchMaximalRuns
+open N152CarrySeparation.CarrySwitchOriginalProfileSuccessor
+open N152CarrySeparation.CarrySwitchStockLineage
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate GreatestActual)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes CommonWindow)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchOriginalProfileGrowth
+open N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The literal total of all finite coordinates of a marked pattern. -/
+def fixedFiniteTotal : List MarkedRun → Nat
+  | [] => 0
+  | (_,none)::ps => fixedFiniteTotal ps
+  | (_,some v)::ps => v+fixedFiniteTotal ps
+
+theorem stock_length_decomposition (K : Nat)
+    (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs) :
+    (stockLengths ps rs).sum+fixedFiniteTotal ps=(expand rs).length := by
+  induction ps generalizing rs with
+  | nil =>
+      cases rs with
+      | nil => rfl
+      | cons r rs => exact False.elim h
+  | cons p ps ih =>
+      rcases p with ⟨a,o⟩
+      cases rs with
+      | nil => exact False.elim h
+      | cons r rs =>
+          rcases r with ⟨b,n⟩
+          have ht := ih rs h.2.2
+          cases o with
+          | none =>
+              simp only [stockLengths,List.sum_cons,fixedFiniteTotal,
+                expand,List.length_append,List.length_replicate]
+              omega
+          | some v =>
+              have hn : n=v := h.2.1
+              simp only [stockLengths,fixedFiniteTotal,expand,
+                List.length_append,List.length_replicate]
+              omega
+
+theorem actual_stock_length_decomposition
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate) (K n : Nat)
+    (hReal : Realizes q L threshold c K n) :
+    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).sum+
+      fixedFiniteTotal (markedPattern c.1.1 c.2)=halfWidth q L n := by
+  have hFit : Fits K (markedPattern c.1.1 c.2) (actualRuns q L n) :=
+    marked_fits c.1.1 c.2 (actualRuns q L n) K hReal.1.2.1 hReal.2
+  have hMass := stock_length_decomposition K _ _ hFit
+  have hWidth : (expand (actualRuns q L n)).length=halfWidth q L n := by
+    unfold actualRuns
+    rw [(reducedRuns_spec (halfWord (rows q L n) (fullWidth q L n))).2]
+    simp only [halfWord,coefficientWord,List.length_ofFn,halfWidth]
+  exact hMass.trans hWidth
+
+/-- A returning full profile cancels exactly the same finite stock mass. -/
+theorem common_window_period_stock_gain
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate) (p K n : Nat)
+    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)
+    (hReturn : iterate profileSuccessor p c=c) :
+    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))).sum =
+      (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).sum+
+        profileGrowthCount c p/2 := by
+  have hStart : Realizes q L threshold c K n := by
+    simpa only [iterate,Nat.add_zero] using hWindow 0 (Nat.zero_le p)
+  have hEnd : Realizes q L threshold c K (n+p) := by
+    simpa only [hReturn] using hWindow p (Nat.le_refl p)
+  have hStartMass := actual_stock_length_decomposition q L threshold c K n hStart
+  have hEndMass := actual_stock_length_decomposition q L threshold c K (n+p) hEnd
+  have hWidth := (common_window_period_drift
+    q L threshold ha c p K n hWindow hReturn).2.2
+  omega
+
+private theorem sum_le_of_getD (xs ys : List Nat)
+    (hLength : xs.length=ys.length)
+    (hGet : ∀ i, i<xs.length → xs.getD i 0≤ys.getD i 0) :
+    xs.sum≤ys.sum := by
+  induction xs generalizing ys with
+  | nil =>
+      simp only [List.sum_nil]
+      exact Nat.zero_le _
+  | cons x xs ih =>
+      cases ys with
+      | nil =>
+          simp only [List.length_cons,List.length_nil] at hLength
+          omega
+      | cons y ys =>
+          have hTailLength : xs.length=ys.length := by
+            simp only [List.length_cons] at hLength
+            omega
+          have hHead := hGet 0 (by simp only [List.length_cons]; omega)
+          change x≤y at hHead
+          have hTail : ∀ i, i<xs.length → xs.getD i 0≤ys.getD i 0 := by
+            intro i hi
+            have hh := hGet (i+1) (by simp only [List.length_cons]; omega)
+            simpa only [List.getD_cons_succ] using hh
+          have hSum := ih ys hTailLength hTail
+          simp only [List.sum_cons]
+          omega
+
+/-- Positive original width growth forces some ordered infinite stock
+to increase across this same actual finite profile period. -/
+theorem common_window_period_some_stock_grows
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold≤t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p K n : Nat) (hp : 0<p)
+    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)
+    (hReturn : iterate profileSuccessor p c=c) :
+    ∃ i : Nat, i<rank (markedPattern c.1.1 c.2) ∧
+      (stockLengths (markedPattern c.1.1 c.2)
+        (actualRuns q L n)).getD i 0 <
+      (stockLengths (markedPattern c.1.1 c.2)
+        (actualRuns q L (n+p))).getD i 0 := by
+  classical
+  have hStart : Realizes q L threshold c K n := by
+    simpa only [iterate,Nat.add_zero] using hWindow 0 (Nat.zero_le p)
+  have hEnd : Realizes q L threshold c K (n+p) := by
+    simpa only [hReturn] using hWindow p (Nat.le_refl p)
+  have hFitStart : Fits K (markedPattern c.1.1 c.2) (actualRuns q L n) :=
+    marked_fits c.1.1 c.2 (actualRuns q L n) K hStart.1.2.1 hStart.2
+  have hFitEnd : Fits K (markedPattern c.1.1 c.2) (actualRuns q L (n+p)) :=
+    marked_fits c.1.1 c.2 (actualRuns q L (n+p)) K hEnd.1.2.1 hEnd.2
+  have hLengthStart := stock_lengths_length K _ _ hFitStart
+  have hLengthEnd := stock_lengths_length K _ _ hFitEnd
+  have hGain := common_window_period_stock_gain
+    q L threshold ha c p K n hWindow hReturn
+  have hGrowth := profile_period_growth_constraints
+    q L B threshold ha hLow c hc p hp hReturn
+  have hPositive : 0<profileGrowthCount c p/2 := by omega
+  apply Classical.byContradiction
+  intro hNone
+  have hGet : ∀ i,
+      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))).length →
+      (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))).getD i 0 ≤
+      (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).getD i 0 := by
+    intro i hi
+    have hNot : ¬
+        (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).getD i 0 <
+        (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))).getD i 0 := by
+      intro hStrict
+      exact hNone ⟨i,by omega,hStrict⟩
+    omega
+  have hSum := sum_le_of_getD
+    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p)))
+    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n))
+    (hLengthEnd.trans hLengthStart.symm) hGet
+  omega
+
+/-- The positive-stock conclusion holds on an arbitrarily late common
+actual window at any requested reserve. It is not an infinite orbit. -/
+theorem original_growing_stock_window
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold≤t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)
+    (T H : Nat) :
+    ∃ n, T≤n ∧
+      CommonWindow q L threshold profileSuccessor c p H n ∧
+      ((stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))).sum =
+        (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).sum+
+          profileGrowthCount c p/2) ∧
+      (∃ i : Nat, i<rank (markedPattern c.1.1 c.2) ∧
+        (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).getD i 0 <
+        (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))).getD i 0) := by
+  obtain ⟨n,hn,hRows,hSteps⟩ :=
+    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_common_window_witness
+      q L B threshold ha hLow c hc p T H
+  have hWindow : CommonWindow q L threshold profileSuccessor c p H n :=
+    fun j hj => (hRows j hj).2.2.2
+  exact ⟨n,hn,hWindow,
+    common_window_period_stock_gain q L threshold ha c p H n hWindow hReturn,
+    common_window_period_some_stock_grows
+      q L B threshold ha hLow c hc p H n hp hWindow hReturn⟩
+
+#print axioms stock_length_decomposition
+#print axioms actual_stock_length_decomposition
+#print axioms common_window_period_stock_gain
+#print axioms common_window_period_some_stock_grows
+#print axioms original_growing_stock_window
+
+end N152CarrySeparation.CarrySwitchOriginalStockMass

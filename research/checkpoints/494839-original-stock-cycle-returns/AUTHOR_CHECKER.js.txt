@@ -1,0 +1,106 @@
+function checkStockCycleReturns(X,H) {
+ const checks=[]; const check=(name,pass)=>checks.push({name,pass:!!pass});
+ const eq=(name,a,b)=>check(name,H.equal(a,b));
+ const pin=(name,s,p)=>eq(name,H.textPin(s),p);
+ const ns="N152CarrySeparation.CarrySwitchStockCycleReturns";
+ pin("whole source identity",X.source,X.sourcePin);
+ pin("whole driver identity",X.driver,X.driverPin);
+ eq("nine own declarations",X.declarations.length,9);
+ eq("seven public types",X.types.length,7);
+ eq("two private helpers",X.declarations.filter(d=>d.visibility==="private").length,2);
+ eq("four ordered audits",X.audits.length,4);
+ const literalNames=[...X.source.matchAll(/^(?:private )?(?:noncomputable )?(?:def|theorem) ([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+ eq("complete own lexical catalogue",literalNames,X.declarations.map(d=>d.name));
+ for(const [i,d] of X.declarations.entries()){
+  eq("declaration module "+i,d.module,"P196.CarrySwitchStockCycleReturns");
+  eq("declaration source "+i,d.source,X.sourcePin);
+  eq("literal whole declaration "+i,X.source.slice(d.source_start_utf16,d.source_end_utf16),d.full_declaration);
+  eq("literal complete header "+i,X.source.slice(d.source_start_utf16,d.source_start_utf16+d.full_header.length),d.full_header);
+  pin("header hash "+i,d.full_header,d.header_identity);
+  pin("declaration hash "+i,d.full_declaration,d.declaration_identity);
+  eq("qualified own name "+i,d.qualified_name,ns+"."+d.name);
+ }
+ const pub=X.declarations.filter(d=>d.visibility==="public");
+ for(const [i,t] of X.types.entries()){
+  const d=pub[i];
+  eq("public order "+i,t.name,d.qualified_name);
+  eq("public complete header "+i,t.full_header,d.full_header);
+  eq("public complete type "+i,t.full_type,d.full_type);
+  eq("public original source "+i,t.source,X.sourcePin);
+  eq("public declaration locator "+i,t.source_declaration_index,X.declarations.indexOf(d));
+  const ex="example"+(d.binders?" "+d.binders:"")+" : "+d.return_type+" :=\n  "+d.qualified_name+(d.explicit_arguments.length?" "+d.explicit_arguments.join(" "):"")+"\n";
+  eq("complete imported example "+i,t.full_example,ex);
+  pin("example hash "+i,t.full_example,t.example_identity);
+  eq("driver full example slice "+i,X.driver.slice(t.driver_locator.source_start_utf16,t.driver_locator.source_end_utf16),t.full_example);
+  eq("driver locator identity "+i,t.driver_locator.document,X.driverPin);
+  check("unique imported example "+i,X.driver.indexOf(t.full_example)===X.driver.lastIndexOf(t.full_example));
+ }
+ eq("literal source audits",[...X.source.matchAll(/^#print axioms (\S+)$/gm)].map(m=>ns+"."+m[1]),X.audits);
+ eq("literal driver audits",[...X.driver.matchAll(/^#print axioms (\S+)$/gm)].map(m=>m[1]),X.audits);
+ check("driver child namespace",X.driver.includes("namespace "+ns+".ImportedTypes\n"));
+ check("driver noncomputable scope",X.driver.includes("\nnoncomputable section\n"));
+ check("no unchecked proof declaration",!/(^|\n)\s*(axiom|sorry|admit|unsafe)\b|\bnative_decide\b/.test(X.source));
+ eq("exact direct imports",X.source.split("\n").filter(l=>l.startsWith("import ")),["import P196.CarrySwitchStockLineage","import P196.AffineReturnDynamics.PermutationReturns.Cycles"]);
+ eq("complete direct contracts",X.contracts.length,32);
+ for(const [i,d] of X.contracts.entries()){
+  const o=X.owners[d.module];check("whole owner available "+i,!!o);
+  if(!o) continue;
+  pin("defining owner identity "+i,o.text,d.source);
+  eq("defining whole slice "+i,o.text.slice(d.source_start_utf16,d.source_end_utf16),d.full_declaration);
+  eq("defining whole header "+i,o.text.slice(d.source_start_utf16,d.source_start_utf16+d.full_header.length),d.full_header);
+  pin("defining header hash "+i,d.full_header,d.header_identity);
+  pin("defining declaration hash "+i,d.full_declaration,d.declaration_identity);
+  if(d.inherited_reference?.document?.git_blob===X.parentAPIPin.git_blob){
+   const prior=d.inherited_reference.path.reduce((a,k)=>a?.[k],X.parentAPI);
+   check("exact inherited contract locator "+i,!!prior);
+   if(prior){eq("inherited contract source "+i,d.source,prior.source);eq("inherited contract header "+i,d.full_header,prior.full_header);eq("inherited contract body "+i,d.full_declaration,prior.full_declaration);}
+  }
+ }
+ const c=X.closure,mods=new Map(c.modules.map(m=>[m.module,m]));
+ eq("complete source module count",c.modules.length,63);
+ eq("unique source modules",mods.size,c.modules.length);
+ eq("topology count",c.topological_order.length,c.modules.length);
+ const order=new Map(c.topological_order.map((m,i)=>[m,i]));
+ for(const [i,m] of c.modules.entries()){
+  check("topology includes module "+i,order.has(m.module));
+  for(const d of m.imports){
+   if(["Std","Init","Lean"].some(s=>d===s||d.startsWith(s+"."))) continue;
+   check("resolved source import "+m.module+" -> "+d,mods.has(d));
+   check("dependency order "+m.module+" -> "+d,order.get(d)<order.get(m.module));
+  }
+  if(m.full_source_utf8) pin("whole carried source "+i,m.full_source_utf8,m.source);
+ }
+ eq("exact inherited closure count",X.parentClosure.modules.length,45);
+ for(const [i,m] of X.parentClosure.modules.entries()){
+  const n=mods.get(m.module);
+  eq("inherited source identity "+i,n.source,m.source);
+  eq("inherited object identity "+i,n.object,m.object);
+  eq("inherited original status "+i,n.status,m.status);
+ }
+ const algebra=c.modules.filter(m=>m.status==="EXISTING_SOURCE_EXACT_NATIVE_OBJECT_NOT_BOUND");
+ eq("seventeen existing algebra sources",algebra.length,17);
+ for(const [i,m] of algebra.entries()){
+  eq("algebra object not invented "+i,m.object,null);
+  eq("algebra no new type or proof credit "+i,m.new_native_or_full_type_credit,0);
+  eq("algebra fixed source commit "+i,m.retrieval_ref,"db40b7df728aa92f9a5c186427d3a27331f64d0f");
+ }
+ eq("original object rows preserved",c.modules.filter(m=>m.object).length,37);
+ eq("parent peer is source-only",c.parent_source_peer.status,"CLOSED_UNCHANGED_SOURCE_ONLY");
+ eq("complete addition files",X.inverse.files.length,2);
+ for(const [i,f] of X.inverse.files.entries()){
+  check("addition absent before "+i,f.before_exists===false&&f.before_utf8==="");
+  const raw=i===0?X.source:X.driver, p=i===0?X.sourcePin:X.driverPin;
+  eq("complete addition payload "+i,f.after_utf8,raw);
+  eq("complete addition identity "+i,f.after_identity,p);
+ }
+ eq("work source binding",X.work.source,X.sourcePin);
+ eq("work driver binding",X.work.driver,X.driverPin);
+ eq("work remains uncompiled",X.work.source_status,"UNCOMPILED");
+ check("actual quantifier order",X.declarations.find(d=>d.name==="original_periodic_stock_windows").full_header.includes("∃ p, 0<p ∧ iterate profileSuccessor p c = c ∧\n      ∀ t T H, ∃ n"));
+ check("phase formula bounded by window",X.source.includes("(∀ s k, s+p*k≤t →"));
+ check("actual successor identities retained",X.source.includes("FoldedDecimal.nextColumns (rows q L (n+j)) (fullWidth q L (n+j))")&&X.source.includes("FoldedDecimal.nextWidth (rows q L (n+j)) (fullWidth q L (n+j))"));
+ check("existing prefix algebra invoked",X.source.includes("PaperPermutationReturns.periodic_prefix_stride"));
+ check("existing stride algebra invoked",X.source.includes("PaperAffineDynamics.stride_formula"));
+ check("no global guard classification invoked",!X.source.includes("scalar_finite_guard_iff")&&!X.source.includes("negative_stride_hits_negative"));
+ return {schema:"P196_STATIC_AUTHOR_CHECKS_V1",checks,comparisons:checks.length,findings:checks.filter(x=>!x.pass),execution:{lean:false,source:false,provider:false,endpoint:false}};
+}
