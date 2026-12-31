@@ -1,0 +1,162 @@
+import P196.OriginalArithmeticGuard.GrowingCollarFamily
+
+/-!
+Literal flat predecessors of the seven odd upper growing collars.
+The proofs retain the original PairPath and exact first image. No actual
+cofinal membership, recurrent inventory or arrival theorem is asserted.
+-/
+namespace P196.OriginalArithmeticGuard.FlatCollarPredecessors
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalArithmeticGuard.CollaredNine
+open P196.OriginalArithmeticGuard.GrowingCollarFamily
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private def flatState (low high : Nat) : State :=
+  ⟨0, low, high, -1, true⟩
+
+private theorem path_cons_eq {s t u : State} {q y : Nat}
+    {xs ys : List Nat} (he : Transition s q t)
+    (hy : emit s q t.high = y) (ht : PairPath t xs ys u) :
+    PairPath s (q :: xs) (y :: ys) u := by
+  rw [← hy]
+  exact PairPath.cons he ht
+
+private theorem prepend_nines (s : State)
+    (he : Transition s 9 s) (hy : emit s 9 s.high = 9)
+    (n : Nat) {xs ys : List Nat} {t : State}
+    (ht : PairPath s xs ys t) :
+    PairPath s (List.replicate n 9 ++ xs)
+      (List.replicate n 9 ++ ys) t := by
+  induction n with
+  | zero => simpa only [List.replicate_zero, List.nil_append] using ht
+  | succ n ih =>
+      simpa only [List.replicate_succ, List.cons_append] using
+        path_cons_eq he hy ih
+
+def doubleWord (a b c k : Nat) : Agent107.FoldedTransducer.Word :=
+  ⟨([a, 4] ++ List.replicate (2 * k) 9) ++ [b], some c⟩
+
+def oddWord (a b c k : Nat) : Agent107.FoldedTransducer.Word :=
+  collarWord a b c (2 * k + 1)
+
+def boundaryWord (j : Nat) : Agent107.FoldedTransducer.Word :=
+  ⟨([4, 14, 14] ++ List.replicate (2 * j + 1) 9) ++ [3], some 18⟩
+
+theorem double_ready_step (a b c k : Nat)
+    (ha0 : 1 ≤ a) (ha4 : a ≤ 4) (hb0 : 10 ≤ b) (hb18 : b ≤ 18)
+    (hc8 : c ≤ 8) (hce : c % 2 = 0) :
+    Ready (doubleWord a b c k) ∧
+      stepWord (doubleWord a b c k) =
+        collarWord (2 * a) (2 * b - 20) (2 * c + 2) (2 * k + 1) := by
+  have head : Transition (initial 0) a (flatState 0 0) := by
+    refine ⟨by omega, ?_, Nat.zero_le 1, ?_, ?_⟩
+    · intro _
+      omega
+    · change (a + 0) / 10 = 0
+      omega
+    · have hd : (a + 0) / 10 = 0 := by omega
+      simp [initial, nextState, flatState, hd]
+  have headValue : emit (initial 0) a 0 = 2 * a := by
+    change (a + 0) % 10 + (a + 0) % 10 = 2 * a
+    omega
+  have tail : Transition (flatState 0 1) b (flatState 1 0) := by
+    refine ⟨hb18, ?_, Nat.zero_le 1, ?_, ?_⟩
+    · intro h
+      cases h
+    · change (b + 0) / 10 = 1
+      omega
+    · have hd : (b + 0) / 10 = 1 := by omega
+      simp [flatState, nextState, hd]
+  have tailValue : emit (flatState 0 1) b 0 = 2 * b - 20 := by
+    change (b + 0) % 10 + (b + 0) % 10 = 2 * b - 20
+    omega
+  have ht : PairPath (flatState 0 1) [b] [2 * b - 20] (flatState 1 0) :=
+    path_cons_eq tail tailValue (PairPath.nil _)
+  have hn := prepend_nines (flatState 0 1) (by decide) (by decide) (2 * k) ht
+  have hp := path_cons_eq head headValue
+    (path_cons_eq (t := flatState 0 1) (q := 4) (y := 9)
+      (by decide) (by decide) hn)
+  have terminal : Terminal (flatState 1 0) (some c) := by
+    refine ⟨Or.inl rfl, by omega, hce, ?_⟩
+    change (c + 1) / 10 = 0
+    omega
+  have center : terminalCenter (flatState 1 0) (some c) = some (2 * c + 2) := by
+    change some (2 * ((c + 1) % 10)) = some (2 * c + 2)
+    congr 1
+    omega
+  have hs := pairPath_semantics 0 (by decide) _ _ _ (some c) hp terminal
+  rw [center] at hs
+  simpa [doubleWord, collarWord, terminalExtra, flatState,
+    List.replicate_succ] using hs
+
+theorem odd_ready_step (a b c k : Nat)
+    (ha0 : 1 ≤ a) (ha4 : a ≤ 4) (hb0 : 10 ≤ b) (hb18 : b ≤ 18)
+    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0) :
+    Ready (oddWord a b c k) ∧
+      stepWord (oddWord a b c k) =
+        collarWord (2 * a + 1) (2 * b - 19) (2 * c - 18) (2 * k + 1) := by
+  have head : Transition (initial 0) a (flatState 0 1) := by
+    refine ⟨by omega, ?_, Nat.le_refl 1, ?_, ?_⟩
+    · intro _
+      omega
+    · change (a + 1) / 10 = 0
+      omega
+    · have hd : (a + 0) / 10 = 0 := by omega
+      simp [initial, nextState, flatState, hd]
+  have headValue : emit (initial 0) a 1 = 2 * a + 1 := by
+    change (a + 0) % 10 + (a + 1) % 10 = 2 * a + 1
+    omega
+  have tail : Transition (flatState 0 1) b (flatState 1 1) := by
+    refine ⟨hb18, ?_, Nat.le_refl 1, ?_, ?_⟩
+    · intro h
+      cases h
+    · change (b + 1) / 10 = 1
+      omega
+    · have hd : (b + 0) / 10 = 1 := by omega
+      simp [flatState, nextState, hd]
+  have tailValue : emit (flatState 0 1) b 1 = 2 * b - 19 := by
+    change (b + 0) % 10 + (b + 1) % 10 = 2 * b - 19
+    omega
+  have ht := path_cons_eq tail tailValue (PairPath.nil _)
+  have hn := prepend_nines (flatState 0 1) (by decide) (by decide) (2 * k + 1) ht
+  have hp := path_cons_eq head headValue hn
+  have terminal : Terminal (flatState 1 1) (some c) := by
+    refine ⟨Or.inl rfl, hc18, hce, ?_⟩
+    change (c + 1) / 10 = 1
+    omega
+  have center : terminalCenter (flatState 1 1) (some c) = some (2 * c - 18) := by
+    change some (2 * ((c + 1) % 10)) = some (2 * c - 18)
+    congr 1
+    omega
+  have hs := pairPath_semantics 0 (by decide) _ _ _ (some c) hp terminal
+  rw [center] at hs
+  simpa [oddWord, collarWord, terminalExtra, flatState] using hs
+
+theorem boundary_ready_step (j : Nat) :
+    Ready (boundaryWord j) ∧
+      stepWord (boundaryWord j) = collarWord 9 8 16 (2 * j + 3) := by
+  have ht : PairPath (flatState 1 0) [3] [8] (flatState 0 1) :=
+    path_cons_eq (by decide) (by decide) (PairPath.nil _)
+  have hn := prepend_nines (flatState 1 0) (by decide) (by decide) (2 * j + 1) ht
+  have hp : PairPath (initial 0)
+      ([4, 14, 14] ++ List.replicate (2 * j + 1) 9 ++ [3])
+      ([9, 9, 9] ++ List.replicate (2 * j + 1) 9 ++ [8]) (flatState 0 1) :=
+    path_cons_eq (t := flatState 0 1) (by decide) (by decide)
+      (path_cons_eq (t := flatState 1 1) (by decide) (by decide)
+        (path_cons_eq (t := flatState 1 0) (by decide) (by decide) hn))
+  have hs := pairPath_semantics 0 (by decide) _ _ _ (some 18) hp (by decide)
+  have hn : 2 * j + 3 = (2 * j + 1) + 1 + 1 := by omega
+  simpa [boundaryWord, collarWord, terminalExtra, terminalCenter,
+    flatState, hn, List.replicate_succ] using hs
+
+#print axioms double_ready_step
+#print axioms odd_ready_step
+#print axioms boundary_ready_step
+
+end P196.OriginalArithmeticGuard.FlatCollarPredecessors
