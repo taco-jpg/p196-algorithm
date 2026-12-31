@@ -1,0 +1,213 @@
+import P196.Direct196Nongrowth.FullProfiledFrontier
+import OneEightLow111FirstHitLeadingHighBoundaryCore
+
+namespace P196.Research.OneEightLow111SelectedLastThreeHighOrder
+open DecimalDigits FoldedDecimal Lychrel196 NormalizationBridge
+open Direct196Nongrowth.FirstHitReduction
+open Direct196Nongrowth.GlobalFrontier
+open Direct196Nongrowth.ProfiledFrontier
+open Direct196Nongrowth.FullProfiledFrontier
+open P196.Research.OneEightLow111FirstHitOddHighNineCorridor
+open P196.Research.OneEightLow111FirstHitLeadingHighBoundary
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 8000000
+
+/- This is a direct attachment to the SAME selected actual first-hit run.
+   Its final three flat rows occur at t-2, t-1 and t. Their two high indices
+   are separately minimal; neither their equality nor their order is assumed.
+   The complete FullCases record, incoming growth, canonical start, literal
+   history, terminal guard and every remaining k/overflow branch are retained.
+   No Original31Data existence premise is introduced.
+   The two physical boundary laws and both private selection helpers are
+   exact reused mathematics and receive zero new mathematical credit.
+   This source supplies no exclusion of the exhaustive frontier. -/
+
+def LastThreeHighOrder (t L k : Nat) (d e : Nat → Nat) : Prop :=
+  let B := Prod.snd (iterPairs (columnSum e L) L (k-3))
+  let C := nextColumns B L
+  let D := nextColumns C L
+  Admissible L B ∧
+  carry B L=0 ∧ carry C L=0 ∧ carry D L=0 ∧
+  (∀ i, i<L → D i=columnSum d L i) ∧
+  (∀ i, i<L → D i≤9) ∧
+  (∃ dB : Nat → Nat, ∃ dC : Nat → Nat, ∃ dD : Nat → Nat,
+    Canonical (orbit 196 (t-2)) dB L ∧
+    (∀ i, i<L → columnSum dB L i=B i) ∧
+    Canonical (orbit 196 (t-1)) dC L ∧
+    (∀ i, i<L → columnSum dC L i=C i) ∧
+    Canonical (orbit 196 t) dD L ∧
+    (∀ i, i<L → columnSum dD L i=D i)) ∧
+  ∃ b : Nat, ∃ c : Nat,
+    FirstHigh B L b ∧ FirstHigh C L c ∧
+    b≤L-1-b ∧ c≤L-1-c ∧
+    OddHighNineCorridor B L b c ∧ LeadingHighBoundary B L b c
+
+private theorem first_high_le_reflection (q : Nat → Nat) (N b : Nat)
+    (symmetric : ∀ k, k<N → q k=q (N-1-k))
+    (first : FirstHigh q N b) :
+    b≤N-1-b := by
+  by_cases le : b≤N-1-b
+  · exact le
+  · have before : N-1-b<b := by omega
+    have low := first.2.2 (N-1-b) before
+    have high := first.2.1
+    rw [symmetric b first.1] at high
+    omega
+
+private theorem exists_first_high (q : Nat → Nat) (N : Nat)
+    (high : ∃ b, b<N ∧ 10≤q b) :
+    ∃ b, FirstHigh q N b := by
+  classical
+  have descend : ∀ b, b<N → 10≤q b → ∃ m, FirstHigh q N m := by
+    intro b
+    induction b using Nat.strongRecOn with
+    | ind b ih =>
+      intro hb hq
+      by_cases low : ∀ j, j<b → q j≤9
+      · exact ⟨b,hb,hq,low⟩
+      · have smaller : ∃ j, j<b ∧ 10≤q j := by
+          apply Classical.byContradiction
+          intro none
+          apply low
+          intro j hj
+          by_cases small : q j≤9
+          · exact small
+          · exact False.elim (none ⟨j,hj,by omega⟩)
+        obtain ⟨j,hj,hhigh⟩ := smaller
+        exact ih j hj (by omega) hhigh
+  obtain ⟨b,hb,hq⟩ := high
+  exact descend b hb hq
+
+private theorem same_width_next_row (q : Nat → Nat) (L j : Nat)
+    (width : (iterPairs q L j).1=L) :
+    (iterPairs q L (j+1)).2=nextColumns (iterPairs q L j).2 L := by
+  change nextColumns (iterPairs q L j).2 (iterPairs q L j).1 =
+    nextColumns (iterPairs q L j).2 L
+  rw [width]
+
+theorem same_profiled_last_three_high_order
+    (t L k : Nat) (d e : Nat → Nat)
+    (withinTime : k≤t) (three : 3≤k)
+    (profile : FullProfiledRun t L k d e) :
+    FullProfiledRun t L k d e ∧ LastThreeHighOrder t L k d e := by
+  let q := columnSum e L
+  let j := k-3
+  let B := (iterPairs q L j).2
+  let C := nextColumns B L
+  let D := nextColumns C L
+  have firstIndex : j+1=k-2 := by dsimp only [j]; omega
+  have secondIndex : (k-2)+1=k-1 := by omega
+  have widthB : (iterPairs q L j).1=L :=
+    profile.profiled.run.width j (by dsimp only [j]; omega)
+  have widthC : (iterPairs q L (k-2)).1=L :=
+    profile.profiled.run.width (k-2) (by omega)
+  have rowC : (iterPairs q L (k-2)).2=C := by
+    rw [←firstIndex]
+    exact same_width_next_row q L j widthB
+  have rowD : (iterPairs q L (k-1)).2=D := by
+    rw [←secondIndex]
+    have next := same_width_next_row q L (k-2) widthC
+    rw [rowC] at next
+    exact next
+  have initialAdmissible : Admissible L q :=
+    NormalizationBridge.canonical_admissible (orbit 196 (t-k+1)) e L profile.profiled.run.start
+  have admissibleB : Admissible L B := by
+    have current := iterPairs_admissible q L j initialAdmissible
+    rw [widthB] at current
+    exact current
+  have flatB : carry B L=0 :=
+    profile.profiled.run.zero j (by dsimp only [j]; omega)
+  have flatC : carry C L=0 := by
+    rw [←rowC]
+    exact profile.profiled.run.zero (k-2) (by omega)
+  have flatD : carry D L=0 := by
+    rw [←rowD]
+    exact profile.profiled.run.zero (k-1) (by omega)
+  have admissibleC : Admissible L C := by
+    have next := admissible_next B L admissibleB
+    simpa only [nextWidth,flatB,if_pos] using next
+  have finalColumns : ∀ i, i<L → D i=columnSum d L i := by
+    intro i hi
+    have same := profile.profiled.run.final_columns i hi
+    change (iterPairs q L (k-1)).2 i=columnSum d L i at same
+    rw [rowD] at same
+    exact same
+  have smallD : ∀ i, i<L → D i≤9 := by
+    intro i hi
+    have low := profile.profiled.final_low i hi
+    change (iterPairs q L (k-1)).2 i≤9 at low
+    rw [rowD] at low
+    exact low
+  obtain ⟨dB,canonicalB,mapB⟩ := profile.profiled.run.actual j
+    (by dsimp only [j]; omega)
+  obtain ⟨dC,canonicalC,mapC⟩ := profile.profiled.run.actual (k-2) (by omega)
+  obtain ⟨dD,canonicalD,mapD⟩ := profile.profiled.run.actual (k-1) (by omega)
+  have timeB : t-k+1+j=t-2 := by dsimp only [j]; omega
+  have timeC : t-k+1+(k-2)=t-1 := by omega
+  have timeD : t-k+1+(k-1)=t := by omega
+  rw [timeB] at canonicalB
+  rw [timeC] at canonicalC
+  rw [timeD] at canonicalD
+  change ∀ i, i<L → columnSum dC L i=(iterPairs q L (k-2)).2 i at mapC
+  change ∀ i, i<L → columnSum dD L i=(iterPairs q L (k-1)).2 i at mapD
+  rw [rowC] at mapC
+  rw [rowD] at mapD
+  have highB : ∃ b, b<L ∧ 10≤B b :=
+    profile.profiled.earlier_high j (by dsimp only [j]; omega)
+  have highC : ∃ c, c<L ∧ 10≤C c := by
+    have high := profile.profiled.earlier_high (k-2) (by omega)
+    change ∃ c, c<L ∧ 10≤(iterPairs q L (k-2)).2 c at high
+    rw [rowC] at high
+    exact high
+  obtain ⟨b,firstB⟩ := exists_first_high B L highB
+  obtain ⟨c,firstC⟩ := exists_first_high C L highC
+  refine ⟨profile,admissibleB,flatB,flatC,flatD,finalColumns,smallD,
+    ⟨dB,dC,dD,canonicalB,mapB,canonicalC,mapC,canonicalD,mapD⟩,
+    b,c,firstB,firstC,?_,?_,?_,?_⟩
+  · exact first_high_le_reflection B L b admissibleB.2.2.2.1 firstB
+  · exact first_high_le_reflection C L c admissibleC.2.2.2.1 firstC
+  · exact same_odd_first_high_nine_corridor B L b c
+      admissibleB flatB flatC smallD firstB firstC
+  · exact same_leading_high_boundary B L b c
+      admissibleB flatB flatC smallD firstB firstC
+
+def FullHighOrderCases (t L : Nat) (d : Nat → Nat) : Prop :=
+  FullCases t L d ∧
+  ∀ k : Nat, ∀ e : Nat → Nat,
+    3≤k → k≤4 → FullProfiledRun t L k d e →
+      LastThreeHighOrder t L k d e
+
+theorem first_hit_full_high_order_cases (t L : Nat) (d : Nat → Nat)
+    (ht : 110≤t) (canonical : Canonical (orbit 196 t) d L)
+    (first : ∀ s, s≤t → Palindrome (orbit 196 s) → False)
+    (palindrome : Palindrome (orbit 196 (t+1))) :
+    FullHighOrderCases t L d := by
+  refine ⟨first_hit_full_cases t L d ht canonical first palindrome,?_⟩
+  intro k e three atMost profile
+  exact (same_profiled_last_three_high_order t L k d e
+    (by omega) three profile).2
+
+theorem not_conjecture_iff_full_high_order_frontier :
+    (Decimal196Conjecture → False) ↔
+    ∃ t : Nat, ∃ L : Nat, ∃ d : Nat → Nat,
+      110≤t ∧ Canonical (orbit 196 t) d L ∧
+      (∀ s, s≤t → Palindrome (orbit 196 s) → False) ∧
+      Palindrome (orbit 196 (t+1)) ∧ FullHighOrderCases t L d := by
+  constructor
+  · intro hnot
+    obtain ⟨t,L,d,ht,canonical,first,palindrome⟩ :=
+      exists_first_hit_canonical_of_not_conjecture hnot
+    exact ⟨t,L,d,ht,canonical,first,palindrome,
+      first_hit_full_high_order_cases t L d ht canonical first palindrome⟩
+  · rintro ⟨t,L,d,_ht,_canonical,_first,palindrome,_cases⟩ conjecture
+    exact conjecture (t+1) palindrome
+
+#check same_profiled_last_three_high_order
+#print axioms same_profiled_last_three_high_order
+#check first_hit_full_high_order_cases
+#print axioms first_hit_full_high_order_cases
+#check not_conjecture_iff_full_high_order_frontier
+#print axioms not_conjecture_iff_full_high_order_frontier
+end P196.Research.OneEightLow111SelectedLastThreeHighOrder

@@ -1,0 +1,66 @@
+name: P196 exact original fixed DATA status recovery
+on:
+  push:
+    branches: [main]
+    paths:
+      - "research/checkpoints/actual196-incoming-provider-original-data-status/RECOVER_STATUS.request.json"
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: p196-original-data-status-recovery-18295790400
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the pinned original artifact without invoking Lean
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, io, json, os, urllib.error, urllib.parse, urllib.request, zipfile
+          p = json.loads("{\"schema\":\"p196-original-data-status-recovery-v1\",\"purpose\":\"Read the exact original failed fixed-provider DATA status without repeating the capture\",\"repository\":\"taco-jpg/p196-algorithm\",\"original_run\":52881852227,\"original_job\":163712248262,\"original_head\":\"874b08d3a9ee54c497a4a167576ee3ed218c9c6a\",\"artifact_id\":18295790400,\"artifact_bytes\":660,\"artifact_sha256\":\"3c4c51f3ff55aa296e102543f1d771c33640968c2f36ae5652c8b76782d68978\",\"member\":\"CAPTURE_STATUS.json\",\"member_max_bytes\":8192,\"compiler_invocations\":0,\"provider_invocations\":0,\"source_retry\":false,\"mathematical_admission\":false}")
+          assert os.environ["GITHUB_REPOSITORY"] == p["repository"]
+          assert os.environ["GITHUB_EVENT_NAME"] == "push"
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          api = "https://api.github.com/repos/" + p["repository"] + "/actions/artifacts/" + str(p["artifact_id"]) + "/zip"
+          req = urllib.request.Request(api, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+          opener = urllib.request.build_opener(NoRedirect())
+          try:
+              response = opener.open(req, timeout=45)
+          except urllib.error.HTTPError as error:
+              assert error.code in (301, 302, 303, 307, 308)
+              location = error.headers["Location"]
+              parsed = urllib.parse.urlparse(location)
+              assert parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password
+              response = urllib.request.urlopen(urllib.request.Request(location), timeout=45)
+          with response:
+              archive = response.read(p["artifact_bytes"] + 1)
+          assert len(archive) == p["artifact_bytes"]
+          assert hashlib.sha256(archive).hexdigest() == p["artifact_sha256"]
+          with zipfile.ZipFile(io.BytesIO(archive)) as z:
+              matches = [n for n in z.namelist() if n == p["member"] or n.endswith("/" + p["member"])]
+              assert len(matches) == 1
+              info = z.getinfo(matches[0])
+              assert 0 < info.file_size <= p["member_max_bytes"]
+              data = z.read(matches[0])
+          assert 0 < len(data) <= p["member_max_bytes"]
+          status = json.loads(data)
+          assert status["native_calls"] == 0 and status["provider_calls"] == 0 and status["git_writes"] == 0
+          data.decode("utf-8")
+          blob = hashlib.sha1(("blob " + str(len(data)) + "\0").encode() + data).hexdigest()
+          manifest = {"event": "BEGIN", "original": p, "recovery_head": os.environ["GITHUB_SHA"], "recovery_run": os.environ["GITHUB_RUN_ID"], "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "git_blob_sha1": blob, "chunks": (len(data)+16383)//16384}
+          def emit(row):
+              print("P196_EXACT_ORIGINAL_DATA_STATUS_V1 " + json.dumps(row, separators=(",", ":")), flush=True)
+          emit(manifest)
+          for index, offset in enumerate(range(0, len(data), 16384)):
+              chunk = data[offset:offset+16384]
+              emit({"event": "CHUNK", "index": index, "bytes": len(chunk), "sha256": hashlib.sha256(chunk).hexdigest(), "base64": base64.b64encode(chunk).decode("ascii")})
+          emit({"event": "END", "bytes": len(data), "sha256": manifest["sha256"], "git_blob_sha1": blob, "chunks": manifest["chunks"], "compiler_invocations": 0, "provider_invocations": 0})
+          PY
