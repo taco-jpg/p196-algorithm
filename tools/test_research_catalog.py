@@ -119,6 +119,22 @@ class CatalogBoundaryTests(unittest.TestCase):
         self.assertEqual(data[9], 255)
         self.assertEqual(gzip.decompress(data).decode(), source)
 
+
+    def test_compact_json_preserves_all_values_and_embedded_whitespace(self):
+        value = [
+            {'path': 'reports/Example.md', 'scope': '  exact : text, [two  spaces]\n"quoted"\t\\  ',
+             'status': 'conditional', 'count': 2 ** 80 + 1, 'verified': False,
+             'missing': None, 'nested': [0, -3, 1.25, '\u4e2d\u56fd']},
+            {'path': 'reports/DistinctProof.md', 'scope': 'Different proof. Same statement.',
+             'verified': True, 'order': [3, 1, 2]},
+        ]
+        pretty = catalog.json_text(value)
+        compact = catalog.json_text(value, compact=True)
+        self.assertEqual(json.loads(compact), value)
+        self.assertEqual(pretty, json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + '\n')
+        self.assertLess(len(compact.encode('utf-8')), len(pretty.encode('utf-8')))
+        self.assertTrue(compact.endswith('\n'))
+
     def test_atomic_replacement_failure_preserves_previous_file(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / 'catalog.csv'
@@ -533,6 +549,43 @@ class InventoryCoverage(unittest.TestCase):
                 with self.subTest(path=path, migrated=migration is not None):
                     self.assertIsNone(catalog.computation_bundle(
                         path, directory=directory, migration=migration))
+
+
+    def test_compact_machine_catalogs_keep_complete_rendered_records_and_queries(self):
+        self.write('reports/CompactInventory.md',
+                   '# CompactInventory\nCONDITIONAL. Exact scope retains  two spaces.\n')
+        compact, compact_summary = catalog.render()
+
+        def legacy_format(value, *, compact=False):
+            return json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + '\n'
+
+        with patch.object(catalog, 'json_text', side_effect=legacy_format):
+            legacy, legacy_summary = catalog.render()
+        self.assertEqual(compact_summary, legacy_summary)
+        self.assertEqual(set(compact), set(legacy))
+        machine_json = {
+            'docs/catalog/sources.json', 'docs/catalog/projects.json',
+            'docs/catalog/audits.json', 'docs/catalog/duplicates.json',
+            'docs/catalog/summary.json',
+        }
+        for path in compact:
+            with self.subTest(path=path):
+                if path in machine_json:
+                    self.assertEqual(json.loads(compact[path]), json.loads(legacy[path]))
+                    self.assertLessEqual(len(compact[path].encode('utf-8')),
+                                         len(legacy[path].encode('utf-8')))
+                else:
+                    self.assertEqual(compact[path], legacy[path])
+        self.assertLess(len(compact['docs/catalog/sources.json']),
+                        len(legacy['docs/catalog/sources.json']))
+        query_inputs = ('sources.json', 'projects.json', 'files.csv', 'endpoints.csv')
+        observed = []
+        for outputs in (legacy, compact):
+            for name in query_inputs:
+                path = 'docs/catalog/' + name
+                catalog.atomic_write(self.root / path, outputs[path])
+            observed.append(catalog.query_catalog('CompactInventory', limit=20))
+        self.assertEqual(observed[0], observed[1])
 
     def test_migrated_package_inventory_references_and_rendered_navigation(self):
         packages = (
