@@ -1,0 +1,45 @@
+{
+  "schema": "p196.public-reconcile.bounded-failure-display.v1",
+  "status": "PREPARED_NOT_ACTIVATED",
+  "source": "\"\"\"Display bounded public failure diagnostics without changing verification.\"\"\"\nimport json\nimport os\nfrom pathlib import Path\n\nroot = (Path(os.environ[\"RUNNER_TEMP\"]) / \"p196-public-reconcile-evidence\").resolve()\ntotal = 0\nlimit = 65536\nper_file = 8192\nseen = set()\n\n\ndef show(path):\n    global total\n    if total >= limit or len(seen) >= 12:\n        return\n    try:\n        if path.is_symlink():\n            raise ValueError(\"symlink diagnostic refused\")\n        actual = path.resolve(strict=True)\n        if not actual.is_relative_to(root) or not actual.is_file():\n            raise ValueError(\"diagnostic outside the exact evidence directory\")\n        name = actual.relative_to(root).as_posix()\n        if name in seen:\n            return\n        seen.add(name)\n        size = actual.stat().st_size\n        take = min(per_file, limit - total)\n        with actual.open(\"rb\") as stream:\n            raw = stream.read(take)\n        total += len(raw)\n        print(json.dumps({\"public_failure_diagnostic\": name, \"complete_file_bytes\": size,\n                          \"displayed_bytes\": len(raw), \"display_is_complete\": len(raw) == size,\n                          \"verification_result_changed\": False}), flush=True)\n        print(raw.decode(\"utf-8\", errors=\"replace\"), flush=True)\n    except (OSError, ValueError) as error:\n        print(json.dumps({\"diagnostic_read_error\": str(error),\n                          \"verification_result_changed\": False}), flush=True)\n\n\nfor name in (\"controller-exception.txt\", \"derive/exception.txt\", \"derive/result.json\"):\n    path = root / name\n    if path.exists():\n        show(path)\nresult_path = root / \"result.json\"\nif result_path.is_file() and not result_path.is_symlink():\n    try:\n        if result_path.stat().st_size > 1048576:\n            raise ValueError(\"result exceeds the diagnostic-only parse bound\")\n        result = json.loads(result_path.read_bytes())\n        print(json.dumps({\"recorded_status\": result.get(\"status\"),\n                          \"recorded_failures\": result.get(\"failures\"),\n                          \"qualification\": \"Bounded diagnostic display only; complete artifact remains authoritative.\"}), flush=True)\n        commands = result.get(\"commands\", [])\n        if not isinstance(commands, list) or len(commands) > 128:\n            raise ValueError(\"unexpected diagnostic command domain\")\n        for command in commands:\n            if command.get(\"status\") != \"PASS\":\n                for name in (\"stderr\", \"stdout\"):\n                    item = command.get(\"streams\", {}).get(name, {})\n                    if isinstance(item.get(\"path\"), str):\n                        show(Path(item[\"path\"]))\n    except (OSError, ValueError, TypeError) as error:\n        print(json.dumps({\"result_diagnostic_error\": str(error),\n                          \"verification_result_changed\": False}), flush=True)\nelse:\n    print(\"No complete controller result is available; inspect the retained workflow failure.\", flush=True)\n",
+  "source_identity": {
+    "bytes": 2973,
+    "sha256": "995517eba9f9b1bdc806d93592268f600bafbe103a9a3c5320fbd02ea8ed17b7",
+    "git_blob": "fba7991ba4c5fa4a572ce4ec4f7508511ba64970"
+  },
+  "workflow_snippet": "      - name: Display bounded failure diagnostics\n        if: failure()\n        timeout-minutes: 2\n        run: |\n          python3 -I -B - <<'PY'\n          \"\"\"Display bounded public failure diagnostics without changing verification.\"\"\"\n          import json\n          import os\n          from pathlib import Path\n          \n          root = (Path(os.environ[\"RUNNER_TEMP\"]) / \"p196-public-reconcile-evidence\").resolve()\n          total = 0\n          limit = 65536\n          per_file = 8192\n          seen = set()\n          \n          \n          def show(path):\n              global total\n              if total >= limit or len(seen) >= 12:\n                  return\n              try:\n                  if path.is_symlink():\n                      raise ValueError(\"symlink diagnostic refused\")\n                  actual = path.resolve(strict=True)\n                  if not actual.is_relative_to(root) or not actual.is_file():\n                      raise ValueError(\"diagnostic outside the exact evidence directory\")\n                  name = actual.relative_to(root).as_posix()\n                  if name in seen:\n                      return\n                  seen.add(name)\n                  size = actual.stat().st_size\n                  take = min(per_file, limit - total)\n                  with actual.open(\"rb\") as stream:\n                      raw = stream.read(take)\n                  total += len(raw)\n                  print(json.dumps({\"public_failure_diagnostic\": name, \"complete_file_bytes\": size,\n                                    \"displayed_bytes\": len(raw), \"display_is_complete\": len(raw) == size,\n                                    \"verification_result_changed\": False}), flush=True)\n                  print(raw.decode(\"utf-8\", errors=\"replace\"), flush=True)\n              except (OSError, ValueError) as error:\n                  print(json.dumps({\"diagnostic_read_error\": str(error),\n                                    \"verification_result_changed\": False}), flush=True)\n          \n          \n          for name in (\"controller-exception.txt\", \"derive/exception.txt\", \"derive/result.json\"):\n              path = root / name\n              if path.exists():\n                  show(path)\n          result_path = root / \"result.json\"\n          if result_path.is_file() and not result_path.is_symlink():\n              try:\n                  if result_path.stat().st_size > 1048576:\n                      raise ValueError(\"result exceeds the diagnostic-only parse bound\")\n                  result = json.loads(result_path.read_bytes())\n                  print(json.dumps({\"recorded_status\": result.get(\"status\"),\n                                    \"recorded_failures\": result.get(\"failures\"),\n                                    \"qualification\": \"Bounded diagnostic display only; complete artifact remains authoritative.\"}), flush=True)\n                  commands = result.get(\"commands\", [])\n                  if not isinstance(commands, list) or len(commands) > 128:\n                      raise ValueError(\"unexpected diagnostic command domain\")\n                  for command in commands:\n                      if command.get(\"status\") != \"PASS\":\n                          for name in (\"stderr\", \"stdout\"):\n                              item = command.get(\"streams\", {}).get(name, {})\n                              if isinstance(item.get(\"path\"), str):\n                                  show(Path(item[\"path\"]))\n              except (OSError, ValueError, TypeError) as error:\n                  print(json.dumps({\"result_diagnostic_error\": str(error),\n                                    \"verification_result_changed\": False}), flush=True)\n          else:\n              print(\"No complete controller result is available; inspect the retained workflow failure.\", flush=True)\n          PY\n",
+  "workflow_snippet_identity": {
+    "bytes": 3803,
+    "sha256": "7e4504c5ee0b0b5e57e874a4addd10f5e14c018aea06774a45ac2a64f127ac64",
+    "git_blob": "ded8754b09150dbc0feec7edd80256c83d079dbf"
+  },
+  "purpose": "Display concrete public controller failures without waiting for lossless artifact custody. This is never a validation substitute.",
+  "limits": {
+    "displayed_body_bytes": 65536,
+    "per_file_bytes": 8192,
+    "files": 12,
+    "parsed_result_bytes": 1048576,
+    "commands": 128
+  },
+  "scope": {
+    "read_only": true,
+    "known_evidence_root": "p196-public-reconcile-evidence",
+    "existing_verification_commands_unchanged": true,
+    "existing_failure_status_retained": true,
+    "always_upload_evidence_unchanged": true,
+    "artifact_custody_still_required": true,
+    "network_requests": 0,
+    "ref_updates": 0,
+    "executed": false
+  },
+  "format_correction": {
+    "prior_prepared_artifact": {
+      "bytes": 8284,
+      "sha256": "f692695e369b955eec3da4c3d73c461f0858f17e46426ad77cb1b80618db5ec3",
+      "git_blob": "ccae1a38078e28575e2e23d7741129d11c557b32"
+    },
+    "reason": "Remove the final empty source line before adding the here-document terminator so YAML stripping leaves the shell terminator at column zero. The diagnostic Python body is literal; no workflow was activated.",
+    "source_changed": false,
+    "prior_ref_updates": 0
+  }
+}

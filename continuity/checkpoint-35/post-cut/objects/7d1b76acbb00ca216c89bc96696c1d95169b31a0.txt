@@ -1,0 +1,67 @@
+name: Public P196 repository unit tests
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/public-p196-unittests/**'
+      - '.github/workflows/verify-public-p196-unittests.yml'
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  unittest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - name: Check out exact public unit-test controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/public-p196-maintenance/
+            /.github/public-p196-unittests/
+      - name: Check out the complete fixed physical repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: c7c0017671be47966f284e60765d077c8077a293
+          path: public-source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Obtain the exact baseline required by original-history tests
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          git -C "$GITHUB_WORKSPACE/public-source" fetch --no-tags --depth=1 origin 517b895d18591aaa1fb7730d1e016de89cc23153
+          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse '517b895d18591aaa1fb7730d1e016de89cc23153^{tree}')" = b193c5ab4e7b8ac1a74d177cb43a082746c9b80c
+      - name: Run exact repository tests with complete preservation accounting
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          unittest_controls="$GITHUB_WORKSPACE/controls/.github/public-p196-maintenance"
+          unittest_source="$GITHUB_WORKSPACE/controls/.github/public-p196-unittests/config.json"
+          printf '%s  %s\n' '0ba10458945723a0494aebf31e152a40cdba911e25168f8cab88f3efcb0356e4' "$unittest_source" | sha256sum --check --strict
+          printf '%s  %s\n' '3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b' "$unittest_controls/public_maintenance.py" | sha256sum --check --strict
+          printf '%s  %s\n' 'e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517' "$unittest_controls/process_runtime.py" | sha256sum --check --strict
+          printf '%s  %s\n' '4c182024ea4d3e52b7b162bcfa40b12ec4dedf6f845ec10020f0e3b0258f3c13' "$unittest_controls/public_manifest_inspect.py" | sha256sum --check --strict
+          test ! -e "$unittest_controls/unittest_config.json"
+          cp -- "$unittest_source" "$unittest_controls/unittest_config.json"
+          cmp -- "$unittest_source" "$unittest_controls/unittest_config.json"
+          python3 -I -B -c 'import ast,pathlib,sys; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in sys.argv[1:]]' "$unittest_controls/public_maintenance.py" "$unittest_controls/process_runtime.py"
+          python3 -I -B "$unittest_controls/public_maintenance.py" --config "$unittest_controls/unittest_config.json" --repo "$GITHUB_WORKSPACE/public-source" --out "$RUNNER_TEMP/p196-public-unittest-evidence"
+      - name: Preserve complete unit-test results on success or failure
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-public-unittests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-public-unittest-evidence
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false

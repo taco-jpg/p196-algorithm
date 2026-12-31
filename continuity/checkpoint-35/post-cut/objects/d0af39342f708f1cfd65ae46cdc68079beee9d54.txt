@@ -1,0 +1,61 @@
+return function review(H,T,hierarchy,P){
+ const checks=[];const stable=x=>JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+ const eq=(a,b)=>stable(a)===stable(b),need=(v,label)=>{checks.push({label,pass:!!v});if(!v)throw Error(label);};
+ const raw={};for(const r of P.records){need(!Object.hasOwn(raw,r.role),"UNIQUE_ROLE_"+r.role);need(eq(H.pin(r.body),r.identity),"WHOLE_RECORD_"+r.role);raw[r.role]=r.body;}
+ const S=JSON.parse(raw.source),A=JSON.parse(raw.Root_actual),old=JSON.parse(raw.old_config),patch=JSON.parse(raw.baseline_patch),C=JSON.parse(S.config.body),supp=JSON.parse(raw.rerun_pin_supplement);
+ need(H.pin(raw.source).git_blob==="54bb0c183d9c254998a2cf593326f2560b318d82","EXACT_ROOT_SOURCE");
+ need(H.pin(raw.Root_actual).git_blob==="b1f824405c6baf3b988426c32db2a72437fcb5cc","EXACT_ROOT_ACTUAL");
+ need(H.pin(raw.old_config).git_blob==="00ceec17acbc42205a515d1415531aecbc002e62","EXACT_PREDECESSOR_CONFIGURATION");
+ need(H.pin(raw.old_workflow).git_blob==="57d29e19f21209b15c12e1edfb1ce368cbcc1024","EXACT_PREDECESSOR_WORKFLOW");
+ need(H.pin(raw.baseline_patch).git_blob==="3d395306adf8aa125ab887cb4d47b1137a5e9147","EXACT_BASELINE_INSERTION_PACKET");
+ for(const role of ["config","workflow","builder"])need(eq(H.pin(S[role].body),S[role].identity),"WHOLE_ROOT_"+role);
+ need(patch.whole_before===raw.old_workflow,"LITERAL_WORKFLOW_BEFOREIMAGE");
+ need(eq(H.pin(patch.whole_before),patch.before)&&eq(H.pin(patch.whole_after),patch.after),"WHOLE_BASELINE_PAIR_IDENTITIES");
+ const span=patch.insertion;need(patch.whole_after===patch.whole_before.slice(0,span.offset)+span.complete_utf8+patch.whole_before.slice(span.offset),"EXACT_BASELINE_SINGLE_INSERTION");
+ need(patch.whole_after.slice(0,span.offset)+patch.whole_after.slice(span.offset+span.complete_utf8.length)===patch.whole_before,"BASELINE_WHOLE_BYTE_INVERSE");
+ need(span.complete_utf8==="      - name: Obtain the exact baseline required by original-history tests\n        timeout-minutes: 10\n        run: |\n          set -euo pipefail\n          git -C \"$GITHUB_WORKSPACE/public-source\" fetch --no-tags --depth=1 origin 517b895d18591aaa1fb7730d1e016de89cc23153\n          test \"$(git -C \"$GITHUB_WORKSPACE/public-source\" rev-parse '517b895d18591aaa1fb7730d1e016de89cc23153^{tree}')\" = b193c5ab4e7b8ac1a74d177cb43a082746c9b80c\n","EXACT_PUBLIC_BASELINE_FETCH_ONLY");
+ const b=new Function(S.builder.body)()(H,raw.old_config,raw.baseline_patch,S.exact_builder_output.target,S.exact_builder_output.changed_source_pins);
+ need(b.configuration===S.config.body&&b.workflow===S.workflow.body,"ACTUAL_COMPLETE_ROOT_BUILDER_REPRODUCTION");
+ const bSmall={...b};delete bSmall.configuration;delete bSmall.workflow;need(eq(bSmall,S.exact_builder_output),"ALL_ROOT_BUILDER_RESULT_FIELDS");
+ const changed=["tools/frozen_test_inputs.py","tools/test_frozen_test_inputs.py","tools/audit_r627_checkpoint.py"].sort();
+ need(eq(Object.keys(b.changed_source_pins).sort(),changed),"ONLY_THREE_PHYSICAL_REPAIR_PINS");
+ need(eq(C.target,{commit:"c7c0017671be47966f284e60765d077c8077a293",tree:"7f2daea6520f6beb48296b1b11735d78d7a18da6"}),"EXACT_ROOT_ADOPTED_REPAIR_TARGET");
+ need(C.mode==="inspect"&&C.remote_writes===false,"READ_ONLY_INSPECT_MODE");
+ need(eq(C.commands,[{stage:"repository-unittest-discovery",argv:["python3","-B","-m","unittest","discover","-s","tools","-p","test_*.py","-v"],critical:true}]),"COMPLETE_UNFILTERED_DISCOVERY_LITERAL");
+ need(C.reviewed_manifest_transformation===false&&eq(C.declared_obsolete_generated_paths,[]),"NO_MANIFEST_OR_DELETION_ALLOWANCE");
+ for(const k of Object.keys(old).filter(k=>k!=="target"&&k!=="source_pins"))need(eq(C[k],old[k]),"LITERAL_CONFIG_FIELD_"+k);
+ need(eq(Object.keys(C).sort(),Object.keys(old).sort()),"CONFIG_KEY_DOMAIN_LITERAL");
+ need(Object.keys(old.source_pins).length===92&&Object.keys(C.source_pins).length===94,"EXPLICIT_92_TO_94_PIN_DOMAIN");
+ need(eq(supp.complete_after_source_pins,C.source_pins),"AUTHOR_REPAIR_94_PIN_SUPPLEMENT_EXACT");
+ let literal=0;for(const [p,v]of Object.entries(old.source_pins)){if(changed.includes(p))continue;need(eq(C.source_pins[p],v),"UNCHANGED_SOURCE_PIN_"+p);literal++;}
+ need(literal===91,"ALL_91_OTHER_SOURCE_PINS_LITERAL");
+ for(const [p,role]of Object.entries({"tools/frozen_test_inputs.py":"repair_helper","tools/test_frozen_test_inputs.py":"repair_tests","tools/audit_r627_checkpoint.py":"repair_audit"})){need(eq(H.pin(raw[role]),C.source_pins[p]),"COMPLETE_CHANGED_SOURCE_BODY_"+p);need(eq(C.source_pins[p],b.changed_source_pins[p]),"BOUND_CHANGED_SOURCE_PIN_"+p);}
+ const tools=JSON.parse(raw.target_tools);need(tools.sha==="a675e19c6bd6da407e5248b9bc26ae6f7ca6188d"&&tools.truncated===false,"FRESH_PHYSICAL_TOOLS_PROVIDER");
+ need(T(H,tools.tree).sha===tools.sha,"RECONSTRUCTED_PHYSICAL_TOOLS_TREE");
+ for(const[p,v]of Object.entries(C.source_pins)){const e=tools.tree.find(x=>"tools/"+x.path===p);need(e&&e.mode==="100644"&&e.type==="blob"&&e.sha===v.git_blob&&e.size===v.bytes,"COMPLETE_TARGET_PIN_MEMBERSHIP_"+p);}
+ const baseline=JSON.parse(raw.baseline_commit);need(baseline.sha==="517b895d18591aaa1fb7730d1e016de89cc23153"&&baseline.tree.sha==="b193c5ab4e7b8ac1a74d177cb43a082746c9b80c","FRESH_BASELINE_COMMIT_ROOT");
+ const current=JSON.parse(raw.current_CI_ref);need(current.object.type==="commit"&&current.object.sha===S.ci_base.commit,"FRESH_EXPECTED_CI_HEAD");
+ const commit=JSON.parse(raw.candidate_commit);need(commit.sha===S.ci_candidate.commit&&commit.tree.sha===S.ci_candidate.tree&&eq(commit.parents.map(x=>x.sha),[S.ci_base.commit]),"FRESH_EXACT_CANDIDATE_AND_SOLE_PARENT");
+ const maps={},hs={};for(const[k,role,target]of [["before","base_tree",S.ci_base.tree],["after","candidate_tree",S.ci_candidate.tree]]){
+  const p=JSON.parse(raw[role]);need(p.sha===target&&p.truncated===false,"FRESH_COMPLETE_RECURSIVE_"+k);const seen=new Set(),files={};
+  for(const e of p.tree){need(!seen.has(e.path),"UNIQUE_ACTUAL_"+k+"_"+e.path);seen.add(e.path);need(["tree","blob"].includes(e.type),"ORDINARY_ACTUAL_TYPE_"+k+"_"+e.path);if(e.type==="blob")files[e.path]={mode:e.mode,type:e.type,sha:e.sha,size:e.size};}
+  need(Object.keys(files).length===433,"EXACT_433_FILES_"+k);const h=hierarchy(H,T,files);need(h.root===target,"COMPLETE_ACTUAL_ROOT_RECONSTRUCTION_"+k);
+  for(const e of p.tree.filter(x=>x.type==="tree"))need(h.directories[e.path]?.sha===e.sha,"COMPLETE_ACTUAL_SUBTREE_"+k+"_"+e.path);
+  need(eq(files,A[k+"_files"]),"ROOT_COMPLETE_FILE_MAP_"+k);maps[k]=files;hs[k]=h;
+ }
+ const delta=[];for(const path of Array.from(new Set([...Object.keys(maps.before),...Object.keys(maps.after)])).sort()){const before=maps.before[path]??null,after=maps.after[path]??null;if(!eq(before,after))delta.push({path,before,after});else need(true,"LITERAL_CURRENT_CI_LEAF_"+path);}
+ need(eq(delta,S.operations)&&eq(delta,A.operations),"EXACT_TWO_CHANGED_CI_FILES");
+ need(delta.length===2&&delta.every(x=>x.before&&x.after),"ONLY_0A_2M_0D");
+ const forward={...maps.before};for(const x of delta){need(eq(forward[x.path],x.before),"EXACT_FORWARD_BEFORE_"+x.path);forward[x.path]=x.after;}need(eq(forward,maps.after)&&hierarchy(H,T,forward).root===S.ci_candidate.tree,"COMPLETE_FORWARD_ROOT");
+ const inverse={...maps.after};for(const x of delta){need(eq(inverse[x.path],x.after),"EXACT_INVERSE_AFTER_"+x.path);inverse[x.path]=x.before;}need(eq(inverse,maps.before)&&hierarchy(H,T,inverse).root===S.ci_base.tree,"COMPLETE_INVERSE_ROOT");
+ for(const [path,obj]of [[".github/public-p196-unittests/config.json",S.config],[".github/workflows/verify-public-p196-unittests.yml",S.workflow]]){const r=maps.after[path];need(r?.mode==="100644"&&r.type==="blob"&&r.sha===obj.identity.git_blob&&r.size===obj.identity.bytes,"ACTUAL_WHOLE_CONTROL_LEAF_"+path);}
+ for(const [name,pin]of Object.entries(C.control_pins)){const path=".github/public-p196-maintenance/"+name;const e=maps.after[path];need(e&&e.sha===pin.git_blob&&e.size===pin.bytes&&eq(e,maps.before[path]),"LITERAL_CURRENT_RUNTIME_LEAF_"+name);}
+ for(const p of A.actual_providers){need(eq(H.pin(p.complete_utf8),p.identity),"ROOT_PROVIDER_BODY_"+p.role);const q=JSON.parse(p.complete_utf8);if(p.role==="commit")need(p.complete_utf8===raw.candidate_commit,"INDEPENDENT_COMMIT_READ_EQUALS_ROOT");else{const path=p.role==="root"?"":p.role;need(q.truncated===false&&T(H,q.tree).sha===q.sha&&q.sha===hs.after.directories[path].sha,"ROOT_PROVIDER_COMPLETE_RAW_TREE_"+p.role);}}
+ const w=S.workflow.body;
+ for(const s of ["permissions:\n  contents: read","PYTHONDONTWRITEBYTECODE: '1'","persist-credentials: false","paths:\n      - '.github/public-p196-unittests/**'\n      - '.github/workflows/verify-public-p196-unittests.yml'","if: always()","include-hidden-files: true","overwrite: false","timeout-minutes: 70","timeout-minutes: 55","timeout-minutes: 3"])need(w.includes(s),"LITERAL_REVIEWED_WORKFLOW_BOUNDARY_"+s);
+ need(!w.includes("secrets.")&&!w.includes("git push")&&!w.includes("workflow_dispatch")&&!w.includes("actions/cache"),"NO_CREDENTIAL_CACHE_REF_OR_EXTRA_TRIGGER");
+ need(eq(H.pin(raw.Root_adoption),S.physical.adoption)&&eq(H.pin(raw.Root_publication),S.physical.publication),"GENUINE_PHYSICAL_ADOPTION_AND_PUBLICATION");
+ const ad=JSON.parse(raw.Root_adoption);need(ad.target.commit===C.target.commit&&ad.target.tree===C.target.tree,"GENUINE_ADOPTION_TARGET");
+ need(S.gates.actual_tests===null&&A.actual_tests===null,"NO_CURRENT_PYTHON_OUTCOME_INFERRED");
+ return {schema:"p196.independent.unit-rerun.review-result.v1",status:"PASS_EXACT_SOURCE_AND_ACTUAL_CI_ONLY",source:H.pin(raw.source),Root_actual:H.pin(raw.Root_actual),ci_candidate:S.ci_candidate,physical_target:C.target,conditions:checks.length,checks,complete_file_count:433,literal_CI_leaves:431,delta:{A:0,M:2,D:0},source_pins:94,literal_old_source_pins:91,whole_forward_and_inverse:true,root_builder_reproduced:true,original_failures_preserved:true,current_Python:null,native_acceptance:null,original_endpoint_requests:0,ref_updates:0,role_disclosure:"Reviewer authored the already Root-adopted three-file fixture repair; this decision independently reviews Root-authored rerun configuration/workflow and CI materialization, not self-adoption of that repair."};
+};

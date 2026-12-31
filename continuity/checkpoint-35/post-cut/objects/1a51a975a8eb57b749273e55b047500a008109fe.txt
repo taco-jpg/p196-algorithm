@@ -1,0 +1,41 @@
+return function(H,T,raw){
+const P=JSON.parse(raw),F={},checks=[];
+function check(v,label){checks.push({label,pass:!!v});if(!v)throw Error("ACTUAL:"+label);}
+const stable=v=>v===null?"null":Array.isArray(v)?"["+v.map(stable).join(",")+"]":typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v);
+const eq=(a,b)=>stable(a)===stable(b),pin=(a,b)=>["bytes","git_blob","sha256"].every(k=>a[k]===b[k]),clone=v=>JSON.parse(JSON.stringify(v));
+check(P.schema==="p196.repository-unittest-fixture-repair.ACTUAL.v1","SCHEMA");
+for(const r of P.records){check(!Object.hasOwn(F,r.role),"UNIQUE:"+r.role);check(typeof r.body==="string"&&pin(H.pin(r.body),r.identity),"WHOLE:"+r.role);F[r.role]=r.body;}
+check(P.records.length===P.record_count,"RECORD_COUNT");
+const J=x=>JSON.parse(F[x]),b=J("base-commit"),a=J("actual-commit"),br=J("base-root"),ar=J("actual-root"),bt=J("base-tools"),at=J("actual-tools"),plan=J("physical-proposal"),ref=J("current-validation-ref"),adoption=J("Root-base-adoption");
+check(b.sha==="6b84d350a48c9f1033880399b1db9ce3482b889c"&&b.tree.sha==="4be1debe73b63782df03184cdd5295adff5b3e17","EXACT_BASE");
+check(a.sha==="c7c0017671be47966f284e60765d077c8077a293"&&a.tree.sha==="7f2daea6520f6beb48296b1b11735d78d7a18da6"&&eq(a.parents.map(x=>x.sha),[b.sha]),"EXACT_CANDIDATE_SOLE_PARENT");
+check(adoption.target.commit===b.sha&&adoption.target.tree===b.tree.sha&&adoption.target.files===93114,"GENUINE_BASE_ADOPTION");
+check(ref.ref==="refs/heads/organization/physical-reorganization-validation"&&ref.object.sha===b.sha,"REF_UNCHANGED");
+for(const [name,v] of [["base-root",br],["actual-root",ar],["base-tools",bt],["actual-tools",at]])check(!v.truncated&&T(H,v.tree).sha===v.sha,"RAW_TREE:"+name);
+check(br.sha===b.tree.sha&&ar.sha===a.tree.sha&&br.tree.find(x=>x.path==="tools").sha===bt.sha&&ar.tree.find(x=>x.path==="tools").sha===at.sha,"ALL_PARENT_JOINS");
+check(ar.sha===plan.expected_target.tree&&at.sha===plan.expected_target.tools_tree,"COMPUTED_EQUALS_ACTUAL");
+const pick=x=>Object.fromEntries(["path","mode","type","sha","size"].filter(k=>x[k]!==undefined).map(k=>[k,x[k]]));
+const bs=bt.tree.map(pick),as=at.tree.map(pick),roots=br.tree.map(pick),afterRoots=ar.tree.map(pick);
+check(eq(bs,plan.complete_directories.tools.before)&&eq(as,plan.complete_directories.tools.after),"COMPLETE_TOOLS_RECIPES");
+check(eq(roots,plan.complete_directories.root.before)&&eq(afterRoots,plan.complete_directories.root.after),"COMPLETE_ROOT_RECIPES");
+check(bs.length===161&&as.length===161&&roots.length===13&&afterRoots.length===13,"CLOSED_DOMAINS");
+const roles={"tools/frozen_test_inputs.py":["before-frozen-helper","frozen-helper"],"tools/test_frozen_test_inputs.py":["before-frozen-tests","frozen-tests"],"tools/audit_r627_checkpoint.py":["before-r627-audit","r627-audit"]};
+let changed=0;
+for(const x of bs){
+ const y=as.find(r=>r.path===x.path),path="tools/"+x.path,e=plan.edits.find(r=>r.path===path);
+ check(!!y,"NO_DELETION:"+path);
+ if(e){changed++;check(x.mode===y.mode&&x.mode==="100644"&&x.type===y.type&&y.type==="blob","EXACT_MODE_TYPE:"+path);check(x.sha===e.before.git_blob&&x.size===e.before.bytes&&y.sha===e.after.git_blob&&y.size===e.after.bytes,"EXACT_TUPLES:"+path);check(pin(H.pin(F[roles[path][0]]),e.before)&&pin(H.pin(F[roles[path][1]]),e.after),"WHOLE_BODIES:"+path);}
+ else check(eq(x,y),"UNCHANGED_TOOL:"+path);
+}
+check(changed===3&&plan.edits.length===3,"EXACT_0A3M0D");
+for(const x of roots){const y=afterRoots.find(r=>r.path===x.path);check(!!y,"ROOT_DOMAIN:"+x.path);if(x.path!=="tools")check(eq(x,y),"UNCHANGED_ROOT:"+x.path);else check(x.mode===y.mode&&x.type===y.type&&y.type==="tree","TOOLS_DIRECTORY_TYPE");}
+const inverse=clone(as);for(const e of plan.edits){const x=inverse.find(r=>r.path===e.path.slice(6));x.sha=e.before.git_blob;x.size=e.before.bytes;}
+check(eq(inverse,bs)&&T(H,inverse).sha===bt.sha,"FULL_TOOLS_INVERSE");
+const inverseRoot=clone(afterRoots);inverseRoot.find(x=>x.path==="tools").sha=T(H,inverse).sha;
+check(eq(inverseRoot,roots)&&T(H,inverseRoot).sha===br.sha,"FULL_ROOT_INVERSE");
+check(afterRoots.find(x=>x.path==="lean").sha==="92fcf88beff78845bd7f0ae1b1024b0496922c49","LEAN_UNCHANGED");
+const source=J("source-result");
+check(source.status==="PASS_SOURCE_ONLY"&&source.conditions===1144&&source.qualified_JS_models===22&&pin(source.SOURCE,P.SOURCE),"EXACT_SOURCE_REPRODUCTION");
+check(P.current_Python===null&&P.ref_updates===0&&P.original_endpoint_requests===0&&P.native_acceptance===false,"NO_INFERRED_EXECUTION");
+return{schema:"p196.repository-unittest-fixture-repair.actual-reproduction.v1",status:"PASS_ACTUAL_DETACHED_THREE_FILE_REPAIR",ACTUAL:H.pin(raw),SOURCE:P.SOURCE,conditions:checks.length,checks,candidate:{commit:a.sha,tree:ar.sha,ordered_parents:[b.sha],files:93114,added:0,modified:3,deleted:0},literal_other_root_entries:12,literal_other_tools_entries:158,complete_two_directory_forward_inverse:true,current_validation_ref:ref.object.sha,current_Python:null,full_repository_rerun:null,native_acceptance:false,ref_updates:0,original_endpoint_requests:0};
+};

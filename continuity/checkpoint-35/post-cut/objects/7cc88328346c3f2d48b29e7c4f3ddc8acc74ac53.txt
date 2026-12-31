@@ -1,0 +1,36 @@
+return function prepare(H,oldConfigRaw,baselinePatchRaw,target,changedPins){
+ const stable=x=>JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+ const eq=(a,b)=>stable(a)===stable(b),need=(b,s)=>{if(!b)throw Error(s);};
+ const config=JSON.parse(oldConfigRaw),patch=JSON.parse(baselinePatchRaw);
+ need(H.pin(oldConfigRaw).git_blob==="00ceec17acbc42205a515d1415531aecbc002e62","EXACT_ORIGINAL_UNITTEST_CONFIGURATION");
+ need(H.pin(baselinePatchRaw).git_blob==="3d395306adf8aa125ab887cb4d47b1137a5e9147","EXACT_PREPARED_BASELINE_FETCH");
+ need(eq(H.pin(patch.whole_before),patch.before)&&eq(H.pin(patch.whole_after),patch.after),"BOTH_COMPLETE_WORKFLOWS");
+ need(patch.whole_after===patch.whole_before.slice(0,patch.insertion.offset)+patch.insertion.complete_utf8+patch.whole_before.slice(patch.insertion.offset),"EXACT_BASELINE_INSERTION");
+ need(Object.keys(config.source_pins).length===92&&config.mode==="inspect"&&config.remote_writes===false,"ORIGINAL_READONLY_DOMAIN");
+ need(eq(config.commands,[{stage:"repository-unittest-discovery",argv:["python3","-B","-m","unittest","discover","-s","tools","-p","test_*.py","-v"],critical:true}]),"UNCHANGED_UNFILTERED_DISCOVERY");
+ need(config.reviewed_manifest_transformation===null||config.reviewed_manifest_transformation===false,"NO_MANIFEST_TRANSFORM");
+ need(eq(config.declared_obsolete_generated_paths,[]),"NO_ALLOWED_DELETIONS");
+ need(target&&Object.keys(target).sort().join(",")==="commit,tree"&&/^[0-9a-f]{40}$/.test(target.commit)&&/^[0-9a-f]{40}$/.test(target.tree),"EXACT_NEW_TARGET");
+ need(changedPins&&Object.keys(changedPins).length>=1&&Object.keys(changedPins).length<=8,"NARROW_FIXTURE_CHANGE_DOMAIN");
+ for(const [p,v] of Object.entries(changedPins)){
+  need(/^tools\/[A-Za-z0-9_]+\.py$/.test(p)&&Object.keys(v).sort().join(",")==="bytes,git_blob,sha256"&&Number.isSafeInteger(v.bytes)&&v.bytes>0&&v.bytes<=1048576&&/^[0-9a-f]{40}$/.test(v.git_blob)&&/^[0-9a-f]{64}$/.test(v.sha256),"EXACT_CHANGED_PIN_"+p);
+ }
+ const before=JSON.parse(oldConfigRaw);
+ config.target=target;Object.assign(config.source_pins,changedPins);
+ const after=JSON.stringify(config,null,2)+"\n";
+ const next=JSON.parse(after);
+ for(const k of Object.keys(before))if(k!=="target"&&k!=="source_pins")need(eq(before[k],next[k]),"UNCHANGED_CONFIG_FIELD_"+k);
+ for(const [p,v] of Object.entries(before.source_pins))if(!(p in changedPins))need(eq(next.source_pins[p],v),"UNCHANGED_SOURCE_PIN_"+p);
+ need(Object.keys(next.source_pins).length===new Set([...Object.keys(before.source_pins),...Object.keys(changedPins)]).size,"EXACT_PIN_UNION");
+ let workflow=patch.whole_after;const edits=[];
+ function one(label,beforeText,afterText){need(workflow.split(beforeText).length===2,"SINGLE_WORKFLOW_SPAN_"+label);const start=workflow.indexOf(beforeText);workflow=workflow.replace(beforeText,afterText);edits.push({label,start,before:beforeText,after:afterText});}
+ one("exact selected repository","          ref: "+before.target.commit+"\n","          ref: "+target.commit+"\n");
+ one("complete configuration pin",H.pin(oldConfigRaw).sha256,H.pin(after).sha256);
+ let inverse=workflow;for(const e of edits.slice().reverse()){need(inverse.slice(e.start,e.start+e.after.length)===e.after,"WORKFLOW_INVERSE_SPAN");inverse=inverse.slice(0,e.start)+e.before+inverse.slice(e.start+e.after.length);}
+ need(inverse===patch.whole_after,"WHOLE_WORKFLOW_INVERSE");
+ need(workflow.includes(patch.insertion.complete_utf8),"EXACT_BASELINE_FETCH_RETAINED");
+ return {configuration:after,configuration_identity:H.pin(after),workflow,workflow_identity:H.pin(workflow),workflow_spans:edits,
+  before_configuration:H.pin(oldConfigRaw),baseline_patch:H.pin(baselinePatchRaw),target,changed_source_pins:changedPins,
+  unfiltered_discovery_unchanged:true,all_original_cases_retained:true,all_original_controller_limits_retained:true,
+  actual_tests_executed:false,ref_updates:0};
+};
