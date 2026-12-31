@@ -101,6 +101,38 @@ def verify_extensions(inspected, current, stages):
     return versions
 
 
+def render_compact_row(row, L):
+    """Remove only JSON whitespace inside the unchanged streaming row envelope."""
+    original = L.render_row(row)
+    need(original.startswith(b"    {\n") and original.endswith(b"\n    }"),
+         "Nonempty canonical record envelope")
+    compact = bytearray()
+    quoted = escaped = False
+    for byte in original[6:-6]:
+        if quoted:
+            compact.append(byte)
+            if escaped:
+                escaped = False
+            elif byte == 92:
+                escaped = True
+            elif byte == 34:
+                quoted = False
+        elif byte == 34:
+            compact.append(byte)
+            quoted = True
+        elif byte not in (9, 10, 13, 32):
+            compact.append(byte)
+    need(not quoted and not escaped, "Complete compact record string")
+    result = b"    {\n      " + bytes(compact) + b"\n    }"
+    need(len(result) <= len(original), "Compact record does not grow")
+    return result
+
+
+def exact_row_preimage(raw, row, L):
+    """Admit only the literal legacy rendering or its framed compact counterpart."""
+    return raw == L.render_row(row) or raw == render_compact_row(row, L)
+
+
 def view(raw, B, L, baseline, diagnostic_rows, extra_paths=()):
     """Read every row, preserving full selected rows and compact owner indexes."""
     need(type(raw) is bytes and len(raw) <= MAX_MANIFEST_BYTES,
@@ -165,7 +197,7 @@ def view(raw, B, L, baseline, diagnostic_rows, extra_paths=()):
                  and old == selected[key]["original_path"],
                  "Diagnostic row ownership")
         if key in selected or destination in extra or old in extra:
-            need(raw[start:end] == L.render_row(row), "Selected canonical row bytes")
+            need(exact_row_preimage(raw[start:end], row, L), "Selected canonical row bytes")
             picked[key] = copy.deepcopy(row)
             spans[key] = (start, end)
     need(values.get("schema_version") == 1 and values.get("base_commit") == BASE_COMMIT,
@@ -274,11 +306,11 @@ def splice_records(raw, replacements, appends, B, L):
             _, collection, index, before, start, end = event
             key = (collection, index)
             if key in replacements:
-                need(raw[start:end] == L.render_row(before), "Exact row formatting preimage")
+                need(exact_row_preimage(raw[start:end], before, L), "Exact row formatting preimage")
                 after = replacements[key]
                 need(isinstance(after, dict) and after != before, "Ineffective row replacement")
                 splices.append({"offset": start, "before": raw[start:end],
-                                "after": L.render_row(after), "collection": collection,
+                                "after": render_compact_row(after, L), "collection": collection,
                                 "index": index, "operation": "replace"})
                 observed.add(key)
     need(observed == set(replacements), "Complete replacement selector domain")
@@ -290,7 +322,7 @@ def splice_records(raw, replacements, appends, B, L):
         count, offset = ends[collection]
         need(count > 0, "This exact map has nonempty record arrays")
         splices.append({"offset": offset, "before": b"",
-                        "after": b",\n" + b",\n".join(L.render_row(r) for r in rows),
+                        "after": b",\n" + b",\n".join(render_compact_row(r, L) for r in rows),
                         "collection": collection, "operation": "append",
                         "first_index": count, "count": len(rows)})
     splices.sort(key=lambda x: (x["offset"], 0 if x["operation"] == "replace" else 1))
@@ -347,6 +379,118 @@ def splice_records(raw, replacements, appends, B, L):
         "all_other_bytes_literal": True, "whole_inverse_exact": True,
         "decoded_events_compared": compared,
     }
+
+
+def selected_origin_metadata(raw, context, unowned, current, read_current, B, L):
+    """Validate a bounded optional origin selection without reassigning any owner."""
+    requests = context.get("post_baseline_origins", [])
+    profile = context.get("post_baseline_origin_profile")
+    if profile is None:
+        need(type(requests) is list and len(requests) <= 20,
+             "At most twenty exact optional origin bindings")
+    else:
+        need(type(profile) is dict and set(profile) == {
+            "schema", "request_count", "request_identity"}
+             and profile["schema"] == "p196.public-manifest.exact24-origins.v1"
+             and type(profile["request_count"]) is int
+             and profile["request_count"] == 24,
+             "Exact24 optional origin profile")
+        need(type(requests) is list and len(requests) == 24,
+             "Exact24 complete optional origin request domain")
+        identity = profile["request_identity"]
+        need(type(identity) is dict and set(identity) == {"bytes", "git_blob", "sha256"}
+             and type(identity["bytes"]) is int
+             and 0 < identity["bytes"] <= MAX_MANIFEST_BYTES,
+             "Exact24 bounded canonical request identity")
+        for field, length in (("git_blob", 40), ("sha256", 64)):
+            digest = identity[field]
+            need(type(digest) is str and len(digest) == length
+                 and all(c in "0123456789abcdef" for c in digest),
+                 "Exact24 canonical request digest")
+        need(L.canonical(L.ident(L.canonical(requests))) == L.canonical(identity),
+             "Exact24 whole canonical request identity")
+    if not requests:
+        return {}
+    selected, sources = {}, set()
+    for request in requests:
+        need(type(request) is dict and set(request) == {
+            "path", "identity", "mode", "post_baseline_origin"},
+            "Exact optional origin request shape")
+        path = safe_name(request["path"])
+        identity, origin = request["identity"], request["post_baseline_origin"]
+        need(path in unowned and path not in selected,
+             "Origin destination must be a unique fresh unowned addition")
+        need(type(identity) is dict and set(identity) == {"bytes", "sha256", "git_blob"}
+             and type(identity["bytes"]) is int
+             and 0 <= identity["bytes"] <= MAX_MANIFEST_BYTES,
+             "Exact bounded origin payload identity")
+        for field, length in (("git_blob", 40), ("sha256", 64)):
+            value = identity[field]
+            need(type(value) is str and len(value) == length
+                 and all(c in "0123456789abcdef" for c in value),
+                 "Exact origin payload digest")
+        need(type(request["mode"]) is str and request["mode"] in MODES
+             and type(origin) is dict and set(origin) == {
+            "source_commit", "source_path", "source_blob", "source_mode", "reference_policy"},
+            "Exact frozen original context shape")
+        commit = origin["source_commit"]
+        need(type(commit) is str and len(commit) == 40
+             and all(c in "0123456789abcdef" for c in commit),
+             "Exact original source commit")
+        source_path = safe_name(origin["source_path"])
+        need(origin["source_blob"] == identity["git_blob"]
+             and origin["source_mode"] == request["mode"]
+             and origin["reference_policy"] == "historical",
+             "Original context must preserve the selected payload and mode")
+        source = (commit, source_path)
+        need(source not in sources, "Duplicate original source owner")
+        entry = current.get(path)
+        need(type(entry) is dict and entry.get("type") == "blob"
+             and entry.get("mode") == request["mode"]
+             and entry.get("git_blob") == identity["git_blob"]
+             and type(entry.get("bytes")) is int and entry["bytes"] == identity["bytes"],
+             "Exact current origin destination tuple")
+        selected[path] = request
+        sources.add(source)
+    for event in B.events(raw):
+        if event[0] != "row" or event[1] != "new_files":
+            continue
+        row = event[3]
+        if "post_baseline_origin" not in row:
+            continue
+        origin = row["post_baseline_origin"]
+        need(type(origin) is dict and type(origin.get("source_commit")) is str
+             and type(origin.get("source_path")) is str,
+             "Existing original owner context is typed")
+        need((origin["source_commit"], origin["source_path"]) not in sources,
+             "Original source already has an existing owner")
+    result = {}
+    for path, request in selected.items():
+        body = payload(read_current, path, current[path], L)
+        need(L.ident(body) == request["identity"], "Whole origin bytes and SHA256")
+        result[path] = {
+            "bytes": request["identity"]["bytes"], "sha256": request["identity"]["sha256"],
+            "reference_policy": "historical", "immutable_evidence": True,
+            "post_baseline_origin": copy.deepcopy(request["post_baseline_origin"]),
+        }
+    return result
+
+
+def add_origin_metadata(row, path, metadata, L):
+    """Preserve every existing row field and refuse any conflicting selected value."""
+    need(type(row) is dict and type(metadata) is dict and set(metadata) == {
+        "bytes", "sha256", "reference_policy", "immutable_evidence", "post_baseline_origin"},
+        "Exact origin row metadata fields")
+    origin = metadata["post_baseline_origin"]
+    need(row.get("path") == safe_name(path) and row.get("blob") == origin["source_blob"]
+         and row.get("mode") == origin["source_mode"],
+         "Origin row path, payload and mode match")
+    for field, value in metadata.items():
+        need(field not in row or L.canonical(row[field]) == L.canonical(value),
+             "Conflicting existing origin row field: " + field)
+    result = copy.deepcopy(row)
+    result.update(copy.deepcopy(metadata))
+    return result
 
 
 def derive(raw, baseline, inspected, current, context, diagnostic_rows,
@@ -579,6 +723,8 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
     unowned = sorted(set(current) - set(reverse) - set(v["additions"]) - {MAP_PATH})
     need(len(set(unowned)) == len(unowned), "New declaration uniqueness")
     need(set(relocation_history) <= set(unowned), "Every relocation retains a current declared destination")
+    origin_metadata = selected_origin_metadata(
+        raw, context, set(unowned), current, read_current, B, L)
     for path in unowned:
         entry = current[path]
         row = {
@@ -587,6 +733,8 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
         }
         if path in relocation_history:
             row["path_relocations"] = copy.deepcopy(relocation_history[path])
+        if path in origin_metadata:
+            row = add_origin_metadata(row, path, origin_metadata[path], L)
         appends["new_files"].append(row)
     after, inverse = splice_records(raw, replacements, appends, B, L)
     resolutions = []
@@ -616,7 +764,7 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
         resolutions.append({"collection": key[0], "index": key[1],
                             "original_path": original_path, "current_path": destination,
                             "before_row": observed["row_identity"],
-                            "after_row": L.ident(L.render_row(row)),
+                            "after_row": L.ident(after[event[4]:event[5]]),
                             "current": identity, "mode": mode, "resolved": True})
     need(len(resolutions) == len(diagnostic), "Complete selected discrepancy closure")
     counts = {c: v["counts"][c] + len(appends[c]) for c in COLLECTIONS}
@@ -636,4 +784,8 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
         "all_original_paths_owned": True, "all_current_paths_accounted": True,
         "mathematical_sources_modified": False, "native_acceptance": False,
         "public_validator_result": None, "map_written": False,
+        **({"post_baseline_origin_bindings": [
+            {"path": path, "metadata": copy.deepcopy(origin_metadata[path]),
+             "current_payload_verified": True, "original_snapshot_membership": None}
+            for path in sorted(origin_metadata)]} if origin_metadata else {}),
     }

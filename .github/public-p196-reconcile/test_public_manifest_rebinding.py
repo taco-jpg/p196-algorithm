@@ -19,6 +19,8 @@ import maintenance_preservation_edits as L
 import maintenance_preservation_map as B
 import maintenance_history_accounting as A
 import physical_migration as P
+import checkpoint_history as CH
+import origin_predecessor_core as O
 
 INSPECTED = "869a38e8edb46b7d79802296fa0acb639d7a11a6"
 NEXT = "a" * 40
@@ -1179,6 +1181,668 @@ class ExtensionPriorAdditionCliTests(unittest.TestCase):
         self.assertFalse(result["validator_written"])
         self.assertFalse(result["after_map_written"])
         self.assertNotIn(["cat-file", "blob", self.PRIOR_BLOB], result["calls"])
+
+
+
+class CompactSelectedRowTests(unittest.TestCase):
+    def appends(self):
+        return {name: [] for name in C.COLLECTIONS}
+
+    def row_event(self, raw, key):
+        return next(event for event in B.events(raw)
+                    if event[0] == "row" and event[1:3] == key)
+
+    def replace_raw_row(self, raw, key, body):
+        event = self.row_event(raw, key)
+        return raw[:event[4]] + body + raw[event[5]:]
+
+    def assert_literal_outside(self, before, after, evidence):
+        old_cursor = new_cursor = delta = 0
+        for splice in evidence["forward"]:
+            offset = splice["offset"]
+            old, new = splice["before"].encode(), splice["after"].encode()
+            current = offset + delta
+            self.assertEqual(after[new_cursor:current], before[old_cursor:offset])
+            self.assertEqual(before[offset:offset + len(old)], old)
+            self.assertEqual(after[current:current + len(new)], new)
+            old_cursor, new_cursor = offset + len(old), current + len(new)
+            delta += len(new) - len(old)
+        self.assertEqual(after[new_cursor:], before[old_cursor:])
+        self.assertEqual(inverse(after, evidence), before)
+
+    def test79_compact_row_keeps_exact_values_types_and_streaming_envelope(self):
+        row = {
+            "path": "fixture/quoted.json", "blob": "a" * 40, "mode": "100644",
+            "reason": "retain  spaces\tand\nline\rbreaks",
+            "nested": {"text": "\" \\ / { } [ ] , : \u4e2d\u6587 \U0001f642",
+                       "huge": 2 ** 80 + 1, "integer": 1, "float": 1.0,
+                       "negative_zero": -0.0, "boolean": True, "null": None,
+                       "array": [False, 0, "", {}, [], "\n    }\n"]}}
+        actual = C.render_compact_row(row, L)
+        scalar_json = json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode()
+        expected = b"    {\n      " + scalar_json[1:-1] + b"\n    }"
+        self.assertEqual(actual, expected)
+        self.assertLess(len(actual), len(L.render_row(row)))
+        doc = {"schema_version": 1, "base_commit": C.BASE_COMMIT,
+               "moves": [], "edits": [], "new_files": [row]}
+        raw = L.enc(doc).replace(L.render_row(row), actual)
+        event = self.row_event(raw, ("new_files", 0))
+        self.assertEqual(raw[event[4]:event[5]], actual)
+        decoded = event[3]["nested"]
+        self.assertEqual(decoded, row["nested"])
+        self.assertIs(type(decoded["integer"]), int)
+        self.assertIs(type(decoded["float"]), float)
+        self.assertIs(type(decoded["boolean"]), bool)
+        self.assertEqual(decoded["negative_zero"].hex(), (-0.0).hex())
+        self.assertEqual(decoded["huge"], 2 ** 80 + 1)
+
+    def test80_actual_derive_compacts_selected_rows_and_preserves_untouched_bytes(self):
+        f = fixture()
+        body = b"unchanged fixture\n"
+        extra = {"path": "untouched.txt", "blob": L.ident(body)["git_blob"],
+                 "mode": "100644", "reason": "Unchanged complete historical row",
+                 "history": {"spaces": " keep  every\nbyte ", "flags": [False, 0]}}
+        f["document"]["new_files"].append(extra)
+        f["bodies"]["untouched.txt"] = body
+        refresh(f)
+        old = self.row_event(f["raw"], ("new_files", 1))
+        result = run(f)
+        new = self.row_event(result["map"], ("new_files", 1))
+        self.assertEqual(f["raw"][old[4]:old[5]], result["map"][new[4]:new[5]])
+        for splice in result["map_evidence"]["forward"]:
+            if splice["operation"] == "replace":
+                self.assertEqual(splice["after"].encode(),
+                                 C.render_compact_row(json.loads(splice["after"]), L))
+        self.assert_literal_outside(f["raw"], result["map"], result["map_evidence"])
+
+    def test81_second_exact_splice_reads_compact_preimage_and_restores_both_maps(self):
+        f = fixture()
+        first = run(f)
+        selected = C.view(first["map"], B, L, f["baseline"], [], ["reference.txt"])
+        key = selected["additions"]["reference.txt"]["key"]
+        before = selected["picked"][key]
+        changed = copy.deepcopy(before)
+        changed["reason"] += " Follow-up fixture metadata."
+        second, proof = C.splice_records(first["map"], {key: changed}, self.appends(), B, L)
+        event = self.row_event(second, key)
+        self.assertEqual(second[event[4]:event[5]], C.render_compact_row(changed, L))
+        self.assert_literal_outside(first["map"], second, proof)
+        self.assertEqual(inverse(inverse(second, proof), first["map_evidence"]), f["raw"])
+
+    def test82_ten_real_core_family_inverses_survive_three_complete_sweeps(self):
+        f = fixture()
+        fields = ["path", "kind", "entry_type", "bytes", "sha256", "evidence_status"]
+        csv = (",".join(fields) + "\n" + C.MAP_PATH
+               + ",generated-input-binding,generated-input-binding,1,,migration-input-binding-metadata\n").encode()
+        for family in G.FAMILIES.values():
+            for name in family:
+                f["bodies"][name] = (csv if name == G.CSV_PATH else
+                                     b"\x1f\x8bprior" if name == G.COMPRESSED else
+                                     ("prior output " + name + "\n").encode())
+        refresh(f)
+        first = run(f)
+        raw = first["map"]
+        bodies = dict(f["bodies"])
+        records = [(f["raw"], raw, first["map_evidence"])]
+        originals = {L.ident(body)["git_blob"]: body for body in f["originals"].values()}
+        generator = ("FILE_FIELDS = " + repr(fields) + "\n").encode()
+        with patch.object(subprocess, "run", side_effect=AssertionError("No command")), \
+                patch.object(subprocess, "check_output", side_effect=AssertionError("No command")):
+            for sweep in range(3):
+                for family, paths in G.FAMILIES.items():
+                    priors = {path: {"body": bodies[path], "mode": "100644"} for path in paths}
+                    state = G.capture(raw, f["baseline"], family, priors, f["context"],
+                                      originals.__getitem__, C, B, L, P, A)
+                    finals = {}
+                    for path in paths:
+                        marker = ("%s %s %s\n" % (sweep, family, path)).encode()
+                        finals[path] = (bodies[path] if path == G.CSV_PATH else
+                                        b"\x1f\x8b" + marker if path == G.COMPRESSED else marker)
+                    closed = G.close_family(state, finals, generator, C, B, L, P, A)
+                    self.assert_literal_outside(raw, closed["map"], closed["map_evidence"])
+                    if family == "catalog":
+                        measured, _, _, _ = A.csv_size_cell(
+                            closed["finals"][G.CSV_PATH], fields, C.MAP_PATH)
+                        self.assertEqual(measured, len(closed["map"]))
+                        self.assertLessEqual(len(closed["size_corrections"]), 3)
+                    self.assertIsNone(closed["public_validator_result"])
+                    self.assertFalse(closed["native_acceptance"])
+                    records.append((raw, closed["map"], closed["map_evidence"]))
+                    raw = closed["map"]
+                    bodies.update(closed["finals"])
+        self.assertEqual(len(records), 10)
+        restored = raw
+        for before, after, proof in reversed(records):
+            self.assertEqual(restored, after)
+            restored = inverse(restored, proof)
+            self.assertEqual(restored, before)
+        self.assertEqual(restored, f["raw"])
+
+    def test83_diagnostic_after_rows_hash_the_actual_emitted_compact_bytes(self):
+        f = fixture()
+        result = run(f)
+        for closure in result["selected_discrepancy_closure"]:
+            key = (closure["collection"], closure["index"])
+            event = self.row_event(result["map"], key)
+            exact = result["map"][event[4]:event[5]]
+            self.assertEqual(closure["after_row"], L.ident(exact))
+            self.assertEqual(exact, C.render_compact_row(event[3], L))
+            self.assertNotEqual(exact, L.render_row(event[3]))
+
+    def test84_a_third_parse_equivalent_row_format_is_refused_at_both_boundaries(self):
+        f = fixture()
+        key = ("new_files", 0)
+        row = f["document"]["new_files"][0]
+        compact = C.render_compact_row(row, L)
+        wrong = compact.replace(b"\n      ", b"\n       ", 1)
+        self.assertEqual(json.loads(wrong), row)
+        raw = self.replace_raw_row(f["raw"], key, wrong)
+        diagnostic = copy.deepcopy(f["diagnostics"][2])
+        diagnostic["row_identity"] = L.ident(wrong)
+        with self.assertRaisesRegex(ValueError, "Selected canonical row bytes"):
+            C.view(raw, B, L, f["baseline"], [diagnostic])
+        changed = copy.deepcopy(row)
+        changed["reason"] += " changed"
+        with self.assertRaisesRegex(ValueError, "Exact row formatting preimage"):
+            C.splice_records(raw, {key: changed}, self.appends(), B, L)
+
+    def test85_duplicate_object_key_cannot_pass_an_exact_compact_preimage(self):
+        f = fixture()
+        key = ("new_files", 0)
+        row = f["document"]["new_files"][0]
+        compact = C.render_compact_row(row, L)
+        token = b'"path":"reference.txt",'
+        self.assertEqual(compact.count(token), 1)
+        duplicate = compact.replace(token, token + token, 1)
+        self.assertEqual(json.loads(duplicate), row)
+        raw = self.replace_raw_row(f["raw"], key, duplicate)
+        diagnostic = copy.deepcopy(f["diagnostics"][2])
+        diagnostic["row_identity"] = L.ident(duplicate)
+        with self.assertRaisesRegex(ValueError, "Selected canonical row bytes"):
+            C.view(raw, B, L, f["baseline"], [diagnostic])
+        changed = copy.deepcopy(row)
+        changed["reason"] += " changed"
+        with self.assertRaisesRegex(ValueError, "Exact row formatting preimage"):
+            C.splice_records(raw, {key: changed}, self.appends(), B, L)
+
+    def test86_no_semantic_operation_does_not_reformat_any_existing_row(self):
+        f = fixture()
+        legacy, proof = C.splice_records(f["raw"], {}, self.appends(), B, L)
+        self.assertEqual(legacy, f["raw"])
+        self.assertEqual(proof["forward"], [])
+        first = run(f)
+        compact, proof = C.splice_records(first["map"], {}, self.appends(), B, L)
+        self.assertEqual(compact, first["map"])
+        self.assertEqual(proof["inverse"], [])
+        self.assertTrue(proof["whole_inverse_exact"])
+
+    def test87_same_output_cap_accepts_exact_boundary_and_refuses_one_byte_less(self):
+        f = fixture()
+        row = {"path": "fixture/new.json", "blob": "b" * 40, "mode": "100644",
+               "reason": "Bounded fixture", "nested": [{"value": index} for index in range(12)]}
+        appends = self.appends()
+        appends["new_files"] = [row]
+        after, proof = C.splice_records(f["raw"], {}, appends, B, L)
+        self.assertLess(len(C.render_compact_row(row, L)), len(L.render_row(row)))
+        self.assertEqual(C.MAX_MANIFEST_BYTES, 100663296)
+        with patch.object(C, "MAX_MANIFEST_BYTES", len(after)):
+            exact, current = C.splice_records(f["raw"], {}, appends, B, L)
+            self.assertEqual(exact, after)
+            self.assertEqual(current["maximum_manifest_bytes"], len(after))
+        with patch.object(C, "MAX_MANIFEST_BYTES", len(after) - 1):
+            with self.assertRaisesRegex(ValueError, "Unchanged 96 MiB manifest limit"):
+                C.splice_records(f["raw"], {}, appends, B, L)
+        self.assertEqual(C.MAX_MANIFEST_BYTES, 100663296)
+        self.assert_literal_outside(f["raw"], after, proof)
+
+    def test88_corrupted_compact_inverse_preimage_still_refuses(self):
+        f = fixture()
+        result = run(f)
+        proof = copy.deepcopy(result["map_evidence"])
+        self.assertTrue(proof["inverse"])
+        proof["inverse"][0]["before"] += " "
+        with self.assertRaisesRegex(AssertionError, "Inverse preimage"):
+            inverse(result["map"], proof)
+        self.assertEqual(inverse(result["map"], result["map_evidence"]), f["raw"])
+
+    def test89_unselected_noncanonical_interior_remains_literal(self):
+        f = fixture()
+        body = b"retained\n"
+        row = {"path": "untouched.txt", "blob": L.ident(body)["git_blob"],
+               "mode": "100644", "reason": "Retained original field spacing"}
+        f["document"]["new_files"].append(row)
+        f["bodies"]["untouched.txt"] = body
+        refresh(f)
+        key = ("new_files", 1)
+        changed_spacing = L.render_row(row).replace(b'"reason": ', b'"reason" : ', 1)
+        self.assertEqual(json.loads(changed_spacing), row)
+        self.assertFalse(C.exact_row_preimage(changed_spacing, row, L))
+        f["raw"] = self.replace_raw_row(f["raw"], key, changed_spacing)
+        f["context"]["map_before"] = L.ident(f["raw"])
+        f["inspected"][C.MAP_PATH] = tuple_for(f["raw"])
+        f["current"][C.MAP_PATH] = tuple_for(f["raw"])
+        result = run(f)
+        event = self.row_event(result["map"], key)
+        self.assertEqual(result["map"][event[4]:event[5]], changed_spacing)
+        self.assert_literal_outside(f["raw"], result["map"], result["map_evidence"])
+
+    def test90_compact_row_does_not_relax_exact_diagnostic_identity(self):
+        f = fixture()
+        first = run(f)
+        key = ("new_files", 0)
+        event = self.row_event(first["map"], key)
+        diagnostic = {"collection": key[0], "index": key[1],
+                      "row_identity": L.ident(first["map"][event[4]:event[5]]),
+                      "current_path": "reference.txt", "original_path": None}
+        selected = C.view(first["map"], B, L, f["baseline"], [diagnostic])
+        self.assertEqual(selected["picked"][key], event[3])
+        diagnostic["row_identity"]["bytes"] += 1
+        with self.assertRaisesRegex(ValueError, "Exact selected diagnostic row preimage"):
+            C.view(first["map"], B, L, f["baseline"], [diagnostic])
+
+
+
+class OptionalOriginBindingTests(unittest.TestCase):
+    def origin_fixture(self, count=20):
+        f = fixture()
+        requests, paths = [], []
+        for index in range(count):
+            path = "research/frozen/control-%02d.json" % index
+            body = json.dumps({"fixture_only": True, "index": index}, sort_keys=True).encode() + b"\n"
+            identity = L.ident(body)
+            f["bodies"][path] = body
+            paths.append(path)
+            requests.append({
+                "path": path, "identity": identity, "mode": "100644",
+                "post_baseline_origin": {
+                    "source_commit": "%040x" % (index + 1),
+                    "source_path": "original/fixture-%02d/MANIFEST.json" % index,
+                    "source_blob": identity["git_blob"], "source_mode": "100644",
+                    "reference_policy": "historical"}})
+        refresh(f)
+        f["context"]["post_baseline_origins"] = requests
+        f["origin_paths"] = paths
+        return f
+
+    def refuses_origin(self, f, label):
+        with self.assertRaisesRegex((ValueError, UnicodeError, KeyError), label):
+            run(f)
+
+    def test91_exact_twenty_origins_reach_the_literal_frozen_context_consumer(self):
+        f = self.origin_fixture()
+        context_before = L.enc(f["context"])
+        result = run(f)
+        document = json.loads(result["map"])
+        selected = CH.post_baseline_origins(document, frozen_only=True)
+        self.assertEqual(set(selected), set(f["origin_paths"]))
+        self.assertEqual(len(result["post_baseline_origin_bindings"]), 20)
+        self.assertTrue(all(item["current_payload_verified"] is True
+                            and item["original_snapshot_membership"] is None
+                            for item in result["post_baseline_origin_bindings"]))
+        rows = {row["path"]: row for row in document["new_files"]}
+        for request in f["context"]["post_baseline_origins"]:
+            row = rows[request["path"]]
+            self.assertEqual(row["bytes"], request["identity"]["bytes"])
+            self.assertEqual(row["sha256"], request["identity"]["sha256"])
+            self.assertEqual(row["post_baseline_origin"], request["post_baseline_origin"])
+            self.assertEqual(row["reference_policy"], "historical")
+            self.assertIs(row["immutable_evidence"], True)
+            self.assertEqual(row["reason"], "Preserved public addition.")
+        self.assertEqual(CH.selected_manifests(document, set(f["current"])), {
+            request["path"]: request["post_baseline_origin"]["source_path"]
+            for request in f["context"]["post_baseline_origins"]})
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path in f["origin_paths"]:
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(f["bodies"][path])
+                target.chmod(0o644)
+            with patch.object(subprocess, "run", side_effect=AssertionError("No original fetch")), \
+                    patch.object(subprocess, "check_output", side_effect=AssertionError("No original read")):
+                self.assertEqual(CH.frozen_post_baseline_origins(root, document), selected)
+        self.assertEqual(L.enc(f["context"]), context_before)
+        self.assertEqual(inverse(result["map"], result["map_evidence"]), f["raw"])
+
+    def test92_absent_optional_context_is_byte_identical_to_the_exact_predecessor(self):
+        f = fixture()
+        actual = run(f)
+        with patch.dict(run.__globals__, {"C": O}):
+            previous = run(f)
+        self.assertEqual(actual, previous)
+        self.assertEqual(actual["map"], previous["map"])
+        self.assertNotIn("post_baseline_origin_bindings", actual)
+
+    def test93_existing_baseline_or_addition_owner_cannot_be_reassigned(self):
+        for path in ("reference.txt", "subject/moved.txt"):
+            with self.subTest(path=path):
+                f = self.origin_fixture(1)
+                request = f["context"]["post_baseline_origins"][0]
+                request["path"] = path
+                request["identity"] = L.ident(f["bodies"][path])
+                request["post_baseline_origin"]["source_blob"] = request["identity"]["git_blob"]
+                self.refuses_origin(f, "unique fresh unowned addition")
+
+    def test94_wrong_current_type_mode_blob_size_or_sha_is_refused(self):
+        for fault in ("boolean-size", "float-size", "negative-size", "oversize",
+                      "wrong-blob", "wrong-size", "wrong-mode", "wrong-sha", "extra-type", "list-mode"):
+            with self.subTest(fault=fault):
+                f = self.origin_fixture(1)
+                request = f["context"]["post_baseline_origins"][0]
+                identity, origin = request["identity"], request["post_baseline_origin"]
+                if fault == "boolean-size":
+                    identity["bytes"] = True
+                elif fault == "float-size":
+                    identity["bytes"] = float(identity["bytes"])
+                elif fault == "negative-size":
+                    identity["bytes"] = -1
+                elif fault == "oversize":
+                    identity["bytes"] = C.MAX_MANIFEST_BYTES + 1
+                elif fault == "wrong-blob":
+                    identity["git_blob"] = origin["source_blob"] = "f" * 40
+                elif fault == "wrong-size":
+                    identity["bytes"] += 1
+                elif fault == "wrong-mode":
+                    request["mode"] = origin["source_mode"] = "100755"
+                elif fault == "wrong-sha":
+                    identity["sha256"] = "f" * 64
+                elif fault == "extra-type":
+                    identity["type"] = "blob"
+                else:
+                    request["mode"] = []
+                self.refuses_origin(f, "origin|Origin|original|Original")
+
+    def test95_wrong_whole_current_payload_fails_before_any_map_result(self):
+        f = self.origin_fixture(1)
+        path = f["origin_paths"][0]
+        old_context = L.enc(f["context"])
+        f["bodies"][path] = b"X" * len(f["bodies"][path])
+        self.refuses_origin(f, "Whole payload identity")
+        self.assertEqual(L.enc(f["context"]), old_context)
+        self.assertEqual(f["raw"], L.enc(f["document"]))
+
+    def test96_malformed_or_reassigned_original_context_is_refused(self):
+        for fault in ("short-commit", "unsafe-path", "wrong-blob", "wrong-mode",
+                      "live-policy", "extra-field", "list-context", "extra-request"):
+            with self.subTest(fault=fault):
+                f = self.origin_fixture(1)
+                request = f["context"]["post_baseline_origins"][0]
+                origin = request["post_baseline_origin"]
+                if fault == "short-commit":
+                    origin["source_commit"] = "a" * 39
+                elif fault == "unsafe-path":
+                    origin["source_path"] = "../MANIFEST.json"
+                elif fault == "wrong-blob":
+                    origin["source_blob"] = "0" * 40
+                elif fault == "wrong-mode":
+                    origin["source_mode"] = "100755"
+                elif fault == "live-policy":
+                    origin["reference_policy"] = "live"
+                elif fault == "extra-field":
+                    origin["unchecked"] = True
+                elif fault == "list-context":
+                    request["post_baseline_origin"] = []
+                else:
+                    request["immutable_evidence"] = 1
+                self.refuses_origin(f, "context|Context|source|Source|Unsafe|request")
+
+    def test97_duplicate_destinations_sources_and_the_twenty_one_bound_refuse(self):
+        f = self.origin_fixture(2)
+        f["context"]["post_baseline_origins"][1]["path"] = f["origin_paths"][0]
+        self.refuses_origin(f, "unique fresh unowned addition")
+        f = self.origin_fixture(2)
+        first, second = f["context"]["post_baseline_origins"]
+        for field in ("source_commit", "source_path"):
+            second["post_baseline_origin"][field] = first["post_baseline_origin"][field]
+        self.refuses_origin(f, "Duplicate original source owner")
+        self.refuses_origin(self.origin_fixture(21), "At most twenty")
+        for malformed in (False, {}, "origins"):
+            f = self.origin_fixture(1)
+            f["context"]["post_baseline_origins"] = malformed
+            self.refuses_origin(f, "At most twenty")
+
+    def test98_an_original_source_owned_by_an_old_row_is_never_reassigned(self):
+        f = self.origin_fixture(1)
+        requests = copy.deepcopy(f["context"]["post_baseline_origins"])
+        body = b"old original owner\n"
+        identity = L.ident(body)
+        origin = copy.deepcopy(requests[0]["post_baseline_origin"])
+        origin["source_blob"] = identity["git_blob"]
+        f["document"]["new_files"].append({
+            "path": "old-owner.json", "blob": identity["git_blob"], "mode": "100644",
+            "reason": "Literal existing original owner", "bytes": identity["bytes"],
+            "sha256": identity["sha256"], "reference_policy": "historical",
+            "immutable_evidence": True, "post_baseline_origin": origin})
+        f["bodies"]["old-owner.json"] = body
+        refresh(f)
+        f["context"]["post_baseline_origins"] = requests
+        before = f["raw"]
+        self.refuses_origin(f, "Original source already has an existing owner")
+        self.assertEqual(f["raw"], before)
+
+    def test99_exact_field_splice_preserves_unselected_values_and_refuses_typed_conflicts(self):
+        f = self.origin_fixture(1)
+        path = f["origin_paths"][0]
+        metadata = C.selected_origin_metadata(
+            f["raw"], f["context"], set(f["origin_paths"]), f["current"],
+            f["bodies"].__getitem__, B, L)[path]
+        row = {"path": path, "blob": f["current"][path]["git_blob"], "mode": "100644",
+               "reason": " preserve  exact\ntext ", "unselected": {"zero": 0, "truth": False}}
+        original = L.enc(row)
+        bound = C.add_origin_metadata(row, path, metadata, L)
+        self.assertEqual(L.enc(row), original)
+        for field, value in row.items():
+            self.assertEqual(L.canonical(bound[field]), L.canonical(value))
+        self.assertEqual(C.add_origin_metadata(bound, path, metadata, L), bound)
+        conflicts = {
+            "bytes": True, "sha256": "0" * 64, "reference_policy": "live",
+            "immutable_evidence": 1,
+            "post_baseline_origin": {**metadata["post_baseline_origin"], "source_commit": "0" * 40}}
+        for field, value in conflicts.items():
+            with self.subTest(field=field):
+                wrong = copy.deepcopy(bound)
+                wrong[field] = value
+                with self.assertRaisesRegex(ValueError, "Conflicting existing origin row field"):
+                    C.add_origin_metadata(wrong, path, metadata, L)
+        for field, value in (("path", "elsewhere.json"), ("blob", "0" * 40), ("mode", "100755")):
+            wrong = copy.deepcopy(row)
+            wrong[field] = value
+            with self.assertRaisesRegex(ValueError, "Origin row path, payload and mode match"):
+                C.add_origin_metadata(wrong, path, metadata, L)
+
+    def test100_literal_context_consumer_still_rejects_unbound_or_changed_payloads(self):
+        f = self.origin_fixture(1)
+        document = json.loads(run(f)["map"])
+        path = f["origin_paths"][0]
+        row = next(r for r in document["new_files"] if r["path"] == path)
+        malformed = copy.deepcopy(document)
+        selected = next(r for r in malformed["new_files"] if r["path"] == path)
+        selected["bytes"] = True
+        with self.assertRaisesRegex(ValueError, "Unbound frozen post-baseline payload"):
+            CH.post_baseline_origins(malformed, frozen_only=True)
+        current = {path: {"git_blob_sha1": row["blob"], "sha256": row["sha256"],
+                          "bytes": row["bytes"], "mode": row["mode"]}}
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(set(CH.frozen_post_baseline_origins(folder, document, current)), {path})
+            current[path]["sha256"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "Frozen post-baseline current identity differs"):
+                CH.frozen_post_baseline_origins(folder, document, current)
+
+    def bind_origin24_profile(self, f):
+        requests = f["context"]["post_baseline_origins"]
+        f["context"]["post_baseline_origin_profile"] = {
+            "schema": "p196.public-manifest.exact24-origins.v1",
+            "request_count": 24,
+            "request_identity": L.ident(L.canonical(requests)),
+        }
+        return f
+
+    def origin24_fixture(self, count=24):
+        return self.bind_origin24_profile(self.origin_fixture(count))
+
+    def test101_explicit_twenty_four_reach_real_derivation_and_frozen_reader(self):
+        f = self.origin24_fixture()
+        original_context = L.enc(f["context"])
+        result = run(f)
+        document = json.loads(result["map"])
+        selected = CH.post_baseline_origins(document, frozen_only=True)
+        self.assertEqual(set(selected), set(f["origin_paths"]))
+        self.assertEqual(len(result["post_baseline_origin_bindings"]), 24)
+        self.assertTrue(all(row["current_payload_verified"] is True
+                            and row["original_snapshot_membership"] is None
+                            for row in result["post_baseline_origin_bindings"]))
+        rows = {row["path"]: row for row in document["new_files"]}
+        for request in f["context"]["post_baseline_origins"]:
+            row = rows[request["path"]]
+            self.assertEqual(row["post_baseline_origin"], request["post_baseline_origin"])
+            self.assertEqual(row["bytes"], request["identity"]["bytes"])
+            self.assertEqual(row["sha256"], request["identity"]["sha256"])
+            self.assertIs(row["immutable_evidence"], True)
+            self.assertEqual(row["reason"], "Preserved public addition.")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path in f["origin_paths"]:
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(f["bodies"][path])
+                target.chmod(0o644)
+            with patch.object(subprocess, "run", side_effect=AssertionError("No original fetch")), \
+                    patch.object(subprocess, "check_output", side_effect=AssertionError("No original read")):
+                self.assertEqual(CH.frozen_post_baseline_origins(root, document), selected)
+        self.assertEqual(L.enc(f["context"]), original_context)
+        self.assertEqual(inverse(result["map"], result["map_evidence"]), f["raw"])
+        self.assertFalse(result["native_acceptance"])
+
+    def test102_exact24_profile_does_not_replace_default_twenty_bound(self):
+        self.refuses_origin(self.origin_fixture(24), "At most twenty")
+        for count in (0, 1, 20, 21, 23, 25):
+            with self.subTest(count=count):
+                self.refuses_origin(self.origin24_fixture(count), "Exact24 complete")
+        for profile in (False, True, [], "exact24"):
+            with self.subTest(profile=profile):
+                f = self.origin24_fixture()
+                f["context"]["post_baseline_origin_profile"] = profile
+                self.refuses_origin(f, "Exact24 optional origin profile")
+        f = self.origin_fixture(20)
+        f["context"]["post_baseline_origin_profile"] = None
+        self.assertEqual(len(run(f)["post_baseline_origin_bindings"]), 20)
+
+    def test103_exact24_profile_requires_strict_shape_count_and_pin_types(self):
+        for fault in ("schema", "extra", "missing", "boolean-count", "float-count",
+                      "wrong-count", "pin-list", "pin-extra", "boolean-bytes",
+                      "float-bytes", "negative-bytes", "oversize", "short-git", "nonhex-sha"):
+            with self.subTest(fault=fault):
+                f = self.origin24_fixture()
+                profile = f["context"]["post_baseline_origin_profile"]
+                if fault == "schema":
+                    profile["schema"] += ".unknown"
+                elif fault == "extra":
+                    profile["arbitrary_capacity"] = 100000
+                elif fault == "missing":
+                    del profile["request_identity"]
+                elif fault == "boolean-count":
+                    profile["request_count"] = True
+                elif fault == "float-count":
+                    profile["request_count"] = 24.0
+                elif fault == "wrong-count":
+                    profile["request_count"] = 25
+                elif fault == "pin-list":
+                    profile["request_identity"] = []
+                elif fault == "pin-extra":
+                    profile["request_identity"]["extra"] = False
+                elif fault == "boolean-bytes":
+                    profile["request_identity"]["bytes"] = True
+                elif fault == "float-bytes":
+                    profile["request_identity"]["bytes"] = float(profile["request_identity"]["bytes"])
+                elif fault == "negative-bytes":
+                    profile["request_identity"]["bytes"] = -1
+                elif fault == "oversize":
+                    profile["request_identity"]["bytes"] = C.MAX_MANIFEST_BYTES + 1
+                elif fault == "short-git":
+                    profile["request_identity"]["git_blob"] = "0" * 39
+                elif fault == "nonhex-sha":
+                    profile["request_identity"]["sha256"] = "g" * 64
+                self.refuses_origin(f, "Exact24")
+
+    def test104_exact24_binds_all_request_values_and_list_order(self):
+        for fault in ("source-path", "payload-sha", "list-order", "whole-pin"):
+            with self.subTest(fault=fault):
+                f = self.origin24_fixture()
+                requests = f["context"]["post_baseline_origins"]
+                if fault == "source-path":
+                    requests[23]["post_baseline_origin"]["source_path"] += ".different"
+                elif fault == "payload-sha":
+                    requests[23]["identity"]["sha256"] = "0" * 64
+                elif fault == "list-order":
+                    requests[20], requests[23] = requests[23], requests[20]
+                elif fault == "whole-pin":
+                    f["context"]["post_baseline_origin_profile"]["request_identity"]["sha256"] = "0" * 64
+                self.refuses_origin(f, "Exact24 whole canonical request identity")
+        f = self.origin24_fixture()
+        original = run(f)
+        f["context"]["post_baseline_origins"] = [
+            dict(reversed(list(row.items()))) for row in f["context"]["post_baseline_origins"]]
+        self.assertEqual(run(f), original)
+
+    def test105_new_four_cannot_take_any_existing_baseline_or_addition_owner(self):
+        for position in (20, 23):
+            for path in ("subject/moved.txt", "reference.txt"):
+                with self.subTest(position=position, path=path):
+                    f = self.origin24_fixture()
+                    request = f["context"]["post_baseline_origins"][position]
+                    request["path"] = path
+                    request["identity"] = L.ident(f["bodies"][path])
+                    request["post_baseline_origin"]["source_blob"] = request["identity"]["git_blob"]
+                    self.bind_origin24_profile(f)
+                    self.refuses_origin(f, "unique fresh unowned addition")
+
+    def test106_new_four_still_require_complete_typed_current_payloads(self):
+        for fault in ("boolean-size", "wrong-size", "wrong-sha", "wrong-mode", "wrong-body"):
+            with self.subTest(fault=fault):
+                f = self.origin24_fixture()
+                request = f["context"]["post_baseline_origins"][23]
+                if fault == "boolean-size":
+                    request["identity"]["bytes"] = True
+                elif fault == "wrong-size":
+                    request["identity"]["bytes"] += 1
+                elif fault == "wrong-sha":
+                    request["identity"]["sha256"] = "0" * 64
+                elif fault == "wrong-mode":
+                    request["mode"] = "100755"
+                    request["post_baseline_origin"]["source_mode"] = "100755"
+                elif fault == "wrong-body":
+                    f["bodies"][request["path"]] += b"changed\n"
+                self.bind_origin24_profile(f)
+                self.refuses_origin(f, "origin|Origin|payload|Payload")
+
+    def test107_exact24_cannot_duplicate_a_destination_or_original_source_owner(self):
+        f = self.origin24_fixture()
+        requests = f["context"]["post_baseline_origins"]
+        requests[23]["path"] = requests[20]["path"]
+        self.bind_origin24_profile(f)
+        self.refuses_origin(f, "unique fresh unowned addition")
+        f = self.origin24_fixture()
+        requests = f["context"]["post_baseline_origins"]
+        for field in ("source_commit", "source_path"):
+            requests[23]["post_baseline_origin"][field] = requests[20]["post_baseline_origin"][field]
+        self.bind_origin24_profile(f)
+        self.refuses_origin(f, "Duplicate original source owner")
+
+    def test108_twenty_four_metadata_retains_exact_map_cap_and_whole_inverse(self):
+        f = self.origin24_fixture()
+        result = run(f)
+        self.assertEqual(C.MAX_MANIFEST_BYTES, 100663296)
+        self.assertEqual(inverse(result["map"], result["map_evidence"]), f["raw"])
+        self.assertGreater(len(result["map"]),
+                           f["context"]["post_baseline_origin_profile"]["request_identity"]["bytes"])
+        with patch.object(C, "MAX_MANIFEST_BYTES", len(result["map"])):
+            exact = run(f)
+            self.assertEqual(exact["map"], result["map"])
+            self.assertEqual(exact["map_evidence"]["maximum_manifest_bytes"], len(result["map"]))
+        with patch.object(C, "MAX_MANIFEST_BYTES", len(result["map"]) - 1):
+            with self.assertRaisesRegex(ValueError, "Unchanged 96 MiB manifest limit"):
+                run(f)
+        self.assertEqual(C.MAX_MANIFEST_BYTES, 100663296)
 
 
 if __name__ == "__main__":
