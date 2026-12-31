@@ -1,0 +1,42 @@
+function review(I,H){
+const checks=[],c=(id,v)=>checks.push({id,pass:!!v}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pe=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob,norm=s=>s.replace(/\s+/g," ").trim(),{M,P,B}=I;
+c("159_accepted_providers",M.providers.length===159);
+for(const old of B.providers){
+ const row=M.providers.find(x=>x.module===old.module);c("literal_original_provider:"+old.module,eq(row,old));
+ for(const role of ["source","object"])c("literal_original_recipe:"+old.module+":"+role,eq(P.raw_files[old[role].git_blob],I.BP.raw_files[old[role].git_blob]));
+}
+const accepted=I.originalAccepted,extra=M.providers.filter(x=>!B.providers.some(y=>y.module===x.module));
+c("single_original_native113_promotion",extra.length===1&&extra[0].module===accepted.module&&pe(extra[0].source,accepted.source)&&pe(extra[0].object,accepted.object)&&pe(extra[0].authority.receipt,accepted.receipt));
+c("native113_original_three_gates",accepted.accepted&&accepted.status==="COMPILE_REPLAY_FULL_AUDIT_PASS"&&accepted.stages.length===3&&accepted.stages.every(s=>s.status==="PASS"&&s.returncode===0&&!s.timed_out&&s.only_permitted_axioms&&s.providers_unchanged&&s.inputs_unchanged&&pe(s.object_after,accepted.object)));
+for(const role of ["source","object"]){const row=P.raw_files[accepted[role].git_blob];c("new_original_recipe:"+role,row&&pe(row.pin,accepted[role])&&row.recipe.kind==="git"&&row.roles.some(x=>x.module===accepted.module&&x.role===role)&&pe(row.original_authority.receipt,accepted.receipt));}
+const bytes=M.providers.reduce((v,x)=>v+x.source.bytes+x.object.bytes,0);
+c("318_roles168270817_bytes",Object.keys(P.raw_files).length===318&&P.provider_count===159&&bytes===168270817&&P.maximum_restored_raw_bytes===bytes);
+c("unchanged_176MiB400role_caps",bytes<=184549376&&Object.keys(P.raw_files).length<=400);
+c("literal_archives",eq(P.archives,I.BP.archives));c("plan_pin",pe(M.input_transport_plan,H(JSON.stringify(P,null,2)+"\n")));
+for(const k of ["runtime","limits","allowed_axioms","execution_controller"])c("unchanged:"+k,eq(M[k],B[k]));
+c("unchanged_controller_ec5",H(I.controller).git_blob==="ec5b696b9d9e0b2dff76a0baf938012e611d30d9");
+let types=0,callers=0,defs=0;const g=new Map(M.providers.map(x=>[x.module,x.imports]));
+for(let i=0;i<2;i++){const t=M.targets[i],s=I.sources[i],a=I.audits[i],api=I.apis[i];
+c("whole_source:"+i,pe(H(s),t.source)&&pe(api.source,t.source));c("whole_audit:"+i,pe(H(a),t.audit)&&pe(api.audit,t.audit));
+c("all_public_declarations:"+i,[...s.matchAll(/^theorem\s+/gm)].length===t.endpoints.length);
+const parsed=new Map([...s.matchAll(/^theorem\s+(\w+)([\s\S]*?) := by/gm)].map(x=>[x[1],x[2]]));
+c("literal_fixed_controller_public_names:"+i,parsed.size===t.endpoints.length&&t.endpoints.every(e=>parsed.has(e.name.split(".").at(-1))));
+for(const e of t.endpoints)c("literal_fixed_controller_type:"+e.name,parsed.get(e.name.split(".").at(-1))===e.raw_type&&a.includes("example"+e.raw_type+" :="));
+
+for(const e of t.endpoints){const short=e.name.split(".").at(-1),call=e.arguments.join(" "),an=norm(a);c("full_type:"+e.name,s.includes("theorem "+short+e.raw_type+" :=")&&a.includes("example"+e.raw_type+" :="));c("ordered_callers:"+e.name,an.includes("exact "+e.name+" "+call)||an.includes(":= "+e.name+" "+call)||an.includes(":= _root_."+e.name+" "+call));c("axioms_audit:"+e.name,(s.includes("#print axioms "+short)||s.includes("#print axioms "+e.name))&&a.includes("#print axioms "+e.name));types++;callers+=e.arguments.length;}
+for(const d of api.definitions||[]){const short=d.name.split(".").at(-1),start=s.indexOf("def "+short),tail=s.slice(start),next=tail.slice(1).search(/\n(?:theorem |private |def |#print |end |\/\-)/),block=(next<0?tail:tail.slice(0,next+1)).trim();const rhs=block.slice(block.indexOf(":=")+2).trim();c("entire_source_definition:"+d.name,norm(block)===norm(d.whole_declaration)&&norm(rhs)===norm(d.body));}
+for(const d of [...(api.definitions||[]),...(api.inherited_definitions||[])]){c("entire_audit_expansion:"+d.name,norm(a).includes(norm(d.name+" "+d.arguments.join(" ")+" ↔ ( "+d.body+" ) := by rfl")));defs++;}
+c("ordinary_lean:"+i,!/(^|\W)(sorry|admit|axiom|native_decide)(\W|$)/m.test(s));c("own_imported_audit:"+i,a.includes("import "+t.module));g.set(t.module,[...s.matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]));}
+const seen=new Set(),active=new Set(),holes=[];let cycle=false,edges=0,runtime=0;for(const[n,ds]of g)for(const d of ds)if(g.has(d))edges++;else if(["Std","Lean","Lean.PrivateName"].includes(d))runtime++;else holes.push([n,d]);function visit(n){if(active.has(n)){cycle=true;return;}if(seen.has(n))return;active.add(n);for(const d of g.get(n)||[])if(g.has(d))visit(d);active.delete(n);seen.add(n);}M.targets.forEach(t=>visit(t.module));
+c("complete161nodes239edges10runtime",g.size===161&&seen.size===161&&edges===239&&runtime===10&&!holes.length&&!cycle);c("6types30callers8full_definitions",types===6&&callers===30&&defs===8);
+c("no_accepted_proof_rerun",M.accepted_provider_builds===0&&M.accepted_provider_replays===0&&M.targets.every(t=>!M.providers.some(x=>x.module===t.module))&&M.prior_accepted_targets_selected_again.length===0);
+
+const peer=JSON.parse(I.repairPeer),leaf=JSON.parse(I.leafPeer),author=JSON.parse(I.preparationResult);
+c("focused108_peer_exact_source",H(I.repairPeer).git_blob==="60e647c42a964368ad4ca79765396ef884a4e7cc"&&peer.verification.passed===108&&peer.verification.failed===0&&pe(peer.current_source,M.targets[0].source)&&pe(peer.audit,M.targets[0].audit)&&peer.concrete_objections.length===0);
+c("leaf201_peer_exact_source",H(I.leafPeer).git_blob==="a2b66d8736e2916da81b2c21d03c6f6f8b7f94ae"&&leaf.verification.passed===201&&leaf.verification.failed===0&&pe(leaf.source,M.targets[1].source)&&pe(leaf.audit,M.targets[1].audit));
+c("author915_preparation",H(I.preparationResult).git_blob==="5c18b39a0b0646bb4225cd861f02f426b7ba255e"&&author.passed===915&&author.failed===0);
+c("only_exact11byte_proof_form_repair",I.originalFamilySource.replace("FinalGrowingSources q := history.1","FinalGrowingSources q := by\n  exact history.1")===I.sources[0]&&H(I.sources[0]).bytes-H(I.originalFamilySource).bytes===11);
+c("accepted113_not_selected",!M.targets.some(t=>t.module===accepted.module));
+const failures=checks.filter(x=>!x.pass);
+return{schema:"ROOT95_C01_REPAIR_ZERO_CUT_NATIVE_CONTROL_V1",status:failures.length?"CONTROL_FAILED":"CONTROL_PASS_PEER_AVAILABLE",passed:checks.filter(x=>x.pass).length,failed:failures,checks,graph:{nodes:g.size,reachable:seen.size,project_edges:edges,runtime_edges:runtime,holes,cycle},public_types:types,ordered_callers:callers,full_definitions:defs,accepted_providers:159,raw_roles:318,raw_bytes:bytes,peer_present:true,accepted_provider_builds:0,accepted_provider_replays:0};
+}
