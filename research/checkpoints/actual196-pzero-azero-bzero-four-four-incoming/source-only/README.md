@@ -1,0 +1,5 @@
+# Actual FourFour incoming attachment — SOURCE_ONLY_UNCOMPILED
+
+Three public endpoints/24 explicit callers retain three complete predicates. selected_incoming_preserves_accepted reconstructs both original accepted incoming predicates with the SAME selected e/K/u/x/f/H/W/n. actual_one_ten_seventeen_nine_eleven_incoming applies the now verified incoming scalar to the actual full growing map 和 the SAME actual nongrowing map. actual_twelve_seven_four_four_extended_history attaches this to the same oldest [1,10,17,9,11] row in the three-NG ancestry; all old maps, source words, fifth9 和 width≥10 are retained.
+
+The scalar is established at7f4f9bcfe778f2fbc23e5778365febca2c4d8dd9, source2733f83b7edeb8fc39b6bbf60fc5a5cb5b597d5c, no axioms. Parent FourFourHistory3b7a8bb374ace664f1de71a2ab59e1081ea80838 和 its incoming-bound parentd3c474b8 remain pending. This new attachment has not been compiled; it is not an exclusion. Source, complete public declarations, predicates 和 exact caller audits are saved for immediate continuation.

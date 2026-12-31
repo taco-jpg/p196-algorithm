@@ -1,0 +1,3 @@
+# Three-step fourth classifier — Lean 4.19 verified
+
+three_step_fourth_classifier now passed original compilation, exact contract audit 和 explicit new-module kernel replay. Both axiom reports are empty. Source654fd9d086409259a97a53b7cbf443dd0b103eb5, audit2d8195f097b7a16cb533584fd62a2c144af66289, object3b612638f7ecead82e96ae29918d493d8c72d5f1. The three accepted dependencies were reused without compilation/replay. The sole source repair removes the unavailable unused Direct196Overflow namespace from the open header; the theorem, five definitions, proof body 和 audit are unchanged. No old forward table was regenerated. This establishes the saved fifteen-case four-column classifier, not P196. The actual FourthHistory attachment still awaits its own Lean verification.
