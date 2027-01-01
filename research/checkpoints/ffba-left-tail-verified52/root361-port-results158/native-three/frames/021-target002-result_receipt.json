@@ -1,0 +1,552 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.OriginalCountObserver.SubsetFibreInverse",
+  "source": {
+    "bytes": 5981,
+    "sha256": "92864988b9241a74de9bb9bf1c98b0d815609a5293c638d971420cfb4908362e",
+    "git_blob": "e44b8bfe5361720837db4ebccad28e9d7ac8a2da"
+  },
+  "exact_source_utf8": "import Std\n\nnamespace P196.OriginalCountObserver.SubsetFibreInverse\n\nuniverse u v w\n\nabbrev Mask (State : Type u) := State → Prop\n\nstructure Fibre (State : Type u) (Clause : Type v) where\n  allowed : Mask State\n  hit : Clause → Mask State\n\nvariable {State : Type u} {Clause : Type v} {Letter : Type w}\n\ndef Holds (f : Fibre State Clause) (s : Mask State) : Prop :=\n  (∀ a, s a → f.allowed a) ∧ ∀ i, ∃ a, s a ∧ f.hit i a\n\ndef post (edge : Letter → State → State → Prop)\n    (letter : Letter) (s : Mask State) : Mask State :=\n  fun b => ∃ a, s a ∧ edge letter a b\n\ndef preAllowed (edge : Letter → State → State → Prop)\n    (letter : Letter) (allowed : Mask State) : Mask State :=\n  fun a => ∀ b, edge letter a b → allowed b\n\ndef preHit (edge : Letter → State → State → Prop)\n    (letter : Letter) (allowed clause : Mask State) : Mask State :=\n  fun a => preAllowed edge letter allowed a ∧\n    ∃ b, edge letter a b ∧ clause b\n\ndef inverse (edge : Letter → State → State → Prop)\n    (letter : Letter) (f : Fibre State Clause) : Fibre State Clause where\n  allowed := preAllowed edge letter f.allowed\n  hit := fun i => preHit edge letter f.allowed (f.hit i)\n\n/-- Exact one-letter inverse, with every hit witness restricted to allowed predecessors. -/\ntheorem inverse_fibre_exact (edge : Letter → State → State → Prop)\n    (letter : Letter) (f : Fibre State Clause) (s : Mask State) :\n    Holds (inverse edge letter f) s ↔ Holds f (post edge letter s) :=\n  Iff.intro\n    (fun h =>\n      And.intro\n        (fun b hb =>\n          Exists.elim hb (fun a ha => h.1 a ha.1 b ha.2))\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.elim ha.2.2 (fun b hb =>\n              Exists.intro b\n                (And.intro (Exists.intro a (And.intro ha.1 hb.1)) hb.2)))))\n    (fun h =>\n      And.intro\n        (fun a ha b hab => h.1 b (Exists.intro a (And.intro ha hab)))\n        (fun i =>\n          Exists.elim (h.2 i) (fun b hb =>\n            Exists.elim hb.1 (fun a ha =>\n              Exists.intro a\n                (And.intro ha.1\n                  (And.intro\n                    (fun c hac => h.1 c (Exists.intro a (And.intro ha.1 hac)))\n                    (Exists.intro b (And.intro ha.2 hb.2))))))))\n\n/-- Allowed target states plus one singleton hit clause for each target member. -/\ndef exactFibre (target : Mask State) : Fibre State { b : State // target b } where\n  allowed := target\n  hit := fun i b => b = i.val\n\ntheorem exact_fibre_iff (target s : Mask State) :\n    Holds (exactFibre target) s ↔ ∀ b, s b ↔ target b :=\n  Iff.intro\n    (fun h b =>\n      Iff.intro\n        (fun hb => h.1 b hb)\n        (fun hb =>\n          Exists.elim (h.2 ⟨b, hb⟩) (fun a ha => by\n            have hab : a = b := ha.2\n            exact hab ▸ ha.1)))\n    (fun h =>\n      And.intro\n        (fun b hb => (h b).1 hb)\n        (fun i =>\n          Exists.intro i.val (And.intro ((h i.val).2 i.property) rfl)))\n\ntheorem inverse_target_exact (edge : Letter → State → State → Prop)\n    (letter : Letter) (target s : Mask State) :\n    Holds (inverse edge letter (exactFibre target)) s ↔\n      ∀ b, post edge letter s b ↔ target b :=\n  Iff.trans (inverse_fibre_exact edge letter (exactFibre target) s)\n    (exact_fibre_iff target (post edge letter s))\n\n/-- Forward reading order is the list order. -/\ndef postWord (edge : Letter → State → State → Prop) :\n    List Letter → Mask State → Mask State\n  | [], s => s\n  | letter :: rest, s => postWord edge rest (post edge letter s)\n\n/-- Backward constraints are composed in the corresponding reverse evaluation order. -/\ndef inverseWord (edge : Letter → State → State → Prop) :\n    List Letter → Fibre State Clause → Fibre State Clause\n  | [], f => f\n  | letter :: rest, f => inverse edge letter (inverseWord edge rest f)\n\ntheorem inverse_word_exact (edge : Letter → State → State → Prop)\n    (word : List Letter) (f : Fibre State Clause) (s : Mask State) :\n    Holds (inverseWord edge word f) s ↔ Holds f (postWord edge word s) := by\n  induction word generalizing s with\n  | nil => exact Iff.rfl\n  | cons letter rest ih =>\n      exact Iff.trans\n        (inverse_fibre_exact edge letter (inverseWord edge rest f) s)\n        (ih (post edge letter s))\n\ntheorem inverse_word_target_exact (edge : Letter → State → State → Prop)\n    (word : List Letter) (target s : Mask State) :\n    Holds (inverseWord edge word (exactFibre target)) s ↔\n      ∀ b, postWord edge word s b ↔ target b :=\n  Iff.trans (inverse_word_exact edge word (exactFibre target) s)\n    (exact_fibre_iff target (postWord edge word s))\n\n/-- Restriction is exact for a candidate already contained in the supplied reachable union. -/\ndef restrictFibre (f : Fibre State Clause) (reachable : Mask State) :\n    Fibre State Clause where\n  allowed := fun a => f.allowed a ∧ reachable a\n  hit := fun i a => f.hit i a ∧ reachable a\n\ntheorem restrict_fibre_exact (f : Fibre State Clause)\n    (reachable s : Mask State) (hSub : ∀ a, s a → reachable a) :\n    Holds (restrictFibre f reachable) s ↔ Holds f s :=\n  Iff.intro\n    (fun h =>\n      And.intro\n        (fun a ha => (h.1 a ha).1)\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.intro a (And.intro ha.1 ha.2.1))))\n    (fun h =>\n      And.intro\n        (fun a ha => And.intro (h.1 a ha) (hSub a ha))\n        (fun i =>\n          Exists.elim (h.2 i) (fun a ha =>\n            Exists.intro a (And.intro ha.1 (And.intro ha.2 (hSub a ha.1))))))\n\ntheorem empty_hit_impossible (f : Fibre State Clause) (i : Clause)\n    (hEmpty : ∀ a, ¬ f.hit i a) (s : Mask State) :\n    ¬ Holds f s :=\n  fun h => Exists.elim (h.2 i) (fun a ha => hEmpty a ha.2)\n\n#print axioms inverse_fibre_exact\n#print axioms inverse_target_exact\n#print axioms inverse_word_target_exact\n#print axioms restrict_fibre_exact\n#print axioms empty_hit_impossible\n\nend P196.OriginalCountObserver.SubsetFibreInverse\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 5,
+  "expected_imported_axiom_reports": 5,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 59674,
+    "sha256": "9c2cc1f413f67a915d4953c23381e83a9c7b745aadf1e2f666bed7aa2b011ad8",
+    "git_blob": "c1ed38504a12bbf3dd6e4fca1fe35912fe14ae28"
+  },
+  "source_catalog_index": 1,
+  "input_manifest": {
+    "bytes": 59771,
+    "sha256": "798cc8ef38f7fab13f24c4e2cd309362d224b41fda3f45bd58548cebfbee9acb",
+    "git_blob": "e8d40102ed02fac2c4dda177cb64616bea951698"
+  },
+  "source_commit": "534005cb99baf7d837df84f73d9c6eb4458262dd",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target002.json",
+  "imports": [
+    "Std"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target002-compile",
+      "argv": [
+        "/home/runner/work/_temp/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837/context/P196/OriginalCountObserver/SubsetFibreInverse.olean",
+        "P196/OriginalCountObserver/SubsetFibreInverse.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837/context",
+      "pid": 2381,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.27348888200003785,
+      "stdout": "'P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact' does not depend on any axioms\n'P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact' does not depend on any axioms\n'P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact' does not depend on any axioms\n'P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact' does not depend on any axioms\n'P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible' does not depend on any axioms\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 499,
+        "sha256": "433863058f0585282bd46fb870d9aa1b6467e743623f4e2cc5b4cd5fc27c8af5",
+        "git_blob": "06342acc0a4461e25d0fbb6f7617211aa8e4110a"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target002-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.OriginalCountObserver.SubsetFibreInverse"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837/context",
+      "pid": 2406,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.21749944700002288,
+      "stdout": "replaying P196.OriginalCountObserver.SubsetFibreInverse\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 56,
+        "sha256": "6dfe485a7f501f34fa05e58cda2f32ec30e2cc6928fb63809d3d3471de3633ba",
+        "git_blob": "827b23a182f9c734ffa3a264706b49b6bb016ce4"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target002-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837/Audit2.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837/context",
+      "pid": 2414,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.16657255199993415,
+      "stdout": "'P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact' does not depend on any axioms\n'P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact' does not depend on any axioms\n'P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact' does not depend on any axioms\n'P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact' does not depend on any axioms\n'P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible' does not depend on any axioms\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 499,
+        "sha256": "433863058f0585282bd46fb870d9aa1b6467e743623f4e2cc5b4cd5fc27c8af5",
+        "git_blob": "06342acc0a4461e25d0fbb6f7617211aa8e4110a"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/e44b8bfe5361720837db4ebccad28e9d7ac8a2da.json",
+  "original_entry": {
+    "commit": "b0fc3ee3dde4b91fe13da9cd7a77ef014dd50e4c",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/e44b8bfe5361720837db4ebccad28e9d7ac8a2da.json",
+    "binding_identity": {
+      "bytes": 9059,
+      "sha256": "dbcf3e07ba7520f4b6fe83c8a536ec609173b21c0e07b38ee00f3d4134659376",
+      "git_blob": "28da6d7d1a3ced09f93ecb66387871bbc8842ec2"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53184323837",
+      "run_attempt": 1,
+      "head": "534005cb99baf7d837df84f73d9c6eb4458262dd",
+      "workflow_id": 477020170,
+      "workflow_path": ".github/workflows/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only.yml",
+      "job_id": 164695002968,
+      "job_name": "Original196 history closure and fibre-prefix three-source minimal4 artifact-only",
+      "owner_anchor": 8211901373,
+      "claim_marker": "ORIGINAL196_HISTORY_CLOSURE_FIBRE_PREFIX_THREE_SOURCE_MINIMAL4_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 59771,
+        "sha256": "798cc8ef38f7fab13f24c4e2cd309362d224b41fda3f45bd58548cebfbee9acb",
+        "git_blob": "e8d40102ed02fac2c4dda177cb64616bea951698"
+      },
+      "controller": {
+        "bytes": 176145,
+        "sha256": "4b4154eeaaf793e97c942fd6420f8d37054e0e774fa843c1423dac6c5c043c8a",
+        "git_blob": "660fd27b5d626514b6889f6c03c4990559a82227"
+      },
+      "source_catalog": {
+        "bytes": 59674,
+        "sha256": "9c2cc1f413f67a915d4953c23381e83a9c7b745aadf1e2f666bed7aa2b011ad8",
+        "git_blob": "c1ed38504a12bbf3dd6e4fca1fe35912fe14ae28"
+      },
+      "provider_catalog": {
+        "bytes": 126545,
+        "sha256": "f2be57e3f4290232572dceaad8a94458049b53ab6a1f01cc92081f5f46397d25",
+        "git_blob": "68acd8cab0f9b87b3ed32d3a9df09a4565aecf00"
+      },
+      "module": "P196.OriginalCountObserver.SubsetFibreInverse",
+      "source": {
+        "bytes": 5981,
+        "sha256": "92864988b9241a74de9bb9bf1c98b0d815609a5293c638d971420cfb4908362e",
+        "git_blob": "e44b8bfe5361720837db4ebccad28e9d7ac8a2da"
+      },
+      "ordered_audits": [
+        "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+        "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible"
+      ],
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18419064870,
+      "initial_context_artifact": 18419408553,
+      "direct_project_dependency_plan": [],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+        "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+        "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+        "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "108f198d498187e01db13d67bf91decf2c48dd23",
+        "bae048b057b3655f308d70a3a2714025bee2b5f5",
+        "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+        "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+        "32a001ea3bd0359a9048f374b4a99787d29f9026",
+        "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+        "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+        "e73756bf350397a471c4c2c1646daddc21aa0edb",
+        "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+        "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+        "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+        "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+        "9a24550d2de2a7721d012966a395d3d244a88d6b",
+        "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+        "da9eff3b22736311c3ce335633a875bfdb211e65",
+        "1da8e621ef4539a14761c2170cda665835745d38",
+        "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b",
+        "52ceed2ef7176544137f200dccd9fd65c4dbc6e2",
+        "d5aa2fbf5ee81716b538f9458dbfbfc3e457a5a1",
+        "deaf0f982c6a23a923815689637f702f92b9ebf5"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/e44b8bfe5361720837db4ebccad28e9d7ac8a2da.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "e44b8bfe5361720837db4ebccad28e9d7ac8a2da",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/e44b8bfe5361720837db4ebccad28e9d7ac8a2da.json",
+          "content_identity": {
+            "bytes": 9059,
+            "sha256": "dbcf3e07ba7520f4b6fe83c8a536ec609173b21c0e07b38ee00f3d4134659376",
+            "git_blob": "28da6d7d1a3ced09f93ecb66387871bbc8842ec2"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "b0fc3ee3dde4b91fe13da9cd7a77ef014dd50e4c"
+        }
+      },
+      "commit": "b0fc3ee3dde4b91fe13da9cd7a77ef014dd50e4c",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+        "axioms": []
+      },
+      {
+        "name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+        "axioms": []
+      },
+      {
+        "name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+        "axioms": []
+      },
+      {
+        "name": "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+        "axioms": []
+      },
+      {
+        "name": "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible",
+        "axioms": []
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+      "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+      "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+      "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+      "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible"
+    ]
+  },
+  "source_after": {
+    "bytes": 5981,
+    "sha256": "92864988b9241a74de9bb9bf1c98b0d815609a5293c638d971420cfb4908362e",
+    "git_blob": "e44b8bfe5361720837db4ebccad28e9d7ac8a2da"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 146928,
+        "sha256": "c4227898ef2179678bdc3f9d02102d099ed44ed0d5f9a1b77430a3f3f987d1da",
+        "git_blob": "4ee15aaa952223ab1d865d570ebf4eeebc921cb0"
+      },
+      "path": "/home/runner/work/_temp/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837/quarantine/e44b8bfe5361720837db4ebccad28e9d7ac8a2da/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 146928,
+    "sha256": "c4227898ef2179678bdc3f9d02102d099ed44ed0d5f9a1b77430a3f3f987d1da",
+    "git_blob": "4ee15aaa952223ab1d865d570ebf4eeebc921cb0"
+  },
+  "compile_carrier": {
+    "artifact_id": 18419841114,
+    "artifact_name": "original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837-target002-compile",
+    "run": "53184323837",
+    "head": "534005cb99baf7d837df84f73d9c6eb4458262dd",
+    "outer_archive": {
+      "bytes": 56348,
+      "sha256": "fe324c5e291e970e7acc29d8626a351d289df78f220b258e4e268dccf82d4b8d"
+    },
+    "package": {
+      "bytes": 56186,
+      "sha256": "3872834efa95069e8088454fe1cfe7d572c1c4e80b945480acc505815a5bcc3d",
+      "git_blob": "9931a38e3a3b472331ba2765d76cac005b73adc7"
+    },
+    "package_member": "target002-compile.tar.gz",
+    "transport": {
+      "label": "target002-compile",
+      "artifact_name": "original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837-target002-compile",
+      "package": {
+        "bytes": 56186,
+        "sha256": "3872834efa95069e8088454fe1cfe7d572c1c4e80b945480acc505815a5bcc3d",
+        "git_blob": "9931a38e3a3b472331ba2765d76cac005b73adc7"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.7670116640000515,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 4012,
+            "sha256": "76c73a52b99557c1c44af81c35acc5f65dd4fd6488482dae6137d5e710a62eee",
+            "git_blob": "f6599184da42582452fb30eade243e181cdbf49e"
+          },
+          "published_identity": {
+            "bytes": 3476,
+            "sha256": "292f5ab167b2a2c80ff3354799f38e072f4735e69bc633b1bbb0773865629ed9",
+            "git_blob": "6df6825e4d4b807650fee5be1d1302c7cfc127b3"
+          },
+          "redactions": 1,
+          "published_path": "transport/target002-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "e03388bd0315b97e6f7e0004ae5bc411d8d5ae673f1b1cbbb32d90d481589477",
+            "git_blob": "c24fa572dd185f584cb8a71a99b8e64929042ed7"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "e03388bd0315b97e6f7e0004ae5bc411d8d5ae673f1b1cbbb32d90d481589477",
+            "git_blob": "c24fa572dd185f584cb8a71a99b8e64929042ed7"
+          },
+          "redactions": 0,
+          "published_path": "transport/target002-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/original196-history-closure-fibre-prefix-three-source-minimal4-artifact-only-53184323837/Audit2.lean",
+  "imported_audit_source_utf8": "import P196.OriginalCountObserver.SubsetFibreInverse\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact\n\n#print axioms P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+        "axioms": []
+      },
+      {
+        "name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+        "axioms": []
+      },
+      {
+        "name": "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+        "axioms": []
+      },
+      {
+        "name": "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+        "axioms": []
+      },
+      {
+        "name": "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible",
+        "axioms": []
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact",
+      "P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact",
+      "P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact",
+      "P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact",
+      "P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 467,
+      "sha256": "e57bd00080ce307eec593be62b34364206c89879d56af957ccdcd9db81a834e1",
+      "git_blob": "a7ee728f8aa20ff5fd3a6f42e2926d3f15916ef9"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+}
