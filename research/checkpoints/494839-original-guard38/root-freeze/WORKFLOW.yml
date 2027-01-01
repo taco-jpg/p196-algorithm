@@ -1,0 +1,76 @@
+name: P196 Root494839 original guard38 with77 copied providers and ten sources
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/494839-original-guard38/ACTIVATE.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-root494839-original-guard38-original1
+  cancel-in-progress: false
+jobs:
+  original:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Read exact immutable controller and activation
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, urllib.request
+          REPO="taco-jpg/p196-algorithm"
+          CONTROLLER_PIN={"git_blob":"dcb78a54eae19710210866c7f79d2cc3fcb422c9","bytes":283684,"sha256":"206d58845e89b1997757ec951b60bd268253b8baea21e4924c210e6f662aafe0"}
+          ACTIVATION_PATH="research/checkpoints/494839-original-guard38/ACTIVATE.json"
+          assert os.environ["GITHUB_REPOSITORY"]==REPO
+          assert os.environ["GITHUB_EVENT_NAME"]=="push"
+          assert os.environ["GITHUB_REF"]=="refs/heads/main"
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  if not newurl.startswith("https://"): raise RuntimeError("HTTPS redirect required")
+                  nxt=super().redirect_request(req,fp,code,msg,headers,newurl)
+                  if nxt is not None: nxt.remove_header("Authorization")
+                  return nxt
+          opener=urllib.request.build_opener(SafeRedirect())
+          def get(path,maximum):
+              req=urllib.request.Request("https://api.github.com/repos/"+REPO+"/"+path,
+                  headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+                           "Accept":"application/vnd.github+json","User-Agent":"p196-original-guard38-bootstrap"})
+              with opener.open(req,timeout=60) as response:
+                  raw=response.read(maximum+1)
+              assert len(raw)<=maximum
+              return json.loads(raw)
+          def identity(raw):
+              return {"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                      "bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          act=get("contents/"+ACTIVATION_PATH+"?ref="+os.environ["GITHUB_SHA"],1024*1024)
+          assert act["type"]=="file" and act["encoding"]=="base64"
+          activation_raw=base64.b64decode("".join(act["content"].split()),validate=True)
+          assert identity(activation_raw)["git_blob"]==act["sha"]
+          activation=json.loads(activation_raw)
+          assert activation["controller"]==CONTROLLER_PIN
+          doc=get("git/blobs/"+CONTROLLER_PIN["git_blob"],1024*1024)
+          assert doc["sha"]==CONTROLLER_PIN["git_blob"] and doc["encoding"]=="base64"
+          raw=base64.b64decode("".join(doc["content"].split()),validate=True)
+          assert identity(raw)==CONTROLLER_PIN
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          (root/"original-guard38-ACTIVATE.json").write_bytes(activation_raw)
+          (root/"original-guard38-controller.py").write_bytes(raw)
+          
+          PY
+      - name: Copy77 saved qualified providers, compile ten sources and audit20 types
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 "$RUNNER_TEMP/original-guard38-controller.py"
+      - name: Preserve complete original evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-root494839-original-guard38-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-original-guard38-${{ github.run_id }}/
+          if-no-files-found: error
+          retention-days: 30
