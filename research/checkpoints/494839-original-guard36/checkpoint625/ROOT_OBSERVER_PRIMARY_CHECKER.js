@@ -1,0 +1,32 @@
+function reviewObserver36(H,x){
+ const checks=[],eq=(label,a,b)=>checks.push({label,ok:H.equal(a,b)}),ok=(label,v)=>checks.push({label,ok:!!v}),id=p=>p&&({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256});
+ const {source,sourcePin,parentSource,parentPlanRaw,plan,planRaw,planPin,sourceInverse:si,planInverse:pi,parentPeer,manifest,manifestPin,selectionPin,interfacePin,frozen,actual58,current960,closed35,failed35,schema}=x;
+ eq("whole current source",H.textPin(source),id(sourcePin));eq("whole prior source",H.textPin(parentSource),id(si.before));eq("source inverse after",id(si.after),id(sourcePin));
+ eq("closed prior source",id(parentPeer.subject.source),id(si.before));eq("closed prior plan",id(parentPeer.subject.plan),id(pi.before));ok("prior peer closed",parentPeer.status.startsWith("CLOSED"));
+ eq("ten complete sequential source regions",si.regions.length,10);
+ let s=parentSource;for(const [i,r]of si.regions.entries()){eq("forward region "+i,s.slice(r.offset,r.offset+r.before.length),r.before);s=s.slice(0,r.offset)+r.after+s.slice(r.offset+r.before.length);}eq("whole forward source",s,source);
+ for(const [i,r]of [...si.regions.entries()].reverse()){eq("reverse region "+i,s.slice(r.offset,r.offset+r.after.length),r.after);s=s.slice(0,r.offset)+r.before+s.slice(r.offset+r.after.length);}eq("whole inverse source",s,parentSource);
+ eq("exact label and history regions",si.regions.map(r=>r.label),["current entry","immutable current plan","report schema","input schema","current source output path","current fresh origin","current batch schema","current cache schema","historical35 pre-entry record reader","current input exact historical35 snapshot"]);
+ eq("immutable source plan",si.regions[1].after," const pp="+JSON.stringify(planPin)+";");
+ eq("whole prior plan",H.textPin(parentPlanRaw),id(pi.before));eq("whole current plan",H.textPin(planRaw),id(planPin));eq("inverse current plan",id(pi.after),id(planPin));eq("seventeen complete plan operations",pi.operations.length,17);
+ const p=JSON.parse(parentPlanRaw);for(const o of pi.operations){eq("plan prior presence "+o.field,Object.hasOwn(p,o.field),o.before_present);if(o.before_present)eq("plan prior field "+o.field,p[o.field],o.before);if(o.after_present)p[o.field]=o.after;else delete p[o.field];}
+ eq("whole forward plan serialization",JSON.stringify(p,null,2)+"\n",planRaw);
+ for(const o of pi.operations.slice().reverse()){eq("plan after presence "+o.field,Object.hasOwn(p,o.field),o.after_present);if(o.after_present)eq("plan after field "+o.field,p[o.field],o.after);if(o.before_present)p[o.field]=o.before;else delete p[o.field];}
+ eq("whole inverse plan serialization",JSON.stringify(p,null,2)+"\n",parentPlanRaw);
+ for(const n of ["controller","authority","workflow"])eq("current frozen "+n,id(plan.frozen[n]),id(frozen[n]));
+ eq("current manifest",id(plan.manifest),id(manifestPin));eq("current selection",id(plan.selection),id(selectionPin));eq("current interface",id(plan.interface),id(interfacePin));eq("complete counts",plan.counts,manifest.counts);
+ eq("schema immutable plan",id(schema.expected_plan),id(planPin));eq("schema current entry",schema.entry_point,"observeOriginalGuard36(planRaw, input, readMember)");
+ const pp=JSON.parse(parentPlanRaw);eq("literal prior targets",plan.targets,pp.targets);eq("literal strict declaration adapters",plan.declaration_schema_adapters,pp.declaration_schema_adapters);
+ const all=plan.providers.slice();eq("old38 providers",all.length,38);for(const k of ["adopted_guard25","adopted_guard26","adopted_guard27","adopted_guard28","saved_affine","adopted_guard30","adopted_guard31","adopted_guard32","adopted_guard34"]){eq("literal provider part "+k,plan[k],pp[k]);all.push(...(plan[k].providers??[plan[k].provider]));}
+ eq("exact58 providers",all.length,58);eq("unique58 provider modules",new Set(all.map(p=>p.module)).size,58);eq("38653904 object bytes",all.reduce((a,p)=>a+p.object.bytes,0),38653904);
+ const byModule=new Map(actual58.providers.map(p=>[p.module,p]));for(const p of all){const a=byModule.get(p.module);eq(p.module+" source",id(p.source),id(a?.source));eq(p.module+" object",id(p.object),id(a?.object));eq(p.module+" imports",p.imports,a?.imports);}
+ eq("current960 literal",plan.current_consumption_context,pp.current_consumption_context);eq("excluded identities960",current960.excluded_source_ids.length,960);eq("fresh targets19",plan.targets.length,19);
+ eq("19 zero-entry identity rows",plan.targets.map(t=>({index:t.index,module:t.module,source:t.source,driver:t.driver.source,status:"NOT_STARTED_DUE_TO_PRE_ENTRY_CONTROLLER_FAILURE"})),closed35.unentered_selected_sources);
+ for(const t of plan.targets)ok(t.module+" unconsumed",!current960.excluded_source_ids.includes(t.source.git_blob));
+ eq("232310 current source bytes",plan.targets.reduce((s,t)=>s+t.source.bytes,0),232310);eq("99038 driver bytes",plan.targets.reduce((s,t)=>s+t.driver.source.bytes,0),99038);eq("75 complete public types",plan.targets.reduce((s,t)=>s+t.driver.public_type_count,0),75);eq("61 ordered audits",plan.targets.reduce((s,t)=>s+t.ordered_audits.length,0),61);
+ eq("historical35 snapshot exact",plan.guard35_pre_entry_snapshot,manifest.guard35_pre_entry_snapshot);eq("historical35 closure identity",H.textPin(JSON.stringify(closed35,null,2)+"\n"),plan.guard35_pre_entry_snapshot.closure);eq("historical35 failure identity",H.textPin(JSON.stringify(failed35,null,2)+"\n"),plan.guard35_pre_entry_snapshot.controller_failure);
+ eq("historical35 schema exact",schema.historical_original35_scope.snapshot,plan.guard35_pre_entry_snapshot);eq("historical35 execution facts preserved",plan.historical_guard35_pre_entry_failure.source_processes+plan.historical_guard35_pre_entry_failure.provider_processes+plan.historical_guard35_pre_entry_failure.imported_type_processes,0);eq("historical35 no source partition",plan.historical_guard35_pre_entry_failure.source_result_partition_complete,false);
+ ok("historical snapshot only current input addition",si.regions[9].after.includes("guard35_pre_entry_snapshot:P.guard35_pre_entry_snapshot"));
+ ok("new source parses without invocation",typeof new Function(source+";return observeOriginalGuard36;")()==="function");
+ return {schema:"P196_ROOT_OBSERVER36_PRIMARY_REVIEW_CHECKS_V1",status:checks.every(c=>c.ok)?"CLOSED_PRIMARY_BINDINGS_ACTUAL_RESULT_UNINVOKED":"FINDINGS",comparisons:checks.length,checks,findings:checks.filter(c=>!c.ok),actual36_invocations:0};
+}
