@@ -1,0 +1,254 @@
+import P196.OriginalMotifCarryBudget
+import P196.OriginalMotifCycleBudget
+
+/-!
+Exact right-cap and true-center accounting for the ORIGINAL MotifEdge.
+The admitted PairPath balance is reused. The genuine terminal rule closes
+the finish-state balance before a returned-cycle telescope is formed.
+No scalar motif, prescribed clock, actual196 entry, or residue vanishing
+is assumed. This module does not duplicate the geometric Frame formula.
+
+The two private list-sum adapters are literal accepted GainResidue d903
+reuse, with their original PortBalance donor retained in the API.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifRightCapBalance
+
+open Agent107.FoldedTransducer
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifPortBalance
+  (portDelay pairPath_mass_balance motif_edge_mass_balance)
+open P196.OriginalMotifCycleBudget
+  (budgetSum edge_motif_length returning_cycle_rigid_left)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem nat_sum_append (xs ys : List Nat) :
+    (xs++ys).sum=xs.sum+ys.sum := by
+  induction xs with
+  | nil =>
+      simp only [List.nil_append,List.sum_nil,Nat.zero_add]
+  | cons a xs ih =>
+      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]
+
+private theorem motifPower_sum (B : List Nat) (n : Nat) :
+    (motifPower B n).sum = n * B.sum := by
+  induction n with
+  | zero => simp only [motifPower, List.sum_nil, Nat.zero_mul]
+  | succ n ih =>
+    rw [motifPower, nat_sum_append, ih, Nat.succ_mul]
+    exact Nat.add_comm _ _
+
+/-- The central carry is charged only when the original center exists. -/
+def terminalCarryCharge (s : State) : Option Nat → Nat
+  | none => 0
+  | some _ => s.high
+
+/-- Full coefficient mass of the finite right cap and the true center. -/
+def rightCapMass (f : Frame) : Nat :=
+  2 * f.right.sum + f.center.toList.sum
+
+/-- Exact temporal doubling weights, with no infinite-time premise. -/
+def doubledSum (a : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => 2 * doubledSum a n + a n
+
+/-- The actual terminal extra and actual next center close the finish
+balance in both overflow cases, including an absent input center. -/
+theorem terminal_mass_balance (s : State) (c : Option Nat)
+    (ht : Terminal s c) :
+    2 * (terminalExtra s c).toList.sum +
+      (terminalCenter s c).toList.sum + 2 * s.high +
+        18 * terminalCarryCharge s c =
+      2 * c.toList.sum + 2 * s.low + 2 * portDelay s := by
+  cases c with
+  | none =>
+    have hl : s.low = s.high := ht.2
+    by_cases ho : s.overflow = 0
+    · simp only [terminalExtra, terminalCenter, portDelay,
+        terminalCarryCharge, if_pos ho, Option.map, Option.toList,
+        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]
+      omega
+    · simp only [terminalExtra, terminalCenter, portDelay,
+        terminalCarryCharge, if_neg ho, Option.map, Option.toList,
+        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]
+      omega
+  | some v =>
+    have hq : (v + s.low) / 10 = s.high := ht.2.2.2
+    have hm : (v + s.low) % 10 + 10 * s.high = v + s.low := by
+      rw [← hq]
+      exact Nat.mod_add_div (v + s.low) 10
+    by_cases ho : s.overflow = 0
+    · simp only [terminalExtra, terminalCenter, portDelay,
+        terminalCarryCharge, if_pos ho, Option.map, Option.toList,
+        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]
+      omega
+    · simp only [terminalExtra, terminalCenter, portDelay,
+        terminalCarryCharge, if_neg ho, Option.map, Option.toList,
+        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]
+      omega
+
+/-- A complete original suffix and terminal, with the exact empty bridge,
+give a nonnegative carry charge. No finish or center term is discarded. -/
+theorem motif_edge_right_cap_balance {a b : Frame} (e : MotifEdge a b)
+    (hb : e.bridge = []) :
+    ∃ C : Nat,
+      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +
+        18 * C + 2 * e.port.high =
+      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port := by
+  obtain ⟨C, hC⟩ := pairPath_mass_balance e.suffix
+  have hr := congrArg (fun xs : List Nat => xs.sum) e.right_layout
+  rw [hb] at hr
+  simp only [List.nil_append, nat_sum_append, motifPower_sum] at hr
+  have ht := terminal_mass_balance e.finish a.center e.terminal
+  rw [e.center_layout] at ht
+  refine ⟨C + terminalCarryCharge e.finish a.center, ?_⟩
+  unfold rightCapMass
+  omega
+
+private theorem motif_length_at (p : Nat) (f : Nat → Frame)
+    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1))) :
+    ∀ r, r ≤ p → (f r).motif.length = (f 0).motif.length := by
+  intro r
+  induction r with
+  | zero => intro _; rfl
+  | succ r ih =>
+    intro hr
+    exact (edge_motif_length (e r (by omega))).trans (ih (by omega))
+
+private theorem motif_mass_at_mod9 (p : Nat) (f : Nat → Frame)
+    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1))) :
+    ∀ r, r ≤ p → (f r).motif.sum % 9 =
+      (2 ^ r * (f 0).motif.sum) % 9 := by
+  intro r
+  induction r with
+  | zero =>
+    intro _
+    simp only [Nat.pow_zero, Nat.one_mul]
+  | succ r ih =>
+    intro hr
+    obtain ⟨C, hC⟩ := motif_edge_mass_balance (e r (by omega))
+    have hi := ih (by omega)
+    calc
+      (f (r + 1)).motif.sum % 9 =
+          (2 * (f r).motif.sum) % 9 := by omega
+      _ = (2 * (2 ^ r * (f 0).motif.sum)) % 9 := by
+        omega
+      _ = (2 ^ (r + 1) * (f 0).motif.sum) % 9 := by
+        simp only [Nat.pow_succ, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]
+
+private theorem doubled_gain_residue (p : Nat) (m g : Nat → Nat)
+    (hm : ∀ r, r ≤ p → m r % 9 = (2 ^ r * m 0) % 9) :
+    ∀ r, r ≤ p →
+      doubledSum (fun j => g j * m (j + 1)) r % 9 =
+        (2 ^ r * budgetSum g r * m 0) % 9 := by
+  intro r
+  induction r with
+  | zero =>
+    intro _
+    simp only [doubledSum, budgetSum, Nat.mul_zero, Nat.zero_mul]
+  | succ r ih =>
+    intro hr
+    have hi := ih (by omega)
+    have hs := hm (r + 1) hr
+    calc
+      doubledSum (fun j => g j * m (j + 1)) (r + 1) % 9 =
+          (2 * (2 ^ r * budgetSum g r * m 0) +
+            g r * (2 ^ (r + 1) * m 0)) % 9 := by
+        have hmul :
+            (g r * m (r + 1)) % 9 =
+              (g r * (2 ^ (r + 1) * m 0)) % 9 := by
+          calc
+            (g r * m (r + 1)) % 9 =
+                (g r % 9 * (m (r + 1) % 9)) % 9 :=
+              Nat.mul_mod _ _ _
+            _ = (g r % 9 * ((2 ^ (r + 1) * m 0) % 9)) % 9 :=
+              congrArg (fun x : Nat => (g r % 9 * x) % 9) hs
+            _ = (g r * (2 ^ (r + 1) * m 0)) % 9 :=
+              (Nat.mul_mod _ _ _).symm
+        change (2 * doubledSum (fun j => g j * m (j + 1)) r +
+          g r * m (r + 1)) % 9 = _
+        omega
+      _ = (2 ^ (r + 1) * budgetSum g (r + 1) * m 0) % 9 := by
+        congr 1
+        simp only [budgetSum, Nat.pow_succ, Nat.mul_add, Nat.add_mul,
+          Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]
+
+/-- Full returned right-cap constraint. The copy gain is the literal sum
+of the supplied original edge gains. The port schedule is bound pointwise
+to those same edges. The weighted low/high/delay terms remain explicit;
+this theorem does not assert that the gain-mass residue vanishes. -/
+theorem returning_cycle_right_cap_gain_residue
+    (p : Nat) (f : Nat → Frame)
+    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))
+    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])
+    (g : Nat → Nat) (s : Nat → State)
+    (hg : ∀ j (hj : j < p), g j = (e j hj).added)
+    (hs : ∀ j (hj : j < p), s j = (e j hj).port) :
+    (rightCapMass (f 0) +
+        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +
+        2 * doubledSum (fun j => (s j).high) p) % 9 =
+      (2 ^ p * rightCapMass (f 0) +
+        2 * doubledSum (fun j => (s j).low) p +
+        2 * doubledSum (fun j => portDelay (s j)) p) % 9 := by
+  let R : Nat → Nat := fun j => rightCapMass (f j)
+  let M : Nat → Nat := fun j => (f j).motif.sum
+  let H : Nat → Nat := fun j => (s j).high
+  let L : Nat → Nat := fun j => (s j).low
+  let D : Nat → Nat := fun j => portDelay (s j)
+  have hstep : ∀ j, j < p → ∃ C : Nat,
+      2 * (g j * M (j + 1)) + R (j + 1) + 18 * C + 2 * H j =
+        2 * R j + 2 * L j + 2 * D j := by
+    intro j hj
+    have hlen := motif_length_at p f e (j + 1) (by omega)
+    have hpos : 0 < (f 0).motif.length := List.length_pos_iff.mpr hne
+    have hn : (f (j + 1)).motif ≠ [] := by
+      intro hz
+      rw [hz] at hlen
+      simp only [List.length_nil] at hlen
+      omega
+    have hrigid := returning_cycle_rigid_left p f e hreturn j hj
+    have hleft : (e j hj).leftAdded = 0 := hrigid.2.2.1 hn
+    have hadded : (e j hj).rightAdded = g j := by
+      have he := (e j hj).added_split
+      rw [hleft, Nat.zero_add] at he
+      exact he.symm.trans (hg j hj).symm
+    obtain ⟨C, hC⟩ := motif_edge_right_cap_balance (e j hj) hrigid.2.1
+    rw [hadded, ← hs j hj] at hC
+    exact ⟨C, hC⟩
+  have hprefix : ∀ r, r ≤ p →
+      (R r + 2 * doubledSum (fun j => g j * M (j + 1)) r +
+        2 * doubledSum H r) % 9 =
+      (2 ^ r * R 0 + 2 * doubledSum L r + 2 * doubledSum D r) % 9 := by
+    intro r
+    induction r with
+    | zero =>
+      intro _
+      simp only [doubledSum, Nat.pow_zero, Nat.one_mul, Nat.mul_zero,
+        Nat.add_zero]
+    | succ r ih =>
+      intro hr
+      have hi := ih (by omega)
+      obtain ⟨C, hC⟩ := hstep r (by omega)
+      have hpow : 2 ^ (r + 1) * R 0 = 2 * (2 ^ r * R 0) := by
+        simp only [Nat.pow_succ, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]
+      simp only [doubledSum, hpow]
+      omega
+  have h := hprefix p (Nat.le_refl p)
+  have hr : R p = R 0 := congrArg rightCapMass hreturn
+  rw [hr] at h
+  have hm : ∀ r, r ≤ p → M r % 9 = (2 ^ r * M 0) % 9 :=
+    motif_mass_at_mod9 p f e
+  have hgain := doubled_gain_residue p M g hm p (Nat.le_refl p)
+  dsimp only [R, M, H, L, D] at h hgain
+  omega
+
+#print axioms P196.OriginalMotifRightCapBalance.terminal_mass_balance
+#print axioms P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance
+#print axioms P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue
+
+end P196.OriginalMotifRightCapBalance

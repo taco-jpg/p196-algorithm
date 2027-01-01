@@ -1,0 +1,133 @@
+import P196.OriginalMotifCarryBudget
+
+/-!
+Original nonempty motif loops determine their boundary port from the
+actual first/last coefficients and two actual binary carries. In the
+absence of a boundary coefficient 9 those carries are fixed by the
+threshold 10. The overflow delay remains tied to the last coefficient.
+
+Only the public original PairPath realization and admitted carry bounds
+are reused. No scalar motif, returned cycle, prescribed clock, actual196
+attachment, or gain-mass residue vanishing is assumed.
+SOURCE_ONLY_UNCOMPILED, separate from the selected Native15 sources.
+-/
+namespace P196.OriginalMotifPortBoundary
+
+open Agent107.FoldedTransducer
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifPortBalance (portDelay)
+open P196.OriginalMotifCarryBudget
+  (path_charge_budget transition_charge_bounds)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The same complete original loop supplies both interior carry bits.
+No scalar matching condition is substituted for the first/last letters. -/
+theorem motif_port_boundary_bits {a b : Frame} (e : MotifEdge a b)
+    (hne : a.motif ≠ []) :
+    ∃ u v : Nat,
+      u ≤ 1 ∧ v ≤ 1 ∧
+      a.motif.getD 0 0 ≤ 18 ∧
+      a.motif.getD (a.motif.length - 1) 0 ≤ 18 ∧
+      e.port.low = (a.motif.getD (a.motif.length - 1) 0 + u) / 10 ∧
+      e.port.high = (a.motif.getD 0 0 + v) / 10 ∧
+      portDelay e.port =
+        if e.port.overflow = 0 then 0
+        else (a.motif.getD (a.motif.length - 1) 0 + e.port.high) % 10 := by
+  obtain ⟨C, hmass, hmin, hmax, hportLow⟩ :=
+    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)
+  obtain ⟨tr, hzero, hend, hstep, houtput⟩ :=
+    PairPath.realization e.loop
+  have hlen : 0 < a.motif.length := List.length_pos_iff.mpr hne
+  have hlow : ∀ i, i ≤ a.motif.length → (tr i).low ≤ 1 := by
+    intro i
+    induction i with
+    | zero =>
+      intro _
+      rw [hzero]
+      exact hportLow
+    | succ i ih =>
+      intro hi
+      exact (transition_charge_bounds (hstep i (by omega))
+        (ih (by omega))).2.2.1
+  have hfirst : Transition e.port (a.motif.getD 0 0) (tr 1) := by
+    have h := hstep 0 (by omega)
+    rw [hzero] at h
+    exact h
+  have hlastIndex : a.motif.length - 1 + 1 = a.motif.length := by omega
+  have hlast :
+      Transition (tr (a.motif.length - 1))
+        (a.motif.getD (a.motif.length - 1) 0) e.port := by
+    have h := hstep (a.motif.length - 1) (by omega)
+    rw [hlastIndex, hend] at h
+    exact h
+  have hLow := congrArg State.low hlast.2.2.2.2
+  change e.port.low =
+    (a.motif.getD (a.motif.length - 1) 0 +
+      (tr (a.motif.length - 1)).low) / 10 at hLow
+  have hHigh : e.port.high =
+      (a.motif.getD 0 0 + (tr 1).high) / 10 :=
+    hfirst.2.2.2.1.symm
+  have hOverflow := congrArg State.overflow hlast.2.2.2.2
+  change e.port.overflow = (tr (a.motif.length - 1)).overflow at hOverflow
+  have hDelay := congrArg State.delay hlast.2.2.2.2
+  change e.port.delay =
+    (if (tr (a.motif.length - 1)).overflow = 0 then -1
+      else Int.ofNat ((a.motif.getD (a.motif.length - 1) 0 +
+        e.port.high) % 10)) at hDelay
+  rw [← hOverflow] at hDelay
+  have hDelayNat : portDelay e.port =
+      if e.port.overflow = 0 then 0
+      else (a.motif.getD (a.motif.length - 1) 0 + e.port.high) % 10 := by
+    by_cases ho : e.port.overflow = 0
+    · simp only [portDelay, if_pos ho]
+    · simpa only [portDelay, if_neg ho, hDelay] using
+        (show (Int.ofNat ((a.motif.getD (a.motif.length - 1) 0 +
+          e.port.high) % 10)).toNat =
+            (a.motif.getD (a.motif.length - 1) 0 + e.port.high) % 10 from rfl)
+  exact ⟨(tr (a.motif.length - 1)).low, (tr 1).high,
+    hlow (a.motif.length - 1) (by omega), hfirst.2.2.1,
+    hfirst.1, hlast.1, hLow, hHigh, hDelayNat⟩
+
+/-- Boundary coefficient 9 is the precise unresolved carry case.
+For every other original boundary coefficient the complete port values
+are fixed, while the original overflow flag remains explicit. -/
+theorem motif_port_no_nine_boundaries {a b : Frame} (e : MotifEdge a b)
+    (hne : a.motif ≠ [])
+    (hfirst : a.motif.getD 0 0 ≠ 9)
+    (hlast : a.motif.getD (a.motif.length - 1) 0 ≠ 9) :
+    e.port.low =
+        (if 10 ≤ a.motif.getD (a.motif.length - 1) 0 then 1 else 0) ∧
+      e.port.high = (if 10 ≤ a.motif.getD 0 0 then 1 else 0) ∧
+      portDelay e.port =
+        (if e.port.overflow = 0 then 0
+          else (a.motif.getD (a.motif.length - 1) 0 +
+            (if 10 ≤ a.motif.getD 0 0 then 1 else 0)) % 10) := by
+  obtain ⟨u, v, hu, hv, hfBound, hlBound, hLow, hHigh, hDelay⟩ :=
+    motif_port_boundary_bits e hne
+  have hl : e.port.low =
+      (if 10 ≤ a.motif.getD (a.motif.length - 1) 0 then 1 else 0) := by
+    rw [hLow]
+    by_cases h : 10 ≤ a.motif.getD (a.motif.length - 1) 0
+    · simp only [if_pos h]
+      omega
+    · simp only [if_neg h]
+      omega
+  have hh : e.port.high = (if 10 ≤ a.motif.getD 0 0 then 1 else 0) := by
+    rw [hHigh]
+    by_cases h : 10 ≤ a.motif.getD 0 0
+    · simp only [if_pos h]
+      omega
+    · simp only [if_neg h]
+      omega
+  refine ⟨hl, hh, ?_⟩
+  simpa only [hh] using hDelay
+
+#print axioms P196.OriginalMotifPortBoundary.motif_port_boundary_bits
+#print axioms P196.OriginalMotifPortBoundary.motif_port_no_nine_boundaries
+
+end P196.OriginalMotifPortBoundary
