@@ -50,3 +50,17 @@ This is a ghost admitted by the abstract grammar; no ancestry from 196 is claime
 Execution was via JavaScript against the exact fetched source. The local environment had no Lean/lake executable; no original Lean kernel verification was possible. Serotine rejected a new registration with AGENT_LIMIT. No new branch was created.
 
 Next mathematically stronger step: store the previous true centre/growth/port ledger and reconstruct the complete previous q word from the history residues. Use the existing exact transducer to require the reconstructed predecessor to belong to the appropriate grammar, including the odd-growth terminal. This is a genuine ancestry intersection, rather than just increasing a modulus or fitting longer samples.
+
+## Exact predecessor intersection (follow-up)
+
+Published `predecessor-intersection.js` at commit `ab392eac21559edf6f2c363745dc4a789579cfc4`. It stores the complete previous base physical port at each cut, rather than just the residue; a real odd-growth newborn column instead stores the predecessor's terminal. Each adjacent history port must have the exact preceding carry and charge state, and its physical output must equal the current folded coefficient. The previous terminal is checked with the original `term` and `end` functions; an extra pair is accepted only as the final newborn column. The previous word must also satisfy the base-factor projection of the current grammar (plus the initial literal short rows).
+
+This is an ancestry intersection, not merely a larger modulus. Its forward soundness at a candidate fixed point follows because the emitted history is the actual current physical row. If the successor's factors belong to the fixed point, its predecessor's factors belong to the base projection since that predecessor is the source row itself. Projection and the abstract image are monotone, so the same finite-lattice convergence argument applies; safety still requires an actual Bad-free fixed point. The base-factor projection is an overapproximation of the projection of the full accepted language, not an exact existential projection of the augmented accepted language.
+
+Reproduce:
+```sh
+node research/checkpoints/ordered-cut-charge/predecessor-intersection.js 120 99 2 3
+```
+All 216 literal transition paths audited. With the same original seed, threshold and factor width, 120 rounds completed without a Bad path. Round 119 began with 1026 categories and 244283 factors, added 13754 factors, and had maximum image graph size 1554 (total 244171). This reduces growth relative to the residue-only history grammar but is **not** a fixed point. An attempted 150-round run with an additional 1.5-million-factor guard exceeded the execution time limit and gave no result. No additional round count is certified. No Lean existence result, no claim of an actual Lychrel seed.
+
+Further work should replace the base-factor projection with the exact existential projection of a physical accepted-language automaton, or find an analytical bound/inductive widening that produces an actual closed factor set. The present computation alone cannot justify extrapolation to infinitely many rounds.
