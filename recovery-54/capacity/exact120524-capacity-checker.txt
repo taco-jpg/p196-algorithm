@@ -1,0 +1,192 @@
+return function(H,SOURCEraw,mode="check"){
+const source=JSON.parse(SOURCEraw),checks=[],modelResults=[];
+function need(v,k){if(!v)throw Error(k);checks.push(k);}
+function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+const cache=new Map(),M=Object.assign({},H,{pin(raw){if(!cache.has(raw))cache.set(raw,H.pin(raw));return cache.get(raw);}});
+need(source.schema==="p196.exact-public-path-capacity.SOURCE.v1","SOURCE_SCHEMA");
+need(source.status==="PREPARED_UNSELECTED_RUNTIME_PENDING","SOURCE_SCOPE");
+need(Array.isArray(source.records)&&source.records.length===source.role_domain.length,"COMPLETE_ROLE_COUNT");
+const R={};
+for(const row of source.records){
+ need(typeof row.role==="string"&&!Object.hasOwn(R,row.role),"UNIQUE_ROLE_"+row.role);
+ need(typeof row.complete_utf8==="string"&&same(M.pin(row.complete_utf8),row.identity),"WHOLE_ROLE_"+row.role);
+ R[row.role]=row.complete_utf8;
+}
+need(same(Object.keys(R),source.role_domain),"EXACT_ORDERED_ROLE_DOMAIN");
+const s=JSON.parse(R["selection.json"]),adoption=JSON.parse(R["root-physical-adoption.json"]);
+need(s.tracked_paths===120524&&adoption.files===120524,"ACTUAL_CURRENT_120524_COUNT");
+need(s.target.commit==="6dcb4511fb96149b763d46e41fea18332fd97c21"
+     &&s.target.tree==="ac615a5e754218785814109a65b89900d91d0d95","EXACT_ADOPTED_CURRENT_TARGET");
+const build=new Function(R["constructor.js"])();
+const built=build(M,R,R["selection.json"],"build");
+need(JSON.stringify(built.result,null,2)+"\n"===R["constructor-result.json"],"EXACT_CONSTRUCTOR_RESULT");
+for(const label of built.result.checks)need(true,"CONSTRUCTOR_"+label);
+const afterRoles={"public_manifest_binding_cli.py":"cli-after.py",
+ "publish_public_outputs.py":"publisher-after.py","test_public_outputs.py":"publisher-tests-after.py",
+ "test_public_path_capacity.py":"tests-after.py","run_public_publisher_cases.py":"publisher-case-runner-after.py",
+ "capacity_profile.json":"profile.json","run_public_path_capacity_cases.py":"run_public_path_capacity_cases.py",
+ "public_binding_plan.json":"plan-after.json","configuration.json":"config-after.json"};
+for(const [name,role] of Object.entries(afterRoles))need(built.files[name]===R[role],"COMPLETE_CONSTRUCTED_AFTERIMAGE_"+name);
+const corr=JSON.parse(R["correspondence.json"]);
+need(corr.pairs.length===11&&corr.total_pairs===11&&corr.total_spans===15,"COMPLETE_PAIR_SPAN_DOMAIN");
+function bytesEqual(a,b){return a.length===b.length&&a.every((v,i)=>v===b[i]);}
+function apply(raw,spans,inverse){
+ const a=H.utf8(raw),out=[];let pos=0;
+ for(const span of spans){
+  const offset=inverse?span.after_offset:span.before_offset;
+  const before=H.utf8(inverse?span.after:span.before),after=H.utf8(inverse?span.before:span.after);
+  need(Number.isInteger(offset)&&offset>=pos&&offset+before.length<=a.length,"ORDERED_EXACT_BYTE_RANGE");
+  need(bytesEqual(Array.from(a.slice(offset,offset+before.length)),Array.from(before)),"LITERAL_SELECTED_SPAN_BYTES");
+  for(const v of a.slice(pos,offset))out.push(v);
+  for(const v of after)out.push(v);
+  pos=offset+before.length;
+ }
+ for(const v of a.slice(pos))out.push(v);
+ return out;
+}
+for(const pair of corr.pairs){
+ need(typeof R[pair.before_role]==="string"&&typeof R[pair.after_role]==="string","COMPLETE_PAIR_ROLES_"+pair.label);
+ need(same(M.pin(R[pair.before_role]),pair.before)&&same(M.pin(R[pair.after_role]),pair.after),"WHOLE_PAIR_IDENTITIES_"+pair.label);
+ need(bytesEqual(apply(R[pair.before_role],pair.spans,false),Array.from(H.utf8(R[pair.after_role]))),"WHOLE_FORWARD_"+pair.label);
+ need(bytesEqual(apply(R[pair.after_role],pair.spans,true),Array.from(H.utf8(R[pair.before_role]))),"WHOLE_INVERSE_"+pair.label);
+}
+need(R["cli-after.py"]===R["cli.py"].replace("MAX_PATHS = 120000\n","MAX_PATHS = 120524\n"),"CLI_SINGLE_CAPACITY_LITERAL_ONLY");
+need(R["publisher-after.py"]===R["publisher.py"].replace("MAX_PATHS = 120000\n","MAX_PATHS = 120524\n"),"PUBLISHER_SINGLE_CAPACITY_LITERAL_ONLY");
+need(R["publisher-tests-after.py"]===R["publisher-tests.py"].replace(
+ "self.assertEqual(P.MAX_PATHS,120000)","self.assertEqual(P.MAX_PATHS,120524)"),
+ "CASE41_SINGLE_EXPECTED_COUNT_ONLY");
+function methods(raw){
+ const rows=[...raw.matchAll(/^    def (test\d+\w*)\(/gm)],out={};
+ for(let i=0;i<rows.length;i++)out[rows[i][1]]=raw.slice(rows[i].index,i+1<rows.length?rows[i+1].index:raw.indexOf("\nif __name__",rows[i].index)>0?raw.indexOf("\nif __name__",rows[i].index):raw.length);
+ return out;
+}
+const old44=methods(R["publisher-tests.py"]),new44=methods(R["publisher-tests-after.py"]);
+need(Object.keys(old44).length===44&&same(Object.keys(old44),Object.keys(new44)),"ALL_44_NAMES_LITERAL");
+for(const [name,body] of Object.entries(old44)){
+ if(name.startsWith("test41_"))need(new44[name]===body.replace("self.assertEqual(P.MAX_PATHS,120000)","self.assertEqual(P.MAX_PATHS,120524)"),"EXACT_CASE41_ASSERTION_SUCCESSOR");
+ else need(new44[name]===body,"LITERAL_OTHER_PUBLISHER_CASE_"+name);
+}
+need(Object.keys(methods(R["binding-tests.py"])).length===138,"LITERAL_138_BINDING_CASES_PRESENT");
+need(M.pin(R["binding-tests.py"]).git_blob==="bef6b6293ce222e399d88d7d8e143adaa8be6134","EXACT_OLD_138_BODY");
+need(R["tests-after.py"]===R["prior-tests.py"].replaceAll("P.C.Refusal","P.C.Refuse"),"ONLY_FOUR_PRIOR_DRAFT_EXCEPTION_NAMES");
+need((R["tests-after.py"].match(/P\.C\.Refuse/g)||[]).length===4
+     &&R["transport.py"].includes("class Refuse(ValueError):pass"),"LITERAL_TRANSPORT_EXCEPTION_CLASS");
+const profile=JSON.parse(R["profile.json"]),p0=JSON.parse(R["plan-before.json"]),p=JSON.parse(R["plan-after.json"]);
+const c0=JSON.parse(R["config-before.json"]),c=JSON.parse(R["config-after.json"]);
+need(same(Object.keys(methods(R["tests-after.py"])),profile.case_domain)&&profile.case_domain.length===8,"EXACT_EIGHT_METHODS");
+for(const token of ['cls.git("init", "--quiet")','cls.git("update-index", "-z", "--index-info", data=rows)',
+ 'cls.git("write-tree")','cls.git("commit-tree", tree','cls.git("ls-tree", "-r", "-z", "--full-tree", commit)',
+ 'cls.git("for-each-ref")','for name in self.names[:count]:','self.assertEqual(inventory[name], expected_cli)',
+ 'self.assertEqual(parsed[name], expected_publisher)','self.assertEqual(hierarchy["root"], self.snapshots[count]["selected"]["tree"])',
+ 'self.actual_cli(EXCESS_COUNT)','P.inventory(self.snapshots[EXCESS_COUNT]["raw"])',
+ 'P.inventory(b"\\0".join(rows))','P.inventory(raw[:-1])','P.inventory(invalid)',
+ 'CLI.tree(self.repo, selected, self.evidence(), "wrong-tree")'])
+ need(R["tests-after.py"].includes(token),"ACTUAL_REAL_GIT_CASE_MECHANISM_"+token);
+need(!/\bmock\b|\bpatch\b/.test(R["tests-after.py"]),"REAL_GIT_NOT_MOCKED");
+need(same(c.commands,c0.commands)&&c.commands.length===39,"ALL_39_COMPLETE_COMMANDS_LITERAL");
+for(let i=0;i<39;i++)need(same(c.commands[i],c0.commands[i]),"WHOLE_COMMAND_"+i);
+need(same(p.context,p0.context)&&p.context.post_baseline_origins.length===54,"ALL_54_ORIGIN_REQUESTS_LITERAL");
+for(let i=0;i<54;i++)need(same(p.context.post_baseline_origins[i],p0.context.post_baseline_origins[i]),"ORIGIN_REQUEST_"+i);
+need(same(p.extensions,p0.extensions)&&p.extensions.length===25,"ALL_25_EXTENSIONS_LITERAL");
+for(let i=0;i<25;i++)need(same(p.extensions[i],p0.extensions[i]),"EXACT_EXTENSION_"+i);
+need(same(c.source_pins,c0.source_pins)&&Object.keys(c.source_pins).length===29,"ALL_29_PHYSICAL_SOURCE_PINS_LITERAL");
+for(const [path,pin] of Object.entries(c.source_pins))need(same(pin,c0.source_pins[path]),"PHYSICAL_SOURCE_"+path);
+need(p.limits.manifest_bytes===100663296&&p.limits.evidence_bytes===2147483648
+     &&p.limits.tracked_paths===120524,"ONLY_EXPLICIT_EXACT_COUNT_LIMIT");
+need(p.scope.current_full_map_fit===null&&profile.measured_prior.current_full_map_fit===null,"FULL_CURRENT_MAP_FIT_PENDING");
+need(same(c.catalog_source_encoding,c0.catalog_source_encoding)
+     &&same(c.declared_obsolete_generated_paths,c0.declared_obsolete_generated_paths),"LITERAL_GZIP_OWNER_TRANSITION");
+const measurement=JSON.parse(R["actual-d211-measurement.json"]);
+need(measurement.status==="PASS_MEASUREMENT_ONLY"&&measurement.input_manifest.bytes===98777859
+     &&measurement.input_current_files===116379&&measurement.inventory_measurement.typed_leaf_count===116379,
+     "EXACT_PRIOR_MEASURED_MAP_AND_COUNT");
+need(measurement.generated_outputs_installed===false&&measurement.publication_authority===null
+     &&measurement.ref_writes===0&&measurement.native_acceptance===false,"PRIOR_MEASUREMENT_NO_INSTALLATION_AUTHORITY");
+need(98777859+1063617===99841476&&100663296-99841476===821820,"QUALIFIED_PROVISIONAL_SIZE_ARITHMETIC");
+const m=JSON.parse(R["fixture-file-map.json"]);
+need(m.files.length===8&&m.expected_cases.length===8,"COMPLETE_FIXTURE_INPUT_DOMAIN");
+const roleByPath={"public_manifest_binding_cli.py":"cli-after.py","publish_public_outputs.py":"publisher-after.py",
+ "recover_public_inspection.py":"transport.py","process_runtime.py":"runtime.py",
+ "catalog_source_payload.py":"codec.py","test_public_path_capacity.py":"tests-after.py",
+ "capacity_profile.json":"profile.json","run_public_path_capacity_cases.py":"run_public_path_capacity_cases.py"};
+for(const row of m.files)need(row.mode==="100644"&&same(row.identity,M.pin(R[roleByPath[row.path]])),"COMPLETE_CASE_FILE_"+row.path);
+const runnerFiles=JSON.parse(R["run_public_path_capacity_cases.py"].match(/^FILES = (.*)$/m)[1]);
+need(Object.keys(runnerFiles).length===7,"SEVEN_CASE_RUNNER_INPUT_PINS");
+for(const [path,pin] of Object.entries(runnerFiles))need(same(pin,M.pin(R[roleByPath[path]])),"RUNNER_INPUT_"+path);
+need(R["run_public_path_capacity_cases.py"]===R["runner-template.py"].replace("__FILES__",JSON.stringify(runnerFiles)),"EXACT_CASE_RUNNER_TEMPLATE");
+for(const token of ['R.run_process("001-owned-real-git-capacity-cases"','"NO_CAPACITY_CHILD_CREDENTIALS"',
+ 'phase["failure"] is None','phase["overflow"] is False','phase["stream_complete"] is True',
+ 'phase["cleanup"]["complete"] is True','not phase["cleanup"]["survivors"]','not phase["cleanup"]["errors"]',
+ 'type(report["testsRun"]) is int','report["testsRun"]==8','"ALL_CAPACITY_INPUT_BYTES_UNCHANGED"',
+ 'resource.RLIMIT_FSIZE,100663296','signal.alarm(330)','time.monotonic()+310','"scope":"REAL_SYNTHETIC_GIT_ONLY"'])
+ need(R["run_public_path_capacity_cases.py"].includes(token),"RUNNER_BOUNDARY_"+token);
+const oldFive=JSON.parse(R["publisher-case-runner.py"].match(/^FILES = (.*)$/m)[1]);
+const newFive=JSON.parse(R["publisher-case-runner-after.py"].match(/^FILES = (.*)$/m)[1]);
+need(Object.keys(oldFive).length===5&&same(Object.keys(oldFive),Object.keys(newFive)),"EXACT_FIVE_PUBLISHER_RECEIPT_DOMAIN");
+need(Object.values(oldFive).reduce((n,p)=>n+p.bytes,0)===212247
+     &&Object.values(newFive).reduce((n,p)=>n+p.bytes,0)===212247,"LITERAL_212247_RECEIPT_BYTE_TOTAL");
+need(same(newFive["publish_public_outputs.py"],M.pin(R["publisher-after.py"]))
+     &&same(newFive["test_public_outputs.py"],M.pin(R["publisher-tests-after.py"])),"BOTH_NEW_PUBLISHER_RECEIPT_SHA_PINS");
+const map=JSON.parse(R["maintenance-file-map.json"]);
+need(same(map.controls,c.control_pins)&&same(map.physical_sources,c.source_pins),"COMPLETE_46_CONTROL_MAP");
+need(Object.keys(map.controls).length===46&&map.publication_configuration===null&&map.Root_INPUT===null,"NO_FABRICATED_PUBLISHER_SELECTION");
+need(R["verify-public-p196-capacity.yml"]===R["workflow-template.yml"].replace("__MAP_PIN__",JSON.stringify(M.pin(R["fixture-file-map.json"]))),"EXACT_WORKFLOW_MAP_BINDING");
+const w=R["verify-public-p196-capacity.yml"];
+for(const token of ["permissions:\n  contents: read","persist-credentials: false","cancel-in-progress: false",
+ "timeout-minutes: 15","timeout-minutes: 7","len(m[\"files\"])!=8","len(m[\"expected_cases\"])!=8",
+ "run_public_path_capacity_cases.py","if: always()","actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+ "len(raw)<=32768","st.st_size>8388608"])
+ need(w.includes(token),"WORKFLOW_BOUNDARY_"+token);
+need(!w.includes("contents: write")&&!w.includes("gh api")&&!w.includes("git push")
+     &&!w.includes("/actions/artifacts/"),"NO_WORKFLOW_WRITE_OR_ORIGINAL_ACQUISITION");
+function refusal(label,mutate,expected){
+ const inputs=Object.assign({},R),selection=JSON.parse(R["selection.json"]);
+ mutate(inputs,selection);
+ let error=null;try{build(M,inputs,JSON.stringify(selection,null,2)+"\n","build");}catch(e){error=String(e.message);}
+ need(error===expected,"QUALIFIED_CONSTRUCTOR_REFUSAL_"+label);
+ modelResults.push({model:label,expected,error,qualification:"Actual JavaScript constructor only; no Python/Git/runtime admission."});
+}
+refusal("boolean count",(_,s)=>{s.tracked_paths=true;},"EXACT_ADOPTED_INTEGER_COUNT_WITHOUT_SPARE_CAPACITY");
+refusal("one spare path",(_,s)=>{s.tracked_paths=120525;},"EXACT_ADOPTED_INTEGER_COUNT_WITHOUT_SPARE_CAPACITY");
+refusal("wrong selected target",(_,s)=>{s.target.tree="0".repeat(40);},"EXACT_ADOPTED_COMMIT_TREE_AND_COUNT");
+refusal("raised manifest cap",(_,s)=>{s.manifest_bytes++;},"LITERAL_PRIOR_AND_BYTE_LIMITS");
+refusal("raised evidence cap",(_,s)=>{s.evidence_bytes++;},"LITERAL_PRIOR_AND_BYTE_LIMITS");
+refusal("native authority",(_,s)=>{s.authority.native_acceptance=true;},"NO_AUTHORITY_OR_NATIVE_GRANT");
+refusal("boolean ref zero",(_,s)=>{s.authority.ref_updates=false;},"NO_AUTHORITY_OR_NATIVE_GRANT");
+refusal("modified CLI guard",(r)=>{r["cli.py"]+="\n";},"WHOLE_cli.py");
+refusal("changed runtime",(r)=>{r["runtime.py"]+="\n";},"WHOLE_runtime.py");
+refusal("modified old publisher tests",(r)=>{r["publisher-tests.py"]+="\n";},"WHOLE_publisher-tests.py");
+refusal("changed plan limit with repin",(r,s)=>{const p=JSON.parse(r["plan-before.json"]);p.limits.evidence_bytes++;r["plan-before.json"]=JSON.stringify(p,null,2)+"\n";s.prior_plan=M.pin(r["plan-before.json"]);},"EXACT_PREDECESSOR_THREE_LIMITS");
+refusal("changed command critical flag with repin",(r,s)=>{const c=JSON.parse(r["config-before.json"]);c.commands[0].critical=false;r["config-before.json"]=JSON.stringify(c,null,2)+"\n";s.prior_configuration=M.pin(r["config-before.json"]);},"LITERAL_THIRTY_NINE_COMMAND_FLAGS");
+refusal("wrong publisher test pin with repin",(r,s)=>{const c=JSON.parse(r["config-before.json"]);c.control_pins["test_public_outputs.py"].git_blob="0".repeat(40);r["config-before.json"]=JSON.stringify(c,null,2)+"\n";s.prior_configuration=M.pin(r["config-before.json"]);},"ALL_CURRENT_PREDECESSOR_CONTROL_PINS");
+const integration=JSON.parse(R["integration.json"]);
+need(integration.status==="SOURCE_ONLY_PROPOSAL_NOT_ACTIVATED"
+     &&integration.isolated_case_operations.length===10&&integration.native_acceptance===false
+     &&integration.original_endpoint_requests===0&&integration.ref_updates===0,"EXACT_ADDITIVE_CI_RECIPE_ONLY");
+const selectedCI=new Map(m.files.map(row=>[m.ci_directory+"/"+row.path,row.identity]));
+selectedCI.set(m.ci_directory+"/fixture-file-map.json",M.pin(R["fixture-file-map.json"]));
+selectedCI.set(m.workflow_path,M.pin(R["verify-public-p196-capacity.yml"]));
+for(const op of integration.isolated_case_operations){
+ const pin=selectedCI.get(op.path);
+ need(op.operation==="A"&&op.before===null&&pin
+      &&same(Object.keys(op.after),["mode","type","git_blob","bytes"])
+      &&op.after.mode==="100644"&&op.after.type==="blob"
+      &&op.after.git_blob===pin.git_blob&&op.after.bytes===pin.bytes
+      &&op.content_sha256===pin.sha256,"EXACT_PROPOSED_CI_LEAF_"+op.path);
+}
+need(integration.maintenance.commands===39&&integration.maintenance.publisher_cases_input_bytes===212247
+     &&integration.maintenance.publication_configuration===null&&integration.maintenance.Root_INPUT===null,
+     "MAINTENANCE_RECIPE_PRESERVES_AUTHORITY_BOUNDARY");
+const result={schema:"p196.exact-public-path-capacity.source-replay.v1",status:"PASS_PREPARED_SOURCE_PROFILE_ONLY",
+ conditions:checks.length,checks,qualified_constructor_models:modelResults.length,models:modelResults,
+ package_records:source.records.length,pairs:11,spans:15,exact_current_filecount:120524,extra_path_allowance:0,
+ existing_binding_cases:138,existing_publisher_cases:44,new_real_git_cases:8,actual_new_cases:null,
+ actual_current_map_fit:null,publisher_receipt_input_bytes:212247,
+ source_control_change:"Two exact capacity literals, one matching existing publisher case41 expectation, exact dependent pins and the separate eight-case preflight.",
+ prior_unrun_draft_correction:"Four exception catch names are matched to literal transport Refuse; no prior execution is inferred.",
+ hash_qualification:"Exact-byte memoization only. Every current predicate and each changed model executes.",
+ native_acceptance:false,ref_updates:0,publication_configuration:null,Root_INPUT:null};
+if(mode==="check")return JSON.stringify(result,null,2)+"\n";
+if(mode==="result")return result;
+throw Error("UNKNOWN_MODE");
+};

@@ -1,0 +1,13 @@
+return async function(tools,store,load,limit=6){
+const H0=new Function(load("RCB:hash"))()(),T=new Function(load("RCB:tree"))(),pinCache=new Map();let pinCacheBytes=0;
+const H={...H0,pin(raw){if(typeof raw!=="string")return H0.pin(raw);const hit=pinCache.get(raw);if(hit)return{...hit};const p=H0.pin(raw);if(p.bytes<=2000000){while(pinCache.size&&(pinCache.size>=8||pinCacheBytes+p.bytes>4194304)){const first=pinCache.keys().next().value;pinCacheBytes-=pinCache.get(first).bytes;pinCache.delete(first);}pinCache.set(raw,{...p});pinCacheBytes+=p.bytes;}return p;}};
+const ns=k=>k.replace(/^ULI:(?:A946|Ad249):/,"NCE08:");
+const B=new Function(load("RCB:io"))()(tools,H,(k,v)=>store(ns(k),v),k=>load(ns(k)));
+const rawCache=new Map(load("NCE08:retained-part-cache")||[]);
+const G={get:async(kind,sha)=>{if(kind!=="tree")throw Error("ONLY_CURRENT_STAGE_NATIVE_TREES");return await B.provider("trees",sha);}};
+const IO={get:async(sha,pin)=>{let body=rawCache.get(sha);if(body===undefined){body=await B.blob(pin);if(rawCache.size>=3)rawCache.delete(rawCache.keys().next().value);rawCache.set(sha,body);store("NCE08:retained-part-cache",[...rawCache]);}const got=H.pin(body);if(got.git_blob!==sha||got.bytes!==pin.bytes||got.sha256!==pin.sha256)throw Error("RETAINED_PART_IDENTITY");return{body};},host:async raw=>{const p=H.pin(raw);if(p.bytes>4000000)throw Error("EXPLICIT_BOUNDED_DELIVERY_REQUIRED:"+JSON.stringify(p));await B.publish("objects/"+p.git_blob,raw);return{identity:p};}};
+const prefix="r43:tail176-";
+const L=k=>{if(k==="r43:tail177-complete-source")return{body:load("NCE08:literal-source-raw")};if(k==="r43:tail176-core")return{body:load("NCE08:core-raw")};if(!k.startsWith(prefix))throw Error("UNEXPECTED_ROOT_DRIVER_LOAD:"+k);return load("NCE08:"+k.slice(prefix.length));};
+const S=(k,v)=>{if(!k.startsWith(prefix))throw Error("UNEXPECTED_ROOT_DRIVER_STORE:"+k);store("NCE08:"+k.slice(prefix.length),v);};
+return await new Function(load("NCE08:driver-raw"))()(H,T,G,IO,S,L,limit);
+};

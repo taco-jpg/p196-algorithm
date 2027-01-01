@@ -1,0 +1,98 @@
+return function(H,T,sourceRaw,external){
+"use strict";
+const PINS={"new:config":{"bytes":14009,"sha256":"f9ca1608e3f5649277d7a5bf726927d30b87d7f5ed82a40ef1844c9e47edaf58","git_blob":"2703e95c32b49a182e8dad8704b7525943295d15"},"new:script":{"bytes":28769,"sha256":"bc761c3f0705cb69494abb30b891e6113487f17c6be87f9440168d55b7f94351","git_blob":"2c7aee70e97a7436cdcf3e91cf193fb4caa1ecad"},"new:tests":{"bytes":21022,"sha256":"04fe7b30e86f8aa0b146986799b2e9b5b8b7cdca1069d8699f8a00a23887041b","git_blob":"52a33329f0f13fe38191e850f3aeb58cc4065087"},"new:workflow":{"bytes":10177,"sha256":"3b77257e49294b883fc0475d35eb7aaffbe4eb4e5238c225062834e879b35d29","git_blob":"8d9f9b224239d516dddda387090380b39ce0c152"},"new:proposal":{"bytes":21167,"sha256":"566dcd54f1c4e54c499392ec1d878b8faba484ecce446076465d5b558c5aab40","git_blob":"98bfae9d7e48d6a5686e007a3939118d47bda1a1"},"new:interface":{"bytes":2766,"sha256":"4dc5ae603f1ba777d7a44b1106968bb5a8eab8c522a67c09dca56f2c5a2a3cee","git_blob":"03d65f112c44e40b2b795ea845c4ad5d13252ae7"},"prior:config":{"bytes":9361,"sha256":"f4ba631b3aade8cbff1569b53abb847c126817db15921829d350d0c4778ff0d1","git_blob":"3913ed490fab612dbdae85a8da4fa803bbaa21d7"},"prior:publisher":{"bytes":35246,"sha256":"f3f2d09cf663960cabe74d99da94f327ec6923338f761252d81f3960ddc328f6","git_blob":"1eee6e9f7f3f1d9e0eb26698f653d0842103b4a0"},"prior:helper":{"bytes":13351,"sha256":"4c01edc7730aacebcf2004a5c1921d05165654c5f389fa0eb7763aeac27d5617","git_blob":"7a25652c7b04949e34d5268930c4c6a98a8bb0de"},"prior:tests":{"bytes":16285,"sha256":"b5d4a6ba04063f7825f267b6f29b05685fa6d428d1d2bffa656012fcb99750c6","git_blob":"bec9fa2ec017cbfd7dd39e4cd9acd40d43ef65f1"},"prior:common00-LOG":{"bytes":44206,"sha256":"ecb8183ecc2b93e65b68e0f5f396d33c0839a34e41a4a6e6f6be879f6b50ca5b","git_blob":"90862665f30af316061584038830db77c0df8170"},"prior:inspection_SOURCE":{"bytes":58951,"sha256":"0e8abe4878e44b2bc1c1d628020db060ca04b47c9b8906a71f41da7da5026e87","git_blob":"e06d115dd7afe5de5e7b33d3d01c2efed6f17e71"},"current-CI:commit":{"bytes":1226,"sha256":"55e4c12630f8157405fca3ad809a3a4043ad445b6191acf9e718c69fc1c3cefd","git_blob":"f273a90443790e09dc0b097dc3a1890a6c938746"},"current-CI:tree:":{"bytes":8061,"sha256":"2b0623d14648ba508c67447473376b7995a39ddf7935451dc68e2a02c5b5abc5","git_blob":"77a6bff27ca8e09a4bf75cc292d5938a24cf7c93"},"current-CI:tree:.github":{"bytes":6638,"sha256":"40b088bdaf3f23c5c2c944a4d1085bc95fa7349e2921493eebfd9cc02fbf81af","git_blob":"4251243e1369b4a660e5a45b5dd455da481f7fa7"},"current-CI:tree:.github/workflows":{"bytes":6984,"sha256":"5dad99d9f4dac71bc992d78c87e026c88d6cc135d4c8650e6b19b6214e3950b9","git_blob":"8485945cde95c01b97d7a5060216ffd02aa23299"},"original-native-workflow":{"bytes":196120,"sha256":"790b20ef7073ad657ab131906ca2215608759e2e3cf89c9247a8c909f59258e2","git_blob":"66da3bac5a5767cd43617411157ea4d610c41ece"}};
+const rows=[],models=[];function need(ok,label){rows.push({label,pass:!!ok});if(!ok)throw Error(label);}
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const sortObject=value=>Object.fromEntries(Object.keys(value).sort().map(k=>[k,value[k]]));
+const same=(a,b)=>equal(sortObject(a),sortObject(b));
+const source=JSON.parse(sourceRaw),raw={};
+need(source.schema==="p196.public-native-diagnostic.custody-SOURCE.v1"&&source.status==="PREPARED_SOURCE_ONLY_ROOT_ACTIVATION_REQUIRED","source schema and unselected state");
+need(equal(Object.keys(source.records),Object.keys(PINS)),"complete seventeen-record domain");
+need(equal(Object.keys(external||{}),["original-native-workflow"]),"one whole external workflow input only");
+for(const [role,pin]of Object.entries(PINS)){const record=source.records[role],body=record.external_record?external[role]:record.complete_utf8;need(equal(record.identity,pin),"declared input "+role);need(equal(H.pin(body),pin),"whole input "+role);raw[role]=body;}
+const cfg=JSON.parse(raw["new:config"]),prior=JSON.parse(raw["prior:config"]),proposal=JSON.parse(raw["new:proposal"]),iface=JSON.parse(raw["new:interface"]);
+const script=raw["new:script"],tests=raw["new:tests"],workflow=raw["new:workflow"];
+need(cfg.schema==="p196.public-native-diagnostic.custody-input.v1","separate original diagnostic contract");
+const selected={run:53081734950,attempt:1,job:164372832832,job_name:"common00",head:"13c379fdaadf8ecafbff940cac09c5a60a1f0dc1",workflow:"Public same-candidate shared P196 full verification",workflow_path:".github/workflows/verify-public-p196-shared.yml",artifact:18378849593,name:"p196-public-shared-evidence-53081734950-1-common00",bytes:2950249,sha256:"48d178a4a9ec870c47d5152d05e2d19b5a4288d9a0fdcfbff65c998a03788900",regular_files:710};
+for(const [k,v]of Object.entries(selected))need(cfg.original[k]===v,"exact original selector "+k);
+need(raw["original-native-workflow"].startsWith("name: "+selected.workflow+"\n"),"whole original workflow name");
+const marker="PUBLIC_P196_FULL_RESULT ";const logLine=raw["prior:common00-LOG"].split("\n").find(l=>l.includes(marker));need(!!logLine,"whole terminal execution display present");
+const observed=JSON.parse(logLine.slice(logLine.indexOf(marker)+marker.length));
+need(equal(observed.execution,cfg.original.execution)&&equal(observed.snapshot,cfg.original.snapshot),"whole original execution and snapshot identity joins");
+need(observed.status==="PASSED_PUBLIC_SHARED_BATCH_ONLY"&&observed.mode==="compile"&&observed.partition===0&&observed.Root_acceptance===null&&observed.final_repository_acceptance===false,"original partial status not promoted");
+const uploadStart=raw["prior:common00-LOG"].indexOf("name: "+selected.name);
+need(uploadStart>=0,"exact original diagnostic upload block");
+const upload=raw["prior:common00-LOG"].slice(uploadStart);
+need(upload.includes("there will be 710 files uploaded")&&upload.includes("Artifact ID "+selected.artifact)&&upload.includes("Final size is "+selected.bytes+" bytes"),"exact710 upload file domain and selected artifact size");
+need(equal(cfg.original_fixture_methods,prior.fixture_methods),"literal original25/40 named fixture domains");
+for(const [name,value]of Object.entries(prior.limits))need(cfg.limits[name]===(name==="members"?1024:value),"finite literal bound "+name);
+const inspection=JSON.parse(raw["prior:inspection_SOURCE"]);
+need(inspection.resource_limits.includes("1024 archive entries")&&inspection.bounded_original_member_count.includes("Existing1024 limit"),"whole prior inspection1024 entry authority");
+need(cfg.explicit_entry_profile.predecessor_measurement_entries===512&&cfg.explicit_entry_profile.selected_diagnostic_entry_ceiling===1024&&cfg.explicit_entry_profile.original_upload_files===710,"entry-profile delta explicitly bounded");
+need(equal(cfg.explicit_entry_profile.source,PINS["prior:inspection_SOURCE"]),"profile joins exact prior source");
+const regex=/^    def (test[^ (]+)\(self\):/gm;
+const priorNames=[...raw["prior:tests"].matchAll(regex)].map(m=>m[1]).sort(),names=[...tests.matchAll(regex)].map(m=>m[1]).sort();
+need(priorNames.length===12&&equal(priorNames,cfg.prior_case_names),"literal twelve method names");
+need(names.length===20&&equal(names,cfg.case_names),"complete twenty new case names");
+need(equal(cfg.test_source,PINS["new:tests"]),"new whole test identity");
+need(script.includes("CONFIG_PIN = "+JSON.stringify(PINS["new:config"])),"complete fixed configuration source pin");
+need(script.includes("PRIOR_PUBLISHER_PIN = "+JSON.stringify(PINS["prior:publisher"]))&&script.includes("PRIOR_HELPER_PIN = "+JSON.stringify(PINS["prior:helper"])),"literal imported whole transport identities");
+const priorControls={...Object.fromEntries(Object.entries(prior.measurement_files).map(([k,v])=>[".github/public-p196-full-domain-measure/"+k,v])),
+".github/public-p196-full-domain-custody/immutable_custody_helpers.py":PINS["prior:helper"],
+".github/public-p196-full-domain-custody/publish_measurement.py":PINS["prior:publisher"],
+".github/public-p196-full-domain-custody/custody.json":PINS["prior:config"],
+".github/public-p196-full-domain-custody/test_publish_measurement.py":PINS["prior:tests"]};
+need(Object.keys(priorControls).length===17&&same(cfg.prior_controls,priorControls),"every retained control exactly selected");
+const workflowExpected=JSON.parse(workflow.match(/^          expected=(\{.+\})$/m)[1]);
+const newBase=".github/public-p196-current-common00-custody/";
+const allControls={...cfg.prior_controls,[newBase+"archive_custody.py"]:PINS["new:script"],[newBase+"custody.json"]:PINS["new:config"],[newBase+"test_archive_custody.py"]:PINS["new:tests"]};
+need(Object.keys(workflowExpected).length===20&&same(workflowExpected,allControls),"whole twenty-control workflow authentication");
+for(const text of ["github.run_attempt == '1'","github.run_number == '1'","persist-credentials: false","actions: read","contents: write","timeout-minutes: 45","timeout-minutes: 31","if: always()","overwrite: false","include-hidden-files: true","compression-level: 6","retention-days: 30"])need(workflow.includes(text),"literal workflow guard "+text);
+need(workflow.indexOf("test_publish_measurement.py\" --out")<workflow.indexOf("test_archive_custody.py\" --out")&&workflow.indexOf("test_archive_custody.py\" --out")<workflow.indexOf("P196_EVIDENCE_TOKEN:"),"both complete test gates precede token-bearing acquisition");
+const runBlocks=workflow.split("        run: |\n").slice(1).map(t=>t.split(/\n      - name:/)[0]);need(runBlocks.length===5&&Math.max(...runBlocks.map(t=>t.length))<21000,"bounded complete workflow run blocks");
+need(!workflow.includes("actions/download-artifact")&&!workflow.includes("public-source")&&!workflow.includes("workflow_dispatch"),"no parallel original acquisition, source checkout, or manual retry route");
+for(const text of ['p["GITHUB_RUN_NUMBER"]=="1"','type(value) is int','artifact["id"]==s["artifact"]','artifact["size_in_bytes"]==s["bytes"]','artifact.get("digest")=="sha256:"+s["sha256"]','M.J["original_requests"][key]=1','once("ZIP")','once("storage")','raw,next_location=O.request(location,s["bytes"],auth=False)','O.need(next_location is None','O.save("original.zip",raw)','envelope=retain_original_archive(raw,CONFIG)','files,inventory,total=diagnostic_members(raw,CONFIG)','body,binary=row["encoding"]=="binary"','M.identity(expected)','O.pin(files[member])==pin','row["kind"]==metadata.get("kind")','state["reserved"]==0','type(index.get("stream_bytes")) is int','original_call_count','"native_acceptance":False','"Root_native_acceptance":None','"full_product_admission":None'])need(script.includes(text),"exact source boundary "+text);
+need(script.indexOf('O.save("original.zip",raw)')<script.indexOf("def diagnostic_members"),"whole original local retention is in acquisition function");
+const main=script.slice(script.indexOf("def main():"));need(main.indexOf("envelope=retain_original_archive(raw,CONFIG)")<main.indexOf("diagnostic_members(raw,CONFIG)")&&main.indexOf('M.post_verified("members/"+name')<main.indexOf("assessment=inspect_diagnostics(files,CONFIG)"),"archive before parsing and whole members before assessment");
+need(script.includes('and total<=limit["total_output_bytes"]')&&script.includes('size<=info.file_size')&&script.includes('with z.open(info,"r") as member')&&script.includes('member.read(1048576)'),"complete CRC, file and aggregate byte limits");
+need(script.includes('if not isinstance(error,(TimeoutError,KeyboardInterrupt)) and M.J.get("pending_immutable_write") is None'),"no retry after uncertain immutable write or wall interruption");
+for(const bad of ["M.main(","M.validate_measurement(","M.load_planners(","subprocess","eval(","exec(","durable_restore","original_product_admission=True"])need(!script.includes(bad),"unselected execution absent "+bad);
+for(const name of ["NoRedirect","request","api_json","ordinary_member","post_blob"])need(raw["prior:helper"].includes((name==="NoRedirect"?"class ":"def ")+name),"literal HTTP/archive primitive "+name);
+for(const name of iface.literal_transport_functions)need(raw["prior:publisher"].includes("def "+name+"("),"literal immutable transport function "+name);
+const count=cfg.original.regular_files,parts=Math.ceil(cfg.original.bytes/196608),writes=n=>1+parts+1+n+1+3+2+1+1+1;
+need(parts===16&&writes(count)===737&&writes(count)+1===738&&738<=cfg.limits.max_blob_writes,"complete finite737/738 write proof");
+need(equal(cfg.publication_bound,{archive_parts:16,success_blob_writes_upper_bound:737,including_failure_blob_writes_upper_bound:738,max_blob_writes:768}),"explicit publication bound");
+for(const [label,value,limit,pass]of [["exact-success",737,768,true],["including-failure",738,768,true],["one-under-required",738,737,false],["max-finite-write",768,768,true],["one-over-write",769,768,false],["original-zip",2950249,33554432,true],["zip-over",33554433,33554432,false],["entries-exact",1024,1024,true],["entries-over",1025,1024,false],["actual-files",710,1024,true],["member-over",16777217,16777216,false],["total-over",67108865,67108864,false]]){
+ const got=Number.isInteger(value)&&value>0&&value<=limit;need(got===pass,"qualified arithmetic model "+label);models.push({label,value,limit,expected:pass,observed:got,scope:"JavaScript finite-domain arithmetic, not Python/ZIP execution"});
+}
+const providers={};for(const path of ["",".github",".github/workflows"]){const p=JSON.parse(raw["current-CI:tree:"+path]);need(p.truncated===false&&T(H,p.tree).sha===p.sha,"complete original native provider "+path);providers[path]=p;}
+const commit=JSON.parse(raw["current-CI:commit"]);
+need(commit.sha==="0ea9fa28a5f0d21192e6d74fa85a4ed1c42bb029"&&commit.tree.sha===providers[""].sha,"whole current CI commit-root");
+need(proposal.base.commit===commit.sha&&proposal.base.tree===providers[""].sha&&proposal.base.files===713,"exact proposed parent");
+for(const dir of ["public-p196-full-domain-measure","public-p196-full-domain-custody"]){const prefix=".github/"+dir+"/";const entries=Object.entries(priorControls).filter(([p])=>p.startsWith(prefix)).map(([path,pin])=>({path:path.slice(prefix.length),mode:"100644",type:"blob",sha:pin.git_blob,size:pin.bytes}));need(T(H,entries).sha===providers[".github"].tree.find(e=>e.path===dir).sha,"all literal existing control files in current native tree "+dir);}
+need(proposal.operations.length===4&&proposal.expected_files===717&&proposal.candidate_commit===null,"four inert additions and no actual commit");
+const paths=[newBase+"archive_custody.py",newBase+"custody.json",newBase+"test_archive_custody.py",".github/workflows/recover-public-p196-current-common00.yml"];
+const sourceRoles=["new:script","new:config","new:tests","new:workflow"];
+for(let i=0;i<4;i++){const o=proposal.operations[i],p=PINS[sourceRoles[i]];need(o.kind==="A"&&o.path===paths[i]&&o.before===null&&equal(o.after,{mode:"100644",type:"blob",sha:p.git_blob,size:p.bytes}),"exact new source tuple "+i);}
+need(!providers[".github"].tree.some(e=>e.path==="public-p196-current-common00-custody")&&!providers[".github/workflows"].tree.some(e=>e.path==="recover-public-p196-current-common00.yml"),"complete new paths absent before");
+const folderEntries=proposal.operations.slice(0,3).map(o=>({path:o.path.split("/").pop(),...o.after}));
+const folderSha=T(H,folderEntries).sha;
+const wfEntries=[...providers[".github/workflows"].tree,{path:paths[3].split("/").pop(),...proposal.operations[3].after}];
+const wfSha=T(H,wfEntries).sha;
+const ghEntries=[...providers[".github"].tree.map(e=>e.path==="workflows"?{...e,sha:wfSha}:e),{path:"public-p196-current-common00-custody",mode:"040000",type:"tree",sha:folderSha}];
+const ghSha=T(H,ghEntries).sha;
+const rootEntries=providers[""].tree.map(e=>e.path===".github"?{...e,sha:ghSha}:e),rootSha=T(H,rootEntries).sha;
+need(rootSha===proposal.computed_tree&&rootSha===source.computed_proposed_tree,"complete computed four-addition native root");
+const expectedDirs={[newBase.slice(0,-1)]:folderSha,".github/workflows":wfSha,".github":ghSha,"":rootSha};
+for(const [path,sha]of Object.entries(expectedDirs))need(proposal.computed_directories[path].sha===sha&&T(H,proposal.computed_directories[path].entries).sha===sha,"computed complete directory "+path);
+const invWf=wfEntries.filter(e=>e.path!==paths[3].split("/").pop());
+need(T(H,invWf).sha===providers[".github/workflows"].sha,"whole workflow-tree inverse");
+const invGh=ghEntries.filter(e=>e.path!=="public-p196-current-common00-custody").map(e=>e.path==="workflows"?{...e,sha:T(H,invWf).sha}:e);
+need(T(H,invGh).sha===providers[".github"].sha,"whole .github inverse");
+const invRoot=rootEntries.map(e=>e.path===".github"?{...e,sha:T(H,invGh).sha}:e);
+need(T(H,invRoot).sha===providers[""].sha,"complete root inverse");
+need(source.root_source_adoption===null&&source.activation===null&&source.actual_source_cases===null&&source.actual_archive_members===null&&source.original_LOG_requests===0&&source.original_ZIP_requests===0&&source.ref_writes===0,"all current execution and authority slots remain unbound");
+return {schema:"p196.public-native-diagnostic.source-check-result.v1",status:"PASS_SOURCE_ONLY",inputs:PINS,conditions:rows.length,checks:rows,qualified_JS_models:models,
+summary:{prior_literal_controls:17,old_literal_cases:12,new_unrun_cases:20,planned_total_cases:32,expected_original_files:710,entry_ceiling:1024,whole_original_ZIP_bytes:2950249,raw_archive_parts:16,immutable_writes_success_upper:737,immutable_writes_including_failure_upper:738,immutable_write_limit:768,computed_CI_tree:rootSha,files:717,additions:4,literal_prior_files:713,complete_proposed_tree_inverse:true},
+qualifications:{Python_execution:false,original_archive_acquisition:false,actual_original_member_census:null,actual_candidate:null,source_adoption:null,native_or_product_acceptance:false,original_LOG_requests:0,original_ZIP_requests:0,ref_writes:0}};
+};

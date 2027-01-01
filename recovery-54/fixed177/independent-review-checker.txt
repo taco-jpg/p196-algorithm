@@ -1,0 +1,207 @@
+return function(H,inputRaw,mode){
+"use strict";
+if(mode===undefined)mode="check";
+const expected=[{"role":"adoption-two-run.json","identity":{"bytes":8254,"sha256":"89fecc8a4efb6c8947a8bf8e5c47a08fbfd1a8897823a89bfa2ab51009ae77c9","git_blob":"a46aee94c53dea3dba2c66fd9c0593a8179dc584"}},{"role":"adoption-five-source.json","identity":{"bytes":50522,"sha256":"5c19955c46791174bf42901de0285e24292e4587a479a283c0155ea44117fed2","git_blob":"cff6b381127b1a85ee4a07ff5a231f012da2a2db"}},{"role":"summary-two-run.json","identity":{"bytes":69365,"sha256":"ee717a8cbf494a46f39544fdd1a9928b55fa2554bd013c3a182b444d1273a28a","git_blob":"580d1399d8882ad608dee757d44966b7da8added"}},{"role":"summary-five-source.json","identity":{"bytes":69451,"sha256":"d54211852926cace961553b7560607d0a7a31523a1e8620d7230041d133bfd8f","git_blob":"297e14a61e55322c7ddf728042b498aabd5c5270"}},{"role":"occurrences.json","identity":{"bytes":3436,"sha256":"038d9d3851b3e16d3d8efa4c808da1002c7d095e95c207060daaad0d312637e6","git_blob":"4eda43c5172c5041bdc332ea1d6800ff635732f8"}}],checks=[];
+function ok(name,value,detail){if(value!==true)throw Error(name+(detail===undefined?"":":"+JSON.stringify(detail)));checks.push(name);}
+const canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v;
+const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+const copy=v=>JSON.parse(JSON.stringify(v));
+function same(name,a,b){ok(name,eq(a,b),{actual:a,expected:b});}
+function pin(name,p){ok(name,!!p&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{40}$/.test(p.git_blob)&&/^[0-9a-f]{64}$/.test(p.sha256));}
+const input=JSON.parse(inputRaw);
+same("input-schema",input.schema,"p196.fixed177.ffba-four-originals.review-input.v1");
+same("five-whole-input-roles",input.records.map(r=>r.role),expected.map(r=>r.role));
+const data={},inputs={};
+for(let i=0;i<expected.length;i++){
+ const r=input.records[i],p=expected[i];
+ same(r.role+":declared-pin",r.identity,p.identity);
+ same(r.role+":whole-pin",H.pin(r.complete_utf8),p.identity);
+ inputs[r.role]=copy(p.identity);data[r.role]=JSON.parse(r.complete_utf8);
+}
+same("hash-helper-pin",H.pin(input.bootstrap.complete_utf8),{bytes:8396,sha256:"5b17322576c9856696f7d2b634fa0a8fdedfa9a74df00b9f814e9be2ade885af",git_blob:"e0c3104fa849b136d95fae85aede2855a156df3a"});
+same("input-boundary",input.scope,{original_records:4,original_bytes:197592,ordinary_git_only:true,referenced_bodies_fetched:false,original_actions_requests:0,native_invocations:0,current_canonical_acceptance:null});
+const A=data["adoption-two-run.json"],B=data["adoption-five-source.json"],S=data["summary-two-run.json"],U=data["summary-five-source.json"],O=data["occurrences.json"];
+same("old-adoption-schema",A.schema,"FFBA_ROOT_ORIGINAL_OLD4_FRESH798_NATIVE_ADOPTION_V1");
+same("late-adoption-schema",B.schema,"P196_ROOT_FRESH5_ORIGINAL_TERMINAL_ADOPTION_V1");
+same("old-adoption-status",A.status,"ORIGINAL_PARENT_REJECTION_ADOPTED_CHILD_UNENTERED_NO_NEW_THEOREM");
+same("late-adoption-status",B.status,"FOUR_ORIGINAL_SOURCES_ACCEPTED_ONE_ORIGINAL_SOURCE_REJECTED");
+same("old-run-head",[A.run_id,A.job_id,A.attempt,A.head],[53069556673,164333610648,1,"5734369c3e14d59432fbc5b77d89b7778c9cd8ce"]);
+same("late-run-head",[B.run,B.job,B.attempt,B.head],[53072142368,164341873995,1,"d08f6a487437b5fadcc85b12091f1b1d00e8f4b3"]);
+same("old-target-counts",[S.targets.length,A.accepted.length,A.rejected.length,A.unentered.length],[2,0,1,1]);
+same("late-target-counts",[U.targets.length,B.accepted_targets.length,B.rejected_targets.length],[5,4,1]);
+same("original-check-counts",[A.checks.length,A.comparisons,A.failures,B.checks.length,B.comparisons,B.findings.length],[46,46,0,125,125,0]);
+for(const [role,x]of [["old",A],["late",B]]){
+ ok(role+":unique-check-names",new Set(x.checks.map(c=>c.name)).size===x.checks.length);
+ for(const c of x.checks)ok(role+":reported-check:"+c.name,c.pass===true);
+}
+function originalCheck(x,name){const rows=x.checks.filter(c=>c.name===name);ok("one-reported-check:"+name,rows.length===1&&rows[0].pass===true);return rows[0];}
+const sourceBlobs=["147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d","798722ed5828721f3a38bc7a512e04758ad6189e","a19644906bf08a267956e5a8df2dbac809db615c","611f364930a4b8b319cbba1a44d47bf9cc68a246","0abe849e07db2c64a6d00143376e28ca54f1e756","18213be9fe89f5fa504f82cda65dc20b7deefa74","76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d"];
+same("seven-source-order",S.targets.concat(U.targets).map(t=>t.source.git_blob),sourceBlobs);
+same("seven-status-order",S.targets.concat(U.targets).map(t=>t.status),["COMPILE_OR_INLINE_AUDIT_REJECTED","UNENTERED_BLOCKED","PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS","PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS","PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS","PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS","COMPILE_OR_INLINE_AUDIT_REJECTED"]);
+same("seven-entries",S.targets.concat(U.targets).map(t=>t.invocations),[1,0,1,1,1,1,1]);
+same("seven-expected-audits",S.targets.concat(U.targets).map(t=>t.expected_public_theorem_audits),[2,2,1,3,2,1,1]);
+const specs=[
+ {label:"future-rows-and-fresh798",a:A,s:S,arole:"adoption-two-run.json",srole:"summary-two-run.json",run:A.run_id,job:A.job_id,verified:0,providers:319,artifacts:5,excluded:68},
+ {label:"five-source",a:B,s:U,arole:"adoption-five-source.json",srole:"summary-five-source.json",run:B.run,job:B.job,verified:7,providers:323,artifacts:13,excluded:71}
+];
+for(const c of specs){
+ const s=c.s,a=c.a;
+ same(c.label+":summary-schema",s.schema,"FFBA_PADDED_ARTIFACT_ONLY_RESULT_V1");
+ same(c.label+":run-head",[s.run_id,s.head,s.branch],[String(c.run),a.head,"main"]);
+ same(c.label+":cohort-not-whole-pass",s.status,"COMPLETE_WITH_REJECTIONS_OR_UNENTERED");
+ for(const key of ["accepted_provider_compiles","accepted_provider_replays","source_entry_claims_for_blocked_targets","p196_impossibility_claims","verified_existing_canonical_modules","verified_existing_imported_api_audits","canonical_new_mathematics_credit","verified_local_predicate_refutation_modules","repository_api_mutations","repository_checkpoint_operations"])same(c.label+":"+key,s[key],0);
+ same(c.label+":original202-not-reentered",s.original_202_reentry,false);
+ same(c.label+":native61-not-reentered",s.original_native61,"NOT_REENTERED");
+ same(c.label+":layer15-qualification",s.original_layer15,"COLLECTED_ONCE_EXIT0_PASS_SUMMARY_OBJECT_RECEIPT_REVALIDATION_SEPARATE_NOT_REENTERED");
+ same(c.label+":local-not-global",s.local_refutation_does_not_establish_P196,true);
+ same(c.label+":reported-counts",[s.verified_public_theorem_audits,s.usable_provider_count,s.artifact_count],[c.verified,c.providers,c.artifacts]);
+ same(c.label+":exclusion-count",s.excluded_prior_sources.length,c.excluded);
+ ok(c.label+":unique-exclusions",new Set(s.excluded_prior_sources).size===c.excluded);
+ for(const t of s.targets){
+  pin(t.module+":source",t.source);
+  same(t.module+":scope",t.verification_scope,"PUBLIC_THEOREM_AUDITS");
+  same(t.module+":claim",t.proof_claim,"EXACT_ORDERED_AUDITED_THEOREMS_ONLY");
+  same(t.module+":no-selected-api-type-checks",t.expected_existing_api_type_checks,[]);
+  same(t.module+":audit-expectations",t.expected_imported_axiom_reports,t.expected_public_theorem_audits);
+  ok(t.module+":not-excluded-in-own-run",!s.excluded_prior_sources.includes(t.source.git_blob));
+  if(t.original_entry===null)continue;
+  const e=t.original_entry,b=e.binding,ca=e.creation_authority,r=ca.original_connector_record;
+  same(t.module+":entry-source-module",[b.source,b.module],[t.source,t.module]);
+  same(t.module+":binding-run",[b.run_id,b.run_attempt,b.job_id,b.head],[String(c.run),1,c.job,a.head]);
+  same(t.module+":binding-manifest",b.manifest,a.manifest);
+  same(t.module+":binding-scope",[b.proof_claim,b.verification_scope],[t.proof_claim,t.verification_scope]);
+  same(t.module+":expected-audit-names",b.ordered_audits.length,t.expected_public_theorem_audits);
+  same(t.module+":compiler-limit",b.max_original_compiler_entries,1);
+  same(t.module+":pre-popen-snapshot",[e.local_status,e.source_invocations],["EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",0]);
+  same(t.module+":actual-entry-count",t.invocations,1);
+  same(t.module+":entry-readback",[e.repository_write_by_runner,e.created_by_this_controller,e.readback_complete],[false,false,true]);
+  same(t.module+":exact-exclusions",b.excluded_prior_sources,s.excluded_prior_sources);
+  same(t.module+":creation-source",r.source_git_blob,t.source.git_blob);
+  same(t.module+":creation-binding",r.request.content_identity,e.binding_identity);
+  same(t.module+":creation-path",r.request.path,e.binding_path);
+  same(t.module+":creation-commit",r.response.commit_sha,e.commit);
+  same(t.module+":creation-tool",r.tool,"mcp__codex_apps__github_create_file");
+  same(t.module+":original-success",r.response_disposition,"ORIGINAL_SUCCESS_RESULT_COLLECTED");
+  same(t.module+":single-file-claim",ca.single_added_file_commit_verified,true);
+  same(t.module+":root-binding-join",s.root_bindings[t.source.git_blob],e.commit);
+  same(t.module+":dependency-count",b.direct_project_dependency_plan.length,e.resolved_project_providers_before_entry.length);
+  for(let i=0;i<b.direct_project_dependency_plan.length;i++){
+   const p=b.direct_project_dependency_plan[i],r=e.resolved_project_providers_before_entry[i];
+   same(t.module+":copied-kind:"+i,p.kind,"COPIED_EXACT_PROVIDER");
+   same(t.module+":copied-resolution:"+i,r.resolution,"EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED");
+   const q={...r};delete q.resolution;same(t.module+":copied-plan:"+i,q,p);
+   pin(t.module+":provider-source:"+i,p.source);pin(t.module+":provider-object:"+i,p.object);
+  }
+ }
+}
+
+const old=S.targets[0],child=S.targets[1],oe=old.original_entry,auth=oe.original_run_authority;
+same("old-rejection-identity",[A.rejected[0].source,A.rejected[0].module],[old.source,old.module]);
+same("old-rejection-entries",A.rejected[0].original_compiler_entries,1);
+same("old-no-downstream-invocations",[A.rejected[0].checker_invocations,A.rejected[0].import_audit_invocations],[0,0]);
+same("old-receipt",A.complete_receipt,A.rejected[0].receipt);
+ok("old-exact-failure-and-sorry",A.rejected[0].error.includes(":99:8: error: simp made no progress")&&A.rejected[0].error.includes("sorryAx"));
+for(const name of oe.binding.ordered_audits)ok("old-error-audit-name:"+name,A.rejected[0].error.includes("'"+name+"'"));
+same("unentered-whole-row",A.unentered[0],child);
+same("unentered-parent",child.blocked_by,[old.module]);
+same("unentered-no-verification",child.verification_status,null);
+same("old-zero-credit",[A.copied_context,A.new_verified_theorems,A.provider_replays],[319,0,0]);
+ok("old-global-and-repair-qualification",A.mathematical_status.includes("remain open")&&A.mathematical_status.includes("f493 remains source-only"));
+same("old-prior-zero",auth.original_native_entries,0);
+same("old-prior-summary-source",auth.original_summary_row.source,old.source);
+same("old-prior-summary-status",[auth.original_summary_row.status,auth.original_summary_row.invocations,auth.original_summary_row.original_entry],["UNENTERED_BLOCKED",0,null]);
+same("old-prior-run",[auth.original_run_id,auth.original_job_id,auth.original_head],["53056125026",164289745557,"8f9d3a258d3418b211c178345c48657e65be83a2"]);
+same("old-prior-binding-source",auth.original_binding.source,old.source);
+same("old-prior-complete-create-content",H.pin(auth.original_create_file_arguments.content),auth.original_binding_identity);
+same("old-prior-parse-inverse",JSON.parse(auth.original_create_file_arguments.content),auth.original_binding);
+same("old-global-file-preserved",S.original_global_source_files_preserved,true);
+same("old-no-recursive-continuation",[S.recursive_continuation,auth.recursive_continuation,oe.recursive_continuation],[false,false,false]);
+same("old-original-current-limit",[oe.original_run_source_invocations,oe.maximum_total_selected_source_native_entries],[0,1]);
+same("old-continued-domain",S.continued_source_ids,[old.source.git_blob]);
+const compact=oe.binding.original_run_authority;
+for(const [k,q]of [["original_run_id","run_id"],["original_job_id","job_id"],["original_head","head"],["original_binding_path","binding_path"],["original_binding_identity","binding_identity"],["original_binding_commit","binding_commit"],["original_summary_record","summary_record"],["original_native_entries","original_native_entries"],["zero_entry_evidence","evidence"]])same("old-compact-authority-map:"+k,auth[k],compact[q]);
+same("old-prior-adoption",S.original_zero_entry_terminal_adoption,auth.zero_entry_evidence.adoption);
+same("late-outcome-domain",B.original_outcome.selected_sources,U.targets.map(t=>t.source.git_blob));
+same("late-outcome-counts",[B.original_outcome.fully_checked_passes,B.original_outcome.artifact_verified_passes,B.original_outcome.unentered,B.original_outcome.artifacts],[4,4,0,13]);
+same("late-outcome-status",B.original_outcome.status,U.status);
+same("late-final-carrier",B.original_outcome.final_carrier,U.final_evidence_carrier);
+same("late-excluded-domain",B.original_outcome.prior_sources_excluded_from_this_cohort,U.excluded_prior_sources);
+for(const b of sourceBlobs.slice(0,2))ok("old-not-reentered-in-five:"+b,U.excluded_prior_sources.includes(b)&&!B.original_outcome.selected_sources.includes(b));
+function carrier(c){return {artifact_id:c.artifact_id,artifact_name:c.artifact_name,run:c.run,head:c.head,outer_archive:copy(c.outer_archive),package:copy(c.package),package_member:c.package_member,transport:{exit_code:c.transport.exit_code,wall_timeout:c.transport.wall_timeout,immutable_overwrite:c.immutable_overwrite}};}
+const objects=["16d163994f5f1f373209ba26b3b78f9a704b7b05","cf9e017514c414558fc5002f3b7f122722078691","7eb5cb1e7028baa41a0212cdd9381fe3c7293001","59e11ba78932b4ccca60d5fc9c034b9594c98886"];
+const acceptedRows=[];
+for(let i=0;i<4;i++){
+ const t=U.targets[i],a=B.accepted_targets[i],e=t.original_entry,k="target"+(i+1);
+ same(k+":adoption-identity",[a.index,a.module,a.source],[i+1,t.module,t.source]);
+ same(k+":object-id",a.object.git_blob,objects[i]);pin(k+":object",a.object);pin(k+":receipt",a.receipt);
+ same(k+":binding-id",a.binding,e.binding_identity);same(k+":binding-commit",a.binding_commit,e.commit);
+ same(k+":ordered-audits",a.ordered_audits,e.binding.ordered_audits);
+ for(const q of ["three native stages PASS","same module/object checked","exact audits","only permitted axioms","accepted status","Lean4.19 binary"])originalCheck(B,k+" "+q);
+ const streams={};
+ for(const stage of ["compile","official_checker","imported_axiom_audit"]){
+  streams[stage]={stdout:copy(originalCheck(B,k+" "+stage+" stdout bytes").detail),stderr:copy(originalCheck(B,k+" "+stage+" stderr bytes").detail)};
+  pin(k+":"+stage+":stdout",streams[stage].stdout);pin(k+":"+stage+":stderr",streams[stage].stderr);
+  same(k+":"+stage+":stderr-empty",streams[stage].stderr.bytes,0);
+ }
+ for(const [label,c]of [["compile",a.compile_carrier],["result",a.final_carrier]]){
+  same(k+":"+label+":carrier-run-head",[c.run,c.head],[U.run_id,U.head]);
+  same(k+":"+label+":package-join",c.package,c.transport.package);
+  same(k+":"+label+":transport-exit",[c.transport.exit_code,c.transport.wall_timeout],[0,false]);
+  same(k+":"+label+":no-overwrite",c.immutable_overwrite,false);pin(k+":"+label+":package",c.package);
+ }
+ acceptedRows.push({index:i+3,cohort:"five-source",run_id:U.run_id,job_id:B.job,head:U.head,module:t.module,source:copy(t.source),classification:"ORIGINAL_ACCEPTED_EXACT_AUDITED_SCOPE",original_status:t.status,actual_compiler_entries:1,original_object:copy(a.object),original_receipt:copy(a.receipt),ordered_audits:copy(a.ordered_audits),expected_public_audits:t.expected_public_theorem_audits,expected_imported_axiom_reports:t.expected_imported_axiom_reports,existing_api_type_checks:[],original_binding:{pin:copy(a.binding),commit:a.binding_commit,path:e.binding_path},original_stages:{compile:"REPORTED_PASS",official_same_object_checker:"REPORTED_PASS",imported_axiom_audit:"REPORTED_PASS",evidence_level:"EXACT_ROOT_ADOPTION_CHECKS_JOINED_TO_SUMMARY_SOURCE_BINDING",streams},type_identity_scope:{declarations:a.ordered_audits.map((name,j)=>({ordered_index:j+1,name,source_git_blob:t.source.git_blob,object_git_blob:a.object.git_blob,receipt_git_blob:a.receipt.git_blob})),full_public_type_text_inline:false,standalone_type_hash_inline:false,full_per_declaration_axiom_lists_inline:false,axiom_result:"ORIGINAL_ADOPTION_REPORTS_ONLY_PERMITTED_AXIOMS"},copied_dependencies:copy(e.binding.direct_project_dependency_plan),carriers:{compile:carrier(a.compile_carrier),result:carrier(a.final_carrier)},current_canonical_acceptance:null,current_source_mapping:null,mathematical_scope:"Only the exact ordered audited declarations, with their original hypotheses. No unconditional or whole-P196 conclusion is inferred."});
+}
+const failed=U.targets[4],rej=B.rejected_targets[0];
+same("late-rejected-identity",[rej.source,rej.module,rej.index],[failed.source,failed.module,5]);
+pin("late-rejected-receipt",rej.receipt);pin("late-pending-successor",rej.fresh_measured_successor);
+same("late-pending-successor-id",rej.fresh_measured_successor.git_blob,"a3197e4a9a57fd55daa0bdf69f124b1f0edea88b");
+ok("late-pending-distinct",rej.fresh_measured_successor.git_blob!==failed.source.git_blob);
+ok("late-pending-qualification",B.qualifications.some(s=>s.includes("Source5")&&s.includes("native pending")));
+ok("late-binary-qualification",B.qualifications.some(s=>s.includes("without binary payload fetch")));
+same("late-unresolved",B.unresolved,["P196","wholeD","First228","uniform literal LowBound","full head13/head17 exclusions","period240 to228 attachment"]);
+const rows=[
+ {index:1,cohort:"future-rows-and-fresh798",run_id:S.run_id,job_id:A.job_id,head:S.head,module:old.module,source:copy(old.source),classification:"ORIGINAL_COMPILER_REJECTED",original_status:old.status,actual_compiler_entries:1,original_object:null,original_receipt:copy(A.rejected[0].receipt),ordered_audits:copy(oe.binding.ordered_audits),expected_public_audits:2,expected_imported_axiom_reports:2,existing_api_type_checks:[],compile_elapsed_seconds:A.rejected[0].compile_elapsed_seconds,complete_inline_failure:A.rejected[0].error,official_checker_invocations:0,import_audit_invocations:0,error_generated_axioms:{disposition:"REJECTED_NOT_THEOREM_ACCEPTANCE",ordered_lists:oe.binding.ordered_audits.map(name=>({name,axioms:["propext","sorryAx","Classical.choice","Quot.sound"]}))},prior_original_status:{run_id:auth.original_run_id,job_id:auth.original_job_id,head:auth.original_head,status:auth.original_summary_row.status,invocations:0,blocked_by:copy(auth.original_summary_row.blocked_by),prior_dependency_plan:copy(auth.original_binding.direct_project_dependency_plan),original_binding:copy(auth.original_binding_identity)},current_original_attempt_binding:{pin:copy(oe.binding_identity),commit:oe.commit,path:oe.binding_path},copied_dependencies:copy(oe.binding.direct_project_dependency_plan),repair_reference:{text:"Fresh repair f493 remains source-only.",complete_identity:null,status:"SOURCE_ONLY_NOT_ADMITTED"},current_canonical_acceptance:null,current_source_mapping:null},
+ {index:2,cohort:"future-rows-and-fresh798",run_id:S.run_id,job_id:A.job_id,head:S.head,module:child.module,source:copy(child.source),classification:"ORIGINAL_UNENTERED_BLOCKED",original_status:child.status,verification_status:null,actual_compiler_entries:0,original_object:null,original_entry:null,ordered_audits:null,expected_public_audits:2,expected_imported_axiom_reports:2,existing_api_type_checks:[],blocked_by:copy(child.blocked_by),expected_counts_are_not_results:true,current_canonical_acceptance:null,current_source_mapping:null},
+ ...acceptedRows,
+ {index:7,cohort:"five-source",run_id:U.run_id,job_id:B.job,head:U.head,module:failed.module,source:copy(failed.source),classification:"ORIGINAL_COMPILER_REJECTED",original_status:failed.status,actual_compiler_entries:1,original_object:null,original_receipt:copy(rej.receipt),ordered_audits:copy(failed.original_entry.binding.ordered_audits),expected_public_audits:1,expected_imported_axiom_reports:1,existing_api_type_checks:[],compile_elapsed_seconds:rej.compile_seconds,reason:rej.reason,compile_streams:{stdout:copy(originalCheck(B,"target5 compile stdout bytes").detail),stderr:copy(originalCheck(B,"target5 compile stderr bytes").detail)},official_checker_pass:false,imported_audit_pass:false,unreported_invocation_counts:null,error_generated_sorryAx:"REJECTED_AS_QUALIFIED_BY_ORIGINAL_ADOPTION",repair_reference:{source:copy(rej.fresh_measured_successor),status:"NATIVE_PENDING_NOT_ADMITTED"},copied_dependencies:copy(failed.original_entry.binding.direct_project_dependency_plan),current_canonical_acceptance:null,current_source_mapping:null}
+];
+same("occurrence-schema",O.schema,"p196.fixed177.ffba-status-occurrences.v1");
+same("fixed-interval",[O.before,O.after],["b6d4c338632532d3ccd0fe2af21dc20ba7e007f7","946293d13b206b68d0f9e3d6433261df5ef61d57"]);
+same("four-occurrence-roles",O.roles.length,4);
+for(let i=0;i<4;i++){
+ const r=O.roles[i],p=expected[i];same("occurrence:"+i+":input",[r.git_blob,r.bytes],[p.identity.git_blob,p.identity.bytes]);
+ same("occurrence:"+i+":versions",r.versions.length,1);
+ const v=r.versions[0];same("occurrence:"+i+":tuple",v.tuple,["100644","blob",p.identity.git_blob,p.identity.bytes]);
+ same("occurrence:"+i+":one-stage",v.occurrences.length,1);
+ const stage=(i===0||i===2)?"083":"144";
+ same("occurrence:"+i+":stage",v.occurrences[0],{stage,commit:stage==="083"?"2d3803c28db878b83783904eb3b85a4b500a4474":"160a6b28b9fa325e433ed66d924d53c06a0aaf33",side:"after",kind:"A"});
+ ok("occurrence:"+i+":role-path",i<2?v.path.endsWith("/ROOT_ADOPTION.json"):v.path.endsWith("/frames/cohort/final-summary.json"));
+}
+same("projection-seven-source-order",rows.map(r=>r.source.git_blob),sourceBlobs);
+same("projection-counts",[rows.filter(r=>r.classification==="ORIGINAL_ACCEPTED_EXACT_AUDITED_SCOPE").length,rows.filter(r=>r.classification==="ORIGINAL_COMPILER_REJECTED").length,rows.filter(r=>r.classification==="ORIGINAL_UNENTERED_BLOCKED").length],[4,2,1]);
+same("accepted-exact-audit-total",acceptedRows.reduce((z,r)=>z+r.ordered_audits.length,0),7);
+const table={
+ schema:"p196.fixed177.ffba-original-status-table.v1",decision:"PASS_BOUNDED_ORIGINAL_STATUS_CLASSIFICATION",inputs,
+ fixed_original_interval:{before:O.before,after:O.after,occurrences:copy(O.roles),ledger_reference_only:copy(O.versions)},
+ totals:{selected_source_identities:7,original_compiler_entries:6,original_accepted:4,original_rejected:2,original_unentered:1,accepted_ordered_public_theorem_audits:7,current_canonical_acceptances:0},
+ rows,
+ cohort_contexts:specs.map(c=>({label:c.label,run_id:String(c.run),job_id:c.job,head:c.s.head,status:c.s.status,whole_adoption:inputs[c.arole],whole_summary:inputs[c.srole],original_manifest:copy(c.a.manifest),copied_provider_count:c.s.usable_provider_count,provider_compiles:0,provider_replays:0,artifact_count:c.s.artifact_count,excluded_prior_sources:copy(c.s.excluded_prior_sources),root_binding_commits:copy(c.s.root_bindings),probe:{status:c.s.audit_probe.status,project_source_entries:c.s.audit_probe.project_source_entries,carrier:carrier(c.s.audit_probe.carrier)},final_carrier:carrier(c.s.final_evidence_carrier),canonical_new_mathematics_credit:0})),
+ unresolved:copy(B.unresolved),
+ qualifications:[
+ "This result authenticates and cross-joins four whole original metadata records and one original-occurrence projection. It does not rerun Lean, fetch referenced receipts, logs, source bodies or binary carriers, or validate current canonical objects.",
+ "The original five-source adoption explicitly reports compilation, official same-object checking, and imported axiom-audit passes for four exact sources and seven ordered declarations. This review preserves that historical evidence level; it does not recreate those stages.",
+ "The four supplied originals do not include accepted theorem type text, standalone type hashes, or complete accepted per-declaration axiom lists. Identity is bounded to exact source/object/receipt plus ordered declaration names and the original only-permitted-axioms checks. No missing hypotheses are invented.",
+ "Expected audit counts on rejected sources and the unentered child are not accepted results. Error-generated sorryAx output is rejected. An entry snapshot with source_invocations=0 precedes Popen; final invocations=1 establishes each actual compiler entry.",
+ "The earlier FutureRows source was unentered in run53056125026, then actually compiled and rejected in run53069556673. Child798 remains unentered in the latter run. Both exact identities are excluded from the later five-source cohort, so its four passes do not repair or admit them.",
+ "The f493 repair is only an incomplete source-only reference in this slice. Exact a3197e4a is native-pending. Actual79a and later attachments are explicitly not accepted by the four passes.",
+ "Original names and paths are provenance, not a proposed canonical layout. Current path mapping, import closure, declaration/private-name transport, registry linkage and fresh current-identity verification remain separate obligations.",
+ "The original adoption qualifies object/carrier verification as identity and terminal-metadata checking without binary payload fetch. This review makes no stronger binary-custody claim."
+ ],
+ method_corrections_preserved:{old:copy(A.method_corrections),late:B.check_method_correction,prior_create_conflicts:A.creation_history},
+ no_current_authority:{native_acceptance:null,canonical_source_mapping:null,ref_action:false,original_actions_requests:0,mathematical_development:false}
+};
+const tableRaw=JSON.stringify(table,null,2)+"\n";
+if(mode==="table")return tableRaw;
+ok("mode-check",mode==="check");
+return JSON.stringify({schema:"p196.fixed177.ffba-original-status-review-result.v1",status:"PASS_BOUNDED_ORIGINAL_STATUS_CLASSIFICATION",input:H.pin(inputRaw),conditions:checks.length,checks,table:H.pin(tableRaw),totals:table.totals,qualifications:table.qualifications},null,2)+"\n";
+};

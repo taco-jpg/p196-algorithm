@@ -1,0 +1,143 @@
+{
+  "schema": "p196.fixed-original-interval-helper-retarget.v1",
+  "scope": "Endpoint literals, exact177/178 cardinalities and output schema labels only; all version/order/typed identity/preservation predicates remain literal.",
+  "records": [
+    {
+      "role": "version-builder",
+      "before": {
+        "identity": {
+          "bytes": 4505,
+          "sha256": "8be65d121f34aae8824d58bea00e200c49b1e32b009cdd0de81f17a3b70c6e31",
+          "git_blob": "d1ce3b291316566a05fb7cf33e60cd8984353dec"
+        },
+        "complete_utf8": "return async function(H,coreRaw,stageIndexRaw,endpointRaw,get){\nconst E=JSON.stringify,checks=[];function ok(name,v){checks.push({name,pass:!!v});if(!v)throw Error(\"HISTORY_VERSION:\"+name);}\nconst core=JSON.parse(coreRaw),I=JSON.parse(stageIndexRaw),endpoint=JSON.parse(endpointRaw);\nok(\"fixed-before\",core.before===\"54da205c5da1f573e5b4916d997c5ef56d7c4ddd\"||core.before.commit===\"54da205c5da1f573e5b4916d997c5ef56d7c4ddd\");\nok(\"fixed-after\",core.after===\"b6d4c338632532d3ccd0fe2af21dc20ba7e007f7\"||core.after.commit===\"b6d4c338632532d3ccd0fe2af21dc20ba7e007f7\");\nok(\"exact-230-stages\",I.stages.length===230&&core.ordered_commit_providers.length===231);\nconst commits=core.ordered_commit_providers.map((x,i)=>{ok(\"commit-provider:\"+i,E(H.pin(x.complete_provider_utf8))===E(x.identity));return JSON.parse(x.complete_provider_utf8);});\nfor(let i=1;i<commits.length;i++)ok(\"sole-parent-chain:\"+i,commits[i].parents.length===1&&commits[i].parents[0].sha===commits[i-1].sha);\nconst tuple=x=>x===null?null:[x.mode,x.type,x.sha,x.size],seen=new Map(),initial=new Map(),current=new Map(),stageSummaries=[],counts={A:0,M:0,D:0};\nfunction safe(p){return typeof p===\"string\"&&p.length>0&&!p.startsWith(\"/\")&&!p.includes(\"\\\\\")&&!p.split(\"/\").some(x=>x===\"\"||x===\".\"||x===\"..\");}\nfunction record(path,t,occ){if(t===null)return;ok(\"typed-tuple:\"+occ.stage+\":\"+occ.side+\":\"+path,/^(100644|100755|120000)$/.test(t[0])&&t[1]===\"blob\"&&/^[0-9a-f]{40}$/.test(t[2])&&Number.isSafeInteger(t[3])&&t[3]>=0);const k=E([path,t]);let r=seen.get(k);if(!r){r={path,tuple:t,occurrences:[]};seen.set(k,r);}r.occurrences.push(occ);}\nfor(let i=0;i<I.stages.length;i++){\n const s=I.stages[i],raw=await get(s.delta.role,s.delta.identity);ok(\"whole-stage:\"+s.label,E(H.pin(raw))===E(s.delta.identity));const D=JSON.parse(raw);\n ok(\"stage-order:\"+s.label,s.label===String(i+1).padStart(3,\"0\")&&D.label===s.label);\n ok(\"stage-input:\"+s.label,D.before.commit===commits[i].sha&&D.before.tree===commits[i].tree.sha&&D.after.commit===commits[i+1].sha&&D.after.tree===commits[i+1].tree.sha);\n const paths=new Set(),eventCounts={A:0,M:0,D:0};\n for(const c of D.changes){\n  ok(\"safe-unique-path:\"+s.label+\":\"+c.path,safe(c.path)&&!paths.has(c.path));paths.add(c.path);\n  const a=tuple(c.before),b=tuple(c.after),kind=a===null?\"A\":b===null?\"D\":\"M\";\n  ok(\"actual-change-kind:\"+s.label+\":\"+c.path,c.kind===kind&&E(a)!==E(b));\n  if(!initial.has(c.path)){initial.set(c.path,a);current.set(c.path,a);}\n  ok(\"ordered-before-image:\"+s.label+\":\"+c.path,E(current.get(c.path))===E(a));\n  record(c.path,a,{stage:s.label,commit:D.before.commit,side:\"before\",kind});\n  record(c.path,b,{stage:s.label,commit:D.after.commit,side:\"after\",kind});\n  current.set(c.path,b);counts[kind]++;eventCounts[kind]++;\n }\n ok(\"stage-counts:\"+s.label,E(eventCounts)===E(s.counts));stageSummaries.push({label:s.label,before:D.before,after:D.after,delta:s.delta,result:s.result,counts:eventCounts});\n}\nconst computed=[...current].filter(([p,t])=>E(t)!==E(initial.get(p))).map(([path,t])=>({path,before:initial.get(path),after:t})).sort((a,b)=>a.path.localeCompare(b.path));\nconst expected=endpoint.changes.map(c=>({path:c.path,before:tuple(c.before),after:tuple(c.after)})).sort((a,b)=>a.path.localeCompare(b.path));\nok(\"complete-endpoint-domain\",E(computed)===E(expected));\nok(\"endpoint-commits\",endpoint.before.commit===commits[0].sha&&endpoint.after.commit===commits.at(-1).sha);\nconst versions=[...seen.values()].sort((a,b)=>a.path.localeCompare(b.path)||E(a.tuple).localeCompare(E(b.tuple))).map((r,index)=>({...r,index}));\nconst result={schema:\"p196.fixed54da20-b6d4c3.complete-original-versions.v1\",before:commits[0].sha,after:commits.at(-1).sha,ordered_commit_count:230,counts:{events:counts,unique_paths:current.size,unique_path_versions:versions.length,unique_typed_contents:new Set(versions.map(r=>E(r.tuple))).size,beforeimage_versions:versions.filter(r=>r.occurrences.some(x=>x.side===\"before\")).length,endpoint_changes:expected.length},versions,stage_summaries:stageSummaries,qualification:\"Complete original path/version and intermediate before-image domain. Typed Git identity preservation only for opaque bodies; status/native acceptance is separate.\",original_Actions_requests:0};\nreturn{result,proof:{schema:\"p196.fixed54da20-b6d4c3.complete-original-versions-proof.v1\",status:\"PASS\",inputs:{core:H.pin(coreRaw),stage_index:H.pin(stageIndexRaw),endpoint:H.pin(endpointRaw)},output:H.pin(JSON.stringify(result,null,2)+\"\\n\"),conditions:checks.length,checks}};\n};\n"
+      },
+      "after": {
+        "identity": {
+          "bytes": 4505,
+          "sha256": "ffe8e6f792b2677556837eee1eb5851f648b6904bec91ecb1aef9c5a407ceaa5",
+          "git_blob": "c467ae642cce72826ddea881f09914233002f3c2"
+        },
+        "complete_utf8": "return async function(H,coreRaw,stageIndexRaw,endpointRaw,get){\nconst E=JSON.stringify,checks=[];function ok(name,v){checks.push({name,pass:!!v});if(!v)throw Error(\"HISTORY_VERSION:\"+name);}\nconst core=JSON.parse(coreRaw),I=JSON.parse(stageIndexRaw),endpoint=JSON.parse(endpointRaw);\nok(\"fixed-before\",core.before===\"b6d4c338632532d3ccd0fe2af21dc20ba7e007f7\"||core.before.commit===\"b6d4c338632532d3ccd0fe2af21dc20ba7e007f7\");\nok(\"fixed-after\",core.after===\"946293d13b206b68d0f9e3d6433261df5ef61d57\"||core.after.commit===\"946293d13b206b68d0f9e3d6433261df5ef61d57\");\nok(\"exact-177-stages\",I.stages.length===177&&core.ordered_commit_providers.length===178);\nconst commits=core.ordered_commit_providers.map((x,i)=>{ok(\"commit-provider:\"+i,E(H.pin(x.complete_provider_utf8))===E(x.identity));return JSON.parse(x.complete_provider_utf8);});\nfor(let i=1;i<commits.length;i++)ok(\"sole-parent-chain:\"+i,commits[i].parents.length===1&&commits[i].parents[0].sha===commits[i-1].sha);\nconst tuple=x=>x===null?null:[x.mode,x.type,x.sha,x.size],seen=new Map(),initial=new Map(),current=new Map(),stageSummaries=[],counts={A:0,M:0,D:0};\nfunction safe(p){return typeof p===\"string\"&&p.length>0&&!p.startsWith(\"/\")&&!p.includes(\"\\\\\")&&!p.split(\"/\").some(x=>x===\"\"||x===\".\"||x===\"..\");}\nfunction record(path,t,occ){if(t===null)return;ok(\"typed-tuple:\"+occ.stage+\":\"+occ.side+\":\"+path,/^(100644|100755|120000)$/.test(t[0])&&t[1]===\"blob\"&&/^[0-9a-f]{40}$/.test(t[2])&&Number.isSafeInteger(t[3])&&t[3]>=0);const k=E([path,t]);let r=seen.get(k);if(!r){r={path,tuple:t,occurrences:[]};seen.set(k,r);}r.occurrences.push(occ);}\nfor(let i=0;i<I.stages.length;i++){\n const s=I.stages[i],raw=await get(s.delta.role,s.delta.identity);ok(\"whole-stage:\"+s.label,E(H.pin(raw))===E(s.delta.identity));const D=JSON.parse(raw);\n ok(\"stage-order:\"+s.label,s.label===String(i+1).padStart(3,\"0\")&&D.label===s.label);\n ok(\"stage-input:\"+s.label,D.before.commit===commits[i].sha&&D.before.tree===commits[i].tree.sha&&D.after.commit===commits[i+1].sha&&D.after.tree===commits[i+1].tree.sha);\n const paths=new Set(),eventCounts={A:0,M:0,D:0};\n for(const c of D.changes){\n  ok(\"safe-unique-path:\"+s.label+\":\"+c.path,safe(c.path)&&!paths.has(c.path));paths.add(c.path);\n  const a=tuple(c.before),b=tuple(c.after),kind=a===null?\"A\":b===null?\"D\":\"M\";\n  ok(\"actual-change-kind:\"+s.label+\":\"+c.path,c.kind===kind&&E(a)!==E(b));\n  if(!initial.has(c.path)){initial.set(c.path,a);current.set(c.path,a);}\n  ok(\"ordered-before-image:\"+s.label+\":\"+c.path,E(current.get(c.path))===E(a));\n  record(c.path,a,{stage:s.label,commit:D.before.commit,side:\"before\",kind});\n  record(c.path,b,{stage:s.label,commit:D.after.commit,side:\"after\",kind});\n  current.set(c.path,b);counts[kind]++;eventCounts[kind]++;\n }\n ok(\"stage-counts:\"+s.label,E(eventCounts)===E(s.counts));stageSummaries.push({label:s.label,before:D.before,after:D.after,delta:s.delta,result:s.result,counts:eventCounts});\n}\nconst computed=[...current].filter(([p,t])=>E(t)!==E(initial.get(p))).map(([path,t])=>({path,before:initial.get(path),after:t})).sort((a,b)=>a.path.localeCompare(b.path));\nconst expected=endpoint.changes.map(c=>({path:c.path,before:tuple(c.before),after:tuple(c.after)})).sort((a,b)=>a.path.localeCompare(b.path));\nok(\"complete-endpoint-domain\",E(computed)===E(expected));\nok(\"endpoint-commits\",endpoint.before.commit===commits[0].sha&&endpoint.after.commit===commits.at(-1).sha);\nconst versions=[...seen.values()].sort((a,b)=>a.path.localeCompare(b.path)||E(a.tuple).localeCompare(E(b.tuple))).map((r,index)=>({...r,index}));\nconst result={schema:\"p196.fixedb6d4c3-946293.complete-original-versions.v1\",before:commits[0].sha,after:commits.at(-1).sha,ordered_commit_count:177,counts:{events:counts,unique_paths:current.size,unique_path_versions:versions.length,unique_typed_contents:new Set(versions.map(r=>E(r.tuple))).size,beforeimage_versions:versions.filter(r=>r.occurrences.some(x=>x.side===\"before\")).length,endpoint_changes:expected.length},versions,stage_summaries:stageSummaries,qualification:\"Complete original path/version and intermediate before-image domain. Typed Git identity preservation only for opaque bodies; status/native acceptance is separate.\",original_Actions_requests:0};\nreturn{result,proof:{schema:\"p196.fixedb6d4c3-946293.complete-original-versions-proof.v1\",status:\"PASS\",inputs:{core:H.pin(coreRaw),stage_index:H.pin(stageIndexRaw),endpoint:H.pin(endpointRaw)},output:H.pin(JSON.stringify(result,null,2)+\"\\n\"),conditions:checks.length,checks}};\n};\n"
+      },
+      "spans": [
+        {
+          "start": 317,
+          "end": 357,
+          "before": "54da205c5da1f573e5b4916d997c5ef56d7c4ddd",
+          "after": "b6d4c338632532d3ccd0fe2af21dc20ba7e007f7",
+          "after_start": 317,
+          "after_end": 357
+        },
+        {
+          "start": 382,
+          "end": 422,
+          "before": "54da205c5da1f573e5b4916d997c5ef56d7c4ddd",
+          "after": "b6d4c338632532d3ccd0fe2af21dc20ba7e007f7",
+          "after_start": 382,
+          "after_end": 422
+        },
+        {
+          "start": 457,
+          "end": 497,
+          "before": "b6d4c338632532d3ccd0fe2af21dc20ba7e007f7",
+          "after": "946293d13b206b68d0f9e3d6433261df5ef61d57",
+          "after_start": 457,
+          "after_end": 497
+        },
+        {
+          "start": 521,
+          "end": 561,
+          "before": "b6d4c338632532d3ccd0fe2af21dc20ba7e007f7",
+          "after": "946293d13b206b68d0f9e3d6433261df5ef61d57",
+          "after_start": 521,
+          "after_end": 561
+        },
+        {
+          "start": 569,
+          "end": 585,
+          "before": "exact-230-stages",
+          "after": "exact-177-stages",
+          "after_start": 569,
+          "after_end": 585
+        },
+        {
+          "start": 587,
+          "end": 652,
+          "before": "I.stages.length===230&&core.ordered_commit_providers.length===231",
+          "after": "I.stages.length===177&&core.ordered_commit_providers.length===178",
+          "after_start": 587,
+          "after_end": 652
+        },
+        {
+          "start": 3581,
+          "end": 3599,
+          "before": "fixed54da20-b6d4c3",
+          "after": "fixedb6d4c3-946293",
+          "after_start": 3581,
+          "after_end": 3599
+        },
+        {
+          "start": 3678,
+          "end": 3702,
+          "before": "ordered_commit_count:230",
+          "after": "ordered_commit_count:177",
+          "after_start": 3678,
+          "after_end": 3702
+        },
+        {
+          "start": 4258,
+          "end": 4276,
+          "before": "fixed54da20-b6d4c3",
+          "after": "fixedb6d4c3-946293",
+          "after_start": 4258,
+          "after_end": 4276
+        }
+      ],
+      "complete_inverse": true
+    },
+    {
+      "role": "version-driver",
+      "before": {
+        "identity": {
+          "bytes": 2172,
+          "sha256": "3d0960896cdae1e2ea623450e2140bd45fb8d8e96752b1a0ae4009f465b99f0c",
+          "git_blob": "7d1c34404259bbf2cf4bf3e3f9de3307414b280d"
+        },
+        "complete_utf8": "return async function(H,IO,builderRaw,coreRaw,indexRaw,endpointRaw,save,progress){\n const I=JSON.parse(indexRaw),cache=new Map(),receipts=[],failures=[];let cursor=0;\n const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n async function readOne(s){\n  for(let attempt=1;attempt<=2;attempt++){\n   try{const raw=await IO.blob(s.delta.identity);\n    if(!equal(H.pin(raw),s.delta.identity))throw Error(\"WHOLE_STAGE_IDENTITY\");\n    receipts.push({stage:s.label,role:s.delta.role,identity:s.delta.identity,attempt,whole_authenticated:true});\n    return{role:s.delta.role,raw};\n   }catch(e){\n    failures.push({stage:s.label,role:s.delta.role,identity:s.delta.identity,attempt,error:String(e),ordinary_immutable_Git_only:true});\n    save({receipts,failures,current_stage:s.label,complete:false});\n    if(attempt===2)throw e;\n   }\n  }\n }\n async function get(role,pin){\n  const expected=I.stages[cursor];\n  if(!expected||expected.delta.role!==role||!equal(expected.delta.identity,pin))throw Error(\"FIXED_ORDERED_GET_DOMAIN\");\n  if(!cache.size){\n   const batch=I.stages.slice(cursor,cursor+4);\n   const got=await Promise.allSettled(batch.map(readOne));\n   for(let j=0;j<got.length;j++){const r=got[j];if(r.status===\"rejected\"){save({receipts,failures,current_stage:batch[j].label,complete:false});throw r.reason;}cache.set(r.value.role,r.value.raw);}\n  }\n  if(!cache.has(role))throw Error(\"MISSING_FIXED_STAGE\");\n  const raw=cache.get(role);cache.delete(role);cursor++;\n  save({receipts,failures,current_stage:expected.label,consumed:cursor,complete:false});\n  if(cursor%12===0)progress({whole_stage_bodies_consumed:cursor,total:230,retried_read_failures:failures.length});\n  return raw;\n }\n const result=await new Function(builderRaw)()(H,coreRaw,indexRaw,endpointRaw,get);\n if(cursor!==230||cache.size)throw Error(\"COMPLETE_FIXED_GET_DOMAIN\");\n save({receipts,failures,consumed:cursor,complete:true,qualification:\"Exact interval-retargeted version builder; unchanged path/version predicates; four independent immutable input reads at a time, at most two reads per exact stage, all whole identities checked. No original tree traversal or Actions request.\"});\n return result;\n};"
+      },
+      "after": {
+        "identity": {
+          "bytes": 2172,
+          "sha256": "7aad8d09060cf4d1530a888606ee8ad7ec415cd31eb87393838a7a80339fcb5a",
+          "git_blob": "1f2a8d3702e6de5644e8f128f30939c73a386fa8"
+        },
+        "complete_utf8": "return async function(H,IO,builderRaw,coreRaw,indexRaw,endpointRaw,save,progress){\n const I=JSON.parse(indexRaw),cache=new Map(),receipts=[],failures=[];let cursor=0;\n const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n async function readOne(s){\n  for(let attempt=1;attempt<=2;attempt++){\n   try{const raw=await IO.blob(s.delta.identity);\n    if(!equal(H.pin(raw),s.delta.identity))throw Error(\"WHOLE_STAGE_IDENTITY\");\n    receipts.push({stage:s.label,role:s.delta.role,identity:s.delta.identity,attempt,whole_authenticated:true});\n    return{role:s.delta.role,raw};\n   }catch(e){\n    failures.push({stage:s.label,role:s.delta.role,identity:s.delta.identity,attempt,error:String(e),ordinary_immutable_Git_only:true});\n    save({receipts,failures,current_stage:s.label,complete:false});\n    if(attempt===2)throw e;\n   }\n  }\n }\n async function get(role,pin){\n  const expected=I.stages[cursor];\n  if(!expected||expected.delta.role!==role||!equal(expected.delta.identity,pin))throw Error(\"FIXED_ORDERED_GET_DOMAIN\");\n  if(!cache.size){\n   const batch=I.stages.slice(cursor,cursor+4);\n   const got=await Promise.allSettled(batch.map(readOne));\n   for(let j=0;j<got.length;j++){const r=got[j];if(r.status===\"rejected\"){save({receipts,failures,current_stage:batch[j].label,complete:false});throw r.reason;}cache.set(r.value.role,r.value.raw);}\n  }\n  if(!cache.has(role))throw Error(\"MISSING_FIXED_STAGE\");\n  const raw=cache.get(role);cache.delete(role);cursor++;\n  save({receipts,failures,current_stage:expected.label,consumed:cursor,complete:false});\n  if(cursor%12===0)progress({whole_stage_bodies_consumed:cursor,total:177,retried_read_failures:failures.length});\n  return raw;\n }\n const result=await new Function(builderRaw)()(H,coreRaw,indexRaw,endpointRaw,get);\n if(cursor!==177||cache.size)throw Error(\"COMPLETE_FIXED_GET_DOMAIN\");\n save({receipts,failures,consumed:cursor,complete:true,qualification:\"Exact interval-retargeted version builder; unchanged path/version predicates; four independent immutable input reads at a time, at most two reads per exact stage, all whole identities checked. No original tree traversal or Actions request.\"});\n return result;\n};"
+      },
+      "spans": [
+        {
+          "start": 1617,
+          "end": 1626,
+          "before": "total:230",
+          "after": "total:177",
+          "after_start": 1617,
+          "after_end": 1626
+        },
+        {
+          "start": 1773,
+          "end": 1785,
+          "before": "cursor!==230",
+          "after": "cursor!==177",
+          "after_start": 1773,
+          "after_end": 1785
+        }
+      ],
+      "complete_inverse": true
+    }
+  ],
+  "authority": {
+    "original_actions": 0,
+    "refs": 0,
+    "native_execution": 0
+  }
+}

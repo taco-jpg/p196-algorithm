@@ -1,0 +1,26 @@
+return async function(H,T,G,IO,store,load,limit=6){
+const prefix="r43:tail176",source=JSON.parse(load("r43:tail177-complete-source").body),core=JSON.parse(load(prefix+"-core").body);
+if(core.before!=="946293d13b206b68d0f9e3d6433261df5ef61d57"||core.after!=="ce08eb9466dc1d27410cab103b4538002ee421b9"||core.ordered_commit_providers.length!==177||!Number.isInteger(limit)||limit<1||limit>12)throw Error("FIXED_INTERVAL_DOMAIN");
+const saved=load(prefix+"-artifacts")||{};
+const recordFailure=(operation,identity,error)=>{const a=load(prefix+"-ordinary-failures")||[];a.push({operation,identity,error:String(error),original_Actions_requests:0});store(prefix+"-ordinary-failures",a);};
+const io={
+provider:async(kind,sha)=>{try{if(kind==="commits"){const v=load(prefix+"-native-commits")[sha];if(!v)throw Error("UNSELECTED_NATIVE_COMMIT");return v;}if(kind!=="trees")throw Error("UNSELECTED_PROVIDER_KIND");const v=await G.get("tree",sha);return{identity:v.identity,complete_provider_utf8:v.complete_provider_utf8};}catch(e){recordFailure("provider:"+kind,sha,e);throw e;}},
+blob:async pin=>{try{return(await IO.get(pin.git_blob,pin)).body;}catch(e){recordFailure("retained-blob",pin,e);throw e;}},
+publish:async(role,raw)=>{const pin=H.pin(raw);if(saved[role]&&saved[role].git_blob!==pin.git_blob)throw Error("IMMUTABLE_ROLE_CHANGED:"+role);if(!saved[role]){await IO.host(raw);saved[role]=pin;store(prefix+"-artifacts",saved);}return pin;}
+};
+const S=(k,v)=>{if(k!=="ULI:A946:collection")throw Error("UNEXPECTED_COLLECTOR_KEY");store(prefix+"-collection",v);};
+const L=k=>{if(k!=="ULI:A946:collection")throw Error("UNEXPECTED_COLLECTOR_KEY");return load(prefix+"-collection");};
+const C=new Function(source.inline_helpers.delta_collector.complete_utf8)()(H,T,io,S,L),check=new Function(source.inline_helpers.delta_checker.complete_utf8)(),completed=[];
+let work=null;
+for(let turn=0;turn<limit;turn++){
+let state=C.state();
+if(!state.current){
+ if(!state.stages.some(x=>x.label==="endpoint"))await C.begin("endpoint",core.ordered_commit_providers[0],core.ordered_commit_providers[176]);
+ else{const n=state.stages.filter(x=>x.label!=="endpoint").length;if(n===176)break;await C.begin(String(n+1).padStart(3,"0"),core.ordered_commit_providers[n],core.ordered_commit_providers[n+1]);}
+}
+work=await C.step(48);
+if(work.remaining)break;
+completed.push(await C.finish(check));
+}
+const state=C.state();return{completed:completed.map(x=>({label:x.label,counts:x.counts,conditions:x.conditions})),active:state.current?{label:state.current.label,remaining:state.current.queue.length,directories:state.current.directories.length,changes:state.current.changes.length}:null,stages:state.stages.filter(x=>x.label!=="endpoint").length,endpoint:state.stages.find(x=>x.label==="endpoint")?.counts||null,providers:Object.keys(state.provider_index).length,packs:state.provider_packs.length,pending:state.pending.length,original_Actions_requests:0};
+};

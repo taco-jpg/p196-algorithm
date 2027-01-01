@@ -1,0 +1,44 @@
+return function(H,inputRaw,R){
+const I=JSON.parse(inputRaw),checks=[],E=JSON.stringify;
+function ok(k,v){checks.push({name:k,pass:!!v});if(!v)throw Error("STATUS_OCCURRENCE:"+k);}
+ok("exact-role-domain",E(Object.keys(R).sort())===E(Object.keys(I.inputs).sort()));
+for(const [k,p]of Object.entries(I.inputs))ok("whole-input:"+k,E(H.pin(R[k]))===E(p));
+const V=JSON.parse(R.versions),N=JSON.parse(R.native),G=JSON.parse(R.guard),NI=JSON.parse(R.native_index),GI=JSON.parse(R.guard_index);
+ok("fixed-interval",V.before===I.original_from&&V.after===I.original_to&&V.ordered_commit_count===177);
+const requests=[],rows=[];let sequence=0;
+function add(kind,role,pin,context,requiredPath=null){
+ const blob=pin.git_blob||pin.blob;ok("selected-pin:"+role,/^[0-9a-f]{40}$/.test(blob)&&Number.isSafeInteger(pin.bytes)&&pin.bytes>=0);
+ requests.push({sequence:sequence++,kind,role,identity:{git_blob:blob,bytes:pin.bytes,...(pin.sha256?{sha256:pin.sha256}:{})},context,required_path:requiredPath});
+}
+for(const [label,index]of [["native",NI],["guard",GI]])for(const r of index.records)add("original-status-record",label+":"+r.original_path,r.tuple,{original_endpoint:r.original_commit},r.original_path);
+for(const a of N.attempts)for(const group of ["accepted","rejected"])for(const r of a[group]){
+ const context={attempt:a.attempt,module:r.original_module,original_status:r.status,current_canonical_acceptance:false};
+ add("original-native-source",String(a.attempt)+":"+r.key+":source",r.source,context);
+ if(r.object)add("original-native-object",String(a.attempt)+":"+r.key+":object",r.object,context);
+}
+for(const r of G.selected_sources){
+ const context={cohort:"Guard29",module:r.module,original_status:r.original_actual_status,source_invocations:r.original_source_compiler_invocations,imported_type_invocations:r.actual_imported_type_audit_invocations,current_canonical_acceptance:false};
+ add("original-guard-source",r.module+":source",r.source,context);
+ add("original-guard-type-driver",r.module+":type-driver",r.public_type_driver.source,context);
+}
+const old=N.prior_native141_wrapper.original_failed;
+add("prior-failed-source-reference","Native141:"+old.original_module,old.source,{original_status:old.status,scope:"Prior fixed230 evidence; absence from this new interval is not a whole-repository absence claim.",current_canonical_acceptance:false});
+for(const q of requests){
+ const matches=V.versions.filter(v=>v.tuple[1]==="blob"&&v.tuple[2]===q.identity.git_blob&&v.tuple[3]===q.identity.bytes).map(v=>{
+  ok("version-index:"+q.sequence+":"+v.index,V.versions[v.index]===v);
+  for(const o of v.occurrences)ok("typed-occurrence:"+q.sequence+":"+v.index+":"+o.stage+":"+o.side,/^\d{3}$/.test(o.stage)&&+o.stage>=1&&+o.stage<=177&&/^[0-9a-f]{40}$/.test(o.commit)&&["before","after"].includes(o.side)&&["A","M","D"].includes(o.kind));
+  return{version_index:v.index,original_path:v.path,tuple:v.tuple,occurrences:v.occurrences};
+ });
+ if(q.required_path){
+  const exact=matches.filter(v=>v.original_path===q.required_path);ok("required-original-record-path:"+q.sequence,exact.length===1);
+  const changes=V.versions.filter(v=>v.path===q.required_path).flatMap(v=>v.occurrences.filter(o=>o.side==="after").map(o=>({stage:+o.stage,tuple:v.tuple}))).sort((a,b)=>a.stage-b.stage);
+  ok("latest-original-record-identity:"+q.sequence,changes.length>0&&changes.at(-1).tuple[2]===q.identity.git_blob&&changes.at(-1).tuple[3]===q.identity.bytes);
+ }
+ rows.push({...q,matched_in_fixed_interval:matches.length>0,matches});
+}
+ok("fourteen-native-source-events",rows.filter(r=>r.kind==="original-native-source"&&r.context.original_status==="HISTORICAL_ORIGINAL_IDENTITY_NATIVE_PASS_RECORDED").length===14);
+ok("twenty-six-native-source-events",rows.filter(r=>r.kind==="original-native-source").length===26);
+ok("fourteen-guard-source-events",rows.filter(r=>r.kind==="original-guard-source").length===14);
+ok("fourteen-original-record-roles",rows.filter(r=>r.kind==="original-status-record").length===14);
+return{schema:"p196.fixed177.exact-status-original-occurrences.v1",status:"PASS_EXACT_VERSION_OCCURRENCE_PROJECTION",inputs:I.inputs,conditions:checks.length,checks,rows,counts:{selected_roles:rows.length,matched_roles:rows.filter(r=>r.matched_in_fixed_interval).length,unmatched_roles:rows.filter(r=>!r.matched_in_fixed_interval).length,matched_path_versions:rows.reduce((a,r)=>a+r.matches.length,0)},qualification:"Exact projection from the closed177 version ledger. The two already-reviewed historical status classifications are reused without reinterpretation or original-body reacquisition. Missing matches mean only absent from this fixed interval; current physical destination membership, unchanged prior-source references, canonical compilation and fresh native acceptance remain separate.",original_Actions_requests:0,current_native_acceptance:false};
+};

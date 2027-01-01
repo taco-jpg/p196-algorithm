@@ -1,0 +1,189 @@
+return function(H,T,SOURCEraw,pairsRaw){
+ const checks=[];
+ const need=(v,label)=>{checks.push({label,pass:!!v});if(!v)throw Error(label);};
+ const canon=v=>v&&typeof v==="object"?(Array.isArray(v)?v.map(canon):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])]))):v;
+ const same=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const S=JSON.parse(SOURCEraw),P=JSON.parse(pairsRaw);
+ need(S.schema==="p196.continuation144.disk-observer-repair-source.v1","source schema");
+ need(S.status==="SOURCE_ONLY_CURRENT_PYTHON_UNRUN","source-only status");
+ const inputs=new Map(),outputs=new Map();
+ for(const row of S.inputs){
+  need(!inputs.has(row.role),"unique input "+row.role);
+  need(same(H.pin(row.complete_utf8),row.identity),"whole input "+row.role);
+  inputs.set(row.role,row);
+ }
+ for(const row of S.outputs){
+  need(!outputs.has(row.role),"unique output "+row.role);
+  need(same(H.pin(row.complete_utf8),row.identity),"whole output "+row.role);
+  outputs.set(row.role,row);
+ }
+ need(inputs.size===14&&outputs.size===3,"exact input/output domains");
+ const raw=r=>inputs.get(r).complete_utf8, parsed=r=>JSON.parse(raw(r));
+ need(same(H.pin(pairsRaw),S.pairs),"whole pairs pin");
+ need(P.pairs.length===2,"two complete modified-file pairs");
+ for(const pair of P.pairs){
+  need(same(H.pin(pair.before.body),pair.before.identity),"pair before "+pair.path);
+  need(same(H.pin(pair.after.body),pair.after.identity),"pair after "+pair.path);
+  let current=pair.before.body;
+  for(const span of pair.spans){
+   need(current.slice(span.offset,span.offset+span.before.length)===span.before,"forward span "+pair.path+" "+span.offset);
+   current=current.slice(0,span.offset)+span.after+current.slice(span.offset+span.before.length);
+  }
+  need(current===pair.after.body,"whole forward "+pair.path);
+  for(const span of [...pair.spans].reverse()){
+   need(current.slice(span.offset,span.offset+span.after.length)===span.after,"inverse span "+pair.path+" "+span.offset);
+   current=current.slice(0,span.offset)+span.before+current.slice(span.offset+span.after.length);
+  }
+  need(current===pair.before.body,"whole inverse "+pair.path);
+  const output=[...outputs.values()].find(x=>x.path===pair.path);
+  need(output&&output.complete_utf8===pair.after.body,"selected pair output "+pair.path);
+ }
+ const runner=outputs.get("runner"),tests=outputs.get("observer-tests"),workflow=outputs.get("workflow");
+ need(P.pairs[0].before.body===raw("runner-before"),"exact runner beforeimage");
+ need(P.pairs[1].before.body===raw("workflow-before"),"exact workflow beforeimage");
+ need(same(P.addition.identity,tests.identity)&&P.addition.complete_utf8===tests.complete_utf8,"whole test addition");
+ const originalObserver="        state = path.lstat()\n        if stat.S_ISREG(state.st_mode):\n            total += state.st_size\n";
+ const fixedObserver="        try:\n            state = path.lstat()\n        except FileNotFoundError:\n            # A child can remove a temporary entry after enumeration.\n            continue\n        if stat.S_ISREG(state.st_mode):\n            total += state.st_size\n";
+ need(P.pairs[0].spans.length===1&&P.pairs[0].spans[0].before===originalObserver&&P.pairs[0].spans[0].after===fixedObserver,"sole narrow lstat correction");
+ need(runner.identity.bytes-inputs.get("runner-before").identity.bytes===142,"exact142-byte runner delta");
+ const manifest=parsed("fixture-manifest"),maps=parsed("fixture-source-map");
+ need(same(manifest.source_map,inputs.get("fixture-source-map").identity),"original source map complete identity");
+ need(manifest.files.length===91&&manifest.suites.length===4&&manifest.expected_total===144,"literal91 inputs/four profiles/144 domain");
+ need(manifest.total_fixture_bytes===4941483&&manifest.unique_blob_count===40,"literal whole input bytes/objects");
+ need(same(manifest.stage_order,["batch","suffix","normalized","archive"]),"original profile order");
+ need(maps.profiles.length===4&&same(maps.counts,{profiles:4,files:91,unique_blobs:40,bytes:4941483,cases_each:36,cases_total:144}),"original map counts");
+ const expectedFiles=[];
+ for(let i=0;i<4;i++){
+  const suite=manifest.suites[i],p=maps.profiles[i],m=JSON.parse(p.complete_utf8);
+  need(same(H.pin(p.complete_utf8),p.identity),"whole original profile map "+p.stage);
+  need(suite.stage===manifest.stage_order[i]&&p.stage===suite.stage,"exact ordered profile "+i);
+  need(suite.expected_methods.length===36&&same(suite.expected_methods,m.required_case_names),"all literal36 original methods "+p.stage);
+  need(suite.case_count===36&&suite.wall_seconds===300&&suite.cpu_seconds===1200&&suite.address_space_bytes===8589934592,"original profile limits "+p.stage);
+  need(same(suite.python_flags,["-I","-B"])&&same(suite.cli_fixed_arguments,["--mode","cases","--suite","wrapper"]),"original invocation "+p.stage);
+  for(const [name,identity] of Object.entries(m.files))expectedFiles.push({path:"continuation144/"+p.stage+"/"+name,mode:"100644",identity});
+ }
+ need(same(expectedFiles,manifest.files),"complete91-map correspondence");
+ for(const literal of [
+  "LOG_CAP = 16 * 1024 * 1024","DISK_CAP = 4 * 1024**3",
+  "resource.RLIMIT_FSIZE, 201326592","resource.RLIMIT_STACK, 64 * 1024 * 1024",
+  "time.monotonic() - STARTED > 1440","log_path.stat().st_size > LOG_CAP or disk_bytes() > DISK_CAP",
+  "os.killpg(process.pid, signal.SIGKILL)","row[\"cleanup\"] = cleanup_owned()",
+  "record[\"passed_cases\"] == record[\"expected_cases\"] == 144"
+ ])need(runner.complete_utf8.includes(literal)&&raw("runner-before").includes(literal),"literal original gate "+literal);
+ const names=[...tests.complete_utf8.matchAll(/^    def (test\d+_[a-z_]+)\(/gm)].map(x=>x[1]);
+ need(same(names,["test01_counts_live_nested_regular_files","test02_disappearing_file_preserves_other_counts","test03_disappearing_parent_preserves_other_counts","test04_symlinks_are_not_followed_or_counted","test05_permission_error_is_not_suppressed","test06_io_error_is_not_suppressed","test07_wrong_parent_type_is_not_suppressed","test08_enumeration_error_is_not_suppressed"]),"exact eight new methods");
+ need(tests.complete_utf8.includes("EXPECTED_RUNNER = "+JSON.stringify(runner.identity)),"tests bind exact current whole runner");
+ for(const literal of [
+  'node.name == "disk_bytes"','exec(compile(unit, str(RUNNER), "exec"), namespace)',
+  "gone.unlink()","shutil.rmtree(self.root / \"temporary\")",
+  "PermissionError(errno.EACCES","OSError(errno.EIO","NotADirectoryError(errno.ENOTDIR",
+  "self.assertIs(caught.exception, failure)",
+  "outcome.started_ids != expected_ids","outcome.passed_ids != expected_ids",
+  "outcome.expectedFailures or outcome.unexpectedSuccesses",
+  'report["inputs_before"] != report["inputs_after"]',
+  'resource.RLIMIT_AS, 536870912','resource.RLIMIT_CPU, 30',
+  "signal.setitimer(signal.ITIMER_REAL, 30)",
+  'with report_path.open("xb")','report_path.read_bytes() != raw',
+  '"original_wrapper_cases_executed": 0'
+ ])need(tests.complete_utf8.includes(literal),"observer fixture boundary "+literal);
+ need(!tests.complete_utf8.includes("subprocess")&&!tests.complete_utf8.includes("urllib"),"observer tests no child/network implementation");
+ need(P.pairs[1].spans.length===4,"four minimal workflow correspondence spans");
+ for(const row of [runner,tests])need(workflow.complete_utf8.includes('"'+row.path+'": "'+row.identity.sha256+'"'),"workflow whole source pin "+row.path);
+ for(const literal of ["contents: read","timeout-minutes: 35","timeout-minutes: 26","persist-credentials: false","cancel-in-progress: false","if: always()","retention-days: 30","overwrite: false","python3 -I -B run_continuation144_fixtures.py"])
+  need(workflow.complete_utf8.includes(literal)&&raw("workflow-before").includes(literal),"literal workflow gate "+literal);
+ need(workflow.complete_utf8.includes('python3 -I -B test_continuation144_observer.py --evidence "'+'$'+'{{ runner.temp }}/p196-continuation144-observer"'),"dedicated real eight-case invocation");
+ need(workflow.complete_utf8.indexOf("Exercise exact disk observer")<workflow.complete_utf8.indexOf("Execute36 new wrapper"),"observer gate precedes original144");
+ need(workflow.complete_utf8.includes('$'+'{{ runner.temp }}/p196-continuation144-fixtures\n            '+'$'+'{{ runner.temp }}/p196-continuation144-observer'),"always upload both whole evidence directories");
+ const phase=parsed("original-normalized-phase"),result=parsed("original-archive-result"),printed=parsed("original-printed-result"),stream=raw("original-normalized-stream");
+ need(same(result,printed),"whole original archive/printed semantic equality with distinct serialization");
+ need(!same(inputs.get("original-archive-result").identity,inputs.get("original-printed-result").identity),"retain both original serializations");
+ need(same(result.phases.find(p=>p.name==="wrapper-normalized"),phase),"whole original normalized phase join");
+ need(phase.failure.type==="FileNotFoundError"&&phase.failure.traceback.includes("state = path.lstat()"),"actual parent failure source");
+ need(phase.exit_code===-9&&phase.cases_passed===0&&phase.duration_seconds===0.22,"retain original failed profile result");
+ need(same(phase.complete_log,inputs.get("original-normalized-stream").identity),"whole normalized stream pin");
+ const ok=stream.split("\n").filter(l=>l.endsWith(" ... ok"));
+ need(ok.length===26&&stream.endsWith("test27_native_or_incomplete_report_is_not_an_admission (owned_wrapper_cases.ContinuationTests.test27_native_or_incomplete_report_is_not_an_admission) ... "),"complete26 ok and27th started");
+ need(result.phases.filter(p=>p.status==="PASSED"&&p.cases_passed===36).length===3&&result.passed_cases===108,"retain other three complete36 original passes");
+ const envelope=parsed("retained-original-archive-envelope");
+ need(envelope.members.length===21&&envelope.members.every(m=>!m.directory),"original21-member declaration");
+ for(const [path,role] of [["result.json","original-archive-result"],["wrapper-normalized-phase.json","original-normalized-phase"],["wrapper-normalized.log","original-normalized-stream"]]){
+  const m=envelope.members.filter(x=>x.path===path);
+  need(m.length===1&&same(m[0].identity,inputs.get(role).identity),"exact retained archive member "+path);
+ }
+ const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+ const text=envelope.base64.replace(/\s/g,"");need(text.length%4===0&&!/[^A-Za-z0-9+/=]/.test(text),"complete base64 syntax");
+ const decoded=[];let valid=true;
+ for(let p=0;p<text.length;p+=4){
+  const q=text.slice(p,p+4),a=alphabet.indexOf(q[0]),b=alphabet.indexOf(q[1]),c=q[2]==="="?0:alphabet.indexOf(q[2]),d=q[3]==="="?0:alphabet.indexOf(q[3]);
+  valid=valid&&a>=0&&b>=0&&c>=0&&d>=0;
+  decoded.push((a<<2)|(b>>4));if(q[2]!=="=")decoded.push(((b&15)<<4)|(c>>2));if(q[3]!=="=")decoded.push(((c&3)<<6)|d);
+ }
+ need(valid,"all original binary base64 quanta valid");
+ need(same(H.identity(Uint8Array.from(decoded)),envelope.identity),"whole retained originalZIP binary inverse");
+ need(envelope.identity.bytes===22093&&envelope.identity.sha256==="88e0f80f010e16ec5292a71fad01f23b0d0cc462ba780dc46ab91a126ca24994","fixed selected original ZIP identity");
+ need(same(H.pin(S.proposal.complete_utf8),S.proposal.identity),"whole CI proposal pin");
+ const Q=JSON.parse(S.proposal.complete_utf8),commit=parsed("current-commit"),ref=parsed("current-ref");
+ need(commit.sha===Q.source_commit&&commit.tree.sha===Q.source_tree&&ref.object.sha===Q.source_commit,"fresh immutable parent/ref/root joins");
+ need(Q.operations.length===3&&Q.operations.filter(o=>o.action==="A").length===1&&Q.operations.filter(o=>o.action==="M").length===2,"exact1A2M");
+ const providerRoles={"":"current-root",".github":"current-github",".github/workflows":"current-workflows"};
+ const before={},after={};
+ for(const d of Q.directories){
+  const p=parsed(providerRoles[d.path]);
+  need(p.truncated===false||p.truncated===undefined,"whole provider "+d.path);
+  const entries=p.tree.map(({path,mode,type,sha,size})=>({path,mode,type,sha,...(size===undefined?{}:{size})}));
+  need(T(H,entries).sha===p.sha&&p.sha===d.before,"whole before native hash "+d.path);
+  need(T(H,d.entries).sha===d.after,"whole proposed native hash "+d.path);
+  before[d.path]=entries;after[d.path]=d.entries;
+ }
+ const outByPath=new Map([...outputs.values()].map(x=>[x.path,x]));
+ const toTuple=e=>e?{mode:e.mode,type:e.type,git_blob:e.sha,bytes:e.size}:null;
+ const expected=Object.fromEntries(Object.entries(before).map(([p,rows])=>[p,rows.map(x=>({...x}))]));
+ for(const op of Q.operations){
+  const dir=op.path.includes("/")?op.path.slice(0,op.path.lastIndexOf("/")):"",name=op.path.split("/").at(-1);
+  const rows=expected[dir],entry=rows.find(x=>x.path===name),selected=outByPath.get(op.path);
+  need(same(toTuple(entry),op.before),"exact operation before "+op.path);
+  need(selected&&same(op.after,{mode:"100644",type:"blob",git_blob:selected.identity.git_blob,bytes:selected.identity.bytes}),"whole output operation "+op.path);
+  const replacement={path:name,mode:"100644",type:"blob",sha:op.after.git_blob,size:op.after.bytes};
+  if(entry)rows[rows.indexOf(entry)]=replacement;else rows.push(replacement);
+ }
+ const order=[".github/workflows",".github",""];
+ for(const path of order){
+  if(path===".github")expected[path]=expected[path].map(e=>e.path==="workflows"?{...e,sha:T(H,expected[".github/workflows"]).sha}:e);
+  if(path==="")expected[path]=expected[path].map(e=>e.path===".github"?{...e,sha:T(H,expected[".github"]).sha}:e);
+  need(T(H,expected[path]).sha===T(H,after[path]).sha,"exact whole forward/"+path);
+ }
+ need(T(H,expected[""]).sha===Q.proposed_tree,"exact proposed root");
+ const inverse=Object.fromEntries(Object.entries(after).map(([p,rows])=>[p,rows.map(x=>({...x}))]));
+ for(const op of [...Q.operations].reverse()){
+  const dir=op.path.includes("/")?op.path.slice(0,op.path.lastIndexOf("/")):"",name=op.path.split("/").at(-1),rows=inverse[dir],at=rows.findIndex(x=>x.path===name);
+  need(at>=0&&same(toTuple(rows[at]),op.after),"exact inverse preimage "+op.path);
+  if(op.before)rows[at]={path:name,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes};else rows.splice(at,1);
+ }
+ for(const path of order){
+  if(path===".github")inverse[path]=inverse[path].map(e=>e.path==="workflows"?{...e,sha:T(H,inverse[".github/workflows"]).sha}:e);
+  if(path==="")inverse[path]=inverse[path].map(e=>e.path===".github"?{...e,sha:T(H,inverse[".github"]).sha}:e);
+  need(T(H,inverse[path]).sha===T(H,before[path]).sha,"whole native inverse/"+path);
+ }
+ need(Q.leaf_count.before===733&&Q.leaf_count.after===734&&Q.leaf_count.fresh_full_census===false,"qualified parent733 plus one addition");
+ for(const name of ["continuation144","continuation144_manifest.json","continuation144_source_maps.json"]){
+  need(same(before[""].find(x=>x.path===name),after[""].find(x=>x.path===name)),"whole original fixture root boundary literal "+name);
+ }
+ need(S.authority.ref_writes===0&&S.authority.original_endpoint_requests===0&&S.cases.current_python===null,"no action or runtime credit");
+ const models=[];
+ function measure(events){let total=0;for(const e of events){if(e.enumeration)throw e.enumeration;if(e.error){if(e.error==="FileNotFoundError")continue;throw e.error;}if(e.regular)total+=e.bytes;}return total;}
+ for(const row of [
+  {name:"stable",events:[{regular:true,bytes:3},{regular:false,bytes:100},{regular:true,bytes:5}],value:8},
+  {name:"vanished-entry",events:[{regular:true,bytes:3},{error:"FileNotFoundError"},{regular:true,bytes:5}],value:8},
+  {name:"all-vanished",events:[{error:"FileNotFoundError"}],value:0},
+  {name:"symlink",events:[{regular:false,bytes:900},{regular:true,bytes:7}],value:7},
+  {name:"permission",events:[{error:"PermissionError"}],error:"PermissionError"},
+  {name:"io-error",events:[{error:"EIO"}],error:"EIO"},
+  {name:"not-directory",events:[{error:"NotADirectoryError"}],error:"NotADirectoryError"},
+  {name:"enumeration",events:[{enumeration:"FileNotFoundError"}],error:"FileNotFoundError"}
+ ]){
+  let value,error;try{value=measure(row.events);}catch(e){error=e;}
+  need(row.error?error===row.error:!error&&value===row.value,"qualified observer model "+row.name);
+  models.push({name:row.name,pass:true,qualification:"JavaScript boundary model only; not Python execution"});
+ }
+ return {schema:"p196.continuation144.disk-observer-source-result.v1",status:"PASS_SOURCE_ONLY",source:H.pin(SOURCEraw),pairs:H.pin(pairsRaw),checks:checks.length,conditions:checks,models,proposed_root:Q.proposed_tree,python_executed:false,original_endpoint_requests:0,ref_writes:0};
+};

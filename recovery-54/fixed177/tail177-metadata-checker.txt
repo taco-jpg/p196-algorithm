@@ -1,0 +1,76 @@
+return function(H,T,inputRaw,rawByRole){
+const I=JSON.parse(inputRaw);let n=0;const groups={};function c(x,m,g="metadata"){if(!x)throw Error(m);n++;groups[g]=(groups[g]||0)+1;}
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(raw,p)=>{const q=H.pin(raw);return q.git_blob===p.git_blob&&q.bytes===p.bytes&&q.sha256===p.sha256;};
+c(I.schema==="p196.fixed177.metadata-input.v1","schema");c(eq(Object.keys(I.roles).sort(),Object.keys(rawByRole).sort())&&Object.keys(I.roles).length===5,"exact_five_whole_roles");
+for(const r of Object.keys(I.roles))c(pin(rawByRole[r],I.roles[r]),"whole_role:"+r,"whole");
+const P=JSON.parse(rawByRole["PLAN.json"]),E=JSON.parse(rawByRole["ENGLISH_PAIRS.json"]),S=JSON.parse(rawByRole["ORIGINAL_STATUS.json"]),SR=JSON.parse(rawByRole["SOURCE_REVIEW.json"]),W=JSON.parse(rawByRole["CURRENT_MEMBERSHIP.json"]);
+c(P.base.commit==="c2de167882f894305ee0e69495f0104b9927aead"&&P.base.tree==="b95b363a158804b183692f724899e91e4cf8aa64"&&P.base.files===121871,"exact_physical_base");
+c(P.files.length===3&&eq(P.files.map(x=>x.path).sort(),["README.md","docs/OPEN_PROBLEMS.md","docs/audit/documentation_language_exceptions.json"]),"exact_three_M_domain");
+const norm=e=>[e.path,e.mode,e.type,e.sha,...(e.type==="blob"?[e.size]:[])],trees=new Map(),dirs=new Map([["",P.base.tree]]),members=new Map(W.members.map(x=>[x.path,x.tuple]));
+c(eq(W.base,P.base)&&W.providers.length===11&&W.members.length===12,"whole_current_witness_domain");
+c(pin(W.complete_commit.complete_provider_utf8,W.complete_commit.identity),"whole_current_commit");
+const C=JSON.parse(W.complete_commit.complete_provider_utf8);c(C.sha===P.base.commit&&C.tree.sha===P.base.tree&&eq(C.parents.map(x=>x.sha),P.base.parents),"actual_commit_parent_roles");
+for(const p of W.providers){c(pin(p.complete_provider_utf8,p.identity),"whole_native_provider:"+p.sha,"native");const d=JSON.parse(p.complete_provider_utf8);c(d.sha===p.sha&&d.truncated===false&&T(H,d.tree).sha===p.sha&&!trees.has(p.sha),"native_hash:"+p.sha,"native");trees.set(p.sha,d);}
+for(const r of W.members){let sha=P.base.tree,e;const a=r.path.split("/");for(let k=0;k<a.length;k++){const d=trees.get(sha);c(!!d,"whole_member_ancestor:"+r.path+":"+k,"membership");e=d.tree.find(x=>x.path===a[k]);c(!!e,"current_member:"+r.path+":"+k,"membership");if(k+1<a.length){c(e.type==="tree"&&e.mode==="040000","member_directory:"+r.path+":"+k,"membership");const path=a.slice(0,k+1).join("/");c(!dirs.has(path)||dirs.get(path)===e.sha,"same_native_path:"+path,"membership");dirs.set(path,e.sha);sha=e.sha;}}c(eq([e.mode,e.type,e.sha,e.size],[r.tuple.mode,r.tuple.type,r.tuple.git_blob,r.tuple.bytes]),"whole_typed_member:"+r.path,"membership");}
+for(const f of P.files){
+ c(pin(f.complete_before_utf8,f.before)&&pin(f.complete_after_utf8,f.after),"whole_before_after:"+f.path,"spans");
+ c(eq(members.get(f.path),{mode:f.mode,type:f.type,git_blob:f.before.git_blob,bytes:f.before.bytes}),"actual_before:"+f.path,"spans");
+ c(f.spans.length===1&&f.mode==="100644"&&f.type==="blob","one_insertion:"+f.path,"spans");
+ const s=f.spans[0],b=f.complete_before_utf8;c(s.start===s.end&&s.before===""&&s.start>=0&&s.start<=b.length,"insertion_only:"+f.path,"spans");
+ c(s.byte_start===H.utf8(b.slice(0,s.start)).length&&s.inserted_bytes===H.utf8(s.after).length&&s.removed_bytes===0,"exact_byte_span:"+f.path,"spans");
+ const after=b.slice(0,s.start)+s.after+b.slice(s.end);c(after===f.complete_after_utf8,"whole_forward:"+f.path,"spans");c(after.slice(0,s.start)+after.slice(s.start+s.after.length)===b,"whole_inverse:"+f.path,"spans");
+ if(f.role!=="language")c(s.start===b.length&&after.startsWith(b),"append_only_earlier_text_literal:"+f.path,"spans");
+}
+const lf=P.files.find(f=>f.role==="language"),old=JSON.parse(lf.complete_before_utf8),now=JSON.parse(lf.complete_after_utf8);
+c(old.exceptions.length===505&&now.exceptions.length===507,"505_to_507","language");
+c(eq(now.exceptions.slice(0,505),old.exceptions)&&eq(now.embedded_evidence,old.embedded_evidence),"all_prior_exceptions_and_embedded_evidence_literal","language");
+c(eq(Object.keys(now),Object.keys(old))&&now.schema===old.schema,"language_schema_literal","language");
+c(pin(rawByRole["ENGLISH_PAIRS.json"],P.english_pairs)&&E.pairs.length===2&&E.counts.translation_spans===100,"whole_two_pair_evidence","English");
+let spans=0,sourceLines=0;
+function lines(s){const a=s.split("\n");if(a[a.length-1]==="")a.pop();return a;}
+for(const [i,p]of E.pairs.entries()){
+ c(pin(p.complete_original_utf8,p.original)&&pin(p.complete_english_utf8,p.english)&&pin(p.complete_translated_utf8,p.translated_body),"three_complete_pair_bodies:"+i,"English");
+ c(p.recognized_banner.startsWith("> **English reading copy.**")&&p.complete_english_utf8===p.recognized_banner+"\n\n"+p.complete_translated_utf8,"literal_recognized_banner:"+i,"English");
+ let f=p.complete_original_utf8,prior=0,delta=0;const inverse=[];
+ for(const s of p.spans){c(Number.isSafeInteger(s.start)&&s.start>=prior&&s.end>=s.start&&f.slice(s.start,s.end)===s.before,"exact_source_span:"+i+":"+spans,"English");c(!s.before.includes("\n")&&!s.after.includes("\n"),"line_preserving_span:"+i+":"+spans,"English");inverse.push({start:s.start+delta,end:s.start+delta+s.after.length,before:s.after,after:s.before});delta+=s.after.length-(s.end-s.start);prior=s.end;spans++;}
+ for(const s of p.spans.slice().reverse())f=f.slice(0,s.start)+s.after+f.slice(s.end);
+ c(f===p.complete_translated_utf8,"complete_translation_forward:"+i,"English");
+ for(const s of inverse.reverse()){c(f.slice(s.start,s.end)===s.before,"inverse_span:"+i+":"+s.start,"English");f=f.slice(0,s.start)+s.after+f.slice(s.end);}
+ c(f===p.complete_original_utf8,"complete_translation_inverse:"+i,"English");
+ c(!/[\r\v\f\u0085\u2028\u2029]/.test(p.complete_original_utf8+p.complete_translated_utf8)&&!/\p{Script=Han}/u.test(p.complete_translated_utf8),"LF_only_complete_English:"+i,"English");
+ const a=lines(p.complete_original_utf8),b=lines(p.complete_translated_utf8),banner=/<!-- organization:coverage start -->.*?<!-- organization:coverage end -->\s*/gs;
+ c(a.length===b.length&&p.source_to_english_line_map.length===a.length,"literal_line_correspondence:"+i,"English");
+ c(lines(p.complete_original_utf8.replace(banner,"")).length===lines(p.complete_translated_utf8.replace(banner,"")).length,"coverage_banner_body_line_correspondence:"+i,"English");
+ for(let k=0;k<a.length;k++)c(eq(p.source_to_english_line_map[k],{source:k+1,english:k+3}),"complete_line_map:"+i+":"+k,"English");
+ sourceLines+=a.length;
+ const row=now.exceptions[505+i];c(row.path===p.original_path&&row.sha256===p.original.sha256&&row.english_companion===p.english_path,"exact_new_exception:"+i,"language");
+ for(const[path,identity]of[[p.original_path,p.original],[p.english_path,p.english]])c(eq(members.get(path),{mode:"100644",type:"blob",git_blob:identity.git_blob,bytes:identity.bytes}),"actual_pair_leaf:"+path,"English");
+}
+c(spans===100&&sourceLines===396,"complete_100_spans_396_lines","English");
+c(pin(rawByRole["ORIGINAL_STATUS.json"],P.original_status)&&S.source_status_current_path_joins.length===47&&S.current_native_acceptance===null&&S.active_source_changes===false,"complete_status_scope","status");
+const reviews={};for(const r of S.original_reviews){c(pin(r.complete_original_review_utf8,r.identity),"whole_prior_status_review:"+r.role,"status");reviews[r.role]=JSON.parse(r.complete_original_review_utf8);}
+const N=reviews["Native142-143"],G=reviews["Guard29"],F=reviews["FFBA_FutureRows_and_fresh_five"];
+c(eq(N.counts,{accepted_modules:14,public_exports:34,failed_versions:6,blocked_versions:6})&&N.current_native_acceptance===false,"Native142_143_recorded_scope","status");
+c(G.actual_partition.source_compiler_invocations===1&&G.actual_partition.rejected_sources===1&&G.actual_partition.uninvoked_sources===13&&G.actual_partition.new_admissions===0&&G.planned_domain.public_types===82&&G.planned_domain.ordered_source_axioms===65&&G.copied_provider_scope.providers===47,"Guard29_failed_uninvoked_planned_scope","status");
+c(F.totals.original_accepted===4&&F.totals.original_rejected===2&&F.totals.original_unentered===1&&F.totals.accepted_ordered_public_theorem_audits===7&&F.totals.current_canonical_acceptances===0,"FFBA_original_recorded_scope","status");
+const backlog=P.files.find(x=>x.role==="backlog").spans[0].after;
+for(const sha of["d8b326f200cfe220100273aa0e698dc26396f516","3f9ffe69a226f068f61edab4e40f5f11d4a1b6c7","266a5824aafe807669fd732d4315994f69d17143",...F.rows.map(x=>x.source.git_blob)])c(backlog.includes(sha),"explicit_status_identity:"+sha,"status");
+c(backlog.includes("Full type text, per-declaration axiom lists and the binary object payloads are not inline")&&backlog.includes("P196, the global FirstHit conclusion and decimal Lychrel existence remain unresolved."),"historical_evidence_and_global_limits","status");
+c(pin(rawByRole["SOURCE_REVIEW.json"],P.source_review)&&SR.bodies.length===234&&SR.counts.lean_or_audit_bodies===154&&SR.counts.markdown_bodies===80&&SR.new_native_executions===0&&SR.active_Lean_registry_workflow_changes===false,"source_only_154_80_scope","status");
+for(const r of S.source_status_current_path_joins)c(r.original_only===true&&r.current_native_acceptance!==true&&r.current.length>0,"source_specific_original_qualification:"+r.identity.blob,"status");
+const links=[];function relative(file,target){const a=file.split("/").slice(0,-1);for(const x of target.split("/")){if(x===".."){c(a.length>0,"bounded_relative_link","links");a.pop();}else if(x&&x!==".")a.push(x);}return a.join("/");}
+for(const f of P.files.filter(x=>x.role!=="language"))for(const match of f.spans[0].after.matchAll(/\]\(([^)]+)\)/g)){const dest=match[1],parts=dest.split("#"),path=relative(f.path,parts[0]);c(members.has(path),"actual_added_navigation_link:"+path,"links");if(parts[1])c(path==="docs/OPEN_PROBLEMS.md"&&parts[1]==="fixed-publication-continuation-through-946293d1"&&backlog.includes("## Fixed publication continuation through 946293d1"),"exact_new_backlog_anchor","links");links.push({from:f.path,target:dest,resolved:path});}
+const changed=["docs/audit","docs",""],after=new Map(),recipes=[];
+for(const path of changed){const beforeSha=dirs.get(path),d=trees.get(beforeSha),es=d.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})}));
+ for(const f of P.files){const at=f.path.lastIndexOf("/"),parent=at<0?"":f.path.slice(0,at),name=f.path.slice(at+1);if(parent===path){const e=es.find(e=>e.path===name);c(!!e&&e.sha===f.before.git_blob,"three_M_before:"+f.path,"tree");e.sha=f.after.git_blob;e.size=f.after.bytes;}}
+ for(const[ch,sh]of after){const at=ch.lastIndexOf("/"),parent=at<0?"":ch.slice(0,at),name=ch.slice(at+1);if(parent===path){const e=es.find(e=>e.path===name);c(e?.type==="tree","changed_directory_present:"+ch,"tree");e.sha=sh;}}
+ const sha=T(H,es).sha,inv=es.map(e=>({...e}));
+ for(const f of P.files){const at=f.path.lastIndexOf("/"),parent=at<0?"":f.path.slice(0,at);if(parent===path){const e=inv.find(e=>e.path===f.path.slice(at+1));e.sha=f.before.git_blob;e.size=f.before.bytes;}}
+ for(const[ch]of after){const at=ch.lastIndexOf("/"),parent=at<0?"":ch.slice(0,at);if(parent===path)inv.find(e=>e.path===ch.slice(at+1)).sha=dirs.get(ch);}
+ c(T(H,inv).sha===beforeSha&&inv.length===d.tree.length,"complete_three_directory_inverse:"+path,"tree");
+ const im=new Map(inv.map(e=>[e.path,e]));for(const e of d.tree)c(eq(norm(e),norm(im.get(e.path))),"literal_decoded_tree_inverse:"+path+"/"+e.path,"tree");
+ after.set(path,sha);recipes.push({path,before:beforeSha,after:sha,before_entries:d.tree,after_entries:es});
+}
+const operations=P.files.map(f=>({operation:"M",path:f.path,before:{mode:f.mode,type:f.type,git_blob:f.before.git_blob,bytes:f.before.bytes},after:{mode:f.mode,type:f.type,git_blob:f.after.git_blob,bytes:f.after.bytes}}));
+return{schema:"p196.fixed177.metadata-result.v1",status:"PASS_SOURCE_AND_PLANNED_THREE_M_INVERSE",input:H.pin(inputRaw),conditions:n,condition_groups:groups,base:P.base,target:{commit:null,tree:after.get(""),files:121871},counts:P.counts,exact_spans:3,English:{pairs:2,spans:100,source_lines:396},original_status_counts:{Native_original_admitted:14,Native_exports:34,Native_failed:6,Native_blocked:6,Guard_failed:1,Guard_uninvoked:13,FFBA_original_accepted:4,FFBA_original_rejected:2,FFBA_original_unentered:1,FFBA_reported_audits:7},operations,links,recipes,complete_inverse_tree:P.base.tree,qualification:"Three proposed metadata insertions and deterministic native tree recipe only; all prior bytes and original statuses remain retained. Root owns actual composition and adoption. Python catalog checks, current native acceptance, strict historical schema admission and capacity gates are not inferred.",original_Actions_requests:0,ref_updates:0};
+};
