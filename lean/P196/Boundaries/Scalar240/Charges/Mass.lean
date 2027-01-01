@@ -35,6 +35,7 @@ theorem edge_mass_exact (width t : Nat) (src dst : List Nat)
     (ht : t<240) (he : edgeB width t src dst=true) :
     dst.sum + massDebit t + 9*edgeCarryMass t src =
       2*src.sum + massCredit t := by
+  have _ := ht
   have h := he
   simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at h
   rcases h with ⟨⟨⟨⟨⟨⟨⟨hw,hlen⟩,_⟩,_⟩,_⟩,hl⟩,hh⟩,_⟩

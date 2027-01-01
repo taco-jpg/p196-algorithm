@@ -35,6 +35,8 @@ theorem leaf_84 (x : Nat → Int)
     (r17107 : Covered (0 + (-1) * x 518 + 1 * x 537 + (-10) * x 520 + 10 * x 538 + 10 * x 4546 + (-10) * x 4548 + (-11) * x 519 + 99 * x 4547 + 100 * x 4493) [(0, 1)])
     (r17108 : Covered (0 + (-1) * x 519 + (-1) * x 520 + 1 * x 538 + (-1) * x 4548 + 10 * x 4493 + 10 * x 4547) [(0, 1)])
     : False := by
+  have _ := d520
+  have _ := d4547
   have a520_mem : x 520 ∈ [11] := by simp [a520]
   have a4547_mem : x 4547 ∈ [0] := by simp [a4547]
   have s1_v4548_0 : Covered 0 [(0, 0)] := zero_covered

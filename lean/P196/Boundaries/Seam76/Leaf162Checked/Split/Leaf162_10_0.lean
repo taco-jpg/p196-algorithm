@@ -73,6 +73,11 @@ theorem leaf_162_10_0 (x : Nat → Int)
     (r16998 : Covered (0 + 1 * x 520 + (-2) * x 502 + 10 * x 521 + 10 * x 4438 + (-20) * x 503) [(0, 1)])
     (r17219 : Covered (0 + 1 * x 557 + (-2) * x 539) [(0, 1)])
     : False := by
+  have _ := d485
+  have _ := d503
+  have _ := d4548
+  have _ := d4768
+  have _ := d4769
   have a503_mem : x 503 ∈ [5] := by simp [a503]
   have a4768_mem : x 4768 ∈ [1] := by simp [a4768]
   have a4769_mem : x 4769 ∈ [1] := by simp [a4769]

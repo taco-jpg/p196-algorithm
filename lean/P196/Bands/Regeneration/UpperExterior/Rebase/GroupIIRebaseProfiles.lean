@@ -107,11 +107,13 @@ theorem rebased_symmetric (r p u v : Nat) (h : UpperDomain r p u v) :
 
 theorem rebased_center_eq (r p u v : Nat) (h : UpperDomain r p u v) :
     rebasedComponent r p u v (r + 3) = finiteNextComponent r p u v (r + 3) := by
+  have _ := h
   simp only [rebasedComponent, rebasedInt, rebaseDelta]
   repeat (first | omega | split)
 
 theorem rebased_outer_eq (r p u v : Nat) (h : UpperDomain r p u v) :
     rebasedComponent r p u v 0 = finiteNextComponent r p u v 0 := by
+  have _ := h
   simp only [rebasedComponent, rebasedInt, rebaseDelta]
   repeat (first | omega | split)
 

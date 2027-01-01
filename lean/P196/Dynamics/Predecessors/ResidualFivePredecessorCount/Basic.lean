@@ -41,7 +41,7 @@ theorem survivors_length_succ (r : Nat) :
 
 /-- The first nonempty middle length has no surviving targets. -/
 theorem survivors_one : survivors 1 = [] := by
-  apply List.length_eq_zero.mp
+  apply List.length_eq_zero_iff.mp
   exact survivors_length_succ 0
 
 end P196.ResidualFivePredecessorCount
