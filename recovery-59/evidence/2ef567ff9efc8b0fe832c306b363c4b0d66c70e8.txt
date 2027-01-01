@@ -1,0 +1,33 @@
+return async function(H,T,G,base,operations,progress){
+"use strict";
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),nodes={"":{path:"",children:{},leaves:{},before_sha:base.tree}},seen=new Set();let additions=0,modifications=0;
+for(const op of operations){
+ if(!op.path||op.path.startsWith("/")||op.path.split("/").some(s=>!s||s==="."||s==="..")||seen.has(op.path))throw Error("OP_PATH");
+ seen.add(op.path);if(op.operation!=="A"&&op.operation!=="M")throw Error("OP_KIND");
+ if(op.operation==="A"){if(op.before!==null)throw Error("A_BEFORE");additions++;}else modifications++;
+ for(const z of [op.after,...(op.operation==="M"?[op.before]:[])])if(!z||!["100644","100755"].includes(z.mode)||z.type!=="blob"||!/^[0-9a-f]{40}$/.test(z.git_blob)||!Number.isSafeInteger(z.bytes)||z.bytes<0)throw Error("LEAF_TUPLE");
+ const bits=op.path.split("/");let path="";for(let i=0;i<bits.length-1;i++){const child=path?path+"/"+bits[i]:bits[i];nodes[child]??={path:child,children:{},leaves:{}};nodes[path].children[bits[i]]=child;path=child;}nodes[path].leaves[bits.at(-1)]=op;
+}
+for(const n of Object.values(nodes))for(const k of Object.keys(n.leaves))if(n.children[k])throw Error("PATH_PREFIX_COLLISION");
+let queue=[""],visited=0,reads=0;
+while(queue.length){
+ const names=queue.splice(0,8),results=await Promise.allSettled(names.map(async p=>({path:p,provider:nodes[p].before_sha?await G.get("tree",nodes[p].before_sha):null})));
+ for(let i=0;i<results.length;i++){const x=results[i];if(x.status!=="fulfilled")throw Error("TREE_PROVIDER:"+names[i]+":"+String(x.reason));const n=nodes[x.value.path],v=x.value.provider;n.provider=v?{identity:v.identity,complete_provider_utf8:v.complete_provider_utf8}:null;n.before_entries=v?v.parsed.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})})):[];if(v)reads++;
+ const entries=new Map(n.before_entries.map(e=>[e.path,e]));if(entries.size!==n.before_entries.length)throw Error("DUPLICATE_NATIVE_ENTRY");
+ for(const [name,op]of Object.entries(n.leaves)){const e=entries.get(name);if(op.operation==="A"){if(e)throw Error("A_EXISTS:"+op.path);}else if(!e||e.mode!==op.before.mode||e.type!==op.before.type||e.sha!==op.before.git_blob||e.size!==op.before.bytes)throw Error("M_BEFORE:"+op.path);}
+ for(const [name,path]of Object.entries(n.children)){const e=entries.get(name);if(e&&e.type!=="tree")throw Error("DIRECTORY_COLLISION:"+path);nodes[path].before_sha=e?.sha||null;queue.push(path);}visited++;
+ }
+ if(progress)await progress({visited,reads,queued:queue.length,total:Object.keys(nodes).length});
+}
+for(const path of Object.keys(nodes).sort((a,b)=>b.split("/").length-a.split("/").length||b.localeCompare(a))){const n=nodes[path],entries=new Map(n.before_entries.map(e=>[e.path,{...e}]));
+ for(const [name,op]of Object.entries(n.leaves))entries.set(name,{path:name,mode:op.after.mode,type:"blob",sha:op.after.git_blob,size:op.after.bytes});
+ for(const [name,child]of Object.entries(n.children))entries.set(name,{path:name,mode:"040000",type:"tree",sha:nodes[child].after_sha});
+ n.after_entries=[...entries.values()];n.after_sha=T(H,n.after_entries).sha;
+ const inverse=new Map(n.after_entries.map(e=>[e.path,{...e}]));
+ for(const [name,op]of Object.entries(n.leaves)){if(op.operation==="A")inverse.delete(name);else inverse.set(name,{path:name,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes});}
+ for(const [name,child]of Object.entries(n.children)){const c=nodes[child];if(c.before_sha)inverse.set(name,{path:name,mode:"040000",type:"tree",sha:c.before_sha});else inverse.delete(name);}
+ if(n.before_sha){if(T(H,[...inverse.values()]).sha!==n.before_sha)throw Error("EXACT_DIRECTORY_INVERSE:"+path);}else if(inverse.size)throw Error("NEW_DIRECTORY_INVERSE:"+path);
+ const untouched=n.before_entries.filter(e=>!n.leaves[e.path]&&!n.children[e.path]);for(const e of untouched)if(!same(e,entries.get(e.path)))throw Error("UNTYPED_CHANGE:"+path+"/"+e.path);
+}
+return {schema:"p196.physical-exact-affected-directory-composition.v1",base,operations,expected_tree:nodes[""].after_sha,expected_files:base.files+additions,counts:{A:additions,M:modifications,D:0,R:0,complete_native_before_directories:reads,affected_directories:Object.keys(nodes).length},directories:nodes,qualification:"All actual affected before directories are complete and Git-identity verified. Every untouched child entry is literal, every A has actual absence, every M has its exact before tuple, and every affected directory has an exact inverse. Native proof and final publication gates remain separate."};
+};

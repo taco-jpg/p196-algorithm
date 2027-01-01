@@ -1,0 +1,20 @@
+return async function(H,IO,scanRaw,selectionRaw,initial,prior,save,progress,maxBodies){
+const S=JSON.parse(selectionRaw),scan=new Function(scanRaw)(),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const st=initial??{schema:"p196.fixed210.whole-text-read-state.v1",selection:H.pin(selectionRaw),scanner:H.pin(scanRaw),completed:[],projections:[],body_packs:[],read_methods:[],failures:[],complete:false};
+if(!eq(st.selection,H.pin(selectionRaw))||!eq(st.scanner,H.pin(scanRaw)))throw Error("EXACT_TEXT_READER_INPUT");
+const done=new Set(st.completed),pending=[];let pendingBytes=0,processed=0;
+async function flush(){if(!pending.length)return;const raw=JSON.stringify({schema:"p196.fixed210.whole-original-text-pack.v1",selection:st.selection,sequence:st.body_packs.length,records:pending},null,2)+"\n";const identity=await IO.publish("content/whole-body-pack-"+String(st.body_packs.length).padStart(3,"0")+".json",raw);st.body_packs.push({sequence:st.body_packs.length,identity,query_indexes:pending.map(x=>x.query_index)});pending.length=0;pendingBytes=0;save(st);}
+const remaining=S.records.filter(r=>!done.has(r.query_index)).slice(0,maxBodies);
+for(let start=0;start<remaining.length;start+=8){
+ const group=remaining.slice(start,start+8),all=await Promise.allSettled(group.map(async r=>{
+  const old=prior[r.tuple[2]];return{raw:old?old.raw:await IO.blob({git_blob:r.tuple[2],bytes:r.tuple[3]}),method:old?"qualified_prior_whole_pack":"ordinary_immutable_blob_reader",prior_pack:old?.source_pack??null};
+ }));
+ for(let i=0;i<all.length;i++){const z=all[i],r=group[i];if(z.status!=="fulfilled"){st.failures.push({query_index:r.query_index,tuple:r.tuple,error:String(z.reason),original_Actions_request:false});continue;}
+  const x=scan(H,r,z.value.raw),record={query_index:r.query_index,identity:x.identity,original_paths:r.original_paths,complete_utf8:z.value.raw},n=H.utf8(JSON.stringify(record)).length;
+  if(n>650000)throw Error("FINITE_SINGLE_TEXT_PACK_ROW");if(pending.length&&pendingBytes+n>500000)await flush();
+  pending.push(record);pendingBytes+=n;st.projections.push(x);st.read_methods.push({query_index:r.query_index,identity:x.identity,method:z.value.method,prior_pack:z.value.prior_pack});st.completed.push(r.query_index);done.add(r.query_index);processed++;
+ }
+ save(st);if(st.completed.length%40<8)progress({whole_texts_closed:st.completed.length,total:S.records.length});if(all.some(x=>x.status==="rejected"))break;
+}
+await flush();st.complete=st.completed.length===S.records.length;save(st);return{state:st,processed};
+};

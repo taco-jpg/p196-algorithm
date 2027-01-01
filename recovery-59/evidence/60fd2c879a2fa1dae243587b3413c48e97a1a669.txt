@@ -1,0 +1,20 @@
+return async function(H,T,IO,selectionRaw,initial,save,progress){
+const S=JSON.parse(selectionRaw),wanted=new Map([["",new Set()]]),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+for(const s of S.selected){const parts=s.current_path.split("/");for(let i=0;i<parts.length-1;i++){const p=parts.slice(0,i).join("/"),child=parts[i];if(!wanted.has(p))wanted.set(p,new Set());wanted.get(p).add(child);const d=parts.slice(0,i+1).join("/");if(!wanted.has(d))wanted.set(d,new Set());}}
+const st=initial??{schema:"p196.fixed210.alias-native-collection-state.v1",base:S.base,selection:H.pin(selectionRaw),complete_commit:null,providers:[],directories:[],pending:[{path:"",sha:S.base.tree}],failures:[],complete:false};
+if(!eq(st.base,S.base)||!eq(st.selection,H.pin(selectionRaw)))throw Error("EXACT_COLLECTION_INPUT");
+if(!st.complete_commit){st.complete_commit=await IO.provider("commits",S.base.commit);const c=JSON.parse(st.complete_commit.complete_provider_utf8);if(c.sha!==S.base.commit||c.tree.sha!==S.base.tree)throw Error("CURRENT_COMMIT_ROOT");save(st);}
+const by=new Map(st.providers.map(p=>[p.sha,p])),done=new Set(st.directories.map(d=>d.path));
+while(st.pending.length){
+ const batch=st.pending.splice(0,8),unique=[...new Set(batch.map(d=>d.sha).filter(s=>!by.has(s)))];
+ const results=await Promise.allSettled(unique.map(sha=>IO.provider("trees",sha)));
+ const failed=new Set();for(let i=0;i<results.length;i++){const r=results[i],sha=unique[i];if(r.status!=="fulfilled"){st.failures.push({sha,error:String(r.reason),scope:"ordinary immutable current tree read; no original Actions request"});failed.add(sha);continue;}
+ const p=r.value,D=JSON.parse(p.complete_provider_utf8);if(D.sha!==sha||D.truncated!==false||T(H,D.tree).sha!==sha)throw Error("EXACT_NATIVE_DIRECTORY:"+sha);const record={sha,...p};by.set(sha,record);st.providers.push(record);}
+ for(const d of batch){if(failed.has(d.sha)){st.pending.push(d);continue;}if(done.has(d.path))throw Error("DUPLICATE_DIRECTORY_PATH");const D=JSON.parse(by.get(d.sha).complete_provider_utf8);st.directories.push(d);done.add(d.path);
+ for(const child of wanted.get(d.path)??[]){const e=D.tree.find(x=>x.path===child);if(!e||e.type!=="tree"||e.mode!=="040000")throw Error("SELECTED_ANCESTOR:"+d.path+"/"+child);st.pending.push({path:d.path?d.path+"/"+child:child,sha:e.sha});}}
+ save(st);if(st.directories.length%32<8)progress({selected_alias_directories:st.directories.length,expected_directory_paths:wanted.size});
+ if(failed.size)return st;
+}
+if(done.size!==wanted.size||[...wanted.keys()].some(p=>!done.has(p)))throw Error("COMPLETE_SELECTED_DIRECTORY_DOMAIN");
+st.complete=true;save(st);return st;
+};

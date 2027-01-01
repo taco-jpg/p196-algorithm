@@ -1,0 +1,48 @@
+return function(H,inputRaw,coreRaw,statesByRole){
+const I=JSON.parse(inputRaw),C=JSON.parse(coreRaw),checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),enc=x=>JSON.stringify(x,null,2)+"\n";
+function ok(v,s){if(!v)throw Error(s);checks.push(s);}
+ok(I.schema==="p196.fixed132.range-assembly-input.v1","schema");
+ok(eq(H.pin(coreRaw),I.core)&&C.before===I.before&&C.after===I.after&&C.ordered_commit_providers.length===133,"whole133-core");
+const commits=C.ordered_commit_providers.map((r,i)=>{ok(eq(H.pin(r.complete_provider_utf8),r.identity),"whole-commit:"+i);return JSON.parse(r.complete_provider_utf8);});
+for(let i=1;i<commits.length;i++)ok(commits[i].parents.length===1&&commits[i].parents[0].sha===commits[i-1].sha,"native-adjacency:"+i);
+const stages=[],packByBlob=new Map(),provider_index={},pack_aliases=[],provider_provenance=[],provider_variants=[],failures=[];
+let totals={A:0,M:0,D:0,directories:0,conditions:0};
+for(const range of I.ranges){
+ const raw=statesByRole[range.role];ok(typeof raw==="string"&&eq(H.pin(raw),range.state),"whole-range:"+range.role);
+ const S=JSON.parse(raw);ok(S.current===null&&S.pending.length===0&&S.pending_bytes===0,"closed-range:"+range.role);
+ ok(S.stages.length===range.last-range.first+1,"exact-range-length:"+range.role);
+ const byRole=new Map(S.provider_packs.map(p=>[p.role,p]));
+ ok(byRole.size===S.provider_packs.length,"unique-range-pack-roles:"+range.role);
+ for(const p of S.provider_packs){
+  const role=range.role+"/"+p.role,prior=packByBlob.get(p.identity.git_blob);
+  if(prior)ok(eq(prior.identity,p.identity)&&prior.records===p.records,"literal-inherited-pack:"+role);
+  else packByBlob.set(p.identity.git_blob,{role,identity:p.identity,records:p.records});
+  pack_aliases.push({range:range.role,original_role:p.role,qualified_role:role,selected_role:packByBlob.get(p.identity.git_blob).role,identity:p.identity,records:p.records});
+ }
+ for(const [sha,p]of Object.entries(S.provider_index)){
+  ok(/^[0-9a-f]{40}$/.test(sha)&&p.role!==null&&Number.isInteger(p.entry)&&p.entry>=0,"complete-provider-locator:"+range.role+":"+sha);
+  const pack=byRole.get(p.role);ok(!!pack&&p.entry<pack.records,"provider-pack-entry:"+range.role+":"+sha);
+  const chosen=packByBlob.get(pack.identity.git_blob),entry={identity:p.identity,role:chosen.role,entry:p.entry};
+  const old=provider_index[sha];if(!old)provider_index[sha]=entry;
+  else if(!eq(old.identity,p.identity))provider_variants.push({sha,selected:old,alternative:entry,range:range.role});
+  provider_provenance.push({sha,range:range.role,original_locator:p,qualified_locator:entry});
+ }
+ for(let i=0;i<S.stages.length;i++){
+  const s=S.stages[i],n=range.first+i,label=String(n).padStart(3,"0");
+  ok(s.label===label,"exact-stage-label:"+label);
+  ok(s.before.commit===commits[n-1].sha&&s.before.tree===commits[n-1].tree.sha&&s.after.commit===commits[n].sha&&s.after.tree===commits[n].tree.sha,"stage-native-binding:"+label);
+  const t={...s,delta:{...s.delta,role:range.role+"/"+s.delta.role},result:{...s.result,role:range.role+"/"+s.result.role}};
+  const inverse={...t,delta:{...t.delta,role:t.delta.role.slice(range.role.length+1)},result:{...t.result,role:t.result.role.slice(range.role.length+1)}};
+  ok(eq(inverse,s),"complete-stage-locator-inverse:"+label);stages.push(t);
+  for(const k of["A","M","D"])totals[k]+=s.counts[k];totals.directories+=s.directories;totals.conditions+=s.conditions;
+ }
+ for(const failure of S.failures)failures.push({range:range.role,complete_original_observation:failure});
+}
+stages.sort((a,b)=>a.label.localeCompare(b.label));ok(stages.length===132&&new Set(stages.map(s=>s.label)).size===132,"complete-disjoint132-stages");
+ok(totals.A===3880&&totals.M===20&&totals.D===0&&totals.directories===1180&&totals.conditions===266079,"exact-closed-range-totals");
+const state={schema:"p196.fixed-later-main-complete-tree-collection.v1",provider_index,provider_packs:[...packByBlob.values()],pending:[],pending_bytes:0,stages:[],current:null,failures:[]};
+const stage_index={schema:"p196.fixed132.complete-stage-index.v1",before:I.before,after:I.after,core:I.core,ranges:I.ranges,stages,totals,qualification:"All closed stage summaries are reused literally except uniquely qualified locator roles, with complete inverse. Original stage and result bodies remain immutable; endpoint and full version reconciliation are separate."};
+const provenance={schema:"p196.fixed132.retained-provider-provenance.v1",input:H.pin(inputRaw),pack_aliases,provider_provenance,provider_variants,retained_original_failures:failures,qualified_reuse:"Complete immutable provider packs from the three closed ranges. No original stage, native commit or Actions endpoint is recollected."};
+const outputs={stage_index:enc(stage_index),endpoint_seed:enc(state),provider_provenance:enc(provenance)};
+return{outputs,result:enc({schema:"p196.fixed132.range-assembly-result.v1",status:"PASS_EXACT132_RANGE_AND_NATIVE_ADJACENCY",input:H.pin(inputRaw),core:H.pin(coreRaw),outputs:Object.fromEntries(Object.entries(outputs).map(([k,v])=>[k,H.pin(v)])),counts:{...totals,stages:132,commits:133,unique_provider_packs:state.provider_packs.length,provider_locators:Object.keys(provider_index).length,pack_aliases:pack_aliases.length,provider_variants:provider_variants.length,retained_range_failures:failures.length},conditions:checks.length,checks})};
+};

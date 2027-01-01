@@ -1,0 +1,20 @@
+return function(H,row,raw){
+const identity=H.pin(raw);if(identity.git_blob!==row.tuple[2]||identity.bytes!==row.tuple[3])throw Error("WHOLE_TEXT_TYPED_IDENTITY");
+const lines=raw.split(/\r\n|\n|\r/),out={query_index:row.query_index,identity,format:row.format,original_paths:row.original_paths,version_indexes:row.version_indexes,line_count:raw.endsWith("\n")?lines.length-1:lines.length,ends_with_newline:raw.endsWith("\n"),imports:[],namespaces:[],declarations:[],audit_commands:[],headings:[],commands:[],status_lines:[],han_lines:[],relative_links:[]};
+for(let i=0;i<lines.length;i++){
+ const line=lines[i];let m;
+ if((m=line.match(/^\s*(?:public\s+)?import\s+(.+)$/)))out.imports.push({line:i+1,names:m[1].split("--")[0].trim().split(/\s+/).filter(Boolean),text:line});
+ if((m=line.match(/^\s*(namespace|section|end)\b\s*([A-Za-z0-9_'.]*)/)))out.namespaces.push({line:i+1,kind:m[1],name:m[2],text:line});
+ if((m=line.match(/^\s*(?:(?:private|protected|noncomputable|unsafe|partial)\s+)*(def|theorem|lemma|abbrev|axiom|structure|inductive|class|instance|opaque)\s+([^\s(:=]+)/))){
+  const header=[];for(let j=i;j<Math.min(lines.length,i+80);j++){header.push(lines[j]);if(/:=|\bwhere\b/.test(lines[j]))break;}out.declarations.push({line:i+1,kind:m[1],name:m[2],text:line,textual_header:header.join("\n")});
+ }
+ if(/^\s*#(?:check|print|eval|reduce)\b/.test(line))out.audit_commands.push({line:i+1,text:line});
+ if(/^#{1,6}\s/.test(line))out.headings.push({line:i+1,text:line});
+ if(/(?:^|\s)(?:lake|lean|python3?|node|bash|g\+\+|clang\+\+)\s/.test(line))out.commands.push({line:i+1,text:line});
+ if(/\b(?:PASS(?:ED)?|FAIL(?:ED)?|REJECTED|ACCEPTED|UNINVOKED|UNENTERED|INCOMPLETE|UNCOMPILED|source.only|pending|conditional|sorry|admit|axiom)\b/i.test(line))out.status_lines.push({line:i+1,text:line});
+ if(/[\u3400-\u4dbf\u4e00-\u9fff]/.test(line))out.han_lines.push({line:i+1,text:line});
+ for(const match of line.matchAll(/!?\[[^\]]*\]\(([^)]+)\)/g))if(!/^(?:https?:|mailto:|#)/.test(match[1]))out.relative_links.push({line:i+1,target:match[1],text:match[0]});
+}
+out.qualification="Whole bytes are authenticated. All imports, headers, declarations, commands and status phrases here are textual observations, not Lean parsing, compilation, type/axiom replay or mathematical acceptance. Original exact status classifications remain separate.";
+return out;
+};

@@ -1,0 +1,34 @@
+return function(H,routesRaw,textRaw,languageRaw,rawByBlob){
+const R=JSON.parse(routesRaw),X=JSON.parse(textRaw),L=JSON.parse(languageRaw),checks=[],pairs=[],copies=[],exceptions=[];const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),tick=String.fromCharCode(96);
+function c(x,label){if(!x)throw Error("ENGLISH210:"+label);checks.push(label);}
+const rows=X.filter(x=>x.format==="markdown"&&x.han_lines.length);c(rows.length===19&&L.exceptions.length===514,"exact19_and514");
+const glossary={"我的":"my","他的":"his","和":"and","只":"only"};
+for(const x of rows){
+ const raw=rawByBlob[x.identity.git_blob],r=R.routes[x.query_index];c(typeof raw==="string"&&eq(H.pin(raw),x.identity),"whole_source:"+x.query_index);
+ c(r.disposition==="ADD_ORIGINAL_PAYLOAD"&&r.tuple[2]===x.identity.git_blob&&r.tuple[3]===x.identity.bytes&&r.current_path.endsWith(".md"),"exact_route:"+x.query_index);
+ c(!L.exceptions.some(e=>e.sha256===x.identity.sha256),"no_prior_companion:"+x.query_index);
+ const spans=[];let shift=0;for(const m of raw.matchAll(/我的|他的|和|只/g)){let replacement=glossary[m[0]];const left=raw[m.index-1]??"",right=raw[m.index+m[0].length]??"",prefix=raw.slice(raw.lastIndexOf("\n",m.index-1)+1,m.index);
+  if(/^\s*(?:[#>*-]\s*)*$/.test(prefix))replacement=replacement[0].toUpperCase()+replacement.slice(1);
+  if(/[A-Za-z0-9_\x60]/.test(left))replacement=" "+replacement;if(/[A-Za-z0-9_\x60]/.test(right))replacement+=" ";
+  spans.push({before_utf16:m.index,after_utf16:m.index+shift,before:m[0],after:replacement});shift+=replacement.length-m[0].length;
+ }
+ let translated=raw;for(const s of [...spans].reverse()){c(translated.slice(s.before_utf16,s.before_utf16+s.before.length)===s.before,"span_before:"+x.query_index+":"+s.before_utf16);translated=translated.slice(0,s.before_utf16)+s.after+translated.slice(s.before_utf16+s.before.length);}
+ let inverse=translated;for(const s of [...spans].reverse()){c(inverse.slice(s.after_utf16,s.after_utf16+s.after.length)===s.after,"span_after:"+x.query_index+":"+s.after_utf16);inverse=inverse.slice(0,s.after_utf16)+s.before+inverse.slice(s.after_utf16+s.after.length);}
+ c(inverse===raw,"whole_inverse:"+x.query_index);c(!/[\u3400-\u4dbf\u4e00-\u9fff]/.test(translated),"complete_English:"+x.query_index);
+ c(eq(raw.match(/\r\n|\n|\r/g),translated.match(/\r\n|\n|\r/g)),"literal_line_endings:"+x.query_index);
+ c(eq(raw.match(/\d+/g),translated.match(/\d+/g)),"all_numeric_tokens:"+x.query_index);
+ c(eq(raw.match(/\x60[^\x60\n]*\x60/g),translated.match(/\x60[^\x60\n]*\x60/g)),"all_inline_code:"+x.query_index);
+ c(eq(raw.match(/https?:\/\/[^\s)]+/g),translated.match(/https?:\/\/[^\s)]+/g)),"all_URLs:"+x.query_index);
+ const path=r.current_path.replace(/\.md$/,".english.md"),name=r.current_path.split("/").at(-1);
+ const banner="> **English reading copy.** Original: ["+name+"]("+name+"). Original Git blob: "+tick+x.identity.git_blob+tick+"; SHA-256: "+tick+x.identity.sha256+tick+". Historical claims, commands and qualifications remain those of the preserved source; no new execution or acceptance is asserted.";
+ const copy=banner+"\n\n"+translated,identity=H.pin(copy);
+ c(copy.split("\n").slice(2).join("\n")===translated,"recognized_banner_inverse:"+x.query_index);
+ const coverage=/<!-- organization:coverage start -->.*?<!-- organization:coverage end -->\s*/gs;
+ c(raw.replace(coverage,"").split("\n").length===translated.replace(coverage,"").split("\n").length,"coverage_body_line_count:"+x.query_index);
+ pairs.push({query_index:x.query_index,source_path:r.current_path,source_identity:x.identity,english_path:path,english_identity:identity,whole_original_utf8:raw,whole_English_utf8:copy,spans,body_line_count:raw.split("\n").length,whole_inverse:true});
+ copies.push({path,identity,complete_utf8:copy});
+ exceptions.push({path:r.current_path,sha256:x.identity.sha256,english_companion:path,reason:"Exact preserved fixed210 original text; complete English reading copy with literal line correspondence and full inverse supplied separately."});
+}
+c(new Set(copies.map(x=>x.path)).size===19,"unique19_companions");
+return{schema:"p196.fixed210.exact-English-reading-copies.v1",status:"PASS_COMPLETE_19_PAIRS",inputs:{routes:H.pin(routesRaw),text:H.pin(textRaw),language_before:H.pin(languageRaw)},glossary,conditions:checks.length,checks,pairs,copies,exceptions,original_sources_changed:false,current_native_acceptance:null};
+};

@@ -1,0 +1,17 @@
+return {
+decodeBase64(text) {
+ if (typeof text !== "string" || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\n$/.test(text)) throw Error("CANONICAL_BASE64_LF");
+ const s=text.slice(0,-1),alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+ const pad=s.endsWith("==")?2:s.endsWith("=")?1:0,out=new Uint8Array(s.length/4*3-pad);let n=0;
+ for(let i=0;i<s.length;i+=4){const a=alphabet.indexOf(s[i]),b=alphabet.indexOf(s[i+1]),c=s[i+2]==="="?0:alphabet.indexOf(s[i+2]),d=s[i+3]==="="?0:alphabet.indexOf(s[i+3]);
+ if(i+4===s.length&&(pad===2&&(b&15)!==0||pad===1&&(c&3)!==0))throw Error("BASE64_PADDING_BITS");
+ const v=(a<<18)|(b<<12)|(c<<6)|d;if(n<out.length)out[n++]=(v>>>16)&255;if(n<out.length)out[n++]=(v>>>8)&255;if(n<out.length)out[n++]=v&255;
+ }if(n!==out.length)throw Error("BASE64_LENGTH");return out;
+},
+decodeUtf8(a) {
+ const out=[],unit=[];function emit(cp){if(cp<=65535)unit.push(cp);else{cp-=65536;unit.push(55296+(cp>>>10),56320+(cp&1023));}if(unit.length>=8192){out.push(String.fromCharCode(...unit));unit.length=0;}}
+ for(let i=0;i<a.length;){const first=a[i++];let cp,need,min;if(first<128){emit(first);continue;}if(first>=194&&first<=223){cp=first&31;need=1;min=128;}else if(first>=224&&first<=239){cp=first&15;need=2;min=2048;}else if(first>=240&&first<=244){cp=first&7;need=3;min=65536;}else throw Error("UTF8_LEAD");
+ if(i+need>a.length)throw Error("UTF8_TRUNCATED");for(let j=0;j<need;j++){const c=a[i++];if((c&192)!==128)throw Error("UTF8_CONTINUATION");cp=(cp<<6)|(c&63);}if(cp<min||cp>1114111||cp>=55296&&cp<=57343)throw Error("UTF8_SCALAR");emit(cp);
+ }if(unit.length)out.push(String.fromCharCode(...unit));return out.join("");
+}
+};

@@ -1,9 +1,11 @@
-# P196 physical reorganization — recovery checkpoint 58
+# P196 physical reorganization — recovery checkpoint 59
 
-`STATE.json` is the current status authority. The physically reorganized candidate is `b1fb28beb56983df5ef9503823e830996973ed80`, tree `39a7c73e586088587aa0d7737fc0f1bbc42e5053`, with 124,129 files. Its exact one-file compiler repair preserves public statements and warning policy; focused and full native acceptance remain pending.
+The physical subject-based candidate is commit `972c7708ed2bb81002f7ea91b19166b539227359`, tree `d49a4b8bebd77479eb040d9c4e303fa7b0316267`, with 128,736 files. The latest installed intake contains 4,607 additions and one exact extension of the authoritative formalization backlog. All 284 changed native directories and their complete source inverse have been checked.
 
-`recovery-58/INDEX.json` preserves exact evidence and aliases. The complete210 original-history interval is closed; canonical intake is in progress. The separate later132 interval has all133 native commits and its first8 changed-tree stages closed.
+This checkpoint preserves the actual candidate as a parent and records exact continuation state after a shared tool-runtime reset. It is not final acceptance or publication to main. P196 remains unresolved.
 
-Current unit and inspection runs passed. Retained-copy custody passed56 local cases, then failed on the original archive's execution/ path prefix. Complete failure evidence and original bytes remain retained; old downloads and the uncertain original CREATE are not retried.
+- [Current state and ownership](recovery-59/STATE.json)
+- [Exact evidence roles and immutable objects](recovery-59/INDEX.json)
+- [Previous checkpoint](recovery-58/STATE.json)
 
-This is a recovery checkpoint, not completed main publication. Final preservation, compilation, official kernel replay, axiom, registry/import/reference/reproduction and independent actual-tree gates remain required. P196 remains unresolved.
+The successful custody recovery and focused 23-module Lean check are retained with their original once-only acquisition states. The next 132-commit research interval, new 7,526-module source domain, full official replay, current registry/reference/reproduction/preservation checks, independent final review, and main publication remain explicit pending gates. Do not reacquire closed original Actions logs or archives, infer current native acceptance from prior module identities, or force refs.

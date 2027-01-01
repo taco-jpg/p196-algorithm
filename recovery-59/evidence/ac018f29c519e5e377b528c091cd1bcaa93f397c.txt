@@ -1,0 +1,56 @@
+return function(H,inputRaw,rawByRole){
+"use strict";
+const I=JSON.parse(inputRaw),checks=[],ok=(x,s)=>{if(!x)throw new Error(s);checks.push(s);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),enc=x=>JSON.stringify(x,null,2)+"\n";
+ok(I.schema==="p196.fixed210.final-operations-input.v1","input-schema");
+const O={};
+for(const r of I.records){ok(typeof rawByRole[r.role]==="string","whole-role:"+r.role);ok(same(H.pin(rawByRole[r.role]),r.identity),"role-pin:"+r.role);if(r.json!==false)O[r.role]=JSON.parse(rawByRole[r.role]);}
+const P=O.payloads,E=O.English,S=O.support_index;
+ok(P.operations.length===4579,"4579-original-payload-additions");
+ok(E.copies.length===19&&E.pairs.length===19&&E.exceptions.length===19,"19-complete-English-pairs");
+ok(S.records.length===8,"eight-complete-support-files");
+const paths=new Set(),operations=[],classification=[];
+const add=(op,kind)=>{
+ ok(op.operation==="A"&&op.before===null,"addition-only:"+op.path);
+ ok(typeof op.path==="string"&&op.path.length>0&&!op.path.startsWith("/")&&!op.path.split("/").some(x=>!x||x==="."||x===".."),"safe-path:"+op.path);
+ ok(!paths.has(op.path),"unique-path:"+op.path);paths.add(op.path);
+ ok(same(Object.keys(op.after).sort(),["bytes","git_blob","mode","type"]),"exact-four-key-after:"+op.path);
+ ok(op.after.mode==="100644"&&op.after.type==="blob"&&/^[0-9a-f]{40}$/.test(op.after.git_blob)&&Number.isInteger(op.after.bytes)&&op.after.bytes>=0&&op.after.bytes<=100663296,"typed-finite-leaf:"+op.path);
+ ok(!/^(?:lean|P196|\.github|tools)\//.test(op.path),"no-active-code-control-write:"+op.path);
+ operations.push(op);classification.push({path:op.path,kind});
+};
+for(const op of P.operations)add(op,"literal_original_payload");
+for(const c of E.copies){
+ ok(same(H.pin(c.complete_utf8),c.identity),"whole-English-copy:"+c.path);
+ const p=E.pairs.find(p=>p.english_path===c.path);
+ ok(!!p&&same(p.english_identity,c.identity)&&p.whole_English_utf8===c.complete_utf8,"English-pair-copy:"+c.path);
+ add({operation:"A",path:c.path,before:null,after:{mode:"100644",type:"blob",git_blob:c.identity.git_blob,bytes:c.identity.bytes}},"English_reading_copy");
+}
+for(const s of S.records){
+ const role="support/"+s.name;
+ ok(I.records.some(r=>r.role===role&&same(r.identity,s.identity)),"selected-support-identity:"+s.name);
+ add({operation:"A",path:s.path,before:null,after:{mode:"100644",type:"blob",git_blob:s.identity.git_blob,bytes:s.identity.bytes}},"preservation_support");
+}
+operations.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);classification.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ok(operations.length===4606&&paths.size===4606,"4606-complete-distinct-additions");
+const inverse=operations.map(op=>({operation:"D",path:op.path,before:op.after,after:null}));
+const restored=inverse.map(op=>({operation:"A",path:op.path,before:null,after:op.before}));
+ok(same(restored,operations),"complete-operation-inverse");
+const family_counts={literal_original_payload:0,English_reading_copy:0,preservation_support:0};
+const family_bytes={literal_original_payload:0,English_reading_copy:0,preservation_support:0};
+const types=new Map(classification.map(r=>[r.path,r.kind]));
+for(const op of operations){family_counts[types.get(op.path)]++;family_bytes[types.get(op.path)]+=op.after.bytes;}
+ok(family_counts.literal_original_payload===4579&&family_counts.English_reading_copy===19&&family_counts.preservation_support===8,"exact-family-partition");
+const counts={A:4606,M:0,R:0,D:0,base_files:124129,projected_files:128735,family_counts,family_bytes,total_added_blob_bytes:operations.reduce((n,x)=>n+x.after.bytes,0),maximum_added_blob_bytes:Math.max(...operations.map(x=>x.after.bytes))};
+const packet={
+ schema:"p196.fixed210.complete-additive-operations.v1",
+ base:P.base,original_interval:P.original_interval,
+ required_original_history_parent:"ffc5798da67bd2817754cb6ee337d1e626c861bc",
+ inputs:Object.fromEntries(I.records.map(r=>[r.role,r.identity])),
+ operations,inverse_operations:inverse,classification,counts,
+ original_correspondence:{typed_original_contents:4933,original_path_versions:6341,selected_existing_aliases:354,before_version_obligations:40},
+ separate_root_operations:"Root owns the disjoint Cores one-file modification and the separately reviewed seven-artifact navigation 1A1M. Neither is duplicated in this additive table.",
+ pending_gates:["Fresh actual native-tree additions and complete inverse against Root's selected current parent","Exact historical manifest/selection role and original-owner dispatcher admission","Single authoritative language/provenance and formalization-backlog continuation","Full unchanged public preservation, generated-output, file-count and serialized-map-capacity gates","Any separately required current canonical/native verification"],
+ current_native_acceptance:null,original_endpoint_requests:0,ref_mutations:0
+};
+return{operations:enc(packet),result:enc({schema:"p196.fixed210.complete-operations-result.v1",status:"PASS_EXACT_ADDITIVE_SOURCE_TABLE",inputs:{input:H.pin(inputRaw),...packet.inputs},output:H.pin(enc(packet)),counts,conditions:checks.length,checks,actual_native_tree_verified:false,current_native_acceptance:null})};
+};

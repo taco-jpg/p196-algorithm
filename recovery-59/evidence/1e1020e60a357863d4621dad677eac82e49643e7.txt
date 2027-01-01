@@ -1,0 +1,71 @@
+return function(H,oldRaw,env){
+ const need=(v,m)=>{if(!v)throw Error(m);};
+ const cfg=env.configuration, packagePath=".github/public-p196-continued", workflowPath=".github/workflows/verify-public-p196-continued.yml";
+ const oldDriver=env.old_pins["public_full_verify.py"].sha256, oldDelivery=env.old_pins["public_shared_delivery.py"].sha256, oldManifest=env.old_pins["control_manifest.json"].sha256;
+ const manifest=env.controls.sha256,driver=env.files["resume_native.py"].sha256,delivery=env.files["resume_delivery.py"].sha256;
+ const g=e=>"$"+"{{ "+e+" }}",parts=[...oldRaw.matchAll(/^  (common\d\d|tail[0-3]|verify):\n/gm)];
+ need(parts.length===37,"Complete literal 37-job predecessor");
+ const bodies=Object.fromEntries(parts.map((p,i)=>[p[1],oldRaw.slice(p.index,i+1<parts.length?parts[i+1].index:oldRaw.length)]));
+ const counts=[],rootArg=' --root-sha256 "$P196_CONTINUATION_ROOT_SHA256"';
+ function replace(raw,a,b,n,label){need(raw.split(a).length-1===n,"Exact workflow span: "+label);counts.push({label,count:n,before:a,after:b});return raw.split(a).join(b);}
+ function common(raw,name){
+  raw=replace(raw,"          sparse-checkout: /.github/public-p196-shared/","          sparse-checkout: |\n            /.github/public-p196-shared/\n            /"+packagePath+"/",1,name+":control checkout");
+  raw=replace(raw,"09ba20ed4e311a3aff58ee99c63c56d46b18230f",cfg.current.commit,1,name+":snapshot");
+  raw=replace(raw,".github/public-p196-shared/public_full_verify.py",packagePath+"/resume_native.py",1,name+":driver");
+  raw=replace(raw,oldDriver,driver,1,name+":driver pin");
+  raw=replace(raw,"--manifest-sha256 "+oldManifest,"--manifest-sha256 "+manifest+rootArg,1,name+":manifest and Root input");
+  return raw;
+ }
+ const suffix=[];
+ for(const name of parts.map(p=>p[1]).slice(3)){
+  let raw=common(bodies[name],name);
+  raw=replace(raw,"    needs: [common00, common01, common02","    needs: [prefix",1,name+":original prefix bridge");
+  raw=replace(raw,".github/public-p196-shared/public_shared_delivery.py",packagePath+"/resume_delivery.py",1,name+":delivery");
+  raw=replace(raw,oldDelivery,delivery,1,name+":delivery pin");
+  raw=replace(raw,"PUBLIC_SHARED_NEEDS","PUBLIC_RESUMED_NEEDS",1,name+":current needs");
+  raw=replace(raw,'--out "$RUNNER_TEMP/public-shared-delivery.json"','--out "$RUNNER_TEMP/public-shared-delivery.json" --manifest-sha256 '+manifest+rootArg,1,name+":delivery authority");
+  raw=raw.split("public-shared-delivery.json").join("public-resumed-delivery.json");
+  raw=raw.split("p196-public-shared-").join("p196-resumed-");
+  suffix.push(raw);
+ }
+ let prefix=common(bodies.common00,"prefix");
+ prefix=replace(prefix,"  common00:\n","  prefix:\n",1,"prefix:job");
+ prefix=replace(prefix,"    runs-on: ubuntu-24.04\n","    permissions:\n      actions: read\n      contents: read\n    runs-on: ubuntu-24.04\n",1,"prefix:API permission");
+ prefix=replace(prefix,"      artifact_digest: "+g("steps.objects.outputs.artifact-digest")+"\n",
+   "      artifact_digest: "+g("steps.objects.outputs.artifact-digest")+"\n      custody_artifact_id: "+g("steps.custody.outputs.artifact-id")+"\n      custody_artifact_digest: "+g("steps.custody.outputs.artifact-digest")+"\n",1,"prefix:custody outputs");
+ const stepStart=prefix.indexOf("      - name: Bind exact completed same-run prerequisite artifacts\n"),stepEnd=prefix.indexOf("      - name: Compile one disjoint current public batch\n");
+ need(stepStart>=0&&stepEnd>stepStart,"Exact old empty original delivery/download block");
+ const removed=prefix.slice(stepStart,stepEnd);prefix=prefix.slice(0,stepStart)+prefix.slice(stepEnd);
+ prefix=replace(prefix,"      - name: Compile one disjoint current public batch\n","      - name: Validate the selected original compilation-only prefix\n",1,"prefix:scope");
+ prefix=replace(prefix,"        timeout-minutes: 350\n","        timeout-minutes: 180\n        env:\n          P196_ORIGINAL_TOKEN: "+g("github.token")+"\n",1,"prefix:bounded single original admission");
+ prefix=replace(prefix,"--mode compile --partition 0","--mode prefix",1,"prefix:mode");
+ prefix=replace(prefix,' --products "$RUNNER_TEMP/public-products" --artifact-map "$RUNNER_TEMP/public-shared-delivery.json"',"",1,"prefix:no existing product input");
+ const objectStart=prefix.indexOf("      - name: Preserve complete disjoint current compilation products\n");
+ need(objectStart>=0,"Prefix output boundary");
+ const custody=[
+ "      - name: Retain all original archive bytes and complete acquisition evidence",
+ "        if: always()","        id: custody","        timeout-minutes: 15",
+ "        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02","        with:",
+ "          name: p196-prefix619-custody-"+g("github.run_id")+"-"+g("github.run_attempt"),
+ "          path: "+g("runner.temp")+"/p196-public-runtime/original-custody",
+ "          if-no-files-found: warn","          include-hidden-files: true","          retention-days: 30",
+ "          compression-level: 0","          overwrite: false",""].join("\n");
+ prefix=prefix.slice(0,objectStart)+custody+prefix.slice(objectStart);
+ prefix=replace(prefix,"          name: p196-public-shared-"+g("github.run_id")+"-"+g("github.run_attempt")+"-00",
+   "          name: p196-prefix619-"+g("github.run_id")+"-"+g("github.run_attempt"),1,"prefix:explicit bridge name");
+ prefix=replace(prefix,"      - name: Preserve complete disjoint current compilation products","      - name: Preserve the separately validated compilation-only bridge",1,"prefix:bridge scope");
+ prefix=prefix.replace("        id: objects\n        timeout-minutes: 6\n","        id: objects\n        timeout-minutes: 15\n");
+ prefix=prefix.split("p196-public-shared-partial-").join("p196-resumed-unaccepted-partial-");
+ prefix=prefix.split("p196-public-shared-evidence-").join("p196-resumed-evidence-");
+ prefix=prefix.replace("-common00\n","-prefix\n").split("public-shared-delivery.json").join("public-resumed-delivery.json");
+ const header=[
+ "name: Public exact-prefix continued P196 full verification","on:","  push:","    branches:",
+ "      - "+cfg.branch,"    paths:","      - "+workflowPath,"      - "+packagePath+"/**",
+ "permissions:","  contents: read","env:","  P196_CONTINUATION_ROOT_SHA256: __ROOT_INPUT_SHA256__",
+ "concurrency:","  group: p196-public-continued-"+cfg.current.commit,"  cancel-in-progress: false","jobs:",""].join("\n");
+ const workflow=header+prefix+suffix.join("");
+ need([...workflow.matchAll(/^  (prefix|common\d\d|tail[0-3]|verify):\n/gm)].length===35,"Exactly35 current jobs");
+ need(workflow.split("__ROOT_INPUT_SHA256__").length===2,"Sole genuine Root substitution");
+ need(!workflow.includes("--partition 0 ")&&!workflow.includes("--partition 1 ")&&!workflow.includes("--partition 2 "),"No prefix recompile or old current job relabel");
+ return {workflow,correspondence:{schema:"p196.public-native.continuation-workflow-correspondence.v1",before:H.pin(oldRaw),after_template:H.pin(workflow),exact_substitutions:counts,removed_old_empty_delivery:removed,job_count:35,old_module_compile_credit:619,fresh_suffix:6906,official_same_object_replays:7525,audits:5,Root_input:null,native_acceptance:null}};
+};

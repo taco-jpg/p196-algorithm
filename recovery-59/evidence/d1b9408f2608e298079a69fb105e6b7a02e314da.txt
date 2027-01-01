@@ -1,0 +1,35 @@
+return async function(H,IO,builderRaw,coreRaw,indexRaw,endpointRaw,save,progress){
+ const I=JSON.parse(indexRaw),cache=new Map(),receipts=[],failures=[];let cursor=0;
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ async function readOne(s){
+  for(let attempt=1;attempt<=2;attempt++){
+   try{const raw=await IO.blob(s.delta.identity);
+    if(!equal(H.pin(raw),s.delta.identity))throw Error("WHOLE_STAGE_IDENTITY");
+    receipts.push({stage:s.label,role:s.delta.role,identity:s.delta.identity,attempt,whole_authenticated:true});
+    return{role:s.delta.role,raw};
+   }catch(e){
+    failures.push({stage:s.label,role:s.delta.role,identity:s.delta.identity,attempt,error:String(e),ordinary_immutable_Git_only:true});
+    save({receipts,failures,current_stage:s.label,complete:false});
+    if(attempt===2)throw e;
+   }
+  }
+ }
+ async function get(role,pin){
+  const expected=I.stages[cursor];
+  if(!expected||expected.delta.role!==role||!equal(expected.delta.identity,pin))throw Error("FIXED_ORDERED_GET_DOMAIN");
+  if(!cache.size){
+   const batch=I.stages.slice(cursor,cursor+4);
+   const got=await Promise.allSettled(batch.map(readOne));
+   for(let j=0;j<got.length;j++){const r=got[j];if(r.status==="rejected"){save({receipts,failures,current_stage:batch[j].label,complete:false});throw r.reason;}cache.set(r.value.role,r.value.raw);}
+  }
+  if(!cache.has(role))throw Error("MISSING_FIXED_STAGE");
+  const raw=cache.get(role);cache.delete(role);cursor++;
+  save({receipts,failures,current_stage:expected.label,consumed:cursor,complete:false});
+  if(cursor%12===0)progress({whole_stage_bodies_consumed:cursor,total:132,retried_read_failures:failures.length});
+  return raw;
+ }
+ const result=await new Function(builderRaw)()(H,coreRaw,indexRaw,endpointRaw,get);
+ if(cursor!==132||cache.size)throw Error("COMPLETE_FIXED_GET_DOMAIN");
+ save({receipts,failures,consumed:cursor,complete:true,qualification:"Exact interval-retargeted version builder; unchanged path/version predicates; four independent immutable input reads at a time, at most two reads per exact stage, all whole identities checked. No original tree traversal or Actions request."});
+ return result;
+};

@@ -1,0 +1,95 @@
+return function(H,inputRaw,rawByRole){
+"use strict";
+const I=JSON.parse(inputRaw),checks=[];
+const ok=(x,s)=>{if(!x)throw new Error(s);checks.push(s);};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const enc=x=>JSON.stringify(x,null,2)+"\n";
+const O={};
+ok(I.schema==="p196.fixed210.support-input.v1","input-schema");
+for(const r of I.records){ok(typeof rawByRole[r.role]==="string","whole-input:"+r.role);ok(same(H.pin(rawByRole[r.role]),r.identity),"input-pin:"+r.role);O[r.role]=JSON.parse(rawByRole[r.role]);}
+const Q=O.query,V=O.versions,R=O.routes,P=O.text_projection,N=O.native_projection,NI=O.native_index,G=O.guard_projection,E=O.english_pairs,C=O.control_roles;
+ok(Q.tuples.length===I.expected.query&&R.routes.length===I.expected.query,"complete-query-route-count");
+ok(V.versions.length===I.expected.versions,"complete-version-count");
+ok(P.length===I.expected.text_bodies,"complete-text-count");
+ok(E.pairs.length===I.expected.English_pairs&&E.copies.length===I.expected.English_pairs,"complete-English-count");
+const qm=new Map(),rm=new Map(),pm=new Map();
+for(const q of Q.tuples){const k=q.tuple[2]+":"+q.tuple[3];ok(!qm.has(k),"unique-content:"+q.index);qm.set(k,q);}
+for(const r of R.routes){ok(!rm.has(r.query_index),"unique-route:"+r.query_index);rm.set(r.query_index,r);}
+for(const p of P){ok(!pm.has(p.query_index),"unique-text:"+p.query_index);pm.set(p.query_index,p);}
+const selected=q=>{const r=rm.get(q.index);ok(!!r&&same(q.tuple,r.tuple),"selected-route:"+q.index);return{query_index:q.index,path:r.current_path,tuple:r.tuple,disposition:r.disposition,subject:r.subject,purpose:r.purpose};};
+const recordRows=[...NI.records.map(r=>({family:"Native146-149",...r})),...G.records.map(r=>({family:"Guard-FFBA",...r}))];
+ok(recordRows.length===I.expected.status_records,"complete-status-record-count");
+const record_joins=recordRows.map((r,i)=>{
+ const q=qm.get(r.identity.git_blob+":"+r.identity.bytes);
+ ok(!!q,"status-record-content:"+i);
+ const vs=q.version_indexes.map(j=>V.versions[j]).filter(v=>v.path===r.original_path);
+ ok(vs.length>0,"status-record-original-path:"+i);
+ for(const v of vs)ok(same(v.tuple,q.tuple),"status-record-version:"+i+":"+v.index);
+ return{family:r.family,role:r.role,identity:r.identity,original_path:r.original_path,current:selected(q),original_versions:vs};
+});
+const ev=[];
+N.accepted_initial.forEach((e,i)=>ev.push({family:"Native146-149",projection_role:"native_projection",pointer:"/accepted_initial/"+i,e}));
+N.all_nonpass_events.forEach((e,i)=>ev.push({family:"Native146-149",projection_role:"native_projection",pointer:"/all_nonpass_events/"+i,e}));
+N.composed_audit_admissions.forEach((e,i)=>ev.push({family:"Native146-149",projection_role:"native_projection",pointer:"/composed_audit_admissions/"+i,e}));
+G.rows.forEach((row,j)=>(row.events||[]).forEach((e,i)=>ev.push({family:"Guard-FFBA",role:row.role,projection_role:"guard_projection",pointer:"/rows/"+j+"/events/"+i,e})));
+ok(ev.length===I.expected.status_source_rows,"complete-source-event-count");
+let matched=0,outside=0;
+const source_event_joins=ev.map((x,i)=>{
+ const s=x.e.source;ok(!!s&&typeof s.git_blob==="string"&&Number.isInteger(s.bytes)&&typeof s.sha256==="string","source-pin-shape:"+i);
+ const q=qm.get(s.git_blob+":"+s.bytes);
+ const out={family:x.family,role:x.role||null,projection_role:x.projection_role,projection_pointer:x.pointer,module:x.e.module,source:s};
+ if(!q){outside++;return{...out,scope:"OUTSIDE_CHANGED_210_CONTENT_DOMAIN",current_path:null,obligation:"Retain the exact original supplier identity and its source-specific historical status. This changed-interval resolver does not prove a current supplier path, coherent package restoration, compilation or replay for this source."};}
+ matched++;const p=pm.get(q.index);ok(!!p&&p.identity.git_blob===s.git_blob&&p.identity.bytes===s.bytes&&p.identity.sha256===s.sha256,"whole-source-text-identity:"+i);
+ return{...out,scope:"EXACT_CHANGED_INTERVAL_SOURCE",current:selected(q),original_versions:q.version_indexes.map(j=>V.versions[j]),current_native_acceptance:null};
+});
+ok(matched===I.expected.matched_source_rows&&outside===I.expected.outside_source_rows,"matched-outside-source-partition");
+const inputs=Object.fromEntries(I.records.map(r=>[r.role,r.identity]));
+const historical={
+ schema:"p196.fixed210.historical-status-and-route-joins.v1",
+ original_interval:I.interval,inputs,
+ original_native_projection:N,original_guard_ffba_projection:G,
+ independent_guard_ffba_decision:O.peer_decision,
+ record_joins,source_event_joins,
+ counts:{original_records:recordRows.length,source_event_rows:ev.length,changed_interval_source_rows:matched,outside_changed_interval_source_rows:outside,outside_distinct_source_identities:new Set(source_event_joins.filter(x=>x.scope==="OUTSIDE_CHANGED_210_CONTENT_DOMAIN").map(x=>x.source.git_blob)).size},
+ qualifications:[
+ "The two complete source-specific projections are retained literally as decoded JSON. Serializing either with two-space indentation and a final newline reconstructs its exact original evidence body.",
+ "The 53 Native146-149 initial events and three later same-object audit continuations are distinct records. Original accepted, failed, audit-failed, blocked and unentered versions are not merged.",
+ "A source outside this changed interval is not absent from the repository. Its current supplier path and coherent original reproduction package are unproved in this bounded join.",
+ "Historical source/type/checker claims remain limited to their exact original versions, imports, types, ordered audits, objects and recorded execution. No changed canonical module, fresh execution, original artifact acquisition or current native acceptance is supplied.",
+ "All manifest and selection roles remain subject to exact current dispatcher, origin, inventory and preservation checks. This status file grants no schema exception or owner admission."
+ ],
+ current_native_acceptance:null,original_endpoint_requests:0
+};
+ok(enc(historical.original_native_projection)===rawByRole.native_projection,"whole-native-projection-inverse");
+ok(enc(historical.original_guard_ffba_projection)===rawByRole.guard_projection,"whole-guard-projection-inverse");
+ok(enc(historical.independent_guard_ffba_decision)===rawByRole.peer_decision,"whole-peer-decision-inverse");
+const ep=new Map(E.pairs.map(p=>[p.query_index,p]));
+const source_reviews=P.map(p=>{
+ const q=Q.tuples.find(q=>q.index===p.query_index);
+ ok(!!q&&q.tuple[2]===p.identity.git_blob&&q.tuple[3]===p.identity.bytes,"text-query-identity:"+p.query_index);
+ ok(same(q.original_paths,p.original_paths)&&same(q.version_indexes,p.version_indexes),"text-original-correspondence:"+p.query_index);
+ const e=ep.get(p.query_index);
+ if(e)ok(same(e.source_identity,p.identity)&&e.source_path===rm.get(p.query_index).current_path,"English-source-route:"+p.query_index);
+ return{original_projection:p,current:selected(q),English_reading_copy:e?{path:e.english_path,identity:e.english_identity}:null};
+});
+ok(enc(source_reviews.map(x=>x.original_projection))===rawByRole.text_projection,"whole-text-projection-inverse");
+const source={
+ schema:"p196.fixed210.complete-text-source-review.v1",
+ original_interval:I.interval,inputs:{query:inputs.query,versions:inputs.versions,routes:inputs.routes,text_projection:inputs.text_projection,English_pairs:inputs.english_pairs},
+ counts:{whole_text_bodies:P.length,whole_text_bytes:P.reduce((n,p)=>n+p.identity.bytes,0),Lean_bodies:P.filter(p=>p.format==="lean-text").length,Markdown_bodies:P.filter(p=>p.format==="markdown").length,English_reading_copies:E.pairs.length},
+ source_reviews,
+ qualification:"Every original textual observation is retained in original_projection. The exact input projection is reconstructed by serializing that ordered array with two-space indentation and a final newline. Imports, namespaces, declaration headers, audit commands, status statements and relative links are textual evidence, not parser, compiler or kernel judgments.",
+ obligations:[
+ "Restore complete original module and relative-path layouts from the chosen original commit before any historical reproduction.",
+ "Resolve every exact supplier and imported module; do not infer missing bodies from a namespace, header or later admission.",
+ "Any new canonical name or import rewrite requires separate current public-type, ordered-axiom, compilation and required same-object official replay evidence.",
+ "Keep every failed, blocked, source-only, uninvoked and unentered original version alongside any distinct accepted successor.",
+ "The nineteen English copies are reading aids with exact original-source inverses; originals remain authoritative for byte preservation."
+ ],
+ active_Lean_changes:0,registry_changes:0,active_workflow_changes:0,current_native_acceptance:null
+};
+ok(source.counts.whole_text_bodies===444&&source.counts.whole_text_bytes===3890173,"complete-text-bytes");
+ok(source.counts.Lean_bodies===348&&source.counts.Markdown_bodies===96,"complete-text-format-partition");
+const outputs={"HISTORICAL_STATUS.json":enc(historical),"SOURCE_REVIEW.json":enc(source)};
+return{outputs,result:enc({schema:"p196.fixed210.support-join-result.v1",status:"PASS_SOURCE_AND_ORIGINAL_STATUS_JOINS",inputs:{input:H.pin(inputRaw),...inputs},outputs:Object.fromEntries(Object.entries(outputs).map(([k,v])=>[k,H.pin(v)])),counts:{...historical.counts,...source.counts},conditions:checks.length,checks,current_native_acceptance:null})};
+};

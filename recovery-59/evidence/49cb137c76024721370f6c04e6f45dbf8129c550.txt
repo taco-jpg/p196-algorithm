@@ -1,0 +1,158 @@
+return function(H,T,inputRaw,raw){
+"use strict";
+const input=JSON.parse(inputRaw);let checks=0;const results=[],models=[];
+const need=(v,m)=>{if(!v)throw Error(m);checks++;};
+function sort(v){if(Array.isArray(v))return v.map(sort);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])]));return v;}
+const eq=(a,b)=>JSON.stringify(sort(a))===JSON.stringify(sort(b)),j=n=>JSON.parse(raw[n]);
+const encoded=v=>JSON.stringify(sort(v),null,2)+"\n";
+const once=(text,sub,label)=>need(text.split(sub).length===2,label);
+need(eq(Object.keys(raw).sort(),Object.keys(input.roles).sort())&&Object.keys(raw).length===33,"Exact 33 complete source roles");
+for(const[role,pin]of Object.entries(input.roles))need(eq(H.pin(raw[role]),pin),"Whole source identity "+role);
+need(input.original_endpoint_requests===0&&input.Root_acquisition_grant===null&&input.Python_execution===null&&input.native_acceptance===null,"Source-only non-authority boundary");
+const cfg=j("current/configuration.json"),cm=j("current/controls.json"),oldCfg=j("old/public_input.json"),oldCM=j("old/control_manifest.json");
+need(eq(cfg.old_controls,Object.fromEntries(Object.entries(input.roles).filter(([n])=>n.startsWith("old/")&&n!=="old/workflow").map(([n,p])=>[n.slice(4),p]))),"All eleven exact predecessor controls");
+need(Object.keys(oldCM.files).length===10,"Ten old manifest members");
+for(const[name,p]of Object.entries(oldCM.files))need(eq(p,input.roles["old/"+name]),"Literal nested old control "+name);
+need(eq(cfg.artifact_limits,Object.fromEntries(Object.keys(cfg.artifact_limits).map(k=>[k,oldCfg.public_handoff[k]]))),"Unchanged exact product resource policy");
+need(eq(Object.keys(cm.files).sort(),Object.keys(input.roles).filter(n=>n.startsWith("current/")&&n!=="current/controls.json").map(n=>n.slice(8)).sort()),"Complete twelve-file operative manifest");
+for(const[name,p]of Object.entries(cm.files))need(eq(p,input.roles["current/"+name]),"Current nested manifest "+name);
+for(const[name,p]of Object.entries(cfg.data))need(eq(p,input.roles["current/"+name]),"Exact original source-data pin "+name);
+need(cfg.Root_acquisition_grant===null&&cfg.Root_native_acceptance===null&&cfg.prior_kernel_replay_credit===0,"No source grant or inherited replay");
+need(eq(cfg.exact_domain,{modules:7525,lean_files:8218,inputs:8228,registry_fragments:688,old_prefix_parts:[0,1,2],old_prefix_modules:619,fresh_suffix_modules:6906,common_batches:32,batches:36,required_fresh_official_replays:7525,required_literal_audits:5}),"Exact finite selected module and replay domain");
+const original=j("current/original-inputs.json"),graph=j("current/original-graph.json"),plan=j("current/original-plan.json"),pair=j("current/Cores-pair.json"),actual=j("support/source-actual");
+need(eq(oldCfg.snapshot,original.source.snapshot)&&eq(graph.snapshot,oldCfg.snapshot),"Exact original source domain");
+need(eq(H.pin(encoded(original.files)),original.source.input_inventory),"Complete original 8228-file inventory identity");
+need(Object.keys(original.files).length===8228&&Object.keys(original.files).filter(p=>p.startsWith("lean/")).length===8218,"Whole input/Lean cardinality");
+need(Object.keys(graph.graph).length===7525&&Object.keys(graph.weights).length===7525,"Whole source graph and weights");
+need(plan.module_count===7525&&plan.scheduled_compilation_memberships===7525&&plan.duplicated_compilation_memberships===0&&plan.inherited_replay_credit===0&&plan.parts.length===36,"Old complete disjoint selection");
+need(pair.path===cfg.changed_source.path&&eq(Object.fromEntries(Object.entries(pair.before).filter(([k])=>k!=="body")),cfg.changed_source.before)&&eq(Object.fromEntries(Object.entries(pair.after).filter(([k])=>k!=="body")),cfg.changed_source.after),"Exact selected one-path pair");
+need(eq(H.pin(pair.before.body),cfg.changed_source.before)&&eq(H.pin(pair.after.body),cfg.changed_source.after),"Whole proof-body images");
+const span=pair.spans[0],a=Array.from(H.utf8(pair.before.body)),b=Array.from(H.utf8(pair.after.body)),insert=Array.from(H.utf8("  have _ := hn\n"));
+need(pair.spans.length===1&&span.offset===911&&span.before===""&&span.after==="  have _ := hn\n"&&insert.length===15,"Only the selected 15-byte anonymous proof reference");
+need(eq(b,[...a.slice(0,911),...insert,...a.slice(911)])&&eq(a,[...b.slice(0,911),...b.slice(926)]),"Whole forward and exact original-byte inverse");
+const declarations=s=>s.split("\n").filter(l=>/^(?:private )?(?:theorem|def|abbrev|lemma|structure|inductive|namespace|end|import|set_option|#print axioms)\b/.test(l));
+need(eq(declarations(pair.before.body),declarations(pair.after.body)),"Every written declaration/import/option/axiom header remains literal");
+need(actual.commit===cfg.current.commit&&actual.tree===cfg.current.tree&&actual.Lean===cfg.current.lean_tree&&eq(H.pin(raw["support/source-actual"]),cfg.current_actual),"Actual b1fb snapshot binding");
+need(actual.operations.length===1&&actual.operations[0].path===pair.path&&actual.operations[0].before.git_blob===cfg.changed_source.before.git_blob&&actual.operations[0].after.git_blob===cfg.changed_source.after.git_blob,"Actual sole source operation");
+const native=actual.complete_native_changed_directory_providers;
+need(Object.keys(native).length===6,"Six complete changed native directory providers");
+for(const[path,record]of Object.entries(native)){
+ need(eq(H.pin(record.complete_provider_utf8),record.identity),"Whole actual provider "+path);
+ const p=JSON.parse(record.complete_provider_utf8);need(eq(p,record.parsed)&&p.truncated!==true&&T(H,p.tree).sha===p.sha,"Actual full native tree "+path);
+ if(path){const parent=path.includes("/")?path.slice(0,path.lastIndexOf("/")):"",name=path.split("/").pop();need(native[parent].parsed.tree.find(e=>e.path===name)?.sha===p.sha,"Complete actual ancestry "+path);}
+}
+need(native[""].parsed.sha===cfg.current.tree&&native.lean.parsed.sha===cfg.current.lean_tree,"Exact actual root and Lean");
+const leaf=native["lean/P196/DigitCarry/RunDynamics/BandBudgets"].parsed.tree.find(e=>e.path==="Cores.lean");
+need(leaf.mode==="100644"&&leaf.type==="blob"&&leaf.sha===cfg.changed_source.after.git_blob&&leaf.size===6966,"Fresh current source leaf");
+const cp=actual.complete_native_commit;need(eq(H.pin(cp.complete_provider_utf8),cp.identity)&&eq(JSON.parse(cp.complete_provider_utf8),cp.parsed)&&cp.parsed.sha===cfg.current.commit&&cp.parsed.tree.sha===cfg.current.tree,"Whole actual commit provider");
+const owners={},prefix=new Set(plan.parts.slice(0,3).flatMap(p=>p.targets));let edges=0,prefixBytes=0;
+for(const row of plan.parts){
+ need(row.index>=0&&row.index<36&&row.targets.length===new Set(row.targets).size,"Exact finite unique part "+row.index);
+ const expectedPrior=row.index<32?Array.from({length:row.index},(_,i)=>i):Array.from({length:32},(_,i)=>i);
+ need(eq(row.predecessors,expectedPrior),"Literal earlier-member domain "+row.index);
+ const prior=new Set(expectedPrior.flatMap(i=>plan.parts[i].targets)),own=new Set(row.targets);
+ for(const name of row.targets){need(owners[name]===undefined,"Unique selected owner "+name);owners[name]=row.index;need(graph.graph[name].every(d=>prior.has(d)||own.has(d)),"Complete batch suppliers "+name);}
+ if(row.index<32){need(eq([...own].sort(),[...row.topological_targets].sort()),"Complete local topological domain");const done=new Set(prior);for(const n of row.topological_targets){need(graph.graph[n].every(d=>done.has(d)),"Literal dependency order "+n);done.add(n);}}
+ need(row.new_source_bytes===row.targets.reduce((n,k)=>n+graph.weights[k],0),"Original complete source weight "+row.index);
+}
+need(eq(owners,plan.module_owners)&&Object.keys(owners).length===7525,"Whole disjoint ownership inverse");
+for(const[name,deps]of Object.entries(graph.graph)){
+ const path="lean/"+name.replaceAll(".","/")+".lean",r=original.files[path];
+ need(r&&r.mode==="100644"&&r.identity.bytes===graph.weights[name],"Whole original module source/weight "+name);
+ need(deps.every(d=>Object.hasOwn(graph.graph,d)),"All named source dependencies "+name);
+ if(prefix.has(name)){need(deps.every(d=>prefix.has(d)),"Reusable original prefix closed "+name);edges+=deps.length;prefixBytes+=r.identity.bytes;}
+}
+need(prefix.size===619&&plan.parts.slice(3).reduce((n,p)=>n+p.targets.length,0)===6906,"Exactly619 original plus6906 fresh");
+const changedName=pair.path.slice(5,-5).replaceAll("/",".");
+need(!prefix.has(changedName)&&owners[changedName]===3&&graph.weights[changedName]===6951,"Cores is outside the reused prefix");
+const currentFiles=Object.fromEntries(Object.entries(original.files).map(([p,row])=>[p,p===pair.path?{mode:"100644",identity:cfg.changed_source.after}:row]));
+need(Object.keys(currentFiles).filter(p=>!eq(currentFiles[p],original.files[p])).length===1,"Exact one-current-input delta");
+for(const name of prefix){const path="lean/"+name.replaceAll(".","/")+".lean";need(eq(currentFiles[path],original.files[path]),"Literal reused source "+name);}
+const core=raw["current/resume_core.py"],transport=raw["current/resume_transport.py"],driver=raw["current/resume_native.py"],tests=raw["current/test_resume.py"],delivery=raw["current/resume_delivery.py"];
+once(core,'return S.restore(products,destination,held["original-plan.json"],3,held["original-inputs.json"]["source"],\n         runtime_key,configuration["original"]["provider"],configuration["artifact_limits"],evidence,\n         old_delivery(configuration),S.module_pins(held["original-inputs.json"]["files"]))',"Literal original S.restore called under original scope");
+need(core.includes('result=S.emit('),"Literal producer invoked");
+need(core.includes('current-batch.json')&&core.includes('"inherited_replay_keys":0')&&core.includes('"kernel_replay_acceptance":False'),"Separate truthful fresh envelope and zero replay");
+const oldD=raw["old/public_full_verify.py"],start='        ledger=self.repo/"lean/.lake/kernel-replay-ok.json"\n',end='        self.check_after()\n';
+const block=oldD.slice(oldD.indexOf(start,oldD.indexOf("    def verify(")),oldD.indexOf(end,oldD.indexOf(start,oldD.indexOf("    def verify(")))+end.length);
+need(block.length===3675&&driver.includes(block),"Whole literal 3675-byte verifier/replay/five-audit block");
+need(driver.includes('self.prepare(True)')&&driver.includes('union=self.restored_prefix(S.BATCHES)')&&driver.includes('fresh_current_compilation_modules=6906')&&driver.includes('inherited_kernel_replay_credit=0'),"Only provenance/restore boundary differs");
+need(driver.includes('super().fixtures()')&&driver.includes('row["ran"]==row["expected"]==56'),"Every literal old65 plus exact new56");
+const methods=[...tests.matchAll(/^    def (test_[0-9][0-9]_[^(]+)\(/gm)].map(m=>m[1]);
+need(methods.length===56&&new Set(methods).size===56&&methods.every((m,i)=>Number(m.slice(5,7))===i+1),"Complete owned56 exact method IDs");
+const oldDirectory='            if info.is_dir():\n                inventory.append({"path":name,"directory":True,"bytes":0,"crc32":info.CRC});continue\n';
+const newDirectory='            if info.is_dir():\n                with archive.open(info) as source:\n                    C.need(source.read()==b"","Complete empty directory member and CRC read")\n                inventory.append({"path":name,"directory":True,"bytes":0,"crc32":info.CRC});continue\n';
+need(raw["support/directory-before-transport"].split(oldDirectory).length===2&&raw["support/directory-before-transport"].replace(oldDirectory,newDirectory)===transport,"Sole directory-read correction and whole inverse");
+need(transport.replace(newDirectory,oldDirectory)===raw["support/directory-before-transport"],"Directory guard exact original-byte inverse");
+need(transport.includes('info.orig_filename==name')&&tests.includes('for defect in ("crc","local-name")')&&tests.includes('z.writestr("payload/",b"")')&&tests.includes('body[central+16:central+20]=(1).to_bytes(4,"little")'),"Real whole ZIP directory/name/CRC regression branches");
+need(transport.includes('original_ZIP_requests'),"Durable one-request journal");
+
+const workflow=raw["support/workflow"],wfBuilder=new Function(raw["support/workflow-builder"])();
+const built=wfBuilder(H,raw["old/workflow"],{configuration:cfg,old_pins:cfg.old_controls,controls:H.pin(raw["current/controls.json"]),files:cm.files});
+need(built.workflow===workflow&&eq(built.correspondence,j("support/workflow-correspondence")),"Whole deterministic354-span workflow rebuild");
+const matches=[...workflow.matchAll(/^  (prefix|common\d\d|tail[0-3]|verify):\n/gm)];
+const names=matches.map(m=>m[1]),expectedNames=["prefix",...Array.from({length:29},(_,i)=>"common"+String(i+3).padStart(2,"0")),"tail0","tail1","tail2","tail3","verify"];
+need(eq(names,expectedNames),"Exact35 executable jobs");
+let workflowEdges=0;const jobBodies={};
+for(let i=0;i<matches.length;i++){
+ const name=names[i],body=workflow.slice(matches[i].index,i+1<matches.length?matches[i+1].index:workflow.length);jobBodies[name]=body;
+ need(body.includes("timeout-minutes: 360")&&body.includes("runs-on: ubuntu-24.04"),"Literal job/platform bound "+name);
+ once(body,"ref: "+cfg.current.commit,"Whole current source checkout "+name);
+ need(body.includes("persist-credentials: false")&&!body.includes("contents: write")&&!body.includes("pull_request_target"),"Read-only exact checkouts "+name);
+ once(body,"'"+cm.files["resume_native.py"].sha256+"'","Whole current caller pin "+name);
+ once(body,"--mode "+(name==="prefix"?"prefix":name==="verify"?"verify":"compile"),"Exact executable mode "+name);
+ need(body.includes("--manifest-sha256 "+H.pin(raw["current/controls.json"]).sha256)&&body.includes('--root-sha256 "$P196_CONTINUATION_ROOT_SHA256"'),"Exact external controls and Root pin "+name);
+ for(const audit of oldCfg.audits)once(body,"/"+audit.path,"Every literal audit selected "+name);
+ const dep=/^    needs: \[([^\]]*)\]$/m.exec(body);let want=[];
+ if(name!=="prefix"){
+  if(name==="verify")want=expectedNames.slice(0,-1);
+  else if(name.startsWith("tail"))want=expectedNames.slice(0,30);
+  else want=expectedNames.slice(0,expectedNames.indexOf(name));
+  need(dep&&eq(dep[1].split(", "),want),"Exact earlier-closure current dependencies "+name);workflowEdges+=want.length;
+  once(body,"'"+cm.files["resume_delivery.py"].sha256+"'","Whole exact same-run delivery pin "+name);
+  need(body.includes("PUBLIC_RESUMED_NEEDS:")&&body.includes("merge-multiple: false")&&body.includes("artifact-ids:"),"Explicit current producer artifacts "+name);
+  need(!body.includes("P196_ORIGINAL_TOKEN")&&!body.includes("actions: read"),"Only current same-run artifacts outside prefix "+name);
+ }else need(!dep,"Original prefix is the sole first job");
+ if(name!=="verify"&&name!=="prefix"){const index=name.startsWith("tail")?32+Number(name.slice(4)):Number(name.slice(6));once(body,"--partition "+index+" ","One exact current compilation membership "+name);}
+ need(body.includes("if: always()")&&body.includes("p196-resumed-evidence-"),"Complete diagnostic retention on every outcome "+name);
+}
+need(jobBodies.prefix.includes("actions: read")&&jobBodies.prefix.includes("P196_ORIGINAL_TOKEN:")&&jobBodies.prefix.includes("timeout-minutes: 180"),"Finite API-only original acquisition caller");
+need(jobBodies.prefix.indexOf("id: custody")<jobBodies.prefix.indexOf("id: objects")&&jobBodies.prefix.includes("custody_artifact_id")&&jobBodies.prefix.includes("compression-level: 0")&&jobBodies.prefix.includes("original-custody"),"All original container bytes retained before current bridge publication");
+need(!workflow.includes("--partition 0 ")&&!workflow.includes("--partition 1 ")&&!workflow.includes("--partition 2 "),"No original product masquerades as a fresh compilation");
+const install=j("support/render-interface"),pathRaw={};
+for(const path of Object.keys(install.static_files))pathRaw[path]=raw["current/"+path.split("/").pop()];
+pathRaw["workflow-template"]=workflow;
+const renderer=new Function(raw["support/renderer"])()(H,raw["support/render-interface"],pathRaw);
+const badJSON=['{"x":1,"x":2}','{"x":NaN}','{"x":Infinity}','{"x":1e0}','{"x":1.0}','{"x":-0}','{"x":9007199254740992}','{"x":1} trailing','[1,]','{"x":true,}'];
+for(const value of badJSON){let refused=false;try{renderer.strict(value);}catch(e){refused=true;}need(refused,"Strict parser refuses "+value);models.push({name:"strict-json:"+value,status:"REFUSED",scope:"Actual JavaScript parser; no Python, request or authority."});}
+need(renderer.same(renderer.strict('{"b":2,"a":[1,true,null]}'),renderer.strict('{"a":[1,true,null],"b":2}')),"Structural identity ignores only object key order");
+need(!renderer.same([1,true],[true,1])&&!renderer.same(1,true)&&!renderer.same({x:1},{x:1,y:2}),"Exact ordered arrays/types/key domains");
+for(const[rr,pp]of [[null,null],["{}",H.pin("{}")],["{}",null],['{"schema":"fake"}',H.pin('{"schema":"fake"}')]]){
+ let refused=false;try{renderer.render(rr,pp);}catch(e){refused=true;}need(refused,"No genuine Root input means no operative render");models.push({name:"missing-or-fake-root-"+models.length,status:"REFUSED",scope:"No positive genuine render was constructed."});
+}
+for(const change of ["drop-file","change-file","extra-file","template"]){
+ const bad={...pathRaw};
+ if(change==="drop-file")delete bad[Object.keys(install.static_files)[0]];
+ if(change==="change-file")bad[Object.keys(install.static_files)[0]]+="\n";
+ if(change==="extra-file")bad["unexpected"]="";
+ if(change==="template")bad["workflow-template"]+="\n";
+ let refused=false;try{new Function(raw["support/renderer"])()(H,raw["support/render-interface"],bad);}catch(e){refused=true;}
+ need(refused,"Whole rendered source substitution rejected "+change);models.push({name:"template-"+change,status:"REFUSED",scope:"Exact source/pin parser only."});
+}
+
+const priorTests=raw["support/directory-before-tests"];
+const getMethods=t=>{const ms=[...t.matchAll(/^    def (test_\d\d[^(]*)\(/gm)];return Object.fromEntries(ms.map((m,i)=>[m[1],t.slice(m.index,i+1<ms.length?ms[i+1].index:t.indexOf("\ndef main",m.index))]));};
+const oldMethods=getMethods(priorTests),newMethods=getMethods(tests);
+need(eq(Object.keys(oldMethods),Object.keys(newMethods)),"All56 prior owned case names remain");
+for(const[name,body]of Object.entries(oldMethods))if(!name.startsWith("test_27_")&&!name.startsWith("test_31_"))need(body===newMethods[name],"Other54 whole owned methods literal "+name);
+need(newMethods.test_27_complete_product_zip_crc_and_inverse.includes("R.validate_archive_inventory")&&newMethods.test_31_zip_crc_corruption_refused.includes("zipfile.BadZipFile"),"Positive whole inverse and real negative parser paths retained");
+const sourceTokens={
+ core:['"original_replay_credit":0','original["files"]','P.census(destination,modules,configuration["artifact_limits"])','S.validate_calls(','"predecessor_manifests"','"prerequisite_inventory"','current-batch.json','C.match(target,entry["identity"]'],
+ transport:['info.orig_filename==name','with archive.open(info) as source:','source.read()==b""','"all_member_CRCs_read":True','original_ZIP_requests'],
+ driver:['super().fixtures()','def runtime_unchanged(self):','self.current_compilation_calls()==[]','self.check_after()','C.limits(cpu=20880,address=8589934592)()','signal.alarm(20880)','S.BATCHES'],
+ delivery:['row.get("result")=="success"','R.current_delivery(value,{},index,provider)','N.read_controls(args)','value["bridge"]["artifact_id"]']
+};
+const bodies={core,transport,driver,delivery};
+for(const[role,tokens]of Object.entries(sourceTokens))for(const token of tokens)need(bodies[role].includes(token),"Carried concrete predicate "+role+":"+token);
+const result={schema:"p196.public-native.continuation-implementation-source-result.v1",status:"PASS_SOURCE_AND_QUALIFIED_JAVASCRIPT_MODELS_ONLY",source_conditions:checks,qualified_models:models.length,models,whole_roles:Object.keys(raw).length,scope:{target:cfg.current,modules:7525,original_compilation_prefix:619,prefix_edges:edges,prefix_source_bytes:prefixBytes,fresh_compilation_suffix:6906,official_same_object_replays_required:7525,literal_audits_required:5,workflow_jobs:35,workflow_dependency_edges:workflowEdges,old_cases:65,new_cases:56},operative_inputs:input.roles,whole_current_input_projection:H.pin(encoded(currentFiles)),complete_literal_verifier_block:H.pin(block),Python_execution:null,original_endpoint_requests:0,Root_INPUT:null,Root_acquisition_selection:null,positive_genuine_render:null,native_acceptance:null,qualification:"The original six archives and actual compilation products were not acquired or admitted. Source models establish finite correspondence and refusal behavior only. Root-authorized runtime must execute all65+56 cases, validate native original metadata/archives and exact compiler/library/runtime/product provenance, freshly compile6906 current modules, and freshly replay every7525 current object with allfive literal audits. A later7526 source domain requires a separately exact successor."};
+return JSON.stringify(result,null,2)+"\n";
+};

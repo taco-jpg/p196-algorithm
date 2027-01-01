@@ -1,0 +1,27 @@
+return function(H,T,queryRaw,censusRaw,deliveryRaw,matrixRaw){
+ const E=JSON.stringify,Q=JSON.parse(queryRaw),C=JSON.parse(censusRaw),L=JSON.parse(deliveryRaw),checks={count:0};
+ function need(v,n){checks.count++;if(!v)throw Error("C7_QUERY:"+n);}
+ need(C.base.commit==="c7c0017671be47966f284e60765d077c8077a293"&&C.base.tree==="7f2daea6520f6beb48296b1b11735d78d7a18da6","fixed-base");
+ need(E(H.pin(matrixRaw))===E(L.whole)&&L.whole_hosted===false,"whole-delivery");
+ need(Q.before==="ce08eb9466dc1d27410cab103b4538002ee421b9"&&Q.after==="ffc5798da67bd2817754cb6ee337d1e626c861bc","fixed-query");
+ const rows=JSON.parse(matrixRaw),queries=new Map(Q.tuples.map(r=>[E(r.tuple),r.index])),matched=new Map(),D=new Map();
+ need(Array.isArray(rows)&&rows.length===C.files&&rows.length===93114,"complete-leaf-count");
+ function directory(path){let d=D.get(path);if(d)return d;const at=path.lastIndexOf("/"),parent=path===""?null:directory(at<0?"":path.slice(0,at)),name=at<0?path:path.slice(at+1);d={path,depth:parent?parent.depth+1:0,entries:new Map()};D.set(path,d);if(parent){need(!parent.entries.has(name),"file-directory-collision:"+path);parent.entries.set(name,{path:name,mode:"040000",type:"tree",target:path});}return d;}
+ directory("");
+ for(let i=0;i<rows.length;i++){
+  const r=rows[i];need(Array.isArray(r)&&r.length===5,"row-shape:"+i);
+  const [path,mode,type,sha,bytes]=r;
+  need(typeof path==="string"&&path.length>0&&!path.startsWith("/")&&!path.includes("\\")&&!path.split("/").some(x=>x===""||x==="."||x===".."),"safe-path:"+i);
+  need(/^(100644|100755|120000)$/.test(mode)&&type==="blob"&&/^[0-9a-f]{40}$/.test(sha)&&Number.isSafeInteger(bytes)&&bytes>=0,"typed-leaf:"+i);
+  const at=path.lastIndexOf("/"),parent=directory(at<0?"":path.slice(0,at)),name=at<0?path:path.slice(at+1);
+  need(!parent.entries.has(name),"unique-leaf:"+i);parent.entries.set(name,{path:name,mode,type,sha,size:bytes});
+  const tuple=[mode,type,sha,bytes],q=queries.get(E(tuple));
+  if(q!==undefined){let a=matched.get(q);if(!a){a={query_index:q,tuple,paths:[]};matched.set(q,a);}a.paths.push({path,base_row:i});}
+ }
+ const hashes=new Map();for(const d of [...D.values()].sort((a,b)=>b.depth-a.depth)){const entries=[...d.entries.values()].map(e=>e.type==="tree"?{path:e.path,mode:e.mode,type:e.type,sha:hashes.get(e.target)}:e);const got=T(H,entries);hashes.set(d.path,got.sha);}
+ need(D.size===C.directories,"complete-directory-count");
+ need(hashes.get("")===C.base.tree,"native-root-reconstruction");
+ const matches=[...matched.values()].sort((a,b)=>a.query_index-b.query_index);
+ const result={schema:"p196.fixed210.c7-complete-base-query.v1",status:"PASS_COMPLETE_PINNED_BASE_LOOKUP_ONLY",inputs:{query:H.pin(queryRaw),census_index:H.pin(censusRaw),delivery_index:H.pin(deliveryRaw),matrix:H.pin(matrixRaw)},base:C.base,conditions:checks.count,files:rows.length,directories:D.size,native_root:hashes.get(""),query_count:Q.tuples.length,matched_queries:matches.length,matched_paths:matches.reduce((a,r)=>a+r.paths.length,0),unmatched_query_indexes:Q.tuples.filter(r=>!matched.has(r.index)).map(r=>r.index),matches,census_other_serialization_identity:C.derived_leaf_identity,qualification:"Every row of the exact old c7 leaf matrix was decoded and reconstructed to the actual native root. The census index's separate derived JSON serialization is not equated to this matrix. Complete current5518 projection still requires the selected later extensions and fresh selected membership; file content or native acceptance is not inferred."};
+ return result;
+};
