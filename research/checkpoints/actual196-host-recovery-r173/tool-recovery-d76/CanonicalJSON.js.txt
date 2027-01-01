@@ -1,0 +1,1 @@
+function c(v){if(Array.isArray(v))return "["+v.map(c).join(",")+"]";if(v!==null&&typeof v==="object")return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+c(v[k])).join(",")+"}";return JSON.stringify(v)}
