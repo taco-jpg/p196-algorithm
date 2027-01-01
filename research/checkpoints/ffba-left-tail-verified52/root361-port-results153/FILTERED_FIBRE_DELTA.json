@@ -1,0 +1,71 @@
+{
+  "schema": "ROOT361_FULL_DEPTH2_FIBRE_FILTER_DELTA_V1",
+  "base": {
+    "bytes": 7303,
+    "sha256": "cf91439d960143ea223339acadb62a9a43c2f1f900010d0862fbc96bb42a6d4e",
+    "git_blob": "9d2fc750577185637703662bd001ce5fdaa02c51"
+  },
+  "current": {
+    "bytes": 9165,
+    "sha256": "fdfe388c2851442f4230061545693502acedcedbb45d1101d121dedcad613045",
+    "git_blob": "acd93302f2876a0061b7e2ef648b2b351c98229b"
+  },
+  "deltas": [
+    {
+      "label": "stronger inputs",
+      "old_text": "function investigateExactSourceFibres(tables,carry,config) {",
+      "new_text": "function investigateFilteredSourceFibres(tables,carry,weightedFactory,config,previousFibres) {"
+    },
+    {
+      "label": "full observer and cached weak fibres",
+      "old_text": "const start=[0,3,live,live+m],offsets=[],targets=[];",
+      "new_text": "const start=[0,3,live,live+m],offsets=[],targets=[];\nconst W=weightedFactory(tables,2,config.fullObserverStateLimit,config.transitionCacheLimit),fullCache=new Map(),baseCache=new Map();\nconst weakFibreCache=new Map(previousFibres.map(f=>[f.count+\"/\"+f.slot+\"/\"+f.target.join(\",\"),f]));\nlet reusedFibres=0,projectionChecks=0;"
+    },
+    {
+      "label": "full state and checked projection",
+      "old_text": "function wordKey(w){return (w.length-1)+\"/\"+(w.charCodeAt(w.length-1)-65)+\"/\"+profile(w).join(\",\");}",
+      "new_text": "function weakKey(w){return (w.length-1)+\"/\"+(w.charCodeAt(w.length-1)-65)+\"/\"+profile(w).join(\",\");}\nfunction carryOf(w){return profile(w).find(x=>x>=3&&x<11)-3;}\nfunction baseKey(w){if(!baseCache.has(w))baseCache.set(w,W.run(w,0).id);return baseCache.get(w);}\nfunction full(w){\n if(fullCache.has(w))return fullCache.get(w);\n const r=W.run(w,2),s=r.state,ids=[W.unpack(s.base)[5],3+carryOf(w)];\n for(const[p,c]of s.pairs)ids.push(live+p*m+W.unpack(W.banks[1][c].base)[2]);\n for(const[c,z]of s.extras)ids.push(done+W.unpack(W.banks[1][c].base)[2]*11+z);\n const projected=[...new Set(ids)].sort((a,b)=>a-b);\n if(JSON.stringify(projected)!==JSON.stringify(profile(w)))throw Error(\"FULL_TO_WEAK_PROJECTION_MISMATCH:\"+w);\n projectionChecks++;fullCache.set(w,r.id);return r.id;\n}\nfunction wordKey(w){return (w.length-1)+\"/\"+(w.charCodeAt(w.length-1)-65)+\"/\"+carryOf(w)+\"/\"+full(w);}"
+    },
+    {
+      "label": "cache lookup",
+      "old_text": "function exactFibre(w){\n const n=w.length-1,slot=w.charAt(w.length-1),T=profile(w),memo=new Map();reach(n);",
+      "new_text": "function exactFibre(w){\n const wk=weakKey(w);if(weakFibreCache.has(wk)){reusedFibres++;return weakFibreCache.get(wk);}\n const n=w.length-1,slot=w.charAt(w.length-1),T=profile(w),memo=new Map();reach(n);"
+    },
+    {
+      "label": "retain complete weak results",
+      "old_text": "if(!words.includes(w)||words.some(v=>wordKey(v)!==wordKey(w)))throw Error(\"Exact fibre consistency\");\n return {representative:w,count:n,slot:w.charCodeAt(w.length-1)-65,target:T,words,complete:true,constraint_states:memo.size};",
+      "new_text": "if(!words.includes(w)||words.some(v=>weakKey(v)!==weakKey(w)))throw Error(\"Exact fibre consistency\");\n const f={representative:w,count:n,slot:w.charCodeAt(w.length-1)-65,target:T,words,complete:true,constraint_states:memo.size};\n weakFibreCache.set(wk,f);return f;"
+    },
+    {
+      "label": "filter complete candidate set",
+      "old_text": "const w=queue[qi],k=wordKey(w),f=exactFibre(w);fibres.push(f);",
+      "new_text": "const w=queue[qi],k=wordKey(w),weak=exactFibre(w),bk=baseKey(w);\n  const words=weak.words.filter(v=>baseKey(v)===bk&&wordKey(v)===k);\n  if(!words.includes(w))throw Error(\"FULL_FIBRE_LOST_REPRESENTATIVE\");\n  const f={...weak,representative:w,words,weak_word_count:weak.words.length,full_observer_state:full(w)};fibres.push(f);"
+    },
+    {
+      "label": "result schema",
+      "old_text": "schema:\"ROOT361_EXACT_NFA_TARGET_FIBRE_EXPLORATION_V1\"",
+      "new_text": "schema:\"ROOT361_EXACT_FULL_DEPTH2_FILTERED_TARGET_FIBRE_V1\""
+    },
+    {
+      "label": "candidate",
+      "old_text": "candidate:\"observer(firstNonNine3,Image481) times carry8, exact center and pair count\"",
+      "new_text": "candidate:\"Full six-coordinate depth-two weighted raw-prefix observer times carry8, exact center and pair count\""
+    },
+    {
+      "label": "save full states and weak cache",
+      "old_text": "fibres,rows,growthFrontier,witness,stop,statistics:{",
+      "new_text": "fibres,weak_fibres:[...weakFibreCache.values()],rows,growthFrontier,witness,stop,full_observer:{banks:W.banks,observed_words:[...fullCache.entries()].map(([word,state])=>({word,state,base:baseKey(word)})),projection_checks:projectionChecks,state_counts:W.banks.map(x=>x.length)},statistics:{reused_weak_fibres:reusedFibres,"
+    },
+    {
+      "label": "scope",
+      "old_text": "\"Original underlying NFA only; no determinized-global observer graph or old graph is rerun. Every reported complete fibre includes all valid words at that exact pair count and full prefix mask. This is computational evidence, not a Lean acceptance or all-time P196 claim.\"",
+      "new_text": "\"Exact smaller fibres form a candidate superset through the full-to-weak profile projection. Every encountered full projection is checked; a general Lean projection proof remains pending. Complete smaller fibres are filtered by exact full depth-two state, count, center and carry8. No global census is repeated. No Lean acceptance or all-time P196 claim.\""
+    }
+  ],
+  "old_complete_fibres": {
+    "bytes": 8264,
+    "sha256": "ced93138ea6ae75f25c3d6d9d8ca358e9e129a68d7cad0b2c8b9b11c138d86ba",
+    "git_blob": "9645faa198be7d3fdadac023195c18ede385e540"
+  },
+  "static_syntax_correction": "Default argument removed before first execution because strict functions require simple parameters. No earlier candidate execution or source publication occurred."
+}
