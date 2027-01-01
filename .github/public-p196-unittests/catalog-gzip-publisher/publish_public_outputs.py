@@ -291,13 +291,16 @@ def original_terminal_join(evidence, phase, raw, operation):
 
 
 def verify_binary_pair(before, after, patch):
-    need(set(patch) == {"method","offset","unchanged_suffix_bytes","old_middle_base64",
-                        "new_middle_base64","before","after","forward_exact","inverse_exact"}
-         and patch["method"] == "exact-binary-prefix-middle-suffix"
-         and R.valid_pin(patch["before"]) == pin(before)
-         and R.valid_pin(patch["after"]) == pin(after)
-         and patch["forward_exact"] is True and patch["inverse_exact"] is True,
-         "EXACT_COMPLETE_BINARY_PAIR")
+    try:
+        need(set(patch) == {"method","offset","unchanged_suffix_bytes","old_middle_base64",
+                            "new_middle_base64","before","after","forward_exact","inverse_exact"}
+             and patch["method"] == "exact-binary-prefix-middle-suffix"
+             and R.valid_pin(patch["before"]) == pin(before)
+             and R.valid_pin(patch["after"]) == pin(after)
+             and patch["forward_exact"] is True and patch["inverse_exact"] is True,
+             "EXACT_COMPLETE_BINARY_PAIR")
+    except R.Refusal as error:
+        raise C.Refuse(str(error)) from error
     offset, suffix = patch["offset"], patch["unchanged_suffix_bytes"]
     need(type(offset) is int and type(suffix) is int and 0 <= offset <= min(len(before),len(after))
          and 0 <= suffix <= min(len(before),len(after))-offset, "EXACT_BINARY_PAIR_BOUNDS")
