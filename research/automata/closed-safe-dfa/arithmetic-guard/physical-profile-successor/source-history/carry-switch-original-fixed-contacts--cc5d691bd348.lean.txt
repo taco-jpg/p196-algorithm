@@ -1,0 +1,268 @@
+import P196.CarrySwitchOriginalMixedContacts
+
+/-! Fixed finite contact colors on cofinally late actual rows.
+This applies the existing live_finite_choice three times. The actual start
+n and first-contact t remain in every witness; no infinite actual tail or
+following-cap transition is asserted. SOURCE_ONLY_NOT_COMPILED. -/
+namespace N152CarrySeparation.CarrySwitchOriginalFixedContacts
+
+open PaperThreeRun
+open Agent107.FoldedTransducer (inputCenter)
+open N152CarrySeparation.CarrySwitchCofinalProfile
+open N152CarrySeparation.CarrySwitchCofinalMaximal
+open N152CarrySeparation.CarrySwitchPhysicalSeeds
+open N152CarrySeparation.CarrySwitchPhysicalEvolution
+open N152CarrySeparation.CarrySwitchMaximalRuns
+open N152CarrySeparation.CarrySwitchOriginalRuns
+open N152CarrySeparation.CarrySwitchOriginalPredecessor
+open N152CarrySeparation.CarrySwitchProfileFragments
+open N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor
+open N152CarrySeparation.CarrySwitchOriginalProfileSuccessor
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate GreatestActual)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes realizes_downward)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchStockLineage
+open N152CarrySeparation.CarrySwitchStockCycleReturns
+open N152CarrySeparation.CarrySwitchOriginalFirstReserveLoss
+open N152CarrySeparation.CarrySwitchOriginalFirstContact
+open N152CarrySeparation.CarrySwitchPositiveStockCycle
+open N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+open N152CarrySeparation.CarrySwitchOriginalMixedContacts
+
+/- The next four private adapters are literal credited copies from
+Root MixedContacts1c002cc3. Existing private access is not assumed. -/
+private theorem realizes_fits (q : Nat → Nat) (L threshold : Nat)
+    (c : Candidate) (K n : Nat) (h : Realizes q L threshold c K n) :
+    Fits K (markedPattern c.1.1 c.2) (actualRuns q L n) := by
+  rcases h with ⟨hControl,hFit⟩
+  change threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=c.1.1 ∧
+    centerWord (rows q L n) (fullWidth q L n)=c.1.2 at hControl
+  have hLength : (actualRuns q L n).length=c.1.1.length := by
+    have hl := congrArg List.length hControl.2.1
+    simpa only [List.length_map] using hl
+  apply fits_of_getD
+  · simpa only [markedPattern,List.length_ofFn] using hLength.symm
+  · intro i hi
+    have hiP : i<c.1.1.length := by
+      simpa only [markedPattern,List.length_ofFn] using hi
+    have hiR : i<(actualRuns q L n).length := by omega
+    have hiMap : i<((actualRuns q L n).map Prod.fst).length := by
+      simpa only [List.length_map] using hiR
+    have hGet : (markedPattern c.1.1 c.2).getD i (0,none) =
+        (c.1.1[i],c.2 ⟨i,hiP⟩) := by
+      rw [getD_at _ i _ hi]
+      simp only [markedPattern,List.getElem_ofFn]
+      change (c.1.1[i],c.2 ⟨i,hiP⟩)=(c.1.1[i],c.2 ⟨i,hiP⟩)
+      rfl
+    rw [hGet]
+    refine ⟨?_,hFit ⟨i,hiP⟩⟩
+    have hh := congrArg (fun xs : List Nat => xs.getD i 0) hControl.2.1
+    change ((actualRuns q L n).map Prod.fst).getD i 0=c.1.1.getD i 0 at hh
+    rw [getD_at _ i 0 hiMap,getD_at _ i 0 hiP,List.getElem_map] at hh
+    rw [getD_at _ i (0,0) hiR]
+    exact hh.symm
+
+private theorem greatest_successor
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold≤t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c) :
+    GreatestActual q L threshold (profileSuccessor c) := by
+  obtain ⟨N,points,hN,hInjective,hRange,hPositive,hOutgoing,hRestricted,hEdges,hPeriods⟩ :=
+    N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.original_periodic_profile_family
+      q L B threshold ha hLow
+  obtain ⟨i,hi⟩ := (hRange c).mpr hc
+  obtain ⟨j,hj⟩ := hOutgoing i
+  apply (hRange (profileSuccessor c)).mp
+  exact ⟨j,hj.symm.trans (congrArg profileSuccessor hi)⟩
+
+private theorem greatest_iterate
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ t, threshold≤t →
+      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c) (j : Nat) :
+    GreatestActual q L threshold (iterate profileSuccessor j c) := by
+  induction j with
+  | zero => exact hc
+  | succ j ih =>
+      exact greatest_successor q L B threshold ha hLow
+        (iterate profileSuccessor j c) ih
+
+private theorem greatest_marked_rank_eq
+    (q : Nat → Nat) (L threshold : Nat) (c d : Candidate)
+    (hc : GreatestActual q L threshold c)
+    (hd : GreatestActual q L threshold d) :
+    rank (markedPattern d.1.1 d.2)=rank (markedPattern c.1.1 c.2) := by
+  have hRanks :
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank d =
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c :=
+    Nat.le_antisymm (hc.2 _ hd.1) (hd.2 _ hc.1)
+  have hC : rank (markedPattern c.1.1 c.2) =
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by
+    simpa only [markedPattern,
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank] using
+      rank_ofFn c.1.1.length (fun i => (c.1.1[i],c.2 i))
+  have hD : rank (markedPattern d.1.1 d.2) =
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank d := by
+    simpa only [markedPattern,
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank] using
+      rank_ofFn d.1.1.length (fun i => (d.1.1[i],d.2 i))
+  exact hD.trans (hRanks.trans hC.symm)
+
+private theorem contact_index_lt_rank
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ s, threshold≤s →
+      (transitionSupport (halfWidth q L s) (low q L s)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c) (n t i : Nat)
+    (hOne : Realizes q L threshold (iterate profileSuccessor t c) 1 (n+t))
+    (hi : i<(stockLengths
+      (markedPattern (iterate profileSuccessor t c).1.1
+        (iterate profileSuccessor t c).2)
+      (actualRuns q L (n+t))).length) :
+    i<rank (markedPattern c.1.1 c.2) := by
+  have hFit := realizes_fits q L threshold
+    (iterate profileSuccessor t c) 1 (n+t) hOne
+  have hLength := stock_lengths_length 1
+    (markedPattern (iterate profileSuccessor t c).1.1
+      (iterate profileSuccessor t c).2)
+    (actualRuns q L (n+t)) hFit
+  have hGreatest := greatest_iterate q L B threshold ha hLow c hc t
+  have hRank := greatest_marked_rank_eq q L threshold c
+    (iterate profileSuccessor t c) hc hGreatest
+  rw [hLength,hRank] at hi
+  exact hi
+
+/-- Literal data at one actual first contact, with its phase, ordered short
+coordinate and short value named explicitly. Reserve growth is kept separate
+so the finite-choice predicate is downward in its requested reserve. -/
+def FixedContactCore
+    (q : Nat → Nat) (L threshold : Nat) (c : Candidate)
+    (p i0 g r i : Nat) (v : Int) (n t : Nat) : Prop :=
+  p<t ∧ t≤reserveLossHorizon q L c n p i0 ∧
+  (∀ j, j<t →
+    Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) ∧
+  Realizes q L threshold (iterate profileSuccessor t c) 1 (n+t) ∧
+  ¬ Realizes q L threshold (iterate profileSuccessor t c) 3 (n+t) ∧
+  t%p=r ∧ iterate profileSuccessor t c=iterate profileSuccessor r c ∧
+  g<(stockLengths
+    (markedPattern (iterate profileSuccessor t c).1.1
+      (iterate profileSuccessor t c).2)
+    (actualRuns q L (n+t))).length ∧
+  i<(stockLengths
+    (markedPattern (iterate profileSuccessor t c).1.1
+      (iterate profileSuccessor t c).2)
+    (actualRuns q L (n+t))).length ∧
+  i≠g ∧
+  1≤actualStock q L c n t i ∧ actualStock q L c n t i≤2 ∧
+  cycleStockShift c p i<0 ∧
+  actualStock q L c n t i =
+    actualStock q L c n r i+
+      ((t/p : Nat) : Int)*cycleStockShift c p i ∧
+  actualStock q L c n t i=v
+
+/-- One positive stock, one contact phase, one ordered short-stock index and
+one literal short value work before every reserve and late-time request.
+The returned n,t are still actual finite witnesses, with the full fixed
+profile, finite coordinates and true center retained through Realizes. -/
+theorem original_cofinal_fixed_contacts
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ s, threshold≤s →
+      (transitionSupport (halfWidth q L s) (low q L s)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)
+    (i0 : Nat) (hNegative : cycleStockShift c p i0<0) :
+    ∃ g r i : Nat, ∃ v : Int,
+      g<rank (markedPattern c.1.1 c.2) ∧
+      0<cycleStockShift c p g ∧
+      r<p ∧ i<rank (markedPattern c.1.1 c.2) ∧
+      i≠g ∧ cycleStockShift c p i<0 ∧
+      (v=1 ∨ v=2) ∧
+      ∀ H T : Nat, ∃ n t : Nat, T≤n ∧
+        FixedContactCore q L threshold c p i0 g r i v n t ∧
+        (H : Int)≤actualStock q L c n t g := by
+  obtain ⟨g,hg,hPositive,hMixed⟩ :=
+    original_cofinal_mixed_first_contacts q L B threshold ha hLow
+      c hc p hp hReturn i0 hNegative
+  let d := rank (markedPattern c.1.1 c.2)
+  let R (r i : Nat) (v : Int) (K n : Nat) : Prop :=
+    ∃ t : Nat,
+      FixedContactCore q L threshold c p i0 g r i v n t ∧
+      (K : Int)≤actualStock q L c n t g
+  have hDown (r i : Nat) (v : Int) : Downward (R r i v) := by
+    intro A B n hAB h
+    obtain ⟨t,hCore,hLarge⟩ := h
+    exact ⟨t,hCore,by omega⟩
+  have hUnion : Live (fun K n =>
+      ∃ r ∈ List.range p, ∃ i ∈ List.range d,
+        ∃ v ∈ ([1,2] : List Int), R r i v K n) := by
+    intro K
+    obtain ⟨n,t,hn,hpt,hHorizon,hBefore,hOne,hNotThree,hPhase,
+        hgActual,hLarge,i,hi,hDistinct,hOneI,hTwoI,hNegI,hEquation⟩ :=
+      hMixed K K
+    have hiRank := contact_index_lt_rank q L B threshold ha hLow
+      c hc n t i hOne hi
+    have hValueCases :
+        actualStock q L c n t i=1 ∨ actualStock q L c n t i=2 := by
+      omega
+    have hValue : actualStock q L c n t i ∈ ([1,2] : List Int) := by
+      simpa using hValueCases
+    refine ⟨n,hn,t%p,List.mem_range.mpr (Nat.mod_lt t hp),
+      i,List.mem_range.mpr hiRank,actualStock q L c n t i,hValue,t,?_,hLarge⟩
+    exact ⟨hpt,hHorizon,hBefore,hOne,hNotThree,rfl,hPhase,
+      hgActual,hi,hDistinct,hOneI,hTwoI,hNegI,hEquation,rfl⟩
+  have hDownPhase (r : Nat) :
+      Downward (fun K n =>
+        ∃ i ∈ List.range d,
+          ∃ v ∈ ([1,2] : List Int), R r i v K n) := by
+    intro A B n hAB h
+    obtain ⟨i,hi,v,hv,hR⟩ := h
+    exact ⟨i,hi,v,hv,hDown r i v A B n hAB hR⟩
+  obtain ⟨r,hr,hLiveR⟩ :=
+    live_finite_choice (List.range p)
+      (fun r K n =>
+        ∃ i ∈ List.range d,
+          ∃ v ∈ ([1,2] : List Int), R r i v K n)
+      hDownPhase hUnion
+  have hDownIndex (i : Nat) :
+      Downward (fun K n =>
+        ∃ v ∈ ([1,2] : List Int), R r i v K n) := by
+    intro A B n hAB h
+    obtain ⟨v,hv,hR⟩ := h
+    exact ⟨v,hv,hDown r i v A B n hAB hR⟩
+  obtain ⟨i,hi,hLiveI⟩ :=
+    live_finite_choice (List.range d)
+      (fun i K n =>
+        ∃ v ∈ ([1,2] : List Int), R r i v K n)
+      hDownIndex hLiveR
+  obtain ⟨v,hv,hLiveV⟩ :=
+    live_finite_choice ([1,2] : List Int)
+      (fun v K n => R r i v K n)
+      (fun v => hDown r i v) hLiveI
+  have hVCases : v=1 ∨ v=2 := by
+    simpa using hv
+  obtain ⟨n0,hn0,t0,hCore0,hLarge0⟩ := hLiveV 0
+  rcases hCore0 with
+    ⟨_,_,_,_,_,_,_,_,_,hNe,_,_,hNeg,_,_⟩
+  refine ⟨g,r,i,v,hg,hPositive,
+    List.mem_range.mp hr,List.mem_range.mp hi,hNe,hNeg,hVCases,?_⟩
+  intro H T
+  obtain ⟨n,hn,t,hCore,hLarge⟩ := hLiveV (max H T)
+  have hHT := Nat.le_max_left H T
+  have hTN := Nat.le_max_right H T
+  exact ⟨n,t,Nat.le_trans hTN hn,hCore,by omega⟩
+
+#print axioms FixedContactCore
+#print axioms original_cofinal_fixed_contacts
+
+end N152CarrySeparation.CarrySwitchOriginalFixedContacts
