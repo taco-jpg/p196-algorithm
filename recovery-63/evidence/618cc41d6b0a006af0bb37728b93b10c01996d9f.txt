@@ -1,0 +1,21 @@
+return async function(B,H,load,store,count=48){
+const selectionRaw=load("RC179:text-selection"),S=JSON.parse(selectionRaw),P=load("RC179:text-progress"),project=new Function(load("RC179:text-projector"))(),batch=load("RC179:text-partial")||[],first=P.next-batch.length,end=Math.min(first+count,S.records.length);
+if(!P.routing_projection)P.routing_projection=[];
+while(P.next<end){
+ const rows=S.records.slice(P.next,Math.min(P.next+4,end)),rs=await Promise.allSettled(rows.map(r=>B.blob({git_blob:r.tuple[2],bytes:r.tuple[3]})));
+ for(let j=0;j<rs.length;j++){
+  const r=rows[j],got=rs[j];if(got.status!=="fulfilled"){P.failures.push({selection_index:P.next,query_index:r.query_index,error:String(got.reason)});store("RC179:text-progress",P);store("RC179:text-partial",batch);throw got.reason;}
+  const v=project(H,selectionRaw,r,got.value);batch.push(v);P.records.push({query_index:r.query_index,identity:v.identity,format:r.format,pack_pending:true});P.whole_bytes+=v.identity.bytes;
+  P.routing_projection.push({query_index:v.query_index,identity:v.identity,imports:v.imports,namespaces:v.namespaces,audit_commands:v.audit_commands});
+  if(r.format==="markdown"){store("RC179:md:"+r.query_index,got.value);P.markdown.push({query_index:r.query_index,identity:v.identity,original_paths:r.original_paths});}
+  if(v.non_English.length)P.non_English.push({query_index:r.query_index,identity:v.identity,format:r.format,lines:v.non_English.length});
+  P.next++;store("RC179:text-progress",P);store("RC179:text-partial",batch);
+ }
+}
+const raw=JSON.stringify({schema:"p196.fixed179.whole-text-projection-pack.v1",selection:H.pin(selectionRaw),first_selection_index:first,last_selection_index:end-1,records:batch},null,2)+"\n";
+const pin=await B.publish("fixed179/text/projection-"+String(P.packs.length+1).padStart(3,"0")+".json",raw);
+P.packs.push({identity:pin,first,last:end-1,queries:batch.map(x=>x.query_index)});for(const r of P.records)if(r.pack_pending){delete r.pack_pending;r.pack=pin;}
+store("RC179:text-progress",P);store("RC179:text-partial",[]);
+const progressRaw=JSON.stringify(P,null,2)+"\n",progressPin=await B.publish("fixed179/text/progress-"+String(P.next).padStart(3,"0")+".json",progressRaw);store("RC179:text-progress-pin",progressPin);
+return {completed:P.next,total:S.records.length,bytes:P.whole_bytes,pack:pin,progress:progressPin,non_English:P.non_English.length};
+};

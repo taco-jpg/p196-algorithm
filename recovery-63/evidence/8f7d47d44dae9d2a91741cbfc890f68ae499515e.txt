@@ -1,0 +1,15 @@
+return function(H,T,base,ops,providers){
+const need=(x,m)=>{if(!x)throw Error(m);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),dirs={};
+need(ops.length===2&&ops[0].operation==="D"&&ops[1].operation==="A"&&same(ops[0].before,ops[1].after)&&ops[0].after===null&&ops[1].before===null&&ops[0].path!==ops[1].path,"One exact content-preserving rename");
+const paths=new Set([""]);for(const op of ops){need(!op.path.startsWith("/")&&op.path.split("/").every(x=>x&&x!=="."&&x!==".."),"Safe path");const ps=op.path.split("/");for(let i=1;i<ps.length;i++)paths.add(ps.slice(0,i).join("/"));}
+need(same([...paths].sort(),Object.keys(providers).sort()),"Exact affected provider domain");
+for(const path of paths){const p=providers[path];need(p&&same(H.pin(p.complete_provider_utf8),p.identity),"Whole actual native provider");const b=JSON.parse(p.complete_provider_utf8);need(same(b,p.parsed)&&b.truncated===false&&T(H,b.tree).sha===b.sha,"Exact native tree");dirs[path]={path,children:{},leaves:{},before_sha:b.sha,provider:p.complete_provider_utf8,before_entries:b.tree,after_entries:[]};}
+need(dirs[""].before_sha===base.tree,"Current actual root");
+for(const path of paths){if(path==="")continue;const ps=path.split("/"),name=ps.pop(),parent=ps.join("/"),e=dirs[parent].before_entries.find(x=>x.path===name);need(e&&e.type==="tree"&&e.mode==="040000"&&e.sha===dirs[path].before_sha,"Exact parent edge");dirs[parent].children[name]=path;}
+for(const op of ops){const ps=op.path.split("/"),name=ps.pop(),d=dirs[ps.join("/")],e=d.before_entries.find(x=>x.path===name);if(op.operation==="D")need(e&&e.mode===op.before.mode&&e.type==="blob"&&e.sha===op.before.git_blob&&e.size===op.before.bytes,"Exact original source leaf");else need(!e,"Exact absent destination");d.leaves[name]=op;}
+const order=[...paths].sort((a,b)=>b.split("/").filter(Boolean).length-a.split("/").filter(Boolean).length);
+for(const path of order){const d=dirs[path],m=new Map(d.before_entries.map(e=>[e.path,{...e}]));for(const [name,op]of Object.entries(d.leaves)){if(op.operation==="D")m.delete(name);else m.set(name,{path:name,mode:op.after.mode,type:"blob",sha:op.after.git_blob,size:op.after.bytes});}for(const [name,ch]of Object.entries(d.children))m.set(name,{path:name,mode:"040000",type:"tree",sha:dirs[ch].after_sha});need(m.size>0,"No empty canonical directory introduced");d.after_entries=[...m.values()];d.after_sha=T(H,d.after_entries).sha;
+const inv=new Map(d.after_entries.map(e=>[e.path,{...e}]));for(const name of [...Object.keys(d.leaves),...Object.keys(d.children)]){const old=d.before_entries.find(e=>e.path===name);if(old)inv.set(name,old);else inv.delete(name);}need(T(H,[...inv.values()]).sha===d.before_sha,"Whole inverse");
+}
+return{schema:"p196.bounded-exact-subject-rename-work.v1",base,operations:ops,expected_tree:dirs[""].after_sha,expected_files:base.files,counts:{A:1,M:0,D:1,R:0},semantic_renames:1,directories:dirs,install_method:"COMPLETE_AFFECTED_DIRECTORY_REBUILD_WITH_LITERAL_UNRELATED_ENTRIES"};
+};

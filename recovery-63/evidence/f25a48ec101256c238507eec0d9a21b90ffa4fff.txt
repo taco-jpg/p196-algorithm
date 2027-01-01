@@ -1,0 +1,74 @@
+return function(H,T,INPUTraw,rawByRole){
+const I=JSON.parse(INPUTraw);let conditions=0;
+function need(ok,label){conditions++;if(!ok)throw Error(label);}
+function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function pin(raw,p){need(typeof raw==="string","WHOLE_ROLE_TEXT");const q=H.pin(raw);need(q.git_blob===p.git_blob&&q.bytes===p.bytes&&q.sha256===p.sha256,"WHOLE_ROLE_PIN");}
+const B={};need(same(Object.keys(rawByRole).sort(),I.roles.map(r=>r.role).sort()),"EXACT_ROLE_DOMAIN");
+for(const r of I.roles){pin(rawByRole[r.role],r.identity);B[r.role]=JSON.parse(rawByRole[r.role]);}
+const row=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+const rows=xs=>xs.map(row).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+function validTree(p,sha){need(p&&p.sha===sha&&p.truncated===false&&Array.isArray(p.tree),"COMPLETE_NATIVE_TREE");need(T(H,p.tree).sha===sha,"NATIVE_GIT_TREE_HASH");for(const e of p.tree)need((e.type==="tree"&&e.mode==="040000")||(e.type==="blob"&&["100644","100755"].includes(e.mode)),"REGULAR_NATIVE_ENTRY");return p.tree;}
+function leaf(e,x){return e&&e.mode===x.mode&&e.type===x.type&&e.sha===x.git_blob&&e.size===x.bytes;}
+function asEntry(name,x){return{path:name,mode:x.mode,type:x.type,sha:x.git_blob,size:x.bytes};}
+const protectedPaths=[...B.aliases.selected.map(x=>x.current_path),...B.paths.paths.map(x=>x.path)];
+need(B.aliases.selected.length===69&&B.paths.paths.length===2447,"FIXED_ROUTE_DOMAINS");
+let current=I.source,allOps=[],steps=[],spanCount=0;
+for(const stage of I.stages){
+ const W=B[stage.work],A=B[stage.actual],C=B[stage.commit],P=B[stage.pairs];
+ need(W.base.commit===current.commit&&W.base.tree===current.tree&&W.base.files===133670,"CURRENT_BASE_CHAIN");
+ need(A.before.commit===current.commit&&A.before.tree===current.tree&&A.before.files===133670,"ACTUAL_BEFORE_CHAIN");
+ need(A.after.tree===W.expected_tree&&A.after.files===133670&&W.expected_files===133670,"ACTUAL_AFTER_COUNT_ROOT");
+ need(C.sha===A.after.commit&&C.tree.sha===A.after.tree,"ACTUAL_COMMIT_TREE");
+ need(C.parents.length===1&&C.parents[0].sha===current.commit,"SOLE_PARENT_ANCESTRY");
+ need(W.operations.length===stage.modified&&A.counts.M===stage.modified&&A.counts.A===0&&A.counts.D===0&&A.counts.R===0,"EXACT_M_ONLY_DOMAIN");
+ need(P.pairs.length===stage.modified,"EXACT_SOURCE_PAIR_DOMAIN");
+ const expectedDirs=new Set([""]),ops=new Map();
+ for(const o of W.operations){
+  need(typeof o.path==="string"&&o.path.startsWith("lean/P196/Boundaries/")&&!ops.has(o.path),"CANONICAL_LEAN_OPERATION");
+  need(o.before&&o.after&&o.before.mode==="100644"&&o.after.mode==="100644"&&o.before.type==="blob"&&o.after.type==="blob","REGULAR_MODIFICATION");
+  need(o.before.git_blob!==o.after.git_blob,"GENUINE_SOURCE_MODIFICATION");ops.set(o.path,o);
+  const ps=o.path.split("/");for(let n=1;n<ps.length;n++)expectedDirs.add(ps.slice(0,n).join("/"));
+  for(const p of protectedPaths)need(p!==o.path&&!p.startsWith(o.path+"/")&&!o.path.startsWith(p+"/"),"ROUTE_DISJOINTNESS");
+ }
+ need(same([...expectedDirs].sort(),Object.keys(W.directories).sort()),"COMPLETE_CHANGED_ANCESTRY_DOMAIN");
+ need(same([...expectedDirs].sort(),Object.keys(A.complete_native_after_directories).sort()),"COMPLETE_ACTUAL_AFTER_DOMAIN");
+ const verified={};
+ for(const d of [...expectedDirs].sort((a,b)=>b.split("/").length-a.split("/").length||b.length-a.length)){
+  const w=W.directories[d],bp=JSON.parse(w.provider),ap=JSON.parse(A.complete_native_after_directories[d]);
+  const before=validTree(bp,w.before_sha),after=validTree(ap,w.after_sha);
+  need(same(rows(before),rows(w.before_entries)),"WHOLE_WORK_BEFORE");
+  need(same(rows(after),rows(w.after_entries)),"WHOLE_ACTUAL_AFTER");
+  const f=new Map(before.map(e=>[e.path,{...e}]));
+  const direct=[...ops.values()].filter(o=>o.path.slice(0,o.path.lastIndexOf("/"))===d);
+  const children=[...expectedDirs].filter(p=>p&&(p.includes("/")?p.slice(0,p.lastIndexOf("/")):"")===d);
+  for(const o of direct){const name=o.path.slice(d.length+1);need(leaf(f.get(name),o.before),"EXACT_BEFORE_LEAF");f.set(name,asEntry(name,o.after));need(leaf(after.find(e=>e.path===name),o.after),"EXACT_ACTUAL_AFTER_LEAF");}
+  for(const child of children){const name=child.slice(d?d.length+1:0),v=verified[child];need(v&&f.get(name)?.type==="tree"&&f.get(name).sha===v.before,"CHILD_BEFORE_BOUNDARY");f.set(name,{path:name,mode:"040000",type:"tree",sha:v.after});}
+  need(T(H,[...f.values()]).sha===w.after_sha&&same(rows([...f.values()]),rows(after)),"EXACT_FORWARD_NATIVE_TREE");
+  const inv=new Map(after.map(e=>[e.path,{...e}]));
+  for(const o of direct){const name=o.path.slice(d.length+1);need(leaf(inv.get(name),o.after),"INVERSE_AFTER_LEAF");inv.set(name,asEntry(name,o.before));}
+  for(const child of children){const name=child.slice(d?d.length+1:0),v=verified[child];need(inv.get(name)?.sha===v.after,"INVERSE_CHILD_BOUNDARY");inv.set(name,{path:name,mode:"040000",type:"tree",sha:v.before});}
+  need(T(H,[...inv.values()]).sha===w.before_sha&&same(rows([...inv.values()]),rows(before)),"COMPLETE_NATIVE_INVERSE");
+  verified[d]={before:w.before_sha,after:w.after_sha};
+ }
+ need(verified[""].before===current.tree&&verified[""].after===A.after.tree,"ROOT_FORWARD_INVERSE");
+ const broot=JSON.parse(W.directories[""].provider).tree,aroot=JSON.parse(A.complete_native_after_directories[""]).tree;
+ need(same(rows(broot.filter(x=>x.path!=="lean")),rows(aroot.filter(x=>x.path!=="lean"))),"ALL_NON_LEAN_ROOT_BOUNDARIES_LITERAL");
+ for(const pair of P.pairs){
+  const op=ops.get(pair.path);need(!!op,"SOURCE_PAIR_PATH");
+  pin(pair.before_utf8,pair.before);pin(pair.after_utf8,pair.after);
+  need(op.before.git_blob===pair.before.git_blob&&op.before.bytes===pair.before.bytes&&op.after.git_blob===pair.after.git_blob&&op.after.bytes===pair.after.bytes,"SOURCE_PAIR_OPERATION_JOIN");
+  let x=pair.before_utf8;
+  for(const s of pair.spans){need(Number.isSafeInteger(s.start)&&Number.isSafeInteger(s.end)&&s.end>=s.start&&x.slice(s.start,s.end)===s.before,"SEQUENTIAL_SOURCE_SPAN");x=x.slice(0,s.start)+s.after+x.slice(s.end);spanCount++;}
+  need(x===pair.after_utf8,"WHOLE_SOURCE_FORWARD");
+  for(const s of [...pair.spans].reverse()){need(x.slice(s.start,s.start+s.after.length)===s.after,"SEQUENTIAL_SOURCE_INVERSE_SPAN");x=x.slice(0,s.start)+s.before+x.slice(s.start+s.after.length);}
+  need(x===pair.before_utf8,"WHOLE_SOURCE_INVERSE");
+  need(pair.public_headers_literal===true&&pair.imports_literal===true&&pair.options_literal===true,"RETAINED_ORIGINAL_SOURCE_REVIEW_QUALIFICATION");
+ }
+ allOps.push(...W.operations.map(o=>({operation:"M",path:o.path,before:{mode:o.before.mode,type:o.before.type,git_blob:o.before.git_blob,bytes:o.before.bytes},after:{mode:o.after.mode,type:o.after.type,git_blob:o.after.git_blob,bytes:o.after.bytes}})));
+ steps.push({source:current,target:{commit:A.after.commit,tree:A.after.tree,files:A.after.files},modified:stage.modified,complete_before_after_directories:expectedDirs.size,work:H.pin(rawByRole[stage.work]),actual:H.pin(rawByRole[stage.actual]),source_pairs:H.pin(rawByRole[stage.pairs]),commit:H.pin(rawByRole[stage.commit])});
+ current={commit:A.after.commit,tree:A.after.tree,files:A.after.files};
+}
+need(same(current,I.target)&&allOps.length===4&&spanCount===13,"FINAL_FOUR_MODIFICATION_TARGET");
+need(new Set(allOps.map(o=>o.path)).size===4,"DISTINCT_SOURCE_PATHS");
+return JSON.stringify({schema:"p196.fixed179.exact-current-transport.v1",status:"PASS_SOURCE_AND_NATIVE_TREE_ONLY",input:H.pin(INPUTraw),source:I.source,target:current,counts:{A:0,M:4,R:0,D:0,files:133670},steps,operations:allOps,source_spans:spanCount,protected_aliases:69,protected_new_paths:2447,all_non_lean_root_entries_literal:true,conditions,current_native_acceptance:null,qualification:"Only exact source pairs and complete native tree inverses are checked. No Lean execution, theorem-proof validation, runtime acceptance, new source authority, or physical mutation is performed."},null,2)+"\n";
+};

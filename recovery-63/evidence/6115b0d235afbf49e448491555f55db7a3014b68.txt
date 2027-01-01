@@ -1,0 +1,10 @@
+return async function(H,T,tools,work,state,budget,save){
+const order=Object.values(work.directories).sort((a,b)=>b.path.split("/").filter(Boolean).length-a.path.split("/").filter(Boolean).length||a.path.localeCompare(b.path));let done=0;
+for(const n of order){if(state.completed_directories[n.path]){if(state.completed_directories[n.path].sha!==n.after_sha)throw Error("Recorded completed identity differs");continue;}if(done>=budget)break;for(const p of Object.values(n.children))if(state.completed_directories[p]?.sha!==work.directories[p].after_sha)throw Error("Child not complete");
+if(n.after_entries.length===0)throw Error("Empty directory requires separate review");const entries=[];let current=null;
+for(let off=0;off<n.after_entries.length;off+=100){const chunk=n.after_entries.slice(off,off+100);entries.push(...chunk);const expected=T(H,entries).sha,prior=state.writes.find(w=>w.method==="COMPLETE_DIRECTORY"&&w.path===n.path&&w.offset===off&&w.entries===chunk.length&&w.base_tree===current&&w.expected_tree===expected&&w.status==="CREATE_ACKNOWLEDGED");
+if(prior){current=expected;continue;}const intent={method:"COMPLETE_DIRECTORY",path:n.path,offset:off,entries:chunk.length,base_tree:current,expected_tree:expected,status:"INTENT"};state.writes.push(intent);save(state);
+const response=await tools.mcp__codex_apps__github_create_tree({repository_full_name:"taco-jpg/p196-algorithm",...(current?{base_tree_sha:current}:{}),tree_elements:chunk.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}))});
+if(response.isError||response.structuredContent?.sha!==expected){intent.status="FAILED_OR_UNKNOWN";state.failures.push({path:n.path,offset:off,response});save(state);throw Error("Complete directory tree write");}intent.status="CREATE_ACKNOWLEDGED";current=expected;save(state);}
+if(current!==n.after_sha)throw Error("Whole target tree differs");state.completed_directories[n.path]={sha:current,complete_entries:n.after_entries.length};done++;save(state);}
+return{completed:Object.keys(state.completed_directories).length,total:order.length,writes:state.writes.length,complete:Object.keys(state.completed_directories).length===order.length};};

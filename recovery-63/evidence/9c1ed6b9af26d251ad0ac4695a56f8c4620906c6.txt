@@ -1,0 +1,49 @@
+return function(H,T,INPUTraw,rawByRole){
+const I=JSON.parse(INPUTraw);let conditions=0;
+function need(ok,s){conditions++;if(!ok)throw Error(s);}
+function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function pin(raw,p){need(typeof raw==="string","WHOLE_TEXT");const q=H.pin(raw);need(q.git_blob===p.git_blob&&q.bytes===p.bytes&&q.sha256===p.sha256,"WHOLE_IDENTITY");}
+const B={};need(same(Object.keys(rawByRole).sort(),I.roles.map(x=>x.role).sort()),"EXACT_ROLES");
+for(const x of I.roles){pin(rawByRole[x.role],x.identity);B[x.role]=JSON.parse(rawByRole[x.role]);}
+const C=B.continuation,P=B.paths,O=B.operations,R=B.root,F=B.commit,N=B.providers;
+need(C.target.commit===I.base.commit&&C.target.tree===I.base.tree&&C.tracked_paths===I.base.files,"EXACT_SELECTED_BASE");
+need(F.sha===I.base.commit&&F.tree.sha===I.base.tree,"CURRENT_COMMIT_ROOT");
+need(R.sha===I.base.tree&&R.truncated===false&&T(H,R.tree).sha===I.base.tree,"WHOLE_CURRENT_ROOT");
+need(Array.isArray(P.paths)&&P.paths.length===2447&&O.operations.length===2432,"FINITE_PATH_DOMAIN");
+const expectedPayload=O.operations.map(o=>({path:o.path,kind:"payload",query_index:o.origin.query_index}));
+need(same(P.paths.filter(x=>x.kind==="payload"),expectedPayload),"EXACT_PAYLOAD_PATHS");
+need(P.paths.filter(x=>x.kind==="english-copy").length===7&&P.paths.filter(x=>x.kind==="support").length===8,"EXACT_SUPPORT_DOMAIN");
+const newProviders=new Map();
+need(Array.isArray(N.providers)&&N.providers.length===3,"BOUNDED_NEW_PROVIDER_DOMAIN");
+for(const x of N.providers){
+ pin(x.complete_provider_utf8,x.identity);const p=JSON.parse(x.complete_provider_utf8);
+ need(p.sha===x.sha&&p.truncated===false&&T(H,p.tree).sha===x.sha,"WHOLE_NEW_NATIVE_PROVIDER");
+ need(!newProviders.has(x.sha),"UNIQUE_NEW_NATIVE_PROVIDER");newProviders.set(x.sha,p.tree);
+}
+const used=new Map(),witnesses=[],seen=new Set(),allPaths=P.paths.map(x=>x.path);
+for(const x of P.paths){
+ need(typeof x.path==="string"&&x.path.length>0&&!x.path.startsWith("/")&&!x.path.endsWith("/")&&!/[\\\0\r\n]/.test(x.path)&&x.path.split("/").every(s=>s&&s!=="."&&s!==".."),"SAFE_CURRENT_PATH");
+ need(!seen.has(x.path),"NO_DUPLICATE_DESTINATION");seen.add(x.path);
+ for(let k=1,ps=x.path.split("/");k<ps.length;k++)need(!allPaths.includes(ps.slice(0,k).join("/")),"NO_FILE_DIRECTORY_PREFIX_COLLISION");
+ const parts=x.path.split("/"),chain=[];let sha=I.base.tree,path="",closed=false;
+ for(let n=0;n<parts.length;n++){
+  let entries,origin;
+  if(Object.prototype.hasOwnProperty.call(C.trees,sha)){entries=C.trees[sha];origin="REUSED_COMPLETE_NATIVE_COUNT_PROOF";}
+  else{entries=newProviders.get(sha);origin="THREE_NEW_WHOLE_IMMEDIATE_PROVIDERS";}
+  need(Array.isArray(entries),"COMPLETE_REQUIRED_DIRECTORY");
+  if(!used.has(sha)){
+   need(T(H,entries).sha===sha,"COMPLETE_REUSED_NATIVE_HASH");
+   const names=new Set();for(const e of entries){need(typeof e.path==="string"&&!e.path.includes("/")&&!names.has(e.path),"UNIQUE_IMMEDIATE_ENTRY");names.add(e.path);need((e.type==="tree"&&e.mode==="040000")||(e.type==="blob"&&["100644","100755"].includes(e.mode)),"REGULAR_TREE_ENTRY");}
+   used.set(sha,{index:used.size,sha,origin,entries:entries.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}))});
+  }
+  const d=used.get(sha);chain.push({path,tree_index:d.index});const e=entries.find(e=>e.path===parts[n]);
+  if(!e){witnesses.push({path:x.path,kind:x.kind,query_index:x.query_index??null,chain,absent_component:parts[n],absent_prefix:parts.slice(0,n+1).join("/")});closed=true;break;}
+  need(n<parts.length-1,"PROPOSED_PATH_ALREADY_EXISTS");need(e.type==="tree"&&e.mode==="040000","BLOCKING_FILE_IN_PATH");
+  path=parts.slice(0,n+1).join("/");sha=e.sha;
+ }
+ need(closed,"EVERY_PATH_ABSENCE_CLOSED");
+}
+need(witnesses.length===2447&&witnesses.filter(x=>x.kind==="payload").length===2432,"ALL_DESTINATIONS_ABSENT");
+for(const sha of newProviders.keys())need(used.has(sha),"NO_UNRELATED_NEW_TREE_READ");
+return JSON.stringify({schema:"p196.fixed179.destination-absence-proof.v1",status:"PASS_AT_EXACT_SELECTED_TREE",input:H.pin(INPUTraw),base:I.base,counts:{paths:2447,payloads:2432,english_copies:7,support:8,complete_directories:used.size,new_immediate_providers:3},directories:[...used.values()],witnesses,conditions,qualification:"Complete native Git directory entries prove each selected destination absent at the selected tree. This is not a corpus-wide absence claim, a physical addition, or runtime/admission authority."},null,2)+"\n";
+};

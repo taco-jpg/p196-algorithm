@@ -1,0 +1,21 @@
+return function(H,selectionRaw,row,raw){
+"use strict";
+const S=JSON.parse(selectionRaw),expected=S.records.find(x=>x.query_index===row.query_index);
+if(JSON.stringify(expected)!==JSON.stringify(row)||typeof raw!=="string")throw Error("EXACT_TEXT_SELECTION");
+const identity=H.pin(raw),t=row.tuple;
+if(identity.git_blob!==t[2]||identity.bytes!==t[3]||t[1]!=="blob"||!["100644","100755"].includes(t[0]))throw Error("WHOLE_ORIGINAL_TEXT_IDENTITY");
+const lines=raw.split(/\r?\n/),imports=[],namespaces=[],declarations=[],audit_commands=[],headings=[],status_lines=[],non_English=[],links=[];
+for(let i=0;i<lines.length;i++){
+ const text=lines[i],m=/^\s*(?:public\s+)?import\s+(.+?)\s*$/.exec(text);
+ if(m)imports.push({line:i+1,names:m[1].split(/\s+/).filter(x=>!x.startsWith("--")),text});
+ const n=/^\s*(namespace|end)\s+([A-Za-z0-9_'.]+)\s*(?:--.*)?$/.exec(text);if(n)namespaces.push({line:i+1,kind:n[1],name:n[2],text});
+ const d=/^\s*(?:(?:private|protected|noncomputable|unsafe|partial|local|scoped)\s+)*(def|theorem|lemma|abbrev|structure|inductive|class|instance)\s+([A-Za-z0-9_'.]+)/.exec(text);
+ if(d)declarations.push({line:i+1,kind:d[1],name:d[2],text});
+ if(/^\s*#(?:check|print|eval|synth|reduce)\b/.test(text))audit_commands.push({line:i+1,text});
+ if(/^\s*#{1,6}\s+/.test(text))headings.push({line:i+1,text});
+ if(/\b(?:uncompiled|compiled|compilation|uninvoked|unentered|rejected|rejection|failed|failure|source.only|pending|accepted|admitted|admission|conditional|obligation|unproved|unproven|not.proved|not.establish|not.resolve|open.question)\b/i.test(text))status_lines.push({line:i+1,text});
+ if(/[\u3400-\u9fff]/.test(text))non_English.push({line:i+1,text});
+ if(row.format==="markdown"){for(const x of text.matchAll(/!?\[[^\]]*\]\(([^)]+)\)/g))links.push({line:i+1,target:x[1],literal:x[0]});}
+}
+return {query_index:row.query_index,tuple:t,identity,original_paths:row.original_paths,version_indexes:row.version_indexes,format:row.format,line_count:lines.length,header:lines.slice(0,80).map((text,i)=>({line:i+1,text})),imports,namespaces,declarations,audit_commands,headings,status_lines,non_English,links,original_claims_only:true,source_execution:false,current_native_acceptance:null};
+};

@@ -1,0 +1,101 @@
+return function(H,INPUTraw,rawByRole){
+const I=JSON.parse(INPUTraw);let conditions=0;
+function c(ok,s){conditions++;if(!ok)throw Error(s);}
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function pin(raw,p){c(typeof raw==="string","WHOLE_TEXT");const q=H.pin(raw);c(q.git_blob===p.git_blob&&q.bytes===p.bytes&&q.sha256===p.sha256,"EXACT_WHOLE_PIN");}
+c(eq(Object.keys(rawByRole).sort(),I.roles.map(x=>x.role).sort()),"EXACT_INPUT_ROLES");for(const r of I.roles)pin(rawByRole[r.role],r.identity);
+const E=JSON.parse(rawByRole.english_pairs),W=JSON.parse(rawByRole.english_whole),P=JSON.parse(rawByRole.metadata_pairs),O=JSON.parse(rawByRole.support_operations),D=JSON.parse(rawByRole.destination_paths),M=JSON.parse(rawByRole.membership),R=JSON.parse(rawByRole.support_routes),V=JSON.parse(rawByRole.original_versions);
+const paths=new Set(D.paths.map(x=>x.path)),routeMap=new Map(R.routes.map(r=>[r.query_index,r]));
+c(E.pairs.length===7&&W.pairs.length===7&&P.pairs.length===3,"EXACT_PAIR_DOMAINS");
+c(R.routes.length===2501&&V.versions.length===2877&&paths.size===2447,"EXACT_ORIGINAL_AND_DESTINATION_DOMAINS");
+let spanCount=0;const outputs=[];
+function lines(s){c(!/[\r\u000b\u000c\u001c-\u001e\u0085\u2028\u2029]/.test(s),"LF_LINE_PROTOCOL");return s.endsWith("\n")?s.slice(0,-1).split("\n"):s.split("\n");}
+function literals(s){return s.match(/\x60[^\x60\n]*\x60|https?:\/\/[^\s)>]+|[0-9a-f]{40}|\d+/g)||[];}
+for(const p of E.pairs){
+ const w=W.pairs.find(w=>w.query_index===p.query_index),r=routeMap.get(p.query_index);
+ c(w&&r&&r.current_path===p.source_path&&p.english_path===p.source_path.replace(/\.md$/,".english.md"),"EXACT_SOURCE_COPY_ROUTE");
+ pin(w.original_utf8,p.source);pin(w.english_utf8,p.english);
+ c(eq(r.tuple,["100644","blob",p.source.git_blob,p.source.bytes]),"ORIGINAL_SOURCE_TUPLE");
+ c(paths.has(p.source_path)&&paths.has(p.english_path),"PROPOSED_SOURCE_AND_COPY_PATH");
+ c(p.banner.startsWith("> **English reading copy.**")&&!p.banner.includes("\n")&&w.english_utf8.startsWith(p.banner+"\n\n"),"EXACT_RECOGNIZED_BANNER_SEPARATOR");
+ const body=w.english_utf8.slice(p.banner.length+2);let x="",at=0;
+ for(const s of p.spans){
+  c(Number.isSafeInteger(s.offset)&&s.offset>=at&&w.original_utf8.slice(s.offset,s.offset+s.before.length)===s.before,"EXACT_ORDERED_TRANSLATION_SPAN");
+  c(s.before==="和"||s.before==="我","REVIEWED_TRANSLATION_WORD");
+  const l=w.original_utf8[s.offset-1]||"",rr=w.original_utf8[s.offset+1]||"",word=s.before==="和"?"and":"I";
+  const expected=(/[A-Za-z0-9]/.test(l)?" ":"")+word+(/[A-Za-z0-9\x60]/.test(rr)?" ":"");
+  c(s.after===expected,"EXACT_REVIEWED_ENGLISH_TRANSLATION");
+  x+=w.original_utf8.slice(at,s.offset)+s.after;at=s.offset+s.before.length;spanCount++;
+ }
+ x+=w.original_utf8.slice(at);c(x===body,"COMPLETE_ENGLISH_FORWARD");
+ for(const s of [...p.spans].reverse()){
+  const d=p.spans.filter(t=>t.offset<s.offset).reduce((n,t)=>n+t.after.length-t.before.length,0),pos=s.offset+d;
+  c(x.slice(pos,pos+s.after.length)===s.after,"EXACT_TRANSLATION_INVERSE_SPAN");x=x.slice(0,pos)+s.before+x.slice(pos+s.after.length);
+ }
+ c(x===w.original_utf8,"WHOLE_ORIGINAL_RECOVERED");
+ c(!/[\u3400-\u9fff]/.test(w.english_utf8),"COMPLETE_ENGLISH_COPY");
+ c(lines(w.original_utf8).length===lines(body).length&&lines(body).length===p.original_line_count,"LINE_CORRESPONDENCE");
+ const strip=s=>s.replace(/<!-- organization:coverage start -->[\s\S]*?<!-- organization:coverage end -->\s*/g,"");
+ c(lines(strip(w.original_utf8)).length===lines(strip(body)).length&&eq(p.body_line_map,lines(strip(body)).map((_,i)=>i+1)),"COVERAGE_STRIPPED_BODY_LINE_MAP");
+ c(eq(literals(w.original_utf8),literals(body)),"CODE_URL_PIN_NUMBER_LITERALS");
+ outputs.push({path:p.english_path,identity:p.english});
+}
+c(spanCount===213,"EXACT_TRANSLATION_SPAN_TOTAL");
+
+const metaPaths=["README.md","docs/OPEN_PROBLEMS.md","docs/audit/documentation_language_exceptions.json"];
+c(eq(P.pairs.map(p=>p.path),metaPaths),"EXACT_THREE_METADATA_PATHS");
+for(const p of P.pairs){
+ pin(p.before_utf8,p.before);pin(p.after_utf8,p.after);
+ const m=M.auxiliary_metadata_rows.find(r=>r.path===p.path);
+ c(m&&eq(m.tuple,["100644","blob",p.before.git_blob,p.before.bytes]),"ACTUAL_METADATA_BEFOREIMAGE");
+ let x=p.before_utf8;
+ c(p.spans.length===1,"ONE_EXACT_METADATA_INSERTION");
+ for(const s of p.spans){
+  c(s.before===""&&Number.isSafeInteger(s.offset)&&s.offset>=0&&s.offset<=x.length,"ADDITIVE_METADATA_SPAN");
+  if(p.path!=="docs/audit/documentation_language_exceptions.json")c(s.offset===p.before_utf8.length,"APPEND_ONLY_MAINTAINED_PROSE");
+  x=x.slice(0,s.offset)+s.after+x.slice(s.offset);
+ }
+ c(x===p.after_utf8,"METADATA_WHOLE_FORWARD");
+ for(const s of [...p.spans].reverse()){c(x.slice(s.offset,s.offset+s.after.length)===s.after,"METADATA_INVERSE_SPAN");x=x.slice(0,s.offset)+x.slice(s.offset+s.after.length);}
+ c(x===p.before_utf8,"METADATA_COMPLETE_OLD_BYTES");
+ outputs.push({path:p.path,identity:p.after});
+}
+const LP=P.pairs[2],LB=JSON.parse(LP.before_utf8),LA=JSON.parse(LP.after_utf8);
+c(LB.exceptions.length===550&&LA.exceptions.length===557,"LANGUAGE_550_TO_557");
+c(eq(LA.exceptions.slice(0,550),LB.exceptions)&&eq(LA.embedded_evidence,LB.embedded_evidence)&&LA.schema===LB.schema,"ALL_PRIOR_LANGUAGE_AUTHORITY_LITERAL");
+for(let n=0;n<7;n++){const p=E.pairs[n],a=LA.exceptions[550+n];c(a.path===p.source_path&&a.sha256===p.source.sha256&&a.english_companion===p.english_path,"EXACT_NEW_LANGUAGE_PAIR");}
+const base="docs/audit/migrations/fixed-through-6986bf722c29/";
+const fileRoles={ENGLISH_PAIRS:"english_pairs",ORIGINAL_VERSIONS:"original_versions",CONTROL_ROLES:"control_roles",SUBJECT_ROUTES:"support_routes",SOURCE_REVIEW:"source_review",HISTORICAL_STATUS:"historical_status",README:"guide",RESTORATION:"restoration"};
+for(const[name,role]of Object.entries(fileRoles)){const path=base+name+(["README","RESTORATION"].includes(name)?".md":".json");c(paths.has(path),"SUPPORT_DESTINATION");outputs.push({path,identity:H.pin(rawByRole[role])});}
+c(outputs.length===18&&O.operations.length===18,"EXACT_FIFTEEN_A_THREE_M");
+const outputMap=new Map(outputs.map(o=>[o.path,o.identity]));
+c(outputMap.size===18,"UNIQUE_OUTPUT_PATHS");
+for(const o of O.operations){
+ const p=outputMap.get(o.path);c(p&&o.after.mode==="100644"&&o.after.type==="blob"&&o.after.git_blob===p.git_blob&&o.after.bytes===p.bytes,"EXACT_SUPPORT_OPERATION_AFTER");
+ if(o.operation==="A")c(o.before===null&&paths.has(o.path),"SUPPORT_ADD_ABSENCE_DOMAIN");
+ else{const m=P.pairs.find(p=>p.path===o.path);c(o.operation==="M"&&m&&o.before.git_blob===m.before.git_blob&&o.before.bytes===m.before.bytes&&o.before.mode==="100644"&&o.before.type==="blob","EXACT_METADATA_BEFORE");}
+}
+c(O.operations.filter(o=>o.operation==="A").length===15&&O.operations.filter(o=>o.operation==="M").length===3,"EXACT_A_M_COUNTS");
+c(O.counts.total_A===2447&&O.counts.proposed_total_files===136117&&O.base.files===133670,"EXACT_PROPOSED_FILE_COUNT");
+c(O.qualifications.actual_target_not_constructed===true&&O.qualifications.current_native_acceptance===null&&O.qualifications.final_source_capacity_format_grant===null,"NO_FABRICATED_GRANTS");
+
+const SR=JSON.parse(rawByRole.source_review),HS=JSON.parse(rawByRole.historical_status);
+c(SR.whole_authentication.selected_texts===464&&SR.whole_authentication.whole_bytes===7224426&&SR.text_projections.length===464&&SR.markdown_projections.length===84,"EXACT_TEXT_AUTHENTICATION_DOMAIN");
+c(SR.scope.full_markdown_prose_reading_claim===false&&SR.scope.source_execution===false&&SR.scope.new_native_acceptance===null,"SOURCE_REVIEW_LIMITS");
+c(HS.current_native_acceptance===null&&HS.original_actions_requests===0&&HS.original_proof_or_observer_execution===0&&HS.markdown_status_records.length===84,"HISTORICAL_STATUS_LIMITS");
+for(const s of HS.markdown_status_records){const m=SR.markdown_projections.find(m=>m.query_index===s.query_index),r=routeMap.get(s.query_index);c(m&&r&&eq(s.source,m.identity)&&eq(s.original_paths,m.original_paths)&&eq(s.original_qualification_lines,m.qualification_lines)&&s.current_path===r.current_path,"LITERAL_ORIGINAL_STATUS_PROJECTION");}
+for(const s of HS.named_runtime_records){const r=routeMap.get(s.query_index);c(r&&eq(r.tuple,s.tuple)&&r.current_path===s.current_path&&eq(r.original_paths,s.original_paths)&&eq(r.original_version_indexes,s.version_indexes)&&s.current_native_acceptance===null,"EXACT_NAMED_ORIGINAL_ROLE");}
+function resolve(from,to){const a=from.split("/").slice(0,-1);for(const p of to.split("/")){if(p==="."||!p)continue;if(p===".."){c(a.length>0,"NO_REFERENCE_ESCAPE");a.pop();}else a.push(p);}return a.join("/");}
+const known=new Set([...paths,...R.routes.map(r=>r.current_path),...metaPaths]);let links=0;
+const markdown=[[base+"README.md",rawByRole.guide],[base+"RESTORATION.md",rawByRole.restoration],...P.pairs.filter(p=>p.path!=="docs/audit/documentation_language_exceptions.json").map(p=>[p.path,p.spans[0].after])];
+for(const[path,text]of markdown){
+ c(!/[\u3400-\u9fff]/.test(text),"MAINTAINED_ENGLISH_PROSE");
+ for(const m of text.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)){
+  const target=m[1].split("#")[0];if(!target||/^[a-z]+:/i.test(target))continue;
+  c(known.has(resolve(path,target)),"EXACT_NEW_MAINTAINED_LINK");links++;
+ }
+}
+for(const subject of new Set(R.routes.map(r=>r.subject)))c(rawByRole.guide.includes("| "+subject+" |"),"EVERY_SUBJECT_REACHABLE");
+c(rawByRole.guide.includes("SOURCE_REVIEW.json")&&rawByRole.restoration.includes("ORIGINAL_VERSIONS.json"),"RESTORATION_ENTRY_POINTS");
+return JSON.stringify({schema:"p196.fixed179.support-metadata-review.v1",status:"PASS_AUTHOR_SOURCE_ONLY_PROPOSAL",input:H.pin(INPUTraw),counts:{support_A:15,metadata_M:3,english_copies:7,translation_spans:213,language_before:550,language_after:557,proposed_total_A:2447,proposed_files:136117,checked_new_markdown_links:links},outputs,conditions,current_native_acceptance:null,physical_installation:false,final_capacity_or_format_selection:null,qualification:"Exact source/copy and metadata inverses, original status qualifications, selected link targets and the finite proposed operation domain are checked. Current membership, directory absence and four-M transport retain their separately sealed proofs."},null,2)+"\n";
+};

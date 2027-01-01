@@ -1,0 +1,8 @@
+return async function(B,H,load,store,count=8){
+const api=new Function(load("RC179:stream-source"))()(H,load("RC179:stream-input"),load("RC179:query"),load("RC179:catalog")),s=load("RC179:stream-state"),D=JSON.parse(load("RC179:catalog")).deliveries[JSON.parse(load("RC179:stream-input")).inventory_role];
+let result;const end=Math.min(s.next+count,D.parts.length);
+while(s.next<end){const ps=D.parts.slice(s.next,Math.min(s.next+2,end)),rs=await Promise.allSettled(ps.map(p=>B.blob(p.base64_utf8)));
+for(let j=0;j<rs.length;j++){const r=rs[j];if(r.status!=="fulfilled"){store("RC179:stream-state",s);throw r.reason;}result=api.consume(s,r.value);store("RC179:stream-state",s);}}
+if(s.next===D.parts.length){const out=api.finish(s),pin=await B.publish("fixed179/membership/complete-baseline-query-intersection.json",out);store("RC179:baseline",out);store("RC179:baseline-pin",pin);store("RC179:stream-state",null);return {complete:true,counts:JSON.parse(out).counts,baseline:pin};}
+const raw=JSON.stringify(s,null,2)+"\n",p=await B.publish("fixed179/membership/stream-state-"+String(s.next).padStart(2,"0")+".json",raw);store("RC179:stream-state-pin",p);return {progress:result,state:p};
+};

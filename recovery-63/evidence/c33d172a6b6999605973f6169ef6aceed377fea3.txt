@@ -1,0 +1,12 @@
+return async function(H,IO,raw,role,journal,save){
+const whole=H.pin(raw);if(journal.whole&&JSON.stringify(journal.whole)!==JSON.stringify(whole))throw Error("Different resumed whole body");
+journal.whole=whole;journal.parts=journal.parts||[];journal.utf16_end=journal.utf16_end||0;journal.byte_end=journal.byte_end||0;save(journal);
+let at=journal.utf16_end;
+while(at<raw.length){let end=Math.min(at+500000,raw.length);if(end<raw.length&&raw.charCodeAt(end-1)>=0xd800&&raw.charCodeAt(end-1)<=0xdbff)end--;let body=raw.slice(at,end);
+while(H.utf8(body).length>650000){end=at+Math.floor((end-at)*0.8);if(raw.charCodeAt(end-1)>=0xd800&&raw.charCodeAt(end-1)<=0xdbff)end--;body=raw.slice(at,end);}
+const ack=await IO.host(body),n=journal.parts.length+1;journal.parts.push({sequence:n,role:role+".parts/part-"+String(n).padStart(3,"0")+".txt",utf16_start:at,utf16_end:end,byte_offset:journal.byte_end,identity:ack.identity});journal.utf16_end=end;journal.byte_end+=ack.identity.bytes;save(journal);at=end;
+}
+if(journal.byte_end!==whole.bytes||journal.utf16_end!==raw.length)throw Error("Exact partition");
+const body=JSON.stringify({schema:"p196.lossless-bounded-UTF8-delivery.v1",role,whole,whole_hosted:false,encoding:"utf-8",maximum_part_bytes:650000,parts:journal.parts,complete_partition_inverse:true},null,2)+"\n";
+const ack=await IO.host(body);return{body,identity:ack.identity};
+};

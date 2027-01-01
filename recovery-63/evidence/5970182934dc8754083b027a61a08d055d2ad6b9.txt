@@ -1,0 +1,61 @@
+return function(H,INPUTraw,rawByRole){
+const I=JSON.parse(INPUTraw);let conditions=0;
+function check(ok,label){conditions++;if(!ok)throw Error(label);}
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function pin(raw,p){check(typeof raw==="string","WHOLE_ROLE_TEXT");const q=H.pin(raw);check(q.git_blob===p.git_blob&&q.bytes===p.bytes&&q.sha256===p.sha256,"WHOLE_ROLE_PIN");}
+check(eq(Object.keys(rawByRole).sort(),I.roles.map(x=>x.role).sort()),"EXACT_ROLE_SET");
+for(const x of I.roles)pin(rawByRole[x.role],x.identity);
+const pairs=JSON.parse(rawByRole.helper_pairs).pairs;
+const afterRole={router:"router",alias_selector:"alias_selector",operation_builder:"operation_builder",role_builder:"role_builder",context:"context"};
+check(pairs.length===5,"EXACT_FIVE_AUTHOR_PAIRS");
+for(const p of pairs){
+ pin(p.before_utf8,p.before);pin(p.after_utf8,p.after);
+ check(p.after_utf8===rawByRole[afterRole[p.role]],"SELECTED_SUCCESSOR_BYTES");
+ let x=p.before_utf8;
+ for(const s of p.spans){check(x.slice(s.start,s.end)===s.before,"WHOLE_PAIR_FORWARD_SPAN");x=x.slice(0,s.start)+s.after+x.slice(s.end);}
+ check(x===p.after_utf8,"WHOLE_PAIR_FORWARD");
+ for(const s of [...p.spans].reverse()){check(x.slice(s.start,s.start+s.after.length)===s.after,"WHOLE_PAIR_INVERSE_SPAN");x=x.slice(0,s.start)+s.before+x.slice(s.start+s.after.length);}
+ check(x===p.before_utf8,"WHOLE_PAIR_INVERSE");
+}
+const Q=JSON.parse(rawByRole.query),V=JSON.parse(rawByRole.versions),M=JSON.parse(rawByRole.membership),C=JSON.parse(rawByRole.context);
+check(Q.tuples.length===2501&&V.versions.length===2877&&M.tuples.length===2501,"EXACT_ORIGINAL_DOMAIN");
+check(M.current.commit===I.base.commit&&M.current.tree===I.base.tree&&M.current.files===133670,"EXACT_CURRENT_MEMBERSHIP");
+const A=new Function(rawByRole.alias_selector)()(H,rawByRole.query,rawByRole.membership,rawByRole.context);
+const aliasRaw=JSON.stringify(A,null,2)+"\n";pin(aliasRaw,I.expected.aliases);
+const R=new Function(rawByRole.router)()(H,rawByRole.query,rawByRole.versions,aliasRaw,rawByRole.text_projection,rawByRole.context);
+const routesRaw=JSON.stringify(R,null,2)+"\n";pin(routesRaw,I.expected.routes);
+const O=new Function(rawByRole.operation_builder)()(H,routesRaw),opsRaw=JSON.stringify(O,null,2)+"\n";pin(opsRaw,I.expected.operations);
+const L=new Function(rawByRole.role_builder)()(H,routesRaw,rawByRole.versions,rawByRole.query),rolesRaw=JSON.stringify(L,null,2)+"\n";pin(rolesRaw,I.expected.manifest_roles);
+const selected=new Map(A.selected.map(a=>[a.query_index,a])),dest=new Set(),versionSeen=new Set(),added=[];
+check(A.selected.length===69&&O.operations.length===2432&&R.routes.length===2501&&R.versions.length===2877,"COMPLETE_PARTITION");
+for(let i=0;i<Q.tuples.length;i++){
+ const q=Q.tuples[i],r=R.routes[i],m=M.tuples[i];
+ check(q.index===i&&r.query_index===i&&m.query_index===i&&eq(q.tuple,r.tuple)&&eq(q.tuple,m.tuple),"EXACT_TYPED_QUERY_JOIN");
+ check(eq(q.original_paths,r.original_paths)&&eq(q.version_indexes,r.original_version_indexes),"FULL_ORIGINAL_LOCATORS");
+ check(!dest.has(r.current_path),"NO_DESTINATION_COLLISION");dest.add(r.current_path);
+ if(selected.has(i)){
+  const a=selected.get(i);check(r.current_path===a.current_path&&r.disposition==="EXACT_EXISTING_ALIAS","SELECTED_ALIAS_DISPOSITION");
+  check(m.current_paths.some(p=>p.path===r.current_path&&eq(p.tuple,r.tuple)),"EXACT_CURRENT_ALIAS_TUPLE");
+ }else{
+  check(r.disposition==="ADD_ORIGINAL_PAYLOAD"&&m.current_paths.length===0,"NEW_TYPED_PAYLOAD_ABSENCE_DOMAIN");
+  check(!/^(lean|tools|\.github)\//.test(r.current_path),"NO_ACTIVE_SOURCE_CONTROL_CHANGE");
+  check(!/(?:^|\/|[-_])(?:agent|root|recovery)\d+(?=\/|[-_.]|$)/i.test(r.current_path),"NO_NEW_ACTOR_NAME");
+  const o=O.operations.find(o=>o.origin.query_index===i);
+  check(o&&o.path===r.current_path&&o.operation==="A"&&eq([o.after.mode,o.after.type,o.after.git_blob,o.after.bytes],q.tuple),"EXACT_ADD_OPERATION");
+  added.push(o);
+ }
+ for(const vi of q.version_indexes){
+  const v=V.versions[vi],rv=R.versions[vi];check(v.index===vi&&!versionSeen.has(vi),"EXACT_VERSION_INDEX_PARTITION");versionSeen.add(vi);
+  check(v.path===rv.original_path&&eq(v.tuple,rv.tuple)&&eq(v.occurrences,rv.occurrences),"ALL_ORIGINAL_VERSION_OCCURRENCES_LITERAL");
+  check(rv.query_index===i&&rv.current_path===r.current_path&&eq(v.tuple,q.tuple),"VERSION_TO_ROUTE_JOIN");
+ }
+}
+check(versionSeen.size===2877&&added.length===2432,"EVERY_ORIGINAL_VERSION_RETAINED");
+const before=V.versions.filter(v=>v.occurrences.some(o=>o.side==="before"));
+check(before.length===48,"ALL_FORTY_EIGHT_BEFORE_VERSIONS");
+const originalLean=R.routes.filter(r=>r.original_paths.some(p=>p.startsWith("lean/")));
+check(originalLean.length===6&&originalLean.filter(r=>r.disposition==="ADD_ORIGINAL_PAYLOAD").length===1,"SIX_ORIGINAL_LEAN_SOURCE_ROUTES");
+check(originalLean.find(r=>r.disposition==="ADD_ORIGINAL_PAYLOAD").tuple[2]==="85dbab3dd2d0ddea6bef02805f3385ab9369b201","DISTINCT_RAW_RESIDUAL_PRESERVED");
+check(L.bodies.length===29&&L.counts.bodies===29&&L.counts.original_path_versions===36,"EXACT_CONTROL_BODY_COUNT");
+return JSON.stringify({schema:"p196.fixed179.routing-reproduction-result.v1",status:"PASS_SOURCE_AND_VERSION_ROUTING_ONLY",input:H.pin(INPUTraw),base:I.base,outputs:{aliases:H.pin(aliasRaw),routes:H.pin(routesRaw),operations:H.pin(opsRaw),manifest_roles:H.pin(rolesRaw)},counts:{typed_contents:2501,path_versions:2877,before_versions:48,aliases:69,payload_A:2432,payload_bytes:added.reduce((n,o)=>n+o.after.bytes,0),maximum_payload_bytes:Math.max(...added.map(o=>o.after.bytes)),subjects:new Set(R.routes.map(r=>r.subject)).size,original_Lean_sources:6},conditions,component_conditions:{alias:A.conditions,payload:O.conditions,manifest_roles:L.conditions},qualification:"The closed original history and the complete current-membership proof are reused by exact identity. This replay does not recollect history, execute mathematical source, select an origin profile, grant current native acceptance, or install any operation."},null,2)+"\n";
+};
