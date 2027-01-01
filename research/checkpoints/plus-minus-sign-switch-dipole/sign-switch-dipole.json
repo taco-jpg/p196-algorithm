@@ -1,0 +1,1156 @@
+{
+  "source": "const pow=n=>10n**BigInt(n),R=n=>BigInt(String(n).split(\"\").reverse().join(\"\"));\nfunction norm(T){let M=new Map();for(let [a,b,c,k] of T){if(!k)continue;let key=a+\",\"+b;if(!M.has(key))M.set(key,[a,b,c,k]);else{let z=M.get(key),d=Math.min(c,z[2]);z[3]=z[3]*pow(z[2]-d)+k*pow(c-d);z[2]=d}}let A=[...M.values()].filter(x=>x[3]);for(let z of A)while(z[3]%10n===0n){z[3]/=10n;z[2]++}return A.sort((x,y)=>x[0]-y[0]||x[1]-y[1]||x[2]-y[2]);}\nconst add=(x,y)=>norm([...x,...y]),plus=(x,y)=>x.map((z,i)=>z+y[i]),sub=(x,y)=>x.map((z,i)=>z-y[i]);\nfunction step(T,m,r){let A=norm(T);if(A[0][0]||A[0][1]||A[0][2])A.unshift([0,0,0,0n]);let carry=0n,blocks=[],cond=[];for(let i=0;i<A.length;i++){let p=A[i].slice(0,3),c=A[i][3]+carry;if(i===A.length-1){if(c<=0n)throw Error(\"leading\");blocks.push({p,c,top:true});break}let gap=sub(A[i+1].slice(0,3),p),g=gap[0]*m+gap[1]*r+gap[2],k=String(c<0n?-c-1n:c).length;if(g<k)throw Error(\"contact \"+JSON.stringify({gap,g,k}));cond.push({gap,k});blocks.push({p,c,gap});carry=c<0n?-1n:0n;}let top=blocks.at(-1),L=plus(top.p,[0,0,String(top.c).length]),out=[];for(let x of blocks){let p=x.p,c=x.c;if(c>=0n){if(c)out.push([...sub(L,plus(p,[0,0,String(c).length])),R(c)])}else{let e=-c-1n;out.push([...sub(L,p),1n],[...sub(L,plus(p,x.gap)),-1n]);if(e)out.push([...sub(L,plus(p,[0,0,String(e).length])),-R(e)])}}return {S:add(T,out),cond,L,rev:norm(out),blocks}}\nfunction evalT(T,m,r){let n=0n;for(let[a,b,c,k]of T){let e=a*m+b*r+c;if(e<0)throw Error(\"eval nonintegral\");n+=k*pow(e)}return n}\n\nconst atMin=x=>x[0]*8+x[1]*4+x[2],nonneg=x=>x[0]>=0&&2*x[0]+x[1]>=0&&atMin(x)>=0,zero=x=>x.every(y=>y===0),neg=x=>x.map(y=>-y),cst=n=>[0,0,n];\nfunction runs(blocks){let out=[];function put(d,k){if(zero(k))return;if(!nonneg(k))throw Error(\"negative run \"+k);let p=out.at(-1);if(p&&p.d===d)p.k=plus(p.k,k);else out.push({d,k})}\n for(let i=blocks.length-1;i>=0;i--){let {c,gap,top}=blocks[i];if(top){for(let d of String(c))put(+d,cst(1));continue}if(c>=0n){let s=String(c);put(0,sub(gap,cst(s.length)));for(let d of s)put(+d,cst(1))}else{let s=String(-c-1n);put(9,sub(gap,cst(s.length)));for(let d of s)put(9-(+d),cst(1))}}\n return out;\n}\nfunction fold(RR){let a=RR.map(x=>({d:x.d,k:x.k.slice()})),i=0,j=a.length-1,out=[],ctr=null;function put(q,k){if(zero(k))return;let p=out.at(-1);if(p&&p.q===q)p.k=plus(p.k,k);else out.push({q,k})}\n while(i<j){let x=a[i],y=a[j],diff=sub(x.k,y.k),k;if(nonneg(diff)){k=y.k;put(x.d+y.d,k);x.k=diff;j--;if(zero(x.k))i++;}else if(nonneg(neg(diff))){k=x.k;put(x.d+y.d,k);y.k=neg(diff);i++;if(zero(y.k))j--;}else throw Error(\"ambiguous symbolic fold \"+JSON.stringify({x,y,diff}));}\n if(i===j){let {d,k}=a[i];if(k[0]%2||k[1]%2)throw Error(\"center parity\");let e=((k[2]%2)+2)%2;put(2*d,[k[0]/2,k[1]/2,(k[2]-e)/2]);if(e)ctr=2*d;}return {out,ctr}\n}\nfunction dominant(T){let A=norm(T),a=A.at(-1),e=atMin(a.slice(0,3)),n=0n;for(let z of A.slice(0,-1)){let gap=sub(a.slice(0,3),z.slice(0,3));if(!nonneg(gap))return false;n+=(z[3]<0n?-z[3]:z[3])*pow(atMin(z.slice(0,3)))}return (a[3]<0n?-a[3]:a[3])*pow(e)>n}\nlet T=[[2,2,0,1n],[2,0,0,1n],[1,1,-1,-11n],[0,2,-1,1n],[0,0,0,-1n]],m=100,r=30,out=[];for(let t=1;t<=9;t++){let U=step(T,m,r);let n=evalT(T,m,r);if(evalT(U.S,m,r)!==n+R(n))throw Error(\"literal mismatch \"+t);for(let {gap,k}of U.cond)if(!nonneg(sub(gap,cst(k))))throw Error(\"gap condition\");let diff=add(T,U.rev.map(z=>[...z.slice(0,3),-z[3]]));let dom=dominant(diff),rr=runs(U.blocks),f=fold(rr);out.push({t,terms:T.map(x=>[...x.slice(0,3),String(x[3])]),L:U.L,dom,fold:f});T=U.S;}let counts={aliases:0,centralSwap:0};\nlet rng=891n;const rnd=k=>{rng=(1664525n*rng+1013904223n)%4294967296n;return rng%k};\nfor(let d=2;d<=10;d++)for(let i=0;i<150;i++){let L=pow(d),B=L/10n+rnd(9n*L/10n),RB=R(B),a=L-RB;if(String(RB).length!==d||String(a).length!==d||RB<=B||Number(String(B)[0])>8)continue;let m=d+Number(rnd(10n)),Q=pow(m),N=(Q-1n)*((a+1n)*Q-B),M=(Q+1n)*((RB+1n)*Q-(B+1n)),D=RB-B-1n,RD=BigInt(String(D).padStart(d,\"0\").split(\"\").reverse().join(\"\")),Y=(L+1n)*Q*Q+(D+RD-L+1n)*Q+L/10n-1n;if(N+R(N)!==Y||M+R(M)!==Y||[N,M,Y].some(x=>x===R(x))||String(N).length!==2*m+d||String(M).length!==2*m+d||String(Y).length!==2*m+d+1)throw Error(\"alias case\");counts.aliases++}\nfor(let r of [4,5,8,11])for(let m of [2*r,3*r,4*r+1])for(let a of [1,3,7]){let d=2*r,L=pow(d),Q=pow(m),B=BigInt(\"2\".repeat(r-1)+\"1\"+String(1+a)+\"2\".repeat(r-1)),RB=R(B),N=(Q-1n)*((L-RB+1n)*Q-B);for(let t=1;t<=9;t++){N+=R(N);let P=out[t-1].terms.map(z=>[z[0],z[1],z[2],BigInt(z[3])]);if(evalT(P,m,r)!==N||N===R(N))throw Error(\"central swap literal\");}counts.centralSwap++}\nconsole.log(JSON.stringify({out,counts}));",
+  "receipt": {
+    "out": [
+      {
+        "t": 1,
+        "terms": [
+          [
+            2,
+            2,
+            0,
+            "1"
+          ],
+          [
+            2,
+            0,
+            0,
+            "1"
+          ],
+          [
+            1,
+            1,
+            -1,
+            "-11"
+          ],
+          [
+            0,
+            2,
+            -1,
+            "1"
+          ],
+          [
+            0,
+            0,
+            0,
+            "-1"
+          ]
+        ],
+        "L": [
+          2,
+          2,
+          1
+        ],
+        "dom": true,
+        "fold": {
+          "out": [
+            {
+              "q": 10,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                0,
+                2,
+                -2
+              ]
+            },
+            {
+              "q": 0,
+              "k": [
+                0,
+                0,
+                2
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                1,
+                -1,
+                -2
+              ]
+            },
+            {
+              "q": 18,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "ctr": 16
+        }
+      },
+      {
+        "t": 2,
+        "terms": [
+          [
+            0,
+            2,
+            -1,
+            "-99"
+          ],
+          [
+            1,
+            1,
+            -1,
+            "979"
+          ],
+          [
+            2,
+            0,
+            0,
+            "-99"
+          ],
+          [
+            2,
+            2,
+            0,
+            "11"
+          ]
+        ],
+        "L": [
+          2,
+          2,
+          2
+        ],
+        "dom": true,
+        "fold": {
+          "out": [
+            {
+              "q": 1,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 0,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                0,
+                2,
+                -3
+              ]
+            },
+            {
+              "q": 10,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 0,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 10,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                1,
+                -1,
+                -3
+              ]
+            },
+            {
+              "q": 8,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 16,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "ctr": null
+        }
+      },
+      {
+        "t": 3,
+        "terms": [
+          [
+            0,
+            0,
+            0,
+            "-99"
+          ],
+          [
+            0,
+            2,
+            -1,
+            "11"
+          ],
+          [
+            1,
+            1,
+            -1,
+            "-231"
+          ],
+          [
+            2,
+            0,
+            0,
+            "11"
+          ],
+          [
+            2,
+            2,
+            0,
+            "11"
+          ]
+        ],
+        "L": [
+          2,
+          2,
+          2
+        ],
+        "dom": true,
+        "fold": {
+          "out": [
+            {
+              "q": 2,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 1,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                0,
+                2,
+                -3
+              ]
+            },
+            {
+              "q": 0,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 2,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 0,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                1,
+                -1,
+                -3
+              ]
+            },
+            {
+              "q": 18,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 13,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "ctr": null
+        }
+      },
+      {
+        "t": 4,
+        "terms": [
+          [
+            0,
+            0,
+            0,
+            "-88"
+          ],
+          [
+            0,
+            2,
+            -1,
+            "-979"
+          ],
+          [
+            1,
+            1,
+            -1,
+            "9449"
+          ],
+          [
+            2,
+            0,
+            0,
+            "-979"
+          ],
+          [
+            2,
+            2,
+            0,
+            "22"
+          ]
+        ],
+        "L": [
+          2,
+          2,
+          2
+        ],
+        "dom": true,
+        "fold": {
+          "out": [
+            {
+              "q": 4,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 2,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 18,
+              "k": [
+                0,
+                2,
+                -3
+              ]
+            },
+            {
+              "q": 0,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 4,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 1,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                1,
+                -1,
+                -3
+              ]
+            },
+            {
+              "q": 17,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 8,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "ctr": null
+        }
+      },
+      {
+        "t": 5,
+        "terms": [
+          [
+            0,
+            0,
+            0,
+            "-176"
+          ],
+          [
+            0,
+            2,
+            -1,
+            "-858"
+          ],
+          [
+            1,
+            1,
+            -1,
+            "7898"
+          ],
+          [
+            2,
+            0,
+            0,
+            "-1958"
+          ],
+          [
+            2,
+            2,
+            0,
+            "44"
+          ]
+        ],
+        "L": [
+          2,
+          2,
+          2
+        ],
+        "dom": true,
+        "fold": {
+          "out": [
+            {
+              "q": 8,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 5,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 17,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 18,
+              "k": [
+                0,
+                2,
+                -5
+              ]
+            },
+            {
+              "q": 17,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 1,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 8,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 3,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                1,
+                -1,
+                -3
+              ]
+            },
+            {
+              "q": 14,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 17,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "ctr": null
+        }
+      },
+      {
+        "t": 6,
+        "terms": [
+          [
+            0,
+            0,
+            0,
+            "-242"
+          ],
+          [
+            0,
+            2,
+            -2,
+            "-6171"
+          ],
+          [
+            1,
+            1,
+            -1,
+            "5885"
+          ],
+          [
+            2,
+            0,
+            0,
+            "-2816"
+          ],
+          [
+            2,
+            2,
+            -1,
+            "869"
+          ]
+        ],
+        "L": [
+          2,
+          2,
+          2
+        ],
+        "dom": true,
+        "fold": {
+          "out": [
+            {
+              "q": 16,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 11,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 15,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 18,
+              "k": [
+                0,
+                2,
+                -5
+              ]
+            },
+            {
+              "q": 15,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 3,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 16,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 7,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                1,
+                -1,
+                -2
+              ]
+            },
+            {
+              "q": 16,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "ctr": null
+        }
+      },
+      {
+        "t": 7,
+        "terms": [
+          [
+            0,
+            0,
+            0,
+            "-374"
+          ],
+          [
+            0,
+            2,
+            -2,
+            "-1353"
+          ],
+          [
+            1,
+            1,
+            0,
+            "77"
+          ],
+          [
+            2,
+            0,
+            0,
+            "-4532"
+          ],
+          [
+            2,
+            2,
+            -1,
+            "1727"
+          ]
+        ],
+        "L": [
+          2,
+          2,
+          3
+        ],
+        "dom": true,
+        "fold": {
+          "out": [
+            {
+              "q": 7,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 8,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 15,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 18,
+              "k": [
+                0,
+                2,
+                -6
+              ]
+            },
+            {
+              "q": 15,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 10,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 14,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 17,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                1,
+                -1,
+                -3
+              ]
+            },
+            {
+              "q": 6,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "ctr": 14
+        }
+      },
+      {
+        "t": 8,
+        "terms": [
+          [
+            0,
+            0,
+            0,
+            "-4103"
+          ],
+          [
+            0,
+            2,
+            -2,
+            "85107"
+          ],
+          [
+            1,
+            1,
+            0,
+            "-253"
+          ],
+          [
+            2,
+            0,
+            0,
+            "-39842"
+          ],
+          [
+            2,
+            2,
+            -1,
+            "7997"
+          ]
+        ],
+        "L": [
+          2,
+          2,
+          3
+        ],
+        "dom": true,
+        "fold": {
+          "out": [
+            {
+              "q": 14,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 18,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 17,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 11,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 18,
+              "k": [
+                0,
+                2,
+                -6
+              ]
+            },
+            {
+              "q": 12,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 0,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 2,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 10,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 15,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 9,
+              "k": [
+                1,
+                -1,
+                -3
+              ]
+            },
+            {
+              "q": 14,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "ctr": 8
+        }
+      },
+      {
+        "t": 9,
+        "terms": [
+          [
+            0,
+            0,
+            0,
+            "-7106"
+          ],
+          [
+            0,
+            2,
+            -2,
+            "60214"
+          ],
+          [
+            1,
+            1,
+            0,
+            "495"
+          ],
+          [
+            2,
+            0,
+            0,
+            "-79684"
+          ],
+          [
+            2,
+            2,
+            -1,
+            "15983"
+          ]
+        ],
+        "L": [
+          2,
+          2,
+          4
+        ],
+        "dom": true,
+        "fold": {
+          "out": [
+            {
+              "q": 5,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 14,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 17,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 10,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 11,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 18,
+              "k": [
+                0,
+                2,
+                -7
+              ]
+            },
+            {
+              "q": 12,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 3,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 2,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 3,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 7,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 6,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 0,
+              "k": [
+                1,
+                -1,
+                -4
+              ]
+            },
+            {
+              "q": 5,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "q": 13,
+              "k": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "ctr": null
+        }
+      }
+    ],
+    "counts": {
+      "aliases": 482,
+      "centralSwap": 36
+    }
+  },
+  "proof": "Let Q=10^m,L=10^d,m≥d≥2. Choose actual d-digit B, R=rev_d(B)>B, R and A=L−R both d-digit, B_lead≤8. Define N−=(Q−1)((A+1)Q−B), M+=(Q+1)((R+1)Q−(B+1)), D=R−B−1≥0. Exact decimal strings N−=A|9^(m−d)|D_d|0^(m−d)|B and M+=(R+1)|0^(m−d)|D_d|9^(m−d)|comp_d(B). Since A+R=L, the outer d raw sums are 9^(d−1),10; R+1 increments only units (R_LSD=B_lead≤8), so corresponding M outer sums equal. All interior stock pair sums9 and identical center D. Both actual numerals same true width2m+d and nonpal (first raw q9 odd). Exact common next at original G (q10 forces high carry through leading9s) Y=(L+1)Q²+(D+rev_d D−L+1)Q+L/10−1, obtained reversing N− blocks and rev_d(A)=L−1−B+L/10. Its true width2m+d+1, leading1/trailing9, nonpal.\nSpecial d=2r,r≥4,m≥2r, R0=10^r; choose B with identical mirrored digits except two central digits x<y, t=y−x (1..8); outer leading/trailing digit not0 or9 and A=L−rev(B) true d-digit. Then rev(B)−B=9t·10^(r−1), D=(9t−1)·10^(r−1)+(10^(r−1)−1). Padded rev_d D=L−10R0+rev_2(9t−1)·R0/10 = L−(11+9t)R0/10, using rev_2(9t−1)=89−9t (includes padded 08 when t1). Thus corrected Y=(R0²+1)Q²−11R0 Q/10+R0²/10−1. ALL t share raw source 9^(2r−1) [10] 9^(m−r−1) [8], since center padded D has folded raw9^(r−1),8. \nExact symbolic subsequent polynomial reversal: monomials k·10^(a m+b r+c) grouped by (a,b), normalized from lowest to highest exponent with borrow−1 when coefficient negative. Each gap g≥decimal size of relevant block under r≥4,m≥2r, checked by affine minimum (m=8,r=4) and nonnegative coefficients in (m−2r),(r−4). For positive block c with k digits, padded reverse term rev(c)·10^(truewidth−oldExponent−k); for negative block c=−e−1, padded complement is 9-padding followed comp(e), reversed contribution 10^(Ltot−oldExponent)−10^(Ltot−nextExponent)−rev(e)·10^(Ltot−oldExponent−digits(e)); leading true width determined by top actual coefficient. Exact for each row in receipt. To prove nonpal, normalized difference polynomial N−rev N has strictly dominant leading term at minimum exponents; all relative lower gap exponents nondecreasing in variables (m−2r),(r−4), so strict dominance persists. All nine symbolic rows pass. Exact folded RLE: normalize decimal blocks into affine lengths of 0/9 runs plus finite digits, pair two ends by smaller affine length (ordering valid throughout domain), true center from actual remaining parity. Receipt gives all raw q and centers; widths 2m+2r then +1,+2,+2,+2,+2,+2,+3,+3,+4, true clocks GGFFFFGFG. Last exact raw row [5,14,17,10,11]18^(2r−7)[12,3,2,3,7,6]0^(m−r−4)[5,13], even; first stock matched11 and second matched00, prefix charge3 and0 mod9 from cap sums. Literal independent checks: 482 admitted general aliases and 36 exact central swap parameter examples through all9 original clocks. Scope finite dual-stock birth; no role reset, no recurrence, no decimal Lychrel seed established. Prior erroneous +7R0 polynomial superseded entirely by corrected negative coefficient here."
+}
