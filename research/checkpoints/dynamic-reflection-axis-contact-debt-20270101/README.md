@@ -57,7 +57,7 @@ For either strict value 4 or 14, the F output is 8 plus the two incoming carries
 
 This gives arbitrary many disjoint contact markers annihilated in one actual clock, simultaneously at all offsets. Any resource that is positive on these contact packets and vanishes when no strict anti pair exists cannot be universally nondecreasing. It does not exclude a more restrictive invariant family.
 
-Example h=1: n=252574242 -> 495049494. At step 12 the ordinary orbit reaches palindrome 44990222209944. Another actual G contact counterexample is 555544545 -> 1100990100, with first-step contact loss and palindrome 49869844896894 at step 14. Contact presence alone therefore is not an all-time safety class.
+Example h=1: n=252574242 -> 495049494. At step 12 the ordinary orbit reaches palindrome 44990222209944. Another actual G contact counterexample is 555544545 -> 1100990100, with first-step loss of all positive-gap contacts (adjacent contacts remain) and palindrome 49869844896894 at step 14. Contact presence alone therefore is not an all-time safety class.
 
 ## 4. General support budget for axis exchange
 
