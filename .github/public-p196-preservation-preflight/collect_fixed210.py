@@ -446,9 +446,20 @@ def read_unfiltered_report():
         if not path.endswith(".py"):
             continue
         relative(path)
-        R.need(path.startswith("tools/") and mode == "100644" and kind == "blob"
+        R.need(path.startswith("tools/") and mode in ("100644", "100755") and kind == "blob"
                and path not in actual_sources, "exact regular Python source tuple")
-        source = plain(source_root / path)
+        source_path = source_root / path
+        fs_before = source_path.lstat()
+        R.need(stat.S_ISREG(fs_before.st_mode)
+               and bool(fs_before.st_mode & 0o111) == (mode == "100755"),
+               "tracked Python executable-mode correspondence")
+        source = plain(source_path)
+        fs_after = source_path.lstat()
+        R.need((fs_before.st_dev, fs_before.st_ino, fs_before.st_mode, fs_before.st_size,
+                fs_before.st_mtime_ns, fs_before.st_ctime_ns)
+               == (fs_after.st_dev, fs_after.st_ino, fs_after.st_mode, fs_after.st_size,
+                   fs_after.st_mtime_ns, fs_after.st_ctime_ns),
+               "unchanged tracked Python identity and mode")
         identity = R.pin(source)
         R.need(identity["git_blob"] == sha, "Python source equals Git identity")
         actual_sources[path] = identity
