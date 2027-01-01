@@ -1,0 +1,305 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_GAIN_RESIDUE_SDK_FINDING_V1",
+  "status": "CONCRETE_PREENTRY_SDK_VERSION_MISMATCH_NO_NATIVE_FAILURE_CLAIMED",
+  "subject": {
+    "source": {
+      "git_blob": "dc6b63d13e685dd2219c74431980a5cd27199d9e",
+      "bytes": 9388,
+      "sha256": "a2b07b5e5c8ab748b6560d2cb942e6a63773afc593ea34f25a40cdda1c3ca9f5"
+    },
+    "driver": {
+      "git_blob": "8461af81a5c492cbfe178772d5ebe50f32abce31",
+      "bytes": 2088,
+      "sha256": "fdb8fc8d178bcffb2e42718d18309fea946c5cc2e1f25f588b7fa33be431c844"
+    }
+  },
+  "declaration": "P196.OriginalMotifGainResidue.pow_two_mod_nine",
+  "issue": "The proof calls Nat.pow_mod, but the exact Lean v4.19.0 Nat.Lemmas source has no pow_mod declaration. The current upstream declaration occurs in a later immutable source, which is not the selected SDK. None of the 28 complete project supplier sources defines this identifier.",
+  "pinned_release": {
+    "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Lemmas.lean",
+    "source": {
+      "git_blob": "253cc7cfc10d7f40e4b146c8055687ed47119664",
+      "bytes": 41711,
+      "sha256": "047967a38c54547874da0d8fdd8cfeeac753cbfdd07bfed45c5c1e9cb5d2ee21"
+    },
+    "whole_source_utf8": "/-\nCopyright (c) 2016 Microsoft Corporation. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: Leonardo de Moura, Jeremy Avigad, Mario Carneiro\n-/\nprelude\nimport Init.Data.Nat.MinMax\nimport Init.Data.Nat.Log2\nimport Init.Data.Nat.Power2\nimport Init.Omega\n\n/-! # Basic lemmas about natural numbers\n\nThe primary purpose of the lemmas in this file is to assist with reasoning\nabout sizes of objects, array indices and such.\n\nThis file was upstreamed from Std,\nand later these lemmas should be organised into other files more systematically.\n-/\n\nnamespace Nat\n\n@[simp] theorem exists_ne_zero {P : Nat → Prop} : (∃ n, ¬ n = 0 ∧ P n) ↔ ∃ n, P (n + 1) :=\n  ⟨fun ⟨n, h, w⟩ => by cases n with | zero => simp at h | succ n => exact ⟨n, w⟩,\n    fun ⟨n, w⟩ => ⟨n + 1, by simp, w⟩⟩\n\n@[simp] theorem exists_eq_add_one : (∃ n, a = n + 1) ↔ 0 < a :=\n  ⟨fun ⟨n, h⟩ => by omega, fun h => ⟨a - 1, by omega⟩⟩\n@[simp] theorem exists_add_one_eq : (∃ n, n + 1 = a) ↔ 0 < a :=\n  ⟨fun ⟨n, h⟩ => by omega, fun h => ⟨a - 1, by omega⟩⟩\n\n/-- Dependent variant of `forall_lt_succ_right`. -/\ntheorem forall_lt_succ_right' {p : (m : Nat) → (m < n + 1) → Prop} :\n    (∀ m (h : m < n + 1), p m h) ↔ (∀ m (h : m < n), p m (by omega)) ∧ p n (by omega) := by\n  simp only [Nat.lt_succ_iff, Nat.le_iff_lt_or_eq]\n  constructor\n  · intro w\n    constructor\n    · intro m h\n      exact w _ (.inl h)\n    · exact w _ (.inr rfl)\n  · rintro w m (h|rfl)\n    · exact w.1 _ h\n    · exact w.2\n\n/-- See `forall_lt_succ_right'` for a variant where `p` takes the bound as an argument. -/\ntheorem forall_lt_succ_right {p : Nat → Prop} :\n    (∀ m, m < n + 1 → p m) ↔ (∀ m, m < n → p m) ∧ p n := by\n  simpa using forall_lt_succ_right' (p := fun m _ => p m)\n\n/-- Dependent variant of `forall_lt_succ_left`. -/\ntheorem forall_lt_succ_left' {p : (m : Nat) → (m < n + 1) → Prop} :\n    (∀ m (h : m < n + 1), p m h) ↔ p 0 (by omega) ∧ (∀ m (h : m < n), p (m + 1) (by omega)) := by\n  constructor\n  · intro w\n    constructor\n    · exact w 0 (by omega)\n    · intro m h\n      exact w (m + 1) (by omega)\n  · rintro ⟨h₀, h₁⟩ m h\n    cases m with\n    | zero => exact h₀\n    | succ m => exact h₁ m (by omega)\n\n/-- See `forall_lt_succ_left'` for a variant where `p` takes the bound as an argument. -/\ntheorem forall_lt_succ_left {p : Nat → Prop} :\n    (∀ m, m < n + 1 → p m) ↔ p 0 ∧ (∀ m, m < n → p (m + 1)) := by\n  simpa using forall_lt_succ_left' (p := fun m _ => p m)\n\n/-- Dependent variant of `exists_lt_succ_right`. -/\ntheorem exists_lt_succ_right' {p : (m : Nat) → (m < n + 1) → Prop} :\n    (∃ m, ∃ (h : m < n + 1), p m h) ↔ (∃ m, ∃ (h : m < n), p m (by omega)) ∨ p n (by omega) := by\n  simp only [Nat.lt_succ_iff, Nat.le_iff_lt_or_eq]\n  constructor\n  · rintro ⟨m, (h|rfl), w⟩\n    · exact .inl ⟨m, h, w⟩\n    · exact .inr w\n  · rintro (⟨m, h, w⟩ | w)\n    · exact ⟨m, by omega, w⟩\n    · exact ⟨n, by omega, w⟩\n\n/-- See `exists_lt_succ_right'` for a variant where `p` takes the bound as an argument. -/\ntheorem exists_lt_succ_right {p : Nat → Prop} :\n    (∃ m, m < n + 1 ∧ p m) ↔ (∃ m, m < n ∧ p m) ∨ p n := by\n  simpa using exists_lt_succ_right' (p := fun m _ => p m)\n\n/-- Dependent variant of `exists_lt_succ_left`. -/\ntheorem exists_lt_succ_left' {p : (m : Nat) → (m < n + 1) → Prop} :\n    (∃ m, ∃ (h : m < n + 1), p m h) ↔ p 0 (by omega) ∨ (∃ m, ∃ (h : m < n), p (m + 1) (by omega)) := by\n  constructor\n  · rintro ⟨_|m, h, w⟩\n    · exact .inl w\n    · exact .inr ⟨m, by omega, w⟩\n  · rintro (w|⟨m, h, w⟩)\n    · exact ⟨0, by omega, w⟩\n    · exact ⟨m + 1, by omega, w⟩\n\n/-- See `exists_lt_succ_left'` for a variant where `p` takes the bound as an argument. -/\ntheorem exists_lt_succ_left {p : Nat → Prop} :\n    (∃ m, m < n + 1 ∧ p m) ↔ p 0 ∨ (∃ m, m < n ∧ p (m + 1)) := by\n  simpa using exists_lt_succ_left' (p := fun m _ => p m)\n\n/-! ## add -/\n\nprotected theorem add_add_add_comm (a b c d : Nat) : (a + b) + (c + d) = (a + c) + (b + d) := by\n  rw [Nat.add_assoc, Nat.add_assoc, Nat.add_left_comm b]\n\ntheorem one_add (n) : 1 + n = succ n := Nat.add_comm ..\n\ntheorem succ_eq_one_add (n) : succ n = 1 + n := (one_add _).symm\n\ntheorem succ_add_eq_add_succ (a b) : succ a + b = a + succ b := Nat.succ_add ..\n\nprotected theorem eq_zero_of_add_eq_zero_right (h : n + m = 0) : n = 0 :=\n  (Nat.eq_zero_of_add_eq_zero h).1\n\n@[simp] protected theorem add_eq_zero_iff : n + m = 0 ↔ n = 0 ∧ m = 0 :=\n  ⟨Nat.eq_zero_of_add_eq_zero, fun ⟨h₁, h₂⟩ => h₂.symm ▸ h₁⟩\n\n@[simp] protected theorem add_left_cancel_iff {n : Nat} : n + m = n + k ↔ m = k :=\n  ⟨Nat.add_left_cancel, fun | rfl => rfl⟩\n\n@[simp] protected theorem add_right_cancel_iff {n : Nat} : m + n = k + n ↔ m = k :=\n  ⟨Nat.add_right_cancel, fun | rfl => rfl⟩\n\n@[simp] protected theorem add_left_eq_self  {a b : Nat} : a + b = b ↔ a = 0 := by omega\n@[simp] protected theorem add_right_eq_self {a b : Nat} : a + b = a ↔ b = 0 := by omega\n@[simp] protected theorem self_eq_add_right {a b : Nat} : a = a + b ↔ b = 0 := by omega\n@[simp] protected theorem self_eq_add_left  {a b : Nat} : a = b + a ↔ b = 0 := by omega\n\nprotected theorem lt_of_add_lt_add_right : ∀ {n : Nat}, k + n < m + n → k < m\n  | 0, h => h\n  | _+1, h => Nat.lt_of_add_lt_add_right (Nat.lt_of_succ_lt_succ h)\n\nprotected theorem lt_of_add_lt_add_left {n : Nat} : n + k < n + m → k < m := by\n  rw [Nat.add_comm n, Nat.add_comm n]; exact Nat.lt_of_add_lt_add_right\n\n@[simp] protected theorem add_lt_add_iff_left {k n m : Nat} : k + n < k + m ↔ n < m :=\n  ⟨Nat.lt_of_add_lt_add_left, fun h => Nat.add_lt_add_left h _⟩\n\n@[simp] protected theorem add_lt_add_iff_right {k n m : Nat} : n + k < m + k ↔ n < m :=\n  ⟨Nat.lt_of_add_lt_add_right, fun h => Nat.add_lt_add_right h _⟩\n\nprotected theorem add_lt_add_of_le_of_lt {a b c d : Nat} (hle : a ≤ b) (hlt : c < d) :\n    a + c < b + d :=\n  Nat.lt_of_le_of_lt (Nat.add_le_add_right hle _) (Nat.add_lt_add_left hlt _)\n\nprotected theorem add_lt_add_of_lt_of_le {a b c d : Nat} (hlt : a < b) (hle : c ≤ d) :\n    a + c < b + d :=\n  Nat.lt_of_le_of_lt (Nat.add_le_add_left hle _) (Nat.add_lt_add_right hlt _)\n\nprotected theorem pos_of_lt_add_right (h : n < n + k) : 0 < k :=\n  Nat.lt_of_add_lt_add_left h\n\nprotected theorem pos_of_lt_add_left : n < k + n → 0 < k := by\n  rw [Nat.add_comm]; exact Nat.pos_of_lt_add_right\n\n@[simp] protected theorem lt_add_right_iff_pos : n < n + k ↔ 0 < k :=\n  ⟨Nat.pos_of_lt_add_right, Nat.lt_add_of_pos_right⟩\n\n@[simp] protected theorem lt_add_left_iff_pos : n < k + n ↔ 0 < k :=\n  ⟨Nat.pos_of_lt_add_left, Nat.lt_add_of_pos_left⟩\n\nprotected theorem add_pos_left (h : 0 < m) (n) : 0 < m + n :=\n  Nat.lt_of_lt_of_le h (Nat.le_add_right ..)\n\nprotected theorem add_pos_right (m) (h : 0 < n) : 0 < m + n :=\n  Nat.lt_of_lt_of_le h (Nat.le_add_left ..)\n\nprotected theorem add_self_ne_one : ∀ n, n + n ≠ 1\n  | n+1, h => by rw [Nat.succ_add, Nat.succ.injEq] at h; contradiction\n\ntheorem le_iff_lt_add_one : x ≤ y ↔ x < y + 1 := by\n  omega\n\n/-! ## sub -/\n\nprotected theorem sub_one (n) : n - 1 = pred n := rfl\n\nprotected theorem one_sub : ∀ n, 1 - n = if n = 0 then 1 else 0\n  | 0 => rfl\n  | _+1 => by rw [if_neg (Nat.succ_ne_zero _), Nat.succ_sub_succ, Nat.zero_sub]\n\ntheorem succ_sub_sub_succ (n m k) : succ n - m - succ k = n - m - k := by\n  rw [Nat.sub_sub, Nat.sub_sub, add_succ, succ_sub_succ]\n\ntheorem add_sub_sub_add_right (n m k l : Nat) :\n    (n + l) - m - (k + l) = n - m - k := by\n  rw [Nat.sub_sub, Nat.sub_sub, ←Nat.add_assoc, Nat.add_sub_add_right]\n\nprotected theorem sub_right_comm (m n k : Nat) : m - n - k = m - k - n := by\n  rw [Nat.sub_sub, Nat.sub_sub, Nat.add_comm]\n\nprotected theorem add_sub_cancel_right (n m : Nat) : (n + m) - m = n := Nat.add_sub_cancel ..\n\n@[simp] protected theorem add_sub_cancel' {n m : Nat} (h : m ≤ n) : m + (n - m) = n := by\n  rw [Nat.add_comm, Nat.sub_add_cancel h]\n\ntheorem succ_sub_one (n) : succ n - 1 = n := rfl\n\nprotected theorem one_add_sub_one (n : Nat) : (1 + n) - 1 = n := Nat.add_sub_cancel_left 1 _\n\nprotected theorem sub_sub_self {n m : Nat} (h : m ≤ n) : n - (n - m) = m :=\n  (Nat.sub_eq_iff_eq_add (Nat.sub_le ..)).2 (Nat.add_sub_of_le h).symm\n\nprotected theorem sub_add_comm {n m k : Nat} (h : k ≤ n) : n + m - k = n - k + m := by\n  rw [Nat.sub_eq_iff_eq_add (Nat.le_trans h (Nat.le_add_right ..))]\n  rwa [Nat.add_right_comm, Nat.sub_add_cancel]\n\nprotected theorem sub_eq_zero_iff_le : n - m = 0 ↔ n ≤ m :=\n  ⟨Nat.le_of_sub_eq_zero, Nat.sub_eq_zero_of_le⟩\n\nprotected theorem sub_pos_iff_lt : 0 < n - m ↔ m < n :=\n  ⟨Nat.lt_of_sub_pos, Nat.sub_pos_of_lt⟩\n\nprotected theorem sub_le_iff_le_add {a b c : Nat} : a - b ≤ c ↔ a ≤ c + b :=\n  ⟨Nat.le_add_of_sub_le, sub_le_of_le_add⟩\n\nprotected theorem sub_le_iff_le_add' {a b c : Nat} : a - b ≤ c ↔ a ≤ b + c := by\n  rw [Nat.add_comm, Nat.sub_le_iff_le_add]\n\nprotected theorem le_sub_iff_add_le {n : Nat} (h : k ≤ m) : n ≤ m - k ↔ n + k ≤ m :=\n  ⟨Nat.add_le_of_le_sub h, Nat.le_sub_of_add_le⟩\n\ntheorem add_lt_iff_lt_sub_right {a b c : Nat} : a + b < c ↔ a < c - b := by\n  omega\n\nprotected theorem add_le_of_le_sub' {n k m : Nat} (h : m ≤ k) : n ≤ k - m → m + n ≤ k :=\n  Nat.add_comm .. ▸ Nat.add_le_of_le_sub h\n\nprotected theorem le_sub_of_add_le' {n k m : Nat} : m + n ≤ k → n ≤ k - m :=\n  Nat.add_comm .. ▸ Nat.le_sub_of_add_le\n\nprotected theorem le_sub_iff_add_le' {n : Nat} (h : k ≤ m) : n ≤ m - k ↔ k + n ≤ m :=\n  ⟨Nat.add_le_of_le_sub' h, Nat.le_sub_of_add_le'⟩\n\nprotected theorem le_of_sub_le_sub_left : ∀ {n k m : Nat}, n ≤ k → k - m ≤ k - n → n ≤ m\n  | 0, _, _, _, _ => Nat.zero_le ..\n  | _+1, _, 0, h₀, h₁ =>\n    absurd (Nat.sub_lt (Nat.zero_lt_of_lt h₀) (Nat.zero_lt_succ _)) (Nat.not_lt.2 h₁)\n  | _+1, _+1, _+1, h₀, h₁ => by\n    simp only [Nat.succ_sub_succ] at h₁\n    exact succ_le_succ <| Nat.le_of_sub_le_sub_left (Nat.le_of_succ_le_succ h₀) h₁\n\nprotected theorem sub_le_sub_iff_left {n m k : Nat} (h : n ≤ k) : k - m ≤ k - n ↔ n ≤ m :=\n  ⟨Nat.le_of_sub_le_sub_left h, fun h => Nat.sub_le_sub_left h _⟩\n\nprotected theorem sub_lt_of_pos_le (h₀ : 0 < a) (h₁ : a ≤ b) : b - a < b :=\n  Nat.sub_lt (Nat.lt_of_lt_of_le h₀ h₁) h₀\nprotected abbrev sub_lt_self := @Nat.sub_lt_of_pos_le\n\ntheorem add_lt_of_lt_sub' {a b c : Nat} : b < c - a → a + b < c := by\n  rw [Nat.add_comm]; exact Nat.add_lt_of_lt_sub\n\nprotected theorem sub_add_lt_sub (h₁ : m + k ≤ n) (h₂ : 0 < k) : n - (m + k) < n - m := by\n  rw [← Nat.sub_sub]; exact Nat.sub_lt_of_pos_le h₂ (Nat.le_sub_of_add_le' h₁)\n\ntheorem sub_one_lt_of_le (h₀ : 0 < a) (h₁ : a ≤ b) : a - 1 < b :=\n  Nat.lt_of_lt_of_le (Nat.pred_lt_of_lt h₀) h₁\n\ntheorem sub_lt_succ (a b) : a - b < succ a := lt_succ_of_le (sub_le a b)\n\ntheorem sub_lt_add_one (a b) : a - b < a + 1 := lt_add_one_of_le (sub_le a b)\n\ntheorem sub_one_sub_lt (h : i < n) : n - 1 - i < n := by\n  rw [Nat.sub_right_comm]; exact Nat.sub_one_lt_of_le (Nat.sub_pos_of_lt h) (Nat.sub_le ..)\n\nprotected theorem exists_eq_add_of_le (h : m ≤ n) : ∃ k : Nat, n = m + k :=\n  ⟨n - m, (add_sub_of_le h).symm⟩\n\nprotected theorem exists_eq_add_of_le' (h : m ≤ n) : ∃ k : Nat, n = k + m :=\n  ⟨n - m, (Nat.sub_add_cancel h).symm⟩\n\nprotected theorem exists_eq_add_of_lt (h : m < n) : ∃ k : Nat, n = m + k + 1 :=\n  ⟨n - (m + 1), by rw [Nat.add_right_comm, add_sub_of_le h]⟩\n\n/-! ### min/max -/\n\ntheorem succ_min_succ (x y) : min (succ x) (succ y) = succ (min x y) := by\n  cases Nat.le_total x y with\n  | inl h => rw [Nat.min_eq_left h, Nat.min_eq_left (Nat.succ_le_succ h)]\n  | inr h => rw [Nat.min_eq_right h, Nat.min_eq_right (Nat.succ_le_succ h)]\n\n@[simp] protected theorem min_self (a : Nat) : min a a = a := Nat.min_eq_left (Nat.le_refl _)\ninstance : Std.IdempotentOp (α := Nat) min := ⟨Nat.min_self⟩\n\n@[simp] protected theorem min_assoc : ∀ (a b c : Nat), min (min a b) c = min a (min b c)\n  | 0, _, _ => by rw [Nat.zero_min, Nat.zero_min, Nat.zero_min]\n  | _, 0, _ => by rw [Nat.zero_min, Nat.min_zero, Nat.zero_min]\n  | _, _, 0 => by rw [Nat.min_zero, Nat.min_zero, Nat.min_zero]\n  | _+1, _+1, _+1 => by simp only [Nat.succ_min_succ]; exact congrArg succ <| Nat.min_assoc ..\ninstance : Std.Associative (α := Nat) min := ⟨Nat.min_assoc⟩\n\n@[simp] protected theorem min_self_assoc {m n : Nat} : min m (min m n) = min m n := by\n  rw [← Nat.min_assoc, Nat.min_self]\n\n@[simp] protected theorem min_self_assoc' {m n : Nat} : min n (min m n) = min n m := by\n  rw [Nat.min_comm m n, ← Nat.min_assoc, Nat.min_self]\n\n@[simp] theorem min_add_left_self {a b : Nat} : min a (b + a) = a := by\n  rw [Nat.min_def]\n  simp\n@[simp] theorem min_add_right_self {a b : Nat} : min a (a + b) = a := by\n  rw [Nat.min_def]\n  simp\n@[simp] theorem add_left_min_self {a b : Nat} : min (b + a) a = a := by\n  rw [Nat.min_comm, min_add_left_self]\n@[simp] theorem add_right_min_self {a b : Nat} : min (a + b) a = a := by\n  rw [Nat.min_comm, min_add_right_self]\n\nprotected theorem sub_sub_eq_min : ∀ (a b : Nat), a - (a - b) = min a b\n  | 0, _ => by rw [Nat.zero_sub, Nat.zero_min]\n  | _, 0 => by rw [Nat.sub_zero, Nat.sub_self, Nat.min_zero]\n  | _+1, _+1 => by\n    rw [Nat.succ_sub_succ, Nat.succ_min_succ, Nat.succ_sub (Nat.sub_le ..)]\n    exact congrArg succ <| Nat.sub_sub_eq_min ..\n\nprotected theorem sub_eq_sub_min (n m : Nat) : n - m = n - min n m := by\n  cases Nat.le_total n m with\n  | inl h => rw [Nat.min_eq_left h, Nat.sub_eq_zero_of_le h, Nat.sub_self]\n  | inr h => rw [Nat.min_eq_right h]\n\n@[simp] protected theorem sub_add_min_cancel (n m : Nat) : n - m + min n m = n := by\n  rw [Nat.sub_eq_sub_min, Nat.sub_add_cancel (Nat.min_le_left ..)]\n\nprotected theorem succ_max_succ (x y) : max (succ x) (succ y) = succ (max x y) := by\n  cases Nat.le_total x y with\n  | inl h => rw [Nat.max_eq_right h, Nat.max_eq_right (Nat.succ_le_succ h)]\n  | inr h => rw [Nat.max_eq_left h, Nat.max_eq_left (Nat.succ_le_succ h)]\n\n@[simp] protected theorem max_self (a : Nat) : max a a = a := Nat.max_eq_right (Nat.le_refl _)\ninstance : Std.IdempotentOp (α := Nat) max := ⟨Nat.max_self⟩\n\ninstance : Std.LawfulIdentity (α := Nat) max 0 where\n  left_id := Nat.zero_max\n  right_id := Nat.max_zero\n\n@[simp] protected theorem max_assoc : ∀ (a b c : Nat), max (max a b) c = max a (max b c)\n  | 0, _, _ => by rw [Nat.zero_max, Nat.zero_max]\n  | _, 0, _ => by rw [Nat.zero_max, Nat.max_zero]\n  | _, _, 0 => by rw [Nat.max_zero, Nat.max_zero]\n  | _+1, _+1, _+1 => by simp only [Nat.succ_max_succ]; exact congrArg succ <| Nat.max_assoc ..\ninstance : Std.Associative (α := Nat) max := ⟨Nat.max_assoc⟩\n\n@[simp] theorem max_add_left_self {a b : Nat} : max a (b + a) = b + a := by\n  rw [Nat.max_def]\n  simp\n@[simp] theorem max_add_right_self {a b : Nat} : max a (a + b) = a + b := by\n  rw [Nat.max_def]\n  simp\n@[simp] theorem add_left_max_self {a b : Nat} : max (b + a) a = b + a := by\n  rw [Nat.max_comm, max_add_left_self]\n@[simp] theorem add_right_max_self {a b : Nat} : max (a + b) a = a + b := by\n  rw [Nat.max_comm, max_add_right_self]\n\nprotected theorem sub_add_eq_max (a b : Nat) : a - b + b = max a b := by\n  match Nat.le_total a b with\n  | .inl hl => rw [Nat.max_eq_right hl, Nat.sub_eq_zero_iff_le.mpr hl, Nat.zero_add]\n  | .inr hr => rw [Nat.max_eq_left hr, Nat.sub_add_cancel hr]\n\nprotected theorem sub_eq_max_sub (n m : Nat) : n - m = max n m - m := by\n  cases Nat.le_total m n with\n  | inl h => rw [Nat.max_eq_left h]\n  | inr h => rw [Nat.max_eq_right h, Nat.sub_eq_zero_of_le h, Nat.sub_self]\n\nprotected theorem max_min_distrib_left : ∀ (a b c : Nat), max a (min b c) = min (max a b) (max a c)\n  | 0, _, _ => by simp only [Nat.zero_max]\n  | _, 0, _ => by\n    rw [Nat.zero_min, Nat.max_zero]\n    exact Nat.min_eq_left (Nat.le_max_left ..) |>.symm\n  | _, _, 0 => by\n    rw [Nat.min_zero, Nat.max_zero]\n    exact Nat.min_eq_right (Nat.le_max_left ..) |>.symm\n  | _+1, _+1, _+1 => by\n    simp only [Nat.succ_max_succ, Nat.succ_min_succ]\n    exact congrArg succ <| Nat.max_min_distrib_left ..\n\nprotected theorem min_max_distrib_left : ∀ (a b c : Nat), min a (max b c) = max (min a b) (min a c)\n  | 0, _, _ => by simp only [Nat.zero_min, Nat.max_self]\n  | _, 0, _ => by simp only [Nat.min_zero, Nat.zero_max]\n  | _, _, 0 => by simp only [Nat.min_zero, Nat.max_zero]\n  | _+1, _+1, _+1 => by\n    simp only [Nat.succ_max_succ, Nat.succ_min_succ]\n    exact congrArg succ <| Nat.min_max_distrib_left ..\n\nprotected theorem max_min_distrib_right (a b c : Nat) :\n    max (min a b) c = min (max a c) (max b c) := by\n  repeat rw [Nat.max_comm _ c]\n  exact Nat.max_min_distrib_left ..\n\nprotected theorem min_max_distrib_right (a b c : Nat) :\n    min (max a b) c = max (min a c) (min b c) := by\n  repeat rw [Nat.min_comm _ c]\n  exact Nat.min_max_distrib_left ..\n\nprotected theorem pred_min_pred : ∀ (x y), min (pred x) (pred y) = pred (min x y)\n  | 0, _ => by simp only [Nat.pred_zero, Nat.zero_min]\n  | _, 0 => by simp only [Nat.pred_zero, Nat.min_zero]\n  | _+1, _+1 => by simp only [Nat.pred_succ, Nat.succ_min_succ]\n\nprotected theorem pred_max_pred : ∀ (x y), max (pred x) (pred y) = pred (max x y)\n  | 0, _ => by simp only [Nat.pred_zero, Nat.zero_max]\n  | _, 0 => by simp only [Nat.pred_zero, Nat.max_zero]\n  | _+1, _+1 => by simp only [Nat.pred_succ, Nat.succ_max_succ]\n\nprotected theorem sub_min_sub_right : ∀ (a b c : Nat), min (a - c) (b - c) = min a b - c\n  | _, _, 0 => rfl\n  | _, _, _+1 => Eq.trans (Nat.pred_min_pred ..) <| congrArg _ (Nat.sub_min_sub_right ..)\n\nprotected theorem sub_max_sub_right : ∀ (a b c : Nat), max (a - c) (b - c) = max a b - c\n  | _, _, 0 => rfl\n  | _, _, _+1 => Eq.trans (Nat.pred_max_pred ..) <| congrArg _ (Nat.sub_max_sub_right ..)\n\nprotected theorem sub_min_sub_left (a b c : Nat) : min (a - b) (a - c) = a - max b c := by\n  omega\n\nprotected theorem sub_max_sub_left (a b c : Nat) : max (a - b) (a - c) = a - min b c := by\n  omega\n\n/-! ### mul -/\n\nprotected theorem mul_right_comm (n m k : Nat) : n * m * k = n * k * m := by\n  rw [Nat.mul_assoc, Nat.mul_comm m, ← Nat.mul_assoc]\n\nprotected theorem mul_mul_mul_comm (a b c d : Nat) : (a * b) * (c * d) = (a * c) * (b * d) := by\n  rw [Nat.mul_assoc, Nat.mul_assoc, Nat.mul_left_comm b]\n\ntheorem mul_eq_zero : ∀ {m n}, n * m = 0 ↔ n = 0 ∨ m = 0\n  | 0, _ => ⟨fun _ => .inr rfl, fun _ => rfl⟩\n  | _, 0 => ⟨fun _ => .inl rfl, fun _ => Nat.zero_mul ..⟩\n  | _+1, _+1 => ⟨nofun, nofun⟩\n\nprotected theorem mul_ne_zero_iff : n * m ≠ 0 ↔ n ≠ 0 ∧ m ≠ 0 := by rw [ne_eq, mul_eq_zero, not_or]\n\nprotected theorem mul_ne_zero : n ≠ 0 → m ≠ 0 → n * m ≠ 0 := (Nat.mul_ne_zero_iff.2 ⟨·,·⟩)\n\nprotected theorem ne_zero_of_mul_ne_zero_left (h : n * m ≠ 0) : n ≠ 0 :=\n  (Nat.mul_ne_zero_iff.1 h).1\n\nprotected theorem mul_left_cancel {n m k : Nat} (np : 0 < n) (h : n * m = n * k) : m = k := by\n  match Nat.lt_trichotomy m k with\n  | Or.inl p =>\n    have r : n * m < n * k := Nat.mul_lt_mul_of_pos_left p np\n    simp [h] at r\n  | Or.inr (Or.inl p) => exact p\n  | Or.inr (Or.inr p) =>\n    have r : n * k < n * m := Nat.mul_lt_mul_of_pos_left p np\n    simp [h] at r\n\nprotected theorem mul_right_cancel {n m k : Nat} (mp : 0 < m) (h : n * m = k * m) : n = k := by\n  simp [Nat.mul_comm _ m] at h\n  apply Nat.mul_left_cancel mp h\n\nprotected theorem mul_left_cancel_iff {n : Nat} (p : 0 < n) {m k : Nat} : n * m = n * k ↔ m = k :=\n  ⟨Nat.mul_left_cancel p, fun | rfl => rfl⟩\n\nprotected theorem mul_right_cancel_iff {m : Nat} (p : 0 < m) {n k : Nat} : n * m = k * m ↔ n = k :=\n  ⟨Nat.mul_right_cancel p, fun | rfl => rfl⟩\n\nprotected theorem ne_zero_of_mul_ne_zero_right (h : n * m ≠ 0) : m ≠ 0 :=\n  (Nat.mul_ne_zero_iff.1 h).2\n\nprotected theorem le_mul_of_pos_left (m) (h : 0 < n) : m ≤ n * m :=\n  Nat.le_trans (Nat.le_of_eq (Nat.one_mul _).symm) (Nat.mul_le_mul_right _ h)\n\nprotected theorem le_mul_of_pos_right (n) (h : 0 < m) : n ≤ n * m :=\n  Nat.le_trans (Nat.le_of_eq (Nat.mul_one _).symm) (Nat.mul_le_mul_left _ h)\n\nprotected theorem mul_lt_mul_of_lt_of_le (hac : a < c) (hbd : b ≤ d) (hd : 0 < d) :\n    a * b < c * d :=\n  Nat.lt_of_le_of_lt (Nat.mul_le_mul_left _ hbd) (Nat.mul_lt_mul_of_pos_right hac hd)\n\nprotected theorem mul_lt_mul_of_lt_of_le' (hac : a < c) (hbd : b ≤ d) (hb : 0 < b) :\n    a * b < c * d :=\n  Nat.mul_lt_mul_of_lt_of_le hac hbd (Nat.lt_of_lt_of_le hb hbd)\n\nprotected theorem mul_lt_mul_of_le_of_lt (hac : a ≤ c) (hbd : b < d) (hc : 0 < c) :\n    a * b < c * d :=\n  Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ hac) (Nat.mul_lt_mul_of_pos_left hbd hc)\n\nprotected theorem mul_lt_mul_of_le_of_lt' (hac : a ≤ c) (hbd : b < d) (ha : 0 < a) :\n    a * b < c * d :=\n  Nat.mul_lt_mul_of_le_of_lt hac hbd (Nat.lt_of_lt_of_le ha hac)\n\nprotected theorem mul_lt_mul_of_lt_of_lt {a b c d : Nat} (hac : a < c) (hbd : b < d) :\n    a * b < c * d :=\n  Nat.mul_lt_mul_of_le_of_lt (Nat.le_of_lt hac) hbd (Nat.zero_lt_of_lt hac)\n\ntheorem succ_mul_succ (a b) : succ a * succ b = a * b + a + b + 1 := by\n  rw [succ_mul, mul_succ]; rfl\n\ntheorem add_one_mul_add_one (a b : Nat) : (a + 1) * (b + 1) = a * b + a + b + 1 := by\n  rw [add_one_mul, mul_add_one]; rfl\n\ntheorem mul_le_add_right {m k n : Nat} : k * m ≤ m + n ↔ (k-1) * m ≤ n := by\n  match k with\n  | 0 =>\n    simp\n  | succ k =>\n    simp [succ_mul, Nat.add_comm _ m, Nat.add_le_add_iff_left]\n\ntheorem succ_mul_succ_eq (a b : Nat) : succ a * succ b = a * b + a + b + 1 := by\n  rw [mul_succ, succ_mul, Nat.add_right_comm _ a]; rfl\n\nprotected theorem mul_self_sub_mul_self_eq (a b : Nat) : a * a - b * b = (a + b) * (a - b) := by\n  rw [Nat.mul_sub_left_distrib, Nat.right_distrib, Nat.right_distrib, Nat.mul_comm b a,\n    Nat.sub_add_eq, Nat.add_sub_cancel]\n\nprotected theorem pos_of_mul_pos_left {a b : Nat} (h : 0 < a * b) : 0 < b := by\n  apply Decidable.by_contra\n  intros\n  simp_all\n\nprotected theorem pos_of_mul_pos_right {a b : Nat} (h : 0 < a * b) : 0 < a := by\n  apply Decidable.by_contra\n  intros\n  simp_all\n\n@[simp] protected theorem mul_pos_iff_of_pos_left {a b : Nat} (h : 0 < a) :\n    0 < a * b ↔ 0 < b :=\n  ⟨Nat.pos_of_mul_pos_left, Nat.mul_pos h⟩\n\n@[simp] protected theorem mul_pos_iff_of_pos_right {a b : Nat} (h : 0 < b) :\n    0 < a * b ↔ 0 < a :=\n  ⟨Nat.pos_of_mul_pos_right, fun w => Nat.mul_pos w h⟩\n\nprotected theorem pos_of_lt_mul_left {a b c : Nat} (h : a < b * c) : 0 < c := by\n  replace h : 0 < b * c := by omega\n  exact Nat.pos_of_mul_pos_left h\n\nprotected theorem pos_of_lt_mul_right {a b c : Nat} (h : a < b * c) : 0 < b := by\n  replace h : 0 < b * c := by omega\n  exact Nat.pos_of_mul_pos_right h\n\n/-! ### div/mod -/\n\ntheorem mod_two_eq_zero_or_one (n : Nat) : n % 2 = 0 ∨ n % 2 = 1 :=\n  match n % 2, @Nat.mod_lt n 2 (by decide) with\n  | 0, _ => .inl rfl\n  | 1, _ => .inr rfl\n\n@[simp] theorem mod_two_bne_zero : ((a % 2) != 0) = (a % 2 == 1) := by\n  cases mod_two_eq_zero_or_one a <;> simp_all\n@[simp] theorem mod_two_bne_one : ((a % 2) != 1) = (a % 2 == 0) := by\n  cases mod_two_eq_zero_or_one a <;> simp_all\n\ntheorem le_of_mod_lt {a b : Nat} (h : a % b < a) : b ≤ a :=\n  Nat.not_lt.1 fun hf => (ne_of_lt h).elim (Nat.mod_eq_of_lt hf)\n\ntheorem mul_mod_mul_right (z x y : Nat) : (x * z) % (y * z) = (x % y) * z := by\n  rw [Nat.mul_comm x z, Nat.mul_comm y z, Nat.mul_comm (x % y) z]; apply mul_mod_mul_left\n\ntheorem sub_mul_mod {x k n : Nat} (h₁ : n*k ≤ x) : (x - n*k) % n = x % n := by\n  match k with\n  | 0 => rw [Nat.mul_zero, Nat.sub_zero]\n  | succ k =>\n    have h₂ : n * k ≤ x := Nat.le_trans (le_add_right _ n) h₁\n    have h₄ : x - n * k ≥ n := by\n      apply Nat.le_of_add_le_add_right (b := n * k)\n      rw [Nat.sub_add_cancel h₂]\n      simp [mul_succ, Nat.add_comm] at h₁; simp [h₁]\n    rw [mul_succ, ← Nat.sub_sub, ← mod_eq_sub_mod h₄, sub_mul_mod h₂]\n\n@[simp] theorem mod_mod (a n : Nat) : (a % n) % n = a % n :=\n  match eq_zero_or_pos n with\n  | .inl n0 => by simp [n0, mod_zero]\n  | .inr npos => Nat.mod_eq_of_lt (mod_lt _ npos)\n\ntheorem mul_mod (a b n : Nat) : a * b % n = (a % n) * (b % n) % n := by\n  rw (occs := [1]) [← mod_add_div a n]\n  rw (occs := [1]) [← mod_add_div b n]\n  rw [Nat.add_mul, Nat.mul_add, Nat.mul_add,\n    Nat.mul_assoc, Nat.mul_assoc, ← Nat.mul_add n, add_mul_mod_self_left,\n    Nat.mul_comm _ (n * (b / n)), Nat.mul_assoc, add_mul_mod_self_left]\n\n@[simp] theorem mod_add_mod (m n k : Nat) : (m % n + k) % n = (m + k) % n := by\n  have := (add_mul_mod_self_left (m % n + k) n (m / n)).symm\n  rwa [Nat.add_right_comm, mod_add_div] at this\n\n@[simp] theorem mul_mod_mod (m n l : Nat) : (m * (n % l)) % l = (m * n) % l := by\n  rw [mul_mod, mod_mod, ← mul_mod]\n\n@[simp] theorem add_mod_mod (m n k : Nat) : (m + n % k) % k = (m + n) % k := by\n  rw [Nat.add_comm, mod_add_mod, Nat.add_comm]\n\n@[simp] theorem mod_mul_mod (m n l : Nat) : ((m % l) * n) % l = (m * n) % l := by\n  rw [Nat.mul_comm, mul_mod_mod, Nat.mul_comm]\n\ntheorem add_mod (a b n : Nat) : (a + b) % n = ((a % n) + (b % n)) % n := by\n  rw [add_mod_mod, mod_add_mod]\n\n@[simp] theorem self_sub_mod (n k : Nat) [NeZero k] : (n - k) % n = n - k := by\n  cases n with\n  | zero => simp\n  | succ n =>\n    rw [mod_eq_of_lt]\n    cases k with\n    | zero => simp_all\n    | succ k => omega\n\ntheorem mod_eq_sub (x w : Nat) : x % w = x - w * (x / w) := by\n  conv => rhs; congr; rw [← mod_add_div x w]\n  simp\n\n/-! ### pow -/\n\ntheorem pow_succ' {m n : Nat} : m ^ n.succ = m * m ^ n := by\n  rw [Nat.pow_succ, Nat.mul_comm]\n\ntheorem pow_add_one' {m n : Nat} : m ^ (n + 1) = m * m ^ n := by\n  rw [Nat.pow_add_one, Nat.mul_comm]\n\n@[simp] theorem pow_eq {m n : Nat} : m.pow n = m ^ n := rfl\n\ntheorem one_shiftLeft (n : Nat) : 1 <<< n = 2 ^ n := by rw [shiftLeft_eq, Nat.one_mul]\n\nattribute [simp] Nat.pow_zero\n\nprotected theorem zero_pow {n : Nat} (H : 0 < n) : 0 ^ n = 0 := by\n  match n with\n  | 0 => contradiction\n  | n+1 => rw [Nat.pow_succ, Nat.mul_zero]\n\n@[simp] protected theorem one_pow (n : Nat) : 1 ^ n = 1 := by\n  induction n with\n  | zero => rfl\n  | succ _ ih => rw [Nat.pow_succ, Nat.mul_one, ih]\n\nprotected theorem pow_two (a : Nat) : a ^ 2 = a * a := by rw [Nat.pow_succ, Nat.pow_one]\n\nprotected theorem pow_add (a m n : Nat) : a ^ (m + n) = a ^ m * a ^ n := by\n  induction n with\n  | zero => rw [Nat.add_zero, Nat.pow_zero, Nat.mul_one]\n  | succ _ ih => rw [Nat.add_succ, Nat.pow_succ, Nat.pow_succ, ih, Nat.mul_assoc]\n\nprotected theorem pow_add' (a m n : Nat) : a ^ (m + n) = a ^ n * a ^ m := by\n  rw [← Nat.pow_add, Nat.add_comm]\n\nprotected theorem pow_mul (a m n : Nat) : a ^ (m * n) = (a ^ m) ^ n := by\n  induction n with\n  | zero => rw [Nat.mul_zero, Nat.pow_zero, Nat.pow_zero]\n  | succ _ ih => rw [Nat.mul_succ, Nat.pow_add, Nat.pow_succ, ih]\n\nprotected theorem pow_mul' (a m n : Nat) : a ^ (m * n) = (a ^ n) ^ m := by\n  rw [← Nat.pow_mul, Nat.mul_comm]\n\nprotected theorem pow_right_comm (a m n : Nat) : (a ^ m) ^ n = (a ^ n) ^ m := by\n  rw [← Nat.pow_mul, Nat.pow_mul']\n\nprotected theorem one_lt_two_pow (h : n ≠ 0) : 1 < 2 ^ n :=\n  match n, h with\n  | n+1, _ => by\n    rw [Nat.pow_succ', ← Nat.one_mul 1]\n    exact Nat.mul_lt_mul_of_lt_of_le' (by decide) (Nat.two_pow_pos n) (by decide)\n\n@[simp] protected theorem one_lt_two_pow_iff : 1 < 2 ^ n ↔ n ≠ 0 :=\n  ⟨(by intro h p; subst p; simp at h), Nat.one_lt_two_pow⟩\n\nprotected theorem one_le_two_pow : 1 ≤ 2 ^ n :=\n  if h : n = 0 then\n    by subst h; simp\n  else\n    Nat.le_of_lt (Nat.one_lt_two_pow h)\n\n@[simp] theorem one_mod_two_pow_eq_one : 1 % 2 ^ n = 1 ↔ 0 < n := by\n  cases n with\n  | zero => simp\n  | succ n =>\n    rw [mod_eq_of_lt (a := 1) (Nat.one_lt_two_pow (by omega))]\n    simp\n\n@[simp] theorem one_mod_two_pow (h : 0 < n) : 1 % 2 ^ n = 1 :=\n  one_mod_two_pow_eq_one.mpr h\n\nprotected theorem pow_lt_pow_succ (h : 1 < a) : a ^ n < a ^ (n + 1) := by\n  rw [← Nat.mul_one (a^n), Nat.pow_succ]\n  exact Nat.mul_lt_mul_of_le_of_lt (Nat.le_refl _) h (Nat.pow_pos (Nat.lt_trans Nat.zero_lt_one h))\n\nprotected theorem pow_lt_pow_of_lt {a n m : Nat} (h : 1 < a) (w : n < m) : a ^ n < a ^ m := by\n  have := Nat.exists_eq_add_of_lt w\n  cases this\n  case intro k p =>\n  rw [Nat.add_right_comm] at p\n  subst p\n  rw [Nat.pow_add, ← Nat.mul_one (a^n)]\n  have t : 0 < a ^ k := Nat.pow_pos (Nat.lt_trans Nat.zero_lt_one h)\n  exact Nat.mul_lt_mul_of_lt_of_le (Nat.pow_lt_pow_succ h) t t\n\nprotected theorem pow_le_pow_of_le {a n m : Nat} (h : 1 < a) (w : n ≤ m) : a ^ n ≤ a ^ m := by\n  cases Nat.lt_or_eq_of_le w\n  case inl lt =>\n    exact Nat.le_of_lt (Nat.pow_lt_pow_of_lt h lt)\n  case inr eq =>\n    subst eq\n    exact Nat.le_refl _\n\nprotected theorem pow_le_pow_iff_right {a n m : Nat} (h : 1 < a) :\n    a ^ n ≤ a ^ m ↔ n ≤ m := by\n  constructor\n  · apply Decidable.by_contra\n    intros w\n    simp [Decidable.not_imp_iff_and_not] at w\n    apply Nat.lt_irrefl (a ^ n)\n    exact Nat.lt_of_le_of_lt w.1 (Nat.pow_lt_pow_of_lt h w.2)\n  · intro w\n    cases Nat.eq_or_lt_of_le w\n    case inl eq => subst eq; apply Nat.le_refl\n    case inr lt => exact Nat.le_of_lt (Nat.pow_lt_pow_of_lt h lt)\n\nprotected theorem pow_lt_pow_iff_right {a n m : Nat} (h : 1 < a) :\n    a ^ n < a ^ m ↔ n < m := by\n  constructor\n  · apply Decidable.by_contra\n    intros w\n    simp at w\n    apply Nat.lt_irrefl (a ^ n)\n    exact Nat.lt_of_lt_of_le w.1 (Nat.pow_le_pow_of_le h w.2)\n  · intro w\n    exact Nat.pow_lt_pow_of_lt h w\n\n@[simp]\nprotected theorem pow_pred_mul {x w : Nat} (h : 0 < w) :\n    x ^ (w - 1) * x = x ^ w := by\n  simp [← Nat.pow_succ, succ_eq_add_one, Nat.sub_add_cancel h]\n\nprotected theorem pow_pred_lt_pow {x w : Nat} (h₁ : 1 < x) (h₂ : 0 < w) :\n    x ^ (w - 1) < x ^ w :=\n  Nat.pow_lt_pow_of_lt h₁ (by omega)\n\nprotected theorem two_pow_pred_lt_two_pow {w : Nat} (h : 0 < w) :\n    2 ^ (w - 1) < 2 ^ w :=\n  Nat.pow_pred_lt_pow (by omega) h\n\n@[simp]\nprotected theorem two_pow_pred_add_two_pow_pred (h : 0 < w) :\n    2 ^ (w - 1) + 2 ^ (w - 1) = 2 ^ w := by\n  rw [← Nat.pow_pred_mul h]\n  omega\n\n@[simp]\nprotected theorem two_pow_sub_two_pow_pred (h : 0 < w) :\n    2 ^ w - 2 ^ (w - 1) = 2 ^ (w - 1) := by\n  simp [← Nat.two_pow_pred_add_two_pow_pred h]\n\n@[simp]\nprotected theorem two_pow_pred_mod_two_pow (h : 0 < w) :\n    2 ^ (w - 1) % 2 ^ w = 2 ^ (w - 1) := by\n  rw [mod_eq_of_lt]\n  apply Nat.pow_pred_lt_pow (by omega) h\n\nprotected theorem pow_lt_pow_iff_pow_mul_le_pow {a n m : Nat} (h : 1 < a) :\n    a ^ n < a ^ m ↔ a ^ n * a ≤ a ^ m := by\n  rw [←Nat.pow_add_one, Nat.pow_le_pow_iff_right (by omega), Nat.pow_lt_pow_iff_right (by omega)]\n  omega\n\nprotected theorem lt_pow_self {n a : Nat} (h : 1 < a) : n < a ^ n := by\n  induction n with\n  | zero => exact Nat.zero_lt_one\n  | succ _ ih => exact Nat.lt_of_lt_of_le (Nat.add_lt_add_right ih 1) (Nat.pow_lt_pow_succ h)\n\nprotected theorem lt_two_pow_self : n < 2 ^ n :=\n  Nat.lt_pow_self Nat.one_lt_two\n\n@[simp]\nprotected theorem mod_two_pow_self : n % 2 ^ n = n :=\n  Nat.mod_eq_of_lt Nat.lt_two_pow_self\n\n@[simp]\ntheorem two_pow_pred_mul_two (h : 0 < w) :\n    2 ^ (w - 1) * 2 = 2 ^ w := by\n  simp [← Nat.pow_succ, Nat.sub_add_cancel h]\n\ntheorem le_pow {a b : Nat} (h : 0 < b) : a ≤ a ^ b := by\n  refine (eq_zero_or_pos a).elim (by rintro rfl; simp) (fun ha => ?_)\n  rw [(show b = b - 1 + 1 by omega), Nat.pow_succ]\n  exact Nat.le_mul_of_pos_left _ (Nat.pow_pos ha)\n\n/-! ### log2 -/\n\n@[simp]\ntheorem log2_zero : Nat.log2 0 = 0 := by\n  simp [Nat.log2]\n\ntheorem le_log2 (h : n ≠ 0) : k ≤ n.log2 ↔ 2 ^ k ≤ n := by\n  match k with\n  | 0 => simp [show 1 ≤ n from Nat.pos_of_ne_zero h]\n  | k+1 =>\n    rw [log2]; split\n    · have n0 : 0 < n / 2 := (Nat.le_div_iff_mul_le (by decide)).2 ‹_›\n      simp only [Nat.add_le_add_iff_right, le_log2 (Nat.ne_of_gt n0), le_div_iff_mul_le,\n        Nat.pow_succ]\n      exact Nat.le_div_iff_mul_le (by decide)\n    · simp only [le_zero_eq, succ_ne_zero, false_iff]\n      refine mt (Nat.le_trans ?_) ‹_›\n      exact Nat.pow_le_pow_right Nat.zero_lt_two (Nat.le_add_left 1 k)\n\ntheorem log2_lt (h : n ≠ 0) : n.log2 < k ↔ n < 2 ^ k := by\n  rw [← Nat.not_le, ← Nat.not_le, le_log2 h]\n\n@[simp]\ntheorem log2_two_pow : (2 ^ n).log2 = n := by\n  apply Nat.eq_of_le_of_lt_succ <;> simp [le_log2, log2_lt, NeZero.ne, Nat.pow_lt_pow_iff_right]\n\ntheorem log2_self_le (h : n ≠ 0) : 2 ^ n.log2 ≤ n := (le_log2 h).1 (Nat.le_refl _)\n\ntheorem lt_log2_self : n < 2 ^ (n.log2 + 1) :=\n  match n with\n  | 0 => by simp\n  | n+1 => (log2_lt n.succ_ne_zero).1 (Nat.le_refl _)\n\n/-! ### dvd -/\n\nprotected theorem eq_mul_of_div_eq_right {a b c : Nat} (H1 : b ∣ a) (H2 : a / b = c) :\n    a = b * c := by\n  rw [← H2, Nat.mul_div_cancel' H1]\n\nprotected theorem div_eq_iff_eq_mul_right {a b c : Nat} (H : 0 < b) (H' : b ∣ a) :\n    a / b = c ↔ a = b * c :=\n  ⟨Nat.eq_mul_of_div_eq_right H', Nat.div_eq_of_eq_mul_right H⟩\n\nprotected theorem div_eq_iff_eq_mul_left {a b c : Nat} (H : 0 < b) (H' : b ∣ a) :\n    a / b = c ↔ a = c * b := by\n  rw [Nat.mul_comm]; exact Nat.div_eq_iff_eq_mul_right H H'\n\ntheorem pow_dvd_pow_iff_pow_le_pow {k l : Nat} :\n    ∀ {x : Nat}, 0 < x → (x ^ k ∣ x ^ l ↔ x ^ k ≤ x ^ l)\n  | x + 1, w => by\n    constructor\n    · intro a\n      exact le_of_dvd (Nat.pow_pos (succ_pos x)) a\n    · intro a\n      cases x\n      case zero => simp\n      case succ x =>\n        have le :=\n          (Nat.pow_le_pow_iff_right (Nat.succ_le_succ (Nat.succ_le_succ (Nat.zero_le _)))).mp a\n        refine ⟨(x + 2) ^ (l - k), ?_⟩\n        rw [← Nat.pow_add, Nat.add_comm k, Nat.sub_add_cancel le]\n\n/-- If `1 < x`, then `x^k` divides `x^l` if and only if `k` is at most `l`. -/\ntheorem pow_dvd_pow_iff_le_right {x k l : Nat} (w : 1 < x) : x ^ k ∣ x ^ l ↔ k ≤ l := by\n  rw [pow_dvd_pow_iff_pow_le_pow (lt_of_succ_lt w), Nat.pow_le_pow_iff_right w]\n\ntheorem pow_dvd_pow_iff_le_right' {b k l : Nat} : (b + 2) ^ k ∣ (b + 2) ^ l ↔ k ≤ l :=\n  pow_dvd_pow_iff_le_right (Nat.lt_of_sub_eq_succ rfl)\n\nprotected theorem pow_dvd_pow {m n : Nat} (a : Nat) (h : m ≤ n) : a ^ m ∣ a ^ n := by\n  cases Nat.exists_eq_add_of_le h\n  case intro k p =>\n    subst p\n    rw [Nat.pow_add]\n    apply Nat.dvd_mul_right\n\nprotected theorem pow_sub_mul_pow (a : Nat) {m n : Nat} (h : m ≤ n) :\n    a ^ (n - m) * a ^ m = a ^ n := by\n  rw [← Nat.pow_add, Nat.sub_add_cancel h]\n\ntheorem pow_dvd_of_le_of_pow_dvd {p m n k : Nat} (hmn : m ≤ n) (hdiv : p ^ n ∣ k) : p ^ m ∣ k :=\n  Nat.dvd_trans (Nat.pow_dvd_pow _ hmn) hdiv\n\ntheorem dvd_of_pow_dvd {p k m : Nat} (hk : 1 ≤ k) (hpk : p ^ k ∣ m) : p ∣ m := by\n  rw [← Nat.pow_one p]; exact pow_dvd_of_le_of_pow_dvd hk hpk\n\nprotected theorem pow_div {x m n : Nat} (h : n ≤ m) (hx : 0 < x) : x ^ m / x ^ n = x ^ (m - n) := by\n  rw [Nat.div_eq_iff_eq_mul_left (Nat.pow_pos hx) (Nat.pow_dvd_pow _ h), Nat.pow_sub_mul_pow _ h]\n\n/-! ### shiftLeft and shiftRight -/\n\n@[simp] theorem shiftLeft_zero : n <<< 0 = n := rfl\n\n/-- Shiftleft on successor with multiple moved inside. -/\ntheorem shiftLeft_succ_inside (m n : Nat) : m <<< (n+1) = (2*m) <<< n := rfl\n\n/-- Shiftleft on successor with multiple moved to outside. -/\ntheorem shiftLeft_succ : ∀(m n), m <<< (n + 1) = 2 * (m <<< n)\n| _, 0 => rfl\n| _, k + 1 => by\n  rw [shiftLeft_succ_inside _ (k+1)]\n  rw [shiftLeft_succ _ k, shiftLeft_succ_inside]\n\n/-- Shiftright on successor with division moved inside. -/\ntheorem shiftRight_succ_inside : ∀m n, m >>> (n+1) = (m/2) >>> n\n| _, 0 => rfl\n| _, k + 1 => by\n  rw [shiftRight_succ _ (k+1)]\n  rw [shiftRight_succ_inside _ k, shiftRight_succ]\n\n@[simp] theorem zero_shiftLeft : ∀ n, 0 <<< n = 0\n  | 0 => by simp [shiftLeft]\n  | n + 1 => by simp [shiftLeft, zero_shiftLeft n, shiftLeft_succ]\n\n@[simp] theorem zero_shiftRight : ∀ n, 0 >>> n = 0\n  | 0 => by simp [shiftRight]\n  | n + 1 => by simp [shiftRight, zero_shiftRight n, shiftRight_succ]\n\ntheorem shiftLeft_add (m n : Nat) : ∀ k, m <<< (n + k) = (m <<< n) <<< k\n  | 0 => rfl\n  | k + 1 => by simp [← Nat.add_assoc, shiftLeft_add _ _ k, shiftLeft_succ]\n\n@[simp] theorem shiftLeft_shiftRight (x n : Nat) : x <<< n >>> n = x := by\n  rw [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, Nat.mul_div_cancel _ (Nat.two_pow_pos _)]\n\ntheorem mul_add_div {m : Nat} (m_pos : m > 0) (x y : Nat) : (m * x + y) / m = x + y / m := by\n  match x with\n  | 0 => simp\n  | x + 1 =>\n    rw [Nat.mul_succ, Nat.add_assoc _ m, mul_add_div m_pos x (m+y), div_eq]\n    simp +arith [m_pos]; rw [Nat.add_comm, Nat.add_sub_cancel]\n\ntheorem mul_add_mod (m x y : Nat) : (m * x + y) % m = y % m := by\n  match x with\n  | 0 => simp\n  | x + 1 =>\n    simp [Nat.mul_succ, Nat.add_assoc _ m, mul_add_mod _ x]\n\n@[simp] theorem mod_div_self (m n : Nat) : m % n / n = 0 := by\n  cases n\n  · exact (m % 0).div_zero\n  · case succ n => exact Nat.div_eq_of_lt (m.mod_lt n.succ_pos)\n\ntheorem mod_eq_iff {a b c : Nat} :\n    a % b = c ↔ (b = 0 ∧ a = c) ∨ (c < b ∧ Exists fun k => a = b * k + c) :=\n  ⟨fun h =>\n    if w : b = 0 then\n      .inl ⟨w, by simpa [w] using h⟩\n    else\n      .inr ⟨by subst h; exact Nat.mod_lt a (zero_lt_of_ne_zero w),\n        a / b, by subst h; exact (div_add_mod a b).symm⟩,\n   by\n     rintro (⟨rfl, rfl⟩ | ⟨w, h, rfl⟩)\n     · simp_all\n     · rw [mul_add_mod, mod_eq_of_lt w]⟩\n\ntheorem mod_eq_sub_iff {a b c : Nat} (h₁ : 0 < c) (h : c ≤ b) : a % b = b - c ↔ b ∣ a + c := by\n  rw [Nat.mod_eq_iff]\n  refine ⟨?_, ?_⟩\n  · rintro (⟨rfl, rfl⟩|⟨hlt, ⟨k, hk⟩⟩)\n    · simp; omega\n    · refine ⟨k + 1, ?_⟩\n      rw [← Nat.add_sub_assoc h] at hk\n      rw [Nat.mul_succ, eq_comm]\n      apply Nat.eq_add_of_sub_eq (by omega) hk.symm\n  · rintro ⟨k, hk⟩\n    obtain (rfl|hb) := Nat.eq_zero_or_pos b\n    · obtain rfl : c = 0 := by omega\n      refine Or.inl ⟨rfl, by simpa using hk⟩\n    · have : k ≠ 0 := by rintro rfl; omega\n      refine Or.inr ⟨by omega, ⟨k - 1, ?_⟩⟩\n      rw [← Nat.add_sub_assoc h, eq_comm]\n      apply Nat.sub_eq_of_eq_add\n      rw [mul_sub_one, Nat.sub_add_cancel (Nat.le_mul_of_pos_right _ (by omega)), hk]\n\ntheorem succ_mod_succ_eq_zero_iff {a b : Nat} :\n    (a + 1) % (b + 1) = 0 ↔ a % (b + 1) = b := by\n  symm\n  rw [mod_eq_iff, mod_eq_iff]\n  simp only [add_one_ne_zero, false_and, Nat.lt_add_one, true_and, false_or, and_self, zero_lt_succ,\n    Nat.add_zero]\n  constructor\n  · rintro ⟨k, rfl⟩\n    refine ⟨k + 1, ?_⟩\n    simp [Nat.add_mul, Nat.mul_add, Nat.add_assoc]\n  · rintro ⟨k, h⟩\n    cases k with\n    | zero => simp at h\n    | succ k =>\n      refine ⟨k, ?_⟩\n      simp only [Nat.mul_add, Nat.add_mul, Nat.one_mul, Nat.mul_one, ← Nat.add_assoc,\n        Nat.add_right_cancel_iff] at h\n      subst h\n      simp [Nat.add_mul]\n\n/-! ### Decidability of predicates -/\n\ninstance decidableBallLT :\n  ∀ (n : Nat) (P : ∀ k, k < n → Prop) [∀ n h, Decidable (P n h)], Decidable (∀ n h, P n h)\n| 0, _, _ => isTrue fun _ => (by cases ·)\n| n + 1, P, H =>\n  match decidableBallLT n (P · <| lt_succ_of_lt ·) with\n  | isFalse h => isFalse (h fun _ _ => · _ _)\n  | isTrue h =>\n    match H n Nat.le.refl with\n    | isFalse p => isFalse (p <| · _ _)\n    | isTrue p => isTrue fun _ h' => (Nat.lt_succ_iff_lt_or_eq.1 h').elim (h _) fun hn => hn ▸ p\n\ninstance decidableForallFin (P : Fin n → Prop) [DecidablePred P] : Decidable (∀ i, P i) :=\n  decidable_of_iff (∀ k h, P ⟨k, h⟩) ⟨fun m ⟨k, h⟩ => m k h, fun m k h => m ⟨k, h⟩⟩\n\ninstance decidableBallLE (n : Nat) (P : ∀ k, k ≤ n → Prop) [∀ n h, Decidable (P n h)] :\n    Decidable (∀ n h, P n h) :=\n  decidable_of_iff (∀ (k) (h : k < succ n), P k (le_of_lt_succ h))\n    ⟨fun m k h => m k (lt_succ_of_le h), fun m k _ => m k _⟩\n\ninstance decidableExistsLT [h : DecidablePred p] : DecidablePred fun n => ∃ m : Nat, m < n ∧ p m\n  | 0 => isFalse (by simp only [not_lt_zero, false_and, exists_const, not_false_eq_true])\n  | n + 1 =>\n    @decidable_of_decidable_of_iff _ _ (@instDecidableOr _ _ (decidableExistsLT (p := p) n) (h n))\n      (by simp only [Nat.lt_succ_iff_lt_or_eq, or_and_right, exists_or, exists_eq_left])\n\ninstance decidableExistsLE [DecidablePred p] : DecidablePred fun n => ∃ m : Nat, m ≤ n ∧ p m :=\n  fun n => decidable_of_iff (∃ m, m < n + 1 ∧ p m)\n    (exists_congr fun _ => and_congr_left' Nat.lt_succ_iff)\n\n/-- Dependent version of `decidableExistsLT`. -/\ninstance decidableExistsLT' {p : (m : Nat) → m < k → Prop} [I : ∀ m h, Decidable (p m h)] :\n    Decidable (∃ m : Nat, ∃ h : m < k, p m h) :=\n  match k, p, I with\n  | 0, _, _ => isFalse (by simp)\n  | (k + 1), p, I => @decidable_of_iff _ ((∃ m, ∃ h : m < k, p m (by omega)) ∨ p k (by omega))\n      ⟨by rintro (⟨m, h, w⟩ | w); exact ⟨m, by omega, w⟩; exact ⟨k, by omega, w⟩,\n        fun ⟨m, h, w⟩ => if h' : m < k then .inl ⟨m, h', w⟩ else\n          by obtain rfl := (by omega : m = k); exact .inr w⟩\n      (@instDecidableOr _ _\n        (decidableExistsLT' (p := fun m h => p m (by omega)) (I := fun m h => I m (by omega)))\n        inferInstance)\n\n/-- Dependent version of `decidableExistsLE`. -/\ninstance decidableExistsLE' {p : (m : Nat) → m ≤ k → Prop} [I : ∀ m h, Decidable (p m h)] :\n    Decidable (∃ m : Nat, ∃ h : m ≤ k, p m h) :=\n  decidable_of_iff (∃ m, ∃ h : m < k + 1, p m (by omega)) (exists_congr fun _ =>\n    ⟨fun ⟨h, w⟩ => ⟨le_of_lt_succ h, w⟩, fun ⟨h, w⟩ => ⟨lt_add_one_of_le h, w⟩⟩)\n\n/-! ### Results about `List.sum` specialized to `Nat` -/\n\nprotected theorem sum_pos_iff_exists_pos {l : List Nat} : 0 < l.sum ↔ ∃ x ∈ l, 0 < x := by\n  induction l with\n  | nil => simp\n  | cons x xs ih =>\n    simp [← ih]\n    omega\n",
+    "pow_add_and_pow_mul_present": true,
+    "pow_mod_present": false
+  },
+  "current_upstream_comparison": {
+    "url": "https://raw.githubusercontent.com/leanprover/lean4/5e7898a41c696ef44160a0932b39bdf29d931686/src/Init/Data/Nat/Lemmas.lean",
+    "source": {
+      "git_blob": "237c125cf197d9ce5e7a16db43dcf0ab5c114d4d",
+      "bytes": 87594,
+      "sha256": "2eb0d81e95527374e72ed06f139bc4a65512a7073299fc4c9621f5759ba8ed34"
+    },
+    "matches": [
+      {
+        "position": 61354,
+        "text": "at.le_iff_ne_zero_of_dvd, *]\n\ntheorem pow_mod (a b n : Nat) : a ^ b % n = (a % n) ^ b % n := by\n  induction b with\n  | zero => rfl\n  | succ b ih => simp [Nat.pow_succ, Nat.mul_mod, ih]\n\ntheorem lt_of_pow_dvd_right (hb : b ≠ 0) (ha : 2 ≤ a) (h : a ^ n ∣ b) : n < b := by\n  rw [← Nat.pow_lt_pow_iff_right (succ_le_iff.1 ha)]\n  exact Nat.lt_of_le_of_lt (le_of_dvd (Nat.pos_iff_ne_zero.2 hb) h) (Nat.lt_pow_self ha)\n\ntheorem div_dvd_of_dvd {n m : Nat} (h : n ∣ m) : m / n ∣ m := ⟨n, (Nat.div_mul_cancel h).symm⟩\n\nprotected theorem div_div_self (h : n ∣ m) (hm : m ≠ 0) : m / (m / n) = n := by\n  rcases h with ⟨_, rfl⟩\n  rw [Nat.mul_ne_zero_iff] at hm\n  rw [mul_div_right _ (Nat.pos_of_ne_zero hm.1), mul_div_left _ (Nat.pos_of_ne_zero hm.2)]\n\ntheorem not_dvd_of_pos_of_lt (h1 : 0 < n) (h2 : n < m) : ¬m ∣ n := by\n  rintro ⟨k, rfl⟩\n  rcases Nat.eq_zero_or_pos k with (rfl | hk)\n  · exact Nat.lt_irrefl 0 h1\n  · exact Nat.not_lt.2 (Nat.le_mul_of_pos_right _ hk) h2\n\ntheorem eq_of_dvd_of_lt_two_mul (ha : a ≠ 0) (hdvd : b ∣ a) (hlt : a <"
+      }
+    ]
+  },
+  "project_supplier_scan": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "source": {
+        "git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "bytes": 7538,
+        "sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+      "source": {
+        "git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "bytes": 7671,
+        "sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+      "source": {
+        "git_blob": "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "bytes": 47385,
+        "sha256": "5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "source": {
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "bytes": 16068,
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+      "source": {
+        "git_blob": "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+        "bytes": 6323,
+        "sha256": "2f0b66f70930d2a8550bded0ff38ae0749d03e40d9a296d9ab2cc6d3a581d687"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Product",
+      "source": {
+        "git_blob": "06a4f479ece676335a77c18cd945d14af3801a71",
+        "bytes": 4062,
+        "sha256": "6daa199322c63308b1126ebb6681403909932cd7b87cbf279ee8ecb5a1279799"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CurrentBadComplement",
+      "source": {
+        "git_blob": "10c792220ca385e6da126bf32a648ecb204ff305",
+        "bytes": 10845,
+        "sha256": "20059f9a7290d776b46cc9c88d58d6a6711e487d35ace78db68708db3fd19945"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalMotifCertificate",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.SaturatedProfile.PrefixModel",
+      "source": {
+        "git_blob": "28eaab767b15fd81f73f2dcfc3dfff307eb02307",
+        "bytes": 23188,
+        "sha256": "8ea1199dbd413869efd8e48955119361cb44c6d7cc69722d276cb1c825da37b0"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.SaturatedProfile.SaturationCertificate",
+      "source": {
+        "git_blob": "8537223b837b6279b8e9e8a8fbc28923e6aa771e",
+        "bytes": 2263,
+        "sha256": "838e87308114057c6e2db67166d912b1574e0cbb4944a3a5cfec4427910d6167"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.SaturatedProfile.SaturationTheorem",
+      "source": {
+        "git_blob": "1c6a285182b0beddfe25d5599fe50ac23d2b3169",
+        "bytes": 7754,
+        "sha256": "d33ccb70ac48ce491686c036a48611a1128c58268261079f1c4684cdcb2cbd94"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.CarrySwitchOriginalSixPrefixObstruction",
+      "source": {
+        "git_blob": "3f8b9b5dddabefdb89cd7df37363eb45a48f31b2",
+        "bytes": 7657,
+        "sha256": "2a69c54716ad4e09434dae2992ba00765ccbe3f86d4e54292c9cf7e6eb743713"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalMotifPrefixCycle",
+      "source": {
+        "git_blob": "6aa2a14d21d80ca3f899c2540f1e0536898ab939",
+        "bytes": 9705,
+        "sha256": "f2622ff4cd1c9e9cb23da74b9c39130d7158fe7ddaa04225ebddef92017782c6"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalMotifPositiveReturn",
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalMotifFourObstruction",
+      "source": {
+        "git_blob": "7cd4a52322658a62f94fe8cb44b1347dec1f38db",
+        "bytes": 7318,
+        "sha256": "1ae8f4f8a4f7af861a4fa012bb1a8bc85b6b8bfe7164677ef76038c4f2d447fa"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.Direct196Overflow.CarryPartition",
+      "source": {
+        "bytes": 5012,
+        "git_blob": "b48b3ae767e35de18a70ec516bd060442005765d",
+        "sha256": "678663e5897ed509149adfd660d3e50e2652913cbc8bcd6cff491b83eef506e7"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.Direct196Overflow.StrideCounts",
+      "source": {
+        "bytes": 3998,
+        "git_blob": "3c9a4560c8aa94d3fb300f117162da4a3ea061e6",
+        "sha256": "df988acc6512e55251564593ea65f7e00cceeb9e29abe3896812c08c04b6c572"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.Direct196Overflow.MaskPopulation",
+      "source": {
+        "bytes": 5403,
+        "git_blob": "af781b458edd0809998f40cd1c162d2fd95a2a75",
+        "sha256": "566a3751d2ffa65c3927179b11658d7d8da441d7d8a9ed32b8cdb659a04f9f84"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalModNinePhase",
+      "source": {
+        "git_blob": "767380ff51862532bd845ea82fc3879748abeec0",
+        "bytes": 2317,
+        "sha256": "8a87bc9e0e4a186319c066836570d096623db7215eee2615a2401655daac7435"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalMotif196PeriodBound",
+      "source": {
+        "git_blob": "ff5a64be6ebcd96d6be7a9d286023c73dbc39b63",
+        "bytes": 12353,
+        "sha256": "63d71362a202c6cb72d85923ed42cd5511649a628c2120c27d909678ac5ff89e"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalMotifStateCount",
+      "source": {
+        "git_blob": "47f84d781a7ed19f6f6d221d48a0dd5cd7d31bf7",
+        "bytes": 5924,
+        "sha256": "95b0e886010052226b3d2c2e62ba27595e4c88a85504621f323283a701aa312c"
+      },
+      "has_pow_mod_identifier": false
+    },
+    {
+      "module": "P196.OriginalMotifPortBalance",
+      "source": {
+        "git_blob": "a135ca377e588aaaae3a1614675def6e9d907f89",
+        "bytes": 6533,
+        "sha256": "6459171fe0994ca32159bac7cbb869de53ae2d6052c926b25670f8e5fe5a0ec1"
+      },
+      "has_pow_mod_identifier": false
+    }
+  ],
+  "recommended_narrow_resolution": "Replace only the private pow_two_mod_nine proof's use of Nat.pow_mod with a local induction for (2^(6*q))%9=1 using the verified Nat.pow_add, Nat.mul_mod and fixed (2^6)%9=1 identity. Keep all sixteen headers and the driver literal. Root owns any source amendment.",
+  "execution": {
+    "native": 0,
+    "Lean": 0,
+    "finite_diagnostic": 0,
+    "original_endpoints": 0,
+    "refs": 0
+  }
+}

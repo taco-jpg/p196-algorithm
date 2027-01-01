@@ -1,0 +1,65 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_POTENTIAL_LOSS_REUSE_V1",
+  "donor": {
+    "index": 0,
+    "module": "P196.CentreGeometry.LowCentres.Recurrence",
+    "namespace": "PaperLowCenters",
+    "name": "iterPairs_add",
+    "qualified_name": "PaperLowCenters.iterPairs_add",
+    "kind": "theorem",
+    "private": false,
+    "visibility": "public",
+    "source": {
+      "git_blob": "b89b0e0e5564b990bb16b58e845e9b41c39ddd81",
+      "bytes": 5255,
+      "sha256": "4ab30e6f62cb958b7766702bb8bb7d7b2e84b319517345bf7d456f9577484a40"
+    },
+    "source_start_utf16": 314,
+    "source_end_utf16": 676,
+    "full_header": "theorem iterPairs_add (q : Nat → Nat) (L s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t = iterPairs q L (s+t)",
+    "full_declaration": "theorem iterPairs_add (q : Nat → Nat) (L s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t = iterPairs q L (s+t) := by\n  induction t with\n  | zero => simp [iterPairs]\n  | succ t ih =>\n      have h := congrArg\n        (fun p : Nat × (Nat → Nat) => (nextWidth p.2 p.1, nextColumns p.2 p.1)) ih\n      simpa only [iterPairs, Nat.add_assoc] using h",
+    "header_identity": {
+      "git_blob": "f1ab5e3a592935e25679eed0bcd82a1fab01ec45",
+      "bytes": 133,
+      "sha256": "a3632871b290c05e2368ca5b6a69debc371e6d67b79f6cbdbb025ba0e1484881"
+    },
+    "declaration_identity": {
+      "git_blob": "7bfe82118bd20f92868a310a157782da6634d5f2",
+      "bytes": 367,
+      "sha256": "cf649e26f32656255a4ddccc4e16e06577356748e34ef2fe548f28e3830dd59c"
+    },
+    "whole_source_utf8": "import P196.CentreGeometry.LowCentres.CentralAncestry\n\n/-! REPORT_206 §7: recurrent low centers in every ordinary positive decimal\nreverse-and-add orbit. No palindrome-avoidance assumption is made. -/\n\nnamespace PaperLowCenters\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory Lychrel196\n\ntheorem iterPairs_add (q : Nat → Nat) (L s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t = iterPairs q L (s+t) := by\n  induction t with\n  | zero => simp [iterPairs]\n  | succ t ih =>\n      have h := congrArg\n        (fun p : Nat × (Nat → Nat) => (nextWidth p.2 p.1, nextColumns p.2 p.1)) ih\n      simpa only [iterPairs, Nat.add_assoc] using h\n\nprivate theorem below_eighteen_low (v : Nat) :\n    ∀ (q : Nat → Nat) (L : Nat), center q L = v → Admissible L q → v < 18 →\n      ∃ t, center (iterPairs q L t).2 (iterPairs q L t).1 ≤ 9 := by\n  induction v using Nat.strongRecOn with\n  | ind v ih =>\n      intro q L he ha htop\n      by_cases hlo : v ≤ 9\n      · exact ⟨0, by simpa only [iterPairs, he] using hlo⟩\n      · have hx : 10 ≤ center q L := by omega\n        let q1 := nextColumns q L\n        let L1 := nextWidth q L\n        have ha1 : Admissible L1 q1 := NormalizationBridge.admissible_next q L ha\n        have hstep := high_center_step q L ha hx\n        have hmono : center q1 L1 ≤ v := by simpa only [he] using hstep.1\n        by_cases hlt : center q1 L1 < v\n        · obtain ⟨t,ht⟩ := ih (center q1 L1) hlt q1 L1 rfl ha1 (by omega)\n          have hi : iterPairs q1 L1 t = iterPairs q L (1+t) :=\n            iterPairs_add q L 1 t\n          exact ⟨1+t, by simpa only [hi] using ht⟩\n        · have hv1 : center q1 L1 = v := by omega\n          have heven : L1 % 2 = 0 := high_nondecrease_forces_even q L ha hx\n            (by omega) (by change center q L ≤ center q1 L1; omega)\n          let q2 := nextColumns q1 L1\n          let L2 := nextWidth q1 L1\n          have ha2 : Admissible L2 q2 := NormalizationBridge.admissible_next q1 L1 ha1\n          have hstep2 := high_center_step q1 L1 ha1 (by omega)\n          have hdef := hstep2.2 (Or.inl heven)\n          have hlt2 : center q2 L2 < v := by change center q2 L2+18 ≤ 2*center q1 L1 at hdef; omega\n          obtain ⟨t,ht⟩ := ih (center q2 L2) hlt2 q2 L2 rfl ha2 (by omega)\n          have hi : iterPairs q2 L2 t = iterPairs q L (2+t) :=\n            iterPairs_add q L 2 t\n          exact ⟨2+t, by simpa only [hi] using ht⟩\n\ntheorem low_eventually_below_eighteen (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hx : center q L < 18) :\n    ∃ t, center (iterPairs q L t).2 (iterPairs q L t).1 ≤ 9 :=\n  below_eighteen_low (center q L) q L rfl ha hx\n\n/-- Every admissible ordinary pair word eventually has a low center. -/\ntheorem low_eventually (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    ∃ t, center (iterPairs q L t).2 (iterPairs q L t).1 ≤ 9 := by\n  have hb := center_bound q L ha\n  by_cases ht : center q L < 18\n  · exact low_eventually_below_eighteen q L ha ht\n  · have he : center q L = 18 := by omega\n    obtain ⟨s,hs⟩ := center_eighteen_exits q L ha he\n    obtain ⟨t,ht⟩ := low_eventually_below_eighteen (iterPairs q L s).2\n      (iterPairs q L s).1 (iterPairs_admissible q L s ha) hs\n    rw [iterPairs_add] at ht\n    exact ⟨s+t,ht⟩\n\n/-- Exact all-time recurrence on the unchanged pair-word dynamics. -/\ntheorem low_centers_recur (q : Nat → Nat) (L : Nat) (ha : Admissible L q) (t0 : Nat) :\n    ∃ t, t0 ≤ t ∧ center (iterPairs q L t).2 (iterPairs q L t).1 ≤ 9 := by\n  obtain ⟨s,hs⟩ := low_eventually (iterPairs q L t0).2 (iterPairs q L t0).1\n    (iterPairs_admissible q L t0 ha)\n  rw [iterPairs_add] at hs\n  exact ⟨t0+s, by omega, hs⟩\n\n/-- The source statement for ordinary positive integers, without any supplied\ncarry schedule, invariant, or infinite-orbit premise. -/\ntheorem ordinary_low_centers_recur (n : Nat) (hn : 0 < n) (t0 : Nat) :\n    ∃ t, t0 ≤ t ∧ ∃ d L, Canonical (orbit n t) d L ∧ center (columnSum d L) L ≤ 9 := by\n  obtain ⟨d,L,hcan⟩ := canonical_exists n hn\n  have ha := NormalizationBridge.canonical_admissible n d L hcan\n  obtain ⟨t,htt,hlo⟩ := low_centers_recur (columnSum d L) L ha t0\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n d (columnSum d L) L t hcan\n    (fun _ _ => rfl)\n  refine ⟨t,htt,e,(iterPairs (columnSum d L) L t).1,he,?_⟩\n  unfold center at *\n  rw [hr _ (center_index _ he.1)]\n  exact hlo\n\n/-- Thus no positive ordinary orbit can keep its physical center high at every\nphase after any finite starting time. -/\ntheorem not_permanently_high_center (n : Nat) (hn : 0 < n) (t0 : Nat) :\n    ¬ ∀ t, t0 ≤ t → ∀ d L, Canonical (orbit n t) d L →\n      10 ≤ center (columnSum d L) L := by\n  intro h\n  obtain ⟨t,htt,d,L,hcan,hlo⟩ := ordinary_low_centers_recur n hn t0\n  have hhi := h t htt d L hcan\n  omega\n\n/-- At an odd-width low-center state the middle decimal digit is at most four. -/\ntheorem odd_low_middle_digit (d : Nat → Nat) (L : Nat) (hL : 0 < L)\n    (hodd : L % 2 = 1) (hlo : center (columnSum d L) L ≤ 9) :\n    d ((L-1)/2) ≤ 4 := by\n  have hm : L-1-(L-1)/2 = (L-1)/2 := by omega\n  simp only [center, columnSum, reflected, hm] at hlo\n  omega\n\nend PaperLowCenters\n"
+  },
+  "recipient": {
+    "index": 0,
+    "module": "P196.OriginalMotifPotentialLoss",
+    "namespace": "P196.OriginalMotifPotentialLoss",
+    "name": "iterPairs_add",
+    "qualified_name": "P196.OriginalMotifPotentialLoss.iterPairs_add",
+    "kind": "theorem",
+    "private": true,
+    "visibility": "private",
+    "source": {
+      "git_blob": "7902d234fc06f252a11e33d61bfa5a06056ec14d",
+      "bytes": 7835,
+      "sha256": "f5b72a34d81bb75bfd06497f15c97a98a1e7044d9e2d12b08294f4685e6a10c3"
+    },
+    "source_start_utf16": 1126,
+    "source_end_utf16": 1496,
+    "full_header": "private theorem iterPairs_add (q : Nat → Nat) (L s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t = iterPairs q L (s+t)",
+    "full_declaration": "private theorem iterPairs_add (q : Nat → Nat) (L s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t = iterPairs q L (s+t) := by\n  induction t with\n  | zero => simp [iterPairs]\n  | succ t ih =>\n      have h := congrArg\n        (fun p : Nat × (Nat → Nat) => (nextWidth p.2 p.1, nextColumns p.2 p.1)) ih\n      simpa only [iterPairs, Nat.add_assoc] using h",
+    "header_identity": {
+      "git_blob": "144062ffc2c2a4addd6b87d2ed84c5cc64d2a90c",
+      "bytes": 141,
+      "sha256": "5f7b3615f7192fbfbdbb3db583edbbc4a3cdc06594fe10c39f593de38ddc3919"
+    },
+    "declaration_identity": {
+      "git_blob": "08354179104a2d9740cbea3b3185fdcd65147a35",
+      "bytes": 375,
+      "sha256": "3074492cbc0b07c6e6e338a986b23a0a1853610f93e0c64c34443647a91d98cf"
+    }
+  },
+  "identical_declaration_after_private_marker": true,
+  "compiled_dependency": false,
+  "scope": "Literal proof-text reuse of the existing iteration-composition adapter. Both potential suppliers and every physical equation are applied unchanged; no new potential induction or quarter-clock proof."
+}
