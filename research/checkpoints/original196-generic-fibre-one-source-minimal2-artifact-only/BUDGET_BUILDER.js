@@ -1,0 +1,18 @@
+function buildGenericOneBudget(controller, providers){
+ const imm={source_catalog:1,provider_catalog:1,historical_denial_snapshots:2,standard_catalog:1,nonproject_probe_sources:2,copied_sources:2,copied_payloads:2,total:11};
+ const normal=e=>imm.total+4+3+3*e+(3+2*e),maximum=e=>imm.total+4+41+3*e+3*(3+2*e);
+ const rows=providers.compiled_proof_providers,maxRaw=Math.max(...rows.map(p=>p.object.bytes));
+ return{schema:"ORIGINAL196_GENERIC_FIBRE_ONE_MINIMAL2_FINITE_BUDGET_V1",controller,source_count:1,selected_edges:[],copy_count:2,archive_donors:0,
+ limits:{per_process_seconds:1200,address_space_bytes:8589934592,threads:1,cohort_budget_seconds:19800,job_timeout_seconds:21600,artifact_controller_cap:15,artifact_total_cap:16,request_cap:750,entry_request_reserve:150,binding_wait_seconds:600,binding_max_polls:20,response_bytes:8388608},
+ immutable_GETs:imm,actual_run_metadata_GETs:{run:1,activation_commit:1,preflight_live_owner:1,actual_jobs:1,total:4},
+ binding_wait_GETs:{normal_owner:1,normal_contents:1,normal_creation_commits:1,normal_total:3,maximum_owner:20,maximum_contents:20,maximum_creation_commits:1,maximum_total:41},
+ entered_target_GETs:{per_target_live_owner:1,per_target_binding_contents:1,per_target_creation_commit:1,maximum_total:3},
+ artifacts:{probe:1,context:1,compile_per_target:1,result_per_target:1,final:1,controller_maximum:5,fallback:1,total_maximum:6,normal_metadata_GETs:5,maximum_metadata_GETs:15,upload_retries:0},
+ normal_all_PASS_GETs:normal(1),conservative_all_entered_GETs:maximum(1),maximum_project_processes:3,probe_processes:2,private_probe_no_project_credit:true,
+ maximum_target_reserve_seconds:5260,final_preservation_reserve_seconds:1010,entry_cutoff_seconds_after_actual_job_start:13530,
+ transport_payloads:{largest_RAW_GIT_bytes:maxRaw,conservative_largest_copied_object_base64_JSON_response_bytes:4*Math.ceil(maxRaw/3)+8192,standard_catalog_bytes:260922,conservative_largest_known_blob_JSON_response_bytes:4*Math.ceil(Math.max(260922,maxRaw,controller.bytes)/3)+8192,maximum_JSON_response_bytes:8388608,total_source_bytes:rows.reduce((n,p)=>n+p.source.bytes,0),total_payload_bytes:rows.reduce((n,p)=>n+p.object.bytes,0),total_exact_decoded_object_bytes:rows.reduce((n,p)=>n+p.object.bytes,0),bounded_zlib_objects:0},
+ outcome_masks:[0,1].map(mask=>({mask,pass_choices:[Boolean(mask)],entered:[true],effective_passes:[Boolean(mask)],entries:1,project_native_processes_maximum:3,controller_artifacts_maximum:5,normal_GETs:normal(1),conservative_GETs:maximum(1)})),
+ stage_patterns:[0,1,2,3].map(stage=>({pattern:stage,stages:[stage],meaning:["compile_rejected","checker_rejected","audit_rejected","full_PASS"],entered:[true],effective_status:[["COMPILE_REJECTED","CHECKER_REJECTED","AUDIT_REJECTED","FULL_PASS"][stage]],project_processes:Math.min(stage+1,3),controller_artifacts:5,normal_GETs:normal(1),conservative_GETs:maximum(1)})),
+ cutoff_prefixes:[0,1].map(e=>({entered:e,unentered:1-e,project_processes_maximum:3*e,controller_artifacts_maximum:3+2*e,normal_GETs:normal(e),conservative_GETs:maximum(e)})),
+ qualification:"One fresh generic source over its two original FULL PASS RAW_GIT copies. Eleven immutable GETs include the two unchanged historical denial snapshots; all seven generic proof/transport/physical texts are embedded. The model has 26 normal and 74 conservative GETs, within unchanged 750/150 guards. No artifact or archive download, consumed log read, accepted proof replay, held-source continuation, or repository mutation is performed."};
+}
