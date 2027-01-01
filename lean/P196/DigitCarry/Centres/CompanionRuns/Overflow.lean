@@ -52,6 +52,7 @@ theorem companion_gain (q : Nat → Nat) (L s p u : Nat) (ha : Admissible L q)
 
 theorem other_companion_odd (s x : Nat) (hs : s≤17) (hs0 : 1≤s) (hn : s≠9)
     (he : s%2=0) (hx : Companion (base s) x) (hxs : x≠s) : x%2=1 := by
+  have _ := hn
   unfold Companion base kap at hx
   split at hx <;> omega
 

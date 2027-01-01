@@ -112,7 +112,7 @@ theorem row_canonical (a : Row) (r : Nat)
     have hn : a.high.getLast?≠none := by simpa using hhigh
     cases hh : a.high.getLast? with
     | none => exact False.elim (hn hh)
-    | some d => simpa only [hh,Option.or_some] using hlast
+    | some d => simpa only [hh,Option.some_or] using hlast
 
 end PaperRegularNoReturn
 
