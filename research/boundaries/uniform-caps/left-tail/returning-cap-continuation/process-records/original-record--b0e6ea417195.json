@@ -1,0 +1,620 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyTwoFourteenSevenHeads",
+  "source": {
+    "bytes": 18760,
+    "git_blob": "d789dc2bdbbac5519006679c2927121971c64155",
+    "sha256": "a21b9aec655cacca8c967d088743a9de60bbd0fb103b3c8413fe912999dfb804"
+  },
+  "exact_source_utf8": "import P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates\nimport P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling\n\n/-! Whole-map head refinement for the phase53 prefix14,7 branch.\nThe exact phase52/54/56/58 maps and both terminal exclusions are explicit.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse PhaseSixteenTwentyPaddedTerminalStates\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace PhaseFiftyTwoFourteenSevenHeads\n\nprivate theorem reverse_bit (W : List Nat) (c : Nat)\n    (hW : bounded W) (hc : c≤1) : exitCarry W.reverse c≤1 :=\n  exit_bound W.reverse c hc (fun x hx => hW x (List.mem_reverse.mp hx))\n\nprivate theorem bit_cases (c : Nat) (hc : c≤1) : c=0 ∨ c=1 := by omega\n\nprivate theorem tail_bounded (W : List Nat) (hW : bounded W) : bounded W.tail := by\n  cases W with\n  | nil => exact hW\n  | cons x W => exact fun y hy => hW y (List.mem_cons_of_mem x hy)\n\nprivate theorem head_word (W : List Nat) (hW : W≠[]) :\n    W=W.headD 0::W.tail := by\n  cases W with\n  | nil => exact False.elim (hW rfl)\n  | cons x W => rfl\n\nprivate theorem head_append (W V : List Nat) (hW : W≠[]) :\n    (W++V).headD 0=W.headD 0 := by\n  cases W with\n  | nil => exact False.elim (hW rfl)\n  | cons x W => rfl\n\nprivate theorem reverse_head (W : List Nat) (c : Nat) (hW : W≠[]) :\n    exitCarry W.reverse c=(W.headD 0+exitCarry W.tail.reverse c)/10 := by\n  cases W with\n  | nil => exact False.elim (hW rfl)\n  | cons x W =>\n    rw [List.reverse_cons,exit_append] <;> rfl\n\nprivate theorem image_word (W : List Nat) (l h : Nat) (hW : W≠[]) :\n    aligned W l h=\n      ((W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10)::\n        aligned W.tail ((W.headD 0+l)/10) h := by\n  cases W with\n  | nil => exact False.elim (hW rfl)\n  | cons x W => exact aligned_cons x W l h\n\nprivate theorem image_tail_bounded (W : List Nat) (l h : Nat)\n    (hW : W≠[]) (hI : bounded (aligned W l h)) :\n    bounded (aligned W.tail ((W.headD 0+l)/10) h) := by\n  intro x hx\n  apply hI x\n  rw [image_word W l h hW]\n  exact List.mem_cons_of_mem _ hx\n\nprivate theorem reverse_zero_nonempty (W : List Nat)\n    (h : exitCarry W.reverse 1=0) : W≠[] := by\n  intro hn\n  have hh : (1:Nat)=0 := by simpa only [hn,List.reverse_nil,exitCarry] using h\n  exact (by decide : ¬((1:Nat)=0)) hh\n\nprivate theorem scan_target_nonempty (G W : List Nat) (i j p t : Nat)\n    (h : paddedScan G i j p t=W) : W≠[] := by\n  intro hn\n  have hh := congrArg List.length h\n  simp only [padded_scan_length,hn,List.length_nil] at hh\n  omega\n\nprivate theorem flush_target_nonempty (W V : List Nat) (l h i j p t k : Nat)\n    (hW : W≠[])\n    (hm : paddedScan (aligned W l h) i j p t=V++[k]) : V≠[] := by\n  intro hn\n  have hh := congrArg List.length hm\n  simp only [padded_scan_length,PhaseFourteenThirtySmallOnePrefixInverse.aligned_length,\n    hn,List.length_nil,List.length_append,List.length_cons,Nat.add_zero,Nat.zero_add] at hh\n  have hz : W.length=0 := by omega\n  exact hW (List.eq_nil_of_length_eq_zero hz)\n\nprivate theorem state_head_lower (W V : List Nat) (b : Nat)\n    (hW : W≠[]) (hs : Terminal16State (W++V) b) :\n    b≤W.headD 0+1 := by\n  have hh := (terminal16_head_bounds (W++V) b hs).1\n  simpa only [List.append_assoc,head_append W (V++[16]) hW] using hh\n\nprivate theorem padded_aligned_head (W V S : List Nat)\n    (l h i j b t : Nat) (hW : W≠[]) (hV : V≠[])\n    (hm : paddedScan (aligned W l h) i j\n      (b+exitCarry (aligned W l h).reverse j) t=V++S) :\n    (((W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10)+i)%10+\n      (b+(((W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10)+\n        exitCarry (aligned W.tail ((W.headD 0+l)/10) h).reverse j)/10)=V.headD 0 := by\n  let g := (W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10\n  let G := aligned W.tail ((W.headD 0+l)/10) h\n  have hWord : aligned W l h=g::G := image_word W l h hW\n  have hReverse : exitCarry (aligned W l h).reverse j=(g+exitCarry G.reverse j)/10 := by\n    rw [hWord,List.reverse_cons,exit_append] <;> rfl\n  have hCut := hm\n  rw [hReverse,hWord,padded_scan_cons] at hCut\n  have hh := congrArg (fun A : List Nat => A.headD 0) hCut\n  simpa only [List.headD_cons,head_append V S hV,g,G] using hh\n\nprivate theorem source_image_upper (x s : Nat) (hx : x≤18) (hs : s≤1)\n    (hr : (x+s)/10=1) : x%10+(x+s)%10≤17 := by omega\n\nprivate theorem zero_padding_head_bound (g q : Nat)\n    (hg : g≤17) (hq : q≤1) (hr : (g+q)/10=1) :\n    (g+1)%10≤8 := by omega\n\ntheorem positive_source_image_zero_padding_reverse_zero (W V : List Nat)\n    (hW : bounded W) (hI : bounded (aligned W 0 1)) (hV : bounded V)\n    (hSource : exitCarry W.reverse 1=1)\n    (hImage : exitCarry (aligned W 0 1).reverse 0=1)\n    (hm : paddedScan (aligned W 0 1) 1 0 0 2=V) :\n    exitCarry V.reverse 0=0 := by\n  have hWne : W≠[] := by\n    intro hn\n    have hh : (0:Nat)=1 := by simpa only [hn] using hImage\n    exact (by decide : ¬((0:Nat)=1)) hh\n  have hVne := scan_target_nonempty (aligned W 0 1) V 1 0 0 2 hm\n  obtain ⟨x,X,hWord⟩ := List.exists_cons_of_ne_nil hWne\n  obtain ⟨v,V1,hVWord⟩ := List.exists_cons_of_ne_nil hVne\n  have hx : x≤18 := hW x (by rw [hWord]; exact List.mem_cons_self)\n  have hX : bounded X := fun y hy => hW y (by rw [hWord]; exact List.mem_cons_of_mem x hy)\n  have hV1 : bounded V1 := fun y hy => hV y (by rw [hVWord]; exact List.mem_cons_of_mem v hy)\n  have hs := reverse_bit X 1 hX (by decide)\n  have hv := reverse_bit V1 0 hV1 (by decide)\n  have hr : (x+exitCarry X.reverse 1)/10=1 := by\n    simpa only [hWord,List.reverse_cons,exit_append,exitCarry] using hSource\n  let g := x%10+(x+exitCarry X.reverse 1)%10\n  let G := aligned X (x/10) 1\n  have hIWord : aligned W 0 1=g::G := by\n    simp only [hWord,aligned_cons,Nat.add_zero,g,G]\n  have hG : bounded G := fun y hy => hI y (by rw [hIWord]; exact List.mem_cons_of_mem g hy)\n  have hq := reverse_bit G 0 hG (by decide)\n  have hIr : (g+exitCarry G.reverse 0)/10=1 := by\n    simpa only [hIWord,List.reverse_cons,exit_append,exitCarry] using hImage\n  have hFirst : (g+1)%10=v := by\n    have hh := congrArg (fun A : List Nat => A.headD 0) hm\n    simpa only [hIWord,padded_scan_cons,hVWord,List.headD_cons,Nat.add_zero] using hh\n  have hSmall : v≤8 := hFirst ▸\n    zero_padding_head_bound g (exitCarry G.reverse 0)\n      (source_image_upper x (exitCarry X.reverse 1) hx hs hr) hq hIr\n  have hZero : (v+exitCarry V1.reverse 0)/10=0 := by omega\n  simpa only [hVWord,List.reverse_cons,exit_append,exitCarry] using hZero\n\nprivate theorem lower_seven (y : Nat) (h : 8≤y+1) : 7≤y := by omega\n\nprivate theorem positive_head_lower (x r : Nat) (hr : r≤1)\n    (h : (x+r)/10=1) : 9≤x := by omega\n\nprivate theorem phase52_first_rows (y s q c r : Nat)\n    (hy : 7≤y) (hs : s≤1) (hq : q≤1) (hr : r≤1)\n    (hSource : (y+s)/10=0) (hTarget : (c+r)/10=1)\n    (hHead : ((y+1)%10+(y+s)%10)%10+\n      (((y+1)%10+(y+s)%10+q)/10)=c) :\n    (c=9 ∧ r=1) ∨ c=10 := by\n  have hyCases : y=7 ∨ y=8 ∨ y=9 := by omega\n  have hLower : 9≤c := by omega\n  have hUpper : c≤10 := by\n    rcases hyCases with rfl|rfl|rfl <;>\n      rcases bit_cases s hs with rfl|rfl <;>\n      rcases bit_cases q hq with rfl|rfl <;>\n      simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hHead hSource <;> omega\n  by_cases hc : c=9\n  · exact Or.inl ⟨hc,by omega⟩\n  · exact Or.inr (by omega)\n\nprivate theorem state_zero_ten_tail_zero (W : List Nat)\n    (hW : bounded W) (hNe : W≠[]) (hHead : W.headD 0=10)\n    (hState : Terminal16State (W++[10,13]) 0) :\n    exitCarry W.tail.reverse 1=0 := by\n  have hTail := tail_bounded W hW\n  have hBit := reverse_bit W.tail 1 hTail (by decide)\n  by_cases hZero : exitCarry W.tail.reverse 1=0\n  · exact hZero\n  · have hOne : exitCarry W.tail.reverse 1=1 := by\n      exact (bit_cases _ hBit).resolve_left hZero\n    have hWord : W=10::W.tail := by simpa only [hHead] using head_word W hNe\n    have hPad : bounded (W.tail++[10,13]) := by\n      intro x hx\n      rcases List.mem_append.mp hx with hx|hx\n      · exact hTail x hx\n      · rcases List.mem_cons.mp hx with hx|hx\n        · subst x\n          decide\n        · have hx13 : x=13 := List.mem_singleton.mp hx\n          subst x\n          decide\n    have hReverse : exitCarry (W.tail++[10,13]).reverse 1=1 := by\n      rw [List.reverse_append,exit_append]\n      simpa only [List.reverse_cons,List.reverse_nil,List.nil_append,\n        exitCarry,Nat.reduceAdd,Nat.reduceDiv] using hOne\n    have hTransport : Terminal16State ((10::W.tail)++[10,13]) 0 :=\n      Eq.mp (congrArg (fun L : List Nat => Terminal16State (L++[10,13]) 0) hWord) hState\n    have hStart : Terminal16State ((0+10)::(W.tail++[10,13])) 0 := by\n      simpa only [List.cons_append,Nat.reduceAdd] using hTransport\n    exact False.elim\n      (terminal16_excess_reverse_impossible (W.tail++[10,13]) 0 hStart hPad hReverse)\n\nprivate theorem first_nine (q d : Nat) (hq : q≤1)\n    (h : (9+1)%10+(6+(9+q)/10)=d) : d=6+q := by omega\n\nprivate theorem first_ten (q d : Nat) (hq : q≤1)\n    (h : (0+1)%10+(6+(0+q)/10)=d) : d=7 := by omega\n\nprivate theorem six_following_impossible (r k e s j t : Nat)\n    (hr : r≤1) (hk : k≤1) (hs : s≤1) (hj : j≤1)\n    (hE : (e+s)/10=1) (hT : 9≤t) (hNotNine : t≠9)\n    (h56 : ((6%10+(6+r)%10)+1)%10+\n      (4+((6%10+(6+r)%10)+k)/10)=e)\n    (h58 : ((e%10+(e+s)%10)+1)%10+\n      (8+((e%10+(e+s)%10)+j)/10)=t) : False := by\n  rcases bit_cases r hr with rfl|rfl\n  · have he : e=8 := by omega\n    omega\n  · have he : e=9 := by omega\n    subst e\n    have hsOne : s=1 := by omega\n    subst s\n    have ht : t=9 := by omega\n    exact hNotNine ht\n\nprivate theorem seven_following_rows (r k e s j t : Nat)\n    (hr : r≤1) (hk : k≤1) (hs : s≤1) (hj : j≤1)\n    (hNotNine : t≠9) (hNotTwelve : t≠12)\n    (h56 : ((7%10+(7+r)%10)+1)%10+\n      (4+((7%10+(7+r)%10)+k)/10)=e)\n    (h58 : ((e%10+(e+s)%10)+1)%10+\n      (8+((e%10+(e+s)%10)+j)/10)=t) :\n    (r=0 ∧ e=10 ∧ s=1 ∧ t=10) ∨ (r=1 ∧ e=11 ∧ s=0 ∧ t=11) := by\n  rcases bit_cases r hr with rfl|rfl\n  · have he : e=10 := by omega\n    rw [he] at h58 ⊢\n    have hsOne : s=1 := by omega\n    have ht : t=10 := by omega\n    exact Or.inl ⟨rfl,rfl,hsOne,ht⟩\n  · have he : e=11 := by omega\n    rw [he] at h58 ⊢\n    have hsZero : s=0 := by omega\n    have ht : t=11 := by omega\n    exact Or.inr ⟨rfl,rfl,hsZero,ht⟩\n\ntheorem phase52_seven_complete_head_rows (C D E Y T : List Nat)\n    (hC : bounded C) (hCI : bounded (aligned C 0 1))\n    (hD : bounded D) (hDI : bounded (aligned D 0 0))\n    (hE : bounded E) (hEI : bounded (aligned E 0 1))\n    (hY : bounded Y) (hYI : bounded (aligned Y 1 1))\n    (hT : bounded T)\n    (hCr : exitCarry C.reverse 1=1)\n    (hDr : exitCarry D.reverse 0=0)\n    (hEr : exitCarry E.reverse 1=1)\n    (hYr : exitCarry Y.reverse 1=0)\n    (hTr : exitCarry T.reverse 1=1)\n    (hStateC : Terminal16State (C++[10,13]) 0)\n    (hStateY : Terminal16State (Y++[16,16]) 8)\n    (hNotNine : T.headD 0≠9) (hNotTwelve : T.headD 0≠12)\n    (h52 : paddedScan (aligned Y 1 1) 0 1\n      (exitCarry (aligned Y 1 1).reverse 1) 4=C++[10])\n    (h54 : paddedScan (aligned C 0 1) 1 0\n      (6+exitCarry (aligned C 0 1).reverse 0) 2=D)\n    (h56 : paddedScan (aligned D 0 0) 1 0\n      (4+exitCarry (aligned D 0 0).reverse 0) 8=E++[16])\n    (h58 : paddedScan (aligned E 0 1) 1 1\n      (8+exitCarry (aligned E 0 1).reverse 1) 4=T++[10]) :\n    (C.headD 0=9 ∧ exitCarry C.tail.reverse 1=1 ∧\n      D.headD 0=7 ∧ exitCarry D.tail.reverse 0=0 ∧\n      E.headD 0=10 ∧ exitCarry E.tail.reverse 1=1 ∧ T.headD 0=10) ∨\n    (C.headD 0=10 ∧ exitCarry C.tail.reverse 1=0 ∧\n      D.headD 0=7 ∧ exitCarry D.tail.reverse 0=0 ∧\n      E.headD 0=10 ∧ exitCarry E.tail.reverse 1=1 ∧ T.headD 0=10) ∨\n    (C.headD 0=10 ∧ exitCarry C.tail.reverse 1=0 ∧\n      D.headD 0=7 ∧ exitCarry D.tail.reverse 0=1 ∧\n      E.headD 0=11 ∧ exitCarry E.tail.reverse 1=0 ∧ T.headD 0=11) := by\n  have hYne := reverse_zero_nonempty Y hYr\n  have hCne := flush_target_nonempty Y C 1 1 0 1\n    (exitCarry (aligned Y 1 1).reverse 1) 4 10 hYne h52\n  have hDne := scan_target_nonempty (aligned C 0 1) D 1 0\n    (6+exitCarry (aligned C 0 1).reverse 0) 2 h54\n  have hEne := flush_target_nonempty D E 0 0 1 0\n    (4+exitCarry (aligned D 0 0).reverse 0) 8 16 hDne h56\n  have hTne := flush_target_nonempty E T 0 1 1 1\n    (8+exitCarry (aligned E 0 1).reverse 1) 4 10 hEne h58\n  have hCt := tail_bounded C hC\n  have hDt := tail_bounded D hD\n  have hEt := tail_bounded E hE\n  have hYt := tail_bounded Y hY\n  have hTt := tail_bounded T hT\n  have hCbit := reverse_bit C.tail 1 hCt (by decide)\n  have hDbit := reverse_bit D.tail 0 hDt (by decide)\n  have hEbit := reverse_bit E.tail 1 hEt (by decide)\n  have hYbit := reverse_bit Y.tail 1 hYt (by decide)\n  have hTbit := reverse_bit T.tail 1 hTt (by decide)\n  have hCIt := image_tail_bounded C 0 1 hCne hCI\n  have hDIt := image_tail_bounded D 0 0 hDne hDI\n  have hEIt := image_tail_bounded E 0 1 hEne hEI\n  have hYIt := image_tail_bounded Y 1 1 hYne hYI\n  let qC := exitCarry (aligned C.tail ((C.headD 0+0)/10) 1).reverse 0\n  let qD := exitCarry (aligned D.tail ((D.headD 0+0)/10) 0).reverse 0\n  let qE := exitCarry (aligned E.tail ((E.headD 0+0)/10) 1).reverse 1\n  let qY := exitCarry (aligned Y.tail ((Y.headD 0+1)/10) 1).reverse 1\n  have hCq : qC≤1 := reverse_bit _ 0 hCIt (by decide)\n  have hDq : qD≤1 := reverse_bit _ 0 hDIt (by decide)\n  have hEq : qE≤1 := reverse_bit _ 1 hEIt (by decide)\n  have hYq : qY≤1 := reverse_bit _ 1 hYIt (by decide)\n  have hCReverse := (reverse_head C 1 hCne).symm.trans hCr\n  have hDReverse := (reverse_head D 0 hDne).symm.trans hDr\n  have hEReverse := (reverse_head E 1 hEne).symm.trans hEr\n  have hYReverse := (reverse_head Y 1 hYne).symm.trans hYr\n  have hTReverse := (reverse_head T 1 hTne).symm.trans hTr\n  have hTLower := positive_head_lower (T.headD 0) _ hTbit hTReverse\n  have hYLower := lower_seven (Y.headD 0) (state_head_lower Y [16,16] 8 hYne hStateY)\n\n  have h52Cell : ((Y.headD 0+1)%10+(Y.headD 0+exitCarry Y.tail.reverse 1)%10)%10+\n      (((Y.headD 0+1)%10+(Y.headD 0+exitCarry Y.tail.reverse 1)%10+qY)/10)=C.headD 0 := by\n    simpa only [Nat.add_zero,Nat.zero_add] using\n      padded_aligned_head Y C [10] 1 1 0 1 0 4 hYne hCne\n        (by simpa only [Nat.zero_add] using h52)\n  have h54Cell : ((C.headD 0%10+(C.headD 0+exitCarry C.tail.reverse 1)%10)+1)%10+\n      (6+((C.headD 0%10+(C.headD 0+exitCarry C.tail.reverse 1)%10)+qC)/10)=D.headD 0 := by\n    simpa only [Nat.add_zero] using\n      padded_aligned_head C D [] 0 1 1 0 6 2 hCne hDne\n        (by simpa only [List.append_nil] using h54)\n  have h56Cell : ((D.headD 0%10+(D.headD 0+exitCarry D.tail.reverse 0)%10)+1)%10+\n      (4+((D.headD 0%10+(D.headD 0+exitCarry D.tail.reverse 0)%10)+qD)/10)=E.headD 0 := by\n    simpa only [Nat.add_zero] using\n      padded_aligned_head D E [16] 0 0 1 0 4 8 hDne hEne h56\n  have h58Cell : ((E.headD 0%10+(E.headD 0+exitCarry E.tail.reverse 1)%10)+1)%10+\n      (8+((E.headD 0%10+(E.headD 0+exitCarry E.tail.reverse 1)%10)+qE)/10)=T.headD 0 := by\n    simpa only [Nat.add_zero] using\n      padded_aligned_head E T [10] 0 1 1 1 8 4 hEne hTne h58\n  have hCChoice := phase52_first_rows (Y.headD 0) (exitCarry Y.tail.reverse 1) qY\n    (C.headD 0) (exitCarry C.tail.reverse 1) hYLower hYbit hYq hCbit\n      hYReverse hCReverse h52Cell\n  rcases hCChoice with hNine|hTen\n  · obtain ⟨hc,hcr⟩ := hNine\n    have hFirst : D.headD 0=6+qC :=\n      first_nine qC (D.headD 0) hCq\n        (by simpa only [hc,hcr,Nat.reduceAdd,Nat.reduceMod] using h54Cell)\n    rcases bit_cases qC hCq with hqZero|hqOne\n    · have hd : D.headD 0=6 := by simpa only [hqZero,Nat.add_zero] using hFirst\n      exact False.elim (six_following_impossible (exitCarry D.tail.reverse 0) qD\n        (E.headD 0) (exitCarry E.tail.reverse 1) qE (T.headD 0)\n        hDbit hDq hEbit hEq hEReverse hTLower hNotNine\n        (by simpa only [hd] using h56Cell) h58Cell)\n    · have hd : D.headD 0=7 := by simpa only [hqOne,Nat.reduceAdd] using hFirst\n      have hTailImage : bounded (aligned C.tail 0 1) := by\n        simpa only [hc,Nat.add_zero,Nat.reduceDiv] using hCIt\n      have hTailImageOne : exitCarry (aligned C.tail 0 1).reverse 0=1 := by\n        simpa only [qC,hc,Nat.add_zero,Nat.reduceDiv] using hqOne\n      have hImageWord : aligned C 0 1=9::aligned C.tail 0 1 := by\n        simpa only [hc,hcr,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] using\n          image_word C 0 1 hCne\n      have hImageOne : exitCarry (aligned C 0 1).reverse 0=1 := by\n        rw [hImageWord,List.reverse_cons,exit_append] <;>\n          simp only [exitCarry,hTailImageOne,Nat.reduceAdd,Nat.reduceDiv]\n      have hCut : paddedScan (aligned C.tail 0 1) 1 0 0 2=D.tail := by\n        have hh := h54\n        rw [hImageOne,hImageWord,padded_scan_cons,head_word D hDne] at hh\n        simpa only [hTailImageOne,hd,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] using\n          (List.cons.inj hh).2\n      have hDZero := positive_source_image_zero_padding_reverse_zero C.tail D.tail\n        hCt hTailImage hDt hcr hTailImageOne hCut\n      have hRows := seven_following_rows (exitCarry D.tail.reverse 0) qD\n        (E.headD 0) (exitCarry E.tail.reverse 1) qE (T.headD 0)\n        hDbit hDq hEbit hEq hNotNine hNotTwelve\n        (by simpa only [hd] using h56Cell) h58Cell\n      rcases hRows with hLow|hHigh\n      · exact Or.inl ⟨hc,hcr,hd,hLow.1,hLow.2.1,hLow.2.2.1,hLow.2.2.2⟩\n      · exact False.elim ((by decide : ¬((0:Nat)=1)) (hDZero.symm.trans hHigh.1))\n\n  · have hcr := state_zero_ten_tail_zero C hC hCne hTen hStateC\n    have hd : D.headD 0=7 :=\n      first_ten qC (D.headD 0) hCq\n        (by simpa only [hTen,hcr,Nat.reduceAdd,Nat.reduceMod] using h54Cell)\n    have hRows := seven_following_rows (exitCarry D.tail.reverse 0) qD\n      (E.headD 0) (exitCarry E.tail.reverse 1) qE (T.headD 0)\n      hDbit hDq hEbit hEq hNotNine hNotTwelve\n      (by simpa only [hd] using h56Cell) h58Cell\n    rcases hRows with hLow|hHigh\n    · exact Or.inr (Or.inl ⟨hTen,hcr,hd,hLow.1,hLow.2.1,hLow.2.2.1,hLow.2.2.2⟩)\n    · exact Or.inr (Or.inr ⟨hTen,hcr,hd,hHigh.1,hHigh.2.1,hHigh.2.2.1,hHigh.2.2.2⟩)\n\nend PhaseFiftyTwoFourteenSevenHeads\nend UniformCapLeftTailDynamics\n\n#print axioms UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.positive_source_image_zero_padding_reverse_zero\n#print axioms UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.phase52_seven_complete_head_rows\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 2,
+  "expected_imported_axiom_reports": 2,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 126047,
+    "git_blob": "0177f4e269e64ce82c91828785688ea939cdcd83",
+    "sha256": "ab250db947f7cd736271aba15a49b674ac1a30d71a06030f51b49e2eb8b90df8"
+  },
+  "source_catalog_index": 3,
+  "input_manifest": {
+    "bytes": 162630,
+    "sha256": "e1f4ec4da74a39ae1e98c3520efbaee954b64ecc645d9abe718846970ac98bdc",
+    "git_blob": "8a7679775291f151bfc1d5efffbf195f82fb0ad3"
+  },
+  "source_commit": "5b0902ab5bccce10e4b28717ea6e43fd04d8c9d4",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target004.json",
+  "imports": [
+    "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+    "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target004-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-phase48-c9-c14-raw-five-artifact-only-53095581693/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-phase48-c9-c14-raw-five-artifact-only-53095581693/context/P196/UniformCapLeftTailDynamics/RootEightPhaseFiftyTwoFourteenSevenHeads.olean",
+        "P196/UniformCapLeftTailDynamics/RootEightPhaseFiftyTwoFourteenSevenHeads.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-phase48-c9-c14-raw-five-artifact-only-53095581693/context",
+      "pid": 2642,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 4.281384407000019,
+      "stdout": "'UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.positive_source_image_zero_padding_reverse_zero' depends on axioms: [propext,\n Quot.sound]\n'UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.phase52_seven_complete_head_rows' depends on axioms: [propext,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 287,
+        "sha256": "7720b33fff3fadf728474d95db541e0e7d61c5bef3000b14619260cdd923f9cb",
+        "git_blob": "20b0f8a7554db4157caca708664ca6bc9fab7b0b"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target004-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/ffba-phase48-c9-c14-raw-five-artifact-only-53095581693/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyTwoFourteenSevenHeads"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-phase48-c9-c14-raw-five-artifact-only-53095581693/context",
+      "pid": 2661,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 2.0257665030001135,
+      "stdout": "replaying P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyTwoFourteenSevenHeads\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 83,
+        "sha256": "1240b55424998a7376ca159d25e0325efde0ec472d7c13bb43c6dc3e185c7af7",
+        "git_blob": "771d9507cc03cedd8d534f48fa8b19a2ca3efc96"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target004-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/ffba-phase48-c9-c14-raw-five-artifact-only-53095581693/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/ffba-phase48-c9-c14-raw-five-artifact-only-53095581693/Audit4.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-phase48-c9-c14-raw-five-artifact-only-53095581693/context",
+      "pid": 2669,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.2707162619999508,
+      "stdout": "'UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.positive_source_image_zero_padding_reverse_zero' depends on axioms: [propext,\n Quot.sound]\n'UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.phase52_seven_complete_head_rows' depends on axioms: [propext,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 287,
+        "sha256": "7720b33fff3fadf728474d95db541e0e7d61c5bef3000b14619260cdd923f9cb",
+        "git_blob": "20b0f8a7554db4157caca708664ca6bc9fab7b0b"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/d789dc2bdbbac5519006679c2927121971c64155.json",
+  "original_entry": {
+    "commit": "7b36caabcc92a4a171a798017772fade96d7bb64",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/d789dc2bdbbac5519006679c2927121971c64155.json",
+    "binding_identity": {
+      "bytes": 8402,
+      "sha256": "b28f417b99c2056039497db189bc042176411333d2418f24ba57ed7a73461c22",
+      "git_blob": "058918a9a229e567a6b30220eb7021f6bc8dde79"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53095581693",
+      "run_attempt": 1,
+      "head": "5b0902ab5bccce10e4b28717ea6e43fd04d8c9d4",
+      "workflow_id": 476395988,
+      "workflow_path": ".github/workflows/root361-phase48-c9-c14-raw-five-artifact-only.yml",
+      "job_id": 164416697819,
+      "job_name": "FFBA phase48 C9 C14 raw five-source artifact-only",
+      "owner_anchor": 8211901373,
+      "claim_marker": "FFBA_PHASE48_C9_C14_RAW_FIVE_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 162630,
+        "sha256": "e1f4ec4da74a39ae1e98c3520efbaee954b64ecc645d9abe718846970ac98bdc",
+        "git_blob": "8a7679775291f151bfc1d5efffbf195f82fb0ad3"
+      },
+      "controller": {
+        "bytes": 255084,
+        "git_blob": "ef820f3a7401fdd93f09109c8bbd423ef4b4d0a4",
+        "sha256": "8a6ea9f6cf586b315ceaeda74f64a1c0432d386d8293af267ab7b3774ebd35b8"
+      },
+      "source_catalog": {
+        "bytes": 126047,
+        "git_blob": "0177f4e269e64ce82c91828785688ea939cdcd83",
+        "sha256": "ab250db947f7cd736271aba15a49b674ac1a30d71a06030f51b49e2eb8b90df8"
+      },
+      "provider_catalog": {
+        "bytes": 440825,
+        "git_blob": "ab190a5ff1667ad21a2b018a3504b498db1330f7",
+        "sha256": "71cf63af9ccd8b8b8da97ddc39713b097e5c387c2a09f866430d5d0284587eb5"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyTwoFourteenSevenHeads",
+      "source": {
+        "bytes": 18760,
+        "git_blob": "d789dc2bdbbac5519006679c2927121971c64155",
+        "sha256": "a21b9aec655cacca8c967d088743a9de60bbd0fb103b3c8413fe912999dfb804"
+      },
+      "ordered_audits": [
+        "UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.positive_source_image_zero_padding_reverse_zero",
+        "UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.phase52_seven_complete_head_rows"
+      ],
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18383727527,
+      "initial_context_artifact": 18384396724,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+          "source": {
+            "bytes": 11324,
+            "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+            "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+          },
+          "object": {
+            "bytes": 1129616,
+            "git_blob": "4c7525c8ce0098df3419d229252eba67e59e4d0c",
+            "sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"
+          }
+        },
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+          "source": {
+            "bytes": 5861,
+            "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+            "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+          },
+          "object": {
+            "bytes": 232992,
+            "git_blob": "47640359ba6ee771beb5d7c7670e156f73d50122",
+            "sha256": "e5c419bc44d56dc74f0e9afff07b357a3156ce4d757664f8dc3e29d2b3b32dca"
+          }
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/d789dc2bdbbac5519006679c2927121971c64155.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "d789dc2bdbbac5519006679c2927121971c64155",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/d789dc2bdbbac5519006679c2927121971c64155.json",
+          "sha_argument_supplied": false,
+          "content_identity": {
+            "bytes": 8402,
+            "sha256": "b28f417b99c2056039497db189bc042176411333d2418f24ba57ed7a73461c22",
+            "git_blob": "058918a9a229e567a6b30220eb7021f6bc8dde79"
+          }
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "7b36caabcc92a4a171a798017772fade96d7bb64"
+        }
+      },
+      "commit": "7b36caabcc92a4a171a798017772fade96d7bb64",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+        "source": {
+          "bytes": 11324,
+          "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+          "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+        },
+        "object": {
+          "bytes": 1129616,
+          "git_blob": "4c7525c8ce0098df3419d229252eba67e59e4d0c",
+          "sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      },
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+        "source": {
+          "bytes": 5861,
+          "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+          "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+        },
+        "object": {
+          "bytes": 232992,
+          "git_blob": "47640359ba6ee771beb5d7c7670e156f73d50122",
+          "sha256": "e5c419bc44d56dc74f0e9afff07b357a3156ce4d757664f8dc3e29d2b3b32dca"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.positive_source_image_zero_padding_reverse_zero",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.phase52_seven_complete_head_rows",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.positive_source_image_zero_padding_reverse_zero",
+      "UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.phase52_seven_complete_head_rows"
+    ]
+  },
+  "source_after": {
+    "bytes": 18760,
+    "sha256": "a21b9aec655cacca8c967d088743a9de60bbd0fb103b3c8413fe912999dfb804",
+    "git_blob": "d789dc2bdbbac5519006679c2927121971c64155"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 1292024,
+        "sha256": "d51613d5c8709f7eebe129f3d83951c93a23d5a2f790c7d5d80f6111c523abc0",
+        "git_blob": "3b80026d016b2b706a226a988000b4c718072509"
+      },
+      "path": "/home/runner/work/_temp/ffba-phase48-c9-c14-raw-five-artifact-only-53095581693/quarantine/d789dc2bdbbac5519006679c2927121971c64155/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 1292024,
+    "sha256": "d51613d5c8709f7eebe129f3d83951c93a23d5a2f790c7d5d80f6111c523abc0",
+    "git_blob": "3b80026d016b2b706a226a988000b4c718072509"
+  },
+  "compile_carrier": {
+    "artifact_id": 18384231453,
+    "artifact_name": "ffba-phase48-c9-c14-raw-five-artifact-only-53095581693-target004-compile",
+    "run": "53095581693",
+    "head": "5b0902ab5bccce10e4b28717ea6e43fd04d8c9d4",
+    "outer_archive": {
+      "bytes": 444227,
+      "sha256": "c4f15da56c661b81a37150e2f2684155bb96a1d6027c4a0ca9f433fef5924cee"
+    },
+    "package": {
+      "bytes": 444065,
+      "sha256": "7f4f123b1b244d26ee5ac1e4661309b494dcc1b6104fa89ef5173b31ed7c1a57",
+      "git_blob": "814c6289f01431e888b11aca05b7f6163db72ad1"
+    },
+    "package_member": "target004-compile.tar.gz",
+    "transport": {
+      "label": "target004-compile",
+      "artifact_name": "ffba-phase48-c9-c14-raw-five-artifact-only-53095581693-target004-compile",
+      "package": {
+        "bytes": 444065,
+        "sha256": "7f4f123b1b244d26ee5ac1e4661309b494dcc1b6104fa89ef5173b31ed7c1a57",
+        "git_blob": "814c6289f01431e888b11aca05b7f6163db72ad1"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.2247512849999111,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3835,
+            "sha256": "314c87734c53e0038b7cad25a9180acb71cd77c9ab4e3f4c6b15d597b0ed2b2a",
+            "git_blob": "49b8800948f1ec34a0128c397048f5bd274d13f4"
+          },
+          "published_identity": {
+            "bytes": 3304,
+            "sha256": "5f872505a91a2592f6f6f3aad4196b1909d9b2fe61c7fb65d9ea5c5060ef01a8",
+            "git_blob": "279aed138ded2b8dc1276fcf5b853853780064fc"
+          },
+          "redactions": 1,
+          "published_path": "transport/target004-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "3e75bebfb4f8f9f81c76bf8ed305441a21402b9b49d16045c1aed1daacdaa210",
+            "git_blob": "bdad9e199711ddbd0dd9630092e7ef92aaa93968"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "3e75bebfb4f8f9f81c76bf8ed305441a21402b9b49d16045c1aed1daacdaa210",
+            "git_blob": "bdad9e199711ddbd0dd9630092e7ef92aaa93968"
+          },
+          "redactions": 0,
+          "published_path": "transport/target004-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/ffba-phase48-c9-c14-raw-five-artifact-only-53095581693/Audit4.lean",
+  "imported_audit_source_utf8": "import P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyTwoFourteenSevenHeads\n\n#print axioms UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.positive_source_image_zero_padding_reverse_zero\n\n#print axioms UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.phase52_seven_complete_head_rows\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.positive_source_image_zero_padding_reverse_zero",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.phase52_seven_complete_head_rows",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.positive_source_image_zero_padding_reverse_zero",
+      "UniformCapLeftTailDynamics.PhaseFiftyTwoFourteenSevenHeads.phase52_seven_complete_head_rows"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 309,
+      "sha256": "6997ca0215ade47d8f88c150c469fb2226434b7f4dd829816eb7bdd553a80c11",
+      "git_blob": "9aad69dcde9f58dc5c80f1893ee252b71356d249"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "final_carrier": {
+    "artifact_id": 18383159121,
+    "artifact_name": "ffba-phase48-c9-c14-raw-five-artifact-only-53095581693-target004-result",
+    "run": "53095581693",
+    "head": "5b0902ab5bccce10e4b28717ea6e43fd04d8c9d4",
+    "outer_archive": {
+      "bytes": 12821,
+      "sha256": "063bd1dd483f55fbaeb86fe57270b7b4ed1d6afa7ce4730dc0542a1bf6a8e0b6"
+    },
+    "package": {
+      "bytes": 12661,
+      "sha256": "c53235092cec6d9ad7f3d4176a999bb001c5520b489a4893ce3ffd8a81d2628e",
+      "git_blob": "8fb91e0ec9fa9dea47ab998ef176990b8d7d6590"
+    },
+    "package_member": "target004-result.tar.gz",
+    "transport": {
+      "label": "target004-result",
+      "artifact_name": "ffba-phase48-c9-c14-raw-five-artifact-only-53095581693-target004-result",
+      "package": {
+        "bytes": 12661,
+        "sha256": "c53235092cec6d9ad7f3d4176a999bb001c5520b489a4893ce3ffd8a81d2628e",
+        "git_blob": "8fb91e0ec9fa9dea47ab998ef176990b8d7d6590"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.268627386999924,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3845,
+            "sha256": "c64041c693fb97999fa7ae5266db8d395945fc9b68dabca61cffe6c5b1bec089",
+            "git_blob": "a684596a89d094923557b854fdfa5dd50a3e4009"
+          },
+          "published_identity": {
+            "bytes": 3306,
+            "sha256": "546b5a8fdd532fd85cc8d79768ef4037d537fca87b3f23344c4c3efe61c00c74",
+            "git_blob": "6fd9c29cdc2ce261cd27ce99b6ddc26900eb0160"
+          },
+          "redactions": 1,
+          "published_path": "transport/target004-result.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "2eccbe0de5f90f37985c92802354ac0ab6b71ca485e71545423385a75f8f17b7",
+            "git_blob": "ebd5cbd3a9198549a8f8fd44e853b498f44533dc"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "2eccbe0de5f90f37985c92802354ac0ab6b71ca485e71545423385a75f8f17b7",
+            "git_blob": "ebd5cbd3a9198549a8f8fd44e853b498f44533dc"
+          },
+          "redactions": 0,
+          "published_path": "transport/target004-result.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "transport_status": "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+}

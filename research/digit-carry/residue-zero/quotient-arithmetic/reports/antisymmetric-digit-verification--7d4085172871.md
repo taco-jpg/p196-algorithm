@@ -1,0 +1,3 @@
+# Antisymmetric decimal digit uniqueness
+
+Exact source Git blob `561679db811376d51c331902313e15d06354313e`. Independently replayed by coordinator using Lean 4.19.0 with `warningAsError` and the official `lean4checker`, both successful. Both theorem endpoints `anti_zero` and `anti_value_unique` have only the permitted standard axioms (`propext`, `Classical.choice`, `Quot.sound`). Applies to antisymmetric signed decimal digits in the quotient99 inverse algebra. It gives uniqueness of the antisymmetric component for a specified borrow ledger, not existence of a recursive bounded-root predecessor family or a Lychrel number.

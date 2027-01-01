@@ -1,0 +1,173 @@
+import P196.CarrySwitchOriginalPhysicalPeriodicity
+
+/-! Finite-control alternative for one fixed stable-rank actual profile orbit.
+Finite controls remain explicit. Repetition is full dependent Candidate equality.
+The strict extension keeps its orbit control and actual q/L, but does not retain
+finite values or a selected contact realization. SOURCE_ONLY_NOT_COMPILED. -/
+namespace N152CarrySeparation.CarrySwitchOriginalFiniteRenewal
+
+open N152CarrySeparation.CarrySwitchCofinalProfile
+open N152CarrySeparation.CarrySwitchCofinalMaximal
+open N152CarrySeparation.CarrySwitchMaximalRuns
+open N152CarrySeparation.CarrySwitchMaximalCatalogue
+open N152CarrySeparation.CarrySwitchGlobalRank
+open N152CarrySeparation.CarrySwitchGlobalRankTransport
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Control Candidate ActualProfile)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate iterate_add)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+universe u
+
+/- Only the accepted finite-injection bound supplies pigeonhole. -/
+private theorem finite_catalogue_repeat {α : Type u}
+    (F : α → α) (x : α) (xs : List α)
+    (hMem : ∀ j : Nat, iterate F j x ∈ xs) :
+    ∃ a p : Nat, 0 < p ∧ iterate F (a+p) x = iterate F a x := by
+  classical
+  have hIndex (j : Fin (xs.length+1)) :
+      ∃ i : Fin xs.length, xs.get i = iterate F j.val x :=
+    List.mem_iff_get.mp (hMem j.val)
+  let slot : Fin (xs.length+1) → Fin xs.length :=
+    fun j => Classical.choose (hIndex j)
+  have hSlot (j : Fin (xs.length+1)) :
+      xs.get (slot j) = iterate F j.val x :=
+    Classical.choose_spec (hIndex j)
+  have hRepeat :
+      ∃ a b : Fin (xs.length+1), a.val < b.val ∧
+        iterate F a.val x = iterate F b.val x := by
+    apply Classical.byContradiction
+    intro hNo
+    have hInjective : ∀ a b, slot a = slot b → a = b := by
+      intro a b hab
+      have hEqual : iterate F a.val x = iterate F b.val x :=
+        (hSlot a).symm.trans ((congrArg (fun i => xs.get i) hab).trans (hSlot b))
+      by_cases hlt : a.val < b.val
+      · exact False.elim (hNo ⟨a,b,hlt,hEqual⟩)
+      · by_cases hgt : b.val < a.val
+        · exact False.elim (hNo ⟨b,a,hgt,hEqual.symm⟩)
+        · apply Fin.ext
+          omega
+    have hBound :=
+      Agent104.DFASafety.FinitePrefixCertificate.fin_injective_le
+        (xs.length+1) xs.length slot hInjective
+    omega
+  obtain ⟨a,b,hab,hEqual⟩ := hRepeat
+  refine ⟨a.val,b.val-a.val,by omega,?_⟩
+  have hSum : a.val+(b.val-a.val)=b.val := by omega
+  rw [hSum]
+  exact hEqual.symm
+
+/-- One stable actual orbit in explicit finite controls either repeats as a
+full Candidate or admits a strictly larger actual maximal infinite mask.
+The second branch has no SAME-contact-witness or finite-value claim. -/
+theorem actual_stable_orbit_repetition_or_strict_extension
+    (q : Nat → Nat) (L threshold : Nat)
+    (controls : List Control) (d : Candidate)
+    (hActual : ∀ j : Nat,
+      ActualProfile q L threshold (iterate profileSuccessor j d))
+    (hControls : ∀ j : Nat,
+      (iterate profileSuccessor j d).1 ∈ controls)
+    (hStable : ∀ j : Nat,
+      infiniteRank (iterate profileSuccessor j d).1.1.length
+        (iterate profileSuccessor j d).2 =
+      infiniteRank d.1.1.length d.2) :
+    (∃ a p : Nat, 0 < p ∧
+      ∀ j : Nat, iterate profileSuccessor (a+p+j) d =
+        iterate profileSuccessor (a+j) d) ∨
+    ∃ j : Nat,
+      ∃ u : Fin (iterate profileSuccessor j d).1.1.length → Option Nat,
+        MaximalProfile
+          (ActualControl q L threshold
+            (iterate profileSuccessor j d).1.1
+            (iterate profileSuccessor j d).1.2)
+          (actualLengths q L (iterate profileSuccessor j d).1.1.length) u ∧
+        Extends (iterate profileSuccessor j d).2 u ∧
+        ¬ Extends u (iterate profileSuccessor j d).2 ∧
+        infiniteRank d.1.1.length d.2 <
+          infiniteRank (iterate profileSuccessor j d).1.1.length u := by
+  classical
+  by_cases hMax : ∀ j : Nat,
+      MaximalProfile
+        (ActualControl q L threshold
+          (iterate profileSuccessor j d).1.1
+          (iterate profileSuccessor j d).1.2)
+        (actualLengths q L (iterate profileSuccessor j d).1.1.length)
+        (iterate profileSuccessor j d).2
+  · have hDown : ∀ c : Control,
+        Downward (ActualControl q L threshold c.1 c.2) := by
+      intro c A B n hAB h
+      exact h
+    obtain ⟨profiles,hProfiles⟩ := exact_maximal_profile_catalogue controls
+      (fun c : Control => c.1.length)
+      (fun c => ActualControl q L threshold c.1 c.2)
+      (fun c => actualLengths q L c.1.length) hDown
+    have hMem : ∀ j : Nat, iterate profileSuccessor j d ∈ profiles := by
+      intro j
+      exact (hProfiles _).mpr ⟨hControls j,hMax j⟩
+    obtain ⟨a,p,hp,hRepeat⟩ :=
+      finite_catalogue_repeat profileSuccessor d profiles hMem
+    left
+    refine ⟨a,p,hp,?_⟩
+    intro j
+    calc
+      iterate profileSuccessor (a+p+j) d =
+          iterate profileSuccessor j (iterate profileSuccessor (a+p) d) :=
+        iterate_add profileSuccessor (a+p) j d
+      _ = iterate profileSuccessor j (iterate profileSuccessor a d) :=
+        congrArg (iterate profileSuccessor j) hRepeat
+      _ = iterate profileSuccessor (a+j) d :=
+        (iterate_add profileSuccessor a j d).symm
+  · have hNonmax : ∃ j : Nat,
+        ¬ MaximalProfile
+          (ActualControl q L threshold
+            (iterate profileSuccessor j d).1.1
+            (iterate profileSuccessor j d).1.2)
+          (actualLengths q L (iterate profileSuccessor j d).1.1.length)
+          (iterate profileSuccessor j d).2 := by
+      apply Classical.byContradiction
+      intro hNo
+      apply hMax
+      intro j
+      apply Classical.byContradiction
+      intro hj
+      exact hNo ⟨j,hj⟩
+    obtain ⟨j,hj⟩ := hNonmax
+    obtain ⟨u,hExt,hMaxU⟩ := extend_to_maximal_profile
+      (ActualControl q L threshold
+        (iterate profileSuccessor j d).1.1
+        (iterate profileSuccessor j d).1.2)
+      (actualLengths q L (iterate profileSuccessor j d).1.1.length)
+      (iterate profileSuccessor j d).2 (hActual j)
+    have hNotBack : ¬ Extends u (iterate profileSuccessor j d).2 := by
+      intro hBack
+      apply hj
+      refine ⟨hActual j,?_⟩
+      intro v hv hForward
+      have hUV : Extends u v :=
+        fun i hi => hForward i (hBack i hi)
+      have hVU : Extends v u := hMaxU.2 v hv hUV
+      exact fun i hi => hBack i (hVU i hi)
+    have hStrict :
+        infiniteRank (iterate profileSuccessor j d).1.1.length
+          (iterate profileSuccessor j d).2 <
+        infiniteRank (iterate profileSuccessor j d).1.1.length u := by
+      apply Classical.byContradiction
+      intro hNot
+      have hLe :
+          infiniteRank (iterate profileSuccessor j d).1.1.length u ≤
+          infiniteRank (iterate profileSuccessor j d).1.1.length
+            (iterate profileSuccessor j d).2 := by omega
+      exact hNotBack (extends_reverse_of_rank_le
+        (iterate profileSuccessor j d).1.1.length
+        (iterate profileSuccessor j d).2 u hExt hLe)
+    rw [hStable j] at hStrict
+    exact Or.inr ⟨j,u,hMaxU,hExt,hNotBack,hStrict⟩
+
+#print axioms actual_stable_orbit_repetition_or_strict_extension
+
+end N152CarrySeparation.CarrySwitchOriginalFiniteRenewal

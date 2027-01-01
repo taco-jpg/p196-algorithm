@@ -1,0 +1,191 @@
+import P196.CarrySwitchOriginalContactCandidate
+import P196.CarrySwitchGlobalRankTransport
+
+/-! Strict positive rank loss of the same actual contact refinement.
+The original periodic profile supplies the rank comparison. The same
+actual contact Candidate and its complete endpoint witnesses are retained.
+SOURCE_ONLY_NOT_COMPILED. -/
+namespace N152CarrySeparation.CarrySwitchOriginalContactRank
+
+open PaperThreeRun
+open Agent107.FoldedTransducer (inputCenter)
+open N152CarrySeparation.CarrySwitchCofinalProfile
+open N152CarrySeparation.CarrySwitchCofinalMaximal
+open N152CarrySeparation.CarrySwitchPhysicalSeeds
+open N152CarrySeparation.CarrySwitchPhysicalEvolution
+open N152CarrySeparation.CarrySwitchMaximalRuns
+open N152CarrySeparation.CarrySwitchOriginalRuns
+open N152CarrySeparation.CarrySwitchOriginalPredecessor
+open N152CarrySeparation.CarrySwitchProfileFragments
+open N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor
+open N152CarrySeparation.CarrySwitchOriginalProfileSuccessor
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate GreatestActual)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes realizes_downward)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchStockLineage
+open N152CarrySeparation.CarrySwitchStockCycleReturns
+open N152CarrySeparation.CarrySwitchOriginalFirstReserveLoss
+open N152CarrySeparation.CarrySwitchOriginalFirstContact
+open N152CarrySeparation.CarrySwitchPositiveStockCycle
+open N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+open N152CarrySeparation.CarrySwitchOriginalMixedContacts
+
+open N152CarrySeparation.CarrySwitchOriginalFixedContacts
+
+open N152CarrySeparation.CarrySwitchOriginalContactQuotients
+
+open N152CarrySeparation.CarrySwitchOriginalContactApproach
+
+open N152CarrySeparation.CarrySwitchOriginalContactStratum
+open N152CarrySeparation.CarrySwitchGlobalRank (infiniteRank_mono)
+
+open N152CarrySeparation.CarrySwitchOriginalContactCandidate
+open N152CarrySeparation.CarrySwitchGlobalRank (infiniteRank_positive_iff)
+open N152CarrySeparation.CarrySwitchGlobalRankTransport (extends_reverse_of_rank_le)
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (ActualProfile ActualEdge)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate_add)
+
+/-- Public rank of the full Sigma Candidate. -/
+abbrev candidateRank : Candidate → Nat := N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank
+
+private theorem refinement_mask_inclusion (d : Candidate) (tag : Nat → Option Nat) :
+    Extends (stockRefinement d tag).2 d.2 := by
+  intro j hNew
+  cases hOld : d.2 j with
+  | none => rfl
+  | some a =>
+      have hFinite := stock_refinement_finite d tag j a hOld
+      have hBad : none=some a := hNew.symm.trans hFinite
+      cases hBad
+
+theorem contact_rank_strict (c : Candidate) (r : Nat)
+    (profile : Fin (contactRank c r) → Option Nat)
+    (i : Fin (contactRank c r)) (v : Nat) (hContact : profile i=some v) :
+    candidateRank (contactCandidate c r profile) <
+      candidateRank (iterate profileSuccessor r c) := by
+  obtain ⟨k,_,hOld,hNew⟩ := contact_candidate_stock_slot c r profile i
+  have hExt := refinement_mask_inclusion (iterate profileSuccessor r c)
+    (fun j => if h : j<contactRank c r then profile ⟨j,h⟩ else none)
+  apply Classical.byContradiction
+  intro hNot
+  have hBack : candidateRank (iterate profileSuccessor r c) ≤
+      candidateRank (contactCandidate c r profile) := by omega
+  have hReverse := extends_reverse_of_rank_le
+    (iterate profileSuccessor r c).1.1.length
+    (contactCandidate c r profile).2 (iterate profileSuccessor r c).2 hExt hBack
+  have hNone := hReverse k hOld
+  have hFinite := hNew.trans hContact
+  rw [hNone] at hFinite
+  cases hFinite
+
+theorem contact_rank_positive (c : Candidate) (r : Nat)
+    (profile : Fin (contactRank c r) → Option Nat)
+    (g : Fin (contactRank c r)) (hPositive : profile g=none) :
+    0<candidateRank (contactCandidate c r profile) := by
+  obtain ⟨k,_,_,hNew⟩ := contact_candidate_stock_slot c r profile g
+  exact (infiniteRank_positive_iff
+    (contactCandidate c r profile).1.1.length
+    (contactCandidate c r profile).2).mpr ⟨k,hNew.trans hPositive⟩
+
+/-- This bound is unconditional on actual occurrence or maximality. -/
+theorem profile_successor_rank_le (d : Candidate) :
+    candidateRank (profileSuccessor d)≤candidateRank d :=
+  original_successor_rank d.1.1 d.1.2 d.2
+
+theorem profile_iterate_rank_le (d : Candidate) (s : Nat) :
+    candidateRank (iterate profileSuccessor s d)≤candidateRank d := by
+  induction s with
+  | zero => exact Nat.le_refl _
+  | succ s ih =>
+      exact Nat.le_trans
+        (profile_successor_rank_le (iterate profileSuccessor s d)) ih
+
+/-- A return and the existing nonincrease force equal rank at every phase
+up to the return; no new greatest-rank premise is used. -/
+theorem periodic_phase_rank (c : Candidate) (p r : Nat)
+    (hReturn : iterate profileSuccessor p c=c) (hr : r≤p) :
+    candidateRank (iterate profileSuccessor r c)=candidateRank c := by
+  have hForward := profile_iterate_rank_le c r
+  have hBack := profile_iterate_rank_le (iterate profileSuccessor r c) (p-r)
+  have hSum : r+(p-r)=p := by omega
+  have hClose : iterate profileSuccessor (p-r)
+      (iterate profileSuccessor r c)=c := by
+    rw [← iterate_add profileSuccessor r (p-r) c,hSum,hReturn]
+  rw [hClose] at hBack
+  exact Nat.le_antisymm hForward hBack
+
+theorem contact_rank_bounds (c : Candidate) (p r : Nat)
+    (hReturn : iterate profileSuccessor p c=c) (hr : r≤p)
+    (profile : Fin (contactRank c r) → Option Nat)
+    (g i : Fin (contactRank c r)) (v : Nat)
+    (hPositive : profile g=none) (hContact : profile i=some v) :
+    0<candidateRank (contactCandidate c r profile) ∧
+      candidateRank (contactCandidate c r profile)<candidateRank c := by
+  refine ⟨contact_rank_positive c r profile g hPositive,?_⟩
+  have h := contact_rank_strict c r profile i v hContact
+  rw [periodic_phase_rank c p r hReturn hr] at h
+  exact h
+
+/-- The exact original contact Candidate has positive rank strictly below the
+original periodic Candidate. All finite stock tags, the true-center control
+and every SAME original endpoint witness remain those of the inherited
+contact theorem. No renewed greatest-rank premise is introduced. -/
+theorem original_contact_candidate_rank_bounds
+    (q : Nat → Nat) (L B threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hLow : ∀ u, threshold≤u →
+      (transitionSupport (halfWidth q L u) (low q L u)).length≤B)
+    (c : Candidate) (hc : GreatestActual q L threshold c)
+    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)
+    (i0 : Nat) (hNegative : cycleStockShift c p i0<0) :
+    ∃ g r i : Nat, ∃ v : Int,
+      ∃ profile : Fin (contactRank c r) → Option Nat,
+      g<rank (markedPattern c.1.1 c.2) ∧
+      0<cycleStockShift c p g ∧
+      r<p ∧ i<rank (markedPattern c.1.1 c.2) ∧
+      i≠g ∧ cycleStockShift c p i<0 ∧
+      (v=1 ∨ v=2) ∧
+      ((3 : Int)≤v-cycleStockShift c p i ∧
+        (cycleStockShift c p i = -1 → v=2) ∧
+        (v=1 → cycleStockShift c p i≤-2)) ∧
+      g<contactRank c r ∧ i<contactRank c r ∧
+      (∀ j : Fin (contactRank c r),
+        0<cycleStockShift c p j.val → profile j=none) ∧
+      (∀ hi : i<contactRank c r, profile ⟨i,hi⟩=some v.toNat) ∧
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.ActualProfile
+        q L threshold (contactCandidate c r profile) ∧
+      0<candidateRank (contactCandidate c r profile) ∧
+      candidateRank (contactCandidate c r profile)<candidateRank c ∧
+      ∀ H T Q K : Nat, ∃ n t : Nat,
+        T≤n ∧ ContactWindow q L threshold c p i0 g r i v H Q n t ∧
+        (∀ j : Fin (contactRank c r),
+          coordinateMatch (profile j) K
+            ((contactStocks q L c r (n+t)).getD j.val 0)) ∧
+        Realizes q L threshold (contactCandidate c r profile) K (n+t) := by
+  obtain ⟨g,r,i,v,profile,hg,hPositive,hr,hi,hDistinct,hNegativeI,hValue,
+      hObstruction,hgRank,hiRank,hPositiveTags,hContactTag,hActual,hJoint⟩ :=
+    original_cofinal_contact_candidate q L B threshold ha hLow
+      c hc p hp hReturn i0 hNegative
+  have hBounds := contact_rank_bounds c p r hReturn (by omega) profile
+    ⟨g,hgRank⟩ ⟨i,hiRank⟩ v.toNat
+    (hPositiveTags ⟨g,hgRank⟩ hPositive) (hContactTag hiRank)
+  exact ⟨g,r,i,v,profile,hg,hPositive,hr,hi,hDistinct,hNegativeI,hValue,
+    hObstruction,hgRank,hiRank,hPositiveTags,hContactTag,hActual,
+    hBounds.1,hBounds.2,hJoint⟩
+
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactRank.contact_rank_strict
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactRank.contact_rank_positive
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactRank.profile_successor_rank_le
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactRank.profile_iterate_rank_le
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactRank.periodic_phase_rank
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactRank.contact_rank_bounds
+#print axioms N152CarrySeparation.CarrySwitchOriginalContactRank.original_contact_candidate_rank_bounds
+
+end N152CarrySeparation.CarrySwitchOriginalContactRank

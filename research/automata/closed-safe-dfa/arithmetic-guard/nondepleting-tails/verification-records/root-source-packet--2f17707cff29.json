@@ -1,0 +1,58 @@
+{
+  "schema": "P196_ROOT_ORIGINAL_LEAST_ACTUAL_RANK_TAIL_SOURCE_PACKET_V1",
+  "status": "SOURCE_ONLY_NOT_COMPILED_OUTSIDE_GUARD36",
+  "module": "P196.CarrySwitchOriginalLeastRankTail",
+  "namespace": "N152CarrySeparation.CarrySwitchOriginalLeastRankTail",
+  "source": {
+    "git_blob": "41024c0b2613f85882962032ce639db4a170c4b0",
+    "bytes": 8482,
+    "sha256": "dff42e5d5217506f2cece125697465878729e82dcf42057932755b848082a788"
+  },
+  "driver": {
+    "git_blob": "ab612c7e9de3cc972a4f5e56d32a1a03507286a1",
+    "bytes": 4732,
+    "sha256": "974fe6f2bfe76efd56f036ca8c0c27b64b3cc6f8870f69f513f4611f89459b32"
+  },
+  "full_public_header": "theorem least_actual_rank_tail_or_strict_extension\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (c : Candidate) (hc : ActualProfile q L threshold c) :\n    ∃ d : Candidate,\n      ActualProfile q L threshold d ∧\n      (∀ e : Candidate, ActualProfile q L threshold e →\n        candidateRank d ≤ candidateRank e) ∧\n      0 < candidateRank d ∧\n      ((∃ a p G : Nat,\n        0 < p ∧\n        (∀ j : Nat, iterate profileSuccessor (a+p+j) d =\n          iterate profileSuccessor (a+j) d) ∧\n        G = profileGrowthCount (iterate profileSuccessor a d) p ∧\n        (0 < G ∧ G % 2 = 0 ∧ 2*G ≤ p ∧ p ≤ 4*G ∧ 4 ≤ p) ∧\n        (∀ i : Nat,\n          0 ≤ cycleStockShift (iterate profileSuccessor a d) p i) ∧\n        ∀ T : Nat, ∃ n : Nat, T ≤ n ∧\n          (∀ k : Nat,\n            Realizes q L threshold (iterate profileSuccessor a d)\n              (2*p+3) (n+p*k)) ∧\n          (∀ j : Nat,\n            FoldedDecimal.Admissible (fullWidth q L (n+j)) (rows q L (n+j)) ∧\n            Reduced (actualRuns q L (n+j)) ∧\n            expand (actualRuns q L (n+j)) =\n              halfWord (rows q L (n+j)) (fullWidth q L (n+j)) ∧\n            Realizes q L threshold\n              (iterate profileSuccessor j (iterate profileSuccessor a d)) 3 (n+j)) ∧\n          (∀ j : Nat,\n            rows q L (n+(j+1)) =\n              FoldedDecimal.nextColumns (rows q L (n+j)) (fullWidth q L (n+j)) ∧\n            fullWidth q L (n+(j+1)) =\n              FoldedDecimal.nextWidth (rows q L (n+j)) (fullWidth q L (n+j))) ∧\n          (∀ s k i : Nat,\n            actualStock q L (iterate profileSuccessor a d) n (s+p*k) i =\n              actualStock q L (iterate profileSuccessor a d) n s i +\n                (k : Int)*cycleStockShift (iterate profileSuccessor a d) p i)) ∨\n        ∃ j : Nat,\n          ∃ u : Fin (iterate profileSuccessor j d).1.1.length → Option Nat,\n            MaximalProfile\n              (ActualControl q L threshold\n                (iterate profileSuccessor j d).1.1\n                (iterate profileSuccessor j d).1.2)\n              (actualLengths q L (iterate profileSuccessor j d).1.1.length) u ∧\n            Extends (iterate profileSuccessor j d).2 u ∧\n            ¬ Extends u (iterate profileSuccessor j d).2 ∧\n            candidateRank d <\n              infiniteRank (iterate profileSuccessor j d).1.1.length u)",
+  "full_public_body": " := by\n  obtain ⟨d,hd,hLeast⟩ := actual_rank_minimum q L threshold c hc\n  have hForward := actual_profile_forward_rank q L threshold ha d hd\n  have hStable : ∀ j : Nat,\n      candidateRank (iterate profileSuccessor j d) = candidateRank d := by\n    intro j\n    have hLower := hLeast (iterate profileSuccessor j d) (hForward j).1\n    have hUpper := profile_iterate_rank_le d j\n    omega\n  have hControls : ∀ j : Nat,\n      (iterate profileSuccessor j d).1 ∈ actualProfileControls B := by\n    intro j\n    exact actual_profile_control_mem q L B threshold ha hLow\n      (iterate profileSuccessor j d) (hForward j).1\n  refine ⟨d,hd,hLeast,(hForward 0).2.2,?_⟩\n  rcases actual_stable_orbit_repetition_or_strict_extension\n      q L threshold (actualProfileControls B) d\n      (fun j => (hForward j).1) hControls hStable with hRepeat | hExtend\n  · obtain ⟨a,p,hp,hPeriodic⟩ := hRepeat\n    have hRepeatAtZero :\n        iterate profileSuccessor (a+p) d = iterate profileSuccessor a d := by\n      simpa only [Nat.add_zero] using hPeriodic 0\n    have hReturn :\n        iterate profileSuccessor p (iterate profileSuccessor a d) =\n          iterate profileSuccessor a d :=\n      (iterate_add profileSuccessor a p d).symm.trans hRepeatAtZero\n    have hLeastAtPhase : ∀ e : Candidate, ActualProfile q L threshold e →\n        candidateRank (iterate profileSuccessor a d) ≤ candidateRank e := by\n      intro e he\n      rw [hStable a]\n      exact hLeast e he\n    have hNonnegative := least_rank_actual_cycle_nondepleting\n      q L threshold ha (iterate profileSuccessor a d) (hForward a).1\n      hLeastAtPhase p hp hReturn\n    refine Or.inl ⟨a,p,profileGrowthCount (iterate profileSuccessor a d) p,\n      hp,hPeriodic,rfl,?_,hNonnegative,?_⟩\n    · exact actual_profile_period_growth q L threshold ha\n        (iterate profileSuccessor a d) (hForward a).1 p hp hReturn\n    · exact actual_nondepleting_tail q L threshold ha\n        (iterate profileSuccessor a d) (hForward a).1 p hp hReturn hNonnegative\n  · exact Or.inr hExtend\n",
+  "full_private_minimum": "/-- The bounded Nat induction of attained_rank_minimum, retaining actual\nCandidate witnesses across the whole actual family instead of one orbit. -/\nprivate theorem actual_rank_minimum\n    (q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (hc : ActualProfile q L threshold c) :\n    ∃ d : Candidate, ActualProfile q L threshold d ∧\n      ∀ e : Candidate, ActualProfile q L threshold e →\n        candidateRank d ≤ candidateRank e := by\n  classical\n  have hBounded : ∀ N : Nat,\n      (∃ d : Candidate, ActualProfile q L threshold d ∧ candidateRank d ≤ N) →\n      ∃ d : Candidate, ActualProfile q L threshold d ∧\n        ∀ e : Candidate, ActualProfile q L threshold e →\n          candidateRank d ≤ candidateRank e := by\n    intro N\n    induction N with\n    | zero =>\n        intro h\n        obtain ⟨d,hd,hRank⟩ := h\n        refine ⟨d,hd,?_⟩\n        intro e he\n        omega\n    | succ N ih =>\n        intro h\n        by_cases hSmall : ∃ d : Candidate,\n            ActualProfile q L threshold d ∧ candidateRank d ≤ N\n        · exact ih hSmall\n        · obtain ⟨d,hd,hRank⟩ := h\n          refine ⟨d,hd,?_⟩\n          intro e he\n          have hHigh : ¬ candidateRank e ≤ N := by\n            intro hLowRank\n            exact hSmall ⟨e,he,hLowRank⟩\n          omega\n  exact hBounded (candidateRank c) ⟨c,hc,Nat.le_refl _⟩\n",
+  "source_dependencies": [
+    {
+      "git_blob": "ef0ebc408d5d96d9cd3917e9911fc8017ea341bd",
+      "bytes": 5523,
+      "sha256": "1336eed6039e6c2613c9afdc4df9a82d3a988c892831d6929f2f9dc50a83b44b"
+    },
+    {
+      "git_blob": "5c51c249a12e7456b7c7b75b9852857954f26efb",
+      "bytes": 6424,
+      "sha256": "c87b356863852165f3ab50ecf3ca586258fde36e3166e42e287e9e45eda0358f"
+    },
+    {
+      "git_blob": "321875696986d4dd049ad97b193568d540f6a9e9",
+      "bytes": 16176,
+      "sha256": "fdaefeb8528ac244ca4ede0ea034090b7f1fd77b3444d240ada631a66aec124b"
+    }
+  ],
+  "reused_minimum_pattern": {
+    "source": {
+      "git_blob": "6fef12649db20081f0111698efb774a17c52b6b6",
+      "bytes": 9985,
+      "sha256": "6b51696963d93ec5484959c32177f2c3cfed0ebd240802ff04c6dc6b6cc3834b"
+    },
+    "theorem": "attained_rank_minimum",
+    "qualification": "Bounded Nat induction adapted to actual Candidate witnesses across the whole actual family; one-orbit minimum is not substituted."
+  },
+  "reused_contracts": [
+    "actual_profile_forward_rank",
+    "profile_iterate_rank_le",
+    "actual_profile_control_mem",
+    "actual_stable_orbit_repetition_or_strict_extension",
+    "least_rank_actual_cycle_nondepleting",
+    "actual_profile_period_growth",
+    "actual_nondepleting_tail"
+  ],
+  "prior_work_search": "Exact theorem-name repository search returned no matches; existing profile and contact providers are reused.",
+  "open_obligation": "Strict maximal-mask extension may change finite values and does not preserve the same contact family. No elimination of that branch is claimed.",
+  "native_invocations": 0,
+  "p196": "OPEN"
+}

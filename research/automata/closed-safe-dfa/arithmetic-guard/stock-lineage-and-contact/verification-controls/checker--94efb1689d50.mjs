@@ -1,0 +1,80 @@
+function reviewTwoRepairs(items,graph,adoption,table,H){
+ const checks=[];const eq=(label,x,y)=>checks.push({label,ok:H.equal(x,y)});const ok=(label,x)=>checks.push({label,ok:!!x});
+ const pin=x=>x&&({git_blob:x.git_blob,bytes:x.bytes,sha256:x.sha256});
+ const byModule=new Map(graph.modules.map(x=>[x.module,x])),qualified=new Map(table.providers.map(x=>[x.module,x]));
+ for(const {name,api:a,old:o,oldPeer,source,driver,inverse:iv} of items){
+  const tag=name+" ";
+  eq(tag+"complete source bytes",a.whole_source_utf8,source);
+  eq(tag+"source pin",H.textPin(source),pin(a.subject.source));
+  eq(tag+"prior source pin",H.textPin(iv.before_utf8),pin(iv.before));
+  eq(tag+"prior whole API source",iv.before_utf8,o.whole_source_utf8);
+  eq(tag+"inverse current source",iv.after_utf8,source);
+  eq(tag+"one region",iv.regions.length,1);
+  const r=iv.regions[0],reconstructed=iv.before_utf8.slice(0,r.start_utf16)+r.after+iv.before_utf8.slice(r.start_utf16+r.before.length);
+  eq(tag+"exact recorded region",iv.before_utf8.slice(r.start_utf16,r.start_utf16+r.before.length),r.before);
+  eq(tag+"whole reconstruction",reconstructed,source);
+  ok(tag+"Classical elimination only",/^\s*by_contra \w+$/.test(r.before)&&/^\s*apply Classical.byContradiction\n\s*intro \w+$/.test(r.after));
+  eq(tag+"same contradiction binder",r.before.trim().split(/\s+/).at(-1),r.after.trim().split(/\s+/).at(-1));
+  const dt=a.complete_public_type_driver.whole_utf8??a.complete_public_type_driver.text;
+  const od=o.complete_public_type_driver.whole_utf8??o.complete_public_type_driver.text;
+  eq(tag+"whole imported driver unchanged",dt,od);eq(tag+"actual driver bytes",dt,driver);
+  eq(tag+"driver pin",H.textPin(driver),pin(a.subject.driver));
+  eq(tag+"prior whole peer reference",pin(a.historical_prior_whole_peer),pin(oldPeer.pin));
+  eq(tag+"prior whole peer source",pin(oldPeer.data.subject.source),pin(iv.before));
+  eq(tag+"prior whole peer driver",pin(oldPeer.data.subject.driver),pin(a.subject.driver));
+  eq(tag+"complete declaration count",a.own_declarations.length,o.own_declarations.length);
+  for(let j=0;j<a.own_declarations.length;j++){
+   const d=a.own_declarations[j],odc=o.own_declarations[j],nm=tag+d.qualified_name+" ";
+   eq(nm+"ordered declaration",d.qualified_name,odc.qualified_name);
+   eq(nm+"full header unchanged",d.full_header,odc.full_header);
+   eq(nm+"full type unchanged",d.full_type,odc.full_type);
+   eq(nm+"whole declaration extent",source.slice(d.source_start_utf16,d.source_end_utf16),d.full_declaration);
+   eq(nm+"source binding",pin(d.source),pin(a.subject.source));
+   eq(nm+"header identity",H.textPin(d.full_header),pin(d.header_identity));
+   eq(nm+"whole declaration identity",H.textPin(d.full_declaration),pin(d.declaration_identity));
+  }
+  eq(tag+"public type count",a.public_types.length,o.public_types.length);
+  for(let j=0;j<a.public_types.length;j++){
+   const t=a.public_types[j],ot=o.public_types[j],nm=tag+"public"+j+" ";
+   eq(nm+"full source header",t.full_header??t.complete_source_header,ot.full_header??ot.complete_source_header);
+   eq(nm+"full source type",t.full_type??t.complete_source_type,ot.full_type??ot.complete_source_type);
+   eq(nm+"complete imported example",t.full_imported_example??t.complete_imported_example,ot.full_imported_example??ot.complete_imported_example);
+   eq(nm+"source binding",pin(t.source),pin(a.subject.source));eq(nm+"driver binding",pin(t.driver),pin(a.subject.driver));
+  }
+  eq(tag+"ordered audits unchanged",a.ordered_audits,o.ordered_audits);
+  eq(tag+"source imports unchanged",[...source.matchAll(/^import .+$/gm)].map(x=>x[0]),[...iv.before_utf8.matchAll(/^import .+$/gm)].map(x=>x[0]));
+  const oldContracts=o.direct_defining_contracts.contracts??items.find(x=>x.name===name).oldContracts,contracts=a.direct_defining_contracts.contracts;
+  eq(tag+"contract count",contracts.length,oldContracts.length);
+  for(const c of contracts){
+   const oc=oldContracts.find(x=>x.qualified_name===c.qualified_name),nm=tag+"contract "+c.qualified_name+" ";
+   ok(nm+"existing closed contract",!!oc);if(!oc)continue;
+   eq(nm+"whole header unchanged",c.full_header,oc.full_header);eq(nm+"whole body unchanged",c.full_declaration,oc.full_declaration);
+   eq(nm+"current source owner",pin(c.source),pin(byModule.get(c.module)?.source));
+   eq(nm+"header identity",H.textPin(c.full_header),pin(c.header_identity));eq(nm+"declaration identity",H.textPin(c.full_declaration),pin(c.declaration_identity));
+  }
+  const cl=a.complete_source_closure,ordered=new Set(cl.standard_imports.map(x=>x.import));
+  for(const m of cl.modules){
+   const gm=byModule.get(m.module),qm=qualified.get(m.module),nm=tag+"closure "+m.module+" ";
+   ok(nm+"current global owner",!!gm);eq(nm+"source",pin(m.source),pin(gm?.source));eq(nm+"imports",m.imports,gm?.imports);
+   if(qm)eq(nm+"qualified object",pin(m.object),pin(qm.object));else eq(nm+"uncompiled object",m.object,null);
+  }
+  for(const module of cl.topological_order){
+   const m=cl.modules.find(x=>x.module===module);ok(tag+"topological "+module,!!m&&m.imports.every(x=>ordered.has(x)));ordered.add(module);
+  }
+  eq(tag+"subcone count",cl.modules.length,a.counts.modules);eq(tag+"unique subcone",new Set(cl.modules.map(x=>x.module)).size,cl.modules.length);
+  function walk(x,path=[]){
+   if(Array.isArray(x)){x.forEach((v,i)=>walk(v,[...path,i]));return;}
+   if(!x||typeof x!=="object")return;
+   if(x.original34_uninvoked){
+    const q=x.original34_uninvoked,p=q.path;
+    ok(tag+"valid uninvoked locator "+path.join("."),Array.isArray(p)&&p.length===2&&p[0]==="uninvoked"&&Number.isInteger(p[1])&&p[1]>=0&&p[1]<adoption.uninvoked.length);
+    const row=adoption.uninvoked[p?.[1]];
+    eq(tag+"uninvoked exact source "+path.join("."),pin(row?.source),pin(q.source));
+   }
+   for(const [k,v] of Object.entries(x))walk(v,[...path,k]);
+  }
+  walk(a);
+  ok(tag+"no unsupported tactic",!/\bby_contra\b/.test(source));
+ }
+ return{schema:"P196_ROOT_TWO_CLASSICAL_REPAIRS_REVIEW_V1",status:checks.every(x=>x.ok)?"CLOSED_CURRENT_SOURCE_DRIVER_API_AND_CLOSURE_NATIVE_PENDING":"FINDINGS_PENDING_AUTHOR_CORRECTION",comparisons:checks.length,checks,findings:checks.filter(x=>!x.ok),native_execution:0};
+}
