@@ -1,0 +1,3 @@
+# Measured BZero reverse-index normalization
+
+Source5322ce0b is an exact+7B single-line successor of2f104. Original strict run53074070799/job164348106328 accepted the first4307 target through all three gates, then BZero failed one omega obligation at305. The original diagnostic names carry q(K-1-0), while the existing bound is on carry q(K-1). Replacing only the existing rw at301 by simp only applies the same Nat.sub_zero/mode/first equalities throughout reverse0. All19theorem headers, fourpublictypes30callers, two predicates, sourceimports and fullaudit remain literal. Original544 peer remains historical; M193 narrow distinct amendment review is pending. Source5322 remains UNCOMPILED.
