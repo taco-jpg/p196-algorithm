@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneG47SecondJHistory
+#check Direct196Overflow.COneAOneG47SecondJHistory.actual_second_j_ancestors
+#print axioms Direct196Overflow.COneAOneG47SecondJHistory.actual_second_j_ancestors
+#check Direct196Overflow.COneAOneG47SecondJHistory.actual_second_j_history
+#print axioms Direct196Overflow.COneAOneG47SecondJHistory.actual_second_j_history

@@ -1,0 +1,20 @@
+return function(I,H){
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const old=JSON.parse(I.oldplan),now=JSON.parse(I.plan),patch=JSON.parse(I.delta);
+ const line="    change (wordPrefix (columnSum m M) 7).take 3 = [1,15,5] at shortM\n";
+ ck("literal70-byte normalization",H.pin(line).bytes===70&&patch.edit.after===patch.edit.before+line);
+ ck("one unchanged congrArg site",I.oldsource.split(patch.edit.before).length===2&&I.source.split(patch.edit.after).length===2);
+ ck("entire old source recovered",I.source.replace(line,"")===I.oldsource);
+ ck("same public declaration suffix",I.oldsource.slice(I.oldsource.indexOf("theorem actual"))===I.source.slice(I.source.indexOf("theorem actual")).replace(line,""));
+ ck("source complete pins",eq(H.pin(I.oldsource),patch.old_source)&&eq(H.pin(I.source),patch.new_source));
+ ck("plan complete pins",eq(H.pin(I.oldplan),patch.old_plan)&&eq(H.pin(I.plan),patch.new_plan));
+ ck("same full audit",eq(now.targets[0].audit,H.pin(I.full))&&eq(old.targets[0].audit,now.targets[0].audit));
+ ck("same imported audit",eq(now.targets[0].imported_audit,H.pin(I.imported))&&eq(old.targets[0].imported_audit,now.targets[0].imported_audit));
+ ck("typed public contract unchanged",eq({...now.targets[0],source:old.targets[0].source},old.targets[0]));
+ ck("all qualified providers literal",eq(now.providers,old.providers));
+ const restored=JSON.parse(I.plan);restored.targets[0].source=old.targets[0].source;restored.pending_providers["P196.Direct196Overflow.COneAOneG47FirstLiveEighth"]=old.pending_providers["P196.Direct196Overflow.COneAOneG47FirstLiveEighth"];
+ ck("only two declared plan edits",JSON.stringify(restored,null,2)+"\n"===I.oldplan);
+ ck("uncompiled target with no object",now.targets[0].object===null&&!String(now.targets[0].status).startsWith("LEAN_VERIFIED"));
+ ck("no proof admissions",!/\bsorry\b|\badmit\b|\bnative_decide\b|(^|\n)\s*axiom\b/.test(I.source));
+ return{schema:"P196_ROOT_MIDDLE_NORMALIZATION_PEER_RESULT_V1",checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,native_calls:0,inverse_calls:0,pruning_calls:0};
+};

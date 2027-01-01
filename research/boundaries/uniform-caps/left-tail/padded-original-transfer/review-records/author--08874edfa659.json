@@ -1,0 +1,561 @@
+{
+  "schema": "FFBA_B581_D475_AUTHOR_V1",
+  "author": "/root/b581_residual",
+  "repository": "taco-jpg/p196-algorithm",
+  "status": "SOURCE_ONLY_DISTINCT_REVIEW_PENDING",
+  "selected_sources": [
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive",
+      "identity": {
+        "bytes": 4894,
+        "sha256": "0b060c6c02546d34fb3d5050200e2c29c0a579d712947ad6f44379278eb2346c",
+        "git_blob": "18213be9fe89f5fa504f82cda65dc20b7deefa74"
+      },
+      "full_text": "import P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates\n\n/-! A complete zero-padding scan cannot carry a state-zero source with\nreflected inlet1/output1 to a target with the same positive reflected\noutlet. The suffix is literal and arbitrary; both empty words are handled.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseSixteenTwentyPaddedTerminalStates\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace PaddedStateZeroElevenPositive\n\nprivate theorem reverse_bit (W : List Nat) (c : Nat)\n    (hW : bounded W) (hc : c≤1) : exitCarry W.reverse c≤1 :=\n  exit_bound W.reverse c hc (fun x hx => hW x (List.mem_reverse.mp hx))\n\nprivate theorem cancel_length (a b : Nat) (h : a+1=b+1) : a=b := by omega\n\nprivate theorem positive_length (n : Nat) (h : n+1=0) : False := by omega\n\nprivate theorem state_zero_cell (x s : Nat)\n    (hx : x≤10) (hs : s≤1) (hr : (x+s)/10=1) :\n    (x+1)%10+(x+s)%10≤2 := by\n  have hxc : x=9 ∨ x=10 := by omega\n  have hsc : s=0 ∨ s=1 := by omega\n  rcases hxc with rfl|rfl <;> rcases hsc with rfl|rfl <;>\n    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hr ⊢ <;> omega\n\nprivate theorem small_cell (g u : Nat) (hg : g≤2) (hu : u≤1) :\n    (g+u)/10=0 ∧ g%10=g := by omega\n\nprivate theorem small_reverse (x s : Nat) (hx : x≤2) (hs : s≤1) :\n    (x+s)/10=0 := by omega\n\ntheorem state_zero_eleven_zero_padding_positive_impossible\n    (X Y suffix : List Nat)\n    (hX : bounded X) (hY : bounded Y)\n    (hI : bounded (aligned X 1 1))\n    (hState : Terminal16State (X++suffix) 0)\n    (hXr : exitCarry X.reverse 1=1)\n    (hYr : exitCarry Y.reverse 1=1)\n    (hMap : paddedScan (aligned X 1 1) 0 1\n      (exitCarry (aligned X 1 1).reverse 1) 4=Y++[10]) : False := by\n  have hLen : X.length=Y.length := by\n    have hh := congrArg List.length hMap\n    rw [padded_scan_length,PhaseFourteenThirtySmallOnePrefixInverse.aligned_length] at hh\n    simp only [List.length_append,List.length_cons,List.length_nil,Nat.reduceAdd] at hh\n    exact cancel_length X.length Y.length hh\n  cases X with\n  | nil =>\n    have hYnil : Y=[] := List.eq_nil_of_length_eq_zero\n      (by simpa only [List.length_nil] using hLen.symm)\n    change [5]=Y++[10] at hMap\n    have hh := congrArg (fun W : List Nat => W.headD 0) hMap\n    have hBad : (5:Nat)=10 := by\n      simpa only [hYnil,List.nil_append,List.headD_cons] using hh\n    exact (by decide : ¬((5:Nat)=10)) hBad\n  | cons x T =>\n    have hT : bounded T := fun z hz => hX z (List.mem_cons_of_mem x hz)\n    have hs := reverse_bit T 1 hT (by decide)\n    have hx10 : x≤10 := by\n      simpa only [List.cons_append,List.headD_cons,Nat.zero_add] using\n        (terminal16_head_bounds ((x::T)++suffix) 0 hState).2\n    have hSource : (x+exitCarry T.reverse 1)/10=1 := by\n      simpa only [List.reverse_cons,exit_append,exitCarry] using hXr\n    let g := (x+1)%10+(x+exitCarry T.reverse 1)%10\n    let G := aligned T ((x+1)/10) 1\n    have hImage : aligned (x::T) 1 1=g::G := by\n      simp only [aligned_cons,g,G]\n    have hg : g≤2 := state_zero_cell x (exitCarry T.reverse 1) hx10 hs hSource\n    have hG : bounded G := fun z hz => hI z\n      (by rw [hImage]; exact List.mem_cons_of_mem g hz)\n    have hu := reverse_bit G 1 hG (by decide)\n    obtain ⟨hQuot,hMod⟩ := small_cell g (exitCarry G.reverse 1) hg hu\n    have hImageZero : exitCarry (aligned (x::T) 1 1).reverse 1=0 := by\n      rw [hImage,List.reverse_cons,exit_append] <;>\n        simpa only [exitCarry] using hQuot\n    have hYne : Y≠[] := by\n      intro hn\n      have hh : T.length+1=0 := by\n        simpa only [hn,List.length_cons,List.length_nil] using hLen\n      exact positive_length T.length hh\n    obtain ⟨y,V,hYword⟩ := List.exists_cons_of_ne_nil hYne\n    have hV : bounded V := fun z hz => hY z\n      (by rw [hYword]; exact List.mem_cons_of_mem y hz)\n    have hv := reverse_bit V 1 hV (by decide)\n    have hHead : g=y := by\n      have hh := congrArg (fun W : List Nat => W.headD 0) hMap\n      rw [hImageZero,hImage,padded_scan_cons,hYword,List.cons_append] at hh\n      simpa only [List.headD_cons,Nat.add_zero,hMod] using hh\n    have hy2 : y≤2 := by simpa only [hHead] using hg\n    have hTargetZero : exitCarry Y.reverse 1=0 := by\n      rw [hYword,List.reverse_cons,exit_append] <;>\n        simpa only [exitCarry] using small_reverse y (exitCarry V.reverse 1) hy2 hv\n    have hBad : (0:Nat)=1 := hTargetZero.symm.trans hYr\n    exact (by decide : ¬((0:Nat)=1)) hBad\n\n#print axioms state_zero_eleven_zero_padding_positive_impossible\n\nend PaddedStateZeroElevenPositive\nend UniformCapLeftTailDynamics\n",
+      "imports": [
+        "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates"
+      ],
+      "ordered_audits": [
+        "UniformCapLeftTailDynamics.PaddedStateZeroElevenPositive.state_zero_eleven_zero_padding_positive_impossible"
+      ]
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyThreeFifteenNineFollowing",
+      "identity": {
+        "bytes": 11307,
+        "sha256": "3b02cc6ab1478c7c045a42f8f024494eea0b0f939b3e5c5212ae58a5b77a3330",
+        "git_blob": "988e38678603222bc10b9f9962a12070d08aabbb"
+      },
+      "full_text": "import P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive\nimport P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyOneThirteenPhaseFiftyNineSixSeven\n\n/-! The SAME complete64/66/68--75 record excludes the phase63 tail\nprefix15,9 when its following reflected inlet1 outlet is positive.\nThe head13 caller retains the complete four-row earlier record.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapAccounting\nopen PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseSixteenTwentyPaddedTerminalStates PhaseTwentyTwentyFourSixTenSourcePeeling\nopen PaddedStateZeroElevenPositive PhaseSixtyThreeEightFutureRows\nopen PhaseFiftyThreeSeventeenLateRecurrence\nopen PhaseSixtyOneThirteenPhaseFiftyNineSixSeven\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace PhaseSixtyThreeFifteenNineFollowing\n\nprivate theorem head_word (W : List Nat) (n : Nat)\n    (hn : 0<n) (hh : W.headD 0=n) : W=n::W.tail := by\n  cases W with\n  | nil => simp only [List.headD_nil] at hh; omega\n  | cons x X =>\n    simp only [List.headD_cons] at hh\n    simpa only [List.tail_cons,hh]\n\nprivate theorem tail_bounded (W : List Nat) (hW : bounded W) :\n    bounded W.tail := by\n  cases W with\n  | nil => intro x hx; cases hx\n  | cons x X =>\n    intro y hy\n    exact hW y (List.mem_cons_of_mem x hy)\n\nprivate theorem reverse_bit (W : List Nat) (c : Nat)\n    (hW : bounded W) (hc : c≤1) : exitCarry W.reverse c≤1 :=\n  exit_bound W.reverse c hc (fun x hx => hW x (List.mem_reverse.mp hx))\n\nprivate theorem appended_head (X Y : List Nat) (hX : X≠[]) :\n    (X++Y).headD 0=X.headD 0 := by\n  cases X with\n  | nil => exact False.elim (hX rfl)\n  | cons x X => rfl\n\nprivate theorem nine_positive (s : Nat) (hs : s≤1)\n    (h : (9+s)/10=1) : s=1 := by omega\n\nprivate theorem bit_zero_quot (s : Nat) (hs : s≤1) :\n    (0+s)/10=0 ∧ (0+s)%10=s := by omega\n\nprivate theorem small_quot (x s : Nat) (hx : x≤6) (hs : s≤1) :\n    (x+s)/10=0 := by omega\n\nprivate theorem bit_mod_two (s : Nat) (hs : s≤1) : (2+s)%10=2+s := by omega\n\nprivate theorem bit_mod_five (s : Nat) (hs : s≤1) :\n    (5+s)%10=5+s ∧ 5+s≤6 := by omega\n\nprivate theorem add_three_two (s : Nat) : 3+(2+s)=5+s := by omega\n\nprivate theorem add_five_three (s : Nat) : 5+s+3=8+s := by omega\n\nprivate theorem eight_following (b r : Nat) (hb : b=8)\n    (h : b=6 ∨ (b=8 ∧ r=1) ∨ (b=9 ∧ r=0)) : r=1 := by\n  rcases h with h6|h8|h9 <;> omega\n\nprivate theorem eight_plus_bit_positive (s v : Nat)\n    (hs : s≤1) (hv : v≤1) (h : (8+s+v)/10=1) : s=1 := by omega\n\nprivate theorem bit_ne_one_zero (r : Nat) (hr : r≤1) (hn : r≠1) : r=0 := by omega\n\ntheorem phase63_fifteen_nine_positive_impossible\n    (Q : Nat → List Nat) (R A B : List Nat)\n    (h : SixtyThreeEightFutureData Q R A B)\n    (hRhead : R.headD 0=15)\n    (hUhead : R.tail.headD 0=9)\n    (hUreverse : exitCarry R.tail.reverse 1=1) : False := by\n  let U := R.tail\n  let V := U.tail\n  have hRword : R=15::U := head_word R 15 (by decide) hRhead\n  have hUword : U=9::V := head_word U 9 (by decide) hUhead\n  have hU : bounded U := tail_bounded R h.bounded63_tail\n  have hV : bounded V := tail_bounded U hU\n  have hv := reverse_bit V 1 hV (by decide)\n  have hUr : exitCarry U.reverse 1=1 := hUreverse\n  have hVreverse : exitCarry V.reverse 1=1 := nine_positive\n    (exitCarry V.reverse 1) hv\n    (by simpa only [hUword,List.reverse_cons,exit_append,exitCarry] using hUr)\n  have hUstate : Terminal16State (U++[16,16]) 9 :=\n    terminal16_normal_step (U++[16,16]) 6 15\n      (by simpa only [hRword,List.cons_append] using h.state63_tail)\n      (by decide) (by decide)\n  have hVstate : Terminal16State (V++[16,16]) 0 :=\n    terminal16_normal_step (V++[16,16]) 9 9\n      (by simpa only [hUword,List.cons_append] using hUstate)\n      (by decide) (by decide)\n  let J := aligned U 1 1\n  let M := aligned V 1 1\n  have hImageR : aligned R 0 1=11::J := by\n    simp only [hRword,aligned_cons,hUr,Nat.add_zero,\n      Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,J]\n  have hJ : bounded J := fun x hx => h.bounded63_image x\n    (by rw [hImageR]; exact List.mem_cons_of_mem 11 hx)\n  have hJword : J=0::M := by\n    simp only [J,hUword,aligned_cons,hVreverse,\n      Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,M]\n  have hM : bounded M := fun x hx => hJ x\n    (by rw [hJword]; exact List.mem_cons_of_mem 0 hx)\n  have hm := reverse_bit M 1 hM (by decide)\n  obtain ⟨hMquot,hMmod⟩ := bit_zero_quot (exitCarry M.reverse 1) hm\n  have hJreverse : exitCarry J.reverse 1=0 := by\n    rw [hJword,List.reverse_cons,exit_append] <;>\n      simpa only [exitCarry] using hMquot\n  have hImageRreverse : exitCarry (aligned R 0 1).reverse 1=1 := by\n    simp only [hImageR,List.reverse_cons,exit_append,exitCarry,hJreverse,\n      Nat.reduceAdd,Nat.reduceDiv]\n  have hAhead : A.headD 0=11 := by\n    have hh := congrArg (fun W : List Nat => W.headD 0) h.residual64\n    rw [hImageRreverse,hImageR,padded_scan_cons] at hh\n    simpa only [List.headD_cons,\n      appended_head A [10] h.later65_69.nonempty65_tail,\n      Nat.reduceAdd,Nat.reduceMod] using hh.symm\n  let T := A.tail\n  let W := T.tail\n  have hAword : A=11::T := head_word A 11 (by decide) hAhead\n  have hT : bounded T := tail_bounded A h.later65_69.bounded65_tail\n  have hW : bounded W := tail_bounded T hT\n  have hs := reverse_bit W 1 hW (by decide)\n  have hTail64 : paddedScan J 1 1 1 4=T++[10] := by\n    have hh := h.residual64\n    rw [hImageR,hAword,List.cons_append,padded_scan_cons] at hh\n    have ht := (List.cons.inj hh).2\n    change paddedScan J 1 1 ((11+exitCarry J.reverse 1)%10) 4=T++[10] at ht\n    simpa only [hJreverse,Nat.reduceAdd,Nat.reduceMod] using ht\n  have hTne : T≠[] := by\n    intro hn\n    have hh := congrArg (fun L : List Nat => L.headD 0) hTail64\n    rw [hJword,padded_scan_cons] at hh\n    have hBad : (2:Nat)=10 := by\n      simpa only [hn,List.nil_append,List.headD_cons,\n        Nat.reduceAdd,Nat.reduceMod] using hh\n    exact (by decide : ¬((2:Nat)=10)) hBad\n  have hThead : T.headD 0=2 := by\n    have hh := congrArg (fun L : List Nat => L.headD 0) hTail64\n    rw [hJword,padded_scan_cons] at hh\n    simpa only [List.headD_cons,appended_head T [10] hTne,\n      Nat.reduceAdd,Nat.reduceMod] using hh.symm\n  have hTword : T=2::W := head_word T 2 (by decide) hThead\n  have hTreverse : exitCarry T.reverse 1=0 := by\n    rw [hTword,List.reverse_cons,exit_append] <;>\n      simpa only [exitCarry] using small_quot 2 (exitCarry W.reverse 1) (by decide) hs\n  let L := aligned T 1 1\n  let N := aligned W 0 1\n  have hImageA : aligned A 1 1=3::L := by\n    simp only [hAword,aligned_cons,hTreverse,\n      Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,L]\n  have hL : bounded L := fun x hx => h.later65_69.bounded65_image x\n    (by rw [hImageA]; exact List.mem_cons_of_mem 3 hx)\n  have hLword : L=(5+exitCarry W.reverse 1)::N := by\n    simp only [L,hTword,aligned_cons,bit_mod_two (exitCarry W.reverse 1) hs,\n      Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,N] <;>\n      exact congrArg (fun n : Nat => n::aligned W 0 1) (add_three_two (exitCarry W.reverse 1))\n  have hN : bounded N := fun x hx => hL x\n    (by rw [hLword]; exact List.mem_cons_of_mem (5+exitCarry W.reverse 1) hx)\n  have hn := reverse_bit N 0 hN (by decide)\n  obtain ⟨hFiveMod,hFiveLe⟩ := bit_mod_five (exitCarry W.reverse 1) hs\n  have hLreverse : exitCarry L.reverse 0=0 := by\n    rw [hLword,List.reverse_cons,exit_append] <;>\n      simpa only [exitCarry] using\n        small_quot (5+exitCarry W.reverse 1) (exitCarry N.reverse 0) hFiveLe hn\n  have hImageAreverse : exitCarry (aligned A 1 1).reverse 0=0 := by\n    simp only [hImageA,List.reverse_cons,exit_append,exitCarry,hLreverse,\n      Nat.reduceAdd,Nat.reduceDiv]\n  have hBhead : B.headD 0=8 := by\n    have hh := congrArg (fun Z : List Nat => Z.headD 0) h.later65_69.residual66\n    rw [hImageAreverse,hImageA,padded_scan_cons] at hh\n    simpa only [List.headD_cons,appended_head B [4] h.later65_69.nonempty67_tail,\n      Nat.reduceAdd,Nat.reduceMod] using hh.symm\n  let Z := B.tail\n  have hBword : B=8::Z := head_word B 8 (by decide) hBhead\n  have hZ : bounded Z := tail_bounded B h.later65_69.bounded67_tail\n  have hZreverse : exitCarry Z.reverse 0=1 :=\n    eight_following (B.headD 0) (exitCarry B.tail.reverse 0)\n      hBhead h.following65_75.tail67_rows\n  have hZne : Z≠[] := by\n    intro hz\n    have hBad : (0:Nat)=1 := by\n      simpa only [hz,List.reverse_nil,exitCarry] using hZreverse\n    exact (by decide : ¬((0:Nat)=1)) hBad\n  have hTail66 : paddedScan L 0 0 3 2=Z++[4] := by\n    have hh := h.later65_69.residual66\n    rw [hImageA,hBword,List.cons_append,padded_scan_cons] at hh\n    have ht := (List.cons.inj hh).2\n    change paddedScan L 0 0 ((3+exitCarry L.reverse 0)%10) 2=Z++[4] at ht\n    simpa only [hLreverse,Nat.reduceAdd,Nat.reduceMod] using ht\n  have hZhead : Z.headD 0=8+exitCarry W.reverse 1 := by\n    have hh := congrArg (fun T0 : List Nat => T0.headD 0) hTail66\n    rw [hLword,padded_scan_cons] at hh\n    have he : 5+exitCarry W.reverse 1+3=Z.headD 0 := by\n      simpa only [List.headD_cons,appended_head Z [4] hZne,\n        Nat.add_zero,hFiveMod] using hh\n    exact he.symm.trans (add_five_three (exitCarry W.reverse 1))\n  obtain ⟨z,Zt,hZword⟩ := List.exists_cons_of_ne_nil hZne\n  have hZt : bounded Zt := fun x hx => hZ x\n    (by rw [hZword]; exact List.mem_cons_of_mem z hx)\n  have hzt := reverse_bit Zt 0 hZt (by decide)\n  have hzhead : z=8+exitCarry W.reverse 1 := by\n    simpa only [hZword,List.headD_cons] using hZhead\n  have hZquot : (8+exitCarry W.reverse 1+exitCarry Zt.reverse 0)/10=1 := by\n    simpa only [hZword,List.reverse_cons,exit_append,exitCarry,hzhead] using hZreverse\n  have hWreverse : exitCarry W.reverse 1=1 :=\n    eight_plus_bit_positive (exitCarry W.reverse 1)\n      (exitCarry Zt.reverse 0) hs hzt hZquot\n  have hFinal64 : paddedScan M 0 1 (exitCarry M.reverse 1) 4=W++[10] := by\n    have hh := hTail64\n    rw [hJword,hTword,List.cons_append,padded_scan_cons] at hh\n    have ht := (List.cons.inj hh).2\n    change paddedScan M 0 1 ((0+exitCarry M.reverse 1)%10) 4=W++[10] at ht\n    simpa only [hMmod] using ht\n  exact state_zero_eleven_zero_padding_positive_impossible V W [16,16]\n    hV hW hM hVstate hVreverse hWreverse hFinal64\n\ntheorem phase61_thirteen_fifteen_nine_zero_following\n    (Q : Nat → List Nat) (C D E F K : List Nat)\n    (h : SeventeenLateRecurrenceData Q C D E F K 0 1 0) :\n    ∃ X R A B, ThirteenPhase59SixSevenData Q C D E F K X R A B ∧\n      (R.headD 0=15 → R.tail.headD 0=9 → exitCarry R.tail.reverse 1=0) := by\n  obtain ⟨X,R,A,B,hCut⟩ := phase61_thirteen_phase59_six_seven Q C D E F K h\n  refine ⟨X,R,A,B,hCut,?_⟩\n  intro hr hu\n  have hTail := tail_bounded R hCut.earlier.head13.future.bounded63_tail\n  have hBit := reverse_bit R.tail 1 hTail (by decide)\n  exact bit_ne_one_zero (exitCarry R.tail.reverse 1) hBit\n    (fun hOne => phase63_fifteen_nine_positive_impossible Q R A B\n      hCut.earlier.head13.future hr hu hOne)\n\n#print axioms phase63_fifteen_nine_positive_impossible\n#print axioms phase61_thirteen_fifteen_nine_zero_following\n\nend PhaseSixtyThreeFifteenNineFollowing\nend UniformCapLeftTailDynamics\n",
+      "imports": [
+        "P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive",
+        "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyOneThirteenPhaseFiftyNineSixSeven"
+      ],
+      "ordered_audits": [
+        "UniformCapLeftTailDynamics.PhaseSixtyThreeFifteenNineFollowing.phase63_fifteen_nine_positive_impossible",
+        "UniformCapLeftTailDynamics.PhaseSixtyThreeFifteenNineFollowing.phase61_thirteen_fifteen_nine_zero_following"
+      ]
+    }
+  ],
+  "complete_API": {
+    "bytes": 3103784,
+    "sha256": "67771c95c3479df59c2a398b0bc713a8aea333f97b6072c9bc14bdc48a0edab8",
+    "git_blob": "ffb40374c1b92c1ef9ccff2c7ae45b7a5964cfcd"
+  },
+  "body_inventory": [
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive",
+      "all_bodies": 7,
+      "private_bodies": 6,
+      "public_bodies": 1,
+      "exact_headers": [
+        {
+          "name": "reverse_bit",
+          "private": true,
+          "literal": "private theorem reverse_bit (W : List Nat) (c : Nat)\n    (hW : bounded W) (hc : c≤1) : exitCarry W.reverse c≤1 :=",
+          "start_line": 19,
+          "end_line": 20
+        },
+        {
+          "name": "cancel_length",
+          "private": true,
+          "literal": "private theorem cancel_length (a b : Nat) (h : a+1=b+1) : a=b :=",
+          "start_line": 23,
+          "end_line": 23
+        },
+        {
+          "name": "positive_length",
+          "private": true,
+          "literal": "private theorem positive_length (n : Nat) (h : n+1=0) : False :=",
+          "start_line": 25,
+          "end_line": 25
+        },
+        {
+          "name": "state_zero_cell",
+          "private": true,
+          "literal": "private theorem state_zero_cell (x s : Nat)\n    (hx : x≤10) (hs : s≤1) (hr : (x+s)/10=1) :\n    (x+1)%10+(x+s)%10≤2 :=",
+          "start_line": 27,
+          "end_line": 29
+        },
+        {
+          "name": "small_cell",
+          "private": true,
+          "literal": "private theorem small_cell (g u : Nat) (hg : g≤2) (hu : u≤1) :\n    (g+u)/10=0 ∧ g%10=g :=",
+          "start_line": 35,
+          "end_line": 36
+        },
+        {
+          "name": "small_reverse",
+          "private": true,
+          "literal": "private theorem small_reverse (x s : Nat) (hx : x≤2) (hs : s≤1) :\n    (x+s)/10=0 :=",
+          "start_line": 38,
+          "end_line": 39
+        },
+        {
+          "name": "state_zero_eleven_zero_padding_positive_impossible",
+          "private": false,
+          "literal": "theorem state_zero_eleven_zero_padding_positive_impossible\n    (X Y suffix : List Nat)\n    (hX : bounded X) (hY : bounded Y)\n    (hI : bounded (aligned X 1 1))\n    (hState : Terminal16State (X++suffix) 0)\n    (hXr : exitCarry X.reverse 1=1)\n    (hYr : exitCarry Y.reverse 1=1)\n    (hMap : paddedScan (aligned X 1 1) 0 1\n      (exitCarry (aligned X 1 1).reverse 1) 4=Y++[10]) : False :=",
+          "start_line": 41,
+          "end_line": 49
+        }
+      ]
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyThreeFifteenNineFollowing",
+      "all_bodies": 16,
+      "private_bodies": 14,
+      "public_bodies": 2,
+      "exact_headers": [
+        {
+          "name": "head_word",
+          "private": true,
+          "literal": "private theorem head_word (W : List Nat) (n : Nat)\n    (hn : 0<n) (hh : W.headD 0=n) : W=n::W.tail :=",
+          "start_line": 23,
+          "end_line": 24
+        },
+        {
+          "name": "tail_bounded",
+          "private": true,
+          "literal": "private theorem tail_bounded (W : List Nat) (hW : bounded W) :\n    bounded W.tail :=",
+          "start_line": 31,
+          "end_line": 32
+        },
+        {
+          "name": "reverse_bit",
+          "private": true,
+          "literal": "private theorem reverse_bit (W : List Nat) (c : Nat)\n    (hW : bounded W) (hc : c≤1) : exitCarry W.reverse c≤1 :=",
+          "start_line": 39,
+          "end_line": 40
+        },
+        {
+          "name": "appended_head",
+          "private": true,
+          "literal": "private theorem appended_head (X Y : List Nat) (hX : X≠[]) :\n    (X++Y).headD 0=X.headD 0 :=",
+          "start_line": 43,
+          "end_line": 44
+        },
+        {
+          "name": "nine_positive",
+          "private": true,
+          "literal": "private theorem nine_positive (s : Nat) (hs : s≤1)\n    (h : (9+s)/10=1) : s=1 :=",
+          "start_line": 49,
+          "end_line": 50
+        },
+        {
+          "name": "bit_zero_quot",
+          "private": true,
+          "literal": "private theorem bit_zero_quot (s : Nat) (hs : s≤1) :\n    (0+s)/10=0 ∧ (0+s)%10=s :=",
+          "start_line": 52,
+          "end_line": 53
+        },
+        {
+          "name": "small_quot",
+          "private": true,
+          "literal": "private theorem small_quot (x s : Nat) (hx : x≤6) (hs : s≤1) :\n    (x+s)/10=0 :=",
+          "start_line": 55,
+          "end_line": 56
+        },
+        {
+          "name": "bit_mod_two",
+          "private": true,
+          "literal": "private theorem bit_mod_two (s : Nat) (hs : s≤1) : (2+s)%10=2+s :=",
+          "start_line": 58,
+          "end_line": 58
+        },
+        {
+          "name": "bit_mod_five",
+          "private": true,
+          "literal": "private theorem bit_mod_five (s : Nat) (hs : s≤1) :\n    (5+s)%10=5+s ∧ 5+s≤6 :=",
+          "start_line": 60,
+          "end_line": 61
+        },
+        {
+          "name": "add_three_two",
+          "private": true,
+          "literal": "private theorem add_three_two (s : Nat) : 3+(2+s)=5+s :=",
+          "start_line": 63,
+          "end_line": 63
+        },
+        {
+          "name": "add_five_three",
+          "private": true,
+          "literal": "private theorem add_five_three (s : Nat) : 5+s+3=8+s :=",
+          "start_line": 65,
+          "end_line": 65
+        },
+        {
+          "name": "eight_following",
+          "private": true,
+          "literal": "private theorem eight_following (b r : Nat) (hb : b=8)\n    (h : b=6 ∨ (b=8 ∧ r=1) ∨ (b=9 ∧ r=0)) : r=1 :=",
+          "start_line": 67,
+          "end_line": 68
+        },
+        {
+          "name": "eight_plus_bit_positive",
+          "private": true,
+          "literal": "private theorem eight_plus_bit_positive (s v : Nat)\n    (hs : s≤1) (hv : v≤1) (h : (8+s+v)/10=1) : s=1 :=",
+          "start_line": 71,
+          "end_line": 72
+        },
+        {
+          "name": "bit_ne_one_zero",
+          "private": true,
+          "literal": "private theorem bit_ne_one_zero (r : Nat) (hr : r≤1) (hn : r≠1) : r=0 :=",
+          "start_line": 74,
+          "end_line": 74
+        },
+        {
+          "name": "phase63_fifteen_nine_positive_impossible",
+          "private": false,
+          "literal": "theorem phase63_fifteen_nine_positive_impossible\n    (Q : Nat → List Nat) (R A B : List Nat)\n    (h : SixtyThreeEightFutureData Q R A B)\n    (hRhead : R.headD 0=15)\n    (hUhead : R.tail.headD 0=9)\n    (hUreverse : exitCarry R.tail.reverse 1=1) : False :=",
+          "start_line": 76,
+          "end_line": 81
+        },
+        {
+          "name": "phase61_thirteen_fifteen_nine_zero_following",
+          "private": false,
+          "literal": "theorem phase61_thirteen_fifteen_nine_zero_following\n    (Q : Nat → List Nat) (C D E F K : List Nat)\n    (h : SeventeenLateRecurrenceData Q C D E F K 0 1 0) :\n    ∃ X R A B, ThirteenPhase59SixSevenData Q C D E F K X R A B ∧\n      (R.headD 0=15 → R.tail.headD 0=9 → exitCarry R.tail.reverse 1=0) :=",
+          "start_line": 227,
+          "end_line": 231
+        }
+      ]
+    }
+  ],
+  "scope": {
+    "raw": "Arbitrary literal suffix; state0 + source reverse inlet1/output1 + full aligned11 outer0/reflected1 actual-image-padding scan to target++[10] excludes target reverse inlet1/output1.",
+    "generic_application": "Exact SixtyThreeEightFutureData Q R A B; R.head15/R.tail.head9/R.tail.reverse1=1 implies False.",
+    "original_application": "The same SeventeenLateRecurrenceData Q C D E F K 0 1 0 yields the complete earlier ThirteenPhase59SixSevenData plus R.head15/R.tail.head9 implies R.tail.reverse1=0.",
+    "not_claimed": [
+      "Complete exclusion of the four remaining head13 rows",
+      "Any head17/right-boundary result",
+      "Compilation/kernel/imported-axiom acceptance",
+      "Original orbit boundedness or final P196 theorem"
+    ]
+  },
+  "semantic_topics": [
+    {
+      "topic": "Raw whole-word scope",
+      "finding": "The raw theorem keeps bounded X/Y/image, arbitrary literal suffix, state0, both inlet1/output1 ports and one complete zero-padding/terminal4 map to Y++[10]. Neither word is assumed nonempty."
+    },
+    {
+      "topic": "Empty source",
+      "finding": "Exact scan length gives Y=[] when X=[]. The complete map becomes [5]=[10]; an inlet1/output1 port is not used as nonemptiness."
+    },
+    {
+      "topic": "State-zero first cell",
+      "finding": "The accepted head bound gives x≤10. Actual source reverse inlet1/output1 permits (x,tail.reverse1)=(9,1),(10,0),(10,1), with aligned11 head0,1,2."
+    },
+    {
+      "topic": "Image and target ports",
+      "finding": "The bounded image tail forces whole image reverse inlet1 outlet0. The full map forces target head≤2, contradicting target reverse inlet1 outlet1."
+    },
+    {
+      "topic": "Same future record",
+      "finding": "One SixtyThreeEightFutureData Q R A B supplies the complete65--69 and65--75 records. No alternate A/B or trace witness is introduced."
+    },
+    {
+      "topic": "Normal-state cells",
+      "finding": "Normal15 atstate6 gives U state9; normal9 atstate9 gives V state0, preserving [16,16]. No excess normal transition is used."
+    },
+    {
+      "topic": "Actual phase64 image",
+      "finding": "R=15::U and U=9::V with U.reverse1=1 force V.reverse1=1, aligned R01=11::J and J=0::aligned V11. Image tail carry remains independent."
+    },
+    {
+      "topic": "Complete phase64 cut",
+      "finding": "The exact map yields A=11::T and T.head2. The terminal10 border excludes T=[]. The final cut retains outer0/reflected1/actual-image-padding/terminal4."
+    },
+    {
+      "topic": "Complete phase66 cut",
+      "finding": "T=2::W gives aligned A11=3::L and L=(5+W.reverse1)::aligned W01. B.head8 and the full following map retain padding3/terminal2."
+    },
+    {
+      "topic": "Actual future restriction",
+      "finding": "The SAME B67 cover gives B.tail.reverse0=1 at B.head8. Its full66 following head8+W.reverse1 forces W.reverse1=1."
+    },
+    {
+      "topic": "Contradiction join",
+      "finding": "Residual64 now maps V with state(V++[16,16])0 and reverse1=1 to W++[10] with W.reverse1=1. The raw theorem applies to exactly those words."
+    },
+    {
+      "topic": "Original head13 coverage",
+      "finding": "The actual caller retains the complete D473 record and concludes R.head15/R.tail.head9 imply R.tail.reverse1=0. The four full remaining rows are not excluded."
+    },
+    {
+      "topic": "Proof layout",
+      "finding": "The unentered first application is preserved. The selected one-line congrArg layout change is exactly invertible; all16 headers match. Public bodies contain no omega; no performance claim."
+    },
+    {
+      "topic": "Current custody",
+      "finding": "Only four exact imported original da11 PASS sources receive current qualification. Eleven actual-closure nodes remain source-only, including both subjects. D473's distinct peer is adopted without replay."
+    }
+  ],
+  "source_API_validation": {
+    "checks": 927,
+    "all_pass": true,
+    "source_owners": 37,
+    "project_captures": 92,
+    "standard_owners": 10,
+    "standard_captures": 53,
+    "scalar_diagnostic_cases": 11,
+    "diagnostic_qualification": "Supporting scalar checks only, not proof."
+  },
+  "dependency_qualification": [
+    {
+      "root": "P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive",
+      "nodes": 210,
+      "source_only": [
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive",
+          "identity": {
+            "bytes": 4894,
+            "sha256": "0b060c6c02546d34fb3d5050200e2c29c0a579d712947ad6f44379278eb2346c",
+            "git_blob": "18213be9fe89f5fa504f82cda65dc20b7deefa74"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        }
+      ],
+      "missing": [],
+      "qualification": "Complete source/import tuple closure; pending nodes are not accepted objects."
+    },
+    {
+      "root": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyThreeFifteenNineFollowing",
+      "nodes": 326,
+      "source_only": [
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPaddedStateZeroElevenPositive",
+          "identity": {
+            "bytes": 4894,
+            "sha256": "0b060c6c02546d34fb3d5050200e2c29c0a579d712947ad6f44379278eb2346c",
+            "git_blob": "18213be9fe89f5fa504f82cda65dc20b7deefa74"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        },
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeFourteenFifteenTailCoupling",
+          "identity": {
+            "bytes": 27700,
+            "sha256": "e89900896f0418b3d8e9bb3099acba71c9d2c96ca8a709028f89f46f0b495b41",
+            "git_blob": "0abe849e07db2c64a6d00143376e28ca54f1e756"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        },
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeTenTailCoupling",
+          "identity": {
+            "bytes": 16796,
+            "sha256": "1e6d55cb65ee6bac35f43eaaaaecc38c4412a6a1a1e30a3b85232ede818df89d",
+            "git_blob": "a335a1750fbddf2290e806f30ce25993c86c6fba"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        },
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenEarlierPrefix",
+          "identity": {
+            "bytes": 15913,
+            "sha256": "3b2ff2038607b55eca3c1dc2aa314acf121ce1987b00ba2556beda9b220879b6",
+            "git_blob": "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        },
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyNineSeventyFiveCollar",
+          "identity": {
+            "bytes": 34997,
+            "git_blob": "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+            "sha256": "578ea9582af70d6578107a93017603b519852fe148488184167d9aac2a2acb09"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        },
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyThreeEightFutureRows",
+          "identity": {
+            "bytes": 14443,
+            "git_blob": "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+            "sha256": "aeddd30d4ddb92a318b768a197888bd7808f5cfe9550e19e562678cdc4809897"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        },
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyOneThirteenEarlierRows",
+          "identity": {
+            "bytes": 14952,
+            "sha256": "d29afc755c4e280db3ffa967503d3efa3b54a98bc56152ab75710340e17495bb",
+            "git_blob": "12d241d49009082da68ddba379f77fc3619f8815"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        },
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyOneThirteenEarlierTenExclusion",
+          "identity": {
+            "bytes": 10259,
+            "sha256": "c1c441df7cb81c5ddc2d856e9f69eff447ff74c443ce3f25ba97aad282984432",
+            "git_blob": "fc758e0917bd09ebc663a9e4c98ffd59c744b717"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        },
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenEarlierState",
+          "identity": {
+            "bytes": 4147,
+            "git_blob": "6fec82011646e3f36fb2736223d71f4885a35d3a",
+            "sha256": "df0162cc33ec198096ca187eacb6bb983969ade2c9f3cdb6ab08bc8b8040a330"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        },
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyOneThirteenPhaseFiftyNineSixSeven",
+          "identity": {
+            "bytes": 15147,
+            "sha256": "60ccb19569868e0a51a6fc2c6a92bd76d94f587dcb0272490da86d8c06a925e0",
+            "git_blob": "5b30293ba94623849390791a933cebe91e64a531"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        },
+        {
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyThreeFifteenNineFollowing",
+          "identity": {
+            "bytes": 11307,
+            "sha256": "3b02cc6ab1478c7c045a42f8f024494eea0b0f939b3e5c5212ae58a5b77a3330",
+            "git_blob": "988e38678603222bc10b9f9962a12070d08aabbb"
+          },
+          "qualification": "SOURCE_ONLY_NO_ACCEPTED_OBJECT"
+        }
+      ],
+      "missing": [],
+      "qualification": "Complete source/import tuple closure; pending nodes are not accepted objects."
+    }
+  ],
+  "adopted_D473_distinct_peer": {
+    "identity": {
+      "bytes": 9330,
+      "sha256": "bfb7a41584df897c3b7ab435e336d0fcdb91a3d66f444437c11634a779da0663",
+      "git_blob": "66d329cb875de7cd1886a95a50c8d3c43cd57cee"
+    },
+    "index": {
+      "bytes": 2892,
+      "sha256": "2f0e1f2c5914e8d9b2e8274238830983b15f2e40a32634b73485a94c404ff510",
+      "git_blob": "3e60dd17152f61179e51f5070f143dc7a6208334"
+    },
+    "qualification": "Unchanged imported proof/interface review only."
+  },
+  "current_native_qualification": {
+    "root_adoption": {
+      "bytes": 63160,
+      "sha256": "2ea3593c53e1c46d5e92f8005114e35151026265f42f59f64fac07a865793060",
+      "git_blob": "da11a663371b6481dd0d9a912d220351910e646e"
+    },
+    "matched_existing_originals": [
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyFiveTwelveForced",
+        "source": {
+          "bytes": 53856,
+          "git_blob": "edcce14e0af076c2d5d8c876a9251729c6516537",
+          "sha256": "48bcbbbae2ee43e22a1e738f372f4e9144ce8db37331cdd745c5feac03beed2d"
+        },
+        "object": {
+          "bytes": 3749080,
+          "sha256": "a35b193c1f9a1bbecd19d9787c9f3935ae6f28456c6a9416d20382e5fe5d20f9",
+          "git_blob": "6e4db4ea77f33049f546757fc0c5e77bfa1ac8f8"
+        },
+        "receipt": {
+          "bytes": 80151,
+          "sha256": "5798dcbab79d92f7ba6cd249710dd5c75f72000ac817515840b635466775f980",
+          "git_blob": "b594bbac49a92e83f804256318dbc9b1b7cc0474"
+        }
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenFollowingPositive",
+        "source": {
+          "bytes": 16453,
+          "git_blob": "d94580f2fe56d20132962fc08a72745f004ffe13",
+          "sha256": "d0d58c504aea1b57a7cedc0dbfa19228e3db2baec9b7f39f342171f81efe2358"
+        },
+        "object": {
+          "bytes": 3623504,
+          "sha256": "93b83dc301c0fbde59d473e3af30224dc3db31e3f935e779b5d3599ecae42bec",
+          "git_blob": "ad445a76903f25e1576cf5ce09b525c7ea4e9322"
+        },
+        "receipt": {
+          "bytes": 86430,
+          "sha256": "b6a3c41c2c1ae4f308468b8338de5109cb03eade2c926cd408b3737d4b7e4488",
+          "git_blob": "f424692b229163106e6b39078617dd1586fa64d2"
+        }
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenLateRecurrence",
+        "source": {
+          "bytes": 20156,
+          "git_blob": "6fed135d1314f574562b7ccf6e09a63568a85221",
+          "sha256": "522875fb1808eacad2a4378718f89a942c607c66c0adaa7882e1cffdb6432fe5"
+        },
+        "object": {
+          "bytes": 2665400,
+          "sha256": "b5adb05e726d16c5bd910561746fb92feb7ab3cb888afc36add9f8cf277de1f0",
+          "git_blob": "9a6773e38a43e304f297b74faab2b4f08a2e3329"
+        },
+        "receipt": {
+          "bytes": 84661,
+          "sha256": "024b35b37e3cf6d32f6b632795c355cfe13c5edd0c4db2f0b26624578f7cbbba",
+          "git_blob": "d3fe8156431a3eb6392b9924c3295503099d7c98"
+        }
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixtyOneThirteenStateThree",
+        "source": {
+          "bytes": 10760,
+          "git_blob": "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+          "sha256": "cb3ae5947fe3ae8862771aedf971b72f9bf891f8e0bd7d7c04b8131de54d19fb"
+        },
+        "object": {
+          "bytes": 756384,
+          "sha256": "557fcc2e4c7384b522266a40b5c58fd5cc6a29c10bbeac7a63c9bdf18fc9baa1",
+          "git_blob": "0f0a237975d8056d6d0e5768f01f78283fec8416"
+        },
+        "receipt": {
+          "bytes": 75982,
+          "sha256": "aab335a5e01692dfb29936a1193ccb9aa4a838c8cbd08d37a4e44c618b47064d",
+          "git_blob": "648ee7f9ef2e30355d4ae493d93306d0f11fd2f4"
+        }
+      }
+    ],
+    "payload_acquired": false
+  },
+  "preventive_layout": {
+    "reason": "The nested exact application is placed on one line to avoid the previously observed Lean layout ambiguity. No native entry or failure occurred.",
+    "old_identity": {
+      "bytes": 11313,
+      "sha256": "784ae3c2c51de5ee84887266dbf6097cd35b6452cb0da1b99d149a85f62c73f5",
+      "git_blob": "280dfcb4087139d1e2c715999e4ec2bfa0a18a7e"
+    },
+    "new_identity": {
+      "bytes": 11307,
+      "sha256": "3b02cc6ab1478c7c045a42f8f024494eea0b0f939b3e5c5212ae58a5b77a3330",
+      "git_blob": "988e38678603222bc10b9f9962a12070d08aabbb"
+    },
+    "before": "      exact congrArg (fun n : Nat => n::aligned W 0 1)\n      (add_three_two (exitCarry W.reverse 1))",
+    "after": "      exact congrArg (fun n : Nat => n::aligned W 0 1) (add_three_two (exitCarry W.reverse 1))",
+    "forward_exact": true,
+    "inverse_exact": true,
+    "status": "UNENTERED_PREVENTIVE_SUPERSESSION"
+  },
+  "elaboration_review": [
+    "No omega call occurs in any new public proof body; scalar arithmetic is isolated in small Nat helpers.",
+    "Exact reverse_cons/exit_append conversions finish singleton exitCarry reductions explicitly.",
+    "No ambiguous bare aligned definition is used as a simp lemma.",
+    "One nested congrArg application is on a single line; all previous headers preserved.",
+    "The R15/state6 and following9/state9 transitions are normal endpoints; no excess transition is substituted."
+  ],
+  "full_readbacks": {
+    "raw": true,
+    "application": true,
+    "API": true
+  },
+  "execution": {
+    "native_invocations": 0,
+    "source_entries": 0,
+    "ref_actions": 0,
+    "accepted_provider_replays": 0,
+    "job_log_or_artifact_acquisitions": 0
+  }
+}

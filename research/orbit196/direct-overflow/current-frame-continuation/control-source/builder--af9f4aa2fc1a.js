@@ -1,0 +1,23 @@
+return function(I,H){
+ const old=JSON.parse(I.parent_plan),contracts=JSON.parse(I.contracts);
+ const module="P196.Direct196Overflow.COneAOneG47FirstKOne";
+ const parent="P196.Direct196Overflow.COneAOneG47FirstKEighteen";
+ const P=JSON.parse(I.parent_plan);
+ const inherited=old.targets[0];
+ if(inherited.module!==parent)throw Error("parent module");
+ P.pending_providers[parent]={...inherited,source_review:{packet:"37eac582a1398f7197401480cfe29ced26418171",status:"CLOSED_SOURCE_API_UNCOMPILED"}};
+ P.targets=[{module,imports:[parent],source:H.pin(I.source),audit:H.pin(I.full),imported_audit:H.pin(I.imported),contracts,query_names:contracts.map(x=>x.name),definition_endpoints:contracts.filter(x=>x.kind==="definition").map(x=>x.name),theorem_endpoints:contracts.filter(x=>x.kind==="theorem").map(x=>x.name),full_theorem_count:3,predicate_bodies:1,full_literal_declarations:4,status:"SOURCE_ONLY_UNCOMPILED",object:null}];
+ P.graph[module]=[parent];P.topological_order.push(module);
+ P.schema="P196_G47_FIRST_K_ONE_EXIT_MINIMAL_SOURCE_PLAN_V1";
+ P.status="SOURCE_ONLY_UNCOMPILED";
+ P.provider_count=Object.keys(P.providers).length;
+ P.pending_provider_count=Object.keys(P.pending_providers).length;
+ P.target_count=1;P.node_count=Object.keys(P.graph).length;
+ P.reachable_node_count=P.node_count;
+ P.project_import_edges=Object.values(P.graph).reduce((n,a)=>n+a.filter(x=>x.startsWith("P196.")).length,0);
+ P.ordered_native_events=[4,0,8,4];
+ P.parents={eighteen_plan:H.pin(I.parent_plan),eighteen_whole_peer:"37eac582a1398f7197401480cfe29ced26418171",eighteen_scalar_peer:"cb18c5dc38536265721ab851e7dc0478f07fa4de",original_one_nat_checkpoint:"9657c3b8fa30a8117cd29ef408903a1d242904c3",upper_state_step_source:"abf90171511651260ad4fe257018df7400adbdf1",upper_state_step_peer:"51d35db08cd4ca9635d1c0e81a394115922333e4"};
+ P.scope="Retain the complete SAME actual K18 result and append a conditional R11=1 exit. A finite physical upper-nine state now contradicts the target leading carry without a Profile or source-head assumption. No new actual witness, raw inverse row, pruning, attainment, infinite-nine assertion or all-branch exclusion.";
+ P.native_actions=0;P.provider_replays=0;P.new_inverse_values=0;P.new_pruning_rounds=0;P.boundary_evaluations=0;P.scalar_enumerations=0;
+ return P;
+};

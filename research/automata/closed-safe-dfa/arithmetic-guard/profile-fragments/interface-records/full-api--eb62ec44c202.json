@@ -1,0 +1,2708 @@
+{
+  "schema": "P196_PROFILE_FRAGMENTS_FOUR_SITE_REPAIR_FULL_API_V1",
+  "status": "FRESH_SOURCE_AND_UNCHANGED_COMPLETE_TYPES_NATIVE_PENDING",
+  "subject": {
+    "module": "P196.CarrySwitchProfileFragments",
+    "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+    "source": {
+      "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+      "bytes": 14267,
+      "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+    },
+    "driver": {
+      "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+      "bytes": 4679,
+      "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+    }
+  },
+  "whole_source_utf8": "import P196.CarrySwitchRunControl\nimport P196.CarrySwitchGlobalRank\n\n/-! Literal finite/infinite run fragments used by the original physical\noutput. Canonical merging preserves simultaneous reserves and cannot create\nan additional unbounded coordinate. -/\nnamespace N152CarrySeparation.CarrySwitchProfileFragments\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchGlobalRank\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nabbrev MarkedRun := Nat × Option Nat\n\ndef mark (o : Option Nat) : Nat := if o=none then 1 else 0\n\ndef rank : List MarkedRun → Nat\n  | [] => 0\n  | (_,o)::ps => mark o + rank ps\n\ndef profileVector (ps : List MarkedRun) : Fin ps.length → Option Nat :=\n  fun i => (ps[i]).2\n\ndef Fits (K : Nat) : List MarkedRun → List Run → Prop\n  | [], [] => True\n  | (a,o)::ps, (b,n)::rs => a=b ∧ coordinateMatch o K n ∧ Fits K ps rs\n  | _, _ => False\n\ndef addLength : Option Nat → Option Nat → Option Nat\n  | some a, some b => some (a+b)\n  | _, _ => none\n\ndef pushProfile (a : Nat) (o : Option Nat) (ps : List MarkedRun) : List MarkedRun :=\n  if o=some 0 then ps else\n    match ps with\n    | [] => [(a,o)]\n    | (b,p)::ps => if a=b then (a,addLength o p)::ps else (a,o)::(b,p)::ps\n\ndef pushRun (a n : Nat) (rs : List Run) : List Run :=\n  if n=0 then rs else\n    match rs with\n    | [] => [(a,n)]\n    | (b,m)::rs => if a=b then (a,n+m)::rs else (a,n)::(b,m)::rs\n\ndef normalizeProfile : List MarkedRun → List MarkedRun\n  | [] => []\n  | (a,o)::ps => pushProfile a o (normalizeProfile ps)\n\ndef normalizeRuns : List Run → List Run\n  | [] => []\n  | (a,n)::rs => pushRun a n (normalizeRuns rs)\n\ntheorem fits_labels (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) : ps.map Prod.fst=rs.map Prod.fst := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => rfl\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          change a=b ∧ coordinateMatch o K n ∧ Fits K ps rs at h\n          simp only [List.map_cons,h.1,ih rs h.2.2]\n\ntheorem fits_downward (A B : Nat) (hAB : A≤B)\n    (ps : List MarkedRun) (rs : List Run) (h : Fits B ps rs) : Fits A ps rs := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          exact ⟨h.1,coordinateMatch_downward o A B n hAB h.2.1,\n            ih rs h.2.2⟩\n\ntheorem fits_append (K : Nat) (ps qs : List MarkedRun) (rs ss : List Run)\n    (hP : Fits K ps rs) (hQ : Fits K qs ss) :\n    Fits K (ps++qs) (rs++ss) := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact hQ\n      | cons r rs => exact False.elim hP\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim hP\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          exact ⟨hP.1,hP.2.1,ih rs hP.2.2⟩\n\nprivate theorem match_add (o p : Option Nat) (K n m : Nat)\n    (hN : coordinateMatch o K n) (hM : coordinateMatch p K m) :\n    coordinateMatch (addLength o p) K (n+m) := by\n  cases o with\n  | none =>\n      change K≤n at hN\n      cases p <;> change K≤n+m <;> omega\n  | some a =>\n      change n=a at hN\n      cases p with\n      | none =>\n          change K≤m at hM\n          change K≤n+m\n          omega\n      | some b =>\n          change m=b at hM\n          change n+m=a+b\n          omega\n\nprivate theorem match_zero (o : Option Nat) (K n : Nat) (hK : 0<K)\n    (h : coordinateMatch o K n) : o=some 0 ↔ n=0 := by\n  cases o with\n  | none =>\n      change K≤n at h\n      constructor\n      · intro he\n        cases he\n      · intro hz\n        omega\n  | some a =>\n      change n=a at h\n      constructor\n      · intro he\n        have ha : a=0 := Option.some.inj he\n        omega\n      · intro hz\n        have ha : a=0 := by omega\n        rw [ha]\n\nprivate theorem push_expand (a n : Nat) (rs : List Run) :\n    expand (pushRun a n rs)=List.replicate n a++expand rs := by\n  by_cases hn : n=0\n  · simp only [pushRun,if_pos hn,hn,ite_true,List.replicate_zero,List.nil_append]\n  · cases rs with\n    | nil =>\n        simp only [pushRun,if_neg hn,expand,List.append_nil]\n    | cons r rs =>\n        rcases r with ⟨b,m⟩\n        by_cases hab : a=b\n        · subst b\n          simp only [pushRun,if_neg hn,if_pos rfl,ite_true,expand]\n          rw [← List.replicate_append_replicate,List.append_assoc]\n        · simp only [pushRun,if_neg hn,if_neg hab,expand]\n\nprivate theorem push_reduced (a n : Nat) (rs : List Run) (hr : Reduced rs) :\n    Reduced (pushRun a n rs) := by\n  by_cases hn : n=0\n  · simpa only [pushRun,if_pos hn] using hr\n  · cases rs with\n    | nil =>\n        change Reduced (if n=0 then [] else [(a,n)])\n        rw [if_neg hn]\n        refine ⟨by omega,?_,True.intro⟩\n        intro he\n        cases he\n    | cons r rs =>\n        rcases r with ⟨b,m⟩\n        by_cases hab : a=b\n        · subst b\n          change Reduced (if n=0 then (a,m)::rs else\n            if a=a then (a,n+m)::rs else (a,n)::(a,m)::rs)\n          rw [if_neg hn,if_pos rfl]\n          exact ⟨by omega,hr.2.1,hr.2.2⟩\n        · change Reduced (if n=0 then (b,m)::rs else\n            if a=b then (a,n+m)::rs else (a,n)::(b,m)::rs)\n          rw [if_neg hn,if_neg hab]\n          refine ⟨by omega,?_,hr⟩\n          intro he\n          have hb : b=a :=\n            Option.some.inj ((expand_head b m rs hr.1).symm.trans he)\n          exact hab hb.symm\n\nprivate theorem fits_push (K : Nat) (hK : 0<K)\n    (a : Nat) (o : Option Nat) (n : Nat)\n    (ps : List MarkedRun) (rs : List Run)\n    (hN : coordinateMatch o K n) (h : Fits K ps rs) :\n    Fits K (pushProfile a o ps) (pushRun a n rs) := by\n  by_cases ho : o=some 0\n  · have hn : n=0 := (match_zero o K n hK hN).mp ho\n    simpa only [pushProfile,if_pos ho,pushRun,if_pos hn] using h\n  · have hn : n≠0 := fun hz => ho ((match_zero o K n hK hN).mpr hz)\n    cases ps with\n    | nil =>\n        cases rs with\n        | nil =>\n            simp only [pushProfile,if_neg ho,pushRun,if_neg hn]\n            exact ⟨rfl,hN,True.intro⟩\n        | cons r rs => exact False.elim h\n    | cons p ps =>\n        rcases p with ⟨b,p⟩\n        cases rs with\n        | nil => exact False.elim h\n        | cons r rs =>\n            rcases r with ⟨c,m⟩\n            change b=c ∧ coordinateMatch p K m ∧ Fits K ps rs at h\n            rcases h with ⟨hbc,hM,hTail⟩\n            subst c\n            by_cases hab : a=b\n            · simp only [pushProfile,if_neg ho,pushRun,if_neg hn,if_pos hab]\n              exact ⟨rfl,match_add o p K n m hN hM,hTail⟩\n            · simp only [pushProfile,if_neg ho,pushRun,if_neg hn,if_neg hab]\n              exact ⟨rfl,hN,rfl,hM,hTail⟩\n\nprivate theorem mark_add (o p : Option Nat) :\n    mark (addLength o p) ≤ mark o+mark p := by\n  cases o <;> cases p <;> simp only [addLength,mark,ite_true,\n    Option.some_ne_none,if_false] <;> omega\n\ntheorem rank_append (ps qs : List MarkedRun) :\n    rank (ps++qs)=rank ps+rank qs := by\n  induction ps with\n  | nil => simp only [List.nil_append,rank,Nat.zero_add]\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      simp only [List.cons_append,rank,ih,Nat.add_assoc]\n\nprivate theorem rank_push (a : Nat) (o : Option Nat) (ps : List MarkedRun) :\n    rank (pushProfile a o ps) ≤ mark o+rank ps := by\n  by_cases ho : o=some 0\n  · rw [pushProfile.eq_def,if_pos ho]\n    have hm : mark o=0 := by\n      simpa only [ho] using (show mark (some 0)=0 from rfl)\n    simpa only [hm,Nat.zero_add] using (Nat.le_refl (rank ps))\n  · cases ps with\n    | nil =>\n        simpa only [pushProfile,if_neg ho,rank] using\n          (Nat.le_refl (mark o+0))\n    | cons p ps =>\n        rcases p with ⟨b,p⟩\n        by_cases hab : a=b\n        · simp only [pushProfile,if_neg ho,if_pos hab,rank]\n          have hm := mark_add o p\n          omega\n        · simpa only [pushProfile,if_neg ho,if_neg hab,rank] using\n            (Nat.le_refl (mark o+(mark p+rank ps)))\n\n/-- Canonical merging preserves the literal word and reduced uniqueness. -/\ntheorem normalize_runs_spec (rs : List Run) :\n    Reduced (normalizeRuns rs) ∧ expand (normalizeRuns rs)=expand rs := by\n  induction rs with\n  | nil => exact ⟨True.intro,rfl⟩\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      refine ⟨push_reduced a n (normalizeRuns rs) ih.1,?_⟩\n      calc\n        expand (pushRun a n (normalizeRuns rs)) =\n            List.replicate n a++expand (normalizeRuns rs) :=\n          push_expand a n (normalizeRuns rs)\n        _ = List.replicate n a++expand rs :=\n          congrArg (fun w => List.replicate n a++w) ih.2\n        _ = expand ((a,n)::rs) := rfl\n\n/-- Every finite length and simultaneous infinite reserve survives merging. -/\ntheorem normalize_fits (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs) :\n    Fits K (normalizeProfile ps) (normalizeRuns rs) := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          change a=b ∧ coordinateMatch o K n ∧ Fits K ps rs at h\n          rcases h with ⟨hab,hN,hTail⟩\n          subst b\n          exact fits_push K hK a o n (normalizeProfile ps) (normalizeRuns rs)\n            hN (ih rs hTail)\n\n/-- Equal-label merging never increases the number of unbounded pieces. -/\ntheorem normalize_rank_le (ps : List MarkedRun) :\n    rank (normalizeProfile ps)≤rank ps := by\n  induction ps with\n  | nil => exact Nat.le_refl 0\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      have h := rank_push a o (normalizeProfile ps)\n      change rank (pushProfile a o (normalizeProfile ps)) ≤ mark o+rank ps\n      omega\n\n/-- This literal list count equals the existing finite-vector infiniteRank. -/\ntheorem rank_eq_infiniteRank (ps : List MarkedRun) :\n    rank ps=infiniteRank ps.length (profileVector ps) := by\n  induction ps with\n  | nil => rfl\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      change mark o+rank ps = mark o+\n        infiniteRank ps.length (fun i => (ps[i]).2)\n      exact congrArg (fun n => mark o+n) ih\n\n\ntheorem getD_at {α : Type} (xs : List α) (i : Nat) (d : α)\n    (hi : i<xs.length) : xs.getD i d=xs[i] := by\n  simp only [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,Option.getD_some]\n\ntheorem fits_length (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) : ps.length=rs.length := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => rfl\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          exact congrArg Nat.succ (ih rs h.2.2)\n\ntheorem fits_of_getD (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (hLength : ps.length=rs.length)\n    (h : ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2) :\n    Fits K ps rs := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs =>\n          simp only [List.length_nil,List.length_cons] at hLength\n          omega\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil =>\n          simp only [List.length_nil,List.length_cons] at hLength\n          omega\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          have hHead := h 0 (by simp only [List.length_cons]; omega)\n          have hHead' : a=b ∧ coordinateMatch o K n := by\n            simpa only [List.getD_cons_zero] using hHead\n          refine ⟨hHead'.1,hHead'.2,ih rs ?_ ?_⟩\n          · simp only [List.length_cons] at hLength\n            omega\n          · intro i hi\n            have hNext := h (i+1) (by simp only [List.length_cons]; omega)\n            simpa only [List.getD_cons_succ] using hNext\n\ntheorem fits_getD (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) :\n    ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2 := by\n  induction ps generalizing rs with\n  | nil =>\n      intro i hi\n      simp only [List.length_nil] at hi\n      omega\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          intro i hi\n          cases i with\n          | zero => exact ⟨h.1,h.2.1⟩\n          | succ i =>\n              have ht := ih rs h.2.2 i (by\n                simp only [List.length_cons] at hi\n                omega)\n              simpa only [List.getD_cons_succ] using ht\n\ntheorem rank_ofFn (d : Nat) :\n    ∀ f : Fin d → MarkedRun,\n      rank (List.ofFn f)=infiniteRank d (fun i => (f i).2) := by\n  induction d with\n  | zero =>\n      intro f\n      simp only [List.ofFn_zero,rank,infiniteRank]\n  | succ d ih =>\n      intro f\n      rw [List.ofFn_succ]\n      change mark (f 0).2+rank (List.ofFn (fun i => f i.succ)) =\n        mark (f 0).2+infiniteRank d (fun i => (f i.succ).2)\n      exact congrArg (fun n => mark (f 0).2+n) (ih (fun i => f i.succ))\n\n\ntheorem rank_eq_getD (ps : List MarkedRun) :\n    rank ps=infiniteRank ps.length\n      (fun i : Fin ps.length => (ps.getD i.val (0,none)).2) := by\n  rw [rank_eq_infiniteRank]\n  apply congrArg (infiniteRank ps.length)\n  funext i\n  change (ps[i.val]).2=(ps.getD i.val (0,none)).2\n  rw [getD_at ps i.val (0,none) i.isLt]\n\n#print axioms normalize_runs_spec\n#print axioms normalize_fits\n#print axioms normalize_rank_le\n#print axioms rank_eq_infiniteRank\nend N152CarrySeparation.CarrySwitchProfileFragments\n",
+  "complete_public_type_driver": "import P196.CarrySwitchProfileFragments\n\nset_option autoImplicit false\nset_option Elab.async false\nnoncomputable section\nnamespace N152CarrySeparation.CarrySwitchProfileFragments\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchGlobalRank\n\nexample :\n  (Type) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.MarkedRun\n\nexample :\n  (∀ (o : Option Nat),\n   Nat) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.mark\n\nexample :\n  (List MarkedRun → Nat) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.rank\n\nexample :\n  (∀ (ps : List MarkedRun),\n   Fin ps.length → Option Nat) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.profileVector\n\nexample :\n  (∀ (K : Nat),\n   List MarkedRun → List Run → Prop) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.Fits\n\nexample :\n  (Option Nat → Option Nat → Option Nat) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.addLength\n\nexample :\n  (∀ (a : Nat) (o : Option Nat) (ps : List MarkedRun),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.pushProfile\n\nexample :\n  (∀ (a n : Nat) (rs : List Run),\n   List Run) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.pushRun\n\nexample :\n  (List MarkedRun → List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.normalizeProfile\n\nexample :\n  (List Run → List Run) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.normalizeRuns\n\nexample :\n  (∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\n   ps.map Prod.fst=rs.map Prod.fst) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_labels\n\nexample :\n  (∀ (A B : Nat) (hAB : A≤B) (ps : List MarkedRun) (rs : List Run) (h : Fits B ps rs),\n   Fits A ps rs) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_downward\n\nexample :\n  (∀ (K : Nat) (ps qs : List MarkedRun) (rs ss : List Run) (hP : Fits K ps rs) (hQ : Fits K qs ss),\n   Fits K (ps++qs) (rs++ss)) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_append\n\nexample :\n  (∀ (ps qs : List MarkedRun),\n   rank (ps++qs)=rank ps+rank qs) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.rank_append\n\nexample :\n  (∀ (rs : List Run),\n   Reduced (normalizeRuns rs) ∧ expand (normalizeRuns rs)=expand rs) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.normalize_runs_spec\n\nexample :\n  (∀ (K : Nat) (hK : 0<K) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\n   Fits K (normalizeProfile ps) (normalizeRuns rs)) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.normalize_fits\n\nexample :\n  (∀ (ps : List MarkedRun),\n   rank (normalizeProfile ps)≤rank ps) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.normalize_rank_le\n\nexample :\n  (∀ (ps : List MarkedRun),\n   rank ps=infiniteRank ps.length (profileVector ps)) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_infiniteRank\n\nexample :\n  (∀ {α : Type} (xs : List α) (i : Nat) (d : α) (hi : i<xs.length),\n   xs.getD i d=xs[i]) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.getD_at\n\nexample :\n  (∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\n   ps.length=rs.length) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_length\n\nexample :\n  (∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (hLength : ps.length=rs.length) (h : ∀ i, i<ps.length →\n         (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n         coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2),\n   Fits K ps rs) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_of_getD\n\nexample :\n  (∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\n   ∀ i, i<ps.length →\n         (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n         coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_getD\n\nexample :\n  (∀ (d : Nat),\n   ∀ f : Fin d → MarkedRun,\n         rank (List.ofFn f)=infiniteRank d (fun i => (f i).2)) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.rank_ofFn\n\nexample :\n  (∀ (ps : List MarkedRun),\n   rank ps=infiniteRank ps.length\n         (fun i : Fin ps.length => (ps.getD i.val (0,none)).2)) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_getD\n\n#print axioms N152CarrySeparation.CarrySwitchProfileFragments.normalize_runs_spec\n#print axioms N152CarrySeparation.CarrySwitchProfileFragments.normalize_fits\n#print axioms N152CarrySeparation.CarrySwitchProfileFragments.normalize_rank_le\n#print axioms N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_infiniteRank\n\nend N152CarrySeparation.CarrySwitchProfileFragments\nend\n",
+  "own_declarations": [
+    {
+      "name": "MarkedRun",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.MarkedRun",
+      "private": false,
+      "kind": "abbrev",
+      "start_utf16": 552,
+      "end_utf16": 588,
+      "full_header": "abbrev MarkedRun",
+      "full_declaration": "abbrev MarkedRun := Nat × Option Nat",
+      "header_identity": {
+        "git_blob": "695093ab2ce4968e6c7ede4c2d7db2ea479efddf",
+        "bytes": 16,
+        "sha256": "1e34bd80af71cd7536cd77978a162fee94ffd8334744d0ff5b05b4f8c171b064"
+      },
+      "declaration_identity": {
+        "git_blob": "e88c5cb7b3dd2ae3ca4e4ab91ab2a24b3e9a2018",
+        "bytes": 37,
+        "sha256": "8cd023f3eac618819db5cb9c98f0d74011d38d4b2101e684d6e3ee5fa8b2a045"
+      }
+    },
+    {
+      "name": "mark",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.mark",
+      "private": false,
+      "kind": "def",
+      "start_utf16": 590,
+      "end_utf16": 648,
+      "full_header": "def mark (o : Option Nat) : Nat",
+      "full_declaration": "def mark (o : Option Nat) : Nat := if o=none then 1 else 0",
+      "header_identity": {
+        "git_blob": "44d00340390af8ae9ab4330821e37889e075ab0d",
+        "bytes": 31,
+        "sha256": "043e12855302651d9288970b028fedd3ece2067203c0e8a70ab45bc05a15969f"
+      },
+      "declaration_identity": {
+        "git_blob": "ca271e7eb44b000fa1fadb58e83a21a8f3a26d83",
+        "bytes": 58,
+        "sha256": "09fea889b7bae9984e583bcce06b4d1b0b1c55bdafb33f33002443db1841f669"
+      }
+    },
+    {
+      "name": "rank",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank",
+      "private": false,
+      "kind": "def",
+      "start_utf16": 650,
+      "end_utf16": 727,
+      "full_header": "def rank : List MarkedRun → Nat",
+      "full_declaration": "def rank : List MarkedRun → Nat\n  | [] => 0\n  | (_,o)::ps => mark o + rank ps",
+      "header_identity": {
+        "git_blob": "2bf0fb9b38ea1240deaf09dae9e09331e3578da4",
+        "bytes": 33,
+        "sha256": "9717bea1b8a01bf04e9caf0c67f9e000a3e7359c74ab534af6cf56fc4116a76f"
+      },
+      "declaration_identity": {
+        "git_blob": "95d09ec711589c7195403d86b3be8f3c076993b8",
+        "bytes": 79,
+        "sha256": "72727bdd4164b7ca4df3bbe2b7019c6160ffac6544c061ac21341ddbada3fc3a"
+      }
+    },
+    {
+      "name": "profileVector",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.profileVector",
+      "private": false,
+      "kind": "def",
+      "start_utf16": 729,
+      "end_utf16": 821,
+      "full_header": "def profileVector (ps : List MarkedRun) : Fin ps.length → Option Nat",
+      "full_declaration": "def profileVector (ps : List MarkedRun) : Fin ps.length → Option Nat :=\n  fun i => (ps[i]).2",
+      "header_identity": {
+        "git_blob": "2d8138d9646753dcbc62cc250aa99d4d56f62198",
+        "bytes": 70,
+        "sha256": "4945be3785700e21e5ae0a66a06081cf0fa43301e8f8ab3f142d2789cab89c77"
+      },
+      "declaration_identity": {
+        "git_blob": "c3ea6ef430969b10aab4ee1e82f8c8499d1c288b",
+        "bytes": 94,
+        "sha256": "f127297ea5d5db359e623a91c93de0c0d6e5b1b264057d54dad793f0fa881897"
+      }
+    },
+    {
+      "name": "Fits",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.Fits",
+      "private": false,
+      "kind": "def",
+      "start_utf16": 823,
+      "end_utf16": 984,
+      "full_header": "def Fits (K : Nat) : List MarkedRun → List Run → Prop",
+      "full_declaration": "def Fits (K : Nat) : List MarkedRun → List Run → Prop\n  | [], [] => True\n  | (a,o)::ps, (b,n)::rs => a=b ∧ coordinateMatch o K n ∧ Fits K ps rs\n  | _, _ => False",
+      "header_identity": {
+        "git_blob": "05a2bb9d9c19d36e6f4e68ca62df0269cb748fc4",
+        "bytes": 57,
+        "sha256": "2366f83d828645abd61882e0aa6e407597fe9f110a2749e8bef703133c009ca5"
+      },
+      "declaration_identity": {
+        "git_blob": "cd8087ecc11cd40fd4529480a50944f0a9eb474f",
+        "bytes": 169,
+        "sha256": "1fd5b02d38bc3c7f4615efe213d4b84059059d989d5e9cb69e821ac459eab9db"
+      }
+    },
+    {
+      "name": "addLength",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.addLength",
+      "private": false,
+      "kind": "def",
+      "start_utf16": 986,
+      "end_utf16": 1088,
+      "full_header": "def addLength : Option Nat → Option Nat → Option Nat",
+      "full_declaration": "def addLength : Option Nat → Option Nat → Option Nat\n  | some a, some b => some (a+b)\n  | _, _ => none",
+      "header_identity": {
+        "git_blob": "77cceb5de3f375c2c206be84c8f33e0537cfeba8",
+        "bytes": 56,
+        "sha256": "2a783c34a8fdde4b66a67a6c9d03b215bbf113d43d4f100c3a122e646b452c5e"
+      },
+      "declaration_identity": {
+        "git_blob": "e6c7732685c9b38026105901469c42579b129568",
+        "bytes": 106,
+        "sha256": "1968d7461dddc627e2bb7f346f3128513441964831a5bdd328f6b6ef796565a5"
+      }
+    },
+    {
+      "name": "pushProfile",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.pushProfile",
+      "private": false,
+      "kind": "def",
+      "start_utf16": 1090,
+      "end_utf16": 1314,
+      "full_header": "def pushProfile (a : Nat) (o : Option Nat) (ps : List MarkedRun) : List MarkedRun",
+      "full_declaration": "def pushProfile (a : Nat) (o : Option Nat) (ps : List MarkedRun) : List MarkedRun :=\n  if o=some 0 then ps else\n    match ps with\n    | [] => [(a,o)]\n    | (b,p)::ps => if a=b then (a,addLength o p)::ps else (a,o)::(b,p)::ps",
+      "header_identity": {
+        "git_blob": "4ca1df469a802fceb48303f0292f73ffb54801ca",
+        "bytes": 81,
+        "sha256": "398a5f890ce1866aa770b304d24d76943c13137fe8816ecc8bde94da5bcdfc14"
+      },
+      "declaration_identity": {
+        "git_blob": "15b3549a54c78fecd4621bf20040a6fdb214d0d4",
+        "bytes": 224,
+        "sha256": "41331a494e5f8ec4018111283711b2df7e539990fbed1a365a76c1cd708f04ab"
+      }
+    },
+    {
+      "name": "pushRun",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.pushRun",
+      "private": false,
+      "kind": "def",
+      "start_utf16": 1316,
+      "end_utf16": 1494,
+      "full_header": "def pushRun (a n : Nat) (rs : List Run) : List Run",
+      "full_declaration": "def pushRun (a n : Nat) (rs : List Run) : List Run :=\n  if n=0 then rs else\n    match rs with\n    | [] => [(a,n)]\n    | (b,m)::rs => if a=b then (a,n+m)::rs else (a,n)::(b,m)::rs",
+      "header_identity": {
+        "git_blob": "22dc76bf985414e3424f8a52fd61065802b39f2a",
+        "bytes": 50,
+        "sha256": "79263d00531fabf63030cafdc6cbe226647608377d081dd1b5a268caf2ded3ef"
+      },
+      "declaration_identity": {
+        "git_blob": "7528e6ef50153e65e8d474e55e5d16a51b696b84",
+        "bytes": 178,
+        "sha256": "14e44518b8f25b9c06925e7857ccc96256be47f587b558fe37c2a20e601c9048"
+      }
+    },
+    {
+      "name": "normalizeProfile",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.normalizeProfile",
+      "private": false,
+      "kind": "def",
+      "start_utf16": 1496,
+      "end_utf16": 1618,
+      "full_header": "def normalizeProfile : List MarkedRun → List MarkedRun",
+      "full_declaration": "def normalizeProfile : List MarkedRun → List MarkedRun\n  | [] => []\n  | (a,o)::ps => pushProfile a o (normalizeProfile ps)",
+      "header_identity": {
+        "git_blob": "4dbb2dc119db3b87f833fc7eaddd741effc8978d",
+        "bytes": 56,
+        "sha256": "a46d6e1fd9bbf01838ba2628be8733e6cd00d22c07023ec8ab18ea395ccabb7b"
+      },
+      "declaration_identity": {
+        "git_blob": "205b200e1c2d99ab73226c19c5e77adacf8a313a",
+        "bytes": 124,
+        "sha256": "cf7b6755bada0a085d14ae93bebff8fd224d605fe4001bc50dd280c18162eada"
+      }
+    },
+    {
+      "name": "normalizeRuns",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.normalizeRuns",
+      "private": false,
+      "kind": "def",
+      "start_utf16": 1620,
+      "end_utf16": 1720,
+      "full_header": "def normalizeRuns : List Run → List Run",
+      "full_declaration": "def normalizeRuns : List Run → List Run\n  | [] => []\n  | (a,n)::rs => pushRun a n (normalizeRuns rs)",
+      "header_identity": {
+        "git_blob": "b463440146d19f7590caea8e2f9329f21f9c02d1",
+        "bytes": 41,
+        "sha256": "3ec80610171d7f3f33905ce81dbbeb14098cd92f7444348b0243e5e499080c29"
+      },
+      "declaration_identity": {
+        "git_blob": "19bca57021cc9ef49cd323c68d6f91c9644f6947",
+        "bytes": 102,
+        "sha256": "8b5791fe879cf0010bdf3fa024c747622f0142b05ae9da4b4fec8f71968824ec"
+      }
+    },
+    {
+      "name": "fits_labels",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_labels",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 1722,
+      "end_utf16": 2246,
+      "full_header": "theorem fits_labels (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) : ps.map Prod.fst=rs.map Prod.fst",
+      "full_declaration": "theorem fits_labels (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) : ps.map Prod.fst=rs.map Prod.fst := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => rfl\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          change a=b ∧ coordinateMatch o K n ∧ Fits K ps rs at h\n          simp only [List.map_cons,h.1,ih rs h.2.2]",
+      "header_identity": {
+        "git_blob": "39ad73ca9958e8addf55fe5b8561ea4bea5cd428",
+        "bytes": 124,
+        "sha256": "3e42942a4f41e123920e4c12b2e3db5090e4529b92b4cd7502dac503a6d08dbd"
+      },
+      "declaration_identity": {
+        "git_blob": "cd6b2c8705b6848c30a6720408ac57e2b5c47415",
+        "bytes": 536,
+        "sha256": "c86752553c569ce3e005ad132dbaf8449ef84ce8ad2f3eeb4d8d45d5dd6bdaa0"
+      }
+    },
+    {
+      "name": "fits_downward",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_downward",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 2248,
+      "end_utf16": 2755,
+      "full_header": "theorem fits_downward (A B : Nat) (hAB : A≤B)\n    (ps : List MarkedRun) (rs : List Run) (h : Fits B ps rs) : Fits A ps rs",
+      "full_declaration": "theorem fits_downward (A B : Nat) (hAB : A≤B)\n    (ps : List MarkedRun) (rs : List Run) (h : Fits B ps rs) : Fits A ps rs := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          exact ⟨h.1,coordinateMatch_downward o A B n hAB h.2.1,\n            ih rs h.2.2⟩",
+      "header_identity": {
+        "git_blob": "1e7c31e8ce0fd5b618755d6f177755ff0fd57127",
+        "bytes": 123,
+        "sha256": "bca77710d1061831ffa9f5daa785797d0da632c5aae11930aebdeeefff6245cc"
+      },
+      "declaration_identity": {
+        "git_blob": "26a53b44e337ae37c1f010a0a81446f1862d2ff6",
+        "bytes": 521,
+        "sha256": "5bb625ac6da0fc4a61d614a2ad593c5334076c1257fd6083ccd5d10007c6617d"
+      }
+    },
+    {
+      "name": "fits_append",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_append",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 2757,
+      "end_utf16": 3238,
+      "full_header": "theorem fits_append (K : Nat) (ps qs : List MarkedRun) (rs ss : List Run)\n    (hP : Fits K ps rs) (hQ : Fits K qs ss) :\n    Fits K (ps++qs) (rs++ss)",
+      "full_declaration": "theorem fits_append (K : Nat) (ps qs : List MarkedRun) (rs ss : List Run)\n    (hP : Fits K ps rs) (hQ : Fits K qs ss) :\n    Fits K (ps++qs) (rs++ss) := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact hQ\n      | cons r rs => exact False.elim hP\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim hP\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          exact ⟨hP.1,hP.2.1,ih rs hP.2.2⟩",
+      "header_identity": {
+        "git_blob": "dfa58c35af7ae6dbe6d3473a100784e7cb7ba0c3",
+        "bytes": 148,
+        "sha256": "41b6863fabbb402fc2a5180deb4a3c34cae156402dec939e2bc9a6bedd4fce1a"
+      },
+      "declaration_identity": {
+        "git_blob": "1747732f3a527f4fa52897292e2ab357ea5df558",
+        "bytes": 493,
+        "sha256": "09b8663e26e7d41047b72e8b9bdb506b230a31759c91fc44f8e8114911b898d1"
+      }
+    },
+    {
+      "name": "match_add",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.match_add",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 3240,
+      "end_utf16": 3727,
+      "full_header": "private theorem match_add (o p : Option Nat) (K n m : Nat)\n    (hN : coordinateMatch o K n) (hM : coordinateMatch p K m) :\n    coordinateMatch (addLength o p) K (n+m)",
+      "full_declaration": "private theorem match_add (o p : Option Nat) (K n m : Nat)\n    (hN : coordinateMatch o K n) (hM : coordinateMatch p K m) :\n    coordinateMatch (addLength o p) K (n+m) := by\n  cases o with\n  | none =>\n      change K≤n at hN\n      cases p <;> change K≤n+m <;> omega\n  | some a =>\n      change n=a at hN\n      cases p with\n      | none =>\n          change K≤m at hM\n          change K≤n+m\n          omega\n      | some b =>\n          change m=b at hM\n          change n+m=a+b\n          omega",
+      "header_identity": {
+        "git_blob": "c126622bca32ca50dab770c99faff02bffa61c9d",
+        "bytes": 166,
+        "sha256": "dd922732479312b57672d9039ce5728feda5df188ca24666345eaba515392fd5"
+      },
+      "declaration_identity": {
+        "git_blob": "4d9ecbbf7075aa21459b9ecf47639da7fad5d975",
+        "bytes": 495,
+        "sha256": "b267ebe0159d5cf6f54cbab4dfbbec43cac970aa9a90825183c3b54a148b87a3"
+      }
+    },
+    {
+      "name": "match_zero",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.match_zero",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 3729,
+      "end_utf16": 4178,
+      "full_header": "private theorem match_zero (o : Option Nat) (K n : Nat) (hK : 0<K)\n    (h : coordinateMatch o K n) : o=some 0 ↔ n=0",
+      "full_declaration": "private theorem match_zero (o : Option Nat) (K n : Nat) (hK : 0<K)\n    (h : coordinateMatch o K n) : o=some 0 ↔ n=0 := by\n  cases o with\n  | none =>\n      change K≤n at h\n      constructor\n      · intro he\n        cases he\n      · intro hz\n        omega\n  | some a =>\n      change n=a at h\n      constructor\n      · intro he\n        have ha : a=0 := Option.some.inj he\n        omega\n      · intro hz\n        have ha : a=0 := by omega\n        rw [ha]",
+      "header_identity": {
+        "git_blob": "1f3111c2d8096b386afb772d455f65dd42c5dd3b",
+        "bytes": 117,
+        "sha256": "1daff3869fcf6644728fe1682f6c7e22d3438022be7f24a5e3c742e282d7d3a0"
+      },
+      "declaration_identity": {
+        "git_blob": "9237ce48648533707997f50881f253bab65d1834",
+        "bytes": 457,
+        "sha256": "b1b2ae34f93936435ad0ac49c1d54f0e03114f06ef0cacab763025dccc18bf73"
+      }
+    },
+    {
+      "name": "push_expand",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.push_expand",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 4180,
+      "end_utf16": 4779,
+      "full_header": "private theorem push_expand (a n : Nat) (rs : List Run) :\n    expand (pushRun a n rs)=List.replicate n a++expand rs",
+      "full_declaration": "private theorem push_expand (a n : Nat) (rs : List Run) :\n    expand (pushRun a n rs)=List.replicate n a++expand rs := by\n  by_cases hn : n=0\n  · simp only [pushRun,if_pos hn,hn,ite_true,List.replicate_zero,List.nil_append]\n  · cases rs with\n    | nil =>\n        simp only [pushRun,if_neg hn,expand,List.append_nil]\n    | cons r rs =>\n        rcases r with ⟨b,m⟩\n        by_cases hab : a=b\n        · subst b\n          simp only [pushRun,if_neg hn,if_pos rfl,ite_true,expand]\n          rw [← List.replicate_append_replicate,List.append_assoc]\n        · simp only [pushRun,if_neg hn,if_neg hab,expand]",
+      "header_identity": {
+        "git_blob": "a909de5002dacb73e110ab5c7f3e62ee0a008152",
+        "bytes": 115,
+        "sha256": "fef7520e4cbb1cdfe4c54739dfe9bd72c357a45e9a4a2d52531919bb262c57f0"
+      },
+      "declaration_identity": {
+        "git_blob": "03909275ae52469a8ecf04be1189c161a8175899",
+        "bytes": 609,
+        "sha256": "563e55b96f9a31b40bba98b6c06bc8f350305abb5451a9e053e42ab466b75058"
+      }
+    },
+    {
+      "name": "push_reduced",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.push_reduced",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 4781,
+      "end_utf16": 5744,
+      "full_header": "private theorem push_reduced (a n : Nat) (rs : List Run) (hr : Reduced rs) :\n    Reduced (pushRun a n rs)",
+      "full_declaration": "private theorem push_reduced (a n : Nat) (rs : List Run) (hr : Reduced rs) :\n    Reduced (pushRun a n rs) := by\n  by_cases hn : n=0\n  · simpa only [pushRun,if_pos hn] using hr\n  · cases rs with\n    | nil =>\n        change Reduced (if n=0 then [] else [(a,n)])\n        rw [if_neg hn]\n        refine ⟨by omega,?_,True.intro⟩\n        intro he\n        cases he\n    | cons r rs =>\n        rcases r with ⟨b,m⟩\n        by_cases hab : a=b\n        · subst b\n          change Reduced (if n=0 then (a,m)::rs else\n            if a=a then (a,n+m)::rs else (a,n)::(a,m)::rs)\n          rw [if_neg hn,if_pos rfl]\n          exact ⟨by omega,hr.2.1,hr.2.2⟩\n        · change Reduced (if n=0 then (b,m)::rs else\n            if a=b then (a,n+m)::rs else (a,n)::(b,m)::rs)\n          rw [if_neg hn,if_neg hab]\n          refine ⟨by omega,?_,hr⟩\n          intro he\n          have hb : b=a :=\n            Option.some.inj ((expand_head b m rs hr.1).symm.trans he)\n          exact hab hb.symm",
+      "header_identity": {
+        "git_blob": "dd095843147c5a0817c274a1677606bf0f795e16",
+        "bytes": 105,
+        "sha256": "ec5bd0c14df9826ec536853c0496d281ad0ce006ff11fd43bdbbbd35a5301a6f"
+      },
+      "declaration_identity": {
+        "git_blob": "12bed580da273589ef6e07ba153e29326b370dd0",
+        "bytes": 983,
+        "sha256": "6bbea92b3b0ba44aa69912658c8376e46b2786419f2be2edb1fc55701804bdae"
+      }
+    },
+    {
+      "name": "fits_push",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_push",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 5746,
+      "end_utf16": 6981,
+      "full_header": "private theorem fits_push (K : Nat) (hK : 0<K)\n    (a : Nat) (o : Option Nat) (n : Nat)\n    (ps : List MarkedRun) (rs : List Run)\n    (hN : coordinateMatch o K n) (h : Fits K ps rs) :\n    Fits K (pushProfile a o ps) (pushRun a n rs)",
+      "full_declaration": "private theorem fits_push (K : Nat) (hK : 0<K)\n    (a : Nat) (o : Option Nat) (n : Nat)\n    (ps : List MarkedRun) (rs : List Run)\n    (hN : coordinateMatch o K n) (h : Fits K ps rs) :\n    Fits K (pushProfile a o ps) (pushRun a n rs) := by\n  by_cases ho : o=some 0\n  · have hn : n=0 := (match_zero o K n hK hN).mp ho\n    simpa only [pushProfile,if_pos ho,pushRun,if_pos hn] using h\n  · have hn : n≠0 := fun hz => ho ((match_zero o K n hK hN).mpr hz)\n    cases ps with\n    | nil =>\n        cases rs with\n        | nil =>\n            simp only [pushProfile,if_neg ho,pushRun,if_neg hn]\n            exact ⟨rfl,hN,True.intro⟩\n        | cons r rs => exact False.elim h\n    | cons p ps =>\n        rcases p with ⟨b,p⟩\n        cases rs with\n        | nil => exact False.elim h\n        | cons r rs =>\n            rcases r with ⟨c,m⟩\n            change b=c ∧ coordinateMatch p K m ∧ Fits K ps rs at h\n            rcases h with ⟨hbc,hM,hTail⟩\n            subst c\n            by_cases hab : a=b\n            · simp only [pushProfile,if_neg ho,pushRun,if_neg hn,if_pos hab]\n              exact ⟨rfl,match_add o p K n m hN hM,hTail⟩\n            · simp only [pushProfile,if_neg ho,pushRun,if_neg hn,if_neg hab]\n              exact ⟨rfl,hN,rfl,hM,hTail⟩",
+      "header_identity": {
+        "git_blob": "2c5c601addacc4a3695af9fc0d692d82564c1dc4",
+        "bytes": 232,
+        "sha256": "0651beccd3ef6da37b22e2c64d2de6bdfb8ec49554e6e613af489ccdcf1b8eaf"
+      },
+      "declaration_identity": {
+        "git_blob": "aefb10485694ea85ce986669115e7d96dbdfb4af",
+        "bytes": 1269,
+        "sha256": "4e27e8a300d0a3b81f99ee9e4faddf3975888138e7f0015441ad447df0d32df5"
+      }
+    },
+    {
+      "name": "mark_add",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.mark_add",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 6983,
+      "end_utf16": 7181,
+      "full_header": "private theorem mark_add (o p : Option Nat) :\n    mark (addLength o p) ≤ mark o+mark p",
+      "full_declaration": "private theorem mark_add (o p : Option Nat) :\n    mark (addLength o p) ≤ mark o+mark p := by\n  cases o <;> cases p <;> simp only [addLength,mark,ite_true,\n    Option.some_ne_none,if_false] <;> omega",
+      "header_identity": {
+        "git_blob": "1ed3bfef64200974833db04efff41c81a02fd554",
+        "bytes": 88,
+        "sha256": "0ee6389616337f0f0d5a36691105bba9b58e962f839083ceda89f30d827cbeab"
+      },
+      "declaration_identity": {
+        "git_blob": "01c94bd5deac3e4602411bde0d4c0af503f86782",
+        "bytes": 200,
+        "sha256": "882ce442f98675840bb0cdf0d9e812d3785f3bd97e85118cff17e7b7e070757e"
+      }
+    },
+    {
+      "name": "rank_append",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank_append",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 7183,
+      "end_utf16": 7449,
+      "full_header": "theorem rank_append (ps qs : List MarkedRun) :\n    rank (ps++qs)=rank ps+rank qs",
+      "full_declaration": "theorem rank_append (ps qs : List MarkedRun) :\n    rank (ps++qs)=rank ps+rank qs := by\n  induction ps with\n  | nil => simp only [List.nil_append,rank,Nat.zero_add]\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      simp only [List.cons_append,rank,ih,Nat.add_assoc]",
+      "header_identity": {
+        "git_blob": "62ff714f24ea36b92f0438e7266da1295cf28f79",
+        "bytes": 80,
+        "sha256": "36ec3ca5f3b69428772f124ce207d67b60c689348b15f3c9622e5f81149edf3f"
+      },
+      "declaration_identity": {
+        "git_blob": "d25539fa5ea1ece187b8cc04f2db7ed1d3ce1395",
+        "bytes": 270,
+        "sha256": "dc063e1e92846c8896c4635a134fa1a40108daa3aadc5768d97b68e48234b1fc"
+      }
+    },
+    {
+      "name": "rank_push",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank_push",
+      "private": true,
+      "kind": "theorem",
+      "start_utf16": 7451,
+      "end_utf16": 8295,
+      "full_header": "private theorem rank_push (a : Nat) (o : Option Nat) (ps : List MarkedRun) :\n    rank (pushProfile a o ps) ≤ mark o+rank ps",
+      "full_declaration": "private theorem rank_push (a : Nat) (o : Option Nat) (ps : List MarkedRun) :\n    rank (pushProfile a o ps) ≤ mark o+rank ps := by\n  by_cases ho : o=some 0\n  · rw [pushProfile.eq_def,if_pos ho]\n    have hm : mark o=0 := by\n      simpa only [ho] using (show mark (some 0)=0 from rfl)\n    simpa only [hm,Nat.zero_add] using (Nat.le_refl (rank ps))\n  · cases ps with\n    | nil =>\n        simpa only [pushProfile,if_neg ho,rank] using\n          (Nat.le_refl (mark o+0))\n    | cons p ps =>\n        rcases p with ⟨b,p⟩\n        by_cases hab : a=b\n        · simp only [pushProfile,if_neg ho,if_pos hab,rank]\n          have hm := mark_add o p\n          omega\n        · simpa only [pushProfile,if_neg ho,if_neg hab,rank] using\n            (Nat.le_refl (mark o+(mark p+rank ps)))\n\n/-- Canonical merging preserves the literal word and reduced uniqueness. -/",
+      "header_identity": {
+        "git_blob": "0455e4a54e79ebe1f0562dad382e7dc47b5b1a38",
+        "bytes": 125,
+        "sha256": "4357641b192df8d8bcdde968e64a8a7b4391079e3af427b6cd7b31050ec8f0a9"
+      },
+      "declaration_identity": {
+        "git_blob": "3e4a51bd5c6b52c62a15b2e88e8bf8b5ce8bf20f",
+        "bytes": 854,
+        "sha256": "08f6dba6bcef416343cabe78594392581e36aec2dd887c162a41235fc4093ff8"
+      }
+    },
+    {
+      "name": "normalize_runs_spec",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.normalize_runs_spec",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 8296,
+      "end_utf16": 8962,
+      "full_header": "theorem normalize_runs_spec (rs : List Run) :\n    Reduced (normalizeRuns rs) ∧ expand (normalizeRuns rs)=expand rs",
+      "full_declaration": "theorem normalize_runs_spec (rs : List Run) :\n    Reduced (normalizeRuns rs) ∧ expand (normalizeRuns rs)=expand rs := by\n  induction rs with\n  | nil => exact ⟨True.intro,rfl⟩\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      refine ⟨push_reduced a n (normalizeRuns rs) ih.1,?_⟩\n      calc\n        expand (pushRun a n (normalizeRuns rs)) =\n            List.replicate n a++expand (normalizeRuns rs) :=\n          push_expand a n (normalizeRuns rs)\n        _ = List.replicate n a++expand rs :=\n          congrArg (fun w => List.replicate n a++w) ih.2\n        _ = expand ((a,n)::rs) := rfl\n\n/-- Every finite length and simultaneous infinite reserve survives merging. -/",
+      "header_identity": {
+        "git_blob": "cb4abed09541d9c6215b8b864778d6bf2f93d9db",
+        "bytes": 116,
+        "sha256": "6efcbbac5f82ea777777623c76a00dd0092630acd2d3b94a448fd9932cb3842f"
+      },
+      "declaration_identity": {
+        "git_blob": "9d53b5106de355d39610efb33cc03a66349e69ca",
+        "bytes": 680,
+        "sha256": "95a54415985da8e757cf6ec11a62b22f794a890bf3fd902fb6c5016aafcc9d6d"
+      }
+    },
+    {
+      "name": "normalize_fits",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.normalize_fits",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 8963,
+      "end_utf16": 9722,
+      "full_header": "theorem normalize_fits (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs) :\n    Fits K (normalizeProfile ps) (normalizeRuns rs)",
+      "full_declaration": "theorem normalize_fits (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs) :\n    Fits K (normalizeProfile ps) (normalizeRuns rs) := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          change a=b ∧ coordinateMatch o K n ∧ Fits K ps rs at h\n          rcases h with ⟨hab,hN,hTail⟩\n          subst b\n          exact fits_push K hK a o n (normalizeProfile ps) (normalizeRuns rs)\n            hN (ih rs hTail)\n\n/-- Equal-label merging never increases the number of unbounded pieces. -/",
+      "header_identity": {
+        "git_blob": "e259cbc314dfee569cb991be1bc17c690108a6bd",
+        "bytes": 158,
+        "sha256": "aca44add0603eadf9dd025e670ed081c56d53dc38f8d30f55bab92608715fa00"
+      },
+      "declaration_identity": {
+        "git_blob": "2fd6a0a479ab26f8ec396b743816a5f2220806f3",
+        "bytes": 775,
+        "sha256": "ef04e77701b28e7ee31ea38d059b86712a1a51a14c667f1afb7c3c732ef7048a"
+      }
+    },
+    {
+      "name": "normalize_rank_le",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.normalize_rank_le",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 9723,
+      "end_utf16": 10133,
+      "full_header": "theorem normalize_rank_le (ps : List MarkedRun) :\n    rank (normalizeProfile ps)≤rank ps",
+      "full_declaration": "theorem normalize_rank_le (ps : List MarkedRun) :\n    rank (normalizeProfile ps)≤rank ps := by\n  induction ps with\n  | nil => exact Nat.le_refl 0\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      have h := rank_push a o (normalizeProfile ps)\n      change rank (pushProfile a o (normalizeProfile ps)) ≤ mark o+rank ps\n      omega\n\n/-- This literal list count equals the existing finite-vector infiniteRank. -/",
+      "header_identity": {
+        "git_blob": "08b9c74426a6e7aac3c4e55a09681295fa919178",
+        "bytes": 90,
+        "sha256": "29c97cccb601d27a90934cf3c189696b790be3486cdb036510f9fc81ee7e8082"
+      },
+      "declaration_identity": {
+        "git_blob": "eed0ca50da23a753f2657cf0dfabc2836fc029dc",
+        "bytes": 418,
+        "sha256": "71c5c4d4553f1963e4926600bbd8ac85cca36fa13d2321c5cf1a6c2a8bc18143"
+      }
+    },
+    {
+      "name": "rank_eq_infiniteRank",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_infiniteRank",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 10134,
+      "end_utf16": 10461,
+      "full_header": "theorem rank_eq_infiniteRank (ps : List MarkedRun) :\n    rank ps=infiniteRank ps.length (profileVector ps)",
+      "full_declaration": "theorem rank_eq_infiniteRank (ps : List MarkedRun) :\n    rank ps=infiniteRank ps.length (profileVector ps) := by\n  induction ps with\n  | nil => rfl\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      change mark o+rank ps = mark o+\n        infiniteRank ps.length (fun i => (ps[i]).2)\n      exact congrArg (fun n => mark o+n) ih",
+      "header_identity": {
+        "git_blob": "d329d96651797eb299732b98f897f3ecbd661257",
+        "bytes": 106,
+        "sha256": "b38e5c5bec81ffb37d6007d3c6d4052a763604dd4e201342c94ae8c743505f77"
+      },
+      "declaration_identity": {
+        "git_blob": "d959190b40f4ee0e406742ef88d21e88992501ff",
+        "bytes": 331,
+        "sha256": "0e6cf92b4d7bd2a17521572eac5e70f8aa476a4aeb96e7644d6f820efbfaa239"
+      }
+    },
+    {
+      "name": "getD_at",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.getD_at",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 10464,
+      "end_utf16": 10657,
+      "full_header": "theorem getD_at {α : Type} (xs : List α) (i : Nat) (d : α)\n    (hi : i<xs.length) : xs.getD i d=xs[i]",
+      "full_declaration": "theorem getD_at {α : Type} (xs : List α) (i : Nat) (d : α)\n    (hi : i<xs.length) : xs.getD i d=xs[i] := by\n  simp only [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,Option.getD_some]",
+      "header_identity": {
+        "git_blob": "13a9ac2ae646d0613f6f76db1c5c8655dbd0ab53",
+        "bytes": 104,
+        "sha256": "9cd32174de1f633b22d9d81cc5a7e2988caa683ffa056b7cf986321b804dad4d"
+      },
+      "declaration_identity": {
+        "git_blob": "8a62f2f774127ce8d3b9c37a970e37c7b5cfe9e4",
+        "bytes": 196,
+        "sha256": "f8b6bcfedd9a80bc90ab3199c022356154d1d37a9966463493db371795280687"
+      }
+    },
+    {
+      "name": "fits_length",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_length",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 10659,
+      "end_utf16": 11102,
+      "full_header": "theorem fits_length (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) : ps.length=rs.length",
+      "full_declaration": "theorem fits_length (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) : ps.length=rs.length := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => rfl\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          exact congrArg Nat.succ (ih rs h.2.2)",
+      "header_identity": {
+        "git_blob": "e3a4dd94bcd239c329cc6e310dc4580d94fc8bb8",
+        "bytes": 112,
+        "sha256": "6ec64aed6d2d226054d07bcf145f7a784dd05d4a1559a3a1a0056590695c74e1"
+      },
+      "declaration_identity": {
+        "git_blob": "03071f0b11cdd051e7e46f8e780e7601dfc13901",
+        "bytes": 451,
+        "sha256": "44e2120c5e547f967777857f0f2e40042131a6f3f9ab7b245654b4b0cb5c8625"
+      }
+    },
+    {
+      "name": "fits_of_getD",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_of_getD",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 11104,
+      "end_utf16": 12254,
+      "full_header": "theorem fits_of_getD (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (hLength : ps.length=rs.length)\n    (h : ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2) :\n    Fits K ps rs",
+      "full_declaration": "theorem fits_of_getD (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (hLength : ps.length=rs.length)\n    (h : ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2) :\n    Fits K ps rs := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs =>\n          simp only [List.length_nil,List.length_cons] at hLength\n          omega\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil =>\n          simp only [List.length_nil,List.length_cons] at hLength\n          omega\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          have hHead := h 0 (by simp only [List.length_cons]; omega)\n          have hHead' : a=b ∧ coordinateMatch o K n := by\n            simpa only [List.getD_cons_zero] using hHead\n          refine ⟨hHead'.1,hHead'.2,ih rs ?_ ?_⟩\n          · simp only [List.length_cons] at hLength\n            omega\n          · intro i hi\n            have hNext := h (i+1) (by simp only [List.length_cons]; omega)\n            simpa only [List.getD_cons_succ] using hNext",
+      "header_identity": {
+        "git_blob": "236ee35543f2cb5fe96a8c0805affb8972ec84b2",
+        "bytes": 276,
+        "sha256": "7e34ef1ddf745e77b0c0db1883317e249d734f2ce54c5a4ddf291dd3e4eb01b5"
+      },
+      "declaration_identity": {
+        "git_blob": "0292032e52b4fb2fff81c527adbbda156542ffe8",
+        "bytes": 1172,
+        "sha256": "b2c605d5abf5b0c7cacdf07aaf77695d20bb1fb385096abed9ab28ec1e87f129"
+      }
+    },
+    {
+      "name": "fits_getD",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_getD",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 12256,
+      "end_utf16": 13037,
+      "full_header": "theorem fits_getD (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) :\n    ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2",
+      "full_declaration": "theorem fits_getD (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) :\n    ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2 := by\n  induction ps generalizing rs with\n  | nil =>\n      intro i hi\n      simp only [List.length_nil] at hi\n      omega\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          intro i hi\n          cases i with\n          | zero => exact ⟨h.1,h.2.1⟩\n          | succ i =>\n              have ht := ih rs h.2.2 i (by\n                simp only [List.length_cons] at hi\n                omega)\n              simpa only [List.getD_cons_succ] using ht",
+      "header_identity": {
+        "git_blob": "c2532920a13839a446844159121da66860ce86ac",
+        "bytes": 237,
+        "sha256": "619e88d2512ef4ec4f85f768e14473656e43371b46971222f8a291631aff3391"
+      },
+      "declaration_identity": {
+        "git_blob": "e1a001cf2ee256e6b31c4b49e2bf15873dad63ff",
+        "bytes": 799,
+        "sha256": "1c075beb64d04fc8c37e834b8842a3a2ae8a0d65baf867119ca5cca5835a45c8"
+      }
+    },
+    {
+      "name": "rank_ofFn",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank_ofFn",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 13039,
+      "end_utf16": 13512,
+      "full_header": "theorem rank_ofFn (d : Nat) :\n    ∀ f : Fin d → MarkedRun,\n      rank (List.ofFn f)=infiniteRank d (fun i => (f i).2)",
+      "full_declaration": "theorem rank_ofFn (d : Nat) :\n    ∀ f : Fin d → MarkedRun,\n      rank (List.ofFn f)=infiniteRank d (fun i => (f i).2) := by\n  induction d with\n  | zero =>\n      intro f\n      simp only [List.ofFn_zero,rank,infiniteRank]\n  | succ d ih =>\n      intro f\n      rw [List.ofFn_succ]\n      change mark (f 0).2+rank (List.ofFn (fun i => f i.succ)) =\n        mark (f 0).2+infiniteRank d (fun i => (f i.succ).2)\n      exact congrArg (fun n => mark (f 0).2+n) (ih (fun i => f i.succ))",
+      "header_identity": {
+        "git_blob": "01ec629996defb040e6ca94f8913206ed191e053",
+        "bytes": 121,
+        "sha256": "ddc2258366095ec046e60164a6b9efdde89e1607670977efa73fdc25775a9fb6"
+      },
+      "declaration_identity": {
+        "git_blob": "bbe734206a005d42468f71803bcb694637855f05",
+        "bytes": 477,
+        "sha256": "e9c2827d5e3a78b42eb72c4062001a620a9d9f1c49428ae04b13bd313a6f3e02"
+      }
+    },
+    {
+      "name": "rank_eq_getD",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_getD",
+      "private": false,
+      "kind": "theorem",
+      "start_utf16": 13515,
+      "end_utf16": 13831,
+      "full_header": "theorem rank_eq_getD (ps : List MarkedRun) :\n    rank ps=infiniteRank ps.length\n      (fun i : Fin ps.length => (ps.getD i.val (0,none)).2)",
+      "full_declaration": "theorem rank_eq_getD (ps : List MarkedRun) :\n    rank ps=infiniteRank ps.length\n      (fun i : Fin ps.length => (ps.getD i.val (0,none)).2) := by\n  rw [rank_eq_infiniteRank]\n  apply congrArg (infiniteRank ps.length)\n  funext i\n  change (ps[i.val]).2=(ps.getD i.val (0,none)).2\n  rw [getD_at ps i.val (0,none) i.isLt]",
+      "header_identity": {
+        "git_blob": "0be333001b04a2c2d481a50aa8802c65af7a6200",
+        "bytes": 139,
+        "sha256": "0c686dc969999aab843a43107c98afabaf7be4a73a5f15d3f65767abf17aac14"
+      },
+      "declaration_identity": {
+        "git_blob": "5bff53dbd84e4b879a01abdc3ed9264f6bfbe2f7",
+        "bytes": 316,
+        "sha256": "6ea0a8bf82d7dc1394bc3fb2996497f08eea8c8e0be7c328165c04b11bdd92c5"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "source_index": 1,
+      "type_index": 0,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.MarkedRun",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        0
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "MarkedRun",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        0
+      ],
+      "type_header_key": "header",
+      "kind": "abbrev",
+      "complete_source_declaration": "abbrev MarkedRun := Nat × Option Nat",
+      "complete_source_header": "abbrev MarkedRun",
+      "complete_source_type": "Type",
+      "source_header_identity": {
+        "git_blob": "695093ab2ce4968e6c7ede4c2d7db2ea479efddf",
+        "bytes": 16,
+        "sha256": "1e34bd80af71cd7536cd77978a162fee94ffd8334744d0ff5b05b4f8c171b064"
+      },
+      "source_header_start_utf16": 552,
+      "source_header_end_utf16": 568,
+      "complete_imported_example": "example :\n  (Type) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.MarkedRun",
+      "imported_example_identity": {
+        "git_blob": "b2ec98320126efc47e56833030335ba7c5322795",
+        "bytes": 82,
+        "sha256": "d1c09c4dc2dc50cc37cd0a83dd8f65ec7c1f4300a571bf2bd1247be998f66b78"
+      },
+      "driver_example_start_utf16": 297,
+      "driver_example_end_utf16": 379
+    },
+    {
+      "source_index": 1,
+      "type_index": 1,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.mark",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        1
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "mark",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        1
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def mark (o : Option Nat) : Nat := if o=none then 1 else 0",
+      "complete_source_header": "def mark (o : Option Nat) : Nat",
+      "complete_source_type": "∀ (o : Option Nat),\nNat",
+      "source_header_identity": {
+        "git_blob": "44d00340390af8ae9ab4330821e37889e075ab0d",
+        "bytes": 31,
+        "sha256": "043e12855302651d9288970b028fedd3ece2067203c0e8a70ab45bc05a15969f"
+      },
+      "source_header_start_utf16": 590,
+      "source_header_end_utf16": 621,
+      "complete_imported_example": "example :\n  (∀ (o : Option Nat),\n   Nat) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.mark",
+      "imported_example_identity": {
+        "git_blob": "e7f1cbb2ba542036a3e86018f282d45735884cb7",
+        "bytes": 101,
+        "sha256": "1a29d03817f9f7fb7f5422af329ed61b10346a6e999367c877d8224d0f5ac9c1"
+      },
+      "driver_example_start_utf16": 381,
+      "driver_example_end_utf16": 480
+    },
+    {
+      "source_index": 1,
+      "type_index": 2,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        2
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "rank",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        2
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def rank : List MarkedRun → Nat\n  | [] => 0\n  | (_,o)::ps => mark o + rank ps",
+      "complete_source_header": "def rank : List MarkedRun → Nat",
+      "complete_source_type": "List MarkedRun → Nat",
+      "source_header_identity": {
+        "git_blob": "2bf0fb9b38ea1240deaf09dae9e09331e3578da4",
+        "bytes": 33,
+        "sha256": "9717bea1b8a01bf04e9caf0c67f9e000a3e7359c74ab534af6cf56fc4116a76f"
+      },
+      "source_header_start_utf16": 650,
+      "source_header_end_utf16": 681,
+      "complete_imported_example": "example :\n  (List MarkedRun → Nat) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.rank",
+      "imported_example_identity": {
+        "git_blob": "32fd48eed33da0052a82b7dc59160259165e88f9",
+        "bytes": 95,
+        "sha256": "affe525aee9b6459c4a53690efd60e1b38480d251c53a3c47dea9798959f2fe9"
+      },
+      "driver_example_start_utf16": 482,
+      "driver_example_end_utf16": 575
+    },
+    {
+      "source_index": 1,
+      "type_index": 3,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.profileVector",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        3
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "profileVector",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        3
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def profileVector (ps : List MarkedRun) : Fin ps.length → Option Nat :=\n  fun i => (ps[i]).2",
+      "complete_source_header": "def profileVector (ps : List MarkedRun) : Fin ps.length → Option Nat",
+      "complete_source_type": "∀ (ps : List MarkedRun),\nFin ps.length → Option Nat",
+      "source_header_identity": {
+        "git_blob": "2d8138d9646753dcbc62cc250aa99d4d56f62198",
+        "bytes": 70,
+        "sha256": "4945be3785700e21e5ae0a66a06081cf0fa43301e8f8ab3f142d2789cab89c77"
+      },
+      "source_header_start_utf16": 729,
+      "source_header_end_utf16": 797,
+      "complete_imported_example": "example :\n  (∀ (ps : List MarkedRun),\n   Fin ps.length → Option Nat) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.profileVector",
+      "imported_example_identity": {
+        "git_blob": "f5219c92f7b4ef7d187b6b6aa6a1e42464edef39",
+        "bytes": 140,
+        "sha256": "6aebf79e42356744e73c02ad2f2dc14cf9076e811d96d1a9d7f976bb09c1183e"
+      },
+      "driver_example_start_utf16": 577,
+      "driver_example_end_utf16": 713
+    },
+    {
+      "source_index": 1,
+      "type_index": 4,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.Fits",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        4
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "Fits",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        4
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def Fits (K : Nat) : List MarkedRun → List Run → Prop\n  | [], [] => True\n  | (a,o)::ps, (b,n)::rs => a=b ∧ coordinateMatch o K n ∧ Fits K ps rs\n  | _, _ => False",
+      "complete_source_header": "def Fits (K : Nat) : List MarkedRun → List Run → Prop",
+      "complete_source_type": "∀ (K : Nat),\nList MarkedRun → List Run → Prop",
+      "source_header_identity": {
+        "git_blob": "05a2bb9d9c19d36e6f4e68ca62df0269cb748fc4",
+        "bytes": 57,
+        "sha256": "2366f83d828645abd61882e0aa6e407597fe9f110a2749e8bef703133c009ca5"
+      },
+      "source_header_start_utf16": 823,
+      "source_header_end_utf16": 876,
+      "complete_imported_example": "example :\n  (∀ (K : Nat),\n   List MarkedRun → List Run → Prop) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.Fits",
+      "imported_example_identity": {
+        "git_blob": "6e688d03f8ddade3735face5072adfdd77aa1b36",
+        "bytes": 127,
+        "sha256": "41faf4ed08dcf2cfb6bc4d16f56e1dac74cc7b3e381b3cb5ae9c557fc3b485ef"
+      },
+      "driver_example_start_utf16": 715,
+      "driver_example_end_utf16": 836
+    },
+    {
+      "source_index": 1,
+      "type_index": 5,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.addLength",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        5
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "addLength",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        5
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def addLength : Option Nat → Option Nat → Option Nat\n  | some a, some b => some (a+b)\n  | _, _ => none",
+      "complete_source_header": "def addLength : Option Nat → Option Nat → Option Nat",
+      "complete_source_type": "Option Nat → Option Nat → Option Nat",
+      "source_header_identity": {
+        "git_blob": "77cceb5de3f375c2c206be84c8f33e0537cfeba8",
+        "bytes": 56,
+        "sha256": "2a783c34a8fdde4b66a67a6c9d03b215bbf113d43d4f100c3a122e646b452c5e"
+      },
+      "source_header_start_utf16": 986,
+      "source_header_end_utf16": 1038,
+      "complete_imported_example": "example :\n  (Option Nat → Option Nat → Option Nat) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.addLength",
+      "imported_example_identity": {
+        "git_blob": "c86ed6bb92f8ee22defa73d82ee3a7ee23a1091e",
+        "bytes": 118,
+        "sha256": "2996356b9168433022e9e77568c2687bc70d350f4d5301c892a206e026e9cc99"
+      },
+      "driver_example_start_utf16": 838,
+      "driver_example_end_utf16": 952
+    },
+    {
+      "source_index": 1,
+      "type_index": 6,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.pushProfile",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        6
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "pushProfile",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        6
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def pushProfile (a : Nat) (o : Option Nat) (ps : List MarkedRun) : List MarkedRun :=\n  if o=some 0 then ps else\n    match ps with\n    | [] => [(a,o)]\n    | (b,p)::ps => if a=b then (a,addLength o p)::ps else (a,o)::(b,p)::ps",
+      "complete_source_header": "def pushProfile (a : Nat) (o : Option Nat) (ps : List MarkedRun) : List MarkedRun",
+      "complete_source_type": "∀ (a : Nat) (o : Option Nat) (ps : List MarkedRun),\nList MarkedRun",
+      "source_header_identity": {
+        "git_blob": "4ca1df469a802fceb48303f0292f73ffb54801ca",
+        "bytes": 81,
+        "sha256": "398a5f890ce1866aa770b304d24d76943c13137fe8816ecc8bde94da5bcdfc14"
+      },
+      "source_header_start_utf16": 1090,
+      "source_header_end_utf16": 1171,
+      "complete_imported_example": "example :\n  (∀ (a : Nat) (o : Option Nat) (ps : List MarkedRun),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.pushProfile",
+      "imported_example_identity": {
+        "git_blob": "bb38e73637044181ae61fecaef503207df1e4ff5",
+        "bytes": 151,
+        "sha256": "2b7b08bd8466089d5174786e44711365ed5f38b6ef3de6dc910f664235116b69"
+      },
+      "driver_example_start_utf16": 954,
+      "driver_example_end_utf16": 1103
+    },
+    {
+      "source_index": 1,
+      "type_index": 7,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.pushRun",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        7
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "pushRun",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        7
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def pushRun (a n : Nat) (rs : List Run) : List Run :=\n  if n=0 then rs else\n    match rs with\n    | [] => [(a,n)]\n    | (b,m)::rs => if a=b then (a,n+m)::rs else (a,n)::(b,m)::rs",
+      "complete_source_header": "def pushRun (a n : Nat) (rs : List Run) : List Run",
+      "complete_source_type": "∀ (a n : Nat) (rs : List Run),\nList Run",
+      "source_header_identity": {
+        "git_blob": "22dc76bf985414e3424f8a52fd61065802b39f2a",
+        "bytes": 50,
+        "sha256": "79263d00531fabf63030cafdc6cbe226647608377d081dd1b5a268caf2ded3ef"
+      },
+      "source_header_start_utf16": 1316,
+      "source_header_end_utf16": 1366,
+      "complete_imported_example": "example :\n  (∀ (a n : Nat) (rs : List Run),\n   List Run) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.pushRun",
+      "imported_example_identity": {
+        "git_blob": "bb41020805019c7248ce3ab9e5dee96cc2633f5d",
+        "bytes": 120,
+        "sha256": "34475c197d8ed5d0b40cc6ae1730e00f58822d282fafe7d66315751b1dc0e0a6"
+      },
+      "driver_example_start_utf16": 1105,
+      "driver_example_end_utf16": 1223
+    },
+    {
+      "source_index": 1,
+      "type_index": 8,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.normalizeProfile",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        8
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "normalizeProfile",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        8
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def normalizeProfile : List MarkedRun → List MarkedRun\n  | [] => []\n  | (a,o)::ps => pushProfile a o (normalizeProfile ps)",
+      "complete_source_header": "def normalizeProfile : List MarkedRun → List MarkedRun",
+      "complete_source_type": "List MarkedRun → List MarkedRun",
+      "source_header_identity": {
+        "git_blob": "4dbb2dc119db3b87f833fc7eaddd741effc8978d",
+        "bytes": 56,
+        "sha256": "a46d6e1fd9bbf01838ba2628be8733e6cd00d22c07023ec8ab18ea395ccabb7b"
+      },
+      "source_header_start_utf16": 1496,
+      "source_header_end_utf16": 1550,
+      "complete_imported_example": "example :\n  (List MarkedRun → List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.normalizeProfile",
+      "imported_example_identity": {
+        "git_blob": "9bb07698bd713aef02accb73ad3a44475da8bd71",
+        "bytes": 118,
+        "sha256": "d9639479052404eaffde334c808f820ba1147385f4606067a5f64f1c0cf22e4d"
+      },
+      "driver_example_start_utf16": 1225,
+      "driver_example_end_utf16": 1341
+    },
+    {
+      "source_index": 1,
+      "type_index": 9,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.normalizeRuns",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        9
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "normalizeRuns",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        9
+      ],
+      "type_header_key": "header",
+      "kind": "def",
+      "complete_source_declaration": "def normalizeRuns : List Run → List Run\n  | [] => []\n  | (a,n)::rs => pushRun a n (normalizeRuns rs)",
+      "complete_source_header": "def normalizeRuns : List Run → List Run",
+      "complete_source_type": "List Run → List Run",
+      "source_header_identity": {
+        "git_blob": "b463440146d19f7590caea8e2f9329f21f9c02d1",
+        "bytes": 41,
+        "sha256": "3ec80610171d7f3f33905ce81dbbeb14098cd92f7444348b0243e5e499080c29"
+      },
+      "source_header_start_utf16": 1620,
+      "source_header_end_utf16": 1659,
+      "complete_imported_example": "example :\n  (List Run → List Run) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.normalizeRuns",
+      "imported_example_identity": {
+        "git_blob": "ad4b01b52ed5957bd0cda2682e51ab1dd519fa77",
+        "bytes": 103,
+        "sha256": "efb0751d59c2cb0f4aa37d07136474d05ebc59e112bf2a719138f5c7a93b800c"
+      },
+      "driver_example_start_utf16": 1343,
+      "driver_example_end_utf16": 1444
+    },
+    {
+      "source_index": 1,
+      "type_index": 10,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_labels",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        10
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "fits_labels",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        10
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem fits_labels (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) : ps.map Prod.fst=rs.map Prod.fst := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => rfl\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          change a=b ∧ coordinateMatch o K n ∧ Fits K ps rs at h\n          simp only [List.map_cons,h.1,ih rs h.2.2]",
+      "complete_source_header": "theorem fits_labels (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) : ps.map Prod.fst=rs.map Prod.fst",
+      "complete_source_type": "∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\nps.map Prod.fst=rs.map Prod.fst",
+      "source_header_identity": {
+        "git_blob": "39ad73ca9958e8addf55fe5b8561ea4bea5cd428",
+        "bytes": 124,
+        "sha256": "3e42942a4f41e123920e4c12b2e3db5090e4529b92b4cd7502dac503a6d08dbd"
+      },
+      "source_header_start_utf16": 1722,
+      "source_header_end_utf16": 1846,
+      "complete_imported_example": "example :\n  (∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\n   ps.map Prod.fst=rs.map Prod.fst) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_labels",
+      "imported_example_identity": {
+        "git_blob": "ae09f7847a4ec102c0ac90bedb7b9acf72614532",
+        "bytes": 186,
+        "sha256": "21738e1cb32a9018719397310544d11226ab92541f6b61e3f2c0146fecb8e00c"
+      },
+      "driver_example_start_utf16": 1446,
+      "driver_example_end_utf16": 1630
+    },
+    {
+      "source_index": 1,
+      "type_index": 11,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_downward",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        11
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "fits_downward",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        11
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem fits_downward (A B : Nat) (hAB : A≤B)\n    (ps : List MarkedRun) (rs : List Run) (h : Fits B ps rs) : Fits A ps rs := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          exact ⟨h.1,coordinateMatch_downward o A B n hAB h.2.1,\n            ih rs h.2.2⟩",
+      "complete_source_header": "theorem fits_downward (A B : Nat) (hAB : A≤B)\n    (ps : List MarkedRun) (rs : List Run) (h : Fits B ps rs) : Fits A ps rs",
+      "complete_source_type": "∀ (A B : Nat) (hAB : A≤B) (ps : List MarkedRun) (rs : List Run) (h : Fits B ps rs),\nFits A ps rs",
+      "source_header_identity": {
+        "git_blob": "1e7c31e8ce0fd5b618755d6f177755ff0fd57127",
+        "bytes": 123,
+        "sha256": "bca77710d1061831ffa9f5daa785797d0da632c5aae11930aebdeeefff6245cc"
+      },
+      "source_header_start_utf16": 2248,
+      "source_header_end_utf16": 2369,
+      "complete_imported_example": "example :\n  (∀ (A B : Nat) (hAB : A≤B) (ps : List MarkedRun) (rs : List Run) (h : Fits B ps rs),\n   Fits A ps rs) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_downward",
+      "imported_example_identity": {
+        "git_blob": "54326cc154fa5154a638ae37ff4093d1a7a51bb9",
+        "bytes": 185,
+        "sha256": "2b83ad11064d25160a1eaf659c215250fce7ce14193f318a1dfdaf69de3dc476"
+      },
+      "driver_example_start_utf16": 1632,
+      "driver_example_end_utf16": 1813
+    },
+    {
+      "source_index": 1,
+      "type_index": 12,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_append",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        12
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "fits_append",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        12
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem fits_append (K : Nat) (ps qs : List MarkedRun) (rs ss : List Run)\n    (hP : Fits K ps rs) (hQ : Fits K qs ss) :\n    Fits K (ps++qs) (rs++ss) := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact hQ\n      | cons r rs => exact False.elim hP\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim hP\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          exact ⟨hP.1,hP.2.1,ih rs hP.2.2⟩",
+      "complete_source_header": "theorem fits_append (K : Nat) (ps qs : List MarkedRun) (rs ss : List Run)\n    (hP : Fits K ps rs) (hQ : Fits K qs ss) :\n    Fits K (ps++qs) (rs++ss)",
+      "complete_source_type": "∀ (K : Nat) (ps qs : List MarkedRun) (rs ss : List Run) (hP : Fits K ps rs) (hQ : Fits K qs ss),\nFits K (ps++qs) (rs++ss)",
+      "source_header_identity": {
+        "git_blob": "dfa58c35af7ae6dbe6d3473a100784e7cb7ba0c3",
+        "bytes": 148,
+        "sha256": "41b6863fabbb402fc2a5180deb4a3c34cae156402dec939e2bc9a6bedd4fce1a"
+      },
+      "source_header_start_utf16": 2757,
+      "source_header_end_utf16": 2905,
+      "complete_imported_example": "example :\n  (∀ (K : Nat) (ps qs : List MarkedRun) (rs ss : List Run) (hP : Fits K ps rs) (hQ : Fits K qs ss),\n   Fits K (ps++qs) (rs++ss)) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_append",
+      "imported_example_identity": {
+        "git_blob": "73f9bb7bdad7617d17567806b655989fd74cc827",
+        "bytes": 206,
+        "sha256": "5c237baf34c2356134180d2b8b49320935e255eb67d4683da3075e8ca2058a5b"
+      },
+      "driver_example_start_utf16": 1815,
+      "driver_example_end_utf16": 2019
+    },
+    {
+      "source_index": 1,
+      "type_index": 13,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank_append",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        19
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "rank_append",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        13
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem rank_append (ps qs : List MarkedRun) :\n    rank (ps++qs)=rank ps+rank qs := by\n  induction ps with\n  | nil => simp only [List.nil_append,rank,Nat.zero_add]\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      simp only [List.cons_append,rank,ih,Nat.add_assoc]",
+      "complete_source_header": "theorem rank_append (ps qs : List MarkedRun) :\n    rank (ps++qs)=rank ps+rank qs",
+      "complete_source_type": "∀ (ps qs : List MarkedRun),\nrank (ps++qs)=rank ps+rank qs",
+      "source_header_identity": {
+        "git_blob": "62ff714f24ea36b92f0438e7266da1295cf28f79",
+        "bytes": 80,
+        "sha256": "36ec3ca5f3b69428772f124ce207d67b60c689348b15f3c9622e5f81149edf3f"
+      },
+      "source_header_start_utf16": 7183,
+      "source_header_end_utf16": 7263,
+      "complete_imported_example": "example :\n  (∀ (ps qs : List MarkedRun),\n   rank (ps++qs)=rank ps+rank qs) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.rank_append",
+      "imported_example_identity": {
+        "git_blob": "86973b44075885bbf910135ebab63309446d2d26",
+        "bytes": 142,
+        "sha256": "8d42425170830a15f8db9f5c22c5439e87441942c1f70b78fbdf2e95b64c4227"
+      },
+      "driver_example_start_utf16": 2021,
+      "driver_example_end_utf16": 2161
+    },
+    {
+      "source_index": 1,
+      "type_index": 14,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.normalize_runs_spec",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        21
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "normalize_runs_spec",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        14
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem normalize_runs_spec (rs : List Run) :\n    Reduced (normalizeRuns rs) ∧ expand (normalizeRuns rs)=expand rs := by\n  induction rs with\n  | nil => exact ⟨True.intro,rfl⟩\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      refine ⟨push_reduced a n (normalizeRuns rs) ih.1,?_⟩\n      calc\n        expand (pushRun a n (normalizeRuns rs)) =\n            List.replicate n a++expand (normalizeRuns rs) :=\n          push_expand a n (normalizeRuns rs)\n        _ = List.replicate n a++expand rs :=\n          congrArg (fun w => List.replicate n a++w) ih.2\n        _ = expand ((a,n)::rs) := rfl\n\n/-- Every finite length and simultaneous infinite reserve survives merging. -/",
+      "complete_source_header": "theorem normalize_runs_spec (rs : List Run) :\n    Reduced (normalizeRuns rs) ∧ expand (normalizeRuns rs)=expand rs",
+      "complete_source_type": "∀ (rs : List Run),\nReduced (normalizeRuns rs) ∧ expand (normalizeRuns rs)=expand rs",
+      "source_header_identity": {
+        "git_blob": "cb4abed09541d9c6215b8b864778d6bf2f93d9db",
+        "bytes": 116,
+        "sha256": "6efcbbac5f82ea777777623c76a00dd0092630acd2d3b94a448fd9932cb3842f"
+      },
+      "source_header_start_utf16": 8296,
+      "source_header_end_utf16": 8410,
+      "complete_imported_example": "example :\n  (∀ (rs : List Run),\n   Reduced (normalizeRuns rs) ∧ expand (normalizeRuns rs)=expand rs) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.normalize_runs_spec",
+      "imported_example_identity": {
+        "git_blob": "bd2709d500b35e8b1dfac70c4b4709c8327fa278",
+        "bytes": 178,
+        "sha256": "c09be84fddf07c038b565cc3ddd0810dc9f0051e0ead1c4cca43f111e58a18f5"
+      },
+      "driver_example_start_utf16": 2163,
+      "driver_example_end_utf16": 2337
+    },
+    {
+      "source_index": 1,
+      "type_index": 15,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.normalize_fits",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        22
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "normalize_fits",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        15
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem normalize_fits (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs) :\n    Fits K (normalizeProfile ps) (normalizeRuns rs) := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          change a=b ∧ coordinateMatch o K n ∧ Fits K ps rs at h\n          rcases h with ⟨hab,hN,hTail⟩\n          subst b\n          exact fits_push K hK a o n (normalizeProfile ps) (normalizeRuns rs)\n            hN (ih rs hTail)\n\n/-- Equal-label merging never increases the number of unbounded pieces. -/",
+      "complete_source_header": "theorem normalize_fits (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs) :\n    Fits K (normalizeProfile ps) (normalizeRuns rs)",
+      "complete_source_type": "∀ (K : Nat) (hK : 0<K) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\nFits K (normalizeProfile ps) (normalizeRuns rs)",
+      "source_header_identity": {
+        "git_blob": "e259cbc314dfee569cb991be1bc17c690108a6bd",
+        "bytes": 158,
+        "sha256": "aca44add0603eadf9dd025e670ed081c56d53dc38f8d30f55bab92608715fa00"
+      },
+      "source_header_start_utf16": 8963,
+      "source_header_end_utf16": 9121,
+      "complete_imported_example": "example :\n  (∀ (K : Nat) (hK : 0<K) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\n   Fits K (normalizeProfile ps) (normalizeRuns rs)) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.normalize_fits",
+      "imported_example_identity": {
+        "git_blob": "40626085331794e3b31bda7e7dae785a3069e267",
+        "bytes": 216,
+        "sha256": "9ab79e490d04093b21668dec6e9538902f48ec69b058ce320e4efea3726f295e"
+      },
+      "driver_example_start_utf16": 2339,
+      "driver_example_end_utf16": 2553
+    },
+    {
+      "source_index": 1,
+      "type_index": 16,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.normalize_rank_le",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        23
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "normalize_rank_le",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        16
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem normalize_rank_le (ps : List MarkedRun) :\n    rank (normalizeProfile ps)≤rank ps := by\n  induction ps with\n  | nil => exact Nat.le_refl 0\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      have h := rank_push a o (normalizeProfile ps)\n      change rank (pushProfile a o (normalizeProfile ps)) ≤ mark o+rank ps\n      omega\n\n/-- This literal list count equals the existing finite-vector infiniteRank. -/",
+      "complete_source_header": "theorem normalize_rank_le (ps : List MarkedRun) :\n    rank (normalizeProfile ps)≤rank ps",
+      "complete_source_type": "∀ (ps : List MarkedRun),\nrank (normalizeProfile ps)≤rank ps",
+      "source_header_identity": {
+        "git_blob": "08b9c74426a6e7aac3c4e55a09681295fa919178",
+        "bytes": 90,
+        "sha256": "29c97cccb601d27a90934cf3c189696b790be3486cdb036510f9fc81ee7e8082"
+      },
+      "source_header_start_utf16": 9723,
+      "source_header_end_utf16": 9811,
+      "complete_imported_example": "example :\n  (∀ (ps : List MarkedRun),\n   rank (normalizeProfile ps)≤rank ps) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.normalize_rank_le",
+      "imported_example_identity": {
+        "git_blob": "0a492cbf6e6c3e014ec392353bfeb6bc1b7fa75a",
+        "bytes": 152,
+        "sha256": "7a4b4df4e2b0781fcd00a0a0633fb99dc572517bba6adca168e5bb101dda12ce"
+      },
+      "driver_example_start_utf16": 2555,
+      "driver_example_end_utf16": 2703
+    },
+    {
+      "source_index": 1,
+      "type_index": 17,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_infiniteRank",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        24
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "rank_eq_infiniteRank",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        17
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem rank_eq_infiniteRank (ps : List MarkedRun) :\n    rank ps=infiniteRank ps.length (profileVector ps) := by\n  induction ps with\n  | nil => rfl\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      change mark o+rank ps = mark o+\n        infiniteRank ps.length (fun i => (ps[i]).2)\n      exact congrArg (fun n => mark o+n) ih",
+      "complete_source_header": "theorem rank_eq_infiniteRank (ps : List MarkedRun) :\n    rank ps=infiniteRank ps.length (profileVector ps)",
+      "complete_source_type": "∀ (ps : List MarkedRun),\nrank ps=infiniteRank ps.length (profileVector ps)",
+      "source_header_identity": {
+        "git_blob": "d329d96651797eb299732b98f897f3ecbd661257",
+        "bytes": 106,
+        "sha256": "b38e5c5bec81ffb37d6007d3c6d4052a763604dd4e201342c94ae8c743505f77"
+      },
+      "source_header_start_utf16": 10134,
+      "source_header_end_utf16": 10240,
+      "complete_imported_example": "example :\n  (∀ (ps : List MarkedRun),\n   rank ps=infiniteRank ps.length (profileVector ps)) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_infiniteRank",
+      "imported_example_identity": {
+        "git_blob": "851beefbc8b42642ababc0ecf27e18ed1f9fdf59",
+        "bytes": 168,
+        "sha256": "4c5266e9f6387a3534e535ef41f6fd5558e65a1f48af3377efc9d1c6747bc337"
+      },
+      "driver_example_start_utf16": 2705,
+      "driver_example_end_utf16": 2871
+    },
+    {
+      "source_index": 1,
+      "type_index": 18,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.getD_at",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        25
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "getD_at",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        18
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem getD_at {α : Type} (xs : List α) (i : Nat) (d : α)\n    (hi : i<xs.length) : xs.getD i d=xs[i] := by\n  simp only [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,Option.getD_some]",
+      "complete_source_header": "theorem getD_at {α : Type} (xs : List α) (i : Nat) (d : α)\n    (hi : i<xs.length) : xs.getD i d=xs[i]",
+      "complete_source_type": "∀ {α : Type} (xs : List α) (i : Nat) (d : α) (hi : i<xs.length),\nxs.getD i d=xs[i]",
+      "source_header_identity": {
+        "git_blob": "13a9ac2ae646d0613f6f76db1c5c8655dbd0ab53",
+        "bytes": 104,
+        "sha256": "9cd32174de1f633b22d9d81cc5a7e2988caa683ffa056b7cf986321b804dad4d"
+      },
+      "source_header_start_utf16": 10464,
+      "source_header_end_utf16": 10565,
+      "complete_imported_example": "example :\n  (∀ {α : Type} (xs : List α) (i : Nat) (d : α) (hi : i<xs.length),\n   xs.getD i d=xs[i]) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.getD_at",
+      "imported_example_identity": {
+        "git_blob": "7eb8821a51fc77ff75a965656b248366be6f82b9",
+        "bytes": 166,
+        "sha256": "b74a3811e9d78832fadf1a647d4ad7ae1089034381c7bfaa7d774f8ccd2a7982"
+      },
+      "driver_example_start_utf16": 2873,
+      "driver_example_end_utf16": 3034
+    },
+    {
+      "source_index": 1,
+      "type_index": 19,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_length",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        26
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "fits_length",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        19
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem fits_length (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) : ps.length=rs.length := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => rfl\n      | cons r rs => exact False.elim h\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          exact congrArg Nat.succ (ih rs h.2.2)",
+      "complete_source_header": "theorem fits_length (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) : ps.length=rs.length",
+      "complete_source_type": "∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\nps.length=rs.length",
+      "source_header_identity": {
+        "git_blob": "e3a4dd94bcd239c329cc6e310dc4580d94fc8bb8",
+        "bytes": 112,
+        "sha256": "6ec64aed6d2d226054d07bcf145f7a784dd05d4a1559a3a1a0056590695c74e1"
+      },
+      "source_header_start_utf16": 10659,
+      "source_header_end_utf16": 10771,
+      "complete_imported_example": "example :\n  (∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\n   ps.length=rs.length) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_length",
+      "imported_example_identity": {
+        "git_blob": "fb50b3c197454a9a42dbb85a02829e83caffc525",
+        "bytes": 174,
+        "sha256": "776df6e4d2b906d24f3f0817de526cb511cdf17b8a1920ced992c280906bec7a"
+      },
+      "driver_example_start_utf16": 3036,
+      "driver_example_end_utf16": 3208
+    },
+    {
+      "source_index": 1,
+      "type_index": 20,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_of_getD",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        27
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "fits_of_getD",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        20
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem fits_of_getD (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (hLength : ps.length=rs.length)\n    (h : ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2) :\n    Fits K ps rs := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs =>\n          simp only [List.length_nil,List.length_cons] at hLength\n          omega\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil =>\n          simp only [List.length_nil,List.length_cons] at hLength\n          omega\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          have hHead := h 0 (by simp only [List.length_cons]; omega)\n          have hHead' : a=b ∧ coordinateMatch o K n := by\n            simpa only [List.getD_cons_zero] using hHead\n          refine ⟨hHead'.1,hHead'.2,ih rs ?_ ?_⟩\n          · simp only [List.length_cons] at hLength\n            omega\n          · intro i hi\n            have hNext := h (i+1) (by simp only [List.length_cons]; omega)\n            simpa only [List.getD_cons_succ] using hNext",
+      "complete_source_header": "theorem fits_of_getD (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (hLength : ps.length=rs.length)\n    (h : ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2) :\n    Fits K ps rs",
+      "complete_source_type": "∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (hLength : ps.length=rs.length) (h : ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2),\nFits K ps rs",
+      "source_header_identity": {
+        "git_blob": "236ee35543f2cb5fe96a8c0805affb8972ec84b2",
+        "bytes": 276,
+        "sha256": "7e34ef1ddf745e77b0c0db1883317e249d734f2ce54c5a4ddf291dd3e4eb01b5"
+      },
+      "source_header_start_utf16": 11104,
+      "source_header_end_utf16": 11374,
+      "complete_imported_example": "example :\n  (∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (hLength : ps.length=rs.length) (h : ∀ i, i<ps.length →\n         (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n         coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2),\n   Fits K ps rs) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_of_getD",
+      "imported_example_identity": {
+        "git_blob": "c2d378c2b83f114332cf7744da3411e91a04f97e",
+        "bytes": 336,
+        "sha256": "3d5034e68266fc9a10d7458c79ef35f60e7b789ec4a0678388c3744577361c7e"
+      },
+      "driver_example_start_utf16": 3210,
+      "driver_example_end_utf16": 3538
+    },
+    {
+      "source_index": 1,
+      "type_index": 21,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.fits_getD",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        28
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "fits_getD",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        21
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem fits_getD (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) :\n    ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2 := by\n  induction ps generalizing rs with\n  | nil =>\n      intro i hi\n      simp only [List.length_nil] at hi\n      omega\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim h\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          intro i hi\n          cases i with\n          | zero => exact ⟨h.1,h.2.1⟩\n          | succ i =>\n              have ht := ih rs h.2.2 i (by\n                simp only [List.length_cons] at hi\n                omega)\n              simpa only [List.getD_cons_succ] using ht",
+      "complete_source_header": "theorem fits_getD (K : Nat) (ps : List MarkedRun) (rs : List Run)\n    (h : Fits K ps rs) :\n    ∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2",
+      "complete_source_type": "∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\n∀ i, i<ps.length →\n      (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n      coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2",
+      "source_header_identity": {
+        "git_blob": "c2532920a13839a446844159121da66860ce86ac",
+        "bytes": 237,
+        "sha256": "619e88d2512ef4ec4f85f768e14473656e43371b46971222f8a291631aff3391"
+      },
+      "source_header_start_utf16": 12256,
+      "source_header_end_utf16": 12487,
+      "complete_imported_example": "example :\n  (∀ (K : Nat) (ps : List MarkedRun) (rs : List Run) (h : Fits K ps rs),\n   ∀ i, i<ps.length →\n         (ps.getD i (0,none)).1=(rs.getD i (0,0)).1 ∧\n         coordinateMatch (ps.getD i (0,none)).2 K (rs.getD i (0,0)).2) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.fits_getD",
+      "imported_example_identity": {
+        "git_blob": "667afe844fe9a15840a1b0e78171ea1ac6e6652f",
+        "bytes": 301,
+        "sha256": "b4db1b23109a59cce939ff5ab3e0237f0bf67a82d789532c8a66f32452806dd7"
+      },
+      "driver_example_start_utf16": 3540,
+      "driver_example_end_utf16": 3833
+    },
+    {
+      "source_index": 1,
+      "type_index": 22,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank_ofFn",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        29
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "rank_ofFn",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        22
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem rank_ofFn (d : Nat) :\n    ∀ f : Fin d → MarkedRun,\n      rank (List.ofFn f)=infiniteRank d (fun i => (f i).2) := by\n  induction d with\n  | zero =>\n      intro f\n      simp only [List.ofFn_zero,rank,infiniteRank]\n  | succ d ih =>\n      intro f\n      rw [List.ofFn_succ]\n      change mark (f 0).2+rank (List.ofFn (fun i => f i.succ)) =\n        mark (f 0).2+infiniteRank d (fun i => (f i.succ).2)\n      exact congrArg (fun n => mark (f 0).2+n) (ih (fun i => f i.succ))",
+      "complete_source_header": "theorem rank_ofFn (d : Nat) :\n    ∀ f : Fin d → MarkedRun,\n      rank (List.ofFn f)=infiniteRank d (fun i => (f i).2)",
+      "complete_source_type": "∀ (d : Nat),\n∀ f : Fin d → MarkedRun,\n      rank (List.ofFn f)=infiniteRank d (fun i => (f i).2)",
+      "source_header_identity": {
+        "git_blob": "01ec629996defb040e6ca94f8913206ed191e053",
+        "bytes": 121,
+        "sha256": "ddc2258366095ec046e60164a6b9efdde89e1607670977efa73fdc25775a9fb6"
+      },
+      "source_header_start_utf16": 13039,
+      "source_header_end_utf16": 13156,
+      "complete_imported_example": "example :\n  (∀ (d : Nat),\n   ∀ f : Fin d → MarkedRun,\n         rank (List.ofFn f)=infiniteRank d (fun i => (f i).2)) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.rank_ofFn",
+      "imported_example_identity": {
+        "git_blob": "e753c328380fe790c4e52d6a0d83823a0e6db284",
+        "bytes": 186,
+        "sha256": "79674c8125db1d6ba9437d19199fcb54553fe3da03ddb5ac3955f6c9986ca998"
+      },
+      "driver_example_start_utf16": 3835,
+      "driver_example_end_utf16": 4015
+    },
+    {
+      "source_index": 1,
+      "type_index": 23,
+      "module": "P196.CarrySwitchProfileFragments",
+      "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+      "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_getD",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "driver": {
+        "git_blob": "da02986787704c5e1f1e7af2afed32fec067c38a",
+        "bytes": 4679,
+        "sha256": "6dc9ef0590e64ae8fe5b22dabb79b4470ccd501fc6f8dcbbf2c1f2436a09cb36"
+      },
+      "api": {
+        "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+        "bytes": 2710242,
+        "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+      },
+      "type_api": {
+        "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+        "bytes": 110173,
+        "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+      },
+      "source_declaration_path": [
+        "selected_sources",
+        1,
+        "complete_declarations",
+        30
+      ],
+      "source_declaration_text_key": "exact_text",
+      "source_declaration_name_key": "name",
+      "source_declaration_name": "rank_eq_getD",
+      "type_contract_path": [
+        "targets",
+        2,
+        "types",
+        23
+      ],
+      "type_header_key": "header",
+      "kind": "theorem",
+      "complete_source_declaration": "theorem rank_eq_getD (ps : List MarkedRun) :\n    rank ps=infiniteRank ps.length\n      (fun i : Fin ps.length => (ps.getD i.val (0,none)).2) := by\n  rw [rank_eq_infiniteRank]\n  apply congrArg (infiniteRank ps.length)\n  funext i\n  change (ps[i.val]).2=(ps.getD i.val (0,none)).2\n  rw [getD_at ps i.val (0,none) i.isLt]\n\n#print axioms normalize_runs_spec\n#print axioms normalize_fits\n#print axioms normalize_rank_le\n#print axioms rank_eq_infiniteRank",
+      "complete_source_header": "theorem rank_eq_getD (ps : List MarkedRun) :\n    rank ps=infiniteRank ps.length\n      (fun i : Fin ps.length => (ps.getD i.val (0,none)).2)",
+      "complete_source_type": "∀ (ps : List MarkedRun),\nrank ps=infiniteRank ps.length\n      (fun i : Fin ps.length => (ps.getD i.val (0,none)).2)",
+      "source_header_identity": {
+        "git_blob": "0be333001b04a2c2d481a50aa8802c65af7a6200",
+        "bytes": 139,
+        "sha256": "0c686dc969999aab843a43107c98afabaf7be4a73a5f15d3f65767abf17aac14"
+      },
+      "source_header_start_utf16": 13515,
+      "source_header_end_utf16": 13654,
+      "complete_imported_example": "example :\n  (∀ (ps : List MarkedRun),\n   rank ps=infiniteRank ps.length\n         (fun i : Fin ps.length => (ps.getD i.val (0,none)).2)) :=\n  @N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_getD",
+      "imported_example_identity": {
+        "git_blob": "0c290ee2a319ec4d01dd63b27ff5b20648f0d2a6",
+        "bytes": 204,
+        "sha256": "52d28e5294fa68aaae43753135d23494fa97a3c456b823746f4dca476012b618"
+      },
+      "driver_example_start_utf16": 4017,
+      "driver_example_end_utf16": 4219
+    }
+  ],
+  "public_type_order": [
+    "N152CarrySeparation.CarrySwitchProfileFragments.MarkedRun",
+    "N152CarrySeparation.CarrySwitchProfileFragments.mark",
+    "N152CarrySeparation.CarrySwitchProfileFragments.rank",
+    "N152CarrySeparation.CarrySwitchProfileFragments.profileVector",
+    "N152CarrySeparation.CarrySwitchProfileFragments.Fits",
+    "N152CarrySeparation.CarrySwitchProfileFragments.addLength",
+    "N152CarrySeparation.CarrySwitchProfileFragments.pushProfile",
+    "N152CarrySeparation.CarrySwitchProfileFragments.pushRun",
+    "N152CarrySeparation.CarrySwitchProfileFragments.normalizeProfile",
+    "N152CarrySeparation.CarrySwitchProfileFragments.normalizeRuns",
+    "N152CarrySeparation.CarrySwitchProfileFragments.fits_labels",
+    "N152CarrySeparation.CarrySwitchProfileFragments.fits_downward",
+    "N152CarrySeparation.CarrySwitchProfileFragments.fits_append",
+    "N152CarrySeparation.CarrySwitchProfileFragments.rank_append",
+    "N152CarrySeparation.CarrySwitchProfileFragments.normalize_runs_spec",
+    "N152CarrySeparation.CarrySwitchProfileFragments.normalize_fits",
+    "N152CarrySeparation.CarrySwitchProfileFragments.normalize_rank_le",
+    "N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_infiniteRank",
+    "N152CarrySeparation.CarrySwitchProfileFragments.getD_at",
+    "N152CarrySeparation.CarrySwitchProfileFragments.fits_length",
+    "N152CarrySeparation.CarrySwitchProfileFragments.fits_of_getD",
+    "N152CarrySeparation.CarrySwitchProfileFragments.fits_getD",
+    "N152CarrySeparation.CarrySwitchProfileFragments.rank_ofFn",
+    "N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_getD"
+  ],
+  "ordered_audits": [
+    "N152CarrySeparation.CarrySwitchProfileFragments.normalize_runs_spec",
+    "N152CarrySeparation.CarrySwitchProfileFragments.normalize_fits",
+    "N152CarrySeparation.CarrySwitchProfileFragments.normalize_rank_le",
+    "N152CarrySeparation.CarrySwitchProfileFragments.rank_eq_infiniteRank"
+  ],
+  "baseline": {
+    "source": {
+      "git_blob": "9819d0cd02a535246a91f6e1406fe5743e0552d8",
+      "bytes": 14238,
+      "sha256": "c31b5ebd18b4bb88b77851ec050d7d9a9f101d5fbec274e913c3fd20c9a2fe69"
+    },
+    "api": {
+      "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+      "bytes": 2710242,
+      "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+    },
+    "type_api": {
+      "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+      "bytes": 110173,
+      "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+    },
+    "original26_adoption": {
+      "git_blob": "d9cfe702b741e41a7a8b3f5ff3408532dc0dc214",
+      "bytes": 10880,
+      "sha256": "caa69cbdc85d6e2ad2519ccf22c77b150758dafa3545a57d0be9a30c2cda449e"
+    },
+    "original26_stdout": {
+      "git_blob": "529732f0e77a8fa432b38ed69696dfbf5ec99cf0",
+      "bytes": 1513,
+      "sha256": "cc5e430e4fa66ba87c7ffada8a32e0793f87deb50ffb358358fe6c77a54d4c16"
+    },
+    "scope": "Unchanged definitions, headers, imported type examples and unedited proof bodies retain the earlier exact source/type review. Original9819 was rejected; no original object is admitted."
+  },
+  "whole_inverse": {
+    "git_blob": "a89b788eb93e1d656b8f0541ec3c6f9c83337bda",
+    "bytes": 31900,
+    "sha256": "88f2a83ba7481ae671ea861467066635ee08145ace82dcaf999330367b90ac4b"
+  },
+  "changed_proofs": [
+    "push_expand",
+    "rank_push",
+    "rank_eq_getD"
+  ],
+  "imports": [
+    "P196.CarrySwitchRunControl",
+    "P196.CarrySwitchGlobalRank"
+  ],
+  "direct_import_qualification": [
+    {
+      "module": "P196.CarrySwitchRunControl",
+      "source": {
+        "git_blob": "f5905d36d4fe0b3d0512d28e5d3c1b8e2a8c9cd6",
+        "bytes": 12067,
+        "sha256": "89ddde1ba78d4ecd07a48424be7f5d11f56d2afa88715676d1c7dd61d0552ad9"
+      },
+      "object": {
+        "bytes": 532760,
+        "git_blob": "8c642147c78ee6124abcb00cd70563954dbd6da6",
+        "sha256": "c0b6f36c7b8b502e010ffe633c56645cd6872016dc25c831220e2d6c1cf8f332"
+      },
+      "adoption": {
+        "git_blob": "d9cfe702b741e41a7a8b3f5ff3408532dc0dc214",
+        "bytes": 10880,
+        "sha256": "caa69cbdc85d6e2ad2519ccf22c77b150758dafa3545a57d0be9a30c2cda449e"
+      },
+      "scope": "Actual original26 source plus full8type PASS, three ordered audits; copied only."
+    },
+    {
+      "index": 24,
+      "module": "P196.CarrySwitchGlobalRank",
+      "source": {
+        "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+        "bytes": 6865,
+        "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91"
+      },
+      "object": {
+        "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0",
+        "bytes": 211096,
+        "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e"
+      },
+      "imports": [
+        "P196.CarrySwitchCofinalMaximal"
+      ],
+      "kind": "ROOT361_ORIGINAL_NAMED_AUDITS",
+      "transport": {
+        "kind": "EXACT_RAW_GIT_OBJECT",
+        "payload": {
+          "bytes": 211096,
+          "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0",
+          "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e"
+        },
+        "object": {
+          "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0",
+          "bytes": 211096,
+          "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e"
+        },
+        "retained_path": "prior_object_carriers/P196.CarrySwitchGlobalRank.olean",
+        "carrier_descriptor": null
+      },
+      "restore_receipt_path": "restored_24/RESTORE_RECEIPT.json",
+      "expected_restore_record_digest": {
+        "sha256": "f7f2bc949e1618d241980e4c8199ece26380954bcf3a674692e854ef488032f6",
+        "bytes": 1923
+      },
+      "original_qualification_locator": {
+        "document": {
+          "git_blob": "47bdc2d04470a1e8831ee69b87d80165e3752478",
+          "bytes": 307993,
+          "sha256": "937a9d0fc43cee552bc2c6396711e8f11f32c7728f1213dc470096ebb5a6be70"
+        },
+        "path": [
+          "restored_rows",
+          24
+        ]
+      },
+      "original_qualification_digest": {
+        "git_blob": "20a83e77c3589b32138b4c0ed5062d75e555d575",
+        "bytes": 1886,
+        "sha256": "7b27a06d8736a745a3f6a5ed5abd8a9071807139de3bb0f996b65c9f709bf668"
+      },
+      "catalogue_row": {
+        "carrier_descriptor": null,
+        "imports": [
+          "P196.CarrySwitchCofinalMaximal"
+        ],
+        "kind": "ROOT361_ORIGINAL_NAMED_AUDITS",
+        "module": "P196.CarrySwitchGlobalRank",
+        "object": {
+          "bytes": 211096,
+          "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0",
+          "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e"
+        },
+        "payload": {
+          "bytes": 211096,
+          "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0",
+          "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e"
+        },
+        "retained_path": "prior_object_carriers/P196.CarrySwitchGlobalRank.olean",
+        "route": "RAW_GIT",
+        "source": {
+          "bytes": 6865,
+          "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+          "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91"
+        }
+      }
+    }
+  ],
+  "complete_prior_provider_reference": {
+    "git_blob": "134d70de5daa20ed451cfea40af48893376884b2",
+    "bytes": 31044,
+    "sha256": "9cfdedc3bd831fc34d5eba885e843fb2437d34818df5e52b19af521035788ba6"
+  },
+  "counts": {
+    "declarations": 31,
+    "public_types": 24,
+    "ordered_audits": 4,
+    "changed_private_proofs": 2,
+    "changed_public_proofs": 1,
+    "changed_definitions": 0,
+    "changed_headers": 0
+  },
+  "author_checks": [
+    {
+      "name": "31 declarations",
+      "ok": true
+    },
+    {
+      "name": "MarkedRun same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "MarkedRun exact header",
+      "ok": true
+    },
+    {
+      "name": "MarkedRun full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "mark same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "mark exact header",
+      "ok": true
+    },
+    {
+      "name": "mark full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "rank same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "rank exact header",
+      "ok": true
+    },
+    {
+      "name": "rank full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "profileVector same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "profileVector exact header",
+      "ok": true
+    },
+    {
+      "name": "profileVector full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "Fits same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "Fits exact header",
+      "ok": true
+    },
+    {
+      "name": "Fits full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "addLength same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "addLength exact header",
+      "ok": true
+    },
+    {
+      "name": "addLength full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "pushProfile same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "pushProfile exact header",
+      "ok": true
+    },
+    {
+      "name": "pushProfile full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "pushRun same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "pushRun exact header",
+      "ok": true
+    },
+    {
+      "name": "pushRun full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "normalizeProfile same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "normalizeProfile exact header",
+      "ok": true
+    },
+    {
+      "name": "normalizeProfile full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "normalizeRuns same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "normalizeRuns exact header",
+      "ok": true
+    },
+    {
+      "name": "normalizeRuns full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "fits_labels same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "fits_labels exact header",
+      "ok": true
+    },
+    {
+      "name": "fits_labels full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "fits_downward same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "fits_downward exact header",
+      "ok": true
+    },
+    {
+      "name": "fits_downward full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "fits_append same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "fits_append exact header",
+      "ok": true
+    },
+    {
+      "name": "fits_append full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "match_add same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "match_add exact header",
+      "ok": true
+    },
+    {
+      "name": "match_add full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "match_zero same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "match_zero exact header",
+      "ok": true
+    },
+    {
+      "name": "match_zero full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "push_expand same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "push_expand exact header",
+      "ok": true
+    },
+    {
+      "name": "push_reduced same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "push_reduced exact header",
+      "ok": true
+    },
+    {
+      "name": "push_reduced full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "fits_push same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "fits_push exact header",
+      "ok": true
+    },
+    {
+      "name": "fits_push full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "mark_add same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "mark_add exact header",
+      "ok": true
+    },
+    {
+      "name": "mark_add full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "rank_append same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "rank_append exact header",
+      "ok": true
+    },
+    {
+      "name": "rank_append full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "rank_push same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "rank_push exact header",
+      "ok": true
+    },
+    {
+      "name": "normalize_runs_spec same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "normalize_runs_spec exact header",
+      "ok": true
+    },
+    {
+      "name": "normalize_runs_spec full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "normalize_fits same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "normalize_fits exact header",
+      "ok": true
+    },
+    {
+      "name": "normalize_fits full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "normalize_rank_le same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "normalize_rank_le exact header",
+      "ok": true
+    },
+    {
+      "name": "normalize_rank_le full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "rank_eq_infiniteRank same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "rank_eq_infiniteRank exact header",
+      "ok": true
+    },
+    {
+      "name": "rank_eq_infiniteRank full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "getD_at same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "getD_at exact header",
+      "ok": true
+    },
+    {
+      "name": "getD_at full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "fits_length same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "fits_length exact header",
+      "ok": true
+    },
+    {
+      "name": "fits_length full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "fits_of_getD same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "fits_of_getD exact header",
+      "ok": true
+    },
+    {
+      "name": "fits_of_getD full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "fits_getD same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "fits_getD exact header",
+      "ok": true
+    },
+    {
+      "name": "fits_getD full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "rank_ofFn same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "rank_ofFn exact header",
+      "ok": true
+    },
+    {
+      "name": "rank_ofFn full unchanged body",
+      "ok": true
+    },
+    {
+      "name": "rank_eq_getD same declaration identity/name",
+      "ok": true
+    },
+    {
+      "name": "rank_eq_getD exact header",
+      "ok": true
+    },
+    {
+      "name": "24 exact current types",
+      "ok": true
+    },
+    {
+      "name": "driver exact",
+      "ok": true
+    },
+    {
+      "name": "no prohibited proof escape",
+      "ok": true
+    }
+  ],
+  "comparisons": 94,
+  "open_findings": [],
+  "independent_peer": "PENDING_RUNTIME_WHOLE_REPAIR_REVIEW",
+  "execution": {
+    "source": 0,
+    "driver": 0,
+    "provider": 0,
+    "old_original_endpoints": 0
+  },
+  "qualification": "Only measured elaboration fixes. Fresh source remains uncompiled; all original mathematical statements and the underlying P196 definitions are unchanged."
+}

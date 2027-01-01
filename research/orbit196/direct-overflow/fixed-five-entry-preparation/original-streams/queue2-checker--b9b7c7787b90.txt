@@ -1,0 +1,23 @@
+function check(I,H){
+const out=[];function ok(label,v){out.push({label,pass:!!v});}
+function same(a,b){if(a===b)return true;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));if(a&&b&&typeof a==="object"&&typeof b==="object"){const A=Object.keys(a).sort(),B=Object.keys(b).sort();return same(A,B)&&A.every(k=>same(a[k],b[k]));}return false;}
+function pythonJSON(t){let o="",quoted=false,escape=false;for(let i=0;i<t.length;){const c=t[i];if(quoted){o+=c;i++;if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')quoted=false;continue;}if(c==='"'){quoted=true;o+=c;i++;continue;}const m=/^(None|True|False)\b/.exec(t.slice(i));if(m){o+=({None:"null",True:"true",False:"false"})[m[0]];i+=m[0].length;}else{o+=c;i++;}}return JSON.parse(o);}
+for(const [key,a] of Object.entries(I.files))ok("whole pin "+key,same(H.pin(a.body),a.pin));
+const f=I.files,d=JSON.parse(f.delta.body);let s=f.original_function.body;for(const e of d.edits){ok("delta unique "+e.old.slice(0,60),s.split(e.old).length-1===1);s=s.replace(e.old,e.new);}ok("function forward",s===f.selected_function.body);for(const e of [...d.edits].reverse())s=s.replace(e.new,e.old);ok("function inverse",s===f.original_function.body);
+ok("component construction",f.component.body===f.helpers.body+"\n"+f.selected_function.body);
+const raw=f.helpers.body.split("QUEUE2_EXACT_REPRESENTATION_ROWS = ")[1].split("\ndef queue2_original_row_identity")[0].trim();const E=pythonJSON(raw);
+const old=JSON.parse(f.original_provider_plan.body).providers,selected=JSON.parse(f.selected_provider_plan.body).providers;
+ok("85 exact original rows",Object.keys(old).length===85);
+ok("exact exception names",same(Object.keys(E).sort(),["P196.Direct196Overflow.EighthBoundaryLift","P196.Direct196Overflow.ActualPrefixFromTwo"].sort()));
+const changed=[];
+for(const [m,row] of Object.entries(old)){ok("row retained "+m,!!selected[m]);if(E[m]){const e=E[m],cur=selected[m];ok("both authority identities "+m,same(row.authority,e.old_authority)&&same(cur.authority,e.selected_authority));ok("exact optional query names "+m,("query_names" in row)===e.old_has_query_names&&("query_names" in cur)===e.selected_has_query_names&&same(row.query_names??null,e.old_query_names)&&same(cur.query_names??null,e.selected_query_names));const rest=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!["authority","query_names"].includes(k)));ok("all other public/source/object/import fields "+m,same(rest(row),rest(cur)));ok("source pin "+m,row.source.git_blob===cur.source.git_blob&&cur.source.git_blob===e.source);changed.push(m);}else ok("literal whole original row "+m,same(row,selected[m]));}
+ok("exact original provider pin hardcoded",f.helpers.body.includes(JSON.stringify(f.original_provider_plan.pin.git_blob))&&f.helpers.body.includes(f.original_provider_plan.pin.sha256));
+ok("no other source edits",f.runner.body.replace(f.component.body,f.original_function.body)===f.original_runner.body);
+ok("original function occurs once",f.original_runner.body.split(f.original_function.body).length-1===1);
+ok("component occurs once",f.runner.body.split(f.component.body).length-1===1);
+let t=f.original_tests.body;const td=JSON.parse(f.test_delta.body);for(const e of td.edits){ok("test delta unique "+e.old.slice(0,60),t.split(e.old).length-1===1);t=t.replace(e.old,e.new);}ok("test forward",t===f.tests.body);for(const e of [...td.edits].reverse())t=t.replace(e.new,e.old);ok("test inverse",t===f.original_tests.body);
+ok("22 Python tests declared",(f.tests.body.match(/^    def test_/gm)||[]).length===22);
+for(const v of ["test_21_original85_exact_two_metadata_representations","test_22_metadata_bridge_rejects_any_unlisted_rebinding","Unlisted.fixture","P196.Unselected.Fixture","unlisted_public_field","unlisted_change"])ok("negative fixture or positive branch "+v,f.tests.body.includes(v));
+ok("no retry/provider execution added",!f.helpers.body.includes("subprocess")&&!f.helpers.body.includes("urllib")&&!f.helpers.body.includes("exec(")&&!f.helpers.body.includes("eval("));
+return {schema:"P196_QUEUE5_ORIGINAL_QUEUE2_BRIDGE_STATIC_RESULT_V1",checks:out,check_count:out.length,failed:out.filter(x=>!x.pass).length,status:out.every(x=>x.pass)?"PASS_SOURCE_AND_METADATA_ONLY":"FAILED_STATIC_CHECK",changed_historical_rows:changed,python:"NOT_RUN",native_calls:0,provider_executions:0};}
+return check;

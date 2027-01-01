@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneG42NextColumn
+#check Direct196Overflow.COneAOneG42NextColumn.G42NextCases
+#print axioms Direct196Overflow.COneAOneG42NextColumn.G42NextCases
+#check Direct196Overflow.COneAOneG42NextColumn.actual_g42_next_cases
+#print axioms Direct196Overflow.COneAOneG42NextColumn.actual_g42_next_cases

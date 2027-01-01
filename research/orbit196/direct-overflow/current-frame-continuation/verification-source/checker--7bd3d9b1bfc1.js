@@ -1,0 +1,26 @@
+return function(I,H){
+ const C=[];const ck=(name,passed)=>C.push({name,passed:!!passed});
+ const old=JSON.parse(I.oldplan),now=JSON.parse(I.plan),patch=JSON.parse(I.delta),current=JSON.parse(I.currentplan);
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),live="P196.Direct196Overflow.COneAOneG47FirstLiveEighth";
+ ck("old source identity",H.pin(I.oldsource).git_blob==="6e691ef4f21463f3b31d30edb08ebb141b2f45bb");
+ ck("new source identity",H.pin(I.source).git_blob==="ecb88cd49bc43358f345c7dd54a33ee28868747e");
+ ck("one exact normalization site",I.oldsource.split(patch.edit.before).length===2);
+ ck("whole forward source",I.oldsource.replace(patch.edit.before,patch.edit.after)===I.source);
+ ck("whole inverse source",I.source.replace(patch.edit.after,patch.edit.before)===I.oldsource);
+ ck("only70 bytes added",H.pin(I.source).bytes-H.pin(I.oldsource).bytes===70);
+ ck("public theorem and all raw declarations unchanged",I.source.replace(patch.edit.after,patch.edit.before)===I.oldsource);
+ ck("new target source pin",eq(now.targets[0].source,H.pin(I.source)));
+ ck("whole target contract unchanged",eq({...now.targets[0],source:old.targets[0].source},old.targets[0]));
+ ck("full audit unchanged",eq(now.targets[0].audit,H.pin(I.full))&&eq(now.targets[0].audit,old.targets[0].audit));
+ ck("imported audit unchanged",eq(now.targets[0].imported_audit,H.pin(I.imported))&&eq(now.targets[0].imported_audit,old.targets[0].imported_audit));
+ ck("exact reviewed FirstLive4d263 row",eq(now.pending_providers[live],current.pending_providers[live])&&now.pending_providers[live].source.git_blob==="4d26395b9cae139a60713d151d7dd2d7a865fe62");
+ ck("FirstLive public contracts unchanged",eq(now.pending_providers[live].contracts,old.pending_providers[live].contracts));
+ const restored=JSON.parse(I.plan);restored.targets[0].source=old.targets[0].source;restored.pending_providers[live]=old.pending_providers[live];
+ ck("whole exact plan inverse",JSON.stringify(restored,null,2)+"\n"===I.oldplan);
+ ck("qualified provider rows literal",eq(now.providers,old.providers)&&Object.keys(now.providers).length===84);
+ ck("graph topology literal",eq(now.graph,old.graph)&&eq(now.topological_order,old.topological_order));
+ ck("same minimal graph",now.provider_count===84&&now.pending_provider_count===1&&now.node_count===86&&now.project_import_edges===148);
+ ck("one source/zero compile queries/full2/import1",eq(now.ordered_native_events,[1,0,2,1]));
+ ck("no unverified proof escape",!/\bsorry\b|\badmit\b|\bnative_decide\b|(^|\n)\s*axiom\b/.test(I.source));
+ return{schema:"P196_MIDDLE_HISTORY_TAKE_REPAIR_AUTHOR_RESULT_V1",checks:C,passed:C.filter(x=>x.passed).length,failed:C.filter(x=>!x.passed).length,native_calls:0,inverse_calls:0,pruning_calls:0};
+};

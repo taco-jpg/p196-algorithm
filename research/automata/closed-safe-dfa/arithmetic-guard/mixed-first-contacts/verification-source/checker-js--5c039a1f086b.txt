@@ -1,0 +1,56 @@
+/* Static source/type/owner joins only; no Lean or provider execution. */
+function verifyMixed(api, parents, pin, equal) {
+ const rows=[],eq=(id,a,b)=>rows.push({id,pass:equal(a,b)}),yes=(id,b)=>eq(id,!!b,true);
+ const src=api.whole_source_utf8,drv=api.complete_public_type_driver.full_text,ds=api.own_declarations,cl=api.complete_source_closure;
+ const get=(x,ks)=>ks.reduce((v,k)=>v[k],x);
+ eq("source-pin",pin(src),api.subject.source);eq("driver-pin",pin(drv),api.subject.driver);
+ eq("declaration-count",ds.length,8);eq("private-count",ds.filter(d=>d.visibility==="private").length,6);
+ eq("public-count",api.public_types.length,2);eq("audit-count",api.ordered_audits.length,2);
+ yes("no-proof-placeholder",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(src));
+ for(const d of ds){
+  eq(d.name+"/literal",src.slice(d.source_start_utf16,d.source_end_utf16),d.full_declaration);
+  eq(d.name+"/header",pin(d.full_header),d.header_identity);
+  eq(d.name+"/whole",pin(d.full_declaration),d.declaration_identity);
+  eq(d.name+"/owner",d.source,api.subject.source);
+ }
+ for(const p of api.public_types){
+  const d=get(api,p.source_declaration_path);
+  eq(p.name+"/header",p.full_header,d.full_header);eq(p.name+"/type",p.full_type,d.full_type);
+  eq(p.name+"/example",drv.slice(p.driver_start_utf16,p.driver_end_utf16),p.full_imported_example);
+  eq(p.name+"/example-pin",pin(p.full_imported_example),p.example_identity);
+  eq(p.name+"/full-driver-header",p.full_imported_example.slice(0,p.full_imported_example.indexOf(":= by")).trimEnd(),d.full_header.replace(/^theorem\s+\S+/,"example"));
+  eq(p.name+"/arguments",p.full_imported_example.slice(p.full_imported_example.indexOf(":= by")+5).trim(),"exact "+d.name+" "+d.explicit_arguments.join(" "));
+ }
+ eq("ordered-source-audits",[...src.matchAll(/^#print axioms (.+)$/gm)].map(m=>api.subject.namespace+"."+m[1]),api.ordered_audits);
+ eq("ordered-driver-audits",[...drv.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),api.ordered_audits);
+ for(const c of api.literal_private_adapter_copies){
+  const parent=parents[c.parent_API.git_blob],d=get(parent,c.parent_declaration_path);
+  eq(c.name+"/credited-copy",c.full_declaration,d.full_declaration);
+  eq(c.name+"/current-copy",src.slice(...c.current_span),d.full_declaration);
+  eq(c.name+"/copy-pin",pin(c.full_declaration),c.identity);
+ }
+ const nodes=new Map(cl.modules.map(m=>[m.module,m]));
+ eq("closure-node-count",nodes.size,58);eq("closure-order-count",cl.topological_order.length,58);
+ eq("closure-unique-order",new Set(cl.topological_order).size,58);
+ for(const m of cl.modules){
+  yes(m.module+"/source-pin-shape",/^[0-9a-f]{40}$/.test(m.source.git_blob)&&/^[0-9a-f]{64}$/.test(m.source.sha256)&&Number.isInteger(m.source.bytes));
+  yes(m.module+"/present-in-order",cl.topological_order.includes(m.module));
+  if(m.full_source_utf8)eq(m.module+"/whole-source",pin(m.full_source_utf8),m.source);
+  for(const dep of m.imports||[])if(dep.startsWith("P196.")){
+   yes(m.module+"->"+dep+"/owner",nodes.has(dep));
+   yes(m.module+"->"+dep+"/order",cl.topological_order.indexOf(dep)<cl.topological_order.indexOf(m.module));
+  }
+ }
+ for(const c of api.direct_defining_contracts.contracts){
+  const label=c.module+"."+c.name,owner=nodes.get(c.module),ref=c.inherited_reference;
+  eq(label+"/owner",c.source,owner.source);
+  eq(label+"/header-pin",pin(c.full_header),c.header_identity);
+  eq(label+"/declaration-pin",pin(c.full_declaration),c.declaration_identity);
+  const d=get(parents[ref.document.git_blob],ref.path);
+  eq(label+"/literal-parent-declaration",c.full_declaration,d.full_declaration);
+  eq(label+"/literal-parent-header",c.full_header,d.full_header);
+ }
+ eq("contracts-count",api.direct_defining_contracts.contracts.length,37);
+ eq("own-direct-imports",nodes.get(api.subject.module).imports,[...src.matchAll(/^import (.+)$/gm)].map(m=>m[1]));
+ return {schema:"P196_ORIGINAL_MIXED_CONTACTS_STATIC_CHECKS_V1",status:rows.every(x=>x.pass)?"PASS_STATIC_ONLY":"STATIC_FINDING",comparisons:rows.length,findings:rows.filter(x=>!x.pass),checks:rows,execution:"Only JS static text/data comparisons; no source, driver, provider, compiler, endpoint, ref or archive operation."};
+}

@@ -1,0 +1,80 @@
+function checkObserver27(H,I){
+ const rows=[],eq=(name,a,b)=>rows.push({name,pass:H.equal(a,b)}),ok=(name,v)=>eq(name,!!v,true),pin=x=>({git_blob:x.git_blob,bytes:x.bytes,sha256:x.sha256});
+ const canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";
+ const {source,plan:P,inverse:V,parentPlan:Q,controller:C,helper,descriptor:D,manifest:M,selection:S,schema:Sch,fixtureResults:F,adoption:A}=I;
+ for(const [name,item]of Object.entries(I.boundTexts))eq("full immutable "+name,H.textPin(item.raw),pin(item.pin));
+ eq("inverse parent",H.textPin(V.before_utf8),V.parent);eq("inverse current",H.textPin(V.after_utf8),pin(V.current));eq("inverse current whole source",V.after_utf8,source);eq("twenty-one allowed regions",V.operations.length,21);
+ let s=V.before_utf8;for(const o of V.operations){eq("forward old region "+o.index,s.slice(o.offset_utf16,o.offset_utf16+o.before.length),o.before);s=s.slice(0,o.offset_utf16)+o.after+s.slice(o.offset_utf16+o.before.length);}eq("full forward",s,source);
+ for(const o of [...V.operations].reverse()){eq("reverse new region "+o.index,s.slice(o.offset_utf16,o.offset_utf16+o.after.length),o.after);s=s.slice(0,o.offset_utf16)+o.before+s.slice(o.offset_utf16+o.after.length);}eq("full reverse",s,V.before_utf8);
+ const pp=JSON.parse(source.match(/ const pp=(\{[^\n]+\});/)[1]);
+ eq("immutable plan embedded",pp,H.textPin(I.planRaw));eq("inverse plan",V.expected_plan,pp);eq("plan parent observer",P.parent_observer,V.parent);
+ const span=(x,a,b)=>{const st=x.indexOf(a),en=x.indexOf(b,st+a.length);if(st<0||en<0)throw Error("Missing bounded span");return x.slice(st,en).trimEnd();};
+ eq("hash and strict byte helpers unchanged",source.slice(0,source.indexOf("async function observeOriginalGuard27")),V.before_utf8.slice(0,V.before_utf8.indexOf("async function observeOriginalGuard26")));
+ eq("original38 reader unchanged",span(source," const expectedCatalogue="," const ap=P.adopted_guard25"),span(V.before_utf8," const expectedCatalogue="," const ap=P.adopted_guard25"));
+ eq("original25 reader unchanged",span(source," const ap=P.adopted_guard25"," let addedResult26"),span(V.before_utf8," const ap=P.adopted_guard25"," const savedRestored="));
+ const beforeLoop=span(V.before_utf8,' const failure=await json("CONTROLLER_FAILURE.json"',' ok("Batch exact origin/control identities"');
+ const afterLoop=span(source,' const failure=await json("CONTROLLER_FAILURE.json"',' ok("Batch exact origin/control identities"');
+ eq("source/type/disposition loop literal with current path/origin",afterLoop,beforeLoop.replaceAll("/p196-original-guard26-","/p196-original-guard27-").replaceAll("ORIGINAL_GUARD26_SOURCE_BUILD","ORIGINAL_GUARD27_SOURCE_BUILD"));
+ for(const k of ["providers","prior_carrier_catalog","prior_catalogue_metadata","prior_descriptor","restoration_helper","runtime","limits","official_sdk_modules","adopted_guard25"])eq("unchanged inherited plan "+k,P[k],Q[k]);
+ eq("exact current frozen controller",P.frozen.controller,H.textPin(C));eq("exact current manifest",P.manifest,H.textPin(I.manifestRaw));eq("exact current selection",P.selection,H.textPin(I.selectionRaw));
+ eq("saved new helper literal",span(C,"def restore_adopted_guard26(","def invoke_original_guard("),helper.trimEnd());
+ eq("new descriptor pin",P.adopted_guard26.descriptor,H.textPin(I.descriptorRaw));eq("new helper pin",P.adopted_guard26.helper,H.textPin(helper));eq("new descriptor whole provider",P.adopted_guard26.provider,D.provider);
+ for(const k of ["counts","limits","runtime","prior_descriptor","restoration_helper","guard23_snapshot","guard24_consumption_snapshot","guard25_consumption_snapshot","guard26_consumption_snapshot","global_qualification_policy","workflow_path","checkpoint_root","activation_path"])eq("plan/main "+k,P[k],M[k]);
+ eq("manifest exact selection pin",M.selection,P.selection);eq("selection full build order",S.build_order,M.build_order);
+ eq("seven targets",P.targets.length,7);eq("source count total",P.targets.reduce((n,t)=>n+t.source.bytes,0),108207);eq("full public types",P.targets.reduce((n,t)=>n+t.driver.public_type_count,0),91);eq("audit labels",P.targets.reduce((n,t)=>n+t.ordered_audits.length,0),44);eq("driver byte total",P.targets.reduce((n,t)=>n+t.driver.source.bytes,0),39235);
+ for(const [i,t]of P.targets.entries()){
+  const m=M.build_order[i],a=M.public_type_audits_by_module[t.module];
+  for(const k of ["index","module","source","role","imports","evidence_kind"])eq("target "+i+" "+k,t[k],k==="index"?i:m[k]);
+  const d=H.textPin(canon(m));eq("target "+i+" whole digest",t.whole_target_digest,{sha256:d.sha256,bytes:d.bytes});
+  eq("target "+i+" full driver",t.driver.source,a.source);eq("target "+i+" type count",t.driver.public_type_count,a.public_type_count);eq("target "+i+" ordered types",t.driver.audits,a.audits);
+  eq("target "+i+" source audits",t.ordered_audits,m.audits);eq("target "+i+" source path","source_"+i+"/SOURCE.lean.txt",t.source_path);
+ }
+ const ap=P.adopted_guard26,p=ap.provider,original=A.source_and_type_admissions[0];
+ eq("original26 adoption exact",H.textPin(I.adoptionRaw),ap.authorities.adoption.pin);eq("original26 whole admitted row digest",H.textPin(canon(original)+"\n"),p.qualification.whole_row_digest);
+ for(const k of ["source","object","module","driver"])eq("original26 admitted "+k,original[k],p[k]);
+ eq("original26 audit names",original.ordered_source_audits,p.ordered_audits);eq("original26 type audits",original.ordered_type_audits,p.ordered_audits);eq("original26 type count",original.public_types,8);eq("original26 count field distinct from names",ap.original_ordered_audits,p.ordered_audits.length);
+ eq("new source scope not fresh",ap.new_type_or_audit_credit,0);eq("combined saved object bytes",P.providers.reduce((n,p)=>n+p.object.bytes,0)+P.adopted_guard25.provider.object.bytes+p.object.bytes,31143904);
+ eq("new record exact provider source",ap.expected_restore_record.source,p.source);eq("new record exact provider object",ap.expected_restore_record.object,p.object);eq("new record original driver",ap.expected_restore_record.original_driver,p.driver);
+ eq("new result exact repeated record",ap.expected_result.copies,[ap.expected_restore_record]);eq("new result counts",ap.expected_result.counts,D.counts);eq("new result original adoption",ap.expected_result.original_adoption,D.authorities.adoption);
+ eq("retained full object",ap.retained,{path:p.retained_path,pin:p.object});eq("retained new object main binding",M.adopted_guard26_retention,ap.retained);
+ eq("six original authority documents",Object.keys(ap.authorities).sort(),["adoption","custody","inventory","batch","cache","runtime"].sort());
+ for(const [k,x]of Object.entries(ap.authorities)){eq("original26 authority pin "+k,x.pin,D.authorities[k]);eq("original26 authority path "+k,x.path,"adopted_guard26_evidence/"+k.toUpperCase()+".json");}
+ eq("ten original evidence streams",Object.keys(ap.evidence).length,10);
+ for(const [k,x]of Object.entries(ap.evidence)){eq("original26 evidence pin "+k,x.pin,p.evidence[k]);eq("original26 evidence path "+k,x.path,"adopted_guard26_evidence/"+k+".original");}
+ eq("new receipt path",ap.restore_receipt_path,"restored_39/RESTORE_RECEIPT.json");eq("new result path",ap.result_path,"RESTORED_ADOPTED_GUARD26.json");
+ ok("current retained object fully read",source.includes("const addedObject=await bytes(ap.retained.path,ap.retained.pin);"));
+ ok("new source and driver fully read",source.includes("await bytes(ap.source_path,ap.provider.source);await bytes(ap.driver_path,ap.provider.driver);"));
+ ok("new entire evidence streams fully read",source.includes("for(const [name,r]of Object.entries(ap.evidence))oldEvidence[name]=await bytes(r.path,r.pin);"));
+ ok("new readiness after all findings and bytes",source.includes("if(addedObject!==null&&findings.length===additionalBefore)ready.add(ap.provider.module);"));
+ ok("original38-only omission boundary",source.includes("markers.length===38")&&source.includes('cloudInventory.scope==="PRIOR38_PROVIDER_PAYLOADS_ONLY"'));
+ ok("new object disallowed as omission witness",source.includes('!priorWitnesses.has(ap.retained.path)&&!expectedPrior.some(r=>r.path===ap.retained.path)'));
+ ok("new final inventory exact",source.includes("cloudInventory.adopted_guard26_saved_object,{...ap.retained,retained:true,fully_emitted:true,copy_result:verified.get(ap.result_path),complete:true}"));
+ ok("batch and cache both join actual copied26 result",source.includes('record.adopted_guard26_restore_result,addedResult26'));
+ ok("main and finalizer emit26 provenance",C.includes('save(OUT/"RESTORED_ADOPTED_GUARD26.json",result)')&&C.includes('"adopted_guard26_saved_object":adopted26'));
+ ok("no observer IO invocation",!/\b(?:fetch|spawn|request|download|create_branch|update_ref)\s*\(/.test(source));
+ eq("schema observer source",pin(Sch.observer),H.textPin(source));eq("schema plan",pin(Sch.expected_plan),H.textPin(I.planRaw));eq("schema fixed scope",{sources:Sch.fixed_scope.fresh.sources,types:Sch.fixed_scope.fresh.types,audits:Sch.fixed_scope.fresh.ordered_source_audits},{sources:7,types:91,audits:44});
+ for(const [k,expected]of [["objects",40],["native",15],["external",25],["object_bytes",31143904],["payload_bytes",21844281]])eq("schema restored "+k,Sch.fixed_scope.total_prior[k],expected);
+ for(const [k,expected]of [["source",H.textPin(source)],["plan",H.textPin(I.planRaw)],["fixture_builder",H.textPin(I.builder)],["runner",H.textPin(I.runner)]])eq("synthetic result binding "+k,pin(F[k]),expected);
+ eq("ten focused cases",F.cases,10);eq("ten reported PASS",F.passed,10);eq("no reported synthetic failure",F.failed,0);
+ const good={all_pass:7,fresh_source0_rejected:0,fresh_type0_rejected:0,mixed_lineage5_rejected:5};
+ for(const r of F.rows){ok("synthetic reported case "+r.name,r.pass===true&&r.fixture_only_plan_rebind===true&&r.actual_evidence_used===false);if(r.name in good){eq("synthetic candidates "+r.name,r.adoptable_count,good[r.name]);eq("synthetic no findings "+r.name,r.findings,0);}else eq("synthetic no adoption "+r.name,r.adoptable_count,0);}
+ ok("fixture runner changes plan pin only",I.runner.includes("source.replace(old,replacement)")&&I.runner.includes('if(source.split(old).length!==2)'));
+ const API=I.authorAPI,INDEX=I.authorIndex,delivery=I.authorDelivery;
+ eq("API subject exact source",pin(API.subject.source),H.textPin(source));
+ eq("API subject exact plan",pin(API.subject.expected_plan),H.textPin(I.planRaw));
+ eq("API schema exact",pin(API.subject.input_schema),H.textPin(I.schemaRaw));
+ eq("API current frozen triple",API.current_control.frozen,P.frozen);
+ eq("API fixed counts",API.scope.counts,P.counts);
+ eq("API selected subjects",API.scope.new_selected,P.targets.map(t=>({index:t.index,module:t.module,source:t.source,driver:t.driver.source,public_types:t.driver.public_type_count,ordered_source_audits:t.ordered_audits.length})));
+ eq("API current source/plan/index binding",INDEX.source,API.subject.source);
+ eq("API index plan",INDEX.plan,API.subject.expected_plan);
+ eq("API index full API",pin(INDEX.api),H.textPin(I.authorAPIRaw));
+ eq("API inherited parent observer",API.parent.source,P.parent_observer);
+ eq("API inherited parent plan",API.parent.expected_plan,P.parent_plan);
+ eq("API inverse",pin(API.whole_inverse),H.textPin(I.inverseRaw));
+ eq("API synthetic cases",API.synthetic.cases,10);
+ eq("API synthetic failures",API.synthetic.failed,0);
+ eq("all18 author files read back",delivery.every(r=>r.pass),true);
+ eq("all18 unique publication paths",new Set(delivery.map(e=>e.path)).size,18);
+ return {schema:"P196_GUARD27_OBSERVER_DISTINCT_STATIC_PEER_CHECKS_V1",count:rows.length,failed:rows.filter(r=>!r.pass),checks:rows,execution:"Static immutable source/data comparison only; no observer execution, native/source/provider/endpoint/ref/archive action."};
+}

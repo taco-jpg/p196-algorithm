@@ -1,0 +1,80 @@
+{
+  "donor": {
+    "bytes": 97204,
+    "sha256": "5c74806d4aa68c2c12df8dde976764501d7fa722113a84301f11ee1905f27500",
+    "git_blob": "bc30f2348e3599f65d55313ee8677e79bfc29759"
+  },
+  "candidate": {
+    "bytes": 103394,
+    "sha256": "ff4ca66e1b5cc4ffbb81e318ec825e2cad2349ca3ca3f45ca9822bd968cbeb1f",
+    "git_blob": "1192e8129478f7cdfbd695b8e58e72358e92dfbd"
+  },
+  "edits": [
+    {
+      "before": "fixed-five4-evidence-publish1",
+      "after": "fixed-five4-evidence-recover1",
+      "count": 3
+    },
+    {
+      "before": "S[\"trace_scope\"]==\"CONSUMPTION_ONLY_NOT_A_PROVIDER\"",
+      "after": "S[\"trace_scope\"]==\"QUALIFIED_COPY_ONLY_PROVIDER_REQUIRED_BY_SELECTED_CAPS\"",
+      "count": 1
+    },
+    {
+      "before": "Original88-provider queue union differs",
+      "after": "Original89-provider queue union differs",
+      "count": 1
+    },
+    {
+      "before": "def download():\n    \"\"\"One exact original-artifact GET; no original-job log request or automatic retry.\"\"\"\n    DOWNLOAD_CAPTURE[\"artifact_api_requests\"]+=1\n    need(DOWNLOAD_CAPTURE[\"artifact_api_requests\"]==1,\"Original artifact request budget exceeded\")\n    req=urllib.request.Request(API+\"/actions/artifacts/\"+str(ARTIFACT)+\"/zip\",\n        headers={\"Authorization\":\"Bearer \"+TOKEN,\"Accept\":\"application/vnd.github+json\"})\n    try:\n        with urllib.request.build_opener(NoRedirect).open(req,timeout=120) as response:\n            data=response.read(SIZE+1)\n    except urllib.error.HTTPError as exc:\n        need(exc.code in (301,302,303,307,308),\"Artifact download did not return a redirect\")\n        url=exc.headers.get(\"Location\",\"\")\n        parsed=urllib.parse.urlsplit(url)\n        need(parsed.scheme==\"https\" and bool(parsed.hostname),\"Invalid artifact redirect\")\n        DOWNLOAD_CAPTURE[\"signed_download_requests\"]=1\n        # The signed-host request deliberately has no GitHub authorization header.\n        with urllib.request.urlopen(urllib.request.Request(url),timeout=180) as response:\n            data=response.read(SIZE+1)\n    need(len(data)==SIZE and hashlib.sha256(data).hexdigest()==DIGEST,\"Archive size/digest differs\")\n    return data\n\n\n",
+      "after": "def download():\n    \"\"\"Recover the already captured original ZIP from one exact wrapper; no original ZIP request.\"\"\"\n    capture=RECOVERY\n    reference=json.loads(read_blob(capture[\"failure\"]))\n    need(reference[\"original_artifact\"]==ORIGINAL and reference[\"post_attempts\"]==0 and\n         reference[\"verified_blob_count\"]==0 and reference[\"original_archive_preserved\"] is True and\n         reference[\"original_artifact_requests\"]==1 and reference[\"wrapper_artifact_requests\"]==0 and\n         reference[\"last_attempt_outcome\"]==\"NOT_STARTED\",\"Prior capture was not a known pre-POST stop\")\n    run=api(\"/actions/runs/\"+str(capture[\"run\"]))\n    job=api(\"/actions/jobs/\"+str(capture[\"job\"]))\n    artifact=api(\"/actions/artifacts/\"+str(capture[\"artifact\"]))\n    need(run[\"id\"]==capture[\"run\"] and run[\"head_sha\"]==capture[\"head\"] and run[\"run_attempt\"]==1 and\n         run[\"status\"]==\"completed\" and run[\"conclusion\"]==\"failure\",\"Capture run differs\")\n    need(job[\"id\"]==capture[\"job\"] and job[\"run_id\"]==capture[\"run\"] and job[\"head_sha\"]==capture[\"head\"] and\n         job[\"run_attempt\"]==1 and job[\"status\"]==\"completed\" and job[\"conclusion\"]==\"failure\",\"Capture job differs\")\n    need(artifact[\"id\"]==capture[\"artifact\"] and artifact[\"size_in_bytes\"]==capture[\"bytes\"] and\n         artifact[\"digest\"]==\"sha256:\"+capture[\"sha256\"] and not artifact[\"expired\"] and\n         artifact[\"workflow_run\"][\"id\"]==capture[\"run\"] and\n         artifact[\"workflow_run\"][\"head_sha\"]==capture[\"head\"],\"Capture artifact differs\")\n    for name,value in [(\"CAPTURE_RUN.json\",run),(\"CAPTURE_JOB.json\",job),(\"CAPTURE_ARTIFACT.json\",artifact),\n                       (\"CAPTURE_PRIOR_FAILURE.json\",reference)]:\n        save_local(\"metadata/\"+name,serial(value))\n    DOWNLOAD_CAPTURE[\"artifact_api_requests\"]+=1\n    need(DOWNLOAD_CAPTURE[\"artifact_api_requests\"]==1,\"Capture-wrapper request budget exceeded\")\n    req=urllib.request.Request(API+\"/actions/artifacts/\"+str(capture[\"artifact\"])+\"/zip\",\n        headers={\"Authorization\":\"Bearer \"+TOKEN,\"Accept\":\"application/vnd.github+json\"})\n    try:\n        with urllib.request.build_opener(NoRedirect).open(req,timeout=120) as response:\n            data=response.read(capture[\"bytes\"]+1)\n    except urllib.error.HTTPError as exc:\n        need(exc.code in (301,302,303,307,308),\"Capture wrapper did not return a redirect\")\n        url=exc.headers.get(\"Location\",\"\");parsed=urllib.parse.urlsplit(url)\n        need(parsed.scheme==\"https\" and bool(parsed.hostname),\"Invalid capture redirect\")\n        DOWNLOAD_CAPTURE[\"signed_download_requests\"]=1\n        with urllib.request.urlopen(urllib.request.Request(url),timeout=180) as response:\n            data=response.read(capture[\"bytes\"]+1)\n    need(len(data)==capture[\"bytes\"] and hashlib.sha256(data).hexdigest()==capture[\"sha256\"],\n         \"Capture wrapper size/digest differs\")\n    save_local(\"archive/CAPTURE_WRAPPER.zip\",data)\n    with zipfile.ZipFile(io.BytesIO(data)) as reader:\n        infos=reader.infolist();seen=set();files={};total=0\n        need(0<len(infos)<=LIMITS[\"archive_entries\"],\"Capture entry bound exceeded\")\n        for item in infos:\n            name=item.filename;parts=PurePosixPath(name)\n            need(name and not parts.is_absolute() and \"\\\\\" not in name and\n                 all(p not in (\"\",\".\",\"..\") for p in name.rstrip(\"/\").split(\"/\")) and\n                 len(name.encode())<=LIMITS[\"member_path_bytes\"] and name not in seen,\n                 \"Unsafe or duplicate capture member\")\n            seen.add(name)\n            mode=(item.external_attr>>16)&0o170000\n            need(mode in (0,stat.S_IFREG,stat.S_IFDIR) and not (item.flag_bits&1) and\n                 item.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED),\n                 \"Unsupported capture member type\")\n            if item.is_dir():continue\n            need(0<=item.file_size<=LIMITS[\"member_raw_bytes\"],\"Capture member size bound exceeded\")\n            total+=item.file_size;files[name]=item\n        need(len(files)==capture[\"file_count\"] and total<=LIMITS[\"archive_total_raw_bytes\"],\n             \"Capture inventory count/size differs\")\n        def member(relative,maximum):\n            name=capture[\"prefix\"]+relative\n            need(name in files and files[name].file_size<=maximum,\"Exact capture member missing or oversized\")\n            with reader.open(files[name]) as stream:raw=stream.read(maximum+1)\n            need(len(raw)==files[name].file_size and len(raw)<=maximum,\"Capture member byte count differs\")\n            return raw\n        for name,want in capture[\"metadata\"].items():\n            need(pin(member(\"metadata/\"+name,want[\"bytes\"]))==want,\"Original capture control copy differs\")\n        failure=json.loads(member(capture[\"failure_file\"],65536))\n        need(failure==reference,\"Preserved capture failure differs from original log record\")\n        original=member(capture[\"original_zip\"],SIZE)\n        need(len(original)==SIZE and hashlib.sha256(original).hexdigest()==DIGEST,\n             \"Captured original ZIP identity differs\")\n    save_local(\"CAPTURE_RECOVERY.json\",serial({\"status\":\"PASS_EXACT_ORIGINAL_CAPTURE_RECOVERY\",\n        \"capture\":capture,\"wrapper\":pin(data),\"original\":pin(original),\n        \"original_artifact_requests\":0,\"wrapper_artifact_requests\":1,\n        \"prior_original_artifact_requests\":1,\"original_payload_execution\":False}))\n    return original\n\n",
+      "count": 1
+    },
+    {
+      "before": "PLAN_PIN=json.loads(\"{\\\"bytes\\\":76667,\\\"sha256\\\":\\\"6ea5310876d26106ebff7c7cc24f57df506c5d09d3ecd62921a65bca2ace6ee0\\\",\\\"git_blob\\\":\\\"64d23db78e468b1d6ce81398bffd7ae8294a1bfd\\\"}\")",
+      "after": "PLAN_PIN=json.loads(\"{\\\"bytes\\\":79669,\\\"sha256\\\":\\\"af36ec210e97335267999a3d5466a8be063fc3e1eb7dc592ce63461891bde9e7\\\",\\\"git_blob\\\":\\\"328b0ab4508716a2b3cf95b4150f001615fc8c0a\\\"}\")",
+      "count": 1
+    },
+    {
+      "before": "IO_POLICY=json.loads(\"{\\\"git_blob_posts_maximum\\\":99,\\\"other_git_writes\\\":0,\\\"original_artifact_download_requests\\\":1,\\\"wrapper_artifact_download_requests\\\":0,\\\"job_log_requests\\\":0,\\\"compiler_calls\\\":0,\\\"provider_calls\\\":0,\\\"runtime_calls\\\":0,\\\"test_calls\\\":0,\\\"target_calls\\\":0,\\\"automatic_retry\\\":false}\")",
+      "after": "IO_POLICY=json.loads(\"{\\\"git_blob_posts_maximum\\\":99,\\\"other_git_writes\\\":0,\\\"original_artifact_download_requests\\\":0,\\\"wrapper_artifact_download_requests\\\":1,\\\"job_log_requests\\\":0,\\\"compiler_calls\\\":0,\\\"provider_calls\\\":0,\\\"runtime_calls\\\":0,\\\"test_calls\\\":0,\\\"target_calls\\\":0,\\\"automatic_retry\\\":false}\")\nRECOVERY=json.loads(\"{\\\"schema\\\":\\\"P196_ROOT972_ORIGINAL_CAPTURE_WRAPPER_V1\\\",\\\"run\\\":53048793945,\\\"job\\\":164265838633,\\\"head\\\":\\\"d9bb790e587382ab56410b97e3cf18e95fa59ee5\\\",\\\"run_attempt\\\":1,\\\"conclusion\\\":\\\"failure\\\",\\\"artifact\\\":18364296483,\\\"bytes\\\":20028753,\\\"sha256\\\":\\\"bb4f7985f8c3e86585d2e6a205d580d743a6af7f28f6601ca006ba4b977e9fb9\\\",\\\"file_count\\\":118,\\\"prefix\\\":\\\"p196-root972-fixed-five4-evidence-publish1/\\\",\\\"original_zip\\\":\\\"archive/FIXED_FIVE_VERIFIED_ORIGINAL.zip\\\",\\\"failure_file\\\":\\\"PUBLICATION_FAILURE.json\\\",\\\"failure\\\":{\\\"bytes\\\":1127,\\\"sha256\\\":\\\"291ebbad206824d8038df4596a7e9bc838101a107fcc57573dda11cd2cafcfef\\\",\\\"git_blob\\\":\\\"6fec3e973aa5ff11cdc9d3f7194e1026b6a6b8fb\\\"},\\\"original_log\\\":{\\\"bytes\\\":10271,\\\"sha256\\\":\\\"c70feb1a7ec3af13a41659cb28afb313e38533921eb2a08094b5ecd4a7a82e3a\\\",\\\"git_blob\\\":\\\"cd6046c14542ed2d5f6ff15c7a82b355a7675a4a\\\"},\\\"metadata\\\":{\\\"PUBLISH.py\\\":{\\\"bytes\\\":97204,\\\"sha256\\\":\\\"5c74806d4aa68c2c12df8dde976764501d7fa722113a84301f11ee1905f27500\\\",\\\"git_blob\\\":\\\"bc30f2348e3599f65d55313ee8677e79bfc29759\\\"},\\\"PLAN.json\\\":{\\\"bytes\\\":76667,\\\"sha256\\\":\\\"6ea5310876d26106ebff7c7cc24f57df506c5d09d3ecd62921a65bca2ace6ee0\\\",\\\"git_blob\\\":\\\"64d23db78e468b1d6ce81398bffd7ae8294a1bfd\\\"},\\\"WORKFLOW.yml\\\":{\\\"bytes\\\":3813,\\\"sha256\\\":\\\"a95f29c2eb9c3663a7552af17fb5a65f77b7ba466b9cb7eed05c0587f7461490\\\",\\\"git_blob\\\":\\\"1501539d5d7a484f7dfa1084c65df901e20a7b3a\\\"},\\\"ACTIVATE.json\\\":{\\\"bytes\\\":2361,\\\"sha256\\\":\\\"4042a3abe614193b125c8404d592c318abfccfde99231c1a0792c07371d19347\\\",\\\"git_blob\\\":\\\"db5920bcb5b3b26ee7ac21b4c9e402135ac6b363\\\"},\\\"PEER.json\\\":{\\\"bytes\\\":8046,\\\"sha256\\\":\\\"81cb3d40791202cf2639e47246b7d12a1e3069658d6533f6d58359f57e5aac50\\\",\\\"git_blob\\\":\\\"654772bddc285e4fc76fd5b54552e554250e7f63\\\"}},\\\"original_archive_requests_by_capture\\\":1,\\\"capture_post_attempts\\\":0,\\\"capture_verified_blob_count\\\":0}\")",
+      "count": 1
+    },
+    {
+      "before": "    original=plan[\"original_artifact\"]\n",
+      "after": "    need(plan[\"recovery_capture\"]==RECOVERY,\"Exact preserved capture selection differs\")\n    original=plan[\"original_artifact\"]\n",
+      "count": 1
+    },
+    {
+      "before": "\"write_policy\":WRITE_POLICY,\"post_attempts\":0,\"original_artifact_requests\":1,",
+      "after": "\"write_policy\":WRITE_POLICY,\"post_attempts\":0,\"original_artifact_requests\":0,\"wrapper_artifact_requests\":1,",
+      "count": 1
+    },
+    {
+      "before": "\"every_post_has_whole_readback\":True,\"original_artifact_requests\":1,",
+      "after": "\"every_post_has_whole_readback\":True,\"original_artifact_requests\":0,",
+      "count": 1
+    },
+    {
+      "before": "\"wrapper_artifact_requests\":0,\"original_job_log_requests\":0,\"other_git_writes\":0,",
+      "after": "\"wrapper_artifact_requests\":DOWNLOAD_CAPTURE[\"artifact_api_requests\"],\"original_job_log_requests\":0,\"other_git_writes\":0,",
+      "count": 1
+    },
+    {
+      "before": "\"original_archive_preserved\":(OUT/\"archive/FIXED_FIVE_VERIFIED_ORIGINAL.zip\").is_file(),\n            \"original_artifact_requests\":DOWNLOAD_CAPTURE[\"artifact_api_requests\"],",
+      "after": "\"original_archive_preserved\":(OUT/\"archive/FIXED_FIVE_VERIFIED_ORIGINAL.zip\").is_file(),\n            \"original_artifact_requests\":0,",
+      "count": 1
+    },
+    {
+      "before": "\"wrapper_artifact_requests\":0,\"job_log_requests\":0,\"other_git_writes\":0,",
+      "after": "\"wrapper_artifact_requests\":DOWNLOAD_CAPTURE[\"artifact_api_requests\"],\"job_log_requests\":0,\"other_git_writes\":0,",
+      "count": 1
+    },
+    {
+      "before": "\"repository\":REPO,\"original_artifact\":ORIGINAL,\"original_archive\":archive_pin,",
+      "after": "\"repository\":REPO,\"original_artifact\":ORIGINAL,\"original_archive\":archive_pin,\n        \"recovery_capture\":RECOVERY,",
+      "count": 1
+    }
+  ],
+  "whole_inverse": true
+}

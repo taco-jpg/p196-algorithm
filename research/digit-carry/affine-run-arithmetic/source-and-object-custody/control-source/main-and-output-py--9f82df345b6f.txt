@@ -1,0 +1,110 @@
+def emit_cloud_files(folder):
+    global CLOUD_ZLIB_BYTES
+    import zlib
+    for path in sorted(folder.rglob("*")):
+        if not path.is_file():continue
+        name=str(path.relative_to(OUT))
+        if name in EMITTED_CLOUD_FILES:continue
+        raw=path.read_bytes()
+        if name=="original_history289.zip":
+            current=identity(raw)
+            expected={"bytes":56254409,"sha256":
+                "50d85d3a70f101ae0d3c97620221b8f46e5aa739f83a1e66237f3d6618c73cad"}
+            exact=current["bytes"]==expected["bytes"] and current["sha256"]==expected["sha256"]
+            if name not in ARTIFACT_ONLY_FILES:
+                print("P196_CLOUD_ARTIFACT_ONLY "+json.dumps({"path":name,"pin":current,
+                    "expected":expected,"identity_matches_expected":exact,"artifact_bytes_retained":True,
+                    "reason":"ORIGINAL_ARCHIVE_BODY_RETAINED_SEPARATELY","new_source_object_omission":False},
+                    sort_keys=True),flush=True)
+            ARTIFACT_ONLY_FILES[name]={"pin":current,"identity_matches_expected":exact}
+            continue
+        compressed=zlib.compress(raw,9)
+        maximum=33554432 if CURRENT_MANIFEST is None else \
+            CURRENT_MANIFEST["output_contract"]["maximum_cloud_zlib_bytes"]
+        require(CLOUD_ZLIB_BYTES+len(compressed)<=maximum,"Bounded complete cloud payload")
+        encoded=base64.b64encode(compressed).decode("ascii")
+        parts=[encoded[i:i+12000] for i in range(0,len(encoded),12000)]
+        print("P196_CLOUD_FILE "+json.dumps({"path":name,"bytes":len(raw),
+            "sha256":sha(raw),"git_blob":blobsha(raw),"zlib_bytes":len(compressed),
+            "zlib_sha256":sha(compressed),"parts":len(parts)},sort_keys=True),flush=True)
+        for index,data in enumerate(parts):
+            print("P196_CLOUD_CHUNK "+json.dumps({"path":name,"index":index,"data":data},
+                sort_keys=True),flush=True)
+        CLOUD_ZLIB_BYTES+=len(compressed);EMITTED_CLOUD_FILES.add(name)
+
+def finalize_output_inventory():
+    files=[]
+    for path in sorted(OUT.rglob("*")):
+        if not path.is_file():continue
+        name=str(path.relative_to(OUT))
+        require(name!="OUTPUT_INVENTORY.json","Output inventory written once")
+        raw=path.read_bytes()
+        files.append({"path":name,"pin":identity(raw),"artifact_retained":True,
+            "cloud_payload_required":name!="original_history289.zip"})
+    inventory={"schema":"P196_AFFINE_ARTIFACT_RESTORATION_OUTPUT_INVENTORY_V1",
+        "status":"COMPLETE_FILE_LIST_AT_FINALIZATION","files":files,
+        "file_count":len(files),"raw_bytes":sum(r["pin"]["bytes"] for r in files),
+        "only_artifact_only_path":"original_history289.zip",
+        "inventory_self_excluded":True,"all_selected_source_object_trace_bytes_required_in_cloud":True,
+        "archive_download_attempts":ARCHIVE_DOWNLOAD_ATTEMPTS,"additional_old_metadata_requests":0,
+        "state":dict(RUN_STATE)}
+    save(OUT/"OUTPUT_INVENTORY.json",inventory)
+    return inventory
+
+def main():
+    a=activation_guard();m,s=validate_inputs(a)
+    imports=OUT.parent/("affine-artifact-restoration1-imports-"+os.environ["GITHUB_RUN_ID"])
+    imports.mkdir(exist_ok=False)
+    lean=install_runtime(m)
+    restored=restore_original_four(m,s,imports)
+    emit_cloud_files(OUT)
+    target=s["build_target"];audit=s["artifact_audit"]
+    for row in restored["providers"]:
+        check((imports/(row["module"].replace(".","/")+".olean")).read_bytes(),
+            row["object"],"Unchanged original dependency before Guards")
+    RUN_STATE["dependency_build_attempted"]=True
+    receipt=invoke_original_guard(target,m["limits"],lean,imports,0)
+    RUN_STATE["dependency_build_process_started"]=(OUT/"source_0"/"PROCESS_STARTED.json").is_file()
+    fresh=None;audit_receipt=None
+    if receipt["status"]=="PASS":
+        install_fresh_object(target,receipt,imports,0)
+        RUN_STATE["fresh_artifact_audit_attempted"]=True
+        audit_receipt=import_type_audit(audit,m["limits"],lean,imports,"fresh_guards_audit")
+        RUN_STATE["fresh_artifact_audit_status"]=audit_receipt["status"]
+        if audit_receipt["status"]=="PASS":
+            fresh=receipt["candidate_object"]
+    else:
+        save(OUT/"FRESH_ARTIFACT_AUDIT_UNINVOKED.json",{"status":"EXPLICIT_UNINVOKED",
+            "reason":"UNCHANGED_GUARDS_BUILD_NOT_PASS","source_receipt_status":receipt["status"],
+            "driver":audit["source"],"invocations":0})
+    for row in restored["providers"]:
+        check((imports/(row["module"].replace(".","/")+".olean")).read_bytes(),
+            row["object"],"Original dependency unchanged after Guards")
+    current={"module":target["module"],"source":target["source"],
+        "status":"FRESH_DEPENDENCY_ARTIFACT_NAMED_AUDIT_PASS" if fresh else
+            "BUILD_OR_FRESH_ARTIFACT_AUDIT_NOT_PASS",
+        "fresh_object":fresh,"original_object_identity":None,
+        "historical_accepted_key":target["original_accepted_key"],
+        "source_receipt":{"path":"source_0/RECEIPT.json","pin":identity((OUT/"source_0"/"RECEIPT.json").read_bytes())},
+        "artifact_audit_receipt":None if audit_receipt is None else
+            {"path":"fresh_guards_audit/RECEIPT.json",
+             "pin":identity((OUT/"fresh_guards_audit"/"RECEIPT.json").read_bytes())},
+        "source_build_receipt":receipt,"named_artifact_audit":audit_receipt,
+        "source_body_changes":0,"new_mathematical_credit":0,"new_full_public_type_credit":0,
+        "historical_ledger_writes":0,"fresh_object_original_key_equality_claimed":False}
+    result={"schema":"P196_AFFINE_ARTIFACT_RESTORATION_RESULT_V1","task":TASK,
+        "status":"FOUR_ORIGINAL_COPIES_AND_FRESH_GUARDS_ARTIFACT_READY" if fresh else
+            "FOUR_ORIGINAL_COPIES_READY_GUARDS_NOT_QUALIFIED",
+        "manifest":MANIFEST_PIN,"selection":m["selection"],
+        "original_restore_result":{"path":"ORIGINAL_FOUR_RESTORE_RESULT.json",
+            "pin":identity((OUT/"ORIGINAL_FOUR_RESTORE_RESULT.json").read_bytes())},
+        "original_copies":restored["providers"],"fresh_guards":current,
+        "original_archive_acquisitions":ARCHIVE_DOWNLOAD_ATTEMPTS,"old_metadata_requeries":0,
+        "copied_provider_source_type_invocations":0,
+        "unchanged_guards_source_invocations":1 if RUN_STATE["dependency_build_process_started"] else 0,
+        "fresh_guards_import_audit_attempts":1 if audit_receipt is not None else 0,
+        "new_mathematical_credit":0,"new_full_public_type_credit":0,
+        "original_registry_or_ledger_writes":0,"guard27_changes":0,"automatic_retry_allowed":False}
+    save(OUT/"RESULT.json",result)
+    RUN_STATE["result_status"]=result["status"]
+    if fresh is None:raise RuntimeError("Fresh Guards artifact did not qualify; no retry")

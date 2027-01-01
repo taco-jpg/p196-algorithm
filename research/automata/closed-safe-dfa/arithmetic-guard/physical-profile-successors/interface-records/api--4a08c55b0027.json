@@ -1,0 +1,1471 @@
+{
+  "schema": "P196_PHYSICAL_PROFILE_SUCCESSOR_GUARD27_REPAIR_API_V1",
+  "status": "MEASURED_ONE_BODY_REPAIR_SOURCE_ONLY_NATIVE_PENDING",
+  "owner": "root494839/runtime_setup",
+  "subject": {
+    "module": "P196.CarrySwitchPhysicalProfileSuccessor",
+    "namespace": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor",
+    "source": {
+      "git_blob": "592c2c6944d0d1ff72075173495c48d87c0882cb",
+      "bytes": 12838,
+      "sha256": "feed6aa1e15de2b5b261fd96b1518e9af109e5f92331ced7c90a77f217ba580d"
+    },
+    "driver": {
+      "git_blob": "845c1afe929fd0dce54a399ecdd592919901f629",
+      "bytes": 5235,
+      "sha256": "55a6c9ab8b2b4ad83406c1e7153b3923692637948fafc8abc4fe193a7c262145"
+    }
+  },
+  "full_source_utf8": "import P196.CarrySwitchProfileFragments\n\n/-! The literal original one-step map on finite/infinite run profiles.\nEvery unbounded input run supplies at most one unbounded output fragment.\nAll boundary emissions and the true terminal contribution remain exact. -/\nnamespace N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchGlobalRank\nopen N152CarrySeparation.CarrySwitchRunNormalize\nopen N152CarrySeparation.CarrySwitchRunPairing\nopen N152CarrySeparation.CarrySwitchRunControl\nopen N152CarrySeparation.CarrySwitchProfileFragments\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen Agent107.FoldedTransducer\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef finiteFragments (rs : List Run) : List MarkedRun :=\n  rs.map (fun r => (r.1,some r.2))\n\ndef blockFragments (a n l b delay growth : Nat) : List Run :=\n  if n=0 then []\n  else if growth=0 then\n    if n=1 then [((a+l)%10+(a+b)%10,1)]\n    else [((a+l)%10+blockDigit a b,1),\n      (blockDigit a l+blockDigit a b,n-2),\n      (blockDigit a l+(a+b)%10,1)]\n  else [((a+l)%10+delay,1),(blockDigit a l+blockDigit a b,n-1)]\n\ndef profileBlock (a : Nat) (o : Option Nat) (l b delay growth : Nat) :\n    List MarkedRun :=\n  match o with\n  | some n => finiteFragments (blockFragments a n l b delay growth)\n  | none =>\n      if growth=0 then\n        [((a+l)%10+blockDigit a b,some 1),\n         (blockDigit a l+blockDigit a b,none),\n         (blockDigit a l+(a+b)%10,some 1)]\n      else [((a+l)%10+delay,some 1),\n        (blockDigit a l+blockDigit a b,none)]\n\ndef runFragments : List Run → Nat → Nat → Nat → Nat → List Run\n  | [], _, _, _, _ => []\n  | (a,n)::rs, l, h, delay, growth =>\n      let b := labelExit (rs.map Prod.fst).reverse h\n      blockFragments a n l b delay growth ++\n        runFragments rs (blockCarry a l) h ((a+b)%10) growth\n\ndef profileFragments : List MarkedRun → Nat → Nat → Nat → Nat → List MarkedRun\n  | [], _, _, _, _ => []\n  | (a,o)::ps, l, h, delay, growth =>\n      let b := labelExit (ps.map Prod.fst).reverse h\n      profileBlock a o l b delay growth ++\n        profileFragments ps (blockCarry a l) h ((a+b)%10) growth\n\ndef terminalFragments (o : Option Nat) : List Run :=\n  o.toList.map (fun a => (a,1))\n\ndef completeFragments (rs : List Run) (center : Option Nat) : List Run :=\n  let labels := rs.map Prod.fst\n  let g := finalCarry labels center\n  runFragments rs 0 (centerInlet labels center) g g ++\n    terminalFragments (terminalExtra (terminalState labels center) center)\n\ndef completeProfileFragments (ps : List MarkedRun) (center : Option Nat) :\n    List MarkedRun :=\n  let labels := ps.map Prod.fst\n  let g := finalCarry labels center\n  profileFragments ps 0 (centerInlet labels center) g g ++\n    finiteFragments (terminalFragments (terminalExtra (terminalState labels center) center))\n\ndef successor (ps : List MarkedRun) (center : Option Nat) : List MarkedRun :=\n  normalizeProfile (completeProfileFragments ps center)\n\ndef successorCenter (ps : List MarkedRun) (center : Option Nat) : Option Nat :=\n  terminalCenter (terminalState (ps.map Prod.fst) center) center\n\nprivate theorem finite_fits (K : Nat) (rs : List Run) :\n    Fits K (finiteFragments rs) rs := by\n  induction rs with\n  | nil => exact True.intro\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      exact ⟨rfl,rfl,ih⟩\n\nprivate theorem finite_rank (rs : List Run) : rank (finiteFragments rs)=0 := by\n  induction rs with\n  | nil => rfl\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      change mark (some n)+rank (finiteFragments rs)=0\n      have hm : mark (some n)=0 := rfl\n      simpa only [hm,Nat.zero_add] using ih\n\nprivate theorem block_expand (a n l b delay growth : Nat) :\n    expand (blockFragments a n l b delay growth)=runBlock a n l b delay growth := by\n  by_cases hn : n=0\n  · simp only [blockFragments,runBlock,if_pos hn,expand]\n  · by_cases hg : growth=0\n    · by_cases hOne : n=1\n      · simp only [blockFragments,runBlock,if_neg hn,if_pos hg,if_pos hOne,\n          expand,List.replicate_one,List.append_nil]\n      · simp only [blockFragments,runBlock,if_neg hn,if_pos hg,if_neg hOne,\n          expand,List.replicate_one,List.singleton_append,List.append_nil]\n    · simp only [blockFragments,runBlock,if_neg hn,if_neg hg,\n        expand,List.replicate_one,List.singleton_append,List.append_nil]\n\nprivate theorem block_fits (K : Nat) (hK : 0<K)\n    (a : Nat) (o : Option Nat) (n l b delay growth : Nat)\n    (h : coordinateMatch o (K+2) n) :\n    Fits K (profileBlock a o l b delay growth)\n      (blockFragments a n l b delay growth) := by\n  cases o with\n  | some m =>\n      change n=m at h\n      subst n\n      exact finite_fits K (blockFragments a m l b delay growth)\n  | none =>\n      change K+2≤n at h\n      have hn : n≠0 := by omega\n      have hOne : n≠1 := by omega\n      by_cases hg : growth=0\n      · simp only [profileBlock,if_pos hg,blockFragments,if_neg hn,if_neg hOne]\n        exact ⟨rfl,rfl,rfl,by change K≤n-2; omega,rfl,rfl,True.intro⟩\n      · simp only [profileBlock,if_neg hg,blockFragments,if_neg hn]\n        exact ⟨rfl,rfl,rfl,by change K≤n-1; omega,True.intro⟩\n\nprivate theorem block_rank (a : Nat) (o : Option Nat) (l b delay growth : Nat) :\n    rank (profileBlock a o l b delay growth)=mark o := by\n  cases o with\n  | some n =>\n      exact finite_rank (blockFragments a n l b delay growth)\n  | none =>\n      by_cases hg : growth=0\n      · simp only [profileBlock,if_pos hg] <;> rfl\n      · simp only [profileBlock,if_neg hg] <;> rfl\n\ntheorem run_fragments_expand (rs : List Run) (l h delay growth : Nat) :\n    expand (runFragments rs l h delay growth)=runOutput rs l h delay growth := by\n  induction rs generalizing l delay with\n  | nil => rfl\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      let b := labelExit (rs.map Prod.fst).reverse h\n      change expand (blockFragments a n l b delay growth ++\n          runFragments rs (blockCarry a l) h ((a+b)%10) growth) =\n        runBlock a n l b delay growth ++\n          runOutput rs (blockCarry a l) h ((a+b)%10) growth\n      rw [expand_append,block_expand,ih]\n\ntheorem profile_fragments_fit (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (l h delay growth : Nat)\n    (hFit : Fits (K+2) ps rs) :\n    Fits K (profileFragments ps l h delay growth)\n      (runFragments rs l h delay growth) := by\n  induction ps generalizing rs l delay with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs => exact False.elim hFit\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim hFit\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          change a=b ∧ coordinateMatch o (K+2) n ∧ Fits (K+2) ps rs at hFit\n          rcases hFit with ⟨hab,hN,hTail⟩\n          subst b\n          have hLabels := fits_labels (K+2) ps rs hTail\n          let c := labelExit (ps.map Prod.fst).reverse h\n          rw [profileFragments,runFragments,← hLabels]\n          exact fits_append K _ _ _ _\n            (block_fits K hK a o n l c delay growth hN)\n            (ih rs (blockCarry a l) ((a+c)%10) hTail)\n\ntheorem profile_fragments_rank (ps : List MarkedRun) (l h delay growth : Nat) :\n    rank (profileFragments ps l h delay growth)=rank ps := by\n  induction ps generalizing l delay with\n  | nil => rfl\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      change rank (profileBlock a o l\n        (labelExit (ps.map Prod.fst).reverse h) delay growth ++\n          profileFragments ps (blockCarry a l) h\n            ((a+labelExit (ps.map Prod.fst).reverse h)%10) growth) =\n        mark o+rank ps\n      rw [rank_append,block_rank,ih]\n\nprivate theorem terminal_fragments_expand (o : Option Nat) :\n    expand (terminalFragments o)=o.toList := by\n  cases o with\n  | none => rfl\n  | some a => rfl\n\ntheorem complete_fragments_expand (rs : List Run) (center : Option Nat) :\n    expand (completeFragments rs center)=(completeOutput rs center).pairs := by\n  unfold completeFragments completeOutput\n  rw [expand_append,run_fragments_expand,terminal_fragments_expand]\n\ntheorem complete_profile_fit (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (center : Option Nat)\n    (hFit : Fits (K+2) ps rs) :\n    Fits K (completeProfileFragments ps center) (completeFragments rs center) := by\n  have hLabels := fits_labels (K+2) ps rs hFit\n  rw [completeProfileFragments,completeFragments,← hLabels]\n  exact fits_append K _ _ _ _\n    (profile_fragments_fit K hK ps rs 0\n      (centerInlet (ps.map Prod.fst) center)\n      (finalCarry (ps.map Prod.fst) center)\n      (finalCarry (ps.map Prod.fst) center) hFit)\n    (finite_fits K _)\n\ntheorem complete_profile_rank (ps : List MarkedRun) (center : Option Nat) :\n    rank (completeProfileFragments ps center)=rank ps := by\n  unfold completeProfileFragments\n  rw [rank_append,profile_fragments_rank,finite_rank,Nat.add_zero]\n\n/-- The canonical physical successor never gains an infinite coordinate. -/\ntheorem successor_rank_le (ps : List MarkedRun) (center : Option Nat) :\n    infiniteRank (successor ps center).length (profileVector (successor ps center)) ≤\n      infiniteRank ps.length (profileVector ps) := by\n  rw [← rank_eq_infiniteRank,← rank_eq_infiniteRank]\n  have h := normalize_rank_le (completeProfileFragments ps center)\n  rw [complete_profile_rank] at h\n  exact h\n\nprivate theorem center_toList (q : Nat → Nat) (L : Nat) :\n    (inputCenter L q).toList=centerWord q L := by\n  unfold inputCenter centerWord\n  by_cases h : L%2=0 <;> simp only [h,if_true,if_false,Option.toList]\n\n/-- Every sufficiently deep literal realization has the SAME canonical\nsuccessor profile, including the actual next center. The output reduced word\nis unique. This is the original physical map, with no independent target\nprofile or rank-retention premise. -/\ntheorem original_profile_successor\n    (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q)\n    (ps : List MarkedRun) (rs : List Run) (K : Nat) (hK : 0<K)\n    (hr : Reduced rs) (hExpand : expand rs=halfWord q L)\n    (hFit : Fits (K+2) ps rs) :\n    ∃ ss : List Run,\n      Reduced ss ∧\n      expand ss=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) ∧\n      Fits K (successor ps (inputCenter L q)) ss ∧\n      centerWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) =\n        (successorCenter ps (inputCenter L q)).toList ∧\n      infiniteRank (successor ps (inputCenter L q)).length\n        (profileVector (successor ps (inputCenter L q))) ≤\n          infiniteRank ps.length (profileVector ps) ∧\n      ∀ tt : List Run, Reduced tt →\n        expand tt=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) →\n        tt=ss := by\n  let c := inputCenter L q\n  let fs := completeFragments rs c\n  let ss := normalizeRuns fs\n  have hNorm := normalize_runs_spec fs\n  have hPhysical := original_complete_control_expansion q L ha rs\n    (reduced_positive rs hr) hExpand\n  have hPairs := congrArg Word.pairs hPhysical\n  change halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) =\n    (completeOutput rs c).pairs at hPairs\n  have hExpanded : expand ss=\n      halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) :=\n    hNorm.2.trans ((complete_fragments_expand rs c).trans hPairs.symm)\n  have hMatched : Fits K (successor ps c) ss :=\n    normalize_fits K hK (completeProfileFragments ps c) fs\n      (complete_profile_fit K hK ps rs c hFit)\n  have hLabels := fits_labels (K+2) ps rs hFit\n  have hCenter : inputCenter (FoldedDecimal.nextWidth q L)\n      (FoldedDecimal.nextColumns q L) = successorCenter ps c := by\n    have h := congrArg Word.center hPhysical\n    change inputCenter (FoldedDecimal.nextWidth q L)\n      (FoldedDecimal.nextColumns q L) =\n        terminalCenter (terminalState (rs.map Prod.fst) c) c at h\n    rw [← hLabels] at h\n    exact h\n  have hCenterList : centerWord (FoldedDecimal.nextColumns q L)\n      (FoldedDecimal.nextWidth q L) = (successorCenter ps c).toList := by\n    calc\n      _ = (inputCenter (FoldedDecimal.nextWidth q L)\n          (FoldedDecimal.nextColumns q L)).toList :=\n        (center_toList (FoldedDecimal.nextColumns q L)\n          (FoldedDecimal.nextWidth q L)).symm\n      _ = (successorCenter ps c).toList := congrArg Option.toList hCenter\n  refine ⟨ss,hNorm.1,hExpanded,hMatched,hCenterList,successor_rank_le ps c,?_⟩\n  intro tt hReduced hWord\n  exact reduced_unique tt ss hReduced hNorm.1 (hWord.trans hExpanded.symm)\n\n#print axioms run_fragments_expand\n#print axioms profile_fragments_fit\n#print axioms successor_rank_le\n#print axioms original_profile_successor\nend N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor\n",
+  "full_driver_utf8": "import P196.CarrySwitchPhysicalProfileSuccessor\n\nset_option autoImplicit false\nset_option Elab.async false\nnoncomputable section\nnamespace N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchGlobalRank\nopen N152CarrySeparation.CarrySwitchRunNormalize\nopen N152CarrySeparation.CarrySwitchRunPairing\nopen N152CarrySeparation.CarrySwitchRunControl\nopen N152CarrySeparation.CarrySwitchProfileFragments\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen Agent107.FoldedTransducer\n\nexample :\n  (∀ (rs : List Run),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.finiteFragments\n\nexample :\n  (∀ (a n l b delay growth : Nat),\n   List Run) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.blockFragments\n\nexample :\n  (∀ (a : Nat) (o : Option Nat) (l b delay growth : Nat),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profileBlock\n\nexample :\n  (List Run → Nat → Nat → Nat → Nat → List Run) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.runFragments\n\nexample :\n  (List MarkedRun → Nat → Nat → Nat → Nat → List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profileFragments\n\nexample :\n  (∀ (o : Option Nat),\n   List Run) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.terminalFragments\n\nexample :\n  (∀ (rs : List Run) (center : Option Nat),\n   List Run) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.completeFragments\n\nexample :\n  (∀ (ps : List MarkedRun) (center : Option Nat),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.completeProfileFragments\n\nexample :\n  (∀ (ps : List MarkedRun) (center : Option Nat),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor\n\nexample :\n  (∀ (ps : List MarkedRun) (center : Option Nat),\n   Option Nat) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successorCenter\n\nexample :\n  (∀ (rs : List Run) (l h delay growth : Nat),\n   expand (runFragments rs l h delay growth)=runOutput rs l h delay growth) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.run_fragments_expand\n\nexample :\n  (∀ (K : Nat) (hK : 0<K) (ps : List MarkedRun) (rs : List Run) (l h delay growth : Nat) (hFit : Fits (K+2) ps rs),\n   Fits K (profileFragments ps l h delay growth)\n         (runFragments rs l h delay growth)) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_fit\n\nexample :\n  (∀ (ps : List MarkedRun) (l h delay growth : Nat),\n   rank (profileFragments ps l h delay growth)=rank ps) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_rank\n\nexample :\n  (∀ (rs : List Run) (center : Option Nat),\n   expand (completeFragments rs center)=(completeOutput rs center).pairs) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_fragments_expand\n\nexample :\n  (∀ (K : Nat) (hK : 0<K) (ps : List MarkedRun) (rs : List Run) (center : Option Nat) (hFit : Fits (K+2) ps rs),\n   Fits K (completeProfileFragments ps center) (completeFragments rs center)) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_profile_fit\n\nexample :\n  (∀ (ps : List MarkedRun) (center : Option Nat),\n   rank (completeProfileFragments ps center)=rank ps) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_profile_rank\n\nexample :\n  (∀ (ps : List MarkedRun) (center : Option Nat),\n   infiniteRank (successor ps center).length (profileVector (successor ps center)) ≤\n         infiniteRank ps.length (profileVector ps)) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor_rank_le\n\nexample :\n  (∀ (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q) (ps : List MarkedRun) (rs : List Run) (K : Nat) (hK : 0<K) (hr : Reduced rs) (hExpand : expand rs=halfWord q L) (hFit : Fits (K+2) ps rs),\n   ∃ ss : List Run,\n         Reduced ss ∧\n         expand ss=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) ∧\n         Fits K (successor ps (inputCenter L q)) ss ∧\n         centerWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) =\n           (successorCenter ps (inputCenter L q)).toList ∧\n         infiniteRank (successor ps (inputCenter L q)).length\n           (profileVector (successor ps (inputCenter L q))) ≤\n             infiniteRank ps.length (profileVector ps) ∧\n         ∀ tt : List Run, Reduced tt →\n           expand tt=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) →\n           tt=ss) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.original_profile_successor\n\n#print axioms N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.run_fragments_expand\n#print axioms N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_fit\n#print axioms N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor_rank_le\n#print axioms N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.original_profile_successor\n\nend N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor\nend\n",
+  "complete_declarations": [
+    {
+      "name": "finiteFragments",
+      "kind": "def",
+      "private": false,
+      "line_start": 21,
+      "line_end": 22,
+      "exact_text": "def finiteFragments (rs : List Run) : List MarkedRun :=\n  rs.map (fun r => (r.1,some r.2))",
+      "start_utf16": 842,
+      "end_utf16": 932,
+      "header": "def finiteFragments (rs : List Run) : List MarkedRun",
+      "header_identity": {
+        "git_blob": "e1051c776f49499624f6e0c5500893ea82e40a3a",
+        "bytes": 52,
+        "sha256": "2c5763f9e99d5ae35b656e4c3e2b12c73c996a1e0891f3b04677ad1450b99af9"
+      },
+      "declaration_identity": {
+        "git_blob": "1ca8a75a262aea42776df57e951fcfa0de4cbe76",
+        "bytes": 90,
+        "sha256": "a3f2e41862b7c302de51793849c5bb74dc6b8fda7086ee6421de2f4995318360"
+      }
+    },
+    {
+      "name": "blockFragments",
+      "kind": "def",
+      "private": false,
+      "line_start": 24,
+      "line_end": 31,
+      "exact_text": "def blockFragments (a n l b delay growth : Nat) : List Run :=\n  if n=0 then []\n  else if growth=0 then\n    if n=1 then [((a+l)%10+(a+b)%10,1)]\n    else [((a+l)%10+blockDigit a b,1),\n      (blockDigit a l+blockDigit a b,n-2),\n      (blockDigit a l+(a+b)%10,1)]\n  else [((a+l)%10+delay,1),(blockDigit a l+blockDigit a b,n-1)]",
+      "start_utf16": 934,
+      "end_utf16": 1257,
+      "header": "def blockFragments (a n l b delay growth : Nat) : List Run",
+      "header_identity": {
+        "git_blob": "d19afbd9334c62706b3fd812feeaf7aa3da5a09e",
+        "bytes": 58,
+        "sha256": "5030a5634c416e2935e5c00db9784c5bc1f8a404d3efc637a46e5857a5acb2dc"
+      },
+      "declaration_identity": {
+        "git_blob": "43eb487ae52860594287da45a4404dd5c1112fbf",
+        "bytes": 323,
+        "sha256": "b767447a07dd478a90452193d77fe87f8a8b8d98075863c2ba0f799d94167ba4"
+      }
+    },
+    {
+      "name": "profileBlock",
+      "kind": "def",
+      "private": false,
+      "line_start": 33,
+      "line_end": 43,
+      "exact_text": "def profileBlock (a : Nat) (o : Option Nat) (l b delay growth : Nat) :\n    List MarkedRun :=\n  match o with\n  | some n => finiteFragments (blockFragments a n l b delay growth)\n  | none =>\n      if growth=0 then\n        [((a+l)%10+blockDigit a b,some 1),\n         (blockDigit a l+blockDigit a b,none),\n         (blockDigit a l+(a+b)%10,some 1)]\n      else [((a+l)%10+delay,some 1),\n        (blockDigit a l+blockDigit a b,none)]",
+      "start_utf16": 1259,
+      "end_utf16": 1685,
+      "header": "def profileBlock (a : Nat) (o : Option Nat) (l b delay growth : Nat) :\n    List MarkedRun",
+      "header_identity": {
+        "git_blob": "68304f5abe909a3b740a3e644cd15abb0dd8d48a",
+        "bytes": 89,
+        "sha256": "8852c2ef8bdb3b71e21e79ddc7262b4045673bf4d448d0827a6d3380169bbbd9"
+      },
+      "declaration_identity": {
+        "git_blob": "93c387aa3009dfc6fea37cf63ec3b32ba4979ead",
+        "bytes": 426,
+        "sha256": "64d727c45993dc6325a88a2a5dc6ab21149a5a4648090be469f04d5e2e7a91ed"
+      }
+    },
+    {
+      "name": "runFragments",
+      "kind": "def",
+      "private": false,
+      "line_start": 45,
+      "line_end": 50,
+      "exact_text": "def runFragments : List Run → Nat → Nat → Nat → Nat → List Run\n  | [], _, _, _, _ => []\n  | (a,n)::rs, l, h, delay, growth =>\n      let b := labelExit (rs.map Prod.fst).reverse h\n      blockFragments a n l b delay growth ++\n        runFragments rs (blockCarry a l) h ((a+b)%10) growth",
+      "start_utf16": 1687,
+      "end_utf16": 1971,
+      "header": "def runFragments : List Run → Nat → Nat → Nat → Nat → List Run",
+      "header_identity": {
+        "git_blob": "8a6c92f4143fd04401d305d5971a78c04b833935",
+        "bytes": 72,
+        "sha256": "107250a467bbeb6d5df2ae74c363dfcbb555e3918f3bb394f4f16a64bb6cdaa9"
+      },
+      "declaration_identity": {
+        "git_blob": "510843a09d0765f7f430d502261c3564599fce38",
+        "bytes": 294,
+        "sha256": "13282ff21cce3837e16ea79e9974b53ce18ac6aca9b682b85477dc02ef941fba"
+      }
+    },
+    {
+      "name": "profileFragments",
+      "kind": "def",
+      "private": false,
+      "line_start": 52,
+      "line_end": 57,
+      "exact_text": "def profileFragments : List MarkedRun → Nat → Nat → Nat → Nat → List MarkedRun\n  | [], _, _, _, _ => []\n  | (a,o)::ps, l, h, delay, growth =>\n      let b := labelExit (ps.map Prod.fst).reverse h\n      profileBlock a o l b delay growth ++\n        profileFragments ps (blockCarry a l) h ((a+b)%10) growth",
+      "start_utf16": 1973,
+      "end_utf16": 2275,
+      "header": "def profileFragments : List MarkedRun → Nat → Nat → Nat → Nat → List MarkedRun",
+      "header_identity": {
+        "git_blob": "1727ff5d6f5e753dc2e5caef2c4058790c260314",
+        "bytes": 88,
+        "sha256": "b1b1dd5395f291251f4e83f9573ff73f009f7bb749382e3c43110bf0a9d18bca"
+      },
+      "declaration_identity": {
+        "git_blob": "d0c91267be7ce4055b6fd0a40074c502224aeef8",
+        "bytes": 312,
+        "sha256": "4a3bf7e20842f6bae817dc86e20561547de112c8b8f1b70bd1ea6520a4dc9ed9"
+      }
+    },
+    {
+      "name": "terminalFragments",
+      "kind": "def",
+      "private": false,
+      "line_start": 59,
+      "line_end": 60,
+      "exact_text": "def terminalFragments (o : Option Nat) : List Run :=\n  o.toList.map (fun a => (a,1))",
+      "start_utf16": 2277,
+      "end_utf16": 2361,
+      "header": "def terminalFragments (o : Option Nat) : List Run",
+      "header_identity": {
+        "git_blob": "8db6a4d3e795caff825a954a7665379c9a747a9a",
+        "bytes": 49,
+        "sha256": "ec01c431e9d36e4e9dd6d8a313fcd9504686b9d99623cee399b9abb7cceeb1b2"
+      },
+      "declaration_identity": {
+        "git_blob": "ab1284ad9fad9e55b467a9458d20a6b2767c08c1",
+        "bytes": 84,
+        "sha256": "10f587c867de66d10756e674112cc28eccaf2fbcce4075190568d8ad8732f8bb"
+      }
+    },
+    {
+      "name": "completeFragments",
+      "kind": "def",
+      "private": false,
+      "line_start": 62,
+      "line_end": 66,
+      "exact_text": "def completeFragments (rs : List Run) (center : Option Nat) : List Run :=\n  let labels := rs.map Prod.fst\n  let g := finalCarry labels center\n  runFragments rs 0 (centerInlet labels center) g g ++\n    terminalFragments (terminalExtra (terminalState labels center) center)",
+      "start_utf16": 2363,
+      "end_utf16": 2634,
+      "header": "def completeFragments (rs : List Run) (center : Option Nat) : List Run",
+      "header_identity": {
+        "git_blob": "cb2fa07ab19e569db049473d69941af6cd305598",
+        "bytes": 70,
+        "sha256": "b731b1115e9839fdecda16b391bb13b6aef5f72830f9bfef8bd8ac34702b8d33"
+      },
+      "declaration_identity": {
+        "git_blob": "5885685ed6599d6656f00edeb864cee0d05eaa31",
+        "bytes": 271,
+        "sha256": "e231dcb702987cfa4c06904ab7a66ff616bf1c5dbbee72eb7a832b568313ff34"
+      }
+    },
+    {
+      "name": "completeProfileFragments",
+      "kind": "def",
+      "private": false,
+      "line_start": 68,
+      "line_end": 73,
+      "exact_text": "def completeProfileFragments (ps : List MarkedRun) (center : Option Nat) :\n    List MarkedRun :=\n  let labels := ps.map Prod.fst\n  let g := finalCarry labels center\n  profileFragments ps 0 (centerInlet labels center) g g ++\n    finiteFragments (terminalFragments (terminalExtra (terminalState labels center) center))",
+      "start_utf16": 2636,
+      "end_utf16": 2952,
+      "header": "def completeProfileFragments (ps : List MarkedRun) (center : Option Nat) :\n    List MarkedRun",
+      "header_identity": {
+        "git_blob": "49aadbb29170ffb2837532689153fd36042c1522",
+        "bytes": 93,
+        "sha256": "95235003b970d6f749cf0bf21d6fae3ff8cd66b6703084c562a8a6e1204c15be"
+      },
+      "declaration_identity": {
+        "git_blob": "a5f0eeef2fe5d324c71bd5b65c8a805bf11f673a",
+        "bytes": 316,
+        "sha256": "289052e53dd434b2ae642ad043492946e427b7297d5ad779a53075913a7da4f5"
+      }
+    },
+    {
+      "name": "successor",
+      "kind": "def",
+      "private": false,
+      "line_start": 75,
+      "line_end": 76,
+      "exact_text": "def successor (ps : List MarkedRun) (center : Option Nat) : List MarkedRun :=\n  normalizeProfile (completeProfileFragments ps center)",
+      "start_utf16": 2954,
+      "end_utf16": 3087,
+      "header": "def successor (ps : List MarkedRun) (center : Option Nat) : List MarkedRun",
+      "header_identity": {
+        "git_blob": "959506dafc118d2bf4be6f39d0120646bdeefb82",
+        "bytes": 74,
+        "sha256": "cd98417eca5eeb0432e65ecbf4db38b66e4309020aeb38ce2c464fb8ad4be555"
+      },
+      "declaration_identity": {
+        "git_blob": "735d2b2ef522580bcaa1eddc5001e7787c71702d",
+        "bytes": 133,
+        "sha256": "7fb382b290fbfb46316017893f56847bd6b557b07e63b96f3dcf2d6f61dcc256"
+      }
+    },
+    {
+      "name": "successorCenter",
+      "kind": "def",
+      "private": false,
+      "line_start": 78,
+      "line_end": 79,
+      "exact_text": "def successorCenter (ps : List MarkedRun) (center : Option Nat) : Option Nat :=\n  terminalCenter (terminalState (ps.map Prod.fst) center) center",
+      "start_utf16": 3089,
+      "end_utf16": 3233,
+      "header": "def successorCenter (ps : List MarkedRun) (center : Option Nat) : Option Nat",
+      "header_identity": {
+        "git_blob": "51d0644bf25a2942b6fb0f04a194b8a3bdefe857",
+        "bytes": 76,
+        "sha256": "d86197fe7000716498daf226f35cf920152fce40f7c48d6962bc2070bbdd9476"
+      },
+      "declaration_identity": {
+        "git_blob": "90dd64bf753038742c97a8cea5689d1619b3bb3f",
+        "bytes": 144,
+        "sha256": "80ec1f9ddde9d198f5ad56be881f97309af7f8e5b59a8925a0da17aa0f82f27b"
+      }
+    },
+    {
+      "name": "finite_fits",
+      "kind": "theorem",
+      "private": true,
+      "line_start": 81,
+      "line_end": 87,
+      "exact_text": "private theorem finite_fits (K : Nat) (rs : List Run) :\n    Fits K (finiteFragments rs) rs := by\n  induction rs with\n  | nil => exact True.intro\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      exact ⟨rfl,rfl,ih⟩",
+      "start_utf16": 3235,
+      "end_utf16": 3450,
+      "header": "private theorem finite_fits (K : Nat) (rs : List Run) :\n    Fits K (finiteFragments rs) rs",
+      "header_identity": {
+        "git_blob": "9cd996875c049d80588b20a53cb360bd496d6929",
+        "bytes": 90,
+        "sha256": "8e5ce3573f26c2def4c645186280920cdb1ccffba89638b0a942798c592f7f00"
+      },
+      "declaration_identity": {
+        "git_blob": "b530ac485164dd353916216c186df7b60cd6885d",
+        "bytes": 223,
+        "sha256": "fc18786e399a07b4b26f824aeca13a91ff07b9d857adefeeb7662bd30eec1f58"
+      }
+    },
+    {
+      "name": "finite_rank",
+      "kind": "theorem",
+      "private": true,
+      "line_start": 89,
+      "line_end": 96,
+      "exact_text": "private theorem finite_rank (rs : List Run) : rank (finiteFragments rs)=0 := by\n  induction rs with\n  | nil => rfl\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      change mark (some n)+rank (finiteFragments rs)=0\n      have hm : mark (some n)=0 := rfl\n      simpa only [hm,Nat.zero_add] using ih",
+      "start_utf16": 3452,
+      "end_utf16": 3750,
+      "header": "private theorem finite_rank (rs : List Run) : rank (finiteFragments rs)=0",
+      "header_identity": {
+        "git_blob": "4ed2a4524cfc4ea9efd5d9b2612fec3a0fb6edd7",
+        "bytes": 73,
+        "sha256": "2918685427c9333dc02bf4838f9a6f95aee9707c320526aedf6281dbff7f8435"
+      },
+      "declaration_identity": {
+        "git_blob": "b768d02dfd923aba9106e20c5ec9b970fae619f3",
+        "bytes": 302,
+        "sha256": "f8beed1d8c910d821bcf74f1c4ba51c3f311f29e451cec5df8ce651ec99e0c43"
+      }
+    },
+    {
+      "name": "block_expand",
+      "kind": "theorem",
+      "private": true,
+      "line_start": 98,
+      "line_end": 109,
+      "exact_text": "private theorem block_expand (a n l b delay growth : Nat) :\n    expand (blockFragments a n l b delay growth)=runBlock a n l b delay growth := by\n  by_cases hn : n=0\n  · simp only [blockFragments,runBlock,if_pos hn,expand]\n  · by_cases hg : growth=0\n    · by_cases hOne : n=1\n      · simp only [blockFragments,runBlock,if_neg hn,if_pos hg,if_pos hOne,\n          expand,List.replicate_one,List.append_nil]\n      · simp only [blockFragments,runBlock,if_neg hn,if_pos hg,if_neg hOne,\n          expand,List.replicate_one,List.singleton_append,List.append_nil]\n    · simp only [blockFragments,runBlock,if_neg hn,if_neg hg,\n        expand,List.replicate_one,List.singleton_append,List.append_nil]",
+      "start_utf16": 3752,
+      "end_utf16": 4441,
+      "header": "private theorem block_expand (a n l b delay growth : Nat) :\n    expand (blockFragments a n l b delay growth)=runBlock a n l b delay growth",
+      "header_identity": {
+        "git_blob": "473c4644fac542a88757dee59669c34573bf1bbb",
+        "bytes": 138,
+        "sha256": "611482b0fcefbbd0a7a6a4c778e36542b9a3076ea508faa25c34b20371ae7ead"
+      },
+      "declaration_identity": {
+        "git_blob": "4edfdd63d6fa51eeb4a4a2479e2c097e6aa2f6a8",
+        "bytes": 695,
+        "sha256": "7c113f57d069d3b8bcec3ecf5d5c420f6665603473014504898fd0a87d267bb2"
+      }
+    },
+    {
+      "name": "block_fits",
+      "kind": "theorem",
+      "private": true,
+      "line_start": 111,
+      "line_end": 129,
+      "exact_text": "private theorem block_fits (K : Nat) (hK : 0<K)\n    (a : Nat) (o : Option Nat) (n l b delay growth : Nat)\n    (h : coordinateMatch o (K+2) n) :\n    Fits K (profileBlock a o l b delay growth)\n      (blockFragments a n l b delay growth) := by\n  cases o with\n  | some m =>\n      change n=m at h\n      subst n\n      exact finite_fits K (blockFragments a m l b delay growth)\n  | none =>\n      change K+2≤n at h\n      have hn : n≠0 := by omega\n      have hOne : n≠1 := by omega\n      by_cases hg : growth=0\n      · simp only [profileBlock,if_pos hg,blockFragments,if_neg hn,if_neg hOne]\n        exact ⟨rfl,rfl,rfl,by change K≤n-2; omega,rfl,rfl,True.intro⟩\n      · simp only [profileBlock,if_neg hg,blockFragments,if_neg hn]\n        exact ⟨rfl,rfl,rfl,by change K≤n-1; omega,True.intro⟩",
+      "start_utf16": 4443,
+      "end_utf16": 5223,
+      "header": "private theorem block_fits (K : Nat) (hK : 0<K)\n    (a : Nat) (o : Option Nat) (n l b delay growth : Nat)\n    (h : coordinateMatch o (K+2) n) :\n    Fits K (profileBlock a o l b delay growth)\n      (blockFragments a n l b delay growth)",
+      "header_identity": {
+        "git_blob": "5c89b33557ee0d41a6e2e0743bd1c7e3d3ce9165",
+        "bytes": 234,
+        "sha256": "c88f6e6203ead67e6855ebda9b6ec3b452b52bdf7836c57c6b55821b9c335f7c"
+      },
+      "declaration_identity": {
+        "git_blob": "5472941d11c91c29e89f52e25bf59f7d5b3dc555",
+        "bytes": 800,
+        "sha256": "f36b940b893fbe95916c6e877949f9202b91dc82d7af0485b19867957fa348fe"
+      }
+    },
+    {
+      "name": "block_rank",
+      "kind": "theorem",
+      "private": true,
+      "line_start": 131,
+      "line_end": 139,
+      "exact_text": "private theorem block_rank (a : Nat) (o : Option Nat) (l b delay growth : Nat) :\n    rank (profileBlock a o l b delay growth)=mark o := by\n  cases o with\n  | some n =>\n      exact finite_rank (blockFragments a n l b delay growth)\n  | none =>\n      by_cases hg : growth=0\n      · simp only [profileBlock,if_pos hg] <;> rfl\n      · simp only [profileBlock,if_neg hg] <;> rfl",
+      "start_utf16": 5225,
+      "end_utf16": 5597,
+      "header": "private theorem block_rank (a : Nat) (o : Option Nat) (l b delay growth : Nat) :\n    rank (profileBlock a o l b delay growth)=mark o",
+      "header_identity": {
+        "git_blob": "eb0eda93e74422fe2ebd55f7f129558ed3e62a0a",
+        "bytes": 132,
+        "sha256": "ed6de80766d629eaff84f3a8a18fe8fb58ba810f094f65ad2f9f1661cb35a0da"
+      },
+      "declaration_identity": {
+        "git_blob": "6cfc3fd93bd9439ab6b072e08ed9c166448755de",
+        "bytes": 374,
+        "sha256": "357ae387d12df87b0ecf81506f9179ed1147f09a0f16839bf7c0ff3991bb3128"
+      }
+    },
+    {
+      "name": "run_fragments_expand",
+      "kind": "theorem",
+      "private": false,
+      "line_start": 141,
+      "line_end": 152,
+      "exact_text": "theorem run_fragments_expand (rs : List Run) (l h delay growth : Nat) :\n    expand (runFragments rs l h delay growth)=runOutput rs l h delay growth := by\n  induction rs generalizing l delay with\n  | nil => rfl\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      let b := labelExit (rs.map Prod.fst).reverse h\n      change expand (blockFragments a n l b delay growth ++\n          runFragments rs (blockCarry a l) h ((a+b)%10) growth) =\n        runBlock a n l b delay growth ++\n          runOutput rs (blockCarry a l) h ((a+b)%10) growth\n      rw [expand_append,block_expand,ih]",
+      "start_utf16": 5599,
+      "end_utf16": 6175,
+      "header": "theorem run_fragments_expand (rs : List Run) (l h delay growth : Nat) :\n    expand (runFragments rs l h delay growth)=runOutput rs l h delay growth",
+      "header_identity": {
+        "git_blob": "96cd834631b3a2ba6abed84551dce544b5b89ec7",
+        "bytes": 147,
+        "sha256": "9ea4a7cf9aa96dcdaec46fd9d3b53f4e9fcc3842d1b97bbc12f6e777abfe9b38"
+      },
+      "declaration_identity": {
+        "git_blob": "0cb3219df30a0acce3f40c19cce3d597a8a75e84",
+        "bytes": 580,
+        "sha256": "ae4c7565b00a1c43446c983a142c44499c9b1de0313f048eb97c3b8e9dba6822"
+      }
+    },
+    {
+      "name": "profile_fragments_fit",
+      "kind": "theorem",
+      "private": false,
+      "line_start": 154,
+      "line_end": 178,
+      "exact_text": "theorem profile_fragments_fit (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (l h delay growth : Nat)\n    (hFit : Fits (K+2) ps rs) :\n    Fits K (profileFragments ps l h delay growth)\n      (runFragments rs l h delay growth) := by\n  induction ps generalizing rs l delay with\n  | nil =>\n      cases rs with\n      | nil => exact True.intro\n      | cons r rs => exact False.elim hFit\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact False.elim hFit\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          change a=b ∧ coordinateMatch o (K+2) n ∧ Fits (K+2) ps rs at hFit\n          rcases hFit with ⟨hab,hN,hTail⟩\n          subst b\n          have hLabels := fits_labels (K+2) ps rs hTail\n          let c := labelExit (ps.map Prod.fst).reverse h\n          rw [profileFragments,runFragments,← hLabels]\n          exact fits_append K _ _ _ _\n            (block_fits K hK a o n l c delay growth hN)\n            (ih rs (blockCarry a l) ((a+c)%10) hTail)",
+      "start_utf16": 6177,
+      "end_utf16": 7179,
+      "header": "theorem profile_fragments_fit (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (l h delay growth : Nat)\n    (hFit : Fits (K+2) ps rs) :\n    Fits K (profileFragments ps l h delay growth)\n      (runFragments rs l h delay growth)",
+      "header_identity": {
+        "git_blob": "f0902724b6e4abd5cdc265ff9df5435092ba2234",
+        "bytes": 240,
+        "sha256": "c894b39e5226f0db83c7cae33b70df33c7730fa1c8629b2c758330658c72a7c7"
+      },
+      "declaration_identity": {
+        "git_blob": "6cb08c46d5464d8a84f40d4c593089092448bce8",
+        "bytes": 1020,
+        "sha256": "cfa475a6adb9ad2ed539e185ee8faa92e8730f566f55084f0c78268815fb5a83"
+      }
+    },
+    {
+      "name": "profile_fragments_rank",
+      "kind": "theorem",
+      "private": false,
+      "line_start": 180,
+      "line_end": 191,
+      "exact_text": "theorem profile_fragments_rank (ps : List MarkedRun) (l h delay growth : Nat) :\n    rank (profileFragments ps l h delay growth)=rank ps := by\n  induction ps generalizing l delay with\n  | nil => rfl\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      change rank (profileBlock a o l\n        (labelExit (ps.map Prod.fst).reverse h) delay growth ++\n          profileFragments ps (blockCarry a l) h\n            ((a+labelExit (ps.map Prod.fst).reverse h)%10) growth) =\n        mark o+rank ps\n      rw [rank_append,block_rank,ih]",
+      "start_utf16": 7181,
+      "end_utf16": 7704,
+      "header": "theorem profile_fragments_rank (ps : List MarkedRun) (l h delay growth : Nat) :\n    rank (profileFragments ps l h delay growth)=rank ps",
+      "header_identity": {
+        "git_blob": "9dcda6f302d8d86ccca6cbe9789545bddf10c16f",
+        "bytes": 135,
+        "sha256": "751ca90b24978d64eae33e4ef46ae7d77b7541458ead5a440bb93558e51f4929"
+      },
+      "declaration_identity": {
+        "git_blob": "b23ea5f90ac55b713b8796074b0e7b11f6ac7367",
+        "bytes": 527,
+        "sha256": "63ddb115b0103d79970e60a3e9e2b6b5de32785b47f2d92c556925352271739a"
+      }
+    },
+    {
+      "name": "terminal_fragments_expand",
+      "kind": "theorem",
+      "private": true,
+      "line_start": 193,
+      "line_end": 197,
+      "exact_text": "private theorem terminal_fragments_expand (o : Option Nat) :\n    expand (terminalFragments o)=o.toList := by\n  cases o with\n  | none => rfl\n  | some a => rfl",
+      "start_utf16": 7706,
+      "end_utf16": 7863,
+      "header": "private theorem terminal_fragments_expand (o : Option Nat) :\n    expand (terminalFragments o)=o.toList",
+      "header_identity": {
+        "git_blob": "d75975802a85d53945053a98adaa501f556700ca",
+        "bytes": 102,
+        "sha256": "e8ef6e63766580d405f722526aacb21824bc1c3447ece0a250fed60bf0ef111d"
+      },
+      "declaration_identity": {
+        "git_blob": "6494b5a005f54359d9e5d7c6bd87776d579d631b",
+        "bytes": 157,
+        "sha256": "183c97e190b8b9fd948e97177034c2ac2713fa74dbca1e35bb423d505b877bf1"
+      }
+    },
+    {
+      "name": "complete_fragments_expand",
+      "kind": "theorem",
+      "private": false,
+      "line_start": 199,
+      "line_end": 202,
+      "exact_text": "theorem complete_fragments_expand (rs : List Run) (center : Option Nat) :\n    expand (completeFragments rs center)=(completeOutput rs center).pairs := by\n  unfold completeFragments completeOutput\n  rw [expand_append,run_fragments_expand,terminal_fragments_expand]",
+      "start_utf16": 7865,
+      "end_utf16": 8128,
+      "header": "theorem complete_fragments_expand (rs : List Run) (center : Option Nat) :\n    expand (completeFragments rs center)=(completeOutput rs center).pairs",
+      "header_identity": {
+        "git_blob": "b345b75da5bea02ce55b0bc414e81f37112bc179",
+        "bytes": 147,
+        "sha256": "2f2bb5f00e67bf73683a49cb99bf8965e1b67cff53ef56ab9854e6855a442866"
+      },
+      "declaration_identity": {
+        "git_blob": "bd91efa979a9ef28e7687ab4503111aea472ee09",
+        "bytes": 263,
+        "sha256": "1d9329c17753c5c137b6760197afba4138fecda5a3dd9ec3fd97703acb976af5"
+      }
+    },
+    {
+      "name": "complete_profile_fit",
+      "kind": "theorem",
+      "private": false,
+      "line_start": 204,
+      "line_end": 215,
+      "exact_text": "theorem complete_profile_fit (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (center : Option Nat)\n    (hFit : Fits (K+2) ps rs) :\n    Fits K (completeProfileFragments ps center) (completeFragments rs center) := by\n  have hLabels := fits_labels (K+2) ps rs hFit\n  rw [completeProfileFragments,completeFragments,← hLabels]\n  exact fits_append K _ _ _ _\n    (profile_fragments_fit K hK ps rs 0\n      (centerInlet (ps.map Prod.fst) center)\n      (finalCarry (ps.map Prod.fst) center)\n      (finalCarry (ps.map Prod.fst) center) hFit)\n    (finite_fits K _)",
+      "start_utf16": 8130,
+      "end_utf16": 8697,
+      "header": "theorem complete_profile_fit (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (center : Option Nat)\n    (hFit : Fits (K+2) ps rs) :\n    Fits K (completeProfileFragments ps center) (completeFragments rs center)",
+      "header_identity": {
+        "git_blob": "0826ad51b1bc06115478111af1d89acc4c042dc6",
+        "bytes": 223,
+        "sha256": "a042bb1a37222587f14abfd7337685c95bb31507d135a5effe4b2ae4af09dfff"
+      },
+      "declaration_identity": {
+        "git_blob": "a7783d0f6f58b6928ffaac75f3250bd51bea04d3",
+        "bytes": 569,
+        "sha256": "51348fc1b34cb962387dfb1d0d63bda20d77e54ed565cb69781590363fd5aed7"
+      }
+    },
+    {
+      "name": "complete_profile_rank",
+      "kind": "theorem",
+      "private": false,
+      "line_start": 217,
+      "line_end": 222,
+      "exact_text": "theorem complete_profile_rank (ps : List MarkedRun) (center : Option Nat) :\n    rank (completeProfileFragments ps center)=rank ps := by\n  unfold completeProfileFragments\n  rw [rank_append,profile_fragments_rank,finite_rank,Nat.add_zero]\n\n/-- The canonical physical successor never gains an infinite coordinate. -/",
+      "start_utf16": 8699,
+      "end_utf16": 9012,
+      "header": "theorem complete_profile_rank (ps : List MarkedRun) (center : Option Nat) :\n    rank (completeProfileFragments ps center)=rank ps",
+      "header_identity": {
+        "git_blob": "3a38935cd9499f0040e523026d1aca5ded5c3b2d",
+        "bytes": 129,
+        "sha256": "3646f229f6b2bbeefb7e049a43d5d32f76e2654365156b68c26ec8ced30dba7c"
+      },
+      "declaration_identity": {
+        "git_blob": "88016d6de83a3ec563ed41031e7e60b377d47da0",
+        "bytes": 313,
+        "sha256": "3cee3b3f3d5bde2f5a160b3c8768a018d9d6283db2d5507cce656f461d3e9689"
+      }
+    },
+    {
+      "name": "successor_rank_le",
+      "kind": "theorem",
+      "private": false,
+      "line_start": 223,
+      "line_end": 229,
+      "exact_text": "theorem successor_rank_le (ps : List MarkedRun) (center : Option Nat) :\n    infiniteRank (successor ps center).length (profileVector (successor ps center)) ≤\n      infiniteRank ps.length (profileVector ps) := by\n  rw [← rank_eq_infiniteRank,← rank_eq_infiniteRank]\n  have h := normalize_rank_le (completeProfileFragments ps center)\n  rw [complete_profile_rank] at h\n  exact h",
+      "start_utf16": 9013,
+      "end_utf16": 9388,
+      "header": "theorem successor_rank_le (ps : List MarkedRun) (center : Option Nat) :\n    infiniteRank (successor ps center).length (profileVector (successor ps center)) ≤\n      infiniteRank ps.length (profileVector ps)",
+      "header_identity": {
+        "git_blob": "b908fbadd6e231b2a888e9ea194c0d3a2fa36424",
+        "bytes": 207,
+        "sha256": "3f9be5e4b32e110f8fbbe6580113030d792e0a1a81bc5f21b62e3cf61321877e"
+      },
+      "declaration_identity": {
+        "git_blob": "0d46f8a79da260e585d9f22667d8a2f921fa1a0f",
+        "bytes": 381,
+        "sha256": "ac96ad6531c3fb70965018539e115b99c1e62b71b6c090fde47c14e226f06d81"
+      }
+    },
+    {
+      "name": "center_toList",
+      "kind": "theorem",
+      "private": true,
+      "line_start": 231,
+      "line_end": 239,
+      "exact_text": "private theorem center_toList (q : Nat → Nat) (L : Nat) :\n    (inputCenter L q).toList=centerWord q L := by\n  unfold inputCenter centerWord\n  by_cases h : L%2=0 <;> simp only [h,if_true,if_false,Option.toList]\n\n/-- Every sufficiently deep literal realization has the SAME canonical\nsuccessor profile, including the actual next center. The output reduced word\nis unique. This is the original physical map, with no independent target\nprofile or rank-retention premise. -/",
+      "start_utf16": 9390,
+      "end_utf16": 9859,
+      "header": "private theorem center_toList (q : Nat → Nat) (L : Nat) :\n    (inputCenter L q).toList=centerWord q L",
+      "header_identity": {
+        "git_blob": "30f2620d5a7c64a97d51d088cb5cf0e165ed08e6",
+        "bytes": 103,
+        "sha256": "19179e53b2a3931031d8d1ab14b99482c128154eddbab20c242ea9a0ddd9274f"
+      },
+      "declaration_identity": {
+        "git_blob": "2b296f0e3694e456af95442486a222b33fdfa518",
+        "bytes": 471,
+        "sha256": "77adfac57178e00e31513fbc717e2afdc8cbf82fb6e6beb0449e90f8179022a3"
+      }
+    },
+    {
+      "name": "original_profile_successor",
+      "kind": "theorem",
+      "private": false,
+      "line_start": 240,
+      "line_end": 296,
+      "exact_text": "theorem original_profile_successor\n    (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q)\n    (ps : List MarkedRun) (rs : List Run) (K : Nat) (hK : 0<K)\n    (hr : Reduced rs) (hExpand : expand rs=halfWord q L)\n    (hFit : Fits (K+2) ps rs) :\n    ∃ ss : List Run,\n      Reduced ss ∧\n      expand ss=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) ∧\n      Fits K (successor ps (inputCenter L q)) ss ∧\n      centerWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) =\n        (successorCenter ps (inputCenter L q)).toList ∧\n      infiniteRank (successor ps (inputCenter L q)).length\n        (profileVector (successor ps (inputCenter L q))) ≤\n          infiniteRank ps.length (profileVector ps) ∧\n      ∀ tt : List Run, Reduced tt →\n        expand tt=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) →\n        tt=ss := by\n  let c := inputCenter L q\n  let fs := completeFragments rs c\n  let ss := normalizeRuns fs\n  have hNorm := normalize_runs_spec fs\n  have hPhysical := original_complete_control_expansion q L ha rs\n    (reduced_positive rs hr) hExpand\n  have hPairs := congrArg Word.pairs hPhysical\n  change halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) =\n    (completeOutput rs c).pairs at hPairs\n  have hExpanded : expand ss=\n      halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) :=\n    hNorm.2.trans ((complete_fragments_expand rs c).trans hPairs.symm)\n  have hMatched : Fits K (successor ps c) ss :=\n    normalize_fits K hK (completeProfileFragments ps c) fs\n      (complete_profile_fit K hK ps rs c hFit)\n  have hLabels := fits_labels (K+2) ps rs hFit\n  have hCenter : inputCenter (FoldedDecimal.nextWidth q L)\n      (FoldedDecimal.nextColumns q L) = successorCenter ps c := by\n    have h := congrArg Word.center hPhysical\n    change inputCenter (FoldedDecimal.nextWidth q L)\n      (FoldedDecimal.nextColumns q L) =\n        terminalCenter (terminalState (rs.map Prod.fst) c) c at h\n    rw [← hLabels] at h\n    exact h\n  have hCenterList : centerWord (FoldedDecimal.nextColumns q L)\n      (FoldedDecimal.nextWidth q L) = (successorCenter ps c).toList := by\n    calc\n      _ = (inputCenter (FoldedDecimal.nextWidth q L)\n          (FoldedDecimal.nextColumns q L)).toList :=\n        (center_toList (FoldedDecimal.nextColumns q L)\n          (FoldedDecimal.nextWidth q L)).symm\n      _ = (successorCenter ps c).toList := congrArg Option.toList hCenter\n  refine ⟨ss,hNorm.1,hExpanded,hMatched,hCenterList,successor_rank_le ps c,?_⟩\n  intro tt hReduced hWord\n  exact reduced_unique tt ss hReduced hNorm.1 (hWord.trans hExpanded.symm)\n\n#print axioms run_fragments_expand\n#print axioms profile_fragments_fit\n#print axioms successor_rank_le\n#print axioms original_profile_successor",
+      "start_utf16": 9860,
+      "end_utf16": 12653,
+      "header": "theorem original_profile_successor\n    (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q)\n    (ps : List MarkedRun) (rs : List Run) (K : Nat) (hK : 0<K)\n    (hr : Reduced rs) (hExpand : expand rs=halfWord q L)\n    (hFit : Fits (K+2) ps rs) :\n    ∃ ss : List Run,\n      Reduced ss ∧\n      expand ss=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) ∧\n      Fits K (successor ps (inputCenter L q)) ss ∧\n      centerWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) =\n        (successorCenter ps (inputCenter L q)).toList ∧\n      infiniteRank (successor ps (inputCenter L q)).length\n        (profileVector (successor ps (inputCenter L q))) ≤\n          infiniteRank ps.length (profileVector ps) ∧\n      ∀ tt : List Run, Reduced tt →\n        expand tt=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) →\n        tt=ss",
+      "header_identity": {
+        "git_blob": "8fabcb09b81986db7c583267a8f2968512d484e0",
+        "bytes": 904,
+        "sha256": "d65039fb01b98d249c67a12ab171650808b2847b5768b2dad90942c27dda2b47"
+      },
+      "declaration_identity": {
+        "git_blob": "f5c4452d70d07ed3a98fd6d800073f1833acccab",
+        "bytes": 2821,
+        "sha256": "6e13dbfbacf291de754f7706f86b4709edb5fb10edfdd4bdd0490377949a30f6"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.finiteFragments",
+      "kind": "def",
+      "header": "def finiteFragments (rs : List Run) : List MarkedRun",
+      "header_identity": {
+        "git_blob": "e1051c776f49499624f6e0c5500893ea82e40a3a",
+        "bytes": 52,
+        "sha256": "2c5763f9e99d5ae35b656e4c3e2b12c73c996a1e0891f3b04677ad1450b99af9"
+      },
+      "declaration_identity": {
+        "git_blob": "1ca8a75a262aea42776df57e951fcfa0de4cbe76",
+        "bytes": 90,
+        "sha256": "a3f2e41862b7c302de51793849c5bb74dc6b8fda7086ee6421de2f4995318360"
+      },
+      "source_lines": {
+        "start": 21,
+        "end": 22
+      },
+      "source_header_utf16": {
+        "start": 842,
+        "end": 894
+      },
+      "binders": [
+        "(rs : List Run)"
+      ],
+      "result_type": "List MarkedRun",
+      "full_type": "∀ (rs : List Run),\nList MarkedRun",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.finiteFragments",
+      "full_example": "example :\n  (∀ (rs : List Run),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.finiteFragments",
+      "current_source_header_utf16": {
+        "start": 842,
+        "end": 894
+      },
+      "driver_example_utf16": {
+        "start": 590,
+        "end": 718
+      }
+    },
+    {
+      "index": 1,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.blockFragments",
+      "kind": "def",
+      "header": "def blockFragments (a n l b delay growth : Nat) : List Run",
+      "header_identity": {
+        "git_blob": "d19afbd9334c62706b3fd812feeaf7aa3da5a09e",
+        "bytes": 58,
+        "sha256": "5030a5634c416e2935e5c00db9784c5bc1f8a404d3efc637a46e5857a5acb2dc"
+      },
+      "declaration_identity": {
+        "git_blob": "43eb487ae52860594287da45a4404dd5c1112fbf",
+        "bytes": 323,
+        "sha256": "b767447a07dd478a90452193d77fe87f8a8b8d98075863c2ba0f799d94167ba4"
+      },
+      "source_lines": {
+        "start": 24,
+        "end": 31
+      },
+      "source_header_utf16": {
+        "start": 934,
+        "end": 992
+      },
+      "binders": [
+        "(a n l b delay growth : Nat)"
+      ],
+      "result_type": "List Run",
+      "full_type": "∀ (a n l b delay growth : Nat),\nList Run",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.blockFragments",
+      "full_example": "example :\n  (∀ (a n l b delay growth : Nat),\n   List Run) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.blockFragments",
+      "current_source_header_utf16": {
+        "start": 934,
+        "end": 992
+      },
+      "driver_example_utf16": {
+        "start": 720,
+        "end": 854
+      }
+    },
+    {
+      "index": 2,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profileBlock",
+      "kind": "def",
+      "header": "def profileBlock (a : Nat) (o : Option Nat) (l b delay growth : Nat) :\n    List MarkedRun",
+      "header_identity": {
+        "git_blob": "68304f5abe909a3b740a3e644cd15abb0dd8d48a",
+        "bytes": 89,
+        "sha256": "8852c2ef8bdb3b71e21e79ddc7262b4045673bf4d448d0827a6d3380169bbbd9"
+      },
+      "declaration_identity": {
+        "git_blob": "93c387aa3009dfc6fea37cf63ec3b32ba4979ead",
+        "bytes": 426,
+        "sha256": "64d727c45993dc6325a88a2a5dc6ab21149a5a4648090be469f04d5e2e7a91ed"
+      },
+      "source_lines": {
+        "start": 33,
+        "end": 43
+      },
+      "source_header_utf16": {
+        "start": 1259,
+        "end": 1348
+      },
+      "binders": [
+        "(a : Nat)",
+        "(o : Option Nat)",
+        "(l b delay growth : Nat)"
+      ],
+      "result_type": "List MarkedRun",
+      "full_type": "∀ (a : Nat) (o : Option Nat) (l b delay growth : Nat),\nList MarkedRun",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profileBlock",
+      "full_example": "example :\n  (∀ (a : Nat) (o : Option Nat) (l b delay growth : Nat),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profileBlock",
+      "current_source_header_utf16": {
+        "start": 1259,
+        "end": 1348
+      },
+      "driver_example_utf16": {
+        "start": 856,
+        "end": 1017
+      }
+    },
+    {
+      "index": 3,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.runFragments",
+      "kind": "def",
+      "header": "def runFragments : List Run → Nat → Nat → Nat → Nat → List Run",
+      "header_identity": {
+        "git_blob": "8a6c92f4143fd04401d305d5971a78c04b833935",
+        "bytes": 72,
+        "sha256": "107250a467bbeb6d5df2ae74c363dfcbb555e3918f3bb394f4f16a64bb6cdaa9"
+      },
+      "declaration_identity": {
+        "git_blob": "510843a09d0765f7f430d502261c3564599fce38",
+        "bytes": 294,
+        "sha256": "13282ff21cce3837e16ea79e9974b53ce18ac6aca9b682b85477dc02ef941fba"
+      },
+      "source_lines": {
+        "start": 45,
+        "end": 50
+      },
+      "source_header_utf16": {
+        "start": 1687,
+        "end": 1749
+      },
+      "binders": [],
+      "result_type": "List Run → Nat → Nat → Nat → Nat → List Run",
+      "full_type": "List Run → Nat → Nat → Nat → Nat → List Run",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.runFragments",
+      "full_example": "example :\n  (List Run → Nat → Nat → Nat → Nat → List Run) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.runFragments",
+      "current_source_header_utf16": {
+        "start": 1687,
+        "end": 1749
+      },
+      "driver_example_utf16": {
+        "start": 1019,
+        "end": 1151
+      }
+    },
+    {
+      "index": 4,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profileFragments",
+      "kind": "def",
+      "header": "def profileFragments : List MarkedRun → Nat → Nat → Nat → Nat → List MarkedRun",
+      "header_identity": {
+        "git_blob": "1727ff5d6f5e753dc2e5caef2c4058790c260314",
+        "bytes": 88,
+        "sha256": "b1b1dd5395f291251f4e83f9573ff73f009f7bb749382e3c43110bf0a9d18bca"
+      },
+      "declaration_identity": {
+        "git_blob": "d0c91267be7ce4055b6fd0a40074c502224aeef8",
+        "bytes": 312,
+        "sha256": "4a3bf7e20842f6bae817dc86e20561547de112c8b8f1b70bd1ea6520a4dc9ed9"
+      },
+      "source_lines": {
+        "start": 52,
+        "end": 57
+      },
+      "source_header_utf16": {
+        "start": 1973,
+        "end": 2051
+      },
+      "binders": [],
+      "result_type": "List MarkedRun → Nat → Nat → Nat → Nat → List MarkedRun",
+      "full_type": "List MarkedRun → Nat → Nat → Nat → Nat → List MarkedRun",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profileFragments",
+      "full_example": "example :\n  (List MarkedRun → Nat → Nat → Nat → Nat → List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profileFragments",
+      "current_source_header_utf16": {
+        "start": 1973,
+        "end": 2051
+      },
+      "driver_example_utf16": {
+        "start": 1153,
+        "end": 1301
+      }
+    },
+    {
+      "index": 5,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.terminalFragments",
+      "kind": "def",
+      "header": "def terminalFragments (o : Option Nat) : List Run",
+      "header_identity": {
+        "git_blob": "8db6a4d3e795caff825a954a7665379c9a747a9a",
+        "bytes": 49,
+        "sha256": "ec01c431e9d36e4e9dd6d8a313fcd9504686b9d99623cee399b9abb7cceeb1b2"
+      },
+      "declaration_identity": {
+        "git_blob": "ab1284ad9fad9e55b467a9458d20a6b2767c08c1",
+        "bytes": 84,
+        "sha256": "10f587c867de66d10756e674112cc28eccaf2fbcce4075190568d8ad8732f8bb"
+      },
+      "source_lines": {
+        "start": 59,
+        "end": 60
+      },
+      "source_header_utf16": {
+        "start": 2277,
+        "end": 2326
+      },
+      "binders": [
+        "(o : Option Nat)"
+      ],
+      "result_type": "List Run",
+      "full_type": "∀ (o : Option Nat),\nList Run",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.terminalFragments",
+      "full_example": "example :\n  (∀ (o : Option Nat),\n   List Run) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.terminalFragments",
+      "current_source_header_utf16": {
+        "start": 2277,
+        "end": 2326
+      },
+      "driver_example_utf16": {
+        "start": 1303,
+        "end": 1428
+      }
+    },
+    {
+      "index": 6,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.completeFragments",
+      "kind": "def",
+      "header": "def completeFragments (rs : List Run) (center : Option Nat) : List Run",
+      "header_identity": {
+        "git_blob": "cb2fa07ab19e569db049473d69941af6cd305598",
+        "bytes": 70,
+        "sha256": "b731b1115e9839fdecda16b391bb13b6aef5f72830f9bfef8bd8ac34702b8d33"
+      },
+      "declaration_identity": {
+        "git_blob": "5885685ed6599d6656f00edeb864cee0d05eaa31",
+        "bytes": 271,
+        "sha256": "e231dcb702987cfa4c06904ab7a66ff616bf1c5dbbee72eb7a832b568313ff34"
+      },
+      "source_lines": {
+        "start": 62,
+        "end": 66
+      },
+      "source_header_utf16": {
+        "start": 2363,
+        "end": 2433
+      },
+      "binders": [
+        "(rs : List Run)",
+        "(center : Option Nat)"
+      ],
+      "result_type": "List Run",
+      "full_type": "∀ (rs : List Run) (center : Option Nat),\nList Run",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.completeFragments",
+      "full_example": "example :\n  (∀ (rs : List Run) (center : Option Nat),\n   List Run) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.completeFragments",
+      "current_source_header_utf16": {
+        "start": 2363,
+        "end": 2433
+      },
+      "driver_example_utf16": {
+        "start": 1430,
+        "end": 1576
+      }
+    },
+    {
+      "index": 7,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.completeProfileFragments",
+      "kind": "def",
+      "header": "def completeProfileFragments (ps : List MarkedRun) (center : Option Nat) :\n    List MarkedRun",
+      "header_identity": {
+        "git_blob": "49aadbb29170ffb2837532689153fd36042c1522",
+        "bytes": 93,
+        "sha256": "95235003b970d6f749cf0bf21d6fae3ff8cd66b6703084c562a8a6e1204c15be"
+      },
+      "declaration_identity": {
+        "git_blob": "a5f0eeef2fe5d324c71bd5b65c8a805bf11f673a",
+        "bytes": 316,
+        "sha256": "289052e53dd434b2ae642ad043492946e427b7297d5ad779a53075913a7da4f5"
+      },
+      "source_lines": {
+        "start": 68,
+        "end": 73
+      },
+      "source_header_utf16": {
+        "start": 2636,
+        "end": 2729
+      },
+      "binders": [
+        "(ps : List MarkedRun)",
+        "(center : Option Nat)"
+      ],
+      "result_type": "List MarkedRun",
+      "full_type": "∀ (ps : List MarkedRun) (center : Option Nat),\nList MarkedRun",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.completeProfileFragments",
+      "full_example": "example :\n  (∀ (ps : List MarkedRun) (center : Option Nat),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.completeProfileFragments",
+      "current_source_header_utf16": {
+        "start": 2636,
+        "end": 2729
+      },
+      "driver_example_utf16": {
+        "start": 1578,
+        "end": 1743
+      }
+    },
+    {
+      "index": 8,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor",
+      "kind": "def",
+      "header": "def successor (ps : List MarkedRun) (center : Option Nat) : List MarkedRun",
+      "header_identity": {
+        "git_blob": "959506dafc118d2bf4be6f39d0120646bdeefb82",
+        "bytes": 74,
+        "sha256": "cd98417eca5eeb0432e65ecbf4db38b66e4309020aeb38ce2c464fb8ad4be555"
+      },
+      "declaration_identity": {
+        "git_blob": "735d2b2ef522580bcaa1eddc5001e7787c71702d",
+        "bytes": 133,
+        "sha256": "7fb382b290fbfb46316017893f56847bd6b557b07e63b96f3dcf2d6f61dcc256"
+      },
+      "source_lines": {
+        "start": 75,
+        "end": 76
+      },
+      "source_header_utf16": {
+        "start": 2954,
+        "end": 3028
+      },
+      "binders": [
+        "(ps : List MarkedRun)",
+        "(center : Option Nat)"
+      ],
+      "result_type": "List MarkedRun",
+      "full_type": "∀ (ps : List MarkedRun) (center : Option Nat),\nList MarkedRun",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor",
+      "full_example": "example :\n  (∀ (ps : List MarkedRun) (center : Option Nat),\n   List MarkedRun) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor",
+      "current_source_header_utf16": {
+        "start": 2954,
+        "end": 3028
+      },
+      "driver_example_utf16": {
+        "start": 1745,
+        "end": 1895
+      }
+    },
+    {
+      "index": 9,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successorCenter",
+      "kind": "def",
+      "header": "def successorCenter (ps : List MarkedRun) (center : Option Nat) : Option Nat",
+      "header_identity": {
+        "git_blob": "51d0644bf25a2942b6fb0f04a194b8a3bdefe857",
+        "bytes": 76,
+        "sha256": "d86197fe7000716498daf226f35cf920152fce40f7c48d6962bc2070bbdd9476"
+      },
+      "declaration_identity": {
+        "git_blob": "90dd64bf753038742c97a8cea5689d1619b3bb3f",
+        "bytes": 144,
+        "sha256": "80ec1f9ddde9d198f5ad56be881f97309af7f8e5b59a8925a0da17aa0f82f27b"
+      },
+      "source_lines": {
+        "start": 78,
+        "end": 79
+      },
+      "source_header_utf16": {
+        "start": 3089,
+        "end": 3165
+      },
+      "binders": [
+        "(ps : List MarkedRun)",
+        "(center : Option Nat)"
+      ],
+      "result_type": "Option Nat",
+      "full_type": "∀ (ps : List MarkedRun) (center : Option Nat),\nOption Nat",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successorCenter",
+      "full_example": "example :\n  (∀ (ps : List MarkedRun) (center : Option Nat),\n   Option Nat) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successorCenter",
+      "current_source_header_utf16": {
+        "start": 3089,
+        "end": 3165
+      },
+      "driver_example_utf16": {
+        "start": 1897,
+        "end": 2049
+      }
+    },
+    {
+      "index": 10,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.run_fragments_expand",
+      "kind": "theorem",
+      "header": "theorem run_fragments_expand (rs : List Run) (l h delay growth : Nat) :\n    expand (runFragments rs l h delay growth)=runOutput rs l h delay growth",
+      "header_identity": {
+        "git_blob": "96cd834631b3a2ba6abed84551dce544b5b89ec7",
+        "bytes": 147,
+        "sha256": "9ea4a7cf9aa96dcdaec46fd9d3b53f4e9fcc3842d1b97bbc12f6e777abfe9b38"
+      },
+      "declaration_identity": {
+        "git_blob": "0cb3219df30a0acce3f40c19cce3d597a8a75e84",
+        "bytes": 580,
+        "sha256": "ae4c7565b00a1c43446c983a142c44499c9b1de0313f048eb97c3b8e9dba6822"
+      },
+      "source_lines": {
+        "start": 140,
+        "end": 151
+      },
+      "source_header_utf16": {
+        "start": 5514,
+        "end": 5661
+      },
+      "binders": [
+        "(rs : List Run)",
+        "(l h delay growth : Nat)"
+      ],
+      "result_type": "expand (runFragments rs l h delay growth)=runOutput rs l h delay growth",
+      "full_type": "∀ (rs : List Run) (l h delay growth : Nat),\nexpand (runFragments rs l h delay growth)=runOutput rs l h delay growth",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.run_fragments_expand",
+      "full_example": "example :\n  (∀ (rs : List Run) (l h delay growth : Nat),\n   expand (runFragments rs l h delay growth)=runOutput rs l h delay growth) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.run_fragments_expand",
+      "current_source_header_utf16": {
+        "start": 5599,
+        "end": 5746
+      },
+      "driver_example_utf16": {
+        "start": 2051,
+        "end": 2266
+      }
+    },
+    {
+      "index": 11,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_fit",
+      "kind": "theorem",
+      "header": "theorem profile_fragments_fit (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (l h delay growth : Nat)\n    (hFit : Fits (K+2) ps rs) :\n    Fits K (profileFragments ps l h delay growth)\n      (runFragments rs l h delay growth)",
+      "header_identity": {
+        "git_blob": "f0902724b6e4abd5cdc265ff9df5435092ba2234",
+        "bytes": 240,
+        "sha256": "c894b39e5226f0db83c7cae33b70df33c7730fa1c8629b2c758330658c72a7c7"
+      },
+      "declaration_identity": {
+        "git_blob": "6cb08c46d5464d8a84f40d4c593089092448bce8",
+        "bytes": 1020,
+        "sha256": "cfa475a6adb9ad2ed539e185ee8faa92e8730f566f55084f0c78268815fb5a83"
+      },
+      "source_lines": {
+        "start": 153,
+        "end": 177
+      },
+      "source_header_utf16": {
+        "start": 6092,
+        "end": 6332
+      },
+      "binders": [
+        "(K : Nat)",
+        "(hK : 0<K)",
+        "(ps : List MarkedRun)",
+        "(rs : List Run)",
+        "(l h delay growth : Nat)",
+        "(hFit : Fits (K+2) ps rs)"
+      ],
+      "result_type": "Fits K (profileFragments ps l h delay growth)\n      (runFragments rs l h delay growth)",
+      "full_type": "∀ (K : Nat) (hK : 0<K) (ps : List MarkedRun) (rs : List Run) (l h delay growth : Nat) (hFit : Fits (K+2) ps rs),\nFits K (profileFragments ps l h delay growth)\n      (runFragments rs l h delay growth)",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_fit",
+      "full_example": "example :\n  (∀ (K : Nat) (hK : 0<K) (ps : List MarkedRun) (rs : List Run) (l h delay growth : Nat) (hFit : Fits (K+2) ps rs),\n   Fits K (profileFragments ps l h delay growth)\n         (runFragments rs l h delay growth)) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_fit",
+      "current_source_header_utf16": {
+        "start": 6177,
+        "end": 6417
+      },
+      "driver_example_utf16": {
+        "start": 2268,
+        "end": 2571
+      }
+    },
+    {
+      "index": 12,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_rank",
+      "kind": "theorem",
+      "header": "theorem profile_fragments_rank (ps : List MarkedRun) (l h delay growth : Nat) :\n    rank (profileFragments ps l h delay growth)=rank ps",
+      "header_identity": {
+        "git_blob": "9dcda6f302d8d86ccca6cbe9789545bddf10c16f",
+        "bytes": 135,
+        "sha256": "751ca90b24978d64eae33e4ef46ae7d77b7541458ead5a440bb93558e51f4929"
+      },
+      "declaration_identity": {
+        "git_blob": "b23ea5f90ac55b713b8796074b0e7b11f6ac7367",
+        "bytes": 527,
+        "sha256": "63ddb115b0103d79970e60a3e9e2b6b5de32785b47f2d92c556925352271739a"
+      },
+      "source_lines": {
+        "start": 179,
+        "end": 190
+      },
+      "source_header_utf16": {
+        "start": 7096,
+        "end": 7231
+      },
+      "binders": [
+        "(ps : List MarkedRun)",
+        "(l h delay growth : Nat)"
+      ],
+      "result_type": "rank (profileFragments ps l h delay growth)=rank ps",
+      "full_type": "∀ (ps : List MarkedRun) (l h delay growth : Nat),\nrank (profileFragments ps l h delay growth)=rank ps",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_rank",
+      "full_example": "example :\n  (∀ (ps : List MarkedRun) (l h delay growth : Nat),\n   rank (profileFragments ps l h delay growth)=rank ps) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_rank",
+      "current_source_header_utf16": {
+        "start": 7181,
+        "end": 7316
+      },
+      "driver_example_utf16": {
+        "start": 2573,
+        "end": 2776
+      }
+    },
+    {
+      "index": 13,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_fragments_expand",
+      "kind": "theorem",
+      "header": "theorem complete_fragments_expand (rs : List Run) (center : Option Nat) :\n    expand (completeFragments rs center)=(completeOutput rs center).pairs",
+      "header_identity": {
+        "git_blob": "b345b75da5bea02ce55b0bc414e81f37112bc179",
+        "bytes": 147,
+        "sha256": "2f2bb5f00e67bf73683a49cb99bf8965e1b67cff53ef56ab9854e6855a442866"
+      },
+      "declaration_identity": {
+        "git_blob": "bd91efa979a9ef28e7687ab4503111aea472ee09",
+        "bytes": 263,
+        "sha256": "1d9329c17753c5c137b6760197afba4138fecda5a3dd9ec3fd97703acb976af5"
+      },
+      "source_lines": {
+        "start": 198,
+        "end": 201
+      },
+      "source_header_utf16": {
+        "start": 7780,
+        "end": 7927
+      },
+      "binders": [
+        "(rs : List Run)",
+        "(center : Option Nat)"
+      ],
+      "result_type": "expand (completeFragments rs center)=(completeOutput rs center).pairs",
+      "full_type": "∀ (rs : List Run) (center : Option Nat),\nexpand (completeFragments rs center)=(completeOutput rs center).pairs",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_fragments_expand",
+      "full_example": "example :\n  (∀ (rs : List Run) (center : Option Nat),\n   expand (completeFragments rs center)=(completeOutput rs center).pairs) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_fragments_expand",
+      "current_source_header_utf16": {
+        "start": 7865,
+        "end": 8012
+      },
+      "driver_example_utf16": {
+        "start": 2778,
+        "end": 2993
+      }
+    },
+    {
+      "index": 14,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_profile_fit",
+      "kind": "theorem",
+      "header": "theorem complete_profile_fit (K : Nat) (hK : 0<K)\n    (ps : List MarkedRun) (rs : List Run) (center : Option Nat)\n    (hFit : Fits (K+2) ps rs) :\n    Fits K (completeProfileFragments ps center) (completeFragments rs center)",
+      "header_identity": {
+        "git_blob": "0826ad51b1bc06115478111af1d89acc4c042dc6",
+        "bytes": 223,
+        "sha256": "a042bb1a37222587f14abfd7337685c95bb31507d135a5effe4b2ae4af09dfff"
+      },
+      "declaration_identity": {
+        "git_blob": "a7783d0f6f58b6928ffaac75f3250bd51bea04d3",
+        "bytes": 569,
+        "sha256": "51348fc1b34cb962387dfb1d0d63bda20d77e54ed565cb69781590363fd5aed7"
+      },
+      "source_lines": {
+        "start": 203,
+        "end": 214
+      },
+      "source_header_utf16": {
+        "start": 8045,
+        "end": 8268
+      },
+      "binders": [
+        "(K : Nat)",
+        "(hK : 0<K)",
+        "(ps : List MarkedRun)",
+        "(rs : List Run)",
+        "(center : Option Nat)",
+        "(hFit : Fits (K+2) ps rs)"
+      ],
+      "result_type": "Fits K (completeProfileFragments ps center) (completeFragments rs center)",
+      "full_type": "∀ (K : Nat) (hK : 0<K) (ps : List MarkedRun) (rs : List Run) (center : Option Nat) (hFit : Fits (K+2) ps rs),\nFits K (completeProfileFragments ps center) (completeFragments rs center)",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_profile_fit",
+      "full_example": "example :\n  (∀ (K : Nat) (hK : 0<K) (ps : List MarkedRun) (rs : List Run) (center : Option Nat) (hFit : Fits (K+2) ps rs),\n   Fits K (completeProfileFragments ps center) (completeFragments rs center)) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_profile_fit",
+      "current_source_header_utf16": {
+        "start": 8130,
+        "end": 8353
+      },
+      "driver_example_utf16": {
+        "start": 2995,
+        "end": 3278
+      }
+    },
+    {
+      "index": 15,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_profile_rank",
+      "kind": "theorem",
+      "header": "theorem complete_profile_rank (ps : List MarkedRun) (center : Option Nat) :\n    rank (completeProfileFragments ps center)=rank ps",
+      "header_identity": {
+        "git_blob": "3a38935cd9499f0040e523026d1aca5ded5c3b2d",
+        "bytes": 129,
+        "sha256": "3646f229f6b2bbeefb7e049a43d5d32f76e2654365156b68c26ec8ced30dba7c"
+      },
+      "declaration_identity": {
+        "git_blob": "88016d6de83a3ec563ed41031e7e60b377d47da0",
+        "bytes": 313,
+        "sha256": "3cee3b3f3d5bde2f5a160b3c8768a018d9d6283db2d5507cce656f461d3e9689"
+      },
+      "source_lines": {
+        "start": 216,
+        "end": 221
+      },
+      "source_header_utf16": {
+        "start": 8614,
+        "end": 8743
+      },
+      "binders": [
+        "(ps : List MarkedRun)",
+        "(center : Option Nat)"
+      ],
+      "result_type": "rank (completeProfileFragments ps center)=rank ps",
+      "full_type": "∀ (ps : List MarkedRun) (center : Option Nat),\nrank (completeProfileFragments ps center)=rank ps",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_profile_rank",
+      "full_example": "example :\n  (∀ (ps : List MarkedRun) (center : Option Nat),\n   rank (completeProfileFragments ps center)=rank ps) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.complete_profile_rank",
+      "current_source_header_utf16": {
+        "start": 8699,
+        "end": 8828
+      },
+      "driver_example_utf16": {
+        "start": 3280,
+        "end": 3477
+      }
+    },
+    {
+      "index": 16,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor_rank_le",
+      "kind": "theorem",
+      "header": "theorem successor_rank_le (ps : List MarkedRun) (center : Option Nat) :\n    infiniteRank (successor ps center).length (profileVector (successor ps center)) ≤\n      infiniteRank ps.length (profileVector ps)",
+      "header_identity": {
+        "git_blob": "b908fbadd6e231b2a888e9ea194c0d3a2fa36424",
+        "bytes": 207,
+        "sha256": "3f9be5e4b32e110f8fbbe6580113030d792e0a1a81bc5f21b62e3cf61321877e"
+      },
+      "declaration_identity": {
+        "git_blob": "0d46f8a79da260e585d9f22667d8a2f921fa1a0f",
+        "bytes": 381,
+        "sha256": "ac96ad6531c3fb70965018539e115b99c1e62b71b6c090fde47c14e226f06d81"
+      },
+      "source_lines": {
+        "start": 222,
+        "end": 228
+      },
+      "source_header_utf16": {
+        "start": 8928,
+        "end": 9133
+      },
+      "binders": [
+        "(ps : List MarkedRun)",
+        "(center : Option Nat)"
+      ],
+      "result_type": "infiniteRank (successor ps center).length (profileVector (successor ps center)) ≤\n      infiniteRank ps.length (profileVector ps)",
+      "full_type": "∀ (ps : List MarkedRun) (center : Option Nat),\ninfiniteRank (successor ps center).length (profileVector (successor ps center)) ≤\n      infiniteRank ps.length (profileVector ps)",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor_rank_le",
+      "full_example": "example :\n  (∀ (ps : List MarkedRun) (center : Option Nat),\n   infiniteRank (successor ps center).length (profileVector (successor ps center)) ≤\n         infiniteRank ps.length (profileVector ps)) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor_rank_le",
+      "current_source_header_utf16": {
+        "start": 9013,
+        "end": 9218
+      },
+      "driver_example_utf16": {
+        "start": 3479,
+        "end": 3755
+      }
+    },
+    {
+      "index": 17,
+      "name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.original_profile_successor",
+      "kind": "theorem",
+      "header": "theorem original_profile_successor\n    (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q)\n    (ps : List MarkedRun) (rs : List Run) (K : Nat) (hK : 0<K)\n    (hr : Reduced rs) (hExpand : expand rs=halfWord q L)\n    (hFit : Fits (K+2) ps rs) :\n    ∃ ss : List Run,\n      Reduced ss ∧\n      expand ss=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) ∧\n      Fits K (successor ps (inputCenter L q)) ss ∧\n      centerWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) =\n        (successorCenter ps (inputCenter L q)).toList ∧\n      infiniteRank (successor ps (inputCenter L q)).length\n        (profileVector (successor ps (inputCenter L q))) ≤\n          infiniteRank ps.length (profileVector ps) ∧\n      ∀ tt : List Run, Reduced tt →\n        expand tt=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) →\n        tt=ss",
+      "header_identity": {
+        "git_blob": "8fabcb09b81986db7c583267a8f2968512d484e0",
+        "bytes": 904,
+        "sha256": "d65039fb01b98d249c67a12ab171650808b2847b5768b2dad90942c27dda2b47"
+      },
+      "declaration_identity": {
+        "git_blob": "f5c4452d70d07ed3a98fd6d800073f1833acccab",
+        "bytes": 2821,
+        "sha256": "6e13dbfbacf291de754f7706f86b4709edb5fb10edfdd4bdd0490377949a30f6"
+      },
+      "source_lines": {
+        "start": 239,
+        "end": 295
+      },
+      "source_header_utf16": {
+        "start": 9775,
+        "end": 10657
+      },
+      "binders": [
+        "(q : Nat → Nat)",
+        "(L : Nat)",
+        "(ha : FoldedDecimal.Admissible L q)",
+        "(ps : List MarkedRun)",
+        "(rs : List Run)",
+        "(K : Nat)",
+        "(hK : 0<K)",
+        "(hr : Reduced rs)",
+        "(hExpand : expand rs=halfWord q L)",
+        "(hFit : Fits (K+2) ps rs)"
+      ],
+      "result_type": "∃ ss : List Run,\n      Reduced ss ∧\n      expand ss=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) ∧\n      Fits K (successor ps (inputCenter L q)) ss ∧\n      centerWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) =\n        (successorCenter ps (inputCenter L q)).toList ∧\n      infiniteRank (successor ps (inputCenter L q)).length\n        (profileVector (successor ps (inputCenter L q))) ≤\n          infiniteRank ps.length (profileVector ps) ∧\n      ∀ tt : List Run, Reduced tt →\n        expand tt=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) →\n        tt=ss",
+      "full_type": "∀ (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q) (ps : List MarkedRun) (rs : List Run) (K : Nat) (hK : 0<K) (hr : Reduced rs) (hExpand : expand rs=halfWord q L) (hFit : Fits (K+2) ps rs),\n∃ ss : List Run,\n      Reduced ss ∧\n      expand ss=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) ∧\n      Fits K (successor ps (inputCenter L q)) ss ∧\n      centerWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) =\n        (successorCenter ps (inputCenter L q)).toList ∧\n      infiniteRank (successor ps (inputCenter L q)).length\n        (profileVector (successor ps (inputCenter L q))) ≤\n          infiniteRank ps.length (profileVector ps) ∧\n      ∀ tt : List Run, Reduced tt →\n        expand tt=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) →\n        tt=ss",
+      "alias_result_type_explicitly_inferred": false,
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.original_profile_successor",
+      "full_example": "example :\n  (∀ (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q) (ps : List MarkedRun) (rs : List Run) (K : Nat) (hK : 0<K) (hr : Reduced rs) (hExpand : expand rs=halfWord q L) (hFit : Fits (K+2) ps rs),\n   ∃ ss : List Run,\n         Reduced ss ∧\n         expand ss=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) ∧\n         Fits K (successor ps (inputCenter L q)) ss ∧\n         centerWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) =\n           (successorCenter ps (inputCenter L q)).toList ∧\n         infiniteRank (successor ps (inputCenter L q)).length\n           (profileVector (successor ps (inputCenter L q))) ≤\n             infiniteRank ps.length (profileVector ps) ∧\n         ∀ tt : List Run, Reduced tt →\n           expand tt=halfWord (FoldedDecimal.nextColumns q L) (FoldedDecimal.nextWidth q L) →\n           tt=ss) :=\n  @N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.original_profile_successor",
+      "current_source_header_utf16": {
+        "start": 9860,
+        "end": 10742
+      },
+      "driver_example_utf16": {
+        "start": 3757,
+        "end": 4724
+      }
+    }
+  ],
+  "ordered_source_audits": [
+    "run_fragments_expand",
+    "profile_fragments_fit",
+    "successor_rank_le",
+    "original_profile_successor"
+  ],
+  "ordered_driver_audits": [
+    "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.run_fragments_expand",
+    "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_fit",
+    "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor_rank_le",
+    "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.original_profile_successor"
+  ],
+  "ordered_qualified_audits": [
+    "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.run_fragments_expand",
+    "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.profile_fragments_fit",
+    "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.successor_rank_le",
+    "N152CarrySeparation.CarrySwitchPhysicalProfileSuccessor.original_profile_successor"
+  ],
+  "original_failure": {
+    "adoption": {
+      "git_blob": "78a1bff7f68f99682905b3b75ec2bd125f593dae",
+      "bytes": 11428,
+      "sha256": "27192ab66d345615e2ef1f41c40a6204497d8cc46d472f12f786c373396c262c"
+    },
+    "record": {
+      "index": 1,
+      "module": "P196.CarrySwitchPhysicalProfileSuccessor",
+      "source": {
+        "git_blob": "12789977b2fa25f843c24bfaaa773e7c79f9b540",
+        "bytes": 12751,
+        "sha256": "7852a01017de43b9fc4a2ad8a36f170c32f2c08d675c4098f331374c1337f288"
+      },
+      "status": "REJECTED",
+      "evidence": {
+        "consumed": {
+          "git_blob": "2368ac041ffd6cd41be778ccf12f1d3c0dc1de5e",
+          "bytes": 4823,
+          "sha256": "5f590a96b24d2ead249d1c0274257a9a1014d9e6422622fe9a3e084a3e0b3882"
+        },
+        "started": {
+          "git_blob": "20e64187d34973354eb406432f728b3349c4ec67",
+          "bytes": 376,
+          "sha256": "ccc5b3993637cff7a406da8814de7c935e6e6a1b285a342a923c679c52939584"
+        },
+        "source_receipt": {
+          "git_blob": "a9b4c160977d21d39ce4f9033044d65ecb72c735",
+          "bytes": 982,
+          "sha256": "a80cbc9f382dfae2c8740193680297a7a3318a9f56fc070686cadb122d3feb24"
+        },
+        "qualified_receipt": {
+          "git_blob": "5ca9b35da483ce717f9603d5357c3d6408efae62",
+          "bytes": 1537,
+          "sha256": "d12c22e0a0b411165b9ea4c4f2ed35adce5d7261db5330ab1a3a2a8f2d438828"
+        },
+        "source_stdout": {
+          "git_blob": "ae8f8dc07f73b6d0383b9f8852b3a60bb76cf3b0",
+          "bytes": 1691,
+          "sha256": "25fdc46b50830ba35e93008770e2aeda96973190b90ca66c9cf43c0747c62d92"
+        },
+        "source_stderr": {
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "stdout": {
+      "git_blob": "ae8f8dc07f73b6d0383b9f8852b3a60bb76cf3b0",
+      "bytes": 1691,
+      "sha256": "25fdc46b50830ba35e93008770e2aeda96973190b90ca66c9cf43c0747c62d92"
+    },
+    "receipt": {
+      "git_blob": "a9b4c160977d21d39ce4f9033044d65ecb72c735",
+      "bytes": 982,
+      "sha256": "a80cbc9f382dfae2c8740193680297a7a3318a9f56fc070686cadb122d3feb24"
+    },
+    "qualification": {
+      "git_blob": "5ca9b35da483ce717f9603d5357c3d6408efae62",
+      "bytes": 1537,
+      "sha256": "d12c22e0a0b411165b9ea4c4f2ed35adce5d7261db5330ab1a3a2a8f2d438828"
+    },
+    "historical_source_status": "WHOLE_SOURCE_REJECTED_NO_TYPE_INVOCATION_NO_OBJECT_ADMISSION"
+  },
+  "whole_inverse": {
+    "git_blob": "3657298ba54faea2964aa7e1b1000e28dd3d3af2",
+    "bytes": 28042,
+    "sha256": "7277f9e8fc35f471c0f874e0206fb32abdfb72f69f8b447b62270a3644c1d1de"
+  },
+  "changed_declarations": [
+    "block_rank"
+  ],
+  "current_closure": {
+    "git_blob": "ec2a18b62aceaafc57f07b6fba952e7c2c57292b",
+    "bytes": 526259,
+    "sha256": "ece850e449222fc70ea2faffa9647ae200cbca0ae915ea905e8f0a214f6e13a5"
+  },
+  "defining_contracts": {
+    "git_blob": "3385a170aa3383d86e55ad43e2528d244da416c3",
+    "bytes": 100248,
+    "sha256": "b558d43b070c1c27a50a5b9347e33de8821392b983eeadd48fecd290a3962aca"
+  },
+  "inherited_authority": {
+    "source_api": {
+      "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+      "bytes": 2710242,
+      "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+    },
+    "source_peer": {
+      "git_blob": "6d9e896cb4031eb8056f09b626019fea610a910b",
+      "bytes": 116315,
+      "sha256": "fe86e930fbde10c8985f928cf9efbef2767b9c06b44a32114364029f05e91747"
+    },
+    "type_api": {
+      "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+      "bytes": 110173,
+      "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+    },
+    "driver_peer": {
+      "git_blob": "1921073e91082edcc783cfd1c29b1e5732c86a16",
+      "bytes": 9591,
+      "sha256": "b2ae1b2a5ed38ee438789e56e48176f6f9cdc3e2aabd30a39f263923fa487d11"
+    }
+  },
+  "counts": {
+    "declarations": 25,
+    "definitions": 10,
+    "proofs": 15,
+    "private_proofs": 7,
+    "changed_bodies": 1,
+    "unchanged_other_declarations": 24,
+    "public_types": 18,
+    "audits": 4,
+    "current_modules": 22,
+    "actual_providers": 21
+  },
+  "repair_rationale": {
+    "measured_failure": "Generic split after unfolding retained an impossible Option constructor equality and left the growth conditional unsplit.",
+    "current_proof": "Case split explicitly on growth=0 in the already established none branch, simplify only that conditional, finish by definitional equality.",
+    "public_contracts": "Every header and full public type is literal; no changed premises, result, driver or audit order.",
+    "provenance": "Original Guard27 rejection remains consumed; fresh successor has not been invoked."
+  },
+  "independent_peer": {
+    "status": "ROOT_DISTINCT_PEER_PENDING"
+  },
+  "execution": {
+    "source": 0,
+    "type_driver": 0,
+    "provider": 0,
+    "original_endpoint": 0
+  },
+  "source_audit_commands": [
+    "#print axioms run_fragments_expand",
+    "#print axioms profile_fragments_fit",
+    "#print axioms successor_rank_le",
+    "#print axioms original_profile_successor"
+  ],
+  "static": {
+    "checker": {
+      "git_blob": "0f4d2631d6dbfd48a9a879dde01ed85ff97d4884",
+      "bytes": 4095,
+      "sha256": "190c3c469d361c4df11051953ee931d063d7e21bcb93db410577ed547812e151"
+    },
+    "checks": {
+      "git_blob": "a4474e38dc10c9ed53a1b3f3373f3dcafab13288",
+      "bytes": 38247,
+      "sha256": "984a75f3a7d085af99af64a25c433d1541d5969967b685c4c32b2458673b9e79"
+    },
+    "comparisons": 360,
+    "findings": 0,
+    "metadata_label_qualification": {
+      "git_blob": "6b29a81477eb1795b6598375fc9e2997665552b2",
+      "bytes": 1051,
+      "sha256": "e7c80164ccb00568f570fd417fdb42e17ad3362dadfc771a6df4a0b1d1c21da8"
+    }
+  }
+}
