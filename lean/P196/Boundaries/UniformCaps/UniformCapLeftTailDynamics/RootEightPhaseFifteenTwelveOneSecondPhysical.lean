@@ -56,6 +56,7 @@ theorem returning_phase15_twelve_one_second_trace
       ((Q 29).headD 0)) :
     PhaseFifteenNineteenHeadTrace Q V B ∧
       PhaseFifteenTwelveOneSecondTrace Q B := by
+  have _ := h
   refine ⟨htrace,?_⟩
   have hPhead : (Q 23).headD 0=6 ∨ (Q 23).headD 0=7 := by
     have hs := h23
