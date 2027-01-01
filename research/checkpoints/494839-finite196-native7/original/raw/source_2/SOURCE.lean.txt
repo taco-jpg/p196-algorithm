@@ -1,0 +1,132 @@
+import P196.OriginalMotifPrefixCycle
+
+/-!
+Positive-time exact frame returns require a nonempty original motif.
+The stronger potential telescope below is the literal local induction
+already present in accepted Foundation8a865, DecimalWidthGrowth.width_lower_potential.
+Its public lower_potential_step supplier is unchanged; no finite scalar case,
+reversal arithmetic, or generic recurrence proof is recreated.
+The foldPrefix projections include L=1 with an empty stored half.
+The unchanged public certificate_iterPairs_frame supplies exact original
+iteration, widths, and true centers. No safety, actual196 entry, or recurrence
+existence premise is introduced. Source only.
+-/
+namespace P196.OriginalMotifPositiveReturn
+
+open DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory
+open DecimalWidthGrowth
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifPrefixCycle
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The accepted telescope with its final outer potential retained.
+The local induction is literal from width_lower_potential. -/
+theorem iterPairs_lower_potential (q : Nat → Nat) (L K : Nat)
+    (ha : Admissible L q) :
+    lowerPotential ((iterPairs q L K).2 0) + K + 4*L ≤
+      lowerPotential (q 0) + 4*(iterPairs q L K).1 := by
+  have hp : ∀ k : Nat,
+      lowerPotential ((iterPairs q L k).2 0)+k+4*L ≤
+        lowerPotential (q 0)+4*(iterPairs q L k).1 := by
+    intro k
+    induction k with
+    | zero => simp [iterPairs]
+    | succ k ih =>
+      have hs := lower_potential_step (iterPairs q L k).2
+        (iterPairs q L k).1 (iterPairs_admissible q L k ha)
+      simp only [iterPairs]
+      omega
+  exact hp K
+
+private theorem folded_width (q : Nat → Nat) (L : Nat) :
+    width (foldPrefix L q) = L := by
+  have hcenter : (inputCenter L q).toList.length = L % 2 := by
+    unfold inputCenter
+    split
+    · simp only [Option.toList_none, List.length_nil]
+      omega
+    · simp only [Option.toList_some, List.length_cons, List.length_nil]
+      omega
+  simp only [width, fullCoefficients, foldPrefix, List.length_append,
+    List.length_reverse, List.length_ofFn]
+  rw [hcenter]
+  omega
+
+private theorem folded_head (q : Nat → Nat) (L : Nat) (hL : 0 < L) :
+    columns (foldPrefix L q) 0 = q 0 := by
+  by_cases hsingle : L = 1
+  · subst L
+    rfl
+  · have hhalf : 0 < L / 2 := by omega
+    have hpairs :
+        0 < (List.ofFn (fun i : Fin (L / 2) => q i.val)).length := by
+      simpa only [List.length_ofFn] using hhalf
+    simp only [columns, fullCoefficients, foldPrefix, List.append_assoc,
+      List.getD_eq_getElem?_getD, List.getElem?_append_left hpairs,
+      List.getElem?_ofFn, dif_pos hhalf, Option.getD_some]
+
+private theorem motifPower_nil (k : Nat) :
+    motifPower ([] : List Nat) k = [] := by
+  induction k with
+  | zero => rfl
+  | succ k ih => exact ih
+
+private theorem empty_frame_word (f : Frame) (hempty : f.motif = [])
+    (a b : Nat) : f.word a = f.word b := by
+  simp only [Frame.word, hempty, motifPower_nil]
+
+/-- A positive-time exact frame return forces a nonempty initial motif.
+All rows, widths, and centers are those of the original edge dynamics. -/
+theorem positive_frame_return_nonempty {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (k t : Nat) (ht : 0 < t)
+    (hreturn : C.frame (certificateState C i k t).1 = C.frame i) :
+    (C.frame i).motif ≠ [] := by
+  intro hempty
+  let w := (C.frame i).word k
+  let q := columns w
+  let L := width w
+  have hready : Ready w := (motif_edge_sound (C.edge i) k).1
+  have ha : Admissible L q := ready_admissible hready
+  have hentry : foldPrefix L q = (C.frame i).word k := ready_fold hready
+  have he := certificate_iterPairs_frame C i k q L ha hentry t
+  rw [hreturn] at he
+  have hfinish : foldPrefix (iterPairs q L t).1 (iterPairs q L t).2 = w :=
+    he.trans (empty_frame_word (C.frame i) hempty
+      (certificateState C i k t).2 k)
+  have hwidth : (iterPairs q L t).1 = L := by
+    have hw := congrArg width hfinish
+    change width (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2) =
+      width w at hw
+    rw [folded_width] at hw
+    exact hw
+  have hhead : (iterPairs q L t).2 0 = q 0 := by
+    have hh := congrArg (fun v : Word => columns v 0) hfinish
+    change columns (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2) 0 =
+      columns w 0 at hh
+    rw [folded_head (iterPairs q L t).2 (iterPairs q L t).1
+      (iterPairs_admissible q L t ha).1] at hh
+    exact hh
+  have hpotential := iterPairs_lower_potential q L t ha
+  rw [hwidth, hhead] at hpotential
+  omega
+
+/-- The unchanged six-step theorem now needs no nonempty-motif premise.
+The initial exponent remains 2, exactly as in the parent endpoint. -/
+theorem motif_dynamics_no_six_frame_return {p : Nat}
+    (C : MotifDynamics p) (i : Fin p) :
+    C.frame (certificateState C i 2 6).1 ≠ C.frame i := by
+  intro hreturn
+  have hmotif := positive_frame_return_nonempty C i 2 6 (by decide) hreturn
+  exact motif_certificate_no_six_frame_return C i hmotif hreturn
+
+#print axioms P196.OriginalMotifPositiveReturn.iterPairs_lower_potential
+#print axioms P196.OriginalMotifPositiveReturn.positive_frame_return_nonempty
+#print axioms P196.OriginalMotifPositiveReturn.motif_dynamics_no_six_frame_return
+
+end P196.OriginalMotifPositiveReturn
