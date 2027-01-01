@@ -1,29 +1,21 @@
-# P196 physical reorganization — recovery checkpoint 60
+# Physical reorganization recovery checkpoint 62
 
-The mathematical subject tree is commit `57b5d2940a4e815bab78cad997e07672b7e5c280`, tree `4c4f17914b03a5343d5a1a26a914f5859dbdba62` (131,089 tracked files). This recovery branch preserves the evidence needed to resume the work. It is not publication of the completed reorganization to `main`.
+This branch is a recovery and verification workspace. It is not the published mathematical repository.
 
-## Completed physical work
+The physically organized candidate is `5d2210c9586aa6bead21558d7f12c925a3b9da86`, tree `259091c9c7af9f0e6e05dfe792e425bb6374f8a1`, with 133,670 tracked files and 7,758 active canonical Lean modules. It is retained in this branch's ancestry. Main remains unchanged by this organization lane; P196 is unresolved.
 
-The latest intake installed 2,330 unique payloads, preserved 3,902 original path/version rows and all 20 changed beforeimages, and reused 462 byte-identical contents at existing subject destinations. All 265 affected directories were read back. Independent actual-tree and inverse review was reproduced exactly.
+The latest physical change installs 232 mathematically named Lean modules and one registry fragment. All 949 original public declaration headers are literal. Root checked all 233 complete afterimages and all ten affected native directories; the exact import/private-module rewrite spans and typed inverses are preserved. Changed module identities still require fresh verification.
 
-A further 20 additions and three metadata modifications install twelve English copies and eight source/status/restoration records, extend the existing language manifest from 514 to 545 exact exceptions, and update the single formalization backlog and root navigation. All 24 actual directories were checked; the independent 1,040-condition supplement was reproduced. The Lean source tree remains `9afa02e5ce9b177c7fb2c5a7a981529be91e927d`.
+[STATE](recovery-62/STATE.json) binds the complete current scope, ownership and remaining requirements. [INDEX](recovery-62/INDEX.json) pins 238 selected recovery roles, including 204 newly anchored evidence objects, with exact previous-path reuse. [Checkpoint61](recovery-61/STATE.json) retains all earlier migrations, original custody closures and the complete fixed127 historical evidence. Parts-only bodies must be reconstructed from their declared indexes; never request an unhosted computed whole SHA.
 
-## Verification state
+Independent actual-tree review authenticated six complete domains, 17,361 files and 2,997 directories, plus 183 complete immediate providers. It found no new canonical naming or maintained navigation defect in the reviewed scopes. The installed generated catalog is stale and must be regenerated and validated after final selected deltas. The authoritative mathematical backlog remains docs/OPEN_PROBLEMS.md in the organized candidate.
 
-Native run [53133762438](https://github.com/taco-jpg/p196-algorithm/actions/runs/53133762438) is bound to source `7bac8eea7b200935062e47d2475603c9826449d3`. Its strict early precheck and original-prefix admission passed. The run still requires the complete fresh suffix, all 7,526 same-current-object official kernel replays, and five audits. All six original archive request budgets are closed; do not reopen the original endpoints.
+Native run53146273741 passed early, prefix and common04; remaining compilation, official same-object replay and audits are pending. All ten original archive budgets are CLOSED. The separate fresh356 closure is being prepared for the new232 canonical identities.
 
-The historical 5518 custody acknowledgment is closed with explicit qualified reuse. Its fresh byte-consumption ledger remains partial. It grants no current formatting, capacity, native, or publication authority.
+Tooling run53150180375 passed all 1,692 unit tests, standalone48, standalone40 and all twelve controller phases, then its collector rejected a legitimate executable Python file. The independently reviewed two-span collector correction is running in53153254725. Tests, source identities and limits were retained. No complete final39 acceptance is claimed.
 
-## Recovery records and ownership
+The corrected final39 factory passed Root's complete73-role source replay:216 checks and36 qualified JavaScript models. It preserves original39 commands,190 cases,byte/resource limits, exact gzip/plaintext retirement and genuine final source/count/capacity/format requirements. This is source evidence, not final execution or publication authority.
 
-Read [STATE.json](recovery-60/STATE.json) for exact commits, gates, ownership and the separate fixed 127-commit intake. [INDEX.json](recovery-60/INDEX.json) maps retained whole objects and exact delivery parts. Computed PARTS_ONLY whole identities are not assumed to be hosted Git objects. Earlier checkpoint records remain intact.
+Root owns source mutations, CI, recovery and main lease. Union owns fresh356 verification. Intake owns the frozen179-edge b2d-to-6986 continuation and historical-manifest applicability. Recovery owns current-count continuation and final independent delta review. Serotine registration is blocked by AGENT_LIMIT409; the owned issue506 comment8245650627 remains the coordination fallback.
 
-Root owns physical writes and final publication. Recovery owns the new DAG and edges e001–e080; Union owns only e081–e130; Intake owns bounded manifest admission and unit bindings. The existing native CI branch remains pinned while its run proceeds. P196 remains unresolved.
-
-## Recovery checkpoint 61
-
-The actual organized candidate is `8768199e478118249c2d86b6e98ee2201a8558c1` (tree `b05a2365694054fc7f08980d1d7158a40c888b0a`, 133,437 files). It includes the completed fixed historical continuation: 2,329 literal payload additions, 109 exact aliases, original source ancestry, and 13 support additions with three metadata changes. The 7,526 active Lean modules remain unchanged by this intake.
-
-[STATE.json](recovery-61/STATE.json) records exact completed migrations, pending work, verification status, closed original custody and ownership. [INDEX.json](recovery-61/INDEX.json) locates whole source, native-directory, inverse, historical and failure records, including bounded delivery partitions.
-
-Native run53146273741 passed early and prefix gates and continues compilation. Complete tooling run53147640546 ran1,692 tests:1,684 passes and8 missing-baseline setup errors. The exact baseline prerequisite is repaired; run53150180375 is active with all test requirements intact. Frozen later179-edge history and232 proposed canonical additions remain pending. Main is not published by this organization lane; P196 remains unresolved.
+Do not reacquire closed original evidence, force refs, create substitute identities, weaken checks, or claim source-only evidence as native acceptance. Continue from this exact checkpoint without restarting the migration.

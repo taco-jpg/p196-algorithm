@@ -1,0 +1,8 @@
+return function(raw,mask){
+const text=mask(raw),lines=text.match(/[^\n]*\n|[^\n]+$/g)||[],frames=[],decls=[];let offset=0;
+for(const line of lines){let m;if((m=line.match(/^\s*namespace\s+([A-Za-z0-9_.]+)\s*$/))){frames.push({kind:"namespace",name:m[1]});}
+else if((m=line.match(/^\s*section(?:\s+([A-Za-z0-9_.]+))?\s*$/))){frames.push({kind:"section",name:m[1]||""});}
+else if((m=line.match(/^\s*end(?:\s+([A-Za-z0-9_.]+))?\s*$/))){const f=frames.pop();if(!f)throw Error("end underflow");if(m[1]&&m[1]!==f.name&&m[1]!==f.name.split(".").at(-1))throw Error("end mismatch "+m[1]+"/"+f.name);}
+else if((m=line.match(/^(?:@\[[^\]]*\]\s*)?(private\s+)?(?:protected\s+)?(?:noncomputable\s+)?(?:unsafe\s+)?(theorem|lemma|def|abbrev|structure|class|inductive|axiom|opaque)\s+([A-Za-z0-9_'.]+)/))){const ns=frames.filter(f=>f.kind==="namespace").map(f=>f.name).join(".");decls.push({name:(m[3].startsWith("_root_.")?m[3].slice(7):[ns,m[3]].filter(Boolean).join(".")),private:!!m[1],kind:m[2],offset,line:raw.slice(offset,offset+line.length)});}
+offset+=line.length;}if(frames.length)throw Error("unclosed namespace "+JSON.stringify(frames));return decls;
+};

@@ -1,0 +1,107 @@
+return function(H,inputRaw,rawByRole){
+"use strict";
+const EXPECTED={"bytes":2347,"sha256":"bffce8c24ed36ad65a382b98780b87d2760a0196d59ac97bfc60ae73bca0637a","git_blob":"5a4d63fb0a453032c0d73a22deedcc6ed11b0156"};
+const same=(a,b)=>{if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return a===b;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return same(aa,bb)&&aa.every(k=>same(a[k],b[k]));};
+const checks=[],models=[],need=(x,label)=>{if(!x)throw Error(label);},check=(label,x)=>{need(x,label);checks.push(label);},json=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(JSON.stringify(x));
+check("Whole exact INPUT",same(H.pin(inputRaw),EXPECTED));const I=JSON.parse(inputRaw);
+check("Exactly seven complete selected roles",same(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort())&&Object.keys(I.roles).length===7);
+let selectedBytes=0;for(const[r,d]of Object.entries(I.roles)){check("Whole selected role "+r,same(H.pin(rawByRole[r]),d.identity));selectedBytes+=d.identity.bytes;}
+check("Finite complete selected bytes",selectedBytes===857002);
+const p=JSON.parse(rawByRole.pair),report=JSON.parse(rawByRole.report),controller=JSON.parse(rawByRole.controller),failure=JSON.parse(rawByRole.failure),map=JSON.parse(rawByRole["file-map"]);
+check("Correct whole collector before",same(H.pin(p.before_utf8),p.before)&&p.before.git_blob==="317eccb33074d9216db75cb7a1e148907f308615"&&p.before.bytes===33065);
+check("Correct whole collector after",same(H.pin(p.after_utf8),p.after)&&p.after.git_blob==="e1f223aaac80fa4b966dc21c2afdadda8bc8ae68"&&p.after.bytes===33741);
+check("Two narrow source spans",p.spans.length===2);
+let forward=p.before_utf8;
+for(let i=0;i<p.spans.length;i++){const s=p.spans[i];check("Forward exact source span "+i,Number.isSafeInteger(s.start)&&s.start>=0&&forward.slice(s.start,s.start+s.before.length)===s.before);forward=forward.slice(0,s.start)+s.after+forward.slice(s.start+s.before.length);}
+check("Whole source forward",forward===p.after_utf8);let inverse=p.after_utf8;
+for(let i=p.spans.length-1;i>=0;i--){const s=p.spans[i];check("Inverse exact source span "+i,inverse.slice(s.start,s.start+s.after.length)===s.after);inverse=inverse.slice(0,s.start)+s.before+inverse.slice(s.start+s.after.length);}
+check("Whole source inverse",inverse===p.before_utf8&&p.whole_forward_exact===true&&p.whole_inverse_exact===true);
+const before=p.before_utf8,after=p.after_utf8,span0=p.spans[0],span1=p.spans[1];
+check("Only ordinary regular Git modes newly admitted",span0.before==='        R.need(path.startswith("tools/") and mode == "100644" and kind == "blob"\n'&&span0.after==='        R.need(path.startswith("tools/") and mode in ("100644", "100755") and kind == "blob"\n');
+check("Literal plain reader remains",span1.before==='        source = plain(source_root / path)\n'&&span1.after.includes('source = plain(source_path)'));
+check("Both new observations surround the literal read",span1.after.indexOf('fs_before = source_path.lstat()')<span1.after.indexOf('source = plain(source_path)')&&span1.after.indexOf('source = plain(source_path)')<span1.after.indexOf('fs_after = source_path.lstat()'));
+check("Exact regular executable-bit parity",span1.after.includes('stat.S_ISREG(fs_before.st_mode)')&&span1.after.includes('bool(fs_before.st_mode & 0o111) == (mode == "100755")'));
+const statFields=["st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns"];
+for(const f of statFields)check("Before and after exact stat join "+f,span1.after.includes("fs_before."+f)&&span1.after.includes("fs_after."+f));
+check("No swallowed filesystem error or mutation",!span1.after.includes("except")&&!span1.after.includes("chmod")&&!span1.after.includes("write")&&!span1.after.includes("unlink"));
+const section=(raw,a,b)=>{const i=raw.indexOf(a),j=raw.indexOf(b,i);need(i>=0&&j>i,"Section boundaries");return raw.slice(i,j);};
+check("Whole source-read helper byte literal",section(before,"def plain(","def relative(")===section(after,"def plain(","def relative("));
+check("Canonical path and no symlink guard retained",after.includes('str(path.resolve(strict=True)) == str(path)')&&after.includes('stat.S_ISREG(before.st_mode) and before.st_nlink == 1'));
+check("Whole byte and stat guard retained",after.includes('and len(raw) == before.st_size, "unchanged complete file"'));
+check("Control files remain exactly100644",after.includes('name not in expected_names and row["mode"] == "100644", "unique control tuple"'));
+check("Before unfiltered logic entirely literal",before.slice(0,before.indexOf("def read_unfiltered_report():"))===after.slice(0,after.indexOf("def read_unfiltered_report():")));
+check("Whole source hash/domain/report tail literal",before.slice(before.indexOf('        identity = R.pin(source)\n',before.indexOf("def read_unfiltered_report():")))===after.slice(after.indexOf('        identity = R.pin(source)\n',after.indexOf("def read_unfiltered_report():"))));
+check("Complete exact source pin remains mandatory",after.includes('R.need(identity["git_blob"] == sha, "Python source equals Git identity")'));
+check("Filesystem and report before/after domains remain exact",after.includes('filesystem_sources == set(actual_sources)')&&after.includes('R.encoded(actual_sources) == R.encoded(report["before_sources"])')&&after.includes('== R.encoded(report["after_sources"]), "all Python source bytes unchanged"'));
+check("No unit filter or changed argv",after.includes('"exact standalone48 standalone40 and unfiltered commands"')&&after.includes('{"start":"tools","pattern":"test*.py","top_level":"tools","filters":[]}'));
+check("Unchanged twelve-phase full working tree guard",after.includes('R.need(len(commands) == 12')&&after.includes('result["before_inventory"] == result["after_inventory"], "unchanged whole source tree"'));
+check("Existing limits and input domains byte literal",after.includes("MAX_RECORD = 16777216")&&after.includes("MAX_STREAM = 67108864")&&after.includes("MAX_BLOB = 100663296")&&after.includes('len(config["control_pins"]) == 70 and len(config["source_pins"]) == 112'));
+const row=map.files.filter(x=>x.identity.git_blob===p.before.git_blob),runnerRow=map.files.filter(x=>x.path==="run_all_unit_tests.py");
+check("Exact actual collector path from current CI map",row.length===1&&row[0].path==="collect_fixed210.py"&&row[0].mode==="100644"&&same(row[0].identity,p.before)&&p.path===I.expected_collector_path&&p.path.endsWith("/"+row[0].path));
+check("Exact maintained runner pin",runnerRow.length===1&&same(runnerRow[0].identity,H.pin(rawByRole.runner))&&runnerRow[0].identity.git_blob==="305ab9446085e989aeff389e717940b93722ca55");
+check("Runner and collector share exact parity predicate",rawByRole.runner.includes('bool(fs_before.st_mode & 0o111) == (mode == "100755")')&&rawByRole.runner.includes('mode in ("100644", "100755")'));
+for(const f of statFields)check("Runner shares complete stability field "+f,rawByRole.runner.includes("fs_before."+f)&&rawByRole.runner.includes("fs_after."+f));
+check("Original collector refusal retained",failure.collector_status==="REFUSED_EXACT_REGULAR_PYTHON_SOURCE_TUPLE"&&failure.current_collector===p.before.git_blob&&same(failure.unit_report,H.pin(rawByRole.report))&&same(failure.controller_result,H.pin(rawByRole.controller)));
+check("Original LOG is reference only",failure.whole_log.git_blob==="737bbdc4583e7cee16bf465f6b55341f1d64315a");
+check("Exact original successful unfiltered report",report.schema==="p196.repository.unfiltered-unittest.v1"&&report.status==="PASS"&&report.tests_expected===1692&&report.tests_run===1692&&Array.isArray(report.expected_ids)&&report.expected_ids.length===1692);
+check("All original discovered case identities accounted",new Set(report.expected_ids).size===1692&&same(report.expected_ids,report.started_ids)&&same(report.expected_ids,report.passed_ids));
+for(const k of ["failures","errors","skipped","expected_failures","unexpected_successes","loader_errors"])check("Original exceptional category empty "+k,same(report[k],[]));
+check("Original full discovery has no filters",same(report.discovery,{start:"tools",pattern:"test*.py",top_level:"tools",filters:[]}));
+check("Original nested standalone suites complete",report.fixed210_ids.length===48&&report.fixed132_ids.length===40&&report.fixed210_ids.every(x=>report.expected_ids.includes(x))&&report.fixed132_ids.every(x=>report.expected_ids.includes(x)));
+check("Original174 full source identities unchanged",Object.keys(report.before_sources).length===174&&same(report.before_sources,report.after_sources)&&same(report.target,report.after_target)&&same(report.target,failure.source));
+const executable=report.before_sources[I.reported_executable_path];
+check("Exact known executable body retained",I.reported_executable_mode==="100755"&&executable.bytes===26964&&executable.git_blob==="eca3414c2dc4ed22a71c8672ca953d09e126d684");
+check("Original controller has12 complete passed phases",controller.commands.length===12&&controller.status==="PASS_SELECTED_PUBLIC_COMMANDS"&&same(controller.target,failure.source)&&same(controller.failures,[])&&same(controller.changed_paths,[])&&same(controller.before_inventory,controller.after_inventory));
+for(const phase of controller.commands)check("Original phase passed "+phase.label,phase.status==="PASS"&&phase.exit_code===0&&phase.failure===null&&phase.overflow===false&&phase.stream_complete===true&&phase.cleanup.complete===true&&same(phase.cleanup.survivors,[])&&same(phase.cleanup.errors,[]));
+check("Original records do not grant native/publication credit",report.native_acceptance===null&&report.main_publication===false&&controller.native_acceptance===null&&controller.main_publication===false);
+const base={path:I.reported_executable_path,git_mode:"100755",kind:"blob",duplicate:false,canonical:true,read_error:null,git_blob:executable.git_blob,actual_blob:executable.git_blob,read_bytes:26964,before:{st_dev:1,st_ino:2,st_mode:0o100755,st_size:26964,st_mtime_ns:3,st_ctime_ns:4,st_nlink:1},after:{st_dev:1,st_ino:2,st_mode:0o100755,st_size:26964,st_mtime_ns:3,st_ctime_ns:4,st_nlink:1}};
+function selectedRead(m){
+ need(typeof m.path==="string"&&m.path.startsWith("tools/")&&!m.path.includes("\\")&&!m.path.includes("\0")&&m.path.split("/").every(x=>x&&x!=="."&&x!==".."),"path");
+ need(["100644","100755"].includes(m.git_mode)&&m.kind==="blob"&&!m.duplicate,"tuple");
+ need((m.before.st_mode&0o170000)===0o100000&&Boolean(m.before.st_mode&0o111)===(m.git_mode==="100755"),"regular/execute parity");
+ need(m.canonical&&m.before.st_nlink===1&&m.before.st_size<=100663296,"literal plain scope");
+ if(m.read_error)throw Error(m.read_error);
+ need(m.read_bytes===m.before.st_size,"whole read");
+ need(statFields.every(f=>m.before[f]===m.after[f]),"stat stability");
+ need(m.actual_blob===m.git_blob,"Git byte identity");
+ return true;
+}
+function model(label,change,wantFailure=false){
+ const value=clone(base);change(value);let error=null;try{selectedRead(value);}catch(e){error=String(e);}
+ check("Qualified model "+label,wantFailure?error!==null:error===null);
+ models.push({label,expected:wantFailure?"REFUSED":"PASS_MODEL",observed:error?"REFUSED":"PASS_MODEL",error,qualification:"Finite JavaScript model of the exact source predicates, not Python or filesystem execution."});
+}
+model("Original executable100755 is accepted",()=>{});
+model("Ordinary nonexecuting100644 is accepted",m=>{m.git_mode="100644";m.before.st_mode=m.after.st_mode=0o100644;});
+model("Regular owner-executable shape accepted",m=>{m.before.st_mode=m.after.st_mode=0o100700;});
+model("Regular group-executable shape follows maintained runner",m=>{m.before.st_mode=m.after.st_mode=0o100650;});
+model("100644 with executable filesystem mode refuses",m=>{m.git_mode="100644";},true);
+model("100755 with nonexecuting filesystem mode refuses",m=>{m.before.st_mode=m.after.st_mode=0o100644;},true);
+model("Noncanonical regular Git mode refuses",m=>{m.git_mode="100664";},true);
+model("Numeric Git mode refuses",m=>{m.git_mode=100755;},true);
+model("Git symlink refuses",m=>{m.git_mode="120000";m.before.st_mode=m.after.st_mode=0o120777;},true);
+model("Git directory refuses",m=>{m.git_mode="040000";m.kind="tree";},true);
+model("Git submodule refuses",m=>{m.git_mode="160000";m.kind="commit";},true);
+model("Wrong object type refuses",m=>{m.kind="tree";},true);
+model("Filesystem symlink refuses",m=>{m.before.st_mode=m.after.st_mode=0o120777;},true);
+model("Filesystem directory refuses",m=>{m.before.st_mode=m.after.st_mode=0o040755;},true);
+model("Duplicate tracked path refuses",m=>{m.duplicate=true;},true);
+model("Outside tools path refuses",m=>{m.path="other/source.py";},true);
+model("Parent traversal refuses",m=>{m.path="tools/../source.py";},true);
+model("Noncanonical parent or source refuses",m=>{m.canonical=false;},true);
+model("Hardlinked source refuses",m=>{m.before.st_nlink=2;},true);
+for(const f of statFields)model("Changed "+f+" across read refuses",m=>{m.after[f]++;},true);
+model("Changed whole source Git identity refuses",m=>{m.actual_blob="0".repeat(40);},true);
+model("Truncated source read refuses",m=>{m.read_bytes--;},true);
+model("Oversize source refuses",m=>{m.before.st_size=m.after.st_size=m.read_bytes=100663297;},true);
+for(const e of ["ENOENT","EACCES","EIO"])model("Filesystem "+e+" propagates",m=>{m.read_error=e;},true);
+const domainModels=[];
+function domain(name,actual,beforeRows,afterRows,expected){const ok=same(Object.keys(actual).sort(),Object.keys(beforeRows).sort())&&same(actual,beforeRows)&&same(actual,afterRows);check("Unchanged full-domain model "+name,ok===expected);domainModels.push({name,observed:ok?"ACCEPTED":"REFUSED",qualification:"Finite JSON source-domain model; no input inventory acquired or created."});}
+const minimal={"tools/a.py":{git_blob:"a".repeat(40)},"tools/b.py":{git_blob:"b".repeat(40)}};
+domain("complete identical maps",clone(minimal),clone(minimal),clone(minimal),true);
+const missing=clone(minimal);delete missing["tools/b.py"];domain("missing tracked source",missing,clone(minimal),clone(minimal),false);
+const extra=clone(minimal);extra["tools/untracked.py"]={git_blob:"c".repeat(40)};domain("untracked source",extra,clone(minimal),clone(minimal),false);
+const changed=clone(minimal);changed["tools/b.py"].git_blob="d".repeat(40);domain("changed after source",clone(minimal),clone(minimal),changed,false);
+check("No new execution or selection claimed",I.actual_new_collector===null&&I.Python_execution===null&&I.CI_activation===null&&I.original_endpoint_requests===0&&I.ref_writes===0);
+return json({schema:"p196.combined-preflight.collector-regular-mode.result.v1",status:"PASS_SOURCE_ONLY",INPUT:EXPECTED,collector_before:p.before,collector_after:p.after,whole_pair:H.pin(rawByRole.pair),source_conditions:checks.length,checks,qualified_mode_read_models:models.length,models,qualified_domain_models:domainModels.length,domain_models:domainModels,whole_input_roles:7,whole_input_bytes:selectedBytes,actual_original_run:{run:failure.run,job:failure.job,source:failure.source,report:H.pin(rawByRole.report),controller:H.pin(rawByRole.controller),tests_expected:1692,tests_passed:1692,standalone:[48,40],phases_passed:12,tracked_python_sources:174,collector_status:failure.collector_status,qualification:"Existing exact original records are authenticated. No original endpoint, test or new collector execution occurred in this review."},actual_executable_source:{path:I.reported_executable_path,git_mode:I.reported_executable_mode,identity:executable,mode_source:"Root's retained original collector-failure diagnosis; no new filesystem observation claimed."},preserved:{other_collector_bytes_literal:true,control_mode_100644_literal:true,commands_and_limits_literal:true,source_and_test_files_literal:true,complete_tuple_hash_report_and_working_tree_checks_literal:true,runner:H.pin(rawByRole.runner)},new_collector_execution:null,Python_execution:null,CI_activation:null,native_acceptance:null,main_publication:false,original_endpoint_requests:0,ref_writes:0,qualification:"Two-span bounded collector repair only. The new source accepts exactly the two ordinary Git regular-file modes, requires actual execute-bit correspondence and complete six-field stat stability across the unchanged guarded read. The old full-domain/source/report and zero-skip gates remain literal. JavaScript refusal models do not replace the next actual Python collector execution."});
+};

@@ -1,0 +1,23 @@
+return function(H,T,inputRaw,rawByRole){
+const I=JSON.parse(inputRaw),P={},J={},checks=[];const ck=(v,c)=>{if(!v)throw Error(c);checks.push(c);},pe=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ck(I.schema==="p196.left-tail-232-support-transport-input.v1"&&I.roles.length===7,"input");ck(Object.keys(rawByRole).sort().join("|")===I.roles.map(x=>x.role).sort().join("|"),"role-domain");
+for(const r of I.roles){const s=rawByRole[r.role];ck(typeof s==="string"&&pe(H.pin(s),r.identity),"whole:"+r.role);P[r.role]=r.identity;J[r.role]=JSON.parse(s);}
+const{plan,old_root,commit,root,actual,operations,extension}=J;
+ck(plan.state==="SOURCE_PROPOSAL_UNSELECTED"&&plan.counts.A===233&&plan.counts.M===0&&plan.root_selection===null&&plan.native_acceptance===null,"antecedent-source-only");
+ck(plan.base.commit==="26e509ebcae4a40b1be3ee26656c95ab19e6ad21"&&plan.base.files===133424,"exact-old-base");
+ck(commit.sha==="8768199e478118249c2d86b6e98ee2201a8558c1"&&commit.tree.sha==="b05a2365694054fc7f08980d1d7158a40c888b0a"&&eq(commit.parents.map(p=>p.sha),[plan.base.commit]),"exact-current-commit");
+for(const x of [old_root,root])ck(x.truncated===false&&T(H,x.tree).sha===x.sha,"whole-native-root");
+ck(old_root.sha===plan.base.tree&&root.sha===commit.tree.sha,"root-commit-joins");
+ck(actual.source.commit===plan.base.commit&&actual.source.tree===old_root.sha&&actual.source.files===133424&&actual.target.commit===commit.sha&&actual.target.tree===root.sha&&actual.target.files===133437,"actual-count-chain");
+ck(actual.active_Lean===plan.base.lean_tree&&actual.checks.active_Lean_registry_tools_workflows_literal===true,"actual-source-scope");
+ck(pe(actual.operations,P.operations)&&operations.operations.length===16&&operations.counts.A===13&&operations.counts.M===3&&operations.counts.D===0&&operations.counts.R===0,"exact13A3M");
+for(const o of operations.operations)ck(!/^(?:lean\/|tools\/|reproduction\/|\.gitattributes$|AGENTS\.md$)/.test(o.path),"disjoint:"+o.path);
+ck(extension.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION"&&pe(extension.physical_adoption,P.actual)&&extension.source.commit===plan.base.commit&&extension.target.commit===commit.sha&&extension.target.tree===root.sha,"selected-support-wrapper");
+for(const name of ["lean","tools","reproduction","AGENTS.md",".gitattributes"]){const a=old_root.tree.find(e=>e.path===name),b=root.tree.find(e=>e.path===name);ck(a&&b&&a.sha===b.sha&&a.mode===b.mode&&a.type===b.type,"native-boundary-literal:"+name);}
+const q=JSON.parse(JSON.stringify(plan)),before=root.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha})),after=before.map(e=>e.path==="lean"?{...e,sha:plan.computed_after.lean_tree}:{...e}),inverse=after.map(e=>e.path==="lean"?{...e,sha:plan.base.lean_tree}:{...e});ck(T(H,inverse).sha===root.sha,"whole-current-root-inverse");
+q.base={commit:commit.sha,tree:root.sha,lean_tree:plan.base.lean_tree,files:133437,ordered_parents:commit.parents.map(p=>p.sha)};q.counts.files_after=133437+233;q.computed_after.tree=T(H,after).sha;
+q.native_directories=q.native_directories.filter(r=>r.path!=="");q.native_directories.push({path:"",before_native:root.sha,after_native:q.computed_after.tree,before_provider:P.root,before_entries:before,after_entries:after,inverse_native:root.sha});
+ck(q.native_directories.length===10&&q.counts.files_after===133670,"exact-current-sizes");ck(eq(q.operations,plan.operations)&&eq(q.native_directories.slice(0,9),plan.native_directories.filter(r=>r.path!=="")),"all-source-and-nonroot-plan-literal");
+q.antecedent_source_plan=P.plan;q.support_transition={actual:P.actual,extension:P.extension,operations:P.operations};q.qualification="Only the actual source root and bound file count are transported across an already adopted disjoint support transition. All 232 source pairs, registry bytes and nine Lean directory pairs remain exact. No canonical/native/capacity selection is issued.";
+const planRaw=JSON.stringify(q,null,2)+"\n";return{result:{schema:"p196.left-tail-232-support-transport-result.v1",status:"PASS_SOURCE_ONLY",conditions:checks.length,checks,plan:H.pin(planRaw),computed_after:q.computed_after,base:q.base,new_module_count:232,root_selection:null,native_acceptance:null},planRaw};
+};

@@ -1,0 +1,99 @@
+return function(H,inputRaw,rawByRole){
+"use strict";
+const EXPECTED_INPUT={"bytes":5077,"sha256":"8663145a11475574448be42d365911daff4fa106baa93d097f4cbfc6bf1f33ff","git_blob":"3855a286c00223b98acd8d00431915a24dc29da5"};
+const checks=[],models=[],same=(a,b)=>{if(a===null||b===null)return a===b;if(typeof a!==typeof b)return false;if(typeof a!=="object")return a===b;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return same(aa,bb)&&aa.every(k=>same(a[k],b[k]));};
+const need=(ok,label)=>{if(!ok)throw Error(label);},check=(label,ok)=>{need(ok,label);checks.push(label);},json=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(JSON.stringify(x));
+check("Exact bounded review INPUT",same(H.pin(inputRaw),EXPECTED_INPUT));
+const I=JSON.parse(inputRaw);
+check("Exact bounded role domain",same(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort())&&Object.keys(I.roles).length===17);
+let wholeBytes=0;
+for(const[role,d]of Object.entries(I.roles)){check("Whole selected role "+role,typeof rawByRole[role]==="string"&&same(H.pin(rawByRole[role]),d.identity));wholeBytes+=d.identity.bytes;}
+check("Bounded selected source bytes",wholeBytes===574181);
+const v=r=>JSON.parse(rawByRole[r]),bp=v("builder-pair"),cp=v("checker-pair"),oldInput=v("old-input"),oldSource=v("old-source"),oldResult=v("old-result"),oldInterface=v("old-interface");
+function pair(p,label,count){
+ check(label+" whole before",same(H.pin(p.before_utf8),p.before));
+ check(label+" whole after",same(H.pin(p.after_utf8),p.after));
+ check(label+" exact span count",p.spans.length===count);
+ let forward=p.before_utf8;
+ for(let i=0;i<p.spans.length;i++){const s=p.spans[i];check(label+" forward span "+i,Number.isSafeInteger(s.start)&&s.start>=0&&forward.slice(s.start,s.start+s.before.length)===s.before);if(Object.hasOwn(s,"end"))check(label+" before endpoint "+i,s.end===s.start+s.before.length);forward=forward.slice(0,s.start)+s.after+forward.slice(s.start+s.before.length);}
+ check(label+" complete forward",forward===p.after_utf8);
+ let inverse=p.after_utf8;
+ for(let i=p.spans.length-1;i>=0;i--){const s=p.spans[i];check(label+" inverse span "+i,inverse.slice(s.start,s.start+s.after.length)===s.after);inverse=inverse.slice(0,s.start)+s.before+inverse.slice(s.start+s.after.length);}
+ check(label+" complete inverse",inverse===p.before_utf8);
+}
+pair(bp,"Factory",1);pair(cp,"Full-checker",2);
+check("Original factory pin",bp.before.git_blob==="09e4a62ec7b7fb538e901f304e766ba18dd173e1"&&bp.before.bytes===50248);
+check("Corrected factory pin",bp.after.git_blob==="b698a0fa9400299ef253e7bbfe473f50ae3a84d6"&&bp.after.bytes===50302);
+check("Exact original full checker",cp.before.git_blob==="acf8ad51d88c7a26c29b732333aaf68c76f10fdd"&&cp.before.bytes===18974);
+check("Exact corrected full checker",cp.after.git_blob==="46010f7149cccdcbc8c18df04b46e2f5795f5824"&&cp.after.bytes===20662);
+const before=bp.before_utf8,after=bp.after_utf8,oldLine=before.split("\n").find(x=>x.startsWith("const exactTarget=")),newLine=after.split("\n").find(x=>x.startsWith("const exactTarget="));
+const expectedLine=oldLine.replace('&&/^[0-9a-f]{40}$/.test(x.commit)','&&typeof x.commit==="string"&&/^[0-9a-f]{40}$/.test(x.commit)').replace('&&/^[0-9a-f]{40}$/.test(x.tree)','&&typeof x.tree==="string"&&/^[0-9a-f]{40}$/.test(x.tree)');
+check("Only the two requested string guards",newLine===expectedLine&&bp.spans[0].before===oldLine&&bp.spans[0].after===newLine&&bp.after.bytes-bp.before.bytes===54);
+check("One exactTarget source occurrence",before.split(oldLine).length===2&&after.split(newLine).length===2);
+check("All other factory bytes literal",before.slice(0,bp.spans[0].start)===after.slice(0,bp.spans[0].start)&&before.slice(bp.spans[0].start+oldLine.length)===after.slice(bp.spans[0].start+newLine.length));
+check("Factory INPUT literal",same(H.pin(rawByRole["old-input"]),oldSource.operative.INPUT)&&after.includes("const INPUT_PIN="+JSON.stringify(oldSource.operative.INPUT)+";"));
+check("Prior source binds exact beforeimages",same(oldSource.operative.builder,bp.before)&&same(oldSource.operative.checker,cp.before)&&same(oldSource.operative.expected,H.pin(rawByRole["old-result"])));
+check("Original73 role identities retained",Object.keys(oldInput.roles).length===73&&Object.values(oldInput.roles).reduce((n,r)=>n+r.identity.bytes,0)===17278172);
+check("Prior full result remains214 plus23",oldResult.source_conditions===214&&oldResult.qualified_JavaScript_models===23&&same(oldResult.builder,bp.before)&&same(oldResult.INPUT,oldSource.operative.INPUT));
+check("Full checker only pin and append changed",cp.spans[0].before==="const EXPECTED_BUILDER="+JSON.stringify(bp.before)+",EXPECTED_INPUT="&&cp.spans[0].after==="const EXPECTED_BUILDER="+JSON.stringify(bp.after)+",EXPECTED_INPUT="&&cp.spans[1].after.endsWith(cp.spans[1].before));
+const add=cp.spans[1].after.slice(0,-cp.spans[1].before.length);
+check("Added block is separate exact shape domain",add.startsWith('const targetLine=builderRaw.split("\\n").find(x=>x.startsWith("const exactTarget="));')&&add.endsWith('for(const[label,value,wantFailure]of shapeModels)model(label,()=>strictTarget(value),wantFailure);\n'));
+check("Old full checker source assertions literal",cp.old_source_checks_literal===true&&cp.old_23_models_literal===true&&cp.added_source_checks===2&&cp.added_target_shape_models===13);
+const model=(label,fn,wantFailure)=>{let error=null,value;try{value=fn();}catch(e){error=String(e);}check("Observed target shape: "+label,wantFailure?error!==null:error===null);models.push({label,expected:wantFailure?"REFUSED":"ACCEPTED",observed:error!==null?"REFUSED":"ACCEPTED",error,qualification:"Literal JavaScript target predicate only; no native-tree or Root-binding execution."});return value;};
+const ci={commit:"0603323404b90d07fd7d86ed0b826d3e48ac2ba6",tree:"002af67f2dff22bf953fc918744f5ff2b2dfa4a4"},known={known_target:{commit:oldInput.known_frontier.commit,tree:oldInput.known_frontier.tree}};
+new Function("builderRaw","check","need","same","model","clone","known","ci",add)(after,check,need,same,model,clone,known,ci);
+check("All13 appended literal models ran",models.length===13&&models.filter(x=>x.observed==="ACCEPTED").length===2&&models.filter(x=>x.observed==="REFUSED").length===11);
+const sameLine=before.split("\n").find(x=>x.startsWith("function same("));
+const oldTarget=new Function("need",sameLine+"\n"+oldLine+"\nreturn exactTarget;")(need),newTarget=new Function("need",sameLine+"\n"+newLine+"\nreturn exactTarget;")(need);
+for(const[name,x]of [["commit-array",{commit:[ci.commit],tree:ci.tree}],["tree-array",{commit:ci.commit,tree:[ci.tree]}],["both-arrays",{commit:[ci.commit],tree:[ci.tree]}]]){
+ let oldAccept=true,newAccept=true;try{oldTarget(x);}catch(e){oldAccept=false;}try{newTarget(x);}catch(e){newAccept=false;}
+ check("Original finding closes: "+name,oldAccept&&!newAccept);
+}
+const shapeExtra=[];
+for(const[shape,suffix]of [["LF","\n"],["CR","\r"],["CRLF","\r\n"]]){let refused=false;try{newTarget({commit:ci.commit+suffix,tree:ci.tree});}catch(e){refused=true;}check("Exact terminal shape refused: "+shape,refused);shapeExtra.push({shape,refused});}
+const P=v("plan"),F=v("full39"),C=v("inspection"),profile=v("capacity-profile");
+for(const[r,originalRole]of [["plan","antecedent/plan"],["full39","antecedent/full39"],["inspection","antecedent/inspection"],["controller","antecedent/controller"],["publisher","capacity/publisher"],["capacity-renderer","capacity/renderer"],["capacity-profile","capacity/profile"]])check("Literal selected antecedent "+r,same(H.pin(rawByRole[r]),oldInput.roles[originalRole].identity));
+check("All39 exact original argv",F.commands.length===39&&same(H.pin(json(F.commands)),oldSource.literal_domains.full39_commands));
+for(let i=0;i<F.commands.length;i++)check("Command "+String(i+1).padStart(2,"0")+" remains exact selected scope",F.commands[i].critical===(i<32)&&Array.isArray(F.commands[i].argv)&&F.commands[i].argv.every(x=>typeof x==="string"));
+check("All7 inspection argv retained",C.commands.length===7&&same(H.pin(json(C.commands)),oldSource.literal_domains.inspection_commands));
+check("Manifest and evidence caps literal",P.limits.manifest_bytes===100663296&&P.limits.evidence_bytes===2147483648&&same(oldInterface.limits,oldSource.literal_domains.limits));
+check("Whole original raw map retained",same(P.context.map_before,oldSource.literal_domains.original_map)&&P.context.map_before.git_blob==="4d6ef631240fa14c08d230d0050d172d1078f41c"&&P.context.map_before.bytes===55123794);
+check("Original75 request bytes retained",P.context.post_baseline_origins.length===75&&same(H.pin(JSON.stringify(P.context.post_baseline_origins)),oldSource.literal_domains.original75_requests)&&same(P.context.post_baseline_origin_profile,oldSource.literal_domains.origin75_profile));
+check("Separate origin domains remain unselected",same(oldSource.unselected.additional_origin_profiles,{fixed210:37,fixed132:19,selected:false}));
+check("Gzip transition and original-owner byte identities literal",same(P.context.catalog_source_encoding,F.catalog_source_encoding)&&same(C.catalog_source_encoding,F.catalog_source_encoding)&&F.catalog_source_encoding.old_path==="docs/catalog/sources.json"&&F.catalog_source_encoding.new_path==="docs/catalog/sources.json.gz"&&F.catalog_source_encoding.original.git_blob==="4271009625be043f38f75129b781ec03007f5d24"&&F.catalog_source_encoding.preserve_original_git_bytes===true);
+check("Only exact obsolete plain source permitted",same(F.declared_obsolete_generated_paths,["docs/catalog/sources.json"])&&same(C.declared_obsolete_generated_paths,[])&&F.reviewed_manifest_transformation===true&&C.reviewed_manifest_transformation===false);
+check("Gzip physical and decoded limits unchanged",F.catalog_source_encoding.physical_byte_limit===100663296&&F.catalog_source_encoding.decoded_byte_limit===2147483648&&F.catalog_source_encoding.native_acceptance===false);
+const pub=rawByRole.publisher,controller=rawByRole.controller;
+for(const[label,needle]of [
+ ["Exact old source absence after encoding",'S.LEGACY_PATH not in after'],
+ ["Only named source retirement",'set(before) - set(after) <= {S.LEGACY_PATH}'],
+ ["Exact original deletion identity",'"sha":transition["prior"]["git_blob"]'],
+ ["Whole typed leaf inverse",'"WHOLE_TYPED_LEAF_INVERSE"'],
+ ["Three complete source inverses",'source_count == 3 and source_previous == source_final'],
+ ["Original to current binary inverse",'verify_binary_pair(bodies["original"],bodies["current"],patch["original_to_current"])'],
+ ["Prior to current binary inverse",'verify_binary_pair(bodies["prior"],bodies["current"],patch["prior_to_current"])'],
+ ["Decoded current gzip identity",'S.source_catalog_receipt(bodies["current"])'],
+ ["Separate real Root publisher input",'args.root_input.resolve()']
+])check("Literal publisher obligation: "+label,pub.includes(needle));
+check("All failed final validators prevent acceptance",controller.includes('if result["status"] != "PASS":')&&controller.includes('state["failures"].append')&&controller.includes('state["status"] = "PASS_SELECTED_PUBLIC_COMMANDS" if not state["failures"] else "FAILED"')&&controller.includes('return 0 if state["status"] == "PASS_SELECTED_PUBLIC_COMMANDS" else 1'));
+for(const[k,n]of Object.entries({manifest_bytes:100663296,evidence_bytes:2147483648,publisher_output_bytes:2147483648,stream_bytes:67108864,address_space_bytes:8589934592,stack_bytes:67108864,cpu_seconds:1200,maintenance_wall_seconds:1800,publisher_max_directories:200000,publisher_max_changed_directories:64}))check("Literal capacity profile "+k,profile.retained_limits[k]===n);
+for(const[name,start,end]of [
+ ["strict parser","function strict(","function same("],
+ ["source Root selection","function parseRoot(","function bindSources("],
+ ["native count and source membership","function bindSources(","function replaceOne("],
+ ["template construction","function templateCandidates(","function preflight("],
+ ["separate preflights","function preflight(","function postProposalSource("],
+ ["postproposal grant guards","function postProposalSource(","return {describe:"]
+]){
+ const a=before.indexOf(start),b=before.indexOf(end,a),c=after.indexOf(start),d=after.indexOf(end,c);
+ check("Whole protected function section literal: "+name,a>=0&&b>a&&c>=0&&d>c&&before.slice(a,b)===after.slice(c,d));
+}
+check("Final native count required",after.includes("cap.inspectProof(finalProofRaw,r.count_proof,proofEvidence)")&&after.includes("observed.tracked_paths===r.tracked_paths")&&after.includes("capacity.tracked_paths===r.tracked_paths")&&after.includes("capacity.capacity_allowance===0"));
+check("Separate genuine source/capacity inputs required",after.includes('requireWhole(rootRaw,expected,"Genuine externally supplied final source binding",8388608)')&&after.includes('requireWhole(capacityRootRaw,r.capacity_Root_INPUT,"Exact genuine capacity source selection",8388608)'));
+check("Only genuine unmodified prepared bundle reaches source rebinding",after.includes("preparedBundles.has(binding)")&&after.includes("same(preparedBundles.get(binding),H.pin(json(binding)))"));
+for(const k of ["final_target","final_tracked_paths","Root_selection","current_format_selection","activation"])check("Original interface authority remains null: "+k,oldInterface[k]===null&&oldInput[k]===null);
+check("Original formation grants remain absent",!Object.hasOwn(P.context,"row_format_selection")&&P.scope.Root_format_review===null&&oldSource.unselected.final_target===null&&oldSource.unselected.final_count===null&&oldSource.unselected.publisher_INPUT===null);
+const interrupted=v("interruption");check("Interrupted full successor is not credited",interrupted.complete_corrected_full_replay_result===null&&interrupted.Python===null&&interrupted.CI_activation===null);
+check("No bounded task authority",I.final_target===null&&I.final_count===null&&I.format_selection===null&&I.origin_selection===null&&I.full_successor_replay===null&&I.original_endpoint_requests===0&&I.ref_writes===0);
+return json({schema:"p196.current-preservation-caller.strict-target-bounded-review.result.v1",status:"PASS_BOUNDED_SOURCE_CORRECTION_ONLY",INPUT:EXPECTED_INPUT,builder_before:bp.before,builder_after:bp.after,checker_before:cp.before,checker_after:cp.after,source_conditions:checks.length,checks,literal_target_models:models.length,models,extra_terminal_shape_refusals:shapeExtra,complete_selected_role_bytes:wholeBytes,retained_prior_full_result:{identity:H.pin(rawByRole["old-result"]),source_conditions:214,qualified_JavaScript_models:23,qualification:"Prior unchanged full prefix evidence retained; not rerun by this bounded checker."},corrected_full_checker:{identity:cp.after,intended_conditions:216,intended_models:36,complete_result:null,qualification:"All old source checks/models stay literal; two checks and thirteen shape models are appended. Complete replay was interrupted and is reserved for Root."},original73_INPUT:H.pin(rawByRole["old-input"]),preserved:{full39:H.pin(json(F.commands)),inspection7:H.pin(json(C.commands)),original_map:P.context.map_before,origin75:P.context.post_baseline_origin_profile,gzip_transition:F.catalog_source_encoding,declared_obsolete_generated_paths:F.declared_obsolete_generated_paths,capacity_limits:profile.retained_limits},finding_closed:H.pin(rawByRole.finding),retained_interruption:H.pin(rawByRole.interruption),final_target:null,final_count:null,format_selection:null,origin_selection:null,actual_Python:null,full39_acceptance:null,publisher_INPUT:null,CI_activation:null,native_acceptance:null,original_endpoint_requests:0,ref_writes:0,qualification:"Exact source/caller correction only. This checker authenticates complete selected sources and both whole inverses, executes the literal13 appended target models and three terminal-shape refusals, and verifies the unchanged command/capacity/retirement/grant contracts. It does not execute the773-tree full factory replay, Python tests, Git fetch, final inspection/proposal, publisher or native compiler."});
+};
