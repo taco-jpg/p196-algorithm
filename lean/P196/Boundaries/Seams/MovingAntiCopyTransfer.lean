@@ -95,11 +95,15 @@ theorem saturatedLow (q li lo u : Int)
 theorem saturatedInjection (q li ho : Int)
     (hq : 0 ≤ q ∧ q ≤ 18) (hli : 0 ≤ li ∧ li ≤ 1)
     (hho : 0 ≤ ho ∧ ho ≤ 1) (hl : 10 ≤ q+li)
-    (hv : q-10*ho = 8) : q = 18 := by omega
+    (hv : q-10*ho = 8) : q = 18 := by
+  have _ := hho
+  omega
 
 theorem saturatedPredecessor (q li ho : Int)
     (hq : 0 ≤ q ∧ q ≤ 18) (hli : 0 ≤ li ∧ li ≤ 1)
     (hho : 0 ≤ ho ∧ ho ≤ 1) (hl : 10 ≤ q+li)
-    (hv : q+1-10*ho = 9) : q = 18 := by omega
+    (hv : q+1-10*ho = 9) : q = 18 := by
+  have _ := hho
+  omega
 
 end MovingAntiCopyTransfer
