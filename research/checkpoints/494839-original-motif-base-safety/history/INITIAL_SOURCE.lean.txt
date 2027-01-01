@@ -1,0 +1,212 @@
+import P196.OriginalMotifCertificate
+
+/-!
+Positive-power safety for the unchanged original motif frames.
+Every Frame.word k contains k+1 copies of the motif. Its full coefficient
+membership and first coefficient agree with Frame.word 0, so the exact
+original FiniteBad predicate agrees as well, including empty motifs.
+
+The two private getD adapters are literal reuse from accepted
+CurrentBadComplement 10c792220ca385e6da126bf32a648ecb204ff305.
+The final symbolic-language and literal196 adapters reuse accepted
+OriginalMotifCertificate c314d70f71c738ed8aead81f2c9f121faca579b8,
+changing only the certificate carrier and the safety theorem they consume.
+Original PairPath, terminal extra, true center, and layout closure are
+retained through MotifEdge and its public motif_edge_sound theorem.
+No concrete certificate or decimal196 entry is supplied. Source only.
+-/
+namespace P196.OriginalMotifBaseSafety
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalArithmeticGuard
+  (V V_foldPrefix value_stepWord stepWord_foldPrefix)
+open P196.OriginalArithmeticGuard.CurrentBadComplement
+  (noBadDFA noBadDFA_accepts badWord_foldPrefix)
+open P196.OriginalMotifCertificate
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem bounded_getD_iff (xs : List Nat) (P : Nat → Prop) :
+    (∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔
+      ∀ q ∈ xs, P q := by
+  induction xs with
+  | nil => simp
+  | cons a xs ih =>
+      constructor
+      · intro h q hq
+        rcases List.mem_cons.mp hq with hq | hq
+        · subst q
+          exact h 0 (by simp)
+        · apply ih.mp ?_ q hq
+          intro i hi
+          exact h (i + 1) (by simpa only [List.length_cons] using Nat.succ_lt_succ hi)
+      · intro h i hi
+        cases i with
+        | zero => exact h a (List.mem_cons_self)
+        | succ i =>
+            have ht : ∀ q ∈ xs, P q := by
+              intro q hq
+              exact h q (List.mem_cons_of_mem a hq)
+            exact ih.mpr ht i (Nat.lt_of_succ_lt_succ hi)
+
+private theorem fin_getD_iff (xs : List Nat) (P : Nat → Prop) :
+    (∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔
+      ∀ q ∈ xs, P q := by
+  constructor
+  · intro h
+    apply (bounded_getD_iff xs P).mp
+    intro i hi
+    exact h ⟨i, hi⟩
+  · intro h i
+    exact (bounded_getD_iff xs P).mpr h i.val i.isLt
+
+private theorem motifPower_nil (k : Nat) :
+    motifPower ([] : List Nat) k = [] := by
+  induction k with
+  | zero => rfl
+  | succ k ih => exact ih
+
+private theorem mem_motifPower_succ (a : Nat) (B : List Nat) (k : Nat) :
+    a ∈ motifPower B (k + 1) ↔ a ∈ B := by
+  induction k with
+  | zero => simp only [motifPower, List.append_nil]
+  | succ k ih =>
+      change (a ∈ B ++ motifPower B (k + 1)) ↔ a ∈ B
+      simp only [List.mem_append, ih, or_self]
+
+private theorem frame_coefficient_mem (f : Frame) (k a : Nat) :
+    a ∈ fullCoefficients (f.word k) ↔
+      a ∈ fullCoefficients (f.word 0) := by
+  simp only [fullCoefficients, Frame.word, List.mem_append,
+    List.mem_reverse, mem_motifPower_succ]
+
+private theorem frame_head (f : Frame) (k : Nat) :
+    columns (f.word k) 0 = columns (f.word 0) 0 := by
+  rcases f with ⟨left, motif, right, center⟩
+  cases left with
+  | cons a left => rfl
+  | nil =>
+      cases motif with
+      | cons a motif => rfl
+      | nil => simp only [Frame.word, motifPower_nil]
+
+private theorem all_columns_of_subset (u v : Word) (P : Nat → Prop)
+    (hsub : ∀ a, a ∈ fullCoefficients u → a ∈ fullCoefficients v)
+    (h : ∀ i : Fin (width v), P (columns v i.val)) :
+    ∀ i : Fin (width u), P (columns u i.val) := by
+  have hv : ∀ a ∈ fullCoefficients v, P a :=
+    (fin_getD_iff (fullCoefficients v) P).mp h
+  exact (fin_getD_iff (fullCoefficients u) P).mpr
+    (fun a ha => hv a (hsub a ha))
+
+private theorem finiteBad_of_subset (u v : Word)
+    (hsub : ∀ a, a ∈ fullCoefficients u → a ∈ fullCoefficients v)
+    (hhead : columns u 0 = columns v 0) :
+    FiniteBad v → FiniteBad u := by
+  intro hb
+  rcases hb with hlow | ⟨hfirst, hall⟩
+  · exact Or.inl (all_columns_of_subset u v (fun a => a ≤ 9) hsub hlow)
+  · exact Or.inr ⟨hhead.trans hfirst,
+      all_columns_of_subset u v (fun a => a = 0 ∨ a = 11) hsub hall⟩
+
+/-- Positive repetition preserves exactly the original current-word bad
+predicate. No readiness, monitor-state equality, or nonempty motif is assumed. -/
+theorem frame_finiteBad_iff_base (f : Frame) (k : Nat) :
+    FiniteBad (f.word k) ↔ FiniteBad (f.word 0) := by
+  constructor
+  · exact finiteBad_of_subset (f.word 0) (f.word k)
+      (fun a ha => (frame_coefficient_mem f k a).mpr ha)
+      (frame_head f k).symm
+  · exact finiteBad_of_subset (f.word k) (f.word 0)
+      (fun a ha => (frame_coefficient_mem f k a).mp ha)
+      (frame_head f k)
+
+/-- Finite exact path/layout closure with one finite base safety test per
+phase. All original MotifEdge fields are retained without an extra monitor loop. -/
+structure BaseSafeMotifCertificate (p : Nat) where
+  frame : Fin p → Frame
+  next : Fin p → Fin p
+  edge : ∀ i, MotifEdge (frame i) (frame (next i))
+  safe_base : ∀ i, noBadDFA.accepts ((frame i).word 0)
+
+/-- Original path semantics supplies readiness; positive-power invariance
+supplies every-exponent safety from the finite base tests. -/
+theorem base_safe_motif_family_safe {p : Nat} (C : BaseSafeMotifCertificate p)
+    (i : Fin p) (k : Nat) :
+    Ready ((C.frame i).word k) ∧ ¬ FiniteBad ((C.frame i).word k) := by
+  refine ⟨(motif_edge_sound (C.edge i) k).1, ?_⟩
+  intro hb
+  exact ((noBadDFA_accepts ((C.frame i).word 0)).mp (C.safe_base i))
+    ((frame_finiteBad_iff_base (C.frame i) k).mp hb)
+
+/-- A supplied reduced finite certificate yields the original numeric
+safe tail through the unchanged symbolic-language soundness theorem. -/
+theorem base_safe_motif_family_sound {p : Nat} (C : BaseSafeMotifCertificate p)
+    (i : Fin p) (k : Nat) :
+    Lychrel196.IsLychrel (V ((C.frame i).word k)) := by
+  let A : Nat → (Nat → Nat) → Prop := fun L q =>
+    Admissible L q ∧ ∃ (j : Fin p) (r : Nat),
+      foldPrefix L q = (C.frame j).word r
+  have hclosed : ∀ L q, A L q →
+      A (nextWidth q L) (nextColumns q L) := by
+    rintro L q ⟨ha, j, r, he⟩
+    refine ⟨NormalizationBridge.admissible_next q L ha,
+      C.next j, r + (C.edge j).added, ?_⟩
+    rw [← stepWord_foldPrefix ha, he]
+    exact (motif_edge_sound (C.edge j) r).2
+  have hsafe : ∀ L q, A L q → ¬ BadWord L q := by
+    rintro L q ⟨ha, j, r, he⟩ hb
+    have hf := badWord_foldPrefix ha hb
+    rw [he] at hf
+    exact (base_safe_motif_family_safe C j r).2 hf
+  have hr := (base_safe_motif_family_safe C i k).1
+  change Lychrel196.IsLychrel
+    (value (columns ((C.frame i).word k)) (width ((C.frame i).word k)))
+  exact symbolic_language_seed_sound A hclosed hsafe
+    (width ((C.frame i).word k)) (columns ((C.frame i).word k))
+    (ready_admissible hr) ⟨ready_admissible hr, i, k, ready_fold hr⟩
+
+/-- Literal196 entry and the inclusive original numeric prefix remain
+explicit. This theorem supplies neither a certificate nor an entry witness. -/
+theorem decimal196_of_base_safe_motif_certificate
+    {p : Nat} (C : BaseSafeMotifCertificate p) (i : Fin p) (k n : Nat)
+    (L : Nat) (q d : Nat → Nat)
+    (hcan : Canonical (Lychrel196.orbit 196 n) d L)
+    (hrep : ∀ j, j < L → columnSum d L j = q j)
+    (ha : Admissible L q)
+    (hentry : foldPrefix L q = (C.frame i).word k)
+    (hprefix : ∀ j, j ≤ n →
+      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j)) :
+    Lychrel196.Decimal196Conjecture := by
+  have he : Lychrel196.step (Lychrel196.orbit 196 n) =
+      V ((C.frame i).word k) := by
+    calc
+      _ = value q L := step_eq_word_value _ d q L hcan hrep
+      _ = V (foldPrefix L q) := (V_foldPrefix ha).symm
+      _ = V ((C.frame i).word k) := congrArg V hentry
+  have htail : Lychrel196.IsLychrel
+      (Lychrel196.step (Lychrel196.orbit 196 n)) := by
+    rw [he]
+    exact base_safe_motif_family_sound C i k
+  intro j
+  by_cases hj : j ≤ n
+  · exact hprefix j hj
+  · have hsplit : (n + 1) + (j - (n + 1)) = j := by omega
+    have h := htail (j - (n + 1))
+    have hstep : Lychrel196.orbit 196 (n + 1) =
+        Lychrel196.step (Lychrel196.orbit 196 n) := rfl
+    rw [← hstep, ← LychrelCertificates.orbit_add, hsplit] at h
+    exact h
+
+#print axioms P196.OriginalMotifBaseSafety.frame_finiteBad_iff_base
+#print axioms P196.OriginalMotifBaseSafety.base_safe_motif_family_safe
+#print axioms P196.OriginalMotifBaseSafety.base_safe_motif_family_sound
+#print axioms P196.OriginalMotifBaseSafety.decimal196_of_base_safe_motif_certificate
+
+end P196.OriginalMotifBaseSafety

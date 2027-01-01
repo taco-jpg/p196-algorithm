@@ -1,0 +1,408 @@
+{
+  "schema": "P196_COMPLETE_DECLARATIONS_V1",
+  "module": "P196.OriginalMotifBaseSafety",
+  "source": {
+    "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+    "bytes": 8922,
+    "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+  },
+  "whole_source_utf8": "import P196.OriginalMotifCertificate\n\n/-!\nPositive-power safety for the unchanged original motif frames.\nEvery Frame.word k contains k+1 copies of the motif. Its full coefficient\nmembership and first coefficient agree with Frame.word 0, so the exact\noriginal FiniteBad predicate agrees as well, including empty motifs.\n\nThe two private getD adapters are literal reuse from accepted\nCurrentBadComplement 10c792220ca385e6da126bf32a648ecb204ff305.\nThe final symbolic-language and literal196 adapters reuse accepted\nOriginalMotifCertificate c314d70f71c738ed8aead81f2c9f121faca579b8,\nchanging only the certificate carrier and the safety theorem they consume.\nOriginal PairPath, terminal extra, true center, and layout closure are\nretained through MotifEdge and its public motif_edge_sound theorem.\nNo concrete certificate or decimal196 entry is supplied. Source only.\n-/\nnamespace P196.OriginalMotifBaseSafety\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard\n  (V V_foldPrefix value_stepWord stepWord_foldPrefix)\nopen P196.OriginalArithmeticGuard.CurrentBadComplement\n  (noBadDFA noBadDFA_accepts badWord_foldPrefix)\nopen P196.OriginalMotifCertificate\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem bounded_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔\n      ∀ q ∈ xs, P q := by\n  induction xs with\n  | nil => simp\n  | cons a xs ih =>\n      constructor\n      · intro h q hq\n        rcases List.mem_cons.mp hq with hq | hq\n        · subst q\n          exact h 0 (by simp)\n        · apply ih.mp ?_ q hq\n          intro i hi\n          exact h (i + 1) (by simpa only [List.length_cons] using Nat.succ_lt_succ hi)\n      · intro h i hi\n        cases i with\n        | zero => exact h a (List.mem_cons_self)\n        | succ i =>\n            have ht : ∀ q ∈ xs, P q := by\n              intro q hq\n              exact h q (List.mem_cons_of_mem a hq)\n            exact ih.mpr ht i (Nat.lt_of_succ_lt_succ hi)\n\nprivate theorem fin_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔\n      ∀ q ∈ xs, P q := by\n  constructor\n  · intro h\n    apply (bounded_getD_iff xs P).mp\n    intro i hi\n    exact h ⟨i, hi⟩\n  · intro h i\n    exact (bounded_getD_iff xs P).mpr h i.val i.isLt\n\nprivate theorem motifPower_nil (k : Nat) :\n    motifPower ([] : List Nat) k = [] := by\n  induction k with\n  | zero => rfl\n  | succ k ih => exact ih\n\nprivate theorem mem_motifPower_succ (a : Nat) (B : List Nat) (k : Nat) :\n    a ∈ motifPower B (k + 1) ↔ a ∈ B := by\n  induction k with\n  | zero => simp only [motifPower, List.append_nil]\n  | succ k ih =>\n      change (a ∈ B ++ motifPower B (k + 1)) ↔ a ∈ B\n      simp only [List.mem_append, ih, or_self]\n\nprivate theorem frame_coefficient_mem (f : Frame) (k a : Nat) :\n    a ∈ fullCoefficients (f.word k) ↔\n      a ∈ fullCoefficients (f.word 0) := by\n  simp only [fullCoefficients, Frame.word, List.mem_append,\n    List.mem_reverse, mem_motifPower_succ]\n\nprivate theorem frame_head (f : Frame) (k : Nat) :\n    columns (f.word k) 0 = columns (f.word 0) 0 := by\n  rcases f with ⟨left, motif, right, center⟩\n  cases left with\n  | cons a left => rfl\n  | nil =>\n      cases motif with\n      | cons a motif => rfl\n      | nil => simp only [Frame.word, motifPower_nil]\n\nprivate theorem all_columns_of_subset (u v : Word) (P : Nat → Prop)\n    (hsub : ∀ a, a ∈ fullCoefficients u → a ∈ fullCoefficients v)\n    (h : ∀ i : Fin (width v), P (columns v i.val)) :\n    ∀ i : Fin (width u), P (columns u i.val) := by\n  have hv : ∀ a ∈ fullCoefficients v, P a :=\n    (fin_getD_iff (fullCoefficients v) P).mp h\n  exact (fin_getD_iff (fullCoefficients u) P).mpr\n    (fun a ha => hv a (hsub a ha))\n\ntheorem finiteBad_of_subset (u v : Word)\n    (hsub : ∀ a, a ∈ fullCoefficients u → a ∈ fullCoefficients v)\n    (hhead : columns u 0 = columns v 0) :\n    FiniteBad v → FiniteBad u := by\n  intro hb\n  rcases hb with hlow | ⟨hfirst, hall⟩\n  · exact Or.inl (all_columns_of_subset u v (fun a => a ≤ 9) hsub hlow)\n  · exact Or.inr ⟨hhead.trans hfirst,\n      all_columns_of_subset u v (fun a => a = 0 ∨ a = 11) hsub hall⟩\n\n/-- Positive repetition preserves exactly the original current-word bad\npredicate. No readiness, monitor-state equality, or nonempty motif is assumed. -/\ntheorem frame_finiteBad_iff_base (f : Frame) (k : Nat) :\n    FiniteBad (f.word k) ↔ FiniteBad (f.word 0) := by\n  constructor\n  · exact finiteBad_of_subset (f.word 0) (f.word k)\n      (fun a ha => (frame_coefficient_mem f k a).mpr ha)\n      (frame_head f k).symm\n  · exact finiteBad_of_subset (f.word k) (f.word 0)\n      (fun a ha => (frame_coefficient_mem f k a).mp ha)\n      (frame_head f k)\n\n/-- Finite exact path/layout closure with one finite base safety test per\nphase. All original MotifEdge fields are retained without an extra monitor loop. -/\nstructure BaseSafeMotifCertificate (p : Nat) where\n  frame : Fin p → Frame\n  next : Fin p → Fin p\n  edge : ∀ i, MotifEdge (frame i) (frame (next i))\n  safe_base : ∀ i, noBadDFA.accepts ((frame i).word 0)\n\n/-- Original path semantics supplies readiness; positive-power invariance\nsupplies every-exponent safety from the finite base tests. -/\ntheorem base_safe_motif_family_safe {p : Nat} (C : BaseSafeMotifCertificate p)\n    (i : Fin p) (k : Nat) :\n    Ready ((C.frame i).word k) ∧ ¬ FiniteBad ((C.frame i).word k) := by\n  refine ⟨(motif_edge_sound (C.edge i) k).1, ?_⟩\n  intro hb\n  exact ((noBadDFA_accepts ((C.frame i).word 0)).mp (C.safe_base i))\n    ((frame_finiteBad_iff_base (C.frame i) k).mp hb)\n\n/-- A supplied reduced finite certificate yields the original numeric\nsafe tail through the unchanged symbolic-language soundness theorem. -/\ntheorem base_safe_motif_family_sound {p : Nat} (C : BaseSafeMotifCertificate p)\n    (i : Fin p) (k : Nat) :\n    Lychrel196.IsLychrel (V ((C.frame i).word k)) := by\n  let A : Nat → (Nat → Nat) → Prop := fun L q =>\n    Admissible L q ∧ ∃ (j : Fin p) (r : Nat),\n      foldPrefix L q = (C.frame j).word r\n  have hclosed : ∀ L q, A L q →\n      A (nextWidth q L) (nextColumns q L) := by\n    rintro L q ⟨ha, j, r, he⟩\n    refine ⟨NormalizationBridge.admissible_next q L ha,\n      C.next j, r + (C.edge j).added, ?_⟩\n    rw [← stepWord_foldPrefix ha, he]\n    exact (motif_edge_sound (C.edge j) r).2\n  have hsafe : ∀ L q, A L q → ¬ BadWord L q := by\n    rintro L q ⟨ha, j, r, he⟩ hb\n    have hf := badWord_foldPrefix ha hb\n    rw [he] at hf\n    exact (base_safe_motif_family_safe C j r).2 hf\n  have hr := (base_safe_motif_family_safe C i k).1\n  change Lychrel196.IsLychrel\n    (value (columns ((C.frame i).word k)) (width ((C.frame i).word k)))\n  exact symbolic_language_seed_sound A hclosed hsafe\n    (width ((C.frame i).word k)) (columns ((C.frame i).word k))\n    (ready_admissible hr) ⟨ready_admissible hr, i, k, ready_fold hr⟩\n\n/-- Literal196 entry and the inclusive original numeric prefix remain\nexplicit. This theorem supplies neither a certificate nor an entry witness. -/\ntheorem decimal196_of_base_safe_motif_certificate\n    {p : Nat} (C : BaseSafeMotifCertificate p) (i : Fin p) (k n : Nat)\n    (L : Nat) (q d : Nat → Nat)\n    (hcan : Canonical (Lychrel196.orbit 196 n) d L)\n    (hrep : ∀ j, j < L → columnSum d L j = q j)\n    (ha : Admissible L q)\n    (hentry : foldPrefix L q = (C.frame i).word k)\n    (hprefix : ∀ j, j ≤ n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j)) :\n    Lychrel196.Decimal196Conjecture := by\n  have he : Lychrel196.step (Lychrel196.orbit 196 n) =\n      V ((C.frame i).word k) := by\n    calc\n      _ = value q L := step_eq_word_value _ d q L hcan hrep\n      _ = V (foldPrefix L q) := (V_foldPrefix ha).symm\n      _ = V ((C.frame i).word k) := congrArg V hentry\n  have htail : Lychrel196.IsLychrel\n      (Lychrel196.step (Lychrel196.orbit 196 n)) := by\n    rw [he]\n    exact base_safe_motif_family_sound C i k\n  intro j\n  by_cases hj : j ≤ n\n  · exact hprefix j hj\n  · have hsplit : (n + 1) + (j - (n + 1)) = j := by omega\n    have h := htail (j - (n + 1))\n    have hstep : Lychrel196.orbit 196 (n + 1) =\n        Lychrel196.step (Lychrel196.orbit 196 n) := rfl\n    rw [← hstep, ← LychrelCertificates.orbit_add, hsplit] at h\n    exact h\n\n#print axioms P196.OriginalMotifBaseSafety.finiteBad_of_subset\n#print axioms P196.OriginalMotifBaseSafety.frame_finiteBad_iff_base\n#print axioms P196.OriginalMotifBaseSafety.base_safe_motif_family_safe\n#print axioms P196.OriginalMotifBaseSafety.base_safe_motif_family_sound\n#print axioms P196.OriginalMotifBaseSafety.decimal196_of_base_safe_motif_certificate\n\nend P196.OriginalMotifBaseSafety\n",
+  "declarations": [
+    {
+      "name": "bounded_getD_iff",
+      "private": true,
+      "source_start_utf16": 1417,
+      "source_end_utf16": 2178,
+      "full_header": "private theorem bounded_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔\n      ∀ q ∈ xs, P q",
+      "full_declaration": "private theorem bounded_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Nat, i < xs.length → P (xs.getD i 0)) ↔\n      ∀ q ∈ xs, P q := by\n  induction xs with\n  | nil => simp\n  | cons a xs ih =>\n      constructor\n      · intro h q hq\n        rcases List.mem_cons.mp hq with hq | hq\n        · subst q\n          exact h 0 (by simp)\n        · apply ih.mp ?_ q hq\n          intro i hi\n          exact h (i + 1) (by simpa only [List.length_cons] using Nat.succ_lt_succ hi)\n      · intro h i hi\n        cases i with\n        | zero => exact h a (List.mem_cons_self)\n        | succ i =>\n            have ht : ∀ q ∈ xs, P q := by\n              intro q hq\n              exact h q (List.mem_cons_of_mem a hq)\n            exact ih.mpr ht i (Nat.lt_of_succ_lt_succ hi)",
+      "index": 0,
+      "qualified_name": "P196.OriginalMotifBaseSafety.bounded_getD_iff",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 1417,
+      "source_end_byte": 2198,
+      "header_identity": {
+        "git_blob": "64f256515a91940af187d12c6fb55acfb8c3dc74",
+        "bytes": 150,
+        "sha256": "d10b9c2e15d9b1e0cb9ed36b72938689560eaf9c4d61adc3080afbbf99faaf7e"
+      },
+      "declaration_identity": {
+        "git_blob": "3e0d34fc086d523d8fc1fa32d8560f8e0f425553",
+        "bytes": 781,
+        "sha256": "bf9bb2342c1a659f7882bd02cf29d58f9047b1bf8a10bda77e46e4340da6be9c"
+      }
+    },
+    {
+      "name": "fin_getD_iff",
+      "private": true,
+      "source_start_utf16": 2180,
+      "source_end_utf16": 2483,
+      "full_header": "private theorem fin_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔\n      ∀ q ∈ xs, P q",
+      "full_declaration": "private theorem fin_getD_iff (xs : List Nat) (P : Nat → Prop) :\n    (∀ i : Fin xs.length, P (xs.getD i.val 0)) ↔\n      ∀ q ∈ xs, P q := by\n  constructor\n  · intro h\n    apply (bounded_getD_iff xs P).mp\n    intro i hi\n    exact h ⟨i, hi⟩\n  · intro h i\n    exact (bounded_getD_iff xs P).mpr h i.val i.isLt",
+      "index": 1,
+      "qualified_name": "P196.OriginalMotifBaseSafety.fin_getD_iff",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 2200,
+      "source_end_byte": 2519,
+      "header_identity": {
+        "git_blob": "e274bb1e289b5ef4e54b917806cbeb83cfcae49e",
+        "bytes": 142,
+        "sha256": "fd2f32cce7beb4bdeca6f3c99ec408b6aee0664de8bbe4232e6d394652f15532"
+      },
+      "declaration_identity": {
+        "git_blob": "8eeee04f19ad9f9caee7e25560a716f85d46a59d",
+        "bytes": 319,
+        "sha256": "b3356e99301c009ab4a105e62f507d3db6a9841e4c824ed18052f27152d5516f"
+      }
+    },
+    {
+      "name": "motifPower_nil",
+      "private": true,
+      "source_start_utf16": 2485,
+      "source_end_utf16": 2632,
+      "full_header": "private theorem motifPower_nil (k : Nat) :\n    motifPower ([] : List Nat) k = []",
+      "full_declaration": "private theorem motifPower_nil (k : Nat) :\n    motifPower ([] : List Nat) k = [] := by\n  induction k with\n  | zero => rfl\n  | succ k ih => exact ih",
+      "index": 2,
+      "qualified_name": "P196.OriginalMotifBaseSafety.motifPower_nil",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 2521,
+      "source_end_byte": 2668,
+      "header_identity": {
+        "git_blob": "c022b919762789521d0b184c23081583bd3a8035",
+        "bytes": 80,
+        "sha256": "d1c1ab55ddeb797c5a66582d3e8bfff2ab85e9bc2cac0a64049f4f8169bda79c"
+      },
+      "declaration_identity": {
+        "git_blob": "adea763430c2c710d8891437f3a15518d29a3ff7",
+        "bytes": 147,
+        "sha256": "b0375cdcc9d55dadb5847a2a379296bb187c895cbf05186bc3f3146f1a824d40"
+      }
+    },
+    {
+      "name": "mem_motifPower_succ",
+      "private": true,
+      "source_start_utf16": 2634,
+      "source_end_utf16": 2937,
+      "full_header": "private theorem mem_motifPower_succ (a : Nat) (B : List Nat) (k : Nat) :\n    a ∈ motifPower B (k + 1) ↔ a ∈ B",
+      "full_declaration": "private theorem mem_motifPower_succ (a : Nat) (B : List Nat) (k : Nat) :\n    a ∈ motifPower B (k + 1) ↔ a ∈ B := by\n  induction k with\n  | zero => simp only [motifPower, List.append_nil]\n  | succ k ih =>\n      change (a ∈ B ++ motifPower B (k + 1)) ↔ a ∈ B\n      simp only [List.mem_append, ih, or_self]",
+      "index": 3,
+      "qualified_name": "P196.OriginalMotifBaseSafety.mem_motifPower_succ",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 2670,
+      "source_end_byte": 2985,
+      "header_identity": {
+        "git_blob": "ea98debbc3bc69bb85ce00af393d75bdd30cf438",
+        "bytes": 115,
+        "sha256": "b15bb465811f4af27d1f18a5cb00fb792dc0ceaef726201fce8ce0077f18e3f4"
+      },
+      "declaration_identity": {
+        "git_blob": "7914695e8576c44fc20d43c4ff19e64e1eae3b7e",
+        "bytes": 315,
+        "sha256": "fdef81834e36c5dbf5c64d53bd2abd61b43de44893e1754b89adde988e44e64b"
+      }
+    },
+    {
+      "name": "frame_coefficient_mem",
+      "private": true,
+      "source_start_utf16": 2939,
+      "source_end_utf16": 3187,
+      "full_header": "private theorem frame_coefficient_mem (f : Frame) (k a : Nat) :\n    a ∈ fullCoefficients (f.word k) ↔\n      a ∈ fullCoefficients (f.word 0)",
+      "full_declaration": "private theorem frame_coefficient_mem (f : Frame) (k a : Nat) :\n    a ∈ fullCoefficients (f.word k) ↔\n      a ∈ fullCoefficients (f.word 0) := by\n  simp only [fullCoefficients, Frame.word, List.mem_append,\n    List.mem_reverse, mem_motifPower_succ]",
+      "index": 4,
+      "qualified_name": "P196.OriginalMotifBaseSafety.frame_coefficient_mem",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 2987,
+      "source_end_byte": 3241,
+      "header_identity": {
+        "git_blob": "79a946ab65591428bac2626fe4c32ba3222c9310",
+        "bytes": 145,
+        "sha256": "a27014be7a2aa587629be2f4ec96d8f51c1911f0a5f44dd689577f824196db0b"
+      },
+      "declaration_identity": {
+        "git_blob": "042896e091cbed2214c5aec11fca5a30aa1a426b",
+        "bytes": 254,
+        "sha256": "c2de3fb0d7b9d8a57ad8b0577c2a45df88396bd0766d856a0f5b6215f96e7abc"
+      }
+    },
+    {
+      "name": "frame_head",
+      "private": true,
+      "source_start_utf16": 3189,
+      "source_end_utf16": 3495,
+      "full_header": "private theorem frame_head (f : Frame) (k : Nat) :\n    columns (f.word k) 0 = columns (f.word 0) 0",
+      "full_declaration": "private theorem frame_head (f : Frame) (k : Nat) :\n    columns (f.word k) 0 = columns (f.word 0) 0 := by\n  rcases f with ⟨left, motif, right, center⟩\n  cases left with\n  | cons a left => rfl\n  | nil =>\n      cases motif with\n      | cons a motif => rfl\n      | nil => simp only [Frame.word, motifPower_nil]",
+      "index": 5,
+      "qualified_name": "P196.OriginalMotifBaseSafety.frame_head",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 3243,
+      "source_end_byte": 3553,
+      "header_identity": {
+        "git_blob": "23165177f1cb0a89c2f530336d1a37af9727af2c",
+        "bytes": 98,
+        "sha256": "c271bcdaf71b22b568d75bc0fa7460e3423805673f202b08b632aad3093fc8d0"
+      },
+      "declaration_identity": {
+        "git_blob": "566e24bb0897a8aa59bec5a4403e7f594f7cdeef",
+        "bytes": 310,
+        "sha256": "7c5c61e719a8b9b97a62cb2415bfcd38dccaa02946f1210abad3d8a7466bbb02"
+      }
+    },
+    {
+      "name": "all_columns_of_subset",
+      "private": true,
+      "source_start_utf16": 3497,
+      "source_end_utf16": 3911,
+      "full_header": "private theorem all_columns_of_subset (u v : Word) (P : Nat → Prop)\n    (hsub : ∀ a, a ∈ fullCoefficients u → a ∈ fullCoefficients v)\n    (h : ∀ i : Fin (width v), P (columns v i.val)) :\n    ∀ i : Fin (width u), P (columns u i.val)",
+      "full_declaration": "private theorem all_columns_of_subset (u v : Word) (P : Nat → Prop)\n    (hsub : ∀ a, a ∈ fullCoefficients u → a ∈ fullCoefficients v)\n    (h : ∀ i : Fin (width v), P (columns v i.val)) :\n    ∀ i : Fin (width u), P (columns u i.val) := by\n  have hv : ∀ a ∈ fullCoefficients v, P a :=\n    (fin_getD_iff (fullCoefficients v) P).mp h\n  exact (fin_getD_iff (fullCoefficients u) P).mpr\n    (fun a ha => hv a (hsub a ha))",
+      "index": 6,
+      "qualified_name": "P196.OriginalMotifBaseSafety.all_columns_of_subset",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 3555,
+      "source_end_byte": 3987,
+      "header_identity": {
+        "git_blob": "4f3a520afeb8c14eb1e7a068715a898e1cbdf8f2",
+        "bytes": 245,
+        "sha256": "34fd4c9429d36b9a401b657fcef640d551252749cac18f49ec42b3f8f8d29a2d"
+      },
+      "declaration_identity": {
+        "git_blob": "b93bdaf28c3086674e13e803c0e6f4bced43af79",
+        "bytes": 432,
+        "sha256": "d79f07a536bba70acd32220e06c05a365302eaff4bcf80d2b48693dc83d67c74"
+      }
+    },
+    {
+      "name": "finiteBad_of_subset",
+      "private": false,
+      "source_start_utf16": 3913,
+      "source_end_utf16": 4326,
+      "full_header": "theorem finiteBad_of_subset (u v : Word)\n    (hsub : ∀ a, a ∈ fullCoefficients u → a ∈ fullCoefficients v)\n    (hhead : columns u 0 = columns v 0) :\n    FiniteBad v → FiniteBad u",
+      "full_declaration": "theorem finiteBad_of_subset (u v : Word)\n    (hsub : ∀ a, a ∈ fullCoefficients u → a ∈ fullCoefficients v)\n    (hhead : columns u 0 = columns v 0) :\n    FiniteBad v → FiniteBad u := by\n  intro hb\n  rcases hb with hlow | ⟨hfirst, hall⟩\n  · exact Or.inl (all_columns_of_subset u v (fun a => a ≤ 9) hsub hlow)\n  · exact Or.inr ⟨hhead.trans hfirst,\n      all_columns_of_subset u v (fun a => a = 0 ∨ a = 11) hsub hall⟩",
+      "index": 7,
+      "qualified_name": "P196.OriginalMotifBaseSafety.finiteBad_of_subset",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 3989,
+      "source_end_byte": 4426,
+      "header_identity": {
+        "git_blob": "ba9763fcb2beabedbaf68f9caead0fb3ca32d73e",
+        "bytes": 188,
+        "sha256": "8c6cc040219b9ce57650075b7c132e21cf029d9e9b34d7ffd4b7d6caf93adb9e"
+      },
+      "declaration_identity": {
+        "git_blob": "43ffa6d1a2874dd554829a45e1dd9dcd91f587a0",
+        "bytes": 437,
+        "sha256": "22508b44a65bd3737b7f4eaf8c72afd84ea8eefae10937c5c654056025f0ae93"
+      }
+    },
+    {
+      "name": "frame_finiteBad_iff_base",
+      "private": false,
+      "source_start_utf16": 4482,
+      "source_end_utf16": 4874,
+      "full_header": "theorem frame_finiteBad_iff_base (f : Frame) (k : Nat) :\n    FiniteBad (f.word k) ↔ FiniteBad (f.word 0)",
+      "full_declaration": "theorem frame_finiteBad_iff_base (f : Frame) (k : Nat) :\n    FiniteBad (f.word k) ↔ FiniteBad (f.word 0) := by\n  constructor\n  · exact finiteBad_of_subset (f.word 0) (f.word k)\n      (fun a ha => (frame_coefficient_mem f k a).mpr ha)\n      (frame_head f k).symm\n  · exact finiteBad_of_subset (f.word k) (f.word 0)\n      (fun a ha => (frame_coefficient_mem f k a).mp ha)\n      (frame_head f k)",
+      "index": 8,
+      "qualified_name": "P196.OriginalMotifBaseSafety.frame_finiteBad_iff_base",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 4582,
+      "source_end_byte": 4978,
+      "header_identity": {
+        "git_blob": "8b74d41a59d9bd306f6de9ec64499ddd629c187d",
+        "bytes": 106,
+        "sha256": "24ee39425dad0ec173ca0a8f6838348f949bc95d77bad0834005584761f53bea"
+      },
+      "declaration_identity": {
+        "git_blob": "be634327ff9446bfefff63e7c0325d2c4b0d5fa3",
+        "bytes": 396,
+        "sha256": "d572f0cef422514fe4c6a2b17784f980986f23980c04b1c3c34789af6c161775"
+      }
+    },
+    {
+      "name": "BaseSafeMotifCertificate",
+      "private": false,
+      "source_start_utf16": 5034,
+      "source_end_utf16": 5237,
+      "full_header": "structure BaseSafeMotifCertificate (p : Nat)",
+      "full_declaration": "structure BaseSafeMotifCertificate (p : Nat) where\n  frame : Fin p → Frame\n  next : Fin p → Fin p\n  edge : ∀ i, MotifEdge (frame i) (frame (next i))\n  safe_base : ∀ i, noBadDFA.accepts ((frame i).word 0)",
+      "index": 9,
+      "qualified_name": "P196.OriginalMotifBaseSafety.BaseSafeMotifCertificate",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "public",
+      "kind": "structure",
+      "source_start_byte": 5138,
+      "source_end_byte": 5349,
+      "header_identity": {
+        "git_blob": "4dafc50d9ee7637dff617754ab777abc92178718",
+        "bytes": 44,
+        "sha256": "1cabd9eaf23f51173dc88edb45720b5a0706e879fd3e483ffd353feb6e931cb0"
+      },
+      "declaration_identity": {
+        "git_blob": "af1c471f5beb867c9eb02a5259bd2d28e0e8ad63",
+        "bytes": 211,
+        "sha256": "eb226dab4633d0e42744cb7acdff39b002fb1325f557bdfa7490f54eae624dc5"
+      }
+    },
+    {
+      "name": "base_safe_motif_family_safe",
+      "private": false,
+      "source_start_utf16": 5375,
+      "source_end_utf16": 5735,
+      "full_header": "theorem base_safe_motif_family_safe {p : Nat} (C : BaseSafeMotifCertificate p)\n    (i : Fin p) (k : Nat) :\n    Ready ((C.frame i).word k) ∧ ¬ FiniteBad ((C.frame i).word k)",
+      "full_declaration": "theorem base_safe_motif_family_safe {p : Nat} (C : BaseSafeMotifCertificate p)\n    (i : Fin p) (k : Nat) :\n    Ready ((C.frame i).word k) ∧ ¬ FiniteBad ((C.frame i).word k) := by\n  refine ⟨(motif_edge_sound (C.edge i) k).1, ?_⟩\n  intro hb\n  exact ((noBadDFA_accepts ((C.frame i).word 0)).mp (C.safe_base i))\n    ((frame_finiteBad_iff_base (C.frame i) k).mp hb)",
+      "index": 10,
+      "qualified_name": "P196.OriginalMotifBaseSafety.base_safe_motif_family_safe",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 5487,
+      "source_end_byte": 5854,
+      "header_identity": {
+        "git_blob": "3f28f5c95a43582f64b4858b855342f506eecfa0",
+        "bytes": 175,
+        "sha256": "d5c42f8e44fa0a851fc20c9bc80b0919a54b335b758015304bc19bc3c8a6c9ec"
+      },
+      "declaration_identity": {
+        "git_blob": "1c12b4f78b868e8730d9e5fdda0f009acdc94942",
+        "bytes": 367,
+        "sha256": "40581a8301e6675b8585c78d858fb00d4c2b5619d0cb0614ef3d7a5b66f3025f"
+      }
+    },
+    {
+      "name": "base_safe_motif_family_sound",
+      "private": false,
+      "source_start_utf16": 5879,
+      "source_end_utf16": 7000,
+      "full_header": "theorem base_safe_motif_family_sound {p : Nat} (C : BaseSafeMotifCertificate p)\n    (i : Fin p) (k : Nat) :\n    Lychrel196.IsLychrel (V ((C.frame i).word k))",
+      "full_declaration": "theorem base_safe_motif_family_sound {p : Nat} (C : BaseSafeMotifCertificate p)\n    (i : Fin p) (k : Nat) :\n    Lychrel196.IsLychrel (V ((C.frame i).word k)) := by\n  let A : Nat → (Nat → Nat) → Prop := fun L q =>\n    Admissible L q ∧ ∃ (j : Fin p) (r : Nat),\n      foldPrefix L q = (C.frame j).word r\n  have hclosed : ∀ L q, A L q →\n      A (nextWidth q L) (nextColumns q L) := by\n    rintro L q ⟨ha, j, r, he⟩\n    refine ⟨NormalizationBridge.admissible_next q L ha,\n      C.next j, r + (C.edge j).added, ?_⟩\n    rw [← stepWord_foldPrefix ha, he]\n    exact (motif_edge_sound (C.edge j) r).2\n  have hsafe : ∀ L q, A L q → ¬ BadWord L q := by\n    rintro L q ⟨ha, j, r, he⟩ hb\n    have hf := badWord_foldPrefix ha hb\n    rw [he] at hf\n    exact (base_safe_motif_family_safe C j r).2 hf\n  have hr := (base_safe_motif_family_safe C i k).1\n  change Lychrel196.IsLychrel\n    (value (columns ((C.frame i).word k)) (width ((C.frame i).word k)))\n  exact symbolic_language_seed_sound A hclosed hsafe\n    (width ((C.frame i).word k)) (columns ((C.frame i).word k))\n    (ready_admissible hr) ⟨ready_admissible hr, i, k, ready_fold hr⟩",
+      "index": 11,
+      "qualified_name": "P196.OriginalMotifBaseSafety.base_safe_motif_family_sound",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 5998,
+      "source_end_byte": 7156,
+      "header_identity": {
+        "git_blob": "d588c447aa82ac12e4833223da79d45a6bce46fd",
+        "bytes": 157,
+        "sha256": "fbb76dbaff7a268a089f3452b6717cea71237fc77da9c427788c0bc2c61736f6"
+      },
+      "declaration_identity": {
+        "git_blob": "ff6f94d3389ff0ca6418b0954bf49fb0bcb0ef09",
+        "bytes": 1158,
+        "sha256": "5e34c17923839aa757555d641174d35140698ae97b75bd24f5866a539bf9e83e"
+      }
+    },
+    {
+      "name": "decimal196_of_base_safe_motif_certificate",
+      "private": false,
+      "source_start_utf16": 7151,
+      "source_end_utf16": 8350,
+      "full_header": "theorem decimal196_of_base_safe_motif_certificate\n    {p : Nat} (C : BaseSafeMotifCertificate p) (i : Fin p) (k n : Nat)\n    (L : Nat) (q d : Nat → Nat)\n    (hcan : Canonical (Lychrel196.orbit 196 n) d L)\n    (hrep : ∀ j, j < L → columnSum d L j = q j)\n    (ha : Admissible L q)\n    (hentry : foldPrefix L q = (C.frame i).word k)\n    (hprefix : ∀ j, j ≤ n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j)) :\n    Lychrel196.Decimal196Conjecture",
+      "full_declaration": "theorem decimal196_of_base_safe_motif_certificate\n    {p : Nat} (C : BaseSafeMotifCertificate p) (i : Fin p) (k n : Nat)\n    (L : Nat) (q d : Nat → Nat)\n    (hcan : Canonical (Lychrel196.orbit 196 n) d L)\n    (hrep : ∀ j, j < L → columnSum d L j = q j)\n    (ha : Admissible L q)\n    (hentry : foldPrefix L q = (C.frame i).word k)\n    (hprefix : ∀ j, j ≤ n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j)) :\n    Lychrel196.Decimal196Conjecture := by\n  have he : Lychrel196.step (Lychrel196.orbit 196 n) =\n      V ((C.frame i).word k) := by\n    calc\n      _ = value q L := step_eq_word_value _ d q L hcan hrep\n      _ = V (foldPrefix L q) := (V_foldPrefix ha).symm\n      _ = V ((C.frame i).word k) := congrArg V hentry\n  have htail : Lychrel196.IsLychrel\n      (Lychrel196.step (Lychrel196.orbit 196 n)) := by\n    rw [he]\n    exact base_safe_motif_family_sound C i k\n  intro j\n  by_cases hj : j ≤ n\n  · exact hprefix j hj\n  · have hsplit : (n + 1) + (j - (n + 1)) = j := by omega\n    have h := htail (j - (n + 1))\n    have hstep : Lychrel196.orbit 196 (n + 1) =\n        Lychrel196.step (Lychrel196.orbit 196 n) := rfl\n    rw [← hstep, ← LychrelCertificates.orbit_add, hsplit] at h\n    exact h",
+      "index": 12,
+      "qualified_name": "P196.OriginalMotifBaseSafety.decimal196_of_base_safe_motif_certificate",
+      "namespace": "P196.OriginalMotifBaseSafety",
+      "source": {
+        "git_blob": "d5d0fcf78282c1146b5cb0e6ae32027e420ef565",
+        "bytes": 8922,
+        "sha256": "40b741513d970884a5b0ba056de1cce38ed0651f767896a8d421c5c841340361"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 7307,
+      "source_end_byte": 8527,
+      "header_identity": {
+        "git_blob": "a862911a6258458a54c3aaff7d09557b7019b632",
+        "bytes": 464,
+        "sha256": "330fdf7779a134b60dd97cb22724bc024ade0ef65526b8908fb71ab3ef803abd"
+      },
+      "declaration_identity": {
+        "git_blob": "539c7fdb82dfcf3fe68e4ba4e3ec1440da1b125b",
+        "bytes": 1220,
+        "sha256": "55b9cb5a9f13f1d781d45a709ccf261f196e4a35489d9b57334b772be883a028"
+      }
+    }
+  ],
+  "counts": {
+    "declarations": 13,
+    "private": 7,
+    "public": 6
+  },
+  "extent_convention": "Half-open UTF16 source offsets and UTF8 byte offsets; full exact header and declaration text."
+}
