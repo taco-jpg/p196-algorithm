@@ -1,0 +1,602 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.OriginalCountObserver.MinimalCarryCountObstruction",
+  "source": {
+    "bytes": 5650,
+    "sha256": "be00f9c6eb6c57a44aa611f907f48a572b39e59acf2b1752389b5fae4f21dbf8",
+    "git_blob": "3909b7a1d8a2e90fd84dc0aa376965aa60342407"
+  },
+  "exact_source_utf8": "import P196.OriginalCountObserver.CarryParityFactor\n\n/-!\nThe exact firstNonNine times carry8 observation cannot support an original\nclosed/safe seed invariant, even when exact pair count and center are retained.\nThree physical original steps and four equal-signature substitutions suffice.\nThe substitutions are abstract identifications, not literal196 orbit steps.\n-/\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 2000000\n\nnamespace Agent107.FoldedTransducer.MinimalCarryCountObstruction\n\nopen DecimalDigits FoldedDecimal\n\nabbrev Signature := Nat × Nat × Fin 8 × Option Nat\n\ndef firstNonNineNext (s a : Nat) : Nat :=\n  if s = 0 then\n    if a = 9 then 0 else if a < 9 then 1 else 2\n  else s\n\ndef signature (w : Word) : Signature :=\n  (w.pairs.length, w.pairs.foldl firstNonNineNext 0,\n    CarryParityFactor.prefixState w, w.center)\n\ndef seed : Word := ⟨[7], some 18⟩\ndef alias1 : Word := ⟨[1], some 18⟩\ndef output1 : Word := ⟨[3], some 16⟩\ndef alias2 : Word := ⟨[1], some 16⟩\ndef output2 : Word := ⟨[3], some 12⟩\ndef alias3 : Word := ⟨[1], some 12⟩\ndef output3 : Word := ⟨[3], some 4⟩\ndef terminal : Word := ⟨[1], some 4⟩\n\nprivate def rowSource (i : Fin 3) : Word :=\n  [alias1, alias2, alias3].getD i.val seed\n\nprivate def rowTarget (i : Fin 3) : Word :=\n  [output1, output2, output3].getD i.val seed\n\nprivate def width (w : Word) : Nat := CarryParityFactor.width w\nprivate def columns (w : Word) : Nat → Nat := CarryParityFactor.columns w\n\nprivate def FiniteAdmissible (w : Word) : Prop :=\n  0 < width w ∧ 0 < columns w 0 ∧\n  (∀ i : Fin (width w), columns w i.val ≤ 18) ∧\n  (∀ i : Fin (width w),\n    columns w i.val = columns w (width w - 1 - i.val)) ∧\n  (∀ i : Fin (width w),\n    i.val = width w - 1 - i.val → columns w i.val % 2 = 0)\n\nprivate instance (w : Word) : Decidable (FiniteAdmissible w) := by\n  unfold FiniteAdmissible\n  infer_instance\n\nprivate theorem finite_admissible (w : Word) (h : FiniteAdmissible w) :\n    Admissible (width w) (columns w) := by\n  refine ⟨h.1, h.2.1, ?_, ?_, ?_⟩\n  · intro i hi\n    exact h.2.2.1 ⟨i, hi⟩\n  · intro i hi\n    exact h.2.2.2.1 ⟨i, hi⟩\n  · intro i hi he\n    exact h.2.2.2.2 ⟨i, hi⟩ he\n\nprivate theorem rows_checked : ∀ i : Fin 3,\n    FiniteAdmissible (rowSource i) ∧\n    foldPrefix (width (rowSource i)) (columns (rowSource i)) = rowSource i ∧\n    foldPrefix (nextWidth (columns (rowSource i)) (width (rowSource i)))\n      (nextColumns (columns (rowSource i)) (width (rowSource i))) = rowTarget i := by\n  decide\n\nprivate theorem terminal_checked :\n    FiniteAdmissible terminal ∧\n    foldPrefix (width terminal) (columns terminal) = terminal ∧\n    (∀ i : Fin (width terminal), columns terminal i.val ≤ 9) := by\n  decide\n\ntheorem seed_is_original196 :\n    foldPrefix 3 (columnSum DecimalWidthGrowth.digits196 3) = seed := by\n  decide\n\ntheorem three_original_rows : ∀ i : Fin 3,\n    Admissible (width (rowSource i)) (columns (rowSource i)) ∧\n    foldPrefix (width (rowSource i)) (columns (rowSource i)) = rowSource i ∧\n    foldPrefix (nextWidth (columns (rowSource i)) (width (rowSource i)))\n      (nextColumns (columns (rowSource i)) (width (rowSource i))) = rowTarget i := by\n  intro i\n  exact ⟨finite_admissible _ (rows_checked i).1, (rows_checked i).2⟩\n\ntheorem four_equal_counted_signatures :\n    signature seed = signature alias1 ∧\n    signature output1 = signature alias2 ∧\n    signature output2 = signature alias3 ∧\n    signature output3 = signature terminal := by\n  decide\n\ntheorem terminal_is_original_bad :\n    Admissible (width terminal) (columns terminal) ∧\n    BadWord (width terminal) (columns terminal) ∧\n    foldPrefix (width terminal) (columns terminal) = terminal := by\n  refine ⟨finite_admissible _ terminal_checked.1, ?_, terminal_checked.2.1⟩\n  left\n  intro i hi\n  exact terminal_checked.2.2 ⟨i, hi⟩\n\n/-- Exact count and center do not repair this specific 24-state factor. -/\ntheorem no_safe_counted_signature_factor\n    (P : Word → Prop)\n    (hSeed : P seed)\n    (hClosed : ∀ (L : Nat) (q : Nat → Nat), Admissible L q →\n      P (foldPrefix L q) →\n      P (foldPrefix (nextWidth q L) (nextColumns q L)))\n    (hSafe : ∀ (L : Nat) (q : Nat → Nat), Admissible L q →\n      BadWord L q → ¬ P (foldPrefix L q))\n    (hFactor : ∀ v w : Word, signature v = signature w → (P v ↔ P w)) :\n    False := by\n  have advance : ∀ i : Fin 3, P (rowSource i) → P (rowTarget i) := by\n    intro i hi\n    have hr := three_original_rows i\n    have hs : P (foldPrefix (width (rowSource i)) (columns (rowSource i))) := by\n      rw [hr.2.1]\n      exact hi\n    have ht := hClosed (width (rowSource i)) (columns (rowSource i)) hr.1 hs\n    rw [hr.2.2] at ht\n    exact ht\n  have he := four_equal_counted_signatures\n  have h1 : P alias1 := (hFactor seed alias1 he.1).mp hSeed\n  have h2 : P output1 := advance ⟨0, by decide⟩ h1\n  have h3 : P alias2 := (hFactor output1 alias2 he.2.1).mp h2\n  have h4 : P output2 := advance ⟨1, by decide⟩ h3\n  have h5 : P alias3 := (hFactor output2 alias3 he.2.2.1).mp h4\n  have h6 : P output3 := advance ⟨2, by decide⟩ h5\n  have h7 : P terminal := (hFactor output3 terminal he.2.2.2).mp h6\n  have hb := terminal_is_original_bad\n  have hn := hSafe (width terminal) (columns terminal) hb.1 hb.2.1\n  rw [hb.2.2] at hn\n  exact hn h7\n\n#print axioms seed_is_original196\n#print axioms three_original_rows\n#print axioms four_equal_counted_signatures\n#print axioms terminal_is_original_bad\n#print axioms no_safe_counted_signature_factor\n\nend Agent107.FoldedTransducer.MinimalCarryCountObstruction\n",
+  "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+  "proof_claim": "Rejects this observation and every predicate factoring through it; does not reject all finite automata or establish an actual196 Bad orbit.",
+  "expected_public_theorem_audits": 5,
+  "expected_imported_axiom_reports": 5,
+  "expected_existing_api_type_checks": [
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+  ],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 43000,
+    "sha256": "561969ef90c4f9b75d6a3581d34373b63825fc21bec74bb2ccc0787b9da4ac39",
+    "git_blob": "bf4d7429ed1c5f94b9b0c91a32d726a2ade000b1"
+  },
+  "source_catalog_index": 1,
+  "input_manifest": {
+    "bytes": 57833,
+    "sha256": "ebca451583e53d3ec06fd3d2b64a99d5111be1e5adac3373f572950c8333ddf9",
+    "git_blob": "4044b61dd77974ac7b61f7c4bdd2d6eb9514e0b3"
+  },
+  "source_commit": "488e38228636002c2a714523c71795883ab1704e",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target002.json",
+  "imports": [
+    "P196.OriginalCountObserver.CarryParityFactor"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target002-compile",
+      "argv": [
+        "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/context/P196/OriginalCountObserver/MinimalCarryCountObstruction.olean",
+        "P196/OriginalCountObserver/MinimalCarryCountObstruction.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/context",
+      "pid": 2965,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.31893365100017945,
+      "stdout": "'Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196' does not depend on any axioms\n'Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows' does not depend on any axioms\n'Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures' depends on axioms: [propext]\n'Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad' does not depend on any axioms\n'Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor' depends on axioms: [propext]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 561,
+        "sha256": "c3a90230ed93f733718d51d18cb5393dcf8a93732e8382b5e3611f8a4f7cccad",
+        "git_blob": "2978eb0bae02e5d5170116051ddb9f10c66a3372"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target002-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.OriginalCountObserver.MinimalCarryCountObstruction"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/context",
+      "pid": 2981,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.3179530719999093,
+      "stdout": "replaying P196.OriginalCountObserver.MinimalCarryCountObstruction\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 66,
+        "sha256": "d4f97f6df617a06cd614a17df193774d58f68c5f28ac1c5ea137952b190e4bc3",
+        "git_blob": "ce6a97fc46692eecba14df0b253063ae216d25c6"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target002-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/Audit2.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/context",
+      "pid": 2989,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.17126869100002295,
+      "stdout": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196 : Agent107.FoldedTransducer.foldPrefix 3\n    (DecimalDigits.columnSum DecimalWidthGrowth.digits196 3) =\n  Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed\n'Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196' does not depend on any axioms\nAgent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows : ∀ (i : Fin 3),\n  FoldedDecimal.Admissible\n      (Agent107.FoldedTransducer.MinimalCarryCountObstruction.width✝\n        (Agent107.FoldedTransducer.MinimalCarryCountObstruction.rowSource✝ i))\n      (Agent107.FoldedTransducer.MinimalCarryCountObstruction.columns✝\n        (Agent107.FoldedTransducer.MinimalCarryCountObstruction.rowSource✝ i)) ∧\n    Agent107.FoldedTransducer.foldPrefix\n          (Agent107.FoldedTransducer.MinimalCarryCountObstruction.width✝\n            (Agent107.FoldedTransducer.MinimalCarryCountObstruction.rowSource✝ i))\n          (Agent107.FoldedTransducer.MinimalCarryCountObstruction.columns✝\n            (Agent107.FoldedTransducer.MinimalCarryCountObstruction.rowSource✝ i)) =\n        Agent107.FoldedTransducer.MinimalCarryCountObstruction.rowSource✝ i ∧\n      Agent107.FoldedTransducer.foldPrefix\n          (FoldedDecimal.nextWidth\n            (Agent107.FoldedTransducer.MinimalCarryCountObstruction.columns✝\n              (Agent107.FoldedTransducer.MinimalCarryCountObstruction.rowSource✝ i))\n            (Agent107.FoldedTransducer.MinimalCarryCountObstruction.width✝\n              (Agent107.FoldedTransducer.MinimalCarryCountObstruction.rowSource✝ i)))\n          (FoldedDecimal.nextColumns\n            (Agent107.FoldedTransducer.MinimalCarryCountObstruction.columns✝\n              (Agent107.FoldedTransducer.MinimalCarryCountObstruction.rowSource✝ i))\n            (Agent107.FoldedTransducer.MinimalCarryCountObstruction.width✝\n              (Agent107.FoldedTransducer.MinimalCarryCountObstruction.rowSource✝ i))) =\n        Agent107.FoldedTransducer.MinimalCarryCountObstruction.rowTarget✝ i\n'Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows' does not depend on any axioms\nAgent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures : Agent107.FoldedTransducer.MinimalCarryCountObstruction.signature\n      Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed =\n    Agent107.FoldedTransducer.MinimalCarryCountObstruction.signature\n      Agent107.FoldedTransducer.MinimalCarryCountObstruction.alias1 ∧\n  Agent107.FoldedTransducer.MinimalCarryCountObstruction.signature\n        Agent107.FoldedTransducer.MinimalCarryCountObstruction.output1 =\n      Agent107.FoldedTransducer.MinimalCarryCountObstruction.signature\n        Agent107.FoldedTransducer.MinimalCarryCountObstruction.alias2 ∧\n    Agent107.FoldedTransducer.MinimalCarryCountObstruction.signature\n          Agent107.FoldedTransducer.MinimalCarryCountObstruction.output2 =\n        Agent107.FoldedTransducer.MinimalCarryCountObstruction.signature\n          Agent107.FoldedTransducer.MinimalCarryCountObstruction.alias3 ∧\n      Agent107.FoldedTransducer.MinimalCarryCountObstruction.signature\n          Agent107.FoldedTransducer.MinimalCarryCountObstruction.output3 =\n        Agent107.FoldedTransducer.MinimalCarryCountObstruction.signature\n          Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal\n'Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures' depends on axioms: [propext]\nAgent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad : FoldedDecimal.Admissible\n    (Agent107.FoldedTransducer.MinimalCarryCountObstruction.width✝\n      Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal)\n    (Agent107.FoldedTransducer.MinimalCarryCountObstruction.columns✝\n      Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal) ∧\n  FoldedDecimal.BadWord\n      (Agent107.FoldedTransducer.MinimalCarryCountObstruction.width✝\n        Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal)\n      (Agent107.FoldedTransducer.MinimalCarryCountObstruction.columns✝\n        Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal) ∧\n    Agent107.FoldedTransducer.foldPrefix\n        (Agent107.FoldedTransducer.MinimalCarryCountObstruction.width✝\n          Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal)\n        (Agent107.FoldedTransducer.MinimalCarryCountObstruction.columns✝\n          Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal) =\n      Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal\n'Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad' does not depend on any axioms\nAgent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor : ∀\n  (P : Agent107.FoldedTransducer.Word → Prop),\n  P Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed →\n    (∀ (L : Nat) (q : Nat → Nat),\n        FoldedDecimal.Admissible L q →\n          P (Agent107.FoldedTransducer.foldPrefix L q) →\n            P (Agent107.FoldedTransducer.foldPrefix (FoldedDecimal.nextWidth q L) (FoldedDecimal.nextColumns q L))) →\n      (∀ (L : Nat) (q : Nat → Nat),\n          FoldedDecimal.Admissible L q → FoldedDecimal.BadWord L q → ¬P (Agent107.FoldedTransducer.foldPrefix L q)) →\n        (∀ (v w : Agent107.FoldedTransducer.Word),\n            Agent107.FoldedTransducer.MinimalCarryCountObstruction.signature v =\n                Agent107.FoldedTransducer.MinimalCarryCountObstruction.signature w →\n              (P v ↔ P w)) →\n          False\n'Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor' depends on axioms: [propext]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 5795,
+        "sha256": "afe300ec2a31cd0358f271b32a19481ee94ef47eb867c67734feb7bd2359827f",
+        "git_blob": "acba4b191eb22af54b2cc2a4d3facc30a7235be7"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/3909b7a1d8a2e90fd84dc0aa376965aa60342407.json",
+  "original_entry": {
+    "commit": "7c6c4fb0571eb936197bdf2c84dbaee5b9ac5b94",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/3909b7a1d8a2e90fd84dc0aa376965aa60342407.json",
+    "binding_identity": {
+      "bytes": 9706,
+      "sha256": "ba33724631218652d798ed2fb6558f26e4fcf37a9c2206f4ef4b83357966b0e2",
+      "git_blob": "d0dc62a6c1f09ef5cd887c76ccd34d80c18d189c"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53168797329",
+      "run_attempt": 1,
+      "head": "488e38228636002c2a714523c71795883ab1704e",
+      "workflow_id": 476908291,
+      "workflow_path": ".github/workflows/original196-carry-semantics-obstruction-two-source-current11-artifact-only.yml",
+      "job_id": 164645896343,
+      "job_name": "Original196 carry semantics and obstruction current11 artifact-only",
+      "owner_anchor": 8211901373,
+      "claim_marker": "ORIGINAL196_CARRY_SEMANTICS_OBSTRUCTION_TWO_SOURCE_CURRENT11_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 57833,
+        "sha256": "ebca451583e53d3ec06fd3d2b64a99d5111be1e5adac3373f572950c8333ddf9",
+        "git_blob": "4044b61dd77974ac7b61f7c4bdd2d6eb9514e0b3"
+      },
+      "controller": {
+        "bytes": 148648,
+        "sha256": "a4648f0e865cf5a93ae243fdaca9d04ea2f7fae44bcd0d10919c768b89fb3ca1",
+        "git_blob": "32f32fd8b415c589797100fed7a21e47ec06c720"
+      },
+      "source_catalog": {
+        "bytes": 43000,
+        "sha256": "561969ef90c4f9b75d6a3581d34373b63825fc21bec74bb2ccc0787b9da4ac39",
+        "git_blob": "bf4d7429ed1c5f94b9b0c91a32d726a2ade000b1"
+      },
+      "provider_catalog": {
+        "bytes": 211505,
+        "sha256": "1f14b438d3f72ed41cb1d95bdf1ec3f95ea7c5a14adcffd92a5804f1a6c28f8d",
+        "git_blob": "9a1fd1342fd68ade126b80c3987fa753e8576fa6"
+      },
+      "module": "P196.OriginalCountObserver.MinimalCarryCountObstruction",
+      "source": {
+        "bytes": 5650,
+        "sha256": "be00f9c6eb6c57a44aa611f907f48a572b39e59acf2b1752389b5fae4f21dbf8",
+        "git_blob": "3909b7a1d8a2e90fd84dc0aa376965aa60342407"
+      },
+      "ordered_audits": [
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+      ],
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "Rejects this observation and every predicate factoring through it; does not reject all finite automata or establish an actual196 Bad orbit.",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18413432751,
+      "initial_context_artifact": 18413706827,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.OriginalCountObserver.CarryParityFactor",
+          "source": {
+            "bytes": 2632,
+            "sha256": "fdb887ec990124865496468e1c4b6d13b0d259b989a4c51938a692517817f74e",
+            "git_blob": "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3"
+          },
+          "object": {
+            "bytes": 138056,
+            "sha256": "da235f8a84f3cb5628e9a314ab28ba8c51ad481b4b06f1e4e591de50be4a9dc4",
+            "git_blob": "69282c4052d645096897003ce845112d5831c234"
+          }
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+        "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+        "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+        "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "108f198d498187e01db13d67bf91decf2c48dd23",
+        "bae048b057b3655f308d70a3a2714025bee2b5f5",
+        "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+        "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+        "32a001ea3bd0359a9048f374b4a99787d29f9026",
+        "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+        "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+        "e73756bf350397a471c4c2c1646daddc21aa0edb",
+        "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+        "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+        "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+        "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+        "9a24550d2de2a7721d012966a395d3d244a88d6b",
+        "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+        "da9eff3b22736311c3ce335633a875bfdb211e65",
+        "1da8e621ef4539a14761c2170cda665835745d38",
+        "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b",
+        "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3",
+        "bcc6e37845e38b79d19f76624d9a71be148ff7c9"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/3909b7a1d8a2e90fd84dc0aa376965aa60342407.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "3909b7a1d8a2e90fd84dc0aa376965aa60342407",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/3909b7a1d8a2e90fd84dc0aa376965aa60342407.json",
+          "content_identity": {
+            "bytes": 9706,
+            "sha256": "ba33724631218652d798ed2fb6558f26e4fcf37a9c2206f4ef4b83357966b0e2",
+            "git_blob": "d0dc62a6c1f09ef5cd887c76ccd34d80c18d189c"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "7c6c4fb0571eb936197bdf2c84dbaee5b9ac5b94"
+        }
+      },
+      "commit": "7c6c4fb0571eb936197bdf2c84dbaee5b9ac5b94",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.OriginalCountObserver.CarryParityFactor",
+        "source": {
+          "bytes": 2632,
+          "sha256": "fdb887ec990124865496468e1c4b6d13b0d259b989a4c51938a692517817f74e",
+          "git_blob": "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3"
+        },
+        "object": {
+          "bytes": 138056,
+          "sha256": "da235f8a84f3cb5628e9a314ab28ba8c51ad481b4b06f1e4e591de50be4a9dc4",
+          "git_blob": "69282c4052d645096897003ce845112d5831c234"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+        "axioms": []
+      },
+      {
+        "name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+        "axioms": []
+      },
+      {
+        "name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+        "axioms": [
+          "propext"
+        ]
+      },
+      {
+        "name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+        "axioms": []
+      },
+      {
+        "name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor",
+        "axioms": [
+          "propext"
+        ]
+      }
+    ],
+    "expected": [
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+    ]
+  },
+  "source_after": {
+    "bytes": 5650,
+    "sha256": "be00f9c6eb6c57a44aa611f907f48a572b39e59acf2b1752389b5fae4f21dbf8",
+    "git_blob": "3909b7a1d8a2e90fd84dc0aa376965aa60342407"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 155248,
+        "sha256": "1d5136d328e3755c8df14cc2623bb5b0ab1a1e16b44120e99082679ec1d341a9",
+        "git_blob": "d616b790dadccbdca94fd5a326a720e0b21d7a84"
+      },
+      "path": "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/quarantine/3909b7a1d8a2e90fd84dc0aa376965aa60342407/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 155248,
+    "sha256": "1d5136d328e3755c8df14cc2623bb5b0ab1a1e16b44120e99082679ec1d341a9",
+    "git_blob": "d616b790dadccbdca94fd5a326a720e0b21d7a84"
+  },
+  "compile_carrier": {
+    "artifact_id": 18412619246,
+    "artifact_name": "original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329-target002-compile",
+    "run": "53168797329",
+    "head": "488e38228636002c2a714523c71795883ab1704e",
+    "outer_archive": {
+      "bytes": 57402,
+      "sha256": "fce3b270d5fc34b058a4dfbf3e1ef685a91410c45f628833f3674a7f3fb7a172"
+    },
+    "package": {
+      "bytes": 57240,
+      "sha256": "55df00f706038841972f4e1a066107bbaefaa59dbaf384922dc038d93901c85c",
+      "git_blob": "faedef9abc368a45266363b57dc89be5c0332187"
+    },
+    "package_member": "target002-compile.tar.gz",
+    "transport": {
+      "label": "target002-compile",
+      "artifact_name": "original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329-target002-compile",
+      "package": {
+        "bytes": 57240,
+        "sha256": "55df00f706038841972f4e1a066107bbaefaa59dbaf384922dc038d93901c85c",
+        "git_blob": "faedef9abc368a45266363b57dc89be5c0332187"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.3177264099999775,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 4025,
+            "sha256": "bf81bd7e3aa9978fe018408b1c7816c947254a3299215c1cd2e1e9fae3369be0",
+            "git_blob": "63b56dc2aa20776e8dc63becf291684c06fe357e"
+          },
+          "published_identity": {
+            "bytes": 3482,
+            "sha256": "793ebd51b9028387046996b89149e95fe17effc518bbe8afc7286791ef45c2fa",
+            "git_blob": "5dd30bf91d5dfec0002c122857cd9c0789d6c1a9"
+          },
+          "redactions": 1,
+          "published_path": "transport/target002-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "4de168dc17531542c44453a8e1a25710b573f8a6ab816217d94064b36cea97cb",
+            "git_blob": "eb60a412d43f3b8e7b44801357101689c472f1e4"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "4de168dc17531542c44453a8e1a25710b573f8a6ab816217d94064b36cea97cb",
+            "git_blob": "eb60a412d43f3b8e7b44801357101689c472f1e4"
+          },
+          "redactions": 0,
+          "published_path": "transport/target002-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/Audit2.lean",
+  "imported_audit_source_utf8": "import P196.OriginalCountObserver.MinimalCarryCountObstruction\n\n#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196\n#print axioms Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196\n\n#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows\n#print axioms Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows\n\n#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures\n#print axioms Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures\n\n#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad\n#print axioms Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad\n\n#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor\n#print axioms Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+        "axioms": []
+      },
+      {
+        "name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+        "axioms": []
+      },
+      {
+        "name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+        "axioms": [
+          "propext"
+        ]
+      },
+      {
+        "name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+        "axioms": []
+      },
+      {
+        "name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor",
+        "axioms": [
+          "propext"
+        ]
+      }
+    ],
+    "expected": [
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+      "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+    ],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 984,
+      "sha256": "6357d3597663d8bcf07ef660498e01c0565df9a44b996a668e93bcd61cace67d",
+      "git_blob": "78b2ca1dd8cfbe3b87de0ab12a90b3a095c08516"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+}

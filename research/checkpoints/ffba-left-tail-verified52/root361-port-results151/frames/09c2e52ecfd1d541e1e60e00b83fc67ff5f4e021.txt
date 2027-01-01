@@ -1,0 +1,685 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.OriginalCountObserver.CarryParitySemantics",
+  "source": {
+    "bytes": 13568,
+    "sha256": "8b4e32bd2fe4924710eaf09c8b676d1af4ba2bea63a2194d0ff15ee6896ae4ea",
+    "git_blob": "4352d49a986003e9fe1dab52714233109faf099a"
+  },
+  "exact_source_utf8": "import P196.OriginalCountObserver.CarryParityFactor\nimport P196.OriginalForwardImage.TransducerLists\n\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 50000\n\nnamespace Agent107.FoldedTransducer.CarryParityFactor\n\nopen DecimalDigits FoldedDecimal DecimalMass\n\ndef bit (b : Bool) : Nat := if b then 1 else 0\ndef bxor (a b : Bool) : Bool := if a then !b else b\ndef natBit (n : Nat) : Bool := decide (n = 1)\nabbrev Transformer := Bool → Bool × Bool\n\ndef identityT : Transformer := fun c => (c, false)\n\ndef compose (f g : Transformer) : Transformer := fun c =>\n  let a := f c\n  let b := g a.1\n  (b.1, bxor a.2 b.2)\n\ndef code (n : Nat) : Transformer := fun c =>\n  let a := if c then n / 4 else n\n  (decide (a % 2 = 1), decide (a / 2 % 2 = 1))\n\ndef letter (a : Nat) : Transformer :=\n  code ([0, 12, 15].getD (letterClass a) 0)\n\nprivate theorem bit_injective (a b : Bool) (h : bit a = bit b) : a = b := by\n  cases a <;> cases b <;> simp [bit] at h ⊢\n\nprivate theorem bit_xor (a b : Bool) :\n    bit (bxor a b) = (bit a + bit b) % 2 := by\n  cases a <;> cases b <;> decide\n\nprivate theorem bit_natBit (n : Nat) (h : n ≤ 1) : bit (natBit n) = n := by\n  have hn : n = 0 ∨ n = 1 := by omega\n  rcases hn with rfl | rfl <;> rfl\n\nprivate theorem compose_assoc (f g h : Transformer) :\n    compose (compose f g) h = compose f (compose g h) := by\n  funext c\n  dsimp only [compose]\n  cases (f c).2 <;> cases (g (f c).1).2 <;>\n    cases (h (g (f c).1).1).2 <;> rfl\n\nprivate theorem compose_id_left (f : Transformer) :\n    compose identityT f = f := by\n  funext c\n  dsimp only [compose, identityT, bxor]\n  rfl\n\nprivate theorem compose_id_right (f : Transformer) :\n    compose f identityT = f := by\n  funext c\n  apply Prod.ext\n  · rfl\n  · change bxor (f c).2 false = (f c).2\n    cases (f c).2 <;> rfl\n\ndef summary : List Nat → Transformer\n  | [] => identityT\n  | a :: xs => compose (letter a) (summary xs)\n\nprivate theorem summary_append (xs ys : List Nat) :\n    summary (xs ++ ys) = compose (summary xs) (summary ys) := by\n  induction xs with\n  | nil => exact (compose_id_left _).symm\n  | cons a xs ih =>\n    change compose (letter a) (summary (xs ++ ys)) = _\n    rw [ih]\n    exact (compose_assoc _ _ _).symm\n\nprivate theorem summary_singleton (a : Nat) : summary [a] = letter a := by\n  exact compose_id_right _\n\ndef summaryStates : List (Nat × Nat) := [(4, 4), (0, 0), (12, 12), (15, 15), (0, 8), (15, 10), (8, 0), (7, 5), (10, 15), (5, 7), (5, 5), (15, 0), (10, 10), (5, 2), (5, 0), (8, 8), (7, 10), (2, 5), (13, 13), (13, 15), (10, 7), (0, 15), (0, 5), (15, 13), (10, 0), (5, 8), (5, 10), (10, 2), (0, 10), (15, 8), (7, 0), (2, 10), (13, 2), (13, 0), (2, 13), (8, 5), (8, 15), (7, 7), (5, 15), (0, 7), (15, 5), (0, 13), (10, 5), (10, 8), (15, 2), (0, 2), (2, 0), (13, 8), (13, 10), (2, 2), (8, 10), (7, 8), (13, 5), (8, 13), (7, 15), (8, 7), (2, 15), (15, 7), (5, 13), (10, 13), (2, 8), (7, 2), (8, 2), (7, 13), (13, 7), (2, 7)]\ndef summaryTransitions : List (List (Fin 66)) := [[1, 2, 3], [1, 4, 5], [6, 0, 7], [8, 9, 10], [1, 1, 11], [12, 13, 14], [6, 15, 16], [17, 18, 19], [8, 20, 10], [21, 3, 3], [22, 23, 3], [24, 25, 26], [12, 27, 14], [28, 5, 5], [1, 29, 5], [6, 6, 30], [31, 32, 33], [17, 34, 19], [35, 7, 7], [36, 37, 7], [8, 8, 38], [21, 39, 40], [22, 41, 3], [42, 10, 10], [24, 43, 26], [1, 11, 11], [28, 44, 11], [12, 12, 26], [28, 45, 11], [24, 14, 14], [46, 47, 48], [31, 49, 33], [50, 16, 16], [6, 51, 16], [17, 17, 52], [35, 53, 54], [36, 55, 7], [56, 19, 19], [21, 57, 40], [21, 21, 3], [42, 58, 38], [22, 22, 40], [42, 59, 38], [24, 24, 14], [12, 26, 26], [28, 28, 5], [46, 60, 48], [6, 30, 30], [50, 61, 30], [31, 31, 48], [50, 62, 30], [46, 33, 33], [35, 63, 54], [35, 35, 7], [56, 64, 52], [36, 36, 54], [56, 65, 52], [8, 38, 38], [22, 40, 40], [42, 42, 10], [46, 46, 33], [31, 48, 48], [50, 50, 16], [17, 52, 52], [36, 54, 54], [56, 56, 19]]\ndef projectionTable : List (Fin 8) := [0, 0, 1, 2, 1, 2, 0, 3, 0, 4, 2, 3, 0, 4, 2, 1, 2, 5, 6, 3, 1, 5, 0, 4, 5, 6, 3, 1, 5, 4, 3, 0, 4, 2, 7, 0, 5, 6, 3, 7, 3, 1, 5, 7, 6, 7, 5, 6, 3, 1, 5, 4, 2, 1, 2, 7, 0, 6, 6, 7, 7, 6, 7, 4, 4, 1]\n\ndef forwardT (s : Fin 66) : Transformer :=\n  code (summaryStates.getD s.val (0, 0)).1\n\ndef reverseT (s : Fin 66) : Transformer :=\n  code (summaryStates.getD s.val (0, 0)).2\n\ndef next66 (s : Fin 66) (a : Nat) : Fin 66 :=\n  (summaryTransitions.getD s.val []).getD (letterClass a) 0\n\ndef projection (s : Fin 66) : Fin 8 :=\n  projectionTable.getD s.val 0\n\nprivate def finiteClass (a : Nat) : Fin 3 :=\n  ⟨letterClass a, by\n    unfold letterClass\n    split\n    · decide\n    · split <;> decide⟩\n\nprivate theorem transition_checked :\n    ∀ (s : Fin 66) (k : Fin 3) (c : Bool),\n      forwardT ((summaryTransitions.getD s.val []).getD k.val 0) c =\n        compose (forwardT s) (code ([0, 12, 15].getD k.val 0)) c ∧\n      reverseT ((summaryTransitions.getD s.val []).getD k.val 0) c =\n        compose (code ([0, 12, 15].getD k.val 0)) (reverseT s) c := by\n  decide\n\nprivate theorem projection_checked :\n    ∀ (s : Fin 66) (k : Fin 3),\n      projection ((summaryTransitions.getD s.val []).getD k.val 0) =\n        (transitionTable.getD (projection s).val []).getD k.val 0 := by\n  decide\n\nprivate theorem forward_next (s : Fin 66) (a : Nat) :\n    forwardT (next66 s a) = compose (forwardT s) (letter a) := by\n  funext c\n  exact (transition_checked s (finiteClass a) c).1\n\nprivate theorem reverse_next (s : Fin 66) (a : Nat) :\n    reverseT (next66 s a) = compose (letter a) (reverseT s) := by\n  funext c\n  exact (transition_checked s (finiteClass a) c).2\n\nprivate theorem projection_next (s : Fin 66) (a : Nat) :\n    projection (next66 s a) = next (projection s) a := by\n  exact projection_checked s (finiteClass a)\n\nprivate theorem run_summary (xs : List Nat) (s : Fin 66) :\n    forwardT (xs.foldl next66 s) = compose (forwardT s) (summary xs) ∧\n    reverseT (xs.foldl next66 s) = compose (summary xs.reverse) (reverseT s) := by\n  induction xs generalizing s with\n  | nil =>\n    exact ⟨(compose_id_right _).symm, (compose_id_left _).symm⟩\n  | cons a xs ih =>\n    obtain ⟨hf, hr⟩ := ih (next66 s a)\n    constructor\n    · change forwardT (xs.foldl next66 (next66 s a)) = _\n      rw [hf, forward_next, compose_assoc]\n      rfl\n    · change reverseT (xs.foldl next66 (next66 s a)) = _\n      rw [hr, reverse_next]\n      rw [List.reverse_cons, summary_append, summary_singleton]\n      exact (compose_assoc _ _ _).symm\n\nprivate theorem run_projection (xs : List Nat) (s : Fin 66) :\n    projection (xs.foldl next66 s) = xs.foldl next (projection s) := by\n  induction xs generalizing s with\n  | nil => rfl\n  | cons a xs ih =>\n    change projection (xs.foldl next66 (next66 s a)) =\n      xs.foldl next (next (projection s) a)\n    rw [ih, projection_next]\n\nprivate theorem forward_zero : forwardT 0 = identityT := by\n  funext c\n  cases c <;> rfl\n\nprivate theorem reverse_zero : reverseT 0 = identityT := by\n  funext c\n  cases c <;> rfl\n\ndef centerOfSlot (c : Fin 11) : Option Nat :=\n  if c.val = 0 then none else some (2 * (c.val - 1))\n\ndef centerClass (c : Fin 11) : Fin 3 :=\n  if c.val = 0 then 0 else if c.val < 6 then 1 else 2\n\ndef wordOfSlot (xs : List Nat) (c : Fin 11) : Word :=\n  ⟨xs, centerOfSlot c⟩\n\nprivate theorem center_index_checked :\n    ∀ c : Fin 11,\n      (match centerOfSlot c with\n       | none => 0\n       | some a => if a < 9 then 1 else 2) = (centerClass c).val := by\n  decide\n\nprivate theorem finish_checked :\n    ∀ (s : Fin 66) (c : Fin 11),\n      (compose (compose (forwardT s) (summary (centerOfSlot c).toList))\n        (reverseT s) false).2 =\n      (finishTable.getD (projection s).val []).getD (centerClass c).val false := by\n  decide\n\n/-- The finite quotient computes the full symmetric transform at every width. -/\ntheorem observer_transform (xs : List Nat) (c : Fin 11) :\n    observerBit (wordOfSlot xs c) =\n      (summary (coefficients (wordOfSlot xs c)) false).2 := by\n  have hs := run_summary xs 0\n  simp only [forward_zero, reverse_zero, compose_id_left, compose_id_right] at hs\n  have hp := run_projection xs 0\n  change projection (xs.foldl next66 0) = xs.foldl next 0 at hp\n  calc\n    observerBit (wordOfSlot xs c) =\n        (finishTable.getD (projection (xs.foldl next66 0)).val []).getD\n          (centerClass c).val false := by\n      change\n        (finishTable.getD (xs.foldl next 0).val []).getD\n          (match centerOfSlot c with\n            | none => 0\n            | some a => if a < 9 then 1 else 2) false =\n        (finishTable.getD (projection (xs.foldl next66 0)).val []).getD\n          (centerClass c).val false\n      rw [center_index_checked, ← hp]\n    _ = (compose\n        (compose (forwardT (xs.foldl next66 0)) (summary (centerOfSlot c).toList))\n        (reverseT (xs.foldl next66 0)) false).2 :=\n      (finish_checked (xs.foldl next66 0) c).symm\n    _ = (summary (coefficients (wordOfSlot xs c)) false).2 := by\n      rw [hs.1, hs.2]\n      simp only [coefficients, wordOfSlot, summary_append]\n\nprivate theorem letter_checked :\n    ∀ (a : Fin 19) (c : Bool),\n      bit (letter a.val c).1 = (a.val + bit c) / 10 ∧\n      bit (letter a.val c).2 = (a.val + bit c) / 10 := by\n  decide\n\nprivate theorem letter_correct (a : Nat) (c : Bool) (ha : a ≤ 18) :\n    bit (letter a c).1 = (a + bit c) / 10 ∧\n    bit (letter a c).2 = (a + bit c) / 10 := by\n  exact letter_checked ⟨a, Nat.lt_succ_of_le ha⟩ c\n\n/-- The transform uses the original incoming carries and original carry count. -/\nprivate theorem summary_ofFn (q : Nat → Nat) (k n : Nat)\n    (hq : ∀ i, i < k + n → q i ≤ 18) :\n    bit ((summary (List.ofFn (fun i : Fin n => q (k + i.val))))\n      (natBit (carry q k))).1 = carry q (k + n) ∧\n    bit ((summary (List.ofFn (fun i : Fin n => q (k + i.val))))\n      (natBit (carry q k))).2 =\n        wordSum (fun i => carry q (k + i + 1)) n % 2 := by\n  induction n generalizing k with\n  | zero =>\n    have hc := carry_bounded q k (by simpa using hq) k (Nat.le_refl k)\n    constructor\n    · simpa only [List.ofFn_zero, summary, identityT, Nat.add_zero] using\n        bit_natBit (carry q k) hc\n    · rfl\n  | succ n ih =>\n    have hc := carry_bounded q (k + (n + 1)) hq k (by omega)\n    have hc1 := carry_bounded q (k + (n + 1)) hq (k + 1) (by omega)\n    have hfirst := letter_correct (q k) (natBit (carry q k)) (hq k (by omega))\n    rw [bit_natBit (carry q k) hc] at hfirst\n    change bit (letter (q k) (natBit (carry q k))).1 = carry q (k + 1) ∧\n      bit (letter (q k) (natBit (carry q k))).2 = carry q (k + 1) at hfirst\n    have hInput : (letter (q k) (natBit (carry q k))).1 =\n        natBit (carry q (k + 1)) :=\n      bit_injective _ _ (hfirst.1.trans (bit_natBit _ hc1).symm)\n    have ht := ih (k + 1) (by intro i hi; exact hq i (by omega))\n    have hl : List.ofFn (fun i : Fin (n + 1) => q (k + i.val)) =\n        q k :: List.ofFn (fun i : Fin n => q (k + 1 + i.val)) := by\n      rw [List.ofFn_succ]\n      change q (k + 0) :: List.ofFn (fun i : Fin n => q (k + (i.val + 1))) = _\n      simp only [Nat.add_zero]\n      apply congrArg (fun f : Fin n → Nat => q k :: List.ofFn f)\n      funext i\n      congr 1\n      omega\n    rw [hl]\n    dsimp only [summary, compose]\n    rw [hInput]\n    constructor\n    · have hend : k + 1 + n = k + (n + 1) := by omega\n      simpa only [hend] using ht.1\n    · rw [bit_xor, hfirst.2, ht.2]\n      have hsum :\n          wordSum (fun i => carry q (k + i + 1)) (n + 1) =\n          carry q (k + 1) + wordSum (fun i => carry q (k + 1 + i + 1)) n := by\n        rw [wordSum_shift]\n        congr 1\n        apply wordSum_congr\n        intro i hi\n        congr 1\n        omega\n      rw [hsum]\n      omega\n\ntheorem summary_original_carry_count (xs : List Nat)\n    (hq : ∀ i, i < xs.length → xs.getD i 0 ≤ 18) :\n    bit (summary xs false).2 =\n      carryCount (fun i => xs.getD i 0) xs.length % 2 := by\n  have h := summary_ofFn (fun i => xs.getD i 0) 0 xs.length\n    (by intro i hi; exact hq i (by simpa using hi))\n  have h2 := h.2\n  simp only [Nat.zero_add] at h2\n  rw [P196.OriginalForwardImage.ofFn_getD xs] at h2\n  change bit (summary xs false).2 =\n    carryCount (fun i => xs.getD i 0) xs.length % 2 at h2\n  exact h2\n\ntheorem observer_center_slot (xs : List Nat) (c : Fin 11)\n    (hq : ∀ i, i < width (wordOfSlot xs c) → columns (wordOfSlot xs c) i ≤ 18) :\n    bit (observerBit (wordOfSlot xs c)) =\n      carryCount (columns (wordOfSlot xs c)) (width (wordOfSlot xs c)) % 2 := by\n  rw [observer_transform]\n  exact summary_original_carry_count (coefficients (wordOfSlot xs c)) hq\n\n/-- All-width correctness for every complete bounded word with an even center. -/\ntheorem observer_original_carry_count (w : Word)\n    (hq : ∀ i, i < width w → columns w i ≤ 18)\n    (hc : ∀ n, w.center = some n → n ≤ 18 ∧ n % 2 = 0) :\n    bit (observerBit w) = carryCount (columns w) (width w) % 2 := by\n  rcases w with ⟨xs, c⟩\n  cases c with\n  | none =>\n    exact observer_center_slot xs 0 hq\n  | some n =>\n    have hn := hc n rfl\n    let s : Fin 11 := ⟨n / 2 + 1, by omega⟩\n    have hw : wordOfSlot xs s = (⟨xs, some n⟩ : Word) := by\n      change (⟨xs, if n / 2 + 1 = 0 then none\n        else some (2 * (n / 2 + 1 - 1))⟩ : Word) = _\n      have hz : n / 2 + 1 ≠ 0 := by omega\n      rw [if_neg hz]\n      have he : 2 * (n / 2 + 1 - 1) = n := by omega\n      rw [he]\n    rw [← hw] at hq ⊢\n    exact observer_center_slot xs s hq\n\n#print axioms observer_transform\n#print axioms summary_original_carry_count\n#print axioms observer_center_slot\n#print axioms observer_original_carry_count\n\nend Agent107.FoldedTransducer.CarryParityFactor\n",
+  "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+  "proof_claim": "All-width equality of the finite carry-parity observer and the original carry-count parity for bounded coefficient words with admissible even center, retaining exact summary and center-slot bridges. No all-time safety or P196 conclusion.",
+  "expected_public_theorem_audits": 4,
+  "expected_imported_axiom_reports": 4,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 43000,
+    "sha256": "561969ef90c4f9b75d6a3581d34373b63825fc21bec74bb2ccc0787b9da4ac39",
+    "git_blob": "bf4d7429ed1c5f94b9b0c91a32d726a2ade000b1"
+  },
+  "source_catalog_index": 0,
+  "input_manifest": {
+    "bytes": 57833,
+    "sha256": "ebca451583e53d3ec06fd3d2b64a99d5111be1e5adac3373f572950c8333ddf9",
+    "git_blob": "4044b61dd77974ac7b61f7c4bdd2d6eb9514e0b3"
+  },
+  "source_commit": "488e38228636002c2a714523c71795883ab1704e",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target001.json",
+  "imports": [
+    "P196.OriginalCountObserver.CarryParityFactor",
+    "P196.OriginalForwardImage.TransducerLists"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target001-compile",
+      "argv": [
+        "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/context/P196/OriginalCountObserver/CarryParitySemantics.olean",
+        "P196/OriginalCountObserver/CarryParitySemantics.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/context",
+      "pid": 2894,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 4.83229808100009,
+      "stdout": "'Agent107.FoldedTransducer.CarryParityFactor.observer_transform' depends on axioms: [propext, Quot.sound]\n'Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count' depends on axioms: [propext, Quot.sound]\n'Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot' depends on axioms: [propext, Quot.sound]\n'Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count' depends on axioms: [propext, Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 447,
+        "sha256": "52a33170b824faa493f3ec8f9b4f401ab0e15bd1153e953e1b94374fca881550",
+        "git_blob": "87c42baaeb8833a190849fd966ee46479e4766ff"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target001-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.OriginalCountObserver.CarryParitySemantics"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/context",
+      "pid": 2940,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 2.373785395000141,
+      "stdout": "replaying P196.OriginalCountObserver.CarryParitySemantics\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 58,
+        "sha256": "abe260ba0d10ca0a46b40f6853e151e068dcba10f10c6735e5e83ea34da1981f",
+        "git_blob": "4e0e531ec788534c4c77b2c078bc5e41d8eeb935"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target001-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/Audit1.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/context",
+      "pid": 2948,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.2175237010001183,
+      "stdout": "'Agent107.FoldedTransducer.CarryParityFactor.observer_transform' depends on axioms: [propext, Quot.sound]\n'Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count' depends on axioms: [propext, Quot.sound]\n'Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot' depends on axioms: [propext, Quot.sound]\n'Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count' depends on axioms: [propext, Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 447,
+        "sha256": "52a33170b824faa493f3ec8f9b4f401ab0e15bd1153e953e1b94374fca881550",
+        "git_blob": "87c42baaeb8833a190849fd966ee46479e4766ff"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4352d49a986003e9fe1dab52714233109faf099a.json",
+  "original_entry": {
+    "commit": "cf44f6ec9f3614b0dd3c405622ffcae613466753",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4352d49a986003e9fe1dab52714233109faf099a.json",
+    "binding_identity": {
+      "bytes": 10175,
+      "sha256": "694efec9e608c54873510d2576edcfbd658d2965fe836d3553c646ad389566ec",
+      "git_blob": "bce116f131b4759525b21738f1f2f770a6ae1d70"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53168797329",
+      "run_attempt": 1,
+      "head": "488e38228636002c2a714523c71795883ab1704e",
+      "workflow_id": 476908291,
+      "workflow_path": ".github/workflows/original196-carry-semantics-obstruction-two-source-current11-artifact-only.yml",
+      "job_id": 164645896343,
+      "job_name": "Original196 carry semantics and obstruction current11 artifact-only",
+      "owner_anchor": 8211901373,
+      "claim_marker": "ORIGINAL196_CARRY_SEMANTICS_OBSTRUCTION_TWO_SOURCE_CURRENT11_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 57833,
+        "sha256": "ebca451583e53d3ec06fd3d2b64a99d5111be1e5adac3373f572950c8333ddf9",
+        "git_blob": "4044b61dd77974ac7b61f7c4bdd2d6eb9514e0b3"
+      },
+      "controller": {
+        "bytes": 148648,
+        "sha256": "a4648f0e865cf5a93ae243fdaca9d04ea2f7fae44bcd0d10919c768b89fb3ca1",
+        "git_blob": "32f32fd8b415c589797100fed7a21e47ec06c720"
+      },
+      "source_catalog": {
+        "bytes": 43000,
+        "sha256": "561969ef90c4f9b75d6a3581d34373b63825fc21bec74bb2ccc0787b9da4ac39",
+        "git_blob": "bf4d7429ed1c5f94b9b0c91a32d726a2ade000b1"
+      },
+      "provider_catalog": {
+        "bytes": 211505,
+        "sha256": "1f14b438d3f72ed41cb1d95bdf1ec3f95ea7c5a14adcffd92a5804f1a6c28f8d",
+        "git_blob": "9a1fd1342fd68ade126b80c3987fa753e8576fa6"
+      },
+      "module": "P196.OriginalCountObserver.CarryParitySemantics",
+      "source": {
+        "bytes": 13568,
+        "sha256": "8b4e32bd2fe4924710eaf09c8b676d1af4ba2bea63a2194d0ff15ee6896ae4ea",
+        "git_blob": "4352d49a986003e9fe1dab52714233109faf099a"
+      },
+      "ordered_audits": [
+        "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+        "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+        "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+        "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count"
+      ],
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "All-width equality of the finite carry-parity observer and the original carry-count parity for bounded coefficient words with admissible even center, retaining exact summary and center-slot bridges. No all-time safety or P196 conclusion.",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18413432751,
+      "initial_context_artifact": 18413706827,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.OriginalCountObserver.CarryParityFactor",
+          "source": {
+            "bytes": 2632,
+            "sha256": "fdb887ec990124865496468e1c4b6d13b0d259b989a4c51938a692517817f74e",
+            "git_blob": "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3"
+          },
+          "object": {
+            "bytes": 138056,
+            "sha256": "da235f8a84f3cb5628e9a314ab28ba8c51ad481b4b06f1e4e591de50be4a9dc4",
+            "git_blob": "69282c4052d645096897003ce845112d5831c234"
+          }
+        },
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.OriginalForwardImage.TransducerLists",
+          "source": {
+            "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+            "bytes": 11120,
+            "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+          },
+          "object": {
+            "bytes": 470864,
+            "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+            "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+          }
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+        "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+        "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+        "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "108f198d498187e01db13d67bf91decf2c48dd23",
+        "bae048b057b3655f308d70a3a2714025bee2b5f5",
+        "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+        "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+        "32a001ea3bd0359a9048f374b4a99787d29f9026",
+        "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+        "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+        "e73756bf350397a471c4c2c1646daddc21aa0edb",
+        "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+        "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+        "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+        "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+        "9a24550d2de2a7721d012966a395d3d244a88d6b",
+        "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+        "da9eff3b22736311c3ce335633a875bfdb211e65",
+        "1da8e621ef4539a14761c2170cda665835745d38",
+        "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b",
+        "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3",
+        "bcc6e37845e38b79d19f76624d9a71be148ff7c9"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4352d49a986003e9fe1dab52714233109faf099a.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "4352d49a986003e9fe1dab52714233109faf099a",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/4352d49a986003e9fe1dab52714233109faf099a.json",
+          "content_identity": {
+            "bytes": 10175,
+            "sha256": "694efec9e608c54873510d2576edcfbd658d2965fe836d3553c646ad389566ec",
+            "git_blob": "bce116f131b4759525b21738f1f2f770a6ae1d70"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "cf44f6ec9f3614b0dd3c405622ffcae613466753"
+        }
+      },
+      "commit": "cf44f6ec9f3614b0dd3c405622ffcae613466753",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.OriginalCountObserver.CarryParityFactor",
+        "source": {
+          "bytes": 2632,
+          "sha256": "fdb887ec990124865496468e1c4b6d13b0d259b989a4c51938a692517817f74e",
+          "git_blob": "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3"
+        },
+        "object": {
+          "bytes": 138056,
+          "sha256": "da235f8a84f3cb5628e9a314ab28ba8c51ad481b4b06f1e4e591de50be4a9dc4",
+          "git_blob": "69282c4052d645096897003ce845112d5831c234"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      },
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.OriginalForwardImage.TransducerLists",
+        "source": {
+          "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+          "bytes": 11120,
+          "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+        },
+        "object": {
+          "bytes": 470864,
+          "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+          "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+      "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+      "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+      "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count"
+    ]
+  },
+  "source_after": {
+    "bytes": 13568,
+    "sha256": "8b4e32bd2fe4924710eaf09c8b676d1af4ba2bea63a2194d0ff15ee6896ae4ea",
+    "git_blob": "4352d49a986003e9fe1dab52714233109faf099a"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 855976,
+        "sha256": "126bcfb19d8293741874e4fbeac0821b2e1222e70c9f7148c15a5acee655c640",
+        "git_blob": "8553bca85885b688dc86b617095f34650af90fa4"
+      },
+      "path": "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/quarantine/4352d49a986003e9fe1dab52714233109faf099a/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 855976,
+    "sha256": "126bcfb19d8293741874e4fbeac0821b2e1222e70c9f7148c15a5acee655c640",
+    "git_blob": "8553bca85885b688dc86b617095f34650af90fa4"
+  },
+  "compile_carrier": {
+    "artifact_id": 18413901492,
+    "artifact_name": "original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329-target001-compile",
+    "run": "53168797329",
+    "head": "488e38228636002c2a714523c71795883ab1704e",
+    "outer_archive": {
+      "bytes": 270752,
+      "sha256": "802e9d77351905f4a4dab5bb371861bfc109f5545c8baa38420eaedfa2273654"
+    },
+    "package": {
+      "bytes": 270590,
+      "sha256": "8eed9b36924b5c4adf704f9b48dfc058c4115f9ce0ed45c6f12f4f79921a94ed",
+      "git_blob": "29315813500e83103023ae9b89b1f1eaa6d41cd7"
+    },
+    "package_member": "target001-compile.tar.gz",
+    "transport": {
+      "label": "target001-compile",
+      "artifact_name": "original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329-target001-compile",
+      "package": {
+        "bytes": 270590,
+        "sha256": "8eed9b36924b5c4adf704f9b48dfc058c4115f9ce0ed45c6f12f4f79921a94ed",
+        "git_blob": "29315813500e83103023ae9b89b1f1eaa6d41cd7"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.4680430800001432,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 4031,
+            "sha256": "576f33df780624f054f441f2fb790fe8035877947d67b7021f72ae097c4ee3ba",
+            "git_blob": "4056101310c3d0bc74d03befdfeddab075250242"
+          },
+          "published_identity": {
+            "bytes": 3484,
+            "sha256": "ef7daa3e84f181d4ee14a854c8f0e07884dc409c9e6cc0d38048ee62abf555ac",
+            "git_blob": "40eecb54b897aefee7d39b158cee2ab2da2d02a9"
+          },
+          "redactions": 1,
+          "published_path": "transport/target001-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "560060f9143f46f0b8cc7486ea807f59cc46a4a0842f0db5e6c0732a186aa5b9",
+            "git_blob": "c6f52641c077688d95a660ce84837b18cbb87f36"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "560060f9143f46f0b8cc7486ea807f59cc46a4a0842f0db5e6c0732a186aa5b9",
+            "git_blob": "c6f52641c077688d95a660ce84837b18cbb87f36"
+          },
+          "redactions": 0,
+          "published_path": "transport/target001-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329/Audit1.lean",
+  "imported_audit_source_utf8": "import P196.OriginalCountObserver.CarryParitySemantics\n\n#print axioms Agent107.FoldedTransducer.CarryParityFactor.observer_transform\n\n#print axioms Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count\n\n#print axioms Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot\n\n#print axioms Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+      "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+      "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+      "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 390,
+      "sha256": "a901e82cf484a940537ca110f8be83c9c827d306810054cc48c173d06173684a",
+      "git_blob": "574b4b26995467cc0575d4a2c01c13b1799a5d11"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "final_carrier": {
+    "artifact_id": 18413044632,
+    "artifact_name": "original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329-target001-result",
+    "run": "53168797329",
+    "head": "488e38228636002c2a714523c71795883ab1704e",
+    "outer_archive": {
+      "bytes": 12881,
+      "sha256": "8e6e24a1e5ea5b33c6f8af82f78a3f57d3aa1382690121fcb3298e289b1dd9f7"
+    },
+    "package": {
+      "bytes": 12721,
+      "sha256": "4edf006d4d1072004279e53e94fffc85fd1363fa444608a6538f8f8ecaab485f",
+      "git_blob": "b800d0bb061b5a67370aecca25ba17d23e9c287b"
+    },
+    "package_member": "target001-result.tar.gz",
+    "transport": {
+      "label": "target001-result",
+      "artifact_name": "original196-carry-semantics-obstruction-two-source-current11-artifact-only-53168797329-target001-result",
+      "package": {
+        "bytes": 12721,
+        "sha256": "4edf006d4d1072004279e53e94fffc85fd1363fa444608a6538f8f8ecaab485f",
+        "git_blob": "b800d0bb061b5a67370aecca25ba17d23e9c287b"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.2675772340001004,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3997,
+            "sha256": "129a60d9c616eb642003c698fef115085a33185fb9c49f90d0470aeb9f8618f3",
+            "git_blob": "4fc48a5a84eac6c19a1e5286a879779515ab40ee"
+          },
+          "published_identity": {
+            "bytes": 3466,
+            "sha256": "ce0709efb413ec85ad3d7c3b1f404d7047c46d913107523008e6cd8d2639c77d",
+            "git_blob": "d45e9bed8344c899d76349e34ef8fa47323b4630"
+          },
+          "redactions": 1,
+          "published_path": "transport/target001-result.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "7a6fe118b23a5d633b4ba82b8c40cea5daf24c7d7518930c299ef0f3eabfc18f",
+            "git_blob": "3e86c1222ce3c5826c87d19433e4c817433d5494"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "7a6fe118b23a5d633b4ba82b8c40cea5daf24c7d7518930c299ef0f3eabfc18f",
+            "git_blob": "3e86c1222ce3c5826c87d19433e4c817433d5494"
+          },
+          "redactions": 0,
+          "published_path": "transport/target001-result.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "transport_status": "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+}
