@@ -1,0 +1,145 @@
+import P196.Direct196Overflow.StrideCounts
+
+namespace P196.Direct196Overflow.Population
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+open DecimalMass P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1500000
+
+/-- The whole word is scanned from units to the nonzero lead. -/
+def occurrences (u : Nat → Nat) (v L : Nat) : Nat :=
+  wordSum (fun i => if u i = v then 1 else 0) L
+
+private theorem even_split (a : Nat → Nat) (k : Nat) :
+    wordSum a (2*k) = wordSum (fun j => a (2*j)) k +
+      wordSum (fun j => a (1+2*j)) k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [show 2*(k+1)=2*k+1+1 by omega]
+    simp only [wordSum, ih, show 1+2*k=2*k+1 by omega]
+    omega
+
+theorem occurrences_by_parity (u : Nat → Nat) (v L : Nat) :
+    occurrences u v L =
+      count u v 0 ((L+1)/2) + count u v 1 (L/2) := by
+  let a : Nat → Nat := fun i => if u i = v then 1 else 0
+  have he := even_split a (L/2)
+  simp only [occurrences, count, Nat.zero_add]
+  by_cases e : L % 2 = 0
+  · rw [show (L+1)/2=L/2 by omega]
+    rw [show 2*(L/2)=L by omega] at he
+    exact he
+  · rw [show (L+1)/2=L/2+1 by omega]
+    have ho := congrArg (fun x => x + a (2*(L/2))) he
+    have hw : wordSum a L = wordSum a (2*(L/2)) + a (2*(L/2)) := by
+      conv => lhs; rw [show L=2*(L/2)+1 by omega]
+      rfl
+    change wordSum a L = wordSum (fun j => a (2*j)) (L/2+1) +
+      wordSum (fun j => a (1+2*j)) (L/2)
+    rw [hw, wordSum]
+    omega
+
+private theorem occurrence_bound (u : Nat → Nat) (v L : Nat) :
+    occurrences u v L ≤ L := by
+  unfold occurrences
+  induction L with
+  | zero => exact Nat.le_refl _
+  | succ L ih =>
+    rw [wordSum]
+    split <;> omega
+
+private theorem reflected_counts (d : Nat → Nat) (L : Nat) (he : L % 2 = 0) :
+    count (columnSum d L) 11 0 ((L+1)/2) = count (columnSum d L) 11 1 (L/2) := by
+  let f : Nat → Nat := fun j => if columnSum d L (1+2*j) = 11 then 1 else 0
+  rw [show (L+1)/2=L/2 by omega]
+  change count (columnSum d L) 11 0 (L/2) = wordSum f (L/2)
+  rw [← wordSum_reflected f (L/2)]
+  apply wordSum_congr
+  intro j hj
+  simp only [reflected, f, Nat.zero_add]
+  rw [columnSum_symmetric d L (2*j) (by omega), show L-1-2*j=1+2*(L/2-1-j) by omega]
+
+/-- A binary mask has twice as many elevens as the intermediate row has
+fives. In even width the mask population is a multiple of four. -/
+theorem profile_population (q d : Nat → Nat) (L : Nat) (h : Profile q d L) :
+    occurrences (columnSum d L) 11 L = 2 * occurrences d 5 L ∧
+    occurrences d 6 L = occurrences d 5 L ∧
+    2 * occurrences d 5 L ≤ L ∧
+    (L % 2 = 0 → occurrences d 5 L % 2 = 0) := by
+  have e := parity_partition q d L h 0 (by decide)
+  have o := parity_partition q d L h 1 (by decide)
+  simp only [Nat.sub_zero, Nat.add_sub_cancel] at e o
+  have b := occurrence_bound (columnSum d L) 11 L
+  rw [occurrences_by_parity] at b
+  simp only [occurrences_by_parity]
+  constructor
+  · omega
+  refine ⟨by omega, by omega, ?_⟩
+  intro he
+  have hr := reflected_counts d L he
+  omega
+
+/-- The counted fives determine the entire digit sum, hence the
+population can be tested against a history of total carry counts. -/
+theorem profile_mass (n L : Nat) (q d : Nat → Nat)
+    (hd : Canonical n d L) (h : Profile q d L) :
+    digitSum n = 11 * occurrences d 5 L := by
+  have hq : wordSum (columnSum d L) L =
+      11 * occurrences (columnSum d L) 11 L := by
+    unfold occurrences
+    rw [← wordSum_mul]
+    apply wordSum_congr
+    intro i hi
+    rcases h.mask i hi with h0|h1
+    · simp [h0]
+    · simp [h1]
+  rw [wordSum_columns, (profile_population q d L h).1] at hq
+  rw [← hd.2.2.2, digitSum_value d L hd.2.1]
+  omega
+
+/-- Six-phase residue of the actual 196 digit sum. -/
+def phase (t : Nat) : Nat :=
+  if t%6=0 then 7 else if t%6=1 then 5 else if t%6=2 then 1 else
+  if t%6=3 then 2 else if t%6=4 then 4 else 8
+
+private theorem phase_step (t : Nat) : phase (t+1) = (2 * phase t) % 9 := by
+  unfold phase
+  repeat' first | split | omega
+
+theorem orbit_mass_phase (t : Nat) :
+    digitSum (orbit 196 t) % 9 = phase t := by
+  induction t with
+  | zero =>
+    change digitSum 196 % 9 = phase 0
+    rw [digitSum_mod_div 196, show 196/10=19 by decide,
+        digitSum_mod_div 19, show 19/10=1 by decide,
+        digitSum_mod_div 1, show 1/10=0 by decide, digitSum_zero]
+    decide
+  | succ t ih =>
+    obtain ⟨d,L,hd⟩ := canonical_exists _ (orbit_positive 196 (by decide) t)
+    have hs := digitSum_step_balance d L hd.2.1 (Or.inr hd.2.2.1)
+    rw [hd.2.2.2] at hs
+    change digitSum (step (orbit 196 t)) % 9 = phase (t+1)
+    rw [phase_step]
+    omega
+
+theorem actual_population (t L : Nat) (q d : Nat → Nat)
+    (hd : Canonical (orbit 196 t) d L) (h : Profile q d L) :
+    occurrences (columnSum d L) 11 L = 2 * occurrences d 5 L ∧
+    0 < occurrences d 5 L ∧ 2 * occurrences d 5 L ≤ L ∧
+    occurrences d 5 L % 9 = (5 * phase t) % 9 ∧
+    (L % 2 = 0 → occurrences d 5 L % 18 = (14 * phase t) % 18) := by
+  have hp := profile_population q d L h
+  have hm := profile_mass _ _ q d hd h
+  have hr := orbit_mass_phase t
+  have hz := digitSum_positive _ (orbit_positive 196 (by decide) t)
+  exact ⟨hp.1, by omega, hp.2.2.1, by omega, fun he => by
+    have := hp.2.2.2 he
+    omega⟩
+
+end P196.Direct196Overflow.Population
