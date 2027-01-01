@@ -1,0 +1,23 @@
+# Variable zero-exterior signed alias — agent 1126
+
+Status: paper derivations and exact Python checks; no compiled Lean or Lychrel existence claim. Original decimal reverse-and-add only.
+
+**A/B variable clocks.** Let Q=10^L and R padded reversal. Source 10Q+10K, S=K+R(K)<Q and S!=R(S). Independent A=FFFG: T=S+R(S)>=Q, V=T-Q, U=V+R(V)<Q, U!=R(U). Actual rows 1 K 0 -> 1 S 1 -> 3 V 2 -> 5 U 5 -> 1 K' 0; K'=U+R(U)+1, padded L+1. B=FFFGG supplied: T<Q (T!=R(T)), U=T+R(T)>=Q, V=U-Q, Z=V+R(V)>=Q, W=Z-Q; K'=W+10R(W)+1 padded L+2. They interleave genuinely. Literal seed 100986884913613523492946293794124985742240 produces 24 returns BBABAABABAABAABBAAAAABAA and 105 safe clocks (finite). No all-time closure.
+
+**Cross-width alias characterization.** Let q,r be admissible symmetric raw reflected sums of widths N,N+1, entries 0..18, positive exterior and even central symbol at odd width. Positional sum equality gives signed normalization q_i-r_i=10b_(i+1)-b_i (q_N=0), b_0=b_(N+1)=0, b_i in {-1,0,1}, since each successive signed carry is an integer bounded by 1. Last coefficient forces r_0=b_N=1; first coefficient and genuine shorter-source growth force q_0=11,b_1=1. Same-width raw equality is injective: exterior coefficient difference multiple 10, nonzero +/-10 cannot be canceled by bounded remaining coefficients; remove equal ends and induct. Different source widths cannot differ by more than one.
+
+Put A_i=sum_{j=1}^i(b_j-b_(N+1-j)). Symmetry yields q_i-q_(i-1)=b_(N-i)-b_i+10(b_(i+1)-b_(N-i+1)). Telescoping:
+    q_i = 9 A_i + 10 b_(i+1) + b_(N-i)  (0<=i<N)
+    r_i = 9 A_i + b_i + b_(N-i)         (0<=i<=N)
+Conversely every such b with raw bounds and true-center parity yields equal positional values by telescoping, and symmetry follows from A_(N-i)=A_i and consecutive A differences. r bounds imply A_i in {0,1,2}. Center parity: A_(N/2) even for N even; A_((N-1)/2)+b_((N+1)/2) even for N odd. Realize r exterior 1,0 and q exterior 9,2. Longer source flat, shorter grows. Common target nonpal iff max(r)>=10 (flat symmetric raw addition pal iff all carries zero).
+
+**All-width short-return obstruction.** r_1=1+b_(N-1)<=2. If r_1=2 then A_2=b_2-1>=0 forces b_2=1, r_2<=2. Outer first sum 1, then 2. First resulting inner outer sum t=2r_1+c, c in {0,1}, <=5, so second cannot carry out of inner block. If r_1<=1 then t<=3 and next inner outer sum <=7. If r_1=2 then r_2<=2 forces c=0,t=4; next index-2 raw sum <=5, thus no high carry into index1 and second resulting inner outer sum 8. Hence third cannot carry out of inner block; exterior raw 1,2,4,8, then 16 or17. First four clocks flat, fifth grows if continuing, independent of all other columns. A/B cannot immediately follow alias entry.
+
+**Nonuniform physical G-to-alias lift.** For symmetric residue word a_i in 0..9 and symmetric bits e_i, require e_i=0 when a_i=0, e_i=1 when a_i=9. P_i=a_i+9e_i forces carry-out e_i for either incoming bit. With e_0=1 the genuine growth output has reflected sums r_0=r_N=a_0, r_i=a_i+a_(i-1) (1<=i<N). Paired digits a_i+e_(i-1)-e_i and a_(i-1)+e_i-e_(i-1) cancel. True even N=2k source gives odd target center r_k=2a_(k-1). In F interior, instead 2a_i+e_(i-1)+e_(i+1)-2e_i. Bits erased in raw G are not fresh independent variables afterwards.
+
+Fold b pairs (u_i,v_i)=(b_i,b_(N+1-i)). Transition from (A,u,v) to (A+x-y,x,y) emits q_i=9A+10x+y,r_i=9A+u+y. Start at (0,1,1), initial q0=11,r0=a0=1. Arbitrary concatenation of loops:
+- (1,1) loop emits r=2, new a=1;
+- excursion of arbitrary m>=0, new pairs (1,0),(0,-1),(-1,-1), m further (-1,-1),(-1,0),(0,1),(1,1); emits r=[1,9,17,16^m,17,9,1], new a=[0,9,8,8^m,9,0,1].
+Each transition r_i=a_i+a_(i-1). End at (0,1,1), reflect b pairs, N=2k where k is pair count. True target center r_k=2. Reflect a and e for actual even width P; choose e0=1, free internal bits where permitted. Realize P with outside digits 9,1. Actual G gives longer zero-exterior alias r, then actual F coalesces with short q. At least one excursion ensures all 3 actual rows safe, since r has 17. Arbitrary block counts, independent stocks, nonuniform bits, genuine carries and center. No all-time renewal; long head waveform needed.
+
+**Evidence.** Independent Python checked 1208 admissible signed words for short widths 2..14, 1018 with nonpal common next; 200 arbitrary-block tests; literal mixed traces. Local environment lacked Lean executable. Exact local packet has README, verify.py, check.log, AliasArithmetic.lean.txt draft. Next: construct longer variable clock transfer of signed-debt excursions to an actual closed union of chambers; check literal intermediate safety and compile Lean 4.19 standard axioms only. No claim of an existence proof.
