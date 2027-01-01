@@ -104,3 +104,29 @@ Complete neutral G pruning (N=0) always returns to q=[r'] with scalar background
 The r'=8 case is not excluded by this argument. These finite traces assume sufficient physical scalar gap, not arbitrary overlapping virtual rays.
 
 Next construction obligation: exhibit a genuine finite initial ray with all-time resource P(T)-E_F(T)-G_T/2 bounded below and all-time safety. The derived characterization does not supply such a ray or a Lychrel seed; arbitrary signed overlapping virtual arrays are not excluded. No assertion of Lean verification or existence.
+
+
+## Follow-up: exact arbitrary binary F-to-G stock parametrization
+
+This is an additional analytic result, not a repeated macro scan. Suppose 1<=r<=8 and r'=2r-9e, with e'=floor(2r'/10), sigma'=1-2e'. On a flat clock, the output q'_j is neutral relative to r' iff q'_j=2r'+9*sigma'*n_j for n_j in {0,1}. Consider a whole suffix j>=M of such output.
+
+No input q_j on that suffix can equal 9: the two digits produced by q=9 with incoming bits are each 0 or 9, so their sum is 0,9,18, none of which is in the neutral alphabet for 1<=r'<=8. Hence both outgoing carries at each such column equal the same forced bit, h_j=c_(j+1). In particular the high incoming carry h_(j+1)=c_(j+2). The exact F paired-output equation gives
+
+    2*q_j + c_j + c_(j+2) - 20*c_(j+1) = 2*r' + 9*sigma'*n_j.
+
+Reducing this *exact equality* mod 2 yields n_j = c_j XOR c_(j+2). Solving gives the full parameterization
+
+    q_j = 10*c_(j+1) + r'
+          + (9*sigma'*(c_j XOR c_(j+2)) - c_j - c_(j+2))/2.
+
+Equivalently, writing a=c_(j+1), the last two terms are
+- r' if c_j=c_(j+2)=0;
+- r'-1 if c_j=c_(j+2)=1;
+- r'+4 if the endpoint bits differ and sigma'=+1;
+- r'-5 if the endpoint bits differ and sigma'=-1.
+
+All four alternatives lie in 0..8: for the third, 1<=r'<=4; for the fourth, 5<=r'<=8. Thus q_j lies in 10*a + {0,...,8}. It is a valid pair coefficient and forces precisely a in both carry directions. This proves the converse: an arbitrary binary carry word c on the suffix, eventually equal to e, gives a genuine eventually scalar input suffix with precisely the stated neutral F output. Its far input q=10e+r'-e=2r is the correct original scalar. At the inner boundary the specified c_M and h_M=c_(M+1) must of course match the true prefix; a global F clock still requires h_0=0.
+
+Moreover n_j=c_j XOR c_(j+2) determines c uniquely with its eventual boundary e: reconstruct backwards as c_j=n_j XOR c_(j+2). A finite n word has arbitrary nonperiodic contents, with no artificial carry padding. On a subsequent genuine G clock the exact neutral-tail theorem erases all paired deviations at j>=M+1. The construction is a two-clock arbitrary binary stock eraser, not a stock emitter. An actual indefinite regeneration law, a compatible prefix selecting the required clocks, and the uniform resource inequality remain missing.
+
+The last observation makes the outstanding recurrence particularly concrete: one must produce new forced-bit triples realizing this inverse formula before enough F-to-G contacts (or use the exceptional G-to-G phase transitions). This is a stronger condition than treating +/-9 positions as independent possible digits. Neither a finite erasure nor the inverse parameterization is an all-time seed.
