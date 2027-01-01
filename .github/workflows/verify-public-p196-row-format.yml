@@ -1,0 +1,133 @@
+name: Verify optional exact row formatting
+on:
+  push:
+    branches:
+      - organization/synthetic-migration-fixtures-01
+    paths:
+      - .github/public-p196-row-format/**
+      - .github/workflows/verify-public-p196-row-format.yml
+permissions:
+  contents: read
+concurrency:
+  group: p196-optional-row-format-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  row-format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact CI controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: ci-controls
+      - name: Authenticate complete optional-row fixture files
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,stat
+          from pathlib import Path
+          expected={"bytes":25352,"sha256":"d37cecc1c1befe03ea0017be760e855b78cc168149b990d07861e7bd14a72bfa","git_blob":"1c7cd320b4b39fd2ade728675a99518ced8da8af"}
+          def pin(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+          def read(path,expected):
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+              try:
+                  a=os.fstat(fd)
+                  if not stat.S_ISREG(a.st_mode) or a.st_nlink!=1 or a.st_size!=expected["bytes"]:
+                      raise ValueError("EXACT_BOUNDED_REGULAR_INPUT")
+                  with os.fdopen(fd,"rb",closefd=False) as f:
+                      raw=f.read(expected["bytes"]+1)
+                  b=os.fstat(fd)
+                  if (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns)!=(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns) or pin(raw)!=expected:
+                      raise ValueError("EXACT_WHOLE_INPUT_PIN")
+                  return raw
+              finally:
+                  os.close(fd)
+          root=Path("ci-controls/.github/public-p196-row-format").resolve(strict=True)
+          m=json.loads(read(root/"fixture-file-map.json",expected))
+          if m["schema"]!="p196.public-map.optional-row-format.fixture-files.v1" or len(m["files"])!=19 or len(m["expected_cases"])!=158:
+              raise ValueError("EXACT_19_INPUT_AND_158_CASE_DOMAIN")
+          if len({x["path"] for x in m["files"]})!=19:
+              raise ValueError("UNIQUE_COMPLETE_INPUT_DOMAIN")
+          observed={}
+          for row in m["files"]:
+              if row["mode"]!="100644" or "/" in row["path"] or row["path"] in ("",".",".."):
+                  raise ValueError("FIXED_CONTROL_LEAF_PATH")
+              observed[row["path"]]=pin(read(root/row["path"],row["identity"]))
+          out=Path(os.environ["RUNNER_TEMP"])/"p196-optional-row-format"
+          out.mkdir(mode=0o700,exist_ok=False)
+          result={"schema":"p196.public-map.optional-row-format.workflow-inputs.v1",
+                  "status":"PASS_WHOLE_SOURCE_PINS","file_map":expected,"files":observed,
+                  "actual_cases":None,"native_acceptance":False,"ref_updates":0}
+          with (out/"source-authentication.json").open("x",encoding="utf-8") as f:
+              json.dump(result,f,sort_keys=True,indent=2);f.write("\n")
+          print(json.dumps({"status":result["status"],"files":len(observed),
+                            "expected_cases":158,"native_acceptance":False},sort_keys=True))
+          PY
+      - name: Run all 138 literal and 20 new owned cases
+        timeout-minutes: 7
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-row-format/run_optional_row_format_cases.py \
+            --out "$RUNNER_TEMP/p196-optional-row-format/execution"
+      - name: Print bounded complete result identities
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,stat
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"p196-optional-row-format"
+          total=0
+          selected=("source-authentication.json","execution/row-format-case-result.json",
+                    "execution/cases.json","execution/row-format-case-exception.txt",
+                    "execution/phases/001-owned-row-format-cases.stdout",
+                    "execution/phases/001-owned-row-format-cases.stderr",
+                    "execution/phases/001-owned-row-format-cases.json")
+          for name in selected:
+              p=root/name
+              if not p.exists():
+                  print(json.dumps({"file":name,"status":"NOT_CREATED"},sort_keys=True))
+                  continue
+              fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+              try:
+                  st=os.fstat(fd)
+                  if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_size>8388608:
+                      raise ValueError("BOUNDED_REGULAR_DIAGNOSTIC")
+                  with os.fdopen(fd,"rb",closefd=False) as f:
+                      raw=f.read(st.st_size+1)
+                  end=os.fstat(fd)
+                  if (st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns)!=(end.st_dev,end.st_ino,end.st_size,end.st_mtime_ns) or len(raw)!=st.st_size:
+                      raise ValueError("EXACT_COMPLETE_DIAGNOSTIC_READ")
+              finally:
+                  os.close(fd)
+              total+=len(raw)
+              if total>8388608:
+                  raise ValueError("FINITE_DIAGNOSTIC_TOTAL")
+              item={"file":name,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                    "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest(),
+                    "complete_in_artifact":True}
+              if len(raw)<=262144:
+                  item["complete_utf8"]=raw.decode("utf-8",errors="strict")
+              else:
+                  item["display"]="IDENTITY_ONLY_OVER_256_KIB"
+              print(json.dumps(item,sort_keys=True))
+          PY
+      - name: Preserve complete case evidence
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-optional-row-format-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-optional-row-format
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
