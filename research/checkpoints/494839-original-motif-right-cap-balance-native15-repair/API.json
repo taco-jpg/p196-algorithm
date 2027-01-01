@@ -1,0 +1,3129 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_PUBLIC_TYPE_API_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_NATIVE15_STACK_SUCCESSOR_DISTINCT_PEER_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifRightCapBalance",
+    "namespace": "P196.OriginalMotifRightCapBalance",
+    "source": {
+      "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+      "bytes": 10217,
+      "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+    },
+    "driver": {
+      "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+      "bytes": 2345,
+      "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+    }
+  },
+  "whole_source_utf8": "import P196.OriginalMotifCarryBudget\nimport P196.OriginalMotifCycleBudget\n\n/-!\nExact right-cap and true-center accounting for the ORIGINAL MotifEdge.\nThe admitted PairPath balance is reused. The genuine terminal rule closes\nthe finish-state balance before a returned-cycle telescope is formed.\nNo scalar motif, prescribed clock, actual196 entry, or residue vanishing\nis assumed. This module does not duplicate the geometric Frame formula.\n\nThe two private list-sum adapters are literal accepted GainResidue d903\nreuse, with their original PortBalance donor retained in the API.\nSOURCE_ONLY_UNCOMPILED.\n-/\nnamespace P196.OriginalMotifRightCapBalance\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPortBalance\n  (portDelay pairPath_mass_balance motif_edge_mass_balance)\nopen P196.OriginalMotifCycleBudget\n  (budgetSum edge_motif_length returning_cycle_rigid_left)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append,List.sum_nil,Nat.zero_add]\n  | cons a xs ih =>\n      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]\n\nprivate theorem motifPower_sum (B : List Nat) (n : Nat) :\n    (motifPower B n).sum = n * B.sum := by\n  induction n with\n  | zero => simp only [motifPower, List.sum_nil, Nat.zero_mul]\n  | succ n ih =>\n    rw [motifPower, nat_sum_append, ih, Nat.succ_mul]\n    exact Nat.add_comm _ _\n\n/-- The central carry is charged only when the original center exists. -/\ndef terminalCarryCharge (s : State) : Option Nat → Nat\n  | none => 0\n  | some _ => s.high\n\n/-- Full coefficient mass of the finite right cap and the true center. -/\ndef rightCapMass (f : Frame) : Nat :=\n  2 * f.right.sum + f.center.toList.sum\n\n/-- Exact temporal doubling weights, with no infinite-time premise. -/\ndef doubledSum (a : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n + 1 => 2 * doubledSum a n + a n\n\n/-- The actual terminal extra and actual next center close the finish\nbalance in both overflow cases, including an absent input center. -/\ntheorem terminal_mass_balance (s : State) (c : Option Nat)\n    (ht : Terminal s c) :\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s := by\n  cases c with\n  | none =>\n    have hl : s.low = s.high := ht.2\n    by_cases ho : s.overflow = 0\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_pos ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_neg ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n  | some v =>\n    have hq : (v + s.low) / 10 = s.high := ht.2.2.2\n    have hm : (v + s.low) % 10 + 10 * s.high = v + s.low := by\n      rw [← hq]\n      exact Nat.mod_add_div (v + s.low) 10\n    by_cases ho : s.overflow = 0\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_pos ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_neg ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n\n/-- A complete original suffix and terminal, with the exact empty bridge,\ngive a nonnegative carry charge. No finish or center term is discarded. -/\ntheorem motif_edge_right_cap_balance {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []) :\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port := by\n  obtain ⟨C, hC⟩ := pairPath_mass_balance e.suffix\n  have hr := congrArg (fun xs : List Nat => xs.sum) e.right_layout\n  rw [hb] at hr\n  simp only [List.nil_append, nat_sum_append, motifPower_sum] at hr\n  have ht := terminal_mass_balance e.finish a.center e.terminal\n  rw [e.center_layout] at ht\n  refine ⟨C + terminalCarryCharge e.finish a.center, ?_⟩\n  unfold rightCapMass\n  omega\n\nprivate theorem motif_length_at (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1))) :\n    ∀ r, r ≤ p → (f r).motif.length = (f 0).motif.length := by\n  intro r\n  induction r with\n  | zero => intro _; rfl\n  | succ r ih =>\n    intro hr\n    exact (edge_motif_length (e r (by omega))).trans (ih (by omega))\n\nprivate theorem motif_mass_at_mod9 (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1))) :\n    ∀ r, r ≤ p → (f r).motif.sum % 9 =\n      (2 ^ r * (f 0).motif.sum) % 9 := by\n  intro r\n  induction r with\n  | zero =>\n    intro _\n    simp only [Nat.pow_zero, Nat.one_mul]\n  | succ r ih =>\n    intro hr\n    obtain ⟨C, hC⟩ := motif_edge_mass_balance (e r (by omega))\n    have hi := ih (by omega)\n    calc\n      (f (r + 1)).motif.sum % 9 =\n          (2 * (f r).motif.sum) % 9 := by omega\n      _ = (2 * (2 ^ r * (f 0).motif.sum)) % 9 := by\n        omega\n      _ = (2 ^ (r + 1) * (f 0).motif.sum) % 9 := by\n        simp only [Nat.pow_succ, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n\nprivate theorem doubled_gain_residue (p : Nat) (m g : Nat → Nat)\n    (hm : ∀ r, r ≤ p → m r % 9 = (2 ^ r * m 0) % 9) :\n    ∀ r, r ≤ p →\n      doubledSum (fun j => g j * m (j + 1)) r % 9 =\n        (2 ^ r * budgetSum g r * m 0) % 9 := by\n  intro r\n  induction r with\n  | zero =>\n    intro _\n    simp only [doubledSum, budgetSum, Nat.mul_zero, Nat.zero_mul]\n  | succ r ih =>\n    intro hr\n    have hi := ih (by omega)\n    have hs := hm (r + 1) hr\n    calc\n      doubledSum (fun j => g j * m (j + 1)) (r + 1) % 9 =\n          (2 * (2 ^ r * budgetSum g r * m 0) +\n            g r * (2 ^ (r + 1) * m 0)) % 9 := by\n        have hmul :\n            (g r * m (r + 1)) % 9 =\n              (g r * (2 ^ (r + 1) * m 0)) % 9 := by\n          calc\n            (g r * m (r + 1)) % 9 =\n                (g r % 9 * (m (r + 1) % 9)) % 9 :=\n              Nat.mul_mod _ _ _\n            _ = (g r % 9 * ((2 ^ (r + 1) * m 0) % 9)) % 9 :=\n              congrArg (fun x : Nat => (g r % 9 * x) % 9) hs\n            _ = (g r * (2 ^ (r + 1) * m 0)) % 9 :=\n              (Nat.mul_mod _ _ _).symm\n        change (2 * doubledSum (fun j => g j * m (j + 1)) r +\n          g r * m (r + 1)) % 9 = _\n        omega\n      _ = (2 ^ (r + 1) * budgetSum g (r + 1) * m 0) % 9 := by\n        congr 1\n        simp only [budgetSum, Nat.pow_succ, Nat.mul_add, Nat.add_mul,\n          Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n\n/-- Full returned right-cap constraint. The copy gain is the literal sum\nof the supplied original edge gains. The port schedule is bound pointwise\nto those same edges. The weighted low/high/delay terms remain explicit;\nthis theorem does not assert that the gain-mass residue vanishes. -/\ntheorem returning_cycle_right_cap_gain_residue\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port) :\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9 := by\n  let R : Nat → Nat := fun j => rightCapMass (f j)\n  let M : Nat → Nat := fun j => (f j).motif.sum\n  let H : Nat → Nat := fun j => (s j).high\n  let L : Nat → Nat := fun j => (s j).low\n  let D : Nat → Nat := fun j => portDelay (s j)\n  have hstep : ∀ j, j < p → ∃ C : Nat,\n      2 * (g j * M (j + 1)) + R (j + 1) + 18 * C + 2 * H j =\n        2 * R j + 2 * L j + 2 * D j := by\n    intro j hj\n    have hlen := motif_length_at p f e (j + 1) (by omega)\n    have hpos : 0 < (f 0).motif.length := List.length_pos_iff.mpr hne\n    have hn : (f (j + 1)).motif ≠ [] := by\n      intro hz\n      rw [hz] at hlen\n      simp only [List.length_nil] at hlen\n      omega\n    have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n    have hleft : (e j hj).leftAdded = 0 := hrigid.2.2.1 hn\n    have hadded : (e j hj).rightAdded = g j := by\n      have he := (e j hj).added_split\n      rw [hleft, Nat.zero_add] at he\n      exact he.symm.trans (hg j hj).symm\n    obtain ⟨C, hC⟩ := motif_edge_right_cap_balance (e j hj) hrigid.2.1\n    rw [hadded, ← hs j hj] at hC\n    exact ⟨C, hC⟩\n  have hprefix : ∀ r, r ≤ p →\n      (R r + 2 * doubledSum (fun j => g j * M (j + 1)) r +\n        2 * doubledSum H r) % 9 =\n      (2 ^ r * R 0 + 2 * doubledSum L r + 2 * doubledSum D r) % 9 := by\n    intro r\n    induction r with\n    | zero =>\n      intro _\n      simp only [doubledSum, Nat.pow_zero, Nat.one_mul, Nat.mul_zero,\n        Nat.add_zero]\n    | succ r ih =>\n      intro hr\n      have hi := ih (by omega)\n      obtain ⟨C, hC⟩ := hstep r (by omega)\n      have hpow : 2 ^ (r + 1) * R 0 = 2 * (2 ^ r * R 0) := by\n        simp only [Nat.pow_succ, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n      simp only [doubledSum, hpow]\n      omega\n  have h := hprefix p (Nat.le_refl p)\n  have hr : R p = R 0 := congrArg rightCapMass hreturn\n  rw [hr] at h\n  have hm : ∀ r, r ≤ p → M r % 9 = (2 ^ r * M 0) % 9 :=\n    motif_mass_at_mod9 p f e\n  have hgain := doubled_gain_residue p M g hm p (Nat.le_refl p)\n  dsimp only [R, M, H, L, D] at h hgain\n  omega\n\n#print axioms P196.OriginalMotifRightCapBalance.terminal_mass_balance\n#print axioms P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance\n#print axioms P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue\n\nend P196.OriginalMotifRightCapBalance\n",
+  "own_declarations": [
+    {
+      "name": "nat_sum_append",
+      "private": true,
+      "source_start_utf16": 1058,
+      "source_end_utf16": 1323,
+      "full_header": "private theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum",
+      "full_declaration": "private theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append,List.sum_nil,Nat.zero_add]\n  | cons a xs ih =>\n      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]",
+      "index": 0,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.nat_sum_append",
+      "kind": "theorem",
+      "visibility": "PRIVATE",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 1058,
+      "source_end_byte": 1323,
+      "header_identity": {
+        "git_blob": "f8fb1ba254e25b4038520b20b70da3276d25b235",
+        "bytes": 82,
+        "sha256": "0414b15cbb271dedddafed61efedf7448710de235b83df05d5c673a3282243ca"
+      },
+      "declaration_identity": {
+        "git_blob": "72f8ece4994e01e4500f995bee07c5a25511372d",
+        "bytes": 265,
+        "sha256": "244063b93d6e3d85099903c3caabfee60d7ada0f7541eb9a7c2c03e321b8bf2e"
+      }
+    },
+    {
+      "name": "motifPower_sum",
+      "private": true,
+      "source_start_utf16": 1325,
+      "source_end_utf16": 1605,
+      "full_header": "private theorem motifPower_sum (B : List Nat) (n : Nat) :\n    (motifPower B n).sum = n * B.sum",
+      "full_declaration": "private theorem motifPower_sum (B : List Nat) (n : Nat) :\n    (motifPower B n).sum = n * B.sum := by\n  induction n with\n  | zero => simp only [motifPower, List.sum_nil, Nat.zero_mul]\n  | succ n ih =>\n    rw [motifPower, nat_sum_append, ih, Nat.succ_mul]\n    exact Nat.add_comm _ _",
+      "index": 1,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.motifPower_sum",
+      "kind": "theorem",
+      "visibility": "PRIVATE",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 1325,
+      "source_end_byte": 1605,
+      "header_identity": {
+        "git_blob": "35a58deb1de2226ac5dd3fec4fdbd0a50d341e60",
+        "bytes": 94,
+        "sha256": "da21954f87f6aee5311187a6cebe23d981a7493c25db1cd57a7023986d7d95c0"
+      },
+      "declaration_identity": {
+        "git_blob": "391498649556a43d9474e043cd01b195fa7144a4",
+        "bytes": 280,
+        "sha256": "6cef24180b4c88dfff1edc399b4baa9c4e939c363becf3e5561a5f75b3f60b52"
+      }
+    },
+    {
+      "name": "terminalCarryCharge",
+      "private": false,
+      "source_start_utf16": 1681,
+      "source_end_utf16": 1770,
+      "full_header": "def terminalCarryCharge (s : State) : Option Nat → Nat",
+      "full_declaration": "def terminalCarryCharge (s : State) : Option Nat → Nat\n  | none => 0\n  | some _ => s.high",
+      "index": 2,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.terminalCarryCharge",
+      "kind": "def",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 1681,
+      "source_end_byte": 1772,
+      "header_identity": {
+        "git_blob": "68b867f5f8d2d6aa5557bf6230efe46201b011e5",
+        "bytes": 56,
+        "sha256": "328509d6e7b20d2e41d25d8394d773812d8cbecd8590942a145da6c000d818bc"
+      },
+      "declaration_identity": {
+        "git_blob": "aa10f05ea0cb54679d079d8c469f92e330d48e11",
+        "bytes": 91,
+        "sha256": "d0184573fa8343ca07d27fc8dbba246ef810e8ccb385ae33b0e22d1cba750428"
+      }
+    },
+    {
+      "name": "rightCapMass",
+      "private": false,
+      "source_start_utf16": 1846,
+      "source_end_utf16": 1923,
+      "full_header": "def rightCapMass (f : Frame) : Nat",
+      "full_declaration": "def rightCapMass (f : Frame) : Nat :=\n  2 * f.right.sum + f.center.toList.sum",
+      "index": 3,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.rightCapMass",
+      "kind": "def",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 1848,
+      "source_end_byte": 1925,
+      "header_identity": {
+        "git_blob": "fd65e1f57a05a9fbe25ab0046f2d80805dc62c36",
+        "bytes": 34,
+        "sha256": "e9defe0c91cd979656238548e107ede3b9ec83ea753cbe9476cd4bec8f4c4015"
+      },
+      "declaration_identity": {
+        "git_blob": "0715a7fab741643ee4e9a044eeee8e14e007b7d5",
+        "bytes": 77,
+        "sha256": "b9b36a7b883ddd272d9e93765c66da0b2abd56e7307c1c007b918022da0e78d3"
+      }
+    },
+    {
+      "name": "doubledSum",
+      "private": false,
+      "source_start_utf16": 1996,
+      "source_end_utf16": 2087,
+      "full_header": "def doubledSum (a : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def doubledSum (a : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n + 1 => 2 * doubledSum a n + a n",
+      "index": 4,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.doubledSum",
+      "kind": "def",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 1998,
+      "source_end_byte": 2093,
+      "header_identity": {
+        "git_blob": "8f7274f82e5c8fd40d09e644e4521cc2ad55c1fc",
+        "bytes": 46,
+        "sha256": "cf88b2a00732b6c943019f54741b52ed74346035e5edc6f65ef7e653c736bc4b"
+      },
+      "declaration_identity": {
+        "git_blob": "056ef56d5daf5cff0b6662a0eaf169dfc5cff944",
+        "bytes": 95,
+        "sha256": "77d4db76f3a5b44ccb9f22972ff3eb0dcf8abd2a23c0394cdab34afba7f8573e"
+      }
+    },
+    {
+      "name": "terminal_mass_balance",
+      "private": false,
+      "source_start_utf16": 2228,
+      "source_end_utf16": 3690,
+      "full_header": "theorem terminal_mass_balance (s : State) (c : Option Nat)\n    (ht : Terminal s c) :\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s",
+      "full_declaration": "theorem terminal_mass_balance (s : State) (c : Option Nat)\n    (ht : Terminal s c) :\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s := by\n  cases c with\n  | none =>\n    have hl : s.low = s.high := ht.2\n    by_cases ho : s.overflow = 0\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_pos ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_neg ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n  | some v =>\n    have hq : (v + s.low) / 10 = s.high := ht.2.2.2\n    have hm : (v + s.low) % 10 + 10 * s.high = v + s.low := by\n      rw [← hq]\n      exact Nat.mod_add_div (v + s.low) 10\n    by_cases ho : s.overflow = 0\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_pos ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega\n    · simp only [terminalExtra, terminalCenter, portDelay,\n        terminalCarryCharge, if_neg ho, Option.map, Option.toList,\n        List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n      omega",
+      "index": 5,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.terminal_mass_balance",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 2234,
+      "source_end_byte": 3702,
+      "header_identity": {
+        "git_blob": "38e80ae0d0940f2666c90d82634bf9ae357d5d4c",
+        "bytes": 270,
+        "sha256": "5827bd01a4b2593cd15be13b9055c13beda681b1aee644563d7345e80f99edd6"
+      },
+      "declaration_identity": {
+        "git_blob": "3d8d9a44512a160215fd378ad38251fd62edef6b",
+        "bytes": 1468,
+        "sha256": "2d6268001288e438b663995145219ab4e9c15cfe326a93c242e37a595b52bef3"
+      }
+    },
+    {
+      "name": "motif_edge_right_cap_balance",
+      "private": false,
+      "source_start_utf16": 3841,
+      "source_end_utf16": 4499,
+      "full_header": "theorem motif_edge_right_cap_balance {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []) :\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port",
+      "full_declaration": "theorem motif_edge_right_cap_balance {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []) :\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port := by\n  obtain ⟨C, hC⟩ := pairPath_mass_balance e.suffix\n  have hr := congrArg (fun xs : List Nat => xs.sum) e.right_layout\n  rw [hb] at hr\n  simp only [List.nil_append, nat_sum_append, motifPower_sum] at hr\n  have ht := terminal_mass_balance e.finish a.center e.terminal\n  rw [e.center_layout] at ht\n  refine ⟨C + terminalCarryCharge e.finish a.center, ?_⟩\n  unfold rightCapMass\n  omega",
+      "index": 6,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 3853,
+      "source_end_byte": 4521,
+      "header_identity": {
+        "git_blob": "7520c69a025ec1922633e79eb8239c042c200264",
+        "bytes": 272,
+        "sha256": "9c993024acc1540648220734570a4700130692b2e0a08d2d60a653ddc2d8f3bb"
+      },
+      "declaration_identity": {
+        "git_blob": "d84967757e6e733b6562b45f24c08c622671f120",
+        "bytes": 668,
+        "sha256": "f398ea6296885aa0924d21a65993895ab259943f72dadb52b8ed6880d91fe275"
+      }
+    },
+    {
+      "name": "motif_length_at",
+      "private": true,
+      "source_start_utf16": 4501,
+      "source_end_utf16": 4829,
+      "full_header": "private theorem motif_length_at (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1))) :\n    ∀ r, r ≤ p → (f r).motif.length = (f 0).motif.length",
+      "full_declaration": "private theorem motif_length_at (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1))) :\n    ∀ r, r ≤ p → (f r).motif.length = (f 0).motif.length := by\n  intro r\n  induction r with\n  | zero => intro _; rfl\n  | succ r ih =>\n    intro hr\n    exact (edge_motif_length (e r (by omega))).trans (ih (by omega))",
+      "index": 7,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.motif_length_at",
+      "kind": "theorem",
+      "visibility": "PRIVATE",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 4523,
+      "source_end_byte": 4863,
+      "header_identity": {
+        "git_blob": "35dacd034e92fb966c3e1ed6a2af6e7df8ca2746",
+        "bytes": 181,
+        "sha256": "9f16141f4440e7194a33841c63c5debe14c4b2b40181063b610fb02253795ec9"
+      },
+      "declaration_identity": {
+        "git_blob": "260b8f81d61e7124b0cd692415a574c62dcbefe4",
+        "bytes": 340,
+        "sha256": "8db17b1b701ac4968ab20834369827cd6600c853d82a3ec6a5f4feb2e8826bc5"
+      }
+    },
+    {
+      "name": "motif_mass_at_mod9",
+      "private": true,
+      "source_start_utf16": 4831,
+      "source_end_utf16": 5534,
+      "full_header": "private theorem motif_mass_at_mod9 (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1))) :\n    ∀ r, r ≤ p → (f r).motif.sum % 9 =\n      (2 ^ r * (f 0).motif.sum) % 9",
+      "full_declaration": "private theorem motif_mass_at_mod9 (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1))) :\n    ∀ r, r ≤ p → (f r).motif.sum % 9 =\n      (2 ^ r * (f 0).motif.sum) % 9 := by\n  intro r\n  induction r with\n  | zero =>\n    intro _\n    simp only [Nat.pow_zero, Nat.one_mul]\n  | succ r ih =>\n    intro hr\n    obtain ⟨C, hC⟩ := motif_edge_mass_balance (e r (by omega))\n    have hi := ih (by omega)\n    calc\n      (f (r + 1)).motif.sum % 9 =\n          (2 * (f r).motif.sum) % 9 := by omega\n      _ = (2 * (2 ^ r * (f 0).motif.sum)) % 9 := by\n        omega\n      _ = (2 ^ (r + 1) * (f 0).motif.sum) % 9 := by\n        simp only [Nat.pow_succ, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]",
+      "index": 8,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.motif_mass_at_mod9",
+      "kind": "theorem",
+      "visibility": "PRIVATE",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 4865,
+      "source_end_byte": 5584,
+      "header_identity": {
+        "git_blob": "e7ed9d2210ec5a1db569f2f437ba0bb0a33bab59",
+        "bytes": 202,
+        "sha256": "7ed430d96950eef27379d48a368d90d7c5701f90feeee66e7b53b9d919691d3b"
+      },
+      "declaration_identity": {
+        "git_blob": "b75265f35dcd5334d6d8350a2767c8e8b7a519ae",
+        "bytes": 719,
+        "sha256": "520a15c9c0a420a11a666c7a4978a7eff6212613627836507f986cf69cb6d8f7"
+      }
+    },
+    {
+      "name": "doubled_gain_residue",
+      "private": true,
+      "source_start_utf16": 5536,
+      "source_end_utf16": 6912,
+      "full_header": "private theorem doubled_gain_residue (p : Nat) (m g : Nat → Nat)\n    (hm : ∀ r, r ≤ p → m r % 9 = (2 ^ r * m 0) % 9) :\n    ∀ r, r ≤ p →\n      doubledSum (fun j => g j * m (j + 1)) r % 9 =\n        (2 ^ r * budgetSum g r * m 0) % 9",
+      "full_declaration": "private theorem doubled_gain_residue (p : Nat) (m g : Nat → Nat)\n    (hm : ∀ r, r ≤ p → m r % 9 = (2 ^ r * m 0) % 9) :\n    ∀ r, r ≤ p →\n      doubledSum (fun j => g j * m (j + 1)) r % 9 =\n        (2 ^ r * budgetSum g r * m 0) % 9 := by\n  intro r\n  induction r with\n  | zero =>\n    intro _\n    simp only [doubledSum, budgetSum, Nat.mul_zero, Nat.zero_mul]\n  | succ r ih =>\n    intro hr\n    have hi := ih (by omega)\n    have hs := hm (r + 1) hr\n    calc\n      doubledSum (fun j => g j * m (j + 1)) (r + 1) % 9 =\n          (2 * (2 ^ r * budgetSum g r * m 0) +\n            g r * (2 ^ (r + 1) * m 0)) % 9 := by\n        have hmul :\n            (g r * m (r + 1)) % 9 =\n              (g r * (2 ^ (r + 1) * m 0)) % 9 := by\n          calc\n            (g r * m (r + 1)) % 9 =\n                (g r % 9 * (m (r + 1) % 9)) % 9 :=\n              Nat.mul_mod _ _ _\n            _ = (g r % 9 * ((2 ^ (r + 1) * m 0) % 9)) % 9 :=\n              congrArg (fun x : Nat => (g r % 9 * x) % 9) hs\n            _ = (g r * (2 ^ (r + 1) * m 0)) % 9 :=\n              (Nat.mul_mod _ _ _).symm\n        change (2 * doubledSum (fun j => g j * m (j + 1)) r +\n          g r * m (r + 1)) % 9 = _\n        omega\n      _ = (2 ^ (r + 1) * budgetSum g (r + 1) * m 0) % 9 := by\n        congr 1\n        simp only [budgetSum, Nat.pow_succ, Nat.mul_add, Nat.add_mul,\n          Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]",
+      "index": 9,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.doubled_gain_residue",
+      "kind": "theorem",
+      "visibility": "PRIVATE",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 5586,
+      "source_end_byte": 6976,
+      "header_identity": {
+        "git_blob": "a9a4ab9e199cc23d3e41bf0f2ecea3f02470829b",
+        "bytes": 243,
+        "sha256": "28b14aaff98319d4a277a83f579e73fa50e5bc536e71f8ed556899ebdff38941"
+      },
+      "declaration_identity": {
+        "git_blob": "a26a89970a0f8b1bffd78a607343285038e75478",
+        "bytes": 1390,
+        "sha256": "3ebf3e18e1e6f6426d833057f5e91769147ccb48851bd0d23ef50b9f409c530b"
+      }
+    },
+    {
+      "name": "returning_cycle_right_cap_gain_residue",
+      "private": false,
+      "source_start_utf16": 7202,
+      "source_end_utf16": 9818,
+      "full_header": "theorem returning_cycle_right_cap_gain_residue\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port) :\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9",
+      "full_declaration": "theorem returning_cycle_right_cap_gain_residue\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port) :\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9 := by\n  let R : Nat → Nat := fun j => rightCapMass (f j)\n  let M : Nat → Nat := fun j => (f j).motif.sum\n  let H : Nat → Nat := fun j => (s j).high\n  let L : Nat → Nat := fun j => (s j).low\n  let D : Nat → Nat := fun j => portDelay (s j)\n  have hstep : ∀ j, j < p → ∃ C : Nat,\n      2 * (g j * M (j + 1)) + R (j + 1) + 18 * C + 2 * H j =\n        2 * R j + 2 * L j + 2 * D j := by\n    intro j hj\n    have hlen := motif_length_at p f e (j + 1) (by omega)\n    have hpos : 0 < (f 0).motif.length := List.length_pos_iff.mpr hne\n    have hn : (f (j + 1)).motif ≠ [] := by\n      intro hz\n      rw [hz] at hlen\n      simp only [List.length_nil] at hlen\n      omega\n    have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n    have hleft : (e j hj).leftAdded = 0 := hrigid.2.2.1 hn\n    have hadded : (e j hj).rightAdded = g j := by\n      have he := (e j hj).added_split\n      rw [hleft, Nat.zero_add] at he\n      exact he.symm.trans (hg j hj).symm\n    obtain ⟨C, hC⟩ := motif_edge_right_cap_balance (e j hj) hrigid.2.1\n    rw [hadded, ← hs j hj] at hC\n    exact ⟨C, hC⟩\n  have hprefix : ∀ r, r ≤ p →\n      (R r + 2 * doubledSum (fun j => g j * M (j + 1)) r +\n        2 * doubledSum H r) % 9 =\n      (2 ^ r * R 0 + 2 * doubledSum L r + 2 * doubledSum D r) % 9 := by\n    intro r\n    induction r with\n    | zero =>\n      intro _\n      simp only [doubledSum, Nat.pow_zero, Nat.one_mul, Nat.mul_zero,\n        Nat.add_zero]\n    | succ r ih =>\n      intro hr\n      have hi := ih (by omega)\n      obtain ⟨C, hC⟩ := hstep r (by omega)\n      have hpow : 2 ^ (r + 1) * R 0 = 2 * (2 ^ r * R 0) := by\n        simp only [Nat.pow_succ, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n      simp only [doubledSum, hpow]\n      omega\n  have h := hprefix p (Nat.le_refl p)\n  have hr : R p = R 0 := congrArg rightCapMass hreturn\n  rw [hr] at h\n  have hm : ∀ r, r ≤ p → M r % 9 = (2 ^ r * M 0) % 9 :=\n    motif_mass_at_mod9 p f e\n  have hgain := doubled_gain_residue p M g hm p (Nat.le_refl p)\n  dsimp only [R, M, H, L, D] at h hgain\n  omega",
+      "index": 10,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "namespace": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "source_start_byte": 7266,
+      "source_end_byte": 9942,
+      "header_identity": {
+        "git_blob": "f515a00d2203fc57510df4fa3f06ce09989728c6",
+        "bytes": 612,
+        "sha256": "842276455c3b892ea3a9c4a7c94a8a21cc22b3dad92663ce32cf05ea9db433d0"
+      },
+      "declaration_identity": {
+        "git_blob": "04f8e1d810d809f257fe5204b0fad967340a093a",
+        "bytes": 2676,
+        "sha256": "d692801f8f52d3669f846e369a0e5b7cfd2fdfdb52433e108119879847964e8a"
+      }
+    }
+  ],
+  "declaration_document": {
+    "git_blob": "a21b9a43cdae1a3b86970e3d0bc600e5db445dc1",
+    "bytes": 23315,
+    "sha256": "cff021cd5a4eccc2843f1537dbb3681b3806c0e5be0939263277240829a9f552"
+  },
+  "public_types": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.terminalCarryCharge",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "def terminalCarryCharge (s : State) : Option Nat → Nat",
+      "full_public_type": "∀ (s : State),\n    Option Nat → Nat",
+      "full_imported_example": "example : ∀ (s : State),\n    Option Nat → Nat :=\n  @P196.OriginalMotifRightCapBalance.terminalCarryCharge",
+      "source_start_utf16": 1681,
+      "source_end_utf16": 1770,
+      "driver_start_utf16": 466,
+      "driver_end_utf16": 571,
+      "header_identity": {
+        "git_blob": "68b867f5f8d2d6aa5557bf6230efe46201b011e5",
+        "bytes": 56,
+        "sha256": "328509d6e7b20d2e41d25d8394d773812d8cbecd8590942a145da6c000d818bc"
+      },
+      "type_identity": {
+        "git_blob": "b04fc7fc28006edbd61b778e513c5492871a4048",
+        "bytes": 39,
+        "sha256": "42fd0ecf2e03e106957e810dc46a6efdd2b9987d6c4b421474b228f3614ff962"
+      },
+      "example_identity": {
+        "git_blob": "9d7fa9dfbd86c2f3c12ff20173075f00a3890025",
+        "bytes": 109,
+        "sha256": "11ae2da7a27bb608096db6d5c23ea8ac7fdda454417b324864725e7e282061e9"
+      },
+      "audit_command": null
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.rightCapMass",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "def rightCapMass (f : Frame) : Nat",
+      "full_public_type": "∀ (f : Frame),\n    Nat",
+      "full_imported_example": "example : ∀ (f : Frame),\n    Nat :=\n  @P196.OriginalMotifRightCapBalance.rightCapMass",
+      "source_start_utf16": 1846,
+      "source_end_utf16": 1923,
+      "driver_start_utf16": 573,
+      "driver_end_utf16": 658,
+      "header_identity": {
+        "git_blob": "fd65e1f57a05a9fbe25ab0046f2d80805dc62c36",
+        "bytes": 34,
+        "sha256": "e9defe0c91cd979656238548e107ede3b9ec83ea753cbe9476cd4bec8f4c4015"
+      },
+      "type_identity": {
+        "git_blob": "4428b2e23102a6f1ee5e49c5b6ffb4cbd1927508",
+        "bytes": 24,
+        "sha256": "4881c32cf6e7f8badf1e3aee1086c9c9fde1eb4848b768c474153c307724647b"
+      },
+      "example_identity": {
+        "git_blob": "f02707e663e3986ff72bf2b94cb4e0af4efb1dd1",
+        "bytes": 87,
+        "sha256": "6c06433e0fc5991c19585c1ec7f65a9d29122cec3f851ecd06193096de0c7b46"
+      },
+      "audit_command": null
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.doubledSum",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "def doubledSum (a : Nat → Nat) : Nat → Nat",
+      "full_public_type": "∀ (a : Nat → Nat),\n    Nat → Nat",
+      "full_imported_example": "example : ∀ (a : Nat → Nat),\n    Nat → Nat :=\n  @P196.OriginalMotifRightCapBalance.doubledSum",
+      "source_start_utf16": 1996,
+      "source_end_utf16": 2087,
+      "driver_start_utf16": 660,
+      "driver_end_utf16": 753,
+      "header_identity": {
+        "git_blob": "8f7274f82e5c8fd40d09e644e4521cc2ad55c1fc",
+        "bytes": 46,
+        "sha256": "cf88b2a00732b6c943019f54741b52ed74346035e5edc6f65ef7e653c736bc4b"
+      },
+      "type_identity": {
+        "git_blob": "25c749dd26923153f21ef1da434df47bf4883baa",
+        "bytes": 38,
+        "sha256": "0753dd254a4f2e5f5223e45091edc3c9cb026a793dbc49409d09c6d86681d704"
+      },
+      "example_identity": {
+        "git_blob": "a79059d8d067faf7950943119e4be66bbf45e640",
+        "bytes": 99,
+        "sha256": "ba81e331edc7d9353bb7ed21379b7ed24f96c55991bd47e9c819ab0af07b9362"
+      },
+      "audit_command": null
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.terminal_mass_balance",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "theorem terminal_mass_balance (s : State) (c : Option Nat)\n    (ht : Terminal s c) :\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s",
+      "full_public_type": "∀ (s : State) (c : Option Nat)\n    (ht : Terminal s c),\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s",
+      "full_imported_example": "example : ∀ (s : State) (c : Option Nat)\n    (ht : Terminal s c),\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s :=\n  @P196.OriginalMotifRightCapBalance.terminal_mass_balance",
+      "source_start_utf16": 2228,
+      "source_end_utf16": 3690,
+      "driver_start_utf16": 755,
+      "driver_end_utf16": 1068,
+      "header_identity": {
+        "git_blob": "38e80ae0d0940f2666c90d82634bf9ae357d5d4c",
+        "bytes": 270,
+        "sha256": "5827bd01a4b2593cd15be13b9055c13beda681b1aee644563d7345e80f99edd6"
+      },
+      "type_identity": {
+        "git_blob": "de375b1e4867ba667136250da40b5977fb4b21e6",
+        "bytes": 243,
+        "sha256": "6820d76483199ec48747f58b8cc0b8243531304d9f01112d3b9ebb3c08506645"
+      },
+      "example_identity": {
+        "git_blob": "6060f6e41015962396bb21f85ba7a666760e779f",
+        "bytes": 315,
+        "sha256": "8ced061b2d438bcea31802da7bca292da78d088dac7ed5f56f6edabd67e2f1cc"
+      },
+      "audit_command": "#print axioms P196.OriginalMotifRightCapBalance.terminal_mass_balance"
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "theorem motif_edge_right_cap_balance {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []) :\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port",
+      "full_public_type": "∀ {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []),\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port",
+      "full_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []),\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port :=\n  @P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance",
+      "source_start_utf16": 3841,
+      "source_end_utf16": 4499,
+      "driver_start_utf16": 1070,
+      "driver_end_utf16": 1383,
+      "header_identity": {
+        "git_blob": "7520c69a025ec1922633e79eb8239c042c200264",
+        "bytes": 272,
+        "sha256": "9c993024acc1540648220734570a4700130692b2e0a08d2d60a653ddc2d8f3bb"
+      },
+      "type_identity": {
+        "git_blob": "30aed7f1ff6f65f475339efd8309e14f91960208",
+        "bytes": 238,
+        "sha256": "a1d9bcab0ef95eb407220ac882bd0cb88174200b739802326ee61e7a192d59c3"
+      },
+      "example_identity": {
+        "git_blob": "fae96c29c8abf44eb560d19b646b76e32776664c",
+        "bytes": 317,
+        "sha256": "5f8dca79fca0a933da62a358390b42a473a2da8ffbcc1a8508c974ebb27aab82"
+      },
+      "audit_command": "#print axioms P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance"
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifRightCapBalance",
+      "qualified_name": "P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "2c3a0f156cabf1446c3f9b2176f80ea24902e4a4",
+        "bytes": 10217,
+        "sha256": "e08486921562b4de2d19e71a673bf6b9d54846753c570a705c82dc9ed945f947"
+      },
+      "driver": {
+        "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+        "bytes": 2345,
+        "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+      },
+      "full_source_header": "theorem returning_cycle_right_cap_gain_residue\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port) :\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9",
+      "full_public_type": "∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port),\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9",
+      "full_imported_example": "example : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port),\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9 :=\n  @P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue",
+      "source_start_utf16": 7202,
+      "source_end_utf16": 9818,
+      "driver_start_utf16": 1385,
+      "driver_end_utf16": 2020,
+      "header_identity": {
+        "git_blob": "f515a00d2203fc57510df4fa3f06ce09989728c6",
+        "bytes": 612,
+        "sha256": "842276455c3b892ea3a9c4a7c94a8a21cc22b3dad92663ce32cf05ea9db433d0"
+      },
+      "type_identity": {
+        "git_blob": "e66bea99d35384efb0a37dd2f6ff517e677f558a",
+        "bytes": 564,
+        "sha256": "30fc2f9d71b05ffa4842cdd4c3e237bbd1dc4472c4f23ad408cb0466d144431d"
+      },
+      "example_identity": {
+        "git_blob": "e2d1ef292e4b284d7b992c42e1ddb01ce903f413",
+        "bytes": 653,
+        "sha256": "38d4dddfe193eea8a4fa246c879b95dc959ff1964e14e8c019f9353f9d1f3bfc"
+      },
+      "audit_command": "#print axioms P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue"
+    }
+  ],
+  "public_type_order": [
+    "P196.OriginalMotifRightCapBalance.terminalCarryCharge",
+    "P196.OriginalMotifRightCapBalance.rightCapMass",
+    "P196.OriginalMotifRightCapBalance.doubledSum",
+    "P196.OriginalMotifRightCapBalance.terminal_mass_balance",
+    "P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance",
+    "P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue"
+  ],
+  "ordered_audits": [
+    "P196.OriginalMotifRightCapBalance.terminal_mass_balance",
+    "P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance",
+    "P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue"
+  ],
+  "source_ordered_audits": [
+    "P196.OriginalMotifRightCapBalance.terminal_mass_balance",
+    "P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance",
+    "P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue"
+  ],
+  "public_type_document": {
+    "git_blob": "efcf1ca35d815eb0eaa29bb454ec074624fdedc0",
+    "bytes": 16413,
+    "sha256": "dec504953698907ce64256e77fb039e77f40abad97cc3663851b2efe3485eeea"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "7d7e2eeff368a7f4bebb6c4e71c1837ee551e338",
+      "bytes": 2345,
+      "sha256": "a18720bf9b955d9e0d984737d33f974aa2006bce9f924129665ea9d16d8afe3b"
+    },
+    "whole_utf8": "import P196.OriginalMotifRightCapBalance\n\n/-! Complete imported public definition and theorem types. Source only. -/\nnamespace OriginalMotifRightCapBalanceImportedPublicTypes\n\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPortBalance (portDelay)\nopen P196.OriginalMotifCycleBudget (budgetSum)\nopen P196.OriginalMotifRightCapBalance\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (s : State),\n    Option Nat → Nat :=\n  @P196.OriginalMotifRightCapBalance.terminalCarryCharge\n\nexample : ∀ (f : Frame),\n    Nat :=\n  @P196.OriginalMotifRightCapBalance.rightCapMass\n\nexample : ∀ (a : Nat → Nat),\n    Nat → Nat :=\n  @P196.OriginalMotifRightCapBalance.doubledSum\n\nexample : ∀ (s : State) (c : Option Nat)\n    (ht : Terminal s c),\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s :=\n  @P196.OriginalMotifRightCapBalance.terminal_mass_balance\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []),\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port :=\n  @P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance\n\nexample : ∀ (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port),\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9 :=\n  @P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue\n\n#print axioms P196.OriginalMotifRightCapBalance.terminal_mass_balance\n#print axioms P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance\n#print axioms P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue\n\nend OriginalMotifRightCapBalanceImportedPublicTypes\n",
+    "example_count": 6,
+    "ordered_audits": [
+      "P196.OriginalMotifRightCapBalance.terminal_mass_balance",
+      "P196.OriginalMotifRightCapBalance.motif_edge_right_cap_balance",
+      "P196.OriginalMotifRightCapBalance.returning_cycle_right_cap_gain_residue"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "source_start_byte": 556,
+      "source_end_byte": 679,
+      "full_header": "structure State",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Terminal",
+      "qualified_name": "Agent107.FoldedTransducer.Terminal",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1342,
+      "source_end_utf16": 1540,
+      "source_start_byte": 1364,
+      "source_end_byte": 1572,
+      "full_header": "def Terminal (s : State) (c : Option Nat) : Prop",
+      "full_declaration": "def Terminal (s : State) (c : Option Nat) : Prop :=\n  (s.started = true ∨ 0 < c.getD 0) ∧\n    match c with\n    | none => s.low = s.high\n    | some v => v ≤ 18 ∧ v % 2 = 0 ∧ (v + s.low) / 10 = s.high",
+      "header_identity": {
+        "git_blob": "ce592b01d8d1c90c8579d10e418342265c5ef724",
+        "bytes": 48,
+        "sha256": "e0ab10e33d9a0f37fa8c33c7fa1eab994a92dd854c9f9e3918c86c583dc4b784"
+      },
+      "declaration_identity": {
+        "git_blob": "2da4c0196bc596c15967f614194f2c4e96cb58d7",
+        "bytes": 208,
+        "sha256": "0bd12faad6457e6acf4ba1aa165b4b82709ad33d34d101f5b65c49374c1059ad"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalExtra",
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1661,
+      "source_end_utf16": 1810,
+      "source_start_byte": 1693,
+      "source_end_byte": 1842,
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)",
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "terminalCenter",
+      "qualified_name": "Agent107.FoldedTransducer.terminalCenter",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1812,
+      "source_end_utf16": 2020,
+      "source_start_byte": 1844,
+      "source_end_byte": 2052,
+      "full_header": "def terminalCenter (s : State) (c : Option Nat) : Option Nat",
+      "full_declaration": "def terminalCenter (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then c.map (fun v => 2 * ((v + s.low) % 10))\n  else match c with\n    | none => some (2 * s.delay.toNat)\n    | some _ => none",
+      "header_identity": {
+        "git_blob": "389c7f11d79d39e9e10407b433e0c2dca540709b",
+        "bytes": 60,
+        "sha256": "179a219ca7f7a749b72aca3ec34af9d6c644aa8451194fac196d01695a577325"
+      },
+      "declaration_identity": {
+        "git_blob": "3cde8eee2d6cafaef13c1553dc99b7eecd52d233",
+        "bytes": 208,
+        "sha256": "ff027a87985ba7e34ecfe054eebf11a4f17bd53bab077a9b5fac59cda40c5216"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motifPower",
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1372,
+      "source_end_utf16": 1463,
+      "source_start_byte": 1372,
+      "source_end_byte": 1465,
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "full_declaration": "def motifPower (B : List Nat) : Nat → List Nat\n  | 0 => []\n  | n + 1 => B ++ motifPower B n",
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1465,
+      "source_end_utf16": 1564,
+      "source_start_byte": 1467,
+      "source_end_byte": 1566,
+      "full_header": "structure Frame",
+      "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "MotifEdge",
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 5757,
+      "source_end_utf16": 6573,
+      "source_start_byte": 5811,
+      "source_end_byte": 6629,
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "namespace": "P196.OriginalForwardImage",
+      "name": "PairPath",
+      "qualified_name": "P196.OriginalForwardImage.PairPath",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "source_start_utf16": 657,
+      "source_end_utf16": 930,
+      "source_start_byte": 657,
+      "source_end_byte": 938,
+      "full_header": "inductive PairPath : State → List Nat → List Nat → State → Prop",
+      "full_declaration": "inductive PairPath : State → List Nat → List Nat → State → Prop\n  | nil (s : State) : PairPath s [] [] s\n  | cons {s t u : State} {q : Nat} {xs ys : List Nat}\n      (edge : Transition s q t) (tail : PairPath t xs ys u) :\n      PairPath s (q :: xs) (emit s q t.high :: ys) u",
+      "header_identity": {
+        "git_blob": "08d30e6cafe32abb1439be43da493e606f59c759",
+        "bytes": 71,
+        "sha256": "a3c2940f3c9ea912803eee9b8a91f9a6a35202154ace9dc1d76cde11e8da617b"
+      },
+      "declaration_identity": {
+        "git_blob": "1d3ff087927f881b8834f15ad8c2a526bd713de5",
+        "bytes": 281,
+        "sha256": "f731bc9bb90cc16d7291369df7f723b24cd31d1fa875d379ca7d99e8a3b99912"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          100
+        ],
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "name": "portDelay",
+      "qualified_name": "P196.OriginalMotifPortBalance.portDelay",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "a135ca377e588aaaae3a1614675def6e9d907f89",
+        "bytes": 6533,
+        "sha256": "6459171fe0994ca32159bac7cbb869de53ae2d6052c926b25670f8e5fe5a0ec1"
+      },
+      "source_start_utf16": 1147,
+      "source_end_utf16": 1227,
+      "source_start_byte": 1147,
+      "source_end_byte": 1227,
+      "full_header": "def portDelay (s : State) : Nat",
+      "full_declaration": "def portDelay (s : State) : Nat :=\n  if s.overflow = 0 then 0 else s.delay.toNat",
+      "header_identity": {
+        "git_blob": "93d8bf02647d20af084cb9da24f555b75799a980",
+        "bytes": 31,
+        "sha256": "730d246fb5eb7ac1237196681c72f6bb5dba6afb730c94915e59139845d1b6da"
+      },
+      "declaration_identity": {
+        "git_blob": "a7f52004c634b5d4ef5e37ab30e04546d50524fa",
+        "bytes": 80,
+        "sha256": "d515aa6a07c6c2c8213f9ea27256d0c785e0534bc7fdaa35303a2ad3cbb56307"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          124
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "name": "pairPath_mass_balance",
+      "qualified_name": "P196.OriginalMotifPortBalance.pairPath_mass_balance",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "a135ca377e588aaaae3a1614675def6e9d907f89",
+        "bytes": 6533,
+        "sha256": "6459171fe0994ca32159bac7cbb869de53ae2d6052c926b25670f8e5fe5a0ec1"
+      },
+      "source_start_utf16": 2466,
+      "source_end_utf16": 2982,
+      "source_start_byte": 2476,
+      "source_end_byte": 3006,
+      "full_header": "theorem pairPath_mass_balance {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∃ C : Nat,\n      ys.sum+9*C+t.low+s.high+portDelay t =\n        2*xs.sum+s.low+t.high+portDelay s",
+      "full_declaration": "theorem pairPath_mass_balance {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∃ C : Nat,\n      ys.sum+9*C+t.low+s.high+portDelay t =\n        2*xs.sum+s.low+t.high+portDelay s := by\n  induction hp with\n  | nil s =>\n      refine ⟨0, ?_⟩\n      simp only [List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]\n  | @cons s t u q xs ys he ht ih =>\n      obtain ⟨C, hC⟩ := ih\n      have hstep := transition_mass_balance he\n      refine ⟨t.low+s.high+C, ?_⟩\n      simp only [List.sum_cons]\n      omega",
+      "header_identity": {
+        "git_blob": "49e4a5b497fcc3226d30c9034dc848d9da57d21c",
+        "bytes": 197,
+        "sha256": "aa73f902198a87161fb8dd3a59b393e593dfb4a8f418e3e2da590c91106faa2e"
+      },
+      "declaration_identity": {
+        "git_blob": "22381a728130c346a495f894403bc1c70e9305a7",
+        "bytes": 530,
+        "sha256": "6f4c3edf52480e6f7d4182a111cdf404e099ccd536fbeb1ce9d1950c461ce636"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          124
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "name": "motif_edge_mass_balance",
+      "qualified_name": "P196.OriginalMotifPortBalance.motif_edge_mass_balance",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "a135ca377e588aaaae3a1614675def6e9d907f89",
+        "bytes": 6533,
+        "sha256": "6459171fe0994ca32159bac7cbb869de53ae2d6052c926b25670f8e5fe5a0ec1"
+      },
+      "source_start_utf16": 3193,
+      "source_end_utf16": 3561,
+      "source_start_byte": 3227,
+      "source_end_byte": 3605,
+      "full_header": "theorem motif_edge_mass_balance {a b : Frame} (e : MotifEdge a b) :\n    ∃ C : Nat, b.motif.sum+9*C = 2*a.motif.sum",
+      "full_declaration": "theorem motif_edge_mass_balance {a b : Frame} (e : MotifEdge a b) :\n    ∃ C : Nat, b.motif.sum+9*C = 2*a.motif.sum := by\n  obtain ⟨C, hC⟩ := pairPath_loop_mass_balance e.loop\n  have hbridge : (b.motif++e.bridge).sum = (e.bridge++e.outMotif).sum :=\n    congrArg (fun xs : List Nat => xs.sum) e.bridge_layout\n  simp only [nat_sum_append] at hbridge\n  exact ⟨C, by omega⟩",
+      "header_identity": {
+        "git_blob": "12caab9f05fc5c207f2fc37839e1ce40a06a047a",
+        "bytes": 116,
+        "sha256": "669a308b10af7c07d48f58df93002d2d8be9242ce11b91d98998ad5940d2484e"
+      },
+      "declaration_identity": {
+        "git_blob": "bf4d9ad89ca8a50acda273fdb0a7497ea3714761",
+        "bytes": 378,
+        "sha256": "091a5af1dec472fa2e9c4925896c8041bd13e9a45f8b284dee2b2f08914999b8"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          124
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "budgetSum",
+      "qualified_name": "P196.OriginalMotifCycleBudget.budgetSum",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 4303,
+      "source_end_utf16": 4386,
+      "source_start_byte": 4349,
+      "source_end_byte": 4436,
+      "full_header": "def budgetSum (g : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def budgetSum (g : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => budgetSum g n + g n",
+      "header_identity": {
+        "git_blob": "4cab99386a15f0f74bface87fcb25c420b1829a9",
+        "bytes": 45,
+        "sha256": "1b6300d99a24728b85f6c3d18a328426f7e4415a93f2bf2e69438a01e8224c91"
+      },
+      "declaration_identity": {
+        "git_blob": "20454d4d57d5e555c00ebc64cc6160ac5eb4b850",
+        "bytes": 87,
+        "sha256": "40898238dd3545abe91f93e1b96f1e26d12a3769dded8aec70f1145f289a6ac0"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          118
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "edge_motif_length",
+      "qualified_name": "P196.OriginalMotifCycleBudget.edge_motif_length",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 881,
+      "source_end_utf16": 1111,
+      "source_start_byte": 881,
+      "source_end_byte": 1111,
+      "full_header": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length",
+      "full_declaration": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length := by\n  have h := congrArg List.length e.bridge_layout\n  simp only [List.length_append] at h\n  have hl := path_length e.loop\n  omega",
+      "header_identity": {
+        "git_blob": "a45eb66f222e0fa966b8be81004751a1db991f63",
+        "bytes": 97,
+        "sha256": "c98de08769488c22f1a1c932f9dd5c62e0eab8c688c3028fe7284df6678be5c9"
+      },
+      "declaration_identity": {
+        "git_blob": "603cae1226788939229df786fbf364f8c827462c",
+        "bytes": 230,
+        "sha256": "36b239f15039f3be44e49028445ea175fc0d61bd5c811a00f4df80710c982adb"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          118
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "returning_cycle_rigid_left",
+      "qualified_name": "P196.OriginalMotifCycleBudget.returning_cycle_rigid_left",
+      "private": false,
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 1634,
+      "source_end_utf16": 3675,
+      "source_start_byte": 1634,
+      "source_end_byte": 3721,
+      "full_header": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right",
+      "full_declaration": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right := by\n  have hmono : ∀ r, r ≤ p → ∀ i, i ≤ r →\n      (f r).left.length ≤ (f i).left.length := by\n    intro r\n    induction r with\n    | zero =>\n      intro hr i hi\n      have he : i = 0 := by omega\n      subst i\n      exact Nat.le_refl _\n    | succ r ih =>\n      intro hr i hi\n      by_cases hir : i ≤ r\n      · have hp := ih (by omega) i hir\n        have hs := edge_left_budget (e r (by omega))\n        omega\n      · have he : i = r + 1 := by omega\n        subst i\n        exact Nat.le_refl _\n  have h0 := hmono j (by omega) 0 (by omega)\n  have hp := hmono p (Nat.le_refl _) (j+1) (by omega)\n  have hr := congrArg (fun a : Frame => a.left.length) hreturn\n  change (f p).left.length = (f 0).left.length at hr\n  have hs := edge_left_budget (e j hj)\n  have heq : (f (j+1)).left.length = (f j).left.length := by omega\n  have hb : (e j hj).bridge.length = 0 := by omega\n  have hnil : (e j hj).bridge = [] := by\n    cases hb' : (e j hj).bridge with\n    | nil => rfl\n    | cons a B => simp [hb'] at hb\n  have hprod : (f (j+1)).motif.length * (e j hj).leftAdded = 0 := by omega\n  have hgain : (f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0 := by\n    intro hm\n    rcases Nat.mul_eq_zero.mp hprod with h | h\n    · exfalso\n      apply hm\n      cases he : (f (j+1)).motif with\n      | nil => rfl\n      | cons a B => simp [he] at h\n    · exact h\n  have hm := (e j hj).bridge_layout\n  have hright := (e j hj).right_layout\n  rw [hnil] at hm hright\n  simp only [List.append_nil, List.nil_append] at hm hright\n  exact ⟨heq, hnil, hgain, hm.symm, hright⟩",
+      "header_identity": {
+        "git_blob": "19debee43d07060c42ed2f7808df3dcc619d9abb",
+        "bytes": 522,
+        "sha256": "bb0b86f840b05af679a6e980829a4379c46e969226ea4233d2ce980918005a57"
+      },
+      "declaration_identity": {
+        "git_blob": "f90b3afc8e01a35b4993946e217ab0e9d6f492a7",
+        "bytes": 2087,
+        "sha256": "fa6284e61b0b2a9fcda69b0cb0f5ae42a4e2d5c1ad57c195ecff56612d5f6918"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          118
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 14,
+      "module": "P196.OriginalMotifGainResidue",
+      "namespace": "P196.OriginalMotifGainResidue",
+      "name": "nat_sum_append",
+      "qualified_name": "P196.OriginalMotifGainResidue.nat_sum_append",
+      "private": true,
+      "visibility": "PRIVATE_LITERAL_DONOR",
+      "source": {
+        "git_blob": "d903394f8d70f99b7f627b670882ee9f47da15e8",
+        "bytes": 9503,
+        "sha256": "38b20eeaf9260f258e25fb1190e698484c87523a0fe5143aa35a8585770dd6a3"
+      },
+      "source_start_utf16": 957,
+      "source_end_utf16": 1222,
+      "source_start_byte": 957,
+      "source_end_byte": 1222,
+      "full_header": "private theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum",
+      "full_declaration": "private theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append,List.sum_nil,Nat.zero_add]\n  | cons a xs ih =>\n      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]",
+      "header_identity": {
+        "git_blob": "f8fb1ba254e25b4038520b20b70da3276d25b235",
+        "bytes": 82,
+        "sha256": "0414b15cbb271dedddafed61efedf7448710de235b83df05d5c673a3282243ca"
+      },
+      "declaration_identity": {
+        "git_blob": "72f8ece4994e01e4500f995bee07c5a25511372d",
+        "bytes": 265,
+        "sha256": "244063b93d6e3d85099903c3caabfee60d7ada0f7541eb9a7c2c03e321b8bf2e"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          127
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "index": 15,
+      "module": "P196.OriginalMotifGainResidue",
+      "namespace": "P196.OriginalMotifGainResidue",
+      "name": "motifPower_sum",
+      "qualified_name": "P196.OriginalMotifGainResidue.motifPower_sum",
+      "private": true,
+      "visibility": "PRIVATE_LITERAL_DONOR",
+      "source": {
+        "git_blob": "d903394f8d70f99b7f627b670882ee9f47da15e8",
+        "bytes": 9503,
+        "sha256": "38b20eeaf9260f258e25fb1190e698484c87523a0fe5143aa35a8585770dd6a3"
+      },
+      "source_start_utf16": 1496,
+      "source_end_utf16": 1776,
+      "source_start_byte": 1496,
+      "source_end_byte": 1776,
+      "full_header": "private theorem motifPower_sum (B : List Nat) (n : Nat) :\n    (motifPower B n).sum = n * B.sum",
+      "full_declaration": "private theorem motifPower_sum (B : List Nat) (n : Nat) :\n    (motifPower B n).sum = n * B.sum := by\n  induction n with\n  | zero => simp only [motifPower, List.sum_nil, Nat.zero_mul]\n  | succ n ih =>\n    rw [motifPower, nat_sum_append, ih, Nat.succ_mul]\n    exact Nat.add_comm _ _",
+      "header_identity": {
+        "git_blob": "35a58deb1de2226ac5dd3fec4fdbd0a50d341e60",
+        "bytes": 94,
+        "sha256": "da21954f87f6aee5311187a6cebe23d981a7493c25db1cd57a7023986d7d95c0"
+      },
+      "declaration_identity": {
+        "git_blob": "391498649556a43d9474e043cd01b195fa7144a4",
+        "bytes": 280,
+        "sha256": "6cef24180b4c88dfff1edc399b4baa9c4e939c363becf3e5561a5f75b3f60b52"
+      },
+      "current_qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          127
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    }
+  ],
+  "contract_document": {
+    "git_blob": "944e2ccf034bacc1f67b39b50ce78b3721527143",
+    "bytes": 91476,
+    "sha256": "2eeebbbfbb4cee46fdc601446cd5e1af97cfac30a7df1c65a6b1063258d44062"
+  },
+  "whole_supplier_sources": [
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          27
+        ],
+        "status": "RESTORED_EXACT_PRIOR_QUALIFIED_OBJECT",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "module": "P196.OriginalMotifCertificate",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "object": {
+        "bytes": 638824,
+        "git_blob": "6125656fb95c0ce5e7f5ad55a8e0b4e7eddc7819",
+        "sha256": "46366d2da09065f56cf475aec5c3bdc630dda4e8449f279404ab027b079de5f9"
+      },
+      "qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          106
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "object": {
+        "bytes": 470864,
+        "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+        "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+      },
+      "qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          100
+        ],
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "module": "P196.OriginalMotifPortBalance",
+      "source": {
+        "git_blob": "a135ca377e588aaaae3a1614675def6e9d907f89",
+        "bytes": 6533,
+        "sha256": "6459171fe0994ca32159bac7cbb869de53ae2d6052c926b25670f8e5fe5a0ec1"
+      },
+      "object": {
+        "bytes": 422272,
+        "git_blob": "c2959b16bd3d404a64e01feebdba77758af9f248",
+        "sha256": "e4884eb80cdba6501189cd08f0282cdb3fec057b67ea6aade3fa0de56a03604f"
+      },
+      "qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          124
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "module": "P196.OriginalMotifCycleBudget",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "object": {
+        "bytes": 421912,
+        "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+        "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+      },
+      "qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          118
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    },
+    {
+      "module": "P196.OriginalMotifGainResidue",
+      "source": {
+        "git_blob": "d903394f8d70f99b7f627b670882ee9f47da15e8",
+        "bytes": 9503,
+        "sha256": "38b20eeaf9260f258e25fb1190e698484c87523a0fe5143aa35a8585770dd6a3"
+      },
+      "object": {
+        "bytes": 1475320,
+        "git_blob": "2c72f65538ca4731faddc3d6e48769bbb098c2dc",
+        "sha256": "22465cbe1ed90be923322618612cae3ce52595bf07309d4339f157b81c9e3292"
+      },
+      "qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          127
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true
+      }
+    }
+  ],
+  "standard_library_reuse": {
+    "document": {
+      "git_blob": "449e712873c534f43f8faa66dfaae25a6d55adaf",
+      "bytes": 729592,
+      "sha256": "8a86863ba05dbe7275ea242b286ffb55718bf3429870ab98dea2e72e951dc020"
+    },
+    "release": "Lean v4.19.0",
+    "complete_contracts": [
+      {
+        "name": "Eq.symm",
+        "private": false,
+        "source_start_utf16": 12532,
+        "source_end_utf16": 12613,
+        "full_header": "@[symm] theorem Eq.symm {α : Sort u} {a b : α} (h : Eq a b) : Eq b a",
+        "full_declaration": "@[symm] theorem Eq.symm {α : Sort u} {a b : α} (h : Eq a b) : Eq b a :=\n  h ▸ rfl",
+        "index": 0,
+        "module": "Init.Prelude",
+        "namespace": "",
+        "qualified_name": "Eq.symm",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Prelude.lean",
+        "source_start_byte": 12672,
+        "source_end_byte": 12757,
+        "header_identity": {
+          "git_blob": "99c2979f660d123dbd3f4dfa63db931838e8ff18",
+          "bytes": 70,
+          "sha256": "e8b1dd31f3161fcfeb74f96250b5a2f4f7456578f1b3ca82127938c996d5df49"
+        },
+        "declaration_identity": {
+          "git_blob": "30e73d1b1b4e4e208bdf8e12b5ee6b7e5412054c",
+          "bytes": 85,
+          "sha256": "0f45b791a77429a4f1bed261c2533a0d303f4cb52d37728bd574776b0a32ba64"
+        },
+        "used_by": [
+          "P196.OriginalMotifSquare"
+        ],
+        "qualification": "Complete exact official Lean4.19.0 standard-library declaration; no source or object invocation."
+      },
+      {
+        "name": "Eq.trans",
+        "private": false,
+        "source_start_utf16": 12981,
+        "source_end_utf16": 13072,
+        "full_header": "theorem Eq.trans {α : Sort u} {a b c : α} (h₁ : Eq a b) (h₂ : Eq b c) : Eq a c",
+        "full_declaration": "theorem Eq.trans {α : Sort u} {a b c : α} (h₁ : Eq a b) (h₂ : Eq b c) : Eq a c :=\n  h₂ ▸ h₁",
+        "index": 1,
+        "module": "Init.Prelude",
+        "namespace": "",
+        "qualified_name": "Eq.trans",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Prelude.lean",
+        "source_start_byte": 13137,
+        "source_end_byte": 13240,
+        "header_identity": {
+          "git_blob": "a2a7fab139283c191c83a7167d1e71102aaba0f7",
+          "bytes": 84,
+          "sha256": "1499ca6c2c8fbeb78d7bfd217ba1877c73f4a1546bae9192d0cc407dfaecd46d"
+        },
+        "declaration_identity": {
+          "git_blob": "885ea5bd001bf648e5903bf2a07234dac37bfb61",
+          "bytes": 103,
+          "sha256": "3aebda857f4e0672ff57342e5afa6e7882096f2e445999c9ea7b95edf1fc780b"
+        },
+        "used_by": [
+          "P196.OriginalMotifSquare"
+        ],
+        "qualification": "Complete exact official Lean4.19.0 standard-library declaration; no source or object invocation."
+      },
+      {
+        "name": "cons_append",
+        "private": false,
+        "source_start_utf16": 21857,
+        "source_end_utf16": 21948,
+        "full_header": "@[simp] theorem cons_append {a : α} {as bs : List α} : (a::as) ++ bs = a::(as ++ bs)",
+        "full_declaration": "@[simp] theorem cons_append {a : α} {as bs : List α} : (a::as) ++ bs = a::(as ++ bs) := rfl",
+        "index": 2,
+        "namespace": "List",
+        "qualified_name": "List.cons_append",
+        "source": {
+          "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+          "bytes": 86710,
+          "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+        },
+        "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+        "header_identity": {
+          "git_blob": "b8db543f7055ae71b6c7f51b9337528922640508",
+          "bytes": 86,
+          "sha256": "2d6ed1f799eb7ac531c79562520929baf6f66b0052ee053def5945e9cb8ddcfd"
+        },
+        "declaration_identity": {
+          "git_blob": "1f7e12e39b333bf0ba27e7c582ebb1da6d1ba73f",
+          "bytes": 93,
+          "sha256": "513400c534f07aa82575a0e6a282f9fbc62bc39d566adeae0afc56e032f357a9"
+        },
+        "module": "Init.Data.List.Basic",
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+        "source_start_byte": 22328,
+        "source_end_byte": 22421
+      },
+      {
+        "module": "Init.Data.List.Basic",
+        "namespace": "List",
+        "name": "length_nil",
+        "qualified_name": "List.length_nil",
+        "source": {
+          "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+          "bytes": 86710,
+          "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+        "source_start_utf16": 3080,
+        "source_end_utf16": 3142,
+        "source_start_byte": 3085,
+        "source_end_byte": 3148,
+        "full_header": "@[simp] theorem length_nil : length ([] : List α) = 0",
+        "full_declaration": "@[simp] theorem length_nil : length ([] : List α) = 0 :=\n  rfl",
+        "header_identity": {
+          "git_blob": "2d63a3c87f5867715d81e0de0df0486deb455df8",
+          "bytes": 54,
+          "sha256": "e5409ea2eea7fa140dcd8b159ebb5b188c296a93d9e341772b8d11e903897238"
+        },
+        "declaration_identity": {
+          "git_blob": "95c8e7c3d2d062b62e0ffe70856ff87e0c259e8e",
+          "bytes": 63,
+          "sha256": "3164bec24d1bad66cf0e73aa60d21762997ea3e8ff67f241b38b9bf39e204c3c"
+        },
+        "qualification": "Exact official Lean v4.19.0 defining source; existing SDK import boundary.",
+        "index": 3
+      },
+      {
+        "name": "length_pos_iff",
+        "private": false,
+        "source_start_utf16": 6011,
+        "source_end_utf16": 6132,
+        "full_header": "theorem length_pos_iff {l : List α} : 0 < length l ↔ l ≠ []",
+        "full_declaration": "theorem length_pos_iff {l : List α} : 0 < length l ↔ l ≠ [] :=\n  Nat.pos_iff_ne_zero.trans (not_congr length_eq_zero_iff)",
+        "index": 4,
+        "module": "Init.Data.List.Lemmas",
+        "namespace": "List",
+        "qualified_name": "List.length_pos_iff",
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Lemmas.lean",
+        "source_start_byte": 6137,
+        "source_end_byte": 6263,
+        "header_identity": {
+          "git_blob": "200bb00f6d88cf4dece64446208c883eb5f7112e",
+          "bytes": 64,
+          "sha256": "9464539036874ad90dbfb37d1e1a957be0c36fcef74c2bd7139ffedfa2e59a54"
+        },
+        "declaration_identity": {
+          "git_blob": "9180f04492dadb882efda4c3df77babed86d5e6f",
+          "bytes": 126,
+          "sha256": "39bc125e20e7d394c4b6dcc7a065614a9e92d6bb545a8c0c100d8f87993c99f8"
+        },
+        "used_by": [
+          "P196.OriginalMotifSquare"
+        ],
+        "qualification": "Complete exact official Lean4.19.0 standard-library declaration; no source or object invocation."
+      },
+      {
+        "name": "nil_append",
+        "private": false,
+        "source_start_utf16": 21793,
+        "source_end_utf16": 21856,
+        "full_header": "@[simp] theorem nil_append (as : List α) : [] ++ as = as",
+        "full_declaration": "@[simp] theorem nil_append (as : List α) : [] ++ as = as := rfl",
+        "index": 5,
+        "namespace": "List",
+        "qualified_name": "List.nil_append",
+        "source": {
+          "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+          "bytes": 86710,
+          "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+        },
+        "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+        "header_identity": {
+          "git_blob": "c616e98e1812f397b6ceab80b7bec8eafa3abe2a",
+          "bytes": 57,
+          "sha256": "9bb3a8c3ef334a75733371368a12834b07e73e29eef240ce37ac3502f3bd011f"
+        },
+        "declaration_identity": {
+          "git_blob": "c3c3cd6fa8920d1010800786cb0d232cd8f61f4d",
+          "bytes": 64,
+          "sha256": "5aa8791752e6bf18320092d0a9d576e74a45e7833a028ca8819397d0cd6cc240"
+        },
+        "module": "Init.Data.List.Basic",
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+        "source_start_byte": 22263,
+        "source_end_byte": 22327
+      },
+      {
+        "name": "sum_cons",
+        "private": false,
+        "source_start_utf16": 66748,
+        "source_end_utf16": 66842,
+        "full_header": "@[simp] theorem sum_cons [Add α] [Zero α] {a : α} {l : List α} : (a::l).sum = a + l.sum",
+        "full_declaration": "@[simp] theorem sum_cons [Add α] [Zero α] {a : α} {l : List α} : (a::l).sum = a + l.sum := rfl",
+        "index": 6,
+        "namespace": "List",
+        "qualified_name": "List.sum_cons",
+        "source": {
+          "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+          "bytes": 86710,
+          "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+        },
+        "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+        "header_identity": {
+          "git_blob": "885e3b74c2530a9a28d046d945a974f63cce5f6f",
+          "bytes": 91,
+          "sha256": "228992644ac72a7c44e96908a44ce32aac0aa4ac417a6cdfb3b4119a2a385460"
+        },
+        "declaration_identity": {
+          "git_blob": "0aa362ca2eee7ea0f1a82c0b7e27d829cd4f141b",
+          "bytes": 98,
+          "sha256": "f31c5688c7fd6d77b441ea3c127db43bf47940c338d9584c0e8ec53a4f785dd8"
+        },
+        "module": "Init.Data.List.Basic",
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+        "source_start_byte": 68514,
+        "source_end_byte": 68612
+      },
+      {
+        "name": "sum_nil",
+        "private": false,
+        "source_start_utf16": 66676,
+        "source_end_utf16": 66747,
+        "full_header": "@[simp] theorem sum_nil [Add α] [Zero α] : ([] : List α).sum = 0",
+        "full_declaration": "@[simp] theorem sum_nil [Add α] [Zero α] : ([] : List α).sum = 0 := rfl",
+        "index": 7,
+        "namespace": "List",
+        "qualified_name": "List.sum_nil",
+        "source": {
+          "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+          "bytes": 86710,
+          "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+        },
+        "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+        "header_identity": {
+          "git_blob": "c5d7180d3c6c7ecc455310a109db3fa0d3a5dc90",
+          "bytes": 67,
+          "sha256": "a12c5654847f53ab3903a8693ba22f85afc8e4c6e23fa861eaf04773d7a13fe3"
+        },
+        "declaration_identity": {
+          "git_blob": "f71088cda2644e88444691b1aa9a784afac514c5",
+          "bytes": 74,
+          "sha256": "96b14bb55b5fc976933413a43c8cfecc184d40e14728193a9666a2b2097b045c"
+        },
+        "module": "Init.Data.List.Basic",
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+        "source_start_byte": 68439,
+        "source_end_byte": 68513
+      },
+      {
+        "name": "add_assoc",
+        "private": false,
+        "source_start_utf16": 5572,
+        "source_end_utf16": 5724,
+        "full_header": "protected theorem add_assoc : ∀ (n m k : Nat), (n + m) + k = n + (m + k)",
+        "full_declaration": "protected theorem add_assoc : ∀ (n m k : Nat), (n + m) + k = n + (m + k)\n  | _, _, 0      => rfl\n  | n, m, succ k => congrArg succ (Nat.add_assoc n m k)",
+        "index": 8,
+        "namespace": "Nat",
+        "qualified_name": "Nat.add_assoc",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "header_identity": {
+          "git_blob": "8924d4253012e53db4cb8cfc90ecb4984557fd0c",
+          "bytes": 74,
+          "sha256": "c1844bdf3648cf080eb93b45654cd37fec2c839c4e5ec05bdf23c0437d0f340a"
+        },
+        "declaration_identity": {
+          "git_blob": "f4d6def3296a667153730ec535b3055082946c60",
+          "bytes": 154,
+          "sha256": "c6a9d7329941f007152ad179dcf7e278ca81f6446c6e08865b46fac1a6645cef"
+        },
+        "module": "Init.Data.Nat.Basic",
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "source_start_byte": 5683,
+        "source_end_byte": 5837
+      },
+      {
+        "name": "add_comm",
+        "private": false,
+        "source_start_utf16": 5276,
+        "source_end_utf16": 5506,
+        "full_header": "protected theorem add_comm : ∀ (n m : Nat), n + m = m + n",
+        "full_declaration": "protected theorem add_comm : ∀ (n m : Nat), n + m = m + n\n  | n, 0   => Eq.symm (Nat.zero_add n)\n  | n, m+1 => by\n    have : succ (n + m) = succ (m + n) := by apply congrArg; apply Nat.add_comm\n    rw [succ_add m n]\n    apply this",
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "qualified_name": "Nat.add_comm",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "header_identity": {
+          "git_blob": "5b6d6111ec96d3eaedbdb136a781a9b9c84dd8d3",
+          "bytes": 59,
+          "sha256": "bbbc56536dc54c2de30fa814e0bb37901206a4a1b77a985064cdc04a6dda1c06"
+        },
+        "declaration_identity": {
+          "git_blob": "431c019b93eb9fcfecfe0829253c48afb85ae788",
+          "bytes": 232,
+          "sha256": "485f7ae2632cace46e6bc869a8d721f517c0d34599be46ac52d22c10dfe95dc4"
+        },
+        "index": 9,
+        "source_start_byte": 5378,
+        "source_end_byte": 5610
+      },
+      {
+        "name": "add_mod",
+        "private": false,
+        "source_start_utf16": 24393,
+        "source_end_utf16": 24500,
+        "full_header": "theorem add_mod (a b n : Nat) : (a + b) % n = ((a % n) + (b % n)) % n",
+        "full_declaration": "theorem add_mod (a b n : Nat) : (a + b) % n = ((a % n) + (b % n)) % n := by\n  rw [add_mod_mod, mod_add_mod]",
+        "module": "Init.Data.Nat.Lemmas",
+        "namespace": "Nat",
+        "qualified_name": "Nat.add_mod",
+        "source": {
+          "git_blob": "253cc7cfc10d7f40e4b146c8055687ed47119664",
+          "bytes": 41711,
+          "sha256": "047967a38c54547874da0d8fdd8cfeeac753cbfdd07bfed45c5c1e9cb5d2ee21"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Lemmas.lean",
+        "header_identity": {
+          "git_blob": "f2a7aa888e62789992f7c011b26ebc7393d4812a",
+          "bytes": 69,
+          "sha256": "694ad49101bae2e15e73800211feed58b94731885a477a4d0c2d48108d8bc8e2"
+        },
+        "declaration_identity": {
+          "git_blob": "b8e792c9e98be9620748c9509d075aec59bce1ed",
+          "bytes": 107,
+          "sha256": "0a0a5beda430478e3005ed2a193f00b9cdabaca94cf60dc1bd41e0eb012ec4e5"
+        },
+        "index": 10,
+        "source_start_byte": 25091,
+        "source_end_byte": 25198
+      },
+      {
+        "name": "add_mul",
+        "private": false,
+        "source_start_utf16": 8338,
+        "source_end_utf16": 8436,
+        "full_header": "protected theorem add_mul (n m k : Nat) : (n + m) * k = n * k + m * k",
+        "full_declaration": "protected theorem add_mul (n m k : Nat) : (n + m) * k = n * k + m * k :=\n  Nat.right_distrib n m k",
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "qualified_name": "Nat.add_mul",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "header_identity": {
+          "git_blob": "4898879c71743de61dd0e11bdfa59177be910f91",
+          "bytes": 69,
+          "sha256": "de66ab4f010a1b4ba398b7f69b035fc2280d3fc3ec4151f2de80a681eb9e1a28"
+        },
+        "declaration_identity": {
+          "git_blob": "4959ea4741fc69a857911b230076d084748d7813",
+          "bytes": 98,
+          "sha256": "a1fde4fd7188636b5743dc4e7163ad34079f7e1a2d3c0b28c0f767306745cb77"
+        },
+        "index": 11,
+        "source_start_byte": 8506,
+        "source_end_byte": 8604
+      },
+      {
+        "name": "Nat.add_zero",
+        "private": false,
+        "source_start_utf16": 27963,
+        "source_end_utf16": 28030,
+        "full_header": "@[simp] protected theorem Nat.add_zero (n : Nat) : n + 0 = n",
+        "full_declaration": "@[simp] protected theorem Nat.add_zero (n : Nat) : n + 0 = n := rfl",
+        "index": 12,
+        "namespace": "Nat",
+        "qualified_name": "Nat.add_zero",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "header_identity": {
+          "git_blob": "6aec69a98bf135ceb67f85db8bcbc696558d29ec",
+          "bytes": 60,
+          "sha256": "352722d1d4a04f9e374b3bf2092c77d16a6972b5c61480f637d46b06b55775f3"
+        },
+        "declaration_identity": {
+          "git_blob": "401b5e6fbadb5c9d380cfa91fe6f5a05ac28c084",
+          "bytes": 67,
+          "sha256": "67713fa90c5e3d17073900cf0be3ffb39a7c0a85f1c10bdd1a4bd32de8508a3e"
+        },
+        "module": "Init.Core",
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "source_start_byte": 28735,
+        "source_end_byte": 28802
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "Nat",
+        "name": "le_refl",
+        "qualified_name": "Nat.le_refl",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Prelude.lean",
+        "source_start_utf16": 69811,
+        "source_end_utf16": 69879,
+        "source_start_byte": 71398,
+        "source_end_byte": 71466,
+        "full_header": "protected theorem Nat.le_refl (n : Nat) : LE.le n n",
+        "full_declaration": "protected theorem Nat.le_refl (n : Nat) : LE.le n n :=\n  Nat.le.refl",
+        "header_identity": {
+          "git_blob": "6118659a62b464623218de14b341628980c638aa",
+          "bytes": 51,
+          "sha256": "c78dba4284ef663a121b31f78c8142b6edcd4fed1ed16ef782ecfde7acbc42ed"
+        },
+        "declaration_identity": {
+          "git_blob": "ffb6cab469c226e12c03d0e716122e6b9f771bc3",
+          "bytes": 68,
+          "sha256": "33cdc947e97e7077dfe3126f15ea74ad7a274b237ff48750768a52c35c22a98e"
+        },
+        "qualification": "Exact official Lean v4.19.0 defining source, inherited official SDK boundary.",
+        "index": 13
+      },
+      {
+        "module": "Init.Data.Nat.Div.Basic",
+        "qualified_name": "Nat.mod_add_div",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "source_start_utf16": 11790,
+        "source_end_utf16": 12037,
+        "source_start_byte": 12097,
+        "source_end_byte": 12346,
+        "full_header": "theorem mod_add_div (m k : Nat) : m % k + k * (m / k) = m",
+        "full_declaration": "theorem mod_add_div (m k : Nat) : m % k + k * (m / k) = m := by\n  induction m, k using mod.inductionOn with rw [div_eq, mod_eq]\n  | base x y h => simp [h]\n  | ind x y h IH => simp [h]; rw [Nat.mul_succ, ← Nat.add_assoc, IH, Nat.sub_add_cancel h.2]",
+        "header_identity": {
+          "git_blob": "0e1a311d98a83a5e8daf100807b759ffe359c920",
+          "bytes": 57,
+          "sha256": "ef1e7ce66d476e90179d43ca84c89f83074b18ebc988c2c8a8dee4bca103e6ec"
+        },
+        "declaration_identity": {
+          "git_blob": "ea67c4b4cea622714e1d4e7667d32655836e19f5",
+          "bytes": 249,
+          "sha256": "66a13b7236d254613032d67ec4fbc43ae15f4882ba1e45721fc2a1bdd5f1837f"
+        },
+        "index": 14
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "qualified_name": "Nat.mul_add",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "source_start_utf16": 8239,
+        "source_end_utf16": 8336,
+        "source_start_byte": 8407,
+        "source_end_byte": 8504,
+        "full_header": "protected theorem mul_add (n m k : Nat) : n * (m + k) = n * m + n * k",
+        "full_declaration": "protected theorem mul_add (n m k : Nat) : n * (m + k) = n * m + n * k :=\n  Nat.left_distrib n m k",
+        "header_identity": {
+          "git_blob": "12f25f3c6ed77c2f978a2b02e9083e4475f7b1ce",
+          "bytes": 69,
+          "sha256": "4f860881ff17efac62abc3e012068e0b4acd52c03a84dfc1781ea7c16c809c7a"
+        },
+        "declaration_identity": {
+          "git_blob": "8ae1f2849acb6dd9837b515eb765b10ae8b6c843",
+          "bytes": 97,
+          "sha256": "b1a3a9ff6da9ac92febcd016745677ad4cb493839ad55407b3b5e9a8f4908109"
+        },
+        "index": 15
+      },
+      {
+        "name": "mul_assoc",
+        "private": false,
+        "source_start_utf16": 8438,
+        "source_end_utf16": 8612,
+        "full_header": "protected theorem mul_assoc : ∀ (n m k : Nat), (n * m) * k = n * (m * k)",
+        "full_declaration": "protected theorem mul_assoc : ∀ (n m k : Nat), (n * m) * k = n * (m * k)\n  | _, _, 0      => rfl\n  | n, m, succ k => by simp [mul_succ, Nat.mul_assoc n m k, Nat.left_distrib]",
+        "index": 16,
+        "namespace": "Nat",
+        "qualified_name": "Nat.mul_assoc",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "header_identity": {
+          "git_blob": "51a45a3e18d3028909f72b3c7cd2d8c6c63b238e",
+          "bytes": 74,
+          "sha256": "639e7953971b8d46cd75bfddd7df8f244859fd09d8d6f6136cc34c960b4bac5f"
+        },
+        "declaration_identity": {
+          "git_blob": "cc83402ce5990c2474c57fc582d0495e6f5bfd56",
+          "bytes": 176,
+          "sha256": "6c1cf2957052c29be7be0190c90d6ffcfc125fb31da14a49ef1cc4fcf791958d"
+        },
+        "module": "Init.Data.Nat.Basic",
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "source_start_byte": 8606,
+        "source_end_byte": 8782
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "qualified_name": "Nat.mul_comm",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "source_start_utf16": 7271,
+        "source_end_utf16": 7488,
+        "source_start_byte": 7413,
+        "source_end_byte": 7642,
+        "full_header": "protected theorem mul_comm : ∀ (n m : Nat), n * m = m * n",
+        "full_declaration": "protected theorem mul_comm : ∀ (n m : Nat), n * m = m * n\n  | n, 0      => (Nat.zero_mul n).symm ▸ (Nat.mul_zero n).symm ▸ rfl\n  | n, succ m => (mul_succ n m).symm ▸ (succ_mul m n).symm ▸ (Nat.mul_comm n m).symm ▸ rfl",
+        "header_identity": {
+          "git_blob": "02f8a9cd41c1eb0c77225bc1128dfff61b148ed6",
+          "bytes": 59,
+          "sha256": "f8c57aa05ba3cb5ba49202bb32990473baa282fb725fec3e4eb262f98218679e"
+        },
+        "declaration_identity": {
+          "git_blob": "dc77cb5cff86df8e61ab14b9c9ba43fcc1d5c4c3",
+          "bytes": 229,
+          "sha256": "90dbc70777a8641be7dcb171c76559364f8479738818156f550f4b8d59639077"
+        },
+        "index": 17
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "qualified_name": "Nat.mul_left_comm",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "source_start_utf16": 8679,
+        "source_end_utf16": 8814,
+        "source_start_byte": 8856,
+        "source_end_byte": 8993,
+        "full_header": "protected theorem mul_left_comm (n m k : Nat) : n * (m * k) = m * (n * k)",
+        "full_declaration": "protected theorem mul_left_comm (n m k : Nat) : n * (m * k) = m * (n * k) := by\n  rw [← Nat.mul_assoc, Nat.mul_comm n m, Nat.mul_assoc]",
+        "header_identity": {
+          "git_blob": "0fe0f8cf97ae5be39a7aa8b0878103772b8d7c33",
+          "bytes": 73,
+          "sha256": "854d6e94630f105fa61db392630005b2c7fd4e4d93845a9d20089b02b8816080"
+        },
+        "declaration_identity": {
+          "git_blob": "72feb1f4204fffd1f2b78b4e96a7aeb2eefd825e",
+          "bytes": 137,
+          "sha256": "e80686d5f279c96c5b4cb0496dd8b907fda4f007ad81877f8416a3b05268104b"
+        },
+        "index": 18
+      },
+      {
+        "name": "mul_mod",
+        "private": false,
+        "source_start_utf16": 23485,
+        "source_end_utf16": 23825,
+        "full_header": "theorem mul_mod (a b n : Nat) : a * b % n = (a % n) * (b % n) % n",
+        "full_declaration": "theorem mul_mod (a b n : Nat) : a * b % n = (a % n) * (b % n) % n := by\n  rw (occs := [1]) [← mod_add_div a n]\n  rw (occs := [1]) [← mod_add_div b n]\n  rw [Nat.add_mul, Nat.mul_add, Nat.mul_add,\n    Nat.mul_assoc, Nat.mul_assoc, ← Nat.mul_add n, add_mul_mod_self_left,\n    Nat.mul_comm _ (n * (b / n)), Nat.mul_assoc, add_mul_mod_self_left]",
+        "module": "Init.Data.Nat.Lemmas",
+        "namespace": "Nat",
+        "qualified_name": "Nat.mul_mod",
+        "source": {
+          "git_blob": "253cc7cfc10d7f40e4b146c8055687ed47119664",
+          "bytes": 41711,
+          "sha256": "047967a38c54547874da0d8fdd8cfeeac753cbfdd07bfed45c5c1e9cb5d2ee21"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Lemmas.lean",
+        "header_identity": {
+          "git_blob": "24d42983f0bb941a6873f3a2845a2904d9e8159b",
+          "bytes": 65,
+          "sha256": "244d23e59dd1c7cd29f6f09f293137c66d57fa10966b3063b62e9806473d81d2"
+        },
+        "declaration_identity": {
+          "git_blob": "599cf7f446fc3176a9ed27207fb1a60da8ee4353",
+          "bytes": 346,
+          "sha256": "43c233052d9fccc70dfe25ebbc2ae2ed8cc16a51f513bfce0a543a1e64eb02b1"
+        },
+        "index": 19,
+        "source_start_byte": 24175,
+        "source_end_byte": 24521
+      },
+      {
+        "name": "mul_zero",
+        "private": false,
+        "source_start_utf16": 6674,
+        "source_end_utf16": 6739,
+        "full_header": "@[simp] protected theorem mul_zero (n : Nat) : n * 0 = 0",
+        "full_declaration": "@[simp] protected theorem mul_zero (n : Nat) : n * 0 = 0 :=\n  rfl",
+        "index": 20,
+        "namespace": "Nat",
+        "qualified_name": "Nat.mul_zero",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "header_identity": {
+          "git_blob": "774320b590f9d493da6c04aa2742d550acc292c8",
+          "bytes": 56,
+          "sha256": "d0bd5fbce3dbed6e70d28d44c63c5b9c0f6487c4c4c47f802c59631e2649b5f9"
+        },
+        "declaration_identity": {
+          "git_blob": "f766414794a075addd8390762de9aa2d307c0f75",
+          "bytes": 65,
+          "sha256": "86c41303172eabd9b8a56d432ab2e5b0c9f8e9b46edac0d0c81f86b96cc8c0eb"
+        },
+        "module": "Init.Data.Nat.Basic",
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "source_start_byte": 6810,
+        "source_end_byte": 6875
+      },
+      {
+        "name": "one_mul",
+        "private": false,
+        "source_start_utf16": 7632,
+        "source_end_utf16": 7725,
+        "full_header": "@[simp] protected theorem one_mul (n : Nat) : 1 * n = n",
+        "full_declaration": "@[simp] protected theorem one_mul (n : Nat) : 1 * n = n :=\n  Nat.mul_comm n 1 ▸ Nat.mul_one n",
+        "index": 21,
+        "namespace": "Nat",
+        "qualified_name": "Nat.one_mul",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "header_identity": {
+          "git_blob": "a7a9ea7f4fc338dec5137c04d89a4c0b9ea39cde",
+          "bytes": 55,
+          "sha256": "4d499d5c3488c8d696aabdb6c788a74d97c9ecad17c2abefcb27962e28704140"
+        },
+        "declaration_identity": {
+          "git_blob": "438952718d593e53314b9b56c2c58688e70d5a44",
+          "bytes": 95,
+          "sha256": "450e9b3a65b51e1f0da1d00f0b2f8459277d58494fd722d1233201073de55383"
+        },
+        "module": "Init.Data.Nat.Basic",
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "source_start_byte": 7795,
+        "source_end_byte": 7890
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "qualified_name": "Nat.pow_succ",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "source_start_utf16": 29213,
+        "source_end_utf16": 29283,
+        "source_start_byte": 30318,
+        "source_end_byte": 30388,
+        "full_header": "protected theorem pow_succ (n m : Nat) : n^(succ m) = n^m * n",
+        "full_declaration": "protected theorem pow_succ (n m : Nat) : n^(succ m) = n^m * n :=\n  rfl",
+        "header_identity": {
+          "git_blob": "6da1d9d4fadd2147ff3da24bc2312b5fe08c5dc9",
+          "bytes": 61,
+          "sha256": "c0d40c721fb8052be6fb9258eef1a1a55eff7ae10e24d3368bcb750e7ca6a12a"
+        },
+        "declaration_identity": {
+          "git_blob": "d972feb9d72c7dab8ba4adbc49e102ce8ceed405",
+          "bytes": 70,
+          "sha256": "a204dc43334de930429841e0f9fde363e4dfd824c406a353a469979f2bb66bc4"
+        },
+        "index": 22
+      },
+      {
+        "module": "Init.Data.Nat.Basic",
+        "qualified_name": "Nat.pow_zero",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "source_start_utf16": 29359,
+        "source_end_utf16": 29420,
+        "source_start_byte": 30464,
+        "source_end_byte": 30525,
+        "full_header": "@[simp] protected theorem pow_zero (n : Nat) : n^0 = 1",
+        "full_declaration": "@[simp] protected theorem pow_zero (n : Nat) : n^0 = 1 := rfl",
+        "header_identity": {
+          "git_blob": "79a7874e8ede7e7bd2e0a25b871f6035a93751cd",
+          "bytes": 54,
+          "sha256": "660680da853a522adab399ee9161536ebc3effd588033067072af82129b2d4e0"
+        },
+        "declaration_identity": {
+          "git_blob": "54bc2ca79c1590995fd7763b13acca549f7b98cc",
+          "bytes": 61,
+          "sha256": "41e1a0d44ce821cc216bd7a29eab3955c32c172f5df9931430abbc660918b967"
+        },
+        "index": 23
+      },
+      {
+        "name": "succ_mul",
+        "private": false,
+        "source_start_utf16": 7009,
+        "source_end_utf16": 7192,
+        "full_header": "theorem succ_mul (n m : Nat) : (succ n) * m = (n * m) + m",
+        "full_declaration": "theorem succ_mul (n m : Nat) : (succ n) * m = (n * m) + m := by\n  induction m with\n  | zero => rfl\n  | succ m ih => rw [mul_succ, add_succ, ih, mul_succ, add_succ, Nat.add_right_comm]",
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "qualified_name": "Nat.succ_mul",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "header_identity": {
+          "git_blob": "d31f81d522cc6a2d0bd081942d5165f88da125be",
+          "bytes": 57,
+          "sha256": "e212bf3cc8fb0140525516ad67c24b64303de2fa24c5f4e36b243c5be401e652"
+        },
+        "declaration_identity": {
+          "git_blob": "18fbdaf4aa2a29dee86f83108be250eff37409be",
+          "bytes": 183,
+          "sha256": "68b182d81c247eca2687a16c8bad6c2a42498ff5d85e671e8d823bf320153784"
+        },
+        "index": 24,
+        "source_start_byte": 7151,
+        "source_end_byte": 7334
+      },
+      {
+        "name": "zero_add",
+        "private": false,
+        "source_start_utf16": 4614,
+        "source_end_utf16": 4730,
+        "full_header": "@[simp] protected theorem zero_add : ∀ (n : Nat), 0 + n = n",
+        "full_declaration": "@[simp] protected theorem zero_add : ∀ (n : Nat), 0 + n = n\n  | 0   => rfl\n  | n+1 => congrArg succ (Nat.zero_add n)",
+        "index": 25,
+        "namespace": "Nat",
+        "qualified_name": "Nat.zero_add",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "header_identity": {
+          "git_blob": "b945f0bcb0022b0a7d54227f18f2c4a05a04c9f6",
+          "bytes": 61,
+          "sha256": "68eae39f58474126ff10ead0d82af2a2a2ae427bc2e3323c5b9b91aca1bd985a"
+        },
+        "declaration_identity": {
+          "git_blob": "615ba949de221b9287d86b4d8857462300c0d982",
+          "bytes": 118,
+          "sha256": "ed57e8d1c5aff302d72011281ae7ef4008c62e7bb8a504a0dca969268c539f03"
+        },
+        "module": "Init.Data.Nat.Basic",
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "source_start_byte": 4705,
+        "source_end_byte": 4823
+      },
+      {
+        "name": "zero_mul",
+        "private": false,
+        "source_start_utf16": 6873,
+        "source_end_utf16": 7007,
+        "full_header": "@[simp] protected theorem zero_mul : ∀ (n : Nat), 0 * n = 0",
+        "full_declaration": "@[simp] protected theorem zero_mul : ∀ (n : Nat), 0 * n = 0\n  | 0      => rfl\n  | succ n => mul_succ 0 n ▸ (Nat.zero_mul n).symm ▸ rfl",
+        "module": "Init.Data.Nat.Basic",
+        "namespace": "Nat",
+        "qualified_name": "Nat.zero_mul",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean",
+        "header_identity": {
+          "git_blob": "d59188a19d312e9e4f78cc61a2d82e1188d91c18",
+          "bytes": 61,
+          "sha256": "2d03ce9be53621feb97350f0a88197387f23d71753d8945486197b93eef15a65"
+        },
+        "declaration_identity": {
+          "git_blob": "2be308e70577b72720969144afde9c380e49b140",
+          "bytes": 140,
+          "sha256": "7b36987e8830735df14d184e2d51a53da66f0e1c0095a74965615ac79a8f595d"
+        },
+        "index": 26,
+        "source_start_byte": 7009,
+        "source_end_byte": 7149,
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean"
+      },
+      {
+        "module": "Init.Prelude",
+        "qualified_name": "Option.map",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Prelude.lean",
+        "source_start_utf16": 94109,
+        "source_end_utf16": 94221,
+        "source_start_byte": 95903,
+        "source_end_byte": 96023,
+        "full_header": "@[inline] protected def Option.map (f : α → β) : Option α → Option β",
+        "full_declaration": "@[inline] protected def Option.map (f : α → β) : Option α → Option β\n  | some x => some (f x)\n  | none   => none",
+        "header_identity": {
+          "git_blob": "7514472ffa740ce89d74cd703bc6d298c27eaa9b",
+          "bytes": 76,
+          "sha256": "91ab145150e2ed3c89efd4a97909c707d7d42579741fd6c60d32b997722ffd5e"
+        },
+        "declaration_identity": {
+          "git_blob": "4fd29c7eb8e0dab2d97ac5fae73f444cb95e6835",
+          "bytes": 120,
+          "sha256": "6017a3b4e4c9fb6d1165d70d44c9fa4b7f8dfc052e57c8c99bc0814df9d0f734"
+        },
+        "index": 27
+      },
+      {
+        "module": "Init.Data.Option.Basic",
+        "qualified_name": "Option.toList",
+        "source": {
+          "git_blob": "dc9f2f9d763f7d146d90d5e28fbdc50f7361de25",
+          "bytes": 16935,
+          "sha256": "30d4a04ea0bffa84993cbe85ee6b353e8cede569f3294f8550e7ec73201ab941"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Option/Basic.lean",
+        "source_start_utf16": 9744,
+        "source_end_utf16": 9828,
+        "source_start_byte": 9945,
+        "source_end_byte": 10033,
+        "full_header": "@[inline] def toList : Option α → List α",
+        "full_declaration": "@[inline] def toList : Option α → List α\n  | none => .nil\n  | some a => .cons a .nil",
+        "header_identity": {
+          "git_blob": "14fb0bc192e3230670df2cbb45c3672504885043",
+          "bytes": 44,
+          "sha256": "51f55683efc70eae9cb3e12eddc24a375b6942ee238f56c18cbb53e44c5490f0"
+        },
+        "declaration_identity": {
+          "git_blob": "a9fa8d5732a7ace6c0cdd83a6f92906956eb6e9d",
+          "bytes": 88,
+          "sha256": "2aa24157ab29c6f7546952680f82d6c444134ff09246c787b9d6c10b40d76ed6"
+        },
+        "index": 28
+      },
+      {
+        "module": "Init.Prelude",
+        "namespace": "",
+        "name": "congrArg",
+        "qualified_name": "congrArg",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Prelude.lean",
+        "source_start_utf16": 14240,
+        "source_end_utf16": 14353,
+        "full_header": "theorem congrArg {α : Sort u} {β : Sort v} {a₁ a₂ : α} (f : α → β) (h : Eq a₁ a₂) : Eq (f a₁) (f a₂)",
+        "full_declaration": "theorem congrArg {α : Sort u} {β : Sort v} {a₁ a₂ : α} (f : α → β) (h : Eq a₁ a₂) : Eq (f a₁) (f a₂) :=\n  h ▸ rfl",
+        "header_identity": {
+          "git_blob": "6127ddb1ff2b072f9bed8a5c7fb3d3c32bab3582",
+          "bytes": 119,
+          "sha256": "0043ae072efff5261cddf59aae56e2f0965ca64c0e7e416c15b1d781403feda5"
+        },
+        "declaration_identity": {
+          "git_blob": "bbb6a236bf41d4ac952bbdb29e10da2bbf1b0b51",
+          "bytes": 134,
+          "sha256": "f73cb3043c0597d3e3eb5f4a4ed47bfce8975f34e60919b63d9af6cedd954126"
+        },
+        "qualification": "Exact official Lean4.19.0 SDK source contract; reused through the existing approved Std environment.",
+        "index": 29,
+        "source_start_byte": 14432,
+        "source_end_byte": 14566
+      },
+      {
+        "module": "Init.Core",
+        "qualified_name": "if_neg",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "source_start_utf16": 40566,
+        "source_end_utf16": 40735,
+        "source_start_byte": 41878,
+        "source_end_byte": 42050,
+        "full_header": "theorem if_neg {c : Prop} {h : Decidable c} (hnc : ¬c) {α : Sort u} {t e : α} : (ite c t e) = e",
+        "full_declaration": "theorem if_neg {c : Prop} {h : Decidable c} (hnc : ¬c) {α : Sort u} {t e : α} : (ite c t e) = e :=\n  match h with\n  | isTrue hc   => absurd hc hnc\n  | isFalse _   => rfl",
+        "header_identity": {
+          "git_blob": "166c252dfab37076ad82dec8d2bae8d9622fb040",
+          "bytes": 98,
+          "sha256": "49f278775d7b24bc89cff23e7fc34f79f5315ac62a8a6e23814c291f6591de19"
+        },
+        "declaration_identity": {
+          "git_blob": "cdf1f17faa71ccbbbea54826e6816fcc1501a1ff",
+          "bytes": 172,
+          "sha256": "6c11b2f4f45f6223a0b20636ea053a133745d964ea6b24f6b0fd65b53759731d"
+        },
+        "index": 30
+      },
+      {
+        "module": "Init.Core",
+        "qualified_name": "if_pos",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean",
+        "source_start_utf16": 40397,
+        "source_end_utf16": 40564,
+        "source_start_byte": 41707,
+        "source_end_byte": 41876,
+        "full_header": "theorem if_pos {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t e : α} : (ite c t e) = t",
+        "full_declaration": "theorem if_pos {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t e : α} : (ite c t e) = t :=\n  match h with\n  | isTrue  _   => rfl\n  | isFalse hnc => absurd hc hnc",
+        "header_identity": {
+          "git_blob": "fd54bdccb8c5bf2059278bb4fbb0a740a80af7ee",
+          "bytes": 95,
+          "sha256": "79897400057caece477748286d5252c002d27d81690c22f90d069a41d8077884"
+        },
+        "declaration_identity": {
+          "git_blob": "1e3b2956a13aaa506b02c0c5cacf5b0f42033e0e",
+          "bytes": 169,
+          "sha256": "62134ba22d95ecabaad2c76abb034535da346e92ea5f9011da589ab99fc561c2"
+        },
+        "index": 31
+      }
+    ],
+    "whole_defining_sources": [
+      {
+        "module": "Init.Data.Nat.Basic",
+        "source": {
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "bytes": 47148,
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Basic.lean"
+      },
+      {
+        "module": "Init.Prelude",
+        "source": {
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Prelude.lean"
+      },
+      {
+        "module": "Init.Data.List.Lemmas",
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Lemmas.lean"
+      },
+      {
+        "module": "Init.Data.List.Basic",
+        "source": {
+          "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+          "bytes": 86710,
+          "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean"
+      },
+      {
+        "module": "Init.Core",
+        "source": {
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404",
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b"
+        },
+        "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Core.lean"
+      },
+      {
+        "module": "Init.Data.Nat.Lemmas",
+        "source": {
+          "git_blob": "253cc7cfc10d7f40e4b146c8055687ed47119664",
+          "bytes": 41711,
+          "sha256": "047967a38c54547874da0d8fdd8cfeeac753cbfdd07bfed45c5c1e9cb5d2ee21"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Lemmas.lean",
+        "scope": "Exact defining source at official Lean v4.19.0. SDK text/contract qualification only; no separately replayed supplier object is claimed."
+      },
+      {
+        "module": "Init.Data.Nat.Div.Basic",
+        "source": {
+          "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+          "bytes": 21294,
+          "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+        "scope": "Exact defining source at official Lean v4.19.0. SDK text/contract qualification only; no separately replayed supplier object is claimed."
+      },
+      {
+        "module": "Init.Data.Option.Basic",
+        "source": {
+          "git_blob": "dc9f2f9d763f7d146d90d5e28fbdc50f7361de25",
+          "bytes": 16935,
+          "sha256": "30d4a04ea0bffa84993cbe85ee6b353e8cede569f3294f8550e7ec73201ab941"
+        },
+        "official_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/Option/Basic.lean"
+      }
+    ],
+    "official_SDK_boundary": {
+      "document": {
+        "git_blob": "12bd323244a9bb4d8933ce4fc8d91f87a1bbf793",
+        "bytes": 42414,
+        "sha256": "d806499cb41778fa02c56fd30f0806101ffbe0cc6e77662abad275c6bb35a3ba"
+      },
+      "release": "Lean v4.19.0",
+      "boundary": "Complete project closure stops at the official SDK; exact Omega and direct Frontend sources/imports are pinned. No SDK object hash or project admission is invented."
+    }
+  },
+  "complete_source_closure": {
+    "git_blob": "0fb211581694d906aba245ed8e29f2cb707de467",
+    "bytes": 487318,
+    "sha256": "17c44f60e8c69903960cd926bcf909f1deae91f1dc2e16b227d81ef37f0d64df"
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+      "bytes": 601578,
+      "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+    },
+    "context": {
+      "git_blob": "59c3433c228ef3189045e495fbf09b591226d4e4",
+      "bytes": 52494,
+      "sha256": "f77ae5a72d1b2df49b34c42f3f09687651362b048a1d7ac6d71e64d354cf61bd"
+    },
+    "adoption": {
+      "git_blob": "949d77e07829870c0c1cea6b2bb04f38d3c42f44",
+      "bytes": 47200,
+      "sha256": "9bb0fe75f047f21b54b22c57c77eec484695abdc3c08ca3db2a6f6a636820a0d"
+    },
+    "ratification": {
+      "git_blob": "16407afd277d44d6d1ab551dc8ec6ad644656d25",
+      "bytes": 3757,
+      "sha256": "54fc17d6cb703b5304cbcd1eff4186d385869ea591a90857d90cc4a6182be962"
+    },
+    "historical135": {
+      "git_blob": "4e2aa503655b6b81a33223e408b830e302e16748",
+      "bytes": 583135,
+      "sha256": "51ff3f87bc7b0d485304bd2686365139b9e609aedcc8381b08869992315a6fc3"
+    }
+  },
+  "current_parent_bindings": [
+    {
+      "module": "P196.OriginalMotifCarryBudget",
+      "source": {
+        "git_blob": "355d633e90fc8edd17edbcf54028a451258fe9bc",
+        "bytes": 6970,
+        "sha256": "94bf860f8a29c21c5e74a33dae25b0943966428f0eaeadc3b1e691ac98b1797d"
+      },
+      "object": {
+        "bytes": 621344,
+        "git_blob": "4efd5f1120d7ec1728523204fc24911034fe5c2f",
+        "sha256": "663e16986f17829eba992d2c70e5c5d8a78c2502b3712c4d744809affea70688"
+      },
+      "status": "QUALIFIED_ACTUAL138_EXACT_SOURCE_AND_OBJECT",
+      "qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          125
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true,
+        "complete_original_scope": {
+          "index": 1,
+          "module": "P196.OriginalMotifCarryBudget",
+          "source": {
+            "git_blob": "355d633e90fc8edd17edbcf54028a451258fe9bc",
+            "bytes": 6970,
+            "sha256": "94bf860f8a29c21c5e74a33dae25b0943966428f0eaeadc3b1e691ac98b1797d"
+          },
+          "object": {
+            "bytes": 621344,
+            "git_blob": "4efd5f1120d7ec1728523204fc24911034fe5c2f",
+            "sha256": "663e16986f17829eba992d2c70e5c5d8a78c2502b3712c4d744809affea70688"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53154469552,
+            "job_id": 164600849323,
+            "head": "bf868c0064642985caad38a1dc341cecb90770ba",
+            "stage": "7fe384304a0c3e32a24107d44a259794840c0b7c",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 11,
+          "ordered_source_audits": [
+            "P196.OriginalMotifCarryBudget.transition_charge_bounds",
+            "P196.OriginalMotifCarryBudget.path_charge_budget",
+            "P196.OriginalMotifCarryBudget.motif_edge_charge",
+            "P196.OriginalMotifCarryBudget.charge_bounds_equal_of_no_nine",
+            "P196.OriginalMotifCarryBudget.motif_edge_charge_no_nine",
+            "P196.OriginalMotifCarryBudget.itinerary_charge_budget",
+            "P196.OriginalMotifCarryBudget.returning_cycle_charge_budget",
+            "P196.OriginalMotifCarryBudget.returning_cycle_no_nine_balance"
+          ],
+          "ordered_type_audits": [
+            "P196.OriginalMotifCarryBudget.transition_charge_bounds",
+            "P196.OriginalMotifCarryBudget.path_charge_budget",
+            "P196.OriginalMotifCarryBudget.motif_edge_charge",
+            "P196.OriginalMotifCarryBudget.charge_bounds_equal_of_no_nine",
+            "P196.OriginalMotifCarryBudget.motif_edge_charge_no_nine",
+            "P196.OriginalMotifCarryBudget.itinerary_charge_budget",
+            "P196.OriginalMotifCarryBudget.returning_cycle_charge_budget",
+            "P196.OriginalMotifCarryBudget.returning_cycle_no_nine_balance"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.OriginalMotifCarryBudget.transition_charge_bounds",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCarryBudget.path_charge_budget",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCarryBudget.motif_edge_charge",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCarryBudget.charge_bounds_equal_of_no_nine",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCarryBudget.motif_edge_charge_no_nine",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCarryBudget.itinerary_charge_budget",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCarryBudget.returning_cycle_charge_budget",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCarryBudget.returning_cycle_no_nine_balance",
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "43225faf6fe65d0000b17bbffc56a889e2b04089",
+            "bytes": 3373,
+            "sha256": "da07c09f53cc80641371cf5e621156311ca218ef6a0d7d6b18cafbe76290e1ff"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "d8672c8092c4545208f1ae5580c65c3d638a2dfe",
+              "bytes": 3450,
+              "sha256": "5eac27ff577cc8d2a0d26d31dab52a70e1cb92b36c4436bfdfe1e805861986a5"
+            },
+            "started": {
+              "git_blob": "39aa95f7359a14fe5ba24858e138e799895f6138",
+              "bytes": 364,
+              "sha256": "5e5a8263d367cf09ef093ff094c3cde7e3c65361fc7daa9b774a2b9b3a445a51"
+            },
+            "source_receipt": {
+              "git_blob": "151048316d7de34605cc13e5fa8a6888bc83d76b",
+              "bytes": 2534,
+              "sha256": "958ddb00a467284ad23f85b8a86cef74de189b4881fb0c168fa648e85fbe3ab4"
+            },
+            "qualified_receipt": {
+              "git_blob": "0562ccc7a81412eaa8eda7f427a951a9d65322e5",
+              "bytes": 5994,
+              "sha256": "670649e2d3e4fffec7930b11940696084c1db8526912c2fb5593818f0c30e493"
+            },
+            "source_stdout": {
+              "git_blob": "a3c1308d32ada0f9495bed1e5b39db429e70de26",
+              "bytes": 847,
+              "sha256": "3716930b108f6bace770d5365cebde98bc653f20f2d8aa74caefc3fd734a6345"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "c5ec9c264923932f9362760114e6b18c94b00a79",
+              "bytes": 815,
+              "sha256": "402a2156f7526a0ae484fc280f725aa5d7d52e44ce72d1d5ee13c66995e06276"
+            },
+            "type_receipt": {
+              "git_blob": "50645ec3115cf0bb05166103ca005140ad904392",
+              "bytes": 2653,
+              "sha256": "11027b430919f6aaa56ee173d539bc949c082edb40cefc281d46c5ccc26b426f"
+            },
+            "type_stdout": {
+              "git_blob": "793391a50a4628123c7bc9eb4b8f28f5abbe88cc",
+              "bytes": 3069,
+              "sha256": "9dfada37a41a759dac6e3fc4f5536ff1577990eda6cc150d8f7be1ddba8baab4"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_1/OriginalMotifCarryBudget.olean",
+            "pin": {
+              "git_blob": "4efd5f1120d7ec1728523204fc24911034fe5c2f",
+              "bytes": 621344,
+              "sha256": "663e16986f17829eba992d2c70e5c5d8a78c2502b3712c4d744809affea70688"
+            }
+          },
+          "type_object_member": {
+            "path": "source_1_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "623277b9a735cd1082e640711193ea122937c3cd",
+              "bytes": 17336,
+              "sha256": "c79f3b3145edaad41e7bf2facc2bac592c55a254d6a1cd372170731d2d31f08e"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "4d6e995b1c48930298265c5b930417c9bab55584",
+            "bytes": 8661,
+            "sha256": "47db655654ce1f7f81f484cc3c9f4a1f03dbf8c70fde752eb07b4d869e511d87"
+          },
+          "source_API": {
+            "git_blob": "ca63980cc740342708747e6a46e5ae9783130759",
+            "bytes": 129145,
+            "sha256": "0f9c580bf610ff1666be86244b8bb1fc404224caf3a6598e33998c50958d0a8c"
+          },
+          "imports": [
+            "P196.OriginalMotifPortBalance"
+          ]
+        }
+      }
+    },
+    {
+      "module": "P196.OriginalMotifCycleBudget",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "object": {
+        "bytes": 421912,
+        "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+        "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+      },
+      "status": "QUALIFIED_ACTUAL138_EXACT_SOURCE_AND_OBJECT",
+      "qualification": {
+        "table": {
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
+        },
+        "path": [
+          "providers",
+          118
+        ],
+        "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+        "original_qualification_scope_preserved": true,
+        "complete_original_scope": {
+          "index": 0,
+          "module": "P196.OriginalMotifCycleBudget",
+          "source": {
+            "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+            "bytes": 6155,
+            "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+          },
+          "object": {
+            "bytes": 421912,
+            "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+            "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+          },
+          "status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+          "original_run": {
+            "run_id": 53146616323,
+            "job_id": 164576174716,
+            "head": "09392ef201da568388b65a56d0729c977abc941d",
+            "stage": "78134edb1aeb19207674b68eefd80ca68b827d07",
+            "attempt": 1,
+            "run_number": 1
+          },
+          "public_types": 6,
+          "ordered_source_audits": [
+            "P196.OriginalMotifCycleBudget.edge_motif_length",
+            "P196.OriginalMotifCycleBudget.edge_left_budget",
+            "P196.OriginalMotifCycleBudget.returning_cycle_rigid_left",
+            "P196.OriginalMotifCycleBudget.edge_total_budget",
+            "P196.OriginalMotifCycleBudget.returning_cycle_terminal_budget"
+          ],
+          "ordered_type_audits": [
+            "P196.OriginalMotifCycleBudget.edge_motif_length",
+            "P196.OriginalMotifCycleBudget.edge_left_budget",
+            "P196.OriginalMotifCycleBudget.returning_cycle_rigid_left",
+            "P196.OriginalMotifCycleBudget.edge_total_budget",
+            "P196.OriginalMotifCycleBudget.returning_cycle_terminal_budget"
+          ],
+          "printed_axioms": [
+            {
+              "declaration": "P196.OriginalMotifCycleBudget.edge_motif_length",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCycleBudget.edge_left_budget",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCycleBudget.returning_cycle_rigid_left",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCycleBudget.edge_total_budget",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            },
+            {
+              "declaration": "P196.OriginalMotifCycleBudget.returning_cycle_terminal_budget",
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "driver": {
+            "git_blob": "557bd95b9f9a95aeaaaea6568c771590858f60f5",
+            "bytes": 2242,
+            "sha256": "2b047bb79cfc44e4608e6cb29070181b29c6e39ddf186174b5d1ea825c8cac66"
+          },
+          "evidence": {
+            "consumed": {
+              "git_blob": "73859a16d47c0b73007471316d98b0b7da9ddc6f",
+              "bytes": 3022,
+              "sha256": "633c5a3a4f294f08340d8db3948487d194196d66cdec8df1f5f9face75745b29"
+            },
+            "started": {
+              "git_blob": "a59d3ec493735cd2df178c25f90756ed2c524b32",
+              "bytes": 364,
+              "sha256": "559b083f86498afb00c9bb8f05f21fb73ec1f38718d024fbc9bcec0a817edd60"
+            },
+            "source_receipt": {
+              "git_blob": "102656f98f707fed17469bc259fe122fb38a5517",
+              "bytes": 1958,
+              "sha256": "ae3f8b84f4d5ce9b6e7cf9fb4c2eba783ee0ae4759cc4ab47d0b048db3153a8a"
+            },
+            "qualified_receipt": {
+              "git_blob": "bfbcb420dd98ea01d985f70ae8e2a3c717fd328c",
+              "bytes": 4744,
+              "sha256": "00d7564d8b8a4985dbebb2323f4f3a890d462cf1c14b65b73d3dc0503d025389"
+            },
+            "source_stdout": {
+              "git_blob": "7f4dd3dce0501660a0c9afb5d2a2139ddf88bb1d",
+              "bytes": 477,
+              "sha256": "da241a471dc67f1b8b871e48a93b16ceb1a6725a88cf8f5ebe0d9c45d42cd393"
+            },
+            "source_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "type_entry": {
+              "git_blob": "b41c25d3677500c8336dc3399a11c6692d443e30",
+              "bytes": 814,
+              "sha256": "22305c65492e56a792fee3a800c5a0ceece2dc767ddd8c4a2f9661cde9ece975"
+            },
+            "type_receipt": {
+              "git_blob": "394673fc117f6240aed02256e8440e3832c1d0d4",
+              "bytes": 2075,
+              "sha256": "8faaaf44a5e274220d450a7b75471b7323e54af087d5f146545b8c4d1a608ab5"
+            },
+            "type_stdout": {
+              "git_blob": "4a013572099e3d9e505fba949f0195872c628a19",
+              "bytes": 1513,
+              "sha256": "e86bb5cda6253e49274a995e5759b3d8ce6ba12b9eb858deaf26f957d4382fcb"
+            },
+            "type_stderr": {
+              "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "object_member": {
+            "path": "source_0/OriginalMotifCycleBudget.olean",
+            "pin": {
+              "git_blob": "1ad76d954301b1f49891bcb95198115f0e3321e7",
+              "bytes": 421912,
+              "sha256": "3a2267e0e4a7af1767163e87f142113fe2c651dfb2a17ea667ef512c84842b91"
+            }
+          },
+          "type_object_member": {
+            "path": "source_0_public_types/Audit.olean",
+            "pin": {
+              "git_blob": "72e48dc8c66cc7fcc00a14c6eb45f27e60cdd7d9",
+              "bytes": 17336,
+              "sha256": "676da63886d3e27eea977804836194096c78023b059c00afb59c1b0bffdbaede"
+            }
+          },
+          "scope": "Actual Lean4.19 source plus exact imported complete public types; original definitions and dependency scopes unchanged.",
+          "source_peer": {
+            "git_blob": "54c7c45340a7f9875dd6a08a50dbb0b8452f382d",
+            "bytes": 3638,
+            "sha256": "09a02bdd0a4838c9f1c898f3e9d91b9456f246ac1319bffd354b55677b555a28"
+          },
+          "source_API": {
+            "git_blob": "ba488bfb84b7e79a4040c99a4a0ece7892e0dab4",
+            "bytes": 139244,
+            "sha256": "bd23c8c027343d52fbda43fa45c47dd531216a3eb3a90a848a1aaae505d0122a"
+          },
+          "imports": [
+            "P196.OriginalMotifCertificate"
+          ]
+        }
+      }
+    }
+  ],
+  "whole_addition_inverse": {
+    "git_blob": "07beaafc27091804fad903437b001fd829849c07",
+    "bytes": 40682,
+    "sha256": "3a98381c90bc0cdfbcdc9ee6017a436dce7e1064df7dfe8cc6dc0b9b129a7e79"
+  },
+  "source_packet": {
+    "git_blob": "813c6bb46dbcebe49a8a500f92cd261f78319eb7",
+    "bytes": 31948,
+    "sha256": "23565730ff3eecb29fa40d5ff8a7a1930c28297de8ba5a115971e5f0e5d27638"
+  },
+  "historical_source_packet_scope": "The previous source packet and API describe the actually rejected Native15 source 4ebee. The current packet describes the fresh uninvoked successor. Imported supplier authority remains the exact adopted138 snapshot; later Native15 adoption is not inferred.",
+  "reuse": {
+    "git_blob": "69bb0bbb30b0ade6d1cea1b3005754dae4b4cb82",
+    "bytes": 6058,
+    "sha256": "cb4009802c5dc5aed0f895cc85de0131474f5d1cd2cee41fab8fb62041cceb48"
+  },
+  "mathematical_contract": {
+    "public_headers": [
+      "def terminalCarryCharge (s : State) : Option Nat → Nat",
+      "def rightCapMass (f : Frame) : Nat",
+      "def doubledSum (a : Nat → Nat) : Nat → Nat",
+      "theorem terminal_mass_balance (s : State) (c : Option Nat)\n    (ht : Terminal s c) :\n    2 * (terminalExtra s c).toList.sum +\n      (terminalCenter s c).toList.sum + 2 * s.high +\n        18 * terminalCarryCharge s c =\n      2 * c.toList.sum + 2 * s.low + 2 * portDelay s",
+      "theorem motif_edge_right_cap_balance {a b : Frame} (e : MotifEdge a b)\n    (hb : e.bridge = []) :\n    ∃ C : Nat,\n      2 * (e.rightAdded * b.motif.sum) + rightCapMass b +\n        18 * C + 2 * e.port.high =\n      2 * rightCapMass a + 2 * e.port.low + 2 * portDelay e.port",
+      "theorem returning_cycle_right_cap_gain_residue\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hne : (f 0).motif ≠ [])\n    (g : Nat → Nat) (s : Nat → State)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hs : ∀ j (hj : j < p), s j = (e j hj).port) :\n    (rightCapMass (f 0) +\n        2 * (2 ^ p * budgetSum g p * (f 0).motif.sum) +\n        2 * doubledSum (fun j => (s j).high) p) % 9 =\n      (2 ^ p * rightCapMass (f 0) +\n        2 * doubledSum (fun j => (s j).low) p +\n        2 * doubledSum (fun j => portDelay (s j)) p) % 9"
+    ],
+    "terminal_endpoint": "The complete original terminal extra and true next center satisfy an exact natural-number balance, including the central carry only when an input center exists.",
+    "edge_endpoint": "The exact suffix PairPath and empty bridge give a nonnegative carry witness in the full right-cap mass balance; no finish-state or center contribution is dropped.",
+    "cycle_endpoint": "A returned original Frame path with a nonempty motif determines the weighted gain-mass residue from the actual pointwise-bound low/high/delay port schedule and the returned right-cap mass.",
+    "retained_premises": [
+      "Terminal s c for the local terminal equation.",
+      "Original MotifEdge a b and exact bridge=[] for the suffix equation.",
+      "Full Frame return, nonempty initial motif, and the exact same-edge gain and port schedules for the cycle equation."
+    ],
+    "boundaries": [
+      "No actual196 entry or existence of a returned path is asserted.",
+      "No scalar-only motif or prescribed temporal clock is assumed.",
+      "The weighted port terms remain explicit; gain-mass residue vanishing and six-divisibility are not conclusions.",
+      "The current source has not been compiled or its driver invoked."
+    ]
+  },
+  "author_static_checks": {
+    "checker": {
+      "git_blob": "056d4d49cc4e64ab69d5ebafdf92e433925f072b",
+      "bytes": 11925,
+      "sha256": "df3ea75bdba60c908491600b4c0d90ca54c69bfb3499f902dac3c6f31e5d2d5f"
+    },
+    "inputs": {
+      "git_blob": "88d3ffdf890bfa824f4612ba920500831e51c7ce",
+      "bytes": 4370,
+      "sha256": "603b886da7896046c158d0099298505fd98a0af824ea06646ad02370fc293638"
+    },
+    "result": {
+      "git_blob": "677c202a581dffca2c93f3c2bb66cfd99e9c22af",
+      "bytes": 56343,
+      "sha256": "43307ee58cd30f8f44c10586ff92455e6269e04e22eaa91affd073a30aaf9a19"
+    },
+    "comparisons": 579,
+    "findings": 0
+  },
+  "counts": {
+    "own_declarations": 11,
+    "private_declarations": 5,
+    "public_types": 6,
+    "public_definitions": 3,
+    "public_theorems": 3,
+    "ordered_audits": 3,
+    "structures": 0,
+    "project_contracts": 16,
+    "whole_supplier_sources": 6,
+    "standard_contracts": 32,
+    "standard_defining_sources": 8,
+    "closure_modules": 17,
+    "qualified_providers": 16,
+    "pending_parents": 0,
+    "own_pending": 1
+  },
+  "independent_review": {
+    "status": "PENDING_DISTINCT_COMPLETE_SOURCE_TYPE_API_PEER",
+    "binding_paths": {
+      "source": [
+        "subject",
+        "source"
+      ],
+      "driver": [
+        "subject",
+        "driver"
+      ],
+      "API": [
+        "subject",
+        "API"
+      ]
+    }
+  },
+  "execution": {
+    "source_compiler_invocations": 0,
+    "driver_invocations": 0,
+    "provider_recompilations": 0,
+    "original_endpoint_requests": 0,
+    "ref_mutations": 0
+  },
+  "ownership": {
+    "author": "semantic_review",
+    "Issue506_comment": 8284918547,
+    "native_adoption_and_publication": "Root"
+  },
+  "whole_source_inverse": {
+    "git_blob": "bef4aa33935df11de97b5abaa537eb4af4d9e303",
+    "bytes": 23661,
+    "sha256": "7367308ffc3c349884ab436351240713d75f85b3ba414baca60e1d24ca6ea5b6"
+  },
+  "measured_failure_history": {
+    "previous_API": {
+      "git_blob": "dfc3bcaafbf07d2f156e8ea7fca1a67e991cdad7",
+      "bytes": 159410,
+      "sha256": "5201cd20346882fcde17a76cf4ac3c2c77f6234d566855fc6aad457af1de182f"
+    },
+    "previous_source": {
+      "git_blob": "4ebee9708361048024d979fc916f894c49cec62a",
+      "bytes": 9786,
+      "sha256": "f87313ad52697e9c6e56b1999db3657dd3cbc86ac1369a8a9150d0a7b606f325"
+    },
+    "previous_source_peer": {
+      "git_blob": "9ab7b658b5e5767d6fb28ec5a51aaa2232ea7994",
+      "bytes": 3678,
+      "sha256": "8dcb6c7a6da6d4fb1bce9caa6a5a3f4680c6300060167e45b19abc241595a54d"
+    },
+    "stderr": {
+      "git_blob": "af0b90964f39a52f7c348ea6bc6ac0e0777ad566",
+      "bytes": 36,
+      "sha256": "1d585ca2457f796085080a27322dcd6d72331a0c7c93241d4a9ac6067ede21bd"
+    },
+    "finding": {
+      "git_blob": "49a0a8f1d185684504e39ad61e0bd88744d8058c",
+      "bytes": 5319,
+      "sha256": "668605521a5a44c3282f112a1bc9e65bc17de89373bc7d936090865c2da8b3db"
+    },
+    "source_inverse": {
+      "git_blob": "bef4aa33935df11de97b5abaa537eb4af4d9e303",
+      "bytes": 23661,
+      "sha256": "7367308ffc3c349884ab436351240713d75f85b3ba414baca60e1d24ca6ea5b6"
+    },
+    "stdout": "EMPTY_REPORTED_BY_ROOT",
+    "source_exit_code": -6,
+    "type_invocation": false,
+    "exact_crash_declaration_known": false,
+    "unique_cause_proven": false
+  },
+  "execution_scope": "Counters refer to the fresh current source and this author lane; the previous source invocation remains recorded in measured_failure_history."
+}

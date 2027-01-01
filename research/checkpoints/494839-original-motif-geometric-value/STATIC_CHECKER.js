@@ -96,11 +96,47 @@ function checkGeometricPacket(D,H) {
   for(let i=0;i<decls.length;i++){
     const before=D.old_declarations.declarations[i],after=decls[i];
     ck(before.full_header===after.full_header,after.name+" unchanged header");
-    if(after.name!=="motif_edge_value_carry_correction")ck(before.full_declaration===after.full_declaration,after.name+" unchanged body");
+    if(!["power_value","original_value_carry_correction"].includes(after.name))ck(before.full_declaration===after.full_declaration,after.name+" unchanged body");
   }
-  const si=D.source_inverse,r=si.regions[0],at=r.source_start_utf16;
-  ck(si.before.full_source_utf8.slice(0,at)+r.after+si.before.full_source_utf8.slice(at+r.before.length)===source,"whole source forward exact");
-  ck(source.slice(0,at)+r.before+source.slice(at+r.after.length)===si.before.full_source_utf8,"whole source inverse exact");
-  ck(eq(si.unchanged_driver,D.driver.pin),"literal unchanged driver");
-  return {schema:"P196_GEOMETRIC_VALUE_PUBLIC_VISIBILITY_CORRECTION_CHECKS_V1",comparisons,findings,passed:findings.length===0,execution:{Lean:0,native:0,provider_compiler:0,source_evaluation:0,original_endpoint:0,ref_mutations:0}};
+  const si=D.source_inverse;
+  let forward=si.before.full_source_utf8;
+  for(const r of si.regions){
+    ck(forward.slice(r.offset_before,r.offset_before+r.before_utf8.length)===r.before_utf8,r.label+" forward preimage");
+    forward=forward.slice(0,r.offset_before)+r.after_utf8+forward.slice(r.offset_before+r.before_utf8.length);
+  }
+  ck(forward===source,"whole source forward exact");
+  let reverse=source;
+  for(const r of [...si.regions].reverse()){
+    ck(reverse.slice(r.offset_before,r.offset_before+r.after_utf8.length)===r.after_utf8,r.label+" inverse preimage");
+    reverse=reverse.slice(0,r.offset_before)+r.before_utf8+reverse.slice(r.offset_before+r.after_utf8.length);
+  }
+  ck(reverse===si.before.full_source_utf8,"whole source inverse exact");
+  ck(eq(si.driver,D.driver.pin),"literal unchanged driver");
+  ck(si.regions.length===3,"exact three measured regions");
+  ck(D.diagnostic.raw.includes(":105:14: error:")&&D.diagnostic.raw.includes(":257:8: error:")&&D.diagnostic.raw.includes(":268:8: error:"),"exact three saved diagnostic sites");
+  ck((D.diagnostic.raw.match(/: error:/g)||[]).length===3,"no omitted diagnostic error");
+  pin(D.diagnostic.raw,D.diagnostic.pin,"saved whole diagnostic");
+  ck(si.diagnostic.git_blob===D.diagnostic.pin.git_blob,"measured source inverse diagnostic join");
+  ck(source.includes("      simp only [Int.one_mul]\n\nprivate theorem geometricSum_closed"),"unit simplification after existing normalization");
+  ck(source.includes("fun i => output q i + reflected (output q) L i := by\n      funext i\n      exact if_pos hz"),"no-overflow pointwise function equality");
+  ck(source.includes("fun i => extended q L i + reflected (extended q L) (L + 1) i := by\n      funext i\n      exact if_neg hz"),"overflow pointwise function equality");
+  ck(D.SDK.contracts.length===46&&D.SDK.whole_sources.length===7,"46 exact SDK contracts from seven unchanged wholes");
+  for(const old of D.old_contracts.contracts){
+    const now=D.contracts.contracts.find(x=>x.qualified_name===old.qualified_name);
+    ck(now.full_header===old.full_header&&now.full_declaration===old.full_declaration,old.qualified_name+" unchanged project contract");
+    ck(eq(now.source,old.source),old.qualified_name+" unchanged supplier source");
+  }
+  for(const old of D.old_SDK.contracts){
+    const now=D.SDK.contracts.find(x=>x.qualified_name===old.qualified_name);
+    ck(now.full_header===old.full_header&&now.full_declaration===old.full_declaration,old.qualified_name+" unchanged previous SDK contract");
+  }
+  for(const name of ["funext","if_pos","if_neg"])ck(D.SDK.contracts.some(x=>x.qualified_name===name&&x.module==="Init.Core"),name+" exact new core contract");
+  for(let i=0;i<D.types.types.length;i++){
+    const old=D.old_types.types[i],now=D.types.types[i];
+    ck(old.complete_imported_example===now.complete_imported_example,now.name+" unchanged complete example");
+    ck(old.complete_imported_type===now.complete_imported_type,now.name+" unchanged complete type");
+  }
+  ck(D.providers.providers.length===138,"latest finalized actual138 authority");
+  ck(D.closure.current_providers.git_blob===D.provider_pin.git_blob,"current closure table pin");
+  return {schema:"P196_GEOMETRIC_NATIVE15_MEASURED_REPAIR_CHECKS_V1",comparisons,findings,passed:findings.length===0,execution:{Lean:0,native:0,provider_compiler:0,source_evaluation:0,original_endpoint:0,ref_mutations:0}};
 }

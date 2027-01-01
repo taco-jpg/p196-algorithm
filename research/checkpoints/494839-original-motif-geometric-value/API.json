@@ -5,22 +5,22 @@
     "module": "P196.OriginalMotifGeometricValue",
     "namespace": "P196.OriginalMotifGeometricValue",
     "source": {
-      "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-      "bytes": 15748,
-      "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+      "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+      "bytes": 16028,
+      "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
     },
     "driver": {
       "git_blob": "f1c77de0036919d728e2337afa07d6721279d6ce",
       "bytes": 3051,
       "sha256": "ed61eebf7aed6e29eba895461588552d5368c574ddc8a886132e7495e480aeaf"
     },
-    "full_source_utf8": "import P196.OriginalMotifCertificate\n\n/-!\nExact geometric value and carry correction for arbitrary original Frames.\nAll coefficients refer to the unchanged literal numeric value V.\nThe fixed-frame quadratic formula does not assert a homogeneous transport law.\nThe complete original edge below disproves bare doubling of its middle defect.\nSOURCE_ONLY_UNCOMPILED. No source or kernel execution is reported.\nThe geometric-word route is credited to the existing N29 paper report\n004e62fe0c98bd7ac850df0ce51146c08068e2d6; no theorem is imported from that report.\n-/\nnamespace P196.OriginalMotifGeometricValue\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Original little-endian coefficient evaluation, embedded in the integers. -/\ndef coefficientValue (xs : List Nat) : Int :=\n  (value (fun i => xs.getD i 0) xs.length : Nat)\n\n/-- The exact middle coefficient after removing the left-cap scale.\nThe central word retains the entire right cap and the true Option center. -/\ndef centralDefect (f : Frame) : Int :=\n  coefficientValue f.motif +\n    ((10 : Int) ^ f.motif.length - 1) *\n      (V (⟨f.right, f.center⟩ : Word) : Int) -\n    (10 : Int) ^ width (⟨f.right, f.center⟩ : Word) *\n      coefficientValue f.motif.reverse\n\nprivate theorem coefficientValue_nil : coefficientValue [] = 0 := rfl\n\nprivate theorem coefficientValue_cons (q : Nat) (xs : List Nat) :\n    coefficientValue (q :: xs) = (q : Int) + 10 * coefficientValue xs := by\n  have h := value_shift (fun i => (q :: xs).getD i 0) xs.length\n  simpa only [coefficientValue, List.length_cons, List.getD_cons_zero,\n    List.getD_cons_succ, Int.ofNat_add, Int.ofNat_mul] using congrArg Int.ofNat h\n\nprivate theorem coefficientValue_append (xs ys : List Nat) :\n    coefficientValue (xs ++ ys) =\n      coefficientValue xs + (10 : Int) ^ xs.length * coefficientValue ys := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append, coefficientValue_nil, List.length_nil,\n        Int.pow_zero, Int.one_mul, Int.zero_add]\n  | cons q xs ih =>\n      simp only [List.cons_append, coefficientValue_cons, List.length_cons, ih,\n        Int.pow_succ, Int.mul_add]\n      simp only [Int.add_assoc, Int.mul_comm, Int.mul_left_comm, Int.mul_assoc]\n\nprivate theorem int_pow_add (a : Int) (m n : Nat) :\n    a ^ (m + n) = a ^ m * a ^ n := by\n  induction n with\n  | zero => simp only [Nat.add_zero, Int.pow_zero, Int.mul_one]\n  | succ n ih =>\n      rw [Nat.add_succ, Int.pow_succ, ih, Int.pow_succ, Int.mul_assoc]\n\nprivate theorem int_pow_mul (a : Int) (m n : Nat) :\n    a ^ (m * n) = (a ^ m) ^ n := by\n  induction n with\n  | zero => simp only [Nat.mul_zero, Int.pow_zero]\n  | succ n ih =>\n      rw [Nat.mul_succ, int_pow_add, ih, Int.pow_succ]\n\nprivate theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp only [motifPower, List.length_nil, Nat.mul_zero]\n  | succ n ih =>\n      simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n      exact Nat.add_comm _ _\n\nprivate theorem power_commute (B : List Nat) (n : Nat) :\n    motifPower B n ++ B = B ++ motifPower B n := by\n  induction n with\n  | zero => simp only [motifPower, List.nil_append, List.append_nil]\n  | succ n ih =>\n      change (B ++ motifPower B n) ++ B = B ++ (B ++ motifPower B n)\n      rw [List.append_assoc, ih]\n\nprivate theorem power_reverse (B : List Nat) (n : Nat) :\n    (motifPower B n).reverse = motifPower B.reverse n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n      rw [motifPower, List.reverse_append, ih]\n      exact power_commute B.reverse n\n\nprivate def geometricSum (T : Int) : Nat → Int\n  | 0 => 0\n  | n + 1 => 1 + T * geometricSum T n\n\nprivate theorem power_value (B : List Nat) (n : Nat) :\n    coefficientValue (motifPower B n) =\n      coefficientValue B * geometricSum ((10 : Int) ^ B.length) n := by\n  induction n with\n  | zero => simp only [motifPower, coefficientValue_nil, geometricSum, Int.mul_zero]\n  | succ n ih =>\n      rw [motifPower, coefficientValue_append, ih, geometricSum]\n      simp only [Int.mul_add, Int.mul_one, Int.mul_assoc, Int.mul_left_comm,\n        Int.mul_comm]\n\nprivate theorem geometricSum_closed (T : Int) (n : Nat) :\n    (T - 1) * geometricSum T n = T ^ n - 1 := by\n  induction n with\n  | zero =>\n      simp only [geometricSum, Int.mul_zero, Int.pow_zero, Int.sub_self]\n  | succ n ih =>\n      rw [geometricSum, Int.mul_add, Int.mul_one]\n      have hm : (T - 1) * (T * geometricSum T n) =\n          T * ((T - 1) * geometricSum T n) := by\n        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n      rw [hm, ih, Int.pow_succ, Int.mul_sub, Int.mul_one]\n      have hc : T * T ^ n = T ^ n * T := Int.mul_comm _ _\n      rw [hc]\n      omega\n\nprivate theorem surrounded_power_value (L B M : List Nat) (n : Nat) :\n    coefficientValue (L ++ (motifPower B n ++\n      (M ++ ((motifPower B n).reverse ++ L.reverse)))) =\n    coefficientValue L + (10 : Int) ^ L.length *\n      (coefficientValue B * geometricSum ((10 : Int) ^ B.length) n +\n        ((10 : Int) ^ B.length) ^ n *\n          (coefficientValue M + (10 : Int) ^ M.length *\n            (coefficientValue B.reverse * geometricSum ((10 : Int) ^ B.length) n +\n              ((10 : Int) ^ B.length) ^ n * coefficientValue L.reverse))) := by\n  rw [coefficientValue_append L _, coefficientValue_append (motifPower B n) _,\n    coefficientValue_append M _,\n    coefficientValue_append (motifPower B n).reverse L.reverse]\n  simp only [power_reverse, power_value, power_length,\n    List.length_reverse, int_pow_mul]\n\nprivate theorem frame_value_geometric (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let S : Int := geometricSum T (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (V (f.word k) : Int) =\n      coefficientValue f.left +\n        A * (coefficientValue f.motif * S +\n          X * ((V (⟨f.right, f.center⟩ : Word) : Int) +\n            W * (coefficientValue f.motif.reverse * S +\n              X * coefficientValue f.left.reverse))) := by\n  have hfull : fullCoefficients (f.word k) =\n      f.left ++ (motifPower f.motif (k + 1) ++\n        (fullCoefficients (⟨f.right, f.center⟩ : Word) ++\n          ((motifPower f.motif (k + 1)).reverse ++ f.left.reverse))) := by\n    simp only [fullCoefficients, Frame.word, List.reverse_append, List.append_assoc]\n  change coefficientValue (fullCoefficients (f.word k)) = _\n  rw [hfull]\n  exact surrounded_power_value f.left f.motif\n    (fullCoefficients (⟨f.right, f.center⟩ : Word)) (k + 1)\n\nprivate theorem quadratic_expand\n    (A K X S L P Z W Q R : Int) (h : K * S = X - 1) :\n    K * (L + A * (P * S + X * (Z + W * (Q * S + X * R)))) =\n      K * L - A * P + A * (P + K * Z - W * Q) * X +\n        A * W * (Q + K * R) * (X * X) := by\n  calc\n    K * (L + A * (P * S + X * (Z + W * (Q * S + X * R)))) =\n        K * L + A * P * (K * S) + A * X * K * Z +\n          A * X * W * Q * (K * S) + A * X * W * X * K * R := by\n      simp only [Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_left_comm,\n        Int.mul_comm, Int.add_assoc, Int.add_left_comm, Int.add_comm]\n    _ = K * L - A * P + A * (P + K * Z - W * Q) * X +\n        A * W * (Q + K * R) * (X * X) := by\n      simp only [h, Int.mul_sub, Int.sub_mul, Int.mul_one, Int.one_mul,\n        Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n      omega\n\n/-- Exact denominator-cleared quadratic for every original Frame, including\nempty motifs and either true center. No digit bound or edge is needed. -/\ntheorem frame_value_quadratic (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (T - 1) * (V (f.word k) : Int) =\n      (T - 1) * coefficientValue f.left - A * coefficientValue f.motif +\n        A * centralDefect f * X +\n        A * W * (coefficientValue f.motif.reverse +\n          (T - 1) * coefficientValue f.left.reverse) * (X * X) := by\n  dsimp only\n  rw [frame_value_geometric]\n  unfold centralDefect\n  exact quadratic_expand _ _ _ _ _ _ _ _ _ _\n    (geometricSum_closed ((10 : Int) ^ f.motif.length) (k + 1))\n\nprivate theorem reflected_value_succ (d : Nat → Nat) (L : Nat) :\n    value (reflected d (L + 1)) (L + 1) =\n      d L + 10 * value (reflected d L) L := by\n  rw [value_shift]\n  have hhead : reflected d (L + 1) 0 = d L := by\n    simp only [reflected, Nat.add_sub_cancel, Nat.sub_zero]\n  rw [hhead]\n  apply congrArg (fun z : Nat => d L + 10 * z)\n  apply value_congr\n  intro i hi\n  change d (L + 1 - 1 - (i + 1)) = d (L - 1 - i)\n  congr 1\n  omega\n\n/-- Original carries give the exact reflected-value correction.\nThe complete reversed carry word is retained, including its zero boundary. -/\ntheorem reflected_output_carry (q : Nat → Nat) (L : Nat) :\n    value (reflected (output q) L) L +\n      99 * value (reflected (carry q) L) L + 10 * carry q L =\n        value (reflected q L) L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n      rw [reflected_value_succ, reflected_value_succ, reflected_value_succ]\n      have hc := column_equation q L\n      simp only [Nat.mul_add] at *\n      omega\n\nprivate theorem reflected_extended_value (q : Nat → Nat) (L : Nat) :\n    value (reflected (extended q L) (L + 1)) (L + 1) =\n      carry q L + 10 * value (reflected (output q) L) L := by\n  rw [reflected_value_succ]\n  have hv : value (reflected (extended q L) L) L =\n      value (reflected (output q) L) L := by\n    apply value_congr\n    intro i hi\n    change extended q L (L - 1 - i) = output q (L - 1 - i)\n    exact if_pos (by omega)\n  rw [hv]\n  simp only [extended, Nat.lt_irrefl, if_false]\n\n/-- The exact original numeric step is affine in its current value with\na nonnegative, explicitly weighted carry correction. Overflow selects\neleven, not two; no correction is discarded. -/\ntheorem original_value_carry_correction (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) :\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L := by\n  have hr : value (reflected q L) L = value q L := by\n    apply value_congr\n    intro i hi\n    exact (ha.2.2.2.1 i hi).symm\n  have hc := carry_bounded q L ha.2.2.1 L (Nat.le_refl _)\n  have ho := value_output q L\n  have hb := reflected_output_carry q L\n  rw [hr] at hb\n  by_cases hz : carry q L = 0\n  · simp only [nextColumns, nextWidth, if_pos hz, columnSum]\n    rw [value_add]\n    rw [hz] at ho hb ⊢\n    simp only [Nat.zero_mul, Nat.add_zero, Nat.one_mul] at ho hb ⊢\n    omega\n  · have hone : carry q L = 1 := by omega\n    have he : value (extended q L) (L + 1) = value q L := by\n      rw [value_extended]\n      exact ho\n    have hre := reflected_extended_value q L\n    rw [hone] at hre\n    simp only [nextColumns, nextWidth, if_neg hz, columnSum]\n    rw [value_add, he, hre, hone]\n    rw [hone] at hb\n    simp only [Nat.mul_add]\n    omega\n\n/-- Every supplied original edge inherits the literal carry correction at\nthe same source word and its exact successor exponent. -/\ntheorem motif_edge_value_carry_correction {a b : Frame} (e : MotifEdge a b)\n    (k : Nat) :\n    let q := columns (a.word k)\n    let L := width (a.word k)\n    V (b.word (k + e.added)) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * V (a.word k) := by\n  have hs := motif_edge_sound e k\n  have ha := ready_admissible hs.1\n  have hstep := congrArg V hs.2\n  change V (foldPrefix (nextWidth (columns (a.word k)) (width (a.word k)))\n    (nextColumns (columns (a.word k)) (width (a.word k)))) =\n      V (b.word (k + e.added)) at hstep\n  rw [P196.OriginalArithmeticGuard.V_foldPrefix\n    (NormalizationBridge.admissible_next _ _ ha)] at hstep\n  have hb := hstep.symm\n  dsimp only\n  rw [hb]\n  exact original_value_carry_correction _ _ ha\n\nprivate def defectInput : Frame := ⟨[2,10], [6,12], [5], some 0⟩\nprivate def defectOutput : Frame := ⟨[5,0], [14,4], [11], some 0⟩\nprivate def defectPort : State := ⟨0, 1, 0, -1, true⟩\nprivate def defectMiddle : State := ⟨0, 0, 1, -1, true⟩\nprivate def defectFinish : State := ⟨0, 0, 0, -1, true⟩\n\nprivate def defectEdge : MotifEdge defectInput defectOutput := by\n  have h2 : Transition (initial 0) 2 defectMiddle := by decide\n  have h10 : Transition defectMiddle 10 defectPort := by decide\n  have h6 : Transition defectPort 6 defectMiddle := by decide\n  have h12 : Transition defectMiddle 12 defectPort := by decide\n  have h5 : Transition defectPort 5 defectFinish := by decide\n  have he2 : emit (initial 0) 2 defectMiddle.high = 5 := by decide\n  have he10 : emit defectMiddle 10 defectPort.high = 0 := by decide\n  have he6 : emit defectPort 6 defectMiddle.high = 14 := by decide\n  have he12 : emit defectMiddle 12 defectPort.high = 4 := by decide\n  have he5 : emit defectPort 5 defectFinish.high = 11 := by decide\n  have hpRaw := PairPath.cons h2 (PairPath.cons h10 (PairPath.nil defectPort))\n  have hlRaw := PairPath.cons h6 (PairPath.cons h12 (PairPath.nil defectPort))\n  have hsRaw := PairPath.cons h5 (PairPath.nil defectFinish)\n  have hp : PairPath (initial 0) [2,10] [5,0] defectPort := by\n    simpa only [he2, he10] using hpRaw\n  have hl : PairPath defectPort [6,12] [14,4] defectPort := by\n    simpa only [he6, he12] using hlRaw\n  have hs : PairPath defectPort [5] [11] defectFinish := by\n    simpa only [he5] using hsRaw\n  exact {\n    overflow := 0\n    port := defectPort\n    finish := defectFinish\n    outLeft := [5,0]\n    outMotif := [14,4]\n    outRight := [11]\n    bridge := []\n    added := 0\n    leftAdded := 0\n    rightAdded := 0\n    added_split := rfl\n    start_valid := by decide\n    prefixPath := hp\n    loop := hl\n    suffix := hs\n    terminal := by decide\n    left_layout := rfl\n    bridge_layout := rfl\n    right_layout := rfl\n    center_layout := rfl\n  }\n\n/-- A complete nonconstant-motif edge disproves bare middle-defect\ndoubling. It retains the exact finite caps, port, finish and true center\nfor every exponent. No returned cycle or actual196 entry is asserted. -/\ntheorem full_cap_edge_not_bare_doubling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [5], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [11], some 0⟩ : Frame) ∧\n      e.overflow = 0 ∧\n      e.port = (⟨0,1,0,-1,true⟩ : State) ∧\n      e.finish = (⟨0,0,0,-1,true⟩ : State) ∧\n      e.added = 0 ∧\n      centralDefect a = -21879 ∧ centralDefect b = -33957 ∧\n      centralDefect b - 2 * centralDefect a = (99 : Int) * 99 ∧\n      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k := by\n  refine ⟨defectInput, defectOutput, defectEdge, rfl, rfl, rfl, rfl, rfl,\n    rfl, by decide, by decide, by decide, ?_⟩\n  intro k\n  have h := motif_edge_sound defectEdge k\n  simpa only [show defectEdge.added = 0 from rfl, Nat.add_zero] using h\n\n#print axioms P196.OriginalMotifGeometricValue.frame_value_quadratic\n#print axioms P196.OriginalMotifGeometricValue.reflected_output_carry\n#print axioms P196.OriginalMotifGeometricValue.original_value_carry_correction\n#print axioms P196.OriginalMotifGeometricValue.motif_edge_value_carry_correction\n#print axioms P196.OriginalMotifGeometricValue.full_cap_edge_not_bare_doubling\n\nend P196.OriginalMotifGeometricValue\n",
+    "full_source_utf8": "import P196.OriginalMotifCertificate\n\n/-!\nExact geometric value and carry correction for arbitrary original Frames.\nAll coefficients refer to the unchanged literal numeric value V.\nThe fixed-frame quadratic formula does not assert a homogeneous transport law.\nThe complete original edge below disproves bare doubling of its middle defect.\nSOURCE_ONLY_UNCOMPILED. No source or kernel execution is reported.\nThe geometric-word route is credited to the existing N29 paper report\n004e62fe0c98bd7ac850df0ce51146c08068e2d6; no theorem is imported from that report.\n-/\nnamespace P196.OriginalMotifGeometricValue\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Original little-endian coefficient evaluation, embedded in the integers. -/\ndef coefficientValue (xs : List Nat) : Int :=\n  (value (fun i => xs.getD i 0) xs.length : Nat)\n\n/-- The exact middle coefficient after removing the left-cap scale.\nThe central word retains the entire right cap and the true Option center. -/\ndef centralDefect (f : Frame) : Int :=\n  coefficientValue f.motif +\n    ((10 : Int) ^ f.motif.length - 1) *\n      (V (⟨f.right, f.center⟩ : Word) : Int) -\n    (10 : Int) ^ width (⟨f.right, f.center⟩ : Word) *\n      coefficientValue f.motif.reverse\n\nprivate theorem coefficientValue_nil : coefficientValue [] = 0 := rfl\n\nprivate theorem coefficientValue_cons (q : Nat) (xs : List Nat) :\n    coefficientValue (q :: xs) = (q : Int) + 10 * coefficientValue xs := by\n  have h := value_shift (fun i => (q :: xs).getD i 0) xs.length\n  simpa only [coefficientValue, List.length_cons, List.getD_cons_zero,\n    List.getD_cons_succ, Int.ofNat_add, Int.ofNat_mul] using congrArg Int.ofNat h\n\nprivate theorem coefficientValue_append (xs ys : List Nat) :\n    coefficientValue (xs ++ ys) =\n      coefficientValue xs + (10 : Int) ^ xs.length * coefficientValue ys := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append, coefficientValue_nil, List.length_nil,\n        Int.pow_zero, Int.one_mul, Int.zero_add]\n  | cons q xs ih =>\n      simp only [List.cons_append, coefficientValue_cons, List.length_cons, ih,\n        Int.pow_succ, Int.mul_add]\n      simp only [Int.add_assoc, Int.mul_comm, Int.mul_left_comm, Int.mul_assoc]\n\nprivate theorem int_pow_add (a : Int) (m n : Nat) :\n    a ^ (m + n) = a ^ m * a ^ n := by\n  induction n with\n  | zero => simp only [Nat.add_zero, Int.pow_zero, Int.mul_one]\n  | succ n ih =>\n      rw [Nat.add_succ, Int.pow_succ, ih, Int.pow_succ, Int.mul_assoc]\n\nprivate theorem int_pow_mul (a : Int) (m n : Nat) :\n    a ^ (m * n) = (a ^ m) ^ n := by\n  induction n with\n  | zero => simp only [Nat.mul_zero, Int.pow_zero]\n  | succ n ih =>\n      rw [Nat.mul_succ, int_pow_add, ih, Int.pow_succ]\n\nprivate theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp only [motifPower, List.length_nil, Nat.mul_zero]\n  | succ n ih =>\n      simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n      exact Nat.add_comm _ _\n\nprivate theorem power_commute (B : List Nat) (n : Nat) :\n    motifPower B n ++ B = B ++ motifPower B n := by\n  induction n with\n  | zero => simp only [motifPower, List.nil_append, List.append_nil]\n  | succ n ih =>\n      change (B ++ motifPower B n) ++ B = B ++ (B ++ motifPower B n)\n      rw [List.append_assoc, ih]\n\nprivate theorem power_reverse (B : List Nat) (n : Nat) :\n    (motifPower B n).reverse = motifPower B.reverse n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n      rw [motifPower, List.reverse_append, ih]\n      exact power_commute B.reverse n\n\nprivate def geometricSum (T : Int) : Nat → Int\n  | 0 => 0\n  | n + 1 => 1 + T * geometricSum T n\n\nprivate theorem power_value (B : List Nat) (n : Nat) :\n    coefficientValue (motifPower B n) =\n      coefficientValue B * geometricSum ((10 : Int) ^ B.length) n := by\n  induction n with\n  | zero => simp only [motifPower, coefficientValue_nil, geometricSum, Int.mul_zero]\n  | succ n ih =>\n      rw [motifPower, coefficientValue_append, ih, geometricSum]\n      simp only [Int.mul_add, Int.mul_one, Int.mul_assoc, Int.mul_left_comm,\n        Int.mul_comm]\n      simp only [Int.one_mul]\n\nprivate theorem geometricSum_closed (T : Int) (n : Nat) :\n    (T - 1) * geometricSum T n = T ^ n - 1 := by\n  induction n with\n  | zero =>\n      simp only [geometricSum, Int.mul_zero, Int.pow_zero, Int.sub_self]\n  | succ n ih =>\n      rw [geometricSum, Int.mul_add, Int.mul_one]\n      have hm : (T - 1) * (T * geometricSum T n) =\n          T * ((T - 1) * geometricSum T n) := by\n        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n      rw [hm, ih, Int.pow_succ, Int.mul_sub, Int.mul_one]\n      have hc : T * T ^ n = T ^ n * T := Int.mul_comm _ _\n      rw [hc]\n      omega\n\nprivate theorem surrounded_power_value (L B M : List Nat) (n : Nat) :\n    coefficientValue (L ++ (motifPower B n ++\n      (M ++ ((motifPower B n).reverse ++ L.reverse)))) =\n    coefficientValue L + (10 : Int) ^ L.length *\n      (coefficientValue B * geometricSum ((10 : Int) ^ B.length) n +\n        ((10 : Int) ^ B.length) ^ n *\n          (coefficientValue M + (10 : Int) ^ M.length *\n            (coefficientValue B.reverse * geometricSum ((10 : Int) ^ B.length) n +\n              ((10 : Int) ^ B.length) ^ n * coefficientValue L.reverse))) := by\n  rw [coefficientValue_append L _, coefficientValue_append (motifPower B n) _,\n    coefficientValue_append M _,\n    coefficientValue_append (motifPower B n).reverse L.reverse]\n  simp only [power_reverse, power_value, power_length,\n    List.length_reverse, int_pow_mul]\n\nprivate theorem frame_value_geometric (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let S : Int := geometricSum T (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (V (f.word k) : Int) =\n      coefficientValue f.left +\n        A * (coefficientValue f.motif * S +\n          X * ((V (⟨f.right, f.center⟩ : Word) : Int) +\n            W * (coefficientValue f.motif.reverse * S +\n              X * coefficientValue f.left.reverse))) := by\n  have hfull : fullCoefficients (f.word k) =\n      f.left ++ (motifPower f.motif (k + 1) ++\n        (fullCoefficients (⟨f.right, f.center⟩ : Word) ++\n          ((motifPower f.motif (k + 1)).reverse ++ f.left.reverse))) := by\n    simp only [fullCoefficients, Frame.word, List.reverse_append, List.append_assoc]\n  change coefficientValue (fullCoefficients (f.word k)) = _\n  rw [hfull]\n  exact surrounded_power_value f.left f.motif\n    (fullCoefficients (⟨f.right, f.center⟩ : Word)) (k + 1)\n\nprivate theorem quadratic_expand\n    (A K X S L P Z W Q R : Int) (h : K * S = X - 1) :\n    K * (L + A * (P * S + X * (Z + W * (Q * S + X * R)))) =\n      K * L - A * P + A * (P + K * Z - W * Q) * X +\n        A * W * (Q + K * R) * (X * X) := by\n  calc\n    K * (L + A * (P * S + X * (Z + W * (Q * S + X * R)))) =\n        K * L + A * P * (K * S) + A * X * K * Z +\n          A * X * W * Q * (K * S) + A * X * W * X * K * R := by\n      simp only [Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_left_comm,\n        Int.mul_comm, Int.add_assoc, Int.add_left_comm, Int.add_comm]\n    _ = K * L - A * P + A * (P + K * Z - W * Q) * X +\n        A * W * (Q + K * R) * (X * X) := by\n      simp only [h, Int.mul_sub, Int.sub_mul, Int.mul_one, Int.one_mul,\n        Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n      omega\n\n/-- Exact denominator-cleared quadratic for every original Frame, including\nempty motifs and either true center. No digit bound or edge is needed. -/\ntheorem frame_value_quadratic (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (T - 1) * (V (f.word k) : Int) =\n      (T - 1) * coefficientValue f.left - A * coefficientValue f.motif +\n        A * centralDefect f * X +\n        A * W * (coefficientValue f.motif.reverse +\n          (T - 1) * coefficientValue f.left.reverse) * (X * X) := by\n  dsimp only\n  rw [frame_value_geometric]\n  unfold centralDefect\n  exact quadratic_expand _ _ _ _ _ _ _ _ _ _\n    (geometricSum_closed ((10 : Int) ^ f.motif.length) (k + 1))\n\nprivate theorem reflected_value_succ (d : Nat → Nat) (L : Nat) :\n    value (reflected d (L + 1)) (L + 1) =\n      d L + 10 * value (reflected d L) L := by\n  rw [value_shift]\n  have hhead : reflected d (L + 1) 0 = d L := by\n    simp only [reflected, Nat.add_sub_cancel, Nat.sub_zero]\n  rw [hhead]\n  apply congrArg (fun z : Nat => d L + 10 * z)\n  apply value_congr\n  intro i hi\n  change d (L + 1 - 1 - (i + 1)) = d (L - 1 - i)\n  congr 1\n  omega\n\n/-- Original carries give the exact reflected-value correction.\nThe complete reversed carry word is retained, including its zero boundary. -/\ntheorem reflected_output_carry (q : Nat → Nat) (L : Nat) :\n    value (reflected (output q) L) L +\n      99 * value (reflected (carry q) L) L + 10 * carry q L =\n        value (reflected q L) L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n      rw [reflected_value_succ, reflected_value_succ, reflected_value_succ]\n      have hc := column_equation q L\n      simp only [Nat.mul_add] at *\n      omega\n\nprivate theorem reflected_extended_value (q : Nat → Nat) (L : Nat) :\n    value (reflected (extended q L) (L + 1)) (L + 1) =\n      carry q L + 10 * value (reflected (output q) L) L := by\n  rw [reflected_value_succ]\n  have hv : value (reflected (extended q L) L) L =\n      value (reflected (output q) L) L := by\n    apply value_congr\n    intro i hi\n    change extended q L (L - 1 - i) = output q (L - 1 - i)\n    exact if_pos (by omega)\n  rw [hv]\n  simp only [extended, Nat.lt_irrefl, if_false]\n\n/-- The exact original numeric step is affine in its current value with\na nonnegative, explicitly weighted carry correction. Overflow selects\neleven, not two; no correction is discarded. -/\ntheorem original_value_carry_correction (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) :\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L := by\n  have hr : value (reflected q L) L = value q L := by\n    apply value_congr\n    intro i hi\n    exact (ha.2.2.2.1 i hi).symm\n  have hc := carry_bounded q L ha.2.2.1 L (Nat.le_refl _)\n  have ho := value_output q L\n  have hb := reflected_output_carry q L\n  rw [hr] at hb\n  by_cases hz : carry q L = 0\n  · have hn : nextColumns q L =\n        fun i => output q i + reflected (output q) L i := by\n      funext i\n      exact if_pos hz\n    rw [hn]\n    simp only [nextWidth, if_pos hz]\n    rw [value_add]\n    rw [hz] at ho hb ⊢\n    simp only [Nat.zero_mul, Nat.add_zero, Nat.one_mul] at ho hb ⊢\n    omega\n  · have hone : carry q L = 1 := by omega\n    have he : value (extended q L) (L + 1) = value q L := by\n      rw [value_extended]\n      exact ho\n    have hre := reflected_extended_value q L\n    rw [hone] at hre\n    have hn : nextColumns q L =\n        fun i => extended q L i + reflected (extended q L) (L + 1) i := by\n      funext i\n      exact if_neg hz\n    rw [hn]\n    simp only [nextWidth, if_neg hz]\n    rw [value_add, he, hre, hone]\n    rw [hone] at hb\n    simp only [Nat.mul_add]\n    omega\n\n/-- Every supplied original edge inherits the literal carry correction at\nthe same source word and its exact successor exponent. -/\ntheorem motif_edge_value_carry_correction {a b : Frame} (e : MotifEdge a b)\n    (k : Nat) :\n    let q := columns (a.word k)\n    let L := width (a.word k)\n    V (b.word (k + e.added)) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * V (a.word k) := by\n  have hs := motif_edge_sound e k\n  have ha := ready_admissible hs.1\n  have hstep := congrArg V hs.2\n  change V (foldPrefix (nextWidth (columns (a.word k)) (width (a.word k)))\n    (nextColumns (columns (a.word k)) (width (a.word k)))) =\n      V (b.word (k + e.added)) at hstep\n  rw [P196.OriginalArithmeticGuard.V_foldPrefix\n    (NormalizationBridge.admissible_next _ _ ha)] at hstep\n  have hb := hstep.symm\n  dsimp only\n  rw [hb]\n  exact original_value_carry_correction _ _ ha\n\nprivate def defectInput : Frame := ⟨[2,10], [6,12], [5], some 0⟩\nprivate def defectOutput : Frame := ⟨[5,0], [14,4], [11], some 0⟩\nprivate def defectPort : State := ⟨0, 1, 0, -1, true⟩\nprivate def defectMiddle : State := ⟨0, 0, 1, -1, true⟩\nprivate def defectFinish : State := ⟨0, 0, 0, -1, true⟩\n\nprivate def defectEdge : MotifEdge defectInput defectOutput := by\n  have h2 : Transition (initial 0) 2 defectMiddle := by decide\n  have h10 : Transition defectMiddle 10 defectPort := by decide\n  have h6 : Transition defectPort 6 defectMiddle := by decide\n  have h12 : Transition defectMiddle 12 defectPort := by decide\n  have h5 : Transition defectPort 5 defectFinish := by decide\n  have he2 : emit (initial 0) 2 defectMiddle.high = 5 := by decide\n  have he10 : emit defectMiddle 10 defectPort.high = 0 := by decide\n  have he6 : emit defectPort 6 defectMiddle.high = 14 := by decide\n  have he12 : emit defectMiddle 12 defectPort.high = 4 := by decide\n  have he5 : emit defectPort 5 defectFinish.high = 11 := by decide\n  have hpRaw := PairPath.cons h2 (PairPath.cons h10 (PairPath.nil defectPort))\n  have hlRaw := PairPath.cons h6 (PairPath.cons h12 (PairPath.nil defectPort))\n  have hsRaw := PairPath.cons h5 (PairPath.nil defectFinish)\n  have hp : PairPath (initial 0) [2,10] [5,0] defectPort := by\n    simpa only [he2, he10] using hpRaw\n  have hl : PairPath defectPort [6,12] [14,4] defectPort := by\n    simpa only [he6, he12] using hlRaw\n  have hs : PairPath defectPort [5] [11] defectFinish := by\n    simpa only [he5] using hsRaw\n  exact {\n    overflow := 0\n    port := defectPort\n    finish := defectFinish\n    outLeft := [5,0]\n    outMotif := [14,4]\n    outRight := [11]\n    bridge := []\n    added := 0\n    leftAdded := 0\n    rightAdded := 0\n    added_split := rfl\n    start_valid := by decide\n    prefixPath := hp\n    loop := hl\n    suffix := hs\n    terminal := by decide\n    left_layout := rfl\n    bridge_layout := rfl\n    right_layout := rfl\n    center_layout := rfl\n  }\n\n/-- A complete nonconstant-motif edge disproves bare middle-defect\ndoubling. It retains the exact finite caps, port, finish and true center\nfor every exponent. No returned cycle or actual196 entry is asserted. -/\ntheorem full_cap_edge_not_bare_doubling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [5], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [11], some 0⟩ : Frame) ∧\n      e.overflow = 0 ∧\n      e.port = (⟨0,1,0,-1,true⟩ : State) ∧\n      e.finish = (⟨0,0,0,-1,true⟩ : State) ∧\n      e.added = 0 ∧\n      centralDefect a = -21879 ∧ centralDefect b = -33957 ∧\n      centralDefect b - 2 * centralDefect a = (99 : Int) * 99 ∧\n      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k := by\n  refine ⟨defectInput, defectOutput, defectEdge, rfl, rfl, rfl, rfl, rfl,\n    rfl, by decide, by decide, by decide, ?_⟩\n  intro k\n  have h := motif_edge_sound defectEdge k\n  simpa only [show defectEdge.added = 0 from rfl, Nat.add_zero] using h\n\n#print axioms P196.OriginalMotifGeometricValue.frame_value_quadratic\n#print axioms P196.OriginalMotifGeometricValue.reflected_output_carry\n#print axioms P196.OriginalMotifGeometricValue.original_value_carry_correction\n#print axioms P196.OriginalMotifGeometricValue.motif_edge_value_carry_correction\n#print axioms P196.OriginalMotifGeometricValue.full_cap_edge_not_bare_doubling\n\nend P196.OriginalMotifGeometricValue\n",
     "full_driver_utf8": "import P196.OriginalMotifGeometricValue\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\nopen P196.OriginalMotifGeometricValue\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample : ∀ (xs : List Nat),\n    Int :=\n  P196.OriginalMotifGeometricValue.coefficientValue\n\nexample : ∀ (f : Frame),\n    Int :=\n  P196.OriginalMotifGeometricValue.centralDefect\n\nexample : ∀ (f : Frame) (k : Nat),\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (T - 1) * (V (f.word k) : Int) =\n      (T - 1) * coefficientValue f.left - A * coefficientValue f.motif +\n        A * centralDefect f * X +\n        A * W * (coefficientValue f.motif.reverse +\n          (T - 1) * coefficientValue f.left.reverse) * (X * X) :=\n  P196.OriginalMotifGeometricValue.frame_value_quadratic\n\nexample : ∀ (q : Nat → Nat) (L : Nat),\n    value (reflected (output q) L) L +\n      99 * value (reflected (carry q) L) L + 10 * carry q L =\n        value (reflected q L) L :=\n  P196.OriginalMotifGeometricValue.reflected_output_carry\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q),\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L :=\n  P196.OriginalMotifGeometricValue.original_value_carry_correction\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b)\n    (k : Nat),\n    let q := columns (a.word k)\n    let L := width (a.word k)\n    V (b.word (k + e.added)) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * V (a.word k) :=\n  P196.OriginalMotifGeometricValue.motif_edge_value_carry_correction\n\nexample : ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [5], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [11], some 0⟩ : Frame) ∧\n      e.overflow = 0 ∧\n      e.port = (⟨0,1,0,-1,true⟩ : State) ∧\n      e.finish = (⟨0,0,0,-1,true⟩ : State) ∧\n      e.added = 0 ∧\n      centralDefect a = -21879 ∧ centralDefect b = -33957 ∧\n      centralDefect b - 2 * centralDefect a = (99 : Int) * 99 ∧\n      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k :=\n  P196.OriginalMotifGeometricValue.full_cap_edge_not_bare_doubling\n\n#print axioms P196.OriginalMotifGeometricValue.frame_value_quadratic\n#print axioms P196.OriginalMotifGeometricValue.reflected_output_carry\n#print axioms P196.OriginalMotifGeometricValue.original_value_carry_correction\n#print axioms P196.OriginalMotifGeometricValue.motif_edge_value_carry_correction\n#print axioms P196.OriginalMotifGeometricValue.full_cap_edge_not_bare_doubling\n"
   },
   "complete_declarations": {
-    "git_blob": "6d6a78d254068383ee36cd22716b88711a218445",
-    "bytes": 51836,
-    "sha256": "ace2f88f11462c78ee050a0590a7c40fa960c5b177736a8567efa304274675f7"
+    "git_blob": "1b30a60c1230cad62cd3daccfdf6a7b5c8711912",
+    "bytes": 52128,
+    "sha256": "153435afca5140db6b299470be72d4882ab4190da96fc41f5869662ee4ab3088"
   },
   "own_declarations": [
     {
@@ -33,9 +33,9 @@
       "private": false,
       "visibility": "public",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 1019,
       "source_end_utf16": 1113,
@@ -64,9 +64,9 @@
       "private": false,
       "visibility": "public",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 1260,
       "source_end_utf16": 1507,
@@ -95,9 +95,9 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 1509,
       "source_end_utf16": 1578,
@@ -126,9 +126,9 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 1580,
       "source_end_utf16": 1938,
@@ -157,9 +157,9 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 1940,
       "source_end_utf16": 2481,
@@ -188,9 +188,9 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 2483,
       "source_end_utf16": 2743,
@@ -219,9 +219,9 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 2745,
       "source_end_utf16": 2974,
@@ -250,9 +250,9 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 2976,
       "source_end_utf16": 3278,
@@ -281,9 +281,9 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 3280,
       "source_end_utf16": 3595,
@@ -312,9 +312,9 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 3597,
       "source_end_utf16": 3850,
@@ -343,9 +343,9 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 3852,
       "source_end_utf16": 3947,
@@ -374,26 +374,26 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 3949,
-      "source_end_utf16": 4400,
+      "source_end_utf16": 4430,
       "full_header": "private theorem power_value (B : List Nat) (n : Nat) :\n    coefficientValue (motifPower B n) =\n      coefficientValue B * geometricSum ((10 : Int) ^ B.length) n",
-      "full_declaration": "private theorem power_value (B : List Nat) (n : Nat) :\n    coefficientValue (motifPower B n) =\n      coefficientValue B * geometricSum ((10 : Int) ^ B.length) n := by\n  induction n with\n  | zero => simp only [motifPower, coefficientValue_nil, geometricSum, Int.mul_zero]\n  | succ n ih =>\n      rw [motifPower, coefficientValue_append, ih, geometricSum]\n      simp only [Int.mul_add, Int.mul_one, Int.mul_assoc, Int.mul_left_comm,\n        Int.mul_comm]",
+      "full_declaration": "private theorem power_value (B : List Nat) (n : Nat) :\n    coefficientValue (motifPower B n) =\n      coefficientValue B * geometricSum ((10 : Int) ^ B.length) n := by\n  induction n with\n  | zero => simp only [motifPower, coefficientValue_nil, geometricSum, Int.mul_zero]\n  | succ n ih =>\n      rw [motifPower, coefficientValue_append, ih, geometricSum]\n      simp only [Int.mul_add, Int.mul_one, Int.mul_assoc, Int.mul_left_comm,\n        Int.mul_comm]\n      simp only [Int.one_mul]",
       "header_identity": {
         "git_blob": "2c3e080b60275bf530f6790b9073a4ad0ddb6876",
         "bytes": 160,
         "sha256": "b44f7e71e9f8a6716afd5b930d3e56a40b4e85268cd98b524a269b6d522263cc"
       },
       "declaration_identity": {
-        "git_blob": "4e6214f130e368bae128ae2f13f31fe0963ec6bd",
-        "bytes": 451,
-        "sha256": "d95367e90fb02b11313808a61f1f8df2bd1f7a357fd316e4b1b0c1a8d363f783"
+        "git_blob": "45dc00a948fa88865cba818f46973fe33d7d4e0f",
+        "bytes": 481,
+        "sha256": "93822dfdc37f90d38ad2b18ebbf3694719389b7d53ace3f39a0d4bff1d7b5380"
       },
       "source_start_byte": 3959,
-      "source_end_byte": 4410
+      "source_end_byte": 4440
     },
     {
       "index": 12,
@@ -405,12 +405,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 4402,
-      "source_end_utf16": 4988,
+      "source_start_utf16": 4432,
+      "source_end_utf16": 5018,
       "full_header": "private theorem geometricSum_closed (T : Int) (n : Nat) :\n    (T - 1) * geometricSum T n = T ^ n - 1",
       "full_declaration": "private theorem geometricSum_closed (T : Int) (n : Nat) :\n    (T - 1) * geometricSum T n = T ^ n - 1 := by\n  induction n with\n  | zero =>\n      simp only [geometricSum, Int.mul_zero, Int.pow_zero, Int.sub_self]\n  | succ n ih =>\n      rw [geometricSum, Int.mul_add, Int.mul_one]\n      have hm : (T - 1) * (T * geometricSum T n) =\n          T * ((T - 1) * geometricSum T n) := by\n        simp only [Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n      rw [hm, ih, Int.pow_succ, Int.mul_sub, Int.mul_one]\n      have hc : T * T ^ n = T ^ n * T := Int.mul_comm _ _\n      rw [hc]\n      omega",
       "header_identity": {
@@ -423,8 +423,8 @@
         "bytes": 586,
         "sha256": "bfb7823ef3278751f347b6ce49297a53c518793bf460c59c61081177108b8235"
       },
-      "source_start_byte": 4412,
-      "source_end_byte": 4998
+      "source_start_byte": 4442,
+      "source_end_byte": 5028
     },
     {
       "index": 13,
@@ -436,12 +436,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 4990,
-      "source_end_utf16": 5806,
+      "source_start_utf16": 5020,
+      "source_end_utf16": 5836,
       "full_header": "private theorem surrounded_power_value (L B M : List Nat) (n : Nat) :\n    coefficientValue (L ++ (motifPower B n ++\n      (M ++ ((motifPower B n).reverse ++ L.reverse)))) =\n    coefficientValue L + (10 : Int) ^ L.length *\n      (coefficientValue B * geometricSum ((10 : Int) ^ B.length) n +\n        ((10 : Int) ^ B.length) ^ n *\n          (coefficientValue M + (10 : Int) ^ M.length *\n            (coefficientValue B.reverse * geometricSum ((10 : Int) ^ B.length) n +\n              ((10 : Int) ^ B.length) ^ n * coefficientValue L.reverse)))",
       "full_declaration": "private theorem surrounded_power_value (L B M : List Nat) (n : Nat) :\n    coefficientValue (L ++ (motifPower B n ++\n      (M ++ ((motifPower B n).reverse ++ L.reverse)))) =\n    coefficientValue L + (10 : Int) ^ L.length *\n      (coefficientValue B * geometricSum ((10 : Int) ^ B.length) n +\n        ((10 : Int) ^ B.length) ^ n *\n          (coefficientValue M + (10 : Int) ^ M.length *\n            (coefficientValue B.reverse * geometricSum ((10 : Int) ^ B.length) n +\n              ((10 : Int) ^ B.length) ^ n * coefficientValue L.reverse))) := by\n  rw [coefficientValue_append L _, coefficientValue_append (motifPower B n) _,\n    coefficientValue_append M _,\n    coefficientValue_append (motifPower B n).reverse L.reverse]\n  simp only [power_reverse, power_value, power_length,\n    List.length_reverse, int_pow_mul]",
       "header_identity": {
@@ -454,8 +454,8 @@
         "bytes": 816,
         "sha256": "1d7e05acf306c3b31df9979cd8548f7534754565d947f88d47755b63a0b4c852"
       },
-      "source_start_byte": 5000,
-      "source_end_byte": 5816
+      "source_start_byte": 5030,
+      "source_end_byte": 5846
     },
     {
       "index": 14,
@@ -467,12 +467,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 5808,
-      "source_end_utf16": 6841,
+      "source_start_utf16": 5838,
+      "source_end_utf16": 6871,
       "full_header": "private theorem frame_value_geometric (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let S : Int := geometricSum T (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (V (f.word k) : Int) =\n      coefficientValue f.left +\n        A * (coefficientValue f.motif * S +\n          X * ((V (⟨f.right, f.center⟩ : Word) : Int) +\n            W * (coefficientValue f.motif.reverse * S +\n              X * coefficientValue f.left.reverse)))",
       "full_declaration": "private theorem frame_value_geometric (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let S : Int := geometricSum T (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (V (f.word k) : Int) =\n      coefficientValue f.left +\n        A * (coefficientValue f.motif * S +\n          X * ((V (⟨f.right, f.center⟩ : Word) : Int) +\n            W * (coefficientValue f.motif.reverse * S +\n              X * coefficientValue f.left.reverse))) := by\n  have hfull : fullCoefficients (f.word k) =\n      f.left ++ (motifPower f.motif (k + 1) ++\n        (fullCoefficients (⟨f.right, f.center⟩ : Word) ++\n          ((motifPower f.motif (k + 1)).reverse ++ f.left.reverse))) := by\n    simp only [fullCoefficients, Frame.word, List.reverse_append, List.append_assoc]\n  change coefficientValue (fullCoefficients (f.word k)) = _\n  rw [hfull]\n  exact surrounded_power_value f.left f.motif\n    (fullCoefficients (⟨f.right, f.center⟩ : Word)) (k + 1)",
       "header_identity": {
@@ -485,8 +485,8 @@
         "bytes": 1049,
         "sha256": "a14565b2a4a884d1b2527db7488dbfa53745a75c8c4d6f01bcbb106935ca61e1"
       },
-      "source_start_byte": 5818,
-      "source_end_byte": 6867
+      "source_start_byte": 5848,
+      "source_end_byte": 6897
     },
     {
       "index": 15,
@@ -498,12 +498,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 6843,
-      "source_end_utf16": 7677,
+      "source_start_utf16": 6873,
+      "source_end_utf16": 7707,
       "full_header": "private theorem quadratic_expand\n    (A K X S L P Z W Q R : Int) (h : K * S = X - 1) :\n    K * (L + A * (P * S + X * (Z + W * (Q * S + X * R)))) =\n      K * L - A * P + A * (P + K * Z - W * Q) * X +\n        A * W * (Q + K * R) * (X * X)",
       "full_declaration": "private theorem quadratic_expand\n    (A K X S L P Z W Q R : Int) (h : K * S = X - 1) :\n    K * (L + A * (P * S + X * (Z + W * (Q * S + X * R)))) =\n      K * L - A * P + A * (P + K * Z - W * Q) * X +\n        A * W * (Q + K * R) * (X * X) := by\n  calc\n    K * (L + A * (P * S + X * (Z + W * (Q * S + X * R)))) =\n        K * L + A * P * (K * S) + A * X * K * Z +\n          A * X * W * Q * (K * S) + A * X * W * X * K * R := by\n      simp only [Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_left_comm,\n        Int.mul_comm, Int.add_assoc, Int.add_left_comm, Int.add_comm]\n    _ = K * L - A * P + A * (P + K * Z - W * Q) * X +\n        A * W * (Q + K * R) * (X * X) := by\n      simp only [h, Int.mul_sub, Int.sub_mul, Int.mul_one, Int.one_mul,\n        Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n      omega",
       "header_identity": {
@@ -516,8 +516,8 @@
         "bytes": 834,
         "sha256": "02adb4558454f7218935600baad7eb2d3c8148c4d9310c2a76f76195c5282c7d"
       },
-      "source_start_byte": 6869,
-      "source_end_byte": 7703
+      "source_start_byte": 6899,
+      "source_end_byte": 7733
     },
     {
       "index": 16,
@@ -529,12 +529,12 @@
       "private": false,
       "visibility": "public",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 7829,
-      "source_end_utf16": 8488,
+      "source_start_utf16": 7859,
+      "source_end_utf16": 8518,
       "full_header": "theorem frame_value_quadratic (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (T - 1) * (V (f.word k) : Int) =\n      (T - 1) * coefficientValue f.left - A * coefficientValue f.motif +\n        A * centralDefect f * X +\n        A * W * (coefficientValue f.motif.reverse +\n          (T - 1) * coefficientValue f.left.reverse) * (X * X)",
       "full_declaration": "theorem frame_value_quadratic (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (T - 1) * (V (f.word k) : Int) =\n      (T - 1) * coefficientValue f.left - A * coefficientValue f.motif +\n        A * centralDefect f * X +\n        A * W * (coefficientValue f.motif.reverse +\n          (T - 1) * coefficientValue f.left.reverse) * (X * X) := by\n  dsimp only\n  rw [frame_value_geometric]\n  unfold centralDefect\n  exact quadratic_expand _ _ _ _ _ _ _ _ _ _\n    (geometricSum_closed ((10 : Int) ^ f.motif.length) (k + 1))",
       "header_identity": {
@@ -547,8 +547,8 @@
         "bytes": 663,
         "sha256": "f932058f05ae2796d917cbae2665af5091005325bd96dc00ce42f409e4142cbc"
       },
-      "source_start_byte": 7855,
-      "source_end_byte": 8518
+      "source_start_byte": 7885,
+      "source_end_byte": 8548
     },
     {
       "index": 17,
@@ -560,12 +560,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 8490,
-      "source_end_utf16": 8931,
+      "source_start_utf16": 8520,
+      "source_end_utf16": 8961,
       "full_header": "private theorem reflected_value_succ (d : Nat → Nat) (L : Nat) :\n    value (reflected d (L + 1)) (L + 1) =\n      d L + 10 * value (reflected d L) L",
       "full_declaration": "private theorem reflected_value_succ (d : Nat → Nat) (L : Nat) :\n    value (reflected d (L + 1)) (L + 1) =\n      d L + 10 * value (reflected d L) L := by\n  rw [value_shift]\n  have hhead : reflected d (L + 1) 0 = d L := by\n    simp only [reflected, Nat.add_sub_cancel, Nat.sub_zero]\n  rw [hhead]\n  apply congrArg (fun z : Nat => d L + 10 * z)\n  apply value_congr\n  intro i hi\n  change d (L + 1 - 1 - (i + 1)) = d (L - 1 - i)\n  congr 1\n  omega",
       "header_identity": {
@@ -578,8 +578,8 @@
         "bytes": 443,
         "sha256": "4b5cb3f58e1880a5020c06c32e27464ca41772b205360d85a7e3b2dd5e25ab14"
       },
-      "source_start_byte": 8520,
-      "source_end_byte": 8963
+      "source_start_byte": 8550,
+      "source_end_byte": 8993
     },
     {
       "index": 18,
@@ -591,12 +591,12 @@
       "private": false,
       "visibility": "public",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 9075,
-      "source_end_utf16": 9484,
+      "source_start_utf16": 9105,
+      "source_end_utf16": 9514,
       "full_header": "theorem reflected_output_carry (q : Nat → Nat) (L : Nat) :\n    value (reflected (output q) L) L +\n      99 * value (reflected (carry q) L) L + 10 * carry q L =\n        value (reflected q L) L",
       "full_declaration": "theorem reflected_output_carry (q : Nat → Nat) (L : Nat) :\n    value (reflected (output q) L) L +\n      99 * value (reflected (carry q) L) L + 10 * carry q L =\n        value (reflected q L) L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n      rw [reflected_value_succ, reflected_value_succ, reflected_value_succ]\n      have hc := column_equation q L\n      simp only [Nat.mul_add] at *\n      omega",
       "header_identity": {
@@ -609,8 +609,8 @@
         "bytes": 411,
         "sha256": "eef3af8cc20dba0aacf0511ae02f6a1812c47e8f89b2fd72fc3e2e24ff1cc37e"
       },
-      "source_start_byte": 9107,
-      "source_end_byte": 9518
+      "source_start_byte": 9137,
+      "source_end_byte": 9548
     },
     {
       "index": 19,
@@ -622,12 +622,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 9486,
-      "source_end_utf16": 9977,
+      "source_start_utf16": 9516,
+      "source_end_utf16": 10007,
       "full_header": "private theorem reflected_extended_value (q : Nat → Nat) (L : Nat) :\n    value (reflected (extended q L) (L + 1)) (L + 1) =\n      carry q L + 10 * value (reflected (output q) L) L",
       "full_declaration": "private theorem reflected_extended_value (q : Nat → Nat) (L : Nat) :\n    value (reflected (extended q L) (L + 1)) (L + 1) =\n      carry q L + 10 * value (reflected (output q) L) L := by\n  rw [reflected_value_succ]\n  have hv : value (reflected (extended q L) L) L =\n      value (reflected (output q) L) L := by\n    apply value_congr\n    intro i hi\n    change extended q L (L - 1 - i) = output q (L - 1 - i)\n    exact if_pos (by omega)\n  rw [hv]\n  simp only [extended, Nat.lt_irrefl, if_false]",
       "header_identity": {
@@ -640,8 +640,8 @@
         "bytes": 493,
         "sha256": "584a5459aa4a16e8a55839b9e92e8f18abceb085fcd75cc107f1b6d07ba57ea1"
       },
-      "source_start_byte": 9520,
-      "source_end_byte": 10013
+      "source_start_byte": 9550,
+      "source_end_byte": 10043
     },
     {
       "index": 20,
@@ -653,26 +653,26 @@
       "private": false,
       "visibility": "public",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 10169,
-      "source_end_utf16": 11310,
+      "source_start_utf16": 10199,
+      "source_end_utf16": 11590,
       "full_header": "theorem original_value_carry_correction (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) :\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L",
-      "full_declaration": "theorem original_value_carry_correction (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) :\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L := by\n  have hr : value (reflected q L) L = value q L := by\n    apply value_congr\n    intro i hi\n    exact (ha.2.2.2.1 i hi).symm\n  have hc := carry_bounded q L ha.2.2.1 L (Nat.le_refl _)\n  have ho := value_output q L\n  have hb := reflected_output_carry q L\n  rw [hr] at hb\n  by_cases hz : carry q L = 0\n  · simp only [nextColumns, nextWidth, if_pos hz, columnSum]\n    rw [value_add]\n    rw [hz] at ho hb ⊢\n    simp only [Nat.zero_mul, Nat.add_zero, Nat.one_mul] at ho hb ⊢\n    omega\n  · have hone : carry q L = 1 := by omega\n    have he : value (extended q L) (L + 1) = value q L := by\n      rw [value_extended]\n      exact ho\n    have hre := reflected_extended_value q L\n    rw [hone] at hre\n    simp only [nextColumns, nextWidth, if_neg hz, columnSum]\n    rw [value_add, he, hre, hone]\n    rw [hone] at hb\n    simp only [Nat.mul_add]\n    omega",
+      "full_declaration": "theorem original_value_carry_correction (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) :\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L := by\n  have hr : value (reflected q L) L = value q L := by\n    apply value_congr\n    intro i hi\n    exact (ha.2.2.2.1 i hi).symm\n  have hc := carry_bounded q L ha.2.2.1 L (Nat.le_refl _)\n  have ho := value_output q L\n  have hb := reflected_output_carry q L\n  rw [hr] at hb\n  by_cases hz : carry q L = 0\n  · have hn : nextColumns q L =\n        fun i => output q i + reflected (output q) L i := by\n      funext i\n      exact if_pos hz\n    rw [hn]\n    simp only [nextWidth, if_pos hz]\n    rw [value_add]\n    rw [hz] at ho hb ⊢\n    simp only [Nat.zero_mul, Nat.add_zero, Nat.one_mul] at ho hb ⊢\n    omega\n  · have hone : carry q L = 1 := by omega\n    have he : value (extended q L) (L + 1) = value q L := by\n      rw [value_extended]\n      exact ho\n    have hre := reflected_extended_value q L\n    rw [hone] at hre\n    have hn : nextColumns q L =\n        fun i => extended q L i + reflected (extended q L) (L + 1) i := by\n      funext i\n      exact if_neg hz\n    rw [hn]\n    simp only [nextWidth, if_neg hz]\n    rw [value_add, he, hre, hone]\n    rw [hone] at hb\n    simp only [Nat.mul_add]\n    omega",
       "header_identity": {
         "git_blob": "d15616cc023c53299c269b8032b0e9ab479ac34e",
         "bytes": 296,
         "sha256": "5f94983310ba648cb74fef9489b73abfc1882aae1188345e55b5a5ae5ec01853"
       },
       "declaration_identity": {
-        "git_blob": "a1b0c59837bf65d887964c24a0e9881e85563199",
-        "bytes": 1149,
-        "sha256": "c2d0ec378fa30158e058bb372a7b4da97e38b6cc6da21a70c4f0ced5a8dfa651"
+        "git_blob": "59cec6ff07e7ee1f4223e22a4f9b17df544d9c0a",
+        "bytes": 1399,
+        "sha256": "0503a6e20376e5761db03476da1a2971eb6120014ed6edd505b6517078b9b99a"
       },
-      "source_start_byte": 10205,
-      "source_end_byte": 11354
+      "source_start_byte": 10235,
+      "source_end_byte": 11634
     },
     {
       "index": 21,
@@ -684,12 +684,12 @@
       "private": false,
       "visibility": "public",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 11444,
-      "source_end_utf16": 12270,
+      "source_start_utf16": 11724,
+      "source_end_utf16": 12550,
       "full_header": "theorem motif_edge_value_carry_correction {a b : Frame} (e : MotifEdge a b)\n    (k : Nat) :\n    let q := columns (a.word k)\n    let L := width (a.word k)\n    V (b.word (k + e.added)) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * V (a.word k)",
       "full_declaration": "theorem motif_edge_value_carry_correction {a b : Frame} (e : MotifEdge a b)\n    (k : Nat) :\n    let q := columns (a.word k)\n    let L := width (a.word k)\n    V (b.word (k + e.added)) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * V (a.word k) := by\n  have hs := motif_edge_sound e k\n  have ha := ready_admissible hs.1\n  have hstep := congrArg V hs.2\n  change V (foldPrefix (nextWidth (columns (a.word k)) (width (a.word k)))\n    (nextColumns (columns (a.word k)) (width (a.word k)))) =\n      V (b.word (k + e.added)) at hstep\n  rw [P196.OriginalArithmeticGuard.V_foldPrefix\n    (NormalizationBridge.admissible_next _ _ ha)] at hstep\n  have hb := hstep.symm\n  dsimp only\n  rw [hb]\n  exact original_value_carry_correction _ _ ha",
       "header_identity": {
@@ -702,8 +702,8 @@
         "bytes": 826,
         "sha256": "58246e82f028163e412994430b8c4b9ef783f335a04b796a7fc1fed57d1dbb24"
       },
-      "source_start_byte": 11488,
-      "source_end_byte": 12314
+      "source_start_byte": 11768,
+      "source_end_byte": 12594
     },
     {
       "index": 22,
@@ -715,12 +715,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 12272,
-      "source_end_utf16": 12336,
+      "source_start_utf16": 12552,
+      "source_end_utf16": 12616,
       "full_header": "private def defectInput : Frame",
       "full_declaration": "private def defectInput : Frame := ⟨[2,10], [6,12], [5], some 0⟩",
       "header_identity": {
@@ -733,8 +733,8 @@
         "bytes": 68,
         "sha256": "63f5650d5daa0e3fc0efda3a992dd33f63ff1dc856f4395cc3921360d7005a25"
       },
-      "source_start_byte": 12316,
-      "source_end_byte": 12384
+      "source_start_byte": 12596,
+      "source_end_byte": 12664
     },
     {
       "index": 23,
@@ -746,12 +746,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 12337,
-      "source_end_utf16": 12402,
+      "source_start_utf16": 12617,
+      "source_end_utf16": 12682,
       "full_header": "private def defectOutput : Frame",
       "full_declaration": "private def defectOutput : Frame := ⟨[5,0], [14,4], [11], some 0⟩",
       "header_identity": {
@@ -764,8 +764,8 @@
         "bytes": 69,
         "sha256": "1810fc104e1fd44d0c1236d13a393993d7d3c7a0f8b933831ea6ab40e8df490d"
       },
-      "source_start_byte": 12385,
-      "source_end_byte": 12454
+      "source_start_byte": 12665,
+      "source_end_byte": 12734
     },
     {
       "index": 24,
@@ -777,12 +777,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 12403,
-      "source_end_utf16": 12456,
+      "source_start_utf16": 12683,
+      "source_end_utf16": 12736,
       "full_header": "private def defectPort : State",
       "full_declaration": "private def defectPort : State := ⟨0, 1, 0, -1, true⟩",
       "header_identity": {
@@ -795,8 +795,8 @@
         "bytes": 57,
         "sha256": "b7012ba8cece8b35520c39c0081680e91579b380bf37a292192118fbe9cb5a9d"
       },
-      "source_start_byte": 12455,
-      "source_end_byte": 12512
+      "source_start_byte": 12735,
+      "source_end_byte": 12792
     },
     {
       "index": 25,
@@ -808,12 +808,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 12457,
-      "source_end_utf16": 12512,
+      "source_start_utf16": 12737,
+      "source_end_utf16": 12792,
       "full_header": "private def defectMiddle : State",
       "full_declaration": "private def defectMiddle : State := ⟨0, 0, 1, -1, true⟩",
       "header_identity": {
@@ -826,8 +826,8 @@
         "bytes": 59,
         "sha256": "dc69f24d2f9b3fe2220c5a8483c0ee81ff297fcc6005ba8eb63ba8c57ad8cca8"
       },
-      "source_start_byte": 12513,
-      "source_end_byte": 12572
+      "source_start_byte": 12793,
+      "source_end_byte": 12852
     },
     {
       "index": 26,
@@ -839,12 +839,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 12513,
-      "source_end_utf16": 12568,
+      "source_start_utf16": 12793,
+      "source_end_utf16": 12848,
       "full_header": "private def defectFinish : State",
       "full_declaration": "private def defectFinish : State := ⟨0, 0, 0, -1, true⟩",
       "header_identity": {
@@ -857,8 +857,8 @@
         "bytes": 59,
         "sha256": "b90d25e630f7a2d5b5f59757c827708be5226b81039863a6f158f02cc66fb980"
       },
-      "source_start_byte": 12573,
-      "source_end_byte": 12632
+      "source_start_byte": 12853,
+      "source_end_byte": 12912
     },
     {
       "index": 27,
@@ -870,12 +870,12 @@
       "private": true,
       "visibility": "private",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 12570,
-      "source_end_utf16": 14249,
+      "source_start_utf16": 12850,
+      "source_end_utf16": 14529,
       "full_header": "private def defectEdge : MotifEdge defectInput defectOutput",
       "full_declaration": "private def defectEdge : MotifEdge defectInput defectOutput := by\n  have h2 : Transition (initial 0) 2 defectMiddle := by decide\n  have h10 : Transition defectMiddle 10 defectPort := by decide\n  have h6 : Transition defectPort 6 defectMiddle := by decide\n  have h12 : Transition defectMiddle 12 defectPort := by decide\n  have h5 : Transition defectPort 5 defectFinish := by decide\n  have he2 : emit (initial 0) 2 defectMiddle.high = 5 := by decide\n  have he10 : emit defectMiddle 10 defectPort.high = 0 := by decide\n  have he6 : emit defectPort 6 defectMiddle.high = 14 := by decide\n  have he12 : emit defectMiddle 12 defectPort.high = 4 := by decide\n  have he5 : emit defectPort 5 defectFinish.high = 11 := by decide\n  have hpRaw := PairPath.cons h2 (PairPath.cons h10 (PairPath.nil defectPort))\n  have hlRaw := PairPath.cons h6 (PairPath.cons h12 (PairPath.nil defectPort))\n  have hsRaw := PairPath.cons h5 (PairPath.nil defectFinish)\n  have hp : PairPath (initial 0) [2,10] [5,0] defectPort := by\n    simpa only [he2, he10] using hpRaw\n  have hl : PairPath defectPort [6,12] [14,4] defectPort := by\n    simpa only [he6, he12] using hlRaw\n  have hs : PairPath defectPort [5] [11] defectFinish := by\n    simpa only [he5] using hsRaw\n  exact {\n    overflow := 0\n    port := defectPort\n    finish := defectFinish\n    outLeft := [5,0]\n    outMotif := [14,4]\n    outRight := [11]\n    bridge := []\n    added := 0\n    leftAdded := 0\n    rightAdded := 0\n    added_split := rfl\n    start_valid := by decide\n    prefixPath := hp\n    loop := hl\n    suffix := hs\n    terminal := by decide\n    left_layout := rfl\n    bridge_layout := rfl\n    right_layout := rfl\n    center_layout := rfl\n  }",
       "header_identity": {
@@ -888,8 +888,8 @@
         "bytes": 1679,
         "sha256": "51100e194aa226b05d6c4165d0fc8fbde48a0a431016f8f120396ee04d57195e"
       },
-      "source_start_byte": 12634,
-      "source_end_byte": 14313
+      "source_start_byte": 12914,
+      "source_end_byte": 14593
     },
     {
       "index": 28,
@@ -901,12 +901,12 @@
       "private": false,
       "visibility": "public",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 14464,
-      "source_end_utf16": 15222,
+      "source_start_utf16": 14744,
+      "source_end_utf16": 15502,
       "full_header": "theorem full_cap_edge_not_bare_doubling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [5], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [11], some 0⟩ : Frame) ∧\n      e.overflow = 0 ∧\n      e.port = (⟨0,1,0,-1,true⟩ : State) ∧\n      e.finish = (⟨0,0,0,-1,true⟩ : State) ∧\n      e.added = 0 ∧\n      centralDefect a = -21879 ∧ centralDefect b = -33957 ∧\n      centralDefect b - 2 * centralDefect a = (99 : Int) * 99 ∧\n      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k",
       "full_declaration": "theorem full_cap_edge_not_bare_doubling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [5], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [11], some 0⟩ : Frame) ∧\n      e.overflow = 0 ∧\n      e.port = (⟨0,1,0,-1,true⟩ : State) ∧\n      e.finish = (⟨0,0,0,-1,true⟩ : State) ∧\n      e.added = 0 ∧\n      centralDefect a = -21879 ∧ centralDefect b = -33957 ∧\n      centralDefect b - 2 * centralDefect a = (99 : Int) * 99 ∧\n      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k := by\n  refine ⟨defectInput, defectOutput, defectEdge, rfl, rfl, rfl, rfl, rfl,\n    rfl, by decide, by decide, by decide, ?_⟩\n  intro k\n  have h := motif_edge_sound defectEdge k\n  simpa only [show defectEdge.added = 0 from rfl, Nat.add_zero] using h",
       "header_identity": {
@@ -919,8 +919,8 @@
         "bytes": 802,
         "sha256": "48aa92777d652f378fbfc1bf0912107589c638a688b0be60ed371d3b1905156f"
       },
-      "source_start_byte": 14528,
-      "source_end_byte": 15330
+      "source_start_byte": 14808,
+      "source_end_byte": 15610
     }
   ],
   "public_types": [
@@ -929,9 +929,9 @@
       "name": "coefficientValue",
       "qualified_name": "P196.OriginalMotifGeometricValue.coefficientValue",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 1019,
       "source_end_utf16": 1113,
@@ -955,9 +955,9 @@
       "name": "centralDefect",
       "qualified_name": "P196.OriginalMotifGeometricValue.centralDefect",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
       "source_start_utf16": 1260,
       "source_end_utf16": 1507,
@@ -981,12 +981,12 @@
       "name": "frame_value_quadratic",
       "qualified_name": "P196.OriginalMotifGeometricValue.frame_value_quadratic",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 7829,
-      "source_end_utf16": 8488,
+      "source_start_utf16": 7859,
+      "source_end_utf16": 8518,
       "complete_source_type": "theorem frame_value_quadratic (f : Frame) (k : Nat) :\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (T - 1) * (V (f.word k) : Int) =\n      (T - 1) * coefficientValue f.left - A * coefficientValue f.motif +\n        A * centralDefect f * X +\n        A * W * (coefficientValue f.motif.reverse +\n          (T - 1) * coefficientValue f.left.reverse) * (X * X)",
       "complete_imported_type": "∀ (f : Frame) (k : Nat),\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (T - 1) * (V (f.word k) : Int) =\n      (T - 1) * coefficientValue f.left - A * coefficientValue f.motif +\n        A * centralDefect f * X +\n        A * W * (coefficientValue f.motif.reverse +\n          (T - 1) * coefficientValue f.left.reverse) * (X * X)",
       "complete_imported_example": "example : ∀ (f : Frame) (k : Nat),\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (T - 1) * (V (f.word k) : Int) =\n      (T - 1) * coefficientValue f.left - A * coefficientValue f.motif +\n        A * centralDefect f * X +\n        A * W * (coefficientValue f.motif.reverse +\n          (T - 1) * coefficientValue f.left.reverse) * (X * X) :=\n  P196.OriginalMotifGeometricValue.frame_value_quadratic",
@@ -1007,12 +1007,12 @@
       "name": "reflected_output_carry",
       "qualified_name": "P196.OriginalMotifGeometricValue.reflected_output_carry",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 9075,
-      "source_end_utf16": 9484,
+      "source_start_utf16": 9105,
+      "source_end_utf16": 9514,
       "complete_source_type": "theorem reflected_output_carry (q : Nat → Nat) (L : Nat) :\n    value (reflected (output q) L) L +\n      99 * value (reflected (carry q) L) L + 10 * carry q L =\n        value (reflected q L) L",
       "complete_imported_type": "∀ (q : Nat → Nat) (L : Nat),\n    value (reflected (output q) L) L +\n      99 * value (reflected (carry q) L) L + 10 * carry q L =\n        value (reflected q L) L",
       "complete_imported_example": "example : ∀ (q : Nat → Nat) (L : Nat),\n    value (reflected (output q) L) L +\n      99 * value (reflected (carry q) L) L + 10 * carry q L =\n        value (reflected q L) L :=\n  P196.OriginalMotifGeometricValue.reflected_output_carry",
@@ -1033,12 +1033,12 @@
       "name": "original_value_carry_correction",
       "qualified_name": "P196.OriginalMotifGeometricValue.original_value_carry_correction",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 10169,
-      "source_end_utf16": 11310,
+      "source_start_utf16": 10199,
+      "source_end_utf16": 11590,
       "complete_source_type": "theorem original_value_carry_correction (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) :\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L",
       "complete_imported_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q),\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L",
       "complete_imported_example": "example : ∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q),\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L :=\n  P196.OriginalMotifGeometricValue.original_value_carry_correction",
@@ -1059,12 +1059,12 @@
       "name": "motif_edge_value_carry_correction",
       "qualified_name": "P196.OriginalMotifGeometricValue.motif_edge_value_carry_correction",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 11444,
-      "source_end_utf16": 12270,
+      "source_start_utf16": 11724,
+      "source_end_utf16": 12550,
       "complete_source_type": "theorem motif_edge_value_carry_correction {a b : Frame} (e : MotifEdge a b)\n    (k : Nat) :\n    let q := columns (a.word k)\n    let L := width (a.word k)\n    V (b.word (k + e.added)) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * V (a.word k)",
       "complete_imported_type": "∀ {a b : Frame} (e : MotifEdge a b)\n    (k : Nat),\n    let q := columns (a.word k)\n    let L := width (a.word k)\n    V (b.word (k + e.added)) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * V (a.word k)",
       "complete_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b)\n    (k : Nat),\n    let q := columns (a.word k)\n    let L := width (a.word k)\n    V (b.word (k + e.added)) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * V (a.word k) :=\n  P196.OriginalMotifGeometricValue.motif_edge_value_carry_correction",
@@ -1085,12 +1085,12 @@
       "name": "full_cap_edge_not_bare_doubling",
       "qualified_name": "P196.OriginalMotifGeometricValue.full_cap_edge_not_bare_doubling",
       "source": {
-        "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
-        "bytes": 15748,
-        "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+        "git_blob": "6a039101006590557ca5d80bf482deac4719b377",
+        "bytes": 16028,
+        "sha256": "cfce929aca24e4f0106cb3228db19f1e53118accead83e260ba70ddbdb90fab3"
       },
-      "source_start_utf16": 14464,
-      "source_end_utf16": 15222,
+      "source_start_utf16": 14744,
+      "source_end_utf16": 15502,
       "complete_source_type": "theorem full_cap_edge_not_bare_doubling :\n    ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [5], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [11], some 0⟩ : Frame) ∧\n      e.overflow = 0 ∧\n      e.port = (⟨0,1,0,-1,true⟩ : State) ∧\n      e.finish = (⟨0,0,0,-1,true⟩ : State) ∧\n      e.added = 0 ∧\n      centralDefect a = -21879 ∧ centralDefect b = -33957 ∧\n      centralDefect b - 2 * centralDefect a = (99 : Int) * 99 ∧\n      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k",
       "complete_imported_type": "∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [5], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [11], some 0⟩ : Frame) ∧\n      e.overflow = 0 ∧\n      e.port = (⟨0,1,0,-1,true⟩ : State) ∧\n      e.finish = (⟨0,0,0,-1,true⟩ : State) ∧\n      e.added = 0 ∧\n      centralDefect a = -21879 ∧ centralDefect b = -33957 ∧\n      centralDefect b - 2 * centralDefect a = (99 : Int) * 99 ∧\n      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k",
       "complete_imported_example": "example : ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [5], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [11], some 0⟩ : Frame) ∧\n      e.overflow = 0 ∧\n      e.port = (⟨0,1,0,-1,true⟩ : State) ∧\n      e.finish = (⟨0,0,0,-1,true⟩ : State) ∧\n      e.added = 0 ∧\n      centralDefect a = -21879 ∧ centralDefect b = -33957 ∧\n      centralDefect b - 2 * centralDefect a = (99 : Int) * 99 ∧\n      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k :=\n  P196.OriginalMotifGeometricValue.full_cap_edge_not_bare_doubling",
@@ -1108,9 +1108,9 @@
     }
   ],
   "full_type_packet": {
-    "git_blob": "eb78d7907fdd066414b85c5848f4edd39b418348",
+    "git_blob": "294bbdc98ac746fffbcb0f0c9b162b0513be7da0",
     "bytes": 17268,
-    "sha256": "d2a0405679e9698719f5d902a32257c8401479fc9f37b0a3850ccc612fef6984"
+    "sha256": "e86d5f539696d7a6fa9f8569b24047b42c193bce0bf26a6cf760ab6cadb91683"
   },
   "complete_public_type_driver": "import P196.OriginalMotifGeometricValue\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalArithmeticGuard (V)\nopen P196.OriginalMotifGeometricValue\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nexample : ∀ (xs : List Nat),\n    Int :=\n  P196.OriginalMotifGeometricValue.coefficientValue\n\nexample : ∀ (f : Frame),\n    Int :=\n  P196.OriginalMotifGeometricValue.centralDefect\n\nexample : ∀ (f : Frame) (k : Nat),\n    let A : Int := 10 ^ f.left.length\n    let T : Int := 10 ^ f.motif.length\n    let X : Int := T ^ (k + 1)\n    let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n    (T - 1) * (V (f.word k) : Int) =\n      (T - 1) * coefficientValue f.left - A * coefficientValue f.motif +\n        A * centralDefect f * X +\n        A * W * (coefficientValue f.motif.reverse +\n          (T - 1) * coefficientValue f.left.reverse) * (X * X) :=\n  P196.OriginalMotifGeometricValue.frame_value_quadratic\n\nexample : ∀ (q : Nat → Nat) (L : Nat),\n    value (reflected (output q) L) L +\n      99 * value (reflected (carry q) L) L + 10 * carry q L =\n        value (reflected q L) L :=\n  P196.OriginalMotifGeometricValue.reflected_output_carry\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q),\n    value (nextColumns q L) (nextWidth q L) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * value q L :=\n  P196.OriginalMotifGeometricValue.original_value_carry_correction\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b)\n    (k : Nat),\n    let q := columns (a.word k)\n    let L := width (a.word k)\n    V (b.word (k + e.added)) +\n      99 * ((if carry q L = 0 then 1 else 10) *\n        value (reflected (carry q) L) L + carry q L) =\n      (if carry q L = 0 then 2 else 11) * V (a.word k) :=\n  P196.OriginalMotifGeometricValue.motif_edge_value_carry_correction\n\nexample : ∃ (a b : Frame) (e : MotifEdge a b),\n      a = (⟨[2,10], [6,12], [5], some 0⟩ : Frame) ∧\n      b = (⟨[5,0], [14,4], [11], some 0⟩ : Frame) ∧\n      e.overflow = 0 ∧\n      e.port = (⟨0,1,0,-1,true⟩ : State) ∧\n      e.finish = (⟨0,0,0,-1,true⟩ : State) ∧\n      e.added = 0 ∧\n      centralDefect a = -21879 ∧ centralDefect b = -33957 ∧\n      centralDefect b - 2 * centralDefect a = (99 : Int) * 99 ∧\n      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k :=\n  P196.OriginalMotifGeometricValue.full_cap_edge_not_bare_doubling\n\n#print axioms P196.OriginalMotifGeometricValue.frame_value_quadratic\n#print axioms P196.OriginalMotifGeometricValue.reflected_output_carry\n#print axioms P196.OriginalMotifGeometricValue.original_value_carry_correction\n#print axioms P196.OriginalMotifGeometricValue.motif_edge_value_carry_correction\n#print axioms P196.OriginalMotifGeometricValue.full_cap_edge_not_bare_doubling\n",
   "ordered_axiom_audits": [
@@ -1128,9 +1128,9 @@
     "#print axioms P196.OriginalMotifGeometricValue.full_cap_edge_not_bare_doubling"
   ],
   "used_defining_contracts": {
-    "git_blob": "1ca5c61e971d18ce7ffc6598595274390aaabac6",
-    "bytes": 351691,
-    "sha256": "1536414d2ece5f350bc4eb6042f4302d7293b973c6dae70a4163d75eff332545"
+    "git_blob": "d67652e452895b0c34832ae0f012ae9a55a7723e",
+    "bytes": 351764,
+    "sha256": "65dddd2e2bae65253c6096c5855bad888c543a863e1192aa81728d4f74bce94d"
   },
   "direct_defining_contracts": [
     {
@@ -1165,9 +1165,9 @@
       "source_end_byte": 18876,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1207,9 +1207,9 @@
       "source_end_byte": 19010,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1249,9 +1249,9 @@
       "source_end_byte": 19325,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1291,9 +1291,9 @@
       "source_end_byte": 19446,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1333,9 +1333,9 @@
       "source_end_byte": 30643,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1375,9 +1375,9 @@
       "source_end_byte": 19155,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1417,9 +1417,9 @@
       "source_end_byte": 20101,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1459,9 +1459,9 @@
       "source_end_byte": 20424,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1501,9 +1501,9 @@
       "source_end_byte": 20829,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1543,9 +1543,9 @@
       "source_end_byte": 21447,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1585,9 +1585,9 @@
       "source_end_byte": 24271,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1627,9 +1627,9 @@
       "source_end_byte": 24756,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1669,9 +1669,9 @@
       "source_end_byte": 30953,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1711,9 +1711,9 @@
       "source_end_byte": 43839,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1753,9 +1753,9 @@
       "source_end_byte": 59019,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1795,9 +1795,9 @@
       "source_end_byte": 59359,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1837,9 +1837,9 @@
       "source_end_byte": 5489,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1879,9 +1879,9 @@
       "source_end_byte": 679,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1921,9 +1921,9 @@
       "source_end_byte": 761,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -1963,9 +1963,9 @@
       "source_end_byte": 918,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2005,9 +2005,9 @@
       "source_end_byte": 1058,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2047,9 +2047,9 @@
       "source_end_byte": 1362,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2089,9 +2089,9 @@
       "source_end_byte": 1691,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2131,9 +2131,9 @@
       "source_end_byte": 1842,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2173,9 +2173,9 @@
       "source_end_byte": 2052,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2215,9 +2215,9 @@
       "source_end_byte": 2671,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2257,9 +2257,9 @@
       "source_end_byte": 675,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2299,9 +2299,9 @@
       "source_end_byte": 734,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2341,9 +2341,9 @@
       "source_end_byte": 809,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2383,9 +2383,9 @@
       "source_end_byte": 1306,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2425,9 +2425,9 @@
       "source_end_byte": 1605,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2467,9 +2467,9 @@
       "source_end_byte": 1912,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2509,9 +2509,9 @@
       "source_end_byte": 800,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2549,9 +2549,9 @@
       },
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2591,9 +2591,9 @@
       },
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2635,9 +2635,9 @@
       "source_end_byte": 938,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2677,9 +2677,9 @@
       "source_end_byte": 1465,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2719,9 +2719,9 @@
       "source_end_byte": 1566,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2761,9 +2761,9 @@
       "source_end_byte": 1738,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2803,9 +2803,9 @@
       "source_end_byte": 6629,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2845,9 +2845,9 @@
       "source_end_byte": 9267,
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2857,30 +2857,30 @@
     }
   ],
   "standard_library_contracts": {
-    "git_blob": "e0279b5718ac9573fb1a36dc39e4d596505be881",
-    "bytes": 693269,
-    "sha256": "6cb901f49a08bc60db0e6a7d5de5c4938d80074b639709e268c09628ca4a1441"
+    "git_blob": "f65a41d0de6cd0d1ee352067cbdc91c24cf7c7a3",
+    "bytes": 697875,
+    "sha256": "121574e025dda091f5c9d4456172b23956a9cfafb6d959d183e37f0992ab7515"
   },
   "dependency_closure": {
-    "git_blob": "a2003cbf01a661874056791108f29207639d9e66",
+    "git_blob": "7dab46dc4b7d79d5b9fe86eee3d924d8f760643e",
     "bytes": 57695,
-    "sha256": "8766f38c8b0ee559c6a2a94a0df46836cbf636c40be207139cc116a17cd690e1"
+    "sha256": "58b911c24a452aebed6314721a16488c53f32d2d4677d6f6bc1449244a174522"
   },
   "current_authority": {
     "providers": {
-      "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-      "bytes": 553218,
-      "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+      "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+      "bytes": 601578,
+      "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
     },
     "context": {
-      "git_blob": "eca464bfff873c60241b538fc6f35a5fc5ed3de9",
-      "bytes": 52103,
-      "sha256": "28f1b5392df25150d5ed9aa516b71945b5e5215b52e18df0c32838b0836c9796"
+      "git_blob": "59c3433c228ef3189045e495fbf09b591226d4e4",
+      "bytes": 52494,
+      "sha256": "f77ae5a72d1b2df49b34c42f3f09687651362b048a1d7ac6d71e64d354cf61bd"
     },
     "adoption": {
-      "git_blob": "18824a3472d6f46ea179a80c35663500ea47acee",
-      "bytes": 22204,
-      "sha256": "1adbadc1c7a391d15690dae59f4f89e034fe54380f16716f7602b1f70e70040c"
+      "git_blob": "949d77e07829870c0c1cea6b2bb04f38d3c42f44",
+      "bytes": 47200,
+      "sha256": "9bb0fe75f047f21b54b22c57c77eec484695abdc3c08ca3db2a6f6a636820a0d"
     }
   },
   "parents": [
@@ -2908,9 +2908,9 @@
       },
       "qualification": {
         "document": {
-          "git_blob": "96e0d9a85ecbbcb250a54f8141d7bb77a39537ab",
-          "bytes": 553218,
-          "sha256": "49af72ec6186306f4c3a0a60231831d41652326867178472cf0470bcf99a59c3"
+          "git_blob": "5ab7e8edecf01a0e094eb43c75dd51f6d3fd90eb",
+          "bytes": 601578,
+          "sha256": "5d5e825deec298e21136de3b9508fff5e5cb6813017c438e2e33a475ccefadfa"
         },
         "path": [
           "providers",
@@ -2920,19 +2920,19 @@
     }
   ],
   "whole_addition": {
-    "git_blob": "6ec15dbc7cc46e78660b555daac343253bb96b94",
-    "bytes": 59401,
-    "sha256": "075e2d3a6635d33d0fa89ebd664b1b58da4c81ec034ecbb8057d253b520d1f3e"
+    "git_blob": "38933ed57044374edf27cc8840ab2fce78f528ab",
+    "bytes": 60274,
+    "sha256": "6fb1e27cabfd1fe720049a965ddc6cc9a1dc2581d6dc9ca723d097df6cf64348"
   },
   "literal_reuse": {
-    "git_blob": "e7880e2dc2122eb0a86e7ff7b01445d927c1ba7d",
-    "bytes": 4099,
-    "sha256": "dd42cf0c504084b7cefb4f06b7ef495c94c6c9c76c8967186ad4b50d6aa22f78"
+    "git_blob": "2e77172ef653d0d33691dc97f16ad98bfcd39847",
+    "bytes": 5713,
+    "sha256": "07ab6cde8f4a3c75fcd8f2134747b595182469738e0d9e340f4c6964ed50669e"
   },
   "source_packet": {
-    "git_blob": "8749a8019372834fb194333cc666cc4d651d4bb6",
-    "bytes": 34158,
-    "sha256": "a2e704cafe74fb812e2134e7614a1b0e654aa9bb2d17e636893ff0458cf25fde"
+    "git_blob": "65681ecba85abcac3aec01b4640d778a4653e07f",
+    "bytes": 36063,
+    "sha256": "fd5f9dd98e3ea168c6c56b0ffee1e011af1242efefd8325ebb53456285246b9e"
   },
   "mathematical_scope": [
     "Exact arbitrary Frame quadratic with one denominator T-1.",
@@ -2953,7 +2953,7 @@
     "structures": 0,
     "project_contracts": 41,
     "whole_defining_suppliers": 6,
-    "SDK_contracts": 43,
+    "SDK_contracts": 46,
     "whole_SDK_sources": 7,
     "qualified_project_parents": 13,
     "pending_project_parents": 0,
@@ -2961,31 +2961,36 @@
   },
   "static_checks": {
     "checker": {
-      "git_blob": "8766aa864bae6a2e9b682d73816e92df3f08b312",
-      "bytes": 7598,
-      "sha256": "4b2531a03b690e53a08bf55913b6ce69b234b87aebf3ab9ef032c83a783eab6b"
+      "git_blob": "4ebf092dc8c55bb03fde62958537c3b3514af10a",
+      "bytes": 10393,
+      "sha256": "e9a3ad1c12d795de2b3eef5fa66feef7121112a620ed839329cb1c4648725524"
     },
     "inputs": {
-      "git_blob": "780040e29aed636f96364fe6d864009235f6b2f9",
-      "bytes": 6583,
-      "sha256": "dda264fa39d276d0c1f0d0db98952b704e8823dcaf8bc0b183448698368cda6e"
+      "git_blob": "1a954e339823fcfdb6fb41ecb791ec6e587bd39d",
+      "bytes": 7312,
+      "sha256": "c043a6f1f636ca700b6e61601491e50b72bc13b5c0641f09917cc618345088b4"
     },
     "results": {
-      "git_blob": "e462cdfb4641270f45608bbc87142b91fb07f9e8",
-      "bytes": 297,
-      "sha256": "4a8098178f780a9b8d4e57fd14de6c8204c3f2670f05c1d04e10036fde2b5dc2"
+      "git_blob": "ed74641caa46e7bcfe118b506d5a5752933315ec",
+      "bytes": 288,
+      "sha256": "689888e2b388d1bc2ca5816150dfd3f1cd02d9f49bbe4ae509be49bf5d6a95d4"
     },
-    "comparisons": 965,
+    "comparisons": 1141,
     "findings": []
   },
   "distinct_peer": {
-    "status": "PENDING_ROOT_COMPLETE_SOURCE_AND_API_PEER",
+    "status": "PENDING_DISTINCT_MEASURED_REPAIR_SOURCE_TYPE_API_PEER",
+    "prior_complete_peer": {
+      "git_blob": "fb5565ca662444dff29149b178d159c53f685f18",
+      "bytes": 4148,
+      "sha256": "a80c3de11a4866e6ca0531e350e902b30a21ce6a8ff6623bc668944a29c2c25f"
+    },
     "not_native_credit": true
   },
   "WORK": {
-    "git_blob": "8dc0c62f7ab38bc2827cc7ab9e81fbd58dd8a639",
-    "bytes": 3511,
-    "sha256": "f7dc6c9accd38942b2a70af460e056431c00ab68edd56142d294ef5ca024868d"
+    "git_blob": "2f57ad8ff94fe5507f3f77ab75672cb2197af20f",
+    "bytes": 5125,
+    "sha256": "765cd043a1e52218dae853780635dd96b7bfd66d46315c10f2bb229f9849a160"
   },
   "ownership_issue": {
     "number": 506,
@@ -3026,5 +3031,41 @@
     "historical_status": "UNENTERED_SOURCE_ONLY_DRAFT",
     "scope": "One proof body now uses public V_foldPrefix and NormalizationBridge.admissible_next. The private value_nextColumns call and unnecessary value_stepWord call are removed. All 29 headers, 28 other declaration bodies, seven imported types, five audits and the whole driver remain literal.",
     "native_failure": false
+  },
+  "measured_native15_repair": {
+    "rejected_source": {
+      "git_blob": "9746979138135f2289288004d7edaf4dd47bf031",
+      "bytes": 15748,
+      "sha256": "d8601d131f3d441d12d8cb53e827afa99e8e045d7d04329adcd495fe9b1464bd"
+    },
+    "rejected_API": {
+      "git_blob": "b07544671515070fc257928c4d4e9b42916719ab",
+      "bytes": 166547,
+      "sha256": "2d2a6dce965e24806c99b891f96e363326ffaa3a184c6f30cf3435a8944ab823"
+    },
+    "diagnostic": {
+      "git_blob": "2b3b3646859ceb71abfbefaf7eb204e43d8a5458",
+      "bytes": 2377,
+      "sha256": "e14666e6d6a8a7a2893cb32326bd2b906eb394d633ab5aad63cdcf71aa5a7785"
+    },
+    "whole_source_inverse": {
+      "git_blob": "06c24c4445a3b050d413f3864edb321d97b8e88a",
+      "bytes": 35542,
+      "sha256": "464ecca5f7d8f8f3f0e01102458b1e2f1245bf9523439dd2f89a856bcc8105d7"
+    },
+    "status": "REJECTED_ORIGINAL_NATIVE15_SOURCE_FRESH_SUCCESSOR_UNCOMPILED",
+    "driver_invocation": "No imported type invocation claimed for the rejected source.",
+    "prior_distinct_peer": {
+      "git_blob": "fb5565ca662444dff29149b178d159c53f685f18",
+      "bytes": 4148,
+      "sha256": "a80c3de11a4866e6ca0531e350e902b30a21ce6a8ff6623bc668944a29c2c25f"
+    },
+    "scope": "Exactly three regions in two proof bodies. All 29 headers, 27 other declarations, seven complete imported types, five ordered audits and driver bytes remain literal.",
+    "original_log": {
+      "git_blob": "493122a9632b17580bf3b14ea74a5450f05795ff",
+      "not_requested_by_this_agent": true
+    },
+    "current_native15_adoption": "PENDING_ROOT_AUTHORITY_AT_SEALING",
+    "executions_by_author": 0
   }
 }

@@ -106,6 +106,7 @@ private theorem power_value (B : List Nat) (n : Nat) :
       rw [motifPower, coefficientValue_append, ih, geometricSum]
       simp only [Int.mul_add, Int.mul_one, Int.mul_assoc, Int.mul_left_comm,
         Int.mul_comm]
+      simp only [Int.one_mul]
 
 private theorem geometricSum_closed (T : Int) (n : Nat) :
     (T - 1) * geometricSum T n = T ^ n - 1 := by
@@ -253,7 +254,12 @@ theorem original_value_carry_correction (L : Nat) (q : Nat → Nat)
   have hb := reflected_output_carry q L
   rw [hr] at hb
   by_cases hz : carry q L = 0
-  · simp only [nextColumns, nextWidth, if_pos hz, columnSum]
+  · have hn : nextColumns q L =
+        fun i => output q i + reflected (output q) L i := by
+      funext i
+      exact if_pos hz
+    rw [hn]
+    simp only [nextWidth, if_pos hz]
     rw [value_add]
     rw [hz] at ho hb ⊢
     simp only [Nat.zero_mul, Nat.add_zero, Nat.one_mul] at ho hb ⊢
@@ -264,7 +270,12 @@ theorem original_value_carry_correction (L : Nat) (q : Nat → Nat)
       exact ho
     have hre := reflected_extended_value q L
     rw [hone] at hre
-    simp only [nextColumns, nextWidth, if_neg hz, columnSum]
+    have hn : nextColumns q L =
+        fun i => extended q L i + reflected (extended q L) (L + 1) i := by
+      funext i
+      exact if_neg hz
+    rw [hn]
+    simp only [nextWidth, if_neg hz]
     rw [value_add, he, hre, hone]
     rw [hone] at hb
     simp only [Nat.mul_add]

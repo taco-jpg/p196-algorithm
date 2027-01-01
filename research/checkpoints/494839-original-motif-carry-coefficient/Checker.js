@@ -40,7 +40,7 @@ function checkCarryCoefficient(D,H){
   ck(H.textPin(w.full_source_utf8.slice(0,c.source_start_utf16)).bytes===c.source_start_byte,c.qualified_name+" UTF8 start");
   ck(H.textPin(w.full_source_utf8.slice(0,c.source_end_utf16)).bytes===c.source_end_byte,c.qualified_name+" UTF8 end");
   if(c.qualification.path){const p=D.providers.providers[c.qualification.path[1]];ck(p.module===c.module&&eq(p.source,c.source),c.qualified_name+" actual138 owner");}
-  else{ck(c.module==="P196.OriginalMotifGeometricValue"&&eq(c.source,D.geoAPI.subject.source),c.qualified_name+" pending source owner");ck(eq(c.qualification.peer,D.geoPeerPin),c.qualified_name+" closed parent peer");}
+  else{ck(c.module==="P196.OriginalMotifGeometricValue"&&eq(c.source,D.geoAPI.subject.source),c.qualified_name+" pending source owner");ck(eq(c.qualification.peer,D.geoPeerPin)&&c.qualification.kind==="CLOSED_SOURCE_PEER_NATIVE_PENDING"&&eq(c.qualification.API,D.geoAPIPin),c.qualified_name+" current measured parent API / closed peer");}
  }
  ck(D.SDK.contracts.length===25&&D.SDK.whole_sources.length===9,"25 SDK contracts / 9 whole official sources");
  for(const w of D.SDK.whole_sources)pin(w.full_source_utf8,w.source,w.module+" complete official source");
@@ -61,12 +61,22 @@ function checkCarryCoefficient(D,H){
   for(const m of imports)ck(m==="Std"||nodes.some(x=>x.index<n.index&&x.module===m),n.module+" topological "+m);
   if(n.object){qualified++;const p=D.providers.providers[n.qualification.path[1]];ck(p.module===n.module&&eq(p.source,n.source)&&eq(p.object,n.object),n.module+" full actual138 object");}
   else if(n.module===D.closure.root){ck(n.status==="OWN_SOURCE_UNCOMPILED",n.module+" own pending");}
-  else{pending++;ck(n.module==="P196.OriginalMotifGeometricValue"&&eq(n.API,D.geoAPIPin)&&eq(n.peer,D.geoPeerPin),n.module+" exact pending parent");}
+  else{pending++;ck(n.module==="P196.OriginalMotifGeometricValue"&&eq(n.API,D.geoAPIPin)&&eq(n.peer,D.geoPeerPin)&&n.status==="CLOSED_SOURCE_AND_IMPORTED_TYPE_PEER_NATIVE_PENDING",n.module+" exact pending parent");}
  }
  ck(qualified===14&&pending===1,"14 qualified / one pending parent / own");
  for(const r of D.reuse.private_visibility_copies){const current=decls.find(x=>x.name===r.name),donor=D.closure_sources["P196.OriginalMotifCertificate"];ck(donor.slice(r.donor_start_utf16,r.donor_end_utf16)===r.complete_literal_declaration,r.name+" literal donor");ck(current.full_declaration===r.complete_literal_declaration,r.name+" literal private adapter");pin(r.complete_literal_declaration,r.identity,r.name+" reuse hash");}
  for(const r of D.addition.files){pin(r.before.full_utf8,r.before.pin,r.kind+" whole addition before");pin(r.after.full_utf8,r.after.pin,r.kind+" whole addition after");ck(r.forward.old_text===r.before.full_utf8&&r.forward.new_text===r.after.full_utf8,r.kind+" forward");ck(r.inverse.old_text===r.after.full_utf8&&r.inverse.new_text===r.before.full_utf8,r.kind+" inverse");}
  ck(D.work.formula.single_geometric_denominator==="T-1","retained one-denominator formula");
  ck(D.work.formula.interface_counterexamples[0].correction==="989901"&&D.work.formula.interface_counterexamples[1].correction==="-8811099","explicit two-witness correction scope");
- return{schema:"P196_ORIGINAL_MOTIF_CARRY_COEFFICIENT_STATIC_CHECKS_V1",comparisons,findings,passed:findings.length===0,execution:{Lean:0,native:0,source_evaluation:0,grid:0,original_endpoints:0,ref_mutations:0}};
+ for(const c of D.contracts.contracts){const old=D.old_contracts.contracts.find(x=>x.qualified_name===c.qualified_name);ck(c.full_header===old.full_header&&c.full_declaration===old.full_declaration,c.qualified_name+" literal public contract after parent rebind");}
+ ck(D.source.raw===D.old_source.raw&&eq(D.source.pin,D.old_source.pin),"whole own source unchanged");
+ ck(D.driver.raw===D.old_driver.raw&&eq(D.driver.pin,D.old_driver.pin),"whole own driver unchanged");
+ ck(D.parent_binding.current_parent.source.git_blob===D.geoAPI.subject.source.git_blob,"exact repaired parent source");
+ ck(D.parent_binding.current_parent.API.git_blob===D.geoAPIPin.git_blob,"exact repaired parent API");
+ ck(D.parent_binding.historical_parent.status==="NATIVE15_REJECTED_SOURCE","rejected parent status retained");
+ ck(D.geoPeer.status==="COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING","current Root parent peer status");
+ ck(eq(D.geoPeer.source,D.geoAPI.subject.source)&&eq(D.geoPeer.driver,D.geoAPI.subject.driver)&&eq(D.geoPeer.API,D.geoAPIPin),"current Root source/driver/API binding");
+ ck(D.geoPeer.findings.length===0,"current Root parent peer zero findings");
+ ck(eq(D.parent_binding.current_parent.peer,D.geoPeerPin),"parent qualification closes all pending markers");
+ return{schema:"P196_CARRY_COEFFICIENT_NATIVE15_PARENT_REBIND_CHECKS_V1",comparisons,findings,passed:findings.length===0,execution:{Lean:0,native:0,source_evaluation:0,grid:0,original_endpoints:0,ref_mutations:0}};
 }
