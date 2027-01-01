@@ -44,7 +44,7 @@ theorem phase38_one_nine_reverse_zero_impossible (A : List Nat) :
       simp only [Z,phase38_scan_length,List.length_nil] at hlen
       omega
     have hstate : 9+1=10+exitCarry (a::A).reverse 0 := by
-      simpa only [hIn,Nat.reduceAdd]
+      simp only [hIn,Nat.reduceAdd]
     have hmap : phase38Scan (a::A) 1 9=(10-1)::Z := by
       simpa only [hNine,Nat.reduceSub] using hword
     obtain ⟨B,hShape,hB,hi,hp,hBr,hCut⟩ :=
