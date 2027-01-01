@@ -213,3 +213,39 @@ why adding one or two cells cannot cure it. No proof of existence
 is claimed. Lean 4.19 and official checker not available in this
 session; Serotine registration rejected at agent limit. No uncompiled
 Lean source, changed definitions, axioms or branches were introduced.
+
+## 5. Stronger finite lifetime from the actual leading coefficient
+
+No positive decimal word can have five consecutive F clocks: its positive
+first pair q at least doubles at each F, and after four F clocks it is at
+least 16, forcing G next. This provides a necessary head constraint even
+without any periodic exterior assumption. More sharply, take q in 1..18
+as a second finite state; allow high incoming bit b in {0,1}, require
+g=floor((q+b)/10), and update q to 2q+b on F or q mod 10+1 on G.
+This is exact for the true physical leading pair. Allowing arbitrary b is
+a relaxation; every genuine head satisfies these edges.
+
+The script now evaluates two products of the previously enumerated local
+graph: with flat-run counter 0..4, and with the exact leading-pair state
+1..18. It checks every vertex in topological order and computes the
+longest path from any vertex. Both products are acyclic for all K<=2.
+Exact output (states, edges, longest path in clocks):
+
+    K=0 flat4:      180,    234,  9
+    K=0 head:       648,    792,  8
+    K=1 flat4:     4860,   2348, 15
+    K=1 head:     17496,   9394, 13
+    K=2 flat4:    92340,  43956, 19
+    K=2 head:    332424, 174258, 16
+
+Consequently, under the stated genuine halo and Opp9 persistence
+hypotheses, the canonical collar must exceed width two or cease being
+this interface within at most 17 clocks. This is stronger than the
+asymptotic center-speed obstruction and uses a real physical head
+constraint. The longest path is in a relaxation, not a claimed actual
+17-clock trajectory. The local checks and both parity controls were
+rerun after appending the head constraint. Executed source blob
+6dcc06eadf2683c9f9cfbf0ad5d74e77ad421818, published in
+f47341edfdfa9aa268e2d9cdee328254b12c58ef. Ring phase formulas were also
+independently checked on all 108 ring/clock combinations. This remains
+native arithmetic plus paper reasoning, not a Lean kernel receipt.
