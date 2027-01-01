@@ -40,12 +40,30 @@ For S_M to R_N, g=k and r=M/k odd are necessary. Put Q=R_N/(10^k+1). In base 10^
 
 Its ordinary M-digit word is alternating blocks of k nines and k zeros, starting and ending in k nines. It is palindromic and lies between 0.9*10^M and 10^M (inclusive at lower bound). Since 3Q>2*10^M, A'=Q or 2Q are the only possibilities. If A'=Q, n' is palindromic. If A'=2Q, A must have M digits: a shorter A cannot yield A'>=1.8*10^M. The raw coefficient word of A+rev(A) is symmetric with coefficients 0..18. The word of 2Q represented without carry as twice the digits of Q is also symmetric of length M. The fixed-width injectivity theorem in README.md forces equality of these two raw words. Therefore every mirrored digit sum of A is either 0 or 18, forcing both digits respectively 0 or 9. Thus A=Q, so n itself is palindromic.
 
-Conclusion: from a valid plus-factor state, no genuine step can safely acquire any strictly larger binomial factor 10^(M+k)+/-1. The only possible safe increase between the two signs is minus to plus, and that cannot be followed by another safe increasing binomial exchange while the new coefficient stays in its exact separated range. Thus a monotonically increasing binomial-factor renewal chain, with every phase maintained in the original factor range, cannot certify a Lychrel number. This does not exclude an orbit which leaves the factor ranges and later acquires a new factor after unrestricted dynamics, a decreasing-scale change, or a genuinely multivariate denominator/factorization.
+Conclusion for a valid plus-factor state: no genuine step can safely acquire any strictly larger binomial factor 10^(M+k)+/-1. The final minus-to-plus case is also excluded in section 5 below. This does not exclude an orbit which leaves the factor ranges and later acquires a new factor after unrestricted dynamics, a decreasing-scale change, or a genuinely multivariate denominator/factorization.
 
-For a concrete permitted one-way exchange example, 9009=91*(10^2-1) -> 18018=18*(10^3+1) -> 99099=99*(10^3+1), which is a palindrome. (General k=1 minus-to-plus example behaves analogously.) This is an illustrative exact integer transition, not an existence claim.
+For a concrete exchange with a palindromic source, 9009=91*(10^2-1) -> 18018=18*(10^3+1) -> 99099=99*(10^3+1), which is a palindrome. (General k=1 minus-to-plus example behaves analogously.) This is an illustrative exact integer transition, not an existence claim.
 
 ## 4. Lean status
 
 The companion isolated MirroredBorrowDraft.lean states the all-width local balance implication with only natural arithmetic. It is a source draft, not compiled or imported into the active project. Full bridge from original digit subtraction and the binomial gcd and fixed-width injectivity lemmas remains unformalized. No sorry/admit/native_decide is used.
 
 Next viable analytical direction: genuinely multivariate Laurent factors where no single binomial factor must survive the contact; or unbounded-time stock replacement with growth and true center accounted for. The direct two-binomial increasing-factor route is closed, not decimal Lychrel existence.
+
+
+## 5. Final case: minus to plus is also necessarily unsafe
+
+Let n=A R_M, 1<=A<=10^M, n'=A'R_M as above. Suppose S_(M+k) divides n', k>=1. The mixed-sign gcd formula and the same quotient bound force k|M and r=M/k even. Put
+
+    Q = (10^(M+k)+1)/(10^k+1)
+      = 10^M - 10^(M-k) + ... - 10^k + 1.
+
+Here 0.9*10^M <= Q <10^M, so A'=Q or 2Q. Put B0=Q-1. Its ordinary M-digit word is alternating k nines and k zeros, starting with nines and ending with zeros. Thus rev_M(B0)=R_M-B0 and Q R_M is a palindrome: its two M-digit halves are B0 and the complement of B0, which is exactly the reversal of B0.
+
+If A'=Q, the successor is palindromic. If A'=2Q, this is a crossing and a=M, so with B=A-1,
+
+    B-rev_M(B)=2Q-10^M-1=B0-rev_M(B0).
+
+The signed mirrored digit differences delta_i of B and B0 must be identical. Proof: their difference polynomial D has coefficients of absolute value <=18 and is anti-reciprocal at fixed length M, D(x)=-x^(M-1)D(1/x). If D(10)=0 and D is nonzero, as in the symmetric proof D is an integer multiple of primitive 10x^2-101x+10; a maximum coefficient of the quotient forces a coefficient of D of magnitude >=81, contradiction. Every signed mirrored digit difference of B0 is +9 or -9, so these equalities force every digit of B itself to equal B0. Therefore A=Q and the source n is palindromic.
+
+FINAL THEOREM: for either sign, if n=A(10^M+/-1) is in its valid physical coefficient range (1<=A<=10^M for minus, 1<=A<10^M for plus) and both n and its genuine reverse-add successor are nonpalindromic, the successor cannot be divisible by 10^N+/-1 for any N>M. This is a one-step all-width obstruction to all four direct binomial factor transfers. It is not an obstruction to later reentry after unrestricted intermediate dynamics or to other factor types.
