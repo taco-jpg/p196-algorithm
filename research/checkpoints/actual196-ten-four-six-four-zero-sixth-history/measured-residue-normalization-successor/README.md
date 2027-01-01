@@ -1,0 +1,3 @@
+# Measured zero-sixth residue repair
+
+Original native run53079178331 failed the b9f471 source at scalar arithmetic lines120/123 and a no-progress simp at226. No object was accepted; the SAME eight attachment was NOT_RUN. The successor exposes the zero residue and its bounded total, excludes the zero-total arm using the fifth output, and splits the existing u/b bits before omega. It removes the already-expanded emission simp. No theorem type, predicate, source import, audit, attachment, or mathematical premise changes. T remains arbitrary in the abstract scalar lemma. The earlier f4 false statement remains a separately preserved static failure. Native verification of this successor is pending.
