@@ -13,3 +13,7 @@ Source Git blobs 094db366945652bf40a87d6d6115d0d86435de61 and da5a2e034a8844c851
 ## Simultaneous dual neutral release
 
 `Recovery962DualNeutralRelease.lean` exact blob 15467271e874b781a497853e66a88e1201cf8b21 independently strict Lean 4.19 and official lean4checker PASS. `both_release` proves two alternative original CompleteSteps to the same actual odd center0 target (stock pattern 9/18/9/0). One input has four independent neutral nine stocks with physical port pairs Opp10, matched00, Opp01, matched11; the other has stocks 9/18/9/0. All four multiplicities are arbitrary natural numbers. Thus both extremes have a simultaneous true inverse neutral preimage, not a proved all-depth inverse cover. Only propext. Imports NeutralSwitchPhysicalBridge from prior exact source archives.
+
+## Arbitrary decorated-nine inverse strips
+
+`Recovery962DecoratedNineInverse.lean` exact blob c8c2d370fe43a836e2bb99dc3e78205fd27ba3c7, independently strict Lean 4.19.0 and official lean4checker PASS (four endpoints; only standard axioms). `arbitrary_strips` gives two original physical local Walks F then G of arbitrary width to uniform nine, for arbitrary binary high-decoration H and z in 3..6. The exact ports are part of the conclusion. Full head and true terminal endpoints and a recursive all-depth inverse grammar are not yet established. Import NeutralSwitchOriginal31 from the original source archive.
