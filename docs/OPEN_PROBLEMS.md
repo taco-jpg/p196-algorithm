@@ -1674,3 +1674,37 @@ The [restoration record](audit/migrations/fixed-through-b2d3595677a5/RESTORATION
 The [manifest/selection locator](audit/migrations/fixed-through-b2d3595677a5/CONTROL_ROLES.json) records twenty bodies and twenty-five original path/version roles. Nineteen destinations are new and one is an existing exact alias. Automatic discovery, inverse/dependency roles, schema handling and original-owner admission remain maintained public gates. This appendix selects no blanket exception, owner-profile expansion, resource-cap change or current native acceptance.
 
 This file remains the single authoritative mathematical backlog. The cohort guide and source tables only index these exact obligations and retain their complete original evidence.
+
+## Fixed publication continuation through 6986bf722c29
+
+The [fixed179 reading guide](audit/migrations/fixed-through-6986bf722c29/README.md) preserves the original interval from `b2d3595677a5ad91420111bcb51c4c208be79c73` to `6986bf722c292c12fc985a990a6f43ce06c707b1`. Its closed 179-edge history contains 2,877 original path/version obligations and 48 before-versions. The 2,501 typed contents resolve to 2,432 original payload additions and 69 exact existing aliases; seven complete English readings preserve the original source lines.
+
+### Original source and verification boundaries
+
+The six original Lean additions are already represented by the separately selected canonical source closure. This historical intake preserves five source versions as existing exact aliases and the distinct measured residual source `85dbab3dd2d0ddea6bef02805f3385ab9369b201` as an inert artifact. It adds no duplicate active module. A canonical header/import afterimage does not replace its raw original, and no original acceptance transfers merely by a shared name.
+
+The exact Native154–156 admission/validation/summary records and selected Native157 control/current-observation records remain in the [status locator](audit/migrations/fixed-through-6986bf722c29/HISTORICAL_STATUS.json). That locator performs no new whole-record runtime-status classification. All original failure, blocked, uninvoked, preparation, source-only and reported acceptance assertions retain their version and evidence limits. Current source/type/object binding, complete audit scope and required current replay remain independent obligations.
+
+The [parity repair report](../research/orbit196/certificates/period-parity/reports/report--0282b7dbb3b4.english.md) preserves the measured rejected original and its proposed source-only repair. The [later issue-anchor reading](../research/orbit196/certificates/finite-profile-certificates/reports/previous-root-issue-anchor--8ef07ad7f2ca.english.md) records a later cut with additional outcomes and pending work. These different cuts stay explicit; neither a repair proposal nor a copied provider is a current native admission.
+
+### Finite profiles, motifs and actual contact families
+
+The original motif and profile work retains the supplied finite path/layout certificate, literal196 entry, full-Candidate return, original admissibility, width, center and ordered-stock hypotheses. A conditional certificate endpoint does not construct its certificate. Positive-period or reserve inequalities do not supply an all-time actual safe recurrence.
+
+The issue-anchor source keeps the strict maximal-mask extension gap explicit: an extension can change finite payloads and leave a selected contact family. A contact-rank drop followed by such an unrestricted extension is not a completed descent argument. Same-row realizations, finite contact values, actual backward/forward windows and the cofinal orbit index must remain joined. Its proposed same-orbit forward-invariance lift is a source-development obligation at that historical cut; finite-contact persistence remains a separate obligation.
+
+### Stock birth, coalescence and first-hit continuation
+
+The new neutral, centered, mirrored, opposite-nine, nested and variable-gap source families retain their exact finite relay or obstruction domains. A bounded valid trajectory does not establish a repeatable recharge mechanism. Extending any result requires the original physical carry, true center, leading-digit, chronology, reservoir and safety conditions at every step.
+
+The signed-quotient and mixed-clock work retains the exact scalar, complement, width and ordered-clock assumptions. Coalescence and palindrome-information examples preserve their witness and history distinctions. Neither an algebraic endpoint relation nor a finite rank/width obstruction identifies independent witnesses with one actual unbounded trajectory.
+
+Finite-family first-hit and terminal-carry arguments keep their selected family, width/flux, predecessor and ancestry bounds. A bounded enumeration does not give unrestricted first-hit coverage. The preserved sources do not resolve P196, the unrestricted finite-DFA obstruction or decimal Lychrel existence.
+
+### Exact restoration and maintained admission
+
+[ORIGINAL_VERSIONS.json](audit/migrations/fixed-through-6986bf722c29/ORIGINAL_VERSIONS.json), [SUBJECT_ROUTES.json](audit/migrations/fixed-through-6986bf722c29/SUBJECT_ROUTES.json) and the [restoration recipe](audit/migrations/fixed-through-6986bf722c29/RESTORATION.md) retain every source tuple and original occurrence. The existing historical basename for `23064ec47dc0b7856591de9118648ede71e6604d` names an imported OpeningSources module; its own subject is PhaseFortySixFourThreePreimage. A later naming correction requires an exact owner/reference inverse; the original bytes remain preserved.
+
+The [control-role locator](audit/migrations/fixed-through-6986bf722c29/CONTROL_ROLES.json) records 29 bodies and 36 original path/version roles. Strict discovery, schema, inverse/dependency and original-owner admission remain pending maintained gates for this cohort. No blanket exclusion, owner-profile expansion, resource-cap increase, source execution or new current native acceptance is selected by this appendix.
+
+This file remains the single authoritative mathematical backlog. Cohort guides and evidence tables index these obligations and their original sources.
