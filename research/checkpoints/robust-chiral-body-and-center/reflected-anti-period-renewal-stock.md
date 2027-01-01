@@ -53,3 +53,20 @@ If a<=4, the next head is high. A compensated G requires b=5 to give predecessor
 This is not a proof that a d=6 jump cannot occur once in a genuinely changing raw body: after the stock gate fails, a macroscopic phase slip or a different raw ghost predecessor can change the exterior behavior. It proves the smallest possible forced stock cannot itself serve as the indefinitely renewable compensated head. A constructive continuation must exploit a real defect (or larger stock jump) and still establish the true center and all-time safety.
 
 The finite Python arithmetic audit in compensated-moving-cut-audit.py independently checks the unique d=6 sign pattern and all 81 exact digit parameter pairs. These checks corroborate the formulas; the proof of the minimum and the four-clock bound above is analytic.
+
+## All periods: anti-reflection winding forbids a permanently compensated head stock
+
+This extends the d=6 failure to every fixed anti-reflected raw stock, independently of the true center and independently of the F/G calendar.
+
+Let Q be a periodic raw row of period P with anti-reflection about integer axis s: Q(i)=18-Q(s-i). If Q is not identically nine, uniqueness of the two periodic carry traces gives
+
+    l(i)=1-h(s+1-i),
+    u(i)=9-v(s-i),     v(i)=9-u(s-i),
+
+where u(i)=(Q(i)+l(i))%10 and v(i)=(Q(i)+h(i+1))%10 are the exact low and high residues. These identities follow by reflecting each carry recurrence and complementing its bit. For F, the new pair row R(i)=u(i)+v(i) satisfies R(i)=18-R(s-i). For G, R(i)=u(i)+v(i-1) satisfies R(i)=18-R(s+1-i). Thus the anti-reflection axis advances by exactly one at every growth and stays fixed at flat clocks, modulo the inherited period P.
+
+When s=-1 modulo P, the first displayed relation gives l(0)=1-h(0), which contradicts either matched F or compensated G. Cofinal growths visit every residue of s modulo P, so an all-time exact head stock is impossible, with no assumption about the terminal. Uniform-nine intermediate rows cannot evade this: the only allowed compensated head gate on such a row is F with matched zero carries, which emits uniform eighteen; the latter cannot have a compensated G head because its preceding raw letter is eighteen, not nine. If an image becomes uniform nine and the actual physical body outside the stock is nonuniform, the argument still excludes indefinitely retaining the exact stock gate, not arbitrary physical continuation.
+
+More generally, allow arbitrary changing declared periods, arbitrary head cuts, and an independent moving interface/center. At time t assume a head domain is represented by a raw row Q_t, with an exact matched F or compensated G head; its synchronized actual pair emissions agree with the next raw head row Q_(t+1) through at least p_t+p_(t+1) consecutive head indices. By the overlap lemma in the companion moving-cut proof, the next raw sequence is exactly the old raw image globally, and every period of the old sequence persists. If even one such row is anti-reflected and the overlap condition persists thereafter, the fixed-period winding argument applies. Consequently a long bounded-period anti-reflected stock cannot be a permanent exact exterior even when a second interior interface travels and even when nominal periods and cuts change. A genuine moving-seam construction must break the head stock agreement or fail the overlap lock before the anti-reflection axis reaches the cut. This is a head-only obstruction, unlike the earlier true-center lock theorem.
+
+No claim is made that arbitrary raw periodic rows must be anti-reflected; this conclusion applies to the forced stocks arising from the anti-period renewal construction above and other explicitly anti-reflected stocks.
