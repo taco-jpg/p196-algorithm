@@ -1,0 +1,51 @@
+name: Root95 original object recovery
+on:
+  push:
+    branches: [research/serotine95-host-recovery-r173]
+    paths:
+      - '.github/workflows/research-serotine95-original-object-recovery.yml'
+      - 'research/checkpoints/actual196-original-one-sixteen-recovery/REQUEST.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine95-original-object-recovery
+  cancel-in-progress: false
+jobs:
+  restore-original:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Restore hash-bound original members
+        env:
+          P196_RECOVERY_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys, urllib.request
+          prefix = 'research/checkpoints/actual196-original-one-sixteen-recovery'
+          base = 'https://raw.githubusercontent.com/taco-jpg/p196-algorithm/' + os.environ['GITHUB_SHA'] + '/' + prefix + '/'
+          def get(name):
+              with urllib.request.urlopen(base + name, timeout=120) as response:
+                  return response.read()
+          request_raw = get('REQUEST.json')
+          request = json.loads(request_raw)
+          program = get('restore_original.py')
+          actual = {'bytes':len(program), 'sha256':hashlib.sha256(program).hexdigest(),
+                    'git_blob':hashlib.sha1(('blob '+str(len(program))+'\0').encode()+program).hexdigest()}
+          assert actual == request['program']
+          control = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p196-root95-original-bootstrap'
+          control.mkdir()
+          (control/'REQUEST.json').write_bytes(request_raw)
+          (control/'restore_original.py').write_bytes(program)
+          raise SystemExit(subprocess.run([sys.executable, str(control/'restore_original.py'), str(control/'REQUEST.json')]).returncode)
+          PY
+      - name: Preserve original restored bytes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: root95-original-object-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-root95-original-recovery
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
