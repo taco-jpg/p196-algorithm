@@ -1,0 +1,542 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.OriginalCountObserver.RawPrefixProjection",
+  "source": {
+    "bytes": 15106,
+    "sha256": "e9ac88fa4fe3915dcc13d430cd00569610a7c26d0b275fa75df5080820c0e6f7",
+    "git_blob": "595341b060a99fa758a1d9ccd1f08f0e79ccc003"
+  },
+  "exact_source_utf8": "import P196.OriginalCountObserver.CorrelatedPredecessorEquality\n\n/-!\nExact projection of complete weighted prefix observations.\n\nThe relation below pairs states reached by the SAME input list. It does not\nassume a homomorphism on unreachable subset indices. This distinction matters:\nthe retained determinization repeats its initial mask and also contains masks\nwith zero or several echo nodes.\n\nThe public keyed depth-two result specializes the parent to observer A A. It is the\nsoundness attachment for enumerating a complete Image481-parent source fibre\nand then filtering it by the full depth-two raw observation.\n-/\nnamespace P196.OriginalCountObserver.RawPrefixProjection\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen P196.OriginalForwardImage\nopen P196.OriginalCountObserver.CorrelatedPredecessors\nopen P196.OriginalCountObserver.CorrelatedPredecessorEquality\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 8000000\n\n/-- Equality of complete runs implies equality in the projected DFA. -/\ndef RunRefines {N K : Nat} (M : DFA N) (J : DFA K) : Prop :=\n  ∀ xs ys : List Nat,\n    M.run M.start xs = M.run M.start ys →\n      J.run J.start xs = J.run J.start ys\n\n/-- Both states arise from one and the same complete input prefix. -/\ndef RunLink {N K : Nat} (M : DFA N) (J : DFA K)\n    (a : Fin N) (b : Fin K) : Prop :=\n  ∃ xs : List Nat, M.run M.start xs = a ∧ J.run J.start xs = b\n\nprivate theorem run_link_start {N K : Nat} (M : DFA N) (J : DFA K) :\n    RunLink M J M.start J.start :=\n  ⟨[], rfl, rfl⟩\n\nprivate theorem run_link_step {N K : Nat} (M : DFA N) (J : DFA K)\n    {a : Fin N} {b : Fin K} (h : RunLink M J a b) (x : Nat) :\n    RunLink M J (M.step a x) (J.step b x) := by\n  obtain ⟨xs, ha, hb⟩ := h\n  refine ⟨xs ++ [x], ?_, ?_⟩\n  · rw [DFA.run_append, DFA.run_singleton, ha]\n  · rw [DFA.run_append, DFA.run_singleton, hb]\n\nprivate theorem run_link_symm {N K : Nat} (M : DFA N) (J : DFA K)\n    {a : Fin N} {b : Fin K} (h : RunLink M J a b) :\n    RunLink J M b a := by\n  obtain ⟨xs, ha, hb⟩ := h\n  exact ⟨xs, hb, ha⟩\n\nprivate theorem run_link_unique {N K : Nat} (M : DFA N) (J : DFA K)\n    (hRefines : RunRefines M J) {a : Fin N} {b c : Fin K}\n    (hb : RunLink M J a b) (hc : RunLink M J a c) : b = c := by\n  obtain ⟨xs, hx, hb⟩ := hb\n  obtain ⟨ys, hy, hc⟩ := hc\n  have he := hRefines xs ys (hx.trans hy.symm)\n  exact hb.symm.trans (he.trans hc)\n\n/-- Live nodes keep the identical original physical state; done nodes keep\nthe identical input center, including the none/zero distinction. -/\ndef NodeLink {B C P Q : Nat} (A : DFA B) (F : DFA C)\n    (M : DFA P) (J : DFA Q) : Node B P → Node C Q → Prop\n  | .echo a, .echo b => RunLink A F a b\n  | .live a s, .live b t => s = t ∧ RunLink M J a b\n  | .done a c, .done b d => c = d ∧ RunLink M J a b\n  | _, _ => False\n\nprivate theorem node_link_symm {B C P Q : Nat}\n    (A : DFA B) (F : DFA C) (M : DFA P) (J : DFA Q)\n    {s : Node B P} {t : Node C Q} (h : NodeLink A F M J s t) :\n    NodeLink F A J M t s := by\n  cases s <;> cases t <;> simp only [NodeLink] at h ⊢\n  all_goals first\n    | exact run_link_symm _ _ h\n    | exact ⟨h.1.symm, run_link_symm _ _ h.2⟩\n    | exact False.elim h\n\nprivate theorem start_link {B C P Q : Nat}\n    (A : DFA B) (F : DFA C) (M : DFA P) (J : DFA Q)\n    (s : Node B P) (hs : (machine A M).start s) :\n    ∃ t : Node C Q, (machine F J).start t ∧ NodeLink A F M J s t := by\n  cases s with\n  | echo a =>\n    change a = A.start at hs\n    subst a\n    exact ⟨.echo F.start, rfl, run_link_start A F⟩\n  | live a s =>\n    change a = M.start ∧ ∃ b, b ≤ 1 ∧ s.decode = initial b at hs\n    obtain ⟨ha, hi⟩ := hs\n    subst a\n    exact ⟨.live J.start s, ⟨rfl, hi⟩, ⟨rfl, run_link_start M J⟩⟩\n  | done a c =>\n    exact False.elim hs\n\nprivate theorem edge_link {B C P Q : Nat}\n    (A : DFA B) (F : DFA C) (M : DFA P) (J : DFA Q)\n    {s t : Node B P} {u : Node C Q} {o : Nat}\n    (hl : NodeLink A F M J s u) (he : (machine A M).step s o t) :\n    ∃ v : Node C Q, (machine F J).step u o v ∧ NodeLink A F M J t v := by\n  cases s with\n  | echo a =>\n    cases u with\n    | echo b =>\n      cases t with\n      | echo c =>\n        change RunLink A F a b at hl\n        change c = A.step a o at he\n        subst c\n        exact ⟨.echo (F.step b o), rfl, run_link_step A F hl o⟩\n      | live c t => exact False.elim he\n      | done c d => exact False.elim he\n    | live b t => exact False.elim hl\n    | done b c => exact False.elim hl\n  | live a s =>\n    cases u with\n    | echo b => exact False.elim hl\n    | live b u =>\n      change s = u ∧ RunLink M J a b at hl\n      obtain ⟨hu, hab⟩ := hl\n      subst u\n      cases t with\n      | echo c => exact False.elim he\n      | live c t =>\n        change ∃ x, Transition s.decode x t.decode ∧\n          o = emit s.decode x t.decode.high ∧ c = M.step a x at he\n        obtain ⟨x, ht, ho, hc⟩ := he\n        subst c\n        refine ⟨.live (J.step b x) t, ?_, ?_⟩\n        · exact ⟨x, ht, ho, rfl⟩\n        · exact ⟨rfl, run_link_step M J hab x⟩\n      | done c d =>\n        change c = a ∧ Terminal s.decode (centerValue d) ∧\n          terminalExtra s.decode (centerValue d) = some o at he\n        obtain ⟨hc, ht, ho⟩ := he\n        subst c\n        exact ⟨.done b d, ⟨rfl, ht, ho⟩, ⟨rfl, hab⟩⟩\n    | done b c => exact False.elim hl\n  | done a c =>\n    exact False.elim he\n\nprivate theorem path_link {B C P Q : Nat}\n    (A : DFA B) (F : DFA C) (M : DFA P) (J : DFA Q)\n    {s t : Node B P} {xs : List Nat}\n    (hp : NFA.Path (machine A M) s xs t)\n    (u : Node C Q) (hl : NodeLink A F M J s u) :\n    ∃ v : Node C Q, NFA.Path (machine F J) u xs v ∧\n      NodeLink A F M J t v := by\n  induction hp generalizing u with\n  | nil s =>\n    exact ⟨u, NFA.Path.nil u, hl⟩\n  | @cons s t v a xs he hp ih =>\n    obtain ⟨z, hez, hz⟩ := edge_link A F M J hl he\n    obtain ⟨r, hpr, hr⟩ := ih z hz\n    exact ⟨r, NFA.Path.cons hez hpr, hr⟩\n\n\n/-- A canonical parent key may be its complete decoded inner layer. It is\nnot required to be an injective code of determinized Fin indices. -/\ninductive KeyNode (B : Nat) (K : Type) where\n  | echo (a : Fin B)\n  | live (a : K) (s : SmallState)\n  | done (a : K) (c : Center)\n\ndef nodeKey {B P : Nat} {K : Type} (key : Fin P → K) :\n    Node B P → KeyNode B K\n  | .echo a => .echo a\n  | .live a s => .live (key a) s\n  | .done a c => .done (key a) c\n\n/-- Complete layer with canonicalized parent labels, plus the displayed\noutput center. Each done label separately retains its true input center. -/\ndef keyedPrefixObservation {B P : Nat} {K : Type}\n    (A : DFA B) (M : DFA P) (key : Fin P → K) (w : Word) :\n    (KeyNode B K → Prop) × Option Nat :=\n  ((fun t => ∃ s, reached A M w s ∧ nodeKey key s = t), w.center)\n\ndef KeyRunRefines {P Q : Nat} {K : Type}\n    (M : DFA P) (J : DFA Q) (key : Fin P → K) : Prop :=\n  ∀ xs ys : List Nat,\n    key (M.run M.start xs) = key (M.run M.start ys) →\n      J.run J.start xs = J.run J.start ys\n\nprivate def KeyRunLink {P Q : Nat} {K : Type}\n    (M : DFA P) (J : DFA Q) (key : Fin P → K)\n    (a : K) (b : Fin Q) : Prop :=\n  ∃ xs : List Nat, key (M.run M.start xs) = a ∧ J.run J.start xs = b\n\nprivate theorem key_run_link_unique {P Q : Nat} {K : Type}\n    (M : DFA P) (J : DFA Q) (key : Fin P → K)\n    (hRefines : KeyRunRefines M J key) {a : K} {b c : Fin Q}\n    (hb : KeyRunLink M J key a b) (hc : KeyRunLink M J key a c) :\n    b = c := by\n  obtain ⟨xs, hx, hb⟩ := hb\n  obtain ⟨ys, hy, hc⟩ := hc\n  exact hb.symm.trans ((hRefines xs ys (hx.trans hy.symm)).trans hc)\n\nprivate def KeyNodeLink {B C P Q : Nat} {K : Type}\n    (A : DFA B) (F : DFA C) (M : DFA P) (J : DFA Q)\n    (key : Fin P → K) : KeyNode B K → Node C Q → Prop\n  | .echo a, .echo b => RunLink A F a b\n  | .live a s, .live b t => s = t ∧ KeyRunLink M J key a b\n  | .done a c, .done b d => c = d ∧ KeyRunLink M J key a b\n  | _, _ => False\n\nprivate theorem key_link_of_node_link {B C P Q : Nat} {K : Type}\n    (A : DFA B) (F : DFA C) (M : DFA P) (J : DFA Q)\n    (key : Fin P → K) {s : Node B P} {t : Node C Q}\n    (h : NodeLink A F M J s t) :\n    KeyNodeLink A F M J key (nodeKey key s) t := by\n  cases s <;> cases t <;> simp only [NodeLink, nodeKey, KeyNodeLink] at h ⊢\n  all_goals first\n    | exact False.elim h\n    | exact h\n    | obtain ⟨hs, xs, hx, hy⟩ := h\n      exact ⟨hs, xs, congrArg key hx, hy⟩\n\nprivate theorem key_node_link_unique {B C P Q : Nat} {K : Type}\n    (A : DFA B) (F : DFA C) (M : DFA P) (J : DFA Q)\n    (key : Fin P → K)\n    (hEcho : RunRefines A F) (hParent : KeyRunRefines M J key)\n    {s : KeyNode B K} {t u : Node C Q}\n    (ht : KeyNodeLink A F M J key s t)\n    (hu : KeyNodeLink A F M J key s u) : t = u := by\n  cases s <;> cases t <;> cases u <;> simp only [KeyNodeLink] at ht hu\n  all_goals first\n    | exact False.elim ht\n    | exact False.elim hu\n    | exact congrArg Node.echo (run_link_unique A F hEcho ht hu)\n    | obtain ⟨hts, hta⟩ := ht\n      obtain ⟨hus, hua⟩ := hu\n      have ha := key_run_link_unique M J key hParent hta hua\n      have hs := hts.symm.trans hus\n      cases ha\n      cases hs\n      rfl\n\nprivate theorem reached_partner {B C P Q : Nat}\n    (A : DFA B) (F : DFA C) (M : DFA P) (J : DFA Q)\n    (w : Word) {s : Node B P} (hs : reached A M w s) :\n    ∃ t : Node C Q, reached F J w t ∧ NodeLink A F M J s t := by\n  obtain ⟨u, hu, hp⟩ := (reached_iff_path A M w s).mp hs\n  obtain ⟨v, hv, huv⟩ := start_link A F M J u hu\n  obtain ⟨t, hpt, hst⟩ := path_link A F M J hp v huv\n  exact ⟨t, (reached_iff_path F J w t).mpr ⟨v, hv, hpt⟩, hst⟩\n\nprivate theorem keyed_reached_projection {B C P Q : Nat} {K : Type}\n    (A : DFA B) (F : DFA C) (M : DFA P) (J : DFA Q)\n    (key : Fin P → K)\n    (hEcho : RunRefines A F) (hParent : KeyRunRefines M J key)\n    (w : Word) (t : Node C Q) :\n    reached F J w t ↔\n      ∃ k, (keyedPrefixObservation A M key w).1 k ∧\n        KeyNodeLink A F M J key k t := by\n  constructor\n  · intro ht\n    obtain ⟨s, hs, hts⟩ := reached_partner F A J M w ht\n    exact ⟨nodeKey key s, ⟨s, hs, rfl⟩,\n      key_link_of_node_link A F M J key (node_link_symm F A J M hts)⟩\n  · rintro ⟨k, ⟨s, hs, hk⟩, hkt⟩\n    obtain ⟨r, hr, hsr⟩ := reached_partner A F M J w hs\n    have hkr : KeyNodeLink A F M J key k r := by\n      rw [← hk]\n      exact key_link_of_node_link A F M J key hsr\n    have he : r = t := key_node_link_unique A F M J key hEcho hParent hkr hkt\n    subst r\n    exact hr\n\n/-- The projection premise is equality of complete keyed layers. It does\nnot ask for equality of arbitrary determinized indices. -/\ntheorem keyed_prefix_projection {B C P Q : Nat} {K : Type}\n    (A : DFA B) (F : DFA C) (M : DFA P) (J : DFA Q)\n    (key : Fin P → K)\n    (hEcho : RunRefines A F) (hParent : KeyRunRefines M J key)\n    (v w : Word)\n    (he : keyedPrefixObservation A M key v =\n      keyedPrefixObservation A M key w) :\n    prefixObservation F J v = prefixObservation F J w := by\n  apply Prod.ext\n  · funext t\n    apply propext\n    change (∃ s, (machine F J).start s ∧ NFA.Path (machine F J) s v.pairs t) ↔\n      (∃ s, (machine F J).start s ∧ NFA.Path (machine F J) s w.pairs t)\n    rw [← reached_iff_path F J v t, ← reached_iff_path F J w t]\n    rw [keyed_reached_projection A F M J key hEcho hParent v t,\n      keyed_reached_projection A F M J key hEcho hParent w t]\n    have hs := congrArg Prod.fst he\n    constructor\n    · rintro ⟨k, hk, hl⟩\n      exact ⟨k, Eq.mp (congrFun hs k) hk, hl⟩\n    · rintro ⟨k, hk, hl⟩\n      exact ⟨k, Eq.mp (congrFun hs k).symm hk, hl⟩\n  · exact congrArg Prod.snd he\n\n/-- The canonical key is the decoded set of complete original nodes, not\nthe powerset-list index. In particular the repeated initial mask has one key. -/\ndef decodedLayer {B P : Nat} (A : DFA B) (M : DFA P)\n    (q : Fin (machine A M).maskStates.length) : Node B P → Prop :=\n  fun s => ∃ i : Fin (machine A M).states.length,\n    (machine A M).stateAt i = s ∧ (machine A M).decodeMask q i = true\n\n/-- Every reached decoded inner layer has exactly its actual base echo.\nThe argument includes the empty input prefix. -/\ntheorem decoded_inner_refines_base {B : Nat} (A : DFA B) :\n    KeyRunRefines (observer A A) A (decodedLayer A A) := by\n  intro xs ys he\n  let v : Word := ⟨xs, none⟩\n  let w : Word := ⟨ys, none⟩\n  have hx : decodedLayer A A\n      ((observer A A).run (observer A A).start xs) (.echo (A.run A.start xs)) := by\n    exact (reached_echo A A v _).mpr rfl\n  have hy : decodedLayer A A\n      ((observer A A).run (observer A A).start ys) (.echo (A.run A.start xs)) :=\n    Eq.mp (congrFun he (.echo (A.run A.start xs))) hx\n  have hr : reached A A w (.echo (A.run A.start xs)) := hy\n  exact ((reached_echo A A w _).mp hr).symm\n\n/-- The exact depth-two canonical layer used by the active source-fibre\nmethod projects to the specified Image-parent layer. Done centers and the\noriginal physical state are retained unchanged by the node relation. -/\ntheorem canonical_depth_two_prefix_projection {B C Q : Nat}\n    (A : DFA B) (F : DFA C) (J : DFA Q)\n    (hEcho : RunRefines A F) (hImage : RunRefines A J)\n    (v w : Word)\n    (he : keyedPrefixObservation A (observer A A) (decodedLayer A A) v =\n      keyedPrefixObservation A (observer A A) (decodedLayer A A) w) :\n    prefixObservation F J v = prefixObservation F J w := by\n  exact keyed_prefix_projection A F (observer A A) J (decodedLayer A A) hEcho\n    (fun xs ys h => hImage xs ys (decoded_inner_refines_base A xs ys h)) v w he\n\ntheorem run_refines_refl {N : Nat} (A : DFA N) : RunRefines A A := by\n  intro xs ys h\n  exact h\n\ntheorem run_refines_trans {N K L : Nat}\n    (A : DFA N) (B : DFA K) (C : DFA L)\n    (hab : RunRefines A B) (hbc : RunRefines B C) :\n    RunRefines A C := by\n  intro xs ys h\n  exact hbc xs ys (hab xs ys h)\n\n/-- Equal exact pair count handles the empty case explicitly. For nonempty\nlists the accepted equality adapter removes the repeated initial-mask index. -/\ntheorem counted_prefix_observation_eq {B P : Nat}\n    (A : DFA B) (M : DFA P) (v w : Word)\n    (hc : v.pairs.length = w.pairs.length)\n    (he : prefixObservation A M v = prefixObservation A M w) :\n    observation (observer A M) v = observation (observer A M) w := by\n  rcases v with ⟨xs, cv⟩\n  rcases w with ⟨ys, cw⟩\n  cases xs with\n  | nil =>\n    cases ys with\n    | nil =>\n      exact Prod.ext rfl (congrArg Prod.snd he)\n    | cons b bs =>\n      have hlen : 0 = bs.length + 1 := hc\n      omega\n  | cons a rest =>\n    cases ys with\n    | nil =>\n      have hlen : rest.length + 1 = 0 := hc\n      omega\n    | cons b bs =>\n      exact observation_eq_of_prefix_eq A M ⟨a :: rest, cv⟩ ⟨b :: bs, cw⟩\n        (by intro h; cases h) (by intro h; cases h) he\n\n#print axioms keyed_prefix_projection\n#print axioms decoded_inner_refines_base\n#print axioms canonical_depth_two_prefix_projection\n#print axioms counted_prefix_observation_eq\n\nend P196.OriginalCountObserver.RawPrefixProjection\n",
+  "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+  "proof_claim": "Exact complete reached-prefix projection and same-count observation transport for generic original observers.",
+  "expected_public_theorem_audits": 4,
+  "expected_imported_axiom_reports": 4,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 359129,
+    "sha256": "f7916e489cf9169b6041b8cd64f263600bca0f24889a65bcbf51de43c909023e",
+    "git_blob": "3fead928ce23a2031233c5222e468dbba4a94551"
+  },
+  "source_catalog_index": 2,
+  "input_manifest": {
+    "bytes": 81150,
+    "sha256": "927f2047b3964da0c13e4b88badda0e76b1acde8e325d8b5a557a6c1e0fd81a4",
+    "git_blob": "fa5a91ea59feab0254c427f200eab2c1a71c7bfa"
+  },
+  "source_commit": "63bde8be6331babdc23a702813b3567f464e534c",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target003.json",
+  "imports": [
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality"
+  ],
+  "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+  "stages": {
+    "compile": {
+      "label": "target003-compile",
+      "argv": [
+        "/home/runner/work/_temp/original196-full-depth-two-collision-six-source-current15-artifact-only-53192185183/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/original196-full-depth-two-collision-six-source-current15-artifact-only-53192185183/context/P196/OriginalCountObserver/RawPrefixProjection.olean",
+        "P196/OriginalCountObserver/RawPrefixProjection.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/original196-full-depth-two-collision-six-source-current15-artifact-only-53192185183/context",
+      "pid": 2373,
+      "exit_code": 1,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.8250913370000035,
+      "stdout": "P196/OriginalCountObserver/RawPrefixProjection.lean:297:28: error: application type mismatch\n  congrArg Prod.snd he\nargument\n  he\nhas type\n  keyedPrefixObservation A M key v = keyedPrefixObservation A M key w : Prop\nbut is expected to have type\n  prefixObservation F J v = prefixObservation F J w : Prop\nP196/OriginalCountObserver/RawPrefixProjection.lean:359:44: error: application type mismatch\n  congrArg Prod.snd he\nargument\n  he\nhas type\n  prefixObservation A M { pairs := [], center := cv } = prefixObservation A M { pairs := [], center := cw } : Prop\nbut is expected to have type\n  observation (observer A M) { pairs := [], center := cv } =\n    observation (observer A M) { pairs := [], center := cw } : Prop\n'P196.OriginalCountObserver.RawPrefixProjection.keyed_prefix_projection' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.RawPrefixProjection.decoded_inner_refines_base' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.RawPrefixProjection.canonical_depth_two_prefix_projection' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n'P196.OriginalCountObserver.RawPrefixProjection.counted_prefix_observation_eq' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 1305,
+        "sha256": "fd0c969ffebdde26be4eb2ef882da8e2489bc57d10f032e8b098f52395eb46f5",
+        "git_blob": "92856902e339bb9e48ff14effcdaf6ec4234fcfb"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/595341b060a99fa758a1d9ccd1f08f0e79ccc003.json",
+  "original_entry": {
+    "commit": "74d82bf97a7db0e3064ffd7553454e80f6518a42",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/595341b060a99fa758a1d9ccd1f08f0e79ccc003.json",
+    "binding_identity": {
+      "bytes": 9625,
+      "sha256": "8a27b591da7befb04d8d535160f7ad742e8f2f75a2ec7c1bfdfd6c90ee787fc3",
+      "git_blob": "323c6b18b18e7f2b062498a5cd8b0f9c11bbe258"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53192185183",
+      "run_attempt": 1,
+      "head": "63bde8be6331babdc23a702813b3567f464e534c",
+      "workflow_id": 477074464,
+      "workflow_path": ".github/workflows/original196-full-depth-two-collision-six-source-current15-artifact-only.yml",
+      "job_id": 164719864448,
+      "job_name": "Original196 full depth two collision six-source current15 artifact-only",
+      "owner_anchor": 8211901373,
+      "claim_marker": "ORIGINAL196_FULL_DEPTH_TWO_COLLISION_SIX_SOURCE_CURRENT15_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 81150,
+        "sha256": "927f2047b3964da0c13e4b88badda0e76b1acde8e325d8b5a557a6c1e0fd81a4",
+        "git_blob": "fa5a91ea59feab0254c427f200eab2c1a71c7bfa"
+      },
+      "controller": {
+        "bytes": 194848,
+        "sha256": "6d7666ab9df5d86e9b725842dfc51d433d4ba23d9d85c94ee59ed57a0a59f741",
+        "git_blob": "64f691e888977ee038a6db8becdbe14b49e26dac"
+      },
+      "source_catalog": {
+        "bytes": 359129,
+        "sha256": "f7916e489cf9169b6041b8cd64f263600bca0f24889a65bcbf51de43c909023e",
+        "git_blob": "3fead928ce23a2031233c5222e468dbba4a94551"
+      },
+      "provider_catalog": {
+        "bytes": 442246,
+        "sha256": "27cc717a22580bb94da4596eef60910abdf270c055cbbc1cb842d30ce4c35874",
+        "git_blob": "69052cf61af3ccf5f7b2190c52276b410b74c92d"
+      },
+      "module": "P196.OriginalCountObserver.RawPrefixProjection",
+      "source": {
+        "bytes": 15106,
+        "sha256": "e9ac88fa4fe3915dcc13d430cd00569610a7c26d0b275fa75df5080820c0e6f7",
+        "git_blob": "595341b060a99fa758a1d9ccd1f08f0e79ccc003"
+      },
+      "ordered_audits": [
+        "P196.OriginalCountObserver.RawPrefixProjection.keyed_prefix_projection",
+        "P196.OriginalCountObserver.RawPrefixProjection.decoded_inner_refines_base",
+        "P196.OriginalCountObserver.RawPrefixProjection.canonical_depth_two_prefix_projection",
+        "P196.OriginalCountObserver.RawPrefixProjection.counted_prefix_observation_eq"
+      ],
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "Exact complete reached-prefix projection and same-count observation transport for generic original observers.",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18423196096,
+      "initial_context_artifact": 18422731505,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+          "source": {
+            "bytes": 10648,
+            "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+            "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+          },
+          "object": {
+            "bytes": 215656,
+            "sha256": "27f40fc565dffc730b296ad568378b9c5a296b4028aabd62c5b900e195e5e0e1",
+            "git_blob": "40a98f2de2c4d7cf2ad7f5116a29da50b0eb6428"
+          }
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+        "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+        "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+        "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "108f198d498187e01db13d67bf91decf2c48dd23",
+        "bae048b057b3655f308d70a3a2714025bee2b5f5",
+        "5672a02bac9dea8ea9fe4846911528f4b3a2b061",
+        "0c4b6526071993436dc4ce8a02ecd40369d16b7a",
+        "32a001ea3bd0359a9048f374b4a99787d29f9026",
+        "f59fc1765be6c0044d8ab6d819de33277d1dd780",
+        "e4e5c850e31995ac2998284429e5b4d3ce8bd53a",
+        "e73756bf350397a471c4c2c1646daddc21aa0edb",
+        "b3f4f43713dab0b9855c15be8c1a9e39f71d5881",
+        "55015bb61c0e4da67908e27eaa22d0f9727e49b1",
+        "a4931074a18c17680e1f7e5f7ffc569292c3e70c",
+        "b25ee586d8a243a1c3e2e0cabf5a2a091c4f390f",
+        "9a24550d2de2a7721d012966a395d3d244a88d6b",
+        "f45d1b6ca5cabe9b817a59caeab27f319796bee2",
+        "da9eff3b22736311c3ce335633a875bfdb211e65",
+        "1da8e621ef4539a14761c2170cda665835745d38",
+        "eda26e97646a6d1f77c2c2c3af0a0022a7d1461b",
+        "358afe43829f10bb0a64179c2eb3875e44a39f61",
+        "d27f9d79fb4526557efda01c6de45736e71461f2",
+        "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/595341b060a99fa758a1d9ccd1f08f0e79ccc003.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "595341b060a99fa758a1d9ccd1f08f0e79ccc003",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/595341b060a99fa758a1d9ccd1f08f0e79ccc003.json",
+          "content_identity": {
+            "bytes": 9625,
+            "sha256": "8a27b591da7befb04d8d535160f7ad742e8f2f75a2ec7c1bfdfd6c90ee787fc3",
+            "git_blob": "323c6b18b18e7f2b062498a5cd8b0f9c11bbe258"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "74d82bf97a7db0e3064ffd7553454e80f6518a42"
+        }
+      },
+      "commit": "74d82bf97a7db0e3064ffd7553454e80f6518a42",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+        "source": {
+          "bytes": 10648,
+          "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+          "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+        },
+        "object": {
+          "bytes": 215656,
+          "sha256": "27f40fc565dffc730b296ad568378b9c5a296b4028aabd62c5b900e195e5e0e1",
+          "git_blob": "40a98f2de2c4d7cf2ad7f5116a29da50b0eb6428"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": false,
+    "reports": [
+      {
+        "name": "P196.OriginalCountObserver.RawPrefixProjection.keyed_prefix_projection",
+        "axioms": [
+          "propext",
+          "sorryAx",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.RawPrefixProjection.decoded_inner_refines_base",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.RawPrefixProjection.canonical_depth_two_prefix_projection",
+        "axioms": [
+          "propext",
+          "sorryAx",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "P196.OriginalCountObserver.RawPrefixProjection.counted_prefix_observation_eq",
+        "axioms": [
+          "propext",
+          "sorryAx",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "P196.OriginalCountObserver.RawPrefixProjection.keyed_prefix_projection",
+      "P196.OriginalCountObserver.RawPrefixProjection.decoded_inner_refines_base",
+      "P196.OriginalCountObserver.RawPrefixProjection.canonical_depth_two_prefix_projection",
+      "P196.OriginalCountObserver.RawPrefixProjection.counted_prefix_observation_eq"
+    ]
+  },
+  "source_after": {
+    "bytes": 15106,
+    "sha256": "e9ac88fa4fe3915dcc13d430cd00569610a7c26d0b275fa75df5080820c0e6f7",
+    "git_blob": "595341b060a99fa758a1d9ccd1f08f0e79ccc003"
+  },
+  "compile_carrier": {
+    "artifact_id": 18423460015,
+    "artifact_name": "original196-full-depth-two-collision-six-source-current15-artifact-only-53192185183-target003-compile",
+    "run": "53192185183",
+    "head": "63bde8be6331babdc23a702813b3567f464e534c",
+    "outer_archive": {
+      "bytes": 13683,
+      "sha256": "4f6668355a11020a3ffeb2cbb829828d3a5eef6184b2e35b1d6296bd4eccd469"
+    },
+    "package": {
+      "bytes": 13521,
+      "sha256": "04bb0b79c1d44b3b9dae5df2c5e8933af34263a1542a2505fe10b8adcb77cd4b",
+      "git_blob": "1899efa61b8218a933852f9fc9a6c10e7f5c9fa4"
+    },
+    "package_member": "target003-compile.tar.gz",
+    "transport": {
+      "label": "target003-compile",
+      "artifact_name": "original196-full-depth-two-collision-six-source-current15-artifact-only-53192185183-target003-compile",
+      "package": {
+        "bytes": 13521,
+        "sha256": "04bb0b79c1d44b3b9dae5df2c5e8933af34263a1542a2505fe10b8adcb77cd4b",
+        "git_blob": "1899efa61b8218a933852f9fc9a6c10e7f5c9fa4"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 1.0177732070000047,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3982,
+            "sha256": "8d77b9d502b96aa34c368648a83cc668671a5c372a2377f641e9d1bde0d0e7f5",
+            "git_blob": "391de8c07fe0fbc032d396ceb3ca0f584fa809ca"
+          },
+          "published_identity": {
+            "bytes": 3451,
+            "sha256": "f0d99341cc3719c590c8f53f2808ae269ece8e46c1ae3f8bff6cbcd9bc97b271",
+            "git_blob": "fd1fd39f2166b358eb9e958e74e7598feb223dc9"
+          },
+          "redactions": 1,
+          "published_path": "transport/target003-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "de2100f9924281ad79dd0041af113397149af721a4a68e6d766c5671afe4461f",
+            "git_blob": "14e94145406b209426437facdd6722b487848cf7"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "de2100f9924281ad79dd0041af113397149af721a4a68e6d766c5671afe4461f",
+            "git_blob": "14e94145406b209426437facdd6722b487848cf7"
+          },
+          "redactions": 0,
+          "published_path": "transport/target003-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+  "final_carrier": {
+    "artifact_id": 18423356076,
+    "artifact_name": "original196-full-depth-two-collision-six-source-current15-artifact-only-53192185183-target003-result",
+    "run": "53192185183",
+    "head": "63bde8be6331babdc23a702813b3567f464e534c",
+    "outer_archive": {
+      "bytes": 12681,
+      "sha256": "cb0576a8e440a6604ffe7c942c2f5f88771af84491403eb151968cae9dfb8537"
+    },
+    "package": {
+      "bytes": 12521,
+      "sha256": "5f9ee32299a4fcc5873225532a70df03c32f0719ae89a63a3b49710d7a7a4a97",
+      "git_blob": "67776a9acaf88043cdac79ccd75389fcf6ced5d5"
+    },
+    "package_member": "target003-result.tar.gz",
+    "transport": {
+      "label": "target003-result",
+      "artifact_name": "original196-full-depth-two-collision-six-source-current15-artifact-only-53192185183-target003-result",
+      "package": {
+        "bytes": 12521,
+        "sha256": "5f9ee32299a4fcc5873225532a70df03c32f0719ae89a63a3b49710d7a7a4a97",
+        "git_blob": "67776a9acaf88043cdac79ccd75389fcf6ced5d5"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.9175553819999891,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3978,
+            "sha256": "7d6968fff152ce5979326fbea43a381ac973ed49e6bc1915cd38916e08072121",
+            "git_blob": "51bece6c3955b1870981fb20e94fa4295d0dc01b"
+          },
+          "published_identity": {
+            "bytes": 3447,
+            "sha256": "209388cf7925c47af71bfb9c386208296dff7fae93865372d32964214bbf62c0",
+            "git_blob": "67502bce96af5be7d5eeaef30de5743f4cb212bf"
+          },
+          "redactions": 1,
+          "published_path": "transport/target003-result.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "c7bc51a59f9fc8059620292b5eb85d0b7bb5f0a4863078739d026fe1ae9319ce",
+            "git_blob": "504c23219be1d0c133b8eb7a05fd0cb44cf140dc"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "c7bc51a59f9fc8059620292b5eb85d0b7bb5f0a4863078739d026fe1ae9319ce",
+            "git_blob": "504c23219be1d0c133b8eb7a05fd0cb44cf140dc"
+          },
+          "redactions": 0,
+          "published_path": "transport/target003-result.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "transport_status": "ORIGINAL_COMPILE_AND_RESULT_ARTIFACTS_VERIFIED"
+}
