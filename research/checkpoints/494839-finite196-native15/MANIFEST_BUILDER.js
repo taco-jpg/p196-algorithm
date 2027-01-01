@@ -1,0 +1,58 @@
+function buildNative15Manifest(d,H){
+ const same=(a,b)=>H.equal(a,b),must=(v,m)=>{if(!v)throw Error(m)},at=(v,p)=>p.reduce((x,k)=>x[k],v);
+ must(d.targets.length>0,"Nonempty explicitly selected fresh source list");
+ const old=d.prior_manifest.data,providers=d.actual138.data.providers,ids=d.current1044.data.excluded_source_ids;
+ must(providers.length===138&&providers.reduce((n,p)=>n+p.object.bytes,0)===76907488,"Exact current138 baseline");
+ must(ids.length===1044&&new Set(ids).size===1044,"Exact current1044 exclusion set");
+ const available=new Set(providers.map(p=>p.module)),build=[],drivers={};
+ for(const [index,x] of d.targets.entries()){
+  const a=x.API.data,p=x.peer.data,module=a.subject.module,pc=x.peer_findings_check;
+  must(["SUBJECT","TOP_LEVEL"].includes(x.peer_identity_layout),"Explicit exact peer identity layout");
+  const ps=x.peer_identity_layout==="TOP_LEVEL"?p:p.subject;
+  for(const w of [x.source,x.driver,x.API,x.peer])must(same(H.textPin(w.raw),w.pin),"Complete immutable target");
+  must(same(a.subject.source,x.source.pin)&&same(a.subject.driver,x.driver.pin),"Whole API subject identity");
+  must(at(a,x.api_source_text_path)===x.source.raw&&at(a,x.api_driver_text_path)===x.driver.raw,"Whole source and driver bytes");
+  must(p.status==="COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING"&&same(at(p,pc.path),pc.expected)&&same(ps.source,x.source.pin)&&same(ps.driver,x.driver.pin)&&same(ps.API,x.API.pin),"Closed exact source/type/API peer");
+  must(!ids.includes(x.source.pin.git_blob)&&!available.has(module),"Fresh unconsumed subject");
+  const imports=[...x.source.raw.matchAll(/^import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+  must(imports.every(i=>available.has(i)||old.official_sdk_modules.includes(i)),"Topological current import closure");
+  const audits=at(a,x.api_ordered_audits_path),namespace=a.subject.namespace||module;
+  must(a.public_types.length>0,"Complete public type packet");
+  const sourceAudits=[...x.source.raw.matchAll(/^#print axioms\s+(\S+)$/gm)].map(m=>m[1].includes(".")?m[1]:namespace+"."+m[1]);
+  const driverAudits=[...x.driver.raw.matchAll(/^#print axioms\s+(\S+)$/gm)].map(m=>m[1]);
+  must(same(sourceAudits,audits)&&same(driverAudits,audits),"Exact ordered source/driver audits");
+  const audit={module,source:x.driver.pin,relative_source:module.replaceAll(".","/")+"ImportedPublicTypes.lean",public_type_count:a.public_types.length,structure_field_count:a.public_types.filter(t=>["STRUCTURE_FIELD","GENERATED_STRUCTURE_PROJECTION"].includes(t.kind)).length,audits};
+  const row={index,module,relative_source:module.replaceAll(".","/")+".lean",source:x.source.pin,role:"new_guard_source",imports,audits,namespace,api:x.API.pin,peer:x.peer.pin,public_type_audit:audit,evidence_kind:"WHOLE_SOURCE_FULL_IMPORTED_PUBLIC_TYPES_DISTINCT_PEER_NATIVE_PENDING",api_source_text_path:x.api_source_text_path,api_driver_text_path:x.api_driver_text_path,api_ordered_audits_path:x.api_ordered_audits_path,peer_status:p.status,peer_findings_check:pc,peer_identity_layout:x.peer_identity_layout};
+  build.push(row);drivers[module]=audit;available.add(module);
+ }
+ const m=JSON.parse(JSON.stringify(old));
+ m.schema="P196_FINITE196_NATIVE15_MANIFEST_V1";
+ m.status="FIXED_FRESH_SOURCES_READY_FOR_DISTINCT_CONTROL_REVIEW";
+ m.checkpoint_root="research/checkpoints/494839-finite196-native15";
+ m.workflow_path=".github/workflows/research-494839-finite196-native15-once.yml";
+ m.activation_path=m.checkpoint_root+"/ACTIVATE.json";
+ const ad=d.native14_adoption.data,rat=d.native14_ratification.data,prior=d.actual135.data;
+ must(d.actual138.data.schema==="P196_ACTUAL138_QUALIFIED_PROVIDER_TABLE_V1"&&d.actual138.data.status==="ACTUAL_COMPLETE_FINITE196_NATIVE14_PARTITION_ADOPTED","Exact actual138 qualification");
+ must(same(providers.slice(0,135),prior.providers)&&same(providers.slice(135),ad.source_and_type_admissions),"Literal prior135 plus exact original Native14 admissions");
+ must(same(d.actual138.data.retained_actual135,d.actual135.pin)&&same(d.actual138.data.adoption,d.native14_adoption.pin)&&same(d.actual138.data.current1044,d.current1044.pin),"Exact provider authority");
+ must(ad.schema==="P196_FINITE196_NATIVE14_ROOT_ADOPTION_V1"&&ad.status==="VERIFIED_COMPLETE_NATIVE14_PARTITION"&&ad.findings.length===0&&ad.complete_batch===true,"Actual Native14 complete partition");
+ must(ad.original_provider_count===135&&ad.provider_count_after_admission===138&&ad.new_original_object_bytes===1761448&&ad.provider_recompilations===0,"Exact admitted original scope");
+ must(same(ad.prior_actual135,d.actual135.pin)&&same(ad.prior_adoption,old.baseline.native13_adoption)&&same(ad.prior_held_base_safety_adoption,old.baseline.held_base_safety_adoption)&&same(ad.prior_native12_adoption,old.baseline.native12_adoption),"Separate held and Native12 authority preserved");
+ const expectedIDs=[...new Set([...d.current1041.data.excluded_source_ids,...ad.consumed.map(r=>r.source.git_blob)])].sort();
+ must(same(ids,expectedIDs)&&same(d.current1044.data.prior_context,d.current1041.pin)&&d.current1044.data.entered_native14_count===ad.consumed.length,"Exact real source consumption union");
+ must(same([rat.adoption,rat.actual138,rat.current1044],[d.native14_adoption.pin,d.actual138.pin,d.current1044.pin])&&rat.status==="EXACT_ORIGINAL_NATIVE14_COMPLETE_PARTITION_ADOPTED"&&rat.first135_literal===true&&rat.original_route_closed===true&&same(rat.counts,{prior_providers:135,admitted:3,providers:138,entered:3,rejected:0,uninvoked:0,unresolved:0,no_source_entry:0,exclusions:1044,new_public_types:12,new_ordered_audits:12})&&same(rat.invocations,{original_job_log:1,actual_observer:1,actual_data_adopter:1,prior_provider_source:0,prior_type_reexecution:0,old_endpoint:0}),"Root ratified current138");
+ m.baseline.actual138=d.actual138.pin;
+ m.baseline.native14_adoption=d.native14_adoption.pin;
+ m.baseline.current1044=d.current1044.pin;
+ m.baseline.native14_ratification=d.native14_ratification.pin;
+ m.baseline.native14_member_readback=ad.binary_full_readback;
+ m.baseline.native14_raw_evidence_checkpoint=ad.physical_checkpoint.commit;
+ must(/^[0-9a-f]{40}$/.test(d.authority_checkpoint),"Exact Root Native14 authority publication");
+ m.baseline.native14_adoption_checkpoint=d.authority_checkpoint;
+ m.current_consumption={authority:d.current1044.pin,count:1044,excluded_source_ids:ids};
+ m.build_order=build;m.public_type_audits_by_module=drivers;
+ m.counts={copied_providers:providers.length,copied_object_bytes:providers.reduce((n,p)=>n+p.object.bytes,0),new_sources:build.length,source_bytes:build.reduce((n,t)=>n+t.source.bytes,0),drivers:build.length,driver_bytes:build.reduce((n,t)=>n+t.public_type_audit.source.bytes,0),public_types:build.reduce((n,t)=>n+t.public_type_audit.public_type_count,0),ordered_audits:build.reduce((n,t)=>n+t.audits.length,0)};
+ m.current_parent_qualification=d.current_parent_qualification.pin;
+ m.qualification="Only the explicit fresh source list and its exact complete imported-type drivers may execute. All138 admitted providers retain full original source/object/type scopes and are copied without recompilation. The first135 records, including BaseSafety's distinct original-source and corrected-type origins, remain literal. Native14 admissions and current1044 consumption come solely from the closed original observation and Root ratification. No prior source, imported type, original endpoint or observer is replayed; original definitions/checker remain unchanged and the unrestricted Decimal196 conjecture remains open.";
+ return m;
+}
