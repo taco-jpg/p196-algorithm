@@ -1,0 +1,244 @@
+import P196.OriginalMotifStateCount
+import P196.OriginalMotifPortBalance
+
+/-!
+Exact actual196 gain-residue refinement for arbitrary original motifs.
+The six private sum/value adapters below are literal Native9 phase-source
+reuse; they are private in that accepted owner and need a visibility adapter.
+The state-value and phase-cycle interfaces are used directly.
+No neutral-motif assumption, scalar restriction, or certificate existence.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifGainResidue
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle
+open P196.OriginalMotif196PeriodBound P196.OriginalMotifStateCount
+open P196.OriginalArithmeticGuard (V)
+open P196.Direct196Overflow.Population (phase)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem nat_sum_append (xs ys : List Nat) :
+    (xs++ys).sum=xs.sum+ys.sum := by
+  induction xs with
+  | nil =>
+      simp only [List.nil_append,List.sum_nil,Nat.zero_add]
+  | cons a xs ih =>
+      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]
+
+private theorem nat_sum_reverse (xs : List Nat) :
+    xs.reverse.sum=xs.sum := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+      rw [List.reverse_cons,nat_sum_append,ih]
+      simp only [List.sum_cons,List.sum_nil,Nat.add_zero]
+      exact Nat.add_comm _ _
+
+private theorem motifPower_sum (B : List Nat) (n : Nat) :
+    (motifPower B n).sum = n * B.sum := by
+  induction n with
+  | zero => simp only [motifPower, List.sum_nil, Nat.zero_mul]
+  | succ n ih =>
+    rw [motifPower, nat_sum_append, ih, Nat.succ_mul]
+    exact Nat.add_comm _ _
+
+private theorem frame_mass (f : Frame) (k : Nat) :
+    (fullCoefficients (f.word k)).sum =
+      2 * (f.left.sum + (k + 1) * f.motif.sum + f.right.sum) +
+        f.center.toList.sum := by
+  simp only [fullCoefficients, Frame.word, nat_sum_append, nat_sum_reverse,
+    motifPower_sum]
+  omega
+
+private theorem list_value_mod9 (xs : List Nat) :
+    value (fun j => xs.getD j 0) xs.length % 9 = xs.sum % 9 := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    change value (fun j => (a :: xs).getD j 0) (xs.length + 1) % 9 =
+      (a + xs.sum) % 9
+    rw [value_shift]
+    simp only [List.getD_cons_zero, List.getD_cons_succ]
+    have hmul :
+        (10 * value (fun j => xs.getD j 0) xs.length) % 9 =
+          value (fun j => xs.getD j 0) xs.length % 9 := by omega
+    rw [Nat.add_mod, hmul, ih]
+    exact (Nat.add_mod a xs.sum 9).symm
+
+private theorem word_mass_mod9 (w : Word) :
+    V w % 9 = (fullCoefficients w).sum % 9 :=
+  list_value_mod9 (fullCoefficients w)
+
+private theorem frame_mass_gain (f : Frame) (k G : Nat) :
+    (fullCoefficients (f.word (k + G))).sum =
+      (fullCoefficients (f.word k)).sum + 2 * (G * f.motif.sum) := by
+  rw [frame_mass, frame_mass]
+  simp only [Nat.add_mul, Nat.mul_assoc, Nat.one_mul]
+  omega
+
+private theorem phase_lt_nine (n : Nat) : phase n < 9 := by
+  unfold phase
+  repeat' first | split | omega
+
+private theorem phase_repeat_iff (n t : Nat) :
+    phase (n + t) = phase n ↔ t % 6 = 0 := by
+  unfold phase
+  repeat' first | split | omega
+
+private theorem phase_gain_six_iff (n t x : Nat)
+    (h : (phase n + 2 * x) % 9 = phase (n + t)) :
+    t % 6 = 0 ↔ x % 9 = 0 := by
+  have hb := phase_lt_nine n
+  constructor
+  · intro ht
+    have hp := (phase_repeat_iff n t).mpr ht
+    rw [hp] at h
+    omega
+  · intro hx
+    apply (phase_repeat_iff n t).mp
+    omega
+
+/-- The copy gain, motif coefficient sum, and actual196 phase are retained
+exactly. This does not infer that the motif sum is divisible by nine. -/
+theorem actual196_motif_cycle_phase_gain {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (k n t : Nat)
+    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)
+    (hphase : (certificateState C i k t).1 = i) :
+    (phase n + 2 * ((certificateState C i 0 t).2 *
+      (C.frame i).motif.sum)) % 9 = phase (n + t) := by
+  let G := (certificateState C i 0 t).2
+  have hs : certificateState C i k t = (i, k + G) := by
+    simpa only [Nat.mul_one] using
+      motif_phase_cycle_states C i k t hphase 1
+  have hv := motif_state_value C i k t
+  rw [hs] at hv
+  change V ((C.frame i).word (k + G)) =
+    Lychrel196.orbit (V ((C.frame i).word k)) t at hv
+  have hstart : V ((C.frame i).word k) % 9 = phase n := by
+    rw [hactual]
+    exact P196.OriginalModNinePhase.orbit_value_phase n
+  have hfuture : V ((C.frame i).word (k + G)) % 9 =
+      phase (n + t) := by
+    rw [hv, hactual, ← LychrelCertificates.orbit_add]
+    exact P196.OriginalModNinePhase.orbit_value_phase (n + t)
+  have hm0 := (word_mass_mod9 ((C.frame i).word k)).symm.trans hstart
+  have hm1 :=
+    (word_mass_mod9 ((C.frame i).word (k + G))).symm.trans hfuture
+  rw [frame_mass_gain, Nat.add_mod, hm0] at hm1
+  have hp : phase n % 9 = phase n := Nat.mod_eq_of_lt (phase_lt_nine n)
+  change (phase n + 2 * (G * (C.frame i).motif.sum)) % 9 = phase (n + t)
+  simpa only [Nat.add_mod, Nat.mod_mod, hp] using hm1
+
+/-- Exact criterion for a six-divisible cycle: the product of the actual
+copy gain and motif coefficient sum, not either factor separately. -/
+theorem actual196_motif_cycle_six_iff_gain_mass {p : Nat}
+    (C : MotifDynamics p) (i : Fin p) (k n t : Nat)
+    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)
+    (hphase : (certificateState C i k t).1 = i) :
+    t % 6 = 0 ↔
+      ((certificateState C i 0 t).2 * (C.frame i).motif.sum) % 9 = 0 := by
+  exact phase_gain_six_iff n t _
+    (actual196_motif_cycle_phase_gain C i k n t hactual hphase)
+
+private theorem pow_two_mod_nine (t : Nat) :
+    (2 ^ t) % 9 = (2 ^ (t % 6)) % 9 := by
+  have hblock : ∀ q : Nat, (2 ^ (6 * q)) % 9 = 1 := by
+    intro q
+    induction q with
+    | zero => rfl
+    | succ q ih =>
+      rw [Nat.mul_succ, Nat.pow_add, Nat.mul_mod, ih]
+  have ht : t = 6 * (t / 6) + t % 6 := by omega
+  calc
+    (2 ^ t) % 9 = (2 ^ (6 * (t / 6) + t % 6)) % 9 :=
+      congrArg (fun x : Nat => (2 ^ x) % 9) ht
+    _ = (2 ^ (t % 6)) % 9 := by
+      rw [Nat.pow_add, Nat.mul_mod, hblock (t / 6)]
+      simp only [Nat.one_mul, Nat.mod_mod]
+
+private theorem cycle_motif_mass_congruence {p : Nat}
+    (C : MotifDynamics p) (i : Fin p) (k t : Nat)
+    (hphase : (certificateState C i k t).1 = i) :
+    (2 ^ t * (C.frame i).motif.sum) % 9 = (C.frame i).motif.sum % 9 := by
+  let f : Nat → Frame := fun j => C.frame (certificateState C i k j).1
+  have he : ∀ j, j < t → MotifEdge (f j) (f (j + 1)) := by
+    intro j _
+    exact C.edge (certificateState C i k j).1
+  have hr : f t = f 0 := congrArg C.frame hphase
+  exact P196.OriginalMotifPortBalance.returning_cycle_motif_mass_congruence
+    t f he hr
+
+/-- A period not divisible by six forces a nonneutral motif residue 3 or 6
+and a copy gain not divisible by three. These are necessary conditions for
+the same actual196-attached cycle, not existence of such a cycle. -/
+theorem actual196_motif_cycle_non_six {p : Nat}
+    (C : MotifDynamics p) (i : Fin p) (k n t : Nat)
+    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)
+    (hphase : (certificateState C i k t).1 = i)
+    (ht : t % 6 ≠ 0) :
+    ((C.frame i).motif.sum % 9 = 3 ∨ (C.frame i).motif.sum % 9 = 6) ∧
+      (certificateState C i 0 t).2 % 3 ≠ 0 := by
+  let m := (C.frame i).motif.sum
+  let G := (certificateState C i 0 t).2
+  have hg : (G * m) % 9 ≠ 0 := by
+    intro hx
+    exact ht ((actual196_motif_cycle_six_iff_gain_mass
+      C i k n t hactual hphase).mpr hx)
+  have heven := actual196_motif_phase_period_even C i k n t hactual hphase
+  have htmod := Nat.mod_mod_of_dvd t (by decide : 2 ∣ 6)
+  have hcases : t % 6 = 2 ∨ t % 6 = 4 := by omega
+  have hc := cycle_motif_mass_congruence C i k t hphase
+  change (2 ^ t * m) % 9 = m % 9 at hc
+  rw [Nat.mul_mod, pow_two_mod_nine] at hc
+  have hmrel := Nat.mod_mod_of_dvd m (by decide : 3 ∣ 9)
+  have hm3 : m % 3 = 0 := by
+    rcases hcases with h2 | h4
+    · rw [h2] at hc
+      change (4 * (m % 9)) % 9 = m % 9 at hc
+      omega
+    · rw [h4] at hc
+      change (7 * (m % 9)) % 9 = m % 9 at hc
+      omega
+  have hm0 : m % 9 ≠ 0 := by
+    intro hz
+    apply hg
+    rw [Nat.mul_mod, hz]
+    simp only [Nat.mul_zero, Nat.zero_mod]
+  have hm : m % 9 = 3 ∨ m % 9 = 6 := by omega
+  have hG : G % 3 ≠ 0 := by
+    intro h3
+    have hrel := Nat.mod_mod_of_dvd G (by decide : 3 ∣ 9)
+    apply hg
+    rw [Nat.mul_mod]
+    rcases hm with h3m | h6m
+    · rw [h3m]
+      omega
+    · rw [h6m]
+      omega
+  exact ⟨hm, hG⟩
+
+/-- A three-divisible actual copy gain forces a six-divisible period,
+without a neutral-motif or scalar-motif premise. -/
+theorem actual196_motif_cycle_six_of_gain_three {p : Nat}
+    (C : MotifDynamics p) (i : Fin p) (k n t : Nat)
+    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)
+    (hphase : (certificateState C i k t).1 = i)
+    (hgain : (certificateState C i 0 t).2 % 3 = 0) :
+    t % 6 = 0 := by
+  apply Classical.byContradiction
+  intro ht
+  exact (actual196_motif_cycle_non_six C i k n t hactual hphase ht).2 hgain
+
+#print axioms P196.OriginalMotifGainResidue.actual196_motif_cycle_phase_gain
+#print axioms P196.OriginalMotifGainResidue.actual196_motif_cycle_six_iff_gain_mass
+#print axioms P196.OriginalMotifGainResidue.actual196_motif_cycle_non_six
+#print axioms P196.OriginalMotifGainResidue.actual196_motif_cycle_six_of_gain_three
+
+end P196.OriginalMotifGainResidue
