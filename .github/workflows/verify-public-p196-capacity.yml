@@ -1,0 +1,116 @@
+name: Verify exact public path capacity
+on:
+  push:
+    branches:
+      - organization/synthetic-migration-fixtures-01
+    paths:
+      - .github/public-p196-capacity/**
+      - .github/workflows/verify-public-p196-capacity.yml
+permissions:
+  contents: read
+concurrency:
+  group: p196-exact-public-capacity-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capacity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact CI controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: ci-controls
+      - name: Authenticate complete exact-capacity fixture files
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,stat
+          from pathlib import Path
+          expected={"bytes":3429,"sha256":"833a134a66616d0deb8f3d4719f0264b7d1abeee6b547792d7d317d3c83e42c9","git_blob":"97fff207c5fdf05352b14d562f9985898e375b15"}
+          def pin(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+          def read(path,expected):
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+              try:
+                  a=os.fstat(fd)
+                  if not stat.S_ISREG(a.st_mode) or a.st_nlink!=1 or a.st_size!=expected["bytes"]:
+                      raise ValueError("EXACT_BOUNDED_REGULAR_INPUT")
+                  with os.fdopen(fd,"rb",closefd=False) as f:
+                      raw=f.read(expected["bytes"]+1)
+                  b=os.fstat(fd)
+                  if (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns)!=(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns) or pin(raw)!=expected:
+                      raise ValueError("EXACT_WHOLE_INPUT_PIN")
+                  return raw
+              finally:
+                  os.close(fd)
+          root=Path("ci-controls/.github/public-p196-capacity").resolve(strict=True)
+          m=json.loads(read(root/"fixture-file-map.json",expected))
+          if m["schema"]!="p196.exact-public-path-capacity.fixture-files.v1" or len(m["files"])!=8 or len(m["expected_cases"])!=8:
+              raise ValueError("EXACT_EIGHT_INPUT_AND_CASE_DOMAIN")
+          if len({x["path"] for x in m["files"]})!=8:
+              raise ValueError("UNIQUE_COMPLETE_INPUT_DOMAIN")
+          observed={}
+          for row in m["files"]:
+              if row["mode"]!="100644" or "/" in row["path"] or row["path"] in ("",".",".."):
+                  raise ValueError("FIXED_CONTROL_LEAF_PATH")
+              observed[row["path"]]=pin(read(root/row["path"],row["identity"]))
+          out=Path(os.environ["RUNNER_TEMP"])/"p196-exact-path-capacity"
+          out.mkdir(mode=0o700,exist_ok=False)
+          result={"schema":"p196.exact-public-path-capacity.workflow-inputs.v1",
+                  "status":"PASS_WHOLE_SOURCE_PINS","file_map":expected,"files":observed,
+                  "actual_cases":None,"native_acceptance":False,"ref_updates":0}
+          with (out/"source-authentication.json").open("x",encoding="utf-8") as f:
+              json.dump(result,f,sort_keys=True,indent=2);f.write("\n")
+          print(json.dumps({"status":result["status"],"files":len(observed),
+                            "expected_cases":8,"native_acceptance":False},sort_keys=True))
+          PY
+      - name: Run all eight owned real-Git boundary cases
+        timeout-minutes: 7
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-capacity/run_public_path_capacity_cases.py \
+            --out "$RUNNER_TEMP/p196-exact-path-capacity/execution"
+      - name: Print bounded complete result identities
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,stat
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"p196-exact-path-capacity"
+          for name in ("source-authentication.json","execution/capacity-case-result.json","execution/cases.json"):
+              p=root/name
+              if not p.exists():
+                  print(json.dumps({"file":name,"status":"NOT_CREATED"},sort_keys=True))
+                  continue
+              st=p.lstat()
+              if not stat.S_ISREG(st.st_mode) or p.is_symlink() or st.st_size>8388608:
+                  raise ValueError("BOUNDED_REGULAR_DIAGNOSTIC")
+              raw=p.read_bytes()
+              item={"file":name,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                    "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest(),
+                    "complete_in_artifact":True}
+              if len(raw)<=32768:
+                  item["complete_utf8"]=raw.decode("utf-8",errors="strict")
+              else:
+                  item["display"]="IDENTITY_ONLY_OVER_32_KIB"
+              print(json.dumps(item,sort_keys=True))
+          PY
+      - name: Preserve complete case evidence
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-exact-path-capacity-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-exact-path-capacity
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
