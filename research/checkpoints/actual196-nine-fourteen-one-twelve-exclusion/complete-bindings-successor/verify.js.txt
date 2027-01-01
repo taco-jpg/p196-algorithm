@@ -1,0 +1,25 @@
+function verify914(I,H){
+ const checks=[],c=(label,pass)=>checks.push({label,pass:!!pass}),pe=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&(a.git_blob||a.blob)===(b.git_blob||b.blob),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const{source,audit,api,closure,bindings,parent,nativeProviders,rzeroReceipt,rzeroReceiptText}=I;
+ c("Current source pin",pe(H(source),api.source));c("Current audit pin",pe(H(audit),api.audit));
+ const headers=new Map([...source.matchAll(/^theorem\s+(\w+)([\s\S]*?) := by/gm)].map(x=>[x[1],x[2]]));
+ c("Five full public types",headers.size===5&&api.endpoints.length===5);c("32 ordered callers",api.endpoints.reduce((n,x)=>n+x.arguments.length,0)===32);
+ for(const e of api.endpoints){c("Exact public type "+e.name,headers.get(e.short_name)===e.raw_type);c("Complete type audit "+e.name,audit.includes("example"+e.raw_type+" := by"));c("Complete ordered call "+e.name,audit.includes("exact "+e.name+" "+e.arguments.join(" ")));c("Both axiom queries "+e.name,source.includes("#print axioms "+e.name)&&audit.includes("#print axioms "+e.name));}
+ c("Ordinary complete source",!/\b(?:sorry|admit|native_decide|unsafe)\b|^\s*axiom\b/m.test(source));c("Seven private arithmetic or physical-cell helpers",[...source.matchAll(/^private theorem\s+/gm)].length===7);
+ c("Width5 reflection retained before five-cell growing tail",source.includes("have notFive : W≠5")&&source.includes("W-1-1=3")&&source.includes("have currentRoom : 6≤W")&&source.includes("actual_overflowTail (columnSum e K) K 1 4"));
+ c("Explicit original public helper scope",source.includes("actual_width_four_positive growing_four_frame)"));c("Complete NgCell expansion",audit.includes(api.inherited_definitions[0].body));
+ const providers=new Map(closure.accepted_providers.map(x=>[x.module,x])),base=new Map(nativeProviders.map(x=>[x.module,x]));let reused=0;
+ for(const row of closure.accepted_providers){const old=base.get(row.module);if(old){reused++;c("Literal accepted identity "+row.module,pe(row.source,old.source)&&pe(row.object,old.object)&&eq(row.imports,old.imports));}else c("Sole original CP162 addition",row.module==="P196.Actual196BandRZeroIncoming"&&pe(row.source,rzeroReceipt.target.source)&&pe(row.object,rzeroReceipt.object));}
+ c("140 shared original accepted identities",reused===140&&providers.size===141);
+ c("Original RZero receipt exact",H(rzeroReceiptText).git_blob==="cd3299f2d9517ac77d526e5476bb11943f74abf6"&&eq(JSON.parse(rzeroReceiptText),rzeroReceipt));
+ c("Original RZero same-object three gates",rzeroReceipt.status==="PASSED"&&rzeroReceipt.stages.length===3&&rzeroReceipt.stages.every(x=>x.exit_code===0&&x.status==="passed"&&!x.wall_timeout)&&rzeroReceipt.same_object_unchanged&&rzeroReceipt.input_files_unchanged&&rzeroReceipt.provider_compilations===0&&rzeroReceipt.provider_replays===0);
+ c("Original RZero permitted axioms",[rzeroReceipt.build_axioms,rzeroReceipt.imported_axioms].every(a=>Object.values(a).every(ns=>ns.every(n=>["propext","Classical.choice","Quot.sound"].includes(n)))));
+ const bodies=new Map(bindings.whole_suppliers.map(x=>[x.module,x]));c("11 whole supplied bodies",bodies.size===11);
+ for(const row of bodies.values()){c("Whole body pin "+row.module,pe(H(row.body),row.source));const owner=providers.get(row.module)||closure.pending_suppliers.find(x=>x.module===row.module);c("Whole body exact closure identity "+row.module,owner&&pe(owner.source,row.source));}
+ c("22 complete used declarations",bindings.used_contracts.length===22);for(const d of bindings.used_contracts){const body=bodies.get(d.defining_module);c("Literal complete donor "+d.name,body&&body.body.includes(d.whole_declaration)&&d.whole_declaration.startsWith(d.complete_header)&&pe(body.source,d.source));}
+ c("Explicit pending existing6c4be only",closure.pending_suppliers.length===1&&closure.pending_suppliers[0].source.git_blob==="6c4be24f6df2762862f4654b335478e2a2953be7"&&closure.pending_suppliers[0].module===parent.target.module);
+ const g=new Map([...closure.accepted_providers,...closure.pending_suppliers,closure.target].map(x=>[x.module,x.imports])),seen=new Set(),active=new Set(),holes=[];let cycle=false,project=0,runtime=0;for(const[n,ds]of g)for(const d of ds){if(g.has(d))project++;else if(/^(Lean|Std)(\.|$)/.test(d))runtime++;else holes.push([n,d]);}
+ function walk(n){if(active.has(n)){cycle=true;return;}if(seen.has(n))return;active.add(n);for(const d of g.get(n)||[])if(g.has(d))walk(d);active.delete(n);seen.add(n);}walk(closure.target.module);
+ c("Whole reachable143 nodes214 project5 runtime",seen.size===143&&g.size===143&&project===214&&runtime===5&&!holes.length&&!cycle);
+ const failed=checks.filter(x=>!x.pass);return{schema:"ROOT95_914112_AUTHOR_WHOLE_BINDING_CHECK_V1",status:failed.length?"AUTHOR_CHECK_FAILED":"AUTHOR_SOURCE_METADATA_PASS_NOT_NATIVE",passed:checks.length-failed.length,failed,checks,public_types:5,ordered_callers:32,whole_sources:11,complete_used_contracts:22,graph:closure.counts,native_invocations:0,accepted_provider_builds:0,accepted_provider_replays:0};
+}
