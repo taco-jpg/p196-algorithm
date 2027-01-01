@@ -1,0 +1,36 @@
+return function planTree(H,T,P,C){
+"use strict";let checks=0;const ok=(v,s)=>{checks++;if(!v)throw Error(s);};
+ok(P.parent.commit===C.parent.commit&&P.parent.tree===C.parent.tree,"CURRENT_PARENT");
+const parsed=new Map();function provider(sha){if(parsed.has(sha))return parsed.get(sha);const r=C.providers[sha];ok(!!r,"COMPLETE_BEFORE_PROVIDER:"+sha);ok(H.pin(r.complete_provider_utf8).git_blob===r.identity.git_blob,"BEFORE_PROVIDER_BLOB");const o=JSON.parse(r.complete_provider_utf8);ok(o.sha===sha&&o.truncated===false&&Array.isArray(o.tree)&&T(H,o.tree).sha===sha,"BEFORE_NATIVE_TREE");parsed.set(sha,o);return o;}
+function at(path){let sha=P.parent.tree;if(path==="")return sha;for(const name of path.split("/")){const e=provider(sha).tree.find(x=>x.path===name);if(!e)return null;ok(e.type==="tree"&&e.mode==="040000","DIRECTORY_PREFIX");sha=e.sha;}return sha;}
+const paths=new Set(),dirs=new Set([""]),direct=new Map();
+for(const o of P.operations){
+ ok(o.operation==="A"&&o.before===null,"ADDITIVE_OPERATION");
+ ok(o.after&&Object.keys(o.after).sort().join(",")==="bytes,git_blob,mode,type"&&o.after.type==="blob"&&/^100(?:644|755)$/.test(o.after.mode)&&/^[0-9a-f]{40}$/.test(o.after.git_blob)&&Number.isSafeInteger(o.after.bytes)&&o.after.bytes>=0,"EXACT_TYPED_LEAF");
+ const names=o.path.split("/");ok(!o.path.startsWith("/")&&names.every(x=>x&&x!=="."&&x!=="..")&&!paths.has(o.path),"UNIQUE_SAFE_PATH");paths.add(o.path);
+ for(let i=0;i<names.length;i++)dirs.add(names.slice(0,i).join("/"));
+ const d=names.slice(0,-1).join("/");if(!direct.has(d))direct.set(d,[]);direct.get(d).push(o);
+}
+const cmp=(a,b)=>a<b?-1:a>b?1:0,ordered=[...dirs].sort((a,b)=>b.split("/").filter(Boolean).length-a.split("/").filter(Boolean).length||cmp(a,b));
+const recipes={},beforeSha={};for(const d of dirs)beforeSha[d]=at(d);
+for(const d of ordered){
+ const old=beforeSha[d],entries=old?provider(old).tree.map(x=>({path:x.path,mode:x.mode,type:x.type,sha:x.sha,...(x.type==="blob"?{size:x.size}:{})})):[],m=new Map(entries.map(x=>[x.path,x])),changes=[];
+ for(const o of direct.get(d)||[]){const name=o.path.slice(d?d.length+1:0);ok(!m.has(name),"ADDED_LEAF_ABSENT");const after={path:name,mode:o.after.mode,type:"blob",sha:o.after.git_blob,size:o.after.bytes};m.set(name,after);changes.push({name,before:null,after});}
+ for(const child of dirs){if(child===""||child===d)continue;const j=child.lastIndexOf("/"),parent=j<0?"":child.slice(0,j);if(parent!==d)continue;const name=j<0?child:child.slice(j+1),r=recipes[child];ok(!!r,"BOTTOM_UP_CHILD");const prior=m.get(name)||null;ok(prior===null||prior.type==="tree","CHANGED_DIRECTORY_TYPE");ok((prior?.sha||null)===beforeSha[child],"CHILD_BEFORE_NATIVE_JOIN");const after={path:name,mode:"040000",type:"tree",sha:r.after_tree};m.set(name,after);changes.push({name,before:prior,after});}
+ const afterEntries=[...m.values()].sort((a,b)=>cmp(a.path,b.path)),after=T(H,afterEntries).sha;
+ const inv=new Map(afterEntries.map(x=>[x.path,x]));for(const x of changes){ok(JSON.stringify(inv.get(x.name))===JSON.stringify(x.after),"INVERSE_AFTER_ENTRY");if(x.before)inv.set(x.name,x.before);else inv.delete(x.name);}
+ const inverseEntries=[...inv.values()].sort((a,b)=>cmp(a.path,b.path));ok(JSON.stringify(inverseEntries)===JSON.stringify(entries.slice().sort((a,b)=>cmp(a.path,b.path))),"WHOLE_DIRECTORY_INVERSE");
+ if(old)ok(T(H,inverseEntries).sha===old,"INVERSE_NATIVE_HASH");else ok(inverseEntries.length===0,"NEW_DIRECTORY_INVERSE_EMPTY");
+ recipes[d]={path:d,before_tree:old,after_tree:after,after_entries:afterEntries,changes};
+}
+const root=recipes[""],oldRoot=provider(P.parent.tree).tree;
+ok(root.changes.every(c=>c.name==="docs"||c.name==="research"),"ONLY_SUBJECT_AND_SUPPORT_ROOTS");
+const protectedRoots=oldRoot.filter(e=>e.path!=="docs"&&e.path!=="research").map(e=>{const n=root.after_entries.find(x=>x.path===e.path);ok(n&&n.mode===e.mode&&n.type===e.type&&n.sha===e.sha,"PROTECTED_ROOT_LITERAL");return{path:e.path,mode:e.mode,type:e.type,sha:e.sha};});
+const groups=[];function group(prefix,ops){if(ops.length<=256){groups.push({path:prefix,before_tree:beforeSha[prefix],after_tree:recipes[prefix].after_tree,operations:ops.map(o=>({path:o.path.slice(prefix?prefix.length+1:0),mode:o.after.mode,type:"blob",sha:o.after.git_blob}))});return;}
+ const parts=new Map();for(const o of ops){const suffix=o.path.slice(prefix?prefix.length+1:0),i=suffix.indexOf("/");ok(i>0,"BOUNDED_GROUP_HAS_CHILD_DIRECTORY");const name=suffix.slice(0,i),p=prefix?prefix+"/"+name:name;if(!parts.has(p))parts.set(p,[]);parts.get(p).push(o);}
+ for(const [p,rows]of [...parts].sort((a,b)=>cmp(a[0],b[0])))group(p,rows);}
+group("",P.operations);
+const trunk=ordered.filter(d=>!groups.some(g=>d===g.path||d.startsWith(g.path+"/")));
+ok(groups.reduce((n,g)=>n+g.operations.length,0)===P.operations.length,"COMPLETE_MATERIALIZATION_FRONTIER");
+return{schema:"p196.fixed230.complete-native-tree-plan.v1",checks,parent:P.parent,original_parent:P.original_parent,operations_identity:H.pin(JSON.stringify(P,null,2)+"\n"),counts:{A:P.operations.length,M:0,D:0,R:0,before_files:P.parent.files,after_files:P.parent.files+P.operations.length,changed_directories:ordered.length,new_directories:ordered.filter(d=>beforeSha[d]===null).length,materialization_groups:groups.length,trunk_directories:trunk.length},target_tree:root.after_tree,inverse_tree:P.parent.tree,protected_roots:protectedRoots,recipes,materialization_groups:groups,trunk_bottom_up:trunk,qualification:"Every previous typed leaf is preserved by complete native directory entries and unchanged subtree hashes. The full inverse removes exactly these additions and returns the selected current parent. No runtime, native acceptance, final manifest fit, cap change or ref mutation is implied."};
+};

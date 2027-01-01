@@ -1,0 +1,57 @@
+return function review(H,indexRaw,statusRaw,rawByRole){
+"use strict";
+const checks=[],need=(ok,label)=>{checks.push({label,pass:!!ok});if(!ok)throw Error(label);};
+const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v!==null&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v),same=(a,b)=>stable(a)===stable(b);
+const norm=p=>({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob||p.blob});
+const I=JSON.parse(indexRaw),S=JSON.parse(statusRaw),scope=S.scopes.find(x=>x.scope==="Native138-through-Native141");
+need(I.records.length===13&&Object.keys(rawByRole).length===13&&scope.records.length===13,"EXACT_THIRTEEN_SELECTED_RECORDS");
+need(same(scope.input_index,H.pin(indexRaw)),"COMPLETE_STATUS_INDEX_JOIN");
+const pins={},origins={};let bytes=0;
+for(const r of I.records){
+ need(typeof rawByRole[r.role]==="string","WHOLE_ROLE:"+r.role);const p=H.pin(rawByRole[r.role]);pins[r.role]=p;bytes+=p.bytes;
+ need(p.git_blob===r.identity.git_blob&&p.bytes===r.identity.bytes,"EXACT_ORIGINAL_PIN:"+r.role);
+ const sr=scope.records.filter(x=>x.role===r.role);need(sr.length===1,"UNIQUE_STATUS_ROLE:"+r.role);
+ need(sr[0].identity.git_blob===p.git_blob&&sr[0].identity.bytes===p.bytes&&Array.isArray(sr[0].original_versions)&&sr[0].original_versions.length>0,"TYPED_STATUS_HISTORY_JOIN:"+r.role);
+ need(typeof sr[0].current_path==="string"&&sr[0].current_path.startsWith("research/")&&!sr[0].current_path.includes(".."),"PROPOSED_SUBJECT_PATH:"+r.role);
+ for(const x of sr[0].original_versions)need(x.tuple.git_blob===p.git_blob&&x.tuple.bytes===p.bytes&&x.tuple.type==="blob"&&x.tuple.mode==="100644","EVERY_ORIGINAL_VERSION_TUPLE:"+r.role);
+ origins[r.role]={proposed_current_path:sr[0].current_path,original_versions:sr[0].original_versions};
+}
+need(bytes===I.whole_original_bytes&&bytes===1613054,"COMPLETE_ORIGINAL_BYTE_TOTAL");
+const attempts=[],successByModule=new Map(),failures=[];
+for(const n of [138,139,140,141]){
+ const ar="Native"+n+"Admissions.json",vr="Native"+n+"Validation.json",A=JSON.parse(rawByRole[ar]),V=JSON.parse(rawByRole[vr]),c=V.counts;
+ need(Array.isArray(A)&&V.schema==="p196.native"+n+".root-admission-validation.v1"&&V.status==="COMPLETE_ORIGINAL_RESULTS_VALIDATED","ORIGINAL_VALIDATION_SCHEMA:"+n);
+ need(V.actual196_resolved===false&&V.global_actual_first_hit_k1_resolved===false,"GLOBAL_CLAIMS_REMAIN_FALSE:"+n);
+ need(A.length===V.accepted.length&&A.length===c.passed_modules,"ACCEPTED_COUNTS:"+n);
+ const accepted=[],rejected=[];let exports=0;
+ for(const a of A){
+  const matches=V.accepted.filter(x=>x.key===a.key&&x.module===a.module);need(matches.length===1,"UNIQUE_ACCEPTED_JOIN:"+n+":"+a.key);const x=matches[0];
+  need(a.status==="PASSED_ALL_THREE_NATIVE_STAGES"&&x.same_object===true&&x.inputs_unchanged===true&&a.same_object_unchanged===true&&a.input_files_unchanged===true,"HISTORICAL_NATIVE_STATUS:"+n+":"+a.key);
+  need(same(a.source,x.source)&&same(a.raw_olean_identity,x.object)&&same(a.public_exports,x.public_exports)&&same(a.stages,x.stages),"COMPLETE_SOURCE_OBJECT_EXPORT_STAGE_JOIN:"+n+":"+a.key);
+  need(same(norm(a.root_validation),pins[vr]),"WHOLE_VALIDATION_BACKLINK:"+n+":"+a.key);
+  need(a.public_export_count===x.public_exports.length&&new Set(x.public_exports).size===x.public_exports.length,"EXACT_PUBLIC_EXPORT_COUNT:"+n+":"+a.key);exports+=x.public_exports.length;
+  need(same(x.stages.map(z=>z.name),["strict-build","official-replay","imported-audit"])&&x.stages.every(z=>z.status==="passed"&&z.exit_code===0&&z.wall_timeout===false),"THREE_RECORDED_TERMINAL_STAGES:"+n+":"+a.key);
+  need(x.current_exact_source_native_invocations===3,"RECORDED_THREE_NATIVE_INVOCATIONS:"+n+":"+a.key);
+  need(same(Object.keys(x.axioms).sort(),[...x.public_exports].sort())&&Object.values(x.axioms).every(z=>Array.isArray(z)&&z.every(w=>["Classical.choice","Quot.sound","propext"].includes(w))),"RECORDED_EXACT_EXPORT_AXIOM_ALLOWLIST:"+n+":"+a.key);
+  const typeRole="Native"+n+"FullTypeScopes.json";if(rawByRole[typeRole]){const full=JSON.parse(rawByRole[typeRole]);need(same(full[a.module],x.scope),"EXACT_FULL_SCOPE_JOIN:"+n+":"+a.key);}
+  const assessment=typeof x.scope==="string"?x.scope:x.scope.assessment;
+  need(typeof assessment==="string"&&assessment.length>0,"LITERAL_RESTRICTED_SCOPE:"+n+":"+a.key);
+  if(typeof x.scope==="object")need(x.scope.actual196_resolved===false&&x.scope.global_first_hit_resolved===false&&x.scope.original_no_finite_dfa_resolved===false,"NO_GLOBAL_SCOPE_UPGRADE:"+n+":"+a.key);
+  const out={key:a.key,original_module:a.module,status:"HISTORICAL_ORIGINAL_IDENTITY_NATIVE_PASS_RECORDED",source:a.source,object:a.raw_olean_identity,exports:x.public_exports,recorded_axioms:x.axioms,literal_original_scope:assessment,original_run:V.run_id,original_job:V.job_id,current_canonical_acceptance:false};
+  accepted.push(out);if(!successByModule.has(a.module))successByModule.set(a.module,[]);successByModule.get(a.module).push({attempt:n,source:a.source,key:a.key});
+ }
+ need(exports===c.public_artifact_exports,"EXACT_RECORDED_EXPORT_TOTAL:"+n);
+ for(const f of V.failed){
+  need(f.accepted===false&&!V.accepted.some(x=>x.key===f.key),"FAILED_ENTRY_NEVER_ADMITTED:"+n+":"+f.key);
+  need(["FAILED_STRICT","BLOCKED_MISSING_ACCEPTED_PARENT"].includes(f.status),"EXACT_FAILURE_CATEGORY:"+n+":"+f.key);
+  if(f.status==="BLOCKED_MISSING_ACCEPTED_PARENT")need(f.stages.length===0,"BLOCKED_HAS_NO_NATIVE_STAGE:"+n+":"+f.key);
+  else need(f.stages.length===1&&f.stages[0].name==="strict-build"&&f.stages[0].status==="failed"&&f.stages[0].exit_code!==0,"RECORDED_STRICT_FAILURE:"+n+":"+f.key);
+  const row={attempt:n,key:f.key,original_module:f.module,source:f.source,status:f.status,accepted:false};rejected.push(row);failures.push(row);
+ }
+ need(rejected.filter(x=>x.status==="FAILED_STRICT").length===c.failed_modules&&rejected.filter(x=>x.status==="BLOCKED_MISSING_ACCEPTED_PARENT").length===c.blocked_modules,"DISTINCT_FAILED_AND_BLOCKED_COUNTS:"+n);
+ const sumRole="Native"+n+"NativeSummary.json";if(rawByRole[sumRole]){const sum=JSON.parse(rawByRole[sumRole]);need(sum.status==="INCOMPLETE_OR_FAILED"&&sum.actual196_resolved===false&&sum.targets.length===accepted.length+rejected.length,"PARTIAL_RUN_SUMMARY_RETAINED:"+n);for(const z of sum.targets){const rows=z.status==="PASSED"?V.accepted:V.failed;need(rows.some(x=>x.key===z.target.key&&x.module===z.target.module),"EVERY_SUMMARY_TARGET_JOIN:"+n+":"+z.target.key);}}
+ attempts.push({attempt:n,original_commit:V.commit,original_run:V.run_id,original_job:V.job_id,recorded_counts:c,accepted,rejected,global_actual196_resolved:false,current_canonical_acceptance:false});
+}
+const laterRecoveries=failures.map(f=>({...f,later_recorded_acceptances:(successByModule.get(f.original_module)||[]).filter(a=>a.attempt>f.attempt)}));
+return {schema:"p196.root.fixed230.native138-141-status-review.v1",status:"COMPLETE_SELECTED_ORIGINAL_RECORD_CLASSIFICATION",index:H.pin(indexRaw),status_inputs:H.pin(statusRaw),whole_input_pins:pins,whole_original_bytes:bytes,conditions:checks.length,checks,original_occurrence_routes:origins,attempts,later_recoveries:laterRecoveries,prior_native138_qualification:I.prior_native138_qualification,current_native_acceptance:false,original_archive_requests:0,new_compilations:0,new_kernel_replays:0,actual196_resolved:false,original_no_finite_dfa_resolved:false,qualification:"This review authenticates and cross-joins the thirteen preserved historical records and their explicit conditional scopes. It does not re-fetch or re-run the original artifacts, certify a renamed module, infer all hypotheses are satisfied, or promote a partial original run to complete acceptance. Every failed or blocked original attempt remains recorded even where a later source version is reported accepted."};
+};

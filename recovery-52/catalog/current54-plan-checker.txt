@@ -1,0 +1,93 @@
+return function checkCurrent54CatalogControls(H,T,sourceRaw,raw) {
+"use strict";
+const checks=[],need=(ok,code)=>{if(!ok)throw Error(code);checks.push(code);};
+const canon=v=>Array.isArray(v)?"["+v.map(canon).join(",")+"]":v!==null&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}":JSON.stringify(v);
+const same=(a,b)=>canon(a)===canon(b),clone=v=>JSON.parse(JSON.stringify(v)),encode=v=>JSON.stringify(v,null,2)+"\n";
+const S=JSON.parse(sourceRaw);
+need(S.schema==="p196.current54-catalog-measurement.SOURCE.v1","SOURCE_SCHEMA");
+need(same(Object.keys(raw).sort(),S.records.map(r=>r.role).sort()),"EXACT_COMPLETE_ROLE_DOMAIN");
+for(const r of S.records)need(typeof raw[r.role]==="string"&&same(H.pin(raw[r.role]),r.identity),"WHOLE_ROLE:"+r.role);
+const selected=JSON.parse(raw["selected-input"]),inputs=Object.fromEntries(Object.keys(selected.inputs).map(r=>[r,raw[r]]));
+const ordinary=new Function(raw.builder)()(H,inputs,selected);
+need(ordinary.plan===raw["ordinary-plan"]&&ordinary.config===raw["ordinary-config"],"EXACT_ORDINARY_CURRENT54_REPRODUCTION");
+need(same(ordinary.operation_counts,{A:4369,M:17,R:0})&&ordinary.extension_count===24&&ordinary.origin_request_count===54,"EXACT_CURRENT_ENDPOINT_AND_ORIGIN_COUNTS");
+const amended=new Function(raw.transformer)()(H,raw["gzip-amendment"],ordinary.plan,ordinary.config,JSON.parse(raw["gzip-selected-input"]));
+need(amended.plan===raw["final-plan"]&&amended.config===raw["amended-config"],"EXACT_FROZEN_GZIP_TRANSFORMER_REPRODUCTION");
+const beforeRunner=raw["old-production-runner"],oldPublisher=H.pin(raw["failed-publisher"]),newPublisher=H.pin(raw["current-publisher"]);
+const oldText=JSON.stringify(oldPublisher),newText=JSON.stringify(newPublisher);
+need(beforeRunner.split(oldText).length===2,"ONE_OLD_PRODUCTION_RUNNER_SOURCE_PIN");
+const currentRunner=beforeRunner.replace(oldText,newText);
+need(currentRunner===raw["current-production-runner"],"ONLY_PRODUCTION_RUNNER_FILE_PIN_CHANGED");
+const C=JSON.parse(amended.config);
+need(same(C.control_pins["publish_public_outputs.py"],oldPublisher)&&same(C.control_pins["run_public_publisher_cases.py"],H.pin(beforeRunner)),"EXACT_PUBLISHER_CORRECTION_CONTROL_BEFOREIMAGES");
+C.control_pins["publish_public_outputs.py"]=newPublisher;
+C.control_pins["run_public_publisher_cases.py"]=H.pin(currentRunner);
+need(encode(C)===raw["final-config"],"EXACT_TWO_PIN_CONFIG_CORRECTION");
+const pubSource=JSON.parse(raw["publisher-fix-SOURCE"]);
+need(pubSource.schema==="p196.publisher-pin-refusal.SOURCE.v1"&&pubSource.records.some(x=>x.role==="before-publisher"&&same(x.identity,oldPublisher))&&pubSource.records.some(x=>x.role==="after-publisher"&&same(x.identity,newPublisher))&&pubSource.repair.tests_changed===0&&pubSource.current_python_result===null&&pubSource.publisher_INPUT===null,"EXPLICIT_SEPARATE_REFUSAL_REPAIR_SOURCE_SCOPE");
+const P=JSON.parse(raw["final-plan"]),oldP=JSON.parse(raw["prior-plan"]),oldC=JSON.parse(raw["prior-config"]),O=JSON.parse(raw["origin54-context"]),Q=JSON.parse(raw["origin54-requests"]),K=JSON.parse(raw["gzip-amendment"]),X=JSON.parse(raw["root-core-extension"]),V=JSON.parse(raw["root-endpoint-proof"]);
+need(same(P.target,S.target)&&same(C.target,S.target)&&S.target.commit==="d2119203194a237c10f1724863e71158197a86fa","EXACT_CURRENT_TARGET");
+need(same(P.limits,{manifest_bytes:100663296,tracked_paths:120000,evidence_bytes:2147483648}),"UNCHANGED_ALL_BOUNDS");
+need(same(P.context.post_baseline_origins,Q)&&same(P.context.post_baseline_origin_profile,O.context_fields.post_baseline_origin_profile)&&H.pin(canon(Q)).git_blob==="cc5391bfa4dbee6cbbdc9c89c54d27b09ef94c39","COMPLETE_ORDERED_EXACT54_SELECTION_LITERAL");
+need(same(Q.slice(0,24),oldP.context.post_baseline_origins)&&O.default_without_profile_limit===20&&O.previous_exact24_profile!==undefined,"DEFAULT20_AND_PRIOR24_SCOPE_RETAINED");
+need(same(P.extensions.slice(0,23),oldP.extensions)&&P.extensions.length===24&&P.extensions.at(-1).identity.git_blob===H.pin(raw["endpoint-extension"]).git_blob,"ALL23_OLD_EXTENSIONS_PLUS_ONE_EXACT_ENDPOINT");
+for(const descriptor of P.extensions)need(same(C.control_pins[descriptor.file],descriptor.identity),"CURRENT_EXTENSION_CONTROL:"+descriptor.file);
+need(same(P.context.catalog_source_encoding,K.transition)&&same(C.catalog_source_encoding,K.transition)&&same(C.declared_obsolete_generated_paths,[K.transition.old_path]),"ONE_EXACT_SOURCE_CATALOG_ENCODING_TRANSITION");
+need(C.commands.length===39&&same(C.commands.slice(1),oldC.commands.slice(1))&&same(C.commands[0].argv,K.current_command)&&same(C.commands.map(({stage,critical})=>({stage,critical})),K.stages),"ALL39_COMMANDS_AND_CRITICAL_FLAGS");
+need(C.commands[0].argv[4].includes("suite.countTestCases()==138")&&C.commands[0].argv[4].includes("result.testsRun==138")&&C.commands[0].argv[4].includes("not result.expectedFailures"),"REAL138_GATE_AND_ZERO_UNEXPECTED_RESULTS");
+need(!C.commands.some(x=>x.argv.some(p=>p.includes("publish_public_outputs.py")||p.includes("run_public_publisher_cases.py")||p.includes("--root-input"))),"NO_PUBLISHER_OR_ROOT_INPUT_COMMAND");
+need(same(P.source_pins,C.source_pins)&&Object.keys(P.source_pins).length===29&&same(C.control_pins["public_binding_plan.json"],H.pin(raw["final-plan"])),"COMPLETE29_CURRENT_SOURCE_AND_PLAN_BINDING");
+const used=new Map(),providerReceipts=[];
+function tree(sha){
+ if(used.has(sha))return used.get(sha);
+ const entry=V.providers[sha];need(!!entry&&same(H.pin(entry.complete_provider_utf8),entry.identity),"WHOLE_CURRENT_NATIVE_PROVIDER:"+sha);
+ const p=JSON.parse(entry.complete_provider_utf8);
+ need(p.truncated===false&&p.sha===sha&&T(H,p.tree).sha===sha,"COMPLETE_CURRENT_NATIVE_HASH:"+sha);
+ used.set(sha,p.tree);providerReceipts.push({tree:sha,provider:entry.identity,entries:p.tree.length,native_bytes:T(H,p.tree).bytes});return p.tree;
+}
+for(const[path,pin]of Object.entries(P.source_pins)){
+ let sha=P.target.tree,leaf;const parts=path.split("/");
+ for(let i=0;i<parts.length;i++){leaf=tree(sha).find(e=>e.path===parts[i]);need(!!leaf,"CURRENT_SOURCE_COMPONENT:"+path+":"+i);if(i<parts.length-1){need(leaf.type==="tree","CURRENT_SOURCE_DIRECTORY:"+path+":"+i);sha=leaf.sha;}}
+ need(leaf.type==="blob"&&leaf.sha===pin.git_blob&&leaf.size===pin.bytes,"EXACT_CURRENT_SOURCE_TUPLE:"+path);
+}
+const membership=JSON.parse(raw["current-source-membership"]);
+need(same(membership.target,P.target)&&same(membership.source_pins,P.source_pins)&&same(membership.providers,providerReceipts)&&used.size===3,"EXACT_SOURCE_MEMBERSHIP_REPRODUCTION");
+const operationByPath=new Map(X.operations.map(x=>[x.path,x]));let additions=0,literalPrior=0;
+for(const request of Q){
+ need(request.mode==="100644"&&request.post_baseline_origin.reference_policy==="historical"&&request.identity.git_blob===request.post_baseline_origin.source_blob,"EXACT_HISTORICAL_REQUEST:"+request.path);
+ const op=operationByPath.get(request.path);
+ if(op){need(op.operation==="A"&&op.before===null&&same(op.after,{mode:request.mode,type:"blob",git_blob:request.identity.git_blob,bytes:request.identity.bytes}),"EXACT_NEW_CURRENT_ORIGIN_TUPLE:"+request.path);additions++;}
+ else literalPrior++;
+}
+need(additions===29&&literalPrior===25,"29_ADDED_AND25_PRIOR_LITERAL_OWNER_PATHS");
+need(V.exact_forward===true&&V.exact_inverse===true&&V.no_preservation_map_self_operation===true&&V.conditions===5061,"ROOT_NATIVE_PROOF_EXPLICITLY_REUSED_WITHOUT_REPLAY_CREDIT");
+const correspondence=JSON.parse(raw.correspondence);need(correspondence.pairs.length===6,"SIX_COMPLETE_BYTE_PAIRS");
+for(const pair of correspondence.pairs){
+ const a=raw[pair.before_role],b=raw[pair.after_role],i=pair.offset_utf16,s=pair.unchanged_suffix_utf16;
+ need(same(H.pin(a),pair.before)&&same(H.pin(b),pair.after),"WHOLE_PAIR_IDENTITIES:"+pair.before_role);
+ need(H.utf8(a.slice(0,i)).length===pair.offset_bytes&&a.slice(i,a.length-s)===pair.before_middle_utf8&&b.slice(i,b.length-s)===pair.after_middle_utf8,"EXACT_PAIR_SPAN:"+pair.before_role);
+ need(a.slice(0,i)+pair.after_middle_utf8+a.slice(a.length-s)===b&&b.slice(0,i)+pair.before_middle_utf8+b.slice(b.length-s)===a&&pair.complete_inverse===true,"COMPLETE_FORWARD_INVERSE:"+pair.before_role);
+}
+const start=raw.builder.indexOf("const tuple=t=>{"),end=raw.builder.indexOf("\nneed(Array.isArray(E.operations)",start);
+need(start>=0&&end>start,"EXACT_WRITTEN_TUPLE_PREDICATE");
+const tuple=new Function("need",raw.builder.slice(start,end)+";return tuple;")((ok,c)=>{if(!ok)throw Error(c);});
+const original=X.operations.find(x=>x.operation==="M").before,models=[];
+for(const mode of ["100644","100755"]){tuple({...original,mode});models.push("accept-"+mode);}
+for(const [label,edit]of [
+ ["decorated-sha256",p=>{p.sha256="0".repeat(64);}],
+ ["missing-bytes",p=>{delete p.bytes;}],
+ ["boolean-bytes",p=>{p.bytes=false;}],
+ ["fractional-bytes",p=>{p.bytes=1.5;}],
+ ["negative-bytes",p=>{p.bytes=-1;}],
+ ["string-bytes",p=>{p.bytes="4";}],
+ ["numeric-identity",p=>{p.git_blob=1;}],
+ ["unsupported-mode",p=>{p.mode="120000";}],
+ ["wrong-type",p=>{p.type="tree";}],
+ ["uppercase-identity",p=>{p.git_blob="A".repeat(40);}]
+]){const p=clone(original);edit(p);let refused=false;try{tuple(p);}catch(e){refused=true;}need(refused,"EXACT_TUPLE_MODEL:"+label);models.push(label);}
+const reversed=Q.map(x=>Object.fromEntries(Object.entries(x).reverse()));
+need(canon(reversed)===canon(Q),"ORIGIN_DICTIONARY_ORDER_CANONICAL");
+need(H.pin(canon([...Q].reverse())).git_blob!==H.pin(canon(Q)).git_blob,"ORIGIN_LIST_ORDER_REMAINS_BOUND");
+need(S.runtime===null&&S.publisher_INPUT===null&&S.current_manifest===null&&S.main_publication===false,"NO_CURRENT_RUNTIME_OR_PUBLICATION_CREDIT");
+return {schema:"p196.current54-catalog-measurement.check-result.v1",source:H.pin(sourceRaw),conditions:checks.length,checks,exact_ordinary:ordinary.identities,exact_amendment:amended.identities,final:{plan:H.pin(raw["final-plan"]),config:H.pin(raw["final-config"]),publisher:H.pin(raw["current-publisher"]),production_runner:H.pin(raw["current-production-runner"])},target:S.target,extension_count:24,prior_extensions_retained:23,current_origin_count:54,current_owner_path_projection:{added_exact29:additions,prior_literal25:literalPrior,qualification:"The accepted prior physical membership and Root's complete endpoint inverse are reused; runtime unowned-owner admission is still mandatory."},new_source_membership:{tuples:29,whole_native_directories:3},command_count:39,models:{count:models.length,names:models,qualification:"Exact JavaScript source-constructor tuple predicate only; no Python/native/current-map result."},Root5061_proof:"Authenticated and explicitly reused, not re-executed here.",runtime:null,publisher_INPUT:null,current_manifest:null,main_publication:false};
+};

@@ -1,0 +1,78 @@
+return function checkPublisherPinRefusal(H,T,sourceRaw,raw) {
+"use strict";
+const checks=[],need=(v,c)=>{if(!v)throw Error(c);checks.push(c);};
+const canon=v=>Array.isArray(v)?"["+v.map(canon).join(",")+"]":v!==null&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}":JSON.stringify(v);
+const same=(a,b)=>canon(a)===canon(b);
+const S=JSON.parse(sourceRaw);
+need(S.schema==="p196.publisher-pin-refusal.SOURCE.v1","SOURCE_SCHEMA");
+need(same(Object.keys(raw).sort(),S.records.map(x=>x.role).sort()),"COMPLETE_EXACT_ROLE_DOMAIN");
+for(const r of S.records)need(typeof raw[r.role]==="string"&&same(H.pin(raw[r.role]),r.identity),"WHOLE_ROLE:"+r.role);
+const K=JSON.parse(raw.pairs),Q=JSON.parse(raw.proposal);
+need(K.pairs.length===4&&K.pairs.reduce((s,p)=>s+p.spans.length,0)===10,"FOUR_WHOLE_PAIRS_TEN_SPANS");
+for(const p of K.pairs){
+ const before=raw[p.before_role],after=raw[p.after_role];
+ need(same(H.pin(before),p.before)&&same(H.pin(after),p.after),"PAIR_WHOLE_IDENTITIES:"+p.name);
+ let at=0,out="",inverseAt=0,inverse="",delta=0;
+ for(const [i,x]of p.spans.entries()){
+  need(Number.isSafeInteger(x.offset_utf16)&&x.offset_utf16>=at&&before.slice(x.offset_utf16,x.offset_utf16+x.before.length)===x.before,"EXACT_SPAN:"+p.name+":"+i);
+  need(H.utf8(before.slice(0,x.offset_utf16)).length===x.offset_bytes&&H.utf8(x.before).length===x.before_bytes&&H.utf8(x.after).length===x.after_bytes,"EXACT_BYTE_OFFSETS:"+p.name+":"+i);
+  out+=before.slice(at,x.offset_utf16)+x.after;at=x.offset_utf16+x.before.length;
+  const offset=x.offset_utf16+delta;need(after.slice(offset,offset+x.after.length)===x.after,"EXACT_INVERSE_SPAN:"+p.name+":"+i);
+  inverse+=after.slice(inverseAt,offset)+x.before;inverseAt=offset+x.after.length;delta+=x.after.length-x.before.length;
+ }
+ out+=before.slice(at);inverse+=after.slice(inverseAt);
+ need(out===after&&inverse===before&&p.complete_inverse===true,"COMPLETE_PAIR_FORWARD_INVERSE:"+p.name);
+}
+const patch=K.pairs[0].spans[0],inside=patch.after;
+need(inside==="    try:\n"+patch.before.slice(0,-1).split("\n").map(l=>"    "+l).join("\n")+"\n    except R.Refusal as error:\n        raise C.Refuse(str(error)) from error\n","ONLY_SPECIFIC_OWNED_EXCEPTION_BOUNDARY");
+need(patch.before.includes('and R.valid_pin(patch["before"]) == pin(before)')&&patch.before.includes('and R.valid_pin(patch["after"]) == pin(after)')&&patch.before.includes('patch["forward_exact"] is True and patch["inverse_exact"] is True'),"ALL_EXACT_IDENTITY_AND_INVERSE_PREDICATES_LITERAL");
+need(raw["literal-runtime"].includes('need(type(p["bytes"]) is int and p["bytes"] >= 0, "PIN_BYTES")'),"UNCHANGED_RUNTIME_STRICT_INTEGER_REFUSAL");
+need(raw["literal-transport"].includes("class Refuse(ValueError):pass"),"PUBLIC_REFUSAL_VALUEERROR_BOUNDARY");
+need(raw["after-publisher"].includes('R = component("process_runtime.py", RUNTIME_PIN)')&&raw["after-publisher"].includes('need, pin, encoded, parsed = C.need, C.identity, C.encoded, C.parsed'),"LITERAL_COMPONENT_IDENTITY_AND_PUBLIC_NEED");
+const methods=[...raw["literal-tests"].matchAll(/^    def (test\d\d_[^(]+)\(/gm)].map(m=>m[1]);
+need(methods.length===44&&new Set(methods).size===44,"ALL44_ORIGINAL_TEST_METHODS");
+need(raw["literal-tests"].includes('for fault in ("bytes","offset","middle","inverse"):')&&raw["literal-tests"].includes('if fault=="bytes":proof["before"]["bytes"]=float(proof["before"]["bytes"])')&&raw["literal-tests"].includes('with self.subTest(fault=fault),self.assertRaises((P.C.Refuse,ValueError)):')&&raw["literal-tests"].includes("P.verify_binary_pair(before,after,proof)"),"ORIGINAL_FAILED_SUBTEST_ASSERTIONS_UNCHANGED");
+const B=JSON.parse(raw["before-config"]),A=JSON.parse(raw["after-config"]);
+need(same(B.target,A.target)&&same(A.target,S.target)&&same(B.source_pins,A.source_pins)&&same(B.control_pins,A.control_pins),"EXACT_TARGET_AND_ALL_PHYSICAL_CONTROL_PINS_LITERAL");
+need(A.commands.length===5&&same(A.commands.map(x=>({stage:x.stage,critical:x.critical})),B.commands.map(x=>({stage:x.stage,critical:x.critical}))),"ALL_FIVE_SELECTED_STAGE_GATES");
+for(let i=0;i<5;i++){
+ if(i===2){need(B.commands[i].stage==="catalog-gzip-offline-publisher44"&&B.commands[i].argv[4]===raw["before-runner"]&&A.commands[i].argv[4]===raw["after-runner"],"EXACT_COMPLETE_INLINE_RUNNER_PAIR");need(same(B.commands[i].argv.filter((_,j)=>j!==4),A.commands[i].argv.filter((_,j)=>j!==4)),"LITERAL_RUNNER_ARGUMENTS");}
+ else need(same(B.commands[i],A.commands[i]),"UNCHANGED_SELECTED_COMMAND:"+i);
+}
+need(A.commands.at(-1).stage==="repository-unittest-discovery"&&same(A.commands.at(-1).argv,B.commands.at(-1).argv),"UNFILTERED_DISCOVERY_LITERAL");
+const expected=line=>JSON.parse(line.match(/^EXPECTED_INPUTS = (\{.*\})$/m)[1]);
+const rb=expected(raw["before-runner"]),ra=expected(raw["after-runner"]);
+need(Object.keys(rb).length===5&&same(Object.keys(rb),Object.keys(ra)),"ALL_FIVE_OFFLINE_FIXTURE_FILES");
+for(const p of Object.keys(rb))need(same(ra[p],p==="publish_public_outputs.py"?H.pin(raw["after-publisher"]):rb[p]),"RUNNER_PIN:"+p);
+need(raw["after-runner"].includes("suite.countTestCases() == 44")&&raw["after-runner"].includes("result.testsRun == 44")&&raw["after-runner"].includes("and not any(counts.values())")&&raw["after-runner"].includes("before == after == staged_before == staged_after == EXPECTED_INPUTS"),"UNCHANGED_ACTUAL44_COMPLETENESS_AND_INPUT_RECHECKS");
+need((raw["after-workflow"].match(new RegExp(H.pin(raw["after-config"]).sha256,"g"))||[]).length===4&&(raw["after-workflow"].match(new RegExp(H.pin(raw["after-config"]).git_blob,"g"))||[]).length===3,"ALL_SEVEN_WORKFLOW_CONFIG_SELECTORS");
+need((raw["actual-stderr"].match(/^test\d\d_/gm)||[]).length===44&&(raw["actual-stderr"].match(/\.\.\. ok$/gm)||[]).length===43&&raw["actual-stderr"].includes("(fault='bytes')")&&raw["actual-stderr"].includes("public_output_process_runtime_py.Refusal: PIN_BYTES")&&raw["actual-stderr"].includes("FAILED (errors=1)"),"COMPLETE_PRESERVED_ACTUAL44_FAILURE");
+need(Q.base.commit==="e745ad3bd37da644e420936fe546bebdda1440ed"&&Q.base.tree==="d3174b1cbb36e7de8681ad1a75d38820e7b05951"&&Q.base.files===701&&same(Q.expected.counts,{A:0,M:3,D:0})&&Q.expected.files===701,"EXACT_INERT_THREE_M_CI_PROPOSAL");
+const commit=JSON.parse(Q.commit.complete_provider_utf8),ref=JSON.parse(Q.observed_ref.complete_provider_utf8);
+need(same(H.pin(Q.commit.complete_provider_utf8),Q.commit.identity)&&same(H.pin(Q.observed_ref.complete_provider_utf8),Q.observed_ref.identity)&&commit.sha===Q.base.commit&&commit.tree.sha===Q.base.tree&&ref.object.sha===Q.base.commit,"FRESH_WHOLE_BASE_COMMIT_AND_REF");
+need(Q.providers.length===5&&Q.operations.length===3,"EXACT_FIVE_NATIVE_DIRECTORY_FRONTIER");
+const before={},after={},providerSha={};
+for(const r of Q.providers){need(same(H.pin(r.body),r.identity),"WHOLE_PROVIDER:"+r.path);const p=JSON.parse(r.body);need(p.truncated===false&&T(H,p.tree).sha===p.sha,"NATIVE_PROVIDER_HASH:"+r.path);const entries=p.tree.map(({path,mode,type,sha,size})=>({path,mode,type,sha,...(size===undefined?{}:{size})}));need(same(entries,Q.before_directories[r.path]),"COMPLETE_DIRECTORY_BEFORE:"+r.path);before[r.path]=entries;after[r.path]=JSON.parse(JSON.stringify(entries));providerSha[r.path]=p.sha;}
+need(providerSha[""]===Q.base.tree,"EXACT_BASE_ROOT_PROVIDER");
+const rolePaths={"after-publisher":".github/public-p196-unittests/catalog-gzip-publisher/publish_public_outputs.py","after-config":".github/public-p196-unittests/config.json","after-workflow":".github/workflows/verify-public-p196-unittests.yml"};
+for(const op of Q.operations){
+ need(op.kind==="M"&&same(Object.keys(op.before).sort(),["bytes","git_blob","mode","type"])&&same(Object.keys(op.after).sort(),["bytes","git_blob","mode","type"]),"EXACT_TYPED_MODIFICATION");
+ const role=Object.keys(rolePaths).find(r=>rolePaths[r]===op.path);need(!!role&&same(H.pin(raw[role]),op.identity)&&op.after.git_blob===op.identity.git_blob&&op.after.bytes===op.identity.bytes,"EXACT_SELECTED_AFTERIMAGE:"+op.path);
+ const slash=op.path.lastIndexOf("/"),parent=op.path.slice(0,slash),name=op.path.slice(slash+1),entry=after[parent].find(x=>x.path===name);
+ need(!!entry&&same({mode:entry.mode,type:entry.type,git_blob:entry.sha,bytes:entry.size},op.before)&&op.before.mode===op.after.mode&&op.before.type===op.after.type,"EXACT_ACTUAL_BEFOREIMAGE:"+op.path);
+ entry.sha=op.after.git_blob;entry.size=op.after.bytes;
+}
+const order=Object.keys(after).sort((a,b)=>b.split("/").length-a.split("/").length||b.length-a.length);
+for(const p of order){const hash=T(H,after[p]).sha;need(same(after[p],Q.after_directories[p]),"COMPLETE_FORWARD_DIRECTORY:"+p);if(p){const slash=p.lastIndexOf("/"),parent=slash<0?"":p.slice(0,slash),name=slash<0?p:p.slice(slash+1);const e=after[parent].find(x=>x.path===name);need(e.type==="tree","PARENT_TREE_SLOT:"+p);e.sha=hash;}else need(hash===Q.expected.tree,"WHOLE_EXPECTED_AFTER_ROOT");}
+const inv=JSON.parse(JSON.stringify(Q.after_directories));
+for(const op of Q.operations){const slash=op.path.lastIndexOf("/"),parent=op.path.slice(0,slash),name=op.path.slice(slash+1),entry=inv[parent].find(x=>x.path===name);entry.sha=op.before.git_blob;entry.size=op.before.bytes;}
+for(const p of order){const hash=T(H,inv[p]).sha;need(same(inv[p],before[p])&&hash===providerSha[p],"WHOLE_INVERSE_DIRECTORY:"+p);if(p){const slash=p.lastIndexOf("/"),parent=slash<0?"":p.slice(0,slash),name=slash<0?p:p.slice(slash+1);inv[parent].find(x=>x.path===name).sha=hash;}else need(hash===Q.base.tree,"COMPLETE_ROOT_INVERSE");}
+need(Q.actual_commit===null&&Q.ref_update===null&&S.current_python_result===null&&S.publisher_INPUT===null,"UNEXECUTED_AND_UNOWNED_BOUNDARIES");
+class RuntimeRefusal extends Error{};class PublicRefuse extends Error{};
+const normalize=f=>{try{return f();}catch(error){if(error instanceof RuntimeRefusal){const converted=new PublicRefuse(error.message);converted.cause=error;throw converted;}throw error;}};
+const models=[];
+need(normalize(()=>true)===true,"MODEL_VALID_RESULT_LITERAL");models.push("valid-result");
+for(const label of ["before-pin-bytes","after-pin-bytes"]){const old=new RuntimeRefusal("PIN_BYTES");try{normalize(()=>{throw old;});throw Error("model accepted");}catch(e){need(e instanceof PublicRefuse&&e.message==="PIN_BYTES"&&e.cause===old,"MODEL_OWNED_EXCEPTION_ONLY:"+label);}models.push(label);}
+for(const label of ["public-predicate-refusal","unrelated-error","interrupt-model"]){const old=label==="public-predicate-refusal"?new PublicRefuse("EXACT_COMPLETE_BINARY_PAIR"):new Error(label);try{normalize(()=>{throw old;});throw Error("model accepted");}catch(e){need(e===old,"MODEL_UNRELATED_EXCEPTION_LITERAL:"+label);}models.push(label);}
+return {schema:"p196.publisher-pin-refusal.check-result.v1",source:H.pin(sourceRaw),conditions:checks.length,checks,models:{count:models.length,names:models,qualification:"JavaScript exception-boundary models only; no Python or current44 outcome."},pair_count:4,span_count:10,original44_methods:44,base:Q.base,expected:Q.expected,target:S.target,current_python_result:null,publisher_INPUT:null,qualification:"Exact source and inert CI construction only. Original failure is preserved. All44 tests and all406 owned-case gates plus unfiltered discovery remain required in the next real job."};
+};

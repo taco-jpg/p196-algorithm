@@ -1,0 +1,34 @@
+return function languagePlan(H,beforeRaw,English,context){
+"use strict";let checks=0;const ck=(v,m)=>{checks++;if(!v)throw Error(m);},before=JSON.parse(beforeRaw);
+ck(before.schema===1&&before.exceptions.length===478&&before.embedded_evidence.length===1,"EXACT_OLD_MANIFEST");
+ck(JSON.stringify(before,null,2)+"\n"===beforeRaw,"CANONICAL_BEFORE_BYTES");
+const seen=new Set(before.exceptions.map(x=>x.path)),newRows=[];
+for(const p of English.pairs){
+ ck(!seen.has(p.source_path),"NEW_SOURCE_EXCEPTION_ONLY");seen.add(p.source_path);
+ ck(H.pin(p.whole_before).git_blob===p.source.git_blob&&H.pin(p.whole_before).sha256===p.source.sha256&&H.pin(p.whole_after).git_blob===p.english.git_blob&&H.pin(p.whole_after).sha256===p.english.sha256,"WHOLE_PAIR");
+ ck(p.banner.startsWith("> **English reading copy.**")&&p.banner.endsWith("\n\n")&&p.banner.split("\n").length===3&&p.whole_after.startsWith(p.banner),"PAIR_BANNER_EXACT");
+ let at=0,translated="",inverse=[];
+ for(const span of p.translation_spans){
+  ck(Number.isSafeInteger(span.start)&&Number.isSafeInteger(span.end)&&span.start>=at&&span.end>=span.start&&p.whole_before.slice(span.start,span.end)===span.before,"EXACT_TRANSLATION_SPAN");
+  translated+=p.whole_before.slice(at,span.start);inverse.push({offset:translated.length,remove:span.after,insert:span.before});translated+=span.after;at=span.end;
+ }
+ translated+=p.whole_before.slice(at);
+ ck(p.banner+translated===p.whole_after&&!/[\u3400-\u4dbf\u4e00-\u9fff]/u.test(translated),"WHOLE_ENGLISH_FORWARD");
+ let restored=translated;for(let j=inverse.length-1;j>=0;j--){const s=inverse[j];ck(restored.slice(s.offset,s.offset+s.remove.length)===s.remove,"EXACT_ENGLISH_INVERSE_SPAN");restored=restored.slice(0,s.offset)+s.insert+restored.slice(s.offset+s.remove.length);}
+ ck(restored===p.whole_before&&p.whole_byte_inverse===true,"COMPLETE_PAIR_INVERSE");
+ const count=t=>t.split("\n").length-(t.endsWith("\n")?1:0);
+ ck(count(p.whole_before)===count(translated)&&p.body_line_count===count(translated)&&p.display_to_source_line_map.length===p.body_line_count&&p.display_to_source_line_map.every((x,i)=>x===i+1),"COMPLETE_LINE_CORRESPONDENCE");
+ newRows.push({path:p.source_path,sha256:p.source.sha256,english_companion:p.english_path,reason:"Exact frozen original from the fixed 54da-to-b6d4 publication interval; complete line-corresponding English reading copy retains all original source, command, hypothesis, verification, failure, reservation and pending-status qualifications."});
+}
+ck(newRows.length===27,"EXACT_27_ROWS");
+const reused=before.exceptions.find(x=>x.path===English.existing.source_path);
+ck(reused&&reused.sha256===English.existing.source.sha256&&reused.english_companion===English.existing.english_path,"EXISTING_REUSED_PAIR_LITERAL");
+const after={...before,exceptions:[...before.exceptions,...newRows]},afterRaw=JSON.stringify(after,null,2)+"\n";
+let at=0;while(at<beforeRaw.length&&beforeRaw[at]===afterRaw[at])at++;
+let suffix=0;while(suffix<beforeRaw.length-at&&beforeRaw[beforeRaw.length-1-suffix]===afterRaw[afterRaw.length-1-suffix])suffix++;
+const remove=beforeRaw.slice(at,beforeRaw.length-suffix),insert=afterRaw.slice(at,afterRaw.length-suffix);
+ck(remove===""&&beforeRaw.slice(0,at)+insert+beforeRaw.slice(at)===afterRaw,"ONE_EXACT_INSERTION");
+ck(afterRaw.slice(0,at)+afterRaw.slice(at+insert.length)===beforeRaw,"WHOLE_BYTE_INVERSE");
+ck(JSON.stringify(after.exceptions.slice(0,478))===JSON.stringify(before.exceptions)&&JSON.stringify(after.embedded_evidence)===JSON.stringify(before.embedded_evidence),"OLD_ROWS_AND_EMBEDDED_LITERAL");
+return{schema:"p196.fixed230.language478-to505-proposal.v1",checks,status:"INERT_SEPARATE_ONE_M_PROPOSAL",path:"docs/audit/documentation_language_exceptions.json",base:context.base,A_candidate:context.candidate,A_adoption:null,before:H.pin(beforeRaw),after:H.pin(afterRaw),whole_before:beforeRaw,whole_after:afterRaw,exact_insertions:[{offset:at,remove,insert,bytes:H.utf8(insert).length}],before_exceptions:478,after_exceptions:505,new_exception_rows:newRows,existing_reused_pair:English.existing.current_exception,English_pairs:context.English_pairs,translation_spans:English.counts.new_spans,whole_byte_inverse:true,qualification:"Only 27 exact frozen-source exceptions are appended. All 478 prior rows and the embedded-evidence record remain literal; the existing 28th source's current companion is reused. No current metadata ownership, runtime or native acceptance is inferred.",ref_updates:[]};
+};
