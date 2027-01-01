@@ -1638,3 +1638,39 @@ The single language manifest preserves its 514 earlier entries and embedded-evid
 The [manifest/selection locator](audit/migrations/fixed-through-755590150b5c/CONTROL_ROLES.json) binds 26 body identities and 37 original path/version roles. Exact automatic discovery, inverse-envelope dependencies, schema validation and original-owner context admission remain maintained public gates. This appendix selects no blanket exemption, enlarged owner profile, resource cap or runtime credit.
 
 This file remains the authoritative mathematical backlog. Generated formalization coverage may index these exact obligations; preservation tables and cohort guides do not create a competing backlog. P196, complete first-hit resolution and decimal Lychrel existence remain open.
+
+## Fixed publication continuation through b2d3595677a5
+
+The [fixed publication guide](audit/migrations/fixed-through-b2d3595677a5/README.md) preserves the exact original interval `755590150b5c95895136209fec1406d61b460b41` to `b2d3595677a5ad91420111bcb51c4c208be79c73`: 127 new commits, 130 parent edges and three two-parent merges. All 2,770 path/version records, 2,438 distinct typed contents and 81 before-version obligations remain explicit. The physical intake selects 2,329 new original payloads and 109 exact current aliases. Five English copies extend the existing language manifest from 545 to 550 entries, retaining every earlier entry and embedded-evidence record.
+
+### Exact original source, type and failure status
+
+The [complete historical status file](audit/migrations/fixed-through-b2d3595677a5/HISTORICAL_STATUS.json) retains the independently checked Native152–153/Clock2 and Guard38/FFBA121/123 projections and their exact source/version/path joins. Native152 records thirteen original admissions/twenty-four full types, two strict compilation failures and five unentered targets. Native153 records fifteen original admissions/thirty-six full types: two distinct repaired source identities, five same-byte previously blocked sources and eight other selected sources. All sixty supplied type texts and original axiom maps remain literal. The prior failures and zero-stage blocked outcomes remain part of the history.
+
+Clock2's pending-custody wording and later same-object reuse without new execution remain separate. Its conditional canonical-orbit invariant retains its original time/width/leading-digit premises. The bounded record does not supply a new current proof or a newly acquired complete imported log.
+
+The actual Guard38 supplement records ten original source/type passes, twenty public types and seventeen ordered audits, with the provider pool extending from seventy-seven to eighty-seven; it does not assert a separate official object replay. FFBA121 records three original passes/eight types and two failed versions. FFBA123 records two distinct repaired passes/five types, the consumed 85a8 rejection and the ec7b unentered source. The later 23064 name repair remains source-only at this exact cut. A different later residual source cannot inherit any of these identities' status.
+
+Original finite196-native1/2/3 packets and Native154 preparations are preserved with their complete original roles and literal claims. Their outcomes are not inferred from a filename, copied receipt, README statement or narrower status slice. Any future current admission must select and validate the exact source, object, complete types, ordered audits, original authority and required replay.
+
+### Conditional single-stock and parity frontiers
+
+The preserved single-stock certificate work reduces coordinatewise stock dominance only under an actual full-Candidate return and the stated rank-at-most-one hypothesis, with the same supplied realization. The supplied-window reserve, canonical decimal196 representation, inclusive numeric prefix and all BadWord tests remain explicit. Total stock growth at higher rank does not establish nonnegative movement of every ordered stock. The bounded period/growth inequalities and zero-default coordinate identities do not construct a returned rank-one Candidate, a literal196 certificate or an infinite safe orbit.
+
+The period-parity work derives its arithmetic constraint under positive full return, nonnegative ordered stock shifts, an original realization, admissibility and the true center. It does not imply six-divisibility: the recorded residue calculation admits the other stated arithmetic residues without supplying an actual Candidate. Exact supplier restoration and source/type/native verification remain separate from the finite residue calculation.
+
+### Remaining stock-birth, inverse and coalescence obligations
+
+The complete [source reading map](audit/migrations/fixed-through-b2d3595677a5/README.md#mathematical-reading-map) retains each original version's exact scope. The p53 and related slow-wall exclusions use fixed exterior and periodic-wall conditions; growing collars, changed exteriors and nonperiodic contacts remain outside those exclusions. Short neutral relays, nested recharge, sparse-shadow returns, asynchronous reserves and free-guard births retain their own actual carry, contact, clock, root-ancestry and reservoir hypotheses.
+
+Signed quotient corridors, autonomous reduced rays and mixed-clock carry-debt calculations retain their exact scalar, width, complement, carry and ordered-clock assumptions. A finite enumeration or an algebraic endpoint relation does not provide the required all-time physical recurrence. The r16, b8 and weighted inverse searches preserve bounded predecessor/rootlessness conclusions only for their selected domains; missing or longer ancestry remains a distinct obligation.
+
+Coalescence, independent erasure, unsafe binary payload and adjacent-width chronology examples do not identify independent witnesses with one actual history. Complete center, leading-digit, physical-carry, width, safety and chronological source conditions must remain joined. No bounded example, source-only claim or original conditional admission resolves P196, complete first-hit coverage or decimal Lychrel existence.
+
+### Original restoration, names and maintained admission
+
+The [restoration record](audit/migrations/fixed-through-b2d3595677a5/RESTORATION.md) preserves every parent-edge occurrence, source/import layout obligation and original before-image. The single existing Agent107TransducerInput.olean alias keeps its original binary/module basename solely for exact historical native-object linkage; it is not active canonical Lean. All new payload destinations use mathematical subject and purpose names.
+
+The [manifest/selection locator](audit/migrations/fixed-through-b2d3595677a5/CONTROL_ROLES.json) records twenty bodies and twenty-five original path/version roles. Nineteen destinations are new and one is an existing exact alias. Automatic discovery, inverse/dependency roles, schema handling and original-owner admission remain maintained public gates. This appendix selects no blanket exception, owner-profile expansion, resource-cap change or current native acceptance.
+
+This file remains the single authoritative mathematical backlog. The cohort guide and source tables only index these exact obligations and retain their complete original evidence.
