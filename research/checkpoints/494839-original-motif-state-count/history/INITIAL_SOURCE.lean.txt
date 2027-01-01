@@ -1,0 +1,141 @@
+import P196.OriginalMotif196PeriodBound
+
+/-!
+Any exact original MotifDynamics containing a literal numeric 196 row has
+at least eight control states. Two repeated phases at arbitrary times give a
+positive cycle at the earlier state, so their separation is even and at least
+eight. Eight consecutive phases are therefore distinct, without a supplied
+periodicity premise. The final cardinal bound calls the already qualified
+Core.fin_injective_le theorem.
+
+The two public transport adapters below are literal visibility extractions
+from OriginalMotif196PeriodBound. No accepted pigeonhole proof, finite grid,
+carry computation, or original endpoint is repeated.
+-/
+namespace P196.OriginalMotifStateCount
+
+open DecimalDigits FoldedDecimal OverflowCarryNormalization
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifPrefixCycle
+open P196.OriginalMotif196PeriodBound
+open P196.OriginalArithmeticGuard (V V_foldPrefix value_stepWord)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+theorem motif_state_add {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (k m n : Nat) :
+    certificateState C i k (m + n) =
+      certificateState C (certificateState C i k m).1
+        (certificateState C i k m).2 n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [Nat.add_succ, certificateState, ih]
+
+theorem motif_state_value {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (k : Nat) :
+    ∀ t,
+      V ((C.frame (certificateState C i k t).1).word
+        (certificateState C i k t).2) =
+      Lychrel196.orbit (V ((C.frame i).word k)) t := by
+  intro t
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    have he := motif_edge_sound (C.edge (certificateState C i k t).1)
+      (certificateState C i k t).2
+    change
+      V ((C.frame (C.next (certificateState C i k t).1)).word
+        ((certificateState C i k t).2 +
+          (C.edge (certificateState C i k t).1).added)) =
+      Lychrel196.step (Lychrel196.orbit (V ((C.frame i).word k)) t)
+    rw [← he.2, value_stepWord _ he.1, ih]
+
+/-- Any repeated control phase at two different times of this SAME numeric
+orbit has even separation at least eight. -/
+theorem actual196_motif_repeat_separation {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (k n a b : Nat)
+    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)
+    (hab : a < b)
+    (hrepeat : (certificateState C i k b).1 =
+      (certificateState C i k a).1) :
+    (b - a) % 2 = 0 ∧ 8 ≤ b - a := by
+  let s := certificateState C i k a
+  have hsum : a + (b - a) = b := by omega
+  have hs := motif_state_add C i k a (b - a)
+  rw [hsum] at hs
+  have hphase : (certificateState C s.1 s.2 (b - a)).1 = s.1 := by
+    exact (congrArg (fun z : Fin p × Nat => z.1) hs).symm.trans hrepeat
+  have hentry : V ((C.frame s.1).word s.2) =
+      Lychrel196.orbit 196 (n + a) := by
+    dsimp only [s]
+    rw [motif_state_value, hactual, ← LychrelCertificates.orbit_add]
+  exact ⟨actual196_motif_phase_period_even C s.1 s.2 (n + a) (b - a)
+      hentry hphase,
+    actual196_motif_phase_period_at_least_eight C s.1 s.2
+      (n + a) (b - a) (by omega) hentry hphase⟩
+
+/-- Every eight consecutive phases are distinct, including after any
+arbitrary starting time. -/
+theorem actual196_eight_consecutive_phases {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (k n : Nat)
+    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)
+    (start : Nat) :
+    ∀ a b : Fin 8,
+      (certificateState C i k (start + a.val)).1 =
+        (certificateState C i k (start + b.val)).1 → a = b := by
+  intro a b heq
+  apply Fin.ext
+  by_contra hne
+  have ha := a.isLt
+  have hb := b.isLt
+  by_cases hab : a.val < b.val
+  · have hgap := (actual196_motif_repeat_separation C i k n
+      (start + a.val) (start + b.val) hactual (by omega) heq.symm).2
+    omega
+  · have hba : b.val < a.val := by omega
+    have hgap := (actual196_motif_repeat_separation C i k n
+      (start + b.val) (start + a.val) hactual (by omega) heq).2
+    omega
+
+/-- No separate recurrence assumption is needed: the first eight phases
+already inject into the supplied finite control set. -/
+theorem actual196_motif_state_count {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (k n : Nat)
+    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :
+    8 ≤ p := by
+  apply fin_injective_le 8 p (fun j : Fin 8 =>
+    (certificateState C i k j.val).1)
+  intro a b heq
+  apply actual196_eight_consecutive_phases C i k n hactual 0 a b
+  simpa only [Nat.zero_add] using heq
+
+/-- Literal original-row attachment retains the n-to-n+1 numeric shift.
+The original frame, edge, width, and center definitions are unchanged. -/
+theorem supplied_actual196_motif_state_count {p : Nat}
+    (C : MotifDynamics p) (i : Fin p) (k n L : Nat)
+    (d q : Nat → Nat)
+    (hcan : Canonical (Lychrel196.orbit 196 n) d L)
+    (hrep : ∀ j, j < L → columnSum d L j = q j)
+    (ha : Admissible L q)
+    (hentry : foldPrefix L q = (C.frame i).word k) :
+    8 ≤ p := by
+  have hactual :
+      V ((C.frame i).word k) = Lychrel196.orbit 196 (n + 1) := by
+    rw [← hentry, V_foldPrefix ha]
+    exact (step_eq_word_value (Lychrel196.orbit 196 n) d q L hcan hrep).symm
+  exact actual196_motif_state_count C i k (n + 1) hactual
+
+#print axioms P196.OriginalMotifStateCount.motif_state_add
+#print axioms P196.OriginalMotifStateCount.motif_state_value
+#print axioms P196.OriginalMotifStateCount.actual196_motif_repeat_separation
+#print axioms P196.OriginalMotifStateCount.actual196_eight_consecutive_phases
+#print axioms P196.OriginalMotifStateCount.actual196_motif_state_count
+#print axioms P196.OriginalMotifStateCount.supplied_actual196_motif_state_count
+
+end P196.OriginalMotifStateCount
