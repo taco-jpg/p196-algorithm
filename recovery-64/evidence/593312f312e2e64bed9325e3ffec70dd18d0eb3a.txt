@@ -1,0 +1,87 @@
+return function(H,INPUTraw,rawByRole){
+"use strict";
+const I=JSON.parse(INPUTraw),checks=[];
+const ok=(v,m)=>{if(!v)throw Error(m);checks.push(m);};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const same=(a,b)=>a.git_blob===b.git_blob&&a.sha256===b.sha256&&a.bytes===b.bytes;
+ok(I.schema==="p196.fixed127.independent-bounded-source-review-input.v1","input schema");
+ok(eq(Object.keys(rawByRole).sort(),I.roles.map(r=>r.role).sort()),"exact source role domain");
+for(const r of I.roles)ok(typeof rawByRole[r.role]==="string"&&same(H.pin(rawByRole[r.role]),r.identity),"whole input "+r.role);
+const R=rawByRole,h=R.helper,t=R.tests,table=JSON.parse(R.table),pair=JSON.parse(R.parent_pair),cor=JSON.parse(R.correction),source=JSON.parse(R.SOURCE),ops=JSON.parse(R.operations);
+const fn=(raw,name)=>{const m=new RegExp("^def "+name+"\\(","m").exec(raw);ok(!!m,"function present "+name);const tail=raw.slice(m.index),end=tail.slice(1).search(/\n(?:def |class )/);return end<0?tail:tail.slice(0,end+1);};
+const field=(name)=>{const m=new RegExp("^"+name+" = json.loads\\((.*)\\)$","m").exec(h);ok(!!m,"exact literal JSON constant "+name);return JSON.parse(JSON.parse(m[1]));};
+const expected=field("EXPECTED"),local=field("LOCAL"),dataPin=field("DATA_PIN"),dependencies=field("DEPENDENCIES");
+ok(same(dataPin,H.pin(R.table)),"whole literal binding table pin");
+ok(table.manifests.length===16&&table.dependencies.length===2&&table.nonautomatic.length===4,"finite body table");
+ok(table.manifests.reduce((n,r)=>n+r.original_roles.length,0)===20,"twenty original roles");
+ok(table.nonautomatic.reduce((n,r)=>n+r.original_roles.length,0)===5,"five nonautomatic roles");
+ok(table.selection.aggregate_origin_profile_selected===false,"no aggregate origin profile");
+for(const [rows,base]of [[table.manifests,expected],[table.dependencies,local]]){
+ ok(eq(rows.map(r=>r.identity.git_blob).sort(),Object.keys(base).sort()),"complete table constant domain");
+ for(const r of rows){for(const[k,v]of Object.entries(base[r.identity.git_blob]))ok(eq(r[k],v),"literal selected table field "+r.identity.git_blob+"."+k);}
+}
+const all=new Map([...table.manifests,...table.dependencies].map(r=>[r.identity.git_blob,r]));
+for(const r of table.manifests)for(const l of r.links){
+ const d=all.get(l.identity.git_blob);ok(!!d,"selected local target");
+ ok(same(l.identity,d.identity)&&l.canonical_path===d.canonical_path,"exact local tuple/path");
+ ok(eq(Object.keys(l.original_paths).sort(),r.original_roles.slice().sort()),"complete original source-view link domain");
+ for(const p of Object.values(l.original_paths))ok(d.original_roles.includes(p),"original link target selected");
+}
+ok(same(H.pin(pair.before.utf8),pair.before.identity)&&same(H.pin(pair.after.utf8),pair.after.identity),"whole parent before/after");
+ok(pair.spans.length===1&&pair.spans[0].before===""&&pair.spans[0].offset===pair.before.utf8.length,"one appended dispatch span");
+const suffix=pair.spans[0].after;
+ok(H.pin(suffix).bytes===431&&pair.after.utf8===pair.before.utf8+suffix,"literal parent plus431 bytes");
+ok(pair.after.utf8.slice(0,-suffix.length)===pair.before.utf8,"whole parent inverse");
+ok(suffix.includes("result = _fixed132_inspect(")&&suffix.includes("if result is not None:")&&suffix.includes("import audit_fixed127_manifests as extension"),"prior dispatch retained before finite successor");
+ok(cor.pairs.length===1&&cor.pairs[0].spans.length===1,"one neutral-name correction span");
+const c=cor.pairs[0],s=c.spans[0],off=s.byte_offset;
+ok(c.after_text===h&&same(H.pin(c.before_text),cor.before)&&same(H.pin(c.after_text),cor.after),"whole correction bodies");
+ok(c.before_text.length===H.pin(c.before_text).bytes&&c.after_text.length===H.pin(c.after_text).bytes,"declared byte offsets are exact ASCII offsets");
+ok(c.before_text.slice(off,off+s.before_text.length)===s.before_text,"original name-predicate span");
+ok(c.before_text.slice(0,off)+s.after_text+c.before_text.slice(off+s.before_text.length)===h,"only reviewed name predicate changed");
+ok(h.slice(0,off)+s.before_text+h.slice(off+s.after_text.length)===c.before_text,"whole correction inverse");
+const names=[...h.matchAll(/^def ([^(]+)\(/gm)].map(x=>x[1]);
+ok(names.length===15,"fifteen production functions");
+for(const n of names)if(n!=="verify_partial_metadata")ok(fn(c.before_text,n)===fn(h,n),"unchanged production function "+n);
+const partial=fn(h,"verify_partial_metadata");
+ok(partial.includes('("MultiwallRecharge", "MultiwallCutMacro", "SingletonRelay", "NeutralSingletonRelay")')&&partial.includes('row["module"] == module_name'),"four exact original unqualified names");
+ok(partial.includes('"canonical_path": None, "complete_identity": None, "rehash_performed": False')&&partial.includes('"current_dependency_route_inferred": False'),"4e2 remains unresolved and unvalidated");
+const ffba=fn(h,"verify_ffba"),finite=fn(h,"verify_finite_peer"),inspect=fn(h,"inspect"),metadata=fn(h,"verify_metadata"),links=fn(h,"local_dependencies"),compare=fn(h,"compare_record");
+for(const x of ['type(count) is int','count in (4, 5)','selected_projection(r)','inline_audit_vector','imported_audit_vector','ordered_audits','REQUIRE_FULL_PASS','required_parent_pass_observed_here": False','current_source_binding_authority": False','copied_provider_execution_credit": 0'])ok(ffba.includes(x),"FFBA boundary "+x);
+for(const x of ['earlier_manifest_payload_rehashed_here": False','later_installed_manifest_substituted": False','whole_executable_peer_or_native_success_inferred": False','EARLIER_FINITE196','selected_later_manifest'])ok(finite.includes(x),"finite peer distinction "+x);
+ok(inspect.includes("if role == LEGACY_CLOCK_ROLE:\n        return None"),"legacy Clock2 role returns to original owner");
+ok(metadata.includes("I.verify_metadata(value, I.bindings()[CLOCK_BLOB])"),"Clock2 delegates literal old metadata validator");
+for(const x of ['name in (role, binding["canonical_path"])','F.equal(parsed, value)','current_payload_authenticated','historical_source_view'])ok(inspect.includes(x),"exact path/type/view boundary "+x);
+for(const x of ['link["canonical_path"] if current else link["original_paths"][role]','load_object(root, path, link["identity"])','compare_record(parsed, table[link["identity"]["git_blob"]])','link["json_path"]','automatic_admission_granted": False'])ok(links.includes(x),"local-link boundary "+x);
+for(const x of ['Every original typed scalar qualification is literal','Complete original nested field changed','metadata_census'])ok(compare.includes(x),"complete metadata join "+x);
+for(const x of ['current_compilation_claimed": False','current_official_replay_credit": 0','native_invocations": 0','native_acceptance": False','runtime_authority_granted": False','current_origin_profile_admitted": False'])ok(metadata.includes(x),"no current authority "+x);
+ok(R.F.includes('return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")'),"existing typed deterministic JSON equality");
+const legacy=JSON.parse(R.legacy_table)["a017fd6c4b5ad7d9c5f09387ea50ba852986feca"];
+const copied=table.manifests.find(r=>r.kind==="clock2-original-publication");
+ok(same(legacy.identity,copied.identity)&&legacy.schema===copied.schema,"same exact Clock2 body and schema");
+ok(legacy.original_roles.length===1&&legacy.original_roles[0]==="research/checkpoints/direct196-5c8c/root224/clock9187/MANIFEST.json","old role retained");
+ok(copied.original_roles.length===1&&copied.original_roles[0].endsWith("/Native154Clock2OriginalManifest.json"),"only new copied role");
+ok(legacy.incomplete_identity_fields.length===1&&legacy.incomplete_identity_fields[0].identity.sha256===null,"old partial anchor stays partial");
+ok(R.I.slice(-1800).includes("from audit_fixed177_manifests import inspect as inspect_fixed177"),"interval enters maintained successor chain");
+ok(R.chain177.slice(-1100).includes("from audit_fixed176_manifests import inspect as inspect_fixed176"),"177 to176 chain");
+ok(R.chain176.slice(-700).includes("import audit_fixed210_manifests as extension"),"176 to210 chain");
+ok(R.chain210.slice(-700).includes("import audit_fixed132_manifests as extension"),"210 to132 chain");
+for(const raw of [R.chain210,pair.before.utf8]){const at=raw.indexOf("EXCLUSIVE_SCHEMAS");ok(raw.slice(at,at+300).includes('!= "FFBA_PADDED_ARTIFACT_ONLY_MANIFEST_V1"'),"shared FFBA schema falls through to exact roles");}
+ok(R.public.includes("or inspect_fixed_interval_manifests(name, value, rows, root=ROOT, validator_role=validator_role)"),"maintained public entry invokes interval chain");
+for(const [key,name]of [["F","audit_fixed99_ffba_manifests.py"],["I","audit_fixed_interval_manifests.py"],["chain177","audit_fixed177_manifests.py"],["chain176","audit_fixed176_manifests.py"],["chain210","audit_fixed210_manifests.py"],["legacy_table","fixed_interval_manifest_bindings.json"]])ok(same(dependencies[name],H.pin(R[key])),"literal dependency "+name);
+const caseNames=[...t.matchAll(/^    def (test[^(]+)\(/gm)].map(m=>m[1]);
+ok(caseNames.length===40&&new Set(caseNames).size===40,"forty distinct source methods");
+for(let i=1;i<=40;i++)ok(caseNames[i-1].startsWith("test"+String(i).padStart(2,"0")+"_"),"exact ordered case "+i);
+const selectedCases=[4,9,10,11,15,16,17,27,28,31,32,33,34,35,36,37,38,39,40].map(n=>caseNames[n-1]);
+ok(t.includes("result = (I.inspect if public else A.inspect)("),"case public flag invokes interval adapter chain");
+ok(t.includes('self.assertTrue(all(not A.B.module(r["module"]) for r in neutral["exactDependencies"]))'),"unqualified positive case is explicit");
+for(const x of ['"OtherName"','"Other.Module"','v["exactDependencies"].reverse()','"0" * 39'])ok(t.includes(x),"specific neutral refusal case "+x);
+ok(t.includes("self.assertEqual(count, 354)")&&t.includes('raw[:-len(DISPATCH_SUFFIX)]'),"old test/domain byte assertions remain");
+ok(ops.operations.length===4&&ops.operations.filter(o=>o.op==="A").length===3&&ops.operations.filter(o=>o.op==="M").length===1,"portable3A1M only");
+const installed=[["tools/audit_fixed127_manifests.py",H.pin(h)],["tools/fixed127_manifest_bindings.json",H.pin(R.table)],["tools/tests/test_audit_fixed127_manifests.py",H.pin(t)],["tools/audit_fixed132_manifests.py",pair.after.identity]];
+for(const[path,pin]of installed){const o=ops.operations.find(x=>x.path===path);ok(o?.after.git_blob===pin.git_blob&&o.after.bytes===pin.bytes&&o.after.mode==="100644","exact operative afterimage "+path);}
+ok(ops.operations.every(o=>o.path.startsWith("tools/"))&&ops.selected_current_origin_profile===null,"tools-only proposal and no origin selection");
+ok(source.new_helper.git_blob===H.pin(h).git_blob&&source.new_table.git_blob===H.pin(R.table).git_blob&&source.new_tests.git_blob===H.pin(t).git_blob,"complete source package pins");
+const result={schema:"p196.fixed127.independent-bounded-source-review-result.v1",status:"PASS_SOURCE_ONLY_NO_CONCRETE_ISSUE_IN_ASSIGNED_SCOPE",conditions:checks.length,whole_input_pins:I.roles,scope:["verify_ffba","verify_finite_peer","Clock2 metadata delegation and exact role dispatch","selected local dependency links","four original unqualified names and retained partial4e2 scope"],preservation:{whole_parent_inverse:true,whole_neutral_correction_inverse:true,other14_functions_literal:true,portable_operations:"3A1M",old75_profile_selected_or_changed:false},source_tests:{method_count:40,read_selected_case_methods:selectedCases,executed:false,public_case_boundary:"I.inspect interval adapter chain; top-level audit source is authenticated and traced, not executed"},no_original_fixture_or_status_reclassification:true,no_original_endpoint_requests:true,no_Python_or_native_execution:true,current_native_or_origin_acceptance:null,source_gate_author_only:{conditions:1104,qualified_JS_models:23,result:source.result},remaining:"Root actual composition, actual40 Python cases and unchanged full maintenance/unfiltered gates."};
+return JSON.stringify(result,null,2)+"\n";
+};

@@ -1,0 +1,41 @@
+return function(H,INPUTraw,raws){
+const I=JSON.parse(INPUTraw),checks=[];function need(v,m){if(!v)throw Error(m);checks.push(m);}
+const sort=x=>Array.isArray(x)?x.map(sort):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x,same=(a,b)=>JSON.stringify(sort(a))===JSON.stringify(sort(b));
+need(same(Object.keys(raws).sort(),Object.keys(I.roles).sort()),"exact seven-role successor scope");for(const[k,p]of Object.entries(I.roles))need(same(H.pin(raws[k]),p),"whole input "+k);
+const prior=JSON.parse(raws.prior_result),old=JSON.parse(raws.old_main_pairs),current=JSON.parse(raws.current_main_pairs),delta=JSON.parse(raws.correction_pairs),correction=JSON.parse(raws.correction);
+const oldMap=Object.fromEntries(old.pairs.map(p=>[p.name,p])),newMap=Object.fromEntries(current.pairs.map(p=>[p.name,p])),d=Object.fromEntries(delta.pairs.map(p=>[p.name,p]));
+need(prior.status==="BLOCKED_SOURCE_ONLY"&&prior.conditions===1257&&prior.qualified_models===11&&prior.finding.code==="STALE_WORKFLOW_DRIVER_SHA256","exact initial independent finding retained");
+need(delta.pairs.length===6&&delta.complete_runtime_and36_test_bodies_changed===false&&delta.positive_Root_grant===null,"only exact checksum dependent closure");
+function pair(p){need(same(H.pin(p.before.utf8),p.before.identity)&&same(H.pin(p.after.utf8),p.after.identity),"whole pair "+p.name);let previous=0,shift=0,forward="",positions=[];
+for(const s of p.spans){const at=p.before.utf8.indexOf(s.before,previous);need(s.before.length>0&&at>=previous&&H.utf8(p.before.utf8.slice(0,at)).length===s.offset,"ordered byte span "+p.name);forward+=p.before.utf8.slice(previous,at)+s.after;positions.push({at:at+shift,s});previous=at+s.before.length;shift+=s.after.length-s.before.length;}
+forward+=p.before.utf8.slice(previous);need(forward===p.after.utf8,"whole forward "+p.name);let back=forward;for(const {at,s}of positions.slice().reverse()){need(back.slice(at,at+s.after.length)===s.after,"whole reverse span "+p.name);back=back.slice(0,at)+s.before+back.slice(at+s.after.length);}need(back===p.before.utf8,"whole inverse "+p.name);}
+for(const p of delta.pairs)pair(p);need(delta.pairs.reduce((n,p)=>n+p.spans.length,0)===13,"exact13 correction spans");
+for(const p of current.pairs){pair(p);need(same(p.before,oldMap[p.name].before),"literal original predecessor "+p.name);if(d[p.name]){need(same(d[p.name].before,oldMap[p.name].after)&&same(d[p.name].after,p.after),"exact current correction join "+p.name);}else need(same(p,oldMap[p.name]),"literal unaffected whole pair "+p.name);}
+need(current.pairs.length===7&&current.pairs.reduce((n,p)=>n+p.spans.length,0)===57&&same(current.facts,old.facts),"complete current7 pairs57 spans; same source scope");
+const driver=newMap["canonical_delta_verify.py"].after,workflow=newMap["workflow-template.yml"].after,oldWorkflow=d["workflow-template.yml"].before;
+need(driver.identity.sha256===prior.finding.required&&workflow.utf8===oldWorkflow.utf8.replace(prior.finding.observed,driver.identity.sha256)&&oldWorkflow.utf8.split(prior.finding.observed).length===2,"one exact driver checksum replacement");
+const checksum=(wf,dr)=>{const lines=wf.split("\n").filter(l=>l.includes("sha256sum --check --strict"));return lines.length===1&&lines[0]==="          printf '%s  %s\\n' '"+H.pin(dr).sha256+"' \"$driver\" | sha256sum --check --strict";};
+need(checksum(workflow.utf8,driver.utf8),"current checksum binds complete current driver");
+need(!checksum(oldWorkflow.utf8,driver.utf8),"stale checksum still refuses current driver");
+need(checksum(oldMap["workflow-template.yml"].before.utf8,oldMap["canonical_delta_verify.py"].before.utf8),"predecessor checksum retains its original scope");
+
+
+const beforeR=d["renderer.js"].before.utf8,afterR=d["renderer.js"].after.utf8,rb=new Function(beforeR)(),ra=new Function(afterR)(),Kold=rb.constants,K=ra.constants;
+need(beforeR.replace(/^const K=.*;$/m,"")===afterR.replace(/^const K=.*;$/m,""),"literal renderer executable code after checksum correction");
+const copy=JSON.parse(JSON.stringify(Kold));copy.workflow=workflow.identity;need(same(copy,K),"only renderer workflow pin changes");
+const ib=JSON.parse(d["interface.json"].before.utf8),ia=JSON.parse(d["interface.json"].after.utf8),ic=JSON.parse(JSON.stringify(ib));ic.renderer=d["renderer.js"].after.identity;ic.rawByName["workflow-template.yml"]=workflow.identity;need(same(ic,ia),"only exact interface dependent pins change");
+need(d["builder.js"].spans.length===1&&d["builder.js"].after.utf8.includes('replace(P.old_driver.sha256,H.pin(files["canonical_delta_verify.py"]).sha256)')&&d["builder.js"].after.utf8.includes('split(P.old_driver.sha256).length===2'),"builder checks one old checksum and binds complete selected driver");
+need(d["checker.js"].after.utf8.includes('need(exactDriverChecksum(built.files["workflow-template.yml"],built.files["canonical_delta_verify.py"])')&&d["checker.js"].after.utf8.includes('need(!exactDriverChecksum(r.old_workflow_template,built.files["canonical_delta_verify.py"])'),"author gate now checks actual current/stale association");
+const inputOld=JSON.parse(d["INPUT.json"].before.utf8),inputNew=JSON.parse(d["INPUT.json"].after.utf8);
+need(inputNew.roles.length===inputOld.roles.length&&inputNew.expected.expected_spans===57,"unchanged author role domain and new exact span count");
+for(let i=0;i<inputOld.roles.length;i++){const a=inputOld.roles[i],b=inputNew.roles[i];need(a.role===b.role,"unchanged author role order");if(!["builder","pairs"].includes(a.role))need(same(a,b),"literal author input "+a.role);}
+const currentSource=JSON.parse(raws.corrected_SOURCE);need(same(currentSource.whole_source_pairs,H.pin(raws.current_main_pairs))&&currentSource.checksum_correction.record.git_blob===I.roles.correction.git_blob,"whole corrected source/pair/correction joins");
+for(const name of ["workflow-template.yml","renderer.js","interface.json"])need(same(currentSource.operative_afterimages[name],newMap[name].after.identity),"corrected SOURCE operative pin "+name);
+const refusalModels=[];for(const[label,fn]of[["inert-interface",()=>ra.validate(ia.Root_fields)],["duplicate-Root-key",()=>ra.strict('{"x":1,"x":2}')],["noninteger-Root-field",()=>ra.strict('{"x":1.5}')]]){let error=null;try{fn();}catch(e){error=String(e);}need(error!==null,"unchanged caller refuses "+label);refusalModels.push({label,status:"REFUSED",error});}
+return JSON.stringify({schema:"p196.intake.fresh356-run3.checksum-successor-result.v1",status:"PASS_SOURCE_ONLY",conditions:checks.length,checks,refusal_models:refusalModels,
+ preserved_initial_review:{input:I.roles.prior_input,result:I.roles.prior_result,conditions:1257,qualified_refusal_models:11,initial_status:"BLOCKED_SOURCE_ONLY",finding:"STALE_WORKFLOW_DRIVER_SHA256",finding_now_closed:true},
+ corrected_SOURCE:I.roles.corrected_SOURCE,correction:I.roles.correction,correction_pairs:I.roles.correction_pairs,current_main_pairs:I.roles.current_main_pairs,
+ operative:{workflow:workflow.identity,renderer:d["renderer.js"].after.identity,interface:d["interface.json"].after.identity,builder:d["builder.js"].after.identity,driver:driver.identity},
+ full_main_spans:57,correction_spans:13,target:K.target,baseline:K.baseline,CI:K.CI,
+ qualification:{positive_Root_grant:false,positive_render:false,Python:false,native:false,original_endpoints:0,whole_corpus_reaudit:false,actual_CI_installation:false,earlier_source_repairs_reused_only_at_exact_pins:true}},null,2)+"\n";
+};

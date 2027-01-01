@@ -1,0 +1,74 @@
+return function(H,locatorRaw,rawByBlob){
+const need=(v,m)=>{if(!v)throw Error(m);},clone=v=>JSON.parse(JSON.stringify(v));
+const sorted=v=>Array.isArray(v)?v.map(sorted):v!==null&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])])):v;
+const canonical=v=>JSON.stringify(sorted(v)).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+const same=(a,b)=>canonical(a)===canonical(b),scalar=v=>Object.fromEntries(Object.entries(v).filter(([,x])=>x===null||typeof x!=="object"));
+const PIN_KEYS=["git_blob","blob","git_blob_sha1","git_blob_sha1_computed"];
+function census(v,clock){let nodes=0,maximum_depth=0,complete_identities=0;
+function walk(x,d,p){nodes++;maximum_depth=Math.max(maximum_depth,d);need(nodes<=200000&&d<=64,"bounded census");
+if(x!==null&&typeof x==="object"){if(!Array.isArray(x)&&"bytes" in x&&"sha256" in x&&PIN_KEYS.some(k=>k in x)){
+const ids=PIN_KEYS.filter(k=>k in x).map(k=>x[k]);need(ids.every(y=>typeof y==="string"&&/^[0-9a-f]{40}$/.test(y)&&y===ids[0])&&Number.isSafeInteger(x.bytes)&&x.bytes>=0,"typed identity");
+if(clock&&p==="/original_links/object_sha256_authority/known_anchor"){const r=v.original_links.object_sha256_authority.recovered;
+need(same(Object.keys(x).sort(),["bytes","git_blob","sha256"])&&x.sha256===null&&x.git_blob===(r.git_blob||r.blob)&&x.bytes===r.bytes,"literal partial anchor");
+}else{need(typeof x.sha256==="string"&&/^[0-9a-f]{64}$/.test(x.sha256),"full SHA256");complete_identities++;}}
+for(const[k,y]of Object.entries(x))walk(y,d+1,p+"/"+k.replace(/~/g,"~0").replace(/\//g,"~1"));
+}else need(x===null||typeof x==="string"||typeof x==="boolean"||Number.isSafeInteger(x),"finite JSON");}
+walk(v,0,"");return{metadata:{nodes,maximum_depth,complete_identities},encoding:{nodes,maximum_depth,complete_identities:0}};}
+const loc=JSON.parse(locatorRaw);need(loc.bodies.length===29,"twenty-nine exact bodies");
+const indices=[0,2,3,5,6,7,8,10,12,13,14,15,16,17,18,20,21,22,23,24,25,27,28],deps=[19,26],nonauto=[1,4,9,11,19,26];
+const kinds={0:"literal-parts-metadata",2:"native-provider-metadata",3:"literal-parts-metadata",5:"native-provider-metadata",6:"literal-parts-metadata",7:"native-provider-metadata",8:"native-provider-metadata",10:"native-provider-metadata",12:"finite196-control",13:"finite196-control",14:"finite196-control",15:"finite196-inverse",16:"finite196-control",17:"ffba-control",18:"ffba-control",20:"ffba-control",21:"ffba-control",22:"ffba-control",23:"ffba-control",24:"ffba-control",25:"ffba-control",27:"ffba-control",28:"ffba-control"};
+const values={},records={};
+for(let n=0;n<29;n++){const r=loc.bodies[n],blob=r.tuple[2],raw=rawByBlob[blob];need(typeof raw==="string","whole body");const identity=H.pin(raw);
+need(r.tuple[0]==="100644"&&r.tuple[1]==="blob"&&identity.git_blob===blob&&identity.bytes===r.tuple[3]&&identity.bytes<=1425446,"whole tuple");
+const v=JSON.parse(raw),c=census(v,false);values[n]=v;
+records[n]={identity,canonical_path:r.current_path,original_roles:r.original_roles.map(x=>x.original_path),schema:v.schema??null,recorded_status:v.status??null,
+top_level_fields:Object.keys(v).sort(),metadata_census:c.metadata,encoding_census:c.encoding,scalars:scalar(v),field_identities:Object.fromEntries(Object.keys(v).sort().map(k=>[k,H.pin(canonical(v[k]))]))};
+if(indices.includes(n)){records[n].kind=kinds[n];records[n].constraints={};records[n].links=[];}}
+const link=(n,target,label,json_path,choose)=>{const r=records[n],t=records[target],paths={};
+for(const p of r.original_roles){const selected=choose?choose(p):t.original_roles.length===1?t.original_roles[0]:null;need(selected!==null&&t.original_roles.includes(selected),"exact original dependency role");paths[p]=selected;}
+r.links.push({label,identity:t.identity,canonical_path:t.canonical_path,original_paths:paths,json_path});};
+for(const[n,target]of[[2,0],[5,0],[8,6]])link(n,target,"ledger-parts",["ledger_parts_manifest"]);
+for(const n of[17,18,20,21,22,23])link(n,19,"source-selection",["source_selection","authoritative_source_only_selection"],p=>p.slice(0,p.lastIndexOf("/")+1)+"SOURCE_SELECTION.json");
+for(const n of[24,25,27,28])link(n,26,"source-selection",["source_selection","authoritative_source_only_selection"],p=>p.slice(0,p.lastIndexOf("/")+1)+"SOURCE_SELECTION.json");
+for(const[target,label]of[[14,"before-manifest"],[16,"after-manifest"]])link(15,target,label,[label.startsWith("before")?"before":"after"],()=>values[target].checkpoint_root+"/MANIFEST.json");
+for(const n of[0,3,6])records[n].constraints={whole:clone(values[n].whole),part_count:values[n].parts.length,last_utf16:values[n].parts.at(-1).end_utf16,reused_parts:values[n].parts.filter(p=>"reused_from"in p).map(p=>({index:p.index,reused_from:clone(p.reused_from)}))};
+for(const n of[2,5,7,8,10]){
+ const v=values[n],pk=n===10?"accepted":"providers",providers=v[pk],pending=v.pending_external_sources,acceptedNames=new Set(providers.map(r=>r.module)),pendingNames=new Set(pending.map(r=>r.module));
+ const supplemental=[];for(const row of providers)for(const side of["source","object"]){const ls=Array.isArray(row.locators[side])?row.locators[side]:[row.locators[side]];for(let i=0;i<ls.length;i++)if("supplemental_identity_authority"in ls[i])supplemental.push({module:row.module,side,index:i,authority:clone(ls[i].supplemental_identity_authority)});}
+ const complete=v.ordered_complete_dependency_order||[];
+ records[n].constraints={scalar_scope:scalar(v),providers_key:pk,pending_key:"pending_external_sources",provider_count:providers.length,pending_count:pending.length,
+ ledger_key:n===7||n===10?"accepted_ledger":"ledger",flat_closure_present:Object.hasOwn(v,"ordered_closure"),complete_order_present:Object.hasOwn(v,"ordered_complete_dependency_order"),
+ prospective_targets:complete.filter(x=>!acceptedNames.has(x)&&!pendingNames.has(x)),packet_source_count:(v.current_packet_sources||[]).length,
+ closures_count:(v.ordered_closures||[]).length,supplemental_authorities:supplemental};
+}
+for(const n of[12,13,14,16])records[n].constraints={counts:clone(values[n].counts),runtime_version:values[n].runtime.version,evidence_kind:values[n].build_order[0].evidence_kind,
+structure_field_counts:values[n].build_order.map(r=>r.public_type_audit.structure_field_count),type_driver_modules:values[n].build_order.map(r=>r.public_type_audit.module),type_driver_paths:values[n].build_order.map(r=>r.public_type_audit.relative_source)};
+records[15].constraints={before:records[14].identity,after:records[16].identity,edit_paths:values[15].edits.map(e=>clone(e.path)),edit_presence:values[15].edits.map(e=>e.before_present),serialization:values[15].serialization};
+for(const n of[17,18,20,21,22,23,24,25,27,28]){
+ const x=values[n],count=x.source_selection.source_count,target=count===3?19:26,s=values[target];
+ records[n].constraints={source_count:count,selection_blob:records[target].identity.git_blob,audit_vector:clone(x.source_selection.inline_audit_vector),
+ provider_scalar_scope:scalar(x.provider_policy),selection_context:clone(s.context),source_peer_statuses:x.review_evidence.source_reviews.map(r=>r.status),
+ prepared:x.status!=="ROOT_FROZEN_FOR_ONE_EXECUTION",prepared_status:count===3?"PREPARED_INACTIVE_REQUIRES_DISTINCT_ROOT_CONTROL_AND_FREEZE":"PREPARED_INACTIVE_REQUIRES_DISTINCT_CONTROL_AND_ROOT_FREEZE",
+ root_freeze_status:x.review_evidence.Root_freeze_review.status,distinct_control_status:x.review_evidence.current_distinct_control_review.status,
+ root_binding_scalar_scope:scalar(x.root_binding_details),root_binding_fields:Object.keys(x.root_binding_details).sort(),
+ maximum_entries_present:Object.hasOwn(x.root_binding_details,"current_admission_maximum_entries"),unentered_admission_count:x.unentered_original_admissions.length,
+ compiled_provider_count:x.provider_policy.compiled_provider_order.length,retained_context_count:x.provider_policy.retained_context_only_providers.length};
+}
+const document={schema:"p196.fixed179.historical-manifest-bindings.v1",selection:{actual_commit:"7de505f2026e2bce9d058ddf993b22a24c21036a",actual_tree:"c4303a65a51cc2d5df0249ca101892fd14a2acb2",
+automatic_bodies:23,automatic_original_roles:27,new_automatic_bodies:23,nonautomatic_selection_bodies:6,nonautomatic_selection_roles:9,new_selection_dependencies:2,total_original_bodies:29,total_original_roles:36,aggregate_origin_profile_selected:false},
+manifests:indices.map(n=>records[n]),dependencies:deps.map(n=>records[n]),nonautomatic:nonauto.map(n=>({identity:records[n].identity,canonical_path:records[n].canonical_path,original_roles:records[n].original_roles,automatic_manifest_admission:false})),
+qualification:{scope:"Exact immutable fixed179 historical metadata and original/current path joins only.",
+multipart:"Only the three original 13/14/15-part ledgers are admitted. Original transport claims remain metadata; no whole-create or part-payload readback is invented.",
+native:"Copied accepted provider records, pending source plans, embedded source text and locator qualifications convey no current compilation or official replay credit.",
+finite196:"Native4/5/6/7 source and imported-type plans retain their original version boundaries, including Native7 structure counts and the complete 11-edit inverse.",
+FFBA:"Three-source zero-entry continuation and six fresh-source variants remain separate original proposals. Pre-entry infrastructure failures are not mathematical rejection or source-entry authority.",
+nonautomatic:"Six source-selection bodies remain nonautomatic structured JSON. Only two are exact local dependencies; no original owner is inferred.",
+origin:"No aggregate origin count or original_manifest profile is selected. The prior75 and all earlier adapter domains remain literal.",
+execution:"No source/object execution, original endpoint acquisition, ref mutation or new mathematical proof is performed."}};
+need(document.manifests.reduce((a,r)=>a+r.original_roles.length,0)===27,"exact27 roles");
+need(document.nonautomatic.reduce((a,r)=>a+r.original_roles.length,0)===9,"exact9 selection roles");
+const raw=JSON.stringify(document,null,2)+"\n";need(H.pin(raw).bytes<=540582,"unchanged table bound");
+return{raw,identity:H.pin(raw),expected:Object.fromEntries(indices.map(n=>[records[n].identity.git_blob,Object.fromEntries(["identity","canonical_path","original_roles","schema","recorded_status","kind"].map(k=>[k,records[n][k]]))])),
+local:Object.fromEntries(deps.map(n=>[records[n].identity.git_blob,Object.fromEntries(["identity","canonical_path","original_roles","schema","recorded_status"].map(k=>[k,records[n][k]]))])),
+nonautomatic:document.nonautomatic,body_identities:loc.bodies.map((r,n)=>({index:n,identity:records[n].identity})),counts:{automatic_bodies:23,automatic_roles:27,total_bodies:29,total_roles:36,total_bytes:loc.bodies.reduce((a,r)=>a+r.tuple[3],0)}};
+};

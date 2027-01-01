@@ -1,0 +1,92 @@
+return function(H,T,INPUTraw,R){
+"use strict";
+const I=JSON.parse(INPUTraw);let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++;},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),same=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ok(I.schema==="p196.new232.five-warning-repair.independent-input.v1","input schema");
+ok(eq(Object.keys(R).sort(),I.roles.map(x=>x.role).sort()),"exact roles");
+for(const r of I.roles)ok(same(H.pin(R[r.role]),r.identity),"whole role "+r.role);
+const P=JSON.parse(R.pairs),A=JSON.parse(R.actual),W=JSON.parse(R.work),E=JSON.parse(R.extension),Q=JSON.parse(R.projection_actual),PW=JSON.parse(R.projection_work),F=JSON.parse(R.failure);
+ok(P.operations.length===5&&P.whole_pairs.length===5&&P.strict_diagnostics===6,"five M and six diagnostics");
+ok(eq(P.operations,W.operations)&&eq(P.operations,E.operations)&&eq(P.operations,PW.operations),"all four exact operation domains");
+ok(same(A.whole_pairs,H.pin(R.pairs))&&same(A.work,H.pin(R.work))&&same(E.physical_adoption,H.pin(R.actual)),"physical source joins");
+ok(same(Q.source_pairs,H.pin(R.pairs))&&same(Q.work,H.pin(R.projection_work))&&same(Q.physical_actual,H.pin(R.actual)),"projection source joins");
+ok(same(P.failure,H.pin(R.failure))&&same(A.failure,H.pin(R.failure)),"original failure");
+ok(Object.values(F.complete_diagnostics).some(x=>same(x,H.pin(R.failed_stdout))),"complete stdout closure");
+const diagnostics=R.failed_stdout.split("\n").filter(x=>/^error: .*\.lean:\d+:\d+:/.test(x)),q=String.fromCharCode(96);
+ok(diagnostics.length===6,"all six source diagnostics");
+ok(diagnostics.filter(x=>x.includes(q+"List.length_eq_zero"+q+" has been deprecated: use "+q+"List.length_eq_zero_iff"+q+" instead")).length===3,"three prescribed aliases");
+for(const name of ["hE","hErev","hD"])ok(diagnostics.filter(x=>x.endsWith("unused variable "+q+name+q)).length===1,"one unused public guard "+name);
+const aliasFiles=new Set(["RootEightClosingSixDoubleHighEighth.lean","RootEightPhaseFourteenSecondHead.lean","RootEightPhaseFourteenSecondPullback.lean"]),facts=[];let declarationHeaders=0,publicHeaders=0;
+const structural=raw=>raw.split("\n").filter(x=>/^(import |namespace |end(?: |$)|open |set_option |variable)/.test(x));
+const headers=raw=>[...raw.matchAll(/^(?:(?:private|protected|noncomputable)\s+)*(?:theorem|lemma|def|abbrev)\s+([^\s(:]+)/gm)].map(m=>{const end=raw.indexOf(":=",m.index);ok(end>=m.index,"declaration body "+m[1]);return{name:m[1],private:m[0].startsWith("private "),text:raw.slice(m.index,end)};});
+for(const pair of P.whole_pairs){
+ const op=P.operations.find(o=>o.path===pair.path);
+ ok(op?.operation==="M"&&op.before.mode==="100644"&&op.after.mode==="100644"&&op.before.type==="blob"&&op.after.type==="blob","regular source M");
+ ok(same(H.pin(pair.before_utf8),pair.before)&&same(H.pin(pair.after_utf8),pair.after),"whole source pair");
+ ok(op.before.git_blob===pair.before.git_blob&&op.before.bytes===pair.before.bytes&&op.after.git_blob===pair.after.git_blob&&op.after.bytes===pair.after.bytes,"whole operation source pins");
+ ok(pair.spans.length===1,"one source span");
+ const s=pair.spans[0],at=s.utf16_offset,base=pair.path.split("/").at(-1);
+ ok(pair.before_utf8.slice(at,at+s.before.length)===s.before,"original span");
+ ok(pair.before_utf8.slice(0,at)+s.after+pair.before_utf8.slice(at+s.before.length)===pair.after_utf8,"whole forward");
+ ok(pair.after_utf8.slice(0,at)+s.before+pair.after_utf8.slice(at+s.after.length)===pair.before_utf8,"whole inverse");
+ if(aliasFiles.has(base))ok(s.before==="List.length_eq_zero.mp"&&s.after==="List.length_eq_zero_iff.mp","only prescribed alias");
+ else if(base==="RootEightPhaseFifteenHeadPullback.lean"){
+  ok(s.after===s.before.replace(":= by\n  cases B with",":= by\n  have _boundedE := hE\n  have _reverseExitE := hErev\n  cases B with"),"only two local references");
+  ok(pair.before_utf8.includes("(hD : bounded D) (hE : bounded E)")&&pair.before_utf8.includes("(hErev : exitCarry E.reverse 1=0)"),"original hE hErev hypotheses");
+  ok(!pair.before_utf8.includes("_boundedE")&&!pair.before_utf8.includes("_reverseExitE"),"no local name collision");
+ }else{
+  ok(base==="RootEightPhaseSeventeenHeadSupport.lean","fifth exact module");
+  ok(s.after===s.before.replace(":= by\n  cases E with",":= by\n  have _boundedD := hD\n  cases E with"),"only local hD reference");
+  ok(pair.before_utf8.includes("(hD : bounded D) (hE : bounded E)")&&!pair.before_utf8.includes("_boundedD"),"original hD no collision");
+ }
+ ok(eq(structural(pair.before_utf8),structural(pair.after_utf8)),"all imports namespaces options opens literal");
+ const bh=headers(pair.before_utf8),ah=headers(pair.after_utf8);ok(eq(bh,ah),"every declaration header literal");
+ declarationHeaders+=bh.length;publicHeaders+=bh.filter(x=>!x.private).length;
+ const nearest=[...pair.before_utf8.slice(0,at).matchAll(/^(?:(?:private|protected|noncomputable)\s+)*(?:theorem|lemma|def|abbrev)\s+([^\s(:]+)/gm)].at(-1);
+ ok(!!nearest&&pair.before_utf8.indexOf(":= by",nearest.index)<=at+s.before.length,"span within existing proof");
+ facts.push({path:pair.path,before:pair.before,after:pair.after,declaration_headers:bh.length,public_headers:bh.filter(x=>!x.private).length,span:s,public_statement_changed:false});
+}
+const small=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,size:e.type==="blob"?e.size:null}),norm=a=>a.map(small).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+const native=(raw,label)=>{const p=JSON.parse(raw);ok(p.truncated===false&&Array.isArray(p.tree),"complete native "+label);ok(T(H,p.tree).sha===p.sha,"Git root "+label);for(const e of p.tree)if(e.type==="blob")ok(Number.isSafeInteger(e.size)&&e.size>=0,"sized blob "+label);return p;};
+const matches=(e,t)=>e&&e.mode===t.mode&&e.type===t.type&&e.sha===t.git_blob&&e.size===t.bytes;
+function prove(work,after,label){
+ const dirs=Object.keys(work.directories).sort(),wanted=new Set([""]);
+ for(const o of work.operations){const p=o.path.split("/");p.pop();for(let i=1;i<=p.length;i++)wanted.add(p.slice(0,i).join("/"));}
+ ok(eq(dirs,[...wanted].sort())&&eq(dirs,Object.keys(after).sort()),"exact directory domain "+label);
+ ok(dirs.length===6&&work.counts.A===0&&work.counts.M===5&&work.counts.D===0&&work.expected_files===work.base.files,"count-neutral five M "+label);
+ const rows=new Map();
+ for(const path of dirs){
+  const d=work.directories[path],b=native(d.provider,label+" before "+path),a=native(after[path],label+" after "+path);
+  ok(d.path===path&&b.sha===d.before_sha&&a.sha===d.after_sha,"directory anchors "+label);
+  ok(eq(norm(b.tree),norm(d.before_entries))&&eq(norm(a.tree),norm(d.after_entries)),"whole entries "+label);
+  rows.set(path,{d,b,a});
+ }
+ for(const[path,{d,b,a}]of rows){
+  const expected=new Map(b.tree.map(x=>[x.path,small(x)])),inverse=new Map(a.tree.map(x=>[x.path,small(x)]));
+  const childPaths=dirs.filter(p=>p&&p.slice(0,p.lastIndexOf("/")<0?0:p.lastIndexOf("/"))===path);
+  ok(eq(Object.keys(d.children).sort(),childPaths.map(p=>p.slice(p.lastIndexOf("/")+1)).sort()),"complete changed-child domain "+label);
+  const here=work.operations.filter(o=>o.path.slice(0,o.path.lastIndexOf("/"))===path);
+  ok(eq(Object.keys(d.leaves).sort(),here.map(o=>o.path.split("/").at(-1)).sort()),"complete changed-leaf domain "+label);
+  for(const o of here){const name=o.path.split("/").at(-1);ok(eq(d.leaves[name],o),"literal planned leaf");ok(matches(expected.get(name),o.before)&&matches(inverse.get(name),o.after),"exact sized before/after");expected.set(name,{path:name,mode:o.after.mode,type:o.after.type,sha:o.after.git_blob,size:o.after.bytes});inverse.set(name,{path:name,mode:o.before.mode,type:o.before.type,sha:o.before.git_blob,size:o.before.bytes});}
+  for(const[name,child]of Object.entries(d.children)){
+   ok(child===(path?path+"/":"")+name,"exact child path");
+   const cd=rows.get(child).d;ok(expected.get(name)?.sha===cd.before_sha&&inverse.get(name)?.sha===cd.after_sha,"complete native ancestry");
+   expected.set(name,{path:name,mode:"040000",type:"tree",sha:cd.after_sha,size:null});
+   inverse.set(name,{path:name,mode:"040000",type:"tree",sha:cd.before_sha,size:null});
+  }
+  ok(eq(norm([...expected.values()]),norm(a.tree))&&T(H,[...expected.values()]).sha===a.sha,"complete forward "+label);
+  ok(eq(norm([...inverse.values()]),norm(b.tree))&&T(H,[...inverse.values()]).sha===b.sha,"complete inverse "+label);
+ }
+ ok(rows.get("").b.sha===work.base.tree&&rows.get("").a.sha===work.expected_tree,"root endpoints "+label);
+ const b=rows.get("").b,a=rows.get("").a;
+ ok(eq(norm(b.tree.filter(x=>x.path!=="lean")),norm(a.tree.filter(x=>x.path!=="lean"))),"all non-Lean roots literal "+label);
+ ok(a.tree.find(x=>x.path==="lean").sha==="8a72a6cda8f02793c35631bdc28edd5fbe1ae05a","same selected Lean subtree "+label);
+ return{directories:dirs,source:work.base,target:work.expected_tree};
+}
+const physical=prove(W,A.complete_after_providers,"physical"),projection=prove(PW,{...A.complete_after_providers,"":Q.complete_root_provider},"projection");
+const pc=JSON.parse(A.commit_provider),qc=JSON.parse(Q.complete_commit_provider);
+ok(pc.sha===A.target.commit&&pc.tree.sha===A.target.tree&&eq(pc.parents.map(x=>x.sha),[A.source.commit]),"physical native sole-parent anchor");
+ok(qc.sha===Q.target.commit&&qc.tree.sha===Q.target.tree&&eq(qc.parents.map(x=>x.sha),[Q.sole_parent]),"projection exact actual parent");
+ok(W.expected_tree===A.target.tree&&PW.expected_tree===Q.target.tree&&Q.target.lean_tree===A.target.active_Lean,"physical/projection binding");
+ok(P.compiler_flags_changed===false&&P.mathematical_assumptions_removed===0&&P.forbidden_axioms_added===0,"no compiler or assumption weakening");
+return JSON.stringify({schema:"p196.new232.five-warning-repair.independent-result.v1",status:"PASS_BOUNDED_SOURCE_AND_ACTUAL_NATIVE_TREE_ONLY",conditions:n,input:H.pin(INPUTraw),roles:I.roles,whole_pairs:facts,public_headers_read_and_literal:publicHeaders,all_declaration_headers_read_and_literal:declarationHeaders,diagnostics,physical,projection,physical_target:A.target,projection_target:Q.target,projection_construction_base:PW.base,projection_actual_parent:Q.sole_parent,original_failure_retained:H.pin(R.failure),all_five_whole_inverses:true,all_other_repository_leaves_literal_relative_to_each_construction_base:true,all_public_guards_retained:["hE","hErev","hD"],replacement_alias_evidence:"The exact retained Lean4.19 compiler diagnostic prescribes length_eq_zero_iff; no new official-source fetch or compilation was performed.",old_native3_or4_retargeted:false,source_or_Python_or_native_execution:false,current_native_acceptance:null,remaining:"Fresh strict compilation/imported-type audits/official replay on exact repaired source remains required. This does not claim execution success for all949 registry endpoints."},null,2)+"\n";
+};

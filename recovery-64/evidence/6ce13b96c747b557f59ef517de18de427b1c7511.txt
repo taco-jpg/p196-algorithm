@@ -1,0 +1,38 @@
+return function(H,INPUTraw,rawByRole){
+let checks=0;function need(x,m){checks++;if(!x)throw Error(m);}
+function norm(x){if(Array.isArray(x))return x.map(norm);if(x&&typeof x==="object"){const r={};for(const k of Object.keys(x).sort())r[k]=norm(x[k]);return r;}return x;}
+function eq(a,b,m){need(JSON.stringify(norm(a))===JSON.stringify(norm(b)),m);}
+const I=JSON.parse(INPUTraw);eq(Object.keys(rawByRole).sort(),I.roles.map(r=>r.role).sort(),"exact-role-domain");
+for(const row of I.roles){need(typeof rawByRole[row.role]==="string","whole-role");eq(H.pin(rawByRole[row.role]),row.identity,"whole-role-pin");}
+const p=JSON.parse(rawByRole.pair),failure=JSON.parse(rawByRole.failure),out=rawByRole.stdout,b=p.before_utf8,a=p.after_utf8,s=p.spans[0];
+need(p.path==="lean/P196/Boundaries/V3Junctions/PostRefillContinuation/NextTrim.lean","exact-current-path");
+eq(H.pin(b),p.before,"whole-before");eq(H.pin(a),p.after,"whole-after");
+need(p.before.git_blob==="2e4c5d78f1f1e828c13ae1f6657bb5e824d93798"&&p.before.bytes===7276,"selected-source-version");
+need(p.spans.length===1&&b.split(s.before).length===2&&a.split(s.after).length===2,"one-exact-span");
+eq(b.slice(s.utf16_offset,s.utf16_offset+s.before.length),s.before,"exact-before-offset");
+need(H.pin(b.slice(0,s.utf16_offset)).bytes===s.byte_offset,"exact-utf8-offset");
+eq(b.replace(s.before,s.after),a,"whole-forward");eq(a.replace(s.after,s.before),b,"whole-inverse");
+const header="def source (t c q : Nat) (P S : List Nat) : List Nat :=";
+need(s.before.startsWith(header+"\n")&&s.after.startsWith(header+" by\n"),"public-header-literal");
+const rhs="word (oldPrefix P c++dual (S++[10])) (q+1) (S++[10])";
+eq(s.before,header+"\n  "+rhs,"literal-original-RHS");
+eq(s.after,header+" by\n  have _time := t\n  exact "+rhs,"exact-local-use-unchanged-RHS");
+need(!s.before.slice(header.length).includes(" t")&&s.after.includes("have _time := t"),"previously-unused-public-binder-now-local-reference");
+const declarations=Array.from(b.matchAll(/^(?:private )?(?:theorem|def) ([A-Za-z_][A-Za-z0-9_]*)[\s\S]*?:=/gm),m=>m[0]);
+const newDeclarations=Array.from(a.matchAll(/^(?:private )?(?:theorem|def) ([A-Za-z_][A-Za-z0-9_]*)[\s\S]*?:=/gm),m=>m[0]);
+eq(declarations,newDeclarations,"all-declaration-headers-literal");
+const boundaries=x=>x.split("\n").filter(line=>/^(import |namespace |open |set_option |#print axioms|end )/.test(line));
+eq(boundaries(b),boundaries(a),"imports-options-namespace-queries-literal");
+need((a.match(/have _time := t/g)||[]).length===1,"one-new-local-reference");
+need(!s.after.includes("set_option")&&!s.after.includes("axiom")&&!s.after.includes("sorry")&&!s.after.includes("admit"),"no-new-switch-assumption-or-placeholder");
+need(p.after.bytes===p.before.bytes+27,"exact-size-delta");
+const diagnostic="P196/Boundaries/V3Junctions/PostRefillContinuation/NextTrim.lean:107:12: unused variable \x60t\x60";
+eq(failure.exact_compiler_error,diagnostic,"selected-actual-diagnostic");
+need(out.includes(diagnostic),"whole-retained-stdout-diagnostic");
+eq(H.pin(out),failure.complete_diagnostics["phases/021-public-shared-compile/stdout.log"],"failure-whole-stdout-join");
+need(failure.status==="FAILED; no compile or replay acceptance"&&failure.original_log_state==="CLOSED; no reacquisition","original-failed-status-custody-preserved");
+need(b.split("\n")[106].startsWith(header),"original-line107-definition");
+const queries=boundaries(b).filter(x=>x.startsWith("#print axioms"));
+eq(queries,["#print axioms actual_prefix_frame","#print axioms actual_unit_edge"],"two-literal-public-audit-queries");
+return JSON.stringify({schema:"p196.nexttrim.public-binder-use.independent-result.v1",status:"PASS_BOUNDED_PROPOSED_SOURCE_ONLY",conditions:checks,input:H.pin(INPUTraw),pair:H.pin(rawByRole.pair),path:p.path,before:p.before,after:p.after,whole_forward_and_inverse:true,all_declaration_headers_literal:declarations.length,public_source_header:header,definition_body_after_local_zeta_removal:rhs,retained_diagnostic:diagnostic,original_failure:H.pin(rawByRole.failure),scope:"One proof-local alias references the existing public Nat binder; the exact original word expression remains the final term. This syntactic let/zeta correspondence is source review, not Lean execution.",public_statement_or_options_changed:false,source_or_native_execution:false,original_Actions_LOG_ZIP_requests:0,current_native_acceptance:null,actual_tree_installation:null,remaining:"Root must bind this exact afterimage to actual physical/projection trees and obtain fresh strict compilation plus existing native gates."},null,2)+"\n";
+};

@@ -1,0 +1,58 @@
+return function(H,locatorRaw,rawByBlob){
+const need=(v,m)=>{if(!v)throw Error(m);},clone=v=>JSON.parse(JSON.stringify(v));
+const sorted=v=>Array.isArray(v)?v.map(sorted):v!==null&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])])):v;
+const canonical=v=>JSON.stringify(sorted(v)).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+const same=(a,b)=>canonical(a)===canonical(b),scalar=v=>Object.fromEntries(Object.entries(v).filter(([,x])=>x===null||typeof x!=="object"));
+const PIN_KEYS=["git_blob","blob","git_blob_sha1","git_blob_sha1_computed"];
+function census(v,clock){let nodes=0,maximum_depth=0,complete_identities=0;
+function walk(x,d,p){nodes++;maximum_depth=Math.max(maximum_depth,d);need(nodes<=200000&&d<=64,"bounded census");
+if(x!==null&&typeof x==="object"){if(!Array.isArray(x)&&"bytes" in x&&"sha256" in x&&PIN_KEYS.some(k=>k in x)){
+const ids=PIN_KEYS.filter(k=>k in x).map(k=>x[k]);need(ids.every(y=>typeof y==="string"&&/^[0-9a-f]{40}$/.test(y)&&y===ids[0])&&Number.isSafeInteger(x.bytes)&&x.bytes>=0,"typed identity");
+if(clock&&p==="/original_links/object_sha256_authority/known_anchor"){const r=v.original_links.object_sha256_authority.recovered;
+need(same(Object.keys(x).sort(),["bytes","git_blob","sha256"])&&x.sha256===null&&x.git_blob===(r.git_blob||r.blob)&&x.bytes===r.bytes,"literal partial anchor");
+}else{need(typeof x.sha256==="string"&&/^[0-9a-f]{64}$/.test(x.sha256),"full SHA256");complete_identities++;}}
+for(const[k,y]of Object.entries(x))walk(y,d+1,p+"/"+k.replace(/~/g,"~0").replace(/\//g,"~1"));
+}else need(x===null||typeof x==="string"||typeof x==="boolean"||Number.isSafeInteger(x),"finite JSON");}
+walk(v,0,"");return{metadata:{nodes,maximum_depth,complete_identities},encoding:{nodes,maximum_depth,complete_identities:0}};}
+const loc=JSON.parse(locatorRaw);need(loc.bodies.length===20,"twenty bodies");
+const indices=[1,2,3,5,6,7,8,9,10,11,12,13,15,16,18,19],deps=[14,17],nonauto=[0,4,14,17];
+const kinds={1:"clock2-original-publication",2:"native-provider-metadata",3:"literal-parts-metadata",5:"literal-parts-metadata",6:"finite196-control",7:"finite196-peer-checks",8:"finite196-peer-inputs",9:"finite196-control",10:"finite196-control",11:"archive-recovery-metadata",12:"ffba-control",13:"ffba-control",15:"ffba-control",16:"ffba-control",18:"scalar-alias-metadata",19:"neutral-relay-metadata"};
+const values={},records={};
+for(let n=0;n<20;n++){const r=loc.bodies[n],blob=r.tuple[2],raw=rawByBlob[blob];need(typeof raw==="string","whole body");const identity=H.pin(raw);
+need(r.tuple[0]==="100644"&&r.tuple[1]==="blob"&&identity.git_blob===blob&&identity.bytes===r.tuple[3]&&identity.bytes<=1425446,"whole tuple");
+const v=JSON.parse(raw),c=census(v,n===1);values[n]=v;
+records[n]={identity,canonical_path:r.current_path,original_roles:r.original_roles.map(x=>x.original_path),schema:v.schema??null,recorded_status:v.status??null,
+top_level_fields:Object.keys(v).sort(),metadata_census:c.metadata,encoding_census:c.encoding,scalars:scalar(v),field_identities:Object.fromEntries(Object.keys(v).sort().map(k=>[k,H.pin(canonical(v[k]))]))};
+if(indices.includes(n)){records[n].kind=kinds[n];records[n].constraints={};records[n].links=[];}}
+const link=(n,target,label,json_path)=>{const r=records[n],t=records[target];need(t.original_roles.length===1,"single dependency role");
+r.links.push({label,identity:t.identity,canonical_path:t.canonical_path,original_paths:Object.fromEntries(r.original_roles.map(p=>[p,t.original_roles[0]])),json_path});};
+link(7,8,"peer-inputs",["inputs"]);for(const n of[12,13])link(n,14,"source-selection",["source_selection","authoritative_source_only_selection"]);for(const n of[15,16])link(n,17,"source-selection",["source_selection","authoritative_source_only_selection"]);
+records[1].constraints={prior_interval_blob:records[1].identity.git_blob,original_partial_anchor:clone(values[1].original_links.object_sha256_authority.known_anchor)};
+records[2].constraints={scalar_scope:scalar(values[2]),operations:values[2].operations??null,providers_key:"accepted",pending_key:"pending",provider_count:207,pending_count:1,closures_key:null,closure_count:0};
+for(const n of[3,5])records[n].constraints={whole:clone(values[n].whole),part_count:12,last_utf16:values[n].parts.at(-1).end_utf16,readback_error_present:Object.hasOwn(values[n],"readback_error")};
+for(const n of[6,9,10])records[n].constraints={counts:clone(values[n].counts),runtime_version:values[n].runtime.version,evidence_kind:values[n].build_order[0].evidence_kind,public_driver_has_structure_field_count:n!==6};
+for(const n of[7,8])records[n].constraints={earlier_manifest:clone(values[n].manifest),earlier_manifest_payload_authenticated_here:false,selected_later_manifest:records[6].identity};
+records[11].constraints={item_names:values[11].items.map(x=>x.name),compressed:values[11].items.map(x=>clone(x.compressed))};
+for(const n of[12,13,15,16]){const x=values[n],target=n<15?14:17;records[n].constraints={source_count:x.source_selection.source_count,selection_blob:records[target].identity.git_blob,
+audit_vector:clone(x.source_selection.inline_audit_vector),provider_scalar_scope:scalar(x.provider_policy),source_peer_statuses:x.review_evidence.source_reviews.map(r=>r.status),selection_context:clone(values[target].context),
+prepared:x.status==="PREPARED_INACTIVE_REQUIRES_DISTINCT_CONTROL_AND_ROOT_FREEZE"};}
+for(const n of[18,19])records[n].constraints={unresolved_external_dependency:{original_path:"research/checkpoints/multiwall-variable-recharge/manifest.json",
+reported_git_blob:"4e2b105e811e57c33045aab134438c7e4e7bd1d0",identity_status:"ORIGINAL_GIT_ID_ONLY_NO_SELECTED_COMPLETE_PIN_OR_ROUTE",
+canonical_path:null,complete_identity:null,rehash_performed:false,required_current_presence_not_inferred:true},
+named_in_this_body:n===18?"path-and-Git-id":"path-only; Git id recorded by the separate exact scalar-alias body"};
+const document={schema:"p196.fixed127.historical-manifest-bindings.v1",selection:{actual_commit:"5d2210c9586aa6bead21558d7f12c925a3b9da86",actual_tree:"259091c9c7af9f0e6e05dfe792e425bb6374f8a1",
+automatic_bodies:16,automatic_original_roles:20,new_automatic_bodies:15,existing_alias_new_roles:1,nonautomatic_selection_bodies:4,nonautomatic_selection_roles:5,new_selection_dependencies:2,total_original_bodies:20,total_original_roles:25,aggregate_origin_profile_selected:false},
+manifests:indices.map(n=>records[n]),dependencies:deps.map(n=>records[n]),nonautomatic:nonauto.map(n=>({identity:records[n].identity,canonical_path:records[n].canonical_path,original_roles:records[n].original_roles,automatic_manifest_admission:false})),
+qualification:{scope:"Exact immutable historical metadata and selected original/current path joins only.",
+finite196_peer_manifest:"385121/73122 is the earlier peer target. bf3cb/73824 is a distinct later installed manifest; no substitution or earlier payload acquisition.",
+Clock2:"One newly copied original role delegates the same byte identity to the unchanged interval publication validator. The existing original role remains owned by that prior validator.",
+partial_metadata:"Original null and Git-only identities remain partial. No missing SHA256, current owner kind, current absence, or payload readback is invented.",
+unresolved_4e2_dependency:"Both scalar/neutral original records retain their external dependency qualification. No complete current route or payload validation is granted.",
+origin:"No aggregate origin count or new original_manifest owner is selected; prior75 remains literal.",
+native:"No compilation, separate official object replay, source/object execution or original endpoint request is performed."}};
+need(document.manifests.reduce((a,r)=>a+r.original_roles.length,0)===20,"exact20 roles");
+const raw=JSON.stringify(document,null,2)+"\n";need(H.pin(raw).bytes<=540582,"unchanged table bound");
+return{raw,identity:H.pin(raw),expected:Object.fromEntries(indices.map(n=>[records[n].identity.git_blob,Object.fromEntries(["identity","canonical_path","original_roles","schema","recorded_status","kind"].map(k=>[k,records[n][k]]))])),
+local:Object.fromEntries(deps.map(n=>[records[n].identity.git_blob,Object.fromEntries(["identity","canonical_path","original_roles","schema","recorded_status"].map(k=>[k,records[n][k]]))])),
+nonautomatic:document.nonautomatic,body_identities:loc.bodies.map((r,n)=>({index:n,identity:records[n].identity})),counts:{automatic_bodies:16,automatic_roles:20,total_bodies:20,total_bytes:loc.bodies.reduce((a,r)=>a+r.tuple[3],0)}};
+};

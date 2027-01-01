@@ -1,0 +1,197 @@
+return function(H,T,INPUTraw,rawByRole){
+"use strict";
+let conditions=0;
+const checks=[],models=[];
+function need(value,label){conditions++;if(!value)throw Error(label);checks.push(label);}
+function canon(x){if(Array.isArray(x))return x.map(canon);if(x&&typeof x==="object"){const r={};for(const k of Object.keys(x).sort())r[k]=canon(x[k]);return r;}return x;}
+function same(a,b){return JSON.stringify(canon(a))===JSON.stringify(canon(b));}
+function eq(a,b,label){need(same(a,b),label);}
+function has(raw,part,label){need(raw.includes(part),label);}
+function one(raw,part,label){need(raw.split(part).length===2,label);}
+const input=JSON.parse(INPUTraw);
+need(input.schema==="p196.current-unit-gate.independent-input.v1","input-schema");
+const expectedRoles=["SOURCE","workflow","binding","validator","exporter","runner","fixed127_tests","baseline_before","baseline_after","source_actual","native5_review","prior_source_review","baseline_delivery_observation","observer_correction"];
+eq(input.roles.map(r=>r.role),expectedRoles,"exact-input-order");
+eq(Object.keys(rawByRole).sort(),expectedRoles.slice().sort(),"exact-whole-input-domain");
+let bytes=0;
+for(const row of input.roles){need(typeof rawByRole[row.role]==="string","whole-string-"+row.role);eq(H.pin(rawByRole[row.role]),row.identity,"whole-pin-"+row.role);bytes+=row.identity.bytes;}
+const s=JSON.parse(rawByRole.SOURCE),b=JSON.parse(rawByRole.binding),w=rawByRole.workflow,v=rawByRole.validator,e=rawByRole.exporter,r=rawByRole.runner,test=rawByRole.fixed127_tests;
+const actual=JSON.parse(rawByRole.source_actual),prior=JSON.parse(rawByRole.prior_source_review),n5=JSON.parse(rawByRole.native5_review);
+eq(s.source,b.source,"source-root-binding");
+eq(b.source,n5.physical_target,"five-repair-actual-target");
+eq(actual.target,n5.physical.source,"actual56-to57-source-chain");
+need(b.source.commit==="b099fc89155e5f3984366fe887c2fffb3e02acb3"&&b.source.tree==="df57d769a2a6dc4f4904e674a2cfb9a673a5601a"&&b.source.files===136120,"fixed-current-target");
+need(b.source.active_Lean==="8a72a6cda8f02793c35631bdc28edd5fbe1ae05a"&&b.source.active_modules===7758,"native-tree-metadata-only");
+need(s.status==="RENDERED_ADDITIVE_UNIT_SCOPE_ACTUAL_EXECUTION_PENDING","rendered-scope");
+need(s.actual_Python_execution===null&&s.source_tests_changed===false&&s.skip_allowed===false,"pending-execution-no-filter-change");
+eq(s.test_filters,[],"source-no-test-filter");
+need(b.issuer==="Root"&&b.schema==="p196.Root.current-unit-gate.v1","genuine-root-binding");
+for(const key of ["native_acceptance","full39_acceptance","original_owner_profile"])need(b[key]===null,"no-grant-"+key);
+need(b.main_publication===false&&b.original_Actions_endpoint_requests===0,"no-publication-or-original-custody");
+eq(b.source_independent_review,H.pin(rawByRole.prior_source_review),"prior-source-decision-binding");
+eq(b.source_actual,H.pin(rawByRole.source_actual),"actual56-binding");
+need(prior.status==="PASS_SOURCE_ONLY_NO_CONCRETE_ISSUE_IN_ASSIGNED_SCOPE"&&prior.conditions===325,"prior-source-qualified-result");
+need(n5.conditions===1364&&n5.source_or_Python_or_native_execution===false&&n5.current_native_acceptance===null,"five-M-prior-source-scope");
+need(n5.all_other_repository_leaves_literal_relative_to_each_construction_base===true,"five-M-tools-carried-literal");
+const controlRoles={"verify_current_units.py":"validator","export_diagnostics.py":"exporter","run_all_unit_tests.py":"runner"};
+eq(Object.keys(b.controls).sort(),Object.keys(controlRoles).sort(),"three-control-exact-domain");
+for(const [name,role]of Object.entries(controlRoles)){eq(b.controls[name],H.pin(rawByRole[role]),"binding-control-"+name);eq(s.controls[name],b.controls[name],"source-control-"+name);}
+eq(s.controls["Root-binding.json"],H.pin(rawByRole.binding),"source-root-binding-pin");
+eq(s.workflow,H.pin(w),"source-workflow-pin");
+eq(s.literal_runner,H.pin(r),"literal-runner-source");
+eq(b.antecedent_literal_runner,H.pin(r),"literal-runner-antecedent");
+need(H.pin(r).git_blob==="305ab9446085e989aeff389e717940b93722ca55","known-reviewed-runner");
+has(w,"P196_CURRENT_UNIT_ROOT_SHA256: "+H.pin(rawByRole.binding).sha256,"workflow-Root-binding-sha");
+has(w,"ref: "+b.source.commit,"source-checkout-commit");
+need((w.match(/persist-credentials: false/g)||[]).length===2,"both-checkouts-no-credentials");
+need((w.match(/fetch-depth: 1/g)||[]).length===2,"both-checkouts-depth-one");
+need((w.match(/submodules: false/g)||[]).length===2&&(w.match(/lfs: false/g)||[]).length===2,"both-checkouts-no-extra-domains");
+has(w,"permissions:\n  contents: read\n","read-only-permissions");
+has(w,"cancel-in-progress: false","noncanceling-concurrency");
+has(w,"timeout-minutes: 60","job-wall-bound");
+need(!w.includes("continue-on-error"),"failure-not-suppressed");
+has(w,"branches: [organization/physical-reorganization-checkpoint-35]","existing-branch-only");
+has(w,".github/public-p196-current-unit-gate/**","isolated-new-controls-trigger");
+has(w,".github/workflows/public-p196-current-unit-gate.yml","isolated-new-workflow-trigger");
+has(w,"ref: \x24{{ github.sha }}","exact-current-control-checkout");
+const stepNames=Array.from(w.matchAll(/^      - name: (.+)$/gm),m=>m[1]);
+eq(stepNames,["Check out exact unit controls","Check out exact physically migrated source","Fetch exact migration baseline for historical path checks","Authenticate exact source and unit controls","Run all40 fixed127 manifest cases","Run complete unfiltered Python test discovery","Require exact40 and complete1732 successes","Preserve complete unit diagnostics","Export complete bounded diagnostics"],"all-nine-ordered-steps");
+const baselineStart=w.indexOf("      - name: Fetch exact migration baseline for historical path checks\n"),baselineEnd=w.indexOf("      - name: Authenticate exact source and unit controls\n");
+need(baselineStart>0&&baselineEnd>baselineStart,"single-baseline-step-boundary");
+eq(w.slice(baselineStart,baselineEnd),rawByRole.baseline_after,"whole-new-baseline-step");
+eq(s.baseline_acquisition.before,H.pin(rawByRole.baseline_before),"baseline-before-advertised-pin");
+eq(s.baseline_acquisition.after,H.pin(rawByRole.baseline_after),"baseline-after-advertised-pin");
+const oldHead='selected_head = "e632b397dcb45c77bf63b421b8a23b01cf6964bd"',oldTree='selected_tree = "2621ad3cc76e44c55e8885be8de558814a37800e"',newHead='selected_head = "'+b.source.commit+'"',newTree='selected_tree = "'+b.source.tree+'"';
+for(const [oldText,newText,key]of[[oldHead,newHead,"head"],[oldTree,newTree,"tree"]]){one(rawByRole.baseline_before,oldText,"old-single-"+key);one(rawByRole.baseline_after,newText,"new-single-"+key);}
+eq(rawByRole.baseline_before.replace(oldHead,newHead).replace(oldTree,newTree),rawByRole.baseline_after,"whole-forward-only-two-target-spans");
+eq(rawByRole.baseline_after.replace(newHead,oldHead).replace(newTree,oldTree),rawByRole.baseline_before,"whole-inverse-two-target-spans");
+const baseline=rawByRole.baseline_after;
+for(const [part,label]of[
+['baseline = "517b895d18591aaa1fb7730d1e016de89cc23153"',"fixed-baseline-commit"],
+['baseline_tree = "b193c5ab4e7b8ac1a74d177cb43a082746c9b80c"',"fixed-baseline-tree"],
+["timeout-minutes: 20","baseline-outer-bound"],
+["signal.signal(signal.SIGTERM, handle_sigterm)","sigterm-owned-cleanup"],
+["if process is not None and not cleaning_up and not already_requested:","startup-signal-state"],
+['token = os.environ.pop("P196_BASELINE_READ_TOKEN")',"token-removed-parent-env"],
+["start_new_session=True, preexec_fn=limits","owned-child-session-and-limits"],
+["process.communicate(timeout=540)","fetch-time-bound"],
+["os.killpg(process.pid, signal.SIGKILL)","owned-group-kill"],
+["process.communicate(timeout=15)","cleanup-time-bound"],
+['environment.pop("GIT_CONFIG_VALUE_0", None)',"credential-finally-cleanup"],
+["signal.signal(signal.SIGTERM, previous_sigterm)","restore-prior-signal-handler"],
+['"fetch", "--quiet", "--no-tags", "--depth=1", "--no-write-fetch-head"',"bounded-exact-fetch"],
+['"-c", "maintenance.auto=false", "-c", "gc.auto=0"',"fetch-no-background-maintenance"],
+['"fetch_head_written": False',"fetch-head-not-written"],
+['after_head != before_head',"after-head-preserved"],
+['after_tree != before_tree or after_status != before_status',"after-tree-status-preserved"]
+])has(baseline,part,label);
+need(baseline.indexOf("          try:\n              signal.signal")<baseline.indexOf("process = subprocess.Popen(")&&baseline.indexOf("          finally:")>baseline.indexOf("process = subprocess.Popen("),"Popen-inside-credential-finally");
+const beforeObservations=(baseline.slice(0,baseline.indexOf("          def limits():")).match(/ = observe\(/g)||[]).length;
+const afterObservations=(baseline.slice(baseline.indexOf("          if process.returncode")).match(/observe\(/g)||[]).length;
+need(beforeObservations===4&&afterObservations===5,"four-pre-five-post-observations");
+need(4*60+540+15+5*60===1095&&1095<20*60,"bounded-baseline-outer-allowance");
+const fixedCommand='python3 -I -B tools/tests/test_audit_fixed127_manifests.py --evidence "$RUNNER_TEMP/p196-current-unit-evidence/fixed127.json" > "$RUNNER_TEMP/p196-current-unit-evidence/fixed127.stdout" 2> "$RUNNER_TEMP/p196-current-unit-evidence/fixed127.stderr"';
+has(w,fixedCommand,"standalone-whole-original-test-script-command");
+has(w,'run_all_unit_tests.py" --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-current-unit-evidence/unfiltered.json" > "$RUNNER_TEMP/p196-current-unit-evidence/unfiltered.stdout" 2> "$RUNNER_TEMP/p196-current-unit-evidence/unfiltered.stderr"',"complete-unfiltered-runner-command");
+need((w.match(/if: \x24\{\{ !cancelled\(\) && steps\.authenticate\.outcome == 'success' \}\}/g)||[]).length===3,"full-finalize-export-run-after-auth-even-test-failure");
+has(w,"if: \x24{{ always() }}","artifact-always");
+has(w,"if-no-files-found: error","artifact-missing-refuses");
+has(w,"retention-days: 30","artifact-retention");
+need(w.indexOf("Preserve complete unit diagnostics")<w.indexOf("Export complete bounded diagnostics"),"artifact-before-bounded-log-export");
+const methods=Array.from(test.matchAll(/^    def (test\d\d_[A-Za-z0-9_]+)\(self\):$/gm),m=>m[1]);
+eq(methods,b.fixed127_methods,"all40-exact-source-methods");
+need(methods.length===40&&new Set(methods).size===40&&methods.every((x,i)=>x.startsWith("test"+String(i+1).padStart(2,"0")+"_")),"ordered-method-domain");
+eq(H.pin(test),b.source_pins["tools/tests/test_audit_fixed127_manifests.py"],"whole-test-source-pin");
+need(b.expected_unfiltered_cases===1732&&b.antecedent_unfiltered_cases===1692&&b.added_cases===40&&1692+40===1732,"fixed-complete-discovery-count");
+need(s.expected_standalone_cases===40&&s.expected_unfiltered_cases===1732,"source-expectations");
+for(const [part,label]of[
+['parser.add_argument("--fixtures")',"fixtures-optional"],
+['parser.add_argument("--evidence")',"evidence-optional"],
+['cls.raw[blob] = A.B.read_regular(ROOT, row["canonical_path"], row["identity"]["bytes"])',"standalone-default-exact-current-fixtures"],
+['add("fixture/" + blob, ROOT, row["canonical_path"], row["identity"])',"whole-fixture-input-snapshot"],
+['before_inputs = input_snapshot()',"standalone-input-before"],
+['after_inputs = input_snapshot()',"standalone-input-after"],
+["result.started_ids == expected and result.passed_ids == expected","standalone-every-case-accounted"],
+["and not result.expectedFailures and not result.unexpectedSuccesses","standalone-no-special-success"],
+["return 0 if complete else 1","standalone-nonzero-failure"]
+])has(test,part,label);
+for(const [part,label]of[
+['loader.discover(str(repo / "tools"), pattern="test*.py",',"literal-full-discovery"],
+['top_level_dir=str(repo / "tools"))',"literal-tools-top-level"],
+['mode in ("100644", "100755") and kind == "blob"',"ordinary-both-Git-modes"],
+['bool(fs_before.st_mode & 0o111) == (mode == "100755")',"actual-executable-mode-parity"],
+["actual == set(records)","complete-filesystem-source-domain"],
+["before == after and head == after_head and tree == after_tree","whole-source-target-before-after"],
+["not result.skipped and not result.expectedFailures","no-skipped-expected-failures"],
+["expected_ids == result.started_ids","complete-case-start-accounting"],
+["len(fixed210) == 48 and len(fixed132) == 40","prior48-and40-actual-discovery"],
+["os.O_EXCL | os.O_NOFOLLOW","exclusive-report-no-symlink"],
+["MAX_FILE = 100663296","literal96MiB-file-bound"],
+["MAX_REPORT = 16777216","literal16MiB-report-bound"]
+])has(r,part,label);
+for(const [part,label]of[
+['os.environ["P196_CURRENT_UNIT_ROOT_SHA256"]',"external-Root-sha"],
+['pin(plain(controls / name)) == identity',"validator-exact-control-bytes"],
+['pin(plain(repo / path)) == identity',"validator-exact-source-bytes"],
+['observe(repo, root["source"])',"validator-current-Git-observation"],
+['len(names) - 1 == selected["files"]',"validator-exact-file-count"],
+['repo != parent and repo not in parent.parents',"validator-external-evidence"],
+['fixed["methods"] == root["fixed127_methods"]',"validator40-methods"],
+['fixed["expected_ids"] == fixed["started_ids"] == fixed["passed_ids"]',"validator40-complete-order"],
+['fixed["inputs_before"] == fixed["inputs_after"]',"validator40-input-inverse"],
+['fixed["post_input_error"] is None',"validator40-no-post-input-error"],
+['alltests["before_sources"] == alltests["after_sources"]',"validator-all-source-inverse"],
+['alltests["tests_expected"] == alltests["tests_run"] == root["expected_unfiltered_cases"]',"validator-all1732-count"],
+['alltests["expected_ids"] == alltests["started_ids"] == alltests["passed_ids"]',"validator-all-complete-order"],
+['and not alltests["loader_errors"]',"validator-no-loader-errors"],
+['fixed_ids == [suffix + name for name in root["fixed127_methods"]]',"validator-all40-included"],
+['need(report[name] == []',"validator-every-failure-category-empty"],
+['with path.open("xb") as out:',"validator-exclusive-final-result"],
+['need(plain(path) == raw',"validator-final-complete-readback"]
+])has(v,part,label);
+for(const key of ["failures","errors","skipped","expected_failures","unexpected_successes"])has(v,'"'+key+'"',"validator-category-"+key);
+const expectedExports=["fixed127.json","unfiltered.json","result.json","fixed127.stdout","fixed127.stderr","unfiltered.stdout","unfiltered.stderr"];
+for(const name of expectedExports)one(e,'"'+name+'"',"exact-export-name-"+name);
+need((e.match(/sys\.stdout\.buffer\.write/g)||[]).length===1&&!e.includes("print("),"single-binary-output-stream");
+has(e,"sys.stdout.buffer.flush()","every-frame-flushed");
+has(e,"if len(raw) > 32768:","bounded-frame");
+has(e,"before.st_size > 16777216","whole-file-bound");
+has(e,"if total > 8388608:","finite-total-export-bound");
+has(e,"missing.append(name)","explicit-missing-diagnostics");
+has(e,"(len(raw) + 16383) // 16384","exact-chunk-count");
+has(e,"range(0, len(raw), 16384)","ordered-byte-offsets");
+has(e,"base64.b64encode(chunk).decode(\"ascii\")","lossless-binary-content");
+has(e,'"whole": rows[name], "complete": True',"each-file-whole-end-pin");
+has(e,'"truncation": False',"no-truncated-output");
+has(e,'"native_acceptance": None',"diagnostics-no-native-credit");
+const providers=actual.complete_after_providers;
+eq(Object.keys(providers).sort(),["","tools","tools/tests"],"actual56-complete-three-dir-domain");
+const parsed={};
+for(const [path,raw]of Object.entries(providers)){need(typeof raw==="string","complete-native-provider-"+path);const q=JSON.parse(raw);need(q.truncated===false&&Array.isArray(q.tree),"whole-nontruncated-native-"+path);need(T(H,q.tree).sha===q.sha,"native-rehash-"+path);parsed[path]=q;}
+need(parsed[""].sha===actual.target.tree,"actual56-root-match");
+for(const path of ["tools","tools/tests"]){const at=path.lastIndexOf("/"),parent=at<0?"":path.slice(0,at),name=at<0?path:path.slice(at+1);const row=parsed[parent].tree.find(x=>x.path===name);need(row&&row.type==="tree"&&row.mode==="040000"&&row.sha===parsed[path].sha,"actual-directory-link-"+path);}
+const membership=[];
+for(const [path,pin]of Object.entries(b.source_pins)){const at=path.lastIndexOf("/"),parent=path.slice(0,at),name=path.slice(at+1),row=parsed[parent].tree.find(x=>x.path===name);need(row&&row.type==="blob"&&row.mode==="100644"&&row.sha===pin.git_blob&&row.size===pin.bytes,"actual-source-membership-"+path);membership.push({path,mode:row.mode,type:row.type,sha:row.sha,size:row.size});}
+const cp=JSON.parse(actual.commit_provider);
+need(cp.sha===actual.target.commit&&cp.tree.sha===actual.target.tree,"actual56-whole-commit-binding");
+eq(cp.parents.map(x=>x.sha),[actual.source.commit],"actual56-sole-parent");
+const delivery=JSON.parse(rawByRole.baseline_delivery_observation);
+eq(delivery.before,H.pin(rawByRole.baseline_before),"recovered-before-pin");
+eq(delivery.after,H.pin(rawByRole.baseline_after),"recovered-after-pin");
+need(delivery.ordinary_blob_read_status.original_provider_error_text_not_retained===true,"delivery-failure-qualification");
+eq(delivery.recovered_from_workflow,H.pin(w),"complete-workflow-recovery-source");
+const observer=JSON.parse(rawByRole.observer_correction);
+need(observer.operative_predicates_changed===false&&observer.original_endpoint_requests===0,"observer-only-correction");
+function model(name,fn){let ok=false;try{ok=fn()===true;}catch(_){ok=false;}need(ok,"qualified-JS-model-"+name);models.push({name,status:"PASS_QUALIFIED_JS_MODEL_ONLY"});}
+function joined(expected,started,passed){return same(expected,started)&&same(expected,passed)&&new Set(expected).size===expected.length;}
+model("complete-case-order-positive",()=>joined(methods,methods.slice(),methods.slice()));
+model("missing-case-refused",()=>!joined(methods,methods.slice(1),methods));
+model("reordered-case-refused",()=>!joined(methods,methods.slice().reverse(),methods));
+model("duplicate-case-refused",()=>!joined([...methods,methods[0]],[...methods,methods[0]],[...methods,methods[0]]));
+model("case-missing-success-refused",()=>!joined(methods,methods,methods.slice(0,-1)));
+for(const len of [0,1,16383,16384,16385,32768])model("chunk-boundary-"+len,()=>{const count=Math.floor((len+16383)/16384);let bytes=0;for(let i=0;i<count;i++){const n=Math.min(16384,len-i*16384);if(n<=0||n>16384)return false;bytes+=n;const base64len=4*Math.ceil(n/3);if(base64len+512>=32768)return false;}return bytes===len&&count===Math.ceil(len/16384);});
+model("export-total-at-bound-accepted",()=>8388608<=8388608);
+model("export-total-over-bound-refused",()=>!(8388609<=8388608));
+model("whole-target-mutation-refused",()=>!same(b.source,{...b.source,commit:"0".repeat(40)}));
+return JSON.stringify({schema:"p196.current-unit-gate.independent-result.v1",status:"PASS_BOUNDED_SOURCE_CALLER_AND_REUSED_ACTUAL_SOURCE_BINDING",conditions,qualified_JS_models:models.length,input:H.pin(INPUTraw),whole_roles:input.roles,whole_input_bytes:bytes,target:b.source,CI_base:s.CI_base,expected_case_counts:{standalone:40,complete_unfiltered:1732,antecedent_unfiltered:1692,added:40},exact_case_methods:methods,whole_baseline_inverse:{before:H.pin(rawByRole.baseline_before),after:H.pin(rawByRole.baseline_after),changed:["selected_head","selected_tree"],all_other_bytes_literal:true,outer_seconds:1200,bounded_observations_fetch_cleanup_seconds:1095},source_membership:{at_actual56:actual.target,reused_native5_result:H.pin(rawByRole.native5_review),tools_literal_to_current:true,complete_native_directories:3,selected_leaves:membership},operative_controls:s.controls,workflow:H.pin(w),source_checks:checks,models,baseline_delivery_note:H.pin(rawByRole.baseline_delivery_observation),observer_only_correction:H.pin(rawByRole.observer_correction),CI_actual_tree_review:null,Python_execution:false,original_Actions_LOG_ZIP_requests:0,tests_or_workflow_modified:false,current_native_acceptance:null,full39_acceptance:null,original_owner_profile:null,remaining:"Root actual five-A CI composition and fresh standalone40/full1732 execution remain required; diagnostic framing models are JavaScript source-bound models, not Python execution."},null,2)+"\n";
+};

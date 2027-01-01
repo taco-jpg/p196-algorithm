@@ -1,0 +1,59 @@
+return function(H,T,INPUTraw,R){
+"use strict";
+const I=JSON.parse(INPUTraw);let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++;};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const same=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ok(I.schema==="p196.fixed179.independent-four-stage-combination-input.v1","input schema");
+ok(eq(Object.keys(R).sort(),I.roles.map(x=>x.role).sort()),"exact role domain");
+for(const r of I.roles)ok(same(H.pin(R[r.role]),r.identity),"whole selected role "+r.role);
+ok(same(H.pin(R.stage_checker),I.stage_checker),"single corrected stage checker");
+ok(eq(I.stages,["payload","query251","support","query348"]),"exact four-stage order");
+const sequence=[],state=new Map(),total={A:0,M:0,D:0,R:0},directoryDomain=new Set();let prior=I.initial,stageConditions=0,dirOccurrences=0;
+const tuple=x=>x===null?null:{mode:x.mode,type:x.type,git_blob:x.git_blob,bytes:x.bytes};
+for(const name of I.stages){
+ const p=JSON.parse(R[name+"_result"]),s=JSON.parse(R[name+"_input"]),e=JSON.parse(R[name+"_extension"]);
+ ok(p.status==="PASS_EXACT_NATIVE_FORWARD_AND_WHOLE_INVERSE"&&p.stage===name,"closed stage "+name);
+ ok(same(p.input,H.pin(R[name+"_input"]))&&eq(p.roles,s.roles),"complete stage input role binding "+name);
+ ok(eq(p.source,prior)&&eq(s.source,prior)&&eq(p.target,s.target),"exact stage adjacency "+name);
+ ok(e.source.commit===prior.commit&&e.source.tree===prior.tree&&e.target.commit===p.target.commit&&e.target.tree===p.target.tree,"selected extension adjacency "+name);
+ ok(same(s.roles.find(x=>x.role==="extension").identity,H.pin(R[name+"_extension"])),"selected extension bytes "+name);
+ ok(p.active_Lean==="e17b813e13e10780c2de314d3c84066b6a3a1fc5"&&p.Python_or_native_acceptance===null,"literal active Lean and no native grant "+name);
+ ok(eq(p.protected_roots,["lean","tools",".github"]),"complete protected root scope "+name);
+ const got={A:0,M:0,D:0,R:0};
+ for(const o of e.operations){
+  ok(["A","M","D"].includes(o.operation),"ordinary typed operation");
+  ok(!["lean","tools",".github"].includes(o.path.split("/")[0]),"protected source never touched");
+  const before=tuple(o.before),after=tuple(o.after);
+  if(state.has(o.path)){const row=state.get(o.path);ok(eq(row.current,before),"exact interstage beforeimage "+o.path);row.current=after;row.events.push(name);}
+  else state.set(o.path,{initial:before,current:after,events:[name]});
+  got[o.operation]++;total[o.operation]++;
+ }
+ ok(eq(got,p.counts)&&eq(got,s.counts),"stage operation counts "+name);
+ for(const d of p.directories){directoryDomain.add(d.path);ok(/^[0-9a-f]{40}$/.test(d.after)&&(d.before===null||/^[0-9a-f]{40}$/.test(d.before)),"typed stage directory SHA");}
+ stageConditions+=p.conditions;dirOccurrences+=p.complete_directories;
+ sequence.push({stage:name,source:p.source,target:p.target,parents:p.parents,counts:p.counts,complete_directories:p.complete_directories,conditions:p.conditions,input:H.pin(R[name+"_input"]),result:H.pin(R[name+"_result"]),extension:H.pin(R[name+"_extension"])});
+ prior=p.target;
+}
+ok(eq(prior,I.final),"final target exact");
+const net={A:0,M:0,D:0,unchanged_touched:0};
+for(const row of state.values()){if(eq(row.initial,row.current))net.unchanged_touched++;else if(row.initial===null)net.A++;else if(row.current===null)net.D++;else net.M++;}
+ok(I.initial.files+total.A-total.D===I.final.files&&I.initial.files+net.A-net.D===I.final.files,"chronological and net file-count inverse");
+for(const name of ["query251","query348"]){
+ const ops=JSON.parse(R[name+"_extension"]).operations,a=ops.filter(x=>x.operation==="A"),d=ops.filter(x=>x.operation==="D");
+ ok(a.length===1&&d.length===1&&eq(tuple(a[0].after),tuple(d[0].before)),"content-preserving exact subject rename "+name);
+ ok(state.get(d[0].path).current===null&&eq(state.get(a[0].path).current,tuple(a[0].after)),"final rename destination and old-path absence "+name);
+}
+const anchor=JSON.parse(R.fresh_anchor);
+for(const k of ["commit","root"])ok(same(H.pin(anchor[k].complete_provider_utf8),anchor[k].identity),"fresh whole native "+k);
+const commit=JSON.parse(anchor.commit.complete_provider_utf8),root=JSON.parse(anchor.root.complete_provider_utf8),last=JSON.parse(R.query348_result);
+ok(commit.sha===I.final.commit&&commit.tree.sha===I.final.tree,"fresh immutable final commit/root");
+ok(eq(commit.parents.map(p=>p.sha),[sequence[2].target.commit]),"fresh final ordered parent");
+ok(root.sha===I.final.tree&&root.truncated===false&&T(H,root.tree).sha===I.final.tree,"fresh complete final native root");
+const proj=rows=>rows.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,size:e.type==="blob"?e.size:null})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ok(eq(proj(root.tree),last.actual_root_entries),"fresh final complete root equals independent native result");
+ok(root.tree.find(x=>x.path==="lean")?.sha===last.active_Lean,"final entire active Lean registry remains literal");
+for(const[stage,pin]of [["payload","682917b0339b515bfd9fed35f2ea8e82fed960e8"],["query251","0ecd663a6f4fbf42da81fa711599abb17876399f"],["support","2571ed79b5f0c0fc64513559ca0c070f49880795"],["query348","019708635dc82bccce27263b1388a31fc07a8174"]])ok(H.pin(R[stage+"_source_result"]).git_blob===pin,"exact prior source gate "+stage);
+ok(H.pin(R.four_Lean_M_bridge).git_blob==="b5cd680291811dcf2d56df58e70692e39af3c9d8","closed 5d-to833a four-M bridge carried");
+ok(H.pin(R.history_root_replay).git_blob==="2b232974e949a79699ca41e4247b7f2c7bcea5ca","closed original179 history replay carried");
+return JSON.stringify({schema:"p196.fixed179.independent-four-stage-combination-result.v1",status:"PASS_INSTALLED_PAYLOAD_TWO_SUBJECT_RENAMES_AND_SUPPORT_EXACTLY",conditions:n,stage_conditions:stageConditions,total_independent_conditions:stageConditions+n,input:H.pin(INPUTraw),initial:I.initial,final:I.final,stages:sequence,chronological_operations:total,net_operations:net,net_new_files:I.final.files-I.initial.files,complete_directory_occurrences:dirOccurrences,distinct_affected_directory_paths:directoryDomain.size,all_whole_forward_and_inverse:true,query251_and_query348_ordinary_naming_corrections_closed:true,original_historical_source_bytes_retained:true,active_Lean_registry_tools_github_literal:true,original179_history_replayed_again:false,original_Actions_LOG_ZIP_requests:0,source_or_native_execution:false,origin_profile_or_runtime_acceptance:null,existing_status_qualifications_preserved_by_exact_source_gates:true,language_scope:"Seven source-bound English copies and557 current language entries are installed exactly as the already sealed support proposal; original source/status bodies are unchanged.",remaining:["Root final repository reference/preservation/catalog gates.","Separate actual fixed127 tools child and five-file Lean warning repair.","Frozen later185 history intake and its required final delta review."]},null,2)+"\n";
+};
