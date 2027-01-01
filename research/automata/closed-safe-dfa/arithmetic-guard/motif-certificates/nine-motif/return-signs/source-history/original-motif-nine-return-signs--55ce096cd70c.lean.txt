@@ -1,0 +1,700 @@
+import P196.OriginalMotifNineRightDefect
+import P196.OriginalMotifWidthBudget
+
+/-!
+A complete returned singleton-nine path must cross both defect signs.
+
+The positional prefix ledger retains the original overflow delay.
+A low-one preserving port strictly decreases the exact left-cap value;
+a low-zero port never decreases it, and overflow makes it increase.
+Full Frame return and the admitted positive terminal-frequency theorem
+therefore require both port bits. The entire right cap and true center
+then identify those bits with opposite central-defect signs.
+
+This is a necessary full-exterior restriction, not an existence theorem,
+a universal singleton-nine exclusion, or an actual196 certificate.
+No fixed overflow calendar or bound on either cap is assumed.
+SOURCE_ONLY_UNCOMPILED. No compiler, native run, or grid is invoked.
+
+Literal private adapters are credited to the complete Numeric,
+ZeroRightEdge, NineRightDefect, EighteenObstruction, and PrimitiveTwo
+source packets; their public mathematics is not re-proved.
+-/
+namespace P196.OriginalMotifNineReturnSigns
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalArithmeticGuard (V)
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifPrefixCycle
+open P196.OriginalMotifCycleBudget
+open P196.OriginalMotifWidthBudget
+open P196.OriginalMotifPortBalance (portDelay transition_mass_balance)
+open P196.OriginalMotifGeometricValue
+open P196.OriginalMotifNineRightDefect
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+
+private def listValue : List Nat → Nat
+  | [] => 0
+  | q :: xs => q + 10 * listValue xs
+
+private theorem value_list (xs : List Nat) :
+    value (fun i => xs.getD i 0) xs.length = listValue xs := by
+  induction xs with
+  | nil => rfl
+  | cons q xs ih =>
+    rw [List.length_cons, value_shift]
+    change q + 10 * value (fun i => xs.getD i 0) xs.length =
+      q + 10 * listValue xs
+    rw [ih]
+
+private theorem V_eq_listValue (w : Word) :
+    V w = listValue (fullCoefficients w) :=
+  value_list (fullCoefficients w)
+
+private def endCarry : Nat → List Nat → Nat
+  | c, [] => c
+  | c, q :: xs => endCarry ((q + c) / 10) xs
+
+private theorem end_append (c : Nat) (xs ys : List Nat) :
+    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by
+  induction xs generalizing c with
+  | nil => rfl
+  | cons q xs ih =>
+      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)
+
+private theorem path_end {s t : State} {xs ys : List Nat}
+    (h : PairPath s xs ys t) :
+    endCarry s.low xs = t.low := by
+  induction h with
+  | nil s => rfl
+  | @cons s t u q xs ys he ht ih =>
+      have hl : t.low = (q + s.low) / 10 := by
+        rw [he.2.2.2.2]
+        rfl
+      change endCarry ((q + s.low) / 10) xs = u.low
+      rw [← hl]
+      exact ih
+
+private theorem path_terminal_high
+    {s t : State} {R X : List Nat} (hp : PairPath s R X t) :
+    ∀ c : Option Nat, Terminal t c →
+      endCarry s.low (fullCoefficients (⟨R, c⟩ : Word)) = s.high := by
+  induction hp with
+  | nil s =>
+      intro c hc
+      cases c with
+      | none => exact hc.2
+      | some v => exact hc.2.2.2
+  | @cons s t u q xs ys he ht ih =>
+      intro c hc
+      have hl : t.low = (q + s.low) / 10 := by
+        rw [he.2.2.2.2]
+        rfl
+      have htail := ih c hc
+      calc
+        endCarry s.low (fullCoefficients (⟨q :: xs, c⟩ : Word)) =
+            endCarry ((q + s.low) / 10)
+              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by
+          simp only [fullCoefficients, List.cons_append, List.reverse_cons,
+            List.append_assoc, endCarry]
+        _ = endCarry t.low
+              (fullCoefficients (⟨xs, c⟩ : Word) ++ [q]) := by rw [hl]
+        _ = endCarry
+              (endCarry t.low (fullCoefficients (⟨xs, c⟩ : Word))) [q] :=
+          end_append t.low (fullCoefficients (⟨xs, c⟩ : Word)) [q]
+        _ = endCarry t.high [q] := by rw [htail]
+        _ = s.high := he.2.2.2.1
+
+private theorem path_overflow {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    t.overflow = s.overflow := by
+  induction hp with
+  | nil s => rfl
+  | @cons s t u q xs ys he ht ih =>
+    have hnext := congrArg State.overflow he.2.2.2.2
+    change t.overflow = s.overflow at hnext
+    exact ih.trans hnext
+
+private theorem singleton_loop_data {s : State} {q : Nat}
+    {ys : List Nat} (hp : PairPath s [q] ys s) :
+    Transition s q s ∧ ys = [emit s q s.high] := by
+  cases hp with
+  | cons hst htail =>
+    cases htail
+    exact ⟨hst, rfl⟩
+
+private theorem singleton_nine_loop_carries {s : State}
+    (hp : PairPath s [9] [9] s) :
+    s.low + s.high = 1 := by
+  obtain ⟨hstep, houtput⟩ := singleton_loop_data hp
+  have hhead := congrArg (fun xs : List Nat => xs.getD 0 0) houtput
+  change (9 : Nat) = emit s 9 s.high at hhead
+  have hmass := transition_mass_balance hstep
+  rw [← hhead] at hmass
+  omega
+
+
+private theorem endCarry_value (c : Nat) (xs : List Nat) :
+    endCarry c xs = (listValue xs + c) / 10 ^ xs.length := by
+  induction xs generalizing c with
+  | nil =>
+    simp only [endCarry, listValue, List.length_nil, Nat.pow_zero,
+      Nat.zero_add, Nat.div_one]
+  | cons q xs ih =>
+    rw [endCarry, ih, listValue, List.length_cons]
+    have hd := Nat.add_mul_div_left (q + c) (listValue xs)
+      (by decide : 0 < (10 : Nat))
+    calc
+      (listValue xs + (q + c) / 10) / 10 ^ xs.length =
+          ((q + c) / 10 + listValue xs) / 10 ^ xs.length := by
+        rw [Nat.add_comm (listValue xs)]
+      _ = ((q + c + 10 * listValue xs) / 10) / 10 ^ xs.length := by
+        rw [hd]
+      _ = (q + c + 10 * listValue xs) / (10 * 10 ^ xs.length) :=
+        Nat.div_div_eq_div_mul _ _ _
+      _ = (q + 10 * listValue xs + c) / 10 ^ (xs.length + 1) := by
+        rw [Nat.pow_succ]
+        congr 1 <;> omega
+
+private theorem path_flat_value {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    s.overflow = 0 →
+      ∃ H : Nat, H < 10 ^ xs.length ∧
+        listValue ys + 10 ^ xs.length * t.low =
+          listValue xs + s.low + H := by
+  induction hp with
+  | nil s =>
+    intro _
+    refine ⟨0, by decide, ?_⟩
+    simp only [listValue, List.length_nil, Nat.pow_zero,
+      Nat.one_mul, Nat.zero_add, Nat.add_zero]
+  | @cons s t u q xs ys he ht ih =>
+    intro ho
+    have hto := congrArg State.overflow he.2.2.2.2
+    change t.overflow = s.overflow at hto
+    obtain ⟨H, hH, hbalance⟩ := ih (hto.trans ho)
+    have hlo := congrArg State.low he.2.2.2.2
+    change t.low = (q + s.low) / 10 at hlo
+    have hmod := Nat.mod_add_div (q + s.low) 10
+    rw [← hlo] at hmod
+    have hd : (q + t.high) % 10 < 10 := Nat.mod_lt _ (by decide)
+    refine ⟨(q + t.high) % 10 + 10 * H, ?_, ?_⟩
+    · simp only [List.length_cons, Nat.pow_succ]
+      omega
+    · have hten := congrArg (fun n : Nat => 10 * n) hbalance
+      simp only [listValue, List.length_cons, Nat.pow_succ,
+        emit, if_pos ho]
+      simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc,
+        Nat.mul_comm, Nat.mul_left_comm] at hten ⊢
+      omega
+
+private theorem path_growth_value {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    s.overflow ≠ 0 →
+      ∃ H : Nat, H < 10 ^ xs.length ∧
+        listValue ys + 10 ^ xs.length * t.low +
+            10 ^ xs.length * portDelay t =
+          listValue xs + s.low + portDelay s + 10 * H := by
+  induction hp with
+  | nil s =>
+    intro _
+    refine ⟨0, by decide, ?_⟩
+    simp only [listValue, List.length_nil, Nat.pow_zero, Nat.one_mul,
+      Nat.zero_add, Nat.mul_zero, Nat.add_zero]
+  | @cons s t u q xs ys he ht ih =>
+    intro ho
+    have hto := congrArg State.overflow he.2.2.2.2
+    change t.overflow = s.overflow at hto
+    have htn : t.overflow ≠ 0 := by
+      intro hz
+      exact ho (hto.symm.trans hz)
+    obtain ⟨H, hH, hbalance⟩ := ih htn
+    have hlo := congrArg State.low he.2.2.2.2
+    change t.low = (q + s.low) / 10 at hlo
+    have hmod := Nat.mod_add_div (q + s.low) 10
+    rw [← hlo] at hmod
+    have hdelay := congrArg State.delay he.2.2.2.2
+    change t.delay =
+      (if s.overflow = 0 then -1 else Int.ofNat ((q + t.high) % 10))
+        at hdelay
+    rw [if_neg ho] at hdelay
+    have hdNat := congrArg Int.toNat hdelay
+    change t.delay.toNat = (q + t.high) % 10 at hdNat
+    have hd : portDelay t = (q + t.high) % 10 := by
+      simp only [portDelay, if_neg htn, hdNat]
+    have hsmall : (q + t.high) % 10 < 10 := Nat.mod_lt _ (by decide)
+    have hem : emit s q t.high =
+        (q + s.low) % 10 + portDelay s := by
+      simp only [emit, portDelay, if_neg ho]
+    refine ⟨(q + t.high) % 10 + 10 * H, ?_, ?_⟩
+    · simp only [List.length_cons, Nat.pow_succ]
+      omega
+    · rw [hd] at hbalance
+      have hten := congrArg (fun n : Nat => 10 * n) hbalance
+      simp only [listValue, List.length_cons, Nat.pow_succ, hem]
+      simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc,
+        Nat.mul_comm, Nat.mul_left_comm] at hten ⊢
+      omega
+
+private theorem nine_port_delay {s : State}
+    (hp : PairPath s [9] [9] s) :
+    portDelay s = if s.overflow = 0 then 0 else 9 * s.low := by
+  have hc := singleton_nine_loop_carries hp
+  obtain ⟨he, _⟩ := singleton_loop_data hp
+  have hd := congrArg State.delay he.2.2.2.2
+  change s.delay =
+    (if s.overflow = 0 then -1 else Int.ofNat ((9 + s.high) % 10)) at hd
+  by_cases ho : s.overflow = 0
+  · simp only [portDelay, if_pos ho]
+  · rw [if_neg ho] at hd
+    have hn := congrArg Int.toNat hd
+    change s.delay.toNat = (9 + s.high) % 10 at hn
+    have hq : (9 + s.high) % 10 = 9 * s.low := by omega
+    simp only [portDelay, if_neg ho, hn, hq]
+
+private theorem nine_rigid_prefix_order {a b : Frame}
+    (e : MotifEdge a b) (hInput : a.motif = [9])
+    (hOutput : e.outMotif = [9]) (hLeft : e.outLeft = b.left) :
+    (e.port.low = 0 → listValue a.left ≤ listValue b.left) ∧
+    (e.port.low = 1 → listValue b.left < listValue a.left) ∧
+    (e.port.low = 0 → e.overflow = 1 →
+      listValue a.left < listValue b.left) := by
+  have hloop : PairPath e.port [9] [9] e.port := by
+    simpa only [hInput, hOutput] using e.loop
+  have hp := path_overflow e.prefixPath
+  change e.port.overflow = e.overflow at hp
+  have hd := nine_port_delay hloop
+  rw [hp] at hd
+  by_cases ho : e.overflow = 0
+  · obtain ⟨H, hH, hbalance⟩ := path_flat_value e.prefixPath ho
+    change listValue e.outLeft + 10 ^ a.left.length * e.port.low =
+      listValue a.left + 0 + H at hbalance
+    rw [hLeft] at hbalance
+    refine ⟨?_, ?_, ?_⟩
+    · intro hl
+      rw [hl] at hbalance
+      simp only [Nat.mul_zero, Nat.add_zero] at hbalance
+      omega
+    · intro hl
+      rw [hl] at hbalance
+      simp only [Nat.mul_one, Nat.add_zero] at hbalance
+      omega
+    · intro _ hg
+      omega
+  · obtain ⟨H, hH, hbalance⟩ := path_growth_value e.prefixPath ho
+    have hg : e.overflow = 1 := by
+      have hb := e.start_valid
+      omega
+    have hstart : portDelay (initial e.overflow) = 1 := by
+      rw [hg]
+      rfl
+    change listValue e.outLeft + 10 ^ a.left.length * e.port.low +
+        10 ^ a.left.length * portDelay e.port =
+      listValue a.left + 0 + portDelay (initial e.overflow) + 10 * H
+        at hbalance
+    rw [hLeft, hstart, hd, if_neg ho] at hbalance
+    refine ⟨?_, ?_, ?_⟩
+    · intro hl
+      rw [hl] at hbalance
+      simp only [Nat.mul_zero, Nat.add_zero] at hbalance
+      omega
+    · intro hl
+      rw [hl] at hbalance
+      simp only [Nat.mul_one, Nat.add_zero] at hbalance
+      omega
+    · intro hl _
+      rw [hl] at hbalance
+      simp only [Nat.mul_zero, Nat.add_zero] at hbalance
+      omega
+
+/-- Exact order of the original little-endian left cap. The literal
+output/target alignment is an explicit premise; full return will supply
+it from the admitted rigid-left theorem. The right cap and true center
+remain fields of the complete original edge. -/
+theorem nine_preserving_prefix_order {a b : Frame}
+    (e : MotifEdge a b) (hInput : a.motif = [9])
+    (hOutput : e.outMotif = [9]) (hLeft : e.outLeft = b.left) :
+    (e.port.low = 0 →
+      value (fun j => a.left.getD j 0) a.left.length ≤
+        value (fun j => b.left.getD j 0) b.left.length) ∧
+    (e.port.low = 1 →
+      value (fun j => b.left.getD j 0) b.left.length <
+        value (fun j => a.left.getD j 0) a.left.length) ∧
+    (e.port.low = 0 → e.overflow = 1 →
+      value (fun j => a.left.getD j 0) a.left.length <
+        value (fun j => b.left.getD j 0) b.left.length) := by
+  simpa only [value_list] using
+    nine_rigid_prefix_order e hInput hOutput hLeft
+
+
+
+private theorem nine_defect_formula (a : Frame) (hInput : a.motif = [9]) :
+    centralDefect a =
+      9 * (1 + (V (⟨a.right, a.center⟩ : Word) : Int) -
+        ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int)) := by
+  unfold centralDefect
+  rw [hInput]
+  change (9 : Int) + 9 * (V (⟨a.right, a.center⟩ : Word) : Int) -
+      (10 : Int) ^ width (⟨a.right, a.center⟩ : Word) * 9 =
+    9 * (1 + (V (⟨a.right, a.center⟩ : Word) : Int) -
+      ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int))
+  rw [Int.natCast_pow]
+  simp only [Int.mul_sub, Int.mul_add, Int.mul_one]
+  omega
+
+private theorem edge_central_quotient {a b : Frame} (e : MotifEdge a b) :
+    (V (⟨a.right, a.center⟩ : Word) + e.port.low) /
+      10 ^ width (⟨a.right, a.center⟩ : Word) = e.port.high := by
+  have h := path_terminal_high e.suffix a.center e.terminal
+  rw [endCarry_value, ← V_eq_listValue] at h
+  exact h
+
+/-- The original complete suffix and true terminal center determine
+the sign, rather than a freely chosen exterior carry. For a preserving
+nine loop, low zero is exactly positive central defect and low one is
+exactly negative central defect. -/
+theorem nine_preserving_port_defect_sign {a b : Frame}
+    (e : MotifEdge a b) (hInput : a.motif = [9])
+    (hOutput : e.outMotif = [9]) :
+    (e.port.low = 0 ↔ 0 < centralDefect a) ∧
+      (e.port.low = 1 ↔ centralDefect a < 0) := by
+  have hloop : PairPath e.port [9] [9] e.port := by
+    simpa only [hInput, hOutput] using e.loop
+  have hc := singleton_nine_loop_carries hloop
+  have hquot := edge_central_quotient e
+  have hformula := nine_defect_formula a hInput
+  have hpow : 0 < 10 ^ width (⟨a.right, a.center⟩ : Word) :=
+    Nat.pow_pos (by decide)
+  have hzero : e.port.low = 0 → 0 < centralDefect a := by
+    intro hl
+    have hh : e.port.high = 1 := by omega
+    have hq := hquot
+    rw [hl, hh, Nat.add_zero] at hq
+    have hdecomp := Nat.mod_add_div (V (⟨a.right, a.center⟩ : Word))
+      (10 ^ width (⟨a.right, a.center⟩ : Word))
+    rw [hq, Nat.mul_one] at hdecomp
+    have hle : 10 ^ width (⟨a.right, a.center⟩ : Word) ≤
+        V (⟨a.right, a.center⟩ : Word) := by omega
+    have hcast :
+        ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) ≤
+          (V (⟨a.right, a.center⟩ : Word) : Int) :=
+      Int.ofNat_le.mpr hle
+    rw [hformula]
+    omega
+  have hone : e.port.low = 1 → centralDefect a < 0 := by
+    intro hl
+    have hh : e.port.high = 0 := by omega
+    have hq := hquot
+    rw [hl, hh] at hq
+    have hlt := Nat.lt_of_div_eq_zero hpow hq
+    have hcast :
+        Int.ofNat (V (⟨a.right, a.center⟩ : Word) + 1) <
+          Int.ofNat (10 ^ width (⟨a.right, a.center⟩ : Word)) :=
+      Int.ofNat_lt.mpr hlt
+    rw [Int.ofNat_add] at hcast
+    change (V (⟨a.right, a.center⟩ : Word) : Int) + 1 <
+      ((10 ^ width (⟨a.right, a.center⟩ : Word) : Nat) : Int) at hcast
+    rw [hformula]
+    omega
+  refine ⟨⟨hzero, ?_⟩, ⟨hone, ?_⟩⟩
+  · intro hpos
+    by_cases hl : e.port.low = 0
+    · exact hl
+    · have he : e.port.low = 1 := by omega
+      have hn := hone he
+      omega
+  · intro hneg
+    by_cases hl : e.port.low = 1
+    · exact hl
+    · have he : e.port.low = 0 := by omega
+      have hn := hzero he
+      omega
+
+private theorem increasing_chain (p : Nat) (v : Nat → Nat)
+    (hstep : ∀ j, j < p → v j ≤ v (j + 1)) :
+    ∀ n, n ≤ p → ∀ j, j ≤ n → v j ≤ v n := by
+  intro n
+  induction n with
+  | zero =>
+    intro _ j hj
+    have hz : j = 0 := by omega
+    subst j
+    exact Nat.le_refl _
+  | succ n ih =>
+    intro hn j hj
+    by_cases hjn : j ≤ n
+    · exact Nat.le_trans (ih (by omega) j hjn) (hstep n (by omega))
+    · have he : j = n + 1 := by omega
+      subst j
+      exact Nat.le_refl _
+
+private theorem edge_terminal_zero {a b : Frame} (e : MotifEdge a b)
+    (he : e.overflow = 0) :
+    (terminalExtra e.finish a.center).toList.length = 0 := by
+  have hp := path_overflow e.prefixPath
+  change e.port.overflow = e.overflow at hp
+  have hs := path_overflow e.suffix
+  have hz : e.finish.overflow = 0 := hs.trans (hp.trans he)
+  simp only [terminalExtra, hz, if_pos rfl, Option.toList, List.length_nil]
+
+private theorem phase_return_has_growth {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (t : Nat) (ht : 0 < t)
+    (hphase : (certificateState C i 2 t).1 = i) :
+    ∃ j, ∃ hj : j < t,
+      (C.edge (certificateState C i 2 j).1).overflow = 1 := by
+  classical
+  apply Classical.byContradiction
+  intro hnone
+  have hzero : ∀ j, j < t →
+      (C.edge (certificateState C i 2 j).1).overflow = 0 := by
+    intro j hj
+    have hb := (C.edge (certificateState C i 2 j).1).start_valid
+    have hn : (C.edge (certificateState C i 2 j).1).overflow ≠ 1 := by
+      intro hone
+      exact hnone ⟨j, hj, hone⟩
+    omega
+  let x : Nat → Nat := fun j =>
+    (terminalExtra (C.edge (certificateState C i 2 j).1).finish
+      (C.frame (certificateState C i 2 j).1).center).toList.length
+  have hpositive := (motif_phase_terminal_frequency C i t ht hphase x
+    (fun _ _ => rfl)).1
+  have hx : ∀ j, j < t → x j = 0 := by
+    intro j hj
+    exact edge_terminal_zero (C.edge (certificateState C i 2 j).1)
+      (hzero j hj)
+  have hsum : ∀ n, n ≤ t → budgetSum x n = 0 := by
+    intro n
+    induction n with
+    | zero =>
+      intro _
+      rfl
+    | succ n ih =>
+      intro hn
+      rw [budgetSum, ih (by omega), hx n (by omega)]
+  have hz := hsum t (Nat.le_refl t)
+  omega
+
+
+
+private theorem nine_phase_two_signs {p : Nat} (C : MotifDynamics p)
+    (i : Fin p) (t : Nat) (ht : 0 < t)
+    (hphase : (certificateState C i 2 t).1 = i)
+    (hInitial : (C.frame i).motif = [9]) :
+    (∃ j, j < t ∧
+      0 < centralDefect (C.frame (certificateState C i 2 j).1)) ∧
+    (∃ j, j < t ∧
+      centralDefect (C.frame (certificateState C i 2 j).1) < 0) := by
+  classical
+  let f : Nat → Frame := fun j => C.frame (certificateState C i 2 j).1
+  let e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)) :=
+    fun j _ => C.edge (certificateState C i 2 j).1
+  have hreturn : f t = f 0 := congrArg C.frame hphase
+  have hInitial' : (f 0).motif = [9] := hInitial
+  have hnine := (returned_singleton_nine_phase_constraint
+    t ht f e hreturn hInitial').1
+  have houtput : ∀ j (hj : j < t), (e j hj).outMotif = [9] := by
+    intro j hj
+    have h := (returning_cycle_rigid_left t f e hreturn j hj).2.2.2.1
+    exact h.trans (hnine (j + 1) (by omega))
+  have halign : ∀ j (hj : j < t), (e j hj).outLeft = (f (j + 1)).left := by
+    intro j hj
+    have hr := returning_cycle_rigid_left t f e hreturn j hj
+    have hnonempty : (f (j + 1)).motif ≠ [] := by
+      rw [hnine (j + 1) (by omega)]
+      simp only [List.cons_ne_nil]
+    have hgain := hr.2.2.1 hnonempty
+    have h := (e j hj).left_layout
+    rw [hgain, hr.2.1] at h
+    simpa only [motifPower, List.append_nil] using h
+  have horder : ∀ j (hj : j < t),
+      ((e j hj).port.low = 0 →
+        listValue (f j).left ≤ listValue (f (j + 1)).left) ∧
+      ((e j hj).port.low = 1 →
+        listValue (f (j + 1)).left < listValue (f j).left) ∧
+      ((e j hj).port.low = 0 → (e j hj).overflow = 1 →
+        listValue (f j).left < listValue (f (j + 1)).left) := by
+    intro j hj
+    exact nine_rigid_prefix_order (e j hj) (hnine j (by omega))
+      (houtput j hj) (halign j hj)
+  have hbits : ∀ j (hj : j < t),
+      (e j hj).port.low = 0 ∨ (e j hj).port.low = 1 := by
+    intro j hj
+    have hloop : PairPath (e j hj).port [9] [9] (e j hj).port := by
+      simpa only [hnine j (by omega), houtput j hj] using (e j hj).loop
+    have hc := singleton_nine_loop_carries hloop
+    omega
+  have hzero : ∃ j, ∃ hj : j < t, (e j hj).port.low = 0 := by
+    apply Classical.byContradiction
+    intro hnone
+    have hone : ∀ j (hj : j < t), (e j hj).port.low = 1 := by
+      intro j hj
+      rcases hbits j hj with hz | ho
+      · exact False.elim (hnone ⟨j, hj, hz⟩)
+      · exact ho
+    have hdecrease : ∀ n, n ≤ t →
+        listValue (f n).left ≤ listValue (f 0).left := by
+      intro n
+      induction n with
+      | zero =>
+        intro _
+        exact Nat.le_refl _
+      | succ n ih =>
+        intro hn
+        have hj : n < t := by omega
+        have hs := (horder n hj).2.1 (hone n hj)
+        exact Nat.le_trans (Nat.le_of_lt hs) (ih (by omega))
+    have hb : t - 1 < t := by omega
+    have hl := (horder (t - 1) hb).2.1 (hone (t - 1) hb)
+    have hle := hdecrease (t - 1) (by omega)
+    have hlast : t - 1 + 1 = t := by omega
+    rw [hlast, hreturn] at hl
+    omega
+  have hone : ∃ j, ∃ hj : j < t, (e j hj).port.low = 1 := by
+    apply Classical.byContradiction
+    intro hnone
+    have hzeroAll : ∀ j (hj : j < t), (e j hj).port.low = 0 := by
+      intro j hj
+      rcases hbits j hj with hz | ho
+      · exact hz
+      · exact False.elim (hnone ⟨j, hj, ho⟩)
+    let v : Nat → Nat := fun j => listValue (f j).left
+    have hstep : ∀ j, j < t → v j ≤ v (j + 1) := by
+      intro j hj
+      exact (horder j hj).1 (hzeroAll j hj)
+    obtain ⟨j, hj, hg⟩ := phase_return_has_growth C i t ht hphase
+    have hstrict := (horder j hj).2.2 (hzeroAll j hj) hg
+    have hlo := increasing_chain t v hstep j (by omega) 0 (Nat.zero_le j)
+    have hhi := increasing_chain t v hstep t (Nat.le_refl t)
+      (j + 1) (by omega)
+    have hv : v t = v 0 := by
+      change listValue (f t).left = listValue (f 0).left
+      rw [hreturn]
+    change v j < v (j + 1) at hstrict
+    omega
+  obtain ⟨j, hj, hz⟩ := hzero
+  obtain ⟨r, hr, ho⟩ := hone
+  have hs0 := nine_preserving_port_defect_sign (e j hj)
+    (hnine j (by omega)) (houtput j hj)
+  have hs1 := nine_preserving_port_defect_sign (e r hr)
+    (hnine r (by omega)) (houtput r hr)
+  exact ⟨⟨j, hj, hs0.1.mp hz⟩, ⟨r, hr, hs1.2.mp ho⟩⟩
+
+
+private def cycleDynamics
+    (t : Nat) (ht : 0 < t) (f : Nat → Frame)
+    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))
+    (hreturn : f t = f 0) : MotifDynamics t where
+  frame := fun j => f j.val
+  next := fun j =>
+    if hj : j.val + 1 < t then ⟨j.val + 1, hj⟩ else ⟨0, ht⟩
+  edge := by
+    intro j
+    by_cases hj : j.val + 1 < t
+    · simpa only [dif_pos hj] using e j.val j.isLt
+    · have hlast : j.val + 1 = t := by
+        have hb := j.isLt
+        omega
+      simpa only [dif_neg hj, hlast, hreturn] using e j.val j.isLt
+
+private theorem cycle_phase_at
+    (t : Nat) (ht : 0 < t) (f : Nat → Frame)
+    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))
+    (hreturn : f t = f 0) (j : Nat) (hj : j < t) :
+    (certificateState (cycleDynamics t ht f e hreturn)
+      ⟨0, ht⟩ 2 j).1 = ⟨j, hj⟩ := by
+  revert hj
+  induction j with
+  | zero =>
+    intro hj
+    apply Fin.ext
+    rfl
+  | succ j ih =>
+    intro hj
+    have hj0 : j < t := by omega
+    have hs := ih hj0
+    change (cycleDynamics t ht f e hreturn).next
+      (certificateState (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ 2 j).1 =
+        ⟨j + 1, hj⟩
+    rw [hs]
+    change (if h : j + 1 < t then (⟨j + 1, h⟩ : Fin t) else ⟨0, ht⟩) =
+      ⟨j + 1, hj⟩
+    rw [dif_pos hj]
+
+private theorem cycle_phase_return
+    (t : Nat) (ht : 0 < t) (f : Nat → Frame)
+    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))
+    (hreturn : f t = f 0) :
+    (certificateState (cycleDynamics t ht f e hreturn)
+      ⟨0, ht⟩ 2 t).1 = ⟨0, ht⟩ := by
+  have hlast : t - 1 + 1 = t := by omega
+  have hb : t - 1 < t := by omega
+  have hs := cycle_phase_at t ht f e hreturn (t - 1) hb
+  calc
+    (certificateState (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ 2 t).1 =
+        (certificateState (cycleDynamics t ht f e hreturn)
+          ⟨0, ht⟩ 2 ((t - 1) + 1)).1 := by rw [hlast]
+    _ = (cycleDynamics t ht f e hreturn).next ⟨t - 1, hb⟩ := by
+      change (cycleDynamics t ht f e hreturn).next
+        (certificateState (cycleDynamics t ht f e hreturn)
+          ⟨0, ht⟩ 2 (t - 1)).1 = _
+      rw [hs]
+    _ = ⟨0, ht⟩ := by
+      change (if h : t - 1 + 1 < t then
+          (⟨t - 1 + 1, h⟩ : Fin t) else ⟨0, ht⟩) = ⟨0, ht⟩
+      rw [dif_neg (by omega : ¬ t - 1 + 1 < t)]
+
+
+/-- Every positive complete returned singleton-nine path visits both
+complementary low carries and both signs of the literal central defect.
+The right caps, true centers, complete ports, and arbitrary overflow
+calendar are retained. This is not a contradiction or an existence
+theorem: a candidate return must genuinely cross the two sectors. -/
+theorem returned_singleton_nine_two_signs
+    (p : Nat) (hp : 0 < p) (f : Nat → Frame)
+    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))
+    (hReturn : f p = f 0) (hInitial : (f 0).motif = [9]) :
+    (∃ j, ∃ hj : j < p,
+      (e j hj).port.low = 0 ∧ 0 < centralDefect (f j)) ∧
+    (∃ j, ∃ hj : j < p,
+      (e j hj).port.low = 1 ∧ centralDefect (f j) < 0) := by
+  let C := cycleDynamics p hp f e hReturn
+  let i : Fin p := ⟨0, hp⟩
+  have hphase : (certificateState C i 2 p).1 = i :=
+    cycle_phase_return p hp f e hReturn
+  have hInitial' : (C.frame i).motif = [9] := hInitial
+  obtain ⟨⟨j, hj, hpos⟩, ⟨r, hr, hneg⟩⟩ :=
+    nine_phase_two_signs C i p hp hphase hInitial'
+  have hsj : (certificateState C i 2 j).1 = (⟨j, hj⟩ : Fin p) :=
+    cycle_phase_at p hp f e hReturn j hj
+  have hsr : (certificateState C i 2 r).1 = (⟨r, hr⟩ : Fin p) :=
+    cycle_phase_at p hp f e hReturn r hr
+  rw [hsj] at hpos
+  rw [hsr] at hneg
+  change 0 < centralDefect (f j) at hpos
+  change centralDefect (f r) < 0 at hneg
+  have hnine := (returned_singleton_nine_phase_constraint
+    p hp f e hReturn hInitial).1
+  have hout : ∀ n (hn : n < p), (e n hn).outMotif = [9] := by
+    intro n hn
+    have h := (returning_cycle_rigid_left p f e hReturn n hn).2.2.2.1
+    exact h.trans (hnine (n + 1) (by omega))
+  have hs0 := nine_preserving_port_defect_sign (e j hj)
+    (hnine j (by omega)) (hout j hj)
+  have hs1 := nine_preserving_port_defect_sign (e r hr)
+    (hnine r (by omega)) (hout r hr)
+  exact ⟨⟨j, hj, hs0.1.mpr hpos, hpos⟩,
+    ⟨r, hr, hs1.2.mpr hneg, hneg⟩⟩
+
+#print axioms P196.OriginalMotifNineReturnSigns.nine_preserving_prefix_order
+#print axioms P196.OriginalMotifNineReturnSigns.nine_preserving_port_defect_sign
+#print axioms P196.OriginalMotifNineReturnSigns.returned_singleton_nine_two_signs
+
+end P196.OriginalMotifNineReturnSigns

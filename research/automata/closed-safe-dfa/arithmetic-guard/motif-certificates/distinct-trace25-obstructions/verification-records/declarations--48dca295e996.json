@@ -1,0 +1,490 @@
+{
+  "schema": "P196_COMPLETE_OWN_DECLARATIONS_V1",
+  "subject": {
+    "module": "P196.OriginalMotifDistinctTrace25",
+    "source": {
+      "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+      "bytes": 9439,
+      "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+    },
+    "driver": {
+      "git_blob": "728f77a6d3380fad81a0734b1868e89a191cc903",
+      "bytes": 1486,
+      "sha256": "9c6a5f52ba77a3c8fe6120b0718d12ec24c753601e2c03a1af901ac8721e15be"
+    }
+  },
+  "whole_source_utf8": "import P196.OriginalMotifCycleBudget\nimport P196.OriginalMotifZeroDefectEntry\nimport P196.OriginalMotifBaseSafety\n\n/-! Independent obstruction at the folded input of original orbit step 25.\nThe full accepting trace has seven pairwise distinct states, so NO\nnonempty complete motif edge can occur, even with nonzero central defect.\nPrivate trace assembly adapters are reused literally from Frontier's\nEscapeTrace632b draft; no dependence on its unqualified declarations.\nFinite arithmetic is expressed as ordinary kernel decide obligations.\nSOURCE_ONLY_UNCOMPILED. -/\nnamespace P196.OriginalMotifDistinctTrace25\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget P196.OriginalMotifBaseSafety\nopen P196.OriginalArithmeticGuard (V)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 8000000\n\nprivate theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)\n\nprivate theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s := by\n  induction n with\n  | zero => exact PairPath.nil s\n  | succ n ih => exact path_append h ih\n\nprivate theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append,List.sum_nil,Nat.zero_add]\n  | cons a xs ih =>\n      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]\n\n/-- Prefix extension preserves every later trace state, including the\nmarked end of the first motif copy. -/\nprivate theorem path_prepend_trace {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ (zs : List Nat) (p : Nat → State), p 0 = t →\n      (∀ i, i < zs.length →\n        Transition (p i) (zs.getD i 0) (p (i + 1))) →\n      ∃ r : Nat → State,\n        r 0 = s ∧\n        (∀ j, r (xs.length + j) = p j) ∧\n        ∀ i, i < (xs ++ zs).length →\n          Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1)) := by\n  induction hp with\n  | nil s =>\n      intro zs p h0 htrace\n      refine ⟨p, h0, ?_, ?_⟩\n      · intro j\n        simp only [List.length_nil, Nat.zero_add]\n      · exact htrace\n  | @cons s t u q xs ys he ht ih =>\n      intro zs p h0 htrace\n      obtain ⟨r, hr0, hrshift, hrtrace⟩ := ih zs p h0 htrace\n      let r' : Nat → State\n        | 0 => s\n        | i + 1 => r i\n      refine ⟨r', rfl, ?_, ?_⟩\n      · intro j\n        change r' ((xs.length + 1) + j) = p j\n        rw [show (xs.length + 1) + j = (xs.length + j) + 1 by omega]\n        exact hrshift j\n      · intro i hi\n        cases i with\n        | zero =>\n            change Transition s q (r 0)\n            rw [hr0]\n            exact he\n        | succ i =>\n            change Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1))\n            apply hrtrace i\n            simp only [List.cons_append, List.length_cons] at hi\n            omega\n\n\nprivate def rowPairs : List Nat := [16,16,0,2,1,17]\nprivate def rowWord : Word := ⟨rowPairs, some 14⟩\n\nprivate def rowTrace : Nat → State\n  | 0 => ⟨1,0,1,1,false⟩\n  | 1 => ⟨1,1,1,7,true⟩\n  | 2 => ⟨1,1,0,6,true⟩\n  | 3 => ⟨1,0,0,0,true⟩\n  | 4 => ⟨1,0,0,2,true⟩\n  | 5 => ⟨1,0,1,2,true⟩\n  | _ => ⟨1,1,1,8,true⟩\n\nprivate theorem row_columns :\n    ∀ i : Fin 6, columns rowWord i.val = rowPairs.getD i.val 0 := by\n  decide\n\nprivate theorem row_trace_accepts :\n    Accepts (width rowWord) (columns rowWord) rowTrace := by\n  refine ⟨⟨1, by decide, rfl⟩, ?_, ?_⟩\n  · have h : ∀ i : Fin 6,\n        Transition (rowTrace i.val) (columns rowWord i.val)\n          (rowTrace (i.val + 1)) := by decide\n    intro i hi\n    exact h ⟨i, hi⟩\n  · decide\n\nprivate theorem row_trace_no_collision :\n    ∀ l r : Fin 7, l.val < r.val →\n      rowTrace l.val = rowTrace r.val → False := by decide\n\ntheorem row25_fold_no_nonempty_edge\n    (a b : Frame) (k : Nat)\n    (hNonempty : a.motif ≠ [])\n    (hWord : a.word k = (⟨[16,16,0,2,1,17], some 14⟩ : Word)) :\n    ¬ Nonempty (MotifEdge a b) := by\n  rintro ⟨e⟩\n  have hpairs :\n      (a.left ++ motifPower a.motif (k + 1)) ++ a.right = rowPairs :=\n    congrArg Word.pairs hWord\n  have hcenter : a.center = some 14 := congrArg Word.center hWord\n  have hwords :\n      a.left ++ (a.motif ++ (motifPower a.motif k ++ a.right)) = rowPairs := by\n    simpa only [motifPower, List.append_assoc] using hpairs\n  have htail := path_append (loop_power e.loop k) e.suffix\n  obtain ⟨pt, ht0, htEnd, htTrace, _⟩ := htail.realization\n  obtain ⟨pl, hl0, hlShift, hlTrace⟩ :=\n    path_prepend_trace e.loop (motifPower a.motif k ++ a.right)\n      pt ht0 htTrace\n  obtain ⟨p, h0, hShift, hTrace⟩ :=\n    path_prepend_trace e.prefixPath\n      (a.motif ++ (motifPower a.motif k ++ a.right)) pl hl0 hlTrace\n  have hPortLeft : p a.left.length = e.port := by\n    simpa only [Nat.add_zero, hl0] using hShift 0\n  have hPortRight : p (a.left.length + a.motif.length) = e.port := by\n    calc\n      p (a.left.length + a.motif.length) = pl a.motif.length :=\n        hShift a.motif.length\n      _ = pt 0 := by simpa only [Nat.add_zero] using hlShift 0\n      _ = e.port := ht0\n  have hend :\n      p (a.left.length +\n        (a.motif.length + (motifPower a.motif k ++ a.right).length)) = e.finish :=\n    (hShift _).trans ((hlShift _).trans htEnd)\n  have hlen :\n      a.left.length +\n        (a.motif.length + (motifPower a.motif k ++ a.right).length) = 6 := by\n    simpa only [List.length_append] using congrArg List.length hwords\n  rw [hlen] at hend\n  rw [hwords] at hTrace\n  have hp : Accepts (width rowWord) (columns rowWord) p := by\n    refine ⟨⟨e.overflow, e.start_valid, h0⟩, ?_, ?_⟩\n    · intro j hj\n      rw [row_columns ⟨j, hj⟩]\n      exact hTrace j hj\n    · change Terminal (p 6) (some 14)\n      rw [hend, ← hcenter]\n      exact e.terminal\n  have hr : Ready rowWord := by\n    have hs := (motif_edge_sound e k).1\n    rw [hWord] at hs\n    exact hs\n  have ha := ready_admissible hr\n  have hagree : ∀ j, j ≤ 6 → p j = rowTrace j := by\n    intro j hj\n    exact (accepting_state_eq_actual _ _ p ha hp j hj).trans\n      (accepting_state_eq_actual _ _ rowTrace ha row_trace_accepts j hj).symm\n  have hmpos : 0 < a.motif.length := List.length_pos_iff.mpr hNonempty\n  have hportEq :\n      rowTrace a.left.length =\n        rowTrace (a.left.length + a.motif.length) := by\n    rw [← hagree a.left.length (by omega),\n      ← hagree (a.left.length + a.motif.length) (by omega),\n      hPortLeft, hPortRight]\n  let l : Fin 7 := ⟨a.left.length, by omega⟩\n  let r : Fin 7 := ⟨a.left.length + a.motif.length, by omega⟩\n  have hlt : l.val < r.val := by\n    change a.left.length < a.left.length + a.motif.length\n    omega\n  have heq : rowTrace l.val = rowTrace r.val := by\n    change rowTrace a.left.length = rowTrace (a.left.length + a.motif.length)\n    exact hportEq\n  exact row_trace_no_collision l r hlt heq\n\nprivate def rowDigits (i : Nat) : Nat :=\n  ([8,8,0,1,0,8,7,9,1,1,0,8,8] : List Nat).getD i 0\n\ntheorem row25_original_attachment :\n    ∃ d : Nat → Nat,\n      Canonical (Lychrel196.orbit 196 25) d 13 ∧\n      foldPrefix 13 (columnSum d 13) =\n        (⟨[16,16,0,2,1,17], some 14⟩ : Word) ∧\n      V (⟨[16,16,0,2,1,17], some 14⟩ : Word) =\n        Lychrel196.orbit 196 26 ∧\n      V (⟨[16,16,0,2,1,17], some 14⟩ : Word) = 17602285712176 := by\n  have hd : ∀ i : Fin 13, rowDigits i.val ≤ 9 := by decide\n  exact ⟨rowDigits, ⟨by decide, fun i hi => hd ⟨i,hi⟩,\n    by decide, by decide⟩, by decide, by decide, by decide⟩\n\n/-- Iterate the existing original word operation, without modifying it. -/\ndef futureWord : Nat → Word → Word\n  | 0, w => w\n  | n + 1, w => futureWord n (stepWord w)\n\n/-- Any supplied complete finite certificate is forward closed for every\nfinite number of steps. A hit of the injective-trace row is impossible.\nThis is independent of centralDefect, positive mass, or return period. -/\ntheorem certificate_never_hits_row25_fold\n    {p : Nat} (C : BaseSafeMotifCertificate p) (i : Fin p)\n    (k n : Nat) (hNonempty : (C.frame i).motif ≠ []) :\n    futureWord n ((C.frame i).word k) ≠\n      (⟨[16,16,0,2,1,17], some 14⟩ : Word) := by\n  induction n generalizing i k with\n  | zero =>\n      intro h\n      exact row25_fold_no_nonempty_edge\n        (C.frame i) (C.frame (C.next i)) k hNonempty h ⟨C.edge i⟩\n  | succ n ih =>\n      have hn : (C.frame (C.next i)).motif ≠ [] := by\n        apply List.length_pos_iff.mp\n        rw [edge_motif_length (C.edge i)]\n        exact List.length_pos_iff.mpr hNonempty\n      change futureWord n (stepWord ((C.frame i).word k)) ≠ _\n      rw [(motif_edge_sound (C.edge i) k).2]\n      exact ih (C.next i) (k + (C.edge i).added) hn\n\n#print axioms P196.OriginalMotifDistinctTrace25.row25_fold_no_nonempty_edge\n#print axioms P196.OriginalMotifDistinctTrace25.row25_original_attachment\n#print axioms P196.OriginalMotifDistinctTrace25.certificate_never_hits_row25_fold\n\nend P196.OriginalMotifDistinctTrace25\n",
+  "declarations": [
+    {
+      "name": "path_append",
+      "private": true,
+      "source_start_utf16": 1009,
+      "source_end_utf16": 1359,
+      "full_header": "private theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u",
+      "full_declaration": "private theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)",
+      "index": 0,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.path_append",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 1009,
+      "source_end_byte": 1363,
+      "header_identity": {
+        "git_blob": "2fba8a507e7228b13a4d0fdcc54f535484cf6862",
+        "bytes": 196,
+        "sha256": "79a48cc7f5f01f8372854f8bfff0c43700c4e36a2f32ef08328dd34e974f737f"
+      },
+      "declaration_identity": {
+        "git_blob": "a263b02c4217b4cccc949031340907322bddd23b",
+        "bytes": 354,
+        "sha256": "04cdd94d984c18572b7d4bf2033e3f956d08ede0739c0da162a4d202d6278a0c"
+      }
+    },
+    {
+      "name": "loop_power",
+      "private": true,
+      "source_start_utf16": 1361,
+      "source_end_utf16": 1604,
+      "full_header": "private theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s",
+      "full_declaration": "private theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s := by\n  induction n with\n  | zero => exact PairPath.nil s\n  | succ n ih => exact path_append h ih",
+      "index": 1,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.loop_power",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 1365,
+      "source_end_byte": 1608,
+      "header_identity": {
+        "git_blob": "0bcd2d017ec5ba68cc8b3ce7e2e3cc1c06b64b33",
+        "bytes": 145,
+        "sha256": "86564466bfd53bfbb403cbf5ace23cfb1b4d793697dce21412e4704c94c715ac"
+      },
+      "declaration_identity": {
+        "git_blob": "053a20020388dd58ad1df8e013f54d691b6cc79c",
+        "bytes": 243,
+        "sha256": "099dcaa745aaa4fb44e93c9520b1ed570e1b02c3a1f972ed101bd08bfe7bc2b0"
+      }
+    },
+    {
+      "name": "nat_sum_append",
+      "private": true,
+      "source_start_utf16": 1606,
+      "source_end_utf16": 1871,
+      "full_header": "private theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum",
+      "full_declaration": "private theorem nat_sum_append (xs ys : List Nat) :\n    (xs++ys).sum=xs.sum+ys.sum := by\n  induction xs with\n  | nil =>\n      simp only [List.nil_append,List.sum_nil,Nat.zero_add]\n  | cons a xs ih =>\n      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]",
+      "index": 2,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.nat_sum_append",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 1610,
+      "source_end_byte": 1875,
+      "header_identity": {
+        "git_blob": "f8fb1ba254e25b4038520b20b70da3276d25b235",
+        "bytes": 82,
+        "sha256": "0414b15cbb271dedddafed61efedf7448710de235b83df05d5c673a3282243ca"
+      },
+      "declaration_identity": {
+        "git_blob": "72f8ece4994e01e4500f995bee07c5a25511372d",
+        "bytes": 265,
+        "sha256": "244063b93d6e3d85099903c3caabfee60d7ada0f7541eb9a7c2c03e321b8bf2e"
+      }
+    },
+    {
+      "name": "path_prepend_trace",
+      "private": true,
+      "source_start_utf16": 1982,
+      "source_end_utf16": 3296,
+      "full_header": "private theorem path_prepend_trace {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ (zs : List Nat) (p : Nat → State), p 0 = t →\n      (∀ i, i < zs.length →\n        Transition (p i) (zs.getD i 0) (p (i + 1))) →\n      ∃ r : Nat → State,\n        r 0 = s ∧\n        (∀ j, r (xs.length + j) = p j) ∧\n        ∀ i, i < (xs ++ zs).length →\n          Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1))",
+      "full_declaration": "private theorem path_prepend_trace {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ (zs : List Nat) (p : Nat → State), p 0 = t →\n      (∀ i, i < zs.length →\n        Transition (p i) (zs.getD i 0) (p (i + 1))) →\n      ∃ r : Nat → State,\n        r 0 = s ∧\n        (∀ j, r (xs.length + j) = p j) ∧\n        ∀ i, i < (xs ++ zs).length →\n          Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1)) := by\n  induction hp with\n  | nil s =>\n      intro zs p h0 htrace\n      refine ⟨p, h0, ?_, ?_⟩\n      · intro j\n        simp only [List.length_nil, Nat.zero_add]\n      · exact htrace\n  | @cons s t u q xs ys he ht ih =>\n      intro zs p h0 htrace\n      obtain ⟨r, hr0, hrshift, hrtrace⟩ := ih zs p h0 htrace\n      let r' : Nat → State\n        | 0 => s\n        | i + 1 => r i\n      refine ⟨r', rfl, ?_, ?_⟩\n      · intro j\n        change r' ((xs.length + 1) + j) = p j\n        rw [show (xs.length + 1) + j = (xs.length + j) + 1 by omega]\n        exact hrshift j\n      · intro i hi\n        cases i with\n        | zero =>\n            change Transition s q (r 0)\n            rw [hr0]\n            exact he\n        | succ i =>\n            change Transition (r i) ((xs ++ zs).getD i 0) (r (i + 1))\n            apply hrtrace i\n            simp only [List.cons_append, List.length_cons] at hi\n            omega",
+      "index": 3,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.path_prepend_trace",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 1986,
+      "source_end_byte": 3344,
+      "header_identity": {
+        "git_blob": "b9c6fe96d289a69c9a6640f78afb7e4758f72da8",
+        "bytes": 440,
+        "sha256": "5c5ea6ea5b98af30cac6a32a547bf25e26a081b2f0bced21c3aeb1a6a42b9750"
+      },
+      "declaration_identity": {
+        "git_blob": "bffa954e41bf42913474c6c0a05cee96728812fe",
+        "bytes": 1358,
+        "sha256": "7364f053b31cfd82a4816a6eddde140306e561c9ee502f7dae5fedbf1db1b14c"
+      }
+    },
+    {
+      "name": "rowPairs",
+      "private": true,
+      "source_start_utf16": 3299,
+      "source_end_utf16": 3350,
+      "full_header": "private def rowPairs : List Nat",
+      "full_declaration": "private def rowPairs : List Nat := [16,16,0,2,1,17]",
+      "index": 4,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.rowPairs",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 3347,
+      "source_end_byte": 3398,
+      "header_identity": {
+        "git_blob": "99988f9e9644b6a64ac1cf6211d7f3182ebebb2e",
+        "bytes": 31,
+        "sha256": "2339d1d176728589b94ebf52ec4cc99a0197026020d76f35cbcc17e5a4506ce2"
+      },
+      "declaration_identity": {
+        "git_blob": "f8d3d0ae1950b90c24f171dade9150d515aaea5e",
+        "bytes": 51,
+        "sha256": "c33a185756caa28889fd48185dec5957bafed3edb05414cd8df4a77822cb22b0"
+      }
+    },
+    {
+      "name": "rowWord",
+      "private": true,
+      "source_start_utf16": 3351,
+      "source_end_utf16": 3400,
+      "full_header": "private def rowWord : Word",
+      "full_declaration": "private def rowWord : Word := ⟨rowPairs, some 14⟩",
+      "index": 5,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.rowWord",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 3399,
+      "source_end_byte": 3452,
+      "header_identity": {
+        "git_blob": "ab97638a84b338ef087413fcbeae5641dfe4efa2",
+        "bytes": 26,
+        "sha256": "cff363c45e10cddb68a7e4f1d286c3bdfeeb0b446a8fb5b87e89ff17ec56e699"
+      },
+      "declaration_identity": {
+        "git_blob": "156b631f5f8f2ac478cff88fdfbe015be1246dbf",
+        "bytes": 53,
+        "sha256": "926a3badc8169ecf8a25e380fe74c0ec146b76648a792d2be9463d4e1940cd12"
+      }
+    },
+    {
+      "name": "rowTrace",
+      "private": true,
+      "source_start_utf16": 3402,
+      "source_end_utf16": 3605,
+      "full_header": "private def rowTrace : Nat → State",
+      "full_declaration": "private def rowTrace : Nat → State\n  | 0 => ⟨1,0,1,1,false⟩\n  | 1 => ⟨1,1,1,7,true⟩\n  | 2 => ⟨1,1,0,6,true⟩\n  | 3 => ⟨1,0,0,0,true⟩\n  | 4 => ⟨1,0,0,2,true⟩\n  | 5 => ⟨1,0,1,2,true⟩\n  | _ => ⟨1,1,1,8,true⟩",
+      "index": 6,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.rowTrace",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 3454,
+      "source_end_byte": 3687,
+      "header_identity": {
+        "git_blob": "7d5462fd1ab651ca0a11848c4d11838e6d7c6df8",
+        "bytes": 36,
+        "sha256": "b2ca564349de4156832cf25a356671ecd61b83a1d83cdc7f598ebe7963addb2c"
+      },
+      "declaration_identity": {
+        "git_blob": "ac97f7f15291e2adb628c974415329012e67ff11",
+        "bytes": 233,
+        "sha256": "65c74f0ebcb301a3207353e51d0370bc06c7b5218ea44d346bbda51e45c8b189"
+      }
+    },
+    {
+      "name": "row_columns",
+      "private": true,
+      "source_start_utf16": 3607,
+      "source_end_utf16": 3714,
+      "full_header": "private theorem row_columns :\n    ∀ i : Fin 6, columns rowWord i.val = rowPairs.getD i.val 0",
+      "full_declaration": "private theorem row_columns :\n    ∀ i : Fin 6, columns rowWord i.val = rowPairs.getD i.val 0 := by\n  decide",
+      "index": 7,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.row_columns",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 3689,
+      "source_end_byte": 3798,
+      "header_identity": {
+        "git_blob": "085c30649150b66b6ac19a2d87b67e25125be241",
+        "bytes": 94,
+        "sha256": "d6dc3cf2420115cd42f78e28312fc845f2d1f63c60d411af2c10ac5588b6b24a"
+      },
+      "declaration_identity": {
+        "git_blob": "7dc005f673d2768128c2633af71f42fd34f2c7b0",
+        "bytes": 109,
+        "sha256": "29892749199a579a96f9b6b7510793e68f029db1c6ea786fd474a4def081045d"
+      }
+    },
+    {
+      "name": "row_trace_accepts",
+      "private": true,
+      "source_start_utf16": 3716,
+      "source_end_utf16": 4029,
+      "full_header": "private theorem row_trace_accepts :\n    Accepts (width rowWord) (columns rowWord) rowTrace",
+      "full_declaration": "private theorem row_trace_accepts :\n    Accepts (width rowWord) (columns rowWord) rowTrace := by\n  refine ⟨⟨1, by decide, rfl⟩, ?_, ?_⟩\n  · have h : ∀ i : Fin 6,\n        Transition (rowTrace i.val) (columns rowWord i.val)\n          (rowTrace (i.val + 1)) := by decide\n    intro i hi\n    exact h ⟨i, hi⟩\n  · decide",
+      "index": 8,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.row_trace_accepts",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 3800,
+      "source_end_byte": 4129,
+      "header_identity": {
+        "git_blob": "1a0aec1ed4d9ee28ac0518e72091085a5463155d",
+        "bytes": 90,
+        "sha256": "277909e068545fb2d6c2c73736aa00739ec1670402e35b01d48a9d3b46f876bb"
+      },
+      "declaration_identity": {
+        "git_blob": "5b2d67b2bf1b9efd0bf8f12c12e516016c320b16",
+        "bytes": 329,
+        "sha256": "9a064af8636ef26953c8ade8045c793f2a6b92de3158df21e6beec8917c21198"
+      }
+    },
+    {
+      "name": "row_trace_no_collision",
+      "private": true,
+      "source_start_utf16": 4031,
+      "source_end_utf16": 4165,
+      "full_header": "private theorem row_trace_no_collision :\n    ∀ l r : Fin 7, l.val < r.val →\n      rowTrace l.val = rowTrace r.val → False",
+      "full_declaration": "private theorem row_trace_no_collision :\n    ∀ l r : Fin 7, l.val < r.val →\n      rowTrace l.val = rowTrace r.val → False := by decide",
+      "index": 9,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.row_trace_no_collision",
+      "kind": "theorem",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 4131,
+      "source_end_byte": 4271,
+      "header_identity": {
+        "git_blob": "108cc03391937f45533ecee81e17518f4d5bc122",
+        "bytes": 127,
+        "sha256": "fd92fe25c782d3d1c13d89df58d506adca92f7b63b6d90ebf02db452cdc8a120"
+      },
+      "declaration_identity": {
+        "git_blob": "1351c7e786e03021dfbb9bd3f042c58618b4c753",
+        "bytes": 140,
+        "sha256": "56f70dc798d7ba7515f8d6765fa357aebc74c6a56a8800295a176994802d521e"
+      }
+    },
+    {
+      "name": "row25_fold_no_nonempty_edge",
+      "private": false,
+      "source_start_utf16": 4167,
+      "source_end_utf16": 7178,
+      "full_header": "theorem row25_fold_no_nonempty_edge\n    (a b : Frame) (k : Nat)\n    (hNonempty : a.motif ≠ [])\n    (hWord : a.word k = (⟨[16,16,0,2,1,17], some 14⟩ : Word)) :\n    ¬ Nonempty (MotifEdge a b)",
+      "full_declaration": "theorem row25_fold_no_nonempty_edge\n    (a b : Frame) (k : Nat)\n    (hNonempty : a.motif ≠ [])\n    (hWord : a.word k = (⟨[16,16,0,2,1,17], some 14⟩ : Word)) :\n    ¬ Nonempty (MotifEdge a b) := by\n  rintro ⟨e⟩\n  have hpairs :\n      (a.left ++ motifPower a.motif (k + 1)) ++ a.right = rowPairs :=\n    congrArg Word.pairs hWord\n  have hcenter : a.center = some 14 := congrArg Word.center hWord\n  have hwords :\n      a.left ++ (a.motif ++ (motifPower a.motif k ++ a.right)) = rowPairs := by\n    simpa only [motifPower, List.append_assoc] using hpairs\n  have htail := path_append (loop_power e.loop k) e.suffix\n  obtain ⟨pt, ht0, htEnd, htTrace, _⟩ := htail.realization\n  obtain ⟨pl, hl0, hlShift, hlTrace⟩ :=\n    path_prepend_trace e.loop (motifPower a.motif k ++ a.right)\n      pt ht0 htTrace\n  obtain ⟨p, h0, hShift, hTrace⟩ :=\n    path_prepend_trace e.prefixPath\n      (a.motif ++ (motifPower a.motif k ++ a.right)) pl hl0 hlTrace\n  have hPortLeft : p a.left.length = e.port := by\n    simpa only [Nat.add_zero, hl0] using hShift 0\n  have hPortRight : p (a.left.length + a.motif.length) = e.port := by\n    calc\n      p (a.left.length + a.motif.length) = pl a.motif.length :=\n        hShift a.motif.length\n      _ = pt 0 := by simpa only [Nat.add_zero] using hlShift 0\n      _ = e.port := ht0\n  have hend :\n      p (a.left.length +\n        (a.motif.length + (motifPower a.motif k ++ a.right).length)) = e.finish :=\n    (hShift _).trans ((hlShift _).trans htEnd)\n  have hlen :\n      a.left.length +\n        (a.motif.length + (motifPower a.motif k ++ a.right).length) = 6 := by\n    simpa only [List.length_append] using congrArg List.length hwords\n  rw [hlen] at hend\n  rw [hwords] at hTrace\n  have hp : Accepts (width rowWord) (columns rowWord) p := by\n    refine ⟨⟨e.overflow, e.start_valid, h0⟩, ?_, ?_⟩\n    · intro j hj\n      rw [row_columns ⟨j, hj⟩]\n      exact hTrace j hj\n    · change Terminal (p 6) (some 14)\n      rw [hend, ← hcenter]\n      exact e.terminal\n  have hr : Ready rowWord := by\n    have hs := (motif_edge_sound e k).1\n    rw [hWord] at hs\n    exact hs\n  have ha := ready_admissible hr\n  have hagree : ∀ j, j ≤ 6 → p j = rowTrace j := by\n    intro j hj\n    exact (accepting_state_eq_actual _ _ p ha hp j hj).trans\n      (accepting_state_eq_actual _ _ rowTrace ha row_trace_accepts j hj).symm\n  have hmpos : 0 < a.motif.length := List.length_pos_iff.mpr hNonempty\n  have hportEq :\n      rowTrace a.left.length =\n        rowTrace (a.left.length + a.motif.length) := by\n    rw [← hagree a.left.length (by omega),\n      ← hagree (a.left.length + a.motif.length) (by omega),\n      hPortLeft, hPortRight]\n  let l : Fin 7 := ⟨a.left.length, by omega⟩\n  let r : Fin 7 := ⟨a.left.length + a.motif.length, by omega⟩\n  have hlt : l.val < r.val := by\n    change a.left.length < a.left.length + a.motif.length\n    omega\n  have heq : rowTrace l.val = rowTrace r.val := by\n    change rowTrace a.left.length = rowTrace (a.left.length + a.motif.length)\n    exact hportEq\n  exact row_trace_no_collision l r hlt heq",
+      "index": 10,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.row25_fold_no_nonempty_edge",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 4273,
+      "source_end_byte": 7341,
+      "header_identity": {
+        "git_blob": "42e5118ca4136f5c663b16df5e9236d739453900",
+        "bytes": 196,
+        "sha256": "a72d7d1469318398cfc2865d5cb212a70dac69bfa8b28661c4d7364bdc6fe57f"
+      },
+      "declaration_identity": {
+        "git_blob": "27f00f51fd446a1267b8401cbbe6410be691812f",
+        "bytes": 3068,
+        "sha256": "6c9b9b717e7b5f9d1854ff9e83e6dbe2e2c395bdf6d204006f0423b4b28df856"
+      }
+    },
+    {
+      "name": "rowDigits",
+      "private": true,
+      "source_start_utf16": 7180,
+      "source_end_utf16": 7272,
+      "full_header": "private def rowDigits (i : Nat) : Nat",
+      "full_declaration": "private def rowDigits (i : Nat) : Nat :=\n  ([8,8,0,1,0,8,7,9,1,1,0,8,8] : List Nat).getD i 0",
+      "index": 11,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.rowDigits",
+      "kind": "def",
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 7343,
+      "source_end_byte": 7435,
+      "header_identity": {
+        "git_blob": "13b6d8c017861cf08d67ef39852d06537158b709",
+        "bytes": 37,
+        "sha256": "df51444cbea5f9f54782e3531896fcca64456e2a0e257c291549951a0af235fe"
+      },
+      "declaration_identity": {
+        "git_blob": "1ad0ceb653b4c3f3496a797e21cf8ee69148e1e9",
+        "bytes": 92,
+        "sha256": "00222efd09ad623c10a45b2c87ea1cd91668f0515fd469dc28b874f204bbd8a4"
+      }
+    },
+    {
+      "name": "row25_original_attachment",
+      "private": false,
+      "source_start_utf16": 7274,
+      "source_end_utf16": 7788,
+      "full_header": "theorem row25_original_attachment :\n    ∃ d : Nat → Nat,\n      Canonical (Lychrel196.orbit 196 25) d 13 ∧\n      foldPrefix 13 (columnSum d 13) =\n        (⟨[16,16,0,2,1,17], some 14⟩ : Word) ∧\n      V (⟨[16,16,0,2,1,17], some 14⟩ : Word) =\n        Lychrel196.orbit 196 26 ∧\n      V (⟨[16,16,0,2,1,17], some 14⟩ : Word) = 17602285712176",
+      "full_declaration": "theorem row25_original_attachment :\n    ∃ d : Nat → Nat,\n      Canonical (Lychrel196.orbit 196 25) d 13 ∧\n      foldPrefix 13 (columnSum d 13) =\n        (⟨[16,16,0,2,1,17], some 14⟩ : Word) ∧\n      V (⟨[16,16,0,2,1,17], some 14⟩ : Word) =\n        Lychrel196.orbit 196 26 ∧\n      V (⟨[16,16,0,2,1,17], some 14⟩ : Word) = 17602285712176 := by\n  have hd : ∀ i : Fin 13, rowDigits i.val ≤ 9 := by decide\n  exact ⟨rowDigits, ⟨by decide, fun i hi => hd ⟨i,hi⟩,\n    by decide, by decide⟩, by decide, by decide, by decide⟩",
+      "index": 12,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.row25_original_attachment",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 7437,
+      "source_end_byte": 7989,
+      "header_identity": {
+        "git_blob": "cd988d1f5fec9ad62c6c19b65f0ccc2dd61ac67e",
+        "bytes": 356,
+        "sha256": "93d3a1d8bfec2ff4bf59c27e3a30e3611ad7e304ff3100737ffe55640bc6fa79"
+      },
+      "declaration_identity": {
+        "git_blob": "71aea576e55f79b00280fe6ef623e039ba1640d1",
+        "bytes": 552,
+        "sha256": "c3db5da14454bb2a61dbc6371dd64ac9de5aedae6e0903dcc279f9f36cb7a155"
+      }
+    },
+    {
+      "name": "futureWord",
+      "private": false,
+      "source_start_utf16": 7865,
+      "source_end_utf16": 7955,
+      "full_header": "def futureWord : Nat → Word → Word",
+      "full_declaration": "def futureWord : Nat → Word → Word\n  | 0, w => w\n  | n + 1, w => futureWord n (stepWord w)",
+      "index": 13,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.futureWord",
+      "kind": "def",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 8066,
+      "source_end_byte": 8160,
+      "header_identity": {
+        "git_blob": "4e8486ba6db3fa233d46e357fdf6bde21fb1decc",
+        "bytes": 38,
+        "sha256": "e633d7123301f200d5f2293ba256e1108c8e900cd694ec454f191a3979b8025a"
+      },
+      "declaration_identity": {
+        "git_blob": "d82f33ddcb2af4adc385a63a11a5d5b3d44dd237",
+        "bytes": 94,
+        "sha256": "8b210a7c6b53198d82d8897425074330cb0bc19fa5d73d88c84dc822869d5164"
+      }
+    },
+    {
+      "name": "certificate_never_hits_row25_fold",
+      "private": false,
+      "source_start_utf16": 8176,
+      "source_end_utf16": 8945,
+      "full_header": "theorem certificate_never_hits_row25_fold\n    {p : Nat} (C : BaseSafeMotifCertificate p) (i : Fin p)\n    (k n : Nat) (hNonempty : (C.frame i).motif ≠ []) :\n    futureWord n ((C.frame i).word k) ≠\n      (⟨[16,16,0,2,1,17], some 14⟩ : Word)",
+      "full_declaration": "theorem certificate_never_hits_row25_fold\n    {p : Nat} (C : BaseSafeMotifCertificate p) (i : Fin p)\n    (k n : Nat) (hNonempty : (C.frame i).motif ≠ []) :\n    futureWord n ((C.frame i).word k) ≠\n      (⟨[16,16,0,2,1,17], some 14⟩ : Word) := by\n  induction n generalizing i k with\n  | zero =>\n      intro h\n      exact row25_fold_no_nonempty_edge\n        (C.frame i) (C.frame (C.next i)) k hNonempty h ⟨C.edge i⟩\n  | succ n ih =>\n      have hn : (C.frame (C.next i)).motif ≠ [] := by\n        apply List.length_pos_iff.mp\n        rw [edge_motif_length (C.edge i)]\n        exact List.length_pos_iff.mpr hNonempty\n      change futureWord n (stepWord ((C.frame i).word k)) ≠ _\n      rw [(motif_edge_sound (C.edge i) k).2]\n      exact ih (C.next i) (k + (C.edge i).added) hn",
+      "index": 14,
+      "module": "P196.OriginalMotifDistinctTrace25",
+      "namespace": "P196.OriginalMotifDistinctTrace25",
+      "qualified_name": "P196.OriginalMotifDistinctTrace25.certificate_never_hits_row25_fold",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "source": {
+        "git_blob": "4f0cafe32f7def1630d78e89a76d91d9431aa563",
+        "bytes": 9439,
+        "sha256": "8e6a5624619bea5ef945e0c2fe7563e5e95f8d052c2794d97f18d51ee64a4f63"
+      },
+      "source_start_byte": 8381,
+      "source_end_byte": 9166,
+      "header_identity": {
+        "git_blob": "ae9ed9f1240515dd879aa913dc1455a81ab344b3",
+        "bytes": 246,
+        "sha256": "c025aeb6d9af0d6f8946404699b7fb075ea085040f889b19b9381d7663f834b5"
+      },
+      "declaration_identity": {
+        "git_blob": "238b8a6d49485b8d5e7e2487f13fca8698ead295",
+        "bytes": 785,
+        "sha256": "81878d36de9f7244897e746a2d3f3695161259a0218f7d82e18f30d379d0093c"
+      }
+    }
+  ],
+  "counts": {
+    "all": 15,
+    "private": 11,
+    "public": 4
+  },
+  "scope": "All exact declarations including private helpers and public futureWord definition; no source amendment."
+}
