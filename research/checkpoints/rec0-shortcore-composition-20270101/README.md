@@ -1,0 +1,24 @@
+# rec0 short-core exact gain composition — 2027-01-01 Pacific
+
+**UNRESOLVED.** No complete positive-gain return or decimal Lychrel witness. Current main README blob 883cd9f73b9cb847899faca442af6a76dc0c1275 explicitly states unresolved. Original adaptive branch README blob ef2c7ef41bc16eebf53f9f28aa21c4b6161d2f89 and previous positive-edge checkpoint 3b5190ff5e5e9c839ecb239759cf339fa6abbf1f read. Input rec0.tbl blob 968a6542a3b723e30f91e9d016e7332e945943e1. Authorized Serotine researcher 1144 inspected recent Jan 1 messages through 22615; no complete witness identified in inspected sources. This is not an exhaustive audit of all private messages or repository branches.
+
+## Exact finite composition target
+
+Use the original rec0 one-step equality and maximal stripping as in the adaptive checkpoint. A canonical symmetric centre of width n=40+s, 0<=s<=5, can be written X I reverse(X), where X has 20 coefficients and I is the full true central word. Every mirrored pair coefficient lies in 0..18; a singleton true central coefficient is even. Source canonicality is exactly X != W_t. Enumerate the first 20 inward carry layers as in the previous positive-edge criterion; the left inward bit l, right inward bit r, most recent normalized right digit v, and prefix difference flag are sufficient for merging. For fixed actual outlet h, the DP counts each prefix/carry history. The remaining centre I is enumerated exhaustively, requiring norm(I,l) to exit r. The unique carry normalization of the full source then determines the entire inward history, so the multiplicity counts distinct source words, not arbitrary incompatible ports.
+
+Let D=norm(I,l)'s digit list. In a flat phase the exact residual after stripping two tiles is pair(D); in a growth phase it is pair(D ++ [v]). This follows from the actual unstripped digit list L ++ norm(C,A) ++ e ++ M: the slice from index 40 to length-40 has exactly s or s+1 digits, respectively. It includes the last right digit v in the growth case. No further tile can strip because residual width <=6. Consequently these are the complete exact images of canonical positive-gain edges for the stated widths, including actual central parity, not a projected-port approximation. Width 39 growth and wider sources are outside this enumeration.
+
+The DP covers 858306321 source words, with deduplication to 12,221 distinct exact normalized targets across phases and widths. Every target has a reconstructed physical predecessor. All 12,221 representative first edges passed independent full-word and ordinary BigInt arithmetic. All distinct targets were advanced 80 more ordinary clocks via the original exact recurrence. There were 34 targets with a second positive edge, at target-relative clocks 16 (7),17 (3),18 (6),19 (12),24 (2),25 (4). None of the observed cumulative gains exceeded +1 from the original source and no exact normalized cycle occurred in these finite traces. This does not exclude a later cycle or a larger source centre.
+
+The second replay uses every one of the 34 double-gain representatives, chooses a sufficient finite starting reserve from the minimum observed reserve trajectory, and independently advances the original positive decimal integer for each of 81 ordinary clocks. All 2,754 transitions and 2,788 nonpalindromic states including endpoints passed, with exact template values at every time. Every trace had exactly two positive edges within those 81 clocks. Literal decimal seeds and exact positive-edge times are retained in replay.json. This is a genuine finite replenishment mechanism, not a recurrent replenishment proof.
+
+## Reproduction and verification
+
+From repository root:
+```sh
+node research/checkpoints/rec0-shortcore-composition-20270101/short_core.js > /tmp/short_core.json
+node research/checkpoints/rec0-shortcore-composition-20270101/replay.js > /tmp/short_core_replay.json
+```
+The saved JSON logs are the actual outputs of the identical function bodies executed with retrieved source data. Node is a reproduction command, not a claim of local Node execution. Exact source and original log commits: 261a9c8d7086e31c62298c6ae54a4c51ddc082d6 and 68065d7452c56eb1dee9bc5d3ce777374b258661. The replay source and log commits are 8b6f8112f78328368b34637de4ed6e3d8b662a9a and 0dab7dd445df5ab3a6184e7f337a9254c543778d. Local command -v lean, command -v lake, and ~/.elan/toolchains listing produced no paths. No new Lean compilation, kernel replay, or axiom audit. No main or accepted record changes.
+
+Next: target a third gain without a compensating loss, using the 34 full true-centre double-gain transitions as concrete ports and extending the exact central-interior product rather than treating independent images as composable. The target remains a complete normalized centre recurrence with T=80e and e>0 or a genuinely invariant nondepleting domain.
