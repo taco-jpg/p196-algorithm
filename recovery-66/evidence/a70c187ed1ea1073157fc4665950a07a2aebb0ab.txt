@@ -1,0 +1,25 @@
+return async function(H,IO,locator){
+function need(ok,label){if(!ok)throw Error(label);}
+function same(a,b){return ["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);}
+need(locator&&locator.identity,"Exact whole recovery locator");
+if(locator.availability!=="PARTS_ONLY"){
+  need(locator.availability==="WHOLE_IN_RECOVERY_TREE","Known recovery availability");
+  return (await IO.get(locator.identity.git_blob,locator.identity)).body;
+}
+const held=await IO.get(locator.delivery_index.git_blob,locator.delivery_index),index=JSON.parse(held.body);
+need(index.schema==="p196.lossless-bounded-UTF8-delivery.v1"&&index.whole_hosted===false&&index.encoding==="utf-8"&&index.complete_partition_inverse===true,"Exact lossless parts schema");
+need(same(index.whole,locator.identity)&&Array.isArray(index.parts)&&index.parts.length>0,"Whole parts identity");
+const pieces=[];let utf16=0,bytes=0;
+for(let start=0;start<index.parts.length;start+=6){
+ const group=index.parts.slice(start,start+6);
+ const fetched=await Promise.allSettled(group.map(p=>IO.get(p.identity.git_blob,p.identity)));
+ for(let j=0;j<fetched.length;j++){
+  const row=fetched[j],p=group[j];need(row.status==="fulfilled","Whole part retrieval "+p.sequence);
+  const raw=row.value.body;
+  need(p.sequence===start+j+1&&p.utf16_start===utf16&&p.utf16_end===utf16+raw.length&&p.byte_offset===bytes,"Exact ordered partition "+p.sequence);
+  need(row.value.identity.bytes<=index.maximum_part_bytes&&index.maximum_part_bytes===650000,"Bounded part "+p.sequence);
+  pieces.push(raw);utf16+=raw.length;bytes+=row.value.identity.bytes;
+ }
+}
+const raw=pieces.join("");need(bytes===locator.identity.bytes&&same(H.pin(raw),locator.identity),"Complete whole partition inverse");return raw;
+};

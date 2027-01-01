@@ -1,0 +1,124 @@
+return function(H,INPUTraw,raw){
+"use strict";
+const I=JSON.parse(INPUTraw),checks=[],models=[];
+function need(v,label){if(!v)throw Error(label);checks.push(label);}
+function canon(v){if(v===null||typeof v!=="object")return JSON.stringify(v);if(Array.isArray(v))return "["+v.map(canon).join(",")+"]";return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}";}
+function same(a,b,label){need(canon(a)===canon(b),label);}
+const pin=H.pin,clone=v=>JSON.parse(JSON.stringify(v));
+same(Object.keys(raw).sort(),I.roles.map(x=>x.role).sort(),"Exact whole review role domain");
+for(const row of I.roles)same(pin(raw[row.role]),row.identity,"Whole identity "+row.role);
+const source=JSON.parse(raw.SOURCE),pairs=JSON.parse(raw.author_pairs).pairs,author=JSON.parse(raw.author_result);
+need(source.status==="SEALED_SOURCE_ONLY"||source.status==="SEALED_CORRECTED_SOURCE_ONLY"||typeof source.status==="string","Whole corrected source status retained");
+need(author.checks===781&&author.qualified_models===26,"Exact author source/model replay counts");
+const iface=JSON.parse(raw["after:interface"]),beforeIface=JSON.parse(raw["interface-before"]);
+const files={};for(const [path,p]of Object.entries(iface.static_files)){
+ const name=path.slice(iface.directory.length+1),text=raw["after:"+name]??raw["before:"+name];
+ need(typeof text==="string","Whole selected current file "+name);same(pin(text),p,"Current interface whole file "+name);files[name]=text;
+}
+need(Object.keys(files).length===10,"Ten exact current files");
+const manifest=JSON.parse(files["controls.json"]),cfg=JSON.parse(files["configuration.json"]);
+same(Object.keys(manifest.files).sort(),Object.keys(files).filter(x=>x!=="controls.json").sort(),"Complete nine-member manifest");
+for(const [name,p]of Object.entries(manifest.files))same(p,pin(files[name]),"Manifest whole current file "+name);
+for(const [name,p]of Object.entries(cfg.data))same(p,pin(files[name]),"Whole exact provenance dependency "+name);
+same(cfg.current,I.native_source,"Current isolated source literal");
+need(cfg.expected_run_number===6&&cfg.expected_attempt===1,"Typed run6 attempt1 configuration");
+const priorCfg=JSON.parse(raw["before:configuration.json"]),inverseCfg=clone(cfg);delete inverseCfg.expected_run_number;delete inverseCfg.expected_attempt;same(inverseCfg,priorCfg,"Every original configuration field literal");
+need(cfg.Root_acquisition_grant===null&&cfg.Root_native_acceptance===null&&cfg.prior_kernel_replay_credit===0,"Source configuration grants no acquisition/replay");
+const pairRoles={"nexttrim_native.py":["before:nexttrim_native.py","after:nexttrim_native.py"],"nexttrim_delivery.py":["before:nexttrim_delivery.py","after:nexttrim_delivery.py"],"test_nexttrim.py":["before:test_nexttrim.py","after:test_nexttrim.py"],"configuration.json":["before:configuration.json","after:configuration.json"],"controls.json":["before:controls.json","after:controls.json"],"normalized-workflow":["template-before","after:workflow-template"],"inert-interface":["interface-before","after:interface"],"renderer":["renderer-before","after:renderer"]};
+same(pairs.map(x=>x.name).sort(),Object.keys(pairRoles).sort(),"Eight complete source pairs");
+let spanCount=0;
+for(const p of pairs){
+ const [a,b]=pairRoles[p.name];same(p.before.utf8,raw[a],"Whole pair preimage "+p.name);same(p.after.utf8,raw[b],"Whole pair afterimage "+p.name);
+ same(pin(p.before.utf8),p.before.identity,"Pair before identity "+p.name);same(pin(p.after.utf8),p.after.identity,"Pair after identity "+p.name);
+ let f="",back="",i=0,j=0;
+ for(const e of p.edits){
+  need(Number.isSafeInteger(e.before_start_utf16)&&e.before_start_utf16>=i,"Ordered forward span "+p.name);
+  need(Number.isSafeInteger(e.after_start_utf16)&&e.after_start_utf16>=j,"Ordered inverse span "+p.name);
+  need(p.before.utf8.slice(e.before_start_utf16,e.before_start_utf16+e.before_utf8.length)===e.before_utf8,"Exact forward span bytes "+p.name);
+  need(p.after.utf8.slice(e.after_start_utf16,e.after_start_utf16+e.after_utf8.length)===e.after_utf8,"Exact inverse span bytes "+p.name);
+  f+=p.before.utf8.slice(i,e.before_start_utf16)+e.after_utf8;back+=p.after.utf8.slice(j,e.after_start_utf16)+e.before_utf8;
+  i=e.before_start_utf16+e.before_utf8.length;j=e.after_start_utf16+e.after_utf8.length;spanCount++;
+ }
+ f+=p.before.utf8.slice(i);back+=p.after.utf8.slice(j);same(f,p.after.utf8,"Complete forward "+p.name);same(back,p.before.utf8,"Complete inverse "+p.name);
+}
+function constPin(s,name){const m=new RegExp("^"+name+"\\s*=\\s*(\\{[^\\n]*\\})\\s*$","m").exec(s);if(!m)throw Error("Missing exact JSON pin "+name);const p=JSON.parse(m[1]);if(!p||Array.isArray(p)||Object.keys(p).sort().join(",")!=="bytes,git_blob,sha256"||!Number.isSafeInteger(p.bytes)||p.bytes<0||typeof p.sha256!=="string"||!/^[a-f0-9]{64}$/.test(p.sha256)||typeof p.git_blob!=="string"||!/^[a-f0-9]{40}$/.test(p.git_blob))throw Error("Strict pin "+name);return p;}
+function imports(domain){
+ const edges=[],names=Object.keys(domain).filter(x=>x.endsWith(".py")),boot=pin(domain["nexttrim_bootstrap.py"]);
+ for(const name of names){
+  const s=domain[name];if(name==="nexttrim_bootstrap.py")continue;
+  if(canon(constPin(s,"BOOTSTRAP_PIN"))!==canon(boot))throw Error("Bootstrap whole pin "+name);
+  edges.push([name,"nexttrim_bootstrap.py"]);
+  const calls=[...s.matchAll(/(?<![A-Za-z0-9_.])B\.local_module\(/g)],matches=[...s.matchAll(/(?<![A-Za-z0-9_.])B\.local_module\("([^"]+)",([A-Z][A-Z0-9_]*)\)/g)];
+  if(calls.length!==matches.length)throw Error("Unresolved current local import "+name);
+  for(const m of matches){
+   if(!Object.hasOwn(domain,m[1])||!m[1].endsWith(".py"))throw Error("Exact selected import target "+name);
+   if(canon(constPin(s,m[2]))!==canon(pin(domain[m[1]])))throw Error("Current whole import pin "+name+" -> "+m[1]);
+   edges.push([name,m[1]]);
+  }
+ }
+ const state={};function visit(n){if(state[n]===1)throw Error("Cyclic current module import");if(state[n]===2)return;state[n]=1;for(const [a,b]of edges)if(a===n)visit(b);state[n]=2;}names.forEach(visit);
+ return edges;
+}
+const edges=imports(files);need(edges.length===13,"Eight local imports plus five bootstrap joins");
+same(edges.filter(x=>x[1]!=="nexttrim_bootstrap.py").length,8,"Exactly eight resolved current local calls");
+const bootstrap=files["nexttrim_bootstrap.py"],priorManifest=JSON.parse(raw["antecedent-controls"]);
+same(constPin(bootstrap,"MANIFEST_PIN"),pin(raw["antecedent-controls"]),"Exact unchanged predecessor manifest");
+same(constPin(bootstrap,"NATIVE_PIN"),priorManifest.files["common04_native.py"],"Exact unchanged predecessor native source");
+need(bootstrap.includes('if identity(raw(PREVIOUS/name))!=pin:raise ValueError("Complete previous control: "+name)')&&bootstrap.includes('C.match(path,expected,1048576)'),"Whole predecessor and local guards remain");
+for(const n of ["nexttrim_bootstrap.py","nexttrim_core.py","nexttrim_transport.py","source-repairs.json","run4-providers.json"])same(files[n],raw["before:"+n],"Literal unchanged production/data body "+n);
+const driver=files["nexttrim_native.py"],oldDriver=raw["before:nexttrim_native.py"];
+same(driver.slice(driver.indexOf("class Runtime(")),oldDriver.slice(oldDriver.indexOf("class Runtime(")),"Entire Runtime and main literal");
+const tests=files["test_nexttrim.py"],oldTests=raw["before:test_nexttrim.py"];
+const methodBlock=s=>{const matches=[...s.matchAll(/^    def test_[^\n]+/gm)];return matches.map(m=>{const start=m.index,tail=s.slice(start+1),n=/^(?:    def |class |def |if __name__)/m.exec(tail);return{name:m[0],body:s.slice(start,n?start+1+n.index:s.length).trimEnd()};});};
+const beforeMethods=methodBlock(oldTests),afterMethods=methodBlock(tests);need(beforeMethods.length===40&&afterMethods.length===40,"Exactly forty original test methods");
+for(let k=0;k<40;k++)same(afterMethods[k],beforeMethods[k],"Complete original case method "+k);
+same(tests.slice(tests.indexOf("\ndef main")),oldTests.slice(oldTests.indexOf("\ndef main")),"Whole original test main literal");
+function owned(s){const a=s.indexOf("class OwnedResult(unittest.TextTestResult):");if(a<0)throw Error("Missing OwnedResult");const b=s.indexOf("\ndef main",a);if(b<a)throw Error("OwnedResult boundary");return s.slice(a,b);}
+same(owned(tests),owned(raw["antecedent-tests"]),"Restored entire OwnedResult equals accepted antecedent");
+need(tests.split("class OwnedResult(").length===2&&tests.includes("resultclass=OwnedResult"),"Single exact result class consumed by unchanged main");
+need(raw["failure-stderr"].includes("NameError: name 'OwnedResult' is not defined"),"Original real missing-class failure retained");
+const block=JSON.parse(raw["Root-block"]);need(block.status==="BLOCKED_STALE_DEPENDENT_DRIVER_PIN"&&block.positive_Root_grant===null,"Rejected intermediate source retained without grant");
+const beforeDelivery=raw["before:nexttrim_delivery.py"],newDelivery=files["nexttrim_delivery.py"];
+same(beforeDelivery.replace(/^NATIVE_PIN=.*$/m,"NATIVE_PIN="+JSON.stringify(pin(driver))),newDelivery,"Delivery only current native pin replacement");
+const beforeWorkflow=raw["template-before"],workflow=raw["after:workflow-template"];
+let rebuilt=beforeWorkflow;
+for(const [oldPin,newPin]of [[pin(oldDriver),pin(driver)],[pin(beforeDelivery),pin(newDelivery)],[pin(raw["before:controls.json"]),pin(files["controls.json"])]])rebuilt=rebuilt.split(oldPin.sha256).join(newPin.sha256);
+same(rebuilt,workflow,"Workflow only exact native/delivery/manifest hashes");
+const shaCount=(s,h)=>s.split(h).length-1;
+need(shaCount(workflow,pin(driver).sha256)===34&&shaCount(workflow,pin(newDelivery).sha256)===32&&shaCount(workflow,pin(files["controls.json"]).sha256)===66,"Every34+32 checksum and66 manifest argument current");
+need(shaCount(workflow,"sha256sum --check --strict")===66,"Every checksum gate literal");
+const jobs=workflow.slice(workflow.indexOf("\njobs:\n")).split("\n").filter(x=>/^  [a-z0-9]+:$/.test(x));need(jobs.length===34,"Exactly thirty-four unchanged jobs");
+const needs=[...workflow.matchAll(/^    needs: \[([^\]]*)\]$/gm)].reduce((n,m)=>n+m[1].split(",").map(x=>x.trim()).filter(Boolean).length,0);need(needs===523,"All523 dependency edges literal");
+need(workflow.includes("contents: read")&&!workflow.includes("contents: write"),"Read-only workflow permissions literal");
+const actual=JSON.parse(raw["actual-before"]);same(actual.target,I.expected_parent,"Exact whole actual08bd target");
+for(const [path,p]of Object.entries(iface.static_before_files)){const op=actual.operations.find(x=>x.path===path);need(!!op,"Actual predecessor path "+path);same({bytes:op.after.bytes,git_blob:op.after.git_blob},{bytes:p.bytes,git_blob:p.git_blob},"Actual predecessor tuple "+path);}
+same(iface.workflow.before,pin(raw["workflow-before"]),"Whole actual prior workflow");
+same(iface.Root_input_before,pin(raw["Root-before"]),"Whole actual prior Root input");
+same(iface.configuration,pin(files["configuration.json"]),"Interface current configuration");
+same(iface.controls_manifest,pin(files["controls.json"]),"Interface current controls");
+need(iface.expected_root.expected_run_number===6&&iface.expected_root.expected_attempt===1&&iface.expected_root.native_acceptance===null,"Exact inert future Root scope");
+need(iface.counts.operation_count===7&&iface.counts.static_modified_files===5&&iface.counts.Root_input_modifications===1,"Exact7M/5 static interface");
+const rend=raw["after:renderer"],oldRend=raw["renderer-before"];
+same(rend.slice(rend.indexOf("  function strict("),rend.indexOf("  const I=")),oldRend.slice(oldRend.indexOf("  function strict("),oldRend.indexOf("  const I=")),"Whole strict duplicate-key/integer parser literal");
+for(const text of ["changedKeys.length===5","operations.length===7","parents[0]===selectedExistingCIParent","selectedExistingCIParent===I.expected_existing_ci_parent","positive_authority:null"])need(rend.includes(text),"Literal finite renderer guard "+text);
+const pathRaw={};for(const path of Object.keys(iface.static_files))pathRaw[path]=files[path.slice(iface.directory.length+1)];
+pathRaw["workflow-before"]=raw["workflow-before"];pathRaw["workflow-template"]=workflow;pathRaw["Root-before"]=raw["Root-before"];
+const api=new Function(rend)()(H,raw["after:interface"],pathRaw);need(api.positive_authority===null,"Inert renderer constructs no positive authority");
+function refusal(name,fn){let rejected=false,message=null;try{fn();}catch(e){rejected=true;message=String(e.message||e);}need(rejected,"Qualified refusal "+name);models.push({name,status:"REFUSED",qualified_JS_only:true,message});}
+refusal("genuine prior run5 Root remains refused",()=>api.render(raw["Root-before"],pin(raw["Root-before"]),I.expected_parent.commit));
+for(const text of ['{"x":1,"x":2}','{"x":1.5}','{"x":1e3}','{"x":-0}','{"x":9007199254740993}','{} trailing']){
+ refusal("strict parser "+text,()=>api.render(text,pin(text),I.expected_parent.commit));
+}
+for(const kind of ["stale-delivery-driver","stale-test-delivery","missing-pin","dynamic-import","boolean-byte-length","wrong-bootstrap","extra-pin-field"]){
+ const d={...files};
+ if(kind==="stale-delivery-driver")d["nexttrim_delivery.py"]=d["nexttrim_delivery.py"].replace(/^NATIVE_PIN=.*$/m,"NATIVE_PIN="+JSON.stringify(pin(oldDriver)));
+ if(kind==="stale-test-delivery")d["test_nexttrim.py"]=d["test_nexttrim.py"].replace(/^DELIVERY_PIN=.*$/m,"DELIVERY_PIN="+JSON.stringify(pin(beforeDelivery)));
+ if(kind==="missing-pin")d["nexttrim_delivery.py"]=d["nexttrim_delivery.py"].replace(/^NATIVE_PIN=.*\n/m,"");
+ if(kind==="dynamic-import")d["nexttrim_delivery.py"]=d["nexttrim_delivery.py"].replace('B.local_module("nexttrim_native.py",NATIVE_PIN)','B.local_module(dynamic_name,NATIVE_PIN)');
+ if(kind==="boolean-byte-length"){const p=pin(driver);p.bytes=true;d["nexttrim_delivery.py"]=d["nexttrim_delivery.py"].replace(/^NATIVE_PIN=.*$/m,"NATIVE_PIN="+JSON.stringify(p));}
+ if(kind==="wrong-bootstrap")d["nexttrim_delivery.py"]=d["nexttrim_delivery.py"].replace(/^BOOTSTRAP_PIN=.*$/m,"BOOTSTRAP_PIN="+JSON.stringify(pin(oldDriver)));
+ if(kind==="extra-pin-field"){const p=pin(driver);p.extra=false;d["nexttrim_delivery.py"]=d["nexttrim_delivery.py"].replace(/^NATIVE_PIN=.*$/m,"NATIVE_PIN="+JSON.stringify(p));}
+ refusal(kind,()=>imports(d));
+}
+return JSON.stringify({schema:"p196.native6.current-import-caller.independent-review.v1",status:"PASS_BOUNDED_SOURCE_CORRESPONDENCE_ONLY",INPUT:pin(INPUTraw),checks:checks.length,qualified_JS_models:models.length,whole_roles:I.roles.length,whole_bytes:I.roles.reduce((n,x)=>n+x.identity.bytes,0),pairs:pairs.length,spans:spanCount,current_import_edges:edges,original_methods:40,whole_Runtime_literal:true,whole_main_literal:true,restored_OwnedResult_literal:true,workflow:{jobs:34,edges:523,driver_checksums:34,delivery_checksums:32,manifest_arguments:66},native_source:I.native_source,expected_parent:I.expected_parent,expected_run:6,expected_attempt:1,Root_block:pin(raw["Root-block"]),source:pin(raw.SOURCE),author_replay:pin(raw.author_result),checks_detail:checks,models,Python_executed:false,original_endpoint_requests:0,positive_Root_render:null,CI_or_ref_actions:0,native_acceptance:null},null,2)+"\n";
+};

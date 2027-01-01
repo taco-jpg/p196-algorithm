@@ -1,0 +1,16 @@
+return function(tools,H,IO,store,load){
+ async function publish(role,raw){
+  const pin=H.pin(raw),reply=await IO.bounded(tools.mcp__codex_apps__github_fetch_blob({repository_full_name:"taco-jpg/p196-algorithm",blob_sha:pin.git_blob}),"RECOVERY_READ:"+role);
+  const body=reply.structuredContent?.content;let action;
+  if(typeof body==="string"){
+   if(JSON.stringify(H.pin(body))!==JSON.stringify(pin)||body!==raw)throw Error("RECOVERY_EXISTING_WHOLE_IDENTITY:"+role);
+   const roles=load("ULI:A946:roles")||{};roles[role]=pin;store("ULI:A946:roles",roles);if(pin.bytes<=32768)store("ULI:A946:raw:"+role,raw);action="REUSED_EXACT_ALREADY_HOSTED";
+  }else{
+   const error=reply.structuredContent?.error;
+   if(typeof error!=="string"||!/^GitHub API error 404:/.test(error))throw Error("RECOVERY_READ_NOT_PROVEN_ABSENT:"+role+":"+JSON.stringify(reply).slice(0,400));
+   const made=await IO.publish(role,raw);if(JSON.stringify(made)!==JSON.stringify(pin))throw Error("RECOVERY_PUBLICATION_PIN");action="NEW_CREATE_AND_WHOLE_READBACK";
+  }
+  const ledger=load("ULI:A946:publication-recovery-ledger")||[];ledger.push({role,identity:pin,action});store("ULI:A946:publication-recovery-ledger",ledger);return pin;
+ }
+ return{...IO,publish};
+};

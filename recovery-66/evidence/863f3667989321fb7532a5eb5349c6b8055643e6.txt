@@ -1,0 +1,265 @@
+
+return function(H,INPUTraw,raw){
+"use strict";
+const I=JSON.parse(INPUTraw),checks=[],models=[];
+function need(ok,label,category="source"){if(!ok)throw Error(category+": "+label);checks.push({category,label});}
+function c(x){if(x===null||typeof x!=="object")return JSON.stringify(x);if(Array.isArray(x))return "["+x.map(c).join(",")+"]";return "{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+c(x[k])).join(",")+"}";}
+function same(a,b,label,category){need(c(a)===c(b),label,category);}
+function clone(x){return JSON.parse(JSON.stringify(x));}
+function asciiPretty(x){return JSON.stringify(JSON.parse(c(x)),null,2).replace(/[\u007f-\uffff]/g,ch=>"\\u"+ch.charCodeAt(0).toString(16).padStart(4,"0"))+"\n";}
+function once(text,a,b,label){need(typeof a==="string"&&a.length>0&&text.split(a).length===2,label,"construction");return text.replace(a,b);}
+need(I.schema==="p196.native6.literal-runner-retry-input.v2"&&I.repository==="taco-jpg/p196-algorithm","Exact source input");
+same(Object.keys(raw).sort(),I.roles.map(r=>r.role).sort(),"Complete raw role domain","inputs");
+need(I.roles.length===30&&new Set(I.roles.map(r=>r.role)).size===30,"Exactly30 distinct whole roles","inputs");
+for(const r of I.roles){need(typeof raw[r.role]==="string","Whole UTF8 "+r.role,"inputs");same(H.pin(raw[r.role]),r.identity,"Identity "+r.role,"inputs");}
+const prior=JSON.parse(raw["antecedent-input"]),A=JSON.parse(raw["actual-before"]),oldI=JSON.parse(raw["interface-before"]),N=JSON.parse(raw["after:interface"]);
+const rootBefore=JSON.parse(raw["Root-before"]),cfg0=JSON.parse(raw["before:configuration.json"]),cfg=JSON.parse(raw["after:configuration.json"]);
+const C0=JSON.parse(raw["before:controls.json"]),C1=JSON.parse(raw["after:controls.json"]),D=N.directory;
+same(I.expected_parent,{commit:"08bd3f0e1eb100099db7f2fb58cfed9f730d49d8",tree:"eb21575dc2211dbd878ca3e347be49ed34988707",files:962},"Actual selected predecessor","actual");
+same(A.target,I.expected_parent,"Closed actual installation target","actual");
+same(N.current_snapshot,I.native_source,"Same source input","source");
+same(N.current_snapshot,{commit:"5169392ef776f95546bf460177f3bc6bb9bdc6d8",tree:"98f96c0579ebece7d60f6160d7192407c7825b19",lean_tree:"a295f67862f5b3ee7341b2c066cfa8ad5fe3f4ad"},"Native source unchanged","source");
+const actualCommit=JSON.parse(A.complete_commit_provider);
+need(actualCommit.sha===I.expected_parent.commit&&actualCommit.tree.sha===I.expected_parent.tree,"Whole actual native commit/root","actual");
+same(actualCommit.parents.map(p=>p.sha),A.parents,"Whole ordered actual parents","actual");
+same(A.counts,{A:11,M:1,D:0,R:0},"Antecedent installation11A1M","actual");
+const files=Object.keys(oldI.static_files).sort();
+need(files.length===10&&Object.keys(C0.files).length===9,"Antecedent10static/9manifest roles","carry");
+same(N.static_before_files,oldI.static_files,"Complete previous static beforeimages","actual");
+for(const path of files){
+ const name=path.slice(D.length+1),oldRaw=raw["before:"+name],p=H.pin(oldRaw);
+ same(p,oldI.static_files[path],"Old static pin "+name,"carry");
+ const ante=prior.roles.find(x=>x.role==="new:"+name);
+ need(!!ante,"Antecedent selected role "+name,"carry");same(ante.identity,p,"Antecedent whole pin "+name,"carry");
+ const op=A.operations.find(x=>x.path===path);
+ same(op?.after,{mode:"100644",type:"blob",git_blob:p.git_blob,bytes:p.bytes},"Actually installed beforeimage "+name,"actual");
+}
+same(prior.roles.find(x=>x.role==="old_tests").identity,H.pin(raw["antecedent-tests"]),"Literal result-class antecedent","carry");
+for(const [name,role]of [["workflow_template","template-before"],["interface","interface-before"],["renderer","renderer-before"]])same(prior.roles.find(x=>x.role===name).identity,H.pin(raw[role]),"Whole previous "+name,"carry");
+same(H.pin(raw["Root-before"]),A.Root_input,"Actually installed old Root input","actual");
+need(rootBefore.expected_run_number===5&&rootBefore.expected_attempt===1,"Old run5 is retained","failure");
+const beforeWorkflow=raw["template-before"].replace("__ROOT_INPUT_SHA256__",H.pin(raw["Root-before"]).sha256);
+same(H.pin(beforeWorkflow),N.workflow.before,"Exact installed workflow reconstructed from genuine prior Root","actual");
+same(A.operations.find(x=>x.path===N.workflow.path).after,{mode:"100644",type:"blob",git_blob:N.workflow.before.git_blob,bytes:N.workflow.before.bytes},"Actual workflow leaf","actual");
+const beforeDriver=raw["before:nexttrim_native.py"],afterDriver=raw["after:nexttrim_native.py"];
+const configGuard='    C.need(type(configuration.get("expected_run_number")) is int and configuration["expected_run_number"]==6\n           and type(configuration.get("expected_attempt")) is int and configuration["expected_attempt"]==1,\n           "Exact run6 attempt1 retry configuration")\n';
+let derivedDriver=once(beforeDriver,'    for key,want in (("original_LOG_requests_authorized",0),("run4_ZIP_requests_per_artifact_authorized",1),',configGuard+'    for key,want in (("original_LOG_requests_authorized",0),("run4_ZIP_requests_per_artifact_authorized",1),',"Only new typed retry-configuration guard");
+derivedDriver=once(derivedDriver,'("expected_run_number",5),("expected_attempt",1)','("expected_run_number",6),("expected_attempt",1)',"Only Root run5 to run6 literal");
+need(derivedDriver===afterDriver,"Complete driver forward and inverse scope","construction");
+need(beforeDriver.slice(beforeDriver.indexOf("\nclass Runtime"))===afterDriver.slice(afterDriver.indexOf("\nclass Runtime")),"Entire Runtime/native command/218-case caller remains literal","carry");
+const beforeDelivery=raw["before:nexttrim_delivery.py"],afterDelivery=raw["after:nexttrim_delivery.py"];
+const derivedDelivery=once(beforeDelivery,"NATIVE_PIN="+JSON.stringify(H.pin(beforeDriver)),"NATIVE_PIN="+JSON.stringify(H.pin(afterDriver)),"Exactly one delivery-to-driver pin repair");
+need(derivedDelivery===afterDelivery,"Whole delivery source differs only by exact current driver pin","construction");
+const beforeTests=raw["before:test_nexttrim.py"],afterTests=raw["after:test_nexttrim.py"];
+let derivedTests=once(beforeTests,"NATIVE_PIN="+JSON.stringify(H.pin(beforeDriver)),"NATIVE_PIN="+JSON.stringify(H.pin(afterDriver)),"Exactly selected new driver pin");
+derivedTests=once(derivedTests,"DELIVERY_PIN="+JSON.stringify(H.pin(beforeDelivery)),"DELIVERY_PIN="+JSON.stringify(H.pin(afterDelivery)),"Exactly selected delivery import pin");
+derivedTests=once(derivedTests,'      "expected_run_number":5,"expected_attempt":1,','      "expected_run_number":6,"expected_attempt":1,',"Only synthetic current grant run literal");
+derivedTests=once(derivedTests,"\n    def __init__(self,*args,**kwargs):\n        super().__init__(*args,**kwargs);self.started=[];self.passed=[]","\nclass OwnedResult(unittest.TextTestResult):\n    def __init__(self,*args,**kwargs):\n        super().__init__(*args,**kwargs);self.started=[];self.passed=[]","Restore only missing result class header");
+need(derivedTests===afterTests,"Complete new test source derives from exactly four edits","construction");
+function resultClass(s){const start=s.indexOf("class OwnedResult(unittest.TextTestResult):");if(start<0)return null;return s.slice(start,s.indexOf("\ndef main():",start));}
+const cls=resultClass(afterTests);
+need(!beforeTests.includes("class OwnedResult("),"Original missing class header remains demonstrated","failure");
+need(cls===resultClass(raw["antecedent-tests"])&&H.pin(cls).git_blob==="34cb126173f14cafba3705c0808606ab8df69ba5"&&H.pin(cls).bytes===364,"Exact literal364-byte antecedent OwnedResult restored","runner");
+const topClasses=[...afterTests.matchAll(/^class (\w+)\(/gm)].map(x=>x[1]);
+same(topClasses,["NextTrimContinuationTests","OwnedResult"],"Two exact top-level classes","runner");
+function methods(s){const out=[];for(const m of s.matchAll(/^    def (test_[0-9]{2}_[A-Za-z0-9_]+)\(self\):/gm)){const rest=s.slice(m.index+m[0].length),end=/^(?:    def |class |def )/m.exec(rest);out.push({name:m[1],utf8:s.slice(m.index,end?m.index+m[0].length+end.index:s.length)});}return out;}
+const oldMethods=methods(beforeTests),newMethods=methods(afterTests);
+need(oldMethods.length===40&&newMethods.length===40,"Exactly40 existing methods","runner");
+for(let k=0;k<40;k++){need(oldMethods[k].name===newMethods[k].name&&oldMethods[k].utf8===newMethods[k].utf8,"Literal method "+oldMethods[k].name,"runner");}
+const oldMain=beforeTests.slice(beforeTests.indexOf("\ndef main():")),main=afterTests.slice(afterTests.indexOf("\ndef main():"));
+need(main===oldMain,"Whole main/report/cleanup entry point literal","runner");
+const caseClass=afterTests.slice(afterTests.indexOf("class NextTrimContinuationTests"),afterTests.indexOf("class OwnedResult"));
+need(!/^    def (?:startTest|addSuccess|__init__)\(/m.test(caseClass),"Result callbacks no longer attach to test case","runner");
+const knownSymbols={
+ argparse:/^import argparse$/m,Path:/^from pathlib import Path$/m,unittest:/^import unittest$/m,sys:/^import sys$/m,json:/^import json$/m,
+ C:/^B=bootstrap\(\);C,P,S,R2,X2=B\.C,B\.P,B\.S,B\.R2,B\.X2$/m,
+ B:/^B=bootstrap\(\);/m,N:/^N=B\.local_module\("nexttrim_native\.py",NATIVE_PIN\)$/m,
+ NextTrimContinuationTests:/^class NextTrimContinuationTests\(unittest\.TestCase\):$/m,OwnedResult:/^class OwnedResult\(unittest\.TextTestResult\):$/m};
+const preceding=afterTests.slice(0,afterTests.indexOf("\ndef main():"));
+for(const [name,re]of Object.entries(knownSymbols))need(re.test(preceding)&&new RegExp("\\b"+name+"\\b").test(main),"Runner global symbol bound before main: "+name,"runner");
+for(const token of ['resultclass=OwnedResult','len(methods)==40 and suite.countTestCases()==40','result.testsRun==40','result.started==result.passed==methods','not result.skipped','not result.expectedFailures','not result.unexpectedSuccesses','before=={n:C.file_pin','B.previous_manifest()==prior','N.A.antecedent_inputs()==antecedent','cleanup=={"killed":[],"remaining":{}}','C.atomic(out,report,initial=True)','return 0 if good else 1'])need(main.includes(token),"Literal runner gate "+token,"runner");
+for(const k of ["failures","errors","skipped","expected_failures","unexpected_successes","unchanged_inputs","cleanup"])need(main.includes('"'+k+'"'),"Complete report field "+k,"runner");
+const derivedCfg=clone(cfg0);derivedCfg.expected_run_number=6;derivedCfg.expected_attempt=1;
+need(asciiPretty(derivedCfg)===raw["after:configuration.json"],"Canonical sorted ASCII/indent2/LF configuration with only two fields","construction");
+need(asciiPretty(cfg0)===raw["before:configuration.json"],"Literal antecedent canonical encoder","configuration");
+need(Number.isSafeInteger(cfg.expected_run_number)&&cfg.expected_run_number===6&&cfg.expected_attempt===1,"Typed run6 attempt1 configuration","configuration");
+const strippedCfg=clone(cfg);delete strippedCfg.expected_run_number;delete strippedCfg.expected_attempt;
+same(strippedCfg,cfg0,"Every source/runtime/artifact/custody/cap field unchanged","configuration");
+need(cfg.Root_acquisition_grant===null&&cfg.Root_native_acceptance===null&&cfg.prior_kernel_replay_credit===0,"Configuration remains non-authorizing","configuration");
+const derivedControls=clone(C0);
+for(const name of ["configuration.json","nexttrim_native.py","nexttrim_delivery.py","test_nexttrim.py"])derivedControls.files[name]=H.pin(raw["after:"+name]);
+need(asciiPretty(derivedControls)===raw["after:controls.json"],"Exactly four manifest member updates","construction");
+same(Object.keys(C1.files).sort(),Object.keys(C0.files).sort(),"Nine control role names unchanged","pins");
+for(const [name,p]of Object.entries(C1.files)){const body=raw["after:"+name]??raw["before:"+name];same(p,H.pin(body),"Current whole control "+name,"pins");same(p,N.static_files[D+"/"+name],"Current manifest/interface "+name,"pins");}
+same(H.pin(raw["after:controls.json"]),N.static_files[D+"/controls.json"],"Manifest own static pin","pins");
+same(N.configuration,H.pin(raw["after:configuration.json"]),"Interface configuration pin","pins");
+same(N.controls_manifest,H.pin(raw["after:controls.json"]),"Interface control pin","pins");
+const currentKeys=Object.keys(N.static_files).sort();
+same(currentKeys,files,"No static file addition/deletion","pins");
+const changed=files.filter(path=>c(N.static_files[path])!==c(N.static_before_files[path]));
+same(changed.map(x=>x.slice(D.length+1)),["configuration.json","controls.json","nexttrim_delivery.py","nexttrim_native.py","test_nexttrim.py"],"Exact five static modifications","pins");
+for(const path of files.filter(p=>!changed.includes(p)))same(N.static_files[path],oldI.static_files[path],"Unchanged static "+path,"carry");
+const oldDriverSha=H.pin(beforeDriver).sha256,newDriverSha=H.pin(afterDriver).sha256,oldControlSha=H.pin(raw["before:controls.json"]).sha256,newControlSha=H.pin(raw["after:controls.json"]).sha256;
+const wf0=raw["template-before"],wf=raw["after:workflow-template"];
+need(wf0.split(oldDriverSha).length-1===34&&wf0.split(oldControlSha).length-1===66,"Exact old embedded driver/control digest occurrences","workflow");
+need(wf===wf0.split(oldDriverSha).join(newDriverSha).split(oldControlSha).join(newControlSha).split(H.pin(beforeDelivery).sha256).join(H.pin(afterDelivery).sha256),"Whole workflow changed only embedded driver/delivery/control hashes","construction");
+same(H.pin(wf),N.workflow.template,"New workflow template pin","pins");
+need(wf.split("__ROOT_INPUT_SHA256__").length===2,"Single genuine Root digest placeholder remains","workflow");
+function schedule(text){const jobText=text.slice(text.indexOf("\njobs:\n")+7),lines=jobText.split("\n"),out=[];let row=null;for(const line of lines){const j=/^  ([A-Za-z0-9_-]+):$/.exec(line);if(j){row={id:j[1],needs:[]};out.push(row);}const m=/^    needs: \[(.*)\]$/.exec(line);if(m&&row)row.needs=m[1].split(",").map(x=>x.trim().replace(/^['"]|['"]$/g,""));}return out;}
+same(schedule(wf),schedule(wf0),"Whole job order/dependency schedule literal","workflow");
+need(schedule(wf).length===34&&schedule(wf).reduce((n,x)=>n+x.needs.length,0)===523,"34 jobs and523 dependency edges literal","workflow");
+const hashChecks=[...wf.matchAll(/printf '%s  %s\\n' '([0-9a-f]{64})' "\$(driver|delivery)" \| sha256sum --check --strict/g)];
+need(hashChecks.length===66,"Every embedded driver/delivery checksum selected","workflow");
+for(const [idx,m]of hashChecks.entries()){const expected=m[2]==="driver"?newDriverSha:m[2]==="delivery"?C1.files["nexttrim_delivery.py"].sha256:null;need(expected!==null&&m[1]===expected,"Embedded whole control checksum "+idx,"workflow");}
+const manifestArgs=[...wf.matchAll(/--manifest-sha256 ([0-9a-f]{64})/g)];
+need(manifestArgs.length===66&&manifestArgs.every(x=>x[1]===newControlSha),"All66 manifest argv digests match afterimage","workflow");
+need(!wf.includes(oldDriverSha)&&!wf.includes(oldControlSha),"No stale old driver/control checksum remains","workflow");
+const F=JSON.parse(raw["failure-closure"]),FR=JSON.parse(raw["failure-receipt"]);
+need(F.run===53175077318&&F.attempt===1&&F.head===I.expected_parent.commit&&F.selected_original_archives_acquired===0,"Closed run5 failure and zero selected original acquisitions","failure");
+need(F.source===I.native_source.commit&&F.new40_case_acceptance===null&&F.native_acceptance===null,"No run5 test/native acceptance transferred","failure");
+need(raw["failure-stderr"].includes("NameError: name 'OwnedResult' is not defined")&&raw["failure-stderr"].includes("resultclass=OwnedResult"),"Exact missing-class failure","failure");
+need(FR.returncode===1&&FR.status==="FAILED"&&FR.complete_streams===true&&FR.wall_seconds===600&&FR.address_space_bytes===8589934592,"Whole failed bounded command receipt","failure");
+same(FR.streams.stderr.git_blob,H.pin(raw["failure-stderr"]).git_blob,"Failure stream join","failure");
+for(const [k,role]of [["closure","failure-closure"],["stderr","failure-stderr"],["receipt","failure-receipt"]])same(N.retry_failure[k],H.pin(raw[role]),"Retained failure "+k,"failure");
+same(N.expected_root.run4_request_counts_before,{"18411855226":0,"18410468481":0},"Two direct-original counters remain0","configuration");
+same(N.expected_root.ordinary_same_run_product_downloads_before,{"18411855226":1},"Separate historical ordinary product use remains1","configuration");
+same(N.expected_root.closed_older_request_counts,oldI.expected_root.closed_older_request_counts,"Fourteen old original budgets stay closed","configuration");
+need(Object.keys(N.expected_root.closed_older_request_counts).length===14&&Object.values(N.expected_root.closed_older_request_counts).every(x=>x===1),"Exact closed fourteen counts","configuration");
+same(N.expected_root.run4_artifacts,oldI.expected_root.run4_artifacts,"Same two future acquisition identities only","configuration");
+const expectedRoot=clone(oldI.expected_root);expectedRoot.configuration=N.configuration;expectedRoot.controls_manifest=N.controls_manifest;expectedRoot.expected_run_number=6;
+same(N.expected_root,expectedRoot,"Root finite authority fields differ only current pins/run6","interface");
+same(N.external_root_fields,oldI.external_root_fields,"Genuine review/parent fields remain external","interface");
+same(N.authority,{Root_input:null,acquisition:null,native_acceptance:null,positive_render:null},"Author interface has no grant","interface");
+need(N.expected_existing_ci_parent===I.expected_parent.commit&&N.counts.operation_count===7&&N.counts.static_modified_files===5&&N.counts.static_new_files===0&&N.counts.Root_input_modifications===1&&N.counts.Root_input_additions===0,"Exact7M retry intent; filecount unchanged","interface");
+same(N.Root_input_before,H.pin(raw["Root-before"]),"Prior Root beforeimage","interface");
+same(N.CI_predecessor_actual,H.pin(raw["actual-before"]),"Actual predecessor proof binding","interface");
+need(N.counts.old_owned_cases===218&&N.counts.new_owned_cases===40&&N.counts.fresh_official_replays===7526&&N.counts.fresh_suffix===6493&&N.counts.literal_audits===5,"Native/fixture domains unchanged","interface");
+need(N.preservation.old218_methods_literal===true&&N.preservation.old40_methods_literal===true&&N.preservation.main_or_ref_write===false,"Literal old case/source authority limits","interface");
+const oldR=raw["renderer-before"],newR=raw["after:renderer"];
+const rendererEdits=[
+ ['[...keys,"workflow-before","workflow-template"].sort()','[...keys,"workflow-before","workflow-template","Root-before"].sort()'],
+ ['  const cfg=JSON.parse(rawByPath[I.directory+"/configuration.json"]);','  same(Object.keys(I.static_before_files).sort(),keys,"Same ten installed static paths");\n  same(H.pin(rawByPath["Root-before"]),I.Root_input_before,"Whole installed previous Root body");\n  const changedKeys=keys.filter(path=>canonical(I.static_before_files[path])!==canonical(I.static_files[path]));\n  need(changedKeys.length===5,"Exactly five current static retry modifications");\n  const cfg=JSON.parse(rawByPath[I.directory+"/configuration.json"]);'],
+ ['  need(cfg.Root_acquisition_grant===null','  need(cfg.expected_run_number===6&&cfg.expected_attempt===1&&I.expected_root.expected_run_number===6&&I.expected_root.expected_attempt===1,"Exact run6 attempt1 retry");\n  need(cfg.Root_acquisition_grant===null'],
+ ['    const operations=keys.map(path=>({status:"A",path,before:null,after:tuple(I.static_files[path])}));\n    operations.push({status:"A",path:I.Root_input_path,before:null,after:tuple(selectedRootPin)});','    const operations=changedKeys.map(path=>({status:"M",path,before:tuple(I.static_before_files[path]),after:tuple(I.static_files[path])}));\n    operations.push({status:"M",path:I.Root_input_path,before:tuple(I.Root_input_before),after:tuple(selectedRootPin)});'],
+ ['      new_files:[...keys.map(path=>({path,identity:I.static_files[path],utf8:rawByPath[path]})),','      new_files:[...changedKeys.map(path=>({path,identity:I.static_files[path],utf8:rawByPath[path]})),'],
+ ['    need(operations.filter(x=>x.status==="A").length===11&&operations.filter(x=>x.status==="M").length===1&&operations.length===12,"Only11A1M");','    need(operations.filter(x=>x.status==="A").length===0&&operations.filter(x=>x.status==="M").length===7&&operations.length===7,"Only exact seven retry modifications");']];
+let reconstructedR=oldR;for(const [k,[a,b]]of rendererEdits.entries())reconstructedR=once(reconstructedR,a,b,"Renderer exact splice "+k);
+need(reconstructedR===newR,"Whole renderer six-splice forward","construction");
+need(oldR.slice(oldR.indexOf("  function strict("),oldR.indexOf("  const I=JSON.parse(interfaceRaw)"))===newR.slice(newR.indexOf("  function strict("),newR.indexOf("  const I=JSON.parse(interfaceRaw)")),"Strict genuine Root parser literal","renderer");
+const rawByPath={};for(const path of files){const name=path.slice(D.length+1);rawByPath[path]=raw["after:"+name]??raw["before:"+name];}
+rawByPath["workflow-before"]=beforeWorkflow;rawByPath["workflow-template"]=wf;rawByPath["Root-before"]=raw["Root-before"];
+const renderer=new Function(newR)()(H,raw["after:interface"],rawByPath);
+need(renderer.positive_authority===null&&renderer.static_files===10,"Renderer initialization grants no authority","renderer");
+let priorRefusal="";try{renderer.render(raw["Root-before"],H.pin(raw["Root-before"]),I.expected_parent.commit);}catch(e){priorRefusal=String(e.message);}
+need(priorRefusal==="Exact finite current Root field configuration","Real old run5 Root grant refuses","renderer");
+function modeledReport(r,names){return r.success===true&&Number.isSafeInteger(r.ran)&&r.ran===40&&c(r.started)===c(names)&&c(r.passed)===c(names)&&["skipped","errors","failures","expected_failures","unexpected_successes"].every(k=>Array.isArray(r[k])&&r[k].length===0)&&r.unchanged===true&&c(r.cleanup)===c({killed:[],remaining:{}});}
+const methodNames=newMethods.map(x=>x.name).sort(),good={success:true,ran:40,started:methodNames,passed:methodNames,skipped:[],errors:[],failures:[],expected_failures:[],unexpected_successes:[],unchanged:true,cleanup:{killed:[],remaining:{}}};
+function model(label,ok){need(ok,label,"models");models.push({label,status:"PASS_QUALIFIED_JAVASCRIPT_MODEL_NOT_PYTHON"});}
+model("Complete40 ordered results accepted by modeled literal report gate",modeledReport(good,methodNames));
+for(const [label,mutate]of [
+ ["missing started case",x=>x.started.pop()],["missing passed case",x=>x.passed.pop()],["wrong order",x=>x.passed.reverse()],["duplicate case",x=>x.started[1]=x.started[0]],["boolean ran",x=>x.ran=true],["short count",x=>x.ran=39],
+ ["skip",x=>x.skipped.push("case")],["error",x=>x.errors.push("case")],["failure",x=>x.failures.push("case")],["expected failure",x=>x.expected_failures.push("case")],["unexpected success",x=>x.unexpected_successes.push("case")],["changed input",x=>x.unchanged=false],["remaining child",x=>x.cleanup.remaining={"1":"alive"}]
+]){const v=clone(good);mutate(v);model("Refuse "+label,!modeledReport(v,methodNames));}
+function typedRun(v){return typeof v.expected_run_number==="number"&&Number.isSafeInteger(v.expected_run_number)&&v.expected_run_number===6&&typeof v.expected_attempt==="number"&&Number.isSafeInteger(v.expected_attempt)&&v.expected_attempt===1;}
+model("Typed run6 attempt1",typedRun({expected_run_number:6,expected_attempt:1}));
+for(const v of [{expected_run_number:5,expected_attempt:1},{expected_run_number:"6",expected_attempt:1},{expected_run_number:[6],expected_attempt:1},{expected_run_number:6,expected_attempt:2},{expected_run_number:6,expected_attempt:true}])model("Refuse retry binding "+JSON.stringify(v),!typedRun(v));
+
+function currentImportClosure(H,F,previousRaw,antecedent){
+ const checks=[],edges=[],declarations=[];
+ const canonical=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canonical).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";
+ function require(v,s){if(!v)throw Error("IMPORT_PIN_CLOSURE: "+s);checks.push(s);}
+ function equal(a,b,s){require(canonical(a)===canonical(b),s);}
+ const names=Object.keys(F).sort(),M=JSON.parse(F["controls.json"]),C=JSON.parse(F["configuration.json"]),P=JSON.parse(previousRaw);
+ function prior(role){const x=antecedent.roles.filter(r=>r.role===role);require(x.length===1,"Unique prior role "+role);return x[0].identity;}
+ require(names.length===10,"Ten current files");equal(Object.keys(M.files).sort(),names.filter(n=>n!=="controls.json"),"Nine manifest roles");
+ for(const [n,p]of Object.entries(M.files))equal(p,H.pin(F[n]),"Whole manifest "+n);
+ equal(Object.keys(C.data).sort(),["run4-providers.json","source-repairs.json"],"Two exact current data roles");
+ for(const [n,p]of Object.entries(C.data))equal(p,H.pin(F[n]),"Whole data "+n);
+ equal(H.pin(previousRaw),prior("old_controls"),"Whole unchanged native4 manifest");
+ require(Object.keys(P.files).length===9,"Nine old manifest members");
+ equal(P.files["common04_native.py"],prior("old_driver"),"Previous native");
+ equal(P.files["test_common04.py"],prior("old_tests"),"Previous tests");
+ const py=names.filter(n=>n.endsWith(".py"));require(py.length===6,"Six current Python controls");let localCalls=0,boots=0;
+ for(const name of py){
+  const body=F[name],pins={},used=new Set();
+  for(const m of body.matchAll(/^([A-Z][A-Z0-9_]*_PIN)\s*=\s*(\{[^\n]+\})$/gm)){
+   require(!Object.hasOwn(pins,m[1]),"Unique pin "+name+":"+m[1]);const p=JSON.parse(m[2]);
+   require(Object.keys(p).sort().join(",")==="bytes,git_blob,sha256"&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&typeof p.git_blob==="string"&&/^[0-9a-f]{40}$/.test(p.git_blob)&&typeof p.sha256==="string"&&/^[0-9a-f]{64}$/.test(p.sha256),"Typed pin "+name+":"+m[1]);
+   pins[m[1]]=p;declarations.push({source:name,variable:m[1],identity:p});
+  }
+  const local=[...body.matchAll(/(?<![\w.])B\.local_module\("([A-Za-z_][A-Za-z0-9_]*\.py)",([A-Z][A-Z0-9_]*_PIN)\)/g)];
+  for(const m of local){
+   require(Object.hasOwn(F,m[1])&&Object.hasOwn(pins,m[2]),"Defined target/pin "+name+" -> "+m[1]);
+   equal(pins[m[2]],H.pin(F[m[1]]),"Exact local module "+name+" -> "+m[1]);used.add(m[2]);
+   edges.push({source:name,target:m[1],variable:m[2],identity:pins[m[2]],kind:"B.local_module"});localCalls++;
+  }
+  const external=[...body.matchAll(/B\.N\.B\.local_module\("test_common04\.py",B\.PREVIOUS_MANIFEST\["files"\]\["test_common04\.py"\]\)/g)];
+  require(external.length===(name==="test_nexttrim.py"?1:0),"Exact prior test call "+name);
+  require([...body.matchAll(/\.local_module\(/g)].length===local.length+external.length,"All local_module calls covered "+name);
+  if(name==="nexttrim_bootstrap.py"){
+   equal(pins.MANIFEST_PIN,H.pin(previousRaw),"Bootstrap prior manifest");equal(pins.ROOT_PIN,prior("old_Root"),"Bootstrap prior Root");equal(pins.NATIVE_PIN,P.files["common04_native.py"],"Bootstrap prior native");
+   for(const k of ["MANIFEST_PIN","ROOT_PIN","NATIVE_PIN"])used.add(k);
+   require(body.includes('path=PACKAGE/name;C.match(path,expected,1048576)')&&body.indexOf("C.match(path,expected,1048576)")<body.indexOf('spec=importlib.util.spec_from_file_location("completed_"+name[:-3],path)'),"Local import checks whole pin first");
+   require(body.includes('PREVIOUS = PACKAGE.parent / "public-p196-completed-common04"')&&body.includes('if PREVIOUS_MANIFEST["files"]["common04_native.py"]!=NATIVE_PIN:'),"Literal previous package boundary");
+  }else{
+   equal(pins.BOOTSTRAP_PIN,H.pin(F["nexttrim_bootstrap.py"]),"Exact bootstrap "+name);
+   require(body.includes('path=Path(__file__).with_name("nexttrim_bootstrap.py");raw=path.read_bytes()')&&body.includes('if identity!=BOOTSTRAP_PIN:raise ValueError("Exact '+(["nexttrim_core.py","nexttrim_transport.py"].includes(name)?"completed-common04":"completed-prefix")+' bootstrap")'),"Checked bootstrap import "+name);
+   used.add("BOOTSTRAP_PIN");edges.push({source:name,target:"nexttrim_bootstrap.py",variable:"BOOTSTRAP_PIN",identity:pins.BOOTSTRAP_PIN,kind:"checked bootstrap"});boots++;
+  }
+  equal([...used].sort(),Object.keys(pins).sort(),"All literal pins consumed "+name);
+ }
+ require(localCalls===8&&boots===5&&edges.length===13&&declarations.length===16,"Eight local calls/five bootstrap/sixteen pins");
+ const active=new Set(),done=new Set(),order=[];
+ function visit(name){require(!active.has(name),"Acyclic at "+name);if(done.has(name))return;active.add(name);for(const e of edges.filter(x=>x.source===name))visit(e.target);active.delete(name);done.add(name);order.push(name);}
+ for(const name of py)visit(name);require(done.size===6,"Complete six-node import graph");
+ return {files:10,manifest_members:9,data_files:2,python_files:6,local_calls:8,bootstrap_joins:5,literal_pin_declarations:16,edges,declarations,topological_order:order,external_test_helper:P.files["test_common04.py"],external_manifest:H.pin(previousRaw),conditions:checks.length,checks,Python_import_execution:false};
+}
+
+const currentFiles={};for(const path of files){const name=path.slice(D.length+1);currentFiles[name]=raw["after:"+name]??raw["before:"+name];}
+const importClosure=currentImportClosure(H,currentFiles,raw["antecedent-controls"],prior);
+for(const label of importClosure.checks)need(true,label,"complete_import_closure");
+const blocked=JSON.parse(raw["Root-block"]);
+need(blocked.status==="BLOCKED_STALE_DEPENDENT_DRIVER_PIN"&&blocked.CI_actions===0&&blocked.positive_Root_grant===null&&blocked.native_acceptance===null,"Preserved Root rejection before any CI/grant","review-history");
+need(blocked.independent_local_import_closure.length===8&&blocked.independent_local_import_closure.filter(x=>x.match===false).length===1,"Exact previously missed delivery import edge","review-history");
+const badEdge=blocked.independent_local_import_closure.find(x=>x.match===false);
+same(badEdge.selected,H.pin(beforeDriver),"Rejected old delivery driver pin","review-history");
+same(badEdge.actual,H.pin(afterDriver),"Same unchanged intended new driver","review-history");
+function importModel(label,mutate){
+ const F=clone(currentFiles);mutate(F);const M=JSON.parse(F["controls.json"]);
+ for(const name of Object.keys(M.files))M.files[name]=H.pin(F[name]);
+ F["controls.json"]=asciiPretty(M);
+ let refusal="";try{currentImportClosure(H,F,raw["antecedent-controls"],prior);}catch(e){refusal=String(e.message);}
+ model(label,refusal.startsWith("IMPORT_PIN_CLOSURE: "));
+}
+importModel("Refuse original blocked stale delivery-to-driver pin even with a coherent manifest",F=>F["nexttrim_delivery.py"]=beforeDelivery);
+importModel("Refuse stale test-to-delivery pin even with a coherent manifest",F=>F["test_nexttrim.py"]=F["test_nexttrim.py"].replace("DELIVERY_PIN="+JSON.stringify(H.pin(afterDelivery)),"DELIVERY_PIN="+JSON.stringify(H.pin(beforeDelivery))));
+importModel("Refuse missing defined local pin",F=>F["nexttrim_delivery.py"]=F["nexttrim_delivery.py"].replace(/^NATIVE_PIN=.*\n/m,""));
+importModel("Refuse a dynamic unaccounted local-module target",F=>F["nexttrim_delivery.py"]=F["nexttrim_delivery.py"].replace('B.local_module("nexttrim_native.py",NATIVE_PIN)','B.local_module(dynamic_name,NATIVE_PIN)'));
+importModel("Refuse a boolean pin byte length",F=>F["nexttrim_delivery.py"]=F["nexttrim_delivery.py"].replace("NATIVE_PIN="+JSON.stringify(H.pin(afterDriver)),"NATIVE_PIN="+JSON.stringify({...H.pin(afterDriver),bytes:true})));
+importModel("Refuse a stale checked bootstrap identity",F=>F["nexttrim_core.py"]=F["nexttrim_core.py"].replace("BOOTSTRAP_PIN="+JSON.stringify(H.pin(currentFiles["nexttrim_bootstrap.py"])),"BOOTSTRAP_PIN="+JSON.stringify({...H.pin(currentFiles["nexttrim_bootstrap.py"]),bytes:1})));
+
+function pair(name,before,after){
+ const x=before.match(/[^\n]*\n|[^\n]+$/g)||[],y=after.match(/[^\n]*\n|[^\n]+$/g)||[];let i=0,j=0,bi=0,ai=0;const edits=[];
+ while(i<x.length||j<y.length){if(i<x.length&&j<y.length&&x[i]===y[j]){bi+=x[i++].length;ai+=y[j++].length;continue;}let found=null;
+  for(let d=1;d<=80&&!found;d++)for(let di=0;di<=d;di++){const dj=d-di;if(i+di<x.length&&j+dj<y.length&&x[i+di]===y[j+dj]){found=[di,dj];break;}}
+  if(!found)found=[x.length-i,y.length-j];const a=x.slice(i,i+found[0]).join(""),b=y.slice(j,j+found[1]).join("");edits.push({before_start_utf16:bi,after_start_utf16:ai,before_utf8:a,after_utf8:b});bi+=a.length;ai+=b.length;i+=found[0];j+=found[1];
+ }
+ let forward=before,inverse=after;
+ for(const e of edits.slice().reverse()){need(forward.slice(e.before_start_utf16,e.before_start_utf16+e.before_utf8.length)===e.before_utf8,"Exact forward span "+name,"pairs");forward=forward.slice(0,e.before_start_utf16)+e.after_utf8+forward.slice(e.before_start_utf16+e.before_utf8.length);}
+ for(const e of edits.slice().reverse()){need(inverse.slice(e.after_start_utf16,e.after_start_utf16+e.after_utf8.length)===e.after_utf8,"Exact inverse span "+name,"pairs");inverse=inverse.slice(0,e.after_start_utf16)+e.before_utf8+inverse.slice(e.after_start_utf16+e.after_utf8.length);}
+ need(forward===after&&inverse===before,"Complete two-way byte inverse "+name,"pairs");
+ return{name,before:{identity:H.pin(before),utf8:before},after:{identity:H.pin(after),utf8:after},edits};
+}
+const pairs=[pair("nexttrim_native.py",beforeDriver,afterDriver),pair("nexttrim_delivery.py",beforeDelivery,afterDelivery),pair("test_nexttrim.py",beforeTests,afterTests),pair("configuration.json",raw["before:configuration.json"],raw["after:configuration.json"]),pair("controls.json",raw["before:controls.json"],raw["after:controls.json"]),pair("normalized-workflow",wf0,wf),pair("inert-interface",raw["interface-before"],raw["after:interface"]),pair("renderer",oldR,newR)];
+const pairRaw=JSON.stringify({schema:"p196.native6.whole-source-pairs.v1",status:"SOURCE_ONLY_COMPLETE_FORWARD_AND_INVERSE",pairs},null,2)+"\n";
+const categories={};for(const x of checks)categories[x.category]=(categories[x.category]||0)+1;
+const result={schema:"p196.native6.literal-runner-retry-review.v1",status:"PASS_SOURCE_ONLY_NO_PYTHON_OR_NATIVE_EXECUTION",INPUT:H.pin(INPUTraw),roles:30,whole_input_bytes:I.roles.reduce((n,x)=>n+x.identity.bytes,0),checks:checks.length,categories,qualified_models:models.length,models,
+ expected_parent:I.expected_parent,native_source:I.native_source,expected_run:6,expected_attempt:1,planned_delta:{A:0,M:7,D:0,files:962},static_modified:changed,
+ afterimages:Object.fromEntries(["nexttrim_native.py","nexttrim_delivery.py","test_nexttrim.py","configuration.json","controls.json","workflow-template","interface","renderer"].map(n=>[n,H.pin(raw["after:"+n])])),
+ current_import_closure:importClosure,Root_block:H.pin(raw["Root-block"]),literal_methods:newMethods.map(x=>({name:x.name,identity:H.pin(x.utf8)})),OwnedResult:H.pin(cls),whole_main:H.pin(main),whole_pairs:H.pin(pairRaw),pair_span_counts:pairs.map(x=>({name:x.name,spans:x.edits.length})),
+ verified_workflow:{jobs:34,edges:523,driver_checksums:34,delivery_checksums:32,manifest_arguments:66},failure:H.pin(raw["failure-closure"]),old_Root_refusal:priorRefusal,
+ custody:{direct_original_requests:{"18411855226":0,"18410468481":0},historical_ordinary_product_uses:{"18411855226":1},fourteen_older_originals_closed:true,author_original_requests:0},
+ carry:{old218_methods:"Literal antecedent controls and Runtime preserved; prior Root4519/36 source closure reused, not reexecuted here.",old40_methods:"Each complete method and whole main are byte-identical.",native_source:"516939 and all native commands/resources/replay/audits unchanged."},
+ grants:{new_Root_input:null,positive_render:null,original_acquisition:null,CI_installation:null,Python:null,native_acceptance:null},checks_detail:checks};
+return {result:JSON.stringify(result,null,2)+"\n",pairs:pairRaw};
+};

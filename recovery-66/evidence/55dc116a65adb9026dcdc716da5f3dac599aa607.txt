@@ -1,0 +1,170 @@
+return function unitSourceChecker(H,T,INPUTraw,rawByRole){
+ const checks={},models=[],pairs=[];let group="inputs";
+ const need=(value,message)=>{checks[group]=(checks[group]||0)+1;if(!value)throw Error(group+": "+message);};
+ function canonical(x){if(x===null||typeof x!=="object")return JSON.stringify(x);if(Array.isArray(x))return"["+x.map(canonical).join(",")+"]";return"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";}
+ const same=(a,b,message)=>need(canonical(a)===canonical(b),message);
+ const parse=role=>JSON.parse(rawByRole[role]);
+ const tuple=p=>({mode:"100644",type:"blob",git_blob:p.git_blob,bytes:p.bytes});
+ const counted=s=>s.split("\n").length;
+ const I=JSON.parse(INPUTraw);
+ need(I.schema==="p196.current179-unit-gate.source-input.v1","Exact unit source input");
+ need(I.roles.length===25&&new Set(I.roles.map(x=>x.role)).size===25,"Complete25 whole roles");
+ same(Object.keys(rawByRole).sort(),I.roles.map(x=>x.role).sort(),"Exact raw role domain");
+ for(const row of I.roles){need(typeof rawByRole[row.role]==="string","Whole UTF8 role "+row.role);same(H.pin(rawByRole[row.role]),row.identity,"Whole selected role "+row.role);}
+ const R=rawByRole,C=parse("contract"),F=parse("fixtures"),IF=parse("interface"),root=IF.expected_root,oldRoot=parse("Root-before"),A=parse("source-actual"),S=parse("source-review"),AR=parse("actual-review"),SP=parse("source-providers"),bridge=parse("source-bridge"),prior=parse("prior-unit"),CI=parse("CI-observation"),publication=parse("CI-publication"),splices=parse("splices");
+ function nativeTree(raw,sha,label){const p=JSON.parse(raw);need(p.sha===sha&&p.truncated!==true&&Array.isArray(p.tree),label+" complete native tree");same(T(H,p.tree).sha,sha,label+" native object hash");for(const e of p.tree)need(typeof e.path==="string"&&!e.path.includes("/")&&["blob","tree","commit"].includes(e.type)&&/^[0-9a-f]{40}$/.test(e.sha),label+" exact immediate entry");return p;}
+ function entry(p,name){return p.tree.find(e=>e.path===name);}
+ function typeTuple(e){need(e&&e.type==="blob"&&e.mode==="100644"&&Number.isSafeInteger(e.size),"Regular selected blob");return{mode:e.mode,type:e.type,git_blob:e.sha,bytes:e.size};}
+ function commit(raw,sha,tree,parents,label){const p=JSON.parse(raw);need(p.sha===sha&&p.tree.sha===tree,label+" exact native commit/root");if(parents)same(p.parents.map(x=>x.sha),parents,label+" exact ordered parents");return p;}
+ group="source";
+ same(A.target,root.source,"Exact installed source target");
+ same(AR.actual_target,A.target,"Completed independent actual review target");
+ need(AR.status==="PASS_READ_ONLY_ACTUAL_SCOPE"&&AR.checks===275,"Reused bounded actual275 decision");
+ same(AR.source_result,H.pin(R["source-review"]),"Actual review selects complete source result");
+ same(AR.fresh_providers,H.pin(R["source-providers"]),"Actual review selects complete fresh providers");
+ need(S.status==="PASS_SOURCE_ONLY"&&S.conditions===1562&&S.qualified_JS_models===27,"Reused source1562 and27 qualification");
+ same(A.operations,S.portable_scope.files,"Whole5 source operations match independently reviewed scope");
+ same(A.counts,{A:3,M:2,D:0,R:0},"Only source3A2M");
+ same(root.source_actual,H.pin(R["source-actual"]),"Root interface source actual binding");
+ same(root.source_independent_review,H.pin(R["actual-review"]),"Root interface independent actual binding");
+ same(Object.keys(SP.directories).sort(),["","tools","tools/tests"],"Exact3 native source directories");
+ same(H.pin(SP.commit.utf8),SP.commit.identity,"Fresh source commit provider");
+ commit(SP.commit.utf8,A.target.commit,A.target.tree,[A.source.commit],"Current source");
+ const sourceTrees={};
+ for(const[path,rec]of Object.entries(SP.directories)){same(H.pin(rec.utf8),rec.identity,"Whole fresh source provider "+path);const original=JSON.parse(A.complete_after_directory_providers[path]);sourceTrees[path]=nativeTree(rec.utf8,original.sha,"source "+path);same(sourceTrees[path].tree,original.tree,"Root and independent complete entries "+path);}
+ same(sourceTrees[""].sha,A.target.tree,"Current root tree");
+ same(entry(sourceTrees[""],"tools").sha,sourceTrees.tools.sha,"Root/tools edge");
+ same(entry(sourceTrees.tools,"tests").sha,sourceTrees["tools/tests"].sha,"Tools/tests edge");
+ need(A.target.files===136123&&A.source.files===136120&&A.active_Lean_subtree_unchanged===true&&A.all_other_prior_leaves_preserved===true,"Reused actual complete count and preservation");
+ for(const op of A.operations){const at=op.path.lastIndexOf("/"),p=sourceTrees[op.path.slice(0,at)];same(typeTuple(entry(p,op.path.slice(at+1))),op.after,"Actual current operation leaf "+op.path);need(op.operation==="A"?op.before===null:op.before!==null,"Original presence semantics");}
+ need(bridge.source.commit===prior.source.commit&&bridge.source.tree===prior.source.tree&&bridge.target.commit===A.source.commit&&bridge.target.tree===A.source.tree,"Prior1732 source through exact Lean-only bridge");
+ need(bridge.operations.length===1&&bridge.operations[0].path==="lean/P196/Boundaries/V3Junctions/PostRefillContinuation/NextTrim.lean"&&bridge.operations[0].before&&bridge.operations[0].after,"No intervening tools operation");
+ need(bridge.source.files===bridge.target.files&&bridge.source.active_modules===bridge.target.active_modules,"Count-neutral prior source bridge");
+ for(const[path,raw]of Object.entries(bridge.complete_after_directory_providers)){const p=JSON.parse(raw);nativeTree(raw,p.sha,"bridge "+path);}
+ const bridgeRoot=JSON.parse(bridge.complete_after_directory_providers[""]);
+ const rootBeforeTools=entry(bridgeRoot,"tools").sha;
+ need(rootBeforeTools==="11df55bdd2f5faee4093520b66a0aadd52a82c49","Exact already-reviewed tools beforeimage");
+ need(prior.status==="PASS_EXACT40_AND_UNFILTERED1732"&&prior.standalone_cases===40&&prior.unfiltered_cases===1732&&prior.zero_skips_expected_failures_unexpected_successes===true,"Prior actual complete1732 execution only");
+ same(oldRoot.source,prior.source,"Old caller/actual prior source equality");
+ same(root.antecedent_unit_evidence,H.pin(R["prior-unit"]),"Exact reused prior execution receipt");
+ need(prior.original_log_state==="CLOSED; no reacquisition","Prior original log remains closed");
+ group="CI";
+ same(CI.target,IF.expected_CI_parent,"Exact existing recovery parent");
+ same(publication.target,CI.target,"Genuine published recovery parent");
+ same(publication.actual,CI.Root_actual,"Current CI actual-publication binding");
+ same(CI.publication,H.pin(R["CI-publication"]),"Whole publication selector");
+ need(publication.status==="PUBLISHED_NORMAL_REF_AND_READ_BACK"&&publication.main_updated===false,"Prior normal recovery publication");
+ commit(CI.complete_commit_provider,CI.target.commit,CI.target.tree,null,"Current recovery");
+ same(Object.keys(CI.complete_directory_providers).sort(),["",".github",".github/public-p196-current-unit-gate",".github/workflows"].sort(),"Exact four CI directory scope");
+ const ciTrees={};
+ for(const[path,raw]of Object.entries(CI.complete_directory_providers)){const p=JSON.parse(raw);ciTrees[path]=nativeTree(raw,p.sha,"CI "+path);}
+ same(ciTrees[""].sha,CI.target.tree,"Actual current CI root");
+ same(entry(ciTrees[""],".github").sha,ciTrees[".github"].sha,"Root github edge");
+ for(const name of ["public-p196-current-unit-gate","workflows"])same(entry(ciTrees[".github"],name).sha,ciTrees[".github/"+name].sha,"Github "+name+" edge");
+ need(CI.target.commit==="304c8e72eaabd04ea77d696eda71e6cd0490453b"&&CI.target.files===18244,"Fixed recovery target/count");
+ const controlsDir=ciTrees[IF.directory];
+ need(controlsDir.tree.length===4,"Complete old4 control files");
+ for(const[path,t]of Object.entries(IF.static_before)){same(typeTuple(entry(controlsDir,path.slice(IF.directory.length+1))),t,"Exact current beforeimage "+path);}
+ for(const name of ["fixed179-case-contract.json","fixed179-fixtures.json"])need(!entry(controlsDir,name),"Exact new control absence "+name);
+ same(typeTuple(entry(ciTrees[".github/workflows"],"public-p196-current-unit-gate.yml")),tuple(H.pin(R["workflow-before"])),"Exact existing workflow leaf");
+ group="contract";
+ need(C.schema==="p196.fixed179.exact48-case-contract.v1"&&F.schema==="p196.fixed179.exact-fixtures.v1","Literal existing case and fixture schemas");
+ same(C.fixtures,H.pin(R.fixtures),"Fixture-index whole identity");
+ same(C.fixture_files,F.files,"Complete existing fixture contract");
+ same(C.source_files,root.source_pins,"Exact30 new Root source pins");
+ same(C.expected_methods,root.fixed179_methods,"Exact48 method names");
+ need(C.source_file_count===30&&Object.keys(C.source_files).length===30&&C.source_file_bytes===5060269&&Object.values(C.source_files).reduce((n,p)=>n+p.bytes,0)===5060269,"Complete30 source count/size");
+ for(const[path,p]of Object.entries(C.source_files)){const slash=path.lastIndexOf("/");need(path.startsWith("tools/")&&sourceTrees[path.slice(0,slash)]!==undefined,"Bounded current source parent");same(typeTuple(entry(sourceTrees[path.slice(0,slash)],path.slice(slash+1))),tuple(p),"Native current source pin "+path);}
+ same(C.source_files["tools/tests/test_audit_fixed179_manifests.py"],H.pin(R.tests179),"Whole new48 test body");
+ same(C.source_files["tools/tests/test_audit_fixed127_manifests.py"],H.pin(R.tests127),"Whole updated40 test body");
+ need(F.files.length===29&&new Set(F.files.map(x=>x.file)).size===29&&new Set(F.files.map(x=>x.identity.git_blob)).size===29,"Exact29 unique original bodies");
+ let fixtureBytes=0;const expectedInputs={...C.source_files,"fixture-index":H.pin(R.fixtures)};
+ for(const row of F.files){const p=row.canonical_path;need(typeof p==="string"&&p.startsWith("research/")&&!p.includes("\\")&&p.split("/").every(x=>x!==""&&x!=="."&&x!==".."),"Canonical selected fixture path");need(row.file===row.identity.git_blob+".json"&&Number.isSafeInteger(row.identity.bytes)&&row.identity.bytes>0&&/^[0-9a-f]{40}$/.test(row.identity.git_blob)&&/^[0-9a-f]{64}$/.test(row.identity.sha256),"Exact named whole fixture pin");fixtureBytes+=row.identity.bytes;expectedInputs["fixture/"+row.identity.git_blob]=row.identity;}
+ need(fixtureBytes===7143719&&Object.keys(expectedInputs).length===60,"Complete29 payload bytes and60 input roles");
+ same(root.case_contract,H.pin(R.contract),"New Root case contract identity");same(root.fixture_index,H.pin(R.fixtures),"New Root fixture index identity");
+ same(root.source,IF.expected_source,"Renderer/interface current source");
+ group="tests";
+ function methods(s){const out={},matches=[...s.matchAll(/^    def (test\d\d_[A-Za-z0-9_]+)\(/gm)];for(const m of matches){const next=/\n(?:    def |class |def |if __name__)/.exec(s.slice(m.index+1));out[m[1]]=s.slice(m.index,next?m.index+1+next.index+1:s.length).trimEnd();}return out;}
+ const before40=methods(R["tests127-before"]),after40=methods(R.tests127),new48=methods(R.tests179);
+ need(Object.keys(before40).length===40&&Object.keys(after40).length===40&&Object.keys(new48).length===48,"Exact method domains");
+ same(Object.keys(after40),root.fixed127_methods,"Current40 names");
+ same(Object.keys(before40),Object.keys(after40),"Old/current40 order");
+ for(const name of Object.keys(after40))same(before40[name],after40[name],"Literal original method "+name);
+ same(Object.keys(new48),C.expected_methods,"Complete actual48 test source names");
+ for(const[name,i]of Object.keys(new48).map((name,i)=>[name,i]))need(name.startsWith("test"+String(i+1).padStart(2,"0")+"_"),"Exact ordered new48 sequence");
+ need(R.tests179.indexOf("class TrackingResult(unittest.TextTestResult):")<R.tests179.indexOf("def main():"),"Declared result class precedes use");
+ for(const text of ['resultclass=TrackingResult','result.started_ids == expected and result.passed_ids == expected','not result.expectedFailures and not result.unexpectedSuccesses','post_input_error is None and A.F.equal(before_inputs, after_inputs)','add("fixture-index", path.parent, path.name, FIXTURE_PIN)','add("fixture/" + row["identity"]["git_blob"], path.parent, row["file"], row["identity"])','add("tools/tests/test_audit_fixed179_manifests.py", TOOLS / "tests", Path(__file__).name)','raise SystemExit(main())'])need(R.tests179.includes(text),"Exact new48 executable contract "+text);
+ need(root.expected_unfiltered_cases===1780&&root.antecedent_unfiltered_cases===1732&&root.added_cases===48&&1732+Object.keys(new48).length===1780,"Expected count derived from preserved methods");
+ same(oldRoot.fixed127_methods,root.fixed127_methods,"Old caller40 names preserved");
+ same(oldRoot.controls["run_all_unit_tests.py"],H.pin(R.runner),"Whole literal unfiltered runner");
+ same(root.antecedent_literal_runner,H.pin(R.runner),"New Root literal unfiltered runner");
+ for(const text of ['loader.discover(str(repo / "tools"), pattern="test*.py",','top_level_dir=str(repo / "tools"))','len(expected_ids) >= 354','len(fixed210) == 48 and len(fixed132) == 40','not result.skipped and not result.expectedFailures','before == after and head == after_head and tree == after_tree'])need(R.runner.includes(text),"Unchanged unfiltered requirement "+text);
+ group="inverse";
+ function wholePair(name,before,after,steps){let now=before;const spans=[];for(const [index,change]of steps.entries()){const at=now.indexOf(change.before);need(at>=0&&now.indexOf(change.before,at+1)<0,name+" unique before span "+index);const next=now.slice(0,at)+change.after+now.slice(at+change.before.length);need(next.slice(at,at+change.after.length)===change.after,name+" exact after span");need(next.slice(0,at)+change.before+next.slice(at+change.after.length)===now,name+" complete local inverse");spans.push({index,utf16_offset:at,byte_offset:H.utf8(now.slice(0,at)).length,before:change.before,after:change.after,before_identity:H.pin(now),after_identity:H.pin(next)});now=next;}same(now,after,name+" whole forward");let inverse=after;for(const span of spans.slice().reverse()){need(inverse.slice(span.utf16_offset,span.utf16_offset+span.after.length)===span.after,name+" reverse afterimage");inverse=inverse.slice(0,span.utf16_offset)+span.before+inverse.slice(span.utf16_offset+span.after.length);}same(inverse,before,name+" whole inverse");const pair={name,before:{identity:H.pin(before),utf8:before},after:{identity:H.pin(after),utf8:after},spans,whole_inverse:true};pairs.push(pair);}
+ need(splices.validator.length===8&&splices.exporter.length===1&&splices.workflow.length===7,"Exact8/1/7 source spans");
+ wholePair("verify_current_units.py",R["validator-before"],R["validator-after"],splices.validator);
+ wholePair("export_diagnostics.py",R["exporter-before"],R["exporter-after"],splices.exporter);
+ wholePair("workflow-template",R["workflow-before"],R["workflow-template"],splices.workflow);
+ function topFunction(s,name){const p=s.indexOf("\ndef "+name+"(");need(p>=0,"Top-level function "+name);const next=s.indexOf("\ndef ",p+1);return s.slice(p,next<0?s.length:next);}
+ for(const name of ["need","pin","plain","git","observe"])same(topFunction(R["validator-before"],name),topFunction(R["validator-after"],name),"Literal ordinary-file/source primitive "+name);
+ need(R["validator-after"].includes(R["fixture-functions"]),"Whole fixture helper block");
+ group="caller";
+ const v=R["validator-after"],w=R["workflow-template"],exp=R["exporter-after"];
+ for(const text of ['pin(contract_raw) == root["case_contract"] and pin(fixture_raw) == root["fixture_index"]','contract["source_files"] == root["source_pins"]','contract["fixture_files"] == document["files"]','sum(row["identity"]["bytes"] for row in rows) == 7143719','os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW','need(plain(path) == raw','"status": "FAILED"','finally:\n        encoded = (json.dumps(receipt','receipt["inputs"] = fixture_snapshot(root, controls, repo, evidence)','original == copied == row["identity"]','fresh["expected_ids"] == fresh["started_ids"] == fresh["passed_ids"] == fresh_ids','fresh["inputs_before"] == fresh["inputs_after"] == expected_inputs','type(fresh["tests_expected"]) is int and type(fresh["tests_run"]) is int','for report in (fixed, fresh, alltests):','"failures", "errors", "skipped", "expected_failures", "unexpected_successes"','fresh["current_authority"] is None','discovered_fresh == [fresh_suffix + name for name in root["fixed179_methods"]]'])need(v.includes(text),"Fixture/report gate "+text);
+ function baseline(s){const start=s.indexOf("      - name: Fetch exact migration baseline");const end=s.indexOf("      - name: Authenticate exact source",start);need(start>=0&&end>start,"Whole old baseline workflow block");return s.slice(start,end);}
+ let transported=baseline(R["workflow-before"]).replace(oldRoot.source.commit,A.target.commit).replace(oldRoot.source.tree,A.target.tree);
+ same(transported,baseline(w),"Literal baseline except two selected-source anchors");
+ for(const text of ['timeout-minutes: 60','contents: read','cancel-in-progress: false','fetch-depth: 1','persist-credentials: false','submodules: false','lfs: false','timeout-minutes: 10','timeout-minutes: 20','timeout-minutes: 5','if: ${{ always() }}','if-no-files-found: error','retention-days: 30'])need(w.includes(text),"Retained bounded workflow requirement "+text);
+ need(!w.includes("continue-on-error")&&!w.includes("|| true"),"Every failed execution remains job failure");
+ need(w.split("__ROOT_INPUT_SHA256__").length===2,"Single inert Root digest placeholder");
+ const fixtureCommand='python3 -I -B tools/tests/test_audit_fixed179_manifests.py --fixtures "$RUNNER_TEMP/p196-current-unit-evidence/fixed179-fixtures/index.json" --evidence "$RUNNER_TEMP/p196-current-unit-evidence/fixed179-cases.json"';
+ need(w.includes(fixtureCommand),'Exact standalone48 caller argv');
+ need(w.indexOf("prepare_fixtures")===-1&&w.indexOf("id: authenticate")<w.indexOf("id: fixed179")&&w.indexOf("id: fixed179")<w.indexOf("id: fixed127")&&w.indexOf("id: fixed127")<w.indexOf("id: unfiltered"),"Authenticate/copy then48/40/full order");
+ need(w.includes('id: fixed127\n        if: ${{ !cancelled() && steps.authenticate.outcome == \'success\' }}')&&w.includes('id: unfiltered\n        if: ${{ !cancelled() && steps.authenticate.outcome == \'success\' }}'),"Independent required suites still run after prior suite failure");
+ for(const limit of ["32768","16777216","8388608","16384"])need(exp.includes(limit)&&R["exporter-before"].includes(limit),"Literal diagnostic limit "+limit);
+ for(const name of ["fixed179-cases.json","fixed179.stdout","fixed179.stderr","fixture-preparation.json"])need(exp.includes('"'+name+'"'),"Complete new diagnostic name "+name);
+ need(exp.includes("sys.stdout.buffer.write")&&exp.includes("sys.stdout.buffer.flush")&&exp.includes('"truncation": False'),"Literal complete binary diagnostic transport");
+ group="interface";
+ same(IF.workflow.before,H.pin(R["workflow-before"]),"Workflow before pin");
+ same(IF.workflow.template,H.pin(R["workflow-template"]),"Workflow inert after pin");
+ same(IF.Root_before,H.pin(R["Root-before"]),"Root prior before pin");
+ same(IF.expected_CI_parent,CI.target,"Current actual parent only");
+ same(IF.counts,{A:2,M:4,D:0,operations:6,expected_CI_files:18246,standalone48:48,standalone40:40,unfiltered_expected:1780,actual_unfiltered_discovery:null},"Exact2A4M pending operation counts");
+ const renderedRaw={"workflow-before":R["workflow-before"],"workflow-template":R["workflow-template"],"Root-before":R["Root-before"]};
+ for(const[name,role]of [["verify_current_units.py","validator-after"],["export_diagnostics.py","exporter-after"],["run_all_unit_tests.py","runner"],["fixed179-case-contract.json","contract"],["fixed179-fixtures.json","fixtures"]]){const path=IF.directory+"/"+name;renderedRaw[path]=R[role];same(IF.static_after[path],H.pin(R[role]),"Complete after control "+name);same(root.controls[name],H.pin(R[role]),"New Root control "+name);}
+ const renderer=new Function(R.renderer)()(H,R.interface,renderedRaw);
+ need(renderer.static_files===5&&renderer.positive_authority===null,"Only inert constructor initialized");
+ let oldRefusal=null;try{renderer.render(R["Root-before"],H.pin(R["Root-before"]),CI.target.commit);}catch(e){oldRefusal=String(e.message);}
+ need(oldRefusal==="Exact new Root field domain","Old genuine Root is not a new grant");
+ for(const key of ["native_acceptance","full39_acceptance","original_owner_profile"])need(root[key]===null,"No "+key);
+ need(root.main_publication===false&&root.original_Actions_endpoint_requests===0,"No publication/acquisition authority");
+ group="models";
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ function model(name,fn,accept){let accepted=false;try{fn();accepted=true;}catch(_){}need(accepted===accept,"Qualified model "+name);models.push({name,result:accepted?"ACCEPTED_SELECTED_PROJECTION":"REFUSED",qualification:"JavaScript projection or source-renderer rejection only; no Python tests, source execution, or positive Root authority."});}
+ const freshIDs=C.expected_methods.map(x=>"__main__.Fixed179ManifestTests."+x);
+ const good={schema:"p196.fixed179-manifest-tests.v1",status:"PASS",methods:C.expected_methods,tests_expected:48,tests_run:48,expected_ids:freshIDs,started_ids:freshIDs,passed_ids:freshIDs,inputs_before:expectedInputs,inputs_after:expectedInputs,post_input_error:null,whole_original_bodies:29,whole_original_bytes:7143719,native_execution:false,external_payload_acquisition:false,current_authority:null,failures:[],errors:[],skipped:[],expected_failures:[],unexpected_successes:[]};
+ function freshProjection(x){if(x.schema!=="p196.fixed179-manifest-tests.v1"||x.status!=="PASS"||canonical(x.methods)!==canonical(C.expected_methods)||x.tests_expected!==48||x.tests_run!==48||canonical(x.expected_ids)!==canonical(freshIDs)||canonical(x.started_ids)!==canonical(freshIDs)||canonical(x.passed_ids)!==canonical(freshIDs)||canonical(x.inputs_before)!==canonical(expectedInputs)||canonical(x.inputs_after)!==canonical(expectedInputs)||x.post_input_error!==null||x.whole_original_bodies!==29||x.whole_original_bytes!==7143719||x.native_execution!==false||x.external_payload_acquisition!==false||x.current_authority!==null||["failures","errors","skipped","expected_failures","unexpected_successes"].some(k=>canonical(x[k])!=="[]"))throw Error("Exact48 report refusal");}
+ model("selected complete48 report structure",()=>freshProjection(good),true);
+ for(const[name,mutate]of [
+ ["missing named case",x=>x.expected_ids.pop()],["reordered started cases",x=>x.started_ids.reverse()],["duplicated passed case",x=>x.passed_ids[1]=x.passed_ids[0]],["wrong actual test count",x=>x.tests_run=47],["boolean actual count",x=>x.tests_run=true],["missing original fixture",x=>delete x.inputs_after["fixture/"+F.files[0].identity.git_blob]],["changed original fixture",x=>x.inputs_after["fixture/"+F.files[0].identity.git_blob].bytes++],["changed source pin",x=>x.inputs_after["tools/tests/test_audit_fixed179_manifests.py"].sha256="0".repeat(64)],["extra input role",x=>x.inputs_before.extra={}],["post-input failure",x=>x.post_input_error="read failed"],["skip result",x=>x.skipped=[{}]],["error result",x=>x.errors=[{}]],["expected failure",x=>x.expected_failures=[{}]],["unexpected success",x=>x.unexpected_successes=[{}]],["whole body count changed",x=>x.whole_original_bodies=28],["invented current authority",x=>x.current_authority={}],["external acquisition flag",x=>x.external_payload_acquisition=true]]){model(name,()=>{const x=clone(good);mutate(x);freshProjection(x);},false);}
+ const requiredNames=new Set(F.files.map(x=>x.file).concat("index.json"));
+ function fixtureProjection(rows){if(rows.length!==30||new Set(rows.map(x=>x.name)).size!==30)throw Error("Fixture file domain");for(const x of rows){if(!requiredNames.has(x.name)||x.kind!=="regular"||x.symlink||x.links!==1||!x.same_before_after)throw Error("Ordinary fixture mismatch");if(x.name==="index.json"){if(canonical(x.identity)!==canonical(H.pin(R.fixtures)))throw Error("Index mismatch");}else{const row=F.files.find(y=>y.file===x.name);if(canonical(x.identity)!==canonical(row.identity))throw Error("Payload mismatch");}}}
+ const fixtureRows=[{name:"index.json",identity:H.pin(R.fixtures)},...F.files.map(x=>({name:x.file,identity:x.identity}))].map(x=>({...x,kind:"regular",symlink:false,links:1,same_before_after:true}));
+ model("complete external index plus29 literal files",()=>fixtureProjection(fixtureRows),true);
+ for(const[name,change]of [["symlink fixture",x=>x[1].symlink=true],["extra fixture file",x=>x.push({...x[1],name:"extra.json"})],["incomplete fixture set",x=>x.pop()],["changed during read",x=>x[1].same_before_after=false],["wrong copied whole bytes",x=>x[1].identity.bytes++],["multiple-link fixture",x=>x[1].links=2]])model(name,()=>{const x=clone(fixtureRows);change(x);fixtureProjection(x);},false);
+
+ const full40=root.fixed127_methods.map(x=>"tests.test_audit_fixed127_manifests.Fixed127ManifestTests."+x);
+ const full48=C.expected_methods.map(x=>"tests.test_audit_fixed179_manifests.Fixed179ManifestTests."+x);
+ const fullIDs=[...Array.from({length:1692},(_,i)=>"UNEXECUTED_MODEL_ANCESTOR_"+String(i).padStart(4,"0")),...full40,...full48];
+ const full={tests_expected:1780,tests_run:1780,expected_ids:fullIDs,started_ids:fullIDs,passed_ids:fullIDs,filters:[],source:A.target.commit,tree:A.target.tree,loader_errors:[],before_sources:{model:"same complete source domain"},after_sources:{model:"same complete source domain"}};
+ function fullProjection(x){if(x.tests_expected!==1780||x.tests_run!==1780||x.expected_ids.length!==1780||new Set(x.expected_ids).size!==1780||canonical(x.expected_ids)!==canonical(x.started_ids)||canonical(x.expected_ids)!==canonical(x.passed_ids)||canonical(x.filters)!=="[]"||x.source!==A.target.commit||x.tree!==A.target.tree||canonical(x.loader_errors)!=="[]"||canonical(x.before_sources)!==canonical(x.after_sources)||canonical(x.expected_ids.filter(y=>y.startsWith("tests.test_audit_fixed127_manifests.Fixed127ManifestTests.")))!==canonical(full40)||canonical(x.expected_ids.filter(y=>y.startsWith("tests.test_audit_fixed179_manifests.Fixed179ManifestTests.")))!==canonical(full48))throw Error("Complete unfiltered boundary refusal");}
+ model("unexecuted model of complete1780 plus named40 and48",()=>fullProjection(full),true);
+ for(const[name,change]of [["old1732 count cannot stand for current1780",x=>{x.tests_expected=1732;x.tests_run=1732;}],["new48 class omitted despite total count",x=>{x.expected_ids=x.expected_ids.map(y=>y.startsWith("tests.test_audit_fixed179_manifests.")?"UNEXECUTED_SUBSTITUTION_"+y:y);x.started_ids=x.expected_ids;x.passed_ids=x.expected_ids;}],["filtered discovery refuses",x=>x.filters=["subset"]],["full discovery loader failure",x=>x.loader_errors=["ImportError"]],["current source tree mismatch",x=>x.tree="0".repeat(40)],["full source changed after run",x=>x.after_sources.model="changed"]])model(name,()=>{const x=clone(full);change(x);fullProjection(x);},false);
+ model("old actual Root grant cannot authorize successor",()=>renderer.render(R["Root-before"],H.pin(R["Root-before"]),CI.target.commit),false);
+ model("changed whole control is refused before rendering",()=>{const x={...renderedRaw,[IF.directory+"/verify_current_units.py"]:R["validator-after"]+"\n"};new Function(R.renderer)()(H,R.interface,x);},false);
+ model("duplicate Root fields refuse before authority",()=>{const x=R["Root-before"].replace("{",'{ "issuer":"Root",');renderer.render(x,H.pin(x),CI.target.commit);},false);
+ model("array Root shape refuses",()=>{const x="["+R["Root-before"]+"]";renderer.render(x,H.pin(x),CI.target.commit);},false);
+ const pairRaw=JSON.stringify({schema:"p196.current179-unit-gate.whole-source-pairs.v1",pairs,Root_binding_generated:false,qualification:"Only bounded author source and inert workflow template. Genuine new Root binding and actual rendered workflow are external pending inputs."},null,2)+"\n";
+ const result={schema:"p196.current179-unit-gate.source-result.v1",status:"PASS_SOURCE_ONLY_REQUIRES_GENUINE_ROOT_BINDING",INPUT:H.pin(INPUTraw),whole_input_roles:I.roles.length,whole_input_bytes:I.roles.reduce((n,x)=>n+x.identity.bytes,0),checks,conditions:Object.values(checks).reduce((a,b)=>a+b,0),qualified_JS_models:models.length,models,source:A.target,CI_parent:CI.target,proposed_counts:IF.counts,whole_source_pairs:H.pin(pairRaw),whole_pair_spans:pairs.map(p=>({name:p.name,spans:p.spans.length,before:p.before.identity,after:p.after.identity,whole_inverse:p.whole_inverse})),contract:{source_files:30,source_bytes:5060269,fixture_files:29,fixture_bytes:7143719,complete_external_input_roles:60,fixtures_acquired_here:false},methods:{literal_old40:Object.keys(after40),new48:Object.keys(new48),actual_unfiltered_discovery:null,expected_unfiltered_cases:1780,prior_actual_cases:1732,qualification:"Prior actual1732 receipt plus exact source-only method delta. Current1780 discovery and all new results remain required execution."},literal_runner:H.pin(R.runner),renderer:H.pin(R.renderer),interface:H.pin(R.interface),old_Root_refusal:oldRefusal,actual_source_review_reused:AR.checks,source_mechanism_review_reused:S.conditions,CI_native_directories:4,current_source_native_directories:3,Python_execution:false,genuine_Root_input:null,positive_authority_render:false,ref_or_CI_mutations:0,original_Actions_endpoint_requests:0,full39_acceptance:null,origin_profile:null,native_acceptance:null,main_publication:false};
+ return{result:JSON.stringify(result,null,2)+"\n",pairs:pairRaw};
+};

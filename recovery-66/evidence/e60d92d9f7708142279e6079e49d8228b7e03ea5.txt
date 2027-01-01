@@ -1,0 +1,24 @@
+return function(H,raw,reports){
+"use strict";
+const contract=JSON.parse(raw.contract),checks=[];
+function same(a,b){if(a===null||b===null||typeof a!=="object"||typeof b!=="object")return a===b;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));const aa=Object.keys(a).sort(),bb=Object.keys(b).sort();return same(aa,bb)&&aa.every(k=>same(a[k],b[k]));}
+function need(v,m){if(!v)throw Error(m);checks.push(m);}
+const a=JSON.parse(reports["fixed179-cases.json"]),b=JSON.parse(reports["fixed127.json"]),u=JSON.parse(reports["unfiltered.json"]),prep=JSON.parse(reports["fixture-preparation.json"]),result=JSON.parse(reports["result.json"]);
+for(const[n,p,count]of [["fixed179",a,48],["fixed127",b,40],["unfiltered",u,1780]]){need(p.status==="PASS"&&p.tests_expected===count&&p.tests_run===count,n+" exact success count");need(p.expected_ids.length===count&&new Set(p.expected_ids).size===count&&same(p.expected_ids,p.started_ids)&&same(p.expected_ids,p.passed_ids),n+" complete ordered distinct case identities");for(const key of ["errors","failures","skipped","expected_failures","unexpected_successes"])need(Array.isArray(p[key])&&p[key].length===0,n+" zero "+key);if(n!=="unfiltered"){need(p.post_input_error===null,n+" input postcheck succeeded");need(same(p.inputs_before,p.inputs_after),n+" complete immutable inputs before and after");}}
+need(same(a.methods,contract.expected_methods),"48 methods equal complete reviewed contract");
+need(same(a.expected_ids,contract.expected_methods.map(x=>contract.expected_id_prefix+x)),"48 actual IDs equal contract prefix and methods");
+const m40=[...raw.tests127.matchAll(/^    def (test\w+)\(/gm)].map(x=>x[1]).sort();need(same(b.methods,m40),"40 actual methods equal complete reviewed source");
+need(Object.keys(a.inputs_before).length===60&&same(a.inputs_before,prep.inputs),"60 exact source and external fixture inputs joined");
+for(const[p,pin]of Object.entries(contract.source_files))need(same(a.inputs_before[p],pin),"Exact maintained source "+p);
+need(same(prep.contract,H.pin(raw.contract))&&same(prep.fixture_index,H.pin(raw.fixtures)),"Fixture preparation binds the exact contract and fixture index");
+need(prep.copied.length===29&&same(prep.copied,contract.fixture_files.map(x=>({file:x.file,identity:x.identity,source:x.canonical_path}))),"All29 exact original fixture copies joined with documented canonical_path to source field mapping");
+need(same(u.discovery,{filters:[],pattern:"test*.py",start:"tools",top_level:"tools"}),"Complete unfiltered discovery invocation");
+need(same(u.target,u.after_target)&&same(u.before_sources,u.after_sources)&&Object.keys(u.before_sources).length===178,"Complete178 source inventory and checkout unchanged");
+need(u.loader_errors.length===0,"No loader errors");
+for(const [label,p]of [["fixed127",b],["fixed179",a]])for(const method of p.methods)need(u.expected_ids.some(x=>x.includes(".test_audit_"+label+"_manifests.")&&x.endsWith("."+method)),"Full discovery includes "+label+"."+method);
+need(result.status==="PASS"&&result.fixed179_cases===48&&result.standalone_cases===40&&result.unfiltered_cases===1780&&result.source_unchanged===true,"Complete current gate PASS with exact counts");
+need(result.source.commit==="56f59776fc36ce9df92e95f3f8b6c63326c9684a"&&result.source.tree==="ab906091301584693f480e6cfa1bb3d1c4f97e30","Exact frozen source");
+need(result.native_acceptance===null&&result.full39_acceptance===null&&result.original_owner_profile===null&&result.main_publication===false,"No native, full39, owner or main acceptance inferred");
+for(const[name,p]of Object.entries(result.reports))need(same(H.pin(reports[name]),p),"Result joins complete report "+name);
+return {schema:"p196.unit179.Root-complete-report-observation.v1",status:"PASS_EXACT48_EXACT40_UNFILTERED1780",conditions:checks.length,checks,source:result.source,maintained_source_files:178,fixture_inputs:60,fixture_copies:29,full39_acceptance:null,native_acceptance:null,original_owner_profile:null,main_publication:false};
+};

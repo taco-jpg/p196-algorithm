@@ -1,0 +1,270 @@
+{
+  "schema": "p196.fixed185.version-control-correspondence.v1",
+  "pairs": [
+    {
+      "role": "version",
+      "before_identity": {
+        "bytes": 9588,
+        "sha256": "ac5666d1da355d2397305f23bd47627d34917b4654f815599b1bafe19d96dab5",
+        "git_blob": "9218cd0baa045b80a64e1c23175ad08c86ec8586"
+      },
+      "after_identity": {
+        "bytes": 9584,
+        "sha256": "3fcc5764e2e0c169bd2ed29d1fb7a8d19e720f0fdb90848dd3a2f81252919240",
+        "git_blob": "ae8d8376ae981bf4a53863a516326ddf90786dc1"
+      },
+      "before_utf8": "return async function(H,coreRaw,stageIndexRaw,endpointRaw,get){\nconst E=JSON.stringify,checks=[];function ok(name,v){checks.push({name,pass:!!v});if(!v)throw Error(\"HISTORY_VERSION:\"+name);}\nconst core=JSON.parse(coreRaw),I=JSON.parse(stageIndexRaw),endpoint=JSON.parse(endpointRaw);\nok(\"fixed-before\",core.before.commit===\"b2d3595677a5ad91420111bcb51c4c208be79c73\");\nok(\"fixed-after\",core.after.commit===\"6986bf722c292c12fc985a990a6f43ce06c707b1\");\nok(\"fixed-DAG-domain\",core.schema===\"p196.fixed-b2d-6986.complete-native-DAG.v1\"&&core.original_commit_count===179&&core.native_provider_count===180&&core.edge_count===179&&Array.isArray(I.stages)&&I.stages.length===179&&core.ordered_commit_providers.length===180&&core.ordered_nodes.length===179&&core.edges.length===179);\nconst commits=core.ordered_commit_providers.map((x,i)=>{ok(\"commit-provider:\"+i,E(H.pin(x.complete_provider_utf8))===E(x.identity));return JSON.parse(x.complete_provider_utf8);});\nconst byCommit=new Map(commits.map((x,i)=>[x.sha,{provider:x,index:i}]));\nok(\"unique-ordered-native-commits\",byCommit.size===180&&E(commits.slice(1).map(x=>x.sha))===E(core.ordered_nodes));\nok(\"native-boundary-identities\",commits[0].sha===core.before.commit&&commits[0].tree.sha===core.before.tree&&commits.at(-1).sha===core.after.commit&&commits.at(-1).tree.sha===core.after.tree);\nconst main=new Set();let cursor=core.after.commit;\nwhile(cursor!==core.before.commit){ok(\"finite-first-parent:\"+cursor,byCommit.has(cursor)&&!main.has(cursor));main.add(cursor);const p=byCommit.get(cursor).provider.parents;ok(\"first-parent-present:\"+cursor,Array.isArray(p)&&p.length>0);cursor=p[0].sha;}\nok(\"exact-first-parent-and-side-branch-counts\",main.size===179&&core.first_parent_commit_count===179&&core.side_branch_commit_count===0);\nconst reachable=new Set(),walk=[core.after.commit];while(walk.length){const id=walk.pop();if(id===core.before.commit||reachable.has(id))continue;ok(\"reachable-native-member:\"+id,byCommit.has(id));reachable.add(id);for(const p of byCommit.get(id).provider.parents)walk.push(p.sha);}\nok(\"all-new-commits-reachable\",reachable.size===179);\nconst outgoing=new Map(commits.map(x=>[x.sha,0])),edgesByChild=new Map();let ei=0,mergeCount=0;\nfor(let i=1;i<commits.length;i++){\n const child=commits[i],parents=child.parents;ok(\"finite-original-parent-count:\"+child.sha,parents.length>=1&&parents.length<=2&&new Set(parents.map(x=>x.sha)).size===parents.length);if(parents.length===2)mergeCount++;\n const rows=[];\n for(let j=0;j<parents.length;j++){\n  const e=core.edges[ei],label=\"e\"+String(ei+1).padStart(3,\"0\"),parent=byCommit.get(parents[j].sha);ok(\"topological-original-parent:\"+label,!!parent&&parent.index<i);\n  ok(\"complete-exact-parent-edge:\"+label,!!e&&e.label===label&&e.before.commit===parents[j].sha&&e.before.tree===parent.provider.tree.sha&&e.after.commit===child.sha&&e.after.tree===child.tree.sha&&e.original_parent_index===j&&e.edge_kind===(j===0?\"first_parent\":\"additional_parent\")&&e.child_on_main_first_parent===main.has(child.sha));\n  outgoing.set(e.before.commit,outgoing.get(e.before.commit)+1);rows.push(e);ei++;\n }\n edgesByChild.set(child.sha,rows);\n}\nok(\"complete-179-edge-zero-merge-domain\",ei===179&&mergeCount===0);\nconst tuple=x=>x===null?null:[x.mode,x.type,x.sha,x.size],seen=new Map(),initial=new Map(),states=new Map([[core.before.commit,new Map()]]),stageSummaries=[],counts={A:0,M:0,D:0},mergeProofs=[];\nfunction safe(p){return typeof p===\"string\"&&p.length>0&&!p.startsWith(\"/\")&&!p.includes(\"\\\\\")&&!p.split(\"/\").some(x=>x===\"\"||x===\".\"||x===\"..\");}\nfunction record(path,t,occ){if(t===null)return;ok(\"typed-tuple:\"+occ.stage+\":\"+occ.side+\":\"+path,/^(100644|100755|120000)$/.test(t[0])&&t[1]===\"blob\"&&/^[0-9a-f]{40}$/.test(t[2])&&Number.isSafeInteger(t[3])&&t[3]>=0);const k=E([path,t]);let r=seen.get(k);if(!r){r={path,tuple:t,occurrences:[]};seen.set(k,r);}r.occurrences.push(occ);}\nfunction value(m,p){return m.has(p)?m.get(p):initial.get(p);}\nfunction write(m,p,v){if(E(v)===E(initial.get(p)))m.delete(p);else m.set(p,v);}\nfunction canonical(m){return [...m].sort((a,b)=>a[0].localeCompare(b[0]));}\nlet si=0,peakLiveStates=states.size;\nfor(const child of core.ordered_nodes){\n let joined=null,joinedRaw=null;const parentProofs=[];\n for(const edge of edgesByChild.get(child)){\n  const s=I.stages[si++],raw=await get(s.delta.role,s.delta.identity);ok(\"whole-stage:\"+edge.label,E(H.pin(raw))===E(s.delta.identity));const D=JSON.parse(raw);\n  ok(\"exact-edge-stage-order:\"+edge.label,s.label===edge.label&&D.label===edge.label);\n  ok(\"exact-edge-stage-endpoints:\"+edge.label,E(D.before)===E(edge.before)&&E(D.after)===E(edge.after)&&E(s.before)===E(edge.before)&&E(s.after)===E(edge.after));\n  const parent=states.get(edge.before.commit);ok(\"live-parent-state:\"+edge.label,!!parent);const current=new Map(parent),paths=new Set(),eventCounts={A:0,M:0,D:0},changes=[];\n  for(const c of D.changes){\n   ok(\"safe-unique-path:\"+edge.label+\":\"+c.path,safe(c.path)&&!paths.has(c.path));paths.add(c.path);\n   const a=tuple(c.before),b=tuple(c.after),kind=a===null?\"A\":b===null?\"D\":\"M\";\n   ok(\"actual-change-kind:\"+edge.label+\":\"+c.path,c.kind===kind&&E(a)!==E(b));\n   if(!initial.has(c.path)){ok(\"new-baseline-has-no-override:\"+edge.label+\":\"+c.path,!parent.has(c.path));initial.set(c.path,a);}\n   ok(\"exact-parent-before-image:\"+edge.label+\":\"+c.path,E(value(parent,c.path))===E(a));\n   const common={stage:edge.label,parent_commit:edge.before.commit,child_commit:edge.after.commit,original_parent_index:edge.original_parent_index,edge_kind:edge.edge_kind,child_on_main_first_parent:edge.child_on_main_first_parent};\n   record(c.path,a,{...common,commit:D.before.commit,side:\"before\",kind});\n   record(c.path,b,{...common,commit:D.after.commit,side:\"after\",kind});\n   write(current,c.path,b);changes.push({path:c.path,before:a,after:b});counts[kind]++;eventCounts[kind]++;\n  }\n  ok(\"stage-counts:\"+edge.label,E(eventCounts)===E(s.counts));\n  const inverse=new Map(current);\n  for(let j=changes.length-1;j>=0;j--){const c=changes[j];ok(\"inverse-after-image:\"+edge.label+\":\"+c.path,E(value(inverse,c.path))===E(c.after));write(inverse,c.path,c.before);}\n  ok(\"complete-sparse-parent-inverse:\"+edge.label,E(canonical(inverse))===E(canonical(parent)));\n  const childRaw=E(canonical(current));if(joined===null){joined=current;joinedRaw=childRaw;}else ok(\"merge-parent-result-agreement:\"+edge.label,childRaw===joinedRaw);\n  parentProofs.push({label:edge.label,parent:edge.before.commit,parent_index:edge.original_parent_index,delta:s.delta});\n  stageSummaries.push({label:s.label,before:D.before,after:D.after,original_parent_index:edge.original_parent_index,edge_kind:edge.edge_kind,child_on_main_first_parent:edge.child_on_main_first_parent,delta:s.delta,result:s.result,counts:eventCounts});\n  outgoing.set(edge.before.commit,outgoing.get(edge.before.commit)-1);if(outgoing.get(edge.before.commit)===0)states.delete(edge.before.commit);\n }\n states.set(child,joined);peakLiveStates=Math.max(peakLiveStates,states.size);\n if(parentProofs.length===2)mergeProofs.push({commit:child,parents:parentProofs,resulting_sparse_state_computed_only:H.pin(joinedRaw+\"\\n\")});\n}\nok(\"all-stages-consumed\",si===179&&stageSummaries.length===179);\nconst final=states.get(core.after.commit);ok(\"only-final-live-state\",!!final&&states.size===1&&[...outgoing.values()].every(x=>x===0));\nconst computed=[...initial].map(([path,before])=>({path,before,after:value(final,path)})).filter(x=>E(x.before)!==E(x.after)).sort((a,b)=>a.path.localeCompare(b.path));\nconst endpointPaths=new Set();const expected=endpoint.changes.map(c=>{ok(\"endpoint-safe-unique-path:\"+c.path,safe(c.path)&&!endpointPaths.has(c.path));endpointPaths.add(c.path);return{path:c.path,before:tuple(c.before),after:tuple(c.after)};}).sort((a,b)=>a.path.localeCompare(b.path));\nok(\"complete-endpoint-domain\",E(computed)===E(expected));\nok(\"endpoint-native-boundaries\",E(endpoint.before)===E(core.before)&&E(endpoint.after)===E(core.after));\nconst versions=[...seen.values()].sort((a,b)=>a.path.localeCompare(b.path)||E(a.tuple).localeCompare(E(b.tuple))).map((r,index)=>({...r,index}));\nconst result={schema:\"p196.fixed-b2d-6986.complete-original-versions.v1\",before:core.before.commit,after:core.after.commit,ordered_commit_count:commits.length,original_commit_count:179,parent_edge_count:179,first_parent_commit_count:179,side_branch_commit_count:0,merge_count:0,counts:{events:counts,unique_paths:initial.size,unique_path_versions:versions.length,unique_typed_contents:new Set(versions.map(r=>E(r.tuple))).size,beforeimage_versions:versions.filter(r=>r.occurrences.some(x=>x.side===\"before\")).length,endpoint_changes:expected.length},versions,stage_summaries:stageSummaries,merge_proofs:mergeProofs,qualification:\"Complete original path/version and intermediate before-image domain over all179 original parent edges. This exact native DAG has zero side branches and zero merges; all original parents remain checked. Edge-event counts are not unique physical additions. Sparse states inherit the common original baseline; every observed path joins both merge parents and the independently collected endpoint. Typed Git identity preservation only for opaque bodies; status/native acceptance is separate.\",original_Actions_requests:0};\nreturn{result,proof:{schema:\"p196.fixed-b2d-6986.complete-original-versions-proof.v1\",status:\"PASS\",inputs:{core:H.pin(coreRaw),stage_index:H.pin(stageIndexRaw),endpoint:H.pin(endpointRaw)},output:H.pin(JSON.stringify(result,null,2)+\"\\n\"),conditions:checks.length,peak_live_sparse_states:peakLiveStates,checks}};\n};\n",
+      "after_utf8": "return async function(H,coreRaw,stageIndexRaw,endpointRaw,get){\nconst E=JSON.stringify,checks=[];function ok(name,v){checks.push({name,pass:!!v});if(!v)throw Error(\"HISTORY_VERSION:\"+name);}\nconst core=JSON.parse(coreRaw),I=JSON.parse(stageIndexRaw),endpoint=JSON.parse(endpointRaw);\nok(\"fixed-before\",core.before.commit===\"6986bf722c292c12fc985a990a6f43ce06c707b1\");\nok(\"fixed-after\",core.after.commit===\"23c01a3b854b2f5e6848c1cd439881b99a288723\");\nok(\"fixed-DAG-domain\",core.schema===\"p196.fixed-6986-23c.complete-native-DAG.v1\"&&core.original_commit_count===185&&core.native_provider_count===186&&core.edge_count===185&&Array.isArray(I.stages)&&I.stages.length===185&&core.ordered_commit_providers.length===186&&core.ordered_nodes.length===185&&core.edges.length===185);\nconst commits=core.ordered_commit_providers.map((x,i)=>{ok(\"commit-provider:\"+i,E(H.pin(x.complete_provider_utf8))===E(x.identity));return JSON.parse(x.complete_provider_utf8);});\nconst byCommit=new Map(commits.map((x,i)=>[x.sha,{provider:x,index:i}]));\nok(\"unique-ordered-native-commits\",byCommit.size===186&&E(commits.slice(1).map(x=>x.sha))===E(core.ordered_nodes));\nok(\"native-boundary-identities\",commits[0].sha===core.before.commit&&commits[0].tree.sha===core.before.tree&&commits.at(-1).sha===core.after.commit&&commits.at(-1).tree.sha===core.after.tree);\nconst main=new Set();let cursor=core.after.commit;\nwhile(cursor!==core.before.commit){ok(\"finite-first-parent:\"+cursor,byCommit.has(cursor)&&!main.has(cursor));main.add(cursor);const p=byCommit.get(cursor).provider.parents;ok(\"first-parent-present:\"+cursor,Array.isArray(p)&&p.length>0);cursor=p[0].sha;}\nok(\"exact-first-parent-and-side-branch-counts\",main.size===185&&core.first_parent_commit_count===185&&core.side_branch_commit_count===0);\nconst reachable=new Set(),walk=[core.after.commit];while(walk.length){const id=walk.pop();if(id===core.before.commit||reachable.has(id))continue;ok(\"reachable-native-member:\"+id,byCommit.has(id));reachable.add(id);for(const p of byCommit.get(id).provider.parents)walk.push(p.sha);}\nok(\"all-new-commits-reachable\",reachable.size===185);\nconst outgoing=new Map(commits.map(x=>[x.sha,0])),edgesByChild=new Map();let ei=0,mergeCount=0;\nfor(let i=1;i<commits.length;i++){\n const child=commits[i],parents=child.parents;ok(\"finite-original-parent-count:\"+child.sha,parents.length>=1&&parents.length<=2&&new Set(parents.map(x=>x.sha)).size===parents.length);if(parents.length===2)mergeCount++;\n const rows=[];\n for(let j=0;j<parents.length;j++){\n  const e=core.edges[ei],label=String(ei+1).padStart(3,\"0\"),parent=byCommit.get(parents[j].sha);ok(\"topological-original-parent:\"+label,!!parent&&parent.index<i);\n  ok(\"complete-exact-parent-edge:\"+label,!!e&&e.label===label&&e.before.commit===parents[j].sha&&e.before.tree===parent.provider.tree.sha&&e.after.commit===child.sha&&e.after.tree===child.tree.sha&&e.original_parent_index===j&&e.edge_kind===(j===0?\"first_parent\":\"additional_parent\")&&e.child_on_main_first_parent===main.has(child.sha));\n  outgoing.set(e.before.commit,outgoing.get(e.before.commit)+1);rows.push(e);ei++;\n }\n edgesByChild.set(child.sha,rows);\n}\nok(\"complete-185-edge-zero-merge-domain\",ei===185&&mergeCount===0);\nconst tuple=x=>x===null?null:[x.mode,x.type,x.sha,x.size],seen=new Map(),initial=new Map(),states=new Map([[core.before.commit,new Map()]]),stageSummaries=[],counts={A:0,M:0,D:0},mergeProofs=[];\nfunction safe(p){return typeof p===\"string\"&&p.length>0&&!p.startsWith(\"/\")&&!p.includes(\"\\\\\")&&!p.split(\"/\").some(x=>x===\"\"||x===\".\"||x===\"..\");}\nfunction record(path,t,occ){if(t===null)return;ok(\"typed-tuple:\"+occ.stage+\":\"+occ.side+\":\"+path,/^(100644|100755|120000)$/.test(t[0])&&t[1]===\"blob\"&&/^[0-9a-f]{40}$/.test(t[2])&&Number.isSafeInteger(t[3])&&t[3]>=0);const k=E([path,t]);let r=seen.get(k);if(!r){r={path,tuple:t,occurrences:[]};seen.set(k,r);}r.occurrences.push(occ);}\nfunction value(m,p){return m.has(p)?m.get(p):initial.get(p);}\nfunction write(m,p,v){if(E(v)===E(initial.get(p)))m.delete(p);else m.set(p,v);}\nfunction canonical(m){return [...m].sort((a,b)=>a[0].localeCompare(b[0]));}\nlet si=0,peakLiveStates=states.size;\nfor(const child of core.ordered_nodes){\n let joined=null,joinedRaw=null;const parentProofs=[];\n for(const edge of edgesByChild.get(child)){\n  const s=I.stages[si++],raw=await get(s.delta.role,s.delta.identity);ok(\"whole-stage:\"+edge.label,E(H.pin(raw))===E(s.delta.identity));const D=JSON.parse(raw);\n  ok(\"exact-edge-stage-order:\"+edge.label,s.label===edge.label&&D.label===edge.label);\n  ok(\"exact-edge-stage-endpoints:\"+edge.label,E(D.before)===E(edge.before)&&E(D.after)===E(edge.after)&&E(s.before)===E(edge.before)&&E(s.after)===E(edge.after));\n  const parent=states.get(edge.before.commit);ok(\"live-parent-state:\"+edge.label,!!parent);const current=new Map(parent),paths=new Set(),eventCounts={A:0,M:0,D:0},changes=[];\n  for(const c of D.changes){\n   ok(\"safe-unique-path:\"+edge.label+\":\"+c.path,safe(c.path)&&!paths.has(c.path));paths.add(c.path);\n   const a=tuple(c.before),b=tuple(c.after),kind=a===null?\"A\":b===null?\"D\":\"M\";\n   ok(\"actual-change-kind:\"+edge.label+\":\"+c.path,c.kind===kind&&E(a)!==E(b));\n   if(!initial.has(c.path)){ok(\"new-baseline-has-no-override:\"+edge.label+\":\"+c.path,!parent.has(c.path));initial.set(c.path,a);}\n   ok(\"exact-parent-before-image:\"+edge.label+\":\"+c.path,E(value(parent,c.path))===E(a));\n   const common={stage:edge.label,parent_commit:edge.before.commit,child_commit:edge.after.commit,original_parent_index:edge.original_parent_index,edge_kind:edge.edge_kind,child_on_main_first_parent:edge.child_on_main_first_parent};\n   record(c.path,a,{...common,commit:D.before.commit,side:\"before\",kind});\n   record(c.path,b,{...common,commit:D.after.commit,side:\"after\",kind});\n   write(current,c.path,b);changes.push({path:c.path,before:a,after:b});counts[kind]++;eventCounts[kind]++;\n  }\n  ok(\"stage-counts:\"+edge.label,E(eventCounts)===E(s.counts));\n  const inverse=new Map(current);\n  for(let j=changes.length-1;j>=0;j--){const c=changes[j];ok(\"inverse-after-image:\"+edge.label+\":\"+c.path,E(value(inverse,c.path))===E(c.after));write(inverse,c.path,c.before);}\n  ok(\"complete-sparse-parent-inverse:\"+edge.label,E(canonical(inverse))===E(canonical(parent)));\n  const childRaw=E(canonical(current));if(joined===null){joined=current;joinedRaw=childRaw;}else ok(\"merge-parent-result-agreement:\"+edge.label,childRaw===joinedRaw);\n  parentProofs.push({label:edge.label,parent:edge.before.commit,parent_index:edge.original_parent_index,delta:s.delta});\n  stageSummaries.push({label:s.label,before:D.before,after:D.after,original_parent_index:edge.original_parent_index,edge_kind:edge.edge_kind,child_on_main_first_parent:edge.child_on_main_first_parent,delta:s.delta,result:s.result,counts:eventCounts});\n  outgoing.set(edge.before.commit,outgoing.get(edge.before.commit)-1);if(outgoing.get(edge.before.commit)===0)states.delete(edge.before.commit);\n }\n states.set(child,joined);peakLiveStates=Math.max(peakLiveStates,states.size);\n if(parentProofs.length===2)mergeProofs.push({commit:child,parents:parentProofs,resulting_sparse_state_computed_only:H.pin(joinedRaw+\"\\n\")});\n}\nok(\"all-stages-consumed\",si===185&&stageSummaries.length===185);\nconst final=states.get(core.after.commit);ok(\"only-final-live-state\",!!final&&states.size===1&&[...outgoing.values()].every(x=>x===0));\nconst computed=[...initial].map(([path,before])=>({path,before,after:value(final,path)})).filter(x=>E(x.before)!==E(x.after)).sort((a,b)=>a.path.localeCompare(b.path));\nconst endpointPaths=new Set();const expected=endpoint.changes.map(c=>{ok(\"endpoint-safe-unique-path:\"+c.path,safe(c.path)&&!endpointPaths.has(c.path));endpointPaths.add(c.path);return{path:c.path,before:tuple(c.before),after:tuple(c.after)};}).sort((a,b)=>a.path.localeCompare(b.path));\nok(\"complete-endpoint-domain\",E(computed)===E(expected));\nok(\"endpoint-native-boundaries\",E(endpoint.before)===E(core.before)&&E(endpoint.after)===E(core.after));\nconst versions=[...seen.values()].sort((a,b)=>a.path.localeCompare(b.path)||E(a.tuple).localeCompare(E(b.tuple))).map((r,index)=>({...r,index}));\nconst result={schema:\"p196.fixed-6986-23c.complete-original-versions.v1\",before:core.before.commit,after:core.after.commit,ordered_commit_count:commits.length,original_commit_count:185,parent_edge_count:185,first_parent_commit_count:185,side_branch_commit_count:0,merge_count:0,counts:{events:counts,unique_paths:initial.size,unique_path_versions:versions.length,unique_typed_contents:new Set(versions.map(r=>E(r.tuple))).size,beforeimage_versions:versions.filter(r=>r.occurrences.some(x=>x.side===\"before\")).length,endpoint_changes:expected.length},versions,stage_summaries:stageSummaries,merge_proofs:mergeProofs,qualification:\"Complete original path/version and intermediate before-image domain over all185 original parent edges. This exact native DAG has zero side branches and zero merges; all original parents remain checked. Edge-event counts are not unique physical additions. Sparse states inherit the common original baseline; every observed path joins both merge parents and the independently collected endpoint. Typed Git identity preservation only for opaque bodies; status/native acceptance is separate.\",original_Actions_requests:0};\nreturn{result,proof:{schema:\"p196.fixed-6986-23c.complete-original-versions-proof.v1\",status:\"PASS\",inputs:{core:H.pin(coreRaw),stage_index:H.pin(stageIndexRaw),endpoint:H.pin(endpointRaw)},output:H.pin(JSON.stringify(result,null,2)+\"\\n\"),conditions:checks.length,peak_live_sparse_states:peakLiveStates,checks}};\n};\n",
+      "spans": [
+        {
+          "before_utf16": 324,
+          "before": "b2d3595677a5ad91420111bcb51c4c208be79c73",
+          "after": "6986bf722c292c12fc985a990a6f43ce06c707b1",
+          "after_utf16": 324
+        },
+        {
+          "before_utf16": 406,
+          "before": "6986bf722c292c12fc985a990a6f43ce06c707b1",
+          "after": "23c01a3b854b2f5e6848c1cd439881b99a288723",
+          "after_utf16": 406
+        },
+        {
+          "before_utf16": 492,
+          "before": "fixed-b2d-6986",
+          "after": "fixed-6986-23c",
+          "after_utf16": 492
+        },
+        {
+          "before_utf16": 561,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 561
+        },
+        {
+          "before_utf16": 595,
+          "before": "180",
+          "after": "186",
+          "after_utf16": 595
+        },
+        {
+          "before_utf16": 618,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 618
+        },
+        {
+          "before_utf16": 666,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 666
+        },
+        {
+          "before_utf16": 710,
+          "before": "180",
+          "after": "186",
+          "after_utf16": 710
+        },
+        {
+          "before_utf16": 743,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 743
+        },
+        {
+          "before_utf16": 768,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 768
+        },
+        {
+          "before_utf16": 1079,
+          "before": "180",
+          "after": "186",
+          "after_utf16": 1079
+        },
+        {
+          "before_utf16": 1701,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 1701
+        },
+        {
+          "before_utf16": 1739,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 1739
+        },
+        {
+          "before_utf16": 2110,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 2110
+        },
+        {
+          "before_utf16": 2543,
+          "before": "label=\"e\"+String(ei+1)",
+          "after": "label=String(ei+1)",
+          "after_utf16": 2543
+        },
+        {
+          "before_utf16": 3159,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 3155
+        },
+        {
+          "before_utf16": 3192,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 3188
+        },
+        {
+          "before_utf16": 7187,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 7183
+        },
+        {
+          "before_utf16": 7216,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 7212
+        },
+        {
+          "before_utf16": 8150,
+          "before": "fixed-b2d-6986",
+          "after": "fixed-6986-23c",
+          "after_utf16": 8146
+        },
+        {
+          "before_utf16": 8304,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 8300
+        },
+        {
+          "before_utf16": 8326,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 8322
+        },
+        {
+          "before_utf16": 8356,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 8352
+        },
+        {
+          "before_utf16": 8826,
+          "before": "all179",
+          "after": "all185",
+          "after_utf16": 8822
+        },
+        {
+          "before_utf16": 9306,
+          "before": "fixed-b2d-6986",
+          "after": "fixed-6986-23c",
+          "after_utf16": 9302
+        }
+      ],
+      "whole_inverse_exact": true
+    },
+    {
+      "role": "query",
+      "before_identity": {
+        "bytes": 1603,
+        "sha256": "e1584775251978a2c7a2e6348d819c47c9c36f79fb9812f0268397b00a777046",
+        "git_blob": "3d2029b6ea4ac917f6006ab9cb6f272693d58021"
+      },
+      "after_identity": {
+        "bytes": 1603,
+        "sha256": "23fcc834842674207d13d1997fd4321995efe89d20cc2b384adf9f3d751ae491",
+        "git_blob": "60426b59d40d744b006f34f74477002a0c9c7f17"
+      },
+      "before_utf8": "return function(H,versionsRaw){\nconst V=JSON.parse(versionsRaw),E=JSON.stringify,M=new Map();\nif(V.before!==\"b2d3595677a5ad91420111bcb51c4c208be79c73\"||V.after!==\"6986bf722c292c12fc985a990a6f43ce06c707b1\"||V.ordered_commit_count!==180||V.parent_edge_count!==179||V.merge_count!==0)throw Error(\"FIXED179_QUERY_INTERVAL\");\nfor(const v of V.versions){const k=E(v.tuple);let r=M.get(k);if(!r){r={tuple:v.tuple,version_indexes:[],original_paths:[]};M.set(k,r);}r.version_indexes.push(v.index);if(!r.original_paths.includes(v.path))r.original_paths.push(v.path);}\nconst tuples=[...M.values()].sort((a,b)=>E(a.tuple).localeCompare(E(b.tuple))).map((r,index)=>({...r,index}));\nconst flat=tuples.flatMap(r=>r.version_indexes).sort((a,b)=>a-b);\nif(flat.length!==V.versions.length||flat.some((x,i)=>x!==i)||tuples.length!==V.counts.unique_typed_contents)throw Error(\"QUERY_COMPLETE_DOMAIN\");\nfor(const r of tuples){const rows=r.version_indexes.map(i=>V.versions[i]);if(rows.some(v=>E(v.tuple)!==E(r.tuple))||E([...new Set(rows.map(v=>v.path))])!==E(r.original_paths))throw Error(\"QUERY_TUPLE_JOIN:\"+r.index);}\nreturn E({schema:\"p196.fixed179.exact-typed-content-query.v1\",before:V.before,after:V.after,versions:H.pin(versionsRaw),counts:V.counts,tuple_columns:[\"mode\",\"type\",\"git_blob\",\"bytes\"],tuples,qualification:\"Exact complete typed-content query. Locator matches require fresh selected membership against the genuine Root-selected current physical parent. Unmatched partial locators are not a complete base-absence claim; unopened opaque bodies receive no invented SHA256 or native credit.\"},null,2)+\"\\n\";\n};",
+      "after_utf8": "return function(H,versionsRaw){\nconst V=JSON.parse(versionsRaw),E=JSON.stringify,M=new Map();\nif(V.before!==\"6986bf722c292c12fc985a990a6f43ce06c707b1\"||V.after!==\"23c01a3b854b2f5e6848c1cd439881b99a288723\"||V.ordered_commit_count!==186||V.parent_edge_count!==185||V.merge_count!==0)throw Error(\"FIXED185_QUERY_INTERVAL\");\nfor(const v of V.versions){const k=E(v.tuple);let r=M.get(k);if(!r){r={tuple:v.tuple,version_indexes:[],original_paths:[]};M.set(k,r);}r.version_indexes.push(v.index);if(!r.original_paths.includes(v.path))r.original_paths.push(v.path);}\nconst tuples=[...M.values()].sort((a,b)=>E(a.tuple).localeCompare(E(b.tuple))).map((r,index)=>({...r,index}));\nconst flat=tuples.flatMap(r=>r.version_indexes).sort((a,b)=>a-b);\nif(flat.length!==V.versions.length||flat.some((x,i)=>x!==i)||tuples.length!==V.counts.unique_typed_contents)throw Error(\"QUERY_COMPLETE_DOMAIN\");\nfor(const r of tuples){const rows=r.version_indexes.map(i=>V.versions[i]);if(rows.some(v=>E(v.tuple)!==E(r.tuple))||E([...new Set(rows.map(v=>v.path))])!==E(r.original_paths))throw Error(\"QUERY_TUPLE_JOIN:\"+r.index);}\nreturn E({schema:\"p196.fixed185.exact-typed-content-query.v1\",before:V.before,after:V.after,versions:H.pin(versionsRaw),counts:V.counts,tuple_columns:[\"mode\",\"type\",\"git_blob\",\"bytes\"],tuples,qualification:\"Exact complete typed-content query. Locator matches require fresh selected membership against the genuine Root-selected current physical parent. Unmatched partial locators are not a complete base-absence claim; unopened opaque bodies receive no invented SHA256 or native credit.\"},null,2)+\"\\n\";\n};",
+      "spans": [
+        {
+          "before_utf16": 109,
+          "before": "b2d3595677a5ad91420111bcb51c4c208be79c73",
+          "after": "6986bf722c292c12fc985a990a6f43ce06c707b1",
+          "after_utf16": 109
+        },
+        {
+          "before_utf16": 163,
+          "before": "6986bf722c292c12fc985a990a6f43ce06c707b1",
+          "after": "23c01a3b854b2f5e6848c1cd439881b99a288723",
+          "after_utf16": 163
+        },
+        {
+          "before_utf16": 231,
+          "before": "180",
+          "after": "186",
+          "after_utf16": 231
+        },
+        {
+          "before_utf16": 258,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 258
+        },
+        {
+          "before_utf16": 294,
+          "before": "FIXED179_QUERY_INTERVAL",
+          "after": "FIXED185_QUERY_INTERVAL",
+          "after_utf16": 294
+        },
+        {
+          "before_utf16": 1122,
+          "before": "fixed179",
+          "after": "fixed185",
+          "after_utf16": 1122
+        }
+      ],
+      "whole_inverse_exact": true
+    },
+    {
+      "role": "getter",
+      "before_identity": {
+        "bytes": 1079,
+        "sha256": "6857675bb41e93b8d48be814ff762cbd24c439ef689c06391c62a42aecaa6534",
+        "git_blob": "75793bb5b6c261c4a751a75d400849d58d9e6fcb"
+      },
+      "after_identity": {
+        "bytes": 1079,
+        "sha256": "21af55ba20554fffc6179a49bb3ef99e5920b8fa8029853cfe9e8700f97ca53d",
+        "git_blob": "70d695d6077c7c18d2d66265f2daa6b4cfaf28bb"
+      },
+      "before_utf8": "return function(H,IO,stageIndexRaw,notify){\n const stages=JSON.parse(stageIndexRaw).stages;if(stages.length!==179)throw Error(\"EXACT179_GETTER\");\n const waiting=new Map();let launched=0,consumed=0;\n function fill(){while(waiting.size<4&&launched<stages.length){const index=launched++,s=stages[index];waiting.set(index,IO.blob(s.delta.identity).then(raw=>({ok:true,raw}),error=>({ok:false,error:String(error.stack||error)})));}}\n fill();\n async function get(role,pin){const index=consumed,s=stages[index];if(!s||role!==s.delta.role||JSON.stringify(pin)!==JSON.stringify(s.delta.identity))throw Error(\"EXACT_ORDERED_STAGE_REQUEST\");const r=await waiting.get(index);if(!r.ok)throw Error(\"IMMUTABLE_STAGE_READ:\"+s.label+\":\"+r.error);waiting.delete(index);consumed++;fill();if(consumed%24===0||consumed===179)notify({complete_stage_bodies:consumed,total:179});return r.raw;}\n async function close(){const out=await Promise.all([...waiting.values()]);return{launched,consumed,pending_reads:out.length,pending_read_failures:out.filter(x=>!x.ok).map(x=>x.error)};}\n return{get,close};\n};",
+      "after_utf8": "return function(H,IO,stageIndexRaw,notify){\n const stages=JSON.parse(stageIndexRaw).stages;if(stages.length!==185)throw Error(\"EXACT185_GETTER\");\n const waiting=new Map();let launched=0,consumed=0;\n function fill(){while(waiting.size<4&&launched<stages.length){const index=launched++,s=stages[index];waiting.set(index,IO.blob(s.delta.identity).then(raw=>({ok:true,raw}),error=>({ok:false,error:String(error.stack||error)})));}}\n fill();\n async function get(role,pin){const index=consumed,s=stages[index];if(!s||role!==s.delta.role||JSON.stringify(pin)!==JSON.stringify(s.delta.identity))throw Error(\"EXACT_ORDERED_STAGE_REQUEST\");const r=await waiting.get(index);if(!r.ok)throw Error(\"IMMUTABLE_STAGE_READ:\"+s.label+\":\"+r.error);waiting.delete(index);consumed++;fill();if(consumed%24===0||consumed===185)notify({complete_stage_bodies:consumed,total:185});return r.raw;}\n async function close(){const out=await Promise.all([...waiting.values()]);return{launched,consumed,pending_reads:out.length,pending_read_failures:out.filter(x=>!x.ok).map(x=>x.error)};}\n return{get,close};\n};",
+      "spans": [
+        {
+          "before_utf16": 110,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 110
+        },
+        {
+          "before_utf16": 127,
+          "before": "EXACT179_GETTER",
+          "after": "EXACT185_GETTER",
+          "after_utf16": 127
+        },
+        {
+          "before_utf16": 800,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 800
+        },
+        {
+          "before_utf16": 849,
+          "before": "179",
+          "after": "185",
+          "after_utf16": 849
+        }
+      ],
+      "whole_inverse_exact": true
+    }
+  ],
+  "qualification": "Only frozen interval/count/schema/stage-label constants change. The complete sparse parent-beforeimage, inverse, original parent/merge/reachability and endpoint comparison algorithms remain literal; getter prefetch stays four."
+}

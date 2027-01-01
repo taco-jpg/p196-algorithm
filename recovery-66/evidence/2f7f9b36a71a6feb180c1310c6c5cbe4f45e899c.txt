@@ -1,0 +1,64 @@
+
+return function(H,interfaceRaw,rawByPath){
+ function need(v,s){if(!v)throw Error(s);}
+ function canonical(x){if(x===null||typeof x!=="object")return JSON.stringify(x);if(Array.isArray(x))return "["+x.map(canonical).join(",")+"]";return "{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";}
+ function same(a,b,s){need(canonical(a)===canonical(b),s);}
+ function pin(p){need(p&&typeof p==="object"&&!Array.isArray(p)&&Object.keys(p).sort().join(",")==="bytes,git_blob,sha256"&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&typeof p.git_blob==="string"&&/^[0-9a-f]{40}$/.test(p.git_blob)&&typeof p.sha256==="string"&&/^[0-9a-f]{64}$/.test(p.sha256),"Exact whole selected identity");return p;}
+ function tuple(p){return{mode:"100644",type:"blob",git_blob:p.git_blob,bytes:p.bytes};}
+  function strict(raw){
+   need(typeof raw==="string"&&raw.length<=1048576,"BOUNDED_ROOT_INPUT");
+   let i=0;
+   function ws(){while(/[\x20\t\r\n]/.test(raw[i]||"")&&i<raw.length)i++;}
+   function value(depth){
+    need(depth<=32,"ROOT_JSON_DEPTH");ws();const ch=raw[i];
+    if(ch==='"'){
+     const start=i++;let escaped=false;
+     for(;i<raw.length;i++){const c=raw[i];if(c==='"'&&!escaped){i++;return JSON.parse(raw.slice(start,i));}if(c==='\\'&&!escaped)escaped=true;else escaped=false;}
+     throw new Error("ROOT_JSON_STRING");
+    }
+    if(ch==="{"){
+     i++;ws();const out=Object.create(null);if(raw[i]==="}"){i++;return out;}
+     while(true){ws();need(raw[i]==='"',"ROOT_JSON_KEY");const key=value(depth+1);need(!Object.prototype.hasOwnProperty.call(out,key),"DUPLICATE_ROOT_KEY");ws();need(raw[i++]===":","ROOT_JSON_COLON");out[key]=value(depth+1);ws();const end=raw[i++];if(end==="}")return out;need(end===",","ROOT_JSON_OBJECT");}
+    }
+    if(ch==="["){i++;ws();const out=[];if(raw[i]==="]"){i++;return out;}while(true){out.push(value(depth+1));need(out.length<=1024,"ROOT_JSON_ARRAY_BOUND");ws();const end=raw[i++];if(end==="]")return out;need(end===",","ROOT_JSON_ARRAY");}}
+    for(const[token,v]of [["true",true],["false",false],["null",null]])if(raw.slice(i,i+token.length)===token){i+=token.length;return v;}
+    const m=/^-?(?:0|[1-9][0-9]*)/.exec(raw.slice(i));need(m!==null,"ROOT_JSON_VALUE");i+=m[0].length;
+    need(!/[.eE0-9]/.test(raw[i]||""),"ROOT_EXACT_INTEGER");const n=Number(m[0]);need(Number.isSafeInteger(n)&&!Object.is(n,-0),"ROOT_FINITE_INTEGER");return n;
+   }
+   const out=value(0);ws();need(i===raw.length,"ROOT_JSON_TRAILING");return out;
+  }
+
+ const I=JSON.parse(interfaceRaw),paths=Object.keys(I.static_after).sort();
+ need(I.schema==="p196.current179-unit-gate.inert-interface.v1"&&I.status==="INERT_REQUIRES_GENUINE_ROOT_BINDING","Exact inert unit interface");
+ same(Object.keys(rawByPath).sort(),[...paths,"workflow-before","workflow-template","Root-before"].sort(),"Exact complete unit controls");
+ for(const path of paths)same(H.pin(rawByPath[path]),pin(I.static_after[path]),"Whole unit control "+path);
+ same(H.pin(rawByPath["workflow-before"]),I.workflow.before,"Whole installed workflow");
+ same(H.pin(rawByPath["workflow-template"]),I.workflow.template,"Whole inert workflow template");
+ same(H.pin(rawByPath["Root-before"]),I.Root_before,"Whole installed Root beforeimage");
+ need(rawByPath["workflow-template"].split(I.workflow.placeholder).length===2,"Single genuine Root placeholder");
+ const changed=paths.filter(p=>!I.static_before[p]||I.static_before[p].git_blob!==I.static_after[p].git_blob);
+ need(changed.length===4&&changed.filter(p=>!I.static_before[p]).length===2,"Two static additions and two static modifications");
+ same(I.expected_root.controls,Object.fromEntries(paths.map(p=>[p.slice(I.directory.length+1),I.static_after[p]])),"Five exact Root-controlled files");
+ const contract=JSON.parse(rawByPath[I.directory+"/fixed179-case-contract.json"]),fixtures=JSON.parse(rawByPath[I.directory+"/fixed179-fixtures.json"]);
+ same(contract.source_files,I.expected_root.source_pins,"Complete30 selected current source bodies");
+ same(contract.fixture_files,fixtures.files,"Whole29 fixture contract/index join");
+ same(contract.expected_methods,I.expected_root.fixed179_methods,"Exact48 named methods");
+ need(I.expected_root.expected_unfiltered_cases===1780&&I.expected_root.antecedent_unfiltered_cases===1732&&I.expected_root.added_cases===48&&I.expected_root.fixed127_methods.length===40,"Exact current unit counts");
+ function render(rootRaw,selectedRootPin,selectedParent){
+  same(H.pin(rootRaw),pin(selectedRootPin),"Genuine externally selected Root body");
+  const root=strict(rootRaw);
+  same(Object.keys(root).sort(),[...Object.keys(I.expected_root),...I.external_root_fields].sort(),"Exact new Root field domain");
+  for(const [k,v]of Object.entries(I.expected_root))same(root[k],v,"Exact new Root field "+k);
+  pin(root.root_review);
+  need(typeof selectedParent==="string"&&selectedParent===I.expected_CI_parent.commit,"Genuine current recovery parent");
+  need(Array.isArray(root.expected_ci_parents)&&root.expected_ci_parents.length>=1&&root.expected_ci_parents.length<=2&&new Set(root.expected_ci_parents).size===root.expected_ci_parents.length&&root.expected_ci_parents[0]===selectedParent&&(root.expected_ci_parents.length===1||root.expected_ci_parents[1]===I.expected_source.commit),"Exact normal recovery parent/source lease");
+  const workflow=rawByPath["workflow-template"].replace(I.workflow.placeholder,selectedRootPin.sha256);
+  const operations=changed.map(path=>({operation:I.static_before[path]?"M":"A",path,before:I.static_before[path]||null,after:tuple(I.static_after[path])}));
+  operations.push({operation:"M",path:I.Root_path,before:tuple(I.Root_before),after:tuple(selectedRootPin)});
+  operations.push({operation:"M",path:I.workflow.path,before:tuple(I.workflow.before),after:tuple(H.pin(workflow))});
+  need(operations.length===6&&operations.filter(x=>x.operation==="A").length===2&&operations.filter(x=>x.operation==="M").length===4,"Only2A4M unit successor");
+  const inverse=operations.slice().reverse().map(x=>({operation:x.before?"M":"D",path:x.path,before:x.after,after:x.before}));
+  return JSON.stringify({schema:"p196.current179-unit-gate.rendered-source.v1",status:"GENUINE_ROOT_BOUND_SOURCE_ONLY",repository:I.repository,branch:I.branch,source:I.expected_source,CI_parent:I.expected_CI_parent,parents:root.expected_ci_parents,Root_input:selectedRootPin,interface:H.pin(interfaceRaw),operations,inverse,counts:I.counts,files:[...changed.map(path=>({path,identity:I.static_after[path],utf8:rawByPath[path]})),{path:I.Root_path,identity:selectedRootPin,utf8:rootRaw}],workflow:{path:I.workflow.path,before:{identity:I.workflow.before,utf8:rawByPath["workflow-before"]},after:{identity:H.pin(workflow),utf8:workflow}},Python_execution:false,full39_acceptance:null,origin_profile:null,native_acceptance:null,main_publication:false},null,2)+"\n";
+ }
+ return{render,static_files:paths.length,positive_authority:null};
+};

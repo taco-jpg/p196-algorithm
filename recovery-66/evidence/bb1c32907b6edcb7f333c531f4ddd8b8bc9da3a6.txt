@@ -1,0 +1,72 @@
+{
+  "validator": [
+    {
+      "before": "\"\"\"Validate the exact current source and both additive Python unit results.\"\"\"",
+      "after": "\"\"\"Validate the exact current source, external48 fixtures and complete unit results.\"\"\""
+    },
+    {
+      "before": "\ndef main():",
+      "after": "\ndef contract_inputs(root, controls):\n    contract_raw = plain(controls / \"fixed179-case-contract.json\")\n    fixture_raw = plain(controls / \"fixed179-fixtures.json\")\n    need(pin(contract_raw) == root[\"case_contract\"] and pin(fixture_raw) == root[\"fixture_index\"],\n         \"Exact fixed179 contract and fixture index\")\n    contract, document = json.loads(contract_raw), json.loads(fixture_raw)\n    need(contract[\"schema\"] == \"p196.fixed179.exact48-case-contract.v1\"\n         and document[\"schema\"] == \"p196.fixed179.exact-fixtures.v1\"\n         and contract[\"fixtures\"] == root[\"fixture_index\"]\n         and contract[\"fixture_files\"] == document[\"files\"]\n         and contract[\"source_files\"] == root[\"source_pins\"]\n         and contract[\"expected_methods\"] == root[\"fixed179_methods\"]\n         and contract[\"expected_method_count\"] == 48\n         and contract[\"source_file_count\"] == 30 and contract[\"source_file_bytes\"] == 5060269,\n         \"Exact existing48-case contract\")\n    rows = document[\"files\"]\n    need(type(rows) is list and len(rows) == 29\n         and len({row[\"file\"] for row in rows}) == 29\n         and len({row[\"identity\"][\"git_blob\"] for row in rows}) == 29\n         and sum(row[\"identity\"][\"bytes\"] for row in rows) == 7143719,\n         \"Complete29 original fixture bodies\")\n    for row in rows:\n        path = row[\"canonical_path\"]\n        need(type(path) is str and path.startswith(\"research/\")\n             and \"\\\\\" not in path and all(x not in (\"\", \".\", \"..\") for x in path.split(\"/\"))\n             and row[\"file\"] == row[\"identity\"][\"git_blob\"] + \".json\"\n             and \"/\" not in row[\"file\"] and \"\\\\\" not in row[\"file\"],\n             \"Exact canonical source and external fixture names\")\n    return contract, fixture_raw, rows\n\ndef create_plain(path, raw):\n    need(not path.exists() and not path.is_symlink(), \"New owned external file\")\n    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)\n    with os.fdopen(descriptor, \"wb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    need(plain(path) == raw, \"Complete external file readback\")\n\ndef fixture_snapshot(root, controls, repo, evidence):\n    contract, fixture_raw, rows = contract_inputs(root, controls)\n    directory = evidence / \"fixed179-fixtures\"\n    need(directory.resolve(strict=True) == directory and directory.is_dir()\n         and not directory.is_symlink(), \"Canonical external fixture directory\")\n    need({p.name for p in directory.iterdir()} == {\"index.json\", *(row[\"file\"] for row in rows)},\n         \"Complete external fixture file domain\")\n    need(plain(directory / \"index.json\") == fixture_raw, \"Literal external fixture index\")\n    expected = dict(root[\"source_pins\"])\n    expected[\"fixture-index\"] = root[\"fixture_index\"]\n    for row in rows:\n        original = pin(plain(repo / row[\"canonical_path\"]))\n        copied = pin(plain(directory / row[\"file\"]))\n        need(original == copied == row[\"identity\"], \"Whole original and external fixture remain identical\")\n        expected[\"fixture/\" + row[\"identity\"][\"git_blob\"]] = copied\n    return expected\n\ndef prepare_fixtures(root, controls, repo, evidence):\n    contract, fixture_raw, rows = contract_inputs(root, controls)\n    directory = evidence / \"fixed179-fixtures\"\n    need(not directory.exists() and not directory.is_symlink(), \"Fresh external fixture directory\")\n    directory.mkdir(mode=0o700)\n    receipt = {\"schema\": \"p196.current-unit-fixed179-fixture-copy.v1\", \"status\": \"FAILED\",\n               \"source\": root[\"source\"], \"contract\": root[\"case_contract\"],\n               \"fixture_index\": root[\"fixture_index\"], \"copied\": [], \"inputs\": None,\n               \"source_execution\": False, \"external_payload_acquisition\": False}\n    try:\n        create_plain(directory / \"index.json\", fixture_raw)\n        for row in rows:\n            raw = plain(repo / row[\"canonical_path\"])\n            need(pin(raw) == row[\"identity\"], \"Whole selected canonical fixture\")\n            create_plain(directory / row[\"file\"], raw)\n            receipt[\"copied\"].append({\"source\": row[\"canonical_path\"], \"file\": row[\"file\"],\n                                      \"identity\": row[\"identity\"]})\n        receipt[\"inputs\"] = fixture_snapshot(root, controls, repo, evidence)\n        receipt[\"status\"] = \"PASS\"\n    finally:\n        encoded = (json.dumps(receipt, indent=2, sort_keys=True, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n        create_plain(evidence / \"fixture-preparation.json\", encoded)\n\ndef main():"
+    },
+    {
+      "before": "        a.evidence.mkdir(mode=0o700)\n        print(",
+      "after": "        a.evidence.mkdir(mode=0o700)\n        prepare_fixtures(root, controls, repo, a.evidence)\n        print("
+    },
+    {
+      "before": "    fixedraw = plain(evidence / \"fixed127.json\")",
+      "after": "    fixedraw = plain(evidence / \"fixed127.json\")\n    freshraw = plain(evidence / \"fixed179-cases.json\")\n    prepareraw = plain(evidence / \"fixture-preparation.json\")"
+    },
+    {
+      "before": "    fixed, alltests = json.loads(fixedraw), json.loads(allraw)",
+      "after": "    fixed, alltests = json.loads(fixedraw), json.loads(allraw)\n    fresh, prepared = json.loads(freshraw), json.loads(prepareraw)\n    expected_inputs = fixture_snapshot(root, controls, repo, evidence)\n    need(prepared[\"status\"] == \"PASS\" and prepared[\"source\"] == root[\"source\"]\n         and prepared[\"contract\"] == root[\"case_contract\"]\n         and prepared[\"fixture_index\"] == root[\"fixture_index\"]\n         and prepared[\"inputs\"] == expected_inputs\n         and len(prepared[\"copied\"]) == 29, \"Complete original fixture preparation\")\n    fresh_ids = [\"__main__.Fixed179ManifestTests.\" + name for name in root[\"fixed179_methods\"]]\n    need(fresh[\"schema\"] == \"p196.fixed179-manifest-tests.v1\" and fresh[\"status\"] == \"PASS\"\n         and fresh[\"methods\"] == root[\"fixed179_methods\"]\n         and type(fresh[\"tests_expected\"]) is int and type(fresh[\"tests_run\"]) is int\n         and fresh[\"tests_expected\"] == fresh[\"tests_run\"] == 48\n         and fresh[\"expected_ids\"] == fresh[\"started_ids\"] == fresh[\"passed_ids\"] == fresh_ids\n         and len(fresh_ids) == len(set(fresh_ids)) == 48\n         and fresh[\"inputs_before\"] == fresh[\"inputs_after\"] == expected_inputs\n         and fresh[\"post_input_error\"] is None\n         and fresh[\"whole_original_bodies\"] == 29 and fresh[\"whole_original_bytes\"] == 7143719\n         and fresh[\"native_execution\"] is False and fresh[\"external_payload_acquisition\"] is False\n         and fresh[\"current_authority\"] is None, \"Complete exact external-fixture48 result\")"
+    },
+    {
+      "before": "    for report in (fixed, alltests):",
+      "after": "    fresh_suffix = \"tests.test_audit_fixed179_manifests.Fixed179ManifestTests.\"\n    discovered_fresh = [x for x in alltests[\"expected_ids\"] if x.startswith(fresh_suffix)]\n    need(discovered_fresh == [fresh_suffix + name for name in root[\"fixed179_methods\"]],\n         \"All48 exact cases are included in full discovery\")\n    for report in (fixed, fresh, alltests):"
+    },
+    {
+      "before": "              \"source\": root[\"source\"], \"standalone_cases\": 40,",
+      "after": "              \"source\": root[\"source\"], \"standalone_cases\": 40, \"fixed179_cases\": 48,"
+    },
+    {
+      "before": "              \"reports\": {\"fixed127.json\": pin(fixedraw), \"unfiltered.json\": pin(allraw)},",
+      "after": "              \"reports\": {\"fixed127.json\": pin(fixedraw), \"fixed179-cases.json\": pin(freshraw),\n                          \"fixture-preparation.json\": pin(prepareraw), \"unfiltered.json\": pin(allraw)},"
+    }
+  ],
+  "exporter": [
+    {
+      "before": "                \"fixed127.stdout\", \"fixed127.stderr\", \"unfiltered.stdout\", \"unfiltered.stderr\"]",
+      "after": "                \"fixed127.stdout\", \"fixed127.stderr\", \"unfiltered.stdout\", \"unfiltered.stderr\",\n                \"fixed179-cases.json\", \"fixed179.stdout\", \"fixed179.stderr\", \"fixture-preparation.json\"]"
+    }
+  ],
+  "workflow": [
+    {
+      "before": "      P196_CURRENT_UNIT_ROOT_SHA256: 6582a278f1bcc9939ea615e87bf7ad3b5db3cf744a1c16c5b8896620e8f17782",
+      "after": "      P196_CURRENT_UNIT_ROOT_SHA256: __ROOT_INPUT_SHA256__"
+    },
+    {
+      "before": "          ref: b099fc89155e5f3984366fe887c2fffb3e02acb3",
+      "after": "          ref: 56f59776fc36ce9df92e95f3f8b6c63326c9684a"
+    },
+    {
+      "before": "          selected_head = \"b099fc89155e5f3984366fe887c2fffb3e02acb3\"",
+      "after": "          selected_head = \"56f59776fc36ce9df92e95f3f8b6c63326c9684a\""
+    },
+    {
+      "before": "          selected_tree = \"df57d769a2a6dc4f4904e674a2cfb9a673a5601a\"",
+      "after": "          selected_tree = \"ab906091301584693f480e6cfa1bb3d1c4f97e30\""
+    },
+    {
+      "before": "      - name: Run all40 fixed127 manifest cases\n",
+      "after": "      - name: Run all48 fixed179 manifest cases with exact external fixtures\n        id: fixed179\n        timeout-minutes: 10\n        working-directory: public-source\n        run: python3 -I -B tools/tests/test_audit_fixed179_manifests.py --fixtures \"$RUNNER_TEMP/p196-current-unit-evidence/fixed179-fixtures/index.json\" --evidence \"$RUNNER_TEMP/p196-current-unit-evidence/fixed179-cases.json\" > \"$RUNNER_TEMP/p196-current-unit-evidence/fixed179.stdout\" 2> \"$RUNNER_TEMP/p196-current-unit-evidence/fixed179.stderr\"\n      - name: Run all40 fixed127 manifest cases\n"
+    },
+    {
+      "before": "        id: fixed127\n        timeout-minutes: 10",
+      "after": "        id: fixed127\n        if: ${{ !cancelled() && steps.authenticate.outcome == 'success' }}\n        timeout-minutes: 10"
+    },
+    {
+      "before": "      - name: Require exact40 and complete1732 successes",
+      "after": "      - name: Require exact48 and40 and complete1780 successes"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+
+def contract_inputs(root, controls):
+    contract_raw = plain(controls / "fixed179-case-contract.json")
+    fixture_raw = plain(controls / "fixed179-fixtures.json")
+    need(pin(contract_raw) == root["case_contract"] and pin(fixture_raw) == root["fixture_index"],
+         "Exact fixed179 contract and fixture index")
+    contract, document = json.loads(contract_raw), json.loads(fixture_raw)
+    need(contract["schema"] == "p196.fixed179.exact48-case-contract.v1"
+         and document["schema"] == "p196.fixed179.exact-fixtures.v1"
+         and contract["fixtures"] == root["fixture_index"]
+         and contract["fixture_files"] == document["files"]
+         and contract["source_files"] == root["source_pins"]
+         and contract["expected_methods"] == root["fixed179_methods"]
+         and contract["expected_method_count"] == 48
+         and contract["source_file_count"] == 30 and contract["source_file_bytes"] == 5060269,
+         "Exact existing48-case contract")
+    rows = document["files"]
+    need(type(rows) is list and len(rows) == 29
+         and len({row["file"] for row in rows}) == 29
+         and len({row["identity"]["git_blob"] for row in rows}) == 29
+         and sum(row["identity"]["bytes"] for row in rows) == 7143719,
+         "Complete29 original fixture bodies")
+    for row in rows:
+        path = row["canonical_path"]
+        need(type(path) is str and path.startswith("research/")
+             and "\\" not in path and all(x not in ("", ".", "..") for x in path.split("/"))
+             and row["file"] == row["identity"]["git_blob"] + ".json"
+             and "/" not in row["file"] and "\\" not in row["file"],
+             "Exact canonical source and external fixture names")
+    return contract, fixture_raw, rows
+
+def create_plain(path, raw):
+    need(not path.exists() and not path.is_symlink(), "New owned external file")
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    need(plain(path) == raw, "Complete external file readback")
+
+def fixture_snapshot(root, controls, repo, evidence):
+    contract, fixture_raw, rows = contract_inputs(root, controls)
+    directory = evidence / "fixed179-fixtures"
+    need(directory.resolve(strict=True) == directory and directory.is_dir()
+         and not directory.is_symlink(), "Canonical external fixture directory")
+    need({p.name for p in directory.iterdir()} == {"index.json", *(row["file"] for row in rows)},
+         "Complete external fixture file domain")
+    need(plain(directory / "index.json") == fixture_raw, "Literal external fixture index")
+    expected = dict(root["source_pins"])
+    expected["fixture-index"] = root["fixture_index"]
+    for row in rows:
+        original = pin(plain(repo / row["canonical_path"]))
+        copied = pin(plain(directory / row["file"]))
+        need(original == copied == row["identity"], "Whole original and external fixture remain identical")
+        expected["fixture/" + row["identity"]["git_blob"]] = copied
+    return expected
+
+def prepare_fixtures(root, controls, repo, evidence):
+    contract, fixture_raw, rows = contract_inputs(root, controls)
+    directory = evidence / "fixed179-fixtures"
+    need(not directory.exists() and not directory.is_symlink(), "Fresh external fixture directory")
+    directory.mkdir(mode=0o700)
+    receipt = {"schema": "p196.current-unit-fixed179-fixture-copy.v1", "status": "FAILED",
+               "source": root["source"], "contract": root["case_contract"],
+               "fixture_index": root["fixture_index"], "copied": [], "inputs": None,
+               "source_execution": False, "external_payload_acquisition": False}
+    try:
+        create_plain(directory / "index.json", fixture_raw)
+        for row in rows:
+            raw = plain(repo / row["canonical_path"])
+            need(pin(raw) == row["identity"], "Whole selected canonical fixture")
+            create_plain(directory / row["file"], raw)
+            receipt["copied"].append({"source": row["canonical_path"], "file": row["file"],
+                                      "identity": row["identity"]})
+        receipt["inputs"] = fixture_snapshot(root, controls, repo, evidence)
+        receipt["status"] = "PASS"
+    finally:
+        encoded = (json.dumps(receipt, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+        create_plain(evidence / "fixture-preparation.json", encoded)

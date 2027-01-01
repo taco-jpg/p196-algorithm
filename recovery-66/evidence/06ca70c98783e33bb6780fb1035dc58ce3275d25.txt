@@ -1,0 +1,205 @@
+name: Current preserved manifest and complete Python unit gate
+on:
+  push:
+    branches: [organization/physical-reorganization-checkpoint-35]
+    paths:
+      - '.github/public-p196-current-unit-gate/**'
+      - '.github/workflows/public-p196-current-unit-gate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: p196-current-unit-gate-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  current-units:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_CURRENT_UNIT_ROOT_SHA256: __ROOT_INPUT_SHA256__
+    steps:
+      - name: Check out exact unit controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: ci-controls
+          sparse-checkout: |
+            .github/public-p196-current-unit-gate
+            .github/workflows
+      - name: Check out exact physically migrated source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 56f59776fc36ce9df92e95f3f8b6c63326c9684a
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: public-source
+      - name: Fetch exact migration baseline for historical path checks
+        timeout-minutes: 20
+        shell: python3 -I -B {0}
+        env:
+          P196_BASELINE_READ_TOKEN: ${{ github.token }}
+        run: |
+          import base64
+          import json
+          import os
+          from pathlib import Path
+          import resource
+          import signal
+          import subprocess
+          
+          repo = (Path(os.environ["GITHUB_WORKSPACE"]) / "public-source").resolve(strict=True)
+          baseline = "517b895d18591aaa1fb7730d1e016de89cc23153"
+          baseline_tree = "b193c5ab4e7b8ac1a74d177cb43a082746c9b80c"
+          selected_head = "56f59776fc36ce9df92e95f3f8b6c63326c9684a"
+          selected_tree = "ab906091301584693f480e6cfa1bb3d1c4f97e30"
+          
+          def observe(*arguments):
+              result = subprocess.run(["git", "-C", str(repo), *arguments],
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                      timeout=60, check=False)
+              if result.returncode != 0 or result.stderr or len(result.stdout) > 67108864:
+                  raise RuntimeError("Exact bounded Git baseline observation failed")
+              return result.stdout
+          
+          before_head = observe("rev-parse", "HEAD").decode("ascii").strip()
+          before_tree = observe("rev-parse", "HEAD^{tree}").decode("ascii").strip()
+          before_status = observe("status", "--porcelain=v1", "-z", "--untracked-files=all")
+          remote = observe("remote", "get-url", "origin").decode("ascii").strip()
+          if (before_head != selected_head or before_tree != selected_tree or before_status
+                  or remote not in ("https://github.com/taco-jpg/p196-algorithm",
+                                    "https://github.com/taco-jpg/p196-algorithm.git")):
+              raise RuntimeError("Exact clean selected source and repository required")
+          def limits():
+              resource.setrlimit(resource.RLIMIT_AS, (8589934592, 8589934592))
+              resource.setrlimit(resource.RLIMIT_STACK, (67108864, 67108864))
+              resource.setrlimit(resource.RLIMIT_CPU, (540, 540))
+              resource.setrlimit(resource.RLIMIT_NOFILE, (128, 128))
+              allowed = os.sched_getaffinity(0)
+              os.sched_setaffinity(0, {min(allowed)})
+          
+          process = None
+          token = header = None
+          environment = {}
+          termination_requested = None
+          cleaning_up = False
+          previous_sigterm = signal.getsignal(signal.SIGTERM)
+          
+          def handle_sigterm(signum, _frame):
+              global termination_requested
+              already_requested = termination_requested is not None
+              termination_requested = signum
+              # Record startup signals until Popen has returned an owned child handle.
+              if process is not None and not cleaning_up and not already_requested:
+                  raise InterruptedError("Exact baseline fetch received SIGTERM")
+          
+          try:
+              signal.signal(signal.SIGTERM, handle_sigterm)
+              token = os.environ.pop("P196_BASELINE_READ_TOKEN")
+              if not token:
+                  raise RuntimeError("Read-only repository token is unavailable")
+              header = base64.b64encode(("x-access-token:" + token).encode("utf-8")).decode("ascii")
+              print("::add-mask::" + header, flush=True)
+              environment = {key: value for key, value in os.environ.items()
+                             if not key.startswith("GIT_TRACE") and key != "GIT_CURL_VERBOSE"}
+              environment.update(GIT_TERMINAL_PROMPT="0", GIT_CONFIG_COUNT="1",
+                                 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader",
+                                 GIT_CONFIG_VALUE_0="AUTHORIZATION: basic " + header)
+              if termination_requested is not None:
+                  raise InterruptedError("Baseline fetch stopped before child startup")
+              process = subprocess.Popen(
+                  ["git", "-C", str(repo), "-c", "fetch.recurseSubmodules=false",
+                   "-c", "maintenance.auto=false", "-c", "gc.auto=0",
+                   "fetch", "--quiet", "--no-tags", "--depth=1", "--no-write-fetch-head",
+                   "--no-recurse-submodules", "origin", baseline],
+                  env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                  start_new_session=True, preexec_fn=limits)
+              if termination_requested is not None:
+                  raise InterruptedError("Baseline fetch stopped during child startup")
+              stdout, stderr = process.communicate(timeout=540)
+              try:
+                  os.killpg(process.pid, 0)
+              except ProcessLookupError:
+                  pass
+              else:
+                  raise RuntimeError("Baseline fetch left an owned process group")
+          except BaseException:
+              cleaning_up = True
+              if process is not None:
+                  try:
+                      os.killpg(process.pid, signal.SIGKILL)
+                  except ProcessLookupError:
+                      pass
+                  try:
+                      process.communicate(timeout=15)
+                  except subprocess.TimeoutExpired:
+                      raise RuntimeError("Owned baseline process cleanup exceeded15 seconds") from None
+              raise
+          finally:
+              cleaning_up = True
+              environment.pop("GIT_CONFIG_VALUE_0", None)
+              os.environ.pop("P196_BASELINE_READ_TOKEN", None)
+              del token, header
+              signal.signal(signal.SIGTERM, previous_sigterm)
+          
+          if process.returncode != 0 or len(stdout) + len(stderr) > 67108864:
+              raise RuntimeError("Exact read-only baseline acquisition failed; no retry")
+          if observe("cat-file", "-t", baseline).strip() != b"commit":
+              raise RuntimeError("Historical baseline is not a commit")
+          actual_tree = observe("rev-parse", baseline + "^{tree}").decode("ascii").strip()
+          after_head = observe("rev-parse", "HEAD").decode("ascii").strip()
+          after_tree = observe("rev-parse", "HEAD^{tree}").decode("ascii").strip()
+          after_status = observe("status", "--porcelain=v1", "-z", "--untracked-files=all")
+          if (actual_tree != baseline_tree or after_head != before_head
+                  or after_tree != before_tree or after_status != before_status):
+              raise RuntimeError("Baseline or current source identity changed")
+          print("P196_UNIT_BASELINE " + json.dumps({
+              "schema": "p196.repository.unfiltered-unit-baseline.v1",
+              "status": "PASS_EXACT_BASELINE_AVAILABLE",
+              "baseline": {"commit": baseline, "tree": actual_tree},
+              "source": {"commit": after_head, "tree": after_tree},
+              "fetch_depth": 1, "fetch_requests": 1, "fetch_head_written": False,
+              "working_tree_unchanged": True, "credential_persistence": False,
+              "remote_writes": 0, "native_acceptance": None,
+              "main_publication": False}, sort_keys=True), flush=True)
+      - name: Authenticate exact source and unit controls
+        id: authenticate
+        timeout-minutes: 5
+        run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate/verify_current_units.py" authenticate --controls "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate" --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-current-unit-evidence"
+      - name: Run all48 fixed179 manifest cases with exact external fixtures
+        id: fixed179
+        timeout-minutes: 10
+        working-directory: public-source
+        run: python3 -I -B tools/tests/test_audit_fixed179_manifests.py --fixtures "$RUNNER_TEMP/p196-current-unit-evidence/fixed179-fixtures/index.json" --evidence "$RUNNER_TEMP/p196-current-unit-evidence/fixed179-cases.json" > "$RUNNER_TEMP/p196-current-unit-evidence/fixed179.stdout" 2> "$RUNNER_TEMP/p196-current-unit-evidence/fixed179.stderr"
+      - name: Run all40 fixed127 manifest cases
+        id: fixed127
+        if: ${{ !cancelled() && steps.authenticate.outcome == 'success' }}
+        timeout-minutes: 10
+        working-directory: public-source
+        run: python3 -I -B tools/tests/test_audit_fixed127_manifests.py --evidence "$RUNNER_TEMP/p196-current-unit-evidence/fixed127.json" > "$RUNNER_TEMP/p196-current-unit-evidence/fixed127.stdout" 2> "$RUNNER_TEMP/p196-current-unit-evidence/fixed127.stderr"
+      - name: Run complete unfiltered Python test discovery
+        id: unfiltered
+        if: ${{ !cancelled() && steps.authenticate.outcome == 'success' }}
+        timeout-minutes: 20
+        run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate/run_all_unit_tests.py" --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-current-unit-evidence/unfiltered.json" > "$RUNNER_TEMP/p196-current-unit-evidence/unfiltered.stdout" 2> "$RUNNER_TEMP/p196-current-unit-evidence/unfiltered.stderr"
+      - name: Require exact48 and40 and complete1780 successes
+        if: ${{ !cancelled() && steps.authenticate.outcome == 'success' }}
+        timeout-minutes: 5
+        run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate/verify_current_units.py" finalize --controls "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate" --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-current-unit-evidence"
+      - name: Preserve complete unit diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-current-unit-gate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-current-unit-evidence
+          if-no-files-found: error
+          retention-days: 30
+      - name: Export complete bounded diagnostics
+        if: ${{ !cancelled() && steps.authenticate.outcome == 'success' }}
+        timeout-minutes: 5
+        run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-current-unit-gate/export_diagnostics.py" --evidence "$RUNNER_TEMP/p196-current-unit-evidence"

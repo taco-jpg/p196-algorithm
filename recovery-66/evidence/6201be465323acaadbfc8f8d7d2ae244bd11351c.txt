@@ -1,0 +1,23 @@
+return function(H,rawByRole){
+ const expected={version:{git_blob:"9218cd0baa045b80a64e1c23175ad08c86ec8586",bytes:9588,sha256:"ac5666d1da355d2397305f23bd47627d34917b4654f815599b1bafe19d96dab5"},query:{git_blob:"3d2029b6ea4ac917f6006ab9cb6f272693d58021",bytes:1603,sha256:"e1584775251978a2c7a2e6348d819c47c9c36f79fb9812f0268397b00a777046"},getter:{git_blob:"75793bb5b6c261c4a751a75d400849d58d9e6fcb",bytes:1079,sha256:"6857675bb41e93b8d48be814ff762cbd24c439ef689c06391c62a42aecaa6534"}};
+ function need(v,m){if(!v)throw Error(m);}
+ const output={},pairs=[];
+ for(const role of ["version","query","getter"]){
+  const before=rawByRole[role],p=H.pin(before),e=expected[role];need(p.git_blob===e.git_blob&&p.bytes===e.bytes&&p.sha256===e.sha256,"PREDECESSOR:"+role);
+  const spans=[];function literal(from,to,required=true){let start=0,n=0;while(true){const at=before.indexOf(from,start);if(at<0)break;spans.push({before_utf16:at,before:from,after:to});start=at+from.length;n++;}need(!required||n>0,"REQUIRED_SPAN:"+role+":"+from);}
+  function number(from,to){const pattern=new RegExp("\\b"+from+"\\b","g");for(const m of before.matchAll(pattern))spans.push({before_utf16:m.index,before:m[0],after:to});}
+  if(role!=="getter"){literal("b2d3595677a5ad91420111bcb51c4c208be79c73","6986bf722c292c12fc985a990a6f43ce06c707b1");literal("6986bf722c292c12fc985a990a6f43ce06c707b1","23c01a3b854b2f5e6848c1cd439881b99a288723");number("180","186");}
+  number("179","185");
+  if(role==="version"){literal("fixed-b2d-6986","fixed-6986-23c");literal("all179","all185");literal('label="e"+String(ei+1)',"label=String(ei+1)");}
+  if(role==="query"){literal("fixed179","fixed185");literal("FIXED179_QUERY_INTERVAL","FIXED185_QUERY_INTERVAL");}
+  if(role==="getter")literal("EXACT179_GETTER","EXACT185_GETTER");
+  spans.sort((a,b)=>a.before_utf16-b.before_utf16);
+  let cursor=0,after="",shift=0;
+  for(const s of spans){need(s.before_utf16>=cursor&&before.slice(s.before_utf16,s.before_utf16+s.before.length)===s.before,"DISJOINT_EXACT_SPAN");after+=before.slice(cursor,s.before_utf16)+s.after;s.after_utf16=s.before_utf16+shift;shift+=s.after.length-s.before.length;cursor=s.before_utf16+s.before.length;}
+  after+=before.slice(cursor);let restored=after;
+  for(const s of spans.slice().reverse()){need(restored.slice(s.after_utf16,s.after_utf16+s.after.length)===s.after,"INVERSE_AFTERIMAGE");restored=restored.slice(0,s.after_utf16)+s.before+restored.slice(s.after_utf16+s.after.length);}
+  need(restored===before,"WHOLE_INVERSE");need(typeof new Function(after)()==="function","VALID_FACTORY");
+  pairs.push({role,before_identity:p,after_identity:H.pin(after),before_utf8:before,after_utf8:after,spans,whole_inverse_exact:true});output[role]=after;
+ }
+ return{output,pairs,qualification:"Only frozen interval/count/schema/stage-label constants change. The complete sparse parent-beforeimage, inverse, original parent/merge/reachability and endpoint comparison algorithms remain literal; getter prefetch stays four."};
+};

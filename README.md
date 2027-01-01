@@ -1,19 +1,19 @@
-# P196 physical reorganization — recovery checkpoint 65
+# P196 physical reorganization — recovery checkpoint 66
 
-This branch preserves the in-progress repository migration and its exact verification state. It is a recovery branch; the completed reorganization has not yet been published to main.
+This branch preserves the actual migration and its exact verification state. The completed reorganization has not yet been published to main.
 
-The actual physical candidate is `ae852a9d5c9115d2a1e9b06e6c9d3056dfe8eb0c`, tree `184dcebd98ce84041d6390cd16f1c188a7859556`, with 136,123 tracked files and 7,758 active Lean modules. The selected migration chain now has 60 transitions. The last completed cumulative count binding is58; its lossless reconstruction is retained. The count60 continuation was interrupted by a shared execution reset and must finish before acceptance.
+The physical candidate is `ae852a9d5c9115d2a1e9b06e6c9d3056dfe8eb0c`, tree `184dcebd98ce84041d6390cd16f1c188a7859556`, with 136,123 files and 7,758 active Lean modules. Lean, registry, reports, computations, research and reproduction directories use mathematical subjects. The cumulative sixty-transition preservation proof has completed 4,363,256 conditions. Its seventeen lossless parts, exact receipt and seven-field recovery descriptor are retained.
 
-Read [STATE.json](recovery-65/STATE.json) for exact current commits, ownership, verification status and outstanding work. [INDEX.json](recovery-65/INDEX.json) retains every previous recovery mapping and identifies all newly anchored evidence.
+Read [STATE.json](recovery-66/STATE.json) for exact source and CI commits, ownership and remaining gates. [INDEX.json](recovery-66/INDEX.json) preserves every earlier recovery mapping and identifies the complete newly retained evidence. Computed PARTS_ONLY whole identities are explicitly distinguished from hosted Git blobs.
 
-## Completed since checkpoint64
+## Actual verification
 
-The historical manifest adapter is physically installed with three added files and two exact updates. Its original-data source gate and bounded independent source review are retained. The complete232-module warning scan produced thirty proof-local compatibility repairs, now installed in the candidate and isolated verification source. All1,501 written declaration headers and949 selected public names remain unchanged. Complete native directory readbacks, before/after source pairs and exact inverses are preserved.
+The exact frozen maintenance source passed all48 new manifest cases, all40 retained cases and the complete unfiltered1,780-case suite with no skips, failures or errors. All eleven complete diagnostic files were extracted from the single closed original log, authenticated and retained. This unit result does not grant native or full-repository acceptance for a later source.
 
-## Actual verification status
+Native run6 has passed its uncredited early gate and validated1,033-module compilation-only prefix; fresh suffix compilation is running. The repaired356-module run4 is also running. Its exact source, strict caller and actual seven-file CI installation passed independent review. The required7,758-module native union, official same-object kernel replays and axioms remain pending.
 
-The prior exact source passed40 fixed127 and1,732 unfiltered Python cases. The newly installed adapter still requires its48 cases, updated40 cases and complete discovery. Native5 run53175077318 failed before its40 cases because its test runner omitted OwnedResult; its complete original log is closed and preserved, and its two selected original archives were not acquired. Recovery owns the bounded run6 repair. Union owns the repaired fresh356 run4 and strict7758 join.
+## Concurrent research and continuity
 
-## Continuity
+The frozen185-commit history has been assembled with all parent edges and intermediate versions. Its complete whole-object registry,917 provider packs,370 stage delta/result bodies and lossless proof parts are preserved. The reported history contains no active Lean source event. Independent review, concrete subject-routed intake and current original-owner admission continue; the history is not silently promoted into a completed repository result.
 
-The shared execution reset did not alter the committed trees. This checkpoint anchors the later physical candidate, isolated source, native CI head, complete new failure/source evidence, and the frozen185 intake's sealed121-edge recovery state with all required base snapshots and provider packs. No later unsealed progress is credited. Main publication remains gated by actual compilation, official same-object kernel replay, axioms, all original maintenance checks and independent final review. P196 remains unresolved.
+Root owns physical publication and runtime admission; Intake owns the concrete185 successor; Recovery independently reviews that intake; Union owns the exact native union. Main publication requires the remaining original maintenance gates and final independent actual-tree review. P196 remains unresolved.
