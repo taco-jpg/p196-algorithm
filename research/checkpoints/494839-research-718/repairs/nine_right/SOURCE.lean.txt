@@ -1,0 +1,184 @@
+import P196.OriginalMotifZeroRightEdge
+import P196.OriginalMotifCarryBudget
+
+/-!
+A preserving singleton-nine edge has nonzero central defect.
+
+The proof retains the original complete MotifEdge, including its actual
+output loop, both caps, true center, and terminal condition. It reuses
+the admitted zero_edge_short_suffix: a zero-defect singleton-nine input
+would have an empty shortened right cap. Its terminal is incompatible
+with the complementary carries of a closed nine-to-nine loop.
+
+On a full finite Frame return, backward use of the admitted bounded
+charge equation forces every motif to remain [9]. No existence of such
+a returned path is asserted. Conditional centre-subsystem renewal does
+not supply the missing full exterior return. SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifNineRightDefect
+
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifCycleBudget
+open P196.OriginalMotifPortBalance
+open P196.OriginalMotifCarryBudget
+open P196.OriginalMotifGeometricValue
+open P196.OriginalMotifZeroRightEdge
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem empty_path_end {s t : State} {ys : List Nat}
+    (hp : PairPath s [] ys t) : t = s := by
+  cases hp
+  rfl
+
+private theorem singleton_loop_data {s : State} {q : Nat}
+    {ys : List Nat} (hp : PairPath s [q] ys s) :
+    Transition s q s ∧ ys = [emit s q s.high] := by
+  cases hp with
+  | cons hst htail =>
+    cases htail
+    exact ⟨hst, rfl⟩
+
+private theorem singleton_nine_loop_carries {s : State}
+    (hp : PairPath s [9] [9] s) :
+    s.low + s.high = 1 := by
+  obtain ⟨hstep, houtput⟩ := singleton_loop_data hp
+  have hhead := congrArg (fun xs : List Nat => xs.getD 0 0) houtput
+  change (9 : Nat) = emit s 9 s.high at hhead
+  have hmass := transition_mass_balance hstep
+  rw [← hhead] at hmass
+  omega
+
+/-- This is a necessary condition on a complete preserving edge, not an
+existence theorem for a singleton-nine cycle. Both true-center cases are
+retained; the odd singleton center is excluded by the original Terminal. -/
+theorem nine_preserving_edge_nonzero_defect {a b : Frame}
+    (e : MotifEdge a b)
+    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]) :
+    centralDefect a ≠ 0 := by
+  intro hzero
+  have hnonempty : a.motif ≠ [] := by
+    rw [hInput]
+    intro h
+    cases h
+  have hloop : PairPath e.port [9] [9] e.port := by
+    simpa only [hInput, hOutput] using e.loop
+  have hcomplementary := singleton_nine_loop_carries hloop
+  obtain ⟨q, R0, X, hright, hshort, hcomm, hout, hpath, hword⟩ :=
+    zero_edge_short_suffix e hnonempty hzero
+  have hlength : R0.length = 0 := by
+    rw [hInput] at hshort
+    simp only [List.length_cons, List.length_nil] at hshort
+    omega
+  have hnil : R0 = [] := List.length_eq_zero.mp hlength
+  have hfinish : e.finish = e.port := by
+    rw [hnil] at hpath
+    exact empty_path_end hpath
+  have hterminal := e.terminal
+  rw [hfinish] at hterminal
+  cases hcenter : a.center with
+  | none =>
+    have ht : Terminal e.port none := by
+      simpa only [hcenter] using hterminal
+    have hsame : e.port.low = e.port.high := ht.2
+    omega
+  | some v =>
+    have ht : Terminal e.port (some v) := by
+      simpa only [hcenter] using hterminal
+    have hcomm0 :
+        [9] ++ fullCoefficients (⟨[], some v⟩ : Word) =
+          fullCoefficients (⟨[], some v⟩ : Word) ++ [9].reverse := by
+      simpa only [hInput, hnil, hcenter] using hcomm
+    change [9, v] = [v, 9] at hcomm0
+    have hfirst := congrArg (fun xs : List Nat => xs.getD 0 0) hcomm0
+    change (9 : Nat) = v at hfirst
+    have heven : v % 2 = 0 := ht.2.2.1
+    rw [← hfirst] at heven
+    omega
+
+private theorem list_of_length_one (B : List Nat) (h : B.length = 1) :
+    ∃ q : Nat, B = [q] := by
+  cases B with
+  | nil =>
+    simp only [List.length_nil] at h
+    omega
+  | cons q qs =>
+    have hlength : qs.length = 0 := by
+      simp only [List.length_cons] at h
+      omega
+    have hnil : qs = [] := List.length_eq_zero.mp hlength
+    exact ⟨q, by rw [hnil]⟩
+
+private theorem singleton_nine_predecessor {a b : Frame}
+    (e : MotifEdge a b) (hNext : b.motif = [9]) :
+    a.motif = [9] := by
+  have hlength : a.motif.length = 1 := by
+    have h := edge_motif_length e
+    rw [hNext] at h
+    simpa only [List.length_cons, List.length_nil] using h.symm
+  obtain ⟨q, hq⟩ := list_of_length_one a.motif hlength
+  obtain ⟨c, hmass, hmin, hmax⟩ := motif_edge_charge e
+  rw [hNext, hq] at hmass
+  simp only [List.sum_cons, List.sum_nil, Nat.add_zero] at hmass
+  rw [hq] at hmax
+  have hbound : c ≤ 2 := by
+    by_cases h : 9 ≤ q
+    · simpa only [maxCharge, if_pos h, Nat.add_zero] using hmax
+    · have hz : c ≤ 0 := by
+        simpa only [maxCharge, if_neg h, Nat.add_zero] using hmax
+      omega
+  have hvalue : q = 9 := by omega
+  rw [hq, hvalue]
+
+/-- A positive supplied full Frame return beginning with [9] remains in
+that motif at every phase, and every phase has nonzero central defect.
+No actual numeric entry, infinite carrier, or existence claim is added. -/
+theorem returned_singleton_nine_phase_constraint
+    (p : Nat) (hp : 0 < p) (f : Nat → Frame)
+    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))
+    (hReturn : f p = f 0) (hInitial : (f 0).motif = [9]) :
+    (∀ j, j ≤ p → (f j).motif = [9]) ∧
+      ∀ j, j ≤ p → centralDefect (f j) ≠ 0 := by
+  have hback : ∀ r, r ≤ p → (f (p - r)).motif = [9] := by
+    intro r
+    induction r with
+    | zero =>
+      intro hr
+      simpa only [Nat.sub_zero, hReturn] using hInitial
+    | succ r ih =>
+      intro hr
+      let j := p - (r + 1)
+      have hj : j < p := by dsimp [j]; omega
+      have hstep : j + 1 = p - r := by dsimp [j]; omega
+      have hnext : (f (j + 1)).motif = [9] := by
+        rw [hstep]
+        exact ih (by omega)
+      exact singleton_nine_predecessor (e j hj) hnext
+  have hnine : ∀ j, j ≤ p → (f j).motif = [9] := by
+    intro j hj
+    have h := hback (p - j) (by omega)
+    have heq : p - (p - j) = j := by omega
+    rwa [heq] at h
+  have hnonzero : ∀ j, j < p → centralDefect (f j) ≠ 0 := by
+    intro j hj
+    have hout := (returning_cycle_rigid_left p f e hReturn j hj).2.2.2.1
+    have houtput : (e j hj).outMotif = [9] :=
+      hout.trans (hnine (j + 1) (by omega))
+    exact nine_preserving_edge_nonzero_defect (e j hj)
+      (hnine j (by omega)) houtput
+  refine ⟨hnine, ?_⟩
+  intro j hj
+  by_cases hlt : j < p
+  · exact hnonzero j hlt
+  · have heq : j = p := by omega
+    rw [heq, hReturn]
+    exact hnonzero 0 hp
+
+#print axioms P196.OriginalMotifNineRightDefect.nine_preserving_edge_nonzero_defect
+#print axioms P196.OriginalMotifNineRightDefect.returned_singleton_nine_phase_constraint
+
+end P196.OriginalMotifNineRightDefect

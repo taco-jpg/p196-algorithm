@@ -1,0 +1,131 @@
+import P196.OriginalMotifCarryBudget
+
+/-!
+A closed original two-coefficient growth loop emits a literal square.
+
+The proof uses the four exact forward/backward carry equations and their
+original binary bounds. It does not restrict the two input coefficients
+to a scalar alphabet and performs no finite enumeration. The complete-edge
+adapter obtains its binary low carry from the already-qualified
+path_charge_budget and retains the original full prefix and loop.
+
+This module owns only the local collapse. Full returned-cycle and
+all-phase primitive consequences are separate consumers.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifTwoCellGrowth
+
+open Agent107.FoldedTransducer
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifCarryBudget
+  (path_charge_budget transition_charge_bounds)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem path_overflow {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) : t.overflow = s.overflow := by
+  induction hp with
+  | nil s => rfl
+  | @cons s t u q xs ys he ht ih =>
+    have hnext := congrArg State.overflow he.2.2.2.2
+    change t.overflow = s.overflow at hnext
+    exact ih.trans hnext
+
+private theorem two_transition_emit_eq {s t : State} {x y : Nat}
+    (hst : Transition s x t) (hts : Transition t y s)
+    (hlow : s.low ≤ 1) (hoverflow : s.overflow = 1) :
+    emit s x t.high = emit t y s.high := by
+  have hx : x ≤ 18 := hst.1
+  have hy : y ≤ 18 := hts.1
+  have htlow : t.low ≤ 1 :=
+    (transition_charge_bounds hst hlow).2.2.1
+  have hshigh : s.high ≤ 1 := hts.2.2.1
+  have hthigh : t.high ≤ 1 := hst.2.2.1
+  have hlow_st := congrArg State.low hst.2.2.2.2
+  change t.low = (x + s.low) / 10 at hlow_st
+  have hlow_ts := congrArg State.low hts.2.2.2.2
+  change s.low = (y + t.low) / 10 at hlow_ts
+  have hhigh_st : (x + t.high) / 10 = s.high := hst.2.2.2.1
+  have hhigh_ts : (y + s.high) / 10 = t.high := hts.2.2.2.1
+  have hsum : s.low + s.high = t.low + t.high := by
+    omega
+  have htOverflow := congrArg State.overflow hst.2.2.2.2
+  change t.overflow = s.overflow at htOverflow
+  have htOne : t.overflow = 1 := htOverflow.trans hoverflow
+  have hsDelay := congrArg State.delay hts.2.2.2.2
+  change s.delay =
+    (if t.overflow = 0 then -1 else Int.ofNat ((y + s.high) % 10)) at hsDelay
+  rw [htOne] at hsDelay
+  change s.delay = Int.ofNat ((y + s.high) % 10) at hsDelay
+  have htDelay := congrArg State.delay hst.2.2.2.2
+  change t.delay =
+    (if s.overflow = 0 then -1 else Int.ofNat ((x + t.high) % 10)) at htDelay
+  rw [hoverflow] at htDelay
+  change t.delay = Int.ofNat ((x + t.high) % 10) at htDelay
+  unfold emit
+  rw [hoverflow, htOne]
+  change (x + s.low) % 10 + s.delay.toNat =
+    (y + t.low) % 10 + t.delay.toNat
+  rw [hsDelay, htDelay]
+  change (x + s.low) % 10 + (y + s.high) % 10 =
+    (y + t.low) % 10 + (x + t.high) % 10
+  omega
+
+/-- Any closed overflow-one original loop on exactly two input
+coefficients emits two equal coefficients. The input coefficients remain
+arbitrary subject to the original transitions. -/
+theorem two_cell_growth_loop {s : State} {x y : Nat} {ys : List Nat}
+    (hp : PairPath s [x,y] ys s)
+    (hlow : s.low ≤ 1) (hoverflow : s.overflow = 1) :
+    ∃ z : Nat, ys = [z,z] := by
+  cases hp with
+  | cons hst htail =>
+    cases htail with
+    | cons hts hnil =>
+      cases hnil
+      rename_i t
+      have hemit := two_transition_emit_eq hst hts hlow hoverflow
+      refine ⟨emit s x t.high, ?_⟩
+      rw [← hemit]
+
+private theorem list_of_length_two (B : List Nat) (h : B.length = 2) :
+    ∃ x y : Nat, B = [x,y] := by
+  cases B with
+  | nil =>
+    simp only [List.length_nil] at h
+    omega
+  | cons x xs =>
+    cases xs with
+    | nil =>
+      simp only [List.length_cons, List.length_nil] at h
+      omega
+    | cons y ys =>
+      have hy : ys.length = 0 := by
+        simp only [List.length_cons] at h
+        omega
+      have hn : ys = [] := List.length_eq_zero.mp hy
+      exact ⟨x, y, by rw [hn]⟩
+
+/-- The local collapse applies to the output motif of a complete original
+edge. Both caps, the full port and finish, the true centers, all layouts
+and every gain field remain those of the supplied MotifEdge. -/
+theorem two_cell_growth_edge {a b : Frame} (e : MotifEdge a b)
+    (hlen : a.motif.length = 2) (hoverflow : e.overflow = 1) :
+    ∃ z : Nat, e.outMotif = [z,z] := by
+  obtain ⟨C, hmass, hmin, hmax, hlow⟩ :=
+    path_charge_budget e.prefixPath (by exact Nat.zero_le 1)
+  have hport := path_overflow e.prefixPath
+  change e.port.overflow = e.overflow at hport
+  obtain ⟨x, y, hxy⟩ := list_of_length_two a.motif hlen
+  have hp : PairPath e.port [x,y] e.outMotif e.port := by
+    simpa only [hxy] using e.loop
+  exact two_cell_growth_loop hp hlow (hport.trans hoverflow)
+
+#print axioms P196.OriginalMotifTwoCellGrowth.two_cell_growth_loop
+#print axioms P196.OriginalMotifTwoCellGrowth.two_cell_growth_edge
+
+end P196.OriginalMotifTwoCellGrowth

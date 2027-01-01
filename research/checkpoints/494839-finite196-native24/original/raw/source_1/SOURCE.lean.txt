@@ -1,0 +1,198 @@
+import P196.OriginalMotifTwoCellGrowth
+import P196.OriginalMotifAllPhaseNormalForm
+import P196.OriginalMotifWidthBudget
+import P196.OriginalMotifCycleSign
+
+/-!
+A primitive two-coefficient motif cannot occur on a positive finite
+returned path of complete original MotifEdges.
+
+The local overflow-one collapse belongs to OriginalMotifTwoCellGrowth.
+This module only composes that result with the admitted all-phase
+proper-power transport, rigid-left layout, positive terminal frequency,
+and exact returned-cycle overflow budget.
+
+The final endpoint accepts an arbitrary supplied finite path and full
+Frame return. A finite cyclic carrier transports only the last target
+along that supplied equality; all original edge data remain intact.
+No safety, actual196 entry, enumeration, or certificate existence is used.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifPrimitiveTwoObstruction
+
+open Agent107.FoldedTransducer
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifPrefixCycle
+open P196.OriginalMotifCycleBudget
+open P196.OriginalMotifAllPhaseNormalForm
+open P196.OriginalMotifWidthBudget
+open P196.OriginalMotifCycleSign
+open P196.OriginalMotifTwoCellGrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- A positive returned control phase cannot have a primitive input motif
+of length two. The original terminal frequency forces an overflow-one
+edge, whose complete output is a proper square at the next phase. -/
+theorem primitive_two_phase_return_impossible {p : Nat}
+    (C : MotifDynamics p) (i : Fin p) (t : Nat) (ht : 0 < t)
+    (hlen : (C.frame i).motif.length = 2)
+    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →
+      (C.frame i).motif ≠ motifPower B r) :
+    (certificateState C i 2 t).1 ≠ i := by
+  intro hphase
+  let f : Nat → Frame := fun j => C.frame (certificateState C i 2 j).1
+  let e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)) :=
+    fun j _ => C.edge (certificateState C i 2 j).1
+  let h : Nat → Nat := fun j => (C.edge (certificateState C i 2 j).1).overflow
+  let g : Nat → Nat := fun j => (C.edge (certificateState C i 2 j).1).added
+  let x : Nat → Nat := fun j =>
+    (terminalExtra (C.edge (certificateState C i 2 j).1).finish
+      (C.frame (certificateState C i 2 j).1).center).toList.length
+  have hreturn : f t = f 0 := congrArg C.frame hphase
+  have hpositive : 0 < budgetSum x t :=
+    (motif_phase_terminal_frequency C i t ht hphase x
+      (fun _ _ => rfl)).1
+  have hterminal := returning_cycle_terminal_budget t f e hreturn g x
+    (fun _ _ => rfl) (fun _ _ => rfl)
+  have hoverflow := returned_cycle_overflow_budget t f e hreturn h g
+    (fun _ _ => rfl) (fun _ _ => rfl)
+  rw [hterminal] at hoverflow
+  have hsumpos : 0 < budgetSum h t := by omega
+  have hone : ∃ j, j < t ∧ h j = 1 := by
+    apply Classical.byContradiction
+    intro hn
+    have hzero : ∀ j, j < t → h j = 0 := by
+      intro j hj
+      have hb := (e j hj).start_valid
+      change h j ≤ 1 at hb
+      by_cases he : h j = 1
+      · exact False.elim (hn ⟨j, hj, he⟩)
+      · omega
+    have hsumzero : ∀ n, n ≤ t → budgetSum h n = 0 := by
+      intro n
+      induction n with
+      | zero =>
+        intro _
+        rfl
+      | succ n ih =>
+        intro hn
+        rw [budgetSum, ih (by omega), hzero n (by omega)]
+    have hz := hsumzero t (Nat.le_refl _)
+    omega
+  obtain ⟨j, hj, hjone⟩ := hone
+  have hlength : ∀ n, n ≤ t → (f n).motif.length = 2 := by
+    intro n
+    induction n with
+    | zero =>
+      intro _
+      exact hlen
+    | succ n ih =>
+      intro hn
+      exact (edge_motif_length (e n (by omega))).trans (ih (by omega))
+  have hne : (f 0).motif ≠ [] := by
+    apply List.length_pos_iff.mp
+    have hm := hlength 0 (by omega)
+    omega
+  have hprimitive := returning_cycle_no_proper_power_at_every_phase
+    t f e hreturn hne hroot
+  obtain ⟨z, hz⟩ := two_cell_growth_edge (e j hj)
+    (hlength j (by omega)) hjone
+  have hrigid := returning_cycle_rigid_left t f e hreturn j hj
+  have hsquare : (f (j + 1)).motif = motifPower [z] 2 := by
+    calc
+      (f (j + 1)).motif = (e j hj).outMotif := hrigid.2.2.2.1.symm
+      _ = [z, z] := hz
+      _ = motifPower [z] 2 := rfl
+  exact (hprimitive (j + 1) (by omega)).2 [z] 2
+    (by simp only [List.cons_ne_nil]) (by decide) hsquare
+
+/- This carrier is a finite reindexing of the supplied edges. Only the
+last target is transported through the complete Frame equality hreturn. -/
+private def cycleDynamics
+    (t : Nat) (ht : 0 < t) (f : Nat → Frame)
+    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))
+    (hreturn : f t = f 0) : MotifDynamics t where
+  frame := fun j => f j.val
+  next := fun j =>
+    if hj : j.val + 1 < t then ⟨j.val + 1, hj⟩ else ⟨0, ht⟩
+  edge := by
+    intro j
+    by_cases hj : j.val + 1 < t
+    · simpa only [dif_pos hj] using e j.val j.isLt
+    · have hlast : j.val + 1 = t := by
+        have hb := j.isLt
+        omega
+      simpa only [dif_neg hj, hlast, hreturn] using e j.val j.isLt
+
+private theorem cycle_phase_at
+    (t : Nat) (ht : 0 < t) (f : Nat → Frame)
+    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))
+    (hreturn : f t = f 0) (j : Nat) (hj : j < t) :
+    (certificateState (cycleDynamics t ht f e hreturn)
+      ⟨0, ht⟩ 2 j).1 = ⟨j, hj⟩ := by
+  revert hj
+  induction j with
+  | zero =>
+    intro hj
+    apply Fin.ext
+    rfl
+  | succ j ih =>
+    intro hj
+    have hj0 : j < t := by omega
+    have hs := ih hj0
+    change (cycleDynamics t ht f e hreturn).next
+      (certificateState (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ 2 j).1 =
+        ⟨j + 1, hj⟩
+    rw [hs]
+    change (if h : j + 1 < t then (⟨j + 1, h⟩ : Fin t) else ⟨0, ht⟩) =
+      ⟨j + 1, hj⟩
+    rw [dif_pos hj]
+
+private theorem cycle_phase_return
+    (t : Nat) (ht : 0 < t) (f : Nat → Frame)
+    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))
+    (hreturn : f t = f 0) :
+    (certificateState (cycleDynamics t ht f e hreturn)
+      ⟨0, ht⟩ 2 t).1 = ⟨0, ht⟩ := by
+  have hlast : t - 1 + 1 = t := by omega
+  have hb : t - 1 < t := by omega
+  have hs := cycle_phase_at t ht f e hreturn (t - 1) hb
+  calc
+    (certificateState (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ 2 t).1 =
+        (certificateState (cycleDynamics t ht f e hreturn)
+          ⟨0, ht⟩ 2 ((t - 1) + 1)).1 := by rw [hlast]
+    _ = (cycleDynamics t ht f e hreturn).next ⟨t - 1, hb⟩ := by
+      change (cycleDynamics t ht f e hreturn).next
+        (certificateState (cycleDynamics t ht f e hreturn)
+          ⟨0, ht⟩ 2 (t - 1)).1 = _
+      rw [hs]
+    _ = ⟨0, ht⟩ := by
+      change (if h : t - 1 + 1 < t then
+          (⟨t - 1 + 1, h⟩ : Fin t) else ⟨0, ht⟩) = ⟨0, ht⟩
+      rw [dif_neg (by omega : ¬ t - 1 + 1 < t)]
+
+/-- Every positive returned finite original Frame/MotifEdge path with a
+primitive initial motif has initial motif length different from two.
+All-phase primitivity is supplied by the admitted transport theorem.
+No control-phase equality, safety, or actual196 entry is an extra premise. -/
+theorem primitive_returned_path_length_ne_two
+    (t : Nat) (ht : 0 < t) (f : Nat → Frame)
+    (e : ∀ j, j < t → MotifEdge (f j) (f (j + 1)))
+    (hreturn : f t = f 0)
+    (hroot : ∀ (B : List Nat) (r : Nat), B ≠ [] → 1 < r →
+      (f 0).motif ≠ motifPower B r) :
+    (f 0).motif.length ≠ 2 := by
+  intro hlen
+  have hclosed := cycle_phase_return t ht f e hreturn
+  have hnot := primitive_two_phase_return_impossible
+    (cycleDynamics t ht f e hreturn) ⟨0, ht⟩ t ht hlen hroot
+  exact hnot hclosed
+
+#print axioms P196.OriginalMotifPrimitiveTwoObstruction.primitive_two_phase_return_impossible
+#print axioms P196.OriginalMotifPrimitiveTwoObstruction.primitive_returned_path_length_ne_two
+
+end P196.OriginalMotifPrimitiveTwoObstruction
