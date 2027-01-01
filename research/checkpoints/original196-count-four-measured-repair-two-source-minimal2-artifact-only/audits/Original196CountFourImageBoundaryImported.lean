@@ -1,0 +1,11 @@
+import P196.Original196CountFourImageBoundary
+
+#print axioms Agent107.FoldedTransducer.CountFourImageBoundary.middle_alias_no_original_predecessor
+
+#print axioms Agent107.FoldedTransducer.CountFourImageBoundary.second_alias_original_predecessor
+
+#print axioms Agent107.FoldedTransducer.CountFourImageBoundary.second_alias_no_two_original_steps
+
+#print axioms Agent107.FoldedTransducer.CountFourImageBoundary.second_alias_ne_iterate_after_two
+
+#print axioms Agent107.FoldedTransducer.CountFourImageBoundary.first_alias_has_two_original_steps
