@@ -1,0 +1,38 @@
+function verifyObserver28(X,H){
+ const C=[],ok=(name,pass)=>C.push({name,pass:!!pass}),eq=(n,a,b)=>ok(n,H.equal(a,b));
+ const P=X.plan,Q=X.parentPlan,M=X.manifest,D=X.descriptor,B=X.bundle,T=X.types;
+ const canon=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canon).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}";
+ const dig=v=>{const p=H.textPin(canon(v));return{sha256:p.sha256,bytes:p.bytes};};
+ eq("current plan counts",P.counts,M.counts);eq("six targets",P.targets.length,6);
+ eq("whole original38 plan rows",P.providers,Q.providers);eq("whole original25 reader plan",P.adopted_guard25,Q.adopted_guard25);eq("whole original26 reader plan",P.adopted_guard26,Q.adopted_guard26);
+ for(const k of ["prior_descriptor","restoration_helper","prior_carrier_catalog","prior_catalogue_metadata","foundation_carrier","foundation_relation","guard23_snapshot","guard24_consumption_snapshot","guard25_consumption_snapshot","guard26_consumption_snapshot","normalize_saved_qualification","zero_replay_policy","runtime","limits","official_sdk_modules"])eq("unchanged plan "+k,P[k],Q[k]);
+ for(const [k,v]of Object.entries(X.frozen))eq("frozen "+k,P.frozen[k],v);
+ eq("current manifest",P.manifest,H.textPin(X.manifestRaw));eq("current selection",P.selection,H.textPin(X.selectionRaw));
+ eq("new actual27 snapshot",P.guard27_consumption_snapshot,M.guard27_consumption_snapshot);
+ eq("41 exact prior scope",P.prior_scope.copied_contract,41);eq("16 native scope",P.prior_scope.native_contract,16);eq("25 external scope",P.prior_scope.external_original_named_audits_contract,25);
+ eq("required raw bytes",P.counts.restored_object_bytes,31745776);eq("required carrier bytes",P.counts.saved_git_payload_bytes,22446153);
+ eq("old38 omissions",P.omission_contract.allowed_payloads,38);eq("three separately emitted additions",P.omission_contract.additional_saved_object_count,3);eq("separate full bytes",P.omission_contract.additional_saved_object_bytes,2068336);
+ const a=P.adopted_guard27,p=D.provider,r=a.expected_restore_record;
+ eq("whole added provider",a.provider,p);eq("added helper",a.helper,M.adopted_guard27_helper);eq("added descriptor",a.descriptor,M.adopted_guard27_descriptor);eq("added retained path",a.retained,M.adopted_guard27_retention);
+ eq("added row identity",r.index,40);for(const k of ["module","source","object","imports","kind"])eq("added row "+k,r[k],p[k]);eq("added original types",r.original_public_types,24);eq("added ordered audits",r.original_ordered_audits,p.ordered_audits);eq("added four ordered audits",r.original_ordered_audits.length,4);eq("exact record digest",a.expected_restore_record_digest,dig(r));
+ eq("original qualification document",r.original_qualification_locator,{document:p.qualification.document,path:p.qualification.path});eq("original qualification digest",r.original_qualification_digest,p.qualification.whole_row_digest);
+ eq("original admitted source",p.source,X.adoption.source_and_type_admissions[0].source);eq("original admitted object",p.object,X.adoption.source_and_type_admissions[0].object);
+ eq("added result copies",a.expected_result.copies,[r]);eq("added result counts",a.expected_result.counts,D.counts);eq("added result retention",a.expected_result.retained_and_fully_emitted,[M.adopted_guard27_retention]);eq("added result schema",a.expected_result.schema,"P196_GUARD28_ADOPTED_GUARD27_COPY_RESULT_V1");
+ for(const k of ["source_compiler_invocations","provider_compiler_invocations","imported_type_audit_invocations","new_full_public_type_credit","new_external_archive_acquisitions","original_endpoint_requests","old_archive_downloads","historical_registry_or_ledger_writes"])eq("added zero "+k,r[k],0);
+ for(const [k,v]of Object.entries(a.authorities)){eq("added authority "+k,v.pin,D.authorities[k]);eq("added authority path "+k,v.path,"adopted_guard27_evidence/"+k.toUpperCase()+".json");}
+ for(const[k,v]of Object.entries(a.evidence)){eq("added evidence "+k,v.pin,p.evidence[k]);eq("added evidence path "+k,v.path,"adopted_guard27_evidence/"+k+".original");}
+ for(let i=0;i<6;i++){const t=P.targets[i],m=M.build_order[i],b=B.rows[i];eq(t.module+" index",t.index,i);for(const k of ["module","source","relative_source","role","imports","evidence_kind"])eq(t.module+" target "+k,t[k],m[k]);eq(t.module+" whole target digest",t.whole_target_digest,dig(m));eq(t.module+" whole driver",t.driver,m.public_type_audit);eq(t.module+" full source bytes",H.textPin(b.full_source),t.source);eq(t.module+" full driver bytes",H.textPin(b.full_driver),t.driver.source);eq(t.module+" source peer",t.closed_source_peer,m.independent_peer);eq(t.module+" source API",t.source_api,m.author_api);eq(t.module+" ordered audits",t.ordered_audits,m.audits);eq(t.module+" literal labels",t.literal_ordered_audits,m.literal_ordered_audits);eq(t.module+" complete types",T.rows.filter(z=>z.source_index===i).length,t.driver.public_type_count);}
+ eq("67 complete types",P.targets.reduce((n,t)=>n+t.driver.public_type_count,0),67);eq("40 ordered audits",P.targets.reduce((n,t)=>n+t.ordered_audits.length,0),40);
+ const S=X.source,O=X.parentSource,part=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b));
+ eq("literal hash/UTF8/pin helpers",S.slice(0,S.indexOf("async function observe")),O.slice(0,O.indexOf("async function observe")));
+ eq("literal old38/25/26 readers",part(S," const expectedCatalogue="," let addedResult27=null;"),part(O," const expectedCatalogue="," const savedRestored="));
+ const loop=s=>part(s," for(const t of P.targets){","\n if(!complete){").replaceAll("/p196-original-guard28-","/p196-original-guard27-").replaceAll("ORIGINAL_GUARD28_SOURCE_BUILD","ORIGINAL_GUARD27_SOURCE_BUILD");
+ eq("literal complete source/type/disposition loop",loop(S),loop(O));
+ eq("literal incomplete-evidence policy",part(S," if(!complete){",' ok("Batch exact origin/control identities"'),part(O," if(!complete){",' ok("Batch exact origin/control identities"'));
+ ok("hard bound expected plan",S.includes(JSON.stringify(H.textPin(X.planRaw))));
+ ok("new source byte reader",S.includes("const ap=P.adopted_guard27,additionalBefore=findings.length;"));ok("new original adoption status",X.addedReader.includes('oldDocs.adoption?.status==="EXACT_ORIGINAL_PARTITION_ADOPTED"'));ok("new original24 types",X.addedReader.includes("oldType?.public_type_count===24"));
+ ok("new object full byte read",X.addedReader.includes("await bytes(ap.retained.path,ap.retained.pin)"));ok("new object excluded from old38 witnesses",X.addedReader.includes("!priorWitnesses.has(ap.retained.path)"));ok("new reader41 completion",X.addedReader.includes("ready.size===41&&restored.length===41"));
+ let f=O;for(const op of X.operations){eq("whole inverse old span",f.slice(op.offset_utf16,op.offset_utf16+op.before.length),op.before);f=f.slice(0,op.offset_utf16)+op.after+f.slice(op.offset_utf16+op.before.length);}eq("whole forward exact",f,S);let z=S;for(const op of X.operations.slice().reverse()){eq("whole inverse new span",z.slice(op.offset_utf16,op.offset_utf16+op.after.length),op.after);z=z.slice(0,op.offset_utf16)+op.before+z.slice(op.offset_utf16+op.after.length);}eq("whole reverse exact",z,O);
+ eq("schema source",X.schema.observer,H.textPin(S));eq("schema plan",X.schema.expected_plan,H.textPin(X.planRaw));eq("schema fresh scope",X.schema.fixed_scope.fresh,{sources:6,types:67,ordered_source_audits:40,source_bytes:94027,driver_bytes:34556});
+ return{schema:"P196_GUARD28_OBSERVER_AUTHOR_STATIC_CHECKS_V1",comparisons:C.length,findings:C.filter(r=>!r.pass),checks:C,source_provider_native_endpoint_or_ref_execution:0};
+}
