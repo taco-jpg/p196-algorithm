@@ -1,0 +1,150 @@
+name: Resume exact retained row-format custody
+on:
+  push:
+    branches:
+      - organization/synthetic-migration-fixtures-01
+    paths:
+      - .github/public-p196-retained-custody-resume/**
+      - .github/workflows/resume-public-p196-retained-format-custody.yml
+permissions: {}
+concurrency:
+  group: p196-retained-format-resume-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  custody:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Check out exact Root-selected retained resume sources
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: ci-controls
+      - name: Authenticate unchanged original controls and exact resume sources
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import ast,hashlib,json,os,stat
+          from pathlib import Path
+          root=Path("ci-controls").resolve(strict=True)
+          here=root/".github/public-p196-retained-custody-resume"
+          original=root/".github/public-p196-row-format-custody"
+          expected={"resume_retained.py":{"bytes":42473,"sha256":"af28d23f011f6b599b3395c82e2f9861a62071546b364bc5b648120c7d6b6475","git_blob":"22ceab4da49d12a4d00b16c896074533c8bc933e"},"test_resume_retained.py":{"bytes":25043,"sha256":"dc9774d89940ebc0066178b3ff07252c7e42f0262b23c4660157b020b2bae167","git_blob":"9bb5258c061b496f5dac033eed6d51b802a530d2"},"configuration.json":{"bytes":12569,"sha256":"366e4635aaeb5f1f1a60febf292f4b6d28f21a86946aea4ad821c9c367a8b368","git_blob":"cebd73aafd7500d5137699a90e1f2fa1942fb42e"}}
+          original_expected={"archive_inspection.py":{"bytes":35785,"sha256":"a215c387e5daba59b6ddabd2196fd01560ef8494cea4f37eb582055d95fdd124","git_blob":"cc519564d1d6c965945765f056c1f4201a3db908"},"test_archive_inspection.py":{"bytes":17452,"sha256":"a6b3823ad322ef855e9901e8c688a63ca91fb6414697d754b083d6340c19aedc","git_blob":"06f4b416035d157d7506679316d854aa7317cb7a"},"configuration.json":{"bytes":35072,"sha256":"02d21e36ac3a4848ffeac4e4e9ae7406293a029d5f35d7660e638da4c5793d45","git_blob":"be8448778829292353f8a6665df18e1fc80923be"}}
+          expected["Root-INPUT.json"]={"bytes":2945,"sha256":"d01284690d76a16ac3aa8035211ed38f5a89013f01344203d93b1cb03100d2d4","git_blob":"ad8e452b26de59fb928b17790addc3cbe28f49ea"}
+          def pin(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+          def read(path,wanted):
+              if path.is_symlink() or path.resolve(strict=True)!=path.absolute():
+                  raise ValueError("Exact regular source path")
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+              try:
+                  before=os.fstat(fd)
+                  if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size!=wanted["bytes"] or before.st_size>100663296:
+                      raise ValueError("Exact bounded whole source")
+                  with os.fdopen(fd,"rb",closefd=False) as stream:raw=stream.read(before.st_size+1)
+                  after=os.fstat(fd)
+                  if (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)!=(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns) or pin(raw)!=wanted:
+                      raise ValueError("Whole unchanged source identity")
+                  if path.suffix==".py":ast.parse(raw,filename=str(path))
+                  return raw
+              finally:os.close(fd)
+          for name,wanted in expected.items():read(here/name,wanted)
+          for name,wanted in original_expected.items():read(original/name,wanted)
+          cfg=json.loads(read(original/"configuration.json",original_expected["configuration.json"]))
+          names=set();observed={}
+          for row in cfg["controls"]:
+              name=row["path"]
+              if name in names or name.startswith("/") or "\\" in name or any(x in ("",".","..") for x in name.split("/")):
+                  raise ValueError("Unique exact prior source domain")
+              names.add(name);observed[name]=pin(read(root/name,row["identity"]))
+          if len(observed)!=90:raise ValueError("All ninety literal controls")
+          owned=Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)/"p196-retained-resume-job"
+          owned.mkdir(mode=0o700)
+          report={"status":"PASS_COMPLETE_PINNED_SOURCE_SYNTAX","new_files":expected,"literal_controls":observed,"unchanged_original_files":original_expected,
+                  "original_endpoint_requests":0,"native_execution":False}
+          (owned/"source-preflight.json").write_text(json.dumps(report,sort_keys=True)+"\n")
+          print(json.dumps({"source_preflight":pin((owned/"source-preflight.json").read_bytes()),
+                            "literal_controls":len(observed),"new_files":len(expected),
+                            "original_endpoint_requests":0,"native_execution":False},sort_keys=True))
+          PY
+      - name: Run all twelve literal custody cases
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-full-domain-custody/test_publish_measurement.py --out "$RUNNER_TEMP/p196-retained-resume-job/prior12.json"
+      - name: Run twenty exact archive and full-pair cases
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-row-format-custody/test_archive_inspection.py --out "$RUNNER_TEMP/p196-retained-resume-job/cases.json"
+      - name: Run twenty-four exact retained-resume cases
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-retained-custody-resume/test_resume_retained.py --out "$RUNNER_TEMP/p196-retained-resume-job/resume24.json"
+      - name: Recover only the Root-selected retained derivative through bounded parts
+        timeout-minutes: 32
+        env:
+          P196_EVIDENCE_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -I -B ci-controls/.github/public-p196-retained-custody-resume/resume_retained.py \
+            --root-input ci-controls/.github/public-p196-retained-custody-resume/Root-INPUT.json \
+            --root-input-pin '{"bytes":2945,"sha256":"d01284690d76a16ac3aa8035211ed38f5a89013f01344203d93b1cb03100d2d4","git_blob":"ad8e452b26de59fb928b17790addc3cbe28f49ea"}' \
+            --prior-cases "$RUNNER_TEMP/p196-retained-resume-job/prior12.json" \
+            --original-cases "$RUNNER_TEMP/p196-retained-resume-job/cases.json" \
+            --resume-cases "$RUNNER_TEMP/p196-retained-resume-job/resume24.json" \
+            --evidence "$RUNNER_TEMP/p196-retained-format-resume"
+      - name: Print bounded complete custody identities
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])
+          paths=["p196-retained-resume-job/source-preflight.json","p196-retained-resume-job/prior12.json",
+                 "p196-retained-resume-job/cases.json","p196-retained-resume-job/resume24.json",
+                 "p196-retained-format-resume/publication-budget.json","p196-retained-format-resume/assessment.json",
+                 "p196-retained-format-resume/custody.json","p196-retained-format-resume/failure.json",
+                 "p196-retained-format-resume/request-journal.json"]
+          result=[]
+          for name in paths:
+              path=root/name
+              if not path.is_file() or path.is_symlink():
+                  result.append({"file":name,"status":"NOT_CREATED"});continue
+              if path.stat().st_size>8388608:raise ValueError("Bounded custody receipt")
+              raw=path.read_bytes()
+              identity={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                        "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+              value=json.loads(raw)
+              result.append({"file":name,"identity":identity,"status":value.get("status"),
+                             "error_type":value.get("error_type"),"error":value.get("error"),"native_acceptance":False})
+          shown=json.dumps({"retained_reports":result,"Root_formatting_authority":None},sort_keys=True,separators=(",",":"))
+          if len(shown.encode("utf-8"))>32768:raise ValueError("Compact terminal custody identities")
+          print("P196_RETAINED_RESUME_LOCAL_IDENTITIES "+shown,flush=True)
+          PY
+      - name: Preserve all retained derivative bytes and complete resume evidence
+        if: always()
+        timeout-minutes: 10
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-retained-format-resume-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-retained-resume-job
+            ${{ runner.temp }}/p196-retained-format-resume
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
