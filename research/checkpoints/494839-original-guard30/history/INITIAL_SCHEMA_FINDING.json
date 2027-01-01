@@ -1,0 +1,62 @@
+{
+  "schema": "P196_GUARD30_FRONTIER_PREENTRY_AUTHORITY_SCHEMA_FINDING_V1",
+  "status": "OPEN_AUTHOR_CORRECTION_REQUESTED_NO_EXECUTION",
+  "subject": {
+    "controller": {
+      "git_blob": "361f873a7fe4a68a9f8f17a9eef824873236c876",
+      "bytes": 159749,
+      "sha256": "2b0f6384bca38720100afcb785c4426ab0356e5b3cdca9b6bbb9630a4ef338b7"
+    },
+    "authority": {
+      "git_blob": "337c711a99847700b1248e3ed302ff543ba0830b",
+      "bytes": 58360,
+      "sha256": "b3d16fbab71169a69ac29b486d909a070e47f3c40ff4252f5405e4531370311a"
+    },
+    "workflow": {
+      "git_blob": "360c370f8068ab70dab516e5ebd12df3da2d151a",
+      "bytes": 3899,
+      "sha256": "8b56c8d98f3f449eadb448b3ca863e69ee466a18a4052d4ac709bd9007246942"
+    },
+    "interface": {
+      "git_blob": "77ca81ec53768e0e92ca6a06cfb6ad8e7368bb04",
+      "bytes": 26452,
+      "sha256": "56e3ca90070fb69bde2236d2182867c5a6cb35bd3e2fecb84f1cd84b500937fb"
+    }
+  },
+  "observed_authority_schema": "P196_ORIGINAL_GUARD30_NATIVE_MANIFEST_V1",
+  "required_authority_schema": "P196_ORIGINAL_GUARD_FRESH_CACHE_AUTHORITY_V1",
+  "exact_activation_guard_utf8": "def activation_guard():\n    require(PLAN_STATUS==\"ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE\",\"Disabled preparation cannot enter\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\")==REPO,\"Repository identity\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\")==\"push\" and\n            os.environ.get(\"GITHUB_REF\")==\"refs/heads/main\",\"Activation push on main\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\")==\"1\",\"No workflow retry\")\n    head=os.environ[\"GITHUB_SHA\"]\n    raw=(Path(os.environ[\"RUNNER_TEMP\"])/\"original-guard30-ACTIVATE.json\").read_bytes()\n    activation=json.loads(raw)\n    self_raw=Path(__file__).read_bytes()\n    self_pin={\"git_blob\":blobsha(self_raw),\"bytes\":len(self_raw),\"sha256\":sha(self_raw)}\n    authority_raw=get_blob(AUTHORITY_PIN);a=json.loads(authority_raw)\n    require(a[\"schema\"]==\"P196_ORIGINAL_GUARD_FRESH_CACHE_AUTHORITY_V1\" and\n            a[\"status\"]==\"ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE\" and\n            a[\"execution_authorized\"] is True,\"Explicit Root authority\")\n    expected={\"schema\":\"P196_ORIGINAL_GUARD_ACTIVATION_V1\",\"status\":\"ROOT_ACTIVATED\",\"task\":TASK,\n        \"controller\":self_pin,\"authority\":AUTHORITY_PIN,\"manifest\":MANIFEST_PIN,\n        \"selection\":a[\"selection\"],\"workflow\":activation.get(\"workflow\"),\n        \"stage_commit\":activation.get(\"stage_commit\"),\"automatic_retry_allowed\":False}\n    require(activation==expected,\"Exact Root activation fields\")\n    stage=activation[\"stage_commit\"]\n    require(isinstance(stage,str) and re.fullmatch(r\"[0-9a-f]{40}\",stage) is not None,\n            \"Prepared stage identity\")\n    commit=api_json(\"/repos/\"+REPO+\"/commits/\"+head)\n    require(commit.get(\"sha\")==head and [p[\"sha\"] for p in commit[\"parents\"]]==[stage],\n            \"Exact sole activation parent\")\n    files=commit.get(\"files\")\n    require(isinstance(files,list) and len(files)==1 and files[0][\"filename\"]==ACTIVATION_PATH and\n            files[0][\"status\"]==\"added\" and files[0][\"sha\"]==blobsha(raw),\"Activation-only child\")\n    run=api_json(\"/repos/\"+REPO+\"/actions/runs/\"+os.environ[\"GITHUB_RUN_ID\"])\n    require(run[\"head_sha\"]==head and run[\"event\"]==\"push\" and run[\"head_branch\"]==\"main\" and\n            run[\"run_attempt\"]==a[\"run_attempt\"]==1 and run[\"run_number\"]==a[\"workflow_run_number\"]==1 and\n            run[\"repository\"][\"full_name\"]==REPO and run[\"path\"]==WORKFLOW_PATH,\n            \"Exact separate original workflow\")\n    stage_files=[(CHECKPOINT_ROOT+\"/CONTROLLER.py\",self_pin),\n        (CHECKPOINT_ROOT+\"/AUTHORITY.json\",AUTHORITY_PIN),\n        (CHECKPOINT_ROOT+\"/MANIFEST.json\",MANIFEST_PIN),\n        (CHECKPOINT_ROOT+\"/SELECTION.json\",a[\"selection\"]),(WORKFLOW_PATH,activation[\"workflow\"])]\n    for path,pin in stage_files: check(content_at(path,stage),pin,\"Prepared stage \"+path)\n    save(OUT/\"ACTIVATION_CUSTODY.json\",{\"activation_commit\":head,\"stage_commit\":stage,\n        \"run_id\":int(os.environ[\"GITHUB_RUN_ID\"]),\"run_attempt\":1,\"controller\":self_pin,\n        \"authority\":AUTHORITY_PIN,\"workflow\":activation[\"workflow\"],\n        \"stage_files\":[{\"path\":p,\"pin\":q} for p,q in stage_files],\n        \"whole_activation\":activation,\"whole_run_metadata\":run,\"whole_activation_commit\":commit,\n        \"compiler_invocations\":0})\n    (OUT/\"AUTHORITY.json\").write_bytes(authority_raw);(OUT/\"ACTIVATE.json\").write_bytes(raw)\n    return a\n",
+  "activation_guard_identity": {
+    "git_blob": "0cdec64bc8c4b1a0a442cbc49324ca537f83edd3",
+    "bytes": 3304,
+    "sha256": "50ec9a9b3b06c74f2fbd07d0e45003f4b8319654cf0176f81180de594a27b20c"
+  },
+  "data_inverse": {
+    "git_blob": "80fe0b94f7d42c3c34e12fcc6904596fd7708533",
+    "bytes": 160329,
+    "sha256": "453da3eafcc7c3cd57b356c4ec701d2f6505ee142a973b6ffd8a3364fbd90e73"
+  },
+  "exact_schema_delta": {
+    "path": [
+      "schema"
+    ],
+    "before_present": true,
+    "before": "P196_ORIGINAL_GUARD_FRESH_CACHE_AUTHORITY_V1",
+    "after_present": true,
+    "after": "P196_ORIGINAL_GUARD30_NATIVE_MANIFEST_V1"
+  },
+  "effect": "The current disabled document would fail the explicit Root authority schema predicate even after the prescribed five-field freeze. No source, imported driver or provider would enter.",
+  "requested_correction": "Retain old artifacts; correct only authority.schema to the preserved authority schema, then rebind its controller/workflow/interface pins and exact inverses. Preserve all source/driver/manifest/selection bytes.",
+  "reported_to": [
+    "root",
+    "semantic_review"
+  ],
+  "execution": {
+    "controller": 0,
+    "source": 0,
+    "driver": 0,
+    "provider": 0,
+    "original_endpoint": 0,
+    "refs": 0
+  }
+}
