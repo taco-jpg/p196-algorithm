@@ -1,0 +1,3 @@
+# Independent root replay
+
+Source commit `25540d03dca20262fbf8de72a18893ff6f8aa052`, preserved as second parent. Three byte-identical source files archived under descriptive topic name. Root checked exact Git object hashes and executed Python and C++ without source changes: 836 local inverse edges, 9,990 whole integers, 64 full inverse column replays, 15,616 true terminal histories, 204 guard pairs, 27 next-lap-eligible pairs / 3,204 histories. Stationary prefix graph 13,169 states, 13,153 edges, depth 12, zero terminal intersections/append edges. Scope stationary prefix only; moving adapter and actual finite-root existence remain open. No Lean proof claimed.
