@@ -83,13 +83,13 @@ The six original active Lean additions are covered by the separately selected ca
 | Original source blob | Historical destination | Preservation |
 |---|---|---|
 | `011f87edc28c86fa01c80d1f1a1b48fbb9fd3564` | [Exact original source](../../../../research/boundaries/uniform-caps/left-tail/returning-cap-continuation/source-history/root-eight-phase-fifty-one-seven-large-original-k7-complete-history--011f87edc28c.lean) | Existing exact historical alias |
-| `23064ec47dc0b7856591de9118648ede71e6604d` | [Exact original source](../../../../research/boundaries/uniform-caps/left-tail/returning-cap-continuation/source-history/root-eight-phase-forty-three-seven-eight-opening-sources--23064ec47dc0.lean) | Existing exact historical alias |
+| `23064ec47dc0b7856591de9118648ede71e6604d` | [Exact original source](../../../../research/boundaries/uniform-caps/left-tail/returning-cap-continuation/source-history/phase-forty-six-four-three-preimage--23064ec47dc0.lean) | Existing exact historical alias |
 | `2df149beee07240a6560330d54431436c955aaa8` | [Exact original source](../../../../research/boundaries/uniform-caps/left-tail/returning-cap-continuation/source-history/core-source--2df149beee07.lean) | Existing exact historical alias |
 | `6b63990e0abdc233d68b42fd7b3348d1fe71de89` | [Exact original source](../../../../research/boundaries/uniform-caps/left-tail/returning-cap-continuation/source-history/root-eight-phase-fifty-seven-large-zero-following-history--6b63990e0abd.lean) | Existing exact historical alias |
 | `85dbab3dd2d0ddea6bef02805f3385ab9369b201` | [Exact original source](../../../../research/boundaries/uniform-caps/left-tail/returning-cap-continuation/source-history/root-eight-phase-fifty-three-seventeen-eleven-earlier-residuals--85dbab3dd2d0.lean) | New inert historical payload |
 | `ec7b534094dc33b218f272272f234f505a3528c4` | [Exact original source](../../../../research/boundaries/uniform-caps/left-tail/returning-cap-continuation/source-history/root-eight-phase-forty-six-four-three-actual-preimage--ec7b534094dc.lean) | Existing exact historical alias |
 
-The existing historical alias for `23064ec47dc0b7856591de9118648ede71e6604d` has a basename derived from an imported OpeningSources module, while its own declared subject is `UniformCapLeftTailDynamics.PhaseFortySixFourThreePreimage`. This proposal preserves that exact tuple without duplication. A later count-neutral naming correction requires its owner and reference inverse. New generic source basenames use the source's own declared subject.
+The historical source `23064ec47dc0b7856591de9118648ede71e6604d` is named `phase-forty-six-four-three-preimage--23064ec47dc0.lean` for its own declared subject, `UniformCapLeftTailDynamics.PhaseFortySixFourThreePreimage`. The count-neutral filename correction preserves its complete original bytes, imports, declarations, proof bodies and `SOURCE_ONLY_NATIVE_PENDING` header. It changes no active canonical module or registry entry and supplies no new native acceptance. The earlier resolver remains reproducible through its exact one-field path inverse.
 
 ## Historical status and limits
 

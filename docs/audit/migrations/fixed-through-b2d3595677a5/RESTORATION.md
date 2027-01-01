@@ -18,6 +18,8 @@ Never reconstruct a missing supplier from a theorem header, basename or later st
 
 Expanded ledger: Git blob `f6ae7942798d93980cb23c261104dbc23cb3af2b`, 5055568 bytes, SHA256 `0cdb00c433bea68f966a9734ce8ff66f4bb52384a4d2aa900e0605976ccc63d7`. SUBJECT_ROUTES.json contains route_metadata; ORIGINAL_VERSIONS.json supplies all original versions and edges.
 
+For current destination lookup, use the maintained route table directly. To reconstruct the frozen expanded ledger below, first copy `route_metadata` and restore only query_index 339's `current_path` from `research/boundaries/uniform-caps/left-tail/returning-cap-continuation/source-history/phase-forty-six-four-three-preimage--23064ec47dc0.lean` to `research/boundaries/uniform-caps/left-tail/returning-cap-continuation/source-history/root-eight-phase-forty-three-seven-eight-opening-sources--23064ec47dc0.lean`. This is the complete one-field inverse of the source-history basename correction; every other route field remains literal. The recorded `current_base` continues to identify the original routing-construction snapshot. Do not use that historical inverse as the live destination.
+
 Build the unique mapping from every original_version_indexes entry to its route. In original ledger order, construct each expanded version with fields in this exact order: original_version_index, original_path, tuple, occurrences, query_index, current_path, disposition. Insert the complete versions array immediately before qualification in route_metadata. Two-space JSON serialization plus a final newline reproduces the expanded ledger byte for byte; the support constructor verifies this whole inverse.
 
 ## Preserve original status and language
