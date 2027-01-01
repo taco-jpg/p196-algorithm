@@ -1,8 +1,7 @@
 // Exact relay-specific depletion test. Shared physical/affine routines:
 // affine-multistock.cpp in this same directory.
-#define main unused_random_search_main
+#define P196_NO_MULTISTOCK_MAIN
 #include "affine-multistock.cpp"
-#undef main
 
 // T0..T3 from Recovery962DualNeutralRelease.lean, exact blob
 // 15467271e874b781a497853e66a88e1201cf8b21.
@@ -21,6 +20,9 @@ bool parse(const V&x,const S&s,const V&dr,int i,int j,vector<Count>&out){auto&ga
 optional<vector<Count>> match(const S&s,const V&d){if(s.z!=0)return {};V x;for(int i=0;i<(int)s.b.size();i++){if(s.b[i].size()!=1)return {};add(x,s.a[i]);for(int j=0;j<4;j++)add(x,s.b[i]);x.push_back(100+i);for(int j=0;j<4;j++)add(x,s.b[i]);}add(x,s.a.back());vector<Count> o;if(parse(x,s,d,0,0,o))return o;return {};}
 S root(const V&fixed){S s;s.z=0;s.a.push_back(T[0]);for(int i=0;i<4;i++){if(fixed[i]<0){s.b.push_back({stockval[i]});s.a.push_back(T[i+1]);}else{for(int j=0;j<fixed[i];j++)s.a.back().push_back(stockval[i]);add(s.a.back(),T[i+1]);}}return s;}
 void show(const vector<Count>&a){for(auto c:a){cerr<<'('<<c.fixed;for(int j=0;j<(int)c.coeff.size();j++)if(c.coeff[j])cerr<<"+"<<c.coeff[j]<<"*n"<<j;cerr<<") ";}}
+#ifndef P196_NO_EXHAUSTION_MAIN
 int main(int argc,char**argv){int maxT=argc>1?atoi(argv[1]):2000,caplim=argc>2?atoi(argv[2]):1800,bound=argc>3?atoi(argv[3]):10;int cases=0,returns=0,othercycles=0;map<V,int> dhist;long long phases=0;S base=root({-1,-1,-1,-1});S s=base;V d(4),minv(4);string cal;for(int t=0;t<24;t++){V q=expand(s);cal+=char('0'+physical(q,s.z).g);auto r=step(s);if(!r){cerr<<"24-step verification failed at "<<t;return 1;}for(int i=0;i<4;i++){d[i]+=r->second[i];minv[i]=min(minv[i],d[i]);}s=r->first;}cerr<<"24-step exact return="<<(key(s)==key(base))<<" calendar="<<cal<<" drift=";for(int x:d)cerr<<x<<',';cerr<<" min=";for(int x:minv)cerr<<x<<',';cerr<<'\n';
 vector<V> caseset;for(int v=0;v<=bound;v++)for(int z=0;z<=bound;z++)caseset.push_back({-1,v,-1,z});for(int v=0;v<=bound;v++)caseset.push_back({-1,v,-1,-1});for(int z=0;z<=bound;z++)caseset.push_back({-1,-1,-1,z});for(auto fixed:caseset){S s=root(fixed);V d(s.b.size());unordered_map<string,pair<int,V>> seen;cases++;for(int t=0;t<maxT;t++){if(cap(s)>caplim)break;auto [it,fresh]=seen.emplace(key(s),pair{t,d});if(!fresh){V drift=d;for(int i=0;i<(int)d.size();i++)drift[i]-=it->second.second[i];dhist[drift]++;othercycles++;if(*min_element(drift.begin(),drift.end())>=0){cerr<<"NONDEPLETING NEW SHAPE period="<<t-it->second.first<<" drift=";for(int x:drift)cerr<<x<<",";cerr<<"\n";print(s);return 0;}if(t>24&&othercycles<=10){cerr<<"alternate depleting cycle period="<<t-it->second.first<<" drift=";for(int x:drift)cerr<<x<<",";cerr<<"\n";}break;}if(t>0){auto a=match(s,d);if(a){returns++;bool direct=true;int k=0;for(int i=0;i<4;i++){V want(s.b.size());if(fixed[i]<0)want[k++]=1;if((*a)[i].coeff!=want||(*a)[i].fixed<(fixed[i]<0?0:fixed[i]))direct=false;}if(returns<=8||direct){cerr<<"return fixed=";for(int x:fixed)cerr<<x<<',';cerr<<" t="<<t<<" output=";show(*a);cerr<<" direct="<<direct<<'\n';}if(direct){cout<<"CANDIDATE: nondepleting target return\n";return 0;}}}auto r=step(s);if(!r)break;for(int i=0;i<(int)d.size();i++)d[i]+=r->second[i];s=r->first;phases++;}}
 cout<<"cases="<<cases<<" phases="<<phases<<" target_returns="<<returns<<" cycles="<<othercycles<<" no_direct_candidate\n";for(auto [v,n]:dhist){for(int x:v)cout<<x<<",";cout<<" count="<<n<<"\n";}}
+
+#endif
