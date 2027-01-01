@@ -9,3 +9,7 @@ Source Git blobs 094db366945652bf40a87d6d6115d0d86435de61 and da5a2e034a8844c851
 ## Neutral relay (phase 10)
 
 `NeutralSingletonRelay.lean` exact blob d11943300b602c72f0b6bc3ad9b53dfe9dbae713 is independently strict Lean 4.19 and official lean4checker PASS (seven endpoints). Starting true even phase10 P10·9^(u+5)·W10·18^(v+5)·revW10·9^(w+5)·[14], two exact flat steps create actual centered9^(w+7) then centered0^(w+7), retaining old18^(v+5). Final shape is P0.take51 · 9^(u+9) · W0 ·18^(v+5) · (comp(P0.take51) ++ [10]) · 0^(w+7), even. Inner charge is zero through all three phases, removing the previous phase1 nonzero charge obstruction. This does not yet show an infinite repeatable reset. Import the verified SingletonRelay module and replay the original bytes; only propext and Quot.sound on non-axiom-free endpoints.
+
+## Simultaneous dual neutral release
+
+`Recovery962DualNeutralRelease.lean` exact blob 15467271e874b781a497853e66a88e1201cf8b21 independently strict Lean 4.19 and official lean4checker PASS. `both_release` proves two alternative original CompleteSteps to the same actual odd center0 target (stock pattern 9/18/9/0). One input has four independent neutral nine stocks with physical port pairs Opp10, matched00, Opp01, matched11; the other has stocks 9/18/9/0. All four multiplicities are arbitrary natural numbers. Thus both extremes have a simultaneous true inverse neutral preimage, not a proved all-depth inverse cover. Only propext. Imports NeutralSwitchPhysicalBridge from prior exact source archives.
