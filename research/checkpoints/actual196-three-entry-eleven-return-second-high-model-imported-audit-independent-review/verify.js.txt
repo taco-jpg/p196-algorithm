@@ -1,0 +1,72 @@
+function review(F,H,R,returned,author) {
+  const out=[], ck=(name,pass)=>out.push({name,pass:!!pass});
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const pin=(s,p)=>["bytes","sha256","git_blob"].every(k=>H(s)[k]===p[k]);
+  const source=F["P196/Direct196Nongrowth/ThreeEntryElevenReturnSecondHighModel.lean"];
+  const audit=F["Audits/ThreeEntryElevenReturnSecondHighModel.lean"];
+  const original=F["references/OriginalFullAudit.lean.txt"];
+  const suffix=F["references/OriginalFullSuffix.lean.txt"];
+  const api=JSON.parse(F["FULL_API.json"]), delta=JSON.parse(F["EXACT_AUDIT_TRANSFORM.json"]);
+  const queries=s=>Array.from(R.mask(s).matchAll(/^#(check|print axioms)[ \t]+([^\n]+)$/gm),m=>[m[1],m[2]]);
+  for(const row of returned.whole_files) {
+    ck("whole:"+row.path+":present",typeof F[row.path]==="string");
+    ck("whole:"+row.path+":triple-pin",typeof F[row.path]==="string"&&pin(F[row.path],row));
+  }
+  ck("author:text-checks-220-no-failure",author.passed===220&&author.failed===0);
+  ck("author:literal-reproduction",JSON.stringify(author,null,2)+"\n"===F["verification/AUTHOR_RESULT.json"]);
+  ck("source:original-72ad",H(source).git_blob==="72ad2ee7af2269df4cf000d11451ae42ef5e7515");
+  ck("source:no-mutation",source===F["references/OriginalSource.lean.txt"]);
+  ck("old:entire-source-plus-suffix",original===source+suffix);
+  ck("old:retained-476-source-review",JSON.parse(F["references/OriginalPeerDecision.json"]).verification.independent_checks.passed===476);
+  const sourceDecl=R.declarations(source), auditDecl=R.declarations(audit);
+  ck("decl:24-original",sourceDecl.length===24);
+  ck("decl:three-private-originals",sourceDecl.filter(d=>d.visibility==="private").length===3);
+  ck("decl:three-imported-aliases-only",auditDecl.length===3&&auditDecl.every(d=>d.kind==="theorem"));
+  let transformed=suffix;
+  for(const [i,f] of delta.suffix_frames.entries()) {
+    ck("frame:"+i+":three-private-references",transformed.split(f.original).length-1===3);
+    transformed=transformed.split(f.original).join(f.alias);
+    ck("frame:"+i+":one-explicit-at-call",transformed.split(f.original_call_prefix).length-1===1);
+    transformed=transformed.replace(f.original_call_prefix,f.new_call_prefix);
+  }
+  ck("transform:whole-forward",audit===delta.added_prefix.text+transformed);
+  let reversed=audit.slice(delta.added_prefix.text.length);
+  for(const f of [...delta.suffix_frames].reverse()) {
+    ck("inverse:"+f.private_name+":single-at-call",reversed.split(f.new_call_prefix).length-1===1);
+    reversed=reversed.replace(f.new_call_prefix,f.original_call_prefix).split(f.alias).join(f.original);
+  }
+  ck("transform:whole-inverse",reversed===suffix&&source+reversed===original);
+  const q=queries(audit), oldq=queries(suffix);
+  const rewrite=n=>delta.suffix_frames.find(f=>f.original===n)?.alias??n;
+  ck("queries:complete-order-preserved",same(q,oldq.map(([k,n])=>[k,rewrite(n)])));
+  ck("queries:112-total",q.length===112);
+  ck("queries:56-axiom-and-56-check",q.filter(x=>x[0]==="print axioms").length===56&&q.filter(x=>x[0]==="check").length===56);
+  ck("examples:79-retained",Array.from(R.mask(audit).matchAll(/^example\b/gm)).length===79);
+  ck("imports:target-and-official-private-name",same(Array.from(R.mask(audit).matchAll(/^import[ \t]+([^\n]+)$/gm),m=>m[1]),[api.module,"Lean.PrivateName"]));
+  ck("source:only-Interior-import",same(Array.from(R.mask(source).matchAll(/^import[ \t]+([^\n]+)$/gm),m=>m[1]),["P196.Direct196Nongrowth.ThreeEntryElevenReturnInterior"]));
+  ck("audit:absence-of-source-reelaboration",!audit.includes(source)&&sourceDecl.every(d=>!audit.includes(d.whole_declaration)));
+  ck("audit:no-placeholder-or-axiom",!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(R.mask(audit)));
+  ck("audit:no-added-math-proof",!/\b(?:decide|omega|simp|aesop|induction|cases)\b/.test(R.mask(delta.added_prefix.text)));
+  for(const d of sourceDecl.filter(d=>d.visibility!=="private")) {
+    const a=[...api.public_theorems,...api.public_definitions].find(x=>x.qualified_name===d.owner);
+    ck("public:"+d.name+":whole-original-declaration",a?.whole_declaration===d.whole_declaration);
+    ck("public:"+d.name+":single-query-pair",q.filter(x=>x[0]==="check"&&x[1]===d.owner).length===1&&q.filter(x=>x[0]==="print axioms"&&x[1]===d.owner).length===1);
+    if(d.kind==="theorem") ck("public:"+d.name+":all-binders",same(a.ordered_callers,R.binders(d.raw_type).arguments));
+  }
+  for(const [i,d] of sourceDecl.filter(d=>d.visibility==="private").entries()) {
+    const a=auditDecl[i], info=api.private_import_aliases[i], b=R.binders(d.raw_type);
+    ck("private:"+d.name+":literal-type",a.raw_type===d.raw_type&&info.raw_type===d.raw_type);
+    ck("private:"+d.name+":all-binder-positions",same(info.ordered_callers,b.arguments));
+    ck("private:"+d.name+":import-only-application",a.body==="by\n  exact @c2_imported_private_"+(i+1)+" "+b.arguments.join(" "));
+    ck("private:"+d.name+":module-and-namespace-preserved",audit.includes("`"+api.module+" `"+d.owner+")"));
+    ck("private:"+d.name+":one-helper-macro",Array.from(audit.matchAll(new RegExp('macro "c2_imported_private_'+(i+1)+'"',"g"))).length===1);
+  }
+  const runtime=JSON.parse(F["RUNTIME_DEPENDENCY.json"]);
+  ck("runtime:conditional-canonical-layout",runtime.status==="PENDING_ROOT_CANONICAL_DIRECTORY_STAGING"&&runtime.hierarchical_module===api.module&&runtime.no_guessed_flat_owner===true);
+  ck("runtime:no-invented-native-status",Object.values(api.execution).every(x=>x===0));
+  const sup=JSON.parse(F["SUPPLIER_AMENDMENT.json"]);
+  ck("supplier:exact-current-repair",sup.current_source.git_blob==="486804960c0c2cc0e0cbf622ad2950a73d7fbd5d"&&sup.current_audit.git_blob==="9a42f187df48365f5e64e350f150ac56a67bcead");
+  ck("scope:seed-occurrence-remains-unsupplied",source.includes("def Original196FoldedCompletion")&&api.source_change===false&&api.original_candidate_proof_replay===false);
+  const failed=out.filter(x=>!x.pass);
+  return {schema:"p196-root95-second-high-imported-audit-focused-review-v1",status:failed.length?"OBJECTION":"CLOSED_TEXT_AND_TYPE_TRANSFORM_REVIEW_CANONICAL_RUNTIME_PENDING",passed:out.length-failed.length,failed:failed.length,checks:out,source:H(source),audit:H(audit),author_reproduction:{passed:author.passed,failed:author.failed,literal:true},historical_review:{passed:476,reused:true,proof_reexecuted:false},counts:{public_theorems:8,public_definitions:13,private_aliases:3,examples:79,query_pairs:56},execution:{lean:0,checker:0,provider_compile:0,provider_replay:0,native:0},qualification:"Focused imported-audit transformation review. Whole unchanged source and historical476 source/API peer are reused. Exact forward/inverse preserves every suffix assertion and query. Three aliases retain all implicit/explicit binder positions. Canonical hierarchical source staging is required before native use. No compiled theorem, model occurrence, or P196 resolution is inferred."};
+}
