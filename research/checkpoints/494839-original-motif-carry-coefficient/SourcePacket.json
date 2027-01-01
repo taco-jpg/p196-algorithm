@@ -1,68 +1,201 @@
 {
   "schema": "P196_ORIGINAL_MOTIF_CARRY_COEFFICIENT_SOURCE_PACKET_V1",
-  "status": "SOURCE_ONLY_UNCOMPILED_OUTSIDE_FIXED_NATIVE15",
+  "status": "FRESH_NATIVE16_MEASURED_SOURCE_REPAIR_UNCOMPILED",
   "module": "P196.OriginalMotifCarryCoefficient",
   "source": {
-    "git_blob": "0e0ab8585a90600ea84a9fc096feb22448d26a0a",
-    "bytes": 14955,
-    "sha256": "ffc63eceffef6807efb615cbbb39a9948eadc8961b3fb5f06481807889b554a6"
+    "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+    "bytes": 15002,
+    "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
   },
   "driver": {
     "git_blob": "29b95ffe8c8eb9000d716cbcb3e101f8b555e0df",
     "bytes": 3700,
     "sha256": "30c78904d60bf9f09038118ac6cda09f0347d628c9fac906bcda4f0eb2e47e79"
   },
-  "full_source_utf8": "import P196.OriginalMotifGeometricValue\nimport P196.OriginalMotifCycleBudget\n\n/-!\nThe original carry correction has a finite three-exponent middle coefficient.\nThe formula keeps its full right-cap carry term, without a cancellation claim.\nTwo complete edges with the same ports, centers, cap lengths and motif data\nshow that the correction is not a function of those interface fields alone.\nSOURCE_ONLY_UNCOMPILED. No native evaluation or finite grid is reported.\n-/\nnamespace P196.OriginalMotifCarryCoefficient\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalArithmeticGuard (V)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 6000000\n\n/-- A finite linear probe at three successive motif exponents. -/\ndef quadraticProbe (T : Int) (v : Nat → Int) : Int :=\n  (T * T + 1) * v 1 - v 2 - T * T * v 0\n\n/-- The literal reversed original carry value of the complete input word. -/\ndef reflectedCarryValue (f : Frame) (k : Nat) : Int :=\n  let q := columns (f.word k)\n  let L := width (f.word k)\n  (value (reflected (carry q) L) L : Nat)\n\n-- The following two private adapters are literal visibility copies of\n-- OriginalMotifCertificate.path_append and loop_power; no new path semantics.\nprivate theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)\n\nprivate theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s := by\n  induction n with\n  | zero => exact PairPath.nil s\n  | succ n ih => exact path_append h ih\n\n/-- The edge's declared overflow is the actual carry of its full input word,\nfor every exponent. This uses the accepted original trace uniqueness. -/\ntheorem motif_edge_carry {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    carry (columns (a.word k)) (width (a.word k)) = e.overflow := by\n  let w := a.word k\n  let L := width w\n  let q := columns w\n  have hr : Ready w := (motif_edge_sound e k).1\n  have hp : PairPath (initial e.overflow) w.pairs\n      ((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) e.finish :=\n    path_append (path_append e.prefixPath (loop_power e.loop (k + 1))) e.suffix\n  obtain ⟨p, h0, hend, htrans, _⟩ := hp.realization\n  have hf : foldPrefix L q = w := ready_fold hr\n  have hhalf : L / 2 = w.pairs.length := by\n    have h := congrArg (fun z : Word => z.pairs.length) hf\n    simpa only [foldPrefix, List.length_ofFn] using h\n  have hcenter : inputCenter L q = w.center :=\n    congrArg Word.center hf\n  have hcolumns : ∀ j, j < L / 2 → q j = w.pairs.getD j 0 := by\n    intro j hj\n    have h := congrArg (fun z : Word => z.pairs.getD j 0) hf\n    change (List.ofFn (fun i : Fin (L / 2) => q i.val)).getD j 0 =\n      w.pairs.getD j 0 at h\n    simpa only [List.getD_eq_getElem?_getD, List.getElem?_ofFn,\n      dif_pos hj, Option.getD_some] using h\n  have hp' : Accepts L q p := by\n    refine ⟨⟨e.overflow, e.start_valid, h0⟩, ?_, ?_⟩\n    · intro j hj\n      rw [hcolumns j hj]\n      apply htrans j\n      simpa only [← hhalf] using hj\n    · rw [hhalf, hend, hcenter]\n      exact e.terminal\n  have hc := (accepting_carries L q p (ready_admissible hr) hp').2 0\n    (Nat.zero_le (L / 2))\n  have h : e.overflow = carry q L := by\n    simpa only [h0, initial, Nat.sub_zero] using hc\n  exact h.symm\n\nprivate theorem probe_scaled_quadratic\n    (K T U a b c v0 v1 v2 : Int)\n    (h0 : K * v0 = a + b * U + c * (U * U))\n    (h1 : K * v1 = a + b * (U * T) + c * ((U * T) * (U * T)))\n    (h2 : K * v2 = a + b * ((U * T) * T) +\n      c * (((U * T) * T) * ((U * T) * T))) :\n    K * ((T * T + 1) * v1 - v2 - T * T * v0) =\n      b * U * T * ((T - 1) * (T - 1)) := by\n  calc\n    K * ((T * T + 1) * v1 - v2 - T * T * v0) =\n        (T * T + 1) * (K * v1) - K * v2 - T * T * (K * v0) := by\n      simp only [Int.mul_sub, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n    _ = (T * T + 1) * (a + b * (U * T) + c * ((U * T) * (U * T))) -\n        (a + b * ((U * T) * T) + c * (((U * T) * T) * ((U * T) * T))) -\n        T * T * (a + b * U + c * (U * U)) := by rw [h0, h1, h2]\n    _ = b * U * T * ((T - 1) * (T - 1)) := by\n      simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul,\n        Int.mul_one, Int.one_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n      omega\n\n/-- The probe removes the constant and quadratic coefficients of the exact\nsingle-denominator formula. The squared factor is the probe's annihilator. -/\ntheorem frame_middle_probe (f : Frame) (g : Nat) :\n    let T : Int := 10 ^ f.motif.length\n    (T - 1) * quadraticProbe T (fun j => (V (f.word (g + j)) : Int)) =\n      (10 : Int) ^ f.left.length * centralDefect f *\n        T ^ (g + 1) * T * ((T - 1) * (T - 1)) := by\n  let T : Int := 10 ^ f.motif.length\n  let A : Int := 10 ^ f.left.length\n  let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n  let U : Int := T ^ (g + 1)\n  let Z : Int := (T - 1) * coefficientValue f.left - A * coefficientValue f.motif\n  let B : Int := A * centralDefect f\n  let C : Int := A * W * (coefficientValue f.motif.reverse +\n    (T - 1) * coefficientValue f.left.reverse)\n  have hU1 : T ^ ((g + 1) + 1) = U * T := Int.pow_succ T (g + 1)\n  have hU2 : T ^ ((g + 2) + 1) = (U * T) * T := by\n    have hn : (g + 2) + 1 = ((g + 1) + 1) + 1 := by omega\n    rw [hn, Int.pow_succ, hU1]\n  have h0 : (T - 1) * (V (f.word (g + 0)) : Int) =\n      Z + B * U + C * (U * U) := by\n    simpa only [Nat.add_zero] using frame_value_quadratic f g\n  have h1 := frame_value_quadratic f (g + 1)\n  change (T - 1) * (V (f.word (g + 1)) : Int) =\n    Z + B * T ^ ((g + 1) + 1) +\n      C * (T ^ ((g + 1) + 1) * T ^ ((g + 1) + 1)) at h1\n  simp only [hU1] at h1\n  have h2 := frame_value_quadratic f (g + 2)\n  change (T - 1) * (V (f.word (g + 2)) : Int) =\n    Z + B * T ^ ((g + 2) + 1) +\n      C * (T ^ ((g + 2) + 1) * T ^ ((g + 2) + 1)) at h2\n  simp only [hU2] at h2\n  exact probe_scaled_quadratic (T - 1) T U Z B C _ _ _ h0 h1 h2\n\nprivate theorem probe_affine (T d h F : Int) (a b c : Nat → Int)\n    (he : ∀ k, b k + 99 * (d * c k + h) = F * a k) :\n    quadraticProbe T b + 99 * d * quadraticProbe T c =\n      F * quadraticProbe T a := by\n  have h0 := congrArg (fun z : Int => (T * T) * z) (he 0)\n  have h1 := congrArg (fun z : Int => (T * T + 1) * z) (he 1)\n  have h2 := he 2\n  unfold quadraticProbe\n  simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul,\n    Int.mul_one, Int.one_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] at h0 h1 h2 ⊢\n  omega\n\n/-- Three finite original carry values give the exact edge correction.\nThe constant overflow boundary cancels only inside this explicit probe. -/\ntheorem edge_probe_correction {a b : Frame} (e : MotifEdge a b) :\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n      99 * D * quadraticProbe T (reflectedCarryValue a) =\n        F * quadraticProbe T (fun j => (V (a.word j) : Int)) := by\n  let T : Int := 10 ^ a.motif.length\n  let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n  let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n  apply probe_affine T D (e.overflow : Int) F\n  intro k\n  have h := motif_edge_value_carry_correction e k\n  dsimp only at h\n  simp only [motif_edge_carry e k] at h\n  rw [Nat.add_comm k e.added] at h\n  have hc := congrArg Int.ofNat h\n  simpa only [Int.ofNat_add, Int.ofNat_mul] using hc\n\n/-- Exact transport of the arbitrary Frame's middle coefficient.\nThe full right-cap carry probe remains visible; no cycle telescope is assumed. -/\ntheorem motif_edge_middle_transport {a b : Frame} (e : MotifEdge a b) :\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    (10 : Int) ^ b.left.length * centralDefect b *\n        T ^ (e.added + 1) * T * ((T - 1) * (T - 1)) +\n      99 * D * (T - 1) * quadraticProbe T (reflectedCarryValue a) =\n        F * ((10 : Int) ^ a.left.length * centralDefect a *\n          T * T * ((T - 1) * (T - 1))) := by\n  let T : Int := 10 ^ a.motif.length\n  let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n  let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n  have he := edge_probe_correction e\n  change quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n    99 * D * quadraticProbe T (reflectedCarryValue a) =\n      F * quadraticProbe T (fun j => (V (a.word j) : Int)) at he\n  have h := congrArg (fun z : Int => (T - 1) * z) he\n  have hb := frame_middle_probe b e.added\n  dsimp only at hb\n  simp only [P196.OriginalMotifCycleBudget.edge_motif_length e] at hb\n  have ha : (T - 1) * quadraticProbe T (fun j => (V (a.word j) : Int)) =\n      (10 : Int) ^ a.left.length * centralDefect a *\n        T * T * ((T - 1) * (T - 1)) := by\n    simpa only [Nat.zero_add, Int.pow_succ, Int.pow_zero, Int.one_mul] using\n      frame_middle_probe a 0\n  have hx : (T - 1) *\n      quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n      99 * D * ((T - 1) * quadraticProbe T (reflectedCarryValue a)) =\n        F * ((T - 1) * quadraticProbe T (fun j => (V (a.word j) : Int))) := by\n    simpa only [Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] using h\n  rw [hb, ha] at hx\n  simpa only [Int.mul_assoc] using hx\n\nprivate def capPort : State := ⟨0, 1, 0, -1, true⟩\nprivate def capMiddle : State := ⟨0, 0, 1, -1, true⟩\nprivate def capFinish : State := ⟨0, 0, 0, -1, true⟩\nprivate def capInput (R : List Nat) : Frame := ⟨[2,10], [6,12], R, some 0⟩\nprivate def capOutput (R : List Nat) : Frame := ⟨[5,0], [14,4], R, some 0⟩\n\n-- The prefix and nonconstant loop are the exact already-recorded constructor\n-- design. Only the two explicit right-cap paths differ below.\nprivate def capEdge {R S : List Nat}\n    (hs : PairPath capPort R S capFinish) :\n    MotifEdge (capInput R) (capOutput S) := by\n  have h2 : Transition (initial 0) 2 capMiddle := by decide\n  have h10 : Transition capMiddle 10 capPort := by decide\n  have h6 : Transition capPort 6 capMiddle := by decide\n  have h12 : Transition capMiddle 12 capPort := by decide\n  have he2 : emit (initial 0) 2 capMiddle.high = 5 := by decide\n  have he10 : emit capMiddle 10 capPort.high = 0 := by decide\n  have he6 : emit capPort 6 capMiddle.high = 14 := by decide\n  have he12 : emit capMiddle 12 capPort.high = 4 := by decide\n  have hpRaw := PairPath.cons h2 (PairPath.cons h10 (PairPath.nil capPort))\n  have hlRaw := PairPath.cons h6 (PairPath.cons h12 (PairPath.nil capPort))\n  have hp : PairPath (initial 0) [2,10] [5,0] capPort := by\n    simpa only [he2, he10] using hpRaw\n  have hl : PairPath capPort [6,12] [14,4] capPort := by\n    simpa only [he6, he12] using hlRaw\n  exact {\n    overflow := 0\n    port := capPort\n    finish := capFinish\n    outLeft := [5,0]\n    outMotif := [14,4]\n    outRight := S\n    bridge := []\n    added := 0\n    leftAdded := 0\n    rightAdded := 0\n    added_split := rfl\n    start_valid := by decide\n    prefixPath := hp\n    loop := hl\n    suffix := hs\n    terminal := by decide\n    left_layout := rfl\n    bridge_layout := rfl\n    right_layout := by\n      change S ++ [] = S\n      exact List.append_nil S\n    center_layout := rfl\n  }\n\nprivate theorem suffix55 : PairPath capPort [5,5] [11,10] capFinish := by\n  have h5 : Transition capPort 5 capFinish := by decide\n  have h5' : Transition capFinish 5 capFinish := by decide\n  have he5 : emit capPort 5 capFinish.high = 11 := by decide\n  have he5' : emit capFinish 5 capFinish.high = 10 := by decide\n  have h := PairPath.cons h5 (PairPath.cons h5' (PairPath.nil capFinish))\n  simpa only [he5, he5'] using h\n\nprivate theorem suffix95 : PairPath capPort [9,5] [9,11] capFinish := by\n  have h9 : Transition capPort 9 capPort := by decide\n  have h5 : Transition capPort 5 capFinish := by decide\n  have he9 : emit capPort 9 capPort.high = 9 := by decide\n  have he5 : emit capPort 5 capFinish.high = 11 := by decide\n  have h := PairPath.cons h9 (PairPath.cons h5 (PairPath.nil capFinish))\n  simpa only [he9, he5] using h\n\nprivate def edge55 : MotifEdge (capInput [5,5]) (capOutput [11,10]) :=\n  capEdge suffix55\nprivate def edge95 : MotifEdge (capInput [9,5]) (capOutput [9,11]) :=\n  capEdge suffix95\n\n/-- Even equal ports, finish, true centers, motifs, left caps, gains, bridges\nand right-cap lengths do not determine the middle correction or its sign.\nBoth witnesses are complete original all-exponent edges. Neither is asserted\nto return as a full cycle or to have an actual196 entry. -/\ntheorem same_interface_opposite_middle_corrections :\n    ∃ (a0 b0 a1 b1 : Frame) (e0 : MotifEdge a0 b0) (e1 : MotifEdge a1 b1),\n      (a0 = (⟨[2,10], [6,12], [5,5], some 0⟩ : Frame) ∧\n       b0 = (⟨[5,0], [14,4], [11,10], some 0⟩ : Frame) ∧\n       a1 = (⟨[2,10], [6,12], [9,5], some 0⟩ : Frame) ∧\n       b1 = (⟨[5,0], [14,4], [9,11], some 0⟩ : Frame) ∧\n       e0.overflow = 0 ∧ e1.overflow = 0 ∧\n       e0.port = (⟨0,1,0,-1,true⟩ : State) ∧ e1.port = e0.port ∧\n       e0.finish = (⟨0,0,0,-1,true⟩ : State) ∧ e1.finish = e0.finish ∧\n       e0.added = 0 ∧ e1.added = 0 ∧\n       e0.leftAdded = 0 ∧ e1.leftAdded = 0 ∧\n       e0.rightAdded = 0 ∧ e1.rightAdded = 0 ∧\n       e0.bridge = [] ∧ e1.bridge = [] ∧\n       a0.right.length = a1.right.length ∧\n       b0.right.length = b1.right.length ∧\n       centralDefect b0 - 2 * centralDefect a0 = 989901 ∧\n       centralDefect b1 - 2 * centralDefect a1 = -8811099) ∧\n      ∀ k : Nat,\n        (Ready (a0.word k) ∧ stepWord (a0.word k) = b0.word k) ∧\n        (Ready (a1.word k) ∧ stepWord (a1.word k) = b1.word k) := by\n  refine ⟨capInput [5,5], capOutput [11,10], capInput [9,5], capOutput [9,11],\n    edge55, edge95, ?_, ?_⟩\n  · refine ⟨rfl, rfl, rfl, rfl, ?_⟩\n    decide\n  · intro k\n    have h0 := motif_edge_sound edge55 k\n    have h1 := motif_edge_sound edge95 k\n    simpa only [show edge55.added = 0 from rfl,\n      show edge95.added = 0 from rfl, Nat.add_zero] using And.intro h0 h1\n\n#print axioms P196.OriginalMotifCarryCoefficient.motif_edge_carry\n#print axioms P196.OriginalMotifCarryCoefficient.frame_middle_probe\n#print axioms P196.OriginalMotifCarryCoefficient.edge_probe_correction\n#print axioms P196.OriginalMotifCarryCoefficient.motif_edge_middle_transport\n#print axioms P196.OriginalMotifCarryCoefficient.same_interface_opposite_middle_corrections\n\nend P196.OriginalMotifCarryCoefficient\n",
+  "full_source_utf8": "import P196.OriginalMotifGeometricValue\nimport P196.OriginalMotifCycleBudget\n\n/-!\nThe original carry correction has a finite three-exponent middle coefficient.\nThe formula keeps its full right-cap carry term, without a cancellation claim.\nTwo complete edges with the same ports, centers, cap lengths and motif data\nshow that the correction is not a function of those interface fields alone.\nSOURCE_ONLY_UNCOMPILED. No native evaluation or finite grid is reported.\n-/\nnamespace P196.OriginalMotifCarryCoefficient\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalArithmeticGuard (V)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 6000000\n\n/-- A finite linear probe at three successive motif exponents. -/\ndef quadraticProbe (T : Int) (v : Nat → Int) : Int :=\n  (T * T + 1) * v 1 - v 2 - T * T * v 0\n\n/-- The literal reversed original carry value of the complete input word. -/\ndef reflectedCarryValue (f : Frame) (k : Nat) : Int :=\n  let q := columns (f.word k)\n  let L := width (f.word k)\n  (value (reflected (carry q) L) L : Nat)\n\n-- The following two private adapters are literal visibility copies of\n-- OriginalMotifCertificate.path_append and loop_power; no new path semantics.\nprivate theorem path_append {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    ∀ {u : State} {zs ws : List Nat}, PairPath t zs ws u →\n      PairPath s (xs ++ zs) (ys ++ ws) u := by\n  induction hp with\n  | nil s =>\n      intro u zs ws hq\n      exact hq\n  | cons he ht ih =>\n      intro u zs ws hq\n      exact PairPath.cons he (ih hq)\n\nprivate theorem loop_power {s : State} {B C : List Nat}\n    (h : PairPath s B C s) (n : Nat) :\n    PairPath s (motifPower B n) (motifPower C n) s := by\n  induction n with\n  | zero => exact PairPath.nil s\n  | succ n ih => exact path_append h ih\n\n/-- The edge's declared overflow is the actual carry of its full input word,\nfor every exponent. This uses the accepted original trace uniqueness. -/\ntheorem motif_edge_carry {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    carry (columns (a.word k)) (width (a.word k)) = e.overflow := by\n  let w := a.word k\n  let L := width w\n  let q := columns w\n  have hr : Ready w := (motif_edge_sound e k).1\n  have hp : PairPath (initial e.overflow) w.pairs\n      ((e.outLeft ++ motifPower e.outMotif (k + 1)) ++ e.outRight) e.finish :=\n    path_append (path_append e.prefixPath (loop_power e.loop (k + 1))) e.suffix\n  obtain ⟨p, h0, hend, htrans, _⟩ := hp.realization\n  have hf : foldPrefix L q = w := ready_fold hr\n  have hhalf : L / 2 = w.pairs.length := by\n    have h := congrArg (fun z : Word => z.pairs.length) hf\n    simpa only [foldPrefix, List.length_ofFn] using h\n  have hcenter : inputCenter L q = w.center :=\n    congrArg Word.center hf\n  have hcolumns : ∀ j, j < L / 2 → q j = w.pairs.getD j 0 := by\n    intro j hj\n    have h := congrArg (fun z : Word => z.pairs.getD j 0) hf\n    change (List.ofFn (fun i : Fin (L / 2) => q i.val)).getD j 0 =\n      w.pairs.getD j 0 at h\n    simpa only [List.getD_eq_getElem?_getD, List.getElem?_ofFn,\n      dif_pos hj, Option.getD_some] using h\n  have hp' : Accepts L q p := by\n    refine ⟨⟨e.overflow, e.start_valid, h0⟩, ?_, ?_⟩\n    · intro j hj\n      rw [hcolumns j hj]\n      apply htrans j\n      simpa only [← hhalf] using hj\n    · rw [hhalf, hend, hcenter]\n      exact e.terminal\n  have hc := (accepting_carries L q p (ready_admissible hr) hp').2 0\n    (Nat.zero_le (L / 2))\n  have h : e.overflow = carry q L := by\n    simpa only [h0, initial, Nat.sub_zero] using hc\n  exact h.symm\n\nprivate theorem probe_scaled_quadratic\n    (K T U a b c v0 v1 v2 : Int)\n    (h0 : K * v0 = a + b * U + c * (U * U))\n    (h1 : K * v1 = a + b * (U * T) + c * ((U * T) * (U * T)))\n    (h2 : K * v2 = a + b * ((U * T) * T) +\n      c * (((U * T) * T) * ((U * T) * T))) :\n    K * ((T * T + 1) * v1 - v2 - T * T * v0) =\n      b * U * T * ((T - 1) * (T - 1)) := by\n  calc\n    K * ((T * T + 1) * v1 - v2 - T * T * v0) =\n        (T * T + 1) * (K * v1) - K * v2 - T * T * (K * v0) := by\n      simp only [Int.mul_sub, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n    _ = (T * T + 1) * (a + b * (U * T) + c * ((U * T) * (U * T))) -\n        (a + b * ((U * T) * T) + c * (((U * T) * T) * ((U * T) * T))) -\n        T * T * (a + b * U + c * (U * U)) := by rw [h0, h1, h2]\n    _ = b * U * T * ((T - 1) * (T - 1)) := by\n      simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul,\n        Int.mul_one, Int.one_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm]\n      omega\n\n/-- The probe removes the constant and quadratic coefficients of the exact\nsingle-denominator formula. The squared factor is the probe's annihilator. -/\ntheorem frame_middle_probe (f : Frame) (g : Nat) :\n    let T : Int := 10 ^ f.motif.length\n    (T - 1) * quadraticProbe T (fun j => (V (f.word (g + j)) : Int)) =\n      (10 : Int) ^ f.left.length * centralDefect f *\n        T ^ (g + 1) * T * ((T - 1) * (T - 1)) := by\n  let T : Int := 10 ^ f.motif.length\n  let A : Int := 10 ^ f.left.length\n  let W : Int := 10 ^ width (⟨f.right, f.center⟩ : Word)\n  let U : Int := T ^ (g + 1)\n  let Z : Int := (T - 1) * coefficientValue f.left - A * coefficientValue f.motif\n  let B : Int := A * centralDefect f\n  let C : Int := A * W * (coefficientValue f.motif.reverse +\n    (T - 1) * coefficientValue f.left.reverse)\n  have hU1 : T ^ ((g + 1) + 1) = U * T := Int.pow_succ T (g + 1)\n  have hU2 : T ^ ((g + 2) + 1) = (U * T) * T := by\n    have hn : (g + 2) + 1 = ((g + 1) + 1) + 1 := by omega\n    rw [hn, Int.pow_succ, hU1]\n  have h0 : (T - 1) * (V (f.word (g + 0)) : Int) =\n      Z + B * U + C * (U * U) := by\n    simpa only [Nat.add_zero] using frame_value_quadratic f g\n  have h1 := frame_value_quadratic f (g + 1)\n  change (T - 1) * (V (f.word (g + 1)) : Int) =\n    Z + B * T ^ ((g + 1) + 1) +\n      C * (T ^ ((g + 1) + 1) * T ^ ((g + 1) + 1)) at h1\n  simp only [hU1] at h1\n  have h2 := frame_value_quadratic f (g + 2)\n  change (T - 1) * (V (f.word (g + 2)) : Int) =\n    Z + B * T ^ ((g + 2) + 1) +\n      C * (T ^ ((g + 2) + 1) * T ^ ((g + 2) + 1)) at h2\n  simp only [hU2] at h2\n  exact probe_scaled_quadratic (T - 1) T U Z B C _ _ _ h0 h1 h2\n\nprivate theorem probe_affine (T d h F : Int) (a b c : Nat → Int)\n    (he : ∀ k, b k + 99 * (d * c k + h) = F * a k) :\n    quadraticProbe T b + 99 * d * quadraticProbe T c =\n      F * quadraticProbe T a := by\n  have h0 := congrArg (fun z : Int => (T * T) * z) (he 0)\n  have h1 := congrArg (fun z : Int => (T * T + 1) * z) (he 1)\n  have h2 := he 2\n  unfold quadraticProbe\n  simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul,\n    Int.mul_one, Int.one_mul, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] at h0 h1 h2 ⊢\n  omega\n\n/-- Three finite original carry values give the exact edge correction.\nThe constant overflow boundary cancels only inside this explicit probe. -/\ntheorem edge_probe_correction {a b : Frame} (e : MotifEdge a b) :\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n      99 * D * quadraticProbe T (reflectedCarryValue a) =\n        F * quadraticProbe T (fun j => (V (a.word j) : Int)) := by\n  let T : Int := 10 ^ a.motif.length\n  let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n  let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n  apply probe_affine T D (e.overflow : Int) F\n  intro k\n  have h := motif_edge_value_carry_correction e k\n  dsimp only at h\n  simp only [motif_edge_carry e k] at h\n  rw [Nat.add_comm k e.added] at h\n  have hc := congrArg Int.ofNat h\n  simpa only [Int.ofNat_add, Int.ofNat_mul] using hc\n\n/-- Exact transport of the arbitrary Frame's middle coefficient.\nThe full right-cap carry probe remains visible; no cycle telescope is assumed. -/\ntheorem motif_edge_middle_transport {a b : Frame} (e : MotifEdge a b) :\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    (10 : Int) ^ b.left.length * centralDefect b *\n        T ^ (e.added + 1) * T * ((T - 1) * (T - 1)) +\n      99 * D * (T - 1) * quadraticProbe T (reflectedCarryValue a) =\n        F * ((10 : Int) ^ a.left.length * centralDefect a *\n          T * T * ((T - 1) * (T - 1))) := by\n  let T : Int := 10 ^ a.motif.length\n  let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n  let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n  have he := edge_probe_correction e\n  change quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n    99 * D * quadraticProbe T (reflectedCarryValue a) =\n      F * quadraticProbe T (fun j => (V (a.word j) : Int)) at he\n  have h := congrArg (fun z : Int => (T - 1) * z) he\n  have hb := frame_middle_probe b e.added\n  dsimp only at hb\n  simp only [P196.OriginalMotifCycleBudget.edge_motif_length e] at hb\n  have ha : (T - 1) * quadraticProbe T (fun j => (V (a.word j) : Int)) =\n      (10 : Int) ^ a.left.length * centralDefect a *\n        T * T * ((T - 1) * (T - 1)) := by\n    simpa only [Nat.zero_add, Int.pow_succ, Int.pow_zero, Int.one_mul] using\n      frame_middle_probe a 0\n  have hx : (T - 1) *\n      quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n      99 * D * ((T - 1) * quadraticProbe T (reflectedCarryValue a)) =\n        F * ((T - 1) * quadraticProbe T (fun j => (V (a.word j) : Int))) := by\n    simpa only [Int.mul_add, Int.mul_assoc, Int.mul_left_comm, Int.mul_comm] using h\n  rw [hb, ha] at hx\n  simpa only [Int.mul_assoc] using hx\n\nprivate def capPort : State := ⟨0, 1, 0, -1, true⟩\nprivate def capMiddle : State := ⟨0, 0, 1, -1, true⟩\nprivate def capFinish : State := ⟨0, 0, 0, -1, true⟩\nprivate def capInput (R : List Nat) : Frame := ⟨[2,10], [6,12], R, some 0⟩\nprivate def capOutput (R : List Nat) : Frame := ⟨[5,0], [14,4], R, some 0⟩\n\n-- The prefix and nonconstant loop are the exact already-recorded constructor\n-- design. Only the two explicit right-cap paths differ below.\nprivate def capEdge {R S : List Nat}\n    (hs : PairPath capPort R S capFinish) :\n    MotifEdge (capInput R) (capOutput S) := by\n  have h2 : Transition (initial 0) 2 capMiddle := by decide\n  have h10 : Transition capMiddle 10 capPort := by decide\n  have h6 : Transition capPort 6 capMiddle := by decide\n  have h12 : Transition capMiddle 12 capPort := by decide\n  have he2 : emit (initial 0) 2 capMiddle.high = 5 := by decide\n  have he10 : emit capMiddle 10 capPort.high = 0 := by decide\n  have he6 : emit capPort 6 capMiddle.high = 14 := by decide\n  have he12 : emit capMiddle 12 capPort.high = 4 := by decide\n  have hpRaw := PairPath.cons h2 (PairPath.cons h10 (PairPath.nil capPort))\n  have hlRaw := PairPath.cons h6 (PairPath.cons h12 (PairPath.nil capPort))\n  have hp : PairPath (initial 0) [2,10] [5,0] capPort := by\n    simpa only [he2, he10] using hpRaw\n  have hl : PairPath capPort [6,12] [14,4] capPort := by\n    simpa only [he6, he12] using hlRaw\n  exact {\n    overflow := 0\n    port := capPort\n    finish := capFinish\n    outLeft := [5,0]\n    outMotif := [14,4]\n    outRight := S\n    bridge := []\n    added := 0\n    leftAdded := 0\n    rightAdded := 0\n    added_split := rfl\n    start_valid := by decide\n    prefixPath := hp\n    loop := hl\n    suffix := hs\n    terminal := by\n      change Terminal capFinish (some 0)\n      decide\n    left_layout := rfl\n    bridge_layout := rfl\n    right_layout := by\n      change S ++ [] = S\n      exact List.append_nil S\n    center_layout := rfl\n  }\n\nprivate theorem suffix55 : PairPath capPort [5,5] [11,10] capFinish := by\n  have h5 : Transition capPort 5 capFinish := by decide\n  have h5' : Transition capFinish 5 capFinish := by decide\n  have he5 : emit capPort 5 capFinish.high = 11 := by decide\n  have he5' : emit capFinish 5 capFinish.high = 10 := by decide\n  have h := PairPath.cons h5 (PairPath.cons h5' (PairPath.nil capFinish))\n  simpa only [he5, he5'] using h\n\nprivate theorem suffix95 : PairPath capPort [9,5] [9,11] capFinish := by\n  have h9 : Transition capPort 9 capPort := by decide\n  have h5 : Transition capPort 5 capFinish := by decide\n  have he9 : emit capPort 9 capPort.high = 9 := by decide\n  have he5 : emit capPort 5 capFinish.high = 11 := by decide\n  have h := PairPath.cons h9 (PairPath.cons h5 (PairPath.nil capFinish))\n  simpa only [he9, he5] using h\n\nprivate def edge55 : MotifEdge (capInput [5,5]) (capOutput [11,10]) :=\n  capEdge suffix55\nprivate def edge95 : MotifEdge (capInput [9,5]) (capOutput [9,11]) :=\n  capEdge suffix95\n\n/-- Even equal ports, finish, true centers, motifs, left caps, gains, bridges\nand right-cap lengths do not determine the middle correction or its sign.\nBoth witnesses are complete original all-exponent edges. Neither is asserted\nto return as a full cycle or to have an actual196 entry. -/\ntheorem same_interface_opposite_middle_corrections :\n    ∃ (a0 b0 a1 b1 : Frame) (e0 : MotifEdge a0 b0) (e1 : MotifEdge a1 b1),\n      (a0 = (⟨[2,10], [6,12], [5,5], some 0⟩ : Frame) ∧\n       b0 = (⟨[5,0], [14,4], [11,10], some 0⟩ : Frame) ∧\n       a1 = (⟨[2,10], [6,12], [9,5], some 0⟩ : Frame) ∧\n       b1 = (⟨[5,0], [14,4], [9,11], some 0⟩ : Frame) ∧\n       e0.overflow = 0 ∧ e1.overflow = 0 ∧\n       e0.port = (⟨0,1,0,-1,true⟩ : State) ∧ e1.port = e0.port ∧\n       e0.finish = (⟨0,0,0,-1,true⟩ : State) ∧ e1.finish = e0.finish ∧\n       e0.added = 0 ∧ e1.added = 0 ∧\n       e0.leftAdded = 0 ∧ e1.leftAdded = 0 ∧\n       e0.rightAdded = 0 ∧ e1.rightAdded = 0 ∧\n       e0.bridge = [] ∧ e1.bridge = [] ∧\n       a0.right.length = a1.right.length ∧\n       b0.right.length = b1.right.length ∧\n       centralDefect b0 - 2 * centralDefect a0 = 989901 ∧\n       centralDefect b1 - 2 * centralDefect a1 = -8811099) ∧\n      ∀ k : Nat,\n        (Ready (a0.word k) ∧ stepWord (a0.word k) = b0.word k) ∧\n        (Ready (a1.word k) ∧ stepWord (a1.word k) = b1.word k) := by\n  refine ⟨capInput [5,5], capOutput [11,10], capInput [9,5], capOutput [9,11],\n    edge55, edge95, ?_, ?_⟩\n  · refine ⟨rfl, rfl, rfl, rfl, ?_⟩\n    decide\n  · intro k\n    have h0 := motif_edge_sound edge55 k\n    have h1 := motif_edge_sound edge95 k\n    simpa only [show edge55.added = 0 from rfl,\n      show edge95.added = 0 from rfl, Nat.add_zero] using And.intro h0 h1\n\n#print axioms P196.OriginalMotifCarryCoefficient.motif_edge_carry\n#print axioms P196.OriginalMotifCarryCoefficient.frame_middle_probe\n#print axioms P196.OriginalMotifCarryCoefficient.edge_probe_correction\n#print axioms P196.OriginalMotifCarryCoefficient.motif_edge_middle_transport\n#print axioms P196.OriginalMotifCarryCoefficient.same_interface_opposite_middle_corrections\n\nend P196.OriginalMotifCarryCoefficient\n",
   "full_driver_utf8": "import P196.OriginalMotifCarryCoefficient\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage P196.OriginalMotifCertificate\nopen P196.OriginalMotifGeometricValue\nopen P196.OriginalMotifCarryCoefficient\nopen P196.OriginalArithmeticGuard (V)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 6000000\n\nexample : ∀ (T : Int) (v : Nat → Int),\n    Int :=\n  P196.OriginalMotifCarryCoefficient.quadraticProbe\n\nexample : ∀ (f : Frame) (k : Nat),\n    Int :=\n  P196.OriginalMotifCarryCoefficient.reflectedCarryValue\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b) (k : Nat),\n    carry (columns (a.word k)) (width (a.word k)) = e.overflow :=\n  P196.OriginalMotifCarryCoefficient.motif_edge_carry\n\nexample : ∀ (f : Frame) (g : Nat),\n    let T : Int := 10 ^ f.motif.length\n    (T - 1) * quadraticProbe T (fun j => (V (f.word (g + j)) : Int)) =\n      (10 : Int) ^ f.left.length * centralDefect f *\n        T ^ (g + 1) * T * ((T - 1) * (T - 1)) :=\n  P196.OriginalMotifCarryCoefficient.frame_middle_probe\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b),\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n      99 * D * quadraticProbe T (reflectedCarryValue a) =\n        F * quadraticProbe T (fun j => (V (a.word j) : Int)) :=\n  P196.OriginalMotifCarryCoefficient.edge_probe_correction\n\nexample : ∀ {a b : Frame} (e : MotifEdge a b),\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    (10 : Int) ^ b.left.length * centralDefect b *\n        T ^ (e.added + 1) * T * ((T - 1) * (T - 1)) +\n      99 * D * (T - 1) * quadraticProbe T (reflectedCarryValue a) =\n        F * ((10 : Int) ^ a.left.length * centralDefect a *\n          T * T * ((T - 1) * (T - 1))) :=\n  P196.OriginalMotifCarryCoefficient.motif_edge_middle_transport\n\nexample : ∃ (a0 b0 a1 b1 : Frame) (e0 : MotifEdge a0 b0) (e1 : MotifEdge a1 b1),\n      (a0 = (⟨[2,10], [6,12], [5,5], some 0⟩ : Frame) ∧\n       b0 = (⟨[5,0], [14,4], [11,10], some 0⟩ : Frame) ∧\n       a1 = (⟨[2,10], [6,12], [9,5], some 0⟩ : Frame) ∧\n       b1 = (⟨[5,0], [14,4], [9,11], some 0⟩ : Frame) ∧\n       e0.overflow = 0 ∧ e1.overflow = 0 ∧\n       e0.port = (⟨0,1,0,-1,true⟩ : State) ∧ e1.port = e0.port ∧\n       e0.finish = (⟨0,0,0,-1,true⟩ : State) ∧ e1.finish = e0.finish ∧\n       e0.added = 0 ∧ e1.added = 0 ∧\n       e0.leftAdded = 0 ∧ e1.leftAdded = 0 ∧\n       e0.rightAdded = 0 ∧ e1.rightAdded = 0 ∧\n       e0.bridge = [] ∧ e1.bridge = [] ∧\n       a0.right.length = a1.right.length ∧\n       b0.right.length = b1.right.length ∧\n       centralDefect b0 - 2 * centralDefect a0 = 989901 ∧\n       centralDefect b1 - 2 * centralDefect a1 = -8811099) ∧\n      ∀ k : Nat,\n        (Ready (a0.word k) ∧ stepWord (a0.word k) = b0.word k) ∧\n        (Ready (a1.word k) ∧ stepWord (a1.word k) = b1.word k) :=\n  P196.OriginalMotifCarryCoefficient.same_interface_opposite_middle_corrections\n\n#print axioms P196.OriginalMotifCarryCoefficient.motif_edge_carry\n#print axioms P196.OriginalMotifCarryCoefficient.frame_middle_probe\n#print axioms P196.OriginalMotifCarryCoefficient.edge_probe_correction\n#print axioms P196.OriginalMotifCarryCoefficient.motif_edge_middle_transport\n#print axioms P196.OriginalMotifCarryCoefficient.same_interface_opposite_middle_corrections\n",
   "public_types": [
     {
+      "index": 0,
       "name": "quadraticProbe",
       "qualified_name": "P196.OriginalMotifCarryCoefficient.quadraticProbe",
       "complete_source_type": "def quadraticProbe (T : Int) (v : Nat → Int) : Int",
       "complete_imported_type": "∀ (T : Int) (v : Nat → Int),\n    Int",
-      "complete_imported_example": "example : ∀ (T : Int) (v : Nat → Int),\n    Int :=\n  P196.OriginalMotifCarryCoefficient.quadraticProbe"
+      "complete_imported_example": "example : ∀ (T : Int) (v : Nat → Int),\n    Int :=\n  P196.OriginalMotifCarryCoefficient.quadraticProbe",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 950,
+      "source_end_utf16": 1043,
+      "type_identity": {
+        "git_blob": "030a3082b1eabb966f349c020084627356e0eb64",
+        "bytes": 40,
+        "sha256": "7953ceab95877bd341407d6ba6b2b870a036c1967b4a11e214f064ac8f433d17"
+      },
+      "example_identity": {
+        "git_blob": "44d235b1cf6b2587bf8fb9557ca8af47ad3f1c46",
+        "bytes": 105,
+        "sha256": "816669086b214fbe558845b3918f4bfaf61e49aa2d4fabd53517be8014ec6a68"
+      },
+      "axiom_audit": null
     },
     {
+      "index": 1,
       "name": "reflectedCarryValue",
       "qualified_name": "P196.OriginalMotifCarryCoefficient.reflectedCarryValue",
       "complete_source_type": "def reflectedCarryValue (f : Frame) (k : Nat) : Int",
       "complete_imported_type": "∀ (f : Frame) (k : Nat),\n    Int",
-      "complete_imported_example": "example : ∀ (f : Frame) (k : Nat),\n    Int :=\n  P196.OriginalMotifCarryCoefficient.reflectedCarryValue"
+      "complete_imported_example": "example : ∀ (f : Frame) (k : Nat),\n    Int :=\n  P196.OriginalMotifCarryCoefficient.reflectedCarryValue",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 1122,
+      "source_end_utf16": 1276,
+      "type_identity": {
+        "git_blob": "13dd6b7d0940e31ae1708acd89f8a53a1fba04cb",
+        "bytes": 34,
+        "sha256": "30901e811445894c94722a78d083b42b6aac21d82bd8a9f627c9fcd94f5655d8"
+      },
+      "example_identity": {
+        "git_blob": "e57008487e19c1171b16ab9d0e9244013e412d1c",
+        "bytes": 104,
+        "sha256": "d96e2acd6bc2cda4fa957705718f27e83d5ebf7feab31fe58e92ca5cddfb42c7"
+      },
+      "axiom_audit": null
     },
     {
+      "index": 2,
       "name": "motif_edge_carry",
       "qualified_name": "P196.OriginalMotifCarryCoefficient.motif_edge_carry",
       "complete_source_type": "theorem motif_edge_carry {a b : Frame} (e : MotifEdge a b) (k : Nat) :\n    carry (columns (a.word k)) (width (a.word k)) = e.overflow",
       "complete_imported_type": "∀ {a b : Frame} (e : MotifEdge a b) (k : Nat),\n    carry (columns (a.word k)) (width (a.word k)) = e.overflow",
-      "complete_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b) (k : Nat),\n    carry (columns (a.word k)) (width (a.word k)) = e.overflow :=\n  P196.OriginalMotifCarryCoefficient.motif_edge_carry"
+      "complete_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b) (k : Nat),\n    carry (columns (a.word k)) (width (a.word k)) = e.overflow :=\n  P196.OriginalMotifCarryCoefficient.motif_edge_carry",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 2175,
+      "source_end_utf16": 3748,
+      "type_identity": {
+        "git_blob": "feecf6f81e76b4f0cca5494665b49602003b6e11",
+        "bytes": 111,
+        "sha256": "07c65f01f153adc68cabe1cce830c43fe624eb9808c9f5075fecec790481fa9b"
+      },
+      "example_identity": {
+        "git_blob": "1592a007e2ca7ea9c715bcea3cfbd68a6ee90b44",
+        "bytes": 178,
+        "sha256": "50d72465a76318eff88c2aa1c8dc16b034443bd5e370c6fadb9f88e961e4a67e"
+      },
+      "axiom_audit": "P196.OriginalMotifCarryCoefficient.motif_edge_carry"
     },
     {
+      "index": 3,
       "name": "frame_middle_probe",
       "qualified_name": "P196.OriginalMotifCarryCoefficient.frame_middle_probe",
       "complete_source_type": "theorem frame_middle_probe (f : Frame) (g : Nat) :\n    let T : Int := 10 ^ f.motif.length\n    (T - 1) * quadraticProbe T (fun j => (V (f.word (g + j)) : Int)) =\n      (10 : Int) ^ f.left.length * centralDefect f *\n        T ^ (g + 1) * T * ((T - 1) * (T - 1))",
       "complete_imported_type": "∀ (f : Frame) (g : Nat),\n    let T : Int := 10 ^ f.motif.length\n    (T - 1) * quadraticProbe T (fun j => (V (f.word (g + j)) : Int)) =\n      (10 : Int) ^ f.left.length * centralDefect f *\n        T ^ (g + 1) * T * ((T - 1) * (T - 1))",
-      "complete_imported_example": "example : ∀ (f : Frame) (g : Nat),\n    let T : Int := 10 ^ f.motif.length\n    (T - 1) * quadraticProbe T (fun j => (V (f.word (g + j)) : Int)) =\n      (10 : Int) ^ f.left.length * centralDefect f *\n        T ^ (g + 1) * T * ((T - 1) * (T - 1)) :=\n  P196.OriginalMotifCarryCoefficient.frame_middle_probe"
+      "complete_imported_example": "example : ∀ (f : Frame) (g : Nat),\n    let T : Int := 10 ^ f.motif.length\n    (T - 1) * quadraticProbe T (fun j => (V (f.word (g + j)) : Int)) =\n      (10 : Int) ^ f.left.length * centralDefect f *\n        T ^ (g + 1) * T * ((T - 1) * (T - 1)) :=\n  P196.OriginalMotifCarryCoefficient.frame_middle_probe",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 4871,
+      "source_end_utf16": 6350,
+      "type_identity": {
+        "git_blob": "999983ffade12a2ad0e8ecc5d5659cc6d33fbcc8",
+        "bytes": 235,
+        "sha256": "591cde6c32d657dceacc5593c1f3f08bd8380a344e52ab1c0f87277538c2e2cc"
+      },
+      "example_identity": {
+        "git_blob": "ba35837ff8b55d2faf4ad274beb48466295c7534",
+        "bytes": 304,
+        "sha256": "76880c9f57552daa9d2199b53ab06dc30364c5a1690cddaf649d2c5664582ed3"
+      },
+      "axiom_audit": "P196.OriginalMotifCarryCoefficient.frame_middle_probe"
     },
     {
+      "index": 4,
       "name": "edge_probe_correction",
       "qualified_name": "P196.OriginalMotifCarryCoefficient.edge_probe_correction",
       "complete_source_type": "theorem edge_probe_correction {a b : Frame} (e : MotifEdge a b) :\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n      99 * D * quadraticProbe T (reflectedCarryValue a) =\n        F * quadraticProbe T (fun j => (V (a.word j) : Int))",
       "complete_imported_type": "∀ {a b : Frame} (e : MotifEdge a b),\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n      99 * D * quadraticProbe T (reflectedCarryValue a) =\n        F * quadraticProbe T (fun j => (V (a.word j) : Int))",
-      "complete_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b),\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n      99 * D * quadraticProbe T (reflectedCarryValue a) =\n        F * quadraticProbe T (fun j => (V (a.word j) : Int)) :=\n  P196.OriginalMotifCarryCoefficient.edge_probe_correction"
+      "complete_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b),\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    quadraticProbe T (fun j => (V (b.word (e.added + j)) : Int)) +\n      99 * D * quadraticProbe T (reflectedCarryValue a) =\n        F * quadraticProbe T (fun j => (V (a.word j) : Int)) :=\n  P196.OriginalMotifCarryCoefficient.edge_probe_correction",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 7034,
+      "source_end_utf16": 7889,
+      "type_identity": {
+        "git_blob": "3a935e7090f7ac13ee9837d590945e42ad18e3f5",
+        "bytes": 383,
+        "sha256": "797898940a2ae3872ee541235a78b1eee1a27eddb3c61e1b46cbde787019f07b"
+      },
+      "example_identity": {
+        "git_blob": "5504b0e78fb336ef54dbd423438b4c437ad2ee56",
+        "bytes": 455,
+        "sha256": "ab10e993d39e0f0477e15293a2e440f72e44db9664e9f5f26930d2bf73c8a5eb"
+      },
+      "axiom_audit": "P196.OriginalMotifCarryCoefficient.edge_probe_correction"
     },
     {
+      "index": 5,
       "name": "motif_edge_middle_transport",
       "qualified_name": "P196.OriginalMotifCarryCoefficient.motif_edge_middle_transport",
       "complete_source_type": "theorem motif_edge_middle_transport {a b : Frame} (e : MotifEdge a b) :\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    (10 : Int) ^ b.left.length * centralDefect b *\n        T ^ (e.added + 1) * T * ((T - 1) * (T - 1)) +\n      99 * D * (T - 1) * quadraticProbe T (reflectedCarryValue a) =\n        F * ((10 : Int) ^ a.left.length * centralDefect a *\n          T * T * ((T - 1) * (T - 1)))",
       "complete_imported_type": "∀ {a b : Frame} (e : MotifEdge a b),\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    (10 : Int) ^ b.left.length * centralDefect b *\n        T ^ (e.added + 1) * T * ((T - 1) * (T - 1)) +\n      99 * D * (T - 1) * quadraticProbe T (reflectedCarryValue a) =\n        F * ((10 : Int) ^ a.left.length * centralDefect a *\n          T * T * ((T - 1) * (T - 1)))",
-      "complete_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b),\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    (10 : Int) ^ b.left.length * centralDefect b *\n        T ^ (e.added + 1) * T * ((T - 1) * (T - 1)) +\n      99 * D * (T - 1) * quadraticProbe T (reflectedCarryValue a) =\n        F * ((10 : Int) ^ a.left.length * centralDefect a *\n          T * T * ((T - 1) * (T - 1))) :=\n  P196.OriginalMotifCarryCoefficient.motif_edge_middle_transport"
+      "complete_imported_example": "example : ∀ {a b : Frame} (e : MotifEdge a b),\n    let T : Int := 10 ^ a.motif.length\n    let D : Int := (if e.overflow = 0 then 1 else 10 : Nat)\n    let F : Int := (if e.overflow = 0 then 2 else 11 : Nat)\n    (10 : Int) ^ b.left.length * centralDefect b *\n        T ^ (e.added + 1) * T * ((T - 1) * (T - 1)) +\n      99 * D * (T - 1) * quadraticProbe T (reflectedCarryValue a) =\n        F * ((10 : Int) ^ a.left.length * centralDefect a *\n          T * T * ((T - 1) * (T - 1))) :=\n  P196.OriginalMotifCarryCoefficient.motif_edge_middle_transport",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 8038,
+      "source_end_utf16": 9770,
+      "type_identity": {
+        "git_blob": "c0898a7d54293705376f68d28bd0c8a5308359c0",
+        "bytes": 469,
+        "sha256": "dce5181e17ec5a493e6602edc676831a1a69744db25bf08f5868d74cce4133eb"
+      },
+      "example_identity": {
+        "git_blob": "476abba82a9a3f0fde4d5fca7fc1cc582a13f13c",
+        "bytes": 547,
+        "sha256": "ddc87ea060379ee2331343e70f3724982d7c38a9a0d2320a31ad34a55446c54f"
+      },
+      "axiom_audit": "P196.OriginalMotifCarryCoefficient.motif_edge_middle_transport"
     },
     {
+      "index": 6,
       "name": "same_interface_opposite_middle_corrections",
       "qualified_name": "P196.OriginalMotifCarryCoefficient.same_interface_opposite_middle_corrections",
       "complete_source_type": "theorem same_interface_opposite_middle_corrections :\n    ∃ (a0 b0 a1 b1 : Frame) (e0 : MotifEdge a0 b0) (e1 : MotifEdge a1 b1),\n      (a0 = (⟨[2,10], [6,12], [5,5], some 0⟩ : Frame) ∧\n       b0 = (⟨[5,0], [14,4], [11,10], some 0⟩ : Frame) ∧\n       a1 = (⟨[2,10], [6,12], [9,5], some 0⟩ : Frame) ∧\n       b1 = (⟨[5,0], [14,4], [9,11], some 0⟩ : Frame) ∧\n       e0.overflow = 0 ∧ e1.overflow = 0 ∧\n       e0.port = (⟨0,1,0,-1,true⟩ : State) ∧ e1.port = e0.port ∧\n       e0.finish = (⟨0,0,0,-1,true⟩ : State) ∧ e1.finish = e0.finish ∧\n       e0.added = 0 ∧ e1.added = 0 ∧\n       e0.leftAdded = 0 ∧ e1.leftAdded = 0 ∧\n       e0.rightAdded = 0 ∧ e1.rightAdded = 0 ∧\n       e0.bridge = [] ∧ e1.bridge = [] ∧\n       a0.right.length = a1.right.length ∧\n       b0.right.length = b1.right.length ∧\n       centralDefect b0 - 2 * centralDefect a0 = 989901 ∧\n       centralDefect b1 - 2 * centralDefect a1 = -8811099) ∧\n      ∀ k : Nat,\n        (Ready (a0.word k) ∧ stepWord (a0.word k) = b0.word k) ∧\n        (Ready (a1.word k) ∧ stepWord (a1.word k) = b1.word k)",
       "complete_imported_type": "∃ (a0 b0 a1 b1 : Frame) (e0 : MotifEdge a0 b0) (e1 : MotifEdge a1 b1),\n      (a0 = (⟨[2,10], [6,12], [5,5], some 0⟩ : Frame) ∧\n       b0 = (⟨[5,0], [14,4], [11,10], some 0⟩ : Frame) ∧\n       a1 = (⟨[2,10], [6,12], [9,5], some 0⟩ : Frame) ∧\n       b1 = (⟨[5,0], [14,4], [9,11], some 0⟩ : Frame) ∧\n       e0.overflow = 0 ∧ e1.overflow = 0 ∧\n       e0.port = (⟨0,1,0,-1,true⟩ : State) ∧ e1.port = e0.port ∧\n       e0.finish = (⟨0,0,0,-1,true⟩ : State) ∧ e1.finish = e0.finish ∧\n       e0.added = 0 ∧ e1.added = 0 ∧\n       e0.leftAdded = 0 ∧ e1.leftAdded = 0 ∧\n       e0.rightAdded = 0 ∧ e1.rightAdded = 0 ∧\n       e0.bridge = [] ∧ e1.bridge = [] ∧\n       a0.right.length = a1.right.length ∧\n       b0.right.length = b1.right.length ∧\n       centralDefect b0 - 2 * centralDefect a0 = 989901 ∧\n       centralDefect b1 - 2 * centralDefect a1 = -8811099) ∧\n      ∀ k : Nat,\n        (Ready (a0.word k) ∧ stepWord (a0.word k) = b0.word k) ∧\n        (Ready (a1.word k) ∧ stepWord (a1.word k) = b1.word k)",
-      "complete_imported_example": "example : ∃ (a0 b0 a1 b1 : Frame) (e0 : MotifEdge a0 b0) (e1 : MotifEdge a1 b1),\n      (a0 = (⟨[2,10], [6,12], [5,5], some 0⟩ : Frame) ∧\n       b0 = (⟨[5,0], [14,4], [11,10], some 0⟩ : Frame) ∧\n       a1 = (⟨[2,10], [6,12], [9,5], some 0⟩ : Frame) ∧\n       b1 = (⟨[5,0], [14,4], [9,11], some 0⟩ : Frame) ∧\n       e0.overflow = 0 ∧ e1.overflow = 0 ∧\n       e0.port = (⟨0,1,0,-1,true⟩ : State) ∧ e1.port = e0.port ∧\n       e0.finish = (⟨0,0,0,-1,true⟩ : State) ∧ e1.finish = e0.finish ∧\n       e0.added = 0 ∧ e1.added = 0 ∧\n       e0.leftAdded = 0 ∧ e1.leftAdded = 0 ∧\n       e0.rightAdded = 0 ∧ e1.rightAdded = 0 ∧\n       e0.bridge = [] ∧ e1.bridge = [] ∧\n       a0.right.length = a1.right.length ∧\n       b0.right.length = b1.right.length ∧\n       centralDefect b0 - 2 * centralDefect a0 = 989901 ∧\n       centralDefect b1 - 2 * centralDefect a1 = -8811099) ∧\n      ∀ k : Nat,\n        (Ready (a0.word k) ∧ stepWord (a0.word k) = b0.word k) ∧\n        (Ready (a1.word k) ∧ stepWord (a1.word k) = b1.word k) :=\n  P196.OriginalMotifCarryCoefficient.same_interface_opposite_middle_corrections"
+      "complete_imported_example": "example : ∃ (a0 b0 a1 b1 : Frame) (e0 : MotifEdge a0 b0) (e1 : MotifEdge a1 b1),\n      (a0 = (⟨[2,10], [6,12], [5,5], some 0⟩ : Frame) ∧\n       b0 = (⟨[5,0], [14,4], [11,10], some 0⟩ : Frame) ∧\n       a1 = (⟨[2,10], [6,12], [9,5], some 0⟩ : Frame) ∧\n       b1 = (⟨[5,0], [14,4], [9,11], some 0⟩ : Frame) ∧\n       e0.overflow = 0 ∧ e1.overflow = 0 ∧\n       e0.port = (⟨0,1,0,-1,true⟩ : State) ∧ e1.port = e0.port ∧\n       e0.finish = (⟨0,0,0,-1,true⟩ : State) ∧ e1.finish = e0.finish ∧\n       e0.added = 0 ∧ e1.added = 0 ∧\n       e0.leftAdded = 0 ∧ e1.leftAdded = 0 ∧\n       e0.rightAdded = 0 ∧ e1.rightAdded = 0 ∧\n       e0.bridge = [] ∧ e1.bridge = [] ∧\n       a0.right.length = a1.right.length ∧\n       b0.right.length = b1.right.length ∧\n       centralDefect b0 - 2 * centralDefect a0 = 989901 ∧\n       centralDefect b1 - 2 * centralDefect a1 = -8811099) ∧\n      ∀ k : Nat,\n        (Ready (a0.word k) ∧ stepWord (a0.word k) = b0.word k) ∧\n        (Ready (a1.word k) ∧ stepWord (a1.word k) = b1.word k) :=\n  P196.OriginalMotifCarryCoefficient.same_interface_opposite_middle_corrections",
+      "source": {
+        "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+        "bytes": 15002,
+        "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+      },
+      "source_start_utf16": 13015,
+      "source_end_utf16": 14442,
+      "type_identity": {
+        "git_blob": "c20940ccdd00bc28093afed8595c15924ff53b0f",
+        "bytes": 1072,
+        "sha256": "eae22f59e491604eb51c3315e717c3e3f3c271d2bb602c16e63faedcab3be476"
+      },
+      "example_identity": {
+        "git_blob": "c85041e709fdd1b4fbf8a40355f04e5057ce604e",
+        "bytes": 1165,
+        "sha256": "8f3b6abbaec300cc7b7e876d4fb064fc7dec9893eb6683d2cf2d36b1c70a2a67"
+      },
+      "axiom_audit": "P196.OriginalMotifCarryCoefficient.same_interface_opposite_middle_corrections"
     }
   ],
   "ordered_axiom_audits": [
@@ -230,5 +363,71 @@
       "bytes": 159574,
       "sha256": "f1fc998599ba670fee8b905a692e37787ebfc2140fd755decde3bc4a188af850"
     }
+  },
+  "measured_native16": {
+    "inventory": {
+      "git_blob": "484c43a6f22665b6cc2e73292f8593ae2d3a62aa",
+      "bytes": 16672,
+      "sha256": "a1c506a097a1e2e4f9a6c275678a2938dc664aa0def749ac25cb96eb09a5cab9"
+    },
+    "stdout": {
+      "git_blob": "3c3672807965f2356f50ba71b755fb65773e25da",
+      "bytes": 819,
+      "sha256": "b64daa242e69ba79729cadb55736e24e0fedf95e64a9215216c4db7a1e5af38c"
+    },
+    "source_receipt": {
+      "git_blob": "70269b26f7766e413d126565c38f89e976ccb642",
+      "bytes": 974,
+      "sha256": "233c95a12cafbf2c0e2c2e1a3cec73909214a93082e00094f6104e98a9ab1e7a"
+    },
+    "qualified_receipt": {
+      "git_blob": "42c2572c26d73a5a593ea1935e9278bb9d9ad284",
+      "bytes": 1436,
+      "sha256": "b1929b65352c00c1b181a0477a0d6b449a9cfb1d1fcdf32ee980b9cf269244ca"
+    },
+    "consumed": {
+      "git_blob": "a30e383e9a5ea33156114e66551eba2a19052c5b",
+      "bytes": 3232,
+      "sha256": "f7fa7fed1b2fa1f5fd07a34bf0b70f5130f680ff1b59d1bbd1ce1ef24859a347"
+    },
+    "rejected_source": {
+      "git_blob": "0e0ab8585a90600ea84a9fc096feb22448d26a0a",
+      "bytes": 14955,
+      "sha256": "ffc63eceffef6807efb615cbbb39a9948eadc8961b3fb5f06481807889b554a6"
+    },
+    "status": "EXACT_NATIVE16_SOURCE_REJECTION_NO_ADMISSION",
+    "new_source": {
+      "git_blob": "a5952d5ff0fa2d19cc91c4304db4fcd32a21e475",
+      "bytes": 15002,
+      "sha256": "4e013d64f69ce062fc07fb45097f71bde2ca43be4ef92192d2e0fa9fa9b07a10"
+    },
+    "source_inverse": {
+      "git_blob": "0ccc5a07eadedcf57a2cadd07cdd460960b69981",
+      "bytes": 32530,
+      "sha256": "cd37d451a8a460f1899b48307cf0e1cf857e779eb4afe0c353efe05c8c8c3e75"
+    },
+    "source_replay": 0
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "f28685b6e38b8c9f5c1aaa09b3749e1d060b5321",
+      "bytes": 612880,
+      "sha256": "6ad8e0d2f1f2407ec9e0e6ee96adbdc97c364ef2ad4808b2e7d863d85d44290b"
+    },
+    "context": {
+      "git_blob": "1e44a1e3e9544bd67e069ec1dbce51ab270eacf8",
+      "bytes": 53062,
+      "sha256": "86c84d194909400492e1975a66db9b6702aecda541438a357a133fc718941100"
+    },
+    "adoption": {
+      "git_blob": "d4a4314ce12a3450c5d06222da1876c016f4dddb",
+      "bytes": 43130,
+      "sha256": "b9383c9afd96f633113bfe658b330076d1f3ac24d71c2f146892550a6e1f890f"
+    }
+  },
+  "historical_source_packet": {
+    "git_blob": "27983026849c1f8e44edf64f26b609d415e45126",
+    "bytes": 36618,
+    "sha256": "2df20b6eedb01ff88b41a2f8a871e54d5ff0c6411e995ccb36f0cc1a89634291"
   }
 }

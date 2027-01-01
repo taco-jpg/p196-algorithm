@@ -1,0 +1,56 @@
+
+function utf8(s){const out=[];for(const ch of s){let c=ch.codePointAt(0);if(c>=0xD800&&c<=0xDFFF)c=0xFFFD;if(c<128)out.push(c);else if(c<2048)out.push(192|(c>>6),128|(c&63));else if(c<65536)out.push(224|(c>>12),128|((c>>6)&63),128|(c&63));else out.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63));}return out;}
+function padded(a){const b=a.slice(),n=a.length;b.push(128);while(b.length%64!==56)b.push(0);const hi=Math.floor(n/536870912),lo=(n*8)>>>0;for(let i=3;i>=0;i--)b.push((hi>>>(8*i))&255);for(let i=3;i>=0;i--)b.push((lo>>>(8*i))&255);return b;}
+function hex(words){return words.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");}
+function sha1(a){const p=padded(a),h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0],rol=(x,n)=>(x<<n)|(x>>>(32-n));for(let k=0;k<p.length;k+=64){const w=[];for(let i=0;i<16;i++)w[i]=(p[k+4*i]<<24)|(p[k+4*i+1]<<16)|(p[k+4*i+2]<<8)|p[k+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [a,b,c,d,e]=h;for(let i=0;i<80;i++){let f,q;if(i<20){f=(b&c)|(~b&d);q=0x5a827999;}else if(i<40){f=b^c^d;q=0x6ed9eba1;}else if(i<60){f=(b&c)|(b&d)|(c&d);q=0x8f1bbcdc;}else{f=b^c^d;q=0xca62c1d6;}const t=(rol(a,5)+f+e+q+w[i])|0;e=d;d=c;c=rol(b,30);b=a;a=t;}h[0]=(h[0]+a)|0;h[1]=(h[1]+b)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;}return hex(h);}
+function sha256(a){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2],h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],p=padded(a),ro=(x,n)=>(x>>>n)|(x<<(32-n));for(let k=0;k<p.length;k+=64){const w=[];for(let i=0;i<16;i++)w[i]=(p[k+4*i]<<24)|(p[k+4*i+1]<<16)|(p[k+4*i+2]<<8)|p[k+4*i+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=((ro(x,7)^ro(x,18)^(x>>>3))+w[i-16]+(ro(y,17)^ro(y,19)^(y>>>10))+w[i-7])|0;}let [a,b,c,d,e,f,g,z]=h;for(let i=0;i<64;i++){const t1=(z+(ro(e,6)^ro(e,11)^ro(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((ro(a,2)^ro(a,13)^ro(a,22))+((a&b)^(a&c)^(b&c)))|0;z=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;}const q=[a,b,c,d,e,f,g,z];for(let i=0;i<8;i++)h[i]=(h[i]+q[i])|0;}return hex(h);}
+function textPin(raw){const b=utf8(raw);return{git_blob:sha1(utf8("blob "+b.length+"\0").concat(b)),bytes:b.length,sha256:sha256(b)};}
+function canon(v){if(Array.isArray(v))return v.map(canon);if(v&&typeof v==="object"){const o={};for(const k of Object.keys(v).sort())o[k]=canon(v[k]);return o;}return v;}
+function equal(a,b){return JSON.stringify(canon(a))===JSON.stringify(canon(b));}
+
+function maskLean(raw){let a=raw.split(""),i=0,depth=0,str=false;while(i<raw.length){if(depth){if(raw.slice(i,i+2)==="/-"){a[i]=a[i+1]=" ";depth++;i+=2;}else if(raw.slice(i,i+2)==="-/"){a[i]=a[i+1]=" ";depth--;i+=2;}else{if(raw[i]!=="\n"&&raw[i]!=="\r")a[i]=" ";i++;}}else if(str){if(raw[i]==="\\"){i+=2;}else if(raw[i]==='"'){str=false;i++;}else i++;}else if(raw.slice(i,i+2)==="/-"){a[i]=a[i+1]=" ";depth=1;i+=2;}else if(raw.slice(i,i+2)==="--"){while(i<raw.length&&raw[i]!=="\n"){a[i]=" ";i++;}}else if(raw[i]==='"'){str=true;i++;}else i++;}if(depth)throw Error("unclosed comment");return a.join("");}
+
+function contractDeclarations(raw) {
+ const mask=maskLean(raw);
+ const re=/^(?:(?:@\[[^\]]*\])[ \t]*(?:\r?\n[ \t]*)?)*(?:(?:private|noncomputable|protected|unsafe|partial)\s+)*(?:theorem|def|abbrev|structure)\s+([A-Za-z_][A-Za-z0-9_'.]*)/gm;
+ const ms=[...mask.matchAll(re)];
+ return ms.map((m,k)=>{
+  let stop=k+1<ms.length?ms[k+1].index:mask.length;
+  const tail=mask.slice(m.index,stop);
+  const endCmd=tail.search(/^#(?:print|eval|check)|^end(?:\s|$)|^namespace\s|^open\s|^set_option\s|^attribute\s|^instance\b/gm);
+  if(endCmd>=0)stop=m.index+endCmd;
+  let end=stop;while(end>m.index&&/\s/.test(mask[end-1]))end--;
+  let depth=0,headerEnd=-1;
+  for(let j=m.index;j<end-1;j++){
+   if("([{".includes(mask[j]))depth++;
+   if(")]}".includes(mask[j]))depth--;
+   if(depth===0&&(mask.slice(j,j+2)===":="||mask.slice(j,j+5)==="where")){headerEnd=j;break;}
+   if(depth===0&&mask[j]==="\n"&&/^[ \t]*\|/.test(mask.slice(j+1))){headerEnd=j;break;}
+  }
+  if(headerEnd<0)throw Error("header delimiter: "+m[1]);
+  while(headerEnd>m.index&&/\s/.test(raw[headerEnd-1]))headerEnd--;
+  return {name:m[1],private:/\bprivate\s/.test(m[0]),source_start_utf16:m.index,source_end_utf16:end,full_header:raw.slice(m.index,headerEnd),full_declaration:raw.slice(m.index,end)};
+ });
+}
+function typeFromHeader(h){const m=/^(?:theorem|def|abbrev)\s+[A-Za-z_][A-Za-z0-9_'.]*\s*/.exec(h);if(!m)throw Error(h);let rest=h.slice(m[0].length),d=0,at=-1;for(let i=0;i<rest.length;i++){if("([{".includes(rest[i]))d++;if(")]}".includes(rest[i]))d--;if(d===0&&rest[i]===":"){at=i;break;}}if(at<0)throw Error("colon "+h);const b=rest.slice(0,at).trim(),t=rest.slice(at+1).trim();return b?"∀ "+b+",\n    "+t:t;}
+
+function verifyZeroCommutation(input) {
+ const checks=[],C=(name,pass)=>checks.push({name,pass:!!pass}),r={},d={};
+ for(const x of input.documents){r[x.name]=x.whole_utf8;C("file "+x.name,equal(textPin(x.whole_utf8),x.pin));if(x.json)d[x.name]=JSON.parse(x.whole_utf8);}
+ const s=r.source,v=r.driver,sp=textPin(s),vp=textPin(v),mod="P196.OriginalMotifZeroDefectCommutation",own=d.declarations.declarations,parsed=contractDeclarations(s),types=d.types.types;
+ C("one exact source import",equal([...s.matchAll(/^import (\S+)/gm)].map(m=>m[1]),["P196.OriginalMotifGeometricValue"]));
+ C("exact driver import",v.startsWith("import "+mod+"\n"));
+ C("no prohibited tokens",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(s+"\n"+v));
+ C("15 declarations, three public",own.length===15&&parsed.length===15&&own.filter(x=>!x.private).length===3&&types.length===3);
+ for(let j=0;j<own.length;j++){const a=own[j],p=parsed[j];C("own header "+j,a.full_header===p.full_header);C("own whole "+j,a.full_declaration===p.full_declaration&&s.slice(a.source_start_utf16,a.source_end_utf16)===a.full_declaration);C("own source "+j,equal(a.source,sp));C("own digests "+j,equal(textPin(a.full_header),a.header_identity)&&equal(textPin(a.full_declaration),a.declaration_identity));}
+ for(const t of types){const a=own.find(x=>x.qualified_name===t.qualified_name);C("full type "+t.index,t.full_source_header===a.full_header&&t.full_public_type===typeFromHeader(a.full_header));C("type owners "+t.index,equal(t.source,sp)&&equal(t.driver,vp));C("full example "+t.index,t.full_imported_example==="example :\n    "+t.full_public_type+" :=\n  @"+t.qualified_name&&v.slice(t.driver_start_utf16,t.driver_end_utf16)===t.full_imported_example);}
+ const audits=x=>[...x.matchAll(/^#print axioms (\S+)$/gm)].map(m=>m[1]);C("exact audit order",equal(audits(s),audits(v))&&equal(audits(s),types.map(t=>t.qualified_name))&&equal(audits(s),d.types.ordered_qualified_audits));
+ for(const [tag,doc,owners] of [["project",d.contracts,d.contracts.whole_suppliers],["SDK",d.standard,d.standard.whole_sources]]){for(const o of owners)C(tag+" whole "+o.module,equal(textPin(o.full_source_utf8),o.source));for(const c of doc.contracts){const o=owners.find(x=>x.module===c.module);C(tag+" owner "+c.qualified_name,!!o&&equal(c.source,o.source));C(tag+" extent "+c.qualified_name,o.full_source_utf8.slice(c.source_start_utf16,c.source_end_utf16)===c.full_declaration&&c.full_declaration.startsWith(c.full_header));C(tag+" digest "+c.qualified_name,equal(textPin(c.full_header),c.header_identity)&&equal(textPin(c.full_declaration),c.declaration_identity));}}
+ const cl=d.closure,pool=d.providers,ctx=d.context;C("140/1048 authority",pool.providers.length===140&&ctx.count===1048&&ctx.excluded_source_ids.length===1048&&new Set(ctx.excluded_source_ids).size===1048);C("current authority pins",equal(cl.current_authority.providers,textPin(r.providers))&&equal(cl.current_authority.context,textPin(r.context))&&equal(cl.current_authority.adoption,textPin(r.adoption)));C("15 unique modules",cl.nodes.length===15&&new Set(cl.nodes.map(n=>n.module)).size===15);
+ const seen=new Set(["Std"]);for(const n of cl.nodes){C("cone source "+n.module,equal(textPin(n.full_source_utf8),n.source));C("cone imports "+n.module,equal([...maskLean(n.full_source_utf8).matchAll(/^import (\S+)/gm)].map(m=>m[1]),n.imports)&&n.imports.every(m=>seen.has(m)));seen.add(n.module);if(n.status==="EXACT_ADOPTED140_PROVIDER"){const row=pool.providers[n.qualification.path[1]];C("exact provider "+n.module,row.module===n.module&&equal(row.source,n.source)&&equal(row.object,n.object)&&equal(row,n.qualification.complete_original_scope));}else C("pending object/unentered "+n.module,n.object===null&&!ctx.excluded_source_ids.includes(n.source.git_blob));}
+ C("derived full graph",equal(cl.edges,cl.nodes.flatMap(n=>n.imports.map(im=>({from:n.module,to:im})))));const gp=d.geo_peer,ga=d.geo_API,n=cl.nodes.find(n=>n.module==="P196.OriginalMotifGeometricValue");C("exact closed Geo parent",gp.status==="COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING"&&equal(gp.source,n.source)&&equal(ga.subject.source,n.source)&&equal(gp.driver,ga.subject.driver)&&equal(gp.API,textPin(r.geo_API))&&equal(n.qualification.peer,textPin(r.geo_peer)));
+ const inv=d.format_inverse,x=inv.regions[0];C("one whitespace region",inv.regions.length===1&&x.before_utf8.replace(/\s/g,"")===x.after_utf8.replace(/\s/g,""));C("inverse forward",inv.before.whole_utf8.slice(0,x.before_start_utf16)+x.after_utf8+inv.before.whole_utf8.slice(x.before_end_utf16)===s);C("inverse backward",s.slice(0,x.after_start_utf16)+x.before_utf8+s.slice(x.after_end_utf16)===inv.before.whole_utf8);C("whole addition",d.addition.before.source_utf8===""&&d.addition.before.driver_utf8===""&&d.addition.after.source_utf8===s&&d.addition.after.driver_utf8===v);
+ for(const z of d.reuse.literal_private_adapters){const a=own.find(a=>a.name===z.name),b=d.contracts.contracts.find(b=>b.module==="P196.OriginalMotifGeometricValue"&&b.name===z.name);C("literal donor "+z.name,a.full_declaration===b.full_declaration&&b.full_declaration===z.donor.full_declaration);}
+ C("public theorem reuse",s.includes("have hd := ReverseAddInverse.symmetric_value_injective")&&!s.includes("carries_equal_of_symmetric_output_equal"));C("edge readiness bounds",s.includes("ready_member_bound (motif_edge_sound e 0).1 q"));
+ return {schema:"P196_ZERO_COMMUTATION_STATIC_RESULT_V1",status:checks.every(x=>x.pass)?"PASS":"FINDING",comparisons:checks.length,findings:checks.filter(x=>!x.pass),checks,execution:{native:0,compiler:0,provider_replay:0,original_endpoint_requests:0},limits:"Static source/type/identity review only; no Lean elaboration or kernel result."};
+}

@@ -255,7 +255,9 @@ private def capEdge {R S : List Nat}
     prefixPath := hp
     loop := hl
     suffix := hs
-    terminal := by decide
+    terminal := by
+      change Terminal capFinish (some 0)
+      decide
     left_layout := rfl
     bridge_layout := rfl
     right_layout := by

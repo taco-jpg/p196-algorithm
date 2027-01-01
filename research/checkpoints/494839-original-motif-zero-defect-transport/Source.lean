@@ -37,7 +37,7 @@ theorem motif_edge_zero_carry_probe {a b : Frame} (e : MotifEdge a b)
   have hn := central_commutation_carry_probe e hc
   dsimp only at hn
   have hi := congrArg Int.ofNat hn
-  simp only [Int.ofNat_add, Int.ofNat_mul, Int.natCast_pow] at hi
+  simp only [Int.ofNat_add, Int.ofNat_mul, Int.ofNat_eq_coe, Int.natCast_pow] at hi
   let T : Int := 10 ^ a.motif.length
   change reflectedCarryValue a 2 + (T * T) * reflectedCarryValue a 0 =
     (T * T + 1) * reflectedCarryValue a 1 at hi
