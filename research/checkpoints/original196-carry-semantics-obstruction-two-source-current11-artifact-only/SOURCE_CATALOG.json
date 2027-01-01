@@ -1,0 +1,420 @@
+{
+  "schema": "FFBA_PADDED_ARTIFACT_ONLY_SOURCE_CATALOG_V1",
+  "status": "PREPARED_TWO_DISTINCT_SOURCE_REVIEWS_CLOSED_NATIVE_PENDING",
+  "source_count": 2,
+  "sources": [
+    {
+      "module": "P196.OriginalCountObserver.CarryParitySemantics",
+      "source_identity": {
+        "bytes": 13568,
+        "sha256": "8b4e32bd2fe4924710eaf09c8b676d1af4ba2bea63a2194d0ff15ee6896ae4ea",
+        "git_blob": "4352d49a986003e9fe1dab52714233109faf099a"
+      },
+      "relative_source": "P196/OriginalCountObserver/CarryParitySemantics.lean",
+      "full_source_utf8": "import P196.OriginalCountObserver.CarryParityFactor\nimport P196.OriginalForwardImage.TransducerLists\n\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 50000\n\nnamespace Agent107.FoldedTransducer.CarryParityFactor\n\nopen DecimalDigits FoldedDecimal DecimalMass\n\ndef bit (b : Bool) : Nat := if b then 1 else 0\ndef bxor (a b : Bool) : Bool := if a then !b else b\ndef natBit (n : Nat) : Bool := decide (n = 1)\nabbrev Transformer := Bool → Bool × Bool\n\ndef identityT : Transformer := fun c => (c, false)\n\ndef compose (f g : Transformer) : Transformer := fun c =>\n  let a := f c\n  let b := g a.1\n  (b.1, bxor a.2 b.2)\n\ndef code (n : Nat) : Transformer := fun c =>\n  let a := if c then n / 4 else n\n  (decide (a % 2 = 1), decide (a / 2 % 2 = 1))\n\ndef letter (a : Nat) : Transformer :=\n  code ([0, 12, 15].getD (letterClass a) 0)\n\nprivate theorem bit_injective (a b : Bool) (h : bit a = bit b) : a = b := by\n  cases a <;> cases b <;> simp [bit] at h ⊢\n\nprivate theorem bit_xor (a b : Bool) :\n    bit (bxor a b) = (bit a + bit b) % 2 := by\n  cases a <;> cases b <;> decide\n\nprivate theorem bit_natBit (n : Nat) (h : n ≤ 1) : bit (natBit n) = n := by\n  have hn : n = 0 ∨ n = 1 := by omega\n  rcases hn with rfl | rfl <;> rfl\n\nprivate theorem compose_assoc (f g h : Transformer) :\n    compose (compose f g) h = compose f (compose g h) := by\n  funext c\n  dsimp only [compose]\n  cases (f c).2 <;> cases (g (f c).1).2 <;>\n    cases (h (g (f c).1).1).2 <;> rfl\n\nprivate theorem compose_id_left (f : Transformer) :\n    compose identityT f = f := by\n  funext c\n  dsimp only [compose, identityT, bxor]\n  rfl\n\nprivate theorem compose_id_right (f : Transformer) :\n    compose f identityT = f := by\n  funext c\n  apply Prod.ext\n  · rfl\n  · change bxor (f c).2 false = (f c).2\n    cases (f c).2 <;> rfl\n\ndef summary : List Nat → Transformer\n  | [] => identityT\n  | a :: xs => compose (letter a) (summary xs)\n\nprivate theorem summary_append (xs ys : List Nat) :\n    summary (xs ++ ys) = compose (summary xs) (summary ys) := by\n  induction xs with\n  | nil => exact (compose_id_left _).symm\n  | cons a xs ih =>\n    change compose (letter a) (summary (xs ++ ys)) = _\n    rw [ih]\n    exact (compose_assoc _ _ _).symm\n\nprivate theorem summary_singleton (a : Nat) : summary [a] = letter a := by\n  exact compose_id_right _\n\ndef summaryStates : List (Nat × Nat) := [(4, 4), (0, 0), (12, 12), (15, 15), (0, 8), (15, 10), (8, 0), (7, 5), (10, 15), (5, 7), (5, 5), (15, 0), (10, 10), (5, 2), (5, 0), (8, 8), (7, 10), (2, 5), (13, 13), (13, 15), (10, 7), (0, 15), (0, 5), (15, 13), (10, 0), (5, 8), (5, 10), (10, 2), (0, 10), (15, 8), (7, 0), (2, 10), (13, 2), (13, 0), (2, 13), (8, 5), (8, 15), (7, 7), (5, 15), (0, 7), (15, 5), (0, 13), (10, 5), (10, 8), (15, 2), (0, 2), (2, 0), (13, 8), (13, 10), (2, 2), (8, 10), (7, 8), (13, 5), (8, 13), (7, 15), (8, 7), (2, 15), (15, 7), (5, 13), (10, 13), (2, 8), (7, 2), (8, 2), (7, 13), (13, 7), (2, 7)]\ndef summaryTransitions : List (List (Fin 66)) := [[1, 2, 3], [1, 4, 5], [6, 0, 7], [8, 9, 10], [1, 1, 11], [12, 13, 14], [6, 15, 16], [17, 18, 19], [8, 20, 10], [21, 3, 3], [22, 23, 3], [24, 25, 26], [12, 27, 14], [28, 5, 5], [1, 29, 5], [6, 6, 30], [31, 32, 33], [17, 34, 19], [35, 7, 7], [36, 37, 7], [8, 8, 38], [21, 39, 40], [22, 41, 3], [42, 10, 10], [24, 43, 26], [1, 11, 11], [28, 44, 11], [12, 12, 26], [28, 45, 11], [24, 14, 14], [46, 47, 48], [31, 49, 33], [50, 16, 16], [6, 51, 16], [17, 17, 52], [35, 53, 54], [36, 55, 7], [56, 19, 19], [21, 57, 40], [21, 21, 3], [42, 58, 38], [22, 22, 40], [42, 59, 38], [24, 24, 14], [12, 26, 26], [28, 28, 5], [46, 60, 48], [6, 30, 30], [50, 61, 30], [31, 31, 48], [50, 62, 30], [46, 33, 33], [35, 63, 54], [35, 35, 7], [56, 64, 52], [36, 36, 54], [56, 65, 52], [8, 38, 38], [22, 40, 40], [42, 42, 10], [46, 46, 33], [31, 48, 48], [50, 50, 16], [17, 52, 52], [36, 54, 54], [56, 56, 19]]\ndef projectionTable : List (Fin 8) := [0, 0, 1, 2, 1, 2, 0, 3, 0, 4, 2, 3, 0, 4, 2, 1, 2, 5, 6, 3, 1, 5, 0, 4, 5, 6, 3, 1, 5, 4, 3, 0, 4, 2, 7, 0, 5, 6, 3, 7, 3, 1, 5, 7, 6, 7, 5, 6, 3, 1, 5, 4, 2, 1, 2, 7, 0, 6, 6, 7, 7, 6, 7, 4, 4, 1]\n\ndef forwardT (s : Fin 66) : Transformer :=\n  code (summaryStates.getD s.val (0, 0)).1\n\ndef reverseT (s : Fin 66) : Transformer :=\n  code (summaryStates.getD s.val (0, 0)).2\n\ndef next66 (s : Fin 66) (a : Nat) : Fin 66 :=\n  (summaryTransitions.getD s.val []).getD (letterClass a) 0\n\ndef projection (s : Fin 66) : Fin 8 :=\n  projectionTable.getD s.val 0\n\nprivate def finiteClass (a : Nat) : Fin 3 :=\n  ⟨letterClass a, by\n    unfold letterClass\n    split\n    · decide\n    · split <;> decide⟩\n\nprivate theorem transition_checked :\n    ∀ (s : Fin 66) (k : Fin 3) (c : Bool),\n      forwardT ((summaryTransitions.getD s.val []).getD k.val 0) c =\n        compose (forwardT s) (code ([0, 12, 15].getD k.val 0)) c ∧\n      reverseT ((summaryTransitions.getD s.val []).getD k.val 0) c =\n        compose (code ([0, 12, 15].getD k.val 0)) (reverseT s) c := by\n  decide\n\nprivate theorem projection_checked :\n    ∀ (s : Fin 66) (k : Fin 3),\n      projection ((summaryTransitions.getD s.val []).getD k.val 0) =\n        (transitionTable.getD (projection s).val []).getD k.val 0 := by\n  decide\n\nprivate theorem forward_next (s : Fin 66) (a : Nat) :\n    forwardT (next66 s a) = compose (forwardT s) (letter a) := by\n  funext c\n  exact (transition_checked s (finiteClass a) c).1\n\nprivate theorem reverse_next (s : Fin 66) (a : Nat) :\n    reverseT (next66 s a) = compose (letter a) (reverseT s) := by\n  funext c\n  exact (transition_checked s (finiteClass a) c).2\n\nprivate theorem projection_next (s : Fin 66) (a : Nat) :\n    projection (next66 s a) = next (projection s) a := by\n  exact projection_checked s (finiteClass a)\n\nprivate theorem run_summary (xs : List Nat) (s : Fin 66) :\n    forwardT (xs.foldl next66 s) = compose (forwardT s) (summary xs) ∧\n    reverseT (xs.foldl next66 s) = compose (summary xs.reverse) (reverseT s) := by\n  induction xs generalizing s with\n  | nil =>\n    exact ⟨(compose_id_right _).symm, (compose_id_left _).symm⟩\n  | cons a xs ih =>\n    obtain ⟨hf, hr⟩ := ih (next66 s a)\n    constructor\n    · change forwardT (xs.foldl next66 (next66 s a)) = _\n      rw [hf, forward_next, compose_assoc]\n      rfl\n    · change reverseT (xs.foldl next66 (next66 s a)) = _\n      rw [hr, reverse_next]\n      rw [List.reverse_cons, summary_append, summary_singleton]\n      exact (compose_assoc _ _ _).symm\n\nprivate theorem run_projection (xs : List Nat) (s : Fin 66) :\n    projection (xs.foldl next66 s) = xs.foldl next (projection s) := by\n  induction xs generalizing s with\n  | nil => rfl\n  | cons a xs ih =>\n    change projection (xs.foldl next66 (next66 s a)) =\n      xs.foldl next (next (projection s) a)\n    rw [ih, projection_next]\n\nprivate theorem forward_zero : forwardT 0 = identityT := by\n  funext c\n  cases c <;> rfl\n\nprivate theorem reverse_zero : reverseT 0 = identityT := by\n  funext c\n  cases c <;> rfl\n\ndef centerOfSlot (c : Fin 11) : Option Nat :=\n  if c.val = 0 then none else some (2 * (c.val - 1))\n\ndef centerClass (c : Fin 11) : Fin 3 :=\n  if c.val = 0 then 0 else if c.val < 6 then 1 else 2\n\ndef wordOfSlot (xs : List Nat) (c : Fin 11) : Word :=\n  ⟨xs, centerOfSlot c⟩\n\nprivate theorem center_index_checked :\n    ∀ c : Fin 11,\n      (match centerOfSlot c with\n       | none => 0\n       | some a => if a < 9 then 1 else 2) = (centerClass c).val := by\n  decide\n\nprivate theorem finish_checked :\n    ∀ (s : Fin 66) (c : Fin 11),\n      (compose (compose (forwardT s) (summary (centerOfSlot c).toList))\n        (reverseT s) false).2 =\n      (finishTable.getD (projection s).val []).getD (centerClass c).val false := by\n  decide\n\n/-- The finite quotient computes the full symmetric transform at every width. -/\ntheorem observer_transform (xs : List Nat) (c : Fin 11) :\n    observerBit (wordOfSlot xs c) =\n      (summary (coefficients (wordOfSlot xs c)) false).2 := by\n  have hs := run_summary xs 0\n  simp only [forward_zero, reverse_zero, compose_id_left, compose_id_right] at hs\n  have hp := run_projection xs 0\n  change projection (xs.foldl next66 0) = xs.foldl next 0 at hp\n  calc\n    observerBit (wordOfSlot xs c) =\n        (finishTable.getD (projection (xs.foldl next66 0)).val []).getD\n          (centerClass c).val false := by\n      change\n        (finishTable.getD (xs.foldl next 0).val []).getD\n          (match centerOfSlot c with\n            | none => 0\n            | some a => if a < 9 then 1 else 2) false =\n        (finishTable.getD (projection (xs.foldl next66 0)).val []).getD\n          (centerClass c).val false\n      rw [center_index_checked, ← hp]\n    _ = (compose\n        (compose (forwardT (xs.foldl next66 0)) (summary (centerOfSlot c).toList))\n        (reverseT (xs.foldl next66 0)) false).2 :=\n      (finish_checked (xs.foldl next66 0) c).symm\n    _ = (summary (coefficients (wordOfSlot xs c)) false).2 := by\n      rw [hs.1, hs.2]\n      simp only [coefficients, wordOfSlot, summary_append]\n\nprivate theorem letter_checked :\n    ∀ (a : Fin 19) (c : Bool),\n      bit (letter a.val c).1 = (a.val + bit c) / 10 ∧\n      bit (letter a.val c).2 = (a.val + bit c) / 10 := by\n  decide\n\nprivate theorem letter_correct (a : Nat) (c : Bool) (ha : a ≤ 18) :\n    bit (letter a c).1 = (a + bit c) / 10 ∧\n    bit (letter a c).2 = (a + bit c) / 10 := by\n  exact letter_checked ⟨a, Nat.lt_succ_of_le ha⟩ c\n\n/-- The transform uses the original incoming carries and original carry count. -/\nprivate theorem summary_ofFn (q : Nat → Nat) (k n : Nat)\n    (hq : ∀ i, i < k + n → q i ≤ 18) :\n    bit ((summary (List.ofFn (fun i : Fin n => q (k + i.val))))\n      (natBit (carry q k))).1 = carry q (k + n) ∧\n    bit ((summary (List.ofFn (fun i : Fin n => q (k + i.val))))\n      (natBit (carry q k))).2 =\n        wordSum (fun i => carry q (k + i + 1)) n % 2 := by\n  induction n generalizing k with\n  | zero =>\n    have hc := carry_bounded q k (by simpa using hq) k (Nat.le_refl k)\n    constructor\n    · simpa only [List.ofFn_zero, summary, identityT, Nat.add_zero] using\n        bit_natBit (carry q k) hc\n    · rfl\n  | succ n ih =>\n    have hc := carry_bounded q (k + (n + 1)) hq k (by omega)\n    have hc1 := carry_bounded q (k + (n + 1)) hq (k + 1) (by omega)\n    have hfirst := letter_correct (q k) (natBit (carry q k)) (hq k (by omega))\n    rw [bit_natBit (carry q k) hc] at hfirst\n    change bit (letter (q k) (natBit (carry q k))).1 = carry q (k + 1) ∧\n      bit (letter (q k) (natBit (carry q k))).2 = carry q (k + 1) at hfirst\n    have hInput : (letter (q k) (natBit (carry q k))).1 =\n        natBit (carry q (k + 1)) :=\n      bit_injective _ _ (hfirst.1.trans (bit_natBit _ hc1).symm)\n    have ht := ih (k + 1) (by intro i hi; exact hq i (by omega))\n    have hl : List.ofFn (fun i : Fin (n + 1) => q (k + i.val)) =\n        q k :: List.ofFn (fun i : Fin n => q (k + 1 + i.val)) := by\n      rw [List.ofFn_succ]\n      change q (k + 0) :: List.ofFn (fun i : Fin n => q (k + (i.val + 1))) = _\n      simp only [Nat.add_zero]\n      apply congrArg (fun f : Fin n → Nat => q k :: List.ofFn f)\n      funext i\n      congr 1\n      omega\n    rw [hl]\n    dsimp only [summary, compose]\n    rw [hInput]\n    constructor\n    · have hend : k + 1 + n = k + (n + 1) := by omega\n      simpa only [hend] using ht.1\n    · rw [bit_xor, hfirst.2, ht.2]\n      have hsum :\n          wordSum (fun i => carry q (k + i + 1)) (n + 1) =\n          carry q (k + 1) + wordSum (fun i => carry q (k + 1 + i + 1)) n := by\n        rw [wordSum_shift]\n        congr 1\n        apply wordSum_congr\n        intro i hi\n        congr 1\n        omega\n      rw [hsum]\n      omega\n\ntheorem summary_original_carry_count (xs : List Nat)\n    (hq : ∀ i, i < xs.length → xs.getD i 0 ≤ 18) :\n    bit (summary xs false).2 =\n      carryCount (fun i => xs.getD i 0) xs.length % 2 := by\n  have h := summary_ofFn (fun i => xs.getD i 0) 0 xs.length\n    (by intro i hi; exact hq i (by simpa using hi))\n  have h2 := h.2\n  simp only [Nat.zero_add] at h2\n  rw [P196.OriginalForwardImage.ofFn_getD xs] at h2\n  change bit (summary xs false).2 =\n    carryCount (fun i => xs.getD i 0) xs.length % 2 at h2\n  exact h2\n\ntheorem observer_center_slot (xs : List Nat) (c : Fin 11)\n    (hq : ∀ i, i < width (wordOfSlot xs c) → columns (wordOfSlot xs c) i ≤ 18) :\n    bit (observerBit (wordOfSlot xs c)) =\n      carryCount (columns (wordOfSlot xs c)) (width (wordOfSlot xs c)) % 2 := by\n  rw [observer_transform]\n  exact summary_original_carry_count (coefficients (wordOfSlot xs c)) hq\n\n/-- All-width correctness for every complete bounded word with an even center. -/\ntheorem observer_original_carry_count (w : Word)\n    (hq : ∀ i, i < width w → columns w i ≤ 18)\n    (hc : ∀ n, w.center = some n → n ≤ 18 ∧ n % 2 = 0) :\n    bit (observerBit w) = carryCount (columns w) (width w) % 2 := by\n  rcases w with ⟨xs, c⟩\n  cases c with\n  | none =>\n    exact observer_center_slot xs 0 hq\n  | some n =>\n    have hn := hc n rfl\n    let s : Fin 11 := ⟨n / 2 + 1, by omega⟩\n    have hw : wordOfSlot xs s = (⟨xs, some n⟩ : Word) := by\n      change (⟨xs, if n / 2 + 1 = 0 then none\n        else some (2 * (n / 2 + 1 - 1))⟩ : Word) = _\n      have hz : n / 2 + 1 ≠ 0 := by omega\n      rw [if_neg hz]\n      have he : 2 * (n / 2 + 1 - 1) = n := by omega\n      rw [he]\n    rw [← hw] at hq ⊢\n    exact observer_center_slot xs s hq\n\n#print axioms observer_transform\n#print axioms summary_original_carry_count\n#print axioms observer_center_slot\n#print axioms observer_original_carry_count\n\nend Agent107.FoldedTransducer.CarryParityFactor\n",
+      "imports": [
+        "P196.OriginalCountObserver.CarryParityFactor",
+        "P196.OriginalForwardImage.TransducerLists"
+      ],
+      "exact_ordered_audit_names": [
+        "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+        "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+        "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+        "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+        "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+        "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+        "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count"
+      ],
+      "expected_audit_count": 4,
+      "expected_imported_audit_count": 4,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+          "qualified_name": "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+          "source_directive": "#print axioms observer_transform"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+          "qualified_name": "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+          "source_directive": "#print axioms summary_original_carry_count"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+          "qualified_name": "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+          "source_directive": "#print axioms observer_center_slot"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count",
+          "qualified_name": "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count",
+          "source_directive": "#print axioms observer_original_carry_count"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms observer_transform",
+        "#print axioms summary_original_carry_count",
+        "#print axioms observer_center_slot",
+        "#print axioms observer_original_carry_count"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.CarryParitySemantics\n\n#print axioms Agent107.FoldedTransducer.CarryParityFactor.observer_transform\n\n#print axioms Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count\n\n#print axioms Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot\n\n#print axioms Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count\n",
+      "imported_audit_source_identity": {
+        "bytes": 390,
+        "sha256": "a901e82cf484a940537ca110f8be83c9c827d306810054cc48c173d06173684a",
+        "git_blob": "574b4b26995467cc0575d4a2c01c13b1799a5d11"
+      },
+      "author_imported_audit_identity": {
+        "bytes": 387,
+        "sha256": "00bcea64f04aca74a9d1d1a34794c671a5c4bd513a59b39c1becee7d0b85e298",
+        "git_blob": "f230dbd081135087e9bbc05d590499224e7eeaf8"
+      },
+      "audit_template_qualification": "The inherited controller builder emits one blank line after each public #print axioms. This exact runtime template is separately identity-bound; the original source-author imported-audit identity remains historical evidence. Names and order are unchanged.",
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "All-width equality of the finite carry-parity observer and the original carry-count parity for bounded coefficient words with admissible even center, retaining exact summary and center-slot bridges. No all-time safety or P196 conclusion.",
+      "predecessor": {
+        "source": {
+          "bytes": 13277,
+          "sha256": "bf9d365a7f86baaa1b808afc774cf34c041e7e658cd686175b3e5afa67fe285f",
+          "git_blob": "bcc6e37845e38b79d19f76624d9a71be148ff7c9"
+        },
+        "receipt": {
+          "bytes": 47472,
+          "sha256": "1177d810ab91ecf4bb76e8ecd169460b67bd99e1fa76b58d4bff43de8d63a2ef",
+          "git_blob": "226df5cc1e0296e5604f8c907c7349188afeb6cc"
+        },
+        "stdout": {
+          "bytes": 2475,
+          "sha256": "8fe448cfe1ee6465559a6d6d1d023222216925d57709a937140c6613f5979355",
+          "git_blob": "cb3e2c8c9e590190b227313f6702e8306cfcbc86"
+        },
+        "delta": {
+          "bytes": 3980,
+          "sha256": "374ae63e86bb355b0f289c8e0c70f1403b729559bc3a025f2262f94196335371",
+          "git_blob": "a36a575bdbd4bb24aa66ae703f11d345ee990ae2"
+        },
+        "status": "CONSUMED_COMPILE_OR_INLINE_AUDIT_REJECTED"
+      },
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 1,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_MEASURED_REPAIR_FIRST_ENTRY",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_MEASURED_SOURCE_REPAIR_NATIVE_PENDING",
+        "AUTHOR": {
+          "bytes": 1554,
+          "sha256": "e754cee19b046a6bc16f2a398ae73cc3be93d3af73a78ee1369cfc423e4024da",
+          "git_blob": "9acb749d75fbc806bc93738187afd0dd7cd04f7d"
+        },
+        "complete_API": {
+          "bytes": 172152,
+          "sha256": "c7efc77de014c6d01d6fa04dda8ece505a3710a283acd1efb17d6a0a791736a4",
+          "git_blob": "cc51989e80eef8fe3d4c36f695fc693ad212f479"
+        },
+        "PEER": {
+          "bytes": 8262,
+          "sha256": "68cafb4ec48ba20dabcccc3339a1a4415752bcb21158ad2bbf134704b875f0c1",
+          "git_blob": "5c66e06997417ab4fa62c40d7a6fa201e81c80c5"
+        },
+        "complete_peer_API": {
+          "bytes": 271191,
+          "sha256": "09e66c42fb79cefcc67d486e762e4ea5f6a4f2ade09c87c8ca21ba8171a439d9",
+          "git_blob": "cb44ad23f6b944c09e7fb4e64e7afa79f30c1023"
+        },
+        "peer_INDEX": {
+          "bytes": 2962,
+          "sha256": "9f32b7e75a8f2e95259a0f39bf05ccb41d07317471064f632bae8c756e365f2e",
+          "git_blob": "c39f86861e9a697203be33b9422538fd08b59520"
+        },
+        "unchanged_mathematics": {
+          "status": "CLOSED_DISTINCT_SOURCE_REVIEW_NATIVE_PENDING",
+          "AUTHOR": {
+            "bytes": 23472,
+            "sha256": "33274bd9437dd0e41381ab45d9a52ecf25d2d9e8ea2c133d52cb0c65aaefea9c",
+            "git_blob": "180f1d18573dbde2c689242869db3379cd11fc87"
+          },
+          "complete_API": {
+            "bytes": 1624210,
+            "sha256": "9ea6ec888af3be23e6f200dc71364abf315a60ded7b410952688aa9576faf2b0",
+            "git_blob": "8afb42961e1662465c3f150ce4cf4a78b6ba901c"
+          },
+          "mandatory_API_route": {
+            "bytes": 2723,
+            "sha256": "42e1680dbc22d0224e412cb47f96f68b1379fedd7f526b41cb3f8921084cce76",
+            "git_blob": "add32bce38986df5156fef4df6f0a6454d0ab11c"
+          },
+          "INDEX": {
+            "bytes": 7604,
+            "sha256": "ca583d48b81721984837964603f086f954332433915aacce13efd321cd184534",
+            "git_blob": "08770d852b179e87f01cb14f96728acac75fd668"
+          },
+          "PEER": {
+            "bytes": 8535,
+            "sha256": "3b99b775bb92f6ea482f331673c7d01fce6b5999b213df542a0bb9059d167d8e",
+            "git_blob": "fd1603f4bb001f11ca9c40c3cdfeae3bb8b8c67c"
+          },
+          "complete_peer_API": {
+            "bytes": 1317212,
+            "sha256": "65f51401d32eabeffa1a36a4a96513aa532bde3a189c8ab90d03db3768d7a487",
+            "git_blob": "85df9fe7a5dd05cc27f3ef16b6676d74ce7be2d4"
+          },
+          "mandatory_peer_API_route": {
+            "bytes": 2480,
+            "sha256": "1e6efbba3271c3a600d858e41bce1c6198732d24165286ddf13ad00ebb30670f",
+            "git_blob": "96b8c0d33f37fdec88dffe25ec29133832b66908"
+          },
+          "peer_INDEX": {
+            "bytes": 5526,
+            "sha256": "e21b6df407b50e390dd39bdf97bec5ec7407871a179514b6e15fdab7ed9f2823",
+            "git_blob": "fbeda74439f77d10ef1f546b391ac4e649dd091b"
+          },
+          "qualification": "Root authored the unchanged data and selected semantics; B581 completed the distinct whole-source/API review. Three preventive semantics edits are preserved in the source-author delta. Both sources remain unentered and native-pending."
+        },
+        "qualification": "Three measured proof/syntax repairs; all public statements, tables, imports, and four audit directives unchanged. Original bcc6 consumed/rejected;4352 native0."
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.MinimalCarryCountObstruction",
+      "source_identity": {
+        "bytes": 5650,
+        "sha256": "be00f9c6eb6c57a44aa611f907f48a572b39e59acf2b1752389b5fae4f21dbf8",
+        "git_blob": "3909b7a1d8a2e90fd84dc0aa376965aa60342407"
+      },
+      "relative_source": "P196/OriginalCountObserver/MinimalCarryCountObstruction.lean",
+      "full_source_utf8": "import P196.OriginalCountObserver.CarryParityFactor\n\n/-!\nThe exact firstNonNine times carry8 observation cannot support an original\nclosed/safe seed invariant, even when exact pair count and center are retained.\nThree physical original steps and four equal-signature substitutions suffice.\nThe substitutions are abstract identifications, not literal196 orbit steps.\n-/\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 2000000\n\nnamespace Agent107.FoldedTransducer.MinimalCarryCountObstruction\n\nopen DecimalDigits FoldedDecimal\n\nabbrev Signature := Nat × Nat × Fin 8 × Option Nat\n\ndef firstNonNineNext (s a : Nat) : Nat :=\n  if s = 0 then\n    if a = 9 then 0 else if a < 9 then 1 else 2\n  else s\n\ndef signature (w : Word) : Signature :=\n  (w.pairs.length, w.pairs.foldl firstNonNineNext 0,\n    CarryParityFactor.prefixState w, w.center)\n\ndef seed : Word := ⟨[7], some 18⟩\ndef alias1 : Word := ⟨[1], some 18⟩\ndef output1 : Word := ⟨[3], some 16⟩\ndef alias2 : Word := ⟨[1], some 16⟩\ndef output2 : Word := ⟨[3], some 12⟩\ndef alias3 : Word := ⟨[1], some 12⟩\ndef output3 : Word := ⟨[3], some 4⟩\ndef terminal : Word := ⟨[1], some 4⟩\n\nprivate def rowSource (i : Fin 3) : Word :=\n  [alias1, alias2, alias3].getD i.val seed\n\nprivate def rowTarget (i : Fin 3) : Word :=\n  [output1, output2, output3].getD i.val seed\n\nprivate def width (w : Word) : Nat := CarryParityFactor.width w\nprivate def columns (w : Word) : Nat → Nat := CarryParityFactor.columns w\n\nprivate def FiniteAdmissible (w : Word) : Prop :=\n  0 < width w ∧ 0 < columns w 0 ∧\n  (∀ i : Fin (width w), columns w i.val ≤ 18) ∧\n  (∀ i : Fin (width w),\n    columns w i.val = columns w (width w - 1 - i.val)) ∧\n  (∀ i : Fin (width w),\n    i.val = width w - 1 - i.val → columns w i.val % 2 = 0)\n\nprivate instance (w : Word) : Decidable (FiniteAdmissible w) := by\n  unfold FiniteAdmissible\n  infer_instance\n\nprivate theorem finite_admissible (w : Word) (h : FiniteAdmissible w) :\n    Admissible (width w) (columns w) := by\n  refine ⟨h.1, h.2.1, ?_, ?_, ?_⟩\n  · intro i hi\n    exact h.2.2.1 ⟨i, hi⟩\n  · intro i hi\n    exact h.2.2.2.1 ⟨i, hi⟩\n  · intro i hi he\n    exact h.2.2.2.2 ⟨i, hi⟩ he\n\nprivate theorem rows_checked : ∀ i : Fin 3,\n    FiniteAdmissible (rowSource i) ∧\n    foldPrefix (width (rowSource i)) (columns (rowSource i)) = rowSource i ∧\n    foldPrefix (nextWidth (columns (rowSource i)) (width (rowSource i)))\n      (nextColumns (columns (rowSource i)) (width (rowSource i))) = rowTarget i := by\n  decide\n\nprivate theorem terminal_checked :\n    FiniteAdmissible terminal ∧\n    foldPrefix (width terminal) (columns terminal) = terminal ∧\n    (∀ i : Fin (width terminal), columns terminal i.val ≤ 9) := by\n  decide\n\ntheorem seed_is_original196 :\n    foldPrefix 3 (columnSum DecimalWidthGrowth.digits196 3) = seed := by\n  decide\n\ntheorem three_original_rows : ∀ i : Fin 3,\n    Admissible (width (rowSource i)) (columns (rowSource i)) ∧\n    foldPrefix (width (rowSource i)) (columns (rowSource i)) = rowSource i ∧\n    foldPrefix (nextWidth (columns (rowSource i)) (width (rowSource i)))\n      (nextColumns (columns (rowSource i)) (width (rowSource i))) = rowTarget i := by\n  intro i\n  exact ⟨finite_admissible _ (rows_checked i).1, (rows_checked i).2⟩\n\ntheorem four_equal_counted_signatures :\n    signature seed = signature alias1 ∧\n    signature output1 = signature alias2 ∧\n    signature output2 = signature alias3 ∧\n    signature output3 = signature terminal := by\n  decide\n\ntheorem terminal_is_original_bad :\n    Admissible (width terminal) (columns terminal) ∧\n    BadWord (width terminal) (columns terminal) ∧\n    foldPrefix (width terminal) (columns terminal) = terminal := by\n  refine ⟨finite_admissible _ terminal_checked.1, ?_, terminal_checked.2.1⟩\n  left\n  intro i hi\n  exact terminal_checked.2.2 ⟨i, hi⟩\n\n/-- Exact count and center do not repair this specific 24-state factor. -/\ntheorem no_safe_counted_signature_factor\n    (P : Word → Prop)\n    (hSeed : P seed)\n    (hClosed : ∀ (L : Nat) (q : Nat → Nat), Admissible L q →\n      P (foldPrefix L q) →\n      P (foldPrefix (nextWidth q L) (nextColumns q L)))\n    (hSafe : ∀ (L : Nat) (q : Nat → Nat), Admissible L q →\n      BadWord L q → ¬ P (foldPrefix L q))\n    (hFactor : ∀ v w : Word, signature v = signature w → (P v ↔ P w)) :\n    False := by\n  have advance : ∀ i : Fin 3, P (rowSource i) → P (rowTarget i) := by\n    intro i hi\n    have hr := three_original_rows i\n    have hs : P (foldPrefix (width (rowSource i)) (columns (rowSource i))) := by\n      rw [hr.2.1]\n      exact hi\n    have ht := hClosed (width (rowSource i)) (columns (rowSource i)) hr.1 hs\n    rw [hr.2.2] at ht\n    exact ht\n  have he := four_equal_counted_signatures\n  have h1 : P alias1 := (hFactor seed alias1 he.1).mp hSeed\n  have h2 : P output1 := advance ⟨0, by decide⟩ h1\n  have h3 : P alias2 := (hFactor output1 alias2 he.2.1).mp h2\n  have h4 : P output2 := advance ⟨1, by decide⟩ h3\n  have h5 : P alias3 := (hFactor output2 alias3 he.2.2.1).mp h4\n  have h6 : P output3 := advance ⟨2, by decide⟩ h5\n  have h7 : P terminal := (hFactor output3 terminal he.2.2.2).mp h6\n  have hb := terminal_is_original_bad\n  have hn := hSafe (width terminal) (columns terminal) hb.1 hb.2.1\n  rw [hb.2.2] at hn\n  exact hn h7\n\n#print axioms seed_is_original196\n#print axioms three_original_rows\n#print axioms four_equal_counted_signatures\n#print axioms terminal_is_original_bad\n#print axioms no_safe_counted_signature_factor\n\nend Agent107.FoldedTransducer.MinimalCarryCountObstruction\n",
+      "imports": [
+        "P196.OriginalCountObserver.CarryParityFactor"
+      ],
+      "exact_ordered_audit_names": [
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+      ],
+      "expected_audit_count": 5,
+      "expected_imported_audit_count": 5,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+          "qualified_name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+          "source_directive": "#print axioms seed_is_original196",
+          "type_check_command": "#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+          "qualified_name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+          "source_directive": "#print axioms three_original_rows",
+          "type_check_command": "#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+          "qualified_name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+          "source_directive": "#print axioms four_equal_counted_signatures",
+          "type_check_command": "#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+          "qualified_name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+          "source_directive": "#print axioms terminal_is_original_bad",
+          "type_check_command": "#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor",
+          "qualified_name": "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor",
+          "source_directive": "#print axioms no_safe_counted_signature_factor",
+          "type_check_command": "#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms seed_is_original196",
+        "#print axioms three_original_rows",
+        "#print axioms four_equal_counted_signatures",
+        "#print axioms terminal_is_original_bad",
+        "#print axioms no_safe_counted_signature_factor"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+        "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+      ],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.MinimalCarryCountObstruction\n\n#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196\n#print axioms Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196\n\n#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows\n#print axioms Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows\n\n#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures\n#print axioms Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures\n\n#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad\n#print axioms Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad\n\n#check @Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor\n#print axioms Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor\n",
+      "imported_audit_source_identity": {
+        "bytes": 984,
+        "sha256": "6357d3597663d8bcf07ef660498e01c0565df9a44b996a668e93bcd61cace67d",
+        "git_blob": "78b2ca1dd8cfbe3b87de0ab12a90b3a095c08516"
+      },
+      "author_imported_audit_identity": {
+        "bytes": 975,
+        "sha256": "68df802db10542da9eafa39bb0a8c533d9dc0c8c91c2ae96dc5063a4c5a53905",
+        "git_blob": "d2283d7c14e859967a07f2c105483fbce81db12f"
+      },
+      "audit_template_qualification": "The inherited runtime builder emits #check @ for the five public type checks and one blank line after each matching #print axioms. All five names/order match the source-author audit; the complete author audit remains separately preserved.",
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "Rejects this observation and every predicate factoring through it; does not reject all finite automata or establish an actual196 Bad orbit.",
+      "predecessor": null,
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 2,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_SOURCE_REVIEW_NATIVE_PENDING",
+        "author": {
+          "bytes": 1920,
+          "sha256": "b7599d9796f3799360fe6f8e8c0f9e06b15e24dfc2954685897c675295aefbdd",
+          "git_blob": "c8f83ca9ba34745dfbb619592dfa040fd13495ca"
+        },
+        "complete_API": {
+          "bytes": 38674,
+          "sha256": "7cd2f1458b61829aa9fdb4374fc98a7ce2d47d8baecd6493ea117c8f318d0a2d",
+          "git_blob": "ffdad083a43fc29163fa91a368d2b964ae54b1c3"
+        },
+        "PEER": {
+          "bytes": 6903,
+          "sha256": "13163f1899338cfa1c166eb38b6783d547673ec18e4132caa9e01b5d7c62b5f7",
+          "git_blob": "9b2f6101c80049205bea64815de3fbb89a1905fa"
+        },
+        "complete_peer_API": {
+          "bytes": 396212,
+          "sha256": "6f9c244575e5936316e6baabb153c4f25fec48cc5a25b59a7bb87b26fb9072fb",
+          "git_blob": "750103bee8e68427be9f665580489d44a4e64f77"
+        },
+        "peer_INDEX": {
+          "bytes": 5924,
+          "sha256": "67e73a8375aaf96a9e0378dd657e807fa861b57c8dac884083df60212308759a",
+          "git_blob": "c4d95e7e42f33d15688075d79ed66e93242bc607"
+        },
+        "checks": {
+          "bytes": 10279,
+          "sha256": "2e79a61776363dfada72547f335a224cc7f6ffcd08e0c799adb1f6347a3c061c",
+          "git_blob": "3097a7ecce4d6263522a094e307ecb1e19730a92"
+        },
+        "qualification": "Root authored the exact unchanged3909 source. B537 independently reviewed all eight theorem bodies, one instance, five audits and exact three-node import closure; source native entry remains zero. No CarryParitySemantics dependency."
+      }
+    }
+  ],
+  "copied_context_count": 11,
+  "actual_selected_required_union": 11,
+  "retained_unused_providers": 0,
+  "total_union_after_all_selected_PASS": 13,
+  "accepted_closure_roots": [
+    "P196.OriginalCountObserver.CarryParityFactor",
+    "P196.OriginalForwardImage.TransducerLists"
+  ],
+  "audit_vector": [
+    4,
+    5
+  ],
+  "ordered_inline_audits": [
+    "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+    "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+    "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+    "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+  ],
+  "ordered_imported_audits": [
+    "Agent107.FoldedTransducer.CarryParityFactor.observer_transform",
+    "Agent107.FoldedTransducer.CarryParityFactor.summary_original_carry_count",
+    "Agent107.FoldedTransducer.CarryParityFactor.observer_center_slot",
+    "Agent107.FoldedTransducer.CarryParityFactor.observer_original_carry_count",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.seed_is_original196",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.three_original_rows",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.four_equal_counted_signatures",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.terminal_is_original_bad",
+    "Agent107.FoldedTransducer.MinimalCarryCountObstruction.no_safe_counted_signature_factor"
+  ],
+  "selected_target_dependencies": [],
+  "exact_project_imports": [
+    {
+      "module": "P196.OriginalCountObserver.CarryParitySemantics",
+      "imports": [
+        "P196.OriginalCountObserver.CarryParityFactor",
+        "P196.OriginalForwardImage.TransducerLists"
+      ]
+    },
+    {
+      "module": "P196.OriginalCountObserver.MinimalCarryCountObstruction",
+      "imports": [
+        "P196.OriginalCountObserver.CarryParityFactor"
+      ]
+    }
+  ],
+  "p196_impossibility_claims": 0,
+  "inherited_provider_catalog_qualification": "The selected ten tuples are the literal first ten records of canonical9074621. The complete immutable twelve-record authority remains evidence, but FiniteNFA and Recognizer are not copied or selected. Guard6 restoration and original invocation counters retain their original meaning. Every recorded legacy separate_official_object_checker=false remains false. Root six-object verification is retained as transport evidence; only its first four applicable objects are copied. Fresh subjects retain all three verification gates. The separate eleventh copied provider is the exact original 4ab6 carry factor. Its original compile, same-object checker and imported-axiom qualification is retained independently of the ten legacy rows. Its successful one-time transport and full raw-object readback are bound, without rebuilding the accepted factor.",
+  "original_measured_failures": [
+    {
+      "source": {
+        "bytes": 13277,
+        "sha256": "bf9d365a7f86baaa1b808afc774cf34c041e7e658cd686175b3e5afa67fe285f",
+        "git_blob": "bcc6e37845e38b79d19f76624d9a71be148ff7c9"
+      },
+      "receipt": {
+        "bytes": 47472,
+        "sha256": "1177d810ab91ecf4bb76e8ecd169460b67bd99e1fa76b58d4bff43de8d63a2ef",
+        "git_blob": "226df5cc1e0296e5604f8c907c7349188afeb6cc"
+      },
+      "stdout": {
+        "bytes": 2475,
+        "sha256": "8fe448cfe1ee6465559a6d6d1d023222216925d57709a937140c6613f5979355",
+        "git_blob": "cb3e2c8c9e590190b227313f6702e8306cfcbc86"
+      },
+      "delta": {
+        "bytes": 3980,
+        "sha256": "374ae63e86bb355b0f289c8e0c70f1403b729559bc3a025f2262f94196335371",
+        "git_blob": "a36a575bdbd4bb24aa66ae703f11d345ee990ae2"
+      },
+      "status": "CONSUMED_COMPILE_OR_INLINE_AUDIT_REJECTED"
+    }
+  ],
+  "separate_current_minimal2_scope_unmodified": true,
+  "held9a_not_selected": true,
+  "accepted_factor_not_selected": {
+    "source": {
+      "bytes": 2632,
+      "sha256": "fdb887ec990124865496468e1c4b6d13b0d259b989a4c51938a692517817f74e",
+      "git_blob": "4ab6e3b5b50bc1c907e383ec0f0cdc1dc5c1adc3"
+    },
+    "object": {
+      "bytes": 138056,
+      "sha256": "da235f8a84f3cb5628e9a314ab28ba8c51ad481b4b06f1e4e591de50be4a9dc4",
+      "git_blob": "69282c4052d645096897003ce845112d5831c234"
+    },
+    "original_receipt": {
+      "bytes": 30712,
+      "sha256": "1d3c6de3f20c121c279a6383a27411c5209ba833dcb7048a0a77d1a130c73d11",
+      "git_blob": "78ad3b0fbd2f9df75135c1c31da6701ce7b91073"
+    },
+    "original_adoption": {
+      "bytes": 5504,
+      "sha256": "dea93594455bbc5a566b0ddb3558ce755df48da58b763fc153034559232135be",
+      "git_blob": "c3627a0e905a39d44c826a5e6b9c657f623be31b"
+    },
+    "source_invocations_in_this_cohort": 0
+  },
+  "independent_targets": true
+}
