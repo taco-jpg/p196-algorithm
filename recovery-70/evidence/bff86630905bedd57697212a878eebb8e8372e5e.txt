@@ -1,0 +1,45 @@
+return function(H,T,capacityRaw,stateRaw,providerBodies){
+"use strict";
+let checks=0;const need=(v,m)=>{checks++;if(!v)throw Error(m);};
+const canonical=x=>JSON.stringify(x===null||typeof x!=="object"?x:Array.isArray(x)?x.map(y=>JSON.parse(canonical(y))):Object.fromEntries(Object.keys(x).sort().map(k=>[k,JSON.parse(canonical(x[k]))])));
+const equal=(a,b)=>canonical(a)===canonical(b);
+const state=JSON.parse(stateRaw);
+need(H.pin(capacityRaw).git_blob==="0d3cabd5838996a5cbcc63f92cc49cf360218b70","Unchanged previously reviewed native-difference source");
+need(state.base.commit==="534005cb99baf7d837df84f73d9c6eb4458262dd"&&state.base.tree==="2707486fb2e6956d614353b777a749525f00b830","Exact original base");
+need(state.target.commit==="4f7344d0b8a11825287814853dc0651163a47c64"&&state.target.tree==="5cb41bf76386091f77ff1f5192d2860d0b60c643","Exact original target");
+need(state.queue.length===0&&state.pending_provider===null,"Complete original endpoint intake");
+need(equal(Object.keys(providerBodies).sort(),Object.keys(state.providers).sort()),"Complete provider domain");
+const trees={};
+for(const [sha,body]of Object.entries(providerBodies)){
+ need(equal(H.pin(body),state.providers[sha]),"Whole exact native provider "+sha);
+ const p=JSON.parse(body);need(p.sha===sha&&p.truncated===false&&T(H,p.tree).sha===sha,"Native authenticated tree "+sha);
+ trees[sha]=p.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}));
+ for(const e of p.tree)if(e.type==="blob")need(Number.isSafeInteger(e.size)&&e.size>=0,"Complete regular blob size");
+}
+const cut=(s,a,b)=>{const i=s.indexOf(a);need(i>=0&&s.indexOf(a,i+1)<0,"Unique source start");const j=s.indexOf(b,i);need(j>i&&s.indexOf(b,j+1)<0,"Unique source end");return s.slice(i,j);};
+const core=cut(capacityRaw,"function strict(","\nconst I=strict(")+"\n"+cut(capacityRaw,"const BLOB=","\nfunction replace(");
+const C=new Function("H","T","I","need",core+"\nreturn {nativeDifference};")(H,T,{},need);
+const forward=C.nativeDifference(state.base.tree,state.target.tree,trees),reverse=C.nativeDifference(state.target.tree,state.base.tree,trees);
+const leaf=t=>t===null?null:{mode:t.mode,type:t.type,git_blob:t.git_blob};
+const ordering=(a,b)=>a.path<b.path?-1:a.path>b.path?1:a.operation.localeCompare(b.operation);
+const expected=state.operations.map(o=>({operation:o.operation,path:o.path,before:leaf(o.before),after:leaf(o.after)})).sort(ordering);
+need(equal(forward.operations,expected),"Complete independently enumerated forward delta");
+const inverse=expected.map(o=>({operation:o.operation==="A"?"D":o.operation==="D"?"A":"M",path:o.path,before:o.after,after:o.before})).sort(ordering);
+need(equal(reverse.operations,inverse),"Complete independently enumerated inverse delta");
+need(forward.delta===-reverse.delta,"Exact inverse count");
+need(equal(forward.used_trees,reverse.used_trees),"Identical forward/inverse native provider closure");
+const dirs=new Map(state.directories.map(d=>[d.path,d]));
+need(dirs.size===state.directories.length,"Unique complete directory coordinates");
+for(const d of state.directories){
+ need(d.before===null?d.before_provider===null:equal(d.before_provider,state.providers[d.before]),"Exact before-directory provider");
+ need(d.after===null?d.after_provider===null:equal(d.after_provider,state.providers[d.after]),"Exact after-directory provider");
+ if(d.path===""){need(d.before===state.base.tree&&d.after===state.target.tree,"Root directory pair");continue;}
+ const bits=d.path.split("/"),name=bits.pop(),parent=dirs.get(bits.join("/"));need(!!parent,"Complete changed parent closure");
+ for(const side of ["before","after"]){const sha=parent[side],entry=sha?trees[sha].find(e=>e.path===name):null;need(d[side]===null?!entry||entry.type!=="tree":entry?.type==="tree"&&entry.sha===d[side],"Exact native directory edge");}
+}
+const lean=expected.filter(o=>o.path.startsWith("lean/"));
+need(lean.length===5&&lean.every(o=>o.operation==="A"&&o.path.startsWith("lean/P196/RepunitQuotients/")&&o.path.endsWith(".lean")),"Exact five original new Lean leaves");
+need(!expected.some(o=>o.path.startsWith("lean/registry.d/")),"Original registry is literal in this interval");
+const result={schema:"p196.later350.independent-endpoint-native-result.v1",status:"COMPLETE_FORWARD_INVERSE_NATIVE_DELTA_PASS",base:state.base,target:state.target,conditions:checks,counts:forward.counts,tracked_leaf_delta:forward.delta,directories:state.directories.length,whole_native_providers:Object.keys(trees).length,used_native_providers:forward.used_trees.length,exact_sized_operations:state.operations.length,forward_operations:H.pin(JSON.stringify(forward.operations,null,2)+"\n"),inverse_operations:H.pin(JSON.stringify(reverse.operations,null,2)+"\n"),new_Lean:lean,registry_changed:false,physical_adoption:null,current_module_compilation_credit:null,intermediate_history_intake_complete:false,original_Actions_endpoint_requests:0};
+return {result:JSON.stringify(result,null,2)+"\n",typed_trees:JSON.stringify(trees,null,2)+"\n"};
+};

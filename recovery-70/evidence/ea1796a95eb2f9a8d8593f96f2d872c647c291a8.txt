@@ -1,0 +1,40 @@
+return async function(H,T,IO,G,state,budget,save){
+"use strict";
+const need=(x,m)=>{if(!x)throw Error("NATIVE_DELTA:"+m);};
+const safe=p=>typeof p==="string"&&p.length<=4096&&!p.startsWith("/")&&!/[\\\u0000-\u001f\u007f]/.test(p)&&p.split("/").every(x=>x&&x!=="."&&x!=="..")&&p.split("/").length<=64;
+const tuple=e=>e===undefined?null:{mode:e.mode,type:e.type,git_blob:e.sha,...(e.type==="blob"?{bytes:e.size}:{})};
+const same=(a,b)=>a&&b&&a.mode===b.mode&&a.type===b.type&&a.sha===b.sha;
+async function provider(sha){
+ if(sha===null)return null;
+ need(/^[0-9a-f]{40}$/.test(sha),"Exact tree identity");
+ const old=state.providers[sha];let v;
+ if(old){const x=await IO.get(old.git_blob,old);v={identity:x.identity,complete_provider_utf8:x.body,parsed:JSON.parse(x.body)};}
+ else{v=await G.get("tree",sha);need(v.identity.bytes<=100663296,"Unchanged individual evidence cap");state.pending_provider={tree:sha,identity:v.identity};save(state);const ack=await IO.host(v.complete_provider_utf8);need(ack.identity.git_blob===v.identity.git_blob,"Exact immutable provider host");state.providers[sha]=v.identity;state.pending_provider=null;save(state);}
+ const p=v.parsed;need(p.sha===sha&&p.truncated===false&&T(H,p.tree).sha===sha,"Complete native tree");
+ const names=new Set();for(const e of p.tree){need(typeof e.path==="string"&&e.path&&!/[\/\\\u0000-\u001f\u007f]/.test(e.path)&&e.path!=="."&&e.path!==".."&&!names.has(e.path),"Exact unique native basename");names.add(e.path);need(/^[0-9a-f]{40}$/.test(e.sha),"Native child hash");need(e.type==="tree"&&e.mode==="040000"||e.type==="blob"&&["100644","100755","120000"].includes(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0||e.type==="commit"&&e.mode==="160000","Preserve every native entry type");}
+ return p;
+}
+if(state.pending_provider){const p=state.pending_provider,x=await IO.get(p.identity.git_blob,p.identity);need(H.pin(x.body).git_blob===p.identity.git_blob,"Resolve prior provider publication by exact read");state.providers[p.tree]=p.identity;state.pending_provider=null;save(state);}
+let completed=0;
+while(state.queue.length&&completed<budget){
+ need(state.directories.length<200000,"Existing directory bound");
+ const job=state.queue[0];need(job.path===""||safe(job.path),"Safe directory path");
+ const b=await provider(job.before),a=await provider(job.after);
+ const bm=new Map((b?.tree||[]).map(e=>[e.path,e])),am=new Map((a?.tree||[]).map(e=>[e.path,e]));
+ const newJobs=[],ops=[];
+ for(const name of [...new Set([...bm.keys(),...am.keys()])].sort()){
+  const be=bm.get(name),ae=am.get(name),path=job.path?job.path+"/"+name:name;
+  need(safe(path),"Safe exact leaf path");if(same(be,ae))continue;
+  const bt=be?.type==="tree",at=ae?.type==="tree";
+  if(!bt&&!at)ops.push({operation:!be?"A":!ae?"D":"M",path,before:tuple(be),after:tuple(ae)});
+  else{
+   if(be&&!bt)ops.push({operation:"D",path,before:tuple(be),after:null});
+   if(ae&&!at)ops.push({operation:"A",path,before:null,after:tuple(ae)});
+   newJobs.push({path,before:bt?be.sha:null,after:at?ae.sha:null});
+  }
+ }
+ state.operations.push(...ops);state.directories.push({path:job.path,before:job.before,after:job.after,before_provider:b?state.providers[b.sha]:null,after_provider:a?state.providers[a.sha]:null});
+ state.queue.shift();state.queue.push(...newJobs);completed++;save(state);
+}
+return{status:state.queue.length?"BOUNDED_COLLECTION_PENDING":"COMPLETE_NATIVE_COLLECTION",completed_directories:state.directories.length,pending_directories:state.queue.length,operations:state.operations.length,provider_count:Object.keys(state.providers).length,pending_provider:state.pending_provider};
+};

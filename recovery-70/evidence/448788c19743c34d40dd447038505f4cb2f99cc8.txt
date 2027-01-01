@@ -1,0 +1,130 @@
+
+return function(H,T,INPUTraw,rawByRole,mode){
+ "use strict";if(mode===undefined)mode="result";
+ let checks=0;function need(ok,label){checks++;if(!ok)throw Error(label);}
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const sort=x=>Array.isArray(x)?x.map(sort):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x;
+ const ascii=s=>s.replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+ const encoded=x=>ascii(JSON.stringify(sort(x),null,2))+"\n";
+ const plain=x=>x===null?"null":typeof x==="object"?Array.isArray(x)?"["+x.map(plain).join(", ")+"]":"{"+Object.keys(x).sort().map(k=>ascii(JSON.stringify(k))+": "+plain(x[k])).join(", ")+"}":ascii(JSON.stringify(x));
+ const same=(a,b,l)=>need(encoded(a)===encoded(b),l),sha=s=>H.pin(s).sha256;
+ const keys=o=>Object.keys(o).sort(),sum=(ns,w)=>ns.reduce((a,n)=>a+w[n],0);
+ const input=JSON.parse(INPUTraw);need(input.schema==="p196.native8-source-boundary-input.v1","Exact boundary input");
+ same(Object.keys(rawByRole).sort(),input.inputs.map(x=>x.role).sort(),"Whole finite input domain");
+ const data={};for(const r of input.inputs){same(H.pin(rawByRole[r.role]),r.identity,"Exact whole input "+r.role);data[r.role]=JSON.parse(rawByRole[r.role]);}
+function four(graph,weights){
+ const names=keys(graph);same(keys(weights),names,"Complete graph/weight domain");
+ for(const n of names){need(Number.isSafeInteger(weights[n])&&weights[n]>=0,"Exact finite weight "+n);need(Array.isArray(graph[n])&&new Set(graph[n]).size===graph[n].length&&graph[n].every(d=>Object.hasOwn(graph,d)),"Complete dependency row "+n);}
+ const indegree=Object.fromEntries(names.map(n=>[n,graph[n].length])),reverse=Object.fromEntries(names.map(n=>[n,[]]));
+ for(const n of names)for(const d of graph[n])reverse[d].push(n);
+ const ready=names.filter(n=>indegree[n]===0),seen=[];
+ while(ready.length){const n=ready.pop();seen.push(n);for(const c of reverse[n])if(--indegree[c]===0)ready.push(c);}
+ need(seen.length===names.length,"Acyclic graph");
+ const targets=[[],[],[],[]],totals=[0,0,0,0];
+ for(const n of [...names].sort((a,b)=>weights[b]-weights[a]||(a<b?-1:a>b?1:0))){let i=0;for(let k=1;k<4;k++)if(totals[k]<totals[i])i=k;targets[i].push(n);totals[i]+=Math.max(1,weights[n]);}
+ const parts=targets.map((owned,index)=>{const closure=new Set(owned),pending=[...owned];while(pending.length){for(const d of graph[pending.pop()])if(!closure.has(d)){closure.add(d);pending.push(d);}}return{partition:index,targets:[...owned].sort(),closure:[...closure].sort(),target_source_bytes:sum(owned,weights),closed_source_bytes:sum([...closure],weights)};});
+ need(new Set(parts.flatMap(x=>x.targets)).size===names.length&&parts.reduce((a,p)=>a+p.targets.length,0)===names.length,"Complete four cover");
+ return{schema:"p196.public-full.four-compilation-closures.v1",module_count:names.length,graph_sha256:sha(encoded(graph)),partitions:parts,native_acceptance:false,inherited_replay_credit:0};
+}
+function proofs(selection,graph,weights){
+ const owners={},out=[];
+ for(const row of selection.parts){const own=new Set(row.targets),prior=new Set(row.predecessors.flatMap(i=>selection.parts[i].targets));
+  need(own.size===row.targets.length&&!row.targets.some(n=>prior.has(n)),"Disjoint batch "+row.index);
+  need(row.targets.every(n=>graph[n].every(d=>prior.has(d)||own.has(d))),"Closed batch "+row.index);
+  if(row.kind==="common"){same([...row.topological_targets].sort(),row.targets,"Exact common domain "+row.index);const done=new Set(prior);for(const n of row.topological_targets){need(graph[n].every(d=>done.has(d)),"Topological "+n);done.add(n);}}
+  for(const n of own){need(!Object.hasOwn(owners,n),"Unique owner "+n);owners[n]=row.index;}
+  row.new_source_bytes=sum([...own],weights);
+  out.push({index:row.index,prerequisite_modules:prior.size,fresh_modules:own.size,closed_source_bytes:sum([...new Set([...prior,...own])],weights),dependency_closed:true});
+ }
+ same(keys(owners),keys(graph),"Every graph module owned");selection.proofs=out;return owners;
+}
+function plan(graph,weights){
+ const names=keys(graph),old=four(graph,weights),multiplicity=Object.fromEntries(names.map(n=>[n,0]));
+ for(const p of old.partitions)for(const n of p.closure)multiplicity[n]++;
+ const shared=names.filter(n=>multiplicity[n]>1),sharedSet=new Set(shared);
+ need(shared.every(n=>graph[n].every(d=>sharedSet.has(d))),"Common prerequisite closure");
+ const degree=Object.fromEntries(shared.map(n=>[n,graph[n].length])),children=Object.fromEntries(shared.map(n=>[n,[]]));
+ for(const n of shared)for(const d of graph[n])children[d].push(n);
+ const ready=shared.filter(n=>degree[n]===0),order=[],cmp=(a,b)=>weights[b]-weights[a]||(a<b?-1:a>b?1:0);
+ while(ready.length){ready.sort(cmp);const n=ready.shift();order.push(n);for(const c of children[n].sort())if(--degree[c]===0)ready.push(c);}
+ need(order.length===shared.length,"Complete common order");
+ const parts=[];
+ for(let i=0;i<32;i++){const own=order.slice(Math.floor(order.length*i/32),Math.floor(order.length*(i+1)/32));parts.push({index:i,kind:"common",job:"common"+String(i).padStart(2,"0"),targets:[...own].sort(),topological_targets:own,predecessors:Array.from({length:i},(_,n)=>n),new_source_bytes:sum(own,weights)});}
+ for(let i=0;i<4;i++){const own=old.partitions[i].closure.filter(n=>!sharedSet.has(n));parts.push({index:32+i,kind:"downstream",job:"tail"+i,targets:own,topological_targets:null,predecessors:Array.from({length:32},(_,n)=>n),original_partition:i,new_source_bytes:sum(own,weights)});}
+ const result={schema:"p196.public-full.closed-prefix-schedule.v1",status:"SOURCE_PLAN_NO_NATIVE_ACCEPTANCE",module_count:names.length,graph_sha256:sha(encoded(graph)),literal_four_plan:H.pin(encoded(old)),common_batches:32,common_modules:shared.length,exclusive_modules:names.length-shared.length,common_topological_order:order,parts,module_owners:{},proofs:[],scheduled_compilation_memberships:names.length,duplicated_compilation_memberships:0,largest_common_new_modules:Math.max(...parts.slice(0,32).map(p=>p.targets.length)),largest_downstream_new_modules:Math.max(...parts.slice(32).map(p=>p.targets.length)),native_acceptance:false,inherited_replay_credit:0,elapsed_success:null};
+ result.module_owners=sort(proofs(result,graph,weights));return result;
+}
+function observed(files,graph,registry,toolchain){
+ const modules={},weights={};for(const p of keys(files))if(p.startsWith("lean/P196/")&&p.endsWith(".lean")){const n=p.slice(5,-5).replaceAll("/",".");modules[n]=files[p].identity.sha256;weights[n]=files[p].identity.bytes;}
+ const registry_sha256=sha(plain(registry));
+ return{files,graph,registry,modules_sha256:modules,weights,registry_sha256,source_tree_sha256:sha(plain({modules,registry:registry_sha256,toolchain}))};
+}
+const key=(cfg,obs)=>({snapshot:cfg.current,input_inventory:H.pin(encoded(obs.files)),source_tree_sha256:obs.source_tree_sha256,module_count:keys(obs.modules_sha256).length});
+
+ const cfg=data.configuration,prior=data.plan,files=data.inventory,graph=clone(data.graph.graph),registry=clone(data.registry);
+ const extra=cfg.independent_source;need(!Object.hasOwn(graph,extra.module),"Antecedent graph lacks new module");
+ graph[extra.module]=[];need(!Object.hasOwn(registry.projects,extra.project),"Antecedent registry lacks new project");
+ registry.projects[extra.project]=data.fragment[extra.project];
+ same(H.pin(rawByRole.plan),cfg.run7_selected_plan,"Exact reconstructed original native7 selected plan");
+ same(H.pin(rawByRole.inventory),cfg.run7_source_key.input_inventory,"Exact original complete source inventory");
+ const oldObserved=observed(files,graph,registry,cfg.toolchain);
+ same(key({current:cfg.run7_source_key.snapshot},oldObserved),cfg.run7_source_key,"Complete old source key reproduced");
+ need(keys(files).length===8230&&keys(graph).length===7526&&keys(registry.projects).length===689,"Exact prior source, graph and registry domain");
+ const repairs=data.repairs,afterFiles=clone(files),changes=[];
+ same(repairs.run7_native_source,cfg.run7_source_key.snapshot,"Exact original repair source");
+ same(repairs.current_snapshot,cfg.current,"Exact current isolated repair target");
+ same(repairs.physical_proof,cfg.source_repair_actual,"Exact selected source actual proof");
+ function sliceByte(s,start,count){let b=0,i=0,l=-1,r=-1;for(const ch of s){if(b===start)l=i;if(b===start+count){r=i;break;}b+=H.utf8(ch).length;i+=ch.length;}if(b===start)l=i;if(b===start+count)r=i;need(l>=0&&r>=l,"UTF8 span boundaries");return s.slice(l,r);}
+ for(const row of repairs.files){
+  same(H.pin(row.before.utf8),row.before.identity,"Whole repair before");same(H.pin(row.after.utf8),row.after.identity,"Whole repair after");
+  same(files[row.path],{mode:"100644",identity:row.before.identity},"Exact prior source tuple");
+  let at=0,out=[];for(const s of row.spans){need(Number.isSafeInteger(s.offset)&&s.offset>=at,"Exact ordered repair offset");const n=H.utf8(s.before).length;same(sliceByte(row.before.utf8,s.offset,n),s.before,"Whole byte repair span");out.push(sliceByte(row.before.utf8,at,s.offset-at),s.after);at=s.offset+n;}out.push(sliceByte(row.before.utf8,at,row.before.identity.bytes-at));need(out.join("")===row.after.utf8,"Complete source forward");
+  let beforeAt=0,afterAt=0,inverse=[];for(const s of row.spans){const gap=s.offset-beforeAt;inverse.push(sliceByte(row.after.utf8,afterAt,gap),s.before);afterAt+=gap;const n=H.utf8(s.after).length;same(sliceByte(row.after.utf8,afterAt,n),s.after,"Whole inverse byte span");afterAt+=n;beforeAt=s.offset+H.utf8(s.before).length;}inverse.push(sliceByte(row.after.utf8,afterAt,row.after.identity.bytes-afterAt));need(inverse.join("")===row.before.utf8,"Complete source inverse");
+  afterFiles[row.path]={mode:"100644",identity:row.after.identity};changes.push({path:row.path,before:row.before.identity,after:row.after.identity});
+ }
+ need(changes.length===2&&keys(files).filter(p=>encoded(files[p])===encoded(afterFiles[p])).length===8228,"Exactly two inputs changed, other8228 literal");
+ const current=observed(afterFiles,graph,registry,cfg.toolchain),automatic=plan(graph,current.weights),selection=clone(prior);
+ selection.status="SOURCE_FROZEN_COMPLETED_RUN7_PREFIX_NO_NATIVE_ACCEPTANCE";selection.graph_sha256=automatic.graph_sha256;selection.literal_four_plan=automatic.literal_four_plan;
+ selection.continuation={schema:"p196.public-native.completed-run7-membership-continuation.v1",run7_source:cfg.run7_source_key,run7_selection:H.pin(rawByRole.plan),current_snapshot:cfg.current,current_automatic_plan:H.pin(encoded(automatic)),automatic_membership_selected:false,source_changes:changes,completed_compilation_prefix:1239,fresh_compilation_suffix:6287,fresh_same_object_replays:7526,literal_audits:5,inherited_replay_credit:0,whole_original_run_status:"FAILED",selected_successful_jobs:["prefix"],partial_common06_products_selected:false,Root_native_acceptance:null};
+ same(proofs(selection,graph,current.weights),prior.module_owners,"All frozen original compilation owners literal");
+ const completed=prior.parts.slice(0,6).flatMap(p=>p.targets),completedSet=new Set(completed);
+ need(completed.length===1239&&completedSet.size===1239&&prior.parts.slice(0,5).reduce((n,p)=>n+p.targets.length,0)===1033&&prior.parts[5].targets.length===206,"Exact1033+206 completed membership");
+ for(const module of completed){need(graph[module].every(d=>completedSet.has(d)),"Completed import closure");const path="lean/"+module.replaceAll(".","/")+".lean";same(files[path],afterFiles[path],"Every completed source byte literal");}
+ const repairRows=changes.map(r=>({module:r.path.slice(5,-5).replaceAll("/","."),path:r.path,before:r.before,after:r.after}));
+ for(const r of repairRows)need(prior.module_owners[r.module]===6&&!completedSet.has(r.module),"Each changed source fresh common06 owner");
+ need(selection.parts.slice(6).reduce((n,p)=>n+p.targets.length,0)===6287,"Exact fresh suffix");
+ for(let i=0;i<36;i++){same(selection.parts[i].targets,prior.parts[i].targets,"Every target list literal");same(selection.parts[i].predecessors,prior.parts[i].predecessors,"Every prerequisite list literal");same(selection.parts[i].topological_targets,prior.parts[i].topological_targets,"Every topological module list literal");}
+ const actual=data.actual,work=data.work;
+ same(actual.source,work.base,"Exact actual source object and complete work beforeimage");
+ need(work.expected_tree===cfg.current.tree&&work.expected_files===133437,"Exact whole target and count");
+ same(actual.work,H.pin(rawByRole.work),"Exact complete actual/work pair");
+ need(actual.target.commit===cfg.current.commit&&actual.target.tree===cfg.current.tree&&actual.target.active_Lean===cfg.current.lean_tree&&actual.target.files===133437&&actual.target.active_modules===7526,"Exact current actual source");
+ same(actual.counts,{A:0,M:2,D:0,R:0},"Only two physical source modifications");
+ const commit=JSON.parse(actual.complete_commit_provider);
+ need(commit.sha===cfg.current.commit&&commit.tree.sha===cfg.current.tree&&commit.parents.length===1&&commit.parents[0].sha===cfg.run7_source_key.snapshot.commit,"Actual sole-parent source transition");
+ const ops=changes.map(r=>({path:r.path,before:{mode:"100644",type:"blob",git_blob:r.before.git_blob,bytes:r.before.bytes},after:{mode:"100644",type:"blob",git_blob:r.after.git_blob,bytes:r.after.bytes}}));
+ same(work.operations,ops,"All two exact source operations");
+ same(keys(work.directories),keys(actual.complete_after_directory_providers),"Complete changed native directory domain");
+ need(keys(work.directories).length===9,"Exactly nine actual changed directories");
+ let literalEntries=0;
+ for(const [path,d]of Object.entries(work.directories)){
+  const b=JSON.parse(d.provider),a=JSON.parse(actual.complete_after_directory_providers[path]);need(b.truncated===false&&a.truncated===false,"Complete actual native providers");
+  same(T(H,b.tree).sha,b.sha,"Whole before native tree");same(T(H,a.tree).sha,a.sha,"Whole after native tree");
+  same(b.sha,d.before_sha,"Selected before directory");same(a.sha,d.after_sha,"Selected after directory");
+  const typed=x=>x.map(r=>({path:r.path,mode:r.mode,type:r.type,sha:r.sha,...(r.type==="blob"?{size:r.size}:{})})).sort((x,y)=>x.path.localeCompare(y.path));
+  same(typed(b.tree),typed(d.before_entries),"Complete before row equality");same(typed(a.tree),typed(d.after_entries),"Complete after row equality");
+  const bm=new Map(b.tree.map(r=>[r.path,r])),am=new Map(a.tree.map(r=>[r.path,r]));
+  same([...bm.keys()].sort(),[...am.keys()].sort(),"No native entry addition/deletion");
+  const inverse=clone(a.tree);
+  for(const [name,oldrow]of bm){const fresh=am.get(name);const full=path?path+"/"+name:name;const op=ops.find(o=>o.path===full);
+   if(op){same({mode:oldrow.mode,type:oldrow.type,git_blob:oldrow.sha,bytes:oldrow.size},op.before,"Native source before tuple");same({mode:fresh.mode,type:fresh.type,git_blob:fresh.sha,bytes:fresh.size},op.after,"Native source after tuple");}
+   else if(Object.hasOwn(work.directories,full)){need(oldrow.type==="tree"&&fresh.type==="tree"&&oldrow.sha===work.directories[full].before_sha&&fresh.sha===work.directories[full].after_sha,"Exact changed child edge");}
+   else{same(typed([oldrow]),typed([fresh]),"Every untouched native boundary literal");literalEntries++;}
+   inverse[inverse.findIndex(r=>r.path===name)]=oldrow;
+  }
+  same(T(H,inverse).sha,b.sha,"Complete native inverse");
+ }
+ const output={schema:"p196.native8-source-boundary-result.v1",status:"SOURCE_IDENTITIES_AND_FROZEN_MEMBERSHIPS_CLOSED_NO_NATIVE_CREDIT",conditions:checks,source:cfg.current,source_key:key(cfg,current),selected_plan:H.pin(encoded(selection)),automatic_plan_unselected:H.pin(encoded(automatic)),old_plan:cfg.run7_selected_plan,old_source_key:cfg.run7_source_key,completed_modules:1239,old_prefix_modules:1033,common05_modules:206,fresh_modules:6287,fresh_official_replays:7526,literal_audits:5,source_changes:repairRows,other_inputs_literal:8228,actual_native_directories:9,untouched_native_entries:literalEntries,all_owner_memberships_literal:true,all_source_statements_qualification:"Reuse exact separately reviewed proof-local two-pair source evidence; no new proof or native execution.",original_archive_requests:0,original_LOG_requests:0,Python_executed:false,native_acceptance:null};
+ if(mode==="bundle")return {result:encoded(output),plan:encoded(selection),inventory:encoded(afterFiles)};
+ if(mode==="plan")return encoded(selection);if(mode==="inventory")return encoded(afterFiles);if(mode==="result")return encoded(output);throw Error("Exact output mode");
+};

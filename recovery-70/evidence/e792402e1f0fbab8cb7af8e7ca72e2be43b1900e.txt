@@ -1,0 +1,31 @@
+return function(tools,H,store,load){
+ const base=new Function(load("RC273:literal-IO"))()(tools,H,store,load);
+ function record(row){const a=load("ULI:A946:recovery_publication_journal")||[];a.push(row);store("ULI:A946:recovery_publication_journal",a);}
+ return {...base,
+ provider:async(kind,sha,recursive=false)=>{
+  const r=await base.provider(kind,sha,recursive),s=load("ULI:A946:collection");
+  if(kind==="trees"&&s?.current?.label==="218"){
+   const expected=load("RC273:stage218-provider-pins")?.[sha];
+   if(!expected||JSON.stringify(r.identity)!==JSON.stringify(expected))throw Error("RECOVER_EXACT_STAGE218_PROVIDER");
+  }
+  return r;
+ },
+ publish:async(role,raw)=>{
+  const s=load("ULI:A946:collection"),label=Number(s?.current?.label||s?.stages.at(-1)?.label||0);
+  const uncertain=(role.startsWith("intake211-242/history/")&&label>=218&&label<=221)||(role.startsWith("intake243-273/history/")&&label===250);
+  if(!uncertain)return await base.publish(role,raw);
+  const expected=H.pin(raw);
+  const r=await base.bounded(tools.mcp__codex_apps__github_fetch_blob({repository_full_name:"taco-jpg/p196-algorithm",blob_sha:expected.git_blob}),"RECOVERY_GET_FIRST:"+role);
+  const prior=r.structuredContent?.content;
+  if(typeof prior==="string"){
+   if(prior!==raw||JSON.stringify(H.pin(prior))!==JSON.stringify(expected))throw Error("RECOVERY_WHOLE_PIN");
+   const roles=load("ULI:A946:roles")||{};roles[role]=expected;store("ULI:A946:roles",roles);
+   if(expected.bytes<=32768)store("ULI:A946:raw:"+role,raw);
+   record({role,expected,status:"EXACT_WHOLE_PRESENT_REUSED",create_requested:false});
+   return expected;
+  }
+  if(r.structuredContent?.error_code!=="NOT_FOUND")throw Error("RECOVERY_GET_UNRESOLVED");
+  record({role,expected,status:"EXACT_PIN_ABSENT_BEFORE_CREATE",complete_provider_response:r,create_not_yet_requested:true});
+  return await base.publish(role,raw);
+ }};
+};

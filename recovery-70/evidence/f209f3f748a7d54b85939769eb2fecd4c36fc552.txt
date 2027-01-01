@@ -1,0 +1,125 @@
+return function(H,inputRaw,raw){
+"use strict";const I=JSON.parse(inputRaw),checks=[],need=(v,m)=>{if(!v)throw Error("FRESH9_REPAIR:"+m);checks.push(m);},J=x=>JSON.stringify(x,null,2)+"\n";
+function same(a,b){if(a===b)return true;if(a===null||b===null||typeof a!==typeof b)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));if(typeof a!=="object")return false;const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));}
+need(I.schema==="p196.fresh356-run9.two-lint-repair-input.v1","Exact source input schema");
+need(same(Object.keys(raw),I.roles.map(x=>x.role)),"Exact input role order");
+for(const r of I.roles)need(typeof raw[r.role]==="string"&&same(H.pin(raw[r.role]),r.identity),"Whole "+r.role);
+const selection=JSON.parse(raw.selection),proof=JSON.parse(raw.current_proof),inventory=JSON.parse(raw.current_inventory),obs=JSON.parse(raw.observation);
+need(selection.actual_source.commit===I.source.commit&&selection.actual_source.tree===I.source.tree&&selection.target_lean_tree===I.source.lean_tree,"Exact failed fresh8 source");
+need(proof.current.commit===I.physical.commit&&proof.current.tree===I.physical.tree&&proof.current.files===I.physical.files&&same(proof.current_input_inventory,H.pin(raw.current_inventory)),"Exact complete actual71 source correspondence");
+need(selection.new_sources.length===232&&selection.current_dependencies.length===124&&selection.new_sources.reduce((n,r)=>n+r.public_declarations.length,0)===949,"Complete unchanged232/124/949 selection");
+need(obs.run_id===53205744251&&obs.job_id===164762939499&&obs.head==="cd5f0f77e380996c651f3bce150b844b357a914c"&&obs.native_acceptance===null&&obs.archive_requests===0,"Exact genuine failed run8 qualification");
+need(same(obs.diagnostics["phases/029-literal-changed-verifier/stdout.log"],H.pin(raw.stdout)),"Whole original source stdout");
+const errs=raw.stdout.split("\n").filter(l=>/^error: .*\.lean:\d+:\d+:/.test(l));
+need(errs.length===2&&errs[0].includes("RootEightPhaseThirtyNineSecondSources.lean:226:4: try 'simp' instead of 'simpa'")&&errs[1].includes("RootEightPhaseSixtyFiveTwelveForced.lean:495:5: unused variable "+String.fromCharCode(96)+"hx"+String.fromCharCode(96)),"Only two exact source diagnostics");
+const names=["RootEightPhaseThirtyNineSecondSources","RootEightPhaseSixtyFiveTwelveForced"],pairs=[];
+function declarations(s){
+ const ms=[...s.matchAll(/^(?:(?:private|protected|noncomputable)\s+)*(theorem|def|abbrev|opaque|instance|axiom|structure|class)\s+([^\s:(]+)/gm)];
+ return ms.map((m,i)=>{const stop=ms[i+1]?.index??s.length,structure=m[1]==="structure"||m[1]==="class";const end=structure?s.indexOf(" where",m.index):s.indexOf(":=",m.index);need(end>=m.index&&end<stop,"Complete adjacent header "+m[2]);return {kind:m[1],name:m[2],private:m[0].startsWith("private "),header:s.slice(m.index,end+(structure?6:2)),offset:m.index,body_end:stop,whole_structure:structure?s.slice(m.index,stop):null};});
+}
+
+function lines(s,re){return s.split("\n").filter(x=>re.test(x));}
+function oneSpan(before,needle,replacement,declName){
+ const ds=declarations(before),d=ds.find(x=>x.name===declName);
+ need(d&&d.private&&d.kind==="theorem","Exact private proof "+declName);
+ need(before.split(needle).length===2,"Unique literal proof span "+declName);
+ const offset=before.indexOf(needle);
+ need(offset>=d.offset+d.header.length&&offset+needle.length<=d.body_end,"Span wholly inside proof "+declName);
+ const after=before.slice(0,offset)+replacement+before.slice(offset+needle.length);
+ need(after.slice(offset,offset+replacement.length)===replacement,"Whole forward span "+declName);
+ need(after.slice(0,offset)+needle+after.slice(offset+replacement.length)===before,"Whole original-byte inverse "+declName);
+ need(before.slice(0,offset)===after.slice(0,offset)&&before.slice(offset+needle.length)===after.slice(offset+replacement.length),"Literal outside-span complement "+declName);
+ return {after,span:{utf16_offset:offset,before:needle,after:replacement}};
+}
+const anchors=[
+ {declaration:"word_of_nonzero_head",before:"    simpa only [List.tail_cons,hb]\n",after:"    simp only [List.tail_cons,hb]\n",reason:"Compiler-recommended proof tactic spelling, with no using-clause and no public statement change."},
+ {declaration:"head67_scalar",before:"    x=13 ∧ r=0 := by\n  omega\n",after:"    x=13 ∧ r=0 := by\n  have _ := hx\n  omega\n",reason:"Proof-local anonymous use of the existing hx hypothesis; its public and private binder headers remain literal."}
+];
+let totalHeaders=0,totalPublic=0,totalQueries=0,totalStructures=0;
+for(let i=0;i<2;i++){
+ const before=raw["before"+i],row=selection.new_sources.find(r=>r.module.endsWith("."+names[i]));
+ need(row&&row.path==="lean/P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics/"+names[i]+".lean","Exact selected path "+names[i]);
+ need(same(row.source,H.pin(before)),"Failed selected whole source "+names[i]);
+ need(inventory[row.path]?.mode==="100644"&&same(inventory[row.path].identity,H.pin(before)),"Actual71 whole source "+names[i]);
+ const a=anchors[i],beforeDecls=declarations(before),hit=beforeDecls.find(x=>x.name===a.declaration);
+ if(i===1)need(hit.header.includes("(hx : x≤18)")&&!before.includes("have _ := hx"),"Compiler-identified named hx is present and has no prior anonymous use");
+ const change=i===0?oneSpan(before,a.before,a.after,a.declaration):(()=>{
+   const offset=before.indexOf(a.before);
+   need(offset>=hit.offset&&offset+a.before.length<=hit.body_end&&before.split(a.before).length===2,"Exact complete scalar proof anchor");
+   const point=offset+a.before.indexOf("  omega\n"),after=before.slice(0,point)+"  have _ := hx\n"+before.slice(point);
+   need(point===hit.offset+hit.header.length+" by\n".length,"Anonymous hx use immediately after literal by");
+   need(after.slice(0,point)+after.slice(point+15)===before,"Whole hx insertion inverse");
+   need(after.slice(point,point+15)==="  have _ := hx\n","Exact fifteen-byte proof-local use");
+   return {after,span:{utf16_offset:offset,before:a.before,after:a.after}};
+ })();
+ const after=change.after,afterDecls=declarations(after);
+ need(same(beforeDecls.map(x=>({kind:x.kind,name:x.name,private:x.private,header:x.header})),afterDecls.map(x=>({kind:x.kind,name:x.name,private:x.private,header:x.header}))),"All complete adjacent declaration headers literal "+names[i]);
+ for(let j=0;j<beforeDecls.length;j++){
+  const b=beforeDecls[j],a2=afterDecls[j];
+  need(b.header===a2.header,"Literal declaration header "+names[i]+"."+b.name);
+  if(b.whole_structure!==null){need(b.whole_structure===a2.whole_structure,"Whole structure fields and body literal "+b.name);totalStructures++;}
+ }
+ const pubs=beforeDecls.filter(x=>!x.private).map(x=>x.name);
+ need(same(pubs,row.public_declarations.map(x=>x.split(".").pop())),"All selected public endpoints including structures "+names[i]);
+ const frozen=lines(before,/^(?:import |set_option |namespace |end(?: |$)|variable |#print axioms )/);
+ need(same(frozen,lines(after,/^(?:import |set_option |namespace |end(?: |$)|variable |#print axioms )/)),"Imports options namespaces variables and queries literal "+names[i]);
+ const queries=lines(before,/^#print axioms /);totalQueries+=queries.length;totalHeaders+=beforeDecls.length;totalPublic+=pubs.length;
+ need(!after.includes("set_option linter.unusedVariables false")&&!after.includes("set_option warningAsError false"),"No warning weakening "+names[i]);
+ const s=change.span;
+ need(before.slice(s.utf16_offset,s.utf16_offset+s.before.length)===s.before&&after===before.slice(0,s.utf16_offset)+s.after+before.slice(s.utf16_offset+s.before.length),"Whole exact forward splice "+names[i]);
+ need(before===after.slice(0,s.utf16_offset)+s.before+after.slice(s.utf16_offset+s.after.length),"Whole exact reverse splice "+names[i]);
+ need(H.pin(after).bytes-H.pin(before).bytes===(i===0?-1:15),"Exact byte delta "+names[i]);
+ pairs.push({path:row.path,before:H.pin(before),after:H.pin(after),complete_before:before,complete_after:after,spans:[s],whole_forward_inverse:true,complete_declaration_headers:beforeDecls.map(x=>({kind:x.kind,name:x.name,private:x.private,header:x.header})),whole_structure_names:beforeDecls.filter(x=>x.whole_structure!==null).map(x=>x.name),public_endpoints:row.public_declarations,frozen_command_lines:frozen,reason:a.reason});
+}
+need(totalHeaders===28&&totalStructures===2&&totalPublic===8&&totalQueries===6,"Complete two-file28-declaration/two-structure/eight-endpoint/six-query boundary");
+const changed=new Set(pairs.map(p=>p.path)),newRows=new Map(proof.new_source_rows.filter(x=>x.scope==="fresh232").map(x=>[x.path,x]));
+need(newRows.size===232&&Object.keys(inventory).length===8467,"Complete current source-domain boundary");
+for(const r of selection.new_sources){
+ need(same(r.source,inventory[r.path]?.identity),"Actual complete new-source pin "+r.path);
+ need(same(newRows.get(r.path)?.source,r.source),"Retained current correspondence "+r.path);
+ need(same(newRows.get(r.path)?.imports,r.imports),"Retained literal imports "+r.path);
+}
+for(const r of selection.current_dependencies){
+ need(!changed.has(r.path)&&same(r.source,inventory[r.path]?.identity),"All124 supplier sources literal "+r.path);
+}
+const prospective=JSON.parse(raw.selection);
+for(const p of pairs){const row=prospective.new_sources.find(r=>r.path===p.path);row.source=p.after;}
+for(let i=0;i<selection.new_sources.length;i++){
+ const a=selection.new_sources[i],b=prospective.new_sources[i];
+ const restored=JSON.parse(JSON.stringify(b));if(changed.has(a.path))restored.source=a.source;
+ need(same(a,restored),"Only exact selected source pin may change "+a.path);
+}
+need(same(selection.current_dependencies,prospective.current_dependencies)&&same(selection.topological_order,prospective.topological_order)&&same(selection.registry,prospective.registry),"No supplier topology or registry rewrite");
+need(pairs.reduce((n,p)=>n+p.after.bytes-p.before.bytes,0)===14,"Exact total fourteen-byte increase");
+const models=[];
+function model(name,fn,want){let got;try{got=fn();}catch(e){got="REFUSED";}if(got!==want)throw Error("MODEL:"+name);models.push({name,expected:want,actual:got,qualification:"Qualified JavaScript source model; no Python or Lean execution."});}
+function validatePair(p){
+ if(typeof p.complete_before!=="string"||typeof p.complete_after!=="string"||!Array.isArray(p.spans)||p.spans.length!==1)throw Error("shape");
+ if(!same(H.pin(p.complete_before),p.before)||!same(H.pin(p.complete_after),p.after))throw Error("whole pin");
+ const s=p.spans[0];if(!Number.isSafeInteger(s.utf16_offset)||s.utf16_offset<0||typeof s.before!=="string"||typeof s.after!=="string")throw Error("span");
+ if(p.complete_before.slice(s.utf16_offset,s.utf16_offset+s.before.length)!==s.before)throw Error("before");
+ if(p.complete_before.slice(0,s.utf16_offset)+s.after+p.complete_before.slice(s.utf16_offset+s.before.length)!==p.complete_after)throw Error("forward");
+ if(p.complete_after.slice(0,s.utf16_offset)+s.before+p.complete_after.slice(s.utf16_offset+s.after.length)!==p.complete_before)throw Error("inverse");
+ return "PASS";
+}
+for(let i=0;i<2;i++){
+ const p=pairs[i],copy=()=>JSON.parse(JSON.stringify(p));
+ model("whole-pair-"+i,()=>validatePair(copy()),"PASS");
+ model("before-byte-tamper-"+i,()=>{const q=copy();q.complete_before+=" ";return validatePair(q);},"REFUSED");
+ model("after-byte-tamper-"+i,()=>{const q=copy();q.complete_after+=" ";return validatePair(q);},"REFUSED");
+ model("span-offset-one-excess-"+i,()=>{const q=copy();q.spans[0].utf16_offset++;return validatePair(q);},"REFUSED");
+ model("boolean-offset-"+i,()=>{const q=copy();q.spans[0].utf16_offset=true;return validatePair(q);},"REFUSED");
+ model("missing-span-"+i,()=>{const q=copy();q.spans=[];return validatePair(q);},"REFUSED");
+ model("extra-span-"+i,()=>{const q=copy();q.spans.push(q.spans[0]);return validatePair(q);},"REFUSED");
+ model("span-replacement-tamper-"+i,()=>{const q=copy();q.spans[0].after+=" ";return validatePair(q);},"REFUSED");
+ model("source-identity-byte-count-"+i,()=>{const q=copy();q.before.bytes++;return validatePair(q);},"REFUSED");
+ model("same-length-complement-change-"+i,()=>{const q=copy();q.complete_after=" "+q.complete_after.slice(1);q.after=H.pin(q.complete_after);return validatePair(q);},"REFUSED");
+}
+model("object-key-order-independent",()=>same({a:1,b:2},{b:2,a:1})?"PASS":"REFUSED","PASS");
+model("extraneous-identity-field",()=>same(pairs[0].before,{...pairs[0].before,extra:null})?"PASS":"REFUSED","REFUSED");
+model("string-number-identity-coercion",()=>same(pairs[0].before,{...pairs[0].before,bytes:String(pairs[0].before.bytes)})?"PASS":"REFUSED","REFUSED");
+model("changed-existing-binder-header",()=>{const p=pairs[1],x=p.complete_after.replace("(hx : x≤18)","(hx : x≤19)");return same(declarations(p.complete_before).map(x=>x.header),declarations(x).map(x=>x.header))?"PASS":"REFUSED";},"REFUSED");
+const pairBody={schema:"p196.fresh356-run9.two-source-proof-repair.v1",scope:"Only two compiler-identified proof-local spans; no source execution.",failure:{run_id:obs.run_id,job_id:obs.job_id,head:obs.head,whole_log:obs.whole_log,closure:obs.closure,whole_stdout:H.pin(raw.stdout),observation:H.pin(raw.observation),native_acceptance:null},physical_before:proof.current,isolated_before:{...I.source,files:133670,modules:7758},pairs,operations:pairs.map(p=>({path:p.path,before:{mode:"100644",type:"blob",git_blob:p.before.git_blob,bytes:p.before.bytes},after:{mode:"100644",type:"blob",git_blob:p.after.git_blob,bytes:p.after.bytes}})),old_source_count:232,unchanged_new_sources:230,old_suppliers_unchanged:124,public_endpoints_unchanged:949,theorem_statement_changes:0,imports_changed:0,options_changed:0,queries_changed:0,whole_structure_changes:0,native_acceptance:null};
+const pairsRaw=J(pairBody);
+return {schema:"p196.fresh356-run9.two-lint-source-result.v1",status:"PASS_SOURCE_ONLY",input:H.pin(inputRaw),roles:I.roles.map(x=>({role:x.role,identity:x.identity})),condition_count:checks.length,checks,models,model_count:models.length,pairs_identity:H.pin(pairsRaw),pairs_utf8:pairsRaw,afterimages:pairs.map(p=>({path:p.path,identity:p.after,whole:p.complete_after})),counts:{files:2,spans:2,ordinary_declarations:26,structures:2,public_endpoints_in_two_files:8,queries:6,unchanged_new_sources:230,unchanged_old_suppliers:124,all_new_public_endpoints:949,bytes_delta:14},current_after:null,isolated_after:null,Python_executed:false,Lean_executed:false,Root_adoption:null,native_acceptance:null,original_endpoint_requests:0,ref_writes:0};
+};

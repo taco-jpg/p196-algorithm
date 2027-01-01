@@ -1,0 +1,44 @@
+return function(H,T,INPUTraw,raw){
+ const I=JSON.parse(INPUTraw);let checks=0;
+ const same=(a,b)=>{if(a===null||b===null||typeof a!=="object"||typeof b!=="object")return a===b;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));};
+ const need=(v,m)=>{checks++;if(!v)throw Error(m);},eq=(a,b,m)=>need(same(a,b),m),pin=(s,p,m)=>{need(typeof s==="string",m+" whole");eq(H.pin(s),p,m+" identity");};
+ need(I.schema==="p196.independent.fresh9-actual.INPUT.v1","Input schema");eq(Object.keys(raw).sort(),I.inputs.map(x=>x.role).sort(),"Complete role domain");for(const x of I.inputs)pin(raw[x.role],x.identity,x.role);
+ const R=new Function(raw.renderer)(),K=R.constants,root=R.strict(raw.Root),a=JSON.parse(raw.actual),w=JSON.parse(raw.work),prior=JSON.parse(raw.caller_result);
+ need(prior.checks===490&&prior.qualified_JS_refusals===17,"Sealed independent caller result");
+ need(R.validate(root).scope==="ROOT_INPUT_DATA_SHAPE_ONLY","Existing genuine Root input data validation only");
+ eq(a.Root,H.pin(raw.Root),"Actual existing Root identity");eq(a.work,H.pin(raw.work),"Actual whole work");eq(a.source,K.CI,"Reviewed caller source");eq(w.base,K.CI,"Work source");eq(a.selected_source,K.target,"Actual selected source");
+ const target={commit:"f16e0edfb0ffa508f8c137ea07453af08a400443",tree:"4be1dea5db0cbe701b28a678e5e2d33b7d677ade",files:994};eq(a.target,target,"Exact installed994 target");need(w.expected_tree===target.tree&&w.expected_files===994,"Work target");
+ eq(a.counts,{A:0,M:7,D:0,R:0},"Exact7M");eq(w.counts,a.counts,"Work counts");eq(a.operations,w.operations,"Actual complete operation list");
+ const C=JSON.parse(a.complete_commit_provider);need(C.sha===target.commit&&C.tree.sha===target.tree,"Actual complete commit/root");eq(C.parents.map(p=>p.sha),[K.CI.commit,K.target.commit],"Both history parents exact");eq(root.expected_ci_parents,C.parents.map(p=>p.sha),"Root selected parents");
+ const files={};for(const[name,p]of Object.entries(K.pins)){pin(raw["after/"+name],p,name);files[name]=raw["after/"+name];}
+ files["root_binding.json"]=raw.Root;
+ files["control_manifest.json"]=JSON.stringify({schema:"p196.public-uniform-cap-delta.controls.v1",files:Object.fromEntries(Object.keys(files).sort().map(n=>[n,H.pin(files[n])]))},null,2)+"\n";
+ pin(raw.workflow_template,K.workflow,"Exact workflow template");
+ let wf=raw.workflow_template;for(const[t,v]of [["__UNIFORM_MANIFEST_SHA256__",H.pin(files["control_manifest.json"]).sha256],["__UNIFORM_ROOT_SHA256__",H.pin(raw.Root).sha256]]){need(wf.split(t).length===2,"One bound workflow token");wf=wf.replace(t,v);}
+ need(!wf.includes("__UNIFORM_"),"No unresolved workflow placeholders");
+ const expected={...Object.fromEntries(Object.entries(files).map(([n,r])=>[".github/public-p196-uniform-cap-delta/"+n,r])),[".github/workflows/verify-public-p196-uniform-cap-delta.yml"]:wf};
+ const tuples={};for(const[path,body]of Object.entries(expected)){const name=path.includes("/workflows/")?"workflow.yml":path.slice(".github/public-p196-uniform-cap-delta/".length),bp=K.previous[name],ap=H.pin(body);
+ if(!same(bp,ap))tuples[path]={path,before:{mode:"100644",type:"blob",git_blob:bp.git_blob,bytes:bp.bytes},after:{mode:"100644",type:"blob",git_blob:ap.git_blob,bytes:ap.bytes}};}
+ eq(Object.keys(tuples).sort(),w.operations.map(x=>x.path).sort(),"Exact seven operative paths");for(const op of w.operations)eq(op,tuples[op.path],"Exact independent afterimage "+op.path);
+ const dirs=Object.keys(w.directories);eq(dirs.slice().sort(),["",".github",".github/public-p196-uniform-cap-delta",".github/workflows"].sort(),"Four affected directories");eq(Object.keys(a.complete_after_directory_providers).sort(),dirs.slice().sort(),"Four complete actual readbacks");
+ const norm=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})});let rows=0,unchanged=0;
+ const allAfter={};
+ for(const path of dirs){const d=w.directories[path],b=JSON.parse(d.provider),z=JSON.parse(a.complete_after_directory_providers[path]);need(b.truncated===false&&z.truncated===false&&b.sha===d.before_sha&&z.sha===d.after_sha,"Complete actual directory pair");
+ need(T(H,b.tree).sha===b.sha&&T(H,z.tree).sha===z.sha,"Native Git tree pair");
+ eq(b.tree.map(norm),d.before_entries.map(norm),"Whole sized before rows");eq(z.tree.map(norm),d.after_entries.map(norm),"Whole sized after rows");
+ const bm=new Map(b.tree.map(e=>[e.path,norm(e)])),zm=new Map(z.tree.map(e=>[e.path,norm(e)]));eq([...bm.keys()].sort(),[...zm.keys()].sort(),"No directory leaf addition/deletion");
+ const inverse=new Map(zm);
+ for(const[name,e]of bm){const full=path?path+"/"+name:name;
+ if(tuples[full]){const op=tuples[full];eq(e,{path:name,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes},"Sized exact before");eq(zm.get(name),{path:name,mode:op.after.mode,type:op.after.type,sha:op.after.git_blob,size:op.after.bytes},"Sized exact after");inverse.set(name,e);}
+ else if(w.directories[full]){need(e.type==="tree"&&zm.get(name).type==="tree"&&e.sha===w.directories[full].before_sha&&zm.get(name).sha===w.directories[full].after_sha,"Exact changed child edge");inverse.set(name,e);}
+ else{eq(zm.get(name),e,"Every untouched native entry literal");unchanged++;}
+ }
+ eq([...inverse.values()],b.tree.map(norm),"Complete native entry inverse");need(T(H,[...inverse.values()]).sha===b.sha,"Whole native hash inverse");rows+=z.tree.length;allAfter[path]=z;
+ }
+ need(rows===136,"136 sized native readback rows");need(w.directories[""].before_sha===K.CI.tree&&w.directories[""].after_sha===target.tree,"Native root forward/inverse");
+ const at=(path,name)=>allAfter[path].tree.find(e=>e.path===name).sha;
+ const protectedNow={native8_directory:at(".github","public-p196-euler-orders-continuation"),native7_directory:at(".github","public-p196-completed-common05"),fresh14_directory:at(".github","public-p196-repunit-whole-returns"),native8_workflow:at(".github/workflows","verify-public-p196-continued.yml"),fresh14_workflow:at(".github/workflows","verify-public-p196-repunit-whole-returns.yml")};
+ eq(protectedNow,prior.protected,"All actual native8/native7/fresh14 bytes preserved");
+ need(a.native_acceptance===null&&a.main_updated===false,"No actual native/main acceptance");
+ return JSON.stringify({schema:"p196.independent.fresh9-actual.result.v1",status:"PASS_BOUNDED_ACTUAL_CI_TREE_REVIEW",checks,actual:H.pin(raw.actual),work:H.pin(raw.work),Root_input:H.pin(raw.Root),caller_result:H.pin(raw.caller_result),source:K.CI,target,parents:C.parents.map(p=>p.sha),selected_source:K.target,operations:7,native_directories:4,sized_rows:rows,unchanged_native_entries:unchanged,all_other_CI_leaves_literal:987,complete_native_inverse:true,protected:protectedNow,created_Root_grant:false,positive_renderer_invoked:false,ref_writes:0,original_endpoint_requests:0,Python_or_Lean_execution:false,current_native_acceptance:null,qualification:"The already created Root grant and actual detached installation are joined as evidence. Only the literal manifest/workflow binding is reconstructed for exact afterimage comparison; no new grant or positive renderer was produced. Four complete native directory inverses preserve the remaining987 leaves. Ref activation and all runtime/native acceptance remain Root-owned."},null,2)+"\n";
+};
