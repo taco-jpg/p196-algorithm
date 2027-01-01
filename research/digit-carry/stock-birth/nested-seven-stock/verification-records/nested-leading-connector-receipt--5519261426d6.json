@@ -1,0 +1,16 @@
+(pastStarts,targetStarts,{cap=500000,minCandidates=50}={})=>{
+let FP=[1,0,0,0,1],PP=[1,0,0,0],P=40**4,powF=FP.map((_,i)=>40**i),powP=PP.map((_,i)=>40**i);
+function local(g){function dec(p){return g?{l:Math.floor(p/20),h:Math.floor(p/10)%2,d:p%10}:{l:p>>1,h:p&1,d:0}}function enc(l,h,d){return g?20*l+10*h+d:2*l+h}return Array.from({length:g?40:4},(_,p)=>{let {l,h,d}=dec(p),F=Array.from({length:19},()=>[]),I=Array.from({length:19},()=>[]);for(let x=0;x<=18;x++)for(let H=0;H<=1;H++){let L=+(x+l>=10),D=(x+H)%10;if(h===+(x+H>=10)){let y=(x+l)%10+(g?d:D),z=enc(L,H,D);F[x].push([y,z]);I[y].push([x,z])}}return {F,I}})}
+let T=[local(0),local(1)],CF=new Map,CI=new Map;
+function forward(k,x){let id=k*19+x,R=CF.get(id);if(R)return R;R=[];let p=powF.map(a=>Math.floor(k/a)%40),M=new Map;function go(i,y,z,Q){if(i===FP.length){if(!M.has(z))M.set(z,{v:z,q:Q});return}for(let [x1,t] of T[FP[i]][p[i]].F[y])go(i+1,x1,z+t*powF[i],Q.concat(x1))}go(0,x,0,[x]);R=[...M.values()];CF.set(id,R);return R}
+function inverse(k,y){let id=k*19+y,R=CI.get(id);if(R)return R;let p=powP.map(a=>Math.floor(k/a)%40),M=new Map;function go(i,y,z,Q){if(i<0){if(!M.has(z))M.set(z,{v:z,q:Q.slice().reverse()});return}for(let [x,t] of T[PP[i]][p[i]].I[y])go(i-1,x,z+t*powP[i],Q.concat(x))}go(PP.length-1,y,0,[]);R=[...M.values()];CI.set(id,R);return R}
+let goal=new Set(targetStarts),Q=[],I=new Map,found=[];
+for(let p of pastStarts){I.set(p,{pr:-1,x:-1,d:0});Q.push(p)}
+let index=0,firstDepth=null;
+for(;index<Q.length;index++){if(Q.length>cap&&firstDepth===null)return{status:'cap',n:Q.length,done:index};let id=Q[index],p=id%P,f=Math.floor(id/P),d=I.get(id).d;if(firstDepth!==null&&d>firstDepth+1&&found.length>=minCandidates)break;
+if(goal.has(f)){if(firstDepth===null)firstDepth=d;let X=[],A=[],B=[],v=id;while(I.get(v).pr>=0){let u=I.get(v);X.push(u.x);A.push(u.a);B.push(u.b);v=u.pr}found.push({p,f,start:v,guard:X.reverse(),past:A.reverse(),future:B.reverse(),d});if(found.length>=minCandidates&&d>firstDepth)break;continue}
+if(firstDepth!==null&&d>=firstDepth+1)continue;
+for(let x=0;x<19;x++){let F=forward(f,x);if(!F.length)continue;for(let a of inverse(p,x))for(let b of F){let z=a.v+P*b.v;if(!I.has(z)){I.set(z,{pr:id,x,a:a.q,b:b.q,d:d+1});Q.push(z)}}}
+}
+return{status:found.length?'positive':'empty',n:Q.length,done:index,firstDepth,found,cache:[CI.size,CF.size]}
+}

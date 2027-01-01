@@ -1,0 +1,45 @@
+name: P196 Root494839 modular object bytes
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/494839-modular-object-recovery/ACTIVATE.json
+permissions:
+  contents: write
+concurrency:
+  group: p196-root494839-modular-object-bytes-once
+  cancel-in-progress: false
+jobs:
+  recover-exact-archived-bytes:
+    if: github.run_attempt == 1 && github.run_number == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Read pinned bytes-only controller
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, urllib.request
+          pin={"git_blob":"9abecd4470b17fcf983f55ad39d061052c644e34","bytes":4570,"sha256":"afd1e087c9ad0409fc3d26b186c105d7d96d53ba911898bd6c49c3322f25b685"}
+          req=urllib.request.Request("https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/"+pin["git_blob"],headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],"Accept":"application/vnd.github+json","User-Agent":"p196-modular-byte-bootstrap"})
+          with urllib.request.urlopen(req, timeout=60) as response:
+              doc=json.loads(response.read(1048576))
+          assert doc["sha"]==pin["git_blob"] and doc["encoding"]=="base64"
+          raw=base64.b64decode("".join(doc["content"].split()),validate=True)
+          actual={"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          assert actual==pin
+          (pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-modular-byte-recovery.py").write_bytes(raw)
+          PY
+      - name: Decompress three archived objects and preserve exact raw bytes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 "$RUNNER_TEMP/p196-modular-byte-recovery.py"
+      - name: Preserve recovered bytes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-root494839-modular-object-bytes-${{ github.run_id }}
+          path: ${{ runner.temp }}/p196-modular-byte-recovery-${{ github.run_id }}/
+          if-no-files-found: warn
+          retention-days: 30

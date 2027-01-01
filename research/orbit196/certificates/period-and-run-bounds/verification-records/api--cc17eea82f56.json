@@ -1,0 +1,3534 @@
+{
+  "schema": "P196_CARRY_SWITCH_ORIGINAL_FINITE_PERIOD_BOUND_API_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED_OUTSIDE_NATIVE2",
+  "subject": {
+    "module": "P196.CarrySwitchOriginalFinitePeriodBound",
+    "namespace": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound",
+    "source": {
+      "git_blob": "3a07395b0f7415e1de082be58c5943d01c731e06",
+      "bytes": 5246,
+      "sha256": "c53284a87a265a4ffb28bfcd9fa6c9e8a637bc1cbc39dd3a339a08f3b7ef7400"
+    },
+    "driver_module": "P196.CarrySwitchOriginalFinitePeriodBoundImportedPublicTypes",
+    "driver": {
+      "git_blob": "965ead46625ab341a37aed99a569cd196dc0ecd4",
+      "bytes": 2812,
+      "sha256": "4ac8e770ae71de23ae4c2a63abc460d30f4f220fcd312f42122208a754d205ac"
+    }
+  },
+  "whole_source_utf8": "import P196.CarrySwitchOriginalShortRunObstruction\n\n/-! The exact reserve-length obstruction for a supplied finite-dominance\nperiod. This is a separate successor consumer, outside the fixed Native2\nfive-source cohort. The original ShortRun source, types and audits remain\nunchanged. The rank/Fits extraction below retains its same original row\nand is adapted with credit from ShortRun 069ee4a2795b7fe4afdc8da496eb9790c9647147.\nNo finite search is executed or assumed to be a compiled Lean proof.\nSOURCE_ONLY_UNCOMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound\n\nopen N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)\nopen N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate)\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchStockLineage (stockLengths)\nopen N152CarrySeparation.CarrySwitchStockCycleReturns (actualStock)\nopen N152CarrySeparation.CarrySwitchOriginalShortRunObstruction\n  (supplied_finite_dominance_nonnegative)\nopen N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate\n  (supplied_nondepleting_period_growth)\nopen N152CarrySeparation.CarrySwitchGlobalRank\n  (infiniteRank infiniteRank_positive_iff)\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The largest run length in the supplied original half-row; zero if empty. -/\nnoncomputable def maximalRunLength (q : Nat → Nat) (L n : Nat) : Nat :=\n  (actualRuns q L n).foldr (fun r m => max r.2 m) 0\n\nprivate theorem run_length_le_fold_max\n    (rs : List (Nat × Nat)) (i : Nat) (hi : i<rs.length) :\n    (rs.getD i (0,0)).2≤rs.foldr (fun r m => max r.2 m) 0 := by\n  induction rs generalizing i with\n  | nil =>\n      simp only [List.length_nil] at hi\n      omega\n  | cons r rs ih =>\n      cases i with\n      | zero =>\n          rw [List.getD_cons_zero]\n          change r.2≤max r.2 (rs.foldr (fun r m => max r.2 m) 0)\n          exact Nat.le_max_left _ _\n      | succ i =>\n          have hi' : i<rs.length := by\n            simpa only [List.length_cons,Nat.succ_lt_succ_iff] using hi\n          rw [List.getD_cons_succ]\n          change (rs.getD i (0,0)).2≤\n            max r.2 (rs.foldr (fun r m => max r.2 m) 0)\n          exact Nat.le_trans (ih i hi') (Nat.le_max_right _ _)\n\n/-- Every supplied finite-dominance period needs a same-row actual run\nof at least its full initial reserve, not merely the universal bound eleven. -/\ntheorem finite_dominance_requires_reserve_run\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    4≤p ∧ ∃ i : Fin (actualRuns q L n).length,\n      2*p+3≤((actualRuns q L n).getD i.val (0,0)).2 := by\n  have hNonnegative := supplied_finite_dominance_nonnegative\n    q L threshold ha c p hp hReturn n hStart hDominates\n  obtain ⟨hRank,_,_,_,_,hpFour,_⟩ :=\n    supplied_nondepleting_period_growth\n      q L threshold ha c p hp hReturn hNonnegative n hStart\n  change 0<infiniteRank c.1.1.length c.2 at hRank\n  obtain ⟨i,hiNone⟩ := (infiniteRank_positive_iff _ _).mp hRank\n  have hLower := hStart.2 i\n  rw [hiNone] at hLower\n  change 2*p+3≤((actualRuns q L n).getD i.val (0,0)).2 at hLower\n  have hLength : (actualRuns q L n).length=c.1.1.length := by\n    have h := congrArg List.length hStart.1.2.1\n    simpa only [List.length_map] using h\n  have hi : i.val<(actualRuns q L n).length := by\n    rw [hLength]\n    exact i.isLt\n  exact ⟨hpFour,⟨i.val,hi⟩,hLower⟩\n\n/-- A complete finite upper bound for candidate periods starting at this\nsame actual row. The floor bound depends only on its finite maximal runs. -/\ntheorem finite_dominant_period_le_row_maximum\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    4≤p ∧ 2*p+3≤maximalRunLength q L n ∧\n      p≤(maximalRunLength q L n-3)/2 := by\n  obtain ⟨hpFour,i,hi⟩ := finite_dominance_requires_reserve_run\n    q L threshold ha c p hp hReturn n hStart hDominates\n  have hMax :\n      ((actualRuns q L n).getD i.val (0,0)).2≤maximalRunLength q L n :=\n    run_length_le_fold_max (actualRuns q L n) i.val i.isLt\n  have hReserve := Nat.le_trans hi hMax\n  exact ⟨hpFour,hReserve,by omega⟩\n\n#print axioms finite_dominance_requires_reserve_run\n#print axioms finite_dominant_period_le_row_maximum\n\nend N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound\n",
+  "own_declarations": [
+    {
+      "index": 0,
+      "name": "maximalRunLength",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.maximalRunLength",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound",
+      "kind": "def",
+      "visibility": "PUBLIC",
+      "private": false,
+      "source": {
+        "git_blob": "3a07395b0f7415e1de082be58c5943d01c731e06",
+        "bytes": 5246,
+        "sha256": "c53284a87a265a4ffb28bfcd9fa6c9e8a637bc1cbc39dd3a339a08f3b7ef7400"
+      },
+      "start_utf16": 1658,
+      "end_utf16": 1781,
+      "complete_header": "noncomputable def maximalRunLength (q : Nat → Nat) (L n : Nat) : Nat",
+      "header_identity": {
+        "git_blob": "ff431e44483c5f889680abf5e42fda24df81ee24",
+        "bytes": 70,
+        "sha256": "889a5c3acf2f1624537d8be7ffd800fbc37cf7a45fef01cadd48b3cbb8333677"
+      },
+      "complete_declaration": "noncomputable def maximalRunLength (q : Nat → Nat) (L n : Nat) : Nat :=\n  (actualRuns q L n).foldr (fun r m => max r.2 m) 0",
+      "declaration_identity": {
+        "git_blob": "f0303146836d9f433c69658b9fc8ec57ceb880c3",
+        "bytes": 125,
+        "sha256": "6ad04937b63cfed38340a20f52e862e9433c9b86f69e68b2af251d528430b7e9"
+      }
+    },
+    {
+      "index": 1,
+      "name": "run_length_le_fold_max",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.run_length_le_fold_max",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound",
+      "kind": "theorem",
+      "visibility": "PRIVATE",
+      "private": true,
+      "source": {
+        "git_blob": "3a07395b0f7415e1de082be58c5943d01c731e06",
+        "bytes": 5246,
+        "sha256": "c53284a87a265a4ffb28bfcd9fa6c9e8a637bc1cbc39dd3a339a08f3b7ef7400"
+      },
+      "start_utf16": 1783,
+      "end_utf16": 2554,
+      "complete_header": "private theorem run_length_le_fold_max\n    (rs : List (Nat × Nat)) (i : Nat) (hi : i<rs.length) :\n    (rs.getD i (0,0)).2≤rs.foldr (fun r m => max r.2 m) 0",
+      "header_identity": {
+        "git_blob": "4c717ba557168790d8f67bafb3eb7ab99ea5d033",
+        "bytes": 158,
+        "sha256": "71c8818d1ab0aad73e6397418099d15fc6f48ca90c2a99b1977f65eb1c5d0d35"
+      },
+      "complete_declaration": "private theorem run_length_le_fold_max\n    (rs : List (Nat × Nat)) (i : Nat) (hi : i<rs.length) :\n    (rs.getD i (0,0)).2≤rs.foldr (fun r m => max r.2 m) 0 := by\n  induction rs generalizing i with\n  | nil =>\n      simp only [List.length_nil] at hi\n      omega\n  | cons r rs ih =>\n      cases i with\n      | zero =>\n          rw [List.getD_cons_zero]\n          change r.2≤max r.2 (rs.foldr (fun r m => max r.2 m) 0)\n          exact Nat.le_max_left _ _\n      | succ i =>\n          have hi' : i<rs.length := by\n            simpa only [List.length_cons,Nat.succ_lt_succ_iff] using hi\n          rw [List.getD_cons_succ]\n          change (rs.getD i (0,0)).2≤\n            max r.2 (rs.foldr (fun r m => max r.2 m) 0)\n          exact Nat.le_trans (ih i hi') (Nat.le_max_right _ _)",
+      "declaration_identity": {
+        "git_blob": "583dd0701a313dbdf25ccab39bfc9d30ca73d89f",
+        "bytes": 778,
+        "sha256": "736ddcb3cd43dff38ec1ee47834acc6e5035ab27dc6038008123a2124c039245"
+      }
+    },
+    {
+      "index": 2,
+      "name": "finite_dominance_requires_reserve_run",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominance_requires_reserve_run",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "private": false,
+      "source": {
+        "git_blob": "3a07395b0f7415e1de082be58c5943d01c731e06",
+        "bytes": 5246,
+        "sha256": "c53284a87a265a4ffb28bfcd9fa6c9e8a637bc1cbc39dd3a339a08f3b7ef7400"
+      },
+      "start_utf16": 2707,
+      "end_utf16": 3999,
+      "complete_header": "theorem finite_dominance_requires_reserve_run\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    4≤p ∧ ∃ i : Fin (actualRuns q L n).length,\n      2*p+3≤((actualRuns q L n).getD i.val (0,0)).2",
+      "header_identity": {
+        "git_blob": "b407c60553b2d5e21dbe529e0ad6dc1cead0bfbe",
+        "bytes": 547,
+        "sha256": "2cde90e1866ca55b7411a3a9d3fd5a83cd16d343d9fc9dc46bb06b7f077acc39"
+      },
+      "complete_declaration": "theorem finite_dominance_requires_reserve_run\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    4≤p ∧ ∃ i : Fin (actualRuns q L n).length,\n      2*p+3≤((actualRuns q L n).getD i.val (0,0)).2 := by\n  have hNonnegative := supplied_finite_dominance_nonnegative\n    q L threshold ha c p hp hReturn n hStart hDominates\n  obtain ⟨hRank,_,_,_,_,hpFour,_⟩ :=\n    supplied_nondepleting_period_growth\n      q L threshold ha c p hp hReturn hNonnegative n hStart\n  change 0<infiniteRank c.1.1.length c.2 at hRank\n  obtain ⟨i,hiNone⟩ := (infiniteRank_positive_iff _ _).mp hRank\n  have hLower := hStart.2 i\n  rw [hiNone] at hLower\n  change 2*p+3≤((actualRuns q L n).getD i.val (0,0)).2 at hLower\n  have hLength : (actualRuns q L n).length=c.1.1.length := by\n    have h := congrArg List.length hStart.1.2.1\n    simpa only [List.length_map] using h\n  have hi : i.val<(actualRuns q L n).length := by\n    rw [hLength]\n    exact i.isLt\n  exact ⟨hpFour,⟨i.val,hi⟩,hLower⟩",
+      "declaration_identity": {
+        "git_blob": "82e3f0f9b1b4f7bacc91f933737c4ba536c8477a",
+        "bytes": 1326,
+        "sha256": "6d21e8347979ffefb057a4763ee8f8dab5090d1a1598e6cb26a22ed6d58c1397"
+      }
+    },
+    {
+      "index": 3,
+      "name": "finite_dominant_period_le_row_maximum",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominant_period_le_row_maximum",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound",
+      "kind": "theorem",
+      "visibility": "PUBLIC",
+      "private": false,
+      "source": {
+        "git_blob": "3a07395b0f7415e1de082be58c5943d01c731e06",
+        "bytes": 5246,
+        "sha256": "c53284a87a265a4ffb28bfcd9fa6c9e8a637bc1cbc39dd3a339a08f3b7ef7400"
+      },
+      "start_utf16": 4151,
+      "end_utf16": 5007,
+      "complete_header": "theorem finite_dominant_period_le_row_maximum\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    4≤p ∧ 2*p+3≤maximalRunLength q L n ∧\n      p≤(maximalRunLength q L n-3)/2",
+      "header_identity": {
+        "git_blob": "0380b40a2e8b206c5f1f93f8bf6f00085aa897b0",
+        "bytes": 528,
+        "sha256": "b5da17d381ae59d3d6ee22b2a23964bfa5470b6d9dfd7fba41233f27b35cf91f"
+      },
+      "complete_declaration": "theorem finite_dominant_period_le_row_maximum\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    4≤p ∧ 2*p+3≤maximalRunLength q L n ∧\n      p≤(maximalRunLength q L n-3)/2 := by\n  obtain ⟨hpFour,i,hi⟩ := finite_dominance_requires_reserve_run\n    q L threshold ha c p hp hReturn n hStart hDominates\n  have hMax :\n      ((actualRuns q L n).getD i.val (0,0)).2≤maximalRunLength q L n :=\n    run_length_le_fold_max (actualRuns q L n) i.val i.isLt\n  have hReserve := Nat.le_trans hi hMax\n  exact ⟨hpFour,hReserve,by omega⟩",
+      "declaration_identity": {
+        "git_blob": "41f0fbabc00533da23ffb3523727056d829b24ce",
+        "bytes": 884,
+        "sha256": "76c455a0e05b29112afa5ba2d60cdfefc5890622c21d79337bb6279309283bbe"
+      }
+    }
+  ],
+  "declaration_document": {
+    "git_blob": "427f29a9c7dfbe6490515d2356d07180c8562e0e",
+    "bytes": 9099,
+    "sha256": "716da3b13e6a14678f9bf839a65cebeccfe4b1203dc27b677da1c5eec3ba6403"
+  },
+  "public_types": [
+    {
+      "name": "maximalRunLength",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.maximalRunLength",
+      "complete_type": "(Nat → Nat) → Nat → Nat → Nat",
+      "complete_header": "noncomputable def maximalRunLength (q : Nat → Nat) (L n : Nat) : Nat",
+      "header_identity": {
+        "git_blob": "ff431e44483c5f889680abf5e42fda24df81ee24",
+        "bytes": 70,
+        "sha256": "889a5c3acf2f1624537d8be7ffd800fbc37cf7a45fef01cadd48b3cbb8333677"
+      },
+      "full_example": "example : (Nat → Nat) → Nat → Nat → Nat :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.maximalRunLength",
+      "driver_start_utf16": 1167,
+      "driver_end_utf16": 1285,
+      "source": {
+        "git_blob": "3a07395b0f7415e1de082be58c5943d01c731e06",
+        "bytes": 5246,
+        "sha256": "c53284a87a265a4ffb28bfcd9fa6c9e8a637bc1cbc39dd3a339a08f3b7ef7400"
+      },
+      "source_start_utf16": 1658,
+      "source_end_utf16": 1781,
+      "example_identity": {
+        "git_blob": "b7e72eee0a4aef43e801b558e7684a0610c38e35",
+        "bytes": 126,
+        "sha256": "70a6489c078165c2f030e30ba5cb4d06864cdd826ad3e09c9b736bfca26f12e9"
+      },
+      "driver": {
+        "git_blob": "965ead46625ab341a37aed99a569cd196dc0ecd4",
+        "bytes": 2812,
+        "sha256": "4ac8e770ae71de23ae4c2a63abc460d30f4f220fcd312f42122208a754d205ac"
+      },
+      "index": 0,
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound",
+      "kind": "def",
+      "full_type": "(Nat → Nat) → Nat → Nat → Nat",
+      "full_imported_example": "example : (Nat → Nat) → Nat → Nat → Nat :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.maximalRunLength",
+      "source_declaration_name": "maximalRunLength"
+    },
+    {
+      "name": "finite_dominance_requires_reserve_run",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominance_requires_reserve_run",
+      "complete_type": "∀\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i),\n    4≤p ∧ ∃ i : Fin (actualRuns q L n).length,\n      2*p+3≤((actualRuns q L n).getD i.val (0,0)).2",
+      "complete_header": "theorem finite_dominance_requires_reserve_run\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    4≤p ∧ ∃ i : Fin (actualRuns q L n).length,\n      2*p+3≤((actualRuns q L n).getD i.val (0,0)).2",
+      "header_identity": {
+        "git_blob": "b407c60553b2d5e21dbe529e0ad6dc1cead0bfbe",
+        "bytes": 547,
+        "sha256": "2cde90e1866ca55b7411a3a9d3fd5a83cd16d343d9fc9dc46bb06b7f077acc39"
+      },
+      "full_example": "example : ∀\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i),\n    4≤p ∧ ∃ i : Fin (actualRuns q L n).length,\n      2*p+3≤((actualRuns q L n).getD i.val (0,0)).2 :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominance_requires_reserve_run",
+      "driver_start_utf16": 1287,
+      "driver_end_utf16": 1883,
+      "source": {
+        "git_blob": "3a07395b0f7415e1de082be58c5943d01c731e06",
+        "bytes": 5246,
+        "sha256": "c53284a87a265a4ffb28bfcd9fa6c9e8a637bc1cbc39dd3a339a08f3b7ef7400"
+      },
+      "source_start_utf16": 2707,
+      "source_end_utf16": 3999,
+      "example_identity": {
+        "git_blob": "46f5b42ba849526de1b15ef6797ee68245525f14",
+        "bytes": 614,
+        "sha256": "a5689fc4365f7e0c1dabc586dcdfedd669fe708b590c3cd6e7b8231722b7b369"
+      },
+      "driver": {
+        "git_blob": "965ead46625ab341a37aed99a569cd196dc0ecd4",
+        "bytes": 2812,
+        "sha256": "4ac8e770ae71de23ae4c2a63abc460d30f4f220fcd312f42122208a754d205ac"
+      },
+      "index": 1,
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound",
+      "kind": "theorem",
+      "full_type": "∀\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i),\n    4≤p ∧ ∃ i : Fin (actualRuns q L n).length,\n      2*p+3≤((actualRuns q L n).getD i.val (0,0)).2",
+      "full_imported_example": "example : ∀\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i),\n    4≤p ∧ ∃ i : Fin (actualRuns q L n).length,\n      2*p+3≤((actualRuns q L n).getD i.val (0,0)).2 :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominance_requires_reserve_run",
+      "source_declaration_name": "finite_dominance_requires_reserve_run"
+    },
+    {
+      "name": "finite_dominant_period_le_row_maximum",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominant_period_le_row_maximum",
+      "complete_type": "∀\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i),\n    4≤p ∧ 2*p+3≤maximalRunLength q L n ∧\n      p≤(maximalRunLength q L n-3)/2",
+      "complete_header": "theorem finite_dominant_period_le_row_maximum\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    4≤p ∧ 2*p+3≤maximalRunLength q L n ∧\n      p≤(maximalRunLength q L n-3)/2",
+      "header_identity": {
+        "git_blob": "0380b40a2e8b206c5f1f93f8bf6f00085aa897b0",
+        "bytes": 528,
+        "sha256": "b5da17d381ae59d3d6ee22b2a23964bfa5470b6d9dfd7fba41233f27b35cf91f"
+      },
+      "full_example": "example : ∀\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i),\n    4≤p ∧ 2*p+3≤maximalRunLength q L n ∧\n      p≤(maximalRunLength q L n-3)/2 :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominant_period_le_row_maximum",
+      "driver_start_utf16": 1885,
+      "driver_end_utf16": 2460,
+      "source": {
+        "git_blob": "3a07395b0f7415e1de082be58c5943d01c731e06",
+        "bytes": 5246,
+        "sha256": "c53284a87a265a4ffb28bfcd9fa6c9e8a637bc1cbc39dd3a339a08f3b7ef7400"
+      },
+      "source_start_utf16": 4151,
+      "source_end_utf16": 5007,
+      "example_identity": {
+        "git_blob": "42de1689b8e00a55d08e2a2204634fddeb22e5e5",
+        "bytes": 595,
+        "sha256": "b037113f3c69586bd0bb2a7053c0ff04d2e2fb846b060a64fb717dd604a0fb7e"
+      },
+      "driver": {
+        "git_blob": "965ead46625ab341a37aed99a569cd196dc0ecd4",
+        "bytes": 2812,
+        "sha256": "4ac8e770ae71de23ae4c2a63abc460d30f4f220fcd312f42122208a754d205ac"
+      },
+      "index": 2,
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound",
+      "kind": "theorem",
+      "full_type": "∀\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i),\n    4≤p ∧ 2*p+3≤maximalRunLength q L n ∧\n      p≤(maximalRunLength q L n-3)/2",
+      "full_imported_example": "example : ∀\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i),\n    4≤p ∧ 2*p+3≤maximalRunLength q L n ∧\n      p≤(maximalRunLength q L n-3)/2 :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominant_period_le_row_maximum",
+      "source_declaration_name": "finite_dominant_period_le_row_maximum"
+    }
+  ],
+  "public_type_order": [
+    "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.maximalRunLength",
+    "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominance_requires_reserve_run",
+    "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominant_period_le_row_maximum"
+  ],
+  "ordered_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominance_requires_reserve_run",
+    "N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominant_period_le_row_maximum"
+  ],
+  "public_type_document": {
+    "git_blob": "2b49e03e5316b1d4bd6cc62a7fcfb13d2d467e6f",
+    "bytes": 10802,
+    "sha256": "4a321e56cd54e2444cb01e2ce45441e9ec6c6adb0cf85f91d0d710bc59df7234"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "965ead46625ab341a37aed99a569cd196dc0ecd4",
+      "bytes": 2812,
+      "sha256": "4ac8e770ae71de23ae4c2a63abc460d30f4f220fcd312f42122208a754d205ac"
+    },
+    "whole_utf8": "import P196.CarrySwitchOriginalFinitePeriodBound\n\nnamespace N152CarrySeparation.CarrySwitchOriginalFinitePeriodBoundImportedPublicTypes\n\nnoncomputable section\n\nopen N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)\nopen N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate)\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchStockLineage (stockLengths)\nopen N152CarrySeparation.CarrySwitchStockCycleReturns (actualStock)\nopen N152CarrySeparation.CarrySwitchOriginalShortRunObstruction\n  (supplied_finite_dominance_nonnegative)\nopen N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate\n  (supplied_nondepleting_period_growth)\nopen N152CarrySeparation.CarrySwitchGlobalRank\n  (infiniteRank infiniteRank_positive_iff)\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nopen N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound (maximalRunLength)\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : (Nat → Nat) → Nat → Nat → Nat :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.maximalRunLength\n\nexample : ∀\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i),\n    4≤p ∧ ∃ i : Fin (actualRuns q L n).length,\n      2*p+3≤((actualRuns q L n).getD i.val (0,0)).2 :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominance_requires_reserve_run\n\nexample : ∀\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i),\n    4≤p ∧ 2*p+3≤maximalRunLength q L n ∧\n      p≤(maximalRunLength q L n-3)/2 :=\n  N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominant_period_le_row_maximum\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominance_requires_reserve_run\n#print axioms N152CarrySeparation.CarrySwitchOriginalFinitePeriodBound.finite_dominant_period_le_row_maximum\n\nend\n\nend N152CarrySeparation.CarrySwitchOriginalFinitePeriodBoundImportedPublicTypes\n"
+  },
+  "direct_defining_contracts": [
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 90,
+        "git_blob": "fc22783e581a73978457b0d915679a285ad7828f",
+        "sha256": "a303ac5a28464a33400136bd37a87d73da5287a4c47751fe13fd165bc4a8e662"
+      },
+      "full_declaration": "def value (d : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | L + 1 => value d L + d L * 10 ^ L",
+      "full_header": "def value (d : Nat → Nat) : Nat → Nat",
+      "header_identity": {
+        "bytes": 41,
+        "git_blob": "50f44d138e90995e13020651b043bf1bf2a5cb86",
+        "sha256": "5b3dcfad5aa752e289fce1d95eac417119370562df5009d05b304ca85425a666"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "value",
+      "namespace": "DecimalDigits",
+      "qualified_name": "DecimalDigits.value",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 18592,
+      "source_start_utf16": 18506
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 138,
+        "git_blob": "9cb3e5954ce6ad3ef4fa9084a5c07e6ad92e5f59",
+        "sha256": "cc04182c070eda50c62529bbf7eca0ce52b35cdcd086929ea52c030d37fd4fba"
+      },
+      "full_declaration": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=\n  0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n",
+      "full_header": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop",
+      "header_identity": {
+        "bytes": 58,
+        "git_blob": "1c5427bc279d3d2118d6fe56b407390a8306ee05",
+        "sha256": "39168b23097163133321d4fddec07313d78a81e3ed9b198f31671c5698412934"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "Canonical",
+      "namespace": "DecimalDigits",
+      "qualified_name": "DecimalDigits.Canonical",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 33612,
+      "source_start_utf16": 33488
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 84,
+        "git_blob": "21da88d7d212917acb2992847203d1b3cc8c6038",
+        "sha256": "a2598e356205cd8361d51ff893a350f6071f4b19a01c913d4341ab469a581f59"
+      },
+      "full_declaration": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d i + reflected d L i",
+      "full_header": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "header_identity": {
+        "bytes": 57,
+        "git_blob": "1c42105deb13ebbd3d3ae18b2e32f97688780fcb",
+        "sha256": "81c106a97b6c95593dde9a4e6e5559eb2f7170fcb6f19e0c6fb7edd038ebf550"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "columnSum",
+      "namespace": "DecimalDigits",
+      "qualified_name": "DecimalDigits.columnSum",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 18867,
+      "source_start_utf16": 18785
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 206,
+        "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+      },
+      "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "header_identity": {
+        "bytes": 49,
+        "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+        "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "Admissible",
+      "namespace": "FoldedDecimal",
+      "qualified_name": "FoldedDecimal.Admissible",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 58203,
+      "source_start_utf16": 58023
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 139,
+        "git_blob": "8d9deda8587e24d9fe5b9d3ac4b9623d5bbf89b4",
+        "sha256": "b647c2b6839bb93bc2d96308cc5da4c0b734750fe0d9ccfbfbb5fb2c73e1e422"
+      },
+      "full_declaration": "def BadWord (L : Nat) (q : Nat → Nat) : Prop :=\n  (∀ i, i < L → q i ≤ 9) ∨\n  (q 0 = 11 ∧ ∀ i, i < L → q i = 0 ∨ q i = 11)",
+      "full_header": "def BadWord (L : Nat) (q : Nat → Nat) : Prop",
+      "header_identity": {
+        "bytes": 46,
+        "git_blob": "88a092629100b73406552d95dc9a0f0ba90cc58b",
+        "sha256": "9e362475723b2b7d9ced60e92f2ede692854b9b8ec7b895f1af8ea831955aa67"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "BadWord",
+      "namespace": "FoldedDecimal",
+      "qualified_name": "FoldedDecimal.BadWord",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 58397,
+      "source_start_utf16": 58276
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 162,
+        "git_blob": "ffcf48284ea69c920f7f697bbbcb7c777cef5373",
+        "sha256": "1bec7a702e648b1901057bc88e2534aeaf5c0c9571472f173bb6d21fe69ac324"
+      },
+      "full_declaration": "def RepresentedBy (A : Nat → (Nat → Nat) → Prop) (n : Nat) : Prop :=\n  ∃ L q d, Canonical n d L ∧\n    (∀ i, i < L → columnSum d L i = q i) ∧ A L q",
+      "full_header": "def RepresentedBy (A : Nat → (Nat → Nat) → Prop) (n : Nat) : Prop",
+      "header_identity": {
+        "bytes": 71,
+        "git_blob": "451026ddad029574f84532eb936b459beb504fbc",
+        "sha256": "f052390b27b2453ec24b2ea341906cfd93efd9baa13055df7ea57389d62b7843"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "RepresentedBy",
+      "namespace": "FoldedDecimal",
+      "qualified_name": "FoldedDecimal.RepresentedBy",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 61474,
+      "source_start_utf16": 61328
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 648,
+        "git_blob": "33455045d4417d3b8517940b367101835b669d25",
+        "sha256": "3a00cd8d11f93dca8041dfa508390a79cb826d8effa10b24209ba03d760fc1de"
+      },
+      "full_declaration": "theorem representedBy_next_not_palindrome (A : Nat → (Nat → Nat) → Prop)\n    (hsafe : ∀ L q, A L q → ¬ BadWord L q) :\n    ∀ n, RepresentedBy A n → ¬ Lychrel196.Palindrome (Lychrel196.step n) := by\n  rintro n ⟨L, q, d, hcan, hrep, hmem⟩ hp\n  rcases hcan with ⟨hL, hd, hlead, hn⟩\n  rw [← hn] at hp\n  have hb := (step_palindrome_iff d L hL hd hlead).mp hp\n  apply hsafe L q hmem\n  rcases hb with hlo | ⟨hout, hex⟩\n  · exact Or.inl (fun i hi => by simpa only [hrep i hi] using hlo i hi)\n  · refine Or.inr ⟨?_, ?_⟩\n    · simpa only [hrep 0 hL] using hout\n    · intro i hi\n      simpa only [hrep i hi] using hex i hi",
+      "full_header": "theorem representedBy_next_not_palindrome (A : Nat → (Nat → Nat) → Prop)\n    (hsafe : ∀ L q, A L q → ¬ BadWord L q) :\n    ∀ n, RepresentedBy A n → ¬ Lychrel196.Palindrome (Lychrel196.step n)",
+      "header_identity": {
+        "bytes": 206,
+        "git_blob": "abbf8798c5419e93e8655b5fb954cd46f50c83c3",
+        "sha256": "0ade6c46c3f6c3eebb2f1ed58fda9c4b2213483ee1a9b664b8f815764e011a4c"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "representedBy_next_not_palindrome",
+      "namespace": "FoldedDecimal",
+      "qualified_name": "FoldedDecimal.representedBy_next_not_palindrome",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 62464,
+      "source_start_utf16": 61854
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 187,
+        "git_blob": "13e69088a650cd715d32647cab62d1082d0f6064",
+        "sha256": "85dd5ebeaf4f7878def7f24f04bdab785f717d21c789988162a3596547c5f2dc"
+      },
+      "full_declaration": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)\n  | 0 => (L,q)\n  | k+1 =>\n    let prev := iterPairs q L k\n    (nextWidth prev.2 prev.1, nextColumns prev.2 prev.1)",
+      "full_header": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)",
+      "header_identity": {
+        "bytes": 72,
+        "git_blob": "a66f263a8ee5b0c58913b74f0b452591edc225e1",
+        "sha256": "57f79ed5a4f22d915955b8e5048e6356b478d1ee71d71122ce9f434be48d3eb5"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "iterPairs",
+      "namespace": "OverflowCarryNormalization",
+      "qualified_name": "OverflowCarryNormalization.iterPairs",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 89286,
+      "source_start_utf16": 89106
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 574,
+        "git_blob": "ab1053585919e49b94dee68405c72bf82e5b3429",
+        "sha256": "1e6e59a353df0a9b8a8a192234a83cb6d728f2498f863a6c83d2dd2173b68647"
+      },
+      "full_declaration": "theorem iterPairs_representation (n : Nat) (d q : Nat → Nat) (L k : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    ∃ e, Canonical (orbit n k) e (iterPairs q L k).1 ∧\n      (∀ i, i < (iterPairs q L k).1 →\n        columnSum e (iterPairs q L k).1 i = (iterPairs q L k).2 i) := by\n  induction k with\n  | zero => exact ⟨d,hcan,hrep⟩\n  | succ k ih =>\n    obtain ⟨e,he,hr⟩ := ih\n    obtain ⟨f,hf,hfr⟩ := representation_next (orbit n k) e\n      (iterPairs q L k).2 (iterPairs q L k).1 he hr\n    exact ⟨f,hf,hfr⟩",
+      "full_header": "theorem iterPairs_representation (n : Nat) (d q : Nat → Nat) (L k : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    ∃ e, Canonical (orbit n k) e (iterPairs q L k).1 ∧\n      (∀ i, i < (iterPairs q L k).1 →\n        columnSum e (iterPairs q L k).1 i = (iterPairs q L k).2 i)",
+      "header_identity": {
+        "bytes": 325,
+        "git_blob": "c854818356a972bc4a0ac74d9a0792101189344c",
+        "sha256": "f9fff4dbf61901b3ed51c63d43f340be99e5be189fad409b5ce68d3d9e9e91d6"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "iterPairs_representation",
+      "namespace": "OverflowCarryNormalization",
+      "qualified_name": "OverflowCarryNormalization.iterPairs_representation",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 89903,
+      "source_start_utf16": 89359
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 50,
+        "git_blob": "4a165af1223949bab57173be639fefd84000fca9",
+        "sha256": "4e3e201a1e72d6c0f29a43c6e5451d7725fa012d1a21f635f2791b6e474c52b1"
+      },
+      "full_declaration": "def Palindrome (n : Nat) : Prop := reverse10 n = n",
+      "full_header": "def Palindrome (n : Nat) : Prop",
+      "header_identity": {
+        "bytes": 31,
+        "git_blob": "1e9cb047c1c1f9782efd60e64558bd3f3d72ddee",
+        "sha256": "af0415189ae32512314d076770d0b17391eac18ce4ec2f12e56a0f91901829d8"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "Palindrome",
+      "namespace": "Lychrel196",
+      "qualified_name": "Lychrel196.Palindrome",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 5332,
+      "source_start_utf16": 5282
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 74,
+        "git_blob": "657c9760efa496eb19b3069b4ee7175e4ce4525b",
+        "sha256": "b1da6b6f2893c687eddbcae5e90a607866374ff5554e3d2df478c116e8f62ee8"
+      },
+      "full_declaration": "def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)",
+      "full_header": "def orbit (n : Nat) : Nat → Nat",
+      "header_identity": {
+        "bytes": 33,
+        "git_blob": "6593b7203ff7c085a12dc3f068ca597951cdd3d3",
+        "sha256": "8906d6198794b2549e40e25488c07c352882a752b4e1abee178151c441116106"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "orbit",
+      "namespace": "Lychrel196",
+      "qualified_name": "Lychrel196.orbit",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 5612,
+      "source_start_utf16": 5540
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 43,
+        "git_blob": "860f122eb673f865757601a34ce6e6dde36fdff0",
+        "sha256": "474b2f98fc0c406e08311ba7da8aafc9b00b6c053bb4e7c2e457a5f43009b2d1"
+      },
+      "full_declaration": "def step (n : Nat) : Nat := n + reverse10 n",
+      "full_header": "def step (n : Nat) : Nat",
+      "header_identity": {
+        "bytes": 24,
+        "git_blob": "c47af33ada47fee16a139af3a7c6d9bd6ab2fce8",
+        "sha256": "7aeab00551e685c041fdb15dc493ddbb0c7d95b6ed972b7ea880ffdfceeb0863"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "step",
+      "namespace": "Lychrel196",
+      "qualified_name": "Lychrel196.step",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 5475,
+      "source_start_utf16": 5432
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 74,
+        "git_blob": "782056f928acdc8017c404ee830cf675a58ec1c4",
+        "sha256": "f1cf6b3326bf17b1ca1a06b88e0156ac3000acbb6d584053ade2386a762a856f"
+      },
+      "full_declaration": "def IsLychrel (n : Nat) : Prop :=\n  ∀ k : Nat, ¬ Palindrome (orbit n k)",
+      "full_header": "def IsLychrel (n : Nat) : Prop",
+      "header_identity": {
+        "bytes": 30,
+        "git_blob": "3167c67835c0aa1a47458a1018357c048196e267",
+        "sha256": "8a212a2d3ea3a920a4ba1ac7ed1e3e359f62d4ebccfde2b4fd302594dc8a97ad"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "IsLychrel",
+      "namespace": "Lychrel196",
+      "qualified_name": "Lychrel196.IsLychrel",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 5759,
+      "source_start_utf16": 5688
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          3
+        ],
+        "source": {
+          "bytes": 218799,
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "object": {
+          "bytes": 13922984,
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 48,
+        "git_blob": "587c7d5890c71416e12b290a5fa415672b07c3c5",
+        "sha256": "2f60af2a5023cc3e40fed241b3d0da791e6c56ca322117b04e38a39c2ff252e4"
+      },
+      "full_declaration": "def Decimal196Conjecture : Prop := IsLychrel 196",
+      "full_header": "def Decimal196Conjecture : Prop",
+      "header_identity": {
+        "bytes": 31,
+        "git_blob": "f93df1379e79b8eb8925d51a4b942d66077a7dfe",
+        "sha256": "c5681e28fa8c59722c03e7fa16693d1c1222d2ca072c8d98e6e285d6a47be0ab"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "Decimal196Conjecture",
+      "namespace": "Lychrel196",
+      "qualified_name": "Lychrel196.Decimal196Conjecture",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_end_utf16": 5873,
+      "source_start_utf16": 5825
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          22
+        ],
+        "source": {
+          "bytes": 5905,
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "object": {
+          "bytes": 179352,
+          "git_blob": "3ae69e1e79008df68bc09ca9ebe39186cd8388eb",
+          "sha256": "3e2e64efec441b8d1268bfef12a2bc68e2ded6b4beda7466df464a27677c3dd1"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            22
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 128,
+        "git_blob": "cd11607635f68243d16c08752ca28633f3581b0e",
+        "sha256": "11b61869806d9e2a2a648442eb37f442f683987595fc4c010ace9405eb69d4ad"
+      },
+      "full_declaration": "noncomputable def actualRuns (q : Nat → Nat) (L n : Nat) : List Run :=\n  reducedRuns (halfWord (rows q L n) (fullWidth q L n))",
+      "full_header": "noncomputable def actualRuns (q : Nat → Nat) (L n : Nat) : List Run",
+      "header_identity": {
+        "bytes": 69,
+        "git_blob": "d0ee119d4df2037ec4f098df7e064b2d14abbd89",
+        "sha256": "e87ee11ea1c7d87dc961bf7655d7f2502b9b604f48a5a02c5ad71c6fc64cd14e"
+      },
+      "module": "P196.CarrySwitchMaximalRuns",
+      "name": "actualRuns",
+      "namespace": "N152CarrySeparation.CarrySwitchMaximalRuns",
+      "qualified_name": "N152CarrySeparation.CarrySwitchMaximalRuns.actualRuns",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 5905,
+        "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+        "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+      },
+      "source_end_utf16": 1482,
+      "source_start_utf16": 1356
+    },
+    {
+      "module": "P196.CarrySwitchMaximalRuns",
+      "namespace": "N152CarrySeparation.CarrySwitchMaximalRuns",
+      "name": "actualLengths",
+      "qualified_name": "N152CarrySeparation.CarrySwitchMaximalRuns.actualLengths",
+      "source": {
+        "bytes": 5905,
+        "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+        "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+      },
+      "source_start_utf16": 1708,
+      "source_end_utf16": 1844,
+      "full_declaration": "noncomputable def actualLengths (q : Nat → Nat) (L d : Nat)\n    (n : Nat) (i : Fin d) : Nat :=\n  ((actualRuns q L n).getD i.val (0,0)).2",
+      "full_header": "noncomputable def actualLengths (q : Nat → Nat) (L d : Nat)\n    (n : Nat) (i : Fin d) : Nat",
+      "declaration_identity": {
+        "git_blob": "6741ea528431c1477c9cc637574d907e74f57c45",
+        "bytes": 138,
+        "sha256": "0ab8d2226989a2d62ff12b4eb87afe77203b6e15a1315349fe3cbd62c50d138f"
+      },
+      "header_identity": {
+        "git_blob": "328f62dc89afe8becd2f5508ddc0728162c392a8",
+        "bytes": 93,
+        "sha256": "1ae7d2f53bb4f54f2895f3e1bd13365c1bbf2e0dd91caab25a39e2bdf52e2168"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          22
+        ],
+        "source": {
+          "bytes": 5905,
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "object": {
+          "bytes": 179352,
+          "git_blob": "3ae69e1e79008df68bc09ca9ebe39186cd8388eb",
+          "sha256": "3e2e64efec441b8d1268bfef12a2bc68e2ded6b4beda7466df464a27677c3dd1"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            22
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact current original defining source and original qualified scope retained."
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          22
+        ],
+        "source": {
+          "bytes": 5905,
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "object": {
+          "bytes": 179352,
+          "git_blob": "3ae69e1e79008df68bc09ca9ebe39186cd8388eb",
+          "sha256": "3e2e64efec441b8d1268bfef12a2bc68e2ded6b4beda7466df464a27677c3dd1"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            22
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 230,
+        "git_blob": "cbe0948785c79316f7f6c5552078133b963b96ca",
+        "sha256": "2cdb052cab279d07e05c16e90b398b583c810f05153ced8d96a6e79f47fd7721"
+      },
+      "full_declaration": "def ActualControl (q : Nat → Nat) (L threshold : Nat)\n    (pattern center : List Nat) (_K n : Nat) : Prop :=\n  threshold+12≤n ∧ (actualRuns q L n).map Prod.fst=pattern ∧\n    centerWord (rows q L n) (fullWidth q L n)=center",
+      "full_header": "def ActualControl (q : Nat → Nat) (L threshold : Nat)\n    (pattern center : List Nat) (_K n : Nat) : Prop",
+      "header_identity": {
+        "bytes": 107,
+        "git_blob": "85a5718a7e2eb36f90ed4d8a60558b5fc9e3b66b",
+        "sha256": "11bed5e1370a5b0d48320b15f95711910717267e78e063d5ba6e2299524b8b52"
+      },
+      "module": "P196.CarrySwitchMaximalRuns",
+      "name": "ActualControl",
+      "namespace": "N152CarrySeparation.CarrySwitchMaximalRuns",
+      "qualified_name": "N152CarrySeparation.CarrySwitchMaximalRuns.ActualControl",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 5905,
+        "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+        "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+      },
+      "source_end_utf16": 1706,
+      "source_start_utf16": 1484
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          34
+        ],
+        "source": {
+          "bytes": 14763,
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "object": {
+          "bytes": 351928,
+          "git_blob": "2ce28fb6fe6e2d110ad22465cbd8ab8a20a37218",
+          "sha256": "0411655ed0299b009ca8098613aa8474aa1c0fca889739733a214e118068a1b0"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            34
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 38,
+        "git_blob": "93fb934dbc822313e66f47cb72fd05ba72dff061",
+        "sha256": "7aeedf861f0908fdaf94a16b15aea244fccf4434cd4e6de6d5f80c05f30eeaf9"
+      },
+      "full_declaration": "abbrev Control := List Nat × List Nat",
+      "full_header": "abbrev Control",
+      "header_identity": {
+        "bytes": 14,
+        "git_blob": "cf41b0c9644e914730779bc2e8cf85f0466936dd",
+        "sha256": "7830adcd73cebf4697e0d54bdfe6d278724a1b4aa573069809e79295cc17c706"
+      },
+      "module": "P196.CarrySwitchOriginalPeriodicFamily",
+      "name": "Control",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.Control",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 14763,
+        "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+        "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+      },
+      "source_end_utf16": 1533,
+      "source_start_utf16": 1496
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          34
+        ],
+        "source": {
+          "bytes": 14763,
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "object": {
+          "bytes": 351928,
+          "git_blob": "2ce28fb6fe6e2d110ad22465cbd8ab8a20a37218",
+          "sha256": "0411655ed0299b009ca8098613aa8474aa1c0fca889739733a214e118068a1b0"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            34
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 76,
+        "git_blob": "eff25c5b5195540d69d166d6da99c647b010056a",
+        "sha256": "98fbc6658ed3e307a9936993206aa2a4e53a9feba4772efd886adbd33c59efb7"
+      },
+      "full_declaration": "abbrev Candidate := Sigma (fun c : Control => Fin c.1.length → Option Nat)",
+      "full_header": "abbrev Candidate",
+      "header_identity": {
+        "bytes": 16,
+        "git_blob": "6b2ee0cc45750a29c69f964f3ece4c75d7c662d0",
+        "sha256": "674bb457199b9132baed1e8cf6def684dddee0fe45a48867a4ae6979b0c89c4a"
+      },
+      "module": "P196.CarrySwitchOriginalPeriodicFamily",
+      "name": "Candidate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.Candidate",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 14763,
+        "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+        "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+      },
+      "source_end_utf16": 1689,
+      "source_start_utf16": 1615
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          36
+        ],
+        "source": {
+          "bytes": 12321,
+          "git_blob": "7e3edd3ae28f1c8af6a6f28f4ed0bcbf00f9c92f",
+          "sha256": "b59a36a8626e198915f479b53b9a20b0e1f54c61960f86d6cff619deeebe0f37"
+        },
+        "object": {
+          "bytes": 318888,
+          "git_blob": "a8151e11d9b790403441a8ffbdbab3a9f63f788e",
+          "sha256": "7af857c1761c5a3b558de8faae4509e1394db0472f57be471ecf2ea1e1084b69"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            36
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 222,
+        "git_blob": "2876037f7f3e6e3c87aec81154763fbcf3365cbb",
+        "sha256": "0afaca41309539dcdc8fc7e8d07542d2f54783bcef3ae37d5a8dc97049839461"
+      },
+      "full_declaration": "def Realizes (q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (K n : Nat) : Prop :=\n  ActualControl q L threshold c.1.1 c.1.2 K n ∧\n    ∀ i, coordinateMatch (c.2 i) K\n      (actualLengths q L c.1.1.length n i)",
+      "full_header": "def Realizes (q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (K n : Nat) : Prop",
+      "header_identity": {
+        "bytes": 89,
+        "git_blob": "05f5a302af4c8bbbaeea1ea6d08e1a8132751c7e",
+        "sha256": "c75bd34126decd83a7bdba588f798df4ac1f2d1d6991b8574d1db61b4cc47ab0"
+      },
+      "module": "P196.CarrySwitchOriginalCommonWindow",
+      "name": "Realizes",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalCommonWindow",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalCommonWindow.Realizes",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 12321,
+        "git_blob": "7e3edd3ae28f1c8af6a6f28f4ed0bcbf00f9c92f",
+        "sha256": "b59a36a8626e198915f479b53b9a20b0e1f54c61960f86d6cff619deeebe0f37"
+      },
+      "source_end_utf16": 1557,
+      "source_start_utf16": 1341
+    },
+    {
+      "module": "P196.CarrySwitchCofinalProfile",
+      "namespace": "N152CarrySeparation.CarrySwitchCofinalProfile",
+      "name": "coordinateMatch",
+      "qualified_name": "N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch",
+      "source": {
+        "bytes": 7332,
+        "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+        "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+      },
+      "source_start_utf16": 494,
+      "source_end_utf16": 605,
+      "full_declaration": "def coordinateMatch (o : Option Nat) (K x : Nat) : Prop :=\n  match o with\n  | some a => x = a\n  | none => K ≤ x",
+      "full_header": "def coordinateMatch (o : Option Nat) (K x : Nat) : Prop",
+      "declaration_identity": {
+        "git_blob": "20b556223537f1f6165715417b4eef0d4edfbd18",
+        "bytes": 113,
+        "sha256": "2ad6bf1ede40c3df25f81f1fd4156074bf2b03e2a3543dbc1965661c9f6fcc1e"
+      },
+      "header_identity": {
+        "git_blob": "2b75a772ff059b09030f6e614540479ce1acfdda",
+        "bytes": 55,
+        "sha256": "8b6e18aef5fa97a69f0a69bbd7b6974e56ece9be8ddf07d2093b5008d1851ba9"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          0
+        ],
+        "source": {
+          "bytes": 7332,
+          "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813",
+          "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f"
+        },
+        "object": {
+          "bytes": 206216,
+          "git_blob": "9570b91b282805277410d3f89931a0099fe23572",
+          "sha256": "d9bdd20cc466148fea9e489f7e30f1c9e666bbcfe6e4eb83b7800fd1dd6cd907"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            0
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact current original defining source and original qualified scope retained."
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+      "name": "markedPattern",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.markedPattern",
+      "source": {
+        "bytes": 16397,
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "source_start_utf16": 1054,
+      "source_end_utf16": 1194,
+      "full_declaration": "def markedPattern (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun :=\n  List.ofFn (fun i => (pattern[i],p i))",
+      "full_header": "def markedPattern (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun",
+      "declaration_identity": {
+        "git_blob": "d73fe0954bd418e5417332cfb57220d940a143ed",
+        "bytes": 142,
+        "sha256": "21051367911996fd64611f71dc14d82c9c30bbb177319317541b6ca6b6eb7479"
+      },
+      "header_identity": {
+        "git_blob": "c6d764be296dc02569980a222cb04aaa1aab7d3f",
+        "bytes": 99,
+        "sha256": "ef9a5f533b4cc6051f6026b011d038f747bb45df1b8578531eb3b226b6196b5d"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          47
+        ],
+        "source": {
+          "bytes": 16397,
+          "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+          "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+        },
+        "object": {
+          "bytes": 447968,
+          "git_blob": "ee2298f82f75ca2326d052a635c68b1dda9c906e",
+          "sha256": "599c326a617e3107a610af94d26744911e6832ca13e6ccea8974d372d6ff6e35"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            47
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact current original defining source and original qualified scope retained."
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          6
+        ],
+        "source": {
+          "bytes": 5886,
+          "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+          "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+        },
+        "object": {
+          "bytes": 365200,
+          "git_blob": "d2c180ef38a8b0924d47d0e0da2fcfcfa3995100",
+          "sha256": "3598a4c8d72815f63ac8f834d2fcbcb797e2577f5406b0f375d68a748f26fbdd"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            6
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 77,
+        "git_blob": "a90478c2dff65949809703f339b52c80671b40df",
+        "sha256": "279935609058b475bdd343ce257e815e9d7bbed5689ae000b05046f759402288"
+      },
+      "full_declaration": "def rows (q : Nat → Nat) (L t : Nat) : Nat → Nat :=\n  (iterPairs q L t).2",
+      "full_header": "def rows (q : Nat → Nat) (L t : Nat) : Nat → Nat",
+      "header_identity": {
+        "bytes": 52,
+        "git_blob": "cdcf414d574a8f836ba4d53a72197f8fc203aabc",
+        "sha256": "1e8258c4000a142d479e64c22375fe9e88a1ad5b54a6ec1a979aa7beea2f1117"
+      },
+      "module": "P196.CarrySwitchPhysicalEvolution",
+      "name": "rows",
+      "namespace": "N152CarrySeparation.CarrySwitchPhysicalEvolution",
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.rows",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 5886,
+        "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+        "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+      },
+      "source_end_utf16": 441,
+      "source_start_utf16": 368
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          6
+        ],
+        "source": {
+          "bytes": 5886,
+          "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+          "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+        },
+        "object": {
+          "bytes": 365200,
+          "git_blob": "d2c180ef38a8b0924d47d0e0da2fcfcfa3995100",
+          "sha256": "3598a4c8d72815f63ac8f834d2fcbcb797e2577f5406b0f375d68a748f26fbdd"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            6
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 74,
+        "git_blob": "71d517a07758141e7ecc83081b4f7038a89cea45",
+        "sha256": "4ee283ccf1a7256f552b2ad82f9245a120a681e0726fd01bfafca70fe3aa0ed8"
+      },
+      "full_declaration": "def fullWidth (q : Nat → Nat) (L t : Nat) : Nat :=\n  (iterPairs q L t).1",
+      "full_header": "def fullWidth (q : Nat → Nat) (L t : Nat) : Nat",
+      "header_identity": {
+        "bytes": 49,
+        "git_blob": "bcc21aa6dd3b148ec5c92650e43551fe5f133193",
+        "sha256": "e31c5250853fe1361859788f9cea1835dc23e75a8640ada3bb870b25ba696466"
+      },
+      "module": "P196.CarrySwitchPhysicalEvolution",
+      "name": "fullWidth",
+      "namespace": "N152CarrySeparation.CarrySwitchPhysicalEvolution",
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.fullWidth",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 5886,
+        "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+        "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+      },
+      "source_end_utf16": 515,
+      "source_start_utf16": 443
+    },
+    {
+      "module": "P196.CarrySwitchStockLineage",
+      "namespace": "N152CarrySeparation.CarrySwitchStockLineage",
+      "name": "stockLengths",
+      "qualified_name": "N152CarrySeparation.CarrySwitchStockLineage.stockLengths",
+      "source": {
+        "git_blob": "b3544bca6184978da2c6a02272ce8b56fe9feb73",
+        "bytes": 33198,
+        "sha256": "eaeda6dd564a341c46ee67039c8e025d4c30af2fdcf1671e2eb6fed3d10faad7"
+      },
+      "source_start_utf16": 1574,
+      "source_end_utf16": 1745,
+      "full_declaration": "def stockLengths : List MarkedRun → List Run → List Nat\n  | (_,none)::ps, (_,n)::rs => n::stockLengths ps rs\n  | (_,some _)::ps, _::rs => stockLengths ps rs\n  | _, _ => []",
+      "full_header": "def stockLengths : List MarkedRun → List Run → List Nat",
+      "declaration_identity": {
+        "git_blob": "40ff998d12eb9c861f13322ec0f3bb78403b1cf5",
+        "bytes": 175,
+        "sha256": "7a97c5ab3468e95690186d373592f5c65c1cbf32d53f3fb1a2dc2ea482635dd5"
+      },
+      "header_identity": {
+        "git_blob": "55adf6ee86e0a7d5ee9e09d19b8021b5e3b58f3f",
+        "bytes": 59,
+        "sha256": "3dafc834d8fb84fab04bc73318e9eeae9c258e70aa9fec770b1c9e16253fcb97"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          50
+        ],
+        "source": {
+          "git_blob": "b3544bca6184978da2c6a02272ce8b56fe9feb73",
+          "bytes": 33198,
+          "sha256": "eaeda6dd564a341c46ee67039c8e025d4c30af2fdcf1671e2eb6fed3d10faad7"
+        },
+        "object": {
+          "bytes": 1319544,
+          "git_blob": "17c4f66f231267e3d6776cabb4998b73a0505868",
+          "sha256": "57096a7c56c85d812a5e83ce64ced175deff1fea23edecdcbe9d43039a86fa2c"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            50
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact current original defining source and original qualified scope retained."
+    },
+    {
+      "module": "P196.CarrySwitchStockCycleReturns",
+      "namespace": "N152CarrySeparation.CarrySwitchStockCycleReturns",
+      "name": "actualStock",
+      "qualified_name": "N152CarrySeparation.CarrySwitchStockCycleReturns.actualStock",
+      "source": {
+        "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+        "bytes": 9338,
+        "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+      },
+      "source_start_utf16": 1412,
+      "source_end_utf16": 1669,
+      "full_declaration": "noncomputable def actualStock (q : Nat → Nat) (L : Nat) (c : Candidate)\n    (n j i : Nat) : Int :=\n  Int.ofNat ((stockLengths\n    (markedPattern (iterate profileSuccessor j c).1.1\n      (iterate profileSuccessor j c).2)\n    (actualRuns q L (n+j))).getD i 0)",
+      "full_header": "noncomputable def actualStock (q : Nat → Nat) (L : Nat) (c : Candidate)\n    (n j i : Nat) : Int",
+      "declaration_identity": {
+        "git_blob": "327e706201d7d48d0f36aa0e0b9a927dcec4fbbf",
+        "bytes": 259,
+        "sha256": "842fc09401706a0b201e840fe89fb41b2a7d6f4ba03c0399c71392f3b478ab11"
+      },
+      "header_identity": {
+        "git_blob": "853fc7263c1bae799206d07f353aa1faefaf89e1",
+        "bytes": 97,
+        "sha256": "df45c96be590c991fbd8d2a8e9bef6fc8b5a2cd4789739bc9d70250b449e28a1"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          52
+        ],
+        "source": {
+          "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+          "bytes": 9338,
+          "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+        },
+        "object": {
+          "bytes": 289872,
+          "git_blob": "a0db1ab3c73c757abb8874c0b207b65bdfcde3cf",
+          "sha256": "5f40de88c8ceea87e9bace253f8940a423b84f14c9d5de9095d1f1275e9adadf"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            52
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact current original defining source and original qualified scope retained."
+    },
+    {
+      "module": "P196.CarrySwitchStockCycleReturns",
+      "namespace": "N152CarrySeparation.CarrySwitchStockCycleReturns",
+      "name": "profileStockShift",
+      "qualified_name": "N152CarrySeparation.CarrySwitchStockCycleReturns.profileStockShift",
+      "source": {
+        "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+        "bytes": 9338,
+        "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+      },
+      "source_start_utf16": 1749,
+      "source_end_utf16": 1967,
+      "full_declaration": "def profileStockShift (c : Candidate) (i j : Nat) : Int :=\n  signedStockShift\n    (markedPattern (iterate profileSuccessor j c).1.1\n      (iterate profileSuccessor j c).2)\n    (iterate profileSuccessor j c).1.2.head? i",
+      "full_header": "def profileStockShift (c : Candidate) (i j : Nat) : Int",
+      "declaration_identity": {
+        "git_blob": "fe95697f89127ac265afb2b4eac90b81f14f20e2",
+        "bytes": 218,
+        "sha256": "4c748b7168882b80cd5dd2ec3638a634784d46b0681c5c5e44af33c186eeeb63"
+      },
+      "header_identity": {
+        "git_blob": "b84fc0110102de386fb0741ebc1fc1893ded21db",
+        "bytes": 55,
+        "sha256": "ab6ea584a9b0363b662c13361121adaa79b55b7cf241bfb6a659377bd5e867ad"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          52
+        ],
+        "source": {
+          "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+          "bytes": 9338,
+          "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+        },
+        "object": {
+          "bytes": 289872,
+          "git_blob": "a0db1ab3c73c757abb8874c0b207b65bdfcde3cf",
+          "sha256": "5f40de88c8ceea87e9bace253f8940a423b84f14c9d5de9095d1f1275e9adadf"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            52
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact current original defining source and original qualified scope retained."
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          52
+        ],
+        "source": {
+          "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+          "bytes": 9338,
+          "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+        },
+        "object": {
+          "bytes": 289872,
+          "git_blob": "a0db1ab3c73c757abb8874c0b207b65bdfcde3cf",
+          "sha256": "5f40de88c8ceea87e9bace253f8940a423b84f14c9d5de9095d1f1275e9adadf"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            52
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 94,
+        "git_blob": "f0750ed7c7f8e588082408f8d523f8eba5b537ab",
+        "sha256": "99934dc63714e3b6dda2a750a61bf5e5c92a59be338782c6158478a4c93fdd1e"
+      },
+      "full_declaration": "def cycleStockShift (c : Candidate) (p i : Nat) : Int :=\n  prefixSum (profileStockShift c i) p",
+      "full_header": "def cycleStockShift (c : Candidate) (p i : Nat) : Int",
+      "header_identity": {
+        "bytes": 53,
+        "git_blob": "16af73606b5be16336f3f7af8e660a0b499d283b",
+        "sha256": "c1553fad74093051bd2807623c554c334b17dfd308a1e293529e1e2ab985be2e"
+      },
+      "module": "P196.CarrySwitchStockCycleReturns",
+      "name": "cycleStockShift",
+      "namespace": "N152CarrySeparation.CarrySwitchStockCycleReturns",
+      "qualified_name": "N152CarrySeparation.CarrySwitchStockCycleReturns.cycleStockShift",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 9338,
+        "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+        "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+      },
+      "source_end_utf16": 2122,
+      "source_start_utf16": 2028
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          33
+        ],
+        "source": {
+          "bytes": 8229,
+          "git_blob": "bb89f4a54487d837dc231e0c95331ec7520792f7",
+          "sha256": "27b317aad574c98034a57916a7d81201194b2aa6e14b7c3aa2455dd524a21013"
+        },
+        "object": {
+          "bytes": 226888,
+          "git_blob": "a0f912693836d5812bc2260de373b0e8f4778f99",
+          "sha256": "6e923fd58c5a6bf5a01bb2a1b5020f9d37c986edf1e3ba3c89d6a49557968267"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            33
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 109,
+        "git_blob": "706c6b57af48300971c086b1d2abe53a5131c55b",
+        "sha256": "f2c9de3abe05e34017578f0d8819c4570631f5d6867190a320915d57e95f01b8"
+      },
+      "full_declaration": "def iterate {α : Type u} (F : α → α) : Nat → α → α\n  | 0, x => x\n  | k + 1, x => F (iterate F k x)",
+      "full_header": "def iterate {α : Type u} (F : α → α) : Nat → α → α",
+      "header_identity": {
+        "bytes": 61,
+        "git_blob": "be25effc7da6f3dd380ecaa6c0d2e9da26c77724",
+        "sha256": "5257c02473d9ab023e9135abc41d0ba6bb50b6656479f201c720967dcf058ea8"
+      },
+      "module": "P196.OriginalArithmeticGuard.FinitePredecessorCoverage",
+      "name": "iterate",
+      "namespace": "P196.OriginalArithmeticGuard.FinitePredecessorCoverage",
+      "qualified_name": "P196.OriginalArithmeticGuard.FinitePredecessorCoverage.iterate",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 8229,
+        "git_blob": "bb89f4a54487d837dc231e0c95331ec7520792f7",
+        "sha256": "27b317aad574c98034a57916a7d81201194b2aa6e14b7c3aa2455dd524a21013"
+      },
+      "source_end_utf16": 580,
+      "source_start_utf16": 482
+    },
+    {
+      "module": "P196.CarrySwitchOriginalContactForward",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalContactForward",
+      "name": "supplied_reserve_forward_window",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalContactForward.supplied_reserve_forward_window",
+      "source": {
+        "git_blob": "879382a73c480ee1d4b64e892499a7558249676c",
+        "bytes": 7814,
+        "sha256": "9326161c131223dda3ee8949d0160933f355d1d141054109ebfe78ae3e26bb1d"
+      },
+      "source_start_utf16": 2424,
+      "source_end_utf16": 3629,
+      "full_declaration": "theorem supplied_reserve_forward_window\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K S n : Nat)\n    (hStart : Realizes q L threshold c (max K 1+2*S) n) :\n    ∀ j, j≤S →\n      Realizes q L threshold (iterate profileSuccessor j c) K (n+j) := by\n  have hOne : 1≤max K 1 := Nat.le_max_right K 1\n  have hK : K≤max K 1 := Nat.le_max_left K 1\n  have hWindow : ∀ j, j≤S →\n      Realizes q L threshold (iterate profileSuccessor j c)\n        (max K 1+2*S-2*j) (n+j) := by\n    intro j\n    induction j with\n    | zero =>\n        intro _\n        simpa only [iterate,Nat.mul_zero,Nat.sub_zero,Nat.add_zero] using hStart\n    | succ j ih =>\n        intro hj\n        have hCurrent := ih (by omega)\n        have he : max K 1+2*S-2*j=(max K 1+2*S-2*(j+1))+2 := by omega\n        rw [he] at hCurrent\n        have hNext := original_realizes_step_with_reserve q L threshold ha\n          (iterate profileSuccessor j c) (max K 1+2*S-2*(j+1)) (n+j)\n          (by omega) hCurrent\n        simpa only [iterate,Nat.add_assoc] using hNext\n  intro j hj\n  exact realizes_downward q L threshold (iterate profileSuccessor j c)\n    K (max K 1+2*S-2*j) (n+j) (by omega) (hWindow j hj)",
+      "full_header": "theorem supplied_reserve_forward_window\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K S n : Nat)\n    (hStart : Realizes q L threshold c (max K 1+2*S) n) :\n    ∀ j, j≤S →\n      Realizes q L threshold (iterate profileSuccessor j c) K (n+j)",
+      "declaration_identity": {
+        "git_blob": "695a9406049cdc021d7f34052399b02473bd6767",
+        "bytes": 1223,
+        "sha256": "2c759d8cdb5db236d14b9f21a7d69f6ca2d88d7a9bf5e07d6c4603166eac9c8a"
+      },
+      "header_identity": {
+        "git_blob": "5f43bcc40b373f7a879ca8078976f90c9b089e99",
+        "bytes": 302,
+        "sha256": "d32dc5c0fb1941249accfae6e38988f25c6a9d92116483516579b9f6f363f328"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          67
+        ],
+        "source": {
+          "git_blob": "879382a73c480ee1d4b64e892499a7558249676c",
+          "bytes": 7814,
+          "sha256": "9326161c131223dda3ee8949d0160933f355d1d141054109ebfe78ae3e26bb1d"
+        },
+        "object": {
+          "bytes": 458024,
+          "git_blob": "3d97e671420a109bd82f4d6e579d4c75f6a9a693",
+          "sha256": "3bf85a002c4a7e0ead089c26e58c3b690cd960d3a52924f98e0041795bff3422"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            67
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact current original defining source and original qualified scope retained."
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          48
+        ],
+        "source": {
+          "bytes": 7544,
+          "git_blob": "23949ad45bd88de0d7acd26596be44f440ac9614",
+          "sha256": "ac856e6a9161b1c342000afa3a6c4dbd74b5f78de3d625cbd45d6178934e05ae"
+        },
+        "object": {
+          "bytes": 88592,
+          "git_blob": "12db44ce9d5230c561dda25e2eea4696ab9e98b5",
+          "sha256": "0a49f5a2da8257b319ed6370d9a43109a1310c5a57450d4c44aa56f42b41497b"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            48
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 158,
+        "git_blob": "acae121459bdfcb0f846d7ac0e45dc4c5154fa7a",
+        "sha256": "8f6629de11db2234952d6d0c62be364dde1e4c56bee2c3f07e8e50b7b4d1ddb2"
+      },
+      "full_declaration": "def profileSuccessor (c : Candidate) :\n    Candidate := ⟨(targetPattern c.1.1 c.1.2 c.2, targetCenter c.1.1 c.1.2 c.2),\n    targetProfile c.1.1 c.1.2 c.2⟩",
+      "full_header": "def profileSuccessor (c : Candidate) :\n    Candidate",
+      "header_identity": {
+        "bytes": 52,
+        "git_blob": "19de30d02388f803415108ee629aabb6f52520fb",
+        "sha256": "09e2836ac0929db5581d8fdab7b352a330588b9641783bbe6e099cc8a83d2ff2"
+      },
+      "module": "P196.CarrySwitchOriginalPhysicalPeriodicity",
+      "name": "profileSuccessor",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.profileSuccessor",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 7544,
+        "git_blob": "23949ad45bd88de0d7acd26596be44f440ac9614",
+        "sha256": "ac856e6a9161b1c342000afa3a6c4dbd74b5f78de3d625cbd45d6178934e05ae"
+      },
+      "source_end_utf16": 1749,
+      "source_start_utf16": 1595
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          52
+        ],
+        "source": {
+          "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+          "bytes": 9338,
+          "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+        },
+        "object": {
+          "bytes": 289872,
+          "git_blob": "a0db1ab3c73c757abb8874c0b207b65bdfcde3cf",
+          "sha256": "5f40de88c8ceea87e9bace253f8940a423b84f14c9d5de9095d1f1275e9adadf"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            52
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 484,
+        "git_blob": "c9aab09c748dfec0942de5ca400318c6c9b50d25",
+        "sha256": "ecb4bd948526932f59f54cc3fb686f5c4431b5ce4a74ead4deaf93d35b47896d"
+      },
+      "full_declaration": "theorem profile_cycle_phase (c : Candidate) (p : Nat)\n    (hReturn : iterate profileSuccessor p c = c) (s k : Nat) :\n    iterate profileSuccessor (s+p*k) c = iterate profileSuccessor s c := by\n  have hlocal (t : Nat) :\n      iterate profileSuccessor (t+p) c = iterate profileSuccessor t c := by\n    rw [Nat.add_comm t p, iterate_add, hReturn]\n  induction k with\n  | zero => simp only [Nat.mul_zero, Nat.add_zero]\n  | succ k ih =>\n      rw [Nat.mul_succ, ← Nat.add_assoc, hlocal, ih]",
+      "full_header": "theorem profile_cycle_phase (c : Candidate) (p : Nat)\n    (hReturn : iterate profileSuccessor p c = c) (s k : Nat) :\n    iterate profileSuccessor (s+p*k) c = iterate profileSuccessor s c",
+      "header_identity": {
+        "bytes": 186,
+        "git_blob": "33f8e0b859309f3a7959058ec118692b1213b9b0",
+        "sha256": "aac7490909e20fcaeba8b5f057c38a43dc1eadfcdf749c60c25a3c7add1760bc"
+      },
+      "module": "P196.CarrySwitchStockCycleReturns",
+      "name": "profile_cycle_phase",
+      "namespace": "N152CarrySeparation.CarrySwitchStockCycleReturns",
+      "qualified_name": "N152CarrySeparation.CarrySwitchStockCycleReturns.profile_cycle_phase",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 9338,
+        "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+        "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+      },
+      "source_end_utf16": 2757,
+      "source_start_utf16": 2275
+    },
+    {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          12
+        ],
+        "source": {
+          "bytes": 13655,
+          "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528",
+          "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444"
+        },
+        "object": {
+          "bytes": 637336,
+          "git_blob": "c9e96c23a2a559cb89edc1a55817b21dfe4fb810",
+          "sha256": "bb12245a14e2ba53a4e4ca5722d0fce8729ac3cc5eb2f1a48086a30e61f7a601"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            12
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 96,
+        "git_blob": "c95b195dc9f26fc234e3bd07b545ee44318a5c92",
+        "sha256": "00f6a2b31fa69e6e3368185bc4dce98e8864d1c175916f3ac41acef6d8502141"
+      },
+      "full_declaration": "def centerWord (q : Nat → Nat) (L : Nat) : List Nat :=\n  if L % 2 = 0 then [] else [q (L / 2)]",
+      "full_header": "def centerWord (q : Nat → Nat) (L : Nat) : List Nat",
+      "header_identity": {
+        "bytes": 53,
+        "git_blob": "f2a635f9cb7ad00a14f8f117dc9e71ea745a4a1e",
+        "sha256": "8c2e1a4d2dc73801e746363a2a7637374413f26a836d06f0b53bfe5493f5f35a"
+      },
+      "module": "P196.CarrySwitchPhysicalSeeds",
+      "name": "centerWord",
+      "namespace": "N152CarrySeparation.CarrySwitchPhysicalSeeds",
+      "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalSeeds.centerWord",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 13655,
+        "git_blob": "941f01c0e89f0d07a77418ab60e3285529746528",
+        "sha256": "0db6ea5556621ed90be0bb89182175cc5b29397ee4005430d2f4ae3e17c5a444"
+      },
+      "source_end_utf16": 785,
+      "source_start_utf16": 691
+    },
+    {
+      "module": "P196.CarrySwitchOriginalSuppliedPeriodicTail",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail",
+      "name": "supplied_window_stock_phases",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail.supplied_window_stock_phases",
+      "source": {
+        "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+        "bytes": 14116,
+        "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+      },
+      "source_start_utf16": 7262,
+      "source_end_utf16": 9132,
+      "full_declaration": "theorem supplied_window_stock_phases\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n t : Nat)\n    (hWindow : ∀ j, j≤t →\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) :\n    ∀ s k, s+p*k≤t →\n      iterate profileSuccessor (s+p*k) c=iterate profileSuccessor s c ∧\n      ∀ i : Nat, actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i := by\n  have hStable (j : Nat) :\n      candidateRank (iterate profileSuccessor j c)=candidateRank c := by\n    have hReturn' : iterate profileSuccessor (p*(j+1)) c=c := by\n      simpa only [Nat.zero_add,iterate] using\n        profile_cycle_phase c p hReturn 0 (j+1)\n    have hBound : j≤p*(j+1) := by\n      have hm := Nat.mul_le_mul_right (j+1) hp\n      simp only [Nat.one_mul] at hm\n      omega\n    exact periodic_phase_rank c (p*(j+1)) j hReturn' hBound\n  have hSum (j : Nat) (hj : j≤t) (i : Nat) :\n      actualStock q L c n j i =\n        actualStock q L c n 0 i+prefixSum (profileStockShift c i) j := by\n    apply actual_stock_prefix q L c n t i ?_ j hj\n    intro r hr\n    have hRanks :\n        candidateRank (profileSuccessor (iterate profileSuccessor r c)) =\n          candidateRank (iterate profileSuccessor r c) := by\n      simpa only [iterate] using (hStable (r+1)).trans (hStable r).symm\n    have hStep := supplied_rank_preserving_stock_step q L threshold ha\n      (iterate profileSuccessor r c) hRanks (n+r)\n      (hWindow r (by omega))\n    simpa only [actualStock,profileStockShift,iterate,Nat.add_assoc]\n      using hStep.2.2 i\n  intro s k hsk\n  refine ⟨profile_cycle_phase c p hReturn s k,?_⟩\n  intro i\n  have hEnd := hSum (s+p*k) hsk i\n  have hStart := hSum s (by omega) i\n  rw [cycle_prefix_formula c p hReturn s k i] at hEnd\n  omega",
+      "full_header": "theorem supplied_window_stock_phases\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n t : Nat)\n    (hWindow : ∀ j, j≤t →\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) :\n    ∀ s k, s+p*k≤t →\n      iterate profileSuccessor (s+p*k) c=iterate profileSuccessor s c ∧\n      ∀ i : Nat, actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i",
+      "declaration_identity": {
+        "git_blob": "19709f5f2b2563b0f80018fbb328b71acaad29fb",
+        "bytes": 1896,
+        "sha256": "7ff178fd4c807c8554f0f5d511e2c0c2eadd1338801fcb7b0f48e36046471e9b"
+      },
+      "header_identity": {
+        "git_blob": "40dd1cfa89776c5617c1e4fcdb1b8b5803724620",
+        "bytes": 541,
+        "sha256": "312754046469e27193bb0f5230780c6c67f137cd1ff92c0df33743f66a7bf56e"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          90
+        ],
+        "source": {
+          "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+          "bytes": 14116,
+          "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+        },
+        "object": {
+          "bytes": 435688,
+          "git_blob": "0275a78566d62eb930ef6e627eafa7aa617fffc9",
+          "sha256": "f001712b5fbf3d78f47c3f6a2cf75bbc1a4fe110ddcd207ced73055cfd8663fd"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "status": "SOURCE_ONLY_UNCOMPILED_PARENT_NO_NATIVE_CREDIT",
+          "source": {
+            "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+            "bytes": 14116,
+            "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+          },
+          "API": {
+            "git_blob": "b2692154643826393a7e0122c952247fa0526545",
+            "bytes": 78895,
+            "sha256": "345f62b827101fefcfc87ba372e58ed2b1ef438cabfa28bf557668084da640cd"
+          },
+          "independent_peer": {
+            "status": "PENDING_SEPARATE_FRONTIER_REVIEW"
+          }
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact public source-only supplier; no native credit."
+    },
+    {
+      "module": "P196.CarrySwitchOriginalSuppliedPeriodicTail",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail",
+      "name": "supplied_nondepleting_tail",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail.supplied_nondepleting_tail",
+      "source": {
+        "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+        "bytes": 14116,
+        "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+      },
+      "source_start_utf16": 11811,
+      "source_end_utf16": 13785,
+      "full_declaration": "theorem supplied_nondepleting_tail\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat,\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i) := by\n  have hStarts (k : Nat) :\n      Realizes q L threshold c (2*p+3) (n+p*k) := by\n    induction k with\n    | zero => simpa only [Nat.mul_zero,Nat.add_zero] using hStart\n    | succ k ih =>\n        have hNext := supplied_period_restores_reserve q L threshold ha\n          c p hp hReturn hNonnegative (n+p*k) ih\n        simpa only [Nat.mul_succ,Nat.add_assoc] using hNext\n  have hBlocks (k s : Nat) (hs : s≤p) :\n      Realizes q L threshold (iterate profileSuccessor s c) 3 (n+p*k+s) :=\n    realizes_downward q L threshold (iterate profileSuccessor s c)\n      3 (2*p+3-2*s) (n+p*k+s) (by omega)\n      (pointwise_period_window q L threshold ha c p (n+p*k) (hStarts k) s hs)\n  have hTail (j : Nat) :\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j) := by\n    let k := j/p\n    let s := j%p\n    have hs : s≤p := Nat.le_of_lt (Nat.mod_lt j hp)\n    have hDecomp : s+p*k=j := Nat.mod_add_div j p\n    have hPhase : iterate profileSuccessor j c =\n        iterate profileSuccessor s c := by\n      simpa only [hDecomp] using profile_cycle_phase c p hReturn s k\n    have hTime : n+p*k+s=n+j := by omega\n    have hActual := hBlocks k s hs\n    rw [hTime] at hActual\n    rw [hPhase]\n    exact hActual\n  refine ⟨hStarts,hTail,?_⟩\n  intro s k i\n  exact (supplied_window_stock_phases q L threshold ha c p hp hReturn\n    n (s+p*k) (fun j _ => hTail j) s k (Nat.le_refl (s+p*k))).2 i",
+      "full_header": "theorem supplied_nondepleting_tail\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat,\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i)",
+      "declaration_identity": {
+        "git_blob": "9884fff98bb6f7b5f340e87cb8fd4e2dfbc4f938",
+        "bytes": 1998,
+        "sha256": "e986d4bd0e266ca6cb64b4fe7e097fa729bfebaafcf93db674ab8a066d71fa14"
+      },
+      "header_identity": {
+        "git_blob": "232bbb1e1ba0057fb130927dcd035828f3f9f037",
+        "bytes": 606,
+        "sha256": "a8bd080910717e2db1ee479f9867183f9f83c9db8dff590101bc86c463bc4153"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          90
+        ],
+        "source": {
+          "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+          "bytes": 14116,
+          "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+        },
+        "object": {
+          "bytes": 435688,
+          "git_blob": "0275a78566d62eb930ef6e627eafa7aa617fffc9",
+          "sha256": "f001712b5fbf3d78f47c3f6a2cf75bbc1a4fe110ddcd207ced73055cfd8663fd"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "status": "SOURCE_ONLY_UNCOMPILED_PARENT_NO_NATIVE_CREDIT",
+          "source": {
+            "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+            "bytes": 14116,
+            "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+          },
+          "API": {
+            "git_blob": "b2692154643826393a7e0122c952247fa0526545",
+            "bytes": 78895,
+            "sha256": "345f62b827101fefcfc87ba372e58ed2b1ef438cabfa28bf557668084da640cd"
+          },
+          "independent_peer": {
+            "status": "PENDING_SEPARATE_FRONTIER_REVIEW"
+          }
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact public source-only supplier; no native credit."
+    },
+    {
+      "module": "P196.CarrySwitchOriginalPeriodicSafety",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalPeriodicSafety",
+      "name": "badControl",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicSafety.badControl",
+      "source": {
+        "git_blob": "7121ab27156dddd6b9229559345c25a529d6f180",
+        "bytes": 12069,
+        "sha256": "3258fa9b107f87783d3c366f135905ccb6adbe189bbed615d856cf1d9cc349aa"
+      },
+      "source_start_utf16": 1944,
+      "source_end_utf16": 2059,
+      "full_declaration": "def badControl (c : Candidate) : Prop :=\n  (∀ a ∈ c.1.1 ++ c.1.2, a ≤ 9) ∨\n  (∀ a ∈ c.1.1 ++ c.1.2, a = 0 ∨ a = 11)",
+      "full_header": "def badControl (c : Candidate) : Prop",
+      "declaration_identity": {
+        "git_blob": "c92cc991a7fa2970a9d0a8f0da4a50b4e471e206",
+        "bytes": 129,
+        "sha256": "f2b2d55490961fa68daadbfa7324636753c64d683f3a86f4b1382ce5dc93622d"
+      },
+      "header_identity": {
+        "git_blob": "4aad185920923ade57b8cc32ef8ebb736a1e26fd",
+        "bytes": 37,
+        "sha256": "b0cfe7bee3a3165ed8718cd317608406b75e45fd29236cee9138c2381b89930a"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          88
+        ],
+        "source": {
+          "git_blob": "7121ab27156dddd6b9229559345c25a529d6f180",
+          "bytes": 12069,
+          "sha256": "3258fa9b107f87783d3c366f135905ccb6adbe189bbed615d856cf1d9cc349aa"
+        },
+        "object": {
+          "bytes": 216824,
+          "git_blob": "48fb288749719265a626e00c07c7f570fe0f5b79",
+          "sha256": "b46c911c5ef1f098dd5b818e90a72669dc8eef1eb5d5806c26fae62b90a988b9"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "status": "SOURCE_ONLY_UNCOMPILED_PARENT_NO_NATIVE_CREDIT",
+          "source": {
+            "git_blob": "7121ab27156dddd6b9229559345c25a529d6f180",
+            "bytes": 12069,
+            "sha256": "3258fa9b107f87783d3c366f135905ccb6adbe189bbed615d856cf1d9cc349aa"
+          },
+          "API": {
+            "git_blob": "159fc0cddd60c7ad2ba179a0268ae47362f2c83c",
+            "bytes": 734963,
+            "sha256": "2859ab82e606f1bcc14008507e6a152725b8f7ec9f408356f79714f750a77b32"
+          },
+          "independent_peer": {
+            "document": {
+              "git_blob": "0deec2c3f3ea6b5a8d1a25de474df981c4825dcc",
+              "bytes": 17175,
+              "sha256": "aa0fb1e5da2fa45fd2821ff10e1a83389e8f88e9faff41bdc830efbb911138dc"
+            },
+            "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING"
+          }
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact public source-only supplier; no native credit."
+    },
+    {
+      "module": "P196.CarrySwitchOriginalPeriodicSafety",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalPeriodicSafety",
+      "name": "realizes_bad_iff",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicSafety.realizes_bad_iff",
+      "source": {
+        "git_blob": "7121ab27156dddd6b9229559345c25a529d6f180",
+        "bytes": 12069,
+        "sha256": "3258fa9b107f87783d3c366f135905ccb6adbe189bbed615d856cf1d9cc349aa"
+      },
+      "source_start_utf16": 3553,
+      "source_end_utf16": 5224,
+      "full_declaration": "theorem realizes_bad_iff\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (h : Realizes q L threshold c K n) :\n    FoldedDecimal.BadWord (fullWidth q L n) (rows q L n) ↔\n      badControl c := by\n  have hAd := (original_row_bounds q L ha n).1\n  have hRuns :=\n    reducedRuns_spec (halfWord (rows q L n) (fullWidth q L n))\n  have hReduced : Reduced (actualRuns q L n) := hRuns.1\n  have hExpand : expand (actualRuns q L n) =\n      halfWord (rows q L n) (fullWidth q L n) := hRuns.2\n  have hAll (P : Nat → Prop) :\n      (∀ i, i < fullWidth q L n → P (rows q L n i)) ↔\n        (∀ a ∈ c.1.1 ++ c.1.2, P a) := by\n    apply (all_half_center_iff (rows q L n) (fullWidth q L n)\n      hAd.2.2.2.1 P).trans\n    rw [← hExpand, List.forall_mem_append, List.forall_mem_append,\n      all_expand_iff (actualRuns q L n) hReduced P,\n      h.1.2.1, h.1.2.2]\n  change\n    ((∀ i, i < fullWidth q L n → rows q L n i ≤ 9) ∨\n      (rows q L n 0 = 11 ∧\n        ∀ i, i < fullWidth q L n →\n          rows q L n i = 0 ∨ rows q L n i = 11)) ↔\n    ((∀ a ∈ c.1.1 ++ c.1.2, a ≤ 9) ∨\n      (∀ a ∈ c.1.1 ++ c.1.2, a = 0 ∨ a = 11))\n  constructor\n  · intro hb\n    rcases hb with hLow | ⟨_,hSparse⟩\n    · exact Or.inl ((hAll (fun a => a ≤ 9)).mp hLow)\n    · exact Or.inr ((hAll (fun a => a = 0 ∨ a = 11)).mp hSparse)\n  · intro hb\n    rcases hb with hLow | hSparse\n    · exact Or.inl ((hAll (fun a => a ≤ 9)).mpr hLow)\n    · have hFull := (hAll (fun a => a = 0 ∨ a = 11)).mpr hSparse\n      refine Or.inr ⟨?_,hFull⟩\n      have hHead := hFull 0 hAd.1\n      have hPositive := hAd.2.1\n      rcases hHead with hz | he\n      · omega\n      · exact he",
+      "full_header": "theorem realizes_bad_iff\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K n : Nat)\n    (h : Realizes q L threshold c K n) :\n    FoldedDecimal.BadWord (fullWidth q L n) (rows q L n) ↔\n      badControl c",
+      "declaration_identity": {
+        "git_blob": "5f8a76f5b2b72e1558eee02643902e412006f599",
+        "bytes": 1745,
+        "sha256": "adbdee3babf5b24260a11ec25b78c15b29e3ea107410a14051ad8325edab6fd4"
+      },
+      "header_identity": {
+        "git_blob": "67c2e4cbf78df2a66274c2986a51e4d4a0ba0a4d",
+        "bytes": 259,
+        "sha256": "31b13a779b8eeda7c07cfc38763067faac598f464ccececb89672e92adb6654f"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          88
+        ],
+        "source": {
+          "git_blob": "7121ab27156dddd6b9229559345c25a529d6f180",
+          "bytes": 12069,
+          "sha256": "3258fa9b107f87783d3c366f135905ccb6adbe189bbed615d856cf1d9cc349aa"
+        },
+        "object": {
+          "bytes": 216824,
+          "git_blob": "48fb288749719265a626e00c07c7f570fe0f5b79",
+          "sha256": "b46c911c5ef1f098dd5b818e90a72669dc8eef1eb5d5806c26fae62b90a988b9"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "status": "SOURCE_ONLY_UNCOMPILED_PARENT_NO_NATIVE_CREDIT",
+          "source": {
+            "git_blob": "7121ab27156dddd6b9229559345c25a529d6f180",
+            "bytes": 12069,
+            "sha256": "3258fa9b107f87783d3c366f135905ccb6adbe189bbed615d856cf1d9cc349aa"
+          },
+          "API": {
+            "git_blob": "159fc0cddd60c7ad2ba179a0268ae47362f2c83c",
+            "bytes": 734963,
+            "sha256": "2859ab82e606f1bcc14008507e6a152725b8f7ec9f408356f79714f750a77b32"
+          },
+          "independent_peer": {
+            "document": {
+              "git_blob": "0deec2c3f3ea6b5a8d1a25de474df981c4825dcc",
+              "bytes": 17175,
+              "sha256": "aa0fb1e5da2fa45fd2821ff10e1a83389e8f88e9faff41bdc830efbb911138dc"
+            },
+            "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING"
+          }
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "Exact public source-only supplier; no native credit."
+    },
+    {
+      "module": "P196.CarrySwitchGlobalRank",
+      "namespace": "N152CarrySeparation.CarrySwitchGlobalRank",
+      "name": "infiniteRank",
+      "qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank",
+      "source": {
+        "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+        "bytes": 6865,
+        "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91"
+      },
+      "source_start_utf16": 736,
+      "source_end_utf16": 902,
+      "full_declaration": "def infiniteRank : (d : Nat) → (Fin d → Option Nat) → Nat\n  | 0, _ => 0\n  | d+1, p =>\n      (if p 0 = none then 1 else 0) +\n        infiniteRank d (fun i => p i.succ)",
+      "full_header": "def infiniteRank : (d : Nat) → (Fin d → Option Nat) → Nat",
+      "header_identity": {
+        "git_blob": "da8db1ba4841efed397fed6ddb2ea10261312001",
+        "bytes": 63,
+        "sha256": "ca098ed458e722d6577ed2d18cf716a0a8ce5451ee84eff04e3cfbdd6e6ffd64"
+      },
+      "declaration_identity": {
+        "git_blob": "0e4209bdaa2e091d3ace7a3402db3d1475455d37",
+        "bytes": 172,
+        "sha256": "2d60ce2bd440d8b79a05162eeb568149f6b9c368a87a05a6f3417058f49629ee"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          24
+        ],
+        "source": {
+          "bytes": 6865,
+          "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+          "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91"
+        },
+        "object": {
+          "bytes": 211096,
+          "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0",
+          "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            24
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "EXACT_PUBLIC_SUPPLIER_REUSE"
+    },
+    {
+      "module": "P196.CarrySwitchGlobalRank",
+      "namespace": "N152CarrySeparation.CarrySwitchGlobalRank",
+      "name": "infiniteRank_positive_iff",
+      "qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+      "source": {
+        "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+        "bytes": 6865,
+        "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91"
+      },
+      "source_start_utf16": 1269,
+      "source_end_utf16": 2656,
+      "full_declaration": "theorem infiniteRank_positive_iff (d : Nat) :\n    ∀ p : Fin d → Option Nat,\n      0 < infiniteRank d p ↔ ∃ i, p i = none := by\n  induction d with\n  | zero =>\n      intro p\n      constructor\n      · intro h\n        change 0 < 0 at h\n        omega\n      · rintro ⟨i,hi⟩\n        exact Fin.elim0 i\n  | succ d ih =>\n      intro p\n      constructor\n      · intro hRank\n        by_cases hZero : p 0 = none\n        · exact ⟨0,hZero⟩\n        · have hTail : 0 < infiniteRank d (fun i => p i.succ) := by\n            change 0 < (if p 0 = none then 1 else 0) +\n              infiniteRank d (fun i => p i.succ) at hRank\n            rw [if_neg hZero] at hRank\n            omega\n          obtain ⟨i,hi⟩ := (ih (fun i => p i.succ)).mp hTail\n          exact ⟨i.succ,hi⟩\n      · rintro ⟨i,hi⟩\n        have hPoint : ∀ j : Fin (d+1),\n            p j = none → 0 < infiniteRank (d+1) p := by\n          intro j\n          refine Fin.cases ?_ ?_ j\n          · intro hZero\n            change 0 < (if p 0 = none then 1 else 0) +\n              infiniteRank d (fun i => p i.succ)\n            rw [if_pos hZero] <;> omega\n          · intro k hk\n            have hTail : 0 < infiniteRank d (fun i => p i.succ) :=\n              (ih (fun i => p i.succ)).mpr ⟨k,hk⟩\n            change 0 < (if p 0 = none then 1 else 0) +\n              infiniteRank d (fun i => p i.succ)\n            split <;> omega\n        exact hPoint i hi",
+      "full_header": "theorem infiniteRank_positive_iff (d : Nat) :\n    ∀ p : Fin d → Option Nat,\n      0 < infiniteRank d p ↔ ∃ i, p i = none",
+      "header_identity": {
+        "git_blob": "1a407cda329c4c0edb3712337db214f84266dcb4",
+        "bytes": 128,
+        "sha256": "a25ede763a2b45e67bb4845d3e95d09703c5bdab27ada6f3c705398cb3c642c8"
+      },
+      "declaration_identity": {
+        "git_blob": "f164e3d265e2a8a79c229d782d95d2dc9b43c4fe",
+        "bytes": 1431,
+        "sha256": "9588dbe17333c3c31e94406ba0e811885f4b0d9df87154ae2d1033818d886f96"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          24
+        ],
+        "source": {
+          "bytes": 6865,
+          "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+          "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91"
+        },
+        "object": {
+          "bytes": 211096,
+          "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0",
+          "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            24
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "EXACT_PUBLIC_SUPPLIER_REUSE"
+    },
+    {
+      "module": "P196.CarrySwitchOriginalPeriodicFamily",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily",
+      "name": "rank",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank",
+      "source": {
+        "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+        "bytes": 14763,
+        "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+      },
+      "source_start_utf16": 1865,
+      "source_end_utf16": 1928,
+      "full_declaration": "def rank (c : Candidate) : Nat := infiniteRank c.1.1.length c.2",
+      "full_header": "def rank (c : Candidate) : Nat",
+      "header_identity": {
+        "git_blob": "bfec622183e30cb2bffd1fc41b133b9ced232737",
+        "bytes": 30,
+        "sha256": "d17b466e8bd5b37fbb1be81d98d1d770fcec0e176ab1df3b88eff66e9394e7ce"
+      },
+      "declaration_identity": {
+        "git_blob": "9cf43923d1a742444ef36225bfd3728c80cbf4bf",
+        "bytes": 63,
+        "sha256": "02870bb213202258930306fca9490dc4da05e0a59b98988d2821757b0d0ac951"
+      },
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          34
+        ],
+        "source": {
+          "bytes": 14763,
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "object": {
+          "bytes": 351928,
+          "git_blob": "2ce28fb6fe6e2d110ad22465cbd8ab8a20a37218",
+          "sha256": "0411655ed0299b009ca8098613aa8474aa1c0fca889739733a214e118068a1b0"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            34
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "scope": "EXACT_PUBLIC_SUPPLIER_REUSE"
+    },
+    {
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "name": "supplied_nondepleting_period_growth",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_nondepleting_period_growth",
+      "source": {
+        "git_blob": "ffbdd33a4b855a07e794764a81054798649f6a90",
+        "bytes": 16875,
+        "sha256": "013ab7d79e512c71c0baf3f12d4e58e70ad3216aa76c0336b0bb1a6305fc2840"
+      },
+      "source_start_utf16": 9251,
+      "source_end_utf16": 11296,
+      "full_declaration": "theorem supplied_nondepleting_period_growth\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3 := by\n  have hTail := (supplied_nondepleting_tail\n    q L threshold ha c p hp hReturn hNonnegative n hStart).2.1\n  have hWindow (t : Nat) :\n      CommonWindow q L threshold profileSuccessor c t 3 n :=\n    fun j _ => hTail j\n  have hLong := common_window_width_drift\n    q L threshold ha c (p*5) 3 n (hWindow (p*5))\n  have hBounds := original_window_width_bounds q L n (p*5) ha\n  have hCount := profile_growth_count_period_mul c p 5 hReturn\n  rw [hCount] at hLong\n  have hEven := (common_window_period_drift\n    q L threshold ha c p 3 n (hWindow p) hReturn).2.1\n  have hGrowth : 0<profileGrowthCount c p := by omega\n  have hUpper : 2*profileGrowthCount c p≤p := by omega\n  have hLower : p≤4*profileGrowthCount c p := by omega\n  have hHalf : 0<profileGrowthCount c p/2 := by omega\n  have hPositiveRank :\n      0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by\n    by_cases hr :\n        0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c\n    · exact hr\n    · have hLength := stock_lengths_length_le_rank\n        (markedPattern c.1.1 c.2) (actualRuns q L (n+p))\n      rw [marked_rank c] at hLength\n      have hEmpty :\n          stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))=[] :=\n        List.length_eq_zero.mp (by omega)\n      have hMass := common_window_period_stock_gain\n        q L threshold ha c p 3 n (hWindow p) hReturn\n      rw [hEmpty,List.sum_nil] at hMass\n      omega\n  exact ⟨hPositiveRank,hGrowth,hEven,hUpper,hLower,by omega,by omega⟩",
+      "full_header": "theorem supplied_nondepleting_period_growth\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3",
+      "header_identity": {
+        "git_blob": "a339714b9b559b8cc3a7bdf3854036b72d038717",
+        "bytes": 579,
+        "sha256": "9ce2632e489d87e20850dba0c1318cace220f4693b46f8b4705611dd9df22a98"
+      },
+      "declaration_identity": {
+        "git_blob": "609307a6dc8b6666f425241c7e89b215cabe253e",
+        "bytes": 2081,
+        "sha256": "1426e54cfa8e45b3616a9bcf89f520c52d1bdb47987df14878f3ca925c16fcde"
+      },
+      "current_qualification": {
+        "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+        "source": {
+          "git_blob": "ffbdd33a4b855a07e794764a81054798649f6a90",
+          "bytes": 16875,
+          "sha256": "013ab7d79e512c71c0baf3f12d4e58e70ad3216aa76c0336b0bb1a6305fc2840"
+        },
+        "driver": {
+          "git_blob": "993969ad8bd6b637d65f8e1ad126a966db5355f5",
+          "bytes": 6185,
+          "sha256": "4a4201a3705fa6dc6b2c67a897a9be3e91627dde48af9d0607d43b8eae2b39ee"
+        },
+        "API": {
+          "git_blob": "e8e0413753e06d2ff8a0d87bbe2a7c0d1b997377",
+          "bytes": 207061,
+          "sha256": "078a6e2bc40d16a8ac7fa1ad17cf4d5279d486fe19693affdf955f6eecd47240"
+        },
+        "closure": {
+          "git_blob": "afd2876b1c6d8356df02ca5e0c2f3f6791c02876",
+          "bytes": 348983,
+          "sha256": "fe1d048da7dfa5c327f728a068bb2d6304dc60719473521c0c6fec237a7a6b36"
+        },
+        "peer": {
+          "document": {
+            "git_blob": "d9872c93d441815c229d71e5a84d134be67158c9",
+            "bytes": 11039,
+            "sha256": "1cb276010b4fd254708a7068f91d9be441b449c67e24d6d7132bf73b7ee6b0e2"
+          },
+          "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+          "source_path": [
+            "subject",
+            "source"
+          ],
+          "driver_path": [
+            "subject",
+            "driver"
+          ],
+          "API_path": [
+            "subject",
+            "API"
+          ]
+        },
+        "source_inverse": {
+          "git_blob": "5998c224c6217008abd06ac23756c4d3bb009c84",
+          "bytes": 37100,
+          "sha256": "3b9dc7330516fb1038722cdbc548e6872d46f81269699da6540dac0c28662f0e"
+        },
+        "historical_qualification": {
+          "status": "EXACT_SOURCE_ONLY_PARENT_API_SEALED_PEER_PENDING",
+          "source": {
+            "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+            "bytes": 16843,
+            "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+          },
+          "driver": {
+            "git_blob": "611664b4f2fa0632bb78c672af1b9b8b72e941d0",
+            "bytes": 6155,
+            "sha256": "24e3af3dd60521294a45a0fc6abad6c2ca094ff6f399dfee30a3a271bfc1bd03"
+          },
+          "API": {
+            "git_blob": "f02cebe6b239a4acfcab0badfbb677ef6220b5c1",
+            "bytes": 197751,
+            "sha256": "a03aa6db94b14116d3faa511464244ef59f0b4172b736c643e01322c1471667d"
+          },
+          "closure": {
+            "git_blob": "99425914743558ae3bea10d466a06e4141162cfe",
+            "bytes": 251273,
+            "sha256": "93ae4650420f3a8e171130771e7ce8091f79ce7626ed9d7e6c56f34c75db9a15"
+          }
+        },
+        "scope": "Exact current source/type peer; original37 provider authority remains a historical snapshot and no later native result is inferred here."
+      },
+      "scope": "EXACT_PUBLIC_SUPPLIER_REUSE"
+    },
+    {
+      "module": "P196.CarrySwitchOriginalFinite196Certificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalFinite196Certificate",
+      "name": "decimal196_of_finite_period_certificate",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalFinite196Certificate.decimal196_of_finite_period_certificate",
+      "source": {
+        "git_blob": "cc511f34db793b9a9c7511bb2b26c1f7bc37f574",
+        "bytes": 6267,
+        "sha256": "ab4235b5881cc681a936711b4d16ba5cb0dcf946f4abba12e5bddadb7898d40b"
+      },
+      "source_start_utf16": 2414,
+      "source_end_utf16": 6086,
+      "full_declaration": "theorem decimal196_of_finite_period_certificate\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture := by\n  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by\n    change 3+2*p=2*p+3\n    exact Nat.add_comm 3 (2*p)\n  have hWindow :\n      ∀ j, j≤p →\n        Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j) :=\n    supplied_reserve_forward_window q L threshold ha c 3 p n\n      (by simpa only [hReserve] using hStart)\n  have hEndpoint (i : Nat) :\n      actualStock q L c n p i =\n        actualStock q L c n 0 i+cycleStockShift c p i := by\n    have h := (supplied_window_stock_phases\n      q L threshold ha c p hp hReturn n p hWindow\n      0 1 (by omega)).2 i\n    simpa only [Nat.mul_one,Nat.zero_add,Int.natCast_one,Int.one_mul] using h\n  have hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i := by\n    intro i\n    have hLe : actualStock q L c n 0 i≤actualStock q L c n p i := by\n      by_cases hi :\n          i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length\n      · exact hDominates i hi\n      · have hZero : actualStock q L c n 0 i=0 := by\n          change Int.ofNat ((stockLengths (markedPattern c.1.1 c.2)\n            (actualRuns q L n)).getD i 0)=0\n          simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_neg hi] <;> rfl\n        rw [hZero]\n        unfold actualStock\n        exact Int.ofNat_nonneg _\n    have hStep := hEndpoint i\n    omega\n  obtain ⟨_,hTail,_⟩ := supplied_nondepleting_tail\n    q L threshold ha c p hp hReturn hNonnegative n hStart\n  have hSafeTail (j : Nat) :\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+j)) (rows q L (n+j)) := by\n    intro hb\n    have hPhase : iterate profileSuccessor j c =\n        iterate profileSuccessor (j%p) c := by\n      have h := profile_cycle_phase c p hReturn (j%p) (j/p)\n      rw [Nat.mod_add_div] at h\n      exact h\n    have hAt := realizes_bad_iff q L threshold ha\n      (iterate profileSuccessor j c) 3 (n+j) (hTail j)\n    have hFirst := realizes_bad_iff q L threshold ha\n      (iterate profileSuccessor (j%p) c) 3 (n+j%p) (hTail (j%p))\n    rw [hPhase] at hAt\n    exact hFinite (j%p) (Nat.mod_lt j hp) ((hAt.trans hFirst.symm).mp hb)\n  change Lychrel196.IsLychrel 196\n  intro k\n  by_cases hk : k≤n\n  · exact hPrefix k hk\n  · cases k with\n    | zero => omega\n    | succ j =>\n        have hnj : n≤j := by omega\n        have hSafe : ¬ FoldedDecimal.BadWord\n            (fullWidth q L j) (rows q L j) := by\n          simpa only [Nat.add_sub_of_le hnj] using hSafeTail (j-n)\n        obtain ⟨e,he,hRep⟩ :=\n          OverflowCarryNormalization.iterPairs_representation\n            196 d q L j hCanonical hColumns\n        have hRepresented : FoldedDecimal.RepresentedBy\n            (fun W Q => ¬ FoldedDecimal.BadWord W Q)\n            (Lychrel196.orbit 196 j) :=\n          ⟨fullWidth q L j,rows q L j,e,he,hRep,hSafe⟩\n        exact FoldedDecimal.representedBy_next_not_palindrome\n          (fun W Q => ¬ FoldedDecimal.BadWord W Q)\n          (fun _ _ h => h) (Lychrel196.orbit 196 j) hRepresented",
+      "full_header": "theorem decimal196_of_finite_period_certificate\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture",
+      "header_identity": {
+        "git_blob": "6748a2add8eb2a62b6392eedd85a276d1f5ff317",
+        "bytes": 807,
+        "sha256": "d956b1c8570906535b3d5e7bacb1e255eac781743adc8bbbed08b42481f204f7"
+      },
+      "declaration_identity": {
+        "git_blob": "3d78a8b1724d89497b792da9bf8cbffe8e108841",
+        "bytes": 3732,
+        "sha256": "969138ba0f2a0f19377ac29f33750f8849e4b70481e4a022bd4c1790838e74c8"
+      },
+      "current_qualification": {
+        "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+        "source": {
+          "git_blob": "cc511f34db793b9a9c7511bb2b26c1f7bc37f574",
+          "bytes": 6267,
+          "sha256": "ab4235b5881cc681a936711b4d16ba5cb0dcf946f4abba12e5bddadb7898d40b"
+        },
+        "driver": {
+          "git_blob": "0a7c5b86db6e3e943436863769e1dea9faa1730b",
+          "bytes": 2222,
+          "sha256": "2755a37237d31626ce08c2dec58946d86503dd532b215e5a13683b141ca4d56c"
+        },
+        "API": {
+          "git_blob": "a77ed188fe8e30df00a247bfab4fe1ed1972cda6",
+          "bytes": 136429,
+          "sha256": "17a32055a813c588db3bbfac99bd3ed4a22bbcb69892c1092809a99c3e7521cd"
+        },
+        "closure": {
+          "git_blob": "f40c107579c8b2b34d8855be4974afa93f498b45",
+          "bytes": 334843,
+          "sha256": "2d34dc13155c2eae43c9e46cffc8013e64c90611bc11e492a7931184e32c9b7f"
+        },
+        "peer": {
+          "document": {
+            "git_blob": "270af3c8195458994e6e43f0779855f77773170d",
+            "bytes": 7105,
+            "sha256": "0141665a93a3e7f724f44ba462c937e6d4a9758c66bc071d5af72818cb3e4792"
+          },
+          "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+          "source_path": [
+            "subject",
+            "source"
+          ],
+          "driver_path": [
+            "subject",
+            "driver"
+          ],
+          "API_path": [
+            "subject",
+            "API"
+          ]
+        },
+        "source_inverse": {
+          "git_blob": "5e761857023f87579fc596672dc1280730f35067",
+          "bytes": 16759,
+          "sha256": "02ad8b936de0694af46c78d48cfe6ae4952083a60ca4b28422b807f4df535a84"
+        },
+        "historical_qualification": {
+          "status": "CLOSED_PEER_SOURCE_ONLY_PARENT_NO_NATIVE_CREDIT",
+          "API": {
+            "git_blob": "01737d9d01ab6783763a5dd3065c1a0c35422c3d",
+            "bytes": 131251,
+            "sha256": "f3280ba0146def87b83d9f992524d4113ebe255ebf86bb21e6517b10f2aa3742"
+          },
+          "peer": {
+            "git_blob": "fd67aed3ea8300751147433f3e09b65478665ee0",
+            "bytes": 16763,
+            "sha256": "e9bf7b7b7914bb420d665208fe91d2d3a315b5801c5038cee804e5be00a33561"
+          }
+        },
+        "scope": "Exact current source/type peer; original37 provider authority remains a historical snapshot and no later native result is inferred here."
+      },
+      "scope": "EXACT_PUBLIC_SUPPLIER_OR_EXECUTABLE_DEFINITION"
+    },
+    {
+      "module": "P196.CarrySwitchOriginalShortRunObstruction",
+      "name": "supplied_finite_dominance_nonnegative",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalShortRunObstruction.supplied_finite_dominance_nonnegative",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalShortRunObstruction",
+      "source": {
+        "git_blob": "069ee4a2795b7fe4afdc8da496eb9790c9647147",
+        "bytes": 6141,
+        "sha256": "47b6db3e33a15c6da9ca327a2620e178f07433f7c1194bb713dc2c5b4c82ebf9"
+      },
+      "source_start_utf16": 1861,
+      "source_end_utf16": 3528,
+      "full_header": "theorem supplied_finite_dominance_nonnegative\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    ∀ i : Nat, 0≤cycleStockShift c p i",
+      "full_declaration": "theorem supplied_finite_dominance_nonnegative\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q) (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i) :\n    ∀ i : Nat, 0≤cycleStockShift c p i := by\n  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by\n    change 3+2*p=2*p+3\n    exact Nat.add_comm 3 (2*p)\n  have hWindow :\n      ∀ j, j≤p →\n        Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j) :=\n    supplied_reserve_forward_window q L threshold ha c 3 p n\n      (by simpa only [hReserve] using hStart)\n  have hEndpoint (i : Nat) :\n      actualStock q L c n p i =\n        actualStock q L c n 0 i+cycleStockShift c p i := by\n    have h := (supplied_window_stock_phases\n      q L threshold ha c p hp hReturn n p hWindow\n      0 1 (by omega)).2 i\n    simpa only [Nat.mul_one,Nat.zero_add,Int.natCast_one,Int.one_mul] using h\n  intro i\n  have hLe : actualStock q L c n 0 i≤actualStock q L c n p i := by\n    by_cases hi :\n        i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length\n    · exact hDominates i hi\n    · have hZero : actualStock q L c n 0 i=0 := by\n        change Int.ofNat ((stockLengths (markedPattern c.1.1 c.2)\n          (actualRuns q L n)).getD i 0)=0\n        simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_neg hi] <;> rfl\n      rw [hZero]\n      unfold actualStock\n      exact Int.ofNat_nonneg _\n  have hStep := hEndpoint i\n  omega",
+      "header_identity": {
+        "git_blob": "364ffe4523a9ac208f162b77711c110c476cf94c",
+        "bytes": 483,
+        "sha256": "7a907438ae4149c2c40064857396523ade486a9c9fada1e9ba20b9a11a1df6c2"
+      },
+      "declaration_identity": {
+        "git_blob": "06e44d0d68cd187abe27c32d9d85c802591948ec",
+        "bytes": 1689,
+        "sha256": "ee10915df549f80af3f824754aefb46d3aab74f754b5e56f6c91e0473431d9e2"
+      },
+      "current_qualification": {
+        "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+        "source": {
+          "git_blob": "069ee4a2795b7fe4afdc8da496eb9790c9647147",
+          "bytes": 6141,
+          "sha256": "47b6db3e33a15c6da9ca327a2620e178f07433f7c1194bb713dc2c5b4c82ebf9"
+        },
+        "driver": {
+          "git_blob": "467cb6910f380ea6d4194a81c43dbd760a6d8b48",
+          "bytes": 3499,
+          "sha256": "da019507099b35e97dac6c330aa101735f57a74ef464b322d5f19127fe1da6eb"
+        },
+        "API": {
+          "git_blob": "36f908e913f810b260e62dd6f49b1fa2fd806405",
+          "bytes": 142617,
+          "sha256": "393cce20c2a5522cc8bfde30bbb860e7dae415d8d863ef2a1bb78e898bf1d50a"
+        },
+        "peer": {
+          "document": {
+            "git_blob": "35705a3b0efde212357912afd9ea3cd455e2e110",
+            "bytes": 22381,
+            "sha256": "97c69021b3032a6c88b504f98e5f770dd667f513dc517d888699f6612a740446"
+          },
+          "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+          "source_path": [
+            "subject",
+            "source"
+          ],
+          "driver_path": [
+            "subject",
+            "driver"
+          ],
+          "API_path": [
+            "subject",
+            "API"
+          ]
+        },
+        "scope": "Current exact ShortRun source/type peer; source still pending a fresh native entry in this snapshot."
+      },
+      "scope": "Public sign implication consumed unchanged; no private declaration access."
+    }
+  ],
+  "whole_supplier_sources": {
+    "document": {
+      "git_blob": "74a213947c90114f05e9dc2c2a7f4fa51513f598",
+      "bytes": 615285,
+      "sha256": "393a45ddc9f0ccd245f3e18bca74bb0039948d4d8d381d5b45624e75b09bfadd"
+    },
+    "path": [
+      "whole_suppliers"
+    ],
+    "count": 19
+  },
+  "standard_library_reuse": {
+    "document": {
+      "git_blob": "de51a379babcb84f56605ffc3c90b1ef4ac28e0a",
+      "bytes": 313112,
+      "sha256": "9e38949c6193abbf345246d8034c310959f251edb5e2fa75bf26c9b2d49f79c8"
+    },
+    "release": "Lean v4.19.0",
+    "contract_records": 12,
+    "whole_sources": 4,
+    "defining_sources": [
+      {
+        "source": {
+          "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+          "bytes": 86710,
+          "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/List/Basic.lean"
+      },
+      {
+        "source": {
+          "bytes": 148264,
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/List/Lemmas.lean"
+      },
+      {
+        "source": {
+          "bytes": 47148,
+          "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f",
+          "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Basic.lean"
+      },
+      {
+        "source": {
+          "git_blob": "878447ab4c04ba4c70593b1211b0460c278a9c62",
+          "bytes": 5201,
+          "sha256": "b106ee3e709b669f1f833c622b724b6b24b36507de46c289b7eb6c210d3d303a"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/MinMax.lean"
+      }
+    ]
+  },
+  "complete_source_closure": {
+    "document": {
+      "git_blob": "6841432956aed460aa61a50b9797e51b71d37dc2",
+      "bytes": 365772,
+      "sha256": "75a61ae3f3d1de173f2b957912c3d98530e07ee731f096adc3c40a56db66d3c9"
+    },
+    "modules": 78,
+    "qualified_parents": 74,
+    "pending_parent_sources": 3,
+    "own_uncompiled": 1,
+    "edges": 114
+  },
+  "current_authority": {
+    "adoption": {
+      "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+      "bytes": 30351,
+      "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+    },
+    "actual91": {
+      "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+      "bytes": 326324,
+      "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+    },
+    "current996": {
+      "git_blob": "8ef2f872adbcda14273843e5205faf79a7f98111",
+      "bytes": 51181,
+      "sha256": "5276b0cc5f47892a2fb0877e85c22eb42682c8e4d773d10253da6f38b0619999"
+    },
+    "object_count": 91,
+    "consumed_source_count": 996,
+    "scope": "Exact Root original-native1 four-admission authority. Every reused supplier's source/object/original receipt scope remains unchanged."
+  },
+  "current_parent_bindings": [
+    {
+      "module": "P196.CarrySwitchOriginalFinite196Certificate",
+      "source": {
+        "git_blob": "cc511f34db793b9a9c7511bb2b26c1f7bc37f574",
+        "bytes": 6267,
+        "sha256": "ab4235b5881cc681a936711b4d16ba5cb0dcf946f4abba12e5bddadb7898d40b"
+      },
+      "driver": {
+        "git_blob": "0a7c5b86db6e3e943436863769e1dea9faa1730b",
+        "bytes": 2222,
+        "sha256": "2755a37237d31626ce08c2dec58946d86503dd532b215e5a13683b141ca4d56c"
+      },
+      "API": {
+        "git_blob": "a77ed188fe8e30df00a247bfab4fe1ed1972cda6",
+        "bytes": 136429,
+        "sha256": "17a32055a813c588db3bbfac99bd3ed4a22bbcb69892c1092809a99c3e7521cd"
+      },
+      "peer": {
+        "document": {
+          "git_blob": "270af3c8195458994e6e43f0779855f77773170d",
+          "bytes": 7105,
+          "sha256": "0141665a93a3e7f724f44ba462c937e6d4a9758c66bc071d5af72818cb3e4792"
+        },
+        "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+        "subject_source_path": [
+          "subject",
+          "source"
+        ],
+        "subject_driver_path": [
+          "subject",
+          "driver"
+        ],
+        "subject_API_path": [
+          "subject",
+          "API"
+        ]
+      },
+      "source_only": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "ffbdd33a4b855a07e794764a81054798649f6a90",
+        "bytes": 16875,
+        "sha256": "013ab7d79e512c71c0baf3f12d4e58e70ad3216aa76c0336b0bb1a6305fc2840"
+      },
+      "driver": {
+        "git_blob": "993969ad8bd6b637d65f8e1ad126a966db5355f5",
+        "bytes": 6185,
+        "sha256": "4a4201a3705fa6dc6b2c67a897a9be3e91627dde48af9d0607d43b8eae2b39ee"
+      },
+      "API": {
+        "git_blob": "e8e0413753e06d2ff8a0d87bbe2a7c0d1b997377",
+        "bytes": 207061,
+        "sha256": "078a6e2bc40d16a8ac7fa1ad17cf4d5279d486fe19693affdf955f6eecd47240"
+      },
+      "peer": {
+        "document": {
+          "git_blob": "d9872c93d441815c229d71e5a84d134be67158c9",
+          "bytes": 11039,
+          "sha256": "1cb276010b4fd254708a7068f91d9be441b449c67e24d6d7132bf73b7ee6b0e2"
+        },
+        "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+        "subject_source_path": [
+          "subject",
+          "source"
+        ],
+        "subject_driver_path": [
+          "subject",
+          "driver"
+        ],
+        "subject_API_path": [
+          "subject",
+          "API"
+        ]
+      },
+      "source_only": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalShortRunObstruction",
+      "source": {
+        "git_blob": "069ee4a2795b7fe4afdc8da496eb9790c9647147",
+        "bytes": 6141,
+        "sha256": "47b6db3e33a15c6da9ca327a2620e178f07433f7c1194bb713dc2c5b4c82ebf9"
+      },
+      "driver": {
+        "git_blob": "467cb6910f380ea6d4194a81c43dbd760a6d8b48",
+        "bytes": 3499,
+        "sha256": "da019507099b35e97dac6c330aa101735f57a74ef464b322d5f19127fe1da6eb"
+      },
+      "API": {
+        "git_blob": "36f908e913f810b260e62dd6f49b1fa2fd806405",
+        "bytes": 142617,
+        "sha256": "393cce20c2a5522cc8bfde30bbb860e7dae415d8d863ef2a1bb78e898bf1d50a"
+      },
+      "peer": {
+        "document": {
+          "git_blob": "35705a3b0efde212357912afd9ea3cd455e2e110",
+          "bytes": 22381,
+          "sha256": "97c69021b3032a6c88b504f98e5f770dd667f513dc517d888699f6612a740446"
+        },
+        "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+        "subject_source_path": [
+          "subject",
+          "source"
+        ],
+        "subject_driver_path": [
+          "subject",
+          "driver"
+        ],
+        "subject_API_path": [
+          "subject",
+          "API"
+        ]
+      },
+      "source_only": true
+    }
+  ],
+  "whole_addition_inverse": {
+    "git_blob": "f3368571fa4749eae0bbe9d2046cdeb9575e141a",
+    "bytes": 9065,
+    "sha256": "28e03867e22847e7fc1c67eb8896be49c556f4cde4c5185b42efa71bb4f93e2f"
+  },
+  "adapted_public_proof_credit": {
+    "git_blob": "15f69161395a8e94f57a43d5b7510e507201fbaf",
+    "bytes": 4245,
+    "sha256": "2edf9ada73056760232596d49b850bc864559b03209a140f1ca7344600e2647f"
+  },
+  "pre_entry_noncomputable_annotation": {
+    "whole_source_driver_inverse": {
+      "git_blob": "46c10ac347d55a0aaca0f0993ec89de1d019ab7d",
+      "bytes": 19299,
+      "sha256": "cdeed2487ce82d6082af24a0eda03ec44b6c1b8fcc7edc0051f353683292196d"
+    },
+    "whole_metadata_inverse": {
+      "git_blob": "d8b125b376e8b9c67cf922cb80863868b4f5036e",
+      "bytes": 868212,
+      "sha256": "5d219f1360b1a6f7f0358633bbe80d0de0b34b97e4a0588108bb266755c5fa49"
+    },
+    "historical_source": {
+      "git_blob": "7cc5bc491109eed5d9cfae47b5eb007756d2e33f",
+      "bytes": 5232,
+      "sha256": "126d5cb6c00fa96d5d2dcdead97a9bd5b45f7fe7e22f3a3f6ef54a53e73e6e0e"
+    },
+    "historical_driver": {
+      "git_blob": "445b5db64f5cf1f44425ebe76ca84077e7571639",
+      "bytes": 2784,
+      "sha256": "22b4cd05234a55c38d42405a50c872da80e14964a7ab97663d851b742acd6641"
+    },
+    "supplier": {
+      "current_qualification": {
+        "status": "QUALIFIED_ORIGINAL_PROVIDER_EXACT_SCOPE_REUSED",
+        "authority": {
+          "git_blob": "62251c19287c0cf97df7fdf9eb57cabcad2aa54d",
+          "bytes": 326324,
+          "sha256": "732962f49502eed10e43f9f1dfb1e03d5b51e010eee55f64a88d152438f1ba9e"
+        },
+        "provider_path": [
+          "providers",
+          22
+        ],
+        "source": {
+          "bytes": 5905,
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "object": {
+          "bytes": 179352,
+          "git_blob": "3ae69e1e79008df68bc09ca9ebe39186cd8388eb",
+          "sha256": "3e2e64efec441b8d1268bfef12a2bc68e2ded6b4beda7466df464a27677c3dd1"
+        },
+        "adoption": {
+          "git_blob": "014f0c1cce62c75755a5a9de103bb7f07e8e57c0",
+          "bytes": 30351,
+          "sha256": "d038e3a148010bc49638d46355af55155ff11711d0d42c22e9c70caf36016263"
+        },
+        "historical_qualification": {
+          "document": {
+            "bytes": 259160,
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            22
+          ]
+        },
+        "scope": "Original binary/native evidence retained exactly; no replay or new theorem/type credit by this author."
+      },
+      "declaration_identity": {
+        "bytes": 128,
+        "git_blob": "cd11607635f68243d16c08752ca28633f3581b0e",
+        "sha256": "11b61869806d9e2a2a648442eb37f442f683987595fc4c010ace9405eb69d4ad"
+      },
+      "full_declaration": "noncomputable def actualRuns (q : Nat → Nat) (L n : Nat) : List Run :=\n  reducedRuns (halfWord (rows q L n) (fullWidth q L n))",
+      "full_header": "noncomputable def actualRuns (q : Nat → Nat) (L n : Nat) : List Run",
+      "header_identity": {
+        "bytes": 69,
+        "git_blob": "d0ee119d4df2037ec4f098df7e064b2d14abbd89",
+        "sha256": "e87ee11ea1c7d87dc961bf7655d7f2502b9b604f48a5a02c5ad71c6fc64cd14e"
+      },
+      "module": "P196.CarrySwitchMaximalRuns",
+      "name": "actualRuns",
+      "namespace": "N152CarrySeparation.CarrySwitchMaximalRuns",
+      "qualified_name": "N152CarrySeparation.CarrySwitchMaximalRuns.actualRuns",
+      "scope": "EXACT_CURRENT_DEFINING_SOURCE; ORIGINAL_QUALIFICATION_SCOPE_PRESERVED",
+      "source": {
+        "bytes": 5905,
+        "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+        "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+      },
+      "source_end_utf16": 1482,
+      "source_start_utf16": 1356
+    },
+    "scope": "Only the maximalRunLength noncomputable declaration modifier and a balanced noncomputable driver section are added. All two theorem proofs, all three example types/terms and two ordered audits remain literal. This is a preventive pre-entry repair, not an observed failure."
+  },
+  "author_static_checks": {
+    "checker": {
+      "git_blob": "5c7ba2c3164cee8a8c4be2b5c7a93e5cdf767bc6",
+      "bytes": 10695,
+      "sha256": "4b2483dc23f35a03349e9f04ca82c6aac6c0c2717d36924e594a44fd04177b08"
+    },
+    "inputs": {
+      "git_blob": "96343002206c313751841f929f5b07e46cf61fdf",
+      "bytes": 4285,
+      "sha256": "0e7fdf5941162c577c4d3a89f47b3e06f8c89efa0a13db9386981237ab6aca49"
+    },
+    "result": {
+      "git_blob": "e7cece863714cc8556987dd967d60ff366c4368b",
+      "bytes": 92677,
+      "sha256": "3bdf8fd21cb5747bcd7b129c4c1f4bdf9dcf9ede5ba636de58e2656b082222a1"
+    },
+    "comparisons": 842,
+    "findings": 0,
+    "scope": "Exact current source/type/extents, full supplier and Std contracts, original-provider identities, complete graph, source/metadata inverses; no Lean or arithmetic search execution."
+  },
+  "counts": {
+    "declarations": 4,
+    "public_declarations": 3,
+    "public_definitions": 1,
+    "public_theorems": 2,
+    "private_declarations": 1,
+    "full_public_types": 3,
+    "ordered_audits": 2,
+    "project_contracts": 43,
+    "whole_project_sources": 19,
+    "standard_contract_records": 12,
+    "whole_standard_sources": 4,
+    "modules": 78,
+    "qualified_parents": 74,
+    "pending_parent_sources": 3,
+    "own_uncompiled": 1,
+    "edges": 114
+  },
+  "mathematical_contract": {
+    "premises": "Original admissibility; a supplied Realizes q L threshold c (2*p+3) n; p>0; full Candidate return iterate profileSuccessor p c=c; finite dominance at every initial ordered stock index. No ActualProfile, hLow, rank-one, uniform run bound or known successful witness is added.",
+    "reserve_run": "There exists an actual run in the same row n with length at least 2*p+3, and 4<=p.",
+    "period_bound": "4<=p and 2*p+3<=maximalRunLength q L n and p<=(maximalRunLength q L n-3)/2.",
+    "definition": "maximalRunLength is a noncomputable mathematical finite maximum over the exact original actualRuns; zero for an empty list. This API makes no execution claim for that definition.",
+    "proof_reuse": "The credited ShortRun rank/Fits extraction omits only the final weakening to eleven; public finite-dominance-to-sign and supplied period-growth endpoints are reused unchanged."
+  },
+  "separate_finite_evidence": {
+    "search_rerun": false,
+    "concrete_Lean_evaluation": false,
+    "claim": "The earlier cloud max-run-eight result is unchanged and is not a Lean proof. No actual certificate or absence at later rows is asserted."
+  },
+  "authority_snapshot_qualification": {
+    "snapshot": "Root's closed original Native1 four-admission boundary, 91 objects/996 consumed source identities.",
+    "subsequent_report": "Root has since reported Native2 passes for e723 FinitePeriod, cc511 Finite196 and 0ff Search; ffbdd SingleStock rejected and 069ee ShortRun uninvoked. This packet deliberately preserves its pinned Native1 supplier snapshot pending the exact new repair/adoption overlay. It is not a ready-to-enter dependency manifest."
+  },
+  "selection_scope": "Outside the fixed Native2 five-source cohort. Own source and driver have not entered Lean; no old provider or source is replayed.",
+  "ownership": {
+    "author": "/root/semantic_review",
+    "distinct_reviewer": "/root",
+    "issue": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8276504903"
+  },
+  "independent_review": {
+    "status": "PENDING_ROOT_API_AND_ANNOTATION_JOIN",
+    "scope": "Root previously read the entire mathematical source/driver and requested only the exact noncomputable annotation correction; no compiled status is inferred."
+  },
+  "execution": {
+    "Lean_compiler_invocations": 0,
+    "provider_invocations": 0,
+    "native_checker_invocations": 0,
+    "arithmetic_search_invocations": 0,
+    "original_endpoint_requests": 0,
+    "ref_actions": 0
+  },
+  "extent_convention": "UTF-16 text extents with complete UTF-8 byte/hash identities."
+}

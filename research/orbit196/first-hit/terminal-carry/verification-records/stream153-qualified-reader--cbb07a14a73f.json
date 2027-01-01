@@ -1,0 +1,204 @@
+{
+  "schema": "cap-qualified-original153-bounded-audit-reader-v1",
+  "status": "CLOSED_PASS_READER_ONLY_ORIGINAL153",
+  "peer": {
+    "blob": "f6cc06da5e17c1b7e11b347be6e965f1adab724d",
+    "sha256": "e6b76ee639924273caa33ed3f3dcfa4ea62c60777c327616867063695292d054",
+    "bytes": 35389
+  },
+  "scopes": {
+    "blob": "673fb300691fb1d62ef1a4ca81fdad68ea909040",
+    "sha256": "6e036e24ff22e1269b2f92fc41a0bdb7c3cc11a5b768fd37f7bcd175c1e571d6",
+    "bytes": 4291
+  },
+  "packet": {
+    "blob": "2141f5c72739e8cbe0fdf4d14d5ac120da58d58b",
+    "sha256": "446568af34e21cdb0e36e707eda4f6008b8c2e82c22e571a81441305aeed6f90",
+    "bytes": 18485
+  },
+  "configuration": {
+    "blob": "586c2a9a0ca1a9b0d94138e21102fb421474e6c5",
+    "sha256": "6c8dd3ec389a301fc19180d1811be7f6a2f6243f4bf8ad18284525042147959e",
+    "bytes": 2954933
+  },
+  "receipt": {
+    "blob": "77d165ed15c73dd2eec5ec4d59288aed17aa0972",
+    "sha256": "735f5f4062febd02a4b5e6cc33d6febada4d85749f8d845a48b8b1f4331be5b2",
+    "bytes": 578524
+  },
+  "reader": {
+    "function_key": "RootStream153LargeAuditFunction",
+    "pin": {
+      "blob": "6ee427c78ae989f6963e7a616ddecfb8cca21477",
+      "sha256": "8e06ccea6465b50b527436641a2fb041c4bd5ed1dfb394652c443a0c2b73cb5c",
+      "bytes": 4156
+    },
+    "body": "async function streamBatch(path,count){\n const key=\"Native153Stream:\"+path, target=load(\"Native153Configuration\").targets.find(t=>path===t.key+\"/imported-audit.log\");if(!target)throw Error(\"unconfigured imported audit path\");\n const H=eval(\"(\"+load(\"RootHFunction\")+\")\"),getContent=eval(\"(\"+load(\"getContentFunction\")+\")\"),fetchExact=eval(\"(\"+load(\"rootFetchRawUnverifiedFunction\")+\")\"),F=eval(\"(\"+load(\"RootStreamingIdentityFunction\")+\")\")(),D=eval(\"(\"+load(\"RootJSONDataChunkDecoderFunction\")+\")\")(),S=eval(\"(\"+load(\"RootStreamingAuditScannerFunction\")+\")\")(),cat=load(\"Native153ArtifactRecoveryReceipt\").catalog.find(x=>x.row.path===path),same=(a,b)=>a.blob===b.blob&&a.sha256===b.sha256&&a.bytes===b.bytes;\n let st=load(key+\"StreamState\");if(!st){const names=target.ordered_public_endpoints;st={next:0,wire:F.initial(cat.row.record.bytes),raw:F.initial(cat.row.raw.bytes),decoder:D.initial(),scan:S.initial(names),verified_parts:[],header:null};}\n if(st.complete)return{complete:true,pin:cat.row.raw};\n const stop=Math.min(st.next+count,cat.record_parts.length);\n for(;st.next<stop;st.next++){\n  const i=st.next,p=cat.record_parts[i];if(p.start!==st.wire.seen||p.end_exclusive-p.start!==p.pin.bytes)throw Error(\"Noncontiguous exact record part\");\n  let part=i===0?load(key+\"FirstPart\"):i===cat.record_parts.length-1?load(key+\"LastPart\"):null;if(typeof part!==\"string\")part=await fetchExact(p.pin);else if(!same(H(part),p.pin))throw Error(\"cached exact record part\");\n  F.update(st.wire,part);let payload=part;\n  if(i===0){const at=payload.indexOf('\"data\":\"');if(at<0)throw Error(\"missing exact data field\");const header=JSON.parse(payload.slice(0,at)+'\"data\":\"\"}');if(header.path!==cat.row.path||header.encoding!==\"utf-8\"||!same(header.raw,cat.row.raw)||Object.keys(header).sort().join(\",\")!==\"data,encoding,path,raw\")throw Error(\"original record header\");st.header=header;payload=payload.slice(at+8);}\n  const final=i===cat.record_parts.length-1;if(final){if(!payload.endsWith('\"}\\n'))throw Error(\"original wire suffix\");payload=payload.slice(0,-3);}\n  const decoded=D.feed(st.decoder,payload,final);F.update(st.raw,decoded);S.feed(st.scan,decoded);st.verified_parts.push(p);store(key+\"StreamState\",{...st,next:i+1});\n }\n if(st.next===cat.record_parts.length){\n  const wire=F.finish(st.wire),raw=F.finish(st.raw);if(!same(wire,cat.row.record)||!same(raw,cat.row.raw))throw Error(\"full original streamed identity\");const scan=S.finish(st.scan),compact=scan.compact_whitespace_only;delete scan.compact_whitespace_only;store(key+\"CompactBody\",compact);store(key+\"CompactPins\",H(compact));\n  const summary={schema:\"p196.original153.complete-streamed-imported-audit.v1\",complete_verified:true,record:wire,raw,parts:st.verified_parts,header:st.header,scan,compact_whitespace_only:load(key+\"CompactPins\"),functions:{hash:H(load(\"RootStreamingIdentityFunction\")),decoder:H(load(\"RootJSONDataChunkDecoderFunction\")),scanner:H(load(\"RootStreamingAuditScannerFunction\")),reader:H(load(\"RootStream153LargeAuditFunction\"))},native_invocations:0,qualification:\"Every original record byte and decoded UTF-8 audit byte was processed in order with bounded memory; both whole identities match the immutable original exporter. Compact text changes whitespace only for review and is never substituted for the original log identity.\"};\n  store(key+\"StreamSummary\",summary);st.complete=true;st.scan.compact_parts=[];store(key+\"StreamState\",st);\n  const rr={row:cat.row,record:{...st.header,data:undefined,data_omitted_after_complete_stream_verification:true},body:null,pin:cat.row.record,retrieval:\"PRESERVED_ORIGINAL_ARTIFACT_RECORD_PARTS_FULL_WIRE_AND_RAW_HASH_VERIFIED\",transport_pin:null,streamed_audit:summary};const all=load(\"Native153RecoveredRecords\")||[];const at=all.findIndex(x=>x.row.path===cat.row.path);if(at>=0)all[at]=rr;else all.push(rr);store(\"Native153RecoveredRecords\",all);return{complete:true,raw,wire,compact:load(key+\"CompactPins\"),scan};\n }\n store(key+\"StreamState\",st);return{complete:false,next:st.next,total:cat.record_parts.length,wire_bytes:st.wire.seen,raw_bytes:st.raw.seen,compact_chars:st.scan.compact_parts.reduce((n,s)=>n+s.length,0)};\n}"
+  },
+  "function_pins": {
+    "RootHFunction": {
+      "blob": "24487f321d78b8faa2da25e6e7c8d081755dda01",
+      "sha256": "e1fdf73433455c1a4a2894ff2e5bfbe769b54dc826600a9a2c237d63312a587e",
+      "bytes": 2788
+    },
+    "RootStreamingIdentityFunction": {
+      "blob": "85c530cc35c95b786b4df0235de6e6466f1b9c6e",
+      "sha256": "ae17056959f5715db91c5e77c79b4045e4bf4429771595cc3a4870fa24781f32",
+      "bytes": 3668
+    },
+    "RootJSONDataChunkDecoderFunction": {
+      "blob": "965a15a04b7c375fd759223fca071946d9080ce3",
+      "sha256": "1701dcbc5859a3a78fc6624ae16fc76a385c5207213b298ae255998f2ede15bd",
+      "bytes": 883
+    },
+    "RootStreamingAuditScannerFunction": {
+      "blob": "b3f023139cd8837b5795c55d002fa10bb17e195b",
+      "sha256": "2fdfd23dd93606b1da84bc7b1eb36388046fd9dd6388cc6739a058707c0d0fb2",
+      "bytes": 1701
+    },
+    "RootStream153LargeAuditFunction": {
+      "blob": "6ee427c78ae989f6963e7a616ddecfb8cca21477",
+      "sha256": "8e06ccea6465b50b527436641a2fb041c4bd5ed1dfb394652c443a0c2b73cb5c",
+      "bytes": 4156
+    }
+  },
+  "qualified_records": [
+    {
+      "path": "actual196-fifteen-nine-twelve-small-nine-single-source-history/imported-audit.log",
+      "raw": {
+        "blob": "00ad56bf265f72085a77819b0c79483f25503db2",
+        "sha256": "a1bd50b10902abe40df7550ff13f4a9eb6ddd64060dca1d88af5cb0307ccbdf3",
+        "bytes": 15873381
+      },
+      "record": {
+        "blob": "213a8fe5e44d2e12c72da90f4fca2e1a7b788720",
+        "sha256": "3801360d6c5308f76c711172f346913f06daef41bcf6ba4c4710cef0320d5532",
+        "bytes": 15984465
+      },
+      "parts": 16,
+      "target": "actual196-fifteen-nine-twelve-small-nine-single-source-history",
+      "endpoints": [
+        "Actual196FifteenNineTwelveSmallNineSingleSourceHistory.refine_c_zero_small_nine_ancestor",
+        "Actual196FifteenNineTwelveSmallNineSingleSourceHistory.refine_c_zero_small_nine_actual"
+      ],
+      "module": "P196.Actual196FifteenNineTwelveSmallNineSingleSourceHistory",
+      "source": {
+        "blob": "029b593fefb846a7b713f32e35bb348386ab4eb9",
+        "sha256": "b3e4a734e04c2d12ec740325abb97782ed478c3629b7567f2ec9a34b729288eb",
+        "bytes": 5605
+      },
+      "exact_literal_audit": {
+        "blob": "8c763afa17e09b2babd95ee9ce1abb976ff5018d",
+        "sha256": "3190b7f053402d3c01feb1789eed2e2e9a99651d25508408441c697ad0341243",
+        "bytes": 2178
+      },
+      "endpoint_inventory": [
+        "Actual196FifteenNineTwelveSmallNineSingleSourceHistory.refine_c_zero_small_nine_ancestor",
+        "Actual196FifteenNineTwelveSmallNineSingleSourceHistory.refine_c_zero_small_nine_actual"
+      ],
+      "state_prefix": "Native153Stream:actual196-fifteen-nine-twelve-small-nine-single-source-history/imported-audit.log"
+    },
+    {
+      "path": "actual196-one-one-small-nine-single-source-history/imported-audit.log",
+      "raw": {
+        "blob": "cbe11375ac2e9941ee283b8f972c2cb5a9ef1a0d",
+        "sha256": "222540821e98ae22abab1db36332b25fbf5d2350abbdb0ee37799a51a0b5a154",
+        "bytes": 17670329
+      },
+      "record": {
+        "blob": "8c90835bff10930dfb2942312c2c667ee17e631b",
+        "sha256": "402f511f98d88e9d0ed4b05dfde5cb97fccb749bc43d5b6e340faaa68972bb26",
+        "bytes": 17788410
+      },
+      "parts": 17,
+      "target": "actual196-one-one-small-nine-single-source-history",
+      "endpoints": [
+        "Actual196OneOneSmallNineSingleSourceHistory.refine_one_one_small_nine_history"
+      ],
+      "module": "P196.Actual196OneOneSmallNineSingleSourceHistory",
+      "source": {
+        "blob": "e44158a37049127f1eddfb8382085ae8d940be08",
+        "sha256": "169900586715d62ec573622089b2e39c6dd45539d525db867677c4577d60da5d",
+        "bytes": 3865
+      },
+      "exact_literal_audit": {
+        "blob": "3cbf2541120d906eb299867ec90816c7a6579949",
+        "sha256": "8613c7d1a875205c588948e2e5468f7787e70773cc8bd052d5a28f0d1a400899",
+        "bytes": 1245
+      },
+      "endpoint_inventory": [
+        "Actual196OneOneSmallNineSingleSourceHistory.refine_one_one_small_nine_history"
+      ],
+      "state_prefix": "Native153Stream:actual196-one-one-small-nine-single-source-history/imported-audit.log"
+    },
+    {
+      "path": "actual196-three-flat-small-nine-single-source-history/imported-audit.log",
+      "raw": {
+        "blob": "7e9fa0ce86143b76a12137b9927db5080a00d0c3",
+        "sha256": "5cd5a22172f2f61574b6726f9dbc95199ff315f512df58a3a9b162f364647d83",
+        "bytes": 10035584
+      },
+      "record": {
+        "blob": "862a256dcce650e6bd1802763da20102dc8bffb3",
+        "sha256": "2b4917b7adb3ebdc0ed138f3be2378dbaa213edde34fb0a21c96a93f673d326d",
+        "bytes": 10114126
+      },
+      "parts": 10,
+      "target": "actual196-three-flat-small-nine-single-source-history",
+      "endpoints": [
+        "Actual196ThreeFlatSmallNineSingleSourceHistory.refine_boundary_small_nine_history",
+        "Actual196ThreeFlatSmallNineSingleSourceHistory.refine_three_flat_small_nine_history"
+      ],
+      "module": "P196.Actual196ThreeFlatSmallNineSingleSourceHistory",
+      "source": {
+        "blob": "c759802e8ee15f0a4593ea59177e8a294c0d95e5",
+        "sha256": "f3b1bd6e16d23ecca951f5e00df942d1303ca56b05945a899bbfdd6cc65d623a",
+        "bytes": 5594
+      },
+      "exact_literal_audit": {
+        "blob": "7f19a5f4da1d0f1e7949eeda2e18f1227ef06345",
+        "sha256": "7c3eb6b68cea958f7bb9f28bca133738fabfff39a42e0da96e20c2fb533578bb",
+        "bytes": 2099
+      },
+      "endpoint_inventory": [
+        "Actual196ThreeFlatSmallNineSingleSourceHistory.refine_boundary_small_nine_history",
+        "Actual196ThreeFlatSmallNineSingleSourceHistory.refine_three_flat_small_nine_history"
+      ],
+      "state_prefix": "Native153Stream:actual196-three-flat-small-nine-single-source-history/imported-audit.log"
+    }
+  ],
+  "operation": "Read and verify saved original imported audit wire parts only.",
+  "admission_conditions": {
+    "current_reader_identity": {
+      "blob": "6ee427c78ae989f6963e7a616ddecfb8cca21477",
+      "sha256": "8e06ccea6465b50b527436641a2fb041c4bd5ed1dfb394652c443a0c2b73cb5c",
+      "bytes": 4156
+    },
+    "unchanged_helper_identities": {
+      "RootStreamingIdentityFunction": {
+        "blob": "85c530cc35c95b786b4df0235de6e6466f1b9c6e",
+        "sha256": "ae17056959f5715db91c5e77c79b4045e4bf4429771595cc3a4870fa24781f32",
+        "bytes": 3668
+      },
+      "RootJSONDataChunkDecoderFunction": {
+        "blob": "965a15a04b7c375fd759223fca071946d9080ce3",
+        "sha256": "1701dcbc5859a3a78fc6624ae16fc76a385c5207213b298ae255998f2ede15bd",
+        "bytes": 883
+      },
+      "RootStreamingAuditScannerFunction": {
+        "blob": "b3f023139cd8837b5795c55d002fa10bb17e195b",
+        "sha256": "2fdfd23dd93606b1da84bc7b1eb36388046fd9dd6388cc6739a058707c0d0fb2",
+        "bytes": 1701
+      }
+    },
+    "complete_whole_wire_and_raw_verification_required": true,
+    "root_full_type_read_required": true,
+    "all_existing_admission_gates_required": true,
+    "historical_admission_adapter_key_requires_current_binding": true
+  },
+  "source_changes": 0,
+  "native_invocations": 0,
+  "provider_replays": 0,
+  "original_artifact_downloads_by_reviewer": 0,
+  "ref_actions": 0
+}

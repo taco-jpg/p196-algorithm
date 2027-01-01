@@ -1,0 +1,135 @@
+{
+  "schema": "P196_FINITE196_NATIVE1_RUNTIME_MANIFEST_REVIEWER_PROJECTION_HISTORY_V1",
+  "author_change": false,
+  "initial_checker_utf8": "function reviewCompactFinite196Manifest(x,H){\n  const checks=[];const c=(name,ok,detail)=>checks.push({name,pass:!!ok,...(ok?{}:{detail})});\n  const eq=(name,a,b)=>c(name,H.equal(a,b),{actual:a,expected:b});\n  const pin=(name,doc,p)=>eq(name,H.textPin(doc.raw),p);\n  const at=(o,path)=>path.reduce((v,k)=>v?.[k],o);\n  const imports=s=>[...s.matchAll(/^import[ \\t]+([^\\r\\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\\s+/));\n  const audits=s=>[...s.matchAll(/^#print[ \\t]+axioms[ \\t]+([A-Za-z0-9_.']+)[ \\t]*$/gm)].map(m=>m[1]);\n  const m=x.manifest.data,p=x.pool.data.providers,old=x.context.data,rows=m.build_order;\n  pin(\"manifest immutable bytes\",x.manifest,x.manifest.pin);\n  pin(\"ACTUAL77 immutable bytes\",x.pool,m.baseline.actual77);\n  pin(\"original37 adoption immutable bytes\",x.adoption,m.baseline.adoption);\n  pin(\"current980 immutable bytes\",x.context,m.baseline.current980);\n  pin(\"original37 full-byte readback immutable bytes\",x.readback,m.baseline.binary_readback);\n  pin(\"original38 terminal metadata immutable bytes\",x.run38,m.current_consumption.original38_run);\n  pin(\"original38 manifest immutable bytes\",x.manifest38,m.current_consumption.original38_manifest);\n  eq(\"exact prior provider count\",p.length,77);\n  eq(\"exact prior total object bytes\",p.reduce((n,r)=>n+r.object.bytes,0),47937200);\n  c(\"unique prior modules\",new Set(p.map(r=>r.module)).size===p.length);\n  c(\"readback has no omissions\",x.readback.data.omissions.length===0);\n  eq(\"original37 accepted source count\",x.adoption.data.source_and_type_admissions.length,18);\n  eq(\"original37 complete observer comparisons\",x.adoption.data.comparisons,4294);\n  eq(\"original38 exact terminal identity\",[x.run38.data.id,x.run38.data.head_sha,x.run38.data.status,x.run38.data.conclusion],[53116047297,m.current_consumption.original38_activation,\"completed\",\"success\"]);\n  const entered38=x.manifest38.data.build_order.map(r=>r.source.git_blob);\n  eq(\"ten38 exclusion identities from executed manifest\",m.current_consumption.original38_source_ids,entered38);\n  eq(\"immutable980 baseline count\",old.excluded_source_ids.length,980);\n  const union=[...new Set([...old.excluded_source_ids,...entered38])].sort();\n  eq(\"990 exact exclusion set, deterministic sorted manifest\",m.current_consumption.excluded_source_ids,union);\n  eq(\"990 exclusion count\",union.length,990);\n  c(\"six fresh source identities are unique\",new Set(rows.map(r=>r.source.git_blob)).size===6);\n  const byModule=new Map(p.map(r=>[r.module,r]));\n  const targets=new Map(rows.map(r=>[r.module,r]));\n  const readPins=new Map(x.readback.data.checks.map(r=>[r.pin.git_blob,r]));\n  for(const [i,r] of p.entries()){\n    c(\"prior full source pin \"+i,!!r.source?.git_blob&&Number.isInteger(r.source.bytes)&&!!r.source.sha256);\n    c(\"prior full object pin \"+i,!!r.object?.git_blob&&Number.isInteger(r.object.bytes)&&!!r.object.sha256);\n    const saved=readPins.get(r.object.git_blob);\n    c(\"prior raw object whole-byte authority \"+i,!!saved&&saved.whole_bytes_read===true);\n    if(saved)eq(\"prior raw object identity \"+i,saved.pin,r.object);\n    for(const dep of r.imports||[])c(\"prior import closure \"+i+\" \"+dep,!dep.startsWith(\"P196.\")||byModule.has(dep));\n  }\n  const maxObject=Math.max(...p.map(r=>r.object.bytes));\n  eq(\"largest copied object bytes\",maxObject,13922984);\n  c(\"64MiB bounds base64 envelope for largest object\",4*Math.ceil(maxObject/3)+1024*1024<64*1024*1024);\n  const seen=new Set(byModule.keys());\n  let sourceBytes=0,driverBytes=0,typeCount=0,auditCount=0;\n  for(const [i,t] of rows.entries()){\n    const a=x.apis[i].data,r=x.peers[i].data,cl=x.closures[i].data;\n    pin(\"API immutable bytes \"+i,x.apis[i],t.api);\n    pin(\"peer immutable bytes \"+i,x.peers[i],t.peer);\n    const cp=a.complete_source_closure.document||a.complete_source_closure.reference;\n    pin(\"closure immutable bytes \"+i,x.closures[i],cp);\n    eq(\"sequential target index \"+i,t.index,i);\n    eq(\"API source binding \"+i,a.subject.source,t.source);\n    eq(\"API driver binding \"+i,a.subject.driver,t.public_type_audit.source);\n    eq(\"API module \"+i,a.subject.module,t.module);\n    eq(\"peer source binding \"+i,r.subject.source,t.source);\n    eq(\"peer driver binding \"+i,r.subject.driver,t.public_type_audit.source);\n    eq(\"peer full API binding \"+i,r.subject.API,t.api);\n    eq(\"closed peer disposition \"+i,r.status,t.peer_status);\n    const src=a.whole_source_utf8,drv=at(a,t.api_driver_text_path);\n    c(\"whole source text exists \"+i,typeof src===\"string\");\n    c(\"whole driver text exists \"+i,typeof drv===\"string\");\n    if(typeof src!==\"string\"||typeof drv!==\"string\")continue;\n    eq(\"full source pin \"+i,H.textPin(src),t.source);\n    eq(\"full driver pin \"+i,H.textPin(drv),t.public_type_audit.source);\n    eq(\"source import list \"+i,imports(src),t.imports);\n    for(const dep of t.imports)c(\"fresh dependency order \"+i+\" \"+dep,!dep.startsWith(\"P196.\")||seen.has(dep));\n    eq(\"driver imports only own source \"+i,imports(drv),[t.module]);\n    eq(\"source exact ordered audit names \"+i,audits(src),t.audits);\n    eq(\"driver exact ordered audit names \"+i,audits(drv),t.audits);\n    eq(\"API exact ordered audit names \"+i,a.ordered_audits,t.audits);\n    eq(\"target/driver exact audit names \"+i,t.public_type_audit.audits,t.audits);\n    eq(\"manifest duplicate driver descriptor \"+i,m.public_type_audits_by_module[t.module],t.public_type_audit);\n    eq(\"module source path \"+i,t.relative_source,t.module.replaceAll(\".\",\"/\")+\".lean\");\n    eq(\"module driver path \"+i,t.public_type_audit.relative_source,t.public_type_audit.module.replaceAll(\".\",\"/\")+\".lean\");\n    c(\"fresh source absent from consumed set \"+i,!union.includes(t.source.git_blob));\n    c(\"fresh source not already an admitted provider \"+i,!byModule.has(t.module));\n    const decls=a.own_declarations;\n    c(\"exact visibility enum \"+i,decls.every(d=>[\"public\",\"private\"].includes(d.visibility)));\n    eq(\"full public declaration/type order \"+i,decls.filter(d=>d.visibility===\"public\").map(d=>d.qualified_name),a.public_types.map(d=>d.qualified_name));\n    eq(\"exact public type count \"+i,a.public_types.length,t.public_type_audit.public_type_count);\n    eq(\"driver example count \"+i,[...drv.matchAll(/^example\\b/gm)].length,a.public_types.length);\n    for(const [j,y] of a.public_types.entries()){\n      eq(\"type source identity \"+i+\"/\"+j,y.source,t.source);\n      eq(\"type driver identity \"+i+\"/\"+j,y.driver,t.public_type_audit.source);\n      const example=y.complete_imported_example||y.imported_example||y.full_imported_example||y.full_example;\n      const begin=y.driver_start_utf16??y.driver_example_start_utf16,end=y.driver_end_utf16??y.driver_example_end_utf16;\n      eq(\"complete example span \"+i+\"/\"+j,drv.slice(begin,end),example);\n      eq(\"complete example identity \"+i+\"/\"+j,H.textPin(example),y.imported_example_identity||y.example_identity);\n      const header=y.complete_source_header||y.full_header||y.complete_header;\n      const start=y.source_header_start_utf16??y.source_start_utf16;\n      eq(\"complete source header \"+i+\"/\"+j,src.slice(start,start+header.length),header);\n      if(y.header_identity)eq(\"complete header identity \"+i+\"/\"+j,H.textPin(header),y.header_identity);\n      c(\"complete expected public type \"+i+\"/\"+j,typeof (y.complete_source_type||y.full_type||y.complete_type)===\"string\");\n    }\n    const cr=cl.modules||cl.rows,order=cl.topological_order||cl.module_order;\n    eq(\"closure row order \"+i,cr.map(r=>r.module),order);\n    c(\"closure includes own module \"+i,cr.some(r=>r.module===t.module));\n    const local=new Set();\n    for(const [j,z] of cr.entries()){\n      const qualified=byModule.get(z.module),fresh=targets.get(z.module);\n      c(\"closure row is qualified or selected \"+i+\"/\"+j,!!qualified||!!fresh);\n      if(qualified){eq(\"qualified closure source \"+i+\"/\"+j,z.source,qualified.source);eq(\"qualified closure object \"+i+\"/\"+j,z.object,qualified.object);}\n      if(!qualified&&fresh){eq(\"fresh closure source \"+i+\"/\"+j,z.source,fresh.source);c(\"fresh closure has no object \"+i+\"/\"+j,!z.object);}\n      for(const dep of z.imports||[])c(\"closure topological order \"+i+\"/\"+j+\" \"+dep,!dep.startsWith(\"P196.\")||local.has(dep));\n      local.add(z.module);\n    }\n    seen.add(t.module);sourceBytes+=t.source.bytes;driverBytes+=t.public_type_audit.source.bytes;typeCount+=a.public_types.length;auditCount+=t.audits.length;\n  }\n  eq(\"six selected sources\",rows.length,6);\n  eq(\"exact complete manifest counts\",m.counts,{copied_providers:77,copied_object_bytes:47937200,new_sources:6,source_bytes:sourceBytes,drivers:6,driver_bytes:driverBytes,public_types:typeCount,ordered_audits:auditCount});\n  eq(\"source bytes\",sourceBytes,50053);eq(\"driver bytes\",driverBytes,20503);eq(\"full types\",typeCount,17);eq(\"ordered audits\",auditCount,16);\n  eq(\"same official runtime version\",m.runtime.version,\"Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\");\n  eq(\"same official runtime executable\",m.runtime.executable.sha256,\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\");\n  eq(\"fresh-only preservation\",m.preservation,{fresh_evidence_only:true,prior_sources_and_objects_copied_not_reexecuted:true,full_native_member_bytes_immutable_git_publication:true,actions_artifact_backup:true,git_ref_mutations_by_runner:0,old_endpoint_requests:0,archive_downloads_except_official_runtime:0,automatic_native_reexecution:false});\n  return {schema:\"P196_FINITE196_NATIVE1_RUNTIME_MANIFEST_PEER_CHECKS_V1\",comparisons:checks.length,failures:checks.filter(x=>!x.pass),checks,scope:\"Read-only exact manifest/API/peer/dependency/qualification joins; no native or endpoint execution.\"};\n}",
+  "initial_comparisons": 2693,
+  "initial_findings": [
+    {
+      "name": "prior raw object whole-byte authority 3",
+      "pass": false
+    },
+    {
+      "name": "source exact ordered audit names 0",
+      "pass": false,
+      "detail": {
+        "actual": [
+          "contact_refinement_excludes_backward_row",
+          "cofinal_contact_refinement_excludes_backward_rows"
+        ],
+        "expected": [
+          "N152CarrySeparation.CarrySwitchOriginalContactCapObstruction.contact_refinement_excludes_backward_row",
+          "N152CarrySeparation.CarrySwitchOriginalContactCapObstruction.cofinal_contact_refinement_excludes_backward_rows"
+        ]
+      }
+    },
+    {
+      "name": "source exact ordered audit names 1",
+      "pass": false,
+      "detail": {
+        "actual": [
+          "realizes_bad_iff",
+          "actual_cycle_bad_periodic",
+          "actual_cycle_safe_iff_finite",
+          "actual_cycle_finite_control_safe_tail",
+          "original_periodic_tail_isLychrel",
+          "decimal196_of_periodic_tail"
+        ],
+        "expected": [
+          "N152CarrySeparation.CarrySwitchOriginalPeriodicSafety.realizes_bad_iff",
+          "N152CarrySeparation.CarrySwitchOriginalPeriodicSafety.actual_cycle_bad_periodic",
+          "N152CarrySeparation.CarrySwitchOriginalPeriodicSafety.actual_cycle_safe_iff_finite",
+          "N152CarrySeparation.CarrySwitchOriginalPeriodicSafety.actual_cycle_finite_control_safe_tail",
+          "N152CarrySeparation.CarrySwitchOriginalPeriodicSafety.original_periodic_tail_isLychrel",
+          "N152CarrySeparation.CarrySwitchOriginalPeriodicSafety.decimal196_of_periodic_tail"
+        ]
+      }
+    },
+    {
+      "name": "source exact ordered audit names 2",
+      "pass": false,
+      "detail": {
+        "actual": [
+          "actual_period_dominance_iff_nonnegative",
+          "actual_dominating_period_nondepleting_tail"
+        ],
+        "expected": [
+          "N152CarrySeparation.CarrySwitchOriginalFinitePeriodCertificate.actual_period_dominance_iff_nonnegative",
+          "N152CarrySeparation.CarrySwitchOriginalFinitePeriodCertificate.actual_dominating_period_nondepleting_tail"
+        ]
+      }
+    },
+    {
+      "name": "source exact ordered audit names 3",
+      "pass": false,
+      "detail": {
+        "actual": [
+          "profileSuccessor_markedPattern",
+          "supplied_rank_preserving_stock_step"
+        ],
+        "expected": [
+          "N152CarrySeparation.CarrySwitchOriginalSuppliedStockStep.profileSuccessor_markedPattern",
+          "N152CarrySeparation.CarrySwitchOriginalSuppliedStockStep.supplied_rank_preserving_stock_step"
+        ]
+      }
+    },
+    {
+      "name": "source exact ordered audit names 4",
+      "pass": false,
+      "detail": {
+        "actual": [
+          "supplied_window_stock_phases",
+          "supplied_period_restores_reserve",
+          "supplied_nondepleting_tail"
+        ],
+        "expected": [
+          "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail.supplied_window_stock_phases",
+          "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail.supplied_period_restores_reserve",
+          "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail.supplied_nondepleting_tail"
+        ]
+      }
+    },
+    {
+      "name": "source exact ordered audit names 5",
+      "pass": false,
+      "detail": {
+        "actual": [
+          "decimal196_of_finite_period_certificate"
+        ],
+        "expected": [
+          "N152CarrySeparation.CarrySwitchOriginalFinite196Certificate.decimal196_of_finite_period_certificate"
+        ]
+      }
+    }
+  ],
+  "corrections": [
+    "Source #print axioms names are namespace-relative inside the exact declared namespace; fully qualify only those unchanged lexical names.",
+    "The exact full original37 readback retains Foundation as its previously-qualified bounded zlib carrier. Its object identity is unchanged; the new flat native reader must read the raw blob and verify all three full pin fields."
+  ],
+  "bounded_git_blob_probe": {
+    "blob": "63f80c5d3211e3835241337b7622593246519fb3",
+    "tool_response": {
+      "content": [
+        {
+          "type": "text",
+          "text": "HTTPError: 400: Could not decode this GitHub file as UTF-8 text. If you know its path, use fetch_file with encoding=\"base64\" at the same revision to retrieve the bytes. (Response: None)"
+        }
+      ],
+      "structuredContent": {
+        "error": "HTTPError: 400: Could not decode this GitHub file as UTF-8 text. If you know its path, use fetch_file with encoding=\"base64\" at the same revision to retrieve the bytes. (Response: None)",
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    },
+    "classification": "The text-only connector reports binary UTF-8 decoding failure, not 404. This is not a whole-byte verification; native base64 Git-blob retrieval remains a required future gate."
+  },
+  "corrected_checker": {
+    "git_blob": "19ac38d7fc36e51883e1798beb11107baaada9d9",
+    "bytes": 10176,
+    "sha256": "6058e49665161eadfa0e0afb82b2f673db73463115d9b3ac02dbdf5b8761a5ba"
+  },
+  "corrected_checks": {
+    "git_blob": "97e4be23f21922b2b65b4ec16adf3bc150dc1f34",
+    "bytes": 1108,
+    "sha256": "d6bf6b04ae40b1473e287633e80ea4867381aa4ea7d6f1925653489ed964d952"
+  }
+}

@@ -1,0 +1,371 @@
+import P196.CarrySwitchOriginalStockMass
+import P196.CarrySwitchOriginalSuppliedPeriodicTail
+import P196.CarrySwitchOriginalContactForward
+import P196.CarrySwitchOriginalFinite196Certificate
+
+/-! One unbounded stock makes finite period dominance automatic.
+
+The original full Candidate, finite coordinates, true center, and supplied
+starting row are unchanged. The existing total-stock/half-width identity
+forces the only possible stock to grow weakly across a returned period.
+The existing supplied tail then yields its exact positive drift and the
+original scheduler bounds. No ActualProfile, low-switch, greatest-profile,
+modular-period, or assumed stock-sign premise is introduced.
+
+The final theorem removes finite coordinate dominance from the existing
+finite196 certificate for rank at most one. It does not construct a cycle,
+a supplied row, the finite BadWord tests, or a numeric prefix.
+SOURCE_ONLY_NATIVE_PENDING; no source or driver execution. -/
+namespace N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate
+
+open PaperThreeRun (Run)
+open N152CarrySeparation.CarrySwitchProfileFragments (MarkedRun)
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate)
+open N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes CommonWindow)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchPhysicalEvolution (rows fullWidth)
+open N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)
+open N152CarrySeparation.CarrySwitchStockLineage (stockLengths)
+open N152CarrySeparation.CarrySwitchStockCycleReturns (actualStock cycleStockShift)
+open N152CarrySeparation.CarrySwitchOriginalStockMass (common_window_period_stock_gain)
+open N152CarrySeparation.CarrySwitchOriginalProfileGrowth
+  (profileGrowthCount common_window_width_drift original_window_width_bounds
+   profile_growth_count_period_mul common_window_period_drift)
+open N152CarrySeparation.CarrySwitchOriginalContactForward
+  (supplied_reserve_forward_window)
+open N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail
+  (supplied_window_stock_phases supplied_nondepleting_tail)
+open N152CarrySeparation.CarrySwitchOriginalFinite196Certificate
+  (decimal196_of_finite_period_certificate)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem stock_lengths_length_le_rank
+    (ps : List MarkedRun) (rs : List Run) :
+    (stockLengths ps rs).length ≤
+      N152CarrySeparation.CarrySwitchProfileFragments.rank ps := by
+  induction ps generalizing rs with
+  | nil =>
+      cases rs <;> exact Nat.le_refl 0
+  | cons p ps ih =>
+      rcases p with ⟨a,o⟩
+      cases rs with
+      | nil => cases o <;> exact Nat.zero_le _
+      | cons r rs =>
+          rcases r with ⟨b,n⟩
+          have hTail := ih rs
+          cases o with
+          | none =>
+              change (stockLengths ps rs).length+1 ≤
+                1+N152CarrySeparation.CarrySwitchProfileFragments.rank ps
+              omega
+          | some v =>
+              change (stockLengths ps rs).length ≤
+                0+N152CarrySeparation.CarrySwitchProfileFragments.rank ps
+              omega
+
+/- This rank bridge is the literal accepted rank_ofFn application used in
+StockLineage's greatest_actual_stock_step; no physical Fits proof is copied. -/
+private theorem marked_rank (c : Candidate) :
+    N152CarrySeparation.CarrySwitchProfileFragments.rank
+      (markedPattern c.1.1 c.2) =
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by
+  simpa only [markedPattern,
+    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank] using
+    N152CarrySeparation.CarrySwitchProfileFragments.rank_ofFn c.1.1.length
+      (fun i => (c.1.1[i],c.2 i))
+
+private theorem short_getD_zero_eq_sum (xs : List Nat) (h : xs.length≤1) :
+    xs.getD 0 0=xs.sum := by
+  cases xs with
+  | nil => rfl
+  | cons x xs =>
+      cases xs with
+      | nil =>
+          simp only [List.getD_cons_zero,List.sum_cons,List.sum_nil,Nat.add_zero]
+      | cons y ys =>
+          simp only [List.length_cons] at h
+          omega
+
+private theorem short_getD_eq_zero (xs : List Nat) (h : xs.length≤1)
+    (i : Nat) (hi : 0<i) : xs.getD i 0=0 := by
+  have hOutside : ¬ i<xs.length := by omega
+  simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_neg hOutside]
+
+private theorem short_sum_dominance (xs ys : List Nat)
+    (hX : xs.length≤1) (hY : ys.length≤1) (hSum : xs.sum≤ys.sum)
+    (i : Nat) : xs.getD i 0≤ys.getD i 0 := by
+  by_cases hi : i=0
+  · subst i
+    rw [short_getD_zero_eq_sum xs hX,short_getD_zero_eq_sum ys hY]
+    exact hSum
+  · have hPositive : 0<i := by omega
+    simpa only [short_getD_eq_zero xs hX i hPositive,
+      short_getD_eq_zero ys hY i hPositive] using (Nat.le_refl 0)
+
+/-- The finite period dominance test follows from total stock growth when
+there is at most one unbounded slot. Every original row uses the same n. -/
+theorem supplied_single_stock_period_dominates
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate)
+    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)
+    (p : Nat) (hp : 0<p)
+    (hReturn : iterate profileSuccessor p c=c)
+    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :
+    ∀ i : Nat, actualStock q L c n 0 i≤actualStock q L c n p i := by
+  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by
+    change 3+2*p=2*p+3
+    omega
+  have hWindow : CommonWindow q L threshold profileSuccessor c p 3 n :=
+    supplied_reserve_forward_window q L threshold ha c 3 p n
+      (by simpa only [hReserve] using hStart)
+  have hMass := common_window_period_stock_gain
+    q L threshold ha c p 3 n hWindow hReturn
+  have hMarked :
+      N152CarrySeparation.CarrySwitchProfileFragments.rank
+        (markedPattern c.1.1 c.2)≤1 := by
+    rw [marked_rank c]
+    exact hRank
+  have hX := Nat.le_trans
+    (stock_lengths_length_le_rank (markedPattern c.1.1 c.2)
+      (actualRuns q L n)) hMarked
+  have hY := Nat.le_trans
+    (stock_lengths_length_le_rank (markedPattern c.1.1 c.2)
+      (actualRuns q L (n+p))) hMarked
+  intro i
+  have hNat := short_sum_dominance
+    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n))
+    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p)))
+    hX hY (by omega) i
+  change Int.ofNat ((stockLengths (markedPattern c.1.1 c.2)
+      (actualRuns q L n)).getD i 0) ≤
+    Int.ofNat ((stockLengths
+      (markedPattern (iterate profileSuccessor p c).1.1
+        (iterate profileSuccessor p c).2)
+      (actualRuns q L (n+p))).getD i 0)
+  rw [hReturn]
+  exact Int.ofNat_le.mpr hNat
+
+/-- All signed cycle shifts are nonnegative, including the literal
+out-of-range default-zero coordinates. -/
+theorem supplied_single_stock_period_nonnegative
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate)
+    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)
+    (p : Nat) (hp : 0<p)
+    (hReturn : iterate profileSuccessor p c=c)
+    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :
+    ∀ i : Nat, 0≤cycleStockShift c p i := by
+  have hDominates := supplied_single_stock_period_dominates
+    q L threshold ha c hRank p hp hReturn n hStart
+  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by
+    change 3+2*p=2*p+3
+    omega
+  have hWindow : CommonWindow q L threshold profileSuccessor c p 3 n :=
+    supplied_reserve_forward_window q L threshold ha c 3 p n
+      (by simpa only [hReserve] using hStart)
+  intro i
+  have h := (supplied_window_stock_phases
+    q L threshold ha c p hp hReturn n p hWindow 0 1 (by omega)).2 i
+  have hEndpoint : actualStock q L c n p i =
+      actualStock q L c n 0 i+cycleStockShift c p i := by
+    simpa only [Nat.mul_one,Nat.zero_add,Int.natCast_one,Int.one_mul] using h
+  have hLe := hDominates i
+  omega
+
+/-- One finite supplied rank-one period forces the whole original tail at
+that same start. No cofinal actuality or sign premise is assumed. -/
+theorem supplied_single_stock_nondepleting_tail
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate)
+    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)
+    (p : Nat) (hp : 0<p)
+    (hReturn : iterate profileSuccessor p c=c)
+    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :
+    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧
+    (∀ j : Nat, Realizes q L threshold
+      (iterate profileSuccessor j c) 3 (n+j)) ∧
+    (∀ s k i : Nat,
+      actualStock q L c n (s+p*k) i =
+        actualStock q L c n s i+(k : Int)*cycleStockShift c p i) := by
+  exact supplied_nondepleting_tail q L threshold ha c p hp hReturn
+    (supplied_single_stock_period_nonnegative
+      q L threshold ha c hRank p hp hReturn n hStart) n hStart
+
+/-- Any supplied nonnegative full period, at arbitrary rank, has positive
+rank and positive even width gain. In particular its supplied reserve is
+at least eleven. This is the admitted original scheduler composed with
+the supplied-tail endpoint; no cofinal actuality hypothesis is used. -/
+theorem supplied_nondepleting_period_growth
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate)
+    (p : Nat) (hp : 0<p)
+    (hReturn : iterate profileSuccessor p c=c)
+    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)
+    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :
+    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧
+    0<profileGrowthCount c p ∧
+    profileGrowthCount c p % 2=0 ∧
+    2*profileGrowthCount c p≤p ∧
+    p≤4*profileGrowthCount c p ∧
+    4≤p ∧ 11≤2*p+3 := by
+  have hTail := (supplied_nondepleting_tail
+    q L threshold ha c p hp hReturn hNonnegative n hStart).2.1
+  have hWindow (t : Nat) :
+      CommonWindow q L threshold profileSuccessor c t 3 n :=
+    fun j _ => hTail j
+  have hLong := common_window_width_drift
+    q L threshold ha c (p*5) 3 n (hWindow (p*5))
+  have hBounds := original_window_width_bounds q L n (p*5) ha
+  have hCount := profile_growth_count_period_mul c p 5 hReturn
+  rw [hCount] at hLong
+  have hEven := (common_window_period_drift
+    q L threshold ha c p 3 n (hWindow p) hReturn).2.1
+  have hGrowth : 0<profileGrowthCount c p := by omega
+  have hUpper : 2*profileGrowthCount c p≤p := by omega
+  have hLower : p≤4*profileGrowthCount c p := by omega
+  have hHalf : 0<profileGrowthCount c p/2 := by omega
+  have hPositiveRank :
+      0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by
+    by_cases hr :
+        0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c
+    · exact hr
+    · have hLength := stock_lengths_length_le_rank
+        (markedPattern c.1.1 c.2) (actualRuns q L (n+p))
+      rw [marked_rank c] at hLength
+      have hEmpty :
+          stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))=[] :=
+        List.length_eq_zero.mp (by omega)
+      have hMass := common_window_period_stock_gain
+        q L threshold ha c p 3 n (hWindow p) hReturn
+      rw [hEmpty,List.sum_nil] at hMass
+      omega
+  exact ⟨hPositiveRank,hGrowth,hEven,hUpper,hLower,by omega,by omega⟩
+
+/-- The supplied slot is necessarily present and grows strictly. Its exact
+period drift is half the even width gain; every other stock shift is zero.
+All scheduler inequalities are inherited from the original actual orbit. -/
+theorem supplied_single_stock_period_growth
+    (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate)
+    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)
+    (p : Nat) (hp : 0<p)
+    (hReturn : iterate profileSuccessor p c=c)
+    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :
+    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 ∧
+    0<cycleStockShift c p 0 ∧
+    cycleStockShift c p 0=Int.ofNat (profileGrowthCount c p/2) ∧
+    (∀ i : Nat, 0<i → cycleStockShift c p i=0) ∧
+    profileGrowthCount c p % 2=0 ∧
+    2*profileGrowthCount c p≤p ∧
+    p≤4*profileGrowthCount c p ∧ 4≤p := by
+  have hTail := (supplied_single_stock_nondepleting_tail
+    q L threshold ha c hRank p hp hReturn n hStart).2.1
+  have hWindow (t : Nat) :
+      CommonWindow q L threshold profileSuccessor c t 3 n :=
+    fun j _ => hTail j
+  have hLong := common_window_width_drift
+    q L threshold ha c (p*5) 3 n (hWindow (p*5))
+  have hBounds := original_window_width_bounds q L n (p*5) ha
+  have hCount := profile_growth_count_period_mul c p 5 hReturn
+  rw [hCount] at hLong
+  have hEven := (common_window_period_drift
+    q L threshold ha c p 3 n (hWindow p) hReturn).2.1
+  have hGrowth : 0<profileGrowthCount c p := by omega
+  have hUpper : 2*profileGrowthCount c p≤p := by omega
+  have hLower : p≤4*profileGrowthCount c p := by omega
+  have hHalf : 0<profileGrowthCount c p/2 := by omega
+  let xs := stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)
+  let ys := stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))
+  have hMass : ys.sum=xs.sum+profileGrowthCount c p/2 :=
+    common_window_period_stock_gain q L threshold ha c p 3 n
+      (hWindow p) hReturn
+  have hRankX : xs.length≤
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by
+    have h := stock_lengths_length_le_rank
+      (markedPattern c.1.1 c.2) (actualRuns q L n)
+    rw [marked_rank c] at h
+    exact h
+  have hRankY : ys.length≤
+      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by
+    have h := stock_lengths_length_le_rank
+      (markedPattern c.1.1 c.2) (actualRuns q L (n+p))
+    rw [marked_rank c] at h
+    exact h
+  have hX : xs.length≤1 := Nat.le_trans hRankX hRank
+  have hY : ys.length≤1 := Nat.le_trans hRankY hRank
+  have hOne : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 := by
+    by_cases hz : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=0
+    · have hEmpty : ys=[] := List.length_eq_zero.mp (by omega)
+      rw [hEmpty,List.sum_nil] at hMass
+      omega
+    · omega
+  have hEndpoint (i : Nat) :
+      Int.ofNat (ys.getD i 0)=
+        Int.ofNat (xs.getD i 0)+cycleStockShift c p i := by
+    have h := (supplied_window_stock_phases
+      q L threshold ha c p hp hReturn n p (hWindow p)
+      0 1 (by omega)).2 i
+    have hStep : actualStock q L c n p i =
+        actualStock q L c n 0 i+cycleStockShift c p i := by
+      simpa only [Nat.mul_one,Nat.zero_add,Int.natCast_one,Int.one_mul] using h
+    unfold actualStock at hStep
+    rw [hReturn] at hStep
+    simpa only [iterate,Nat.add_zero] using hStep
+  have hExact : cycleStockShift c p 0=
+      Int.ofNat (profileGrowthCount c p/2) := by
+    have h := hEndpoint 0
+    rw [short_getD_zero_eq_sum ys hY,short_getD_zero_eq_sum xs hX,
+      hMass] at h
+    change Int.ofNat xs.sum + Int.ofNat (profileGrowthCount c p/2) =
+      Int.ofNat xs.sum + cycleStockShift c p 0 at h
+    omega
+  have hPositive : 0<cycleStockShift c p 0 := by
+    rw [hExact]
+    exact Int.ofNat_lt.mpr hHalf
+  have hZero (i : Nat) (hi : 0<i) : cycleStockShift c p i=0 := by
+    have h := hEndpoint i
+    rw [short_getD_eq_zero ys hY i hi,short_getD_eq_zero xs hX i hi] at h
+    omega
+  exact ⟨hOne,hPositive,hExact,hZero,hEven,hUpper,hLower,by omega⟩
+
+/-- The original literal196 certificate needs no separate finite stock
+dominance check in the single-unbounded-stock class. -/
+theorem decimal196_of_single_stock_period_certificate
+    (d q : Nat → Nat) (L threshold : Nat)
+    (hCanonical : DecimalDigits.Canonical 196 d L)
+    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)
+    (ha : FoldedDecimal.Admissible L q)
+    (c : Candidate)
+    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)
+    (p : Nat) (hp : 0<p)
+    (hReturn : iterate profileSuccessor p c=c)
+    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)
+    (hPrefix : ∀ j : Nat, j≤n →
+      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))
+    (hFinite : ∀ r : Nat, r<p →
+      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :
+    Lychrel196.Decimal196Conjecture := by
+  exact decimal196_of_finite_period_certificate d q L threshold
+    hCanonical hColumns ha c p hp hReturn n hStart
+    (fun i _ => supplied_single_stock_period_dominates
+      q L threshold ha c hRank p hp hReturn n hStart i) hPrefix hFinite
+
+#print axioms supplied_single_stock_period_dominates
+#print axioms supplied_single_stock_period_nonnegative
+#print axioms supplied_single_stock_nondepleting_tail
+#print axioms supplied_nondepleting_period_growth
+#print axioms supplied_single_stock_period_growth
+#print axioms decimal196_of_single_stock_period_certificate
+
+end N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate

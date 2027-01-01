@@ -1,0 +1,79 @@
+for(const t of plan.targets){
+     const folder="source_"+t.index,tf=folder+"_public_types",obj=folder+"/"+t.module.split(".").at(-1)+".olean";
+     const consumed=json(folder+"/SOURCE_CONSUMED.json"),started=json(folder+"/PROCESS_STARTED.json"),receipt=json(folder+"/RECEIPT.json"),qualified=json(folder+"/QUALIFIED_RECEIPT.json"),u=json(folder+"/UNINVOKED.json");
+     const entry=json(tf+"/AUDIT_ENTRY.json"),tr=json(tf+"/RECEIPT.json"),typeFiles=[...memberPins.keys()].filter(p=>p.startsWith(tf+"/"));
+     const blocked=t.imports.filter(m=>!["Std","Lean"].includes(m)&&!ready.has(m));
+     if(present(folder+"/SOURCE.lean.txt"))filePin(folder+"/SOURCE.lean.txt",t.source);
+     if(u){
+       fields("uninvoked "+t.index,u,{module:t.module,source:t.source,status:"EXPLICIT_UNINVOKED",compiler_invocations:0});
+       check("uninvoked excludes any source/type entry "+t.index,!consumed&&!started&&!receipt&&!qualified&&typeFiles.length===0&&!present(obj));
+       if(u.blocked_imports!==undefined){eq("exact blocked parents "+t.index,u.blocked_imports,blocked);check("nonempty blocked parent set "+t.index,blocked.length>0);eq("uninvoked index "+t.index,u.index,t.index);}
+       else check("controller-stop uninvoked reason "+t.index,!batch&&!!failure&&u.reason==="Controller stopped before this source entry");
+       uninvoked.push(u);states.push({index:t.index,module:t.module,source:t.source,status:"EXPLICIT_UNINVOKED",consumed:false});continue;
+     }
+     if(!consumed){
+       check("no unexplained process/type record "+t.index,!started&&!receipt&&!qualified&&typeFiles.length===0&&!present(obj));
+       check("no missing completed disposition "+t.index,!batch);
+       check("post-intake untouched identity explicitly recorded "+t.index,!present("INPUTS_VERIFIED.json"));
+       states.push({index:t.index,module:t.module,source:t.source,status:"NO_SOURCE_ENTRY_PRE_ENTRY_FAILURE",consumed:false});continue;
+     }
+     eq("all actual prerequisites available "+t.index,blocked,[]);
+     fields("source consumption "+t.index,consumed,{status:"CONSUMED_BEFORE_PROCESS_ENTRY",target:t,limits:plan.limits,role:"new_guard_source",historical_object_reused:false,reentry_allowed:false,unknown_outcome_requires_preservation:true});
+     command("source command "+t.index,consumed.command,obj,t.relative_source);filePin(folder+"/SOURCE.lean.txt",t.source);
+     if(started){fields("source process "+t.index,started,{role:"new_guard_source",module:t.module,source:t.source,dependency_cache_compiler_invocations:0,new_guard_source_compiler_invocations:1});check("actual process pid "+t.index,Number.isSafeInteger(started.pid)&&started.pid>0);}
+     if(!receipt){
+       check("incomplete source requires partial batch "+t.index,!batch&&!!failure&&!qualified&&typeFiles.length===0);
+       states.push({index:t.index,module:t.module,source:t.source,status:started?"UNKNOWN_AFTER_SOURCE_PROCESS_ENTRY":"UNKNOWN_AFTER_SOURCE_CONSUMPTION",consumed:true,process_started:!!started});continue;
+     }
+     check("completed source has process-start record "+t.index,!!started);
+     fields("source receipt "+t.index,receipt,{schema:"P196_ORIGINAL_GUARD_ISOLATED_SOURCE_RECEIPT_V1",module:t.module,source:t.source,limits:plan.limits,role:"new_guard_source",original_invocations:1,dependency_cache_compiler_invocations:0,new_guard_source_compiler_invocations:1,historical_object_reused:false,historical_registry_or_ledger_writes:0});
+     check("source terminal state "+t.index,["PASS","REJECTED","TIMEOUT"].includes(receipt.status));
+     check("source exit/elapsed "+t.index,Number.isInteger(receipt.exit_code)&&Number.isFinite(receipt.elapsed_seconds)&&receipt.elapsed_seconds>=0);
+     stream(folder+"/STDOUT.txt",receipt.stdout);stream(folder+"/STDERR.txt",receipt.stderr);
+     if(receipt.candidate_object)filePin(obj,receipt.candidate_object);else check("no unrecorded completed source object "+t.index,!present(obj));
+     if(receipt.status!=="PASS"){
+       eq("rejected source object inadmissible "+t.index,receipt.adoptable_object,false);
+       check("rejected source has no type entry "+t.index,typeFiles.length===0);
+       if(qualified)eq("exact rejected qualified record "+t.index,qualified,{index:t.index,module:t.module,source:t.source,original:receipt,status:receipt.status,usable_fresh_object:false,historical_object_reused:false,historical_registry_or_ledger_writes:0});
+       else check("missing rejected qualification only in partial output "+t.index,!batch&&!!failure);
+       if(qualified)sourceResults.push(qualified);
+       states.push({index:t.index,module:t.module,source:t.source,status:"SOURCE_"+receipt.status,consumed:true,admitted:false});continue;
+     }
+
+     fields("source PASS gate "+t.index,receipt,{exit_code:0,adoptable_object:true});
+     check("source PASS has positive exact object "+t.index,safePin(receipt.candidate_object)&&receipt.candidate_object.bytes>0);
+     const sa=audits(folder+"/STDOUT.txt",t.audits);eq("source printed-audit record "+t.index,receipt.printed_axioms,sa);
+     if(present(tf+"/AUDIT.lean.txt"))filePin(tf+"/AUDIT.lean.txt",t.public_type_audit.source);
+     if(entry){
+       fields("full-type entry "+t.index,entry,{schema:"P196_ORIGINAL_GUARD_IMPORT_TYPE_AUDIT_ENTRY_V1",source:t.public_type_audit.source,limits:plan.limits,original_subject_proof_recompilations:0,accepted_provider_source_invocations:0,separate_official_object_checker:false,automatic_retry_allowed:false});
+       command("type command "+t.index,entry.command,tf+"/Audit.olean",t.public_type_audit.relative_source);
+       filePin(tf+"/AUDIT.lean.txt",t.public_type_audit.source);
+     }
+     if(!tr){
+       check("incomplete full-type evidence only in partial output "+t.index,!batch&&!!failure&&!qualified);
+       states.push({index:t.index,module:t.module,source:t.source,status:"SOURCE_PASS_TYPE_INCOMPLETE",consumed:true,type_entry:!!entry,held_object:receipt.candidate_object});continue;
+     }
+     check("type receipt has original entry "+t.index,!!entry);
+     fields("full-type receipt "+t.index,tr,{schema:"P196_ORIGINAL_GUARD_IMPORTED_PUBLIC_TYPE_AUDIT_V1",source:t.public_type_audit.source,limits:plan.limits,public_type_count:t.public_type_audit.public_type_count,structure_field_count:0,original_subject_proof_recompilations:0,accepted_provider_source_invocations:0,separate_official_object_checker:false});
+     eq("same original type command "+t.index,tr.command,entry?.command);
+     command("type receipt command "+t.index,tr.command,tf+"/Audit.olean",t.public_type_audit.relative_source);
+     check("type terminal state "+t.index,["PASS","REJECTED","TIMEOUT"].includes(tr.status));
+     check("type exit/elapsed "+t.index,Number.isInteger(tr.exit_code)&&Number.isFinite(tr.elapsed_seconds)&&tr.elapsed_seconds>=0);
+     stream(tf+"/STDOUT.txt",tr.stdout);stream(tf+"/STDERR.txt",tr.stderr);
+     const typePass=tr.status==="PASS";
+     if(typePass){
+       eq("type PASS exit zero "+t.index,tr.exit_code,0);
+       check("actual full-type object bytes "+t.index,present(tf+"/Audit.olean")&&(memberPins.get(tf+"/Audit.olean")?.bytes||0)>0);
+       const ta=audits(tf+"/STDOUT.txt",t.audits);eq("type printed-audit record "+t.index,tr.printed_axioms,ta);eq("same source/imported original axioms "+t.index,sa,ta);
+     }
+     const expectedQualified={index:t.index,module:t.module,source:t.source,original:receipt,status:typePass?"PASS":"IMPORT_TYPE_AUDIT_REJECTED",usable_fresh_object:typePass,historical_object_reused:false,historical_registry_or_ledger_writes:0,imported_type_audit:tr};
+     if(qualified)eq("exact full source/type qualification "+t.index,qualified,expectedQualified);
+     else check("missing final qualification only in partial output "+t.index,!batch&&!!failure);
+     typeResults.push(tr);if(qualified)sourceResults.push(qualified);
+     if(typePass&&qualified){
+       ready.add(t.module);
+       candidates.push({index:t.index,module:t.module,source:t.source,object:receipt.candidate_object,driver:t.public_type_audit.source,public_type_count:t.public_type_audit.public_type_count,ordered_audits:t.audits,printed_axioms:sa,source_receipt:memberPins.get(folder+"/RECEIPT.json"),qualified_receipt:memberPins.get(folder+"/QUALIFIED_RECEIPT.json"),type_receipt:memberPins.get(tf+"/RECEIPT.json"),object_member:{path:obj,pin:memberPins.get(obj)},type_object_member:{path:tf+"/Audit.olean",pin:memberPins.get(tf+"/Audit.olean")},qualification:"Actual fresh source PASS plus full imported-type PASS; copied provider scopes unchanged."});
+       states.push({index:t.index,module:t.module,source:t.source,status:"SOURCE_AND_TYPE_PASS_CANDIDATE",consumed:true});
+     }else states.push({index:t.index,module:t.module,source:t.source,status:typePass?"SOURCE_AND_TYPE_PASS_QUALIFICATION_INCOMPLETE":"SOURCE_PASS_TYPE_"+tr.status,consumed:true,held_object:receipt.candidate_object,admitted:false});
+   }
+   
