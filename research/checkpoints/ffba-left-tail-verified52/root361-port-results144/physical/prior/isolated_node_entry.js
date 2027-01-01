@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const [inputPath,factoryPath,outputPath,profilePath] = process.argv.slice(2);
+if (!inputPath || !factoryPath || !outputPath) throw new Error("Usage: node check.mjs input.json factory.js result.json [profile.json]");
+const inputText=fs.readFileSync(inputPath,"utf8"), factoryText=fs.readFileSync(factoryPath,"utf8");
+const sha=s=>crypto.createHash("sha256").update(s,"utf8").digest("hex");
+if (sha(inputText)!=="b979bd6f0e54923c7c200b29a831b6ed4b3b362e7108abba27db7856573f0309") throw new Error("input hash mismatch");
+if (sha(factoryText)!=="76ad391b7fc2f8b99cb3c3d5535ebd1d50f9a9b229b37843771c8b457eefb11d") throw new Error("factory hash mismatch");
+const input=JSON.parse(inputText);
+const config=profilePath?JSON.parse(fs.readFileSync(profilePath,"utf8")):input.config;
+const limits={observerStateLimit:32768,physicalNodeLimit:262144,safetyNodeLimit:65536,transitionCacheLimit:32768};
+if (JSON.stringify(Object.keys(config).sort())!==JSON.stringify(Object.keys(limits).sort())) throw new Error("profile fields mismatch");
+for(const [k,cap] of Object.entries(limits)) if(!Number.isSafeInteger(config[k])||config[k]<1||config[k]>cap)throw new Error("profile bound: "+k);
+const factory=(0,eval)("("+factoryText+")"), weighted=(0,eval)("("+input.weightedFactory+")");
+const result=factory(input.tables,weighted,input.carry,config,input.knownWords);
+fs.writeFileSync(outputPath,JSON.stringify({input_sha256:sha(inputText),factory_sha256:sha(factoryText),result},null,2)+"\n",{flag:"wx"});
+process.stdout.write(JSON.stringify({status:result.status,metrics:result.metrics,completion:result.completion})+"\n");

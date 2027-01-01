@@ -1,0 +1,20 @@
+import P196.OriginalCountObserver.FixedDepthTwoCollisions
+
+#print axioms P196.OriginalCountObserver.FixedDepthTwoCollisions.concrete_base_facts
+
+#print axioms P196.OriginalCountObserver.FixedDepthTwoCollisions.first_prefix_certificates
+
+#print axioms P196.OriginalCountObserver.FixedDepthTwoCollisions.second_prefix_certificates
+
+#print axioms P196.OriginalCountObserver.FixedDepthTwoCollisions.first_counted_collision
+
+#print axioms P196.OriginalCountObserver.FixedDepthTwoCollisions.second_counted_collision
+
+#print axioms P196.OriginalCountObserver.FixedDepthTwoCollisions.first_signature_collision
+
+#print axioms P196.OriginalCountObserver.FixedDepthTwoCollisions.second_signature_collision
+
+#print axioms P196.OriginalCountObserver.FixedDepthTwoCollisions.no_safe_counted_observer_factor
+
+#print axioms P196.OriginalCountObserver.FixedDepthTwoCollisions.no_safe_counted_signature_factor
+

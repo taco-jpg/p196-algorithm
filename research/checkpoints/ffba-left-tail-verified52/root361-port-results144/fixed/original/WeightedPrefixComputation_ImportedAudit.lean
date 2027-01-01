@@ -1,0 +1,12 @@
+import P196.OriginalCountObserver.WeightedPrefixComputation
+
+#print axioms P196.OriginalCountObserver.WeightedPrefixComputation.mem_stepNode
+
+#print axioms P196.OriginalCountObserver.WeightedPrefixComputation.advance_exact
+
+#print axioms P196.OriginalCountObserver.WeightedPrefixComputation.initialLayer_exact
+
+#print axioms P196.OriginalCountObserver.WeightedPrefixComputation.move_layerMask
+
+#print axioms P196.OriginalCountObserver.WeightedPrefixComputation.observer_step_of_layer
+
