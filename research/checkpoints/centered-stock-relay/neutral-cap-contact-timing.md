@@ -123,6 +123,24 @@ assert len(p)-410==6
 print("direct replay and insertion witnesses PASS; no renewal")
 ```
 
+## 6. Stronger true-center exhaustion and rebirth gate (after either contact)
+
+The terminal high-stock erosion bound actually survives arbitrary contacts to its left. Define a proper terminal high stock to be a nonempty suffix 18^M of an even row, or of an odd row with actual center digit 9. Let r be the rightmost non-18. In a safe row r exists (all pairs 18 would force every mirrored digit pair equal). As long as M>0, the low carry at the true center is 1, and the true center sends back high carry 1 in both parities. The right-front proof from section 2 applies without any isolation of the inner collars: F advances r by 1 iff l_{r+1}=0, and G advances r by exactly 1. When an even row grows, the actual new center is 9 and there is no new pair; when an odd center-9 row grows, the actual extra pair is 18. Odd flat clocks retain center 9. Hence, through the first exhaustion,
+
+    M(t)=M(0)-G(t)+floor((G(t)+epsilon)/2)-F_R(t),
+
+where epsilon is the initial parity (0 even, 1 odd) and F_R counts flat advances of the rightmost non-18. In particular M cannot increase and every even->odd growth consumes one pair, irrespective of anything happening to the zero stock or the cap to its left. A nondecreasing renewal with positive growth must pass through actual exhaustion of this proper high stock, not just contact with the other stock.
+
+**Necessary new centered-nine resource.** After exhaustion, the first proper terminal high stock of length k>=2 must be born from an even row ending in at least k nines with both carry channels zero. This statement is about the first *long* proper stock; a singleton or an odd row with some other center digit does not suffice.
+
+Proof by predecessor parity and growth:
+* Even F: the flat extreme-run classification in section 3 forces the input suffix to be 9^k with carry 00 or 18^k with carry 11. The second is inherited and cannot be the first long proper stock.
+* Even G: the new center is H_last. Proper center 9 requires H_last=9, while every one of the k terminal output pairs requires L_i=9 and H_{i-1}=9. Thus each of the last k input pairs has both residues 9 (including H_last from the true center). The same classification forces 9^k/00 or inherited 18^k/11.
+* Odd F: a new center 9 requires 2c+l_n in {9,19}, hence l_n=1 and c=4 or 9. Terminal output pair 18 then needs L_last=H_last=9. With l_n=1 this forces q_last=18 and incoming carries both 1. The high center carry is 1 only for c=9. Thus the predecessor already has proper high stock; the nonincrease bound excludes a new long stock.
+* Odd G: the extra terminal output pair is H_last+z, where z=(2c+l_n) mod 10. To equal 18 both digits must be 9, so again l_n=1 and c=4 or 9. If c=9, h_n=1, and H_last=9 with l_n=1 forces q_last=18 (q_last=8 would give l_n=0). The proper stock is inherited and nonincreasing. If c=4, h_n=0 and H_last=9 forces q_last=9; l_n=1 then forces l_{n-1}=1 and L_last=0. The penultimate output pair is H_{last-1}+L_last<=9, so the new proper stock has length exactly one, not k>=2.
+
+This is an exact true-center gate beyond the isolated-seam front calculation. In particular at the demonstrated t=52 contact, the center is 9 but q_last=17, so the next odd->even growth cannot regenerate a proper high stock even of length one: l_n=h_n=1, z=9, H_last=8, and the extra terminal pair is 17. A successful postcontact switch must produce a genuinely even terminal nine resource with carry 00 (or adopt a fundamentally different return geometry). This is a mathematical necessary condition, not a Lean-checked theorem or a completed renewal.
+
 ## Remaining obligation
 
 A postcontact coupled cap must return to a genuine finite seed family with new sufficiently long stocks, the original leading/center constraints, and a nondecreasing renewal parameter map. Neither the left anchor nor the demonstrated dual birth supplies that missing return. In particular no invocation of MultiwallRenewalClosure is justified yet. Target the coupled postcontact nine-resource condition above rather than assume the passive terminal shield can recharge itself.
