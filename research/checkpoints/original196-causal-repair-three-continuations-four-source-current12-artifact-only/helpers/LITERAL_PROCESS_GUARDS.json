@@ -1,0 +1,42 @@
+{
+  "schema": "B537_CAUSAL_FOUR_LITERAL_PROCESS_GUARDS_V1",
+  "owner": {
+    "bytes": 424904,
+    "sha256": "d9ee67f60349a9663c39d9fb5a9226c0f390b33cc881f8c16eb0917d1efdf764",
+    "git_blob": "f07e5ae99adcf72ab8c9ab3bd39b4b8db01afa95"
+  },
+  "functions": {
+    "current_entry_path": {
+      "identity": {
+        "bytes": 208,
+        "sha256": "f546e1082ba04cfe27893f2e3b5f6368bf9de5798b2972930ae44b8d2b8946c5",
+        "git_blob": "bcc87f16e4da04b420afa6403014a6a7a32bf48f"
+      },
+      "full_text": "def current_entry_path(target):\n    source = target[\"source\"][\"git_blob\"]\n    prefix = CONTINUATION_PREFIX if source in CONTINUED_SOURCES else GLOBAL_ENTRY_PREFIX\n    return prefix + \"/\" + source + \".json\"\n\n\n"
+    },
+    "read_original_zero_entry_authority": {
+      "identity": {
+        "bytes": 979,
+        "sha256": "a4aa239164b3d56e9706a6231b5b9dd393c0c0943112636b308a8a513bfb2ab2",
+        "git_blob": "5817e311ee4f4a65c282d6825998f89e77ad8d9b"
+      },
+      "full_text": "def read_original_zero_entry_authority(target):\n    source = target[\"source\"][\"git_blob\"]\n    authority = validate_zero_entry_evidence()[source]\n    path = authority[\"original_binding_path\"]\n    content = api(\"/contents/\" + path + \"?ref=main\", timeout=15)\n    if (content.get(\"type\") != \"file\" or content.get(\"path\") != path\n            or content.get(\"encoding\") != \"base64\"\n            or content.get(\"sha\") != authority[\"original_binding_identity\"][\"git_blob\"]\n            or content.get(\"size\") != authority[\"original_binding_identity\"][\"bytes\"]):\n        raise RuntimeError(\"The preserved original source-binding file is missing or changed\")\n    raw = base64.b64decode(re.sub(r\"\\s+\", \"\", content[\"content\"]), validate=True)\n    checked(raw, authority[\"original_binding_identity\"], \"Live preserved original source binding\")\n    if json.loads(raw) != authority[\"original_binding\"]:\n        raise RuntimeError(\"The original run authority was rewritten\")\n    return authority\n\n\n"
+    },
+    "assert_continuation_paths_absent": {
+      "identity": {
+        "bytes": 634,
+        "sha256": "90d4c6b517565094dbe6eb1f3228f541240f9f51bb0ff6ba3fe9e18434a037b9",
+        "git_blob": "d8b035dce13085051a74c3a97c30129e5ee2dbe6"
+      },
+      "full_text": "def assert_continuation_paths_absent():\n    for target in TARGETS:\n        path = current_entry_path(target)\n        try:\n            api(\"/contents/\" + path + \"?ref=main\", timeout=15)\n        except urllib.error.HTTPError as exc:\n            if exc.code == 404 and NETWORK_BLOCKED is None:\n                continue\n            raise\n        raise RuntimeError(\"A globally fixed first-entry claim already exists; no overwrite or recursive continuation\")\n    SUMMARY[\"continuation_paths_absent_before_probe\"] = list(CONTINUED_SOURCES)\n    SUMMARY[\"current_claim_paths_absent_before_probe\"] = [current_entry_path(t) for t in TARGETS]\n\n\n"
+    },
+    "revalidate_continuation_before_process": {
+      "identity": {
+        "bytes": 4618,
+        "sha256": "13c57e3a87999ede734808b73993b6ca004df1cbdeea1d8d96d976fcee0516b7",
+        "git_blob": "a4de8dff1b9f03bd6fd7814836de98376401c903"
+      },
+      "full_text": "def revalidate_continuation_before_process(target, record, label, stage):\n    global HTTP_METADATA_DEADLINE\n    if target[\"source\"][\"git_blob\"] not in CONTINUED_SOURCES:\n        return\n    if stage not in (\"compile\", \"official_checker\", \"imported_audit\"):\n        raise RuntimeError(\"Unplanned target native stage\")\n    if label in CREATED_PROCESSES:\n        raise RuntimeError(\"A target native stage was already created\")\n    if STOP_SIGNAL is not None:\n        raise RuntimeError(\"Stop signal prevents a target process\")\n    network_allowed()\n    prior_deadline = HTTP_METADATA_DEADLINE\n    guard_deadline = time.monotonic() + ZERO_ENTRY_POLICY[\"per_native_guard_metadata_seconds\"]\n    if prior_deadline is not None:\n        guard_deadline = min(guard_deadline, prior_deadline)\n    HTTP_METADATA_DEADLINE = guard_deadline\n    try:\n        live_claim()\n        original = read_original_zero_entry_authority(target)\n        current = read_root_binding(target)\n    finally:\n        HTTP_METADATA_DEADLINE = prior_deadline\n    if time.monotonic() >= guard_deadline:\n        raise RuntimeError(\"Finite continuation authority revalidation budget exhausted\")\n    entry = record[\"original_entry\"]\n    source = target[\"source\"][\"git_blob\"]\n    local = EVIDENCE / \"local_source_entries\" / (source + \".json\")\n    if (not local.is_file() or local.is_symlink() or json.loads(local.read_bytes()) != entry\n            or entry[\"schema\"] != ZERO_ENTRY_POLICY[\"continuation_entry_schema\"]\n            or entry[\"readback_schema\"] != current[\"schema\"]\n            or entry[\"original_run_authority\"] != original\n            or entry[\"source_invocations\"] != 0 or entry[\"original_run_source_invocations\"] != 0\n            or entry[\"maximum_total_selected_source_native_entries\"] != 1\n            or entry[\"recursive_continuation\"] is not False):\n        raise RuntimeError(\"Exclusive local continuation intent or original zero-entry authority differs\")\n    for key in (\"commit\", \"binding_path\", \"binding_identity\", \"binding\", \"creation_authority\", \"original_run_authority\"):\n        if entry[key] != current[key]:\n            raise RuntimeError(\"A continuation authority changed immediately before native entry\")\n    check_file(module_path(target[\"module\"], \".lean\"), target[\"source\"], \"Exact continued source\")\n    assert_provider_integrity()\n    runtime = assert_runtime_integrity()\n    direct = direct_dependency_plan(target)\n    resolved = resolve_direct_dependencies(target)\n    if (direct != current[\"binding\"][\"direct_project_dependency_plan\"]\n            or direct != original[\"current_dependency_plan\"]\n            or resolved != entry[\"resolved_project_providers_before_entry\"]):\n        raise RuntimeError(\"Current selected-parent plan, original authority or resolved objects differ\")\n    if stage == \"compile\":\n        if record[\"invocations\"] != 0 or record[\"stages\"]:\n            raise RuntimeError(\"The adopted first compiler entry was already used\")\n        require_entry_budget()\n    else:\n        compiled = record[\"stages\"].get(\"compile\", {})\n        if (record[\"invocations\"] != 1 or compiled.get(\"exit_code\") != 0 or compiled.get(\"wall_timeout\")\n                or not record.get(\"inline_axiom_audit\", {}).get(\"passed\")\n                or not record.get(\"compile_preserved_before_checker\")):\n            raise RuntimeError(\"Later native gate requires the same original compiler PASS and durable carrier\")\n        check_file(module_path(target[\"module\"], \".olean\"), record[\"object\"], \"Same original emitted object\")\n        if stage == \"imported_audit\":\n            checked_stage = record[\"stages\"].get(\"official_checker\", {})\n            if (checked_stage.get(\"exit_code\") != 0 or checked_stage.get(\"wall_timeout\")\n                    or (\"replaying \" + target[\"module\"]) not in checked_stage.get(\"stdout\", \"\")):\n                raise RuntimeError(\"Imported audit requires the same object's official checker PASS\")\n    record.setdefault(\"continuation_authority_revalidations\", {})[stage] = {\n        \"source\": target[\"source\"], \"original_binding\": original[\"original_binding_identity\"],\n        \"original_binding_commit\": original[\"original_binding_commit\"],\n        \"zero_entry_adoption\": ZERO_ENTRY_POLICY[\"pins\"][\"adoption\"],\n        \"continuation_binding\": current[\"binding_identity\"], \"continuation_commit\": current[\"commit\"],\n        \"runtime\": runtime, \"providers_unchanged\": True, \"local_exclusive_intent_unchanged\": True,\n        \"current_run_id\": RUN, \"current_head\": HEAD, \"native_stage_label\": label,\n        \"process_not_created_before_this_guard\": True}\n    write_json(record[\"record_path\"], record)\n\n\n"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+import P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.fibre_lengths
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.third_image_fibre_mem
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.survivor_has_third_history
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.third_image_fibre_iff
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.history_domain_fibre_iff
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.literal196_fibre_restriction
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.canonical_fibre_restriction
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.mod_eleven_ready_step
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.valid_predecessors_exact
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.history_check_exact
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.history_forward_closed
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.history_original_forward_closed
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.history_supplies_third
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.actual_has_ten_history
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.history_ten_fibre_iff
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.canonical_history_after
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.literal_history_after
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.tenth_domain_original_closed
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.tenth_domain_literal_all_times
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.tenth_domain_fibre_singleton
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.literal196_fibre_unique
+
+#print axioms P196.OriginalCountObserver.ThirdModElevenFibreThirtyNine.canonical_fibre_unique
