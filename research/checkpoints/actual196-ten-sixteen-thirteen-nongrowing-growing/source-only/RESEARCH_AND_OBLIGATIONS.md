@@ -1,0 +1,9 @@
+# SAME NG/G five-column coupling
+
+SOURCE_ONLY_UNCOMPILED. Exact9377-byte source is unchanged from fd7d3f2b draft. The expanded audit now checks all3 full public types42 callers, new complete NongrowingGrowingHistory and original PreviousColumnRow. Full ordinary Lean source contains no proof holes or unchecked evaluator. Author787/0 is source analysis, not native acceptance.
+
+The original five nongrowing inverses give [5,8,6,A,B], A=10+(6+w+9c)/2, B=10*((6+w+9c)%2)+(w+u+9z)/2. In the SAME earlier growing predecessor, two physical balances give3+9p and3+9q, with BOTH NEXT reverse hypotheses. The next original output upper bound forces c0,A13. Original top-output3 makesq0 and source9. Its reverse successor is1, so B is a decimal digit; this givesw0 and u0. The terminal NEXT reverse then forces final source10+4z. Bothp,z remain. This is a restriction on all supplied SAME NG/G histories, not a finite enumeration.
+
+The actual wrapper preserves both entire original PreviousColumnRow predicates FIRST. It retains current Canonical, own width6, bits, order, complete word, both canonical predecessors/clocks/full emitted maps, exactK=L andJ+1=K, complete NoOverflow and OverflowTail. No alternate witnesses replace e/K orf/J. This packet does not prove that either mode exists. Root's F first-bit31fe and Receiver's actual5/8 factory are separate pending-source attachments.
+
+All11 used original theorem contracts and18 original definitions are bound in whole supplier bodies. Existing private resolvers fourThirteenOld andgrowingSevenTailOld are literal; no new resolver or scalar classification is created. Exact131 accepted transitive providers/262roles114444641B; no pending providers and no accepted rebuild/replay. Independent whole review and ordinary native compile/same-object checker/full imported audit remain required. P196 remains OPEN.
