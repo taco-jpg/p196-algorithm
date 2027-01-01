@@ -1,0 +1,23 @@
+# Valuation obstruction to repeated two-ended anti-block rank replenishment
+
+This is a necessary-condition proof for the precise literal-valid cap map + high→low gauge + both-cap rank alias in b8528fd2b525aa02186c6263e25ba4c42c7a98f9, not arbitrary arithmetic, invalid branches, or Lychrel existence.
+
+Use h,w,u=h−w≥1,U=10^u,L=10^w. Write valid caps H=K U+e (K true w digits, e padded u), d padded u, W padded w. At each actual map, j=0 if d+Rd≥U, j=1 if d+Rd≤U−2; d+Rd=U−1 is degenerate invalid. Head H′=H+Rd+U RW+j, W′=W+RH−L Rd−Lj. Since RH=L Re+R_wK, 0≤W′<L is equivalent to Rd+j=Re+γ, γ=[W+R_wK≥L]. Thus ε=Rd−Re=γ−j is −1,0,1. Cap concatenation H|W actually follows ordinary reverse-add (add the two displayed cap equations scaled by L). At F new d′=d+Rd−U+(U+1)j; at G u increases1 and the same expression plus9Uj. Hence H′−d′≡H−d mod U at every step, with U nondecreasing until redistribution.
+
+Nonzero reversal mismatch lemma: if ε=±1, increment/decrement padded Re changes a leading run of 9/0 in e and the next digit, leaving jval trailing digits unchanged. Thus Δ=H−d≡±11·10^jval mod U, 0≤jval<u, exact v10(Δ)=jval. Uniform formula includes zero-length run: ±11·10^(u−1)≡±10^(u−1) mod U. If u≥2jval+2, run r=u−jval−1≥jval+1. For ε=+1, d has r leading zeros, d<10^(jval+1), Rd≤U−10^r; so d+Rd<U, but ε=γ−j=+1 forces j=0, which requires ≥U. For ε=−1, d has r leading9, d≥U−10^(jval+1), Rd≥10^r−1, hence d+Rd≥U−1, but ε=−1 forces j=1 requiring ≤U−2. Both contradictions. Therefore any valid nonzero mismatch state has u≤2jval+1.
+To reach TWO G clocks, any initial nonzero mismatch must jval≥ceil(u/2): after first growth u+1 must still have a valid next step, and valuation jval is unchanged modulo old U. If initial mismatch zero, H−d divisible U persists.
+
+At rank emission after exactly two G (possibly intervening/trailing F within valid map), u_old=u+2. Let old H,d, and Δ=H−d; d=(9−x)·10U+10 z+x, z padded u, because first gauge requires H units=x=d units and d leading=9−x. If u≥4 and initial state ready for two growths, either Δ divisible U or v10Δ≥ceil(u/2)≥2. Thus Δ divisible100, old H tens=d tens=z units. After literal high→low gauge, rank alias gate says old H tens+z leading=9, so outer digit sum of z is9.
+
+Derive exact shear of low head residue after both-cap rank alias. Gauge Htil=floor(H/10), new d=z. Its low u-digit head e_new (indexing digits high-to-low) equals floor(H/100) mod U + x·U/10 + floor(Rz/10)−Rz: first new cap digit receives x−z units, subsequent digits receive adjacent reversed z differences, all digit validity checked by alias gate. Since Δ divisible100, floor(H/100)−floor(d/100)=Δ/100; floor(d/100) mod U=(9−x)U/10+floor(z/10). Write S_z=z+Rz. Outer digit sum9 gives floor(z/10)+floor(Rz/10)=(S_z−9)/10. Therefore
+10 (e_new−z) ≡ Δ/10+9(U−S_z−1) (mod 10U).
+For a SECOND rank emission from new cap, necessary e_new−z=0 or valuation j_new≥ceil(u/2).
+
+If initial mismatch zero, Δ/10 divisible 10^(u−1). The congruence forces trailing ≥u/2 digits9 in S_z (even u), or ≥(u+1)/2 (odd u), since gcd(9,10)=1. Every trailing9 requires raw mirror pair sum9 and no low carry, inductively (pair sums≤18, cannot19). Thus even u yields S_z=U−1 (degenerate new d), odd u forces true doubled center9 impossible. If initial mismatch nonzero with jval>ceil(u/2), Δ/10 divisible10^(jval−1), same conclusion (enough trailing9). Only minimal jval remains.
+
+Even u=2m≥4, jval=m. Modulo10^(m−1) the shear forces outer m−1 pair sums9, leaving single central pair raw r∈0..18. Thus S_z=U−1+11(r−9)10^(m−1). Since Δ≡±11·10^m mod U, Δ/10 congruent ±11·10^(m−1) mod10^(m+1) (u−1≥m+1). New valuation gate requires left side divisible10^(m+1), giving 11[±1−9(r−9)]≡0 mod100. Impossible: coprime11/100 and |±1−9(r−9)|≤82, nonzero.
+Odd u=2m+1≥5, jval=m+1. Outer m pair sums9, center raw r even0..18, S_z=U−1+(r−9)10^m. Δ/10 congruent ±11·10^m mod10^(m+2) (u−1≥m+2). Gate gives ±11−9(r−9)≡0 mod100, impossible by absolute bound92 and nonzero.
+
+Thus for ANY w, u≥4, the specified two-G literal map/gauge/both-cap rank alias mechanism cannot perform TWO consecutive rank emissions at the same restored u,w. Includes arbitrary cap lengths and initial palindrome payload. Does not exclude u=1,2,3 or other rank mechanisms. The separately verified minimal u1/w1 graph had zero first edges. Tiny checker below only illustrates finite residues and exact mismatch bound; proof above is all-u arithmetic, not extrapolated scan.
+
+Independent root analytic scope review and exact checker replay b02797f36e47514b7da8f37dc23ff229ef919cb4 PASS; finite checks illustrate the analytic theorem, not extrapolation.
