@@ -1,0 +1,3 @@
+# Exact measured9141 repair 和 unchanged914112 first entry
+
+Root486/0 controls bind the original6c4be failed run53065644926, its exact751618 scalar NgCell successor, distinct157 repair amendment plus original223 whole review, 和 unchanged70f150 dependent with distinct334 whole review. The dependent was NOT_RUN in the failed original. All141 provider records/routes, runtime/controller/archive/gates 和 limits remain original; no accepted supplier is rebuilt or replayed. Both target sources still require strict native compilation, SAME-object replay 和 complete imported type/axiom audit. No P196 resolution is claimed.
