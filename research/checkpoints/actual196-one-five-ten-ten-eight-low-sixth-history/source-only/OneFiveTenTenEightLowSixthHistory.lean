@@ -235,7 +235,8 @@ theorem actual_one_five_ten_ten_eight_low_sixth_growing_history
     (word : wordPrefix (columnSum d W) 6=[1,5,10,10,8,3+v]) :
     EightLowSixthGrowingHistory t W v d := by
   have currentRoom : 7≤W := by
-    by_contra h
+    apply Nat.le_of_not_lt
+    intro h
     have size : W=6 := by omega
     have ad := canonical_admissible _ _ _ can
     have mirror := ad.2.2.2.1 0 (by omega)
