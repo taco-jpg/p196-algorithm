@@ -32,6 +32,7 @@ theorem returning_phase15_head_twelve_zero_rejected
     (V B : List Nat) (htrace : PhaseFifteenNineteenHeadTrace Q V B)
     (hB12 : B.headD 0=12) (hBtail : exitCarry B.tail.reverse 1=0) :
     False := by
+  have _ := h
   cases B with
   | nil =>
     change (0:Nat)=12 at hB12

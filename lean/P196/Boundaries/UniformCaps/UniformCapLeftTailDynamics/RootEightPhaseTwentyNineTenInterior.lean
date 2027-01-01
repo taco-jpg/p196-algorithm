@@ -68,7 +68,7 @@ theorem phase29_ten_head_terminal_interior
     | nil => exact False.elim (hne29 he)
     | cons a T =>
       have ha : a=10 := by simpa only [he,List.headD_cons] using hhead29
-      exact ⟨T,by simpa only [ha] using he⟩
+      exact ⟨T,by simp only [ha]⟩
   have hT : bounded T := by
     intro x hx
     apply h29 x
