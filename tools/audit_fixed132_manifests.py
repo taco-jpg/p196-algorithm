@@ -502,8 +502,16 @@ def verify_archive_plan(value, binding):
         B.need(type(original[key]) is int and original[key] > 0, "Typed original run metadata")
     for key in ("activation_commit", "stage_commit"):
         B.need(B.digest(original[key], 40), "Exact original commit metadata")
-    for key in ("terminal_run", "terminal_jobs", "terminal_artifacts", "log_transport_failures"):
+    for key in ("terminal_run", "terminal_jobs", "terminal_artifacts"):
         B.content_pin(original[key])
+    if guard == 37:
+        B.need("log_transport_failures" in original and "original_decoded_log_requested" not in original,
+               "Original37 retains its failed log transport record")
+        B.content_pin(original["log_transport_failures"])
+    else:
+        B.need("log_transport_failures" not in original
+               and original.get("original_decoded_log_requested") is False,
+               "Original38 records no decoded-log request")
     B.need(type(artifact["id"]) is int and artifact["id"] > 0
            and type(artifact["size_in_bytes"]) is int and artifact["size_in_bytes"] > 0
            and artifact["workflow_run"]["id"] == original["run_id"]

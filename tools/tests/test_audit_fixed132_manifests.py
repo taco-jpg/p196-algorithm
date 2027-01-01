@@ -392,7 +392,36 @@ class Fixed132ManifestTests(unittest.TestCase):
             self.assertIs(result["archive_plan_only"], True)
             self.assertIs(result["archive_crcs_verified"], False)
             self.assertIs(result["original_archive_acquired_by_this_inspection"], False)
+            if binding["constraints"]["guard"] == 37:
+                self.assertIn("log_transport_failures", value["original"])
+                self.assertNotIn("original_decoded_log_requested", value["original"])
+            else:
+                self.assertNotIn("log_transport_failures", value["original"])
+                self.assertIs(value["original"]["original_decoded_log_requested"], False)
 
+        def refuse_original(prefix, mutate, message):
+            value, binding, dependencies, raws = self.semantic_inputs(prefix)
+            mutate(value["original"])
+            # Exercise the semantic guard after the independent whole-record join.
+            binding["constraints"]["original"] = copy.deepcopy(value["original"])
+            with self.assertRaisesRegex(ValueError, message):
+                self.semantic_call("verify_archive_plan", value, binding, dependencies, raws)
+
+        refuse_original("ad42d6", lambda o: o.pop("log_transport_failures"), "Original37")
+        refuse_original("ad42d6", lambda o: o.__setitem__("original_decoded_log_requested", False),
+                        "Original37")
+        for malformed in (None, True, 0, "missing", {}, {"bytes": True},
+                          {"bytes": 1, "sha256": "0" * 64, "git_blob": "not-a-digest"}):
+            refuse_original("ad42d6", lambda o, bad=malformed: o.__setitem__("log_transport_failures", bad),
+                            "Malformed")
+        refuse_original("76a146", lambda o: o.pop("original_decoded_log_requested"), "Original38")
+        for malformed in (True, 0, 1, None, "false", {}, []):
+            refuse_original("76a146",
+                            lambda o, bad=malformed: o.__setitem__("original_decoded_log_requested", bad),
+                            "Original38")
+        failure_pin = self.value("ad42d6")["original"]["log_transport_failures"]
+        refuse_original("76a146", lambda o: o.__setitem__("log_transport_failures", failure_pin),
+                        "Original38")
 
     def test24_archive_original_run_digest_url_and_required_member_domain_refuse_drift(self):
         for change in (
