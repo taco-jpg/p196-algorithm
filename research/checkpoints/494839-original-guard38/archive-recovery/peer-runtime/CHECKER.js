@@ -1,0 +1,74 @@
+function checkArchive38Delta(I,H){
+const checks=[];const ck=(name,ok)=>checks.push({name,pass:!!ok}),eq=(a,b)=>H.equal(a,b);
+const {inv,m,pm,cur,prior,run,jobs,arts,inventory,readback,cp634,cp635,map634,map635,custody,pool}=I;
+const replace=(s,ps)=>ps.reduce((t,[a,b])=>t.split(a).join(b),s);
+for(const kind of ["program","workflow","publisher"]){
+ const pairs=[...inv.substitutions,...(kind==="publisher"?inv.publisher_extra_substitutions:[])];
+ if(kind==="workflow")for(const f of ["git_blob","bytes","sha256"])pairs.push([String(inv.closed_template.program[f]),String(inv.current.program[f])]);
+ const b=inv.whole_bodies.find(r=>r.kind===kind);
+ ck(kind+" whole recorded bodies",b.before===prior[kind].raw&&b.after===cur[kind].raw);
+ ck(kind+" old exact pin",eq(H.textPin(prior[kind].raw),inv.closed_template[kind]));
+ ck(kind+" current exact pin",eq(H.textPin(cur[kind].raw),inv.current[kind]));
+ ck(kind+" complete forward",replace(prior[kind].raw,pairs)===cur[kind].raw);
+ ck(kind+" complete reverse",replace(cur[kind].raw,[...pairs].reverse().map(([a,b])=>[b,a]))===prior[kind].raw);
+}
+ck("nine identity substitutions and two publisher namespace substitutions",inv.substitutions.length===9&&inv.publisher_extra_substitutions.length===2);
+ck("manifest current pin",eq(I.manifestPin,inv.current.manifest));
+ck("manifest previous pin",eq(I.parentManifestPin,inv.closed_template.manifest));
+ck("successful previous execution uses exact template",eq(custody.recovery.program,inv.closed_template.program)&&eq(custody.recovery.manifest,inv.closed_template.manifest)&&eq(custody.recovery.whole_activation.workflow,inv.closed_template.workflow));
+ck("previous recovery complete exact archive",custody.status==="COMPLETE_ORIGINAL_ARCHIVE_BYTES_AND_MEMBERS"&&custody.archive_digest_matches_native_metadata&&custody.all_member_crc_checks_passed&&custody.all_final_git_tree_pins_matched);
+ck("previous recovery one copy zero native and refs",custody.counts.artifact_download_requests===1&&custody.counts.source_provider_type_compiler_invocations===0&&custody.counts.git_ref_changes===0&&custody.counts.old_original_endpoint_requests===0);
+ck("exact Original38 terminal run",run.id===53116047297&&run.id===m.original.run_id&&run.head_sha==="d541622aee34a489e71f2f9fbdccb2d18e529d48"&&run.head_sha===m.original.activation_commit&&run.status==="completed"&&run.conclusion==="success"&&run.run_attempt===1&&run.run_number===1);
+ck("exact terminal source job",jobs.jobs.length===1&&jobs.jobs[0].id===164480429716&&jobs.jobs[0].id===m.original.job_id&&jobs.jobs[0].run_id===run.id&&jobs.jobs[0].status==="completed"&&jobs.jobs[0].conclusion==="success");
+ck("terminal successful preservation steps",jobs.jobs[0].steps.every(s=>s.status==="completed"&&s.conclusion==="success"));
+ck("exact saved artifact row",arts.artifacts.length===1&&eq(arts.artifacts[0],m.artifact));
+ck("exact artifact native identity",m.artifact.id===18391453638&&m.artifact.size_in_bytes===20614519&&m.artifact.digest==="sha256:b9142a376250c45058ccce5ea15a0b25d2b7974ca3ea11ad48f0bffa262393b7"&&!m.artifact.expired);
+ck("artifact origin run and head",m.artifact.workflow_run.id===run.id&&m.artifact.workflow_run.head_sha===run.head_sha&&m.artifact.workflow_run.head_branch==="main");
+ck("stage equals fully read back CP635",m.original.stage_commit===cp635.commit);
+ck("attempt and run number fixed",m.original.attempt===1&&m.original.run_number===1);
+ck("stored metadata pins exact",eq(m.original.terminal_run,I.runPin)&&eq(m.original.terminal_jobs,I.jobsPin)&&eq(m.original.terminal_artifacts,I.artsPin));
+ck("same required complete members",eq(m.required_members,pm.required_members));
+ck("only archive byte cap changed",eq({...m.limits,archive_bytes:pm.limits.archive_bytes},pm.limits)&&m.limits.archive_bytes===m.artifact.size_in_bytes);
+ck("same repo and evidence-only status",m.repository===pm.repository&&m.repository==="taco-jpg/p196-algorithm"&&m.status===pm.status&&m.schema==="P196_ORIGINAL38_ARCHIVE_RECOVERY_MANIFEST_V1");
+ck("worker preserves old no-native/no-ref scope",Object.entries(pm.scope).every(([k,v])=>eq(m.scope[k],v))&&m.scope.closed_originals==="Original1-37");
+ck("no original38 log claim",m.original.original_decoded_log_requested===false&&m.scope.original_decoded_log_acquired===false&&!Object.hasOwn(m.original,"log_transport_failures"));
+ck("one new archive allowed",m.scope.archive_acquisitions_max===1&&m.scope.original_observer_mode==="COMPLETE_ORIGINAL_BYTES");
+const known=new Map(),conflicts=[];const add=p=>{if(known.has(p.git_blob)&&!eq(known.get(p.git_blob),p))conflicts.push(p.git_blob);known.set(p.git_blob,p);};
+for(const p of pm.known_existing_blobs)add(p);
+for(const r of inventory.files)add(r.pin);
+const rows634=map634.files.filter(r=>r.path!=="research/checkpoints/494839-session/cp634/CHECKPOINT.json"),rows635=map635.files;
+for(const r of [...rows634,...rows635])add(r.pin);
+const kp=Array.from(known.values()).sort((a,b)=>a.git_blob.localeCompare(b.git_blob));
+ck("known union has no conflicting identities",conflicts.length===0);
+ck("exact 795 full pins from declared sources",kp.length===795&&eq(kp,m.known_existing_blobs));
+ck("exact declared input row counts",pm.known_existing_blobs.length===428&&inventory.files.length===699&&rows634.length===114&&rows635.length===87&&inv.known_blob_join.previous_known_count===428&&inv.known_blob_join.original37_files===699&&inv.known_blob_join.cp634_rows===114&&inv.known_blob_join.cp635_rows===87);
+ck("known authority identical to whole inverse",eq(m.known_blob_authority,inv.known_blob_join.authorities));
+const rb=new Map(readback.checks.map(r=>[r.pin.git_blob,r]));
+ck("prior699 bytes fully authenticated",readback.status==="ALL_COMPLETE_ORIGINAL_BYTES_MATCH"&&readback.files===699&&readback.unique_blobs===572&&readback.checks.length===572&&readback.omissions.length===0&&inventory.files.every(r=>{const q=rb.get(r.pin.git_blob);return q&&q.whole_bytes_read===true&&eq(q.pin,r.pin);}));
+ck("prior raw inventory/custody join",eq(custody.inventory,I.inventoryPin)&&inventory.raw_tree===custody.raw_tree&&inventory.omissions.length===0);
+for(const [name,map,cp]of [["cp634",map634,cp634],["cp635",map635,cp635]]){
+ const r=new Map(cp.checks.map(x=>[x.path,x]));
+ ck(name+" complete checkpoint match status",cp.status==="ALL_PATHS_MATCH"&&cp.mismatches===0);
+ ck(name+" full mapped identities in physical tree",map.files.every(x=>r.get(x.path)?.sha===x.pin.git_blob&&r.get(x.path)?.matched===true));
+}
+ck("all77 provider source and object pins retained",pool.providers.length===77&&pool.providers.every(p=>eq(known.get(p.source.git_blob),p.source)&&eq(known.get(p.object.git_blob),p.object)));
+const code=cur.program.raw,wf=cur.workflow.raw,pub=cur.publisher.raw;
+const functions=s=>{const xs=[...s.matchAll(/^def ([A-Za-z0-9_]+)\(/gm)];return new Map(xs.map((x,i)=>[x[1],s.slice(x.index,xs[i+1]?.index??s.indexOf('if __name__'))]));};
+const of=functions(prior.program.raw),nf=functions(code);
+for(const n of ["identity","encode_json","api","read_blob","put_blob","save_progress","checked_members","self_test"])ck("literal inherited function "+n,of.get(n)===nf.get(n));
+ck("redirect authorization removal literal",code.includes('nxt.remove_header("Authorization")')&&code.includes('if not newurl.startswith("https://")'));
+ck("single new artifact GET route",code.includes('archive = request_bytes("GET", "actions/artifacts/18391453638/zip", limits["archive_bytes"])')&&!code.includes("18389517534"));
+ck("archive response saved before guards",code.indexOf('"ACQUIRED_ORIGINAL38_UNVERIFIED.bin").write_bytes(raw)')<code.indexOf('if len(raw) > maximum:'));
+ck("original ZIP saved before member expansion",code.indexOf('archive_pin = put_blob(archive)')<code.indexOf('with zipfile.ZipFile(io.BytesIO(archive)) as z:'));
+ck("native ZIP digest and length are prerequisites",code.includes('assert len(archive) == artifact["size_in_bytes"]')&&code.includes('assert hashlib.sha256(archive).hexdigest() == artifact["digest"].split(":", 1)[1]'));
+ck("attempt-one main-only gates preserved",code.includes('assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"')&&code.includes('assert os.environ["GITHUB_RUN_NUMBER"] == "1"')&&code.includes('assert os.environ["GITHUB_REF"] == "refs/heads/main"'));
+ck("sole ACTIVATE child checked in program",code.includes('assert len(commit["files"]) == 1')&&code.includes('assert commit["files"][0]["status"] == "added"'));
+ck("all member CRC and git tree identities retained",code.includes("raw = z.read(info)")&&code.includes('assert set(actual_files) == {r["path"] for r in rows}')&&code.includes('got["sha"] == r["pin"]["git_blob"]'));
+ck("no compiler or ref route in recovery program",!/(subprocess|os\.system|git\/refs|git\/commits)/.test(code));
+ck("workflow exact new pinned program",wf.includes(JSON.stringify(cur.program.pin))&&wf.includes('python3 "$RUNNER_TEMP/p196-original38-archive-recovery.py"'));
+ck("workflow trigger only recovery ACTIVATE",wf.includes("paths:\n      - research/checkpoints/494839-original-guard38/archive-recovery/ACTIVATE.json"));
+ck("workflow partial acquisition preservation retained",wf.includes("if: always()")&&wf.includes("actions/upload-artifact@v4"));
+ck("Root-only publisher closed-peer and stage gates",pub.includes('load("g38_archive_recovery_peer_pin")')&&pub.includes('load("g38_archive_recovery_release_pin")')&&pub.includes('load("g38_archive_recovery_stage_verification")?.status!=="ALL_PATHS_MATCH"'));
+ck("publisher one added activation and compare-and-swap",pub.includes('entries=[{path:root+"/ACTIVATE.json"')&&pub.includes('expected_sha:head')&&pub.includes('force:false')&&pub.includes('automatic_retry_allowed:false,native_reexecution_authorized:false'));
+return {schema:"P196_ORIGINAL38_ARCHIVE_RECOVERY_DISTINCT_CHECKS_V1",status:checks.every(r=>r.pass)?"PASS":"FAIL",comparisons:checks.length,findings:checks.filter(r=>!r.pass),checks,execution:{program:0,publisher:0,archive:0,source:0,provider:0,type:0,observer:0,original_endpoints:0,refs:0}};
+}
