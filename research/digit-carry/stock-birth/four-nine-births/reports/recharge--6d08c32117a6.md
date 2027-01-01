@@ -1,0 +1,3 @@
+# Composite recharge
+
+CanonicalFourNineRecharge.lean exact b79a5ccb4d83deb1853f7536878e3bb338e43762 joins the five-step four-nine birth to the existing thirteen-clock thick tail, proving entry_path18. Composes variable_recharge to obtain the actual SafePath(24k+205), all k,a,c, from row0 a(6k)c(3k) to A139·18^(a+6k+54)·M139·0^(c+6k+56)·S139, true centre2. Source has four pumpable raw9 stocks, so growth in the old high/zero reserve is genuine. Endpoint cap differs: no return and no Lychrel proof. Native strict and independent root official Lean4.19 checker PASS2 exit0, propext Quot.sound only. Imports exact CanonicalFourNineBirth dc4712c366a328a8e96cbdf4871d560f51e53586, existing MultiwallVariableRecharge87e27f3ba74ead9ea356c56bf2a35c228d9e5426.

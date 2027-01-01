@@ -1,0 +1,101 @@
+function reviewBoundEight(x,textPin){
+ const checks=[],findings=[],canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v;
+ const equal=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const eq=(id,a,b)=>{const pass=equal(a,b),r={id,pass};if(!pass){r.actual=a;r.expected=b;findings.push(r);}checks.push(r);};
+ const yes=(id,v)=>eq(id,!!v,true),J=w=>JSON.parse(w.raw),ws=s=>s.replace(/\s+/g," ").trim(),imp=s=>[...s.matchAll(/^import\s+([^\n\r]+)/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ const apply=(s,es)=>{for(const e of es){if(s.slice(e.start_utf16,e.start_utf16+e.delete_utf8.length)!==e.delete_utf8)throw Error("inverse old extent");s=s.slice(0,e.start_utf16)+e.insert_utf8+s.slice(e.start_utf16+e.delete_utf8.length);}return s;};
+ const A=J(x.API),D=J(x.declarations),T=J(x.types),C=J(x.contracts),G=J(x.closure),V=J(x.addition),Q=J(x.qualification),OA=J(x.oldAPI),OD=J(x.oldDeclarations),OT=J(x.oldTypes),OC=J(x.oldContracts),OG=J(x.oldClosure),N=J(x.current109),E=J(x.current1010),PA=J(x.parityAPI),PP=J(x.parityPeer),NA=J(x.NoSixAPI);
+ for(const [k,v] of Object.entries(x).filter(([_,v])=>v&&typeof v.raw==="string"))eq("full_pin."+k,textPin(v.raw),v.pin);
+ eq("subject.source",A.subject.source,x.source.pin);eq("subject.driver",A.subject.driver,x.driver.pin);
+ eq("subject.full_source",A.whole_source_utf8,x.source.raw);eq("subject.full_driver",A.complete_public_type_driver.whole_utf8,x.driver.raw);
+ eq("subject.declarations",A.own_declarations,D.declarations);eq("subject.types",A.public_types,T.types);
+ eq("subject.contracts",A.direct_defining_contracts,C.contracts);
+ for(const [k,w] of [["declaration_document",x.declarations],["public_type_document",x.types],["contract_document",x.contracts],["complete_source_closure",x.closure],["current_qualification",x.qualification],["whole_addition_inverse",x.addition]])eq("subject."+k,A[k],w.pin);
+ eq("subject.public_count",A.public_types.length,5);eq("subject.private_count",D.declarations.filter(d=>d.private).length,7);
+ eq("subject.declaration_count",D.declarations.length,12);
+ const oldOwn=new Map(OD.declarations.map(d=>[d.name,d]));
+ for(const [i,d] of D.declarations.entries()){
+  const pre="decl."+i;eq(pre+".source",d.source,x.source.pin);eq(pre+".slice",x.source.raw.slice(d.source_start_utf16,d.source_end_utf16),d.full_declaration);
+  yes(pre+".header_prefix",d.full_declaration.startsWith(d.full_header));eq(pre+".header_pin",textPin(d.full_header),d.header_identity);eq(pre+".decl_pin",textPin(d.full_declaration),d.declaration_identity);
+  const old=oldOwn.get(d.name);if(old){eq(pre+".old_header",d.full_header,old.full_header);eq(pre+".old_body",d.full_declaration,old.full_declaration);}
+ }
+ eq("source.only_added_public_names",D.declarations.filter(d=>!oldOwn.has(d.name)).map(d=>d.name),["supplied_nondepleting_period_ne_six","decimal196_supplied_period_at_least_eight"]);
+ for(const [i,t] of T.types.entries()){
+  const d=D.declarations.find(d=>d.qualified_name===t.qualified_name),pre="type."+i;
+  eq(pre+".source",t.source,x.source.pin);eq(pre+".header",t.full_header,d.full_header);eq(pre+".body",t.full_declaration,d.full_declaration);
+  eq(pre+".source_extents",[t.source_start_utf16,t.source_end_utf16],[d.source_start_utf16,d.source_end_utf16]);
+  eq(pre+".driver_slice",x.driver.raw.slice(t.driver_start_utf16,t.driver_end_utf16),t.complete_example);eq(pre+".full_example_alias",t.full_example,t.complete_example);eq(pre+".example_hash",textPin(t.complete_example),t.example_identity);
+  let rest=d.full_header.replace(/^theorem\s+\S+/,"").trim(),depth=0,cut=-1;
+  for(let j=0;j<rest.length;j++){if("({[".includes(rest[j]))depth++;else if(")}]".includes(rest[j]))depth--;else if(rest[j]===":"&&depth===0){cut=j;break;}}
+  const type="∀ "+rest.slice(0,cut).trim()+", "+rest.slice(cut+1).trim();
+  eq(pre+".full_quantified_type",ws(t.complete_example.split(":=")[0]),ws("example : "+type));
+  eq(pre+".bare_public_rhs",t.complete_example.split(":=")[1].trim(),d.name);
+  if(i<3)eq(pre+".old_example",t.complete_example,OT.types[i].complete_example);
+ }
+ const audit=s=>[...s.matchAll(/^#print axioms\s+(\S+)/gm)].map(m=>m[1].includes(".")?m[1]:A.subject.namespace+"."+m[1]);
+ eq("source.audits",audit(x.source.raw),A.ordered_audits);eq("driver.audits",audit(x.driver.raw),A.ordered_audits);
+ eq("types.audits",T.ordered_audits,A.ordered_audits);eq("types.order",A.public_type_order,T.types.map(t=>t.qualified_name));
+ eq("driver.sourcepin",A.complete_public_type_driver.source,x.driver.pin);eq("driver.types",A.complete_public_type_driver.types,T.types);eq("driver.counts",[A.complete_public_type_driver.example_count,A.complete_public_type_driver.audit_count],[5,5]);
+ eq("addition.root_delta",V.root_delta,x.rootDelta.pin);
+ for(const [n,old,cur] of [["source",x.oldSource,x.source],["driver",x.oldDriver,x.driver]]){
+  const v=V[n];eq("inverse."+n+".beforepin",v.before,old.pin);eq("inverse."+n+".afterpin",v.after,cur.pin);
+  eq("inverse."+n+".beforetext",v.full_before_utf8,old.raw);eq("inverse."+n+".aftertext",v.full_after_utf8,cur.raw);
+  eq("inverse."+n+".forward",apply(old.raw,v.edits),cur.raw);eq("inverse."+n+".reverse",apply(cur.raw,v.inverse),old.raw);
+ }
+ const baselineSources=new Map(OC.whole_sources.map(s=>[s.module,s])),newSources=new Map(C.whole_sources.map(s=>[s.module,s]));
+ eq("contracts.count",C.contracts.length,44);eq("contracts.whole_sources",C.whole_sources.length,21);
+ for(const [i,s] of C.whole_sources.entries()){
+  eq("supplier."+i+".whole_hash",textPin(s.full_source_utf8),s.source);
+  const old=baselineSources.get(s.module);
+  if(s.source.git_blob===x.paritySource.pin.git_blob)eq("supplier."+i+".current_parity",s.full_source_utf8,x.paritySource.raw);
+  else if(s.source.git_blob===x.NoSixSource.pin.git_blob)eq("supplier."+i+".current_NoSix",s.full_source_utf8,x.NoSixSource.raw);
+  else {yes("supplier."+i+".old_exists",!!old);eq("supplier."+i+".old_text",s.full_source_utf8,old?.full_source_utf8);}
+ }
+ const oldContracts=new Map(OC.contracts.map(r=>[r.qualified_name,r]));
+ for(const [i,r] of C.contracts.entries()){
+  const s=newSources.get(r.module),pre="contract."+i;yes(pre+".owner_exists",!!s);eq(pre+".owner",r.source,s.source);
+  eq(pre+".slice",s.full_source_utf8.slice(r.source_start_utf16,r.source_end_utf16),r.full_declaration);eq(pre+".header_hash",textPin(r.full_header),r.header_identity);eq(pre+".decl_hash",textPin(r.full_declaration),r.declaration_identity);yes(pre+".header_prefix",r.full_declaration.startsWith(r.full_header));
+  const old=oldContracts.get(r.qualified_name);
+  if(old){eq(pre+".old_header",r.full_header,old.full_header);eq(pre+".old_complete_decl",r.full_declaration,old.full_declaration);}
+  else {const n=NA.own_declarations.find(d=>d.qualified_name===r.qualified_name);yes(pre+".NoSix_owner_exists",!!n);eq(pre+".NoSix_header",r.full_header,n?.full_header);eq(pre+".NoSix_complete_decl",r.full_declaration,n?.full_declaration);}
+ }
+ eq("contracts.only_new_name",C.contracts.filter(r=>!oldContracts.has(r.qualified_name)).map(r=>r.qualified_name),["P196.Root494839.SixPrefixObstruction.actual_no_six_return"]);
+ eq("SDK.original_std_contracts",A.standard_library_reuse,OA.standard_library_reuse);
+ eq("graph.order",G.topological_order,G.nodes.map(n=>n.module));
+ eq("graph.nodecount",G.nodes.length,86);eq("graph.edgecount",G.edges.length,126);
+ const oldNodes=new Map(OG.nodes.map(n=>[n.module,n])),nodes=new Map(G.nodes.map(n=>[n.module,n]));
+ const edges=G.nodes.flatMap(n=>n.imports.filter(i=>i.startsWith("P196.")).map(i=>({importer:n.module,imported:i})));
+ eq("graph.derived_edges",G.edges,edges);
+ yes("graph.topological",G.edges.every(e=>G.topological_order.indexOf(e.imported)<G.topological_order.indexOf(e.importer)));
+ const qualified=G.nodes.filter(n=>n.qualified_provider),pending=G.nodes.filter(n=>!n.qualified_provider);
+ eq("graph.qualified_count",qualified.length,79);eq("graph.pending_parent_and_own",pending.length,7);
+ for(const [i,n] of qualified.entries()){
+  const p=n.qualified_provider.path.reduce((v,k)=>v[k],N),old=oldNodes.get(n.module),pre="qualified."+i;
+  eq(pre+".document",n.qualified_provider.document,x.current109.pin);eq(pre+".module",p.module,n.module);eq(pre+".source",p.source,n.source);eq(pre+".original_scope",n.original_scope_row,p);
+  eq(pre+".old_source",n.source,old?.source);eq(pre+".old_imports",n.imports,old?.imports);
+ }
+ const pendingPins=[A.current_parity_parent.source,...A.archived_saturation_sources.map(s=>s.source),A.current_NoSix_parent.source,A.subject.source];
+ eq("graph.pending_pin_order",pending.map(n=>n.source),pendingPins);
+ for(const [i,n] of pending.entries()){eq("pending."+i+".object",n.object,null);yes("pending."+i+".not_consumed",!E.excluded_source_ids.includes(n.source.git_blob));yes("pending."+i+".not_accepted_provider",!N.providers.some(p=>p.module===n.module));}
+ eq("graph.own_source",nodes.get(A.subject.module).source,x.source.pin);eq("graph.own_imports",nodes.get(A.subject.module).imports,imp(x.source.raw));
+ eq("graph.NoSix_imports",nodes.get(NA.subject.module).imports,imp(x.NoSixSource.raw));
+ eq("graph.parity_imports",nodes.get(PA.subject.module).imports,imp(x.paritySource.raw));
+ eq("parity.API",A.current_parity_parent.API,x.parityAPI.pin);eq("parity.peer",A.current_parity_parent.peer,x.parityPeer.pin);
+ eq("parity.source",PA.subject.source,x.paritySource.pin);eq("parity.full_source",PA.whole_source_utf8,x.paritySource.raw);
+ eq("parity.closed_subject_source",PP.subject.source,PA.subject.source);eq("parity.closed_subject_driver",PP.subject.driver,PA.subject.driver);eq("parity.closed_subject_API",PP.subject.API,x.parityAPI.pin);eq("parity.closed_findings",PP.findings,[]);
+ eq("NoSix.API",A.current_NoSix_parent.API,x.NoSixAPI.pin);eq("NoSix.source",A.current_NoSix_parent.source,x.NoSixSource.pin);eq("NoSix.driver",A.current_NoSix_parent.driver,NA.subject.driver);
+ eq("NoSix.whole_source",NA.whole_source_utf8,x.NoSixSource.raw);
+ for(let i=0;i<4;i++){
+  const p=J(x.saturationPeers[i]),b=A.archived_saturation_sources[i];
+  eq("saturation."+i+".peer",b.peer,x.saturationPeers[i].pin);eq("saturation."+i+".source",b.source,p.subject.source);eq("saturation."+i+".driver",b.driver,p.subject.driver);eq("saturation."+i+".API",b.API,p.subject.API);eq("saturation."+i+".findings",p.findings,[]);
+  const n=nodes.get(b.module);eq("saturation."+i+".graph_peer",n.peer,b.peer);eq("saturation."+i+".graph_source",n.source,b.source);
+ }
+ const authority={qualified109:x.current109.pin,native5_adoption:x.adoption.pin,current1010:x.current1010.pin};
+ eq("authority.API",A.current_authority,authority);eq("authority.closure",G.current_authority,authority);eq("authority.qualification",Q.current_authority,authority);
+ eq("qualification.source",Q.subject.source,x.source.pin);eq("qualification.driver",Q.subject.driver,x.driver.pin);eq("qualification.closure",Q.current_closure,x.closure.pin);
+ eq("qualification.parity",Q.current_parity,A.current_parity_parent);eq("qualification.saturation",Q.saturation_parents,A.archived_saturation_sources);eq("qualification.NoSix",Q.NoSix,A.current_NoSix_parent);
+ eq("qualification.retained_declarations",Q.preservation.old_declarations,10);eq("qualification.retained_examples",Q.preservation.old_examples,3);eq("qualification.retained_contracts",Q.preservation.old_contract_texts,43);
+ eq("body.reused_source",J(x.bodyPeer).subject?.source??J(x.bodyPeer).source,x.source.pin);
+ eq("body.reused_findings",J(x.bodyPeer).findings,[]);
+ return{schema:"P196_BOUND_EIGHT_CURRENT_DISTINCT_BINDING_CHECKS_V1",comparisons:checks.length,findings,checks,scope:"Narrow current source/type/API/owner/graph join on the saved full baseline and two-endpoint body review; no inherited theorem or kernel-table replay."};
+}

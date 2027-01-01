@@ -1,0 +1,32 @@
+function checkBoundEightDelivery(I,textPin){
+ const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(id,ok)=>checks.push({id,ok:!!ok});
+ const index=JSON.parse(I.index.raw),map=JSON.parse(I.map.raw),append=JSON.parse(I.append.raw),handoff=JSON.parse(I.handoff.raw),mi=JSON.parse(I.metadata.raw),qual=JSON.parse(I.parent.raw),peer=JSON.parse(I.peer.raw),nosix=JSON.parse(I.NoSixPeer.raw);
+ ck("map.path-list.exact",eq(map.paths,map.entries.map(e=>e.path)));
+ ck("map.entries.count",map.entries.length===22);ck("append.entries.count",append.entries.length===3);
+ const entries=[...map.entries,...append.entries];ck("all.paths.unique",new Set(entries.map(e=>e.path)).size===25);
+ ck("append.main-map",eq(append.main_map,I.map.pin));
+ ck("map.root.matches.append",map.root===append.root);
+ for(let k=0;k<entries.length;k++){const e=entries[k],r=I.readbacks[k];ck("delivery."+k+".path",e.path===r.path&&e.path.startsWith(map.root+"/"));ck("delivery."+k+".whole-identity",eq(e.pin,r.pin));ck("delivery."+k+".full-readback",r.exact&&r.readback);}
+ ck("metadata.five-documents",mi.documents.length===5);
+ for(let k=0;k<I.pairs.length;k++){const p=I.pairs[k],d=mi.documents[k],j=JSON.parse(p.inverse.raw);
+  ck(p.name+".document",j.document===d.document&&p.name===d.document);ck(p.name+".inverse-identity",eq(textPin(p.inverse.raw),d.whole_inverse));
+  ck(p.name+".before-pin",eq(j.before,d.before)&&eq(p.before.pin,d.before));ck(p.name+".after-pin",eq(j.after,d.after)&&eq(p.after.pin,d.after));
+  ck(p.name+".before-full",j.full_before_utf8===p.before.raw);ck(p.name+".after-full",j.full_after_utf8===p.after.raw);
+  ck(p.name+".before-hash",eq(textPin(j.full_before_utf8),j.before));ck(p.name+".after-hash",eq(textPin(j.full_after_utf8),j.after));
+  ck(p.name+".forward",eq(j.forward,{operation:"replace_whole_document",expected_text_field:"full_before_utf8",replacement_text_field:"full_after_utf8"}));
+  ck(p.name+".inverse",eq(j.inverse,{operation:"replace_whole_document",expected_text_field:"full_after_utf8",replacement_text_field:"full_before_utf8"}));
+ }
+ for(const key of ["source","driver","API"]){ck("qual.subject."+key,eq(qual.subject[key],peer.subject[key]));ck("qual.NoSix."+key,eq(qual.NoSix[key],nosix.subject[key]));}
+ ck("qual.NoSix.peer",eq(qual.NoSix.peer,I.NoSixPeer.pin));ck("qual.NoSix.status",qual.NoSix.peer_status===nosix.status&&nosix.status==="COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING");
+ ck("qual.NoSix.findings.empty",nosix.findings.length===0);ck("qual.NoSix.object-null",qual.NoSix.object===null);
+ ck("qual.authority",eq(qual.current_authority,peer.current_authority));ck("metadata.authority",eq(mi.current_authority,peer.current_authority));
+ ck("metadata.current-source",eq(mi.current_source,peer.subject.source));ck("metadata.current-driver",eq(mi.current_driver,peer.subject.driver));
+ ck("qual.pending-qualified",qual.pending_marker_qualification.retained_historical_documents.some(p=>eq(p,peer.subject.API))&&qual.pending_marker_qualification.meaning.includes("No source, driver, type, contract text or closure edge changes"));
+ ck("index.source",eq(index.subject.source,peer.subject.source));ck("index.driver",eq(index.subject.driver,peer.subject.driver));ck("index.API",eq(index.API,peer.subject.API));
+ ck("index.metadata-inverse",eq(index.metadata_inverse,I.metadata.pin));
+ ck("handoff.source",eq(handoff.subject.source,peer.subject.source));ck("handoff.driver",eq(handoff.subject.driver,peer.subject.driver));ck("handoff.API",eq(handoff.API,peer.subject.API));
+ ck("handoff.index",eq(handoff.INDEX,I.index.pin));ck("handoff.map",eq(handoff.MAP,I.map.pin));ck("handoff.parent-qualification",eq(handoff.checks.final_parent_join,I.parent.pin));
+ ck("handoff.NoSix-peer",eq(handoff.NoSix.peer,I.NoSixPeer.pin));ck("handoff.counts",eq(handoff.counts,peer.counts));ck("handoff.metadata-inverse",eq(handoff.metadata_inverse,I.metadata.pin));
+ ck("all.native-pending",qual.native_status.includes("remain uncompiled")&&peer.execution.native===0&&mi.execution==="NONE");
+ return{schema:"P196_BOUND_EIGHT_DELIVERY_PEER_CHECKS_V1",comparisons:checks.length,findings:checks.filter(x=>!x.ok),checks};
+}

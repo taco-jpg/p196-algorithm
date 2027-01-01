@@ -1,0 +1,42 @@
+function checkMotifBaseSafety(I,H){
+ const C=[];const ck=(name,ok)=>C.push({name,ok:!!ok});const eq=H.equal,pin=H.textPin;
+ ck("source identity",eq(pin(I.source),I.expected.source));ck("driver identity",eq(pin(I.driver),I.expected.driver));
+ ck("source import",eq([...I.source.matchAll(/^import ([^\n]+)$/gm)].map(x=>x[1]),["P196.OriginalMotifCertificate"]));
+ ck("driver import",eq([...I.driver.matchAll(/^import ([^\n]+)$/gm)].map(x=>x[1]),["P196.OriginalMotifBaseSafety"]));
+ ck("forbidden proof token absence",!(/\bsorry\b|\badmit\b|\bunsafe\b|native_decide/.test(I.source+"\n"+I.driver)));
+ ck("complete source",I.declarations.whole_source_utf8===I.source);ck("complete driver",I.types.whole_driver_utf8===I.driver);
+ ck("thirteen declarations",I.declarations.declarations.length===13);ck("seven private declarations",I.declarations.declarations.filter(x=>x.private).length===7);ck("six public declarations",I.declarations.declarations.filter(x=>!x.private).length===6);
+ for(const d of I.declarations.declarations){ck("own declaration slice "+d.name,I.source.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);ck("own declaration hash "+d.name,eq(pin(d.full_declaration),d.declaration_identity));ck("own header "+d.name,d.full_declaration.startsWith(d.full_header)&&eq(pin(d.full_header),d.header_identity));ck("own source "+d.name,eq(d.source,I.expected.source));ck("own byte extents "+d.name,d.source_start_byte===pin(I.source.slice(0,d.source_start_utf16)).bytes&&d.source_end_byte===pin(I.source.slice(0,d.source_end_utf16)).bytes);}
+ ck("eleven complete types",I.types.types.length===11);ck("eleven examples",(I.driver.match(/^example :/gm)||[]).length===11);
+ for(const r of I.types.types){ck("type example slice "+r.qualified_name,I.driver.slice(r.driver_start_utf16,r.driver_end_utf16)===r.full_example);ck("type example hash "+r.qualified_name,eq(pin(r.full_example),r.example_identity));ck("complete expected type "+r.qualified_name,r.full_example==="example : "+r.full_type+" :=\n  "+r.qualified_name);ck("type owner declaration "+r.qualified_name,I.source.slice(r.source_start_utf16,r.source_end_utf16)===r.full_declaration);ck("type source and driver "+r.qualified_name,eq(r.source,I.expected.source)&&eq(r.driver,I.expected.driver));}
+ const audits=s=>[...s.matchAll(/^#print axioms (\S+)$/gm)].map(x=>x[1]);
+ ck("five source audits",eq(audits(I.source),I.types.ordered_audits)&&I.types.ordered_audits.length===5);ck("five driver audits",eq(audits(I.driver),I.types.ordered_audits));ck("qualified audits",I.types.ordered_audits.every(x=>x.startsWith("P196.OriginalMotifBaseSafety.")));
+ for(const [n,raw]of [["source",I.source],["driver",I.driver]])ck("whole addition "+n,I.addition.complete_forward[n+"_utf8"]===raw&&eq(I.addition.after[n],pin(raw)));
+ let texts={source:I.public_delta.before.source_utf8,driver:I.public_delta.before.driver_utf8};
+ for(const [i,r]of I.public_delta.regions.entries()){ck("unique delta forward "+i,texts[r.document].split(r.before).length===2);texts[r.document]=texts[r.document].replace(r.before,r.after);}
+ ck("delta whole source",texts.source===I.source);ck("delta whole driver",texts.driver===I.driver);
+ for(const [i,r]of [...I.public_delta.regions].reverse().entries()){ck("unique delta inverse "+i,texts[r.document].split(r.after).length===2);texts[r.document]=texts[r.document].replace(r.after,r.before);}
+ ck("delta source inverse",texts.source===I.public_delta.before.source_utf8);ck("delta driver inverse",texts.driver===I.public_delta.before.driver_utf8);
+ const ms=I.closure.modules;
+ ck("fourteen modules",ms.length===14);ck("thirteen qualified parents",I.closure.counts.qualified_parents===13);ck("zero pending parents",I.closure.counts.pending_parent_sources===0);ck("one own pending",I.closure.counts.own_uncompiled===1);ck("unique modules",new Set(ms.map(m=>m.module)).size===ms.length);ck("topological order",eq(ms.map(m=>m.module),I.closure.topological_order));
+ for(const [i,m]of ms.entries()){ck("whole source "+m.module,eq(pin(m.full_source_utf8),m.source));ck("literal imports "+m.module,eq([...m.full_source_utf8.matchAll(/^import ([^\n]+)$/gm)].map(x=>x[1]),m.imports));for(const dep of m.imports.filter(x=>x.startsWith("P196.")))ck("parent before child "+m.module+" → "+dep,ms.findIndex(x=>x.module===dep)>=0&&ms.findIndex(x=>x.module===dep)<i);if(i<ms.length-1){const p=I.actual109.providers[m.current_provider_index];ck("actual109 source "+m.module,!!p&&p.module===m.module&&eq(p.source,m.source));ck("actual109 object "+m.module,!!p&&eq(p.object,m.object));ck("whole provider "+m.module,eq(p,m.current_provider));}else ck("own object absent",m.object===null&&eq(m.source,I.expected.source));}
+ ck("complete edges",eq(ms.flatMap(m=>m.imports.filter(x=>x.startsWith("P196.")).map(to=>({from:m.module,to}))),I.closure.edges));
+ ck("source byte sum",ms.reduce((s,m)=>s+m.source.bytes,0)===I.closure.counts.all_source_bytes);
+ ck("source fresh against1010",!I.current1010.excluded_source_ids.includes(I.expected.source.git_blob));
+ ck("context exact1010",I.current1010.count===1010&&I.current1010.excluded_source_ids.length===1010&&new Set(I.current1010.excluded_source_ids).size===1010);
+ ck("fifty-five project contracts",I.contracts.contracts.length===55);
+ for(const c of I.contracts.contracts){const m=ms.find(m=>m.module===c.module);ck("contract exact slice "+c.qualified_name,!!m&&m.full_source_utf8.slice(c.source_start_utf16,c.source_end_utf16)===c.full_declaration);ck("contract full header "+c.qualified_name,c.full_declaration.startsWith(c.full_header));ck("contract hash "+c.qualified_name,eq(pin(c.full_declaration),c.declaration_identity));ck("contract header hash "+c.qualified_name,eq(pin(c.full_header),c.header_identity));ck("contract source "+c.qualified_name,!!m&&eq(c.source,m.source));}
+ ck("ten SDK contracts",I.standard.contracts.length===10);
+ for(const w of I.standard.whole_sources)ck("official whole SDK "+w.url,eq(pin(w.full_source_utf8),w.source)&&w.url.includes("/v4.19.0/src/"));
+ for(const c of I.standard.contracts){const w=I.standard.whole_sources.find(x=>eq(x.source,c.source));ck("SDK exact slice "+c.qualified_name,!!w&&w.full_source_utf8.slice(c.source_start_utf16,c.source_end_utf16)===c.full_declaration);ck("SDK header "+c.qualified_name,c.full_declaration.startsWith(c.full_header)&&eq(pin(c.full_header),c.header_identity));ck("SDK declaration "+c.qualified_name,eq(pin(c.full_declaration),c.declaration_identity));}
+ ck("four reused adapters",I.reuse.donors.length===4);
+ for(const r of I.reuse.donors){const m=ms.find(x=>x.module===r.donor_module),d=m.full_source_utf8.slice(...r.donor_extent),t=I.source.slice(...r.target_extent);ck("donor source "+r.name,eq(m.source,r.donor_source));if(r.kind==="PRIVATE_LITERAL_SOURCE_REUSE")ck("literal private reuse "+r.name,d===t&&t===r.full_declaration);else{let v=r.before_utf8;for(const [a,b]of r.substitutions)v=v.split(a).join(b);ck("exact consumer reuse "+r.name,d===r.before_utf8&&t===r.after_utf8&&v===t);}}
+ const oldC=I.contracts.contracts.find(x=>x.qualified_name==="P196.OriginalMotifCertificate.MotifCertificate").full_declaration,newC=I.declarations.declarations.find(x=>x.name==="BaseSafeMotifCertificate").full_declaration;
+ ck("exact four retained certificate fields",oldC.slice(0,oldC.indexOf("\n  safety_loop")).replace("structure MotifCertificate","structure BaseSafeMotifCertificate")===newC);
+ ck("exact Frame.word conclusion",I.source.includes("FiniteBad (f.word k) ↔ FiniteBad (f.word 0)"));
+ ck("positive repetition",I.source.includes("motifPower B (k + 1)"));
+ ck("public original path semantics",I.source.includes("(motif_edge_sound (C.edge i) k).1")&&I.source.includes("(motif_edge_sound (C.edge j) r).2"));
+ ck("literal196 entry",I.source.includes("(hentry : foldPrefix L q = (C.frame i).word k)"));
+ ck("inclusive numeric prefix",I.source.includes("(hprefix : ∀ j, j ≤ n →"));
+ return {schema:"P196_MOTIF_BASE_SAFETY_STATIC_CHECKS_V1",status:C.every(x=>x.ok)?"PASS_STATIC_SOURCE_ONLY":"FAIL",comparisons:C.length,failures:C.filter(x=>!x.ok).length,checks:C,execution:{lean:0,native:0,provider_replay:0,original_endpoints:0,ref_changes:0}};
+}

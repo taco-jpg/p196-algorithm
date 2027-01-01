@@ -1,0 +1,36 @@
+function reviewMotifPositiveBody(d,H){
+ const checks=[],eq=(name,a,b)=>checks.push({name,pass:H.equal(a,b)}),ok=(name,v)=>checks.push({name,pass:!!v});
+ const s=d.source.raw,t=d.driver.raw,f=d.foundation.full_source_utf8;
+ eq("whole source pin",H.textPin(s),d.source.pin);eq("whole complete driver pin",H.textPin(t),d.driver.pin);
+ eq("exact accepted Foundation bytes",H.textPin(f),d.foundation.source);
+ eq("single unchanged Prefix import",[...s.matchAll(/^import (\S+)$/gm)].map(m=>m[1]),["P196.OriginalMotifPrefixCycle"]);
+ eq("three public endpoints",[...s.matchAll(/^theorem (\S+)/gm)].map(m=>m[1]),["iterPairs_lower_potential","positive_frame_return_nonempty","motif_dynamics_no_six_frame_return"]);
+ eq("four private helpers",[...s.matchAll(/^private theorem (\S+)/gm)].map(m=>m[1]),["folded_width","folded_head","motifPower_nil","empty_frame_word"]);
+ const sourceAudits=[...s.matchAll(/^#print axioms (\S+)$/gm)].map(m=>m[1]),driverAudits=[...t.matchAll(/^#print axioms (\S+)$/gm)].map(m=>m[1]);
+ eq("three exact fully-qualified audits",sourceAudits,["P196.OriginalMotifPositiveReturn.iterPairs_lower_potential","P196.OriginalMotifPositiveReturn.positive_frame_return_nonempty","P196.OriginalMotifPositiveReturn.motif_dynamics_no_six_frame_return"]);
+ eq("literal source/driver audit order",driverAudits,sourceAudits);
+ eq("three complete imported examples",(t.match(/^example\s*:/gm)||[]).length,3);
+ eq("complete applied example targets",[...t.matchAll(/^\s*@(\S+)$/gm)].map(m=>m[1]),sourceAudits);
+ const si=s.indexOf("  have hp :"),se=s.indexOf("  exact hp K",si);
+ const fs=f.indexOf("  have hp :",f.indexOf("theorem width_lower_potential")),fe=f.indexOf("  have h := hp K",fs);
+ eq("entire credited hp induction",s.slice(si,se),f.slice(fs,fe));eq("credited induction length excluding terminal LF",s.slice(si,se).trimEnd().length,373);
+ ok("retains final potential rather than weakened width bound",s.includes("lowerPotential ((iterPairs q L K).2 0) + K + 4*L"));
+ ok("reuses public step potential",s.includes("have hs := lower_potential_step (iterPairs q L k).2"));
+ ok("no scalar-table recreation",!/\b(finite_no_overflow|finite_overflow|List\.range)\b/.test(s));
+ ok("explicit one-width head branch",s.includes("by_cases hsingle : L = 1\n  · subst L\n    rfl"));
+ ok("strict half-row branch bound",s.includes("have hhalf : 0 < L / 2 := by omega"));
+ ok("literal original width definitions",s.includes("[width, fullCoefficients, foldPrefix, List.length_append,\n    List.length_reverse, List.length_ofFn]"));
+ ok("literal original head definitions",s.includes("[columns, fullCoefficients, foldPrefix, List.append_assoc,"));
+ ok("same exact frame return",s.includes("rw [hreturn] at he"));
+ ok("unchanged actual Prefix theorem call",s.includes("certificate_iterPairs_frame C i k q L ha hentry t"));
+ ok("empty frame full-word equality",s.includes("he.trans (empty_frame_word (C.frame i) hempty"));
+ ok("final original width recovered",s.includes("rw [folded_width] at hw"));
+ ok("final original head recovered under actual positive width",s.includes("(iterPairs_admissible q L t ha).1] at hh"));
+ ok("same head and width telescope cancellation",s.includes("rw [hwidth, hhead] at hpotential\n  omega"));
+ ok("positive elapsed-time hypothesis explicit",s.includes("(i : Fin p) (k t : Nat) (ht : 0 < t)"));
+ ok("same exponent2 parent six-step endpoint",s.includes("positive_frame_return_nonempty C i 2 6 (by decide) hreturn")&&s.includes("exact motif_certificate_no_six_frame_return C i hmotif hreturn"));
+ ok("no native bypass or added axiom",!/\b(native_decide|run_tac|axiom|sorry|admit|unsafe)\b/.test(s.replace(/\/\-[\s\S]*?\-\//g,"")));
+ eq("unchanged Prefix subject",d.parent.subject.source,d.parentSource.pin);
+ eq("unchanged Prefix whole bytes",H.textPin(d.parentSource.raw),d.parentSource.pin);
+ return{schema:"P196_MOTIF_POSITIVE_RETURN_INDEPENDENT_BODY_CHECKS_V1",status:checks.every(r=>r.pass)?"BODY_AND_IMPORTED_TYPES_CLEAR_API_JOIN_PENDING":"BODY_FINDING",comparisons:checks.length,findings:checks.filter(r=>!r.pass),checks,native_invocations:0,enumerations:0,original_endpoint_requests:0};
+}

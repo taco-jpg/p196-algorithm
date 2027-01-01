@@ -1,0 +1,61 @@
+# Static staging is inert. Root alone publishes the separately reviewed ACTIVATE-only child.
+name: FFBA C11 repair ec7b zero three-source artifact-only repair02
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - research/checkpoints/ffba-left-tail-verified52/root361-c11-repair-ec7b-zero-three-source-artifact-only-repair02/ACTIVATE.json
+permissions:
+  contents: read
+  actions: read
+  issues: read
+concurrency:
+  group: ffba-c11-repair-ec7b-zero-three-source-artifact-only-repair02
+  cancel-in-progress: false
+jobs:
+  three-original-once-repair02:
+    name: FFBA C11 repair ec7b zero three-source artifact-only repair02
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Read only the independently reviewed static bundle
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/ffba-left-tail-verified52/root361-c11-repair-ec7b-zero-three-source-artifact-only-repair02/
+      - name: Wait for three exact Root bindings then check fresh85db, unchanged ec7b continuation and fresh247
+        uses: ./research/checkpoints/ffba-left-tail-verified52/root361-c11-repair-ec7b-zero-three-source-artifact-only-repair02
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Respect any observed authorization or rate block
+        if: ${{ always() }}
+        id: preservation_policy
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / ("ffba-c11-repair-ec7b-zero-three-source-artifact-only-repair02-" + os.environ["GITHUB_RUN_ID"])
+          blocked = (root / "evidence" / "network_backoff.json").exists()
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write("allowed=" + ("false" if blocked else "true") + "\n")
+          PY
+      - name: Preserve original public evidence on normal or failed exit
+        if: ${{ always() && steps.preservation_policy.outputs.allowed == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ffba-c11-repair-ec7b-zero-three-source-artifact-only-repair02-${{ github.run_id }}-${{ github.run_attempt }}-fallback
+          path: |
+            ${{ runner.temp }}/ffba-c11-repair-ec7b-zero-three-source-artifact-only-repair02-${{ github.run_id }}/evidence/
+            ${{ runner.temp }}/ffba-c11-repair-ec7b-zero-three-source-artifact-only-repair02-${{ github.run_id }}/quarantine/
+            ${{ runner.temp }}/ffba-c11-repair-ec7b-zero-three-source-artifact-only-repair02-${{ github.run_id }}/artifact_packages/
+          if-no-files-found: warn
+          overwrite: false
+          retention-days: 90
+          compression-level: 0
+          include-hidden-files: false

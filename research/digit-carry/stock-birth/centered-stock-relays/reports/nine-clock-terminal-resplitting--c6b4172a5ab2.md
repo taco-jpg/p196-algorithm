@@ -1,0 +1,9 @@
+# Nine-clock true terminal resplitting
+
+`NineClockTerminalResplit.lean` exact blob `1b65d18d5e8271605cb5d5defb268382d6dbc6a1` independently compiled with Lean 4.19.0, warnings as errors, and official lean4checker PASS. Endpoints attach_step and terminal_zero use only propext and Quot.sound (terminal_zero propext only).
+
+For the genuine calendar GFFF GFFF G with the exact full physical boundary stacks, arbitrary lists of one-column nine tiles and five-column tiles [4,8,1,14,9] are genuine local physical walks, all emitting zero blocks of the same respective lengths after nine clocks. A fixed 14-column initial even suffix, with correctly checked true center evolution, emits fifteen zero columns and true doubled center0. The theorem attach_step attaches this suffix and arbitrary tiles to ANY prefix with the designated original initial-to-cut Walk for the given clock; it therefore gives an original CompleteStep, not a fake local center. The explicit source/prefix boundary codes in standard packed convention (G 20*l+10*h+d; F 2*l+h) are [29,1,2,1,29,1,2,1,30]. This is a local conditional-prefix result, not a full finite seed or recursive closure.
+
+The exact computational graph/terminal receipts (not kernel proofs of completeness) are: eight full physical suffix cases `379ad53f50a5a758e2794ccb61a0df931baa2839`, selected root10 true-terminal suffix `dccb986b01b948a1f9f12a50ed836ba030e4f639`, and a separate full physical bridge to a specified existing high-stock cut `20c86d81ca5ed3feb5db15e29897678a6f45848f`. The latter has genuine output [18]^5 ++ R53 ++ [9] ++ C53 ++ [0]^24, true center0; its preceding full prefix still needs independent integration. No decimal Lychrel witness established.
+
+Replay with exact original MultiwallRecharge, NeutralSwitchOriginal31 and their imports in LEAN_PATH. No added axioms or weakened digit/terminal semantics.

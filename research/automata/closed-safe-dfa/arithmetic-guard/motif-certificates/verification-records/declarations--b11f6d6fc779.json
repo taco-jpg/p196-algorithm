@@ -1,0 +1,266 @@
+{
+  "schema": "P196_COMPLETE_OWN_DECLARATIONS_V1",
+  "module": "P196.OriginalMotifCycleBudget",
+  "source": {
+    "git_blob": "4bd2a83e2cb42954d80890f6fd871690142ed080",
+    "bytes": 6102,
+    "sha256": "d94428c0b605a0ecd7259a53f35ce6a86a4d832404bdefc814ae2e05bffb99fa"
+  },
+  "whole_source_utf8": "import P196.OriginalMotifCertificate\n\n/-! A finite returning motif cycle has a rigid left boundary.\nNo new transducer, checker, or finite diagnostic. SOURCE ONLY. -/\nnamespace P196.OriginalMotifCycleBudget\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length := by\n  induction h with\n  | nil s => rfl\n  | cons he ht ih =>\n    simpa only [List.length_cons] using congrArg Nat.succ ih\n\nprivate theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega\n\ntheorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length := by\n  have h := congrArg List.length e.bridge_layout\n  simp only [List.length_append] at h\n  have hl := path_length e.loop\n  omega\n\ntheorem edge_left_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.motif.length * e.leftAdded + e.bridge.length =\n      a.left.length := by\n  have h := congrArg List.length e.left_layout\n  simp only [List.length_append, power_length] at h\n  have hl := path_length e.prefixPath\n  omega\n\n/-- Every edge of a finite returning frame cycle has a fixed left length,\nempty bridge, and (for nonempty motif) zero left gain. The right layout\nis then literal; no relocation or left growth is possible on a cycle. -/\ntheorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right := by\n  have hmono : ∀ r, r ≤ p → ∀ i, i ≤ r →\n      (f r).left.length ≤ (f i).left.length := by\n    intro r\n    induction r with\n    | zero =>\n      intro hr i hi\n      have he : i = 0 := by omega\n      subst i\n      exact Nat.le_refl _\n    | succ r ih =>\n      intro hr i hi\n      by_cases hir : i ≤ r\n      · have hp := ih (by omega) i hir\n        have hs := edge_left_budget (e r (by omega))\n        omega\n      · have he : i = r + 1 := by omega\n        subst i\n        exact Nat.le_refl _\n  have h0 := hmono j (by omega) 0 (by omega)\n  have hp := hmono p (Nat.le_refl _) (j+1) (by omega)\n  have hr := congrArg (fun a : Frame => a.left.length) hreturn\n  have hs := edge_left_budget (e j hj)\n  have heq : (f (j+1)).left.length = (f j).left.length := by omega\n  have hb : (e j hj).bridge.length = 0 := by omega\n  have hnil : (e j hj).bridge = [] := by\n    cases hb' : (e j hj).bridge with\n    | nil => rfl\n    | cons a B => simp [hb'] at hb\n  have hprod : (f (j+1)).motif.length * (e j hj).leftAdded = 0 := by omega\n  have hgain : (f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0 := by\n    intro hm\n    rcases Nat.mul_eq_zero.mp hprod with h | h\n    · exfalso\n      apply hm\n      cases he : (f (j+1)).motif with\n      | nil => rfl\n      | cons a B => simp [he] at h\n    · exact h\n  have hm := (e j hj).bridge_layout\n  have hright := (e j hj).right_layout\n  rw [hnil] at hm hright\n  simp only [List.append_nil, List.nil_append] at hm hright\n  exact ⟨heq, hnil, hgain, hm.symm, hright⟩\n\n/-- Each edge consumes exactly its original terminal extra in the\ncombined finite-cap plus exponent-length budget. -/\ntheorem edge_total_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.right.length + b.motif.length * e.added =\n      a.left.length + a.right.length +\n        (terminalExtra e.finish a.center).toList.length := by\n  have hl := edge_left_budget e\n  have hr := congrArg List.length e.right_layout\n  simp only [List.length_append, power_length] at hr\n  have hs := path_length e.suffix\n  rw [e.added_split, Nat.mul_add]\n  omega\n\n/-- Finite prefix sum; no infinite schedule or real-orbit premise. -/\ndef budgetSum (g : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => budgetSum g n + g n\n\n/-- Exact all-cycle terminal budget. The two supplied counters are\nidentities on the finite edge set, not an assumed arithmetic budget. -/\ntheorem returning_cycle_terminal_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (g x : Nat → Nat)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length) :\n    (f 0).motif.length * budgetSum g p = budgetSum x p := by\n  have hm : ∀ n, n ≤ p → (f n).motif.length = (f 0).motif.length := by\n    intro n\n    induction n with\n    | zero => intro _; rfl\n    | succ n ih =>\n      intro hn\n      exact (edge_motif_length (e n (by omega))).trans (ih (by omega))\n  have hb : ∀ n, n ≤ p →\n      (f n).left.length + (f n).right.length +\n        (f 0).motif.length * budgetSum g n =\n      (f 0).left.length + (f 0).right.length + budgetSum x n := by\n    intro n\n    induction n with\n    | zero => intro _; simp [budgetSum]\n    | succ n ih =>\n      intro hn\n      have hj : n < p := by omega\n      have he := edge_total_budget (e n hj)\n      rw [hm (n+1) hn, ← hg n hj, ← hx n hj] at he\n      have hi := ih (by omega)\n      simp only [budgetSum, Nat.mul_add]\n      omega\n  have h := hb p (Nat.le_refl _)\n  rw [hreturn] at h\n  omega\n\n#print axioms P196.OriginalMotifCycleBudget.edge_motif_length\n#print axioms P196.OriginalMotifCycleBudget.edge_left_budget\n#print axioms P196.OriginalMotifCycleBudget.returning_cycle_rigid_left\n#print axioms P196.OriginalMotifCycleBudget.edge_total_budget\n#print axioms P196.OriginalMotifCycleBudget.returning_cycle_terminal_budget\nend P196.OriginalMotifCycleBudget\n",
+  "declarations": [
+    {
+      "name": "path_length",
+      "private": true,
+      "source_start_utf16": 395,
+      "source_end_utf16": 632,
+      "full_header": "private theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length",
+      "full_declaration": "private theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length := by\n  induction h with\n  | nil s => rfl\n  | cons he ht ih =>\n    simpa only [List.length_cons] using congrArg Nat.succ ih",
+      "index": 0,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "qualified_name": "P196.OriginalMotifCycleBudget.path_length",
+      "source": {
+        "git_blob": "4bd2a83e2cb42954d80890f6fd871690142ed080",
+        "bytes": 6102,
+        "sha256": "d94428c0b605a0ecd7259a53f35ce6a86a4d832404bdefc814ae2e05bffb99fa"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 395,
+      "source_end_byte": 632,
+      "header_identity": {
+        "git_blob": "654705d1c6919dc95f2c3341ea8d80f6e2a0a973",
+        "bytes": 113,
+        "sha256": "3c6dc2d160140cf86aabfb0251868f9bfa64f34b43bc9a6e45032227214742f2"
+      },
+      "declaration_identity": {
+        "git_blob": "7b6969506aecdffb6f07f59845c865cf8a41cb36",
+        "bytes": 237,
+        "sha256": "f826ea6993c78cecab1dd733e4371b7bf7d5d969c662556e7a8f4aabed28ef5b"
+      }
+    },
+    {
+      "name": "power_length",
+      "private": true,
+      "source_start_utf16": 634,
+      "source_end_utf16": 879,
+      "full_header": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n",
+      "full_declaration": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega",
+      "index": 1,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "qualified_name": "P196.OriginalMotifCycleBudget.power_length",
+      "source": {
+        "git_blob": "4bd2a83e2cb42954d80890f6fd871690142ed080",
+        "bytes": 6102,
+        "sha256": "d94428c0b605a0ecd7259a53f35ce6a86a4d832404bdefc814ae2e05bffb99fa"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 634,
+      "source_end_byte": 879,
+      "header_identity": {
+        "git_blob": "7d23a778fdd753eb28101372d142d87332876e4a",
+        "bytes": 98,
+        "sha256": "ed6fd5277f3e56bda006fbe31781ad2355509a0674b6c762d69f5a74d3184fc3"
+      },
+      "declaration_identity": {
+        "git_blob": "279a200fb362ea3e8b5d8b806592727a8d50ea77",
+        "bytes": 245,
+        "sha256": "9408cf6a2b58abd3e42d4110d2a8ed33abc25409ebbd12da3d73104f0df16ce4"
+      }
+    },
+    {
+      "name": "edge_motif_length",
+      "private": false,
+      "source_start_utf16": 881,
+      "source_end_utf16": 1111,
+      "full_header": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length",
+      "full_declaration": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length := by\n  have h := congrArg List.length e.bridge_layout\n  simp only [List.length_append] at h\n  have hl := path_length e.loop\n  omega",
+      "index": 2,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "qualified_name": "P196.OriginalMotifCycleBudget.edge_motif_length",
+      "source": {
+        "git_blob": "4bd2a83e2cb42954d80890f6fd871690142ed080",
+        "bytes": 6102,
+        "sha256": "d94428c0b605a0ecd7259a53f35ce6a86a4d832404bdefc814ae2e05bffb99fa"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 881,
+      "source_end_byte": 1111,
+      "header_identity": {
+        "git_blob": "a45eb66f222e0fa966b8be81004751a1db991f63",
+        "bytes": 97,
+        "sha256": "c98de08769488c22f1a1c932f9dd5c62e0eab8c688c3028fe7284df6678be5c9"
+      },
+      "declaration_identity": {
+        "git_blob": "603cae1226788939229df786fbf364f8c827462c",
+        "bytes": 230,
+        "sha256": "36b239f15039f3be44e49028445ea175fc0d61bd5c811a00f4df80710c982adb"
+      }
+    },
+    {
+      "name": "edge_left_budget",
+      "private": false,
+      "source_start_utf16": 1113,
+      "source_end_utf16": 1413,
+      "full_header": "theorem edge_left_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.motif.length * e.leftAdded + e.bridge.length =\n      a.left.length",
+      "full_declaration": "theorem edge_left_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.motif.length * e.leftAdded + e.bridge.length =\n      a.left.length := by\n  have h := congrArg List.length e.left_layout\n  simp only [List.length_append, power_length] at h\n  have hl := path_length e.prefixPath\n  omega",
+      "index": 3,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "qualified_name": "P196.OriginalMotifCycleBudget.edge_left_budget",
+      "source": {
+        "git_blob": "4bd2a83e2cb42954d80890f6fd871690142ed080",
+        "bytes": 6102,
+        "sha256": "d94428c0b605a0ecd7259a53f35ce6a86a4d832404bdefc814ae2e05bffb99fa"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 1113,
+      "source_end_byte": 1413,
+      "header_identity": {
+        "git_blob": "e5d0dc610dc8039cea157fc4f2e6b20579d6b242",
+        "bytes": 149,
+        "sha256": "4e360c64d45c24cb0bba87d0c62c74f9956144439bbd6156fef2656a16e07d70"
+      },
+      "declaration_identity": {
+        "git_blob": "2f5c62b42aba04013f939057a0c52af87c84087d",
+        "bytes": 300,
+        "sha256": "1010c379465e28d58046f78fcf04f0b23b0e9fd729a077945dfb821c7a439af9"
+      }
+    },
+    {
+      "name": "returning_cycle_rigid_left",
+      "private": false,
+      "source_start_utf16": 1634,
+      "source_end_utf16": 3622,
+      "full_header": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right",
+      "full_declaration": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right := by\n  have hmono : ∀ r, r ≤ p → ∀ i, i ≤ r →\n      (f r).left.length ≤ (f i).left.length := by\n    intro r\n    induction r with\n    | zero =>\n      intro hr i hi\n      have he : i = 0 := by omega\n      subst i\n      exact Nat.le_refl _\n    | succ r ih =>\n      intro hr i hi\n      by_cases hir : i ≤ r\n      · have hp := ih (by omega) i hir\n        have hs := edge_left_budget (e r (by omega))\n        omega\n      · have he : i = r + 1 := by omega\n        subst i\n        exact Nat.le_refl _\n  have h0 := hmono j (by omega) 0 (by omega)\n  have hp := hmono p (Nat.le_refl _) (j+1) (by omega)\n  have hr := congrArg (fun a : Frame => a.left.length) hreturn\n  have hs := edge_left_budget (e j hj)\n  have heq : (f (j+1)).left.length = (f j).left.length := by omega\n  have hb : (e j hj).bridge.length = 0 := by omega\n  have hnil : (e j hj).bridge = [] := by\n    cases hb' : (e j hj).bridge with\n    | nil => rfl\n    | cons a B => simp [hb'] at hb\n  have hprod : (f (j+1)).motif.length * (e j hj).leftAdded = 0 := by omega\n  have hgain : (f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0 := by\n    intro hm\n    rcases Nat.mul_eq_zero.mp hprod with h | h\n    · exfalso\n      apply hm\n      cases he : (f (j+1)).motif with\n      | nil => rfl\n      | cons a B => simp [he] at h\n    · exact h\n  have hm := (e j hj).bridge_layout\n  have hright := (e j hj).right_layout\n  rw [hnil] at hm hright\n  simp only [List.append_nil, List.nil_append] at hm hright\n  exact ⟨heq, hnil, hgain, hm.symm, hright⟩",
+      "index": 4,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "qualified_name": "P196.OriginalMotifCycleBudget.returning_cycle_rigid_left",
+      "source": {
+        "git_blob": "4bd2a83e2cb42954d80890f6fd871690142ed080",
+        "bytes": 6102,
+        "sha256": "d94428c0b605a0ecd7259a53f35ce6a86a4d832404bdefc814ae2e05bffb99fa"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 1634,
+      "source_end_byte": 3668,
+      "header_identity": {
+        "git_blob": "19debee43d07060c42ed2f7808df3dcc619d9abb",
+        "bytes": 522,
+        "sha256": "bb0b86f840b05af679a6e980829a4379c46e969226ea4233d2ce980918005a57"
+      },
+      "declaration_identity": {
+        "git_blob": "6f0b2364905f57884d9ebd51505b72db6a013b86",
+        "bytes": 2034,
+        "sha256": "2318b6430128e545a10401f9d12d25c64c62f11a524142868c59b7423af2c0b8"
+      }
+    },
+    {
+      "name": "edge_total_budget",
+      "private": false,
+      "source_start_utf16": 3742,
+      "source_end_utf16": 4178,
+      "full_header": "theorem edge_total_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.right.length + b.motif.length * e.added =\n      a.left.length + a.right.length +\n        (terminalExtra e.finish a.center).toList.length",
+      "full_declaration": "theorem edge_total_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.right.length + b.motif.length * e.added =\n      a.left.length + a.right.length +\n        (terminalExtra e.finish a.center).toList.length := by\n  have hl := edge_left_budget e\n  have hr := congrArg List.length e.right_layout\n  simp only [List.length_append, power_length] at hr\n  have hs := path_length e.suffix\n  rw [e.added_split, Nat.mul_add]\n  omega",
+      "index": 5,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "qualified_name": "P196.OriginalMotifCycleBudget.edge_total_budget",
+      "source": {
+        "git_blob": "4bd2a83e2cb42954d80890f6fd871690142ed080",
+        "bytes": 6102,
+        "sha256": "d94428c0b605a0ecd7259a53f35ce6a86a4d832404bdefc814ae2e05bffb99fa"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 3788,
+      "source_end_byte": 4224,
+      "header_identity": {
+        "git_blob": "bc0505899c7ca9dddc637c131b70458f02fb9823",
+        "bytes": 220,
+        "sha256": "acabe3b22fd068c6c3055cc19e4fae0e85da4b8c64a695cf45d2b3466d4bcaa0"
+      },
+      "declaration_identity": {
+        "git_blob": "280d1e4dba84a0a3c56e9251eba66025e896b604",
+        "bytes": 436,
+        "sha256": "5ccfad10dbc34e501a76537ae7b312902c95463c6f01c783f9429cdc06c95d06"
+      }
+    },
+    {
+      "name": "budgetSum",
+      "private": false,
+      "source_start_utf16": 4250,
+      "source_end_utf16": 4333,
+      "full_header": "def budgetSum (g : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def budgetSum (g : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => budgetSum g n + g n",
+      "index": 6,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "qualified_name": "P196.OriginalMotifCycleBudget.budgetSum",
+      "source": {
+        "git_blob": "4bd2a83e2cb42954d80890f6fd871690142ed080",
+        "bytes": 6102,
+        "sha256": "d94428c0b605a0ecd7259a53f35ce6a86a4d832404bdefc814ae2e05bffb99fa"
+      },
+      "visibility": "public",
+      "kind": "def",
+      "source_start_byte": 4296,
+      "source_end_byte": 4383,
+      "header_identity": {
+        "git_blob": "4cab99386a15f0f74bface87fcb25c420b1829a9",
+        "bytes": 45,
+        "sha256": "1b6300d99a24728b85f6c3d18a328426f7e4415a93f2bf2e69438a01e8224c91"
+      },
+      "declaration_identity": {
+        "git_blob": "20454d4d57d5e555c00ebc64cc6160ac5eb4b850",
+        "bytes": 87,
+        "sha256": "40898238dd3545abe91f93e1b96f1e26d12a3769dded8aec70f1145f289a6ac0"
+      }
+    },
+    {
+      "name": "returning_cycle_terminal_budget",
+      "private": false,
+      "source_start_utf16": 4474,
+      "source_end_utf16": 5656,
+      "full_header": "theorem returning_cycle_terminal_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (g x : Nat → Nat)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length) :\n    (f 0).motif.length * budgetSum g p = budgetSum x p",
+      "full_declaration": "theorem returning_cycle_terminal_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (g x : Nat → Nat)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length) :\n    (f 0).motif.length * budgetSum g p = budgetSum x p := by\n  have hm : ∀ n, n ≤ p → (f n).motif.length = (f 0).motif.length := by\n    intro n\n    induction n with\n    | zero => intro _; rfl\n    | succ n ih =>\n      intro hn\n      exact (edge_motif_length (e n (by omega))).trans (ih (by omega))\n  have hb : ∀ n, n ≤ p →\n      (f n).left.length + (f n).right.length +\n        (f 0).motif.length * budgetSum g n =\n      (f 0).left.length + (f 0).right.length + budgetSum x n := by\n    intro n\n    induction n with\n    | zero => intro _; simp [budgetSum]\n    | succ n ih =>\n      intro hn\n      have hj : n < p := by omega\n      have he := edge_total_budget (e n hj)\n      rw [hm (n+1) hn, ← hg n hj, ← hx n hj] at he\n      have hi := ih (by omega)\n      simp only [budgetSum, Nat.mul_add]\n      omega\n  have h := hb p (Nat.le_refl _)\n  rw [hreturn] at h\n  omega",
+      "index": 7,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "qualified_name": "P196.OriginalMotifCycleBudget.returning_cycle_terminal_budget",
+      "source": {
+        "git_blob": "4bd2a83e2cb42954d80890f6fd871690142ed080",
+        "bytes": 6102,
+        "sha256": "d94428c0b605a0ecd7259a53f35ce6a86a4d832404bdefc814ae2e05bffb99fa"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 4524,
+      "source_end_byte": 5734,
+      "header_identity": {
+        "git_blob": "7e447cdbec00ecd97f3e8204f945654113eaba5b",
+        "bytes": 387,
+        "sha256": "371244763a1ffc26d98a56799e401ad51704dac8669c75ebce38a26715dbf654"
+      },
+      "declaration_identity": {
+        "git_blob": "8c8ce220ea4395c8601927625cdc4b6b3db5c592",
+        "bytes": 1210,
+        "sha256": "a55a4e2633dbf43363c4da2a605e3bb9261028e49a37e012847622aae4e0cc28"
+      }
+    }
+  ],
+  "counts": {
+    "declarations": 8,
+    "private": 2,
+    "public": 6
+  },
+  "extent_convention": "UTF16 half-open extents with corresponding UTF8 offsets"
+}

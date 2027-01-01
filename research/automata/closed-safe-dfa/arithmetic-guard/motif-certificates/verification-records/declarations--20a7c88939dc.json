@@ -1,0 +1,235 @@
+{
+  "schema": "P196_COMPLETE_OWN_DECLARATIONS_V1",
+  "module": "P196.OriginalMotifPositiveReturn",
+  "source": {
+    "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+    "bytes": 5401,
+    "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+  },
+  "whole_source_utf8": "import P196.OriginalMotifPrefixCycle\n\n/-!\nPositive-time exact frame returns require a nonempty original motif.\nThe stronger potential telescope below is the literal local induction\nalready present in accepted Foundation8a865, DecimalWidthGrowth.width_lower_potential.\nIts public lower_potential_step supplier is unchanged; no finite scalar case,\nreversal arithmetic, or generic recurrence proof is recreated.\nThe foldPrefix projections include L=1 with an empty stored half.\nThe unchanged public certificate_iterPairs_frame supplies exact original\niteration, widths, and true centers. No safety, actual196 entry, or recurrence\nexistence premise is introduced. Source only.\n-/\nnamespace P196.OriginalMotifPositiveReturn\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory\nopen DecimalWidthGrowth\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPrefixCycle\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The accepted telescope with its final outer potential retained.\nThe local induction is literal from width_lower_potential. -/\ntheorem iterPairs_lower_potential (q : Nat → Nat) (L K : Nat)\n    (ha : Admissible L q) :\n    lowerPotential ((iterPairs q L K).2 0) + K + 4*L ≤\n      lowerPotential (q 0) + 4*(iterPairs q L K).1 := by\n  have hp : ∀ k : Nat,\n      lowerPotential ((iterPairs q L k).2 0)+k+4*L ≤\n        lowerPotential (q 0)+4*(iterPairs q L k).1 := by\n    intro k\n    induction k with\n    | zero => simp [iterPairs]\n    | succ k ih =>\n      have hs := lower_potential_step (iterPairs q L k).2\n        (iterPairs q L k).1 (iterPairs_admissible q L k ha)\n      simp only [iterPairs]\n      omega\n  exact hp K\n\nprivate theorem folded_width (q : Nat → Nat) (L : Nat) :\n    width (foldPrefix L q) = L := by\n  have hcenter : (inputCenter L q).toList.length = L % 2 := by\n    unfold inputCenter\n    split\n    · simp only [Option.toList_none, List.length_nil]\n      omega\n    · simp only [Option.toList_some, List.length_cons, List.length_nil]\n      omega\n  simp only [width, fullCoefficients, foldPrefix, List.length_append,\n    List.length_reverse, List.length_ofFn]\n  rw [hcenter]\n  omega\n\nprivate theorem folded_head (q : Nat → Nat) (L : Nat) (hL : 0 < L) :\n    columns (foldPrefix L q) 0 = q 0 := by\n  by_cases hsingle : L = 1\n  · subst L\n    rfl\n  · have hhalf : 0 < L / 2 := by omega\n    have hpairs :\n        0 < (List.ofFn (fun i : Fin (L / 2) => q i.val)).length := by\n      simpa only [List.length_ofFn] using hhalf\n    simp only [columns, fullCoefficients, foldPrefix, List.append_assoc,\n      List.getD_eq_getElem?_getD, List.getElem?_append_left hpairs,\n      List.getElem?_ofFn, dif_pos hhalf, Option.getD_some]\n\nprivate theorem motifPower_nil (k : Nat) :\n    motifPower ([] : List Nat) k = [] := by\n  induction k with\n  | zero => rfl\n  | succ k ih => exact ih\n\nprivate theorem empty_frame_word (f : Frame) (hempty : f.motif = [])\n    (a b : Nat) : f.word a = f.word b := by\n  simp only [Frame.word, hempty, motifPower_nil]\n\n/-- A positive-time exact frame return forces a nonempty initial motif.\nAll rows, widths, and centers are those of the original edge dynamics. -/\ntheorem positive_frame_return_nonempty {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hreturn : C.frame (certificateState C i k t).1 = C.frame i) :\n    (C.frame i).motif ≠ [] := by\n  intro hempty\n  let w := (C.frame i).word k\n  let q := columns w\n  let L := width w\n  have hready : Ready w := (motif_edge_sound (C.edge i) k).1\n  have ha : Admissible L q := ready_admissible hready\n  have hentry : foldPrefix L q = (C.frame i).word k := ready_fold hready\n  have he := certificate_iterPairs_frame C i k q L ha hentry t\n  rw [hreturn] at he\n  have hfinish : foldPrefix (iterPairs q L t).1 (iterPairs q L t).2 = w :=\n    he.trans (empty_frame_word (C.frame i) hempty\n      (certificateState C i k t).2 k)\n  have hwidth : (iterPairs q L t).1 = L := by\n    have hw := congrArg width hfinish\n    change width (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2) =\n      width w at hw\n    rw [folded_width] at hw\n    exact hw\n  have hhead : (iterPairs q L t).2 0 = q 0 := by\n    have hh := congrArg (fun v : Word => columns v 0) hfinish\n    change columns (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2) 0 =\n      columns w 0 at hh\n    rw [folded_head (iterPairs q L t).2 (iterPairs q L t).1\n      (iterPairs_admissible q L t ha).1] at hh\n    exact hh\n  have hpotential := iterPairs_lower_potential q L t ha\n  rw [hwidth, hhead] at hpotential\n  omega\n\n/-- The unchanged six-step theorem now needs no nonempty-motif premise.\nThe initial exponent remains 2, exactly as in the parent endpoint. -/\ntheorem motif_dynamics_no_six_frame_return {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) :\n    C.frame (certificateState C i 2 6).1 ≠ C.frame i := by\n  intro hreturn\n  have hmotif := positive_frame_return_nonempty C i 2 6 (by decide) hreturn\n  exact motif_certificate_no_six_frame_return C i hmotif hreturn\n\n#print axioms P196.OriginalMotifPositiveReturn.iterPairs_lower_potential\n#print axioms P196.OriginalMotifPositiveReturn.positive_frame_return_nonempty\n#print axioms P196.OriginalMotifPositiveReturn.motif_dynamics_no_six_frame_return\n\nend P196.OriginalMotifPositiveReturn\n",
+  "declarations": [
+    {
+      "name": "iterPairs_lower_potential",
+      "private": false,
+      "source_start_utf16": 1218,
+      "source_end_utf16": 1806,
+      "full_header": "theorem iterPairs_lower_potential (q : Nat → Nat) (L K : Nat)\n    (ha : Admissible L q) :\n    lowerPotential ((iterPairs q L K).2 0) + K + 4*L ≤\n      lowerPotential (q 0) + 4*(iterPairs q L K).1",
+      "full_declaration": "theorem iterPairs_lower_potential (q : Nat → Nat) (L K : Nat)\n    (ha : Admissible L q) :\n    lowerPotential ((iterPairs q L K).2 0) + K + 4*L ≤\n      lowerPotential (q 0) + 4*(iterPairs q L K).1 := by\n  have hp : ∀ k : Nat,\n      lowerPotential ((iterPairs q L k).2 0)+k+4*L ≤\n        lowerPotential (q 0)+4*(iterPairs q L k).1 := by\n    intro k\n    induction k with\n    | zero => simp [iterPairs]\n    | succ k ih =>\n      have hs := lower_potential_step (iterPairs q L k).2\n        (iterPairs q L k).1 (iterPairs_admissible q L k ha)\n      simp only [iterPairs]\n      omega\n  exact hp K",
+      "index": 0,
+      "module": "P196.OriginalMotifPositiveReturn",
+      "namespace": "P196.OriginalMotifPositiveReturn",
+      "qualified_name": "P196.OriginalMotifPositiveReturn.iterPairs_lower_potential",
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 1218,
+      "source_end_byte": 1814,
+      "header_identity": {
+        "git_blob": "184752c2691d3bb3787117b914c1ddbd6e0364fb",
+        "bytes": 199,
+        "sha256": "3bcdbbb8869de54efa6b563ef8a0367aa7b6d081e6d76ce2622c6aac41623d83"
+      },
+      "declaration_identity": {
+        "git_blob": "ddf9bff519fe375233ef69fee170cab494936d0c",
+        "bytes": 596,
+        "sha256": "c25210a076cde8f571e9ee27bd8c576902b2b18c1713f2ef30fc7cda5808d3c0"
+      }
+    },
+    {
+      "name": "folded_width",
+      "private": true,
+      "source_start_utf16": 1808,
+      "source_end_utf16": 2283,
+      "full_header": "private theorem folded_width (q : Nat → Nat) (L : Nat) :\n    width (foldPrefix L q) = L",
+      "full_declaration": "private theorem folded_width (q : Nat → Nat) (L : Nat) :\n    width (foldPrefix L q) = L := by\n  have hcenter : (inputCenter L q).toList.length = L % 2 := by\n    unfold inputCenter\n    split\n    · simp only [Option.toList_none, List.length_nil]\n      omega\n    · simp only [Option.toList_some, List.length_cons, List.length_nil]\n      omega\n  simp only [width, fullCoefficients, foldPrefix, List.length_append,\n    List.length_reverse, List.length_ofFn]\n  rw [hcenter]\n  omega",
+      "index": 1,
+      "module": "P196.OriginalMotifPositiveReturn",
+      "namespace": "P196.OriginalMotifPositiveReturn",
+      "qualified_name": "P196.OriginalMotifPositiveReturn.folded_width",
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 1816,
+      "source_end_byte": 2295,
+      "header_identity": {
+        "git_blob": "a24860e1bc74e449a912bfec5a264c5aad51c2f5",
+        "bytes": 89,
+        "sha256": "a775ad4b7c0147da7e28c2e8f43e011cd41c86cf10a2daf78a21c07750c2d3ea"
+      },
+      "declaration_identity": {
+        "git_blob": "c39959160676350d14484ebce9cf091c6a73e7bb",
+        "bytes": 479,
+        "sha256": "13b196f3ee96f6b671032d18d05ea0e7676349e5e91a583de33cadf2def3bb75"
+      }
+    },
+    {
+      "name": "folded_head",
+      "private": true,
+      "source_start_utf16": 2285,
+      "source_end_utf16": 2818,
+      "full_header": "private theorem folded_head (q : Nat → Nat) (L : Nat) (hL : 0 < L) :\n    columns (foldPrefix L q) 0 = q 0",
+      "full_declaration": "private theorem folded_head (q : Nat → Nat) (L : Nat) (hL : 0 < L) :\n    columns (foldPrefix L q) 0 = q 0 := by\n  by_cases hsingle : L = 1\n  · subst L\n    rfl\n  · have hhalf : 0 < L / 2 := by omega\n    have hpairs :\n        0 < (List.ofFn (fun i : Fin (L / 2) => q i.val)).length := by\n      simpa only [List.length_ofFn] using hhalf\n    simp only [columns, fullCoefficients, foldPrefix, List.append_assoc,\n      List.getD_eq_getElem?_getD, List.getElem?_append_left hpairs,\n      List.getElem?_ofFn, dif_pos hhalf, Option.getD_some]",
+      "index": 2,
+      "module": "P196.OriginalMotifPositiveReturn",
+      "namespace": "P196.OriginalMotifPositiveReturn",
+      "qualified_name": "P196.OriginalMotifPositiveReturn.folded_head",
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 2297,
+      "source_end_byte": 2834,
+      "header_identity": {
+        "git_blob": "4d124ba541256473f48f2123283792ade6bda42d",
+        "bytes": 107,
+        "sha256": "55f22f20622df2caea5808eb800494e7803f2ba389498fd4a11c84ca6c76b3f0"
+      },
+      "declaration_identity": {
+        "git_blob": "1a861cb38893aeb26deb3a6c8250242eaf265a94",
+        "bytes": 537,
+        "sha256": "2ff275b63f1a073245bec3866fcf51212acaccd9861e099833f9b43d5adf30b5"
+      }
+    },
+    {
+      "name": "motifPower_nil",
+      "private": true,
+      "source_start_utf16": 2820,
+      "source_end_utf16": 2967,
+      "full_header": "private theorem motifPower_nil (k : Nat) :\n    motifPower ([] : List Nat) k = []",
+      "full_declaration": "private theorem motifPower_nil (k : Nat) :\n    motifPower ([] : List Nat) k = [] := by\n  induction k with\n  | zero => rfl\n  | succ k ih => exact ih",
+      "index": 3,
+      "module": "P196.OriginalMotifPositiveReturn",
+      "namespace": "P196.OriginalMotifPositiveReturn",
+      "qualified_name": "P196.OriginalMotifPositiveReturn.motifPower_nil",
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 2836,
+      "source_end_byte": 2983,
+      "header_identity": {
+        "git_blob": "c022b919762789521d0b184c23081583bd3a8035",
+        "bytes": 80,
+        "sha256": "d1c1ab55ddeb797c5a66582d3e8bfff2ab85e9bc2cac0a64049f4f8169bda79c"
+      },
+      "declaration_identity": {
+        "git_blob": "adea763430c2c710d8891437f3a15518d29a3ff7",
+        "bytes": 147,
+        "sha256": "b0375cdcc9d55dadb5847a2a379296bb187c895cbf05186bc3f3146f1a824d40"
+      }
+    },
+    {
+      "name": "empty_frame_word",
+      "private": true,
+      "source_start_utf16": 2969,
+      "source_end_utf16": 3130,
+      "full_header": "private theorem empty_frame_word (f : Frame) (hempty : f.motif = [])\n    (a b : Nat) : f.word a = f.word b",
+      "full_declaration": "private theorem empty_frame_word (f : Frame) (hempty : f.motif = [])\n    (a b : Nat) : f.word a = f.word b := by\n  simp only [Frame.word, hempty, motifPower_nil]",
+      "index": 4,
+      "module": "P196.OriginalMotifPositiveReturn",
+      "namespace": "P196.OriginalMotifPositiveReturn",
+      "qualified_name": "P196.OriginalMotifPositiveReturn.empty_frame_word",
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "visibility": "private",
+      "kind": "theorem",
+      "source_start_byte": 2985,
+      "source_end_byte": 3146,
+      "header_identity": {
+        "git_blob": "d3328192130cdee1f4dddecb780ac251a669b7af",
+        "bytes": 106,
+        "sha256": "2d8b99cb9566e5e99977a4ed6af9c7b37d2cf8a635097571cdc58286ec498b23"
+      },
+      "declaration_identity": {
+        "git_blob": "6231da8671d6232872fe619a1e843a1bcc13c7cd",
+        "bytes": 161,
+        "sha256": "5abb671d5922e70668ae2a985ac8b7a2a1fb6f994d5826bc8228588fe4a5941f"
+      }
+    },
+    {
+      "name": "positive_frame_return_nonempty",
+      "private": false,
+      "source_start_utf16": 3278,
+      "source_end_utf16": 4656,
+      "full_header": "theorem positive_frame_return_nonempty {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hreturn : C.frame (certificateState C i k t).1 = C.frame i) :\n    (C.frame i).motif ≠ []",
+      "full_declaration": "theorem positive_frame_return_nonempty {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k t : Nat) (ht : 0 < t)\n    (hreturn : C.frame (certificateState C i k t).1 = C.frame i) :\n    (C.frame i).motif ≠ [] := by\n  intro hempty\n  let w := (C.frame i).word k\n  let q := columns w\n  let L := width w\n  have hready : Ready w := (motif_edge_sound (C.edge i) k).1\n  have ha : Admissible L q := ready_admissible hready\n  have hentry : foldPrefix L q = (C.frame i).word k := ready_fold hready\n  have he := certificate_iterPairs_frame C i k q L ha hentry t\n  rw [hreturn] at he\n  have hfinish : foldPrefix (iterPairs q L t).1 (iterPairs q L t).2 = w :=\n    he.trans (empty_frame_word (C.frame i) hempty\n      (certificateState C i k t).2 k)\n  have hwidth : (iterPairs q L t).1 = L := by\n    have hw := congrArg width hfinish\n    change width (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2) =\n      width w at hw\n    rw [folded_width] at hw\n    exact hw\n  have hhead : (iterPairs q L t).2 0 = q 0 := by\n    have hh := congrArg (fun v : Word => columns v 0) hfinish\n    change columns (foldPrefix (iterPairs q L t).1 (iterPairs q L t).2) 0 =\n      columns w 0 at hh\n    rw [folded_head (iterPairs q L t).2 (iterPairs q L t).1\n      (iterPairs_admissible q L t ha).1] at hh\n    exact hh\n  have hpotential := iterPairs_lower_potential q L t ha\n  rw [hwidth, hhead] at hpotential\n  omega",
+      "index": 5,
+      "module": "P196.OriginalMotifPositiveReturn",
+      "namespace": "P196.OriginalMotifPositiveReturn",
+      "qualified_name": "P196.OriginalMotifPositiveReturn.positive_frame_return_nonempty",
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 3294,
+      "source_end_byte": 4674,
+      "header_identity": {
+        "git_blob": "c403a357ab220b24833bd345249c279cd1ed7b00",
+        "bytes": 207,
+        "sha256": "1645b85c55a3750800c46db182e003a08d0b4dac4db590cf14e0cc2fa25bdb79"
+      },
+      "declaration_identity": {
+        "git_blob": "971be4edd22512c18e1576e9d33d829dd4e87024",
+        "bytes": 1380,
+        "sha256": "44442532290bb2d0da3fc4d48b346ff7e132165a726914eee457b1df282ecd24"
+      }
+    },
+    {
+      "name": "motif_dynamics_no_six_frame_return",
+      "private": false,
+      "source_start_utf16": 4800,
+      "source_end_utf16": 5108,
+      "full_header": "theorem motif_dynamics_no_six_frame_return {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) :\n    C.frame (certificateState C i 2 6).1 ≠ C.frame i",
+      "full_declaration": "theorem motif_dynamics_no_six_frame_return {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) :\n    C.frame (certificateState C i 2 6).1 ≠ C.frame i := by\n  intro hreturn\n  have hmotif := positive_frame_return_nonempty C i 2 6 (by decide) hreturn\n  exact motif_certificate_no_six_frame_return C i hmotif hreturn",
+      "index": 6,
+      "module": "P196.OriginalMotifPositiveReturn",
+      "namespace": "P196.OriginalMotifPositiveReturn",
+      "qualified_name": "P196.OriginalMotifPositiveReturn.motif_dynamics_no_six_frame_return",
+      "source": {
+        "git_blob": "a2176d0c951f9dcaf6a7aaaa18c799249c178d01",
+        "bytes": 5401,
+        "sha256": "5cbff5e8127b89d64c86bb424ce0c3ddb2ee09afea04c08b2cdff52737a6e1e0"
+      },
+      "visibility": "public",
+      "kind": "theorem",
+      "source_start_byte": 4818,
+      "source_end_byte": 5128,
+      "header_identity": {
+        "git_blob": "3f2dd4e8e9f668c2cc289af5acd3fdbfe1effb04",
+        "bytes": 147,
+        "sha256": "4adcfe26b1e6f398626ef9d4b31d1a4e4f9eb56d757e12fefecd56380cf81053"
+      },
+      "declaration_identity": {
+        "git_blob": "a2d49f93fd90e424d6e98de9845e0b950f10354b",
+        "bytes": 310,
+        "sha256": "4033b765723801caa59b8b52e0453f4edae278abe4474cf0e2773ea48c09b66e"
+      }
+    }
+  ],
+  "counts": {
+    "declarations": 7,
+    "private": 4,
+    "public": 3
+  },
+  "extent_convention": "UTF16 half-open indices; exact UTF8 byte offsets are also recorded."
+}

@@ -1,0 +1,759 @@
+{
+  "schema": "P196_SATURATION_UNCHANGED_SOURCE_QUALIFICATION_API_V1",
+  "status": "SOURCE_ONLY_EXACT_ARCHIVED_SOURCE_FIRST_QUALIFICATION_PENDING",
+  "subject": {
+    "module": "P196.SaturatedProfile.WholeWordBridge",
+    "source": {
+      "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+      "bytes": 6573,
+      "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+    },
+    "driver": {
+      "git_blob": "8a627ea5e8d30b970681b2c9931be86226b0f67e",
+      "bytes": 2250,
+      "sha256": "4a775b1b89b4e6706ba14dcc20ac6c94cf5916bf48c63d30d4850e004512421a"
+    }
+  },
+  "whole_source_utf8": "import P196.Foundations.LychrelDigitSums\nimport P196.SaturatedProfile.SaturationTheorem\n\nnamespace P196.Agent4.WholeWord\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent4.Saturation\n\ndef prefix3 (q : Nat → Nat) : Prefix := ⟨q 0,q 1,q 2⟩\n\n/-- Exact three-column projection of the existing whole-word normalization map.\nNo choice of a carry word or approximate transition is assumed. -/\ntheorem nextColumns_prefix3 (q : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hb : ∀ i < L, q i ≤ 18)\n    (hs : ∀ i < L, q i = q (L-1-i)) :\n    advance (prefix3 q) (carry q (L-3)) =\n      (prefix3 (nextColumns q L), carry q L) := by\n  have hr2 : carry q (L-2) = (q 2+carry q (L-3))/10 := by\n    have h := (folded_carry_transition q L 2 (by omega) hs).2\n    simpa only [Nat.sub_sub, Nat.reduceAdd] using h\n  have hr1 : carry q (L-1) = (q 1+carry q (L-2))/10 := by\n    have h := (folded_carry_transition q L 1 (by omega) hs).2\n    simpa only [Nat.sub_sub, Nat.reduceAdd] using h\n  have hr0 : carry q L = (q 0+carry q (L-1))/10 := by\n    have h := (folded_carry_transition q L 0 (by omega) hs).2\n    simpa only [Nat.sub_zero] using h\n  have hl1 : carry q 1 = q 0/10 := by simp [carry]\n  have hl2 : carry q 2 = (q 1+carry q 1)/10 := rfl\n  have hbit := carry_bounded q L hb L (by omega)\n  unfold advance prefix3\n  dsimp only\n  rw [←hr2, ←hr1, ←hr0, ←hl1, ←hl2]\n  by_cases hg : carry q L = 0\n  · rw [if_pos hg]\n    have h0 := folded_emission_no_overflow q L 0 (by omega) hs hg\n    have h1 := folded_emission_no_overflow q L 1 (by omega) hs hg\n    have h2 := folded_emission_no_overflow q L 2 (by omega) hs hg\n    simp only [Nat.sub_zero, Nat.sub_sub, Nat.reduceAdd, carry,\n      Nat.add_zero] at h0\n    simp only [Nat.sub_sub, Nat.reduceAdd] at h1 h2\n    rw [h0, h1, h2]\n  · have hgone : carry q L = 1 := by omega\n    rw [if_neg hg]\n    have h0 := folded_emission_overflow q L 0 (by omega) hgone\n    have h1 := folded_emission_overflow q L 1 (by omega) hgone\n    have h2 := folded_emission_overflow q L 2 (by omega) hgone\n    have hd0 := folded_delay_update q L 0 (by omega) hs\n    have hd1 := folded_delay_update q L 1 (by omega) hs\n    simp only [Nat.zero_add, Nat.sub_zero] at hd0\n    simp only [Nat.reduceAdd, Nat.sub_sub] at hd1\n    simp only [Nat.sub_zero, extended, Nat.lt_irrefl, if_false,\n      hgone, carry, Nat.add_zero] at h0\n    rw [hd0] at h1\n    rw [hd1] at h2\n    rw [h0, h1, h2]\n\n\n/-- Canonical width never decreases, even if the orbit is continued past a palindrome. -/\ntheorem iterPairs_width_ge (q : Nat → Nat) (L n : Nat) :\n    L ≤ (iterPairs q L n).1 := by\n  induction n with\n  | zero => simp [iterPairs]\n  | succ n ih =>\n    simp only [iterPairs, nextWidth]\n    split <;> omega\n\ndef overflowAt (q : Nat → Nat) (L i : Nat) : Nat :=\n  carry (iterPairs q L i).2 (iterPairs q L i).1\n\ntheorem actual_width_overflow_identity (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) :\n    (iterPairs q L n).1 = L + total (overflowAt q L) n := by\n  induction n with\n  | zero => simp [iterPairs, total]\n  | succ n ih =>\n    have had := CarryHistory.iterPairs_admissible q L n ha\n    have hc := carry_bounded (iterPairs q L n).2 (iterPairs q L n).1\n      had.2.2.1 (iterPairs q L n).1 (by omega)\n    simp only [iterPairs, nextWidth, total, overflowAt]\n    split <;> omega\n\n/-- Exact projection along every actual iterated whole-word state. -/\ntheorem iterPairs_prefix_evolution (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i) := by\n  have had := CarryHistory.iterPairs_admissible q L i ha\n  have hw := iterPairs_width_ge q L i\n  exact nextColumns_prefix3 (iterPairs q L i).2 (iterPairs q L i).1\n    (by omega) had.2.2.1 had.2.2.2.1\n\n/-- A theorem about the actual whole-word dynamics, with no abstract transition\npremise: a returned three-column prefix at saturated width growth has 8|n. -/\ntheorem actual_saturated_prefix_return (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n) : n%8=0 := by\n  let s := fun i => prefix3 (iterPairs q L i).2\n  let e := fun i => carry (iterPairs q L i).2 ((iterPairs q L i).1-3)\n  have hv : ∀ i < n, Valid (s i) := by\n    intro i hi\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    have hw := iterPairs_width_ge q L i\n    exact ⟨had.2.1,had.2.2.1 0 (by omega),had.2.2.1 1 (by omega),\n      had.2.2.1 2 (by omega)⟩\n  have he : ∀ i < n, e i ≤ 1 := by\n    intro i hi\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    exact carry_bounded (iterPairs q L i).2 (iterPairs q L i).1\n      had.2.2.1 ((iterPairs q L i).1-3) (by omega)\n  have hs : ∀ i < n, (advance (s i) (e i)).1 = s (i+1) := by\n    intro i hi\n    exact congrArg Prod.fst (iterPairs_prefix_evolution q L i ha hL)\n  have hg : (fun i => (advance (s i) (e i)).2) = overflowAt q L := by\n    funext i\n    exact congrArg Prod.snd (iterPairs_prefix_evolution q L i ha hL)\n  have hclose : s n = s 0 := by simpa [s,iterPairs] using hreturn\n  have hid := actual_width_overflow_identity q L n ha\n  apply saturated_closed_prefix_period s e n hv he hs hclose\n  rw [hg]\n  omega\n\n/-- Numeric reverse-and-add specialization. The returned prefix and the width\nare those of the actual canonical representation, not a surrogate sequence. -/\ntheorem numeric_saturated_prefix_obstruction (n : Nat) (d : Nat → Nat) (L P : Nat)\n    (hc : Canonical n d L) (hL : 3 ≤ L) :\n    ∃ e W, Canonical (Lychrel196.orbit n P) e W ∧\n      (prefix3 (columnSum e W) = prefix3 (columnSum d L) →\n        2*W = 2*L+P → P%8=0) := by\n  let q := columnSum d L\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n d q L P hc (fun _ _ => rfl)\n  refine ⟨e,(iterPairs q L P).1,he,?_⟩\n  intro hp hw\n  have hge := iterPairs_width_ge q L P\n  have hrp : prefix3 (columnSum e (iterPairs q L P).1) =\n      prefix3 (iterPairs q L P).2 := by\n    unfold prefix3\n    rw [hr 0 (by omega),hr 1 (by omega),hr 2 (by omega)]\n  rw [hrp] at hp\n  exact actual_saturated_prefix_return q L P ha hL hp hw\n\n#print axioms nextColumns_prefix3\n#print axioms iterPairs_width_ge\n#print axioms actual_width_overflow_identity\n#print axioms iterPairs_prefix_evolution\n#print axioms actual_saturated_prefix_return\n#print axioms numeric_saturated_prefix_obstruction\nend P196.Agent4.WholeWord\n",
+  "own_declarations": [
+    {
+      "name": "prefix3",
+      "private": false,
+      "source_start_utf16": 210,
+      "source_end_utf16": 263,
+      "full_header": "def prefix3 (q : Nat → Nat) : Prefix",
+      "full_declaration": "def prefix3 (q : Nat → Nat) : Prefix := ⟨q 0,q 1,q 2⟩",
+      "index": 0,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "qualified_name": "P196.Agent4.WholeWord.prefix3",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "visibility": "PUBLIC",
+      "kind": "def",
+      "header": {
+        "git_blob": "cce276539de9fdbdffd88521fdee7ee3883ca272",
+        "bytes": 38,
+        "sha256": "fc6ccd96f1cede593140352da9013552d531584f1dc3b098984a95893f2e423b"
+      },
+      "declaration": {
+        "git_blob": "6951e5b5cff1041bc886e3249a423d2df543e34c",
+        "bytes": 59,
+        "sha256": "20b4fc5c2263112545223707eeb49d9be46117839fabaa4e4821f02bc718ed01"
+      },
+      "header_identity": {
+        "git_blob": "cce276539de9fdbdffd88521fdee7ee3883ca272",
+        "bytes": 38,
+        "sha256": "fc6ccd96f1cede593140352da9013552d531584f1dc3b098984a95893f2e423b"
+      },
+      "declaration_identity": {
+        "git_blob": "6951e5b5cff1041bc886e3249a423d2df543e34c",
+        "bytes": 59,
+        "sha256": "20b4fc5c2263112545223707eeb49d9be46117839fabaa4e4821f02bc718ed01"
+      }
+    },
+    {
+      "name": "nextColumns_prefix3",
+      "private": false,
+      "source_start_utf16": 412,
+      "source_end_utf16": 2395,
+      "full_header": "theorem nextColumns_prefix3 (q : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hb : ∀ i < L, q i ≤ 18)\n    (hs : ∀ i < L, q i = q (L-1-i)) :\n    advance (prefix3 q) (carry q (L-3)) =\n      (prefix3 (nextColumns q L), carry q L)",
+      "full_declaration": "theorem nextColumns_prefix3 (q : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hb : ∀ i < L, q i ≤ 18)\n    (hs : ∀ i < L, q i = q (L-1-i)) :\n    advance (prefix3 q) (carry q (L-3)) =\n      (prefix3 (nextColumns q L), carry q L) := by\n  have hr2 : carry q (L-2) = (q 2+carry q (L-3))/10 := by\n    have h := (folded_carry_transition q L 2 (by omega) hs).2\n    simpa only [Nat.sub_sub, Nat.reduceAdd] using h\n  have hr1 : carry q (L-1) = (q 1+carry q (L-2))/10 := by\n    have h := (folded_carry_transition q L 1 (by omega) hs).2\n    simpa only [Nat.sub_sub, Nat.reduceAdd] using h\n  have hr0 : carry q L = (q 0+carry q (L-1))/10 := by\n    have h := (folded_carry_transition q L 0 (by omega) hs).2\n    simpa only [Nat.sub_zero] using h\n  have hl1 : carry q 1 = q 0/10 := by simp [carry]\n  have hl2 : carry q 2 = (q 1+carry q 1)/10 := rfl\n  have hbit := carry_bounded q L hb L (by omega)\n  unfold advance prefix3\n  dsimp only\n  rw [←hr2, ←hr1, ←hr0, ←hl1, ←hl2]\n  by_cases hg : carry q L = 0\n  · rw [if_pos hg]\n    have h0 := folded_emission_no_overflow q L 0 (by omega) hs hg\n    have h1 := folded_emission_no_overflow q L 1 (by omega) hs hg\n    have h2 := folded_emission_no_overflow q L 2 (by omega) hs hg\n    simp only [Nat.sub_zero, Nat.sub_sub, Nat.reduceAdd, carry,\n      Nat.add_zero] at h0\n    simp only [Nat.sub_sub, Nat.reduceAdd] at h1 h2\n    rw [h0, h1, h2]\n  · have hgone : carry q L = 1 := by omega\n    rw [if_neg hg]\n    have h0 := folded_emission_overflow q L 0 (by omega) hgone\n    have h1 := folded_emission_overflow q L 1 (by omega) hgone\n    have h2 := folded_emission_overflow q L 2 (by omega) hgone\n    have hd0 := folded_delay_update q L 0 (by omega) hs\n    have hd1 := folded_delay_update q L 1 (by omega) hs\n    simp only [Nat.zero_add, Nat.sub_zero] at hd0\n    simp only [Nat.reduceAdd, Nat.sub_sub] at hd1\n    simp only [Nat.sub_zero, extended, Nat.lt_irrefl, if_false,\n      hgone, carry, Nat.add_zero] at h0\n    rw [hd0] at h1\n    rw [hd1] at h2\n    rw [h0, h1, h2]",
+      "index": 1,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "qualified_name": "P196.Agent4.WholeWord.nextColumns_prefix3",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "visibility": "PUBLIC",
+      "kind": "theorem",
+      "header": {
+        "git_blob": "6134c29cdf9edb61242bcad23dffc816676aa56c",
+        "bytes": 230,
+        "sha256": "701b2f7a9c0595681bf754e3fb563608347cf1e9df89f5e007b686bf4125398d"
+      },
+      "declaration": {
+        "git_blob": "6734b93afdf37fa9f50a458557f5fcd97afd1fa7",
+        "bytes": 2005,
+        "sha256": "0ae8a0076a281f944449e3ea127bedf8d96ad69d10264adf918e8e4f44ea934b"
+      },
+      "header_identity": {
+        "git_blob": "6134c29cdf9edb61242bcad23dffc816676aa56c",
+        "bytes": 230,
+        "sha256": "701b2f7a9c0595681bf754e3fb563608347cf1e9df89f5e007b686bf4125398d"
+      },
+      "declaration_identity": {
+        "git_blob": "6734b93afdf37fa9f50a458557f5fcd97afd1fa7",
+        "bytes": 2005,
+        "sha256": "0ae8a0076a281f944449e3ea127bedf8d96ad69d10264adf918e8e4f44ea934b"
+      }
+    },
+    {
+      "name": "iterPairs_width_ge",
+      "private": false,
+      "source_start_utf16": 2488,
+      "source_end_utf16": 2700,
+      "full_header": "theorem iterPairs_width_ge (q : Nat → Nat) (L n : Nat) :\n    L ≤ (iterPairs q L n).1",
+      "full_declaration": "theorem iterPairs_width_ge (q : Nat → Nat) (L n : Nat) :\n    L ≤ (iterPairs q L n).1 := by\n  induction n with\n  | zero => simp [iterPairs]\n  | succ n ih =>\n    simp only [iterPairs, nextWidth]\n    split <;> omega",
+      "index": 2,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "qualified_name": "P196.Agent4.WholeWord.iterPairs_width_ge",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "visibility": "PUBLIC",
+      "kind": "theorem",
+      "header": {
+        "git_blob": "2d3d2eb41f79689a20307e6ebeb272551ed2d86c",
+        "bytes": 88,
+        "sha256": "b46792eeee8993541f4147da084f79f00110c7c4898ba19c73ecb8e0cd1ea252"
+      },
+      "declaration": {
+        "git_blob": "de0c0ecfe6e53974770f59d8493f83e4eff7997b",
+        "bytes": 216,
+        "sha256": "ee52eb0b9b194ad07fdd62d6b9e4ae5f9ba45c8f3643a0f164a6f0b809d88338"
+      },
+      "header_identity": {
+        "git_blob": "2d3d2eb41f79689a20307e6ebeb272551ed2d86c",
+        "bytes": 88,
+        "sha256": "b46792eeee8993541f4147da084f79f00110c7c4898ba19c73ecb8e0cd1ea252"
+      },
+      "declaration_identity": {
+        "git_blob": "de0c0ecfe6e53974770f59d8493f83e4eff7997b",
+        "bytes": 216,
+        "sha256": "ee52eb0b9b194ad07fdd62d6b9e4ae5f9ba45c8f3643a0f164a6f0b809d88338"
+      }
+    },
+    {
+      "name": "overflowAt",
+      "private": false,
+      "source_start_utf16": 2702,
+      "source_end_utf16": 2801,
+      "full_header": "def overflowAt (q : Nat → Nat) (L i : Nat) : Nat",
+      "full_declaration": "def overflowAt (q : Nat → Nat) (L i : Nat) : Nat :=\n  carry (iterPairs q L i).2 (iterPairs q L i).1",
+      "index": 3,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "qualified_name": "P196.Agent4.WholeWord.overflowAt",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "visibility": "PUBLIC",
+      "kind": "def",
+      "header": {
+        "git_blob": "864af4ce725b2d60c9f754f20ecd31aa82a6fafe",
+        "bytes": 50,
+        "sha256": "d102cbaf4cad25359ac2899faaa9d01e6337a163abb047c597a85961a94d7750"
+      },
+      "declaration": {
+        "git_blob": "e2e30e69e8e43a2cf9f614fce936114dc17bb141",
+        "bytes": 101,
+        "sha256": "59e33099ba5df673c711102ea4784002379d0d215c80e8a6692dcb71c4848cba"
+      },
+      "header_identity": {
+        "git_blob": "864af4ce725b2d60c9f754f20ecd31aa82a6fafe",
+        "bytes": 50,
+        "sha256": "d102cbaf4cad25359ac2899faaa9d01e6337a163abb047c597a85961a94d7750"
+      },
+      "declaration_identity": {
+        "git_blob": "e2e30e69e8e43a2cf9f614fce936114dc17bb141",
+        "bytes": 101,
+        "sha256": "59e33099ba5df673c711102ea4784002379d0d215c80e8a6692dcb71c4848cba"
+      }
+    },
+    {
+      "name": "actual_width_overflow_identity",
+      "private": false,
+      "source_start_utf16": 2803,
+      "source_end_utf16": 3281,
+      "full_header": "theorem actual_width_overflow_identity (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) :\n    (iterPairs q L n).1 = L + total (overflowAt q L) n",
+      "full_declaration": "theorem actual_width_overflow_identity (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) :\n    (iterPairs q L n).1 = L + total (overflowAt q L) n := by\n  induction n with\n  | zero => simp [iterPairs, total]\n  | succ n ih =>\n    have had := CarryHistory.iterPairs_admissible q L n ha\n    have hc := carry_bounded (iterPairs q L n).2 (iterPairs q L n).1\n      had.2.2.1 (iterPairs q L n).1 (by omega)\n    simp only [iterPairs, nextWidth, total, overflowAt]\n    split <;> omega",
+      "index": 4,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "qualified_name": "P196.Agent4.WholeWord.actual_width_overflow_identity",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "visibility": "PUBLIC",
+      "kind": "theorem",
+      "header": {
+        "git_blob": "87f5d5b5fba312000104e2f2a25b50f1af17e35c",
+        "bytes": 151,
+        "sha256": "6b41480257c2c71439409b7bdd655cf163c56f0fb9a0eb994de6f647eb2fcce7"
+      },
+      "declaration": {
+        "git_blob": "8ef065bb0560a119c6e017f8f67f1539545b5ebb",
+        "bytes": 480,
+        "sha256": "707db5a034d5b8f003047a35530c8c3a74e53a389b165402019698b79ed09687"
+      },
+      "header_identity": {
+        "git_blob": "87f5d5b5fba312000104e2f2a25b50f1af17e35c",
+        "bytes": 151,
+        "sha256": "6b41480257c2c71439409b7bdd655cf163c56f0fb9a0eb994de6f647eb2fcce7"
+      },
+      "declaration_identity": {
+        "git_blob": "8ef065bb0560a119c6e017f8f67f1539545b5ebb",
+        "bytes": 480,
+        "sha256": "707db5a034d5b8f003047a35530c8c3a74e53a389b165402019698b79ed09687"
+      }
+    },
+    {
+      "name": "iterPairs_prefix_evolution",
+      "private": false,
+      "source_start_utf16": 3353,
+      "source_end_utf16": 3822,
+      "full_header": "theorem iterPairs_prefix_evolution (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i)",
+      "full_declaration": "theorem iterPairs_prefix_evolution (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i) := by\n  have had := CarryHistory.iterPairs_admissible q L i ha\n  have hw := iterPairs_width_ge q L i\n  exact nextColumns_prefix3 (iterPairs q L i).2 (iterPairs q L i).1\n    (by omega) had.2.2.1 had.2.2.2.1",
+      "index": 5,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "qualified_name": "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "visibility": "PUBLIC",
+      "kind": "theorem",
+      "header": {
+        "git_blob": "e5c73880e48eb41efefedb94954b49e0f41f568c",
+        "bytes": 267,
+        "sha256": "bb2887598d51fec883cb631539f6d285c848baa194ab5d58094f2e5fb6a5870c"
+      },
+      "declaration": {
+        "git_blob": "671341e5b61e1bbd98f53d1039ef27d1ef20e731",
+        "bytes": 473,
+        "sha256": "8ba721ef1fbf092fff496081b6bedbc5f8e0be699a886b09c681b46da3a36d45"
+      },
+      "header_identity": {
+        "git_blob": "e5c73880e48eb41efefedb94954b49e0f41f568c",
+        "bytes": 267,
+        "sha256": "bb2887598d51fec883cb631539f6d285c848baa194ab5d58094f2e5fb6a5870c"
+      },
+      "declaration_identity": {
+        "git_blob": "671341e5b61e1bbd98f53d1039ef27d1ef20e731",
+        "bytes": 473,
+        "sha256": "8ba721ef1fbf092fff496081b6bedbc5f8e0be699a886b09c681b46da3a36d45"
+      }
+    },
+    {
+      "name": "actual_saturated_prefix_return",
+      "private": false,
+      "source_start_utf16": 3982,
+      "source_end_utf16": 5289,
+      "full_header": "theorem actual_saturated_prefix_return (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n) : n%8=0",
+      "full_declaration": "theorem actual_saturated_prefix_return (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n) : n%8=0 := by\n  let s := fun i => prefix3 (iterPairs q L i).2\n  let e := fun i => carry (iterPairs q L i).2 ((iterPairs q L i).1-3)\n  have hv : ∀ i < n, Valid (s i) := by\n    intro i hi\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    have hw := iterPairs_width_ge q L i\n    exact ⟨had.2.1,had.2.2.1 0 (by omega),had.2.2.1 1 (by omega),\n      had.2.2.1 2 (by omega)⟩\n  have he : ∀ i < n, e i ≤ 1 := by\n    intro i hi\n    have had := CarryHistory.iterPairs_admissible q L i ha\n    exact carry_bounded (iterPairs q L i).2 (iterPairs q L i).1\n      had.2.2.1 ((iterPairs q L i).1-3) (by omega)\n  have hs : ∀ i < n, (advance (s i) (e i)).1 = s (i+1) := by\n    intro i hi\n    exact congrArg Prod.fst (iterPairs_prefix_evolution q L i ha hL)\n  have hg : (fun i => (advance (s i) (e i)).2) = overflowAt q L := by\n    funext i\n    exact congrArg Prod.snd (iterPairs_prefix_evolution q L i ha hL)\n  have hclose : s n = s 0 := by simpa [s,iterPairs] using hreturn\n  have hid := actual_width_overflow_identity q L n ha\n  apply saturated_closed_prefix_period s e n hv he hs hclose\n  rw [hg]\n  omega",
+      "index": 6,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "qualified_name": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "visibility": "PUBLIC",
+      "kind": "theorem",
+      "header": {
+        "git_blob": "c715b9e64c07878fbc7104e8700b86de24ec077a",
+        "bytes": 218,
+        "sha256": "6792b1666b1d90f2a7197000e50070ec00579c322560c92f130b092dc6782a2a"
+      },
+      "declaration": {
+        "git_blob": "02b274eb0659bec64b251447062e024820ce5248",
+        "bytes": 1323,
+        "sha256": "70773e6f81e5782740c5962304b1edc067924182a86c6ec575b5c7b25b663a1d"
+      },
+      "header_identity": {
+        "git_blob": "c715b9e64c07878fbc7104e8700b86de24ec077a",
+        "bytes": 218,
+        "sha256": "6792b1666b1d90f2a7197000e50070ec00579c322560c92f130b092dc6782a2a"
+      },
+      "declaration_identity": {
+        "git_blob": "02b274eb0659bec64b251447062e024820ce5248",
+        "bytes": 1323,
+        "sha256": "70773e6f81e5782740c5962304b1edc067924182a86c6ec575b5c7b25b663a1d"
+      }
+    },
+    {
+      "name": "numeric_saturated_prefix_obstruction",
+      "private": false,
+      "source_start_utf16": 5448,
+      "source_end_utf16": 6220,
+      "full_header": "theorem numeric_saturated_prefix_obstruction (n : Nat) (d : Nat → Nat) (L P : Nat)\n    (hc : Canonical n d L) (hL : 3 ≤ L) :\n    ∃ e W, Canonical (Lychrel196.orbit n P) e W ∧\n      (prefix3 (columnSum e W) = prefix3 (columnSum d L) →\n        2*W = 2*L+P → P%8=0)",
+      "full_declaration": "theorem numeric_saturated_prefix_obstruction (n : Nat) (d : Nat → Nat) (L P : Nat)\n    (hc : Canonical n d L) (hL : 3 ≤ L) :\n    ∃ e W, Canonical (Lychrel196.orbit n P) e W ∧\n      (prefix3 (columnSum e W) = prefix3 (columnSum d L) →\n        2*W = 2*L+P → P%8=0) := by\n  let q := columnSum d L\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  obtain ⟨e,he,hr⟩ := iterPairs_representation n d q L P hc (fun _ _ => rfl)\n  refine ⟨e,(iterPairs q L P).1,he,?_⟩\n  intro hp hw\n  have hge := iterPairs_width_ge q L P\n  have hrp : prefix3 (columnSum e (iterPairs q L P).1) =\n      prefix3 (iterPairs q L P).2 := by\n    unfold prefix3\n    rw [hr 0 (by omega),hr 1 (by omega),hr 2 (by omega)]\n  rw [hrp] at hp\n  exact actual_saturated_prefix_return q L P ha hL hp hw",
+      "index": 7,
+      "module": "P196.SaturatedProfile.WholeWordBridge",
+      "namespace": "P196.Agent4.WholeWord",
+      "qualified_name": "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "visibility": "PUBLIC",
+      "kind": "theorem",
+      "header": {
+        "git_blob": "9166fa2aa2dca97c3e86a7cacfc31375ade18300",
+        "bytes": 274,
+        "sha256": "23c8bb86c75ad45110df5011e947a982a0d5a610b856d678e15e347a2020c595"
+      },
+      "declaration": {
+        "git_blob": "3b3454fa63c50bdde8eb29a1f3909686d23917e4",
+        "bytes": 792,
+        "sha256": "4d7c9546b2c218126ff1ca3d3c795e2a419c7ecb56acec3d2e2353617f470677"
+      },
+      "header_identity": {
+        "git_blob": "9166fa2aa2dca97c3e86a7cacfc31375ade18300",
+        "bytes": 274,
+        "sha256": "23c8bb86c75ad45110df5011e947a982a0d5a610b856d678e15e347a2020c595"
+      },
+      "declaration_identity": {
+        "git_blob": "3b3454fa63c50bdde8eb29a1f3909686d23917e4",
+        "bytes": 792,
+        "sha256": "4d7c9546b2c218126ff1ca3d3c795e2a419c7ecb56acec3d2e2353617f470677"
+      }
+    }
+  ],
+  "declaration_document": {
+    "document": {
+      "git_blob": "c763e0d70444f9b62709736319ec0acd1e3c5e08",
+      "bytes": 157197,
+      "sha256": "45dc86745fb41e12444a60bc18995cda49a14c65e3bf880869c144a1a24c3ff6"
+    },
+    "path": [
+      "modules",
+      3,
+      "declarations"
+    ]
+  },
+  "public_types": [
+    {
+      "index": 0,
+      "kind": "NAMED_SOURCE_DECLARATION",
+      "qualified_name": "P196.Agent4.WholeWord.prefix3",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_declaration": "prefix3",
+      "full_header": "def prefix3 (q : Nat → Nat) : Prefix",
+      "full_type": "∀ (q : Nat → Nat),\n    Prefix",
+      "term": "P196.Agent4.WholeWord.prefix3",
+      "source_start_utf16": 210,
+      "source_end_utf16": 263,
+      "example": "example : ∀ (q : Nat → Nat),\n    Prefix :=\n  P196.Agent4.WholeWord.prefix3",
+      "example_pin": {
+        "git_blob": "23a05f82af62b0f8407a8ab770261e4bc4addb30",
+        "bytes": 78,
+        "sha256": "0faeef4637fbf9d3ac1b77867c7ede1734306490798ac52935e1a4e33ae06d9b"
+      },
+      "driver_start_utf16": 261,
+      "driver_end_utf16": 335,
+      "complete_example": "example : ∀ (q : Nat → Nat),\n    Prefix :=\n  P196.Agent4.WholeWord.prefix3",
+      "example_identity": {
+        "git_blob": "23a05f82af62b0f8407a8ab770261e4bc4addb30",
+        "bytes": 78,
+        "sha256": "0faeef4637fbf9d3ac1b77867c7ede1734306490798ac52935e1a4e33ae06d9b"
+      }
+    },
+    {
+      "index": 1,
+      "kind": "NAMED_SOURCE_DECLARATION",
+      "qualified_name": "P196.Agent4.WholeWord.nextColumns_prefix3",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_declaration": "nextColumns_prefix3",
+      "full_header": "theorem nextColumns_prefix3 (q : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hb : ∀ i < L, q i ≤ 18)\n    (hs : ∀ i < L, q i = q (L-1-i)) :\n    advance (prefix3 q) (carry q (L-3)) =\n      (prefix3 (nextColumns q L), carry q L)",
+      "full_type": "∀ (q : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hb : ∀ i < L, q i ≤ 18)\n    (hs : ∀ i < L, q i = q (L-1-i)),\n    advance (prefix3 q) (carry q (L-3)) =\n      (prefix3 (nextColumns q L), carry q L)",
+      "term": "P196.Agent4.WholeWord.nextColumns_prefix3",
+      "source_start_utf16": 412,
+      "source_end_utf16": 2395,
+      "example": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hb : ∀ i < L, q i ≤ 18)\n    (hs : ∀ i < L, q i = q (L-1-i)),\n    advance (prefix3 q) (carry q (L-3)) =\n      (prefix3 (nextColumns q L), carry q L) :=\n  P196.Agent4.WholeWord.nextColumns_prefix3",
+      "example_pin": {
+        "git_blob": "7f82c1bfa4c386ffb2025f05d86cec996875b96e",
+        "bytes": 262,
+        "sha256": "50f552a838f38c38625812a0119d09ca981482eeb0e881604fc4ea7f574bcb25"
+      },
+      "driver_start_utf16": 337,
+      "driver_end_utf16": 587,
+      "complete_example": "example : ∀ (q : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hb : ∀ i < L, q i ≤ 18)\n    (hs : ∀ i < L, q i = q (L-1-i)),\n    advance (prefix3 q) (carry q (L-3)) =\n      (prefix3 (nextColumns q L), carry q L) :=\n  P196.Agent4.WholeWord.nextColumns_prefix3",
+      "example_identity": {
+        "git_blob": "7f82c1bfa4c386ffb2025f05d86cec996875b96e",
+        "bytes": 262,
+        "sha256": "50f552a838f38c38625812a0119d09ca981482eeb0e881604fc4ea7f574bcb25"
+      }
+    },
+    {
+      "index": 2,
+      "kind": "NAMED_SOURCE_DECLARATION",
+      "qualified_name": "P196.Agent4.WholeWord.iterPairs_width_ge",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_declaration": "iterPairs_width_ge",
+      "full_header": "theorem iterPairs_width_ge (q : Nat → Nat) (L n : Nat) :\n    L ≤ (iterPairs q L n).1",
+      "full_type": "∀ (q : Nat → Nat) (L n : Nat),\n    L ≤ (iterPairs q L n).1",
+      "term": "P196.Agent4.WholeWord.iterPairs_width_ge",
+      "source_start_utf16": 2488,
+      "source_end_utf16": 2700,
+      "example": "example : ∀ (q : Nat → Nat) (L n : Nat),\n    L ≤ (iterPairs q L n).1 :=\n  P196.Agent4.WholeWord.iterPairs_width_ge",
+      "example_pin": {
+        "git_blob": "abb7de39f121dbbbfe33aaed8fd528f0ab07efd7",
+        "bytes": 120,
+        "sha256": "57919506bca6ed1d9ef7ffa12b258bdf38538e5163464007e638d031af165227"
+      },
+      "driver_start_utf16": 589,
+      "driver_end_utf16": 703,
+      "complete_example": "example : ∀ (q : Nat → Nat) (L n : Nat),\n    L ≤ (iterPairs q L n).1 :=\n  P196.Agent4.WholeWord.iterPairs_width_ge",
+      "example_identity": {
+        "git_blob": "abb7de39f121dbbbfe33aaed8fd528f0ab07efd7",
+        "bytes": 120,
+        "sha256": "57919506bca6ed1d9ef7ffa12b258bdf38538e5163464007e638d031af165227"
+      }
+    },
+    {
+      "index": 3,
+      "kind": "NAMED_SOURCE_DECLARATION",
+      "qualified_name": "P196.Agent4.WholeWord.overflowAt",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_declaration": "overflowAt",
+      "full_header": "def overflowAt (q : Nat → Nat) (L i : Nat) : Nat",
+      "full_type": "∀ (q : Nat → Nat) (L i : Nat),\n    Nat",
+      "term": "P196.Agent4.WholeWord.overflowAt",
+      "source_start_utf16": 2702,
+      "source_end_utf16": 2801,
+      "example": "example : ∀ (q : Nat → Nat) (L i : Nat),\n    Nat :=\n  P196.Agent4.WholeWord.overflowAt",
+      "example_pin": {
+        "git_blob": "df367ed6db2a58aa5e9bd959e087e32685975ab5",
+        "bytes": 90,
+        "sha256": "1803a78a592792705bc3993c2272ab0ee02d42941d9cc437540f41d616cd8de8"
+      },
+      "driver_start_utf16": 705,
+      "driver_end_utf16": 791,
+      "complete_example": "example : ∀ (q : Nat → Nat) (L i : Nat),\n    Nat :=\n  P196.Agent4.WholeWord.overflowAt",
+      "example_identity": {
+        "git_blob": "df367ed6db2a58aa5e9bd959e087e32685975ab5",
+        "bytes": 90,
+        "sha256": "1803a78a592792705bc3993c2272ab0ee02d42941d9cc437540f41d616cd8de8"
+      }
+    },
+    {
+      "index": 4,
+      "kind": "NAMED_SOURCE_DECLARATION",
+      "qualified_name": "P196.Agent4.WholeWord.actual_width_overflow_identity",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_declaration": "actual_width_overflow_identity",
+      "full_header": "theorem actual_width_overflow_identity (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) :\n    (iterPairs q L n).1 = L + total (overflowAt q L) n",
+      "full_type": "∀ (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q),\n    (iterPairs q L n).1 = L + total (overflowAt q L) n",
+      "term": "P196.Agent4.WholeWord.actual_width_overflow_identity",
+      "source_start_utf16": 2803,
+      "source_end_utf16": 3281,
+      "example": "example : ∀ (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q),\n    (iterPairs q L n).1 = L + total (overflowAt q L) n :=\n  P196.Agent4.WholeWord.actual_width_overflow_identity",
+      "example_pin": {
+        "git_blob": "9c68ef7201e215cbe389db36393567e0448ee685",
+        "bytes": 183,
+        "sha256": "963855fdf3317987c6d13ef6293bcba690e61e932b1bf65bcfb57c36337e1714"
+      },
+      "driver_start_utf16": 793,
+      "driver_end_utf16": 972,
+      "complete_example": "example : ∀ (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q),\n    (iterPairs q L n).1 = L + total (overflowAt q L) n :=\n  P196.Agent4.WholeWord.actual_width_overflow_identity",
+      "example_identity": {
+        "git_blob": "9c68ef7201e215cbe389db36393567e0448ee685",
+        "bytes": 183,
+        "sha256": "963855fdf3317987c6d13ef6293bcba690e61e932b1bf65bcfb57c36337e1714"
+      }
+    },
+    {
+      "index": 5,
+      "kind": "NAMED_SOURCE_DECLARATION",
+      "qualified_name": "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_declaration": "iterPairs_prefix_evolution",
+      "full_header": "theorem iterPairs_prefix_evolution (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i)",
+      "full_type": "∀ (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L),\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i)",
+      "term": "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+      "source_start_utf16": 3353,
+      "source_end_utf16": 3822,
+      "example": "example : ∀ (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L),\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i) :=\n  P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+      "example_pin": {
+        "git_blob": "b26f073d261a51950941cd3c20ae72b9bae0db68",
+        "bytes": 299,
+        "sha256": "b3ba6284aa52abbb07646ded574e5cd8df200becd778aa0bb4c04b75acc95668"
+      },
+      "driver_start_utf16": 974,
+      "driver_end_utf16": 1267,
+      "complete_example": "example : ∀ (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L),\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i) :=\n  P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+      "example_identity": {
+        "git_blob": "b26f073d261a51950941cd3c20ae72b9bae0db68",
+        "bytes": 299,
+        "sha256": "b3ba6284aa52abbb07646ded574e5cd8df200becd778aa0bb4c04b75acc95668"
+      }
+    },
+    {
+      "index": 6,
+      "kind": "NAMED_SOURCE_DECLARATION",
+      "qualified_name": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_declaration": "actual_saturated_prefix_return",
+      "full_header": "theorem actual_saturated_prefix_return (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n) : n%8=0",
+      "full_type": "∀ (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n),\n    n%8=0",
+      "term": "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+      "source_start_utf16": 3982,
+      "source_end_utf16": 5289,
+      "example": "example : ∀ (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n),\n    n%8=0 :=\n  P196.Agent4.WholeWord.actual_saturated_prefix_return",
+      "example_pin": {
+        "git_blob": "18ad7cb1d27aa2ca31f880095c59f67d7a14c46a",
+        "bytes": 254,
+        "sha256": "61d5142e1fc3420d9c83b7ae039e9960601ffd193e2e54e928ce0c2d74444b77"
+      },
+      "driver_start_utf16": 1269,
+      "driver_end_utf16": 1517,
+      "complete_example": "example : ∀ (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n),\n    n%8=0 :=\n  P196.Agent4.WholeWord.actual_saturated_prefix_return",
+      "example_identity": {
+        "git_blob": "18ad7cb1d27aa2ca31f880095c59f67d7a14c46a",
+        "bytes": 254,
+        "sha256": "61d5142e1fc3420d9c83b7ae039e9960601ffd193e2e54e928ce0c2d74444b77"
+      }
+    },
+    {
+      "index": 7,
+      "kind": "NAMED_SOURCE_DECLARATION",
+      "qualified_name": "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+      "source": {
+        "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+        "bytes": 6573,
+        "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+      },
+      "source_declaration": "numeric_saturated_prefix_obstruction",
+      "full_header": "theorem numeric_saturated_prefix_obstruction (n : Nat) (d : Nat → Nat) (L P : Nat)\n    (hc : Canonical n d L) (hL : 3 ≤ L) :\n    ∃ e W, Canonical (Lychrel196.orbit n P) e W ∧\n      (prefix3 (columnSum e W) = prefix3 (columnSum d L) →\n        2*W = 2*L+P → P%8=0)",
+      "full_type": "∀ (n : Nat) (d : Nat → Nat) (L P : Nat)\n    (hc : Canonical n d L) (hL : 3 ≤ L),\n    ∃ e W, Canonical (Lychrel196.orbit n P) e W ∧\n      (prefix3 (columnSum e W) = prefix3 (columnSum d L) →\n        2*W = 2*L+P → P%8=0)",
+      "term": "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+      "source_start_utf16": 5448,
+      "source_end_utf16": 6220,
+      "example": "example : ∀ (n : Nat) (d : Nat → Nat) (L P : Nat)\n    (hc : Canonical n d L) (hL : 3 ≤ L),\n    ∃ e W, Canonical (Lychrel196.orbit n P) e W ∧\n      (prefix3 (columnSum e W) = prefix3 (columnSum d L) →\n        2*W = 2*L+P → P%8=0) :=\n  P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+      "example_pin": {
+        "git_blob": "7b2fc4094866a5aa4478b6ad79d0a4659eb57843",
+        "bytes": 306,
+        "sha256": "853d4f121c1235f837f176e82fe6af2f1472a21f713fe2b7fcdf13e6d8632506"
+      },
+      "driver_start_utf16": 1519,
+      "driver_end_utf16": 1811,
+      "complete_example": "example : ∀ (n : Nat) (d : Nat → Nat) (L P : Nat)\n    (hc : Canonical n d L) (hL : 3 ≤ L),\n    ∃ e W, Canonical (Lychrel196.orbit n P) e W ∧\n      (prefix3 (columnSum e W) = prefix3 (columnSum d L) →\n        2*W = 2*L+P → P%8=0) :=\n  P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction",
+      "example_identity": {
+        "git_blob": "7b2fc4094866a5aa4478b6ad79d0a4659eb57843",
+        "bytes": 306,
+        "sha256": "853d4f121c1235f837f176e82fe6af2f1472a21f713fe2b7fcdf13e6d8632506"
+      }
+    }
+  ],
+  "public_type_order": [
+    "P196.Agent4.WholeWord.prefix3",
+    "P196.Agent4.WholeWord.nextColumns_prefix3",
+    "P196.Agent4.WholeWord.iterPairs_width_ge",
+    "P196.Agent4.WholeWord.overflowAt",
+    "P196.Agent4.WholeWord.actual_width_overflow_identity",
+    "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+    "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+    "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+  ],
+  "ordered_audits": [
+    "P196.Agent4.WholeWord.nextColumns_prefix3",
+    "P196.Agent4.WholeWord.iterPairs_width_ge",
+    "P196.Agent4.WholeWord.actual_width_overflow_identity",
+    "P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+    "P196.Agent4.WholeWord.actual_saturated_prefix_return",
+    "P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+  ],
+  "public_type_document": {
+    "document": {
+      "git_blob": "73acba00e3cba5cb461a1c978c4553f99f4a48c2",
+      "bytes": 100514,
+      "sha256": "07f52e4fd89c24ff5e20017e9ccf624223d15a9c5ec999c20520d8eee2674520"
+    },
+    "path": [
+      "modules",
+      3,
+      "types"
+    ],
+    "example_field": "example"
+  },
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "8a627ea5e8d30b970681b2c9931be86226b0f67e",
+      "bytes": 2250,
+      "sha256": "4a775b1b89b4e6706ba14dcc20ac6c94cf5916bf48c63d30d4850e004512421a"
+    },
+    "whole_utf8": "import P196.SaturatedProfile.WholeWordBridge\n\n/-! Complete imported public types for the unchanged archived source. -/\nset_option autoImplicit false\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization P196.Agent4.Saturation\nopen P196.Agent4.WholeWord\n\nexample : ∀ (q : Nat → Nat),\n    Prefix :=\n  P196.Agent4.WholeWord.prefix3\n\nexample : ∀ (q : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hb : ∀ i < L, q i ≤ 18)\n    (hs : ∀ i < L, q i = q (L-1-i)),\n    advance (prefix3 q) (carry q (L-3)) =\n      (prefix3 (nextColumns q L), carry q L) :=\n  P196.Agent4.WholeWord.nextColumns_prefix3\n\nexample : ∀ (q : Nat → Nat) (L n : Nat),\n    L ≤ (iterPairs q L n).1 :=\n  P196.Agent4.WholeWord.iterPairs_width_ge\n\nexample : ∀ (q : Nat → Nat) (L i : Nat),\n    Nat :=\n  P196.Agent4.WholeWord.overflowAt\n\nexample : ∀ (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q),\n    (iterPairs q L n).1 = L + total (overflowAt q L) n :=\n  P196.Agent4.WholeWord.actual_width_overflow_identity\n\nexample : ∀ (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L),\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i) :=\n  P196.Agent4.WholeWord.iterPairs_prefix_evolution\n\nexample : ∀ (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n),\n    n%8=0 :=\n  P196.Agent4.WholeWord.actual_saturated_prefix_return\n\nexample : ∀ (n : Nat) (d : Nat → Nat) (L P : Nat)\n    (hc : Canonical n d L) (hL : 3 ≤ L),\n    ∃ e W, Canonical (Lychrel196.orbit n P) e W ∧\n      (prefix3 (columnSum e W) = prefix3 (columnSum d L) →\n        2*W = 2*L+P → P%8=0) :=\n  P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction\n\n#print axioms P196.Agent4.WholeWord.nextColumns_prefix3\n#print axioms P196.Agent4.WholeWord.iterPairs_width_ge\n#print axioms P196.Agent4.WholeWord.actual_width_overflow_identity\n#print axioms P196.Agent4.WholeWord.iterPairs_prefix_evolution\n#print axioms P196.Agent4.WholeWord.actual_saturated_prefix_return\n#print axioms P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction\n",
+    "public_types": 8,
+    "audits": 6,
+    "examples": [
+      "example : ∀ (q : Nat → Nat),\n    Prefix :=\n  P196.Agent4.WholeWord.prefix3",
+      "example : ∀ (q : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hb : ∀ i < L, q i ≤ 18)\n    (hs : ∀ i < L, q i = q (L-1-i)),\n    advance (prefix3 q) (carry q (L-3)) =\n      (prefix3 (nextColumns q L), carry q L) :=\n  P196.Agent4.WholeWord.nextColumns_prefix3",
+      "example : ∀ (q : Nat → Nat) (L n : Nat),\n    L ≤ (iterPairs q L n).1 :=\n  P196.Agent4.WholeWord.iterPairs_width_ge",
+      "example : ∀ (q : Nat → Nat) (L i : Nat),\n    Nat :=\n  P196.Agent4.WholeWord.overflowAt",
+      "example : ∀ (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q),\n    (iterPairs q L n).1 = L + total (overflowAt q L) n :=\n  P196.Agent4.WholeWord.actual_width_overflow_identity",
+      "example : ∀ (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L),\n    advance (prefix3 (iterPairs q L i).2)\n      (carry (iterPairs q L i).2 ((iterPairs q L i).1-3)) =\n      (prefix3 (iterPairs q L (i+1)).2, overflowAt q L i) :=\n  P196.Agent4.WholeWord.iterPairs_prefix_evolution",
+      "example : ∀ (q : Nat → Nat) (L n : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hreturn : prefix3 (iterPairs q L n).2 = prefix3 q)\n    (hwidth : 2*(iterPairs q L n).1 = 2*L+n),\n    n%8=0 :=\n  P196.Agent4.WholeWord.actual_saturated_prefix_return",
+      "example : ∀ (n : Nat) (d : Nat → Nat) (L P : Nat)\n    (hc : Canonical n d L) (hL : 3 ≤ L),\n    ∃ e W, Canonical (Lychrel196.orbit n P) e W ∧\n      (prefix3 (columnSum e W) = prefix3 (columnSum d L) →\n        2*W = 2*L+P → P%8=0) :=\n  P196.Agent4.WholeWord.numeric_saturated_prefix_obstruction"
+    ]
+  },
+  "imports": [
+    "P196.Foundations.LychrelDigitSums",
+    "P196.SaturatedProfile.SaturationTheorem"
+  ],
+  "complete_source_closure": {
+    "document": {
+      "git_blob": "3917a54c900400a08e9eb5d0fefcab57a972b539",
+      "bytes": 10962,
+      "sha256": "16b2642703f2a0c91cefb1ffe2ff6dc5460ed413d3ef6160678aacfc46afe254"
+    },
+    "path": [
+      "nodes"
+    ],
+    "project_modules": [
+      "P196.Foundations.LychrelDigitSums",
+      "P196.SaturatedProfile.PrefixModel",
+      "P196.SaturatedProfile.SaturationCertificate",
+      "P196.SaturatedProfile.SaturationTheorem",
+      "P196.SaturatedProfile.WholeWordBridge"
+    ],
+    "all_project_imports_resolved": true,
+    "all_project_objects_qualified": false,
+    "counts": {
+      "modules": 5,
+      "qualified_providers": 1,
+      "pending_parent_sources": 3,
+      "own_pending": 1
+    }
+  },
+  "current_authority": {
+    "qualified106": {
+      "git_blob": "68c0b8162dfa014036b635b65bc3e2ca4e727d47",
+      "bytes": 394810,
+      "sha256": "00f3206d2bbfd41b50c681a0ed41e906b0fc5525ac6133d3d086ca601e93519b"
+    },
+    "native4_adoption": {
+      "git_blob": "fe1e5ccceecc8c52693884619bedd696dfe82240",
+      "bytes": 6125,
+      "sha256": "6c66fb16560597794fc41311a49e5c4eabc7bad222aca4fb82ec50293f4a1927"
+    },
+    "current1006": {
+      "git_blob": "e383e7a6c318d9f0847ff3f83c91c57dc894b627",
+      "bytes": 50861,
+      "sha256": "8a76ad6a4bcbfd099fb98d3f6afb7c9e9b515633cbe9f3adcabee875b8708b21"
+    }
+  },
+  "current_parent_APIs": [
+    {
+      "module": "P196.SaturatedProfile.SaturationTheorem",
+      "source": {
+        "git_blob": "1c6a285182b0beddfe25d5599fe50ac23d2b3169",
+        "bytes": 7754,
+        "sha256": "d33ccb70ac48ce491686c036a48611a1128c58268261079f1c4684cdcb2cbd94"
+      },
+      "driver": {
+        "git_blob": "3f81c5979bd3f34f1d2de6c970cbc9b256fa01a5",
+        "bytes": 3657,
+        "sha256": "aa8652efe9a89d285ab0626fbe49c4cf1e564b747f0f9b6c7300110cb3a009a1"
+      },
+      "API": {
+        "git_blob": "0c12ff985681ff56fdf262e41350f40e12c13171",
+        "bytes": 72205,
+        "sha256": "fcdf943bafb11bf348e6f7c18d708d9d8a9916958bb0003bb24bb1a98aee3154"
+      },
+      "counts": {
+        "explicit_source_declarations": 12,
+        "named_source_declarations": 12,
+        "full_imported_types": 12,
+        "named_type_checks": 12,
+        "anonymous_or_derived_interface_checks": 0,
+        "ordered_audits": 10
+      }
+    }
+  ],
+  "standard_SDK": {
+    "git_blob": "12bd323244a9bb4d8933ce4fc8d91f87a1bbf793",
+    "bytes": 42414,
+    "sha256": "d806499cb41778fa02c56fd30f0806101ffbe0cc6e77662abad275c6bb35a3ba"
+  },
+  "whole_driver_addition_inverse": {
+    "git_blob": "fa6e5e98a1a531a8ad4614512fdc209544d868a9",
+    "bytes": 119882,
+    "sha256": "67bf435802807a77705e351c5e1fe129acf23068e05c62cdffecc7f0c6bd9650"
+  },
+  "public_interface_policy": {
+    "named_original_declarations": 8,
+    "generated_structure_constant_checks": 0,
+    "typed_instance_checks": 0,
+    "anonymous_instance_constant_names_claimed": [],
+    "complete_driver_check_count": 8,
+    "ordered_audits_may_be_empty": false
+  },
+  "source_preservation": {
+    "byte_identical": true,
+    "original_source": {
+      "git_blob": "12b28975d73333d8ed2b4e059582263d0ad9f5ff",
+      "bytes": 6573,
+      "sha256": "9314c3cbb7ffcb7f01ab8e3707c60ec4302fa6fb4dc1ee164deda5f726690316"
+    },
+    "proof_revisions": 0,
+    "table_reenumerations": 0,
+    "accepted_object_locator": null,
+    "custody_question": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8279799026",
+    "bounded_search_result": "No original accepted object found in the checked routes; any later exact accepted object must be reused and this source omitted."
+  },
+  "counts": {
+    "explicit_source_declarations": 8,
+    "named_source_declarations": 8,
+    "full_imported_types": 8,
+    "named_type_checks": 8,
+    "anonymous_or_derived_interface_checks": 0,
+    "ordered_audits": 6
+  },
+  "independent_peer": null,
+  "native_eligible": false,
+  "execution": {
+    "source": 0,
+    "types": 0,
+    "provider_replay": 0,
+    "refs": 0
+  },
+  "scope": "Separate future qualification packet. Native5's fixed four targets are unchanged. Original source proofs are neither modified nor re-proved."
+}

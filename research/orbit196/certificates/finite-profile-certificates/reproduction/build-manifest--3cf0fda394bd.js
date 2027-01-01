@@ -1,0 +1,25 @@
+function buildFinite196Native6Manifest(){
+ const IO=new Function("tools","store","load",load("io_raw")+";return{H,raw,get,put};")(tools,store,load),H=IO.H(),prior=load("native5_actual109"),ready=new Set(prior.providers.map(x=>x.module));
+ const path=(o,p)=>p.reduce((v,k)=>v[k],o),specs=load("finite196_native6_target_specs");
+ const targets=specs.map((s,index)=>{
+  const a=load(s.apiKey),peer=load(s.peerKey);if(!a||!peer)throw Error("Pending tuple "+s.name);
+  const source=a.subject.source,driver=a.subject.driver,sourceRaw=path(a,s.sourcePath),driverRaw=path(a,s.driverPath),module=a.subject.module;
+  if(!H.equal(H.textPin(sourceRaw),source)||!H.equal(H.textPin(driverRaw),driver))throw Error("Whole subject bytes "+s.name);
+  if(!H.equal(peer.subject.source,source)||!H.equal(peer.subject.driver,driver)||!H.equal(peer.subject.API,load(s.apiKey+"_pin"))||!H.equal(path(peer,s.findingsPath),s.findingsExpected))throw Error("Independent peer tuple "+s.name);
+  const imports=[...sourceRaw.matchAll(/^import\s+([^\r\n]+)/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+  if(ready.has(module)||imports.some(x=>!ready.has(x)&&!load("native6_official_sdk_modules").includes(x)))throw Error("Fresh topological scope "+module);
+  if(load("native5_current1010").excluded_source_ids.includes(source.git_blob))throw Error("Consumed source");
+  const namespace=s.namespace,audits=path(a,s.auditsPath),driverAudits=[...driverRaw.matchAll(/^#print axioms\s+(\S+)/gm)].map(x=>x[1]),sourceAudits=[...sourceRaw.matchAll(/^#print axioms\s+(\S+)/gm)].map(x=>x[1].includes(".")?x[1]:namespace+"."+x[1]);
+  if(!H.equal(sourceAudits,audits)||!H.equal(driverAudits,audits))throw Error("Ordered audits "+module);
+  const forbidden=/\b(?:sorry|admit|native_decide)\b|^\s*(?:axiom|constant)\b/m;
+  if(forbidden.test(sourceRaw)||forbidden.test(driverRaw))throw Error("Forbidden proof construct");
+  const type={module:module+"ImportedPublicTypes",source:driver,relative_source:module.replaceAll(".","/")+"ImportedPublicTypes.lean",public_type_count:a.public_types.length,structure_field_count:0,audits};
+  const target={index,module,relative_source:module.replaceAll(".","/")+".lean",source,role:"new_guard_source",imports,audits,namespace,api:load(s.apiKey+"_pin"),peer:load(s.peerKey+"_pin"),public_type_audit:type,evidence_kind:"WHOLE_SOURCE_FULL_IMPORTED_PUBLIC_TYPES_DISTINCT_PEER_NATIVE_PENDING",api_source_text_path:s.sourcePath,api_driver_text_path:s.driverPath,api_ordered_audits_path:s.auditsPath,peer_status:peer.status,peer_findings_check:{path:s.findingsPath,expected:s.findingsExpected}};
+  store("finite196_native6_"+s.name,{api:a,api_pin:target.api,peer,peer_pin:target.peer,source:{raw:sourceRaw,pin:source},driver:{raw:driverRaw,pin:driver}});ready.add(module);return target;
+ });
+ const counts={copied_providers:prior.providers.length,copied_object_bytes:prior.providers.reduce((n,x)=>n+x.object.bytes,0),new_sources:targets.length,source_bytes:targets.reduce((n,x)=>n+x.source.bytes,0),drivers:targets.length,driver_bytes:targets.reduce((n,x)=>n+x.public_type_audit.source.bytes,0),public_types:targets.reduce((n,x)=>n+x.public_type_audit.public_type_count,0),ordered_audits:targets.reduce((n,x)=>n+x.audits.length,0)};
+ if(!H.equal(counts,load("native6_expected_counts")))throw Error("Frozen counts mismatch "+JSON.stringify(counts));
+ const old=load("finite196_native5_manifest"),root="research/checkpoints/494839-finite196-native6";
+ const baseline={...old.baseline,actual109:load("native5_actual109_pin"),native5_adoption:load("native5_adoption_pin"),current1010:load("native5_current1010_pin"),binary_full_readback:prior.binary_full_readback,checkpoint:load("cp660_publish_result").commit};
+ return{schema:"P196_FINITE196_NATIVE6_MANIFEST_V1",status:"FIXED_FRESH_SOURCES_READY_FOR_DISTINCT_CONTROL_REVIEW",repository:old.repository,checkpoint_root:root,workflow_path:".github/workflows/research-494839-finite196-native6-once.yml",activation_path:root+"/ACTIVATE.json",baseline,current_consumption:{authority:load("native5_current1010_pin"),count:1010,excluded_source_ids:load("native5_current1010").excluded_source_ids},runtime:old.runtime,official_sdk_modules:load("native6_official_sdk_modules"),sdk_provenance:load("saturation_qualification_api").standard_SDK,limits:old.limits,build_order:targets,public_type_audits_by_module:Object.fromEntries(targets.map(x=>[x.module,x.public_type_audit])),counts,source_checkpoints:[{commit:load("cp661_publish_result").commit,readback:load("cp661_stage_verification_pin")},{commit:load("cp660_publish_result").commit,readback:load("cp660_stage_verification_pin")}],preservation:old.preservation,qualification:"Only the selected seven source and complete-type pairs may execute. The109 actual providers retain original qualification and are copied without proof reexecution. Four historical saturation proof bodies remain unchanged; their exact object custody was unavailable. Original definitions/checker unchanged; actual196 and unrestricted no-DFA remain open."};
+}

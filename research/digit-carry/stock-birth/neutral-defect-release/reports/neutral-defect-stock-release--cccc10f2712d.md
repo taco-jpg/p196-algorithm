@@ -1,0 +1,11 @@
+# Synchronized neutral stock release with defect-controlled phase
+
+**Scope: exact finite original decimal reverse-and-add families, NOT an all-time Lychrel proof.**
+
+A nested P53 frame consists of four independently stretchable opposed-nine wires with three internal extreme-stock walls and a true terminal collar. Replace the old extreme stocks by small neutral defects. The first family uses high defect `[10,17,18,18]`, its complement in the zero stock, and terminal `[0,0,1,8]`. After **126** genuine clocks the four old opposed wires simultaneously have actual matched ports `00,11,00,11`, every prefix charge modulo 9 is zero, and one flat step creates the long stock sequence `18,0,18,0`. This avoids the charged-output obstruction of the earlier synchronized release.
+
+The stronger second family uses high defect `[16,9,11,18,18,18,18]`, its complement, and terminal `[2,9,7,0,0]`. It has a genuine earlier GFFFG antecedent with first 51 ordinary coefficients of the authentic P53 phase-0 head, true doubled center 10. The full path has **132** original clocks and changes base decimal width 1059 to 1092. Its four source nine cut positions are 63, 196, 329, 462. Both packets have independent arbitrary nonnegative pump multiplicities at their four designated cuts: for each clock the complete physical port before and after a base q9 column is identical. Inserting any number of copies preserves the whole carry path and true terminal; every inserted column stays q9 to the last flat step and then emits the corresponding extreme.
+
+The first packet's defect is not G-ancestry compatible; the second explicitly is. All rows in the base and pumped examples are nonpalindromic. The four-stock release is neutral, but subsequent stocks still deplete. Neither packet shows recurrence, bounded-root selection, nor existence of a decimal Lychrel number.
+
+Run `node check.js` for a standalone check from literal integer arithmetic, including the exact full physical singleton-loop certificate. Root independent replay of the first packet passed 7 independent/combined vectors, 889 original clocks and 3556 carry-loop checks; the second passed 7 vectors, 924 original clocks and 3696 carry-loop checks. Exact source blobs `834b48d1b89971395ce6a75d76c24a4a9cd4ae7e` and `909154ca6a75aa032f6f233145057aaaecb50f12`.

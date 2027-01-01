@@ -1,0 +1,115 @@
+// Pure original-custody audit. No network, file creation, native process, or execution authority.
+function auditOriginalEc7b(bundle, identityOf) {
+  function canonical(v) {
+    if (Array.isArray(v)) return v.map(canonical);
+    if (v && typeof v === "object") return Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical(v[k])]));
+    return v;
+  }
+  const eq = (a,b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+  const checks = [];
+  function check(label, pass) {
+    if (!pass) throw Error(label);
+    checks.push({label, pass:true});
+  }
+  function capture(response, label) {
+    check(label + " complete capture", response && response.isError === false && typeof response.structuredContent?.content === "string");
+    return response.structuredContent.content;
+  }
+  const p = bundle.policy, v = {};
+  check("exact source-only policy", p.schema === "FFBA_EC7B_ORIGINAL_FOUR_BLOCKED_FIRST_ENTRY_POLICY_V1");
+  for (const [name,pin] of Object.entries(p.pins)) {
+    const text = bundle.texts[name];
+    check("full identity " + name, typeof text === "string" && eq(identityOf(text),pin));
+    if (name !== "original_controller") v[name] = JSON.parse(text);
+  }
+  const m=v.original_manifest, c=v.original_source_catalog, providers=v.original_provider_catalog;
+  const summary=v.terminal_summary, adoption=v.adoption, terminal=v.terminal_metadata;
+  const custody=v.original_custody, owner=v.owner_capture, pre=v.preentry, frames=v.frame_index;
+  const oldRun=53124953256, oldJob=164508399312, oldHead="32cc04e1f5c53a1ba9274c720b875d64f045f839";
+  const sourceIds=["85a8c96b1240bbf4ddc648621fb330ef07575c2f","ec7b534094dc33b218f272272f234f505a3528c4","2cee1fe787c640cd344a5c6a60298acdd9bef0f2","21f3ee2b15a5970ec31f16de9f2bd4fa84d29070"];
+  check("one exact original source",p.source_contracts.length===1 && p.source_contracts[0].source.git_blob===sourceIds[1]);
+  const contract=p.source_contracts[0];
+  check("original/current positions",contract.original_target_index===2 && contract.current_target_index===1);
+  check("run scalar types",typeof p.original_run_id==="string" && p.original_run_id===String(oldRun) && p.original_job_id===oldJob && p.original_head===oldHead);
+  check("sole first continuation",p.maximum_continuation_claims_per_source===1 && p.maximum_total_compiler_entries_per_source===1 && p.recursive_continuation===false && p.old_run_retry===false && p.old_global_file_overwrites===0);
+  check("frozen original identities",m.status==="ROOT_FROZEN_FOR_ONE_EXECUTION" && eq(m.controller_identity,p.pins.original_controller) && eq(m.source_catalog,p.pins.original_source_catalog) && eq(m.provider_catalog,p.pins.original_provider_catalog));
+  check("original limits",m.limits.address_space_bytes===8589934592 && m.limits.per_process_seconds===1200 && m.limits.threads===1);
+  check("original selection",c.sources.length===4 && eq(c.sources.map(x=>x.source_identity.git_blob),sourceIds) && m.source_selection.source_count===4);
+  check("original350 context",providers.count===350 && providers.accepted_pairs.length===334 && providers.compiled_proof_providers.length===16 && providers.donors.length===17 && m.provider_policy.total_initial_providers===350);
+  const run=terminal.run.data, jobs=terminal.jobs.data, artifacts=terminal.artifacts.data;
+  check("terminal run exact capture",eq(JSON.parse(capture(terminal.run.response,"terminal run")),run));
+  check("terminal jobs exact capture",eq(JSON.parse(capture(terminal.jobs.response,"terminal jobs")),jobs));
+  check("terminal artifacts exact capture",eq(JSON.parse(capture(terminal.artifacts.response,"terminal artifacts")),artifacts));
+  check("actual terminal",run.id===oldRun && run.run_attempt===1 && run.head_sha===oldHead && run.status==="completed" && run.conclusion==="failure" && run.workflow_id===p.original_workflow_id && run.path===p.original_workflow_path);
+  check("original sole job",jobs.total_count===1 && jobs.jobs.length===1 && jobs.jobs[0].id===oldJob && jobs.jobs[0].run_id===oldRun && jobs.jobs[0].name===p.original_job_name && jobs.jobs[0].status==="completed");
+  check("original creation scalar types",typeof custody.run==="number" && custody.run===oldRun && custody.job===oldJob && custody.head===oldHead && eq(custody.manifest,p.pins.original_manifest));
+  check("all four original successes",custody.schema==="FFBA_FOUR350_ORIGINAL_CREATION_CUSTODY_V1" && custody.original_successes.length===4 && eq(custody.source_order,sourceIds));
+  check("original preentry identity",eq(custody.preentry_metadata,p.pins.preentry));
+  check("preentry actual run/job",pre.run.id===oldRun && pre.run.run_attempt===1 && pre.run.head_sha===oldHead && pre.jobs.total_count===1 && pre.jobs.jobs[0].id===oldJob && eq(pre.frozen_manifest,p.pins.original_manifest));
+  for (const [a,suffix,id] of [[pre.probe,"audit-probe",18395753270],[pre.context,"initial-context-metadata",18395981125]]) {
+    check("original stage " + suffix,a.id===id && a.expired===false && a.workflow_run.id===oldRun && a.workflow_run.head_sha===oldHead && a.name==="ffba-original-history-bridge-four-source-artifact-only-"+oldRun+"-"+suffix);
+    const hits=artifacts.artifacts.filter(x=>x.id===id);
+    check("terminal stage metadata " + suffix,hits.length===1 && hits[0].name===a.name && hits[0].digest===a.digest && hits[0].size_in_bytes===a.size_in_bytes);
+  }
+  const admitted=custody.admission;
+  check("original admission exact seven fields",eq(Object.keys(admitted).sort(),["schema","repository","run_id","run_attempt","head","manifest","entries"].sort()));
+  check("original admission typed values",admitted.schema===p.original_admission_schema && admitted.repository==="taco-jpg/p196-algorithm" && typeof admitted.run_id==="string" && admitted.run_id===String(oldRun) && admitted.run_attempt===1 && admitted.head===oldHead && eq(admitted.manifest,p.pins.original_manifest) && admitted.entries.length===4);
+  const begin="<!-- FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->",end="<!-- /FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->";
+  check("raw original admission identity",typeof custody.raw_admission==="string" && eq(identityOf(custody.raw_admission),owner.raw_admission) && eq(owner.raw_admission,terminal.actual_admission));
+  const raw=custody.raw_admission;
+  check("raw original admission delimiters",raw.startsWith(begin+"\n") && raw.endsWith("\n"+end) && eq(JSON.parse(raw.slice(begin.length,raw.length-end.length)),admitted));
+  check("actual original owner capture",eq(JSON.parse(capture(owner.full_readback_response,"owner readback")),owner.full_owner) && owner.full_owner.id===p.original_owner_anchor && owner.full_owner.body.includes(raw) && eq(owner.creation_custody,p.pins.original_custody) && eq(terminal.actual_owner,p.pins.owner_capture));
+  const initial=new Map([...providers.accepted_pairs,...providers.compiled_proof_providers].map(x=>[x.module,x]));
+  const selected=new Map(c.sources.map((x,i)=>[x.module,[i+1,x]]));
+  const originalBindings=[];
+  for(let i=0;i<4;i++){
+    const target=c.sources[i],created=custody.original_successes[i],prepared=pre.ordered_bindings[i];
+    check("literal original source "+i,eq(identityOf(target.full_source_utf8),target.source_identity));
+    check("original supported creator "+i,created.tool==="mcp__codex_apps__github_create_file" && created.source_git_blob===sourceIds[i] && created.original_response.isError===false && eq(Object.keys(created.original_response.structuredContent),["commit_sha"]));
+    const args=created.arguments, result=created.original_response.structuredContent, path=p.global_entry_prefix+"/"+sourceIds[i]+".json";
+    check("original request shape "+i,eq(Object.keys(args).sort(),["repository_full_name","branch","path","message","content"].sort()) && args.repository_full_name==="taco-jpg/p196-algorithm" && args.branch==="main" && args.path===path && typeof args.content==="string");
+    const bid=identityOf(args.content),binding=JSON.parse(args.content);
+    const got=created.file_readback;
+    check("original full binding readback "+i,got.isError===false && got.structuredContent.encoding==="utf-8" && got.structuredContent.sha===bid.git_blob && got.structuredContent.content===args.content);
+    const commit=JSON.parse(capture(created.full_creation_commit_response,"original creation commit "+i));
+    check("full original sole-added commit "+i,eq(commit,created.full_creation_commit) && commit.sha===result.commit_sha && commit.parents.length===1 && commit.parents[0].sha===p.original_creation_parents[sourceIds[i]] && created.absence_head===p.original_absence_heads[sourceIds[i]] && commit.files.length===1 && commit.files[0].filename===path && commit.files[0].status==="added" && commit.files[0].sha===bid.git_blob);
+    const plan=target.imports.filter(x=>x.startsWith("P196.")).map(module=>{
+      if(initial.has(module)){const q=initial.get(module);return{kind:"COPIED_EXACT_PROVIDER",module,source:q.source,object:q.object};}
+      const pair=selected.get(module);check("old planned parent precedes "+i,pair && pair[0]<i+1);
+      return{kind:"PLANNED_EARLIER_FRESH_TARGET",module,source:pair[1].source_identity,target_index:pair[0],ordered_audits:pair[1].exact_ordered_audit_names,verification_scope:pair[1].verification_scope,required_status:"REQUIRE_FULL_PASS",object_resolution:"CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY"};
+    });
+    const expected={schema:p.original_binding_schema,status:"ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",repository:"taco-jpg/p196-algorithm",branch:"main",run_id:String(oldRun),run_attempt:1,head:oldHead,workflow_id:p.original_workflow_id,workflow_path:p.original_workflow_path,job_id:oldJob,job_name:p.original_job_name,owner_anchor:p.original_owner_anchor,claim_marker:p.original_claim_marker,manifest:p.pins.original_manifest,controller:p.pins.original_controller,source_catalog:p.pins.original_source_catalog,provider_catalog:p.pins.original_provider_catalog,module:target.module,source:target.source_identity,ordered_audits:target.exact_ordered_audit_names,verification_scope:target.verification_scope,proof_claim:target.proof_claim,max_original_compiler_entries:1,probe_artifact:pre.probe.id,initial_context_artifact:pre.context.id,direct_project_dependency_plan:plan,fresh_dependency_policy:"REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",excluded_prior_sources:m.excluded_prior_source_ids,prior_http403_not_resolved_or_retried:true,root_create_only_file_required:true,global_entry_path:path};
+    check("complete original31-field binding "+i,Object.keys(binding).length===31 && eq(binding,expected));
+    check("exact preentry requested binding "+i,prepared.target_index===i+1 && prepared.path===path && prepared.content_utf8===args.content && eq(prepared.content_identity,bid) && eq(prepared.binding,binding));
+    const entry={source_git_blob:sourceIds[i],tool:created.tool,request:{repository_full_name:"taco-jpg/p196-algorithm",branch:"main",path,content_identity:bid,sha_argument_supplied:false},response_disposition:"ORIGINAL_SUCCESS_RESULT_COLLECTED",response:result};
+    check("actual original admitted success "+i,eq(admitted.entries[i],entry));
+    check("summary original binding commit "+i,summary.root_bindings[sourceIds[i]]===commit.sha);
+    originalBindings.push({source:target.source_identity,module:target.module,path,binding,binding_identity:bid,original_create_file_arguments:args,original_create_file_response:created.original_response,original_commit:commit,original_admission_entry:entry});
+  }
+  check("original summary exact run",summary.run_id===String(oldRun) && summary.head===oldHead && summary.targets.length===4 && summary.status==="COMPLETE_WITH_REJECTIONS_OR_UNENTERED" && summary.usable_provider_count===352 && summary.artifact_count===9 && summary.verified_public_theorem_audits===5);
+  check("original no provider replay",summary.accepted_provider_compiles===0 && summary.accepted_provider_replays===0 && summary.repository_api_mutations===0);
+  check("summary outcomes exact",eq(summary.targets.map(x=>x.invocations),[1,0,1,1]) && eq(summary.targets.map(x=>x.status),["COMPILE_OR_INLINE_AUDIT_REJECTED","UNENTERED_BLOCKED","PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS","PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"]));
+  const row=summary.targets[1],origin=originalBindings[1];
+  check("exact original zero row",eq(row,contract.original_summary_row) && row.original_entry===null && row.verification_status===null && !Object.hasOwn(row,"stages") && !Object.hasOwn(row,"object") && row.invocations===0);
+  check("zero row sole blocker",eq(row.blocked_by,[c.sources[0].module]) && eq(origin.binding.direct_project_dependency_plan,contract.original_dependency_plan));
+  check("retained exact original ec authority",origin.binding_identity.git_blob==="68946a655cec1dc8cf461dbeb98b76bdc5365f08" && origin.original_commit.sha==="ab0c9871666d9c996ff20812e8441021d0ce38a4" && origin.original_commit.parents[0].sha===contract.original_binding_parent && eq(origin.binding_identity,contract.original_binding_identity) && origin.path===contract.original_global_path);
+  check("exact original source bytes",eq(c.sources[1].source_identity,contract.source) && c.sources[1].full_source_utf8===bundle.source_utf8);
+  check("original adoption identity and zero outcome",adoption.schema==="FFBA_FOUR350_ROOT_ORIGINAL_TERMINAL_ADOPTION_V1" && adoption.run===oldRun && adoption.job===oldJob && adoption.head===oldHead && adoption.original_log_endpoint_reads===1 && eq(adoption.results[1],contract.Root_adoption_outcome));
+  check("adoption original custody joins",eq(adoption.terminal_summary,p.pins.terminal_summary) && eq(adoption.terminal_metadata,p.pins.terminal_metadata) && eq(adoption.frame_index,p.pins.frame_index) && eq(adoption.creation_custody,p.pins.original_custody) && eq(adoption.actual_admitted_owner,p.pins.owner_capture));
+  check("all adoption comparisons pass",adoption.checks.length===68 && adoption.checks.every(x=>x.pass===true));
+  for(const index of [1,3,4]){
+    const receipt=v["original_entered_receipt_"+index],target=c.sources[index-1],r=summary.targets[index-1],entry=originalBindings[index-1];
+    check("original entered receipt source "+index,eq(receipt.source,target.source_identity) && receipt.exact_source_utf8===target.full_source_utf8 && receipt.source_catalog_index===index-1 && receipt.source_commit===oldHead && eq(receipt.input_manifest,p.pins.original_manifest) && receipt.invocations===1 && receipt.status===r.status);
+    check("original entered receipt authority "+index,eq(receipt.original_entry,r.original_entry) && receipt.original_entry.commit===entry.original_commit.sha && eq(receipt.original_entry.binding,entry.binding));
+    if(index===1){check("only old raw rejected",receipt.stages.compile.exit_code===1 && !receipt.object && !receipt.stages.official_checker && !receipt.stages.imported_axiom_audit);}
+    else{check("original accepted three gates "+index,["compile","official_checker","imported_axiom_audit"].every(k=>receipt.stages[k].exit_code===0 && receipt.stages[k].wall_timeout===false) && receipt.inline_axiom_audit.passed===true && receipt.imported_axiom_audit.passed===true && eq(receipt.inline_axiom_audit.expected,target.exact_ordered_audit_names) && eq(receipt.imported_axiom_audit.expected,target.exact_ordered_audit_names));}
+  }
+  check("complete original frame set",frames.frame_count===67 && frames.unique_blobs===40 && Array.isArray(frames.omitted) && frames.omitted.length===0 && frames.original_endpoint_reads===1 && frames.frames.every(x=>x.full_blob_readback_verified===true));
+  const entryLabels=frames.frames.filter(x=>x.label.startsWith("source-entry/")).map(x=>x.label);
+  check("source-entry frames exclude ec7b",eq(entryLabels,[sourceIds[0],sourceIds[2],sourceIds[3]].map(x=>"source-entry/"+x+".json")));
+  for(const [name,pin] of Object.entries(p.original_entry_invariant_functions)){
+    const body=bundle.invariant_functions[name];
+    check("full original invariant body "+name,typeof body==="string" && body.startsWith("def "+name+"(") && eq(identityOf(body),pin) && bundle.texts.original_controller.split(body).length===2);
+  }
+  return {status:"ORIGINAL_EC7B_ZERO_ENTRY_BOUNDARY_VERIFIED_PARENT_NATIVE_PASS_PENDING",source:contract.source,module:contract.module,original_binding_path:origin.path,original_binding_identity:origin.binding_identity,original_binding_commit:origin.original_commit.sha,original_binding:origin.binding,original_create_file_arguments:origin.original_create_file_arguments,original_create_file_response:origin.original_create_file_response,original_single_added_file_commit:origin.original_commit,original_owner_admission:admitted,original_summary_record:contract.original_summary_record,original_summary_row:row,original_native_entries:0,proposed_continuation_path:contract.proposed_once_only_continuation_path,current_dependency_plan:null,parent_original_receipt:null,parent_original_object:null,recursive_continuation:false,maximum_total_compiler_entries:1,checks,check_count:checks.length,native_entries_performed:0,claims_created:0};
+}

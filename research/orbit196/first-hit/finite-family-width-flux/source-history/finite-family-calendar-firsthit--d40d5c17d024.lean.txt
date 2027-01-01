@@ -1,0 +1,54 @@
+import Std
+namespace P196.FiniteFamilyCalendar
+set_option maxRecDepth 4096
+set_option maxHeartbeats 4000000
+
+/-- Exact outer-pair update, given the actual high-side incoming bit. -/
+def headStep (q c : Nat) : Nat × Nat :=
+  if q + c < 10 then (0, 2*q+c) else (1, 1+q%10)
+
+def minPotential (q : Nat) : Int :=
+  if q < 2 then 0 else if q < 4 then -1 else
+  if q < 8 then -2 else if q < 16 then -3 else -4
+
+def maxPotential (q : Nat) : Int :=
+  if q = 1 then -3 else if q < 4 then -2 else
+  if q < 10 then -1 else if q = 10 then -2 else 0
+
+def edgeOK (q c : Nat) : Bool :=
+  let z := headStep q c
+  let g : Int := Int.ofNat z.1
+  decide (0 ≤ 4*g-1+minPotential q-minPotential z.2) &&
+  decide (0 ≤ 1-2*g+maxPotential q-maxPotential z.2)
+
+theorem edge_certificate :
+    (List.range 18).all (fun i => ([0,1] : List Nat).all (edgeOK (i+1))) = true := by
+  decide
+
+/-- Exact first two folded sums, allowing arbitrary deeper high carry. -/
+def step2 (q r b : Nat) : Nat × Nat :=
+  let h := (r+b)/10
+  let y := (r+b)%10
+  let x := q%10
+  let Y := (q+h)%10
+  let z := (r+q/10)%10
+  if q+h < 10 then (x+Y,z+y) else (1+x,z+Y)
+
+/-- Existence of a sequence of deeper bits producing prescribed heads. -/
+def survives : Nat → Nat → List Nat → Bool
+  | _, _, [] => true
+  | q, r, p :: ps =>
+    let a := step2 q r 0
+    let b := step2 q r 1
+    (a.1 == p && survives a.1 a.2 ps) ||
+    (b.1 == p && survives b.1 b.2 ps)
+
+theorem phase2_exclusion_certificate :
+    (List.range 10).all (fun i =>
+      !(survives 2 (2*i) [5,10,1,2,5,10,1,2])) = true := by
+  decide
+
+#print axioms edge_certificate
+#print axioms phase2_exclusion_certificate
+
+end P196.FiniteFamilyCalendar

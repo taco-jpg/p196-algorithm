@@ -1,0 +1,1 @@
+const P=require('./whole-coalescence.json');const verify=Function('return ('+P.verifySource+')')();if(!verify(P))throw Error('physical replay failed');console.log('PASS: exact physical columns, terminals, five independent loops, common folded endpoint');

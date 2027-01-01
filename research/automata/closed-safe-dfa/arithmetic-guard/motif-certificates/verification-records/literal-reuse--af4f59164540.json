@@ -1,0 +1,181 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_CYCLE_BUDGET_LITERAL_AUTHOR_INTAKE_V1",
+  "status": "UNCHANGED_EIGHT_DECLARATIONS_INDEPENDENT_AUTHOR_CREDIT",
+  "original_source": {
+    "git_blob": "e220357571ccfe94783dab857cb5a12d313601cf",
+    "bytes": 5952,
+    "sha256": "ef4b259f2d0f34579368b85cb6ccbfc9880ed1bf103859991659a3fe96049cee"
+  },
+  "current_source": {
+    "git_blob": "4bd2a83e2cb42954d80890f6fd871690142ed080",
+    "bytes": 6102,
+    "sha256": "d94428c0b605a0ecd7259a53f35ce6a86a4d832404bdefc814ae2e05bffb99fa"
+  },
+  "original_source_utf8": "import P196.OriginalMotifCertificate\n\n/-! A finite returning motif cycle has a rigid left boundary.\nNo new transducer, checker, or finite diagnostic. SOURCE ONLY. -/\nnamespace P196.OriginalMotifCycleBudget\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length := by\n  induction h with\n  | nil s => rfl\n  | cons he ht ih =>\n    simpa only [List.length_cons] using congrArg Nat.succ ih\n\nprivate theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega\n\ntheorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length := by\n  have h := congrArg List.length e.bridge_layout\n  simp only [List.length_append] at h\n  have hl := path_length e.loop\n  omega\n\ntheorem edge_left_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.motif.length * e.leftAdded + e.bridge.length =\n      a.left.length := by\n  have h := congrArg List.length e.left_layout\n  simp only [List.length_append, power_length] at h\n  have hl := path_length e.prefixPath\n  omega\n\n/-- Every edge of a finite returning frame cycle has a fixed left length,\nempty bridge, and (for nonempty motif) zero left gain. The right layout\nis then literal; no relocation or left growth is possible on a cycle. -/\ntheorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right := by\n  have hmono : ∀ r, r ≤ p → ∀ i, i ≤ r →\n      (f r).left.length ≤ (f i).left.length := by\n    intro r\n    induction r with\n    | zero =>\n      intro hr i hi\n      have he : i = 0 := by omega\n      subst i\n      exact Nat.le_refl _\n    | succ r ih =>\n      intro hr i hi\n      by_cases hir : i ≤ r\n      · have hp := ih (by omega) i hir\n        have hs := edge_left_budget (e r (by omega))\n        omega\n      · have he : i = r + 1 := by omega\n        subst i\n        exact Nat.le_refl _\n  have h0 := hmono j (by omega) 0 (by omega)\n  have hp := hmono p (Nat.le_refl _) (j+1) (by omega)\n  have hr := congrArg (fun a : Frame => a.left.length) hreturn\n  have hs := edge_left_budget (e j hj)\n  have heq : (f (j+1)).left.length = (f j).left.length := by omega\n  have hb : (e j hj).bridge.length = 0 := by omega\n  have hnil : (e j hj).bridge = [] := by\n    cases hb' : (e j hj).bridge with\n    | nil => rfl\n    | cons a B => simp [hb'] at hb\n  have hprod : (f (j+1)).motif.length * (e j hj).leftAdded = 0 := by omega\n  have hgain : (f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0 := by\n    intro hm\n    rcases Nat.mul_eq_zero.mp hprod with h | h\n    · exfalso\n      apply hm\n      cases he : (f (j+1)).motif with\n      | nil => rfl\n      | cons a B => simp [he] at h\n    · exact h\n  have hm := (e j hj).bridge_layout\n  have hright := (e j hj).right_layout\n  rw [hnil] at hm hright\n  simp only [List.append_nil, List.nil_append] at hm hright\n  exact ⟨heq, hnil, hgain, hm.symm, hright⟩\n\n/-- Each edge consumes exactly its original terminal extra in the\ncombined finite-cap plus exponent-length budget. -/\ntheorem edge_total_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.right.length + b.motif.length * e.added =\n      a.left.length + a.right.length +\n        (terminalExtra e.finish a.center).toList.length := by\n  have hl := edge_left_budget e\n  have hr := congrArg List.length e.right_layout\n  simp only [List.length_append, power_length] at hr\n  have hs := path_length e.suffix\n  rw [e.added_split, Nat.mul_add]\n  omega\n\n/-- Finite prefix sum; no infinite schedule or real-orbit premise. -/\ndef budgetSum (g : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => budgetSum g n + g n\n\n/-- Exact all-cycle terminal budget. The two supplied counters are\nidentities on the finite edge set, not an assumed arithmetic budget. -/\ntheorem returning_cycle_terminal_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (g x : Nat → Nat)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length) :\n    (f 0).motif.length * budgetSum g p = budgetSum x p := by\n  have hm : ∀ n, n ≤ p → (f n).motif.length = (f 0).motif.length := by\n    intro n\n    induction n with\n    | zero => intro _; rfl\n    | succ n ih =>\n      intro hn\n      exact (edge_motif_length (e n (by omega))).trans (ih (by omega))\n  have hb : ∀ n, n ≤ p →\n      (f n).left.length + (f n).right.length +\n        (f 0).motif.length * budgetSum g n =\n      (f 0).left.length + (f 0).right.length + budgetSum x n := by\n    intro n\n    induction n with\n    | zero => intro _; simp [budgetSum]\n    | succ n ih =>\n      intro hn\n      have hj : n < p := by omega\n      have he := edge_total_budget (e n hj)\n      rw [hm (n+1) hn, ← hg n hj, ← hx n hj] at he\n      have hi := ih (by omega)\n      simp only [budgetSum, Nat.mul_add]\n      omega\n  have h := hb p (Nat.le_refl _)\n  rw [hreturn] at h\n  omega\n\n#print axioms edge_motif_length\n#print axioms edge_left_budget\n#print axioms returning_cycle_rigid_left\n#print axioms edge_total_budget\n#print axioms returning_cycle_terminal_budget\nend P196.OriginalMotifCycleBudget\n",
+  "original_readme": {
+    "git_blob": "9d49d9d230c7568e7dae6d32adb3978940b201c0",
+    "bytes": 1668,
+    "sha256": "b43ff1eb76d6522b7602a7ae79856a88e836845d56a024abd2726b816506cf2e"
+  },
+  "original_readme_utf8": "# Independent motif-cycle rigidity and terminal budget\n\nSOURCE_ONLY_UNCOMPILED. Parent CP663 ed753216970ba65e6657c9ebf2fd70e68964b7c4; accepted donor OriginalMotifCertificate c314d70f71c738ed8aead81f2c9f121faca579b8 (Native5 adoption eeb75501448b824bac1f04cb6aee13c3ec5c015c). Actual Native6 run 53138552122/job164550882147 was in progress, copy/verify step3 active; no native logs requested, no source execution, no prior evidence replay. Root retains sole selection and activation authority.\n\nThe historical left-only no-gain argument is credited. The new observation applies to the corrected two-sided MotifEdge: left budget is nonincreasing on every edge, so a returning cycle cannot have any nonempty bridge or positive leftAdded for a nonempty motif. Motif lengths stay constant by bridge-layout length and loop path length; right layout becomes literal. Exact cyclic telescoping gives motif length times total exponent gain = total original terminal extra length. This is an all-cycle necessary constraint, not a proof of existence. It allows restricting finite motif-cycle witness search to right-only insertion, and forbids gains not paid for by actual terminal extras. It is distinct from Frontier's actual iteration-to-prefix bridge and Semantic's FiniteBad invariance. No finite enumeration or solver was run. The empty motif case is explicitly guarded. No claim that every certificate has a cyclic entry or that a specific literal196 entry exists. The driver is a source-only check/audit draft, not an intake-qualified full-type driver. Outstanding: native source/type qualification, true cycle witness, original entry, P196 and unrestricted DFA theorem.\n",
+  "detached_checkpoint": "df654057ea17f5dceb2d1d39f9026b81bffe50dc",
+  "original_issue": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8281203819",
+  "declarations": [
+    {
+      "index": 0,
+      "name": "path_length",
+      "header": "private theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length",
+      "whole_declaration": "private theorem path_length {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) : ys.length = xs.length := by\n  induction h with\n  | nil s => rfl\n  | cons he ht ih =>\n    simpa only [List.length_cons] using congrArg Nat.succ ih",
+      "identity": {
+        "git_blob": "7b6969506aecdffb6f07f59845c865cf8a41cb36",
+        "bytes": 237,
+        "sha256": "f826ea6993c78cecab1dd733e4371b7bf7d5d969c662556e7a8f4aabed28ef5b"
+      },
+      "old_extent": [
+        395,
+        632
+      ],
+      "new_extent": [
+        395,
+        632
+      ]
+    },
+    {
+      "index": 1,
+      "name": "power_length",
+      "header": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n",
+      "whole_declaration": "private theorem power_length (B : List Nat) (n : Nat) :\n    (motifPower B n).length = B.length * n := by\n  induction n with\n  | zero => simp [motifPower]\n  | succ n ih =>\n    simp only [motifPower, List.length_append, ih, Nat.mul_succ]\n    omega",
+      "identity": {
+        "git_blob": "279a200fb362ea3e8b5d8b806592727a8d50ea77",
+        "bytes": 245,
+        "sha256": "9408cf6a2b58abd3e42d4110d2a8ed33abc25409ebbd12da3d73104f0df16ce4"
+      },
+      "old_extent": [
+        634,
+        879
+      ],
+      "new_extent": [
+        634,
+        879
+      ]
+    },
+    {
+      "index": 2,
+      "name": "edge_motif_length",
+      "header": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length",
+      "whole_declaration": "theorem edge_motif_length {a b : Frame} (e : MotifEdge a b) :\n    b.motif.length = a.motif.length := by\n  have h := congrArg List.length e.bridge_layout\n  simp only [List.length_append] at h\n  have hl := path_length e.loop\n  omega",
+      "identity": {
+        "git_blob": "603cae1226788939229df786fbf364f8c827462c",
+        "bytes": 230,
+        "sha256": "36b239f15039f3be44e49028445ea175fc0d61bd5c811a00f4df80710c982adb"
+      },
+      "old_extent": [
+        881,
+        1111
+      ],
+      "new_extent": [
+        881,
+        1111
+      ]
+    },
+    {
+      "index": 3,
+      "name": "edge_left_budget",
+      "header": "theorem edge_left_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.motif.length * e.leftAdded + e.bridge.length =\n      a.left.length",
+      "whole_declaration": "theorem edge_left_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.motif.length * e.leftAdded + e.bridge.length =\n      a.left.length := by\n  have h := congrArg List.length e.left_layout\n  simp only [List.length_append, power_length] at h\n  have hl := path_length e.prefixPath\n  omega",
+      "identity": {
+        "git_blob": "2f5c62b42aba04013f939057a0c52af87c84087d",
+        "bytes": 300,
+        "sha256": "1010c379465e28d58046f78fcf04f0b23b0e9fd729a077945dfb821c7a439af9"
+      },
+      "old_extent": [
+        1113,
+        1413
+      ],
+      "new_extent": [
+        1113,
+        1413
+      ]
+    },
+    {
+      "index": 4,
+      "name": "returning_cycle_rigid_left",
+      "header": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right",
+      "whole_declaration": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right := by\n  have hmono : ∀ r, r ≤ p → ∀ i, i ≤ r →\n      (f r).left.length ≤ (f i).left.length := by\n    intro r\n    induction r with\n    | zero =>\n      intro hr i hi\n      have he : i = 0 := by omega\n      subst i\n      exact Nat.le_refl _\n    | succ r ih =>\n      intro hr i hi\n      by_cases hir : i ≤ r\n      · have hp := ih (by omega) i hir\n        have hs := edge_left_budget (e r (by omega))\n        omega\n      · have he : i = r + 1 := by omega\n        subst i\n        exact Nat.le_refl _\n  have h0 := hmono j (by omega) 0 (by omega)\n  have hp := hmono p (Nat.le_refl _) (j+1) (by omega)\n  have hr := congrArg (fun a : Frame => a.left.length) hreturn\n  have hs := edge_left_budget (e j hj)\n  have heq : (f (j+1)).left.length = (f j).left.length := by omega\n  have hb : (e j hj).bridge.length = 0 := by omega\n  have hnil : (e j hj).bridge = [] := by\n    cases hb' : (e j hj).bridge with\n    | nil => rfl\n    | cons a B => simp [hb'] at hb\n  have hprod : (f (j+1)).motif.length * (e j hj).leftAdded = 0 := by omega\n  have hgain : (f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0 := by\n    intro hm\n    rcases Nat.mul_eq_zero.mp hprod with h | h\n    · exfalso\n      apply hm\n      cases he : (f (j+1)).motif with\n      | nil => rfl\n      | cons a B => simp [he] at h\n    · exact h\n  have hm := (e j hj).bridge_layout\n  have hright := (e j hj).right_layout\n  rw [hnil] at hm hright\n  simp only [List.append_nil, List.nil_append] at hm hright\n  exact ⟨heq, hnil, hgain, hm.symm, hright⟩",
+      "identity": {
+        "git_blob": "6f0b2364905f57884d9ebd51505b72db6a013b86",
+        "bytes": 2034,
+        "sha256": "2318b6430128e545a10401f9d12d25c64c62f11a524142868c59b7423af2c0b8"
+      },
+      "old_extent": [
+        1634,
+        3622
+      ],
+      "new_extent": [
+        1634,
+        3622
+      ]
+    },
+    {
+      "index": 5,
+      "name": "edge_total_budget",
+      "header": "theorem edge_total_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.right.length + b.motif.length * e.added =\n      a.left.length + a.right.length +\n        (terminalExtra e.finish a.center).toList.length",
+      "whole_declaration": "theorem edge_total_budget {a b : Frame} (e : MotifEdge a b) :\n    b.left.length + b.right.length + b.motif.length * e.added =\n      a.left.length + a.right.length +\n        (terminalExtra e.finish a.center).toList.length := by\n  have hl := edge_left_budget e\n  have hr := congrArg List.length e.right_layout\n  simp only [List.length_append, power_length] at hr\n  have hs := path_length e.suffix\n  rw [e.added_split, Nat.mul_add]\n  omega",
+      "identity": {
+        "git_blob": "280d1e4dba84a0a3c56e9251eba66025e896b604",
+        "bytes": 436,
+        "sha256": "5ccfad10dbc34e501a76537ae7b312902c95463c6f01c783f9429cdc06c95d06"
+      },
+      "old_extent": [
+        3742,
+        4178
+      ],
+      "new_extent": [
+        3742,
+        4178
+      ]
+    },
+    {
+      "index": 6,
+      "name": "budgetSum",
+      "header": "def budgetSum (g : Nat → Nat) : Nat → Nat",
+      "whole_declaration": "def budgetSum (g : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => budgetSum g n + g n",
+      "identity": {
+        "git_blob": "20454d4d57d5e555c00ebc64cc6160ac5eb4b850",
+        "bytes": 87,
+        "sha256": "40898238dd3545abe91f93e1b96f1e26d12a3769dded8aec70f1145f289a6ac0"
+      },
+      "old_extent": [
+        4250,
+        4333
+      ],
+      "new_extent": [
+        4250,
+        4333
+      ]
+    },
+    {
+      "index": 7,
+      "name": "returning_cycle_terminal_budget",
+      "header": "theorem returning_cycle_terminal_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (g x : Nat → Nat)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length) :\n    (f 0).motif.length * budgetSum g p = budgetSum x p",
+      "whole_declaration": "theorem returning_cycle_terminal_budget\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0)\n    (g x : Nat → Nat)\n    (hg : ∀ j (hj : j < p), g j = (e j hj).added)\n    (hx : ∀ j (hj : j < p), x j =\n      (terminalExtra (e j hj).finish (f j).center).toList.length) :\n    (f 0).motif.length * budgetSum g p = budgetSum x p := by\n  have hm : ∀ n, n ≤ p → (f n).motif.length = (f 0).motif.length := by\n    intro n\n    induction n with\n    | zero => intro _; rfl\n    | succ n ih =>\n      intro hn\n      exact (edge_motif_length (e n (by omega))).trans (ih (by omega))\n  have hb : ∀ n, n ≤ p →\n      (f n).left.length + (f n).right.length +\n        (f 0).motif.length * budgetSum g n =\n      (f 0).left.length + (f 0).right.length + budgetSum x n := by\n    intro n\n    induction n with\n    | zero => intro _; simp [budgetSum]\n    | succ n ih =>\n      intro hn\n      have hj : n < p := by omega\n      have he := edge_total_budget (e n hj)\n      rw [hm (n+1) hn, ← hg n hj, ← hx n hj] at he\n      have hi := ih (by omega)\n      simp only [budgetSum, Nat.mul_add]\n      omega\n  have h := hb p (Nat.le_refl _)\n  rw [hreturn] at h\n  omega",
+      "identity": {
+        "git_blob": "8c8ce220ea4395c8601927625cdc4b6b3db5c592",
+        "bytes": 1210,
+        "sha256": "a55a4e2633dbf43363c4da2a605e3bb9261028e49a37e012847622aae4e0cc28"
+      },
+      "old_extent": [
+        4474,
+        5656
+      ],
+      "new_extent": [
+        4474,
+        5656
+      ]
+    }
+  ],
+  "only_source_change": "Fully qualify five existing audit names; all declarations, proofs, imports and options are literal.",
+  "only_driver_change": "Six complete quantified examples replace bare #check commands; five fully qualified audits remain.",
+  "no_proof_authorship_by_packager": true,
+  "no_native_invocation": true
+}

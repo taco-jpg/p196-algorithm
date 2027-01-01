@@ -1,0 +1,144 @@
+{
+  "schema": "FFBA_NEXT3_REPAIR01_ORIGINAL_PREFLIGHT_ZERO_ENTRY_ADOPTION_V1",
+  "status": "LOCAL_CONTINUATION_ROUTE_DEFECT_BEFORE_ANY_LEAN_OR_SOURCE_ENTRY",
+  "run": 53139706742,
+  "job": 164554445949,
+  "attempt": 1,
+  "head": "a22f12e75c3748e26eedfef4ca520a6495c9ba1b",
+  "activation": {
+    "bytes": 60061,
+    "sha256": "d524d276ab789a40a26f20a6c536d6fa6e2016c8aa44e6f7b17d4749e9f6e1e8",
+    "git_blob": "9ba6dfe09abab42ba4efbc81f8a2b3ceef65ae08"
+  },
+  "controller": {
+    "bytes": 697719,
+    "sha256": "15ca63cae7cb53165db9ed8d73af9dc3cd1fab7456e1c20c6f8a60fa5daec707",
+    "git_blob": "a6c7132d935b9340392faf205d25d6ef9235e87c"
+  },
+  "frozen_manifest": {
+    "bytes": 163580,
+    "sha256": "0c1a6716678fdc2e55e21f6554c956ce722f9a56d11164eb2f3faef0a7a345d6",
+    "git_blob": "24f12a6378c10579844c4dfcb3ad70fa32647773"
+  },
+  "original_log": {
+    "bytes": 52690,
+    "sha256": "9e9876c322c39e460269175f2594d1c4ae71c92256339e138f6030af2f514773",
+    "git_blob": "5a206076673400affe9f708f5b7327ba703e01af"
+  },
+  "original_log_endpoint_reads": 1,
+  "terminal_metadata": {
+    "bytes": 233364,
+    "sha256": "51a5022adaa19a6cc86615b2d37e52f200b34bc55a760608d2e994873ca77b1c",
+    "git_blob": "8ce7e551ae11c9e15d8076396f2da1f5271c7595"
+  },
+  "frame_index": {
+    "bytes": 2871,
+    "sha256": "fa5d112da92181f6500139ccbfb0e99a22b5176eebc3ac55621f09c29978c961",
+    "git_blob": "54697d0bdd1a2db144b83b653646905f450bd98c"
+  },
+  "complete_final_summary": {
+    "bytes": 10562,
+    "sha256": "0ef9b3e44506261660a3b17ec538490461acabee9f69f82d7dcb7c417feac572",
+    "git_blob": "7fab7659e60ba04eb88ef4af89a019c689742cb0"
+  },
+  "failure": {
+    "stage": "READ_ONLY_PREFLIGHT",
+    "exception": {
+      "type": "RuntimeError",
+      "message": "Endpoint outside the finite read-only route",
+      "redactions": 0
+    },
+    "api_body": "def api(path, method=\"GET\", payload=None, timeout=120):\n    global API_REQUESTS\n    network_allowed()\n    if method != \"GET\" or payload is not None:\n        raise RuntimeError(\"Repository API mutations are absent from this controller\")\n    allowed = (\n        re.fullmatch(r\"/git/blobs/[0-9a-f]{40}\", path)\n        or re.fullmatch(r\"/commits/[0-9a-f]{40}\", path)\n        or re.fullmatch(r\"/contents/\" + re.escape(GLOBAL_ENTRY_PREFIX)\n                        + r\"/(?:\" + \"|\".join(TARGET_SOURCES) + r\")\\.json\\?ref=main\", path)\n        or path == \"/issues/comments/\" + str(OWNER_ANCHOR)\n        or path == \"/actions/runs/\" + RUN\n        or path == \"/actions/runs/\" + RUN + \"/attempts/1/jobs?per_page=100\"\n        or re.fullmatch(r\"/actions/artifacts/[0-9]+\", path))\n    if not allowed:\n        raise RuntimeError(\"Endpoint outside the finite read-only route\")\n    if API_REQUESTS >= 750:\n        raise RuntimeError(\"Finite read-only REST budget exhausted\")\n    if HTTP_METADATA_DEADLINE is not None:\n        timeout = min(timeout, HTTP_METADATA_DEADLINE - time.monotonic())\n    API_REQUESTS += 1\n    context = {\"sequence\": API_REQUESTS, \"method\": \"GET\", \"host\": \"api.github.com\",\n               \"path\": path.split(\"?\", 1)[0], \"stage\": CONTROL_STAGE}\n    req = urllib.request.Request(API + path, method=\"GET\", headers={\n        \"Authorization\": \"Bearer \" + TOKEN, \"Accept\": \"application/vnd.github+json\",\n        \"User-Agent\": \"FFBA-Root361-artifact-only-original-check\",\n        \"X-GitHub-Api-Version\": \"2022-11-28\"})\n    try:\n        with HttpWallDeadline(timeout):\n            with urllib.request.build_opener(NoRedirect).open(req, timeout=timeout) as response:\n                status = response.status\n                raw = response.read(8 * 1024 * 1024 + 1)\n            if status != 200 or len(raw) > 8 * 1024 * 1024:\n                raise RuntimeError(\"Read-only JSON response status or size is invalid\")\n            return json.loads(raw)\n    except urllib.error.HTTPError as exc:\n        observe_http_failure(exc, context)\n        raise",
+    "current_entry_path_body": "def current_entry_path(target):\n    source = target[\"source\"][\"git_blob\"]\n    prefix = CONTINUATION_PREFIX if source in CONTINUED_SOURCES else GLOBAL_ENTRY_PREFIX\n    return prefix + \"/\" + source + \".json\"",
+    "pre_probe_absence_body": "def assert_continuation_paths_absent():\n    for target in TARGETS:\n        path = current_entry_path(target)\n        try:\n            api(\"/contents/\" + path + \"?ref=main\", timeout=15)\n        except urllib.error.HTTPError as exc:\n            if exc.code == 404 and NETWORK_BLOCKED is None:\n                continue\n            raise\n        raise RuntimeError(\"A globally fixed first-entry claim already exists; no overwrite or recursive continuation\")\n    SUMMARY[\"continuation_paths_absent_before_probe\"] = list(CONTINUED_SOURCES)\n    SUMMARY[\"current_claim_paths_absent_before_probe\"] = [current_entry_path(t) for t in TARGETS]",
+    "last_observed_request": {
+      "sequence": 297,
+      "status": 404,
+      "path": "/contents/research/checkpoints/ffba-left-tail-verified52/original_source_entries/85dbab3dd2d0ddea6bef02805f3385ab9369b201.json",
+      "expected_absence": true
+    },
+    "local_route_gap": "The fixed ec7b current continuation contents path is used by preflight but absent from api's finite GET allowlist. It fails locally before request298.",
+    "full_hash_live_reservation_passed": true,
+    "access_or_rate_denial_observed": false
+  },
+  "original_outcome": {
+    "targets": [
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenElevenEarlierResiduals",
+        "source": {
+          "bytes": 20844,
+          "sha256": "d3b5b7a8c4911844820fd1a2bd8103bb10457d33240694ff99885962205c01f6",
+          "git_blob": "85dbab3dd2d0ddea6bef02805f3385ab9369b201"
+        },
+        "status": "UNENTERED_BLOCKED",
+        "verification_status": null,
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "expected_public_theorem_audits": 1,
+        "expected_imported_axiom_reports": 1,
+        "expected_existing_api_type_checks": [],
+        "invocations": 0,
+        "record_path": "targets/target001.json",
+        "blocked_by": [
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenPhase49Twelve",
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenMiddlePortObstruction"
+        ],
+        "original_entry": null
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFortySixFourThreeActualPreimage",
+        "source": {
+          "bytes": 7119,
+          "git_blob": "ec7b534094dc33b218f272272f234f505a3528c4",
+          "sha256": "a45411c0ae3baa71c7d014e167237a075252132b1f51c3ba2d875bbf005bd136"
+        },
+        "status": "UNENTERED_BLOCKED",
+        "verification_status": null,
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "expected_public_theorem_audits": 1,
+        "expected_imported_axiom_reports": 1,
+        "expected_existing_api_type_checks": [],
+        "invocations": 0,
+        "record_path": "targets/target002.json",
+        "blocked_by": [
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseFortySixFourThreePreimage"
+        ],
+        "original_entry": null
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFortyEightZeroTwelveTenFourteenExclusion",
+        "source": {
+          "bytes": 15960,
+          "sha256": "96ac4fee0da445bdfc588f59f2d4a7dfab1311baa6175f14c4fcef76914bb1d0",
+          "git_blob": "247bf8b59737035fcb1b9a6f91862116e817960b"
+        },
+        "status": "UNENTERED_BLOCKED",
+        "verification_status": null,
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "expected_public_theorem_audits": 2,
+        "expected_imported_axiom_reports": 2,
+        "expected_existing_api_type_checks": [],
+        "invocations": 0,
+        "record_path": "targets/target003.json",
+        "blocked_by": [
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates"
+        ],
+        "original_entry": null
+      }
+    ],
+    "root_bindings": {},
+    "source_claims": 0,
+    "source_compiler_entries": 0,
+    "official_checker_calls": 0,
+    "imported_audit_calls": 0,
+    "private_probe_calls": 0,
+    "accepted_provider_copies": 0,
+    "accepted_provider_compiles": 0,
+    "accepted_provider_replays": 0,
+    "final_transport_status": "OFFICIAL_UPLOADER_NOT_INITIALIZED"
+  },
+  "qualification": "Three UNENTERED_BLOCKED records are preserved literally from the original final summary. No per-target receipt or native acceptance is invented. Existing original ec7b global file remains unchanged; no current continuation was created.",
+  "repair": "Only the exact legitimate ec7b continuation GET path is to be added after distinct review. Source hashes, original claim guards, denial behavior, provider identities and all native gates remain unchanged. This completed run is never rerun."
+}

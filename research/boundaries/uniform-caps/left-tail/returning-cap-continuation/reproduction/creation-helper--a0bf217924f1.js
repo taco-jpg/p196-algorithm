@@ -1,0 +1,17 @@
+async function createNext3Repair02Binding(index){
+ const repo="taco-jpg/p196-algorithm",base="https://api.github.com/repos/"+repo,key="next3r2_creation_"+index;
+ if(load(key))throw Error("Original creation already preserved; do not repeat");
+ if(load(key+"_attempt"))throw Error("Original attempt recorded; inspect before any action");
+ const f=load("next3r2_actual_bindings").files[index-1],cache=load("publish_tree_cache")||{};
+ async function get(path){const response=await tools.mcp__codex_apps__github_fetch({url:base+path});if(response.isError)throw Error(JSON.stringify(response));return{response,data:JSON.parse(response.structuredContent.content)};}
+ async function tree(sha){if(cache[sha])return cache[sha];const d=(await get("/git/trees/"+sha)).data;if(d.truncated)throw Error("Truncated tree");cache[sha]=d;store("publish_tree_cache",cache);return d;}
+ const head=(await get("/git/ref/heads/main")).data.object.sha,commit=(await get("/git/commits/"+head)).data;let sha=commit.tree.sha;const parts=f.path.split("/");for(const part of parts.slice(0,-1)){const e=(await tree(sha)).tree.find(x=>x.path===part);if(!e||e.type!=="tree")throw Error("Missing original claim parent");sha=e.sha;}if((await tree(sha)).tree.some(x=>x.path===parts.at(-1)))throw Error("Global original source claim exists");
+ const args={repository_full_name:repo,branch:"main",path:f.path,message:"P196: reserve exact three-source route repair02 target "+index+" for run"+f.binding.run_id+" attempt1",content:f.content_utf8};store(key+"_attempt",{arguments:args,absence_head:head,binding:f.content_identity});
+ const response=await tools.mcp__codex_apps__github_create_file(args);store(key+"_original_response",response);if(response.isError||!response.structuredContent?.commit_sha)throw Error("Original create_file unsuccessful; never repeat blindly");
+ const cs=response.structuredContent.commit_sha,reads=await Promise.allSettled([get("/commits/"+cs),tools.mcp__codex_apps__github_fetch_file({repository_full_name:repo,path:f.path,ref:cs,encoding:"utf-8"})]);for(const x of reads)if(x.status!=="fulfilled")throw Error("Creation readback failure "+String(x.reason));const full=reads[0].value,file=reads[1].value;
+ if(file.isError||file.structuredContent.content!==f.content_utf8||file.structuredContent.sha!==f.content_identity.git_blob)throw Error("Original file readback mismatch");
+ const d=full.data;if(d.sha!==cs||d.parents.length!==1||d.files.length!==1||d.files[0].filename!==f.path||d.files[0].status!=="added"||d.files[0].sha!==f.content_identity.git_blob)throw Error("Original creation not sole-added binding");
+ const result={tool:"mcp__codex_apps__github_create_file",source_git_blob:f.binding.source.git_blob,arguments:args,original_response:response,full_creation_commit:d,file_readback:file,full_creation_commit_response:full.response,absence_head:head};store(key,result);
+ const H=new Function(load("identity_helper").raw+";return {fileIdentity,gitBlobSha};")(),save=new Function("tools","store","H","repo",load("save_code")+";return save;")(tools,store,H,repo);const saved=await save(key+"_custody",result);
+ return{index,source:f.binding.source.git_blob,commit:cs,binding:f.content_identity,custody:saved.identity};
+}
