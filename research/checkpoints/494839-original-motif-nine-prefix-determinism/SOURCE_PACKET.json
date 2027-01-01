@@ -1,0 +1,283 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_NINE_PREFIX_DETERMINISM_SOURCE_V1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.OriginalMotifNinePrefixDeterminism",
+  "source": {
+    "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+    "bytes": 12683,
+    "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+  },
+  "driver": {
+    "git_blob": "659ee16f2cd4bae258d88330838587f56961c5f0",
+    "bytes": 2150,
+    "sha256": "e40d8241260a2b7b1ecaf44ea19c844336c5276621548e893c27edb0e02c5f39"
+  },
+  "full_source_utf8": "import P196.OriginalMotifNineRightDefect\n\n/-!\nCanonical prefix determinism for complete original preserving-nine edges.\nThe source left cap determines the low carry, the complementary high carry,\nthe actual overflow, the complete port, and the literal emitted prefix.\nTwo positive returned paths with the same initial left cap therefore share\ntheir prefix and interface schedules throughout their common finite horizon.\n\nThe complete original MotifEdge hypotheses retain all right caps, true\ncenters, finish states, and cut layouts. No existence, safety, actual196\nentry, universal exclusion, or arbitrary-calendar sufficiency is asserted.\n\nThe private carry/value adapters are literal reuse from Numeric,\nZeroRightEdge, NineRightDefect, and the reviewed NineReturnSigns source.\nThe backward high-carry trace adapters are literal qualified Square reuse.\nTheir whole defining sources and exact extents are retained in REUSE.json.\nSOURCE_ONLY_UNCOMPILED. No compiler, native invocation, or grid was run.\n-/\nnamespace P196.OriginalMotifNinePrefixDeterminism\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifPortBalance (transition_mass_balance)\nopen P196.OriginalMotifNineRightDefect\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate def listValue : List Nat → Nat\n  | [] => 0\n  | q :: xs => q + 10 * listValue xs\n\nprivate theorem value_list (xs : List Nat) :\n    value (fun i => xs.getD i 0) xs.length = listValue xs := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n    rw [List.length_cons, value_shift]\n    change q + 10 * value (fun i => xs.getD i 0) xs.length =\n      q + 10 * listValue xs\n    rw [ih]\n\nprivate def endCarry : Nat → List Nat → Nat\n  | c, [] => c\n  | c, q :: xs => endCarry ((q + c) / 10) xs\n\nprivate theorem end_append (c : Nat) (xs ys : List Nat) :\n    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)\n\nprivate theorem path_end {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) :\n    endCarry s.low xs = t.low := by\n  induction h with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n      have hl : t.low = (q + s.low) / 10 := by\n        rw [he.2.2.2.2]\n        rfl\n      change endCarry ((q + s.low) / 10) xs = u.low\n      rw [← hl]\n      exact ih\n\nprivate theorem endCarry_value (c : Nat) (xs : List Nat) :\n    endCarry c xs = (listValue xs + c) / 10 ^ xs.length := by\n  induction xs generalizing c with\n  | nil =>\n    simp only [endCarry, listValue, List.length_nil, Nat.pow_zero,\n      Nat.zero_add, Nat.div_one]\n  | cons q xs ih =>\n    rw [endCarry, ih, listValue, List.length_cons]\n    have hd := Nat.add_mul_div_left (q + c) (listValue xs)\n      (by decide : 0 < (10 : Nat))\n    calc\n      (listValue xs + (q + c) / 10) / 10 ^ xs.length =\n          ((q + c) / 10 + listValue xs) / 10 ^ xs.length := by\n        rw [Nat.add_comm (listValue xs)]\n      _ = ((q + c + 10 * listValue xs) / 10) / 10 ^ xs.length := by\n        rw [hd]\n      _ = (q + c + 10 * listValue xs) / (10 * 10 ^ xs.length) :=\n        Nat.div_div_eq_div_mul _ _ _\n      _ = (q + 10 * listValue xs + c) / 10 ^ (xs.length + 1) := by\n        rw [Nat.pow_succ]\n        congr 1 <;> omega\n\nprivate theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩\n\nprivate theorem singleton_nine_loop_carries {s : State}\n    (hp : PairPath s [9] [9] s) :\n    s.low + s.high = 1 := by\n  obtain ⟨hstep, houtput⟩ := singleton_loop_data hp\n  have hhead := congrArg (fun xs : List Nat => xs.getD 0 0) houtput\n  change (9 : Nat) = emit s 9 s.high at hhead\n  have hmass := transition_mass_balance hstep\n  rw [← hhead] at hmass\n  omega\n\nprivate def Trace (B : List Nat) (p : Nat → State) : Prop :=\n  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))\n\nprivate theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high := by\n  intro d\n  induction d with\n  | zero => simpa only [Nat.sub_zero] using (fun _ : 0 ≤ B.length => he)\n  | succ d ih =>\n    intro hd\n    have h := ih (by omega)\n    let i := B.length-(d+1)\n    have hi : i < B.length := by dsimp [i]; omega\n    have hs : i+1 = B.length-d := by dsimp [i]; omega\n    have a := (hp i hi).2.2.2.1\n    have b := (hr i hi).2.2.2.1\n    rw [hs] at a b\n    change (p i).high ≤ (r i).high\n    omega\n\nprivate theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high := by\n  have h := trace_high_mono_back B p r hp hr he (B.length-i) (by omega)\n  rwa [show B.length-(B.length-i) = i by omega] at h\n\nprivate theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i := by\n  have hh : ∀ i, i ≤ B.length → (p i).high = (r i).high := by\n    intro i hi\n    exact Nat.le_antisymm\n      (trace_high_mono B p r hp hr (Nat.le_of_eq he) i hi)\n      (trace_high_mono B r p hr hp (Nat.le_of_eq he.symm) i hi)\n  intro i\n  induction i with\n  | zero => exact fun _ => h0\n  | succ i ih =>\n    intro hi\n    have a := (hp i (by omega)).2.2.2.2\n    have b := (hr i (by omega)).2.2.2.2\n    rw [ih (by omega), hh (i+1) hi] at a\n    exact a.trans b.symm\n\nprivate theorem path_reverse_high {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    endCarry t.high xs.reverse = s.high := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    rw [List.reverse_cons, end_append, ih]\n    change (q + t.high) / 10 = s.high\n    exact he.2.2.2.1\n\nprivate theorem path_same_start_endhigh\n    {s t u : State} {xs ys zs : List Nat}\n    (hp : PairPath s xs ys t) (hr : PairPath s xs zs u)\n    (hh : t.high = u.high) :\n    ys = zs ∧ t = u := by\n  obtain ⟨p, hp0, hpe, hpath, hys⟩ := hp.realization\n  obtain ⟨r, hr0, hre, hrpath, hzs⟩ := hr.realization\n  have hall := trace_agree xs p r hpath hrpath\n    (hp0.trans hr0.symm) (by rw [hpe, hre]; exact hh)\n  have hout : ys = zs := by\n    rw [hys, hzs]\n    congr 1\n    funext i\n    rw [hall i.val (by omega), hall (i.val + 1) (by omega)]\n  have hend : t = u :=\n    hpe.symm.trans ((hall xs.length (Nat.le_refl _)).trans hre)\n  exact ⟨hout, hend⟩\n\n/-- The complete source left cap fixes both loop carries and the actual\noverflow. The displayed quotients use the original positional value,\nincluding the reversed literal prefix; no suffix is substituted. -/\ntheorem nine_prefix_determines_carries {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]) :\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length := by\n  have hloop : PairPath e.port [9] [9] e.port := by\n    simpa only [hInput, hOutput] using e.loop\n  have hcomp := singleton_nine_loop_carries hloop\n  have hlow := path_end e.prefixPath\n  change endCarry 0 a.left = e.port.low at hlow\n  have hhigh := path_reverse_high e.prefixPath\n  change endCarry e.port.high a.left.reverse = e.overflow at hhigh\n  refine ⟨?_, by omega, ?_⟩\n  · calc\n      e.port.low = endCarry 0 a.left := hlow.symm\n      _ = (listValue a.left + 0) / 10 ^ a.left.length :=\n        endCarry_value 0 a.left\n      _ = value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length := by rw [Nat.add_zero, value_list]\n  · calc\n      e.overflow = endCarry e.port.high a.left.reverse := hhigh.symm\n      _ = (listValue a.left.reverse + e.port.high) /\n          10 ^ a.left.reverse.length := endCarry_value e.port.high a.left.reverse\n      _ = (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length := by\n        rw [← value_list, List.length_reverse]\n\n/-- Two complete preserving-nine edges with the same literal input prefix\nhave the same overflow, full original loop port, and emitted prefix.\nThe right caps, centers, terminal states and gains may differ. -/\ntheorem nine_same_left_same_prefix {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left) :\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft := by\n  have aeq := nine_prefix_determines_carries e ha he\n  have ceq := nine_prefix_determines_carries v hc hv\n  have hlow : e.port.low = v.port.low := by\n    rw [aeq.1, ceq.1, hleft]\n  have hhigh : e.port.high = v.port.high := by\n    rw [aeq.2.1, ceq.2.1, hlow]\n  have hoverflow : e.overflow = v.overflow := by\n    rw [aeq.2.2, ceq.2.2, hleft, hhigh]\n  have hvpath :\n      PairPath (initial e.overflow) a.left v.outLeft v.port := by\n    rw [hoverflow, hleft]\n    exact v.prefixPath\n  obtain ⟨hout, hport⟩ :=\n    path_same_start_endhigh e.prefixPath hvpath hhigh\n  exact ⟨hoverflow, hport, hout⟩\n\nprivate theorem returned_nine_prefix_data\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hInitial : (f 0).motif = [9]) :\n    ∀ j (hj : j < p),\n      (f j).motif = [9] ∧ (e j hj).outMotif = [9] ∧\n        (e j hj).outLeft = (f (j + 1)).left := by\n  have hm := (returned_singleton_nine_phase_constraint\n    p hp f e hreturn hInitial).1\n  intro j hj\n  have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n  have hout := hrigid.2.2.2.1.trans (hm (j + 1) (by omega))\n  have hnonempty : (f (j + 1)).motif ≠ [] := by\n    rw [hm (j + 1) (by omega)]\n    intro hnil\n    cases hnil\n  have hgain := hrigid.2.2.1 hnonempty\n  have hleft := (e j hj).left_layout\n  rw [hgain, hrigid.2.1] at hleft\n  have halign : (e j hj).outLeft = (f (j + 1)).left := by\n    simpa only [motifPower, List.append_nil] using hleft\n  exact ⟨hm j (by omega), hout, halign⟩\n\n/-- Full return supplies the prefix alignment automatically. Two complete\nreturned nine paths starting at the same left cap have identical prefix,\noverflow and full-port schedules on their common finite horizon.\nTheir periods and complete right caps need not be equal. -/\ntheorem returned_nine_same_left_same_schedule\n    (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left) :\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft) := by\n  have hf := returned_nine_prefix_data p hp f e hfreturn hfInitial\n  have hg := returned_nine_prefix_data q hq g v hgreturn hgInitial\n  have hprefix : ∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left := by\n    intro n\n    induction n with\n    | zero =>\n      intro _ _\n      exact hleft\n    | succ n ih =>\n      intro hnp hnq\n      have hnp' : n < p := by omega\n      have hnq' : n < q := by omega\n      have af := hf n hnp'\n      have ag := hg n hnq'\n      have hs := nine_same_left_same_prefix (e n hnp') (v n hnq')\n        af.1 af.2.1 ag.1 ag.2.1 (ih (by omega) (by omega))\n      exact af.2.2.symm.trans (hs.2.2.trans ag.2.2)\n  refine ⟨hprefix, ?_⟩\n  intro n hnp hnq\n  have af := hf n hnp\n  have ag := hg n hnq\n  exact nine_same_left_same_prefix (e n hnp) (v n hnq)\n    af.1 af.2.1 ag.1 ag.2.1 (hprefix n (by omega) (by omega))\n\n#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries\n#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix\n#print axioms P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule\n\nend P196.OriginalMotifNinePrefixDeterminism\n",
+  "complete_public_type_driver": "import P196.OriginalMotifNinePrefixDeterminism\n\nnamespace OriginalMotifNinePrefixDeterminismImportedPublicTypes\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifNinePrefixDeterminism\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]),\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length :=\n  @P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries\n\nexample : ∀ {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left),\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft :=\n  @P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix\n\nexample : ∀ (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left),\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft) :=\n  @P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule\n\n#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries\n#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix\n#print axioms P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule\n\nend OriginalMotifNinePrefixDeterminismImportedPublicTypes\n",
+  "public_declarations": [
+    {
+      "name": "nine_prefix_determines_carries",
+      "full_declaration": "theorem nine_prefix_determines_carries {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]) :\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length := by\n  have hloop : PairPath e.port [9] [9] e.port := by\n    simpa only [hInput, hOutput] using e.loop\n  have hcomp := singleton_nine_loop_carries hloop\n  have hlow := path_end e.prefixPath\n  change endCarry 0 a.left = e.port.low at hlow\n  have hhigh := path_reverse_high e.prefixPath\n  change endCarry e.port.high a.left.reverse = e.overflow at hhigh\n  refine ⟨?_, by omega, ?_⟩\n  · calc\n      e.port.low = endCarry 0 a.left := hlow.symm\n      _ = (listValue a.left + 0) / 10 ^ a.left.length :=\n        endCarry_value 0 a.left\n      _ = value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length := by rw [Nat.add_zero, value_list]\n  · calc\n      e.overflow = endCarry e.port.high a.left.reverse := hhigh.symm\n      _ = (listValue a.left.reverse + e.port.high) /\n          10 ^ a.left.reverse.length := endCarry_value e.port.high a.left.reverse\n      _ = (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length := by\n        rw [← value_list, List.length_reverse]",
+      "start_byte": 7134,
+      "end_byte": 8580,
+      "full_header": "theorem nine_prefix_determines_carries {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]) :\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length",
+      "complete_declaration_identity": {
+        "git_blob": "c960aef5caeb3b3016c9b3896e174d1aa5c5a5b2",
+        "bytes": 1446,
+        "sha256": "fffdead2083372796a100357c895eb5be1f3599ae0f88237a8f78115501d40bd"
+      }
+    },
+    {
+      "name": "nine_same_left_same_prefix",
+      "full_declaration": "theorem nine_same_left_same_prefix {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left) :\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft := by\n  have aeq := nine_prefix_determines_carries e ha he\n  have ceq := nine_prefix_determines_carries v hc hv\n  have hlow : e.port.low = v.port.low := by\n    rw [aeq.1, ceq.1, hleft]\n  have hhigh : e.port.high = v.port.high := by\n    rw [aeq.2.1, ceq.2.1, hlow]\n  have hoverflow : e.overflow = v.overflow := by\n    rw [aeq.2.2, ceq.2.2, hleft, hhigh]\n  have hvpath :\n      PairPath (initial e.overflow) a.left v.outLeft v.port := by\n    rw [hoverflow, hleft]\n    exact v.prefixPath\n  obtain ⟨hout, hport⟩ :=\n    path_same_start_endhigh e.prefixPath hvpath hhigh\n  exact ⟨hoverflow, hport, hout⟩",
+      "start_byte": 8791,
+      "end_byte": 9696,
+      "full_header": "theorem nine_same_left_same_prefix {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left) :\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft",
+      "complete_declaration_identity": {
+        "git_blob": "2ba74d4d1b08487e626e2221788baafff83ce2c4",
+        "bytes": 905,
+        "sha256": "e1512e5aac6cfb859bc20b4dae9f3de0ec9bb4425832ecd895f3cb08fbcd8505"
+      }
+    },
+    {
+      "name": "returned_nine_same_left_same_schedule",
+      "full_declaration": "theorem returned_nine_same_left_same_schedule\n    (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left) :\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft) := by\n  have hf := returned_nine_prefix_data p hp f e hfreturn hfInitial\n  have hg := returned_nine_prefix_data q hq g v hgreturn hgInitial\n  have hprefix : ∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left := by\n    intro n\n    induction n with\n    | zero =>\n      intro _ _\n      exact hleft\n    | succ n ih =>\n      intro hnp hnq\n      have hnp' : n < p := by omega\n      have hnq' : n < q := by omega\n      have af := hf n hnp'\n      have ag := hg n hnq'\n      have hs := nine_same_left_same_prefix (e n hnp') (v n hnq')\n        af.1 af.2.1 ag.1 ag.2.1 (ih (by omega) (by omega))\n      exact af.2.2.symm.trans (hs.2.2.trans ag.2.2)\n  refine ⟨hprefix, ?_⟩\n  intro n hnp hnq\n  have af := hf n hnp\n  have ag := hg n hnq\n  exact nine_same_left_same_prefix (e n hnp) (v n hnq)\n    af.1 af.2.1 ag.1 ag.2.1 (hprefix n (by omega) (by omega))",
+      "start_byte": 10908,
+      "end_byte": 12378,
+      "full_header": "theorem returned_nine_same_left_same_schedule\n    (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left) :\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft)",
+      "complete_declaration_identity": {
+        "git_blob": "cbb587d1ea878d0e5db7b5460a949458f047f94d",
+        "bytes": 1470,
+        "sha256": "4d1c2645918247957089c2012c92a0a6d2ea4757b768fa8d1ad372a78fb75174"
+      }
+    }
+  ],
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries",
+    "P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix",
+    "P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule"
+  ],
+  "counts": {
+    "declarations": 18,
+    "private": 15,
+    "public_types": 3,
+    "axiom_audits": 3,
+    "literal_private_reuse": 12
+  },
+  "copied_private_declarations": [
+    {
+      "name": "listValue",
+      "full_declaration": "private def listValue : List Nat → Nat\n  | [] => 0\n  | q :: xs => q + 10 * listValue xs",
+      "start_byte": 1667,
+      "end_byte": 1756,
+      "module": "P196.OriginalMotifNineReturnSigns",
+      "source": {
+        "git_blob": "69887b64608e4b069a988865ddf80beb6555bfc6",
+        "bytes": 27108,
+        "sha256": "71d1a5f1d569fb625a661272a6237885183ec87b5405dfff8b92bbfbc18cc5b6"
+      },
+      "source_start_utf16": 1667,
+      "source_end_utf16": 1754
+    },
+    {
+      "name": "value_list",
+      "full_declaration": "private theorem value_list (xs : List Nat) :\n    value (fun i => xs.getD i 0) xs.length = listValue xs := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n    rw [List.length_cons, value_shift]\n    change q + 10 * value (fun i => xs.getD i 0) xs.length =\n      q + 10 * listValue xs\n    rw [ih]",
+      "start_byte": 1758,
+      "end_byte": 2061,
+      "module": "P196.OriginalMotifNineReturnSigns",
+      "source": {
+        "git_blob": "69887b64608e4b069a988865ddf80beb6555bfc6",
+        "bytes": 27108,
+        "sha256": "71d1a5f1d569fb625a661272a6237885183ec87b5405dfff8b92bbfbc18cc5b6"
+      },
+      "source_start_utf16": 1756,
+      "source_end_utf16": 2059
+    },
+    {
+      "name": "endCarry",
+      "full_declaration": "private def endCarry : Nat → List Nat → Nat\n  | c, [] => c\n  | c, q :: xs => endCarry ((q + c) / 10) xs",
+      "start_byte": 2186,
+      "end_byte": 2293,
+      "module": "P196.OriginalMotifNineReturnSigns",
+      "source": {
+        "git_blob": "69887b64608e4b069a988865ddf80beb6555bfc6",
+        "bytes": 27108,
+        "sha256": "71d1a5f1d569fb625a661272a6237885183ec87b5405dfff8b92bbfbc18cc5b6"
+      },
+      "source_start_utf16": 2184,
+      "source_end_utf16": 2287
+    },
+    {
+      "name": "end_append",
+      "full_declaration": "private theorem end_append (c : Nat) (xs ys : List Nat) :\n    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)",
+      "start_byte": 2295,
+      "end_byte": 2554,
+      "module": "P196.OriginalMotifNineReturnSigns",
+      "source": {
+        "git_blob": "69887b64608e4b069a988865ddf80beb6555bfc6",
+        "bytes": 27108,
+        "sha256": "71d1a5f1d569fb625a661272a6237885183ec87b5405dfff8b92bbfbc18cc5b6"
+      },
+      "source_start_utf16": 2289,
+      "source_end_utf16": 2548
+    },
+    {
+      "name": "path_end",
+      "full_declaration": "private theorem path_end {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) :\n    endCarry s.low xs = t.low := by\n  induction h with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n      have hl : t.low = (q + s.low) / 10 := by\n        rw [he.2.2.2.2]\n        rfl\n      change endCarry ((q + s.low) / 10) xs = u.low\n      rw [← hl]\n      exact ih",
+      "start_byte": 2556,
+      "end_byte": 2920,
+      "module": "P196.OriginalMotifNineReturnSigns",
+      "source": {
+        "git_blob": "69887b64608e4b069a988865ddf80beb6555bfc6",
+        "bytes": 27108,
+        "sha256": "71d1a5f1d569fb625a661272a6237885183ec87b5405dfff8b92bbfbc18cc5b6"
+      },
+      "source_start_utf16": 2550,
+      "source_end_utf16": 2912
+    },
+    {
+      "name": "endCarry_value",
+      "full_declaration": "private theorem endCarry_value (c : Nat) (xs : List Nat) :\n    endCarry c xs = (listValue xs + c) / 10 ^ xs.length := by\n  induction xs generalizing c with\n  | nil =>\n    simp only [endCarry, listValue, List.length_nil, Nat.pow_zero,\n      Nat.zero_add, Nat.div_one]\n  | cons q xs ih =>\n    rw [endCarry, ih, listValue, List.length_cons]\n    have hd := Nat.add_mul_div_left (q + c) (listValue xs)\n      (by decide : 0 < (10 : Nat))\n    calc\n      (listValue xs + (q + c) / 10) / 10 ^ xs.length =\n          ((q + c) / 10 + listValue xs) / 10 ^ xs.length := by\n        rw [Nat.add_comm (listValue xs)]\n      _ = ((q + c + 10 * listValue xs) / 10) / 10 ^ xs.length := by\n        rw [hd]\n      _ = (q + c + 10 * listValue xs) / (10 * 10 ^ xs.length) :=\n        Nat.div_div_eq_div_mul _ _ _\n      _ = (q + 10 * listValue xs + c) / 10 ^ (xs.length + 1) := by\n        rw [Nat.pow_succ]\n        congr 1 <;> omega",
+      "start_byte": 5024,
+      "end_byte": 5928,
+      "module": "P196.OriginalMotifNineReturnSigns",
+      "source": {
+        "git_blob": "69887b64608e4b069a988865ddf80beb6555bfc6",
+        "bytes": 27108,
+        "sha256": "71d1a5f1d569fb625a661272a6237885183ec87b5405dfff8b92bbfbc18cc5b6"
+      },
+      "source_start_utf16": 4976,
+      "source_end_utf16": 5880
+    },
+    {
+      "name": "singleton_loop_data",
+      "full_declaration": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩",
+      "start_byte": 4412,
+      "end_byte": 4651,
+      "module": "P196.OriginalMotifNineReturnSigns",
+      "source": {
+        "git_blob": "69887b64608e4b069a988865ddf80beb6555bfc6",
+        "bytes": 27108,
+        "sha256": "71d1a5f1d569fb625a661272a6237885183ec87b5405dfff8b92bbfbc18cc5b6"
+      },
+      "source_start_utf16": 4376,
+      "source_end_utf16": 4609
+    },
+    {
+      "name": "singleton_nine_loop_carries",
+      "full_declaration": "private theorem singleton_nine_loop_carries {s : State}\n    (hp : PairPath s [9] [9] s) :\n    s.low + s.high = 1 := by\n  obtain ⟨hstep, houtput⟩ := singleton_loop_data hp\n  have hhead := congrArg (fun xs : List Nat => xs.getD 0 0) houtput\n  change (9 : Nat) = emit s 9 s.high at hhead\n  have hmass := transition_mass_balance hstep\n  rw [← hhead] at hmass\n  omega",
+      "start_byte": 4653,
+      "end_byte": 5021,
+      "module": "P196.OriginalMotifNineReturnSigns",
+      "source": {
+        "git_blob": "69887b64608e4b069a988865ddf80beb6555bfc6",
+        "bytes": 27108,
+        "sha256": "71d1a5f1d569fb625a661272a6237885183ec87b5405dfff8b92bbfbc18cc5b6"
+      },
+      "source_start_utf16": 4611,
+      "source_end_utf16": 4973
+    },
+    {
+      "name": "Trace",
+      "full_declaration": "private def Trace (B : List Nat) (p : Nat → State) : Prop :=\n  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))",
+      "start_byte": 652,
+      "end_byte": 780,
+      "module": "P196.OriginalMotifSquare",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "source_start_utf16": 652,
+      "source_end_utf16": 774
+    },
+    {
+      "name": "trace_high_mono_back",
+      "full_declaration": "private theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high := by\n  intro d\n  induction d with\n  | zero => simpa only [Nat.sub_zero] using (fun _ : 0 ≤ B.length => he)\n  | succ d ih =>\n    intro hd\n    have h := ih (by omega)\n    let i := B.length-(d+1)\n    have hi : i < B.length := by dsimp [i]; omega\n    have hs : i+1 = B.length-d := by dsimp [i]; omega\n    have a := (hp i hi).2.2.2.1\n    have b := (hr i hi).2.2.2.1\n    rw [hs] at a b\n    change (p i).high ≤ (r i).high\n    omega",
+      "start_byte": 1355,
+      "end_byte": 2033,
+      "module": "P196.OriginalMotifSquare",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "source_start_utf16": 1337,
+      "source_end_utf16": 1999
+    },
+    {
+      "name": "trace_high_mono",
+      "full_declaration": "private theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high := by\n  have h := trace_high_mono_back B p r hp hr he (B.length-i) (by omega)\n  rwa [show B.length-(B.length-i) = i by omega] at h",
+      "start_byte": 2035,
+      "end_byte": 2391,
+      "module": "P196.OriginalMotifSquare",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "source_start_utf16": 2001,
+      "source_end_utf16": 2349
+    },
+    {
+      "name": "trace_agree",
+      "full_declaration": "private theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i := by\n  have hh : ∀ i, i ≤ B.length → (p i).high = (r i).high := by\n    intro i hi\n    exact Nat.le_antisymm\n      (trace_high_mono B p r hp hr (Nat.le_of_eq he) i hi)\n      (trace_high_mono B r p hr hp (Nat.le_of_eq he.symm) i hi)\n  intro i\n  induction i with\n  | zero => exact fun _ => h0\n  | succ i ih =>\n    intro hi\n    have a := (hp i (by omega)).2.2.2.2\n    have b := (hr i (by omega)).2.2.2.2\n    rw [ih (by omega), hh (i+1) hi] at a\n    exact a.trans b.symm",
+      "start_byte": 2791,
+      "end_byte": 3478,
+      "module": "P196.OriginalMotifSquare",
+      "source": {
+        "git_blob": "ff353760d30b227fbcc9e4f050d0908cd2f4c0b9",
+        "bytes": 10393,
+        "sha256": "d438001521f09819edd64750f1884eac9ac8df6909e698aa1093e91508ab43aa"
+      },
+      "source_start_utf16": 2741,
+      "source_end_utf16": 3414
+    }
+  ],
+  "scope": {
+    "single_edge": "The complete source left prefix fixes the low/high carries, actual overflow, full original port, and literal emitted prefix for preserving-nine edges.",
+    "returned_paths": "Two positive complete returned paths with the same initial left cap share their prefix/interface schedules on the common finite horizon. Periods and complete right caps need not coincide.",
+    "retained": "All original right caps, true centers, terminal states, gains, and cut layouts remain in MotifEdge hypotheses.",
+    "not_claimed": [
+      "A full returned path exists",
+      "A universal nine exclusion",
+      "A safe certificate",
+      "An actual196 entry",
+      "Native or kernel qualification"
+    ]
+  },
+  "execution": {
+    "source_executed": false,
+    "driver_executed": false,
+    "grid_executed": false,
+    "native_actions": 0,
+    "ref_actions": 0
+  },
+  "history": {
+    "unentered_driver_layout": {
+      "git_blob": "9037257ff4c4de493433f1aea365844e61d5f0e9",
+      "bytes": 5193,
+      "sha256": "b8b1b4d7ab62e39ea121f938c4abdc9beea3e09f5dfa6987b08ff739c4858462"
+    },
+    "earlier_source_packet": {
+      "git_blob": "ff52e523c781147114a08fc68e09f500d7370f06",
+      "bytes": 28597,
+      "sha256": "919c074499807ab4545c8020a23ccab437034acd94d701580bdae238995e850c"
+    },
+    "pre_entry_final_declaration_extent_projection": {
+      "git_blob": "91f92cdc06bacbfea4458854e143e54403665d70",
+      "bytes": 33384,
+      "sha256": "2bf577ec31651274c62ec24e1e305324551ba5cfda96054973106588fcd45579"
+    },
+    "pre_entry_donor_byte_extent_projection": {
+      "git_blob": "54a9d378166758b7262de2710bd740ce30528b51",
+      "bytes": 33303,
+      "sha256": "2178ada802fc0973df4370d1d810b37e484c914d874f310286a1f772ceb7b8ef"
+    }
+  },
+  "current_complete_literal_reuse": {
+    "git_blob": "2814c65bc980ff10be49ea0f2b60764d82128332",
+    "bytes": 195201,
+    "sha256": "ee7c002488627510d83f9f14921d213c3968d783b57fad1a96af9e533833f9a6"
+  }
+}

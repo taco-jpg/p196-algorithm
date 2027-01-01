@@ -1,0 +1,1578 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_IMPORTED_TYPES_API_V1",
+  "status": "COMPLETE_SOURCE_ONLY_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalMotifNinePrefixDeterminism",
+    "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+    "source": {
+      "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+      "bytes": 12683,
+      "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+    },
+    "driver": {
+      "git_blob": "659ee16f2cd4bae258d88330838587f56961c5f0",
+      "bytes": 2150,
+      "sha256": "e40d8241260a2b7b1ecaf44ea19c844336c5276621548e893c27edb0e02c5f39"
+    },
+    "full_source_utf8": "import P196.OriginalMotifNineRightDefect\n\n/-!\nCanonical prefix determinism for complete original preserving-nine edges.\nThe source left cap determines the low carry, the complementary high carry,\nthe actual overflow, the complete port, and the literal emitted prefix.\nTwo positive returned paths with the same initial left cap therefore share\ntheir prefix and interface schedules throughout their common finite horizon.\n\nThe complete original MotifEdge hypotheses retain all right caps, true\ncenters, finish states, and cut layouts. No existence, safety, actual196\nentry, universal exclusion, or arbitrary-calendar sufficiency is asserted.\n\nThe private carry/value adapters are literal reuse from Numeric,\nZeroRightEdge, NineRightDefect, and the reviewed NineReturnSigns source.\nThe backward high-carry trace adapters are literal qualified Square reuse.\nTheir whole defining sources and exact extents are retained in REUSE.json.\nSOURCE_ONLY_UNCOMPILED. No compiler, native invocation, or grid was run.\n-/\nnamespace P196.OriginalMotifNinePrefixDeterminism\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifCycleBudget\nopen P196.OriginalMotifPortBalance (transition_mass_balance)\nopen P196.OriginalMotifNineRightDefect\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate def listValue : List Nat → Nat\n  | [] => 0\n  | q :: xs => q + 10 * listValue xs\n\nprivate theorem value_list (xs : List Nat) :\n    value (fun i => xs.getD i 0) xs.length = listValue xs := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n    rw [List.length_cons, value_shift]\n    change q + 10 * value (fun i => xs.getD i 0) xs.length =\n      q + 10 * listValue xs\n    rw [ih]\n\nprivate def endCarry : Nat → List Nat → Nat\n  | c, [] => c\n  | c, q :: xs => endCarry ((q + c) / 10) xs\n\nprivate theorem end_append (c : Nat) (xs ys : List Nat) :\n    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)\n\nprivate theorem path_end {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) :\n    endCarry s.low xs = t.low := by\n  induction h with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n      have hl : t.low = (q + s.low) / 10 := by\n        rw [he.2.2.2.2]\n        rfl\n      change endCarry ((q + s.low) / 10) xs = u.low\n      rw [← hl]\n      exact ih\n\nprivate theorem endCarry_value (c : Nat) (xs : List Nat) :\n    endCarry c xs = (listValue xs + c) / 10 ^ xs.length := by\n  induction xs generalizing c with\n  | nil =>\n    simp only [endCarry, listValue, List.length_nil, Nat.pow_zero,\n      Nat.zero_add, Nat.div_one]\n  | cons q xs ih =>\n    rw [endCarry, ih, listValue, List.length_cons]\n    have hd := Nat.add_mul_div_left (q + c) (listValue xs)\n      (by decide : 0 < (10 : Nat))\n    calc\n      (listValue xs + (q + c) / 10) / 10 ^ xs.length =\n          ((q + c) / 10 + listValue xs) / 10 ^ xs.length := by\n        rw [Nat.add_comm (listValue xs)]\n      _ = ((q + c + 10 * listValue xs) / 10) / 10 ^ xs.length := by\n        rw [hd]\n      _ = (q + c + 10 * listValue xs) / (10 * 10 ^ xs.length) :=\n        Nat.div_div_eq_div_mul _ _ _\n      _ = (q + 10 * listValue xs + c) / 10 ^ (xs.length + 1) := by\n        rw [Nat.pow_succ]\n        congr 1 <;> omega\n\nprivate theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩\n\nprivate theorem singleton_nine_loop_carries {s : State}\n    (hp : PairPath s [9] [9] s) :\n    s.low + s.high = 1 := by\n  obtain ⟨hstep, houtput⟩ := singleton_loop_data hp\n  have hhead := congrArg (fun xs : List Nat => xs.getD 0 0) houtput\n  change (9 : Nat) = emit s 9 s.high at hhead\n  have hmass := transition_mass_balance hstep\n  rw [← hhead] at hmass\n  omega\n\nprivate def Trace (B : List Nat) (p : Nat → State) : Prop :=\n  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))\n\nprivate theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high := by\n  intro d\n  induction d with\n  | zero => simpa only [Nat.sub_zero] using (fun _ : 0 ≤ B.length => he)\n  | succ d ih =>\n    intro hd\n    have h := ih (by omega)\n    let i := B.length-(d+1)\n    have hi : i < B.length := by dsimp [i]; omega\n    have hs : i+1 = B.length-d := by dsimp [i]; omega\n    have a := (hp i hi).2.2.2.1\n    have b := (hr i hi).2.2.2.1\n    rw [hs] at a b\n    change (p i).high ≤ (r i).high\n    omega\n\nprivate theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high := by\n  have h := trace_high_mono_back B p r hp hr he (B.length-i) (by omega)\n  rwa [show B.length-(B.length-i) = i by omega] at h\n\nprivate theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i := by\n  have hh : ∀ i, i ≤ B.length → (p i).high = (r i).high := by\n    intro i hi\n    exact Nat.le_antisymm\n      (trace_high_mono B p r hp hr (Nat.le_of_eq he) i hi)\n      (trace_high_mono B r p hr hp (Nat.le_of_eq he.symm) i hi)\n  intro i\n  induction i with\n  | zero => exact fun _ => h0\n  | succ i ih =>\n    intro hi\n    have a := (hp i (by omega)).2.2.2.2\n    have b := (hr i (by omega)).2.2.2.2\n    rw [ih (by omega), hh (i+1) hi] at a\n    exact a.trans b.symm\n\nprivate theorem path_reverse_high {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    endCarry t.high xs.reverse = s.high := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    rw [List.reverse_cons, end_append, ih]\n    change (q + t.high) / 10 = s.high\n    exact he.2.2.2.1\n\nprivate theorem path_same_start_endhigh\n    {s t u : State} {xs ys zs : List Nat}\n    (hp : PairPath s xs ys t) (hr : PairPath s xs zs u)\n    (hh : t.high = u.high) :\n    ys = zs ∧ t = u := by\n  obtain ⟨p, hp0, hpe, hpath, hys⟩ := hp.realization\n  obtain ⟨r, hr0, hre, hrpath, hzs⟩ := hr.realization\n  have hall := trace_agree xs p r hpath hrpath\n    (hp0.trans hr0.symm) (by rw [hpe, hre]; exact hh)\n  have hout : ys = zs := by\n    rw [hys, hzs]\n    congr 1\n    funext i\n    rw [hall i.val (by omega), hall (i.val + 1) (by omega)]\n  have hend : t = u :=\n    hpe.symm.trans ((hall xs.length (Nat.le_refl _)).trans hre)\n  exact ⟨hout, hend⟩\n\n/-- The complete source left cap fixes both loop carries and the actual\noverflow. The displayed quotients use the original positional value,\nincluding the reversed literal prefix; no suffix is substituted. -/\ntheorem nine_prefix_determines_carries {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]) :\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length := by\n  have hloop : PairPath e.port [9] [9] e.port := by\n    simpa only [hInput, hOutput] using e.loop\n  have hcomp := singleton_nine_loop_carries hloop\n  have hlow := path_end e.prefixPath\n  change endCarry 0 a.left = e.port.low at hlow\n  have hhigh := path_reverse_high e.prefixPath\n  change endCarry e.port.high a.left.reverse = e.overflow at hhigh\n  refine ⟨?_, by omega, ?_⟩\n  · calc\n      e.port.low = endCarry 0 a.left := hlow.symm\n      _ = (listValue a.left + 0) / 10 ^ a.left.length :=\n        endCarry_value 0 a.left\n      _ = value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length := by rw [Nat.add_zero, value_list]\n  · calc\n      e.overflow = endCarry e.port.high a.left.reverse := hhigh.symm\n      _ = (listValue a.left.reverse + e.port.high) /\n          10 ^ a.left.reverse.length := endCarry_value e.port.high a.left.reverse\n      _ = (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length := by\n        rw [← value_list, List.length_reverse]\n\n/-- Two complete preserving-nine edges with the same literal input prefix\nhave the same overflow, full original loop port, and emitted prefix.\nThe right caps, centers, terminal states and gains may differ. -/\ntheorem nine_same_left_same_prefix {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left) :\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft := by\n  have aeq := nine_prefix_determines_carries e ha he\n  have ceq := nine_prefix_determines_carries v hc hv\n  have hlow : e.port.low = v.port.low := by\n    rw [aeq.1, ceq.1, hleft]\n  have hhigh : e.port.high = v.port.high := by\n    rw [aeq.2.1, ceq.2.1, hlow]\n  have hoverflow : e.overflow = v.overflow := by\n    rw [aeq.2.2, ceq.2.2, hleft, hhigh]\n  have hvpath :\n      PairPath (initial e.overflow) a.left v.outLeft v.port := by\n    rw [hoverflow, hleft]\n    exact v.prefixPath\n  obtain ⟨hout, hport⟩ :=\n    path_same_start_endhigh e.prefixPath hvpath hhigh\n  exact ⟨hoverflow, hport, hout⟩\n\nprivate theorem returned_nine_prefix_data\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hInitial : (f 0).motif = [9]) :\n    ∀ j (hj : j < p),\n      (f j).motif = [9] ∧ (e j hj).outMotif = [9] ∧\n        (e j hj).outLeft = (f (j + 1)).left := by\n  have hm := (returned_singleton_nine_phase_constraint\n    p hp f e hreturn hInitial).1\n  intro j hj\n  have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n  have hout := hrigid.2.2.2.1.trans (hm (j + 1) (by omega))\n  have hnonempty : (f (j + 1)).motif ≠ [] := by\n    rw [hm (j + 1) (by omega)]\n    intro hnil\n    cases hnil\n  have hgain := hrigid.2.2.1 hnonempty\n  have hleft := (e j hj).left_layout\n  rw [hgain, hrigid.2.1] at hleft\n  have halign : (e j hj).outLeft = (f (j + 1)).left := by\n    simpa only [motifPower, List.append_nil] using hleft\n  exact ⟨hm j (by omega), hout, halign⟩\n\n/-- Full return supplies the prefix alignment automatically. Two complete\nreturned nine paths starting at the same left cap have identical prefix,\noverflow and full-port schedules on their common finite horizon.\nTheir periods and complete right caps need not be equal. -/\ntheorem returned_nine_same_left_same_schedule\n    (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left) :\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft) := by\n  have hf := returned_nine_prefix_data p hp f e hfreturn hfInitial\n  have hg := returned_nine_prefix_data q hq g v hgreturn hgInitial\n  have hprefix : ∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left := by\n    intro n\n    induction n with\n    | zero =>\n      intro _ _\n      exact hleft\n    | succ n ih =>\n      intro hnp hnq\n      have hnp' : n < p := by omega\n      have hnq' : n < q := by omega\n      have af := hf n hnp'\n      have ag := hg n hnq'\n      have hs := nine_same_left_same_prefix (e n hnp') (v n hnq')\n        af.1 af.2.1 ag.1 ag.2.1 (ih (by omega) (by omega))\n      exact af.2.2.symm.trans (hs.2.2.trans ag.2.2)\n  refine ⟨hprefix, ?_⟩\n  intro n hnp hnq\n  have af := hf n hnp\n  have ag := hg n hnq\n  exact nine_same_left_same_prefix (e n hnp) (v n hnq)\n    af.1 af.2.1 ag.1 ag.2.1 (hprefix n (by omega) (by omega))\n\n#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries\n#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix\n#print axioms P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule\n\nend P196.OriginalMotifNinePrefixDeterminism\n",
+    "full_driver_utf8": "import P196.OriginalMotifNinePrefixDeterminism\n\nnamespace OriginalMotifNinePrefixDeterminismImportedPublicTypes\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifNinePrefixDeterminism\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]),\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length :=\n  @P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries\n\nexample : ∀ {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left),\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft :=\n  @P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix\n\nexample : ∀ (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left),\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft) :=\n  @P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule\n\n#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries\n#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix\n#print axioms P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule\n\nend OriginalMotifNinePrefixDeterminismImportedPublicTypes\n"
+  },
+  "complete_declarations": {
+    "document": {
+      "git_blob": "6bed6e5beb5cf647ef49b59d8749b33e0c8e5f9e",
+      "bytes": 48367,
+      "sha256": "22f4ebae9bca761c19fa1a7cf0404bc42e9b37cc59edb6064f5ecb2806a5a88b"
+    },
+    "path": [
+      "declarations"
+    ]
+  },
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "listValue",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.listValue",
+      "kind": "def",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 1443,
+      "source_end_utf16": 1530,
+      "source_start_byte": 1443,
+      "source_end_byte": 1532,
+      "full_header": "private def listValue : List Nat → Nat",
+      "full_declaration": "private def listValue : List Nat → Nat\n  | [] => 0\n  | q :: xs => q + 10 * listValue xs",
+      "header_identity": {
+        "git_blob": "0fbb211e84b17f69de385db74ad42a76bbb78eb5",
+        "bytes": 40,
+        "sha256": "88e9a91899bbf347af158e5e0f31596fee56d2decfd211f5e564eb91a42c215d"
+      },
+      "declaration_identity": {
+        "git_blob": "5392c669bb2186c7ab17c61ffbabea2974f05369",
+        "bytes": 89,
+        "sha256": "94b5cd8da0c540a651f2f3a5342d323fa82954c074c53ca7d708e8123f6c342c"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "value_list",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.value_list",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 1532,
+      "source_end_utf16": 1835,
+      "source_start_byte": 1534,
+      "source_end_byte": 1837,
+      "full_header": "private theorem value_list (xs : List Nat) :\n    value (fun i => xs.getD i 0) xs.length = listValue xs",
+      "full_declaration": "private theorem value_list (xs : List Nat) :\n    value (fun i => xs.getD i 0) xs.length = listValue xs := by\n  induction xs with\n  | nil => rfl\n  | cons q xs ih =>\n    rw [List.length_cons, value_shift]\n    change q + 10 * value (fun i => xs.getD i 0) xs.length =\n      q + 10 * listValue xs\n    rw [ih]",
+      "header_identity": {
+        "git_blob": "dee9e63f6d2ef3e3d55fdf77b64c03b5753c5b25",
+        "bytes": 102,
+        "sha256": "c1349f044be7cf5674e1e204978f70fc96aac2957f93a23308684113316b8452"
+      },
+      "declaration_identity": {
+        "git_blob": "237e984b873eeb262eba665f0b1fb196d4bed565",
+        "bytes": 303,
+        "sha256": "f92df242165702077e129c077bed0c7456bf521c752b89b50733fe9dd295a8c8"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "endCarry",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.endCarry",
+      "kind": "def",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 1837,
+      "source_end_utf16": 1940,
+      "source_start_byte": 1839,
+      "source_end_byte": 1946,
+      "full_header": "private def endCarry : Nat → List Nat → Nat",
+      "full_declaration": "private def endCarry : Nat → List Nat → Nat\n  | c, [] => c\n  | c, q :: xs => endCarry ((q + c) / 10) xs",
+      "header_identity": {
+        "git_blob": "ba2cae6fc6f82dff9194e4d822ef158f1079dd5c",
+        "bytes": 47,
+        "sha256": "58d93fcda52f1ea960052b37cbd0507481bf5a0fe5a3a3967cc1b905a67310d3"
+      },
+      "declaration_identity": {
+        "git_blob": "34f1e7d10137b7612f776f5215d3a4bd971c8d36",
+        "bytes": 107,
+        "sha256": "161fd35567e3c3608f4a1c7edc59a645285019fe2e3c86aa1feca3231cd5b7ed"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "end_append",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.end_append",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 1942,
+      "source_end_utf16": 2201,
+      "source_start_byte": 1948,
+      "source_end_byte": 2207,
+      "full_header": "private theorem end_append (c : Nat) (xs ys : List Nat) :\n    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys",
+      "full_declaration": "private theorem end_append (c : Nat) (xs ys : List Nat) :\n    endCarry c (xs ++ ys) = endCarry (endCarry c xs) ys := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [List.cons_append, endCarry] using ih ((q + c) / 10)",
+      "header_identity": {
+        "git_blob": "7cd544d1a4fb19d336e7fa4f7ee4196f42f2bdcd",
+        "bytes": 113,
+        "sha256": "c9248afb7f155893f0f16fb87a7047b8da7e764f64129586bed8290e17d60790"
+      },
+      "declaration_identity": {
+        "git_blob": "27c6d00f65767f178b44a033ffb9fe6e905a4be4",
+        "bytes": 259,
+        "sha256": "7cb1b3d89306c1dd1c21f93cf32a357d857e68aaa9405319c3eac8c2f6bda080"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "path_end",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.path_end",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 2203,
+      "source_end_utf16": 2565,
+      "source_start_byte": 2209,
+      "source_end_byte": 2573,
+      "full_header": "private theorem path_end {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) :\n    endCarry s.low xs = t.low",
+      "full_declaration": "private theorem path_end {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) :\n    endCarry s.low xs = t.low := by\n  induction h with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n      have hl : t.low = (q + s.low) / 10 := by\n        rw [he.2.2.2.2]\n        rfl\n      change endCarry ((q + s.low) / 10) xs = u.low\n      rw [← hl]\n      exact ih",
+      "header_identity": {
+        "git_blob": "588d2f747cf5ddc21d8e82a8043857e403a04e64",
+        "bytes": 118,
+        "sha256": "4b69f953af3db6a060135a2154002e5195adeb0ed9e0fe00be34d4a1a98ecd11"
+      },
+      "declaration_identity": {
+        "git_blob": "ba7c9f70f8fbb80a3178e5cf877cfe27306d28c9",
+        "bytes": 364,
+        "sha256": "9a72240d2e439e62b9a2b80c994e0f0389f3f6738d5de78eb56a3baa5c48aa75"
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "endCarry_value",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.endCarry_value",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 2567,
+      "source_end_utf16": 3471,
+      "source_start_byte": 2575,
+      "source_end_byte": 3479,
+      "full_header": "private theorem endCarry_value (c : Nat) (xs : List Nat) :\n    endCarry c xs = (listValue xs + c) / 10 ^ xs.length",
+      "full_declaration": "private theorem endCarry_value (c : Nat) (xs : List Nat) :\n    endCarry c xs = (listValue xs + c) / 10 ^ xs.length := by\n  induction xs generalizing c with\n  | nil =>\n    simp only [endCarry, listValue, List.length_nil, Nat.pow_zero,\n      Nat.zero_add, Nat.div_one]\n  | cons q xs ih =>\n    rw [endCarry, ih, listValue, List.length_cons]\n    have hd := Nat.add_mul_div_left (q + c) (listValue xs)\n      (by decide : 0 < (10 : Nat))\n    calc\n      (listValue xs + (q + c) / 10) / 10 ^ xs.length =\n          ((q + c) / 10 + listValue xs) / 10 ^ xs.length := by\n        rw [Nat.add_comm (listValue xs)]\n      _ = ((q + c + 10 * listValue xs) / 10) / 10 ^ xs.length := by\n        rw [hd]\n      _ = (q + c + 10 * listValue xs) / (10 * 10 ^ xs.length) :=\n        Nat.div_div_eq_div_mul _ _ _\n      _ = (q + 10 * listValue xs + c) / 10 ^ (xs.length + 1) := by\n        rw [Nat.pow_succ]\n        congr 1 <;> omega",
+      "header_identity": {
+        "git_blob": "d77a487333721b3384d6be7168c191ff52d29e43",
+        "bytes": 114,
+        "sha256": "860ae0c796fc28c22cdf20cc56a215b6ff6ceb8354f7bb0ab030829e7f526915"
+      },
+      "declaration_identity": {
+        "git_blob": "c3d2d4ed42d3a00fda37d1c2f59acf3aca8229f6",
+        "bytes": 904,
+        "sha256": "9f407d50d290ff6ff8da176ce9d637cd48e72033184c651727c4f950dfdf08f2"
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "singleton_loop_data",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.singleton_loop_data",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 3473,
+      "source_end_utf16": 3706,
+      "source_start_byte": 3481,
+      "source_end_byte": 3720,
+      "full_header": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high]",
+      "full_declaration": "private theorem singleton_loop_data {s : State} {q : Nat}\n    {ys : List Nat} (hp : PairPath s [q] ys s) :\n    Transition s q s ∧ ys = [emit s q s.high] := by\n  cases hp with\n  | cons hst htail =>\n    cases htail\n    exact ⟨hst, rfl⟩",
+      "header_identity": {
+        "git_blob": "bb9cc72544452e3813dc4af531b987c6482a816b",
+        "bytes": 154,
+        "sha256": "4e70686b7070bfd7f340bf6e8a3b7f78fdaa05aa4363073dc47aa8d6b1a86dbe"
+      },
+      "declaration_identity": {
+        "git_blob": "f00d80eb89eec5da2ef0be8947346e191e052d3e",
+        "bytes": 239,
+        "sha256": "32e555e3c98fabc5b2a02a31f3d3a49f98d80d35c7da0150db9e153aa9118c25"
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "singleton_nine_loop_carries",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.singleton_nine_loop_carries",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 3708,
+      "source_end_utf16": 4070,
+      "source_start_byte": 3722,
+      "source_end_byte": 4090,
+      "full_header": "private theorem singleton_nine_loop_carries {s : State}\n    (hp : PairPath s [9] [9] s) :\n    s.low + s.high = 1",
+      "full_declaration": "private theorem singleton_nine_loop_carries {s : State}\n    (hp : PairPath s [9] [9] s) :\n    s.low + s.high = 1 := by\n  obtain ⟨hstep, houtput⟩ := singleton_loop_data hp\n  have hhead := congrArg (fun xs : List Nat => xs.getD 0 0) houtput\n  change (9 : Nat) = emit s 9 s.high at hhead\n  have hmass := transition_mass_balance hstep\n  rw [← hhead] at hmass\n  omega",
+      "header_identity": {
+        "git_blob": "a311ae017cae94433ea2a1832bd6e73c54aec5f0",
+        "bytes": 112,
+        "sha256": "eeda76d19a364ca7966d0a89e4415c7a40f182ef02162d239fdb132d8823fe40"
+      },
+      "declaration_identity": {
+        "git_blob": "4f32ff640a5e5ac7ebb6ab00b741329c827f48e4",
+        "bytes": 368,
+        "sha256": "989fbd07c218a9760119e3112cde5d68df8729c6b91acda3b3b594bd2cce4434"
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "Trace",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.Trace",
+      "kind": "def",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 4072,
+      "source_end_utf16": 4194,
+      "source_start_byte": 4092,
+      "source_end_byte": 4220,
+      "full_header": "private def Trace (B : List Nat) (p : Nat → State) : Prop",
+      "full_declaration": "private def Trace (B : List Nat) (p : Nat → State) : Prop :=\n  ∀ i, i < B.length → Transition (p i) (B.getD i 0) (p (i+1))",
+      "header_identity": {
+        "git_blob": "58e4181161c2cc58c6cb5353039a11a47daf8810",
+        "bytes": 59,
+        "sha256": "ee82418b6af9efad5fe714f5c2248878362873d4655122f272b5c81ff8f13915"
+      },
+      "declaration_identity": {
+        "git_blob": "2c23806da9990920f3ee88735efee027ada48fad",
+        "bytes": 128,
+        "sha256": "8d9402f77f4311ba05462347d384d41d9340f0e3d38338a4a14173daa9ac2406"
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "trace_high_mono_back",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.trace_high_mono_back",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 4196,
+      "source_end_utf16": 4858,
+      "source_start_byte": 4222,
+      "source_end_byte": 4900,
+      "full_header": "private theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high",
+      "full_declaration": "private theorem trace_high_mono_back (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high) :\n    ∀ d, d ≤ B.length →\n      (p (B.length-d)).high ≤ (r (B.length-d)).high := by\n  intro d\n  induction d with\n  | zero => simpa only [Nat.sub_zero] using (fun _ : 0 ≤ B.length => he)\n  | succ d ih =>\n    intro hd\n    have h := ih (by omega)\n    let i := B.length-(d+1)\n    have hi : i < B.length := by dsimp [i]; omega\n    have hs : i+1 = B.length-d := by dsimp [i]; omega\n    have a := (hp i hi).2.2.2.1\n    have b := (hr i hi).2.2.2.1\n    rw [hs] at a b\n    change (p i).high ≤ (r i).high\n    omega",
+      "header_identity": {
+        "git_blob": "ce9426d954fb4f8979968f4c1417668d05ee18ce",
+        "bytes": 248,
+        "sha256": "ccf7e6b1705034d9b43e53cda7378364f32285b493e3e7a6971c77a296b38cfb"
+      },
+      "declaration_identity": {
+        "git_blob": "5d12b4e7e75290599292a9da8ba9c5bc48ddb3bf",
+        "bytes": 678,
+        "sha256": "052e2928c7200462ac07d54b0bebfeff82a9d4e68a9a901b4909b2cec3363d60"
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "trace_high_mono",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.trace_high_mono",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 4860,
+      "source_end_utf16": 5208,
+      "source_start_byte": 4902,
+      "source_end_byte": 5258,
+      "full_header": "private theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high",
+      "full_declaration": "private theorem trace_high_mono (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (he : (p B.length).high ≤ (r B.length).high)\n    (i : Nat) (hi : i ≤ B.length) :\n    (p i).high ≤ (r i).high := by\n  have h := trace_high_mono_back B p r hp hr he (B.length-i) (by omega)\n  rwa [show B.length-(B.length-i) = i by omega] at h",
+      "header_identity": {
+        "git_blob": "7f0501afddfaaa3c13611c435c9d765fe87f0adf",
+        "bytes": 225,
+        "sha256": "e99586f8812996cf77ac770e07beb84d799e8df5313205ba9f504f1a4ecaff74"
+      },
+      "declaration_identity": {
+        "git_blob": "b57db138c2d271d7ea606b070a0c0ba6032242c8",
+        "bytes": 356,
+        "sha256": "9dc22bbe4d277ae2ae8feefceb23f06030a94f5b150eb8ae911a44dd57b8f8c5"
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "trace_agree",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.trace_agree",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 5210,
+      "source_end_utf16": 5883,
+      "source_start_byte": 5260,
+      "source_end_byte": 5947,
+      "full_header": "private theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i",
+      "full_declaration": "private theorem trace_agree (B : List Nat) (p r : Nat → State)\n    (hp : Trace B p) (hr : Trace B r)\n    (h0 : p 0 = r 0)\n    (he : (p B.length).high = (r B.length).high) :\n    ∀ i, i ≤ B.length → p i = r i := by\n  have hh : ∀ i, i ≤ B.length → (p i).high = (r i).high := by\n    intro i hi\n    exact Nat.le_antisymm\n      (trace_high_mono B p r hp hr (Nat.le_of_eq he) i hi)\n      (trace_high_mono B r p hr hp (Nat.le_of_eq he.symm) i hi)\n  intro i\n  induction i with\n  | zero => exact fun _ => h0\n  | succ i ih =>\n    intro hi\n    have a := (hp i (by omega)).2.2.2.2\n    have b := (hr i (by omega)).2.2.2.2\n    rw [ih (by omega), hh (i+1) hi] at a\n    exact a.trans b.symm",
+      "header_identity": {
+        "git_blob": "f2f109c577fe66262dfc39bc3ef7b69046dd862f",
+        "bytes": 214,
+        "sha256": "a96703c691c88552f01c8cd8d74b6f862214dc5910912cf0762797622feb3aeb"
+      },
+      "declaration_identity": {
+        "git_blob": "fdadf8269b0f15231c0d89b6ec4fd3467ac4975c",
+        "bytes": 687,
+        "sha256": "6369f5b464bd562048a06613fb0eb76ed39854efffde188f5450f17bd9195b00"
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "path_reverse_high",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.path_reverse_high",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 5885,
+      "source_end_utf16": 6204,
+      "source_start_byte": 5949,
+      "source_end_byte": 6268,
+      "full_header": "private theorem path_reverse_high {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    endCarry t.high xs.reverse = s.high",
+      "full_declaration": "private theorem path_reverse_high {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) :\n    endCarry t.high xs.reverse = s.high := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he ht ih =>\n    rw [List.reverse_cons, end_append, ih]\n    change (q + t.high) / 10 = s.high\n    exact he.2.2.2.1",
+      "header_identity": {
+        "git_blob": "201725367ae5ac6f23ae6e82783e662ac592c2d3",
+        "bytes": 138,
+        "sha256": "4125d877bbdef9753226515f83b1a4554695e0b12a9bdda9143868cf46f5a74e"
+      },
+      "declaration_identity": {
+        "git_blob": "7f0de06366886bcdd8b0cb7736f94f15d34f8eff",
+        "bytes": 319,
+        "sha256": "dacdcfd4c9c44579df08061030139e8d569c6a9686819e89c543260bec773078"
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "path_same_start_endhigh",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.path_same_start_endhigh",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 6206,
+      "source_end_utf16": 6845,
+      "source_start_byte": 6270,
+      "source_end_byte": 6923,
+      "full_header": "private theorem path_same_start_endhigh\n    {s t u : State} {xs ys zs : List Nat}\n    (hp : PairPath s xs ys t) (hr : PairPath s xs zs u)\n    (hh : t.high = u.high) :\n    ys = zs ∧ t = u",
+      "full_declaration": "private theorem path_same_start_endhigh\n    {s t u : State} {xs ys zs : List Nat}\n    (hp : PairPath s xs ys t) (hr : PairPath s xs zs u)\n    (hh : t.high = u.high) :\n    ys = zs ∧ t = u := by\n  obtain ⟨p, hp0, hpe, hpath, hys⟩ := hp.realization\n  obtain ⟨r, hr0, hre, hrpath, hzs⟩ := hr.realization\n  have hall := trace_agree xs p r hpath hrpath\n    (hp0.trans hr0.symm) (by rw [hpe, hre]; exact hh)\n  have hout : ys = zs := by\n    rw [hys, hzs]\n    congr 1\n    funext i\n    rw [hall i.val (by omega), hall (i.val + 1) (by omega)]\n  have hend : t = u :=\n    hpe.symm.trans ((hall xs.length (Nat.le_refl _)).trans hre)\n  exact ⟨hout, hend⟩",
+      "header_identity": {
+        "git_blob": "31af050809d66c2e18dfacbf64cb553cb90a5697",
+        "bytes": 188,
+        "sha256": "8955446a07c3f023dbd3af0c407a8dfb05c992a7eab76f754a08c902a366737c"
+      },
+      "declaration_identity": {
+        "git_blob": "f9afa9173c83fd751d2b30a3d1e99bb6ad94742e",
+        "bytes": 653,
+        "sha256": "83dac4d32485786b6f37be1a6143927d1f78ef770e1d1beaa06b93fa7f4eeddc"
+      }
+    },
+    {
+      "index": 14,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "nine_prefix_determines_carries",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 7056,
+      "source_end_utf16": 8490,
+      "source_start_byte": 7134,
+      "source_end_byte": 8580,
+      "full_header": "theorem nine_prefix_determines_carries {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]) :\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length",
+      "full_declaration": "theorem nine_prefix_determines_carries {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]) :\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length := by\n  have hloop : PairPath e.port [9] [9] e.port := by\n    simpa only [hInput, hOutput] using e.loop\n  have hcomp := singleton_nine_loop_carries hloop\n  have hlow := path_end e.prefixPath\n  change endCarry 0 a.left = e.port.low at hlow\n  have hhigh := path_reverse_high e.prefixPath\n  change endCarry e.port.high a.left.reverse = e.overflow at hhigh\n  refine ⟨?_, by omega, ?_⟩\n  · calc\n      e.port.low = endCarry 0 a.left := hlow.symm\n      _ = (listValue a.left + 0) / 10 ^ a.left.length :=\n        endCarry_value 0 a.left\n      _ = value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length := by rw [Nat.add_zero, value_list]\n  · calc\n      e.overflow = endCarry e.port.high a.left.reverse := hhigh.symm\n      _ = (listValue a.left.reverse + e.port.high) /\n          10 ^ a.left.reverse.length := endCarry_value e.port.high a.left.reverse\n      _ = (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length := by\n        rw [← value_list, List.length_reverse]",
+      "header_identity": {
+        "git_blob": "d94ecccc6d1dd0fe6fb4e2e1a9d492ed8847d120",
+        "bytes": 407,
+        "sha256": "3ce4641ec2b9e6e820e68252ca8a1ceaab984022924751fb7854ce16a5b81bcb"
+      },
+      "declaration_identity": {
+        "git_blob": "c960aef5caeb3b3016c9b3896e174d1aa5c5a5b2",
+        "bytes": 1446,
+        "sha256": "fffdead2083372796a100357c895eb5be1f3599ae0f88237a8f78115501d40bd"
+      }
+    },
+    {
+      "index": 15,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "nine_same_left_same_prefix",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 8701,
+      "source_end_utf16": 9594,
+      "source_start_byte": 8791,
+      "source_end_byte": 9696,
+      "full_header": "theorem nine_same_left_same_prefix {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left) :\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft",
+      "full_declaration": "theorem nine_same_left_same_prefix {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left) :\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft := by\n  have aeq := nine_prefix_determines_carries e ha he\n  have ceq := nine_prefix_determines_carries v hc hv\n  have hlow : e.port.low = v.port.low := by\n    rw [aeq.1, ceq.1, hleft]\n  have hhigh : e.port.high = v.port.high := by\n    rw [aeq.2.1, ceq.2.1, hlow]\n  have hoverflow : e.overflow = v.overflow := by\n    rw [aeq.2.2, ceq.2.2, hleft, hhigh]\n  have hvpath :\n      PairPath (initial e.overflow) a.left v.outLeft v.port := by\n    rw [hoverflow, hleft]\n    exact v.prefixPath\n  obtain ⟨hout, hport⟩ :=\n    path_same_start_endhigh e.prefixPath hvpath hhigh\n  exact ⟨hoverflow, hport, hout⟩",
+      "header_identity": {
+        "git_blob": "17c88f649676f777e718d348cbb13fba132b5d59",
+        "bytes": 300,
+        "sha256": "bd60e8b394596684ff57ba37d904f3ab31e33d700461629140cf711924d693dc"
+      },
+      "declaration_identity": {
+        "git_blob": "2ba74d4d1b08487e626e2221788baafff83ce2c4",
+        "bytes": 905,
+        "sha256": "e1512e5aac6cfb859bc20b4dae9f3de0ec9bb4425832ecd895f3cb08fbcd8505"
+      }
+    },
+    {
+      "index": 16,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "returned_nine_prefix_data",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.returned_nine_prefix_data",
+      "kind": "theorem",
+      "private": true,
+      "visibility": "PRIVATE_LOCAL",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 9596,
+      "source_end_utf16": 10514,
+      "source_start_byte": 9698,
+      "source_end_byte": 10634,
+      "full_header": "private theorem returned_nine_prefix_data\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hInitial : (f 0).motif = [9]) :\n    ∀ j (hj : j < p),\n      (f j).motif = [9] ∧ (e j hj).outMotif = [9] ∧\n        (e j hj).outLeft = (f (j + 1)).left",
+      "full_declaration": "private theorem returned_nine_prefix_data\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hreturn : f p = f 0) (hInitial : (f 0).motif = [9]) :\n    ∀ j (hj : j < p),\n      (f j).motif = [9] ∧ (e j hj).outMotif = [9] ∧\n        (e j hj).outLeft = (f (j + 1)).left := by\n  have hm := (returned_singleton_nine_phase_constraint\n    p hp f e hreturn hInitial).1\n  intro j hj\n  have hrigid := returning_cycle_rigid_left p f e hreturn j hj\n  have hout := hrigid.2.2.2.1.trans (hm (j + 1) (by omega))\n  have hnonempty : (f (j + 1)).motif ≠ [] := by\n    rw [hm (j + 1) (by omega)]\n    intro hnil\n    cases hnil\n  have hgain := hrigid.2.2.1 hnonempty\n  have hleft := (e j hj).left_layout\n  rw [hgain, hrigid.2.1] at hleft\n  have halign : (e j hj).outLeft = (f (j + 1)).left := by\n    simpa only [motifPower, List.append_nil] using hleft\n  exact ⟨hm j (by omega), hout, halign⟩",
+      "header_identity": {
+        "git_blob": "a7ef5ec40fd48b37682c7cde62a573b59a55107b",
+        "bytes": 326,
+        "sha256": "8de0e5fcab8b15def9bc560f300e31a7e65f588b060edb613abc44679eead59a"
+      },
+      "declaration_identity": {
+        "git_blob": "fe94ef3f039b14cd73904bd02be38a9dcdfc3f2f",
+        "bytes": 936,
+        "sha256": "25812bfa1c3a4d82f532d2eed114dcd5eaeab21eabea5d490f8a2360311b4b9e"
+      }
+    },
+    {
+      "index": 17,
+      "module": "P196.OriginalMotifNinePrefixDeterminism",
+      "namespace": "P196.OriginalMotifNinePrefixDeterminism",
+      "name": "returned_nine_same_left_same_schedule",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 10788,
+      "source_end_utf16": 12216,
+      "source_start_byte": 10908,
+      "source_end_byte": 12378,
+      "full_header": "theorem returned_nine_same_left_same_schedule\n    (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left) :\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft)",
+      "full_declaration": "theorem returned_nine_same_left_same_schedule\n    (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left) :\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft) := by\n  have hf := returned_nine_prefix_data p hp f e hfreturn hfInitial\n  have hg := returned_nine_prefix_data q hq g v hgreturn hgInitial\n  have hprefix : ∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left := by\n    intro n\n    induction n with\n    | zero =>\n      intro _ _\n      exact hleft\n    | succ n ih =>\n      intro hnp hnq\n      have hnp' : n < p := by omega\n      have hnq' : n < q := by omega\n      have af := hf n hnp'\n      have ag := hg n hnq'\n      have hs := nine_same_left_same_prefix (e n hnp') (v n hnq')\n        af.1 af.2.1 ag.1 ag.2.1 (ih (by omega) (by omega))\n      exact af.2.2.symm.trans (hs.2.2.trans ag.2.2)\n  refine ⟨hprefix, ?_⟩\n  intro n hnp hnq\n  have af := hf n hnp\n  have ag := hg n hnq\n  exact nine_same_left_same_prefix (e n hnp) (v n hnq)\n    af.1 af.2.1 ag.1 ag.2.1 (hprefix n (by omega) (by omega))",
+      "header_identity": {
+        "git_blob": "7ae6252c62e2b75ad08ceacae24f3995e64766c9",
+        "bytes": 623,
+        "sha256": "65097f93e5b7cc780c2741f0a9f1471b433ecc332f42c8a441301e4f72456d7d"
+      },
+      "declaration_identity": {
+        "git_blob": "cbb587d1ea878d0e5db7b5460a949458f047f94d",
+        "bytes": 1470,
+        "sha256": "4d1c2645918247957089c2012c92a0a6d2ea4757b768fa8d1ad372a78fb75174"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "nine_prefix_determines_carries",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 7056,
+      "source_end_utf16": 8490,
+      "source_start_byte": 7134,
+      "source_end_byte": 8580,
+      "complete_source_type": "theorem nine_prefix_determines_carries {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]) :\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length",
+      "complete_imported_type": "∀ {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]),\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length",
+      "complete_imported_example": "example : ∀ {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]),\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length :=\n  @P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries",
+      "type_identity": {
+        "git_blob": "f94d9c53cb2d051f484c2771347dad4fd558ac28",
+        "bytes": 371,
+        "sha256": "4e569c489018eae51ad1638a1eacedb36941a63cf8f1f62137732a329e0d3bd6"
+      },
+      "example_identity": {
+        "git_blob": "3a9169c16ccc598e45c3c5efad00497922f6b33f",
+        "bytes": 458,
+        "sha256": "b22f65c5608b5dc21ecc8ec353bab61e759b6c83ffb4563ab1455dce905f29af"
+      },
+      "driver_start_utf16": 348,
+      "driver_end_utf16": 800,
+      "driver_start_byte": 348,
+      "driver_end_byte": 806,
+      "axiom_audit": "#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries"
+    },
+    {
+      "index": 1,
+      "name": "nine_same_left_same_prefix",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 8701,
+      "source_end_utf16": 9594,
+      "source_start_byte": 8791,
+      "source_end_byte": 9696,
+      "complete_source_type": "theorem nine_same_left_same_prefix {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left) :\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft",
+      "complete_imported_type": "∀ {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left),\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft",
+      "complete_imported_example": "example : ∀ {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left),\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft :=\n  @P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix",
+      "type_identity": {
+        "git_blob": "f620f9013ee345ee70cb3aa110c01076501dcc1e",
+        "bytes": 268,
+        "sha256": "bf947530e604f07127fa21e074e8f81744717bd82adf6723ad6309c419e74ae9"
+      },
+      "example_identity": {
+        "git_blob": "fac1a595c42a2a677f2038eb2a7bee732e98005c",
+        "bytes": 351,
+        "sha256": "496ff6d72ca3b55793c67b38fbb0042a3a029bdd54b44fd8d490ddd84cf1e46a"
+      },
+      "driver_start_utf16": 802,
+      "driver_end_utf16": 1147,
+      "driver_start_byte": 808,
+      "driver_end_byte": 1159,
+      "axiom_audit": "#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix"
+    },
+    {
+      "index": 2,
+      "name": "returned_nine_same_left_same_schedule",
+      "qualified_name": "P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule",
+      "source": {
+        "git_blob": "d83b64ee14302055639f6e2f147ddce0e01bb6e2",
+        "bytes": 12683,
+        "sha256": "f1765bb82503234472bb3c7fe3d8097ebe6998783fc08f24bb36daad9a4b2f46"
+      },
+      "source_start_utf16": 10788,
+      "source_end_utf16": 12216,
+      "source_start_byte": 10908,
+      "source_end_byte": 12378,
+      "complete_source_type": "theorem returned_nine_same_left_same_schedule\n    (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left) :\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft)",
+      "complete_imported_type": "∀ (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left),\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft)",
+      "complete_imported_example": "example : ∀ (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left),\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft) :=\n  @P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule",
+      "type_identity": {
+        "git_blob": "46bdacc192d6db1520524ae4a4ea33f3978082d4",
+        "bytes": 576,
+        "sha256": "e0867dc3967638f93cda4e9b5c4b9c199cd74d6e1e79d38cf667b93c2bf79a57"
+      },
+      "example_identity": {
+        "git_blob": "3c47042f65be6dfc2332035bae64ee4480d39df8",
+        "bytes": 670,
+        "sha256": "3b2e90e3a7a4f1570697450acddefc188b5d94d87abb6741ae722f080e171ae9"
+      },
+      "driver_start_utf16": 1149,
+      "driver_end_utf16": 1789,
+      "driver_start_byte": 1161,
+      "driver_end_byte": 1831,
+      "axiom_audit": "#print axioms P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule"
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "8568b6af044be6c364bd720789cdd0fd3885e9bc",
+    "bytes": 11274,
+    "sha256": "11193c0e546553406ff9f812e1f7aff59dea7a520f59b104cb62e4e8e0c382df"
+  },
+  "complete_public_type_driver": "import P196.OriginalMotifNinePrefixDeterminism\n\nnamespace OriginalMotifNinePrefixDeterminismImportedPublicTypes\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen P196.OriginalForwardImage\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifNinePrefixDeterminism\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]),\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length :=\n  @P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries\n\nexample : ∀ {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left),\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft :=\n  @P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix\n\nexample : ∀ (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left),\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft) :=\n  @P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule\n\n#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries\n#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix\n#print axioms P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule\n\nend OriginalMotifNinePrefixDeterminismImportedPublicTypes\n",
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries",
+    "P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix",
+    "P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule"
+  ],
+  "source_axiom_commands": [
+    "#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries",
+    "#print axioms P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix",
+    "#print axioms P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "8a818767ed80eef1203a2fe192d9ac8f399b1837",
+      "bytes": 343565,
+      "sha256": "7b40f1444673790a4f048a62730ab9fd7872d83f6d6eb9f065539ff39c8de539"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "direct_defining_contracts": [
+    {
+      "index": 0,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "value",
+      "qualified_name": "DecimalDigits.value",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18506,
+      "source_end_utf16": 18592,
+      "source_start_byte": 18786,
+      "source_end_byte": 18876,
+      "full_header": "def value (d : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def value (d : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | L + 1 => value d L + d L * 10 ^ L",
+      "header_identity": {
+        "git_blob": "50f44d138e90995e13020651b043bf1bf2a5cb86",
+        "bytes": 41,
+        "sha256": "5b3dcfad5aa752e289fce1d95eac417119370562df5009d05b304ca85425a666"
+      },
+      "declaration_identity": {
+        "git_blob": "fc22783e581a73978457b0d915679a285ad7828f",
+        "bytes": 90,
+        "sha256": "a303ac5a28464a33400136bd37a87d73da5287a4c47751fe13fd165bc4a8e662"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          3
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.Foundations.LychrelDigitSums",
+      "namespace": "DecimalDigits",
+      "name": "value_shift",
+      "qualified_name": "DecimalDigits.value_shift",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 23919,
+      "source_end_utf16": 24320,
+      "source_start_byte": 24351,
+      "source_end_byte": 24756,
+      "full_header": "theorem value_shift (d : Nat → Nat) (L : Nat) :\n    value d (L + 1) = d 0 + 10 * value (fun i => d (i + 1)) L",
+      "full_declaration": "theorem value_shift (d : Nat → Nat) (L : Nat) :\n    value d (L + 1) = d 0 + 10 * value (fun i => d (i + 1)) L := by\n  induction L with\n  | zero => simp [value]\n  | succ L ih =>\n    simp only [value, Nat.pow_succ] at ih ⊢\n    have hmul : d (L + 1) * (10 ^ L * 10) =\n        10 * (d (L + 1) * 10 ^ L) := by\n      simp [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc]\n    rw [Nat.mul_add, hmul]\n    omega",
+      "header_identity": {
+        "git_blob": "d5e4763fc77c1b1dd34e859e93525100f3360ef9",
+        "bytes": 111,
+        "sha256": "71134e864cd5ed84feb8dcd758332bd37fdc4c90ebe5442e1a7cf9222ca4535f"
+      },
+      "declaration_identity": {
+        "git_blob": "ae49273c15e2ce4ffb13cd58d33f597a8247e782",
+        "bytes": 405,
+        "sha256": "eca46bbaa7f7a1b7d298e729c8b79503c7b9eac66bf9074266a3abd01f75c07f"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          3
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "source_start_byte": 556,
+      "source_end_byte": 679,
+      "full_header": "structure State",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "initial",
+      "qualified_name": "Agent107.FoldedTransducer.initial",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 681,
+      "source_end_utf16": 757,
+      "source_start_byte": 681,
+      "source_end_byte": 761,
+      "full_header": "def initial (h : Nat) : State",
+      "full_declaration": "def initial (h : Nat) : State :=\n  ⟨h, 0, h, if h = 0 then -1 else 1, false⟩",
+      "header_identity": {
+        "git_blob": "3f2c37f9b2b9341ac43406f36530277f4cec9d2f",
+        "bytes": 29,
+        "sha256": "2c11dd76fef18781be0ea5c0ed0b05b25b3f0678f1c44cb9b6455cd700aa5138"
+      },
+      "declaration_identity": {
+        "git_blob": "08fb4ce522f192f13298052ef782f1edfd272578",
+        "bytes": 80,
+        "sha256": "21b2db212b8a27e9622c5168058da026a0ed765b36e0cd6df810c4611de21115"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "nextState",
+      "qualified_name": "Agent107.FoldedTransducer.nextState",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 759,
+      "source_end_utf16": 910,
+      "source_start_byte": 763,
+      "source_end_byte": 918,
+      "full_header": "def nextState (s : State) (q b : Nat) : State",
+      "full_declaration": "def nextState (s : State) (q b : Nat) : State :=\n  ⟨s.overflow, (q + s.low) / 10, b,\n    if s.overflow = 0 then -1 else Int.ofNat ((q + b) % 10), true⟩",
+      "header_identity": {
+        "git_blob": "66fec2f6b607872c79d6dfe99d1d520cdc5fac9f",
+        "bytes": 45,
+        "sha256": "145656e81dab3caee29ff4442d1101e850ae174ca73500904811f1a6be4cf923"
+      },
+      "declaration_identity": {
+        "git_blob": "1f51f5845dbf85b784a5e2dafc253bcebb32457f",
+        "bytes": 155,
+        "sha256": "6e52a875e440fb657d07e5ecfb41e1d27aa622003b9db85ac54afaaae2ccb564"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "emit",
+      "qualified_name": "Agent107.FoldedTransducer.emit",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 912,
+      "source_end_utf16": 1050,
+      "source_start_byte": 920,
+      "source_end_byte": 1058,
+      "full_header": "def emit (s : State) (q b : Nat) : Nat",
+      "full_declaration": "def emit (s : State) (q b : Nat) : Nat :=\n  if s.overflow = 0 then (q + s.low) % 10 + (q + b) % 10\n  else (q + s.low) % 10 + s.delay.toNat",
+      "header_identity": {
+        "git_blob": "92e6ef3f7d97252d64b74a1beaa1186dd83a1b59",
+        "bytes": 38,
+        "sha256": "e7b9ea1ea22eeb9f23c7b72f51eeb6157df7a05fbc76456182ef44aff494ce88"
+      },
+      "declaration_identity": {
+        "git_blob": "c7f15c42cac3b48dbe612d365481de5762e92f1c",
+        "bytes": 138,
+        "sha256": "1f1e8fad139f0486cb1a1cc22413fb1769791f6965981f07d7ab2e00dd9c8527"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "namespace": "Agent107.FoldedTransducer",
+      "name": "Transition",
+      "qualified_name": "Agent107.FoldedTransducer.Transition",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "bytes": 3209,
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 1052,
+      "source_end_utf16": 1222,
+      "source_start_byte": 1060,
+      "source_end_byte": 1244,
+      "full_header": "def Transition (s : State) (q : Nat) (t : State) : Prop",
+      "full_declaration": "def Transition (s : State) (q : Nat) (t : State) : Prop :=\n  q ≤ 18 ∧ (s.started = false → 0 < q) ∧ t.high ≤ 1 ∧\n    (q + t.high) / 10 = s.high ∧ t = nextState s q t.high",
+      "header_identity": {
+        "git_blob": "dc187b2e831b277bd258c0163e989ce1ebaa9e37",
+        "bytes": 55,
+        "sha256": "81e8962b3a197dcfe323fb31e12bb497e42888be164d88aa76cb56a90416db68"
+      },
+      "declaration_identity": {
+        "git_blob": "ac5c35f5ea56345839bf12febd2bfb310fedae04",
+        "bytes": 184,
+        "sha256": "c92bdcc9184ac282632faa3f50d0411b75ea45ca60298208761146064dd7df54"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          27
+        ]
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "namespace": "P196.OriginalForwardImage",
+      "name": "PairPath",
+      "qualified_name": "P196.OriginalForwardImage.PairPath",
+      "kind": "inductive",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "source_start_utf16": 657,
+      "source_end_utf16": 930,
+      "source_start_byte": 657,
+      "source_end_byte": 938,
+      "full_header": "inductive PairPath : State → List Nat → List Nat → State → Prop",
+      "full_declaration": "inductive PairPath : State → List Nat → List Nat → State → Prop\n  | nil (s : State) : PairPath s [] [] s\n  | cons {s t u : State} {q : Nat} {xs ys : List Nat}\n      (edge : Transition s q t) (tail : PairPath t xs ys u) :\n      PairPath s (q :: xs) (emit s q t.high :: ys) u",
+      "header_identity": {
+        "git_blob": "08d30e6cafe32abb1439be43da493e606f59c759",
+        "bytes": 71,
+        "sha256": "a3c2940f3c9ea912803eee9b8a91f9a6a35202154ace9dc1d76cde11e8da617b"
+      },
+      "declaration_identity": {
+        "git_blob": "1d3ff087927f881b8834f15ad8c2a526bd713de5",
+        "bytes": 281,
+        "sha256": "f731bc9bb90cc16d7291369df7f723b24cd31d1fa875d379ca7d99e8a3b99912"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          100
+        ]
+      }
+    },
+    {
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "namespace": "P196.OriginalForwardImage",
+      "name": "PairPath.realization",
+      "qualified_name": "P196.OriginalForwardImage.PairPath.realization",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "bytes": 11120,
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "source_start_utf16": 1533,
+      "source_end_utf16": 2863,
+      "source_start_byte": 1549,
+      "source_end_byte": 2912,
+      "full_header": "theorem PairPath.realization {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) :\n    ∃ p : Nat → State,\n      p 0 = s ∧ p xs.length = t ∧\n      (∀ i, i < xs.length →\n        Transition (p i) (xs.getD i 0) (p (i+1))) ∧\n      ys = List.ofFn (fun i : Fin xs.length =>\n        emit (p i.val) (xs.getD i.val 0) (p (i.val+1)).high)",
+      "full_declaration": "theorem PairPath.realization {s t : State} {xs ys : List Nat}\n    (h : PairPath s xs ys t) :\n    ∃ p : Nat → State,\n      p 0 = s ∧ p xs.length = t ∧\n      (∀ i, i < xs.length →\n        Transition (p i) (xs.getD i 0) (p (i+1))) ∧\n      ys = List.ofFn (fun i : Fin xs.length =>\n        emit (p i.val) (xs.getD i.val 0) (p (i.val+1)).high) := by\n  induction h with\n  | nil s =>\n    refine ⟨fun _ => s, rfl, rfl, ?_, rfl⟩\n    intro i hi\n    simp only [List.length_nil] at hi\n    omega\n  | @cons s t u q xs ys he ht ih =>\n    obtain ⟨p, h0, hend, htrans, hout⟩ := ih\n    let p' : Nat → State\n      | 0 => s\n      | i+1 => p i\n    refine ⟨p', rfl, ?_, ?_, ?_⟩\n    · exact hend\n    · intro i hi\n      cases i with\n      | zero =>\n        change Transition s q (p 0)\n        rw [h0]\n        exact he\n      | succ i =>\n        change Transition (p i) (xs.getD i 0) (p (i+1))\n        apply htrans i\n        simp only [List.length_cons] at hi\n        omega\n    · change emit s q t.high :: ys =\n        List.ofFn (fun i : Fin (xs.length+1) =>\n          emit (p' i.val) ((q :: xs).getD i.val 0) (p' (i.val+1)).high)\n      rw [List.ofFn_succ]\n      change emit s q t.high :: ys =\n        emit s q (p 0).high ::\n          List.ofFn (fun i : Fin xs.length =>\n            emit (p i.val) (xs.getD i.val 0) (p (i.val+1)).high)\n      rw [h0, ← hout]",
+      "header_identity": {
+        "git_blob": "e2b9c270564e52ac7ecb7dfa9a3bfa81f9d93ff5",
+        "bytes": 351,
+        "sha256": "e70c2f0dea99e9df94a10e8fce38cab178fe738675d3a4ed07b27bd0ace0962d"
+      },
+      "declaration_identity": {
+        "git_blob": "09a14e7fe1bc2645d12b3c8320861f4ce88da0d9",
+        "bytes": 1363,
+        "sha256": "f01d924a15ba6c183cef9f42f595f74a3cca5f0d06e4dea14918c0b0d7ef6a2f"
+      },
+      "index": 8,
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          100
+        ]
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "Frame",
+      "qualified_name": "P196.OriginalMotifCertificate.Frame",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1465,
+      "source_end_utf16": 1564,
+      "source_start_byte": 1467,
+      "source_end_byte": 1566,
+      "full_header": "structure Frame",
+      "full_declaration": "structure Frame where\n  left : List Nat\n  motif : List Nat\n  right : List Nat\n  center : Option Nat",
+      "header_identity": {
+        "git_blob": "04bb26f880038ba8c13b82b2b6388c7218c86e4b",
+        "bytes": 15,
+        "sha256": "ffc2ae33369f33aa1221ca3e08d22c3d52d0e9a12064d5cb1f8be7e91c30155f"
+      },
+      "declaration_identity": {
+        "git_blob": "c161fdbc1eaea747b616e8f50f62e9bef56dd98e",
+        "bytes": 99,
+        "sha256": "e2a9290eabfab6d4faeaf09c7912b4b3662338e416108998d3d74e9207c0259d"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "motifPower",
+      "qualified_name": "P196.OriginalMotifCertificate.motifPower",
+      "kind": "def",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 1372,
+      "source_end_utf16": 1463,
+      "source_start_byte": 1372,
+      "source_end_byte": 1465,
+      "full_header": "def motifPower (B : List Nat) : Nat → List Nat",
+      "full_declaration": "def motifPower (B : List Nat) : Nat → List Nat\n  | 0 => []\n  | n + 1 => B ++ motifPower B n",
+      "header_identity": {
+        "git_blob": "471032ab965c88e820d2c40c3baf9c89ffc57bfa",
+        "bytes": 48,
+        "sha256": "5b666612b24d4d3e4d9846e5bb8f81a74b7449676472cabb03797e60df3be5f5"
+      },
+      "declaration_identity": {
+        "git_blob": "072cc4227d671a5e192e6c07e051080a82884e9f",
+        "bytes": 93,
+        "sha256": "b2d348fd054d2550c7c074b8feceaa3db0ebd056c1b4cb2dc7e74cc602f3bef0"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 11,
+      "module": "P196.OriginalMotifCertificate",
+      "namespace": "P196.OriginalMotifCertificate",
+      "name": "MotifEdge",
+      "qualified_name": "P196.OriginalMotifCertificate.MotifEdge",
+      "kind": "structure",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "source_start_utf16": 5757,
+      "source_end_utf16": 6573,
+      "source_start_byte": 5811,
+      "source_end_byte": 6629,
+      "full_header": "structure MotifEdge (a b : Frame)",
+      "full_declaration": "structure MotifEdge (a b : Frame) where\n  overflow : Nat\n  port : State\n  finish : State\n  outLeft : List Nat\n  outMotif : List Nat\n  outRight : List Nat\n  bridge : List Nat\n  added : Nat\n  leftAdded : Nat\n  rightAdded : Nat\n  added_split : added = leftAdded + rightAdded\n  start_valid : overflow ≤ 1\n  prefixPath : PairPath (initial overflow) a.left outLeft port\n  loop : PairPath port a.motif outMotif port\n  suffix : PairPath port a.right outRight finish\n  terminal : Terminal finish a.center\n  left_layout : outLeft = (b.left ++ motifPower b.motif leftAdded) ++ bridge\n  bridge_layout : b.motif ++ bridge = bridge ++ outMotif\n  right_layout :\n    bridge ++ (outRight ++ (terminalExtra finish a.center).toList) = motifPower b.motif rightAdded ++ b.right\n  center_layout : terminalCenter finish a.center = b.center",
+      "header_identity": {
+        "git_blob": "8981b2032c02f414d090b11ce28944f6ade7ae4b",
+        "bytes": 33,
+        "sha256": "e6d7e0bf4d747ca10948b0246fd171aa069e906cf0bb5eb56ca0139939eb8e9b"
+      },
+      "declaration_identity": {
+        "git_blob": "0d6008053caa29363e702c3707575349c4accdb7",
+        "bytes": 818,
+        "sha256": "2b0ec51d6e62d3bf7922f7114a7fa0c69bce05cdefa78028558c8224574b1e4b"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          106
+        ]
+      }
+    },
+    {
+      "index": 12,
+      "module": "P196.OriginalMotifCycleBudget",
+      "namespace": "P196.OriginalMotifCycleBudget",
+      "name": "returning_cycle_rigid_left",
+      "qualified_name": "P196.OriginalMotifCycleBudget.returning_cycle_rigid_left",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "a205e5c23e7e208e74c40aa51d6d72c36b8eead7",
+        "bytes": 6155,
+        "sha256": "9708cd3fde3f2a1a5b0c6c98d5a8c5664702288dd52c76db0b5671825bccdbf9"
+      },
+      "source_start_utf16": 1634,
+      "source_end_utf16": 3675,
+      "source_start_byte": 1634,
+      "source_end_byte": 3721,
+      "full_header": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right",
+      "full_declaration": "theorem returning_cycle_rigid_left\n    (p : Nat) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))\n    (hreturn : f p = f 0) (j : Nat) (hj : j < p) :\n    (f (j+1)).left.length = (f j).left.length ∧\n    (e j hj).bridge = [] ∧\n    ((f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0) ∧\n    (e j hj).outMotif = (f (j+1)).motif ∧\n    (e j hj).outRight ++\n        (terminalExtra (e j hj).finish (f j).center).toList =\n      motifPower (f (j+1)).motif (e j hj).rightAdded ++\n        (f (j+1)).right := by\n  have hmono : ∀ r, r ≤ p → ∀ i, i ≤ r →\n      (f r).left.length ≤ (f i).left.length := by\n    intro r\n    induction r with\n    | zero =>\n      intro hr i hi\n      have he : i = 0 := by omega\n      subst i\n      exact Nat.le_refl _\n    | succ r ih =>\n      intro hr i hi\n      by_cases hir : i ≤ r\n      · have hp := ih (by omega) i hir\n        have hs := edge_left_budget (e r (by omega))\n        omega\n      · have he : i = r + 1 := by omega\n        subst i\n        exact Nat.le_refl _\n  have h0 := hmono j (by omega) 0 (by omega)\n  have hp := hmono p (Nat.le_refl _) (j+1) (by omega)\n  have hr := congrArg (fun a : Frame => a.left.length) hreturn\n  change (f p).left.length = (f 0).left.length at hr\n  have hs := edge_left_budget (e j hj)\n  have heq : (f (j+1)).left.length = (f j).left.length := by omega\n  have hb : (e j hj).bridge.length = 0 := by omega\n  have hnil : (e j hj).bridge = [] := by\n    cases hb' : (e j hj).bridge with\n    | nil => rfl\n    | cons a B => simp [hb'] at hb\n  have hprod : (f (j+1)).motif.length * (e j hj).leftAdded = 0 := by omega\n  have hgain : (f (j+1)).motif ≠ [] → (e j hj).leftAdded = 0 := by\n    intro hm\n    rcases Nat.mul_eq_zero.mp hprod with h | h\n    · exfalso\n      apply hm\n      cases he : (f (j+1)).motif with\n      | nil => rfl\n      | cons a B => simp [he] at h\n    · exact h\n  have hm := (e j hj).bridge_layout\n  have hright := (e j hj).right_layout\n  rw [hnil] at hm hright\n  simp only [List.append_nil, List.nil_append] at hm hright\n  exact ⟨heq, hnil, hgain, hm.symm, hright⟩",
+      "header_identity": {
+        "git_blob": "19debee43d07060c42ed2f7808df3dcc619d9abb",
+        "bytes": 522,
+        "sha256": "bb0b86f840b05af679a6e980829a4379c46e969226ea4233d2ce980918005a57"
+      },
+      "declaration_identity": {
+        "git_blob": "f90b3afc8e01a35b4993946e217ab0e9d6f492a7",
+        "bytes": 2087,
+        "sha256": "fa6284e61b0b2a9fcda69b0cb0f5ae42a4e2d5c1ad57c195ecff56612d5f6918"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          118
+        ]
+      }
+    },
+    {
+      "index": 13,
+      "module": "P196.OriginalMotifPortBalance",
+      "namespace": "P196.OriginalMotifPortBalance",
+      "name": "transition_mass_balance",
+      "qualified_name": "P196.OriginalMotifPortBalance.transition_mass_balance",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "a135ca377e588aaaae3a1614675def6e9d907f89",
+        "bytes": 6533,
+        "sha256": "6459171fe0994ca32159bac7cbb869de53ae2d6052c926b25670f8e5fe5a0ec1"
+      },
+      "source_start_utf16": 1229,
+      "source_end_utf16": 2464,
+      "source_start_byte": 1229,
+      "source_end_byte": 2474,
+      "full_header": "theorem transition_mass_balance {s t : State} {q : Nat}\n    (h : Transition s q t) :\n    emit s q t.high + 10*(t.low+s.high) + portDelay t =\n      2*q+s.low+t.high+portDelay s",
+      "full_declaration": "theorem transition_mass_balance {s t : State} {q : Nat}\n    (h : Transition s q t) :\n    emit s q t.high + 10*(t.low+s.high) + portDelay t =\n      2*q+s.low+t.high+portDelay s := by\n  obtain ⟨_, _, _, hhigh, hnext⟩ := h\n  have hlow : t.low = (q+s.low)/10 := congrArg State.low hnext\n  have hover : t.overflow = s.overflow := by\n    have h := congrArg State.overflow hnext\n    change t.overflow = s.overflow at h\n    exact h\n  have hdelay : t.delay =\n      (if s.overflow = 0 then -1 else Int.ofNat ((q+t.high)%10)) :=\n    congrArg State.delay hnext\n  have hl : (q+s.low)%10+10*t.low = q+s.low := by\n    rw [hlow]\n    exact Nat.mod_add_div (q+s.low) 10\n  have hh : (q+t.high)%10+10*s.high = q+t.high := by\n    rw [← hhigh]\n    exact Nat.mod_add_div (q+t.high) 10\n  by_cases ho : s.overflow = 0\n  · have ht : t.overflow = 0 := hover.trans ho\n    simp only [emit, portDelay, if_pos ho, if_pos ht]\n    omega\n  · have ht : t.overflow ≠ 0 := by\n      intro hz\n      exact ho (hover.symm.trans hz)\n    have hd : t.delay = Int.ofNat ((q+t.high)%10) := by\n      simpa only [if_neg ho] using hdelay\n    have hdn : t.delay.toNat = (q+t.high)%10 := congrArg Int.toNat hd\n    simp only [emit, portDelay, if_neg ho, if_neg ht]\n    rw [hdn]\n    omega",
+      "header_identity": {
+        "git_blob": "2c77ec1a3550ea697a3f7b84cfd021401ceb1311",
+        "bytes": 175,
+        "sha256": "e82ebde7d081bcf706cda307686939fb85bd987362eb1838ebef46729f9b78a7"
+      },
+      "declaration_identity": {
+        "git_blob": "a77869916a1ddafc8685a92da2c34b49c1261185",
+        "bytes": 1245,
+        "sha256": "be15ea8585d71bd31ee4d7d2cb0087a52cdccb92ab692018c873c47440449034"
+      },
+      "current_qualification": {
+        "authority": {
+          "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+          "bytes": 748651,
+          "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+        },
+        "path": [
+          "providers",
+          124
+        ]
+      }
+    },
+    {
+      "index": 14,
+      "module": "P196.OriginalMotifNineRightDefect",
+      "namespace": "P196.OriginalMotifNineRightDefect",
+      "name": "returned_singleton_nine_phase_constraint",
+      "qualified_name": "P196.OriginalMotifNineRightDefect.returned_singleton_nine_phase_constraint",
+      "kind": "theorem",
+      "private": false,
+      "visibility": "PUBLIC_IMPORTED",
+      "source": {
+        "git_blob": "d3261c226a98fb0c1a1a4e09a1bc4924023759e8",
+        "bytes": 6846,
+        "sha256": "10fca388efff7eb4a86ee565ca2628963ffd922af7099aae1d8b6fcbd1e2ce3b"
+      },
+      "source_start_utf16": 5097,
+      "source_end_utf16": 6534,
+      "source_start_byte": 5149,
+      "source_end_byte": 6632,
+      "full_header": "theorem returned_singleton_nine_phase_constraint\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hReturn : f p = f 0) (hInitial : (f 0).motif = [9]) :\n    (∀ j, j ≤ p → (f j).motif = [9]) ∧\n      ∀ j, j ≤ p → centralDefect (f j) ≠ 0",
+      "full_declaration": "theorem returned_singleton_nine_phase_constraint\n    (p : Nat) (hp : 0 < p) (f : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (hReturn : f p = f 0) (hInitial : (f 0).motif = [9]) :\n    (∀ j, j ≤ p → (f j).motif = [9]) ∧\n      ∀ j, j ≤ p → centralDefect (f j) ≠ 0 := by\n  have hback : ∀ r, r ≤ p → (f (p - r)).motif = [9] := by\n    intro r\n    induction r with\n    | zero =>\n      intro hr\n      simpa only [Nat.sub_zero, hReturn] using hInitial\n    | succ r ih =>\n      intro hr\n      let j := p - (r + 1)\n      have hj : j < p := by dsimp [j]; omega\n      have hstep : j + 1 = p - r := by dsimp [j]; omega\n      have hnext : (f (j + 1)).motif = [9] := by\n        rw [hstep]\n        exact ih (by omega)\n      exact singleton_nine_predecessor (e j hj) hnext\n  have hnine : ∀ j, j ≤ p → (f j).motif = [9] := by\n    intro j hj\n    have h := hback (p - j) (by omega)\n    have heq : p - (p - j) = j := by omega\n    rwa [heq] at h\n  have hnonzero : ∀ j, j < p → centralDefect (f j) ≠ 0 := by\n    intro j hj\n    have hout := (returning_cycle_rigid_left p f e hReturn j hj).2.2.2.1\n    have houtput : (e j hj).outMotif = [9] :=\n      hout.trans (hnine (j + 1) (by omega))\n    exact nine_preserving_edge_nonzero_defect (e j hj)\n      (hnine j (by omega)) houtput\n  refine ⟨hnine, ?_⟩\n  intro j hj\n  by_cases hlt : j < p\n  · exact hnonzero j hlt\n  · have heq : j = p := by omega\n    rw [heq, hReturn]\n    exact hnonzero 0 hp",
+      "header_identity": {
+        "git_blob": "c37cc7f284e8e28340179eb1d42ee3414cfd6612",
+        "bytes": 307,
+        "sha256": "48869ae2be6586b4a785b9fdaad29dc5c33ceee0b79b6b0baada51e3eb6d99c4"
+      },
+      "declaration_identity": {
+        "git_blob": "a84ed8bae67fb36d2180ca72bf64a09af20e264d",
+        "bytes": 1483,
+        "sha256": "a8b5e0ed2420df822e048fe96f25ddfedc8eb5e2e6818dc8b7981f8c094ea476"
+      },
+      "current_qualification": {
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "source": {
+          "git_blob": "d3261c226a98fb0c1a1a4e09a1bc4924023759e8",
+          "bytes": 6846,
+          "sha256": "10fca388efff7eb4a86ee565ca2628963ffd922af7099aae1d8b6fcbd1e2ce3b"
+        },
+        "API": {
+          "git_blob": "f082f15167eee384a60aa43c8faf757f9f0f84b7",
+          "bytes": 371796,
+          "sha256": "3411756648a01ee4bbe87408fb0a96f42b70c1c9a4446cacfb1c6788b85733ee"
+        },
+        "source_peer": {
+          "git_blob": "fcdd98d81b9c653ccd8d57caf4f6e1156fa5cc8d",
+          "bytes": 8641,
+          "sha256": "6cee7c9cea19053f5109b392a2f25ac40f92cc4f49f528a3feaabd8e084d66ef"
+        },
+        "source_inverse": {
+          "git_blob": "a715596a9b31f256a8486e8fd9d7d42aff3a137d",
+          "bytes": 15798,
+          "sha256": "206216d8fdc8336153767ba7e9ea9c3b23ca2f6510a3d9f3a11eba093f67bafd"
+        },
+        "closure": {
+          "git_blob": "415429dfff06dc952de76811ffe673e2bdd5822c",
+          "bytes": 634312,
+          "sha256": "86c52ac84d7884268e276089d9d637e2f4b66067edacdca7afdcfb4e38426bac"
+        },
+        "scope": "Exact reviewed source; no accepted object is inferred before final Root authority."
+      }
+    }
+  ],
+  "standard_library_contracts": {
+    "document": {
+      "git_blob": "98e9396790c7bf0a3962c639c2a87b99a4a81a43",
+      "bytes": 659810,
+      "sha256": "03c06d8e795aa35204d7a8547bd98ec7d215eb7efc12fc820be08e3a1312a14c"
+    },
+    "path": [
+      "contracts"
+    ]
+  },
+  "dependency_closure": {
+    "document": {
+      "git_blob": "6764be014923d8ace71dec07925134d5e3b4d423",
+      "bytes": 649283,
+      "sha256": "2f53743a8b49d0d93fc518a86c2466e6bef95000cd27e97755b4d75a9eb60c50"
+    },
+    "path": [
+      "nodes"
+    ]
+  },
+  "current_authority": {
+    "providers": {
+      "git_blob": "33013ff208a6945b5c5f58bc9576e15ceddcd913",
+      "bytes": 748651,
+      "sha256": "3f6cc178e3503989406ee8e47474725ffa68cb278261998332162b7cebcedc5a"
+    },
+    "current": {
+      "git_blob": "08b13e10bc1f7f9eaa37f4a2d067a86400c906b6",
+      "bytes": 54806,
+      "sha256": "206a6e56d07ec85e31ffa8d65cbeeaf8ab20960535645c65ef9eb3e99f618bdc"
+    },
+    "adoption": {
+      "git_blob": "9b6b3e7a221ef263e7cc5600843b52f75e3fed16",
+      "bytes": 39334,
+      "sha256": "328adc9751a3194972e6999eaa7b4c26301b429c8f3fb609555f5c640458df99"
+    },
+    "ratification": {
+      "git_blob": "d2ef2ed897f8f67376c16c51e194b9ec79ec43b2",
+      "bytes": 6508,
+      "sha256": "e6538b460d5ce7db27870538501c0db5bfe43799a1db40a5228ab676142db796"
+    }
+  },
+  "current_qualification": {
+    "git_blob": "1e9b86bec604b42e212e31da513152fa7416a0f2",
+    "bytes": 131172,
+    "sha256": "e4ad3fcd677610bf6849c4e5599b1a7bc445a6bf95a9225e9f261b14978f39fe"
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifNineRightDefect",
+      "source": {
+        "git_blob": "d3261c226a98fb0c1a1a4e09a1bc4924023759e8",
+        "bytes": 6846,
+        "sha256": "10fca388efff7eb4a86ee565ca2628963ffd922af7099aae1d8b6fcbd1e2ce3b"
+      },
+      "status": "PENDING_REVIEWED_SOURCE_ONLY_PARENT",
+      "object": null,
+      "qualification": {
+        "status": "CLOSED_SOURCE_TYPE_API_REVIEW_PENDING_NATIVE",
+        "source": {
+          "git_blob": "d3261c226a98fb0c1a1a4e09a1bc4924023759e8",
+          "bytes": 6846,
+          "sha256": "10fca388efff7eb4a86ee565ca2628963ffd922af7099aae1d8b6fcbd1e2ce3b"
+        },
+        "API": {
+          "git_blob": "f082f15167eee384a60aa43c8faf757f9f0f84b7",
+          "bytes": 371796,
+          "sha256": "3411756648a01ee4bbe87408fb0a96f42b70c1c9a4446cacfb1c6788b85733ee"
+        },
+        "source_peer": {
+          "git_blob": "fcdd98d81b9c653ccd8d57caf4f6e1156fa5cc8d",
+          "bytes": 8641,
+          "sha256": "6cee7c9cea19053f5109b392a2f25ac40f92cc4f49f528a3feaabd8e084d66ef"
+        },
+        "source_inverse": {
+          "git_blob": "a715596a9b31f256a8486e8fd9d7d42aff3a137d",
+          "bytes": 15798,
+          "sha256": "206216d8fdc8336153767ba7e9ea9c3b23ca2f6510a3d9f3a11eba093f67bafd"
+        },
+        "closure": {
+          "git_blob": "415429dfff06dc952de76811ffe673e2bdd5822c",
+          "bytes": 634312,
+          "sha256": "86c52ac84d7884268e276089d9d637e2f4b66067edacdca7afdcfb4e38426bac"
+        },
+        "scope": "Exact reviewed source; no accepted object is inferred before final Root authority."
+      },
+      "API": {
+        "git_blob": "f082f15167eee384a60aa43c8faf757f9f0f84b7",
+        "bytes": 371796,
+        "sha256": "3411756648a01ee4bbe87408fb0a96f42b70c1c9a4446cacfb1c6788b85733ee"
+      },
+      "source_peer": {
+        "git_blob": "fcdd98d81b9c653ccd8d57caf4f6e1156fa5cc8d",
+        "bytes": 8641,
+        "sha256": "6cee7c9cea19053f5109b392a2f25ac40f92cc4f49f528a3feaabd8e084d66ef"
+      },
+      "source_inverse": {
+        "git_blob": "a715596a9b31f256a8486e8fd9d7d42aff3a137d",
+        "bytes": 15798,
+        "sha256": "206216d8fdc8336153767ba7e9ea9c3b23ca2f6510a3d9f3a11eba093f67bafd"
+      }
+    }
+  ],
+  "whole_addition": {
+    "git_blob": "75c632250754a19f054b7aa2c6dd36969d0453dd",
+    "bytes": 24301,
+    "sha256": "d6d35a84aa2adf5b4cb85ec405aa811f997b1eff9155c6f4c1a3f39693a89e03"
+  },
+  "literal_reuse": {
+    "git_blob": "2814c65bc980ff10be49ea0f2b60764d82128332",
+    "bytes": 195201,
+    "sha256": "ee7c002488627510d83f9f14921d213c3968d783b57fad1a96af9e533833f9a6"
+  },
+  "source_packet": {
+    "git_blob": "6f4e5335f1109228c3e6e27fc1447ea0802f23f1",
+    "bytes": 34520,
+    "sha256": "051f8a4735eadbe1afd3c71ba388afe95b0c767e031de442627be5728e647469"
+  },
+  "WORK": {
+    "git_blob": "7f7be34971d206ced662a6e2569bc36730f258a5",
+    "bytes": 2532,
+    "sha256": "be347eeef5233333e1751d3c89baf9152ba5c3f8e8cdf2ee94e7a8d965a0c59b"
+  },
+  "mathematical_scope": {
+    "canonical_interface": "From the literal source prefix: low = value(left)/10^length, high = 1-low, overflow = (value(reverse left)+high)/10^length.",
+    "complete_output": "With fixed source prefix, the original backward high trace fixes every complete state and emitted coefficient; full original ports coincide.",
+    "full_return_comparison": "Two positive complete returned nine paths with the same initial left cap have the same prefix and interface schedule on the common finite horizon. Periods and right caps need not be equal.",
+    "not_inferred": [
+      "return existence",
+      "safety",
+      "actual196 entry",
+      "universal nine exclusion",
+      "synchronization from merely equal heads/rank",
+      "equal right caps or equal gains"
+    ]
+  },
+  "proof_interfaces": [
+    {
+      "name": "P196.OriginalMotifNinePrefixDeterminism.nine_prefix_determines_carries",
+      "complete_type": "∀ {a b : Frame}\n    (e : MotifEdge a b)\n    (hInput : a.motif = [9]) (hOutput : e.outMotif = [9]),\n    e.port.low =\n        value (fun j => a.left.getD j 0) a.left.length /\n          10 ^ a.left.length ∧\n    e.port.high = 1 - e.port.low ∧\n    e.overflow =\n        (value (fun j => a.left.reverse.getD j 0) a.left.length +\n          e.port.high) / 10 ^ a.left.length"
+    },
+    {
+      "name": "P196.OriginalMotifNinePrefixDeterminism.nine_same_left_same_prefix",
+      "complete_type": "∀ {a b c d : Frame}\n    (e : MotifEdge a b) (v : MotifEdge c d)\n    (ha : a.motif = [9]) (he : e.outMotif = [9])\n    (hc : c.motif = [9]) (hv : v.outMotif = [9])\n    (hleft : a.left = c.left),\n    e.overflow = v.overflow ∧ e.port = v.port ∧ e.outLeft = v.outLeft"
+    },
+    {
+      "name": "P196.OriginalMotifNinePrefixDeterminism.returned_nine_same_left_same_schedule",
+      "complete_type": "∀ (p q : Nat) (hp : 0 < p) (hq : 0 < q)\n    (f g : Nat → Frame)\n    (e : ∀ j, j < p → MotifEdge (f j) (f (j + 1)))\n    (v : ∀ j, j < q → MotifEdge (g j) (g (j + 1)))\n    (hfreturn : f p = f 0) (hgreturn : g q = g 0)\n    (hfInitial : (f 0).motif = [9]) (hgInitial : (g 0).motif = [9])\n    (hleft : (f 0).left = (g 0).left),\n    (∀ n, n ≤ p → n ≤ q → (f n).left = (g n).left) ∧\n    (∀ n (hnp : n < p) (hnq : n < q),\n      (e n hnp).overflow = (v n hnq).overflow ∧\n      (e n hnp).port = (v n hnq).port ∧\n      (e n hnp).outLeft = (v n hnq).outLeft)"
+    }
+  ],
+  "open_obligations": [
+    "Determine whether a single forced exterior schedule can satisfy a true finite right-cap return; local sign preservation is already refuted by complete finite-edge witnesses.",
+    "Independent full source/type/API peer and original native qualification remain pending."
+  ],
+  "counts": {
+    "declarations": 18,
+    "private_declarations": 15,
+    "public_declarations": 3,
+    "structures": 0,
+    "structure_fields": 0,
+    "full_public_types": 3,
+    "axiom_audits": 3,
+    "project_contracts": 15,
+    "whole_project_suppliers": 7,
+    "SDK_contracts": 24,
+    "whole_SDK_sources": 6,
+    "literal_private_reuse": 12,
+    "qualified_parents": 24,
+    "pending_parents": 1,
+    "own": 1,
+    "closure_modules": 26,
+    "source_bytes": 12683,
+    "driver_bytes": 2150
+  },
+  "static_checks": {
+    "checker": {
+      "git_blob": "2a10eb222e0ab2bb16f33e7366e57a45ce29d575",
+      "bytes": 15012,
+      "sha256": "3eb0636ff0519e0d7afad7ecc1e960c742e3691743478e63aa1f5ca9b8a4e208"
+    },
+    "inputs": {
+      "git_blob": "35622d95eb0aefcc1a6ba1ba9f67a875f7c31096",
+      "bytes": 4039,
+      "sha256": "16e104bb7e188bf9d9bdfcddc1fd405f9676f652a7e24fd8daedb3b05379f4f3"
+    },
+    "result": {
+      "git_blob": "8c98be149af46df819d3dc9c62ff8176ae39be1c",
+      "bytes": 57105,
+      "sha256": "7f516c0373f41f420cc07689e784e8626cdd074f08844ed4eaa678b5f45662a7"
+    },
+    "comparisons": 574,
+    "findings": []
+  },
+  "distinct_peer": "PENDING_ROOT_DISTINCT_SOURCE_TYPE_API_REVIEW",
+  "ownership_issue": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8291317086",
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "grid_evaluations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": [],
+  "pre_entry_metadata_history": {
+    "driver_layout": {
+      "git_blob": "9037257ff4c4de493433f1aea365844e61d5f0e9",
+      "bytes": 5193,
+      "sha256": "b8b1b4d7ab62e39ea121f938c4abdc9beea3e09f5dfa6987b08ff739c4858462"
+    },
+    "source_packet_byte_extents": {
+      "git_blob": "b0a3db1eaf478b52234ef40004c69e573832d28d",
+      "bytes": 74122,
+      "sha256": "4d6d6437a267576e5afa5225a1bff527de53905df58a99d325b49d8ad71f727b"
+    }
+  }
+}
