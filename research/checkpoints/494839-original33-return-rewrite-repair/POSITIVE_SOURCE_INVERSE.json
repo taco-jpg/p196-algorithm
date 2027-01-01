@@ -1,0 +1,63 @@
+{
+  "schema": "P196_ORIGINAL33_MEASURED_FULL_RETURN_REWRITE_REPAIR_V1",
+  "status": "SOURCE_ONLY_NOT_COMPILED",
+  "subject": {
+    "module": "P196.CarrySwitchPositiveStockCycle",
+    "namespace": "N152CarrySeparation.CarrySwitchPositiveStockCycle",
+    "source": {
+      "name": "CarrySwitchPositiveStockCycle.lean",
+      "git_blob": "ed27aca152100b091f579897b89829ec5ab30f08",
+      "bytes": 5202,
+      "sha256": "33c818164acd471974786c56e4e90ef975f32fc7d9685e3aaefb0c7a90395c5c"
+    },
+    "driver": {
+      "git_blob": "c4b4e55c005813cbeba3361853660c736350b9ec",
+      "bytes": 3004,
+      "sha256": "ac2502ffaa1f7a1befa40ff01298459c71c5d5538a8507146fb545661a83c90f"
+    }
+  },
+  "historical_source": {
+    "git_blob": "bd1a06e0a2f86fadf7fe0e1e3bef18bf79d63fd9",
+    "bytes": 5184,
+    "sha256": "fd17948779b2ad5492ebd02a3922e3450f6b11f35d6670e1b9fd1ea56e8a8884"
+  },
+  "historical_API": {
+    "git_blob": "46689dc19be615a6334a16dab0e8e6f0e5e46f47",
+    "bytes": 271171,
+    "sha256": "9843ded1a1471fe84f03088c57d6d3c1acf31ded2d6f6e19b46a7f6f24cdcd22"
+  },
+  "measured_original33": {
+    "run_id": 53088104682,
+    "job_id": 164393109065,
+    "stdout": {
+      "git_blob": "19e535f79c64643d2a4686e2140a23aace0b9996",
+      "bytes": 976,
+      "sha256": "17daa342a65c6bced07f00141e32b0520f05af4633f57f4e199e2ced8e94243a"
+    },
+    "source_status": "REJECTED",
+    "imported_type_audit_status": "UNINVOKED"
+  },
+  "before_utf8": "import P196.CarrySwitchOriginalStockMass\nimport P196.CarrySwitchStockCycleReturns\n\n/-! A fixed growing coordinate of an actual profile cycle.\nThe coordinate is chosen before the duration, lower time bound and reserve.\nEvery window is still finite and may start at a different actual row.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchPositiveStockCycle\n\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchProfileFragments (rank)\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)\nopen N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)\nopen N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate GreatestActual)\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow (CommonWindow)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchStockLineage (stockLengths)\nopen N152CarrySeparation.CarrySwitchOriginalStockMass\nopen N152CarrySeparation.CarrySwitchStockCycleReturns\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The exact cycle translation has a positive coordinate.\nA single supplied actual common window identifies that coordinate; the\ntranslation itself depends only on the complete profile and period. -/\ntheorem profile_cycle_has_positive_stock_shift\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c) :\n    ∃ i : Nat, i<rank (markedPattern c.1.1 c.2) ∧\n      0<cycleStockShift c p i := by\n  obtain ⟨n,hn,hRows,hSteps,hPhases⟩ :=\n    original_common_window_stock_phases q L B threshold ha hLow\n      c hc p hReturn p 0 3\n  have hWindow : CommonWindow q L threshold profileSuccessor c p 3 n :=\n    fun j hj => (hRows j hj).2.2.2\n  obtain ⟨i,hi,hGrow⟩ := common_window_period_some_stock_grows\n    q L B threshold ha hLow c hc p 3 n hp hWindow hReturn\n  have hOnce := (hPhases 0 1 (by omega)).2 i\n  have hShift :\n    (((stockLengths (markedPattern c.1.1 c.2)\n      (actualRuns q L (n+p))).getD i 0) : Int) =\n      (((stockLengths (markedPattern c.1.1 c.2)\n        (actualRuns q L n)).getD i 0) : Int)+cycleStockShift c p i := by\n    change actualStock q L c n (0+p*1) i =\n      actualStock q L c n 0 i+(1 : Int)*cycleStockShift c p i at hOnce\n    rw [Nat.mul_one,Nat.zero_add,Int.one_mul] at hOnce\n    unfold actualStock at hOnce\n    simpa only [hReturn,iterate,Nat.add_zero] using hOnce\n  exact ⟨i,hi,by omega⟩\n\n/-- One profile period and one positive stock coordinate work for every\nrequested finite duration, late start and reserve. The returned row n is\nchosen only after those requests; all phases belong to that same actual\nwindow, and its original nextColumns/nextWidth equations are retained. -/\ntheorem original_fixed_growing_stock_windows\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) :\n    ∃ p, 0<p ∧ iterate profileSuccessor p c=c ∧\n      ∃ i : Nat, i<rank (markedPattern c.1.1 c.2) ∧\n        0<cycleStockShift c p i ∧\n        ∀ t T H, ∃ n, T≤n ∧\n          CommonWindow q L threshold profileSuccessor c t H n ∧\n          (∀ j, j<t →\n            rows q L (n+(j+1)) =\n              FoldedDecimal.nextColumns (rows q L (n+j)) (fullWidth q L (n+j)) ∧\n            fullWidth q L (n+(j+1)) =\n              FoldedDecimal.nextWidth (rows q L (n+j)) (fullWidth q L (n+j))) ∧\n          (∀ s k, s+p*k≤t →\n            iterate profileSuccessor (s+p*k) c = iterate profileSuccessor s c ∧\n            actualStock q L c n (s+p*k) i =\n              actualStock q L c n s i+(k : Int)*cycleStockShift c p i ∧\n            (0<k → actualStock q L c n s i <\n              actualStock q L c n (s+p*k) i)) := by\n  obtain ⟨p,hp,hReturn,hWindows⟩ :=\n    original_periodic_stock_windows q L B threshold ha hLow c hc\n  obtain ⟨i,hi,hPositive⟩ :=\n    profile_cycle_has_positive_stock_shift q L B threshold ha hLow\n      c hc p hp hReturn\n  refine ⟨p,hp,hReturn,i,hi,hPositive,?_⟩\n  intro t T H\n  obtain ⟨n,hn,hRows,hSteps,hPhases⟩ := hWindows t T H\n  refine ⟨n,hn,(fun j hj => (hRows j hj).2.2.2),hSteps,?_⟩\n  intro s k hsk\n  have hPhase := hPhases s k hsk\n  have hAffine := hPhase.2 i\n  refine ⟨hPhase.1,hAffine,?_⟩\n  intro hk\n  have hkInt : (0 : Int)<(k : Int) := by omega\n  have hProduct : (0 : Int)<(k : Int)*cycleStockShift c p i :=\n    Int.mul_pos hkInt hPositive\n  omega\n\n#print axioms profile_cycle_has_positive_stock_shift\n#print axioms original_fixed_growing_stock_windows\n\nend N152CarrySeparation.CarrySwitchPositiveStockCycle\n",
+  "after_utf8": "import P196.CarrySwitchOriginalStockMass\nimport P196.CarrySwitchStockCycleReturns\n\n/-! A fixed growing coordinate of an actual profile cycle.\nThe coordinate is chosen before the duration, lower time bound and reserve.\nEvery window is still finite and may start at a different actual row.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchPositiveStockCycle\n\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchProfileFragments (rank)\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)\nopen N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)\nopen N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate GreatestActual)\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow (CommonWindow)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchStockLineage (stockLengths)\nopen N152CarrySeparation.CarrySwitchOriginalStockMass\nopen N152CarrySeparation.CarrySwitchStockCycleReturns\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The exact cycle translation has a positive coordinate.\nA single supplied actual common window identifies that coordinate; the\ntranslation itself depends only on the complete profile and period. -/\ntheorem profile_cycle_has_positive_stock_shift\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)\n    (c : Candidate) (hc : GreatestActual q L threshold c)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c) :\n    ∃ i : Nat, i<rank (markedPattern c.1.1 c.2) ∧\n      0<cycleStockShift c p i := by\n  obtain ⟨n,hn,hRows,hSteps,hPhases⟩ :=\n    original_common_window_stock_phases q L B threshold ha hLow\n      c hc p hReturn p 0 3\n  have hWindow : CommonWindow q L threshold profileSuccessor c p 3 n :=\n    fun j hj => (hRows j hj).2.2.2\n  obtain ⟨i,hi,hGrow⟩ := common_window_period_some_stock_grows\n    q L B threshold ha hLow c hc p 3 n hp hWindow hReturn\n  have hOnce := (hPhases 0 1 (by omega)).2 i\n  have hShift :\n    (((stockLengths (markedPattern c.1.1 c.2)\n      (actualRuns q L (n+p))).getD i 0) : Int) =\n      (((stockLengths (markedPattern c.1.1 c.2)\n        (actualRuns q L n)).getD i 0) : Int)+cycleStockShift c p i := by\n    change actualStock q L c n (0+p*1) i =\n      actualStock q L c n 0 i+(1 : Int)*cycleStockShift c p i at hOnce\n    rw [Nat.mul_one,Nat.zero_add,Int.one_mul] at hOnce\n    unfold actualStock at hOnce\n    rw [hReturn] at hOnce\n    simpa only [iterate,Nat.add_zero] using hOnce\n  exact ⟨i,hi,by omega⟩\n\n/-- One profile period and one positive stock coordinate work for every\nrequested finite duration, late start and reserve. The returned row n is\nchosen only after those requests; all phases belong to that same actual\nwindow, and its original nextColumns/nextWidth equations are retained. -/\ntheorem original_fixed_growing_stock_windows\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)\n    (c : Candidate) (hc : GreatestActual q L threshold c) :\n    ∃ p, 0<p ∧ iterate profileSuccessor p c=c ∧\n      ∃ i : Nat, i<rank (markedPattern c.1.1 c.2) ∧\n        0<cycleStockShift c p i ∧\n        ∀ t T H, ∃ n, T≤n ∧\n          CommonWindow q L threshold profileSuccessor c t H n ∧\n          (∀ j, j<t →\n            rows q L (n+(j+1)) =\n              FoldedDecimal.nextColumns (rows q L (n+j)) (fullWidth q L (n+j)) ∧\n            fullWidth q L (n+(j+1)) =\n              FoldedDecimal.nextWidth (rows q L (n+j)) (fullWidth q L (n+j))) ∧\n          (∀ s k, s+p*k≤t →\n            iterate profileSuccessor (s+p*k) c = iterate profileSuccessor s c ∧\n            actualStock q L c n (s+p*k) i =\n              actualStock q L c n s i+(k : Int)*cycleStockShift c p i ∧\n            (0<k → actualStock q L c n s i <\n              actualStock q L c n (s+p*k) i)) := by\n  obtain ⟨p,hp,hReturn,hWindows⟩ :=\n    original_periodic_stock_windows q L B threshold ha hLow c hc\n  obtain ⟨i,hi,hPositive⟩ :=\n    profile_cycle_has_positive_stock_shift q L B threshold ha hLow\n      c hc p hp hReturn\n  refine ⟨p,hp,hReturn,i,hi,hPositive,?_⟩\n  intro t T H\n  obtain ⟨n,hn,hRows,hSteps,hPhases⟩ := hWindows t T H\n  refine ⟨n,hn,(fun j hj => (hRows j hj).2.2.2),hSteps,?_⟩\n  intro s k hsk\n  have hPhase := hPhases s k hsk\n  have hAffine := hPhase.2 i\n  refine ⟨hPhase.1,hAffine,?_⟩\n  intro hk\n  have hkInt : (0 : Int)<(k : Int) := by omega\n  have hProduct : (0 : Int)<(k : Int)*cycleStockShift c p i :=\n    Int.mul_pos hkInt hPositive\n  omega\n\n#print axioms profile_cycle_has_positive_stock_shift\n#print axioms original_fixed_growing_stock_windows\n\nend N152CarrySeparation.CarrySwitchPositiveStockCycle\n",
+  "regions": [
+    {
+      "start_utf16": 2802,
+      "end_utf16": 2859,
+      "before_utf8": "    simpa only [hReturn,iterate,Nat.add_zero] using hOnce",
+      "after_utf8": "    rw [hReturn] at hOnce\n    simpa only [iterate,Nat.add_zero] using hOnce"
+    }
+  ],
+  "forward_exact": true,
+  "reverse_exact": true,
+  "public_headers_changed": false,
+  "driver_bytes_changed": false,
+  "explanation": "After the existing zero/one normalizations and unfolding actualStock, rewrite the complete returning Candidate explicitly with hReturn before simplifying only the zero iterate and n+0. The prior measured diagnostic retained iterate profileSuccessor p c inside both dependent markedPattern projections.",
+  "execution": {
+    "source": 0,
+    "driver": 0,
+    "provider": 0,
+    "original_endpoint": 0,
+    "native": 0,
+    "refs": 0
+  }
+}

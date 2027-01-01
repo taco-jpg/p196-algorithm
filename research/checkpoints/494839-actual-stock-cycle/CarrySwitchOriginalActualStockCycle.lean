@@ -293,7 +293,8 @@ theorem actual_cycle_has_positive_stock_shift
         actualStock q L c n 0 i+(1 : Int)*cycleStockShift c p i at hOnce
       rw [Nat.mul_one,Nat.zero_add,Int.one_mul] at hOnce
       unfold actualStock at hOnce
-      simpa only [hReturn,iterate,Nat.add_zero] using hOnce
+      rw [hReturn] at hOnce
+      simpa only [iterate,Nat.add_zero] using hOnce
     omega
   have hSum := sum_le_of_getD
     (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p)))
