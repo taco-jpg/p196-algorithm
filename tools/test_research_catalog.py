@@ -15,6 +15,7 @@ import warnings
 import zipfile
 
 import research_catalog as catalog
+from catalog_source_payload import SOURCE_PATH, decode_source_catalog
 import check_references
 
 
@@ -474,7 +475,7 @@ class InventoryCoverage(unittest.TestCase):
 
     def test_plain_text_is_indexed_without_becoming_a_proved_theorem(self):
         outputs, summary = catalog.render()
-        records = {row["path"]: row for row in json.loads(outputs["docs/catalog/sources.json"])}
+        records = {row["path"]: row for row in json.loads(decode_source_catalog(outputs["docs/catalog/sources.json.gz"]))}
         for name in ("README.txt", "rows.txt"):
             row = records["calculation/new_structures/Case/" + name]
             self.assertEqual(row["record_kind"], "plain-text-record")
@@ -564,21 +565,24 @@ class InventoryCoverage(unittest.TestCase):
         self.assertEqual(compact_summary, legacy_summary)
         self.assertEqual(set(compact), set(legacy))
         machine_json = {
-            'docs/catalog/sources.json', 'docs/catalog/projects.json',
+            'docs/catalog/sources.json.gz', 'docs/catalog/projects.json',
             'docs/catalog/audits.json', 'docs/catalog/duplicates.json',
             'docs/catalog/summary.json',
         }
         for path in compact:
             with self.subTest(path=path):
                 if path in machine_json:
-                    self.assertEqual(json.loads(compact[path]), json.loads(legacy[path]))
-                    self.assertLessEqual(len(compact[path].encode('utf-8')),
-                                         len(legacy[path].encode('utf-8')))
+                    compact_raw = (decode_source_catalog(compact[path]) if path == SOURCE_PATH
+                                   else compact[path].encode('utf-8'))
+                    legacy_raw = (decode_source_catalog(legacy[path]) if path == SOURCE_PATH
+                                  else legacy[path].encode('utf-8'))
+                    self.assertEqual(json.loads(compact_raw), json.loads(legacy_raw))
+                    self.assertLessEqual(len(compact_raw), len(legacy_raw))
                 else:
                     self.assertEqual(compact[path], legacy[path])
-        self.assertLess(len(compact['docs/catalog/sources.json']),
-                        len(legacy['docs/catalog/sources.json']))
-        query_inputs = ('sources.json', 'projects.json', 'files.csv', 'endpoints.csv')
+        self.assertLess(len(decode_source_catalog(compact[SOURCE_PATH])),
+                        len(decode_source_catalog(legacy[SOURCE_PATH])))
+        query_inputs = ('sources.json.gz', 'projects.json', 'files.csv', 'endpoints.csv')
         observed = []
         for outputs in (legacy, compact):
             for name in query_inputs:
@@ -615,7 +619,7 @@ class InventoryCoverage(unittest.TestCase):
                    "research/prefixes/unrelated/run.py.\n")
         outputs, _ = catalog.render()
         files = {row['path']: row for row in csv.DictReader(io.StringIO(outputs['docs/catalog/files.csv']))}
-        sources = {row['path']: row for row in json.loads(outputs['docs/catalog/sources.json'])}
+        sources = {row['path']: row for row in json.loads(decode_source_catalog(outputs['docs/catalog/sources.json.gz']))}
         index = outputs['docs/COMPUTATION_INDEX.md']
         self.assertIn("**8 reproduction folders, 24 files.**", index)
         for number, package in enumerate(packages):

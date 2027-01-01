@@ -42,6 +42,7 @@ import subprocess
 from typing import Iterable
 
 from registry_fragments import decode_registry, parse_fragment
+from catalog_source_payload import SOURCE_PATH, read_source_catalog
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,6 +95,8 @@ def is_document(path: str) -> bool:
     if suffix in DOCUMENT_SUFFIXES:
         return True
     if path.startswith(".github/workflows/") and suffix in {".yml", ".yaml"}:
+        return True
+    if path == SOURCE_PATH:
         return True
     return suffix == ".json" and (
         path in JSON_DOCUMENTS or path.startswith(JSON_DOCUMENT_DIRECTORIES)
@@ -467,6 +470,10 @@ def check(root: Path, paths: Iterable[str] | None = None) -> tuple[int, list[Fin
             findings.append(Finding(name, 1, "documentation symlink requires explicit review"))
             continue
         try:
+            if name == SOURCE_PATH:
+                text = read_source_catalog(path).decode("utf-8", errors="strict")
+                findings.extend(json_findings(name, text, embedded.get(name)))
+                continue
             with path.open(encoding="utf-8") as stream:
                 if path.suffix.lower() == ".json":
                     text = stream.read()
@@ -481,7 +488,7 @@ def check(root: Path, paths: Iterable[str] | None = None) -> tuple[int, list[Fin
                     for number, line in enumerate(stream, 1):
                         if CJK.search(line):
                             findings.append(Finding(name, number, "CJK text in English documentation", excerpt(line.rstrip("\n"))))
-        except (OSError, UnicodeError) as error:
+        except (OSError, UnicodeError, ValueError) as error:
             findings.append(Finding(name, 1, "cannot read documentation as UTF-8", str(error)))
     allowed, errors = validate_exceptions(root, selected, findings)
     findings = [finding for finding in findings if not (

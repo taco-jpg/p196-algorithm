@@ -5,6 +5,7 @@ from pathlib import Path
 from registry_fragments import RegistryError, decode_registry, fragment_paths, parse_fragment
 from physical_migration import DEFAULT_MANIFEST, load_migration
 from check_documentation_language import english_registry_document
+from catalog_source_payload import read_source_catalog
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument('--root',default='.')
 ap.add_argument('--output',required=True)
@@ -12,7 +13,7 @@ a=ap.parse_args()
 root=Path(a.root).resolve();out=Path(a.output).resolve()
 if out==root or root in out.parents:raise SystemExit('Output must be outside repository')
 started=time.monotonic();errors=[];counts=collections.Counter()
-GENERATED=set('docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md'.split())
+GENERATED=set('docs/catalog/files.csv docs/catalog/sources.json.gz docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/catalog/audits.json docs/catalog/endpoints.csv docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md'.split())
 COMPRESSED=('.zip','.whl','.jar','.tgz','.tar.gz','.tbz','.tbz2','.tar.bz2','.txz','.tar.xz','.tar','.gz','.bz2','.xz')
 def digest(b):return hashlib.sha256(b).hexdigest()
 def check(ok,kind,**d):
@@ -55,7 +56,7 @@ for p in sorted(paths):
  byhash[h].append(p);fp.update((p+'\0'+h+'\0').encode());counts['nongenerated_files_rehashed']+=1
 summary=readj('docs/catalog/summary.json')
 check(summary['source_tree_fingerprint']==fp.hexdigest(),'aggregate-source-fingerprint')
-sources=readj('docs/catalog/sources.json');source_by_path={s['path']:s for s in sources}
+sources=json.loads(read_source_catalog(root/'docs/catalog/sources.json.gz').decode('utf-8'));source_by_path={s['path']:s for s in sources}
 reviewed_logs={migration.resolve(p) for p in readj(migration.resolve('docs/catalog/coverage_annotations.json')).get('reviewed_sources',{}) if p.endswith('.log')}
 source_paths={p for p in paths-GENERATED if (Path(p).suffix.lower() in {'.md','.rst','.tex','.txt','.pdf'} or p in reviewed_logs) and (root/p).is_file() and not (root/p).is_symlink()}
 check(reviewed_logs<=source_paths,'missing-reviewed-log',missing=sorted(reviewed_logs-source_paths))

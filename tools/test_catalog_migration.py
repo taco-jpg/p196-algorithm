@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 import research_catalog as catalog
+from catalog_source_payload import LEGACY_PATH, SOURCE_PATH, decode_source_catalog
 import source_coverage
 from physical_migration import DEFAULT_MANIFEST, git_blob, load_migration
 
@@ -68,8 +69,9 @@ class CatalogMigrationTests(unittest.TestCase):
             "docs/catalog/physical_migration.json": b'{"different":"ordinary input"}\n',
         }
         for name in catalog.OUTPUTS:
-            files[name] = (b"{}\n" if name.endswith(".json") else gzip.compress(b"header\n", mtime=0)
-                           if name.endswith(".gz") else b"# Previous generated output\n")
+            original_name = LEGACY_PATH if name == SOURCE_PATH else name
+            files[original_name] = (b"{}\n" if original_name.endswith(".json") else gzip.compress(b"header\n", mtime=0)
+                                    if original_name.endswith(".gz") else b"# Previous generated output\n")
         self.baseline_bytes = dict(files)
         for name, raw in files.items():
             self.put(name, raw)
@@ -135,8 +137,17 @@ class CatalogMigrationTests(unittest.TestCase):
             outputs, summary = self.render()
             for name, value in outputs.items():
                 raw = value if isinstance(value, bytes) else value.encode()
-                self.put(name, raw)
-                self.edit(name, self.baseline_bytes[name], raw)
+                if name == SOURCE_PATH:
+                    if (self.root / LEGACY_PATH).exists():
+                        self.move(LEGACY_PATH, SOURCE_PATH, raw)
+                    else:
+                        self.put(name, raw)
+                        row = next(x for x in self.document["moves"] if x["old_path"] == LEGACY_PATH)
+                        row["new_blob"] = git_blob(raw)
+                        self.edit(name, self.baseline_bytes[LEGACY_PATH], raw)
+                else:
+                    self.put(name, raw)
+                    self.edit(name, self.baseline_bytes[name], raw)
             self.save()
         outputs, summary = self.render()
         for name, value in outputs.items():
@@ -154,7 +165,7 @@ class CatalogMigrationTests(unittest.TestCase):
 
     def test_every_source_uses_current_paths_without_changing_claim_scope(self):
         outputs, summary = self.render()
-        sources = {row["path"]: row for row in json.loads(outputs["docs/catalog/sources.json"])}
+        sources = {row["path"]: row for row in json.loads(decode_source_catalog(outputs[SOURCE_PATH]))}
         row = sources[self.source_new]
         self.assertNotIn(self.source_old, sources)
         self.assertEqual(row["status"], "registered-result-with-separate-claims")

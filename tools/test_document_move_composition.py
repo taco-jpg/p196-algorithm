@@ -132,7 +132,7 @@ class DocumentMoveComposition(unittest.TestCase):
             {"path": self.old + "-suffix", "title": "Prefix-only result"},
             {"path": self.new, "former_path": self.old, "title": "Exact old citation"},
         ]
-        (directory / "sources.json").write_text(json.dumps(rows), encoding="utf-8")
+        (directory / "sources.json.gz").write_bytes(research_catalog.source_catalog_output(rows))
         (directory / "projects.json").write_text("[]", encoding="utf-8")
         (directory / "files.csv").write_text("path\n", encoding="utf-8")
         (directory / "endpoints.csv").write_text("endpoint\n", encoding="utf-8")

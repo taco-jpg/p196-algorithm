@@ -28,6 +28,7 @@ import zipfile
 import lean_source
 import catalog_archived_lean
 import source_coverage
+from catalog_source_payload import DECODED_LIMIT, read_source_catalog, source_catalog_receipt
 from check_documentation_language import (
     EXCEPTION_MANIFEST, english_registry_document, validate_exceptions,
 )
@@ -35,7 +36,7 @@ from physical_migration import DEFAULT_MANIFEST, load_migration
 from registry_fragments import decode_registry, fragment_paths, parse_fragment
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUTS = ('docs/catalog/files.csv', 'docs/catalog/sources.json',
+OUTPUTS = ('docs/catalog/files.csv', 'docs/catalog/sources.json.gz',
            'docs/catalog/projects.json', 'docs/catalog/archives.csv.gz',
            'docs/catalog/duplicates.json', 'docs/catalog/summary.json',
            'docs/catalog/audits.json', 'docs/catalog/endpoints.csv',
@@ -46,7 +47,7 @@ GENERATED = set(OUTPUTS)
 # into files.csv would create a self-reference. It stays inventoried and is
 # fully validated separately; no other input receives this narrow treatment.
 BINDING_METADATA = {DEFAULT_MANIFEST}
-OBSOLETE_OUTPUTS = {'docs/catalog/archives.csv'}
+OBSOLETE_OUTPUTS = {'docs/catalog/archives.csv', 'docs/catalog/sources.json'}
 LABELS = ('LEAN-VERIFIED', 'PAPER PROOF', 'COMPUTED', 'UNDECIDED')
 TEXT_SUFFIXES = ('.md', '.rst', '.tex', '.txt')
 OPEN_OBLIGATION = re.compile(
@@ -506,7 +507,7 @@ def render_backlog_queue(backlog, group_plain_text=False, project_navigation=Non
     overview = ['## Queue overview\n',
                 f'Each of the **{len(backlog):,} {record_unit}** appears in exactly one section below. '
                 'These counts describe documents, not distinct unproved theorems or individual remaining obligations. '
-                'Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.\n',
+                'Exact scope passages, corrections and remaining clauses are retained in sources.json.gz and audits.json.\n',
                 '| Review area | Source documents |\n| --- | ---: |']
     queue = ['## Source queue\n']
     for section in sections:
@@ -1437,7 +1438,7 @@ def render():
     navigation = {project['name']: project for project in projects}
     outputs = {
         'docs/catalog/files.csv': csv_text(files, FILE_FIELDS),
-        'docs/catalog/sources.json': json_text(sources, compact=True),
+        'docs/catalog/sources.json.gz': source_catalog_output(sources),
         'docs/catalog/projects.json': json_text(projects, compact=True),
         'docs/catalog/endpoints.csv': csv_text(endpoint_index(projects), ENDPOINT_FIELDS),
         'docs/catalog/audits.json': json_text(all_audit_rows(sources), compact=True),
@@ -1493,6 +1494,15 @@ def render():
             outputs[path] = '\n'.join(line.rstrip() for line in outputs[path].splitlines()).rstrip() + '\n'
     return outputs, summary
 
+def source_catalog_output(sources):
+    """Keep the exact prior JSON serialization behind bounded deterministic gzip."""
+    raw = json_text(sources, compact=True).encode('utf-8')
+    if len(raw) > DECODED_LIMIT:
+        raise ValueError('Source-catalog decoded JSON exceeds its finite bound')
+    compressed = deterministic_gzip(raw)
+    source_catalog_receipt(compressed, raw)
+    return compressed
+
 def render_backlog(header, sources, backlog, summary, project_navigation=None):
     meanings = collections.OrderedDict([
         ('registered-result-with-separate-claims', 'Registered endpoints coexist with additional computed, open or other claims.'),
@@ -1515,7 +1525,7 @@ def render_backlog(header, sources, backlog, summary, project_navigation=None):
     ])
     overview, queue = render_backlog_queue(backlog, group_plain_text=True, project_navigation=project_navigation)
     lines = [header, '# Formalization backlog and coverage review\n',
-             '[Current state](CURRENT_STATE.md) · [Registered results](RESEARCH_INDEX.md) · [Computation folders](COMPUTATION_INDEX.md) · [All source records](catalog/sources.json)\n',
+             '[Current state](CURRENT_STATE.md) · [Registered results](RESEARCH_INDEX.md) · [Computation folders](COMPUTATION_INDEX.md) · [All source records](catalog/sources.json.gz)\n',
              '**A source in this queue is not necessarily an unproved theorem.** Multiple files may describe one result. The queue records unformalized assertions, partial conversions, computations, open problems, failed approaches and unresolved source mappings.\n',
              'The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.\n',
              f'**Coverage:** {summary["narrative_documents"]:,} research/guide documents and {summary["plain_text_records"]:,} plain-text records; {len(backlog):,} records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.\n',
@@ -1554,7 +1564,7 @@ def render_computation_index(header, files, sources, migration=None):
     lines = [header, '# Computation and reproduction index\n',
              '[Current research](CURRENT_STATE.md) · [Formal results](RESEARCH_INDEX.md) · [Coverage queue](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md)\n',
              f'**{len(groups):,} reproduction folders, {sum(map(len, groups.values())):,} files.** Computation, reproduction and subject result families are grouped below by their actual physical paths. Each family retains its programs, inputs and original evidence. Frozen releases appear in [archive contents](ARCHIVE_CONTENTS.md).\n',
-             'The entry notes are local readmes or documents that explicitly mention a path in that folder. These references are navigation links, not claims of semantic coverage or successful reproduction. Read the note’s exact predicate, bounds, solver status and formalization assessment before reusing a result. The full source records and references are in [sources.json](catalog/sources.json).\n',
+             'The entry notes are local readmes or documents that explicitly mention a path in that folder. These references are navigation links, not claims of semantic coverage or successful reproduction. Read the note’s exact predicate, bounds, solver status and formalization assessment before reusing a result. The full source records and references are in [sources.json.gz](catalog/sources.json.gz).\n',
              '| Folder | Files | Program sources | Text records | Entry notes and citing reports |\n| --- | ---: | ---: | ---: | --- |']
     for bundle, rows in sorted(groups.items()):
         candidates = sorted(related[bundle], key=source_rank)
@@ -1568,7 +1578,7 @@ def render_file_indexes(outputs, header, summary, archives, duplicates):
     lines = [header, '# Complete file inventory\n',
              f'Every current source file is listed in [files.csv](catalog/files.csv): **{summary["source_files"]:,} source and input-metadata files** plus **{len(GENERATED)} generated indexes**. Each source file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference. Only the exact canonical `docs/history/physical_migration.json` binding map also has a blank catalog hash: it records the catalog output blobs, remains inventoried, and receives complete physical-migration validation. The published Git commit binds its exact bytes. All other files, including additional files in `docs/catalog/`, are fingerprinted normally.\n',
              'Lean sources outside `lean/` remain in this inventory as `unverified-lean-source`, with their bytes, hashes and parsed imports. They are excluded from active registry/import checks and active-module counts; catalog classification does not certify them.\n',
-             'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [archive history](archive/README.md).\n',
+             'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json.gz](catalog/sources.json.gz) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The source JSON and member CSV are losslessly compressed with deterministic gzip; decompress them to recover every original generated byte. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [archive history](archive/README.md).\n',
              '## By material type\n', '| Material | Files |\n| --- | ---: |']
     lines += [f'| {k} | {v:,} |' for k, v in summary['file_kind_counts'].items()]
     lines += ['\n## Evidence and provenance\n',
@@ -1605,12 +1615,12 @@ def render_file_indexes(outputs, header, summary, archives, duplicates):
 def query_catalog(needle, limit=20):
     """Search generated records only; this command never rescans archives."""
     if limit < 1: raise ValueError('Query limit must be positive')
-    required = ('sources.json', 'projects.json', 'endpoints.csv', 'files.csv')
+    required = ('sources.json.gz', 'projects.json', 'endpoints.csv', 'files.csv')
     for name in required:
         if not (ROOT / 'docs/catalog' / name).is_file():
             raise ValueError('Catalog missing; run python3 tools/research_catalog.py --write first')
     query = needle.casefold()
-    sources = json.loads((ROOT / 'docs/catalog/sources.json').read_text(encoding='utf-8'))
+    sources = json.loads(read_source_catalog(ROOT / 'docs/catalog/sources.json.gz').decode('utf-8'))
     projects = json.loads((ROOT / 'docs/catalog/projects.json').read_text(encoding='utf-8'))
     csv.field_size_limit(16 * 1024 * 1024)
     with (ROOT / 'docs/catalog/endpoints.csv').open(encoding='utf-8', newline='') as stream:

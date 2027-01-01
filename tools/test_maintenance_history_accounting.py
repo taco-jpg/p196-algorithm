@@ -65,14 +65,32 @@ class MaintenanceAccountingTests(unittest.TestCase):
             if name == accounting.CSV_PATH:
                 original = self.csv_bytes(None, "original.txt")
                 prior = self.csv_bytes(123, "prior.txt")
+            elif name == accounting.S.SOURCE_PATH:
+                original = b'{"scope":"literal original source catalog"}\n'
+                prior = self.source_gzip(b'{"scope":"prior generated source catalog"}\n')
             elif name == accounting.COMPRESSED:
                 original = gzip.compress(b"original archive listing\n", mtime=0)
                 prior = gzip.compress(b"prior archive listing\n", mtime=0)
             else:
                 original = ("original catalog " + str(number) + "\n").encode()
                 prior = ("prior catalog " + str(number) + "\n").encode()
-            self.originals[name], self.initial[name] = original, prior
-            self.rows.append(self.edit(name, original, prior, binary=name == accounting.COMPRESSED))
+            old_name = accounting.S.LEGACY_PATH if name == accounting.S.SOURCE_PATH else name
+            self.originals[old_name], self.initial[name] = original, prior
+            self.rows.append(self.edit(name, original, prior, binary=name in accounting.BINARY_OUTPUTS))
+            if name == accounting.S.SOURCE_PATH:
+                transition = copy.deepcopy(accounting.S.TRANSITION)
+                transition["original"] = transition["prior"] = accounting.L.ident(original)
+                selected = mock.patch.object(accounting.S, "TRANSITION", transition)
+                selected.start(); self.addCleanup(selected.stop)
+                self.moves.append({
+                    "old_path": old_name, "new_path": name,
+                    "old_blob": accounting.L.ident(original)["git_blob"],
+                    "new_blob": accounting.L.ident(prior)["git_blob"],
+                    "old_mode": "100644", "new_mode": "100644",
+                    "reference_policy": "live", "immutable": False,
+                    "reason": "Owned exact source-catalog encoding fixture",
+                    "catalog_source_encoding": copy.deepcopy(transition),
+                })
         self.untouched = {
             "path": "docs/unrelated.md", "old_blob": "1" * 40, "new_blob": "2" * 40,
             "reason": "Unrelated row must remain exact", "historical_count": 37,
@@ -95,6 +113,11 @@ class MaintenanceAccountingTests(unittest.TestCase):
             side_effect=AssertionError("Unexpected executable invocation"))
         self.process = patch.start()
         self.addCleanup(patch.stop)
+
+    @staticmethod
+    def source_gzip(raw):
+        compressed = gzip.compress(raw, compresslevel=9, mtime=0)
+        return compressed[:9] + b"\xff" + compressed[10:]
 
     @staticmethod
     def edit(name, original, prior, *, binary=False):
@@ -212,6 +235,8 @@ class MaintenanceAccountingTests(unittest.TestCase):
         for number, name in enumerate(accounting.OUTPUTS):
             if name == accounting.CSV_PATH:
                 raw = self.csv_bytes(map_size)
+            elif name == accounting.S.SOURCE_PATH:
+                raw = self.source_gzip(b'{"scope":"new generated source catalog"}\n')
             elif name == accounting.COMPRESSED:
                 raw = gzip.compress(b"new archive listing\n", mtime=0)
             else:
@@ -333,7 +358,8 @@ class MaintenanceAccountingTests(unittest.TestCase):
             final_csv, self.fields, accounting.MAP)[0], len(final_map))
         view = self.reader()
         for name in accounting.OUTPUTS:
-            self.assertEqual(view.read_before(name), self.originals[name])
+            old = accounting.S.LEGACY_PATH if name == accounting.S.SOURCE_PATH else name
+            self.assertEqual(view.read_before(old), self.originals[old])
         for name in accounting.OUTPUTS[1:]:
             self.assertEqual((self.repo / name).read_bytes(), rendered[name])
         for name in accounting.LIVE:
@@ -850,6 +876,85 @@ class MaintenanceAccountingTests(unittest.TestCase):
                 self.assertIn("worktree_cleanup_failure", diagnostics.getvalue())
                 self.assertIn(str(primary), diagnostics.getvalue())
         self.process.assert_not_called()
+
+
+    def prepare_first_source_encoding(self):
+        old,new = accounting.S.LEGACY_PATH,accounting.S.SOURCE_PATH
+        self.document["moves"] = [row for row in self.document["moves"] if row["old_path"] != old]
+        self.document["edits"] = [row for row in self.document["edits"] if row["path"] != new]
+        (self.repo / new).unlink()
+        self.initial.pop(new)
+        self.initial[old] = self.originals[old]
+        self.reset_fixture()
+
+    def test_first_source_encoding_preserves_original_map_and_payload(self):
+        self.prepare_first_source_encoding()
+        state=accounting.capture_catalog(self.repo,self.directory/"first-source",self.base)
+        original_map=state["map"]
+        rendered=self.rendered(len(original_map))
+        def render(command,**kwargs):
+            for name,body in rendered.items():
+                self.put(name,body)
+            (self.repo/accounting.S.LEGACY_PATH).unlink()
+            return subprocess.CompletedProcess(command,0)
+        self.process.side_effect=render
+        accounting.run_catalog(state,[sys.executable,"-B","tools/research_catalog.py","--write"],
+                               self.directory/"first-source.log",timeout=1500)
+        accounting.account_catalog(state)
+        final=(self.repo/accounting.MAP).read_bytes()
+        document=json.loads(final)
+        move=next(row for row in document["moves"] if row["old_path"]==accounting.S.LEGACY_PATH)
+        self.assertEqual(move["new_path"],accounting.S.SOURCE_PATH)
+        self.assertEqual(move["catalog_source_encoding"],accounting.S.TRANSITION)
+        self.assertFalse((self.repo/accounting.S.LEGACY_PATH).exists())
+        self.assertEqual(self.reader().read_before(accounting.S.LEGACY_PATH),
+                         self.originals[accounting.S.LEGACY_PATH])
+        evidence=json.loads((state["out"]/"map-splices-and-inverse.json").read_bytes())
+        self.assertTrue(evidence["source_catalog_move_append"]["whole_named_move_and_map_inverse"])
+        self.assertEqual(accounting.replay(final,evidence["inverse"],accounting.L),original_map)
+        self.assertEqual(self.process.call_count,1)
+
+    def test_first_source_encoding_refuses_changed_preimage_or_occupied_destination(self):
+        self.prepare_first_source_encoding()
+        old,new=accounting.S.LEGACY_PATH,accounting.S.SOURCE_PATH
+        self.put(old,b"wrong original source")
+        self.seal_index()
+        with self.assertRaises(ValueError):
+            accounting.capture_catalog(self.repo,self.directory/"wrong-first-source",self.base)
+        self.put(old,self.originals[old]);self.seal_index()
+        self.put(new,self.source_gzip(b"occupied"))
+        with self.assertRaises(ValueError):
+            accounting.capture_catalog(self.repo,self.directory/"occupied-first-source",self.base)
+
+    def test_first_source_append_does_not_broaden_the_literal_writer(self):
+        self.prepare_first_source_encoding()
+        state=accounting.capture_catalog(self.repo,self.directory/"first-source-composition",self.base)
+        result=accounting.compose(state,self.rendered(len(state["map"])))
+        reader=accounting.OverlayFiles(accounting.L,result["files"])
+        with self.assertRaisesRegex(ValueError,"Selected replacement record absent"):
+            accounting.B.update(state["map"],result["overlay"],state["out"],reader)
+        decoded=json.loads(result["map"])
+        original=json.loads(state["map"])
+        self.assertEqual(decoded["moves"][:-1],original["moves"])
+        self.assertEqual(decoded["new_files"],original["new_files"])
+        self.assertEqual(accounting.replay(result["map"],result["evidence"]["inverse"],accounting.L),
+                         state["map"])
+
+    def test_named_first_source_append_refuses_other_source_or_extra_move(self):
+        self.prepare_first_source_encoding()
+        state=accounting.capture_catalog(self.repo,self.directory/"first-source-refusal",self.base)
+        result=accounting.compose(state,self.rendered(len(state["map"])))
+        for fault in ("source","duplicate"):
+            overlay=copy.deepcopy(result["overlay"])
+            operation=next(row for row in overlay["operations"]
+                           if row["operation"]=="append" and row["collection"]=="moves")
+            if fault=="source":
+                operation["selector"]={"old_path":"docs/unselected.json"}
+            else:
+                overlay["operations"].append(copy.deepcopy(operation))
+            with self.subTest(fault=fault),self.assertRaises(ValueError):
+                accounting.update_catalog_map(state["map"],overlay,state["out"],
+                                              accounting.OverlayFiles(accounting.L,result["files"]))
 
 
 if __name__ == "__main__":

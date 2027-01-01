@@ -1,6 +1,6 @@
 """Statement-level enrichment of the existing research catalog.
 
-This module has no independent output or CLI ledger. The canonical sources.json
+This module has no independent output or CLI ledger. The canonical sources.json.gz
 and FORMALIZATION_BACKLOG.md are generated only by research_catalog.py.
 """
 from __future__ import annotations
