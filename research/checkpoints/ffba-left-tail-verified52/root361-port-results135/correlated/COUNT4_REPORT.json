@@ -1,0 +1,421 @@
+{
+  "schema": "P196_DEPTH_TWO_PREDECESSOR_SIGNATURE_BOUND4_V1",
+  "qualification": "Complete finite computational evidence, not Lean/native acceptance or all-time CountEscape.",
+  "inputs": {
+    "fixed_observer_source": "f5e5065259adf18191fcb262c2179f2238422136",
+    "fixed_tables_recipe": "a525910e28582add41c1bf0773ee2937fb418188",
+    "original_parent_enumerator": "44b69a569cd02af456206667486a0037fb8fe40b",
+    "enumerator_source": "function(word,physical) {\n  const pairs=Array.from(word.slice(0,-1),c=>c.charCodeAt(0)-97);\n  const slot=word.charCodeAt(word.length-1)-65,center=slot?2*(slot-1):null;\n  const encode=(p,c)=>p.map(x=>String.fromCharCode(97+x)).join(\"\")+(c===null?\"A\":String.fromCharCode(66+c/2));\n  const result=new Set();\n  const visit=(state,at,input)=>{\n    for(const end of physical.ends[state]){\n      if(end.extra===null&&at===pairs.length&&end.center===center)result.add(encode(input,end.inputCenter));\n      if(end.extra!==null&&at===pairs.length-1&&end.extra===pairs[at]&&end.center===center)result.add(encode(input,end.inputCenter));\n    }\n    if(at===pairs.length)return;\n    for(const edge of physical.arcs[state])if(edge.output===pairs[at])visit(edge.target,at+1,input.concat([edge.input]));\n  };\n  visit(0,0,[]);visit(1,0,[]);\n  return [...result].sort((a,b)=>a.length-b.length||(a<b?-1:a>b?1:0));\n}\n",
+    "selected_streaming_algorithm": {
+      "bytes": 3784,
+      "sha256": "398ce56a6b037e3a42155a499ac8a6df77a3a1ade62e70992a0785dbf4286d51",
+      "git_blob": "ec326ac439957a0b5c8bf3a5f5258af91cdd3480"
+    },
+    "algorithm_source": "function(tables,parentSource,orbit,maxPairs=4,cacheLimit=2048) {\nconst parentFn=(0,eval)(\"(\"+parentSource+\")\"),P=tables.image481;\nconst caches=[new Map(),new Map(),new Map()],parentsCache=new Map();let peakParents=0,peakSignatures=[0,0,0];\nfunction boundedSet(m,k,v){if(m.size>=cacheLimit&&!m.has(k))m.delete(m.keys().next().value);m.set(k,v);}\nfunction base(w){let s=0,g=0,i=0,m=0,r=0,f=0;for(const a of w.slice(0,-1)){const x=a.charCodeAt(0)-97;s=tables.safe3.table[s][x];g=tables.guard30.table[g][x];i=P.table[i][x];m=(m+x)%9;r=(10*r+x)%11;if(f===0&&x!==9)f=x<9?1:2;}return [s,g,i,m,r,f,w.charCodeAt(w.length-1)-65].join(\"/\");}\nfunction parents(w){if(parentsCache.has(w))return parentsCache.get(w);const p=parentFn(w,P);boundedSet(parentsCache,w,p);peakParents=Math.max(peakParents,parentsCache.size);return p;}\nfunction sig(w,d){const cache=caches[d];if(cache.has(w))return cache.get(w);let k=base(w);if(d){const set=new Set();for(const p of parents(w)){const delta=w.length-p.length;if(delta<0||delta>1)throw Error(\"invalid original pair-count change\");set.add(delta+\":\"+sig(p,d-1));}k+=\"|[\"+[...set].sort().join(\";\")+\"]\";}boundedSet(cache,w,k);peakSignatures[d]=Math.max(peakSignatures[d],cache.size);return k;}\nfunction next(w){const p=[...w.slice(0,-1)].map(x=>x.charCodeAt(0)-97),slot=w.charCodeAt(w.length-1)-65,raw=p.concat(slot?[2*(slot-1)]:[],p.slice().reverse()),ds=[];let c=0;for(const x of raw){ds.push((x+c)%10);c=Math.floor((x+c)/10);}if(c)ds.push(c);const out=[];for(let j=0;j<Math.floor(ds.length/2);j++)out.push(ds[j]+ds[ds.length-1-j]);return out.map(x=>String.fromCharCode(97+x)).join(\"\")+String.fromCharCode(65+(ds.length%2?ds[Math.floor(ds.length/2)]+1:0));}\nfunction bad(w){const p=[...w.slice(0,-1)].map(x=>x.charCodeAt(0)-97),s=w.charCodeAt(w.length-1)-65;return s<=5&&p.every(x=>x<=9)||p[0]===11&&s<=1&&p.every(x=>x===0||x===11);}\nconst records=orbit.map(r=>({...r,count:r.input.length-1,coarse:base(r.input),signature:sig(r.input,2),coarseCandidates:0,exactInputs:[],exactCount:0,badInputs:[],outgoing:[]}));\nconst coarse=new Map(),keys=new Map();\nfor(let i=0;i<records.length;i++){const r=records[i],c=r.count+\"/\"+r.coarse;if(!coarse.has(c))coarse.set(c,[]);coarse.get(c).push(i);keys.set(r.count+\"/\"+r.signature,i);}\nlet scanned=0,totalCoarse=0,totalMatched=0;\nfunction inspect(w){scanned++;const cand=coarse.get((w.length-1)+\"/\"+base(w));if(!cand)return;totalCoarse++;const s=sig(w,2);\nfor(const i of cand){const r=records[i];r.coarseCandidates++;if(s!==r.signature)continue;r.exactCount++;totalMatched++;if(r.exactInputs.length<100)r.exactInputs.push(w);if(bad(w))r.badInputs.push(w);const out=next(w),count=out.length-1,to=count<=maxPairs?keys.get(count+\"/\"+sig(out,2)):null;r.outgoing.push({input:w,output:out,growth:count>maxPairs,target:to===undefined?\"UNCLASSIFIED\":to});}}\nfor(let slot=2;slot<=10;slot++)inspect(String.fromCharCode(65+slot));\nfor(let k=1;k<=maxPairs;k++){const tails=19**(k-1);for(let first=1;first<=18;first++)for(let n=0;n<tails;n++){let x=n,p=String.fromCharCode(97+first);for(let j=1;j<k;j++){p+=String.fromCharCode(97+x%19);x=Math.floor(x/19);}for(let slot=0;slot<=10;slot++)inspect(p+String.fromCharCode(65+slot));}}\nconst defects=records.flatMap((r,i)=>[...r.badInputs.map(w=>({kind:\"BAD\",record:i,word:w})),...r.outgoing.filter(e=>e.target===\"UNCLASSIFIED\").map(e=>({kind:\"OPEN_EDGE\",record:i,...e}))]);\nreturn {status:defects.length?\"OPEN\":\"CLOSED_SAFE_UNTIL_PAIR_COUNT_EXCEEDS_BOUND\",maxPairs,scanned,totalCoarse,totalMatched,cacheLimit,peakParents,peakSignatures,records,defects,qualification:\"Complete unguarded admissible-word scan within pair count bound; all width-one words included. Observations are exact depth-two predecessor signatures. No all-time CountEscape or all-width finite-DFA table is claimed.\"};\n}"
+  },
+  "signature": {
+    "base": "The six fixed f5e DFA state coordinates plus exact center. Pair count is kept separately.",
+    "successor": "S_(d+1)(w) = (S_0(w), { (pairs(w)-pairs(p), S_d(p)) : p is an admissible original physical predecessor of w }).",
+    "depth": 2,
+    "predecessor_scope": "All admissible original predecessors, including pair-count zero/width-one words. No history-domain or mod11 language filter is applied to this scan.",
+    "realization_status": "No complete all-width DFA table for this signature is claimed. The bounded observation and the full physical predecessor relation are computed exactly."
+  },
+  "result": {
+    "status": "CLOSED_SAFE_UNTIL_PAIR_COUNT_EXCEEDS_BOUND",
+    "maxPairs": 4,
+    "scanned": 1433529,
+    "totalCoarse": 344,
+    "totalMatched": 17,
+    "cacheLimit": 2048,
+    "peakParents": 674,
+    "peakSignatures": [
+      486,
+      378,
+      344
+    ],
+    "records": [
+      {
+        "stage": 0,
+        "input": "hK",
+        "output": "pJ",
+        "count": 1,
+        "coarse": "7/1/8/7/7/1/10",
+        "signature": "7/1/8/7/7/1/10|[]",
+        "coarseCandidates": 1,
+        "exactInputs": [
+          "hK"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "hK",
+            "output": "pJ",
+            "growth": false,
+            "target": 1
+          }
+        ]
+      },
+      {
+        "stage": 1,
+        "input": "pJ",
+        "output": "gnA",
+        "count": 1,
+        "coarse": "15/1/12/6/4/2/9",
+        "signature": "15/1/12/6/4/2/9|[0:7/1/8/7/7/1/10|[]]",
+        "coarseCandidates": 1,
+        "exactInputs": [
+          "pJ"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "pJ",
+            "output": "gnA",
+            "growth": false,
+            "target": 2
+          }
+        ]
+      },
+      {
+        "stage": 2,
+        "input": "gnA",
+        "output": "nhA",
+        "count": 2,
+        "coarse": "31/1/33/1/7/1/0",
+        "signature": "31/1/33/1/7/1/0|[1:15/1/12/6/4/2/9|[0:7/1/8/7/7/1/10]]",
+        "coarseCandidates": 1,
+        "exactInputs": [
+          "gnA"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "gnA",
+            "output": "nhA",
+            "growth": false,
+            "target": 3
+          }
+        ]
+      },
+      {
+        "stage": 3,
+        "input": "nhA",
+        "output": "elI",
+        "count": 2,
+        "coarse": "87/1/36/2/5/2/0",
+        "signature": "87/1/36/2/5/2/0|[0:31/1/33/1/7/1/0|[1:15/1/12/6/4/2/9]]",
+        "coarseCandidates": 1,
+        "exactInputs": [
+          "nhA"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "nhA",
+            "output": "elI",
+            "growth": false,
+            "target": 4
+          }
+        ]
+      },
+      {
+        "stage": 4,
+        "input": "elI",
+        "output": "jdG",
+        "count": 2,
+        "coarse": "27/1/33/6/7/1/8",
+        "signature": "27/1/33/6/7/1/8|[0:87/1/35/2/3/2/0|[];0:87/1/36/2/5/2/0|[0:31/1/33/1/7/1/0]]",
+        "coarseCandidates": 1,
+        "exactInputs": [
+          "elI"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "elI",
+            "output": "jdG",
+            "growth": false,
+            "target": 5
+          }
+        ]
+      },
+      {
+        "stage": 5,
+        "input": "jdG",
+        "output": "shB",
+        "count": 2,
+        "coarse": "23/1/36/3/5/1/6",
+        "signature": "23/1/36/3/5/1/6|[0:27/1/33/6/7/1/8|[0:87/1/35/2/3/2/0;0:87/1/36/2/5/2/0]]",
+        "coarseCandidates": 1,
+        "exactInputs": [
+          "jdG"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "jdG",
+            "output": "shB",
+            "growth": false,
+            "target": 6
+          }
+        ]
+      },
+      {
+        "stage": 6,
+        "input": "shB",
+        "output": "jqhA",
+        "count": 2,
+        "coarse": "31/1/12/7/0/2/1",
+        "signature": "31/1/12/7/0/2/1|[0:23/1/36/3/5/1/6|[0:27/1/33/6/7/1/8]]",
+        "coarseCandidates": 1,
+        "exactInputs": [
+          "shB"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "shB",
+            "output": "jqhA",
+            "growth": false,
+            "target": 7
+          }
+        ]
+      },
+      {
+        "stage": 7,
+        "input": "jqhA",
+        "output": "kgoI",
+        "count": 3,
+        "coarse": "31/1/26/5/0/2/0",
+        "signature": "31/1/26/5/0/2/0|[0:31/1/12/7/0/1/0|[];1:31/1/12/7/0/2/1|[0:23/1/36/3/5/1/6];1:31/1/13/7/9/2/1|[0:23/1/37/8/10/1/1]]",
+        "coarseCandidates": 1,
+        "exactInputs": [
+          "jqhA"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "jqhA",
+            "output": "kgoI",
+            "growth": false,
+            "target": 8
+          }
+        ]
+      },
+      {
+        "stage": 8,
+        "input": "kgoI",
+        "output": "bhlkA",
+        "count": 3,
+        "coarse": "31/1/128/3/7/2/8",
+        "signature": "31/1/128/3/7/2/8|[0:31/1/26/5/0/2/0|[0:31/1/12/7/0/1/0;1:31/1/12/7/0/2/1;1:31/1/13/7/9/2/1];0:31/1/83/5/9/2/0|[1:31/1/12/7/0/2/10;1:31/1/13/7/9/2/10]]",
+        "coarseCandidates": 1,
+        "exactInputs": [
+          "kgoI"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "kgoI",
+            "output": "bhlkA",
+            "growth": false,
+            "target": 9
+          }
+        ]
+      },
+      {
+        "stage": 9,
+        "input": "bhlkA",
+        "output": "cpdcA",
+        "count": 4,
+        "coarse": "31/1/20/2/5/1/0",
+        "signature": "31/1/20/2/5/1/0|[1:31/1/12/3/9/2/8|[];1:31/1/128/3/7/2/8|[0:31/1/26/5/0/2/0;0:31/1/83/5/9/2/0];1:31/1/35/3/9/2/8|[0:31/1/35/2/4/1/4];1:31/1/36/3/0/2/8|[0:31/1/86/6/10/1/9]]",
+        "coarseCandidates": 7,
+        "exactInputs": [
+          "bhlkA"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "bhlkA",
+            "output": "cpdcA",
+            "growth": false,
+            "target": 10
+          }
+        ]
+      },
+      {
+        "stage": 10,
+        "input": "cpdcA",
+        "output": "fkheA",
+        "count": 4,
+        "coarse": "31/1/36/4/1/1/0",
+        "signature": "31/1/36/4/1/1/0|[0:31/1/20/2/5/1/0|[1:31/1/12/3/9/2/8;1:31/1/128/3/7/2/8;1:31/1/35/3/9/2/8;1:31/1/36/3/0/2/8]]",
+        "coarseCandidates": 66,
+        "exactInputs": [
+          "cpdcA"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "cpdcA",
+            "output": "fkheA",
+            "growth": false,
+            "target": 11
+          }
+        ]
+      },
+      {
+        "stage": 11,
+        "input": "fkheA",
+        "output": "lapiA",
+        "count": 4,
+        "coarse": "331/1/28/8/2/1/0",
+        "signature": "331/1/28/8/2/1/0|[0:31/1/36/4/1/1/0|[0:31/1/20/2/5/1/0];1:31/1/12/3/0/2/2|[];1:31/1/13/3/2/2/2|[];1:31/1/35/3/0/2/2|[0:31/1/13/2/5/1/1];1:31/1/36/3/9/2/2|[0:31/1/13/6/9/1/6]]",
+        "coarseCandidates": 3,
+        "exactInputs": [
+          "fkheA"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "fkheA",
+            "output": "lapiA",
+            "growth": false,
+            "target": 12
+          }
+        ]
+      },
+      {
+        "stage": 12,
+        "input": "lapiA",
+        "output": "ccgoJ",
+        "count": 4,
+        "coarse": "31/1/13/7/4/2/0",
+        "signature": "31/1/13/7/4/2/0|[0:331/1/28/8/2/1/0|[0:31/1/36/4/1/1/0;1:31/1/12/3/0/2/2;1:31/1/13/3/2/2/2;1:31/1/35/3/0/2/2;1:31/1/36/3/9/2/2]]",
+        "coarseCandidates": 122,
+        "exactInputs": [
+          "lapiA"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "lapiA",
+            "output": "ccgoJ",
+            "growth": false,
+            "target": 13
+          }
+        ]
+      },
+      {
+        "stage": 13,
+        "input": "ccgoJ",
+        "output": "eenjI",
+        "count": 4,
+        "coarse": "105/1/34/6/8/1/9",
+        "signature": "105/1/34/6/8/1/9|[0:23/1/19/3/4/1/5|[0:70/1/12/8/2/2/0;0:70/1/13/8/4/2/0;0:70/1/133/8/2/2/0;0:76/1/12/8/2/2/0;0:76/1/13/8/0/2/0;0:76/1/36/8/0/2/0];0:31/1/12/7/2/2/0|[];0:31/1/13/7/4/2/0|[0:331/1/28/8/2/1/0];0:31/1/35/7/2/2/0|[];0:31/1/36/7/0/2/0|[0:31/1/1/8/10/1/0];0:31/1/62/7/2/2/0|[0:31/1/87/8/0/1/0];0:31/1/87/7/0/2/0|[0:31/1/26/8/0/1/0]]",
+        "coarseCandidates": 1,
+        "exactInputs": [
+          "ccgoJ"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "ccgoJ",
+            "output": "eenjI",
+            "growth": false,
+            "target": 14
+          }
+        ]
+      },
+      {
+        "stage": 14,
+        "input": "eenjI",
+        "output": "ijhaG",
+        "count": 4,
+        "coarse": "27/1/62/3/7/1/8",
+        "signature": "27/1/62/3/7/1/8|[0:105/1/34/6/8/1/9|[0:23/1/19/3/4/1/5;0:31/1/12/7/2/2/0;0:31/1/13/7/4/2/0;0:31/1/35/7/2/2/0;0:31/1/36/7/0/2/0;0:31/1/62/7/2/2/0;0:31/1/87/7/0/2/0]]",
+        "coarseCandidates": 2,
+        "exactInputs": [
+          "eenjI"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "eenjI",
+            "output": "ijhaG",
+            "growth": false,
+            "target": 15
+          }
+        ]
+      },
+      {
+        "stage": 15,
+        "input": "ijhaG",
+        "output": "qsobB",
+        "count": 4,
+        "coarse": "23/1/36/6/5/1/6",
+        "signature": "23/1/36/6/5/1/6|[0:27/1/62/3/7/1/8|[0:105/1/34/6/8/1/9]]",
+        "coarseCandidates": 29,
+        "exactInputs": [
+          "ijhaG"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "ijhaG",
+            "output": "qsobB",
+            "growth": false,
+            "target": 16
+          }
+        ]
+      },
+      {
+        "stage": 16,
+        "input": "qsobB",
+        "output": "hqogbA",
+        "count": 4,
+        "coarse": "31/1/12/4/0/2/1",
+        "signature": "31/1/12/4/0/2/1|[0:23/1/36/6/5/1/6|[0:27/1/62/3/7/1/8]]",
+        "coarseCandidates": 105,
+        "exactInputs": [
+          "qsobB"
+        ],
+        "exactCount": 1,
+        "badInputs": [],
+        "outgoing": [
+          {
+            "input": "qsobB",
+            "output": "hqogbA",
+            "growth": true,
+            "target": null
+          }
+        ]
+      }
+    ],
+    "defects": [],
+    "qualification": "Complete unguarded admissible-word scan within pair count bound; all width-one words included. Observations are exact depth-two predecessor signatures. No all-time CountEscape or all-width finite-DFA table is claimed."
+  },
+  "scope_limits": {
+    "growth_frontier": "qsobB -> hqogbA has pair count 4 -> 5.",
+    "all_time_CountEscape": false,
+    "literal196_resolution": false,
+    "relation_to_previous": "Stronger predecessor correlation removes all saved count4 aliases. Earlier negative observer reports remain unchanged preliminary records."
+  }
+}

@@ -1,0 +1,318 @@
+{
+  "schema": "FFBA_PADDED_ARTIFACT_ONLY_SOURCE_CATALOG_V1",
+  "status": "PREPARED_SOURCE_ONLY_TWO_ORIGINAL196_MODULES",
+  "source_count": 2,
+  "sources": [
+    {
+      "module": "P196.OriginalCountObserver.NormalizedEleven",
+      "source_identity": {
+        "bytes": 4033,
+        "sha256": "a31aa99f58c0288b6d63f0c3f4d8bb862a9c26d805ae7b65d5e3a2540897c1e5",
+        "git_blob": "41a6b861b49f19462cae2bc0aaae186df530d89f"
+      },
+      "relative_source": "P196/OriginalCountObserver/NormalizedEleven.lean",
+      "full_source_utf8": "import P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA\n\n/-! A concrete eleven-state factor for the original folded DFA.\nIt remembers the pair-prefix residue under r -> (10*r+a)%11, including\neven-width words. The optional center is read only by the final predicate.\nNo Closed, Safe, seed-acceptance or CountEscape theorem is asserted.\nThe six fixed pair-list distinctions refine saved round051 collisions;\ntheir arithmetic is checked by the kernel. Orbit membership is not reproved.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace P196.OriginalCountObserver.NormalizedEleven\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\ndef scan11 : Nat → List Nat → Nat\n  | r, [] => r\n  | r, a :: xs => scan11 ((10*r+a)%11) xs\n\ndef residue (xs : List Nat) : Nat := scan11 0 xs\n\ndef observer : DFA 11 where\n  positive := by decide\n  step r a := ⟨(10*r.val+a)%11, Nat.mod_lt _ (by decide)⟩\n  final r center := match center with\n    | none => true\n    | some c => decide (c%11=(2*r.val)%11)\n\ntheorem run_value (r : Fin 11) (xs : List Nat) :\n    (observer.run r xs).val = scan11 r.val xs := by\n  induction xs generalizing r with\n  | nil => rfl\n  | cons a xs ih =>\n    exact ih (observer.step r a)\n\ntheorem run_from_start (xs : List Nat) :\n    (observer.run observer.start xs).val = residue xs := by\n  exact run_value observer.start xs\n\ntheorem residue_lt (xs : List Nat) : residue xs < 11 := by\n  rw [← run_from_start]\n  exact (observer.run observer.start xs).isLt\n\ntheorem scan_append (r : Nat) (xs ys : List Nat) :\n    scan11 r (xs++ys) = scan11 (scan11 r xs) ys := by\n  induction xs generalizing r with\n  | nil => rfl\n  | cons a xs ih => exact ih ((10*r+a)%11)\n\ntheorem accepts_some_iff (xs : List Nat) (c : Nat) :\n    observer.accepts ⟨xs, some c⟩ ↔ c%11=(2*residue xs)%11 := by\n  change decide (c%11=(2*(observer.run observer.start xs).val)%11)=true ↔ _\n  rw [run_from_start]\n  simp\n\ntheorem accepts_none (xs : List Nat) : observer.accepts ⟨xs, none⟩ := by\n  rfl\n\ntheorem run_ne_of_residue_ne (xs ys : List Nat)\n    (h : residue xs ≠ residue ys) :\n    observer.run observer.start xs ≠ observer.run observer.start ys := by\n  intro he\n  have hv := congrArg Fin.val he\n  rw [run_from_start, run_from_start] at hv\n  exact h hv\n\nstructure Sample where\n  sourceIndex : Nat\n  input : List Nat\n  alias : List Nat\n  center : Option Nat\n\ndef samples : List Sample := [\n  ⟨5, [6,5,17,15,14,15,14,12,15,13,10,13,16,15,16,17], [2,14,9,5,4,3,16,0,16,10,6,12,8,18,9,0], some 16⟩,\n  ⟨6, [4,5,6,13,16,15,15,9,0,17,11,8,10,12,12,8,5], [14,7,15,14,11,12,12,0,8,4,13,17,7,12,12,18,5], some 6⟩,\n  ⟨88, [16,17,7,0,10,10,9,8,2,13,16,17,14,2,0,6,3,3,6,8,10,17,0], [15,11,10,2,14,8,13,0,9,4,17,2,0,10,13,13,6,1,18,6,5,10,14], some 6⟩,\n  ⟨162, [4,5,5,5,8,12,13,9,3,6,12,10,12,5,14,14,15,9,8,14,14], [14,3,3,1,14,17,13,7,17,5,15,8,2,6,8,2,6,7,2,4,17], some 16⟩,\n  ⟨193, [17,11,12,8,0,1,18,1,5,17,10,14,14,8], [3,0,3,2,12,5,3,1,16,1,7,15,13,0], some 12⟩,\n  ⟨266, [8,16,14,8,11,16,10,9,7,6,14], [13,6,12,11,15,11,15,16,3,12,5], none⟩\n]\n\n/-- Exact finite diagnostics for these six saved same-count pairs only. -/\ntheorem samples_checked :\n    samples.all (fun p =>\n      decide (p.input.length=p.alias.length) &&\n      decide (residue p.input ≠ residue p.alias)) = true := by\n  decide +kernel\n\ntheorem samples_distinguished (p : Sample) (hp : p ∈ samples) :\n    observer.run observer.start p.input ≠ observer.run observer.start p.alias := by\n  apply run_ne_of_residue_ne\n  have h := (List.all_eq_true.mp samples_checked) p hp\n  exact of_decide_eq_true (Bool.and_eq_true.mp h).2\n\n#print axioms run_value\n#print axioms run_from_start\n#print axioms residue_lt\n#print axioms scan_append\n#print axioms accepts_some_iff\n#print axioms accepts_none\n#print axioms run_ne_of_residue_ne\n#print axioms samples_checked\n#print axioms samples_distinguished\n\nend P196.OriginalCountObserver.NormalizedEleven\n",
+      "imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.NormalizedEleven.run_value",
+        "P196.OriginalCountObserver.NormalizedEleven.run_from_start",
+        "P196.OriginalCountObserver.NormalizedEleven.residue_lt",
+        "P196.OriginalCountObserver.NormalizedEleven.scan_append",
+        "P196.OriginalCountObserver.NormalizedEleven.accepts_some_iff",
+        "P196.OriginalCountObserver.NormalizedEleven.accepts_none",
+        "P196.OriginalCountObserver.NormalizedEleven.run_ne_of_residue_ne",
+        "P196.OriginalCountObserver.NormalizedEleven.samples_checked",
+        "P196.OriginalCountObserver.NormalizedEleven.samples_distinguished"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.NormalizedEleven.run_value",
+        "P196.OriginalCountObserver.NormalizedEleven.run_from_start",
+        "P196.OriginalCountObserver.NormalizedEleven.residue_lt",
+        "P196.OriginalCountObserver.NormalizedEleven.scan_append",
+        "P196.OriginalCountObserver.NormalizedEleven.accepts_some_iff",
+        "P196.OriginalCountObserver.NormalizedEleven.accepts_none",
+        "P196.OriginalCountObserver.NormalizedEleven.run_ne_of_residue_ne",
+        "P196.OriginalCountObserver.NormalizedEleven.samples_checked",
+        "P196.OriginalCountObserver.NormalizedEleven.samples_distinguished"
+      ],
+      "expected_audit_count": 9,
+      "expected_imported_audit_count": 9,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.NormalizedEleven.run_value",
+          "qualified_name": "P196.OriginalCountObserver.NormalizedEleven.run_value",
+          "source_directive": "#print axioms run_value",
+          "type_check_command": "#check @P196.OriginalCountObserver.NormalizedEleven.run_value"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.NormalizedEleven.run_from_start",
+          "qualified_name": "P196.OriginalCountObserver.NormalizedEleven.run_from_start",
+          "source_directive": "#print axioms run_from_start",
+          "type_check_command": "#check @P196.OriginalCountObserver.NormalizedEleven.run_from_start"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.NormalizedEleven.residue_lt",
+          "qualified_name": "P196.OriginalCountObserver.NormalizedEleven.residue_lt",
+          "source_directive": "#print axioms residue_lt",
+          "type_check_command": "#check @P196.OriginalCountObserver.NormalizedEleven.residue_lt"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.NormalizedEleven.scan_append",
+          "qualified_name": "P196.OriginalCountObserver.NormalizedEleven.scan_append",
+          "source_directive": "#print axioms scan_append",
+          "type_check_command": "#check @P196.OriginalCountObserver.NormalizedEleven.scan_append"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.NormalizedEleven.accepts_some_iff",
+          "qualified_name": "P196.OriginalCountObserver.NormalizedEleven.accepts_some_iff",
+          "source_directive": "#print axioms accepts_some_iff",
+          "type_check_command": "#check @P196.OriginalCountObserver.NormalizedEleven.accepts_some_iff"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.NormalizedEleven.accepts_none",
+          "qualified_name": "P196.OriginalCountObserver.NormalizedEleven.accepts_none",
+          "source_directive": "#print axioms accepts_none",
+          "type_check_command": "#check @P196.OriginalCountObserver.NormalizedEleven.accepts_none"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.NormalizedEleven.run_ne_of_residue_ne",
+          "qualified_name": "P196.OriginalCountObserver.NormalizedEleven.run_ne_of_residue_ne",
+          "source_directive": "#print axioms run_ne_of_residue_ne",
+          "type_check_command": "#check @P196.OriginalCountObserver.NormalizedEleven.run_ne_of_residue_ne"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.NormalizedEleven.samples_checked",
+          "qualified_name": "P196.OriginalCountObserver.NormalizedEleven.samples_checked",
+          "source_directive": "#print axioms samples_checked",
+          "type_check_command": "#check @P196.OriginalCountObserver.NormalizedEleven.samples_checked"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.NormalizedEleven.samples_distinguished",
+          "qualified_name": "P196.OriginalCountObserver.NormalizedEleven.samples_distinguished",
+          "source_directive": "#print axioms samples_distinguished",
+          "type_check_command": "#check @P196.OriginalCountObserver.NormalizedEleven.samples_distinguished"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms run_value",
+        "#print axioms run_from_start",
+        "#print axioms residue_lt",
+        "#print axioms scan_append",
+        "#print axioms accepts_some_iff",
+        "#print axioms accepts_none",
+        "#print axioms run_ne_of_residue_ne",
+        "#print axioms samples_checked",
+        "#print axioms samples_distinguished"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [
+        "P196.OriginalCountObserver.NormalizedEleven.run_value",
+        "P196.OriginalCountObserver.NormalizedEleven.run_from_start",
+        "P196.OriginalCountObserver.NormalizedEleven.residue_lt",
+        "P196.OriginalCountObserver.NormalizedEleven.scan_append",
+        "P196.OriginalCountObserver.NormalizedEleven.accepts_some_iff",
+        "P196.OriginalCountObserver.NormalizedEleven.accepts_none",
+        "P196.OriginalCountObserver.NormalizedEleven.run_ne_of_residue_ne",
+        "P196.OriginalCountObserver.NormalizedEleven.samples_checked",
+        "P196.OriginalCountObserver.NormalizedEleven.samples_distinguished"
+      ],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.NormalizedEleven\n\n#check @P196.OriginalCountObserver.NormalizedEleven.run_value\n#print axioms P196.OriginalCountObserver.NormalizedEleven.run_value\n\n#check @P196.OriginalCountObserver.NormalizedEleven.run_from_start\n#print axioms P196.OriginalCountObserver.NormalizedEleven.run_from_start\n\n#check @P196.OriginalCountObserver.NormalizedEleven.residue_lt\n#print axioms P196.OriginalCountObserver.NormalizedEleven.residue_lt\n\n#check @P196.OriginalCountObserver.NormalizedEleven.scan_append\n#print axioms P196.OriginalCountObserver.NormalizedEleven.scan_append\n\n#check @P196.OriginalCountObserver.NormalizedEleven.accepts_some_iff\n#print axioms P196.OriginalCountObserver.NormalizedEleven.accepts_some_iff\n\n#check @P196.OriginalCountObserver.NormalizedEleven.accepts_none\n#print axioms P196.OriginalCountObserver.NormalizedEleven.accepts_none\n\n#check @P196.OriginalCountObserver.NormalizedEleven.run_ne_of_residue_ne\n#print axioms P196.OriginalCountObserver.NormalizedEleven.run_ne_of_residue_ne\n\n#check @P196.OriginalCountObserver.NormalizedEleven.samples_checked\n#print axioms P196.OriginalCountObserver.NormalizedEleven.samples_checked\n\n#check @P196.OriginalCountObserver.NormalizedEleven.samples_distinguished\n#print axioms P196.OriginalCountObserver.NormalizedEleven.samples_distinguished\n",
+      "imported_audit_source_identity": {
+        "bytes": 1324,
+        "sha256": "75fa975bf017cfcef7889844274734a64ed39e390a5bf2ed1f953e4e7288f8b0",
+        "git_blob": "aad448e2cce2b73e8d79614c3c7b4e5159edab79"
+      },
+      "author_imported_audit_identity": {
+        "bytes": 1324,
+        "sha256": "75fa975bf017cfcef7889844274734a64ed39e390a5bf2ed1f953e4e7288f8b0",
+        "git_blob": "aad448e2cce2b73e8d79614c3c7b4e5159edab79"
+      },
+      "audit_template_qualification": "Exact original authored imported audit, including nine explicit type checks.",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "predecessor": null,
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 1,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_SOURCE_REVIEW_NATIVE_PENDING",
+        "AUTHOR": {
+          "bytes": 5460,
+          "sha256": "49b6370e0fd5b6b7b81f3fca91f2aed975bfb751d28ae781372e45cf31168868",
+          "git_blob": "9d8549c900d35fc00491eccb4c3cd655ad229916"
+        },
+        "PEER": {
+          "bytes": 10932,
+          "git_blob": "a14d4ee3f73472c52306437616aee95c44661b07",
+          "sha256": "14605c70c1168a2a0896fce7528516f42d4f5c4c62d7ecef0f3b96d04f8cfc3c"
+        },
+        "complete_peer_API": {
+          "bytes": 104932,
+          "git_blob": "89852f5a435faefea28882848da1a5bcacf00f18",
+          "sha256": "881a0e58d7c5e6fbdaabe31bf26602b71759447bf0534179e82ff651e2745ef9"
+        },
+        "peer_INDEX": {
+          "bytes": 802,
+          "sha256": "7f86c5a26b8ff50024a5c73f5082d977170e32a0ff5b9bb597f99e80c38ba621",
+          "git_blob": "4f1ad52879498367b1c28a1f608409a980de7013"
+        }
+      }
+    },
+    {
+      "module": "P196.Original196Sample266NoPredecessor",
+      "source_identity": {
+        "bytes": 6403,
+        "sha256": "a96f08a3f2bf7861e71b0b227cad1b4f1d9062039ae4831361d80f308de314db",
+        "git_blob": "e272cf21ca796d820940b6780064a1cd668880af"
+      },
+      "relative_source": "P196/Original196Sample266NoPredecessor.lean",
+      "full_source_utf8": "import P196.Agent107FoldedTransducer.Agent107TransducerDefs\n\n/-!\nA concrete saved current-mask alias has no predecessor under the original\nfolded decimal map.  This is the eleven-pair, no-center word from sample 266.\nIt is not an assertion that a selected numeric realization belongs to the\n196 orbit.  The obstruction is the exact mismatch of the two center carries.\n-/\n\nnamespace Agent107.FoldedTransducer.Sample266NoPredecessor\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\n\ndef sample266 : Word :=\n  ⟨[13, 6, 12, 11, 15, 11, 15, 16, 3, 12, 5], none⟩\n\nprivate def forcedLow (i : Nat) : Nat :=\n  [0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0].getD i 0\n\nprivate def forcedHigh (i : Nat) : Nat :=\n  [0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1].getD i 0\n\n/-- All finite scalar assignments for the fixed eleven output symbols. -/\nprivate theorem fixed_inverse_table :\n    ∀ (i : Fin 11) (x : Fin 19) (b : Fin 2),\n      (x.val + b.val) / 10 = forcedHigh i.val →\n      (x.val + forcedLow i.val) % 10 + (x.val + b.val) % 10 =\n        sample266.pairs.getD i.val 0 →\n      (x.val + forcedLow i.val) / 10 = forcedLow (i.val + 1) ∧\n        b.val = forcedHigh (i.val + 1) := by\n  decide\n\nprivate theorem fixed_inverse_step (i x b : Nat)\n    (hi : i < 11) (hx : x ≤ 18) (hb : b ≤ 1)\n    (hHigh : (x + b) / 10 = forcedHigh i)\n    (hEmit : (x + forcedLow i) % 10 + (x + b) % 10 =\n      sample266.pairs.getD i 0) :\n    (x + forcedLow i) / 10 = forcedLow (i + 1) ∧\n      b = forcedHigh (i + 1) := by\n  exact fixed_inverse_table ⟨i, hi⟩ ⟨x, by omega⟩ ⟨b, by omega⟩ hHigh hEmit\n\nprivate theorem fixed_output_width (W : Nat) (r : Nat → Nat)\n    (h : foldPrefix W r = sample266) : W = 22 := by\n  have hp := congrArg (fun w : Word => w.pairs.length) h\n  change (List.ofFn (fun i : Fin (W / 2) => r i.val)).length = 11 at hp\n  simp only [List.length_ofFn] at hp\n  have hc := congrArg Word.center h\n  change inputCenter W r = none at hc\n  have he : W % 2 = 0 := by\n    by_cases he : W % 2 = 0\n    · exact he\n    · have hh : (some (r (W / 2)) : Option Nat) = none := by\n        simpa only [inputCenter, if_neg he] using hc\n      cases hh\n  have hm := Nat.mod_add_div W 2\n  omega\n\nprivate theorem fixed_output_symbol (W : Nat) (r : Nat → Nat)\n    (h : foldPrefix W r = sample266) (i : Nat) (hi : i < 11) :\n    r i = sample266.pairs.getD i 0 := by\n  have hw := fixed_output_width W r h\n  have hi' : i < W / 2 := by omega\n  have hv := congrArg (fun w : Word => w.pairs.getD i 0) h\n  change (List.ofFn (fun j : Fin (W / 2) => r j.val)).getD i 0 =\n    sample266.pairs.getD i 0 at hv\n  simpa only [List.getD_eq_getElem?_getD, List.getElem?_ofFn,\n    dif_pos hi', Option.getD_some] using hv\n\n/-- The literal saved alias is outside the image of every admissible original\nstep, including every possible overflow and every possible source width. -/\ntheorem sample266_no_original_predecessor\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :\n    foldPrefix (nextWidth q L) (nextColumns q L) ≠ sample266 := by\n  intro heq\n  have hBound : ∀ i, i < L → q i ≤ 18 := ha.2.2.1\n  have hSym : ∀ i, i < L → q i = q (L - 1 - i) := ha.2.2.2.1\n  have hWidth := fixed_output_width (nextWidth q L) (nextColumns q L) heq\n  have hHead := fixed_output_symbol (nextWidth q L) (nextColumns q L)\n    heq 0 (by decide)\n  change nextColumns q L 0 = 13 at hHead\n  have hCarryBound : carry q L ≤ 1 := carry_bounded q L hBound L (by omega)\n  have hNoOverflow : carry q L = 0 := by\n    by_cases hZero : carry q L = 0\n    · exact hZero\n    · have hOne : carry q L = 1 := by omega\n      have ho := next_column_overflow_outer q L ha.1 hOne\n      have hcOne : carry q 1 = q 0 / 10 := by\n        simp only [carry, Nat.add_zero]\n      rw [hHead, hcOne] at ho\n      have hm := Nat.mod_lt (q 0) (by decide : 0 < 10)\n      have hd := Nat.mod_add_div (q 0) 10\n      omega\n  have hL : L = 22 := by\n    simpa only [nextWidth, if_pos hNoOverflow] using hWidth\n  subst L\n  have hCarries : ∀ i, i ≤ 11 →\n      carry q i = forcedLow i ∧ carry q (22 - i) = forcedHigh i := by\n    intro i\n    induction i with\n    | zero =>\n        intro _\n        constructor\n        · rfl\n        · change carry q 22 = 0\n          exact hNoOverflow\n    | succ i ih =>\n        intro hi\n        have hi11 : i < 11 := by omega\n        have hi22 : i < 22 := by omega\n        obtain ⟨hLow, hHigh⟩ := ih (by omega)\n        have hb : carry q (22 - 1 - i) ≤ 1 :=\n          carry_bounded q 22 hBound (22 - 1 - i) (by omega)\n        have ht := folded_carry_transition q 22 i hi22 hSym\n        have he := folded_emission_no_overflow q 22 i hi22 hSym hNoOverflow\n        have hy := fixed_output_symbol (nextWidth q 22) (nextColumns q 22)\n          heq i hi11\n        have hRight : (q i + carry q (22 - 1 - i)) / 10 = forcedHigh i :=\n          ht.2.symm.trans hHigh\n        have hOutput :\n            (q i + forcedLow i) % 10 + (q i + carry q (22 - 1 - i)) % 10 =\n              sample266.pairs.getD i 0 := by\n          rw [← hLow]\n          exact he.symm.trans hy\n        have hs := fixed_inverse_step i (q i) (carry q (22 - 1 - i))\n          hi11 (hBound i hi22) hb hRight hOutput\n        constructor\n        · calc\n            carry q (i + 1) = (q i + carry q i) / 10 := ht.1\n            _ = (q i + forcedLow i) / 10 := by rw [hLow]\n            _ = forcedLow (i + 1) := hs.1\n        · have hind : 22 - (i + 1) = 22 - 1 - i := by omega\n          exact (congrArg (carry q) hind).trans hs.2\n  have hm := hCarries 11 (by decide)\n  have hZero : carry q 11 = 0 := hm.1\n  have hOne : carry q 11 = 1 := hm.2\n  omega\n\n/-- No positive exact folded iterate of any admissible source is sample 266.\nThe existing original numeric representation theorem identifies this same\niterPairs trajectory with each canonical decimal orbit. -/\ntheorem sample266_ne_positive_iterate\n    (q : Nat → Nat) (L k : Nat) (ha : Admissible L q) :\n    foldPrefix (iterPairs q L (k + 1)).1 (iterPairs q L (k + 1)).2 ≠ sample266 := by\n  change foldPrefix\n    (nextWidth (iterPairs q L k).2 (iterPairs q L k).1)\n    (nextColumns (iterPairs q L k).2 (iterPairs q L k).1) ≠ sample266\n  exact sample266_no_original_predecessor\n    (iterPairs q L k).1 (iterPairs q L k).2\n    (CarryHistory.iterPairs_admissible q L k ha)\n\n#print axioms sample266_no_original_predecessor\n#print axioms sample266_ne_positive_iterate\n\nend Agent107.FoldedTransducer.Sample266NoPredecessor\n",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+      ],
+      "exact_ordered_audit_names": [
+        "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_no_original_predecessor",
+        "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_ne_positive_iterate"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_no_original_predecessor",
+        "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_ne_positive_iterate"
+      ],
+      "expected_audit_count": 2,
+      "expected_imported_audit_count": 2,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_no_original_predecessor",
+          "qualified_name": "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_no_original_predecessor",
+          "source_directive": "#print axioms sample266_no_original_predecessor"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_ne_positive_iterate",
+          "qualified_name": "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_ne_positive_iterate",
+          "source_directive": "#print axioms sample266_ne_positive_iterate"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms sample266_no_original_predecessor",
+        "#print axioms sample266_ne_positive_iterate"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.Original196Sample266NoPredecessor\n\n#print axioms Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_no_original_predecessor\n\n#print axioms Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_ne_positive_iterate\n",
+      "imported_audit_source_identity": {
+        "bytes": 238,
+        "sha256": "0e2182cd5c2af033fcd15f05a95145e3662cca94c087dc9afb328e521e65aa77",
+        "git_blob": "c8387d1f122fcb79fe1e7d63432d36d1506aced1"
+      },
+      "author_imported_audit_identity": {
+        "bytes": 239,
+        "sha256": "08c53987b96c3f13da307dd1906b00ab07d90c4188f8523bbbfa3a79238bec7d",
+        "git_blob": "375d02f11139cb20dd62026dc02674c708134119"
+      },
+      "audit_template_qualification": "Exactly one redundant final blank line removed to match the established imported-audit join convention; all import and audit commands literal.",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "predecessor": null,
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 2,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_ORIGINAL_FIRST_COMPILATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_SOURCE_REVIEW_NATIVE_PENDING",
+        "AUTHOR": {
+          "bytes": 13463,
+          "sha256": "7d9899be1834acc48446c40e3f59d7d8f1b19f3b3671fca197b4af6737f06efc",
+          "git_blob": "0ba1c0b7ea1f20c87e42a2dc7157d3d6beb87751"
+        },
+        "complete_API": {
+          "bytes": 1322813,
+          "sha256": "f32e676b4745e58a1dcbdbc2b329a613b8ce0678e241a57af2f1124a0c502966",
+          "git_blob": "ef6c3d365b2f47551c1d0d429e6c87f62b862667"
+        },
+        "mandatory_API_route": {
+          "bytes": 1449,
+          "sha256": "817a311f70636554d163baae32d3bfc06f06b1d9ba8fe052b48d4f18fb2353f6",
+          "git_blob": "58a7b1366c869615d5ba6b43dd721a8dfe8cb34a"
+        },
+        "INDEX": {
+          "bytes": 7456,
+          "sha256": "4ea2d39e9aa22a10d81474e97dbb702279bd8194f6804132d9be652a87c02c2d",
+          "git_blob": "703d61685c0ca2c88ddff5c99ada2612668a22d6"
+        },
+        "PEER": {
+          "bytes": 9608,
+          "sha256": "7577be40f0344110c94a617e32856412d5d2ec790126d41588df3813d41bc8a5",
+          "git_blob": "ec65949a1f80390523f3b6dec4c107900954c39d"
+        }
+      }
+    }
+  ],
+  "copied_context_count": 12,
+  "actual_selected_required_union": 12,
+  "retained_unused_providers": 0,
+  "total_union_after_all_selected_PASS": 14,
+  "accepted_closure_roots": [
+    "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+    "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+  ],
+  "audit_vector": [
+    9,
+    2
+  ],
+  "ordered_inline_audits": [
+    "P196.OriginalCountObserver.NormalizedEleven.run_value",
+    "P196.OriginalCountObserver.NormalizedEleven.run_from_start",
+    "P196.OriginalCountObserver.NormalizedEleven.residue_lt",
+    "P196.OriginalCountObserver.NormalizedEleven.scan_append",
+    "P196.OriginalCountObserver.NormalizedEleven.accepts_some_iff",
+    "P196.OriginalCountObserver.NormalizedEleven.accepts_none",
+    "P196.OriginalCountObserver.NormalizedEleven.run_ne_of_residue_ne",
+    "P196.OriginalCountObserver.NormalizedEleven.samples_checked",
+    "P196.OriginalCountObserver.NormalizedEleven.samples_distinguished",
+    "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_no_original_predecessor",
+    "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_ne_positive_iterate"
+  ],
+  "ordered_imported_audits": [
+    "P196.OriginalCountObserver.NormalizedEleven.run_value",
+    "P196.OriginalCountObserver.NormalizedEleven.run_from_start",
+    "P196.OriginalCountObserver.NormalizedEleven.residue_lt",
+    "P196.OriginalCountObserver.NormalizedEleven.scan_append",
+    "P196.OriginalCountObserver.NormalizedEleven.accepts_some_iff",
+    "P196.OriginalCountObserver.NormalizedEleven.accepts_none",
+    "P196.OriginalCountObserver.NormalizedEleven.run_ne_of_residue_ne",
+    "P196.OriginalCountObserver.NormalizedEleven.samples_checked",
+    "P196.OriginalCountObserver.NormalizedEleven.samples_distinguished",
+    "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_no_original_predecessor",
+    "Agent107.FoldedTransducer.Sample266NoPredecessor.sample266_ne_positive_iterate"
+  ],
+  "selected_target_dependencies": [],
+  "exact_project_imports": [
+    {
+      "module": "P196.OriginalCountObserver.NormalizedEleven",
+      "imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ]
+    },
+    {
+      "module": "P196.Original196Sample266NoPredecessor",
+      "imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+      ]
+    }
+  ],
+  "p196_impossibility_claims": 0
+}
