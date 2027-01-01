@@ -1,0 +1,103 @@
+import P196.OriginalMotifCertificate
+
+/-!
+A complete original growth edge increases the maximal matched scalar
+suffix of its retained left cap from one coefficient to two.
+
+The explicit edge retains both full caps, its original carry/delay states,
+empty suffix, original terminal rule, and the changed true center.
+All-exponent readiness and the original update come directly from the
+qualified motif_edge_sound theorem. The explicit constructor pattern is
+credited to qualified OriginalMotifCapLossSeparation.
+
+This is a local counterexample to per-edge matched-suffix nonincrease.
+It is not a returned-cycle counterexample or an actual196 entry.
+The scalar frontier-debt paper already predicts this alias gain through
+K' = K + z - 1 with z = 2. No finite search or source execution is used.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifScalarSuffixGrowth
+
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private def growthInput : Frame := ⟨[15,15,6], [6], [], none⟩
+
+private def growthOutput : Frame := ⟨[6,12,12], [12], [], some 12⟩
+
+private def growthFirst : State := ⟨1, 1, 1, 6, true⟩
+
+private def growthAlias : State := ⟨1, 1, 0, 5, true⟩
+
+private def growthPort : State := ⟨1, 0, 0, 6, true⟩
+
+private def growthEdge : MotifEdge growthInput growthOutput := by
+  have h15a : Transition (initial 1) 15 growthFirst := by decide
+  have h15b : Transition growthFirst 15 growthAlias := by decide
+  have h6 : Transition growthAlias 6 growthPort := by decide
+  have hloop : Transition growthPort 6 growthPort := by decide
+  have he15a : emit (initial 1) 15 growthFirst.high = 6 := by decide
+  have he15b : emit growthFirst 15 growthAlias.high = 12 := by decide
+  have he6 : emit growthAlias 6 growthPort.high = 12 := by decide
+  have heloop : emit growthPort 6 growthPort.high = 12 := by decide
+  have hpRaw := PairPath.cons h15a
+    (PairPath.cons h15b (PairPath.cons h6 (PairPath.nil growthPort)))
+  have hlRaw := PairPath.cons hloop (PairPath.nil growthPort)
+  have hp : PairPath (initial 1) [15,15,6] [6,12,12] growthPort := by
+    simpa only [he15a, he15b, he6] using hpRaw
+  have hl : PairPath growthPort [6] [12] growthPort := by
+    simpa only [heloop] using hlRaw
+  exact {
+    overflow := 1
+    port := growthPort
+    finish := growthPort
+    outLeft := [6,12,12]
+    outMotif := [12]
+    outRight := []
+    bridge := []
+    added := 0
+    leftAdded := 0
+    rightAdded := 0
+    added_split := rfl
+    start_valid := by decide
+    prefixPath := hp
+    loop := hl
+    suffix := PairPath.nil growthPort
+    terminal := by decide
+    left_layout := rfl
+    bridge_layout := rfl
+    right_layout := rfl
+    center_layout := rfl
+  }
+
+/-- An exact original growth edge whose maximal matched left-cap suffix
+increases from one to two. All exponents retain the complete original
+Word, including the true center; no return or actual196 entry is assumed. -/
+theorem matched_scalar_suffix_can_grow :
+    ∃ (a b : Frame) (e : MotifEdge a b),
+      a = (⟨[15,15,6], [6], [], none⟩ : Frame) ∧
+      b = (⟨[6,12,12], [12], [], some 12⟩ : Frame) ∧
+      e.overflow = 1 ∧ e.added = 0 ∧
+      e.port = (⟨1,0,0,6,true⟩ : State) ∧ e.finish = e.port ∧
+      (a.left.reverse.takeWhile (fun q => q == 6)).length = 1 ∧
+      (b.left.reverse.takeWhile (fun q => q == 12)).length = 2 ∧
+      ∀ k : Nat,
+        Ready (a.word k) ∧ stepWord (a.word k) = b.word k := by
+  refine ⟨growthInput, growthOutput, growthEdge,
+    rfl, rfl, rfl, rfl, rfl, rfl, by decide, by decide, ?_⟩
+  intro k
+  have hs := motif_edge_sound growthEdge k
+  change Ready (growthInput.word k) ∧
+    stepWord (growthInput.word k) = growthOutput.word (k + 0) at hs
+  simpa only [Nat.add_zero] using hs
+
+#print axioms P196.OriginalMotifScalarSuffixGrowth.matched_scalar_suffix_can_grow
+
+end P196.OriginalMotifScalarSuffixGrowth
