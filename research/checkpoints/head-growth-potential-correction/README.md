@@ -22,3 +22,7 @@ for every physical transition (g=1 for G). Summing gives 2G−T ≤ p(start)−p
 - Exact head2 obstruction for the particular GFFF GFF repeated calendar, exact local arithmetic, carry/terminal replays, scoped finite graph results, and digit-sum charge congruences remain independent of the error.
 
 No Lychrel existence theorem has been proved.
+
+## Corrected additional stride3 argument
+
+An independent repair of the scoped stride3 affine no-go is recorded in blob bb0b68f465f9e1d12cfafa7ac0aa6b5ba21aeb88: fixed residue masks make categories invariant under finite payload changes; if a reduced coordinate spans all F3, a first F output spans range12, incompatible with the fixed single category of a second successive F. After ≥3 G clocks the independent stride3 bit lane has ≥2 independent contributors per occupied lane and therefore spans F3. Thus Fs are eventually isolated; the valid earlier G→F mod3 restriction then forces ≥3 G between late Fs, contrary to the exact head potential. This recovers the scoped no-go without the erroneous logarithmic bound.
