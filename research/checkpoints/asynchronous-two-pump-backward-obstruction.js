@@ -73,6 +73,20 @@ prefix, so the certificate is uniform for every u,e. This rules out
 a shorter member with the same next actual integer, not longer
 multi-clock coalescence chains.
 
+CROSS-PHASE INTERSECTION OBSTRUCTION.
+For every phase through 3677, compress each maximal constant run to
+one symbol, retaining the actual center. Adding either independent
+pump changes only the positive length of its run, not this signature.
+The exact baseline signatures at all 3678 phases are distinct. Thus
+no two different phase families intersect as folded words, regardless
+of the two pump lengths or whether stock roles are exchanged. Within
+one phase the two pumps occupy distinct runs, so the folded word also
+determines both pump parameters. Combined with the fixed-width
+numerical inverse and shorter-alias gate, this excludes equality of
+next actual integers across distinct folded words anywhere among
+the phase families through 3676. This does not exclude paths through
+other folded families or arbitrary longer ancestry.
+
 At the contact and one subsequent row, compose inverse column
 transducers for all alternative calendars of lengths 2..5 having
 strictly more growth bits than the actual equally long ancestry.
@@ -151,9 +165,22 @@ function verify(seed) {
   }
   let q=raw.q.slice(),c=raw.c;q.splice(60,0,...Array(1776).fill(9));
   let d=digits(q,c),start=d.length,cl=[],gates=[{},{}],grows=[0,0],minimumZero=Infinity,contact=null,extra=null,depths={};
+  const phaseSignatures=new Set();
   A(start===6868,"contact source width");
   for(let t=0;t<=3677;t++){
     const s=carry(q,c),f=fold(d);
+    const cuts=t<451?[60,3125]:[1656,q.length-1];
+    let labels="",runIds=[],r=0;
+    for(let i=0;i<q.length;){
+      let j=i+1;while(j<q.length&&q[j]===q[i])j++;
+      labels+=String.fromCharCode(48+q[i]);
+      for(let k=0;k<2;k++)if(i<=cuts[k]&&cuts[k]<j)runIds[k]=r;
+      r++;i=j;
+    }
+    A(runIds.length===2&&runIds[0]!==runIds[1],"distinct pump runs "+t);
+    let signature=(c===null?"N":String(c))+":"+labels;
+    A(!phaseSignatures.has(signature),"cross-phase intersection "+t);
+    phaseSignatures.add(signature);
     A(eq(f.q,q)&&f.c===c,"actual fold "+t);
     A(d.some((x,i)=>x!==d[d.length-1-i]),"actual palindrome "+t);
     const actual=addRev(d);A(eq(actual,s.d),"actual arithmetic "+t);
@@ -188,6 +215,6 @@ function verify(seed) {
   A(Object.values(gates[0]).reduce((a,b)=>a+b,0)===113,"first alias count");
   A(Object.values(gates[1]).reduce((a,b)=>a+b,0)===198,"contact alias count");
   A(minimumZero===4,"terminal reserve");
-  return {scope:"All u,e >= 0, source width 6868+2(u+e); actual nonpal through 3677 inclusive; no one-step shorter numerical aliases through 3676 inclusive. No all-time existence.",root:{GRejectIndex:4,FRejectIndexBase:546,firstPumpCut:60,secondPumpCutBase:1349},grows,gates,minimumZero,contact,extra,depths};
+  return {scope:"All u,e >= 0, source width 6868+2(u+e); actual nonpal through 3677 inclusive; no one-step shorter numerical aliases through 3676 inclusive. No all-time existence.",root:{GRejectIndex:4,FRejectIndexBase:546,firstPumpCut:60,secondPumpCutBase:1349},grows,gates,minimumZero,contact,extra,depths,distinctPhaseSignatures:phaseSignatures.size};
 }
 console.log(JSON.stringify(verify(seed),null,2));
