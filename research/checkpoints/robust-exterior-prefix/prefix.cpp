@@ -1,0 +1,6 @@
+#include <bits/stdc++.h>
+using namespace std;
+int K;int pw[8];
+int step(int x,int h){int q[8],l[8],r[8],c=0;for(int i=0;i<K;i++){q[i]=x%19;x/=19;int n=q[i]+c;l[i]=n%10;c=n/10;}c=h;for(int i=K-1;i>=0;i--){int n=q[i]+c;r[i]=n%10;c=n/10;}int z=0;for(int i=0;i<K;i++)z+=pw[i]*(l[i]+(c?(i==0?1:r[i-1]):r[i]));return z;}
+bool bad(int x){for(int i=0;i<K;i++,x/=19)if((x%19)%2)return false;return true;}
+int main(int argc,char**argv){int n=argc>1?atoi(argv[1]):5;pw[0]=1;for(int i=1;i<8;i++)pw[i]=19*pw[i-1];for(K=1;K<=n;K++){int M=pw[K],valid=M-M/19;vector<int> head(M,-1),to(2*valid),nxt(2*valid);int ec=0;vector<int> q;vector<uint8_t> unsafe(M,0);for(int x=0;x<M;x++)if(x%19){for(int c=0;c<2;c++){int z=step(x,c);assert(z%19);to[ec]=x;nxt[ec]=head[z];head[z]=ec++;}if(bad(x)){unsafe[x]=1;q.push_back(x);}}int nb=q.size();for(size_t i=0;i<q.size();i++)for(int k=head[q[i]];k!=-1;k=nxt[k])if(!unsafe[to[k]]){unsafe[to[k]]=1;q.push_back(to[k]);}cout<<"K="<<K<<" valid="<<valid<<" all-even="<<nb<<" can-reach-even="<<q.size()<<" universally-safe="<<valid-q.size()<<"\n";if(q.size()!=(size_t)valid){for(int x=0;x<M;x++)if(x%19&&!unsafe[x]){cout<<"SAFE seed pair coefficients";for(int i=0;i<K;i++,x/=19)cout<<" "<<x%19;cout<<"\n";break;}}}}
