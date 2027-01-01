@@ -1,0 +1,525 @@
+def validate_zero_entry_evidence():
+    global ZERO_ENTRY_CONTROLLER_BYTES
+
+    def same(left, right):
+        return json.dumps(left, sort_keys=True, separators=(",", ":")) == json.dumps(right, sort_keys=True, separators=(",", ":"))
+
+    def require(condition, label):
+        if not condition:
+            raise RuntimeError("Original ec7b continuation: " + label)
+
+    def captured_text(response, label):
+        require(isinstance(response, dict) and response.get("isError") is False
+                and isinstance(response.get("structuredContent"), dict)
+                and isinstance(response["structuredContent"].get("content"), str),
+                label + " complete connector capture")
+        return response["structuredContent"]["content"]
+
+    policy = ZERO_ENTRY_POLICY
+    pins = policy["pins"]
+    expected_pins = json.loads(r'''{"original_manifest":{"bytes":94557,"sha256":"9c870544759b21c94d36818caa75429279d597f813f9730400f0b9ba07953f5b","git_blob":"d9b41fc96daa6f8569f7f1403035483a355b489f"},"original_controller":{"bytes":403642,"git_blob":"ebdccab6dc13ffe378ef457b4e457b12d408e513","sha256":"310812b10aa3c61454d4309dee12a8f709038cf3811e82cf35572412e5403962"},"original_source_catalog":{"bytes":69638,"git_blob":"176d7457821fda114512389f54c0920a721fd3c4","sha256":"b44b6b7d97bec6ee2e932ba8c276c1d43694c87955b23442f086108be5fba138"},"original_provider_catalog":{"bytes":523920,"git_blob":"3dc54490eb60b4b913901a7c8012243d46f96c7a","sha256":"faa0666918859cacd07112c850cc3d516893c8e1019ef47661677148c9997e97"},"terminal_summary":{"bytes":63261,"sha256":"9ec463b09b35bea190bb3f56313e80b2fa8323af2efea7c5fdd1460d6452db1f","git_blob":"e22c487d28f386997a19eb9c290454fcb6ce8447"},"adoption":{"bytes":65868,"sha256":"8e83504c25100406b042694dad609d6b91a1e9f9c58fb93532e04638031a10c7","git_blob":"116e4ee45c9546c1f39339c74e0cf1b717652c48"},"terminal_metadata":{"bytes":94206,"sha256":"60d83d91043d43118f1737aad82bd6ada1f466cdf999643f16d4a527d9f18657","git_blob":"bf6b0ed954f6622a02432b2455c5efea9cfe144d"},"original_custody":{"bytes":298894,"sha256":"5f216ea5ec1512848a2023bb2cb31f6f2059f4e1547bdddce7fc953c6022e021","git_blob":"e2f4439e097623bfd9e8155b6efd87349f12a37f"},"owner_capture":{"bytes":77039,"sha256":"94352efa82c59fa0dcbf439a8fb3bcb7c11095064862718f60e19badd82a993e","git_blob":"7f86f1f1a544de0c37f3d1eb4420076354583bb4"},"preentry":{"bytes":106712,"sha256":"e4b9b2a10dd1ce30b9d6ad00be198f17db5b86a7ab964ff0b4f45fd76210d3c6","git_blob":"e6d8e95ad2eefeecaa6abd7bcf6da1fd19888e9c"},"frame_index":{"bytes":88474,"sha256":"f92dc096be500691e5d3515d20a7f37cd8eacd804b248fc3dad535f7a983ab2f","git_blob":"2ef6370f7073cc363aae8cfe3f4975f867fe836a"},"original_entered_receipt_1":{"bytes":36293,"sha256":"08fdf261796a88eac5a13b6827bc686cdd4cd6c0018e15ed299d6fc579ae51b5","git_blob":"dd38a01d997b0fd19ad899720b4b10120ab27465"},"original_entered_receipt_3":{"bytes":38512,"sha256":"52cad456db52b50d65b8e2ca4bbd599552327f26941626ca1aaf0c296fa6f641","git_blob":"8b2e06de5ea437a22cda811e43569d8b786b7d19"},"original_entered_receipt_4":{"bytes":44849,"sha256":"56d7803ce5213ada19211779ed4d833487ecb0d96945432d95f9c82678b02a54","git_blob":"c22655ca9ee3a2e139f32c6baf81e14e1d8cb8f7"}}''')
+    require(same(pins, expected_pins), "the fourteen immutable original evidence identities differ")
+    values = {}
+    for name, pin in pins.items():
+        if name == "original_controller":
+            if ZERO_ENTRY_CONTROLLER_BYTES is None:
+                ZERO_ENTRY_CONTROLLER_BYTES = blob(pin["git_blob"])
+            raw = ZERO_ENTRY_CONTROLLER_BYTES
+            checked(raw, pin, "Original ec7b controller")
+        else:
+            value, raw = pinned_json(pin, "Original ec7b zero-entry " + name)
+            values[name] = json.loads(raw)
+        path = EVIDENCE / "original_zero_entry" / (name + (".py" if name == "original_controller" else ".json"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+
+    original, old_catalog = values["original_manifest"], values["original_source_catalog"]
+    old_providers, summary = values["original_provider_catalog"], values["terminal_summary"]
+    custody, owner = values["original_custody"], values["owner_capture"]
+    pre, terminal = values["preentry"], values["terminal_metadata"]
+    adoption, frames = values["adoption"], values["frame_index"]
+    old_run, old_job, old_head = "53124953256", 164508399312, "32cc04e1f5c53a1ba9274c720b875d64f045f839"
+    source_ids = [
+        "85a8c96b1240bbf4ddc648621fb330ef07575c2f",
+        "ec7b534094dc33b218f272272f234f505a3528c4",
+        "2cee1fe787c640cd344a5c6a60298acdd9bef0f2",
+        "21f3ee2b15a5970ec31f16de9f2bd4fa84d29070",
+    ]
+    require(policy["schema"] == "FFBA_EC7B_ORIGINAL_FOUR_BLOCKED_FIRST_ENTRY_POLICY_V1"
+            and type(policy["original_run_id"]) is str and policy["original_run_id"] == old_run
+            and type(policy["original_job_id"]) is int and policy["original_job_id"] == old_job
+            and policy["original_head"] == old_head and RUN != old_run and HEAD != old_head
+            and len(TARGETS) == 3 and len(TARGET_SPECS) == 3
+            and tuple(CONTINUED_SOURCES) == (source_ids[1],)
+            and TARGET_SOURCES[1] == source_ids[1]
+            and policy["continued_target_indices"] == [2]
+            and policy["fresh_target_indices"] == [1, 3]
+            and policy["maximum_continuation_claims_per_source"] == 1
+            and policy["maximum_total_compiler_entries_per_source"] == 1
+            and policy["recursive_continuation"] is False and policy["old_run_retry"] is False
+            and policy["old_global_file_overwrites"] == 0
+            and same(M["zero_entry_continuation_policy"], policy),
+            "only original target2/current target2 and the two reviewed fresh targets are permitted")
+    require(policy["original_binding_schema"] == "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2"
+            and policy["current_binding_schema"] == "FFBA_ROOT_CONNECTOR_ACTUAL17_ZERO_ENTRY_CONTINUATION_FILE_V1"
+            and policy["current_admission_schema"] == "FFBA_ROOT_ACTUAL17_FIRST_ENTRY_ADMISSIONS_V1"
+            and policy["continuation_entry_schema"] == "FFBA_ROOT_CREATE_FILE_ACTUAL17_CONTINUATION_READBACK_V1"
+            and policy["continuation_receipt_schema"] == "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+            "the existing first-entry schemas changed")
+    contracts = policy["source_contracts"]
+    require(len(contracts) == 1 and contracts[0]["source"]["git_blob"] == source_ids[1]
+            and type(contracts[0]["original_target_index"]) is int and contracts[0]["original_target_index"] == 2
+            and type(contracts[0]["current_target_index"]) is int and contracts[0]["current_target_index"] == 2,
+            "the sole continuation source or either target index differs")
+    contract = contracts[0]
+    require(original["status"] == "ROOT_FROZEN_FOR_ONE_EXECUTION"
+            and same(original["controller_identity"], pins["original_controller"])
+            and same(original["source_catalog"], pins["original_source_catalog"])
+            and same(original["provider_catalog"], pins["original_provider_catalog"])
+            and same(original["runtime"], PINNED_RUNTIME)
+            and same(original["checker"], PINNED_CHECKER)
+            and same(original["limits"], PINNED_LIMITS)
+            and same(original["standard_object_catalog"], M["standard_object_catalog"])
+            and original["workflow_path"] == policy["original_workflow_path"]
+            and original["workflow_job_name"] == policy["original_job_name"]
+            and original["owner_anchor"] == policy["original_owner_anchor"]
+            and original["claim_marker"] == policy["original_claim_marker"]
+            and original["source_selection"]["source_count"] == 4
+            and len(old_catalog["sources"]) == 4
+            and [t["source_identity"]["git_blob"] for t in old_catalog["sources"]] == source_ids
+            and original["provider_policy"]["total_initial_providers"] == 350,
+            "the original frozen runtime, source selection or 350-provider boundary differs")
+    require(old_providers["count"] == 350 and len(old_providers["accepted_pairs"]) == 334
+            and len(old_providers["compiled_proof_providers"]) == 16 and len(old_providers["donors"]) == 17
+            and PROVIDERS["count"] == 358 and len(PROVIDERS["accepted_pairs"]) == 334
+            and len(PROVIDERS["compiled_proof_providers"]) == 24 and len(PROVIDERS["donors"]) == 25
+            and same(PROVIDERS["accepted_pairs"], old_providers["accepted_pairs"])
+            and same(PROVIDERS["compiled_proof_providers"][:16], old_providers["compiled_proof_providers"])
+            and same(PROVIDERS["donors"][:17], old_providers["donors"])
+            and policy["current_context_count"] == 358 and policy["current_donor_count"] == 25
+            and policy["current_required_count"] == 347 and policy["current_unused_count"] == 11,
+            "the original350 tuples or current358/25 copied context differs")
+    for key in ("schema", "accepted_authority", "cache_index", "copy_only", "native_inline_providers",
+                "accepted_provider_compiles", "accepted_provider_replays", "original_six_custody"):
+        require(same(PROVIDERS[key], old_providers[key]), "unchanged copied authority " + key)
+
+    overlay = policy["copied_parent_overlay"]
+    parent = overlay["provider"]
+    parent_route = {"bytes": 35093, "sha256": "087480bdd4a127819363e77164e75fb0a4a148c2012a704a6105164db22f5036",
+                    "git_blob": "15bb67aa711ddc81dc9a37b72ab4ae3ea0990356"}
+    parent_policy = {"bytes": 8413, "sha256": "b43fb03260c1bea02eecea3186c792528ea40ab88e069f7f87a0cb0e92a47447",
+                     "git_blob": "65fc0a26d9ca3f8a6e244ed9385db189cba2e897"}
+    old_parent = old_catalog["sources"][0]
+    require(overlay["original_target_index"] == 1 and overlay["exact_public_contracts_unchanged"] is True
+            and overlay["parent_native_status"] == PASS
+            and same(overlay["original_source"], old_parent["source_identity"])
+            and same(overlay["repaired_source"], parent["source"])
+            and parent["source"]["git_blob"] == "23064ec47dc0b7856591de9118648ede71e6604d"
+            and parent["module"] == old_parent["module"] == overlay["module"]
+            and same(parent["imports"], old_parent["imports"])
+            and same(parent["exact_ordered_audit_names"], old_parent["exact_ordered_audit_names"])
+            and same(overlay["ordered_audits"], parent["exact_ordered_audit_names"])
+            and parent["recorded_status"] == PASS and parent["no_recompile"] is True
+            and parent["no_replay"] is True
+            and parent["origin_kind"] == "SIX357_FRESH_V2_ROOT_FILE_ORIGINAL_ENTRY"
+            and type(parent["original_run_id"]) is str and parent["original_run_id"] == "53132221406"
+            and parent["original_source_index"] == 1
+            and parent["receipt"]["git_blob"] == "ef5701d3f0d0c5da010f9de8644ea35d63dfa951"
+            and parent["object"]["git_blob"] == "90c485c37bf868c87e21773edf3a83acc91b4757"
+            and same(parent["root_file_copy_route"], parent_route)
+            and same(policy["parent_current_route"]["origin_policy"], parent_policy)
+            and same(policy["parent_current_route"]["copy_route"], parent_route)
+            and same(policy["parent_current_route"]["accepted_parent_receipt"], parent["receipt"])
+            and same(policy["parent_current_route"]["accepted_parent_object"], parent["object"])
+            and same(policy["parent_current_route"]["accepted_parent_adoption"], parent["root_native_adoption"])
+            and same(overlay["root_native_adoption"], parent["root_native_adoption"])
+            and same(PROVIDERS["compiled_proof_providers"][-1], parent)
+            and same(PROVIDERS["donors"][-1], overlay["donor"])
+            and type(overlay["donor"]["run"]) is int and overlay["donor"]["run"] == 53132221406
+            and overlay["donor"]["donor_id"] == parent["donor_id"],
+            "the sole repaired dependency is not the exact accepted23064 copy")
+    require(same(overlay["origin_policy"], json.loads(r'''{"schema":"FFBA_SIX357_ORIGINAL_ACCEPTED23064_COPY_POLICY_V1","status":"ONLY_TARGET1_ORIGINAL_FULL_PASS_COPY_NO_REPLAY","run_id":"53132221406","job_id":164531130319,"head":"0c14d494f7e7fa342bb1e8aa5d18d1ea74faec6b","workflow_id":476632693,"workflow_path":".github/workflows/root361-original-k7-c11-six-source-repair01-artifact-only.yml","job_name":"FFBA original K7 C11 six-source repair01 artifact-only","claim_marker":"FFBA_ORIGINAL_K7_C11_SIX_SOURCE_REPAIR01_ARTIFACT_ONLY_HOSTED_RESERVED","source_count":6,"source_ids":["23064ec47dc0b7856591de9118648ede71e6604d","2df149beee07240a6560330d54431436c955aaa8","6b63990e0abdc233d68b42fd7b3348d1fe71de89","011f87edc28c86fa01c80d1f1a1b48fbb9fd3564","1975a13d6ccee5c0686e56fae7a3398c68f4d17a","c670d860b3a9677d0056b1c82365942252295dc7"],"selected_edges":[{"target_index":4,"dependency_index":2,"module":"P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyOneSevenLargeOriginalK7PositiveFollowing","source":{"bytes":2738,"sha256":"ecdeb7f56666cc1e925400502aac2871572bfc807a305d7f6f2d3ad5ccc6ca5a","git_blob":"2df149beee07240a6560330d54431436c955aaa8"},"required_status":"REQUIRE_FULL_PASS"},{"target_index":4,"dependency_index":3,"module":"P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySevenLargeZeroFollowingHistory","source":{"bytes":5930,"sha256":"6d68ed155aa8f991105b4855814a132c0d520e0e2e3d3fab14152d8a3cd57fa8","git_blob":"6b63990e0abdc233d68b42fd7b3348d1fe71de89"},"required_status":"REQUIRE_FULL_PASS"},{"target_index":6,"dependency_index":5,"module":"P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSeventeenElevenEarlierResiduals","source":{"bytes":20926,"sha256":"5b49f5bac9af34d72b7f7fdf45641d80309194f020b8d18dce455bacacbef5e8","git_blob":"1975a13d6ccee5c0686e56fae7a3398c68f4d17a"},"required_status":"REQUIRE_FULL_PASS"}],"accepted_indices":[1,2,3,4],"copied_selected_indices":[1],"statuses":["PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS","PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS","PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS","PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS","COMPILE_OR_INLINE_AUDIT_REJECTED","UNENTERED_BLOCKED"],"invocations":[1,1,1,1,1,0],"manifest":{"bytes":90070,"sha256":"91f4baec4d1abfa4233e2ada0d89d8a7f98e74ec17676ca6cbac333893d7b7f5","git_blob":"f93d2596d1b35de64a49806551cfb143de9ccbaf"},"controller":{"bytes":532813,"sha256":"eeba86ba8eb1296bef6fed9662c1619d64a2e7f274011879c871df47c1aec153","git_blob":"fac2416378fab9a9b78ef23d457e9a5b6c24e16b"},"provider_catalog":{"bytes":585150,"sha256":"2367e69a0982fc2ea3b480aef3708611850020797e8a486c8effe5bc03ed497b","git_blob":"d59c8d26d0a6230f09a562adc78a1ec8cb6deae3"},"source_catalog":{"bytes":115716,"sha256":"d098d4be3561693fd22b3c48d2ae2f551803a595cb14054cfcb16cfa41885144","git_blob":"48f602d58c53c030576d0ab0f4ba1288ca0aad20"},"creation_custody":{"bytes":596099,"sha256":"9ec202ff7a9c186ad2394a563654f8e29faac7d3ebbda1db01653e47abfe6457","git_blob":"180acdcbb38760387f3b7716a623e5e455527413"},"owner_response":{"bytes":88056,"sha256":"ff7dca54bf02ca618d0471216940bd0732fdd0a3d5606d0954650e600cb49ae7","git_blob":"d76ca93bedf421a3a4b9171cf5e44582d7b8643c"},"terminal_metadata":{"bytes":90598,"sha256":"aa8b3a0d90b6f4af26fd82972a55d373d726f296409237e85b8f7415e24efe22","git_blob":"4c8f0254de6fc2e9bd29f6c806f022fa5a3df39c"},"adoption":{"bytes":90689,"sha256":"082c3eb7b2f008962cd4c5a9bdf394460238b2fa86bbff6edf290012cf22a4ad","git_blob":"7f9acb5d346f76f8ab357136bccccf9da5d2149b"},"summary":{"bytes":111510,"sha256":"53eefc21729f4236dc4a72d243fb4c2e8cfd0ee60341de55b044b0d8e2bab6d2","git_blob":"17dd8d4c1856efddcacc9d3ffbc017e3a56c708c"},"preentry":{"bytes":196840,"sha256":"c7ccd6ae96a1993803806c105bd95ad6b3cb1e7f4242edb848397bc7432a4876","git_blob":"10c70db06465a3468b86ca0d0103810c70de1fbe"},"activation_custody":{"bytes":79395,"sha256":"5cc2a475224c7b353991e1bf1483324f37facb8ad2f75ccf639e9ac577bcb351","git_blob":"ef61ac7187ad64d6886fbea95163f1369018344f"},"frame_index":{"bytes":141565,"sha256":"5ef7c8b4cc007277c9f918f1ff6d0768453da9a6a028e3ad18165de5ccd575f0","git_blob":"9a1018093767c043b2fdafc85e97279dec1c6f83"},"original_log":{"bytes":1498285,"sha256":"b9ddbd06830d0beb55bbea9d2377431b81e016a67c1c524e5afc49a939a24ec6","git_blob":"4d273795ebb61f580bc5abd85d1c52f30c609d59"},"original_log_endpoint_reads":1,"terminal_schema":"FFBA_REPAIR01_ORIGINAL_TERMINAL_METADATA_V1","adoption_schema":"FFBA_REPAIR01_ROOT_ORIGINAL_FOUR_PASS_ONE_REJECTION_ONE_ZERO_ENTRY_ADOPTION_V1","adoption_status":"ADOPT_FOUR_EXACT_ORIGINAL_PASSES","adoption_checks":150,"summary_status":"COMPLETE_WITH_REJECTIONS_OR_UNENTERED","usable_provider_count":361,"public_audits":6,"original_context_count":357,"original_cached_count":334,"original_owned_count":23,"original_donor_count":24,"artifact_prefix":"ffba-original-k7-c11-six-source-repair01-artifact-only","original_probe":{"id":18397374818,"node_id":"MDg6QXJ0aWZhY3QxODM5NzM3NDgxOA==","name":"ffba-original-k7-c11-six-source-repair01-artifact-only-53132221406-audit-probe","size_in_bytes":7974,"url":"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18397374818","archive_download_url":"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18397374818/zip","expired":false,"digest":"sha256:cb5870da33e438b1b7c63621d84afa034dcebfe19c485112332efb58737104f1","created_at":"2027-01-01T11:32:33Z","updated_at":"2027-01-01T11:32:33Z","expires_at":"2027-04-01T11:30:13Z","workflow_run":{"id":53132221406,"repository_id":1417407400,"head_repository_id":1417407400,"head_branch":"main","head_sha":"0c14d494f7e7fa342bb1e8aa5d18d1ea74faec6b"}},"original_context":{"id":18398657216,"node_id":"MDg6QXJ0aWZhY3QxODM5ODY1NzIxNg==","name":"ffba-original-k7-c11-six-source-repair01-artifact-only-53132221406-initial-context-metadata","size_in_bytes":78551,"url":"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18398657216","archive_download_url":"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18398657216/zip","expired":false,"digest":"sha256:13b94742302006aa2d0c2ca68c9463b19bf79d04fb607d6bf230712d39e5d0d8","created_at":"2027-01-01T11:33:36Z","updated_at":"2027-01-01T11:33:36Z","expires_at":"2027-04-01T11:30:13Z","workflow_run":{"id":53132221406,"repository_id":1417407400,"head_repository_id":1417407400,"head_branch":"main","head_sha":"0c14d494f7e7fa342bb1e8aa5d18d1ea74faec6b"}},"creation_parents":["15f811d19a10ee29d28f0e985068b5304d274064","bb2de1329c3967b278d3c180d990d9d72fe475af","0d34e6ec62ee8aa475c460278cb27e0882f0b63f","35927981727b5e1bed13186b4e528d653e44c20a","ef406d44c4583a255283ab1062f93bc61dc992c2","df0f56e78da7ac66073aebfb803cfe607f7afc60"],"absence_heads":["ea0f0689e3478a591bb78adde59dc0ea533ae669","bb2de1329c3967b278d3c180d990d9d72fe475af","0d34e6ec62ee8aa475c460278cb27e0882f0b63f","35927981727b5e1bed13186b4e528d653e44c20a","ef406d44c4583a255283ab1062f93bc61dc992c2","df0f56e78da7ac66073aebfb803cfe607f7afc60"],"absence_qualification":"Target1 absence observation precedes its original sole-added creation parent; both exact immutable heads are retained. Targets2..6 absence heads equal their sole creation parents.","maximum_total_compiler_entries_per_copied_source":1,"original_rejected_and_zero_entry_sources_not_promoted":true,"binary_payload_acquired":false}''')),
+            "the complete accepted23064 original-custody policy differs")
+    current_target = TARGETS[1]
+    current_plan = direct_dependency_plan(current_target)
+    expected_plan = [{"kind": "COPIED_EXACT_PROVIDER", "module": parent["module"],
+                      "source": parent["source"], "object": parent["object"]}]
+    require(same(current_plan, expected_plan) and same(contract["current_dependency_plan"], expected_plan),
+            "only accepted23064 may replace the old planned85a8 dependency")
+
+    text = ZERO_ENTRY_CONTROLLER_BYTES.decode("utf-8")
+    matches = list(re.finditer(r"^(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)[^\n]*\n", text, re.M))
+    old_definitions = {}
+    for position, match in enumerate(matches):
+        end = matches[position + 1].start() if position + 1 < len(matches) else len(text)
+        fragment = text[match.start():end]
+        main_guard = re.search(r"^if __name__\s*==", fragment, re.M)
+        if main_guard is not None:
+            end = match.start() + main_guard.start()
+        old_definitions[match.group(1)] = text[match.start():end]
+    require(same(policy["original_entry_invariant_functions"], json.loads(r'''{"run_process":{"bytes":1763,"sha256":"03eda964344db33089347854b6352871e99150d80215efe92420cb6d3396897b","git_blob":"dd4b1e9e8da2daae67f60cedee3decfcb7a5946f"},"check_target":{"bytes":7370,"sha256":"3833ac043bb0f03b3926351dd18e493582930d74e4f2a906d7429eda376c0461","git_blob":"94ee712fe1f0215bfe0ec85a88837e5d5a4575e4"},"run_cohort":{"bytes":797,"sha256":"1db0ecca495a5eec371b8b920e98fb831190602ec2fd716907dcd57bdf5c0866","git_blob":"2015e9d3f24a379edb6ccc87081b0f9ec7931538"},"record_unentered":{"bytes":1323,"sha256":"3a063b7488433f29ac7010c112612f92f73a7a0b22b37224711d1b69f80d2948","git_blob":"dbcba05f4ca36efc9955988a46ad30e3947e9929"},"finish_unentered":{"bytes":434,"sha256":"c083e722f96e1ac4926cfa83a8c48065c3b920c7ae572aa6d7f1e1b0a22efb1b","git_blob":"38b5e14681b1760926633283d3ded66beb532ca1"},"collect_incomplete_target":{"bytes":1935,"sha256":"31312de92f2827c8819ce12533165ad1c4e1560ccea88b5fd3866099824eaed6","git_blob":"81e3a7e0fb05fe29a985f24b5f59263297569dd3"},"reserve_original":{"bytes":978,"sha256":"589ecb3c63e07b98b292828e200275cbb54be2cb5ea6df759a49e4d2cd1cd480","git_blob":"02138a52d3b0fe3939e14974d9f50235f305dc5d"},"resolve_direct_dependencies":{"bytes":5898,"sha256":"c35892d573c935b61224932bab6a94dfeef0a17ee1b96677dfbef004057997d6","git_blob":"8f6c966166f02d49d363707b7f6fa3e5533194b2"},"root_binding_expected":{"bytes":1566,"sha256":"f69bc690fb81b9cfc163b25531320c739ceaa0072ce93c9fe9c5bb0388310d8d","git_blob":"a74300019fec624f387b56d951cb900aa822ea7b"},"read_root_binding":{"bytes":1974,"sha256":"66b0db101ceec47d7ab494186f54ae6507aa94dd62e2983dd881120855ba02ac","git_blob":"697d26d6e70964e7bfec253511e3ced7aec1b378"},"root_file_creation_authority":{"bytes":3734,"sha256":"99d12e727d547a14b5125dbd06c1eafd23650591e79745e1a7a859605940c10d","git_blob":"6de642c24831ab9720d763d04ceead46b20c89fc"},"await_root_bindings":{"bytes":1860,"sha256":"30a39105dff9e89d99274efe65c17528ae47f5c526c952d6649807591ff80969","git_blob":"b90203dc046879a94f987f239764dd29cfdce8ac"},"main":{"bytes":3663,"sha256":"08189104570efeb6484a86514a537908186e6bbd2c1343466b6e19a253241a2d","git_blob":"1c8f8f4b378acc0561fff5d3d1f054094eef88b1"}}''')),
+            "the complete original entry-function identities differ")
+    for name, identity in policy["original_entry_invariant_functions"].items():
+        fragment = old_definitions[name].encode()
+        require(not fragment[identity["bytes"]:].strip(),
+                "non-whitespace follows the exact original invariant " + name)
+        checked(fragment[:identity["bytes"]], identity, "Original ec7b entry invariant " + name)
+    require(text.count("        check_target(index, target, lean, checker, env)\n") == 1
+            and text.count("        run_cohort(lean, checker, env)\n") == 1
+            and text.count("        await_root_bindings()\n") == 1,
+            "the original synchronous sole-entry control path differs")
+
+    run, jobs, artifacts = terminal["run"]["data"], terminal["jobs"]["data"], terminal["artifacts"]["data"]
+    for key in ("run", "jobs", "artifacts"):
+        require(same(json.loads(captured_text(terminal[key]["response"], "terminal " + key)), terminal[key]["data"]),
+                "the full original terminal " + key + " capture differs")
+    require(terminal["schema"] == "FFBA_FOUR350_ACTUAL_TERMINAL_METADATA_V1"
+            and type(run["id"]) is int and run["id"] == int(old_run)
+            and run["run_attempt"] == 1 and run["head_sha"] == old_head
+            and run["status"] == "completed" and run["conclusion"] == "failure"
+            and run["workflow_id"] == policy["original_workflow_id"] and run["path"] == policy["original_workflow_path"]
+            and jobs["total_count"] == 1 and len(jobs["jobs"]) == 1
+            and type(jobs["jobs"][0]["id"]) is int and jobs["jobs"][0]["id"] == old_job
+            and type(jobs["jobs"][0]["run_id"]) is int and jobs["jobs"][0]["run_id"] == int(old_run)
+            and jobs["jobs"][0]["name"] == policy["original_job_name"]
+            and jobs["jobs"][0]["status"] == "completed"
+            and artifacts["total_count"] == 10 and len(artifacts["artifacts"]) == 10,
+            "the actual original terminal run, sole job or artifact set differs")
+    require(custody["schema"] == "FFBA_FOUR350_ORIGINAL_CREATION_CUSTODY_V1"
+            and type(custody["run"]) is int and custody["run"] == int(old_run)
+            and type(custody["job"]) is int and custody["job"] == old_job
+            and custody["head"] == old_head and same(custody["manifest"], pins["original_manifest"])
+            and custody["source_order"] == source_ids and len(custody["original_successes"]) == 4
+            and same(custody["preentry_metadata"], pins["preentry"]),
+            "the complete original four-source creation custody differs")
+    require(pre["schema"] == "FFBA_FOUR350_ACTUAL_PREENTRY_METADATA_V1"
+            and type(pre["run"]["id"]) is int and pre["run"]["id"] == int(old_run)
+            and pre["run"]["run_attempt"] == 1 and pre["run"]["head_sha"] == old_head
+            and pre["jobs"]["total_count"] == 1 and len(pre["jobs"]["jobs"]) == 1
+            and pre["jobs"]["jobs"][0]["id"] == old_job
+            and same(pre["frozen_manifest"], pins["original_manifest"])
+            and len(pre["ordered_bindings"]) == 4,
+            "the original pre-entry run/job and prepared source order differs")
+    for stage, suffix, artifact_id in ((pre["probe"], "audit-probe", 18395753270),
+                                       (pre["context"], "initial-context-metadata", 18395981125)):
+        require(stage["id"] == artifact_id and stage["expired"] is False
+                and type(stage["workflow_run"]["id"]) is int and stage["workflow_run"]["id"] == int(old_run)
+                and stage["workflow_run"]["head_sha"] == old_head
+                and stage["name"] == "ffba-original-history-bridge-four-source-artifact-only-" + old_run + "-" + suffix,
+                "the actual original stage metadata " + suffix)
+        observed = [v for v in artifacts["artifacts"] if v["id"] == artifact_id]
+        require(len(observed) == 1 and observed[0]["name"] == stage["name"]
+                and observed[0]["digest"] == stage["digest"]
+                and observed[0]["size_in_bytes"] == stage["size_in_bytes"],
+                "the same original terminal stage " + suffix)
+
+    admission = custody["admission"]
+    require(set(admission) == {"schema", "repository", "run_id", "run_attempt", "head", "manifest", "entries"}
+            and policy["original_admission_schema"] == "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1"
+            and admission["schema"] == policy["original_admission_schema"]
+            and admission["repository"] == REPO and type(admission["run_id"]) is str
+            and admission["run_id"] == old_run and admission["run_attempt"] == 1
+            and admission["head"] == old_head and same(admission["manifest"], pins["original_manifest"])
+            and len(admission["entries"]) == 4,
+            "the literal original seven-field admission differs")
+    require(owner["schema"] == "FFBA_FOUR350_ACTUAL_ADMITTED_OWNER_V1"
+            and same(json.loads(captured_text(owner["full_readback_response"], "original owner")), owner["full_owner"])
+            and owner["full_owner"]["id"] == policy["original_owner_anchor"]
+            and same(owner["creation_custody"], pins["original_custody"])
+            and same(terminal["actual_owner"], pins["owner_capture"])
+            and same(terminal["actual_admission"], owner["raw_admission"]),
+            "the actual complete owner response or admission identity differs")
+    raw_admission = custody["raw_admission"]
+    checked(raw_admission.encode(), owner["raw_admission"], "Original raw seven-field admission")
+    begin, end = "<!-- FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->", "<!-- /FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1 -->"
+    require(policy["original_admission_begin"] == begin and policy["original_admission_end"] == end
+            and raw_admission.startswith(begin + "\n") and raw_admission.endswith("\n" + end)
+            and raw_admission.count(begin) == 1 and raw_admission.count(end) == 1
+            and same(json.loads(raw_admission[len(begin):-len(end)]), admission)
+            and owner["full_owner"]["body"].count(raw_admission) == 1,
+            "the original raw admission text is not the same owner-authorized object")
+
+    require(summary["schema"] == "FFBA_PADDED_ARTIFACT_ONLY_RESULT_V1"
+            and type(summary["run_id"]) is str and summary["run_id"] == old_run
+            and summary["head"] == old_head and summary["branch"] == BRANCH
+            and summary["status"] == "COMPLETE_WITH_REJECTIONS_OR_UNENTERED"
+            and len(summary["targets"]) == 4
+            and [r["status"] for r in summary["targets"]] == [
+                "COMPILE_OR_INLINE_AUDIT_REJECTED", "UNENTERED_BLOCKED", PASS, PASS]
+            and all(type(r["invocations"]) is int for r in summary["targets"])
+            and [r["invocations"] for r in summary["targets"]] == [1, 0, 1, 1]
+            and summary["usable_provider_count"] == 352 and summary["artifact_count"] == 9
+            and summary["verified_public_theorem_audits"] == 5
+            and summary["accepted_provider_compiles"] == 0 and summary["accepted_provider_replays"] == 0
+            and summary["repository_api_mutations"] == 0 and summary["repository_checkpoint_operations"] == 0
+            and summary["source_entry_claims_for_blocked_targets"] == 0
+            and summary["audit_probe"]["status"] == "PROBE_PASS_NO_P196_CREDIT"
+            and summary["audit_probe"]["project_source_entries"] == 0,
+            "the original four outcomes do not establish the unique blocked zero-entry row")
+    require(adoption["schema"] == "FFBA_FOUR350_ROOT_ORIGINAL_TERMINAL_ADOPTION_V1"
+            and adoption["status"] == "TWO_EXACT_PASSES_ONE_NAME_RESOLUTION_REJECTION_ONE_UNENTERED"
+            and type(adoption["run"]) is int and adoption["run"] == int(old_run)
+            and type(adoption["job"]) is int and adoption["job"] == old_job
+            and adoption["run_attempt"] == 1 and adoption["head"] == old_head
+            and adoption["original_log_endpoint_reads"] == 1
+            and same(adoption["original_log"], policy["original_log"])
+            and same(adoption["terminal_summary"], pins["terminal_summary"])
+            and same(adoption["terminal_metadata"], pins["terminal_metadata"])
+            and same(adoption["frame_index"], pins["frame_index"])
+            and same(adoption["creation_custody"], pins["original_custody"])
+            and same(adoption["actual_admitted_owner"], pins["owner_capture"])
+            and same(adoption["frozen_manifest"], pins["original_manifest"])
+            and same(adoption["controller"], pins["original_controller"])
+            and len(adoption["checks"]) == 68 and all(c["pass"] is True for c in adoption["checks"])
+            and len(adoption["results"]) == 4
+            and same(adoption["results"][1], contract["Root_adoption_outcome"]),
+            "the full original Root adoption or zero outcome differs")
+    require(frames["schema"] == "FFBA_FOUR350_ORIGINAL_FRAME_INDEX_V1"
+            and type(frames["run"]) is int and frames["run"] == int(old_run)
+            and type(frames["job"]) is int and frames["job"] == old_job and frames["head"] == old_head
+            and same(frames["original_log"], policy["original_log"])
+            and frames["original_endpoint_reads"] == 1 and frames["frame_count"] == 67
+            and len(frames["frames"]) == 67 and frames["unique_blobs"] == 40
+            and policy["original_frame_count"] == 67 and policy["original_unique_frames"] == 40
+            and frames["omitted"] == [] and all(f["full_blob_readback_verified"] is True for f in frames["frames"]),
+            "the complete original frame index differs")
+    entry_labels = [f["label"] for f in frames["frames"] if f["label"].startswith("source-entry/")]
+    require(entry_labels == ["source-entry/" + source_ids[i] + ".json" for i in (0, 2, 3)],
+            "the original source-entry frames contain the blocked ec7b source")
+    final_frames = [f for f in frames["frames"] if f["label"] == "cohort/final-summary.json"]
+    require(len(final_frames) == 1 and same(final_frames[0]["identity"], pins["terminal_summary"])
+            and same(final_frames[0]["header"]["original"], pins["terminal_summary"])
+            and same(final_frames[0]["header"]["published"], pins["terminal_summary"])
+            and same(final_frames[0]["end"]["published"], pins["terminal_summary"])
+            and final_frames[0]["header"]["exact"] is True and final_frames[0]["header"]["redactions"] == 0,
+            "the original complete final-summary frame differs")
+
+    initial = {v["module"]: v for v in old_providers["accepted_pairs"] + old_providers["compiled_proof_providers"]}
+    selected = {v["module"]: (i + 1, v) for i, v in enumerate(old_catalog["sources"])}
+    original_bindings = []
+    for offset in range(4):
+        old_target = old_catalog["sources"][offset]
+        created, prepared = custody["original_successes"][offset], pre["ordered_bindings"][offset]
+        source, module = old_target["source_identity"], old_target["module"]
+        checked(old_target["full_source_utf8"].encode(), source, "Literal original source " + str(offset + 1))
+        args, response_capture = created["arguments"], created["original_response"]
+        path = GLOBAL_ENTRY_PREFIX + "/" + source["git_blob"] + ".json"
+        require(created["tool"] == "mcp__codex_apps__github_create_file"
+                and created["source_git_blob"] == source_ids[offset]
+                and response_capture.get("isError") is False
+                and set(response_capture["structuredContent"]) == {"commit_sha"}
+                and set(args) == {"repository_full_name", "branch", "path", "message", "content"}
+                and args["repository_full_name"] == REPO and args["branch"] == BRANCH
+                and args["path"] == path and isinstance(args["message"], str) and isinstance(args["content"], str),
+                "the original exact create_file arguments or successful result differ")
+        response = response_capture["structuredContent"]
+        binding_identity, binding = ident(args["content"].encode()), json.loads(args["content"])
+        readback = created["file_readback"]
+        require(readback.get("isError") is False
+                and readback["structuredContent"]["encoding"] == "utf-8"
+                and readback["structuredContent"]["sha"] == binding_identity["git_blob"]
+                and readback["structuredContent"]["content"] == args["content"],
+                "the complete original source-binding readback differs")
+        commit = json.loads(captured_text(created["full_creation_commit_response"], "original creation commit"))
+        require(same(commit, created["full_creation_commit"]) and commit["sha"] == response["commit_sha"]
+                and len(commit["parents"]) == 1
+                and commit["parents"][0]["sha"] == policy["original_creation_parents"][source["git_blob"]]
+                and created["absence_head"] == policy["original_absence_heads"][source["git_blob"]]
+                and len(commit["files"]) == 1 and commit["files"][0]["filename"] == path
+                and commit["files"][0]["status"] == "added"
+                and commit["files"][0]["sha"] == binding_identity["git_blob"],
+                "the original supported success is not the exact sole-added commit")
+        old_plan = []
+        for imported in old_target["imports"]:
+            if not imported.startswith("P196."):
+                continue
+            if imported in initial:
+                provider = initial[imported]
+                old_plan.append({"kind": "COPIED_EXACT_PROVIDER", "module": imported,
+                                 "source": provider["source"], "object": provider["object"]})
+            else:
+                require(imported in selected and selected[imported][0] < offset + 1,
+                        "an old planned parent is not earlier in the original source order")
+                parent_index, parent_target = selected[imported]
+                old_plan.append({
+                    "kind": "PLANNED_EARLIER_FRESH_TARGET", "module": imported,
+                    "source": parent_target["source_identity"], "target_index": parent_index,
+                    "ordered_audits": parent_target["exact_ordered_audit_names"],
+                    "verification_scope": parent_target["verification_scope"], "required_status": "REQUIRE_FULL_PASS",
+                    "object_resolution": "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY",
+                })
+        expected_binding = {
+            "schema": policy["original_binding_schema"], "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+            "repository": REPO, "branch": BRANCH, "run_id": old_run, "run_attempt": 1, "head": old_head,
+            "workflow_id": policy["original_workflow_id"], "workflow_path": policy["original_workflow_path"],
+            "job_id": old_job, "job_name": policy["original_job_name"], "owner_anchor": policy["original_owner_anchor"],
+            "claim_marker": policy["original_claim_marker"], "manifest": pins["original_manifest"],
+            "controller": pins["original_controller"], "source_catalog": pins["original_source_catalog"],
+            "provider_catalog": pins["original_provider_catalog"], "module": module, "source": source,
+            "ordered_audits": old_target["exact_ordered_audit_names"],
+            "verification_scope": old_target["verification_scope"], "proof_claim": old_target["proof_claim"],
+            "max_original_compiler_entries": 1, "probe_artifact": pre["probe"]["id"],
+            "initial_context_artifact": pre["context"]["id"], "direct_project_dependency_plan": old_plan,
+            "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+            "excluded_prior_sources": original["excluded_prior_source_ids"],
+            "prior_http403_not_resolved_or_retried": True, "root_create_only_file_required": True,
+            "global_entry_path": path,
+        }
+        require(len(binding) == 31 and type(binding["run_id"]) is str and same(binding, expected_binding),
+                "the full original31-field typed binding differs")
+        require(prepared["target_index"] == offset + 1 and prepared["path"] == path
+                and prepared["content_utf8"] == args["content"]
+                and same(prepared["content_identity"], binding_identity) and same(prepared["binding"], binding),
+                "the original requested binding differs from the actual creation")
+        admitted = {
+            "source_git_blob": source["git_blob"], "tool": "mcp__codex_apps__github_create_file",
+            "request": {"repository_full_name": REPO, "branch": BRANCH, "path": path,
+                        "content_identity": binding_identity, "sha_argument_supplied": False},
+            "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED", "response": response,
+        }
+        require(same(admission["entries"][offset], admitted)
+                and summary["root_bindings"][source["git_blob"]] == commit["sha"],
+                "the original owner admission does not match its actual success")
+        original_bindings.append({
+            "source": source, "module": module, "path": path, "binding": binding,
+            "binding_identity": binding_identity, "args": args, "response_capture": response_capture,
+            "commit": commit, "admission_entry": admitted,
+        })
+    require(same(summary["root_bindings"], {
+        v["source"]["git_blob"]: v["commit"]["sha"] for v in original_bindings}),
+        "the original complete binding-commit inventory differs")
+
+    carriers = [summary["audit_probe"]["carrier"], summary["initial_context_carrier"]]
+    for index in (1, 3, 4):
+        receipt = values["original_entered_receipt_" + str(index)]
+        old_target, row, entry = old_catalog["sources"][index - 1], summary["targets"][index - 1], original_bindings[index - 1]
+        require(same(receipt["source"], old_target["source_identity"]) and receipt["module"] == old_target["module"]
+                and receipt["exact_source_utf8"] == old_target["full_source_utf8"]
+                and receipt["source_catalog_index"] == index - 1 and receipt["source_commit"] == old_head
+                and same(receipt["input_manifest"], pins["original_manifest"])
+                and same(receipt["source_catalog"], pins["original_source_catalog"])
+                and type(receipt["invocations"]) is int and receipt["invocations"] == 1
+                and receipt["status"] == row["status"]
+                and same(receipt["original_entry"], row["original_entry"])
+                and receipt["original_entry"]["commit"] == entry["commit"]["sha"]
+                and same(receipt["original_entry"]["binding"], entry["binding"])
+                and old_target["source_identity"]["git_blob"] in EXCLUDED_PRIOR_SOURCES,
+                "an already-entered original source is not preserved and excluded")
+        if index == 1:
+            require(receipt["status"] == "COMPILE_OR_INLINE_AUDIT_REJECTED"
+                    and receipt["stages"]["compile"]["exit_code"] == 1
+                    and set(receipt["stages"]) == {"compile"} and receipt.get("object") is None,
+                    "the consumed85a8 source is not the exact strict compilation rejection")
+        else:
+            require(receipt["status"] == PASS and receipt["verification_status"] == PASS
+                    and set(receipt["stages"]) == {"compile", "official_checker", "imported_axiom_audit"}
+                    and all(v["exit_code"] == 0 and v["wall_timeout"] is False for v in receipt["stages"].values())
+                    and receipt["inline_axiom_audit"]["passed"] is True
+                    and receipt["imported_axiom_audit"]["passed"] is True
+                    and same(receipt["inline_axiom_audit"]["expected"], old_target["exact_ordered_audit_names"])
+                    and same(receipt["imported_axiom_audit"]["expected"], old_target["exact_ordered_audit_names"]),
+                    "an original accepted source lacks its same three actual PASS gates")
+        carriers.extend([receipt["compile_carrier"], receipt["final_carrier"]])
+    carriers.append(summary["final_evidence_carrier"])
+    require(len(carriers) == 9 and len({c["artifact_id"] for c in carriers}) == 9,
+            "the nine original preserved carrier identities differ")
+    for carrier in carriers:
+        observed = [a for a in artifacts["artifacts"] if a["id"] == carrier["artifact_id"]]
+        require(len(observed) == 1, "an original carrier is absent or ambiguous")
+        artifact = observed[0]
+        require(type(carrier["run"]) is str and carrier["run"] == old_run and carrier["head"] == old_head
+                and carrier["immutable_overwrite"] is False
+                and carrier["transport"]["exit_code"] == 0 and carrier["transport"]["wall_timeout"] is False
+                and artifact["name"] == carrier["artifact_name"]
+                and type(artifact["workflow_run"]["id"]) is int and artifact["workflow_run"]["id"] == int(old_run)
+                and artifact["workflow_run"]["head_sha"] == old_head
+                and artifact["size_in_bytes"] == carrier["outer_archive"]["bytes"]
+                and artifact["digest"] == "sha256:" + carrier["outer_archive"]["sha256"],
+                "the complete original carrier metadata differs")
+    fallback = [a for a in artifacts["artifacts"] if a["id"] not in {c["artifact_id"] for c in carriers}]
+    require(len(fallback) == 1 and fallback[0]["id"] == 18396381500
+            and fallback[0]["name"] == "ffba-original-history-bridge-four-source-artifact-only-53124953256-1-fallback"
+            and fallback[0]["workflow_run"]["id"] == int(old_run)
+            and fallback[0]["workflow_run"]["head_sha"] == old_head,
+            "the sole original fallback artifact differs")
+
+    row, origin = summary["targets"][1], original_bindings[1]
+    target, spec, old_target = TARGETS[1], TARGET_SPECS[1], old_catalog["sources"][1]
+    source, module = contract["source"], contract["module"]
+    require(same(row, contract["original_summary_row"])
+            and type(row["invocations"]) is int and row["invocations"] == 0
+            and row["status"] == "UNENTERED_BLOCKED" and row["verification_status"] is None
+            and row["original_entry"] is None
+            and not any(k in row for k in ("stages", "object", "object_versions", "compile_carrier", "final_carrier"))
+            and row["blocked_by"] == [old_catalog["sources"][0]["module"]]
+            and same(row["source"], source) and row["module"] == module
+            and contract["original_native_entries"] == 0 and contract["maximum_total_source_native_entries"] == 1
+            and contract["recursive_continuation"] is False,
+            "ec7b is not the exact unique unentered original row")
+    require(same(target["source"], source) and same(spec["source"], source)
+            and same(old_target["source_identity"], source)
+            and target["module"] == module == old_target["module"]
+            and same(target["imports"], contract["imports"]) and same(target["imports"], old_target["imports"])
+            and target["source_utf8"] == old_target["full_source_utf8"]
+            and target["audits"] == contract["ordered_audits"] == old_target["exact_ordered_audit_names"]
+            and target["verification_scope"] == contract["verification_scope"] == old_target["verification_scope"]
+            and target["proof_claim"] == contract["proof_claim"] == old_target["proof_claim"]
+            and row["expected_public_theorem_audits"] == len(target["audits"])
+            and row["expected_imported_axiom_reports"] == len(target["audits"]),
+            "the current continued Lean source, imports or ordered audits changed")
+    checked(target["source_utf8"].encode(), source, "Unchanged ec7b continuation source")
+    require(contract["original_global_path"] == GLOBAL_ENTRY_PREFIX + "/" + source["git_blob"] + ".json"
+            and contract["proposed_once_only_continuation_path"] == CONTINUATION_PREFIX + "/" + source["git_blob"] + ".json"
+            and same(contract["original_summary_record"], {
+                "container": pins["terminal_summary"], "json_pointer": "/targets/1",
+                "kind": "EXACT_ROW_IN_ORIGINAL_FINAL_SUMMARY_NOT_A_SEPARATE_TARGET_RECEIPT"})
+            and same(origin["binding_identity"], contract["original_binding_identity"])
+            and origin["binding_identity"]["git_blob"] == "68946a655cec1dc8cf461dbeb98b76bdc5365f08"
+            and origin["commit"]["sha"] == contract["original_binding_commit"] == "ab0c9871666d9c996ff20812e8441021d0ce38a4"
+            and origin["commit"]["parents"][0]["sha"] == contract["original_binding_parent"] == "f35939776b2ae98f537f4423e0644f3324ded797"
+            and origin["path"] == contract["original_global_path"]
+            and origin["args"]["content"] == contract["original_binding_full_utf8"]
+            and same(origin["binding"]["direct_project_dependency_plan"], contract["original_dependency_plan"])
+            and same(origin["admission_entry"], contract["original_admission_entry"]),
+            "the original ec7b file, exact contents, creation or summary-row provenance differs")
+    old_plan = contract["original_dependency_plan"]
+    require(len(old_plan) == 1 and old_plan[0]["kind"] == "PLANNED_EARLIER_FRESH_TARGET"
+            and old_plan[0]["module"] == parent["module"] and old_plan[0]["target_index"] == 1
+            and same(old_plan[0]["source"], overlay["original_source"])
+            and old_plan[0]["ordered_audits"] == parent["exact_ordered_audit_names"]
+            and old_plan[0]["verification_scope"] == "PUBLIC_THEOREM_AUDITS"
+            and old_plan[0]["required_status"] == "REQUIRE_FULL_PASS"
+            and old_plan[0]["object_resolution"] == "CAPTURED_AND_REVALIDATED_BEFORE_CONSUMER_LOCAL_ENTRY",
+            "the historical planned85a8 descriptor was changed instead of preserved")
+
+    commit, files = origin["commit"], origin["commit"]["files"]
+    validated = {source["git_blob"]: {
+        "schema": "FFBA_PRESERVED_ACTUAL17_BLOCKED_ZERO_ENTRY_AUTHORITY_V1",
+        "source": source, "module": module, "ordered_audits": target["audits"],
+        "original_run_id": old_run, "original_job_id": old_job, "original_head": old_head,
+        "original_binding_path": contract["original_global_path"],
+        "original_binding_identity": contract["original_binding_identity"],
+        "original_binding_commit": contract["original_binding_commit"], "original_binding": origin["binding"],
+        "original_create_file_arguments": origin["args"], "original_create_file_response": origin["response_capture"],
+        "original_single_added_file_commit": {
+            "sha": commit["sha"], "parents": [p["sha"] for p in commit["parents"]],
+            "file": {"filename": files[0]["filename"], "status": files[0]["status"], "sha": files[0]["sha"]}},
+        "original_commit_verification_provenance": {
+            "kind": "ORIGINAL_COMPLETE_CREATE_FILE_COMMIT_CAPTURE",
+            "container": pins["original_custody"],
+            "original_create_file_success_container": pins["original_custody"]},
+        "original_owner_admission": admission,
+        "original_summary_record": contract["original_summary_record"], "original_summary_row": row,
+        "original_native_entries": 0, "zero_entry_evidence": pins,
+        "zero_entry_control_flow": "EXACT_PINNED_BLOCKER_BRANCH_SKIPS_SOLE_CHECK_TARGET_CALL_AND_NEVER_OVERWRITES_ENTERED_OUTCOMES",
+        "original_binding_run_id_preserved_as_string": True,
+        "original_failure_status_preserved": True, "current_dependency_plan": current_plan,
+        "recursive_continuation": False,
+    }}
+    require(set(validated) == set(CONTINUED_SOURCES), "a different current continuation source set was produced")
+    ZERO_ENTRY_AUTHORITIES.clear()
+    ZERO_ENTRY_AUTHORITIES.update(validated)
+    write_json("original_zero_entry/validated_authorities.json", validated)
+    return validated
+
+
