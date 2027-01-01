@@ -1,3 +1,19 @@
+### Current: Native124/125 accepted; repaired ninth leaves running; 914112 first-entry control closed
+
+Both exact targets in [run53063776443](https://github.com/taco-jpg/p196-algorithm/actions/runs/53063776443), job164314790847, head70495933258fa89a8c30cc23b3d49e4d0168150e passed strict Lean4.19 compilation, official SAME-object replay 和 full imported type/predicate/axiom audit. Full63 original files/4571910 raw bytes, original log 和 adoption are whole-readback published at [40c81bb3](https://github.com/taco-jpg/p196-algorithm/commit/40c81bb3d0ffdee91f359c565ee49d590d90ca1b), prefix research/checkpoints/actual196-host-recovery-r173/native-run-53063776443/original. No supplier proof was rebuilt or replayed.
+
+Native124 is C01ZeroEightFourStepGrowingHistory: sourcecc8c/audit869e, object296400/c69ad57b4c526a7c655827527dd08f32287625eb, RESULT8477/00bf715d9ddee09782631fa38a2f0b17d9fd4313. Its actual_zero_eight_four_step_growing_history retains the SAME three NG predecessors 和 exact next GrowingSixthHistory with B=5+r. Native125 is TenFourSixSeventeenNineFifteenExclusion: sourcea284/audit522a, object1308832/2e7ffd5d190b68522b199aa274d71f19f20dbafb, RESULT9704/cd85f1ba2719137071a5073fa8b2bcd3b68461c5. Its actual_ten_four_six_seventeen_nine_fifteen_impossible excludes the actual own-width-six word[10,4,6,17,9,15] via the retained SAME three-step history.
+
+The measured4022 repair 和 unchanged7bbb first-entry pair is now [run53064708444](https://github.com/taco-jpg/p196-algorithm/actions/runs/53064708444), job164317830290, headba93f9d7570c9c6fadb625503699544ad83f91cc. Root490 control is c92f6d2d, M191 exact149 preparation5c345807; original398+68 和362 peers remain separate. No result is inferred while running.
+
+M193's complete current70f150 review is sealed6ba14b37, report45924/7af0ad95b98b8d90040006bdd56db0ff85d84b94,334/0 plus14 whole-source assessments. Existing parent6c4be distinct223 and new target334 are now bound by Root478 exact141 control at [698de6f7](https://github.com/taco-jpg/p196-algorithm/commit/698de6f7903e0bc87ae66617c6cdb4226412206a), prefix actual196-durable-history-native-ci/nine-fourteen-one-twelve-minimal141-native. No activation yet. This reuses the existing parent source,140 literal suppliers 和 only the original RZero addition; no accepted proof is re-entered.
+
+Direct coordination: M191 is promoting the existing912cee C01 twelve-step composition's actual dependencies using these original receipts;4022/7bbb remain pending until their run finishes. M193 is checking the exact five pending suppliers behind the already reviewed BZero source. Receiver's z1 boundary/sixth histories remain separately saved source-only. P196 remains OPEN.
+
+---
+
+### Earlier recorded state
+
 ### Current continuation: first C0/C1 native running; measured149 amendment closed; complete914112 preserved
 
 Original first-entry [run53063776443](https://github.com/taco-jpg/p196-algorithm/actions/runs/53063776443), head70495933258fa89a8c30cc23b3d49e4d0168150e, selects only C0 sourcecc8c/audit869e then C1 sourcea284/audit522a. M191's corrected162 preparation is cc327f38; Root's distinct control532/0 is [bd95c28e](https://github.com/taco-jpg/p196-algorithm/commit/bd95c28ea40ad7cd68b52aacdbc975729134914f). The exact162 accepted suppliers/324 roles/174262773 B are restored only. Controller ec5, all limits, strict Lean4.19, same-object checker 和 complete imported audits are unchanged. Native result remains pending.
