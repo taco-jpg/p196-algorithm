@@ -141,3 +141,37 @@ theorem phase_certificate :
 #print axioms phase_certificate
 end MovingWall.P29PhysicalCoreReturn
 ```
+
+## Addendum: exact arbitrary-shell recursion and no permanent extreme anchor
+
+This is an independent analytic pivot; no enumeration or new kernel claim. Let a>=1 be a fixed number of paired exterior columns of an actual positive numeral of width L=2a+m. Write its actual digit blocks as N=A*10^(m+a)+U*10^a+B, with A the leading a digits (10^(a-1)<=A<10^a), B the trailing a digits, and U the m-digit padded core. Use rev_j for reversal of exactly j padded digits, rev_0(0)=0. Whole-number reversal is unchanged: its numeric value is rev_a(B)*10^(m+a)+rev_m(U)*10^a+rev_a(A).
+
+Exact recurrence, valid also for m=0 and odd centers:
+    
+    Y=B+rev_a(A)
+    e=floor(Y/10^a), B'=Y-e*10^a
+    V=U+rev_m(U)+e
+    h=floor(V/10^m), W=V-h*10^m
+    J=A+rev_a(B)+h
+    g=floor(J/10^a)
+    A'=floor(J/10^g)
+    U'=W+g*(J mod 10)*10^m
+    m'=m+g.
+
+All of e,h,g are actual bits. The high extra digit in G is precisely J mod10, not an externally chosen delay. A' remains an actual positive a-digit leading block. This recurrence follows by splitting the original sum into disjoint positional blocks, normalizing from low to high, and accounting for the extra high digit in the core only when the overall numeral grows. It does not assume opposite ports or a particular stock order.
+
+**No permanent extreme anchor at any fixed paired index.** Suppose at all sufficiently late times ordinary pair q[a-1]=0. Its raw low column forces carry e=0, regardless of all other digits. Hence B'=B+rev_a(A)>B (the reversal of the positive leading block is at least 1), but B always lies in [0,10^a-1]. Impossible. If q[a-1]=18 permanently, its raw low column forces e=1, and B'=B+rev_a(A)-10^a<B, again impossible. More quantitatively, there cannot be 10^a consecutive source clocks with that fixed pair extreme of constant type. This does not forbid moving extreme fronts or large finite extreme stocks.
+
+**Homogeneous two-column anchor trichotomy.** Let a>=2, and suppose the same two fixed ordinary paired indices a-2,a-1 always have equal coefficient s_t in {0,9,18}, allowing s_t to vary. If s_t=0, at the last pair both output digits are <=1, including the delayed preceding high digit under G, since the preceding pair is also zero. Thus s_(t+1)<=2 and must be zero. If s_t=18, both output digits are >=8, so s_(t+1)>=16 and must be eighteen. Either extreme would therefore persist, contradicting the bounded low block argument. Consequently any infinite orbit satisfying this homogeneous-anchor hypothesis must have s_t=9 at EVERY time. Its two nine columns transmit both carry bits unchanged; the last pair output is 9*(2-e-h) in F and G, hence e+h=1. The outer a-coefficient cap is then autonomous on a finite state space (actual low scan from 0, high scan from 1-e, actual outer carry and delay). It must eventually follow a periodic cap cycle.
+
+This strengthens the variable-port pivot: a perpetual fixed two-column anchor that switches between homogeneous 0/9/18 cannot implement regeneration. An actual switched-stock construction must allow the chosen anchor to move, or pass through genuinely nonhomogeneous/nonextreme pair values during contact. This is a necessary constraint, not an all-time exclusion of moving multiple-wall relays.
+
+For any proposed periodic *actual digit shell* (A_t,B_t) with period T, the same recurrence gives two exact balance equations, useful before checking a core:
+
+    sum_t rev_a(A_t) = 10^a * sum_t e_t
+    sum_t (rev_a(B_t)+h_t) =
+        sum_{t:g_t=1} (9*A_(t+1)+(J_t mod10)).
+
+The first implies that both low-carry values must occur in each physical shell period, since each rev_a(A_t) is strictly between 0 and 10^a. The second follows from J_t=A_(t+1) in F and J_t=10*A_(t+1)+(J_t mod10) in G. These are exact integer equalities, not only modular tests. They provide a corrected variable-port shell/core return filter without freezing the true head or permitting an invented overflow.
+
+The original P29 long-start bound also gives an explicit total gate-failure horizon, conditional on the prior short census: for initial r0>=5, reach r<5 or a failing gate within 11*(r0-5)+98 state advances, then fail within 28 attempted core transitions if the short gate passes. Thus 11*(r0-5)+126 is a conservative all-width bound for this sustained architecture. No claim is made after it ceases to sustain the specified P29 cap.
