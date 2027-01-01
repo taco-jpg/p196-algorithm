@@ -1,0 +1,48 @@
+function verifySevenSixSmall618(i,f,H,E,N,args){
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>!!a&&!!b&&a.bytes===b.bytes&&a.sha256===b.sha256&&(a.git_blob||a.blob)===(b.git_blob||b.blob);
+ for(const x of i.files)ck("whole file "+x.path,pin(H(f[x.path]),x.pin));
+ const s=f["P196/Actual196NongrowthAdjacency/SevenSixSmallThirdExclusion.lean"],a=f["Audits/SevenSixSmallThirdExclusion.lean"],api=JSON.parse(f["FULL_API.json"]),b=JSON.parse(f["DEPENDENCY_BINDINGS.json"]),c=JSON.parse(f["DEPENDENCY_CLOSURE.json"]),ds=E.extract(s,N),imports=t=>[...t.matchAll(/^import\s+(\S+)/gm)].map(m=>m[1]);
+ ck("source exact checkpoint",pin(H(s),api.source)&&api.source.git_blob==="e47bec24f37863be8a9c143745a4f55841993f2c");
+ ck("audit exact",pin(H(a),api.audit));ck("literal imports",eq(imports(s),api.imports));
+ ck("one public and one private composition",ds.filter(d=>d.kind==="theorem"&&!d.private).length===1&&ds.filter(d=>d.kind==="theorem"&&d.private).length===1);
+ ck("no proof escape or evaluator",!/\b(sorry|admit|axiom|native_decide|unsafe|by_contra)\b/.test(N.scrub(s)));
+ for(const t of [...api.public_theorems,...api.private_helpers]){const d=ds.find(d=>d.owner===t.name);ck("whole type "+t.name,d?.raw_type===t.raw_type);ck("whole declaration "+t.name,d?.whole_declaration===t.whole_declaration);ck("full callers "+t.name,eq(args(t.raw_type),t.arguments));}
+ const pub=api.public_theorems[0];ck("eight explicit public callers",pub.arguments.explicit.length===8&&!pub.arguments.implicit.length);ck("full imported audit",a.replace(/\s+/g,"").includes(("example"+pub.raw_type+" := by\n  exact actual_seven_six_small_third_impossible "+pub.arguments.explicit.join(" ")).replace(/\s+/g,"")));ck("public axiom query",a.includes("#print axioms "+pub.name));
+ const sm=new Map(b.suppliers.map(x=>[x.module,x])),pm=new Map(c.accepted_providers.map(x=>[x.module,x])),parsed={};
+ for(const x of b.suppliers){parsed[x.module]=E.extract(x.whole_source,N);ck("whole original source "+x.module,pin(H(x.whole_source),x.source));ck("literal source/provider "+x.module,pin(pm.get(x.module)?.source,x.source));ck("literal original imports "+x.module,eq(imports(x.whole_source),x.imports)&&eq(pm.get(x.module)?.imports,x.imports));}
+ for(const x of [...b.used_contracts,...b.complete_original_definitions]){const body=sm.get(x.module),d=parsed[x.module]?.find(d=>d.owner===x.name);ck("whole original declaration "+x.name,body?.whole_source.includes(x.whole_declaration));ck("original header "+x.name,d?.raw_type.split(/\n\s*\|/)[0].trim()===x.raw_type.trim());ck("source/scope "+x.name,pin(body?.source,x.source)&&d?.private===x.private);}
+ ck("9 whole11 contracts19 definitions",b.suppliers.length===9&&b.used_contracts.length===11&&b.complete_original_definitions.length===19);
+ for(const m of b.private_resolvers)for(const n of m.members)ck("exact private owner "+m.name+"."+n,b.used_contracts.some(x=>x.private&&x.module===m.module&&x.name===m.owner+"."+n));
+
+ const old=JSON.parse(f["references/Original134Closure.json"]),route=JSON.parse(f["references/OriginalRouteMetadata.json"]),r=JSON.parse(f["references/OriginalCP123Result.json"]),restore=JSON.parse(f["references/OriginalAcceptedDependencyRestoration.json"]);
+ const originals=new Map(old.accepted_providers.map(x=>[x.module,x]));
+ for(const x of route.rows){const prev=originals.get(x.module);if(prev)ck("original overlapping route "+x.module,pin(prev.source,x.source)&&pin(prev.object,x.object)&&eq(prev.imports,x.imports));else originals.set(x.module,x);}
+ const cp={module:r.target.module,source:r.target.source,object:r.object,imports:r.target.imports};originals.set(cp.module,cp);
+ ck("original CP123 exact source/object",pin(cp.source,pm.get(cp.module)?.source)&&pin(cp.object,pm.get(cp.module)?.object));
+ ck("original CP123 actual three gates",r.status==="PASSED"&&r.stages.length===3&&r.stages.every(x=>x.status==="passed"&&x.exit_code===0&&!x.wall_timeout));
+ ck("original CP123 same object and inputs",r.same_object_unchanged===true&&r.input_files_unchanged===true);
+ ck("original CP123 no provider rerun",r.provider_compilations===0&&r.provider_replays===0);
+ for(const x of c.accepted_providers){const y=originals.get(x.module);ck("literal accepted source/object/imports "+x.module,!!y&&pin(x.source,y.source)&&pin(x.object,y.object)&&eq(x.imports,y.imports));}
+ for(const name of ["P196.Direct196Overflow.ANongrowthEntry","P196.Direct196Overflow.ZeroGapBSecond","P196.Direct196Overflow.ZeroGapBSecondActual"]){
+ const row=pm.get(name),cov=restore.coverage.find(x=>x.module===name);
+ ck("original restoration authority "+name,!!cov&&!!cov.accepted_kernel_key&&cov.files.some(x=>x.path.endsWith(".lean")&&x.bytes===row.source.bytes&&x.sha256===row.source.sha256)&&cov.files.some(x=>x.path.endsWith(".olean")&&x.bytes===row.object.bytes&&x.sha256===row.object.sha256));
+ }
+ ck("restoration only original scope",restore.status==="EXACT_ACCEPTED_DEPENDENCY_RESTORATION_ONLY"&&restore.new_compilation_performed===false&&restore.new_kernel_replay_performed===false);
+ const all=new Map([...c.accepted_providers.map(x=>[x.module,x]),[c.target.module,c.target]]),seen=new Set(),active=new Set(),edges=[],rt=[],holes=[],cycles=[];
+ function visit(m){if(active.has(m)){cycles.push(m);return;}if(seen.has(m))return;const x=all.get(m);if(!x){holes.push(m);return;}active.add(m);for(const n of x.imports){if(n.startsWith("P196.")){edges.push({from:m,to:n});visit(n);}else rt.push({from:m,to:n});}active.delete(m);seen.add(m);}
+ visit(c.target.module);
+ ck("complete reachable graph",holes.length===0&&cycles.length===0&&seen.size===all.size);
+ ck("literal graph edges",eq(edges.map(x=>x.from+" -> "+x.to).sort(),c.project_edges.map(x=>x.from+" -> "+x.to).sort())&&eq(rt.map(x=>x.from+" -> "+x.to).sort(),c.runtime_edges.map(x=>x.from+" -> "+x.to).sort()));
+ ck("original graph count",c.accepted_providers.length===128&&c.pending_suppliers.length===0&&seen.size===129&&edges.length===205&&rt.length===4);
+ ck("exact raw bytes",c.accepted_providers.reduce((n,x)=>n+x.source.bytes+x.object.bytes,0)===102352248&&c.counts.raw_roles===256&&c.counts.raw_bytes===102352248);
+ ck("same actual predecessor selected once",(s.match(/sevenSixOld\[actual_previous_3_prefix\] t W d/g)||[]).length===1);
+ ck("no extra clock caller",!pub.arguments.explicit.includes("ht")&&s.includes("have previousClock : 1<t-1 := by omega"));
+ ck("numeric width only",s.includes("numeric196_width_bounds (t-1)")&&s.includes("have sameNumericWidth : K=N")&&s.includes("(t-1) K e previousClock (by omega) canE value0 value1"));
+ ck("original inverse only twice",(s.match(/sevenSixCell\[ng_old_inverse\]/g)||[]).length===2);
+ ck("actual following reverse retained",s.includes("rw [valueA,pZero] at reverseB")&&s.includes("rw [lowA,valueA,qZero] at third")&&s.includes("change C=(B+1)%10+9 at third"));
+ ck("original AN clock guard",b.used_contracts.some(x=>x.name==="Direct196Overflow.ANongrowthEntry.actual_three_thirteen_impossible"&&/1\s*<\s*t/.test(x.raw_type)));
+ ck("no result claims native acceptance",i.status==="SOURCE_ONLY_UNCOMPILED"&&i.operations.native_runs===0&&i.operations.provider_replays===0&&i.operations.scalar_evaluations===0);
+ return {schema:"seven-six-small-author-v1",status:"SOURCE_ONLY_UNCOMPILED",checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,scope:"Whole text/hash/API/import graph and author source assessment only; no independent or native acceptance.",operations:i.operations};
+}
+
+module.exports={verifySevenSixSmall618};
