@@ -1,0 +1,192 @@
+function(O,P,D){
+ const fin=n=>`⟨${n}, by decide⟩`,center=slot=>slot===0?"none":`some ${fin(slot-1)}`;
+ const physical=n=>{const s=P.physical[n];return `private def physical${n} : SmallState :=\n  ⟨${fin(s[0])}, ${fin(s[1])}, ${fin(s[2])}, ${s[3]===-1?"none":`some ${fin(s[3])}`}, ${s[4]?"true":"false"}⟩\n`;};
+ const memberRules="List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_self, or_assoc, or_left_comm, or_comm";
+ const layer=(s,child)=>{
+  const xs=[`.echo (idx ${s.base})`,
+   ...s.pairs.map(([p,c])=>`.live (${child?`child A ${c}`:`idx ${c}`}) physical${p}`),
+   ...s.extras.map(([c,slot])=>`.done (${child?`child A ${c}`:`idx ${c}`}) (${center(slot)})`)];
+  return `[${xs.join(", ")}]`;
+ };
+ const childMove=m=>`private theorem child_${m.source}_${m.input} (A : DFA BaseSize) (h : BaseFacts A) :
+    (observer A A).step (child A ${m.source}) ${m.input} = child A ${m.target} := by
+  change (observer A A).step (child A ${m.source}) ${m.input} =
+    (machine A A).encodeMask (layerMask A A (savedLayerOne ${m.target}))
+  exact observer_step_of_layer A A (child A ${m.source}) _ _ ${m.input}
+    (child_decoded A ${m.source}) (one_${m.source}_${m.input} A h)
+`;
+ const one=m=>`private theorem one_${m.source}_${m.input} (A : DFA BaseSize) (h : BaseFacts A) :
+    LayerStep A A (savedLayerOne ${m.source}) ${m.input} (savedLayerOne ${m.target}) := by
+  apply advance_exact A A
+  intro t
+  simp only [savedLayerOne, advance, List.flatMap_cons, List.flatMap_nil, stepNode_echo, stepNode_done, ${m.liveDeps.map(s=>"live_"+s).concat(m.baseDeps.map(i=>`base_${i} A h`)).join(", ")}, ${memberRules}]
+`;
+ const two=m=>`private theorem two_${m.source}_${m.input} (A : DFA BaseSize) (h : BaseFacts A) :
+    LayerStep A (observer A A) (savedLayerTwo A ${m.source}) ${m.input}
+      (savedLayerTwo A ${m.target}) := by
+  apply advance_exact A (observer A A)
+  intro t
+  simp only [savedLayerTwo, advance, List.flatMap_cons, List.flatMap_nil, stepNode_echo, stepNode_done, ${m.liveDeps.map(s=>"live_"+s).concat(m.baseDeps.map(i=>`base_${i} A h`),m.childDeps.map(s=>`child_${s} A h`)).join(", ")}, ${memberRules}]
+`;
+ function cert(w,label){
+  const xs=[...w.word.slice(0,-1)].map(c=>c.charCodeAt(0)-97),trace=w.depth2;
+  let body=`LayerRun.nil (savedLayerTwo A ${trace.at(-1)})`;
+  for(let i=xs.length-1;i>=0;i--)body=`LayerRun.cons (two_${trace[i]}_${xs[i]} A h) (${body})`;
+  return `private theorem certificate_${label} (A : DFA BaseSize) (h : BaseFacts A) :
+    PrefixCertificate A (observer A A) ${label}.pairs
+      (savedLayerTwo A 8) := by
+  exact ⟨savedLayerTwo A 0, savedLayerTwo_initial A, (${body})⟩
+`;
+ }
+ let src=`import P196.OriginalCountObserver.WeightedPrefixComputation
+import P196.OriginalCountObserver.FixedDepthTwoImageProjection
+import P196.OriginalCountObserver.FullDepthTwoCountTenObstruction
+
+/-!
+One exact collision in the complete six-coordinate raw depth-two observer,
+including its eight-state carry factor, center, and exact pair count.
+
+The two finite prefix certificates retain every reached echo/live/done node.
+Child subset indices remain symbolic encodeMask terms. The saved 39 inner
+layers and 16 outer layers are not asserted to form globally closed banks.
+All physical transitions are checked against the original Transition,
+emit, Terminal, and terminalExtra definitions by the imported support.
+
+The no-safe-factor result uses the separately certified original 32-step
+seed prefix and 10-step alias tail. It is an abstract substitution
+obstruction, not a disproof of the literal196 conjecture.
+-/
+
+namespace P196.OriginalCountObserver.FullDepthTwoCarryCollision
+
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open P196.OriginalForwardImage
+open P196.OriginalCountObserver.CorrelatedPredecessors
+open P196.OriginalCountObserver.CorrelatedPredecessorEquality
+open P196.OriginalCountObserver.WeightedPrefixComputation
+open P196.OriginalCountObserver.RawPrefixProjection
+open Agent107.FoldedTransducer.FullDepthTwoCountTenObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 50000
+set_option maxHeartbeats 8000000
+
+abbrev BaseSize : Nat := 523*30*481*9*11*3
+
+private def idx (n : Nat) : Fin BaseSize :=
+  ⟨n % BaseSize, Nat.mod_lt _ (by decide)⟩
+
+private def baseEdges : List (Nat × Nat × Nat) := [
+${D.baseEdges.map(m=>`  (${m.source}, ${m.input}, ${m.target})`).join(",\n")}]
+
+private def BaseFacts (A : DFA BaseSize) : Prop :=
+  ∀ r ∈ baseEdges, A.step (idx r.1) r.2.1 = idx r.2.2
+
+theorem concrete_base_facts : BaseFacts FixedDepthTwoBase.observer := by
+  intro r hr
+  simp only [baseEdges, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with ${D.baseEdges.map(()=>"rfl").join(" | ")}
+  all_goals decide
+
+`;
+ src+=D.baseEdges.map((m,i)=>`private theorem base_${i} (A : DFA BaseSize) (h : BaseFacts A) :
+    A.step (idx ${m.source}) ${m.input} = idx ${m.target} :=
+  h (${m.source}, ${m.input}, ${m.target}) (by decide)
+`).join("\n");
+ src+="\n"+D.usedPhysical.map(physical).join("\n");
+ src+="\n"+D.live.map(m=>{
+  const xs=[...m.arcs.map(e=>`.live (M.step a ${e.input}) physical${e.target}`),
+    ...m.ends.map(e=>`.done a (${e.inputCenter===null?"none":`some ${fin(e.inputCenter/2)}`})`)];
+  return `private theorem live_${m.p}_${m.o} {B P : Nat} (A : DFA B) (M : DFA P) (a : Fin P) :
+    stepNode A M (.live a physical${m.p}) ${m.o} =
+      [${xs.join(", ")}] := by
+  rfl
+`;
+ }).join("\n");
+ src+=`\ndef savedLayerOne : Nat → List (Node BaseSize BaseSize)\n${O.banks[1].map((s,i)=>`  | ${i} => ${layer(s,false)}`).join("\n")}\n  | _ => []\n
+private theorem savedLayerOne_initial (A : DFA BaseSize) :
+    InitialLayer A A (savedLayerOne 0) :=
+  initialLayer_exact A A
+
+${D.move1.map(one).join("\n")}
+noncomputable def child (A : DFA BaseSize) :
+    Nat → Fin (machine A A).maskStates.length
+  | 0 => (observer A A).start
+  | j+1 => (machine A A).encodeMask (layerMask A A (savedLayerOne (j+1)))
+
+private theorem child_decoded (A : DFA BaseSize) (j : Nat) :
+    (machine A A).decodeMask (child A j) = layerMask A A (savedLayerOne j) := by
+  cases j with
+  | zero => exact initial_mask A A
+  | succ j => exact (machine A A).decode_encodeMask _
+
+${D.move1.map(childMove).join("\n")}
+noncomputable def savedLayerTwo (A : DFA BaseSize) : Nat →
+    List (Node BaseSize (machine A A).maskStates.length)
+${O.banks[2].map((s,i)=>`  | ${i} => ${layer(s,true)}`).join("\n")}
+  | _ => []
+
+private theorem savedLayerTwo_initial (A : DFA BaseSize) :
+    InitialLayer A (observer A A) (savedLayerTwo A 0) :=
+  initialLayer_exact A (observer A A)
+
+${D.move2.map(two).join("\n")}
+${cert(O.words[0],"switchInput")}
+${cert(O.words[1],"switchAlias")}
+/-- Both complete paths end in one and the same outer layer. -/
+theorem alias_prefix_certificates :
+    PrefixCertificate FixedDepthTwoBase.observer
+      (observer FixedDepthTwoBase.observer FixedDepthTwoBase.observer)
+      switchInput.pairs (savedLayerTwo FixedDepthTwoBase.observer 8) ∧
+    PrefixCertificate FixedDepthTwoBase.observer
+      (observer FixedDepthTwoBase.observer FixedDepthTwoBase.observer)
+      switchAlias.pairs (savedLayerTwo FixedDepthTwoBase.observer 8) :=
+  ⟨certificate_switchInput _ concrete_base_facts,
+    certificate_switchAlias _ concrete_base_facts⟩
+
+/-- Exact equality of the public raw keyed signature, including count and carry. -/
+theorem full_raw_collision :
+    FixedDepthTwoImageProjection.fullRawSignature switchInput =
+      FixedDepthTwoImageProjection.fullRawSignature switchAlias := by
+  have hp := prefix_eq_of_certificates FixedDepthTwoBase.observer
+    (observer FixedDepthTwoBase.observer FixedDepthTwoBase.observer)
+    switchInput switchAlias (savedLayerTwo FixedDepthTwoBase.observer 8)
+    alias_prefix_certificates.1 alias_prefix_certificates.2 (by decide)
+  have hr :
+      (fun s => reached FixedDepthTwoBase.observer
+        (observer FixedDepthTwoBase.observer FixedDepthTwoBase.observer) switchInput s) =
+      (fun s => reached FixedDepthTwoBase.observer
+        (observer FixedDepthTwoBase.observer FixedDepthTwoBase.observer) switchAlias s) :=
+    congrArg Prod.fst hp
+  unfold FixedDepthTwoImageProjection.fullRawSignature
+  apply Prod.ext (by decide)
+  apply Prod.ext (by decide)
+  apply Prod.ext
+  · funext k
+    apply propext
+    constructor
+    · rintro ⟨s, hs, hk⟩
+      exact ⟨s, Eq.mp (congrFun hr s) hs, hk⟩
+    · rintro ⟨s, hs, hk⟩
+      exact ⟨s, Eq.mpr (congrFun hr s) hs, hk⟩
+  · rfl
+
+/-- No original closed/safe seed invariant factors through this exact full signature. -/
+theorem no_safe_full_raw_signature_factor
+    (P : Word → Prop) (hSeed : P seed)
+    (hClosed : OriginalClosed P) (hSafe : OriginalSafe P)
+    (hFactor : FactorsThrough P FixedDepthTwoImageProjection.fullRawSignature) :
+    False := by
+  exact one_switch_impossible P hSeed hClosed hSafe
+    ((hFactor switchInput switchAlias full_raw_collision).mp)
+
+#print axioms concrete_base_facts
+#print axioms alias_prefix_certificates
+#print axioms full_raw_collision
+#print axioms no_safe_full_raw_signature_factor
+
+end P196.OriginalCountObserver.FullDepthTwoCarryCollision
+`;
+ return src;
+}
