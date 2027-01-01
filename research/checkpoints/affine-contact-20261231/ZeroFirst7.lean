@@ -189,7 +189,7 @@ def phases : List Phase := [
 ⟨"523<@2?:97B8?91>03:0AA933:928;7;>B995?;34A<<8=;01B8<99999999999999999999999999999999999999999999999999999999996:0AB75:661>?73=99047;7:@98??911B8?B4A93:0;983@26?@=BB=@?62@389;0:39A4B?8B119??89@:7;74099=37?>166:57BA0:70000000000000000000000000000000000000000000000000000009@4519@768B=71992@6?<0:193?;;@=1000@6B1",some 2,"000:ND:NDD:D:DD:D0:D:NDD0:DD0:D:NNDDD:ND0:NND:ND0:D:DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD:D:ND0:D00:ND0:DDD00:D:NDD:NDD0:D:ND:DD:D:DD0:D0:NNNNNNND0:D0::D:D::D:ND:D0::ND::ND:D00:::D0:ND00:D0:ND:D000000000000000000000000000000000000000000000000000000::D00::D00:ND0000:D:ND:D00:NNNND000:D:D0",0⟩
 ]
 def phase (t : Nat) : Phase := phases.getD t ⟨"",none,"",0⟩
-def cuts : List Nat := [53,217,162]
+def cuts : List Nat := [53,162,217]
 def param (u v w i : Nat) : Nat := if i=53 then u else if i=217 then v else if i=162 then w else 0
 def row (t u v w : Nat) : Word := word (phase t) (param u v w) cuts
 
@@ -1241,7 +1241,7 @@ theorem safe_at (t u v w : Nat) (ht : t ≤ 171) : SafeWord (row t u v w) := by
   obtain ⟨q,hq,hv⟩:=List.any_eq_true.mp (finite_safe t ht)
   have he : 9<q ∧ q≠11 := of_decide_eq_true hv
   refine ⟨q,?_,he⟩
-  change q ∈ segment (phase t) 0 53 ++ List.replicate (param u v w 53) (qAt (phase t) 53) ++ stretch (phase t) 53 (param u v w) [217,162]
+  change q ∈ segment (phase t) 0 53 ++ List.replicate (param u v w 53) (qAt (phase t) 53) ++ stretch (phase t) 53 (param u v w) [162,217]
   simp only [List.mem_append]
   exact Or.inl (Or.inl hq)
 
