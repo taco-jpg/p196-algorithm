@@ -24,7 +24,7 @@ def orbit(a):
  if result in ('cycle','invalid') and len(known)<1000000:known.update((x,result) for x in path)
  cuts[result]=cuts.get(result,0)+1
 for j in range(trials):
- h=R.randrange(1,81);a=tuple(R.randrange(19) for _ in range(h))
+ h=R.randrange(1,81);a=tuple(R.randrange(19) for _ in range(h));
  if not a[0]:a=(R.randrange(1,19),)+a[1:]
  while a and a[-1]==9:a=a[:-1]
  orbit(a)
