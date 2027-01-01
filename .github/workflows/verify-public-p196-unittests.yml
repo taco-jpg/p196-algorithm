@@ -29,7 +29,7 @@ jobs:
       - name: Check out the complete fixed physical repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 9d2ea7767e50b3f4494d81e620ed6aeb817bf767
+          ref: 1f8c71a9dc558e31c39bc87ef56e046a7029ca4c
           path: public-source
           fetch-depth: 1
           persist-credentials: false
@@ -45,7 +45,7 @@ jobs:
           set -euo pipefail
           unittest_controls="$GITHUB_WORKSPACE/controls/.github/public-p196-maintenance"
           unittest_source="$GITHUB_WORKSPACE/controls/.github/public-p196-unittests/config.json"
-          printf '%s  %s\n' '418368d65a4c3b41ae7dcac2c55e9e06f6f8addfbcca9210443a81545cae7f99' "$unittest_source" | sha256sum --check --strict
+          printf '%s  %s\n' 'b11c21a7d1e716e30d9981a3c34067de0e642b3b9629453009b2197ab41d3f66' "$unittest_source" | sha256sum --check --strict
           printf '%s  %s\n' '3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b' "$unittest_controls/public_maintenance.py" | sha256sum --check --strict
           printf '%s  %s\n' 'e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517' "$unittest_controls/process_runtime.py" | sha256sum --check --strict
           printf '%s  %s\n' '4c182024ea4d3e52b7b162bcfa40b12ec4dedf6f845ec10020f0e3b0258f3c13' "$unittest_controls/public_manifest_inspect.py" | sha256sum --check --strict
@@ -54,7 +54,7 @@ jobs:
           cmp -- "$unittest_source" "$unittest_controls/unittest_config.json"
           python3 -I -B -c 'import ast,pathlib,sys; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in sys.argv[1:]]' "$unittest_controls/public_maintenance.py" "$unittest_controls/process_runtime.py"
           python3 -I -B "$unittest_controls/public_maintenance.py" --config "$unittest_controls/unittest_config.json" --repo "$GITHUB_WORKSPACE/public-source" --out "$RUNNER_TEMP/p196-public-unittest-evidence"
-      - name: Print authenticated 106-case receipt after full discovery
+      - name: Print authenticated186 and118 receipts after full discovery
         if: success()
         timeout-minutes: 2
         run: |
@@ -70,40 +70,41 @@ jobs:
           import sys
           
           runtime_path = Path(sys.argv[1])
-          spec = importlib.util.spec_from_file_location("p196_fixed51_receipt_runtime", runtime_path)
+          spec = importlib.util.spec_from_file_location("p196_guard_ffba_receipt_runtime", runtime_path)
           R = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(R)
           R.match(R.read_path(str(runtime_path), 32768),
                   {"bytes":23330,"sha256":"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517","git_blob":"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"},
                   "EXACT_RECEIPT_RUNTIME")
-          CONFIG_PIN = {"bytes":52704,"sha256":"418368d65a4c3b41ae7dcac2c55e9e06f6f8addfbcca9210443a81545cae7f99","git_blob":"53c54220ab2904a26ac9517f895b1125d436dfd4"}
-          TARGET = {"commit":"9d2ea7767e50b3f4494d81e620ed6aeb817bf767","tree":"b10ffcbab8ee555e9290c5d72f2ccc442722d888"}
-          MAP_PIN = {"bytes":10961,"sha256":"3a872472d46c41a84988b24ab7ff300f49481cc3f5bdff44ecf91447891f03ba","git_blob":"8bc96a52fc26c023532dd5f2c5deefd533dc62eb"}
+          CONFIG_PIN = {"bytes":103376,"sha256":"b11c21a7d1e716e30d9981a3c34067de0e642b3b9629453009b2197ab41d3f66","git_blob":"274faeae3540fd6cae32a0f493531d39e4a0eb4c"}
+          TARGET = {"commit":"1f8c71a9dc558e31c39bc87ef56e046a7029ca4c","tree":"e89f14f286b3dcb87b3902600c6b7c49fcd15ac8"}
+          MAP186 = {"bytes":25775,"sha256":"4a19e725bbd248d63cc2d1d1a8399d97ad5c9b5178a3a970c7a81fb0ac3a1d3d","git_blob":"90c9b7ced4324c7261cfaf3b9e0cb1a94ece0169"}
+          MAP118 = {"bytes":12472,"sha256":"51fbc7da566f2d7cb0c3b95441972389702adfede7cc93c590a31a4fa4cc3eca","git_blob":"54d044204fb7bd8d3fa114d3ec5ded3b2bb8c366"}
           MAX_RECORD = 4194304
           MAX_STREAM = 67108864
           root = R.canonical_dir(os.environ["RUNNER_TEMP"] + "/p196-public-unittest-evidence", True)
           config_raw = R.read_path(str(runtime_path.with_name("unittest_config.json")), MAX_RECORD, True)
           R.match(config_raw, CONFIG_PIN, "RECEIPT_CONFIG_BYTES")
           config = R.parsed(config_raw)
-          R.need(len(config["commands"]) == 2
-                 and config["commands"][0]["stage"] == "fixed51-historical106"
-                 and config["commands"][0]["argv"][:4] == ["python3", "-I", "-B", "-c"]
-                 and config["commands"][1] == {"stage":"repository-unittest-discovery",
+          R.need(len(config["commands"]) == 3
+                 and config["commands"][0]["stage"] == "fixed99-ffba-historical186"
+                 and config["commands"][1]["stage"] == "exact54-origin118"
+                 and config["commands"][2] == {"stage":"repository-unittest-discovery",
                      "argv":["python3","-B","-m","unittest","discover","-s","tools","-p","test_*.py","-v"],
-                     "critical":True}, "EXACT_106_AND_UNFILTERED_COMMANDS")
-          assignments = [node.value for node in ast.parse(config["commands"][0]["argv"][4]).body
-                         if isinstance(node, ast.Assign) and len(node.targets) == 1
-                         and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "EXPECTED_IDS"]
-          R.need(len(assignments) == 1, "EXACT_PINNED_CASE_DOMAIN_ASSIGNMENT")
-          expected_ids = ast.literal_eval(assignments[0])
-          R.need(isinstance(expected_ids, list) and len(expected_ids) == len(set(expected_ids)) == 106
-                 and all(isinstance(name, str) for name in expected_ids), "EXACT_106_CASE_DOMAIN")
-          map_raw = R.read_path(str(runtime_path.parent.parent / "public-p196-unittests/fixed51-test-map.json"),
-                                MAX_RECORD, True)
-          R.match(map_raw, MAP_PIN, "WHOLE_27_INPUT_MAP")
-          test_map = R.parsed(map_raw)
-          expected_inputs = {row["path"]: row["identity"] for row in test_map["files"]}
-          R.need(len(expected_inputs) == 27 and test_map["total_bytes"] == 9065259, "EXACT_27_INPUT_DOMAIN")
+                     "critical":True}, "EXACT_186_118_AND_UNFILTERED_COMMANDS")
+          def expected_domain(command, count):
+              R.need(command["argv"][:4] == ["python3", "-I", "-B", "-c"]
+                     and command["critical"] is True, "EXACT_OWNED_CASE_INVOCATION")
+              assignments = [node.value for node in ast.parse(command["argv"][4]).body
+                             if isinstance(node, ast.Assign) and len(node.targets) == 1
+                             and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "EXPECTED_IDS"]
+              R.need(len(assignments) == 1, "EXACT_CASE_DOMAIN_ASSIGNMENT")
+              names = ast.literal_eval(assignments[0])
+              R.need(isinstance(names, list) and len(names) == len(set(names)) == count
+                     and all(isinstance(name, str) for name in names), "EXACT_NAMED_CASE_DOMAIN")
+              return names
+          expected186 = expected_domain(config["commands"][0], 186)
+          expected118 = expected_domain(config["commands"][1], 118)
           result_raw = R.read_beneath(root, "result.json", MAX_RECORD, True)
           result = R.parsed(result_raw)
           R.need(result.get("schema") == "p196.public.repository-maintenance.v1"
@@ -114,15 +115,14 @@ jobs:
                  and result.get("checked_tree") == TARGET["tree"], "EXACT_SUCCESS_TARGET_AND_CONFIG")
           R.need(result.get("changed_paths") == [] and result.get("failures") == []
                  and type(result.get("remote_writes")) is int and result["remote_writes"] == 0
-                 and result.get("native_acceptance") is None,
-                 "UNCHANGED_PUBLIC_TREE_AND_NO_NATIVE_CREDIT")
+                 and result.get("native_acceptance") is None, "UNCHANGED_PUBLIC_TREE_AND_NO_NATIVE_CREDIT")
           stages = ["selected-head", "selected-tree", "initial-clean", "before-tree-inventory"]
           stages += [command["stage"] for command in config["commands"]]
           stages += ["after-private-index", "after-stage-working-copy", "after-write-tree",
                      "after-exact-diff", "after-tree-inventory"]
           expected_labels = ["%03d-%s" % (index + 1, stage) for index, stage in enumerate(stages)]
           commands = result.get("commands")
-          R.need(len(expected_labels) == 11 and isinstance(commands, list)
+          R.need(len(expected_labels) == 12 and isinstance(commands, list)
                  and [row.get("label") for row in commands] == expected_labels, "EXACT_DERIVED_PHASE_DOMAIN")
           R.need(all(row.get("status") == "PASS" and type(row.get("exit_code")) is int
                      and row["exit_code"] == 0 and row.get("stream_complete") is True
@@ -136,93 +136,129 @@ jobs:
                   "<public-controls>", str(runtime_path.parent)) for part in command["argv"]]
               R.need(phase["argv"][1:] == expected_argv[1:] and phase["label"].endswith(command["stage"]),
                      "EXACT_SUCCESS_COMMAND")
-              receipt_raw = R.read_beneath(root, "phases/" + label + ".result.json", MAX_RECORD, True)
-              phase_receipt = R.parsed(receipt_raw)
+              phase_raw = R.read_beneath(root, "phases/" + label + ".result.json", MAX_RECORD, True)
               comparable = dict(phase)
               R.need(comparable.pop("scope", None) == "ordinary-public-repository-maintenance", "SUCCESS_PHASE_SCOPE")
-              R.need(R.encoded(phase_receipt) == R.encoded(comparable), "EXACT_SUCCESS_PHASE_RECEIPT")
-              phase_pins[label] = R.pin(receipt_raw)
+              R.need(R.encoded(R.parsed(phase_raw)) == R.encoded(comparable), "EXACT_SUCCESS_PHASE_RECEIPT")
+              phase_pins[label] = R.pin(phase_raw)
           
-          phase = commands[4]
-          report_raw = R.read_beneath(root, "fixed51-106.json", MAX_RECORD, True)
-          report = R.parsed(report_raw)
-          R.need(report.get("schema") == "p196.fixed51-adapter.actual106.v1"
-                 and report.get("status") == "PASS" and type(report.get("testsRun")) is int
-                 and report["testsRun"] == 106 and type(report.get("complete_input_count")) is int
-                 and report["complete_input_count"] == 27, "EXACT_ACTUAL_106_COUNT")
-          for key in ("expected_ids", "started_ids", "passed_ids"):
-              R.need(report.get(key) == expected_ids, "EXACT_106_IDENTITIES_" + key)
-          for key in ("errors", "failures", "skipped", "expected_failures", "unexpected_successes"):
-              R.need(type(report.get(key)) is int and report[key] == 0, "ZERO_CASE_EXCEPTION_" + key)
-          R.need(R.encoded(report.get("test_map")) == R.encoded(MAP_PIN), "CASE_REPORT_MAP_JOIN")
-          before, after = report.get("inputs_before"), report.get("inputs_after")
-          R.need(R.encoded(before) == R.encoded(after) == R.encoded(expected_inputs), "ALL_27_INPUTS_UNCHANGED")
-          for path, identity in expected_inputs.items():
-              if path.startswith("tools/"):
-                  R.need(R.encoded(identity) == R.encoded(config["source_pins"].get(path)),
-                         "CASE_INPUT_CONFIG_JOIN_" + path)
-          R.need(R.encoded(report.get("whole_dispatcher")) ==
-                 R.encoded(expected_inputs["tools/audit_checkpoints.py"])
-                 and report.get("dispatcher_parse_and_import_case_ids") == expected_ids[-2:]
-                 and expected_ids[-2].endswith(".test39_complete_dispatcher_parse_and_exact_failure_inverse")
-                 and expected_ids[-1].endswith(".test40_complete_dispatcher_import_with_literal_r627_dependency"),
-                 "WHOLE_DISPATCHER_PARSE_AND_IMPORT_CASES")
-          groups = report.get("groups")
-          R.need(isinstance(groups, list) and len(groups) == 2, "EXACT_TWO_CASE_REPORTS")
-          for group, count, filename, schema in zip(groups, (66, 40), ("old66.json", "fixed51-40.json"),
-                  ("p196.fixed-interval-manifest-tests.v1", "p196.fixed51-manifest-tests.v1")):
-              R.need(group.get("status") == "PASS" and type(group.get("tests_run")) is int
-                     and group["tests_run"] == count and group.get("report_file") == filename,
-                     "EXACT_GROUP_ACTUAL_COUNT")
+          def read_case_report(number, count, filename, schema, map_path, map_pin, expected_ids, input_count, input_bytes):
+              map_raw = R.read_path(str(runtime_path.parent.parent / map_path), MAX_RECORD, True)
+              R.match(map_raw, map_pin, "WHOLE_CASE_INPUT_MAP")
+              selected_map = R.parsed(map_raw)
+              expected_inputs = {row["path"]: row["identity"] for row in selected_map["files"]}
+              R.need(type(selected_map["file_count"]) is int and selected_map["file_count"] == input_count
+                     and len(expected_inputs) == len(selected_map["files"]) == input_count
+                     and type(selected_map["total_bytes"]) is int
+                     and selected_map["total_bytes"] == input_bytes, "EXACT_INPUT_MAP_DOMAIN")
               raw = R.read_beneath(root, filename, MAX_RECORD, True)
-              R.match(raw, group["report"], "WHOLE_GROUP_REPORT")
-              value = R.parsed(raw)
-              R.need(value.get("schema") == schema and value.get("status") == "PASS"
-                     and type(value.get("tests_expected")) is int and type(value.get("tests_run")) is int
-                     and value["tests_expected"] == value["tests_run"] == count, "EXACT_GROUP_REPORT_DOMAIN")
-              prefix = "test_audit_fixed_interval_manifests." if count == 66 else "test_audit_fixed51_manifests."
-              names = [name for name in expected_ids if name.startswith(prefix)]
-              R.need(len(names) == count and value.get("expected_ids") == value.get("started_ids") ==
-                     value.get("passed_ids") == names and value.get("methods") ==
-                     [name.rsplit(".", 1)[1] for name in names], "EXACT_GROUP_CASE_IDENTITIES")
+              report = R.parsed(raw)
+              R.need(report.get("schema") == schema and report.get("status") == "PASS"
+                     and type(report.get("testsRun")) is int and report["testsRun"] == count
+                     and type(report.get("complete_input_count")) is int
+                     and report["complete_input_count"] == input_count, "EXACT_ACTUAL_CASE_COUNT")
+              for key in ("expected_ids", "started_ids", "passed_ids"):
+                  R.need(report.get(key) == expected_ids, "EXACT_CASE_IDENTITIES_" + key)
               for key in ("errors", "failures", "skipped", "expected_failures", "unexpected_successes"):
-                  R.need(type(group.get(key)) is int and group[key] == 0 and value.get(key) == [],
-                         "ZERO_GROUP_CASE_EXCEPTION_" + key)
-          R.need(set(phase.get("streams", {})) == {"stdout", "stderr"}, "OWNED_STREAM_DOMAIN")
-          R.need(phase.get("limits", {}).get("stream_bytes_combined") == MAX_STREAM, "ORIGINAL_STREAM_LIMIT")
-          R.need(sum(R.valid_pin(value["identity"])["bytes"] for value in phase["streams"].values())
-                 == phase.get("captured_bytes") <= MAX_STREAM, "OWNED_COMPLETE_STREAM_BYTES")
-          stdout = None
-          for name in ("stdout", "stderr"):
-              relative = "phases/" + phase["label"] + "." + name
-              descriptor = phase["streams"][name]
-              R.need(descriptor.get("path") == str(root / relative), "OWNED_STREAM_PATH")
-              raw = R.read_beneath(root, relative, MAX_STREAM, True)
-              R.match(raw, descriptor["identity"], "OWNED_STREAM_WHOLE_IDENTITY")
-              if name == "stdout":
-                  stdout = raw
-          prefix = "P196_FIXED51_106_RESULT "
-          markers = [line[len(prefix):] for line in stdout.decode("utf-8").splitlines() if line.startswith(prefix)]
-          R.need(len(markers) == 1, "ONE_ACTUAL_106_STDOUT_MARKER")
-          marker = json.loads(markers[0])
-          R.need(marker.get("status") == "PASS" and type(marker.get("testsRun")) is int
-                 and marker["testsRun"] == 106 and type(marker.get("old_cases")) is int
-                 and marker["old_cases"] == 66 and type(marker.get("new_cases")) is int
-                 and marker["new_cases"] == 40 and type(marker.get("complete_input_count")) is int
-                 and marker["complete_input_count"] == 27, "ACTUAL_106_MARKER_COUNT")
-          for key in ("errors", "failures", "skipped", "expected_failures", "unexpected_successes"):
-              R.need(type(marker.get(key)) is int and marker[key] == 0, "ZERO_MARKER_EXCEPTION_" + key)
-          R.match(report_raw, marker["receipt"], "ACTUAL_106_MARKER_REPORT_JOIN")
-          summary = {"diagnostic": "PUBLIC_FIXED51_106_SUCCESS",
+                  R.need(type(report.get(key)) is int and report[key] == 0, "ZERO_CASE_EXCEPTION_" + key)
+              R.need(R.encoded(report.get("test_map")) == R.encoded(map_pin), "CASE_REPORT_MAP_JOIN")
+              R.need(R.encoded(report.get("inputs_before")) == R.encoded(report.get("inputs_after"))
+                     == R.encoded(expected_inputs), "ALL_WHOLE_INPUTS_UNCHANGED")
+              if count == 186:
+                  for path, identity in expected_inputs.items():
+                      if path.startswith("tools/"):
+                          R.need(R.encoded(identity) == R.encoded(config["source_pins"].get(path)),
+                                 "CASE_INPUT_CONFIG_JOIN_" + path)
+                  R.need(R.encoded(report.get("whole_dispatcher")) ==
+                         R.encoded(expected_inputs["tools/audit_checkpoints.py"])
+                         and report.get("dispatcher_parse_and_import_case_ids") ==
+                         expected_ids[104:106] + expected_ids[183:184], "WHOLE_DISPATCHER_PARSE_IMPORT_CASES")
+                  groups = report.get("groups")
+                  expected_groups = [
+                      (66, "old66.json", "p196.fixed-interval-manifest-tests.v1", "test_audit_fixed_interval_manifests."),
+                      (40, "fixed51-40.json", "p196.fixed51-manifest-tests.v1", "test_audit_fixed51_manifests."),
+                      (40, "fixed99-40.json", "p196.fixed99-manifest-tests.v1", "test_audit_fixed99_manifests."),
+                      (40, "fixed99-ffba-40.json", "p196.fixed99-ffba-manifest-tests.v1", "test_audit_fixed99_ffba_manifests.")]
+                  R.need(isinstance(groups, list) and len(groups) == 4, "EXACT_FOUR_CASE_REPORTS")
+                  for group, (expected_count, group_file, group_schema, prefix) in zip(groups, expected_groups):
+                      R.need(group.get("status") == "PASS" and type(group.get("tests_run")) is int
+                             and group["tests_run"] == expected_count and group.get("report_file") == group_file,
+                             "EXACT_GROUP_ACTUAL_COUNT")
+                      group_raw = R.read_beneath(root, group_file, MAX_RECORD, True)
+                      R.match(group_raw, group["report"], "WHOLE_GROUP_REPORT")
+                      value = R.parsed(group_raw)
+                      R.need(value.get("schema") == group_schema and value.get("status") == "PASS"
+                             and type(value.get("tests_expected")) is int and type(value.get("tests_run")) is int
+                             and value["tests_expected"] == value["tests_run"] == expected_count,
+                             "EXACT_GROUP_REPORT_DOMAIN")
+                      names = [name for name in expected_ids if name.startswith(prefix)]
+                      R.need(len(names) == expected_count
+                             and value.get("expected_ids") == value.get("started_ids") == value.get("passed_ids") == names
+                             and value.get("methods") == [name.rsplit(".", 1)[1] for name in names],
+                             "EXACT_GROUP_CASE_IDENTITIES")
+                      for key in ("errors", "failures", "skipped", "expected_failures", "unexpected_successes"):
+                          R.need(type(group.get(key)) is int and group[key] == 0 and value.get(key) == [],
+                                 "ZERO_GROUP_CASE_EXCEPTION_" + key)
+                      R.need(value.get("native_execution") is False
+                             and value.get("external_payload_acquisition") is False, "GROUP_METADATA_ONLY")
+              else:
+                  R.need(R.encoded(report.get("staged_inputs_before")) == R.encoded(report.get("staged_inputs_after"))
+                         == R.encoded(expected_inputs), "EXTERNAL_FIXTURE_COMPLETE_BYTE_INVERSE")
+                  R.need(type(report.get("literal_predecessor_cases")) is int
+                         and report["literal_predecessor_cases"] == 108
+                         and type(report.get("new_cases")) is int and report["new_cases"] == 10
+                         and report.get("current_origin_selection") is None
+                         and report.get("native_execution") is None, "EXACT118_SCOPE")
+                  R.need(isinstance(report.get("details"), dict)
+                         and set(report["details"]) == {"errors","failures","skipped","expected_failures","unexpected_successes"}
+                         and all(value == [] for value in report["details"].values()), "NO_HIDDEN_CASE_FAILURE")
+              phase = commands[4 + number]
+              R.need(set(phase.get("streams", {})) == {"stdout", "stderr"}, "OWNED_STREAM_DOMAIN")
+              R.need(phase.get("limits", {}).get("stream_bytes_combined") == MAX_STREAM, "ORIGINAL_STREAM_LIMIT")
+              R.need(sum(R.valid_pin(value["identity"])["bytes"] for value in phase["streams"].values())
+                     == phase.get("captured_bytes") <= MAX_STREAM, "OWNED_COMPLETE_STREAM_BYTES")
+              stdout = None
+              for name in ("stdout", "stderr"):
+                  relative = "phases/" + phase["label"] + "." + name
+                  descriptor = phase["streams"][name]
+                  R.need(descriptor.get("path") == str(root / relative), "OWNED_STREAM_PATH")
+                  stream = R.read_beneath(root, relative, MAX_STREAM, True)
+                  R.match(stream, descriptor["identity"], "OWNED_STREAM_WHOLE_IDENTITY")
+                  if name == "stdout":
+                      stdout = stream
+              marker_prefix = "P196_FIXED99_FFBA_186_RESULT " if count == 186 else "P196_ORIGIN54_118_RESULT "
+              markers = [line[len(marker_prefix):] for line in stdout.decode("utf-8").splitlines()
+                         if line.startswith(marker_prefix)]
+              R.need(len(markers) == 1, "ONE_ACTUAL_CASE_STDOUT_MARKER")
+              marker = json.loads(markers[0])
+              R.need(marker.get("status") == "PASS" and type(marker.get("testsRun")) is int
+                     and marker["testsRun"] == count and type(marker.get("complete_input_count")) is int
+                     and marker["complete_input_count"] == input_count, "ACTUAL_MARKER_COUNT")
+              for key in ("errors", "failures", "skipped", "expected_failures", "unexpected_successes"):
+                  R.need(type(marker.get(key)) is int and marker[key] == 0, "ZERO_MARKER_EXCEPTION_" + key)
+              expected_extra = {"old66_cases":66,"fixed51_cases":40,"fixed99_cases":40,"ffba_cases":40} if count == 186 else {
+                  "literal_predecessor_cases":108,"new_cases":10}
+              for key, value in expected_extra.items():
+                  R.need(type(marker.get(key)) is int and marker[key] == value, "EXACT_MARKER_GROUP_" + key)
+              R.match(raw, marker["receipt"], "ACTUAL_MARKER_REPORT_JOIN")
+              return {"count": count, "case_ids": expected_ids, "report": R.pin(raw),
+                      "test_map": map_pin, "complete_inputs_before_after": input_count,
+                      "groups": report.get("groups"), "current_origin_selection": None}
+          
+          historical = read_case_report(0, 186, "fixed99-ffba-186.json", "p196.fixed99-ffba-adapter.actual186.v1",
+                                       "public-p196-unittests/fixed99-ffba-test-map.json", MAP186, expected186, 66, 14416093)
+          origin = read_case_report(1, 118, "origin54-118.json", "p196.exact54-origin.actual118.v1",
+                                   "public-p196-unittests/origin54/test-map.json", MAP118, expected118, 11, 387681)
+          summary = {"diagnostic": "PUBLIC_GUARD_FFBA_186_ORIGIN54_118_SUCCESS",
                      "target": TARGET, "configuration": CONFIG_PIN, "result": R.pin(result_raw),
-                     "actual_case_count": 106, "case_ids": expected_ids, "report": R.pin(report_raw),
-                     "groups": groups, "phase_receipts": phase_pins, "complete_inputs_before_after": 27,
+                     "historical186": historical, "origin118": origin, "phase_receipts": phase_pins,
                      "whole_dispatcher_parse_and_import": "PASS",
                      "unfiltered_repository_discovery": "PASS; case count not inferred",
                      "changed_paths": [], "complete_streams_and_cleanup": True,
-                     "native_acceptance": None, "production_DATA": None}
+                     "current_origin_selection": None, "native_acceptance": None,
+                     "production_DATA": None, "final39_or_publisher_acceptance": None}
           encoded = R.encoded(summary)
-          R.need(len(encoded) <= 65536, "BOUNDED_106_SUCCESS_PRINT")
+          R.need(len(encoded) <= 65536, "UNCHANGED_BOUNDED_SUCCESS_PRINT")
           sys.stdout.buffer.write(encoded)
           sys.stdout.buffer.flush()
           PY
@@ -261,17 +297,17 @@ jobs:
           result_raw = R.read_beneath(root, "result.json", MAX_RECORD, True)
           result = R.parsed(result_raw)
           R.need(result.get("schema") == "p196.public.repository-maintenance.v1", "DIAGNOSTIC_SCHEMA")
-          R.need(result.get("configuration") == {"bytes":52704,"sha256":"418368d65a4c3b41ae7dcac2c55e9e06f6f8addfbcca9210443a81545cae7f99","git_blob":"53c54220ab2904a26ac9517f895b1125d436dfd4"}, "DIAGNOSTIC_CONFIG")
+          R.need(result.get("configuration") == {"bytes":103376,"sha256":"b11c21a7d1e716e30d9981a3c34067de0e642b3b9629453009b2197ab41d3f66","git_blob":"274faeae3540fd6cae32a0f493531d39e4a0eb4c"}, "DIAGNOSTIC_CONFIG")
           R.need(result.get("runtime") == {"bytes":23330,"sha256":"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517","git_blob":"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"}, "DIAGNOSTIC_RUNTIME_RECEIPT")
           R.need(result.get("driver") == {"bytes":13286,"sha256":"3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b","git_blob":"23c99d53bdc4fbd90c038a2b0ab6bfd387933e91"}, "DIAGNOSTIC_DRIVER")
-          R.need(result.get("target") == {"commit":"9d2ea7767e50b3f4494d81e620ed6aeb817bf767","tree":"b10ffcbab8ee555e9290c5d72f2ccc442722d888"}, "DIAGNOSTIC_TARGET")
+          R.need(result.get("target") == {"commit":"1f8c71a9dc558e31c39bc87ef56e046a7029ca4c","tree":"e89f14f286b3dcb87b3902600c6b7c49fcd15ac8"}, "DIAGNOSTIC_TARGET")
           commands = result.get("commands")
           R.need(isinstance(commands, list) and len(commands) <= 128, "DIAGNOSTIC_COMMAND_CAP")
           selected_config_raw = R.read_path(str(runtime_path.with_name("unittest_config.json")), MAX_RECORD, True)
-          R.match(selected_config_raw, {"bytes":52704,"sha256":"418368d65a4c3b41ae7dcac2c55e9e06f6f8addfbcca9210443a81545cae7f99","git_blob":"53c54220ab2904a26ac9517f895b1125d436dfd4"}, "DIAGNOSTIC_COMPLETE_CONFIG")
+          R.match(selected_config_raw, {"bytes":103376,"sha256":"b11c21a7d1e716e30d9981a3c34067de0e642b3b9629453009b2197ab41d3f66","git_blob":"274faeae3540fd6cae32a0f493531d39e4a0eb4c"}, "DIAGNOSTIC_COMPLETE_CONFIG")
           selected_config = R.parsed(selected_config_raw)
-          phase_names = ("005-fixed51-historical106", "006-repository-unittest-discovery")
-          R.need(len(selected_config["commands"]) == 2, "DIAGNOSTIC_TWO_SELECTED_COMMANDS")
+          phase_names = ("005-fixed99-ffba-historical186", "006-exact54-origin118", "007-repository-unittest-discovery")
+          R.need(len(selected_config["commands"]) == 3, "DIAGNOSTIC_THREE_SELECTED_COMMANDS")
           expected_commands = {}
           for phase_name, command in zip(phase_names, selected_config["commands"]):
               R.need(phase_name.endswith("-" + command["stage"]), "DIAGNOSTIC_PHASE_STAGE_JOIN")
@@ -280,7 +316,7 @@ jobs:
                       "<public-controls>", str(runtime_path.parent))
                   for part in command["argv"]]
           selected = [row for row in commands if row.get("label") in expected_commands]
-          R.need(len(selected) <= 2 and len({row["label"] for row in selected}) == len(selected),
+          R.need(len(selected) <= 3 and len({row["label"] for row in selected}) == len(selected),
                  "DIAGNOSTIC_PHASE_UNIQUE")
           emit({"diagnostic": "public-unittest-failure", "result": R.pin(result_raw),
                 "status": result.get("status"), "checked_tree": result.get("checked_tree"),
