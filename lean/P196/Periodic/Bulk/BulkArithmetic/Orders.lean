@@ -96,6 +96,7 @@ theorem residue_period_mul (M s p k : Nat) (hs : s<M)
 
 theorem residue_mod_period (M s p m : Nat) (hs : s<M) (hp : 0<p)
     (he : residue M s p=s) : residue M s m=residue M s (m%p) := by
+  have _ := hp
   calc
     residue M s m=residue M s (p*(m/p)+m%p) := by rw [Nat.div_add_mod]
     _=residue M (residue M s (p*(m/p))) (m%p) := residue_add M s _ _

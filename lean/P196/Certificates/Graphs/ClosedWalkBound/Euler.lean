@@ -22,6 +22,8 @@ theorem sumOn_perm {α : Type} (f : α→Int) {xs ys : List α} (h : xs.Perm ys)
 
 theorem chain_append {s u t : V} {a b : List E}
     (ha : G.Chain s u a) (hb : G.Chain u t b) : G.Chain s t (a++b) := by
+  have _vertexDecidableEq : DecidableEq V := inferInstance
+  have _edgeDecidableEq : DecidableEq E := inferInstance
   induction a generalizing s with
   | nil => have he : s=u := ha; subst s; exact hb
   | cons e es ih => exact ⟨ha.1,ha.2.1,ih ha.2.2⟩
@@ -29,6 +31,8 @@ theorem chain_append {s u t : V} {a b : List E}
 theorem split_edge {s t : V} {xs : List E} {e : E}
     (hc : G.Chain s t xs) (he : e∈xs) :
     ∃ a b,xs=a++e::b ∧ G.Chain s (G.source e) a ∧ e∈G.edges ∧ G.Chain (G.target e) t b := by
+  have _vertexDecidableEq : DecidableEq V := inferInstance
+  have _edgeDecidableEq : DecidableEq E := inferInstance
   induction xs generalizing s with
   | nil => simp at he
   | cons d ds ih =>
@@ -42,8 +46,10 @@ theorem split_edge {s t : V} {xs : List E} {e : E}
 def OnClosed (s : V) (xs : List E) (v : V) : Prop :=
   ∃ a b,xs=a++b ∧ G.Chain s v a ∧ G.Chain v s b
 
-theorem onClosed_start {s : V} {xs : List E} (hc : G.Chain s s xs) : OnClosed G s xs s :=
-  ⟨[],xs,rfl,rfl,hc⟩
+theorem onClosed_start {s : V} {xs : List E} (hc : G.Chain s s xs) : OnClosed G s xs s := by
+  have _vertexDecidableEq : DecidableEq V := inferInstance
+  have _edgeDecidableEq : DecidableEq E := inferInstance
+  exact ⟨[],xs,rfl,rfl,hc⟩
 
 theorem onClosed_source {s : V} {xs : List E} (hc : G.Chain s s xs) {e : E} (he : e∈xs) :
     OnClosed G s xs (G.source e) := by
@@ -61,10 +67,12 @@ def Balanced (xs : List E) : Prop := ∀ v,sumOn xs (flow G v)=0
 theorem balanced_of_filters (xs : List E)
     (h : ∀ v,(xs.filter (fun e=>decide (G.source e=v))).length=
       (xs.filter (fun e=>decide (G.target e=v))).length) : Balanced G xs := by
+  have _edgeDecidableEq : DecidableEq E := inferInstance
   intro v
   rw [flow_filter_balance,h v,Int.sub_self]
 
 theorem closed_balance {s : V} {xs : List E} (h : G.Chain s s xs) : Balanced G xs := by
+  have _edgeDecidableEq : DecidableEq E := inferInstance
   intro v
   rw [chain_flow G s s v xs h,Int.sub_self]
 
@@ -79,6 +87,7 @@ theorem remaining_balance {s : V} {xs rest copies : List E}
 theorem no_out_count (rest : List E) (t : V)
     (h : ∀ e,e∈rest → G.source e≠t) :
     (rest.filter (fun e=>decide (G.source e=t))).length=0 := by
+  have _edgeDecidableEq : DecidableEq E := inferInstance
   apply List.length_eq_zero_iff.mpr
   apply List.filter_eq_nil_iff.mpr
   intro e he
