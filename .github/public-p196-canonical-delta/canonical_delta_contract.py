@@ -53,7 +53,7 @@ def validate_selection(selection):
            and selection["counts"]==COUNTS
            and all(type(v) is int for v in selection["counts"].values()),"Exact typed 33/19/52 source domain")
     C.need(selection["baseline_lean_tree"]=="029e3ef7c974ed364520afa92b00bc7d40877398"
-           and selection["target_lean_tree"]=="3ab9d4ab1c2e9364b443db3730f9974c3986c5bb",
+           and selection["target_lean_tree"]=="e51eb99c6230e559add7d33d51da7213ea4e4f6d",
            "Exact accepted source projection")
     C.need(selection["private_restore"] is False and selection["production_ledger_composition"] is False
            and selection["live7492_controls_changed"] is False
