@@ -1,0 +1,476 @@
+{
+  "schema": "P196_COMPLETE_SOURCE_AND_IMPORTED_TYPE_API_V1",
+  "status": "SOURCE_ONLY_COMPLETE_DISTINCT_PEER_PENDING",
+  "subject": {
+    "module": "P196.OriginalMotifSubsequence",
+    "source": {
+      "git_blob": "36f67d1ece45c04b9b87ccba95ec9d8f6f982512",
+      "bytes": 3094,
+      "sha256": "ef17f7f5a24b386e0eda688db66a0514ac91df5c34056a5d8657b6c23094b288"
+    },
+    "driver": {
+      "git_blob": "cac3e0716a588742c4f7f2e65a24363b7ab5072f",
+      "bytes": 1579,
+      "sha256": "9b6e494fd906cbb6b3637f8442683aa65ae558af2a636a756e78468851d1e528"
+    },
+    "full_source_utf8": "import P196.OriginalMotifInsertion\n\n/-!\nA necessary two-return test for fixed-order nonnegative motif insertions.\nConstant gaps are slots whose increments are zero. Initial copy counts may\nalso be zero. The original actual half-row and true center are unchanged.\n\nThe finite cloud grid is not evaluated here. The theorem supplies the\npreservation implication needed to interpret its exact second-return test.\nIt does not cover symbol evolution, deletion, replacement, or reordering.\n-/\nnamespace P196.OriginalMotifSubsequence\n\nopen Agent107.FoldedTransducer (Word)\nopen P196.OriginalMotifCertificate (motifPower)\nopen P196.OriginalMotifInsertion (actualHalfWord)\n\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- Fixed ordered blocks; only their natural copy counts vary. -/\ndef slotsWord (blocks : Nat → List Nat) (copies : Nat → Nat) : Nat → List Nat\n  | 0 => []\n  | m + 1 => slotsWord blocks copies m ++ motifPower (blocks m) (copies m)\n\nprivate theorem power_sublist_add (B : List Nat) (k added : Nat) :\n    List.Sublist (motifPower B k) (motifPower B (k + added)) := by\n  induction k with\n  | zero => exact List.nil_sublist _\n  | succ k ih =>\n    simpa only [Nat.succ_add, motifPower] using\n      (List.Sublist.refl B).append ih\n\n/-- Existing Sublist append facts transport each slot's nonnegative gain. -/\ntheorem slotsWord_sublist_add\n    (blocks : Nat → List Nat) (copies added : Nat → Nat) (m : Nat) :\n    List.Sublist (slotsWord blocks copies m)\n      (slotsWord blocks (fun i => copies i + added i) m) := by\n  induction m with\n  | zero => exact List.Sublist.refl []\n  | succ m ih =>\n    exact ih.append (power_sublist_add (blocks m) (copies m) (added m))\n\n/-- The necessary relation retains the original true center. -/\ndef HalfSubsequence (u v : Word) : Prop :=\n  u.center = v.center ∧ List.Sublist u.pairs v.pairs\n\n/-- A same-phase fixed-order insertion family must pass both returns.\nEvery supplied equality refers to the same original q, L, and starting n. -/\ntheorem two_returns_require_subsequence\n    (q : Nat → Nat) (L n period m : Nat)\n    (blocks : Nat → List Nat) (copies first second : Nat → Nat)\n    (center : Option Nat)\n    (h0 : actualHalfWord q L n =\n      (⟨slotsWord blocks copies m, center⟩ : Word))\n    (h1 : actualHalfWord q L (n + period) =\n      (⟨slotsWord blocks (fun i => copies i + first i) m, center⟩ : Word))\n    (h2 : actualHalfWord q L ((n + period) + period) =\n      (⟨slotsWord blocks (fun i => (copies i + first i) + second i) m,\n        center⟩ : Word)) :\n    HalfSubsequence (actualHalfWord q L n)\n      (actualHalfWord q L (n + period)) ∧\n    HalfSubsequence (actualHalfWord q L (n + period))\n      (actualHalfWord q L ((n + period) + period)) := by\n  rw [h0, h1, h2]\n  exact ⟨⟨rfl, slotsWord_sublist_add blocks copies first m⟩,\n    ⟨rfl, slotsWord_sublist_add blocks (fun i => copies i + first i) second m⟩⟩\n\nend P196.OriginalMotifSubsequence\n\n#print axioms P196.OriginalMotifSubsequence.slotsWord_sublist_add\n#print axioms P196.OriginalMotifSubsequence.two_returns_require_subsequence\n",
+    "full_driver_utf8": "import P196.OriginalMotifSubsequence\n\nopen Agent107.FoldedTransducer (Word)\nopen P196.OriginalMotifInsertion (actualHalfWord)\nopen P196.OriginalMotifSubsequence\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : (Nat → List Nat) → (Nat → Nat) → Nat → List Nat :=\n  P196.OriginalMotifSubsequence.slotsWord\n\nexample : ∀ (blocks : Nat → List Nat) (copies added : Nat → Nat) (m : Nat),\n    List.Sublist (slotsWord blocks copies m)\n      (slotsWord blocks (fun i => copies i + added i) m) :=\n  P196.OriginalMotifSubsequence.slotsWord_sublist_add\n\nexample : Word → Word → Prop :=\n  P196.OriginalMotifSubsequence.HalfSubsequence\n\nexample : ∀ (q : Nat → Nat) (L n period m : Nat)\n    (blocks : Nat → List Nat) (copies first second : Nat → Nat)\n    (center : Option Nat)\n    (h0 : actualHalfWord q L n =\n      (⟨slotsWord blocks copies m, center⟩ : Word))\n    (h1 : actualHalfWord q L (n + period) =\n      (⟨slotsWord blocks (fun i => copies i + first i) m, center⟩ : Word))\n    (h2 : actualHalfWord q L ((n + period) + period) =\n      (⟨slotsWord blocks (fun i => (copies i + first i) + second i) m,\n        center⟩ : Word)),\n    HalfSubsequence (actualHalfWord q L n)\n      (actualHalfWord q L (n + period)) ∧\n    HalfSubsequence (actualHalfWord q L (n + period))\n      (actualHalfWord q L ((n + period) + period)) :=\n  P196.OriginalMotifSubsequence.two_returns_require_subsequence\n\n#print axioms P196.OriginalMotifSubsequence.slotsWord_sublist_add\n#print axioms P196.OriginalMotifSubsequence.two_returns_require_subsequence\n"
+  },
+  "complete_declarations": {
+    "document": {
+      "git_blob": "13373318e95cbb12418e32df59808967a5268002",
+      "bytes": 9162,
+      "sha256": "f3dd846d223bbc78d3de7d467fa76821d4165d90e83191282ff5e72d1f5ea624"
+    },
+    "path": [
+      "declarations"
+    ]
+  },
+  "public_types": [
+    {
+      "index": 0,
+      "name": "slotsWord",
+      "qualified_name": "P196.OriginalMotifSubsequence.slotsWord",
+      "namespace": "P196.OriginalMotifSubsequence",
+      "kind": "def",
+      "source": {
+        "git_blob": "36f67d1ece45c04b9b87ccba95ec9d8f6f982512",
+        "bytes": 3094,
+        "sha256": "ef17f7f5a24b386e0eda688db66a0514ac91df5c34056a5d8657b6c23094b288"
+      },
+      "source_declaration_name": "slotsWord",
+      "source_start_utf16": 789,
+      "source_end_utf16": 953,
+      "complete_header": "def slotsWord (blocks : Nat → List Nat) (copies : Nat → Nat) : Nat → List Nat",
+      "header_identity": {
+        "git_blob": "88bf95f356c8c3a130e4873047aedf088fc2f66d",
+        "bytes": 83,
+        "sha256": "577b1212d434fb78d5a110d8f3a2472885a961e46f6f5ffeb160b9827afdb921"
+      },
+      "complete_type": "(Nat → List Nat) → (Nat → Nat) → Nat → List Nat",
+      "full_type": "(Nat → List Nat) → (Nat → Nat) → Nat → List Nat",
+      "driver": {
+        "git_blob": "cac3e0716a588742c4f7f2e65a24363b7ab5072f",
+        "bytes": 1579,
+        "sha256": "9b6e494fd906cbb6b3637f8442683aa65ae558af2a636a756e78468851d1e528"
+      },
+      "driver_start_utf16": 221,
+      "driver_end_utf16": 323,
+      "full_example": "example : (Nat → List Nat) → (Nat → Nat) → Nat → List Nat :=\n  P196.OriginalMotifSubsequence.slotsWord",
+      "full_imported_example": "example : (Nat → List Nat) → (Nat → Nat) → Nat → List Nat :=\n  P196.OriginalMotifSubsequence.slotsWord",
+      "example_identity": {
+        "git_blob": "3c7c67b9bc74b53f8c41c59accddb172fd80ef3f",
+        "bytes": 112,
+        "sha256": "858251c9063ac5236f4fc557ad3ca2d6ed1bcfcc7e78a1b6d98b82a97dd4336b"
+      }
+    },
+    {
+      "index": 1,
+      "name": "slotsWord_sublist_add",
+      "qualified_name": "P196.OriginalMotifSubsequence.slotsWord_sublist_add",
+      "namespace": "P196.OriginalMotifSubsequence",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "36f67d1ece45c04b9b87ccba95ec9d8f6f982512",
+        "bytes": 3094,
+        "sha256": "ef17f7f5a24b386e0eda688db66a0514ac91df5c34056a5d8657b6c23094b288"
+      },
+      "source_declaration_name": "slotsWord_sublist_add",
+      "source_start_utf16": 1326,
+      "source_end_utf16": 1679,
+      "complete_header": "theorem slotsWord_sublist_add\n    (blocks : Nat → List Nat) (copies added : Nat → Nat) (m : Nat) :\n    List.Sublist (slotsWord blocks copies m)\n      (slotsWord blocks (fun i => copies i + added i) m)",
+      "header_identity": {
+        "git_blob": "985db72aa175444983c8aac74234723890fbccea",
+        "bytes": 204,
+        "sha256": "ff94c61e4f2bdd07ec3c605d8e77dab256cbc3fb72ad09a89070e63c7ca4e673"
+      },
+      "complete_type": "∀ (blocks : Nat → List Nat) (copies added : Nat → Nat) (m : Nat),\n    List.Sublist (slotsWord blocks copies m)\n      (slotsWord blocks (fun i => copies i + added i) m)",
+      "full_type": "∀ (blocks : Nat → List Nat) (copies added : Nat → Nat) (m : Nat),\n    List.Sublist (slotsWord blocks copies m)\n      (slotsWord blocks (fun i => copies i + added i) m)",
+      "driver": {
+        "git_blob": "cac3e0716a588742c4f7f2e65a24363b7ab5072f",
+        "bytes": 1579,
+        "sha256": "9b6e494fd906cbb6b3637f8442683aa65ae558af2a636a756e78468851d1e528"
+      },
+      "driver_start_utf16": 325,
+      "driver_end_utf16": 559,
+      "full_example": "example : ∀ (blocks : Nat → List Nat) (copies added : Nat → Nat) (m : Nat),\n    List.Sublist (slotsWord blocks copies m)\n      (slotsWord blocks (fun i => copies i + added i) m) :=\n  P196.OriginalMotifSubsequence.slotsWord_sublist_add",
+      "full_imported_example": "example : ∀ (blocks : Nat → List Nat) (copies added : Nat → Nat) (m : Nat),\n    List.Sublist (slotsWord blocks copies m)\n      (slotsWord blocks (fun i => copies i + added i) m) :=\n  P196.OriginalMotifSubsequence.slotsWord_sublist_add",
+      "example_identity": {
+        "git_blob": "29d0c4fc8050559ccc72f3f20a2fb3c17fc7d8a4",
+        "bytes": 240,
+        "sha256": "fc56b117ac7abe2a915fba64a85f09a843c25fb77bc4705bcbfbbd72968f75d7"
+      }
+    },
+    {
+      "index": 2,
+      "name": "HalfSubsequence",
+      "qualified_name": "P196.OriginalMotifSubsequence.HalfSubsequence",
+      "namespace": "P196.OriginalMotifSubsequence",
+      "kind": "def",
+      "source": {
+        "git_blob": "36f67d1ece45c04b9b87ccba95ec9d8f6f982512",
+        "bytes": 3094,
+        "sha256": "ef17f7f5a24b386e0eda688db66a0514ac91df5c34056a5d8657b6c23094b288"
+      },
+      "source_declaration_name": "HalfSubsequence",
+      "source_start_utf16": 1745,
+      "source_end_utf16": 1840,
+      "complete_header": "def HalfSubsequence (u v : Word) : Prop",
+      "header_identity": {
+        "git_blob": "4876d372d8b82fad150fa2b6484c75af151d1676",
+        "bytes": 39,
+        "sha256": "bb6f7e790b5d4113f6c0c7935a60dd28489c689c2068bbf1e1ad8f60bda88cb2"
+      },
+      "complete_type": "Word → Word → Prop",
+      "full_type": "Word → Word → Prop",
+      "driver": {
+        "git_blob": "cac3e0716a588742c4f7f2e65a24363b7ab5072f",
+        "bytes": 1579,
+        "sha256": "9b6e494fd906cbb6b3637f8442683aa65ae558af2a636a756e78468851d1e528"
+      },
+      "driver_start_utf16": 561,
+      "driver_end_utf16": 640,
+      "full_example": "example : Word → Word → Prop :=\n  P196.OriginalMotifSubsequence.HalfSubsequence",
+      "full_imported_example": "example : Word → Word → Prop :=\n  P196.OriginalMotifSubsequence.HalfSubsequence",
+      "example_identity": {
+        "git_blob": "8644e89c552fbd7a5fce9d41269d0e41f404fbac",
+        "bytes": 83,
+        "sha256": "71b20d7e1320536f9cadc2fd3e439a7a789ee3f1e0feb80bcc7bb8e0a59341ad"
+      }
+    },
+    {
+      "index": 3,
+      "name": "two_returns_require_subsequence",
+      "qualified_name": "P196.OriginalMotifSubsequence.two_returns_require_subsequence",
+      "namespace": "P196.OriginalMotifSubsequence",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "36f67d1ece45c04b9b87ccba95ec9d8f6f982512",
+        "bytes": 3094,
+        "sha256": "ef17f7f5a24b386e0eda688db66a0514ac91df5c34056a5d8657b6c23094b288"
+      },
+      "source_declaration_name": "two_returns_require_subsequence",
+      "source_start_utf16": 1989,
+      "source_end_utf16": 2871,
+      "complete_header": "theorem two_returns_require_subsequence\n    (q : Nat → Nat) (L n period m : Nat)\n    (blocks : Nat → List Nat) (copies first second : Nat → Nat)\n    (center : Option Nat)\n    (h0 : actualHalfWord q L n =\n      (⟨slotsWord blocks copies m, center⟩ : Word))\n    (h1 : actualHalfWord q L (n + period) =\n      (⟨slotsWord blocks (fun i => copies i + first i) m, center⟩ : Word))\n    (h2 : actualHalfWord q L ((n + period) + period) =\n      (⟨slotsWord blocks (fun i => (copies i + first i) + second i) m,\n        center⟩ : Word)) :\n    HalfSubsequence (actualHalfWord q L n)\n      (actualHalfWord q L (n + period)) ∧\n    HalfSubsequence (actualHalfWord q L (n + period))\n      (actualHalfWord q L ((n + period) + period))",
+      "header_identity": {
+        "git_blob": "17d107ba76ff21a5cb6d8b378d33dad6afdd0567",
+        "bytes": 737,
+        "sha256": "e0c8abbf3a79fb919458cb6ba4d424ab5a4a7d1beae85652375364fd76eecfb1"
+      },
+      "complete_type": "∀ (q : Nat → Nat) (L n period m : Nat)\n    (blocks : Nat → List Nat) (copies first second : Nat → Nat)\n    (center : Option Nat)\n    (h0 : actualHalfWord q L n =\n      (⟨slotsWord blocks copies m, center⟩ : Word))\n    (h1 : actualHalfWord q L (n + period) =\n      (⟨slotsWord blocks (fun i => copies i + first i) m, center⟩ : Word))\n    (h2 : actualHalfWord q L ((n + period) + period) =\n      (⟨slotsWord blocks (fun i => (copies i + first i) + second i) m,\n        center⟩ : Word)),\n    HalfSubsequence (actualHalfWord q L n)\n      (actualHalfWord q L (n + period)) ∧\n    HalfSubsequence (actualHalfWord q L (n + period))\n      (actualHalfWord q L ((n + period) + period))",
+      "full_type": "∀ (q : Nat → Nat) (L n period m : Nat)\n    (blocks : Nat → List Nat) (copies first second : Nat → Nat)\n    (center : Option Nat)\n    (h0 : actualHalfWord q L n =\n      (⟨slotsWord blocks copies m, center⟩ : Word))\n    (h1 : actualHalfWord q L (n + period) =\n      (⟨slotsWord blocks (fun i => copies i + first i) m, center⟩ : Word))\n    (h2 : actualHalfWord q L ((n + period) + period) =\n      (⟨slotsWord blocks (fun i => (copies i + first i) + second i) m,\n        center⟩ : Word)),\n    HalfSubsequence (actualHalfWord q L n)\n      (actualHalfWord q L (n + period)) ∧\n    HalfSubsequence (actualHalfWord q L (n + period))\n      (actualHalfWord q L ((n + period) + period))",
+      "driver": {
+        "git_blob": "cac3e0716a588742c4f7f2e65a24363b7ab5072f",
+        "bytes": 1579,
+        "sha256": "9b6e494fd906cbb6b3637f8442683aa65ae558af2a636a756e78468851d1e528"
+      },
+      "driver_start_utf16": 642,
+      "driver_end_utf16": 1393,
+      "full_example": "example : ∀ (q : Nat → Nat) (L n period m : Nat)\n    (blocks : Nat → List Nat) (copies first second : Nat → Nat)\n    (center : Option Nat)\n    (h0 : actualHalfWord q L n =\n      (⟨slotsWord blocks copies m, center⟩ : Word))\n    (h1 : actualHalfWord q L (n + period) =\n      (⟨slotsWord blocks (fun i => copies i + first i) m, center⟩ : Word))\n    (h2 : actualHalfWord q L ((n + period) + period) =\n      (⟨slotsWord blocks (fun i => (copies i + first i) + second i) m,\n        center⟩ : Word)),\n    HalfSubsequence (actualHalfWord q L n)\n      (actualHalfWord q L (n + period)) ∧\n    HalfSubsequence (actualHalfWord q L (n + period))\n      (actualHalfWord q L ((n + period) + period)) :=\n  P196.OriginalMotifSubsequence.two_returns_require_subsequence",
+      "full_imported_example": "example : ∀ (q : Nat → Nat) (L n period m : Nat)\n    (blocks : Nat → List Nat) (copies first second : Nat → Nat)\n    (center : Option Nat)\n    (h0 : actualHalfWord q L n =\n      (⟨slotsWord blocks copies m, center⟩ : Word))\n    (h1 : actualHalfWord q L (n + period) =\n      (⟨slotsWord blocks (fun i => copies i + first i) m, center⟩ : Word))\n    (h2 : actualHalfWord q L ((n + period) + period) =\n      (⟨slotsWord blocks (fun i => (copies i + first i) + second i) m,\n        center⟩ : Word)),\n    HalfSubsequence (actualHalfWord q L n)\n      (actualHalfWord q L (n + period)) ∧\n    HalfSubsequence (actualHalfWord q L (n + period))\n      (actualHalfWord q L ((n + period) + period)) :=\n  P196.OriginalMotifSubsequence.two_returns_require_subsequence",
+      "example_identity": {
+        "git_blob": "d5996145e2bc0b53a01f4c10652b35e953b9f59c",
+        "bytes": 773,
+        "sha256": "05a33a249367b82f79ad57b98914326f5398c5a5a51a55f6363e4a0c6388bdf9"
+      }
+    }
+  ],
+  "full_type_packet": {
+    "git_blob": "22460cec2b3164b9478db2cf290d8d89437f85bc",
+    "bytes": 13540,
+    "sha256": "d3963fffaa63c2c2f082045541a81dce60a6f6879424c90a2da0331fccd3137e"
+  },
+  "ordered_axiom_audits": [
+    "P196.OriginalMotifSubsequence.slotsWord_sublist_add",
+    "P196.OriginalMotifSubsequence.two_returns_require_subsequence"
+  ],
+  "used_defining_contracts": {
+    "document": {
+      "git_blob": "769eb5ef136e0d827abc3453575bc09a5498a88a",
+      "bytes": 449871,
+      "sha256": "50c458fcc0e779ba8290794106b12abaedd71b0dc41e9a6d8c6d670953bf41ae"
+    },
+    "path": [
+      "contracts"
+    ],
+    "current_supplier_qualification": {
+      "git_blob": "d22a7bb6697ff084fa91df2b3c469f3f59fc2b93",
+      "bytes": 81611,
+      "sha256": "16828f1b8e57355e641751d1b12019f40b12b5095ea3366fd68b50956af744a4"
+    }
+  },
+  "dependency_closure": {
+    "git_blob": "35de48573b6f83a91e04b55d7052c4bb0bcde6a5",
+    "bytes": 466940,
+    "sha256": "c7fefdb7c3d6cc20a9668f0bae929bee27c8e80a7f8801434f4af0b17bf59025"
+  },
+  "whole_addition": {
+    "git_blob": "3cb12b74a532f012d1c4cc87273a173d73e113c4",
+    "bytes": 6025,
+    "sha256": "3fc1fb9d1d0a0f87992fdf9cc1dc8893034ff9a77a24568e88ef02607adfdab9"
+  },
+  "static_checks": {
+    "git_blob": "339760afa4d2644e1b7cd0d846310dc408e79b0e",
+    "bytes": 12731,
+    "sha256": "b0e99fac727ce98106de6fb705a8a213bec70de4fd26b146883654e16e8c1d08"
+  },
+  "input_references": {
+    "git_blob": "7b21dc489f7f08364ca00c82a64383cb8441c255",
+    "bytes": 2274,
+    "sha256": "828d84c15402f3ee65d2a790c65769ef198031ce56f575fd0f93cb53d201e563"
+  },
+  "counts": {
+    "declarations": 5,
+    "private_helpers": 1,
+    "full_public_types": 4,
+    "ordered_audits": 2,
+    "contracts": 10,
+    "whole_suppliers": 7,
+    "project_modules": 15,
+    "qualified_project_parents": 12,
+    "pending_parents": 2
+  },
+  "parents": [
+    {
+      "module": "P196.OriginalMotifCertificate",
+      "source": {
+        "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+        "bytes": 14301,
+        "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+      },
+      "API": {
+        "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+        "bytes": 46066,
+        "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+      },
+      "peer": null,
+      "status": "CURRENT_DISTINCT_PEER_PENDING",
+      "historical_peer": {
+        "git_blob": "dbba62d09e7a0e8266ade34a07235326b8bb41f6",
+        "bytes": 6269,
+        "sha256": "45f9a47add1b94d9df8f28d36eb2d78c228b579be817b37921ec030d1f383e85"
+      }
+    },
+    {
+      "module": "P196.OriginalMotifInsertion",
+      "source": {
+        "git_blob": "da392e5e2f18c3370a0a2742694f6ec831221c23",
+        "bytes": 3543,
+        "sha256": "aa5436d6a75a0f82557802c28458e26720ed8bd0bfa5095843563211a6760b25"
+      },
+      "API": {
+        "git_blob": "c07c5f9746c15f99e495cc6b5d651ffc57016404",
+        "bytes": 27409,
+        "sha256": "7fe3fb3eb640eba20de3e3b2b5d50e62161ca7e645794825d5af689337ddc2ff"
+      },
+      "peer": null,
+      "status": "CURRENT_METADATA_PEER_PENDING",
+      "historical_peer": {
+        "git_blob": "4a3e411c26e8e6340d4b11971ef8b2b5972e48f8",
+        "bytes": 5936,
+        "sha256": "a363801cb8e206ecee95f03874e3ade0a11c98a2044c025731bbb74945512f8f"
+      }
+    }
+  ],
+  "current_suppliers": {
+    "git_blob": "d22a7bb6697ff084fa91df2b3c469f3f59fc2b93",
+    "bytes": 81611,
+    "sha256": "16828f1b8e57355e641751d1b12019f40b12b5095ea3366fd68b50956af744a4"
+  },
+  "current_evidence": {
+    "native4_adoption": {
+      "git_blob": "fe1e5ccceecc8c52693884619bedd696dfe82240",
+      "bytes": 6125,
+      "sha256": "6c66fb16560597794fc41311a49e5c4eabc7bad222aca4fb82ec50293f4a1927"
+    },
+    "current1006": {
+      "git_blob": "e383e7a6c318d9f0847ff3f83c91c57dc894b627",
+      "bytes": 50861,
+      "sha256": "8a76ad6a4bcbfd099fb98d3f6afb7c9e9b515633cbe9f3adcabee875b8708b21"
+    },
+    "qualified106": {
+      "git_blob": "68c0b8162dfa014036b635b65bc3e2ca4e727d47",
+      "bytes": 394810,
+      "sha256": "00f3206d2bbfd41b50c681a0ed41e906b0fc5525ac6133d3d086ca601e93519b"
+    },
+    "historical_context": {
+      "native3_adoption": {
+        "git_blob": "5d1bea1fe9c97cd4834a575baa1cf1b717b75612",
+        "bytes": 369273,
+        "sha256": "12c54f25e5960c7ea160d7de937d51a1ae72ef1b674cb81bd9843001eab2ba80"
+      },
+      "current1004": {
+        "git_blob": "fce7213288232f02b2b0b0ec53d773a09c41a5b4",
+        "bytes": 50813,
+        "sha256": "2711f3fe0e74f8695ecfc51b1cdf718fd015020a9cbf7efa91917ac889b83169"
+      },
+      "old_five_root_readback": {
+        "git_blob": "b1b6b465b4babf1a93d0c9585cb5211f19f4c8e2",
+        "bytes": 4783,
+        "sha256": "fbab11bfbacf0824498096d6f2dbe8469b9f2134aa62022d4daf8aad5571b63f"
+      },
+      "historical_context": {
+        "adopted94": {
+          "git_blob": "a61dfb93e883eb2b51396ee92dbf29ea083ce161",
+          "bytes": 343619,
+          "sha256": "a96a9d3f9b30adead9011bb92de3d35ff2bdd2ca7a27d058fef12cc36613a36d"
+        },
+        "current1000": {
+          "git_blob": "9b758fb6b30705ada207dcf08f6869376bd94d74",
+          "bytes": 50992,
+          "sha256": "77d915460c690dfe60006bbea89ebf250a63fb9923871823f2ca2d7a307092be"
+        },
+        "old_five_root_readback": {
+          "git_blob": "b1b6b465b4babf1a93d0c9585cb5211f19f4c8e2",
+          "bytes": 4783,
+          "sha256": "fbab11bfbacf0824498096d6f2dbe8469b9f2134aa62022d4daf8aad5571b63f"
+        }
+      }
+    }
+  },
+  "finite_research": {
+    "code": {
+      "git_blob": "968fc65840c445654d741b1e030a3ebb6a64b76a",
+      "bytes": 2154,
+      "sha256": "cfd0c59ef1227a394ab42056a2e6e89f6e7c5749c6faa8786e409524a6d64c84"
+    },
+    "result": {
+      "git_blob": "d45f7a41d6ffbd199e272dac98138c45dc858dc5",
+      "bytes": 9807,
+      "sha256": "9a82b9804ee51f1916bf6d1c8cabdf7f8abefa896da4e9435edc2d239b05ce14"
+    },
+    "second_code": {
+      "git_blob": "bd1c5bc25568978e920d0c9762de5dbe1c67e628",
+      "bytes": 1377,
+      "sha256": "83bfe95eeb491668a519ee0a5e778db8ed08928f14a156b215b74d29552d2bc2"
+    },
+    "second_result": {
+      "git_blob": "8a3647af61f619e033c1988ab3e21b3d8a962e2b",
+      "bytes": 12996,
+      "sha256": "3905cf8522bf61094d51b46a1fa0299a6d8c7c309392c1245f056278fbb0f246"
+    },
+    "saved_rows": {
+      "git_blob": "5440adea7fc95a8202cf64445b449a77c1e85454",
+      "bytes": 1042029,
+      "sha256": "9434e7acd593f6b138609aa5778f85acc9559729c3bf2f375e45bc0683bcadff"
+    },
+    "kernel_evaluation": false
+  },
+  "mathematical_scope": {
+    "preservation": "Natural per-slot gains in fixed ordered blocks imply List.Sublist; zero initial counts and constant blocks are allowed.",
+    "actuality": "The SAME q/L/n and true center are explicit in three supplied original-row equalities.",
+    "conclusion": "Both consecutive same-period return pairs satisfy HalfSubsequence.",
+    "limits": "No numerical grid is kernel-evaluated. No actual fixed-block family is asserted. Symbol evolution, erasure, replacement and reordering are outside this implication."
+  },
+  "WORK": {
+    "git_blob": "5dfbc3b21b6262c2dc0680ca791e8e672a3f55d4",
+    "bytes": 1618,
+    "sha256": "e6f51da5e37359fd3f181b37d2588b556095c0595ea784c7e31a47633e710897"
+  },
+  "native_invocations": 0,
+  "source_compiler_invocations": 0,
+  "imported_driver_invocations": 0,
+  "original_endpoint_requests": 0,
+  "ref_mutations": 0,
+  "findings": [],
+  "historical_pre_entry_API": {
+    "git_blob": "8141674507b935f2dcb08c874a903260e6967566",
+    "bytes": 22426,
+    "sha256": "fa40e5deeda30a1e0d0c7c85124ec7d4ed452ce80ba3cc72f3c33f0e908aad78"
+  },
+  "pre_entry_source_inverse": {
+    "git_blob": "a4405081dee9432037fc2e2428f2aff608895a16",
+    "bytes": 7736,
+    "sha256": "486594f83b38ff5601ebe4ec95147ef92257cf2bc7468d9d4e07cfdcaa1c2c1f"
+  },
+  "standard_import_qualification": {
+    "git_blob": "027c9c7ebb88e9bf01ef55ea6ee49d6c5b448c40",
+    "bytes": 5111,
+    "sha256": "e883517d883d3ac1c5e94ebaf4f3d05906459da4888c4b80baf8063b527c1d84"
+  },
+  "pre_entry_correction": "The same two ordered audits are now present in source and driver. The redundant explicit Init.Data.List.Sublist import is removed using the verified ordinary Init prelude chain. All five complete declarations and all four public headers/types are unchanged; no native failure is attributed to the historical source.",
+  "historical_parent_metadata_API": {
+    "git_blob": "3d357ee7557b3f44bc8bf9b3815af84cea3c2eaa",
+    "bytes": 23483,
+    "sha256": "fbaa2fb2f083720dc11c8719d2f6b6545257977afacc00e66c1da6803e438230"
+  },
+  "historical_parents": [
+    {
+      "module": "P196.OriginalMotifCertificate",
+      "API": {
+        "git_blob": "270008902b2d5bc2a963174f97257ffd5a685bd5",
+        "bytes": 42477,
+        "sha256": "9c28dd3e153d3a754f20189390c6f78a5d2e6617cffb343b9821db9836d6d746"
+      },
+      "peer": {
+        "git_blob": "dbba62d09e7a0e8266ade34a07235326b8bb41f6",
+        "bytes": 6269,
+        "sha256": "45f9a47add1b94d9df8f28d36eb2d78c228b579be817b37921ec030d1f383e85"
+      }
+    },
+    {
+      "module": "P196.OriginalMotifInsertion",
+      "API": {
+        "git_blob": "04d4cd5851a836c7d8a47d69d414399667334850",
+        "bytes": 24553,
+        "sha256": "0f9d104be8a79476137b0eb9d14807020e6b2811e87ce69ae46a23cadea7843c"
+      },
+      "peer": {
+        "git_blob": "4a3e411c26e8e6340d4b11971ef8b2b5972e48f8",
+        "bytes": 5936,
+        "sha256": "a363801cb8e206ecee95f03874e3ade0a11c98a2044c025731bbb74945512f8f"
+      }
+    }
+  ],
+  "historical_distinct_peer": {
+    "git_blob": "1b7b0c75f4147bf0e44ca93da34bb1bfe37cec37",
+    "bytes": 5142,
+    "sha256": "3f15575d8defdfff2572505c1281ee2c005afef3bf02939d27e2feeb4610e3c1"
+  },
+  "distinct_peer": {
+    "status": "PENDING_CURRENT_SOURCE_UNCHANGED_PARENT_METADATA_JOIN",
+    "owner": "runtime_setup",
+    "historical_whole_source_peer": {
+      "git_blob": "1b7b0c75f4147bf0e44ca93da34bb1bfe37cec37",
+      "bytes": 5142,
+      "sha256": "3f15575d8defdfff2572505c1281ee2c005afef3bf02939d27e2feeb4610e3c1"
+    }
+  },
+  "current_parent_metadata_qualification": {
+    "motif_source": {
+      "git_blob": "c314d70f71c738ed8aead81f2c9f121faca579b8",
+      "bytes": 14301,
+      "sha256": "04a96d0da33bdeb27d3b6876fc903b5b8a1889828372638eae8d75c55d754d9b"
+    },
+    "motif_API": {
+      "git_blob": "43f822f0427a511c9ac0b1d82c887a9592e87c0d",
+      "bytes": 46066,
+      "sha256": "94afbcd8e9d6a0ec565f10de6341153575c50a6b9e237dec63a8f323ad372e93"
+    },
+    "measured_boundary": {
+      "git_blob": "a0dce4e0e89e5bd3ba8320e68291bda1f3e10068",
+      "bytes": 5502,
+      "sha256": "5347a44c653f5ba42d294c99428b6845ae8d8c1e505d4f3587a74d1e749c6991"
+    },
+    "source_inverse": {
+      "git_blob": "94215f70b42cae2cc01b81833e3a9814bddfb04a",
+      "bytes": 32599,
+      "sha256": "343dc47fce165652ecd6b48181d9407bd94abbc0a1420223da033a6ab7b7cd25"
+    },
+    "own_source": {
+      "git_blob": "36f67d1ece45c04b9b87ccba95ec9d8f6f982512",
+      "bytes": 3094,
+      "sha256": "ef17f7f5a24b386e0eda688db66a0514ac91df5c34056a5d8657b6c23094b288"
+    },
+    "own_driver": {
+      "git_blob": "cac3e0716a588742c4f7f2e65a24363b7ab5072f",
+      "bytes": 1579,
+      "sha256": "9b6e494fd906cbb6b3637f8442683aa65ae558af2a636a756e78468851d1e528"
+    },
+    "own_source_driver_types_audits_literal": true,
+    "own_original_native4_status": "EXPLICIT_UNINVOKED",
+    "renamed_field_references": 0,
+    "grid_or_native_execution": 0
+  }
+}
