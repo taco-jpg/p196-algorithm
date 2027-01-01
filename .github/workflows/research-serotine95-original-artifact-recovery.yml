@@ -1,76 +1,45 @@
-name: Root95 original artifact evidence recovery
+name: Root95 original artifact byte recovery
 on:
   push:
     branches: [research/serotine95-host-recovery-r173]
     paths:
-      - 'research/checkpoints/actual196-host-recovery-r173/artifact-recovery-52984081680/RECOVER.json'
+      - '.github/workflows/research-serotine95-original-artifact-recovery.yml'
+      - 'research/checkpoints/actual196-original-artifact-recovery/ACTIVATE.json'
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: serotine95-original-artifact-recovery-52984081680
+  group: serotine95-original-artifact-byte-recovery
   cancel-in-progress: false
 jobs:
-  recover-original:
+  recover:
     if: github.repository == 'taco-jpg/p196-algorithm'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 2
       matrix:
-        partition: [0, 1, 2, 3]
+        part: [0, 1]
     steps:
-      - name: Authenticate original artifact 和 emit one bounded recovery partition
+      - name: Read exact original ZIP slice
         env:
-          P196_RECOVERY_TOKEN: ${{ github.token }}
-          P196_RECOVERY_PARTITION: ${{ matrix.partition }}
+          P196_CI_TOKEN: ${{ github.token }}
+          P196_RECOVERY_PART: ${{ matrix.part }}
         run: |
-          python3 -I - <<'PY'
-          import hashlib, json, os, pathlib, sys, urllib.request
-          try:
-              repo = "taco-jpg/p196-algorithm"
-              branch = "research/serotine95-host-recovery-r173"
-              assert os.environ["GITHUB_REPOSITORY"] == repo
-              assert os.environ["GITHUB_REF"] == "refs/heads/" + branch
-              head = os.environ["GITHUB_SHA"]
-              assert len(head) == 40 and all(c in "0123456789abcdef" for c in head)
-              prefix = "research/checkpoints/actual196-host-recovery-r173/artifact-recovery-52984081680"
-              workflow_path = ".github/workflows/research-serotine95-original-artifact-recovery.yml"
-              base = "https://raw.githubusercontent.com/" + repo + "/" + head + "/"
-              class NoRedirect(urllib.request.HTTPRedirectHandler):
-                  def redirect_request(self, req, fp, code, msg, headers, newurl):
-                      return None
-              opener = urllib.request.build_opener(NoRedirect())
-              def fetch(path, maximum):
-                  request = urllib.request.Request(base + path, headers={"Accept-Encoding": "identity"})
-                  with opener.open(request, timeout=120) as response:
-                      assert response.status == 200
-                      data = response.read(maximum + 1)
-                  assert len(data) <= maximum
-                  return data
-              def pin(data):
-                  return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
-                          "git_blob": hashlib.sha1(("blob " + str(len(data)) + "\0").encode() + data).hexdigest()}
-              spec = json.loads(fetch(prefix + "/RECOVER.json", 16384))
-              assert spec["execution_kind"] == "ORIGINAL_ARTIFACT_RECOVERY_ONLY"
-              assert spec["repository"] == repo and spec["branch"] == branch and spec["partitions"] == 4
-              assert spec["native_acceptance_interpreted"] is False
-              assert spec["original"] == {"run_id": "52984081680", "run_attempt": "1", "head": "4ab5fec9705dcef5e006e01e0d76e88064388202", "job_id": 164050124205}
-              assert spec["artifact"] == {"id": 18338111259, "name": "root95-durable-history-52984081680-1", "bytes": 1857866, "sha256": "26961579c77536f30701bc3da10b535b610c8eb46159ae0d56eccc9796045bf6"}
-              assert spec["script"]["path"] == prefix + "/recover_original_artifact.py"
-              assert spec["workflow"]["path"] == workflow_path
-              assert pin(fetch(workflow_path, 65536)) == spec["workflow"]["pin"]
-              script = fetch(spec["script"]["path"], 65536)
-              assert pin(script) == spec["script"]["pin"]
-              control = pathlib.Path(os.environ["RUNNER_TEMP"]) / "p196-original-artifact-recovery"
-              control.mkdir(mode=0o700, exist_ok=False)
-              path = control / "recover_original_artifact.py"
-              path.write_bytes(script)
-              partition = os.environ["P196_RECOVERY_PARTITION"]
-              assert partition in ("0", "1", "2", "3")
-              os.execve(sys.executable, [sys.executable, "-I", str(path), partition], os.environ.copy())
-          except Exception:
-              print("ORIGINAL_ARTIFACT_RECOVERY_BOOTSTRAP_FAILED", flush=True)
-              raise SystemExit(1)
+          python3 - <<'PY'
+          import hashlib, json, os, urllib.request
+          head = os.environ["GITHUB_SHA"]
+          base = "https://raw.githubusercontent.com/taco-jpg/p196-algorithm/" + head + "/research/checkpoints/actual196-original-artifact-recovery/"
+          def get(name):
+              with urllib.request.urlopen(base + name, timeout=120) as response:
+                  return response.read()
+          activation = json.loads(get("ACTIVATE.json"))
+          script = get("recover_original_zip.py")
+          pin = {"bytes": len(script), "sha256": hashlib.sha256(script).hexdigest(),
+                 "git_blob": hashlib.sha1(("blob " + str(len(script)) + "\0").encode() + script).hexdigest()}
+          assert pin == activation["script"]
+          scope = {"__name__": "__main__", "RECOVERY": activation,
+                   "PART": int(os.environ["P196_RECOVERY_PART"])}
+          exec(compile(script, "recover_original_zip.py", "exec"), scope)
           PY
