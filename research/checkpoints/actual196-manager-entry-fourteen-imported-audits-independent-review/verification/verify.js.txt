@@ -1,0 +1,68 @@
+function(F,H,R,returned,author){
+ const out=[],ck=(name,pass)=>out.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),norm=s=>s.replace(/\s+/g," ").trim();
+ const pins=(s,p)=>["bytes","sha256","git_blob"].every(k=>H(s)[k]===p[k]),queries=s=>[...R.mask(s).matchAll(/^#(check|print axioms)[ \t]+([^\n]+)$/gm)].map(m=>[m[1],m[2]]);
+ for(const [path,pin] of Object.entries(returned.files)){ck("whole:"+path,typeof F[path]==="string"&&pins(F[path],pin));}
+ ck("whole:31-body-files",Object.keys(returned.files).length===31);
+ ck("author:623-fresh",author.passed===623&&author.failed===0);
+ ck("author:literal",JSON.stringify(author,null,2)+"\n"===F["verification/AUTHOR_RESULT.json"]);
+ const X=JSON.parse(F["AUDIT_PROJECTION.json"]),A=JSON.parse(F["FULL_API.json"]),M=JSON.parse(F["references/Remaining12.json"]);
+ ck("status:source-only",X.status==="AUTHOR_TRANSFORMATION_ONLY_SOURCE_ONLY_UNCOMPILED"&&A.status==="AUTHOR_PREPARATION_ONLY_UNCOMPILED");
+ ck("status:two-targets",X.targets.length===2&&A.targets.length===2);
+ ck("status:no-native-claim",X.native.attempted===false&&X.native.claimed===false&&X.native.provider_execution===false&&X.native.controller_change===false);
+ const totals=[];
+ for(const T of X.targets){
+  const is3=T.key==="C3",k=T.key,label=is3?"EntryHistory":"FourteenBoundary",E=is3?{source:"a1c36773ac7b36b9adad849026b41abe5deb8ace",audit:"f89cc79a2a677f999e298198c9e76196e9c80f8f",decl:17,priv:9,pub:8,examples:107,pairs:84,body:40,literal:116,peer:601}:{source:"f83d627ee73c3d9d880e2534c9f96c15adcc21ff",audit:"c07df27786b3c8f145f18ebdd7350d8e8a14fa17",decl:11,priv:5,pub:6,examples:91,pairs:68,body:43,literal:96,peer:595};
+  const s=F["candidate/"+label+".lean"],old=F["historical/"+label+"FullAudit.lean"],a=F[T.audit_path],suffix=old.slice(s.length),ds=R.declarations(s),ad=R.declarations(a),ps=ds.filter(d=>d.visibility==="private"),pub=ds.filter(d=>d.visibility!=="private");
+  const C=JSON.parse(F["references/"+label+"Contracts.json"]),peer=JSON.parse(F["references/"+label+"PeerDecision.json"]),row=M.rows.find(x=>x.intake_label===k),api=A.targets.find(x=>x.key===k);
+  ck(k+":source-original",H(s).git_blob===E.source&&pins(s,row.source)&&pins(s,T.source));
+  ck(k+":audit-exact",H(a).git_blob===E.audit&&pins(a,T.audit));
+  ck(k+":old-full-bound",H(old).git_blob===row.FULL&&pins(old,T.original_full_audit));
+  ck(k+":old-full-source-prefix",old.startsWith(s));
+  ck(k+":source-peer-reused",peer.verification.passed===E.peer&&peer.verification.failed===0&&pins(s,peer.selected.source)&&pins(old,peer.selected.full));
+  ck(k+":source-declarations",ds.length===E.decl&&ps.length===E.priv&&pub.length===E.pub);
+  ck(k+":audit-only-alias-declarations",ad.length===E.priv&&ad.every(d=>d.kind==="theorem"&&d.visibility==="public"));
+  ck(k+":imports-exact",eq([...R.mask(a).matchAll(/^import[ \t]+([^\n]+)$/gm)].map(m=>m[1]),[T.module,"Lean.PrivateName"]));
+  ck(k+":canonical-source",T.canonical_source_path===T.module.replace(/\./g,"/")+".lean");
+  ck(k+":canonical-audit",T.canonical_audit_path===(T.module+"Audit").replace(/\./g,"/")+".lean");
+  ck(k+":options-preserved",eq((s.match(/^set_option .+$/gm)||[]),(T.prefix.match(/^set_option .+$/gm)||[])));
+  ck(k+":no-source-reelaboration",!a.includes(s)&&ds.every(d=>!a.includes(d.whole_declaration)));
+  ck(k+":no-unsafe-addition",!/\b(?:sorry|admit|axiom|native_decide|unsafe|opaque)\b/.test(R.mask(T.prefix)));
+  ck(k+":no-new-proof-search",!/\b(?:decide|omega|simp|aesop|induction|cases)\b/.test(R.mask(T.prefix)));
+  let mapped=suffix;
+  for(const b of T.aliases){ck(k+":frame-three:"+b.original_name,mapped.split(b.original_name).length-1===3);mapped=mapped.split(b.original_name).join(b.alias_name);}
+  ck(k+":whole-forward",a===T.prefix+mapped);
+  let back=a.slice(T.prefix.length);for(const b of [...T.aliases].reverse())back=back.split(b.alias_name).join(b.original_name);
+  ck(k+":whole-inverse",s+back===old&&back===suffix);
+  const rewrite=n=>T.aliases.find(b=>b.original_name===n)?.alias_name??n,q=queries(a),oq=queries(suffix);
+  ck(k+":query-order-literal",eq(q,oq.map(([kind,n])=>[kind,rewrite(n)])));
+  ck(k+":query-pairs",q.length===2*E.pairs&&q.filter(x=>x[0]==="check").length===E.pairs&&q.filter(x=>x[0]==="print axioms").length===E.pairs);
+  ck(k+":query-uniqueness",new Set(q.filter(x=>x[0]==="check").map(x=>x[1])).size===E.pairs);
+  ck(k+":complete-contract-query-set",eq(q.filter(x=>x[0]==="check").map(x=>x[1]).sort(),[...C.own,...C.used].map(c=>rewrite(c.qualified)).sort()));
+  const ex=R.auditExamples(a),ox=R.auditExamples(suffix);
+  ck(k+":all-examples-retained",ex.length===E.examples&&ox.length===E.examples);
+  ck(k+":all-example-types-literal",eq(ex.map(e=>e.raw_type),ox.map(e=>e.raw_type)));
+  ck(k+":literal-declarations",ex.length+ad.length===E.literal);
+  ck(k+":body-expansions-retained",(mapped.match(/:= Iff\.rfl/g)||[]).length+(mapped.match(/:= rfl/g)||[]).length===E.body);
+  for(const d of ps){
+   const b=T.aliases.find(x=>x.original_name===d.owner),alias=ad.find(x=>x.owner===b?.alias_name),args=R.binders(d.raw_type).arguments,c=C.own.find(x=>x.qualified===d.owner);
+   ck(k+":private-literal-type:"+d.name,b?.raw_type===d.raw_type&&alias?.raw_type===d.raw_type);
+   ck(k+":private-full-positions:"+d.name,eq(b?.arguments.arguments,args)&&eq(c?.args,args));
+   ck(k+":private-only-forwarder:"+d.name,alias?.body==="by\n  exact @"+b?.macro_name+(args.length?" "+args.join(" "):""));
+   ck(k+":private-owner:"+d.name,b?.compiled_owner===T.module&&c?.owner===T.module&&pins(s,c.owner_identity));
+   ck(k+":private-macro:"+d.name,b?.macro_source==='macro "'+b?.macro_name+'" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `'+T.module+'\n    `'+d.owner+'))'&&T.prefix.includes(b.macro_source));
+   ck(k+":private-contract-literal:"+d.name,eq(b?.private_declaration,c)&&eq(api.private_aliases.find(x=>x.original_name===d.owner),b));
+   ck(k+":private-query-pair:"+d.name,q.filter(x=>x[1]===b?.alias_name).length===2);
+  }
+  for(const d of pub){
+   const p=T.public_declarations.find(x=>x.name===d.owner),args=R.binders(d.raw_type).arguments;
+   ck(k+":public-whole-declaration:"+d.name,p?.whole_declaration===d.whole_declaration&&p?.raw_type===d.raw_type);
+   ck(k+":public-all-binders:"+d.name,eq(p?.arguments.arguments,args));
+   ck(k+":public-query-pair:"+d.name,q.filter(x=>x[1]===d.owner).length===2);
+   if(d.kind==="theorem"){const e=ex.find(x=>x.body.includes("exact "+d.owner));ck(k+":public-full-application:"+d.name,!!e&&norm(e.raw_type)===norm(d.raw_type)&&e.body.includes("exact "+d.owner+" "+args.join(" ")));}
+  }
+  ck(k+":API-qualified",api.compilation_status==="UNCOMPILED_HERE"&&api.imported_audit_review==="ROOT_INDEPENDENT_REVIEW_PENDING");
+  totals.push({key:k,module:T.module,source:H(s),audit:H(a),private_aliases:E.priv,public_declarations:E.pub,examples:E.examples,query_pairs:E.pairs,literal_declarations:E.literal,reused_source_review:E.peer});
+ }
+ const failures=out.filter(x=>!x.pass);
+ return{schema:"p196-c3-c4-imported-audit-independent-result-v1",status:failures.length?"REVIEW_FAILED":"FOCUSED_TRANSFORMATION_REVIEW_PASSED_SOURCE_ONLY",checks:out.length,passed:out.length-failures.length,failed:failures.length,checks_detail:out,targets:totals,author_reproduction:{checks:623,failed:0,literal:true},qualification:"Whole-byte reversible imported-audit transformation review. Original601/595 source/API proofs are reused, not rerun. Canonical hierarchical module staging remains required. No Lean/native execution or theorem acceptance is inferred.",execution:{lean:0,native:0,provider_compile:0,provider_replay:0,source_mathematics_reproof:0}};
+}
