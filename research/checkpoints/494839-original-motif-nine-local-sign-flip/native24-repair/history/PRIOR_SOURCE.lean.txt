@@ -1,0 +1,124 @@
+import P196.OriginalMotifPortBalance
+import P196.OriginalMotifGeometricValue
+
+/-!
+A complete preserving-nine edge changes central-defect sign.
+Its literal target has no further preserving-nine edge.
+This does not assert a full return, safety, or actual196 entry.
+SOURCE_ONLY_UNCOMPILED.
+The complete-edge constructor follows qualified OriginalMotifDefectSignFlip;
+the private singleton adapter reuses OriginalMotifNineRightDefect literally.
+-/
+namespace P196.OriginalMotifNineLocalSignFlip
+
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifGeometricValue
+open P196.OriginalMotifPortBalance
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private def input : Frame := ⟨[4], [9], [], some 10⟩
+private def output : Frame := ⟨[9], [9], [], some 0⟩
+private def port : State := ⟨0,0,1,-1,true⟩
+
+private def edge : MotifEdge input output := by
+  have h4 : Transition (initial 0) 4 port := by decide
+  have h9 : Transition port 9 port := by decide
+  have he4 : emit (initial 0) 4 port.high = 9 := by decide
+  have he9 : emit port 9 port.high = 9 := by decide
+  have hp : PairPath (initial 0) [4] [9] port := by
+    simpa only [he4] using PairPath.cons h4 (PairPath.nil port)
+  have hl : PairPath port [9] [9] port := by
+    simpa only [he9] using PairPath.cons h9 (PairPath.nil port)
+  exact {
+    overflow := 0
+    port := port
+    finish := port
+    outLeft := [9]
+    outMotif := [9]
+    outRight := []
+    bridge := []
+    added := 0
+    leftAdded := 0
+    rightAdded := 0
+    added_split := rfl
+    start_valid := by decide
+    prefixPath := hp
+    loop := hl
+    suffix := PairPath.nil port
+    terminal := by
+      change Terminal port (some 10)
+      decide
+    left_layout := rfl
+    bridge_layout := rfl
+    right_layout := rfl
+    center_layout := rfl
+  }
+
+private theorem singleton_loop_data {s : State} {q : Nat}
+    {ys : List Nat} (hp : PairPath s [q] ys s) :
+    Transition s q s ∧ ys = [emit s q s.high] := by
+  cases hp with
+  | cons hst htail =>
+    cases htail
+    exact ⟨hst, rfl⟩
+
+theorem nine_positive_defect_can_become_negative :
+    ∃ (a b : Frame) (e : MotifEdge a b),
+      a = (⟨[4], [9], [], some 10⟩ : Frame) ∧
+      b = (⟨[9], [9], [], some 0⟩ : Frame) ∧
+      e.overflow = 0 ∧
+      e.port = (⟨0,0,1,-1,true⟩ : State) ∧
+      e.finish = e.port ∧ e.outMotif = [9] ∧
+      e.added = 0 ∧ e.leftAdded = 0 ∧ e.rightAdded = 0 ∧
+      e.bridge = [] ∧
+      centralDefect a = 9 ∧ centralDefect b = -81 ∧
+      ∀ k : Nat, Ready (a.word k) ∧ stepWord (a.word k) = b.word k := by
+  refine ⟨input, output, edge, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
+  · decide
+  · decide
+  · intro k
+    simpa only [show edge.added = 0 from rfl, Nat.add_zero] using
+      motif_edge_sound edge k
+
+theorem nine_flip_target_no_preserving_edge {b : Frame}
+    (e : MotifEdge (⟨[9], [9], [], some 0⟩ : Frame) b) :
+    e.outMotif ≠ [9] := by
+  intro hout
+  have hlow : e.port.low = 0 := by
+    have hp : PairPath (initial e.overflow) [9] e.outLeft e.port :=
+      e.prefixPath
+    cases hp with
+    | cons hstep htail =>
+      cases htail
+      have h := congrArg State.low hstep.2.2.2.2
+      change e.port.low = (9 + (initial e.overflow).low) / 10 at h
+      simpa only [initial] using h
+  have hs : PairPath e.port [] e.outRight e.finish := e.suffix
+  have hfinish : e.finish = e.port := by
+    cases hs
+    rfl
+  have ht : Terminal e.port (some 0) := by
+    simpa only [hfinish] using e.terminal
+  have hhigh : e.port.high = 0 := by
+    have hh := ht.2.2.2
+    rw [hlow] at hh
+    exact hh.symm
+  have hp : PairPath e.port [9] [9] e.port := by
+    simpa only [hout] using e.loop
+  obtain ⟨hstep, hem⟩ := singleton_loop_data hp
+  have hhead := congrArg (fun xs : List Nat => xs.getD 0 0) hem
+  change (9 : Nat) = emit e.port 9 e.port.high at hhead
+  have hmass := transition_mass_balance hstep
+  rw [← hhead, hlow, hhigh] at hmass
+  omega
+
+#print axioms P196.OriginalMotifNineLocalSignFlip.nine_positive_defect_can_become_negative
+#print axioms P196.OriginalMotifNineLocalSignFlip.nine_flip_target_no_preserving_edge
+
+end P196.OriginalMotifNineLocalSignFlip
