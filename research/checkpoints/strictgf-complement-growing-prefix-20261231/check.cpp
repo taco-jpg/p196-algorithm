@@ -88,23 +88,26 @@ int main(){
  cout<<"all macro arcs "<<macro<<"; terminal states "<<terminals<<"; complement arcs "<<ce<<"\n";
  // Greatest outgoing core: exact states admitting an infinite path of
  // complement-labelled edges, equivalently reaching a directed cycle.
- vector<int> dead;for(int p=0;p<N;p++)if(!out[p])dead.push_back(p);
- for(size_t i=0;i<dead.size();i++)for(int p:rev[dead[i]])if(!--out[p])dead.push_back(p);
+ vector<int> dead,rank(N);for(int p=0;p<N;p++)if(!out[p])dead.push_back(p);
+ for(size_t i=0;i<dead.size();i++)for(int p:rev[dead[i]]){
+  rank[p]=max(rank[p],rank[dead[i]]+1);
+  if(!--out[p])dead.push_back(p);
+ }
  cout<<"infinite-complement live states "<<N-dead.size()<<"\n";
  assert(N-dead.size()==1024);
  for(int phase=0;phase<8;phase+=2){
   vector<int> Q=heads(phase);unordered_map<int,pair<int,int>> seen;
   for(int v:Q)seen[v]={-1,-1};
-  const auto nhead=Q.size();int aligned=0,good=0,first=-1;
+  const auto nhead=Q.size();int aligned=0,good=0,first=-1,maxRank=-1;
   for(size_t i=0;i<Q.size();i++){
    int v=Q[i],p=v/N,q=v%N;
-   if(q==C[p]){aligned++;if(first<0)first=v;if(out[p])good++;}
+   if(q==C[p]){aligned++;if(first<0)first=v;if(out[p])good++;else maxRank=max(maxRank,rank[p]);}
    // Exact eight-clock returning anchor: row 0 equals row 8 at this column.
    for(int x=0;x<19;x++)for(auto a:A[p][x])for(auto b:A[q][a.y])if(b.y==x){
     int z=pack(a.t,b.t);if(seen.emplace(z,make_pair(v,x)).second)Q.push_back(z);}
   }
   cout<<"phase "<<phase<<" head states "<<nhead<<" reachable "<<Q.size()
-      <<" aligned "<<aligned<<" aligned-live "<<good<<"\n";
+      <<" aligned "<<aligned<<" aligned-live "<<good<<" max complement pairs "<<maxRank<<"\n";
   assert(nhead==16&&Q.size()==234300&&good==0);
   if(first>=0){vector<int>w;for(int v=first;seen.at(v).first>=0;v=seen.at(v).first)w.push_back(seen.at(v).second);
    reverse(w.begin(),w.end());cout<<"  first finite alignment, added pairs:";for(int x:w)cout<<" "<<x;
