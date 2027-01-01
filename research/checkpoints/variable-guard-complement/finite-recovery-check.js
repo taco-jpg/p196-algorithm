@@ -1,0 +1,18 @@
+
+function R(x,m){return BigInt(x.toString().padStart(m,"0").split("").reverse().join("")||"0")}
+function raw(x,m){let s=x.toString().padStart(m,"0"),q=[];for(let i=0;i<(m>>1);i++)q.push(+s[i]+ +s[m-1-i]);return{q,c:m%2?+s[m>>1]:-1}}
+function canon(q,c){let a=q.map(x=>Math.min(x,9)),b=q.map((x,i)=>x-a[i]).reverse(),s=a.concat(c<0?[]:[c],b).join("");return BigInt(s||0)}
+function one(s,W,m){let P=10n**BigInt(m),S=W+R(W,m),eta=+(S+1n>=P),t=1-eta,g=+(s>=10||s+t>=10),q=raw(W,m),low=q.q.some(x=>x<9)||(q.c>=0&&q.c<5),safe=true;let u,z;if(!g){z=2*s+t;u=S+1n-BigInt(eta)*P;safe=!!t||low}else if(s===9){z=10;u=9n*P+S+1n}else{z=s-9;u=BigInt(18-s)*P+S;safe=s!==11||low}return{s:z,W:u,m:m+g,g,safe,eta}}
+function macro(W,m){let q=one(17,W,m),r=one(q.s,q.W,q.m),A=[q,r];if(!q.safe||!r.safe)return null;if(r.s===17)return{W:r.W,m:r.m,kind:"A",A};if(r.s!==16)return null;for(let s of [7,15,6,13,4,8,17]){r=one(r.s,r.W,r.m);A.push(r);if(r.s!==s||!r.safe)return null}return{W:r.W,m:r.m,kind:"B",A}}
+function test(m){let n=0,nb=0,good=0,examples=[];let q=Array(m>>1).fill(0);function go(i){if(i<q.length){for(let r=0;r<19;r++){q[i]=r;go(i+1)}return}for(let c=m%2?0:-1;c<(m%2?10:0);c++){let W=canon(q,c),r=macro(W,m);n++;if(!r||r.kind!=="B")continue;nb++;let z=macro(r.W,r.m),w=z&&macro(z.W,z.m);if(z&&z.kind==="A"&&w&&w.kind==="A"){good++;if(examples.length<10)examples.push({q:q.slice(),c,W:String(W),B:raw(r.W,r.m),AA:raw(w.W,w.m)})}}}go(0);return{m,n,nb,good,examples}}
+
+function track(W,m,word){let S=[W],M=[m],T=[],s=17;for(let k of word){let q=macro(W,m);if(!q||q.kind!==k)return null;let prev=s;for(let a of q.A){let type=a.g?[1,18-prev,0,0]:[0,-a.eta,1,a.eta?1:0];T.push(type);S.push(a.W);M.push(a.m);prev=a.s}W=q.W;m=q.m;s=17}let C=[];for(let i=0;i<Math.floor(M[0]/2);i++){let Q=S.map((x,j)=>{let s=x.toString().padStart(M[j],"0");return[+s[i],+s[s.length-1-i]]}),r=Q.map(([a,b])=>a+b);C.push({i,T:T.map(x=>x.slice()),r});for(let j=0;j<T.length;j++){let[g,k,e,n]=T[j],h=Q[j+1][0],t=(r[j]+e)%10;T[j]=[g,10*k+r[j]-(g?10:1)*h,+(r[j]+e>=10),n*(r[j]>=9?1:0)];if(Q[j+1][1]!==t)throw Error("tail")}}C.push({i:C.length,T:T.map(x=>x.slice()),r:null});return{C,S:S.map(String),M}}
+function loop(T){let O=[];for(let x=0;x<19;x++){let r=x,A=[r],ok=true;for(let[g,k,e,n]of T){let z=9*k+r,p=g?10:1;if(z%p){ok=false;break}let h=z/p;if(h<0||h>9||+(r+e>=10)!==e||(n&&r<9)){ok=false;break}r=h+(r+e)%10;A.push(r)}if(ok)O.push(A)}return O}
+
+function assert(c,m){if(!c)throw Error(m)}
+function val(m,W){let P=10n**BigInt(m);return 9n*10n*P+10n*(P-1n-W)+8n}
+function literal(W,m,word){let P=track(W,m,word);assert(P!==null,"formal recurrence");let n=val(m,W),A=[String(n)],G=[];for(let i=0;i<P.M.length-1;i++){let q=n.toString();assert(q!==q.split("").reverse().join(""),"nonpal source");n+=BigInt(q.split("").reverse().join(""));G.push(String(n).length-q.length);A.push(String(n));}assert(n===val(P.M.at(-1),BigInt(P.S.at(-1))),"actual full guard return");assert(n.toString()!==n.toString().split("").reverse().join(""),"nonpal endpoint");return{A,G:G.join(""),out:raw(BigInt(P.S.at(-1)),P.M.at(-1)),n}}
+let A=literal(970n,3,"BAA");assert(A.G==="1010101001010"&&A.A.at(-1)==="92778887828","BAA");
+let B=literal(9948n,4,"B"),C=literal(7090000n,7,"A");assert(JSON.stringify(B.out)===JSON.stringify(C.out),"folded alias");
+function step(n){return n+BigInt(n.toString().split("").reverse().join(""))}assert(step(B.n)===step(C.n),"literal common next");
+console.log(JSON.stringify({BAA:{A:A.A,G:A.G},coalescence:{long:B.A,short:C.A,folded:B.out,commonNext:String(step(B.n))}}));console.log("PASS finite actual guard recovery and unequal-time common-next")
