@@ -78,8 +78,7 @@ theorem two_long_runs_boundary (rs : List Run) (i j H : Nat)
           have hne : a ≠ b := by
             intro he
             apply hr.2.1
-            rw [ht,he]
-            rfl
+            simp [ht,he]
           refine ⟨[],ys,a,b,n,?_,hn,?_,hne⟩
           · simp only [expand,List.nil_append,ht]
           · simpa only [ht] using hrest
