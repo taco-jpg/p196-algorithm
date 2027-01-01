@@ -105,3 +105,31 @@ for a,c,g,outer in product(range(1,19),range(2),range(2),(False,True)):
     assert 4*d+p(a)<=p(b)+(4*int(outer) if g else 1)
 ```
 144 local arithmetic cases pass. Independent direct whole-integer reverse-add tests passed on 20,736 paired-front configurations, 2,592 virtual-center configurations, and 31,104 centered mass/alternating-charge cut identities (both 0 and 18, both parities, both carry directions). Those tests corroborate the all-width algebraic proof; they are not the proof's scope.
+
+
+## 6. Four independent stocks: delayed second high birth
+
+The one-selector construction can be strengthened without a contact scan. Insert an independent nine stock before a two-column gate [p,h], followed by another independent nine stock. Use (p,h,z)=(1,10,6), (1,11,5), or (2,10,5). Set p1=2p+2, h1=2h-20, p2=2p1+1, h2=2h1, z1=2z-9, z2=2z1. Define C2zero=C2.take(24)++[0]=comp(A2) exactly. For all u,v,x,w>=0 the genuine first two F transitions are:
+```
+A0 9^(u+5) B0 18^(v+5) C0 9^(x+5) [p,h] 9^(w+5) D0 ; z
+A1 9^(u+13) B1 18^(v+5) C1 9^(x+9) [p1,h1] 9^(w+8) ; z1
+A2 9^(u+13) B2 18^(v+5) C2zero 9^(x+9) [p2,h2] 18^(w+8) ; z2
+```
+At first F both inner nine stocks are opposed10: the low p forces high carry zero for X, and high h forces low carry one for Y. The gate emits p1,h1 with p1<=6,h1<=2. At second F X stays opposed10 and Y is matched00, giving the first high birth. The changed high port on the last 10 of C1 changes just its final output 1 to 0. The gate emits p2,h2 because its first coefficient sees incoming low carry one and high zero, its second sees both zero. The true center is included exactly as in section 1. Initial inner mass without stocks is 321+p+h+22+z=360; at the next two rows it is 236+p1+h1+z1=243 and 228+p2+h2+z2=243. Both independent resources retain charge-neutral combined interior.
+
+The third F now has low carry zero for X because C2zero ends in zero. For the first two gates p2=9 and h2=0 or4, so its high carry is also zero: X becomes a second fresh 18 stock. For the third gate p2=13, the high carry is one and X remains nine on this clock; the next flat changes the gate to allow a delayed second high birth. Y and the old high stock stay protected. Exact repeated cuts [30,64,98,105] validate all four initial P29 flat transitions at arbitrary independent parameters. The maximal runs containing these cuts at the last three clocks are:
+```
+gate         t   outer9   old18   X          Y         center digit
+(1,10,6)     2   u+13     v+5     9:x+10     18:w+8    6
+             3   u+13     v+5     18:x+10    18:w+7    3
+             4   u+13     v+5     18:x+8     18:w+6    7
+(1,11,5)     2   u+13     v+5     9:x+10     18:w+8    2
+             3   u+13     v+5     18:x+10    18:w+6    5
+             4   u+13     v+5     18:x+9     18:w+6    1
+(2,10,5)     2   u+13     v+5     9:x+9      18:w+8    2
+             3   u+13     v+5     9:x+9      18:w+6    5
+             4   u+13     v+5     18:x+9     18:w+6    1
+```
+The next actual clock is G in each case. The table counts maximal runs, not disjoint symbolic cuts that accidentally overlap. The two fresh high stocks remain separated by nonextreme gate coefficients. Source candidate [P29FourStockOddSelector.lean](P29FourStockOddSelector.lean), exact commit c9e23a7fdd44d229df19ca72a8819a488545a0c6, uses original CompleteStep/Valid for each of the four edges and exact center coefficients. 288 arithmetic assertions independently passed, including actual big-integer orbits for four different parameter quadruples, both physical exits, all four repeat cuts, all three gates and the next G guard. The Lean source is not yet compiled/replayed.
+
+This supplies an all-parameter sequential birth of two fresh high stocks, with an independent retained nine stock at intermediate stages and the original outer nine throughout. It is a genuine spare-reservoir supplier, not an infinite exchange: no actual variable-time return from its output to any selector entry is established. The next obligation is a contact-induced wall/center reset that restores at least one nine supplier before the independent old and fresh high stocks are all exhausted.
