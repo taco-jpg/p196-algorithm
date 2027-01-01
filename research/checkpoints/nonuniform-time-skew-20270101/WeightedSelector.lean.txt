@@ -1,0 +1,57 @@
+import P196.Foundations.LychrelDigitSums
+
+/- Source draft only: not yet checked by Lean 4.19.0. -/
+namespace Lychrel196
+namespace NonuniformTimeSkew
+
+theorem orbit_add_local (n i j : Nat) :
+    orbit n (i+j) = orbit (orbit n i) j := by
+  induction j with
+  | zero => simp [orbit]
+  | succ j ih => simp [Nat.add_succ, orbit, ih]
+
+/-- Weighted coalescence. The prefix need only be safe on the source;
+strong induction proves safety of the common image. -/
+theorem existence_of_weighted_selector
+    (C : Nat → Prop) (rank : Nat → Nat)
+    (seed : ∃ x, C x)
+    (renew : ∀ x, C x → ∃ y a b, C y ∧
+      a + rank y < b + rank x ∧
+      orbit x b = orbit y a ∧
+      ∀ i, i < b → ¬ Palindrome (orbit x i)) :
+    DecimalLychrelExistence := by
+  have safe : ∀ t : Nat, ∀ x k : Nat, C x →
+      k + rank x = t → ¬ Palindrome (orbit x k) := by
+    intro t
+    induction t using Nat.strongRecOn with
+    | ind t ih =>
+      intro x k hx ht
+      obtain ⟨y, a, b, hy, hab, heq, hp⟩ := renew x hx
+      by_cases hk : k < b
+      · exact hp k hk
+      · let j := a + (k-b)
+        have hj : j + rank y < t := by
+          dsimp [j]
+          omega
+        have hsplit : k = b + (k-b) := by omega
+        have ho : orbit x k = orbit y j := by
+          calc
+            orbit x k = orbit x (b+(k-b)) := congrArg (orbit x) hsplit
+            _ = orbit (orbit x b) (k-b) := orbit_add_local x b (k-b)
+            _ = orbit (orbit y a) (k-b) := by rw [heq]
+            _ = orbit y j := (orbit_add_local y a (k-b)).symm
+        rw [ho]
+        exact ih (j + rank y) hj y j hy rfl
+  obtain ⟨x, hx⟩ := seed
+  exact ⟨x, fun k => safe (k + rank x) x k hx rfl⟩
+
+theorem nine_shift (n : Nat)
+    (h : reverse10 (step n) = 9*n)
+    (hshift : reverse10 (10*n) = reverse10 n) :
+    orbit n 2 = step (10*n) := by
+  change step (step n) = step (10*n)
+  unfold step at *
+  omega
+
+end NonuniformTimeSkew
+end Lychrel196
