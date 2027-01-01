@@ -1,0 +1,899 @@
+{
+  "schema": "P196_ORIGINAL_ORBIT_CLUSTER_COMPLETE_API_V1",
+  "status": "COMPLETE_SOURCE_DRIVER_API_NATIVE_PENDING_DISTINCT_API_PEER_PENDING",
+  "subject": {
+    "module": "P196.CarrySwitchOriginalOrbitCluster",
+    "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+    "source": {
+      "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+      "bytes": 10363,
+      "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+    },
+    "driver": {
+      "git_blob": "1e3f5c15c600dbc77b962524346d2b51774d694e",
+      "bytes": 2658,
+      "sha256": "bce7f3a6ae5b9449d1769b58522d3b6821ab5fbd587708358572b7f9c62ea66a"
+    },
+    "driver_module": "P196.CarrySwitchOriginalOrbitClusterImportedPublicTypes"
+  },
+  "ownership": {
+    "source_and_driver_author": "Root494",
+    "metadata_author": "Runtime",
+    "independent_body_reviewer": "Frontier",
+    "independent_final_API_reviewer": "Frontier"
+  },
+  "counts": {
+    "source_bytes": 10363,
+    "driver_bytes": 2658,
+    "declarations": 8,
+    "private_declarations": 4,
+    "public_types": 4,
+    "definition_equality_examples": 2,
+    "theorem_examples": 2,
+    "ordered_audits": 2,
+    "complete_defining_contracts": 25,
+    "whole_defining_sources": 12,
+    "qualified_provider_modules": 36,
+    "qualified_provider_object_bytes": 28869680,
+    "complete_modules_including_own": 37,
+    "pending_parent_modules": 0,
+    "author_static_comparisons": 531,
+    "findings": 0
+  },
+  "whole_source_utf8": "import P196.CarrySwitchConditionedActual\nimport P196.CarrySwitchOriginalPeriodicFamily\n\n/-! Original-row clusters of one cofinal sequence of full Candidates.\nThe extraction retains the sequence index and original time simultaneously.\nA stable-rank forward orbit either repeats as a full Candidate or has a\nstrictly higher-rank actual cluster along that same orbit. No fixed finite\ncontact coordinate or physical wire is assumed to persist.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalOrbitCluster\n\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchOriginalRuns\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchMaximalRuns\nopen N152CarrySeparation.CarrySwitchGlobalRank\nopen N152CarrySeparation.CarrySwitchGlobalRankTransport\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate ActualProfile rank)\nopen N152CarrySeparation.CarrySwitchConditionedActual (conditioned_actual_profile)\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate iterate_add)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- One complete Candidate realized at the supplied original time and reserve. -/\ndef CandidateAt (q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (K n : Nat) : Prop :=\n  ActualControl q L threshold c.1.1 c.1.2 K n ∧\n    ∀ i, coordinateMatch (c.2 i) K\n      (actualLengths q L c.1.1.length n i)\n\n/-- Both profiles use the SAME original row. The sequence index and original\ntime tend to infinity together with every infinite-coordinate reserve. -/\ndef OrbitCluster (q : Nat → Nat) (L threshold : Nat)\n    (xs : Nat → Candidate) (u : Candidate) : Prop :=\n  ∀ K : Nat, ∃ j n : Nat, K ≤ j ∧ K ≤ n ∧\n    CandidateAt q L threshold (xs j) K n ∧\n    CandidateAt q L threshold u K n\n\n/-- Qualified conditioned extraction applied to late members of an arbitrary\nsequence of actual full Candidates. No independent realizations are joined. -/\ntheorem cofinal_actual_candidate_cluster\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (xs : Nat → Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (xs j)) :\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      OrbitCluster q L threshold xs u := by\n  let R : Nat → Nat → Prop := fun K n =>\n    ∃ j : Nat, K ≤ j ∧ CandidateAt q L threshold (xs j) K n\n  have hDown : Downward R := by\n    intro A C n hAC h\n    obtain ⟨j,hCj,hAt⟩ := h\n    refine ⟨j,Nat.le_trans hAC hCj,hAt.1,?_⟩\n    intro i\n    exact coordinateMatch_downward ((xs j).2 i) A C\n      (actualLengths q L (xs j).1.1.length n i) hAC (hAt.2 i)\n  have hLive : Live R := by\n    intro K\n    obtain ⟨n,hn,hControl,hMatch⟩ := hActual K K\n    exact ⟨n,hn,K,Nat.le_refl K,hControl,hMatch⟩\n  obtain ⟨pattern,center,hPattern,hCenter,p,hJoint⟩ :=\n    conditioned_actual_profile q L B threshold ha hLow R hDown hLive\n  let u : Candidate := ⟨(pattern,center),p⟩\n  refine ⟨u,?_,?_⟩\n  · intro K\n    obtain ⟨n,hn,⟨hR,hControl⟩,hMatch⟩ := hJoint K\n    exact ⟨n,hn,hControl,hMatch⟩\n  · intro K\n    obtain ⟨n,hn,⟨hR,hControl⟩,hMatch⟩ := hJoint K\n    obtain ⟨j,hKj,hAt⟩ := hR\n    exact ⟨j,n,hKj,hn,hAt,hControl,hMatch⟩\n\n/- A bound for the finite entries of this one profile. The generic cofinal\nselection and maximal-profile principles are imported, not reproved. -/\nprivate theorem finite_value_bound (d : Nat) :\n    ∀ p : Fin d → Option Nat,\n      ∃ M : Nat, ∀ i a, p i = some a → a < M := by\n  induction d with\n  | zero =>\n      intro p\n      refine ⟨0,?_⟩\n      intro i\n      exact Fin.elim0 i\n  | succ d ih =>\n      intro p\n      obtain ⟨M,hM⟩ := ih (fun i => p i.succ)\n      refine ⟨max M ((p 0).getD 0+1),?_⟩\n      intro i\n      refine Fin.cases ?_ ?_ i\n      · intro a ha\n        have hValue : (p 0).getD 0 = a :=\n          congrArg (fun o : Option Nat => o.getD 0) ha\n        have hHead : a < (p 0).getD 0+1 := by omega\n        exact Nat.lt_of_lt_of_le hHead\n          (Nat.le_max_right M ((p 0).getD 0+1))\n      · intro j a ha\n        exact Nat.lt_of_lt_of_le (hM j a ha)\n          (Nat.le_max_left M ((p 0).getD 0+1))\n\n/- Rank equality alone does not identify finite values. The SAME-vector\nrealization and the target's strict finite-value bound supply that fact. -/\nprivate theorem profiles_equal_of_joint_realization\n    (d K : Nat) (p u : Fin d → Option Nat) (x : Fin d → Nat)\n    (hBound : ∀ i a, u i = some a → a < K)\n    (hP : ∀ i, coordinateMatch (p i) K (x i))\n    (hU : ∀ i, coordinateMatch (u i) K (x i))\n    (hRank : infiniteRank d u ≤ infiniteRank d p) :\n    p = u := by\n  have hExt : Extends p u := by\n    intro i hpi\n    cases hui : u i with\n    | none => rfl\n    | some a =>\n        have hLarge : K ≤ x i := by\n          simpa only [hpi,coordinateMatch] using hP i\n        have hFixed : x i = a := by\n          simpa only [hui,coordinateMatch] using hU i\n        have hSmall := hBound i a hui\n        omega\n  have hBack : Extends u p :=\n    extends_reverse_of_rank_le d p u hExt hRank\n  funext i\n  cases hpi : p i with\n  | none =>\n      exact (hExt i hpi).symm\n  | some b =>\n      cases hui : u i with\n      | none =>\n          have h := hBack i hui\n          rw [hpi] at h\n          contradiction\n      | some a =>\n          have hPValue : x i = b := by\n            simpa only [hpi,coordinateMatch] using hP i\n          have hUValue : x i = a := by\n            simpa only [hui,coordinateMatch] using hU i\n          exact congrArg some (by omega : b = a)\n\nprivate theorem candidates_equal_of_joint_realization\n    (q : Nat → Nat) (L threshold K n : Nat) (c u : Candidate)\n    (hBound : ∀ i a, u.2 i = some a → a < K)\n    (hc : CandidateAt q L threshold c K n)\n    (hu : CandidateAt q L threshold u K n)\n    (hRank : rank u ≤ rank c) :\n    c = u := by\n  rcases c with ⟨⟨sourcePattern,sourceCenter⟩,sourceProfile⟩\n  rcases u with ⟨⟨targetPattern,targetCenter⟩,targetProfile⟩\n  have hPattern : sourcePattern = targetPattern :=\n    hc.1.2.1.symm.trans hu.1.2.1\n  have hCenter : sourceCenter = targetCenter :=\n    hc.1.2.2.symm.trans hu.1.2.2\n  cases hPattern\n  cases hCenter\n  have hProfiles : sourceProfile = targetProfile :=\n    profiles_equal_of_joint_realization sourcePattern.length K\n      sourceProfile targetProfile\n      (actualLengths q L sourcePattern.length n)\n      hBound hc.2 hu.2 hRank\n  cases hProfiles\n  rfl\n\nprivate theorem injective_cluster_rank_strict\n    (q : Nat → Nat) (L threshold r : Nat)\n    (xs : Nat → Candidate) (u : Candidate)\n    (hRanks : ∀ j, rank (xs j) = r)\n    (hInjective : ∀ a b, xs a = xs b → a = b)\n    (hCluster : OrbitCluster q L threshold xs u) :\n    r < rank u := by\n  apply Classical.byContradiction\n  intro hNot\n  have hLe : rank u ≤ r := by omega\n  obtain ⟨M,hM⟩ := finite_value_bound u.1.1.length u.2\n  obtain ⟨j,n,hMj,hMn,hJ,hU⟩ := hCluster M\n  have hRankJ : rank u ≤ rank (xs j) := by\n    rw [hRanks j]\n    exact hLe\n  have hEqual : xs j = u :=\n    candidates_equal_of_joint_realization q L threshold M n\n      (xs j) u hM hJ hU hRankJ\n  obtain ⟨k,m,hKk,hKm,hK,hU'⟩ := hCluster (max M (j+1))\n  have hM' : ∀ i a, u.2 i = some a → a < max M (j+1) := by\n    intro i a ha\n    exact Nat.lt_of_lt_of_le (hM i a ha) (Nat.le_max_left M (j+1))\n  have hRankK : rank u ≤ rank (xs k) := by\n    rw [hRanks k]\n    exact hLe\n  have hEqual' : xs k = u :=\n    candidates_equal_of_joint_realization q L threshold (max M (j+1)) m\n      (xs k) u hM' hK hU' hRankK\n  have hIndex : j = k :=\n    hInjective j k (hEqual.trans hEqual'.symm)\n  have hGap : j+1 ≤ k :=\n    Nat.le_trans (Nat.le_max_right M (j+1)) hKk\n  omega\n\n/-- A stable-rank actual forward orbit either has an exact periodic full\nCandidate tail, or a strictly larger-rank actual cluster with cofinal joint\nrealizations of members of THIS orbit. The latter is not an arbitrary\nmaximal-mask extension and does not assert a preserved changing finite cap. -/\ntheorem actual_stable_orbit_cluster_alternative\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (F : Candidate → Candidate) (d : Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (iterate F j d))\n    (hStable : ∀ j, rank (iterate F j d) = rank d) :\n    (∃ a p : Nat, 0 < p ∧\n      ∀ j : Nat, iterate F (a+p+j) d = iterate F (a+j) d) ∨\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      rank d < rank u ∧\n      OrbitCluster q L threshold (fun j => iterate F j d) u := by\n  classical\n  let xs : Nat → Candidate := fun j => iterate F j d\n  by_cases hRepeat : ∃ a b : Nat, a < b ∧ xs a = xs b\n  · obtain ⟨a,b,hab,hEqual⟩ := hRepeat\n    have hReturn : iterate F (a+(b-a)) d = iterate F a d := by\n      have hSum : a+(b-a)=b := by omega\n      rw [hSum]\n      exact hEqual.symm\n    left\n    refine ⟨a,b-a,by omega,?_⟩\n    intro j\n    calc\n      iterate F (a+(b-a)+j) d =\n          iterate F j (iterate F (a+(b-a)) d) :=\n        iterate_add F (a+(b-a)) j d\n      _ = iterate F j (iterate F a d) :=\n        congrArg (iterate F j) hReturn\n      _ = iterate F (a+j) d := (iterate_add F a j d).symm\n  · have hInjective : ∀ a b : Nat, xs a = xs b → a = b := by\n      intro a b hEqual\n      by_cases hlt : a < b\n      · exact False.elim (hRepeat ⟨a,b,hlt,hEqual⟩)\n      · by_cases hgt : b < a\n        · exact False.elim (hRepeat ⟨b,a,hgt,hEqual.symm⟩)\n        · omega\n    obtain ⟨u,hu,hCluster⟩ :=\n      cofinal_actual_candidate_cluster q L B threshold ha hLow xs hActual\n    right\n    exact ⟨u,hu,injective_cluster_rank_strict q L threshold (rank d)\n      xs u hStable hInjective hCluster,hCluster⟩\n\n#print axioms cofinal_actual_candidate_cluster\n#print axioms actual_stable_orbit_cluster_alternative\n\nend N152CarrySeparation.CarrySwitchOriginalOrbitCluster\n",
+  "own_declarations": [
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "name": "CandidateAt",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.CandidateAt",
+      "kind": "def",
+      "visibility": "public",
+      "private": false,
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "source_start_utf16": 1462,
+      "source_end_utf16": 1681,
+      "source_start_byte": 1462,
+      "source_end_byte": 1687,
+      "full_header": "def CandidateAt (q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (K n : Nat) : Prop",
+      "full_type": "(q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (K n : Nat) : Prop",
+      "full_declaration": "def CandidateAt (q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (K n : Nat) : Prop :=\n  ActualControl q L threshold c.1.1 c.1.2 K n ∧\n    ∀ i, coordinateMatch (c.2 i) K\n      (actualLengths q L c.1.1.length n i)",
+      "header_identity": {
+        "git_blob": "db3ae3b0d629f31ede61963ff96b2f03e23a0d65",
+        "bytes": 92,
+        "sha256": "057a5e71c50e81910415f846319dd6487662f33adcb8ce171101e81db37e5ca7"
+      },
+      "declaration_identity": {
+        "git_blob": "97b7b7c479433a201674bd18e8967f3e96a0deab",
+        "bytes": 225,
+        "sha256": "6c1a19f5c5795ee9c3794dcda47521247ac42ee6e7c8120b8338910f66a1b860"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "c",
+        "K",
+        "n"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "name": "OrbitCluster",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.OrbitCluster",
+      "kind": "def",
+      "visibility": "public",
+      "private": false,
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "source_start_utf16": 1834,
+      "source_end_utf16": 2060,
+      "source_start_byte": 1840,
+      "source_end_byte": 2084,
+      "full_header": "def OrbitCluster (q : Nat → Nat) (L threshold : Nat)\n    (xs : Nat → Candidate) (u : Candidate) : Prop",
+      "full_type": "(q : Nat → Nat) (L threshold : Nat)\n    (xs : Nat → Candidate) (u : Candidate) : Prop",
+      "full_declaration": "def OrbitCluster (q : Nat → Nat) (L threshold : Nat)\n    (xs : Nat → Candidate) (u : Candidate) : Prop :=\n  ∀ K : Nat, ∃ j n : Nat, K ≤ j ∧ K ≤ n ∧\n    CandidateAt q L threshold (xs j) K n ∧\n    CandidateAt q L threshold u K n",
+      "header_identity": {
+        "git_blob": "95f91b622f793522cf99df5a8803a8288b8d9a57",
+        "bytes": 106,
+        "sha256": "666e615043d969bf405d7f88e40a618547732946970004a9d442fec318a8af70"
+      },
+      "declaration_identity": {
+        "git_blob": "6fae468c23cbd19a54fce77f44cc6e99868a2af4",
+        "bytes": 244,
+        "sha256": "4073eeae597dbcf7962f3c23ef67089ace73a0268b882a15e895693b27e527f9"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "xs",
+        "u"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "name": "cofinal_actual_candidate_cluster",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.cofinal_actual_candidate_cluster",
+      "kind": "theorem",
+      "visibility": "public",
+      "private": false,
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "source_start_utf16": 2218,
+      "source_end_utf16": 3533,
+      "source_start_byte": 2242,
+      "source_end_byte": 3643,
+      "full_header": "theorem cofinal_actual_candidate_cluster\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (xs : Nat → Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (xs j)) :\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      OrbitCluster q L threshold xs u",
+      "full_type": "(q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (xs : Nat → Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (xs j)) :\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      OrbitCluster q L threshold xs u",
+      "full_declaration": "theorem cofinal_actual_candidate_cluster\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (xs : Nat → Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (xs j)) :\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      OrbitCluster q L threshold xs u := by\n  let R : Nat → Nat → Prop := fun K n =>\n    ∃ j : Nat, K ≤ j ∧ CandidateAt q L threshold (xs j) K n\n  have hDown : Downward R := by\n    intro A C n hAC h\n    obtain ⟨j,hCj,hAt⟩ := h\n    refine ⟨j,Nat.le_trans hAC hCj,hAt.1,?_⟩\n    intro i\n    exact coordinateMatch_downward ((xs j).2 i) A C\n      (actualLengths q L (xs j).1.1.length n i) hAC (hAt.2 i)\n  have hLive : Live R := by\n    intro K\n    obtain ⟨n,hn,hControl,hMatch⟩ := hActual K K\n    exact ⟨n,hn,K,Nat.le_refl K,hControl,hMatch⟩\n  obtain ⟨pattern,center,hPattern,hCenter,p,hJoint⟩ :=\n    conditioned_actual_profile q L B threshold ha hLow R hDown hLive\n  let u : Candidate := ⟨(pattern,center),p⟩\n  refine ⟨u,?_,?_⟩\n  · intro K\n    obtain ⟨n,hn,⟨hR,hControl⟩,hMatch⟩ := hJoint K\n    exact ⟨n,hn,hControl,hMatch⟩\n  · intro K\n    obtain ⟨n,hn,⟨hR,hControl⟩,hMatch⟩ := hJoint K\n    obtain ⟨j,hKj,hAt⟩ := hR\n    exact ⟨j,n,hKj,hn,hAt,hControl,hMatch⟩",
+      "header_identity": {
+        "git_blob": "ed5808a1cee57b530641eb7f668b2b1480b7b2c4",
+        "bytes": 417,
+        "sha256": "de8fe7f8ea604d300951d612ffe9b426ec9eeabebc77f3d79cc4614160b248e4"
+      },
+      "declaration_identity": {
+        "git_blob": "7db4eaa19ef40b830595c1495a20a5a3f842ea86",
+        "bytes": 1401,
+        "sha256": "48252b484d4b639f8444eb3d78c212f8648ba450211a6bb343258e9502caa4f5"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "B",
+        "threshold",
+        "ha",
+        "hLow",
+        "xs",
+        "hActual"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "name": "finite_value_bound",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.finite_value_bound",
+      "kind": "theorem",
+      "visibility": "private",
+      "private": true,
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "source_start_utf16": 3682,
+      "source_end_utf16": 4443,
+      "source_start_byte": 3792,
+      "source_end_byte": 4577,
+      "full_header": "private theorem finite_value_bound (d : Nat) :\n    ∀ p : Fin d → Option Nat,\n      ∃ M : Nat, ∀ i a, p i = some a → a < M",
+      "full_type": "(d : Nat) :\n    ∀ p : Fin d → Option Nat,\n      ∃ M : Nat, ∀ i a, p i = some a → a < M",
+      "full_declaration": "private theorem finite_value_bound (d : Nat) :\n    ∀ p : Fin d → Option Nat,\n      ∃ M : Nat, ∀ i a, p i = some a → a < M := by\n  induction d with\n  | zero =>\n      intro p\n      refine ⟨0,?_⟩\n      intro i\n      exact Fin.elim0 i\n  | succ d ih =>\n      intro p\n      obtain ⟨M,hM⟩ := ih (fun i => p i.succ)\n      refine ⟨max M ((p 0).getD 0+1),?_⟩\n      intro i\n      refine Fin.cases ?_ ?_ i\n      · intro a ha\n        have hValue : (p 0).getD 0 = a :=\n          congrArg (fun o : Option Nat => o.getD 0) ha\n        have hHead : a < (p 0).getD 0+1 := by omega\n        exact Nat.lt_of_lt_of_le hHead\n          (Nat.le_max_right M ((p 0).getD 0+1))\n      · intro j a ha\n        exact Nat.lt_of_lt_of_le (hM j a ha)\n          (Nat.le_max_left M ((p 0).getD 0+1))",
+      "header_identity": {
+        "git_blob": "2984e61e344befe7ea8da8288813e31be6953fa4",
+        "bytes": 131,
+        "sha256": "f897096c00406493aacf30a8a2a81a72f96ab02e1e0bf8673f65cbdcdff769cd"
+      },
+      "declaration_identity": {
+        "git_blob": "1cf900b115a457180fa31aee6b379475bfc83025",
+        "bytes": 785,
+        "sha256": "ed0765b71e1aeb39a58abb972069cb5e4f4978c808693fddee61ab9247982c78"
+      },
+      "explicit_arguments": [
+        "d"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "name": "profiles_equal_of_joint_realization",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.profiles_equal_of_joint_realization",
+      "kind": "theorem",
+      "visibility": "private",
+      "private": true,
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "source_start_utf16": 4593,
+      "source_end_utf16": 5795,
+      "source_start_byte": 4727,
+      "source_end_byte": 5945,
+      "full_header": "private theorem profiles_equal_of_joint_realization\n    (d K : Nat) (p u : Fin d → Option Nat) (x : Fin d → Nat)\n    (hBound : ∀ i a, u i = some a → a < K)\n    (hP : ∀ i, coordinateMatch (p i) K (x i))\n    (hU : ∀ i, coordinateMatch (u i) K (x i))\n    (hRank : infiniteRank d u ≤ infiniteRank d p) :\n    p = u",
+      "full_type": "(d K : Nat) (p u : Fin d → Option Nat) (x : Fin d → Nat)\n    (hBound : ∀ i a, u i = some a → a < K)\n    (hP : ∀ i, coordinateMatch (p i) K (x i))\n    (hU : ∀ i, coordinateMatch (u i) K (x i))\n    (hRank : infiniteRank d u ≤ infiniteRank d p) :\n    p = u",
+      "full_declaration": "private theorem profiles_equal_of_joint_realization\n    (d K : Nat) (p u : Fin d → Option Nat) (x : Fin d → Nat)\n    (hBound : ∀ i a, u i = some a → a < K)\n    (hP : ∀ i, coordinateMatch (p i) K (x i))\n    (hU : ∀ i, coordinateMatch (u i) K (x i))\n    (hRank : infiniteRank d u ≤ infiniteRank d p) :\n    p = u := by\n  have hExt : Extends p u := by\n    intro i hpi\n    cases hui : u i with\n    | none => rfl\n    | some a =>\n        have hLarge : K ≤ x i := by\n          simpa only [hpi,coordinateMatch] using hP i\n        have hFixed : x i = a := by\n          simpa only [hui,coordinateMatch] using hU i\n        have hSmall := hBound i a hui\n        omega\n  have hBack : Extends u p :=\n    extends_reverse_of_rank_le d p u hExt hRank\n  funext i\n  cases hpi : p i with\n  | none =>\n      exact (hExt i hpi).symm\n  | some b =>\n      cases hui : u i with\n      | none =>\n          have h := hBack i hui\n          rw [hpi] at h\n          contradiction\n      | some a =>\n          have hPValue : x i = b := by\n            simpa only [hpi,coordinateMatch] using hP i\n          have hUValue : x i = a := by\n            simpa only [hui,coordinateMatch] using hU i\n          exact congrArg some (by omega : b = a)",
+      "header_identity": {
+        "git_blob": "0596581392611fc1e1831144229dcabf9a39a584",
+        "bytes": 323,
+        "sha256": "8d063f19955f239b87e29f9bb98196254f56440f176359b220818af2287ed942"
+      },
+      "declaration_identity": {
+        "git_blob": "dc7f505dabeda3ed717acc4c4450de51c2f8f6c1",
+        "bytes": 1218,
+        "sha256": "15e85ed7fc5a3a56f0d3e152c4e372dd1c3cfbbbce62c365842deb72d54bed68"
+      },
+      "explicit_arguments": [
+        "d",
+        "K",
+        "p",
+        "u",
+        "x",
+        "hBound",
+        "hP",
+        "hU",
+        "hRank"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "name": "candidates_equal_of_joint_realization",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.candidates_equal_of_joint_realization",
+      "kind": "theorem",
+      "visibility": "private",
+      "private": true,
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "source_start_utf16": 5797,
+      "source_end_utf16": 6662,
+      "source_start_byte": 5947,
+      "source_end_byte": 6836,
+      "full_header": "private theorem candidates_equal_of_joint_realization\n    (q : Nat → Nat) (L threshold K n : Nat) (c u : Candidate)\n    (hBound : ∀ i a, u.2 i = some a → a < K)\n    (hc : CandidateAt q L threshold c K n)\n    (hu : CandidateAt q L threshold u K n)\n    (hRank : rank u ≤ rank c) :\n    c = u",
+      "full_type": "(q : Nat → Nat) (L threshold K n : Nat) (c u : Candidate)\n    (hBound : ∀ i a, u.2 i = some a → a < K)\n    (hc : CandidateAt q L threshold c K n)\n    (hu : CandidateAt q L threshold u K n)\n    (hRank : rank u ≤ rank c) :\n    c = u",
+      "full_declaration": "private theorem candidates_equal_of_joint_realization\n    (q : Nat → Nat) (L threshold K n : Nat) (c u : Candidate)\n    (hBound : ∀ i a, u.2 i = some a → a < K)\n    (hc : CandidateAt q L threshold c K n)\n    (hu : CandidateAt q L threshold u K n)\n    (hRank : rank u ≤ rank c) :\n    c = u := by\n  rcases c with ⟨⟨sourcePattern,sourceCenter⟩,sourceProfile⟩\n  rcases u with ⟨⟨targetPattern,targetCenter⟩,targetProfile⟩\n  have hPattern : sourcePattern = targetPattern :=\n    hc.1.2.1.symm.trans hu.1.2.1\n  have hCenter : sourceCenter = targetCenter :=\n    hc.1.2.2.symm.trans hu.1.2.2\n  cases hPattern\n  cases hCenter\n  have hProfiles : sourceProfile = targetProfile :=\n    profiles_equal_of_joint_realization sourcePattern.length K\n      sourceProfile targetProfile\n      (actualLengths q L sourcePattern.length n)\n      hBound hc.2 hu.2 hRank\n  cases hProfiles\n  rfl",
+      "header_identity": {
+        "git_blob": "2710b7054f1d489153fd0dad1a0ab1bde39230cb",
+        "bytes": 296,
+        "sha256": "2c99d718114699838561a7bb324911af8b76c4593b1da306acc2cac01a46d9ff"
+      },
+      "declaration_identity": {
+        "git_blob": "6c886afeb2277a40e151e207373b317024805c77",
+        "bytes": 889,
+        "sha256": "1bc58f653180ed321559e35bf27be5ad1a7558c0a460eba6591c32274049a09b"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "K",
+        "n",
+        "c",
+        "u",
+        "hBound",
+        "hc",
+        "hu",
+        "hRank"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "name": "injective_cluster_rank_strict",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.injective_cluster_rank_strict",
+      "kind": "theorem",
+      "visibility": "private",
+      "private": true,
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "source_start_utf16": 6664,
+      "source_end_utf16": 7884,
+      "source_start_byte": 6838,
+      "source_end_byte": 8092,
+      "full_header": "private theorem injective_cluster_rank_strict\n    (q : Nat → Nat) (L threshold r : Nat)\n    (xs : Nat → Candidate) (u : Candidate)\n    (hRanks : ∀ j, rank (xs j) = r)\n    (hInjective : ∀ a b, xs a = xs b → a = b)\n    (hCluster : OrbitCluster q L threshold xs u) :\n    r < rank u",
+      "full_type": "(q : Nat → Nat) (L threshold r : Nat)\n    (xs : Nat → Candidate) (u : Candidate)\n    (hRanks : ∀ j, rank (xs j) = r)\n    (hInjective : ∀ a b, xs a = xs b → a = b)\n    (hCluster : OrbitCluster q L threshold xs u) :\n    r < rank u",
+      "full_declaration": "private theorem injective_cluster_rank_strict\n    (q : Nat → Nat) (L threshold r : Nat)\n    (xs : Nat → Candidate) (u : Candidate)\n    (hRanks : ∀ j, rank (xs j) = r)\n    (hInjective : ∀ a b, xs a = xs b → a = b)\n    (hCluster : OrbitCluster q L threshold xs u) :\n    r < rank u := by\n  apply Classical.byContradiction\n  intro hNot\n  have hLe : rank u ≤ r := by omega\n  obtain ⟨M,hM⟩ := finite_value_bound u.1.1.length u.2\n  obtain ⟨j,n,hMj,hMn,hJ,hU⟩ := hCluster M\n  have hRankJ : rank u ≤ rank (xs j) := by\n    rw [hRanks j]\n    exact hLe\n  have hEqual : xs j = u :=\n    candidates_equal_of_joint_realization q L threshold M n\n      (xs j) u hM hJ hU hRankJ\n  obtain ⟨k,m,hKk,hKm,hK,hU'⟩ := hCluster (max M (j+1))\n  have hM' : ∀ i a, u.2 i = some a → a < max M (j+1) := by\n    intro i a ha\n    exact Nat.lt_of_lt_of_le (hM i a ha) (Nat.le_max_left M (j+1))\n  have hRankK : rank u ≤ rank (xs k) := by\n    rw [hRanks k]\n    exact hLe\n  have hEqual' : xs k = u :=\n    candidates_equal_of_joint_realization q L threshold (max M (j+1)) m\n      (xs k) u hM' hK hU' hRankK\n  have hIndex : j = k :=\n    hInjective j k (hEqual.trans hEqual'.symm)\n  have hGap : j+1 ≤ k :=\n    Nat.le_trans (Nat.le_max_right M (j+1)) hKk\n  omega",
+      "header_identity": {
+        "git_blob": "3aa12a774daa382a03f1bb6576c4ddc4d0ad961f",
+        "bytes": 288,
+        "sha256": "6223cf4f3720a97b6bb1f95134f51eed195ff6a1bece03220f273a450c306d41"
+      },
+      "declaration_identity": {
+        "git_blob": "6bd27b2706aebdfdd71ebfe5c49b8a31a7aef997",
+        "bytes": 1254,
+        "sha256": "96c0ca4c6ddd8f4850fa50e46f067793d72ec941dc6ac1e4efcd22603b1c3ec4"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "r",
+        "xs",
+        "u",
+        "hRanks",
+        "hInjective",
+        "hCluster"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "name": "actual_stable_orbit_cluster_alternative",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.actual_stable_orbit_cluster_alternative",
+      "kind": "theorem",
+      "visibility": "public",
+      "private": false,
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "source_start_utf16": 8184,
+      "source_end_utf16": 9925,
+      "source_start_byte": 8392,
+      "source_end_byte": 10203,
+      "full_header": "theorem actual_stable_orbit_cluster_alternative\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (F : Candidate → Candidate) (d : Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (iterate F j d))\n    (hStable : ∀ j, rank (iterate F j d) = rank d) :\n    (∃ a p : Nat, 0 < p ∧\n      ∀ j : Nat, iterate F (a+p+j) d = iterate F (a+j) d) ∨\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      rank d < rank u ∧\n      OrbitCluster q L threshold (fun j => iterate F j d) u",
+      "full_type": "(q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (F : Candidate → Candidate) (d : Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (iterate F j d))\n    (hStable : ∀ j, rank (iterate F j d) = rank d) :\n    (∃ a p : Nat, 0 < p ∧\n      ∀ j : Nat, iterate F (a+p+j) d = iterate F (a+j) d) ∨\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      rank d < rank u ∧\n      OrbitCluster q L threshold (fun j => iterate F j d) u",
+      "full_declaration": "theorem actual_stable_orbit_cluster_alternative\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (F : Candidate → Candidate) (d : Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (iterate F j d))\n    (hStable : ∀ j, rank (iterate F j d) = rank d) :\n    (∃ a p : Nat, 0 < p ∧\n      ∀ j : Nat, iterate F (a+p+j) d = iterate F (a+j) d) ∨\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      rank d < rank u ∧\n      OrbitCluster q L threshold (fun j => iterate F j d) u := by\n  classical\n  let xs : Nat → Candidate := fun j => iterate F j d\n  by_cases hRepeat : ∃ a b : Nat, a < b ∧ xs a = xs b\n  · obtain ⟨a,b,hab,hEqual⟩ := hRepeat\n    have hReturn : iterate F (a+(b-a)) d = iterate F a d := by\n      have hSum : a+(b-a)=b := by omega\n      rw [hSum]\n      exact hEqual.symm\n    left\n    refine ⟨a,b-a,by omega,?_⟩\n    intro j\n    calc\n      iterate F (a+(b-a)+j) d =\n          iterate F j (iterate F (a+(b-a)) d) :=\n        iterate_add F (a+(b-a)) j d\n      _ = iterate F j (iterate F a d) :=\n        congrArg (iterate F j) hReturn\n      _ = iterate F (a+j) d := (iterate_add F a j d).symm\n  · have hInjective : ∀ a b : Nat, xs a = xs b → a = b := by\n      intro a b hEqual\n      by_cases hlt : a < b\n      · exact False.elim (hRepeat ⟨a,b,hlt,hEqual⟩)\n      · by_cases hgt : b < a\n        · exact False.elim (hRepeat ⟨b,a,hgt,hEqual.symm⟩)\n        · omega\n    obtain ⟨u,hu,hCluster⟩ :=\n      cofinal_actual_candidate_cluster q L B threshold ha hLow xs hActual\n    right\n    exact ⟨u,hu,injective_cluster_rank_strict q L threshold (rank d)\n      xs u hStable hInjective hCluster,hCluster⟩",
+      "header_identity": {
+        "git_blob": "b73bf2cec99a8273da48306b6730af8fea36fcc4",
+        "bytes": 649,
+        "sha256": "e2938809ebc282735a4a65c6073cfccfb841cecdd40d8a972aae012952026c90"
+      },
+      "declaration_identity": {
+        "git_blob": "15c617fd343b3f9430b90cc27169ae7bfba63c30",
+        "bytes": 1811,
+        "sha256": "15de12239188e1b0f596094d4f85b5212c5327cd16feef19cacf9730de5bd734"
+      },
+      "explicit_arguments": [
+        "q",
+        "L",
+        "B",
+        "threshold",
+        "ha",
+        "hLow",
+        "F",
+        "d",
+        "hActual",
+        "hStable"
+      ]
+    }
+  ],
+  "public_types": [
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.CandidateAt",
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "declaration_name": "CandidateAt",
+      "kind": "def",
+      "complete_source_header": "def CandidateAt (q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (K n : Nat) : Prop",
+      "complete_source_type": "(q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (K n : Nat) : Prop",
+      "source_header_identity": {
+        "git_blob": "db3ae3b0d629f31ede61963ff96b2f03e23a0d65",
+        "bytes": 92,
+        "sha256": "057a5e71c50e81910415f846319dd6487662f33adcb8ce171101e81db37e5ca7"
+      },
+      "source_declaration_start_utf16": 1462,
+      "source_declaration_end_utf16": 1681,
+      "complete_imported_example": "example (q : Nat → Nat) (L threshold : Nat) (c : Candidate) (K n : Nat) :\n    CandidateAt q L threshold c K n =\n      (ActualControl q L threshold c.1.1 c.1.2 K n ∧\n        ∀ i, coordinateMatch (c.2 i) K\n          (actualLengths q L c.1.1.length n i)) := rfl",
+      "imported_example_identity": {
+        "git_blob": "6aff35fdc538376094c054925d357a05b115ece8",
+        "bytes": 264,
+        "sha256": "4969047999791a122d6e1ba7a51422ba27a2ca5c7a72c03a19c91e4e1be38716"
+      },
+      "driver_example_start_utf16": 672,
+      "driver_example_end_utf16": 930,
+      "driver_example_start_byte": 672,
+      "driver_example_end_byte": 936,
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "c",
+        "K",
+        "n"
+      ],
+      "driver": {
+        "git_blob": "1e3f5c15c600dbc77b962524346d2b51774d694e",
+        "bytes": 2658,
+        "sha256": "bce7f3a6ae5b9449d1769b58522d3b6821ab5fbd587708358572b7f9c62ea66a"
+      },
+      "binding_kind": "DEFINITION_EQUALITY_RFL",
+      "binding_note": "The complete imported example checks definitional equality with the full defining proposition by rfl, which is stronger than only ascribing the declaration's function type."
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.OrbitCluster",
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "declaration_name": "OrbitCluster",
+      "kind": "def",
+      "complete_source_header": "def OrbitCluster (q : Nat → Nat) (L threshold : Nat)\n    (xs : Nat → Candidate) (u : Candidate) : Prop",
+      "complete_source_type": "(q : Nat → Nat) (L threshold : Nat)\n    (xs : Nat → Candidate) (u : Candidate) : Prop",
+      "source_header_identity": {
+        "git_blob": "95f91b622f793522cf99df5a8803a8288b8d9a57",
+        "bytes": 106,
+        "sha256": "666e615043d969bf405d7f88e40a618547732946970004a9d442fec318a8af70"
+      },
+      "source_declaration_start_utf16": 1834,
+      "source_declaration_end_utf16": 2060,
+      "complete_imported_example": "example (q : Nat → Nat) (L threshold : Nat)\n    (xs : Nat → Candidate) (u : Candidate) :\n    OrbitCluster q L threshold xs u =\n      (∀ K : Nat, ∃ j n : Nat, K ≤ j ∧ K ≤ n ∧\n        CandidateAt q L threshold (xs j) K n ∧\n        CandidateAt q L threshold u K n) := rfl",
+      "imported_example_identity": {
+        "git_blob": "a38e67ab3a3809552437b0ae42b8f735b3f12390",
+        "bytes": 286,
+        "sha256": "938bf1b54486aafae3ce661db0d8313ae82c1a88b777d607f07892c7adbe0221"
+      },
+      "driver_example_start_utf16": 932,
+      "driver_example_end_utf16": 1200,
+      "driver_example_start_byte": 938,
+      "driver_example_end_byte": 1224,
+      "explicit_arguments": [
+        "q",
+        "L",
+        "threshold",
+        "xs",
+        "u"
+      ],
+      "driver": {
+        "git_blob": "1e3f5c15c600dbc77b962524346d2b51774d694e",
+        "bytes": 2658,
+        "sha256": "bce7f3a6ae5b9449d1769b58522d3b6821ab5fbd587708358572b7f9c62ea66a"
+      },
+      "binding_kind": "DEFINITION_EQUALITY_RFL",
+      "binding_note": "The complete imported example checks definitional equality with the full defining proposition by rfl, which is stronger than only ascribing the declaration's function type."
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.cofinal_actual_candidate_cluster",
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "declaration_name": "cofinal_actual_candidate_cluster",
+      "kind": "theorem",
+      "complete_source_header": "theorem cofinal_actual_candidate_cluster\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (xs : Nat → Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (xs j)) :\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      OrbitCluster q L threshold xs u",
+      "complete_source_type": "(q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (xs : Nat → Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (xs j)) :\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      OrbitCluster q L threshold xs u",
+      "source_header_identity": {
+        "git_blob": "ed5808a1cee57b530641eb7f668b2b1480b7b2c4",
+        "bytes": 417,
+        "sha256": "de8fe7f8ea604d300951d612ffe9b426ec9eeabebc77f3d79cc4614160b248e4"
+      },
+      "source_declaration_start_utf16": 2218,
+      "source_declaration_end_utf16": 3533,
+      "complete_imported_example": "example (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (xs : Nat → Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (xs j)) :\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      OrbitCluster q L threshold xs u :=\n  cofinal_actual_candidate_cluster q L B threshold ha hLow xs hActual",
+      "imported_example_identity": {
+        "git_blob": "5d29ab9a0ad07b2c7507230a07680304c93fcc0b",
+        "bytes": 453,
+        "sha256": "cc8346ce35e9c9907cf6cce5f447d3da2bb9c560b4f8c6ef859f127cbad610c9"
+      },
+      "driver_example_start_utf16": 1202,
+      "driver_example_end_utf16": 1637,
+      "driver_example_start_byte": 1226,
+      "driver_example_end_byte": 1679,
+      "explicit_arguments": [
+        "q",
+        "L",
+        "B",
+        "threshold",
+        "ha",
+        "hLow",
+        "xs",
+        "hActual"
+      ],
+      "driver": {
+        "git_blob": "1e3f5c15c600dbc77b962524346d2b51774d694e",
+        "bytes": 2658,
+        "sha256": "bce7f3a6ae5b9449d1769b58522d3b6821ab5fbd587708358572b7f9c62ea66a"
+      },
+      "binding_kind": "FULL_THEOREM_TYPE_APPLICATION",
+      "binding_note": "The complete imported example repeats the full theorem type and applies the named exported declaration."
+    },
+    {
+      "module": "P196.CarrySwitchOriginalOrbitCluster",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.actual_stable_orbit_cluster_alternative",
+      "source": {
+        "git_blob": "37efd2b515e6243d90f721ab8eee121257520b52",
+        "bytes": 10363,
+        "sha256": "91c4633ae8294dd7ef1ddc95a93f1cded12af22873c05a3620e0af92abafdf8a"
+      },
+      "declaration_name": "actual_stable_orbit_cluster_alternative",
+      "kind": "theorem",
+      "complete_source_header": "theorem actual_stable_orbit_cluster_alternative\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (F : Candidate → Candidate) (d : Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (iterate F j d))\n    (hStable : ∀ j, rank (iterate F j d) = rank d) :\n    (∃ a p : Nat, 0 < p ∧\n      ∀ j : Nat, iterate F (a+p+j) d = iterate F (a+j) d) ∨\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      rank d < rank u ∧\n      OrbitCluster q L threshold (fun j => iterate F j d) u",
+      "complete_source_type": "(q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (F : Candidate → Candidate) (d : Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (iterate F j d))\n    (hStable : ∀ j, rank (iterate F j d) = rank d) :\n    (∃ a p : Nat, 0 < p ∧\n      ∀ j : Nat, iterate F (a+p+j) d = iterate F (a+j) d) ∨\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      rank d < rank u ∧\n      OrbitCluster q L threshold (fun j => iterate F j d) u",
+      "source_header_identity": {
+        "git_blob": "b73bf2cec99a8273da48306b6730af8fea36fcc4",
+        "bytes": 649,
+        "sha256": "e2938809ebc282735a4a65c6073cfccfb841cecdd40d8a972aae012952026c90"
+      },
+      "source_declaration_start_utf16": 8184,
+      "source_declaration_end_utf16": 9925,
+      "complete_imported_example": "example (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (F : Candidate → Candidate) (d : Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (iterate F j d))\n    (hStable : ∀ j, rank (iterate F j d) = rank d) :\n    (∃ a p : Nat, 0 < p ∧\n      ∀ j : Nat, iterate F (a+p+j) d = iterate F (a+j) d) ∨\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      rank d < rank u ∧\n      OrbitCluster q L threshold (fun j => iterate F j d) u :=\n  actual_stable_orbit_cluster_alternative q L B threshold ha hLow F d hActual hStable",
+      "imported_example_identity": {
+        "git_blob": "739aae60c776d136f965d30205cd099d8e69bb33",
+        "bytes": 694,
+        "sha256": "bb6eb3790049327f4073aa75bc576cd042324124063c97582ba6b448df8ede14"
+      },
+      "driver_example_start_utf16": 1639,
+      "driver_example_end_utf16": 2303,
+      "driver_example_start_byte": 1681,
+      "driver_example_end_byte": 2375,
+      "explicit_arguments": [
+        "q",
+        "L",
+        "B",
+        "threshold",
+        "ha",
+        "hLow",
+        "F",
+        "d",
+        "hActual",
+        "hStable"
+      ],
+      "driver": {
+        "git_blob": "1e3f5c15c600dbc77b962524346d2b51774d694e",
+        "bytes": 2658,
+        "sha256": "bce7f3a6ae5b9449d1769b58522d3b6821ab5fbd587708358572b7f9c62ea66a"
+      },
+      "binding_kind": "FULL_THEOREM_TYPE_APPLICATION",
+      "binding_note": "The complete imported example repeats the full theorem type and applies the named exported declaration."
+    }
+  ],
+  "public_type_order": [
+    "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.CandidateAt",
+    "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.OrbitCluster",
+    "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.cofinal_actual_candidate_cluster",
+    "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.actual_stable_orbit_cluster_alternative"
+  ],
+  "ordered_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.cofinal_actual_candidate_cluster",
+    "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.actual_stable_orbit_cluster_alternative"
+  ],
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "1e3f5c15c600dbc77b962524346d2b51774d694e",
+      "bytes": 2658,
+      "sha256": "bce7f3a6ae5b9449d1769b58522d3b6821ab5fbd587708358572b7f9c62ea66a"
+    },
+    "whole_driver_utf8": "import P196.CarrySwitchOriginalOrbitCluster\n\nnamespace N152CarrySeparation.CarrySwitchOriginalOrbitClusterImportedPublicTypes\n\nopen PaperThreeRun\nopen N152CarrySeparation.CarrySwitchSeedBound\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution\nopen N152CarrySeparation.CarrySwitchMaximalRuns\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate ActualProfile rank)\nopen N152CarrySeparation.CarrySwitchOriginalOrbitCluster\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (q : Nat → Nat) (L threshold : Nat) (c : Candidate) (K n : Nat) :\n    CandidateAt q L threshold c K n =\n      (ActualControl q L threshold c.1.1 c.1.2 K n ∧\n        ∀ i, coordinateMatch (c.2 i) K\n          (actualLengths q L c.1.1.length n i)) := rfl\n\nexample (q : Nat → Nat) (L threshold : Nat)\n    (xs : Nat → Candidate) (u : Candidate) :\n    OrbitCluster q L threshold xs u =\n      (∀ K : Nat, ∃ j n : Nat, K ≤ j ∧ K ≤ n ∧\n        CandidateAt q L threshold (xs j) K n ∧\n        CandidateAt q L threshold u K n) := rfl\n\nexample (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (xs : Nat → Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (xs j)) :\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      OrbitCluster q L threshold xs u :=\n  cofinal_actual_candidate_cluster q L B threshold ha hLow xs hActual\n\nexample (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold ≤ t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length ≤ B)\n    (F : Candidate → Candidate) (d : Candidate)\n    (hActual : ∀ j, ActualProfile q L threshold (iterate F j d))\n    (hStable : ∀ j, rank (iterate F j d) = rank d) :\n    (∃ a p : Nat, 0 < p ∧\n      ∀ j : Nat, iterate F (a+p+j) d = iterate F (a+j) d) ∨\n    ∃ u : Candidate, ActualProfile q L threshold u ∧\n      rank d < rank u ∧\n      OrbitCluster q L threshold (fun j => iterate F j d) u :=\n  actual_stable_orbit_cluster_alternative q L B threshold ha hLow F d hActual hStable\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalOrbitCluster.cofinal_actual_candidate_cluster\n#print axioms N152CarrySeparation.CarrySwitchOriginalOrbitCluster.actual_stable_orbit_cluster_alternative\n\nend N152CarrySeparation.CarrySwitchOriginalOrbitClusterImportedPublicTypes\n",
+    "examples_path": [
+      "public_types"
+    ],
+    "definition_equality_examples": [
+      0,
+      1
+    ],
+    "theorem_type_examples": [
+      2,
+      3
+    ],
+    "ordered_audits": [
+      "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.cofinal_actual_candidate_cluster",
+      "N152CarrySeparation.CarrySwitchOriginalOrbitCluster.actual_stable_orbit_cluster_alternative"
+    ]
+  },
+  "declaration_document": {
+    "git_blob": "beaee6a720d2a33255142c467cd30ba90babc1d0",
+    "bytes": 24427,
+    "sha256": "f1e9877414d2b6e31abdd516ce267ecb6e55eb6bbc86d35ac5a43ffca74875b3"
+  },
+  "public_type_document": {
+    "git_blob": "486878fe598e8b71e8a84752cc6dc19c44e0df8a",
+    "bytes": 16406,
+    "sha256": "305216d931b776cc438e0f9e98e2386369e677f2f36ad01084bc65bb518e7c85"
+  },
+  "Root_source_packet": {
+    "git_blob": "7c198cc2c655c7cdce52b43abf1c229403c73097",
+    "bytes": 4144,
+    "sha256": "beee514a04288fb8c4d537899939696bf4b61e60db0c654520924b32682b7715"
+  },
+  "direct_imports": [
+    {
+      "module": "P196.CarrySwitchConditionedActual",
+      "source": {
+        "bytes": 11824,
+        "git_blob": "cfad5e83533b45591bd949abb2dd2eade94e50ba",
+        "sha256": "728e5e38164ea5090d58f5973ae29b3035dc05a3b4eaa2a264eee09bdca23636"
+      },
+      "object": {
+        "bytes": 348736,
+        "git_blob": "ccb9c4b7ed735bf4736a5700782aaf398e1172c6",
+        "sha256": "adfc087b0ecf3a4a2f632be2cf80979ad623374be50ef535cf20ad048dfdf461"
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "0a5cf9d2865761862dc5ffed5e318acae67b6270",
+          "bytes": 180647,
+          "sha256": "4d75303a7715a43467aff301bccc08ec77e0574dba0c14b087dabe24b05e4737"
+        },
+        "path": [
+          "providers",
+          35
+        ],
+        "original_scope_unchanged": true
+      },
+      "original_qualification": {
+        "document": {
+          "git_blob": "eb41581882894db1cff1fc19d844d7a4feda7118",
+          "bytes": 157752,
+          "sha256": "c0a73ee4db4dda5c2a61e7fddc07aa0bdca78f4e221cb15a1123247696e46c0c"
+        },
+        "path": [
+          "providers",
+          35
+        ]
+      },
+      "status": "EXISTING_QUALIFIED_PROVIDER_SCOPE_UNCHANGED"
+    },
+    {
+      "module": "P196.CarrySwitchOriginalPeriodicFamily",
+      "source": {
+        "bytes": 14763,
+        "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+        "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+      },
+      "object": {
+        "bytes": 351928,
+        "git_blob": "2ce28fb6fe6e2d110ad22465cbd8ab8a20a37218",
+        "sha256": "0411655ed0299b009ca8098613aa8474aa1c0fca889739733a214e118068a1b0"
+      },
+      "qualification": {
+        "document": {
+          "git_blob": "0a5cf9d2865761862dc5ffed5e318acae67b6270",
+          "bytes": 180647,
+          "sha256": "4d75303a7715a43467aff301bccc08ec77e0574dba0c14b087dabe24b05e4737"
+        },
+        "path": [
+          "providers",
+          34
+        ],
+        "original_scope_unchanged": true
+      },
+      "original_qualification": {
+        "document": {
+          "git_blob": "eb41581882894db1cff1fc19d844d7a4feda7118",
+          "bytes": 157752,
+          "sha256": "c0a73ee4db4dda5c2a61e7fddc07aa0bdca78f4e221cb15a1123247696e46c0c"
+        },
+        "path": [
+          "providers",
+          34
+        ]
+      },
+      "status": "EXISTING_QUALIFIED_PROVIDER_SCOPE_UNCHANGED"
+    }
+  ],
+  "direct_defining_contracts": {
+    "document": {
+      "git_blob": "6b20ae9c00dc8eebfc2107d4e1fc5ea3112dd13b",
+      "bytes": 70578,
+      "sha256": "f29f8d302b3ba61fc9a4dcd13e0d125d0ac8bd4a7eb46278afa2963ad01b0b3d"
+    },
+    "count": 25,
+    "contracts_path": [
+      "contracts"
+    ],
+    "whole_contract_texts_in_document": true,
+    "reused_donor_count": 20,
+    "newly_attached_existing_contract_count": 5
+  },
+  "complete_source_closure": {
+    "document": {
+      "git_blob": "b4faf14660b707c2f1f9bf82fe3e9b346667f863",
+      "bytes": 79792,
+      "sha256": "89e8faca52d95e84882a836661fa29458d137fbe546fd4d4860f2564cfa11e1f"
+    },
+    "module_count": 37,
+    "qualified_prior_modules": 36,
+    "pending_prior_modules": 0,
+    "own_source_only_modules": 1,
+    "modules_path": [
+      "modules"
+    ],
+    "topological_order_path": [
+      "topological_order"
+    ],
+    "root": "P196.CarrySwitchOriginalOrbitCluster"
+  },
+  "whole_supplier_sources": {
+    "document": {
+      "git_blob": "6c2830e95440c5dfbf22c31438bd9d956bf10560",
+      "bytes": 373500,
+      "sha256": "f604e27e09e96f1dadcc00dc491f1f93e52586253afbae01b3ce04f6690d24e0"
+    },
+    "count": 12,
+    "suppliers_path": [
+      "suppliers"
+    ],
+    "whole_source_texts_in_document": true
+  },
+  "current_authority": {
+    "original36_adoption": {
+      "git_blob": "a8a8c9f963baecb4326a5e2b97710871794bab02",
+      "bytes": 21725,
+      "sha256": "7b1c5f317377975761717614042f02c6fbf64db2eb0c94d9d504134e806ac512"
+    },
+    "current962": {
+      "git_blob": "5436a34dc07966eab4451d66839e0b832fec0291",
+      "bytes": 58660,
+      "sha256": "79859a3f42e612109ad49c91e8d6984135dc37dca58506164afec6334fcc4802"
+    },
+    "actual59": {
+      "git_blob": "0a5cf9d2865761862dc5ffed5e318acae67b6270",
+      "bytes": 180647,
+      "sha256": "4d75303a7715a43467aff301bccc08ec77e0574dba0c14b087dabe24b05e4737"
+    },
+    "root_current_graph": {
+      "git_blob": "be9f65d4fa99c15b7d78771ea05597126dc355e1",
+      "bytes": 106135,
+      "sha256": "8b41268cd98b5f179e42158009616def107f979951580fe8f13e1ee8cd05dabc"
+    }
+  },
+  "independent_body_peer": {
+    "document": {
+      "git_blob": "003c4812d9581be3add2b915b32841b651a8f7b0",
+      "bytes": 10386,
+      "sha256": "e33b4da095045ed4c9ad7c3b24d8a21e3f1f82f2884b7eff39272f8f047dfacf"
+    },
+    "source_path": [
+      "subject",
+      "source"
+    ],
+    "driver_path": [
+      "subject",
+      "driver"
+    ],
+    "comparisons": 33,
+    "findings": 0,
+    "status": "BODY_AND_FOUR_FULL_DRIVER_TYPES_REVIEWED_CURRENT_API_PENDING"
+  },
+  "current_API_peer": {
+    "status": "REQUESTED_AFTER_BOUNDARY",
+    "reviewer": "Frontier",
+    "scope": "Final current qualified contracts, full examples, closure and delivery; completed body review is reused."
+  },
+  "prior_work_credit": {
+    "conditioned_extraction": "Exact existing conditioned_actual_profile is called once; generic cofinal extraction is not reproved.",
+    "rank_transport": "Exact existing extends_reverse_of_rank_le is reused.",
+    "iterate_transport": "Exact existing iterate and iterate_add contracts are reused.",
+    "donor_contracts": {
+      "git_blob": "45319b282b3b90edb15ee0db7cabc90d7a3c40eb",
+      "bytes": 103612,
+      "sha256": "2682f86627d19381450e7bea3c6a45d2e79547839eddf996daf6741fc70df90e"
+    },
+    "donor_indices": [
+      0,
+      1,
+      2,
+      3,
+      17,
+      18,
+      19,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      30,
+      31,
+      32,
+      33,
+      38,
+      39,
+      40
+    ]
+  },
+  "mathematical_contract": {
+    "conditioned_extraction": "Retains one late sequence index and one original time satisfying both full Candidate realizations at the same reserve.",
+    "definition_equality_examples": "The first two driver examples prove the complete defining proposition equalities by rfl; they are deliberately not weakened to name-only or function-type checks.",
+    "finite_value_identification": "Uses the same actual vector and a strict finite-value bound together with reverse rank transport; rank equality alone does not equate finite tags.",
+    "alternative": "Exact full-Candidate eventual repetition of the selected orbit, or a strictly higher-rank actual cluster cofinally realized jointly with members of that same orbit.",
+    "premises_preserved": [
+      "ha",
+      "hLow",
+      "every orbit member ActualProfile",
+      "constant rank on the chosen orbit"
+    ],
+    "limitations": [
+      "No persistence of a particular finite contact tag or physical wire is concluded.",
+      "No arbitrary maximal-extension substitution is made.",
+      "No unconditional P196 conclusion or native acceptance is asserted."
+    ]
+  },
+  "scope_limits": [
+    "No persistence of a particular finite contact tag or physical wire is concluded.",
+    "No arbitrary maximal-extension substitution is made.",
+    "No unconditional P196 conclusion or native acceptance is asserted."
+  ],
+  "standard_library_reuse": {
+    "context": "Existing qualified Lean 4.19 import context",
+    "mechanisms": [
+      "Nat induction",
+      "Fin.cases",
+      "Fin.elim0",
+      "congrArg",
+      "funext",
+      "Classical.byContradiction",
+      "Nat inequalities",
+      "omega",
+      "equality transport"
+    ],
+    "new_library_source_execution": 0
+  },
+  "whole_addition_inverse": {
+    "git_blob": "c0934160711e973aef3c533430b38e0a3a57f2b6",
+    "bytes": 14841,
+    "sha256": "6e7c3d5f4464cf484a8ee07046d4b43d0448f457b471bab67568c8ba917bd695"
+  },
+  "work": {
+    "git_blob": "e7f7ce77adef408fd8a054d48326a002af4da02e",
+    "bytes": 5959,
+    "sha256": "9659527bd967f52ffe8fde8cd7965e48b693c3140fea324afc5aff7669061043"
+  },
+  "author_static_checks": {
+    "checker": {
+      "git_blob": "d4e755403c1ff0569cebdbd3a1fe980391595b51",
+      "bytes": 8448,
+      "sha256": "3c1879579a465bedd8ef583494a6594c94909c9ca02d2d6c6f9780b7279fc5df"
+    },
+    "lexical_helper": {
+      "git_blob": "f6302c846c907448ec41716788d5631a8d9d5638",
+      "bytes": 1874,
+      "sha256": "437c057eb44afcbe1636875597741e39ba2b8e3c807de3a4e57f6b68fa645023"
+    },
+    "inputs": {
+      "git_blob": "9009e4016b899246a962121a3ceb6fd6e3319018",
+      "bytes": 10976,
+      "sha256": "97de3ceb0642e624e21866f7e4ec5d155ef59e0b742788ca66c54f2f312e454e"
+    },
+    "results": {
+      "git_blob": "ef5adaebd6799ed6ccb15a632ccabca189e5fa9d",
+      "bytes": 57367,
+      "sha256": "6d71b1b34eba2b9513947022de64ccb30f6a5b34a22b5fb02226c64a60c527e4"
+    },
+    "comparisons": 531,
+    "findings": 0,
+    "scope": "Immutable text, identity, complete-example, contract and qualified dependency checks only."
+  },
+  "execution": {
+    "Lean": 0,
+    "provider": 0,
+    "source": 0,
+    "imported_type_driver": 0,
+    "restoration_helper": 0,
+    "observer": 0,
+    "original_endpoints": 0,
+    "ref_mutation": 0
+  },
+  "extent_convention": {
+    "source": "UTF16_HALF_OPEN_AND_UTF8_BYTE_HALF_OPEN",
+    "header": "TRAILING_WHITESPACE_EXCLUDED_BEFORE_DEFINING_ASSIGNMENT",
+    "declaration": "EXCLUDES_SEPARATING_COMMENTS_AND_NEXT_TOP_LEVEL_COMMAND"
+  },
+  "storage": {
+    "root": "research/checkpoints/494839-original-orbit-cluster",
+    "source_path": "sources/CarrySwitchOriginalOrbitCluster.lean.txt",
+    "driver_path": "drivers/CarrySwitchOriginalOrbitClusterImportedPublicTypes.lean.txt"
+  },
+  "fixed37_selection": "EXCLUDED",
+  "future_native_priority": "INDEPENDENT_SOURCE_BEFORE_CONTACT_STACK_IF_SELECTED_BY_ROOT"
+}

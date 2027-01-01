@@ -1,0 +1,39 @@
+{
+  "schema": "P196_ORIGINAL_PERSISTENT_CAP_ORBIT_ADDITION_INVERSE_V1",
+  "status": "SOURCE_ONLY_NO_NATIVE_OR_REF_ACTION",
+  "publication_root": "research/checkpoints/494839-original-persistent-cap-orbit",
+  "files": [
+    {
+      "path": "research/checkpoints/494839-original-persistent-cap-orbit/sources/CarrySwitchOriginalPersistentCapOrbit.lean.txt",
+      "before": null,
+      "after": {
+        "git_blob": "1a3d468d3e87e3e876ae21b3f37d47fd918c99ef",
+        "bytes": 4542,
+        "sha256": "4bed820bd99d8d34f61a7aad7e099177c37dc0f9fc2927f7d57d6d219c6cd858"
+      },
+      "whole_after_utf8": "import P196.CarrySwitchOriginalOrbitCluster\nimport P196.CarrySwitchOriginalPhysicalPeriodicity\n\n/-! Conditional periodicity inside one persistent finite-cap family.\nThe same actual-row cluster witness transfers a finite cap at reserve above\nits value. The existing orbit-cluster alternative then rules out strict rank\nincrease when the stable orbit is maximal among actual profiles with that cap.\nEventual cap persistence is an explicit hypothesis. Existing ContactWindow\nand finite forward witnesses do not supply it.\nSOURCE_ONLY_NOT_COMPILED; outside fixed Guard37. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalPersistentCapOrbit\n\nopen N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution (halfWidth low)\nopen N152CarrySeparation.CarrySwitchCofinalProfile (coordinateMatch)\nopen N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns actualLengths)\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate ActualProfile rank)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchOriginalOrbitCluster\n  (CandidateAt OrbitCluster actual_stable_orbit_cluster_alternative)\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- A finite value at an in-range full-run position of the exact Candidate.\nThe control, true center, and every other finite/infinite coordinate remain\npart of that Candidate. No run-position transport through a step is asserted. -/\ndef FiniteRunCap (c : Candidate) (k v : Nat) : Prop :=\n  ∃ hk : k<c.1.1.length, c.2 ⟨k,hk⟩=some v\n\nprivate theorem cluster_finite_run_cap\n    (q : Nat → Nat) (L threshold : Nat)\n    (xs : Nat → Candidate) (u : Candidate) (k v J : Nat)\n    (hCap : ∀ j : Nat, J≤j → FiniteRunCap (xs j) k v)\n    (hCluster : OrbitCluster q L threshold xs u) :\n    FiniteRunCap u k v := by\n  obtain ⟨j,n,hJ,hN,hAt,hU⟩ := hCluster (max J (v+1))\n  have hLate : J≤j :=\n    Nat.le_trans (Nat.le_max_left J (v+1)) hJ\n  obtain ⟨hk,hTag⟩ := hCap j hLate\n  have hPattern : (xs j).1.1=u.1.1 :=\n    hAt.1.2.1.symm.trans hU.1.2.1\n  have hkU : k<u.1.1.length := by\n    have hLength := congrArg List.length hPattern\n    omega\n  have hValue : ((actualRuns q L n).getD k (0,0)).2=v := by\n    have hFit := hAt.2 ⟨k,hk⟩\n    rw [hTag] at hFit\n    change ((actualRuns q L n).getD k (0,0)).2=v at hFit\n    exact hFit\n  have hFit := hU.2 ⟨k,hkU⟩\n  cases hTagU : u.2 ⟨k,hkU⟩ with\n  | none =>\n      rw [hTagU] at hFit\n      change max J (v+1)≤((actualRuns q L n).getD k (0,0)).2 at hFit\n      have hAbove : v+1≤max J (v+1) := Nat.le_max_right J (v+1)\n      omega\n  | some a =>\n      rw [hTagU] at hFit\n      change ((actualRuns q L n).getD k (0,0)).2=a at hFit\n      have ha : a=v := hFit.symm.trans hValue\n      exact ⟨hkU,hTagU.trans (congrArg some ha)⟩\n\n/-- A stable actual physical-profile orbit that eventually preserves one\nfinite cap repeats when its rank is maximal within that same actual cap\nfamily. The cap-persistence premise is not inferred from a past contact. -/\ntheorem actual_persistent_cap_orbit_repeats\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)\n    (d : Candidate) (k v J : Nat)\n    (hActual : ∀ j : Nat,\n      ActualProfile q L threshold (iterate profileSuccessor j d))\n    (hStable : ∀ j : Nat,\n      rank (iterate profileSuccessor j d)=rank d)\n    (hCap : ∀ j : Nat, J≤j →\n      FiniteRunCap (iterate profileSuccessor j d) k v)\n    (hMaximal : ∀ u : Candidate, ActualProfile q L threshold u →\n      FiniteRunCap u k v → rank u≤rank d) :\n    ∃ a p : Nat, 0<p ∧\n      ∀ j : Nat, iterate profileSuccessor (a+p+j) d =\n        iterate profileSuccessor (a+j) d := by\n  rcases actual_stable_orbit_cluster_alternative\n      q L B threshold ha hLow profileSuccessor d hActual hStable with\n      hRepeat | hHigher\n  · exact hRepeat\n  · obtain ⟨u,hu,hRank,hCluster⟩ := hHigher\n    have hCapU := cluster_finite_run_cap q L threshold\n      (fun j => iterate profileSuccessor j d) u k v J hCap hCluster\n    have hBound := hMaximal u hu hCapU\n    exact False.elim ((Nat.not_lt_of_ge hBound) hRank)\n\n#print axioms actual_persistent_cap_orbit_repeats\n\nend N152CarrySeparation.CarrySwitchOriginalPersistentCapOrbit\n"
+    },
+    {
+      "path": "research/checkpoints/494839-original-persistent-cap-orbit/drivers/CarrySwitchOriginalPersistentCapOrbitImportedPublicTypes.lean.txt",
+      "before": null,
+      "after": {
+        "git_blob": "7f6cbeccf38e5f27a0d7b2a6e5fe9163176b555b",
+        "bytes": 1795,
+        "sha256": "08d97495a8e433d9dfa037f7c2017a5a93cf991214e7d476d4dffea42915f2bd"
+      },
+      "whole_after_utf8": "import P196.CarrySwitchOriginalPersistentCapOrbit\n\nnamespace N152CarrySeparation.CarrySwitchOriginalPersistentCapOrbit.ImportedPublicTypes\n\nopen N152CarrySeparation.CarrySwitchSeedBound (transitionSupport)\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution (halfWidth low)\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate ActualProfile rank)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchOriginalPersistentCapOrbit\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (c : Candidate) (k v : Nat) :\n    FiniteRunCap c k v = (∃ hk : k<c.1.1.length, c.2 ⟨k,hk⟩=some v) := rfl\n\nexample\n    (q : Nat → Nat) (L B threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (hLow : ∀ t, threshold≤t →\n      (transitionSupport (halfWidth q L t) (low q L t)).length≤B)\n    (d : Candidate) (k v J : Nat)\n    (hActual : ∀ j : Nat,\n      ActualProfile q L threshold (iterate profileSuccessor j d))\n    (hStable : ∀ j : Nat,\n      rank (iterate profileSuccessor j d)=rank d)\n    (hCap : ∀ j : Nat, J≤j →\n      FiniteRunCap (iterate profileSuccessor j d) k v)\n    (hMaximal : ∀ u : Candidate, ActualProfile q L threshold u →\n      FiniteRunCap u k v → rank u≤rank d) :\n    ∃ a p : Nat, 0<p ∧\n      ∀ j : Nat, iterate profileSuccessor (a+p+j) d =\n        iterate profileSuccessor (a+j) d :=\n  actual_persistent_cap_orbit_repeats q L B threshold ha hLow\n    d k v J hActual hStable hCap hMaximal\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalPersistentCapOrbit.actual_persistent_cap_orbit_repeats\n\nend N152CarrySeparation.CarrySwitchOriginalPersistentCapOrbit.ImportedPublicTypes\n"
+    }
+  ],
+  "inverse": "Remove only the two newly added subject paths; all supplier sources remain unchanged.",
+  "namespace_correction": {
+    "git_blob": "502eaa1adda6eb0621fd88249d5c39219ff7698d",
+    "bytes": 10564,
+    "sha256": "516a8588c3b32782f1d3bbb9665e01537609d26aa2d650c13ce949bba483f253"
+  },
+  "initial_source": {
+    "git_blob": "f1d48111c2b36049d83d08689af0351591ffb73d",
+    "bytes": 4593,
+    "sha256": "ba5c10ca17738b0cd7a322c4a1db39d724e4cce69dcebd50abb3b4c5edbf1e7a"
+  },
+  "native_invocations": 0
+}
