@@ -1,0 +1,467 @@
+{
+  "schema": "p196.common02.strict-unused-variable-compatibility.v1",
+  "status": "SOURCE_ONLY_CURRENT_NATIVE_PENDING",
+  "base": {
+    "commit": "9d2ea7767e50b3f4494d81e620ed6aeb817bf767",
+    "tree": "b10ffcbab8ee555e9290c5d72f2ccc442722d888",
+    "lean_tree": "029e3ef7c974ed364520afa92b00bc7d40877398",
+    "files": 112010
+  },
+  "pairs": [
+    {
+      "path": "lean/P196/Nondecimal/GeneralBase/IntrinsicCarries/IntrinsicCarry.lean",
+      "module": "P196.Nondecimal.GeneralBase.IntrinsicCarries.IntrinsicCarry",
+      "before": {
+        "bytes": 5814,
+        "sha256": "70822d294da24b5d99883c4568aa52be2c4964b5b715610f9c551e569a03d0ca",
+        "git_blob": "78864c0a74b3696d0af9e2db6e0362e0de458c3c"
+      },
+      "after": {
+        "bytes": 5827,
+        "sha256": "917afec9aebc765b8eaee3c517e9dab248ed8caa4b87c630aeea4e842190d517",
+        "git_blob": "0ff632ea6c994232e65d36ddd276e4fef13f599b"
+      },
+      "before_complete_utf8": "import P196.DigitCarry.Normalization.SeamSafety\n\n/-! All-base extension of the external decimal IntrinsicSeam result at\ncommit e52125515490b668d14e95b0cf8d31767bcde7c4. Singleton maximality and\nhigh/neutral adjacency are prior decimal results; this module generalizes\nthem to variable integer bases, with output safety restricted to b>=3. -/\nnamespace IntrinsicCarry\nopen BaseReflection ResetNormalization PhysicalWidth SeamSafety\n\ntheorem carry_low (b q i : Int) (hb : 2 ≤ b) (hq : 0 ≤ q ∧ q < b-1)\n    (hi : 0 ≤ i ∧ i ≤ 1) : (q+i)/b=0 :=\n  Int.ediv_eq_zero_of_lt (by omega) (by omega)\n\ntheorem carry_neutral (b i : Int) (hb : 2 ≤ b) (hi : 0 ≤ i ∧ i ≤ 1) :\n    (b-1+i)/b=i := by\n  have hic : i=0 ∨ i=1 := by omega\n  rcases hic with rfl | rfl\n  · exact Int.ediv_eq_zero_of_lt (by omega) (by omega)\n  · have he : b-1+1=b := by omega\n    rw [he,Int.ediv_self (by omega)]\n\ntheorem carry_high (b q i : Int) (hb : 2 ≤ b) (hq : b ≤ q ∧ q ≤ 2*b-2)\n    (hi : 0 ≤ i ∧ i ≤ 1) : (q+i)/b=1 := by\n  have hc := carry_bit b q i hb (by omega) hi\n  have hn : ¬ (q+i)/b ≤ 0 := by\n    rw [Int.ediv_le_iff_le_mul (show 0 < b by omega)]\n    simp only [Int.zero_mul,Int.zero_add]\n    omega\n  omega\n\ntheorem carry_one_iff (b q i : Int) (hb : 2 ≤ b)\n    (hq : 0 ≤ q ∧ q ≤ 2*b-2) (hi : 0 ≤ i ∧ i ≤ 1) :\n    (q+i)/b=1 ↔ b ≤ q ∨ (q=b-1 ∧ i=1) := by\n  by_cases hl : q < b-1\n  · rw [carry_low b q i hb ⟨hq.1,hl⟩ hi]\n    omega\n  · by_cases hn : q=b-1\n    · subst q\n      rw [carry_neutral b i hb hi]\n      omega\n    · rw [carry_high b q i hb (by omega) hi]\n      omega\n\ntheorem local_defect_iff (b q i : Int) (hb : 2 ≤ b)\n    (hq : 0 ≤ q ∧ q ≤ 2*b-2) (hi : 0 ≤ i ∧ i ≤ 1) :\n    (q+i)/b ≠ q/b ↔ q=b-1 ∧ i=1 := by\n  by_cases hl : q < b-1\n  · have h1 := carry_low b q i hb ⟨hq.1,hl⟩ hi\n    have h0 := carry_low b q 0 hb ⟨hq.1,hl⟩ (by omega)\n    simp only [Int.add_zero] at h0\n    rw [h1,h0]\n    omega\n  · by_cases hn : q=b-1\n    · subst q\n      have h0 := carry_neutral b 0 hb (by omega)\n      simp only [Int.add_zero] at h0\n      rw [carry_neutral b i hb hi,h0]\n      omega\n    · have h1 := carry_high b q i hb (by omega) hi\n      have h0 := carry_high b q 0 hb (by omega) (by omega)\n      simp only [Int.add_zero] at h0\n      rw [h1,h0]\n      omega\n\ndef singletonTags (xs : List (Int × Bool)) : List (Int × Bool) :=\n  xs.map (fun p => (p.1,true))\n\ndef out (b i : Int) : List (Int × Bool) → Nat → Int\n  | [], _ => 0\n  | (q,r)::xs, 0 => (q + if r then 0 else i)/b\n  | (q,r)::xs, k+1 => out b ((q + if r then 0 else i)/b) xs k\n\ntheorem out_eq_getD (b i : Int) (xs : List (Int × Bool)) (k : Nat) :\n    out b i xs k = ((columns b i xs).getD k (0,0)).2 := by\n  induction xs generalizing i k with\n  | nil => simp [out,columns,List.getD]\n  | cons p xs ih =>\n    rcases p with ⟨q,r⟩\n    cases k with\n    | zero => rfl\n    | succ k => exact ih _ k\n\ntheorem out_zero_eq_outgoing (b : Int) (xs : List (Int × Bool)) (k : Nat) :\n    out b 0 xs k = outgoing b xs k := out_eq_getD b 0 xs k\n\ntheorem singleton_out_minimal (b i j : Int) (xs : List (Int × Bool)) (k : Nat)\n    (hb : 2 ≤ b) (hi : 0 ≤ i ∧ i ≤ 1) (hj : 0 ≤ j ∧ j ≤ 1)\n    (hbound : Bounded b xs) : out b i (singletonTags xs) k ≤ out b j xs k := by\n  induction xs generalizing i j k with\n  | nil => exact Int.le_refl 0\n  | cons p xs ih =>\n    rcases p with ⟨q,r⟩\n    have hq := hbound (q,r) (by simp)\n    have ht : Bounded b xs := by\n      intro p hp; exact hbound p (by simp [hp])\n    let active : Int := if r then 0 else j\n    have ha : 0 ≤ active ∧ active ≤ 1 := by dsimp [active]; split <;> omega\n    have h0 := carry_bit b q 0 hb hq (by omega)\n    simp only [Int.add_zero] at h0\n    have hc := carry_bit b q active hb hq ha\n    cases k with\n    | zero =>\n      simp only [singletonTags,List.map_cons,out,↓reduceIte,Int.add_zero]\n      change q/b ≤ (q+active)/b\n      exact Int.ediv_le_ediv (by omega) (by omega)\n    | succ k =>\n      simp only [singletonTags,List.map_cons,out,↓reduceIte,Int.add_zero]\n      change out b (q/b) (singletonTags xs) k ≤ out b ((q+active)/b) xs k\n      exact ih _ _ k (by omega) (by omega) ht\n\ntheorem reset_out_le_ordinary (b i j : Int) (xs : List (Int × Bool)) (k : Nat)\n    (hb : 2 ≤ b) (hi : 0 ≤ i ∧ i ≤ 1) (hj : 0 ≤ j ∧ j ≤ 1)\n    (hij : i ≤ j) (hbound : Bounded b xs) :\n    out b i xs k ≤ out b j (ordinaryTags xs) k := by\n  induction xs generalizing i j k with\n  | nil => exact Int.le_refl 0\n  | cons p xs ih =>\n    rcases p with ⟨q,r⟩\n    have hq := hbound (q,r) (by simp)\n    have ht : Bounded b xs := by\n      intro p hp; exact hbound p (by simp [hp])\n    let active : Int := if r then 0 else i\n    have ha : 0 ≤ active ∧ active ≤ 1 := by dsimp [active]; split <;> omega\n    have haj : active ≤ j := by dsimp [active]; split <;> omega\n    have hc := carry_bit b q active hb hq ha\n    have hd := carry_bit b q j hb hq hj\n    have hle := Int.ediv_le_ediv (show 0 < b by omega) (show q+active ≤ q+j by omega)\n    cases k with\n    | zero => exact hle\n    | succ k =>\n      exact ih ((q+active)/b) ((q+j)/b) k (by omega) (by omega) hle ht\n\n/-- Singleton blocks maximize each actual-minus-reset outgoing defect. -/\ntheorem singleton_defect_maximal (b : Int) (xs : List (Int × Bool)) (k : Nat)\n    (hb : 2 ≤ b) (hbound : Bounded b xs) :\n    0 ≤ outgoing b (ordinaryTags xs) k - outgoing b xs k ∧\n    outgoing b (ordinaryTags xs) k - outgoing b xs k ≤\n      outgoing b (ordinaryTags xs) k - outgoing b (singletonTags xs) k := by\n  have hlo := singleton_out_minimal b 0 0 xs k hb (by omega) (by omega) hbound\n  have hhi := reset_out_le_ordinary b 0 0 xs k hb (by omega) (by omega) (by omega) hbound\n  simp only [out_zero_eq_outgoing] at hlo hhi\n  omega\n\nend IntrinsicCarry\n",
+      "after_complete_utf8": "import P196.DigitCarry.Normalization.SeamSafety\n\n/-! All-base extension of the external decimal IntrinsicSeam result at\ncommit e52125515490b668d14e95b0cf8d31767bcde7c4. Singleton maximality and\nhigh/neutral adjacency are prior decimal results; this module generalizes\nthem to variable integer bases, with output safety restricted to b>=3. -/\nnamespace IntrinsicCarry\nopen BaseReflection ResetNormalization PhysicalWidth SeamSafety\n\ntheorem carry_low (b q i : Int) (hb : 2 ≤ b) (hq : 0 ≤ q ∧ q < b-1)\n    (hi : 0 ≤ i ∧ i ≤ 1) : (q+i)/b=0 :=\n  Int.ediv_eq_zero_of_lt (by have _ := hb; omega) (by omega)\n\ntheorem carry_neutral (b i : Int) (hb : 2 ≤ b) (hi : 0 ≤ i ∧ i ≤ 1) :\n    (b-1+i)/b=i := by\n  have hic : i=0 ∨ i=1 := by omega\n  rcases hic with rfl | rfl\n  · exact Int.ediv_eq_zero_of_lt (by omega) (by omega)\n  · have he : b-1+1=b := by omega\n    rw [he,Int.ediv_self (by omega)]\n\ntheorem carry_high (b q i : Int) (hb : 2 ≤ b) (hq : b ≤ q ∧ q ≤ 2*b-2)\n    (hi : 0 ≤ i ∧ i ≤ 1) : (q+i)/b=1 := by\n  have hc := carry_bit b q i hb (by omega) hi\n  have hn : ¬ (q+i)/b ≤ 0 := by\n    rw [Int.ediv_le_iff_le_mul (show 0 < b by omega)]\n    simp only [Int.zero_mul,Int.zero_add]\n    omega\n  omega\n\ntheorem carry_one_iff (b q i : Int) (hb : 2 ≤ b)\n    (hq : 0 ≤ q ∧ q ≤ 2*b-2) (hi : 0 ≤ i ∧ i ≤ 1) :\n    (q+i)/b=1 ↔ b ≤ q ∨ (q=b-1 ∧ i=1) := by\n  by_cases hl : q < b-1\n  · rw [carry_low b q i hb ⟨hq.1,hl⟩ hi]\n    omega\n  · by_cases hn : q=b-1\n    · subst q\n      rw [carry_neutral b i hb hi]\n      omega\n    · rw [carry_high b q i hb (by omega) hi]\n      omega\n\ntheorem local_defect_iff (b q i : Int) (hb : 2 ≤ b)\n    (hq : 0 ≤ q ∧ q ≤ 2*b-2) (hi : 0 ≤ i ∧ i ≤ 1) :\n    (q+i)/b ≠ q/b ↔ q=b-1 ∧ i=1 := by\n  by_cases hl : q < b-1\n  · have h1 := carry_low b q i hb ⟨hq.1,hl⟩ hi\n    have h0 := carry_low b q 0 hb ⟨hq.1,hl⟩ (by omega)\n    simp only [Int.add_zero] at h0\n    rw [h1,h0]\n    omega\n  · by_cases hn : q=b-1\n    · subst q\n      have h0 := carry_neutral b 0 hb (by omega)\n      simp only [Int.add_zero] at h0\n      rw [carry_neutral b i hb hi,h0]\n      omega\n    · have h1 := carry_high b q i hb (by omega) hi\n      have h0 := carry_high b q 0 hb (by omega) (by omega)\n      simp only [Int.add_zero] at h0\n      rw [h1,h0]\n      omega\n\ndef singletonTags (xs : List (Int × Bool)) : List (Int × Bool) :=\n  xs.map (fun p => (p.1,true))\n\ndef out (b i : Int) : List (Int × Bool) → Nat → Int\n  | [], _ => 0\n  | (q,r)::_, 0 => (q + if r then 0 else i)/b\n  | (q,r)::xs, k+1 => out b ((q + if r then 0 else i)/b) xs k\n\ntheorem out_eq_getD (b i : Int) (xs : List (Int × Bool)) (k : Nat) :\n    out b i xs k = ((columns b i xs).getD k (0,0)).2 := by\n  induction xs generalizing i k with\n  | nil => simp [out,columns,List.getD]\n  | cons p xs ih =>\n    rcases p with ⟨q,r⟩\n    cases k with\n    | zero => rfl\n    | succ k => exact ih _ k\n\ntheorem out_zero_eq_outgoing (b : Int) (xs : List (Int × Bool)) (k : Nat) :\n    out b 0 xs k = outgoing b xs k := out_eq_getD b 0 xs k\n\ntheorem singleton_out_minimal (b i j : Int) (xs : List (Int × Bool)) (k : Nat)\n    (hb : 2 ≤ b) (hi : 0 ≤ i ∧ i ≤ 1) (hj : 0 ≤ j ∧ j ≤ 1)\n    (hbound : Bounded b xs) : out b i (singletonTags xs) k ≤ out b j xs k := by\n  induction xs generalizing i j k with\n  | nil => exact Int.le_refl 0\n  | cons p xs ih =>\n    rcases p with ⟨q,r⟩\n    have hq := hbound (q,r) (by simp)\n    have ht : Bounded b xs := by\n      intro p hp; exact hbound p (by simp [hp])\n    let active : Int := if r then 0 else j\n    have ha : 0 ≤ active ∧ active ≤ 1 := by dsimp [active]; split <;> omega\n    have h0 := carry_bit b q 0 hb hq (by omega)\n    simp only [Int.add_zero] at h0\n    have hc := carry_bit b q active hb hq ha\n    cases k with\n    | zero =>\n      simp only [singletonTags,List.map_cons,out,↓reduceIte,Int.add_zero]\n      change q/b ≤ (q+active)/b\n      exact Int.ediv_le_ediv (by omega) (by omega)\n    | succ k =>\n      simp only [singletonTags,List.map_cons,out,↓reduceIte,Int.add_zero]\n      change out b (q/b) (singletonTags xs) k ≤ out b ((q+active)/b) xs k\n      exact ih _ _ k (by omega) (by omega) ht\n\ntheorem reset_out_le_ordinary (b i j : Int) (xs : List (Int × Bool)) (k : Nat)\n    (hb : 2 ≤ b) (hi : 0 ≤ i ∧ i ≤ 1) (hj : 0 ≤ j ∧ j ≤ 1)\n    (hij : i ≤ j) (hbound : Bounded b xs) :\n    out b i xs k ≤ out b j (ordinaryTags xs) k := by\n  induction xs generalizing i j k with\n  | nil => exact Int.le_refl 0\n  | cons p xs ih =>\n    rcases p with ⟨q,r⟩\n    have hq := hbound (q,r) (by simp)\n    have ht : Bounded b xs := by\n      intro p hp; exact hbound p (by simp [hp])\n    let active : Int := if r then 0 else i\n    have ha : 0 ≤ active ∧ active ≤ 1 := by dsimp [active]; split <;> omega\n    have haj : active ≤ j := by dsimp [active]; split <;> omega\n    have hc := carry_bit b q active hb hq ha\n    have hd := carry_bit b q j hb hq hj\n    have hle := Int.ediv_le_ediv (show 0 < b by omega) (show q+active ≤ q+j by omega)\n    cases k with\n    | zero => exact hle\n    | succ k =>\n      exact ih ((q+active)/b) ((q+j)/b) k (by omega) (by omega) hle ht\n\n/-- Singleton blocks maximize each actual-minus-reset outgoing defect. -/\ntheorem singleton_defect_maximal (b : Int) (xs : List (Int × Bool)) (k : Nat)\n    (hb : 2 ≤ b) (hbound : Bounded b xs) :\n    0 ≤ outgoing b (ordinaryTags xs) k - outgoing b xs k ∧\n    outgoing b (ordinaryTags xs) k - outgoing b xs k ≤\n      outgoing b (ordinaryTags xs) k - outgoing b (singletonTags xs) k := by\n  have hlo := singleton_out_minimal b 0 0 xs k hb (by omega) (by omega) hbound\n  have hhi := reset_out_le_ordinary b 0 0 xs k hb (by omega) (by omega) (by omega) hbound\n  simp only [out_zero_eq_outgoing] at hlo hhi\n  omega\n\nend IntrinsicCarry\n",
+      "spans": [
+        {
+          "before_offset": 569,
+          "before": "",
+          "after": "have _ := hb; ",
+          "after_offset": 569
+        },
+        {
+          "before_offset": 2395,
+          "before": "xs",
+          "after": "_",
+          "after_offset": 2409
+        }
+      ],
+      "whole_inverse": true,
+      "public_headers_imports_options_namespaces": {
+        "declarations": [
+          {
+            "kind": "theorem",
+            "name": "carry_low",
+            "private": false,
+            "header": "theorem carry_low (b q i : Int) (hb : 2 ≤ b) (hq : 0 ≤ q ∧ q < b-1)\n    (hi : 0 ≤ i ∧ i ≤ 1) : (q+i)/b=0 "
+          },
+          {
+            "kind": "theorem",
+            "name": "carry_neutral",
+            "private": false,
+            "header": "theorem carry_neutral (b i : Int) (hb : 2 ≤ b) (hi : 0 ≤ i ∧ i ≤ 1) :\n    (b-1+i)/b=i "
+          },
+          {
+            "kind": "theorem",
+            "name": "carry_high",
+            "private": false,
+            "header": "theorem carry_high (b q i : Int) (hb : 2 ≤ b) (hq : b ≤ q ∧ q ≤ 2*b-2)\n    (hi : 0 ≤ i ∧ i ≤ 1) : (q+i)/b=1 "
+          },
+          {
+            "kind": "theorem",
+            "name": "carry_one_iff",
+            "private": false,
+            "header": "theorem carry_one_iff (b q i : Int) (hb : 2 ≤ b)\n    (hq : 0 ≤ q ∧ q ≤ 2*b-2) (hi : 0 ≤ i ∧ i ≤ 1) :\n    (q+i)/b=1 ↔ b ≤ q ∨ (q=b-1 ∧ i=1) "
+          },
+          {
+            "kind": "theorem",
+            "name": "local_defect_iff",
+            "private": false,
+            "header": "theorem local_defect_iff (b q i : Int) (hb : 2 ≤ b)\n    (hq : 0 ≤ q ∧ q ≤ 2*b-2) (hi : 0 ≤ i ∧ i ≤ 1) :\n    (q+i)/b ≠ q/b ↔ q=b-1 ∧ i=1 "
+          },
+          {
+            "kind": "def",
+            "name": "singletonTags",
+            "private": false,
+            "header": "def singletonTags (xs : List (Int × Bool)) : List (Int × Bool) "
+          },
+          {
+            "kind": "def",
+            "name": "out",
+            "private": false,
+            "header": "def out (b i : Int) : List (Int × Bool) → Nat → Int"
+          },
+          {
+            "kind": "theorem",
+            "name": "out_eq_getD",
+            "private": false,
+            "header": "theorem out_eq_getD (b i : Int) (xs : List (Int × Bool)) (k : Nat) :\n    out b i xs k = ((columns b i xs).getD k (0,0)).2 "
+          },
+          {
+            "kind": "theorem",
+            "name": "out_zero_eq_outgoing",
+            "private": false,
+            "header": "theorem out_zero_eq_outgoing (b : Int) (xs : List (Int × Bool)) (k : Nat) :\n    out b 0 xs k = outgoing b xs k "
+          },
+          {
+            "kind": "theorem",
+            "name": "singleton_out_minimal",
+            "private": false,
+            "header": "theorem singleton_out_minimal (b i j : Int) (xs : List (Int × Bool)) (k : Nat)\n    (hb : 2 ≤ b) (hi : 0 ≤ i ∧ i ≤ 1) (hj : 0 ≤ j ∧ j ≤ 1)\n    (hbound : Bounded b xs) : out b i (singletonTags xs) k ≤ out b j xs k "
+          },
+          {
+            "kind": "theorem",
+            "name": "reset_out_le_ordinary",
+            "private": false,
+            "header": "theorem reset_out_le_ordinary (b i j : Int) (xs : List (Int × Bool)) (k : Nat)\n    (hb : 2 ≤ b) (hi : 0 ≤ i ∧ i ≤ 1) (hj : 0 ≤ j ∧ j ≤ 1)\n    (hij : i ≤ j) (hbound : Bounded b xs) :\n    out b i xs k ≤ out b j (ordinaryTags xs) k "
+          },
+          {
+            "kind": "theorem",
+            "name": "singleton_defect_maximal",
+            "private": false,
+            "header": "theorem singleton_defect_maximal (b : Int) (xs : List (Int × Bool)) (k : Nat)\n    (hb : 2 ≤ b) (hbound : Bounded b xs) :\n    0 ≤ outgoing b (ordinaryTags xs) k - outgoing b xs k ∧\n    outgoing b (ordinaryTags xs) k - outgoing b xs k ≤\n      outgoing b (ordinaryTags xs) k - outgoing b (singletonTags xs) k "
+          }
+        ],
+        "imports": [
+          "import P196.DigitCarry.Normalization.SeamSafety"
+        ],
+        "options": [],
+        "namespaces": [
+          "namespace IntrinsicCarry",
+          "end IntrinsicCarry"
+        ]
+      },
+      "interpretation": "Existing hb is anonymously retained in the original arithmetic tactic; the zero-index local tail pattern is ignored explicitly.",
+      "current_native_acceptance": null
+    },
+    {
+      "path": "lean/P196/DigitCarry/FiniteProducts/MarkerCounts/NumericMarkerCount.lean",
+      "module": "P196.DigitCarry.FiniteProducts.MarkerCounts.NumericMarkerCount",
+      "before": {
+        "bytes": 8857,
+        "sha256": "67dddcf7872d4a818e57144965ab813570d9ef2c7d78545bb1977370dc352769",
+        "git_blob": "6ac0dce1e511b52e79b7551ff1f14af156ccf9b0"
+      },
+      "after": {
+        "bytes": 8872,
+        "sha256": "f22510eb380fa0402c5d0db363821d985ef4c6a9fdb724ef8c9522b56dd87bd8",
+        "git_blob": "ebfc9b437cb7b62f0edaf5f127d36be1f28d071b"
+      },
+      "before_complete_utf8": "import P196.DigitCarry.FiniteProducts.MarkerCounts.MarkerEnumeration\nimport P196.Dynamics.Predecessors.DigitSplitting.NumericFibers\n\n/-!\nExact ordinary-integer form of equation (3) in the original finite-horizon\ndensity note. Membership uses the actual decimal digits `n / 10^i % 10`.\nThe numeral interfaces are imported unchanged through the preserved\nLychrel196Research compatibility import of LychrelDigitSums.\n-/\n\nnamespace P196.Agent9.Ensemble\n\nopen Agent101 DecimalDigits\n\ndef markerCount (L r : Nat) : Nat := (L / 2 - 1) / r\ndef freePairs (L r : Nat) : Nat := L / 2 - 1 - markerCount L r * r\n\ntheorem markerCount_mul_le (L r : Nat) : markerCount L r * r ≤ L / 2 - 1 :=\n  Nat.div_mul_le_self _ _\n\ntheorem pairs_decomposition (L r : Nat) :\n    markerCount L r * r + freePairs L r = L / 2 - 1 := by\n  have h := markerCount_mul_le L r\n  unfold freePairs\n  omega\n\ntheorem width_decomposition (L r : Nat) (hL : 2 ≤ L) :\n    2 * (markerCount L r * r + freePairs L r + 1) + L % 2 = L := by\n  rw [pairs_decomposition]\n  omega\n\n/-- Every selected digit is among the non-leading free positions. -/\ntheorem selected_digits_le (L r : Nat) (hL : 0 < L) :\n    2 * r * markerCount L r ≤ L - 1 := by\n  have h := Nat.mul_le_mul_left 2 (markerCount_mul_le L r)\n  have he : 2 * r * markerCount L r = 2 * (markerCount L r * r) := by\n    simp [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n  rw [he]\n  omega\n\ntheorem free_exponent (L r : Nat) (hL : 2 ≤ L) :\n    L - 1 - 2 * r * markerCount L r = 2 * freePairs L r + L % 2 + 1 := by\n  have h := width_decomposition L r hL\n  have he : 2 * r * markerCount L r = 2 * (markerCount L r * r) := by\n    simp [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n  rw [he]\n  omega\n\ntheorem selected_block_bound (L r j : Nat) (hL : 0 < L) (hr : 0 < r)\n    (hj : j < markerCount L r) : 1 + j * r + r ≤ L := by\n  have hm := markerCount_mul_le L r\n  have hjr := Nat.mul_le_mul_right r (show j + 1 ≤ markerCount L r by omega)\n  rw [Nat.succ_mul] at hjr\n  omega\n\ntheorem selected_position_geometry (L r j i : Nat) (hL : 0 < L) (hr : 0 < r)\n    (hj : j < markerCount L r) (hi : i < r) :\n    0 < 1 + j * r + i ∧ 1 + j * r + i < L / 2 ∧\n      (L - 1) / 2 < L - 1 - (1 + j * r + i) ∧\n      L - 1 - (1 + j * r + i) < L - 1 := by\n  have hm := markerCount_mul_le L r\n  have hjr := Nat.mul_le_mul_right r (show j + 1 ≤ markerCount L r by omega)\n  rw [Nat.succ_mul] at hjr\n  omega\n\ndef oneDigitWords : List (List Nat) := (List.range' 1 9).map (fun a => [a])\n\ntheorem mem_oneDigitWords (ds : List Nat) :\n    ds ∈ oneDigitWords ↔ canonicalDigits ds ∧ ds.length = 1 := by\n  constructor\n  · intro hd\n    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hd\n    have ha' := List.mem_range'_1.mp ha\n    refine ⟨⟨?_, ?_⟩, rfl⟩\n    · intro b hb\n      have he : b = a := by simpa using hb\n      subst b\n      omega\n    · simp only [List.getLastD_cons, List.getLastD_nil]\n      omega\n  · rintro ⟨hc, hlen⟩\n    cases ds with\n    | nil => simp at hlen\n    | cons a ds =>\n      have ht : ds = [] := List.length_eq_zero_iff.mp (by simpa using hlen)\n      subst ds\n      apply List.mem_map.mpr\n      refine ⟨a, List.mem_range'_1.mpr ?_, rfl⟩\n      have hb := hc.1 a (by simp)\n      have hp := hc.2\n      simp only [List.getLastD_cons, List.getLastD_nil] at hp\n      omega\n\ntheorem oneDigitWords_nodup : oneDigitWords.Nodup := by decide\ntheorem length_oneDigitWords : oneDigitWords.length = 9 := by decide\n\ndef unmarkedDigits (L r : Nat) : List (List Nat) :=\n  if L = 1 then oneDigitWords\n  else markerWords r (markerCount L r) (freePairs L r) (L % 2)\n\ntheorem mem_unmarkedDigits (L r : Nat) (hL : 0 < L) (ds : List Nat) :\n    ds ∈ unmarkedDigits L r ↔ canonicalDigits ds ∧ ds.length = L ∧\n      ∀ j, j < markerCount L r → ¬ WordMarker ds (1 + j * r) r := by\n  by_cases h1 : L = 1\n  · subst L\n    simp [unmarkedDigits, mem_oneDigitWords, markerCount]\n  · rw [unmarkedDigits, if_neg h1, mem_markerWords,\n      width_decomposition L r (by omega)]\n\ntheorem unmarkedDigits_nodup (L r : Nat) : (unmarkedDigits L r).Nodup := by\n  unfold unmarkedDigits\n  split\n  · exact oneDigitWords_nodup\n  · exact markerWords_nodup _ _ _ _\n\ntheorem length_unmarkedDigits (L r : Nat) (hL : 0 < L) :\n    (unmarkedDigits L r).length =\n      9 * 10 ^ (L - 1 - 2 * r * markerCount L r) *\n        (10 ^ (2 * r) - 1) ^ markerCount L r := by\n  by_cases h1 : L = 1\n  · subst L\n    simp [unmarkedDigits, markerCount, length_oneDigitWords]\n  · rw [unmarkedDigits, if_neg h1, length_markerWords,\n      free_exponent L r (by omega)]\n    have hp : 100 ^ freePairs L r = 10 ^ (2 * freePairs L r) := by\n      rw [Nat.pow_mul]\n    rw [hp, show 90 = 9 * 10 by decide]\n    simp only [Nat.pow_add, Nat.pow_one, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n\ndef numericDigit (n i : Nat) : Nat := n / 10 ^ i % 10\n\n/-- A positional bridge from the unchanged bounded-value interface to\nordinary quotient/remainder decimal digits. -/\ntheorem numericDigit_value (d : Nat → Nat) (L i : Nat)\n    (hd : ∀ j, j < L → d j ≤ 9) (hi : i < L) :\n    numericDigit (value d L) i = d i := by\n  induction L generalizing d i with\n  | zero => omega\n  | succ L ih =>\n    have h0 := hd 0 (by omega)\n    have hs : ∀ j, j < L → d (j + 1) ≤ 9 := by\n      intro j hj\n      exact hd (j + 1) (by omega)\n    cases i with\n    | zero =>\n      unfold numericDigit\n      rw [Nat.pow_zero, Nat.div_one, value_shift]\n      omega\n    | succ i =>\n      have hv : value d (L + 1) / 10 = value (fun j => d (j + 1)) L := by\n        rw [value_shift]\n        omega\n      unfold numericDigit\n      rw [Nat.pow_succ', ← Nat.div_div_eq_div_mul, hv]\n      exact ih (fun j => d (j + 1)) i hs (by omega)\n\ntheorem canonical_numericDigit (n : Nat) (d : Nat → Nat) (L i : Nat)\n    (hc : Canonical n d L) (hi : i < L) : numericDigit n i = d i := by\n  rw [← hc.2.2.2]\n  exact numericDigit_value d L i hc.2.1 hi\n\n/-- An actual ordinary-integer all-nine marker, with no representation witness. -/\ndef NumericMarker (n L a r : Nat) : Prop :=\n  ∀ i, i < r → numericDigit n (a + i) = 9 ∧\n    numericDigit n (L - 1 - (a + i)) = 9\n\ntheorem numericMarker_natValue_iff (ds : List Nat) (a r : Nat)\n    (hd : digitsBounded ds) (har : a + r ≤ ds.length) :\n    NumericMarker (natValue ds) ds.length a r ↔ WordMarker ds a r := by\n  have hb := (bounded_digitFn_iff ds).mpr hd\n  have he (i : Nat) (hi : i < ds.length) :\n      numericDigit (natValue ds) i = ds[i]?.getD 0 :=\n    numericDigit_value (digitFn ds) ds.length i hb hi\n  constructor\n  · intro h i hi\n    have hl : a + i < ds.length := by omega\n    simpa only [he (a + i) hl, he (ds.length - 1 - (a + i)) (by omega)] using h i hi\n  · intro h i hi\n    have hl : a + i < ds.length := by omega\n    simpa only [he (a + i) hl, he (ds.length - 1 - (a + i)) (by omega)] using h i hi\n\n/-- Complete finite enumeration of ordinary integers in the marker complement. -/\ndef unmarkedSeeds (L r : Nat) : List Nat := (unmarkedDigits L r).map natValue\n\ntheorem unmarkedSeeds_nodup (L r : Nat) (hL : 0 < L) :\n    (unmarkedSeeds L r).Nodup := by\n  apply nodup_map_natValue _ ?_ (unmarkedDigits_nodup L r)\n  exact fun ds hd => ((mem_unmarkedDigits L r hL ds).mp hd).1\n\n/-- Full ordinary-integer semantics: exactly the canonical decimal interval\nand absence of every selected all-nine block in the actual decimal digits. -/\ntheorem mem_unmarkedSeeds (L r n : Nat) (hL : 0 < L) (hr : 0 < r) :\n    n ∈ unmarkedSeeds L r ↔ decimalWidth n L ∧\n      ∀ j, j < markerCount L r → ¬ NumericMarker n L (1 + j * r) r := by\n  constructor\n  · intro hn\n    obtain ⟨ds, hd, rfl⟩ := List.mem_map.mp hn\n    obtain ⟨hc, hlen, hmarks⟩ := (mem_unmarkedDigits L r hL ds).mp hd\n    refine ⟨?_, ?_⟩\n    · simpa only [hlen] using canonical_decimalWidth _ _ _ ((canonicalDigits_iff ds).mp hc)\n    · intro j hj hm\n      apply hmarks j hj\n      apply (numericMarker_natValue_iff ds (1 + j * r) r hc.1 ?_).mp\n      · simpa only [hlen] using hm\n      · simpa only [hlen] using selected_block_bound L r j hL hr hj\n  · rintro ⟨hw, hmarks⟩\n    obtain ⟨d, hc⟩ := (decimalWidth_iff_canonical n L).mp hw\n    obtain ⟨ds, hlen, hd, hv, _⟩ := canonical_to_list n d L hc\n    apply List.mem_map.mpr\n    refine ⟨ds, (mem_unmarkedDigits L r hL ds).mpr ⟨hd, hlen, ?_⟩, hv⟩\n    intro j hj hm\n    apply hmarks j hj\n    have he := (numericMarker_natValue_iff ds (1 + j * r) r hd.1\n      (by simpa only [hlen] using selected_block_bound L r j hL hr hj)).mpr hm\n    simpa only [hlen, hv] using he\n\n/-- Equation (3), counting every ordinary numeral once. -/\ntheorem length_unmarkedSeeds (L r : Nat) (hL : 0 < L) :\n    (unmarkedSeeds L r).length =\n      9 * 10 ^ (L - 1 - 2 * r * markerCount L r) *\n        (10 ^ (2 * r) - 1) ^ markerCount L r := by\n  rw [unmarkedSeeds, List.length_map, length_unmarkedDigits L r hL]\n\nend P196.Agent9.Ensemble\n",
+      "after_complete_utf8": "import P196.DigitCarry.FiniteProducts.MarkerCounts.MarkerEnumeration\nimport P196.Dynamics.Predecessors.DigitSplitting.NumericFibers\n\n/-!\nExact ordinary-integer form of equation (3) in the original finite-horizon\ndensity note. Membership uses the actual decimal digits `n / 10^i % 10`.\nThe numeral interfaces are imported unchanged through the preserved\nLychrel196Research compatibility import of LychrelDigitSums.\n-/\n\nnamespace P196.Agent9.Ensemble\n\nopen Agent101 DecimalDigits\n\ndef markerCount (L r : Nat) : Nat := (L / 2 - 1) / r\ndef freePairs (L r : Nat) : Nat := L / 2 - 1 - markerCount L r * r\n\ntheorem markerCount_mul_le (L r : Nat) : markerCount L r * r ≤ L / 2 - 1 :=\n  Nat.div_mul_le_self _ _\n\ntheorem pairs_decomposition (L r : Nat) :\n    markerCount L r * r + freePairs L r = L / 2 - 1 := by\n  have h := markerCount_mul_le L r\n  unfold freePairs\n  omega\n\ntheorem width_decomposition (L r : Nat) (hL : 2 ≤ L) :\n    2 * (markerCount L r * r + freePairs L r + 1) + L % 2 = L := by\n  rw [pairs_decomposition]\n  omega\n\n/-- Every selected digit is among the non-leading free positions. -/\ntheorem selected_digits_le (L r : Nat) (hL : 0 < L) :\n    2 * r * markerCount L r ≤ L - 1 := by\n  have h := Nat.mul_le_mul_left 2 (markerCount_mul_le L r)\n  have he : 2 * r * markerCount L r = 2 * (markerCount L r * r) := by\n    simp [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n  rw [he]\n  omega\n\ntheorem free_exponent (L r : Nat) (hL : 2 ≤ L) :\n    L - 1 - 2 * r * markerCount L r = 2 * freePairs L r + L % 2 + 1 := by\n  have h := width_decomposition L r hL\n  have he : 2 * r * markerCount L r = 2 * (markerCount L r * r) := by\n    simp [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n  rw [he]\n  omega\n\ntheorem selected_block_bound (L r j : Nat) (hL : 0 < L) (hr : 0 < r)\n    (hj : j < markerCount L r) : 1 + j * r + r ≤ L := by\n  have _ := hL\n  have hm := markerCount_mul_le L r\n  have hjr := Nat.mul_le_mul_right r (show j + 1 ≤ markerCount L r by omega)\n  rw [Nat.succ_mul] at hjr\n  omega\n\ntheorem selected_position_geometry (L r j i : Nat) (hL : 0 < L) (hr : 0 < r)\n    (hj : j < markerCount L r) (hi : i < r) :\n    0 < 1 + j * r + i ∧ 1 + j * r + i < L / 2 ∧\n      (L - 1) / 2 < L - 1 - (1 + j * r + i) ∧\n      L - 1 - (1 + j * r + i) < L - 1 := by\n  have hm := markerCount_mul_le L r\n  have hjr := Nat.mul_le_mul_right r (show j + 1 ≤ markerCount L r by omega)\n  rw [Nat.succ_mul] at hjr\n  omega\n\ndef oneDigitWords : List (List Nat) := (List.range' 1 9).map (fun a => [a])\n\ntheorem mem_oneDigitWords (ds : List Nat) :\n    ds ∈ oneDigitWords ↔ canonicalDigits ds ∧ ds.length = 1 := by\n  constructor\n  · intro hd\n    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hd\n    have ha' := List.mem_range'_1.mp ha\n    refine ⟨⟨?_, ?_⟩, rfl⟩\n    · intro b hb\n      have he : b = a := by simpa using hb\n      subst b\n      omega\n    · simp only [List.getLastD_cons, List.getLastD_nil]\n      omega\n  · rintro ⟨hc, hlen⟩\n    cases ds with\n    | nil => simp at hlen\n    | cons a ds =>\n      have ht : ds = [] := List.length_eq_zero_iff.mp (by simpa using hlen)\n      subst ds\n      apply List.mem_map.mpr\n      refine ⟨a, List.mem_range'_1.mpr ?_, rfl⟩\n      have hb := hc.1 a (by simp)\n      have hp := hc.2\n      simp only [List.getLastD_cons, List.getLastD_nil] at hp\n      omega\n\ntheorem oneDigitWords_nodup : oneDigitWords.Nodup := by decide\ntheorem length_oneDigitWords : oneDigitWords.length = 9 := by decide\n\ndef unmarkedDigits (L r : Nat) : List (List Nat) :=\n  if L = 1 then oneDigitWords\n  else markerWords r (markerCount L r) (freePairs L r) (L % 2)\n\ntheorem mem_unmarkedDigits (L r : Nat) (hL : 0 < L) (ds : List Nat) :\n    ds ∈ unmarkedDigits L r ↔ canonicalDigits ds ∧ ds.length = L ∧\n      ∀ j, j < markerCount L r → ¬ WordMarker ds (1 + j * r) r := by\n  by_cases h1 : L = 1\n  · subst L\n    simp [unmarkedDigits, mem_oneDigitWords, markerCount]\n  · rw [unmarkedDigits, if_neg h1, mem_markerWords,\n      width_decomposition L r (by omega)]\n\ntheorem unmarkedDigits_nodup (L r : Nat) : (unmarkedDigits L r).Nodup := by\n  unfold unmarkedDigits\n  split\n  · exact oneDigitWords_nodup\n  · exact markerWords_nodup _ _ _ _\n\ntheorem length_unmarkedDigits (L r : Nat) (hL : 0 < L) :\n    (unmarkedDigits L r).length =\n      9 * 10 ^ (L - 1 - 2 * r * markerCount L r) *\n        (10 ^ (2 * r) - 1) ^ markerCount L r := by\n  by_cases h1 : L = 1\n  · subst L\n    simp [unmarkedDigits, markerCount, length_oneDigitWords]\n  · rw [unmarkedDigits, if_neg h1, length_markerWords,\n      free_exponent L r (by omega)]\n    have hp : 100 ^ freePairs L r = 10 ^ (2 * freePairs L r) := by\n      rw [Nat.pow_mul]\n    rw [hp, show 90 = 9 * 10 by decide]\n    simp only [Nat.pow_add, Nat.pow_one, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm]\n\ndef numericDigit (n i : Nat) : Nat := n / 10 ^ i % 10\n\n/-- A positional bridge from the unchanged bounded-value interface to\nordinary quotient/remainder decimal digits. -/\ntheorem numericDigit_value (d : Nat → Nat) (L i : Nat)\n    (hd : ∀ j, j < L → d j ≤ 9) (hi : i < L) :\n    numericDigit (value d L) i = d i := by\n  induction L generalizing d i with\n  | zero => omega\n  | succ L ih =>\n    have h0 := hd 0 (by omega)\n    have hs : ∀ j, j < L → d (j + 1) ≤ 9 := by\n      intro j hj\n      exact hd (j + 1) (by omega)\n    cases i with\n    | zero =>\n      unfold numericDigit\n      rw [Nat.pow_zero, Nat.div_one, value_shift]\n      omega\n    | succ i =>\n      have hv : value d (L + 1) / 10 = value (fun j => d (j + 1)) L := by\n        rw [value_shift]\n        omega\n      unfold numericDigit\n      rw [Nat.pow_succ', ← Nat.div_div_eq_div_mul, hv]\n      exact ih (fun j => d (j + 1)) i hs (by omega)\n\ntheorem canonical_numericDigit (n : Nat) (d : Nat → Nat) (L i : Nat)\n    (hc : Canonical n d L) (hi : i < L) : numericDigit n i = d i := by\n  rw [← hc.2.2.2]\n  exact numericDigit_value d L i hc.2.1 hi\n\n/-- An actual ordinary-integer all-nine marker, with no representation witness. -/\ndef NumericMarker (n L a r : Nat) : Prop :=\n  ∀ i, i < r → numericDigit n (a + i) = 9 ∧\n    numericDigit n (L - 1 - (a + i)) = 9\n\ntheorem numericMarker_natValue_iff (ds : List Nat) (a r : Nat)\n    (hd : digitsBounded ds) (har : a + r ≤ ds.length) :\n    NumericMarker (natValue ds) ds.length a r ↔ WordMarker ds a r := by\n  have hb := (bounded_digitFn_iff ds).mpr hd\n  have he (i : Nat) (hi : i < ds.length) :\n      numericDigit (natValue ds) i = ds[i]?.getD 0 :=\n    numericDigit_value (digitFn ds) ds.length i hb hi\n  constructor\n  · intro h i hi\n    have hl : a + i < ds.length := by omega\n    simpa only [he (a + i) hl, he (ds.length - 1 - (a + i)) (by omega)] using h i hi\n  · intro h i hi\n    have hl : a + i < ds.length := by omega\n    simpa only [he (a + i) hl, he (ds.length - 1 - (a + i)) (by omega)] using h i hi\n\n/-- Complete finite enumeration of ordinary integers in the marker complement. -/\ndef unmarkedSeeds (L r : Nat) : List Nat := (unmarkedDigits L r).map natValue\n\ntheorem unmarkedSeeds_nodup (L r : Nat) (hL : 0 < L) :\n    (unmarkedSeeds L r).Nodup := by\n  apply nodup_map_natValue _ ?_ (unmarkedDigits_nodup L r)\n  exact fun ds hd => ((mem_unmarkedDigits L r hL ds).mp hd).1\n\n/-- Full ordinary-integer semantics: exactly the canonical decimal interval\nand absence of every selected all-nine block in the actual decimal digits. -/\ntheorem mem_unmarkedSeeds (L r n : Nat) (hL : 0 < L) (hr : 0 < r) :\n    n ∈ unmarkedSeeds L r ↔ decimalWidth n L ∧\n      ∀ j, j < markerCount L r → ¬ NumericMarker n L (1 + j * r) r := by\n  constructor\n  · intro hn\n    obtain ⟨ds, hd, rfl⟩ := List.mem_map.mp hn\n    obtain ⟨hc, hlen, hmarks⟩ := (mem_unmarkedDigits L r hL ds).mp hd\n    refine ⟨?_, ?_⟩\n    · simpa only [hlen] using canonical_decimalWidth _ _ _ ((canonicalDigits_iff ds).mp hc)\n    · intro j hj hm\n      apply hmarks j hj\n      apply (numericMarker_natValue_iff ds (1 + j * r) r hc.1 ?_).mp\n      · simpa only [hlen] using hm\n      · simpa only [hlen] using selected_block_bound L r j hL hr hj\n  · rintro ⟨hw, hmarks⟩\n    obtain ⟨d, hc⟩ := (decimalWidth_iff_canonical n L).mp hw\n    obtain ⟨ds, hlen, hd, hv, _⟩ := canonical_to_list n d L hc\n    apply List.mem_map.mpr\n    refine ⟨ds, (mem_unmarkedDigits L r hL ds).mpr ⟨hd, hlen, ?_⟩, hv⟩\n    intro j hj hm\n    apply hmarks j hj\n    have he := (numericMarker_natValue_iff ds (1 + j * r) r hd.1\n      (by simpa only [hlen] using selected_block_bound L r j hL hr hj)).mpr hm\n    simpa only [hlen, hv] using he\n\n/-- Equation (3), counting every ordinary numeral once. -/\ntheorem length_unmarkedSeeds (L r : Nat) (hL : 0 < L) :\n    (unmarkedSeeds L r).length =\n      9 * 10 ^ (L - 1 - 2 * r * markerCount L r) *\n        (10 ^ (2 * r) - 1) ^ markerCount L r := by\n  rw [unmarkedSeeds, List.length_map, length_unmarkedDigits L r hL]\n\nend P196.Agent9.Ensemble\n",
+      "spans": [
+        {
+          "before_offset": 1831,
+          "before": "",
+          "after": "  have _ := hL\n",
+          "after_offset": 1831
+        }
+      ],
+      "whole_inverse": true,
+      "public_headers_imports_options_namespaces": {
+        "declarations": [
+          {
+            "kind": "def",
+            "name": "markerCount",
+            "private": false,
+            "header": "def markerCount (L r : Nat) : Nat "
+          },
+          {
+            "kind": "def",
+            "name": "freePairs",
+            "private": false,
+            "header": "def freePairs (L r : Nat) : Nat "
+          },
+          {
+            "kind": "theorem",
+            "name": "markerCount_mul_le",
+            "private": false,
+            "header": "theorem markerCount_mul_le (L r : Nat) : markerCount L r * r ≤ L / 2 - 1 "
+          },
+          {
+            "kind": "theorem",
+            "name": "pairs_decomposition",
+            "private": false,
+            "header": "theorem pairs_decomposition (L r : Nat) :\n    markerCount L r * r + freePairs L r = L / 2 - 1 "
+          },
+          {
+            "kind": "theorem",
+            "name": "width_decomposition",
+            "private": false,
+            "header": "theorem width_decomposition (L r : Nat) (hL : 2 ≤ L) :\n    2 * (markerCount L r * r + freePairs L r + 1) + L % 2 = L "
+          },
+          {
+            "kind": "theorem",
+            "name": "selected_digits_le",
+            "private": false,
+            "header": "theorem selected_digits_le (L r : Nat) (hL : 0 < L) :\n    2 * r * markerCount L r ≤ L - 1 "
+          },
+          {
+            "kind": "theorem",
+            "name": "free_exponent",
+            "private": false,
+            "header": "theorem free_exponent (L r : Nat) (hL : 2 ≤ L) :\n    L - 1 - 2 * r * markerCount L r = 2 * freePairs L r + L % 2 + 1 "
+          },
+          {
+            "kind": "theorem",
+            "name": "selected_block_bound",
+            "private": false,
+            "header": "theorem selected_block_bound (L r j : Nat) (hL : 0 < L) (hr : 0 < r)\n    (hj : j < markerCount L r) : 1 + j * r + r ≤ L "
+          },
+          {
+            "kind": "theorem",
+            "name": "selected_position_geometry",
+            "private": false,
+            "header": "theorem selected_position_geometry (L r j i : Nat) (hL : 0 < L) (hr : 0 < r)\n    (hj : j < markerCount L r) (hi : i < r) :\n    0 < 1 + j * r + i ∧ 1 + j * r + i < L / 2 ∧\n      (L - 1) / 2 < L - 1 - (1 + j * r + i) ∧\n      L - 1 - (1 + j * r + i) < L - 1 "
+          },
+          {
+            "kind": "def",
+            "name": "oneDigitWords",
+            "private": false,
+            "header": "def oneDigitWords : List (List Nat) "
+          },
+          {
+            "kind": "theorem",
+            "name": "mem_oneDigitWords",
+            "private": false,
+            "header": "theorem mem_oneDigitWords (ds : List Nat) :\n    ds ∈ oneDigitWords ↔ canonicalDigits ds ∧ ds.length = 1 "
+          },
+          {
+            "kind": "theorem",
+            "name": "oneDigitWords_nodup",
+            "private": false,
+            "header": "theorem oneDigitWords_nodup : oneDigitWords.Nodup "
+          },
+          {
+            "kind": "theorem",
+            "name": "length_oneDigitWords",
+            "private": false,
+            "header": "theorem length_oneDigitWords : oneDigitWords.length = 9 "
+          },
+          {
+            "kind": "def",
+            "name": "unmarkedDigits",
+            "private": false,
+            "header": "def unmarkedDigits (L r : Nat) : List (List Nat) "
+          },
+          {
+            "kind": "theorem",
+            "name": "mem_unmarkedDigits",
+            "private": false,
+            "header": "theorem mem_unmarkedDigits (L r : Nat) (hL : 0 < L) (ds : List Nat) :\n    ds ∈ unmarkedDigits L r ↔ canonicalDigits ds ∧ ds.length = L ∧\n      ∀ j, j < markerCount L r → ¬ WordMarker ds (1 + j * r) r "
+          },
+          {
+            "kind": "theorem",
+            "name": "unmarkedDigits_nodup",
+            "private": false,
+            "header": "theorem unmarkedDigits_nodup (L r : Nat) : (unmarkedDigits L r).Nodup "
+          },
+          {
+            "kind": "theorem",
+            "name": "length_unmarkedDigits",
+            "private": false,
+            "header": "theorem length_unmarkedDigits (L r : Nat) (hL : 0 < L) :\n    (unmarkedDigits L r).length =\n      9 * 10 ^ (L - 1 - 2 * r * markerCount L r) *\n        (10 ^ (2 * r) - 1) ^ markerCount L r "
+          },
+          {
+            "kind": "def",
+            "name": "numericDigit",
+            "private": false,
+            "header": "def numericDigit (n i : Nat) : Nat "
+          },
+          {
+            "kind": "theorem",
+            "name": "numericDigit_value",
+            "private": false,
+            "header": "theorem numericDigit_value (d : Nat → Nat) (L i : Nat)\n    (hd : ∀ j, j < L → d j ≤ 9) (hi : i < L) :\n    numericDigit (value d L) i = d i "
+          },
+          {
+            "kind": "theorem",
+            "name": "canonical_numericDigit",
+            "private": false,
+            "header": "theorem canonical_numericDigit (n : Nat) (d : Nat → Nat) (L i : Nat)\n    (hc : Canonical n d L) (hi : i < L) : numericDigit n i = d i "
+          },
+          {
+            "kind": "def",
+            "name": "NumericMarker",
+            "private": false,
+            "header": "def NumericMarker (n L a r : Nat) : Prop "
+          },
+          {
+            "kind": "theorem",
+            "name": "numericMarker_natValue_iff",
+            "private": false,
+            "header": "theorem numericMarker_natValue_iff (ds : List Nat) (a r : Nat)\n    (hd : digitsBounded ds) (har : a + r ≤ ds.length) :\n    NumericMarker (natValue ds) ds.length a r ↔ WordMarker ds a r "
+          },
+          {
+            "kind": "def",
+            "name": "unmarkedSeeds",
+            "private": false,
+            "header": "def unmarkedSeeds (L r : Nat) : List Nat "
+          },
+          {
+            "kind": "theorem",
+            "name": "unmarkedSeeds_nodup",
+            "private": false,
+            "header": "theorem unmarkedSeeds_nodup (L r : Nat) (hL : 0 < L) :\n    (unmarkedSeeds L r).Nodup "
+          },
+          {
+            "kind": "theorem",
+            "name": "mem_unmarkedSeeds",
+            "private": false,
+            "header": "theorem mem_unmarkedSeeds (L r n : Nat) (hL : 0 < L) (hr : 0 < r) :\n    n ∈ unmarkedSeeds L r ↔ decimalWidth n L ∧\n      ∀ j, j < markerCount L r → ¬ NumericMarker n L (1 + j * r) r "
+          },
+          {
+            "kind": "theorem",
+            "name": "length_unmarkedSeeds",
+            "private": false,
+            "header": "theorem length_unmarkedSeeds (L r : Nat) (hL : 0 < L) :\n    (unmarkedSeeds L r).length =\n      9 * 10 ^ (L - 1 - 2 * r * markerCount L r) *\n        (10 ^ (2 * r) - 1) ^ markerCount L r "
+          }
+        ],
+        "imports": [
+          "import P196.DigitCarry.FiniteProducts.MarkerCounts.MarkerEnumeration",
+          "import P196.Dynamics.Predecessors.DigitSplitting.NumericFibers"
+        ],
+        "options": [],
+        "namespaces": [
+          "namespace P196.Agent9.Ensemble",
+          "end P196.Agent9.Ensemble"
+        ]
+      },
+      "interpretation": "The existing public hypothesis is anonymously retained; every following original proof command remains literal.",
+      "current_native_acceptance": null
+    },
+    {
+      "path": "lean/P196/Periodic/Bulk/BulkArithmetic/Scalar.lean",
+      "module": "P196.Periodic.Bulk.BulkArithmetic.Scalar",
+      "before": {
+        "bytes": 3773,
+        "sha256": "789ee1578225de34ce8f34f9d4da80c4b41f1897f0eb53ce48ca6444e8b10f37",
+        "git_blob": "44deb90fdb78296a3589dc58ebbaffb89f37b2ab"
+      },
+      "after": {
+        "bytes": 3803,
+        "sha256": "55cd22e54c5e61678143f9bb847edb656692243de6b341b8ab9e0f91ac40cbf2",
+        "git_blob": "3892a4e26cc7a32dec0227e33cd1a79fcff4fa5f"
+      },
+      "before_complete_utf8": "import P196.DigitCarry.Centres.PureProfiles.Actual\n\n/-! REPORT_202 §4 / REPORT_212 §3: the complete constant-run scalar rule.\nThe neutral value is a relation with three possible outputs; it is not\nsilently treated as a deterministic noncritical symbol. -/\n\nnamespace PaperBulkArithmetic\n\ndef modulus (b : Nat) : Nat := 2*(b-1)\ndef phase (b s : Nat) : Nat := if s < b-1 then 2*s else 2*(s-(b-1))\ndef Interior (b s : Nat) : Prop := 0<s ∧ s<modulus b ∧ s≠b-1\ndef Closed (b s : Nat) : Prop := s=0 ∨ s=b-1 ∨ s=modulus b\ndef BulkStep (b s t : Nat) : Prop :=\n  s≤modulus b ∧ if s=b-1 then Closed b t else t=phase b s\n\ntheorem low_column (b s α : Nat) (hb : 2≤b) (hs : s<b-1) (hα : α≤1) :\n    (s+α)/b=0 ∧ (s+α)%b=s+α := by\n  exact ⟨Nat.div_eq_of_lt (by omega),Nat.mod_eq_of_lt (by omega)⟩\n\ntheorem high_column (b s α : Nat) (hb : 2≤b)\n    (hs : b-1<s) (hsb : s≤modulus b) (hα : α≤1) :\n    (s+α)/b=1 ∧ (s+α)%b=s+α-b := by\n  have hbound : b≤s+α ∧ s+α<2*b := by unfold modulus at hsb; omega\n  have hd : (s+α)/b=1 := (Nat.div_eq_iff (by omega)).2 (by omega)\n  have hm := Nat.mod_add_div (s+α) b\n  rw [hd,Nat.mul_one] at hm\n  exact ⟨hd,by omega⟩\n\ntheorem neutral_column (b α : Nat) (hb : 2≤b) (hα : α≤1) :\n    (b-1+α)/b=α ∧ (b-1+α)%b=(if α=0 then b-1 else 0) := by\n  have h : α=0 ∨ α=1 := by omega\n  rcases h with rfl|rfl\n  · simp [Nat.div_eq_of_lt (show b-1<b by omega),Nat.mod_eq_of_lt (show b-1<b by omega)]\n  · simp [show b-1+1=b by omega,Nat.div_self (show 0<b by omega)]\n\ntheorem steady_low (b s : Nat) (hb : 2≤b) (hs : s<b-1) :\n    (s+0)%b=s := by simpa using (low_column b s 0 hb hs (by omega)).2\n\ntheorem steady_high (b s : Nat) (hb : 2≤b)\n    (hs : b-1<s) (hsb : s≤modulus b) : (s+1)%b=s-(b-1) := by\n  have h := (high_column b s 1 hb hs hsb (by omega)).2\n  omega\n\ntheorem phase_mod (b s : Nat) (hb : 2≤b) (hs : s<modulus b) :\n    phase b s=(2*s)%modulus b := by\n  unfold phase\n  split\n  · exact (Nat.mod_eq_of_lt (by unfold modulus; omega)).symm\n  · have he : 2*s=modulus b+2*(s-(b-1)) := by unfold modulus at *; omega\n    rw [he,Nat.add_mod_left,Nat.mod_eq_of_lt (by unfold modulus at *; omega)]\n\ntheorem phase_complement (b s : Nat) (hb : 2≤b) (hs : Interior b s) :\n    phase b (modulus b-s)=modulus b-phase b s := by\n  unfold Interior modulus at hs\n  unfold phase modulus\n  split <;> split <;> omega\n\ntheorem complement_interior (b s : Nat) (hs : Interior b s) :\n    Interior b (modulus b-s) := by unfold Interior modulus at *; omega\n\ntheorem step_bound (b s t : Nat) (hb : 2≤b) (h : BulkStep b s t) : t≤modulus b := by\n  unfold BulkStep at h\n  split at h\n  · unfold Closed at h\n    unfold modulus at *\n    omega\n  · rcases h with ⟨hs,rfl⟩\n    unfold phase modulus at *\n    split <;> omega\n\ntheorem closed_invariant (b s t : Nat) (hb : 2≤b)\n    (hs : Closed b s) (h : BulkStep b s t) : Closed b t := by\n  rcases hs with rfl|rfl|rfl\n  · have he : (0:Nat)≠b-1 := by omega\n    apply Or.inl\n    simpa [he,phase,show (0:Nat)<b-1 by omega] using h.2\n  · simpa [BulkStep] using h.2\n  · have he : modulus b≠b-1 := by unfold modulus; omega\n    have hv : phase b (modulus b)=modulus b := by\n      unfold phase modulus\n      split <;> omega\n    have ht : t=modulus b := by simpa [he,hv] using h.2\n    exact Or.inr (Or.inr ht)\n\ntheorem not_closed_iff_interior (b s : Nat) (hs : s≤modulus b) :\n    ¬Closed b s ↔ Interior b s := by unfold Closed Interior; omega\n\nend PaperBulkArithmetic\n\n#print axioms PaperBulkArithmetic.low_column\n#print axioms PaperBulkArithmetic.high_column\n#print axioms PaperBulkArithmetic.neutral_column\n#print axioms PaperBulkArithmetic.phase_mod\n#print axioms PaperBulkArithmetic.phase_complement\n#print axioms PaperBulkArithmetic.closed_invariant\n",
+      "after_complete_utf8": "import P196.DigitCarry.Centres.PureProfiles.Actual\n\n/-! REPORT_202 §4 / REPORT_212 §3: the complete constant-run scalar rule.\nThe neutral value is a relation with three possible outputs; it is not\nsilently treated as a deterministic noncritical symbol. -/\n\nnamespace PaperBulkArithmetic\n\ndef modulus (b : Nat) : Nat := 2*(b-1)\ndef phase (b s : Nat) : Nat := if s < b-1 then 2*s else 2*(s-(b-1))\ndef Interior (b s : Nat) : Prop := 0<s ∧ s<modulus b ∧ s≠b-1\ndef Closed (b s : Nat) : Prop := s=0 ∨ s=b-1 ∨ s=modulus b\ndef BulkStep (b s t : Nat) : Prop :=\n  s≤modulus b ∧ if s=b-1 then Closed b t else t=phase b s\n\ntheorem low_column (b s α : Nat) (hb : 2≤b) (hs : s<b-1) (hα : α≤1) :\n    (s+α)/b=0 ∧ (s+α)%b=s+α := by\n  exact ⟨Nat.div_eq_of_lt (by omega),Nat.mod_eq_of_lt (by omega)⟩\n\ntheorem high_column (b s α : Nat) (hb : 2≤b)\n    (hs : b-1<s) (hsb : s≤modulus b) (hα : α≤1) :\n    (s+α)/b=1 ∧ (s+α)%b=s+α-b := by\n  have hbound : b≤s+α ∧ s+α<2*b := by unfold modulus at hsb; omega\n  have hd : (s+α)/b=1 := (Nat.div_eq_iff (by omega)).2 (by omega)\n  have hm := Nat.mod_add_div (s+α) b\n  rw [hd,Nat.mul_one] at hm\n  exact ⟨hd,by omega⟩\n\ntheorem neutral_column (b α : Nat) (hb : 2≤b) (hα : α≤1) :\n    (b-1+α)/b=α ∧ (b-1+α)%b=(if α=0 then b-1 else 0) := by\n  have h : α=0 ∨ α=1 := by omega\n  rcases h with rfl|rfl\n  · simp [Nat.div_eq_of_lt (show b-1<b by omega),Nat.mod_eq_of_lt (show b-1<b by omega)]\n  · simp [show b-1+1=b by omega,Nat.div_self (show 0<b by omega)]\n\ntheorem steady_low (b s : Nat) (hb : 2≤b) (hs : s<b-1) :\n    (s+0)%b=s := by simpa using (low_column b s 0 hb hs (by omega)).2\n\ntheorem steady_high (b s : Nat) (hb : 2≤b)\n    (hs : b-1<s) (hsb : s≤modulus b) : (s+1)%b=s-(b-1) := by\n  have h := (high_column b s 1 hb hs hsb (by omega)).2\n  omega\n\ntheorem phase_mod (b s : Nat) (hb : 2≤b) (hs : s<modulus b) :\n    phase b s=(2*s)%modulus b := by\n  have _ := hb\n  unfold phase\n  split\n  · exact (Nat.mod_eq_of_lt (by unfold modulus; omega)).symm\n  · have he : 2*s=modulus b+2*(s-(b-1)) := by unfold modulus at *; omega\n    rw [he,Nat.add_mod_left,Nat.mod_eq_of_lt (by unfold modulus at *; omega)]\n\ntheorem phase_complement (b s : Nat) (hb : 2≤b) (hs : Interior b s) :\n    phase b (modulus b-s)=modulus b-phase b s := by\n  unfold Interior modulus at hs\n  unfold phase modulus\n  split <;> split <;> omega\n\ntheorem complement_interior (b s : Nat) (hs : Interior b s) :\n    Interior b (modulus b-s) := by unfold Interior modulus at *; omega\n\ntheorem step_bound (b s t : Nat) (hb : 2≤b) (h : BulkStep b s t) : t≤modulus b := by\n  have _ := hb\n  unfold BulkStep at h\n  split at h\n  · unfold Closed at h\n    unfold modulus at *\n    omega\n  · rcases h with ⟨hs,rfl⟩\n    unfold phase modulus at *\n    split <;> omega\n\ntheorem closed_invariant (b s t : Nat) (hb : 2≤b)\n    (hs : Closed b s) (h : BulkStep b s t) : Closed b t := by\n  rcases hs with rfl|rfl|rfl\n  · have he : (0:Nat)≠b-1 := by omega\n    apply Or.inl\n    simpa [he,phase,show (0:Nat)<b-1 by omega] using h.2\n  · simpa [BulkStep] using h.2\n  · have he : modulus b≠b-1 := by unfold modulus; omega\n    have hv : phase b (modulus b)=modulus b := by\n      unfold phase modulus\n      split <;> omega\n    have ht : t=modulus b := by simpa [he,hv] using h.2\n    exact Or.inr (Or.inr ht)\n\ntheorem not_closed_iff_interior (b s : Nat) (hs : s≤modulus b) :\n    ¬Closed b s ↔ Interior b s := by unfold Closed Interior; omega\n\nend PaperBulkArithmetic\n\n#print axioms PaperBulkArithmetic.low_column\n#print axioms PaperBulkArithmetic.high_column\n#print axioms PaperBulkArithmetic.neutral_column\n#print axioms PaperBulkArithmetic.phase_mod\n#print axioms PaperBulkArithmetic.phase_complement\n#print axioms PaperBulkArithmetic.closed_invariant\n",
+      "spans": [
+        {
+          "before_offset": 1859,
+          "before": "",
+          "after": "  have _ := hb\n",
+          "after_offset": 1859
+        },
+        {
+          "before_offset": 2520,
+          "before": "",
+          "after": "  have _ := hb\n",
+          "after_offset": 2535
+        }
+      ],
+      "whole_inverse": true,
+      "public_headers_imports_options_namespaces": {
+        "declarations": [
+          {
+            "kind": "def",
+            "name": "modulus",
+            "private": false,
+            "header": "def modulus (b : Nat) : Nat "
+          },
+          {
+            "kind": "def",
+            "name": "phase",
+            "private": false,
+            "header": "def phase (b s : Nat) : Nat "
+          },
+          {
+            "kind": "def",
+            "name": "Interior",
+            "private": false,
+            "header": "def Interior (b s : Nat) : Prop "
+          },
+          {
+            "kind": "def",
+            "name": "Closed",
+            "private": false,
+            "header": "def Closed (b s : Nat) : Prop "
+          },
+          {
+            "kind": "def",
+            "name": "BulkStep",
+            "private": false,
+            "header": "def BulkStep (b s t : Nat) : Prop "
+          },
+          {
+            "kind": "theorem",
+            "name": "low_column",
+            "private": false,
+            "header": "theorem low_column (b s α : Nat) (hb : 2≤b) (hs : s<b-1) (hα : α≤1) :\n    (s+α)/b=0 ∧ (s+α)%b=s+α "
+          },
+          {
+            "kind": "theorem",
+            "name": "high_column",
+            "private": false,
+            "header": "theorem high_column (b s α : Nat) (hb : 2≤b)\n    (hs : b-1<s) (hsb : s≤modulus b) (hα : α≤1) :\n    (s+α)/b=1 ∧ (s+α)%b=s+α-b "
+          },
+          {
+            "kind": "theorem",
+            "name": "neutral_column",
+            "private": false,
+            "header": "theorem neutral_column (b α : Nat) (hb : 2≤b) (hα : α≤1) :\n    (b-1+α)/b=α ∧ (b-1+α)%b=(if α=0 then b-1 else 0) "
+          },
+          {
+            "kind": "theorem",
+            "name": "steady_low",
+            "private": false,
+            "header": "theorem steady_low (b s : Nat) (hb : 2≤b) (hs : s<b-1) :\n    (s+0)%b=s "
+          },
+          {
+            "kind": "theorem",
+            "name": "steady_high",
+            "private": false,
+            "header": "theorem steady_high (b s : Nat) (hb : 2≤b)\n    (hs : b-1<s) (hsb : s≤modulus b) : (s+1)%b=s-(b-1) "
+          },
+          {
+            "kind": "theorem",
+            "name": "phase_mod",
+            "private": false,
+            "header": "theorem phase_mod (b s : Nat) (hb : 2≤b) (hs : s<modulus b) :\n    phase b s=(2*s)%modulus b "
+          },
+          {
+            "kind": "theorem",
+            "name": "phase_complement",
+            "private": false,
+            "header": "theorem phase_complement (b s : Nat) (hb : 2≤b) (hs : Interior b s) :\n    phase b (modulus b-s)=modulus b-phase b s "
+          },
+          {
+            "kind": "theorem",
+            "name": "complement_interior",
+            "private": false,
+            "header": "theorem complement_interior (b s : Nat) (hs : Interior b s) :\n    Interior b (modulus b-s) "
+          },
+          {
+            "kind": "theorem",
+            "name": "step_bound",
+            "private": false,
+            "header": "theorem step_bound (b s t : Nat) (hb : 2≤b) (h : BulkStep b s t) : t≤modulus b "
+          },
+          {
+            "kind": "theorem",
+            "name": "closed_invariant",
+            "private": false,
+            "header": "theorem closed_invariant (b s t : Nat) (hb : 2≤b)\n    (hs : Closed b s) (h : BulkStep b s t) : Closed b t "
+          },
+          {
+            "kind": "theorem",
+            "name": "not_closed_iff_interior",
+            "private": false,
+            "header": "theorem not_closed_iff_interior (b s : Nat) (hs : s≤modulus b) :\n    ¬Closed b s ↔ Interior b s "
+          }
+        ],
+        "imports": [
+          "import P196.DigitCarry.Centres.PureProfiles.Actual"
+        ],
+        "options": [],
+        "namespaces": [
+          "namespace PaperBulkArithmetic",
+          "end PaperBulkArithmetic"
+        ]
+      },
+      "interpretation": "The existing public hypothesis is anonymously retained; every following original proof command remains literal.",
+      "current_native_acceptance": null
+    }
+  ],
+  "qualification": "Five literal local compatibility edits. Public written declaration headers/binder names/types/imports/options and source axiom queries remain literal. Anonymous uses retain existing hypotheses; the unused zero-index local pattern becomes a wildcard. No new statement, suppression, cast, sorry, admit or native_decide is introduced. Fresh compilation and official same-object replay remain mandatory."
+}

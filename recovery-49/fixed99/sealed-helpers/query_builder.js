@@ -1,0 +1,8 @@
+return function(H,V,versionPin){
+ if(V.schema!=="p196.fixed7ef6c9-54da20.complete-original-versions.v1"||V.before!=="7ef6c9c8360672fd8058a93b540b408f06e7dc3a"||V.after!=="54da205c5da1f573e5b4916d997c5ef56d7c4ddd")throw Error("FIXED99_VERSION_DOMAIN");
+ const map=new Map();
+ for(let i=0;i<V.versions.length;i++){const v=V.versions[i];if(v.index!==i||!Array.isArray(v.tuple)||v.tuple.length!==4)throw Error("VERSION_INDEX_TUPLE");const key=JSON.stringify(v.tuple);if(!map.has(key))map.set(key,{tuple:v.tuple,version_indexes:[],original_paths:[]});const q=map.get(key);q.version_indexes.push(i);if(!q.original_paths.includes(v.path))q.original_paths.push(v.path);}
+ const tuples=[...map.values()].sort((a,b)=>JSON.stringify(a.tuple).localeCompare(JSON.stringify(b.tuple))).map((q,index)=>({...q,original_paths:q.original_paths.sort(),index}));
+ if(tuples.length!==V.counts.unique_typed_contents||tuples.reduce((a,q)=>a+q.version_indexes.length,0)!==V.versions.length)throw Error("COMPLETE_QUERY_DOMAIN");
+ return{schema:"p196.fixed99.exact-typed-content-query.v1",before:V.before,after:V.after,versions:versionPin,counts:V.counts,tuple_columns:["mode","type","git_blob","bytes"],tuples,qualification:"Exact complete typed-content query. Locator matches require fresh selected membership against 9d2ea7767e50b3f4494d81e620ed6aeb817bf767. Unmatched partial locators are not a complete base-absence claim; unopened opaque bodies receive no invented SHA256 or native credit."};
+};

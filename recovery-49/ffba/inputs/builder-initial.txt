@@ -1,0 +1,40 @@
+return function deriveFFBABindings(H, packRaw, routeRaw) {
+"use strict";
+const checks=[],need=(v,n)=>{checks.push({id:n,pass:v===true});if(v!==true)throw Error(n);};
+const q=s=>JSON.stringify(s).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+function canon(v){if(v===null)return"null";if(typeof v==="string")return q(v);if(typeof v==="boolean")return v?"true":"false";if(typeof v==="number"){need(Number.isFinite(v),"finite JSON number");return JSON.stringify(v);}if(Array.isArray(v))return"["+v.map(canon).join(",")+"]";need(v&&typeof v==="object","JSON object");need(Object.keys(v).every(k=>/^[\x00-\x7f]*$/.test(k)),"ASCII metadata keys preserve both sort orders");return"{"+Object.keys(v).sort().map(k=>q(k)+":"+canon(v[k])).join(",")+"}";}
+const eq=(a,b)=>canon(a)===canon(b),keys=["git_blob","blob","git_blob_sha1","git_blob_sha1_computed"];
+function pin(v){need(v&&typeof v==="object"&&!Array.isArray(v)&&Number.isSafeInteger(v.bytes)&&v.bytes>=0&&/^[0-9a-f]{64}$/.test(v.sha256),"complete typed identity");const ids=keys.filter(k=>k in v).map(k=>v[k]);need(ids.length>0&&ids.every(x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x))&&new Set(ids).size===1,"one complete Git identity");return{git_blob:ids[0],bytes:v.bytes,sha256:v.sha256};}
+function safe(p){return typeof p==="string"&&p.length>0&&!p.includes("\0")&&!p.includes("\\")&&!p.startsWith("/")&&p.split("/").every(x=>x&&x!=="."&&x!=="..");}
+const statusKey=/(?:^|_)(?:status|disposition|outcome|invocations|executed|unentered|rejections|full_passes|unknown|native_entries|source_entries|source_entries_at_preparation|official_object_checker|proof_promotion|native_acceptance)(?:_|$)/;
+function scan(v){let nodes=0,complete=0,maxdepth=0;const statuses=[];function walk(x,p,d){nodes++;maxdepth=Math.max(maxdepth,d);need(d<=64&&nodes<=200000,"finite complete metadata traversal");if(!x||typeof x!=="object")return;if(!Array.isArray(x)&&"bytes"in x&&"sha256"in x&&keys.some(k=>k in x)){pin(x);complete++;}for(const[k,y]of Object.entries(x)){const ptr=p+"/"+k.replace(/~/g,"~0").replace(/\//g,"~1"),prim=z=>z===null||typeof z!=="object";if((statusKey.test(k)||p.includes("/outcomes/"))&&(prim(y)||Array.isArray(y)&&y.every(prim)))statuses.push({pointer:ptr,value:y});walk(y,ptr,d+1);}}walk(v,"",0);statuses.sort((a,b)=>a.pointer<b.pointer?-1:a.pointer>b.pointer?1:0);return {nodes,maxdepth,complete,statuses};}
+const pack=JSON.parse(packRaw),routes=JSON.parse(routeRaw),byRoute=new Map(routes.records.map(r=>[r.identity.git_blob,r])),table={},selection={};
+need(pack.records.length===16&&routes.records.length===16,"exact sixteen original bodies and routes");
+let originalBytes=0,sources=0,identityFields=0;
+for(const r of pack.records){
+ const actual=H.pin(r.complete_utf8),v=JSON.parse(r.complete_utf8),route=byRoute.get(actual.git_blob);
+ need(eq(actual,r.identity)&&route&&eq(route.identity,actual),"whole original and exact route:"+actual.git_blob);
+ need(v.schema===r.schema&&v.schema===route.schema&&safe(route.current_path),"schema and canonical path");
+ need(r.original_paths.length>0&&r.original_paths.every(safe)&&eq(r.original_paths,route.original_paths),"all original role versions");
+ need(actual.bytes<=1270677,"unchanged body bound");originalBytes+=actual.bytes;
+ const s=scan(v);identityFields+=s.complete;
+ let primary=[],kind;
+ if(v.schema.startsWith("FFBA_")){
+  kind="ffba-control";
+  const selected=Array.isArray(v.source_selection)?v.source_selection:v.source_selection.source_order;
+  need(Array.isArray(selected)&&selected.length>0&&selected.length<=6,"finite original source selection");
+  primary=selected.map(row=>({kind:"planned-or-qualified-historical-source",module:row.module,source:pin(row.source),ordered_audits:row.ordered_audits,predecessor:row.predecessor??null,source_review:row.source_review??null,source_peer:row.source_peer??null,original_native_disposition:row.original_native_disposition??null}));
+ }else{
+  need(v.schema==="P196_ROOT972_FIXED_FIVE_ORIGINAL_BLOB_MANIFEST_V1","only selected fixed-five custody schema");kind="fixed-five-custody";
+  primary=v.fixed_source_contracts.map((row,i)=>({kind:"original-fixed-five-source",index:row.index,module:row.module,source:pin(row.source),full:pin(row.full),imported:pin(row.imported),events:row.events,recorded_outcome:v.original_links.leaf_outcomes[i].observed_aggregate_state,original_four_gate_accepted:v.original_links.leaf_outcomes[i].original_four_gate_accepted,object:v.original_links.leaf_outcomes[i].object}));
+ }
+ sources+=primary.length;
+ const row={identity:actual,canonical_path:route.current_path,original_roles:r.original_paths,schema:v.schema,recorded_status:v.status,kind,top_level_keys:Object.keys(v).sort(),field_identities:Object.fromEntries(Object.keys(v).sort().map(k=>[k,H.pin(canon(v[k]))])),complete_nested_identity_fields:s.complete,metadata_nodes:s.nodes,maximum_metadata_depth:s.maxdepth,status_fields:s.statuses,primary_sources:primary,selection_shape:v.source_selection?(Array.isArray(v.source_selection)?"array":"source_order"):"fixed-five",counts:v.source_selection?{sources:primary.length,ordered_audits:primary.reduce((n,x)=>n+x.ordered_audits.length,0),target_dependencies:Array.isArray(v.source_selection)?null:v.source_selection.selected_target_dependencies.length}:{sources:5,inventory:v.original_inventory.length,selected:v.selected.length,aliases:v.identical_payload_aliases.length,auxiliary:v.auxiliary_original_members_verified_not_posted.length,presence:v.original_links.presence.length},historical_only:true};
+ table[actual.git_blob]=row;selection[actual.git_blob]={identity:actual,canonical_path:row.canonical_path,original_roles:row.original_roles,schema:row.schema};
+}
+const ordered=Object.fromEntries(Object.keys(table).sort().map(k=>[k,table[k]])),selected=Object.fromEntries(Object.keys(selection).sort().map(k=>[k,selection[k]])),raw=JSON.stringify(ordered,null,2)+"\n",roleVersions={};
+for(const[blob,row]of Object.entries(ordered))for(const role of row.original_roles)(roleVersions[role]??=[]).push(blob);
+need(Object.keys(roleVersions).length===16&&Object.values(roleVersions).reduce((n,x)=>n+x.length,0)===17,"exact sixteen roles seventeen version occurrences");
+need(H.pin(raw).bytes<=540582,"unchanged sidecar limit");
+return {table_raw:raw,table_pin:H.pin(raw),selection:selected,selection_pin:H.pin(canon(selected)),role_versions:roleVersions,summary:{bodies:16,original_bytes:originalBytes,source_rows:sources,complete_identity_fields:identityFields,field_projections:Object.values(ordered).reduce((n,r)=>n+r.top_level_keys.length,0),checks:checks.length},conditions:checks};
+};

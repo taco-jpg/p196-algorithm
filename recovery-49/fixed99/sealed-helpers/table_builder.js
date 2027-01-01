@@ -1,0 +1,34 @@
+return function buildFixed99ATable(H,inputRaw,R){
+ const I=JSON.parse(inputRaw),checks=[],pinEq=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function ck(k,v){if(!v)throw Error(k);checks.push(k);}
+ ck("role-domain",eq(Object.keys(I.inputs).sort(),Object.keys(R).sort()));
+ for(const[k,p]of Object.entries(I.inputs))ck("whole:"+k,pinEq(H.pin(R[k]),p));
+ const O=JSON.parse(R.operations),M=JSON.parse(R.matrix),S=JSON.parse(R.projections),E=JSON.parse(R.English),SI=JSON.parse(R.support_index),A=JSON.parse(R.actual_input),C=JSON.parse(R.inventory),D=JSON.parse(R.additional_whole);
+ const dec=M.contents.map(row=>Object.fromEntries(M.content_columns.map((k,i)=>[k,row[i]]))),byPath=new Map(dec.map(c=>[c.path,c])),known=new Map([...C.records,...D.records].map(r=>[r.identity.git_blob,r.identity])),ep=new Map(E.pairs.map(p=>[p.english_path,p])),support={...SI.support_bodies,"INPUT_INDEX.json":H.pin(R.support_index)},files=[];
+ ck("actual-domain",O.length===4326&&A.target.commit==="5bfedef44424a3cfc098b5a94b81f62d37957d7e"&&A.target.tree==="9571634cacfa6cbd40de84dc20d23670c0aa874b"&&A.base.commit==="9d2ea7767e50b3f4494d81e620ed6aeb817bf767");
+ ck("source-body-domain",C.records.length===415&&C.whole_bodies===415&&C.failures.length===0&&S.projections.length===356&&pinEq(S.inventory,I.inputs.inventory));
+ ck("additional-whole-domain",D.records.length===16);for(const [i,r]of D.records.entries())ck("additional-whole:"+i,pinEq(H.pin(r.complete_utf8),r.identity));
+ const seen=new Set();
+ for(const o of O){
+  ck("A-tuple:"+o.path,o.op==="A"&&["100644","100755"].includes(o.mode)&&o.type==="blob"&&eq(Object.keys(o.after).sort(),["bytes","git_blob"])&&!seen.has(o.path));seen.add(o.path);
+  const c=byPath.get(o.path),row={path:o.path,mode:o.mode,type:o.type,git_blob:o.after.git_blob,bytes:o.after.bytes,reason:"Preserved public addition."};
+  if(c){
+   ck("original-tuple:"+o.path,c.disposition==="new-literal-content"&&eq(c.tuple,[o.mode,o.type,o.after.git_blob,o.after.bytes])&&c.query_index===o.origin.query_index);
+   row.origin={kind:"original_fixed99_content",query_index:c.query_index,original_version_indexes:c.version_indexes,primary_version_index:c.version_indexes[0],logical_subject_path:c.logical_subject_path,subject:c.subject,purpose:c.purpose};
+   if(c.whole_authenticated_identity){const p=known.get(o.after.git_blob);ck("known-whole:"+o.path,p&&pinEq(p,c.whole_authenticated_identity)&&p.bytes===o.after.bytes);row.sha256=p.sha256;}
+  }else if(ep.has(o.path)){
+   const p=ep.get(o.path);ck("English-whole:"+o.path,pinEq(H.pin(p.whole_after),p.english)&&p.english.git_blob===o.after.git_blob&&p.english.bytes===o.after.bytes&&o.mode==="100644");row.sha256=p.english.sha256;row.origin={kind:"authored_English_reading_copy",pair_index:E.pairs.findIndex(x=>x.english_path===o.path),source:p.source,source_path:p.source_path};
+  }else{
+   const prefix="docs/audit/migrations/fixed-through-54da205c/",name=o.path.slice(prefix.length),p=support[name];
+   ck("support-exact:"+o.path,o.path.startsWith(prefix)&&p&&p.git_blob===o.after.git_blob&&p.bytes===o.after.bytes&&o.mode==="100644");row.sha256=p.sha256;row.origin={kind:"authored_preservation_support",filename:name};
+  }
+  files.push(row);
+ }
+ const existing=dec.filter(c=>c.disposition==="existing-alias").map(c=>({query_index:c.query_index,identity:{mode:c.tuple[0],type:c.tuple[1],git_blob:c.tuple[2],bytes:c.tuple[3]},current_path:c.path,original_version_indexes:c.version_indexes,qualification:"Exact typed leaf verified in both the pinned base and actual A target. Every original occurrence remains in the complete matrix."}));
+ const within=dec.filter(c=>c.disposition==="new-literal-content").flatMap(c=>c.version_indexes.slice(1).map(index=>({version_index:index,query_index:c.query_index,primary_version_index:c.version_indexes[0],current_path:c.path,tuple:c.tuple})));
+ const previous=M.versions.filter(v=>v[3].some(o=>o.side==="before")).map(v=>({version_index:v[0],original_path:v[1],query_index:v[2],tuple:dec[v[2]].tuple,current_path:dec[v[2]].path,complete_occurrences:v[3]}));
+ ck("partitions",existing.length===362&&within.length===775&&previous.length===24&&files.filter(x=>x.origin.kind==="original_fixed99_content").length===4298&&files.filter(x=>x.origin.kind==="authored_English_reading_copy").length===20&&files.filter(x=>x.origin.kind==="authored_preservation_support").length===8);
+ const table={schema:"p196.public-physical-fixed99-preservation-table.v1",status:"ACTUAL_PHYSICAL_PRESERVATION_VERIFIED_ROOT_ADOPTION_PENDING",source:{commit:A.base.commit,tree:A.base.tree,files:112010},target:{commit:A.target.commit,tree:A.target.tree,files:116336},Root_physical_adoption:null,complete_actual_proof:I.actual_proof,counts:{A:4326,M:0,R:0,D:0,original_contents:4298,English_readings:20,support_files:8,existing_typed_aliases:362,existing_alias_original_versions:1246,within_new_version_aliases:775,original_versions:6319,original_distinct_tuples:4660,before_image_versions:24},new_files:files,selected_existing_aliases:existing,selected_within_new_versions:within,retained_before_images:previous,complete_history:{physical_path:"docs/audit/migrations/fixed-through-54da205c/PATH_VERSION_MATRIX.json",identity:H.pin(R.matrix),original_version_ledger:M.original_ledger_identity,version_columns:M.version_columns,content_columns:M.content_columns,all_original_occurrences_and_byte_inverse_retained:true,Root_original99_history_reuse:I.Root_original_history_reuse},complete_source_scope:{physical_path:"docs/audit/migrations/fixed-through-54da205c/SOURCE_PROJECTIONS.json",identity:H.pin(R.projections),whole_text_inventory:I.inputs.inventory,whole_selected_bodies:415,Lean_or_audit_texts:356,qualifications:S.qualification},qualifications:["This table records public physical preservation. Selection by a later runtime consumer, exact original-manifest context admission and final manifest capacity remain separate.","All6,319 original path/version obligations, including repeated paths and24 before-images, remain in the whole inverse. Selected runtime aliases are distinguished from historical occurrences.","Only whole-authenticated bodies carry a SHA256 column. Opaque originals retain exact Git blob, mode, type and size with original ancestry; no digest or execution result is invented.","Current Lean, registries, tools and active workflows remain literal. Current native compilation, official replay, canonical ownership, main publication and the separate458-to478 metadata transition are not supplied here."],new_metadata_not_in_A_table:true};
+ const derivation={schema:"p196.fixed99.public-A-table-derivation.v1",status:"PASS",input:H.pin(inputRaw),table:H.pin(JSON.stringify(table,null,2)+"\n"),conditions:checks.length,counts:table.counts,checks,ref_updates:[]};
+ return{table,derivation};
+};

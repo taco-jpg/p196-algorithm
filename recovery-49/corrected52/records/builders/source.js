@@ -1,0 +1,22 @@
+return function(H,R){
+const enc=v=>JSON.stringify(v,null,2)+"\n",ok=(v,m)=>{if(!v)throw Error(m)},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const old=JSON.parse(R.proposal),selection=JSON.parse(R.selection),closure=JSON.parse(R.closure),pairs=JSON.parse(R.pairs).pairs,projection=JSON.parse(R.projection);
+ok(pairs.length===2&&selection.new_sources.length===33&&selection.current_dependencies.length===19&&selection.operations.length===36,"EXACT_DOMAIN");
+for(const pair of pairs){
+ const base=old.pairs.find(x=>x.canonical_module===pair.module),s=pair.spans[0];
+ ok(base&&base.after_complete_utf8===pair.before_complete_utf8&&pairs.filter(x=>x.module===pair.module).length===1,"EXACT_CANONICAL_BEFORE");
+ ok(pair.spans.length===1&&same(H.pin(pair.before_complete_utf8),pair.before)&&same(H.pin(pair.after_complete_utf8),pair.after),"WHOLE_PAIR");
+ ok(pair.before_complete_utf8.slice(s.before_offset,s.before_offset+s.before.length)===s.before&&pair.after_complete_utf8===pair.before_complete_utf8.slice(0,s.before_offset)+s.after+pair.before_complete_utf8.slice(s.before_offset+s.before.length),"FORWARD");
+ ok(pair.before_complete_utf8===pair.after_complete_utf8.slice(0,s.after_offset)+s.before+pair.after_complete_utf8.slice(s.after_offset+s.after.length),"INVERSE");
+ for(const rows of [selection.new_sources,closure.new_modules]){const row=rows.find(x=>x.module===pair.module);ok(row&&same(row.source,pair.before),"SOURCE_OWNER");row.source=pair.after;}
+ const op=selection.operations.find(x=>x.path===pair.path);ok(op&&op.operation==="A"&&op.before===null&&op.after.git_blob===pair.before.git_blob,"EXACT_ADDITION_OWNER");op.after={mode:"100644",type:"blob",git_blob:pair.after.git_blob,bytes:pair.after.bytes};
+}
+closure.counts.new_source_bytes=closure.new_modules.reduce((n,x)=>n+x.source.bytes,0);
+closure.strict_compatibility={predecessor:H.pin(R.closure),pairs:H.pin(R.pairs),unchanged_current_dependencies:19,current_native_acceptance:null};
+const closureRaw=enc(closure);
+const proposal={schema:"p196.canonical52.strict-compatibility-successor.v2",status:"SOURCE_ONLY_UNSELECTED_RUNTIME_PENDING",base:old.base,predecessor:H.pin(R.proposal),predecessor_actual:{commit:"65c44c4c8efc03545ac181d06e017a959db26262",tree:"0dff31cc9976b7caebdab318237996ccaebeefd5",lean_tree:"3ab9d4ab1c2e9364b443db3730f9974c3986c5bb",run:"53058526052",job:"164297526105",status:"FAILED"},whole_compatibility_pairs:H.pin(R.pairs),computed_target:projection.after,source_version_selection:old.source_version_selection,source_only_counts:old.source_only_counts,new_sources:selection.new_sources,operations:selection.operations,registry:old.registry,imports_and_topology:old.topological_order,current_boundaries:old.current_boundaries,unchanged_controls:old.unchanged_controls,resource_contract:old.resource_contract,source_pair_composition:"The complete predecessor proposal retains all original/import-only pairs and historical statuses. Apply these two exact whole canonical-before/canonical-after token pairs afterward. Every other original/canonical body is literal; no replaced historical proof is discarded.",failed_diagnostic_boundary:{log:{git_blob:"a0e5e2e909c06f91d75efe65f7f78e14ae147501",bytes:103827,sha256:"f65baeaff394869636359aafa149e90fc43e6a182f5ec34e06fd4c71a4e333b0"},stdout:{whole_bytes:68922,displayed_bytes:65536,unread_bytes:3386,complete_diagnostic_list:false},old7492_status:"Root separately reported old run53044941937 failed. No old current object acceptance is selected."},current_native_acceptance:null,qualification:"Textual compatibility only. Fresh strict compilation, same-object official replay, full current type/axiom/import/registry gates remain mandatory; an unread predecessor tail is not reconstructed."};
+const proposalRaw=enc(proposal);
+selection.canonical_proposal=H.pin(proposalRaw);selection.source_closure=H.pin(closureRaw);selection.target_lean_tree=projection.after.lean_tree;
+selection.strict_compatibility_successor={predecessor_selection:H.pin(R.selection),predecessor_proposal:H.pin(R.proposal),pairs:H.pin(R.pairs),canonical_source_role:"Literal historical source proof; current two-body exceptions are the separate compatibility proposal.",current_native_acceptance:null};
+return{proposal:proposalRaw,closure:closureRaw,selection:enc(selection)};
+};

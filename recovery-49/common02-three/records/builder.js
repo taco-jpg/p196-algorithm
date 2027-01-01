@@ -1,0 +1,13 @@
+return function(H,T,pairRaw,providersRaw,commitRaw){
+const P=JSON.parse(pairRaw),D=JSON.parse(providersRaw),C=JSON.parse(commitRaw),ok=(v,m)=>{if(!v)throw Error(m)},enc=v=>JSON.stringify(v,null,2)+"\n",same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ok(C.sha===P.base.commit&&C.tree.sha===P.base.tree&&P.pairs.length===3,"EXACT_BASE_THREE_M");
+const rows={},changed=[];
+for(const[path,row]of Object.entries(D)){ok(same(H.pin(row.complete_utf8),row.identity),"WHOLE_PROVIDER");const v=JSON.parse(row.complete_utf8);ok(v.truncated===false&&T(H,v.tree).sha===v.sha,"COMPLETE_NATIVE_BEFORE");rows[path]=v;}
+ok(rows[""].sha===P.base.tree&&rows.lean.sha===P.base.lean_tree&&Object.keys(rows).length===12,"ROOT_LEAN_CLOSURE");
+const operations=P.pairs.map(p=>{const i=p.path.lastIndexOf("/"),parent=p.path.slice(0,i),name=p.path.slice(i+1),e=rows[parent].tree.find(x=>x.path===name);ok(e&&e.mode==="100644"&&e.type==="blob"&&e.sha===p.before.git_blob&&e.size===p.before.bytes,"CURRENT_EXACT_LEAF");return{operation:"M",path:p.path,before:{mode:"100644",type:"blob",git_blob:p.before.git_blob,bytes:p.before.bytes},after:{mode:"100644",type:"blob",git_blob:p.after.git_blob,bytes:p.after.bytes}};});
+const after=new Map(),before=new Map(),leaf=x=>({path:x.path,mode:x.mode,type:x.type,sha:x.sha,...(x.size!==undefined?{size:x.size}:{})});
+const order=Object.keys(rows).sort((a,b)=>(b?b.split("/").length:0)-(a?a.split("/").length:0)||a.localeCompare(b));
+for(const path of order){const v=rows[path],entries=v.tree.map(leaf),now=entries.map(e=>{const full=path?path+"/"+e.path:e.path,p=P.pairs.find(x=>x.path===full);if(p)return{...e,sha:p.after.git_blob,size:p.after.bytes};if(e.type==="tree"&&after.has(full))return{...e,sha:after.get(full)};return e;});const sha=T(H,now).sha;after.set(path,sha);before.set(path,v.sha);changed.push({path,before_tree:v.sha,after_tree:sha,before_entries:entries,after_entries:now});}
+ok(changed.every(x=>x.before_tree!==x.after_tree),"EXACT_CHANGED_DIRECTORY_DOMAIN");
+return enc({schema:"p196.common02.strict-compatibility-projection.v1",status:"COMPUTED_UNSELECTED",base:P.base,target:{commit:null,tree:after.get(""),lean_tree:after.get("lean"),files:P.base.files,sole_parent:P.base.commit},operations,complete_changed_directories:changed,whole_inverse_root:before.get(""),selected_native_paths:P.pairs.map(x=>x.path),old_other_module_count:7489,actual_native_acceptance:null,qualification:"Complete12 native directory providers prove exactly3M and all other entries literal. Rebase onto any later non-Lean parent requires its exact current root and unchanged029e Lean join; this projection materializes no Git object/ref."});
+};
