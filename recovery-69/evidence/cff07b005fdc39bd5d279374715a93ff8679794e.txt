@@ -1,0 +1,78 @@
+return function(H,INPUTraw,raw){
+"use strict";
+const I=JSON.parse(INPUTraw),checks=[],models=[],J=x=>JSON.stringify(x,null,2)+"\n";
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function need(v,m){if(!v)throw Error(m);checks.push(m);}
+need(I.schema==="p196.fresh356-run7-four-proof-review.input.v1"&&I.roles.length===2,"EXACT_TWO_WHOLE_ROLES");
+need(Object.keys(raw).sort().join("|")===I.roles.map(x=>x.role).sort().join("|"),"EXACT_ROLE_DOMAIN");
+for(const r of I.roles)need(typeof raw[r.role]==="string"&&same(H.pin(raw[r.role]),r.identity),"WHOLE_"+r.role);
+const P=JSON.parse(raw.pairs),F=JSON.parse(raw.failure);
+need(H.pin(raw.pairs).git_blob==="a0c8efeefce93836518679b147630cfbfa7ae2b0"&&same(P.failure,H.pin(raw.failure)),"SELECTED_EXACT_PAIR_AND_FAILURE");
+need(P.pairs.length===4&&P.operations.length===4&&new Set(P.pairs.map(x=>x.path)).size===4,"FOUR_DISTINCT_M_ONLY_SOURCES");
+need(P.scope==="SOURCE_ONLY_PENDING_ACTUAL_NATIVE_EXECUTION"&&P.native_acceptance===null,"SOURCE_ONLY_NO_NATIVE_GRANT");
+need(F.selected_source===P.isolated_before.commit&&F.native_acceptance===null&&F.archive_requests===0,"RETAINED_FAILED_SOURCE_AND_NO_NEW_ARCHIVE");
+function headers(s){
+ const starts=[...s.matchAll(/^(?:(?:private|protected|noncomputable|unsafe)\s+)*(?:theorem|lemma|def|abbrev|structure|inductive)\s+[^\s(:]+/gm)],out=[];
+ for(let k=0;k<starts.length;k++){
+  const begin=starts[k].index,limit=k+1<starts.length?starts[k+1].index:s.length;
+  let i=begin,depth=0,quote=false,escape=false,block=0;
+  for(;i<limit;i++){
+   const c=s[i],n=s[i+1];
+   if(block){if(c==="/"&&n==="-"){block++;i++;}else if(c==="-"&&n==="/"){block--;i++;}continue;}
+   if(quote){if(c==='"'&&!escape)quote=false;escape=c==="\\"&&!escape;continue;}
+   if(c==='"'){quote=true;continue;}
+   if(c==="/"&&n==="-"){block++;i++;continue;}
+   if(c==="-"&&n==="-"){const q=s.indexOf("\n",i);i=q<0?limit:q;continue;}
+   if("([{".includes(c)){depth++;continue;}if(")]}".includes(c)){depth--;continue;}
+   if(depth===0&&(s.slice(i,i+2)===":="||(/\b/.test("")===false&&s.slice(i,i+5)==="where"&&!/[A-Za-z0-9_]/.test(s[i+5]||""))))break;
+  }
+  if(i>=limit)throw Error("COMPLETE_DECLARATION_HEADER");
+  out.push({name:starts[k][0],start:begin,end:i,text:s.slice(begin,i)});
+ }
+ return out;
+}
+const commandLines=s=>s.split("\n").filter(x=>/^(import |open |namespace |end(?: |$)|set_option |#)/.test(x));
+function pair(p,op){
+ if(!same(H.pin(p.complete_before),p.before)||!same(H.pin(p.complete_after),p.after))throw Error("PAIR_WHOLE_PIN");
+ if(p.spans.length!==1)throw Error("EXACT_ONE_SPAN");
+ const s=p.spans[0],a=p.complete_before,b=p.complete_after;
+ if(!Number.isSafeInteger(s.utf16_offset)||s.utf16_offset<0||a.slice(s.utf16_offset,s.utf16_offset+s.before.length)!==s.before)throw Error("EXACT_PREIMAGE");
+ if(a.slice(0,s.utf16_offset)+s.after+a.slice(s.utf16_offset+s.before.length)!==b)throw Error("WHOLE_FORWARD");
+ if(b.slice(s.utf16_offset,s.utf16_offset+s.after.length)!==s.after||b.slice(0,s.utf16_offset)+s.before+b.slice(s.utf16_offset+s.after.length)!==a)throw Error("WHOLE_INVERSE");
+ const ah=headers(a),bh=headers(b);
+ if(!same(ah.map(x=>x.text),bh.map(x=>x.text)))throw Error("ALL_DECLARATION_HEADERS_LITERAL");
+ if(!same(commandLines(a),commandLines(b)))throw Error("IMPORT_NAMESPACE_OPTION_QUERY_LITERAL");
+ if(op.path!==p.path||op.before.mode!=="100644"||op.after.mode!=="100644"||op.before.type!=="blob"||op.after.type!=="blob"||op.before.git_blob!==p.before.git_blob||op.after.git_blob!==p.after.git_blob||op.before.bytes!==p.before.bytes||op.after.bytes!==p.after.bytes)throw Error("EXACT_TYPED_OPERATION");
+ let prefix=0;while(prefix<a.length&&prefix<b.length&&a[prefix]===b[prefix])prefix++;
+ let suffix=0;while(suffix<a.length-prefix&&suffix<b.length-prefix&&a[a.length-1-suffix]===b[b.length-1-suffix])suffix++;
+ const owning=ah.filter(x=>x.end<=prefix).at(-1);
+ if(!owning||ah.some(x=>prefix<x.end&&a.length-suffix>x.start))throw Error("EDIT_OUTSIDE_ALL_HEADERS");
+ return {path:p.path,before:p.before,after:p.after,headers:ah.length,public_headers:ah.filter(x=>!x.name.startsWith("private ")).length,owner:owning.name,edit:{offset:prefix,before:a.slice(prefix,a.length-suffix),after:b.slice(prefix,b.length-suffix)},command_lines:commandLines(a).length};
+}
+const rows=[];
+for(let i=0;i<4;i++){
+ const p=P.pairs[i],v=pair(p,P.operations[i]);rows.push(v);need(true,"WHOLE_PAIR_TYPED_FORWARD_INVERSE_AND_ALL_HEADERS_"+i);
+ need(p.whole_forward_inverse===true,"AUTHOR_INVERSE_FLAG_"+i);
+ const name=p.path.split("/").at(-1),matching=F.errors.filter(x=>x.includes(name)&&x.includes("error: ./"));
+ need(matching.length===1,"ONE_RETAINED_COMPILER_DIAGNOSTIC_"+name);
+ if(i===0||i===3){
+  const h=i===0?"hr":"hs";need(v.owner.startsWith("private theorem "),"PRIVATE_PROOF_BINDER_REFERENCE_"+h);
+  need(v.edit.before===""&&p.spans[0].after.split("  have _ := "+h+"\n").length===2&&p.spans[0].after.replace("  have _ := "+h+"\n","")===p.spans[0].before,"EXACT_DISCARDED_LOCAL_REFERENCE_"+h);
+  const ah=headers(p.complete_before).find(x=>x.name===v.owner);need(new RegExp("\\("+h+"\\s*:").test(ah.text),"EXISTING_HYPOTHESIS_BINDER_"+h);
+  need(matching[0].includes("unused variable \`"+h+"\`"),"EXACT_UNUSED_DIAGNOSTIC_"+h);
+ }else{
+  need(v.edit.before==="a"&&v.edit.after==="","ONLY_SIMPA_TO_SIMP_CHARACTER");
+  const s=p.spans[0];need(s.before.replace("simpa only","simp only")===s.after&&!s.before.includes("using"),"NO_USING_TACTIC_CONTEXT_LITERAL");
+  need(matching[0].includes("try 'simp' instead of 'simpa'"),"EXACT_UNNECESSARY_SIMPA_DIAGNOSTIC");
+ }
+}
+need(rows.reduce((n,x)=>n+x.headers,0)===37,"ALL37_DECLARATION_HEADERS_LITERAL");
+need(rows.reduce((n,x)=>n+x.after.bytes-x.before.bytes,0)===28,"EXACT28_BYTE_TOTAL_DELTA");
+for(const [label,mutate]of [
+ ["changed complete afterimage",p=>{p.complete_after+="\n";}],
+ ["changed before span",p=>{p.spans[0].before+="x";}],
+ ["negative span coordinate",p=>{p.spans[0].utf16_offset=-1;}],
+ ["changed typed afterimage",p=>{p.after.git_blob="0".repeat(40);}]
+]){const p=JSON.parse(JSON.stringify(P.pairs[0]));mutate(p);let error=null;try{pair(p,P.operations[0]);}catch(e){error=String(e.message||e);}need(error!==null,"REFUSAL_"+label);models.push({label,status:"REFUSED",error,scope:"Qualified pure JS whole-pair model only"});}
+return J({schema:"p196.fresh356-run7-four-proof-review.result.v1",status:"PASS_BOUNDED_SOURCE_ONLY",INPUT:H.pin(INPUTraw),conditions:checks.length,qualified_JS_models:models.length,whole_roles:2,whole_input_bytes:I.roles.reduce((n,x)=>n+x.identity.bytes,0),pairs:rows,checks,models,diagnostic_observation:H.pin(raw.failure),runtime_execution:false,physical_adoption:false,Lean_execution:false,whole232_census_replayed:false,original_endpoint_requests:0,ref_writes:0,native_acceptance:null,qualification:"Four complete selected pairs and retained Root diagnostic observation only. Two private hypotheses are referenced locally; two no-using tactics change simpa to simp. All37 declaration headers and source command lines remain exact. No new compilation, same-object replay, broader source-census claim or current acceptance."});
+};

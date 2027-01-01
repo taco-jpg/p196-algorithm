@@ -1,0 +1,133 @@
+return function(H,T,INPUTraw,rawByRole){
+"use strict";
+const J=JSON.stringify,checks=[],models=[],I=JSON.parse(INPUTraw),same=(a,b)=>J(a)===J(b);
+function need(v,n){checks.push({name:n,pass:!!v});if(!v)throw Error("FIXED185_RUNTIME_CORRECTION:"+n);}
+function assert(v,n){if(!v)throw Error(n);}
+function pin(raw,p,n){need(typeof raw==="string"&&same(H.pin(raw),p),n);}
+function py(v){
+ if(v===null)return"null";
+ if(typeof v==="string")return J(v).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+ if(typeof v==="boolean")return v?"true":"false";
+ if(typeof v==="number"){assert(Number.isFinite(v)&&Number.isSafeInteger(v),"finite integer model");return J(v);}
+ if(Array.isArray(v))return"["+v.map(py).join(",")+"]";
+ assert(v&&typeof v==="object","JSON model type");return"{"+Object.keys(v).sort().map(k=>py(k)+":"+py(v[k])).join(",")+"}";
+}
+const clone=v=>JSON.parse(J(v)),fieldPin=v=>H.pin(py(v));
+need(I.schema==="p196.fixed185.runtime-correction.replay-input.v1","input-schema");
+need(Object.keys(rawByRole).length===32&&same(Object.keys(rawByRole).sort(),Object.keys(I.roles).sort()),"exact32-whole-role-domain");
+for(const [role,p]of Object.entries(I.roles))pin(rawByRole[role],p,"whole:"+role);
+need(I.whole_input_count===32&&I.whole_input_bytes===Object.values(I.roles).reduce((n,p)=>n+p.bytes,0),"complete-whole-input-accounting");
+need(I.source_commit==="985517ea919ce7a6bcfa8789c511d452265c473d"&&I.actual_failed_run===53196560328&&I.actual_failed_job===164733822089,"exact-actual-failure-source");
+const get=n=>rawByRole[n],parse=n=>JSON.parse(get(n));
+const before=get("helper-before"),after=get("helper-after"),tb=get("tests-before"),ta=get("tests-after"),table=parse("table");
+function pair(p,b,a,n){pin(b,p.before,n+":before");pin(a,p.after,n+":after");need(p.before_utf8===b&&p.after_utf8===a,n+":whole-bodies");
+ let forward=b;for(const [i,s]of p.ordered_spans.entries()){need(Number.isInteger(s.offset)&&s.offset>=0&&forward.slice(s.offset,s.offset+s.before.length)===s.before,n+":span-preimage:"+i);forward=forward.slice(0,s.offset)+s.after+forward.slice(s.offset+s.before.length);}
+ need(forward===a,n+":complete-forward");let backward=a;for(const [i,s]of [...p.ordered_spans].reverse().entries()){need(backward.slice(s.offset,s.offset+s.after.length)===s.after,n+":inverse-preimage:"+i);backward=backward.slice(0,s.offset)+s.before+backward.slice(s.offset+s.after.length);}need(backward===b,n+":complete-inverse");
+}
+const hp=parse("helper-pair"),tp=parse("tests-pair");
+pair(hp,before,after,"helper");pair(tp,tb,ta,"tests");
+need(hp.ordered_spans.length===3&&tp.ordered_spans.length===1,"exact-three-mechanism-and-one-pin-spans");
+need(same(hp.ordered_spans.map(s=>s.label),["literal-substitution-occurrence-inverse","whole-original-lineage-fields","excluded-consumed-predecessor"]),"named-exact-source-spans");
+function functions(raw){const m=[...raw.matchAll(/^def ([A-Za-z_][A-Za-z_0-9]*)\(/gm)];return Object.fromEntries(m.map((x,i)=>[x[1],raw.slice(x.index,m[i+1]?.index??raw.length)]));}
+const fb=functions(before),fa=functions(after);
+need(same(Object.keys(fb),Object.keys(fa))&&Object.keys(fb).length===12,"same-twelve-function-domain");
+for(const n of Object.keys(fb))if(!["verify_envelope","verify_ffba_inline"].includes(n))need(fb[n]===fa[n],"literal-other-function:"+n);
+need(before.slice(0,before.indexOf("def claims"))===after.slice(0,after.indexOf("def claims")),"all-imports-constants-table-role-pins-literal");
+need(after.includes('counts.append(forward.count(old))')&&after.includes('backward.count(new) == count')&&after.includes('forward == after and backward == before'),"complete-counted-literal-inverse");
+need(after.includes('for field in ("source_selection", "excluded_prior_source_ids"):')&&after.includes('B.identity(F.canonical(value[field])), binding["field_identities"][field]'),"complete-original-lineage-field-pins");
+need(after.includes('type(predecessor) is str and len(predecessor) == 40')&&after.includes('all(char in "0123456789abcdef" for char in predecessor)')&&after.includes('predecessor in value["excluded_prior_source_ids"]')&&after.includes('all(predecessor != B.content_pin(other["source"])["git_blob"] for other in rows)'),"typed-excluded-and-unselected-predecessor");
+need(after.includes('row["entry_kind"] == "FRESH_ORIGINAL_FIRST_COMPILATION"')&&after.includes('value["unentered_original_admissions"] == []'),"fresh-entry-and-no-continuation-guards-literal");
+need(fb.verify_ffba_inline.slice(fb.verify_ffba_inline.indexOf('    B.need(F.equal(vector'))===fa.verify_ffba_inline.slice(fa.verify_ffba_inline.indexOf('    B.need(F.equal(vector')),"all-following-audit-provider-runtime-status-guards-literal");
+need(H.pin(after).bytes-H.pin(before).bytes===880,"exact880-byte-mechanism-growth");
+function pyConstant(raw,name){const re=new RegExp("^"+name+" = json\\.loads\\((.+)\\)$","m"),m=raw.match(re);need(!!m,"literal-constant:"+name);return JSON.parse(JSON.parse(m[1]));}
+const cb=pyConstant(tb,"CURRENT_PINS"),ca=pyConstant(ta,"CURRENT_PINS"),rowPins=pyConstant(before,"ROW_PINS");
+need(same(cb["audit_fixed185_manifests.py"],H.pin(before))&&same(ca["audit_fixed185_manifests.py"],H.pin(after)),"test-self-helper-pin-closure");
+const expectedCurrent=clone(cb);expectedCurrent["audit_fixed185_manifests.py"]=H.pin(after);need(same(ca,expectedCurrent),"only-one-test-source-pin-changed");
+need(tb.slice(tb.indexOf("\nclass "))===ta.slice(ta.indexOf("\nclass ")),"all40-methods-and-actual-runner-literal");
+const methods=[...ta.matchAll(/^    def (test[0-9]{2}_[^(]+)\(/gm)].map(x=>x[1]);need(methods.length===40&&methods.every((x,i)=>x.startsWith("test"+String(i+1).padStart(2,"0")+"_")),"exact40-ordered-method-domain");
+need(table.manifests.length===31&&table.nonautomatic.length===2&&table.dependencies.length===0,"unchanged31-auto-two-selection-table");
+for(const b of table.manifests)need(same(fieldPin(b),rowPins[b.identity.git_blob]),"whole-row-pin:"+b.identity.git_blob);
+const byBlob=new Map(table.manifests.map(x=>[x.identity.git_blob,x])),ffba=table.manifests.filter(x=>x.kind==="ffba-inline-control");
+need(ffba.length===9,"exact-nine-inline-records");const projection=[];let absent=0,zero=0,consumed=0;
+function inline(value,binding){
+ for(const f of ["source_selection","excluded_prior_source_ids"])assert(same(fieldPin(value[f]),binding.field_identities[f]),"literal lineage field");
+ const rows=value.source_selection.source_order,selected=rows.map(r=>r.source.git_blob);
+ for(const row of rows)if(Object.hasOwn(row,"consumed_predecessor")&&row.consumed_predecessor!==null){
+  const p=row.consumed_predecessor;assert(typeof p==="string"&&/^[0-9a-f]{40}$/.test(p),"typed predecessor");
+  assert(Array.isArray(value.excluded_prior_source_ids)&&value.excluded_prior_source_ids.every(x=>typeof x==="string"),"typed exclusion list");
+  assert(value.excluded_prior_source_ids.includes(p)&&!selected.includes(p),"excluded historical predecessor");
+ }
+ return true;
+}
+function refresh(v,b){for(const f of ["source_selection","excluded_prior_source_ids"])b.field_identities[f]=fieldPin(v[f]);}
+function model(name,expected,fn){let result;try{fn();result=true;}catch(_){result=false;}models.push({name,expected_acceptance:expected,observed_acceptance:result,pass:result===expected,scope:"qualified JavaScript projection; not Python or current runtime"});need(result===expected,"model:"+name);}
+for(const b of ffba){const raw=get("original/"+b.identity.git_blob),v=JSON.parse(raw);pin(raw,b.identity,"complete-inline:"+b.identity.git_blob);for(const f of ["source_selection","excluded_prior_source_ids"])need(same(fieldPin(v[f]),b.field_identities[f]),"canonical-original-field:"+b.identity.git_blob+":"+f);
+ model("original-inline:"+b.identity.git_blob,true,()=>inline(v,b));
+ const rows=[];for(const r of v.source_selection.source_order){const present=Object.hasOwn(r,"consumed_predecessor"),p=r.consumed_predecessor;if(!present)absent++;else if(p===null)zero++;else consumed++;const q={source:r.source.git_blob,consumed_predecessor_present:present,consumed_predecessor:present?p:null};if(p!==null&&present){q.in_original_excluded_list=v.excluded_prior_source_ids.includes(p);q.in_original_never_enter_list=v.never_enter_source_ids.includes(p);q.selected_as_current_source=v.source_selection.source_order.some(x=>x.source.git_blob===p);need(q.in_original_excluded_list&&!q.selected_as_current_source,"historical-only-predecessor:"+b.identity.git_blob+":"+r.target_index);}rows.push(q);}
+ projection.push({identity:b.identity,rows});
+}
+need(absent===5&&zero===8&&consumed===6,"all19-row-presence-partition");
+const bb=byBlob.get("432125550fecb803d6017bd0ede996ace8f9f1d4"),vv=JSON.parse(get("original/"+bb.identity.git_blob));
+model("mapping-key-order-does-not-change-literal-field",true,()=>{const v=clone(vv);v.source_selection=Object.fromEntries(Object.entries(v.source_selection).reverse());inline(v,bb);});
+for(const [name,edit,rebind]of [
+ ["changed-valid-predecessor",v=>v.source_selection.source_order[0].consumed_predecessor=v.excluded_prior_source_ids[0],false],
+ ["removed-predecessor-field",v=>delete v.source_selection.source_order[0].consumed_predecessor,false],
+ ["nullified-recorded-predecessor",v=>v.source_selection.source_order[0].consumed_predecessor=null,false],
+ ["malformed-predecessor",v=>v.source_selection.source_order[0].consumed_predecessor="old",true],
+ ["boolean-predecessor",v=>v.source_selection.source_order[0].consumed_predecessor=false,true],
+ ["array-predecessor",v=>v.source_selection.source_order[0].consumed_predecessor=[],true],
+ ["missing-original-exclusion",v=>v.excluded_prior_source_ids=v.excluded_prior_source_ids.filter(x=>x!==v.source_selection.source_order[0].consumed_predecessor),true],
+ ["predecessor-selected-as-current",v=>{const r=v.source_selection.source_order[0];r.consumed_predecessor=r.source.git_blob;v.excluded_prior_source_ids.push(r.source.git_blob);},true],
+ ["uppercase-predecessor",v=>v.source_selection.source_order[0].consumed_predecessor=v.source_selection.source_order[0].consumed_predecessor.toUpperCase(),true]
+])model(name,false,()=>{const v=clone(vv),b=clone(bb);edit(v);if(rebind)refresh(v,b);inline(v,b);});
+function replacement(before,after,substitutions){let f=before,b=after;const counts=[];
+ for(const [old,next]of substitutions){assert(typeof old==="string"&&typeof next==="string"&&old.length>0&&next.length>0,"nonempty literal operands");counts.push(f.split(old).length-1);f=f.split(old).join(next);}
+ const reverse=[];for(let i=substitutions.length-1;i>=0;i--){const [old,next]=substitutions[i],count=b.split(next).length-1;assert(count===counts[i],"exact inverse occurrence count");reverse.push(count);b=b.split(next).join(old);}
+ assert(f===after&&b===before,"complete literal pair inverse");return{counts,reverse,applied:counts.filter(x=>x>0).length,no_ops:counts.filter(x=>x===0).length};
+}
+const eb=byBlob.get("a492e09e1d7366ebf40e392a3fc19018eb4cf4e6"),ev=JSON.parse(get("original/"+eb.identity.git_blob));
+function envelope(v,b){for(const side of ["before","after"]){assert(typeof v[side].whole_utf8==="string"&&py(H.pin(v[side].whole_utf8))===py(b.constraints[side]),"whole envelope side");}assert(v.before.whole_utf8!==v.after.whole_utf8&&Number.isInteger(v.native_invocations)&&typeof v.native_invocations==="number"&&v.native_invocations===0,"original zero and changed pair");assert(py(v.literal_substitutions)===py(Object.fromEntries(b.constraints.substitutions)),"complete selected substitutions");return replacement(v.before.whole_utf8,v.after.whole_utf8,b.constraints.substitutions);}
+const substitution=envelope(ev,eb);need(same(substitution.counts,[6,8,1,1,1,2,2,0,11])&&substitution.applied===8&&substitution.no_ops===1,"exact-original-nine-substitution-occurrences");
+model("original-complete-literal-inverse",true,()=>envelope(ev,eb));
+model("literal-substitution-dictionary-order-independent",true,()=>{const v=clone(ev);v.literal_substitutions=Object.fromEntries(Object.entries(v.literal_substitutions).reverse());envelope(v,eb);});
+model("one-explicit-absent-operand-no-op",true,()=>replacement("a","b",[["a","b"],["x","y"]]));
+model("ambiguous-zero-count-inverse-refuses",false,()=>replacement("a","b",[["a","b"],["x","b"]]));
+model("wrong-complete-after-refuses",false,()=>replacement("aa","b",[["a","b"]]));
+model("empty-literal-operand-refuses",false,()=>replacement("a","b",[["","b"]]));
+model("nonstring-literal-operand-refuses",false,()=>replacement("a","b",[[false,"b"]]));
+model("changed-original-substitution-refuses",false,()=>{const v=clone(ev);v.literal_substitutions["124"]="128";envelope(v,eb);});
+model("bool-native-counter-refuses",false,()=>{const v=clone(ev);v.native_invocations=false;envelope(v,eb);});
+model("same-length-original-byte-tamper-refuses",false,()=>{const v=clone(ev);v.before.whole_utf8="X"+v.before.whole_utf8.slice(1);envelope(v,eb);});
+const sm=parse("source-map48"),sn=parse("source-map48-after"),paths=Object.keys(sm.source_pins);
+need(paths.length===48&&same(paths,Object.keys(sn.source_pins))&&sn.source_pin_count===48,"same48-source-path-domain");
+const changed=[];for(const path of paths){if(!same(sm.source_pins[path],sn.source_pins[path]))changed.push(path);else need(same(sm.source_pins[path],sn.source_pins[path]),"literal-source-pin:"+path);}
+need(same(changed,["tools/audit_fixed185_manifests.py","tools/tests/test_audit_fixed185_manifests.py"]),"only-two-maintained-source-pins");
+need(same(sn.source_pins[changed[0]],H.pin(after))&&same(sn.source_pins[changed[1]],H.pin(ta)),"current-source-map-pin-values");
+const sx=clone(sm);sx.source_pins=sn.source_pins;need(same(sx,sn),"all-other-source-map-fields-literal");
+need(Object.values(sn.source_pins).reduce((n,p)=>n+p.bytes,0)-Object.values(sm.source_pins).reduce((n,p)=>n+p.bytes,0)===880,"complete-maintained-input-byte-delta");
+const oc=parse("caller40"),nc=parse("caller40-after"),op=parse("operations");
+need(op.operations.length===2&&op.inverse.length===2&&op.source_commit===I.source_commit&&op.target_commit===null,"portable-two-M-only");
+for(const [i,x]of op.operations.entries()){need(x.op==="M"&&x.path===changed[i]&&same(x.before,["100644","blob",sm.source_pins[x.path].git_blob,sm.source_pins[x.path].bytes])&&same(x.after,["100644","blob",sn.source_pins[x.path].git_blob,sn.source_pins[x.path].bytes]),"exact-two-M-tuple:"+i);}
+need(same(op.inverse,op.operations.slice().reverse().map(x=>({...x,before:x.after,after:x.before}))),"complete-operation-inverse");
+const ce=clone(oc);ce.production_source_target_required="Root actual installation of the exact two runtime-correction modifications";ce.operations=H.pin(get("operations"));ce.source_map=H.pin(get("source-map48-after"));ce.inputs.helper=H.pin(after);ce.inputs.tests=H.pin(ta);
+need(same(ce,nc),"only-required-caller-pins-and-two-M-target-description");
+need(same(nc.ordered_methods,methods)&&nc.case_count===40&&same(nc.argv,oc.argv)&&same(nc.fixture_files,oc.fixture_files)&&same(nc.required_result,oc.required_result)&&same(nc.constraints,oc.constraints),"literal40-argv-fixtures-success-resource-gates");
+const cp=parse("caller-pairs"),names={"source-map48":["source-map48","source-map48-after"],"separate40-caller":["caller40","caller40-after"],"exact200-source-amender":["amender-before","amender-after"],"exact200-interface":["amender-interface-before","amender-interface-after"]};
+need(cp.pairs.length===4&&new Set(cp.pairs.map(x=>x.role)).size===4,"four-complete-dependent-pairs");for(const p of cp.pairs){need(!!names[p.role],"exact-dependent-pair-role");pair(p,get(names[p.role][0]),get(names[p.role][1]),p.role);}
+const am=get("amender-before"),an=get("amender-after"),oldPin=J(H.pin(get("source-map48"))),newPin=J(H.pin(get("source-map48-after")));
+need(am.split(oldPin).length===2&&an===am.replace(oldPin,newPin),"only-exact200-static-source-map-selector");
+const ai=parse("amender-interface-before"),aj=parse("amender-interface-after"),ae=clone(ai);ae.static_roles.source_map48=H.pin(get("source-map48-after"));need(same(ae,aj),"only-exact200-interface-map-pin");
+const K=JSON.parse(an.match(/^const K=(.+);$/m)[1]);need(same(K.roles,aj.static_roles)&&Object.keys(K.roles).length===14&&same(K.root_fields,ai.root_fields)&&aj.positive_Root_render===null&&aj.Root_selection===null,"unchanged-exact200-authority-and-fourteen-static-roles");
+need(K.roles.after_core.git_blob==="35568108bab385575d4e2598cd9e85f3c1048270"&&K.roles.requests200.git_blob==="9560a970f7f4c688812a2c8288072c4256e4e10f"&&K.roles.test200.git_blob==="852ca2d8f3f070dc4db4aba1e504aa09afa8c405","literal200-core-requests-and12-tests");
+const P=parse("native-proof"),commit=JSON.parse(P.commit_provider.complete_provider_utf8);pin(P.commit_provider.complete_provider_utf8,P.commit_provider.identity,"actual-before-commit-provider");need(commit.sha===I.source_commit&&commit.tree.sha===P.source_root&&P.after_native_objects_materialized===false,"actual-before-proposed-after-boundary");
+const beforeDirs=new Map(),afterDirs=new Map();
+function clean(x){const v={path:x.path,mode:x.mode,type:x.type,sha:x.sha};if(x.size!==undefined)v.size=x.size;return v;}
+for(const r of P.before_directories){pin(r.provider.complete_provider_utf8,r.provider.identity,"native-before-provider:"+r.path);const v=JSON.parse(r.provider.complete_provider_utf8);need(v.truncated===false&&T(H,v.tree).sha===v.sha,"whole-native-before-tree:"+r.path);beforeDirs.set(r.path,v.tree.map(clean));}
+for(const r of P.proposed_after_directories){need(T(H,r.entries).sha===r.sha,"proposed-after-tree:"+r.path);afterDirs.set(r.path,r.entries);}
+const restored=clone(Object.fromEntries(afterDirs));restored["tools/tests"].find(x=>x.path==="test_audit_fixed185_manifests.py").sha=op.operations[1].before[2];restored["tools/tests"].find(x=>x.path==="test_audit_fixed185_manifests.py").size=op.operations[1].before[3];restored.tools.find(x=>x.path==="audit_fixed185_manifests.py").sha=op.operations[0].before[2];restored.tools.find(x=>x.path==="audit_fixed185_manifests.py").size=op.operations[0].before[3];restored.tools.find(x=>x.path==="tests").sha=T(H,restored["tools/tests"]).sha;restored[""].find(x=>x.path==="tools").sha=T(H,restored.tools).sha;
+for(const [path,rows]of beforeDirs)need(same(restored[path],rows),"all-native-siblings-and-full-inverse:"+path);need(T(H,restored[""]).sha===P.source_root&&P.file_count_delta===0,"complete-original-root-inverse-zero-leaf-delta");
+const failure=parse("failure-report");need(failure.status==="FAIL"&&failure.tests_run===40&&failure.tests_expected===40&&failure.started_ids.length===40&&failure.skipped.length===0,"preserved-actual40-failure");
+for(const blob of ["432125550fecb803d6017bd0ede996ace8f9f1d4","704f4d14b303ba3b03f09a3864f3d67273645515","a492e09e1d7366ebf40e392a3fc19018eb4cf4e6","b4247dfac32156ecc8a751836bb2ed3eeee4d523","bfa87fdf6a91d83bc9158621b7b4f46ae5f397fa"])need(get("failure-stderr").includes(blob),"actual-failed-original:"+blob);
+need(get("failure-stderr").includes('row["consumed_predecessor"] is None')&&get("failure-stderr").includes('old in forward'),"exact-original-failing-predicates");
+return J({schema:"p196.fixed185.runtime-correction.source-result.v1",status:"PASS_SOURCE_ONLY",conditions:checks.length,qualified_JS_models:models.length,inputs:H.pin(INPUTraw),outputs:{helper:H.pin(after),tests:H.pin(ta),source_map48:H.pin(get("source-map48-after")),caller40:H.pin(get("caller40-after")),exact200_amender:H.pin(an),exact200_interface:H.pin(get("amender-interface-after")),portable_operations:H.pin(get("operations")),native_path_proposal:H.pin(get("native-proof"))},original_inline_presence:{rows:19,absent:5,null:8,excluded_nonnull:6},original_inline_projection:projection,original_substitution_projection:substitution,actual_failure:{run:I.actual_failed_run,job:I.actual_failed_job,tests_run:failure.tests_run,passed:failure.passed_ids.length,failures:failure.failures.length,errors:failure.errors.length},unchanged40_method_names:methods,physical_modifications:2,source_byte_delta:880,qualification:"Whole source/caller/inverse and bounded JavaScript data checks only. The actual failed40 evidence is preserved. No Python rerun, positive Root render, current owner/profile admission, original Actions request, native execution or acceptance is claimed.",checks,models},null,2)+"\n";
+};

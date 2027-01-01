@@ -1,0 +1,58 @@
+return function(H,inputRaw,raw){
+"use strict";const I=JSON.parse(inputRaw),checks=[],ok=(v,m)=>{if(!v)throw Error(m);checks.push(m);},equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ok(I.schema==="p196.native8.independent-source-review-input.v1","Exact input schema");
+ok(equal(Object.keys(raw),I.roles.map(x=>x.role)),"Exact declared role order");
+for(const r of I.roles)ok(typeof raw[r.role]==="string"&&equal(H.pin(raw[r.role]),r.identity),"Whole "+r.role);
+const P=JSON.parse(raw.pairs),S=JSON.parse(raw.SOURCE),failure=JSON.parse(raw.failure);
+const names=[["chain_append","split_edge","onClosed_start","balanced_of_filters","closed_balance","no_out_count"],["residue_mod_period"]];
+const paths=["lean/P196/Certificates/Graphs/ClosedWalkBound/Euler.lean","lean/P196/Periodic/Bulk/BulkArithmetic/Orders.lean"];
+function declarations(s){const m=[...s.matchAll(/^(?:(?:private|protected|noncomputable)\s+)*(?:theorem|def|abbrev|opaque|instance|axiom)\s+[^\s:(]+/gm)];return m.map((x,i)=>{const end=s.indexOf(":=",x.index);ok(end>=0&&end<(m[i+1]?.index??s.length),"Adjacent complete declaration");return s.slice(x.index,end+2);});}
+let nh=0,nq=0,ns=0,nb=0;
+ok(P.pairs.length===2&&P.operations.length===2,"Exact two whole pairs");
+for(let f=0;f<2;f++){
+ const p=P.pairs[f],a=p.before_utf8,b=p.after_utf8;
+ ok(p.path===paths[f]&&p.mode==="100644"&&p.type==="blob","Exact path/mode "+f);
+ ok(equal(H.pin(a),p.before)&&equal(H.pin(b),p.after),"Whole pair identities "+f);
+ ok(equal(p.spans.map(x=>x.name),names[f]),"Exact warned declaration domain "+f);
+ const h=declarations(a),k=declarations(b);ok(equal(h,k)&&equal(h,p.headers.map(x=>x.header)),"All complete headers literal "+f);nh+=h.length;
+ const lines=s=>s.split("\n").filter(x=>/^(import |namespace |end(?: |$)|open |variable |set_option |#)/.test(x));
+ ok(equal(lines(a),lines(b)),"All imports/section variables/options/queries literal "+f);
+ nq+=a.split("\n").filter(x=>x.startsWith("#print axioms ")).length;
+ let shift=0,afterOffsets=[];
+ for(let j=0;j<p.spans.length;j++){
+  const q=p.spans[j],header=p.headers.find(x=>x.name===q.name).header,at=a.indexOf(header);
+  ok(at>=0&&at+header.length===q.offset,"Proof begins after unchanged complete header "+q.name);
+  ok(a.slice(q.offset,q.offset+q.old_text.length)===q.old_text,"Whole before span "+q.name);
+  ok(j===0||p.spans[j-1].offset+p.spans[j-1].old_text.length<=q.offset,"Ordered disjoint span "+q.name);
+  let refs="",types=f===1?[]:(j<3?["V","E"]:["E"]);
+  for(const ty of types)refs+="  have _"+(ty==="V"?"vertex":"edge")+"DecidableEq : DecidableEq "+ty+" := inferInstance\n";
+  if(f===1)refs="  have _ := hp\n";
+  const old=f===0&&j===2?"\n  ⟨[],xs,rfl,rfl,hc⟩":" by\n";
+  const fresh=f===0&&j===2?" by\n"+refs+"  exact ⟨[],xs,rfl,rfl,hc⟩":" by\n"+refs;
+  ok(q.old_text===old&&q.new_text===fresh&&equal(q.instances,types),"Only exact existing local/instance uses "+q.name);
+  ok(!/\b(?:omit|include|set_option|sorry|admit|axiom)\b/.test(fresh),"No premise/option/proof escape "+q.name);
+  afterOffsets.push({at:q.offset+shift,old,fresh});shift+=fresh.length-old.length;
+ }
+ let next=a;for(const q of [...p.spans].reverse())next=next.slice(0,q.offset)+q.new_text+next.slice(q.offset+q.old_text.length);ok(next===b,"Whole forward/literal complement "+f);
+ let inverse=b;for(const q of afterOffsets.reverse()){ok(inverse.slice(q.at,q.at+q.fresh.length)===q.fresh,"Exact after span "+q.at);inverse=inverse.slice(0,q.at)+q.old+inverse.slice(q.at+q.fresh.length);}ok(inverse===a,"Full original-byte inverse "+f);
+ ns+=p.spans.length;nb+=p.after.bytes-p.before.bytes;
+}
+
+ok(nh===36&&nq===4&&ns===7&&nb===543,"Exact36 headers/four queries/seven spans/+543B");
+ok(P.pairs[0].before_utf8.includes("variable {V E : Type} [DecidableEq V] [DecidableEq E] (G : FiniteGraph V E)"),"Existing section instances retained");
+ok(P.pairs[1].headers.find(x=>x.name==="residue_mod_period").header.includes("(hp : 0<p)"),"Existing positive-period binder retained");
+const errors=raw.stdout.split("\n").filter(x=>/^error: .*\.lean:\d+:\d+:/.test(x));ok(errors.length===7,"Seven exact source diagnostics");
+for(const name of names[0])ok(errors.some(x=>x.includes("Euler.lean:")&&x.includes("PaperClosedWalkBound.Euler."+name+"'")),"Original section diagnostic "+name);
+ok(errors.some(x=>x.includes("Orders.lean:97:55: unused variable "+String.fromCharCode(96)+"hp"+String.fromCharCode(96))),"Original hp diagnostic");
+ok(failure.run_id===53197927240&&failure.job_id===164746514405&&failure.source.commit===P.source.commit&&failure.native_acceptance===null,"Exact failed source/job qualification");
+ok(failure.execution.availability==="IDENTITY_ONLY_NOT_WHOLE_ACQUIRED","Execution body remains identity-only");
+ok(equal(failure.whole_files["phases/023-public-shared-compile/stdout.log"],H.pin(raw.stdout)),"Whole original stdout");
+ok(P.source.commit==="30d8b5d369e68cfa99fa737435fa9f1115a3f149"&&equal(P.source,S.source),"Exact antecedent source");
+ok(P.compiler.commit==="6caaee842e9495688c1567e78c0e68dbb96942aa","Pinned Lean4.19 source");
+ok(raw.official_mutual.includes("let val ← mkLambdaFVars xs val")&&raw.official_mutual.includes("header.type.containsFVar var.fvarId! || val.containsFVar var.fvarId! ||"),"Official section linter checks proof variable occurrences");
+ok(raw.official_unused.includes('if s.startsWith "_" then return true'),"Official deliberate underscore-local exclusion");
+const ar={"Euler.before":P.pairs[0].before_utf8,"Orders.before":P.pairs[1].before_utf8,failure:raw.failure,stdout:raw.stdout,official_mutual:raw.official_mutual,official_unused:raw.official_unused};
+const author=new Function(raw.author_builder)()(H,raw.author_INPUT,ar);
+ok(author.pairs===raw.pairs&&author.result===raw.author_result&&JSON.parse(author.result).conditions===160,"Exact author160 whole pairs/result");
+return {schema:"p196.native8.independent-source-review-result.v1",status:"PASS_SOURCE_ONLY",conditions:checks.length,checks,inputs:Object.fromEntries(I.roles.map(x=>[x.role,x.identity])),counts:{files:2,headers:nh,queries:nq,spans:ns,net_bytes:nb},new_source_finding:null,physical_tree_review:false,python_or_lean_execution:false,native_acceptance:null,original_Actions_requests:0,ref_writes:0};
+};

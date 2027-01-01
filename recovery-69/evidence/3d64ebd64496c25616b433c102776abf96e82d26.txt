@@ -1,0 +1,492 @@
+const STATIC={"workflow":{"bytes":12137,"sha256":"4234c966e461615d68e16981bbb7769cf91d318c9ca7c6b885a18cd33acfa4d9","git_blob":"a18eb4b105d11e869877c2e965105513f6e841b3"},"full39":{"bytes":60702,"sha256":"4cb8fe1e1d1015cc72c9cee141868af1dee910fbdaca3cc665fe010836e2cc6b","git_blob":"14a6b5c0d0c56eb6d2b00ddf795caff6900dbd97"},"inspection":{"bytes":60118,"sha256":"d0cfef826eea15a37c61a08c12ca9b6d0ba200edb0046a2ed025efcd7e4efa61","git_blob":"3f26531d19eafca35bd412ef578c241dd75987ec"},"source_map48":{"bytes":11346,"sha256":"74aa4148ed8af7749964a2efb27be9d2a6fbed3ed3a83c357a8d9e60e8f75dd3","git_blob":"208a33f1527868cdb53cd9c2dc7ca25aee1a5506"},"origin200_interface":{"bytes":4923,"sha256":"c3e1fc619499f1a7fe48191699cd916847cb36e9d5fd40d8e84c6545b154dbfc","git_blob":"39ba9d5061e75edb1de63ec89728aa4d538067a5"},"origin200_map":{"bytes":7848,"sha256":"5227a0b373f1420b128010406150e7d66463b43115f0fe893972665a2d18284e","git_blob":"e270c13e508f6cb802ce533d7006c82a9d490248"},"origin200_runner":{"bytes":10708,"sha256":"d699fe9f889034c9b702528cc868468f5f4e0501147d994aaa97e679957636af","git_blob":"62a33a3e873c7b2f9ea62829c458b8b6490ee130"},"factory":{"bytes":51025,"sha256":"ecb37fb3527de06bff19002aa6ae81df3866856ad54c92dfab7b2ef158b0acf2","git_blob":"c124679a6e497d96beffa0f6e33b6afd5207cfb2"},"factory_INPUT":{"bytes":25431,"sha256":"3e9f940266d5b6539918c7a14b454771e1639fbdf86ee2061ee8344748964bc3","git_blob":"06ad37ef19cf12258e0e9b26e1014f381bfe39d9"},"origin200_amender":{"bytes":23223,"sha256":"9796ddfc7ae240d991f57ea88371bd519ba56ce747f769e76d10a54a05f58be5","git_blob":"41c1221a689c85b54921592e06c2a685233be80c"}};
+
+return function currentInspectionCaller(H,T,staticRaw){
+"use strict";
+function need(v,label){if(!v)throw new Error(label);}
+function same(a,b){
+ if(a===null||b===null||typeof a!=="object"||typeof b!=="object")return a===b;
+ if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));
+ const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));
+}
+function pin(p){return p!==null&&typeof p==="object"&&!Array.isArray(p)&&same(Object.keys(p).sort(),["bytes","git_blob","sha256"])&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&p.bytes<=2147483648&&typeof p.git_blob==="string"&&/^[0-9a-f]{40}$/.test(p.git_blob)&&typeof p.sha256==="string"&&/^[0-9a-f]{64}$/.test(p.sha256);}
+function strict(raw){
+ need(typeof raw==="string"&&raw.length<=1048576,"BOUNDED_ROOT_INPUT");
+ let i=0;
+ function ws(){while(/[\x20\t\r\n]/.test(raw[i]||"")&&i<raw.length)i++;}
+ function value(depth){
+  need(depth<=32,"ROOT_JSON_DEPTH");ws();const ch=raw[i];
+  if(ch==='"'){
+   const start=i++;let escaped=false;
+   for(;i<raw.length;i++){const c=raw[i];if(c==='"'&&!escaped){i++;return JSON.parse(raw.slice(start,i));}if(c==='\\'&&!escaped)escaped=true;else escaped=false;}
+   throw new Error("ROOT_JSON_STRING");
+  }
+  if(ch==="{"){
+   i++;ws();const out=Object.create(null);if(raw[i]==="}"){i++;return out;}
+   while(true){ws();need(raw[i]==='"',"ROOT_JSON_KEY");const key=value(depth+1);need(!Object.prototype.hasOwnProperty.call(out,key),"DUPLICATE_ROOT_KEY");ws();need(raw[i++]===":","ROOT_JSON_COLON");out[key]=value(depth+1);ws();const end=raw[i++];if(end==="}")return out;need(end===",","ROOT_JSON_OBJECT");}
+  }
+  if(ch==="["){i++;ws();const out=[];if(raw[i]==="]"){i++;return out;}while(true){out.push(value(depth+1));need(out.length<=1024,"ROOT_JSON_ARRAY_BOUND");ws();const end=raw[i++];if(end==="]")return out;need(end===",","ROOT_JSON_ARRAY");}}
+  for(const[token,v]of [["true",true],["false",false],["null",null]])if(raw.slice(i,i+token.length)===token){i+=token.length;return v;}
+  const m=/^-?(?:0|[1-9][0-9]*)/.exec(raw.slice(i));need(m!==null,"ROOT_JSON_VALUE");i+=m[0].length;
+  need(!/[.eE0-9]/.test(raw[i]||""),"ROOT_EXACT_INTEGER");const n=Number(m[0]);need(Number.isSafeInteger(n)&&!Object.is(n,-0),"ROOT_FINITE_INTEGER");return n;
+ }
+ const out=value(0);ws();need(i===raw.length,"ROOT_JSON_TRAILING");return out;
+}
+
+const J=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(JSON.stringify(x));
+need(staticRaw&&same(Object.keys(staticRaw).sort(),Object.keys(STATIC).sort()),"EXACT_COMPLETE_CALLER_STATIC_ROLES");
+for(const [role,p]of Object.entries(STATIC))need(typeof staticRaw[role]==="string"&&same(H.pin(staticRaw[role]),p),"WHOLE_CALLER_STATIC_"+role);
+const oldMapProfile=JSON.parse(staticRaw.source_map48),oldFull=JSON.parse(staticRaw.full39),oldInspection=JSON.parse(staticRaw.inspection),
+ originInterface=JSON.parse(staticRaw.origin200_interface),originMap=JSON.parse(staticRaw.origin200_map);
+need(oldMapProfile.source_pin_count===48&&Object.keys(oldMapProfile.source_pins).length===48
+ &&oldFull.commands.length===39&&oldInspection.commands.length===7,"EXACT48_SOURCE_AND_LITERAL39_SEVEN_ANTECEDENTS");
+need(originMap.file_count===18&&originMap.expected_cases===12&&originMap.total_bytes===1223271
+ &&originMap.files.length===18&&originMap.exact_case_methods.length===12,"EXACT_SEPARATE200_OFFLINE_FIXTURE_DOMAIN");
+const requiredRoot=["schema","issuer","repository","branch","CI","CI_providers","source","tracked_paths","factory","factory_INPUT","factory_bundle","factory_source_Root_INPUT",
+ "capacity_Root_INPUT","origin200_amender","origin200_amendment","origin200_Root_INPUT","maintenance_source_map","maintenance_source_review","source_review",
+ "expected_ci_parents","expected_workflow_name","expected_run_number","expected_attempt","format_selection","production_DATA","publisher_INPUT","native_acceptance",
+ "original_endpoint_requests","ref_writes","activation"];
+function snapshot(v){return v&&typeof v==="object"&&!Array.isArray(v)&&same(Object.keys(v).sort(),["commit","tree"])&&["commit","tree"].every(k=>typeof v[k]==="string"&&/^[0-9a-f]{40}$/.test(v[k]));}
+function rootScope(raw,p){
+ need(pin(p)&&p.bytes<=8388608&&typeof raw==="string"&&same(H.pin(raw),p),"EXTERNALLY_PINNED_GENUINE_CURRENT_CALLER_ROOT");
+ const x=strict(raw);need(x&&same(Object.keys(x).sort(),requiredRoot.slice().sort()),"EXACT_CURRENT_CALLER_ROOT_FIELDS");
+ need(x.schema==="p196.current-preservation.inspection-caller.binding.v1"&&x.issuer==="Root"&&x.repository==="taco-jpg/p196-algorithm"
+  &&x.branch==="organization/physical-reorganization-checkpoint-35","EXPLICIT_CURRENT_PRESERVATION_CALLER_SCOPE");
+ need(snapshot(x.source)&&x.CI&&same(Object.keys(x.CI).sort(),["commit","files","tree"])&&snapshot({commit:x.CI.commit,tree:x.CI.tree})
+  &&Number.isSafeInteger(x.CI.files)&&x.CI.files>0&&Number.isSafeInteger(x.tracked_paths)&&x.tracked_paths>0,"EXACT_ACTUAL_SOURCE_CI_AND_COUNT");
+ for(const k of ["factory","factory_INPUT","factory_bundle","factory_source_Root_INPUT","capacity_Root_INPUT","origin200_amender","origin200_amendment","origin200_Root_INPUT","maintenance_source_map","maintenance_source_review","source_review"])need(pin(x[k]),"EXACT_PINNED_CALLER_AUTHORITY_"+k);
+ need(same(x.factory,STATIC.factory)&&same(x.factory_INPUT,STATIC.factory_INPUT)&&same(x.origin200_amender,STATIC.origin200_amender)
+  &&same(x.maintenance_source_map,STATIC.source_map48),"EXACT_REVIEWED_FACTORY200_AND48_SOURCE_CHAIN");
+ need(x.CI_providers&&same(Object.keys(x.CI_providers).sort(),["github","root","workflows"])&&Object.values(x.CI_providers).every(pin),"THREE_EXACT_CURRENT_CI_PROVIDERS");
+ need(Array.isArray(x.expected_ci_parents)&&x.expected_ci_parents.length>=1&&x.expected_ci_parents.length<=2
+  &&x.expected_ci_parents.every(y=>typeof y==="string"&&/^[0-9a-f]{40}$/.test(y))&&new Set(x.expected_ci_parents).size===x.expected_ci_parents.length
+  &&x.expected_ci_parents[0]===x.CI.commit&&(x.expected_ci_parents.length===1||x.expected_ci_parents[1]===x.source.commit),"EXACT_ORDERED_EXISTING_BRANCH_PARENTS");
+ need(x.expected_workflow_name==="Inspect exact current preservation row formatting"&&Number.isSafeInteger(x.expected_run_number)&&x.expected_run_number>0&&x.expected_attempt===1,"EXACT_SINGLE_CALLER_EXECUTION");
+ for(const k of ["format_selection","production_DATA","publisher_INPUT","native_acceptance","activation"])need(x[k]===null,"NO_INHERITED_AUTHORITY_"+k);
+ need(x.original_endpoint_requests===0&&x.ref_writes===0,"NO_ORIGINAL_ENDPOINT_OR_REF_ACTION");
+ return x;
+}
+const safePath=x=>typeof x==="string"&&x!==""&&!x.startsWith("/")&&!x.includes("\\")&&!x.includes("\0")&&x.split("/").every(p=>p!==""&&p!=="."&&p!=="..");
+function whole(raw,p,maximum=100663296){need(pin(p)&&p.bytes<=maximum&&typeof raw==="string"&&same(H.pin(raw),p),"EXACT_BOUNDED_WHOLE_BODY");return JSON.parse(raw);}
+
+function build(rootRaw,rootPin,bundleRaw,amendRaw,operative,fixture75,fixture200,providers){
+ const root=rootScope(rootRaw,rootPin),bundle=whole(bundleRaw,root.factory_bundle),amend=whole(amendRaw,root.origin200_amendment);
+ need(bundle.schema==="p196.current-preservation-caller.eight-template-source.v1"&&bundle.status==="SOURCE_CANDIDATE_REQUIRES_ROOT_REVIEW_AND_ACTUAL_CI_BINDING"
+  &&same(bundle.source_Root_INPUT,root.factory_source_Root_INPUT)&&same(bundle.capacity_Root_INPUT,root.capacity_Root_INPUT)
+  &&same(bundle.target,root.source)&&bundle.tracked_paths===root.tracked_paths,"GENUINE_EXACT_FACTORY_RESULT_AND_SOURCE_ROOT");
+ need(amend.schema==="p196.exact200.source-amendment.result.v1"&&amend.status==="ROOT_SELECTED_SOURCE_ONLY_RUNTIME_PENDING"
+  &&same(amend.Root_input,root.origin200_Root_INPUT)&&same(amend.target,root.source)&&amend.tracked_paths===root.tracked_paths
+  &&amend.separate_case_count===12&&same(amend.literal_domains,{old75:12,formatter:158,inspection_cases:190,inspection_commands:7,maintenance_commands:39}),"GENUINE_EXACT200_SUCCESSOR_AND_LITERAL_DOMAINS");
+ need(same(bundle.current_source_pins,oldMapProfile.source_pins)&&bundle.original39_argv_literal===true&&bundle.original190_cases_required===true,"EXACT48_MAINTENANCE_SOURCE_MAP_WITHOUT_RETARGETED_PREFLIGHT");
+ for(const k of ["actual190","actual48","actual40","current_map_fit","format_selection","CI_activation","full39_acceptance","publisher_INPUT","native_acceptance"])need(bundle[k]===null,"FACTORY_SOURCE_ONLY_"+k);
+ for(const k of ["current_owner_admission","format_selection","production_DATA","publisher_INPUT","activation"])need(amend[k]===null,"AMENDMENT_SOURCE_ONLY_"+k);
+ need(amend.native_acceptance===false&&amend.files&&amend.pairs.length===10,"NO_ORIGIN_OR_NATIVE_RUNTIME_INFERENCE");
+ const map=JSON.parse(amend.files["operative-file-map.json"]),config=JSON.parse(amend.files["configuration.json"]),full=JSON.parse(amend.files["final39-configuration.json"]),
+ plan=JSON.parse(amend.files["public_binding_plan.json"]),extra=JSON.parse(amend.files["origin200-configuration.json"]);
+ need(map.schema==="p196.current-row-format-inspection.files.v1"&&same(map.target,root.source)&&map.tracked_paths===root.tracked_paths
+  &&map.selected_rows===null&&map.activation===null&&Array.isArray(map.files)&&new Set(map.files.map(x=>x.path)).size===map.files.length,"COMPLETE_UNSELECTED_CURRENT_OPERATIVE_MAP");
+ need(same(config.commands,oldInspection.commands)&&same(full.commands,oldFull.commands)&&same(config.target,root.source)&&same(full.target,root.source)&&same(plan.target,root.source)
+  &&same(config.source_pins,oldMapProfile.source_pins)&&same(full.source_pins,oldMapProfile.source_pins)&&same(plan.source_pins,oldMapProfile.source_pins),"ALL39_SEVEN_ARGV_AND48_CURRENT_SOURCE_PINS_LITERAL");
+ need(plan.context.post_baseline_origins.length===200&&same(H.pin(JSON.stringify(plan.context.post_baseline_origins)),originInterface.static_roles.requests200)
+  &&same(H.pin(J(plan.context.post_baseline_origin_profile)),originInterface.static_roles.profile200)
+  &&same(map.origin200_fixture.Root_selection,root.origin200_Root_INPUT)&&same(amend.fixture_map,STATIC.origin200_map),"EXPLICIT_ROOT_SELECTED200_PROFILE_AND_WHOLE_CONTEXT");
+ need(extra.commands.length===1&&extra.commands[0].stage==="origin200-profile12"&&extra.commands[0].critical===true
+  &&same(extra.commands[0].argv,["python3","-I","-B","-c",staticRaw.origin200_runner,"<external-evidence>","<public-controls>"])
+  &&same(extra.source_pins,config.source_pins)&&same(extra.target,config.target),"SEPARATE_EXACT12_WITH_LITERAL_RUNNER_AND_CURRENT_SOURCE");
+ need(operative&&same(Object.keys(operative).sort(),[...map.files.map(x=>x.path),"operative-file-map.json"].sort()),"EXACT_COMPLETE_OPERATIVE_FILE_DOMAIN");
+ need(operative["operative-file-map.json"]===amend.files["operative-file-map.json"],"WHOLE_AMENDED_OPERATIVE_MAP");
+ let bytes=0;
+ for(const row of map.files){
+  need(row.mode==="100644"&&safePath(row.path)&&pin(row.identity)&&row.identity.bytes<=100663296,"SAFE_TYPED_PINNED_OPERATIVE_LEAF");
+  need(typeof operative[row.path]==="string"&&same(H.pin(operative[row.path]),row.identity),"WHOLE_CURRENT_OPERATIVE_"+row.path);
+  if(Object.hasOwn(amend.files,row.path))need(operative[row.path]===amend.files[row.path],"LITERAL_AMENDED_CURRENT_FILE");
+  else if(Object.hasOwn(bundle.files,row.path))need(operative[row.path]===bundle.files[row.path],"LITERAL_FACTORY_CURRENT_FILE");
+  bytes+=row.identity.bytes;need(bytes<=2147483648,"UNCHANGED_TOTAL_SOURCE_ENVELOPE");
+ }
+ need(map.origin75_fixture&&map.origin75_fixture.complete_files===20&&map.origin75_fixture.input_bytes===642843&&map.origin75_fixture.total_bytes===660703
+  &&same(map.origin75_fixture,JSON.parse(bundle.templates["operative-map.json"]).origin75_fixture),"LITERAL_OLD75_FIXTURE_SCOPE");
+ const rows75=map.origin75_fixture.files,rows200=[...originMap.files,{path:"test-map.json",mode:"100644",identity:STATIC.origin200_map}];
+ function fixture(raws,rows,label){
+  need(raws&&same(Object.keys(raws).sort(),rows.map(x=>x.path).sort()),"EXACT_FIXTURE_FILE_DOMAIN_"+label);
+  for(const row of rows){need(row.mode==="100644"&&safePath(row.path)&&typeof raws[row.path]==="string"&&same(H.pin(raws[row.path]),row.identity),"WHOLE_FIXTURE_"+label+"/"+row.path);bytes+=row.identity.bytes;need(bytes<=2147483648,"UNCHANGED_TOTAL_FIXTURE_ENVELOPE");}
+ }
+ fixture(fixture75,rows75,"old75");fixture(fixture200,rows200,"exact200");
+ need(fixture200["test-map.json"]===staticRaw.origin200_map&&rows200.length===19&&rows200.reduce((n,x)=>n+x.identity.bytes,0)===1231119,"COMPLETE_SEPARATE200_FIXTURE_AND_MAP");
+ const beforeMap=JSON.parse(bundle.templates["operative-map.json"]),pairNames=originInterface.before_file_names;
+ need(Array.isArray(pairNames)&&pairNames.length===10&&same(amend.pairs.map(p=>p.label).sort(),[...pairNames].sort()),"EXACT_TEN_COMPLETE_AMENDMENT_PAIRS");
+ for(const p of amend.pairs){
+  need(p.before&&p.after&&typeof p.before.whole_utf8==="string"&&typeof p.after.whole_utf8==="string"
+   &&same(H.pin(p.before.whole_utf8),p.before.identity)&&same(H.pin(p.after.whole_utf8),p.after.identity)
+   &&p.after.whole_utf8===amend.files[p.label],"WHOLE_AMENDMENT_PAIR_"+p.label);
+  const expectedBefore=p.label==="operative-file-map.json"?H.pin(bundle.templates["operative-map.json"]):beforeMap.files.find(x=>x.path===p.label)?.identity;
+  need(same(p.before.identity,expectedBefore),"FACTORY_TO_AMENDMENT_EXACT_PREIMAGE_"+p.label);
+  need(Array.isArray(p.spans)&&p.spans.length===1&&Array.isArray(p.inverse)&&p.inverse.length===1,"EXACT_ONE_CONTAINING_SPAN");
+  const s=p.spans[0];need(Number.isSafeInteger(s.at_utf16)&&s.at_utf16>=0&&typeof s.before==="string"&&typeof s.after==="string"
+   &&p.before.whole_utf8.slice(s.at_utf16,s.at_utf16+s.before.length)===s.before
+   &&p.before.whole_utf8.slice(0,s.at_utf16)+s.after+p.before.whole_utf8.slice(s.at_utf16+s.before.length)===p.after.whole_utf8
+   &&same(p.inverse,[{at_utf16:s.at_utf16,before:s.after,after:s.before}])
+   &&p.after.whole_utf8.slice(0,s.at_utf16)+s.before+p.after.whole_utf8.slice(s.at_utf16+s.after.length)===p.before.whole_utf8,
+   "COMPLETE_AMENDMENT_FORWARD_AND_OLD_BYTE_INVERSE_"+p.label);
+ }
+ for(const [name,raw]of Object.entries(bundle.templates))need(typeof raw==="string"&&same(H.pin(raw),bundle.template_pins[name]),"COMPLETE_FACTORY_TEMPLATE_PIN_"+name);
+
+ const completeFiles={...operative,"caller-Root-binding.json":rootRaw};
+ need(!Object.hasOwn(operative,"caller-Root-binding.json"),"NEW_DISTINCT_CALLER_ROOT_FILE");
+ need(same(H.pin(operative["public_maintenance.py"]),{bytes:13808,sha256:"2cbf75604c543a06567a47b1c710695e0ec4145fd29a222362cdf5057f2b291f",git_blob:"d453f18fbad5710fafe7f0251812d5bf065d0162"})
+  &&same(H.pin(operative["process_runtime.py"]),{bytes:23330,sha256:"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517",git_blob:"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"}),"LITERAL_REVIEWED_CONTROLLER_AND_RUNTIME");
+ for(const selected of [plan,full,config,extra])for(const [path,p]of Object.entries(selected.control_pins))
+  need(Object.hasOwn(operative,path)&&same(H.pin(operative[path]),p),"COMPLETE_CURRENT_LOCAL_CONTROL_PIN_"+path);
+ const changes=[];let workflow=staticRaw.workflow;
+ function replace(before,after,label,count=1){need(typeof before==="string"&&before!==""&&workflow.split(before).length===count+1,"EXACT_WORKFLOW_PREIMAGE_"+label);workflow=workflow.split(before).join(after);changes.push({label,before,after,count});}
+ const py=x=>JSON.stringify(x),indent=s=>s.split("\n").map(x=>"          "+x).join("\n");
+ replace("      - organization/synthetic-migration-fixtures-01\n","      - organization/physical-reorganization-checkpoint-35\n","EXISTING_RECOVERY_BRANCH");
+ replace("      - .github/public-p196-origin75/**\n","      - .github/public-p196-origin75/**\n      - .github/public-p196-origin200/**\n","SEPARATE_ORIGIN200_TRIGGER");
+ replace("          ref: 5518c0d50beba086a443b3970cd4ec26315ba402\n","          ref: "+root.source.commit+"\n","EXACT_CURRENT_SOURCE");
+ replace('          expected={"bytes":29162,"sha256":"8f73ad6aff8b99a5c5dd430ee90fa916c5980099c9a8d346dfcde8d9222ca911","git_blob":"836fb036114cea22e89d5d08c87ba246bcd95934"}',
+  "          expected="+py(H.pin(operative["operative-file-map.json"]))+"\n          selected_root="+py(rootPin),"CURRENT_WHOLE_OPERATIVE_MAP_AND_ROOT");
+ replace('          table=json.loads(read(controls/"operative-file-map.json",expected))','          map_raw=read(controls/"operative-file-map.json",expected)\n          table=json.loads(map_raw)',"COUNT_COMPLETE_OPERATIVE_MAP_BYTES");
+ replace('          observed={}\n          total=0','          observed={}\n          total=len(map_raw)',"COMPLETE_WHOLE_SOURCE_INPUT_BYTES");
+ replace('len(table["files"])!=72','len(table["files"])!='+map.files.length,"CURRENT_OPERATIVE_FILE_COUNT");
+ replace('EXACT_COMPLETE_72_FILE_DOMAIN','EXACT_COMPLETE_OPERATIVE_FILE_DOMAIN',"FINITE_DOMAIN_LABEL");
+ replace('table["target"]!={"commit":"5518c0d50beba086a443b3970cd4ec26315ba402","tree":"8455ca0d7d8f756bdab262949eb78062acfc4b47"} or table["tracked_paths"]!=124129',
+  'table["target"]!='+py(root.source)+' or table["tracked_paths"]!='+root.tracked_paths,"CURRENT_SOURCE_TREE_AND_FINITE_COUNT");
+ replace('len({row["path"] for row in table["files"]})!=72','len({row["path"] for row in table["files"]})!='+map.files.length,"UNIQUE_COMPLETE_FILE_DOMAIN");
+ const rootAuth=[
+  'binding_raw=read(controls/"caller-Root-binding.json",selected_root)',
+  'binding=json.loads(binding_raw)',
+  'if (binding["source"]!=table["target"] or binding["tracked_paths"]!=table["tracked_paths"]',
+  '    or binding["origin200_Root_INPUT"]!=table["origin200_fixture"]["Root_selection"]',
+  '    or os.environ.get("GITHUB_REPOSITORY")!="taco-jpg/p196-algorithm"',
+  '    or os.environ.get("GITHUB_EVENT_NAME")!="push"',
+  '    or os.environ.get("GITHUB_REF")!="refs/heads/organization/physical-reorganization-checkpoint-35"',
+  '    or os.environ.get("GITHUB_WORKFLOW")!=binding["expected_workflow_name"]',
+  '    or os.environ.get("GITHUB_RUN_NUMBER")!=str(binding["expected_run_number"])',
+  '    or os.environ.get("GITHUB_RUN_ATTEMPT")!=str(binding["expected_attempt"])):',
+  '    raise ValueError("EXACT_ROOT_SELECTED_WORKFLOW_RUN_AND_CURRENT_SOURCE")'
+ ].join("\n");
+ replace('          observed={}',indent(rootAuth)+'\n          observed={}',"GENUINE_CURRENT_CALLER_RUNTIME_BOUNDARY");
+ const fixtureAuth=[
+  'fixture200=table["origin200_fixture"]',
+  'map200_pin='+py(STATIC.origin200_map),
+  'if (fixture200["root"]!=".github/public-p196-origin200" or fixture200["map"]!=map200_pin',
+  '    or fixture200["complete_files"]!=19 or fixture200["input_files"]!=18',
+  '    or fixture200["input_bytes"]!=1223271 or fixture200["total_bytes"]!=1231119',
+  '    or len(fixture200["files"])!=18 or len({r["path"] for r in fixture200["files"]})!=18',
+  '    or fixture200["runner"]!='+py(STATIC.origin200_runner)+'):',
+  '    raise ValueError("EXACT_COMPLETE_SEPARATE_ORIGIN200_FIXTURE_DOMAIN")',
+  'fixture200_root=controls.parent/"public-p196-origin200"',
+  'if (fixture200_root.is_symlink() or not fixture200_root.is_dir()',
+  '    or fixture200_root.resolve(strict=True).parent!=controls.parent or controls.parent.name!=".github"):',
+  '    raise ValueError("EXACT_SIBLING_ORIGIN200_FIXTURE_ROOT")',
+  'map200_raw=read(fixture200_root/"test-map.json",map200_pin)',
+  'map200=json.loads(map200_raw)',
+  'if map200["files"]!=fixture200["files"] or map200["file_count"]!=18 or map200["expected_cases"]!=12:',
+  '    raise ValueError("COMPLETE_SEPARATE_ORIGIN200_MAP_JOIN")',
+  'fixture200_observed={}',
+  'fixture200_total=len(map200_raw)',
+  'for row in fixture200["files"]:',
+  '    relative=Path(row["path"])',
+  '    if (row["mode"]!="100644" or relative.is_absolute() or not relative.parts',
+  '        or any(x in ("",".","..") for x in relative.parts)):',
+  '        raise ValueError("EXACT_SAFE_ORIGIN200_FIXTURE_PATH")',
+  '    candidate=fixture200_root/relative',
+  '    if (not candidate.resolve(strict=True).is_relative_to(fixture200_root)',
+  '        or any(p.is_symlink() for p in [candidate,*candidate.parents] if p!=fixture200_root.parent)):',
+  '        raise ValueError("NO_ORIGIN200_FIXTURE_SYMLINK_ESCAPE")',
+  '    raw=read(candidate,row["identity"])',
+  '    if row["path"].endswith(".py"):',
+  '        ast.parse(raw,filename=row["path"])',
+  '    fixture200_observed[row["path"]]=identity(raw)',
+  '    fixture200_total+=len(raw)',
+  'if fixture200_total!=1231119:',
+  '    raise ValueError("EXACT_COMPLETE_ORIGIN200_FIXTURE_BYTES")',
+  'total+=fixture200_total+len(binding_raw)'
+ ].join("\n");
+ replace('          total+=fixture_total\n','          total+=fixture_total\n'+indent(fixtureAuth)+'\n',"WHOLE_SEPARATE_ORIGIN200_AUTHENTICATION");
+ replace('"files":observed,"origin75_fixture":fixture_observed,','"files":observed,"origin75_fixture":fixture_observed,\n                   "caller_Root":selected_root,"origin200_fixture":fixture200_observed,\n                   "origin200_fixture_bytes":fixture200_total,"origin200_map":map200_pin,',"COMPLETE_EXTENDED_SOURCE_AUTHENTICATION");
+ replace('"files":72,"origin75_fixture_files":20','"files":'+map.files.length+',"origin75_fixture_files":20,"origin200_fixture_files":19',"TRUTHFUL_AUTHENTICATED_DOMAINS");
+ replace('"tracked_paths":124129,','"tracked_paths":'+root.tracked_paths+',',"TRUTHFUL_CURRENT_TRACKED_PATHS");
+ const fetchLine=workflow.split("\n").filter(x=>x.startsWith('          git -C "$GITHUB_WORKSPACE/public-source" fetch --no-tags --depth=1 origin '));
+ need(fetchLine.length===1,"ONE_EXISTING_FINITE_FETCH_COMMAND");
+ const knownCommits=fetchLine[0].trim().split(" ").slice(7),extraCommits=[];
+ need(knownCommits.length===37&&knownCommits.every(x=>/^[0-9a-f]{40}$/.test(x)),"LITERAL37_PREDECESSOR_NATIVE_FETCH_COMMIT_DOMAIN");
+ function addCommit(x){need(typeof x==="string"&&/^[0-9a-f]{40}$/.test(x),"FINITE_SELECTED_EXTENSION_COMMIT");if(!knownCommits.includes(x)&&!extraCommits.includes(x))extraCommits.push(x);}
+ need(plan.extensions.length>=35&&plan.extensions.length<=1024,"FINITE_SELECTED_EXTENSION_DOMAIN");
+ for(const selected of plan.extensions.slice(35)){
+  need(safePath(selected.file)&&map.files.some(x=>x.path===selected.file&&x.mode==="100644")&&Object.hasOwn(operative,selected.file)
+    &&same(H.pin(operative[selected.file]),selected.identity),"COMPLETE_SELECTED_POST35_EXTENSION");
+  const ext=JSON.parse(operative[selected.file]);
+  need(snapshot(ext.source)&&snapshot(ext.target),"EXACT_NATIVE_EXTENSION_SOURCE_TARGET");
+  addCommit(ext.source.commit);addCommit(ext.target.commit);
+ }
+ addCommit(root.source.commit);
+ replace(fetchLine[0],fetchLine[0]+(extraCommits.length?" "+extraCommits.join(" "):""),"APPEND_ONLY_EXACT_SELECTED_NATIVE_TRANSITIONS");
+ const preflightStep=[
+  '      - name: Run separate exact200 twelve-case preflight',
+  '        timeout-minutes: 10',
+  '        shell: bash',
+  '        run: |',
+  '          set -euo pipefail',
+  '          controls="$GITHUB_WORKSPACE/ci-controls/.github/public-p196-format-inspection"',
+  '          python3 -I -B "$controls/public_maintenance.py" \\',
+  '            --config "$controls/origin200-configuration.json" \\',
+  '            --repo "$GITHUB_WORKSPACE/public-source" \\',
+  '            --out "$RUNNER_TEMP/p196-current-row-format-inspection/origin200-execution"'
+ ].join("\n");
+ replace('      - name: Run finite cases then inspect and propose all eligible rows\n',preflightStep+'\n      - name: Run finite cases then inspect and propose all eligible rows\n',"SEPARATE12_WITHOUT_CHANGING_ORIGINAL_SEVEN");
+
+ const reportPython=[
+  'import hashlib,json,os,signal,stat',
+  'from pathlib import Path',
+  'def need(value,label):',
+  '    if not value: raise ValueError(label)',
+  'def identity(raw):',
+  '    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),',
+  '            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\\0"+raw).hexdigest()}',
+  'def unique(pairs):',
+  '    result={}',
+  '    for key,value in pairs:',
+  '        need(key not in result,"DUPLICATE_RECEIPT_KEY");result[key]=value',
+  '    return result',
+  'def parsed(raw):',
+  '    return json.loads(raw,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError("NONFINITE_RECEIPT")))',
+  'def read(path,maximum,expected=None):',
+  '    need(not any(p.is_symlink() for p in [path,*path.parents]),"NO_RECEIPT_SYMLINK")',
+  '    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)',
+  '    try:',
+  '        a=os.fstat(fd)',
+  '        need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and 0<=a.st_size<=maximum,"BOUNDED_COMPLETE_RECEIPT_FILE")',
+  '        with os.fdopen(fd,"rb",closefd=False) as stream: raw=stream.read(a.st_size+1)',
+  '        z=os.fstat(fd)',
+  '        need((a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns)',
+  '             and len(raw)==a.st_size,"UNCHANGED_COMPLETE_RECEIPT_READ")',
+  '        if expected is not None: need(identity(raw)==expected,"EXACT_RECEIPT_PIN")',
+  '        return raw',
+  '    finally: os.close(fd)',
+  'def alarm(signum,frame): raise TimeoutError("BOUNDED_COMBINED_CUSTODY_ENUMERATION")',
+  'signal.signal(signal.SIGALRM,alarm);signal.alarm(120)',
+  'controls=Path("ci-controls/.github/public-p196-format-inspection").resolve(strict=True)',
+  'archive_root=Path(os.environ["RUNNER_TEMP"])/"p196-current-row-format-inspection"',
+  'evidence=archive_root/"origin200-execution"',
+  'target='+py(root.source),
+  'configuration_pin='+py(H.pin(operative["origin200-configuration.json"])),
+  'map_pin='+py(STATIC.origin200_map),
+  'source_root_pin='+py(rootPin),
+  'driver_pin='+py(H.pin(operative["public_maintenance.py"])),
+  'runtime_pin='+py(H.pin(operative["process_runtime.py"])),
+  'selected_map=parsed(read(controls.parent/"public-p196-origin200"/"test-map.json",1048576,map_pin))',
+  'configuration=parsed(read(controls/"origin200-configuration.json",1048576,configuration_pin))',
+  'need(configuration["target"]==target and len(configuration["commands"])==1',
+  '     and configuration["commands"][0]["stage"]=="origin200-profile12","EXACT_SEPARATE_ONE_COMMAND_CONFIG")',
+  'source_root=parsed(read(controls/"caller-Root-binding.json",1048576,source_root_pin))',
+  'need(source_root["source"]==target and source_root["tracked_paths"]=='+root.tracked_paths+',"EXACT_CURRENT_SOURCE_SELECTION")',
+  'report_raw=read(evidence/"origin200-12.json",4194304)',
+  'report=parsed(report_raw)',
+  'controller_raw=read(evidence/"result.json",4194304)',
+  'controller=parsed(controller_raw)',
+  'expected_inputs={row["path"]:row["identity"] for row in selected_map["files"]}',
+  'expected_ids='+py(originMap.exact_case_methods.map(x=>x.includes(".")?x:"test_public_manifest_origin200.Exact200OriginTests."+x)),
+  'need(report["schema"]=="p196.exact200-origin.actual12.v1" and report["status"]=="PASS"',
+  '     and type(report["testsRun"]) is int and report["testsRun"]==12',
+  '     and report["expected_ids"]==report["started_ids"]==report["passed_ids"]==expected_ids,',
+  '     "EXACT_ACTUAL_TWELVE_NAMED_CASES")',
+  'for name in ("errors","failures","skipped","expected_failures","unexpected_successes"):',
+  '    need(type(report[name]) is int and report[name]==0 and report["details"][name]==[],"NO_MISSING_OR_TOLERATED_CASE_"+name)',
+  'need(report["test_map"]==map_pin and type(report["complete_input_count"]) is int and report["complete_input_count"]==18',
+  '     and report["inputs_before"]==report["inputs_after"]==report["staged_inputs_before"]==report["staged_inputs_after"]==expected_inputs',
+  '     and type(report["literal_predecessor_cases"]) is int and report["literal_predecessor_cases"]==0',
+  '     and type(report["new_cases"]) is int and report["new_cases"]==12',
+  '     and report["current_origin_selection"] is None and report["native_execution"] is None,',
+  '     "WHOLE18_UNCHANGED_FIXTURE_INPUTS_WITHOUT_OWNER_OR_NATIVE_CREDIT")',
+  'need(controller["schema"]=="p196.public.repository-maintenance.v1" and controller["status"]=="PASS_SELECTED_PUBLIC_COMMANDS"',
+  '     and controller["mode"]=="inspect" and controller["configuration"]==configuration_pin and controller["target"]==target',
+  '     and controller["runtime"]==runtime_pin and controller["driver"]==driver_pin and controller["checked_tree"]==target["tree"]',
+  '     and controller["failures"]==[] and controller["changed_paths"]==[] and controller["before_generated"]==[] and controller["after_generated"]==[]',
+  '     and controller["native_acceptance"] is None and controller["main_publication"] is False',
+  '     and all(type(controller[k]) is int and controller[k]==0 for k in ("direct_native_commands","private_operations","remote_writes"))',
+  '     and controller["before_inventory"]==controller["after_inventory"],"COMPLETE_READ_ONLY_CURRENT_CONTROLLER")',
+  'expected_labels=["001-selected-head","002-selected-tree","003-initial-clean","004-before-tree-inventory",',
+  '                 "005-origin200-profile12","006-after-private-index","007-after-stage-working-copy",',
+  '                 "008-after-write-tree","009-after-exact-diff","010-after-tree-inventory"]',
+  'need([phase["label"] for phase in controller["commands"]]==expected_labels,"EXACT_TEN_CONTROLLER_PHASES")',
+  'limits={"cpu_seconds":1200,"wall_seconds":1800,"address_space_bytes":8589934592,',
+  '        "stack_bytes":67108864,"affinity_count":1,"stream_bytes_combined":67108864}',
+  'streams={}',
+  'for phase in controller["commands"]:',
+  '    need(phase["status"]=="PASS" and type(phase["exit_code"]) is int and phase["exit_code"]==0',
+  '         and phase["failure"] is None and phase["stream_complete"] is True',
+  '         and phase["cleanup"]["complete"] is True and phase["cleanup"]["survivors"]==[] and phase["cleanup"]["errors"]==[]',
+  '         and phase["spawn_outcome"]=="PROCESS_RETURNED" and phase["native_process_started"] is True',
+  '         and phase["limits"]==limits and set(phase["streams"])=={"stdout","stderr"},"COMPLETE_BOUNDED_PHASE_"+phase["label"])',
+  '    captured=0',
+  '    for name,row in phase["streams"].items():',
+  '        path=evidence/"phases"/(phase["label"]+"."+name)',
+  '        need(Path(row["path"]).resolve(strict=True)==path.resolve(strict=True),"EXACT_OWNED_PHASE_STREAM_PATH")',
+  '        body=read(path,67108864,row["identity"]);body.decode("utf-8",errors="strict")',
+  '        captured+=len(body);streams[phase["label"]+"/"+name]=identity(body)',
+  '    need(captured==phase["captured_bytes"] and captured<=67108864,"COMPLETE_COMBINED_PHASE_STREAMS")',
+  'selected_command=controller["commands"][4]["argv"]',
+  'expected_command=configuration["commands"][0]["argv"]',
+  'need(len(selected_command)==len(expected_command) and selected_command[1:5]==expected_command[1:5]',
+  '     and Path(selected_command[0]).is_absolute()',
+  '     and Path(selected_command[5]).resolve(strict=True)==evidence.resolve(strict=True)',
+  '     and Path(selected_command[6]).resolve(strict=True)==controls,"EXACT_ACTUAL_INLINE_RUNNER_CALL")',
+  'total=0;files=0;directories=0',
+  'for base,dirs,names in os.walk(archive_root,followlinks=False):',
+  '    directory=Path(base);need(not directory.is_symlink(),"NO_COMBINED_EVIDENCE_DIRECTORY_SYMLINK");directories+=1',
+  '    for name in dirs: need(not (directory/name).is_symlink(),"NO_COMBINED_EVIDENCE_CHILD_SYMLINK")',
+  '    for name in names:',
+  '        path=directory/name;value=path.lstat()',
+  '        need(stat.S_ISREG(value.st_mode) and value.st_nlink==1,"REGULAR_COMPLETE_CUSTODY_MEMBER")',
+  '        total+=value.st_size;files+=1',
+  '        need(total<=2147483648,"UNCHANGED_COMBINED_TWO_GIB_EVIDENCE_BOUND")',
+  'observation={"schema":"p196.current-preservation.origin200-observation.v1","status":"PASS_SEPARATE_ORIGIN200_TWELVE_CASES",',
+  '             "target":target,"tracked_paths":'+root.tracked_paths+',"caller_Root":source_root_pin,"configuration":configuration_pin,',
+  '             "report":identity(report_raw),"controller":identity(controller_raw),"test_map":map_pin,',
+  '             "expected_ids":expected_ids,"inputs":expected_inputs,"phase_streams":streams,"complete_phase_count":10,',
+  '             "literal_inspection_cases":190,"separate_actual_cases":12,"inspection_commands":7,"maintenance_commands":39,',
+  '             "combined_evidence_before_observation":{"bytes":total,"files":files,"directories":directories},',
+  '             "archive_member_roots":{"inspection":"execution/","origin200":"origin200-execution/"},',
+  '             "current_owner_admission":None,"format_selection":None,"native_acceptance":False,"publisher_INPUT":None,"activation":None}',
+  'encoded=(json.dumps(observation,sort_keys=True,indent=2,allow_nan=False)+"\\n").encode("utf-8")',
+  'need(len(encoded)<=4194304 and total+len(encoded)<=2147483648,"BOUNDED_COMPLETE_SEPARATE_OBSERVATION")',
+  'with (evidence/"origin200-observation.json").open("xb") as stream:',
+  '    need(stream.write(encoded)==len(encoded),"COMPLETE_SEPARATE_OBSERVATION_WRITE");stream.flush();os.fsync(stream.fileno())',
+  'read(evidence/"origin200-observation.json",4194304,identity(encoded))',
+  'print("P196_CURRENT_ORIGIN200_RESULT "+json.dumps({"status":observation["status"],"target":target,',
+  '      "report":identity(report_raw),"controller":identity(controller_raw),"observation":identity(encoded),',
+  '      "actual_cases":12,"literal_inspection_cases":190,"current_owner_admission":None,"native_acceptance":False},sort_keys=True))',
+  'signal.alarm(0)'
+ ].join("\n");
+ const reportStep=[
+  '      - name: Close separate exact200 cases and complete combined evidence bound',
+  '        timeout-minutes: 3',
+  '        shell: bash',
+  '        run: |',
+  "          python3 -I -B - <<'PY'",
+  indent(reportPython),
+  '          PY'
+ ].join("\n");
+ replace('      - name: Print bounded failure diagnostics without changing the result\n',reportStep+'\n      - name: Print bounded failure diagnostics without changing the result\n',"SEPARATE_ACTUAL12_AND_COMBINED_EVIDENCE_CLOSURE");
+ const failureStart=staticRaw.workflow.indexOf('      - name: Print bounded failure diagnostics without changing the result\n');
+ const failureEnd=staticRaw.workflow.indexOf('      - name: Preserve complete inspection and original-byte evidence\n',failureStart);
+ need(failureStart>=0&&failureEnd>failureStart,"COMPLETE_LITERAL_ANTECEDENT_FAILURE_PRINTER");
+ let extraFailure=staticRaw.workflow.slice(failureStart,failureEnd)
+  .replace('Print bounded failure diagnostics without changing the result','Print bounded separate origin200 failure diagnostics without changing the result')
+  .replace('/"execution"','/"origin200-execution"');
+ const namesStart=extraFailure.indexOf('          names=['),namesEnd=extraFailure.indexOf('          total=0',namesStart);
+ need(namesStart>=0&&namesEnd>namesStart,"EXACT_LITERAL_FAILURE_NAME_SELECTION");
+ extraFailure=extraFailure.slice(0,namesStart)+'          names=["controller-exception.txt","result.json","origin200-12.json","origin200-observation.json"]\n'+extraFailure.slice(namesEnd);
+ replace('      - name: Print bounded failure diagnostics without changing the result\n',extraFailure+'      - name: Print bounded failure diagnostics without changing the result\n',"SEPARATE_FAILURE_EVIDENCE_WITH_LITERAL_OLD_PRINTER");
+ const completeSourceBytes=bytes+H.pin(operative["operative-file-map.json"]).bytes+rootPin.bytes+H.pin(workflow).bytes;
+ need(Number.isSafeInteger(completeSourceBytes)&&completeSourceBytes<=2147483648&&H.pin(workflow).bytes<=100663296,"COMPLETE_CURRENT_CALLER_SOURCE_ENVELOPE");
+ let inverse=workflow;
+ for(const c of [...changes].reverse()){
+  need(inverse.split(c.after).length===c.count+1,"EXACT_WORKFLOW_AFTERIMAGE_"+c.label);
+  inverse=inverse.split(c.after).join(c.before);
+ }
+ need(inverse===staticRaw.workflow,"WHOLE_WORKFLOW_BYTE_INVERSE");
+ need(workflow.includes('timeout-minutes: 120')&&workflow.includes('permissions:\n  contents: read\n')
+  &&workflow.includes('cancel-in-progress: false')&&workflow.includes('a.st_size>100663296')
+  &&workflow.includes('if total>2147483648:')&&workflow.includes('total+len(encoded)<=2147483648')
+  &&workflow.includes('include-hidden-files: true')&&workflow.includes('retention-days: 30'),"UNCHANGED_EXISTING_LIMITS_AND_COMPLETE_CUSTODY_WITH_NEW_EXPLICIT_TOTAL");
+
+ need(providers&&same(Object.keys(providers).sort(),["github","root","workflows"]),"EXACT_THREE_COMPLETE_CI_NATIVE_PROVIDERS");
+ const native={};
+ for(const role of ["root","github","workflows"]){
+  const value=whole(providers[role],root.CI_providers[role],8388608);
+  need(value.truncated===false&&typeof value.sha==="string"&&Array.isArray(value.tree)&&T(H,value.tree).sha===value.sha,"COMPLETE_NATIVE_CI_"+role);
+  need(value.tree.every(e=>safePath(e.path)&&!e.path.includes("/")&&typeof e.sha==="string"&&/^[0-9a-f]{40}$/.test(e.sha)
+   &&((e.type==="tree"&&e.mode==="040000")||(e.type==="blob"&&["100644","100755","120000"].includes(e.mode)))),"EXACT_NATIVE_CI_ENTRY_TYPES_"+role);
+  native[role]=value;
+ }
+ const find=(entries,name)=>entries.find(x=>x.path===name),tuple=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+ need(native.root.sha===root.CI.tree&&find(native.root.tree,".github")?.sha===native.github.sha
+  &&find(native.github.tree,"workflows")?.sha===native.workflows.sha,"COMPLETE_CURRENT_CI_ANCESTOR_JOIN");
+ const newFiles={},operations=[],recipes=[],reused=[];
+ function directoryPlan(prefix,files){
+  need(safePath(prefix)&&!Object.keys(files).some(p=>!safePath(p)),"SAFE_FINITE_NEW_DIRECTORY_DOMAIN");
+  const dirs=new Map([["",[]]]);
+  for(const [p,body]of Object.entries(files)){
+   need(typeof body==="string"&&H.pin(body).bytes<=100663296,"BOUNDED_COMPLETE_NEW_FILE");
+   const components=p.split("/"),name=components.pop(),dir=components.join("/");
+   if(!dirs.has(dir))dirs.set(dir,[]);
+   dirs.get(dir).push({path:name,mode:"100644",type:"blob",sha:H.pin(body).git_blob,size:H.pin(body).bytes});
+   let x=dir;while(x!==""){const parent=x.includes("/")?x.slice(0,x.lastIndexOf("/")):"";if(!dirs.has(parent))dirs.set(parent,[]);x=parent;}
+  }
+  const result=[];
+  for(const dir of [...dirs.keys()].sort((a,b)=>b.split("/").length-a.split("/").length||b.length-a.length||a.localeCompare(b))){
+   const entries=dirs.get(dir),computed=T(H,entries),full=dir?prefix+"/"+dir:prefix;
+   const recipe={path:full,before:null,after:computed.sha,entries:entries.map(tuple),native_bytes:computed.bytes,complete_forward_inverse:true};
+   result.push(recipe);
+   if(dir!==""){const parent=dir.includes("/")?dir.slice(0,dir.lastIndexOf("/")):"",name=dir.split("/").at(-1);dirs.get(parent).push({path:name,mode:"040000",type:"tree",sha:computed.sha});}
+  }
+  const rootTree=result.find(x=>x.path===prefix);need(rootTree,"COMPLETE_NEW_DIRECTORY_ROOT");
+  return {sha:rootTree.after,recipes:result};
+ }
+ const scopes=[
+  {name:"public-p196-format-inspection",files:completeFiles,reuse:false},
+  {name:"public-p196-origin75",files:fixture75,reuse:true},
+  {name:"public-p196-origin200",files:fixture200,reuse:true}
+ ];
+ let githubAfter=native.github.tree.map(tuple);
+ for(const scope of scopes){
+  const prefix=".github/"+scope.name,proposal=directoryPlan(prefix,scope.files),old=find(native.github.tree,scope.name);
+  if(old){
+   need(scope.reuse&&old.type==="tree"&&old.mode==="040000"&&old.sha===proposal.sha,"NO_OVERWRITE_OR_RELABEL_OF_EXISTING_"+scope.name);
+   reused.push({path:prefix,tree:old.sha,files:Object.keys(scope.files).length,complete_tree_reconstructed:true});
+  }else{
+   recipes.push(...proposal.recipes);githubAfter.push({path:scope.name,mode:"040000",type:"tree",sha:proposal.sha});
+   for(const [p,body]of Object.entries(scope.files)){
+    const path=prefix+"/"+p;need(!Object.hasOwn(newFiles,path),"NO_NEW_FILE_COLLISION");newFiles[path]=body;
+    operations.push({operation:"A",path,before:null,after:{mode:"100644",blob:H.pin(body).git_blob,bytes:H.pin(body).bytes},identity:H.pin(body)});
+   }
+  }
+ }
+ const workflowName="inspect-public-p196-row-format.yml",workflowPath=".github/workflows/"+workflowName;
+ need(!find(native.workflows.tree,workflowName),"NEW_WORKFLOW_PATH_IS_ACTUALLY_ABSENT");
+ newFiles[workflowPath]=workflow;operations.push({operation:"A",path:workflowPath,before:null,after:{mode:"100644",blob:H.pin(workflow).git_blob,bytes:H.pin(workflow).bytes},identity:H.pin(workflow)});
+ const workflowsAfter=[...native.workflows.tree.map(tuple),{path:workflowName,mode:"100644",type:"blob",sha:H.pin(workflow).git_blob}];
+ const workHash=T(H,workflowsAfter);
+ githubAfter=githubAfter.map(e=>e.path==="workflows"?{...e,sha:workHash.sha}:e);
+ const githubHash=T(H,githubAfter),rootAfter=native.root.tree.map(tuple).map(e=>e.path===".github"?{...e,sha:githubHash.sha}:e),rootHash=T(H,rootAfter);
+ for(const [path,role,entries,hash]of [[".github/workflows","workflows",workflowsAfter,workHash],[".github","github",githubAfter,githubHash],["","root",rootAfter,rootHash]])
+  recipes.push({path,before:native[role].sha,after:hash.sha,before_entries:native[role].tree.map(tuple),entries,complete_forward_inverse:true});
+ const inverseWork=workflowsAfter.filter(e=>e.path!==workflowName);
+ const addedScopes=scopes.filter(s=>!find(native.github.tree,s.name)).map(s=>s.name);
+ const inverseGithub=githubAfter.filter(e=>!addedScopes.includes(e.path)).map(e=>e.path==="workflows"?{...e,sha:native.workflows.sha}:e);
+ const inverseRoot=rootAfter.map(e=>e.path===".github"?{...e,sha:native.github.sha}:e);
+ need(T(H,inverseWork).sha===native.workflows.sha&&T(H,inverseGithub).sha===native.github.sha&&T(H,inverseRoot).sha===native.root.sha,"COMPLETE_ADDITIVE_CI_NATIVE_INVERSE");
+ const expectedFiles=root.CI.files+operations.length;
+ need(Number.isSafeInteger(expectedFiles)&&operations.every(x=>x.operation==="A")&&new Set(operations.map(x=>x.path)).size===operations.length,"FINITE_ADDITIVE_CURRENT_CI_COUNT");
+ const workflowPair={before:H.pin(staticRaw.workflow),after:H.pin(workflow),before_utf8:staticRaw.workflow,after_utf8:workflow,spans:changes,
+  inverse_verified:true,qualification:"Source antecedent workflow pair only; actual selected checkpoint CI has no workflow at this new path."};
+ return {schema:"p196.current-preservation.inspection-caller.result.v1",status:"ROOT_SELECTED_SOURCE_READY_ACTUAL_INSTALL_AND_EXECUTION_PENDING",
+  Root_input:rootPin,source:clone(root.source),tracked_paths:root.tracked_paths,source_map:STATIC.source_map48,
+  factory_result:root.factory_bundle,exact200_amendment:root.origin200_amendment,
+  CI_before:clone(root.CI),CI_after:{commit:null,tree:rootHash.sha,files:expectedFiles,parents:[...root.expected_ci_parents]},
+  files:newFiles,file_pins:Object.fromEntries(Object.entries(newFiles).map(([p,raw])=>[p,H.pin(raw)])),operations,directories:recipes,
+  whole_provider_inputs:clone(root.CI_providers),reused_literal_fixture_trees:reused,complete_native_inverse:true,
+  workflow_path:workflowPath,workflow_pair:workflowPair,workflow:H.pin(workflow),workflow_name:root.expected_workflow_name,
+  original39_argv_literal:true,original_seven_inspection_argv_literal:true,original190_case_scope_literal:true,
+  separate_origin200_cases:{count:12,configuration:H.pin(operative["origin200-configuration.json"]),map:STATIC.origin200_map,runner:STATIC.origin200_runner,actual:null},
+  original_publisher44_case_domain_literal:true,actual_publisher44:null,source48_bound:true,known_e632_preflight_not_retargeted:true,
+  finite_fetch:{literal_predecessor_count:37,appended_selected_commits:extraCommits},archive_member_roots:{inspection:"execution/",origin200:"origin200-execution/"},
+  complete_source_input_bytes:completeSourceBytes,byte_limits:{source_file:100663296,evidence:2147483648,case_input:1048576,case_report:4194304},expected_run_number:root.expected_run_number,expected_attempt:1,
+  existing_CI_files_literal:root.CI.files,current_map_fit:null,current_owner_admission:null,format_selection:null,production_DATA:null,publisher_INPUT:null,
+  actual190:null,actual12:null,full39_acceptance:null,native_acceptance:null,actual_CI:null,activation:null,
+  original_endpoint_requests:0,ref_writes:0,
+  postproposal_qualification:"The old75 factory postProposalSource interface remains literal and is not called on an amended200 bundle. An exact200 postproposal successor and genuine same-job record/format review are separately required.",
+  qualification:"Exact caller/configuration and complete immutable-tree proposal only. No Python case, original archive acquisition, current map fit, formatting, publication, native acceptance, or ref action is inferred."};
+}
+return {build,rootScope,strict,same,describe:()=>({schema:"p196.current-preservation.inspection-caller.interface.v1",static_roles:clone(STATIC),Root_fields:[...requiredRoot],
+ branch:"organization/physical-reorganization-checkpoint-35",source:null,CI:null,tracked_paths:null,genuine_Root_input:null,positive_render:null,
+ invocation:"new Function(callerRaw)()(H,T,staticRawByExactRole).build(genuineRootRaw,externallyPinnedRoot,factoryBundleRaw,origin200AmendmentRaw,completeOperativeFiles,old75FixtureFiles,exact200FixtureFiles,threeCompleteCIProviderBodies)",
+ complete_operatives:"All exact amended operative-map files plus operative-file-map.json; current file bytes are authenticated before source construction.",
+ fixtures:{old75_files:20,old75_inputs:18,old75_input_bytes:642843,exact200_files:19,exact200_inputs:18,exact200_input_bytes:1223271},
+ current_source_files:48,literal_domains:{inspection_commands:7,inspection_cases:190,maintenance_commands:39,publisher_cases:44},
+ extra_origin200_cases:12,expected_actual_receipts:["complete source-authentication","original190 inspection/proposal records","separate12 report/controller and complete20 streams","complete combined custody envelope"],
+ original_endpoint_requests:0,ref_writes:0,format_selection:null,publisher_INPUT:null,native_acceptance:null,
+ actual_installation:"Additive new checkpoint control/workflow paths only; existing fixture trees may be reused only by exact whole native-tree equality. Root creates and activates the actual commit after review.",
+ original_workflow_inverse:"Whole antecedent bytes and ordered bounded substitutions retained; exact actual CI inverse contains only new additions and changed ancestor tree hashes.",
+ pending_scope:"Old75 postproposal transformer is intentionally unmodified; exact200 same-job postproposal binding remains a separately reviewed successor."})};
+};

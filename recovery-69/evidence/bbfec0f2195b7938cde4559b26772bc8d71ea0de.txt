@@ -1,0 +1,12 @@
+return function(H,inputRaw){
+const I=JSON.parse(inputRaw),same=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob,objects=new Map(),deliveries=[],roles=[];
+for(const m of I.role_maps){const indirect=new Set(Object.keys(m.deliveries));for(const [role,p]of Object.entries(m.roles)){
+ if(indirect.has(p.git_blob)){deliveries.push({namespace:m.namespace,role,whole:p,whole_hosted:false,delivery:m.deliveries[p.git_blob]});continue;}
+ if(!Number.isSafeInteger(p.bytes)||p.bytes<0||!/^[0-9a-f]{40}$/.test(p.git_blob)||!/^[0-9a-f]{64}$/.test(p.sha256))throw Error("WHOLE_ROLE_PIN");
+ const name=m.namespace+role;roles.push({role:name,identity:p});let o=objects.get(p.git_blob);if(o&&!same(o.identity,p))throw Error("DUPLICATE_PIN_CONFLICT");if(!o){o={identity:p,roles:[]};objects.set(p.git_blob,o);}o.roles.push(name);
+}}
+const end=Number(I.selected_closed_head.stage),s=I.selected_stage_summaries;if(s.length!==end-69||s.some((x,i)=>Number(x.label)!==70+i))throw Error("EXACT_STAGE_PREFIX");
+for(const x of s)for(const p of [x.delta.identity,x.result.identity])if(!objects.has(p.git_blob))throw Error("STAGE_BODY_NOT_WHOLE_HOSTED");
+for(const x of I.checkpoint_chain)if(!objects.has(x.identity.git_blob))throw Error("CHECKPOINT_NOT_WHOLE_HOSTED");
+return JSON.stringify({schema:"p196.frozen273.range-a.live-whole-object-registry.v1",INPUT:H.pin(inputRaw),baseline_whole_state:I.baseline_whole_state,baseline_closed_range:I.baseline_closed_range,latest_whole_base:I.latest_whole_base,selected_closed_head:I.selected_closed_head,computed_after_state_hosted:false,closed_range:[1,end],checkpoint_chain:I.checkpoint_chain,stage_summaries:s,counts:{roles:roles.length,unique_whole_objects:objects.size,whole_bytes:[...objects.values()].reduce((n,x)=>n+x.identity.bytes,0),new_closed_stages:s.length,part_only_wholes:deliveries.length},roles,objects:[...objects.values()].sort((a,b)=>a.identity.git_blob.localeCompare(b.identity.git_blob)),deliveries,exclusive_owned_ranges:I.exclusive_owned_ranges,middle_range_owner:I.middle_range_owner,observer_correction:I.observer_correction,qualification:I.qualification},null,2)+"\n";
+};

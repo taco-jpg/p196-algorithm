@@ -1,0 +1,18 @@
+return function(tools,H,base,put,get){
+ const K="ULI:A946:recovery-publications";
+ const same=(a,b)=>a.bytes===b.bytes&&a.git_blob===b.git_blob&&a.sha256===b.sha256;
+ function scope(role){const S=get("ULI:A946:collection");const m=role.match(/(?:stage-|checkpoint-)(\d{3})/);const n=m?Number(m[1]):Number(S?.current?.label);return Number.isInteger(n)&&n>=70&&n<=85;}
+ async function publish(role,raw){
+  if(!scope(role))return base.publish(role,raw);
+  const pin=H.pin(raw),J=get(K)||[],entry={role,identity:pin,state:"EXACT_GET_INTENT"};J.push(entry);put(K,J);
+  let r;try{r=await base.bounded(tools.mcp__codex_apps__github_fetch_blob({repository_full_name:"taco-jpg/p196-algorithm",blob_sha:pin.git_blob}),"RECOVERY_GET:"+role);}
+  catch(e){entry.state="GET_REFUSED_UNCLASSIFIED";entry.error=String(e);put(K,J);throw Error("RECOVERY_GET_REFUSED:"+role);}
+  const body=r.structuredContent?.content;
+  if(typeof body!=="string"){entry.state="GET_RESPONSE_UNCLASSIFIED";entry.complete_response=r;put(K,J);throw Error("RECOVERY_GET_RESPONSE:"+role);}
+  if(body!==raw||!same(H.pin(body),pin)){entry.state="GET_WHOLE_IDENTITY_REFUSED";entry.observed=H.pin(body);put(K,J);throw Error("RECOVERY_GET_WHOLE:"+role);}
+  const roles=get("ULI:A946:roles")||{};roles[role]=pin;put("ULI:A946:roles",roles);
+  if(pin.bytes<=32768)put("ULI:A946:raw:"+role,raw);
+  entry.state="EXACT_HOSTED_BODY_REUSED";put(K,J);return pin;
+ }
+ return{...base,publish};
+};

@@ -1,0 +1,37 @@
+return function(H,inputRaw,dagRaw,aRaw,bRaw,bReportRaw){
+"use strict";
+const I=JSON.parse(inputRaw),D=JSON.parse(dagRaw),A=JSON.parse(aRaw),B=JSON.parse(bRaw),BR=JSON.parse(bReportRaw),same=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+let checks=0;function need(v,m){checks++;if(!v)throw Error(m);}
+const ap=H.pin(aRaw),bp=H.pin(bRaw);
+need(same(ap,I.A137)&&same(bp,I.B160_computed)&&same(H.pin(bReportRaw),I.B160_replay),"EXACT_INPUT_PINS");
+need(same(H.pin(dagRaw),I.DAG)&&D.edges.length===273&&D.providers.length===274,"EXACT_DAG");
+need(same(BR.computed_whole_after_state,bp)&&BR.whole_after_state_hosted===false&&BR.counts.last==="160","EXACT_COMPUTED_B160");
+for(const [S,first,last]of[[A,1,137],[B,138,160]]){
+ need(S.schema==="p196.fixed-later-main-complete-tree-collection.v1"&&S.current===null&&S.pending.length===0&&S.pending_bytes===0,"CLOSED_SOURCE_CACHE");
+ need(S.stages.length===last-first+1,"SOURCE_STAGE_COUNT");
+ for(let i=0;i<S.stages.length;i++){const n=first+i,x=S.stages[i],e=D.edges[n-1];need(x.label===String(n).padStart(3,"0")&&x.before.commit===e.parent&&x.after.commit===e.child,"EXACT_SOURCE_EDGE");}
+}
+const seed={schema:A.schema,provider_index:{},provider_packs:[],pending:[],pending_bytes:0,stages:[],current:null,failures:[]},byPin=new Map(),maps={},counts={shared_provider_identities:0,unique_A_providers:Object.keys(A.provider_index).length,unique_B_additions:0,shared_packs:0};
+for(const[label,S]of[["A",A],["B",B]]){
+ const roles=new Map();maps[label]=roles;
+ for(const p of S.provider_packs){
+  need(!roles.has(p.role)&&Number.isInteger(p.records)&&p.records>0,"SOURCE_PACK_ROLE");
+  let chosen=byPin.get(p.identity.git_blob);
+  if(chosen){need(same(chosen.identity,p.identity)&&chosen.records===p.records,"SHARED_PACK_IDENTITY");counts.shared_packs++;}
+  else{chosen={...p,role:label+"/"+p.role};byPin.set(p.identity.git_blob,chosen);seed.provider_packs.push(chosen);}
+  roles.set(p.role,chosen);
+ }
+ for(const[sha,p]of Object.entries(S.provider_index)){
+  const pack=roles.get(p.role);need(/^[0-9a-f]{40}$/.test(sha)&&pack&&Number.isSafeInteger(p.entry)&&p.entry>=0&&p.entry<pack.records,"SOURCE_PROVIDER_BINDING");
+  const old=seed.provider_index[sha];
+  if(old){need(same(old.identity,p.identity),"SHARED_PROVIDER_WHOLE_IDENTITY");counts.shared_provider_identities++;}
+  else{seed.provider_index[sha]={...p,role:pack.role};if(label==="B")counts.unique_B_additions++;}
+ }
+}
+const selectedRoles=new Map(seed.provider_packs.map(p=>[p.role,p]));
+need(selectedRoles.size===seed.provider_packs.length,"MERGED_ROLE_UNIQUE");
+for(const[sha,p]of Object.entries(seed.provider_index)){const pack=selectedRoles.get(p.role);need(pack&&p.entry<pack.records,"MERGED_PROVIDER_REFERENCE");}
+need(seed.stages.length===0&&seed.current===null&&seed.pending.length===0&&seed.pending_bytes===0&&seed.failures.length===0,"ONLY_CACHE_SEEDED");
+const seedRaw=JSON.stringify(seed,null,2)+"\n",report={schema:"p196.frozen273.exclusive211-273.cache-union.v1",INPUT:H.pin(inputRaw),DAG:H.pin(dagRaw),A137:ap,B160_computed:bp,B160_whole_hosted:false,B160_replay:H.pin(bReportRaw),seed:H.pin(seedRaw),seed_hosting:"To be separately CREATE/readback authenticated before use.",checks,counts:{...counts,merged_providers:Object.keys(seed.provider_index).length,merged_packs:seed.provider_packs.length,source_A_stages:A.stages.length,source_B_stages:B.stages.length,source_historical_failures:A.failures.length+B.failures.length},owned_range:[211,273],streams:[[211,242],[243,273]],stages_copied:0,current_copied:false,pending_copied:false,provider_payload_identities_literal:true,source_input_bytes_preserved:true,qualification:"Only already-validated immutable provider hints and pack identities are collated. Whole source states retain their original roles, stages and failures. This cache union grants no original-owner, mathematical, native or current acceptance; no original Actions or ref action."};
+return{seed_utf8:seedRaw,report_utf8:JSON.stringify(report,null,2)+"\n"};
+};

@@ -1,0 +1,74 @@
+return function(H,INPUTraw,rawByRole){
+"use strict";
+const I=JSON.parse(INPUTraw), checks=[];
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function ok(c,n){if(!c)throw Error("NATIVE8_REPAIR:"+n);checks.push(n);}
+function raw(role){const r=I.roles.find(x=>x.role===role);ok(!!r,"selected role "+role);const s=rawByRole[role];ok(typeof s==="string","whole body "+role);ok(same(H.pin(s),r.identity),"whole pin "+role);return s;}
+ok(I.schema==="p196.native8.source-repair-input.v1","input schema");
+ok(I.source.commit==="30d8b5d369e68cfa99fa737435fa9f1115a3f149"&&I.source.tree==="6b1a20c08d9e0e999f8ea4ced7f040848fccef9e","exact source");
+ok(I.source.files===133437&&I.source.modules===7526,"source counts");
+ok(I.official_compiler.commit==="6caaee842e9495688c1567e78c0e68dbb96942aa","compiler commit");
+const beforeE=raw("Euler.before"),beforeO=raw("Orders.before"),failure=JSON.parse(raw("failure")),stdout=raw("stdout"),mutual=raw("official_mutual"),unused=raw("official_unused");
+ok(failure.run_id===53197927240&&failure.job_id===164746514405,"failed original job");
+ok(failure.source.commit===I.source.commit&&failure.source.tree===I.source.tree,"failure source");
+ok(failure.native_acceptance===null&&failure.execution.availability==="IDENTITY_ONLY_NOT_WHOLE_ACQUIRED","failed evidence qualification");
+ok(mutual.includes("header.type.containsFVar var.fvarId! || val.containsFVar var.fvarId! ||"),"pinned linter inspects proof variable occurrences");
+ok(mutual.includes("let val ← mkLambdaFVars xs val"),"pinned linter proof boundary");
+ok(unused.includes('if s.startsWith "_" then return true'),"pinned unused local underscore behavior");
+const specs=[
+ {role:"Euler.before",name:"chain_append",instances:["V","E"]},
+ {role:"Euler.before",name:"split_edge",instances:["V","E"]},
+ {role:"Euler.before",name:"onClosed_start",instances:["V","E"],term:true},
+ {role:"Euler.before",name:"balanced_of_filters",instances:["E"]},
+ {role:"Euler.before",name:"closed_balance",instances:["E"]},
+ {role:"Euler.before",name:"no_out_count",instances:["E"]},
+ {role:"Orders.before",name:"residue_mod_period",hypothesis:"hp"}
+];
+const declRE=/^(?:(?:private|protected|noncomputable)\s+)*(theorem|def|abbrev|opaque|axiom|instance)\s+([^\s:(]+)/gm;
+function declarations(s){
+ const out=[];for(const m of s.matchAll(declRE)){const end=s.indexOf(":=",m.index);ok(end>=0,"declaration assignment "+m[2]);out.push({kind:m[1],name:m[2],offset:m.index,header:s.slice(m.index,end+2)});}
+ return out;
+}
+function forward(s,spans){let t=s;for(const p of [...spans].reverse()){ok(t.slice(p.offset,p.offset+p.old_text.length)===p.old_text,"forward old span "+p.name);t=t.slice(0,p.offset)+p.new_text+t.slice(p.offset+p.old_text.length);}return t;}
+function inverse(s,spans){let shift=0;const shifted=spans.map(p=>{const x={...p,after_offset:p.offset+shift};shift+=p.new_text.length-p.old_text.length;return x;});let t=s;for(const p of shifted.reverse()){ok(t.slice(p.after_offset,p.after_offset+p.new_text.length)===p.new_text,"inverse new span "+p.name);t=t.slice(0,p.after_offset)+p.old_text+t.slice(p.after_offset+p.new_text.length);}return t;}
+const pairs=[];
+for(const file of I.files){
+ const before=file.role==="Euler.before"?beforeE:beforeO;
+ const ds=declarations(before),spans=[];
+ for(const spec of specs.filter(x=>x.role===file.role)){
+  const d=ds.find(x=>x.name===spec.name);ok(!!d,"selected declaration "+spec.name);
+  const offset=d.offset+d.header.length;
+  let refs="";
+  for(const ty of spec.instances||[])refs+="  have _"+(ty==="V"?"vertex":"edge")+"DecidableEq : DecidableEq "+ty+" := inferInstance\n";
+  if(spec.hypothesis)refs+="  have _ := hp\n";
+  let old_text,new_text;
+  if(spec.term){old_text="\n  ⟨[],xs,rfl,rfl,hc⟩";new_text=" by\n"+refs+"  exact ⟨[],xs,rfl,rfl,hc⟩";}
+  else {old_text=" by\n";new_text=" by\n"+refs;}
+  ok(before.slice(offset,offset+old_text.length)===old_text,"exact proof opening "+spec.name);
+  spans.push({name:spec.name,offset,old_text,new_text,instances:spec.instances||[],hypothesis:spec.hypothesis||null});
+ }
+ spans.sort((a,b)=>a.offset-b.offset);
+ for(let k=1;k<spans.length;k++)ok(spans[k-1].offset+spans[k-1].old_text.length<=spans[k].offset,"nonoverlap "+k);
+ const after=forward(before,spans);
+ ok(inverse(after,spans)===before,"whole inverse "+file.path);
+ const ads=declarations(after);
+ ok(same(ds.map(x=>[x.kind,x.name,x.header]),ads.map(x=>[x.kind,x.name,x.header])),"all declaration headers literal "+file.path);
+ const projection=s=>s.split("\n").filter(x=>/^(import |namespace |end(?: |$)|open |variable |set_option |#)/.test(x));
+ ok(same(projection(before),projection(after)),"imports namespaces variables options queries literal "+file.path);
+ for(const p of spans)ok(!/^(?:omit|include|set_option)\b/m.test(p.new_text),"no new premise or option directive "+p.name);
+ ok(after.split(/\b(?:sorry|admit|axiom)\b/).length===before.split(/\b(?:sorry|admit|axiom)\b/).length,"no new proof escape "+file.path);
+ ok(after.includes(file.role==="Euler.before"?"variable {V E : Type} [DecidableEq V] [DecidableEq E] (G : FiniteGraph V E)":"(hs : s<M) (hp : 0<p)"),"original public premises retained "+file.path);
+ for(const p of spans){
+  if(file.role==="Euler.before")ok(stdout.includes("unused in theorem 'PaperClosedWalkBound.Euler."+p.name+"':"),"exact original section warning "+p.name);
+  else ok(stdout.includes("Orders.lean:97:55: unused variable "+String.fromCharCode(96)+"hp"+String.fromCharCode(96)),"exact original hypothesis warning");
+ }
+ pairs.push({path:file.path,module:file.module,mode:"100644",type:"blob",before:H.pin(before),after:H.pin(after),before_utf8:before,after_utf8:after,span_coordinate:"JavaScript UTF-16 code units in complete before_utf8",spans,headers:ds.map(x=>({kind:x.kind,name:x.name,header:x.header})),full_inverse:true});
+}
+ok(pairs.length===2&&pairs.reduce((n,p)=>n+p.spans.length,0)===7,"two files seven proof spans");
+ok(pairs[0].after_utf8.split("have _vertexDecidableEq : DecidableEq V := inferInstance").length-1===3,"three retained vertex instance references");
+ok(pairs[0].after_utf8.split("have _edgeDecidableEq : DecidableEq E := inferInstance").length-1===6,"six retained edge instance references");
+const operations=pairs.map(p=>({kind:"M",path:p.path,before:{mode:"100644",type:"blob",sha:p.before.git_blob,size:p.before.bytes},after:{mode:"100644",type:"blob",sha:p.after.git_blob,size:p.after.bytes}}));
+const pairRaw=JSON.stringify({schema:"p196.native8.statement-preserving-two-source-pairs.v1",source:I.source,compiler:I.official_compiler,pairs,operations,qualification:I.qualification},null,2)+"\n";
+const result={schema:"p196.native8.statement-preserving-source-check-result.v1",status:"PASS_SOURCE_ONLY",conditions:checks.length,checks,source:I.source,pairs:H.pin(pairRaw),operations,counts:{files:2,spans:7,headers:pairs.reduce((n,p)=>n+p.headers.length,0),byte_delta:pairs.reduce((n,p)=>n+p.after.bytes-p.before.bytes,0)},qualification:{all_header_bytes_literal:true,all_section_instance_parameters_literal:true,old_proof_body_restored_by_exact_inverse:true,pinned_linter_source_inspected:true,python_or_lean_execution:false,current_native_acceptance:null,archive_requests:0,original_log_requests:0,ref_writes:0}};
+return{pairs:pairRaw,result:JSON.stringify(result,null,2)+"\n",outputs:pairs.map(p=>({role:p.module+".after",path:p.path,identity:p.after,content:p.after_utf8}))};
+};

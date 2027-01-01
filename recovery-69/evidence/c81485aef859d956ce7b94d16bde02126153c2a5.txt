@@ -1,0 +1,32 @@
+return async function(tools,store,load,notify){
+const H=new Function(load("suffix185:routing:inventory-stream"))()(),T=new Function(load("b2d-6986:T"))(),D=JSON.parse(load("suffix534:DAG")),providers=new Map(D.providers.map(r=>[JSON.parse(r.complete_provider_utf8).sha,r]));
+const knownNative=new Map((load("suffix534:endpoint:Lean-changes")||[]).map(x=>[x.path,x.after.sha]));
+let writes=Promise.resolve(),cacheBytes=0;const cache=new Map(),flights=new Map(),MAX_CACHE=16777216;
+function serialized(f){const p=writes.then(f);writes=p.then(()=>undefined,()=>undefined);return p;}
+function okayPin(p,e){return p.git_blob===e.git_blob&&(e.bytes===undefined||p.bytes===e.bytes)&&(!e.sha256||p.sha256===e.sha256);}
+async function cached(base,pin,retain=false){
+ const held=cache.get(pin.git_blob);if(held){if(!okayPin(held.pin,pin))throw Error("CACHE_PIN_JOIN");return held.raw;}
+ if(flights.has(pin.git_blob)){const r=await flights.get(pin.git_blob);if(!okayPin(H.pin(r),pin))throw Error("FLIGHT_PIN_JOIN");return r;}
+ const p=(async()=>{const raw=await base.blob(pin,retain),p=H.pin(raw);if(!okayPin(p,pin))throw Error("WHOLE_CACHE_INPUT");
+  if(p.bytes<=1048576){while(cacheBytes+p.bytes>MAX_CACHE&&cache.size){const key=cache.keys().next().value;cacheBytes-=cache.get(key).pin.bytes;cache.delete(key);}cache.set(p.git_blob,{raw,pin:p});cacheBytes+=p.bytes;}
+  return raw;})();flights.set(pin.git_blob,p);try{return await p;}finally{flights.delete(pin.git_blob);}
+}
+async function range(name,begin,end){
+ const N="suffix534:range-"+name+":",put=(k,v)=>store(k.replace(/^ULI:(?:A946|Ad249):/,N),v),get=k=>load(k.replace(/^ULI:(?:A946|Ad249):/,N));
+ const base0=new Function(load("b2d-6986:ordinary_io"))()(tools,H,put,get),recovery=new Function(load("suffix534:recovery:publication-helper"))()(tools,H,base0,put,get),base={...recovery,publish:(r,s)=>serialized(()=>recovery.publish(r,s)),blob:(p,r)=>cached(base0,p,r)};
+ const IO=new Function(load("suffix185:closure:large-delivery-helper"))()(H,base,put,get),C=new Function(load("b2d-6986:collector"))()(H,T,IO,put,get),check=new Function(load("b2d-6986:checker"))();
+ const first=begin+C.state().stages.length,last=Math.min(end,first+15),output=[];let stopped=false;
+ try{for(let n=first;n<=last;n++){const edge=D.edges[n-1],label=String(n).padStart(3,"0"),br=providers.get(edge.parent),ar=providers.get(edge.child);
+  if(!br||!ar||JSON.parse(ar.complete_provider_utf8).parents[edge.parent_index].sha!==edge.parent)throw Error("EXACT_NATIVE_PARENT_EDGE:"+label);
+  if(!C.state().current)await C.begin(label,br,ar);if(C.state().current.label!==label)throw Error("RESUME_STAGE_LABEL");
+  while(C.state().current.queue.length)await C.step(64);
+  const native=C.state().current.changes.filter(x=>x.path.startsWith("lean/")),r=await C.finish(check);
+  if(native.length){const e=load(N+"native-events")||[];e.push({stage:label,before:r.before,after:r.after,changes:native});store(N+"native-events",e);const event={native_event:label,changes:native};output.push(event);notify(event);stopped=native.some(x=>x.kind!=="A"||knownNative.get(x.path)!==x.after?.sha);}
+  if(n%4===0)notify({range:name,closed_edge:n,complete_stage_delta:r.delta.identity,conditions:r.conditions});
+  if(n%16===0||n===last||stopped){const pin=await IO.publish("history/range-"+name+"-checkpoint-"+label+".json",JSON.stringify(C.state(),null,2)+"\n");store(N+"last-checkpoint",pin);const row={range:name,checkpoint:label,identity:pin};output.push(row);notify(row);}
+  if(stopped)break;
+ }return{range:name,closed:C.state().stages.length,last_absolute:begin+C.state().stages.length-1,remaining:end-begin+1-C.state().stages.length,stopped_for_native_event:stopped,output};}
+ catch(e){const S=C.state();S.failures.push({phase:"range-"+name,stage:S.current?.label||null,error:String(e)});put("ULI:A946:collection",S);return{range:name,error:String(e),closed:S.stages.length,current:S.current?.label,output};}
+}
+const result=await Promise.allSettled([range("a",1,137)]);return result.map(x=>x.status==="fulfilled"?x.value:{error:String(x.reason)});
+};

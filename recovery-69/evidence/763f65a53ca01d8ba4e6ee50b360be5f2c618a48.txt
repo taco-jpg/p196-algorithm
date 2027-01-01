@@ -1,0 +1,69 @@
+return function(H,T,inputRaw,raw){
+"use strict";
+const I=JSON.parse(inputRaw),checks=[],models=[],J=x=>JSON.stringify(x,null,2)+"\n";
+function need(v,m){if(!v)throw Error(m);checks.push(m);}
+function same(a,b){if(a===b)return true;if(a===null||b===null||typeof a!==typeof b)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));if(typeof a!=="object")return false;const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));}
+need(I.schema==="p196.independent.current48-exact200-caller.input.v1"&&I.roles.length===29,"EXACT_REVIEW_SCOPE");
+need(same(Object.keys(raw).sort(),I.roles.map(x=>x.role).sort())&&new Set(I.roles.map(x=>x.role)).size===29,"EXACT_WHOLE_ROLE_DOMAIN");
+for(const r of I.roles)need(typeof raw[r.role]==="string"&&same(H.pin(raw[r.role]),r.identity),"WHOLE_"+r.role);
+need(H.pin(raw.caller).git_blob==="3d64ebd64496c25616b433c102776abf96e82d26"&&H.pin(raw.pairs).git_blob==="c2755fe1ea25ce619b0778209992a7f6cdf41cf7","SELECTED_CALLER_AND_PAIRS");
+const S=Object.fromEntries(Object.entries(raw).filter(([k])=>k.startsWith("static/")).map(([k,v])=>[k.slice(7),v]));
+const C=new Function(raw.caller)()(H,T,S),iface=JSON.parse(raw.interface),pairs=JSON.parse(raw.pairs);
+need(J(C.describe())===raw.interface,"WHOLE_INTERFACE_REPRODUCTION");
+need(pairs.pairs.length===2,"TWO_COMPLETE_PAIRS");
+for(const p of pairs.pairs){
+ need(p.before.whole_utf8===raw["draft_"+p.name]&&p.after.whole_utf8===raw[p.name],"EXACT_PAIR_BODY_"+p.name);
+ need(same(H.pin(p.before.whole_utf8),p.before.identity)&&same(H.pin(p.after.whole_utf8),p.after.identity),"WHOLE_PAIR_PINS_"+p.name);
+ need(p.spans.length===1&&p.inverse.length===1,"ONE_COMPLETE_SPAN_"+p.name);
+ const q=p.spans[0],a=p.before.whole_utf8,b=p.after.whole_utf8;
+ need(Number.isSafeInteger(q.at_utf16)&&q.at_utf16>=0&&a.slice(q.at_utf16,q.at_utf16+q.before.length)===q.before,"SPAN_PREIMAGE_"+p.name);
+ need(a.slice(0,q.at_utf16)+q.after+a.slice(q.at_utf16+q.before.length)===b,"WHOLE_FORWARD_"+p.name);
+ need(same(p.inverse,[{at_utf16:q.at_utf16,before:q.after,after:q.before}])&&b.slice(q.at_utf16,q.at_utf16+q.after.length)===q.after&&b.slice(0,q.at_utf16)+q.before+b.slice(q.at_utf16+q.after.length)===a,"WHOLE_INVERSE_"+p.name);
+}
+const start=s=>s.indexOf("\n\nreturn function currentInspectionCaller"),constant=s=>JSON.parse(s.slice(13,s.indexOf(";\n")));
+need(start(raw.caller)>0&&raw.caller.slice(start(raw.caller))===raw.draft_caller.slice(start(raw.draft_caller)),"ALL_EXECUTABLE_CALLER_BYTES_LITERAL");
+const now=constant(raw.caller),old=constant(raw.draft_caller);
+need(same(Object.keys(now).filter(k=>!same(now[k],old[k])),["source_map48","origin200_interface","origin200_amender"]),"ONLY_THREE_STATIC_CONSTANT_CHANGES");
+for(const k of Object.keys(now))need(same(now[k],H.pin(S[k]))&&same(iface.static_roles[k],now[k]),"WHOLE_STATIC_CLOSURE_"+k);
+const map=JSON.parse(S.source_map48),prior=JSON.parse(raw.before_source_map48),A=JSON.parse(raw.actual69),E=JSON.parse(raw.extension69),source=JSON.parse(raw.source_successor);
+need(map.source_pin_count===48&&Object.keys(map.source_pins).length===48&&same(Object.keys(map.source_pins),Object.keys(prior.source_pins)),"EXACT48_SOURCE_DOMAIN");
+const changed=Object.keys(map.source_pins).filter(k=>!same(map.source_pins[k],prior.source_pins[k])).sort();
+need(same(changed,["tools/audit_fixed185_manifests.py","tools/tests/test_audit_fixed185_manifests.py"]),"EXACT_TWO_CURRENT_SOURCE_CHANGES");
+for(const k of Object.keys(map.source_pins).filter(k=>!changed.includes(k)))need(same(map.source_pins[k],prior.source_pins[k]),"LITERAL_SOURCE_"+k);
+need(Object.values(map.source_pins).reduce((n,x)=>n+x.bytes,0)===6318799&&Object.values(prior.source_pins).reduce((n,x)=>n+x.bytes,0)===6317919,"EXACT880_BYTE_SOURCE_DELTA");
+need(A.operations.length===2&&same(A.counts,{A:0,M:2,D:0,R:0})&&same(E.physical_adoption,H.pin(raw.actual69))&&same(E.operations,A.operations.map(o=>({operation:"M",...o}))),"ACTUAL69_EXTENSION_SCOPE");
+const native={};for(const [path,s]of Object.entries(A.complete_after_directory_providers)){const p=JSON.parse(s);need(p.truncated===false&&T(H,p.tree).sha===p.sha&&new Set(p.tree.map(x=>x.path)).size===p.tree.length,"ACTUAL69_WHOLE_DIRECTORY_"+path);native[path]=p;}
+need(Object.keys(native).length===3&&native[""].sha===A.target.tree&&native[""].tree.find(e=>e.path==="tools").sha===native.tools.sha&&native.tools.tree.find(e=>e.path==="tests").sha===native["tools/tests"].sha,"ACTUAL_THREE_ANCESTOR_JOIN");
+for(const op of A.operations){const path=op.path.slice(0,op.path.lastIndexOf("/")),name=op.path.split("/").at(-1),e=native[path].tree.find(x=>x.path===name);need(e.mode===op.after.mode&&e.type===op.after.type&&e.sha===op.after.git_blob&&e.size===op.after.bytes,"ACTUAL_TYPED_CURRENT_LEAF_"+op.path);need(map.source_pins[op.path].git_blob===op.after.git_blob&&map.source_pins[op.path].bytes===op.after.bytes&&prior.source_pins[op.path].git_blob===op.before.git_blob&&prior.source_pins[op.path].bytes===op.before.bytes,"MAP_BEFORE_AFTER_"+op.path);}
+const restored={};for(const path of ["tools/tests","tools",""]){let es=native[path].tree.map(x=>({...x}));for(const op of A.operations.filter(o=>o.path.slice(0,o.path.lastIndexOf("/"))===path)){const name=op.path.split("/").at(-1);es=es.map(e=>e.path===name?{...e,sha:op.before.git_blob,size:op.before.bytes}:e);}if(path==="tools")es=es.map(e=>e.path==="tests"?{...e,sha:restored["tools/tests"]}:e);if(path==="")es=es.map(e=>e.path==="tools"?{...e,sha:restored.tools}:e);restored[path]=T(H,es).sha;}
+need(restored[""]===A.source.tree,"COMPLETE_SPARSE_ACTUAL69_INVERSE");
+const commit=JSON.parse(A.complete_commit_provider);need(commit.sha===A.target.commit&&commit.tree.sha===A.target.tree&&same(commit.parents.map(x=>x.sha),[A.source.commit]),"ACTUAL69_COMMIT_PARENT");
+need(same(source.dependent_closure.source_map48,H.pin(S.source_map48))&&same(source.dependent_closure.exact200_amender,H.pin(S.origin200_amender))&&same(source.dependent_closure.exact200_interface,H.pin(S.origin200_interface)),"PRIOR_REVIEWED_SOURCE_REPAIR_CHAIN");
+const O=JSON.parse(S.origin200_interface),M=JSON.parse(S.origin200_map),full=JSON.parse(S.full39),inspect=JSON.parse(S.inspection);
+for(const [k,r]of [["source_map48","source_map48"],["map200","origin200_map"],["runner200","origin200_runner"]])need(same(O.static_roles[k],H.pin(S[r])),"EXACT200_LOCAL_PIN_"+k);
+need(same(O.static_roles.requests200,H.pin(raw.requests200))&&same(O.static_roles.profile200,H.pin(raw.profile200))&&JSON.parse(raw.requests200).length===200,"EXACT200_DATA_NO_GRANT");
+need(M.files.length===18&&new Set(M.files.map(x=>x.path)).size===18&&M.expected_cases===12&&M.total_bytes===1223271&&M.files.reduce((n,x)=>n+x.identity.bytes,0)===1223271,"EXACT18_INPUT12_CASE_DOMAIN");
+const ids=JSON.parse(S.origin200_runner.match(/^EXPECTED_IDS = (.*)$/m)[1]);
+need(same(JSON.parse(S.origin200_runner.match(/^EXPECTED_MAP_PIN = (.*)$/m)[1]),H.pin(S.origin200_map))&&same(ids,M.exact_case_methods.map(x=>"test_public_manifest_origin200.Exact200OriginTests."+x)),"TWELVE_EXACT_ORDERED_IDS");
+need(full.commands.length===39&&inspect.commands.length===7&&inspect.commands.every(c=>c.critical===true)&&same(iface.literal_domains,{inspection_commands:7,inspection_cases:190,maintenance_commands:39,publisher_cases:44})&&iface.extra_origin200_cases===12,"LITERAL39_SEVEN19044_AND_SEPARATE12");
+need(same(JSON.parse(raw.antecedent_controller.match(/^RUNTIME = (.*)$/m)[1]),H.pin(raw.antecedent_runtime)),"CONTROLLER_RUNTIME_WHOLE_IMPORT");
+const labels=["selected-head","selected-tree","initial-clean","before-tree-inventory","origin200-profile12","after-private-index","after-stage-working-copy","after-write-tree","after-exact-diff","after-tree-inventory"].map((x,i)=>String(i+1).padStart(3,"0")+"-"+x);
+for(const [i,l]of labels.entries()){need(raw.caller.includes(l),"REPORT_PHASE_"+l);if(i!==4)need(raw.antecedent_controller.includes('"'+l.slice(4)+'"'),"PRODUCER_PHASE_"+l);}
+for(const k of ["expected_ids","started_ids","passed_ids","inputs_before","inputs_after","staged_inputs_before","staged_inputs_after","literal_predecessor_cases","new_cases","current_origin_selection","native_execution","errors","failures","skipped","expected_failures","unexpected_successes"])need(S.origin200_runner.includes('"'+k+'"')&&raw.caller.includes('"'+k+'"'),"REPORT_PRODUCER_CONSUMER_"+k);
+for(const t of ["same(config.commands,oldInspection.commands)&&same(full.commands,oldFull.commands)","same(bundle.current_source_pins,oldMapProfile.source_pins)","same(bundle.source_Root_INPUT,root.factory_source_Root_INPUT)&&same(bundle.capacity_Root_INPUT,root.capacity_Root_INPUT)","same(amend.Root_input,root.origin200_Root_INPUT)","same(p.before.identity,expectedBefore)","Object.entries(selected.control_pins)","same(H.pin(operative[path]),p)",'scope.reuse&&old.type==="tree"&&old.mode==="040000"&&old.sha===proposal.sha','need(!find(native.workflows.tree,workflowName)','expectedFiles=root.CI.files+operations.length','operations.every(x=>x.operation==="A")','T(H,inverseWork).sha===native.workflows.sha&&T(H,inverseGithub).sha===native.github.sha&&T(H,inverseRoot).sha===native.root.sha'])need(raw.caller.includes(t),"OPERATIVE_GUARD_"+t);
+need(!raw.caller.includes(".preflight(")&&!raw.caller.includes(".postProposalSource("),"NO_OLD_PREFLIGHT_OR_OLD75_AUTHORITY_BYPASS");
+const model=JSON.parse(raw.workflow_model_result);let workflow=S.workflow;
+need(model.ordered_spans.length===19&&model.positive_Root_render===false&&model.Python_execution===false,"QUALIFIED19_TEXT_SPANS_ONLY");
+for(const p of model.ordered_spans){need(p.before!==""&&workflow.split(p.before).length===p.count+1,"WORKFLOW_PREIMAGE_"+p.label);workflow=workflow.split(p.before).join(p.after);}
+need(same(H.pin(workflow),model.workflow_text),"WHOLE_COMPUTED_TEXT_MODEL_IDENTITY");
+let inverse=workflow;for(const p of [...model.ordered_spans].reverse()){need(inverse.split(p.after).length===p.count+1,"WORKFLOW_INVERSE_"+p.label);inverse=inverse.split(p.after).join(p.before);}need(inverse===S.workflow,"WHOLE_ORIGINAL_WORKFLOW_INVERSE");
+for(const t of ['permissions:\n  contents: read','cancel-in-progress: false','timeout-minutes: 120','include-hidden-files: true','retention-days: 30','signal.alarm(120)','total+len(encoded)<=2147483648','stat.S_ISREG(value.st_mode) and value.st_nlink==1','body.decode("utf-8",errors="strict")','controller["before_inventory"]==controller["after_inventory"]','controller["changed_paths"]==[]','report["expected_ids"]==report["started_ids"]==report["passed_ids"]==expected_ids','phase["cleanup"]["survivors"]==[]','phase["cleanup"]["errors"]==[]'])need(workflow.includes(t),"COMPLETE_GENERATED_REPORT_BOUND_"+t);
+need((workflow.match(/python3 -I -B "\$controls\/public_maintenance\.py"/g)||[]).length===2&&workflow.includes('"inspection":"execution/","origin200":"origin200-execution/"'),"TWO_CONTROLLER_DOMAINS_AND_BOTH_CUSTODY_ROOTS");
+need(workflow.includes('if: failure()')&&workflow.includes('if: always()')&&!workflow.includes("continue-on-error"),"FAILED_JOB_AND_ALWAYS_DIAGNOSTIC_PRESERVATION");
+for(const k of ["source","CI","tracked_paths","genuine_Root_input","positive_render","format_selection","publisher_INPUT","native_acceptance"])need(iface[k]===null,"NO_GRANTED_"+k);
+function refuse(label,fn){let error=null;try{fn();}catch(e){error=String(e.message||e);}need(error!==null,"REFUSAL_"+label);models.push({label,status:"REFUSED",error,scope:"Inert JavaScript source/parser model only"});}
+for(const [l,s]of [["duplicate",'{"a":1,"a":2}'],["nested_duplicate",'{"x":{"a":1,"a":2}}'],["decimal",'{"n":1.0}'],["exponent",'{"n":1e0}'],["negative_zero",'{"n":-0}'],["unsafe_integer",'{"n":9007199254740992}'],["trailing",'{}x'],["nonfinite",'{"n":NaN}'],["array_bound","["+Array(1025).fill("0").join(",")+"]"],["depth_bound","[".repeat(34)+"0"+"]".repeat(34)]])refuse(l,()=>C.strict(s));
+refuse("missing_external_pin",()=>C.rootScope("{}",null));refuse("empty_not_Root",()=>C.rootScope("{}",H.pin("{}")));refuse("foreign_genuine_native_Root",()=>C.rootScope(raw.foreign_genuine_Root,H.pin(raw.foreign_genuine_Root)));refuse("empty_build",()=>C.build("{}",H.pin("{}"),"{}","{}",{},{},{},{}));refuse("stale48_map",()=>new Function(raw.caller)()(H,T,{...S,source_map48:raw.before_source_map48}));refuse("changed12_runner",()=>new Function(raw.caller)()(H,T,{...S,origin200_runner:S.origin200_runner+"\n"}));refuse("extra_static_role",()=>new Function(raw.caller)()(H,T,{...S,unselected:"x"}));
+need(!C.same([1,2],[2,1])&&!C.same(1,"1")&&C.same({a:1,b:2},{b:2,a:1}),"STRICT_ARRAY_ORDER_TYPES_OBJECT_INVARIANCE");
+return J({schema:"p196.independent.current48-exact200-caller.result.v1",status:"PASS_BOUNDED_SOURCE_ONLY",INPUT:H.pin(inputRaw),conditions:checks.length,qualified_JS_models:models.length,whole_roles:29,whole_bytes:I.roles.reduce((n,x)=>n+x.identity.bytes,0),complete_pairs:2,workflow_model_spans:19,workflow_model:model.workflow_text,workflow_model_delivery:"COMPUTED_ONLY_NOT_A_PRODUCTION_RENDER",actual69_sparse_inverse:true,current_source_context:A.target,current48_map:H.pin(S.source_map48),literal_domains:iface.literal_domains,separate_cases:12,exact12_ids:ids,controller_labels:labels,checks,models,findings:[],positive_Root_render:false,Python_execution:false,genuine_source:null,genuine_count:null,genuine_CI:null,capacity_selection:null,origin_admission:null,format_selection:null,publisher_INPUT:null,native_acceptance:null,original_endpoint_requests:0,ref_writes:0,qualification:"Complete caller read, exact two-pair/current48 source-map inverses and report-producer/caller source joins. Model text and refusals are not production execution. No full factory corpus, actual fixture run, complete current-map fit or authority is inferred."});
+};

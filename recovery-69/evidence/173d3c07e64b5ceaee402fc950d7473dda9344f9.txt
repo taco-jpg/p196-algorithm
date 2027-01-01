@@ -1,0 +1,36 @@
+return function(H,dagRaw,baseRaw,checkpointRaws,range){
+"use strict";
+const D=JSON.parse(dagRaw),basePin=H.pin(baseRaw),same=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+let S=JSON.parse(baseRaw),previous=basePin,conditions=0;
+function need(v,m){conditions++;if(!v)throw Error(m);}
+need(Array.isArray(range)&&range.length===2&&Number.isInteger(range[0])&&Number.isInteger(range[1])&&range[0]>=1&&range[1]<=273&&range[0]<=range[1],"RANGE");
+need(D.edges.length===273&&D.providers.length===274,"FROZEN_DAG");
+need(S.schema==="p196.fixed-later-main-complete-tree-collection.v1"&&S.current===null&&S.pending.length===0&&S.pending_bytes===0,"CLOSED_BASE");
+need(S.stages.every((x,i)=>Number(x.label)===range[0]+i),"BASE_ORDER");
+const traces=[];
+for(const text of checkpointRaws){
+ const n=JSON.parse(text),pin=H.pin(text),before=JSON.stringify(S,null,2)+"\n",old={packs:S.provider_packs.length,stages:S.stages.length,failures:S.failures.length},next=range[0]+S.stages.length;
+ need(n.schema==="p196.frozen273.additive-state-checkpoint.v1","SCHEMA");
+ need(same(n.base_whole_state,basePin)&&same(n.previous_checkpoint,previous)&&same(n.before_state,H.pin(before)),"EXACT_CHAIN_BEFORE");
+ need(n.whole_after_state_hosted===false&&n.full_before_inverse===true&&n.collector_unchanged===true&&n.checker_unchanged===true,"QUALIFICATION");
+ need(n.current===null&&n.pending_bytes===0&&Array.isArray(n.pending)&&n.pending.length===0,"CLOSED_AFTER");
+ need(Array.isArray(n.provider_packs_added)&&Array.isArray(n.stages_added)&&Array.isArray(n.failures_added)&&n.stages_added.length===1,"ADDITIVE_ARRAYS");
+ need(Number(n.stage)===next&&next<=range[1]&&n.stages_added[0].label===n.stage,"EXACT_NEXT_STAGE");
+ const edge=D.edges[next-1],stage=n.stages_added[0];
+ need(stage.before.commit===edge.parent&&stage.after.commit===edge.child,"EXACT_NATIVE_EDGE");
+ const add=n.provider_index_added;
+ need(add&&typeof add==="object"&&!Array.isArray(add),"PROVIDER_ADDITIONS");
+ for(const k of Object.keys(add))need(!Object.prototype.hasOwnProperty.call(S.provider_index,k),"EXISTING_PROVIDER_IMMUTABLE");
+ const roles=new Set(S.provider_packs.map(x=>x.role));
+ for(const p of n.provider_packs_added){need(!roles.has(p.role),"PACK_ROLE_UNIQUE");roles.add(p.role);}
+ S={...S,provider_index:{...S.provider_index,...add},provider_packs:S.provider_packs.concat(n.provider_packs_added),stages:S.stages.concat(n.stages_added),failures:S.failures.concat(n.failures_added)};
+ const after=JSON.stringify(S,null,2)+"\n";
+ need(same(H.pin(after),n.after_state),"WHOLE_FORWARD");
+ const inverse={...S,provider_index:{...S.provider_index},provider_packs:S.provider_packs.slice(0,old.packs),stages:S.stages.slice(0,old.stages),failures:S.failures.slice(0,old.failures)};
+ for(const k of Object.keys(add))delete inverse.provider_index[k];
+ need(JSON.stringify(inverse,null,2)+"\n"===before&&same(H.pin(JSON.stringify(inverse,null,2)+"\n"),n.before_state),"WHOLE_INVERSE");
+ traces.push({stage:n.stage,checkpoint:pin,before:n.before_state,after:n.after_state,provider_additions:Object.keys(add).length,pack_additions:n.provider_packs_added.length});previous=pin;
+}
+const stateRaw=JSON.stringify(S,null,2)+"\n",report={schema:"p196.frozen273.additive-checkpoint-chain-replay.v1",DAG:H.pin(dagRaw),base_whole_state:basePin,selected_range:range,checkpoint_count:traces.length,checkpoint_head:previous,computed_whole_after_state:H.pin(stateRaw),whole_after_state_hosted:false,conditions,counts:{stages:S.stages.length,first:S.stages[0]?.label||null,last:S.stages.at(-1)?.label||null,providers:Object.keys(S.provider_index).length,packs:S.provider_packs.length,failures:S.failures.length},traces,qualification:"Exact checkpoint replay only; original provider and stage bodies are not reread. No original Actions, current admission, native execution, or ref action."};
+return{state_utf8:stateRaw,report_utf8:JSON.stringify(report,null,2)+"\n"};
+};

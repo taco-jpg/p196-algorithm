@@ -1,27 +1,31 @@
-# P196 physical reorganization — recovery checkpoint 68
+# P196 physical reorganization — recovery 69
 
-The physical candidate is `985517ea919ce7a6bcfa8789c511d452265c473d`, tree `6b32b1b66542b459ca8d160c2e26d79610a3d386`, with 139,020 files and 7,761 active Lean modules. Subject-based physical paths cover Lean, registries, reports, results, calculations, research, reproduction, documentation and archives. The completed reorganization is not yet published to main.
+This is a recoverable intermediate checkpoint. The completed reorganization has not been published to main. P196 remains unresolved.
 
-[STATE.json](recovery-68/STATE.json) records exact current source identities, outstanding verification and ownership. [INDEX.json](recovery-68/INDEX.json) retains every prior checkpoint 67 record and anchors complete hosted evidence. PARTS_ONLY logical wholes are separate from their retained parts.
+## Actual physical candidate
 
-## Physical changes and preservation
+The subject-organized candidate is commit `c8432fa320bf9c8776c37ff23e66380c00a71f4f`, tree `df3a79c9ddcbe4c7acdee00c1a661fd906f7745c`, with **139,020 tracked files and 7,761 active Lean modules**. Revision71 physically installs two proof-local graph/periodic repairs after revision70's four uniform-cap repairs. Every other prior leaf is literal. Declaration statements, instance premises, namespaces and import semantics are preserved.
 
-Since the prior checkpoint, narrow strict-lint repairs and three subject-routed repunit-return modules are installed, together with their registry and typed historical-manifest reader. Public statements and hypotheses remain preserved. The two latest repairs preserve the public headers and the exact prior proposition as a zeta reduct.
+Exact native forward/inverse preservation closes through71 extensions and36 native transitions. The current proof has5,853,889 checked conditions. The complete seven-field resume is recorded in STATE.json. Large logical artifacts are **PARTS_ONLY** where indicated; their computed whole hashes are not advertised as hosted blobs.
 
-The cumulative 67-extension result covers 139,020 paths and 32 native transitions. Extension 68 has its own exact two-file native inverse and actual-tree readback. A final cumulative binding through the eventual published tree is still required.
+## Verification state
 
-## Runtime results
+The source69 historical-manifest unit job53200594565 passed standalone40, retained48, new40 and the unfiltered1,820-test suite, with no failure, error or skip. Subsequent Lean-only transitions preserve those maintained sources; this does not grant full39 acceptance.
 
-The fresh 14-module job passed in CI. Its 13 required inline diagnostic files are complete; the optional error file is absent. Full artifact admission and the final union remain separate.
+The old7,526-module run7 failed common06. Two statement-preserving repairs are independently reviewed and installed in isolated source `a4a74029f0a6b6f15eb7bc53fee536ee5ba4ddd8`; strict native8 continuation is being prepared. Its selected successful1,239-module prefix metadata is retained, and every one of7,526 official same-object replays remains required.
 
-The 7,526-module continuation is active as run 53197927240 on the existing verification branch. It requires fresh official replay of every current object and the original audits. The separate 356-module continuation needs its final caller after two strict-lint repairs.
+Fresh356 run8 failed at two newly reachable lint diagnostics after all36 owned cases. Its whole LOG and all11 complete diagnostics are retained. The next two minimal proof repairs and run9 controls are owned by Union. Fresh14's actual successful run remains qualified separately; full artifact custody and the strict7,761-module object/evidence union are pending.
 
-The current maintenance run executed 1,820 tests and exposed two historical-reader representation errors. The retained 48-case and 40-case suites passed; the new 40-case suite and full suite failed. The exact failure artifacts remain retained, and the source repair must pass unchanged test requirements.
+The current final39 caller has independent source review. The source70 eight-template render is an intermediate source candidate, with separate exact200 fixtures; it grants no current origin ownership, formatting, final maintenance or publication acceptance. Source selection must be refreshed for the exact final tree. The39 commands, seven inspection commands,190 existing cases,12 separate exact200 cases and44 publisher cases remain required.
 
-## Recovery and ongoing work
+## Concurrent history and ownership
 
-The shared exec runtime reset during checkpoint preparation. Git objects, source commits and branch refs remained intact. This checkpoint reconstructs the durable working state from immutable records and preserves original endpoint closure budgets. One missing count 67 descriptor locator is added explicitly; no mathematical value is changed.
+Intake has sealed frozen history001–137 and owns211–273. Recovery has closed138–180 and retains181–210 while preparing native8. Unique intermediate artifacts still require final subject routing. A separate observed main head `4f7344d0b8a11825287814853dc0651163a47c64` is350 commits beyond the frozen273 endpoint; the comparison is only metadata and is not a complete intake.
 
-The frozen 273-edge history intake continues in disjoint ranges. New main publications are handled as bounded additions. Final 39-command regeneration, finite current-origin admission, reference and reproduction validation, complete native acceptance and final independent review remain open.
+Root owns actual trees, exact preservation/source grants, normal ref updates and final publication. No new organization branch is needed. Serotine registration was rejected with AGENT_LIMIT409, so the authorized coordination fallback remains issue506/comment8245650627. No replacement agent/session identity was invented.
 
-Root owns source installation, normal publication and actual-tree inspection. Union owns native union and final 39-command assembly; Intake owns the historical-reader repair and edges 001–137; Recovery owns independent repair review and edges 138–273. P196 remains unresolved.
+## Recovery
+
+Read [recovery-69/STATE.json](recovery-69/STATE.json), [recovery-69/INDEX.json](recovery-69/INDEX.json) and the exact endpoint ledger referenced by STATE.json. INDEX retains every prior8,111 role literally and records all new whole objects and21 parts-only deliveries. Preserve failures and superseded source attempts. Original LOG/ZIP budgets remain closed; reading a retained immutable Git blob does not reopen an original endpoint.
+
+Continue the existing migration, integrate current research, complete every verification and independent actual-tree gate, then publish normally to main and inspect the published subject hierarchy. This checkpoint is neither final acceptance nor main publication.

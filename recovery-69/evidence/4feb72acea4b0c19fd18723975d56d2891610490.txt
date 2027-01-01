@@ -1,0 +1,18 @@
+return function(records,objects) {
+"use strict";
+const byBlob=new Map();
+for(const r of Object.values(records))if(r.identity&&r.path)byBlob.set(r.identity.git_blob,r);
+const same=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+return function(role,p,scope,path) {
+ if(!p||!Number.isSafeInteger(p.bytes)||p.bytes<0||!/^[0-9a-f]{64}$/.test(p.sha256)||!/^[0-9a-f]{40}$/.test(p.git_blob))throw Error("EXACT_PIN:"+role);
+ p={bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob};
+ const old=records[role];if(old){if(!same(old.identity,p)||(path&&old.path!==path))throw Error("ROLE_CHANGED:"+role);return old;}
+ const reuse=byBlob.get(p.git_blob);if(reuse&&!same(reuse.identity,p))throw Error("INCONSISTENT_PIN");
+ const dest=path||(reuse?reuse.path:"recovery-69/evidence/"+p.git_blob+".txt");
+ if(!/^recovery-[0-9]+\/evidence\/[0-9a-f]{40}\.txt$/.test(dest))throw Error("RECOVERY_PATH");
+ if(dest.startsWith("recovery-69/"))objects[dest]={identity:p,path:dest};
+ else if(!Object.values(records).some(r=>r.path===dest&&same(r.identity,p)))throw Error("OLD_LOCATOR_NOT_RETAINED");
+ const record={identity:p,path:dest,scope:scope||"Immutable hosted bytes retained after runtime loss; source and runtime acceptance remain separately qualified."};
+ records[role]=record;byBlob.set(p.git_blob,record);return record;
+};
+};

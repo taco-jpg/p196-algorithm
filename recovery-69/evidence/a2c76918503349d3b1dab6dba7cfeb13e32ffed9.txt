@@ -1,0 +1,84 @@
+"use strict";
+const EXPECTED={"prior_proof":{"bytes":172300,"sha256":"01e3dbc9d84f0019da4f74f40cd0196c58c7d53406daf65c20b50b886b5b4e0f","git_blob":"143a447b75e17a32fe0e1bd5b3c02688f5302153"},"prior_inventory":{"bytes":2511498,"sha256":"4e150e2b529d60b327e84b13e153d74ff0ef8328ed6ab819bc48c40a42fc4a8e","git_blob":"7456b1abd54873cd0603416b5567086b0707a4dd"},"prior_providers":{"bytes":65228,"sha256":"f91d4a36d5f7a36dd5f31c4db7d626fd68734586e7aad4dc690f68531a2cb9ea","git_blob":"d08bbf07de8a4100a59d34ca82e2c2de816dc2d7"},"source_pairs":{"bytes":49002,"sha256":"2dddb6f9cb483064c1a676e51ae197aad93a0c2593efce4c91d0ae03516f6cdb","git_blob":"018b6236092622ff76a13311934291b8c78f1ea3"},"independent_source":{"bytes":8634,"sha256":"df7ab80402103eb4430773de5d93b71a4d60c5a18060f6b4e3ec4a151561a3f6","git_blob":"dbd7b276ddc883b9f2b4346eab58a5c992ff925b"},"physical_actual":{"bytes":28374,"sha256":"8a3b4f5706badf010f61b19477eece759a7079fd730a0976fa243328b951f368","git_blob":"c3cf55c541ecc2aea5a8d502d79e4ee96fccfa22"},"physical_work":{"bytes":84351,"sha256":"dd15844a8d47b54a3e69617ba19d328d60bed824f206cb3927cc4428175d8ae6","git_blob":"c26fe694cca57ca9ce91f51142f2227ac1c09103"},"isolated_actual":{"bytes":28569,"sha256":"bbd7bf809028ad96b27c82b32f5f796146451901e4c5685df6731664e6aae4ed","git_blob":"1d6274e1171cf32d2c4bdea3b86bf257b3c10357"},"isolated_work":{"bytes":84351,"sha256":"3aeab0e46759ffe1dadb69e5922c4f8ecc0bd4a24e97023fa82afdbde7459f50","git_blob":"aa17a5f6744c6c5a1d104e8a3ef8bc16148fb6e8"},"fresh_selection":{"bytes":764289,"sha256":"dc690925f6c50b3fbb5247a82df0f3d1386e4a95e3f6b85262f97aa5b1719bf8","git_blob":"1f7b031cd14934cd286cbe21daf7ddcbf3095ea2"},"tail_selection":{"bytes":27876,"sha256":"5d3f2286c4e2865c23048a0075c5e6750a2ac113434cf2ddd36753edaab0e72a","git_blob":"383e6842ee65506efc71470a873fd8f05556bd43"}};
+return function(H,T,raw){
+"use strict";let conditions=0;const need=(v,m)=>{if(!v)throw Error("UNION71:"+m);conditions++;},J=x=>JSON.stringify(x,null,2)+"\n",clone=x=>JSON.parse(J(x));
+function same(a,b){if(a===b)return true;if(a===null||b===null||typeof a!==typeof b)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));if(typeof a!=="object")return false;const x=Object.keys(a).sort(),y=Object.keys(b).sort();return same(x,y)&&x.every(k=>same(a[k],b[k]));}
+need(same(Object.keys(raw).sort(),Object.keys(EXPECTED).sort()),"Exact eleven input roles");
+for(const [k,p]of Object.entries(EXPECTED))need(typeof raw[k]==="string"&&same(H.pin(raw[k]),p),"Whole exact "+k);
+const prior=JSON.parse(raw.prior_proof),files=JSON.parse(raw.prior_inventory),providers=JSON.parse(raw.prior_providers),pairs=JSON.parse(raw.source_pairs).pairs,own=JSON.parse(raw.independent_source),actual=JSON.parse(raw.physical_actual),work=JSON.parse(raw.physical_work),isolated=JSON.parse(raw.isolated_actual),iw=JSON.parse(raw.isolated_work),fresh=JSON.parse(raw.fresh_selection),tail=JSON.parse(raw.tail_selection);
+need(prior.current.commit==="8442663d8690373b0d7753406d70af4024903824"&&prior.current.tree==="0baf3dc6e3bd5910593b70ecb3adb85bce640297"&&same(prior.current_input_inventory,H.pin(raw.prior_inventory)),"Exact prior complete current70 inventory");
+need(same(prior.current_external_providers,H.pin(raw.prior_providers))&&own.status==="PASS_SOURCE_ONLY"&&own.conditions===159,"Exact external provider and independent source boundaries");
+need(same(actual.source,{commit:prior.current.commit,tree:prior.current.tree,files:prior.current.files})&&same(actual.source_descriptor,prior.current),"Exact physical70 antecedent");
+need(same(isolated.source,{commit:prior.old_source.commit,tree:prior.old_source.tree,files:133437}),"Exact prior isolated old source");
+const ops=pairs.map(p=>({path:p.path,before:{mode:"100644",type:"blob",git_blob:p.before.git_blob,bytes:p.before.bytes},after:{mode:"100644",type:"blob",git_blob:p.after.git_blob,bytes:p.after.bytes}}));
+const canon=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})});
+const rows=e=>e.map(canon).sort((a,b)=>a.path.localeCompare(b.path));
+function verify(a,w,label){
+ need(a.status==="ACTUAL_NATIVE_TREE_INSTALLED"&&same(a.operations,ops)&&same(w.operations,ops)&&same(a.work,H.pin(label==="physical"?raw.physical_work:raw.isolated_work)),"Exact adopted "+label+" sparse operations");
+ need(same(w.base,a.source)&&w.expected_tree===a.target.tree&&w.expected_files===a.target.files&&same(a.counts,{A:0,M:2,D:0,R:0}),"Exact "+label+" count-neutral target");
+ need(same(Object.keys(w.directories).sort(),Object.keys(a.complete_after_directory_providers).sort())&&Object.keys(w.directories).length===9,"Complete nine "+label+" directories");
+ let sized=0;
+ for(const [path,d]of Object.entries(w.directories)){
+  const before=JSON.parse(d.provider),after=JSON.parse(a.complete_after_directory_providers[path]);
+  need(before.truncated===false&&after.truncated===false&&before.sha===d.before_sha&&after.sha===d.after_sha,"Whole untruncated native "+label+"/"+path);
+  need(T(H,before.tree).sha===before.sha&&T(H,after.tree).sha===after.sha,"Both native directory hashes "+label+"/"+path);
+  need(same(rows(before.tree),rows(d.before_entries))&&same(rows(after.tree),rows(d.after_entries)),"Whole sized provider correspondence "+label+"/"+path);
+  const expected=new Map(before.tree.map(e=>[e.path,canon(e)]));
+  for(const [name,op]of Object.entries(d.leaves)){
+   need(same(expected.get(name),{path:name,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes}),"Native before leaf "+op.path);
+   need(ops.some(x=>same(x,op)),"Only selected leaf operation "+op.path);
+   expected.set(name,{path:name,mode:op.after.mode,type:op.after.type,sha:op.after.git_blob,size:op.after.bytes});
+  }
+  for(const [name,child]of Object.entries(d.children)){
+   need(expected.get(name)?.type==="tree"&&expected.get(name).sha===w.directories[child].before_sha,"Exact before child join "+child);
+   expected.set(name,{path:name,mode:"040000",type:"tree",sha:w.directories[child].after_sha});
+  }
+  need(same(rows([...expected.values()]),rows(after.tree)),"Complete forward including literal siblings "+label+"/"+path);
+  const inverse=new Map(after.tree.map(e=>[e.path,canon(e)]));
+  for(const [name,op]of Object.entries(d.leaves))inverse.set(name,{path:name,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes});
+  for(const [name,child]of Object.entries(d.children))inverse.set(name,{path:name,mode:"040000",type:"tree",sha:w.directories[child].before_sha});
+  need(same(rows([...inverse.values()]),rows(before.tree)),"Complete directory inverse "+label+"/"+path);
+  sized+=after.tree.length;
+ }
+ const commit=JSON.parse(a.complete_commit_provider),root=JSON.parse(a.complete_after_directory_providers[""]);
+ need(commit.sha===a.target.commit&&commit.tree.sha===a.target.tree&&same(commit.parents.map(x=>x.sha),[a.source.commit]),"Whole actual commit/sole parent "+label);
+ need(root.sha===a.target.tree&&root.tree.find(e=>e.path==="lean").sha===a.target.active_Lean,"Native root-to-Lean "+label);
+ need(sized===93&&a.readback.exact_sized_rows===93&&a.readback.inverse_exact===true,"Complete "+label+" sized rows/inverse");
+}
+verify(actual,work,"physical");verify(isolated,iw,"isolated");
+function leanHash(files){
+ const root={dirs:new Map(),files:new Map()};
+ for(const [path,row]of Object.entries(files).filter(([p])=>p.startsWith("lean/"))){
+  const names=path.slice(5).split("/");need(names.every(x=>x!==""&&x!=="."&&x!=="..")&&!path.includes("\\")&&!path.includes("\0"),"Safe exact Lean leaf "+path);
+  let node=root;for(const name of names.slice(0,-1)){need(!node.files.has(name),"No leaf/directory conflict");if(!node.dirs.has(name))node.dirs.set(name,{dirs:new Map(),files:new Map()});node=node.dirs.get(name);}
+  const name=names[names.length-1];need(!node.dirs.has(name)&&!node.files.has(name),"Unique whole Lean leaf");node.files.set(name,{path:name,mode:row.mode,type:"blob",sha:row.identity.git_blob});
+ }
+ function rec(node){return T(H,[...node.files.values(),...[...node.dirs].map(([path,v])=>({path,mode:"040000",type:"tree",sha:rec(v)}))]).sha;}
+ return rec(root);
+}
+
+need(actual.target.commit==="c8432fa320bf9c8776c37ff23e66380c00a71f4f"&&isolated.target.commit==="a4a74029f0a6b6f15eb7bc53fee536ee5ba4ddd8","Exact two actual installed successors");
+const removed=new Set([...fresh.new_sources,...tail.new_sources,...fresh.registry,...tail.registry].map(x=>x.path));
+need(removed.size===237,"Exact235 new modules and two registry fragments");
+const oldBefore=Object.fromEntries(Object.entries(files).filter(([p])=>!removed.has(p)));
+need(Object.keys(oldBefore).length===8230&&leanHash(oldBefore)===prior.old_source.lean_tree,"Complete prior old7526 source domain");
+for(const p of pairs){
+ need(same(H.pin(p.before_utf8),p.before)&&same(H.pin(p.after_utf8),p.after)&&same(files[p.path]?.identity,p.before),"Whole current before/after source identity "+p.path);
+ need(!removed.has(p.path)&&![...fresh.new_sources,...fresh.current_dependencies,...tail.new_sources,...tail.current_dependencies].some(x=>x.path===p.path||x.module===p.module),"Repair outside both fresh closures "+p.path);
+ files[p.path]={mode:"100644",identity:p.after};
+}
+const oldAfter=Object.fromEntries(Object.entries(files).filter(([p])=>!removed.has(p)));
+need(leanHash(oldAfter)===isolated.target.active_Lean&&Object.keys(oldAfter).filter(p=>p.startsWith("lean/P196/")&&p.endsWith(".lean")).length===7526,"Complete repaired isolated7526 Lean identity");
+need(leanHash(files)===actual.target.active_Lean&&Object.keys(files).length===8467&&Object.keys(files).filter(p=>p.startsWith("lean/P196/")&&p.endsWith(".lean")).length===7761,"Complete current8467 inputs/7761 module native identity");
+for(const s of [fresh,tail])for(const r of [...s.new_sources,...s.current_dependencies])need(same(files[r.path]?.identity,r.source),"Every selected fresh source/supplier stays literal "+r.module);
+const root=JSON.parse(actual.complete_after_directory_providers[""]),oldRoot=JSON.parse(providers[""]);
+need(same(rows(root.tree.filter(e=>e.path!=="lean")),rows(oldRoot.tree.filter(e=>e.path!=="lean"))),"All selected external-input ancestor identities literal");
+providers[""]=actual.complete_after_directory_providers[""];
+const inventory=J(files),external=J(providers),oldInventory=J(oldAfter),proof=clone(prior);
+proof.inputs=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,H.pin(v)]));proof.predecessor_proof=EXPECTED.prior_proof;
+proof.current=actual.target;proof.old_source={commit:isolated.target.commit,tree:isolated.target.tree,lean_tree:isolated.target.active_Lean};
+proof.current_lean_tree=actual.target.active_Lean;proof.current_input_inventory=H.pin(inventory);proof.current_external_providers=H.pin(external);proof.old_input_inventory=H.pin(oldInventory);
+proof.condition_count=conditions;proof.prior_source_conditions_reused=prior.condition_count;proof.exact_M=2;proof.condition_reporting="Only two old-scope proof-local source replacements and both actual nine-directory inverses are new. Prior complete source correspondence is reused; both fresh closures and all135 suppliers stay literal.";
+proof.exact_installed_source_conditions_reused={independent:159,author:160};
+return {proof,inventory_utf8:inventory,external_providers_utf8:external,old_inventory_utf8:oldInventory};
+};

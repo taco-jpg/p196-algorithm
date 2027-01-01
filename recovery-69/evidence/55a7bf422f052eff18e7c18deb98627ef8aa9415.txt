@@ -1,0 +1,185 @@
+return function(H,INPUTraw,rawByRole){
+"use strict";
+const I=JSON.parse(INPUTraw),checks=[],models=[];
+function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+const pinEq=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+function canonical(v){
+ if(v===null||typeof v==="boolean")return JSON.stringify(v);
+ if(typeof v==="number"){if(!Number.isFinite(v))throw Error("FINITE_JSON");return JSON.stringify(v);}
+ if(typeof v==="string")return JSON.stringify(v).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+ if(Array.isArray(v))return"["+v.map(canonical).join(",")+"]";
+ if(v&&typeof v==="object")return"{"+Object.keys(v).sort().map(k=>canonical(k)+":"+canonical(v[k])).join(",")+"}";
+ throw Error("JSON_TYPE");
+}
+const equal=(a,b)=>canonical(a)===canonical(b);
+need(I.schema==="p196.fixed185.runtime-repair.independent-input.v1","Exact independent input schema");
+need(I.inputs.length===13&&new Set(I.inputs.map(x=>x.role)).size===13,"Thirteen whole distinct selected input roles");
+const raws={};
+for(const r of I.inputs){const raw=rawByRole[r.role];need(typeof raw==="string","Whole selected role "+r.role);const p=H.pin(raw);need(pinEq(p,r.identity),"Whole Git/bytes/SHA256 "+r.role);raws[r.role]=raw;}
+need(Object.keys(rawByRole).length===13,"No unselected raw roles");
+const pair=JSON.parse(raws.pair),table=JSON.parse(raws.table),after=raws.helper;
+need(pair.schema==="p196.fixed185.runtime-correction.whole-source-pair.v1","Exact correction pair schema");
+need(pair.path==="tools/audit_fixed185_manifests.py","Single selected production path");
+need(pinEq(H.pin(pair.before_utf8),pair.before),"Complete predecessor helper pin");
+need(pinEq(H.pin(pair.after_utf8),pair.after)&&after===pair.after_utf8,"Complete successor helper pin and selected bytes");
+need(pair.before.git_blob==="9ce5071d9d0b774ac36707ca011b5559600a23f2"&&pair.after.git_blob==="08673f6abcdc5bfc89a52ef3d33853759cbc58f1","Fixed exact before/after identities");
+need(pair.ordered_spans.length===3,"Exactly three selected ordered spans");
+const labels=["literal-substitution-occurrence-inverse","whole-original-lineage-fields","excluded-consumed-predecessor"];
+let forward=pair.before_utf8,reverse=pair.after_utf8;
+for(let i=0;i<3;i++){const s=pair.ordered_spans[i];need(s.label===labels[i],"Span label "+i);need(Number.isSafeInteger(s.offset)&&s.offset>=0,"Span offset "+i);need(forward.slice(s.offset,s.offset+s.before.length)===s.before,"Sequential whole preimage "+i);forward=forward.slice(0,s.offset)+s.after+forward.slice(s.offset+s.before.length);}
+need(forward===after,"Complete three-span forward");
+for(let i=2;i>=0;i--){const s=pair.ordered_spans[i];need(reverse.slice(s.offset,s.offset+s.after.length)===s.after,"Sequential inverse preimage "+i);reverse=reverse.slice(0,s.offset)+s.before+reverse.slice(s.offset+s.after.length);}
+need(reverse===pair.before_utf8,"Complete byte inverse");
+function functions(s){const a=[...s.matchAll(/^def ([A-Za-z_][A-Za-z_0-9]*)\(/gm)];return new Map(a.map((m,i)=>[m[1],s.slice(m.index,i+1<a.length?a[i+1].index:s.length)]));}
+const beforeFns=functions(pair.before_utf8),afterFns=functions(after),changed=["verify_envelope","verify_ffba_inline"];
+need(equal([...beforeFns.keys()],[...afterFns.keys()]),"Every helper function name and order literal");
+need(pair.before_utf8.slice(0,pair.before_utf8.indexOf("\ndef "))===after.slice(0,after.indexOf("\ndef ")),"Imports, table, exact roles and dependency constants literal");
+for(const [name,body]of beforeFns)if(!changed.includes(name))need(body===afterFns.get(name),"Unchanged complete helper function "+name);
+need(equal(pair.changed_functions,changed)&&pair.all_other_source_bytes_literal===true,"Declared bounded changed-function domain");
+const envelope=afterFns.get("verify_envelope"),ffba=afterFns.get("verify_ffba_inline"),inspect=afterFns.get("inspect"),meta=afterFns.get("verify_metadata");
+for(const s of [
+'counts.append(forward.count(old))','forward = forward.replace(old, new)',
+'for (old, new), count in reversed(list(zip(c["substitutions"], counts))):',
+'B.need(backward.count(new) == count,','backward = backward.replace(new, old)',
+'B.need(forward == after and backward == before, "Whole literal substitution forward and inverse")'
+])need(envelope.includes(s),"Operative exact occurrence/inverse predicate "+s);
+need(!envelope.includes("and old in forward"),"Removed only the unconditional nonzero old-token assumption");
+for(const s of [
+'for field in ("source_selection", "excluded_prior_source_ids"):',
+'F.equal(B.identity(F.canonical(value[field])), binding["field_identities"][field])',
+'if "consumed_predecessor" in row and row["consumed_predecessor"] is not None:',
+'type(predecessor) is str and len(predecessor) == 40',
+'all(char in "0123456789abcdef" for char in predecessor)',
+'predecessor in value["excluded_prior_source_ids"]',
+'all(predecessor != B.content_pin(other["source"])["git_blob"] for other in rows)'
+])need(ffba.includes(s),"Operative lineage predicate "+s);
+need(ffba.indexOf('for field in ("source_selection"')<ffba.indexOf('for index, row in enumerate(rows, 1):'),"Whole original lineage fields authenticated before row inspection");
+need(raws.canonical_helper.includes('return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")'),"Literal canonical JSON primitive and default ASCII escaping");
+need(pinEq(JSON.parse(JSON.parse(after.match(/^DATA_PIN = json\.loads\(("(?:[^"\\]|\\.)*")\)/m)[1])),H.pin(raws.table)),"Exact unchanged production table pin");
+for(const s of ['B.need(B.safe_path(role) and role in ROLE_BODIES','binding = table[ROLE_BODIES[role]]','B.need(name in (role, binding["canonical_path"])','parsed, raw = H.load_object(root, name, binding["identity"])','B.need(F.equal(parsed, value)'])need(inspect.includes(s),"Literal whole original role/path/body guard "+s);
+need(meta.includes("H.compare_record(value, binding)"),"Complete original record binding precedes specialized predicate");
+for(const s of ['"native_acceptance": False','"current_official_replay_credit": 0','"current_origin_profile_admitted": False','"source_or_object_execution": False'])need(meta.includes(s),"No-authority field remains literal "+s);
+function applyLiteral(before,after,substitutions){
+ let f=before,b=after;const counts=[];
+ for(const [old,nw]of substitutions){if(typeof old!=="string"||typeof nw!=="string"||!old||!nw)throw Error("TYPED_NONEMPTY");counts.push(f.split(old).length-1);f=f.split(old).join(nw);}
+ const reverseCounts=[];
+ for(let i=substitutions.length-1;i>=0;i--){const[old,nw]=substitutions[i],n=b.split(nw).length-1;reverseCounts.push(n);if(n!==counts[i])throw Error("EXACT_OCCURRENCE_COUNT");b=b.split(nw).join(old);}
+ if(f!==after||b!==before)throw Error("WHOLE_INVERSE");
+ return{forward_counts:counts,reverse_counts_in_forward_order:reverseCounts.reverse()};
+}
+function lineage(value,binding){
+ for(const f of ["source_selection","excluded_prior_source_ids"])if(!pinEq(H.pin(canonical(value[f])),binding.field_identities[f]))throw Error("WHOLE_LINEAGE_FIELD");
+ const rows=value.source_selection.source_order,excluded=value.excluded_prior_source_ids;
+ for(const row of rows)if(Object.prototype.hasOwnProperty.call(row,"consumed_predecessor")&&row.consumed_predecessor!==null){
+  const p=row.consumed_predecessor;
+  if(typeof p!=="string"||!/^[0-9a-f]{40}$/.test(p)||!Array.isArray(excluded)||!excluded.every(x=>typeof x==="string")||!excluded.includes(p)||rows.some(x=>x.source.git_blob===p))throw Error("EXCLUDED_HISTORICAL_PREDECESSOR");
+ }
+ return true;
+}
+const selected=I.originals;need(selected.length===5,"Only the five affected original bodies selected");
+const originalProjection=[],originalValues=new Map();let nonnull=0;
+for(const r of selected){
+ const raw=raws[r.role],v=JSON.parse(raw),binding=table.manifests.find(x=>x.identity.git_blob===r.git_blob);need(!!binding,"Exact selected original table row "+r.git_blob);need(pinEq(H.pin(raw),binding.identity),"Whole original source and literal table identity "+r.git_blob);originalValues.set(r.git_blob,{v,binding});
+ need(equal(binding.original_roles,r.original_roles),"Complete original role correspondence "+r.git_blob);
+ if(binding.kind==="ffba-inline-control"){
+  need(lineage(v,binding),"Actual selected original lineage "+r.git_blob);
+  for(const field of["source_selection","excluded_prior_source_ids"])need(pinEq(H.pin(canonical(v[field])),binding.field_identities[field]),"Exact whole canonical original field "+r.git_blob+"/"+field);
+  const rows=v.source_selection.source_order,predecessors=[];
+  for(let i=0;i<rows.length;i++){const row=rows[i];need(row.source&&Number.isSafeInteger(row.source.bytes)&&row.source.bytes>0&&/^[0-9a-f]{40}$/.test(row.source.git_blob)&&/^[0-9a-f]{64}$/.test(row.source.sha256),"Typed selected original source tuple "+r.git_blob+"/"+i);if(row.consumed_predecessor!==null&&row.consumed_predecessor!==undefined){nonnull++;const p=row.consumed_predecessor;need(typeof p==="string"&&/^[0-9a-f]{40}$/.test(p),"Typed original predecessor "+r.git_blob+"/"+i);need(v.excluded_prior_source_ids.includes(p),"Exact predecessor is originally excluded "+r.git_blob+"/"+i);need(rows.every(x=>x.source.git_blob!==p),"Predecessor is not a selected source "+r.git_blob+"/"+i);predecessors.push({index:i,module:row.module,predecessor:p,selected_source:row.source});}}
+  need(v.source_selection.native_entries_at_preparation===0,"Original zero-entry preparation "+r.git_blob);
+  need(v.unentered_original_admissions.length===0,"No inherited admission continuation "+r.git_blob);
+  originalProjection.push({identity:binding.identity,original_roles:binding.original_roles,canonical_path:binding.canonical_path,status:v.status,predecessors});
+ }else{
+  need(binding.kind==="finite196-envelope"&&binding.constraints.representation==="literal-substitution-forward","Exact envelope representation");
+  const c=binding.constraints;need(pinEq(H.pin(v.before.whole_utf8),c.before)&&pinEq(H.pin(v.after.whole_utf8),c.after),"Complete envelope before and after bytes");
+  need(equal(v.literal_substitutions,Object.fromEntries(c.substitutions)),"Original substitution mapping and exact selected ordered pair list");
+  const result=applyLiteral(v.before.whole_utf8,v.after.whole_utf8,c.substitutions);
+  need(equal(result.forward_counts,[6,8,1,1,1,2,2,0,11]),"All nine literal forward counts");
+  need(equal(result.reverse_counts_in_forward_order,result.forward_counts),"All nine exact inverse counts");
+  need(result.forward_counts[7]===0,"Recorded zero-occurrence substitution retained");
+  need(v.native_invocations===0,"Envelope observes no native invocation");
+  originalProjection.push({identity:binding.identity,original_roles:binding.original_roles,canonical_path:binding.canonical_path,counts:result,byte_inverse:true});
+ }
+}
+need(nonnull===6,"Exactly six non-null predecessor occurrences in four whole originals");
+function model(name,expected,f){let accepted=false;try{f();accepted=true;}catch(e){}need(accepted===expected,"Qualified JS model "+name);models.push({name,expected_acceptance:expected,observed_acceptance:accepted,python_execution:false});}
+model("literal-no-op-exact-whole-inverse",true,()=>applyLiteral("alpha","beta",[["alpha","beta"],["unused","absent"]]));
+model("literal-genuine-zero-old-colliding-new-refuses",false,()=>applyLiteral("beta","beta",[["missing","beta"]]));
+model("literal-whole-after-tamper-refuses",false,()=>applyLiteral("alpha","betax",[["alpha","beta"]]));
+model("literal-ambiguous-inverse-count-refuses",false,()=>applyLiteral("alpha beta","beta beta",[["alpha","beta"]]));
+model("literal-empty-token-refuses",false,()=>applyLiteral("x","x",[["","x"]]));
+model("literal-wrong-token-type-refuses",false,()=>applyLiteral("x","x",[[[],"x"]]));
+const base=originalValues.get("432125550fecb803d6017bd0ede996ace8f9f1d4");
+function altered(fn,rebind=false){const v=JSON.parse(JSON.stringify(base.v)),binding=JSON.parse(JSON.stringify(base.binding));fn(v);if(rebind)for(const f of["source_selection","excluded_prior_source_ids"])binding.field_identities[f]=H.pin(canonical(v[f]));return()=>lineage(v,binding);}
+model("original-excluded-predecessor",true,()=>lineage(base.v,base.binding));
+model("whole-selection-change-refuses",false,altered(v=>v.source_selection.source_order[0].consumed_predecessor=null));
+model("whole-exclusion-removal-refuses",false,altered(v=>v.excluded_prior_source_ids.pop()));
+model("whole-exclusion-order-change-refuses",false,altered(v=>v.excluded_prior_source_ids.reverse()));
+model("typed-predecessor-array-refuses",false,altered(v=>v.source_selection.source_order[0].consumed_predecessor=[v.source_selection.source_order[0].consumed_predecessor],true));
+model("typed-uppercase-predecessor-refuses",false,altered(v=>v.source_selection.source_order[0].consumed_predecessor=v.source_selection.source_order[0].consumed_predecessor.toUpperCase(),true));
+model("typed-nonexcluded-predecessor-refuses",false,altered(v=>v.source_selection.source_order[0].consumed_predecessor="f".repeat(40),true));
+model("selected-source-predecessor-refuses",false,altered(v=>{const p=v.source_selection.source_order[0].source.git_blob;v.source_selection.source_order[0].consumed_predecessor=p;v.excluded_prior_source_ids.push(p);},true));
+
+const source=JSON.parse(raws.SOURCE),testPair=JSON.parse(raws["test-pair"]),callerPairs=JSON.parse(raws["caller-pairs"]),ops=JSON.parse(raws.operations);
+need(source.schema==="p196.fixed185.runtime-correction.source.v1"&&source.status==="SOURCE_COMPLETE_RUNTIME_PENDING","Final submitted source remains runtime-pending");
+need(pinEq(source.repair.helper_after,pair.after)&&pinEq(source.repair.tests_after,testPair.after),"Final SOURCE selects both reviewed afterimages");
+need(pinEq(source.repair.helper_pair,H.pin(raws.pair))&&pinEq(source.repair.test_pair,H.pin(raws["test-pair"])),"SOURCE complete pair bindings");
+need(pinEq(source.dependent_closure.whole_four_pairs,H.pin(raws["caller-pairs"])),"SOURCE complete caller pair binding");
+function closePair(p,label,spans){
+ need(pinEq(H.pin(p.before_utf8),p.before)&&pinEq(H.pin(p.after_utf8),p.after),label+" whole identities");
+ need(p.ordered_spans.length===spans,label+" exact span domain");
+ let f=p.before_utf8,b=p.after_utf8;
+ for(const s of p.ordered_spans){need(Number.isSafeInteger(s.offset)&&s.offset>=0&&f.slice(s.offset,s.offset+s.before.length)===s.before,label+" exact sequential preimage");f=f.slice(0,s.offset)+s.after+f.slice(s.offset+s.before.length);}
+ for(const s of [...p.ordered_spans].reverse()){need(b.slice(s.offset,s.offset+s.after.length)===s.after,label+" exact inverse preimage");b=b.slice(0,s.offset)+s.before+b.slice(s.offset+s.after.length);}
+ need(f===p.after_utf8&&b===p.before_utf8,label+" complete forward and inverse");
+}
+closePair(testPair,"Test CURRENT_PINS correction",1);
+need(testPair.path==="tools/tests/test_audit_fixed185_manifests.py","Only selected test source path");
+const classes="class Fixed185ManifestTests";
+need(testPair.before_utf8.indexOf(classes)>0&&testPair.after_utf8.indexOf(classes)>0,"Exact test class exists");
+need(testPair.before_utf8.slice(testPair.before_utf8.indexOf(classes))===testPair.after_utf8.slice(testPair.after_utf8.indexOf(classes)),"All forty method bodies and complete runner remain literal");
+const methods=[...testPair.after_utf8.matchAll(/^    def (test[0-9]{2}_[A-Za-z0-9_]+)\(/gm)].map(x=>x[1]);
+need(methods.length===40&&new Set(methods).size===40,"Forty exact test methods");
+for(let i=0;i<40;i++)need(methods[i].startsWith("test"+String(i+1).padStart(2,"0")+"_"),"Ordered test method "+(i+1));
+const literalJson=(s,key)=>{const line=s.split("\n").find(x=>x.startsWith(key+" = json.loads("));if(!line)throw Error("PYTHON_LITERAL:"+key);return JSON.parse(JSON.parse(line.slice((key+" = json.loads(").length,-1)));};
+const oldPins=literalJson(testPair.before_utf8,"CURRENT_PINS"),newPins=literalJson(testPair.after_utf8,"CURRENT_PINS");
+need(pinEq(oldPins["audit_fixed185_manifests.py"],pair.before)&&pinEq(newPins["audit_fixed185_manifests.py"],pair.after),"Test dependency matches exact production before and after");
+const fixedPins={...oldPins,"audit_fixed185_manifests.py":pair.after};need(equal(fixedPins,newPins),"All other test dependency pins literal");
+need(callerPairs.pairs.length===4&&equal(callerPairs.pairs.map(x=>x.role),["source-map48","separate40-caller","exact200-source-amender","exact200-interface"]),"Four exact dependent caller pair roles");
+for(const p of callerPairs.pairs)closePair(p,p.role,1);
+const byRole=Object.fromEntries(callerPairs.pairs.map(x=>[x.role,x]));
+const mapBefore=JSON.parse(byRole["source-map48"].before_utf8),mapAfter=JSON.parse(byRole["source-map48"].after_utf8);
+need(mapBefore.source_pin_count===48&&mapAfter.source_pin_count===48,"Complete forty-eight source pin domain retained");
+need(equal(Object.keys(mapBefore.source_pins),Object.keys(mapAfter.source_pins))&&Object.keys(mapAfter.source_pins).length===48,"No source path added or removed");
+const changedPaths=["tools/audit_fixed185_manifests.py","tools/tests/test_audit_fixed185_manifests.py"];
+for(const path of Object.keys(mapBefore.source_pins)){
+ if(path===changedPaths[0])need(pinEq(mapBefore.source_pins[path],pair.before)&&pinEq(mapAfter.source_pins[path],pair.after),"Source map production pin closure");
+ else if(path===changedPaths[1])need(pinEq(mapBefore.source_pins[path],testPair.before)&&pinEq(mapAfter.source_pins[path],testPair.after),"Source map test pin closure");
+ else need(equal(mapBefore.source_pins[path],mapAfter.source_pins[path]),"Literal other source pin "+path);
+}
+const m={...mapBefore,source_pins:mapAfter.source_pins};need(equal(m,mapAfter),"All source-map metadata and selection nulls unchanged");
+need(Object.values(mapAfter.source_pins).reduce((n,p)=>n+p.bytes,0)-Object.values(mapBefore.source_pins).reduce((n,p)=>n+p.bytes,0)===880,"Complete source byte-total grows by exactly880");
+const cBefore=JSON.parse(byRole["separate40-caller"].before_utf8),cAfter=JSON.parse(byRole["separate40-caller"].after_utf8);
+need(pinEq(cAfter.operations,H.pin(raws.operations))&&pinEq(cAfter.source_map,byRole["source-map48"].after),"Caller operations and exact source-map afterimage");
+need(pinEq(cAfter.inputs.helper,pair.after)&&pinEq(cAfter.inputs.tests,testPair.after),"Caller exact helper/test afterimage pins");
+const expectedCaller={...cBefore,production_source_target_required:cAfter.production_source_target_required,operations:cAfter.operations,source_map:cAfter.source_map,inputs:{...cBefore.inputs,helper:pair.after,tests:testPair.after}};
+need(equal(expectedCaller,cAfter),"All other caller inputs, argv, fixtures, result requirements and resource constraints literal");
+need(equal(cAfter.ordered_methods,methods)&&cAfter.case_count===40,"Caller exact forty names match complete literal test methods");
+need(cAfter.runtime_acceptance===false&&cAfter.origin_profile_selected===false&&cAfter.native_execution===false,"Caller grants no runtime, origin or native authority");
+need(cAfter.required_result.tests_expected===40&&cAfter.required_result.tests_run===40&&cAfter.required_result.post_input_error===null,"Caller exact complete report cardinality and input-error refusal");
+for(const key of["errors","failures","skipped","expected_failures","unexpected_successes"])need(Array.isArray(cAfter.required_result[key])&&cAfter.required_result[key].length===0,"Caller zero "+key);
+const aiBefore=JSON.parse(byRole["exact200-interface"].before_utf8),aiAfter=JSON.parse(byRole["exact200-interface"].after_utf8);
+need(pinEq(aiAfter.static_roles.source_map48,byRole["source-map48"].after),"Exact200 interface source-map afterimage");
+need(equal({...aiBefore,static_roles:{...aiBefore.static_roles,source_map48:byRole["source-map48"].after}},aiAfter),"Exact200 complete interface differs only by selected source-map pin");
+need(aiAfter.Root_selection===null&&aiAfter.positive_Root_render===null&&aiAfter.actual_cases===null,"Exact200 grant/render/runtime remain unselected");
+const amender=byRole["exact200-source-amender"],mapOld=byRole["source-map48"].before,mapNew=byRole["source-map48"].after;
+let expectedAmender=amender.before_utf8;
+for(const field of["sha256","git_blob"]){need(expectedAmender.split(mapOld[field]).length===2,"One exact old source-map "+field+" in amender");expectedAmender=expectedAmender.replace(mapOld[field],mapNew[field]);}
+need(expectedAmender===amender.after_utf8,"Entire executable amendment code and all other static inputs literal");
+need(ops.schema==="p196.fixed185.runtime-correction.portable-two-modifications.v1"&&ops.target_commit===null&&ops.operations.length===2,"Portable two-M proposal has no target selection");
+for(let i=0;i<2;i++){const o=ops.operations[i],p=i===0?pair:testPair;need(o.op==="M"&&o.path===p.path,"Exact operation path "+i);need(equal(o.before,["100644","blob",p.before.git_blob,p.before.bytes])&&equal(o.after,["100644","blob",p.after.git_blob,p.after.bytes]),"Exact typed operation "+i);need(equal(ops.inverse[1-i],{op:"M",path:o.path,before:o.after,after:o.before}),"Exact typed operation inverse "+i);}
+need(source.qualifications.Python_run===false&&source.qualifications.positive_Root_render===false&&source.qualifications.original_Actions_requests===0,"Submitted source qualification remains static");
+
+const result={schema:"p196.fixed185.runtime-repair.independent-mechanism-review.v1",status:"PASS_BOUNDED_STATIC_SOURCE_AND_EXACT_ORIGINAL_PROJECTION",input:H.pin(INPUTraw),conditions:checks.length,qualified_javascript_models:models.length,whole_input_count:I.inputs.length,whole_input_bytes:I.inputs.reduce((n,x)=>n+x.identity.bytes,0),source_pair:{path:pair.path,before:pair.before,after:pair.after,spans:3,complete_forward:true,complete_inverse:true},originals:originalProjection,checks,models,limits:{python_execution:false,full_author_gate_replayed:false,case_pin_closure_reviewed:true,current_repository_adoption:false,original_endpoint_requests:0,current_origin_profile_admission:false,current_native_acceptance:false}};
+return JSON.stringify(result,null,2)+"\n";
+};

@@ -1,0 +1,358 @@
+{
+  "schema": "p196.native8.statement-preserving-two-source-pairs.v1",
+  "source": {
+    "commit": "30d8b5d369e68cfa99fa737435fa9f1115a3f149",
+    "tree": "6b1a20c08d9e0e999f8ea4ced7f040848fccef9e",
+    "lean_tree": "28ab62156c550b035bc26f1174b500066745659c",
+    "files": 133437,
+    "modules": 7526
+  },
+  "compiler": {
+    "repository": "leanprover/lean4",
+    "commit": "6caaee842e9495688c1567e78c0e68dbb96942aa"
+  },
+  "pairs": [
+    {
+      "path": "lean/P196/Certificates/Graphs/ClosedWalkBound/Euler.lean",
+      "module": "P196.Certificates.Graphs.ClosedWalkBound.Euler",
+      "mode": "100644",
+      "type": "blob",
+      "before": {
+        "bytes": 10468,
+        "sha256": "610338fb9e0300be0fd76021fab8140547ad9bb28305567c6ccd30f1077223ab",
+        "git_blob": "1ccdc95f801fd6f57f93cea345d19ddd49e81930"
+      },
+      "after": {
+        "bytes": 10996,
+        "sha256": "c231dd7847a8e807227512725bfe0f23f62f0a24d2ec39e4e4cd68d782e60085",
+        "git_blob": "9a3126ab91ec0b2a411555e100df833ff99c518d"
+      },
+      "before_utf8": "import P196.Certificates.Graphs.ClosedWalkBound.Counts\n\n/-! Euler reconstruction from balanced edge copies with the support of\nan actual closed walk. Parallel labels and repeated copies are preserved\nby a list permutation, rather than only by a support equality. -/\n\nnamespace PaperClosedWalkBound\n\nopen P196.PaperAdjacentTransferCounts\n\nnamespace Euler\n\nvariable {V E : Type} [DecidableEq V] [DecidableEq E] (G : FiniteGraph V E)\n\ntheorem sumOn_perm {α : Type} (f : α→Int) {xs ys : List α} (h : xs.Perm ys) :\n    sumOn xs f=sumOn ys f := by\n  induction h with\n  | nil => rfl\n  | cons a h ih => simp only [sumOn,ih]\n  | swap a b xs => simp only [sumOn]; omega\n  | trans h₁ h₂ ih₁ ih₂ => exact ih₁.trans ih₂\n\ntheorem chain_append {s u t : V} {a b : List E}\n    (ha : G.Chain s u a) (hb : G.Chain u t b) : G.Chain s t (a++b) := by\n  induction a generalizing s with\n  | nil => have he : s=u := ha; subst s; exact hb\n  | cons e es ih => exact ⟨ha.1,ha.2.1,ih ha.2.2⟩\n\ntheorem split_edge {s t : V} {xs : List E} {e : E}\n    (hc : G.Chain s t xs) (he : e∈xs) :\n    ∃ a b,xs=a++e::b ∧ G.Chain s (G.source e) a ∧ e∈G.edges ∧ G.Chain (G.target e) t b := by\n  induction xs generalizing s with\n  | nil => simp at he\n  | cons d ds ih =>\n    rcases List.mem_cons.mp he with heq|hem\n    · subst d\n      exact ⟨[],ds,rfl,hc.2.1.symm,hc.1,hc.2.2⟩\n    · obtain ⟨a,b,hab,ha,hed,hb⟩:=ih hc.2.2 hem\n      refine ⟨d::a,b,?_,⟨hc.1,hc.2.1,ha⟩,hed,hb⟩\n      simp only [List.cons_append,hab]\n\ndef OnClosed (s : V) (xs : List E) (v : V) : Prop :=\n  ∃ a b,xs=a++b ∧ G.Chain s v a ∧ G.Chain v s b\n\ntheorem onClosed_start {s : V} {xs : List E} (hc : G.Chain s s xs) : OnClosed G s xs s :=\n  ⟨[],xs,rfl,rfl,hc⟩\n\ntheorem onClosed_source {s : V} {xs : List E} (hc : G.Chain s s xs) {e : E} (he : e∈xs) :\n    OnClosed G s xs (G.source e) := by\n  obtain ⟨a,b,hab,ha,he',hb⟩:=split_edge G hc he\n  exact ⟨a,e::b,hab,ha,he',rfl,hb⟩\n\ntheorem onClosed_target {s : V} {xs : List E} (hc : G.Chain s s xs) {e : E} (he : e∈xs) :\n    OnClosed G s xs (G.target e) := by\n  obtain ⟨a,b,hab,ha,he',hb⟩:=split_edge G hc he\n  refine ⟨a++[e],b,?_,chain_append G ha ⟨he',rfl,rfl⟩,hb⟩\n  simpa only [List.append_assoc,List.singleton_append] using hab\n\ndef Balanced (xs : List E) : Prop := ∀ v,sumOn xs (flow G v)=0\n\ntheorem balanced_of_filters (xs : List E)\n    (h : ∀ v,(xs.filter (fun e=>decide (G.source e=v))).length=\n      (xs.filter (fun e=>decide (G.target e=v))).length) : Balanced G xs := by\n  intro v\n  rw [flow_filter_balance,h v,Int.sub_self]\n\ntheorem closed_balance {s : V} {xs : List E} (h : G.Chain s s xs) : Balanced G xs := by\n  intro v\n  rw [chain_flow G s s v xs h,Int.sub_self]\n\ntheorem remaining_balance {s : V} {xs rest copies : List E}\n    (h : G.Chain s s xs) (hp : (xs++rest).Perm copies) (hb : Balanced G copies) :\n    Balanced G rest := by\n  intro v\n  have hh:=sumOn_perm (flow G v) hp\n  rw [sumOn_append,closed_balance G h v,hb v] at hh\n  simpa only [Int.zero_add] using hh\n\ntheorem no_out_count (rest : List E) (t : V)\n    (h : ∀ e,e∈rest → G.source e≠t) :\n    (rest.filter (fun e=>decide (G.source e=t))).length=0 := by\n  apply List.length_eq_zero_iff.mpr\n  apply List.filter_eq_nil_iff.mpr\n  intro e he\n  simpa only [decide_eq_true_eq] using h e he\n\ntheorem maximal_trail (copies : List E) (s : V) (hcopies : copies⊆G.edges) :\n    ∃ t xs rest,G.Chain s t xs ∧ (xs++rest).Perm copies ∧\n      ∀ e,e∈rest → G.source e≠t := by\n  let Good (n : Nat) := ∃ t xs rest,xs.length=n ∧ G.Chain s t xs ∧ (xs++rest).Perm copies\n  have hinit : ∃ n,n≤copies.length ∧ Good n :=\n    ⟨0,Nat.zero_le _,s,[],copies,rfl,rfl,List.Perm.refl _⟩\n  obtain ⟨n,hn,⟨t,xs,rest,hlen,hchain,hperm⟩,hmax⟩:=bounded_max_exists Good copies.length hinit\n  refine ⟨t,xs,rest,hchain,hperm,?_⟩\n  intro e he hs\n  have heg : e∈G.edges := hcopies (hperm.mem_iff.mp (List.mem_append.mpr (Or.inr he)))\n  have hsingle : G.Chain t (G.target e) [e] := ⟨heg,hs,rfl⟩\n  have hcnew := chain_append G hchain hsingle\n  have hp : ([e]++rest.erase e).Perm rest := (List.perm_cons_erase he).symm\n  have hpnew : ((xs++[e])++rest.erase e).Perm copies := by\n    simpa only [List.append_assoc] using (hp.append_left xs).trans hperm\n  have hlennew : (xs++[e]).length=n+1 := by simp only [List.length_append,List.length_singleton,hlen]\n  have hbound : n+1≤copies.length := by\n    have hh:=hpnew.length_eq\n    simp only [List.length_append,hlennew] at hh\n    omega\n  have hh:=hmax (n+1) hbound ⟨G.target e,xs++[e],rest.erase e,hlennew,hcnew,hpnew⟩\n  omega\n\ntheorem stopped_trail_closed {copies xs rest : List E} {s t : V}\n    (hb : Balanced G copies) (hc : G.Chain s t xs) (hp : (xs++rest).Perm copies)\n    (hstop : ∀ e,e∈rest → G.source e≠t) : s=t := by\n  by_cases hst : s=t\n  · exact hst\n  · have hflow := chain_flow G s t t xs hc\n    simp only [hst,if_false,if_true,Int.zero_sub] at hflow\n    have hrest := flow_filter_balance G rest t\n    rw [no_out_count G rest t hstop] at hrest\n    have hnonpos : sumOn rest (flow G t)≤0 := by omega\n    have hsum := sumOn_perm (flow G t) hp\n    rw [sumOn_append,hflow,hb t] at hsum\n    omega\n\ntheorem closed_subtour (copies : List E) (s : V) (hcopies : copies⊆G.edges)\n    (hb : Balanced G copies) :\n    ∃ xs rest,G.Chain s s xs ∧ (xs++rest).Perm copies ∧\n      ∀ e,e∈rest → G.source e≠s := by\n  obtain ⟨t,xs,rest,hc,hp,hs⟩:=maximal_trail G copies s hcopies\n  have he := stopped_trail_closed G hb hc hp hs\n  subst t\n  exact ⟨xs,rest,hc,hp,hs⟩\n\ntheorem chain_sources_onClosed {s a b : V} {xs path copies : List E}\n    (hclosed : G.Chain s s xs) (hpath : G.Chain a b path) (hmem : path⊆copies)\n    (hstart : OnClosed G s xs a)\n    (hused : ∀ e,e∈copies → OnClosed G s xs (G.source e) → e∈xs) :\n    ∀ e,e∈path → OnClosed G s xs (G.source e) := by\n  induction path generalizing a with\n  | nil => simp\n  | cons d ds ih =>\n    have hs : OnClosed G s xs (G.source d) := by rw [hpath.2.1]; exact hstart\n    have hd : d∈xs := hused d (hmem (by simp)) hs\n    have hn := onClosed_target G hclosed hd\n    have ht := ih hpath.2.2 (fun e he=>hmem (List.mem_cons_of_mem d he)) hn\n    intro e he\n    rcases List.mem_cons.mp he with heq|het\n    · exact heq ▸ hs\n    · exact ht e het\n\ntheorem remaining_touches {s : V} {w xs rest copies : List E}\n    (hw : G.Chain s s w) (hxs : G.Chain s s xs) (hp : (xs++rest).Perm copies)\n    (hsupport : ∀ e,e∈copies ↔ e∈w) (hr : rest≠[]) :\n    ∃ v,OnClosed G s xs v ∧ ∃ e,e∈rest ∧ G.source e=v := by\n  classical\n  apply Classical.byContradiction\n  intro hno\n  have hnone (e : E) (he : e∈rest) : ¬OnClosed G s xs (G.source e) := by\n    intro hv\n    exact hno ⟨G.source e,hv,e,he,rfl⟩\n  have hused (e : E) (he : e∈copies) (hv : OnClosed G s xs (G.source e)) : e∈xs := by\n    have hm := hp.mem_iff.mpr he\n    rcases List.mem_append.mp hm with hx|hr'\n    · exact hx\n    · exact False.elim (hnone e hr' hv)\n  have hmem : w⊆copies := fun e he=>(hsupport e).mpr he\n  have hseen := chain_sources_onClosed G hxs hw hmem (onClosed_start G hxs) hused\n  cases rest with\n  | nil => contradiction\n  | cons e es =>\n    have her : e∈e::es := by simp\n    have hec : e∈copies := hp.mem_iff.mp (List.mem_append.mpr (Or.inr her))\n    exact hnone e her (hseen e ((hsupport e).mp hec))\n\ntheorem reconstruct (copies w : List E) (s : V) (hw : G.Chain s s w)\n    (hcopies : copies⊆G.edges) (hsupport : ∀ e,e∈copies ↔ e∈w)\n    (hb : Balanced G copies) : ∃ xs,G.Chain s s xs ∧ xs.Perm copies := by\n  classical\n  let Good (n : Nat) := ∃ xs rest,xs.length=n ∧ G.Chain s s xs ∧ (xs++rest).Perm copies\n  have hinit : ∃ n,n≤copies.length ∧ Good n :=\n    ⟨0,Nat.zero_le _,[],copies,rfl,rfl,List.Perm.refl _⟩\n  obtain ⟨n,hn,⟨xs,rest,hlen,hchain,hperm⟩,hmax⟩:=bounded_max_exists Good copies.length hinit\n  have hrestnil : rest=[] := by\n    apply Classical.byContradiction\n    intro hrest\n    obtain ⟨v,hv,e,he,hes⟩:=remaining_touches G hw hchain hperm hsupport hrest\n    have hrestG : rest⊆G.edges := fun d hd=>\n      hcopies (hperm.mem_iff.mp (List.mem_append.mpr (Or.inr hd)))\n    have hrestB := remaining_balance G hchain hperm hb\n    obtain ⟨cycle,remaining,hcycle,hcyclePerm,hstop⟩:=closed_subtour G rest v hrestG hrestB\n    have hcyclene : cycle≠[] := by\n      intro hz\n      have hpr : remaining.Perm rest := by simpa only [hz,List.nil_append] using hcyclePerm\n      exact hstop e (hpr.mem_iff.mpr he) hes\n    have hcyclepos : 0<cycle.length := List.length_pos_iff.mpr hcyclene\n    obtain ⟨a,b,hab,ha,hb'⟩:=hv\n    have hnewchain : G.Chain s s ((a++cycle)++b) :=\n      chain_append G (chain_append G ha hcycle) hb'\n    have hswap : (((a++cycle)++b)++remaining).Perm ((a++b)++(cycle++remaining)) := by\n      have hh : (cycle++b).Perm (b++cycle) := List.perm_append_comm\n      simpa only [List.append_assoc] using (hh.append_left a).append_right remaining\n    have hnewperm : (((a++cycle)++b)++remaining).Perm copies :=\n      hswap.trans ((hcyclePerm.append_left (a++b)).trans (by simpa only [←hab] using hperm))\n    have holdlen : a.length+b.length=n := by simpa only [hab,List.length_append] using hlen\n    have hnewlen : ((a++cycle)++b).length=n+cycle.length := by\n      simp only [List.length_append]\n      omega\n    have hbound : n+cycle.length≤copies.length := by\n      have hh:=hnewperm.length_eq\n      simp only [List.length_append,hnewlen] at hh\n      omega\n    have hh := hmax (n+cycle.length) hbound\n      ⟨(a++cycle)++b,remaining,hnewlen,hnewchain,hnewperm⟩\n    omega\n  refine ⟨xs,hchain,?_⟩\n  simpa only [hrestnil,List.append_nil] using hperm\n\nend Euler\n\n/-- Balanced edge multiplicities on the exact support of an actual\nclosed walk admit an actual Euler walk, retaining every edge copy. -/\ntheorem euler_reconstruction {V E : Type} [DecidableEq V] [DecidableEq E]\n    (G : FiniteGraph V E) (s : V) (w copies : List E) (hw : G.Chain s s w)\n    (hcopies : copies⊆G.edges) (hsupport : ∀ e,e∈copies ↔ e∈w)\n    (hbalance : ∀ v,(copies.filter (fun e=>decide (G.source e=v))).length=\n      (copies.filter (fun e=>decide (G.target e=v))).length) :\n    ∃ out,G.Chain s s out ∧ out.Perm copies := by\n  exact Euler.reconstruct G copies w s hw hcopies hsupport (Euler.balanced_of_filters G copies hbalance)\n\nend PaperClosedWalkBound\n\n#print axioms PaperClosedWalkBound.euler_reconstruction\n",
+      "after_utf8": "import P196.Certificates.Graphs.ClosedWalkBound.Counts\n\n/-! Euler reconstruction from balanced edge copies with the support of\nan actual closed walk. Parallel labels and repeated copies are preserved\nby a list permutation, rather than only by a support equality. -/\n\nnamespace PaperClosedWalkBound\n\nopen P196.PaperAdjacentTransferCounts\n\nnamespace Euler\n\nvariable {V E : Type} [DecidableEq V] [DecidableEq E] (G : FiniteGraph V E)\n\ntheorem sumOn_perm {α : Type} (f : α→Int) {xs ys : List α} (h : xs.Perm ys) :\n    sumOn xs f=sumOn ys f := by\n  induction h with\n  | nil => rfl\n  | cons a h ih => simp only [sumOn,ih]\n  | swap a b xs => simp only [sumOn]; omega\n  | trans h₁ h₂ ih₁ ih₂ => exact ih₁.trans ih₂\n\ntheorem chain_append {s u t : V} {a b : List E}\n    (ha : G.Chain s u a) (hb : G.Chain u t b) : G.Chain s t (a++b) := by\n  have _vertexDecidableEq : DecidableEq V := inferInstance\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n  induction a generalizing s with\n  | nil => have he : s=u := ha; subst s; exact hb\n  | cons e es ih => exact ⟨ha.1,ha.2.1,ih ha.2.2⟩\n\ntheorem split_edge {s t : V} {xs : List E} {e : E}\n    (hc : G.Chain s t xs) (he : e∈xs) :\n    ∃ a b,xs=a++e::b ∧ G.Chain s (G.source e) a ∧ e∈G.edges ∧ G.Chain (G.target e) t b := by\n  have _vertexDecidableEq : DecidableEq V := inferInstance\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n  induction xs generalizing s with\n  | nil => simp at he\n  | cons d ds ih =>\n    rcases List.mem_cons.mp he with heq|hem\n    · subst d\n      exact ⟨[],ds,rfl,hc.2.1.symm,hc.1,hc.2.2⟩\n    · obtain ⟨a,b,hab,ha,hed,hb⟩:=ih hc.2.2 hem\n      refine ⟨d::a,b,?_,⟨hc.1,hc.2.1,ha⟩,hed,hb⟩\n      simp only [List.cons_append,hab]\n\ndef OnClosed (s : V) (xs : List E) (v : V) : Prop :=\n  ∃ a b,xs=a++b ∧ G.Chain s v a ∧ G.Chain v s b\n\ntheorem onClosed_start {s : V} {xs : List E} (hc : G.Chain s s xs) : OnClosed G s xs s := by\n  have _vertexDecidableEq : DecidableEq V := inferInstance\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n  exact ⟨[],xs,rfl,rfl,hc⟩\n\ntheorem onClosed_source {s : V} {xs : List E} (hc : G.Chain s s xs) {e : E} (he : e∈xs) :\n    OnClosed G s xs (G.source e) := by\n  obtain ⟨a,b,hab,ha,he',hb⟩:=split_edge G hc he\n  exact ⟨a,e::b,hab,ha,he',rfl,hb⟩\n\ntheorem onClosed_target {s : V} {xs : List E} (hc : G.Chain s s xs) {e : E} (he : e∈xs) :\n    OnClosed G s xs (G.target e) := by\n  obtain ⟨a,b,hab,ha,he',hb⟩:=split_edge G hc he\n  refine ⟨a++[e],b,?_,chain_append G ha ⟨he',rfl,rfl⟩,hb⟩\n  simpa only [List.append_assoc,List.singleton_append] using hab\n\ndef Balanced (xs : List E) : Prop := ∀ v,sumOn xs (flow G v)=0\n\ntheorem balanced_of_filters (xs : List E)\n    (h : ∀ v,(xs.filter (fun e=>decide (G.source e=v))).length=\n      (xs.filter (fun e=>decide (G.target e=v))).length) : Balanced G xs := by\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n  intro v\n  rw [flow_filter_balance,h v,Int.sub_self]\n\ntheorem closed_balance {s : V} {xs : List E} (h : G.Chain s s xs) : Balanced G xs := by\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n  intro v\n  rw [chain_flow G s s v xs h,Int.sub_self]\n\ntheorem remaining_balance {s : V} {xs rest copies : List E}\n    (h : G.Chain s s xs) (hp : (xs++rest).Perm copies) (hb : Balanced G copies) :\n    Balanced G rest := by\n  intro v\n  have hh:=sumOn_perm (flow G v) hp\n  rw [sumOn_append,closed_balance G h v,hb v] at hh\n  simpa only [Int.zero_add] using hh\n\ntheorem no_out_count (rest : List E) (t : V)\n    (h : ∀ e,e∈rest → G.source e≠t) :\n    (rest.filter (fun e=>decide (G.source e=t))).length=0 := by\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n  apply List.length_eq_zero_iff.mpr\n  apply List.filter_eq_nil_iff.mpr\n  intro e he\n  simpa only [decide_eq_true_eq] using h e he\n\ntheorem maximal_trail (copies : List E) (s : V) (hcopies : copies⊆G.edges) :\n    ∃ t xs rest,G.Chain s t xs ∧ (xs++rest).Perm copies ∧\n      ∀ e,e∈rest → G.source e≠t := by\n  let Good (n : Nat) := ∃ t xs rest,xs.length=n ∧ G.Chain s t xs ∧ (xs++rest).Perm copies\n  have hinit : ∃ n,n≤copies.length ∧ Good n :=\n    ⟨0,Nat.zero_le _,s,[],copies,rfl,rfl,List.Perm.refl _⟩\n  obtain ⟨n,hn,⟨t,xs,rest,hlen,hchain,hperm⟩,hmax⟩:=bounded_max_exists Good copies.length hinit\n  refine ⟨t,xs,rest,hchain,hperm,?_⟩\n  intro e he hs\n  have heg : e∈G.edges := hcopies (hperm.mem_iff.mp (List.mem_append.mpr (Or.inr he)))\n  have hsingle : G.Chain t (G.target e) [e] := ⟨heg,hs,rfl⟩\n  have hcnew := chain_append G hchain hsingle\n  have hp : ([e]++rest.erase e).Perm rest := (List.perm_cons_erase he).symm\n  have hpnew : ((xs++[e])++rest.erase e).Perm copies := by\n    simpa only [List.append_assoc] using (hp.append_left xs).trans hperm\n  have hlennew : (xs++[e]).length=n+1 := by simp only [List.length_append,List.length_singleton,hlen]\n  have hbound : n+1≤copies.length := by\n    have hh:=hpnew.length_eq\n    simp only [List.length_append,hlennew] at hh\n    omega\n  have hh:=hmax (n+1) hbound ⟨G.target e,xs++[e],rest.erase e,hlennew,hcnew,hpnew⟩\n  omega\n\ntheorem stopped_trail_closed {copies xs rest : List E} {s t : V}\n    (hb : Balanced G copies) (hc : G.Chain s t xs) (hp : (xs++rest).Perm copies)\n    (hstop : ∀ e,e∈rest → G.source e≠t) : s=t := by\n  by_cases hst : s=t\n  · exact hst\n  · have hflow := chain_flow G s t t xs hc\n    simp only [hst,if_false,if_true,Int.zero_sub] at hflow\n    have hrest := flow_filter_balance G rest t\n    rw [no_out_count G rest t hstop] at hrest\n    have hnonpos : sumOn rest (flow G t)≤0 := by omega\n    have hsum := sumOn_perm (flow G t) hp\n    rw [sumOn_append,hflow,hb t] at hsum\n    omega\n\ntheorem closed_subtour (copies : List E) (s : V) (hcopies : copies⊆G.edges)\n    (hb : Balanced G copies) :\n    ∃ xs rest,G.Chain s s xs ∧ (xs++rest).Perm copies ∧\n      ∀ e,e∈rest → G.source e≠s := by\n  obtain ⟨t,xs,rest,hc,hp,hs⟩:=maximal_trail G copies s hcopies\n  have he := stopped_trail_closed G hb hc hp hs\n  subst t\n  exact ⟨xs,rest,hc,hp,hs⟩\n\ntheorem chain_sources_onClosed {s a b : V} {xs path copies : List E}\n    (hclosed : G.Chain s s xs) (hpath : G.Chain a b path) (hmem : path⊆copies)\n    (hstart : OnClosed G s xs a)\n    (hused : ∀ e,e∈copies → OnClosed G s xs (G.source e) → e∈xs) :\n    ∀ e,e∈path → OnClosed G s xs (G.source e) := by\n  induction path generalizing a with\n  | nil => simp\n  | cons d ds ih =>\n    have hs : OnClosed G s xs (G.source d) := by rw [hpath.2.1]; exact hstart\n    have hd : d∈xs := hused d (hmem (by simp)) hs\n    have hn := onClosed_target G hclosed hd\n    have ht := ih hpath.2.2 (fun e he=>hmem (List.mem_cons_of_mem d he)) hn\n    intro e he\n    rcases List.mem_cons.mp he with heq|het\n    · exact heq ▸ hs\n    · exact ht e het\n\ntheorem remaining_touches {s : V} {w xs rest copies : List E}\n    (hw : G.Chain s s w) (hxs : G.Chain s s xs) (hp : (xs++rest).Perm copies)\n    (hsupport : ∀ e,e∈copies ↔ e∈w) (hr : rest≠[]) :\n    ∃ v,OnClosed G s xs v ∧ ∃ e,e∈rest ∧ G.source e=v := by\n  classical\n  apply Classical.byContradiction\n  intro hno\n  have hnone (e : E) (he : e∈rest) : ¬OnClosed G s xs (G.source e) := by\n    intro hv\n    exact hno ⟨G.source e,hv,e,he,rfl⟩\n  have hused (e : E) (he : e∈copies) (hv : OnClosed G s xs (G.source e)) : e∈xs := by\n    have hm := hp.mem_iff.mpr he\n    rcases List.mem_append.mp hm with hx|hr'\n    · exact hx\n    · exact False.elim (hnone e hr' hv)\n  have hmem : w⊆copies := fun e he=>(hsupport e).mpr he\n  have hseen := chain_sources_onClosed G hxs hw hmem (onClosed_start G hxs) hused\n  cases rest with\n  | nil => contradiction\n  | cons e es =>\n    have her : e∈e::es := by simp\n    have hec : e∈copies := hp.mem_iff.mp (List.mem_append.mpr (Or.inr her))\n    exact hnone e her (hseen e ((hsupport e).mp hec))\n\ntheorem reconstruct (copies w : List E) (s : V) (hw : G.Chain s s w)\n    (hcopies : copies⊆G.edges) (hsupport : ∀ e,e∈copies ↔ e∈w)\n    (hb : Balanced G copies) : ∃ xs,G.Chain s s xs ∧ xs.Perm copies := by\n  classical\n  let Good (n : Nat) := ∃ xs rest,xs.length=n ∧ G.Chain s s xs ∧ (xs++rest).Perm copies\n  have hinit : ∃ n,n≤copies.length ∧ Good n :=\n    ⟨0,Nat.zero_le _,[],copies,rfl,rfl,List.Perm.refl _⟩\n  obtain ⟨n,hn,⟨xs,rest,hlen,hchain,hperm⟩,hmax⟩:=bounded_max_exists Good copies.length hinit\n  have hrestnil : rest=[] := by\n    apply Classical.byContradiction\n    intro hrest\n    obtain ⟨v,hv,e,he,hes⟩:=remaining_touches G hw hchain hperm hsupport hrest\n    have hrestG : rest⊆G.edges := fun d hd=>\n      hcopies (hperm.mem_iff.mp (List.mem_append.mpr (Or.inr hd)))\n    have hrestB := remaining_balance G hchain hperm hb\n    obtain ⟨cycle,remaining,hcycle,hcyclePerm,hstop⟩:=closed_subtour G rest v hrestG hrestB\n    have hcyclene : cycle≠[] := by\n      intro hz\n      have hpr : remaining.Perm rest := by simpa only [hz,List.nil_append] using hcyclePerm\n      exact hstop e (hpr.mem_iff.mpr he) hes\n    have hcyclepos : 0<cycle.length := List.length_pos_iff.mpr hcyclene\n    obtain ⟨a,b,hab,ha,hb'⟩:=hv\n    have hnewchain : G.Chain s s ((a++cycle)++b) :=\n      chain_append G (chain_append G ha hcycle) hb'\n    have hswap : (((a++cycle)++b)++remaining).Perm ((a++b)++(cycle++remaining)) := by\n      have hh : (cycle++b).Perm (b++cycle) := List.perm_append_comm\n      simpa only [List.append_assoc] using (hh.append_left a).append_right remaining\n    have hnewperm : (((a++cycle)++b)++remaining).Perm copies :=\n      hswap.trans ((hcyclePerm.append_left (a++b)).trans (by simpa only [←hab] using hperm))\n    have holdlen : a.length+b.length=n := by simpa only [hab,List.length_append] using hlen\n    have hnewlen : ((a++cycle)++b).length=n+cycle.length := by\n      simp only [List.length_append]\n      omega\n    have hbound : n+cycle.length≤copies.length := by\n      have hh:=hnewperm.length_eq\n      simp only [List.length_append,hnewlen] at hh\n      omega\n    have hh := hmax (n+cycle.length) hbound\n      ⟨(a++cycle)++b,remaining,hnewlen,hnewchain,hnewperm⟩\n    omega\n  refine ⟨xs,hchain,?_⟩\n  simpa only [hrestnil,List.append_nil] using hperm\n\nend Euler\n\n/-- Balanced edge multiplicities on the exact support of an actual\nclosed walk admit an actual Euler walk, retaining every edge copy. -/\ntheorem euler_reconstruction {V E : Type} [DecidableEq V] [DecidableEq E]\n    (G : FiniteGraph V E) (s : V) (w copies : List E) (hw : G.Chain s s w)\n    (hcopies : copies⊆G.edges) (hsupport : ∀ e,e∈copies ↔ e∈w)\n    (hbalance : ∀ v,(copies.filter (fun e=>decide (G.source e=v))).length=\n      (copies.filter (fun e=>decide (G.target e=v))).length) :\n    ∃ out,G.Chain s s out ∧ out.Perm copies := by\n  exact Euler.reconstruct G copies w s hw hcopies hsupport (Euler.balanced_of_filters G copies hbalance)\n\nend PaperClosedWalkBound\n\n#print axioms PaperClosedWalkBound.euler_reconstruction\n",
+      "span_coordinate": "JavaScript UTF-16 code units in complete before_utf8",
+      "spans": [
+        {
+          "name": "chain_append",
+          "offset": 825,
+          "old_text": " by\n",
+          "new_text": " by\n  have _vertexDecidableEq : DecidableEq V := inferInstance\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n",
+          "instances": [
+            "V",
+            "E"
+          ],
+          "hypothesis": null
+        },
+        {
+          "name": "split_edge",
+          "offset": 1144,
+          "old_text": " by\n",
+          "new_text": " by\n  have _vertexDecidableEq : DecidableEq V := inferInstance\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n",
+          "instances": [
+            "V",
+            "E"
+          ],
+          "hypothesis": null
+        },
+        {
+          "name": "onClosed_start",
+          "offset": 1659,
+          "old_text": "\n  ⟨[],xs,rfl,rfl,hc⟩",
+          "new_text": " by\n  have _vertexDecidableEq : DecidableEq V := inferInstance\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n  exact ⟨[],xs,rfl,rfl,hc⟩",
+          "instances": [
+            "V",
+            "E"
+          ],
+          "hypothesis": null
+        },
+        {
+          "name": "balanced_of_filters",
+          "offset": 2443,
+          "old_text": " by\n",
+          "new_text": " by\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n",
+          "instances": [
+            "E"
+          ],
+          "hypothesis": null
+        },
+        {
+          "name": "closed_balance",
+          "offset": 2586,
+          "old_text": " by\n",
+          "new_text": " by\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n",
+          "instances": [
+            "E"
+          ],
+          "hypothesis": null
+        },
+        {
+          "name": "no_out_count",
+          "offset": 3092,
+          "old_text": " by\n",
+          "new_text": " by\n  have _edgeDecidableEq : DecidableEq E := inferInstance\n",
+          "instances": [
+            "E"
+          ],
+          "hypothesis": null
+        }
+      ],
+      "headers": [
+        {
+          "kind": "theorem",
+          "name": "sumOn_perm",
+          "header": "theorem sumOn_perm {α : Type} (f : α→Int) {xs ys : List α} (h : xs.Perm ys) :\n    sumOn xs f=sumOn ys f :="
+        },
+        {
+          "kind": "theorem",
+          "name": "chain_append",
+          "header": "theorem chain_append {s u t : V} {a b : List E}\n    (ha : G.Chain s u a) (hb : G.Chain u t b) : G.Chain s t (a++b) :="
+        },
+        {
+          "kind": "theorem",
+          "name": "split_edge",
+          "header": "theorem split_edge {s t : V} {xs : List E} {e : E}\n    (hc : G.Chain s t xs) (he : e∈xs) :\n    ∃ a b,xs=a++e::b ∧ G.Chain s (G.source e) a ∧ e∈G.edges ∧ G.Chain (G.target e) t b :="
+        },
+        {
+          "kind": "def",
+          "name": "OnClosed",
+          "header": "def OnClosed (s : V) (xs : List E) (v : V) : Prop :="
+        },
+        {
+          "kind": "theorem",
+          "name": "onClosed_start",
+          "header": "theorem onClosed_start {s : V} {xs : List E} (hc : G.Chain s s xs) : OnClosed G s xs s :="
+        },
+        {
+          "kind": "theorem",
+          "name": "onClosed_source",
+          "header": "theorem onClosed_source {s : V} {xs : List E} (hc : G.Chain s s xs) {e : E} (he : e∈xs) :\n    OnClosed G s xs (G.source e) :="
+        },
+        {
+          "kind": "theorem",
+          "name": "onClosed_target",
+          "header": "theorem onClosed_target {s : V} {xs : List E} (hc : G.Chain s s xs) {e : E} (he : e∈xs) :\n    OnClosed G s xs (G.target e) :="
+        },
+        {
+          "kind": "def",
+          "name": "Balanced",
+          "header": "def Balanced (xs : List E) : Prop :="
+        },
+        {
+          "kind": "theorem",
+          "name": "balanced_of_filters",
+          "header": "theorem balanced_of_filters (xs : List E)\n    (h : ∀ v,(xs.filter (fun e=>decide (G.source e=v))).length=\n      (xs.filter (fun e=>decide (G.target e=v))).length) : Balanced G xs :="
+        },
+        {
+          "kind": "theorem",
+          "name": "closed_balance",
+          "header": "theorem closed_balance {s : V} {xs : List E} (h : G.Chain s s xs) : Balanced G xs :="
+        },
+        {
+          "kind": "theorem",
+          "name": "remaining_balance",
+          "header": "theorem remaining_balance {s : V} {xs rest copies : List E}\n    (h : G.Chain s s xs) (hp : (xs++rest).Perm copies) (hb : Balanced G copies) :\n    Balanced G rest :="
+        },
+        {
+          "kind": "theorem",
+          "name": "no_out_count",
+          "header": "theorem no_out_count (rest : List E) (t : V)\n    (h : ∀ e,e∈rest → G.source e≠t) :\n    (rest.filter (fun e=>decide (G.source e=t))).length=0 :="
+        },
+        {
+          "kind": "theorem",
+          "name": "maximal_trail",
+          "header": "theorem maximal_trail (copies : List E) (s : V) (hcopies : copies⊆G.edges) :\n    ∃ t xs rest,G.Chain s t xs ∧ (xs++rest).Perm copies ∧\n      ∀ e,e∈rest → G.source e≠t :="
+        },
+        {
+          "kind": "theorem",
+          "name": "stopped_trail_closed",
+          "header": "theorem stopped_trail_closed {copies xs rest : List E} {s t : V}\n    (hb : Balanced G copies) (hc : G.Chain s t xs) (hp : (xs++rest).Perm copies)\n    (hstop : ∀ e,e∈rest → G.source e≠t) : s=t :="
+        },
+        {
+          "kind": "theorem",
+          "name": "closed_subtour",
+          "header": "theorem closed_subtour (copies : List E) (s : V) (hcopies : copies⊆G.edges)\n    (hb : Balanced G copies) :\n    ∃ xs rest,G.Chain s s xs ∧ (xs++rest).Perm copies ∧\n      ∀ e,e∈rest → G.source e≠s :="
+        },
+        {
+          "kind": "theorem",
+          "name": "chain_sources_onClosed",
+          "header": "theorem chain_sources_onClosed {s a b : V} {xs path copies : List E}\n    (hclosed : G.Chain s s xs) (hpath : G.Chain a b path) (hmem : path⊆copies)\n    (hstart : OnClosed G s xs a)\n    (hused : ∀ e,e∈copies → OnClosed G s xs (G.source e) → e∈xs) :\n    ∀ e,e∈path → OnClosed G s xs (G.source e) :="
+        },
+        {
+          "kind": "theorem",
+          "name": "remaining_touches",
+          "header": "theorem remaining_touches {s : V} {w xs rest copies : List E}\n    (hw : G.Chain s s w) (hxs : G.Chain s s xs) (hp : (xs++rest).Perm copies)\n    (hsupport : ∀ e,e∈copies ↔ e∈w) (hr : rest≠[]) :\n    ∃ v,OnClosed G s xs v ∧ ∃ e,e∈rest ∧ G.source e=v :="
+        },
+        {
+          "kind": "theorem",
+          "name": "reconstruct",
+          "header": "theorem reconstruct (copies w : List E) (s : V) (hw : G.Chain s s w)\n    (hcopies : copies⊆G.edges) (hsupport : ∀ e,e∈copies ↔ e∈w)\n    (hb : Balanced G copies) : ∃ xs,G.Chain s s xs ∧ xs.Perm copies :="
+        },
+        {
+          "kind": "theorem",
+          "name": "euler_reconstruction",
+          "header": "theorem euler_reconstruction {V E : Type} [DecidableEq V] [DecidableEq E]\n    (G : FiniteGraph V E) (s : V) (w copies : List E) (hw : G.Chain s s w)\n    (hcopies : copies⊆G.edges) (hsupport : ∀ e,e∈copies ↔ e∈w)\n    (hbalance : ∀ v,(copies.filter (fun e=>decide (G.source e=v))).length=\n      (copies.filter (fun e=>decide (G.target e=v))).length) :\n    ∃ out,G.Chain s s out ∧ out.Perm copies :="
+        }
+      ],
+      "full_inverse": true
+    },
+    {
+      "path": "lean/P196/Periodic/Bulk/BulkArithmetic/Orders.lean",
+      "module": "P196.Periodic.Bulk.BulkArithmetic.Orders",
+      "mode": "100644",
+      "type": "blob",
+      "before": {
+        "bytes": 5791,
+        "sha256": "50821cc074968ab569b2f40fc2548bddb69b858debce0d15251ef974ead2e4ca",
+        "git_blob": "c3de83541817bb041a38126c8773a69f4181061e"
+      },
+      "after": {
+        "bytes": 5806,
+        "sha256": "58ec7af8b6a367323fb4bae3e87ee7de9964b144783e97dc0fc53e72daae4ab8",
+        "git_blob": "e2da1e8296922773b9deb8368eaa133b94572b7a"
+      },
+      "before_utf8": "import P196.Periodic.Bulk.BulkArithmetic.Recurrence\n\n/-! The exact least labeled and complementary-pair periods, and all-time\nlabeled return divisibility. -/\n\nnamespace PaperBulkArithmetic\n\ntheorem least_witness (P : Nat → Prop) (hex : ∃ n, P n) :\n    ∃ n, P n ∧ ∀ m, P m → n≤m := by\n  obtain ⟨n,hn⟩ := hex\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n      by_cases he : ∃ m, m<n ∧ P m\n      · obtain ⟨m,hm,hp⟩ := he\n        exact ih m hm hp\n      · refine ⟨n,hn,?_⟩\n        intro m hm\n        by_cases hmn : m<n\n        · exact False.elim (he ⟨m,hmn,hm⟩)\n        · omega\n\nnoncomputable def firstPositive (P : Nat → Prop) : Nat := by\n  classical\n  exact if h : ∃ n, 0<n ∧ P n then Classical.choose (least_witness (fun n => 0<n ∧ P n) h) else 0\n\ntheorem firstPositive_spec (P : Nat → Prop) (h : ∃ n, 0<n ∧ P n) :\n    0<firstPositive P ∧ P (firstPositive P) ∧\n      ∀ n, 0<n → P n → firstPositive P≤n := by\n  classical\n  unfold firstPositive\n  rw [dif_pos h]\n  have hs := Classical.choose_spec (least_witness (fun n => 0<n ∧ P n) h)\n  exact ⟨hs.1.1,hs.1.2,fun n hn hp => hs.2 n ⟨hn,hp⟩⟩\n\nnoncomputable def orderTwo (d : Nat) : Nat := firstPositive (fun m => 2^m%d=1)\nnoncomputable def pairOrderTwo (d : Nat) : Nat :=\n  firstPositive (fun m => 2^m%d=1 ∨ 2^m%d=d-1)\n\ntheorem orderTwo_spec (d : Nat) (hd : 1<d) (ho : d%2=1) :\n    0<orderTwo d ∧ 2^(orderTwo d)%d=1 ∧\n      ∀ m, 0<m → 2^m%d=1 → orderTwo d≤m :=\n  firstPositive_spec _ (odd_modulus_period d hd ho)\n\ntheorem pairOrderTwo_spec (d : Nat) (hd : 1<d) (ho : d%2=1) :\n    0<pairOrderTwo d ∧\n      (2^(pairOrderTwo d)%d=1 ∨ 2^(pairOrderTwo d)%d=d-1) ∧\n      ∀ m, 0<m → (2^m%d=1 ∨ 2^m%d=d-1) → pairOrderTwo d≤m := by\n  obtain ⟨m,hm,he⟩ := odd_modulus_period d hd ho\n  exact firstPositive_spec _ ⟨m,hm,Or.inl he⟩\n\ntheorem minus_congruence (d m : Nat) (hd : 1<d) :\n    d∣2^m-1 ↔ 2^m%d=1 := by\n  simpa only [residue,Nat.mul_one] using (labeled_divisibility d 1 m hd).symm\n\ntheorem plus_congruence (d m : Nat) (hd : 1<d) :\n    d∣2^m+1 ↔ 2^m%d=d-1 :=\n  (Nat.mod_eq_sub_iff (a:=2^m) (by omega : 0<1) (by omega : 1≤d)).symm\n\ntheorem labeled_return_congruence (b s m : Nat) (hb : 2≤b) (hs : Interior b s) :\n    Path b s s m ↔ 2^m%denominator (modulus b) s=1 := by\n  rw [labeled_return_iff b s m hb hs,minus_congruence _ _\n    (denominator_gt_one _ _ hs.1 hs.2.1)]\n\ntheorem pair_return_congruence (b s m : Nat) (hb : 2≤b) (hs : Interior b s) :\n    PairReturn b s m ↔\n      2^m%denominator (modulus b) s=1 ∨\n      2^m%denominator (modulus b) s=denominator (modulus b) s-1 := by\n  have hd := denominator_gt_one _ _ hs.1 hs.2.1\n  rw [pair_return_iff b s m hb hs,minus_congruence _ _ hd,plus_congruence _ _ hd]\n\ntheorem primitive_labeled_period (b s v u : Nat) (hb : 2≤b) (hs : Interior b s)\n    (hM : modulus b=2^v*u) (hu : u%2=1) (hr : Periodic b s) :\n    0<orderTwo (denominator (modulus b) s) ∧\n      Path b s s (orderTwo (denominator (modulus b) s)) ∧\n      ∀ m, 0<m → Path b s s m → orderTwo (denominator (modulus b) s)≤m := by\n  have hd := recurrent_denominator b s v u hb hs hM hu hr\n  have ho := orderTwo_spec _ hd.1 hd.2\n  exact ⟨ho.1,(labeled_return_congruence b s _ hb hs).mpr ho.2.1,\n    fun m hm he => ho.2.2 m hm ((labeled_return_congruence b s m hb hs).mp he)⟩\n\ntheorem primitive_pair_period (b s v u : Nat) (hb : 2≤b) (hs : Interior b s)\n    (hM : modulus b=2^v*u) (hu : u%2=1) (hr : Periodic b s) :\n    0<pairOrderTwo (denominator (modulus b) s) ∧\n      PairReturn b s (pairOrderTwo (denominator (modulus b) s)) ∧\n      ∀ m, 0<m → PairReturn b s m → pairOrderTwo (denominator (modulus b) s)≤m := by\n  have hd := recurrent_denominator b s v u hb hs hM hu hr\n  have ho := pairOrderTwo_spec _ hd.1 hd.2\n  exact ⟨ho.1,(pair_return_congruence b s _ hb hs).mpr ho.2.1,\n    fun m hm he => ho.2.2 m hm ((pair_return_congruence b s m hb hs).mp he)⟩\n\ntheorem residue_period_mul (M s p k : Nat) (hs : s<M)\n    (hp : residue M s p=s) : residue M s (p*k)=s := by\n  induction k with\n  | zero => simpa using residue_zero M s hs\n  | succ k ih => rw [Nat.mul_succ,residue_add,ih,hp]\n\ntheorem residue_mod_period (M s p m : Nat) (hs : s<M) (hp : 0<p)\n    (he : residue M s p=s) : residue M s m=residue M s (m%p) := by\n  calc\n    residue M s m=residue M s (p*(m/p)+m%p) := by rw [Nat.div_add_mod]\n    _=residue M (residue M s (p*(m/p))) (m%p) := residue_add M s _ _\n    _=residue M s (m%p) := by rw [residue_period_mul M s p (m/p) hs he]\n\ntheorem orderTwo_divisibility (d : Nat) (hd : 1<d) (ho : d%2=1) (m : Nat) :\n    2^m%d=1 ↔ orderTwo d∣m := by\n  have hs := orderTwo_spec d hd ho\n  have he : residue d 1 (orderTwo d)=1 := by simpa [residue] using hs.2.1\n  have hmod := residue_mod_period d 1 (orderTwo d) m hd hs.1 he\n  have hr : 2^m%d=2^(m%orderTwo d)%d := by simpa [residue] using hmod\n  constructor\n  · intro h\n    have hsmall := Nat.mod_lt m hs.1\n    apply Nat.dvd_of_mod_eq_zero\n    by_cases hz : m%orderTwo d=0\n    · exact hz\n    · have hle := hs.2.2 (m%orderTwo d) (by omega) (by rw [←hr]; exact h)\n      omega\n  · intro h\n    rw [hr,Nat.mod_eq_zero_of_dvd h]\n    exact Nat.mod_eq_of_lt hd\n\ntheorem labeled_return_divisibility (b s v u : Nat) (hb : 2≤b) (hs : Interior b s)\n    (hM : modulus b=2^v*u) (hu : u%2=1) (hr : Periodic b s) (m : Nat) :\n    Path b s s m ↔ orderTwo (denominator (modulus b) s)∣m := by\n  have hd := recurrent_denominator b s v u hb hs hM hu hr\n  rw [labeled_return_congruence b s m hb hs,orderTwo_divisibility _ hd.1 hd.2]\n\nend PaperBulkArithmetic\n\n#print axioms PaperBulkArithmetic.primitive_labeled_period\n#print axioms PaperBulkArithmetic.primitive_pair_period\n#print axioms PaperBulkArithmetic.labeled_return_divisibility\n",
+      "after_utf8": "import P196.Periodic.Bulk.BulkArithmetic.Recurrence\n\n/-! The exact least labeled and complementary-pair periods, and all-time\nlabeled return divisibility. -/\n\nnamespace PaperBulkArithmetic\n\ntheorem least_witness (P : Nat → Prop) (hex : ∃ n, P n) :\n    ∃ n, P n ∧ ∀ m, P m → n≤m := by\n  obtain ⟨n,hn⟩ := hex\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n      by_cases he : ∃ m, m<n ∧ P m\n      · obtain ⟨m,hm,hp⟩ := he\n        exact ih m hm hp\n      · refine ⟨n,hn,?_⟩\n        intro m hm\n        by_cases hmn : m<n\n        · exact False.elim (he ⟨m,hmn,hm⟩)\n        · omega\n\nnoncomputable def firstPositive (P : Nat → Prop) : Nat := by\n  classical\n  exact if h : ∃ n, 0<n ∧ P n then Classical.choose (least_witness (fun n => 0<n ∧ P n) h) else 0\n\ntheorem firstPositive_spec (P : Nat → Prop) (h : ∃ n, 0<n ∧ P n) :\n    0<firstPositive P ∧ P (firstPositive P) ∧\n      ∀ n, 0<n → P n → firstPositive P≤n := by\n  classical\n  unfold firstPositive\n  rw [dif_pos h]\n  have hs := Classical.choose_spec (least_witness (fun n => 0<n ∧ P n) h)\n  exact ⟨hs.1.1,hs.1.2,fun n hn hp => hs.2 n ⟨hn,hp⟩⟩\n\nnoncomputable def orderTwo (d : Nat) : Nat := firstPositive (fun m => 2^m%d=1)\nnoncomputable def pairOrderTwo (d : Nat) : Nat :=\n  firstPositive (fun m => 2^m%d=1 ∨ 2^m%d=d-1)\n\ntheorem orderTwo_spec (d : Nat) (hd : 1<d) (ho : d%2=1) :\n    0<orderTwo d ∧ 2^(orderTwo d)%d=1 ∧\n      ∀ m, 0<m → 2^m%d=1 → orderTwo d≤m :=\n  firstPositive_spec _ (odd_modulus_period d hd ho)\n\ntheorem pairOrderTwo_spec (d : Nat) (hd : 1<d) (ho : d%2=1) :\n    0<pairOrderTwo d ∧\n      (2^(pairOrderTwo d)%d=1 ∨ 2^(pairOrderTwo d)%d=d-1) ∧\n      ∀ m, 0<m → (2^m%d=1 ∨ 2^m%d=d-1) → pairOrderTwo d≤m := by\n  obtain ⟨m,hm,he⟩ := odd_modulus_period d hd ho\n  exact firstPositive_spec _ ⟨m,hm,Or.inl he⟩\n\ntheorem minus_congruence (d m : Nat) (hd : 1<d) :\n    d∣2^m-1 ↔ 2^m%d=1 := by\n  simpa only [residue,Nat.mul_one] using (labeled_divisibility d 1 m hd).symm\n\ntheorem plus_congruence (d m : Nat) (hd : 1<d) :\n    d∣2^m+1 ↔ 2^m%d=d-1 :=\n  (Nat.mod_eq_sub_iff (a:=2^m) (by omega : 0<1) (by omega : 1≤d)).symm\n\ntheorem labeled_return_congruence (b s m : Nat) (hb : 2≤b) (hs : Interior b s) :\n    Path b s s m ↔ 2^m%denominator (modulus b) s=1 := by\n  rw [labeled_return_iff b s m hb hs,minus_congruence _ _\n    (denominator_gt_one _ _ hs.1 hs.2.1)]\n\ntheorem pair_return_congruence (b s m : Nat) (hb : 2≤b) (hs : Interior b s) :\n    PairReturn b s m ↔\n      2^m%denominator (modulus b) s=1 ∨\n      2^m%denominator (modulus b) s=denominator (modulus b) s-1 := by\n  have hd := denominator_gt_one _ _ hs.1 hs.2.1\n  rw [pair_return_iff b s m hb hs,minus_congruence _ _ hd,plus_congruence _ _ hd]\n\ntheorem primitive_labeled_period (b s v u : Nat) (hb : 2≤b) (hs : Interior b s)\n    (hM : modulus b=2^v*u) (hu : u%2=1) (hr : Periodic b s) :\n    0<orderTwo (denominator (modulus b) s) ∧\n      Path b s s (orderTwo (denominator (modulus b) s)) ∧\n      ∀ m, 0<m → Path b s s m → orderTwo (denominator (modulus b) s)≤m := by\n  have hd := recurrent_denominator b s v u hb hs hM hu hr\n  have ho := orderTwo_spec _ hd.1 hd.2\n  exact ⟨ho.1,(labeled_return_congruence b s _ hb hs).mpr ho.2.1,\n    fun m hm he => ho.2.2 m hm ((labeled_return_congruence b s m hb hs).mp he)⟩\n\ntheorem primitive_pair_period (b s v u : Nat) (hb : 2≤b) (hs : Interior b s)\n    (hM : modulus b=2^v*u) (hu : u%2=1) (hr : Periodic b s) :\n    0<pairOrderTwo (denominator (modulus b) s) ∧\n      PairReturn b s (pairOrderTwo (denominator (modulus b) s)) ∧\n      ∀ m, 0<m → PairReturn b s m → pairOrderTwo (denominator (modulus b) s)≤m := by\n  have hd := recurrent_denominator b s v u hb hs hM hu hr\n  have ho := pairOrderTwo_spec _ hd.1 hd.2\n  exact ⟨ho.1,(pair_return_congruence b s _ hb hs).mpr ho.2.1,\n    fun m hm he => ho.2.2 m hm ((pair_return_congruence b s m hb hs).mp he)⟩\n\ntheorem residue_period_mul (M s p k : Nat) (hs : s<M)\n    (hp : residue M s p=s) : residue M s (p*k)=s := by\n  induction k with\n  | zero => simpa using residue_zero M s hs\n  | succ k ih => rw [Nat.mul_succ,residue_add,ih,hp]\n\ntheorem residue_mod_period (M s p m : Nat) (hs : s<M) (hp : 0<p)\n    (he : residue M s p=s) : residue M s m=residue M s (m%p) := by\n  have _ := hp\n  calc\n    residue M s m=residue M s (p*(m/p)+m%p) := by rw [Nat.div_add_mod]\n    _=residue M (residue M s (p*(m/p))) (m%p) := residue_add M s _ _\n    _=residue M s (m%p) := by rw [residue_period_mul M s p (m/p) hs he]\n\ntheorem orderTwo_divisibility (d : Nat) (hd : 1<d) (ho : d%2=1) (m : Nat) :\n    2^m%d=1 ↔ orderTwo d∣m := by\n  have hs := orderTwo_spec d hd ho\n  have he : residue d 1 (orderTwo d)=1 := by simpa [residue] using hs.2.1\n  have hmod := residue_mod_period d 1 (orderTwo d) m hd hs.1 he\n  have hr : 2^m%d=2^(m%orderTwo d)%d := by simpa [residue] using hmod\n  constructor\n  · intro h\n    have hsmall := Nat.mod_lt m hs.1\n    apply Nat.dvd_of_mod_eq_zero\n    by_cases hz : m%orderTwo d=0\n    · exact hz\n    · have hle := hs.2.2 (m%orderTwo d) (by omega) (by rw [←hr]; exact h)\n      omega\n  · intro h\n    rw [hr,Nat.mod_eq_zero_of_dvd h]\n    exact Nat.mod_eq_of_lt hd\n\ntheorem labeled_return_divisibility (b s v u : Nat) (hb : 2≤b) (hs : Interior b s)\n    (hM : modulus b=2^v*u) (hu : u%2=1) (hr : Periodic b s) (m : Nat) :\n    Path b s s m ↔ orderTwo (denominator (modulus b) s)∣m := by\n  have hd := recurrent_denominator b s v u hb hs hM hu hr\n  rw [labeled_return_congruence b s m hb hs,orderTwo_divisibility _ hd.1 hd.2]\n\nend PaperBulkArithmetic\n\n#print axioms PaperBulkArithmetic.primitive_labeled_period\n#print axioms PaperBulkArithmetic.primitive_pair_period\n#print axioms PaperBulkArithmetic.labeled_return_divisibility\n",
+      "span_coordinate": "JavaScript UTF-16 code units in complete before_utf8",
+      "spans": [
+        {
+          "name": "residue_mod_period",
+          "offset": 4162,
+          "old_text": " by\n",
+          "new_text": " by\n  have _ := hp\n",
+          "instances": [],
+          "hypothesis": "hp"
+        }
+      ],
+      "headers": [
+        {
+          "kind": "theorem",
+          "name": "least_witness",
+          "header": "theorem least_witness (P : Nat → Prop) (hex : ∃ n, P n) :\n    ∃ n, P n ∧ ∀ m, P m → n≤m :="
+        },
+        {
+          "kind": "def",
+          "name": "firstPositive",
+          "header": "noncomputable def firstPositive (P : Nat → Prop) : Nat :="
+        },
+        {
+          "kind": "theorem",
+          "name": "firstPositive_spec",
+          "header": "theorem firstPositive_spec (P : Nat → Prop) (h : ∃ n, 0<n ∧ P n) :\n    0<firstPositive P ∧ P (firstPositive P) ∧\n      ∀ n, 0<n → P n → firstPositive P≤n :="
+        },
+        {
+          "kind": "def",
+          "name": "orderTwo",
+          "header": "noncomputable def orderTwo (d : Nat) : Nat :="
+        },
+        {
+          "kind": "def",
+          "name": "pairOrderTwo",
+          "header": "noncomputable def pairOrderTwo (d : Nat) : Nat :="
+        },
+        {
+          "kind": "theorem",
+          "name": "orderTwo_spec",
+          "header": "theorem orderTwo_spec (d : Nat) (hd : 1<d) (ho : d%2=1) :\n    0<orderTwo d ∧ 2^(orderTwo d)%d=1 ∧\n      ∀ m, 0<m → 2^m%d=1 → orderTwo d≤m :="
+        },
+        {
+          "kind": "theorem",
+          "name": "pairOrderTwo_spec",
+          "header": "theorem pairOrderTwo_spec (d : Nat) (hd : 1<d) (ho : d%2=1) :\n    0<pairOrderTwo d ∧\n      (2^(pairOrderTwo d)%d=1 ∨ 2^(pairOrderTwo d)%d=d-1) ∧\n      ∀ m, 0<m → (2^m%d=1 ∨ 2^m%d=d-1) → pairOrderTwo d≤m :="
+        },
+        {
+          "kind": "theorem",
+          "name": "minus_congruence",
+          "header": "theorem minus_congruence (d m : Nat) (hd : 1<d) :\n    d∣2^m-1 ↔ 2^m%d=1 :="
+        },
+        {
+          "kind": "theorem",
+          "name": "plus_congruence",
+          "header": "theorem plus_congruence (d m : Nat) (hd : 1<d) :\n    d∣2^m+1 ↔ 2^m%d=d-1 :="
+        },
+        {
+          "kind": "theorem",
+          "name": "labeled_return_congruence",
+          "header": "theorem labeled_return_congruence (b s m : Nat) (hb : 2≤b) (hs : Interior b s) :\n    Path b s s m ↔ 2^m%denominator (modulus b) s=1 :="
+        },
+        {
+          "kind": "theorem",
+          "name": "pair_return_congruence",
+          "header": "theorem pair_return_congruence (b s m : Nat) (hb : 2≤b) (hs : Interior b s) :\n    PairReturn b s m ↔\n      2^m%denominator (modulus b) s=1 ∨\n      2^m%denominator (modulus b) s=denominator (modulus b) s-1 :="
+        },
+        {
+          "kind": "theorem",
+          "name": "primitive_labeled_period",
+          "header": "theorem primitive_labeled_period (b s v u : Nat) (hb : 2≤b) (hs : Interior b s)\n    (hM : modulus b=2^v*u) (hu : u%2=1) (hr : Periodic b s) :\n    0<orderTwo (denominator (modulus b) s) ∧\n      Path b s s (orderTwo (denominator (modulus b) s)) ∧\n      ∀ m, 0<m → Path b s s m → orderTwo (denominator (modulus b) s)≤m :="
+        },
+        {
+          "kind": "theorem",
+          "name": "primitive_pair_period",
+          "header": "theorem primitive_pair_period (b s v u : Nat) (hb : 2≤b) (hs : Interior b s)\n    (hM : modulus b=2^v*u) (hu : u%2=1) (hr : Periodic b s) :\n    0<pairOrderTwo (denominator (modulus b) s) ∧\n      PairReturn b s (pairOrderTwo (denominator (modulus b) s)) ∧\n      ∀ m, 0<m → PairReturn b s m → pairOrderTwo (denominator (modulus b) s)≤m :="
+        },
+        {
+          "kind": "theorem",
+          "name": "residue_period_mul",
+          "header": "theorem residue_period_mul (M s p k : Nat) (hs : s<M)\n    (hp : residue M s p=s) : residue M s (p*k)=s :="
+        },
+        {
+          "kind": "theorem",
+          "name": "residue_mod_period",
+          "header": "theorem residue_mod_period (M s p m : Nat) (hs : s<M) (hp : 0<p)\n    (he : residue M s p=s) : residue M s m=residue M s (m%p) :="
+        },
+        {
+          "kind": "theorem",
+          "name": "orderTwo_divisibility",
+          "header": "theorem orderTwo_divisibility (d : Nat) (hd : 1<d) (ho : d%2=1) (m : Nat) :\n    2^m%d=1 ↔ orderTwo d∣m :="
+        },
+        {
+          "kind": "theorem",
+          "name": "labeled_return_divisibility",
+          "header": "theorem labeled_return_divisibility (b s v u : Nat) (hb : 2≤b) (hs : Interior b s)\n    (hM : modulus b=2^v*u) (hu : u%2=1) (hr : Periodic b s) (m : Nat) :\n    Path b s s m ↔ orderTwo (denominator (modulus b) s)∣m :="
+        }
+      ],
+      "full_inverse": true
+    }
+  ],
+  "operations": [
+    {
+      "kind": "M",
+      "path": "lean/P196/Certificates/Graphs/ClosedWalkBound/Euler.lean",
+      "before": {
+        "mode": "100644",
+        "type": "blob",
+        "sha": "1ccdc95f801fd6f57f93cea345d19ddd49e81930",
+        "size": 10468
+      },
+      "after": {
+        "mode": "100644",
+        "type": "blob",
+        "sha": "9a3126ab91ec0b2a411555e100df833ff99c518d",
+        "size": 10996
+      }
+    },
+    {
+      "kind": "M",
+      "path": "lean/P196/Periodic/Bulk/BulkArithmetic/Orders.lean",
+      "before": {
+        "mode": "100644",
+        "type": "blob",
+        "sha": "c3de83541817bb041a38126c8773a69f4181061e",
+        "size": 5791
+      },
+      "after": {
+        "mode": "100644",
+        "type": "blob",
+        "sha": "e2da1e8296922773b9deb8368eaa133b94572b7a",
+        "size": 5806
+      }
+    }
+  ],
+  "qualification": {
+    "source_only": true,
+    "compiler_execution": false,
+    "public_statement_change": false,
+    "instance_premise_removal": false,
+    "option_change": false,
+    "archive_or_log_request": false,
+    "physical_or_ref_mutation": false
+  }
+}

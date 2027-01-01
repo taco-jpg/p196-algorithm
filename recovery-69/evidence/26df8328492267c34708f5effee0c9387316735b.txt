@@ -1,0 +1,222 @@
+{
+  "schema": "p196.frozen273.exclusive211-273.per-edge-driver.v1",
+  "before": {
+    "identity": {
+      "bytes": 9801,
+      "sha256": "398e8b1c7da84ba7492da0719eb403fb978913e153c1020b558bdbab335dc012",
+      "git_blob": "b64aaff7306d09a06ea97869d5a44589cd01dedc"
+    },
+    "whole_utf8": "return async function(tools,H,T,store,load,options){\n\"use strict\";\noptions=options||{};\nconst PREFIX=\"suffix534:range-a:\",EXTERNAL=\"intake001-137/\";\nconst put=(k,v)=>store(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX),v),get=k=>load(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX));\nconst journalKey=\"RC273A:provider-journal\";\nfunction start(kind,details){const a=load(journalKey)||[],i=a.length;a.push({sequence:i+1,kind,...details,status:\"DISPATCHED_PENDING\"});store(journalKey,a);return i;}\nfunction end(i,details){const a=load(journalKey)||[];a[i]={...a[i],...details};store(journalKey,a);}\nconst samePin=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;\nconst wrappedTools={\n mcp__codex_apps__github_fetch_blob:async args=>{const n=start(\"ordinary_blob_GET\",{git_blob:args.blob_sha});try{const r=await tools.mcp__codex_apps__github_fetch_blob(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_BODY_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_fetch:async args=>{const n=start(\"ordinary_native_tree_GET\",{url:args.url});try{const r=await tools.mcp__codex_apps__github_fetch(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_PROVIDER_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_create_blob:async args=>{const expected=H.pin(args.content),n=start(\"immutable_blob_CREATE\",{expected});try{const r=await tools.mcp__codex_apps__github_create_blob(args);end(n,{status:r.structuredContent?.sha===expected.git_blob?\"ACKNOWLEDGED_EXACT\":\"ACKNOWLEDGMENT_MISMATCH\",acknowledgment:r.structuredContent||r});return r;}catch(e){end(n,{status:\"THREW_OUTCOME_NOT_ASSUMED\",error:String(e)});throw e;}}\n};\nif(load(\"RC273A:blocked-publication\"))throw Error(\"READ_ONLY_PUBLICATION_RESOLUTION_REQUIRED\");\nconst base=new Function(load(\"RC273A:io-helper\"))()(wrappedTools,H,put,get);\nconst withPrefix={...base,publish:async(role,raw)=>{\n const external=EXTERNAL+role,pin=H.pin(raw),existing=(get(\"ULI:A946:roles\")||{})[external],resolved=(load(\"RC273A:resolved-publications\")||{})[role];\n if(existing||resolved){\n  const selected=existing||resolved;if(!samePin(selected,pin))throw Error(\"EXISTING_PUBLICATION_PIN:\"+role);\n  const back=await base.blob(pin);if(back!==raw)throw Error(\"EXISTING_PUBLICATION_READBACK:\"+role);\n  const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n  const n=start(\"reuse_exact_whole_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"WHOLE_READBACK_MATCHED_NO_CREATE\"});return pin;\n }\n const currentLabel=Number(get(\"ULI:A946:collection\")?.current?.label||0);\n if(currentLabel>=70&&currentLabel<=85&&role.startsWith(\"history/\")){\n  const observed=await base.bounded(wrappedTools.mcp__codex_apps__github_fetch_blob({repository_full_name:\"taco-jpg/p196-algorithm\",blob_sha:pin.git_blob}),\"RECOVER_UNCHECKPOINTED:\"+role);\n  const held=observed.structuredContent?.content;\n  if(typeof held===\"string\"){\n   if(held!==raw||!samePin(H.pin(held),pin))throw Error(\"UNCKPOINTED_RECONSTRUCTED_BODY_DIFFERENCE:\"+role);\n   const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n   const n=start(\"recovered_prior_uncertain_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"EXACT_WHOLE_PRESENT_NO_CREATE\"});return pin;\n  }\n  if(observed.structuredContent?.error_code!==\"NOT_FOUND\")throw Error(\"UNCERTAIN_PUBLICATION_READ_NOT_404:\"+role);\n  const n=start(\"uncertain_publication_absence_read\",{logical_role:role,expected:pin});end(n,{status:\"EXACT_RECONSTRUCTED_PIN_NOT_FOUND_BEFORE_CREATE\",complete_provider_result:observed});\n }\n store(\"RC273A:active-publication\",{logical_role:role,external_role:external,expected:pin});\n try{const result=await base.publish(external,raw);store(\"RC273A:active-publication\",null);return result;}\n catch(e){store(\"RC273A:blocked-publication\",{...load(\"RC273A:active-publication\"),error:String(e),resolution:null});throw e;}\n}};\nconst IO=new Function(load(\"RC273A:large-delivery\"))()(H,withPrefix,put,get);\nconst C=new Function(load(\"RC273A:collector\"))()(H,T,IO,put,get);\nconst check=new Function(load(\"RC273A:checker\"))();\nasync function checkpoint(summary){\n const state=C.state(),b=load(\"RC273A:checkpoint-before\");\n if(!b||state.current!==null||state.pending.length!==0||state.pending_bytes!==0)throw Error(\"DURABLE_CLOSED_STAGE_REQUIRED\");\n const oldKeys=new Set(b.provider_keys),added=Object.fromEntries(Object.entries(state.provider_index).filter(([k])=>!oldKeys.has(k)));\n const inv={...state,provider_index:{...state.provider_index},provider_packs:state.provider_packs.slice(0,b.pack_count),stages:state.stages.slice(0,b.stage_count),failures:state.failures.slice(0,b.failure_count)};\n for(const k of Object.keys(added))delete inv.provider_index[k];\n if(!samePin(H.pin(JSON.stringify(inv,null,2)+\"\\n\"),b.identity))throw Error(\"COMPLETE_ADDITIVE_CHECKPOINT_INVERSE\");\n const note={schema:\"p196.frozen273.additive-state-checkpoint.v1\",base_whole_state:load(\"RC273A:recovery-base-state\"),previous_checkpoint:load(\"RC273A:checkpoint-head\"),runtime_loss_record:load(\"RC273A:runtime-incident-pin\"),stage:summary.label,before_state:b.identity,after_state:H.pin(JSON.stringify(state,null,2)+\"\\n\"),whole_after_state_hosted:false,provider_index_added:added,provider_packs_added:state.provider_packs.slice(b.pack_count),stages_added:state.stages.slice(b.stage_count),failures_added:state.failures.slice(b.failure_count),pending:[],pending_bytes:0,current:null,full_before_inverse:true,collector_unchanged:true,checker_unchanged:true,qualification:\"Complete additive state continuation. Reconstruct the whole after state from the genuine base and this ordered checkpoint chain; computed whole state is not asserted hosted.\"};\n const raw=JSON.stringify(note,null,2)+\"\\n\",pin=H.pin(raw);\n store(\"RC273A:pending-checkpoint\",{identity:pin,whole_utf8:raw});\n notify({stage_checkpoint_prepared:summary.label,checkpoint:pin,status:\"PREPARED_BEFORE_IMMUTABLE_CREATE\"});\n const hosted=await IO.publish(\"history/state-after-\"+summary.label+\".json\",raw);\n store(\"RC273A:checkpoint-head\",hosted);store(\"RC273A:pending-checkpoint\",null);store(\"RC273A:checkpoint-before\",null);\n const index=load(\"RC273A:checkpoint-index\")||[];index.push({stage:summary.label,identity:hosted,after_state:note.after_state});store(\"RC273A:checkpoint-index\",index);\n notify({stage_closed:summary.label,checkpoint:hosted,counts:summary.counts,conditions:summary.conditions});\n}\nconst D=JSON.parse(load(\"RC273A:DAG\")),records=new Map(D.providers.map(r=>[JSON.parse(r.complete_provider_utf8).sha,r]));\nif(D.edges.length!==273||records.size!==274)throw Error(\"EXACT_FROZEN_DAG\");\nconst S=C.state();if(S.schema!==\"p196.fixed-later-main-complete-tree-collection.v1\"||S.stages.some(x=>Number(x.label)<1||Number(x.label)>137))throw Error(\"EXCLUSIVE_TRANSFER_STATE\");\nconst first=S.current?Number(S.current.label):Number(S.stages.at(-1).label)+1;\nif(first<110||first>138)throw Error(\"EXACT_TRANSFER_NEXT_EDGE\");\nconst limit=Math.min(137,options.last||137,first+(options.maximum_stages||4)-1),completed=[];\nfor(let n=first;n<=limit;n++){\n const edge=D.edges[n-1],label=String(n).padStart(3,\"0\");\n const br=records.get(edge.parent),ar=records.get(edge.child);if(!br||!ar||JSON.parse(ar.complete_provider_utf8).parents[edge.parent_index].sha!==edge.parent)throw Error(\"EXACT_NATIVE_PARENT_EDGE:\"+label);\n try{\n  if(!C.state().current){const state=C.state();store(\"RC273A:checkpoint-before\",{identity:H.pin(JSON.stringify(state,null,2)+\"\\n\"),provider_keys:Object.keys(state.provider_index),pack_count:state.provider_packs.length,stage_count:state.stages.length,failure_count:state.failures.length});await C.begin(label,records.get(edge.parent),records.get(edge.child));}\n  else if(!load(\"RC273A:checkpoint-before\"))throw Error(\"RESUMPTION_NEEDS_RETAINED_CHECKPOINT_BASIS\");\n  const current=C.state().current;if(current.label!==label||current.before.commit!==edge.parent||current.after.commit!==edge.child)throw Error(\"NATIVE_EDGE_CURRENT_JOIN:\"+label);\n  while(current.queue.length)await C.step(32);\n  const native=current.changes.filter(c=>c.path===\"lean\"||c.path.startsWith(\"lean/\"));\n  if(native.length){const events=load(\"RC273A:native-events\")||[];if(!events.some(x=>x.stage===label))events.push({stage:label,before:current.before,after:current.after,changes:native});store(\"RC273A:native-events\",events);}\n  const summary=await C.finish(check);completed.push(summary);await checkpoint(summary);\n }catch(e){const state=C.state();if(state.current!==null)state.failures.push({phase:\"intake-range-a\",stage:label,error:String(e),publication_blocked:!!load(\"RC273A:blocked-publication\")});put(\"ULI:A946:collection\",state);return{status:\"RETAINED_BOUNDED_FAILURE\",stage:label,error:String(e),completed,blocked_publication:load(\"RC273A:blocked-publication\"),state:{stages:state.stages.length,current:state.current?.label,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length}};}\n}\nconst state=C.state();\nreturn{status:state.stages.length===137?\"COMPLETE_EXCLUSIVE_RANGE\":\"BOUNDED_BATCH_COMPLETE\",completed,state:{stages:state.stages.length,first:state.stages[0]?.label,last:state.stages.at(-1)?.label,current:state.current?.label||null,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length,failures:state.failures.length},original_endpoint_requests:0,ref_writes:0};\n};"
+  },
+  "after": {
+    "identity": {
+      "bytes": 10305,
+      "sha256": "0df1a30cd46faf98cfd470d7301b9937c8849d4d65aa12e50aaa515d906f33d3",
+      "git_blob": "fecb21ca341661b1799e61caf3c78cc790e9d70e"
+    },
+    "whole_utf8": "return async function(tools,H,T,store,load,options){\n\"use strict\";\noptions=options||{};\nconst LANES={c1:{first:211,last:242,count:32,prefix:\"suffix534:range-c1:\",external:\"intake211-242/\",controls:\"RC273C1:\"},c2:{first:243,last:273,count:31,prefix:\"suffix534:range-c2:\",external:\"intake243-273/\",controls:\"RC273C2:\"}};\nif(typeof options.lane!==\"string\"||!Object.prototype.hasOwnProperty.call(LANES,options.lane))throw Error(\"EXACT_OWNED_LANE\");\nconst lane=LANES[options.lane],PREFIX=lane.prefix,EXTERNAL=lane.external,CONTROL=lane.controls;\nconst put=(k,v)=>store(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX),v),get=k=>load(k.replace(/^ULI:(?:A946|Ad249):/,PREFIX));\nconst journalKey=CONTROL+\"provider-journal\";\nfunction start(kind,details){const a=load(journalKey)||[],i=a.length;a.push({sequence:i+1,kind,...details,status:\"DISPATCHED_PENDING\"});store(journalKey,a);return i;}\nfunction end(i,details){const a=load(journalKey)||[];a[i]={...a[i],...details};store(journalKey,a);}\nconst samePin=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;\nconst wrappedTools={\n mcp__codex_apps__github_fetch_blob:async args=>{const n=start(\"ordinary_blob_GET\",{git_blob:args.blob_sha});try{const r=await tools.mcp__codex_apps__github_fetch_blob(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_BODY_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_fetch:async args=>{const n=start(\"ordinary_native_tree_GET\",{url:args.url});try{const r=await tools.mcp__codex_apps__github_fetch(args),raw=r.structuredContent?.content;end(n,{status:typeof raw===\"string\"?\"COMPLETE_PROVIDER_RETURNED\":\"PROVIDER_ERROR_RETURNED\",identity:typeof raw===\"string\"?H.pin(raw):null,error:typeof raw===\"string\"?null:r});return r;}catch(e){end(n,{status:\"THREW\",error:String(e)});throw e;}},\n mcp__codex_apps__github_create_blob:async args=>{const expected=H.pin(args.content),n=start(\"immutable_blob_CREATE\",{expected});try{const r=await tools.mcp__codex_apps__github_create_blob(args);end(n,{status:r.structuredContent?.sha===expected.git_blob?\"ACKNOWLEDGED_EXACT\":\"ACKNOWLEDGMENT_MISMATCH\",acknowledgment:r.structuredContent||r});return r;}catch(e){end(n,{status:\"THREW_OUTCOME_NOT_ASSUMED\",error:String(e)});throw e;}}\n};\nif(load(CONTROL+\"blocked-publication\"))throw Error(\"READ_ONLY_PUBLICATION_RESOLUTION_REQUIRED\");\nconst base=new Function(load(CONTROL+\"io-helper\"))()(wrappedTools,H,put,get);\nconst withPrefix={...base,publish:async(role,raw)=>{\n const external=EXTERNAL+role,pin=H.pin(raw),existing=(get(\"ULI:A946:roles\")||{})[external],resolved=(load(CONTROL+\"resolved-publications\")||{})[role];\n if(existing||resolved){\n  const selected=existing||resolved;if(!samePin(selected,pin))throw Error(\"EXISTING_PUBLICATION_PIN:\"+role);\n  const back=await base.blob(pin);if(back!==raw)throw Error(\"EXISTING_PUBLICATION_READBACK:\"+role);\n  const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n  const n=start(\"reuse_exact_whole_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"WHOLE_READBACK_MATCHED_NO_CREATE\"});return pin;\n }\n const currentLabel=Number(get(\"ULI:A946:collection\")?.current?.label||0);\n if(currentLabel>=70&&currentLabel<=85&&role.startsWith(\"history/\")){\n  const observed=await base.bounded(wrappedTools.mcp__codex_apps__github_fetch_blob({repository_full_name:\"taco-jpg/p196-algorithm\",blob_sha:pin.git_blob}),\"RECOVER_UNCHECKPOINTED:\"+role);\n  const held=observed.structuredContent?.content;\n  if(typeof held===\"string\"){\n   if(held!==raw||!samePin(H.pin(held),pin))throw Error(\"UNCKPOINTED_RECONSTRUCTED_BODY_DIFFERENCE:\"+role);\n   const a=get(\"ULI:A946:roles\")||{};a[external]=pin;put(\"ULI:A946:roles\",a);\n   const n=start(\"recovered_prior_uncertain_publication\",{logical_role:role,external_role:external,identity:pin});end(n,{status:\"EXACT_WHOLE_PRESENT_NO_CREATE\"});return pin;\n  }\n  if(observed.structuredContent?.error_code!==\"NOT_FOUND\")throw Error(\"UNCERTAIN_PUBLICATION_READ_NOT_404:\"+role);\n  const n=start(\"uncertain_publication_absence_read\",{logical_role:role,expected:pin});end(n,{status:\"EXACT_RECONSTRUCTED_PIN_NOT_FOUND_BEFORE_CREATE\",complete_provider_result:observed});\n }\n store(CONTROL+\"active-publication\",{logical_role:role,external_role:external,expected:pin});\n try{const result=await base.publish(external,raw);store(CONTROL+\"active-publication\",null);return result;}\n catch(e){store(CONTROL+\"blocked-publication\",{...load(CONTROL+\"active-publication\"),error:String(e),resolution:null});throw e;}\n}};\nconst IO=new Function(load(CONTROL+\"large-delivery\"))()(H,withPrefix,put,get);\nconst C=new Function(load(CONTROL+\"collector\"))()(H,T,IO,put,get);\nconst check=new Function(load(CONTROL+\"checker\"))();\nasync function checkpoint(summary){\n const state=C.state(),b=load(CONTROL+\"checkpoint-before\");\n if(!b||state.current!==null||state.pending.length!==0||state.pending_bytes!==0)throw Error(\"DURABLE_CLOSED_STAGE_REQUIRED\");\n const oldKeys=new Set(b.provider_keys),added=Object.fromEntries(Object.entries(state.provider_index).filter(([k])=>!oldKeys.has(k)));\n const inv={...state,provider_index:{...state.provider_index},provider_packs:state.provider_packs.slice(0,b.pack_count),stages:state.stages.slice(0,b.stage_count),failures:state.failures.slice(0,b.failure_count)};\n for(const k of Object.keys(added))delete inv.provider_index[k];\n if(!samePin(H.pin(JSON.stringify(inv,null,2)+\"\\n\"),b.identity))throw Error(\"COMPLETE_ADDITIVE_CHECKPOINT_INVERSE\");\n const note={schema:\"p196.frozen273.additive-state-checkpoint.v1\",base_whole_state:load(CONTROL+\"recovery-base-state\"),previous_checkpoint:load(CONTROL+\"checkpoint-head\"),runtime_loss_record:load(CONTROL+\"runtime-incident-pin\"),stage:summary.label,before_state:b.identity,after_state:H.pin(JSON.stringify(state,null,2)+\"\\n\"),whole_after_state_hosted:false,provider_index_added:added,provider_packs_added:state.provider_packs.slice(b.pack_count),stages_added:state.stages.slice(b.stage_count),failures_added:state.failures.slice(b.failure_count),pending:[],pending_bytes:0,current:null,full_before_inverse:true,collector_unchanged:true,checker_unchanged:true,qualification:\"Complete additive state continuation. Reconstruct the whole after state from the genuine base and this ordered checkpoint chain; computed whole state is not asserted hosted.\"};\n const raw=JSON.stringify(note,null,2)+\"\\n\",pin=H.pin(raw);\n store(CONTROL+\"pending-checkpoint\",{identity:pin,whole_utf8:raw});\n notify({stage_checkpoint_prepared:summary.label,checkpoint:pin,status:\"PREPARED_BEFORE_IMMUTABLE_CREATE\"});\n const hosted=await IO.publish(\"history/state-after-\"+summary.label+\".json\",raw);\n store(CONTROL+\"checkpoint-head\",hosted);store(CONTROL+\"pending-checkpoint\",null);store(CONTROL+\"checkpoint-before\",null);\n const index=load(CONTROL+\"checkpoint-index\")||[];index.push({stage:summary.label,identity:hosted,after_state:note.after_state});store(CONTROL+\"checkpoint-index\",index);\n notify({stage_closed:summary.label,checkpoint:hosted,counts:summary.counts,conditions:summary.conditions});\n}\nconst D=JSON.parse(load(CONTROL+\"DAG\")),records=new Map(D.providers.map(r=>[JSON.parse(r.complete_provider_utf8).sha,r]));\nif(D.edges.length!==273||records.size!==274)throw Error(\"EXACT_FROZEN_DAG\");\nconst S=C.state();if(S.schema!==\"p196.fixed-later-main-complete-tree-collection.v1\"||S.stages.some(x=>Number(x.label)<lane.first||Number(x.label)>lane.last))throw Error(\"EXCLUSIVE_TRANSFER_STATE\");\nconst first=S.current?Number(S.current.label):(S.stages.length?Number(S.stages.at(-1).label)+1:lane.first);\nif(first<lane.first||first>lane.last+1)throw Error(\"EXACT_TRANSFER_NEXT_EDGE\");\nconst limit=Math.min(lane.last,options.last||lane.last,first+(options.maximum_stages||4)-1),completed=[];\nfor(let n=first;n<=limit;n++){\n const edge=D.edges[n-1],label=String(n).padStart(3,\"0\");\n const br=records.get(edge.parent),ar=records.get(edge.child);if(!br||!ar||JSON.parse(ar.complete_provider_utf8).parents[edge.parent_index].sha!==edge.parent)throw Error(\"EXACT_NATIVE_PARENT_EDGE:\"+label);\n try{\n  if(!C.state().current){const state=C.state();store(CONTROL+\"checkpoint-before\",{identity:H.pin(JSON.stringify(state,null,2)+\"\\n\"),provider_keys:Object.keys(state.provider_index),pack_count:state.provider_packs.length,stage_count:state.stages.length,failure_count:state.failures.length});await C.begin(label,records.get(edge.parent),records.get(edge.child));}\n  else if(!load(CONTROL+\"checkpoint-before\"))throw Error(\"RESUMPTION_NEEDS_RETAINED_CHECKPOINT_BASIS\");\n  const current=C.state().current;if(current.label!==label||current.before.commit!==edge.parent||current.after.commit!==edge.child)throw Error(\"NATIVE_EDGE_CURRENT_JOIN:\"+label);\n  while(current.queue.length)await C.step(32);\n  const native=current.changes.filter(c=>c.path===\"lean\"||c.path.startsWith(\"lean/\"));\n  if(native.length){const events=load(CONTROL+\"native-events\")||[];if(!events.some(x=>x.stage===label))events.push({stage:label,before:current.before,after:current.after,changes:native});store(CONTROL+\"native-events\",events);}\n  const summary=await C.finish(check);completed.push(summary);await checkpoint(summary);\n }catch(e){const state=C.state();if(state.current!==null)state.failures.push({phase:\"intake-\"+options.lane,stage:label,error:String(e),publication_blocked:!!load(CONTROL+\"blocked-publication\")});put(\"ULI:A946:collection\",state);return{status:\"RETAINED_BOUNDED_FAILURE\",stage:label,error:String(e),completed,blocked_publication:load(CONTROL+\"blocked-publication\"),state:{stages:state.stages.length,current:state.current?.label,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length}};}\n}\nconst state=C.state();\nreturn{status:state.stages.length===lane.count?\"COMPLETE_EXCLUSIVE_RANGE\":\"BOUNDED_BATCH_COMPLETE\",completed,state:{stages:state.stages.length,first:state.stages[0]?.label,last:state.stages.at(-1)?.label,current:state.current?.label||null,pending:state.pending.length,packs:state.provider_packs.length,providers:Object.keys(state.provider_index).length,failures:state.failures.length},original_endpoint_requests:0,ref_writes:0};\n};"
+  },
+  "spans": [
+    {
+      "offset": 88,
+      "before": "const PREFIX=\"suffix534:range-a:\",EXTERNAL=\"intake001-137/\";",
+      "after": "const LANES={c1:{first:211,last:242,count:32,prefix:\"suffix534:range-c1:\",external:\"intake211-242/\",controls:\"RC273C1:\"},c2:{first:243,last:273,count:31,prefix:\"suffix534:range-c2:\",external:\"intake243-273/\",controls:\"RC273C2:\"}};\nif(typeof options.lane!==\"string\"||!Object.prototype.hasOwnProperty.call(LANES,options.lane))throw Error(\"EXACT_OWNED_LANE\");\nconst lane=LANES[options.lane],PREFIX=lane.prefix,EXTERNAL=lane.external,CONTROL=lane.controls;"
+    },
+    {
+      "offset": 288,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 2027,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 2144,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 2352,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 3969,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 4112,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 4178,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 4216,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 4320,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 4397,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 4467,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 4555,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 5329,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 5384,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 5435,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 6155,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 6413,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 6452,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 6492,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 6544,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 6660,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 6829,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 7106,
+      "before": "Number(x.label)<1||Number(x.label)>137",
+      "after": "Number(x.label)<lane.first||Number(x.label)>lane.last"
+    },
+    {
+      "offset": 7187,
+      "before": "const first=S.current?Number(S.current.label):Number(S.stages.at(-1).label)+1;",
+      "after": "const first=S.current?Number(S.current.label):(S.stages.length?Number(S.stages.at(-1).label)+1:lane.first);"
+    },
+    {
+      "offset": 7266,
+      "before": "if(first<110||first>138)",
+      "after": "if(first<lane.first||first>lane.last+1)"
+    },
+    {
+      "offset": 7331,
+      "before": "const limit=Math.min(137,options.last||137,",
+      "after": "const limit=Math.min(lane.last,options.last||lane.last,"
+    },
+    {
+      "offset": 7779,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 8102,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 8540,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 8694,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 8894,
+      "before": "phase:\"intake-range-a\"",
+      "after": "phase:\"intake-\"+options.lane"
+    },
+    {
+      "offset": 8972,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 9141,
+      "before": "\"RC273A:",
+      "after": "CONTROL+\""
+    },
+    {
+      "offset": 9391,
+      "before": "state.stages.length===137",
+      "after": "state.stages.length===lane.count"
+    }
+  ],
+  "whole_inverse": true,
+  "owned_range": [
+    211,
+    273
+  ],
+  "disjoint_streams": [
+    {
+      "name": "c1",
+      "first": 211,
+      "last": 242,
+      "count": 32
+    },
+    {
+      "name": "c2",
+      "first": 243,
+      "last": 273,
+      "count": 31
+    }
+  ],
+  "complete_owned_union": true,
+  "checkpoint_constructor_literal_after_key_mapping": true,
+  "collector_checker_IO_and_native_parent_guard_literal": true,
+  "middle138_to210_selected": false,
+  "execution": "Each stream uses its own state, journal and immutable publication roles; only exact provider caches are seeded. The default batch bound remains4.",
+  "original_Actions_requests": 0,
+  "ref_writes": 0
+}
