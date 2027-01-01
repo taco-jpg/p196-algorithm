@@ -1,0 +1,162 @@
+import P196.OriginalMotifCertificate
+
+/-!
+Exact coefficient-sum balance for the unchanged original folded PairPath.
+Both carry ports and the overflow delay remain in the finite-path equation.
+The delay cancels only when the complete port returns. Bridge sums cancel
+through the literal MotifEdge layout; no scalar motif assumption is used.
+The private nat_sum_append declaration is literal accepted source0548 reuse.
+The concrete nonconstant example is a PairPath loop, not a full frame-cycle
+or a numeric196 certificate. SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifPortBalance
+
+open Agent107.FoldedTransducer
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem nat_sum_append (xs ys : List Nat) :
+    (xs++ys).sum=xs.sum+ys.sum := by
+  induction xs with
+  | nil =>
+      simp only [List.nil_append,List.sum_nil,Nat.zero_add]
+  | cons a xs ih =>
+      simp only [List.cons_append,List.sum_cons,ih,Nat.add_assoc]
+
+/-- The pending high digit contributes only in the overflow branch. -/
+def portDelay (s : State) : Nat :=
+  if s.overflow = 0 then 0 else s.delay.toNat
+
+theorem transition_mass_balance {s t : State} {q : Nat}
+    (h : Transition s q t) :
+    emit s q t.high + 10*(t.low+s.high) + portDelay t =
+      2*q+s.low+t.high+portDelay s := by
+  obtain ⟨_, _, _, hhigh, hnext⟩ := h
+  have hlow : t.low = (q+s.low)/10 := congrArg State.low hnext
+  have hover : t.overflow = s.overflow := congrArg State.overflow hnext
+  have hdelay : t.delay =
+      (if s.overflow = 0 then -1 else Int.ofNat ((q+t.high)%10)) :=
+    congrArg State.delay hnext
+  have hl : (q+s.low)%10+10*t.low = q+s.low := by
+    rw [hlow]
+    exact Nat.mod_add_div (q+s.low) 10
+  have hh : (q+t.high)%10+10*s.high = q+t.high := by
+    rw [← hhigh]
+    exact Nat.mod_add_div (q+t.high) 10
+  by_cases ho : s.overflow = 0
+  · have ht : t.overflow = 0 := hover.trans ho
+    simp only [emit, portDelay, if_pos ho, if_pos ht]
+    omega
+  · have ht : t.overflow ≠ 0 := by
+      intro hz
+      exact ho (hover.symm.trans hz)
+    have hd : t.delay = Int.ofNat ((q+t.high)%10) := by
+      simpa only [if_neg ho] using hdelay
+    have hdn : t.delay.toNat = (q+t.high)%10 := congrArg Int.toNat hd
+    simp only [emit, portDelay, if_neg ho, if_neg ht]
+    rw [hdn]
+    omega
+
+theorem pairPath_mass_balance {s t : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys t) :
+    ∃ C : Nat,
+      ys.sum+9*C+t.low+s.high+portDelay t =
+        2*xs.sum+s.low+t.high+portDelay s := by
+  induction hp with
+  | nil s =>
+      refine ⟨0, ?_⟩
+      simp only [List.sum_nil, Nat.mul_zero, Nat.zero_add, Nat.add_zero]
+  | @cons s t u q xs ys he ht ih =>
+      obtain ⟨C, hC⟩ := ih
+      have hstep := transition_mass_balance he
+      refine ⟨t.low+s.high+C, ?_⟩
+      simp only [List.sum_cons]
+      omega
+
+theorem pairPath_loop_mass_balance {s : State} {xs ys : List Nat}
+    (hp : PairPath s xs ys s) :
+    ∃ C : Nat, ys.sum+9*C = 2*xs.sum := by
+  obtain ⟨C, hC⟩ := pairPath_mass_balance hp
+  exact ⟨C, by omega⟩
+
+theorem motif_edge_mass_balance {a b : Frame} (e : MotifEdge a b) :
+    ∃ C : Nat, b.motif.sum+9*C = 2*a.motif.sum := by
+  obtain ⟨C, hC⟩ := pairPath_loop_mass_balance e.loop
+  have hbridge : (b.motif++e.bridge).sum = (e.bridge++e.outMotif).sum :=
+    congrArg (fun xs : List Nat => xs.sum) e.bridge_layout
+  simp only [nat_sum_append] at hbridge
+  exact ⟨C, by omega⟩
+
+theorem returning_cycle_motif_mass_balance
+    (p : Nat) (f : Nat → Frame)
+    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))
+    (hreturn : f p = f 0) :
+    ∃ C : Nat, (f 0).motif.sum+9*C = 2^p*(f 0).motif.sum := by
+  have hAll : ∀ r : Nat, r ≤ p →
+      ∃ C : Nat, (f r).motif.sum+9*C = 2^r*(f 0).motif.sum := by
+    intro r
+    induction r with
+    | zero =>
+        intro hr
+        refine ⟨0, ?_⟩
+        simp only [Nat.pow_zero, Nat.one_mul, Nat.mul_zero, Nat.add_zero]
+    | succ r ih =>
+        intro hr
+        obtain ⟨C, hC⟩ := ih (by omega)
+        obtain ⟨D, hD⟩ := motif_edge_mass_balance (e r (by omega))
+        refine ⟨D+2*C, ?_⟩
+        have hpow : 2^(r+1)*(f 0).motif.sum =
+            2*(2^r*(f 0).motif.sum) := by
+          rw [Nat.pow_succ, Nat.mul_comm (2^r) 2, Nat.mul_assoc]
+        rw [hpow]
+        omega
+  obtain ⟨C, hC⟩ := hAll p (Nat.le_refl _)
+  have hm : (f p).motif.sum = (f 0).motif.sum :=
+    congrArg (fun a : Frame => a.motif.sum) hreturn
+  rw [hm] at hC
+  exact ⟨C, hC⟩
+
+theorem returning_cycle_motif_mass_congruence
+    (p : Nat) (f : Nat → Frame)
+    (e : ∀ j, j < p → MotifEdge (f j) (f (j+1)))
+    (hreturn : f p = f 0) :
+    (2^p*(f 0).motif.sum)%9 = (f 0).motif.sum%9 := by
+  obtain ⟨C, hC⟩ := returning_cycle_motif_mass_balance p f e hreturn
+  rw [← hC]
+  omega
+
+/-- Nonconstant input and output motifs are compatible with the exact local
+loop balance. This is not a witness of a returning full MotifEdge cycle. -/
+theorem nonconstant_pair_loop :
+    ∃ s : State,
+      PairPath s [6,12] [14,4] s ∧
+      ([14,4] : List Nat).sum+9*2 = 2*([6,12] : List Nat).sum ∧
+      (∀ v : Nat, ([6,12] : List Nat) ≠ List.replicate 2 v) := by
+  let s : State := ⟨0, 1, 0, -1, true⟩
+  let t : State := ⟨0, 0, 1, -1, true⟩
+  have h6 : Transition s 6 t := by decide
+  have h12 : Transition t 12 s := by decide
+  have hp : PairPath s [6,12] [14,4] s :=
+    PairPath.cons h6 (PairPath.cons h12 (PairPath.nil s))
+  refine ⟨s, hp, by decide, ?_⟩
+  intro v hv
+  have h0 := congrArg (fun xs : List Nat => xs.getD 0 0) hv
+  have h1 := congrArg (fun xs : List Nat => xs.getD 1 0) hv
+  change (6 : Nat) = v at h0
+  change (12 : Nat) = v at h1
+  omega
+
+#print axioms P196.OriginalMotifPortBalance.transition_mass_balance
+#print axioms P196.OriginalMotifPortBalance.pairPath_mass_balance
+#print axioms P196.OriginalMotifPortBalance.pairPath_loop_mass_balance
+#print axioms P196.OriginalMotifPortBalance.motif_edge_mass_balance
+#print axioms P196.OriginalMotifPortBalance.returning_cycle_motif_mass_balance
+#print axioms P196.OriginalMotifPortBalance.returning_cycle_motif_mass_congruence
+#print axioms P196.OriginalMotifPortBalance.nonconstant_pair_loop
+
+end P196.OriginalMotifPortBalance
