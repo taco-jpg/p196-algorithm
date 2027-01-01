@@ -1,0 +1,1315 @@
+{
+  "schema": "FFBA_ACTUAL17_ORIGINAL_ZERO_ENTRY_CONTINUATION_TARGET_V1",
+  "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySixSevenElevenDeficit",
+  "source": {
+    "bytes": 26812,
+    "git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+    "sha256": "6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303"
+  },
+  "exact_source_utf8": "import P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates\nimport P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling\n\n/-! SAME earlier C14 maps exclude the nine-eight T11 branch when its\nretained literal T state is included. The two normal steps lead to a\nstate5/head4 deficit with the same following reverse inlet-one carry0.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse PhaseSixteenTwentyPaddedTerminalStates\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace PhaseFiftySixSevenElevenDeficit\n\nprivate theorem reverse_bit (W : List Nat) (c : Nat)\n    (hW : bounded W) (hc : c≤1) : exitCarry W.reverse c≤1 :=\n  exit_bound W.reverse c hc (fun x hx => hW x (List.mem_reverse.mp hx))\n\nprivate theorem bit_cases (c : Nat) (hc : c≤1) : c=0 ∨ c=1 := by omega\n\nprivate theorem tail_bounded (W : List Nat) (hW : bounded W) : bounded W.tail := by\n  cases W with\n  | nil => exact hW\n  | cons x W => exact fun y hy => hW y (List.mem_cons_of_mem x hy)\n\nprivate theorem head_word (W : List Nat) (hW : W≠[]) :\n    W=W.headD 0::W.tail := by\n  cases W with\n  | nil => exact False.elim (hW rfl)\n  | cons x W => rfl\n\nprivate theorem head_append (W V : List Nat) (hW : W≠[]) :\n    (W++V).headD 0=W.headD 0 := by\n  cases W with\n  | nil => exact False.elim (hW rfl)\n  | cons x W => rfl\n\nprivate theorem reverse_head (W : List Nat) (c : Nat) (hW : W≠[]) :\n    exitCarry W.reverse c=(W.headD 0+exitCarry W.tail.reverse c)/10 := by\n  cases W with\n  | nil => exact False.elim (hW rfl)\n  | cons x W =>\n    rw [List.reverse_cons,exit_append] <;> rfl\n\nprivate theorem image_word (W : List Nat) (l h : Nat) (hW : W≠[]) :\n    aligned W l h=\n      ((W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10)::\n        aligned W.tail ((W.headD 0+l)/10) h := by\n  cases W with\n  | nil => exact False.elim (hW rfl)\n  | cons x W => exact aligned_cons x W l h\n\nprivate theorem image_tail_bounded (W : List Nat) (l h : Nat)\n    (hW : W≠[]) (hI : bounded (aligned W l h)) :\n    bounded (aligned W.tail ((W.headD 0+l)/10) h) := by\n  intro x hx\n  apply hI x\n  rw [image_word W l h hW]\n  exact List.mem_cons_of_mem _ hx\n\nprivate theorem reverse_zero_nonempty (W : List Nat)\n    (h : exitCarry W.reverse 1=0) : W≠[] := by\n  intro hn\n  have hh : (1:Nat)=0 := by simpa only [hn,List.reverse_nil,exitCarry] using h\n  exact (by decide : ¬((1:Nat)=0)) hh\n\nprivate theorem scan_target_nonempty (G W : List Nat) (i j p t : Nat)\n    (h : paddedScan G i j p t=W) : W≠[] := by\n  intro hn\n  have hh := congrArg List.length h\n  simp only [padded_scan_length,hn,List.length_nil] at hh\n  omega\n\nprivate theorem flush_target_nonempty (W V : List Nat) (l h i j p t k : Nat)\n    (hW : W≠[])\n    (hm : paddedScan (aligned W l h) i j p t=V++[k]) : V≠[] := by\n  intro hn\n  have hh := congrArg List.length hm\n  simp only [padded_scan_length,PhaseFourteenThirtySmallOnePrefixInverse.aligned_length,\n    hn,List.length_nil,List.length_append,List.length_cons,Nat.add_zero,Nat.zero_add] at hh\n  have hz : W.length=0 := by omega\n  exact hW (List.eq_nil_of_length_eq_zero hz)\n\nprivate theorem padded_aligned_head (W V S : List Nat)\n    (l h i j b t : Nat) (hW : W≠[]) (hV : V≠[])\n    (hm : paddedScan (aligned W l h) i j\n      (b+exitCarry (aligned W l h).reverse j) t=V++S) :\n    (((W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10)+i)%10+\n      (b+(((W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10)+\n        exitCarry (aligned W.tail ((W.headD 0+l)/10) h).reverse j)/10)=V.headD 0 := by\n  let g := (W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10\n  let G := aligned W.tail ((W.headD 0+l)/10) h\n  have hWord : aligned W l h=g::G := image_word W l h hW\n  have hReverse : exitCarry (aligned W l h).reverse j=(g+exitCarry G.reverse j)/10 := by\n    rw [hWord,List.reverse_cons,exit_append] <;> rfl\n  have hCut := hm\n  rw [hReverse,hWord,padded_scan_cons] at hCut\n  have hh := congrArg (fun A : List Nat => A.headD 0) hCut\n  simpa only [List.headD_cons,head_append V S hV,g,G] using hh\n\nprivate theorem tail_append (W S : List Nat) (hW : W≠[]) :\n    (W++S).tail=W.tail++S := by\n  cases W with\n  | nil => exact False.elim (hW rfl)\n  | cons x X => rfl\n\nprivate theorem carry_mono (W : List Nat) (i j : Nat) (h : i≤j) :\n    exitCarry W i≤exitCarry W j := by\n  induction W generalizing i j with\n  | nil => exact h\n  | cons x X ih =>\n    simp only [exitCarry]\n    exact ih _ _ (by omega)\n\nprivate theorem positive_zero_nonempty (W : List Nat)\n    (h : exitCarry W.reverse 0=1) : W≠[] := by\n  intro hn\n  have hh : (0:Nat)=1 := by simpa only [hn,List.reverse_nil,exitCarry] using h\n  exact (by decide : ¬((0:Nat)=1)) hh\n\nprivate theorem state_zero_sixteen_nonempty (W : List Nat)\n    (h : Terminal16State (W++[16,16]) 0) : W≠[] := by\n  intro hn\n  have hh := (terminal16_head_bounds (W++[16,16]) 0 h).2\n  simp only [hn,List.nil_append,List.cons_append,List.headD_cons,Nat.reduceAdd] at hh\n  omega\n\nprivate theorem state_head_upper (W S : List Nat) (b : Nat)\n    (hW : W≠[]) (h : Terminal16State (W++S) b) :\n    W.headD 0≤b+10 := by\n  cases W with\n  | nil => exact False.elim (hW rfl)\n  | cons x X =>\n    simpa only [List.cons_append,List.headD_cons] using\n      (terminal16_head_bounds ((x::X)++S) b h).2\n\nprivate theorem state_normal_tail (W S : List Nat) (b : Nat)\n    (hW : W≠[]) (h : Terminal16State (W++S) b)\n    (hl : b≤W.headD 0) (hu : W.headD 0≤b+9) :\n    Terminal16State (W.tail++S) (W.headD 0-b) := by\n  have hw := head_word W hW\n  have ht : Terminal16State ((W.headD 0::W.tail)++S) b :=\n    Eq.mp (congrArg (fun L : List Nat => Terminal16State (L++S) b) hw) h\n  have hs : Terminal16State (W.headD 0::(W.tail++S)) b := by\n    simpa only [List.cons_append] using ht\n  exact terminal16_normal_step (W.tail++S) b (W.headD 0) hs hl hu\n\nprivate theorem state_zero_ten_tail_zero (W S : List Nat)\n    (hW : bounded W) (hS : bounded S)\n    (hSr : exitCarry S.reverse 1=1)\n    (hNe : W≠[]) (hHead : W.headD 0=10)\n    (hState : Terminal16State (W++S) 0) :\n    exitCarry W.tail.reverse 1=0 := by\n  have hTail := tail_bounded W hW\n  have hBit := reverse_bit W.tail 1 hTail (by decide)\n  by_cases hZero : exitCarry W.tail.reverse 1=0\n  · exact hZero\n  · have hOne : exitCarry W.tail.reverse 1=1 :=\n      (bit_cases _ hBit).resolve_left hZero\n    have hWord : W=10::W.tail := by simpa only [hHead] using head_word W hNe\n    have hPad : bounded (W.tail++S) := by\n      intro x hx\n      rcases List.mem_append.mp hx with hx|hx\n      · exact hTail x hx\n      · exact hS x hx\n    have hReverse : exitCarry (W.tail++S).reverse 1=1 := by\n      rw [List.reverse_append,exit_append,hSr]\n      exact hOne\n    have hTransport : Terminal16State ((10::W.tail)++S) 0 :=\n      Eq.mp (congrArg (fun L : List Nat => Terminal16State (L++S) 0) hWord) hState\n    have hStart : Terminal16State ((0+10)::(W.tail++S)) 0 := by\n      simpa only [List.cons_append,Nat.reduceAdd] using hTransport\n    exact False.elim\n      (terminal16_excess_reverse_impossible (W.tail++S) 0 hStart hPad hReverse)\n\nprivate theorem padded_aligned_tail (W V S : List Nat)\n    (l h i j b t : Nat) (hW : W≠[]) (hV : V≠[])\n    (hm : paddedScan (aligned W l h) i j\n      (b+exitCarry (aligned W l h).reverse j) t=V++S) :\n    paddedScan (aligned W.tail ((W.headD 0+l)/10) h)\n      ((((W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10)+i)/10) j\n      ((((W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10)+\n        exitCarry (aligned W.tail ((W.headD 0+l)/10) h).reverse j)%10) t=\n      V.tail++S := by\n  let g := (W.headD 0+l)%10+(W.headD 0+exitCarry W.tail.reverse h)%10\n  let G := aligned W.tail ((W.headD 0+l)/10) h\n  have hWord : aligned W l h=g::G := image_word W l h hW\n  have hReverse : exitCarry (aligned W l h).reverse j=(g+exitCarry G.reverse j)/10 := by\n    rw [hWord,List.reverse_cons,exit_append] <;> rfl\n  have hCut := hm\n  rw [hReverse,hWord,padded_scan_cons] at hCut\n  have hh := congrArg List.tail hCut\n  simpa only [List.tail_cons,tail_append V S hV,g,G] using hh\n\nprivate theorem state_zero56_rows (d r q e : Nat)\n    (hd : d≤10) (hr : r≤1) (hq : q≤1)\n    (hp : (d+r)/10=1) (hex : d=10 → r=0)\n    (he : ((d%10+(d+r)%10)+1)%10+\n      (5+((d%10+(d+r)%10)+q)/10)=e) : e=5 ∨ e=6 := by\n  have hdCases : d=9 ∨ d=10 := by omega\n  rcases hdCases with hd9|hd10\n  · subst d\n    rcases bit_cases r hr with rfl|rfl <;>\n      rcases bit_cases q hq with rfl|rfl <;>\n      simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hp he ⊢ <;> omega\n  · have hr0 := hex hd10\n    subst d\n    subst r\n    rcases bit_cases q hq with rfl|rfl <;>\n      simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at he ⊢ <;> omega\n\nprivate theorem five_six58_rows (e s q v : Nat)\n    (he : e=5 ∨ e=6) (hs : s≤1) (hq : q≤1)\n    (hv : ((e+1)%10+(e+s)%10)%10+\n      (2+((e+1)%10+(e+s)%10+q)/10)=v) :\n    4≤v ∧ v≤7 ∧ (v=7 → e=6 ∧ s=1) := by\n  rcases he with rfl|rfl <;> rcases bit_cases s hs with rfl|rfl <;>\n    rcases bit_cases q hq with rfl|rfl <;>\n    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hv\n  all_goals\n    subst v\n    decide\n\nprivate theorem state_zero58_rows (e r q v : Nat)\n    (he : e≤10) (hr : r≤1) (hq : q≤1)\n    (hp : (e+r)/10=1) (hex : e=10 → r=0)\n    (hv : ((e%10+(e+r)%10)+1)%10+\n      (4+((e%10+(e+r)%10)+q)/10)=v) : v=4 ∨ v=5 := by\n  have heCases : e=9 ∨ e=10 := by omega\n  rcases heCases with he9|he10\n  · subst e\n    rcases bit_cases r hr with rfl|rfl <;>\n      rcases bit_cases q hq with rfl|rfl <;>\n      simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hp hv ⊢ <;> omega\n  · have hr0 := hex he10\n    subst e\n    subst r\n    rcases bit_cases q hq with rfl|rfl <;>\n      simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hv ⊢ <;> omega\n\nprivate theorem four_five60_rows (v s q w d : Nat)\n    (hv : v=4 ∨ v=5) (hs : s≤1) (hq : q≤1) (hd : d≤1)\n    (hw : ((v%10+(v+s)%10)+1)%10+\n      (5+((v%10+(v+s)%10)+q)/10)=w)\n    (hp : (w+d)/10=1) : v=4 ∧ s=0 ∧ w=14 := by\n  rcases hv with rfl|rfl <;>\n    rcases bit_cases s hs with rfl|rfl <;>\n    rcases bit_cases q hq with rfl|rfl <;>\n    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hw\n  all_goals\n    subst w\n    rcases bit_cases d hd with rfl|rfl <;>\n      simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hp ⊢\n  all_goals (first | decide | omega)\n\nprivate theorem low_div (x r : Nat) (hx : x≤8) (hr : r≤1) :\n    (x+r)/10=0 := by omega\n\nprivate theorem small_mod (x r : Nat) (hx : x≤8) (hr : r≤1) :\n    (x+r)%10=x+r := by omega\n\nprivate theorem fifteen_mod (r : Nat) (hr : r≤1) :\n    (15+r)%10=5+r := by omega\n\nprivate theorem eighteen_mod (r : Nat) (hr : r≤1) :\n    (18+r)%10=8+r := by omega\n\nprivate theorem eight_to_nine_tail (s q : Nat) (hs : s≤1) (hq : q≤1)\n    (h : ((8+1)%10+(8+s)%10)%10+\n      (((8+1)%10+(8+s)%10+q)/10)=9) : s=1 := by\n  rcases bit_cases s hs with rfl|rfl <;>\n    rcases bit_cases q hq with rfl|rfl <;>\n    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at h ⊢ <;> omega\n\nprivate theorem phase56_state_zero_five_six (D E : List Nat)\n    (hD : bounded D) (hDI : bounded (aligned D 0 0))\n    (hEr : exitCarry E.reverse 1=0)\n    (hDr : exitCarry D.reverse 0=1)\n    (hState : Terminal16State (D++[10]) 0)\n    (h56 : paddedScan (aligned D 0 0) 1 0\n      (5+exitCarry (aligned D 0 0).reverse 0) 8=E++[16]) :\n    E.headD 0=5 ∨ E.headD 0=6 := by\n  have hDn := positive_zero_nonempty D hDr\n  have hEn := reverse_zero_nonempty E hEr\n  have hDt := tail_bounded D hD\n  have hr := reverse_bit D.tail 0 hDt (by decide)\n  let G := aligned D.tail (D.headD 0/10) 0\n  have hG : bounded G := by\n    simpa only [G,Nat.add_zero] using image_tail_bounded D 0 0 hDn hDI\n  have hq := reverse_bit G 0 hG (by decide)\n  have hd : D.headD 0≤10 := by\n    simpa only [Nat.reduceAdd] using state_head_upper D [10] 0 hDn hState\n  have hp : (D.headD 0+exitCarry D.tail.reverse 0)/10=1 := by\n    simpa only [reverse_head D 0 hDn] using hDr\n  have hex : D.headD 0=10 → exitCarry D.tail.reverse 0=0 := by\n    intro hh\n    have hSuffix : bounded ([10] : List Nat) := by\n      intro x hx\n      have hx10 := List.mem_singleton.mp hx\n      subst x\n      decide\n    have hz := state_zero_ten_tail_zero D [10] hD hSuffix (by decide) hDn hh hState\n    have hm := carry_mono D.tail.reverse 0 1 (by decide)\n    have hle : exitCarry D.tail.reverse 0≤0 := by simpa only [hz] using hm\n    exact Nat.eq_zero_of_le_zero hle\n  have he := padded_aligned_head D E [16] 0 0 1 0 5 8 hDn hEn h56\n  exact state_zero56_rows (D.headD 0) (exitCarry D.tail.reverse 0)\n    (exitCarry G.reverse 0) (E.headD 0) hd hr hq hp hex\n    (by simpa only [Nat.add_zero,G] using he)\n\nprivate theorem phase58_five_six_four_seven (E V : List Nat)\n    (hE : bounded E) (hEI : bounded (aligned E 1 1)) (hV : bounded V)\n    (hEr : exitCarry E.reverse 1=0)\n    (hHead : E.headD 0=5 ∨ E.headD 0=6)\n    (h58 : paddedScan (aligned E 1 1) 0 1\n      (2+exitCarry (aligned E 1 1).reverse 1) 4=V++[10]) :\n    4≤V.headD 0 ∧ V.headD 0≤7 ∧ exitCarry V.reverse 1=0 ∧\n      (V.headD 0=7 → E.headD 0=6 ∧ exitCarry E.tail.reverse 1=1) := by\n  have hEn := reverse_zero_nonempty E hEr\n  have hVn := flush_target_nonempty E V 1 1 0 1\n    (2+exitCarry (aligned E 1 1).reverse 1) 4 10 hEn h58\n  have hEt := tail_bounded E hE\n  have hs := reverse_bit E.tail 1 hEt (by decide)\n  let G := aligned E.tail ((E.headD 0+1)/10) 1\n  have hG : bounded G := image_tail_bounded E 1 1 hEn hEI\n  have hq := reverse_bit G 1 hG (by decide)\n  have he := padded_aligned_head E V [10] 1 1 0 1 2 4 hEn hVn h58\n  obtain ⟨hlo,hhi,hSeven⟩ := five_six58_rows\n    (E.headD 0) (exitCarry E.tail.reverse 1) (exitCarry G.reverse 1) (V.headD 0)\n    hHead hs hq (by simpa only [Nat.add_zero,G] using he)\n  have hVt := tail_bounded V hV\n  have hVr := reverse_bit V.tail 1 hVt (by decide)\n  have hz : exitCarry V.reverse 1=0 := by\n    rw [reverse_head V 1 hVn]\n    exact low_div _ _ (Nat.le_trans hhi (by decide)) hVr\n  exact ⟨hlo,hhi,hz,hSeven⟩\n\nprivate theorem state_zero_four_five_output (E V : List Nat)\n    (hE : bounded E) (hEI : bounded (aligned E 0 1))\n    (hEn : E≠[]) (hVn : V≠[])\n    (hEr : exitCarry E.reverse 1=1)\n    (hState : Terminal16State (E++[16,16]) 0)\n    (h58 : paddedScan (aligned E 0 1) 1 1\n      (4+exitCarry (aligned E 0 1).reverse 1) 4=V++[10]) :\n    V.headD 0=4 ∨ V.headD 0=5 := by\n  have hEt := tail_bounded E hE\n  have hr := reverse_bit E.tail 1 hEt (by decide)\n  let G := aligned E.tail (E.headD 0/10) 1\n  have hG : bounded G := by\n    simpa only [G,Nat.add_zero] using image_tail_bounded E 0 1 hEn hEI\n  have hq := reverse_bit G 1 hG (by decide)\n  have he : E.headD 0≤10 := by\n    simpa only [Nat.reduceAdd] using state_head_upper E [16,16] 0 hEn hState\n  have hp : (E.headD 0+exitCarry E.tail.reverse 1)/10=1 := by\n    simpa only [reverse_head E 1 hEn] using hEr\n  have hex : E.headD 0=10 → exitCarry E.tail.reverse 1=0 := by\n    intro hh\n    have hSuffix : bounded ([16,16] : List Nat) := by\n      intro x hx\n      rcases List.mem_cons.mp hx with hx|hx\n      · subst x\n        decide\n      · have hx16 := List.mem_singleton.mp hx\n        subst x\n        decide\n    exact state_zero_ten_tail_zero E [16,16] hE hSuffix (by decide) hEn hh hState\n  have hv := padded_aligned_head E V [10] 0 1 1 1 4 4 hEn hVn h58\n  exact state_zero58_rows (E.headD 0) (exitCarry E.tail.reverse 1)\n    (exitCarry G.reverse 1) (V.headD 0) he hr hq hp hex\n    (by simpa only [Nat.add_zero,G] using hv)\n\nprivate theorem fourteen_mod (r : Nat) (hr : r≤1) :\n    (14+r)%10=4+r := by omega\n\nprivate theorem nine_eight60_62_rows (v s q w d k : Nat)\n    (hvlo : 4≤v) (hvhi : v≤7)\n    (hs : s≤1) (hq : q≤1) (hd : d≤1) (hk : k≤1)\n    (hw : ((v+1)%10+(v+s)%10)%10+\n      (3+((v+1)%10+(v+s)%10+q)/10)=w)\n    (hp : (w+d)/10=1)\n    (h62 : ((w%10+(w+d)%10)+1)%10+\n      (8+((w%10+(w+d)%10)+k)/10)=8) :\n    v=7 ∧ s=0 ∧ w=9 ∧ d=1 ∧ k=0 := by\n  have hvCases : v=4 ∨ v=5 ∨ v=6 ∨ v=7 := by omega\n  rcases hvCases with rfl|rfl|rfl|rfl <;>\n    rcases bit_cases s hs with rfl|rfl <;>\n    rcases bit_cases q hq with rfl|rfl <;>\n    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hw\n  all_goals\n    subst w\n    rcases bit_cases d hd with rfl|rfl <;>\n      rcases bit_cases k hk with rfl|rfl <;>\n      simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hp h62 ⊢\n  all_goals (first | decide | omega)\n\ntheorem phase56_phase62_eleven_nine_eight_state_impossible\n    (D E T U Z Y : List Nat)\n    (hD : bounded D) (hE : bounded E) (hT : bounded T)\n    (hU : bounded U) (hZ : bounded Z)\n    (hDI : bounded (aligned D 0 0)) (hEI : bounded (aligned E 1 1))\n    (hTI : bounded (aligned T 1 1)) (hUI : bounded (aligned U 1 0))\n    (hZI : bounded (aligned Z 1 1))\n    (hDr : exitCarry D.reverse 0=1)\n    (hEr : exitCarry E.reverse 1=0)\n    (hUr : exitCarry U.reverse 0=0)\n    (hZr : exitCarry Z.reverse 1=0)\n    (hZIr : exitCarry (aligned Z 1 1).reverse 1=1)\n    (hDS : Terminal16State (D++[10]) 0)\n    (hES : Terminal16State (E++[16,16]) 6)\n    (hTS : Terminal16State (T++[10,13]) 9)\n    (hTHead : T.headD 0=11) (hZWord : Z=9::8::Y)\n    (h56 : paddedScan (aligned D 0 0) 1 0\n      (5+exitCarry (aligned D 0 0).reverse 0) 8=E++[16])\n    (h58 : paddedScan (aligned E 1 1) 0 1\n      (2+exitCarry (aligned E 1 1).reverse 1) 4=T.tail++[10])\n    (h60 : paddedScan (aligned T 1 1) 0 0\n      (5+exitCarry (aligned T 1 1).reverse 0) 2=U)\n    (h62 : paddedScan (aligned U 1 0) 0 0\n      (exitCarry (aligned U 1 0).reverse 0) 8=Z++[16]) : False := by\n  have hZn := reverse_zero_nonempty Z hZr\n  have hZHead : Z.headD 0=9 := by simp only [hZWord,List.headD_cons]\n  have hTn : T≠[] := by\n    intro hn\n    have hh : (0:Nat)=11 := by simpa only [hn,List.headD_nil] using hTHead\n    exact (by decide : ¬((0:Nat)=11)) hh\n  let V := T.tail\n  have hV : bounded V := tail_bounded T hT\n  have hEHead := phase56_state_zero_five_six D E hD hDI hEr hDr hDS h56\n  obtain ⟨hVlo,hVhi,hVr,hVSeven⟩ :=\n    phase58_five_six_four_seven E V hE hEI hV hEr hEHead h58\n  have hVn := reverse_zero_nonempty V hVr\n  have hVI : bounded (aligned V 1 1) := by\n    simpa only [V,hTHead,Nat.reduceAdd,Nat.reduceDiv] using\n      image_tail_bounded T 1 1 hTn hTI\n  have hVq := reverse_bit (aligned V 1 1) 0 hVI (by decide)\n  have hThreeDiv := low_div 3 (exitCarry (aligned V 1 1).reverse 0) (by decide) hVq\n  have hThreeMod := small_mod 3 (exitCarry (aligned V 1 1).reverse 0) (by decide) hVq\n  have hUn := scan_target_nonempty (aligned T 1 1) U 0 0\n    (5+exitCarry (aligned T 1 1).reverse 0) 2 h60\n  have h60Head := padded_aligned_head T U [] 1 1 0 0 5 2 hTn hUn\n    (by simpa only [List.append_nil] using h60)\n  have hUHead : U.headD 0=8 := by\n    have hh : (8:Nat)=U.headD 0 := by\n      simpa only [hTHead,hVr,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,\n        Nat.add_zero,hThreeDiv,V] using h60Head\n    exact hh.symm\n  let W := U.tail\n  have hW : bounded W := tail_bounded U hU\n  have hWI : bounded (aligned W 0 0) := by\n    simpa only [W,hUHead,Nat.reduceAdd,Nat.reduceDiv] using\n      image_tail_bounded U 1 0 hUn hUI\n  have hWrBit := reverse_bit W 0 hW (by decide)\n  have hWq := reverse_bit (aligned W 0 0) 0 hWI (by decide)\n  have h62Head := padded_aligned_head U Z [16] 1 0 0 0 0 8 hUn hZn\n    (by simpa only [Nat.zero_add] using h62)\n  have hWr : exitCarry W.reverse 0=1 :=\n    eight_to_nine_tail (exitCarry W.reverse 0) (exitCarry (aligned W 0 0).reverse 0)\n      hWrBit hWq\n      (by simpa only [hUHead,hZHead,Nat.add_zero,Nat.zero_add,\n        Nat.reduceAdd,Nat.reduceDiv,W] using h62Head)\n  have hWn := positive_zero_nonempty W hWr\n  have h60Tail := padded_aligned_tail T U [] 1 1 0 0 5 2 hTn hUn\n    (by simpa only [List.append_nil] using h60)\n  have h60V : paddedScan (aligned V 1 1) 0 0\n      (3+exitCarry (aligned V 1 1).reverse 0) 2=W := by\n    simpa only [hTHead,hVr,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,\n      Nat.add_zero,hThreeMod,List.append_nil,V,W] using h60Tail\n  have hEighteenMod := eighteen_mod (exitCarry (aligned W 0 0).reverse 0) hWq\n  have h62Tail := padded_aligned_tail U Z [16] 1 0 0 0 0 8 hUn hZn\n    (by simpa only [Nat.zero_add] using h62)\n  have h62W : paddedScan (aligned W 0 0) 1 0\n      (8+exitCarry (aligned W 0 0).reverse 0) 8=(8::Y)++[16] := by\n    simpa only [hUHead,hWr,hZWord,List.tail_cons,Nat.reduceAdd,Nat.reduceMod,\n      Nat.reduceDiv,Nat.add_zero,hEighteenMod,W] using h62Tail\n  have hVt := tail_bounded V hV\n  have hs := reverse_bit V.tail 1 hVt (by decide)\n  have hVInlet : (V.headD 0+1)/10=0 :=\n    low_div (V.headD 0) 1 (Nat.le_trans hVhi (by decide)) (by decide)\n  let J := aligned V.tail 0 1\n  have hJ : bounded J := by\n    simpa only [hVInlet,J] using image_tail_bounded V 1 1 hVn hVI\n  have hq := reverse_bit J 0 hJ (by decide)\n  have hWt := tail_bounded W hW\n  have hd := reverse_bit W.tail 0 hWt (by decide)\n  let H := aligned W.tail (W.headD 0/10) 0\n  have hH : bounded H := by\n    simpa only [H,Nat.add_zero] using image_tail_bounded W 0 0 hWn hWI\n  have hk := reverse_bit H 0 hH (by decide)\n  have hvCell := padded_aligned_head V W [] 1 1 0 0 3 2 hVn hWn\n    (by simpa only [List.append_nil] using h60V)\n  have hwCell := padded_aligned_head W (8::Y) [16] 0 0 1 0 8 8 hWn\n    (by intro hn; cases hn) h62W\n  have hpW : (W.headD 0+exitCarry W.tail.reverse 0)/10=1 := by\n    simpa only [reverse_head W 0 hWn] using hWr\n  obtain ⟨hVHead,hVFollowingZero,hWHead,hWTailOne,hWImageTailZero⟩ :=\n    nine_eight60_62_rows\n    (V.headD 0) (exitCarry V.tail.reverse 1) (exitCarry J.reverse 0)\n    (W.headD 0) (exitCarry W.tail.reverse 0) (exitCarry H.reverse 0)\n    hVlo hVhi hs hq hd hk\n    (by simpa only [hVInlet,Nat.add_zero,J] using hvCell) hpW\n    (by simpa only [Nat.add_zero,List.headD_cons,H] using hwCell)\n  obtain ⟨hEHeadSix,hETailOne⟩ := hVSeven hVHead\n  let E4 := E.tail\n  let V1 := V.tail\n  have hE4 : bounded E4 := tail_bounded E hE\n  have hV1 : bounded V1 := tail_bounded V hV\n  have hEn := reverse_zero_nonempty E hEr\n  have hE4I : bounded (aligned E4 0 1) := by\n    simpa only [hEHeadSix,Nat.reduceAdd,Nat.reduceDiv,E4] using\n      image_tail_bounded E 1 1 hEn hEI\n  have hE4r : exitCarry E4.reverse 1=1 := hETailOne\n  have hE4S : Terminal16State (E4++[16,16]) 0 := by\n    have hh := state_normal_tail E [16,16] 6 hEn hES\n      (by simpa only [hEHeadSix] using (Nat.le_refl 6))\n      (by simpa only [hEHeadSix] using (by decide : (6:Nat)≤6+9))\n    simpa only [hEHeadSix,Nat.reduceSub,E4] using hh\n  have hE4q := reverse_bit (aligned E4 0 1) 1 hE4I (by decide)\n  have hFourteenMod := fourteen_mod (exitCarry (aligned E4 0 1).reverse 1) hE4q\n  have h58Tail := padded_aligned_tail E V [10] 1 1 0 1 2 4 hEn hVn h58\n  have h58E4 : paddedScan (aligned E4 0 1) 1 1\n      (4+exitCarry (aligned E4 0 1).reverse 1) 4=V1++[10] := by\n    simpa only [hEHeadSix,hETailOne,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,\n      Nat.add_zero,hFourteenMod,E4,V1] using h58Tail\n  have hE4n := state_zero_sixteen_nonempty E4 hE4S\n  have hV1n := flush_target_nonempty E4 V1 0 1 1 1\n    (4+exitCarry (aligned E4 0 1).reverse 1) 4 10 hE4n h58E4\n  have hV1Heads := state_zero_four_five_output E4 V1 hE4 hE4I\n    hE4n hV1n hE4r hE4S h58E4\n  have hV1Small : V1.headD 0≤8 := by\n    rcases hV1Heads with h4|h5\n    · simpa only [h4] using (by decide : (4:Nat)≤8)\n    · simpa only [h5] using (by decide : (5:Nat)≤8)\n  have hV1r : exitCarry V1.reverse 1=0 := by\n    rw [reverse_head V1 1 hV1n]\n    exact low_div _ _ hV1Small\n      (reverse_bit V1.tail 1 (tail_bounded V1 hV1) (by decide))\n  let W1 := W.tail\n  have hW1 : bounded W1 := tail_bounded W hW\n  have hW1r : exitCarry W1.reverse 0=1 := hWTailOne\n  have hW1n := positive_zero_nonempty W1 hW1r\n  have hW1I : bounded (aligned W1 0 0) := by\n    simpa only [H,hWHead,Nat.reduceDiv,W1] using hH\n  have hV1I : bounded (aligned V1 0 1) := hJ\n  have hFifteenMod := fifteen_mod (exitCarry (aligned V1 0 1).reverse 0) hq\n  have h60VTail := padded_aligned_tail V W [] 1 1 0 0 3 2 hVn hWn\n    (by simpa only [List.append_nil] using h60V)\n  have h60V1 : paddedScan (aligned V1 0 1) 1 0\n      (5+exitCarry (aligned V1 0 1).reverse 0) 2=W1 := by\n    simpa only [hVHead,hV1r,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,\n      Nat.add_zero,hFifteenMod,List.append_nil,V1,W1] using h60VTail\n  have hV1t := tail_bounded V1 hV1\n  have hV1s := reverse_bit V1.tail 1 hV1t (by decide)\n  let J1 := aligned V1.tail (V1.headD 0/10) 1\n  have hJ1 : bounded J1 := by\n    simpa only [J1,Nat.add_zero] using image_tail_bounded V1 0 1 hV1n hV1I\n  have hJ1q := reverse_bit J1 0 hJ1 (by decide)\n  have hW1t := tail_bounded W1 hW1\n  have hW1d := reverse_bit W1.tail 0 hW1t (by decide)\n  have h60V1Head := padded_aligned_head V1 W1 [] 0 1 1 0 5 2 hV1n hW1n\n    (by simpa only [List.append_nil] using h60V1)\n  have hW1Port : (W1.headD 0+exitCarry W1.tail.reverse 0)/10=1 := by\n    simpa only [reverse_head W1 0 hW1n] using hW1r\n  obtain ⟨hV1Four,hV1TailZero,hW1Fourteen⟩ :=\n    four_five60_rows (V1.headD 0) (exitCarry V1.tail.reverse 1)\n      (exitCarry J1.reverse 0) (W1.headD 0) (exitCarry W1.tail.reverse 0)\n      hV1Heads hV1s hJ1q hW1d\n      (by simpa only [Nat.add_zero,J1] using h60V1Head) hW1Port\n  have hVS : Terminal16State (V++[10,13]) 2 := by\n    have hh := state_normal_tail T [10,13] 9 hTn hTS\n      (by simpa only [hTHead] using (by decide : (9:Nat)≤11))\n      (by simpa only [hTHead] using (by decide : (11:Nat)≤9+9))\n    simpa only [hTHead,Nat.reduceSub,V] using hh\n  have hV1S : Terminal16State (V1++[10,13]) 5 := by\n    have hh := state_normal_tail V [10,13] 2 hVn hVS\n      (by simpa only [hVHead] using (by decide : (2:Nat)≤7))\n      (by simpa only [hVHead] using (by decide : (7:Nat)≤2+9))\n    simpa only [hVHead,Nat.reduceSub,V1] using hh\n  have hV1Word : V1=4::V1.tail := by\n    simpa only [hV1Four] using head_word V1 hV1n\n  have hTransport : Terminal16State ((4::V1.tail)++[10,13]) 5 :=\n    Eq.mp (congrArg\n      (fun W : List Nat => Terminal16State (W++[10,13]) 5) hV1Word) hV1S\n  have hDeficit : Terminal16State ((5-1)::(V1.tail++[10,13])) 5 := by\n    simpa only [List.cons_append,Nat.reduceSub] using hTransport\n  have hEndPort : exitCarry (V1.tail++[10,13]).reverse 1=0 := by\n    rw [List.reverse_append,exit_append]\n    change exitCarry V1.tail.reverse 1=0\n    exact hV1TailZero\n  exact terminal16_deficit_reverse_zero_impossible\n    (V1.tail++[10,13]) 5 (by decide) hDeficit hEndPort\n\n#print axioms phase56_phase62_eleven_nine_eight_state_impossible\nend PhaseFiftySixSevenElevenDeficit\nend UniformCapLeftTailDynamics\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 1,
+  "expected_imported_axiom_reports": 1,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 134532,
+    "git_blob": "e04d459243bb13cf4c48e66eca0a4575255f8976",
+    "sha256": "7954778a13abf4cc94c97247b318e7be0c8b607315ca607746bc1109092ccc15"
+  },
+  "source_catalog_index": 2,
+  "input_manifest": {
+    "bytes": 174423,
+    "sha256": "1faa731fa467db28e77905b7b87592778077db084c1fa01f3250c5215ee6d3d8",
+    "git_blob": "3a89c5abd01a83ce2ef7197e35f982b5560899b1"
+  },
+  "source_commit": "65ac740b65abc73a1bebbdef2a9e849ae8f89ca3",
+  "original_catalog_sequence": 3,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target003.json",
+  "imports": [
+    "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+    "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target003-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900/context/P196/UniformCapLeftTailDynamics/RootEightPhaseFiftySixSevenElevenDeficit.olean",
+        "P196/UniformCapLeftTailDynamics/RootEightPhaseFiftySixSevenElevenDeficit.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900/context",
+      "pid": 2333,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 2.531371804999992,
+      "stdout": "P196/UniformCapLeftTailDynamics/RootEightPhaseFiftySixSevenElevenDeficit.lean:403:22: warning: unused variable `hZ`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`\nP196/UniformCapLeftTailDynamics/RootEightPhaseFiftySixSevenElevenDeficit.lean:406:5: warning: unused variable `hZI`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`\nP196/UniformCapLeftTailDynamics/RootEightPhaseFiftySixSevenElevenDeficit.lean:409:5: warning: unused variable `hUr`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`\nP196/UniformCapLeftTailDynamics/RootEightPhaseFiftySixSevenElevenDeficit.lean:411:5: warning: unused variable `hZIr`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`\n'UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 962,
+        "sha256": "44b2636325c4c4daf9431df6b0bd7e3f174ebf640a51d53f69c332898a38f20b",
+        "git_blob": "f032798600917c47c19112f66ef2c2daa5e54cb7"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target003-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySixSevenElevenDeficit"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900/context",
+      "pid": 2350,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.7732401849999917,
+      "stdout": "replaying P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySixSevenElevenDeficit\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 83,
+        "sha256": "b1bfb682754ac4a3aa986016ebfe17d24835be172d7c47c4ffd2f9ccae1ba95f",
+        "git_blob": "89f8e647d64352d5793cf550b2ae85bee7a3c919"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target003-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900/Audit3.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900/context",
+      "pid": 2358,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.22053720400000998,
+      "stdout": "'UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 173,
+        "sha256": "111d73e4efafdbf03340f855615a3d860bee53803750b66d8ec9b30691cf61b4",
+        "git_blob": "05f2ece128b266acf40176839566039dda9726e2"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "entry_kind": "EXACT_ORIGINAL_ZERO_ENTRY_FIRST_COMPILATION",
+  "root_original_binding_exists": true,
+  "root_current_binding_exists": true,
+  "intended_continuation_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+  "original_zero_entry_adoption": {
+    "bytes": 14429,
+    "sha256": "fbbf1b1acfdf8e713d83e63eacf037044189d7dc827416554bab2ade298e654e",
+    "git_blob": "d1361aa41f9754e41fd8623a142d613b8f2a540e"
+  },
+  "original_run_id": "53102605931",
+  "original_run_source_native_entries": 0,
+  "maximum_total_selected_source_native_entries": 1,
+  "recursive_continuation": false,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+  "original_entry": {
+    "commit": "6598faa767a270cc81babc0139ee40da1400805b",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+    "binding_identity": {
+      "bytes": 12863,
+      "sha256": "555111aabe1a0ff1ede6da786bf7f952ff07549a32191c8db996b9b717f72d06",
+      "git_blob": "e8ab8ba5489c0b27ddaa9b18d4d146e74e0a4b64"
+    },
+    "binding": {
+      "branch": "main",
+      "claim_marker": "FFBA_C9_PREIMAGE_RIGHT_JOINT_MIXED_FIRST_ENTRY_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "continuation_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+      "controller": {
+        "bytes": 339018,
+        "git_blob": "46c5b9dc804c21220a7fbc798e153eae1df5a91e",
+        "sha256": "be39415e394e976efcbe596774a140b3ac6e1808281a958c61509c65cf05bb10"
+      },
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+          "object": {
+            "bytes": 1129616,
+            "git_blob": "4c7525c8ce0098df3419d229252eba67e59e4d0c",
+            "sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"
+          },
+          "source": {
+            "bytes": 11324,
+            "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+            "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+          }
+        },
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+          "object": {
+            "bytes": 232992,
+            "git_blob": "47640359ba6ee771beb5d7c7670e156f73d50122",
+            "sha256": "e5c419bc44d56dc74f0e9afff07b357a3156ce4d757664f8dc3e29d2b3b32dca"
+          },
+          "source": {
+            "bytes": 5861,
+            "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+            "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+          }
+        }
+      ],
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+        "bcdf157c85229fc2f93a9371c5d486a067c04837",
+        "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+        "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+        "737a86354873ae494fc0e5ee69defa255f7d1359",
+        "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+        "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+        "b6801715aaa302bda2ee833019933f91a83f0810",
+        "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+        "aaac7deb63d005a9235316c82f2adcf680439c60",
+        "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+        "c16149178a2a264ba17b444c96318e295481724e",
+        "6e00d0a1bd535bd72147559d2204b67092647eba",
+        "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+        "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+        "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+        "eca14304955da1a39155a9e24ccc9684818708a3",
+        "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+        "edcce14e0af076c2d5d8c876a9251729c6516537",
+        "d94580f2fe56d20132962fc08a72745f004ffe13",
+        "6fed135d1314f574562b7ccf6e09a63568a85221",
+        "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+        "3a45701c54ebb8201a4501f3983a273109fb53cd",
+        "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+        "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+        "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+        "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+        "6893e564a826aae08160435adfd2130a7749592d",
+        "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+        "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+        "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+        "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+        "4443e48af386eb948f5a6e3596f19b62d08392ff",
+        "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+        "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+        "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+        "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+        "6fec82011646e3f36fb2736223d71f4885a35d3a",
+        "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+        "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+        "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+        "12d241d49009082da68ddba379f77fc3619f8815",
+        "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+        "a335a1750fbddf2290e806f30ce25993c86c6fba",
+        "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+        "976e2a254bce51bed7458ce1b19d361be5be35d3",
+        "eda288f1cf28904757933e589eddf70b394b3e1c",
+        "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+        "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+        "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+        "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+        "798722ed5828721f3a38bc7a512e04758ad6189e",
+        "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+        "a374e33c8388147f47f32129a546e54163b4c873",
+        "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+        "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+        "2e86b5f3502cae346edf047b015b4e2142486c10",
+        "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+        "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+        "a19644906bf08a267956e5a8df2dbac809db615c",
+        "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+        "0abe849e07db2c64a6d00143376e28ca54f1e756",
+        "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+        "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+        "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+        "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+        "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+        "782e258924b989674cfe9332626598c2c1c4a127",
+        "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+        "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+        "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+        "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+        "f428557eb582dfdbc6925dd60b281e16791852d4",
+        "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+        "db9991b7f5898cd3869e6697e744ae22635cd38c",
+        "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+        "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+        "eb39640d04a0918135fbc1d82389f1fba92dd109",
+        "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+        "89e95cff67fb524738997c174733d2666ea25b79",
+        "0eb4271719492802d0a05c5959af91a69dd622fb",
+        "98144c761168f883ca7e32da6e266153fd18fa22",
+        "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+        "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+        "39bb799a00da6c113ebffb1054a754d23b058c5d",
+        "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+        "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+        "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+        "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+        "d789dc2bdbbac5519006679c2927121971c64155",
+        "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+        "967a4bef1173586b5349f590443d64dd1c1464d3",
+        "2005d037b228ef846acfcfee73f7d4f341829b48",
+        "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+        "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a"
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+      "head": "65ac740b65abc73a1bebbdef2a9e849ae8f89ca3",
+      "initial_context_artifact": 18388323539,
+      "job_id": 164451653810,
+      "job_name": "FFBA C9 preimage right joint mixed first-entry artifact-only",
+      "manifest": {
+        "bytes": 174423,
+        "git_blob": "3a89c5abd01a83ce2ef7197e35f982b5560899b1",
+        "sha256": "1faa731fa467db28e77905b7b87592778077db084c1fa01f3250c5215ee6d3d8"
+      },
+      "max_original_compiler_entries": 1,
+      "maximum_total_selected_source_native_entries": 1,
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySixSevenElevenDeficit",
+      "ordered_audits": [
+        "UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible"
+      ],
+      "original_global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+      "original_run_authority": {
+        "binding_commit": "04f54ad65398f634a41a918de04a2090dc0e4e3b",
+        "binding_identity": {
+          "bytes": 8666,
+          "git_blob": "64a31652111b937d4fdfd58810970fd1856df455",
+          "sha256": "9d378b835a8b091acdce13307adaeaf2d7743378fc42b258ef8328a1154b2bb1"
+        },
+        "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+        "binding_schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "evidence": {
+          "adoption": {
+            "bytes": 14429,
+            "git_blob": "d1361aa41f9754e41fd8623a142d613b8f2a540e",
+            "sha256": "fbbf1b1acfdf8e713d83e63eacf037044189d7dc827416554bab2ade298e654e"
+          },
+          "frame_index": {
+            "bytes": 8659,
+            "git_blob": "fcd783d23344abd37f79ab3e33f891e2a40096ae",
+            "sha256": "9892e0c2c605c75268f88e60375704548432025d62379a14c865d7b29f7f0fe0"
+          },
+          "original_admission": {
+            "bytes": 5219,
+            "git_blob": "929ce90bb527c7e254ec9e906b842d8516ca54d9",
+            "sha256": "c9bc4b97e4276bcaf5c2b2e8f2b7d2a67bdec1fc09a5ada43bc787c1d853eaa4"
+          },
+          "original_controller": {
+            "bytes": 256864,
+            "git_blob": "ed09859e2499b9e7eb7f2790c9cb5755af9aa188",
+            "sha256": "032c87fb45f670810a7a8f3d11a514aebefadebce9efe4d36b7a145d4b2429b0"
+          },
+          "original_custody": {
+            "bytes": 234951,
+            "git_blob": "0e4140ff3204911b2b909c3e6e7e6063e2b80039",
+            "sha256": "de98486a2025b5c8e7608db6e0171f2812af392e2596a76896c807b61014a609"
+          },
+          "original_manifest": {
+            "bytes": 163086,
+            "git_blob": "127e669d4ee6a280294e040f8435fa9eef2aee73",
+            "sha256": "5b2de7006c92f6b55c4629db16a51afdb2cd910ac6591c209118a917c426b4fd"
+          },
+          "original_provider_catalog": {
+            "bytes": 440825,
+            "git_blob": "ab190a5ff1667ad21a2b018a3504b498db1330f7",
+            "sha256": "71cf63af9ccd8b8b8da97ddc39713b097e5c387c2a09f866430d5d0284587eb5"
+          },
+          "original_source_catalog": {
+            "bytes": 122949,
+            "git_blob": "3699fdb8360c4315e627c739aeab5dc9c10b9b2e",
+            "sha256": "9ff97ac0f9fda2496c60ff285abb458c776c937858d238b56c316c99ed82f969"
+          },
+          "owner_body": {
+            "bytes": 19155,
+            "git_blob": "002201f885f9985bb65b749b11c5237aa55fb06d",
+            "sha256": "e84814048fdef2b77a368e983fb38d96a505163a098fb8ee291b397ae77f522c"
+          },
+          "owner_capture": {
+            "bytes": 23010,
+            "git_blob": "f7acf2240ea462075d151beb4549611ff6068180",
+            "sha256": "bd21d337b1c94111eb09eda9ee47df619c01a7ec1360d683fd8b9eb90bf96293"
+          },
+          "terminal_metadata": {
+            "bytes": 41654,
+            "git_blob": "60e0c78ce4c0bea92e89e17e8d16f1e61b0454a1",
+            "sha256": "e7301bd8fc7464cb7ebfa00f0a3dcd9041d7055962812952b4625892e81a548d"
+          },
+          "terminal_summary": {
+            "bytes": 18168,
+            "git_blob": "9a6c5256f72bace6c3524d8571fe496f261898c9",
+            "sha256": "61eb28b96aa69fbb91f3f040dcc389674dc9304fd392c5bcba888a2902c8405b"
+          }
+        },
+        "head": "aced9642985f03ef943fa230e737da6ce193f2cc",
+        "job_id": 164438719026,
+        "original_native_entries": 0,
+        "run_attempt": 1,
+        "run_id": "53102605931",
+        "status": "UNENTERED_INFRASTRUCTURE_STOP",
+        "summary_record": {
+          "container": {
+            "bytes": 18168,
+            "git_blob": "9a6c5256f72bace6c3524d8571fe496f261898c9",
+            "sha256": "61eb28b96aa69fbb91f3f040dcc389674dc9304fd392c5bcba888a2902c8405b"
+          },
+          "json_pointer": "/targets/2",
+          "kind": "EXACT_ROW_IN_ORIGINAL_FINAL_SUMMARY_NOT_A_SEPARATE_TARGET_RECEIPT"
+        }
+      },
+      "owner_anchor": 8211901373,
+      "prior_http403_not_resolved_or_retried": true,
+      "probe_artifact": 18387414888,
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "provider_catalog": {
+        "bytes": 440825,
+        "git_blob": "ab190a5ff1667ad21a2b018a3504b498db1330f7",
+        "sha256": "71cf63af9ccd8b8b8da97ddc39713b097e5c387c2a09f866430d5d0284587eb5"
+      },
+      "recursive_continuation": false,
+      "repository": "taco-jpg/p196-algorithm",
+      "root_create_only_file_required": true,
+      "run_attempt": 1,
+      "run_id": "53106790900",
+      "schema": "FFBA_ROOT_CONNECTOR_ACTUAL17_ZERO_ENTRY_CONTINUATION_FILE_V1",
+      "source": {
+        "bytes": 26812,
+        "git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "sha256": "6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303"
+      },
+      "source_catalog": {
+        "bytes": 134532,
+        "git_blob": "e04d459243bb13cf4c48e66eca0a4575255f8976",
+        "sha256": "7954778a13abf4cc94c97247b318e7be0c8b607315ca607746bc1109092ccc15"
+      },
+      "status": "ROOT_CREATE_ONLY_ZERO_ENTRY_CONTINUATION_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "workflow_id": 476461281,
+      "workflow_path": ".github/workflows/root361-c9-preimage-right-joint-mixed-first-entry-artifact-only.yml"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entry_continuations/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+          "content_identity": {
+            "bytes": 12863,
+            "sha256": "555111aabe1a0ff1ede6da786bf7f952ff07549a32191c8db996b9b717f72d06",
+            "git_blob": "e8ab8ba5489c0b27ddaa9b18d4d146e74e0a4b64"
+          },
+          "sha_argument_supplied": false
+        },
+        "response": {
+          "commit_sha": "6598faa767a270cc81babc0139ee40da1400805b"
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+      },
+      "commit": "6598faa767a270cc81babc0139ee40da1400805b",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_CURRENT_FIRST_ENTRY_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "schema": "FFBA_ROOT_CREATE_FILE_ACTUAL17_CONTINUATION_READBACK_V1",
+    "original_run_authority": {
+      "schema": "FFBA_PRESERVED_RAW6_ADMISSION_FAILURE_ZERO_ENTRY_AUTHORITY_V1",
+      "source": {
+        "bytes": 26812,
+        "git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "sha256": "6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySixSevenElevenDeficit",
+      "ordered_audits": [
+        "UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible"
+      ],
+      "original_run_id": "53102605931",
+      "original_job_id": 164438719026,
+      "original_head": "aced9642985f03ef943fa230e737da6ce193f2cc",
+      "original_binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+      "original_binding_identity": {
+        "bytes": 8666,
+        "sha256": "9d378b835a8b091acdce13307adaeaf2d7743378fc42b258ef8328a1154b2bb1",
+        "git_blob": "64a31652111b937d4fdfd58810970fd1856df455"
+      },
+      "original_binding_commit": "04f54ad65398f634a41a918de04a2090dc0e4e3b",
+      "original_binding": {
+        "branch": "main",
+        "claim_marker": "FFBA_C9_PREIMAGE_RIGHT_JOINT_RAW_SIX_ARTIFACT_ONLY_HOSTED_RESERVED",
+        "controller": {
+          "bytes": 256864,
+          "git_blob": "ed09859e2499b9e7eb7f2790c9cb5755af9aa188",
+          "sha256": "032c87fb45f670810a7a8f3d11a514aebefadebce9efe4d36b7a145d4b2429b0"
+        },
+        "direct_project_dependency_plan": [
+          {
+            "kind": "COPIED_EXACT_PROVIDER",
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+            "object": {
+              "bytes": 1129616,
+              "git_blob": "4c7525c8ce0098df3419d229252eba67e59e4d0c",
+              "sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"
+            },
+            "source": {
+              "bytes": 11324,
+              "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+              "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+            }
+          },
+          {
+            "kind": "COPIED_EXACT_PROVIDER",
+            "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+            "object": {
+              "bytes": 232992,
+              "git_blob": "47640359ba6ee771beb5d7c7670e156f73d50122",
+              "sha256": "e5c419bc44d56dc74f0e9afff07b357a3156ce4d757664f8dc3e29d2b3b32dca"
+            },
+            "source": {
+              "bytes": 5861,
+              "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+              "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+            }
+          }
+        ],
+        "excluded_prior_sources": [
+          "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+          "fa94213c3d10530f50330b157349c529443bee13",
+          "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+          "6ab2122ed38cae13d168bf7dceae145031444ab2",
+          "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+          "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+          "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+          "332ee5edce5b6a054738fc04c453872647254d3a",
+          "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+          "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+          "7698d0102016762e108876bf461522e678d01196",
+          "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+          "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+          "9670e96b77b167c676142e515e626a68fd6b5786",
+          "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a",
+          "bcdf157c85229fc2f93a9371c5d486a067c04837",
+          "4244ed58705cab7c03e24a925dfb15fed7eb4abb",
+          "e2e5036fcf38e72a14695630be909e2f9d610c3c",
+          "737a86354873ae494fc0e5ee69defa255f7d1359",
+          "d9a5d7fac25cf2d4aebade2faa835c77773fa02a",
+          "304395ef5adab529319ebdc8ffaa0dccfe9497ea",
+          "b6801715aaa302bda2ee833019933f91a83f0810",
+          "6d2f8ab57a4ade820b9c3834fbdb592385b6d021",
+          "aaac7deb63d005a9235316c82f2adcf680439c60",
+          "dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3",
+          "c16149178a2a264ba17b444c96318e295481724e",
+          "6e00d0a1bd535bd72147559d2204b67092647eba",
+          "eb4d972dfdb2f22741bf7ad45c9206db0a9c860b",
+          "47a59a2b37cc479eb0ec30cf37f416baad8759e7",
+          "dfd49c523e2e5d0107f48fcbcd4050a67768ba7f",
+          "eca14304955da1a39155a9e24ccc9684818708a3",
+          "4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c",
+          "edcce14e0af076c2d5d8c876a9251729c6516537",
+          "d94580f2fe56d20132962fc08a72745f004ffe13",
+          "6fed135d1314f574562b7ccf6e09a63568a85221",
+          "5110fb8ccc79ad18f9d7c4007be689e5e12021e2",
+          "3a45701c54ebb8201a4501f3983a273109fb53cd",
+          "b4e956ef58b3f8b66156ba3dfb539782f4efdc1a",
+          "5e2690f4d5ac765f84b5578a0d911d3c63446b63",
+          "e33c5eae38a767f07dbd76def9d70eb6f9bba27a",
+          "9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25",
+          "6893e564a826aae08160435adfd2130a7749592d",
+          "2cffb794c905141f3e024d8eb01f609cd78bfebb",
+          "9eefec72cefb59ca0534f13de3f5c9e8bef6f370",
+          "147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d",
+          "655218248ad33ec242e6a6f0cc72a6d23299c80c",
+          "4443e48af386eb948f5a6e3596f19b62d08392ff",
+          "7da21f9d993fc67bafc394900485cd9b4d4ad5a8",
+          "125d21dbedb34c9d374cc6467b3356550a6fbfa9",
+          "afdf35ebdf45c94d29092524c9004a8cb8564aa6",
+          "ac572f0702bf1c8f493ee6e390a96b5261d9134b",
+          "6fec82011646e3f36fb2736223d71f4885a35d3a",
+          "c34f4431e20b6fd8317e84627e6cb54fd2835b16",
+          "e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0",
+          "6215c4ecd3827f5098d7760004873120e2dc1b5f",
+          "12d241d49009082da68ddba379f77fc3619f8815",
+          "d8e103ea84dc14469ed4da6e7e3c9b411d525930",
+          "a335a1750fbddf2290e806f30ce25993c86c6fba",
+          "fc758e0917bd09ebc663a9e4c98ffd59c744b717",
+          "976e2a254bce51bed7458ce1b19d361be5be35d3",
+          "eda288f1cf28904757933e589eddf70b394b3e1c",
+          "b91d4bd5bd5048472b83c27d15ff5de813f6dd21",
+          "b4a587b62b82d7d9be2a5722b186f88a88a0a709",
+          "887c3fdae0863a22aeff4f4e41b19fc2b456e048",
+          "7ae489486ab705da3a8ddc2c6649c19d976b81bb",
+          "798722ed5828721f3a38bc7a512e04758ad6189e",
+          "a86b89a9be75d3c620624b26d973d9fb963d2d40",
+          "a374e33c8388147f47f32129a546e54163b4c873",
+          "3dbe89ab07367ea3c55847ff4ea8734701437a5d",
+          "80fbbf89fed554fe03c393066c3ccd897e66b9bf",
+          "2e86b5f3502cae346edf047b015b4e2142486c10",
+          "6e8571eaacb2bfce33a9d62ea94c3b50c970e591",
+          "ca8e01f13bafeb6153f5aa2045a540ed6bb4c977",
+          "a19644906bf08a267956e5a8df2dbac809db615c",
+          "611f364930a4b8b319cbba1a44d47bf9cc68a246",
+          "0abe849e07db2c64a6d00143376e28ca54f1e756",
+          "18213be9fe89f5fa504f82cda65dc20b7deefa74",
+          "76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d",
+          "f493f640ff10c43a87e3fde5edd769f46df2f35c",
+          "896b0be0900cd9a17aa0764c73b23d8c14a330e0",
+          "b242d60be936dd26116f250e40fdfb49a1bcb58b",
+          "782e258924b989674cfe9332626598c2c1c4a127",
+          "a3197e4a9a57fd55daa0bdf69f124b1f0edea88b",
+          "29cc2b34c1ddad556d3caef3fb08fd9c606c43d6",
+          "cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874",
+          "983a109f248b29c2a413f43c7f82ce6d494dc65c",
+          "f428557eb582dfdbc6925dd60b281e16791852d4",
+          "f4da57dd3f157386d559979369b7f1ec22c5ba13",
+          "db9991b7f5898cd3869e6697e744ae22635cd38c",
+          "b7fa539eaaad1e67d0dfd500c713b48029038e6a",
+          "3667aec4de29253410bc98892ee6e2a26e7dd7e7",
+          "eb39640d04a0918135fbc1d82389f1fba92dd109",
+          "f6f0e25e69a4c00faef20b25cbc2997270bf0a37",
+          "89e95cff67fb524738997c174733d2666ea25b79",
+          "0eb4271719492802d0a05c5959af91a69dd622fb",
+          "98144c761168f883ca7e32da6e266153fd18fa22",
+          "ec1fe3f57f184ee91e675a67507b5f4646e52309",
+          "62732d4dc2747c7e706d85d4aedfa82963fabb49",
+          "39bb799a00da6c113ebffb1054a754d23b058c5d",
+          "e26605e4a6c4a81b7fbfea31b56ca80252861ad8",
+          "d507f7a1e13c9d7fb59714e99ba0b05ea2999c70",
+          "82ec308d5a8e45e74486e22dfa674fcbba7b15e9",
+          "4dee19e50d833bfd96ce5d23646a37465c659c4e",
+          "d789dc2bdbbac5519006679c2927121971c64155",
+          "5e2514f514845c401c01a59118ed5ff14c3d8d89",
+          "967a4bef1173586b5349f590443d64dd1c1464d3",
+          "2005d037b228ef846acfcfee73f7d4f341829b48"
+        ],
+        "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+        "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+        "head": "aced9642985f03ef943fa230e737da6ce193f2cc",
+        "initial_context_artifact": 18386733078,
+        "job_id": 164438719026,
+        "job_name": "FFBA C9 preimage right joint raw six-source artifact-only",
+        "manifest": {
+          "bytes": 163086,
+          "sha256": "5b2de7006c92f6b55c4629db16a51afdb2cd910ac6591c209118a917c426b4fd",
+          "git_blob": "127e669d4ee6a280294e040f8435fa9eef2aee73"
+        },
+        "max_original_compiler_entries": 1,
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySixSevenElevenDeficit",
+        "ordered_audits": [
+          "UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible"
+        ],
+        "owner_anchor": 8211901373,
+        "prior_http403_not_resolved_or_retried": true,
+        "probe_artifact": 18386733034,
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "provider_catalog": {
+          "bytes": 440825,
+          "git_blob": "ab190a5ff1667ad21a2b018a3504b498db1330f7",
+          "sha256": "71cf63af9ccd8b8b8da97ddc39713b097e5c387c2a09f866430d5d0284587eb5"
+        },
+        "repository": "taco-jpg/p196-algorithm",
+        "root_create_only_file_required": true,
+        "run_attempt": 1,
+        "run_id": "53102605931",
+        "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+        "source": {
+          "bytes": 26812,
+          "git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+          "sha256": "6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303"
+        },
+        "source_catalog": {
+          "bytes": 122949,
+          "git_blob": "3699fdb8360c4315e627c739aeab5dc9c10b9b2e",
+          "sha256": "9ff97ac0f9fda2496c60ff285abb458c776c937858d238b56c316c99ed82f969"
+        },
+        "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "workflow_id": 476436867,
+        "workflow_path": ".github/workflows/root361-c9-preimage-right-joint-raw-six-artifact-only.yml"
+      },
+      "original_create_file_arguments": {
+        "repository_full_name": "taco-jpg/p196-algorithm",
+        "branch": "main",
+        "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+        "message": "Root original raw-six source authority for bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "content": "{\n  \"branch\": \"main\",\n  \"claim_marker\": \"FFBA_C9_PREIMAGE_RIGHT_JOINT_RAW_SIX_ARTIFACT_ONLY_HOSTED_RESERVED\",\n  \"controller\": {\n    \"bytes\": 256864,\n    \"git_blob\": \"ed09859e2499b9e7eb7f2790c9cb5755af9aa188\",\n    \"sha256\": \"032c87fb45f670810a7a8f3d11a514aebefadebce9efe4d36b7a145d4b2429b0\"\n  },\n  \"direct_project_dependency_plan\": [\n    {\n      \"kind\": \"COPIED_EXACT_PROVIDER\",\n      \"module\": \"P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates\",\n      \"object\": {\n        \"bytes\": 1129616,\n        \"git_blob\": \"4c7525c8ce0098df3419d229252eba67e59e4d0c\",\n        \"sha256\": \"e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac\"\n      },\n      \"source\": {\n        \"bytes\": 11324,\n        \"git_blob\": \"2a9ae3fd32e09d5df33cfbad98826ac42ad925bd\",\n        \"sha256\": \"a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794\"\n      }\n    },\n    {\n      \"kind\": \"COPIED_EXACT_PROVIDER\",\n      \"module\": \"P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling\",\n      \"object\": {\n        \"bytes\": 232992,\n        \"git_blob\": \"47640359ba6ee771beb5d7c7670e156f73d50122\",\n        \"sha256\": \"e5c419bc44d56dc74f0e9afff07b357a3156ce4d757664f8dc3e29d2b3b32dca\"\n      },\n      \"source\": {\n        \"bytes\": 5861,\n        \"git_blob\": \"27716a76fa21e690bb90d35ca5be2197db6e7e89\",\n        \"sha256\": \"cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1\"\n      }\n    }\n  ],\n  \"excluded_prior_sources\": [\n    \"ff757ba480beff4a76ad03a2d6b368e235f6de9e\",\n    \"fa94213c3d10530f50330b157349c529443bee13\",\n    \"47b6f6b82d4592663ee8cc3f77b71cac7a3880d3\",\n    \"6ab2122ed38cae13d168bf7dceae145031444ab2\",\n    \"8fb982b7b529e596c9efcbb042e1ebdc06c38f2a\",\n    \"fe56594243e8da4d78bed368abf4e62a2c21c65b\",\n    \"819d42ea27ccca785917dab9d58b7ce9973a7a41\",\n    \"332ee5edce5b6a054738fc04c453872647254d3a\",\n    \"dbe843ed77be6b1cf5a6aa39140c39296903728d\",\n    \"14f2f968569289ecee9c3d7423af3b1202bdf4fe\",\n    \"7698d0102016762e108876bf461522e678d01196\",\n    \"b4308dea1e8d7f2cb9670c5a7fd265fa1108179b\",\n    \"73569257c839bbec34b0392efc60f2dc3aa2ffc9\",\n    \"9670e96b77b167c676142e515e626a68fd6b5786\",\n    \"eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a\",\n    \"bcdf157c85229fc2f93a9371c5d486a067c04837\",\n    \"4244ed58705cab7c03e24a925dfb15fed7eb4abb\",\n    \"e2e5036fcf38e72a14695630be909e2f9d610c3c\",\n    \"737a86354873ae494fc0e5ee69defa255f7d1359\",\n    \"d9a5d7fac25cf2d4aebade2faa835c77773fa02a\",\n    \"304395ef5adab529319ebdc8ffaa0dccfe9497ea\",\n    \"b6801715aaa302bda2ee833019933f91a83f0810\",\n    \"6d2f8ab57a4ade820b9c3834fbdb592385b6d021\",\n    \"aaac7deb63d005a9235316c82f2adcf680439c60\",\n    \"dd0bf5e9adc8f568435fd7586ff4c6bd199d1ab3\",\n    \"c16149178a2a264ba17b444c96318e295481724e\",\n    \"6e00d0a1bd535bd72147559d2204b67092647eba\",\n    \"eb4d972dfdb2f22741bf7ad45c9206db0a9c860b\",\n    \"47a59a2b37cc479eb0ec30cf37f416baad8759e7\",\n    \"dfd49c523e2e5d0107f48fcbcd4050a67768ba7f\",\n    \"eca14304955da1a39155a9e24ccc9684818708a3\",\n    \"4b62b35d2a8b20324dfdd12865a4c901c5ed7f4c\",\n    \"edcce14e0af076c2d5d8c876a9251729c6516537\",\n    \"d94580f2fe56d20132962fc08a72745f004ffe13\",\n    \"6fed135d1314f574562b7ccf6e09a63568a85221\",\n    \"5110fb8ccc79ad18f9d7c4007be689e5e12021e2\",\n    \"3a45701c54ebb8201a4501f3983a273109fb53cd\",\n    \"b4e956ef58b3f8b66156ba3dfb539782f4efdc1a\",\n    \"5e2690f4d5ac765f84b5578a0d911d3c63446b63\",\n    \"e33c5eae38a767f07dbd76def9d70eb6f9bba27a\",\n    \"9648606eb8b8b0db4d1427f39ac3c5e7c55f8a25\",\n    \"6893e564a826aae08160435adfd2130a7749592d\",\n    \"2cffb794c905141f3e024d8eb01f609cd78bfebb\",\n    \"9eefec72cefb59ca0534f13de3f5c9e8bef6f370\",\n    \"147afd0bc2e3a3d7dbd47b2066c3b6cd4d14bd7d\",\n    \"655218248ad33ec242e6a6f0cc72a6d23299c80c\",\n    \"4443e48af386eb948f5a6e3596f19b62d08392ff\",\n    \"7da21f9d993fc67bafc394900485cd9b4d4ad5a8\",\n    \"125d21dbedb34c9d374cc6467b3356550a6fbfa9\",\n    \"afdf35ebdf45c94d29092524c9004a8cb8564aa6\",\n    \"ac572f0702bf1c8f493ee6e390a96b5261d9134b\",\n    \"6fec82011646e3f36fb2736223d71f4885a35d3a\",\n    \"c34f4431e20b6fd8317e84627e6cb54fd2835b16\",\n    \"e4693c2ae8e70c2f63cdb057f517dbdf4895c0b0\",\n    \"6215c4ecd3827f5098d7760004873120e2dc1b5f\",\n    \"12d241d49009082da68ddba379f77fc3619f8815\",\n    \"d8e103ea84dc14469ed4da6e7e3c9b411d525930\",\n    \"a335a1750fbddf2290e806f30ce25993c86c6fba\",\n    \"fc758e0917bd09ebc663a9e4c98ffd59c744b717\",\n    \"976e2a254bce51bed7458ce1b19d361be5be35d3\",\n    \"eda288f1cf28904757933e589eddf70b394b3e1c\",\n    \"b91d4bd5bd5048472b83c27d15ff5de813f6dd21\",\n    \"b4a587b62b82d7d9be2a5722b186f88a88a0a709\",\n    \"887c3fdae0863a22aeff4f4e41b19fc2b456e048\",\n    \"7ae489486ab705da3a8ddc2c6649c19d976b81bb\",\n    \"798722ed5828721f3a38bc7a512e04758ad6189e\",\n    \"a86b89a9be75d3c620624b26d973d9fb963d2d40\",\n    \"a374e33c8388147f47f32129a546e54163b4c873\",\n    \"3dbe89ab07367ea3c55847ff4ea8734701437a5d\",\n    \"80fbbf89fed554fe03c393066c3ccd897e66b9bf\",\n    \"2e86b5f3502cae346edf047b015b4e2142486c10\",\n    \"6e8571eaacb2bfce33a9d62ea94c3b50c970e591\",\n    \"ca8e01f13bafeb6153f5aa2045a540ed6bb4c977\",\n    \"a19644906bf08a267956e5a8df2dbac809db615c\",\n    \"611f364930a4b8b319cbba1a44d47bf9cc68a246\",\n    \"0abe849e07db2c64a6d00143376e28ca54f1e756\",\n    \"18213be9fe89f5fa504f82cda65dc20b7deefa74\",\n    \"76669dafcf1b3b9b7fabba0c3b34012e6ea8dd8d\",\n    \"f493f640ff10c43a87e3fde5edd769f46df2f35c\",\n    \"896b0be0900cd9a17aa0764c73b23d8c14a330e0\",\n    \"b242d60be936dd26116f250e40fdfb49a1bcb58b\",\n    \"782e258924b989674cfe9332626598c2c1c4a127\",\n    \"a3197e4a9a57fd55daa0bdf69f124b1f0edea88b\",\n    \"29cc2b34c1ddad556d3caef3fb08fd9c606c43d6\",\n    \"cac1510ac2ec1ebdbb0e26b79e7dd9a202e29874\",\n    \"983a109f248b29c2a413f43c7f82ce6d494dc65c\",\n    \"f428557eb582dfdbc6925dd60b281e16791852d4\",\n    \"f4da57dd3f157386d559979369b7f1ec22c5ba13\",\n    \"db9991b7f5898cd3869e6697e744ae22635cd38c\",\n    \"b7fa539eaaad1e67d0dfd500c713b48029038e6a\",\n    \"3667aec4de29253410bc98892ee6e2a26e7dd7e7\",\n    \"eb39640d04a0918135fbc1d82389f1fba92dd109\",\n    \"f6f0e25e69a4c00faef20b25cbc2997270bf0a37\",\n    \"89e95cff67fb524738997c174733d2666ea25b79\",\n    \"0eb4271719492802d0a05c5959af91a69dd622fb\",\n    \"98144c761168f883ca7e32da6e266153fd18fa22\",\n    \"ec1fe3f57f184ee91e675a67507b5f4646e52309\",\n    \"62732d4dc2747c7e706d85d4aedfa82963fabb49\",\n    \"39bb799a00da6c113ebffb1054a754d23b058c5d\",\n    \"e26605e4a6c4a81b7fbfea31b56ca80252861ad8\",\n    \"d507f7a1e13c9d7fb59714e99ba0b05ea2999c70\",\n    \"82ec308d5a8e45e74486e22dfa674fcbba7b15e9\",\n    \"4dee19e50d833bfd96ce5d23646a37465c659c4e\",\n    \"d789dc2bdbbac5519006679c2927121971c64155\",\n    \"5e2514f514845c401c01a59118ed5ff14c3d8d89\",\n    \"967a4bef1173586b5349f590443d64dd1c1464d3\",\n    \"2005d037b228ef846acfcfee73f7d4f341829b48\"\n  ],\n  \"fresh_dependency_policy\": \"REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN\",\n  \"global_entry_path\": \"research/checkpoints/ffba-left-tail-verified52/original_source_entries/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json\",\n  \"head\": \"aced9642985f03ef943fa230e737da6ce193f2cc\",\n  \"initial_context_artifact\": 18386733078,\n  \"job_id\": 164438719026,\n  \"job_name\": \"FFBA C9 preimage right joint raw six-source artifact-only\",\n  \"manifest\": {\n    \"bytes\": 163086,\n    \"sha256\": \"5b2de7006c92f6b55c4629db16a51afdb2cd910ac6591c209118a917c426b4fd\",\n    \"git_blob\": \"127e669d4ee6a280294e040f8435fa9eef2aee73\"\n  },\n  \"max_original_compiler_entries\": 1,\n  \"module\": \"P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySixSevenElevenDeficit\",\n  \"ordered_audits\": [\n    \"UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible\"\n  ],\n  \"owner_anchor\": 8211901373,\n  \"prior_http403_not_resolved_or_retried\": true,\n  \"probe_artifact\": 18386733034,\n  \"proof_claim\": \"EXACT_ORDERED_AUDITED_THEOREMS_ONLY\",\n  \"provider_catalog\": {\n    \"bytes\": 440825,\n    \"git_blob\": \"ab190a5ff1667ad21a2b018a3504b498db1330f7\",\n    \"sha256\": \"71cf63af9ccd8b8b8da97ddc39713b097e5c387c2a09f866430d5d0284587eb5\"\n  },\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"root_create_only_file_required\": true,\n  \"run_attempt\": 1,\n  \"run_id\": \"53102605931\",\n  \"schema\": \"FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2\",\n  \"source\": {\n    \"bytes\": 26812,\n    \"git_blob\": \"bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7\",\n    \"sha256\": \"6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303\"\n  },\n  \"source_catalog\": {\n    \"bytes\": 122949,\n    \"git_blob\": \"3699fdb8360c4315e627c739aeab5dc9c10b9b2e\",\n    \"sha256\": \"9ff97ac0f9fda2496c60ff285abb458c776c937858d238b56c316c99ed82f969\"\n  },\n  \"status\": \"ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT\",\n  \"verification_scope\": \"PUBLIC_THEOREM_AUDITS\",\n  \"workflow_id\": 476436867,\n  \"workflow_path\": \".github/workflows/root361-c9-preimage-right-joint-raw-six-artifact-only.yml\"\n}\n"
+      },
+      "original_create_file_response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "commit_sha": "04f54ad65398f634a41a918de04a2090dc0e4e3b"
+        },
+        "isError": false
+      },
+      "original_single_added_file_commit": {
+        "sha": "04f54ad65398f634a41a918de04a2090dc0e4e3b",
+        "parents": [
+          "6ed0925f9af3bcb9d83dc10650450bf182d4067c"
+        ],
+        "file": {
+          "filename": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+          "status": "added",
+          "sha": "64a31652111b937d4fdfd58810970fd1856df455"
+        }
+      },
+      "original_commit_verification_provenance": {
+        "kind": "ORIGINAL_SUCCESS_AND_IMMEDIATE_COMPLETE_READBACK",
+        "container": {
+          "bytes": 234951,
+          "sha256": "de98486a2025b5c8e7608db6e0171f2812af392e2596a76896c807b61014a609",
+          "git_blob": "0e4140ff3204911b2b909c3e6e7e6063e2b80039"
+        },
+        "capture": {
+          "bytes": 10124,
+          "sha256": "f7a3cf29dbbb47d363faca450368628df4bf5f33fab31e367f464046cd0adc39",
+          "git_blob": "f9017d274abb74fb13846f112a86634b6c3c7d86"
+        },
+        "full_creation_verification": {
+          "bytes": 25101,
+          "sha256": "c1892c22a4ddad6905eaacd9a65cfcd223eba8ca63b69eaacd6438e1412e9b5f",
+          "git_blob": "fa4753c178ee80b8eea305c6219f65460f2706b5"
+        }
+      },
+      "original_owner_admission": {
+        "schema": "FFBA_ROOT_CREATE_FILE_ADMISSIONS_V1",
+        "repository": "taco-jpg/p196-algorithm",
+        "run_id": "53102605931",
+        "run_attempt": 1,
+        "head": "aced9642985f03ef943fa230e737da6ce193f2cc",
+        "frozen_manifest": {
+          "bytes": 163086,
+          "sha256": "5b2de7006c92f6b55c4629db16a51afdb2cd910ac6591c209118a917c426b4fd",
+          "git_blob": "127e669d4ee6a280294e040f8435fa9eef2aee73"
+        },
+        "entries": [
+          {
+            "source_git_blob": "63c62139734f4a57aaf8603ff912e3fc17e3ec13",
+            "tool": "mcp__codex_apps__github_create_file",
+            "request": {
+              "repository_full_name": "taco-jpg/p196-algorithm",
+              "branch": "main",
+              "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/63c62139734f4a57aaf8603ff912e3fc17e3ec13.json",
+              "content_identity": {
+                "bytes": 8898,
+                "sha256": "8dd29610d82b026ea3c23dc4ff3e7b4186133c7925b979f4d1addbf5e5d074c7",
+                "git_blob": "b96be88c161f78b1fb058a0f86f9a842bd8d2227"
+              },
+              "sha_argument_supplied": false
+            },
+            "response": {
+              "commit_sha": "7e8e11670fbb2c8c76164dd101b4a0cb599a64e0"
+            },
+            "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+          },
+          {
+            "source_git_blob": "fef79df9be0408a4ab27ca94cd7c70deb785cfd8",
+            "tool": "mcp__codex_apps__github_create_file",
+            "request": {
+              "repository_full_name": "taco-jpg/p196-algorithm",
+              "branch": "main",
+              "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/fef79df9be0408a4ab27ca94cd7c70deb785cfd8.json",
+              "content_identity": {
+                "bytes": 8233,
+                "sha256": "2719191b1bf82bfeb1250859e7df96b47953ccb28c943c8bccf72b05489cf6b7",
+                "git_blob": "1a4736e3abc5d3abcd998401ce6f2483eddc1d21"
+              },
+              "sha_argument_supplied": false
+            },
+            "response": {
+              "commit_sha": "6ed0925f9af3bcb9d83dc10650450bf182d4067c"
+            },
+            "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+          },
+          {
+            "source_git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+            "tool": "mcp__codex_apps__github_create_file",
+            "request": {
+              "repository_full_name": "taco-jpg/p196-algorithm",
+              "branch": "main",
+              "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7.json",
+              "content_identity": {
+                "bytes": 8666,
+                "sha256": "9d378b835a8b091acdce13307adaeaf2d7743378fc42b258ef8328a1154b2bb1",
+                "git_blob": "64a31652111b937d4fdfd58810970fd1856df455"
+              },
+              "sha_argument_supplied": false
+            },
+            "response": {
+              "commit_sha": "04f54ad65398f634a41a918de04a2090dc0e4e3b"
+            },
+            "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+          },
+          {
+            "source_git_blob": "108f198d498187e01db13d67bf91decf2c48dd23",
+            "tool": "mcp__codex_apps__github_create_file",
+            "request": {
+              "repository_full_name": "taco-jpg/p196-algorithm",
+              "branch": "main",
+              "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/108f198d498187e01db13d67bf91decf2c48dd23.json",
+              "content_identity": {
+                "bytes": 8208,
+                "sha256": "80dbb4e21a52f12a171b5d0725e56957655c7981a9fa4c45120e20046c17eacc",
+                "git_blob": "e2a5a08a459e3bbdd063e057db135eaf4a1deef3"
+              },
+              "sha_argument_supplied": false
+            },
+            "response": {
+              "commit_sha": "58ae2a05e24e05d4ba83860611b8154d0bb635d8"
+            },
+            "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+          },
+          {
+            "source_git_blob": "f8c9f4a6f6dc608a5df609099ae41438cf03322a",
+            "tool": "mcp__codex_apps__github_create_file",
+            "request": {
+              "repository_full_name": "taco-jpg/p196-algorithm",
+              "branch": "main",
+              "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/f8c9f4a6f6dc608a5df609099ae41438cf03322a.json",
+              "content_identity": {
+                "bytes": 8217,
+                "sha256": "2dc8092ec744c506defaffaf468d580c65efba1ebeacb820ab21d5abca2d1a4a",
+                "git_blob": "8f7799cf245230d8297e5d7fd1977ae610c242ea"
+              },
+              "sha_argument_supplied": false
+            },
+            "response": {
+              "commit_sha": "90893c6a17c4710012e8afa7e51e7d65886b6ef0"
+            },
+            "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+          },
+          {
+            "source_git_blob": "9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a",
+            "tool": "mcp__codex_apps__github_create_file",
+            "request": {
+              "repository_full_name": "taco-jpg/p196-algorithm",
+              "branch": "main",
+              "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/9fe5f0cd32f5977d407d249fa5b76c1c0a74d97a.json",
+              "content_identity": {
+                "bytes": 8482,
+                "sha256": "3ea4871efbdb95d3936543eb27442ac7f4b04d4c34d39d31fc753db8de0f3e2d",
+                "git_blob": "81faaba4808b8d3a7b82b762d84df300abc37ca1"
+              },
+              "sha_argument_supplied": false
+            },
+            "response": {
+              "commit_sha": "7098d3cb15c45fe7a81cb1a06367534ca7c4d486"
+            },
+            "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED"
+          }
+        ]
+      },
+      "original_outer_admission_status": "WRONG_OUTER_KEY_REJECTED_BEFORE_ANY_NATIVE_ENTRY",
+      "original_summary_record": {
+        "container": {
+          "bytes": 18168,
+          "sha256": "61eb28b96aa69fbb91f3f040dcc389674dc9304fd392c5bcba888a2902c8405b",
+          "git_blob": "9a6c5256f72bace6c3524d8571fe496f261898c9"
+        },
+        "json_pointer": "/targets/2",
+        "kind": "EXACT_ROW_IN_ORIGINAL_FINAL_SUMMARY_NOT_A_SEPARATE_TARGET_RECEIPT"
+      },
+      "original_summary_row": {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySixSevenElevenDeficit",
+        "source": {
+          "bytes": 26812,
+          "git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+          "sha256": "6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303"
+        },
+        "status": "UNENTERED_INFRASTRUCTURE_STOP",
+        "verification_status": null,
+        "verification_scope": "PUBLIC_THEOREM_AUDITS",
+        "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+        "expected_public_theorem_audits": 1,
+        "expected_imported_axiom_reports": 1,
+        "expected_existing_api_type_checks": [],
+        "invocations": 0,
+        "record_path": "targets/target003.json",
+        "blocked_by": [],
+        "original_entry": null
+      },
+      "original_native_entries": 0,
+      "zero_entry_evidence": {
+        "original_manifest": {
+          "bytes": 163086,
+          "sha256": "5b2de7006c92f6b55c4629db16a51afdb2cd910ac6591c209118a917c426b4fd",
+          "git_blob": "127e669d4ee6a280294e040f8435fa9eef2aee73"
+        },
+        "original_controller": {
+          "bytes": 256864,
+          "sha256": "032c87fb45f670810a7a8f3d11a514aebefadebce9efe4d36b7a145d4b2429b0",
+          "git_blob": "ed09859e2499b9e7eb7f2790c9cb5755af9aa188"
+        },
+        "original_source_catalog": {
+          "bytes": 122949,
+          "sha256": "9ff97ac0f9fda2496c60ff285abb458c776c937858d238b56c316c99ed82f969",
+          "git_blob": "3699fdb8360c4315e627c739aeab5dc9c10b9b2e"
+        },
+        "original_provider_catalog": {
+          "bytes": 440825,
+          "sha256": "71cf63af9ccd8b8b8da97ddc39713b097e5c387c2a09f866430d5d0284587eb5",
+          "git_blob": "ab190a5ff1667ad21a2b018a3504b498db1330f7"
+        },
+        "adoption": {
+          "bytes": 14429,
+          "sha256": "fbbf1b1acfdf8e713d83e63eacf037044189d7dc827416554bab2ade298e654e",
+          "git_blob": "d1361aa41f9754e41fd8623a142d613b8f2a540e"
+        },
+        "terminal_summary": {
+          "bytes": 18168,
+          "sha256": "61eb28b96aa69fbb91f3f040dcc389674dc9304fd392c5bcba888a2902c8405b",
+          "git_blob": "9a6c5256f72bace6c3524d8571fe496f261898c9"
+        },
+        "terminal_metadata": {
+          "bytes": 41654,
+          "sha256": "e7301bd8fc7464cb7ebfa00f0a3dcd9041d7055962812952b4625892e81a548d",
+          "git_blob": "60e0c78ce4c0bea92e89e17e8d16f1e61b0454a1"
+        },
+        "original_custody": {
+          "bytes": 234951,
+          "sha256": "de98486a2025b5c8e7608db6e0171f2812af392e2596a76896c807b61014a609",
+          "git_blob": "0e4140ff3204911b2b909c3e6e7e6063e2b80039"
+        },
+        "owner_body": {
+          "bytes": 19155,
+          "sha256": "e84814048fdef2b77a368e983fb38d96a505163a098fb8ee291b397ae77f522c",
+          "git_blob": "002201f885f9985bb65b749b11c5237aa55fb06d"
+        },
+        "owner_capture": {
+          "bytes": 23010,
+          "sha256": "bd21d337b1c94111eb09eda9ee47df619c01a7ec1360d683fd8b9eb90bf96293",
+          "git_blob": "f7acf2240ea462075d151beb4549611ff6068180"
+        },
+        "original_admission": {
+          "bytes": 5219,
+          "sha256": "c9bc4b97e4276bcaf5c2b2e8f2b7d2a67bdec1fc09a5ada43bc787c1d853eaa4",
+          "git_blob": "929ce90bb527c7e254ec9e906b842d8516ca54d9"
+        },
+        "frame_index": {
+          "bytes": 8659,
+          "sha256": "9892e0c2c605c75268f88e60375704548432025d62379a14c865d7b29f7f0fe0",
+          "git_blob": "fcd783d23344abd37f79ab3e33f891e2a40096ae"
+        }
+      },
+      "zero_entry_control_flow": "EXACT_PINNED_MAIN_AWAITS_ALL_BINDINGS_BEFORE_SOLE_COHORT_CALL; WAIT_EXCEPTION_AND_ALL_NULL_ENTRIES",
+      "original_binding_run_id_preserved_as_string": true,
+      "original_failure_status_preserved": true,
+      "current_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+          "source": {
+            "bytes": 11324,
+            "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+            "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+          },
+          "object": {
+            "bytes": 1129616,
+            "git_blob": "4c7525c8ce0098df3419d229252eba67e59e4d0c",
+            "sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"
+          }
+        },
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+          "source": {
+            "bytes": 5861,
+            "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+            "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+          },
+          "object": {
+            "bytes": 232992,
+            "git_blob": "47640359ba6ee771beb5d7c7670e156f73d50122",
+            "sha256": "e5c419bc44d56dc74f0e9afff07b357a3156ce4d757664f8dc3e29d2b3b32dca"
+          }
+        }
+      ],
+      "recursive_continuation": false
+    },
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+        "source": {
+          "bytes": 11324,
+          "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+          "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+        },
+        "object": {
+          "bytes": 1129616,
+          "git_blob": "4c7525c8ce0098df3419d229252eba67e59e4d0c",
+          "sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      },
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+        "source": {
+          "bytes": 5861,
+          "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+          "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+        },
+        "object": {
+          "bytes": 232992,
+          "git_blob": "47640359ba6ee771beb5d7c7670e156f73d50122",
+          "sha256": "e5c419bc44d56dc74f0e9afff07b357a3156ce4d757664f8dc3e29d2b3b32dca"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true,
+    "readback_schema": "FFBA_ACTUAL17_ZERO_ENTRY_CONTINUATION_READBACK_V1",
+    "original_run_source_invocations": 0,
+    "maximum_total_selected_source_native_entries": 1,
+    "recursive_continuation": false
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_CONTINUATION_CREATE_FILE_RESPONSE_PRESERVING_ORIGINAL_ZERO_ENTRY_AUTHORITY",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "continuation_authority_revalidations": {
+    "compile": {
+      "source": {
+        "bytes": 26812,
+        "git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "sha256": "6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303"
+      },
+      "original_binding": {
+        "bytes": 8666,
+        "sha256": "9d378b835a8b091acdce13307adaeaf2d7743378fc42b258ef8328a1154b2bb1",
+        "git_blob": "64a31652111b937d4fdfd58810970fd1856df455"
+      },
+      "original_binding_commit": "04f54ad65398f634a41a918de04a2090dc0e4e3b",
+      "zero_entry_adoption": {
+        "bytes": 14429,
+        "sha256": "fbbf1b1acfdf8e713d83e63eacf037044189d7dc827416554bab2ade298e654e",
+        "git_blob": "d1361aa41f9754e41fd8623a142d613b8f2a540e"
+      },
+      "continuation_binding": {
+        "bytes": 12863,
+        "sha256": "555111aabe1a0ff1ede6da786bf7f952ff07549a32191c8db996b9b717f72d06",
+        "git_blob": "e8ab8ba5489c0b27ddaa9b18d4d146e74e0a4b64"
+      },
+      "continuation_commit": "6598faa767a270cc81babc0139ee40da1400805b",
+      "runtime": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "providers_unchanged": true,
+      "local_exclusive_intent_unchanged": true,
+      "current_run_id": "53106790900",
+      "current_head": "65ac740b65abc73a1bebbdef2a9e849ae8f89ca3",
+      "native_stage_label": "target003-compile",
+      "process_not_created_before_this_guard": true
+    },
+    "official_checker": {
+      "source": {
+        "bytes": 26812,
+        "git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "sha256": "6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303"
+      },
+      "original_binding": {
+        "bytes": 8666,
+        "sha256": "9d378b835a8b091acdce13307adaeaf2d7743378fc42b258ef8328a1154b2bb1",
+        "git_blob": "64a31652111b937d4fdfd58810970fd1856df455"
+      },
+      "original_binding_commit": "04f54ad65398f634a41a918de04a2090dc0e4e3b",
+      "zero_entry_adoption": {
+        "bytes": 14429,
+        "sha256": "fbbf1b1acfdf8e713d83e63eacf037044189d7dc827416554bab2ade298e654e",
+        "git_blob": "d1361aa41f9754e41fd8623a142d613b8f2a540e"
+      },
+      "continuation_binding": {
+        "bytes": 12863,
+        "sha256": "555111aabe1a0ff1ede6da786bf7f952ff07549a32191c8db996b9b717f72d06",
+        "git_blob": "e8ab8ba5489c0b27ddaa9b18d4d146e74e0a4b64"
+      },
+      "continuation_commit": "6598faa767a270cc81babc0139ee40da1400805b",
+      "runtime": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "providers_unchanged": true,
+      "local_exclusive_intent_unchanged": true,
+      "current_run_id": "53106790900",
+      "current_head": "65ac740b65abc73a1bebbdef2a9e849ae8f89ca3",
+      "native_stage_label": "target003-official-checker",
+      "process_not_created_before_this_guard": true
+    },
+    "imported_audit": {
+      "source": {
+        "bytes": 26812,
+        "git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7",
+        "sha256": "6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303"
+      },
+      "original_binding": {
+        "bytes": 8666,
+        "sha256": "9d378b835a8b091acdce13307adaeaf2d7743378fc42b258ef8328a1154b2bb1",
+        "git_blob": "64a31652111b937d4fdfd58810970fd1856df455"
+      },
+      "original_binding_commit": "04f54ad65398f634a41a918de04a2090dc0e4e3b",
+      "zero_entry_adoption": {
+        "bytes": 14429,
+        "sha256": "fbbf1b1acfdf8e713d83e63eacf037044189d7dc827416554bab2ade298e654e",
+        "git_blob": "d1361aa41f9754e41fd8623a142d613b8f2a540e"
+      },
+      "continuation_binding": {
+        "bytes": 12863,
+        "sha256": "555111aabe1a0ff1ede6da786bf7f952ff07549a32191c8db996b9b717f72d06",
+        "git_blob": "e8ab8ba5489c0b27ddaa9b18d4d146e74e0a4b64"
+      },
+      "continuation_commit": "6598faa767a270cc81babc0139ee40da1400805b",
+      "runtime": {
+        "standard_object_count": 1471,
+        "standard_catalog": {
+          "bytes": 260922,
+          "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+          "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+        },
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_identity": {
+          "bytes": 154840392,
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+        },
+        "status": "EXACT"
+      },
+      "providers_unchanged": true,
+      "local_exclusive_intent_unchanged": true,
+      "current_run_id": "53106790900",
+      "current_head": "65ac740b65abc73a1bebbdef2a9e849ae8f89ca3",
+      "native_stage_label": "target003-imported-audit",
+      "process_not_created_before_this_guard": true
+    }
+  },
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible"
+    ]
+  },
+  "source_after": {
+    "bytes": 26812,
+    "sha256": "6b2727d25c88cb6fe85654414d588ba34b5f6b0ecbdabe42cd37bc7fb9e94303",
+    "git_blob": "bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 944864,
+        "sha256": "f176726feb718ba82187cb774fcc7cd6b7146d87a18f52c6c02d1447d31827f8",
+        "git_blob": "ab90a39e0d4068e4d65f9526f6299a61ce020d68"
+      },
+      "path": "/home/runner/work/_temp/ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900/quarantine/bf24275f6d49c41fba8a518ee4f1a8a39bd60ea7/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 944864,
+    "sha256": "f176726feb718ba82187cb774fcc7cd6b7146d87a18f52c6c02d1447d31827f8",
+    "git_blob": "ab90a39e0d4068e4d65f9526f6299a61ce020d68"
+  },
+  "compile_carrier": {
+    "artifact_id": 18387928545,
+    "artifact_name": "ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900-target003-compile",
+    "run": "53106790900",
+    "head": "65ac740b65abc73a1bebbdef2a9e849ae8f89ca3",
+    "outer_archive": {
+      "bytes": 333744,
+      "sha256": "b25540dd4700e3237d83998f8190b5b29be8f812004e142ce56e453b1922e13e"
+    },
+    "package": {
+      "bytes": 333582,
+      "sha256": "25d4e70c499333b20b0802bee47c4c1b5bb146eb7709c6d406954b338684e7ee",
+      "git_blob": "a5ddb69a15b6123cccfb4c98736b801e7446cb63"
+    },
+    "package_member": "target003-compile.tar.gz",
+    "transport": {
+      "label": "target003-compile",
+      "artifact_name": "ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900-target003-compile",
+      "package": {
+        "bytes": 333582,
+        "sha256": "25d4e70c499333b20b0802bee47c4c1b5bb146eb7709c6d406954b338684e7ee",
+        "git_blob": "a5ddb69a15b6123cccfb4c98736b801e7446cb63"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.7672683469999981,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3934,
+            "sha256": "135923909a3ac48594980b85dd11b00b70e5e6cee85d8b84253b46157a743d6d",
+            "git_blob": "9eeff17c808f323f90883e37b990d99961b190c9"
+          },
+          "published_identity": {
+            "bytes": 3402,
+            "sha256": "360193ae63e852afe172e582017af3a8eb327e8e33cc02834ea8b4a5c2a30b3f",
+            "git_blob": "2256d6aabdfc71ebda5a8c156170c0042f7c323e"
+          },
+          "redactions": 1,
+          "published_path": "transport/target003-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "5cec63046616a9cfdbf49d00708dce9c0d508b55c14f73b655135e4cb0a8fbaa",
+            "git_blob": "aa1a72f46db2341238dc424231193b4b3d4d580d"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "5cec63046616a9cfdbf49d00708dce9c0d508b55c14f73b655135e4cb0a8fbaa",
+            "git_blob": "aa1a72f46db2341238dc424231193b4b3d4d580d"
+          },
+          "redactions": 0,
+          "published_path": "transport/target003-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/ffba-c9-preimage-right-joint-mixed-first-entry-artifact-only-53106790900/Audit3.lean",
+  "imported_audit_source_utf8": "import P196.UniformCapLeftTailDynamics.RootEightPhaseFiftySixSevenElevenDeficit\n\n#print axioms UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "UniformCapLeftTailDynamics.PhaseFiftySixSevenElevenDeficit.phase56_phase62_eleven_nine_eight_state_impossible"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 205,
+      "sha256": "464a8f50a45bbe7274f8b093e71f320265df5b8ea16e96e87fcf45ded8ed63ff",
+      "git_blob": "763e7bdeecbfa10158737d18db0927350c55b498"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+}
