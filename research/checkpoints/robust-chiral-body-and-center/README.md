@@ -9,3 +9,7 @@
 ## Pure-ring head obstruction
 
 `PureRingHeadObstruction.lean` (exact blob 17cd9a367c55455b2bfcca5a789d2df71613f3a5) independently strict Lean 4.19.0 and official lean4checker PASS, six endpoints with only standard axioms. `no_ring_head` rules out a positive genuine head cut whose physical ports wrap around a finite circular ring under cofinally many growth steps, with no temporal periodicity assumption. A true growth head forces a previously adjacent zero; backward transport makes the entire ring zero. This does not exclude compensated raw rings whose head port differs but emission agrees, or positive exterior collars.
+
+## Strict FG nonextreme head obstruction
+
+`Recovery962StrictFGNonextreme.lean` exact blob caf8bf238651fed884b41c3551367fd22f3eab3e, independently strict Lean 4.19.0 and official lean4checker PASS, three endpoints only standard axioms (rank gate axiom-free). No nine genuine G→F macros from head 17 to 8 to 17 when halfwidth is at least 8 and first four raw coefficients in both phases are nonextreme (avoid 0,9,18). Free inward carry is allowed. This forces an extreme/neutral anchor for any such strict-clock construction; arbitrary clocks are not covered by this checked theorem.
