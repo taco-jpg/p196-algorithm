@@ -1,0 +1,198 @@
+import P196.OriginalMotifZeroDefectTransport
+import P196.OriginalMotifCycleBudget
+
+/-!
+Literal right-cap normalization in the zero-defect sector.
+The whole original row, original left cap, and true center are retained
+through exact Word equalities. The remainder bound is on the right cap;
+the full reflected central residual has width less than twice the motif length.
+
+The motifPower_add adapter is literal local reuse from the admitted
+OriginalMotifCertificate source c314d70f71c738ed8aead81f2c9f121faca579b8.
+The current endpoint transports the original semantic step at exact shifted
+exponents. A new MotifEdge at exponent zero is not asserted: its complete
+suffix-port transport remains a separate obligation.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace P196.OriginalMotifZeroRightNormalForm
+
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalMotifCertificate
+open P196.OriginalMotifCycleBudget
+open P196.OriginalMotifGeometricValue
+open P196.OriginalMotifZeroDefectCommutation
+open P196.OriginalMotifZeroDefectTransport
+
+set_option autoImplicit false
+
+private theorem motifPower_add (B : List Nat) (m n : Nat) :
+    motifPower B (m + n) = motifPower B m ++ motifPower B n := by
+  induction m with
+  | zero => simp [motifPower]
+  | succ m ih =>
+    simpa only [Nat.succ_add, motifPower, List.append_assoc] using
+      congrArg (fun xs : List Nat => B ++ xs) ih
+
+private theorem commuting_right_prefix
+    (B R : List Nat) (c : Option Nat)
+    (h : B ++ fullCoefficients (⟨R, c⟩ : Word) =
+      fullCoefficients (⟨R, c⟩ : Word) ++ B.reverse)
+    (hsize : B.length ≤ R.length) :
+    ∃ R', R = B ++ R' := by
+  have hh : B ++ fullCoefficients (⟨R, c⟩ : Word) =
+      R ++ (c.toList ++ (R.reverse ++ B.reverse)) := by
+    simpa only [fullCoefficients, List.append_assoc] using h
+  rcases List.append_eq_append_iff.mp hh with
+    ⟨R', hR, _⟩ | ⟨Q, hB, _⟩
+  · exact ⟨R', hR⟩
+  · have hlen := congrArg List.length hB
+    simp only [List.length_append] at hlen
+    have hQ : Q = [] := List.length_eq_zero_iff.mp (by omega)
+    refine ⟨[], ?_⟩
+    simpa only [hQ, List.append_nil] using hB.symm
+
+private theorem commuting_right_peel
+    (B R : List Nat) (c : Option Nat)
+    (h : B ++ fullCoefficients (⟨B ++ R, c⟩ : Word) =
+      fullCoefficients (⟨B ++ R, c⟩ : Word) ++ B.reverse) :
+    B ++ fullCoefficients (⟨R, c⟩ : Word) =
+      fullCoefficients (⟨R, c⟩ : Word) ++ B.reverse := by
+  apply List.append_cancel_right (bs := B.reverse)
+  apply List.append_cancel_left (as := B)
+  simpa only [fullCoefficients, List.reverse_append,
+    List.append_assoc] using h
+
+/-- All removable whole copies are literal prefixes of the original right cap. -/
+theorem commuting_right_cap_normal_form
+    (B R : List Nat) (c : Option Nat) (hne : B ≠ [])
+    (h : B ++ fullCoefficients (⟨R, c⟩ : Word) =
+      fullCoefficients (⟨R, c⟩ : Word) ++ B.reverse) :
+    ∃ q : Nat, ∃ R0 : List Nat,
+      R = motifPower B q ++ R0 ∧
+      R0.length < B.length ∧
+      B ++ fullCoefficients (⟨R0, c⟩ : Word) =
+        fullCoefficients (⟨R0, c⟩ : Word) ++ B.reverse := by
+  have hB : 0 < B.length := List.length_pos_iff.mpr hne
+  have main : ∀ n : Nat, ∀ S : List Nat, S.length = n →
+      (B ++ fullCoefficients (⟨S, c⟩ : Word) =
+        fullCoefficients (⟨S, c⟩ : Word) ++ B.reverse) →
+      ∃ q : Nat, ∃ R0 : List Nat,
+        S = motifPower B q ++ R0 ∧
+        R0.length < B.length ∧
+        B ++ fullCoefficients (⟨R0, c⟩ : Word) =
+          fullCoefficients (⟨R0, c⟩ : Word) ++ B.reverse := by
+    intro n
+    refine Nat.strongRecOn n ?_
+    intro n ih S hlen hcomm
+    by_cases hshort : S.length < B.length
+    · refine ⟨0, S, ?_, hshort, hcomm⟩
+      simp only [motifPower, List.nil_append]
+    · obtain ⟨S', hS⟩ := commuting_right_prefix B S c hcomm (by omega)
+      have hslen := congrArg List.length hS
+      simp only [List.length_append] at hslen
+      have hsmall : S'.length < n := by omega
+      have hpeel : B ++ fullCoefficients (⟨S', c⟩ : Word) =
+          fullCoefficients (⟨S', c⟩ : Word) ++ B.reverse := by
+        apply commuting_right_peel B S' c
+        simpa only [hS] using hcomm
+      obtain ⟨q, R0, hS', hR0, hcomm0⟩ :=
+        ih S'.length hsmall S' rfl hpeel
+      refine ⟨q + 1, R0, ?_, hR0, hcomm0⟩
+      calc
+        S = B ++ S' := hS
+        _ = B ++ (motifPower B q ++ R0) :=
+          congrArg (fun xs : List Nat => B ++ xs) hS'
+        _ = motifPower B (q + 1) ++ R0 := by
+          simp only [motifPower, List.append_assoc]
+  exact main R.length R rfl h
+
+private theorem right_shift_word (f : Frame) (q : Nat) (R0 : List Nat)
+    (hR : f.right = motifPower f.motif q ++ R0) (k : Nat) :
+    f.word k =
+      (⟨f.left, f.motif, R0, f.center⟩ : Frame).word (k + q) := by
+  change (⟨(f.left ++ motifPower f.motif (k + 1)) ++ f.right,
+      f.center⟩ : Word) =
+    ⟨(f.left ++ motifPower f.motif ((k + q) + 1)) ++ R0, f.center⟩
+  apply congrArg (fun xs : List Nat => (⟨xs, f.center⟩ : Word))
+  rw [hR]
+  have hn : (k + 1) + q = (k + q) + 1 := by omega
+  calc
+    (f.left ++ motifPower f.motif (k + 1)) ++
+        (motifPower f.motif q ++ R0) =
+      (f.left ++ (motifPower f.motif (k + 1) ++
+        motifPower f.motif q)) ++ R0 := by
+          simp only [List.append_assoc]
+    _ = (f.left ++ motifPower f.motif ((k + 1) + q)) ++ R0 := by
+      rw [← motifPower_add]
+    _ = (f.left ++ motifPower f.motif ((k + q) + 1)) ++ R0 := by
+      rw [hn]
+
+private theorem central_residual_width (B R0 : List Nat) (c : Option Nat)
+    (hshort : R0.length < B.length) :
+    width (⟨R0, c⟩ : Word) < 2 * B.length := by
+  cases c <;>
+    simp only [width, fullCoefficients, Option.toList, List.length_append,
+      List.length_reverse, List.length_nil, List.length_cons] <;> omega
+
+/-- The same complete original row is represented at a shifted exponent. -/
+theorem zero_edge_right_cap_normal_form {a b : Frame}
+    (e : MotifEdge a b) (hne : a.motif ≠ []) (hz : centralDefect a = 0) :
+    ∃ q : Nat, ∃ R0 : List Nat,
+      a.right = motifPower a.motif q ++ R0 ∧
+      R0.length < a.motif.length ∧
+      a.motif ++ fullCoefficients (⟨R0, a.center⟩ : Word) =
+        fullCoefficients (⟨R0, a.center⟩ : Word) ++ a.motif.reverse ∧
+      width (⟨R0, a.center⟩ : Word) < 2 * a.motif.length ∧
+      ∀ k : Nat, a.word k =
+        (⟨a.left, a.motif, R0, a.center⟩ : Frame).word (k + q) := by
+  have hcomm := (motif_edge_zero_defect_iff_commutation e).mp hz
+  obtain ⟨q, R0, hR, hshort, hcomm0⟩ :=
+    commuting_right_cap_normal_form a.motif a.right a.center hne hcomm
+  exact ⟨q, R0, hR, hshort, hcomm0,
+    central_residual_width a.motif R0 a.center hshort,
+    right_shift_word a q R0 hR⟩
+
+/-- Exact semantic transport on the shifted tail. The supplied following edge
+provides the target's original coefficient bounds through its readiness theorem.
+No new exponent-zero edge or equality of shortened suffix ports is inferred. -/
+theorem zero_edge_normalized_step {a b c : Frame}
+    (e : MotifEdge a b) (d : MotifEdge b c)
+    (hne : a.motif ≠ []) (hz : centralDefect a = 0) :
+    ∃ qa qb : Nat, ∃ Ra Rb : List Nat,
+      a.right = motifPower a.motif qa ++ Ra ∧
+      b.right = motifPower b.motif qb ++ Rb ∧
+      Ra.length < a.motif.length ∧
+      Rb.length < b.motif.length ∧
+      (∀ k : Nat, a.word k =
+        (⟨a.left, a.motif, Ra, a.center⟩ : Frame).word (k + qa)) ∧
+      (∀ k : Nat, b.word k =
+        (⟨b.left, b.motif, Rb, b.center⟩ : Frame).word (k + qb)) ∧
+      ∀ k : Nat,
+        Ready ((⟨a.left, a.motif, Ra, a.center⟩ : Frame).word (k + qa)) ∧
+        stepWord ((⟨a.left, a.motif, Ra, a.center⟩ : Frame).word (k + qa)) =
+          (⟨b.left, b.motif, Rb, b.center⟩ : Frame).word
+            ((k + e.added) + qb) := by
+  obtain ⟨qa, Ra, ha, hRa, _, _, hwa⟩ :=
+    zero_edge_right_cap_normal_form e hne hz
+  have hzb := motif_edge_zero_defect e hne hz
+  have hblen := edge_motif_length e
+  have hbne : b.motif ≠ [] := by
+    apply List.length_pos_iff.mp
+    rw [hblen]
+    exact List.length_pos_iff.mpr hne
+  obtain ⟨qb, Rb, hb, hRb, _, _, hwb⟩ :=
+    zero_edge_right_cap_normal_form d hbne hzb
+  refine ⟨qa, qb, Ra, Rb, ha, hb, hRa, hRb, hwa, hwb, ?_⟩
+  intro k
+  have hs := motif_edge_sound e k
+  rw [hwa k] at hs
+  rw [hwb (k + e.added)] at hs
+  exact hs
+
+#print axioms P196.OriginalMotifZeroRightNormalForm.commuting_right_cap_normal_form
+#print axioms P196.OriginalMotifZeroRightNormalForm.zero_edge_right_cap_normal_form
+#print axioms P196.OriginalMotifZeroRightNormalForm.zero_edge_normalized_step
+
+end P196.OriginalMotifZeroRightNormalForm
