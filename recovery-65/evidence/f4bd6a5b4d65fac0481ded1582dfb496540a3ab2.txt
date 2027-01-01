@@ -1,0 +1,49 @@
+def verify_run4_proof(proof,products,configuration,held,prior,runtime_key,transport):
+    proof=Path(proof);products=Path(products)
+    C.need(set(p.name for p in proof.iterdir())=={"providers","diagnostics","inventories","completed-custody.json"},
+           "Complete separately retained run4 proof layout")
+    custody=B.regular_json(proof/"completed-custody.json")[1]
+    C.need(custody.get("schema")=="p196.public-native.completed-run4-acquisition.v1"
+           and custody.get("status")=="COMPLETE_TWO_RUN4_ARCHIVES_NO_NATIVE_ACCEPTANCE"
+           and type(custody.get("original_LOG_requests")) is int and custody["original_LOG_requests"]==0
+           and type(custody.get("remote_ref_writes")) is int and custody["remote_ref_writes"]==0
+           and custody.get("native_acceptance") is False and custody.get("no_retry") is True,
+           "Only separately authorized run4 archive custody, no native or ref authority")
+    archives=configuration["original"]["artifacts"];keys={str(a["id"]) for a in archives}
+    C.need(len(keys)==2 and set(custody["archives"])==set(custody["original_ZIP_requests"])==set(custody["signed_requests"])==keys
+           and all(type(x) is int and x==1 for x in custody["original_ZIP_requests"].values())
+           and all(type(x) is int and x in (0,1) for x in custody["signed_requests"].values())
+           and type(custody["metadata_requests"]) is int and custody["metadata_requests"]==4,
+           "Exactly two run4 ZIP requests and four metadata requests, no retry")
+    S.same(custody["closed_original_request_counts"],{str(i):0 for i in CLOSED_ORIGINAL_IDS},
+           "All fourteen previously acquired archive endpoints remain closed")
+    S.same(custody["prior_access"],configuration["prior_run4"]["prior_access"],
+           "Direct original requests and earlier ordinary same-run downloads remain separate")
+    provider_root=proof/"providers"
+    expected={"run.json","prefix.json",*[str(a["id"])+".json" for a in archives]}
+    C.need(set(p.name for p in provider_root.iterdir())==expected,"All four complete native4 provider records")
+    transport.run_metadata(B.regular_json(provider_root/"run.json",4194304)[1],configuration)
+    C.need(configuration["original"]["jobs"]==[{"id":164626619887,"name":"prefix"}],"One selected original prefix job")
+    transport.job_metadata(B.regular_json(provider_root/"prefix.json",4194304)[1],configuration["original"]["jobs"][0],configuration)
+    C.need(set(p.name for p in (proof/"diagnostics").iterdir())=={"prefix"}
+           and set(p.name for p in (proof/"inventories").iterdir())=={str(a["id"])+".json" for a in archives},
+           "One successful prefix diagnostic and both complete archive inventories")
+    for archive in archives:
+        transport.artifact_metadata(B.regular_json(provider_root/(str(archive["id"])+".json"),4194304)[1],archive,configuration)
+        raw=need_identity(custody["archives"][str(archive["id"])],"Complete run4 raw archive identity")
+        C.need(raw["bytes"]==archive["bytes"] and raw["sha256"]==archive["sha256"],"Complete selected raw ZIP identity")
+        inventory=B.regular_json(proof/"inventories"/(str(archive["id"])+".json"))[1]
+        S.same(inventory["raw_archive"],raw,"Run4 raw container and complete decoded inventory agree")
+        root=products/archive["name"] if archive["kind"]=="product" else proof/"diagnostics"/archive["producer"]
+        R2.validate_archive_inventory(inventory,root,archive)
+    product_rows=[a for a in archives if a["kind"]=="product"]
+    C.need(len(product_rows)==1 and product_rows[0]["producer"]=="prefix","One source-identical completed prefix product")
+    prefix_root=products/product_rows[0]["name"]
+    prefix_raw,prefix_manifest=B.regular_json(prefix_root/"manifest.json")
+    C.need(prefix_raw==C.encoded(prefix_manifest),"Complete literal native4 product manifest serialization")
+    nested=R4.verify_run3_proof(prefix_root/"proof",prefix_root/"run3_products",
+              held["run4_configuration"],held["run4_held"],prior["antecedent"],runtime_key,X4)
+    S.same(nested[0]["Root_input"],B.ROOT_PIN,"All nested provenance stays under genuine native4 Root selection")
+    checks=[transport.verify_diagnostic(proof/"diagnostics"/"prefix","prefix",configuration,held,prior,
+               prefix_manifest,runtime_key,nested)]
+    return custody,checks

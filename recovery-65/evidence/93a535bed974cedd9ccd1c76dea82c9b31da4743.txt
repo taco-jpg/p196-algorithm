@@ -1,0 +1,24 @@
+    def test_40_prefix_diagnostic_prior_access_and_zero_replay_are_independent(self):
+        with tempfile.TemporaryDirectory(prefix="p196-nexttrim-cases-") as tmp:
+            args=diagnostic_fixture(Path(tmp)/"diagnostic","prefix",self.cfg,self.held,self.prior)
+            result=X.verify_diagnostic(*args)
+            self.assertEqual(result["compiled_modules"],0);self.assertFalse(result["current_native_acceptance"])
+            target=args[0]/"p196-public-evidence/phases/000-wrapped-compiler-version/stderr.log"
+            target.write_bytes(b"unreported bytes")
+            with self.assertRaises(ValueError):X.verify_diagnostic(*args)
+        self.assertEqual({x["id"] for x in self.cfg["original"]["artifacts"]},{18411855226,18410468481})
+        self.assertEqual(self.cfg["prior_run4"]["whole_run_status"],"failure")
+        delivered=R.run4_delivery(self.cfg)
+        self.assertEqual(delivered["run_id"],"53162326516")
+        self.assertEqual(delivered["bridge"]["artifact_id"],"18411855226")
+        self.assertEqual(delivered["parts"],[])
+        self.assertEqual(delivered["bridge"]["custody"],self.cfg["run4_original_custody_artifact"])
+        self.assertNotIn(18412005811,{x["id"] for x in self.cfg["original"]["artifacts"]})
+        cp,mp,value=synthetic_authority(self.cfg)
+        for field in ("previous_failed_run4","ordinary_same_run_product_downloads_before"):
+            changed=copy.deepcopy(value)
+            if field=="previous_failed_run4":changed[field]["whole_run_status"]="success"
+            else:changed[field]["18411855226"]=0
+            with self.assertRaises(ValueError):N.root_authority(changed,self.cfg,cp,mp)
+        self.assertEqual(value["run4_request_counts_before"],{"18411855226":0,"18410468481":0})
+        self.assertEqual(value["ordinary_same_run_product_downloads_before"],{"18411855226":1})

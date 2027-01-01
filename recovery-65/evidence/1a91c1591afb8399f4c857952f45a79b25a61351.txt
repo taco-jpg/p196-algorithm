@@ -1,0 +1,16 @@
+return function(H,baseRaw,patchRaw){
+ const p=JSON.parse(patchRaw),base=JSON.parse(baseRaw).state;
+ function need(v,m){if(!v)throw Error(m);}
+ function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+ need(same(H.pin(baseRaw),p.base.snapshot),"BASE_WHOLE_IDENTITY");
+ const entries=Object.entries(base.provider_index);
+ need(entries.length===p.base.index_count&&same(H.pin(JSON.stringify(entries)+"\n"),p.base.index_pin),"BASE_INDEX");
+ need(base.provider_packs.length===p.base.pack_count&&same(H.pin(JSON.stringify(base.provider_packs)+"\n"),p.base.packs_pin),"BASE_PACKS");
+ need(Array.isArray(p.added_provider_entries)&&Array.isArray(p.added_provider_packs),"PATCH_ARRAYS");
+ const names=new Set(entries.map(x=>x[0]));
+ for(const row of p.added_provider_entries){need(Array.isArray(row)&&row.length===2&&!names.has(row[0]),"UNIQUE_ADDED_PROVIDER");names.add(row[0]);}
+ const state={schema:base.schema,provider_index:Object.fromEntries([...entries,...p.added_provider_entries]),provider_packs:[...base.provider_packs,...p.added_provider_packs],pending:p.pending,pending_bytes:p.pending_bytes,stages:p.stages,current:p.current,failures:p.failures};
+ const raw=JSON.stringify(state,null,2)+"\n";
+ need(same(H.pin(raw),p.logical_state),"EXACT_COMPLETE_STATE_RECONSTRUCTION");
+ return raw;
+};

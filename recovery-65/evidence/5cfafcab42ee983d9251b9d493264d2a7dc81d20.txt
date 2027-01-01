@@ -1,0 +1,208 @@
+return function(H,INPUTraw,rawByRole){
+"use strict";
+const I=JSON.parse(INPUTraw),checks={},models=[],carry=[],changed=[];
+const need=(p,m,d="source")=>{checks[d]=(checks[d]||0)+1;if(!p)throw Error(m);};
+const own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
+const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+const quote=s=>JSON.stringify(s).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+const canonical=x=>{
+ if(x===null)return"null";
+ if(typeof x==="string")return quote(x);
+ if(typeof x==="boolean")return x?"true":"false";
+ if(typeof x==="number"){if(!Number.isFinite(x))throw Error("finite number");return JSON.stringify(x);}
+ if(Array.isArray(x))return"["+x.map(canonical).join(",")+"]";
+ if(object(x))return"{"+Object.keys(x).sort().map(k=>quote(k)+":"+canonical(x[k])).join(",")+"}";
+ throw Error("JSON value");
+};
+const eq=(a,b)=>canonical(a)===canonical(b);
+const clone=x=>JSON.parse(JSON.stringify(x));
+const shape=(x,ks)=>object(x)&&eq(Object.keys(x).sort(),ks.slice().sort());
+const safe=s=>typeof s==="string"&&s.length>0&&!s.startsWith("/")&&!s.includes("\\")&&!s.includes("\0")&&s.split("/").every(x=>x!==""&&x!=="."&&x!=="..");
+const pin=p=>shape(p,["bytes","sha256","git_blob"])&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&typeof p.sha256==="string"&&/^[0-9a-f]{64}$/.test(p.sha256)&&typeof p.git_blob==="string"&&/^[0-9a-f]{40}$/.test(p.git_blob);
+const contentPin=p=>{if(!object(p)||!Number.isSafeInteger(p.bytes)||p.bytes<0||typeof p.sha256!=="string"||!/^[0-9a-f]{64}$/.test(p.sha256))return false;const ids=["git_blob","blob","git_blob_sha1","git_blob_sha1_computed"].filter(k=>own(p,k)).map(k=>p[k]);return ids.length>0&&ids.every(x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x))&&new Set(ids).size===1;};
+const constant=(raw,name)=>{
+ const re=new RegExp("^"+name+" = json\\.loads\\((\"(?:\\\\.|[^\"\\\\])*\")\\)$","m"),m=raw.match(re);
+ if(!m)throw Error("Missing exact JSON constant "+name);
+ return JSON.parse(JSON.parse(m[1]));
+};
+const fn=(raw,name)=>{
+ const a=raw.indexOf("def "+name+"(");if(a<0)throw Error("Missing function "+name);
+ const b=raw.indexOf("\ndef ",a+1);return raw.slice(a,b<0?raw.length:b);
+};
+const methods=raw=>{
+ const all=[...raw.matchAll(/^    def (test\d+_[^(]+)\(/gm)],out={};
+ for(const m of all){const tail=raw.slice(m.index+1),z=tail.search(/^(?:    def |class |def |if __name__)/m);out[m[1]]=raw.slice(m.index,z<0?raw.length:m.index+1+z);}
+ return out;
+};
+const get=r=>{if(typeof rawByRole[r]!=="string")throw Error("Missing whole role "+r);return rawByRole[r];};
+need(I.schema==="p196.fixed179.bounded-independent-source-review.input.v1","Exact review input schema","inputs");
+need(I.subject_source.git_blob==="946f70dd506bb331c3794a7dd948f2eaca609b10","Exact final authored source","inputs");
+need(Array.isArray(I.roles)&&I.roles.length===17,"Seventeen bounded whole roles","inputs");
+const seen=new Set();let wholeBytes=0;
+for(const row of I.roles){need(shape(row,["role","identity"])&&typeof row.role==="string"&&!seen.has(row.role)&&pin(row.identity),"Distinct exact input role","inputs");seen.add(row.role);need(eq(H.pin(get(row.role)),row.identity),"Whole role identity "+row.role,"inputs");wholeBytes+=row.identity.bytes;}
+need(eq(Object.keys(rawByRole).sort(),[...seen].sort()),"No extra whole role","inputs");
+need(eq(I.qualification,{original_29_body_replay:false,author_47_role_gate_replayed:false,Python_execution:false,actual_new_tools_membership:false,origin_selection:false,native_or_official_replay:false}),"Explicit bounded qualification","inputs");
+const S=JSON.parse(get("source")),X=JSON.parse(get("index")),old=get("helper_before"),now=get("helper_after"),tb=JSON.parse(get("table_before")),ta=JSON.parse(get("table_after")),C=JSON.parse(get("correction"));
+need(X.schema==="p196.fixed179.historical-admission-source-index.v1","Final source INDEX");
+need(S.status==="SEALED_SOURCE_ONLY_RUNTIME_AND_CURRENT_ADOPTION_PENDING","No actual or runtime admission");
+need(eq(S.scope.typed_forms,{"literal-parts-metadata":3,"native-provider-metadata":5,"finite196-control":4,"finite196-inverse":1,"ffba-control":10}),"Exact five historical families");
+need(S.scope.original_bodies===29&&S.scope.original_roles===36&&S.scope.original_body_bytes===7143719&&S.scope.automatic_manifest_bodies===23&&S.scope.automatic_original_roles===27&&S.scope.nonautomatic_selection_bodies===6&&S.scope.nonautomatic_original_roles===9&&S.scope.exact_local_selection_dependencies===2,"Exact selected domains");
+need(S.scope.aggregate_origin_profile_selected===false&&S.qualifications.current_native_acceptance===false&&S.qualifications.actual_new_tools_membership===false,"No profile or native grant");
+const pathRoles={"tools/audit_fixed179_manifests.py":"helper_after","tools/fixed179_manifest_bindings.json":"table_after","tools/tests/test_audit_fixed179_manifests.py":"tests_after","tools/audit_fixed132_manifests.py":"parent_after","tools/tests/test_audit_fixed127_manifests.py":"tests127_after"};
+need(S.portable_change.operations.length===5&&eq(S.portable_change.counts,{A:3,M:2,D:0,ordered_spans:4}),"Exact portable three-addition two-modification scope");
+for(const op of S.portable_change.operations){need(own(pathRoles,op.path)&&safe(op.path),"Only exact tools paths");const p=H.pin(get(pathRoles[op.path]));need(eq(op.after,{mode:"100644",type:"blob",git_blob:p.git_blob,bytes:p.bytes}),"Exact typed proposed afterimage");need(eq(S.portable_change.afterimages[op.path],p),"Whole proposed afterimage");if(op.operation==="A")need(op.before===null,"Explicit absence obligation remains");else{const b=H.pin(get(op.path==="tools/audit_fixed132_manifests.py"?"parent_before":"tests127_before"));need(eq(op.before,{mode:"100644",type:"blob",git_blob:b.git_blob,bytes:b.bytes}),"Literal modified beforeimage");}}
+function inversePair(p){
+ need(typeof p.before_utf8==="string"&&typeof p.after_utf8==="string"&&Array.isArray(p.spans),"Complete pair strings","pairs");
+ need(eq(H.pin(p.before_utf8),p.before_identity)&&eq(H.pin(p.after_utf8),p.after_identity),"Whole pair identities","pairs");
+ let end=0,delta=0;
+ for(const s of p.spans){
+  need(shape(s,["before","after","start_utf16","after_start_utf16","start_bytes","after_start_bytes"])&&typeof s.before==="string"&&typeof s.after==="string","Exact span fields","pairs");
+  need(Number.isSafeInteger(s.start_utf16)&&s.start_utf16>=end&&Number.isSafeInteger(s.after_start_utf16)&&s.after_start_utf16===s.start_utf16+delta,"Sorted nonoverlapping span coordinates","pairs");
+  need(p.before_utf8.slice(s.start_utf16,s.start_utf16+s.before.length)===s.before&&p.after_utf8.slice(s.after_start_utf16,s.after_start_utf16+s.after.length)===s.after,"Both exact span slices","pairs");
+  need(H.utf8(p.before_utf8.slice(0,s.start_utf16)).length===s.start_bytes&&H.utf8(p.after_utf8.slice(0,s.after_start_utf16)).length===s.after_start_bytes,"Both UTF8 byte offsets","pairs");
+  end=s.start_utf16+s.before.length;delta+=s.after.length-s.before.length;
+ }
+ let f=p.before_utf8,r=p.after_utf8;
+ for(const s of p.spans.slice().reverse()){f=f.slice(0,s.start_utf16)+s.after+f.slice(s.start_utf16+s.before.length);r=r.slice(0,s.after_start_utf16)+s.before+r.slice(s.after_start_utf16+s.after.length);}
+ need(f===p.after_utf8&&r===p.before_utf8,"Complete forward and reverse reconstruction","pairs");
+ return{path:p.path||p.role,before:p.before_identity,after:p.after_identity,spans:p.spans.length};
+}
+need(C.pairs.length===3&&C.findings.length===2,"Two preserved author findings and three full correction pairs","pairs");
+const pairSummary=C.pairs.map(inversePair);
+need(C.pairs[0].before_utf8===old&&C.pairs[0].after_utf8===now,"Exact reviewed helper correction","pairs");
+need(C.pairs[1].after_utf8===get("tests_after"),"Exact final test correction","pairs");
+need(eq(C.table_before,H.pin(get("table_before")))&&eq(C.table_after,H.pin(get("table_after"))),"Exact old and new table identities","pairs");
+const blocks=["validate_table","bindings","claims","verify_literal_parts","verify_native_provider","verify_finite196","verify_finite_inverse","ffba_source_projection","verify_ffba","verify_metadata","inspect"];
+for(const n of blocks){const b=fn(old,n),a=fn(now,n);if(["verify_literal_parts","verify_finite196"].includes(n)){need(a!==b,"Only intended typed-family function changes: "+n,"carry");changed.push({function:n,before:H.pin(b),after:H.pin(a)});}else{need(a===b,"Literal previous production function: "+n,"carry");carry.push({function:n,identity:H.pin(a)});}}
+for(const n of ["DEPENDENCIES","EXPECTED","LOCAL","NONAUTOMATIC","SELECTION"])need(eq(constant(old,n),constant(now,n)),"Literal selected constant: "+n,"carry");
+need(eq(constant(now,"DATA_PIN"),H.pin(get("table_after"))),"Exact final table pin");
+for(const [n,v]of Object.entries({MAX_TABLE:540582,MAX_BODY:1425446,MAX_NODES:200000,MAX_DEPTH:64}))need(now.includes("\n"+n+" = "+v+"\n")&&old.includes("\n"+n+" = "+v+"\n"),"Unchanged bound "+n);
+const E=constant(now,"EXPECTED"),L=constant(now,"LOCAL"),R=constant(now,"ROW_PINS"),N=constant(now,"NONAUTOMATIC"),D=constant(now,"DEPENDENCIES"),selection=constant(now,"SELECTION");
+need(eq(ta.selection,selection)&&eq(ta.nonautomatic,N),"Literal exact table selection and nonautomatic rows","table");
+need(ta.manifests.length===23&&ta.dependencies.length===2&&Object.keys(E).length===23&&Object.keys(L).length===2&&Object.keys(R).length===25,"Exact table cardinalities","table");
+const rows=ta.manifests.concat(ta.dependencies),rowMap=new Map(rows.map(r=>[r.identity.git_blob,r])),roleMap=new Map(),pathSet=new Set(),families={},links=[];
+for(const row of rows){
+ const b=row.identity.git_blob,exp=E[b]||L[b];need(pin(row.identity)&&!!exp&&rowMap.size===25,"Unique selected content identity","table");
+ for(const [k,v]of Object.entries(exp))need(eq(row[k],v),"Literal selected row field "+k,"table");
+ need(eq(H.pin(canonical(row)),R[b]),"Whole selected table row identity "+b,"table");
+ need(safe(row.canonical_path)&&Array.isArray(row.original_roles)&&row.original_roles.length>0&&new Set(row.original_roles).size===row.original_roles.length&&row.original_roles.every(safe),"Exact safe current and original paths","table");
+ need(eq(row.top_level_fields,[...new Set(row.top_level_fields)].sort())&&eq(Object.keys(row.field_identities).sort(),row.top_level_fields),"Complete original top-level field identity domain","table");
+ for(const p of Object.values(row.field_identities))need(pin(p),"Typed original field identity","table");
+ if(E[b]){families[row.kind]=(families[row.kind]||0)+1;need(!pathSet.has(row.canonical_path),"Distinct automatic canonical path","table");pathSet.add(row.canonical_path);for(const role of row.original_roles){need(!roleMap.has(role),"Distinct automatic original role","table");roleMap.set(role,b);}}
+ need(E[b] ? Array.isArray(row.links) : !own(row,"links"),"Automatic link list versus dependency-only record","links");
+ const labels=new Set();
+ for(const l of E[b] ? row.links : []){
+  need(shape(l,["label","identity","canonical_path","original_paths","json_path"])&&!labels.has(l.label),"Complete distinct local link","links");labels.add(l.label);
+  const target=rowMap.get(l.identity.git_blob);need(!!target&&eq(l.identity,target.identity)&&l.canonical_path===target.canonical_path,"Exact local target identity and current path","links");
+  need(eq(Object.keys(l.original_paths).sort(),row.original_roles.slice().sort())&&Object.values(l.original_paths).every(p=>target.original_roles.includes(p)),"Every original source-view link joins an exact target role","links");
+  need(Array.isArray(l.json_path)&&l.json_path.length>0&&l.json_path.every(x=>typeof x==="string"&&x.length>0),"Complete selected JSON link route","links");
+  links.push({source:b,label:l.label,target:l.identity.git_blob,canonical:l.canonical_path,original_roles:Object.keys(l.original_paths).length});
+ }
+}
+need(roleMap.size===27&&pathSet.size===23&&eq(families,S.scope.typed_forms),"All automatic families and roles close","table");
+need(N.length===6&&N.reduce((n,r)=>n+r.original_roles.length,0)===9&&N.every(r=>!E[r.identity.git_blob])&&new Set(rows.concat(N).map(r=>r.identity.git_blob)).size===29,"Six nonautomatic bodies and complete union","table");
+need(Object.keys(L).every(b=>N.some(r=>r.identity.git_blob===b)),"Only two selected nonautomatic local dependencies","table");
+const reconstructed=clone(ta),additions=[],parts=[],finite=[];
+for(let i=0;i<reconstructed.manifests.length;i++){
+ const r=reconstructed.manifests[i],oldrow=tb.manifests[i];need(r.identity.git_blob===oldrow.identity.git_blob,"Unchanged physical table row order","correction");
+ if(r.kind==="literal-parts-metadata"){
+  const v=r.constraints.reused_parts;need(!own(oldrow.constraints,"reused_parts")&&Array.isArray(v)&&v.length===r.constraints.part_count-3&&[13,14,15].includes(r.constraints.part_count),"Only exact new per-index reuse constraint","correction");
+  const indices=new Set();for(const p of v){need(shape(p,["index","reused_from"])&&Number.isSafeInteger(p.index)&&p.index>=0&&p.index<r.constraints.part_count&&!indices.has(p.index),"Typed distinct selected reuse index","correction");indices.add(p.index);need(shape(p.reused_from,["manifest","index"])&&contentPin(p.reused_from.manifest)&&Number.isSafeInteger(p.reused_from.index)&&p.reused_from.index>=0,"Complete selected reused metadata","correction");}
+  parts.push({blob:r.identity.git_blob,parts:r.constraints.part_count,reused:v.length});delete r.constraints.reused_parts;additions.push({blob:r.identity.git_blob,fields:["reused_parts"]});
+ }else if(r.kind==="finite196-control"){
+  const c=r.constraints,count=c.counts.new_sources;need(!own(oldrow.constraints,"type_driver_modules")&&!own(oldrow.constraints,"type_driver_paths")&&Array.isArray(c.type_driver_modules)&&Array.isArray(c.type_driver_paths)&&c.type_driver_modules.length===count&&c.type_driver_paths.length===count,"Exact new driver module/path vector lengths","correction");
+  need(c.type_driver_modules.every(s=>typeof s==="string"&&/^P196(?:\.[A-Za-z0-9_]+)+$/.test(s))&&c.type_driver_paths.every(s=>safe(s)&&s.endsWith(".lean")),"Typed exact original module and safe Lean path vectors","correction");
+  finite.push({blob:r.identity.git_blob,sources:count,structure_fields:c.structure_field_counts,module_path_differences:c.type_driver_modules.filter((m,i)=>m.replace(/\./g,"/")+".lean"!==c.type_driver_paths[i]).length});
+  delete c.type_driver_modules;delete c.type_driver_paths;additions.push({blob:r.identity.git_blob,fields:["type_driver_modules","type_driver_paths"]});
+ }
+}
+need(eq(reconstructed,tb),"Complete table correction inverse: only eleven added fields on seven rows","correction");
+need(additions.length===7&&parts.length===3&&finite.length===4,"Exact corrected data scope","correction");
+const oldR=constant(old,"ROW_PINS"),newPinRows=Object.keys(R).filter(k=>!eq(R[k],oldR[k]));
+need(eq(newPinRows.slice().sort(),additions.map(x=>x.blob).sort()),"Only seven corresponding row pins change","correction");
+const suffix=get("parent_after").slice(get("parent_before").length);
+need(get("parent_after").startsWith(get("parent_before"))&&H.utf8(suffix).length===486,"Complete literal parent prefix and exact 486-byte append","pairs");
+need(suffix===`\n\n# Exact fixed179 roles precede older shared-schema dispatch; all earlier code stays literal.\n_fixed127_chain_inspect = inspect\n\n\ndef inspect(name, value, rows, *, root, validator_role=None):\n    import audit_fixed179_manifests as extension\n    if extension.claims(name, value, validator_role):\n        return extension.inspect(name, value, rows, root=root, validator_role=validator_role)\n    return _fixed127_chain_inspect(name, value, rows, root=root, validator_role=validator_role)\n`,"Exact selected pre-dispatch before literal old chain","pairs");
+const t=get("tests_after"),told=C.pairs[1].before_utf8,mt=methods(t),mb=methods(told),names=Object.keys(mt);
+need(names.length===48&&names.every((x,i)=>x.startsWith("test"+String(i+1).padStart(2,"0")+"_"))&&eq(Object.keys(mb),names),"Exact unfiltered forty-eight method domain","tests");
+let changedMethods=[];
+for(const n of names){if(mt[n]!==mb[n])changedMethods.push(n);else need(mt[n]===mb[n],"Literal prior new-case body "+n,"tests");}
+need(eq(changedMethods.map(n=>Number(n.slice(4,6))),[12,16,24,28]),"Only four correction-focused method bodies change","tests");
+const p127b=get("tests127_before"),p127a=get("tests127_after"),m127b=methods(p127b),m127a=methods(p127a);
+need(Object.keys(m127b).length===40&&eq(Object.keys(m127b),Object.keys(m127a)),"All forty old fixed127 method identifiers","tests");
+for(const n of Object.keys(m127b))need(m127b[n]===m127a[n],"Literal old fixed127 method body "+n,"tests");
+const spans=constant(t,"PRIOR_TEST_SPANS");need(spans.length===3,"Exactly three previous-test constant spans","pairs");
+let f=p127b;
+for(const s of spans){need(typeof s.before==="string"&&typeof s.after==="string"&&f.split(s.before).length===2,"Unique previous-test constant beforeimage","pairs");f=f.replace(s.before,s.after);}
+need(f===p127a,"Complete previous-test three-constant forward","pairs");
+let r=p127a;for(const s of spans.slice().reverse()){need(r.split(s.after).length===2,"Unique previous-test constant afterimage","pairs");r=r.replace(s.after,s.before);}need(r===p127b,"Complete previous-test three-constant inverse","pairs");
+const current=constant(t,"CURRENT_PINS");for(const [path,p]of Object.entries(current))need(eq(p,H.pin(get(pathRoles["tools/"+path]))),"New cases bind each exact current helper/table/parent","tests");
+need(eq(constant(t,"PRIOR_TEST_BEFORE"),H.pin(p127b))&&eq(constant(t,"PRIOR_TEST_AFTER"),H.pin(p127a)),"Old-test complete before/after pin binding","tests");
+const oldTests=constant(t,"OLD_TESTS"),oldTables=constant(t,"OLD_TABLES");
+need(oldTests.reduce((sum,x)=>sum+x[2],0)===394&&oldTests.length===9&&Object.keys(oldTables).length===10,"Retained historical test/table declared domain; not runtime replay","tests");
+need(oldTests.every(x=>Array.isArray(x)&&x.length===3&&safe(x[0])&&pin(x[1])&&Number.isSafeInteger(x[2])),"Strict declared predecessor test tuples","tests");
+for(const [key,needle]of Object.entries({methods:'len(names) != 48',started:'result.started_ids == expected',passed:'result.passed_ids == expected',skip:'not result.skipped',expected:'not result.expectedFailures',unexpected:'not result.unexpectedSuccesses',unchanged:'A.F.equal(before_inputs, after_inputs)',report:'FIXED179_ACTUAL_CASES ',fixture:'7143719'}))need(t.includes(needle),"Future Python runner retains strict "+key+" contract","tests");
+const dependencyPaths={B:"audit_fixed_original_manifests.py",F:"audit_fixed99_ffba_manifests.py",A:"audit_fixed176_manifests.py",G:"audit_fixed210_manifests.py",Q:"audit_fixed127_manifests.py"};
+for(const [k,path]of Object.entries(dependencyPaths))need(eq(H.pin(get("dependency_"+k)),D[path]),"Literal selected shared-helper dependency "+k,"dependencies");
+const exclusive=[...new Set(Object.values(E).filter(x=>!["literal-parts-metadata","ffba-control"].includes(x.kind)).map(x=>x.schema))];
+for(const schema of exclusive)for(const k of Object.keys(dependencyPaths))need(!get("dependency_"+k).includes(schema),"New exclusive schema absent from selected older production helper "+k,"dependencies");
+for(const s of ['return canonical(left) == canonical(right)','sort_keys=True, separators=(",", ":"), allow_nan=False','Duplicate original JSON key','Nonfinite JSON constant:'])need(get("dependency_F").includes(s),"Typed canonical/strict JSON shared predicate","mechanism");
+for(const s of ['type(value.get("bytes")) is int','not path.is_symlink()','stat.S_ISREG(before.st_mode)','Manifest changed during complete read'])need(get("dependency_B").includes(s),"Strict typed identity/local-file boundary","mechanism");
+for(const s of ['Complete original nested field changed: ','Whole exact original payload identity','Complete local-link field route','automatic_admission_granted": False'])need(get("dependency_Q").includes(s),"Complete record and local source-view dependency boundary","mechanism");
+for(const s of ['if "decoder_field_authority" in locator:','Whole embedded original UTF8 identity'])need(get("dependency_G").includes(s),"Selected provider locator/embedded-body guard","mechanism");
+const required={
+ verify_literal_parts:['type(part[k]) is int','part["start_bytes"] == end_bytes','part["start_utf16"] == end_utf16','fields.add("reused_from")','set(source) == {"manifest", "index"}','F.equal(source, reused[index])','part_payloads_read_or_reassembled_here": False'],
+ verify_native_provider:['F.equal(supplemental, c["supplemental_authorities"])','row["object"] is None','names | pending_names | set(future)','provider_execution_credit": 0','external_payloads_rehashed": False'],
+ verify_finite196:['type(x) is int','type(driver["structure_field_count"]) is int','driver["module"] == constraint["type_driver_modules"][index]','driver["relative_source"] == constraint["type_driver_paths"][index]','B.safe_path(driver["relative_source"])','planned_sources_entered_here": 0'],
+ verify_finite_inverse:['len(edits) == 11','type(edit["before_present"]) is bool','key not in forward and edit["before"] is None','del reverse[key]','Whole original forward byte equality','Whole original reverse byte equality','native_invocations": 0'],
+ verify_ffba:['count in (3, 6)','EXACT_ORIGINAL_ZERO_ENTRY_FIRST_COMPILATION','"REQUIRE_FULL_PASS"','seen == (set() if count == 3 else {(4, 2), (4, 3), (6, 5)})','ROOT_FROZEN_FOR_ONE_EXECUTION','original["original_native_entries"] == 0','policy["recursive_continuation"] is False','required_parent_pass_observed_here": False','current_source_binding_authority": False'],
+ inspect:['role in ROLE_BODIES','name in (role, binding["canonical_path"])','F.equal(parsed, value)','needs-schema-review','current_origin_profile_admitted": False']
+};
+for(const [name,terms]of Object.entries(required))for(const term of terms)need(fn(now,name).includes(term),"Exact source guard "+name+" / "+term,"mechanism");
+const flags=['"current_compilation_claimed": False','"current_official_replay_credit": 0','"native_invocations": 0','"native_acceptance": False','"proof_promotion": False','"runtime_authority_granted": False','"source_or_object_execution": False','"external_payloads_rehashed": False','"current_origin_profile_admitted": False'];
+for(const flag of flags)need(fn(now,"verify_metadata").includes(flag),"No authority result field "+flag,"mechanism");
+const qualify=(name,expected,run)=>{let result;try{result=run();}catch(_){result=false;}need(result===expected,"Qualified model "+name,"models");models.push({name,result:expected?"accepted_selected_projection":"refused",qualification:"JavaScript projection of selected source/table boundary only; no Python, original metadata execution, or runtime admission."});};
+const claimed=(name,value,role)=>typeof role==="string"&&roleMap.has(role)||typeof name==="string"&&pathSet.has(name)||object(value)&&typeof value.schema==="string"&&exclusive.includes(value.schema);
+const route=(name,value,role)=>{const r=role===undefined?name:role;if(!claimed(name,value,r))return"delegate";if(!safe(r)||!roleMap.has(r))return"refuse";const b=E[roleMap.get(r)];return[name===r||name===b.canonical_path].every(Boolean)?"selected":"refuse";};
+const e=Object.values(E)[0],er=e.original_roles[0];
+qualify("exact canonical path plus original role",true,()=>route(e.canonical_path,{schema:e.schema},er)==="selected");
+qualify("exact original source-view role",true,()=>route(er,{schema:e.schema},er)==="selected");
+qualify("canonical path without original role",false,()=>route(e.canonical_path,{schema:e.schema},undefined)==="selected");
+qualify("wrong canonical path with selected role",false,()=>route("research/unselected/MANIFEST.json",{schema:e.schema},er)==="selected");
+qualify("shared schema alone delegates",true,()=>route("research/unselected/MANIFEST.json",{schema:e.schema},undefined)==="delegate");
+qualify("exclusive schema without exact role refuses",false,()=>route("research/unselected/MANIFEST.json",{schema:exclusive[0]},undefined)==="selected");
+qualify("nonautomatic paths never become automatic roles",true,()=>N.every(x=>route(x.canonical_path,{schema:x.schema},undefined)==="delegate"));
+const QE=constant(get("dependency_Q"),"EXPECTED");
+qualify("all old fixed127 roles continue to prior dispatcher",true,()=>Object.values(QE).every(x=>x.original_roles.every(role=>route(x.canonical_path,{schema:x.schema},role)==="delegate")));
+const pr=ta.manifests.find(x=>x.kind==="literal-parts-metadata").constraints.reused_parts;
+const reuseOK=a=>Array.isArray(a)&&a.length===pr.length&&a.every((x,i)=>shape(x,["index","reused_from"])&&Number.isSafeInteger(x.index)&&x.index===pr[i].index&&shape(x.reused_from,["manifest","index"])&&Number.isSafeInteger(x.reused_from.index)&&x.reused_from.index>=0&&contentPin(x.reused_from.manifest)&&eq(x,pr[i]));
+qualify("exact selected reused metadata",true,()=>reuseOK(clone(pr)));
+for(const [label,change]of[
+ ["reuse index bool",a=>a[0].index=true],
+ ["referred part index bool",a=>a[0].reused_from.index=true],
+ ["referred part wrong index",a=>a[0].reused_from.index+=1],
+ ["manifest byte count bool",a=>a[0].reused_from.manifest.bytes=true],
+ ["missing reuse field",a=>delete a[0].reused_from],
+ ["null reuse field",a=>a[0].reused_from=null],
+ ["reordered reuse metadata",a=>a.reverse()],
+ ["extra reuse metadata field",a=>a[0].authority=true]
+])qualify(label,false,()=>{const a=clone(pr);change(a);return reuseOK(a);});
+const fc=ta.manifests.find(x=>x.identity.git_blob.startsWith("c23b66")).constraints;
+const ds=fc.type_driver_modules.map((module,i)=>({module,path:fc.type_driver_paths[i]}));
+const driversOK=a=>Array.isArray(a)&&a.length===ds.length&&a.every((x,i)=>shape(x,["module","path"])&&typeof x.module==="string"&&safe(x.path)&&x.path.endsWith(".lean")&&eq(x,ds[i]));
+qualify("exact distinct finite7 driver module/path map",true,()=>driversOK(clone(ds)));
+for(const [label,change]of[
+ ["driver module coerced array",a=>a[0].module=[a[0].module]],
+ ["driver module altered",a=>a[0].module="P196.Wrong"],
+ ["driver path derived from module",a=>a[0].path=a[0].module.replace(/\./g,"/")+".lean"],
+ ["driver path traversal",a=>a[0].path="../Original.lean"],
+ ["driver path vector truncated",a=>a.pop()],
+ ["driver order reversed",a=>a.reverse()]
+])qualify(label,false,()=>{const a=clone(ds);change(a);return driversOK(a);});
+const rr=ta.manifests[0];
+qualify("exact full table row",true,()=>eq(H.pin(canonical(rr)),R[rr.identity.git_blob]));
+qualify("row constraint cannot bypass complete row pin",false,()=>{const r=clone(rr);r.constraints.part_count++;return eq(H.pin(canonical(r)),R[r.identity.git_blob]);});
+qualify("row original role cannot bypass complete row pin",false,()=>{const r=clone(rr);r.original_roles[0]="research/unselected/MANIFEST.json";return eq(H.pin(canonical(r)),R[r.identity.git_blob]);});
+const result={schema:"p196.fixed179.bounded-independent-source-review.result.v1",status:"PASS_SOURCE_ONLY",subject_source:H.pin(get("source")),subject_index:H.pin(get("index")),whole_roles:I.roles.length,whole_input_bytes:wholeBytes,checks,conditions:Object.values(checks).reduce((a,b)=>a+b,0),qualified_JS_models:models.length,models,portable_scope:{A:3,M:2,D:0,files:S.portable_change.operations.map(x=>({operation:x.operation,path:x.path,before:x.before,after:x.after}))},whole_correction_pairs:pairSummary,parent_append:{bytes:486,identity:H.pin(suffix),old_prefix:H.pin(get("parent_before")),after:H.pin(get("parent_after"))},unchanged_production_functions:carry,changed_production_functions:changed,table_correction:{rows:additions,parts,finite,complete_original_table_inverse:true},dispatch:{automatic_bodies:23,automatic_original_roles:27,nonautomatic_bodies:6,nonautomatic_original_roles:9,local_dependency_bodies:2,canonical_without_original_role_refuses:true,local_links:links},tests:{new_methods:names,unchanged_other_new_methods:44,changed_new_methods:changedMethods,literal_old127_methods:40,old127_constant_spans:3,declared_prior_methods:394,declared_prior_method_execution:false,actual_new48:false,actual_updated40:false,full_discovery:false},author_original_data_gate:{input:S.source_replay.INPUT,checker:S.source_replay.checker,result:S.source_replay.result,conditions:10074,qualified_models:37,independently_replayed_here:false},qualifications:I.qualification,no_concrete_remaining_defect_in_reviewed_scope:true,original_status_reread:false,actual_new_tools_commit:null};
+return JSON.stringify(result,null,2)+"\n";
+};

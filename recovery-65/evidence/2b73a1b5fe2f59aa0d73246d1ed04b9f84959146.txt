@@ -1,0 +1,79 @@
+def diagnostic_fixture(root,producer,cfg,held,prior):
+    C.need(producer=="prefix","Synthetic fixture covers only the selected native4 prefix")
+    root=Path(root);evidence=root/"p196-public-evidence";evidence.mkdir(parents=True)
+    (evidence/"calls").mkdir()
+    def save(name,value):
+        target=evidence/name;target.parent.mkdir(parents=True,exist_ok=True)
+        C.atomic(target,value,initial=True);return C.file_pin(target)
+    names=sorted(set().union(*(set(S.part(prior["selection"],i)["targets"]) for i in (0,1,2,3,4))))
+    prefix_manifest={"manifests":{str(i):C.pin(("synthetic original manifest "+str(i)).encode()) for i in (0,1,2,3,4)},
+                     "files":{},"modules":names}
+    nested=({"Root_input":B.ROOT_PIN,"synthetic_not_actual_custody":True},[])
+    libraries={};libpin=C.pin(C.encoded(libraries));compiler=C.pin(b"synthetic official native bytes")
+    runtime_key={"compiler_native":compiler,"official_libraries":libpin}
+    context={"schema":"p196.public-full.native-context.v1","private_restore":False,"inherited_replay_credit":0,
+             "native_call_source":B.A.B.OLD_PINS["public_native_call.py"],
+             "audits":B.N.B.regular_json(B.A.B.OLD/"public_input.json")[1]["audits"],
+             "compilation_domain":S.domain(prior["selection"],36,prior["source_key"]),"checker":None}
+    for name in ("lean","audit"):
+        native="/unit/official-compiler";bounded="/unit/bounded-"+name
+        recipe=C.compiler_wrapper_bytes(native) if name=="lean" else C.wrapper_bytes(native)
+        context[name]={"native_path":native,"native_identity":compiler,"bounded_path":bounded,"bounded_identity":C.pin(recipe)}
+    runtime={"runtime_key":runtime_key,"official_libraries":libpin,"context_body":context,
+             "context":C.pin(C.encoded(context)),"checker_native":None,"protected_cache":False,"native_acceptance":False}
+    save("runtime-preparation.json",runtime);save("official-library-inventory.json",libraries)
+    before={"source":prior["source_key"],"files":prior["source"]["files"]}
+    save("inputs-before.json",before);save("inputs-after.json",{**before,"unchanged":True})
+    save("compilation-partitions.json",prior["selection"])
+    save("current-automatic-plan-unselected.json",prior["automatic"])
+    save("complete-source-boundary.json",prior["boundary"])
+    old_manifest=B.N.B.regular_json(B.A.B.OLD/"control_manifest.json")[1]
+    save("controls-before.json",{"manifest":B.A.B.OLD_PINS["control_manifest.json"],"files":old_manifest["files"]})
+    rules={"status":"passed","mode":"rules-only","errors":[],"source_modules_sha256":prior["source"]["modules_sha256"],
+           "source_tree_sha256":prior["source_key"]["source_tree_sha256"],
+           "phases":{k:{"status":"not-run"} for k in ("build","kernel_replay","axioms")}}
+    rulespin=save("source-rules.json",rules)
+    for name,count,schema in (("owned-cases.json",25,"p196.public-full.owned-fixtures.v1"),
+            ("shared-owned-cases.json",40,"p196.public-full.shared-owned-fixtures.v1"),
+            ("continuation-owned-cases.json",56,"p196.public-native.continuation-cases.v1"),
+            ("current-domain-owned-cases.json",17,"p196.public-native.current7526-domain-cases.v1"),
+            ("completed-prefix-owned-cases.json",40,"p196.public-native.completed-run2-cases.v1"),
+            ("common04-owned-cases.json",40,"p196.public-native.completed-common04-cases.v1")):
+        methods=["synthetic%03d"%i for i in range(count)]
+        save(name,{"schema":schema,"status":"PASSED","ran":count,"expected":count,"methods":methods,
+                   "started":methods,"passed":methods,"expected_failures":[],"unexpected_successes":[],
+                   "failures":[],"errors":[],"skipped":[],"unchanged_inputs":True,"cleanup":{"killed":[],"remaining":{}}})
+    phase_name="wrapped-compiler-version";relative="phases/000-"+phase_name+"/receipt.json"
+    path=evidence/relative;path.parent.mkdir(parents=True)
+    streams={}
+    for stream in ("stdout","stderr"):
+        (path.parent/(stream+".log")).write_bytes(b"");streams[stream]={"path":stream+".log",**C.pin(b"")}
+    phase={**good_phase(["synthetic version"]),"streams":streams};save(relative,phase)
+    save("native-call-index.json",{"calls":[],"count":0,"stream_bytes":0})
+    save("calls.json",{"count":0,"bytes":0,"reserved":0})
+    save("public-object-prefix.json",{"manifests":prefix_manifest["manifests"],"files":{},
+                  "modules":names,"kernel_replay_acceptance":False,"inherited_replay_keys":0})
+    save("run3-diagnostic-validation.json",{"jobs":nested[1],"Root_input":B.ROOT_PIN,
+             "validated_prior_compilation_memberships":1033,"inherited_official_replays":0})
+    status="PASSED_VALIDATED_COMPLETED_RUN3_PREFIX_ONLY"
+    execution={"schema":"p196.public-full.completed-run3-execution.v1","status":status,
+       "provider":{**cfg["original"]["provider"],"GITHUB_JOB":producer},"mode":"prefix",
+       "partition":None,"kernel_replay_acceptance":False,"full_native_acceptance":False,
+       "Root_acceptance":None,"final_repository_acceptance":False,"private_restore":False,
+       "protected_cache_selected":False,"remote_ref_writes":False,"Serotine_ownership_granted":False,
+       "final_cleanup":{"killed":[],"remaining":{}},"elapsed_seconds":1,
+       "snapshot":held["run4_configuration"]["current"],"Root_input":B.ROOT_PIN,"continuation_controls":B.MANIFEST_PIN,
+       "run3_scope":held["run4_configuration"]["original"],"validated_prior_compilation_prefix_selected":1033,
+       "fresh_compilation_suffix_required":6493,"required_fresh_same_object_replays":7526,"required_literal_audits":5,
+       "original_replay_credit":0,"exact_validated_prior_compilation_modules":1033,
+       "fresh_compiled_modules":0,"source_rules":rulespin,
+       "current_prefix_certificate":C.pin(C.encoded(prefix_manifest)),"run3_custody":C.pin(C.encoded(nested[0])),
+       "phases":[{"name":phase_name,"receipt":relative,"identity":C.file_pin(evidence/relative),"status":"PASSED"}]}
+    ep=save("execution.json",execution)
+    current=copy.deepcopy(cfg);current["execution_pins"][producer]=ep
+    files={x.relative_to(evidence).as_posix():C.file_pin(x) for x in sorted(evidence.rglob("*")) if x.is_file()}
+    census={"schema":"p196.public-full.complete-diagnostics.v1","native_scope":status,"Root_acceptance":None,
+            "files":files,"file_count":len(files),"total_bytes":sum(x["bytes"] for x in files.values())}
+    (root/"p196-public-runtime").mkdir()
+    C.atomic(root/"p196-public-runtime/diagnostic-census.json",census,initial=True)
+    return (root,producer,current,held,prior,prefix_manifest,runtime_key,nested)

@@ -1,0 +1,93 @@
+return function(H,inputRaw,rawByRole){
+"use strict";
+const INPUT={bytes:2951,sha256:"cd7b04686445f745a73709340b250f0c3a324f224231e1e5891bfa86b036cb18",git_blob:"c84a5a4defa12eddd80680fe0ed00e7609792f6a"};
+const checks=[],models=[];
+function same(a,b){return a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;}
+function ck(x,label){if(!x)throw Error(label);checks.push(label);}
+function mod(name,fn){let value;try{value=fn();}catch(e){throw Error(name+": "+String(e));}if(value!==true)throw Error(name);models.push({name,status:"PASS_QUALIFIED_JS_MODEL"});}
+function refuses(fn){try{fn();return false;}catch(e){return true;}}
+ck(same(H.pin(inputRaw),INPUT),"exact whole checker input");
+const input=JSON.parse(inputRaw);
+ck(rawByRole&&typeof rawByRole==="object"&&!Array.isArray(rawByRole),"role object");
+ck(Object.keys(rawByRole).length===input.roles.length&&input.roles.every(r=>Object.prototype.hasOwnProperty.call(rawByRole,r.role)),"exact nine input roles");
+for(const r of input.roles)ck(typeof rawByRole[r.role]==="string"&&same(H.pin(rawByRole[r.role]),r.identity),"whole input "+r.role);
+const selection=JSON.parse(rawByRole.selection),bundle=JSON.parse(rawByRole.sources),pairs=JSON.parse(rawByRole.pairs),census=JSON.parse(rawByRole.scan),headers=JSON.parse(rawByRole.headers),review=JSON.parse(rawByRole.hzero_review);
+ck(bundle.schema==="p196.fresh356-run3.complete232-source-bundle.v1"&&same(bundle.selection,H.pin(rawByRole.selection)),"whole source bundle selection");
+const out=new Function(rawByRole.builder)()(H,rawByRole.selection,rawByRole.stdout,rawByRole.failure,bundle.bodies),A=out.model_api;
+ck(out.pair_raw===rawByRole.pairs,"complete pair reproduction");
+ck(out.scan_raw===rawByRole.scan,"complete232 scan reproduction");
+ck(out.headers_raw===rawByRole.headers,"complete written-header reproduction");
+ck(out.checks.length===1523,"exact author condition count");
+ck(pairs.counts.changed_modules===30&&pairs.counts.alias_occurrences===57&&pairs.counts.hypothesis_reference_insertions===1&&pairs.counts.spans===58,"exact finite repair counts");
+const oldPaths=new Set(selection.current_dependencies.map(r=>r.path)),oldModules=new Set(selection.current_dependencies.map(r=>r.module)),newByModule=new Map(selection.new_sources.map(r=>[r.module,r]));
+let aliasSpans=0,hzeroSpans=0,bytesAdded=0;
+for(const p of pairs.whole_pairs){
+ const row=newByModule.get(p.module);
+ ck(row&&row.path===p.path&&same(row.source,p.before),"selected before identity "+p.module);
+ ck(!oldPaths.has(p.path)&&!oldModules.has(p.module),"no124 dependency mutation "+p.module);
+ ck(bundle.bodies[p.before.git_blob]===p.before_utf8&&same(H.pin(p.after_utf8),p.after),"whole pair identities "+p.module);
+ ck(p.after.bytes-p.before.bytes===H.utf8(p.after_utf8).length-H.utf8(p.before_utf8).length,"exact byte growth "+p.module);
+ let prior=-1;
+ for(const span of p.spans){
+  ck(Number.isInteger(span.utf16_offset)&&span.utf16_offset>=0&&span.utf16_offset>prior&&p.before_utf8.slice(span.utf16_offset,span.utf16_offset+span.before.length)===span.before,"ordered exact span "+p.module+":"+span.line);
+  ck(span.utf8_offset===H.utf8(p.before_utf8.slice(0,span.utf16_offset)).length,"UTF8 and UTF16 correspondence "+p.module+":"+span.line);
+  prior=span.utf16_offset+span.before.length-1;
+  if(span.before==="List.length_eq_zero"){
+   ck(span.after==="List.length_eq_zero_iff"&&p.before_utf8.slice(span.utf16_offset+span.before.length,span.utf16_offset+span.before.length+3)===".mp","exact alias and retained projection "+p.module+":"+span.line);aliasSpans++;
+  }else{
+   ck(p.module.endsWith(".RootEightPhaseFifteenNineteenHeadCoupling")&&span.before===""&&span.after==="  have _ := hzero\n"&&span.owner==="coupled_head_scalar"&&span.owner_private===true,"only existing hzero reference");hzeroSpans++;
+  }
+ }
+ ck(A.applySpans(p.before_utf8,p.spans)===p.after_utf8&&A.inverse(p.after_utf8,p.spans)===p.before_utf8,"independent whole forward and inverse "+p.module);
+ const bh=A.declarations(p.before_utf8,A.codeMask(p.before_utf8)),ah=A.declarations(p.after_utf8,A.codeMask(p.after_utf8));
+ ck(bh.length===ah.length&&bh.every((r,i)=>r.header===ah[i].header),"all exact pair headers "+p.module);
+ bytesAdded+=p.after.bytes-p.before.bytes;
+}
+ck(aliasSpans===57&&hzeroSpans===1&&bytesAdded===246,"complete exact admitted edit kinds");
+ck(census.rows.length===232&&census.rows.every(r=>r.remaining_deprecated_code_aliases===0),"complete current232 no remaining selected alias");
+ck(census.rows.filter(r=>r.before.git_blob===r.after.git_blob).length===202,"202 whole current bodies literal");
+ck(headers.rows.length===232&&headers.rows.reduce((n,r)=>n+r.headers.length,0)===1501&&headers.rows.reduce((n,r)=>n+r.selected_public_declarations.length,0)===949,"1501 written headers and949 selected names");
+ck(headers.rows.filter(r=>r.changed).reduce((n,r)=>n+r.headers.length,0)===324,"324 changed-module headers literal");
+const expectedLiteral=[
+"379ffc3a9ffc9fbe3227329fb3d06659d5fb0d11","68d187bd1bb4bff2900278abcfd4063d85bb175a","6e311ae2c7cb3cbbc6186161742e7cb99edca170","a81a286f1ad979ee8b49e5cb9f5ebba27d92083d","083755c53851c7030760670e9022d715227b459e"
+];
+for(const g of expectedLiteral)ck(census.rows.some(r=>r.before.git_blob===g&&r.after.git_blob===g),"prior exact compatibility repair remains literal "+g);
+const hp=pairs.whole_pairs.find(p=>p.module.endsWith(".RootEightPhaseFifteenNineteenHeadCoupling"));
+ck(same(review.before,hp.before)&&same(review.minimum_reference.derived_after,hp.after)&&review.minimum_reference.offset_utf16===hp.spans[0].utf16_offset&&review.minimum_reference.insert===hp.spans[0].after,"independent exact hzero recommendation reproduced");
+ck(review.checks.current_public_call_still_supplies_hzero===true&&review.checks.declaration_count===11,"independent hzero interface qualification");
+ck(pairs.actual_target===null&&pairs.Root_selection===null&&pairs.native_acceptance===null,"no actual installation grant or acceptance");
+ck(pairs.old124_source_changes===0&&pairs.old7526_source_changes===0&&pairs.public_header_changes===0&&pairs.compiler_option_changes===0,"old-source and strict public interface boundary");
+const token="List.length_eq_zero",replacement="List.length_eq_zero_iff";
+const code="theorem t (h : xs.length = 0) : xs = [] := by\n  exact List.length_eq_zero.mp h\n";
+function hits(s){return A.aliases(s,A.codeMask(s));}
+function count(s){return hits(s).filter(r=>r.code&&r.exact_left).length;}
+mod("code alias positive",()=>count(code)===1&&hits(code)[0].mp);
+mod("replacement identifier excluded",()=>count(code.replace(token,replacement))===0);
+mod("longer identifier suffix excluded",()=>count(code.replace(token,token+"_extra"))===0);
+mod("apostrophe identifier suffix excluded",()=>count(code.replace(token,token+"'"))===0);
+mod("different namespace prefix excluded",()=>count(code.replace(token,"Other."+token))===0);
+mod("identifier prefix excluded",()=>count(code.replace(token,"My"+token))===0);
+mod("line comment exclusion",()=>count("-- "+token+".mp\n"+code)===1);
+mod("nested block comment exclusion",()=>count("/- outer "+token+" /- inner "+token+" -/ tail -/\n"+code)===1);
+mod("normal string exclusion",()=>count('def x := "'+token+'.mp"\n'+code)===1);
+mod("escaped quote string exclusion",()=>count('def x := "a\\\"'+token+'.mp"\n'+code)===1);
+mod("raw string exclusion",()=>count('def x := r#"'+token+'.mp"#\n'+code)===1);
+mod("two-delimiter raw string exclusion",()=>count('def x := r##"'+token+'.mp"##\n'+code)===1);
+mod("quoted identifier exclusion",()=>count("def «"+token+"» := 0\n"+code)===1);
+mod("character literal and Unicode offset preservation",()=>A.codeMask("def x := '界'\n"+code).length===("def x := '界'\n"+code).length&&count("def x := '界'\n"+code)===1);
+mod("unterminated block comment refused",()=>refuses(()=>A.codeMask("/- "+token)));
+mod("unterminated string refused",()=>refuses(()=>A.codeMask('def x := "'+token)));
+mod("unterminated raw string refused",()=>refuses(()=>A.codeMask('def x := r#"'+token)));
+mod("unterminated quoted identifier refused",()=>refuses(()=>A.codeMask("def «"+token)));
+mod("comment theorem does not become a declaration",()=>A.declarations("/- theorem. prose -/\n"+code,A.codeMask("/- theorem. prose -/\n"+code)).length===1);
+mod("equation-style definition header bounded",()=>{const x="def seed : List Nat → List Nat\n  | [] => []\n  | a::xs => a::xs\n";const d=A.declarations(x,A.codeMask(x));return d.length===1&&!d[0].proof&&d[0].header.endsWith("\n  ");});
+mod("private proof header retains named hypothesis",()=>{const x="private theorem p (hzero : n=0) : n=0 := by\n  exact hzero\n";const d=A.declarations(x,A.codeMask(x));return d.length===1&&d[0].private&&d[0].proof&&d[0].header==="private theorem p (hzero : n=0) : n=0 := by";});
+mod("header alias is not admitted as proof-local",()=>{const x="theorem p : List.length_eq_zero = q := by\n  rfl\n";const d=A.declarations(x,A.codeMask(x)),h=hits(x)[0];return h.utf16_offset<d[0].header_end;});
+mod("Unicode whole span forward and inverse",()=>{const x="界\n"+code,i=x.indexOf(token),sp=[{utf16_offset:i,before:token,after:replacement}],a=A.applySpans(x,sp);return A.inverse(a,sp)===x&&H.utf8(a).length-H.utf8(x).length===4;});
+mod("wrong original span refused",()=>refuses(()=>A.applySpans(code,[{utf16_offset:0,before:token,after:replacement}])));
+mod("overlapping spans refused",()=>{const i=code.indexOf(token),sp={utf16_offset:i,before:token,after:replacement};return refuses(()=>A.applySpans(code,[sp,sp]));});
+mod("wrong afterimage inverse refused",()=>{const i=code.indexOf(token),sp=[{utf16_offset:i,before:token,after:replacement}];return refuses(()=>A.inverse(code,sp));});
+mod("insertion is exactly reversible",()=>{const x="theorem p (hzero : n=0) : n=0 := by\n  exact hzero\n",i=x.indexOf("\n")+1,sp=[{utf16_offset:i,before:"",after:"  have _ := hzero\n"}];return A.inverse(A.applySpans(x,sp),sp)===x;});
+mod("all independent expected hzero bytes match",()=>hp.after.bytes-hp.before.bytes===18&&hp.after.git_blob==="b5fd78c146714d370a4c6e5d0ad0b4d84ed4b997");
+return JSON.stringify({schema:"p196.fresh356-run4.warning-source-checker-result.v1",status:"PASS_SOURCE_CORRESPONDENCE_ONLY",input:H.pin(inputRaw),inputs:input.roles,source_reproduction:{conditions:out.checks.length,pair:H.pin(out.pair_raw),scan:H.pin(out.scan_raw),headers:H.pin(out.headers_raw)},independent_conditions:checks.length,conditions:checks,qualified_JS_models:models.length,models,counts:pairs.counts,diagnostics:{source_specific:2,alias_occurrences_in_complete232:57,alias_modules:29,hypothesis_reference_insertions:1,all_other_future_errors:"unassessed"},retained_old_scope:{old124_source_changes:0,old7526_source_changes:0,prior_five_compatibility_bodies_literal:5},runtime:{Python:false,Lean:false,official_replay:false},Root_selection:null,actual_target:null,native_acceptance:null},null,2)+"\n";
+};

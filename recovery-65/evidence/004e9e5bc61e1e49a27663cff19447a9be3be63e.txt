@@ -1,0 +1,144 @@
+return function(H,selectionRaw,stdoutRaw,closureRaw,bodies){
+"use strict";
+const PIN={bytes:732117,sha256:"f46e89d199158c868dd3c1c80b8cd9fdc28756344e86026940d2b9f22ad44ca9",git_blob:"d483b1d580fc47190cb486830c3353c0f08e8979"};
+const STDOUT={bytes:155676,sha256:"7e68fbad565de9cce09976049de60001d810ff1e3675658e034b6e9f6398be67",git_blob:"f12fe3f0fdb76692df3bb73a0a539ad2f458867c"};
+const CLOSURE={bytes:3260,sha256:"f127d234b66a53e9bf940c9fcc4139c979b090a758a1d69802baf65a213951ce",git_blob:"2b23a8f8f43487b6d9cca4f520ecf477f391f6b4"};
+const OLD="List.length_eq_zero",NEXT="List.length_eq_zero_iff";
+const HZERO="P196.Boundaries.UniformCaps.UniformCapLeftTailDynamics.RootEightPhaseFifteenNineteenHeadCoupling";
+const ANCHOR="    PhaseFifteenNineteenHeadState a e c x b := by\n";
+const INSERT="  have _ := hzero\n";
+const checks=[];
+function need(x,label){if(!x)throw Error(label);checks.push(label);}
+function samePin(a,b){return !!a&&!!b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;}
+function json(s){return JSON.stringify(s,null,2)+"\n";}
+function blank(out,s,a,b){for(let k=a;k<b;k++)if(s[k]!=="\n"&&s[k]!=="\r")out[k]=" ";}
+function codeMask(s){
+ if(typeof s!=="string")throw Error("source type");
+ const out=s.split("");let i=0;
+ while(i<s.length){
+  if(s.startsWith("--",i)){const a=i,j=s.indexOf("\n",i+2);i=j<0?s.length:j;blank(out,s,a,i);continue;}
+  if(s.startsWith("/-",i)){const a=i;i+=2;let d=1;while(i<s.length&&d){if(s.startsWith("/-",i)){d++;i+=2;}else if(s.startsWith("-/",i)){d--;i+=2;}else i++;}if(d)throw Error("unterminated nested comment");blank(out,s,a,i);continue;}
+  if(s[i]==="r"&&(i===0||!/[A-Za-z0-9_']/.test(s[i-1]))){
+   const m=s.slice(i).match(/^r(#+)?"/);if(m){const a=i,end='"'+(m[1]||"");i+=m[0].length;const j=s.indexOf(end,i);if(j<0)throw Error("unterminated raw string");i=j+end.length;blank(out,s,a,i);continue;}
+  }
+  if(s[i]==='"'){const a=i++;let done=false;while(i<s.length){if(s[i]==="\\"){i+=2;continue;}if(s[i++]==='"'){done=true;break;}}if(!done)throw Error("unterminated string");blank(out,s,a,i);continue;}
+  if(s[i]==="«"){const a=i,j=s.indexOf("»",i+1);if(j<0)throw Error("unterminated quoted identifier");i=j+1;blank(out,s,a,i);continue;}
+  if(s[i]==="'"&&(i===0||!/[A-Za-z0-9_'\p{L}\p{N}]/u.test(s[i-1]))){
+   const m=s.slice(i).match(/^'(?:\\(?:u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|[^\r\n])|[^\\'\r\n])'/u);
+   if(m){const a=i;i+=m[0].length;blank(out,s,a,i);continue;}
+  }
+  i++;
+ }
+ if(out.length!==s.length)throw Error("mask offset preservation");
+ return out.join("");
+}
+function aliases(s,mask){
+ const found=[];const re=/List\.length_eq_zero(?![\p{L}\p{N}_'])/gu;
+ for(const m of s.matchAll(re)){
+  const at=m.index,prev=at?s[at-1]:"";
+  const code=mask.slice(at,at+OLD.length)===OLD;
+  const exactLeft=!prev||!/[.\p{L}\p{N}_'»]/u.test(prev);
+  found.push({utf16_offset:at,line:s.slice(0,at).split("\n").length,code,exact_left:exactLeft,mp:s.slice(at+OLD.length,at+OLD.length+3)===".mp"});
+ }
+ return found;
+}
+function declarations(s,mask){
+ const re=/^(?:(?:private|protected|noncomputable|unsafe|partial)[ \t]+)*(theorem|def|abbrev|opaque|axiom|structure|inductive|instance|example)\b/gm;
+ const starts=[...mask.matchAll(re)];
+ const result=[];
+ for(let n=0;n<starts.length;n++){
+  const m=starts[n],start=m.index,limit=n+1<starts.length?starts[n+1].index:s.length;
+  let par=0,square=0,curly=0,stop=-1,kind="";
+  for(let i=start+m[0].length;i<limit;i++){
+   const c=mask[i];
+   if(c==="(")par++;else if(c===")")par--;else if(c==="[")square++;else if(c==="]")square--;else if(c==="{")curly++;else if(c==="}")curly--;
+   if(par<0||square<0||curly<0)throw Error("declaration header bracket balance");
+   if(par===0&&square===0&&curly===0){
+    if(c==="\n"&&/^\n[ \t]*\|/.test(mask.slice(i,limit))){stop=i+mask.slice(i,limit).match(/^\n[ \t]*/)[0].length;kind="equations";break;}
+    if(mask.startsWith(":=",i)){stop=i+2;kind="assignment";break;}
+    if(mask.startsWith("where",i)&&!/[\p{L}\p{N}_']/u.test(mask[i-1]||"")&&!/[\p{L}\p{N}_']/u.test(mask[i+5]||"")){stop=i+5;kind="where";break;}
+   }
+  }
+  if(stop<0)throw Error("unbounded declaration header "+s.slice(start,start+70));
+  const proof=kind==="assignment"&&/^[ \t\r\n]*by\b/.test(mask.slice(stop,limit));
+  const proofToken=proof?mask.slice(stop,limit).match(/^[ \t\r\n]*by\b/)[0].length:0;
+  const headerEnd=stop+proofToken;
+  const firstLine=s.slice(start,s.indexOf("\n",start)<0?s.length:s.indexOf("\n",start));
+  const name=mask.slice(start,start+m[0].length+200).match(/(?:theorem|def|abbrev|opaque|axiom|structure|inductive|instance|example)[ \t]+([^\s(:{[]+)/);
+  result.push({start,header_end:headerEnd,limit,kind:m[1],name:name?name[1]:null,private:/^private\b/.test(mask.slice(start)),proof,first_line:firstLine,header:s.slice(start,headerEnd)});
+ }
+ return result;
+}
+function metaLines(s,mask){return mask.split("\n").flatMap((line,i)=>/^(?:import|namespace|end|open|set_option|#print|#check|#eval)\b/.test(line)?[{line:i+1,text:s.split("\n")[i]}]:[]);}
+function applySpans(before,spans){
+ let p=0,after="";
+ for(const span of spans){if(span.utf16_offset<p||before.slice(span.utf16_offset,span.utf16_offset+span.before.length)!==span.before)throw Error("exact disjoint span");after+=before.slice(p,span.utf16_offset)+span.after;p=span.utf16_offset+span.before.length;}
+ return after+before.slice(p);
+}
+function inverse(after,spans){
+ let p=0,before="",delta=0;
+ for(const span of spans){const a=span.utf16_offset+delta;if(a<p||after.slice(a,a+span.after.length)!==span.after)throw Error("exact inverse span");before+=after.slice(p,a)+span.before;p=a+span.after.length;delta+=span.after.length-span.before.length;}
+ return before+after.slice(p);
+}
+need(samePin(H.pin(selectionRaw),PIN),"whole selected232 source map");
+need(samePin(H.pin(stdoutRaw),STDOUT),"whole strict compiler stdout");
+need(samePin(H.pin(closureRaw),CLOSURE),"whole Root failure closure");
+const selection=JSON.parse(selectionRaw),closure=JSON.parse(closureRaw);
+need(selection.new_sources.length===232&&selection.current_dependencies.length===124&&selection.topological_order.length===356,"exact selected domain sizes");
+need(selection.new_sources.reduce((n,r)=>n+r.public_declarations.length,0)===949,"exact949 selected public names");
+const rows=selection.new_sources;
+need(new Set(rows.map(r=>r.source.git_blob)).size===232&&new Set(rows.map(r=>r.module)).size===232&&new Set(rows.map(r=>r.path)).size===232,"unique selected source identities and paths");
+need(bodies&&typeof bodies==="object"&&!Array.isArray(bodies)&&Object.keys(bodies).length===232&&Object.keys(bodies).every(g=>rows.some(r=>r.source.git_blob===g)),"exact complete whole-source input domain");
+const errorLines=stdoutRaw.split("\n").filter(l=>/^error: .*\.lean:\d+:\d+:/.test(l));
+const expectedErrors=[
+"error: ././././P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics/RootEightPhaseFourteenEnds.lean:87:16: \x60List.length_eq_zero\x60 has been deprecated: use \x60List.length_eq_zero_iff\x60 instead",
+"error: ././././P196/Boundaries/UniformCaps/UniformCapLeftTailDynamics/RootEightPhaseFifteenNineteenHeadCoupling.lean:85:5: unused variable \x60hzero\x60"
+];
+need(errorLines.length===2&&expectedErrors.every(l=>errorLines.includes(l)),"complete two exact source-specific diagnostic lines");
+const pairs=[],census=[],headerRows=[],afterByGit={};
+let aliasesCount=0,aliasModules=0,totalBefore=0,totalAfter=0,rawCount=0,allHeaders=0,publicNames=0,changedHeaders=0,metaCount=0;
+for(const row of rows){
+ const before=bodies[row.source.git_blob];
+ need(typeof before==="string"&&samePin(H.pin(before),row.source),"whole source "+row.module);
+ const mask=codeMask(before),found=aliases(before,mask),decls=declarations(before,mask),spans=[];
+ rawCount+=found.length;
+ for(const hit of found){
+  need(hit.code&&hit.exact_left&&hit.mp,"exact code alias at "+row.module+":"+hit.line);
+  const owner=decls.find(d=>hit.utf16_offset>=d.header_end&&hit.utf16_offset<d.limit);
+  need(!!owner&&owner.proof,"alias lies wholly inside existing proof body "+row.module+":"+hit.line);
+  spans.push({utf16_offset:hit.utf16_offset,utf8_offset:H.utf8(before.slice(0,hit.utf16_offset)).length,line:hit.line,before:OLD,after:NEXT,reason:"compiler-prescribed deprecated alias",owner:owner.name,owner_private:owner.private,header:H.pin(owner.header)});
+ }
+ if(found.length){aliasModules++;aliasesCount+=found.length;}
+ if(row.module===HZERO){
+  need(row.source.git_blob==="885a23e3b8d74f8c91188ab8b3ef14beb3734ff5"&&row.source.bytes===10162,"exact diagnosed hzero source");
+  need(before.split(ANCHOR).length===2&&before.includes("    (hzero : (e+c)/10=0)\n"),"exact existing hzero binder and insertion anchor");
+  const at=before.indexOf(ANCHOR)+ANCHOR.length,owner=decls.find(d=>d.name==="coupled_head_scalar");
+  need(at===3657&&owner&&owner.proof&&owner.private&&at>=owner.header_end&&at<owner.limit,"private proof-local hzero use boundary");
+  spans.push({utf16_offset:at,utf8_offset:H.utf8(before.slice(0,at)).length,line:before.slice(0,at).split("\n").length,before:"",after:INSERT,reason:"reference the existing compiler-identified hypothesis",owner:owner.name,owner_private:true,header:H.pin(owner.header)});
+ }
+ spans.sort((a,b)=>a.utf16_offset-b.utf16_offset);
+ const after=applySpans(before,spans),afterMask=codeMask(after),afterDecls=declarations(after,afterMask);
+ need(inverse(after,spans)===before,"whole byte inverse "+row.module);
+ need(decls.length===afterDecls.length&&decls.every((d,i)=>d.header===afterDecls[i].header),"all complete written declaration headers literal "+row.module);
+ const beforeMeta=metaLines(before,mask).map(r=>r.text),afterMeta=metaLines(after,afterMask).map(r=>r.text);
+ need(JSON.stringify(beforeMeta)===JSON.stringify(afterMeta),"imports namespaces options and explicit queries literal "+row.module);
+ need(aliases(after,afterMask).filter(h=>h.code&&h.exact_left).length===0,"no remaining exact deprecated code alias "+row.module);
+ need(!spans.length?after===before:after!==before,"exact changed-source classification "+row.module);
+ const afterPin=H.pin(after);
+ if(row.module===HZERO)need(afterPin.git_blob==="b5fd78c146714d370a4c6e5d0ad0b4d84ed4b997"&&afterPin.bytes===10180&&afterPin.sha256==="0f650503d9affd8f56a18dd019152c29fcb043fbdee52fa27777581b4428c6ab","independent hzero expected whole afterimage");
+ totalBefore+=row.source.bytes;totalAfter+=afterPin.bytes;allHeaders+=decls.length;publicNames+=row.public_declarations.length;metaCount+=beforeMeta.length;
+ const headers=decls.map(d=>({kind:d.kind,name:d.name,private:d.private,proof:d.proof,header:d.header,identity:H.pin(d.header)}));
+ headerRows.push({module:row.module,path:row.path,before:row.source,after:afterPin,changed:spans.length>0,headers,metadata_lines:beforeMeta,selected_public_declarations:row.public_declarations});
+ census.push({module:row.module,path:row.path,before:row.source,after:afterPin,selected_public_declarations:row.public_declarations.length,written_headers:decls.length,deprecated_code_aliases:found.length,hzero_reference:row.module===HZERO,remaining_deprecated_code_aliases:0});
+ if(spans.length){changedHeaders+=decls.length;afterByGit[afterPin.git_blob]=after;pairs.push({module:row.module,path:row.path,before:row.source,after:afterPin,before_utf8:before,after_utf8:after,spans,all_written_headers_literal:true,all_imports_namespaces_options_queries_literal:true});}
+}
+need(rawCount===57&&aliasesCount===57&&aliasModules===29,"exact full-domain57 code occurrences in29 modules");
+need(pairs.length===30&&pairs.reduce((n,p)=>n+p.spans.length,0)===58,"exact30 files and58 spans");
+need(totalBefore===2229560&&totalAfter===2229806&&totalAfter-totalBefore===246,"exact complete232 source byte counts");
+need(census.filter(r=>r.before.git_blob===r.after.git_blob).length===202,"exact202 literal new-source bodies");
+need(publicNames===949,"all949 public name entries retained");
+const pairRecord={schema:"p196.fresh356-run4.strict-warning-source-pairs.v1",status:"SOURCE_ONLY_NO_NATIVE_ACCEPTANCE",repository:"taco-jpg/p196-algorithm",source:{commit:"da9b4a38418ff3e2b0b33dd53488ee10c6d51bc6",tree:"fec66c8990e7d1b83f4d0c8f866187a56cf35e9e",lean_tree:"8a72a6cda8f02793c35631bdc28edd5fbe1ae05a"},selection:PIN,failure_stdout:STDOUT,Root_failure_closure:CLOSURE,source_specific_errors:expectedErrors,counts:{selected_new_modules:232,selected_old_dependencies:124,selected_public_declarations:949,changed_modules:30,literal_new_modules:202,alias_occurrences:57,alias_modules:29,hypothesis_reference_insertions:1,spans:58,net_added_bytes:246,whole_before_bytes:totalBefore,whole_after_bytes:totalAfter,all_written_headers:allHeaders,changed_written_headers:changedHeaders,metadata_lines:metaCount},operations:pairs.map(p=>({operation:"M",path:p.path,before:p.before.git_blob,after:p.after.git_blob})),whole_pairs:pairs,old124_source_changes:0,old7526_source_changes:0,public_header_changes:0,compiler_option_changes:0,Root_selection:null,actual_target:null,native_acceptance:null};
+const scanRecord={schema:"p196.fresh356-run4.complete232-alias-census.v1",status:"COMPLETE_SOURCE_SCAN_ONLY",selection:PIN,source_bytes:totalBefore,source_rows:232,lexical_scope:"Exact identifier uses outside nested comments, strings, character literals and quoted identifiers; every selected occurrence is inside an existing := by proof body and retains its .mp selector.",counts:pairRecord.counts,rows:census,source_specific_errors:expectedErrors,unrelated_deprecations_scan:false,unknown_future_compiler_diagnostics:"Not assessed",native_acceptance:null};
+const interfaceRecord={schema:"p196.fresh356-run4.complete-written-headers.v1",status:"SOURCE_CORRESPONDENCE_ONLY",selection:PIN,counts:{modules:232,selected_public_names:949,written_declaration_headers:allHeaders,changed_module_headers:changedHeaders,metadata_lines:metaCount},rows:headerRows,native_acceptance:null};
+return {pair_raw:json(pairRecord),scan_raw:json(scanRecord),headers_raw:json(interfaceRecord),after_by_git:afterByGit,checks,model_api:{codeMask,aliases,declarations,applySpans,inverse},failure_closure_interpretation:"The complete stdout, not any empty summary extraction field, determines the two source-specific error lines."};
+};
