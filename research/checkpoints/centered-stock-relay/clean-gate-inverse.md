@@ -90,3 +90,19 @@ The odd witnesses before cut 14 persist in each of the five rows. This is an arb
 ## 5. Remaining all-time obligation
 
 The new four-clock family avoids the obstruction to the simple P formula, but its source is not Q, the slices have different motifs from the terminal stocks, and no inductive return or recursive inverse covering from bounded-width roots has been proved. The two-clock classification supplies exact gates for arbitrary target widths, not indefinite predecessor existence. A valid offline inverse approach must cover an unbounded family by safe predecessors in a recursively stable language, with strict size/value descent to finitely many possible roots (or prove another complete recurrence). A finite fixed-depth predecessor family, even with arbitrary stock widths, cannot replace that condition. No accepted decimal certificate or original-196 conclusion follows.
+
+
+## 6. Exact arbitrary-time composition obstruction for the pumped source
+
+Companion `clean_gate_prefix.py` exact executed blob baff547dc327ad59b601f5520e65c5a067c93d4a, SHA-256 c32e11eb3adbb4293d591ccdc1188c2c8289f4ef0e8689e1086f3cc9d89b8694, published 711baa3c4ceffa4f75daa5827c4f134a52b03d34. Not kernel-verified.
+
+For a prefix p of k folded pairs, choose either possible actual high carry b at its right cut. Compute h backward through p, then the actual growth bit h[0], low carry from zero and emitted prefix with the genuine delay. Every actual successor of a complete word with prefix p has one of these two prefixes, regardless of what its suffix or true center is. The folded width never decreases. Thus the finite reachable closure of (9)^k under these two operations contains every future k-prefix of every complete word starting with that prefix. This is a sound overapproximation; accepting a prefix in the closure does not establish a physical trajectory.
+
+For k=3 the complete closure has exactly 4194 distinct prefixes and excludes (15,6,5), the fixed leading prefix of every pumped ROOT of section 4. Therefore **no clean Q with a>=3 can ever reach any member of that entire pumped four-clock source family**, at any future time. This decisively blocks the straightforward Q-to-ROOT-to-Q renewal composition, not other GFGF inverse witnesses. The computation iterates the queue to exhaustion, and is not a finite time simulation.
+
+For k=5 the complete closure has 497471 states. The exact product of the two initial F and G transducers, restricted to five output nines but permitting all right-cut states, allows precisely five input prefixes:
+
+    (9,0,4,10,4), (9,0,4,10,8), (9,0,4,10,9),
+    (9,0,9,0,4), (9,0,9,0,9).
+
+All five are outside that complete reachable closure. Thus after any time t>=2 on any orbit starting with five leading nine pairs, it is impossible to have five leading nine pairs with the immediately preceding two clocks FG. This excludes that terminal calendar for a same-family return even when its target parameters pass the separate full inverse classification. It does not exclude GF, GFGF or other calendars. In particular, a constructive next target is an alternative inverse family with a physically reachable exterior prefix and a nondepleting parameter map; neither has been supplied here.
