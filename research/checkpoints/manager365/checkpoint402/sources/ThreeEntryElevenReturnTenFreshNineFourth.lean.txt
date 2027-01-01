@@ -1,0 +1,420 @@
+import P196.Direct196Nongrowth.ThreeEntryElevenReturnTenFreshLowHistory
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Joint fourth-column restriction on the SAME supplied fresh9/i2 history.
+All inherited flat4/growing18 and low2/3 history fields are retained.
+-/
+namespace Direct196Nongrowth.ThreeEntryElevenReturnTenFreshNineFourth
+
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open P196.Research.Actual196OuterTenTemporalEntry
+open P196.Research.Actual196OuterTenReturnSecondColumns
+open P196.Research.Actual196OuterTenReturnThirdColumns
+open Direct196Nongrowth.IncomingEntryFrontier
+open Direct196Nongrowth.FirstHitIncomingElevenTemporal
+open Direct196Nongrowth.ThreeEntryIncomingAdjacent
+open Direct196Nongrowth.ThreeEntryElevenReturnInterior
+open Direct196Nongrowth.ThreeEntryElevenReturnSecondHighModel
+open Direct196Nongrowth.ThreeEntryElevenReturnEntryHistory
+open Direct196Nongrowth.ThreeEntryElevenReturnFourteenBoundary
+open Direct196Nongrowth.ThreeEntryElevenReturnTenBoundary
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFourEvent
+open Direct196Nongrowth.ThreeEntryElevenReturnTenTwoHistory
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFreshNine
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFreshPredecessor
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFreshTwoPrior
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFreshGrowing
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFreshLowHistory
+open Actual196OneGrowthFirstHitSeventeenRestriction
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 8000000
+
+private structure FlatCell
+    (a lo hi loNext hiNext out : Nat) : Prop where
+  aBound : a ≤ 18
+  loBound : lo ≤ 1
+  hiBound : hi ≤ 1
+  loNextBound : loNext ≤ 1
+  hiNextBound : hiNext ≤ 1
+  ordinary : loNext = (a+lo)/10
+  reflected : hi = (a+hiNext)/10
+  emitted : out = (a+lo)%10+(a+hiNext)%10
+
+private structure GrowCell
+    (a lo hi delay loNext hiNext delayNext out : Nat) : Prop where
+  aBound : a ≤ 18
+  loBound : lo ≤ 1
+  hiBound : hi ≤ 1
+  loNextBound : loNext ≤ 1
+  hiNextBound : hiNext ≤ 1
+  ordinary : loNext = (a+lo)/10
+  reflected : hi = (a+hiNext)/10
+  delayed : delayNext = (a+hiNext)%10
+  emitted : out = (a+lo)%10+delay
+
+private theorem actual_flat_cell
+    (q : Nat → Nat) (K j out : Nat) (admissible : Admissible K q)
+    (room : j<K) (flat : carry q K=0) (map : nextColumns q K j=out) :
+    FlatCell (q j) (carry q j) (carry q (K-j))
+      (carry q (j+1)) (carry q (K-(j+1))) out := by
+  have bits := carry_bounded q K admissible.2.2.1
+  have cuts := folded_carry_transition q K j room admissible.2.2.2.1
+  have emitted := folded_emission_no_overflow q K j room
+    admissible.2.2.2.1 flat
+  have index : K-1-j=K-(j+1) := by omega
+  rw [index] at cuts emitted
+  rw [map] at emitted
+  exact ⟨admissible.2.2.1 j room,bits j (by omega),
+    bits (K-j) (by omega),bits (j+1) (by omega),
+    bits (K-(j+1)) (by omega),cuts.1,cuts.2,emitted⟩
+
+private theorem actual_grow_cell
+    (q : Nat → Nat) (K j out : Nat) (admissible : Admissible K q)
+    (room : j<K) (growing : carry q K=1) (map : nextColumns q K j=out) :
+    GrowCell (q j) (carry q j) (carry q (K-j)) (extended q K (K-j))
+      (carry q (j+1)) (carry q (K-(j+1)))
+      (extended q K (K-(j+1))) out := by
+  have bits := carry_bounded q K admissible.2.2.1
+  have cuts := folded_carry_transition q K j room admissible.2.2.2.1
+  have delayed := folded_delay_update q K j room admissible.2.2.2.1
+  have emitted := folded_emission_overflow q K j room growing
+  have index : K-1-j=K-(j+1) := by omega
+  rw [index] at cuts delayed
+  rw [map] at emitted
+  exact ⟨admissible.2.2.1 j room,bits j (by omega),
+    bits (K-j) (by omega),bits (j+1) (by omega),
+    bits (K-(j+1)) (by omega),cuts.1,cuts.2,delayed,emitted⟩
+
+def TenTwoActualFourthAt (s r W : Nat) : Prop :=
+  EntryHistoryData r ∧ TenEntrySecond s r ∧
+  TenTwoExitColumnsAt (ActualWidth s) (ActualWidth r) W
+    (ActualColumns s) (ActualColumns (s+1)) (ActualColumns (s+2))
+    (ActualColumns (s+3)) (ActualColumns r) (ActualColumns (r+1)) ∧
+  (ActualColumns (s+1) 2=8 → ActualColumns (s+1) 3≤7) ∧
+  (ActualColumns (s+1) 2=9 → ActualColumns (s+1) 3≤9) ∧
+  ActualColumns (s+1) 3+9≤2*ActualColumns (s+1) 2
+
+theorem same_ten_two_actual_fourth_bounds
+    (s r W : Nat) (history : EntryHistoryData r) (entry : TenEntrySecond s r)
+    (columns : TenTwoExitColumnsAt (ActualWidth s) (ActualWidth r) W
+      (ActualColumns s) (ActualColumns (s+1)) (ActualColumns (s+2))
+      (ActualColumns (s+3)) (ActualColumns r) (ActualColumns (r+1))) :
+    TenTwoActualFourthAt s r W := by
+  have originalColumns := columns
+  obtain ⟨room,width,kWidth,uSecond,vCases,uAffine,uCuts,uDelay,uRefTwo,
+    uRefThree,uCases,vLow,vHigh,xLow,yLow,xSecond,yEquation,sEquation,
+    pEquation,sOrdinary,sReflected,pLower,pUpper,sCases⟩ := originalColumns
+  have originalEntry := entry
+  obtain ⟨route,vSecond,vInner,xSecondEntry,xInner,ySecond,yInner,source⟩ :=
+    originalEntry
+  obtain ⟨time,uHead,vHead,xHead,yHead,sHead,uGrowing,vFlat,xFlat,yFlat,
+    vOuter,xOuter,yOuter,entryWidth⟩ := route
+  let K := ActualWidth r
+  let V := ActualColumns (s+1)
+  let X := ActualColumns (s+2)
+  let Y := ActualColumns (s+3)
+  have vAd := history.2.1 (s+1) (by omega)
+  have xAd := history.2.1 (s+2) (by omega)
+  have yAd := history.2.1 (s+3) (by omega)
+  have uMap := history.2.2.1 s (by omega)
+  have vMap := history.2.2.1 (s+1) (by omega)
+  have xMap := history.2.2.1 (s+2) (by omega)
+  change carry (ActualColumns s) (ActualWidth s)=1 at uGrowing
+  change carry V (ActualWidth (s+1))=0 at vFlat
+  change carry X (ActualWidth (s+2))=0 at xFlat
+  have vWidth : ActualWidth (s+1)=K := by
+    have step := uMap.1
+    rw [nextWidth,uGrowing] at step
+    simp only [Nat.one_ne_zero,if_false] at step
+    change ActualWidth s+1=K at width
+    omega
+  have xTime : (s+1)+1=s+2 := by omega
+  have yTime : (s+2)+1=s+3 := by omega
+  have xWidth : ActualWidth (s+2)=K := by
+    have step := vMap.1
+    rw [xTime,nextWidth,vFlat] at step
+    simp only [if_true] at step
+    omega
+  have yWidth : ActualWidth (s+3)=K := by
+    have step := xMap.1
+    rw [yTime,nextWidth,xFlat] at step
+    simp only [if_true] at step
+    omega
+  rw [vWidth] at vAd vFlat
+  rw [xWidth] at xAd xFlat
+  rw [yWidth] at yAd
+  have fourthRoom : 3<K := by
+    change ActualWidth s+1=K at width
+    omega
+  have vx : nextColumns V K 3=X 3 := by
+    have step := vMap.2 3 (by rw [xTime,xWidth]; exact fourthRoom)
+    rw [xTime,vWidth] at step
+    exact step.symm
+  have xy : nextColumns X K 3=Y 3 := by
+    have step := xMap.2 3 (by rw [yTime,yWidth]; exact fourthRoom)
+    rw [yTime,xWidth] at step
+    exact step.symm
+  have vc := actual_flat_cell V K 3 (X 3) vAd fourthRoom vFlat vx
+  have xc := actual_flat_cell X K 3 (Y 3) xAd fourthRoom xFlat xy
+  have yr := (folded_carry_transition Y K 3 fourthRoom yAd.2.2.2.1).2
+  have yBit := carry_bounded Y K yAd.2.2.1 (K-3) (by omega)
+  change carry V 3=0 at vLow
+  change carry V (K-3)=0 at vHigh
+  change carry X 3=1 at xLow
+  change V 2=8 ∨ V 2=9 at vCases
+  change Y 2+19=4*(V 2)+carry X (K-3) at yEquation
+  change ActualColumns r 2+19=2*(Y 2)+carry Y (K-3) at sEquation
+  have vr := vc.reflected
+  rw [vHigh] at vr
+  have small : V 3≤9 := by omega
+  have eight : V 2=8 → V 3≤7 := by
+    intro vEight
+    apply Classical.byContradiction
+    intro notSmall
+    have lower : 8≤V 3 := by omega
+    have ve := vc.emitted
+    have vi := vc.hiNextBound
+    rw [vLow] at ve
+    have xLower : 16≤X 3 := by omega
+    have xr := xc.reflected
+    have xi := xc.hiNextBound
+    have xa := xc.aBound
+    have xHigh : carry X (K-3)=1 := by omega
+    have xe := xc.emitted
+    rw [xLow] at xe
+    have yLower : 13≤Y 3 := by omega
+    have yHigh : carry Y (K-3)=1 := by omega
+    omega
+  have nine : V 2=9 → V 3≤9 := by
+    intro _vNine
+    exact small
+  have balance : V 3+9≤2*(V 2) := by
+    rcases vCases with h8 | h9
+    · have bounded := eight h8
+      omega
+    · have bounded := nine h9
+      omega
+  exact ⟨history,entry,columns,eight,nine,balance⟩
+
+def TenFreshNineFourthAt (a s r W : Nat) : Prop :=
+  TenFreshGrowingDataAt a s ∧ TenTwoActualFourthAt s r W ∧
+  ActualColumns a 3%9≠5 ∧
+  (ActualColumns a 2+ActualColumns a 3)%9≠8
+
+theorem same_ten_fresh_nine_fourth
+    (a s r W : Nat) (history : EntryHistoryData r) (entry : TenEntrySecond s r)
+    (held : TenFreshGrowingDataAt a s)
+    (columns : TenTwoExitColumnsAt (ActualWidth s) (ActualWidth r) W
+      (ActualColumns s) (ActualColumns (s+1)) (ActualColumns (s+2))
+      (ActualColumns (s+3)) (ActualColumns r) (ActualColumns (r+1))) :
+    TenFreshNineFourthAt a s r W := by
+  have actualFourth := same_ten_two_actual_fourth_bounds s r W history entry columns
+  have finalBound := actualFourth.2.2.2.2.2
+  have five := held.1.2.1
+  have nine := held.1.1.1
+  obtain ⟨asTime,widths,room,aHead,aGrowth,aSecond,aLowOne,aLowTwo,aHighOne,
+    aBetaTwo,aBetaThree,aCuts,aDelay,aAffine,aAlternatives,aNonNine,
+    sSecond,sLowTwo,sHighOne,sThird,sLowThree,sRefTwo,nextShift,
+    aReflected,aOrdinary,aDelayed,oneEmitted,twoEmitted⟩ := nine
+  have entryTime := entry.1.1
+  have uGrowing := entry.1.2.2.2.2.2.2.1
+  let M := ActualWidth a
+  let N := ActualWidth s
+  let K := ActualWidth r
+  let A := ActualColumns a
+  let U := ActualColumns s
+  let V := ActualColumns (s+1)
+  have aAd := history.2.1 a (by omega)
+  have uAd := history.2.1 s (by omega)
+  have aMap := history.2.2.1 a (by omega)
+  have uMap := history.2.2.1 s (by omega)
+  have aTime : a+1=s := by omega
+  have aRoom : 3<M := by
+    change 5≤M at five
+    omega
+  have uRoom : 3<N := by
+    change N=M+1 at widths
+    omega
+  change carry A M=1 at aGrowth
+  change carry U N=1 at uGrowing
+  have vWidth : ActualWidth (s+1)=N+1 := by
+    have step := uMap.1
+    rw [nextWidth,uGrowing] at step
+    simp only [Nat.one_ne_zero,if_false] at step
+    exact step
+  have au : nextColumns A M 3=U 3 := by
+    have step := aMap.2 3 (by rw [aTime]; exact uRoom)
+    rw [aTime] at step
+    exact step.symm
+  have uvTwo : nextColumns U N 2=V 2 := by
+    have step := uMap.2 2 (by rw [vWidth]; omega)
+    exact step.symm
+  have uvThree : nextColumns U N 3=V 3 := by
+    have step := uMap.2 3 (by rw [vWidth]; omega)
+    exact step.symm
+  have ac := actual_grow_cell A M 3 (U 3) aAd aRoom aGrowth au
+  have ucTwo := actual_grow_cell U N 2 (V 2) uAd (by omega) uGrowing uvTwo
+  have ucThree := actual_grow_cell U N 3 (V 3) uAd uRoom uGrowing uvThree
+  change A 2=2 ∨ A 2=3 ∨ A 2=11 ∨ A 2=12 at aAlternatives
+  change carry A 3=(A 2+1)/10 at aOrdinary
+  change carry A 3=carry A (M-2) at aCuts
+  change A 2+8=U 2+9*carry A (M-2) at aAffine
+  change extended A M (M-3)=(A 2+carry A (M-3))%10 at aDelayed
+  change carry U 3=1 at sLowThree
+  change U 2=10 ∨ U 2=11 at sThird
+  change V 2+2=U 2 at nextShift
+  change V 3+9≤2*(V 2) at finalBound
+  have aBound := ac.aBound
+  have aReverse := ac.reflected
+  have aInner := ac.hiNextBound
+  have aEmission := ac.emitted
+  rw [aDelayed] at aEmission
+  have uReverse := ucThree.reflected
+  have uInner := ucThree.hiNextBound
+  have uDelay := ucTwo.delayed
+  have uEmission := ucThree.emitted
+  rw [sLowThree,uDelay] at uEmission
+  have noFive : A 3%9≠5 := by
+    intro bad
+    rcases aAlternatives with aTwo | aThree | aEleven | aTwelve <;> omega
+  have noEight : (A 2+A 3)%9≠8 := by
+    intro bad
+    rcases aAlternatives with aTwo | aThree | aEleven | aTwelve <;> omega
+  exact ⟨held,actualFourth,noFive,noEight⟩
+
+def CountOneTenFreshNineFourthData (t L W : Nat) (d e g : Nat → Nat) : Prop :=
+  ∃ r count : Nat,
+    (t-3=r+3*count ∧ OuterElevenEntry r ∧
+      (∀ j,j≤count → ActualHead (r+3*j)=11) ∧
+      (∀ j,j<count → ThreeStepElevenReturn (r+3*j)) ∧
+      W=ActualWidth r+count ∧ count≤1 ∧
+      ((∀ u,u<t-3 → ActualHead u≠11) → r=t-3 ∧ count=0) ∧
+      (count=1 → ActualColumns r 1=7 ∧ columnSum g W 1=9 ∧ columnSum d L 0=8) ∧
+      (columnSum d L 0=9 → count=0)) ∧
+    (count=1 →
+      ReturnRows (ActualWidth r) W L
+        (ActualColumns r) (ActualColumns (r+1)) (ActualColumns (r+2))
+        (columnSum g W) (columnSum e L) ∧
+      ∃ i,ReturnInteriorAt (ActualWidth r) W
+        (ActualColumns r) (ActualColumns (r+1)) (ActualColumns (r+2))
+        (columnSum g W) i) ∧
+    (count=1 → EntryHistoryData r ∧
+      (110≤t → 104≤r ∧ 28≤ActualWidth r)) ∧
+    (count=1 →
+      ∃ i,ReturnInteriorAt (ActualWidth r) W
+        (ActualColumns r) (ActualColumns (r+1)) (ActualColumns (r+2))
+        (columnSum g W) i ∧
+      (∀ s,FourteenEntrySecond s r →
+        i=2 ∧ FourteenEventStates (ActualWidth s) (ActualWidth r) W
+          (ActualColumns s) (ActualColumns (s+1)) (ActualColumns r)
+          (ActualColumns (r+1)) (ActualColumns (r+2)) (columnSum g W)) ∧
+      (∀ s,TenEntrySecond s r → i=2 ∨ i=4) ∧
+      (∀ s,TenEntrySecond s r → i=4 →
+        TenFourEventData (ActualWidth s) (ActualWidth r) W
+          (ActualColumns s) (ActualColumns (s+1)) (ActualColumns (s+2))
+          (ActualColumns (s+3)) (ActualColumns r) (ActualColumns (r+1))
+          (ActualColumns (r+2)) (columnSum g W)) ∧
+      ∀ s,TenEntrySecond s r → i=2 →
+        TenTwoExitColumnsAt (ActualWidth s) (ActualWidth r) W
+          (ActualColumns s) (ActualColumns (s+1)) (ActualColumns (s+2))
+          (ActualColumns (s+3)) (ActualColumns r) (ActualColumns (r+1)) ∧
+        TenTwoPastAt s r W ∧
+        ∀ a, (s=a+1 ∧ ActualHead a=9 ∧ ActualGrowth a=1 ∧
+          ActualWidth s=ActualWidth a+1) → TenFreshNineAt a s ∧ TenFreshPredecessorAt a s ∧ TenFreshTwoDataAt a s ∧ TenFreshGrowingDataAt a s ∧
+          (∀ bit,bit<2 → ActualColumns a 2=2+bit →
+            TenFreshLowHistoryAt a s r W bit) ∧
+          TenFreshNineFourthAt a s r W)
+
+theorem refine_supplied_count_one_ten_fresh_nine_fourth
+    (t L W : Nat) (d e g : Nat → Nat)
+    (held : CountOneTenFreshLowData t L W d e g) :
+    CountOneTenFreshLowData t L W d e g ∧
+      CountOneTenFreshNineFourthData t L W d e g := by
+  refine ⟨held,?_⟩
+  obtain ⟨r,count,whole,interior,history,enriched⟩ := held
+  refine ⟨r,count,whole,interior,history,?_⟩
+  intro one
+  obtain ⟨i,event,fourteen,ten,four,two⟩ := enriched one
+  refine ⟨i,event,fourteen,ten,four,?_⟩
+  intro s entry atTwo
+  obtain ⟨columns,past,fresh⟩ := two s entry atTwo
+  refine ⟨columns,past,?_⟩
+  intro a origin
+  obtain ⟨nine,previous,twoPrior,growing,low⟩ := fresh a origin
+  exact ⟨nine,previous,twoPrior,growing,low,
+    same_ten_fresh_nine_fourth a s r W (history one).1 entry growing columns⟩
+
+def SelectedTenFreshNineFourthData (t L W : Nat) (d e g : Nat → Nat) : Prop :=
+  SelectedTenFreshLowData t L W d e g ∧
+  (columnSum g W 0=11 → CountOneTenFreshNineFourthData t L W d e g)
+
+theorem refine_supplied_selected_ten_fresh_nine_fourth
+    (t L W : Nat) (d e g : Nat → Nat)
+    (held : SelectedTenFreshLowData t L W d e g) :
+    SelectedTenFreshNineFourthData t L W d e g := by
+  refine ⟨held,?_⟩
+  intro outer
+  exact (refine_supplied_count_one_ten_fresh_nine_fourth
+    t L W d e g (held.2 outer)).2
+
+theorem first_hit_ten_fresh_nine_fourth
+    (t L : Nat) (d : Nat → Nat)
+    (time : 110≤t) (canonical : Canonical (orbit 196 t) d L)
+    (minimal : ∀ u,u≤t → ¬Palindrome (orbit 196 u))
+    (palindrome : Palindrome (orbit 196 (t+1))) :
+    (((((((((((IncomingEntryCases t L d ∧ IncomingAdjacentCases t L d) ∧
+      (∀ (W : Nat) (e g : Nat → Nat),
+        IncomingEntryProfiledRun t L 3 W d e g →
+        Canonical (orbit 196 (t-3)) g W →
+        carry (columnSum g W) W=1 → SelectedEntryHistoryData t L W d e g)) ∧
+      (∀ (W : Nat) (e g : Nat → Nat),
+        IncomingEntryProfiledRun t L 3 W d e g →
+        Canonical (orbit 196 (t-3)) g W →
+        carry (columnSum g W) W=1 → SelectedFourteenBoundaryData t L W d e g)) ∧
+    (∀ (W : Nat) (e g : Nat → Nat),
+      IncomingEntryProfiledRun t L 3 W d e g →
+      Canonical (orbit 196 (t-3)) g W →
+      carry (columnSum g W) W=1 → SelectedTenBoundaryData t L W d e g)) ∧
+    (∀ (W : Nat) (e g : Nat → Nat),
+      IncomingEntryProfiledRun t L 3 W d e g →
+      Canonical (orbit 196 (t-3)) g W →
+      carry (columnSum g W) W=1 → SelectedTenFourEventData t L W d e g)) ∧
+    (∀ (W : Nat) (e g : Nat → Nat),
+      IncomingEntryProfiledRun t L 3 W d e g →
+      Canonical (orbit 196 (t-3)) g W →
+      carry (columnSum g W) W=1 → SelectedTenTwoHistoryData t L W d e g)) ∧
+    (∀ (W : Nat) (e g : Nat → Nat),
+      IncomingEntryProfiledRun t L 3 W d e g →
+      Canonical (orbit 196 (t-3)) g W →
+      carry (columnSum g W) W=1 → SelectedTenFreshNineData t L W d e g)) ∧
+    (∀ (W : Nat) (e g : Nat → Nat),
+      IncomingEntryProfiledRun t L 3 W d e g →
+      Canonical (orbit 196 (t-3)) g W →
+      carry (columnSum g W) W=1 → SelectedTenFreshPredecessorData t L W d e g)) ∧
+    (∀ (W : Nat) (e g : Nat → Nat),
+      IncomingEntryProfiledRun t L 3 W d e g →
+      Canonical (orbit 196 (t-3)) g W →
+      carry (columnSum g W) W=1 → SelectedTenFreshTwoData t L W d e g)) ∧
+    (∀ (W : Nat) (e g : Nat → Nat),
+      IncomingEntryProfiledRun t L 3 W d e g →
+      Canonical (orbit 196 (t-3)) g W →
+      carry (columnSum g W) W=1 → SelectedTenFreshGrowingData t L W d e g)) ∧
+    (∀ (W : Nat) (e g : Nat → Nat),
+      IncomingEntryProfiledRun t L 3 W d e g →
+      Canonical (orbit 196 (t-3)) g W →
+      carry (columnSum g W) W=1 → SelectedTenFreshLowData t L W d e g)) ∧
+    (∀ (W : Nat) (e g : Nat → Nat),
+      IncomingEntryProfiledRun t L 3 W d e g →
+      Canonical (orbit 196 (t-3)) g W →
+      carry (columnSum g W) W=1 → SelectedTenFreshNineFourthData t L W d e g) := by
+  have held := first_hit_ten_fresh_low_history t L d time canonical minimal palindrome
+  refine ⟨held,?_⟩
+  intro W e g old incoming growing
+  exact refine_supplied_selected_ten_fresh_nine_fourth t L W d e g
+    (held.2 W e g old incoming growing)
+
+end Direct196Nongrowth.ThreeEntryElevenReturnTenFreshNineFourth
