@@ -52,9 +52,20 @@ def source_inventory(repo):
             continue
         need(path.startswith("tools/") and "\\" not in path
              and all(p not in ("", ".", "..") for p in path.split("/"))
-             and path not in records and mode == "100644" and kind == "blob",
+             and path not in records and mode in ("100644", "100755") and kind == "blob",
              "exact regular tracked Python source")
-        identity = pin(plain(repo / path))
+        source = repo / path
+        fs_before = source.lstat()
+        need(stat.S_ISREG(fs_before.st_mode)
+             and bool(fs_before.st_mode & 0o111) == (mode == "100755"),
+             "tracked Python executable-mode correspondence")
+        identity = pin(plain(source))
+        fs_after = source.lstat()
+        need((fs_before.st_dev, fs_before.st_ino, fs_before.st_mode, fs_before.st_size,
+              fs_before.st_mtime_ns, fs_before.st_ctime_ns)
+             == (fs_after.st_dev, fs_after.st_ino, fs_after.st_mode, fs_after.st_size,
+                 fs_after.st_mtime_ns, fs_after.st_ctime_ns),
+             "unchanged tracked Python identity and mode")
         need(identity["git_blob"] == sha, "working source matches exact Git tree")
         records[path] = identity
     actual = {path.relative_to(repo).as_posix() for path in (repo / "tools").rglob("*.py")}
