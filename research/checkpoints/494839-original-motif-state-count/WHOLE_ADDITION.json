@@ -1,0 +1,63 @@
+{
+  "schema": "P196_ORIGINAL_MOTIF_STATE_COUNT_WHOLE_ADDITION_V1",
+  "before": {
+    "source_utf8": "",
+    "driver_utf8": ""
+  },
+  "after": {
+    "source": {
+      "git_blob": "47f84d781a7ed19f6f6d221d48a0dd5cd7d31bf7",
+      "bytes": 5924,
+      "sha256": "95b0e886010052226b3d2c2e62ba27595e4c88a85504621f323283a701aa312c"
+    },
+    "driver": {
+      "git_blob": "a2bcf351d8cfd7c9345e1f907b93441e81876138",
+      "bytes": 2619,
+      "sha256": "b8963dfbd9422724f75628c01779b05664eb1e702786a7ec9606de3846201ae6"
+    },
+    "source_utf8": "import P196.OriginalMotif196PeriodBound\n\n/-!\nAny exact original MotifDynamics containing a literal numeric 196 row has\nat least eight control states. Two repeated phases at arbitrary times give a\npositive cycle at the earlier state, so their separation is even and at least\neight. Eight consecutive phases are therefore distinct, without a supplied\nperiodicity premise. The final cardinal bound calls the already qualified\nCore.fin_injective_le theorem.\n\nThe two public transport adapters below are literal visibility extractions\nfrom OriginalMotif196PeriodBound. No accepted pigeonhole proof, finite grid,\ncarry computation, or original endpoint is repeated.\n-/\nnamespace P196.OriginalMotifStateCount\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate\nopen P196.OriginalMotifPrefixCycle\nopen P196.OriginalMotif196PeriodBound\nopen P196.OriginalArithmeticGuard (V V_foldPrefix value_stepWord)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem motif_state_add {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k m n : Nat) :\n    certificateState C i k (m + n) =\n      certificateState C (certificateState C i k m).1\n        (certificateState C i k m).2 n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    rw [Nat.add_succ]\n    exact congrArg\n      (fun s : Fin p × Nat =>\n        (C.next s.1, s.2 + (C.edge s.1).added)) ih\n\ntheorem motif_state_value {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat) :\n    ∀ t,\n      V ((C.frame (certificateState C i k t).1).word\n        (certificateState C i k t).2) =\n      Lychrel196.orbit (V ((C.frame i).word k)) t := by\n  intro t\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    have he := motif_edge_sound (C.edge (certificateState C i k t).1)\n      (certificateState C i k t).2\n    change\n      V ((C.frame (C.next (certificateState C i k t).1)).word\n        ((certificateState C i k t).2 +\n          (C.edge (certificateState C i k t).1).added)) =\n      Lychrel196.step (Lychrel196.orbit (V ((C.frame i).word k)) t)\n    rw [← he.2, value_stepWord _ he.1, ih]\n\n/-- Any repeated control phase at two different times of this SAME numeric\norbit has even separation at least eight. -/\ntheorem actual196_motif_repeat_separation {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n a b : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hab : a < b)\n    (hrepeat : (certificateState C i k b).1 =\n      (certificateState C i k a).1) :\n    (b - a) % 2 = 0 ∧ 8 ≤ b - a := by\n  let s := certificateState C i k a\n  have hsum : a + (b - a) = b := by omega\n  have hs := motif_state_add C i k a (b - a)\n  rw [hsum] at hs\n  have hphase : (certificateState C s.1 s.2 (b - a)).1 = s.1 := by\n    exact (congrArg (fun z : Fin p × Nat => z.1) hs).symm.trans hrepeat\n  have hentry : V ((C.frame s.1).word s.2) =\n      Lychrel196.orbit 196 (n + a) := by\n    dsimp only [s]\n    rw [motif_state_value, hactual, ← LychrelCertificates.orbit_add]\n  exact ⟨actual196_motif_phase_period_even C s.1 s.2 (n + a) (b - a)\n      hentry hphase,\n    actual196_motif_phase_period_at_least_eight C s.1 s.2\n      (n + a) (b - a) (by omega) hentry hphase⟩\n\n/-- Every eight consecutive phases are distinct, including after any\narbitrary starting time. -/\ntheorem actual196_eight_consecutive_phases {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (start : Nat) :\n    ∀ a b : Fin 8,\n      (certificateState C i k (start + a.val)).1 =\n        (certificateState C i k (start + b.val)).1 → a = b := by\n  intro a b heq\n  apply Fin.ext\n  apply Classical.byContradiction\n  intro hne\n  have ha := a.isLt\n  have hb := b.isLt\n  by_cases hab : a.val < b.val\n  · have hgap := (actual196_motif_repeat_separation C i k n\n      (start + a.val) (start + b.val) hactual (by omega) heq.symm).2\n    omega\n  · have hba : b.val < a.val := by omega\n    have hgap := (actual196_motif_repeat_separation C i k n\n      (start + b.val) (start + a.val) hactual (by omega) heq).2\n    omega\n\n/-- No separate recurrence assumption is needed: the first eight phases\nalready inject into the supplied finite control set. -/\ntheorem actual196_motif_state_count {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n) :\n    8 ≤ p := by\n  apply fin_injective_le 8 p (fun j : Fin 8 =>\n    (certificateState C i k j.val).1)\n  intro a b heq\n  apply actual196_eight_consecutive_phases C i k n hactual 0 a b\n  simpa only [Nat.zero_add] using heq\n\n/-- Literal original-row attachment retains the n-to-n+1 numeric shift.\nThe original frame, edge, width, and center definitions are unchanged. -/\ntheorem supplied_actual196_motif_state_count {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n L : Nat)\n    (d q : Nat → Nat)\n    (hcan : Canonical (Lychrel196.orbit 196 n) d L)\n    (hrep : ∀ j, j < L → columnSum d L j = q j)\n    (ha : Admissible L q)\n    (hentry : foldPrefix L q = (C.frame i).word k) :\n    8 ≤ p := by\n  have hactual :\n      V ((C.frame i).word k) = Lychrel196.orbit 196 (n + 1) := by\n    rw [← hentry, V_foldPrefix ha]\n    exact (step_eq_word_value (Lychrel196.orbit 196 n) d q L hcan hrep).symm\n  exact actual196_motif_state_count C i k (n + 1) hactual\n\n#print axioms P196.OriginalMotifStateCount.motif_state_add\n#print axioms P196.OriginalMotifStateCount.motif_state_value\n#print axioms P196.OriginalMotifStateCount.actual196_motif_repeat_separation\n#print axioms P196.OriginalMotifStateCount.actual196_eight_consecutive_phases\n#print axioms P196.OriginalMotifStateCount.actual196_motif_state_count\n#print axioms P196.OriginalMotifStateCount.supplied_actual196_motif_state_count\n\nend P196.OriginalMotifStateCount\n",
+    "driver_utf8": "import P196.OriginalMotifStateCount\n\n/-! Complete quantified imported types; native verification remains separate. -/\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalMotifCertificate P196.OriginalMotifPrefixCycle\nopen P196.OriginalArithmeticGuard (V)\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k m n : Nat),\n    certificateState C i k (m + n) =\n      certificateState C (certificateState C i k m).1\n        (certificateState C i k m).2 n :=\n  @P196.OriginalMotifStateCount.motif_state_add\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k : Nat),\n    ∀ t,\n      V ((C.frame (certificateState C i k t).1).word\n        (certificateState C i k t).2) =\n      Lychrel196.orbit (V ((C.frame i).word k)) t :=\n  @P196.OriginalMotifStateCount.motif_state_value\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n a b : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (hab : a < b)\n    (hrepeat : (certificateState C i k b).1 =\n      (certificateState C i k a).1),\n    (b - a) % 2 = 0 ∧ 8 ≤ b - a :=\n  @P196.OriginalMotifStateCount.actual196_motif_repeat_separation\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n)\n    (start : Nat),\n    ∀ a b : Fin 8,\n      (certificateState C i k (start + a.val)).1 =\n        (certificateState C i k (start + b.val)).1 → a = b :=\n  @P196.OriginalMotifStateCount.actual196_eight_consecutive_phases\n\nexample : ∀ {p : Nat} (C : MotifDynamics p)\n    (i : Fin p) (k n : Nat)\n    (hactual : V ((C.frame i).word k) = Lychrel196.orbit 196 n),\n    8 ≤ p :=\n  @P196.OriginalMotifStateCount.actual196_motif_state_count\n\nexample : ∀ {p : Nat}\n    (C : MotifDynamics p) (i : Fin p) (k n L : Nat)\n    (d q : Nat → Nat)\n    (hcan : Canonical (Lychrel196.orbit 196 n) d L)\n    (hrep : ∀ j, j < L → columnSum d L j = q j)\n    (ha : Admissible L q)\n    (hentry : foldPrefix L q = (C.frame i).word k),\n    8 ≤ p :=\n  @P196.OriginalMotifStateCount.supplied_actual196_motif_state_count\n\n#print axioms P196.OriginalMotifStateCount.motif_state_add\n#print axioms P196.OriginalMotifStateCount.motif_state_value\n#print axioms P196.OriginalMotifStateCount.actual196_motif_repeat_separation\n#print axioms P196.OriginalMotifStateCount.actual196_eight_consecutive_phases\n#print axioms P196.OriginalMotifStateCount.actual196_motif_state_count\n#print axioms P196.OriginalMotifStateCount.supplied_actual196_motif_state_count\n"
+  },
+  "declarations": {
+    "git_blob": "94da6c458e6bbd0c830c97c7093bfb2c5b66d6c6",
+    "bytes": 12480,
+    "sha256": "af461237e04572d58a2c440c66d7ae312b780638570d5befdda8fa6dc4e0559d"
+  },
+  "types": {
+    "git_blob": "5a788e9371e25dc19535647816bfcf8677dd6c6e",
+    "bytes": 13746,
+    "sha256": "486ad8b4939d881fcd2a19d828179db94e27f25731f5a9f349380e1e018482c0"
+  },
+  "contracts": {
+    "git_blob": "03533ad35033e0aee3e19ba5d08d963bf3c97990",
+    "bytes": 347727,
+    "sha256": "91074fd6ee3f080387b9b77aaa1a999eaa749208e12732c324e8b36115341e30"
+  },
+  "SDK": {
+    "git_blob": "bf84cede5da6b39dda7d885035974d863df7b5a4",
+    "bytes": 327031,
+    "sha256": "d3f98dbe55ea0efed13c5ef2d1ab206c67bdea5478ae083187bf4021a72afa90"
+  },
+  "closure": {
+    "git_blob": "62789da823134ef1e0f1d29472ac38aa0ebc131f",
+    "bytes": 525680,
+    "sha256": "54a7e07dd29259c0064b33fcfa146aed1db46fcfbbca6fbfc4d93f25e2a37953"
+  },
+  "literal_reuse": {
+    "git_blob": "3c4523900972e0c205b6ec59c29964aa04ba6873",
+    "bytes": 4484,
+    "sha256": "5f7c5a44e3f5d1639debd69d24b988c6e31d3ba9d7afcc6b80c3201cd40cbe1d"
+  },
+  "history": {
+    "initial_source": {
+      "git_blob": "2c63cd53fef147c41b54ee40b6bd4e9e799a2c75",
+      "bytes": 5822,
+      "sha256": "f5db704d333e3c627464e29935fddef8ca18889023dbd92044ce1785f17dde9e"
+    },
+    "repair_inverse": {
+      "git_blob": "8c077b25d51e6c503ff89e7b65b9a15a1b23a9fc",
+      "bytes": 15134,
+      "sha256": "52effb78003710d07891218853c3420f5db7e5269f2493a45f60ea1521609cc6"
+    }
+  }
+}
