@@ -67,3 +67,14 @@ Independent Python exact-integer checks performed on 2027-01-01:
 * Literal fibre and non-extremal two-step counterexample above.
 
 The exhaustive query scope is finite testing of an independently derived arbitrary-width algorithm, not a proposed bound on the orbit. Lean 4.19.0 was not installed in the execution environment. No compilation, official checker, imported axiom audit, accepted registry change or existence result is claimed. Further work: construct an unbounded C with joint ledger selection or a different actual finite-seed invariant; do not increase a stationary cap grid.
+
+## 6. Two-ledger rigidity: unique middle quotient, both actual width cases
+
+The second-layer identities in section 4 imply an exact stronger selector. Fix T,m,e,b and the preceding physical addition ledger c, including its actual growth bit g. Let E_i denote all the known terms of the mirror condition, excluding the displayed q differences. The unknown middle quotient K is unique if it exists.
+
+* Nongrowth: 2(q_(i-2)-q_i)+E_i=0, so q_i=q_(i-2)+E_i/2, starting with q_(-2)=q_(-1)=0. All m digits are determined; nonintegral or out-of-range digits reject.
+* Growth: q_(i+1)=q_(i-2)+q_(i-1)-q_i+E_i. Start with zero negative indices and a free q_0=x. Two solutions with initial difference t have difference h_i=(-1)^i(floor(i/2)+1)t, by the homogeneous recurrence (verify the even and odd cases). The equations are available through i=m-1 since v=m+1-e>=m. Therefore the zero-extended boundary q_m=0 determines x uniquely: if f_m is the recurrence value for x=0, solve x=-f_m/[(-1)^m(floor(m/2)+1)], rejecting nonintegrality. The coefficient is nonzero for every m>=1. This uses the actual upper quotient boundary, not an artificially fixed cap.
+
+Replay the resulting q against the full borrow ledger, true width, target, and all physical predecessor pair sums and center/overflow constraints; then apply the pair-interval sector/safety checks in section 4. The reconstruction is linear in digit recurrences once the anti tape and ledgers are fixed, apart from exact integer arithmetic. It chooses the nonextremal K=38 in section 3 from c=(0,0,1,1,0), without enumerating its fibre.
+
+Python reconstruction was checked independently on 5,000 genuine two-clock paths (3,316 nongrowth, 1,684 growth), recovering the exact middle quotient in all cases. This is not a global selector for the unknown ledgers, nor proof of bounded roots. The latter remains the essential existence obligation. Source: variable_precision_inverse_selector.py. Lean verification unavailable.
