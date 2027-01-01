@@ -1,0 +1,60 @@
+import Lean
+
+set_option warningAsError true
+set_option maxHeartbeats 0
+set_option maxRecDepth 100000
+
+/- Uncompiled draft: finite local carry-prefix certificate only.
+   The semantic lift to original canonical integer arithmetic is in ARGUMENT.md.
+   This is not an existence theorem and has not received official kernel replay. -/
+namespace P196.BackwardPrefixDraft
+
+abbrev FState := Nat × Nat × List Nat
+abbrev GState := Nat × Nat × Nat × List Nat
+
+def fStep (v : Nat) (s : FState) : List FState :=
+  (List.range 19).flatMap fun p =>
+    (List.range 2).filterMap fun u =>
+      if (s.2.2 ≠ [] ∨ p > 0) ∧
+          (p + u) / 10 = s.1 ∧
+          (p + u) % 10 + (p + s.2.1) % 10 = v then
+        some (u, (p + s.2.1) / 10, s.2.2 ++ [p])
+      else none
+
+def fInv (q : List Nat) : List (List Nat) :=
+  ((q.foldl (fun ss v => ss.flatMap (fStep v)) [(0, 0, [])]).map
+    (fun s => s.2.2)).eraseDups
+
+def gStep (v : Nat) (s : GState) : List GState :=
+  (List.range 2).flatMap fun u =>
+    (List.range 19).filterMap fun p =>
+      if (s.1 + u) / 10 = s.2.1 ∧
+          (s.1 + u) % 10 + (p + s.2.2.1) % 10 = v then
+        some (p, u, (p + s.2.2.1) / 10, s.2.2.2 ++ [p])
+      else none
+
+def gInv : List Nat → List (List Nat)
+  | [] => []
+  | v :: vs =>
+    if 1 ≤ v ∧ v ≤ 10 then
+      let p := if v = 10 then 9 else v + 9
+      ((vs.foldl (fun ss w => ss.flatMap (gStep w))
+        [(p, 1, p / 10, [p])]).map (fun s => s.2.2.2)).eraseDups
+    else []
+
+def layer (qs : List (List Nat)) : List (List Nat) :=
+  (qs.flatMap (fun q => fInv q ++ gInv q)).eraseDups
+
+def layers : Nat → List (List Nat) → List (List Nat)
+  | 0, qs => qs
+  | d+1, qs => layers d (layer qs)
+
+theorem t6_prefix_dead : layer [[4,5,18]] = [] := by decide
+
+theorem r3_prefix_depth11_dead :
+    layers 11 [[17,2,17,17,2]] = [] := by decide
+
+#print axioms t6_prefix_dead
+#print axioms r3_prefix_depth11_dead
+
+end P196.BackwardPrefixDraft
