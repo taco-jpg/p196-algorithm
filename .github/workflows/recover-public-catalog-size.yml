@@ -1,0 +1,59 @@
+name: Recover exact catalog measurement report
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - .github/public-catalog-size-recovery/recover_report.py
+      - .github/workflows/recover-public-catalog-size.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-original-catalog-artifact-18373585201
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact read-only recovery control
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/public-catalog-size-recovery/recover_report.py
+      - name: Authenticate reader and exercise all eight offline archive checks
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          p = Path(".github/public-catalog-size-recovery/recover_report.py")
+          raw = p.read_bytes()
+          assert len(raw) == 18687
+          assert hashlib.sha256(raw).hexdigest() == "ab3321b4a82f4d0ad7ec0db483b593e555e5129cc4643ad941bca2a448461091"
+          PY
+          python3 -I -B .github/public-catalog-size-recovery/recover_report.py --self-test
+      - name: Acquire the previously unrequested original ZIP once and recover complete report
+        timeout-minutes: 8
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+          P196_CATALOG_RECOVERY_OUT: ${{ runner.temp }}/p196-catalog-size-recovery
+        shell: bash
+        run: |
+          python3 -I -B .github/public-catalog-size-recovery/recover_report.py --output "$P196_CATALOG_RECOVERY_OUT"
+      - name: Retain the whole original archive as bounded parts and every recovery receipt
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-catalog-size-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-catalog-size-recovery
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
