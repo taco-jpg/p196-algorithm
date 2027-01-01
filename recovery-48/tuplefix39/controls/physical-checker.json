@@ -1,0 +1,82 @@
+return function finalTwoPhysicalReplay(H,T,providerRaw,beforeSelectionRaw,selectionRaw) {
+"use strict";
+const input=JSON.parse(providerRaw),old=JSON.parse(beforeSelectionRaw),selected=JSON.parse(selectionRaw),checks=[],receipts=[];
+const need=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);};
+const canonical=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canonical).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";
+const eq=(a,b)=>canonical(a)===canonical(b);
+const eqPin=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+const clean=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})});
+const tuple=e=>({mode:e.mode,type:e.type,git_blob:e.sha,bytes:e.size});
+function provider(p,label){
+ const raw=p.complete_provider_utf8;need(typeof raw==="string"&&eqPin(H.pin(raw),p.identity),label+": whole provider");
+ const v=JSON.parse(raw);
+ if(v.tree&&Array.isArray(v.tree)){
+  need(v.truncated===false,label+": untruncated");
+  need(T(H,v.tree).sha===v.sha,label+": complete native directory hash");
+  v.tree.forEach((e,i)=>need(typeof e.path==="string"&&!e.path.includes("/")&&["blob","tree"].includes(e.type)&&(e.type!=="blob"||Number.isSafeInteger(e.size)&&e.size>=0),label+": entry "+i));
+ }
+ return v;
+}
+function runStage(stage,oldStage,before,after,name){
+ need(before[""].sha===stage.source.tree&&after[""].sha===stage.target.tree,name+": exact source/target roots");
+ const working=Object.fromEntries(Object.entries(before).map(([path,v])=>[path,new Map(v.tree.map(e=>[e.path,clean(e)]))]));
+ let delta={A:0,M:0,R:0,D:0},decoratedAfter=0;
+ stage.operations.forEach((op,i)=>{
+  const cut=op.path.lastIndexOf("/"),parent=cut<0?"":op.path.slice(0,cut),leaf=op.path.slice(cut+1),entries=working[parent];
+  need(!!entries,name+": selected parent "+i);
+  const expected=op.after;
+  need(Object.keys(expected).sort().join(",")==="bytes,git_blob,mode,type",name+": exact after domain "+i);
+  if(op.operation==="M"){
+   need(entries.has(leaf)&&eq(tuple(entries.get(leaf)),op.before),name+": whole original preimage "+i);
+   need(!eq(op.before,op.after),name+": actual modification "+i);
+  }else need(op.operation==="A"&&!entries.has(leaf)&&op.before==null,name+": absent addition "+i);
+  entries.set(leaf,{path:leaf,mode:expected.mode,type:expected.type,sha:expected.git_blob,size:expected.bytes});delta[op.operation]++;
+  need(eq(tuple(after[parent].tree.find(e=>e.path===leaf)),expected),name+": actual full after tuple "+i);
+  const oldAfter=oldStage.operations[i].after;
+  if(!eq(oldAfter,expected)){decoratedAfter++;need(oldAfter.sha256&&Object.keys(oldAfter).length===5,name+": original exact extra SHA256 cause "+i);}
+ });
+ const order=Object.keys(working).sort((a,b)=>b.split("/").length-a.split("/").length||b.length-a.length);
+ for(const path of order){
+  const entries=[...working[path].values()],target=after[path];
+  need(!!target,name+": complete corresponding target directory "+path);
+  const sum=T(H,entries).sha;
+  need(sum===target.sha,name+": complete forward native hash "+path);
+  need(eq(entries.map(clean).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0),target.tree.map(clean).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)),name+": all target entries and sizes "+path);
+  if(path){const cut=path.lastIndexOf("/"),parent=cut<0?"":path.slice(0,cut),leaf=path.slice(cut+1);
+   need(working[parent].get(leaf).sha===before[path].sha,name+": before parent join "+path);
+   working[parent].set(leaf,{...working[parent].get(leaf),sha:sum});
+  }
+ }
+ const inverse=Object.fromEntries(Object.entries(after).map(([path,v])=>[path,new Map(v.tree.map(e=>[e.path,clean(e)]))]));
+ for(const op of stage.operations.slice().reverse()){
+  const cut=op.path.lastIndexOf("/"),parent=cut<0?"":op.path.slice(0,cut),leaf=op.path.slice(cut+1);
+  need(eq(tuple(inverse[parent].get(leaf)),op.after),name+": inverse exact after "+op.path);
+  if(op.operation==="A")inverse[parent].delete(leaf);
+  else inverse[parent].set(leaf,{path:leaf,mode:op.before.mode,type:op.before.type,sha:op.before.git_blob,size:op.before.bytes});
+ }
+ for(const path of order){
+  const entries=[...inverse[path].values()],sum=T(H,entries).sha;
+  need(sum===before[path].sha,name+": whole native inverse "+path);
+  need(eq(entries.map(clean).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0),before[path].tree.map(clean).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)),name+": every original tuple restored "+path);
+  if(path){const cut=path.lastIndexOf("/"),parent=cut<0?"":path.slice(0,cut),leaf=path.slice(cut+1);inverse[parent].set(leaf,{...inverse[parent].get(leaf),sha:sum});}
+ }
+ return {name,source:stage.source,target:stage.target,delta,complete_frontier_directories:order.length,whole_inverse:true,original_decorated_after_count:decoratedAfter,all_other_subtrees_literal:true};
+}
+const metadataBefore={},metadataAfter={};
+for(const r of input.metadata.providers){
+ const p=provider(r,"metadata "+r.role);
+ if(r.kind==="commits"){
+  const s=r.role==="base-commit"?JSON.parse(selected.new_extensions[10].body).source:JSON.parse(selected.new_extensions[10].body).target;
+  need(p.sha===s.commit&&p.tree.sha===s.tree,"metadata actual commit "+r.role);
+ }else(r.role.startsWith("base-")?metadataBefore:metadataAfter)[r.path]=p;
+}
+receipts.push(runStage(JSON.parse(selected.new_extensions[10].body),JSON.parse(old.new_extensions[10].body),metadataBefore,metadataAfter,"metadata3M"));
+const toolsBefore={"":provider(input.tools.base_root,"tools base root"),tools:provider(input.tools.before_tools,"tools before"),"tools/tests":provider(input.tools.before_tests,"tests before")},toolsAfter={};
+for(const [path,p]of Object.entries(input.tools.after_directories))toolsAfter[path]=provider(p,"tools after "+path);
+const actual=provider(input.tools.actual_commit,"tools target commit"),stage=JSON.parse(selected.new_extensions[11].body);
+need(actual.sha===stage.target.commit&&actual.tree.sha===stage.target.tree&&actual.parents.length===1&&actual.parents[0].sha===stage.source.commit,"tools exact sole-parent commit");
+receipts.push(runStage(stage,JSON.parse(old.new_extensions[11].body),toolsBefore,toolsAfter,"tools2M2A"));
+need(metadataAfter[""].sha===toolsBefore[""].sha,"complete physical stage join");
+need(receipts.reduce((n,r)=>n+r.original_decorated_after_count,0)===7,"exact seven current replay entries caused by extra SHA256");
+return {schema:"p196.final39-tuple-repair.final-two-physical-replay.v1",status:"PASS",inputs:{providers:H.pin(providerRaw),before_selection:H.pin(beforeSelectionRaw),selection:H.pin(selectionRaw)},checks,check_count:checks.length,receipts,scope:"Complete native directory frontiers and every typed leaf/unchanged boundary for the final two physical transitions. This is a source/data proof, not an invocation of the Python core or a complete maintenance result.",python_execution:null,full39_success:null,ref_writes:0};
+};

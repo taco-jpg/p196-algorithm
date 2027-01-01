@@ -1,0 +1,573 @@
+{
+  "schema": "p196.six-active.published-repair-correspondence.v1",
+  "status": "PASS_EXACT_PUBLISHED_SOURCE_DIFFERENCES_ONLY",
+  "pairs": [
+    {
+      "module": "P196.CarrySwitchMaximalCatalogue",
+      "before": {
+        "bytes": 5564,
+        "sha256": "812f0fb8619954cfe13494326b93fc27d6c5fc9d365262380d9480ca61320a2a",
+        "git_blob": "a7f4b79505d2f1e890231da441592c3abbc48319"
+      },
+      "after": {
+        "bytes": 5692,
+        "sha256": "a64c147b4f8024887abc54e42b9ffc65e221d02b94e93b8fa6b1b8d72229a9c1",
+        "git_blob": "40bf1604264d2b2453235d20b1b3357c02d6b562"
+      },
+      "before_complete_utf8": "import P196.CarrySwitchCofinalMaximal\n\n/-!\nFinite catalogues across all maximal infinite masks, followed by a finite\ndependent family of controls. Existing maximal_profiles_finite supplies\neach fixed-mask catalogue; its coordinate-bound proof is reused unchanged.\nThis file constructs no physical successor, predecessor, cycle, actual\nlow-switch bound, or P196 conclusion. SOURCE_ONLY_NOT_COMPILED.\n-/\nnamespace N152CarrySeparation.CarrySwitchMaximalCatalogue\n\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nuniverse u\n\nprivate def masks : (d : Nat) → List (Fin d → Bool)\n  | 0 => [fun i => Fin.elim0 i]\n  | d+1 => (masks d).flatMap\n      (fun p => [Fin.cases false p, Fin.cases true p])\n\nprivate theorem mem_masks (d : Nat) (m : Fin d → Bool) :\n    m ∈ masks d := by\n  induction d with\n  | zero =>\n      have hm : m = (fun i : Fin 0 => Fin.elim0 i) := by\n        funext i\n        exact Fin.elim0 i\n      rw [hm]\n      exact List.mem_cons_self\n  | succ d ih =>\n      let tail : Fin d → Bool := fun i => m i.succ\n      have hTail : tail ∈ masks d := ih tail\n      have hEta : Fin.cases (m 0) tail = m := by\n        funext i\n        exact Fin.cases rfl (fun j => rfl) i\n      have hHead : Fin.cases (m 0) tail ∈\n          [Fin.cases false tail, Fin.cases true tail] := by\n        cases h : m 0 with\n        | false => exact List.mem_cons_self\n        | true => exact List.mem_cons_of_mem _ List.mem_cons_self\n      change m ∈ (masks d).flatMap\n        (fun p => [Fin.cases false p, Fin.cases true p])\n      exact List.mem_flatMap.mpr ⟨tail, hTail, hEta ▸ hHead⟩\n\n/-- The catalogue covers every maximal profile, not only profiles extending\none previously selected mask. Its entries may include unrealized profiles;\nthe exact filtered catalogue below removes them. -/\ntheorem all_maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles := by\n  classical\n  have hBoxes : ∀ m : Fin d → Bool,\n      ∃ profiles : List (Fin d → Option Nat),\n        ∀ q, MaximalProfile R x q →\n          (∀ i, q i = none ↔ m i = true) → q ∈ profiles := by\n    intro m\n    by_cases hSome : ∃ p : Fin d → Option Nat,\n        MaximalProfile R x p ∧\n          ∀ i, p i = none ↔ m i = true\n    · obtain ⟨p, hp, hMask⟩ := hSome\n      obtain ⟨profiles, hProfiles⟩ :=\n        maximal_profiles_finite R x p hDown hp\n      refine ⟨profiles, ?_⟩\n      intro q hq hqMask\n      apply hProfiles q hq.1\n      intro i hpi\n      exact (hqMask i).mpr ((hMask i).mp hpi)\n    · refine ⟨[], ?_⟩\n      intro q hq hqMask\n      exact False.elim (hSome ⟨q, hq, hqMask⟩)\n  let box : (Fin d → Bool) → List (Fin d → Option Nat) :=\n    fun m => Classical.choose (hBoxes m)\n  refine ⟨(masks d).flatMap box, ?_⟩\n  intro q hq\n  let m : Fin d → Bool := fun i => if q i = none then true else false\n  have hMask : ∀ i, q i = none ↔ m i = true := by\n    intro i\n    by_cases hi : q i = none\n    · simp [m, hi]\n    · simp [m, hi]\n  have hqBox : q ∈ box m :=\n    Classical.choose_spec (hBoxes m) q hq hMask\n  exact List.mem_flatMap.mpr ⟨m, mem_masks d m, hqBox⟩\n\n/-- Finite controls may have different dimensions. The dependent catalogue\nkeeps each exact control and its own complete finite/infinite profile. -/\ntheorem maximal_profile_family_finite {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles := by\n  classical\n  have hBoxes := fun a => all_maximal_profiles_finite (R a) (x a) (hDown a)\n  let box : (a : ι) → List (Fin (d a) → Option Nat) :=\n    fun a => Classical.choose (hBoxes a)\n  refine ⟨controls.flatMap\n    (fun a => (box a).map (fun p => Sigma.mk a p)), ?_⟩\n  intro a ha p hp\n  exact List.mem_flatMap.mpr\n    ⟨a, ha, List.mem_map.mpr\n      ⟨p, Classical.choose_spec (hBoxes a) p hp, rfl⟩⟩\n\n/-- Exact membership, including the original control and every finite value.\nNo unrealized catalogue entry is promoted to a profile. -/\ntheorem exact_maximal_profile_catalogue {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2 := by\n  classical\n  obtain ⟨all, hAll⟩ :=\n    maximal_profile_family_finite controls d R x hDown\n  let profiles := all.filter (fun c =>\n    decide (c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2))\n  refine ⟨profiles, ?_⟩\n  intro c\n  constructor\n  · intro hMem\n    exact of_decide_eq_true (List.mem_filter.mp hMem).2\n  · intro hc\n    exact List.mem_filter.mpr\n      ⟨hAll c.1 hc.1 c.2 hc.2, decide_eq_true hc⟩\n\n#print axioms all_maximal_profiles_finite\n#print axioms maximal_profile_family_finite\n#print axioms exact_maximal_profile_catalogue\n\nend N152CarrySeparation.CarrySwitchMaximalCatalogue\n",
+      "after_complete_utf8": "import P196.CarrySwitchCofinalMaximal\n\n/-!\nFinite catalogues across all maximal infinite masks, followed by a finite\ndependent family of controls. Existing maximal_profiles_finite supplies\neach fixed-mask catalogue; its coordinate-bound proof is reused unchanged.\nThis file constructs no physical successor, predecessor, cycle, actual\nlow-switch bound, or P196 conclusion. SOURCE_ONLY_NOT_COMPILED.\n-/\nnamespace N152CarrySeparation.CarrySwitchMaximalCatalogue\n\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nuniverse u\n\nprivate def masks : (d : Nat) → List (Fin d → Bool)\n  | 0 => [fun i => Fin.elim0 i]\n  | d+1 => (masks d).flatMap\n      (fun p => [Fin.cases false p, Fin.cases true p])\n\nprivate theorem mem_masks (d : Nat) (m : Fin d → Bool) :\n    m ∈ masks d := by\n  induction d with\n  | zero =>\n      have hm : m = (fun i : Fin 0 => Fin.elim0 i) := by\n        funext i\n        exact Fin.elim0 i\n      rw [hm]\n      exact List.mem_cons_self\n  | succ d ih =>\n      let tail : Fin d → Bool := fun i => m i.succ\n      have hTail : tail ∈ masks d := ih tail\n      have hEta : Fin.cases (m 0) tail = m := by\n        funext i\n        exact Fin.cases rfl (fun j => rfl) i\n      have hHead : (Fin.cases (m 0) tail : Fin (d + 1) → Bool) ∈\n          [(Fin.cases false tail : Fin (d + 1) → Bool),\n           (Fin.cases true tail : Fin (d + 1) → Bool)] := by\n        cases h : m 0 with\n        | false => exact List.mem_cons_self\n        | true => exact List.mem_cons_of_mem _ List.mem_cons_self\n      change m ∈ (masks d).flatMap\n        (fun p => ([Fin.cases false p, Fin.cases true p] :\n          List (Fin (d + 1) → Bool)))\n      exact List.mem_flatMap.mpr ⟨tail, hTail, hEta ▸ hHead⟩\n\n/-- The catalogue covers every maximal profile, not only profiles extending\none previously selected mask. Its entries may include unrealized profiles;\nthe exact filtered catalogue below removes them. -/\ntheorem all_maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (hDown : Downward R) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, MaximalProfile R x q → q ∈ profiles := by\n  classical\n  have hBoxes : ∀ m : Fin d → Bool,\n      ∃ profiles : List (Fin d → Option Nat),\n        ∀ q, MaximalProfile R x q →\n          (∀ i, q i = none ↔ m i = true) → q ∈ profiles := by\n    intro m\n    by_cases hSome : ∃ p : Fin d → Option Nat,\n        MaximalProfile R x p ∧\n          ∀ i, p i = none ↔ m i = true\n    · obtain ⟨p, hp, hMask⟩ := hSome\n      obtain ⟨profiles, hProfiles⟩ :=\n        maximal_profiles_finite R x p hDown hp\n      refine ⟨profiles, ?_⟩\n      intro q hq hqMask\n      apply hProfiles q hq.1\n      intro i hpi\n      exact (hqMask i).mpr ((hMask i).mp hpi)\n    · refine ⟨[], ?_⟩\n      intro q hq hqMask\n      exact False.elim (hSome ⟨q, hq, hqMask⟩)\n  let box : (Fin d → Bool) → List (Fin d → Option Nat) :=\n    fun m => Classical.choose (hBoxes m)\n  refine ⟨(masks d).flatMap box, ?_⟩\n  intro q hq\n  let m : Fin d → Bool := fun i => if q i = none then true else false\n  have hMask : ∀ i, q i = none ↔ m i = true := by\n    intro i\n    by_cases hi : q i = none\n    · simp [m, hi]\n    · simp [m, hi]\n  have hqBox : q ∈ box m :=\n    Classical.choose_spec (hBoxes m) q hq hMask\n  exact List.mem_flatMap.mpr ⟨m, mem_masks d m, hqBox⟩\n\n/-- Finite controls may have different dimensions. The dependent catalogue\nkeeps each exact control and its own complete finite/infinite profile. -/\ntheorem maximal_profile_family_finite {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ a, a ∈ controls → ∀ p,\n        MaximalProfile (R a) (x a) p →\n          Sigma.mk a p ∈ profiles := by\n  classical\n  have hBoxes := fun a => all_maximal_profiles_finite (R a) (x a) (hDown a)\n  let box : (a : ι) → List (Fin (d a) → Option Nat) :=\n    fun a => Classical.choose (hBoxes a)\n  refine ⟨controls.flatMap\n    (fun a => (box a).map (fun p => Sigma.mk a p)), ?_⟩\n  intro a ha p hp\n  exact List.mem_flatMap.mpr\n    ⟨a, ha, List.mem_map.mpr\n      ⟨p, Classical.choose_spec (hBoxes a) p hp, rfl⟩⟩\n\n/-- Exact membership, including the original control and every finite value.\nNo unrealized catalogue entry is promoted to a profile. -/\ntheorem exact_maximal_profile_catalogue {ι : Type u}\n    (controls : List ι) (d : ι → Nat)\n    (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat)\n    (hDown : ∀ a, Downward (R a)) :\n    ∃ profiles : List (Sigma (fun a : ι => Fin (d a) → Option Nat)),\n      ∀ c, c ∈ profiles ↔\n        c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2 := by\n  classical\n  obtain ⟨all, hAll⟩ :=\n    maximal_profile_family_finite controls d R x hDown\n  let profiles := all.filter (fun c =>\n    decide (c.1 ∈ controls ∧ MaximalProfile (R c.1) (x c.1) c.2))\n  refine ⟨profiles, ?_⟩\n  intro c\n  constructor\n  · intro hMem\n    exact of_decide_eq_true (List.mem_filter.mp hMem).2\n  · intro hc\n    exact List.mem_filter.mpr\n      ⟨hAll c.1 hc.1 c.2 hc.2, decide_eq_true hc⟩\n\n#print axioms all_maximal_profiles_finite\n#print axioms maximal_profile_family_finite\n#print axioms exact_maximal_profile_catalogue\n\nend N152CarrySeparation.CarrySwitchMaximalCatalogue\n",
+      "spans": [
+        {
+          "old_start": 1345,
+          "old_end": 1447,
+          "new_start": 1345,
+          "new_end": 1527,
+          "before": "      have hHead : Fin.cases (m 0) tail ∈\n          [Fin.cases false tail, Fin.cases true tail] := by\n",
+          "after": "      have hHead : (Fin.cases (m 0) tail : Fin (d + 1) → Bool) ∈\n          [(Fin.cases false tail : Fin (d + 1) → Bool),\n           (Fin.cases true tail : Fin (d + 1) → Bool)] := by\n"
+        },
+        {
+          "old_start": 1619,
+          "old_end": 1676,
+          "new_start": 1699,
+          "new_end": 1796,
+          "before": "        (fun p => [Fin.cases false p, Fin.cases true p])\n",
+          "after": "        (fun p => ([Fin.cases false p, Fin.cases true p] :\n          List (Fin (d + 1) → Bool)))\n"
+        }
+      ],
+      "public_declarations": [
+        {
+          "kind": "theorem",
+          "name": "all_maximal_profiles_finite",
+          "complete_declaration_identity": {
+            "bytes": 1474,
+            "sha256": "d562df1f384220a4be70567e9d2217f045d0175ccd9cdb8ca49f35fcb3bc57d6",
+            "git_blob": "6a934c4ac8e061aee62c414926be4c460ada50c0"
+          },
+          "literal": true
+        },
+        {
+          "kind": "theorem",
+          "name": "maximal_profile_family_finite",
+          "complete_declaration_identity": {
+            "bytes": 829,
+            "sha256": "6432f94cf4f70c0b63c36bb88a455ab598c672c805ca63072f57bbfce75fd0ad",
+            "git_blob": "fb52d5001e5b80ef16638ca04e3347f8deb83baf"
+          },
+          "literal": true
+        },
+        {
+          "kind": "theorem",
+          "name": "exact_maximal_profile_catalogue",
+          "complete_declaration_identity": {
+            "bytes": 822,
+            "sha256": "e7c811ea8438e68bc4278b2133d7b42f2517a5bca7fd42d2fe2bfe4dd29bc330",
+            "git_blob": "39951f8fb0fde99ff568da99f61fabd5c381bc0c"
+          },
+          "literal": true
+        }
+      ],
+      "private_headers_literal": true,
+      "namespace_imports_options_audit_commands_literal": true,
+      "changes": [
+        {
+          "old_line": 42,
+          "new_line": 42,
+          "before": [
+            "      have hHead : Fin.cases (m 0) tail ∈",
+            "          [Fin.cases false tail, Fin.cases true tail] := by"
+          ],
+          "after": [
+            "      have hHead : (Fin.cases (m 0) tail : Fin (d + 1) → Bool) ∈",
+            "          [(Fin.cases false tail : Fin (d + 1) → Bool),",
+            "           (Fin.cases true tail : Fin (d + 1) → Bool)] := by"
+          ]
+        },
+        {
+          "old_line": 48,
+          "new_line": 49,
+          "before": [
+            "        (fun p => [Fin.cases false p, Fin.cases true p])"
+          ],
+          "after": [
+            "        (fun p => ([Fin.cases false p, Fin.cases true p] :",
+            "          List (Fin (d + 1) → Bool)))"
+          ]
+        }
+      ],
+      "original_status": "REJECTED_IN_ORIGINAL_GUARD20",
+      "successor_status": "ORIGINAL_GUARD22_ACCEPTANCE_REPORTED_BY_INDEPENDENT_STATUS_REVIEW; exact evidence binding pending final status packet",
+      "current_canonical_acceptance": null
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "before": {
+        "bytes": 12130,
+        "sha256": "55702e875b05774d2287ac98217f3da94c23f7e198d9a07a9ff3ad510d698c93",
+        "git_blob": "47fc40f4583221285b16323a96bb438d5bda28a6"
+      },
+      "after": {
+        "bytes": 12100,
+        "sha256": "9748e54ae3966c47c0d6aaf908c32b2ec5a9974cf4efd7745f3e44b388844d9f",
+        "git_blob": "78063b4e9720f7b66c2478bc00d833915a8d9cd0"
+      },
+      "before_complete_utf8": "import P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n\n/-!\nBounded deletion inside one designated constant block of the SAME original row.\nThe chosen DFA period is reused only through its existing multiple-loop theorem.\nAt least one original coefficient remains on both sides of the removed interval.\nNo maximal-run, edited-orbit, eventual-Bad or stock-extinction claim is made.\n-/\nnamespace P196.OriginalArithmeticGuard.BoundedStockDeletion\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.OriginalEighteenInterior\nopen P196.OriginalArithmeticGuard.OriginalNineInterior\nopen P196.OriginalArithmeticGuard.AcceptedStockCut\nopen P196.OriginalArithmeticGuard.ActualStockPump\nopen P196.OriginalArithmeticGuard.AllLabelStockPump\nopen P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef removalCopies (R b p : Nat) : Nat := (R - (b + 2)) / p\n\ndef removedPairs (R b p : Nat) : Nat := removalCopies R b p * p\n\ndef residualStock (R b p : Nat) : Nat := R - removedPairs R b p\n\ndef shortenedInput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word :=\n  replacementInput digit L q (a + b + 1) (removedPairs R b p) 0\n\ndef shortenedOutput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word :=\n  replacementOutput (pumpOutputDigit digit L q (a + b))\n    L q (a + b + 1) (removedPairs R b p) 0\n\n/-- The quotient removes a positive multiple and leaves both anchors. -/\ntheorem bounded_stock_arithmetic (N R b p : Nat)\n    (hp : 0 < p) (hbp : b + p ≤ N) (hR : N + 2 ≤ R) :\n    0 < removalCopies R b p ∧\n    0 < removedPairs R b p ∧\n    b + 2 + removedPairs R b p ≤ R ∧\n    residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n    2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n    residualStock R b p + removedPairs R b p = R := by\n  have havail : p ≤ R - (b + 2) := by omega\n  have hk := Nat.div_pos havail hp\n  have hremoved := Nat.mul_pos hk hp\n  have hle := Nat.div_mul_le_self (R - (b + 2)) p\n  have hrem := Nat.mod_lt (R - (b + 2)) hp\n  have hsum := Nat.div_add_mod (R - (b + 2)) p\n  rw [Nat.mul_comm p ((R - (b + 2)) / p)] at hsum\n  simp only [removalCopies, removedPairs, residualStock]\n  omega\n\n/- The public zero-insertion endpoint already supplies the full-window split.\nThese projections do not reprove its list or transducer semantics. -/\nprivate theorem window_split (q : Nat → Nat) (start x y : Nat) :\n    inputWindow q start (x + y) =\n      inputWindow q start x ++ inputWindow q (start + x) y := by\n  have hdiv : (2 * (x + y)) / 2 = x + y :=\n    Nat.mul_div_cancel_left (x + y) (by decide)\n  have htail : x + y - x = y := by omega\n  have h := congrArg (fun w : Agent107.FoldedTransducer.Word => w.pairs)\n    (cutInput_zero 0 (2 * (x + y)) (fun j => q (start + j)) x (by omega))\n  simpa only [cutInput, blockWord, foldPrefix, inputWindow, hdiv, htail,\n    List.replicate_zero, List.append_nil, Nat.zero_add, Nat.add_assoc]\n    using h.symm\n\nprivate theorem window_constant (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit) :\n    inputWindow q start n = List.replicate n digit := by\n  have hdiv : (2 * n) / 2 = n := Nat.mul_div_cancel_left n (by decide)\n  have h := congrArg (fun w : Agent107.FoldedTransducer.Word => w.pairs)\n    (replacementInput_one digit (2 * n) (fun j => q (start + j)) 0 n\n      (by omega) (by\n        intro j hj\n        simpa only [Nat.zero_add] using hstock j hj))\n  simpa only [replacementInput, blockWord, foldPrefix, inputWindow, hdiv,\n    Nat.zero_add, Nat.one_mul, Nat.sub_self, List.ofFn_zero,\n    List.nil_append, List.append_nil] using h.symm\n\n/-- The entire exterior of the designated original block is literal.\nThe result is a residual stock in those same outer caps and true center. -/\ntheorem shortened_input_caps (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) (hreserve : a + R ≤ L / 2)\n    (hroom : b + 2 + removedPairs R b p ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    shortenedInput digit L q a R b p =\n      blockWord digit (inputWindow q 0 a)\n        (inputWindow q (a + R) (L / 2 - (a + R)))\n        (inputCenter L q) (residualStock R b p) := by\n  have hleft :\n      inputWindow q 0 (a + b + 1) =\n        inputWindow q 0 a ++ List.replicate (b + 1) digit := by\n    have he : a + b + 1 = a + (b + 1) := by omega\n    rw [he, window_split q 0 a (b + 1)]\n    simp only [Nat.zero_add]\n    rw [window_constant q a (b + 1) digit (by\n      intro j hj\n      exact hstock j (by omega))]\n  have hlen :\n      (R - (b + 1 + removedPairs R b p)) + (L / 2 - (a + R)) =\n        L / 2 - (a + b + 1 + removedPairs R b p) := by omega\n  have hend :\n      a + b + 1 + removedPairs R b p +\n        (R - (b + 1 + removedPairs R b p)) = a + R := by omega\n  have hright :\n      inputWindow q (a + b + 1 + removedPairs R b p)\n        (L / 2 - (a + b + 1 + removedPairs R b p)) =\n      List.replicate (R - (b + 1 + removedPairs R b p)) digit ++\n        inputWindow q (a + R) (L / 2 - (a + R)) := by\n    rw [← hlen, window_split, hend]\n    rw [window_constant q (a + b + 1 + removedPairs R b p)\n      (R - (b + 1 + removedPairs R b p)) digit (by\n        intro j hj\n        have he := hstock (b + 1 + removedPairs R b p + j) (by omega)\n        simpa only [Nat.add_assoc] using he)]\n  have hcount :\n      (b + 1) + (R - (b + 1 + removedPairs R b p)) =\n        residualStock R b p := by\n    unfold residualStock\n    omega\n  unfold shortenedInput\n  rw [replacementInput_zero, hleft, hright]\n  simp only [blockWord, List.append_assoc]\n  rw [← List.append_assoc (List.replicate (b + 1) digit)\n    (List.replicate (R - (b + 1 + removedPairs R b p)) digit)\n    (inputWindow q (a + R) (L / 2 - (a + R))),\n    List.replicate_append_replicate, hcount]\n\n/-- All retained output columns and the original terminal are literal. -/\ntheorem shortened_output_literal (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) :\n    shortenedOutput digit L q a R b p =\n      ⟨outputWindow L q 0 (a + b + 1) ++\n        (outputWindow L q (a + b + 1 + removedPairs R b p)\n          (L / 2 - (a + b + 1 + removedPairs R b p)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩ := by\n  exact replacementOutput_zero (pumpOutputDigit digit L q (a + b))\n    L q (a + b + 1) (removedPairs R b p)\n\ntheorem shortened_pair_count (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n      L / 2 := by\n  have h := replacement_pair_count digit L q (a + b + 1)\n    (removedPairs R b p) 0 hbound\n  simpa only [shortenedInput, Nat.zero_mul, Nat.add_zero] using h\n\n/-- Full physical width loses twice the number of removed folded pairs. -/\ntheorem shortened_width_drop (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L := by\n  have hp := shortened_pair_count digit L q a R b p hbound\n  have hc : (shortenedInput digit L q a R b p).center = inputCenter L q := rfl\n  have hw : width (shortenedInput digit L q a R b p) =\n      (shortenedInput digit L q a R b p).pairs.length +\n        (inputCenter L q).toList.length +\n        (shortenedInput digit L q a R b p).pairs.length := by\n    simp only [width, fullCoefficients, List.length_append,\n      List.length_reverse, hc]\n  have hmod := Nat.mod_lt L (by decide : 0 < 2)\n  have hdiv := Nat.mod_add_div L 2\n  rw [hw]\n  by_cases he : L % 2 = 0\n  · have hcenter : (inputCenter L q).toList.length = 0 := by\n      rw [inputCenter, if_pos he]\n      rfl\n    rw [hcenter]\n    omega\n  · have hcenter : (inputCenter L q).toList.length = 1 := by\n      rw [inputCenter, if_neg he]\n      rfl\n    rw [hcenter]\n    omega\n\n/-- A designated actual constant block has a bounded representative in the\nSAME closed DFA. The selected multiple is deleted inside the block, retaining\nits literal caps, its true center, and at least two original stock entries.\nThe full actual row and selected cut states remain explicit. -/\ntheorem actual_bounded_stock_deletion {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (a R digit : Nat) (hreserve : a + R ≤ L / 2)\n    (hlarge : N + 2 ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    ∃ b p : Nat,\n      b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      0 < removalCopies R b p ∧ 0 < removedPairs R b p ∧\n      b + 2 + removedPairs R b p ≤ R ∧\n      residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n      2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n      actualState L q (a + b + 1 + removedPairs R b p) =\n        actualState L q (a + b + 1) ∧\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) ∧\n      shortenedInput digit L q a R b p =\n        blockWord digit (inputWindow q 0 a)\n          (inputWindow q (a + R) (L / 2 - (a + R)))\n          (inputCenter L q) (residualStock R b p) ∧\n      Ready (shortenedInput digit L q a R b p) ∧\n      M.accepts (shortenedInput digit L q a R b p) ∧\n      stepWord (shortenedInput digit L q a R b p) =\n        shortenedOutput digit L q a R b p ∧\n      M.accepts (shortenedOutput digit L q a R b p) ∧\n      (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n        L / 2 ∧\n      width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L := by\n  have hprefix : ∀ j : Nat, j < N + 2 → q (a + j) = digit := by\n    intro j hj\n    exact hstock j (by omega)\n  obtain ⟨b, p, hb, hp, hbp, hloops⟩ :=\n    actual_constant_cut_period M digit L q a hprefix\n  obtain ⟨hk, hremoved, hroom, hres, hlo, hhi, htotal⟩ :=\n    bounded_stock_arithmetic N R b p hp hbp hlarge\n  have hlocal : ∀ j : Nat, j < removedPairs R b p + 2 →\n      q (a + b + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hstock (b + j) (by omega)\n  have hfirst : q (a + b) = digit := by\n    simpa only [Nat.add_zero] using hlocal 0 (by omega)\n  have hsegment : ∀ j : Nat, j < removedPairs R b p →\n      q (a + b + 1 + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hlocal (1 + j) (by omega)\n  have hend : a + b + 1 + removedPairs R b p < L / 2 := by omega\n  have hstate :=\n    actual_constant_interval_state L q ha (a + b) (removedPairs R b p)\n      digit hend hlocal\n  have hloop : CutLoop M digit L q (a + b + 1) (removedPairs R b p) := by\n    exact hloops (removalCopies R b p)\n  have hrepeat :\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) := by\n    rw [window_split q 0 (a + b + 1) (removedPairs R b p)]\n    simp only [Nat.zero_add]\n    rw [window_constant q (a + b + 1) (removedPairs R b p) digit hsegment,\n      M.run_append]\n    exact hloop\n  have hclosed :=\n    actual_replacement_closed M hc L q ha haccept\n      (a + b) (removedPairs R b p) digit 0 hremoved (by omega)\n      hfirst hsegment hstate hrepeat\n  exact ⟨b, p, hb, hp, hbp, hk, hremoved, hroom, hres, hlo, hhi,\n    hstate, hrepeat,\n    shortened_input_caps digit L q a R b p hreserve hroom hstock,\n    hclosed.1, hclosed.2.1, hclosed.2.2.1, hclosed.2.2.2,\n    shortened_pair_count digit L q a R b p (by omega),\n    shortened_width_drop digit L q a R b p (by omega)⟩\n\n#print axioms bounded_stock_arithmetic\n#print axioms shortened_input_caps\n#print axioms shortened_output_literal\n#print axioms shortened_pair_count\n#print axioms shortened_width_drop\n#print axioms actual_bounded_stock_deletion\n\nend P196.OriginalArithmeticGuard.BoundedStockDeletion\n",
+      "after_complete_utf8": "import P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n\n/-!\nBounded deletion inside one designated constant block of the SAME original row.\nThe chosen DFA period is reused only through its existing multiple-loop theorem.\nAt least one original coefficient remains on both sides of the removed interval.\nNo maximal-run, edited-orbit, eventual-Bad or stock-extinction claim is made.\n-/\nnamespace P196.OriginalArithmeticGuard.BoundedStockDeletion\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.OriginalEighteenInterior\nopen P196.OriginalArithmeticGuard.OriginalNineInterior\nopen P196.OriginalArithmeticGuard.AcceptedStockCut\nopen P196.OriginalArithmeticGuard.ActualStockPump\nopen P196.OriginalArithmeticGuard.AllLabelStockPump\nopen P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef removalCopies (R b p : Nat) : Nat := (R - (b + 2)) / p\n\ndef removedPairs (R b p : Nat) : Nat := removalCopies R b p * p\n\ndef residualStock (R b p : Nat) : Nat := R - removedPairs R b p\n\ndef shortenedInput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word :=\n  replacementInput digit L q (a + b + 1) (removedPairs R b p) 0\n\ndef shortenedOutput (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) : Agent107.FoldedTransducer.Word :=\n  replacementOutput (pumpOutputDigit digit L q (a + b))\n    L q (a + b + 1) (removedPairs R b p) 0\n\n/-- The quotient removes a positive multiple and leaves both anchors. -/\ntheorem bounded_stock_arithmetic (N R b p : Nat)\n    (hp : 0 < p) (hbp : b + p ≤ N) (hR : N + 2 ≤ R) :\n    0 < removalCopies R b p ∧\n    0 < removedPairs R b p ∧\n    b + 2 + removedPairs R b p ≤ R ∧\n    residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n    2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n    residualStock R b p + removedPairs R b p = R := by\n  have havail : p ≤ R - (b + 2) := by omega\n  have hk := Nat.div_pos havail hp\n  have hremoved := Nat.mul_pos hk hp\n  have hle := Nat.div_mul_le_self (R - (b + 2)) p\n  have hrem := Nat.mod_lt (R - (b + 2)) hp\n  have hsum := Nat.div_add_mod (R - (b + 2)) p\n  rw [Nat.mul_comm p ((R - (b + 2)) / p)] at hsum\n  simp only [removalCopies, removedPairs, residualStock]\n  omega\n\n/- The public zero-insertion endpoint supplies the full-window split.\nThe constant-window proof below is a literal body copy of the qualified\nHomogeneousIntervalReplacement eb8371bf private inputWindow_constant.\nIts public statement is unchanged; no compiler-private identifier is used. -/\nprivate theorem window_split (q : Nat → Nat) (start x y : Nat) :\n    inputWindow q start (x + y) =\n      inputWindow q start x ++ inputWindow q (start + x) y := by\n  have hdiv : (2 * (x + y)) / 2 = x + y :=\n    Nat.mul_div_cancel_left (x + y) (by decide)\n  have htail : x + y - x = y := by omega\n  have h := congrArg (fun w : Agent107.FoldedTransducer.Word => w.pairs)\n    (cutInput_zero 0 (2 * (x + y)) (fun j => q (start + j)) x (by omega))\n  simp only [cutInput, blockWord, foldPrefix, List.replicate_zero,\n    List.append_nil] at h\n  rw [hdiv, htail] at h\n  simpa only [inputWindow, Nat.zero_add, Nat.add_assoc] using h.symm\n\nprivate theorem window_constant (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit) :\n    inputWindow q start n = List.replicate n digit := by\n  apply List.ext_getElem\n  · simp only [inputWindow, List.length_ofFn, List.length_replicate]\n  · intro j hj hk\n    have hjn : j < n := by\n      simpa only [inputWindow, List.length_ofFn] using hj\n    simpa only [inputWindow, List.getElem_ofFn, List.getElem_replicate]\n      using hstock j hjn\n\n/-- The entire exterior of the designated original block is literal.\nThe result is a residual stock in those same outer caps and true center. -/\ntheorem shortened_input_caps (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) (hreserve : a + R ≤ L / 2)\n    (hroom : b + 2 + removedPairs R b p ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    shortenedInput digit L q a R b p =\n      blockWord digit (inputWindow q 0 a)\n        (inputWindow q (a + R) (L / 2 - (a + R)))\n        (inputCenter L q) (residualStock R b p) := by\n  have hleft :\n      inputWindow q 0 (a + b + 1) =\n        inputWindow q 0 a ++ List.replicate (b + 1) digit := by\n    have he : a + b + 1 = a + (b + 1) := by omega\n    rw [he, window_split q 0 a (b + 1)]\n    simp only [Nat.zero_add]\n    rw [window_constant q a (b + 1) digit (by\n      intro j hj\n      exact hstock j (by omega))]\n  have hlen :\n      (R - (b + 1 + removedPairs R b p)) + (L / 2 - (a + R)) =\n        L / 2 - (a + b + 1 + removedPairs R b p) := by omega\n  have hend :\n      a + b + 1 + removedPairs R b p +\n        (R - (b + 1 + removedPairs R b p)) = a + R := by omega\n  have hright :\n      inputWindow q (a + b + 1 + removedPairs R b p)\n        (L / 2 - (a + b + 1 + removedPairs R b p)) =\n      List.replicate (R - (b + 1 + removedPairs R b p)) digit ++\n        inputWindow q (a + R) (L / 2 - (a + R)) := by\n    rw [← hlen, window_split, hend]\n    rw [window_constant q (a + b + 1 + removedPairs R b p)\n      (R - (b + 1 + removedPairs R b p)) digit (by\n        intro j hj\n        have he := hstock (b + 1 + removedPairs R b p + j) (by omega)\n        simpa only [Nat.add_assoc] using he)]\n  have hcount :\n      (b + 1) + (R - (b + 1 + removedPairs R b p)) =\n        residualStock R b p := by\n    unfold residualStock\n    omega\n  unfold shortenedInput\n  rw [replacementInput_zero, hleft, hright]\n  simp only [blockWord, List.append_assoc]\n  rw [← List.append_assoc (List.replicate (b + 1) digit)\n    (List.replicate (R - (b + 1 + removedPairs R b p)) digit)\n    (inputWindow q (a + R) (L / 2 - (a + R))),\n    List.replicate_append_replicate, hcount]\n\n/-- All retained output columns and the original terminal are literal. -/\ntheorem shortened_output_literal (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat) :\n    shortenedOutput digit L q a R b p =\n      ⟨outputWindow L q 0 (a + b + 1) ++\n        (outputWindow L q (a + b + 1 + removedPairs R b p)\n          (L / 2 - (a + b + 1 + removedPairs R b p)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩ := by\n  exact replacementOutput_zero (pumpOutputDigit digit L q (a + b))\n    L q (a + b + 1) (removedPairs R b p)\n\ntheorem shortened_pair_count (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n      L / 2 := by\n  have h := replacement_pair_count digit L q (a + b + 1)\n    (removedPairs R b p) 0 hbound\n  simpa only [shortenedInput, Nat.zero_mul, Nat.add_zero] using h\n\n/-- Full physical width loses twice the number of removed folded pairs. -/\ntheorem shortened_width_drop (digit L : Nat) (q : Nat → Nat)\n    (a R b p : Nat)\n    (hbound : a + b + 1 + removedPairs R b p ≤ L / 2) :\n    width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L := by\n  have hp := shortened_pair_count digit L q a R b p hbound\n  have hc : (shortenedInput digit L q a R b p).center = inputCenter L q := rfl\n  have hw : width (shortenedInput digit L q a R b p) =\n      (shortenedInput digit L q a R b p).pairs.length +\n        (inputCenter L q).toList.length +\n        (shortenedInput digit L q a R b p).pairs.length := by\n    simp only [width, fullCoefficients, List.length_append,\n      List.length_reverse, hc]\n  have hmod := Nat.mod_lt L (by decide : 0 < 2)\n  have hdiv := Nat.mod_add_div L 2\n  rw [hw]\n  by_cases he : L % 2 = 0\n  · have hcenter : (inputCenter L q).toList.length = 0 := by\n      rw [inputCenter, if_pos he]\n      rfl\n    rw [hcenter]\n    omega\n  · have hcenter : (inputCenter L q).toList.length = 1 := by\n      rw [inputCenter, if_neg he]\n      rfl\n    rw [hcenter]\n    omega\n\n/-- A designated actual constant block has a bounded representative in the\nSAME closed DFA. The selected multiple is deleted inside the block, retaining\nits literal caps, its true center, and at least two original stock entries.\nThe full actual row and selected cut states remain explicit. -/\ntheorem actual_bounded_stock_deletion {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (a R digit : Nat) (hreserve : a + R ≤ L / 2)\n    (hlarge : N + 2 ≤ R)\n    (hstock : ∀ j : Nat, j < R → q (a + j) = digit) :\n    ∃ b p : Nat,\n      b < N ∧ 0 < p ∧ b + p ≤ N ∧\n      0 < removalCopies R b p ∧ 0 < removedPairs R b p ∧\n      b + 2 + removedPairs R b p ≤ R ∧\n      residualStock R b p = b + 2 + (R - (b + 2)) % p ∧\n      2 ≤ residualStock R b p ∧ residualStock R b p ≤ N + 1 ∧\n      actualState L q (a + b + 1 + removedPairs R b p) =\n        actualState L q (a + b + 1) ∧\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) ∧\n      shortenedInput digit L q a R b p =\n        blockWord digit (inputWindow q 0 a)\n          (inputWindow q (a + R) (L / 2 - (a + R)))\n          (inputCenter L q) (residualStock R b p) ∧\n      Ready (shortenedInput digit L q a R b p) ∧\n      M.accepts (shortenedInput digit L q a R b p) ∧\n      stepWord (shortenedInput digit L q a R b p) =\n        shortenedOutput digit L q a R b p ∧\n      M.accepts (shortenedOutput digit L q a R b p) ∧\n      (shortenedInput digit L q a R b p).pairs.length + removedPairs R b p =\n        L / 2 ∧\n      width (shortenedInput digit L q a R b p) + 2 * removedPairs R b p = L := by\n  have hprefix : ∀ j : Nat, j < N + 2 → q (a + j) = digit := by\n    intro j hj\n    exact hstock j (by omega)\n  obtain ⟨b, p, hb, hp, hbp, hloops⟩ :=\n    actual_constant_cut_period M digit L q a hprefix\n  obtain ⟨hk, hremoved, hroom, hres, hlo, hhi, htotal⟩ :=\n    bounded_stock_arithmetic N R b p hp hbp hlarge\n  have hlocal : ∀ j : Nat, j < removedPairs R b p + 2 →\n      q (a + b + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hstock (b + j) (by omega)\n  have hfirst : q (a + b) = digit := by\n    simpa only [Nat.add_zero] using hlocal 0 (by omega)\n  have hsegment : ∀ j : Nat, j < removedPairs R b p →\n      q (a + b + 1 + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hlocal (1 + j) (by omega)\n  have hend : a + b + 1 + removedPairs R b p < L / 2 := by omega\n  have hstate :=\n    actual_constant_interval_state L q ha (a + b) (removedPairs R b p)\n      digit hend hlocal\n  have hloop : CutLoop M digit L q (a + b + 1) (removedPairs R b p) := by\n    exact hloops (removalCopies R b p)\n  have hrepeat :\n      M.run M.start (inputWindow q 0 (a + b + 1 + removedPairs R b p)) =\n        M.run M.start (inputWindow q 0 (a + b + 1)) := by\n    rw [window_split q 0 (a + b + 1) (removedPairs R b p)]\n    simp only [Nat.zero_add]\n    rw [window_constant q (a + b + 1) (removedPairs R b p) digit hsegment,\n      M.run_append]\n    exact hloop\n  have hclosed :=\n    actual_replacement_closed M hc L q ha haccept\n      (a + b) (removedPairs R b p) digit 0 hremoved (by omega)\n      hfirst hsegment hstate hrepeat\n  exact ⟨b, p, hb, hp, hbp, hk, hremoved, hroom, hres, hlo, hhi,\n    hstate, hrepeat,\n    shortened_input_caps digit L q a R b p hreserve hroom hstock,\n    hclosed.1, hclosed.2.1, hclosed.2.2.1, hclosed.2.2.2,\n    shortened_pair_count digit L q a R b p (by omega),\n    shortened_width_drop digit L q a R b p (by omega)⟩\n\n#print axioms bounded_stock_arithmetic\n#print axioms shortened_input_caps\n#print axioms shortened_output_literal\n#print axioms shortened_pair_count\n#print axioms shortened_width_drop\n#print axioms actual_bounded_stock_deletion\n\nend P196.OriginalArithmeticGuard.BoundedStockDeletion\n",
+      "spans": [
+        {
+          "old_start": 2474,
+          "old_end": 2622,
+          "new_start": 2474,
+          "new_end": 2764,
+          "before": "/- The public zero-insertion endpoint already supplies the full-window split.\nThese projections do not reprove its list or transducer semantics. -/\n",
+          "after": "/- The public zero-insertion endpoint supplies the full-window split.\nThe constant-window proof below is a literal body copy of the qualified\nHomogeneousIntervalReplacement eb8371bf private inputWindow_constant.\nIts public statement is unchanged; no compiler-private identifier is used. -/\n"
+        },
+        {
+          "old_start": 3065,
+          "old_end": 3226,
+          "new_start": 3207,
+          "new_end": 3393,
+          "before": "  simpa only [cutInput, blockWord, foldPrefix, inputWindow, hdiv, htail,\n    List.replicate_zero, List.append_nil, Nat.zero_add, Nat.add_assoc]\n    using h.symm\n",
+          "after": "  simp only [cutInput, blockWord, foldPrefix, List.replicate_zero,\n    List.append_nil] at h\n  rw [hdiv, htail] at h\n  simpa only [inputWindow, Nat.zero_add, Nat.add_assoc] using h.symm\n"
+        },
+        {
+          "old_start": 3412,
+          "old_end": 3905,
+          "new_start": 3579,
+          "new_end": 3873,
+          "before": "  have hdiv : (2 * n) / 2 = n := Nat.mul_div_cancel_left n (by decide)\n  have h := congrArg (fun w : Agent107.FoldedTransducer.Word => w.pairs)\n    (replacementInput_one digit (2 * n) (fun j => q (start + j)) 0 n\n      (by omega) (by\n        intro j hj\n        simpa only [Nat.zero_add] using hstock j hj))\n  simpa only [replacementInput, blockWord, foldPrefix, inputWindow, hdiv,\n    Nat.zero_add, Nat.one_mul, Nat.sub_self, List.ofFn_zero,\n    List.nil_append, List.append_nil] using h.symm\n",
+          "after": "  apply List.ext_getElem\n  · simp only [inputWindow, List.length_ofFn, List.length_replicate]\n  · intro j hj hk\n    have hjn : j < n := by\n      simpa only [inputWindow, List.length_ofFn] using hj\n    simpa only [inputWindow, List.getElem_ofFn, List.getElem_replicate]\n      using hstock j hjn\n"
+        }
+      ],
+      "public_declarations": [
+        {
+          "kind": "def",
+          "name": "removalCopies",
+          "complete_declaration_identity": {
+            "bytes": 58,
+            "sha256": "86b501d48a72af8ac5d609ebe2787675909fffa54bc1758c32459e696a88970c",
+            "git_blob": "cb7e1d8da9e868b1ae30f5df2bae1053d67add02"
+          },
+          "literal": true
+        },
+        {
+          "kind": "def",
+          "name": "removedPairs",
+          "complete_declaration_identity": {
+            "bytes": 63,
+            "sha256": "9ef369c10e19b86982354e13e357594bb0f31f6d41367e342621013b64190f1d",
+            "git_blob": "7ddd99bf3035090678ce33bc87c10e1ef8c57246"
+          },
+          "literal": true
+        },
+        {
+          "kind": "def",
+          "name": "residualStock",
+          "complete_declaration_identity": {
+            "bytes": 63,
+            "sha256": "28c70baff8e5c2cb0d76c685f5f74dca366bd9e06fe4b109e1c74cb2ddc989bb",
+            "git_blob": "878d15d34e17fd2c559b1651defb09065e346298"
+          },
+          "literal": true
+        },
+        {
+          "kind": "def",
+          "name": "shortenedInput",
+          "complete_declaration_identity": {
+            "bytes": 172,
+            "sha256": "898ea56fe3532772ad5c0bb53eaf427b584740ff89372bbb1b17ddd6a9a99f2f",
+            "git_blob": "afcb6248e4d5f3716b23f9c00a4ed71bb32fba16"
+          },
+          "literal": true
+        },
+        {
+          "kind": "def",
+          "name": "shortenedOutput",
+          "complete_declaration_identity": {
+            "bytes": 208,
+            "sha256": "00884d4c9d538cf0884fa4ee876cf6462a78d60d9fbfc40a45b640a14669511a",
+            "git_blob": "324f4d3ec9da47fd700935774d3924c85aa8b5d6"
+          },
+          "literal": true
+        },
+        {
+          "kind": "theorem",
+          "name": "bounded_stock_arithmetic",
+          "complete_declaration_identity": {
+            "bytes": 762,
+            "sha256": "e79248d8984965daae02f6ed6167f8f930d3fad3d7c215462ffed4b70801c8ec",
+            "git_blob": "c4a50a1279689a189bc9b4a00b26526d3848953d"
+          },
+          "literal": true
+        },
+        {
+          "kind": "theorem",
+          "name": "shortened_input_caps",
+          "complete_declaration_identity": {
+            "bytes": 1972,
+            "sha256": "85a20232b8d14b118fb0d52e9cb4caf677c89f146a079aee098b902683dc8064",
+            "git_blob": "70732418d96676edb4a0d922ca1f1fec03a9232a"
+          },
+          "literal": true
+        },
+        {
+          "kind": "theorem",
+          "name": "shortened_output_literal",
+          "complete_declaration_identity": {
+            "bytes": 549,
+            "sha256": "24f33443c8a894f2650ddc0112600b758d4344e9e4a8559e4c48309972dec2ed",
+            "git_blob": "0546b5b38c63acc9138fbaaaa5a5f0e32deca7f1"
+          },
+          "literal": true
+        },
+        {
+          "kind": "theorem",
+          "name": "shortened_pair_count",
+          "complete_declaration_identity": {
+            "bytes": 390,
+            "sha256": "d41f12202a68ccbc62dcdb6012488a1eb11ad0f112d4cefe304a4b4d619719f0",
+            "git_blob": "cdbda7a88d3706f539a4536e1816784e76841fd4"
+          },
+          "literal": true
+        },
+        {
+          "kind": "theorem",
+          "name": "shortened_width_drop",
+          "complete_declaration_identity": {
+            "bytes": 1049,
+            "sha256": "39abcdc8b8d7712ec3990680ba8f9ef3046bc5931e0bc523d1f5d0957dc39877",
+            "git_blob": "044e70881714806a714db7c5e27f822fbea3e117"
+          },
+          "literal": true
+        },
+        {
+          "kind": "theorem",
+          "name": "actual_bounded_stock_deletion",
+          "complete_declaration_identity": {
+            "bytes": 3349,
+            "sha256": "94329fdbb81009e9a27a515226e70b070697fb63985df92e89a905299e713de6",
+            "git_blob": "f74532b296985bed1804abe3b8031dec7079ad55"
+          },
+          "literal": true
+        }
+      ],
+      "private_headers_literal": true,
+      "namespace_imports_options_audit_commands_literal": true,
+      "changes": [
+        {
+          "old_line": 61,
+          "new_line": 61,
+          "before": [
+            "/- The public zero-insertion endpoint already supplies the full-window split.",
+            "These projections do not reprove its list or transducer semantics. -/"
+          ],
+          "after": [
+            "/- The public zero-insertion endpoint supplies the full-window split.",
+            "The constant-window proof below is a literal body copy of the qualified",
+            "HomogeneousIntervalReplacement eb8371bf private inputWindow_constant.",
+            "Its public statement is unchanged; no compiler-private identifier is used. -/"
+          ]
+        },
+        {
+          "old_line": 71,
+          "new_line": 73,
+          "before": [
+            "  simpa only [cutInput, blockWord, foldPrefix, inputWindow, hdiv, htail,",
+            "    List.replicate_zero, List.append_nil, Nat.zero_add, Nat.add_assoc]",
+            "    using h.symm"
+          ],
+          "after": [
+            "  simp only [cutInput, blockWord, foldPrefix, List.replicate_zero,",
+            "    List.append_nil] at h",
+            "  rw [hdiv, htail] at h",
+            "  simpa only [inputWindow, Nat.zero_add, Nat.add_assoc] using h.symm"
+          ]
+        },
+        {
+          "old_line": 78,
+          "new_line": 81,
+          "before": [
+            "  have hdiv : (2 * n) / 2 = n := Nat.mul_div_cancel_left n (by decide)",
+            "  have h := congrArg (fun w : Agent107.FoldedTransducer.Word => w.pairs)",
+            "    (replacementInput_one digit (2 * n) (fun j => q (start + j)) 0 n",
+            "      (by omega) (by",
+            "        intro j hj",
+            "        simpa only [Nat.zero_add] using hstock j hj))",
+            "  simpa only [replacementInput, blockWord, foldPrefix, inputWindow, hdiv,",
+            "    Nat.zero_add, Nat.one_mul, Nat.sub_self, List.ofFn_zero,",
+            "    List.nil_append, List.append_nil] using h.symm"
+          ],
+          "after": [
+            "  apply List.ext_getElem",
+            "  · simp only [inputWindow, List.length_ofFn, List.length_replicate]",
+            "  · intro j hj hk",
+            "    have hjn : j < n := by",
+            "      simpa only [inputWindow, List.length_ofFn] using hj",
+            "    simpa only [inputWindow, List.getElem_ofFn, List.getElem_replicate]",
+            "      using hstock j hjn"
+          ]
+        }
+      ],
+      "original_status": "REJECTED_IN_ORIGINAL_GUARD20",
+      "successor_status": "ORIGINAL_GUARD22_ACCEPTANCE_REPORTED_BY_INDEPENDENT_STATUS_REVIEW; exact evidence binding pending final status packet",
+      "current_canonical_acceptance": null
+    }
+  ],
+  "private_copy": {
+    "supplier": {
+      "bytes": 23729,
+      "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26",
+      "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300"
+    },
+    "supplier_private_name": "inputWindow_constant",
+    "successor_private_name": "window_constant",
+    "body_literal_after_assignment": true
+  },
+  "checks": [
+    {
+      "code": "ORIGINAL_WHOLE:P196.CarrySwitchMaximalCatalogue",
+      "pass": true
+    },
+    {
+      "code": "PUBLISHED_SUCCESSOR_WHOLE:P196.CarrySwitchMaximalCatalogue",
+      "pass": true
+    },
+    {
+      "code": "DECLARATION_DOMAIN:P196.CarrySwitchMaximalCatalogue",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.CarrySwitchMaximalCatalogue:masks",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.CarrySwitchMaximalCatalogue:mem_masks",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.CarrySwitchMaximalCatalogue:all_maximal_profiles_finite",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.CarrySwitchMaximalCatalogue:all_maximal_profiles_finite",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.CarrySwitchMaximalCatalogue:maximal_profile_family_finite",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.CarrySwitchMaximalCatalogue:maximal_profile_family_finite",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.CarrySwitchMaximalCatalogue:exact_maximal_profile_catalogue",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.CarrySwitchMaximalCatalogue:exact_maximal_profile_catalogue",
+      "pass": true
+    },
+    {
+      "code": "CONTROL_LITERAL:P196.CarrySwitchMaximalCatalogue:^import[^\\n]*",
+      "pass": true
+    },
+    {
+      "code": "CONTROL_LITERAL:P196.CarrySwitchMaximalCatalogue:^namespace[^\\n]*",
+      "pass": true
+    },
+    {
+      "code": "CONTROL_LITERAL:P196.CarrySwitchMaximalCatalogue:^open[^\\n]*",
+      "pass": true
+    },
+    {
+      "code": "CONTROL_LITERAL:P196.CarrySwitchMaximalCatalogue:^set_option[^\\n]*",
+      "pass": true
+    },
+    {
+      "code": "CONTROL_LITERAL:P196.CarrySwitchMaximalCatalogue:^#print[^\\n]*",
+      "pass": true
+    },
+    {
+      "code": "WHOLE_FORWARD:P196.CarrySwitchMaximalCatalogue",
+      "pass": true
+    },
+    {
+      "code": "AFTER_SPAN:P196.CarrySwitchMaximalCatalogue:1345",
+      "pass": true
+    },
+    {
+      "code": "AFTER_SPAN:P196.CarrySwitchMaximalCatalogue:1699",
+      "pass": true
+    },
+    {
+      "code": "WHOLE_INVERSE:P196.CarrySwitchMaximalCatalogue",
+      "pass": true
+    },
+    {
+      "code": "ORIGINAL_WHOLE:P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "pass": true
+    },
+    {
+      "code": "PUBLISHED_SUCCESSOR_WHOLE:P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "pass": true
+    },
+    {
+      "code": "DECLARATION_DOMAIN:P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:removalCopies",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:removalCopies",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:removedPairs",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:removedPairs",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:residualStock",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:residualStock",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortenedInput",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortenedInput",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortenedOutput",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortenedOutput",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:bounded_stock_arithmetic",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:bounded_stock_arithmetic",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:window_split",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:window_constant",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortened_input_caps",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortened_input_caps",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortened_output_literal",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortened_output_literal",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortened_pair_count",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortened_pair_count",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortened_width_drop",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:shortened_width_drop",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_OR_PRIVATE_HEADER_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:actual_bounded_stock_deletion",
+      "pass": true
+    },
+    {
+      "code": "PUBLIC_COMPLETE_BODY_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:actual_bounded_stock_deletion",
+      "pass": true
+    },
+    {
+      "code": "CONTROL_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:^import[^\\n]*",
+      "pass": true
+    },
+    {
+      "code": "CONTROL_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:^namespace[^\\n]*",
+      "pass": true
+    },
+    {
+      "code": "CONTROL_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:^open[^\\n]*",
+      "pass": true
+    },
+    {
+      "code": "CONTROL_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:^set_option[^\\n]*",
+      "pass": true
+    },
+    {
+      "code": "CONTROL_LITERAL:P196.OriginalArithmeticGuard.BoundedStockDeletion:^#print[^\\n]*",
+      "pass": true
+    },
+    {
+      "code": "WHOLE_FORWARD:P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "pass": true
+    },
+    {
+      "code": "AFTER_SPAN:P196.OriginalArithmeticGuard.BoundedStockDeletion:2474",
+      "pass": true
+    },
+    {
+      "code": "AFTER_SPAN:P196.OriginalArithmeticGuard.BoundedStockDeletion:3207",
+      "pass": true
+    },
+    {
+      "code": "AFTER_SPAN:P196.OriginalArithmeticGuard.BoundedStockDeletion:3579",
+      "pass": true
+    },
+    {
+      "code": "WHOLE_INVERSE:P196.OriginalArithmeticGuard.BoundedStockDeletion",
+      "pass": true
+    },
+    {
+      "code": "EXACT_QUALIFIED_PRIVATE_BODY_COPY",
+      "pass": true,
+      "detail": {
+        "supplier": {
+          "bytes": 23729,
+          "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26",
+          "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300"
+        },
+        "supplier_name": "inputWindow_constant",
+        "copied_name": "window_constant"
+      }
+    }
+  ],
+  "check_count": 58,
+  "all_pass": true,
+  "qualification": "These are previously published source changes, not newly invented repairs. Every public declaration, statement, proof and definition is byte-identical between the rejected original and its accepted successor. Only the enumerated private-proof spans and one private-helper explanation differ. Original source-status comments remain literal. Historical compiler/axiom outcomes do not supply current canonical or official same-object replay credit.",
+  "source_selection": "PROPOSED_EXPLICIT_SUCCESSOR_SELECTION_PENDING_COMPLETE_STATUS_PACKET_AND_ROOT_REVIEW",
+  "actual_compilation": false
+}

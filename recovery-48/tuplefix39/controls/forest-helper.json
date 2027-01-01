@@ -1,0 +1,13 @@
+return function completeForest(H,T,rows){
+ const dirs=new Map([["",new Map()]]),seen=new Set();
+ for(const row of rows){
+  if(typeof row.path!=="string"||!row.path||row.path.startsWith("/")||row.path.split("/").some(x=>!x||x==="."||x==="..")||seen.has(row.path)||row.type!=="blob"||!["100644","100755"].includes(row.mode)||!/^[0-9a-f]{40}$/.test(row.git_blob)||!Number.isSafeInteger(row.bytes)||row.bytes<0)throw Error("TYPED_LEAF");
+  seen.add(row.path);const parts=row.path.split("/");let parent="";
+  for(let i=0;i<parts.length-1;i++){const next=parts.slice(0,i+1).join("/");if(!dirs.has(next))dirs.set(next,new Map());parent=next;}
+  const name=parts[parts.length-1];dirs.get(parent).set(name,{path:name,mode:row.mode,type:"blob",sha:row.git_blob});
+ }
+ const order=[...dirs.keys()].sort((a,b)=>(b?b.split("/").length:0)-(a?a.split("/").length:0)||(a<b?-1:a>b?1:0));
+ const results=new Map();
+ for(const path of order){const entries=[...dirs.get(path).values()];const identity=T(H,entries);const record={path,sha:identity.sha,entries:entries.slice().sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)};results.set(path,record);if(path){const at=path.lastIndexOf("/"),parent=at<0?"":path.slice(0,at),name=path.slice(at+1);dirs.get(parent).set(name,{path:name,mode:"040000",type:"tree",sha:identity.sha});}}
+ return [...results.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+};

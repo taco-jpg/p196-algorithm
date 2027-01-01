@@ -1,0 +1,89 @@
+return function renderValidationOnly(H, workflowRaw, oldConfigRaw, oldPlanRaw, configRaw, planRaw, selectionRaw) {
+  const inputs = [
+    ["workflow",workflowRaw,"c285fbc2f3ef480e79967dec90de9a17a4fd7a63"],
+    ["old-config",oldConfigRaw,"37317e3b4168dc6062391147a32ff25a91ea23ee"],
+    ["old-plan",oldPlanRaw,"f740301e599517ff88b93382bf92ddd6d3309b1c"],
+    ["config",configRaw,"97013616a8fea36554b4b8ba9d998984c2afa965"],
+    ["plan",planRaw,"de8ea3f66f441ede9631790d4c8e8293e7e44348"],
+    ["selection",selectionRaw,"2c3a09d5f69d8b975ef4d607cc768eda04399a59"]
+  ];
+  const checked=[];
+  const need=(value,label)=>{if(!value)throw Error(label);checked.push(label);};
+  for(const [role,raw,sha] of inputs)need(typeof raw==="string"&&H.pin(raw).git_blob===sha,"exact "+role);
+  const oldConfig=JSON.parse(oldConfigRaw),oldPlan=JSON.parse(oldPlanRaw),config=JSON.parse(configRaw),plan=JSON.parse(planRaw),selection=JSON.parse(selectionRaw);
+  const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==="object"?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
+  const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  const target={commit:"9d2ea7767e50b3f4494d81e620ed6aeb817bf767",tree:"b10ffcbab8ee555e9290c5d72f2ccc442722d888"};
+  need(eq(config.target,target)&&eq(plan.target,target)&&eq(selection.target,target),"exact target");
+  need(config.mode==="final-maintenance"&&config.remote_writes===false&&plan.remote_writes===false&&plan.native_commands===false&&plan.private_controllers===false,"validation authority boundary");
+  need(config.commands.length===39&&oldConfig.commands.length===39,"39 commands");
+  config.commands.forEach((command,i)=>{
+    need(command.stage===oldConfig.commands[i].stage&&command.critical===oldConfig.commands[i].critical,"literal stage and critical "+i);
+    if(i>0)need(eq(command.argv,oldConfig.commands[i].argv),"literal argv "+i);
+  });
+  const owned=config.commands[0].argv;
+  need(owned.length===5&&owned.slice(0,4).join(" ")==="python3 -I -B -c","owned command");
+  need(owned[4].includes("suite.countTestCases()==108")&&owned[4].includes("result.testsRun==108")&&owned[4].includes("not result.skipped")&&owned[4].includes("not result.expectedFailures")&&owned[4].includes("not result.unexpectedSuccesses"),"strict 108 outcome");
+  need(eq(plan.limits,oldPlan.limits)&&plan.limits.manifest_bytes===100663296&&plan.limits.tracked_paths===120000&&plan.limits.evidence_bytes===2147483648,"literal resource caps");
+  need(selection.new_extensions.length===12&&plan.extensions.length===21&&oldPlan.extensions.length===9,"finite extension domain");
+  need(eq(plan.extensions.slice(0,9),oldPlan.extensions),"literal prior extension selection");
+  const oldPairs=Array.from(workflowRaw.matchAll(/rev-parse '([0-9a-f]{40})\^\{tree\}'\)" = ([0-9a-f]{40})/g),m=>({commit:m[1],tree:m[2]}));
+  need(oldPairs.length===10&&new Set(oldPairs.map(p=>p.commit)).size===10,"ten literal predecessor assertions");
+  const pairs=oldPairs.slice();
+  const add=(pair)=>{
+    need(pair&&/^[0-9a-f]{40}$/.test(pair.commit)&&/^[0-9a-f]{40}$/.test(pair.tree),"typed fetch pair");
+    const existing=pairs.find(p=>p.commit===pair.commit);
+    if(existing)need(existing.tree===pair.tree,"consistent repeated tree");
+    else pairs.push({commit:pair.commit,tree:pair.tree});
+  };
+  add(oldConfig.target);
+  let previous=oldConfig.target;
+  selection.new_extensions.forEach((record,i)=>{
+    need(eq(H.pin(record.body),record.identity),"whole extension "+i);
+    need(eq(plan.extensions[9+i],{file:record.file,identity:record.identity,mode:"100644"}),"plan extension "+i);
+    const body=JSON.parse(record.body);
+    need(eq(body.source,previous),"ordered extension source "+i);
+    add(body.source);add(body.target);previous=body.target;
+  });
+  need(eq(previous,target)&&pairs.length===23,"complete 23-object closure");
+  const prefix='          git -C "$GITHUB_WORKSPACE/public-source" fetch --no-tags --depth=1 origin ';
+  const start=workflowRaw.indexOf(prefix),end=workflowRaw.indexOf("      - name: Run owned cases",start);
+  need(start>=0&&end>start&&workflowRaw.indexOf(prefix,start+1)===-1,"one bounded fetch region");
+  const oldFetch=workflowRaw.slice(start,end);
+  const originalLine=prefix+oldPairs.map(p=>p.commit).join(" ")+"\n";
+  need(oldFetch.startsWith(originalLine)&&oldFetch.trimEnd().split("\n").length===11,"literal batched predecessor fetch");
+  const fetchText=prefix+pairs.map(p=>p.commit).join(" ")+"\n"+pairs.map(p=>'          test "$(git -C "$GITHUB_WORKSPACE/public-source" rev-parse \''+p.commit+'^{tree}\')" = '+p.tree+"\n").join("");
+  const oldCheckout="          ref: "+oldConfig.target.commit+"\n";
+  const newCheckout="          ref: "+target.commit+"\n";
+  const oldDigest=H.pin(oldConfigRaw).sha256,newDigest=H.pin(configRaw).sha256;
+  const changes=[
+    {label:"physical checkout target",before:oldCheckout,after:newCheckout},
+    {label:"complete batched fetch and tree assertions",before:oldFetch,after:fetchText},
+    {label:"exact configuration digest",before:oldDigest,after:newDigest}
+  ];
+  let result=workflowRaw;
+  const spans=[];
+  for(const change of changes){
+    const offset=result.indexOf(change.before);
+    need(offset>=0&&result.indexOf(change.before,offset+change.before.length)===-1,"one replacement "+change.label);
+    spans.push({...change,offset_utf16:offset,offset_utf8:H.utf8(result.slice(0,offset)).length,before_identity:H.pin(change.before),after_identity:H.pin(change.after)});
+    result=result.slice(0,offset)+change.after+result.slice(offset+change.before.length);
+  }
+  let inverse=result;
+  for(const change of spans.slice().reverse()){
+    need(inverse.slice(change.offset_utf16,change.offset_utf16+change.after.length)===change.after,"exact inverse span "+change.label);
+    inverse=inverse.slice(0,change.offset_utf16)+change.before+inverse.slice(change.offset_utf16+change.after.length);
+  }
+  need(inverse===workflowRaw,"whole workflow inverse");
+  const lines=result.split("\n"),blocks=[];
+  for(let i=0;i<lines.length;i++)if(lines[i]==="        run: |"){
+    const text=[];let j=i+1;for(;j<lines.length&&(lines[j].startsWith("          ")||lines[j]==="");j++)text.push(lines[j].slice(10));
+    blocks.push(H.utf8(text.join("\n")+"\n").length);
+  }
+  need(blocks.length===3&&blocks.every(n=>n<=21000),"bounded complete run blocks");
+  need(result.includes("  contents: read\n")&&!result.includes("contents: write")&&!result.includes("secrets.")&&!result.includes("github.token"),"read-only workflow credentials");
+  need(!/publish_public_outputs|run_public_publisher_cases|RootINPUT|root-input|ROOT_INPUT/.test(result),"no publisher workflow route");
+  need(config.commands.every(command=>!command.argv.some(arg=>/publish_public_outputs|run_public_publisher_cases|RootINPUT|root-input|ROOT_INPUT/.test(arg))),"no publisher selected command");
+  need((result.match(/persist-credentials: false/g)||[]).length===2,"two credential-free checkouts");
+  return {schema:"p196.final39-validation-workflow-render.v1",workflow:result,identity:H.pin(result),before:H.pin(workflowRaw),spans,fetch_pairs:pairs,run_block_bytes:blocks,checks:checked,validation_only:true,actual_108_cases:null,actual_map_fit:null,actual_39_commands:null,publication_authority:null,native_acceptance:null};
+};

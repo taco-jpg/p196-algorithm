@@ -1,0 +1,27 @@
+return function auditExtensionTupleDomain(H,file,expected,raw) {
+"use strict";
+let checks=0,tuples=0;const need=(ok,label)=>{checks++;if(!ok)throw Error(file+": "+label);};
+const samePin=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+need(typeof raw==="string"&&samePin(H.pin(raw),expected),"complete immutable bytes");
+const x=JSON.parse(raw),seen=new Set(),counts={A:0,M:0,R:0};
+const safe=p=>typeof p==="string"&&p&&!p.startsWith("/")&&!p.includes("\\")&&!p.includes("\0")&&p.split("/").every(s=>s&&s!=="."&&s!=="..");
+const pair=p=>p&&typeof p.commit==="string"&&typeof p.tree==="string"&&/^[0-9a-f]{40}$/.test(p.commit)&&/^[0-9a-f]{40}$/.test(p.tree);
+need(x.schema==="p196.public-manifest-binding-cli.v1.extension"&&pair(x.source)&&pair(x.target),"exact schema and physical pairs");
+need(Array.isArray(x.operations)&&x.operations.length>0,"nonempty operations");
+function tuple(t,label){
+ need(t&&typeof t==="object"&&!Array.isArray(t)&&Object.keys(t).sort().join(",")==="bytes,git_blob,mode,type",label+" exact four-key domain");
+ need(["100644","100755"].includes(t.mode)&&t.type==="blob"&&typeof t.git_blob==="string"&&/^[0-9a-f]{40}$/.test(t.git_blob)&&Number.isSafeInteger(t.bytes)&&t.bytes>=0,label+" exact scalar types");
+ tuples++;
+}
+const equal=(a,b)=>["mode","type","git_blob","bytes"].every(k=>a[k]===b[k]);
+for(let i=0;i<x.operations.length;i++){
+ const op=x.operations[i];need(["A","M","R"].includes(op.operation),"operation domain "+i);
+ need(safe(op.path)&&op.path!=="docs/history/physical_migration.json"&&!seen.has(op.path),"unique safe path "+i);seen.add(op.path);
+ tuple(op.after,"after "+i);
+ if(op.operation==="A")need(op.before==null,"addition absent before "+i);
+ else {tuple(op.before,"before "+i);need(op.operation==="R"?equal(op.before,op.after):!equal(op.before,op.after),"literal operation semantics "+i);}
+ if(op.operation==="R"){need(safe(op.destination)&&!seen.has(op.destination)&&op.destination!=="docs/history/physical_migration.json","safe distinct relocation "+i);seen.add(op.destination);}
+ counts[op.operation]++;
+}
+return {schema:"p196.public-extension.exact-four-key-domain-audit.v1",status:"PASS",file,identity:H.pin(raw),source:x.source,target:x.target,operations:x.operations.length,tuples,delta:counts,check_count:checks,operation_identity:H.pin(JSON.stringify(x.operations)),rules:["complete immutable wrapper","source/target pair","only A/M/R","exact four-key before/after tuples","typed regular Git blobs","safe unique paths","no self-map edit","literal relocation contents","no equality-only modification"],qualification:"Complete selected wrapper tuple-domain and local operation validation. No actual Python execution or independent whole physical census is claimed."};
+};

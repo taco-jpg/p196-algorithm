@@ -1,0 +1,76 @@
+name: Fresh canonical33 public verification
+on:
+  push:
+    branches:
+      - organization/synthetic-migration-fixtures-01
+    paths:
+      - .github/workflows/verify-public-p196-canonical-delta.yml
+      - .github/public-p196-canonical-delta/**
+permissions:
+  contents: read
+concurrency:
+  group: p196-canonical33-65c44c4c8efc03545ac181d06e017a959db26262
+  cancel-in-progress: false
+jobs:
+  delta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out immutable additive controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: canonical-controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/public-p196-canonical-delta/
+      - name: Check out the exact additive source and its parent
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 65c44c4c8efc03545ac181d06e017a959db26262
+          path: canonical-source
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lean/
+            /tools/verify.py
+            /tools/lean_source.py
+            /tools/registry_fragments.py
+            /.gitattributes
+            /AGENTS.md
+      - name: Authenticate controls and run24 cases then fresh52 native closure
+        id: native
+        timeout-minutes: 350
+        run: |
+          set -euo pipefail
+          driver="$GITHUB_WORKSPACE/canonical-controls/.github/public-p196-canonical-delta/canonical_delta_verify.py"
+          printf '%s  %s\n' 'f4a2e6da3a8135ce28c29dd73abfeffadb461bd59963c2b0b28a7f7807e020b9' "$driver" | sha256sum --check --strict
+          python3 -I -B "$driver" --repo "$GITHUB_WORKSPACE/canonical-source" --evidence "$RUNNER_TEMP/p196-canonical-delta-evidence" --manifest-sha256 7e12404a224b49d81768d07ae293ad32d1a97dc5e72e845bef2675741b358c14
+      - name: Retain complete successful52 object and trace bytes
+        if: success()
+        timeout-minutes: 6
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-canonical33-objects-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-canonical-delta-runtime/canonical-objects
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
+      - name: Retain complete diagnostics for every outcome
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-canonical33-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-canonical-delta-evidence
+            ${{ runner.temp }}/p196-canonical-delta-runtime/diagnostic-census.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false

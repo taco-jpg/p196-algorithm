@@ -1,0 +1,75 @@
+return function tupleConstructorRegressions(H, beforeComposerRaw, composerRaw, oldPlanRaw, oldConfigRaw, beforeSelectionRaw, selectionRaw) {
+"use strict";
+const oldBuild=new Function(beforeComposerRaw)(),build=new Function(composerRaw)();
+const old=JSON.parse(beforeSelectionRaw),base=JSON.parse(selectionRaw),checks=[],models=[];
+const need=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);};
+const pinEq=(a,b)=>["bytes","git_blob","sha256"].every(k=>a[k]===b[k]);
+const call=s=>build(H,oldPlanRaw,oldConfigRaw,s);
+function changed(i,change){
+ const record=base.new_extensions[i],v=JSON.parse(record.body);
+ change(v);
+ const body=JSON.stringify(v,null,2)+"\n",records=base.new_extensions.slice();
+ records[i]={...record,body,identity:H.pin(body)};
+ return {...base,new_extensions:records};
+}
+function positive(name,s){
+ const r=call(s);
+ need(r.summary.commands===39&&r.summary.case_count===108&&r.summary.origin_owners===24&&r.summary.manifest_bytes===100663296,name+": complete preserved gates");
+ need(JSON.stringify(JSON.parse(r.config.body).commands)===JSON.stringify(JSON.parse(call(base).config.body).commands),name+": all command vectors literal");
+ models.push({name,status:"PASS",actual_JS_composer_invoked:true,plan:r.plan.identity,config:r.config.identity});
+ return r;
+}
+function negative(name,s,label="EXACT_GIT_TUPLES"){
+ let message=null;try{call(s);}catch(error){message=String(error.message);}
+ need(message===label,name+": exact refusal");
+ models.push({name,status:"REFUSED",actual_JS_composer_invoked:true,expected_error:label,observed_error:message});
+}
+const original=oldBuild(H,oldPlanRaw,oldConfigRaw,old);
+need(original.plan.identity.git_blob==="de8ea3f66f441ede9631790d4c8e8293e7e44348"&&original.config.identity.git_blob==="97013616a8fea36554b4b8ba9d998984c2afa965","literal failed predecessor reproduced");
+const current=positive("complete corrected actual twelve-extension selection",base);
+const oldWithCorrected=oldBuild(H,oldPlanRaw,oldConfigRaw,base);
+need(pinEq(current.plan.identity,oldWithCorrected.plan.identity)&&pinEq(current.config.identity,oldWithCorrected.config.identity),"new composer changes validation only, not selected output semantics");
+negative("complete original decorated selection",old);
+for(const i of [10,11]){
+ const records=base.new_extensions.slice();records[i]=old.new_extensions[i];
+ negative("one original decorated wrapper "+i,{...base,new_extensions:records});
+ const value=JSON.parse(base.new_extensions[i].body);
+ for(let j=0;j<value.operations.length;j++)for(const slot of ["before","after"])if(value.operations[j][slot]){
+  negative("decorated actual tuple "+i+"/"+j+"/"+slot,changed(i,v=>{v.operations[j][slot].sha256="a".repeat(64);}));
+ }
+}
+const alters=[
+ ["unknown field",t=>{t.provider="unselected";}],
+ ["missing mode",t=>{delete t.mode;}],
+ ["missing type",t=>{delete t.type;}],
+ ["missing blob",t=>{delete t.git_blob;}],
+ ["missing bytes",t=>{delete t.bytes;}],
+ ["boolean bytes",t=>{t.bytes=true;}],
+ ["fractional bytes",t=>{t.bytes=1.5;}],
+ ["negative bytes",t=>{t.bytes=-1;}],
+ ["unsafe integer bytes",t=>{t.bytes=9007199254740992;}],
+ ["string bytes",t=>{t.bytes=String(t.bytes);}],
+ ["numeric identity",t=>{t.git_blob=123456789;}],
+ ["uppercase identity",t=>{t.git_blob=t.git_blob.toUpperCase();}],
+ ["wrong identity length",t=>{t.git_blob="a".repeat(39);}],
+ ["tree type",t=>{t.type="tree";}],
+ ["symlink mode",t=>{t.mode="120000";}]
+];
+for(const [name,edit]of alters)negative(name,changed(10,v=>edit(v.operations[0].after)));
+negative("null after tuple",changed(10,v=>{v.operations[0].after=null;}));
+negative("array after tuple",changed(10,v=>{v.operations[0].after=[];}));
+negative("modification missing before",changed(10,v=>{delete v.operations[0].before;}));
+negative("addition with claimed before",changed(11,v=>{v.operations[2].before={...v.operations[2].after};}));
+negative("unselected deletion operation",changed(10,v=>{v.operations[0].operation="D";}),"NO_DELETIONS");
+const invalidWhole={...base,new_extensions:base.new_extensions.slice()};
+invalidWhole.new_extensions[10]={...base.new_extensions[10],body:base.new_extensions[10].body+" "};
+negative("whole wrapper identity mismatch",invalidWhole,"EXTENSION_WHOLE");
+const keyOrder=changed(10,v=>{
+ for(const op of v.operations)for(const slot of ["before","after"])if(op[slot])op[slot]=Object.fromEntries(Object.entries(op[slot]).reverse());
+});
+positive("four-key tuple order is semantically irrelevant",keyOrder);
+positive("explicit null addition before",changed(11,v=>{v.operations[2].before=null;}));
+need(models.filter(x=>x.status==="PASS").length===3,"three meaningful positive models");
+need(models.every(x=>x.actual_JS_composer_invoked),"all models execute actual constructor");
+return {schema:"p196.final39-exact-tuple-constructor-regressions.v1",status:"PASS",inputs:{before_composer:H.pin(beforeComposerRaw),composer:H.pin(composerRaw),old_plan:H.pin(oldPlanRaw),old_config:H.pin(oldConfigRaw),before_selection:H.pin(beforeSelectionRaw),selection:H.pin(selectionRaw)},checks,check_count:checks.length,models,model_count:models.length,outputs:{plan:current.plan.identity,config:current.config.identity},qualification:"Actual JavaScript constructor calls on the complete immutable selected extension sequence. This is not a Python core execution, full-tree replay or maintenance result. Integer-valued JSON floats are not a distinct JavaScript Number type; the unchanged Python typed_tree still independently enforces exact int bytes. No current runtime success or publication authority is supplied."};
+};
