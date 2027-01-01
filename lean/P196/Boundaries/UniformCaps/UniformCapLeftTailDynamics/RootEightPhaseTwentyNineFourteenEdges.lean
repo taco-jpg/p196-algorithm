@@ -164,6 +164,7 @@ private theorem fourteen_phase24_small_second
     (hc : (x+k)/10=1) (hr : r=x%10+(x+k)%10)
     (hy : y=(r+1)%10+(2*p+2+(r+e)/10)%10) :
     (p=6 → y≤8) ∧ (p=7 → y≤10) := by
+  have _ := hp
   have hx9 : 9≤x := by omega
   by_cases h9 : x=9
   · have hk1 : k=1 := by omega

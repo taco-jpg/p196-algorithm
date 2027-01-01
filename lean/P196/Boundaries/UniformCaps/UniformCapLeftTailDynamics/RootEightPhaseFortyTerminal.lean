@@ -106,7 +106,7 @@ theorem returning_phase37_forty_terminal_trace
   have hdrop37 : (Q 37).dropLast=8::T.dropLast := by
     rw [hword37,List.dropLast_concat]
   have hc37 : exitCarry (Q 37).dropLast 0=exitCarry T.dropLast 0 := by
-    simpa only [hdrop37,exitCarry]
+    simp only [hdrop37,exitCarry]
   exact ⟨ht,T,R,L,h37,hT,hTne,hT0,hTr,rfl,hR,h38,rfl,hL,hrow39,
     hL0,hLr,hrow40,hQ40,h37one,h37zero,hp,hs.2,hlast37,hc37⟩
 
