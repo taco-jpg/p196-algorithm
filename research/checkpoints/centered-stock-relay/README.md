@@ -21,3 +21,7 @@ Source Git blobs 094db366945652bf40a87d6d6115d0d86435de61 and da5a2e034a8844c851
 ## P29 charge-neutral odd relay
 
 `P29NeutralOddRelay.lean` exact blob 825dd6e6109a599758e75a52b43ffb4427d60883 independently strict Lean 4.19.0 and official lean4checker PASS, six endpoints (propext/Quot.sound only, neutrality axiom-free). Actual phase0 arbitrary u,v,w: P29·9^(u+5)·revCompP29·18^(v+5)·compP29·9^(w+5)·[4,4,14], true odd center16, two genuine F steps produce a centered nine stock then a zero stock of length w+12 and centers 14 then 10, with left nine stock u+13 and old eighteen stock unchanged. The inner chamber charge is zero throughout. This is a genuine finite relay with nonzero center but not an infinite regenerative return. Replay with the verified SingletonRelay and split original multiwall dependency.
+
+## Rootlessness of the phase-zero odd relay
+
+`Recovery962P29RelayRootless.lean` exact blob 6213b69cbb978b81163861b68bfbb7ffc07fbefb independently strict Lean 4.19.0 and official lean4checker PASS, two endpoints only propext/Quot.sound. `rootless` proves that for all u,v,w no original CompleteStep can reach the phase-zero P29NeutralOddRelay source. Exact inverse finite automata for all stock widths and true terminal eliminate every possible predecessor. This forbids a recurrence to this exact source family, not a Lychrel seed beginning there and following a different forward invariant. Alternative guard and stock families remain open.
