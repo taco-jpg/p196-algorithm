@@ -337,7 +337,8 @@ theorem refine_same_actual_nongrowing_source
   have sourceF := second_nongrowing_source (columnSum f W) W a abit adF
     (by omega) modeF imageF
   have zero : a=0 := by
-    by_contra nonzero
+    apply Classical.byContradiction
+    intro nonzero
     have one : a=1 := by omega
     subst a
     exact actual_two_ten_seventeen_fourteen_zero_impossible
