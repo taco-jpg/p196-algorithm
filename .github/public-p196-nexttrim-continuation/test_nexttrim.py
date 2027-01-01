@@ -29,10 +29,10 @@ import unittest
 import zipfile
 from unittest import mock
 
-NATIVE_PIN={"bytes":28809,"sha256":"62dc3f8dc2d16cec6b7d838addff3391188b3bbc7a813f772a98cb54507c5bb8","git_blob":"b07509399c65a055fee4dcdad1c3d6428c78ee80"}
+NATIVE_PIN={"bytes":29080,"sha256":"2f0c77bd2ec68f3cfd322242bd9406d4f04b512455e69b6b8a3bd1eb4a86a913","git_blob":"1d35487e2a3ebedfedf7d2f6e4089079db44a058"}
 CORE_PIN={"bytes":35420,"sha256":"d2fdeada9cb9948bc4b9c7895bc95eb0a18837c1dd6f2ca9b79587a4828ad1e6","git_blob":"17f9ad63cd0df6358f4eb017da85eec08ca46932"}
 TRANSPORT_PIN={"bytes":22342,"sha256":"ef927c9da22c1d45cf16696f84edb2ed7e936e5b33022de7c0089289385d4b5a","git_blob":"47d8c4cfed25abfd8b13632c4809d5d2925fe4e1"}
-DELIVERY_PIN={"bytes":4470,"sha256":"3161ef36f9ff5f8a060a45422f4c5c5d99c9f77f243a360786833fa9d61bd15b","git_blob":"1fd74a38b9b87607b02b2eb9876fac119079d5d9"}
+DELIVERY_PIN={"bytes":4470,"sha256":"f4b7ac27a8f564b59533f82aa71361447ce0aab7b2a33fdaa1a80ac1ff51d79d","git_blob":"54ad1afd52361be30351d1a5a2736e537d4affcb"}
 N=B.local_module("nexttrim_native.py",NATIVE_PIN)
 R=B.local_module("nexttrim_core.py",CORE_PIN)
 X=B.local_module("nexttrim_transport.py",TRANSPORT_PIN)
@@ -61,7 +61,7 @@ def synthetic_authority(cfg):
       "validated_prior_compilation_modules":1033,"fresh_suffix_compilations":6493,
       "fresh_same_object_replays":7526,"literal_audits":5,
       "expected_ci_parents":["1"*40],"expected_workflow":N.WORKFLOW,
-      "expected_run_number":5,"expected_attempt":1,
+      "expected_run_number":6,"expected_attempt":1,
       "source_actual":cfg["current_actual"],"source_repair_actual":cfg["source_repair_actual"],
       "root_review":C.pin(b"UNIT FIXTURE ONLY; NO ROOT GRANT"),
       "native_acceptance":None,"remote_ref_writes":False,"early_source_precheck":cfg["early_precheck"],
@@ -686,6 +686,7 @@ class NextTrimContinuationTests(unittest.TestCase):
         self.assertEqual(value["run4_request_counts_before"],{"18411855226":0,"18410468481":0})
         self.assertEqual(value["ordinary_same_run_product_downloads_before"],{"18411855226":1})
 
+class OwnedResult(unittest.TextTestResult):
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs);self.started=[];self.passed=[]
     def startTest(self,test):

@@ -22,7 +22,7 @@ B=bootstrap();C,P,S,R2,X2=B.C,B.P,B.S,B.R2,B.X2
 
 import argparse
 
-NATIVE_PIN={"bytes":28809,"sha256":"62dc3f8dc2d16cec6b7d838addff3391188b3bbc7a813f772a98cb54507c5bb8","git_blob":"b07509399c65a055fee4dcdad1c3d6428c78ee80"}
+NATIVE_PIN={"bytes":29080,"sha256":"2f0c77bd2ec68f3cfd322242bd9406d4f04b512455e69b6b8a3bd1eb4a86a913","git_blob":"1d35487e2a3ebedfedf7d2f6e4089079db44a058"}
 CORE_PIN={"bytes":35420,"sha256":"d2fdeada9cb9948bc4b9c7895bc95eb0a18837c1dd6f2ca9b79587a4828ad1e6","git_blob":"17f9ad63cd0df6358f4eb017da85eec08ca46932"}
 N=B.local_module("nexttrim_native.py",NATIVE_PIN)
 R=B.local_module("nexttrim_core.py",CORE_PIN)

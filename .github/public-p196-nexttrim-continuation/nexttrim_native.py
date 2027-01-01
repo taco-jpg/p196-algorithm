@@ -64,10 +64,13 @@ def root_authority(value,configuration,configuration_pin,controls_pin):
                "Typed exact and separately qualified acquisition counters")
     S.same(value["closed_older_request_counts"],{str(i):1 for i in R.CLOSED_ORIGINAL_IDS},
            "The fourteen older original acquisitions stay closed")
+    C.need(type(configuration.get("expected_run_number")) is int and configuration["expected_run_number"]==6
+           and type(configuration.get("expected_attempt")) is int and configuration["expected_attempt"]==1,
+           "Exact run6 attempt1 retry configuration")
     for key,want in (("original_LOG_requests_authorized",0),("run4_ZIP_requests_per_artifact_authorized",1),
                      ("validated_prior_compilation_modules",1033),("fresh_suffix_compilations",6493),
                      ("fresh_same_object_replays",7526),("literal_audits",5),
-                     ("expected_run_number",5),("expected_attempt",1)):
+                     ("expected_run_number",6),("expected_attempt",1)):
         C.need(type(value[key]) is int and value[key]==want,"Exact Root integer scope: "+key)
     C.need(value["repository"]==configuration["repository"] and value["branch"]==configuration["branch"]
            and value["expected_workflow"]==WORKFLOW and value["native_acceptance"] is None
