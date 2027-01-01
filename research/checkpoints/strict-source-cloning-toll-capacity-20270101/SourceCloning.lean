@@ -73,7 +73,11 @@ theorem image_outer_gate (x n : Nat) (d : Nat → Nat) (L : Nat)
   have hf := heq 0 hcan.1
   have ht := heq (L-1) (by have h := hcan.1; omega)
   unfold OuterGate
-  rcases hbranch with h | h <;> rcases h with ⟨_, h₁, h₂, h₃, h₄⟩ <;> omega
+  rcases hbranch with h | h
+  · rcases h with ⟨_, h₁, h₂, h₃, h₄⟩
+    omega
+  · rcases h with ⟨_, h₁, h₂, h₃⟩
+    omega
 
 /-- This gate certifies roots, not just nonpalindromicity. -/
 theorem root_of_outer_gate_failure (r : Nat) (d : Nat → Nat) (L : Nat)
@@ -195,6 +199,7 @@ theorem arbitrarily_wide_strict_sources {n : Nat}
     ∃ r, StrictSource r ∧ IsLychrel r ∧
       B ≤ DecimalQuantitativeMass.decimalLength r := by
   obtain ⟨d,L,hc⟩ := canonical_exists n hn
+  have hinit := hc.1
   let t := 4*B+8
   obtain ⟨e,W,he,hlower,_⟩ :=
     DecimalWidthGrowth.numeric_width_bounds n d L t hc
