@@ -1,0 +1,11 @@
+import P196.OriginalCountObserver.SubsetFibreInverse
+
+#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_fibre_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_target_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibreInverse.inverse_word_target_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibreInverse.restrict_fibre_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibreInverse.empty_hit_impossible

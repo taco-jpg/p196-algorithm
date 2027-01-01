@@ -1,0 +1,19 @@
+import P196.OriginalCountObserver.SubsetFibrePrefixMatching
+
+#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.matching_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.selected_word_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.one_prefix_solver_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_prefix_solver_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefix_solver_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.empty_matching_prunes
+
+#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefilter_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.two_echo_prefilter_exact
+
+#print axioms P196.OriginalCountObserver.SubsetFibrePrefixMatching.prefiltered_selected_word_exact
