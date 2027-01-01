@@ -53,3 +53,13 @@ For target 10R-1 the congruence is 11(10S-9)=0 mod 10R-1. If r even, gcd=1; j=19
 The two exact sign switches in section 3 supply variable-width nonpal target rows, and section 1 supplies the exact nonlinear carry congruence with any overlap width. Section 2 imposes finite terminal integration with new mod-9 payload, rather than repeating a ternary shadow. A viable return must use MULTIPLE nonuniform overlap carries with actual width correction and a nonzero physical carry safety witness at every F; or give a genuine coalescent representative at a larger stride with valid digit split, endpoint/center and signed residue closure. The one-overlap route is excluded. No global return, actual Lychrel seed, or Lean theorem is claimed.
 
 Evidence: companion check.py executes original integer reversal on representative widths m=4,6,12 and r=3,5,9, not a search; all printed checks passed. SHA256 2d3c57384bf6f866f447550d7ede2174ab4874433b2bb7c175012b54fa6db6ba. Lean 4.19 not installed in available runtime. No sorry/admit/native_decide or alternate reverse-add definition used.
+
+## Run 1 continuation (2027-01-01)
+
+Read [run1.md](run1.md) first before continuing this lane. New analytic results: the antisymmetric bounded signed-carry conservation kernel rules out multi-carry literal plus-to-plus stride +1 with an arbitrary overlap and a spill stopping before the effective middle (r-k-2t>=2). A distinct constructive plus-to-minus stride +1 family works for every even k>=4, even r>=k+2 and 1<=p<=k/2-1: exactly k-1 physical overlap carries, arbitrary complementary middle, growing quotient, and genuinely nonzero residue packet. The exact next row loses the attained minus factor, and a same-next plus-rank r+1 repair is impossible in this family. This is not an inductive return or an existence proof.
+
+- Derivation: commit f1cb6e47bb390ca4375ddb7d2ff7336762f3ce64.
+- [run1_check.py](run1_check.py): commit bb22031b13938c34065fd907a1e7ad533176978d, SHA256 b9f4a6f6f8efa64b18f2aa360583e34ca20ba9351cee7a7bbcf23bee18658447. Actual integer checks passed at four selected parameter instances, including k=80 and 79 carries; remote blob matches executed local file.
+- [Run1Arithmetic.lean.txt](Run1Arithmetic.lean.txt): commit 018a22b5143836850c977ae087688a0f937419fe. Uncompiled Std-only draft; compiler unavailable and network retrieval failed. No Lean acceptance is asserted.
+
+Next: derive an actual negative-source -> positive-target signed borrow-front switch with changing boundary residuals, or a long spill reaching the true center. Pursue an unequal-clock return to a new cap packet from the explicit quadratic Z in run1.md; require physical digit validity and a safe prefix. Do not repeat the completed short-spill exclusion or increase finite grids.
