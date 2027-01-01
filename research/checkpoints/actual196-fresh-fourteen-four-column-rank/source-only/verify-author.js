@@ -27,7 +27,7 @@ module.exports=function(I,H,R){
  check("original short-width decision",I.source.includes("ShortDescentK 4 rankTree := by\n  apply shortDescentK_of_all\n  decide"));
  check("rank cap includes every node",I.source.includes("rankTree.All (fun _ r => r≤6) := by\n  decide"));
  check("all seven original seed endpoints checked",I.source.includes("(List.range 7).all (fun t =>")&&I.source.includes("projectK 4 (iterPairs initialPair 3 t).2"));
- check("original canonical seed reused",I.source.includes("DecimalWidthGrowth.canonical196"));
+ check("original canonical seed reused",I.source.includes("initialCanonical"));
  check("original actual rank theorem reused",I.source.includes("actual_iterPairs_rank_k (by decide : 0<4)"));
  check("width equality from both original canonical rows",I.source.includes("decimalLength_of_canonical")&&I.source.includes("sameCanonical"));
  check("bounded canonical digit equality",I.source.includes("value_injective d e W can.2.1 sameCanonical.2.1"));
@@ -38,5 +38,15 @@ module.exports=function(I,H,R){
  check("whole exact reachable graph",order.length===11&&eq(order,I.closure.order)&&eq(edges,I.closure.project_edges)&&eq(runtime,I.closure.runtime_edges)&&holes.length===0);
  check("all10 original providers",I.closure.providers.length===10&&I.closure.pending.length===0);
  check("exact20 roles/19058606 bytes",I.closure.providers.reduce((n,p)=>n+p.source.bytes+p.object.bytes,0)===19058606);
+
+ const x=I.repair;check("recorded original source",eq(H(x.original_source),pin(x.original)));
+ check("exact two-call seed accessibility repair",x.original_source.split("DecimalWidthGrowth.canonical196").length===3&&x.original_source.replace("private def initialPair",x.adapter+"private def initialPair").replaceAll("DecimalWidthGrowth.canonical196","initialCanonical")===I.source);
+ check("four original public types unchanged",eq(R.declarations(x.original_source).filter(d=>d.visibility==="public"&&d.kind==="theorem").map(d=>[d.name,d.raw_type]),pub.map(d=>[d.name,d.raw_type])));
+ check("literal public audit unchanged",x.original_audit===I.audit);
+ check("literal accepted seed body reused",priv.find(d=>d.name==="initialCanonical").body===x.original_contract.body);
+ check("private seed exact original binding",x.original_contract.visibility==="private"&&eq(x.original_contract,I.bindings.contracts.find(c=>c.name==="DecimalWidthGrowth.canonical196")));
+ check("no guessed private reflection",!I.source.includes("mkPrivateNameCore")&&!I.source.includes("Lean.PrivateName"));
+ check("source repair precedes native",x.status==="STATIC_PEER_FOUND_PRE_NATIVE"&&x.original_provider_builds===0&&x.original_provider_replays===0);
+
  return{schema:"p196-fresh14-four-column-author-result-v1",status:checks.every(c=>c.ok)?"PASS":"FAIL",passed:checks.filter(c=>c.ok).length,failed:checks.filter(c=>!c.ok).length,checks,counts:{public_types:pub.length,ordered_callers:T.public_theorems.reduce((n,t)=>n+t.ordered_callers.length,0),private_declarations:priv.length,whole_suppliers:I.bindings.suppliers.length,complete_contracts:I.bindings.contracts.length,ranked_rows:66,ranked_edges:63,accepted_providers:10},qualification:"Complete source/API/graph/certificate-data author check only. The Lean source, short-width checks and seven seed checks are uncompiled. No accepted provider is rebuilt or replayed.",operations:{proof_execution:0,accepted_provider_builds:0,accepted_provider_replays:0}};
 };

@@ -178,6 +178,12 @@ private theorem short_rows_checked :
   apply shortDescentK_of_all
   decide
 
+private theorem initialCanonical : Canonical 196 DecimalWidthGrowth.digits196 3 := by
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro i hi
+  have he : i=0 ∨ i=1 ∨ i=2 := by omega
+  rcases he with rfl | rfl | rfl <;> decide
+
 private def initialPair : Nat → Nat :=
   columnSum DecimalWidthGrowth.digits196 3
 
@@ -195,10 +201,10 @@ private theorem supplied_actual_not_ranked
     (found : lookup rankTree (wordPrefix (columnSum d W) 4) = some r) : False := by
   have initialAdmissible : Admissible 3 initialPair :=
     canonical_admissible 196 DecimalWidthGrowth.digits196 3
-      DecimalWidthGrowth.canonical196
+      initialCanonical
   obtain ⟨e, represented, representation⟩ :=
     iterPairs_representation 196 DecimalWidthGrowth.digits196 initialPair 3 t
-      DecimalWidthGrowth.canonical196 (fun _ _ => rfl)
+      initialCanonical (fun _ _ => rfl)
   have width : (iterPairs initialPair 3 t).1 = W :=
     (DecimalQuantitativeMass.decimalLength_of_canonical
       (orbit 196 t) e (iterPairs initialPair 3 t).1 represented).symm.trans
