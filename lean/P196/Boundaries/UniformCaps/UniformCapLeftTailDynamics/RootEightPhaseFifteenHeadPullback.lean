@@ -49,6 +49,8 @@ theorem phase16_support_head_predecessor
     (hErev : exitCarry E.reverse 1=0)
     (hhead : E.headD 0∈[3,4,7,8,9]) :
     PhaseFifteenHeadState (B.headD 0) (exitCarry B.tail.reverse 1) := by
+  have _boundedE := hE
+  have _reverseExitE := hErev
   cases B with
   | nil => exact False.elim (hBne rfl)
   | cons x P =>

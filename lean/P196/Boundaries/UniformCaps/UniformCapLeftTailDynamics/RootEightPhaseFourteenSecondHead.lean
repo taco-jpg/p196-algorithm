@@ -27,7 +27,7 @@ theorem phase14_second_head_bound (U B : List Nat)
         simpa [phase14Prefix,digits,exitCarry,Nat.add_assoc,
           Nat.add_comm,Nat.add_left_comm] using congrArg List.length hmap
       have hzero : B.length=0 := by omega
-      exact False.elim (hB (List.length_eq_zero.mp hzero))
+      exact False.elim (hB (List.length_eq_zero_iff.mp hzero))
     | cons r T =>
       have hR : bounded (r::T) := by
         intro x hx

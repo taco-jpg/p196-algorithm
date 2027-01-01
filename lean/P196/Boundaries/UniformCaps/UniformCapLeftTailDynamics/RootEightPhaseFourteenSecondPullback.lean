@@ -66,7 +66,7 @@ theorem phase14_head_fourteen_second_pullback
         simpa [hUone,phase14Prefix,digits,exitCarry,Nat.add_assoc,
           Nat.add_comm,Nat.add_left_comm] using congrArg List.length hmap
       have hz : B.length=0 := by omega
-      exact False.elim (hBne (List.length_eq_zero.mp hz))
+      exact False.elim (hBne (List.length_eq_zero_iff.mp hz))
     | cons v X =>
       change exitCarry (v::X).reverse 0=0 at hVtail
       have hX : bounded X := by

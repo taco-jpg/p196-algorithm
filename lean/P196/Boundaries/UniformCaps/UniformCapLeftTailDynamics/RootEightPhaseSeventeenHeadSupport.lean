@@ -63,6 +63,7 @@ theorem phase16_eighteen_head_support
     (hmap : phase18Prefix U=A++[4])
     (hArev : exitCarry A.reverse 0=1) :
     E.headD 0∈[3,4,7,8,9] := by
+  have _boundedD := hD
   cases E with
   | nil =>
       change (1 : Nat)=0 at hErev

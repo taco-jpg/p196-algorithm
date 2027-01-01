@@ -182,7 +182,7 @@ private theorem double_high_last_chain
       rw [hUC]
       simp [N152CarrySeparation.NeutralRunInverse.aligned,digits_length]
     have hz : C.length=0 := by simpa only [he,List.length_nil] using hlen.symm
-    exact hCne (List.length_eq_zero.mp hz)
+    exact hCne (List.length_eq_zero_iff.mp hz)
   have hbC := exit_bound C.dropLast 1 (by decide) (drop_bound C hC hCne)
   have heU := aligned_last C 1 0 hCne
   rw [←hUC] at heU
