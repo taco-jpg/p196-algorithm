@@ -47,3 +47,8 @@ Earlier 17-clock local fission calendar FFFGGFFGFFFGFFFFG is physically impossib
 Local command python replay.py: PASS 260 full integer families, 3640 ordinary clocks, 35986 exact local charge checks.
 Tested replay.py SHA256 8cf6c211622ce19a25690dcd6853815690fd39e41adbd0a9482cc4b7fb161a39.
 ConcreteDraft.lean is only an uncompiled literal-check candidate. No Lean executable in the working runtime; no compilation, axiom audit, accepted formal theorem, or existence claim. Do not upgrade these results to Lean PASS.
+
+
+## 2027-01-01 correction: true width growth
+
+Retract all uses of n + rev(n) <= 2n, log10(2) as an upper bound on the cyclic growth density, and any claimed impossibility of a 3/7 calendar derived only from that inequality. Reversal can exceed its input (e.g. 19 -> 110). The actual head potential gives 2G - T <= 3, hence cyclic growth density <= 1/2. The old exploratory local search programs used a 0.30103 density filter; their negative search outcomes are only for that restricted domain and do not exclude admissible higher-density calendars. No part of the 14-clock transfer table, its exact head/center carry proof, its local signed-charge identities, or its stock-loss count relies on that incorrect bound. The 17-clock particular candidate's independent head-feasibility failure and the 25-clock bounded physical-synthesis failure retain their stated limited scope. In particular, the 3/7 local replication remains a legitimate candidate for physical contact-driven renewal, not a proven all-time construction.
