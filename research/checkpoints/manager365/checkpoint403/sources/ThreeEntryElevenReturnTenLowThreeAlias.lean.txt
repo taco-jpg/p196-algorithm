@@ -1,0 +1,151 @@
+import P196.Direct196Nongrowth.ThreeEntryElevenReturnTenFourthLower
+import P196.Direct196Nongrowth.ThreeEntryElevenReturnTenFreshLowFourth
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Only the SAME low A2=3 branch is consumed. The entire supplied c4c result
+is retained first. The A3=6/15 conditional forces the genuine U3=9
+reflected1/1 alias; it does not exclude either coefficient or assert a
+full-history realization. No count/raw wrapper or new selector is added.
+-/
+namespace Direct196Nongrowth.ThreeEntryElevenReturnTenLowThreeAlias
+
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open P196.Research.Actual196OuterTenTemporalEntry
+open Direct196Nongrowth.ThreeEntryElevenReturnEntryHistory
+open Direct196Nongrowth.ThreeEntryElevenReturnTenTwoHistory
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFreshGrowing
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFreshLowHistory
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFreshNineFourth
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFreshLowFourth
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFourthLower
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 8000000
+
+private structure GrowCell
+    (a lo hi delay loNext hiNext delayNext out : Nat) : Prop where
+  aBound : a ≤ 18
+  loBound : lo ≤ 1
+  hiBound : hi ≤ 1
+  loNextBound : loNext ≤ 1
+  hiNextBound : hiNext ≤ 1
+  ordinary : loNext = (a+lo)/10
+  reflected : hi = (a+hiNext)/10
+  delayed : delayNext = (a+hiNext)%10
+  emitted : out = (a+lo)%10+delay
+
+private theorem actual_grow_cell
+    (q : Nat → Nat) (K j out : Nat) (admissible : Admissible K q)
+    (room : j<K) (growing : carry q K=1) (map : nextColumns q K j=out) :
+    GrowCell (q j) (carry q j) (carry q (K-j)) (extended q K (K-j))
+      (carry q (j+1)) (carry q (K-(j+1)))
+      (extended q K (K-(j+1))) out := by
+  have bits := carry_bounded q K admissible.2.2.1
+  have cuts := folded_carry_transition q K j room admissible.2.2.2.1
+  have delayed := folded_delay_update q K j room admissible.2.2.2.1
+  have emitted := folded_emission_overflow q K j room growing
+  have index : K-1-j=K-(j+1) := by omega
+  rw [index] at cuts delayed
+  rw [map] at emitted
+  exact ⟨admissible.2.2.1 j room,bits j (by omega),
+    bits (K-j) (by omega),bits (j+1) (by omega),
+    bits (K-(j+1)) (by omega),cuts.1,cuts.2,delayed,emitted⟩
+
+theorem same_ten_fresh_low_three_alias_ports
+    (a s r W : Nat)
+    (fresh : TenFreshNineFourthAt a s r W)
+    (low : TenFreshLowHistoryAt a s r W 1) :
+    (TenFreshNineFourthAt a s r W ∧
+      TenFreshLowHistoryAt a s r W 1 ∧ TenFreshLowFourthCutsAt a 1) ∧
+    ActualColumns (s+1) 2=9 ∧ 2≤ActualColumns (s+1) 3 ∧
+    ((ActualColumns a 3=6 ∨ ActualColumns a 3=15) →
+      ActualColumns s 3=9 ∧
+      carry (ActualColumns s) (ActualWidth s-3)=1 ∧
+      carry (ActualColumns s) (ActualWidth s-4)=1 ∧
+      ActualColumns (s+1) 3=2) := by
+  have whole := same_ten_fresh_low_fourth_cuts a s r W 1 fresh low
+  have fourth := fresh.2.1
+  have history := fourth.1
+  have entry := fourth.2.1
+  have columns := fourth.2.2.1
+  have lower := same_ten_two_actual_fourth_lower s r W history entry columns
+  have held := fresh.1
+  have five := held.1.2.1
+  have nine := held.1.1.1
+  obtain ⟨asTime,widths,room,aHead,aGrowth,aSecond,aLowOne,aLowTwo,aHighOne,
+    aBetaTwo,aBetaThree,aCuts,aDelay,aAffine,aAlternatives,aNonNine,
+    sSecond,sLowTwo,sHighOne,sThird,sLowThree,sRefTwo,nextShift,
+    aReflected,aOrdinary,aDelayed,oneEmitted,twoEmitted⟩ := nine
+  have entryTime := entry.1.1
+  have uGrowing := entry.1.2.2.2.2.2.2.1
+  let M := ActualWidth a
+  let N := ActualWidth s
+  let K := ActualWidth r
+  let A := ActualColumns a
+  let U := ActualColumns s
+  let V := ActualColumns (s+1)
+  have aAd := history.2.1 a (by omega)
+  have uAd := history.2.1 s (by omega)
+  have aMap := history.2.2.1 a (by omega)
+  have uMap := history.2.2.1 s (by omega)
+  have aTime : a+1=s := by omega
+  have aRoom : 3<M := by
+    change 5≤M at five
+    omega
+  have uRoom : 3<N := by
+    change N=M+1 at widths
+    omega
+  change carry A M=1 at aGrowth
+  change carry U N=1 at uGrowing
+  have vWidth : ActualWidth (s+1)=N+1 := by
+    have step := uMap.1
+    rw [nextWidth,uGrowing] at step
+    simp only [Nat.one_ne_zero,if_false] at step
+    exact step
+  have au : nextColumns A M 3=U 3 := by
+    have step := aMap.2 3 (by rw [aTime]; exact uRoom)
+    rw [aTime] at step
+    exact step.symm
+  have uvTwo : nextColumns U N 2=V 2 := by
+    have step := uMap.2 2 (by rw [vWidth]; omega)
+    exact step.symm
+  have uvThree : nextColumns U N 3=V 3 := by
+    have step := uMap.2 3 (by rw [vWidth]; omega)
+    exact step.symm
+  have ac := actual_grow_cell A M 3 (U 3) aAd aRoom aGrowth au
+  have ucTwo := actual_grow_cell U N 2 (V 2) uAd (by omega) uGrowing uvTwo
+  have ucThree := actual_grow_cell U N 3 (V 3) uAd uRoom uGrowing uvThree
+  have aThree := low.2.2.2.2.1
+  change A 2=3 at aThree
+  change carry A 3=(A 2+1)/10 at aOrdinary
+  change carry A 3=carry A (M-2) at aCuts
+  change A 2+8=U 2+9*carry A (M-2) at aAffine
+  change extended A M (M-3)=(A 2+carry A (M-3))%10 at aDelayed
+  change carry U 3=1 at sLowThree
+  change V 2+2=U 2 at nextShift
+  have uTwo : U 2=11 := by omega
+  have vNine : V 2=9 := by omega
+  have lowerBound : 2≤V 3 := lower.2 vNine
+  refine ⟨whole,vNine,lowerBound,?_⟩
+  intro alternatives
+  have aReverse := ac.reflected
+  have aInner := ac.hiNextBound
+  have aEmission := ac.emitted
+  rw [aDelayed] at aEmission
+  have uNine : U 3=9 := by
+    rcases alternatives with six | fifteen <;> omega
+  have uReverse := ucThree.reflected
+  have uHighBound := ucThree.hiBound
+  have uInner := ucThree.hiNextBound
+  have uDelay := ucTwo.delayed
+  have uEmission := ucThree.emitted
+  rw [sLowThree,uDelay] at uEmission
+  have uHigh : carry U (N-3)=1 := by omega
+  have uNext : carry U (N-4)=1 := by omega
+  have vTwo : V 3=2 := by omega
+  exact ⟨uNine,uHigh,uNext,vTwo⟩
+
+end Direct196Nongrowth.ThreeEntryElevenReturnTenLowThreeAlias

@@ -1,0 +1,143 @@
+import P196.Direct196Nongrowth.ThreeEntryElevenReturnTenFreshNineFourth
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+A lower bound on the SAME generic V2=9 fourth cell.
+The complete earlier TenTwoActualFourthAt result is retained first.
+No fresh14 premise, raw/count selector, or whole-branch exclusion is added.
+-/
+namespace Direct196Nongrowth.ThreeEntryElevenReturnTenFourthLower
+
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open P196.Research.Actual196OuterTenTemporalEntry
+open Direct196Nongrowth.ThreeEntryElevenReturnEntryHistory
+open Direct196Nongrowth.ThreeEntryElevenReturnTenTwoHistory
+open Direct196Nongrowth.ThreeEntryElevenReturnTenFreshNineFourth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 8000000
+
+private structure FlatCell
+    (a lo hi loNext hiNext out : Nat) : Prop where
+  aBound : a ≤ 18
+  loBound : lo ≤ 1
+  hiBound : hi ≤ 1
+  loNextBound : loNext ≤ 1
+  hiNextBound : hiNext ≤ 1
+  ordinary : loNext = (a+lo)/10
+  reflected : hi = (a+hiNext)/10
+  emitted : out = (a+lo)%10+(a+hiNext)%10
+
+private theorem actual_flat_cell
+    (q : Nat → Nat) (K j out : Nat) (admissible : Admissible K q)
+    (room : j<K) (flat : carry q K=0) (map : nextColumns q K j=out) :
+    FlatCell (q j) (carry q j) (carry q (K-j))
+      (carry q (j+1)) (carry q (K-(j+1))) out := by
+  have bits := carry_bounded q K admissible.2.2.1
+  have cuts := folded_carry_transition q K j room admissible.2.2.2.1
+  have emitted := folded_emission_no_overflow q K j room
+    admissible.2.2.2.1 flat
+  have index : K-1-j=K-(j+1) := by omega
+  rw [index] at cuts emitted
+  rw [map] at emitted
+  exact ⟨admissible.2.2.1 j room,bits j (by omega),
+    bits (K-j) (by omega),bits (j+1) (by omega),
+    bits (K-(j+1)) (by omega),cuts.1,cuts.2,emitted⟩
+
+theorem same_ten_two_actual_fourth_lower
+    (s r W : Nat) (history : EntryHistoryData r) (entry : TenEntrySecond s r)
+    (columns : TenTwoExitColumnsAt (ActualWidth s) (ActualWidth r) W
+      (ActualColumns s) (ActualColumns (s+1)) (ActualColumns (s+2))
+      (ActualColumns (s+3)) (ActualColumns r) (ActualColumns (r+1))) :
+    TenTwoActualFourthAt s r W ∧
+      (ActualColumns (s+1) 2=9 → 2≤ActualColumns (s+1) 3) := by
+  have old := same_ten_two_actual_fourth_bounds s r W history entry columns
+  refine ⟨old,?_⟩
+  intro vNine
+  apply Classical.byContradiction
+  intro notLower
+  have originalColumns := columns
+  obtain ⟨room,width,kWidth,uSecond,vCases,uAffine,uCuts,uDelay,uRefTwo,
+    uRefThree,uCases,vLow,vHigh,xLow,yLow,xSecond,yEquation,sEquation,
+    pEquation,sOrdinary,sReflected,pLower,pUpper,sCases⟩ := originalColumns
+  have originalEntry := entry
+  obtain ⟨route,vSecond,vInner,xSecondEntry,xInner,ySecond,yInner,source⟩ :=
+    originalEntry
+  obtain ⟨time,uHead,vHead,xHead,yHead,sHead,uGrowing,vFlat,xFlat,yFlat,
+    vOuter,xOuter,yOuter,entryWidth⟩ := route
+  let K := ActualWidth r
+  let V := ActualColumns (s+1)
+  let X := ActualColumns (s+2)
+  let Y := ActualColumns (s+3)
+  have vAd := history.2.1 (s+1) (by omega)
+  have xAd := history.2.1 (s+2) (by omega)
+  have yAd := history.2.1 (s+3) (by omega)
+  have uMap := history.2.2.1 s (by omega)
+  have vMap := history.2.2.1 (s+1) (by omega)
+  have xMap := history.2.2.1 (s+2) (by omega)
+  change carry (ActualColumns s) (ActualWidth s)=1 at uGrowing
+  change carry V (ActualWidth (s+1))=0 at vFlat
+  change carry X (ActualWidth (s+2))=0 at xFlat
+  have vWidth : ActualWidth (s+1)=K := by
+    have step := uMap.1
+    rw [nextWidth,uGrowing] at step
+    simp only [Nat.one_ne_zero,if_false] at step
+    change ActualWidth s+1=K at width
+    omega
+  have xTime : (s+1)+1=s+2 := by omega
+  have yTime : (s+2)+1=s+3 := by omega
+  have xWidth : ActualWidth (s+2)=K := by
+    have step := vMap.1
+    rw [xTime,nextWidth,vFlat] at step
+    simp only [if_true] at step
+    omega
+  have yWidth : ActualWidth (s+3)=K := by
+    have step := xMap.1
+    rw [yTime,nextWidth,xFlat] at step
+    simp only [if_true] at step
+    omega
+  rw [vWidth] at vAd vFlat
+  rw [xWidth] at xAd xFlat
+  rw [yWidth] at yAd
+  have fourthRoom : 3<K := by
+    change ActualWidth s+1=K at width
+    omega
+  have vx : nextColumns V K 3=X 3 := by
+    have step := vMap.2 3 (by rw [xTime,xWidth]; exact fourthRoom)
+    rw [xTime,vWidth] at step
+    exact step.symm
+  have xy : nextColumns X K 3=Y 3 := by
+    have step := xMap.2 3 (by rw [yTime,yWidth]; exact fourthRoom)
+    rw [yTime,xWidth] at step
+    exact step.symm
+  have vc := actual_flat_cell V K 3 (X 3) vAd fourthRoom vFlat vx
+  have xc := actual_flat_cell X K 3 (Y 3) xAd fourthRoom xFlat xy
+  have yReflected :=
+    (folded_carry_transition Y K 3 fourthRoom yAd.2.2.2.1).2
+  have yInner := carry_bounded Y K yAd.2.2.1 (K-4) (by omega)
+  have reverseIndex : K-1-3=K-4 := by omega
+  rw [reverseIndex] at yReflected
+  change V 2=9 at vNine
+  change ¬2≤V 3 at notLower
+  change carry V 3=0 at vLow
+  change carry X 3=1 at xLow
+  change Y 2+19=4*(V 2)+carry X (K-3) at yEquation
+  change ActualColumns r 2+19=2*(Y 2)+carry Y (K-3) at sEquation
+  have vSmall : V 3≤1 := by omega
+  have vEmission := vc.emitted
+  have vInner := vc.hiNextBound
+  rw [vLow] at vEmission
+  have xSmall : X 3≤3 := by omega
+  have xReflected := xc.reflected
+  have xInner := xc.hiNextBound
+  have xHigh : carry X (K-3)=0 := by omega
+  have xEmission := xc.emitted
+  rw [xLow] at xEmission
+  have ySmall : Y 3≤8 := by omega
+  have yHigh : carry Y (K-3)=0 := by omega
+  have terminalFifteen : ActualColumns r 2=15 := by omega
+  rcases sCases with h7 | h8 | h9 | h16 | h17 | h18 <;> omega
+
+end Direct196Nongrowth.ThreeEntryElevenReturnTenFourthLower
