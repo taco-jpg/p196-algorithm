@@ -1,0 +1,193 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+Uncompiled Lean 4.19 checkpoint. No kernel pass is claimed.
+The paper full-word bridge from physical palindrome returns to ShortEdge
+is given in README.md; this file formalizes the local arithmetic, rank,
+exact return witnesses, and finite-hit tail extraction.
+-/
+
+namespace PalindromeFirstReturn1021
+
+open Lychrel196 DecimalDigits
+
+def rank (a b : Nat) : Nat :=
+  (match a with
+    | 1 => [4,3,2,2,1,5,4,2,0,0]
+    | 2 => [3,2,2,1,1,2,1,1,0,0]
+    | 3 => [4,2,1,2,1,0,0,0,0,0]
+    | 4 => [2,1,1,1,1,0,0,0,0,0]
+    | 5 => [4,3,6,3,1,3,2,5,1,0]
+    | 6 => [3,1,1,1,0,2,1,1,0,0]
+    | 7 => [4,6,1,0,0,3,2,0,0,0]
+    | 8 => [1,1,0,0,0,1,0,0,0,0]
+    | 9 => [1,0,0,0,0,0,0,0,0,0]
+    | _ => []).getD b 0
+
+def rotateDigit (a : Nat) : Nat := 2 * (a % 5) + a / 5
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem rank_bound_fin :
+    ∀ a b : Fin 10, rank a.val b.val ≤ 6 := by
+  decide
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem one_rank_fin :
+    ∀ a b : Fin 10, 0 < a.val → a.val ≤ 4 → b.val ≤ 4 →
+      rank (2 * a.val) (2 * b.val) < rank a.val b.val := by
+  decide
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem stay_rank_fin :
+    ∀ (a b : Fin 10) (e : Fin 2), 0 < a.val → a.val ≤ 2 →
+      b.val % 5 ≤ 2 →
+      rank (4 * a.val + b.val / 5)
+        (4 * (b.val % 5) + e.val) < rank a.val b.val := by
+  decide
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem grow_rank_fin :
+    ∀ a b : Fin 10, 5 ≤ a.val →
+      rotateDigit a.val + rotateDigit b.val ≤ 9 →
+      rank (rotateDigit a.val)
+        (rotateDigit a.val + rotateDigit b.val) < rank a.val b.val := by
+  decide
+
+abbrev Head := Nat × Nat
+
+inductive ShortEdge : Head → Head → Prop
+  | one (a b : Nat) (ha : 0 < a) (ha4 : a ≤ 4) (hb : b ≤ 4) :
+      ShortEdge (a,b) (2*a,2*b)
+  | stay (a b e : Nat) (ha : 0 < a) (ha2 : a ≤ 2) (hb : b ≤ 9)
+      (hb2 : b % 5 ≤ 2) (he : e ≤ 1) :
+      ShortEdge (a,b) (4*a+b/5,4*(b%5)+e)
+  | grow (a b : Nat) (ha : 5 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 9)
+      (hs : rotateDigit a + rotateDigit b ≤ 9) :
+      ShortEdge (a,b) (rotateDigit a,rotateDigit a + rotateDigit b)
+
+def headRank (h : Head) : Nat := rank h.1 h.2
+
+theorem edge_rank {x y : Head} (h : ShortEdge x y) :
+    headRank y < headRank x := by
+  cases h with
+  | one a b ha ha4 hb =>
+    exact one_rank_fin ⟨a, by omega⟩ ⟨b, by omega⟩ ha ha4 hb
+  | stay a b e ha ha2 hb hb2 he =>
+    exact stay_rank_fin ⟨a, by omega⟩ ⟨b, by omega⟩
+      ⟨e, by omega⟩ ha ha2 hb2
+  | grow a b ha ha9 hb hs =>
+    exact grow_rank_fin ⟨a, by omega⟩ ⟨b, by omega⟩ ha hs
+
+/-- Every finite chain, without any preselected chain-length cap. -/
+theorem chain_rank (h : Nat → Head) (n : Nat)
+    (edges : ∀ i, i < n → ShortEdge (h i) (h (i+1))) :
+    headRank (h n) + n ≤ headRank (h 0) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hp := ih (fun i hi => edges i (by omega))
+    have hs := edge_rank (edges n (by omega))
+    omega
+
+theorem chain_length_le_six (h : Nat → Head) (n : Nat)
+    (ha : (h 0).1 ≤ 9) (hb : (h 0).2 ≤ 9)
+    (edges : ∀ i, i < n → ShortEdge (h i) (h (i+1))) :
+    n ≤ 6 := by
+  have hr := chain_rank h n edges
+  have hbound : headRank (h 0) ≤ 6 :=
+    rank_bound_fin ⟨(h 0).1, by omega⟩ ⟨(h 0).2, by omega⟩
+  omega
+
+/-- An ordinary decimal column of the doubling of a symmetric word.
+The true carry is computed by DecimalDigits.carry, not selected freely. -/
+theorem double_column (d : Nat → Nat) (L i : Nat)
+    (hd : ∀ j, j < L → d j ≤ 9)
+    (hs : ∀ j, j < L → d j = d (L-1-j))
+    (hi : i < L) :
+    carry (columnSum d L) (i+1) = d i / 5 ∧
+    output (columnSum d L) i =
+      2 * (d i % 5) + carry (columnSum d L) i := by
+  have hdi := hd i hi
+  have hq : columnSum d L i = 2 * d i := by
+    simp only [columnSum, reflected, ← hs i hi]
+    omega
+  have hc := carry_bounded (columnSum d L) L
+    (columnSum_bounded d L hd) i (by omega)
+  have hc' := carry_bounded (columnSum d L) L
+    (columnSum_bounded d L hd) (i+1) (by omega)
+  have hy := output_bounded (columnSum d L) i
+  have he := column_equation (columnSum d L) i
+  rw [hq] at he
+  omega
+
+theorem stay_outer_not_eleven (a b : Nat)
+    (ha : 0 < a) (ha4 : a ≤ 4) (hb : b ≤ 9) :
+    4 * a + b / 5 ≠ 11 := by
+  omega
+
+theorem rotate_digit_bound (a : Nat) (ha : a ≤ 9) :
+    rotateDigit a ≤ 9 := by
+  unfold rotateDigit
+  omega
+
+def FirstReturn (p q t : Nat) : Prop :=
+  Palindrome p ∧ 0 < t ∧ orbit p t = q ∧ Palindrome q ∧
+  ∀ i : Nat, 0 < i → i < t → ¬ Palindrome (orbit p i)
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem five_clock_first_return :
+    FirstReturn 144594495441 14422599522441 5 := by
+  refine ⟨by decide, by decide, by decide, by decide, ?_⟩
+  intro i hi hj
+  have h : i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega
+  rcases h with h | h | h | h <;> subst i <;> decide
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem four_clock_first_return :
+    FirstReturn 181 2662 4 := by
+  refine ⟨by decide, by decide, by decide, by decide, ?_⟩
+  intro i hi hj
+  have h : i = 1 ∨ i = 2 ∨ i = 3 := by omega
+  rcases h with h | h | h <;> subst i <;> decide
+
+def head (n : Nat) : Head := (n % 10, (n / 10) % 10)
+
+theorem long_return_rank_increases :
+    headRank (head 181) < headRank (head 2662) := by
+  decide
+
+theorem long_return_same_head_residue :
+    head 144594495441 = head 14422599522441 ∧
+    144594495441 % 99 = 14422599522441 % 99 := by
+  decide
+
+/-- Actual first-return terminality gives an actual finite Lychrel tail,
+with the exact original time-zero convention. No such p is supplied. -/
+theorem terminal_step_lychrel (p : Nat)
+    (h : ∀ k : Nat, 0 < k → ¬ Palindrome (orbit p k)) :
+    IsLychrel (step p) := by
+  intro k
+  rw [orbit_from_step]
+  exact h (k+1) (by omega)
+
+theorem last_hit_tail (p t : Nat)
+    (h : ∀ k : Nat, t ≤ k → ¬ Palindrome (orbit p k)) :
+    IsLychrel (orbit p t) := by
+  intro k
+  rw [← LychrelCertificates.orbit_add]
+  exact h (t+k) (by omega)
+
+#print axioms edge_rank
+#print axioms chain_length_le_six
+#print axioms double_column
+#print axioms five_clock_first_return
+#print axioms four_clock_first_return
+#print axioms terminal_step_lychrel
+
+end PalindromeFirstReturn1021
