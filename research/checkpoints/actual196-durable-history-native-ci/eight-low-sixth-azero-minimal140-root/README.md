@@ -1,0 +1,3 @@
+# New actual1510108 core and SAMEa0 first native
+
+Root468/0 entry control binds140 exact accepted rows280literalroles132019686B, original ceilings and ec5 controller unchanged. Closed distinct whole-source/API peers533/381 cover coree6be27fa and attachment79cdecbc. Five full public types34callers7fullpredicate expansions;142nodes215project5runtime, no missing edge or cycle. Original Native122 growing contracts and Native113 a1 exclusion are reused without provider proof work. Core first, attachment second, stop after first failure. No native acceptance before strictcompile/SAME-object replay/fullimported audit.
