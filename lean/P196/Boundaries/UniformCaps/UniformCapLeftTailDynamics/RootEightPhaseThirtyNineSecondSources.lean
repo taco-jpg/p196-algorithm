@@ -223,7 +223,7 @@ private theorem word_of_nonzero_head (A : List Nat) (a : Nat)
   | nil => exact False.elim (hne ha.symm)
   | cons b B =>
     have hb : b=a := ha
-    simpa only [List.tail_cons,hb]
+    simp only [List.tail_cons,hb]
 
 /-- All eleven coupled predicates 和 the full phase43 source are retained. -/
 theorem returning_phase37_six_phase39_second_sources

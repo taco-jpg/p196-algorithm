@@ -496,6 +496,7 @@ private theorem head67_scalar (x r : Nat)
     (hReverse : (x+r)/10=1)
     (hHead : (x+1)%10+(x+r)%10=7) :
     x=13 ∧ r=0 := by
+  have _ := hx
   omega
 
 private theorem head66_scalar (x r : Nat)
