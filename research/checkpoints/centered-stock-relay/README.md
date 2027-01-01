@@ -1,0 +1,7 @@
+# Centered-stock renewal and binary carry-channel obstruction
+
+**SingletonRelay** is a genuine all-parameter two-clock relay. For arbitrary u,v,w ≥ 0, an actual even P1 · 9^(u+5) · W1 · 18^(v+5) · reverse W1 · 9^(w+5) · [4] first becomes a centered 9^(w+6), then a centered 0^(w+6). The exterior nine stock and high 18 shield survive. This is an actual physical birth, not an infinite recurrence. Both CompleteSteps and all three safe rows were strictly compiled and independently replayed using the [multiwall variable-time checkpoint](../multiwall-variable-recharge/README.md) and its declaration-split dependencies.
+
+**Recovery962BinaryCarryNoLift** rules out eight consecutive compatible original decimal folded clocks with a binary same-width parity shadow preserving all genuine carries, even without requiring the binary words to form their own orbit. It does not rule out block coding or carry-changing lifts. Independently strict Lean 4.19 and official lean4checker passed, with standard propext and Quot.sound (finite gate axiom-free).
+
+Source Git blobs 094db366945652bf40a87d6d6115d0d86435de61 and da5a2e034a8844c851e5d2c8fd2f47882b5dd485, respectively. SHA-256 5b34a062811c6f5e79e3bb65257c04108491028082b199f2c61c11330b7aa545 and 1a6fcef96204d8ed96b6a530a9b84bd85c0c8fe1f513ded8cc4983bae996e4d7. For replay use the prior multiwall manifest and its original dependencies, then these two exact modules. No decimal Lychrel seed proved.
