@@ -63,3 +63,11 @@ Read [run1.md](run1.md) first before continuing this lane. New analytic results:
 - [Run1Arithmetic.lean.txt](Run1Arithmetic.lean.txt): commit 018a22b5143836850c977ae087688a0f937419fe. Uncompiled Std-only draft; compiler unavailable and network retrieval failed. No Lean acceptance is asserted.
 
 Next: derive an actual negative-source -> positive-target signed borrow-front switch with changing boundary residuals, or a long spill reaching the true center. Pursue an unequal-clock return to a new cap packet from the explicit quadratic Z in run1.md; require physical digit validity and a safe prefix. Do not repeat the completed short-spill exclusion or increase finite grids.
+
+
+## Run 2 continuation (2027-01-01)
+
+Read [run2.md](run2.md) next. New exact paper construction: many-borrow minus rank r -> plus rank r+1, with arbitrary palindrome middle and bounded monotone staircase v of unbounded support; signed coefficient residue changes genuinely. Target N=(10R+1)[(A-V)R+V-1], A=10^(k-1), V=sum v_i(10^(k-i-1)-10^(i-1)). Zero staircase gives simultaneous new negative rank m=r+k-1, actual long-spill growth, and two further safe literal negative-factor retentions. Nonzero staircase gives a physical descent-driven carry tape, exact continuation, and literal next negative +1/+2 exclusions. No all-time renewal: zero staircase loses quotient width and needs >=k-1 more real growths even with same-next repair. Conjugate quotient begins 11B+99 -> 22B+88 -> 44B+66 -> 88B+22 -> 176B-66, B=10^(r+1).
+- Derivation: de9da2e3e07b6c166bc8ce4d74e12cc969557a29.
+- [run2_check.py](run2_check.py): 35152a88fb1ba7929a558129f483497060b668a8, SHA256 ef1f0f3eb9f3ba7e18567dbdd22ede4dc9534cc531d991ad86ddce761e186d6b; five executed representative checks PASS. No Lean compiler available, no accepted theorem.
+Next: symbolic delayed quotient renewal at overlap contact, or a genuinely nonuniform negative-source borrow mask producing long spill WITHOUT collapse of independent quotient stock. Do not repeat either signed transfer family or expand finite grids. P196 unresolved.
