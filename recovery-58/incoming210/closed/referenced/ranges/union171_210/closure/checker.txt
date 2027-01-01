@@ -1,0 +1,54 @@
+return function(H,inputRaw,rawByRole){
+ const I=JSON.parse(inputRaw);let conditions=0;
+ const need=(x,label)=>{conditions++;if(!x)throw Error(label);};
+ const same=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!=="object"||typeof b!=="object")return false;
+  if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));
+  const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();return ak.length===bk.length&&ak.every((k,i)=>k===bk[i]&&same(a[k],b[k]));};
+ need(I.schema==="p196.union171-210.closure-inputs.v1","input-schema");
+ need(same(Object.keys(rawByRole).sort(),I.roles.map(x=>x.role).sort()),"exact-input-role-domain");
+ const R={};for(const x of I.roles){need(typeof rawByRole[x.role]==="string"&&same(H.pin(rawByRole[x.role]),x.identity),"whole-input:"+x.role);R[x.role]=JSON.parse(rawByRole[x.role]);}
+ const S=R.final_state,Z=R.seed_state,P=R.pair_plan,C=R.native_core,V=R.summaries,A=R.provider_calls,Q=R.output_roles,J=R.publications;
+ need(S.schema===Z.schema&&S.schema==="p196.fixed-later-main-complete-tree-collection.v1","collector-schema");
+ need(S.current===null&&S.pending.length===0&&S.pending_bytes===0,"no-active-stage-or-unflushed-provider");
+ need(S.stages.length===40&&same(S.stages,V),"only-forty-exact-summaries");
+ const pairs=P.ordered_Root_pairs.slice(-40),cm=new Map();
+ need(pairs.length===40&&C.ordered_commit_providers.length===211,"fixed-pair-core-cardinality");
+ for(const r of C.ordered_commit_providers){need(same(H.pin(r.complete_provider_utf8),r.identity),"whole-commit-provider");const p=JSON.parse(r.complete_provider_utf8);need(!cm.has(p.sha),"unique-commit-provider");cm.set(p.sha,{p,identity:r.identity});}
+ const totals={A:0,M:0,D:0,conditions:0,directories:0};
+ for(let i=0;i<40;i++){
+  const s=S.stages[i],p=pairs[i],label=String(171+i);
+  need(s.label===label&&p.label===label,"global-stage:"+label);
+  for(const side of ["before","after"]){const m=cm.get(p[side].commit);need(!!m&&same(s[side],{commit:p[side].commit,tree:p[side].tree})&&m.p.tree.sha===p[side].tree&&same(m.identity,p[side].provider_identity),"exact-stage-endpoint:"+label+":"+side);}
+  need(same(cm.get(p.after.commit).p.parents.map(x=>x.sha),[p.before.commit]),"single-parent-stage:"+label);
+  if(i)need(same(S.stages[i-1].after,s.before),"chronological-stage-join:"+label);
+  for(const k of ["delta","result"]){const role="history/stage-"+label+(k==="result"?"-result":"")+".json";need(s[k].role===role&&same(Q["union171-210/"+role],s[k].identity),"whole-stage-output:"+label+":"+k);}
+  need(Object.keys(s.counts).sort().join(",")==="A,D,M"&&Object.values(s.counts).every(x=>Number.isSafeInteger(x)&&x>=0),"typed-stage-counts:"+label);
+  need(Number.isSafeInteger(s.conditions)&&s.conditions>0&&Number.isSafeInteger(s.directories)&&s.directories>0,"stage-checker-counts:"+label);
+  for(const k of ["A","M","D"])totals[k]+=s.counts[k];totals.conditions+=s.conditions;totals.directories+=s.directories;
+ }
+ need(same(totals,{A:1030,M:6,D:0,conditions:79186,directories:358}),"exact-chronological-totals-not-unique-additions");
+ need(Object.keys(Z.provider_index).length===2469&&Z.provider_packs.length===312,"exact-seed-provider-domain");
+ need(Object.keys(S.provider_index).length===2616&&S.provider_packs.length===351,"exact-final-provider-domain");
+ for(const [sha,v]of Object.entries(Z.provider_index))need(same(S.provider_index[sha],v),"literal-inherited-provider:"+sha);
+ need(same(S.provider_packs.slice(0,312),Z.provider_packs),"literal-inherited-pack-descriptors");
+ const packs=new Map(S.provider_packs.map(p=>[p.role,p]));need(packs.size===351,"unique-pack-roles");
+ for(const [sha,v]of Object.entries(S.provider_index)){need(/^[a-f0-9]{40}$/.test(sha)&&packs.has(v.role)&&Number.isSafeInteger(v.entry)&&v.entry>=0&&v.entry<packs.get(v.role).records,"complete-provider-pack-locator:"+sha);}
+ for(const p of S.provider_packs.slice(312))need(same(Q["union171-210/"+p.role],p.identity),"new-whole-provider-pack:"+p.role);
+ need(A.length===148,"exact-read-call-domain");
+ const successes=A.filter(x=>x.state==="COMPLETE_NATIVE_HASH_VERIFIED"),failed=A.filter(x=>x.state==="FAILED_READ_ONLY");
+ need(successes.length===147&&failed.length===1&&new Set(successes.map(x=>x.sha)).size===147,"complete-new-providers-with-one-retained-timeout");
+ for(const a of A)need(a.kind==="trees"&&a.recursive===false&&["COMPLETE_NATIVE_HASH_VERIFIED","FAILED_READ_ONLY"].includes(a.state),"immediate-read-only-provider-state");
+ for(const a of successes)need(!Z.provider_index[a.sha]&&same(a.identity,S.provider_index[a.sha].identity),"new-native-provider-binding:"+a.sha);
+ const bad=failed[0],bi=A.indexOf(bad);need(bad.sha==="55132936975ed563564e795764f737b4d17f19f1"&&bad.error==="Error: PROVIDER_20S:trees:"+bad.sha,"exact-retained-ordinary-timeout");
+ need(A.slice(bi+1).some(a=>a.sha===bad.sha&&a.state==="COMPLETE_NATIVE_HASH_VERIFIED"),"later-complete-same-tree-provider");
+ need(same(S.failures,[{stage:"193",scope:"union171-210",error:"Error: TREE_PAIR:research/checkpoints:"+bad.error,state_preserved:true}]),"failure-record-preserved");
+ const jq=new Map(J.map(x=>[x.role,x]));need(jq.size===J.length&&J.length===131,"complete-publication-snapshot");
+ const qplus={...Q,"union171-210/final/roles210.json":H.pin(rawByRole.output_roles)};
+ need(same(Object.keys(qplus).sort(),[...jq.keys()].sort()),"publication-role-index-with-self-pin");
+ for(const [role,pin]of Object.entries(qplus))need(role.startsWith("union171-210/")&&jq.get(role).state==="ACKNOWLEDGED_WHOLE_READBACK"&&same(jq.get(role).identity,pin),"acknowledged-whole-publication:"+role);
+ return JSON.stringify({schema:"p196.union171-210.closed-range-correspondence.v1",status:"PASS_CLOSED_40_STAGE_CORRESPONDENCE",condition_count:conditions,scope:{first:"171",last:"210",stages:40,external_prefix:"union171-210/"},totals,
+  providers:{inherited:2469,new:147,total:2616,inherited_packs:312,new_packs:39,total_packs:351,own_successful_raw_variants:0},
+  retained_ordinary_read_timeouts:1,unresolved_provider_calls:0,uncertain_publications_in_snapshot:0,parts_only_deliveries:[],
+  qualification:"This closure joins the exact already-executed stage results and complete output locators. The 79,186 original per-stage conditions are retained in their whole result bodies; this closure does not rerun every stage body or reread the inherited corpus. Counts are chronological, not unique canonical additions.",
+  original_Actions_requests:0,original_commit_provider_requests:0,ref_updates:0,canonical_migration:null,body_or_native_acceptance:null},null,2)+"\n";
+};

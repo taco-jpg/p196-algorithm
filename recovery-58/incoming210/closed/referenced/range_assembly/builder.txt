@@ -1,0 +1,57 @@
+return function(H,INPUTraw,rawByRole){
+ const E=JSON.stringify,I=JSON.parse(INPUTraw),checks=[];
+ function ok(name,value){checks.push({name,pass:!!value});if(!value)throw Error("FIXED210_RANGE_JOIN:"+name);}
+ function pin(p){return p&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{40}$/.test(p.git_blob)&&/^[0-9a-f]{64}$/.test(p.sha256);}
+ function safeRole(s){return typeof s==="string"&&s.length>0&&!s.startsWith("/")&&!s.includes("\\")&&!s.split("/").some(x=>x===""||x==="."||x==="..");}
+ const expectedRoles=["core","prefix-state","root-state","union-state","ownership","endpoint"];
+ ok("exact-input-role-domain",E(I.records.map(x=>x.role))===E(expectedRoles));
+ const data={};
+ for(const r of I.records){ok("input-pin:"+r.role,pin(r.identity));ok("whole-input:"+r.role,typeof rawByRole[r.role]==="string"&&E(H.pin(rawByRole[r.role]))===E(r.identity));data[r.role]=JSON.parse(rawByRole[r.role]);}
+ const core=data.core;
+ ok("fixed-before",core.before==="ce08eb9466dc1d27410cab103b4538002ee421b9");
+ ok("fixed-after",core.after==="ffc5798da67bd2817754cb6ee337d1e626c861bc");
+ ok("exact-native-provider-count",core.ordered_commit_providers.length===211);
+ const commits=core.ordered_commit_providers.map((r,i)=>{ok("native-provider-whole:"+i,E(H.pin(r.complete_provider_utf8))===E(r.identity));return JSON.parse(r.complete_provider_utf8);});
+ for(let i=1;i<211;i++)ok("native-sole-parent:"+i,commits[i].parents.length===1&&commits[i].parents[0].sha===commits[i-1].sha);
+ ok("endpoint-fixed-domain",data.endpoint.before.commit===commits[0].sha&&data.endpoint.after.commit===commits[210].sha);
+ const ranges=[
+  {owner:"recovery",state_role:"prefix-state",first:1,last:130,prefix:"recovery001-130/",skip:1},
+  {owner:"root",state_role:"root-state",first:131,last:170,prefix:"root131-170/",skip:0},
+  {owner:"union",state_role:"union-state",first:171,last:210,prefix:"union171-210/",skip:0}
+ ];
+ ok("exact-range-declarations",E(I.ranges.map(x=>[x.owner,x.state_role,x.first,x.last,x.prefix]))===E(ranges.map(x=>[x.owner,x.state_role,x.first,x.last,x.prefix])));
+ const all=[],aliases=[],rangeReceipts=[],roleSet=new Set(),totals={A:0,M:0,D:0};
+ for(const r of ranges){
+  const S=data[r.state_role],expectedCount=r.last-r.first+1;
+  ok("closed-current:"+r.owner,S.current===null);
+  ok("closed-pending:"+r.owner,Array.isArray(S.pending)&&S.pending.length===0&&S.pending_bytes===0);
+  ok("exact-state-stage-count:"+r.owner,S.stages.length===expectedCount+r.skip);
+  if(r.skip){ok("prefix-endpoint-label",S.stages[0].label==="endpoint");ok("prefix-endpoint-whole",E(S.stages[0].delta.identity)===E(H.pin(rawByRole.endpoint)));}
+  const selected=S.stages.slice(r.skip),rangeCounts={A:0,M:0,D:0};
+  for(let j=0;j<selected.length;j++){
+   const s=selected[j],n=r.first+j,label=String(n).padStart(3,"0");
+   ok("ordered-global-label:"+r.owner+":"+n,s.label===label);
+   ok("exact-native-before:"+label,s.before.commit===commits[n-1].sha&&s.before.tree===commits[n-1].tree.sha);
+   ok("exact-native-after:"+label,s.after.commit===commits[n].sha&&s.after.tree===commits[n].tree.sha);
+   ok("typed-event-counts:"+label,E(Object.keys(s.counts))===E(["A","M","D"])&&Object.values(s.counts).every(x=>Number.isSafeInteger(x)&&x>=0));
+   ok("native-proof-counts:"+label,Number.isSafeInteger(s.directories)&&s.directories>=0&&Number.isSafeInteger(s.conditions)&&s.conditions>0);
+   const changed=JSON.parse(E(s));
+   for(const kind of ["delta","result"]){
+    const item=s[kind],role=r.prefix+item.role;
+    ok("output-pin:"+label+":"+kind,pin(item.identity));
+    ok("output-role:"+label+":"+kind,safeRole(item.role)&&safeRole(role)&&!roleSet.has(role));
+    roleSet.add(role);changed[kind]={role,identity:item.identity};
+    aliases.push({stage:label,kind,owner:r.owner,original_role:item.role,role,identity:item.identity,body_changed:false});
+   }
+   for(const k of ["A","M","D"]){rangeCounts[k]+=s.counts[k];totals[k]+=s.counts[k];}
+   all.push(changed);
+  }
+  rangeReceipts.push({owner:r.owner,first:r.first,last:r.last,state:I.records.find(x=>x.role===r.state_role).identity,external_role_prefix:r.prefix,selected_stages:expectedCount,event_counts:rangeCounts,provider_entries:Object.keys(S.provider_index).length,retained_provider_packs:S.provider_packs.length,state_failures:S.failures,qualification:"Only this exact selected stage range is merged. Provider cache entries and external namespaces do not grant stage ownership or acquisition uniqueness."});
+ }
+ ok("complete210-domain",all.length===210&&all.every((s,i)=>s.label===String(i+1).padStart(3,"0")));
+ ok("exact420-output-aliases",aliases.length===420&&roleSet.size===420);
+ for(const boundary of [130,170])ok("adjacent-range-boundary:"+boundary,E(all[boundary-1].after)===E(all[boundary].before));
+ const index={schema:"p196.fixedce08eb-ffc579.complete210-stage-index.v1",before:commits[0].sha,after:commits[210].sha,stage_count:210,native_core:I.records[0].identity,ownership:I.records.find(x=>x.role==="ownership").identity,endpoint:I.records.find(x=>x.role==="endpoint").identity,ranges:rangeReceipts,stages:all,output_role_aliases:aliases,qualification:"Complete disjoint range assembly. Original stage delta/result bodies remain literal. Per-stage native-tree proofs are explicitly reused from their exact source-bound range deliveries; the separate version builder performs the complete chronological before-image and endpoint join. No current source/native acceptance or ref mutation."};
+ const result={schema:"p196.fixed210.range-assembly-result.v1",status:"PASS",inputs:I.records,output:H.pin(E(index,null,2)+"\n"),conditions:checks.length,counts:{stages:210,output_aliases:420,event_counts:totals},checks};
+ return{index,result};
+};
