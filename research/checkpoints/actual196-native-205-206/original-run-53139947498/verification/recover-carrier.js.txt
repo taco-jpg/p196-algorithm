@@ -1,0 +1,20 @@
+function recoverCarrier(plan,prepareRecords,jobs,logs,H,U){
+const canonical=x=>JSON.stringify((function sort(v){return Array.isArray(v)?v.map(sort):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v})(x));
+const eq=(a,b)=>canonical(a)===canonical(b),pe=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+if(plan.original.run_id!=="53139947498"||plan.original.job_id!=="164555193087"||plan.original.head!=="4a8beca7d8043b04f6f9d1bb7de8f5b3bbd0fbc3"||plan.recovery.run_id!=="53142962639"||plan.recovery.head!=="bc3fd2395f2177bf694e0e0d1fe66a0544d1bbc6"||plan.native_acceptance_interpreted!==false||plan.parts.length!==5||plan.part_bytes!==2097152)throw Error("recovery identity");
+const planPin=H(canonical(plan)),prepareEnd=prepareRecords.at(-1);
+if(prepareEnd.kind!=="plan_end"||!pe(prepareEnd.plan_pin,planPin))throw Error("prepare end");
+const metadata={};for(const name of ["run","job"]){const a=prepareRecords.filter(x=>x.name===name),begin=a[0],end=a.at(-1),chunks=a.slice(1,-1);if(begin.kind!=="metadata_begin"||end.kind!=="metadata_end"||chunks.length!==end.chunks||!pe(begin.pin,end.pin))throw Error("metadata frame");let offset=0;const b=new Uint8Array(begin.pin.bytes);for(let i=0;i<chunks.length;i++){const c=chunks[i],raw=U.decode64(c.data);if(c.kind!=="metadata_chunk"||c.index!==i||c.offset!==offset||c.bytes!==raw.length)throw Error("metadata chunk");b.set(raw,offset);offset+=raw.length;}if(offset!==b.length||!pe(U.pin(b),begin.pin)||!pe(begin.pin,plan.metadata[name+"_response_pin"]))throw Error("metadata pin");metadata[name]=U.decodeUtf8(b);}
+const run=JSON.parse(metadata.run),job=JSON.parse(metadata.job);
+if(String(run.id)!==plan.original.run_id||run.head_sha!==plan.original.head||run.run_attempt!==1||String(job.id)!==plan.original.job_id||String(job.run_id)!==plan.original.run_id||job.head_sha!==plan.original.head||run.conclusion!=="success"||job.conclusion!=="success")throw Error("original API identities");
+const raw=new Uint8Array(plan.full_log_pin.bytes),parts=[];
+for(const row of plan.parts){const j=jobs.find(x=>x.name==="emit ("+row.index+")"),log=logs[String(j?.id)];if(!j||j.status!=="completed"||j.conclusion!=="success"||typeof log!=="string")throw Error("part not ready "+row.index);
+const prefix="P196_JOB_LOG_CARRIER_V1 ",records=log.split("\n").flatMap(line=>{const at=line.indexOf(prefix);return at<0?[]:[JSON.parse(line.slice(at+prefix.length))];}),begin=records[0],end=records.at(-1),chunks=records.slice(1,-1);
+if(begin.kind!=="part_begin"||end.kind!=="part_end"||!eq(begin.plan,plan)||!eq(begin.part,row)||!eq(end.part,row)||!eq(begin.original,plan.original)||!eq(end.original,plan.original)||!pe(begin.plan_pin,planPin)||!pe(end.plan_pin,planPin)||!pe(begin.full_log_pin,plan.full_log_pin)||!pe(end.full_log_pin,plan.full_log_pin)||begin.native_acceptance_interpreted!==false||end.native_acceptance_interpreted!==false||end.chunks!==chunks.length||!eq(begin.observed_metadata.projection,plan.metadata.projection))throw Error("part frame "+row.index);
+const b=new Uint8Array(row.pin.bytes);let offset=0;
+for(let i=0;i<chunks.length;i++){const c=chunks[i],v=U.decode64(c.data);if(c.kind!=="part_chunk"||c.part_index!==row.index||c.index!==i||c.offset!==offset||c.bytes!==v.length||v.length>9216||offset+v.length>b.length)throw Error("part chunk");b.set(v,offset);offset+=v.length;}
+if(offset!==b.length||!pe(U.pin(b),row.pin))throw Error("part pin");raw.set(b,row.offset);parts.push({index:row.index,job_id:j.id,pin:row.pin,content:chunks.map(c=>c.data).join(""),encoding:"base64"});}
+if(!pe(U.pin(raw),plan.full_log_pin))throw Error("full original log pin");
+const text=U.decodeUtf8(raw);if(!pe(H(text),plan.full_log_pin))throw Error("full original UTF8");
+return{full_log:text,parts,metadata,plan_pin:planPin,full_log_pin:plan.full_log_pin,original:plan.original,recovery:plan.recovery};
+}
