@@ -1,0 +1,7 @@
+import P196.OriginalCountObserver.CarryParityFactor
+
+#print axioms Agent107.FoldedTransducer.CarryParityFactor.fixed_original_carry_counts
+
+#print axioms Agent107.FoldedTransducer.CarryParityFactor.fixed_prefix_states
+
+#print axioms Agent107.FoldedTransducer.CarryParityFactor.fixed_switch_separation
