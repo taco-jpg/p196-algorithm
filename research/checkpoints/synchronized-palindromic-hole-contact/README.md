@@ -80,3 +80,16 @@ N0/(R-1) = (1+K)(Q+1) (mod R+1).
 ```
 
 Thus N1 is divisible by `R^2-1=10^(4s)-1`. The source N0 is not: `gcd(Q+1,R+1)=1` and `0<1+K<R+1`. Both are nonpalindromic by the cap argument. This is a genuine new one-step factor gain. It is transient: `N2/(11(R-1)) = 9(1-Q) (mod R+1)`, nonzero for Q>=100 with `gcd(11,R+1)=1`. No repeated rank gain or Lychrel seed follows. Root independently replayed the complete true decimal s=2 example (4,950 reflected gap pairs, W=158,420 digits), verifying source lacks rank4s, target has it, and both nonpal.
+
+## Linear-size residue-pair construction
+
+The preceding explicit count can be compressed from O(Q²) gap pairs to O(s), with actual seed width O(s²). Here gap starts need not be multiples of s. Work modulo C=R+1=10^(2s)+1 and choose W=2s (mod 4s). Then any mirrored gap pair with first start r contributes
+
+```
+P_r = 10^r + 10^(s-r) (mod C).
+P_(r+2s) = -P_r,  10 P_r - P_(r+1) = 99 · 10^(s-r-1).
+```
+
+Negative coefficients in a residue-pair sum are realized by positive pairs translated by 2s modulo 4s. For even s let T=Q, c=50. For odd s let T=Q+6C, c=2. In both cases J=(T-c(Q+1))/99 is an integer because Q is 1 or 10 modulo 99. Expand J in signed decimal monomials. For each 99·10^j use the pair identity with r=s-j-1. This expresses Q modulo C as a sum of at most |c|+11·sumDigits(|J|) <= 50+99(2s+1) positive reflected pairs. Choose their first starts successively in the specified residues modulo 4s, with spacing at least 6s; choose W=2s (mod 4s) large enough that the reflected halves have the same minimum spacing. All one runs are then >=5s. This ensures the exact earlier two-clock identities, N1 gains the factor R+1 beyond R-1, N0 lacks it because N0/(R-1)=1 (mod C) for a=1, and N2 loses it because its quotient residue is 9(1-Q).
+
+`node compressed-factor-gain.js` gives literal original integer replays s=2,...,9 with respectively 105,288,248,508,391,728,534,948 reflected pairs (not an optimized minimum), widths at most 136530 in these tests. All factor gain/loss and N0,N1,N2 nonpal checks pass. Root independently gave another residue-pair construction with eight successful cases. This is still a finite gain/loss, not a repeated rank recurrence.
