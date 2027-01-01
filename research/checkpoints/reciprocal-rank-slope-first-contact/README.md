@@ -1,0 +1,16 @@
+# Exact symbolic all-width p3/t6 first-contact renewal gate and finite skew
+
+Derived rank-slope partner of cross-sign bridge. Fix k≥12 multiple3, d∈{2,...,7}, Q=10^k, r=2k+6. Let h=99d (3-digit reversal difference from any three-digit coefficient with lead−units=d). A local 6-digit cap made of two copies gives H0=1001 h; its repeated signed difference has period3, allowing k→k+3 without requiring k divisible6. The plus-source family has literal folded ordinary form
+q=(9+d,9,9−d)^(2k/3) with first entry increment1 and last entry decrement1, then [18,18,18], true even.
+This is the generalized plus-source grammar: the reflected outer raw coefficients have repeated signed antisymmetric cap difference plus endpoint correction; choose independent outer digit splits as in cross-sign bridge. Its actual G target is
+N_d(k)=(10^r−1)[11 Q²/10 + h (Q²−1)/999].
+True width4k+7, leading1, units d, nonpal. A candidate additive renewal at k'=k+3, r'=2k'+6=r+6 would require width4k'+6=4k+18; hence exactly 11 genuine further G from N_d(k). If its folded output equals any source q_{d'}(k+3), same-next yields a genuine regenerative macro. This test includes all signed d' in [−8,8], not just positive onward choices.
+
+For six d2..7, run unchanged ordinary reverse-add to first 11 actual G, no extra clocks. Every base k24 trace safe, 25..27 clocks. Final second raw q is 7,4,16,7,14,4 respectively, not9 required by any period3 target above. Exact all-width proof, not width sampling: choose fixed ordinary cut index24 on each base k24 row. For each of all 25..27 true steps, low carry, high carry and (on G) previous high emitted digit match across indices24 and30. This is a full physical folded transducer loop of length6 (all loop q and ports in receipt). At source, literal k27 has exactly the base k24 folded row with this loop inserted. On F, loop emission is ordinary paired digit sums; on G, loop emission uses previous high delay, which also agrees. Thus inserting any number of copies transports the same true head clock and terminal, outputs insertion at the same cut, and preserves original emitted mirror digit pairs outside/inside copied loop. A single nonpal mismatch in base output remains in pumped output, so all traces safe; initial source safe from unequal leading/units. Inductively k=24+3u all actual calendars, width gain11, and head prefix identical. No target for arbitrary larger k. Remaining k multiples3 from12 through21 are exactly24 finite cases across six d and checked directly; all safe, same no-target head. Literal k27 independent replay checks every folded row against pumped base row. Thus exact entire defined parameter family, first-contact window only; no later-clock or broader period claim.
+
+Additional finite time-skew: endpoint folded q and true center at d2 agree exactly with d5, elapsed26 vs25; d3 with d7 likewise. Verified all finite exceptions and base k24; identical endpoint loop insertion extends to any k≥24. All prefixes nonpal. Therefore H(N_2(k))=H(N_5(k))+1 and H(N_3(k))=H(N_7(k))+1 if finite (common next numeric output). These are finite skew relations at same width, not a rank-renewal cycle or all-time proof.
+
+No further t/h widening or trajectory extension attempted.
+
+
+Independent root replay: PASS. Source packet `16ed5814e8054484204b4e3b9cdf3d9dc7d82872`.
