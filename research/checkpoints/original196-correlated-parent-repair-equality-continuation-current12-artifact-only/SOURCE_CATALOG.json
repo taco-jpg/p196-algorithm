@@ -1,0 +1,534 @@
+{
+  "schema": "FFBA_PADDED_ARTIFACT_ONLY_SOURCE_CATALOG_V1",
+  "status": "PREPARED_FRESH_REPAIRED_PARENT_AND_UNCHANGED_HELD_CHILD_FIRST_CONTINUATION_NATIVE_PENDING",
+  "source_count": 2,
+  "sources": [
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+      "source_identity": {
+        "bytes": 26819,
+        "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+        "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+      },
+      "relative_source": "P196/OriginalCountObserver/CorrelatedPredecessors.lean",
+      "full_source_utf8": "import P196.OriginalForwardImage.Recognizer\n\n/-!\nFinite observers for complete correlated predecessor signatures of the\noriginal folded decimal map. The existing subset construction, bounded\noriginal states, PairPath realization, and literal step semantics are reused.\n\nThe observer retains the base DFA state, every live original transducer state\npaired with the SAME predecessor DFA state, and each consumed terminal-extra\ntag with its original input center. No width bound or trajectory table is used.\n-/\nnamespace P196.OriginalCountObserver.CorrelatedPredecessors\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nabbrev Center := Option (Fin 10)\n\ndef centerValue (c : Center) : Option Nat :=\n  c.map (fun d => 2 * d.val)\n\ndef centers : List Center :=\n  none :: (List.finRange 10).map some\n\ntheorem centers_complete (c : Center) : c ∈ centers := by\n  cases c with\n  | none => exact List.mem_cons_self\n  | some d =>\n    exact List.mem_cons_of_mem _ (List.mem_map.mpr\n      ⟨d, List.mem_ofFn.mpr ⟨d, rfl⟩, rfl⟩)\n\ntheorem terminal_center_lift (s : State) (c : Option Nat)\n    (ht : Terminal s c) : ∃ z : Center, centerValue z = c := by\n  cases c with\n  | none => exact ⟨none, rfl⟩\n  | some v =>\n    have hv : v ≤ 18 := ht.2.1\n    have he : v % 2 = 0 := ht.2.2.1\n    have hd := Nat.mod_add_div v 2\n    refine ⟨some ⟨v / 2, by omega⟩, ?_⟩\n    change some (2 * (v / 2)) = some v\n    exact congrArg some (by omega)\n\ninductive Node (B P : Nat) where\n  | echo (a : Fin B)\n  | live (a : Fin P) (s : SmallState)\n  | done (a : Fin P) (c : Center)\n\ndef nodes (B P : Nat) : List (Node B P) :=\n  (List.finRange B).map Node.echo ++\n    (List.finRange P).flatMap (fun a =>\n      allSmallStates.map (Node.live a) ++ centers.map (Node.done a))\n\ntheorem nodes_complete {B P : Nat} (s : Node B P) :\n    s ∈ nodes B P := by\n  cases s with\n  | echo a =>\n    exact List.mem_append.mpr (Or.inl\n      (List.mem_map.mpr ⟨a, List.mem_ofFn.mpr ⟨a, rfl⟩, rfl⟩))\n  | live a s =>\n    apply List.mem_append.mpr\n    apply Or.inr\n    apply List.mem_flatMap.mpr\n    refine ⟨a, List.mem_ofFn.mpr ⟨a, rfl⟩, ?_⟩\n    exact List.mem_append.mpr (Or.inl\n      (List.mem_map.mpr ⟨s, allSmallStates_complete s, rfl⟩))\n  | done a c =>\n    apply List.mem_append.mpr\n    apply Or.inr\n    apply List.mem_flatMap.mpr\n    refine ⟨a, List.mem_ofFn.mpr ⟨a, rfl⟩, ?_⟩\n    exact List.mem_append.mpr (Or.inr\n      (List.mem_map.mpr ⟨c, centers_complete c, rfl⟩))\n\ndef start {B P : Nat} (A : DFA B) (M : DFA P) :\n    Node B P → Prop\n  | .echo a => a = A.start\n  | .live a s => a = M.start ∧ ∃ b, b ≤ 1 ∧ s.decode = initial b\n  | .done _ _ => False\n\ndef edge {B P : Nat} (A : DFA B) (M : DFA P) :\n    Node B P → Nat → Node B P → Prop\n  | .echo a, o, .echo b => b = A.step a o\n  | .live a s, o, .live b t =>\n      ∃ q, Transition s.decode q t.decode ∧\n        o = emit s.decode q t.decode.high ∧ b = M.step a q\n  | .live a s, o, .done b c =>\n      b = a ∧ Terminal s.decode (centerValue c) ∧\n        terminalExtra s.decode (centerValue c) = some o\n  | _, _, _ => False\n\ndef machine {B P : Nat} (A : DFA B) (M : DFA P) :\n    NFA (Node B P) where\n  states := nodes B P\n  complete := nodes_complete\n  start := start A M\n  step := edge A M\n  final := fun _ _ => True\n\nnoncomputable def observer {B P : Nat} (A : DFA B) (M : DFA P) :\n    DFA (machine A M).maskStates.length :=\n  (machine A M).determinize\n\ndef observation {N : Nat} (M : DFA N) (w : Word) :\n    Fin N × Option Nat :=\n  (M.run M.start w.pairs, w.center)\n\ndef reached {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (s : Node B P) : Prop :=\n  ∃ i : Fin (machine A M).states.length,\n    (machine A M).stateAt i = s ∧\n      (machine A M).decodeMask\n        ((observer A M).run (observer A M).start w.pairs) i = true\n\ntheorem reached_iff_path {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (s : Node B P) :\n    reached A M w s ↔\n      ∃ t, (machine A M).start t ∧\n        NFA.Path (machine A M) t w.pairs s := by\n  classical\n  let T := machine A M\n  change (∃ i : Fin T.states.length, T.stateAt i = s ∧\n    T.decodeMask (T.determinize.run T.determinize.start w.pairs) i = true) ↔ _\n  rw [T.decode_run]\n  have hstart : T.decodeMask T.determinize.start = T.startMask := rfl\n  rw [hstart]\n  constructor\n  · rintro ⟨j, hj, hr⟩\n    obtain ⟨i, hi, hp⟩ :=\n      (T.runMask_path T.startMask w.pairs T.startMask_saturated j).mp hr\n    refine ⟨T.stateAt i, of_decide_eq_true hi, ?_⟩\n    simpa only [hj] using hp\n  · rintro ⟨t, ht, hp⟩\n    obtain ⟨i, hi⟩ := T.stateAt_surjective t\n    obtain ⟨j, hj⟩ := T.stateAt_surjective s\n    refine ⟨j, hj, ?_⟩\n    apply (T.runMask_path T.startMask w.pairs T.startMask_saturated j).mpr\n    refine ⟨i, ?_, ?_⟩\n    · apply decide_eq_true\n      simpa only [hi] using ht\n    · simpa only [hi, hj] using hp\n\nprivate theorem path_append {S : Type} (M : NFA S)\n    {s t u : S} {xs ys : List Nat}\n    (hx : NFA.Path M s xs t) (hy : NFA.Path M t ys u) :\n    NFA.Path M s (xs ++ ys) u := by\n  induction xs generalizing s t with\n  | nil =>\n    have he := (NFA.path_nil_iff M s t).mp hx\n    subst t\n    exact hy\n  | cons a xs ih =>\n    obtain ⟨v, he, hp⟩ := (NFA.path_cons_iff M s t a xs).mp hx\n    exact NFA.Path.cons he (ih (s := v) (t := t) hp hy)\n\nprivate theorem pairPath_length {s t : State} {xs ys : List Nat}\n    (hp : PairPath s xs ys t) : ys.length = xs.length := by\n  induction hp with\n  | nil s => rfl\n  | @cons s t u q xs ys he hp ih =>\n    exact congrArg Nat.succ ih\n\nprivate theorem word_ext (v w : Word)\n    (hp : v.pairs = w.pairs) (hc : v.center = w.center) : v = w := by\n  cases v\n  cases w\n  cases hp\n  cases hc\n  rfl\n\nprivate theorem path_from_done {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin P) (c : Center) {xs : List Nat} {t : Node B P}\n    (hp : NFA.Path (machine A M) (.done a c) xs t) :\n    xs = [] ∧ t = .done a c := by\n  cases hp with\n  | nil s => exact ⟨rfl, rfl⟩\n  | cons he hp => exact False.elim he\n\nprivate theorem path_echo {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin B) (xs : List Nat) (t : Node B P) :\n    NFA.Path (machine A M) (.echo a) xs t ↔\n      t = .echo (A.run a xs) := by\n  induction xs generalizing a t with\n  | nil =>\n    rw [NFA.path_nil_iff, DFA.run_nil]\n    exact eq_comm\n  | cons o os ih =>\n    rw [NFA.path_cons_iff, DFA.run_cons]\n    constructor\n    · rintro ⟨u, he, hp⟩\n      cases u with\n      | echo b =>\n        change b = A.step a o at he\n        subst b\n        exact (ih (A.step a o) t).mp hp\n      | live b s => exact False.elim he\n      | done b c => exact False.elim he\n    · intro ht\n      refine ⟨.echo (A.step a o), rfl, ?_⟩\n      exact (ih (A.step a o) t).mpr ht\n\nprivate def liveMeaning {B P : Nat} (M : DFA P)\n    (a : Fin P) (s : State) (os : List Nat) : Node B P → Prop\n  | .echo _ => False\n  | .live b t =>\n      ∃ xs, PairPath s xs os t.decode ∧ M.run a xs = b\n  | .done b c =>\n      ∃ xs ys t o, PairPath s xs ys t ∧\n        Terminal t (centerValue c) ∧\n        terminalExtra t (centerValue c) = some o ∧\n        os = ys ++ [o] ∧ M.run a xs = b\n\nprivate theorem path_live_sound {B P : Nat} (A : DFA B) (M : DFA P)\n    (a : Fin P) (s : SmallState) (os : List Nat) (t : Node B P)\n    (hp : NFA.Path (machine A M) (.live a s) os t) :\n    liveMeaning M a s.decode os t := by\n  induction os generalizing a s t with\n  | nil =>\n    have ht := (NFA.path_nil_iff (machine A M) (.live a s) t).mp hp\n    subst t\n    exact ⟨[], PairPath.nil _, rfl⟩\n  | cons o os ih =>\n    obtain ⟨u, he, hp'⟩ :=\n      (NFA.path_cons_iff (machine A M) (.live a s) t o os).mp hp\n    cases u with\n    | echo b => exact False.elim he\n    | live b v =>\n      obtain ⟨q, hq, ho, hb⟩ := he\n      subst b\n      have htail := ih (M.step a q) v t hp'\n      cases t with\n      | echo b => exact htail\n      | live b v' =>\n        obtain ⟨xs, hpath, hstate⟩ := htail\n        refine ⟨q :: xs, ?_, hstate⟩\n        rw [ho]\n        exact PairPath.cons hq hpath\n      | done b c =>\n        obtain ⟨xs, ys, u', e, hpath, ht, hx, hout, hstate⟩ := htail\n        refine ⟨q :: xs, emit s.decode q v.decode.high :: ys,\n          u', e, PairPath.cons hq hpath, ht, hx, ?_, hstate⟩\n        rw [ho, hout] <;> rfl\n    | done b c =>\n      obtain ⟨hb, ht, hx⟩ := he\n      obtain ⟨hos, htarget⟩ := path_from_done A M b c hp'\n      subst os\n      subst t\n      exact ⟨[], [], s.decode, o, PairPath.nil _, ht, hx, rfl, hb.symm⟩\n\nprivate theorem path_live_complete {B P : Nat} (A : DFA B) (M : DFA P)\n    {s t : State} {xs ys : List Nat} (hp : PairPath s xs ys t)\n    (a : Fin P) (b : SmallState) (hb : b.decode = s) :\n    ∃ u : SmallState, u.decode = t ∧\n      NFA.Path (machine A M) (.live a b) ys (.live (M.run a xs) u) := by\n  induction hp generalizing a b with\n  | nil s => exact ⟨b, hb, NFA.Path.nil _⟩\n  | @cons s t u q xs ys he hp ih =>\n    have hs : BoundedState s := by simpa only [hb] using b.bounded\n    obtain ⟨c, hc⟩ := bounded_lift t (bounded_transition hs he)\n    obtain ⟨d, hd, hpath⟩ := ih (M.step a q) c hc\n    refine ⟨d, hd, NFA.Path.cons ?_ hpath⟩\n    change ∃ q', Transition b.decode q' c.decode ∧\n      emit s q t.high = emit b.decode q' c.decode.high ∧\n      M.step a q = M.step a q'\n    refine ⟨q, ?_, ?_, rfl⟩\n    · simpa only [hb, hc] using he\n    · rw [hb, hc]\n\ntheorem reached_echo {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (a : Fin B) :\n    reached A M w (.echo a) ↔ A.run A.start w.pairs = a := by\n  rw [reached_iff_path]\n  constructor\n  · rintro ⟨s, hs, hp⟩\n    cases s with\n    | echo b =>\n      change b = A.start at hs\n      subst b\n      have he := (path_echo A M A.start w.pairs (.echo a)).mp hp\n      have ha : a = A.run A.start w.pairs :=\n        congrArg (fun n : Node B P =>\n          match n with\n          | .echo z => z\n          | _ => A.start) he\n      exact ha.symm\n    | live b t =>\n      exact False.elim (path_live_sound A M b t w.pairs (.echo a) hp)\n    | done b c => exact False.elim hs\n  · intro ha\n    refine ⟨.echo A.start, rfl, ?_⟩\n    apply (path_echo A M A.start w.pairs (.echo a)).mpr\n    rw [ha]\n\ndef endTag {B P : Nat} (d : Nat) (a : Fin P)\n    (ci oc : Option Nat) : Node B P → Prop\n  | .echo _ => False\n  | .live b s =>\n      d = 0 ∧ b = a ∧ Terminal s.decode ci ∧\n        terminalExtra s.decode ci = none ∧ terminalCenter s.decode ci = oc\n  | .done b c =>\n      d = 1 ∧ b = a ∧ centerValue c = ci ∧ oc = none\n\ndef readsPredecessor {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (d : Nat) (a : Fin P) (c : Option Nat) : Prop :=\n  ∃ s, reached A M w s ∧ endTag d a c w.center s\n\ntheorem predecessor_delta_zero_or_one {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (d : Nat) (a : Fin P) (c : Option Nat)\n    (hr : readsPredecessor A M w d a c) : d = 0 ∨ d = 1 := by\n  obtain ⟨s, _, ht⟩ := hr\n  cases s with\n  | echo b => exact False.elim ht\n  | live b t => exact Or.inl ht.1\n  | done b z => exact Or.inr ht.1\n\nprivate theorem readsPredecessor_sound {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (d : Nat) (a : Fin P) (ci : Option Nat)\n    (hr : readsPredecessor A M w d a ci) :\n    ∃ p : Word, Ready p ∧ w = stepWord p ∧\n      p.pairs.length + d = w.pairs.length ∧\n      M.run M.start p.pairs = a ∧ p.center = ci := by\n  obtain ⟨t, hreach, htag⟩ := hr\n  obtain ⟨s, hs, hp⟩ := (reached_iff_path A M w t).mp hreach\n  cases s with\n  | echo b =>\n    have he := (path_echo A M b w.pairs t).mp hp\n    subst t\n    exact False.elim htag\n  | done b c => exact False.elim hs\n  | live b s =>\n    obtain ⟨hb, k, hk, hstart⟩ := hs\n    subst b\n    have hm := path_live_sound A M M.start s w.pairs t hp\n    cases t with\n    | echo b => exact False.elim hm\n    | live b u =>\n      obtain ⟨xs, hpath, hstate⟩ := hm\n      obtain ⟨hd, ha, ht, hx, hc⟩ := htag\n      have hpath' : PairPath (initial k) xs w.pairs u.decode := by\n        simpa only [hstart] using hpath\n      have hsem := pairPath_semantics k hk xs w.pairs u.decode ci hpath' ht\n      refine ⟨⟨xs, ci⟩, hsem.1, ?_, ?_, hstate.trans ha, rfl⟩\n      · rw [hsem.2, hx, Option.toList_none, List.append_nil, hc] <;>\n          cases w <;> rfl\n      · change xs.length + d = w.pairs.length\n        rw [hd, Nat.add_zero]\n        exact (pairPath_length hpath).symm\n    | done b c =>\n      obtain ⟨xs, ys, u, o, hpath, ht, hx, hout, hstate⟩ := hm\n      obtain ⟨hd, ha, hci, hoc⟩ := htag\n      have hpath' : PairPath (initial k) xs ys u := by\n        simpa only [hstart] using hpath\n      have hsem := pairPath_semantics k hk xs ys u (centerValue c) hpath' ht\n      have hzero := terminalExtra_some_center u (centerValue c) o hx\n      refine ⟨⟨xs, centerValue c⟩, hsem.1, ?_, ?_, hstate.trans ha, hci⟩\n      · apply word_ext\n        · rw [hsem.2]\n          change w.pairs = ys ++ (terminalExtra u (centerValue c)).toList\n          rw [hx, Option.toList_some]\n          exact hout\n        · rw [hsem.2]\n          change w.center = terminalCenter u (centerValue c)\n          exact hoc.trans hzero.symm\n      · change xs.length + d = w.pairs.length\n        rw [hd, hout, List.length_append, List.length_cons, List.length_nil,\n          pairPath_length hpath]\n\nprivate theorem readsPredecessor_complete {B P : Nat} (A : DFA B) (M : DFA P)\n    (w p : Word) (d : Nat) (a : Fin P) (ci : Option Nat)\n    (hr : Ready p) (hw : w = stepWord p)\n    (hcount : p.pairs.length + d = w.pairs.length)\n    (ha : M.run M.start p.pairs = a) (hci : p.center = ci) :\n    readsPredecessor A M w d a ci := by\n  let L := width p\n  let q := columns p\n  let ps := actualState L q\n  let xs := List.ofFn (fun i : Fin (L/2) => q i.val)\n  let ys := List.ofFn (fun i : Fin (L/2) =>\n    emit (ps i.val) (q i.val) (ps (i.val+1)).high)\n  have had : Admissible L q := ready_admissible hr\n  have hp : Accepts L q ps := actual_accepts L q had\n  obtain ⟨k, hk, hstart⟩ := hp.1\n  have hpath : PairPath (initial k) xs ys (ps (L/2)) := by\n    have h := PairPath.ofFn (L/2) q ps hp.2.1\n    rw [hstart] at h\n    exact h\n  have hfold : foldPrefix L q = p := ready_fold hr\n  have hin : xs = p.pairs := congrArg Word.pairs hfold\n  have hcenter : inputCenter L q = p.center := congrArg Word.center hfold\n  obtain ⟨s, hs⟩ := bounded_lift (initial k) (bounded_initial k hk)\n  obtain ⟨t, ht, hrun⟩ := path_live_complete A M hpath M.start s hs\n  have hstate : M.run M.start xs = a := by\n    rw [hin]\n    exact ha\n  rw [hstate] at hrun\n  have hterm : Terminal t.decode p.center := by\n    rw [ht, ← hcenter]\n    exact hp.2.2\n  have hout : pathOutput L q ps = stepWord p := actual_output L q had\n  have hword : w =\n      (⟨ys ++ (terminalExtra t.decode p.center).toList,\n        terminalCenter t.decode p.center⟩ : Word) := by\n    rw [hw, ← hout]\n    change (⟨ys ++ (terminalExtra (ps (L/2)) (inputCenter L q)).toList,\n      terminalCenter (ps (L/2)) (inputCenter L q)⟩ : Word) = _\n    rw [ht, hcenter]\n  have hlength : ys.length = p.pairs.length :=\n    (pairPath_length hpath).trans (congrArg List.length hin)\n  cases hx : terminalExtra t.decode p.center with\n  | none =>\n    have hwp : w.pairs = ys := by\n      have h := congrArg Word.pairs hword\n      simpa only [hx, Option.toList_none, List.append_nil] using h\n    have hwc : w.center = terminalCenter t.decode p.center :=\n      congrArg Word.center hword\n    have hd : d = 0 := by\n      have he : p.pairs.length + d = p.pairs.length := by\n        calc\n          p.pairs.length + d = w.pairs.length := hcount\n          _ = ys.length := congrArg List.length hwp\n          _ = p.pairs.length := hlength\n      omega\n    refine ⟨.live a t, ?_, ?_⟩\n    · apply (reached_iff_path A M w (.live a t)).mpr\n      refine ⟨.live M.start s, ⟨rfl, k, hk, hs⟩, ?_⟩\n      rw [hwp]\n      exact hrun\n    · change d = 0 ∧ a = a ∧ Terminal t.decode ci ∧\n        terminalExtra t.decode ci = none ∧ terminalCenter t.decode ci = w.center\n      rw [← hci]\n      exact ⟨hd, rfl, hterm, hx, hwc.symm⟩\n  | some o =>\n    obtain ⟨c, hc⟩ := terminal_center_lift t.decode p.center hterm\n    have hwp : w.pairs = ys ++ [o] := by\n      have h := congrArg Word.pairs hword\n      simpa only [hx, Option.toList_some] using h\n    have hwc : w.center = none :=\n      (congrArg Word.center hword).trans\n        (terminalExtra_some_center t.decode p.center o hx)\n    have hd : d = 1 := by\n      have he : p.pairs.length + d = p.pairs.length + 1 := by\n        calc\n          p.pairs.length + d = w.pairs.length := hcount\n          _ = (ys ++ [o]).length := congrArg List.length hwp\n          _ = ys.length + 1 := by\n            simp only [List.length_append, List.length_cons, List.length_nil]\n          _ = p.pairs.length + 1 := congrArg (fun n => n+1) hlength\n      exact Nat.add_left_cancel he\n    have hlast : (machine A M).step (.live a t) o (.done a c) := by\n      change a = a ∧ Terminal t.decode (centerValue c) ∧\n        terminalExtra t.decode (centerValue c) = some o\n      rw [hc]\n      exact ⟨rfl, hterm, hx⟩\n    refine ⟨.done a c, ?_, ?_⟩\n    · apply (reached_iff_path A M w (.done a c)).mpr\n      refine ⟨.live M.start s, ⟨rfl, k, hk, hs⟩, ?_⟩\n      rw [hwp]\n      exact path_append (machine A M) hrun\n        (NFA.Path.cons hlast (NFA.Path.nil _))\n    · exact ⟨hd, rfl, hc.trans hci, hwc⟩\n\n/-- Exact complete original predecessors, with their individual count change. -/\ntheorem readsPredecessor_iff {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (d : Nat) (a : Fin P) (c : Option Nat) :\n    readsPredecessor A M w d a c ↔\n      ∃ p : Word, Ready p ∧ w = stepWord p ∧\n        p.pairs.length + d = w.pairs.length ∧\n        M.run M.start p.pairs = a ∧ p.center = c := by\n  constructor\n  · exact readsPredecessor_sound A M w d a c\n  · rintro ⟨p, hr, hw, hcount, ha, hc⟩\n    exact readsPredecessor_complete A M w p d a c hr hw hcount ha hc\n\nprivate theorem reached_congr {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word)\n    (he : observation (observer A M) v = observation (observer A M) w)\n    (s : Node B P) :\n    reached A M v s ↔ reached A M w s := by\n  have hs : (observer A M).run (observer A M).start v.pairs =\n      (observer A M).run (observer A M).start w.pairs := congrArg Prod.fst he\n  unfold reached\n  rw [hs]\n\ntheorem readsPredecessor_congr {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word)\n    (he : observation (observer A M) v = observation (observer A M) w)\n    (d : Nat) (a : Fin P) (c : Option Nat) :\n    readsPredecessor A M v d a c ↔ readsPredecessor A M w d a c := by\n  have hs : (observer A M).run (observer A M).start v.pairs =\n      (observer A M).run (observer A M).start w.pairs := congrArg Prod.fst he\n  have hc : v.center = w.center := congrArg Prod.snd he\n  unfold readsPredecessor reached\n  rw [hs, hc]\n\ntheorem observer_preserves_base {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word)\n    (he : observation (observer A M) v = observation (observer A M) w) :\n    observation A v = observation A w := by\n  have hr : reached A M v (.echo (A.run A.start v.pairs)) :=\n    (reached_echo A M v _).mpr rfl\n  have hr' := (reached_congr A M v w he _).mp hr\n  have hs := (reached_echo A M w _).mp hr'\n  have hc : v.center = w.center := congrArg Prod.snd he\n  exact Prod.ext hs.symm hc\n\n/-- One SAME predecessor supplies its complete parent observation. -/\ntheorem observer_matches_predecessor {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w p : Word) (d : Nat)\n    (he : observation (observer A M) v = observation (observer A M) w)\n    (hp : Ready p) (hv : v = stepWord p)\n    (hc : p.pairs.length + d = v.pairs.length) :\n    ∃ q : Word, Ready q ∧ w = stepWord q ∧\n      q.pairs.length + d = w.pairs.length ∧ observation M q = observation M p := by\n  have hr : readsPredecessor A M v d (M.run M.start p.pairs) p.center :=\n    (readsPredecessor_iff A M v d _ _).mpr ⟨p, hp, hv, hc, rfl, rfl⟩\n  have hr' := (readsPredecessor_congr A M v w he d _ _).mp hr\n  obtain ⟨q, hq, hw, hcount, hstate, hcenter⟩ :=\n    (readsPredecessor_iff A M w d _ _).mp hr'\n  exact ⟨q, hq, hw, hcount, Prod.ext hstate hcenter⟩\n\n\n/-- The physical update never decreases pair count and increases it by at most\n    one. This is the original nextWidth definition, transported through Ready. -/\ntheorem original_pair_count (p : Word) (hp : Ready p) :\n    p.pairs.length ≤ (stepWord p).pairs.length ∧\n      (stepWord p).pairs.length ≤ p.pairs.length + 1 := by\n  have hin := congrArg (fun w : Word => w.pairs.length) (ready_fold hp)\n  have hin' : width p / 2 = p.pairs.length := by\n    simpa only [foldPrefix, List.length_ofFn] using hin\n  have hout : (stepWord p).pairs.length =\n      nextWidth (columns p) (width p) / 2 := by\n    exact List.length_ofFn\n  by_cases hz : carry (columns p) (width p) = 0\n  · have hw : nextWidth (columns p) (width p) = width p := if_pos hz\n    rw [hw] at hout\n    omega\n  · have hw : nextWidth (columns p) (width p) = width p + 1 := if_neg hz\n    rw [hw] at hout\n    omega\n\n/-- Direct attachment to an arbitrary admissible original coefficient row. -/\ntheorem original_step_read {B P : Nat} (A : DFA B) (M : DFA P)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :\n    readsPredecessor A M\n      (foldPrefix (nextWidth q L) (nextColumns q L))\n      (nextWidth q L / 2 - L / 2)\n      (M.run M.start (foldPrefix L q).pairs) (inputCenter L q) := by\n  let p := foldPrefix L q\n  let w := foldPrefix (nextWidth q L) (nextColumns q L)\n  have hp : Ready p := P196.OriginalArithmeticGuard.ready_foldPrefix ha\n  have hw : w = stepWord p :=\n    (P196.OriginalArithmeticGuard.stepWord_foldPrefix ha).symm\n  have hc := original_pair_count p hp\n  rw [← hw] at hc\n  have hcount : p.pairs.length + (w.pairs.length - p.pairs.length) =\n      w.pairs.length := by omega\n  have hr : readsPredecessor A M w\n      (w.pairs.length - p.pairs.length)\n      (M.run M.start p.pairs) p.center :=\n    (readsPredecessor_iff A M w _ _ _).mpr\n      ⟨p, hp, hw, hcount, rfl, rfl⟩\n  simpa only [p, w, foldPrefix, List.length_ofFn] using hr\n\n/-- Equal output count and equal full observer state match a SAME-count\n    original predecessor, including its complete parent observation. -/\ntheorem observer_matches_same_count_predecessor {B P : Nat}\n    (A : DFA B) (M : DFA P) (v w p : Word)\n    (he : observation (observer A M) v = observation (observer A M) w)\n    (hcount : v.pairs.length = w.pairs.length)\n    (hp : Ready p) (hv : v = stepWord p) :\n    ∃ q : Word, Ready q ∧ w = stepWord q ∧\n      q.pairs.length = p.pairs.length ∧ observation M q = observation M p := by\n  let d := v.pairs.length - p.pairs.length\n  have hbound := original_pair_count p hp\n  rw [← hv] at hbound\n  have hd : p.pairs.length + d = v.pairs.length := by\n    unfold d\n    omega\n  obtain ⟨q, hq, hw, hdelta, hobs⟩ :=\n    observer_matches_predecessor A M v w p d he hp hv hd\n  refine ⟨q, hq, hw, ?_, hobs⟩\n  omega\n\n/-- The exact set-valued signature used by the predecessor computation. -/\ndef Signature (N : Nat) : Nat → Type\n  | 0 => Fin N × Option Nat\n  | k+1 => (Fin N × Option Nat) × ((Nat × Signature N k) → Prop)\n\ndef signature {N : Nat} (M : DFA N) : (k : Nat) → Word → Signature N k\n  | 0, w => observation M w\n  | k+1, w =>\n      (observation M w, fun z =>\n        ∃ p : Word, Ready p ∧ w = stepWord p ∧\n          p.pairs.length + z.1 = w.pairs.length ∧ signature M k p = z.2)\n\n\n/-- Natural subtraction in the computational signature agrees with the\n    exact additive count equation; Ready rules out truncation ambiguity. -/\ntheorem signature_membership_iff {N : Nat} (M : DFA N)\n    (k : Nat) (w : Word) (d : Nat) (s : Signature N k) :\n    (signature M (k+1) w).2 (d, s) ↔\n      ∃ p : Word, Ready p ∧ w = stepWord p ∧\n        d = w.pairs.length - p.pairs.length ∧ signature M k p = s := by\n  change\n    (∃ p : Word, Ready p ∧ w = stepWord p ∧\n      p.pairs.length + d = w.pairs.length ∧ signature M k p = s) ↔ _\n  constructor\n  · rintro ⟨p, hp, hw, hc, hs⟩\n    exact ⟨p, hp, hw, by omega, hs⟩\n  · rintro ⟨p, hp, hw, hd, hs⟩\n    have hb := original_pair_count p hp\n    rw [← hw] at hb\n    exact ⟨p, hp, hw, by omega, hs⟩\n\ndef Refines {N : Nat} {T : Type} (M : DFA N) (f : Word → T) : Prop :=\n  ∀ v w : Word, observation M v = observation M w → f v = f w\n\ntheorem observer_refines_successor {B P : Nat} (A : DFA B) (M : DFA P)\n    (k : Nat) (hm : Refines M (signature A k)) :\n    Refines (observer A M) (signature A (k+1)) := by\n  intro v w he\n  apply Prod.ext\n  · exact observer_preserves_base A M v w he\n  · funext z\n    apply propext\n    change\n      (∃ p : Word, Ready p ∧ v = stepWord p ∧\n        p.pairs.length + z.1 = v.pairs.length ∧ signature A k p = z.2) ↔\n      (∃ p : Word, Ready p ∧ w = stepWord p ∧\n        p.pairs.length + z.1 = w.pairs.length ∧ signature A k p = z.2)\n    constructor\n    · rintro ⟨p, hp, hv, hc, hs⟩\n      obtain ⟨q, hq, hw, hd, hobs⟩ :=\n        observer_matches_predecessor A M v w p z.1 he hp hv hc\n      exact ⟨q, hq, hw, hd, (hm q p hobs).trans hs⟩\n    · rintro ⟨p, hp, hw, hc, hs⟩\n      obtain ⟨q, hq, hv, hd, hobs⟩ :=\n        observer_matches_predecessor A M w v p z.1 he.symm hp hw hc\n      exact ⟨q, hq, hv, hd, (hm q p hobs).trans hs⟩\n\n/-- Every fixed predecessor depth has a finite original-DFA realization.\n    Equality of its full state/center observation implies equality of the exact\n    nested signature; no safety or CountEscape conclusion is part of this type. -/\ntheorem exists_signature_observer {N : Nat} (M : DFA N) (k : Nat) :\n    ∃ K : Nat, ∃ A : DFA K, Refines A (signature M k) := by\n  induction k with\n  | zero => exact ⟨N, M, fun _ _ h => h⟩\n  | succ k ih =>\n    obtain ⟨K, A, ha⟩ := ih\n    exact ⟨(machine M A).maskStates.length, observer M A,\n      observer_refines_successor M A k ha⟩\n\ntheorem exists_depth_two_observer {N : Nat} (M : DFA N) :\n    ∃ K : Nat, ∃ A : DFA K, ∀ v w : Word,\n      observation A v = observation A w → signature M 2 v = signature M 2 w :=\n  exists_signature_observer M 2\n\n#print axioms readsPredecessor_iff\n#print axioms predecessor_delta_zero_or_one\n#print axioms observer_preserves_base\n#print axioms observer_matches_predecessor\n#print axioms original_step_read\n#print axioms observer_matches_same_count_predecessor\n#print axioms signature_membership_iff\n#print axioms observer_refines_successor\n#print axioms exists_signature_observer\n#print axioms exists_depth_two_observer\n\nend P196.OriginalCountObserver.CorrelatedPredecessors\n",
+      "imports": [
+        "P196.OriginalForwardImage.Recognizer"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer",
+        "P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer"
+      ],
+      "expected_audit_count": 10,
+      "expected_imported_audit_count": 10,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff",
+          "source_directive": "#print axioms readsPredecessor_iff"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one",
+          "source_directive": "#print axioms predecessor_delta_zero_or_one"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base",
+          "source_directive": "#print axioms observer_preserves_base"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor",
+          "source_directive": "#print axioms observer_matches_predecessor"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read",
+          "source_directive": "#print axioms original_step_read"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor",
+          "source_directive": "#print axioms observer_matches_same_count_predecessor"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff",
+          "source_directive": "#print axioms signature_membership_iff"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor",
+          "source_directive": "#print axioms observer_refines_successor"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer",
+          "source_directive": "#print axioms exists_signature_observer"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer",
+          "source_directive": "#print axioms exists_depth_two_observer"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms readsPredecessor_iff",
+        "#print axioms predecessor_delta_zero_or_one",
+        "#print axioms observer_preserves_base",
+        "#print axioms observer_matches_predecessor",
+        "#print axioms original_step_read",
+        "#print axioms observer_matches_same_count_predecessor",
+        "#print axioms signature_membership_iff",
+        "#print axioms observer_refines_successor",
+        "#print axioms exists_signature_observer",
+        "#print axioms exists_depth_two_observer"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.CorrelatedPredecessors\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer\n",
+      "imported_audit_source_identity": {
+        "bytes": 974,
+        "sha256": "f7f0c8f894217b637e62cfbefaa0a25aaa39fd3c08edc5f456043934db7dabd5",
+        "git_blob": "c7c2b3afe055dd19c3ac7d8dbd25eb723e968f86"
+      },
+      "author_imported_audit_identity": {
+        "bytes": 974,
+        "sha256": "f7f0c8f894217b637e62cfbefaa0a25aaa39fd3c08edc5f456043934db7dabd5",
+        "git_blob": "c7c2b3afe055dd19c3ac7d8dbd25eb723e968f86"
+      },
+      "audit_template_qualification": "The native imported script uses the inherited literal public #print-axioms template and exact ordered namespace-resolved endpoints; the separate source-author audit identity is preserved.",
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "Finite weighted predecessor signatures on the same original full word; exact count-growth and correlation refinements. No concrete global CountEscape or P196 conclusion.",
+      "predecessor": null,
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 1,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "FRESH_MEASURED_SOURCE_REPAIR_FIRST_COMPILATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_MEASURED_SOURCE_REPAIR_NATIVE_PENDING",
+        "AUTHOR": {
+          "bytes": 1391,
+          "sha256": "19274d91583928efd66f608dde4dc1319268f8385c88f5ed606bf5443956049f",
+          "git_blob": "3cfed6ae3631a7adc9b1c9662b7daa6c39f3a437"
+        },
+        "complete_additive_API": {
+          "bytes": 216025,
+          "sha256": "a41b2e79f69a560882ef2c46d649fed76688c9e53ba227ff1c483fa46b153c48",
+          "git_blob": "c8c81d7f54ec6503233e623abf1f3fe761d04d36"
+        },
+        "DELTA": {
+          "bytes": 1580,
+          "sha256": "7332dea7c5779224f778196cf158f06a9486eb7354a116ac10139155ce57ebe4",
+          "git_blob": "ee9fad301cdb524f1f95a153982fbc3b09ec4f79"
+        },
+        "PEER": {
+          "bytes": 6008,
+          "sha256": "ed883caa62edfd59b803d51f09d46444dfedfaf792f976aa45309cdff4e2fc23",
+          "git_blob": "a65aeee16bd26e7004c49bf181c3cf1988a21e1f"
+        },
+        "complete_peer_API": {
+          "bytes": 314783,
+          "sha256": "d561f0c82645220a25a9a047a02361d09d4494a68a58fad4427835aa5dbf7035",
+          "git_blob": "698bb92ede100ae18d99d8fff9dfcde4ea59413d"
+        },
+        "peer_INDEX": {
+          "bytes": 2646,
+          "sha256": "9c816231fab630da4d55aaf445ece7f72757d2a044d5c32c00714db2fa58fc32",
+          "git_blob": "0561d47fbeaa72223de9509929cc9319e0d156d0"
+        },
+        "mandatory_prior_whole_source": {
+          "status": "CLOSED_DISTINCT_SOURCE_REVIEW_NATIVE_PENDING",
+          "AUTHOR": {
+            "bytes": 17731,
+            "sha256": "5fbec92dac7d3daf666dc4af9663ad3055b8ea0f7faa6af5c18bfc7a1599a6c2",
+            "git_blob": "605918b76857f2d9141c0f0ed148b7433dce7c48"
+          },
+          "complete_API": {
+            "bytes": 1519754,
+            "sha256": "1063ea8926837bee87919e216c0ffe48bffc1586d13aedfeab1dd667e6bff161",
+            "git_blob": "1b850d250c3990a7a33642999af6a431fed36c93"
+          },
+          "mandatory_API_route": {
+            "bytes": 2499,
+            "sha256": "3de30bc1381e337b754bb7b616ab97b1ee5cf3afdd211d2f108114a3bfeb8eef",
+            "git_blob": "c76e21bd2f26fb32313cfcb4b98bd37f0ca9c030"
+          },
+          "INDEX": {
+            "bytes": 5996,
+            "sha256": "890cd7e32d8088838bbc225db75d66ca5f06a0e4eeb7356a36597fa3f2d69ad7",
+            "git_blob": "9a7c266af74d2ebf8a6cc9ef2846608af280ffb0"
+          },
+          "PEER": {
+            "bytes": 46674,
+            "sha256": "31392af50d3f4d314b0c21ec13cb55e1eb285fa56d0dd1c862ea32b4e7369604",
+            "git_blob": "906f6f1538ebbbd98cebcece74587ad99a4328cc"
+          },
+          "qualification": "Root complete original whole-source/API peer; current canonical9074621 twelve prerequisites are retained with original qualifications. No current subject compilation is claimed."
+        },
+        "qualification": "One explicit local center equality replaces the measured ill-inferred projection. All mathematical statements/imports/ten audits are literal; selected source native pending."
+      },
+      "measured_rejected_predecessor": {
+        "source": {
+          "bytes": 26783,
+          "sha256": "b122bbce7330af8dafc8b3f77165a65349b09d78c43390bbc8dfbe55d18890d5",
+          "git_blob": "358afe43829f10bb0a64179c2eb3875e44a39f61"
+        },
+        "original_receipt": {
+          "bytes": 55439,
+          "sha256": "68bc1672008e8287868e1b74047e6b0ba9304c61860519b57ad20b18252c4e74",
+          "git_blob": "5015d0f94d8723d2111a889f8c32510b2128658e"
+        },
+        "original_invocations": 1,
+        "exact_delta": {
+          "bytes": 1580,
+          "sha256": "7332dea7c5779224f778196cf158f06a9486eb7354a116ac10139155ce57ebe4",
+          "git_blob": "ee9fad301cdb524f1f95a153982fbc3b09ec4f79"
+        }
+      }
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "source_identity": {
+        "bytes": 10648,
+        "sha256": "23ca2de86cf0166c221cb43b074c5696c97105590d24c4f32296a05420b4fcb3",
+        "git_blob": "4574ec3d8d3a86efc5210b19c3714c761f57d780"
+      },
+      "relative_source": "P196/OriginalCountObserver/CorrelatedPredecessorEquality.lean",
+      "full_source_utf8": "import P196.OriginalCountObserver.CorrelatedPredecessors\n\n/-!\nEquality and finite-prefix certificates for the original weighted observer.\nA certificate lists exact reached layers only along the displayed words.\nIt does not assert that those layers form a globally closed DFA.\n\nThe existing subset enumeration repeats its initial mask. Therefore equality\nof complete decoded prefix observations is transported back to the selected\nDFA indices only after at least one input pair. Both fixed conflict switches\nhave nonempty pair words.\n-/\nnamespace P196.OriginalCountObserver.CorrelatedPredecessorEquality\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen P196.OriginalForwardImage\nopen P196.OriginalCountObserver.CorrelatedPredecessors\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The complete prefix observation includes every live and terminal-extra\nnode, even when that node does not accept the displayed output center. -/\ndef prefixObservation {B P : Nat} (A : DFA B) (M : DFA P) (w : Word) :\n    (Node B P → Prop) × Option Nat :=\n  ((fun s => ∃ t, (machine A M).start t ∧\n    NFA.Path (machine A M) t w.pairs s), w.center)\n\nprivate theorem bool_eq_of_true_iff (a b : Bool)\n    (h : a = true ↔ b = true) : a = b := by\n  cases a <;> cases b\n  · rfl\n  · have he : false = true := h.mpr rfl\n    cases he\n  · have he : false = true := h.mp rfl\n    cases he\n  · rfl\n\nprivate theorem decoded_prefix_iff {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (i : Fin (machine A M).states.length) :\n    (machine A M).decodeMask\n      ((observer A M).run (observer A M).start w.pairs) i = true ↔\n      (prefixObservation A M w).1 ((machine A M).stateAt i) := by\n  classical\n  let T := machine A M\n  change T.decodeMask (T.determinize.run T.determinize.start w.pairs) i = true ↔\n    ∃ t, T.start t ∧ NFA.Path T t w.pairs (T.stateAt i)\n  rw [T.decode_run]\n  have hstart : T.decodeMask T.determinize.start = T.startMask := rfl\n  rw [hstart, T.runMask_path T.startMask w.pairs T.startMask_saturated i]\n  constructor\n  · rintro ⟨j, hj, hp⟩\n    exact ⟨T.stateAt j, of_decide_eq_true hj, hp⟩\n  · rintro ⟨t, ht, hp⟩\n    obtain ⟨j, hj⟩ := T.stateAt_surjective t\n    refine ⟨j, ?_, ?_⟩\n    · apply decide_eq_true\n      simpa only [hj] using ht\n    · simpa only [hj] using hp\n\nprivate theorem run_encoded {S : Type} (T : NFA S)\n    (u : Mask T.states.length) (xs : List Nat) :\n    T.determinize.run (T.encodeMask u) xs =\n      T.encodeMask (T.decodeMask (T.determinize.run (T.encodeMask u) xs)) := by\n  induction xs generalizing u with\n  | nil =>\n    rw [DFA.run_nil, T.decode_encodeMask]\n  | cons a xs ih =>\n    rw [DFA.run_cons]\n    exact ih (T.move (T.decodeMask (T.encodeMask u)) a)\n\nprivate theorem nonempty_run_encoded {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (hne : w.pairs ≠ []) :\n    (observer A M).run (observer A M).start w.pairs =\n      (machine A M).encodeMask ((machine A M).decodeMask\n        ((observer A M).run (observer A M).start w.pairs)) := by\n  let T := machine A M\n  change T.determinize.run T.determinize.start w.pairs =\n    T.encodeMask (T.decodeMask (T.determinize.run T.determinize.start w.pairs))\n  cases hw : w.pairs with\n  | nil => exact False.elim (hne hw)\n  | cons a xs =>\n    simpa only [hw, DFA.run_cons] using\n      (run_encoded T (T.move (T.decodeMask T.determinize.start) a) xs)\n\n/-- Complete prefix-set equality gives actual DFA state equality, not merely\nequality of the completed predecessor signature. -/\ntheorem observation_eq_of_prefix_eq {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word) (hv : v.pairs ≠ []) (hw : w.pairs ≠ [])\n    (he : prefixObservation A M v = prefixObservation A M w) :\n    observation (observer A M) v = observation (observer A M) w := by\n  let T := machine A M\n  have hs := congrArg Prod.fst he\n  have hc : v.center = w.center := congrArg Prod.snd he\n  have hm : T.decodeMask ((observer A M).run (observer A M).start v.pairs) =\n      T.decodeMask ((observer A M).run (observer A M).start w.pairs) := by\n    funext i\n    apply bool_eq_of_true_iff\n    constructor\n    · intro hi\n      have hp := (decoded_prefix_iff A M v i).mp hi\n      have ht := Eq.mp (congrFun hs (T.stateAt i)) hp\n      exact (decoded_prefix_iff A M w i).mpr ht\n    · intro hi\n      have hp := (decoded_prefix_iff A M w i).mp hi\n      have ht := Eq.mp (congrFun hs (T.stateAt i)).symm hp\n      exact (decoded_prefix_iff A M v i).mpr ht\n  apply Prod.ext\n  · exact (nonempty_run_encoded A M v hv).trans\n      ((congrArg T.encodeMask hm).trans (nonempty_run_encoded A M w hw).symm)\n  · exact hc\n\n/-- One exact layer update. No restriction on transitions from later,\nunlisted layers is asserted. -/\ndef LayerStep {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) (a : Nat) (v : List (Node B P)) : Prop :=\n  ∀ t, t ∈ v ↔ ∃ s, s ∈ u ∧ (machine A M).step s a t\n\ninductive LayerRun {B P : Nat} (A : DFA B) (M : DFA P) :\n    List (Node B P) → List Nat → List (Node B P) → Prop where\n  | nil (u : List (Node B P)) : LayerRun A M u [] u\n  | cons {u v z : List (Node B P)} {a : Nat} {xs : List Nat}\n      (move : LayerStep A M u a v) (tail : LayerRun A M v xs z) :\n      LayerRun A M u (a :: xs) z\n\ntheorem layerRun_path {B P : Nat} (A : DFA B) (M : DFA P)\n    {u v : List (Node B P)} {xs : List Nat}\n    (hr : LayerRun A M u xs v) :\n    ∀ t, t ∈ v ↔ ∃ s, s ∈ u ∧ NFA.Path (machine A M) s xs t := by\n  induction hr with\n  | nil u =>\n    intro t\n    constructor\n    · intro ht\n      exact ⟨t, ht, NFA.Path.nil t⟩\n    · rintro ⟨s, hs, hp⟩\n      have he := (NFA.path_nil_iff (machine A M) s t).mp hp\n      simpa only [he] using hs\n  | cons move tail ih =>\n    intro t\n    constructor\n    · intro ht\n      obtain ⟨b, hb, hp⟩ := (ih t).mp ht\n      obtain ⟨s, hs, he⟩ := (move b).mp hb\n      exact ⟨s, hs, NFA.Path.cons he hp⟩\n    · rintro ⟨s, hs, hp⟩\n      obtain ⟨b, he, ht⟩ := (NFA.path_cons_iff (machine A M) _ _ _ _).mp hp\n      exact (ih t).mpr ⟨b, (move b).mpr ⟨s, hs, he⟩, ht⟩\n\ndef InitialLayer {B P : Nat} (A : DFA B) (M : DFA P)\n    (u : List (Node B P)) : Prop :=\n  ∀ s, s ∈ u ↔ (machine A M).start s\n\ndef PrefixCertificate {B P : Nat} (A : DFA B) (M : DFA P)\n    (xs : List Nat) (v : List (Node B P)) : Prop :=\n  ∃ u, InitialLayer A M u ∧ LayerRun A M u xs v\n\ntheorem prefixCertificate_path {B P : Nat} (A : DFA B) (M : DFA P)\n    (w : Word) (v : List (Node B P))\n    (h : PrefixCertificate A M w.pairs v) :\n    ∀ s, s ∈ v ↔ (prefixObservation A M w).1 s := by\n  obtain ⟨u, hu, hr⟩ := h\n  intro s\n  constructor\n  · intro hs\n    obtain ⟨t, ht, hp⟩ := (layerRun_path A M hr s).mp hs\n    exact ⟨t, (hu t).mp ht, hp⟩\n  · rintro ⟨t, ht, hp⟩\n    exact (layerRun_path A M hr s).mpr ⟨t, (hu t).mpr ht, hp⟩\n\n/-- Two finite row certificates ending in the same exact layer give complete\nprefix equality. Unreachable states outside these paths need no bank index. -/\ntheorem prefix_eq_of_certificates {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word) (out : List (Node B P))\n    (hv : PrefixCertificate A M v.pairs out)\n    (hw : PrefixCertificate A M w.pairs out)\n    (hc : v.center = w.center) :\n    prefixObservation A M v = prefixObservation A M w := by\n  apply Prod.ext\n  · funext s\n    exact propext ((prefixCertificate_path A M v out hv s).symm.trans\n      (prefixCertificate_path A M w out hw s))\n  · exact hc\n\ntheorem observation_eq_of_certificates {B P : Nat} (A : DFA B) (M : DFA P)\n    (v w : Word) (out : List (Node B P))\n    (hv : PrefixCertificate A M v.pairs out)\n    (hw : PrefixCertificate A M w.pairs out)\n    (hc : v.center = w.center)\n    (hvn : v.pairs ≠ []) (hwn : w.pairs ≠ []) :\n    observation (observer A M) v = observation (observer A M) w :=\n  observation_eq_of_prefix_eq A M v w hvn hwn\n    (prefix_eq_of_certificates A M v w out hv hw hc)\n\n/-- This is the direction needed to transport a collision to a predicate.\nIt is deliberately distinct from the earlier signature-refinement theorem. -/\ndef FactorsThrough {T : Type} (P : Word → Prop) (f : Word → T) : Prop :=\n  ∀ v w, f v = f w → (P v ↔ P w)\n\n/-- Exact pair count remains an external observation coordinate. -/\ndef Counted {T : Type} (f : Word → T) (w : Word) : Nat × T :=\n  (w.pairs.length, f w)\n\ntheorem predicate_switch_of_certificates {B P : Nat}\n    (A : DFA B) (M : DFA P) (Q : Word → Prop)\n    (hQ : FactorsThrough Q (Counted (observation (observer A M))))\n    (v w : Word) (out : List (Node B P))\n    (hv : PrefixCertificate A M v.pairs out)\n    (hw : PrefixCertificate A M w.pairs out)\n    (hc : v.center = w.center) (hn : v.pairs.length = w.pairs.length)\n    (hvn : v.pairs ≠ []) (hwn : w.pairs ≠ []) :\n    Q v → Q w :=\n  (hQ v w (Prod.ext hn\n    (observation_eq_of_certificates A M v w out hv hw hc hvn hwn))).mp\n\n/-- Complete depth-two prefix certificates also give exact semantic S2\nequality. This does not assert that every S2 realizer identifies the words. -/\ntheorem depth_two_signature_eq_of_certificates {N : Nat} (A : DFA N)\n    (v w : Word) (out : List (Node N (machine A A).maskStates.length))\n    (hv : PrefixCertificate A (observer A A) v.pairs out)\n    (hw : PrefixCertificate A (observer A A) w.pairs out)\n    (hc : v.center = w.center)\n    (hvn : v.pairs ≠ []) (hwn : w.pairs ≠ []) :\n    signature A 2 v = signature A 2 w := by\n  have h0 : Refines A (signature A 0) := by\n    intro x y hxy\n    exact hxy\n  have h1 := observer_refines_successor A A 0 h0\n  have h2 := observer_refines_successor A (observer A A) 1 h1\n  exact h2 v w\n    (observation_eq_of_certificates A (observer A A) v w out hv hw hc hvn hwn)\n\ntheorem signature_predicate_switch_of_certificates {N : Nat} (A : DFA N)\n    (Q : Word → Prop) (hQ : FactorsThrough Q (Counted (signature A 2)))\n    (v w : Word) (out : List (Node N (machine A A).maskStates.length))\n    (hv : PrefixCertificate A (observer A A) v.pairs out)\n    (hw : PrefixCertificate A (observer A A) w.pairs out)\n    (hc : v.center = w.center) (hn : v.pairs.length = w.pairs.length)\n    (hvn : v.pairs ≠ []) (hwn : w.pairs ≠ []) :\n    Q v → Q w :=\n  (hQ v w (Prod.ext hn\n    (depth_two_signature_eq_of_certificates A v w out hv hw hc hvn hwn))).mp\n\n#print axioms observation_eq_of_prefix_eq\n#print axioms prefixCertificate_path\n#print axioms observation_eq_of_certificates\n#print axioms predicate_switch_of_certificates\n#print axioms depth_two_signature_eq_of_certificates\n#print axioms signature_predicate_switch_of_certificates\n\nend P196.OriginalCountObserver.CorrelatedPredecessorEquality\n",
+      "imports": [
+        "P196.OriginalCountObserver.CorrelatedPredecessors"
+      ],
+      "exact_ordered_audit_names": [
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates"
+      ],
+      "exact_ordered_imported_audit_names": [
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+        "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates"
+      ],
+      "expected_audit_count": 6,
+      "expected_imported_audit_count": 6,
+      "audit_bindings": [
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+          "source_directive": "#print axioms observation_eq_of_prefix_eq"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+          "source_directive": "#print axioms prefixCertificate_path"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+          "source_directive": "#print axioms observation_eq_of_certificates"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+          "source_directive": "#print axioms predicate_switch_of_certificates"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+          "source_directive": "#print axioms depth_two_signature_eq_of_certificates"
+        },
+        {
+          "declaration_visibility": "public",
+          "user_qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates",
+          "qualified_name": "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates",
+          "source_directive": "#print axioms signature_predicate_switch_of_certificates"
+        }
+      ],
+      "literal_audit_directives": [
+        "#print axioms observation_eq_of_prefix_eq",
+        "#print axioms prefixCertificate_path",
+        "#print axioms observation_eq_of_certificates",
+        "#print axioms predicate_switch_of_certificates",
+        "#print axioms depth_two_signature_eq_of_certificates",
+        "#print axioms signature_predicate_switch_of_certificates"
+      ],
+      "imported_api_bindings": [],
+      "imported_type_check_names": [],
+      "imported_audit_source_utf8": "import P196.OriginalCountObserver.CorrelatedPredecessorEquality\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates\n\n#print axioms P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates\n",
+      "imported_audit_source_identity": {
+        "bytes": 693,
+        "sha256": "d538b4221c2bb28fc9c0ae1ec308096ceba3042db9db59cdbd57b8a8483c002c",
+        "git_blob": "c1c44802566ce6203bc7a0164b2ea9d05e64ae59"
+      },
+      "author_imported_audit_identity": {
+        "bytes": 694,
+        "sha256": "8fa3b8e86076cc27fa73c2f060ad411ec891a03ef6f712242df603dcfa18e245",
+        "git_blob": "71ba2191159df0478784b1537965e3d6948cee27"
+      },
+      "audit_template_qualification": "The native imported script uses the inherited literal public #print-axioms template and exact ordered namespace-resolved endpoints; the separate source-author audit identity is preserved.",
+      "verification_scope": "FRESH_REVIEWED_ORIGINAL196_MATHEMATICS",
+      "proof_claim": "Exact same-count correlated observation and predicate equality from complete finite-prefix certificates; no sparse global closure or concrete certificate witness is assumed.",
+      "predecessor": null,
+      "original_catalog_sequence": null,
+      "full_topological_sequence": 2,
+      "native_entries_at_preparation": 0,
+      "entry_kind": "UNCHANGED_ORIGINAL_ZERO_ENTRY_FIRST_CONTINUATION",
+      "source_review": {
+        "status": "CLOSED_DISTINCT_SOURCE_REVIEW_NATIVE_PENDING",
+        "AUTHOR": {
+          "bytes": 16421,
+          "sha256": "c987f3f4feb44842ad626a68aa407f4c09175e0ebecab192c235c4db6aab6f7c",
+          "git_blob": "6d92712cbaa7ba5ae9129a32bbf132ebfe5cbe71"
+        },
+        "complete_API": {
+          "bytes": 1863289,
+          "sha256": "aeac7bf9ae556501373500809b16267008b7f97734cf4ea0a2c9c7394c7840e7",
+          "git_blob": "84702f1cf2967f32a3e283ec25d5540c41af6292"
+        },
+        "mandatory_API_route": {
+          "bytes": 1608,
+          "sha256": "6f98192df8ba5b3883506415bdf976978e2d6f6b476cf857356eb3799dca54fd",
+          "git_blob": "9f1aae257de430a6a7bc55cef08dc1aa3b342369"
+        },
+        "INDEX": {
+          "bytes": 7071,
+          "sha256": "4ae66957d08a9e4df48df844894e22a3269c09e31e046c78a6dc2e336815d85f",
+          "git_blob": "cba882c49e60f32a548e1b1f5c18de85a315fc63"
+        },
+        "PEER": {
+          "bytes": 11985,
+          "sha256": "c5c6110fc3b6dc491888c70bdacddad30c60120009a7898ad57804b613c11fbd",
+          "git_blob": "b0c1a2d6ea0eda2544f47b2f56fa84af2c3e9571"
+        },
+        "complete_peer_API": {
+          "bytes": 707673,
+          "sha256": "9f53b0f5740747ad9b2995d1ca8c5c0ee4f49c6ed745178e15b4bc81f9be0d08",
+          "git_blob": "b2df312a99162c7c550e5cedc3ef801b57f18606"
+        },
+        "mandatory_peer_API_route": {
+          "bytes": 2005,
+          "sha256": "1892aac231e1f9a411776f65d3dbacb1b09c56477b129640d93d4ef620e11d6e",
+          "git_blob": "80f487e8ab041497d6122bfd2ae9181482901ce6"
+        },
+        "peer_INDEX": {
+          "bytes": 6344,
+          "sha256": "cda38806b930422b71089771292823a533b366b0f8dfdcbbb0931dc6c9cd20a3",
+          "git_blob": "a3fceefaeb5d2818df6f7c2ce9748c5d43161a26"
+        },
+        "qualification": "Complete distinct 1013-comparison equality companion review. Full correlated parent API and canonical current12 qualification are retained. Subject and selected parent remain native-pending.",
+        "current_same_module_parent_overlay": {
+          "selected_source": {
+            "bytes": 26819,
+            "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+            "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+          },
+          "original_source": {
+            "bytes": 26783,
+            "sha256": "b122bbce7330af8dafc8b3f77165a65349b09d78c43390bbc8dfbe55d18890d5",
+            "git_blob": "358afe43829f10bb0a64179c2eb3875e44a39f61"
+          },
+          "delta": {
+            "bytes": 1580,
+            "sha256": "7332dea7c5779224f778196cf158f06a9486eb7354a116ac10139155ce57ebe4",
+            "git_blob": "ee9fad301cdb524f1f95a153982fbc3b09ec4f79"
+          },
+          "distinct_peer": {
+            "bytes": 6008,
+            "sha256": "ed883caa62edfd59b803d51f09d46444dfedfaf792f976aa45309cdff4e2fc23",
+            "git_blob": "a65aeee16bd26e7004c49bf181c3cf1988a21e1f"
+          },
+          "qualification": "The equality companion source is byte-identical. Its sole parent imports the same module with literal public contracts; the new parent must pass all current original native gates before this unchanged child may enter once."
+        }
+      },
+      "original_zero_entry": {
+        "run_id": "53160735309",
+        "job_id": 164620486901,
+        "source_catalog_index": 1,
+        "original_binding": {
+          "bytes": 10746,
+          "sha256": "15e9de436216e5f2ad27f1f1959b1d287cc26cab9435e6030763302b4af224b1",
+          "git_blob": "58dfaea9783e0cfb9c58c7ba429de1812e7b2bec"
+        },
+        "original_creation_commit": "977df88f0f5a67a496edcbba0813cd36a4fa1269",
+        "original_custody": {
+          "bytes": 77213,
+          "sha256": "d1336c455ca1055878b09fa9a1d90d1ae2810979aed31cfb9359ddd49a3f9fd0",
+          "git_blob": "9823c8ed373cbf86eb49fe645597615bedcf2aa7"
+        },
+        "adoption": {
+          "bytes": 5116,
+          "sha256": "0fbee8aa48fe31ed516116579eb887b14565ce17c8d8a0c0b8af246b70bd5d2b",
+          "git_blob": "8b79ae6b5f812c7c529e2172da5e01f8d90091df"
+        },
+        "original_invocations": 0,
+        "maximum_total_compiler_entries": 1,
+        "recursive_continuation": false
+      }
+    }
+  ],
+  "copied_context_count": 12,
+  "actual_selected_required_union": 12,
+  "retained_unused_providers": 0,
+  "total_union_after_all_selected_PASS": 14,
+  "accepted_closure_roots": [
+    "P196.OriginalForwardImage.Recognizer"
+  ],
+  "audit_vector": [
+    10,
+    6
+  ],
+  "ordered_inline_audits": [
+    "P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates"
+  ],
+  "ordered_imported_audits": [
+    "P196.OriginalCountObserver.CorrelatedPredecessors.readsPredecessor_iff",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.predecessor_delta_zero_or_one",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.observer_preserves_base",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_predecessor",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.original_step_read",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.observer_matches_same_count_predecessor",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.signature_membership_iff",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.observer_refines_successor",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.exists_signature_observer",
+    "P196.OriginalCountObserver.CorrelatedPredecessors.exists_depth_two_observer",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_prefix_eq",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.prefixCertificate_path",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.observation_eq_of_certificates",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.predicate_switch_of_certificates",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.depth_two_signature_eq_of_certificates",
+    "P196.OriginalCountObserver.CorrelatedPredecessorEquality.signature_predicate_switch_of_certificates"
+  ],
+  "selected_target_dependencies": [
+    {
+      "consumer_index": 2,
+      "provider_index": 1,
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+      "source": {
+        "bytes": 26819,
+        "sha256": "f21347feef6db387e813c157d4cfe819e4a726f7eeec7de28337eb44d77a24b0",
+        "git_blob": "d27f9d79fb4526557efda01c6de45736e71461f2"
+      },
+      "required_status": "REQUIRE_FULL_PASS"
+    }
+  ],
+  "exact_project_imports": [
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessors",
+      "imports": [
+        "P196.OriginalForwardImage.Recognizer"
+      ]
+    },
+    {
+      "module": "P196.OriginalCountObserver.CorrelatedPredecessorEquality",
+      "imports": [
+        "P196.OriginalCountObserver.CorrelatedPredecessors"
+      ]
+    }
+  ],
+  "p196_impossibility_claims": 0,
+  "inherited_provider_catalog_qualification": "Exact current9074621 graph with DFA775430 and TablesData. The olda5c788/TablesChecks variant is excluded. The twelve complete original qualifications, including historical checker=false and FiniteNFA corrected same-object evidence, are retained; transport does not promote their historical claims.",
+  "original_measured_failures": [
+    {
+      "source": {
+        "bytes": 26783,
+        "sha256": "b122bbce7330af8dafc8b3f77165a65349b09d78c43390bbc8dfbe55d18890d5",
+        "git_blob": "358afe43829f10bb0a64179c2eb3875e44a39f61"
+      },
+      "run_id": "53160735309",
+      "job_id": 164620486901,
+      "receipt": {
+        "bytes": 55439,
+        "sha256": "68bc1672008e8287868e1b74047e6b0ba9304c61860519b57ad20b18252c4e74",
+        "git_blob": "5015d0f94d8723d2111a889f8c32510b2128658e"
+      },
+      "status": "COMPILE_OR_INLINE_AUDIT_REJECTED",
+      "invocations": 1,
+      "held_global_entry": true
+    }
+  ],
+  "separate_current_minimal2_scope_unmodified": true,
+  "held9a_not_selected": true,
+  "original_zero_entry_continuations": [
+    {
+      "run_id": "53160735309",
+      "job_id": 164620486901,
+      "source_catalog_index": 1,
+      "original_binding": {
+        "bytes": 10746,
+        "sha256": "15e9de436216e5f2ad27f1f1959b1d287cc26cab9435e6030763302b4af224b1",
+        "git_blob": "58dfaea9783e0cfb9c58c7ba429de1812e7b2bec"
+      },
+      "original_creation_commit": "977df88f0f5a67a496edcbba0813cd36a4fa1269",
+      "original_custody": {
+        "bytes": 77213,
+        "sha256": "d1336c455ca1055878b09fa9a1d90d1ae2810979aed31cfb9359ddd49a3f9fd0",
+        "git_blob": "9823c8ed373cbf86eb49fe645597615bedcf2aa7"
+      },
+      "adoption": {
+        "bytes": 5116,
+        "sha256": "0fbee8aa48fe31ed516116579eb887b14565ce17c8d8a0c0b8af246b70bd5d2b",
+        "git_blob": "8b79ae6b5f812c7c529e2172da5e01f8d90091df"
+      },
+      "original_invocations": 0,
+      "maximum_total_compiler_entries": 1,
+      "recursive_continuation": false
+    }
+  ]
+}
