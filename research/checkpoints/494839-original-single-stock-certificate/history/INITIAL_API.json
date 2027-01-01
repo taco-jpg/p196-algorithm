@@ -1,0 +1,2936 @@
+{
+  "schema": "P196_ORIGINAL_SINGLE_STOCK_CERTIFICATE_FULL_API_V1",
+  "status": "SOURCE_ONLY_NATIVE_PENDING_DISTINCT_REVIEW_PENDING",
+  "subject": {
+    "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+    "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+    "source": {
+      "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+      "bytes": 16843,
+      "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+    },
+    "driver_module": "P196.CarrySwitchOriginalSingleStockCertificateImportedTypes",
+    "driver": {
+      "git_blob": "611664b4f2fa0632bb78c672af1b9b8b72e941d0",
+      "bytes": 6155,
+      "sha256": "24e3af3dd60521294a45a0fc6abad6c2ca094ff6f399dfee30a3a271bfc1bd03"
+    }
+  },
+  "whole_source_utf8": "import P196.CarrySwitchOriginalStockMass\nimport P196.CarrySwitchOriginalSuppliedPeriodicTail\nimport P196.CarrySwitchOriginalContactForward\nimport P196.CarrySwitchOriginalFinite196Certificate\n\n/-! One unbounded stock makes finite period dominance automatic.\n\nThe original full Candidate, finite coordinates, true center, and supplied\nstarting row are unchanged. The existing total-stock/half-width identity\nforces the only possible stock to grow weakly across a returned period.\nThe existing supplied tail then yields its exact positive drift and the\noriginal scheduler bounds. No ActualProfile, low-switch, greatest-profile,\nmodular-period, or assumed stock-sign premise is introduced.\n\nThe final theorem removes finite coordinate dominance from the existing\nfinite196 certificate for rank at most one. It does not construct a cycle,\na supplied row, the finite BadWord tests, or a numeric prefix.\nSOURCE_ONLY_NATIVE_PENDING; no source or driver execution. -/\nnamespace N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate\n\nopen PaperThreeRun (Run)\nopen N152CarrySeparation.CarrySwitchProfileFragments (MarkedRun)\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate)\nopen N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes CommonWindow)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution (rows fullWidth)\nopen N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)\nopen N152CarrySeparation.CarrySwitchStockLineage (stockLengths)\nopen N152CarrySeparation.CarrySwitchStockCycleReturns (actualStock cycleStockShift)\nopen N152CarrySeparation.CarrySwitchOriginalStockMass (common_window_period_stock_gain)\nopen N152CarrySeparation.CarrySwitchOriginalProfileGrowth\n  (profileGrowthCount common_window_width_drift original_window_width_bounds\n   profile_growth_count_period_mul common_window_period_drift)\nopen N152CarrySeparation.CarrySwitchOriginalContactForward\n  (supplied_reserve_forward_window)\nopen N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail\n  (supplied_window_stock_phases supplied_nondepleting_tail)\nopen N152CarrySeparation.CarrySwitchOriginalFinite196Certificate\n  (decimal196_of_finite_period_certificate)\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem stock_lengths_length_le_rank\n    (ps : List MarkedRun) (rs : List Run) :\n    (stockLengths ps rs).length ≤\n      N152CarrySeparation.CarrySwitchProfileFragments.rank ps := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs <;> exact Nat.le_refl 0\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact Nat.zero_le _\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          have hTail := ih rs\n          cases o with\n          | none =>\n              change (stockLengths ps rs).length+1 ≤\n                1+N152CarrySeparation.CarrySwitchProfileFragments.rank ps\n              omega\n          | some v =>\n              change (stockLengths ps rs).length ≤\n                0+N152CarrySeparation.CarrySwitchProfileFragments.rank ps\n              omega\n\n/- This rank bridge is the literal accepted rank_ofFn application used in\nStockLineage's greatest_actual_stock_step; no physical Fits proof is copied. -/\nprivate theorem marked_rank (c : Candidate) :\n    N152CarrySeparation.CarrySwitchProfileFragments.rank\n      (markedPattern c.1.1 c.2) =\n      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by\n  simpa only [markedPattern,\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank] using\n    N152CarrySeparation.CarrySwitchProfileFragments.rank_ofFn c.1.1.length\n      (fun i => (c.1.1[i],c.2 i))\n\nprivate theorem short_getD_zero_eq_sum (xs : List Nat) (h : xs.length≤1) :\n    xs.getD 0 0=xs.sum := by\n  cases xs with\n  | nil => rfl\n  | cons x xs =>\n      cases xs with\n      | nil =>\n          simp only [List.getD_cons_zero,List.sum_cons,List.sum_nil,Nat.add_zero]\n      | cons y ys =>\n          simp only [List.length_cons] at h\n          omega\n\nprivate theorem short_getD_eq_zero (xs : List Nat) (h : xs.length≤1)\n    (i : Nat) (hi : 0<i) : xs.getD i 0=0 := by\n  have hOutside : ¬ i<xs.length := by omega\n  simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_neg hOutside]\n\nprivate theorem short_sum_dominance (xs ys : List Nat)\n    (hX : xs.length≤1) (hY : ys.length≤1) (hSum : xs.sum≤ys.sum)\n    (i : Nat) : xs.getD i 0≤ys.getD i 0 := by\n  by_cases hi : i=0\n  · subst i\n    rw [short_getD_zero_eq_sum xs hX,short_getD_zero_eq_sum ys hY]\n    exact hSum\n  · have hPositive : 0<i := by omega\n    simpa only [short_getD_eq_zero xs hX i hPositive,\n      short_getD_eq_zero ys hY i hPositive] using (Nat.le_refl 0)\n\n/-- The finite period dominance test follows from total stock growth when\nthere is at most one unbounded slot. Every original row uses the same n. -/\ntheorem supplied_single_stock_period_dominates\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, actualStock q L c n 0 i≤actualStock q L c n p i := by\n  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by\n    change 3+2*p=2*p+3\n    omega\n  have hWindow : CommonWindow q L threshold profileSuccessor c p 3 n :=\n    supplied_reserve_forward_window q L threshold ha c 3 p n\n      (by simpa only [hReserve] using hStart)\n  have hMass := common_window_period_stock_gain\n    q L threshold ha c p 3 n hWindow hReturn\n  have hMarked :\n      N152CarrySeparation.CarrySwitchProfileFragments.rank\n        (markedPattern c.1.1 c.2)≤1 := by\n    rw [marked_rank c]\n    exact hRank\n  have hX := Nat.le_trans\n    (stock_lengths_length_le_rank (markedPattern c.1.1 c.2)\n      (actualRuns q L n)) hMarked\n  have hY := Nat.le_trans\n    (stock_lengths_length_le_rank (markedPattern c.1.1 c.2)\n      (actualRuns q L (n+p))) hMarked\n  intro i\n  have hNat := short_sum_dominance\n    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n))\n    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p)))\n    hX hY (by omega) i\n  change Int.ofNat ((stockLengths (markedPattern c.1.1 c.2)\n      (actualRuns q L n)).getD i 0) ≤\n    Int.ofNat ((stockLengths\n      (markedPattern (iterate profileSuccessor p c).1.1\n        (iterate profileSuccessor p c).2)\n      (actualRuns q L (n+p))).getD i 0)\n  rw [hReturn]\n  exact Int.ofNat_le.mpr hNat\n\n/-- All signed cycle shifts are nonnegative, including the literal\nout-of-range default-zero coordinates. -/\ntheorem supplied_single_stock_period_nonnegative\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, 0≤cycleStockShift c p i := by\n  have hDominates := supplied_single_stock_period_dominates\n    q L threshold ha c hRank p hp hReturn n hStart\n  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by\n    change 3+2*p=2*p+3\n    omega\n  have hWindow : CommonWindow q L threshold profileSuccessor c p 3 n :=\n    supplied_reserve_forward_window q L threshold ha c 3 p n\n      (by simpa only [hReserve] using hStart)\n  intro i\n  have h := (supplied_window_stock_phases\n    q L threshold ha c p hp hReturn n p hWindow 0 1 (by omega)).2 i\n  have hEndpoint : actualStock q L c n p i =\n      actualStock q L c n 0 i+cycleStockShift c p i := by\n    simpa only [Nat.mul_one,Nat.zero_add,Int.one_mul] using h\n  have hLe := hDominates i\n  omega\n\n/-- One finite supplied rank-one period forces the whole original tail at\nthat same start. No cofinal actuality or sign premise is assumed. -/\ntheorem supplied_single_stock_nondepleting_tail\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat, Realizes q L threshold\n      (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i) := by\n  exact supplied_nondepleting_tail q L threshold ha c p hp hReturn\n    (supplied_single_stock_period_nonnegative\n      q L threshold ha c hRank p hp hReturn n hStart) n hStart\n\n/-- Any supplied nonnegative full period, at arbitrary rank, has positive\nrank and positive even width gain. In particular its supplied reserve is\nat least eleven. This is the admitted original scheduler composed with\nthe supplied-tail endpoint; no cofinal actuality hypothesis is used. -/\ntheorem supplied_nondepleting_period_growth\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3 := by\n  have hTail := (supplied_nondepleting_tail\n    q L threshold ha c p hp hReturn hNonnegative n hStart).2.1\n  have hWindow (t : Nat) :\n      CommonWindow q L threshold profileSuccessor c t 3 n :=\n    fun j _ => hTail j\n  have hLong := common_window_width_drift\n    q L threshold ha c (p*5) 3 n (hWindow (p*5))\n  have hBounds := original_window_width_bounds q L n (p*5) ha\n  have hCount := profile_growth_count_period_mul c p 5 hReturn\n  rw [hCount] at hLong\n  have hEven := (common_window_period_drift\n    q L threshold ha c p 3 n (hWindow p) hReturn).2.1\n  have hGrowth : 0<profileGrowthCount c p := by omega\n  have hUpper : 2*profileGrowthCount c p≤p := by omega\n  have hLower : p≤4*profileGrowthCount c p := by omega\n  have hHalf : 0<profileGrowthCount c p/2 := by omega\n  have hPositiveRank :\n      0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by\n    by_cases hr :\n        0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c\n    · exact hr\n    · have hLength := stock_lengths_length_le_rank\n        (markedPattern c.1.1 c.2) (actualRuns q L (n+p))\n      rw [marked_rank c] at hLength\n      have hEmpty :\n          stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))=[] :=\n        List.length_eq_zero.mp (by omega)\n      have hMass := common_window_period_stock_gain\n        q L threshold ha c p 3 n (hWindow p) hReturn\n      rw [hEmpty,List.sum_nil] at hMass\n      omega\n  exact ⟨hPositiveRank,hGrowth,hEven,hUpper,hLower,by omega,by omega⟩\n\n/-- The supplied slot is necessarily present and grows strictly. Its exact\nperiod drift is half the even width gain; every other stock shift is zero.\nAll scheduler inequalities are inherited from the original actual orbit. -/\ntheorem supplied_single_stock_period_growth\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 ∧\n    0<cycleStockShift c p 0 ∧\n    cycleStockShift c p 0=Int.ofNat (profileGrowthCount c p/2) ∧\n    (∀ i : Nat, 0<i → cycleStockShift c p i=0) ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧ 4≤p := by\n  have hTail := (supplied_single_stock_nondepleting_tail\n    q L threshold ha c hRank p hp hReturn n hStart).2.1\n  have hWindow (t : Nat) :\n      CommonWindow q L threshold profileSuccessor c t 3 n :=\n    fun j _ => hTail j\n  have hLong := common_window_width_drift\n    q L threshold ha c (p*5) 3 n (hWindow (p*5))\n  have hBounds := original_window_width_bounds q L n (p*5) ha\n  have hCount := profile_growth_count_period_mul c p 5 hReturn\n  rw [hCount] at hLong\n  have hEven := (common_window_period_drift\n    q L threshold ha c p 3 n (hWindow p) hReturn).2.1\n  have hGrowth : 0<profileGrowthCount c p := by omega\n  have hUpper : 2*profileGrowthCount c p≤p := by omega\n  have hLower : p≤4*profileGrowthCount c p := by omega\n  have hHalf : 0<profileGrowthCount c p/2 := by omega\n  let xs := stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)\n  let ys := stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))\n  have hMass : ys.sum=xs.sum+profileGrowthCount c p/2 :=\n    common_window_period_stock_gain q L threshold ha c p 3 n\n      (hWindow p) hReturn\n  have hRankX : xs.length≤\n      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by\n    have h := stock_lengths_length_le_rank\n      (markedPattern c.1.1 c.2) (actualRuns q L n)\n    rw [marked_rank c] at h\n    exact h\n  have hRankY : ys.length≤\n      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by\n    have h := stock_lengths_length_le_rank\n      (markedPattern c.1.1 c.2) (actualRuns q L (n+p))\n    rw [marked_rank c] at h\n    exact h\n  have hX : xs.length≤1 := Nat.le_trans hRankX hRank\n  have hY : ys.length≤1 := Nat.le_trans hRankY hRank\n  have hOne : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 := by\n    by_cases hz : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=0\n    · have hEmpty : ys=[] := List.length_eq_zero.mp (by omega)\n      rw [hEmpty,List.sum_nil] at hMass\n      omega\n    · omega\n  have hEndpoint (i : Nat) :\n      Int.ofNat (ys.getD i 0)=\n        Int.ofNat (xs.getD i 0)+cycleStockShift c p i := by\n    have h := (supplied_window_stock_phases\n      q L threshold ha c p hp hReturn n p (hWindow p)\n      0 1 (by omega)).2 i\n    have hStep : actualStock q L c n p i =\n        actualStock q L c n 0 i+cycleStockShift c p i := by\n      simpa only [Nat.mul_one,Nat.zero_add,Int.one_mul] using h\n    unfold actualStock at hStep\n    rw [hReturn] at hStep\n    simpa only [iterate,Nat.add_zero] using hStep\n  have hExact : cycleStockShift c p 0=\n      Int.ofNat (profileGrowthCount c p/2) := by\n    have h := hEndpoint 0\n    rw [short_getD_zero_eq_sum ys hY,short_getD_zero_eq_sum xs hX,\n      hMass,Int.ofNat_add] at h\n    omega\n  have hPositive : 0<cycleStockShift c p 0 := by\n    rw [hExact]\n    exact Int.ofNat_lt.mpr hHalf\n  have hZero (i : Nat) (hi : 0<i) : cycleStockShift c p i=0 := by\n    have h := hEndpoint i\n    rw [short_getD_eq_zero ys hY i hi,short_getD_eq_zero xs hX i hi] at h\n    omega\n  exact ⟨hOne,hPositive,hExact,hZero,hEven,hUpper,hLower,by omega⟩\n\n/-- The original literal196 certificate needs no separate finite stock\ndominance check in the single-unbounded-stock class. -/\ntheorem decimal196_of_single_stock_period_certificate\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture := by\n  exact decimal196_of_finite_period_certificate d q L threshold\n    hCanonical hColumns ha c p hp hReturn n hStart\n    (fun i _ => supplied_single_stock_period_dominates\n      q L threshold ha c hRank p hp hReturn n hStart i) hPrefix hFinite\n\n#print axioms supplied_single_stock_period_dominates\n#print axioms supplied_single_stock_period_nonnegative\n#print axioms supplied_single_stock_nondepleting_tail\n#print axioms supplied_nondepleting_period_growth\n#print axioms supplied_single_stock_period_growth\n#print axioms decimal196_of_single_stock_period_certificate\n\nend N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate\n",
+  "own_declarations": [
+    {
+      "index": 0,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "stock_lengths_length_le_rank",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.stock_lengths_length_le_rank",
+      "private": true,
+      "visibility": "private",
+      "source_start_utf16": 2521,
+      "source_end_utf16": 3336,
+      "full_header": "private theorem stock_lengths_length_le_rank\n    (ps : List MarkedRun) (rs : List Run) :\n    (stockLengths ps rs).length ≤\n      N152CarrySeparation.CarrySwitchProfileFragments.rank ps",
+      "full_declaration": "private theorem stock_lengths_length_le_rank\n    (ps : List MarkedRun) (rs : List Run) :\n    (stockLengths ps rs).length ≤\n      N152CarrySeparation.CarrySwitchProfileFragments.rank ps := by\n  induction ps generalizing rs with\n  | nil =>\n      cases rs <;> exact Nat.le_refl 0\n  | cons p ps ih =>\n      rcases p with ⟨a,o⟩\n      cases rs with\n      | nil => exact Nat.zero_le _\n      | cons r rs =>\n          rcases r with ⟨b,n⟩\n          have hTail := ih rs\n          cases o with\n          | none =>\n              change (stockLengths ps rs).length+1 ≤\n                1+N152CarrySeparation.CarrySwitchProfileFragments.rank ps\n              omega\n          | some v =>\n              change (stockLengths ps rs).length ≤\n                0+N152CarrySeparation.CarrySwitchProfileFragments.rank ps\n              omega",
+      "header_identity": {
+        "git_blob": "02b233bf8756da9325da0b90669eff16db054420",
+        "bytes": 186,
+        "sha256": "dcbfa16f27b23e57c008b04a96afab039bcdd0af578f741c17e39c4b7c1b4577"
+      },
+      "declaration_identity": {
+        "git_blob": "2b67f856a023d43431f5b47020930e6affc1017f",
+        "bytes": 829,
+        "sha256": "3de277b9934f6ab8d970ecbe0d3a61a0a29c6601478ead3d9f2fb2f6e090f5ac"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "marked_rank",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.marked_rank",
+      "private": true,
+      "visibility": "private",
+      "source_start_utf16": 3492,
+      "source_end_utf16": 3909,
+      "full_header": "private theorem marked_rank (c : Candidate) :\n    N152CarrySeparation.CarrySwitchProfileFragments.rank\n      (markedPattern c.1.1 c.2) =\n      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c",
+      "full_declaration": "private theorem marked_rank (c : Candidate) :\n    N152CarrySeparation.CarrySwitchProfileFragments.rank\n      (markedPattern c.1.1 c.2) =\n      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by\n  simpa only [markedPattern,\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank] using\n    N152CarrySeparation.CarrySwitchProfileFragments.rank_ofFn c.1.1.length\n      (fun i => (c.1.1[i],c.2 i))",
+      "header_identity": {
+        "git_blob": "98dd2abc0d3e80540b3923f401fce2792c79b1c9",
+        "bytes": 203,
+        "sha256": "9c0398e28d4f31ff29eb0d84b2ab729320bf135ed3698bf95db0f0a0b5d23a42"
+      },
+      "declaration_identity": {
+        "git_blob": "591c8b80e1e2160748a9b444e9cc55b94e5a2642",
+        "bytes": 417,
+        "sha256": "7d1b5dab92f17e9890494e6e3faf8fc744f61349af340a4cfd1bcfbf535f473c"
+      }
+    },
+    {
+      "index": 2,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "short_getD_zero_eq_sum",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.short_getD_zero_eq_sum",
+      "private": true,
+      "visibility": "private",
+      "source_start_utf16": 3911,
+      "source_end_utf16": 4260,
+      "full_header": "private theorem short_getD_zero_eq_sum (xs : List Nat) (h : xs.length≤1) :\n    xs.getD 0 0=xs.sum",
+      "full_declaration": "private theorem short_getD_zero_eq_sum (xs : List Nat) (h : xs.length≤1) :\n    xs.getD 0 0=xs.sum := by\n  cases xs with\n  | nil => rfl\n  | cons x xs =>\n      cases xs with\n      | nil =>\n          simp only [List.getD_cons_zero,List.sum_cons,List.sum_nil,Nat.add_zero]\n      | cons y ys =>\n          simp only [List.length_cons] at h\n          omega",
+      "header_identity": {
+        "git_blob": "f3c8a3c8b01f0bfcb6c0681727679d9827573716",
+        "bytes": 99,
+        "sha256": "2ab91439faf5094896544047393e356764a99f3ad384cf5ace2adff894307bd9"
+      },
+      "declaration_identity": {
+        "git_blob": "10e01100f95939fbaa99a385abd08e09cae3742f",
+        "bytes": 351,
+        "sha256": "fddacedd7a464df769163b54c77101f14b20a0e874de136840c0d64774d498a5"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "short_getD_eq_zero",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.short_getD_eq_zero",
+      "private": true,
+      "visibility": "private",
+      "source_start_utf16": 4262,
+      "source_end_utf16": 4498,
+      "full_header": "private theorem short_getD_eq_zero (xs : List Nat) (h : xs.length≤1)\n    (i : Nat) (hi : 0<i) : xs.getD i 0=0",
+      "full_declaration": "private theorem short_getD_eq_zero (xs : List Nat) (h : xs.length≤1)\n    (i : Nat) (hi : 0<i) : xs.getD i 0=0 := by\n  have hOutside : ¬ i<xs.length := by omega\n  simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_neg hOutside]",
+      "header_identity": {
+        "git_blob": "9448066619b301ddfe92496844bf1516d85c9107",
+        "bytes": 111,
+        "sha256": "4e9cea422f8566860daf84195cb39c823f603a631bcdff6f4cba7424c7c3c3f4"
+      },
+      "declaration_identity": {
+        "git_blob": "5a9874d549a9f7e8bb344e8bb9294482a0dd76e3",
+        "bytes": 239,
+        "sha256": "e02d8a0b0d830c10a1c879b9e4befe8449f237d5af51ddbe0781063b9c883029"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "short_sum_dominance",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.short_sum_dominance",
+      "private": true,
+      "visibility": "private",
+      "source_start_utf16": 4500,
+      "source_end_utf16": 4936,
+      "full_header": "private theorem short_sum_dominance (xs ys : List Nat)\n    (hX : xs.length≤1) (hY : ys.length≤1) (hSum : xs.sum≤ys.sum)\n    (i : Nat) : xs.getD i 0≤ys.getD i 0",
+      "full_declaration": "private theorem short_sum_dominance (xs ys : List Nat)\n    (hX : xs.length≤1) (hY : ys.length≤1) (hSum : xs.sum≤ys.sum)\n    (i : Nat) : xs.getD i 0≤ys.getD i 0 := by\n  by_cases hi : i=0\n  · subst i\n    rw [short_getD_zero_eq_sum xs hX,short_getD_zero_eq_sum ys hY]\n    exact hSum\n  · have hPositive : 0<i := by omega\n    simpa only [short_getD_eq_zero xs hX i hPositive,\n      short_getD_eq_zero ys hY i hPositive] using (Nat.le_refl 0)",
+      "header_identity": {
+        "git_blob": "59806e91ade32dea29fd827732a34307a92e79fd",
+        "bytes": 167,
+        "sha256": "fd5ac927d77b96f8d6176897443310f915a859e15c990d1689c699c19f5a1912"
+      },
+      "declaration_identity": {
+        "git_blob": "66e4b6b5c679ffddc40f0da5f0a54320b32206cb",
+        "bytes": 446,
+        "sha256": "ac101d9b9f61bce6a1bc1828b2527aaff7acdf3fe49aa8463dc4cfb3d315851b"
+      }
+    },
+    {
+      "index": 5,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "supplied_single_stock_period_dominates",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_dominates",
+      "private": false,
+      "visibility": "public",
+      "source_start_utf16": 5088,
+      "source_end_utf16": 6780,
+      "full_header": "theorem supplied_single_stock_period_dominates\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, actualStock q L c n 0 i≤actualStock q L c n p i",
+      "full_declaration": "theorem supplied_single_stock_period_dominates\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, actualStock q L c n 0 i≤actualStock q L c n p i := by\n  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by\n    change 3+2*p=2*p+3\n    omega\n  have hWindow : CommonWindow q L threshold profileSuccessor c p 3 n :=\n    supplied_reserve_forward_window q L threshold ha c 3 p n\n      (by simpa only [hReserve] using hStart)\n  have hMass := common_window_period_stock_gain\n    q L threshold ha c p 3 n hWindow hReturn\n  have hMarked :\n      N152CarrySeparation.CarrySwitchProfileFragments.rank\n        (markedPattern c.1.1 c.2)≤1 := by\n    rw [marked_rank c]\n    exact hRank\n  have hX := Nat.le_trans\n    (stock_lengths_length_le_rank (markedPattern c.1.1 c.2)\n      (actualRuns q L n)) hMarked\n  have hY := Nat.le_trans\n    (stock_lengths_length_le_rank (markedPattern c.1.1 c.2)\n      (actualRuns q L (n+p))) hMarked\n  intro i\n  have hNat := short_sum_dominance\n    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n))\n    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p)))\n    hX hY (by omega) i\n  change Int.ofNat ((stockLengths (markedPattern c.1.1 c.2)\n      (actualRuns q L n)).getD i 0) ≤\n    Int.ofNat ((stockLengths\n      (markedPattern (iterate profileSuccessor p c).1.1\n        (iterate profileSuccessor p c).2)\n      (actualRuns q L (n+p))).getD i 0)\n  rw [hReturn]\n  exact Int.ofNat_le.mpr hNat",
+      "header_identity": {
+        "git_blob": "4514a3266357edd101280bf2b9723d58c109372b",
+        "bytes": 428,
+        "sha256": "4fae17ae183d272bc2e5b4dda37e824421e53fc5ec6075d2eb336c02696af6f9"
+      },
+      "declaration_identity": {
+        "git_blob": "a57598f2efe65112b1bac9047f1d63f00bb270ee",
+        "bytes": 1704,
+        "sha256": "580a1888b3acbc760e979b669b7d64da5d7e4f1465166eb19e9e3588a7401f26"
+      }
+    },
+    {
+      "index": 6,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "supplied_single_stock_period_nonnegative",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_nonnegative",
+      "private": false,
+      "visibility": "public",
+      "source_start_utf16": 6891,
+      "source_end_utf16": 7988,
+      "full_header": "theorem supplied_single_stock_period_nonnegative\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, 0≤cycleStockShift c p i",
+      "full_declaration": "theorem supplied_single_stock_period_nonnegative\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, 0≤cycleStockShift c p i := by\n  have hDominates := supplied_single_stock_period_dominates\n    q L threshold ha c hRank p hp hReturn n hStart\n  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by\n    change 3+2*p=2*p+3\n    omega\n  have hWindow : CommonWindow q L threshold profileSuccessor c p 3 n :=\n    supplied_reserve_forward_window q L threshold ha c 3 p n\n      (by simpa only [hReserve] using hStart)\n  intro i\n  have h := (supplied_window_stock_phases\n    q L threshold ha c p hp hReturn n p hWindow 0 1 (by omega)).2 i\n  have hEndpoint : actualStock q L c n p i =\n      actualStock q L c n 0 i+cycleStockShift c p i := by\n    simpa only [Nat.mul_one,Nat.zero_add,Int.one_mul] using h\n  have hLe := hDominates i\n  omega",
+      "header_identity": {
+        "git_blob": "08cc501d81ff3855dfd2a7da268a75e9f94bd86c",
+        "bytes": 406,
+        "sha256": "26c9cf8708c51ca5139cc43af15933a290b49c961e65ecc4297d74a3040d517b"
+      },
+      "declaration_identity": {
+        "git_blob": "c0d45a6507f9cbab09c7bbbe63b6c387b9dee871",
+        "bytes": 1105,
+        "sha256": "7c5a516a014baa23f6f431d3c90ece8957db5bba3c18805af2307840935de427"
+      }
+    },
+    {
+      "index": 7,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "supplied_single_stock_nondepleting_tail",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_nondepleting_tail",
+      "private": false,
+      "visibility": "public",
+      "source_start_utf16": 8133,
+      "source_end_utf16": 8943,
+      "full_header": "theorem supplied_single_stock_nondepleting_tail\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat, Realizes q L threshold\n      (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i)",
+      "full_declaration": "theorem supplied_single_stock_nondepleting_tail\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat, Realizes q L threshold\n      (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i) := by\n  exact supplied_nondepleting_tail q L threshold ha c p hp hReturn\n    (supplied_single_stock_period_nonnegative\n      q L threshold ha c hRank p hp hReturn n hStart) n hStart",
+      "header_identity": {
+        "git_blob": "958304436ec6ba7c810ef74d7e55322f59eedcb2",
+        "bytes": 642,
+        "sha256": "56d8f3b4a714dce623970ff9a4513df15900a83f607312415f400f6921ac03e9"
+      },
+      "declaration_identity": {
+        "git_blob": "4fceb63b60e74d772b02e47cecb33f48b5446e01",
+        "bytes": 824,
+        "sha256": "75a0f1e50f4e69f655a451a403f428e42bce97b1020720b2b0dc519b078d6058"
+      }
+    },
+    {
+      "index": 8,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "supplied_nondepleting_period_growth",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_nondepleting_period_growth",
+      "private": false,
+      "visibility": "public",
+      "source_start_utf16": 9235,
+      "source_end_utf16": 11280,
+      "full_header": "theorem supplied_nondepleting_period_growth\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3",
+      "full_declaration": "theorem supplied_nondepleting_period_growth\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3 := by\n  have hTail := (supplied_nondepleting_tail\n    q L threshold ha c p hp hReturn hNonnegative n hStart).2.1\n  have hWindow (t : Nat) :\n      CommonWindow q L threshold profileSuccessor c t 3 n :=\n    fun j _ => hTail j\n  have hLong := common_window_width_drift\n    q L threshold ha c (p*5) 3 n (hWindow (p*5))\n  have hBounds := original_window_width_bounds q L n (p*5) ha\n  have hCount := profile_growth_count_period_mul c p 5 hReturn\n  rw [hCount] at hLong\n  have hEven := (common_window_period_drift\n    q L threshold ha c p 3 n (hWindow p) hReturn).2.1\n  have hGrowth : 0<profileGrowthCount c p := by omega\n  have hUpper : 2*profileGrowthCount c p≤p := by omega\n  have hLower : p≤4*profileGrowthCount c p := by omega\n  have hHalf : 0<profileGrowthCount c p/2 := by omega\n  have hPositiveRank :\n      0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by\n    by_cases hr :\n        0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c\n    · exact hr\n    · have hLength := stock_lengths_length_le_rank\n        (markedPattern c.1.1 c.2) (actualRuns q L (n+p))\n      rw [marked_rank c] at hLength\n      have hEmpty :\n          stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))=[] :=\n        List.length_eq_zero.mp (by omega)\n      have hMass := common_window_period_stock_gain\n        q L threshold ha c p 3 n (hWindow p) hReturn\n      rw [hEmpty,List.sum_nil] at hMass\n      omega\n  exact ⟨hPositiveRank,hGrowth,hEven,hUpper,hLower,by omega,by omega⟩",
+      "header_identity": {
+        "git_blob": "a339714b9b559b8cc3a7bdf3854036b72d038717",
+        "bytes": 579,
+        "sha256": "9ce2632e489d87e20850dba0c1318cace220f4693b46f8b4705611dd9df22a98"
+      },
+      "declaration_identity": {
+        "git_blob": "609307a6dc8b6666f425241c7e89b215cabe253e",
+        "bytes": 2081,
+        "sha256": "1426e54cfa8e45b3616a9bcf89f520c52d1bdb47987df14878f3ca925c16fcde"
+      }
+    },
+    {
+      "index": 9,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "supplied_single_stock_period_growth",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_growth",
+      "private": false,
+      "visibility": "public",
+      "source_start_utf16": 11508,
+      "source_end_utf16": 15205,
+      "full_header": "theorem supplied_single_stock_period_growth\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 ∧\n    0<cycleStockShift c p 0 ∧\n    cycleStockShift c p 0=Int.ofNat (profileGrowthCount c p/2) ∧\n    (∀ i : Nat, 0<i → cycleStockShift c p i=0) ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧ 4≤p",
+      "full_declaration": "theorem supplied_single_stock_period_growth\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 ∧\n    0<cycleStockShift c p 0 ∧\n    cycleStockShift c p 0=Int.ofNat (profileGrowthCount c p/2) ∧\n    (∀ i : Nat, 0<i → cycleStockShift c p i=0) ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧ 4≤p := by\n  have hTail := (supplied_single_stock_nondepleting_tail\n    q L threshold ha c hRank p hp hReturn n hStart).2.1\n  have hWindow (t : Nat) :\n      CommonWindow q L threshold profileSuccessor c t 3 n :=\n    fun j _ => hTail j\n  have hLong := common_window_width_drift\n    q L threshold ha c (p*5) 3 n (hWindow (p*5))\n  have hBounds := original_window_width_bounds q L n (p*5) ha\n  have hCount := profile_growth_count_period_mul c p 5 hReturn\n  rw [hCount] at hLong\n  have hEven := (common_window_period_drift\n    q L threshold ha c p 3 n (hWindow p) hReturn).2.1\n  have hGrowth : 0<profileGrowthCount c p := by omega\n  have hUpper : 2*profileGrowthCount c p≤p := by omega\n  have hLower : p≤4*profileGrowthCount c p := by omega\n  have hHalf : 0<profileGrowthCount c p/2 := by omega\n  let xs := stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)\n  let ys := stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))\n  have hMass : ys.sum=xs.sum+profileGrowthCount c p/2 :=\n    common_window_period_stock_gain q L threshold ha c p 3 n\n      (hWindow p) hReturn\n  have hRankX : xs.length≤\n      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by\n    have h := stock_lengths_length_le_rank\n      (markedPattern c.1.1 c.2) (actualRuns q L n)\n    rw [marked_rank c] at h\n    exact h\n  have hRankY : ys.length≤\n      N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c := by\n    have h := stock_lengths_length_le_rank\n      (markedPattern c.1.1 c.2) (actualRuns q L (n+p))\n    rw [marked_rank c] at h\n    exact h\n  have hX : xs.length≤1 := Nat.le_trans hRankX hRank\n  have hY : ys.length≤1 := Nat.le_trans hRankY hRank\n  have hOne : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 := by\n    by_cases hz : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=0\n    · have hEmpty : ys=[] := List.length_eq_zero.mp (by omega)\n      rw [hEmpty,List.sum_nil] at hMass\n      omega\n    · omega\n  have hEndpoint (i : Nat) :\n      Int.ofNat (ys.getD i 0)=\n        Int.ofNat (xs.getD i 0)+cycleStockShift c p i := by\n    have h := (supplied_window_stock_phases\n      q L threshold ha c p hp hReturn n p (hWindow p)\n      0 1 (by omega)).2 i\n    have hStep : actualStock q L c n p i =\n        actualStock q L c n 0 i+cycleStockShift c p i := by\n      simpa only [Nat.mul_one,Nat.zero_add,Int.one_mul] using h\n    unfold actualStock at hStep\n    rw [hReturn] at hStep\n    simpa only [iterate,Nat.add_zero] using hStep\n  have hExact : cycleStockShift c p 0=\n      Int.ofNat (profileGrowthCount c p/2) := by\n    have h := hEndpoint 0\n    rw [short_getD_zero_eq_sum ys hY,short_getD_zero_eq_sum xs hX,\n      hMass,Int.ofNat_add] at h\n    omega\n  have hPositive : 0<cycleStockShift c p 0 := by\n    rw [hExact]\n    exact Int.ofNat_lt.mpr hHalf\n  have hZero (i : Nat) (hi : 0<i) : cycleStockShift c p i=0 := by\n    have h := hEndpoint i\n    rw [short_getD_eq_zero ys hY i hi,short_getD_eq_zero xs hX i hi] at h\n    omega\n  exact ⟨hOne,hPositive,hExact,hZero,hEven,hUpper,hLower,by omega⟩",
+      "header_identity": {
+        "git_blob": "2cc036c5b87f556a365090907b61b51193008462",
+        "bytes": 700,
+        "sha256": "94988f6ce9589f228a249bce4b4af6f1a94d4aa334e438668569543b7e841915"
+      },
+      "declaration_identity": {
+        "git_blob": "d4f14ccbca4c8395809ebb56e74fe8bf0680210c",
+        "bytes": 3743,
+        "sha256": "35454c50634b981d84e062f6507693256d95aaa10b8aaa6061e20e750c564f94"
+      }
+    },
+    {
+      "index": 10,
+      "module": "P196.CarrySwitchOriginalSingleStockCertificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "kind": "theorem",
+      "name": "decimal196_of_single_stock_period_certificate",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.decimal196_of_single_stock_period_certificate",
+      "private": false,
+      "visibility": "public",
+      "source_start_utf16": 15334,
+      "source_end_utf16": 16287,
+      "full_header": "theorem decimal196_of_single_stock_period_certificate\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture",
+      "full_declaration": "theorem decimal196_of_single_stock_period_certificate\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture := by\n  exact decimal196_of_finite_period_certificate d q L threshold\n    hCanonical hColumns ha c p hp hReturn n hStart\n    (fun i _ => supplied_single_stock_period_dominates\n      q L threshold ha c hRank p hp hReturn n hStart i) hPrefix hFinite",
+      "header_identity": {
+        "git_blob": "3e13700c1a73b1c7dce3ae6fd686e1881f0ce917",
+        "bytes": 725,
+        "sha256": "9cf3e9db232500d3002849ac04d8eeb110604539295ec09159497006f579d359"
+      },
+      "declaration_identity": {
+        "git_blob": "295fe4cccdf59171642adb26c63b4caa7efea29f",
+        "bytes": 973,
+        "sha256": "47ac3439a81fe66b50a951e7f029e0ba5e0b05b1c7e90cd944001f4a9d24cdf3"
+      }
+    }
+  ],
+  "declaration_document": {
+    "git_blob": "c906c255daa893473a53fba65f6b7ffca504ca94",
+    "bytes": 27949,
+    "sha256": "e84d4eaa9bc775939f721ec57ff0494ca8224699c689a2910074720c9067c448"
+  },
+  "public_types": [
+    {
+      "index": 0,
+      "name": "supplied_single_stock_period_dominates",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_dominates",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "source_declaration_name": "supplied_single_stock_period_dominates",
+      "source_start_utf16": 5088,
+      "source_end_utf16": 6780,
+      "complete_header": "theorem supplied_single_stock_period_dominates\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, actualStock q L c n 0 i≤actualStock q L c n p i",
+      "header_identity": {
+        "git_blob": "4514a3266357edd101280bf2b9723d58c109372b",
+        "bytes": 428,
+        "sha256": "4fae17ae183d272bc2e5b4dda37e824421e53fc5ec6075d2eb336c02696af6f9"
+      },
+      "complete_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, actualStock q L c n 0 i≤actualStock q L c n p i",
+      "full_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, actualStock q L c n 0 i≤actualStock q L c n p i",
+      "driver": {
+        "git_blob": "611664b4f2fa0632bb78c672af1b9b8b72e941d0",
+        "bytes": 6155,
+        "sha256": "24e3af3dd60521294a45a0fc6abad6c2ca094ff6f399dfee30a3a271bfc1bd03"
+      },
+      "driver_start_utf16": 1567,
+      "driver_end_utf16": 2054,
+      "full_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, actualStock q L c n 0 i≤actualStock q L c n p i :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_dominates",
+      "full_imported_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, actualStock q L c n 0 i≤actualStock q L c n p i :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_dominates",
+      "example_identity": {
+        "git_blob": "47a6c8ab43f6df1238cc0d6e159c46cc1b347b40",
+        "bytes": 495,
+        "sha256": "c385194156adf888e3fb0d71f94a2de2b9949f2dd0f921415306cb5a710889f1"
+      }
+    },
+    {
+      "index": 1,
+      "name": "supplied_single_stock_period_nonnegative",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_nonnegative",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "source_declaration_name": "supplied_single_stock_period_nonnegative",
+      "source_start_utf16": 6891,
+      "source_end_utf16": 7988,
+      "complete_header": "theorem supplied_single_stock_period_nonnegative\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, 0≤cycleStockShift c p i",
+      "header_identity": {
+        "git_blob": "08cc501d81ff3855dfd2a7da268a75e9f94bd86c",
+        "bytes": 406,
+        "sha256": "26c9cf8708c51ca5139cc43af15933a290b49c961e65ecc4297d74a3040d517b"
+      },
+      "complete_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, 0≤cycleStockShift c p i",
+      "full_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, 0≤cycleStockShift c p i",
+      "driver": {
+        "git_blob": "611664b4f2fa0632bb78c672af1b9b8b72e941d0",
+        "bytes": 6155,
+        "sha256": "24e3af3dd60521294a45a0fc6abad6c2ca094ff6f399dfee30a3a271bfc1bd03"
+      },
+      "driver_start_utf16": 2056,
+      "driver_end_utf16": 2521,
+      "full_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, 0≤cycleStockShift c p i :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_nonnegative",
+      "full_imported_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, 0≤cycleStockShift c p i :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_nonnegative",
+      "example_identity": {
+        "git_blob": "4963ae59fbc859bb2f1add4d0c7bc65dc666ebb4",
+        "bytes": 473,
+        "sha256": "1e96552a6eb3e7a1b8da3e44cd1060dfb04c6f4023c766202d99cc83c59fa18a"
+      }
+    },
+    {
+      "index": 2,
+      "name": "supplied_single_stock_nondepleting_tail",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_nondepleting_tail",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "source_declaration_name": "supplied_single_stock_nondepleting_tail",
+      "source_start_utf16": 8133,
+      "source_end_utf16": 8943,
+      "complete_header": "theorem supplied_single_stock_nondepleting_tail\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat, Realizes q L threshold\n      (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i)",
+      "header_identity": {
+        "git_blob": "958304436ec6ba7c810ef74d7e55322f59eedcb2",
+        "bytes": 642,
+        "sha256": "56d8f3b4a714dce623970ff9a4513df15900a83f607312415f400f6921ac03e9"
+      },
+      "complete_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat, Realizes q L threshold\n      (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i)",
+      "full_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat, Realizes q L threshold\n      (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i)",
+      "driver": {
+        "git_blob": "611664b4f2fa0632bb78c672af1b9b8b72e941d0",
+        "bytes": 6155,
+        "sha256": "24e3af3dd60521294a45a0fc6abad6c2ca094ff6f399dfee30a3a271bfc1bd03"
+      },
+      "driver_start_utf16": 2523,
+      "driver_end_utf16": 3218,
+      "full_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat, Realizes q L threshold\n      (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i) :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_nondepleting_tail",
+      "full_imported_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat, Realizes q L threshold\n      (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i) :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_nondepleting_tail",
+      "example_identity": {
+        "git_blob": "1a3672b3e2ab75bed394f231ec36eb9119107b54",
+        "bytes": 709,
+        "sha256": "cb02012c0835f3e1322762479ea67d056c87f757426fc6fe6c32877a16d47fb1"
+      }
+    },
+    {
+      "index": 3,
+      "name": "supplied_nondepleting_period_growth",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_nondepleting_period_growth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "source_declaration_name": "supplied_nondepleting_period_growth",
+      "source_start_utf16": 9235,
+      "source_end_utf16": 11280,
+      "complete_header": "theorem supplied_nondepleting_period_growth\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3",
+      "header_identity": {
+        "git_blob": "a339714b9b559b8cc3a7bdf3854036b72d038717",
+        "bytes": 579,
+        "sha256": "9ce2632e489d87e20850dba0c1318cace220f4693b46f8b4705611dd9df22a98"
+      },
+      "complete_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3",
+      "full_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3",
+      "driver": {
+        "git_blob": "611664b4f2fa0632bb78c672af1b9b8b72e941d0",
+        "bytes": 6155,
+        "sha256": "24e3af3dd60521294a45a0fc6abad6c2ca094ff6f399dfee30a3a271bfc1bd03"
+      },
+      "driver_start_utf16": 3220,
+      "driver_end_utf16": 3840,
+      "full_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3 :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_nondepleting_period_growth",
+      "full_imported_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3 :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_nondepleting_period_growth",
+      "example_identity": {
+        "git_blob": "817edd3fd3db8051296935252afc7d9bdde4a783",
+        "bytes": 646,
+        "sha256": "b7dad0f52b4521b135c4fca81c0c55756eee6122f6d3124fa2cc2acc9694254a"
+      }
+    },
+    {
+      "index": 4,
+      "name": "supplied_single_stock_period_growth",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_growth",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "source_declaration_name": "supplied_single_stock_period_growth",
+      "source_start_utf16": 11508,
+      "source_end_utf16": 15205,
+      "complete_header": "theorem supplied_single_stock_period_growth\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 ∧\n    0<cycleStockShift c p 0 ∧\n    cycleStockShift c p 0=Int.ofNat (profileGrowthCount c p/2) ∧\n    (∀ i : Nat, 0<i → cycleStockShift c p i=0) ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧ 4≤p",
+      "header_identity": {
+        "git_blob": "2cc036c5b87f556a365090907b61b51193008462",
+        "bytes": 700,
+        "sha256": "94988f6ce9589f228a249bce4b4af6f1a94d4aa334e438668569543b7e841915"
+      },
+      "complete_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 ∧\n    0<cycleStockShift c p 0 ∧\n    cycleStockShift c p 0=Int.ofNat (profileGrowthCount c p/2) ∧\n    (∀ i : Nat, 0<i → cycleStockShift c p i=0) ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧ 4≤p",
+      "full_type": "(q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 ∧\n    0<cycleStockShift c p 0 ∧\n    cycleStockShift c p 0=Int.ofNat (profileGrowthCount c p/2) ∧\n    (∀ i : Nat, 0<i → cycleStockShift c p i=0) ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧ 4≤p",
+      "driver": {
+        "git_blob": "611664b4f2fa0632bb78c672af1b9b8b72e941d0",
+        "bytes": 6155,
+        "sha256": "24e3af3dd60521294a45a0fc6abad6c2ca094ff6f399dfee30a3a271bfc1bd03"
+      },
+      "driver_start_utf16": 3842,
+      "driver_end_utf16": 4581,
+      "full_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 ∧\n    0<cycleStockShift c p 0 ∧\n    cycleStockShift c p 0=Int.ofNat (profileGrowthCount c p/2) ∧\n    (∀ i : Nat, 0<i → cycleStockShift c p i=0) ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧ 4≤p :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_growth",
+      "full_imported_example": "example\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 ∧\n    0<cycleStockShift c p 0 ∧\n    cycleStockShift c p 0=Int.ofNat (profileGrowthCount c p/2) ∧\n    (∀ i : Nat, 0<i → cycleStockShift c p i=0) ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧ 4≤p :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_growth",
+      "example_identity": {
+        "git_blob": "e629e61cd838840bfb7fa41c2dbf479a923a5097",
+        "bytes": 767,
+        "sha256": "4909adbbe581374d8ac9432966f959faf9e3655ecc7b75c886f02422453aed45"
+      }
+    },
+    {
+      "index": 5,
+      "name": "decimal196_of_single_stock_period_certificate",
+      "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.decimal196_of_single_stock_period_certificate",
+      "namespace": "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate",
+      "kind": "theorem",
+      "source": {
+        "git_blob": "894942c5f9ea1b1f3ff02193b0a26c592f685983",
+        "bytes": 16843,
+        "sha256": "4b6ea80ca48055b4877e6df3e5e5dd5f5bd7216e351eadd858a3a83a911bfe6e"
+      },
+      "source_declaration_name": "decimal196_of_single_stock_period_certificate",
+      "source_start_utf16": 15334,
+      "source_end_utf16": 16287,
+      "complete_header": "theorem decimal196_of_single_stock_period_certificate\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture",
+      "header_identity": {
+        "git_blob": "3e13700c1a73b1c7dce3ae6fd686e1881f0ce917",
+        "bytes": 725,
+        "sha256": "9cf3e9db232500d3002849ac04d8eeb110604539295ec09159497006f579d359"
+      },
+      "complete_type": "(d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture",
+      "full_type": "(d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture",
+      "driver": {
+        "git_blob": "611664b4f2fa0632bb78c672af1b9b8b72e941d0",
+        "bytes": 6155,
+        "sha256": "24e3af3dd60521294a45a0fc6abad6c2ca094ff6f399dfee30a3a271bfc1bd03"
+      },
+      "driver_start_utf16": 4583,
+      "driver_end_utf16": 5355,
+      "full_example": "example\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.decimal196_of_single_stock_period_certificate",
+      "full_imported_example": "example\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.decimal196_of_single_stock_period_certificate",
+      "example_identity": {
+        "git_blob": "e5c14dd22f9f83a238b9a8f0db01c911ecee9388",
+        "bytes": 792,
+        "sha256": "f239d04c700496724c28b593895e85182be086a816b3a2d7a2ea6a2aa8332b77"
+      }
+    }
+  ],
+  "public_type_order": [
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_dominates",
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_nonnegative",
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_nondepleting_tail",
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_nondepleting_period_growth",
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_growth",
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.decimal196_of_single_stock_period_certificate"
+  ],
+  "public_type_document": {
+    "git_blob": "230f4e4a5e49184b7a3cc84e8e5d7d256ce52934",
+    "bytes": 32361,
+    "sha256": "01094387d2ae0bf3e7e0b6d6afd1635c36472023e02dc4d8787bf4003f35994e"
+  },
+  "ordered_audits": [
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_dominates",
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_nonnegative",
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_nondepleting_tail",
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_nondepleting_period_growth",
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_growth",
+    "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.decimal196_of_single_stock_period_certificate"
+  ],
+  "complete_public_type_driver": {
+    "source": {
+      "git_blob": "611664b4f2fa0632bb78c672af1b9b8b72e941d0",
+      "bytes": 6155,
+      "sha256": "24e3af3dd60521294a45a0fc6abad6c2ca094ff6f399dfee30a3a271bfc1bd03"
+    },
+    "full_driver_utf8": "import P196.CarrySwitchOriginalSingleStockCertificate\n\nopen PaperThreeRun (Run)\nopen N152CarrySeparation.CarrySwitchProfileFragments (MarkedRun)\nopen N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate)\nopen N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)\nopen N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes CommonWindow)\nopen N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)\nopen N152CarrySeparation.CarrySwitchPhysicalEvolution (rows fullWidth)\nopen N152CarrySeparation.CarrySwitchMaximalRuns (actualRuns)\nopen N152CarrySeparation.CarrySwitchStockLineage (stockLengths)\nopen N152CarrySeparation.CarrySwitchStockCycleReturns (actualStock cycleStockShift)\nopen N152CarrySeparation.CarrySwitchOriginalStockMass (common_window_period_stock_gain)\nopen N152CarrySeparation.CarrySwitchOriginalProfileGrowth\n  (profileGrowthCount common_window_width_drift original_window_width_bounds\n   profile_growth_count_period_mul common_window_period_drift)\nopen N152CarrySeparation.CarrySwitchOriginalContactForward\n  (supplied_reserve_forward_window)\nopen N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail\n  (supplied_window_stock_phases supplied_nondepleting_tail)\nopen N152CarrySeparation.CarrySwitchOriginalFinite196Certificate\n  (decimal196_of_finite_period_certificate)\nopen P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nnoncomputable section\n\nexample\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, actualStock q L c n 0 i≤actualStock q L c n p i :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_dominates\n\nexample\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    ∀ i : Nat, 0≤cycleStockShift c p i :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_nonnegative\n\nexample\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat, Realizes q L threshold\n      (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i) :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_nondepleting_tail\n\nexample\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    0<N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c ∧\n    0<profileGrowthCount c p ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧\n    4≤p ∧ 11≤2*p+3 :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_nondepleting_period_growth\n\nexample\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c=1 ∧\n    0<cycleStockShift c p 0 ∧\n    cycleStockShift c p 0=Int.ofNat (profileGrowthCount c p/2) ∧\n    (∀ i : Nat, 0<i → cycleStockShift c p i=0) ∧\n    profileGrowthCount c p % 2=0 ∧\n    2*profileGrowthCount c p≤p ∧\n    p≤4*profileGrowthCount c p ∧ 4≤p :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_growth\n\nexample\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (hRank : N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank c≤1)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture :=\n  N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.decimal196_of_single_stock_period_certificate\n\n#print axioms N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_dominates\n#print axioms N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_nonnegative\n#print axioms N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_nondepleting_tail\n#print axioms N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_nondepleting_period_growth\n#print axioms N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_growth\n#print axioms N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.decimal196_of_single_stock_period_certificate\n",
+    "examples": 6,
+    "ordered_audits": [
+      "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_dominates",
+      "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_nonnegative",
+      "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_nondepleting_tail",
+      "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_nondepleting_period_growth",
+      "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.supplied_single_stock_period_growth",
+      "N152CarrySeparation.CarrySwitchOriginalSingleStockCertificate.decimal196_of_single_stock_period_certificate"
+    ],
+    "status": "UNINVOKED"
+  },
+  "direct_defining_contracts": {
+    "reference": {
+      "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+      "bytes": 500431,
+      "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+    },
+    "count": 38,
+    "contracts": [
+      {
+        "module": "P196.RunLengthDynamics.ThreeRun.Count",
+        "namespace": "PaperThreeRun",
+        "name": "Run",
+        "qualified_name": "PaperThreeRun.Run",
+        "source": {
+          "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee",
+          "bytes": 11803,
+          "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a"
+        },
+        "source_start_utf16": 4025,
+        "source_end_utf16": 4048,
+        "full_header": "abbrev Run",
+        "full_declaration": "abbrev Run := Nat × Nat",
+        "header_identity": {
+          "git_blob": "19ee4a8ac3c7d4876132f5b2e451baa0a25c5ce9",
+          "bytes": 10,
+          "sha256": "3261eaba706d34ff51d8cae028e1a23173fe637e79783974ba0109a7526a4d92"
+        },
+        "declaration_identity": {
+          "git_blob": "2cc975664a0d6fcfad100e252adf06d1340c9343",
+          "bytes": 24,
+          "sha256": "fc6c8d5087380b9aed18027c36f3ba518ba572ba32d722c9be9fb1316ba429f2"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            19
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchProfileFragments",
+        "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+        "name": "MarkedRun",
+        "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.MarkedRun",
+        "source": {
+          "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+          "bytes": 14267,
+          "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+        },
+        "source_start_utf16": 552,
+        "source_end_utf16": 588,
+        "full_header": "abbrev MarkedRun",
+        "full_declaration": "abbrev MarkedRun := Nat × Option Nat",
+        "header_identity": {
+          "git_blob": "695093ab2ce4968e6c7ede4c2d7db2ea479efddf",
+          "bytes": 16,
+          "sha256": "1e34bd80af71cd7536cd77978a162fee94ffd8334744d0ff5b05b4f8c171b064"
+        },
+        "declaration_identity": {
+          "git_blob": "e88c5cb7b3dd2ae3ca4e4ab91ab2a24b3e9a2018",
+          "bytes": 37,
+          "sha256": "8cd023f3eac618819db5cb9c98f0d74011d38d4b2101e684d6e3ee5fa8b2a045"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            40
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchProfileFragments",
+        "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+        "name": "rank",
+        "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank",
+        "source": {
+          "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+          "bytes": 14267,
+          "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+        },
+        "source_start_utf16": 650,
+        "source_end_utf16": 727,
+        "full_header": "def rank : List MarkedRun → Nat",
+        "full_declaration": "def rank : List MarkedRun → Nat\n  | [] => 0\n  | (_,o)::ps => mark o + rank ps",
+        "header_identity": {
+          "git_blob": "2bf0fb9b38ea1240deaf09dae9e09331e3578da4",
+          "bytes": 33,
+          "sha256": "9717bea1b8a01bf04e9caf0c67f9e000a3e7359c74ab534af6cf56fc4116a76f"
+        },
+        "declaration_identity": {
+          "git_blob": "95d09ec711589c7195403d86b3be8f3c076993b8",
+          "bytes": 79,
+          "sha256": "72727bdd4164b7ca4df3bbe2b7019c6160ffac6544c061ac21341ddbada3fc3a"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            40
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchProfileFragments",
+        "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+        "name": "rank_ofFn",
+        "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.rank_ofFn",
+        "source": {
+          "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+          "bytes": 14267,
+          "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+        },
+        "source_start_utf16": 13039,
+        "source_end_utf16": 13512,
+        "full_header": "theorem rank_ofFn (d : Nat) :\n    ∀ f : Fin d → MarkedRun,\n      rank (List.ofFn f)=infiniteRank d (fun i => (f i).2)",
+        "full_declaration": "theorem rank_ofFn (d : Nat) :\n    ∀ f : Fin d → MarkedRun,\n      rank (List.ofFn f)=infiniteRank d (fun i => (f i).2) := by\n  induction d with\n  | zero =>\n      intro f\n      simp only [List.ofFn_zero,rank,infiniteRank]\n  | succ d ih =>\n      intro f\n      rw [List.ofFn_succ]\n      change mark (f 0).2+rank (List.ofFn (fun i => f i.succ)) =\n        mark (f 0).2+infiniteRank d (fun i => (f i.succ).2)\n      exact congrArg (fun n => mark (f 0).2+n) (ih (fun i => f i.succ))",
+        "header_identity": {
+          "git_blob": "01ec629996defb040e6ca94f8913206ed191e053",
+          "bytes": 121,
+          "sha256": "ddc2258366095ec046e60164a6b9efdde89e1607670977efa73fdc25775a9fb6"
+        },
+        "declaration_identity": {
+          "git_blob": "bbe734206a005d42468f71803bcb694637855f05",
+          "bytes": 477,
+          "sha256": "e9c2827d5e3a78b42eb72c4062001a620a9d9f1c49428ae04b13bd313a6f3e02"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            40
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchGlobalRank",
+        "namespace": "N152CarrySeparation.CarrySwitchGlobalRank",
+        "name": "infiniteRank",
+        "qualified_name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank",
+        "source": {
+          "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+          "bytes": 6865,
+          "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91"
+        },
+        "source_start_utf16": 736,
+        "source_end_utf16": 902,
+        "full_header": "def infiniteRank : (d : Nat) → (Fin d → Option Nat) → Nat",
+        "full_declaration": "def infiniteRank : (d : Nat) → (Fin d → Option Nat) → Nat\n  | 0, _ => 0\n  | d+1, p =>\n      (if p 0 = none then 1 else 0) +\n        infiniteRank d (fun i => p i.succ)",
+        "header_identity": {
+          "git_blob": "da8db1ba4841efed397fed6ddb2ea10261312001",
+          "bytes": 63,
+          "sha256": "ca098ed458e722d6577ed2d18cf716a0a8ce5451ee84eff04e3cfbdd6e6ffd64"
+        },
+        "declaration_identity": {
+          "git_blob": "0e4209bdaa2e091d3ace7a3402db3d1475455d37",
+          "bytes": 172,
+          "sha256": "2d60ce2bd440d8b79a05162eeb568149f6b9c368a87a05a6f3417058f49629ee"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            24
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalPeriodicFamily",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily",
+        "name": "Control",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.Control",
+        "source": {
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "bytes": 14763,
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "source_start_utf16": 1496,
+        "source_end_utf16": 1533,
+        "full_header": "abbrev Control",
+        "full_declaration": "abbrev Control := List Nat × List Nat",
+        "header_identity": {
+          "git_blob": "cf41b0c9644e914730779bc2e8cf85f0466936dd",
+          "bytes": 14,
+          "sha256": "7830adcd73cebf4697e0d54bdfe6d278724a1b4aa573069809e79295cc17c706"
+        },
+        "declaration_identity": {
+          "git_blob": "93fb934dbc822313e66f47cb72fd05ba72dff061",
+          "bytes": 38,
+          "sha256": "7aeedf861f0908fdaf94a16b15aea244fccf4434cd4e6de6d5f80c05f30eeaf9"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            34
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalPeriodicFamily",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily",
+        "name": "Candidate",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.Candidate",
+        "source": {
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "bytes": 14763,
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "source_start_utf16": 1615,
+        "source_end_utf16": 1689,
+        "full_header": "abbrev Candidate",
+        "full_declaration": "abbrev Candidate := Sigma (fun c : Control => Fin c.1.length → Option Nat)",
+        "header_identity": {
+          "git_blob": "6b2ee0cc45750a29c69f964f3ece4c75d7c662d0",
+          "bytes": 16,
+          "sha256": "674bb457199b9132baed1e8cf6def684dddee0fe45a48867a4ae6979b0c89c4a"
+        },
+        "declaration_identity": {
+          "git_blob": "eff25c5b5195540d69d166d6da99c647b010056a",
+          "bytes": 76,
+          "sha256": "98fbc6658ed3e307a9936993206aa2a4e53a9feba4772efd886adbd33c59efb7"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            34
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalPeriodicFamily",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily",
+        "name": "rank",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPeriodicFamily.rank",
+        "source": {
+          "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+          "bytes": 14763,
+          "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+        },
+        "source_start_utf16": 1865,
+        "source_end_utf16": 1928,
+        "full_header": "def rank (c : Candidate) : Nat",
+        "full_declaration": "def rank (c : Candidate) : Nat := infiniteRank c.1.1.length c.2",
+        "header_identity": {
+          "git_blob": "bfec622183e30cb2bffd1fc41b133b9ced232737",
+          "bytes": 30,
+          "sha256": "d17b466e8bd5b37fbb1be81d98d1d770fcec0e176ab1df3b88eff66e9394e7ce"
+        },
+        "declaration_identity": {
+          "git_blob": "9cf43923d1a742444ef36225bfd3728c80cbf4bf",
+          "bytes": 63,
+          "sha256": "02870bb213202258930306fca9490dc4da05e0a59b98988d2821757b0d0ac951"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            34
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalProfileSuccessor",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor",
+        "name": "markedPattern",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileSuccessor.markedPattern",
+        "source": {
+          "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+          "bytes": 16397,
+          "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+        },
+        "source_start_utf16": 1054,
+        "source_end_utf16": 1194,
+        "full_header": "def markedPattern (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun",
+        "full_declaration": "def markedPattern (pattern : List Nat)\n    (p : Fin pattern.length → Option Nat) : List MarkedRun :=\n  List.ofFn (fun i => (pattern[i],p i))",
+        "header_identity": {
+          "git_blob": "c6d764be296dc02569980a222cb04aaa1aab7d3f",
+          "bytes": 99,
+          "sha256": "ef9a5f533b4cc6051f6026b011d038f747bb45df1b8578531eb3b226b6196b5d"
+        },
+        "declaration_identity": {
+          "git_blob": "d73fe0954bd418e5417332cfb57220d940a143ed",
+          "bytes": 142,
+          "sha256": "21051367911996fd64611f71dc14d82c9c30bbb177319317541b6ca6b6eb7479"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            47
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalCommonWindow",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalCommonWindow",
+        "name": "Realizes",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalCommonWindow.Realizes",
+        "source": {
+          "git_blob": "7e3edd3ae28f1c8af6a6f28f4ed0bcbf00f9c92f",
+          "bytes": 12321,
+          "sha256": "b59a36a8626e198915f479b53b9a20b0e1f54c61960f86d6cff619deeebe0f37"
+        },
+        "source_start_utf16": 1341,
+        "source_end_utf16": 1557,
+        "full_header": "def Realizes (q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (K n : Nat) : Prop",
+        "full_declaration": "def Realizes (q : Nat → Nat) (L threshold : Nat)\n    (c : Candidate) (K n : Nat) : Prop :=\n  ActualControl q L threshold c.1.1 c.1.2 K n ∧\n    ∀ i, coordinateMatch (c.2 i) K\n      (actualLengths q L c.1.1.length n i)",
+        "header_identity": {
+          "git_blob": "05f5a302af4c8bbbaeea1ea6d08e1a8132751c7e",
+          "bytes": 89,
+          "sha256": "c75bd34126decd83a7bdba588f798df4ac1f2d1d6991b8574d1db61b4cc47ab0"
+        },
+        "declaration_identity": {
+          "git_blob": "2876037f7f3e6e3c87aec81154763fbcf3365cbb",
+          "bytes": 222,
+          "sha256": "0afaca41309539dcdc8fc7e8d07542d2f54783bcef3ae37d5a8dc97049839461"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            36
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalCommonWindow",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalCommonWindow",
+        "name": "CommonWindow",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalCommonWindow.CommonWindow",
+        "source": {
+          "git_blob": "7e3edd3ae28f1c8af6a6f28f4ed0bcbf00f9c92f",
+          "bytes": 12321,
+          "sha256": "b59a36a8626e198915f479b53b9a20b0e1f54c61960f86d6cff619deeebe0f37"
+        },
+        "source_start_utf16": 1637,
+        "source_end_utf16": 1831,
+        "full_header": "def CommonWindow (q : Nat → Nat) (L threshold : Nat)\n    (F : Candidate → Candidate) (c : Candidate)\n    (t K n : Nat) : Prop",
+        "full_declaration": "def CommonWindow (q : Nat → Nat) (L threshold : Nat)\n    (F : Candidate → Candidate) (c : Candidate)\n    (t K n : Nat) : Prop :=\n  ∀ j, j ≤ t →\n    Realizes q L threshold (iterate F j c) K (n+j)",
+        "header_identity": {
+          "git_blob": "936b46fcca62b1ab0dc6f95b591573816899d882",
+          "bytes": 129,
+          "sha256": "83e7644f9bce6b5702aeff9ffa30264628efd04ca6c9e35241b32d36b8964349"
+        },
+        "declaration_identity": {
+          "git_blob": "a03e6e4eba7f07d119c983c11f6f3a481aa6b4c5",
+          "bytes": 204,
+          "sha256": "1bb868ec2077499e1de3190398b166c40420455e0f87eb666167846d3d5db157"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            36
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalPhysicalPeriodicity",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity",
+        "name": "profileSuccessor",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity.profileSuccessor",
+        "source": {
+          "git_blob": "23949ad45bd88de0d7acd26596be44f440ac9614",
+          "bytes": 7544,
+          "sha256": "ac856e6a9161b1c342000afa3a6c4dbd74b5f78de3d625cbd45d6178934e05ae"
+        },
+        "source_start_utf16": 1595,
+        "source_end_utf16": 1749,
+        "full_header": "def profileSuccessor (c : Candidate) :\n    Candidate",
+        "full_declaration": "def profileSuccessor (c : Candidate) :\n    Candidate := ⟨(targetPattern c.1.1 c.1.2 c.2, targetCenter c.1.1 c.1.2 c.2),\n    targetProfile c.1.1 c.1.2 c.2⟩",
+        "header_identity": {
+          "git_blob": "19de30d02388f803415108ee629aabb6f52520fb",
+          "bytes": 52,
+          "sha256": "09e2836ac0929db5581d8fdab7b352a330588b9641783bbe6e099cc8a83d2ff2"
+        },
+        "declaration_identity": {
+          "git_blob": "acae121459bdfcb0f846d7ac0e45dc4c5154fa7a",
+          "bytes": 158,
+          "sha256": "8f6629de11db2234952d6d0c62be364dde1e4c56bee2c3f07e8e50b7b4d1ddb2"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            48
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "namespace": "N152CarrySeparation.CarrySwitchPhysicalEvolution",
+        "name": "rows",
+        "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.rows",
+        "source": {
+          "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+          "bytes": 5886,
+          "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+        },
+        "source_start_utf16": 368,
+        "source_end_utf16": 441,
+        "full_header": "def rows (q : Nat → Nat) (L t : Nat) : Nat → Nat",
+        "full_declaration": "def rows (q : Nat → Nat) (L t : Nat) : Nat → Nat :=\n  (iterPairs q L t).2",
+        "header_identity": {
+          "git_blob": "cdcf414d574a8f836ba4d53a72197f8fc203aabc",
+          "bytes": 52,
+          "sha256": "1e8258c4000a142d479e64c22375fe9e88a1ad5b54a6ec1a979aa7beea2f1117"
+        },
+        "declaration_identity": {
+          "git_blob": "a90478c2dff65949809703f339b52c80671b40df",
+          "bytes": 77,
+          "sha256": "279935609058b475bdd343ce257e815e9d7bbed5689ae000b05046f759402288"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            6
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchPhysicalEvolution",
+        "namespace": "N152CarrySeparation.CarrySwitchPhysicalEvolution",
+        "name": "fullWidth",
+        "qualified_name": "N152CarrySeparation.CarrySwitchPhysicalEvolution.fullWidth",
+        "source": {
+          "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+          "bytes": 5886,
+          "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+        },
+        "source_start_utf16": 443,
+        "source_end_utf16": 515,
+        "full_header": "def fullWidth (q : Nat → Nat) (L t : Nat) : Nat",
+        "full_declaration": "def fullWidth (q : Nat → Nat) (L t : Nat) : Nat :=\n  (iterPairs q L t).1",
+        "header_identity": {
+          "git_blob": "bcc21aa6dd3b148ec5c92650e43551fe5f133193",
+          "bytes": 49,
+          "sha256": "e31c5250853fe1361859788f9cea1835dc23e75a8640ada3bb870b25ba696466"
+        },
+        "declaration_identity": {
+          "git_blob": "71d517a07758141e7ecc83081b4f7038a89cea45",
+          "bytes": 74,
+          "sha256": "4ee283ccf1a7256f552b2ad82f9245a120a681e0726fd01bfafca70fe3aa0ed8"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            6
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchMaximalRuns",
+        "namespace": "N152CarrySeparation.CarrySwitchMaximalRuns",
+        "name": "actualRuns",
+        "qualified_name": "N152CarrySeparation.CarrySwitchMaximalRuns.actualRuns",
+        "source": {
+          "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+          "bytes": 5905,
+          "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+        },
+        "source_start_utf16": 1356,
+        "source_end_utf16": 1482,
+        "full_header": "noncomputable def actualRuns (q : Nat → Nat) (L n : Nat) : List Run",
+        "full_declaration": "noncomputable def actualRuns (q : Nat → Nat) (L n : Nat) : List Run :=\n  reducedRuns (halfWord (rows q L n) (fullWidth q L n))",
+        "header_identity": {
+          "git_blob": "d0ee119d4df2037ec4f098df7e064b2d14abbd89",
+          "bytes": 69,
+          "sha256": "e87ee11ea1c7d87dc961bf7655d7f2502b9b604f48a5a02c5ad71c6fc64cd14e"
+        },
+        "declaration_identity": {
+          "git_blob": "cd11607635f68243d16c08752ca28633f3581b0e",
+          "bytes": 128,
+          "sha256": "11b61869806d9e2a2a648442eb37f442f683987595fc4c010ace9405eb69d4ad"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            22
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchStockLineage",
+        "namespace": "N152CarrySeparation.CarrySwitchStockLineage",
+        "name": "stockLengths",
+        "qualified_name": "N152CarrySeparation.CarrySwitchStockLineage.stockLengths",
+        "source": {
+          "git_blob": "b3544bca6184978da2c6a02272ce8b56fe9feb73",
+          "bytes": 33198,
+          "sha256": "eaeda6dd564a341c46ee67039c8e025d4c30af2fdcf1671e2eb6fed3d10faad7"
+        },
+        "source_start_utf16": 1574,
+        "source_end_utf16": 1745,
+        "full_header": "def stockLengths : List MarkedRun → List Run → List Nat",
+        "full_declaration": "def stockLengths : List MarkedRun → List Run → List Nat\n  | (_,none)::ps, (_,n)::rs => n::stockLengths ps rs\n  | (_,some _)::ps, _::rs => stockLengths ps rs\n  | _, _ => []",
+        "header_identity": {
+          "git_blob": "55adf6ee86e0a7d5ee9e09d19b8021b5e3b58f3f",
+          "bytes": 59,
+          "sha256": "3dafc834d8fb84fab04bc73318e9eeae9c258e70aa9fec770b1c9e16253fcb97"
+        },
+        "declaration_identity": {
+          "git_blob": "40ff998d12eb9c861f13322ec0f3bb78403b1cf5",
+          "bytes": 175,
+          "sha256": "7a97c5ab3468e95690186d373592f5c65c1cbf32d53f3fb1a2dc2ea482635dd5"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            50
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchStockCycleReturns",
+        "namespace": "N152CarrySeparation.CarrySwitchStockCycleReturns",
+        "name": "actualStock",
+        "qualified_name": "N152CarrySeparation.CarrySwitchStockCycleReturns.actualStock",
+        "source": {
+          "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+          "bytes": 9338,
+          "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+        },
+        "source_start_utf16": 1412,
+        "source_end_utf16": 1669,
+        "full_header": "noncomputable def actualStock (q : Nat → Nat) (L : Nat) (c : Candidate)\n    (n j i : Nat) : Int",
+        "full_declaration": "noncomputable def actualStock (q : Nat → Nat) (L : Nat) (c : Candidate)\n    (n j i : Nat) : Int :=\n  Int.ofNat ((stockLengths\n    (markedPattern (iterate profileSuccessor j c).1.1\n      (iterate profileSuccessor j c).2)\n    (actualRuns q L (n+j))).getD i 0)",
+        "header_identity": {
+          "git_blob": "853fc7263c1bae799206d07f353aa1faefaf89e1",
+          "bytes": 97,
+          "sha256": "df45c96be590c991fbd8d2a8e9bef6fc8b5a2cd4789739bc9d70250b449e28a1"
+        },
+        "declaration_identity": {
+          "git_blob": "327e706201d7d48d0f36aa0e0b9a927dcec4fbbf",
+          "bytes": 259,
+          "sha256": "842fc09401706a0b201e840fe89fb41b2a7d6f4ba03c0399c71392f3b478ab11"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            52
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchStockCycleReturns",
+        "namespace": "N152CarrySeparation.CarrySwitchStockCycleReturns",
+        "name": "cycleStockShift",
+        "qualified_name": "N152CarrySeparation.CarrySwitchStockCycleReturns.cycleStockShift",
+        "source": {
+          "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+          "bytes": 9338,
+          "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+        },
+        "source_start_utf16": 2028,
+        "source_end_utf16": 2122,
+        "full_header": "def cycleStockShift (c : Candidate) (p i : Nat) : Int",
+        "full_declaration": "def cycleStockShift (c : Candidate) (p i : Nat) : Int :=\n  prefixSum (profileStockShift c i) p",
+        "header_identity": {
+          "git_blob": "16af73606b5be16336f3f7af8e660a0b499d283b",
+          "bytes": 53,
+          "sha256": "c1553fad74093051bd2807623c554c334b17dfd308a1e293529e1e2ab985be2e"
+        },
+        "declaration_identity": {
+          "git_blob": "f0750ed7c7f8e588082408f8d523f8eba5b537ab",
+          "bytes": 94,
+          "sha256": "99934dc63714e3b6dda2a750a61bf5e5c92a59be338782c6158478a4c93fdd1e"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            52
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalStockMass",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalStockMass",
+        "name": "common_window_period_stock_gain",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalStockMass.common_window_period_stock_gain",
+        "source": {
+          "git_blob": "1a9297c9c1cb988cff13c18b2649de3e1b1bf42f",
+          "bytes": 11181,
+          "sha256": "a878a2e17b86f06f18b532b8e709cf6e61d9d7ea3a20a4138b5b6a688777cd70"
+        },
+        "source_start_utf16": 4941,
+        "source_end_utf16": 5893,
+        "full_header": "theorem common_window_period_stock_gain\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c=c) :\n    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))).sum =\n      (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).sum+\n        profileGrowthCount c p/2",
+        "full_declaration": "theorem common_window_period_stock_gain\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c=c) :\n    (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L (n+p))).sum =\n      (stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).sum+\n        profileGrowthCount c p/2 := by\n  have hStart : Realizes q L threshold c K n := by\n    simpa only [iterate,Nat.add_zero] using hWindow 0 (Nat.zero_le p)\n  have hEnd : Realizes q L threshold c K (n+p) := by\n    simpa only [hReturn] using hWindow p (Nat.le_refl p)\n  have hStartMass := actual_stock_length_decomposition q L threshold c K n hStart\n  have hEndMass := actual_stock_length_decomposition q L threshold c K (n+p) hEnd\n  have hWidth := (common_window_period_drift\n    q L threshold ha c p K n hWindow hReturn).2.2\n  omega",
+        "header_identity": {
+          "git_blob": "316b1ff767501823e78f0327c066d4db86784e42",
+          "bytes": 450,
+          "sha256": "f59051f9321123295eabc347f9f015c97d2e87a169d96e6805c703983e8993bd"
+        },
+        "declaration_identity": {
+          "git_blob": "3f002acad8344dcf718b1183d252d212a914b08f",
+          "bytes": 954,
+          "sha256": "38a0467b6a5cf7b1632eafebbff3290a411d16aefd681a6619abf533d7fbceeb"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            51
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalProfileGrowth",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+        "name": "profileGrowth",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowth",
+        "source": {
+          "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+          "bytes": 14446,
+          "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+        },
+        "source_start_utf16": 1589,
+        "source_end_utf16": 1683,
+        "full_header": "def profileGrowth (c : Candidate) : Nat",
+        "full_declaration": "def profileGrowth (c : Candidate) : Nat :=\n  if finalCarry c.1.1 c.1.2.head? = 0 then 0 else 1",
+        "header_identity": {
+          "git_blob": "7eacb98fde9c99b6af602d8d354dec125f8f99cd",
+          "bytes": 39,
+          "sha256": "a03495fc84727a4ce80f3fd3b0c623365ff24be5032381cee78b255910704b9c"
+        },
+        "declaration_identity": {
+          "git_blob": "a2c139ff2e10a0df2fbc083894c059c8d37a2cf3",
+          "bytes": 94,
+          "sha256": "290653053eff82deb82e722e88d711b751bd2f2bffac9609f666b7e269791ce6"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            49
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalProfileGrowth",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+        "name": "profileGrowthCount",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profileGrowthCount",
+        "source": {
+          "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+          "bytes": 14446,
+          "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+        },
+        "source_start_utf16": 1772,
+        "source_end_utf16": 1920,
+        "full_header": "def profileGrowthCount (c : Candidate) : Nat → Nat",
+        "full_declaration": "def profileGrowthCount (c : Candidate) : Nat → Nat\n  | 0 => 0\n  | t+1 => profileGrowthCount c t +\n      profileGrowth (iterate profileSuccessor t c)",
+        "header_identity": {
+          "git_blob": "6f15aaba096fe8674c3a5c5f298f59448e65f634",
+          "bytes": 52,
+          "sha256": "6fa4ae10363f16c63509825a05f5a12bde379f27cce18cd8ad91b473497a6d22"
+        },
+        "declaration_identity": {
+          "git_blob": "cc997ba4a434a60e2efb444833c08f5c966de75b",
+          "bytes": 150,
+          "sha256": "e6a97d93fe08fdb42a953f556233e6a5888a04a29f3065f5bc6ec772d366666a"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            49
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalProfileGrowth",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+        "name": "common_window_width_drift",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_width_drift",
+        "source": {
+          "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+          "bytes": 14446,
+          "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+        },
+        "source_start_utf16": 4244,
+        "source_end_utf16": 5057,
+        "full_header": "theorem common_window_width_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n) :\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t",
+        "full_declaration": "theorem common_window_width_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (t K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c t K n) :\n    fullWidth q L (n+t) = fullWidth q L n + profileGrowthCount c t := by\n  revert hWindow\n  induction t with\n  | zero =>\n      intro _\n      rfl\n  | succ t ih =>\n      intro hWindow\n      have hPrior := ih (fun j hj =>\n        hWindow j (Nat.le_trans hj (Nat.le_succ t)))\n      have hStep := realizes_width_step q L threshold ha\n        (iterate profileSuccessor t c) K (n+t)\n        (hWindow t (Nat.le_succ t))\n      change fullWidth q L ((n+t)+1) =\n        fullWidth q L n +\n          (profileGrowthCount c t + profileGrowth (iterate profileSuccessor t c))\n      rw [hStep, hPrior]\n      omega",
+        "header_identity": {
+          "git_blob": "4fc3080dde101d5aedb38630a4b1fed538008ce3",
+          "bytes": 286,
+          "sha256": "414cc7388bc43219032b5c94730ec94dca68ad50d71ea419fa7cba5ce06e7c53"
+        },
+        "declaration_identity": {
+          "git_blob": "8cfb81434d7e3ea5fba95baac489cd09250b73bb",
+          "bytes": 815,
+          "sha256": "0487c46d343f3cedc0537131015ae4232639428717015d0fd0a6637479baa824"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            49
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalProfileGrowth",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+        "name": "original_window_width_bounds",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.original_window_width_bounds",
+        "source": {
+          "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+          "bytes": 14446,
+          "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+        },
+        "source_start_utf16": 5190,
+        "source_end_utf16": 5935,
+        "full_header": "theorem original_window_width_bounds\n    (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3",
+        "full_declaration": "theorem original_window_width_bounds\n    (q : Nat → Nat) (L start t : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    t + 4 * fullWidth q L start ≤ 4 * fullWidth q L (start+t) + 4 ∧\n      2 * fullWidth q L (start+t) ≤ 2 * fullWidth q L start + t + 3 := by\n  have hAd := (original_row_bounds q L ha start).1\n  have hLower := DecimalWidthGrowth.width_lower_bound\n    (rows q L start) (fullWidth q L start) t hAd\n  have hUpper := DecimalWidthGrowth.width_upper_bound\n    (rows q L start) (fullWidth q L start) t hAd\n  have hWidth := congrArg Prod.fst (iterPairs_time_add q L start t)\n  change fullWidth q L (start+t) =\n    (iterPairs (rows q L start) (fullWidth q L start) t).1 at hWidth\n  rw [← hWidth] at hLower hUpper\n  exact ⟨hLower, hUpper⟩",
+        "header_identity": {
+          "git_blob": "5c39cc6b71993a49219d79579f8f69d046e2c657",
+          "bytes": 260,
+          "sha256": "0b8c6c03d487291a502fb497707036996a3efa10ee569ef8d421f0b6a4a42df6"
+        },
+        "declaration_identity": {
+          "git_blob": "e9c6b58eb0d8a560eba0d9aef112cfd9cc5ba12c",
+          "bytes": 759,
+          "sha256": "6a66f6973bffa20d145db16e0064a8d4790703dc0968cc68206fcf54724cdf86"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            49
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalProfileGrowth",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+        "name": "profile_growth_count_period_mul",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.profile_growth_count_period_mul",
+        "source": {
+          "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+          "bytes": 14446,
+          "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+        },
+        "source_start_utf16": 7468,
+        "source_end_utf16": 8221,
+        "full_header": "theorem profile_growth_count_period_mul\n    (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c) :\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p",
+        "full_declaration": "theorem profile_growth_count_period_mul\n    (c : Candidate) (p k : Nat)\n    (hReturn : iterate profileSuccessor p c = c) :\n    profileGrowthCount c (p*k) = k * profileGrowthCount c p := by\n  induction k with\n  | zero =>\n      simp only [Nat.mul_zero, profileGrowthCount, Nat.zero_mul]\n  | succ k ih =>\n      have hMul : p*(k+1) = p+p*k := by\n        rw [Nat.mul_add, Nat.mul_one]\n        omega\n      calc\n        profileGrowthCount c (p*(k+1)) =\n            profileGrowthCount c p + profileGrowthCount c (p*k) := by\n          rw [hMul, profile_growth_count_add, hReturn]\n        _ = profileGrowthCount c p + k * profileGrowthCount c p := by rw [ih]\n        _ = (k+1) * profileGrowthCount c p := by\n          rw [Nat.add_mul, Nat.one_mul]\n          omega",
+        "header_identity": {
+          "git_blob": "71cae4cf2516396c4cdb3af0935097894eeaf5ab",
+          "bytes": 182,
+          "sha256": "e3471e487dd5f431f26eb432660de33e2099965ab7afbad907feacc86c98c19c"
+        },
+        "declaration_identity": {
+          "git_blob": "823895418722b31b89b1a9f7264307e148a97909",
+          "bytes": 753,
+          "sha256": "85bf5eceee6b8d8d0e27567f8fa8dc3e447062dab387981ec2024bc66a751ec1"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            49
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalProfileGrowth",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth",
+        "name": "common_window_period_drift",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalProfileGrowth.common_window_period_drift",
+        "source": {
+          "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+          "bytes": 14446,
+          "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+        },
+        "source_start_utf16": 8375,
+        "source_end_utf16": 9764,
+        "full_header": "theorem common_window_period_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c) :\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2",
+        "full_declaration": "theorem common_window_period_drift\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (p K n : Nat)\n    (hWindow : CommonWindow q L threshold profileSuccessor c p K n)\n    (hReturn : iterate profileSuccessor p c = c) :\n    fullWidth q L (n+p) = fullWidth q L n + profileGrowthCount c p ∧\n      profileGrowthCount c p % 2 = 0 ∧\n      halfWidth q L (n+p) = halfWidth q L n + profileGrowthCount c p / 2 := by\n  have hDrift := common_window_width_drift q L threshold ha c p K n hWindow\n  have hStart : Realizes q L threshold c K n := by\n    simpa only [iterate, Nat.add_zero] using hWindow 0 (Nat.zero_le p)\n  have hEnd : Realizes q L threshold c K (n+p) := by\n    simpa only [hReturn] using hWindow p (Nat.le_refl p)\n  have hStartControl := hStart.1\n  have hEndControl := hEnd.1\n  change threshold+12 ≤ n ∧\n    (actualRuns q L n).map Prod.fst = c.1.1 ∧\n    centerWord (rows q L n) (fullWidth q L n) = c.1.2 at hStartControl\n  change threshold+12 ≤ n+p ∧\n    (actualRuns q L (n+p)).map Prod.fst = c.1.1 ∧\n    centerWord (rows q L (n+p)) (fullWidth q L (n+p)) = c.1.2 at hEndControl\n  have hCenter := hEndControl.2.2.trans hStartControl.2.2.symm\n  have hParity := congrArg List.length hCenter\n  simp only [center_length] at hParity\n  have hEven : profileGrowthCount c p % 2 = 0 := by omega\n  refine ⟨hDrift, hEven, ?_⟩\n  unfold halfWidth\n  omega",
+        "header_identity": {
+          "git_blob": "fc0c90bfabca21fe7c0eecfcce572205c29370c7",
+          "bytes": 454,
+          "sha256": "223d583d299d3cd0ed74c5a6864b3cb8dba254e643ebda8f7461080fcbe86fbb"
+        },
+        "declaration_identity": {
+          "git_blob": "df7a7c22dc7d9addcc40572661e8c3307ecbea9a",
+          "bytes": 1411,
+          "sha256": "c97e8ae0b311b478bfc3dce2a221d5911a453ee0392727257e9a95beff24c121"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            49
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalContactForward",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalContactForward",
+        "name": "supplied_reserve_forward_window",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalContactForward.supplied_reserve_forward_window",
+        "source": {
+          "git_blob": "879382a73c480ee1d4b64e892499a7558249676c",
+          "bytes": 7814,
+          "sha256": "9326161c131223dda3ee8949d0160933f355d1d141054109ebfe78ae3e26bb1d"
+        },
+        "source_start_utf16": 2424,
+        "source_end_utf16": 3629,
+        "full_header": "theorem supplied_reserve_forward_window\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K S n : Nat)\n    (hStart : Realizes q L threshold c (max K 1+2*S) n) :\n    ∀ j, j≤S →\n      Realizes q L threshold (iterate profileSuccessor j c) K (n+j)",
+        "full_declaration": "theorem supplied_reserve_forward_window\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate) (K S n : Nat)\n    (hStart : Realizes q L threshold c (max K 1+2*S) n) :\n    ∀ j, j≤S →\n      Realizes q L threshold (iterate profileSuccessor j c) K (n+j) := by\n  have hOne : 1≤max K 1 := Nat.le_max_right K 1\n  have hK : K≤max K 1 := Nat.le_max_left K 1\n  have hWindow : ∀ j, j≤S →\n      Realizes q L threshold (iterate profileSuccessor j c)\n        (max K 1+2*S-2*j) (n+j) := by\n    intro j\n    induction j with\n    | zero =>\n        intro _\n        simpa only [iterate,Nat.mul_zero,Nat.sub_zero,Nat.add_zero] using hStart\n    | succ j ih =>\n        intro hj\n        have hCurrent := ih (by omega)\n        have he : max K 1+2*S-2*j=(max K 1+2*S-2*(j+1))+2 := by omega\n        rw [he] at hCurrent\n        have hNext := original_realizes_step_with_reserve q L threshold ha\n          (iterate profileSuccessor j c) (max K 1+2*S-2*(j+1)) (n+j)\n          (by omega) hCurrent\n        simpa only [iterate,Nat.add_assoc] using hNext\n  intro j hj\n  exact realizes_downward q L threshold (iterate profileSuccessor j c)\n    K (max K 1+2*S-2*j) (n+j) (by omega) (hWindow j hj)",
+        "header_identity": {
+          "git_blob": "5f43bcc40b373f7a879ca8078976f90c9b089e99",
+          "bytes": 302,
+          "sha256": "d32dc5c0fb1941249accfae6e38988f25c6a9d92116483516579b9f6f363f328"
+        },
+        "declaration_identity": {
+          "git_blob": "695a9406049cdc021d7f34052399b02473bd6767",
+          "bytes": 1223,
+          "sha256": "2c759d8cdb5db236d14b9f21a7d69f6ca2d88d7a9bf5e07d6c4603166eac9c8a"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            67
+          ]
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalSuppliedPeriodicTail",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail",
+        "name": "supplied_window_stock_phases",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail.supplied_window_stock_phases",
+        "source": {
+          "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+          "bytes": 14116,
+          "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+        },
+        "source_start_utf16": 7262,
+        "source_end_utf16": 9132,
+        "full_header": "theorem supplied_window_stock_phases\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n t : Nat)\n    (hWindow : ∀ j, j≤t →\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) :\n    ∀ s k, s+p*k≤t →\n      iterate profileSuccessor (s+p*k) c=iterate profileSuccessor s c ∧\n      ∀ i : Nat, actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i",
+        "full_declaration": "theorem supplied_window_stock_phases\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (n t : Nat)\n    (hWindow : ∀ j, j≤t →\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) :\n    ∀ s k, s+p*k≤t →\n      iterate profileSuccessor (s+p*k) c=iterate profileSuccessor s c ∧\n      ∀ i : Nat, actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i := by\n  have hStable (j : Nat) :\n      candidateRank (iterate profileSuccessor j c)=candidateRank c := by\n    have hReturn' : iterate profileSuccessor (p*(j+1)) c=c := by\n      simpa only [Nat.zero_add,iterate] using\n        profile_cycle_phase c p hReturn 0 (j+1)\n    have hBound : j≤p*(j+1) := by\n      have hm := Nat.mul_le_mul_right (j+1) hp\n      simp only [Nat.one_mul] at hm\n      omega\n    exact periodic_phase_rank c (p*(j+1)) j hReturn' hBound\n  have hSum (j : Nat) (hj : j≤t) (i : Nat) :\n      actualStock q L c n j i =\n        actualStock q L c n 0 i+prefixSum (profileStockShift c i) j := by\n    apply actual_stock_prefix q L c n t i ?_ j hj\n    intro r hr\n    have hRanks :\n        candidateRank (profileSuccessor (iterate profileSuccessor r c)) =\n          candidateRank (iterate profileSuccessor r c) := by\n      simpa only [iterate] using (hStable (r+1)).trans (hStable r).symm\n    have hStep := supplied_rank_preserving_stock_step q L threshold ha\n      (iterate profileSuccessor r c) hRanks (n+r)\n      (hWindow r (by omega))\n    simpa only [actualStock,profileStockShift,iterate,Nat.add_assoc]\n      using hStep.2.2 i\n  intro s k hsk\n  refine ⟨profile_cycle_phase c p hReturn s k,?_⟩\n  intro i\n  have hEnd := hSum (s+p*k) hsk i\n  have hStart := hSum s (by omega) i\n  rw [cycle_prefix_formula c p hReturn s k i] at hEnd\n  omega",
+        "header_identity": {
+          "git_blob": "40dd1cfa89776c5617c1e4fcdb1b8b5803724620",
+          "bytes": 541,
+          "sha256": "312754046469e27193bb0f5230780c6c67f137cd1ff92c0df33743f66a7bf56e"
+        },
+        "declaration_identity": {
+          "git_blob": "19709f5f2b2563b0f80018fbb328b71acaad29fb",
+          "bytes": 1896,
+          "sha256": "7ff178fd4c807c8554f0f5d511e2c0c2eadd1338801fcb7b0f48e36046471e9b"
+        },
+        "current_qualification": {
+          "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+          "API": {
+            "git_blob": "b2692154643826393a7e0122c952247fa0526545",
+            "bytes": 78895,
+            "sha256": "345f62b827101fefcfc87ba372e58ed2b1ef438cabfa28bf557668084da640cd"
+          },
+          "peer": {
+            "document": {
+              "git_blob": "e7f16ff09a95b29a1e01d7560b6cdf1c4fe45060",
+              "bytes": 1491,
+              "sha256": "327f39441495be21fc57643bc9f93af24004c7f8f64dc8cfbba5e0d78af14353"
+            },
+            "path": [
+              "subject"
+            ]
+          },
+          "source": {
+            "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+            "bytes": 14116,
+            "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+          }
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalSuppliedPeriodicTail",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail",
+        "name": "supplied_nondepleting_tail",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalSuppliedPeriodicTail.supplied_nondepleting_tail",
+        "source": {
+          "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+          "bytes": 14116,
+          "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+        },
+        "source_start_utf16": 11811,
+        "source_end_utf16": 13785,
+        "full_header": "theorem supplied_nondepleting_tail\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat,\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i)",
+        "full_declaration": "theorem supplied_nondepleting_tail\n    (q : Nat → Nat) (L threshold : Nat)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p) (hReturn : iterate profileSuccessor p c=c)\n    (hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n) :\n    (∀ k : Nat, Realizes q L threshold c (2*p+3) (n+p*k)) ∧\n    (∀ j : Nat,\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j)) ∧\n    (∀ s k i : Nat,\n      actualStock q L c n (s+p*k) i =\n        actualStock q L c n s i+(k : Int)*cycleStockShift c p i) := by\n  have hStarts (k : Nat) :\n      Realizes q L threshold c (2*p+3) (n+p*k) := by\n    induction k with\n    | zero => simpa only [Nat.mul_zero,Nat.add_zero] using hStart\n    | succ k ih =>\n        have hNext := supplied_period_restores_reserve q L threshold ha\n          c p hp hReturn hNonnegative (n+p*k) ih\n        simpa only [Nat.mul_succ,Nat.add_assoc] using hNext\n  have hBlocks (k s : Nat) (hs : s≤p) :\n      Realizes q L threshold (iterate profileSuccessor s c) 3 (n+p*k+s) :=\n    realizes_downward q L threshold (iterate profileSuccessor s c)\n      3 (2*p+3-2*s) (n+p*k+s) (by omega)\n      (pointwise_period_window q L threshold ha c p (n+p*k) (hStarts k) s hs)\n  have hTail (j : Nat) :\n      Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j) := by\n    let k := j/p\n    let s := j%p\n    have hs : s≤p := Nat.le_of_lt (Nat.mod_lt j hp)\n    have hDecomp : s+p*k=j := Nat.mod_add_div j p\n    have hPhase : iterate profileSuccessor j c =\n        iterate profileSuccessor s c := by\n      simpa only [hDecomp] using profile_cycle_phase c p hReturn s k\n    have hTime : n+p*k+s=n+j := by omega\n    have hActual := hBlocks k s hs\n    rw [hTime] at hActual\n    rw [hPhase]\n    exact hActual\n  refine ⟨hStarts,hTail,?_⟩\n  intro s k i\n  exact (supplied_window_stock_phases q L threshold ha c p hp hReturn\n    n (s+p*k) (fun j _ => hTail j) s k (Nat.le_refl (s+p*k))).2 i",
+        "header_identity": {
+          "git_blob": "232bbb1e1ba0057fb130927dcd035828f3f9f037",
+          "bytes": 606,
+          "sha256": "a8bd080910717e2db1ee479f9867183f9f83c9db8dff590101bc86c463bc4153"
+        },
+        "declaration_identity": {
+          "git_blob": "9884fff98bb6f7b5f340e87cb8fd4e2dfbc4f938",
+          "bytes": 1998,
+          "sha256": "e986d4bd0e266ca6cb64b4fe7e097fa729bfebaafcf93db674ab8a066d71fa14"
+        },
+        "current_qualification": {
+          "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+          "API": {
+            "git_blob": "b2692154643826393a7e0122c952247fa0526545",
+            "bytes": 78895,
+            "sha256": "345f62b827101fefcfc87ba372e58ed2b1ef438cabfa28bf557668084da640cd"
+          },
+          "peer": {
+            "document": {
+              "git_blob": "e7f16ff09a95b29a1e01d7560b6cdf1c4fe45060",
+              "bytes": 1491,
+              "sha256": "327f39441495be21fc57643bc9f93af24004c7f8f64dc8cfbba5e0d78af14353"
+            },
+            "path": [
+              "subject"
+            ]
+          },
+          "source": {
+            "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+            "bytes": 14116,
+            "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+          }
+        }
+      },
+      {
+        "module": "P196.CarrySwitchOriginalFinite196Certificate",
+        "namespace": "N152CarrySeparation.CarrySwitchOriginalFinite196Certificate",
+        "name": "decimal196_of_finite_period_certificate",
+        "qualified_name": "N152CarrySeparation.CarrySwitchOriginalFinite196Certificate.decimal196_of_finite_period_certificate",
+        "source": {
+          "git_blob": "f4812b730e1746b9daf6977e3500a1133c787baf",
+          "bytes": 6243,
+          "sha256": "38d0b790b4a77874cbfe0d07864777acf8a109cf07d4d332e16c2b42399ad043"
+        },
+        "source_start_utf16": 2414,
+        "source_end_utf16": 6062,
+        "full_header": "theorem decimal196_of_finite_period_certificate\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture",
+        "full_declaration": "theorem decimal196_of_finite_period_certificate\n    (d q : Nat → Nat) (L threshold : Nat)\n    (hCanonical : DecimalDigits.Canonical 196 d L)\n    (hColumns : ∀ i, i<L → DecimalDigits.columnSum d L i=q i)\n    (ha : FoldedDecimal.Admissible L q)\n    (c : Candidate)\n    (p : Nat) (hp : 0<p)\n    (hReturn : iterate profileSuccessor p c=c)\n    (n : Nat) (hStart : Realizes q L threshold c (2*p+3) n)\n    (hDominates : ∀ i : Nat,\n      i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length →\n      actualStock q L c n 0 i≤actualStock q L c n p i)\n    (hPrefix : ∀ j : Nat, j≤n →\n      ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j))\n    (hFinite : ∀ r : Nat, r<p →\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+r)) (rows q L (n+r))) :\n    Lychrel196.Decimal196Conjecture := by\n  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by\n    change 3+2*p=2*p+3\n    exact Nat.add_comm 3 (2*p)\n  have hWindow :\n      ∀ j, j≤p →\n        Realizes q L threshold (iterate profileSuccessor j c) 3 (n+j) :=\n    supplied_reserve_forward_window q L threshold ha c 3 p n\n      (by simpa only [hReserve] using hStart)\n  have hEndpoint (i : Nat) :\n      actualStock q L c n p i =\n        actualStock q L c n 0 i+cycleStockShift c p i := by\n    have h := (supplied_window_stock_phases\n      q L threshold ha c p hp hReturn n p hWindow\n      0 1 (by omega)).2 i\n    simpa only [Nat.mul_one,Nat.zero_add,Int.one_mul] using h\n  have hNonnegative : ∀ i : Nat, 0≤cycleStockShift c p i := by\n    intro i\n    have hLe : actualStock q L c n 0 i≤actualStock q L c n p i := by\n      by_cases hi :\n          i<(stockLengths (markedPattern c.1.1 c.2) (actualRuns q L n)).length\n      · exact hDominates i hi\n      · have hZero : actualStock q L c n 0 i=0 := by\n          change Int.ofNat ((stockLengths (markedPattern c.1.1 c.2)\n            (actualRuns q L n)).getD i 0)=0\n          simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_neg hi]\n        rw [hZero]\n        unfold actualStock\n        exact Int.ofNat_nonneg _\n    have hStep := hEndpoint i\n    omega\n  obtain ⟨_,hTail,_⟩ := supplied_nondepleting_tail\n    q L threshold ha c p hp hReturn hNonnegative n hStart\n  have hSafeTail (j : Nat) :\n      ¬ FoldedDecimal.BadWord (fullWidth q L (n+j)) (rows q L (n+j)) := by\n    intro hb\n    have hPhase : iterate profileSuccessor j c =\n        iterate profileSuccessor (j%p) c := by\n      have h := profile_cycle_phase c p hReturn (j%p) (j/p)\n      rw [Nat.mod_add_div] at h\n      exact h\n    have hAt := realizes_bad_iff q L threshold ha\n      (iterate profileSuccessor j c) 3 (n+j) (hTail j)\n    have hFirst := realizes_bad_iff q L threshold ha\n      (iterate profileSuccessor (j%p) c) 3 (n+j%p) (hTail (j%p))\n    rw [hPhase] at hAt\n    exact hFinite (j%p) (Nat.mod_lt j hp) ((hAt.trans hFirst.symm).mp hb)\n  change Lychrel196.IsLychrel 196\n  intro k\n  by_cases hk : k≤n\n  · exact hPrefix k hk\n  · cases k with\n    | zero => omega\n    | succ j =>\n        have hnj : n≤j := by omega\n        have hSafe : ¬ FoldedDecimal.BadWord\n            (fullWidth q L j) (rows q L j) := by\n          simpa only [Nat.add_sub_of_le hnj] using hSafeTail (j-n)\n        obtain ⟨e,he,hRep⟩ :=\n          OverflowCarryNormalization.iterPairs_representation\n            196 d q L j hCanonical hColumns\n        have hRepresented : FoldedDecimal.RepresentedBy\n            (fun W Q => ¬ FoldedDecimal.BadWord W Q)\n            (Lychrel196.orbit 196 j) :=\n          ⟨fullWidth q L j,rows q L j,e,he,hRep,hSafe⟩\n        exact FoldedDecimal.representedBy_next_not_palindrome\n          (fun W Q => ¬ FoldedDecimal.BadWord W Q)\n          (fun _ _ h => h) (Lychrel196.orbit 196 j) hRepresented",
+        "header_identity": {
+          "git_blob": "6748a2add8eb2a62b6392eedd85a276d1f5ff317",
+          "bytes": 807,
+          "sha256": "d956b1c8570906535b3d5e7bacb1e255eac781743adc8bbbed08b42481f204f7"
+        },
+        "declaration_identity": {
+          "git_blob": "0657a4b823fa2934fdab1b59e35c0ee38635db64",
+          "bytes": 3708,
+          "sha256": "ab8e781e4377682368f006ddffe9959950a8412f91eafd4de2e49884c36c3cc6"
+        },
+        "current_qualification": {
+          "status": "COMPLETE_SOURCE_AND_IMPORTED_TYPE_PEER_CLOSED_NATIVE_PENDING",
+          "API": {
+            "git_blob": "01737d9d01ab6783763a5dd3065c1a0c35422c3d",
+            "bytes": 131251,
+            "sha256": "f3280ba0146def87b83d9f992524d4113ebe255ebf86bb21e6517b10f2aa3742"
+          },
+          "peer": {
+            "document": {
+              "git_blob": "fd67aed3ea8300751147433f3e09b65478665ee0",
+              "bytes": 16763,
+              "sha256": "e9bf7b7b7914bb420d665208fe91d2d3a315b5801c5038cee804e5be00a33561"
+            },
+            "path": [
+              "subject"
+            ]
+          },
+          "source": {
+            "git_blob": "f4812b730e1746b9daf6977e3500a1133c787baf",
+            "bytes": 6243,
+            "sha256": "38d0b790b4a77874cbfe0d07864777acf8a109cf07d4d332e16c2b42399ad043"
+          }
+        }
+      },
+      {
+        "module": "P196.OriginalArithmeticGuard.FinitePredecessorCoverage",
+        "namespace": "P196.OriginalArithmeticGuard.FinitePredecessorCoverage",
+        "name": "iterate",
+        "qualified_name": "P196.OriginalArithmeticGuard.FinitePredecessorCoverage.iterate",
+        "source": {
+          "git_blob": "bb89f4a54487d837dc231e0c95331ec7520792f7",
+          "bytes": 8229,
+          "sha256": "27b317aad574c98034a57916a7d81201194b2aa6e14b7c3aa2455dd524a21013"
+        },
+        "source_start_utf16": 482,
+        "source_end_utf16": 580,
+        "full_header": "def iterate {α : Type u} (F : α → α) : Nat → α → α",
+        "full_declaration": "def iterate {α : Type u} (F : α → α) : Nat → α → α\n  | 0, x => x\n  | k + 1, x => F (iterate F k x)",
+        "header_identity": {
+          "git_blob": "be25effc7da6f3dd380ecaa6c0d2e9da26c77724",
+          "bytes": 61,
+          "sha256": "5257c02473d9ab023e9135abc41d0ba6bb50b6656479f201c720967dcf058ea8"
+        },
+        "declaration_identity": {
+          "git_blob": "706c6b57af48300971c086b1d2abe53a5131c55b",
+          "bytes": 109,
+          "sha256": "f2c9de3abe05e34017578f0d8819c4570631f5d6867190a320915d57e95f01b8"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            33
+          ]
+        }
+      },
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "FoldedDecimal",
+        "name": "Admissible",
+        "qualified_name": "FoldedDecimal.Admissible",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 58023,
+        "source_end_utf16": 58203,
+        "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+        "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+        "header_identity": {
+          "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+          "bytes": 49,
+          "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+        },
+        "declaration_identity": {
+          "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+          "bytes": 206,
+          "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        }
+      },
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "FoldedDecimal",
+        "name": "BadWord",
+        "qualified_name": "FoldedDecimal.BadWord",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 58276,
+        "source_end_utf16": 58397,
+        "full_header": "def BadWord (L : Nat) (q : Nat → Nat) : Prop",
+        "full_declaration": "def BadWord (L : Nat) (q : Nat → Nat) : Prop :=\n  (∀ i, i < L → q i ≤ 9) ∨\n  (q 0 = 11 ∧ ∀ i, i < L → q i = 0 ∨ q i = 11)",
+        "header_identity": {
+          "git_blob": "88a092629100b73406552d95dc9a0f0ba90cc58b",
+          "bytes": 46,
+          "sha256": "9e362475723b2b7d9ced60e92f2ede692854b9b8ec7b895f1af8ea831955aa67"
+        },
+        "declaration_identity": {
+          "git_blob": "8d9deda8587e24d9fe5b9d3ac4b9623d5bbf89b4",
+          "bytes": 139,
+          "sha256": "b647c2b6839bb93bc2d96308cc5da4c0b734750fe0d9ccfbfbb5fb2c73e1e422"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        }
+      },
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "DecimalDigits",
+        "name": "Canonical",
+        "qualified_name": "DecimalDigits.Canonical",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 33488,
+        "source_end_utf16": 33612,
+        "full_header": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop",
+        "full_declaration": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=\n  0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n",
+        "header_identity": {
+          "git_blob": "1c5427bc279d3d2118d6fe56b407390a8306ee05",
+          "bytes": 58,
+          "sha256": "39168b23097163133321d4fddec07313d78a81e3ed9b198f31671c5698412934"
+        },
+        "declaration_identity": {
+          "git_blob": "9cb3e5954ce6ad3ef4fa9084a5c07e6ad92e5f59",
+          "bytes": 138,
+          "sha256": "cc04182c070eda50c62529bbf7eca0ce52b35cdcd086929ea52c030d37fd4fba"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        }
+      },
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "DecimalDigits",
+        "name": "columnSum",
+        "qualified_name": "DecimalDigits.columnSum",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 18785,
+        "source_end_utf16": 18867,
+        "full_header": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+        "full_declaration": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d i + reflected d L i",
+        "header_identity": {
+          "git_blob": "1c42105deb13ebbd3d3ae18b2e32f97688780fcb",
+          "bytes": 57,
+          "sha256": "81c106a97b6c95593dde9a4e6e5559eb2f7170fcb6f19e0c6fb7edd038ebf550"
+        },
+        "declaration_identity": {
+          "git_blob": "21da88d7d212917acb2992847203d1b3cc8c6038",
+          "bytes": 84,
+          "sha256": "a2598e356205cd8361d51ff893a350f6071f4b19a01c913d4341ab469a581f59"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        }
+      },
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "Lychrel196",
+        "name": "Palindrome",
+        "qualified_name": "Lychrel196.Palindrome",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 5282,
+        "source_end_utf16": 5332,
+        "full_header": "def Palindrome (n : Nat) : Prop",
+        "full_declaration": "def Palindrome (n : Nat) : Prop := reverse10 n = n",
+        "header_identity": {
+          "git_blob": "1e9cb047c1c1f9782efd60e64558bd3f3d72ddee",
+          "bytes": 31,
+          "sha256": "af0415189ae32512314d076770d0b17391eac18ce4ec2f12e56a0f91901829d8"
+        },
+        "declaration_identity": {
+          "git_blob": "4a165af1223949bab57173be639fefd84000fca9",
+          "bytes": 50,
+          "sha256": "4e3e201a1e72d6c0f29a43c6e5451d7725fa012d1a21f635f2791b6e474c52b1"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        }
+      },
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "Lychrel196",
+        "name": "orbit",
+        "qualified_name": "Lychrel196.orbit",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 5540,
+        "source_end_utf16": 5612,
+        "full_header": "def orbit (n : Nat) : Nat → Nat",
+        "full_declaration": "def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)",
+        "header_identity": {
+          "git_blob": "6593b7203ff7c085a12dc3f068ca597951cdd3d3",
+          "bytes": 33,
+          "sha256": "8906d6198794b2549e40e25488c07c352882a752b4e1abee178151c441116106"
+        },
+        "declaration_identity": {
+          "git_blob": "657c9760efa496eb19b3069b4ee7175e4ce4525b",
+          "bytes": 74,
+          "sha256": "b1da6b6f2893c687eddbcae5e90a607866374ff5554e3d2df478c116e8f62ee8"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        }
+      },
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "namespace": "Lychrel196",
+        "name": "Decimal196Conjecture",
+        "qualified_name": "Lychrel196.Decimal196Conjecture",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "source_start_utf16": 5825,
+        "source_end_utf16": 5873,
+        "full_header": "def Decimal196Conjecture : Prop",
+        "full_declaration": "def Decimal196Conjecture : Prop := IsLychrel 196",
+        "header_identity": {
+          "git_blob": "f93df1379e79b8eb8925d51a4b942d66077a7dfe",
+          "bytes": 31,
+          "sha256": "c5681e28fa8c59722c03e7fa16693d1c1222d2ca072c8d98e6e285d6a47be0ab"
+        },
+        "declaration_identity": {
+          "git_blob": "587c7d5890c71416e12b290a5fa415672b07c3c5",
+          "bytes": 48,
+          "sha256": "2f60af2a5023cc3e40fed241b3d0da791e6c56ca322117b04e38a39c2ff252e4"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            3
+          ]
+        }
+      },
+      {
+        "name": "mark",
+        "qualified_name": "N152CarrySeparation.CarrySwitchProfileFragments.mark",
+        "namespace": "N152CarrySeparation.CarrySwitchProfileFragments",
+        "module": "P196.CarrySwitchProfileFragments",
+        "source": {
+          "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+          "bytes": 14267,
+          "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+        },
+        "source_start_utf16": 590,
+        "source_end_utf16": 648,
+        "full_header": "def mark (o : Option Nat) : Nat",
+        "full_declaration": "def mark (o : Option Nat) : Nat := if o=none then 1 else 0",
+        "header_identity": {
+          "git_blob": "44d00340390af8ae9ab4330821e37889e075ab0d",
+          "bytes": 31,
+          "sha256": "043e12855302651d9288970b028fedd3ece2067203c0e8a70ab45bc05a15969f"
+        },
+        "declaration_identity": {
+          "git_blob": "ca271e7eb44b000fa1fadb58e83a21a8f3a26d83",
+          "bytes": 58,
+          "sha256": "09fea889b7bae9984e583bcce06b4d1b0b1c55bdafb33f33002443db1841f669"
+        },
+        "current_qualification": {
+          "status": "ORIGINAL77_PROVIDER_SCOPE_UNCHANGED",
+          "document": {
+            "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+            "bytes": 259160,
+            "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+          },
+          "path": [
+            "providers",
+            40
+          ]
+        }
+      }
+    ],
+    "whole_suppliers_path": [
+      "whole_suppliers"
+    ]
+  },
+  "whole_supplier_sources": [
+    {
+      "module": "P196.RunLengthDynamics.ThreeRun.Count",
+      "source": {
+        "git_blob": "605068b57b0772dc6afb2b677d14166c5d01e0ee",
+        "bytes": 11803,
+        "sha256": "d7e1bfc00499f7bf4c6dd25d83acc984806ba3d849c37c542994b41151f4c00a"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        0
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchProfileFragments",
+      "source": {
+        "git_blob": "a105104b592887e73f5e6e88cd3633052ae420e9",
+        "bytes": 14267,
+        "sha256": "0ea4c464bb52c497847767fba8ea68bbb349d970b0c3f6403ec35f14ecf385bc"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        1
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchGlobalRank",
+      "source": {
+        "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+        "bytes": 6865,
+        "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        2
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalPeriodicFamily",
+      "source": {
+        "git_blob": "485b2f3a7882b708a2f479f9e87c8da5c82de239",
+        "bytes": 14763,
+        "sha256": "6dca03a1eb17207aed15f40ddd9b28ba63018086cab441dace3db9af7ac1e435"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        3
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileSuccessor",
+      "source": {
+        "git_blob": "f4b1596b17e2677983caaaed175a114ad6d71314",
+        "bytes": 16397,
+        "sha256": "f85215ac69c2c965a1ee1f6be639404212696ceccedfcd26148c4bb1074a294d"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        4
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalCommonWindow",
+      "source": {
+        "git_blob": "7e3edd3ae28f1c8af6a6f28f4ed0bcbf00f9c92f",
+        "bytes": 12321,
+        "sha256": "b59a36a8626e198915f479b53b9a20b0e1f54c61960f86d6cff619deeebe0f37"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        5
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalPhysicalPeriodicity",
+      "source": {
+        "git_blob": "23949ad45bd88de0d7acd26596be44f440ac9614",
+        "bytes": 7544,
+        "sha256": "ac856e6a9161b1c342000afa3a6c4dbd74b5f78de3d625cbd45d6178934e05ae"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        6
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchPhysicalEvolution",
+      "source": {
+        "git_blob": "c0308180bbb93a96b7f07de38ba880661b148277",
+        "bytes": 5886,
+        "sha256": "4d3071b4771278c9e2e078e20236dbe486b1a80d5ee0e66e24b03a9d576e655a"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        7
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchMaximalRuns",
+      "source": {
+        "git_blob": "3eeb9b5e0d56417f57d3563ff201cf6f448e5885",
+        "bytes": 5905,
+        "sha256": "a8ded0600fb354f2fdd3514a745d55211cf32db5acba3fe78af5195120ee9431"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        8
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchStockLineage",
+      "source": {
+        "git_blob": "b3544bca6184978da2c6a02272ce8b56fe9feb73",
+        "bytes": 33198,
+        "sha256": "eaeda6dd564a341c46ee67039c8e025d4c30af2fdcf1671e2eb6fed3d10faad7"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        9
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchStockCycleReturns",
+      "source": {
+        "git_blob": "396babad1a085801ece74c3847be57000ca48923",
+        "bytes": 9338,
+        "sha256": "db8072d9df19adf53f3b9dee5883cbf8b29c8ac7fb706a55c29425ac541ecb64"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        10
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalStockMass",
+      "source": {
+        "git_blob": "1a9297c9c1cb988cff13c18b2649de3e1b1bf42f",
+        "bytes": 11181,
+        "sha256": "a878a2e17b86f06f18b532b8e709cf6e61d9d7ea3a20a4138b5b6a688777cd70"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        11
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalProfileGrowth",
+      "source": {
+        "git_blob": "01f1ae453fe5e3e0a30991e4ea6fe6b9ee001665",
+        "bytes": 14446,
+        "sha256": "a0864ddb90e5bc61a45866db1500edd3bd8f2938376a9d5fd7cd5402373591ee"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        12
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalContactForward",
+      "source": {
+        "git_blob": "879382a73c480ee1d4b64e892499a7558249676c",
+        "bytes": 7814,
+        "sha256": "9326161c131223dda3ee8949d0160933f355d1d141054109ebfe78ae3e26bb1d"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        13
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalSuppliedPeriodicTail",
+      "source": {
+        "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+        "bytes": 14116,
+        "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        14
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.CarrySwitchOriginalFinite196Certificate",
+      "source": {
+        "git_blob": "f4812b730e1746b9daf6977e3500a1133c787baf",
+        "bytes": 6243,
+        "sha256": "38d0b790b4a77874cbfe0d07864777acf8a109cf07d4d332e16c2b42399ad043"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        15
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.FinitePredecessorCoverage",
+      "source": {
+        "git_blob": "bb89f4a54487d837dc231e0c95331ec7520792f7",
+        "bytes": 8229,
+        "sha256": "27b317aad574c98034a57916a7d81201194b2aa6e14b7c3aa2455dd524a21013"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        16
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "document": {
+        "git_blob": "fce0107e1c90d35a81e3abbce5cacdd09e85eba0",
+        "bytes": 500431,
+        "sha256": "aed918175995c82a6ffc141cd04ba66bca336f911964c8ca17521dc1ee356b77"
+      },
+      "path": [
+        "whole_suppliers",
+        17
+      ],
+      "complete_source_field": "full_source_utf8",
+      "author_full_readback": true
+    }
+  ],
+  "standard_library_reuse": {
+    "reference": {
+      "git_blob": "017d6651c5d5579376084052334e2c4b318584b8",
+      "bytes": 239520,
+      "sha256": "df21c9966c7dc792750441b49fb68b008a1c23ea339fbe6443b988d1edb34c50"
+    },
+    "release": "Lean v4.19.0",
+    "contracts": [
+      {
+        "qualified_name": "List.getD_eq_getElem?_getD",
+        "namespace": "List",
+        "name": "getD_eq_getElem?_getD",
+        "release": "Lean v4.19.0",
+        "source": {
+          "bytes": 148264,
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/List/Lemmas.lean",
+        "source_start_utf16": 13501,
+        "source_end_utf16": 13619,
+        "full_header": "@[simp] theorem getD_eq_getElem?_getD {l : List α} {i : Nat} {a : α} : getD l i a = (l[i]?).getD a",
+        "full_declaration": "@[simp] theorem getD_eq_getElem?_getD {l : List α} {i : Nat} {a : α} : getD l i a = (l[i]?).getD a := by\n  simp [getD]",
+        "header_identity": {
+          "git_blob": "c9a4ff15f4d20423cf0fe30e079e7a8324e0ab48",
+          "bytes": 100,
+          "sha256": "269d76aea26bd711ebb35f5304a38916a061ee0c1700ea108ee49a0680e4afea"
+        },
+        "declaration_identity": {
+          "git_blob": "a0a68ce8dc42a2ed1249aea232f2c35b79c295bb",
+          "bytes": 120,
+          "sha256": "ad813ef6e6f6bbc7b26aa014a8ee78d501a7c2dfa63aec1447d6ad5c69f5c0c9"
+        },
+        "scope": "Exact official declaration with its complete defining file retaining namespace and outer variables."
+      },
+      {
+        "qualified_name": "List.getD_getElem?",
+        "namespace": "List",
+        "name": "getD_getElem?",
+        "release": "Lean v4.19.0",
+        "source": {
+          "bytes": 148264,
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/List/Lemmas.lean",
+        "source_start_utf16": 11316,
+        "source_end_utf16": 11576,
+        "full_header": "theorem getD_getElem? {l : List α} {i : Nat} {d : α} :\n    l[i]?.getD d = if p : i < l.length then l[i]'p else d",
+        "full_declaration": "theorem getD_getElem? {l : List α} {i : Nat} {d : α} :\n    l[i]?.getD d = if p : i < l.length then l[i]'p else d := by\n  if h : i < l.length then\n    simp [h, getElem?_def]\n  else\n    have p : i ≥ l.length := Nat.le_of_not_gt h\n    simp [getElem?_eq_none p, h]",
+        "header_identity": {
+          "git_blob": "cb2f7eb4de27630459aebe16ad1133fe45803ede",
+          "bytes": 114,
+          "sha256": "e6d159148ccbc6f060831b61d7b7371f947bfce750d317cb484f34a8ea592fa4"
+        },
+        "declaration_identity": {
+          "git_blob": "0119bf453a1e347a4ccf2324e726e5abef81171d",
+          "bytes": 264,
+          "sha256": "2b8973582f1b8c89e679d8fb7b66beaa268fe79b4a755aad368d6c7af82a46d6"
+        },
+        "scope": "Exact official declaration with its complete defining file retaining namespace and outer variables."
+      },
+      {
+        "qualified_name": "List.getD_cons_zero",
+        "namespace": "List",
+        "name": "getD_cons_zero",
+        "release": "Lean v4.19.0",
+        "source": {
+          "bytes": 148264,
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/List/Lemmas.lean",
+        "source_start_utf16": 13621,
+        "source_end_utf16": 13679,
+        "full_header": "theorem getD_cons_zero : getD (x :: xs) 0 d = x",
+        "full_declaration": "theorem getD_cons_zero : getD (x :: xs) 0 d = x := by simp",
+        "header_identity": {
+          "git_blob": "9f842c058219a0b616584984af3917b017661656",
+          "bytes": 47,
+          "sha256": "00c9d53694cb8b2258de6afe548280877943284631597f91e1427194f26457d6"
+        },
+        "declaration_identity": {
+          "git_blob": "75254311f146a2fa0c1a5e9e7856c488c3c2fc8f",
+          "bytes": 58,
+          "sha256": "409f724cec3ededa1fc2c96b46cd5cbf7248d5a14125f55dcf8d9247972a1cb6"
+        },
+        "scope": "Exact official declaration with its complete defining file retaining namespace and outer variables."
+      },
+      {
+        "qualified_name": "List.length_eq_zero_iff",
+        "namespace": "List",
+        "name": "length_eq_zero_iff",
+        "release": "Lean v4.19.0",
+        "source": {
+          "bytes": 148264,
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/List/Lemmas.lean",
+        "source_start_utf16": 4826,
+        "source_end_utf16": 4934,
+        "full_header": "@[simp] theorem length_eq_zero_iff : length l = 0 ↔ l = []",
+        "full_declaration": "@[simp] theorem length_eq_zero_iff : length l = 0 ↔ l = [] :=\n  ⟨eq_nil_of_length_eq_zero, fun h => h ▸ rfl⟩",
+        "header_identity": {
+          "git_blob": "d6b083111e6cc8f5d5558efd8f56e44723e982ad",
+          "bytes": 60,
+          "sha256": "98b13725aee0520cb95276bcf000d67ac95d9a715a02b5471e2246ae31c87291"
+        },
+        "declaration_identity": {
+          "git_blob": "8ab59f6a6d5eed384edc7eca11b59aaa575f0d8f",
+          "bytes": 116,
+          "sha256": "c0182191e545caff8f0986f6e9dd387d139d30abfd9c632c6119758ed300776f"
+        },
+        "scope": "Exact official declaration with its complete defining file retaining namespace and outer variables."
+      },
+      {
+        "qualified_name": "List.length_eq_zero",
+        "namespace": "List",
+        "name": "length_eq_zero",
+        "release": "Lean v4.19.0",
+        "source": {
+          "bytes": 148264,
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/List/Lemmas.lean",
+        "source_start_utf16": 4936,
+        "source_end_utf16": 5037,
+        "full_header": "@[deprecated length_eq_zero_iff (since",
+        "full_declaration": "@[deprecated length_eq_zero_iff (since := \"2025-02-24\")]\nabbrev length_eq_zero := @length_eq_zero_iff",
+        "header_identity": {
+          "git_blob": "8e9df36309c4c023eb0697406165e0c2ee46e843",
+          "bytes": 38,
+          "sha256": "185cdff15a6a03995384853434b0d0dd57aff0c2da32d4050571b7ba1798dad7"
+        },
+        "declaration_identity": {
+          "git_blob": "69cc17a4b67cea2c5d3321139b9b649260bc0c00",
+          "bytes": 101,
+          "sha256": "bc79dea32353a575c050bbb0fb31cd294c4408960e6b37ae21bc5d90f0ce6c9b"
+        },
+        "scope": "Exact official declaration with its complete defining file retaining namespace and outer variables."
+      },
+      {
+        "qualified_name": "Int.ofNat_le",
+        "namespace": "Int",
+        "name": "ofNat_le",
+        "release": "Lean v4.19.0",
+        "source": {
+          "git_blob": "250b1baf8a5f5417b346eb61be7a465d131c4290",
+          "bytes": 50836,
+          "sha256": "d0a57379bbf246a0b10898b8d72d9f6da0a0da593980c62f90b24c90221e696d"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Int/Order.lean",
+        "source_start_utf16": 1643,
+        "source_end_utf16": 1921,
+        "full_header": "@[simp, norm_cast] theorem ofNat_le {m n : Nat} : (↑m : Int) ≤ ↑n ↔ m ≤ n",
+        "full_declaration": "@[simp, norm_cast] theorem ofNat_le {m n : Nat} : (↑m : Int) ≤ ↑n ↔ m ≤ n :=\n  ⟨fun h =>\n    let ⟨k, hk⟩ := le.dest h\n    Nat.le.intro <| Int.ofNat.inj <| (Int.ofNat_add m k).trans hk,\n  fun h =>\n    let ⟨k, (hk : m + k = n)⟩ := Nat.le.dest h\n    le.intro k (by rw [← hk]; rfl)⟩",
+        "header_identity": {
+          "git_blob": "b4bf30c1dd4f5e3d56fc74ee7dcddde7ff229097",
+          "bytes": 83,
+          "sha256": "563f5776c17fdf22bb5a3c199108620dc83ef10aa883304f9a37abf79ba5c9e7"
+        },
+        "declaration_identity": {
+          "git_blob": "b42168168b7d72011052e20342f084f74b87138b",
+          "bytes": 302,
+          "sha256": "3f595767fa9f26ccd2c43fccbe7a959848376b1e4fdc71b544cdbcb3d5111d6f"
+        },
+        "scope": "Exact official declaration with its complete defining file retaining namespace and outer variables."
+      },
+      {
+        "qualified_name": "Int.ofNat_lt",
+        "namespace": "Int",
+        "name": "ofNat_lt",
+        "release": "Lean v4.19.0",
+        "source": {
+          "git_blob": "250b1baf8a5f5417b346eb61be7a465d131c4290",
+          "bytes": 50836,
+          "sha256": "d0a57379bbf246a0b10898b8d72d9f6da0a0da593980c62f90b24c90221e696d"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Int/Order.lean",
+        "source_start_utf16": 2665,
+        "source_end_utf16": 2798,
+        "full_header": "@[simp, norm_cast] theorem ofNat_lt {n m : Nat} : (↑n : Int) < ↑m ↔ n < m",
+        "full_declaration": "@[simp, norm_cast] theorem ofNat_lt {n m : Nat} : (↑n : Int) < ↑m ↔ n < m := by\n  rw [lt_iff_add_one_le, ← ofNat_succ, ofNat_le]; rfl",
+        "header_identity": {
+          "git_blob": "a056bed3f5bf470de42bc6f7e898030e4377072c",
+          "bytes": 79,
+          "sha256": "dc21332e5fa20c95dbef539d85dd6017f54ed0fc02592c2531cda85984759c26"
+        },
+        "declaration_identity": {
+          "git_blob": "6e9ced42ad1d53d213bcc44cf7c26df3d5469288",
+          "bytes": 141,
+          "sha256": "e65d076192c84163282fdcafbf67e15ed939f530191ad5c66ecb0b8c038847ba"
+        },
+        "scope": "Exact official declaration with its complete defining file retaining namespace and outer variables."
+      },
+      {
+        "qualified_name": "Int.ofNat_add",
+        "namespace": "Int",
+        "name": "ofNat_add",
+        "release": "Lean v4.19.0",
+        "source": {
+          "git_blob": "a1960d7f754834cdbd94473d1b0b519c13529a45",
+          "bytes": 24623,
+          "sha256": "1d76c5214b74ad36b5a8795a2664130c98988994657da32cf6d762e8662c4df1"
+        },
+        "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Int/Lemmas.lean",
+        "source_start_utf16": 675,
+        "source_end_utf16": 751,
+        "full_header": "@[norm_cast] theorem ofNat_add (n m : Nat) : (↑(n + m) : Int) = n + m",
+        "full_declaration": "@[norm_cast] theorem ofNat_add (n m : Nat) : (↑(n + m) : Int) = n + m := rfl",
+        "header_identity": {
+          "git_blob": "a99f83676b0c674691f6ac68b999af1a0f1002b2",
+          "bytes": 71,
+          "sha256": "d7fab8fd8ce0d7e6726f2fe5356ee533393abf5d75abfee1ddc364e5a96e79f6"
+        },
+        "declaration_identity": {
+          "git_blob": "62626cd2993ee9fc36e0b2c1e71907b7e43ace4d",
+          "bytes": 78,
+          "sha256": "33d056a3b43c40d3776650ecc8ec5347a6fdf789971e5b169d6c422d2f37c76b"
+        },
+        "scope": "Exact official declaration with its complete defining file retaining namespace and outer variables."
+      }
+    ],
+    "whole_sources_path": [
+      "whole_sources"
+    ],
+    "scope": "Dedicated full contracts for natural/integer transports, singleton/default-zero list access and the length-zero alias. Ordinary Std arithmetic, simplification and notation remain the established SDK dependency."
+  },
+  "complete_source_closure": {
+    "reference": {
+      "git_blob": "99425914743558ae3bea10d466a06e4141162cfe",
+      "bytes": 251273,
+      "sha256": "93ae4650420f3a8e171130771e7ce8091f79ce7626ed9d7e6c56f34c75db9a15"
+    },
+    "root": "P196.CarrySwitchOriginalSingleStockCertificate",
+    "modules_path": [
+      "modules"
+    ],
+    "edges_path": [
+      "edges"
+    ],
+    "topological_order_path": [
+      "topological_order"
+    ],
+    "counts": {
+      "modules": 76,
+      "qualified_parents": 71,
+      "pending_parent_sources": 4,
+      "own_uncompiled": 1,
+      "edges": 112
+    },
+    "scope": "Exact original37 authority supplies all 71 existing qualified parents. Four separately source-peer-closed parents plus own source remain uncompiled. No original38 or later native result is inferred. Every original provider scope record is retained literally."
+  },
+  "current_authority": {
+    "actual77": {
+      "bytes": 259160,
+      "git_blob": "854a524d1a0e46489870088fcd4cb9122cda5458",
+      "sha256": "736e90b59a5aaf21c48249fcaaa2d4240786b7992822baea1dddaf8b807161b0"
+    },
+    "adoption": {
+      "bytes": 92495,
+      "git_blob": "81510f97a414706cf4590239972c972a213f5d8b",
+      "sha256": "4a3fc3f01ad3376f1d65cf14998402ec6bc01e52b86b00b3deaa25058bdd5262"
+    },
+    "consumed_source_count": 980,
+    "current980": {
+      "bytes": 57601,
+      "git_blob": "44bd3dbb8e7ac06ba8265f9dd856d9cfba61fbc9",
+      "sha256": "9d4d8f2e9451a65fcd639846196780a246c9c7df1cab1c56e02f25c4ff2b5024"
+    },
+    "object_bytes": 47937200,
+    "object_count": 77
+  },
+  "current_parent_bindings": [
+    {
+      "module": "P196.CarrySwitchOriginalSuppliedStockStep",
+      "source": {
+        "git_blob": "cb8ef6a1d397767277a2bc13e617bd8d2708013b",
+        "bytes": 7428,
+        "sha256": "d4e24fe351af9b1904ba8eca39927891a6ed543b93bab84790c5838c3aafae47"
+      },
+      "driver": {
+        "git_blob": "aacc525106a38b7d8aca7319010cdc68b8b80be0",
+        "bytes": 2500,
+        "sha256": "a9d81eebc04e48fb100a0b91b10aca50dbb53b88079294fc71c1dac5f628ec6f"
+      },
+      "API": {
+        "git_blob": "03f66b06ca4e6b7a9d253189df25ed8011fa25fd",
+        "bytes": 36742,
+        "sha256": "65e038e13b9839f06288370c16eb70974b72579a015c168245188f1a6e02c711"
+      },
+      "peer": {
+        "git_blob": "5986f5c6f1b6d9eb8fd7fcaa7a94c1a91dea9208",
+        "bytes": 1394,
+        "sha256": "8e3b2688038c99c0db322b888e9da44dc61462fc16c3d789a558be166614c2a9"
+      },
+      "status": "CLOSED_SOURCE_PEER_NATIVE_PENDING",
+      "peer_source_path": [
+        "subject",
+        "source"
+      ],
+      "peer_driver_path": [
+        "subject",
+        "driver"
+      ],
+      "peer_API_path": [
+        "subject",
+        "API"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalSuppliedPeriodicTail",
+      "source": {
+        "git_blob": "6e6075f9618f74c69e5eda6b980e9616bce89e2c",
+        "bytes": 14116,
+        "sha256": "c7f66111803b27e026d42fdeea4524df318ad53a660db69dfae2dd672b663aee"
+      },
+      "driver": {
+        "git_blob": "20ea189a90e283e4e199407d64c544eac63c936a",
+        "bytes": 3867,
+        "sha256": "a6c28ef50f47c7133097c8a903f37f24d2341e615dc24b8cfd7a6bcc51515c63"
+      },
+      "API": {
+        "git_blob": "b2692154643826393a7e0122c952247fa0526545",
+        "bytes": 78895,
+        "sha256": "345f62b827101fefcfc87ba372e58ed2b1ef438cabfa28bf557668084da640cd"
+      },
+      "peer": {
+        "git_blob": "e7f16ff09a95b29a1e01d7560b6cdf1c4fe45060",
+        "bytes": 1491,
+        "sha256": "327f39441495be21fc57643bc9f93af24004c7f8f64dc8cfbba5e0d78af14353"
+      },
+      "status": "CLOSED_SOURCE_PEER_NATIVE_PENDING",
+      "peer_source_path": [
+        "subject",
+        "source"
+      ],
+      "peer_driver_path": [
+        "subject",
+        "driver"
+      ],
+      "peer_API_path": [
+        "subject",
+        "API"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalPeriodicSafety",
+      "source": {
+        "git_blob": "7121ab27156dddd6b9229559345c25a529d6f180",
+        "bytes": 12069,
+        "sha256": "3258fa9b107f87783d3c366f135905ccb6adbe189bbed615d856cf1d9cc349aa"
+      },
+      "driver": {
+        "git_blob": "c5f403ca48f5d5c7046cd6ac42fa1a27dec508ed",
+        "bytes": 6017,
+        "sha256": "ecda65004a25073a8cbfac5c3d4f152c0fd09227b9c83ea8cb8c648e3f83170d"
+      },
+      "API": {
+        "git_blob": "159fc0cddd60c7ad2ba179a0268ae47362f2c83c",
+        "bytes": 734963,
+        "sha256": "2859ab82e606f1bcc14008507e6a152725b8f7ec9f408356f79714f750a77b32"
+      },
+      "peer": {
+        "git_blob": "0deec2c3f3ea6b5a8d1a25de474df981c4825dcc",
+        "bytes": 17175,
+        "sha256": "aa0fb1e5da2fa45fd2821ff10e1a83389e8f88e9faff41bdc830efbb911138dc"
+      },
+      "status": "CLOSED_SOURCE_PEER_NATIVE_PENDING",
+      "peer_source_path": [
+        "subject",
+        "source"
+      ],
+      "peer_driver_path": [
+        "subject",
+        "driver"
+      ],
+      "peer_API_path": [
+        "subject",
+        "API"
+      ]
+    },
+    {
+      "module": "P196.CarrySwitchOriginalFinite196Certificate",
+      "source": {
+        "git_blob": "f4812b730e1746b9daf6977e3500a1133c787baf",
+        "bytes": 6243,
+        "sha256": "38d0b790b4a77874cbfe0d07864777acf8a109cf07d4d332e16c2b42399ad043"
+      },
+      "driver": {
+        "git_blob": "0a7c5b86db6e3e943436863769e1dea9faa1730b",
+        "bytes": 2222,
+        "sha256": "2755a37237d31626ce08c2dec58946d86503dd532b215e5a13683b141ca4d56c"
+      },
+      "API": {
+        "git_blob": "01737d9d01ab6783763a5dd3065c1a0c35422c3d",
+        "bytes": 131251,
+        "sha256": "f3280ba0146def87b83d9f992524d4113ebe255ebf86bb21e6517b10f2aa3742"
+      },
+      "peer": {
+        "git_blob": "fd67aed3ea8300751147433f3e09b65478665ee0",
+        "bytes": 16763,
+        "sha256": "e9bf7b7b7914bb420d665208fe91d2d3a315b5801c5038cee804e5be00a33561"
+      },
+      "status": "CLOSED_SOURCE_PEER_NATIVE_PENDING",
+      "peer_source_path": [
+        "subject",
+        "source"
+      ],
+      "peer_driver_path": [
+        "subject",
+        "driver"
+      ],
+      "peer_API_path": [
+        "subject",
+        "API"
+      ]
+    }
+  ],
+  "whole_addition_inverse": {
+    "git_blob": "ba23f1485f1e91d4b9a6f6275a56c52146aa38fa",
+    "bytes": 24676,
+    "sha256": "b5fe7ff5bd0ec8ef554d7baaed50a91db2b722394cd7b520ee6871c41a461476"
+  },
+  "growth_endpoint_addition": {
+    "inverse": {
+      "git_blob": "cb906c9803b4f56f04a4e21c5414d42bcf6007d9",
+      "bytes": 47796,
+      "sha256": "598b30bd65d9f78cfab9c76971f923e0c019e3852e80fd9226bfa13fe9316f29"
+    },
+    "historical_source": {
+      "git_blob": "725441831f9eaf2df24d30393636eea366ee7962",
+      "bytes": 14420,
+      "sha256": "d9c23ad4ff3c73d69de1f99ef105cd256017e9afa3844847542929b3c8659ede"
+    },
+    "historical_driver": {
+      "git_blob": "fea6c13772d6cd839742fb698d30c39e0e571c4e",
+      "bytes": 5395,
+      "sha256": "acb7012c1df0728c183d3336668885753d389c156227f19571945d11910c11e0"
+    },
+    "retained": "All five original public statements, bodies, imported examples and private helpers remain literal; only the general arbitrary-rank growth endpoint and its driver example/audit were added."
+  },
+  "work": {
+    "git_blob": "4a56b72e66c410dce90c0eff53e8801cbd7f1fd4",
+    "bytes": 4357,
+    "sha256": "bb3187158189452d1ec2963d8ddf6dd724b41491bf60ae5f2fd90407e7b6a16d"
+  },
+  "author_static_checks": {
+    "checker": {
+      "git_blob": "ee6d2eda5b7e7b00c5d1e0c348ba741569cf0ad9",
+      "bytes": 9878,
+      "sha256": "dbe7e5017b18a10b54b6f1f5c03a099bc1c18d88d2a9a3ef52aa143373317aa7"
+    },
+    "input_references": {
+      "git_blob": "b261c21591df20b66750a0a7c16a2e3dc092fb21",
+      "bytes": 26233,
+      "sha256": "ddd620db02dbeb068c5c5bcc9d02dcc20dd034d146a4e4ce7b912d2fa1f755b6"
+    },
+    "results": {
+      "git_blob": "5856247828ef991e780d4ab43e60a745db315b78",
+      "bytes": 117156,
+      "sha256": "251b53486994e0483a2da50ff4bbf21b894b75f74b3631244e3d6ceccab4977a"
+    },
+    "comparisons": 1035,
+    "findings": 0,
+    "execution": "Pure JavaScript text, exact inverse, type, source-owner, contract, graph and original qualification joins only."
+  },
+  "counts": {
+    "complete_declarations": 11,
+    "private_helpers": 5,
+    "public_types": 6,
+    "ordered_audits": 6,
+    "direct_defining_contracts": 38,
+    "whole_suppliers": 18,
+    "standard_contracts": 8,
+    "standard_whole_sources": 3,
+    "modules": 76,
+    "qualified_providers": 71,
+    "pending_parent_sources": 4,
+    "own_uncompiled": 1,
+    "edges": 112
+  },
+  "mathematical_contract": {
+    "single_stock_reduction": "Under original rank(c)≤1, total ordered-stock gain implies coordinatewise period dominance on the SAME supplied actual n; dominance gives all nonnegative cycle shifts and the exact supplied infinite tail.",
+    "general_growth": "At arbitrary rank, explicit nonnegative shifts plus a supplied returned full Candidate imply positive rank, positive even width growth g, 2*g≤p≤4*g, p≥4 and reserve2*p+3≥11.",
+    "single_stock_growth": "The rank-at-most-one case has rank exactly one, cycleStockShift(c,p,0)=Int.ofNat(profileGrowthCount(c,p)/2)>0, and every positive-index shift is zero.",
+    "literal196_specialization": "The original finite196 theorem is applied with its dominance hypothesis derived from rank(c)≤1; admissibility, canonical196-column equality, full Candidate return, supplied reserve row, inclusive numeric prefix and all phase BadWord tests remain.",
+    "no_actual_profile_premise": true,
+    "no_low_switch_premise": true,
+    "no_greatest_actual_premise": true,
+    "sign_assumption_in_general_growth_endpoint": true,
+    "signs_derived_in_all_single_stock_endpoints": true,
+    "same_supplied_n": true,
+    "true_center_and_finite_coordinates_retained": true,
+    "full_row_recurrence_claimed": false,
+    "certificate_or_cycle_constructed": false,
+    "modular_period_six_assumption": false
+  },
+  "scope_limits": [
+    "A list-sum gain does not imply coordinatewise dominance at rank greater than one; no such inference is made.",
+    "The concrete literal196 bounded search remains separate cloud evidence, not a theorem in this module.",
+    "No original38 or later result, native success or theorem admission is inferred."
+  ],
+  "selection_scope": "Outside the currently frozen native selection unless Root explicitly selects the exact source later.",
+  "ownership": {
+    "parent": "/root",
+    "author": "/root/frontier_audit",
+    "repository": "taco-jpg/p196-algorithm",
+    "issue": 506,
+    "owned_comment": 8272658334,
+    "coordination": "Semantic owns the separate concrete search and ShortRunObstruction; this module supplies the general positive-rank/reserve lower bound."
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "owner": "Root to assign",
+    "source_or_driver_invocation": 0
+  },
+  "execution": {
+    "Lean": 0,
+    "source": 0,
+    "driver": 0,
+    "provider": 0,
+    "observer": 0,
+    "native": 0,
+    "original_endpoints": 0,
+    "archives": 0,
+    "ref_mutations": 0
+  },
+  "extent_convention": "0-based UTF-16 start inclusive/end exclusive in the exact complete source or driver text."
+}

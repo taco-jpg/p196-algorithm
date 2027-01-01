@@ -1,0 +1,219 @@
+import P196.CarrySwitchOriginalFinite196Certificate
+
+/-! Computable finite checks for the original literal196 certificate.
+The run encoder reuses normalizeRuns and reduced uniqueness. Candidate
+equality retains every finite coordinate and the true center.
+No theorem asserts that the cloud grid was evaluated by Lean, or that
+a certificate was found. SOURCE_ONLY_NOT_COMPILED; outside Guard38. -/
+namespace N152CarrySeparation.CarrySwitchOriginalFinite196Search
+
+open PaperThreeRun (Run expand)
+open N152CarrySeparation.CarrySwitchPhysicalSeeds (halfWord centerWord)
+open N152CarrySeparation.CarrySwitchPhysicalEvolution (rows fullWidth)
+open N152CarrySeparation.CarrySwitchProfileFragments (normalizeRuns normalize_runs_spec)
+open N152CarrySeparation.CarrySwitchMaximalRuns
+  (actualRuns actualLengths reducedRuns_eq ActualControl)
+open N152CarrySeparation.CarrySwitchCofinalProfile (coordinateMatch)
+open N152CarrySeparation.CarrySwitchOriginalPeriodicFamily (Candidate Control)
+open N152CarrySeparation.CarrySwitchOriginalProfileSuccessor (markedPattern)
+open N152CarrySeparation.CarrySwitchOriginalCommonWindow (Realizes)
+open N152CarrySeparation.CarrySwitchOriginalPhysicalPeriodicity (profileSuccessor)
+open N152CarrySeparation.CarrySwitchStockLineage (stockLengths)
+open N152CarrySeparation.CarrySwitchStockCycleReturns (actualStock)
+open N152CarrySeparation.CarrySwitchOriginalContactForward (supplied_reserve_forward_window)
+open N152CarrySeparation.CarrySwitchOriginalFinite196Certificate
+  (decimal196_of_finite_period_certificate)
+open P196.OriginalArithmeticGuard.FinitePredecessorCoverage (iterate)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def replayRuns (q : Nat → Nat) (L n : Nat) : List Run :=
+  normalizeRuns ((halfWord (rows q L n) (fullWidth q L n)).map (fun a => (a,1)))
+
+private theorem expand_singletons (w : List Nat) :
+    expand (w.map (fun a => (a,1)))=w := by
+  induction w with
+  | nil => rfl
+  | cons a w ih =>
+      simp only [List.map_cons,expand,List.replicate_one,List.singleton_append,ih]
+
+theorem replayRuns_eq_actualRuns (q : Nat → Nat) (L n : Nat) :
+    replayRuns q L n=actualRuns q L n := by
+  unfold replayRuns actualRuns
+  symm
+  exact reducedRuns_eq _ _ (normalize_runs_spec _).1
+    ((normalize_runs_spec _).2.trans (expand_singletons _))
+
+def candidateView (c : Candidate) : Control × List (Option Nat) :=
+  (c.1,List.ofFn c.2)
+
+private theorem candidateView_injective (c d : Candidate)
+    (h : candidateView c=candidateView d) : c=d := by
+  rcases c with ⟨control,f⟩
+  rcases d with ⟨control',g⟩
+  have hControl : control=control' := congrArg Prod.fst h
+  cases hControl
+  have hList : List.ofFn f=List.ofFn g := congrArg Prod.snd h
+  have hFunctions : f=g := by
+    funext i
+    have hAt := congrArg (fun xs : List (Option Nat) => xs[i.val]?) hList
+    change (List.ofFn f)[i.val]?=(List.ofFn g)[i.val]? at hAt
+    have hSome : some (f i)=some (g i) := by
+      simpa only [List.getElem?_ofFn,dif_pos i.isLt] using hAt
+    exact Option.some.inj hSome
+  cases hFunctions
+  rfl
+
+def replayRealizes (q : Nat → Nat) (L threshold : Nat)
+    (c : Candidate) (K n : Nat) : Prop :=
+  (threshold+12≤n ∧ (replayRuns q L n).map Prod.fst=c.1.1 ∧
+    centerWord (rows q L n) (fullWidth q L n)=c.1.2) ∧
+  ∀ i, coordinateMatch (c.2 i) K ((replayRuns q L n).getD i.val (0,0)).2
+
+private def matchDecidable (o : Option Nat) (K x : Nat) :
+    Decidable (coordinateMatch o K x) := by
+  cases o <;> unfold coordinateMatch <;> infer_instance
+
+private def replayRealizesDecidable (q : Nat → Nat) (L threshold : Nat)
+    (c : Candidate) (K n : Nat) : Decidable (replayRealizes q L threshold c K n) := by
+  letI : ∀ i : Fin c.1.1.length,
+      Decidable (coordinateMatch (c.2 i) K ((replayRuns q L n).getD i.val (0,0)).2) :=
+    fun i => matchDecidable _ _ _
+  unfold replayRealizes
+  infer_instance
+
+private theorem replayRealizes_iff (q : Nat → Nat) (L threshold : Nat)
+    (c : Candidate) (K n : Nat) :
+    replayRealizes q L threshold c K n ↔ Realizes q L threshold c K n := by
+  unfold replayRealizes Realizes ActualControl actualLengths
+  simp only [replayRuns_eq_actualRuns]
+
+def replayStock (q : Nat → Nat) (L : Nat) (c : Candidate)
+    (n j i : Nat) : Int :=
+  Int.ofNat ((stockLengths
+    (markedPattern (iterate profileSuccessor j c).1.1 (iterate profileSuccessor j c).2)
+    (replayRuns q L (n+j))).getD i 0)
+
+private theorem replayStock_eq (q : Nat → Nat) (L : Nat)
+    (c : Candidate) (n j i : Nat) :
+    replayStock q L c n j i=actualStock q L c n j i := by
+  unfold replayStock actualStock
+  rw [replayRuns_eq_actualRuns]
+
+def initialColumns : Nat → Nat :=
+  DecimalDigits.columnSum DecimalWidthGrowth.digits196 3
+
+/-- Every test is finite. Equality retains the full dependent profile. -/
+def CertificateChecks (c : Candidate) (p n : Nat) : Prop :=
+  0<p ∧
+  candidateView (iterate profileSuccessor p c)=candidateView c ∧
+  replayRealizes initialColumns 3 0 c (2*p+3) n ∧
+  (∀ i, i<(stockLengths (markedPattern c.1.1 c.2) (replayRuns initialColumns 3 n)).length →
+    replayStock initialColumns 3 c n 0 i≤replayStock initialColumns 3 c n p i) ∧
+  (∀ j, j≤n → ¬ Lychrel196.Palindrome (Lychrel196.orbit 196 j)) ∧
+  (∀ r, r<p → ¬ FoldedDecimal.BadWord
+    (fullWidth initialColumns 3 (n+r)) (rows initialColumns 3 (n+r)))
+
+private def certificateChecksDecidable (c : Candidate) (p n : Nat) :
+    Decidable (CertificateChecks c p n) := by
+  letI := replayRealizesDecidable initialColumns 3 0 c (2*p+3) n
+  unfold CertificateChecks FoldedDecimal.BadWord Lychrel196.Palindrome
+  infer_instance
+
+def checkCertificate (c : Candidate) (p n : Nat) : Bool :=
+  @decide (CertificateChecks c p n) (certificateChecksDecidable c p n)
+
+/-- Credited literal copy of DecimalWidthGrowth's private canonical196
+proof. The original digits196 definition is retained. -/
+private theorem seed_canonical :
+    DecimalDigits.Canonical 196 DecimalWidthGrowth.digits196 3 := by
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro i hi
+  have he : i=0 ∨ i=1 ∨ i=2 := by omega
+  rcases he with rfl | rfl | rfl <;> decide
+
+/-- A successful evaluation suffices for the original conjecture.
+No such evaluation is supplied here. -/
+theorem checkCertificate_sound (c : Candidate) (p n : Nat)
+    (hCheck : checkCertificate c p n=true) :
+    Lychrel196.Decimal196Conjecture := by
+  letI := certificateChecksDecidable c p n
+  have h : CertificateChecks c p n := of_decide_eq_true hCheck
+  rcases h with ⟨hp,hView,hStart,hDominates,hPrefix,hFinite⟩
+  have ha : FoldedDecimal.Admissible 3 initialColumns :=
+    NormalizationBridge.canonical_admissible
+      196 DecimalWidthGrowth.digits196 3 seed_canonical
+  apply decimal196_of_finite_period_certificate
+    DecimalWidthGrowth.digits196 initialColumns 3 0 seed_canonical
+    (fun _ _ => rfl) ha c p hp (candidateView_injective _ _ hView) n
+    ((replayRealizes_iff _ _ _ _ _ _).mp hStart) ?_ hPrefix hFinite
+  intro i hi
+  have hi' : i<(stockLengths (markedPattern c.1.1 c.2)
+      (replayRuns initialColumns 3 n)).length := by
+    simpa only [replayRuns_eq_actualRuns] using hi
+  simpa only [replayStock_eq] using hDominates i hi'
+
+def controlAt (q : Nat → Nat) (L n : Nat) : Control :=
+  ((replayRuns q L n).map Prod.fst,centerWord (rows q L n) (fullWidth q L n))
+
+private theorem controlAt_of_realizes (q : Nat → Nat) (L threshold : Nat)
+    (c : Candidate) (K n : Nat) (h : Realizes q L threshold c K n) :
+    controlAt q L n=c.1 := by
+  rcases h with ⟨⟨_,hPattern,hCenter⟩,_⟩
+  unfold controlAt
+  rw [replayRuns_eq_actualRuns]
+  exact Prod.ext hPattern hCenter
+
+/-- This necessary test precedes stock choices and dominance checks. -/
+theorem supplied_period_controls_equal (q : Nat → Nat) (L threshold : Nat)
+    (ha : FoldedDecimal.Admissible L q) (c : Candidate) (p n : Nat)
+    (hReturn : iterate profileSuccessor p c=c)
+    (hStart : Realizes q L threshold c (2*p+3) n) :
+    controlAt q L n=controlAt q L (n+p) := by
+  have hReserve : max (3 : Nat) 1+2*p=2*p+3 := by
+    change 3+2*p=2*p+3
+    exact Nat.add_comm 3 (2*p)
+  have hEnd := supplied_reserve_forward_window q L threshold ha c 3 p n
+    (by simpa only [hReserve] using hStart) p (Nat.le_refl p)
+  rw [hReturn] at hEnd
+  exact (controlAt_of_realizes _ _ _ _ _ _ hStart).trans
+    (controlAt_of_realizes _ _ _ _ _ _ hEnd).symm
+
+def ControlGridRejects (q : Nat → Nat) (L N P : Nat) : Prop :=
+  ∀ n : Fin (N+1), ∀ p : Fin (P+1), 12≤n.val → 0<p.val →
+    controlAt q L n.val≠controlAt q L (n.val+p.val)
+
+private def controlGridDecidable (q : Nat → Nat) (L N P : Nat) :
+    Decidable (ControlGridRejects q L N P) := by
+  unfold ControlGridRejects
+  infer_instance
+
+def rejectControlGrid (q : Nat → Nat) (L N P : Nat) : Bool :=
+  @decide (ControlGridRejects q L N P) (controlGridDecidable q L N P)
+
+/-- A Lean-checked true grid would exclude every supplied full-profile
+return in its finite rectangle. The cloud result is not such a proof. -/
+theorem rejectControlGrid_sound (q : Nat → Nat) (L threshold N P : Nat)
+    (ha : FoldedDecimal.Admissible L q)
+    (hCheck : rejectControlGrid q L N P=true)
+    (c : Candidate) (p n : Nat) (hn : n≤N) (hp : 0<p) (hpP : p≤P)
+    (hStart : Realizes q L threshold c (2*p+3) n) :
+    iterate profileSuccessor p c≠c := by
+  letI := controlGridDecidable q L N P
+  have hGrid : ControlGridRejects q L N P := of_decide_eq_true hCheck
+  have hn12 : 12≤n := by
+    have hLate := hStart.1.1
+    omega
+  intro hReturn
+  exact hGrid ⟨n,by omega⟩ ⟨p,by omega⟩ hn12 hp
+    (supplied_period_controls_equal q L threshold ha c p n hReturn hStart)
+
+#print axioms replayRuns_eq_actualRuns
+#print axioms checkCertificate_sound
+#print axioms supplied_period_controls_equal
+#print axioms rejectControlGrid_sound
+
+end N152CarrySeparation.CarrySwitchOriginalFinite196Search
