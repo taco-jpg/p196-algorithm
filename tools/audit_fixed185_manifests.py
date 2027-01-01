@@ -153,13 +153,15 @@ def verify_envelope(value, binding):
         substitutions = value["literal_substitutions"]
         B.need(type(substitutions) is dict and F.equal(substitutions, dict(c["substitutions"])),
                "Original ordered literal substitutions, without executing the builder")
-        forward, backward = before, after
+        forward, backward, counts = before, after, []
         for old, new in c["substitutions"]:
-            B.need(type(old) is str and type(new) is str and old and new and old in forward,
-                   "An exact original literal substitution has a preimage")
+            B.need(type(old) is str and type(new) is str and old and new,
+                   "Typed nonempty original literal substitution")
+            counts.append(forward.count(old))
             forward = forward.replace(old, new)
-        for old, new in reversed(c["substitutions"]):
-            B.need(new in backward, "An exact inverse literal substitution has a preimage")
+        for (old, new), count in reversed(list(zip(c["substitutions"], counts))):
+            B.need(backward.count(new) == count,
+                   "Exact original forward and inverse occurrence counts, including a recorded no-op")
             backward = backward.replace(new, old)
         B.need(forward == after and backward == before, "Whole literal substitution forward and inverse")
         byte_inverse, edits_count = True, len(c["substitutions"])
@@ -215,6 +217,9 @@ def verify_envelope(value, binding):
 
 def verify_ffba_inline(value, binding):
     c, selection, provider = binding["constraints"], value["source_selection"], value["provider_policy"]
+    for field in ("source_selection", "excluded_prior_source_ids"):
+        B.need(F.equal(B.identity(F.canonical(value[field])), binding["field_identities"][field]),
+               "Exact selected original inline lineage and excluded-source field: " + field)
     count = selection["source_count"]
     B.need(type(count) is int and count == c["source_count"] and count in (2, 3)
            and type(selection["native_entries_at_preparation"]) is int
@@ -237,8 +242,14 @@ def verify_ffba_inline(value, binding):
                and set(row["imported_type_checks"]) <= set(row["ordered_audits"])
                and row["entry_kind"] == "FRESH_ORIGINAL_FIRST_COMPILATION",
                "Every original module, import, audit, type check and fresh-entry kind")
-        if "consumed_predecessor" in row:
-            B.need(row["consumed_predecessor"] is None, "No consumed predecessor is silently continued")
+        if "consumed_predecessor" in row and row["consumed_predecessor"] is not None:
+            predecessor = row["consumed_predecessor"]
+            B.need(type(predecessor) is str and len(predecessor) == 40
+                   and all(char in "0123456789abcdef" for char in predecessor)
+                   and B.strings(value["excluded_prior_source_ids"])
+                   and predecessor in value["excluded_prior_source_ids"]
+                   and all(predecessor != B.content_pin(other["source"])["git_blob"] for other in rows),
+                   "A consumed predecessor is excluded historical provenance, never a selected current source")
         pin = B.content_pin(row["source"])
         B.need(pin["git_blob"] not in sources, "Each selected original source identity is distinct")
         sources.add(pin["git_blob"])
