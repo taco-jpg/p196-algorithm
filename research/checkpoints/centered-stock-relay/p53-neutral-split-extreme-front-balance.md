@@ -105,3 +105,10 @@ if __name__=="__main__":check()
 ## Status and next constructive gate
 
 No recurrence has been established. Target the **first contact** using the front laws (not another bounded v,w scan). In particular, at an H contact the combined B+C wall has to generate a new high/zero resource or change its head calendar; at a Z contact the zero-padding mismatch rule gives the exact emitted 1 in the F/intrinsic-G case, making a controllable phase-slip hypothesis testable. The C3 bytes are required to compute the actual mismatch sequence and perform the contact continuation. The published result is a mathematical reduction and exact arithmetic replay only. Local environment has no Lean executable. Serotine registration was rejected due to the occupied-agent limit. No new axiom, changed definition, or Lean proof claim.
+
+
+## Source recovered and actual second relay
+
+The original hash was a **Git blob**, not a commit. The complete exact P53NeutralSplitRelay Lean source was subsequently retrieved via fetch_blob, SHA 8dcf9fb5be2cb8424b939463e9b9b7a8af4762d5. Its A3/B3 each have length 52 (the earlier P1 representation includes a trailing 9 and its reverse-complement an initial 9, absorbed into the maximal stock). C3 has length 53 and sum 459. The universal front law above is unchanged.
+
+The actual split yields a second neutral release after 182 clocks: fix v=10,w=15 in shape3, use u=24+a,z=27+b,k=49+c. The resulting even target has stocks 18^(75+a),0^(75+b),18^(34+c), intervening walls of lengths 52,150,52, charges 6,0,3. The last wall is exactly reverse-complement of the head. Exact source candidate: P53SecondNeutralRelay.lean, commit 82198e380fabfdbd2859b1dd024739bd15dc1a31 (183 rows, fixed cuts 60,280,406; 549 direct original-integer row checks; not Lean-compiled). The initial H=14,Z=20 are obtained from the variable-time front law at 48 clocks (L=0,R=6,G=12), followed by 134 contact clocks. No regenerative return established.
