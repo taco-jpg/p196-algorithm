@@ -17,3 +17,7 @@ Source Git blobs 094db366945652bf40a87d6d6115d0d86435de61 and da5a2e034a8844c851
 ## Arbitrary decorated-nine inverse strips
 
 `Recovery962DecoratedNineInverse.lean` exact blob c8c2d370fe43a836e2bb99dc3e78205fd27ba3c7, independently strict Lean 4.19.0 and official lean4checker PASS (four endpoints; only standard axioms). `arbitrary_strips` gives two original physical local Walks F then G of arbitrary width to uniform nine, for arbitrary binary high-decoration H and z in 3..6. The exact ports are part of the conclusion. Full head and true terminal endpoints and a recursive all-depth inverse grammar are not yet established. Import NeutralSwitchOriginal31 from the original source archive.
+
+## P29 charge-neutral odd relay
+
+`P29NeutralOddRelay.lean` exact blob 825dd6e6109a599758e75a52b43ffb4427d60883 independently strict Lean 4.19.0 and official lean4checker PASS, six endpoints (propext/Quot.sound only, neutrality axiom-free). Actual phase0 arbitrary u,v,w: P29·9^(u+5)·revCompP29·18^(v+5)·compP29·9^(w+5)·[4,4,14], true odd center16, two genuine F steps produce a centered nine stock then a zero stock of length w+12 and centers 14 then 10, with left nine stock u+13 and old eighteen stock unchanged. The inner chamber charge is zero throughout. This is a genuine finite relay with nonzero center but not an infinite regenerative return. Replay with the verified SingletonRelay and split original multiwall dependency.
