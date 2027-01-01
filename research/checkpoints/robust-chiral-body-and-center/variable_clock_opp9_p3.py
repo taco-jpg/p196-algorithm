@@ -74,3 +74,39 @@ if __name__=='__main__':
         (t,d2,e2)=junction(*s,0); assert d2==2
         assert t==junction((),q,0)[0]
     print('exact GF/F replacement at both complementary profiles')
+
+def head_constraint(maxk):
+    # Product with two necessary constraints on the actual clock. A physical
+    # head is positive and its incoming high bit selects F/G; no free local clock.
+    from collections import deque
+    states=[(C,r) for r in R for k in range(maxk+1) for C in product(range(19),repeat=k) if (C or r)[0]!=9 and (not C or C[-1]!=r[(k-1)%3])]
+    idx={s:i for i,s in enumerate(states)}; N=len(states); es=[]
+    for i,(C,r) in enumerate(states):
+        for g in (0,1):
+            t,d,e=junction(C,r,g)
+            if t in idx: es.append((i,idx[t],g))
+    for mode in ('flat4','head'):
+        M=5 if mode=='flat4' else 18
+        out=[[] for _ in range(N*M)]; indeg=[0]*(N*M)
+        for i,j,g in es:
+            for a in range(M):
+                if mode=='flat4': bs=[0] if g else ([a+1] if a<4 else [])
+                else:
+                    q=a+1
+                    bs=sorted({(q%10+1 if g else 2*q+h)-1 for h in (0,1) if (q+h)//10==g})
+                for b in bs:
+                    assert 0<=b<M
+                    out[i*M+a].append(j*M+b); indeg[j*M+b]+=1
+        queue=deque(i for i,d in enumerate(indeg) if d==0); dist=[0]*(N*M); ct=0
+        while queue:
+            i=queue.popleft(); ct+=1
+            for j in out[i]:
+                dist[j]=max(dist[j],dist[i]+1); indeg[j]-=1
+                if indeg[j]==0: queue.append(j)
+        assert ct==N*M
+        expected={0:(9,8),1:(15,13),2:(19,16)}[maxk][mode=='head']
+        assert max(dist)==expected
+        print(maxk,mode,'states',N*M,'edges',sum(map(len,out)),'topo',ct,'max',max(dist))
+
+if __name__=='__main__':
+    for k in (0,1,2): head_constraint(k)
