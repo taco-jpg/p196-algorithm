@@ -1,0 +1,69 @@
+name: Historical manifests and complete tooling unit preflight
+on:
+  push:
+    branches: [organization/physical-reorganization-checkpoint-35]
+    paths:
+      - '.github/public-p196-preservation-preflight/**'
+      - '.github/workflows/public-p196-preservation-preflight.yml'
+permissions:
+  contents: read
+concurrency:
+  group: p196-fixed210-preflight-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  fixed210:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      P196_PREFLIGHT_ROOT_SHA256: f2993a8309179d1a19220e75efd16847f1be0b59297b1594cba3332970de3d03
+    steps:
+      - name: Check out exact reviewed preflight controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: ci-controls
+          sparse-checkout: |
+            .github/public-p196-preservation-preflight
+            .github/workflows
+      - name: Check out exact physically migrated source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: e632b397dcb45c77bf63b421b8a23b01cf6964bd
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          path: public-source
+      - name: Authenticate whole selected files and source identity
+        timeout-minutes: 5
+        shell: bash
+        run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-preservation-preflight/collect_fixed210.py" --controls "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-preservation-preflight" --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-fixed210-preflight" --mode authenticate
+      - name: Execute standalone48 standalone40 and complete tooling tests
+        timeout-minutes: 60
+        shell: bash
+        run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-preservation-preflight/public_maintenance.py" --config "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-preservation-preflight/fixed210-preflight.json" --repo "$GITHUB_WORKSPACE/public-source" --out "$RUNNER_TEMP/p196-fixed210-preflight"
+      - name: Read every receipt and complete stream
+        if: always()
+        timeout-minutes: 5
+        shell: bash
+        run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-preservation-preflight/collect_fixed210.py" --controls "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-preservation-preflight" --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-fixed210-preflight" --mode collect
+      - name: Retain bounded failure diagnostics
+        if: failure()
+        timeout-minutes: 3
+        shell: bash
+        run: python3 -I -B "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-preservation-preflight/collect_fixed210.py" --controls "$GITHUB_WORKSPACE/ci-controls/.github/public-p196-preservation-preflight" --repo "$GITHUB_WORKSPACE/public-source" --evidence "$RUNNER_TEMP/p196-fixed210-preflight" --mode diagnose
+      - name: Preserve complete independent preflight evidence
+        if: always()
+        timeout-minutes: 10
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-fixed210-preflight-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-fixed210-preflight
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6

@@ -1,0 +1,148 @@
+return function(H,T,inputRaw,rawByRole){
+"use strict";
+const checks=[],models=[];
+const need=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);};
+const same=(a,b)=>{if(a===b)return true;if(a===null||b===null||typeof a!==typeof b)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));if(typeof a==="object"){const ka=Object.keys(a).sort(),kb=Object.keys(b).sort();return ka.length===kb.length&&ka.every((k,i)=>k===kb[i]&&same(a[k],b[k]));}return false;};
+const clone=x=>JSON.parse(JSON.stringify(x)),input=JSON.parse(inputRaw),parse=r=>JSON.parse(rawByRole[r]);
+need(same(H.pin(inputRaw),{"bytes":4049,"sha256":"2616333078a8abcde9bc1116fc1929280dbf7aa1f80f5729b929a37c21bdd0d0","git_blob":"8210e3c87dc2fa575f930e9e5f3ebccec12687ae"}),"Exact input pin");
+need(input.schema==="p196.fixed132.guard38-schema-repair.checker-input.v1"&&input.roles.length===13,"Exact thirteen-role input");
+need(same(Object.keys(rawByRole).sort(),input.roles.map(x=>x.role).sort()),"Supplied role domain");
+for(const row of input.roles)need(row.delivery==="WHOLE_GIT_UTF8_BLOB"&&typeof rawByRole[row.role]==="string"&&same(H.pin(rawByRole[row.role]),row.identity),"Whole body "+row.role);
+const doc=parse("pairs"),work=parse("work"),actual=parse("optional-actual"),config=parse("current-config"),table=parse("table"),report=parse("report"),controller=parse("controller"),pairs=doc.pairs;
+need(doc.status==="SOURCE_ONLY_ACTUAL_TESTS_PENDING"&&work.status==="SOURCE_ONLY_NOT_MATERIALIZED","Source-only proposed status");
+need(same(doc.base,{commit:"9038e14ee810db3ce237d169d306b80701edb1dc",tree:"d66f291e052bde5e4c73a32f4c0e8b07f461ae1f",files:131095}),"Exact current9038 base");
+need(same(actual.target,doc.base)&&same(work.base,doc.base),"Whole actual and work join");
+need(pairs.length===2&&work.operations.length===2,"Two modification pairs");
+need(same(pairs.map(p=>p.path),["tools/audit_fixed132_manifests.py","tools/tests/test_audit_fixed132_manifests.py"]),"Two exact paths");
+for(const p of pairs){
+ for(const side of ["before","after"])need(same(H.pin(p[side].text),{bytes:p[side].bytes,sha256:p[side].sha256,git_blob:p[side].git_blob}),"Whole "+side+" "+p.path);
+ need(p.spans.length===1&&Number.isInteger(p.spans[0].offset),"One span "+p.path);
+ const s=p.spans[0],b=p.before.text,a=p.after.text;
+ need(s.offset>=0&&b.slice(s.offset,s.offset+s.before.length)===s.before,"Exact span before "+p.path);
+ need(b.slice(0,s.offset)+s.after+b.slice(s.offset+s.before.length)===a,"Whole forward "+p.path);
+ need(a.slice(s.offset,s.offset+s.after.length)===s.after&&a.slice(0,s.offset)+s.before+a.slice(s.offset+s.after.length)===b,"Whole inverse "+p.path);
+ const op=work.operations.find(x=>x.path===p.path);
+ need(op.operation==="M"&&same(op.before,{mode:"100644",type:"blob",git_blob:p.before.git_blob,bytes:p.before.bytes})&&same(op.after,{mode:"100644",type:"blob",git_blob:p.after.git_blob,bytes:p.after.bytes}),"Four-key operation "+p.path);
+ need(same(config.source_pins[p.path],H.pin(b)),"Executed source pin "+p.path);
+}
+const before=pairs[0].before.text,after=pairs[0].after.text,bt=pairs[1].before.text,at=pairs[1].after.text;
+const oldSpan='    for key in ("terminal_run", "terminal_jobs", "terminal_artifacts", "log_transport_failures"):\n        B.content_pin(original[key])\n';
+const newSpan='    for key in ("terminal_run", "terminal_jobs", "terminal_artifacts"):\n        B.content_pin(original[key])\n    if guard == 37:\n        B.need("log_transport_failures" in original and "original_decoded_log_requested" not in original,\n               "Original37 retains its failed log transport record")\n        B.content_pin(original["log_transport_failures"])\n    else:\n        B.need("log_transport_failures" not in original\n               and original.get("original_decoded_log_requested") is False,\n               "Original38 records no decoded-log request")\n';
+need(pairs[0].spans[0].before===oldSpan&&pairs[0].spans[0].after===newSpan,"Exact production branch");
+need(H.utf8(after).length-H.utf8(before).length===429,"Production delta429");
+const funcs=raw=>{const m=[...raw.matchAll(/^def ([^(]+)\(/gm)];return Object.fromEntries(m.map((x,i)=>[x[1],raw.slice(x.index,i+1<m.length?m[i+1].index:raw.length)]));};
+const fb=funcs(before),fa=funcs(after);
+need(same(Object.keys(fb),Object.keys(fa))&&Object.keys(fb).length===17,"Seventeen helper names");
+for(const n of Object.keys(fb))if(n!=="verify_archive_plan")need(fb[n]===fa[n],"Literal helper "+n);
+for(const token of ['for key in ("original", "artifact", "known_blob_authority", "required_members", "limits", "scope"):', 'B.need(F.equal(value[key], c[key])', 'and value["schema"] == f"P196_ORIGINAL{guard}_ARCHIVE_RECOVERY_MANIFEST_V1"'])need(fa.verify_archive_plan.includes(token),"Preserved complete/schema guard "+token);
+const globals=raw=>raw.split("\n").filter(x=>/^[A-Z_]+ = /.test(x));
+need(same(globals(before),globals(after)),"All table/dependency/resource globals literal");
+need(fb.inspect===fa.inspect&&after.includes('"current_official_replay_credit": 0'),"No authority/dispatcher drift");
+need(!rawByRole.parent.includes(H.pin(before).git_blob)&&!bt.includes(H.pin(before).git_blob),"No reverse helper pin in parent or test");
+const methods=raw=>{const m=[...raw.matchAll(/^    def (test\d+_[^(]+)\(/gm)];return Object.fromEntries(m.map((x,i)=>[x[1],raw.slice(x.index,i+1<m.length?m[i+1].index:raw.indexOf("\ndef main(",x.index))]));};
+const mb=methods(bt),ma=methods(at),changed=input.changed_case;
+need(Object.keys(mb).length===40&&same(Object.keys(mb),Object.keys(ma)),"All forty test IDs");
+for(const n of Object.keys(mb))if(n!==changed)need(mb[n]===ma[n],"Literal test "+n);
+need(ma[changed].startsWith(mb[changed].trimEnd()+"\n"),"Every preexisting test23 statement literal");
+need(H.utf8(at).length-H.utf8(bt).length===1999,"Test23 delta1999");
+for(const token of ['self.assertNotIn("original_decoded_log_requested"', 'self.assertNotIn("log_transport_failures"', 'self.assertIs(value["original"]["original_decoded_log_requested"], False)', 'binding["constraints"]["original"] = copy.deepcopy(value["original"])', 'with self.assertRaisesRegex(ValueError, message):'])need(ma[changed].includes(token),"Focused regression "+token);
+need(bt.slice(0,bt.indexOf("    def test23_"))===at.slice(0,at.indexOf("    def test23_"))&&bt.slice(bt.indexOf("    def test24_"))===at.slice(at.indexOf("    def test24_")),"All test preamble/other methods/main literal");
+const rows=table.manifests.filter(x=>x.kind==="archive-recovery-metadata"),originals={37:parse("guard37"),38:parse("original")},byGuard={};
+need(rows.length===2,"Exactly two bound archive schemas");
+for(const row of rows){
+ const guard=row.constraints.guard,role=guard===37?"guard37":"original",v=originals[guard];byGuard[guard]=row;
+ need(same(H.pin(rawByRole[role]),row.identity),"Original whole identity "+guard);
+ need(v.schema===row.schema&&v.schema==="P196_ORIGINAL"+guard+"_ARCHIVE_RECOVERY_MANIFEST_V1"&&v.status==="EVIDENCE_ONLY_NO_NATIVE_REEXECUTION","Original schema/status "+guard);
+ for(const k of ["original","artifact","known_blob_authority","required_members","limits","scope"])need(same(v[k],row.constraints[k]),"Exact original bound field "+guard+"/"+k);
+ need(row.constraints.known_blob_count===v.known_existing_blobs.length&&v.required_members.length===10,"Whole known/member domain "+guard);
+ need(v.scope.original_decoded_log_acquired===false&&v.scope.old_original_endpoint_requests===0,"Historical no-credit scope "+guard);
+}
+need(originals[37].known_existing_blobs.length===428&&originals[38].known_existing_blobs.length===795,"428/795 original identities");
+const baseKeys=["run_id","job_id","activation_commit","stage_commit","attempt","run_number","terminal_run","terminal_jobs","terminal_artifacts"];
+need(same(Object.keys(originals[37].original).sort(),[...baseKeys,"log_transport_failures"].sort()),"Guard37 exact field domain");
+need(same(Object.keys(originals[38].original).sort(),[...baseKeys,"original_decoded_log_requested"].sort())&&originals[38].original.original_decoded_log_requested===false,"Guard38 exact false-request field domain");
+
+const requireModel=(x,label)=>{if(!x)throw Error(label);};
+const digest=(x,n)=>typeof x==="string"&&new RegExp("^[0-9a-f]{"+n+"}$").test(x);
+const pinKeys=["git_blob","blob","git_blob_sha1","git_blob_sha1_computed"];
+need(rawByRole.base.includes('PIN_KEYS = ("git_blob", "blob", "git_blob_sha1", "git_blob_sha1_computed")')&&rawByRole.base.includes('type(value.get("bytes")) is int'),"Literal admitted content-pin grammar");
+const contentPin=v=>{
+ requireModel(v!==null&&!Array.isArray(v)&&typeof v==="object","Malformed identity record");
+ const ids=pinKeys.filter(k=>typeof v[k]==="string").map(k=>v[k]);
+ requireModel(typeof v.bytes==="number"&&Number.isInteger(v.bytes)&&v.bytes>=0&&digest(v.sha256,64)&&ids.length>0&&ids.every(x=>digest(x,40))&&new Set(ids).size===1,"Malformed or contradictory complete content identity");
+};
+const boundary=(v,row,legacy=false)=>{
+ const guard=row.constraints.guard;
+ requireModel(typeof guard==="number"&&Number.isInteger(guard)&&(guard===37||guard===38)&&v.schema==="P196_ORIGINAL"+guard+"_ARCHIVE_RECOVERY_MANIFEST_V1"&&v.status==="EVIDENCE_ONLY_NO_NATIVE_REEXECUTION"&&v.repository==="taco-jpg/p196-algorithm","Schema");
+ for(const k of ["original","artifact","known_blob_authority","required_members","limits","scope"])requireModel(same(v[k],row.constraints[k]),"Whole original field");
+ const o=v.original;
+ for(const k of legacy?["terminal_run","terminal_jobs","terminal_artifacts","log_transport_failures"]:["terminal_run","terminal_jobs","terminal_artifacts"])contentPin(o[k]);
+ if(!legacy){if(guard===37){requireModel("log_transport_failures" in o&&!("original_decoded_log_requested" in o),"Original37");contentPin(o.log_transport_failures);}
+ else requireModel(!("log_transport_failures" in o)&&o.original_decoded_log_requested===false,"Original38");}
+};
+function model(name,guard,change,expected,mirror=false,legacy=false,reason=null){
+ const v=clone(originals[guard]),row=clone(byGuard[guard]);if(change)change(v,row);if(mirror)row.constraints.original=clone(v.original);
+ let passed=false,error=null;try{boundary(v,row,legacy);passed=true;}catch(e){error=String(e.message??e);}
+ requireModel(passed===expected,"Model outcome "+name);if(reason!==null)requireModel(error&&error.includes(reason),"Model reason "+name);
+ models.push({name,expected:expected?"ACCEPT":"REFUSE",observed:passed?"ACCEPT":"REFUSE",refusal:error});
+}
+model("legacy-Guard37",37,null,true,false,true);
+model("legacy-Guard38-missing-field",38,null,false,false,true,"Malformed");
+model("current-Guard37-whole-original",37,null,true);
+model("current-Guard38-whole-original",38,null,true);
+model("Guard37-missing-failure-record",37,v=>delete v.original.log_transport_failures,false,true,false,"Original37");
+model("Guard37-refuses-request-field",37,v=>v.original.original_decoded_log_requested=false,false,true,false,"Original37");
+for(const [i,bad] of [null,true,0,"missing",{},{bytes:true},{bytes:1,sha256:"0".repeat(64),git_blob:"not-a-digest"}].entries())model("Guard37-malformed-failure-"+i,37,v=>v.original.log_transport_failures=bad,false,true,false,"Malformed");
+model("Guard38-missing-request",38,v=>delete v.original.original_decoded_log_requested,false,true,false,"Original38");
+for(const [i,bad] of [true,0,1,null,"false",{},[]].entries())model("Guard38-exact-boolean-false-"+i,38,v=>v.original.original_decoded_log_requested=bad,false,true,false,"Original38");
+model("Guard38-refuses-failure-record",38,v=>v.original.log_transport_failures=clone(originals[37].original.log_transport_failures),false,true,false,"Original38");
+for(const guard of [37,38])for(const key of ["terminal_run","terminal_jobs","terminal_artifacts"]){
+ model("Guard"+guard+"-missing-"+key,guard,v=>delete v.original[key],false,true,false,"Malformed");
+ model("Guard"+guard+"-malformed-"+key,guard,v=>v.original[key].bytes=true,false,true,false,"Malformed");
+}
+for(const guard of [37,38]){
+ model("Guard"+guard+"-original-tamper",guard,v=>v.original.attempt++,false,false,false,"Whole original");
+ model("Guard"+guard+"-original-extra",guard,v=>v.original.extra=false,false,false,false,"Whole original");
+ model("Guard"+guard+"-wrong-schema",guard,v=>v.schema="P196_ORIGINAL99_ARCHIVE_RECOVERY_MANIFEST_V1",false,false,false,"Schema");
+ model("Guard"+guard+"-boolean-guard",guard,(v,r)=>r.constraints.guard=true,false,false,false,"Schema");
+}
+need(models.length===42,"Exact forty-two qualified semantic models");
+need(report.tests_expected===40&&report.tests_run===40&&report.passed_ids.length===36&&report.failures.length===3&&report.errors.length===1,"Actual36 passed/3 failed/1 error");
+need(report.status==="FAIL"&&report.skipped.length===0,"Original failed status retained");
+for(const r of [...report.failures,...report.errors])need(r.detail.includes("log_transport_failures"),"Actual failing cause "+r.case);
+need(rawByRole.stderr.includes("KeyError: 'log_transport_failures'")&&rawByRole.stderr.includes("Ran 40 tests"),"Complete stderr cause");
+need(rawByRole["original-log"].includes("53143693895")&&rawByRole["original-log"].includes(doc.base.commit),"Closed log run/source identity");
+need(controller.status==="FAILED"&&same(controller.target,config.target)&&same(config.target,{commit:doc.base.commit,tree:doc.base.tree}),"Original failed controller target");
+need(same(controller.configuration,H.pin(rawByRole["current-config"]))&&controller.changed_paths.length===0,"Executed configuration and unchanged source");
+need(config.commands.length===3&&config.commands.every(x=>x.critical===true)&&same(config.commands.map(x=>x.stage),["fixed210-historical-manifest-48-cases","fixed132-historical-manifest-40-cases","complete-unfiltered-unit-tests"]),"Existing three critical command domain");
+
+need(work.expected_files===131095&&same(work.counts,{A:0,M:2,D:0,R:0}),"Finite two-M count");
+need(same(Object.keys(work.directories).sort(),["","tools","tools/tests"]),"Exact three affected directories");
+const forward={},inverse={};
+for(const path of ["tools/tests","tools",""]){
+ const d=work.directories[path],ad=actual.after_directories[path],p=JSON.parse(ad.complete_provider_utf8);
+ need(same(H.pin(ad.complete_provider_utf8),ad.identity),"Whole actual provider "+path);
+ need(same(p,ad.parsed)&&p.truncated===false,"Complete parsed native provider "+path);
+ const typed=p.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})}));
+ need(same(d.before,typed)&&d.before_sha===p.sha&&T(H,d.before).sha===p.sha,"Exact native before "+path);
+ need(d.after.length===d.before.length&&T(H,d.after).sha===d.after_sha,"Exact native after hash "+path);
+ const expected=d.before.map(e=>{
+  const full=(path?path+"/":"")+e.path,op=work.operations.find(x=>x.path===full);
+  if(op){need(e.mode===op.before.mode&&e.type===op.before.type&&e.sha===op.before.git_blob&&e.size===op.before.bytes,"Leaf preimage "+full);return {...e,sha:op.after.git_blob,size:op.after.bytes};}
+  if(e.type==="tree"&&forward[full])return {...e,sha:forward[full]};
+  need(same(d.after.find(x=>x.path===e.path),e),"Literal sibling "+full);return e;
+ });
+ need(same(expected,d.after),"Complete native forward "+path);forward[path]=d.after_sha;
+ const inv=d.after.map(e=>{const full=(path?path+"/":"")+e.path,op=work.operations.find(x=>x.path===full);if(op)return {...e,sha:op.before.git_blob,size:op.before.bytes};if(e.type==="tree"&&inverse[full])return {...e,sha:inverse[full]};return e;});
+ need(same(inv,d.before)&&T(H,inv).sha===d.before_sha,"Complete native inverse "+path);inverse[path]=d.before_sha;
+}
+need(forward[""]===work.expected_tree&&inverse[""]===doc.base.tree,"Root forward/inverse");
+const cp=actual.commit_provider;
+need(same(H.pin(cp.complete_provider_utf8),cp.identity)&&same(JSON.parse(cp.complete_provider_utf8),cp.parsed),"Whole existing native commit provider");
+need(cp.parsed.sha===doc.base.commit&&cp.parsed.tree.sha===doc.base.tree,"Actual existing commit/root binding");
+for(const name of ["lean","research",".github","docs"]){const b=work.directories[""].before.find(x=>x.path===name),a=work.directories[""].after.find(x=>x.path===name);if(b||a)need(same(a,b),"Whole unchanged subtree "+name);}
+need(work.unchanged.Lean==="99f1ed7d75e5f9fd00998d557dd46164e206d641"&&work.directories[""].after.find(x=>x.path==="lean").sha===work.unchanged.Lean,"Complete current Lean literal");
+need(same(work.unchanged.original_table,H.pin(rawByRole.table))&&same(work.unchanged.fixed210_parent,H.pin(rawByRole.parent)),"Table and parent unchanged");
+need(work.unchanged.original_endpoint_requests===0&&work.unchanged.refs_changed===false&&work.unchanged.native_acceptance===false,"No new endpoint/ref/native claim");
+return JSON.stringify({schema:"p196.fixed132.guard38-schema-repair.checker-result.v1",status:"PASS_SOURCE_CORRESPONDENCE_ONLY",conditions:checks.length,qualified_JavaScript_models:models.length,checks,models,model_qualification:"JavaScript models of the exact changed Python branch and its existing whole-record guard; not Python execution or whole-suite acceptance.",source_pairs:pairs.map(x=>({path:x.path,before:H.pin(x.before.text),after:H.pin(x.after.text)})),proposed_tree:work.expected_tree,proposed_files:work.expected_files,actual_Python40:"UNRUN",new_actual_tree:"NOT_MATERIALIZED",original_endpoint_requests:0,current_native_acceptance:false},null,2)+"\n";
+};

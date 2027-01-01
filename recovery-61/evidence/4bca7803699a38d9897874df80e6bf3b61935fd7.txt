@@ -1,0 +1,47 @@
+return function(H,INPUTraw,rawByRole){
+const I=JSON.parse(INPUTraw),E=JSON.stringify,checks=[];function need(v,n){checks.push(n);if(!v)throw Error("DAG_RANGE_JOIN:"+n);}const eq=(a,b)=>E(a)===E(b);
+need(I.schema==="p196.fixed755590-b2d359.complete-range-join-input.v1","input-schema");
+need(eq(Object.keys(rawByRole),I.roles.map(x=>x.role)),"ordered-whole-role-domain");
+for(const r of I.roles)need(typeof rawByRole[r.role]==="string"&&eq(H.pin(rawByRole[r.role]),r.identity),"whole-role:"+r.role);
+const G=JSON.parse(rawByRole.core),seed=JSON.parse(rawByRole.endpoint_seed);
+need(H.pin(rawByRole.core).git_blob==="b35a254a340aaf31c5aa3a3d4ff8a3d7491e7e69"&&G.edges.length===130&&G.ordered_commit_providers.length===128,"fixed-native-core");
+need(G.before.commit==="755590150b5c95895136209fec1406d61b460b41"&&G.after.commit==="b2d3595677a5ad91420111bcb51c4c208be79c73","fixed-endpoints");
+const domains=[{first:1,last:60,prefix:"recovery001-060/"},{first:61,last:80,prefix:"union061-080/"},{first:81,last:130,prefix:"union081-130/"}];
+need(I.ranges.length===3&&I.ranges.every((r,i)=>r.first===domains[i].first&&r.last===domains[i].last&&r.prefix===domains[i].prefix),"exact-disjoint-ranges");
+const staged=[],out={},joinedScopes={},summaries=[],providerPins=new Map(),totals={A:0,M:0,D:0,directory_occurrences:0,retained_edge_conditions:0};let allNewOutputs=0;
+for(const [ri,r]of I.ranges.entries()){
+const S=JSON.parse(rawByRole[r.state]),R=JSON.parse(rawByRole[r.roles]),Q=JSON.parse(rawByRole[r.scopes]),B=ri===1?JSON.parse(rawByRole.own_state):seed;
+need(S.current===null&&S.pending.length===0&&S.pending_bytes===0,"closed-state:"+ri);
+need(Array.isArray(S.failures),"failure-journal:"+ri);
+need(eq(S.provider_packs.slice(0,B.provider_packs.length),B.provider_packs),"inherited-pack-descriptors:"+ri);
+for(const [sha,p]of Object.entries(B.provider_index))need(eq(S.provider_index[sha],p),"inherited-provider:"+ri+":"+sha);
+const rows=S.stages.filter(s=>s.label!=="endpoint"),expected=G.edges.slice(r.first-1,r.last);
+need(rows.length===r.last-r.first+1&&eq(rows.map(s=>s.label),expected.map(e=>e.label))&&eq(Object.keys(Q),rows.map(s=>s.label)),"complete-range-domain:"+ri);
+need(S.stages.length===rows.length+(ri===0?1:0),"no-unselected-edge-summaries:"+ri);
+if(ri===0)need(eq(S.stages[0],seed.stages[0])&&S.stages[0].label==="endpoint","literal-endpoint-summary");
+need(R.external_prefix===r.prefix&&(ri===0?(Array.isArray(R.parts_only_deliveries)&&R.parts_only_deliveries.length===0):(R.parts_only_deliveries!==null&&typeof R.parts_only_deliveries==="object"&&!Array.isArray(R.parts_only_deliveries)&&Object.keys(R.parts_only_deliveries).length===0)),"whole-output-prefix:"+ri);
+const packMap=new Map(S.provider_packs.map(p=>[p.role,p]));need(packMap.size===S.provider_packs.length,"distinct-logical-pack-roles:"+ri);
+for(const [sha,p]of Object.entries(S.provider_index)){const pack=packMap.get(p.role);need(/^[0-9a-f]{40}$/.test(sha)&&!!pack&&Number.isSafeInteger(p.entry)&&p.entry>=0&&p.entry<pack.records,"provider-slot:"+ri+":"+sha);need(p.identity&&/^[0-9a-f]{40}$/.test(p.identity.git_blob)&&/^[0-9a-f]{64}$/.test(p.identity.sha256)&&Number.isSafeInteger(p.identity.bytes)&&p.identity.bytes>0,"whole-provider-pin:"+ri+":"+sha);let set=providerPins.get(sha);if(!set){set=new Set();providerPins.set(sha,set);}set.add(E(p.identity));}
+const newPacks=S.provider_packs.slice(B.provider_packs.length),newRoles=[];
+for(const p of newPacks){const name=r.prefix+p.role;need(eq(R.output_roles[name],p.identity)&&!out[name],"new-whole-pack:"+ri+":"+p.role);out[name]=p.identity;newRoles.push(name);}
+const t={A:0,M:0,D:0,directory_occurrences:0,retained_edge_conditions:0};
+for(let j=0;j<rows.length;j++){const s=rows[j],e=expected[j],q=Q[e.label];need(s.label===e.label&&eq(s.before,e.before)&&eq(s.after,e.after)&&eq(q.edge,e),"native-edge-and-scope:"+e.label);
+need(q.Lean_literal===true&&q.Lean_changes.length===0&&q.changed_root_names.every(x=>x==="research"||x===".github"),"complete-literal-Lean-scope:"+e.label);
+need(s.delta.role==="history/stage-"+e.label+".json"&&s.result.role==="history/stage-"+e.label+"-result.json","logical-stage-names:"+e.label);
+for(const which of ["delta","result"]){const x=s[which],name=r.prefix+x.role;need(eq(R.output_roles[name],x.identity),"whole-stage-role:"+e.label+":"+which);need(!out[name],"unique-external-role:"+name);out[name]=x.identity;newRoles.push(name);}
+need(Number.isSafeInteger(s.directories)&&s.directories>0&&Number.isSafeInteger(s.conditions)&&s.conditions>0,"completed-stage-replay:"+e.label);
+for(const k of ["A","M","D"]){need(Number.isSafeInteger(s.counts[k])&&s.counts[k]>=0,"typed-event-count:"+e.label+":"+k);t[k]+=s.counts[k];totals[k]+=s.counts[k];}
+t.directory_occurrences+=s.directories;totals.directory_occurrences+=s.directories;t.retained_edge_conditions+=s.conditions;totals.retained_edge_conditions+=s.conditions;
+staged.push({...s,delta:{role:r.prefix+s.delta.role,identity:s.delta.identity},result:{role:r.prefix+s.result.role,identity:s.result.identity},source_range:r.prefix,logical_delta_role:s.delta.role,logical_result_role:s.result.role});joinedScopes[e.label]=q;}
+need(Object.keys(R.output_roles).length===newRoles.length&&new Set(newRoles).size===newRoles.length&&newRoles.every(k=>Object.hasOwn(R.output_roles,k)),"exact-new-output-domain:"+ri);
+allNewOutputs+=newRoles.length;
+summaries.push({first:r.first,last:r.last,external_prefix:r.prefix,state:H.pin(rawByRole[r.state]),output_roles:H.pin(rawByRole[r.roles]),scopes:H.pin(rawByRole[r.scopes]),totals:t,provider_index_count:Object.keys(S.provider_index).length,provider_pack_count:S.provider_packs.length,new_provider_packs:newPacks.length,new_output_roles:newRoles.length,ordinary_failures:S.failures,provider_location_scope:"All complete per-range states and pack descriptors remain authoritative, including unindexed inherited record slots. Indexed parallel locations are not overwritten."});
+}
+need(staged.length===130&&eq(staged.map(s=>s.label),G.edges.map(e=>e.label)),"complete-ordered130-parent-edges");
+need(eq(totals,{A:4017,M:145,D:9,directory_occurrences:1218,retained_edge_conditions:277869}),"exact-chronological-totals");
+need(allNewOutputs===397,"exact397-whole-new-output-roles");
+const variantProviders=[...providerPins].filter(([sha,set])=>set.size>1).map(([native_tree,identities])=>({native_tree,complete_provider_body_identities:[...identities].map(x=>JSON.parse(x))}));
+const stage_index={schema:"p196.fixed755590-b2d359.complete-parent-edge-index.v1",before:G.before,after:G.after,core:H.pin(rawByRole.core),ranges:summaries,stages:staged,scope:joinedScopes,output_roles:out,totals,indexed_native_tree_identity_domain:providerPins.size,indexed_parallel_provider_body_variants:variantProviders,qualification:"All130 original parent edges are selected once in native topological order. Complete per-range states preserve inherited and new provider locations without overwriting another range. The277869 completed edge checks are retained execution evidence; this metadata join does not rerun those tree checks. Edge events are not unique physical additions.",original_Actions_requests:0,ref_mutations:0};
+const result={schema:"p196.fixed755590-b2d359.complete-range-join-result.v1",status:"PASS",input:H.pin(INPUTraw),stage_index:H.pin(E(stage_index,null,2)+"\n"),conditions:checks.length,condition_sha256:H.pin(checks.join("\n")+"\n").sha256,ordered_parent_edges:130,ranges:summaries,totals,new_whole_output_roles:allNewOutputs,indexed_native_tree_identity_domain:providerPins.size,indexed_parallel_provider_body_variant_count:variantProviders.length,all130_original_Lean_boundaries_literal:true,changed_roots:[".github","research"],version_endpoint_reconciliation_pending:true,qualification:"Exact metadata and delivery join only. The separate DAG version builder must reconcile complete changed path/versions, both merge parents, intermediate beforeimages and endpoint."};
+return{stage_index:E(stage_index,null,2)+"\n",result:E(result,null,2)+"\n"};
+};

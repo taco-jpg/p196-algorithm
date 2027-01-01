@@ -19,3 +19,11 @@ The historical 5518 custody acknowledgment is closed with explicit qualified reu
 Read [STATE.json](recovery-60/STATE.json) for exact commits, gates, ownership and the separate fixed 127-commit intake. [INDEX.json](recovery-60/INDEX.json) maps retained whole objects and exact delivery parts. Computed PARTS_ONLY whole identities are not assumed to be hosted Git objects. Earlier checkpoint records remain intact.
 
 Root owns physical writes and final publication. Recovery owns the new DAG and edges e001–e080; Union owns only e081–e130; Intake owns bounded manifest admission and unit bindings. The existing native CI branch remains pinned while its run proceeds. P196 remains unresolved.
+
+## Recovery checkpoint 61
+
+The actual organized candidate is `8768199e478118249c2d86b6e98ee2201a8558c1` (tree `b05a2365694054fc7f08980d1d7158a40c888b0a`, 133,437 files). It includes the completed fixed historical continuation: 2,329 literal payload additions, 109 exact aliases, original source ancestry, and 13 support additions with three metadata changes. The 7,526 active Lean modules remain unchanged by this intake.
+
+[STATE.json](recovery-61/STATE.json) records exact completed migrations, pending work, verification status, closed original custody and ownership. [INDEX.json](recovery-61/INDEX.json) locates whole source, native-directory, inverse, historical and failure records, including bounded delivery partitions.
+
+Native run53146273741 passed early and prefix gates and continues compilation. Complete tooling run53147640546 ran1,692 tests:1,684 passes and8 missing-baseline setup errors. The exact baseline prerequisite is repaired; run53150180375 is active with all test requirements intact. Frozen later179-edge history and232 proposed canonical additions remain pending. Main is not published by this organization lane; P196 remains unresolved.

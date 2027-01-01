@@ -1,0 +1,82 @@
+return function bindSupport(H,T,inputRaw,raw){
+ const I=JSON.parse(inputRaw),checks=[],same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function c(v,n){if(!v)throw Error("SUPPORT_BASE:"+n);checks.push(n);}
+ for(const r of I.inputs)c(typeof raw[r.role]==="string"&&same(H.pin(raw[r.role]),r.identity),"whole_role:"+r.role);
+ const P=JSON.parse(raw.plan),A=JSON.parse(raw.actual),E=JSON.parse(raw.extension),O=JSON.parse(raw.payload_operations),N=JSON.parse(raw.providers),C=JSON.parse(N.commit.complete_provider_utf8);
+ c(same(H.pin(N.commit.complete_provider_utf8),N.commit.identity),"whole_commit_provider");
+ c(C.sha===I.current.commit&&C.tree.sha===I.current.tree,"current_commit_tree");
+ c(same(C.parents.map(p=>p.sha),[P.base.commit,P.original_interval.after]),"ordered_physical_and_original_parents");
+ c(same(A.source,P.base)&&same(A.target,I.current),"actual_source_target");
+ c(same(A.operations,P.after_payload_operations)&&same(A.operations,H.pin(raw.payload_operations)),"actual_original_payload_pin");
+ c(E.source.commit===P.base.commit&&E.source.tree===P.base.tree&&E.target.commit===I.current.commit&&E.target.tree===I.current.tree,"selected_extension_endpoints");
+ c(same(E.physical_adoption,H.pin(raw.actual)),"selected_actual_pin");
+ c(E.operations.length===2329&&O.operations.length===2329,"exact_prior_payload_count");
+ for(let i=0;i<O.operations.length;i++){
+  const a=E.operations[i],b=O.operations[i];c(a.operation==="A"&&b.operation==="A"&&a.before===null&&a.path===b.path&&same(a.after,b.after),"literal_installed_payload:"+i);
+ }
+ c(I.current.files===P.base.files+2329&&I.current.files===133424,"current_count_from_exact_additions");
+ c(P.operations.length===16&&P.counts.A===13&&P.counts.M===3&&P.counts.R===0&&P.counts.D===0,"support_scope");
+ const wanted=new Set([""]),before={},after={},missing=new Set(N.missing),dirs=N.directories;
+ for(const o of P.operations){const a=o.path.split("/");for(let n=1;n<a.length;n++)wanted.add(a.slice(0,n).join("/"));}
+ c(wanted.size===17&&Object.keys(dirs).length===16&&missing.size===1,"complete_bounded_directory_domain");
+ c([...wanted].every(p=>Object.hasOwn(dirs,p)||missing.has(p)),"all_required_directories");
+ c(missing.has("docs/audit/migrations/fixed-through-b2d3595677a5"),"only_new_cohort_directory");
+ for(const [path,p] of Object.entries(dirs)){
+  c(same(H.pin(p.complete_provider_utf8),p.identity),"whole_native_provider:"+path);
+  const tree=JSON.parse(p.complete_provider_utf8);
+  c(tree.truncated===false&&Array.isArray(tree.tree),"complete_native_tree:"+path);
+  c(T(H,tree.tree).sha===tree.sha,"native_tree_hash:"+path);
+  if(path==="")c(tree.sha===I.current.tree,"actual_root");
+  else{
+   const slash=path.lastIndexOf("/"),parent=slash<0?"":path.slice(0,slash),name=path.slice(slash+1),e=JSON.parse(dirs[parent].complete_provider_utf8).tree.find(x=>x.path===name);
+   c(e&&e.mode==="040000"&&e.type==="tree"&&e.sha===tree.sha,"native_parent_join:"+path);
+  }
+  before[path]=tree.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})}));
+  after[path]=before[path].map(e=>({...e}));
+ }
+ for(const p of missing){
+  const slash=p.lastIndexOf("/"),parent=p.slice(0,slash),name=p.slice(slash+1);
+  c(before[parent]&&!before[parent].some(e=>e.path===name),"actual_new_directory_absence:"+p);
+  after[p]=[];
+ }
+ const names=new Set(),payloadNames=new Set(E.operations.map(o=>o.path)),counts={A:0,M:0};
+ function tuple(e){return e?{mode:e.mode,type:e.type,git_blob:e.sha,bytes:e.size}:null;}
+ for(const o of P.operations){
+  c(!names.has(o.path)&&!payloadNames.has(o.path),"operation_disjoint:"+o.path);names.add(o.path);
+  c(o.operation==="A"||o.operation==="M","only_A_M:"+o.path);
+  c(!/^(?:lean|tools|\.github)\//.test(o.path),"protected_source_domain:"+o.path);
+  const slash=o.path.lastIndexOf("/"),parent=slash<0?"":o.path.slice(0,slash),name=o.path.slice(slash+1),rows=after[parent],i=rows.findIndex(e=>e.path===name),old=i<0?null:rows[i];
+  c(o.after.mode==="100644"&&o.after.type==="blob"&&/^[0-9a-f]{40}$/.test(o.after.git_blob)&&Number.isSafeInteger(o.after.bytes)&&o.after.bytes>0,"typed_after:"+o.path);
+  if(o.operation==="A")c(old===null,"actual_addition_absence:"+o.path);
+  else c(same(tuple(old),o.before),"actual_metadata_beforeimage:"+o.path);
+  const next={path:name,mode:o.after.mode,type:o.after.type,sha:o.after.git_blob,size:o.after.bytes};
+  if(i<0)rows.push(next);else rows[i]=next;counts[o.operation]++;
+ }
+ c(counts.A===13&&counts.M===3,"exact_13_A_3_M");
+ const order=[...wanted].sort((a,b)=>b.split("/").length-a.split("/").length||b.localeCompare(a));
+ function hashUp(map,paths,dropMissing){
+  for(const p of paths){
+   if(p==="")continue;
+   const slash=p.lastIndexOf("/"),parent=slash<0?"":p.slice(0,slash),name=p.slice(slash+1),rows=map[parent],i=rows.findIndex(e=>e.path===name);
+   if(dropMissing&&missing.has(p)){c(map[p].length===0,"empty_inverse_new_directory:"+p);c(i>=0,"inverse_new_directory_entry:"+p);rows.splice(i,1);delete map[p];continue;}
+   const entry={path:name,mode:"040000",type:"tree",sha:T(H,map[p]).sha};
+   if(i<0)rows.push(entry);else rows[i]=entry;
+  }
+  return T(H,map[""]).sha;
+ }
+ const targetTree=hashUp(after,order,false),inverse=Object.fromEntries(Object.entries(after).map(([p,rows])=>[p,rows.map(e=>({...e}))]));
+ for(const o of P.operations.slice().reverse()){
+  const slash=o.path.lastIndexOf("/"),parent=slash<0?"":o.path.slice(0,slash),name=o.path.slice(slash+1),rows=inverse[parent],i=rows.findIndex(e=>e.path===name);
+  c(i>=0&&same(tuple(rows[i]),o.after),"inverse_afterimage:"+o.path);
+  if(o.operation==="A")rows.splice(i,1);else rows[i]={path:name,mode:o.before.mode,type:o.before.type,sha:o.before.git_blob,size:o.before.bytes};
+ }
+ c(hashUp(inverse,order,true)===I.current.tree,"complete_root_inverse");
+ const canon=rows=>rows.slice().sort((a,b)=>a.path.localeCompare(b.path));
+ for(const [p,rows] of Object.entries(before))c(same(canon(rows),canon(inverse[p])),"all_old_typed_entries_literal:"+p);
+ const changedRoots=new Set(["README.md","docs","research"]);
+ for(const e of before[""])if(!changedRoots.has(e.path))c(same(e,after[""].find(x=>x.path===e.path)),"protected_root_literal:"+e.path);
+ const nextCount=I.current.files+counts.A;c(nextCount===P.counts.projected_files_after_payload_and_support&&nextCount===133437,"exact_resulting_file_count");
+ const operationsPlan={schema:"p196.fixed127.support.current-parent-operations.v1",status:"COMPUTED_13A_3M_PENDING_ROOT_MATERIALIZATION",source:I.current,target:{tree:targetTree,files:nextCount},original_support_plan:H.pin(raw.plan),selected_payload_extension:H.pin(raw.extension),payload_actual:H.pin(raw.actual),counts:{A:13,M:3,R:0,D:0},operations:P.operations,compatibility_exceptions:P.compatibility_exceptions,qualification:"Exact current native beforeimages and addition absences; complete affected-directory forward and inverse. No support tree creation, ref publication, historical manifest admission, map-fit or native acceptance."};
+ const result={schema:"p196.fixed127.support.current-parent-proof.v1",status:"PASS_EXACT_CURRENT_SOURCE_AND_INVERSE",input:H.pin(inputRaw),source:I.current,expected_target:operationsPlan.target,counts:{A:13,M:3,R:0,D:0,before_directories:16,after_directories:17},conditions:checks.length,checks,operations_plan:H.pin(JSON.stringify(operationsPlan,null,2)+"\n"),complete_before_directories:before,computed_after_directories:after,inverse_root:I.current.tree,current_native_acceptance:null,qualification:operationsPlan.qualification};
+ return{operations:operationsPlan,result};
+};

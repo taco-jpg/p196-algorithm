@@ -1,0 +1,44 @@
+return function(H,T,inputRaw,rawByRole){
+ const I=JSON.parse(inputRaw),checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function c(v,n){if(!v)throw Error("UNIT_MODE_SOURCE:"+n);checks.push(n);}
+ for(const r of I.inputs)c(eq(H.pin(rawByRole[r.role]),r.identity),"whole_input:"+r.role);
+ const P=JSON.parse(rawByRole.pair),before=P.before_complete_utf8,after=P.after_complete_utf8;
+ c(eq(H.pin(before),P.before)&&eq(H.pin(after),P.after)&&after===rawByRole.runner,"selected_whole_runner");
+ c(P.steps.length===2,"exact_two_spans");let forward=before;
+ for(const [i,s] of P.steps.entries()){c(forward.slice(s.offset,s.offset+s.before.length)===s.before,"forward_span:"+i);forward=forward.slice(0,s.offset)+s.after+forward.slice(s.offset+s.before.length);}
+ c(forward===after,"whole_forward");let inverse=after;
+ for(const [i,s] of P.steps.map((s,i)=>[i,s]).reverse()){c(inverse.slice(s.offset,s.offset+s.after.length)===s.after,"inverse_span:"+i);inverse=inverse.slice(0,s.offset)+s.before+inverse.slice(s.offset+s.after.length);}
+ c(inverse===before,"whole_inverse");
+ c(before.slice(0,before.indexOf("def source_inventory("))===after.slice(0,after.indexOf("def source_inventory(")),"literal_helpers_limits");
+ c(before.slice(before.indexOf("def cases("))===after.slice(after.indexOf("def cases(")),"literal_discovery_cases_report_main");
+ for(const literal of ['mode in ("100644", "100755")','stat.S_ISREG(fs_before.st_mode)','bool(fs_before.st_mode & 0o111) == (mode == "100755")','identity = pin(plain(source))','fs_before.st_dev, fs_before.st_ino, fs_before.st_mode, fs_before.st_size,','fs_before.st_mtime_ns, fs_before.st_ctime_ns','fs_after.st_dev, fs_after.st_ino, fs_after.st_mode, fs_after.st_size,','fs_after.st_mtime_ns, fs_after.st_ctime_ns','need(identity["git_blob"] == sha','actual == set(records)','top_level_dir=str(repo / "tools")','pattern="test*.py"','len(fixed210) == 48 and len(fixed132) == 40','and not result.skipped','and before == after and head == after_head and tree == after_tree'])c(after.includes(literal),"retained_or_added_predicate:"+literal);
+ c(!after.includes("chmod(")&&!after.includes("os.chmod")&&!after.includes("skipTest("),"no_mode_mutation_or_skip");
+ const provider=JSON.parse(rawByRole.tools_provider);c(eq(H.pin(provider.complete_provider_utf8),provider.identity),"native_provider_pin");
+ const tree=JSON.parse(provider.complete_provider_utf8);
+ c(tree.truncated===false&&tree.sha===I.tools_tree&&T(H,tree.tree).sha===I.tools_tree,"whole_native_tools_tree");
+ const rows=tree.tree.filter(e=>e.path.endsWith(".py")),exe=rows.filter(e=>e.mode==="100755");
+ c(rows.length===161&&exe.length===1&&rows.filter(e=>e.mode==="100644").length===160,"actual_root_Python_modes");
+ c(exe[0].path==="check_documentation_language.py"&&exe[0].sha==="eca3414c2dc4ed22a71c8672ca953d09e126d684"&&exe[0].size===26964&&exe[0].type==="blob","exact_existing_executable");
+ const base={git_mode:"100644",kind:"blob",path:"tools/example.py",canonical:true,nlink:1,max_file:100663296,before:[1,2,0o100644,4,10,11],after:[1,2,0o100644,4,10,11],read_bytes:4,blob_matches:true,tracked:["tools/example.py"],filesystem:["tools/example.py"]};
+ function accept(m){const p=m.path,s=m.before,t=m.after;return ["100644","100755"].includes(m.git_mode)&&m.kind==="blob"&&p.startsWith("tools/")&&!p.includes("\\")&&p.split("/").every(x=>!["",".",".."].includes(x))&&(s[2]&0o170000)===0o100000&&Boolean(s[2]&0o111)===(m.git_mode==="100755")&&m.canonical&&m.nlink===1&&s[3]<=m.max_file&&m.read_bytes===s[3]&&eq(s,t)&&m.blob_matches&&eq(m.tracked.slice().sort(),m.filesystem.slice().sort());}
+ const models=[];function model(name,edit,expected){const m=JSON.parse(JSON.stringify(base));edit(m);const observed=accept(m);c(observed===expected,"qualified_JS_model:"+name);models.push({name,expected,observed,input:m});}
+ model("ordinary_644",m=>{},true);
+ model("tracked_executable_755",m=>{m.git_mode="100755";m.before[2]=m.after[2]=0o100755;},true);
+ model("nonexecutable_private_permissions",m=>{m.before[2]=m.after[2]=0o100600;},true);
+ model("executable_private_permissions",m=>{m.git_mode="100755";m.before[2]=m.after[2]=0o100700;},true);
+ model("Git644_filesystem_executable",m=>{m.before[2]=m.after[2]=0o100755;},false);
+ model("Git755_filesystem_nonexecutable",m=>{m.git_mode="100755";},false);
+ model("untracked_group_execute_bit",m=>{m.before[2]=m.after[2]=0o100654;},false);
+ for(const mode of ["120000","160000","100664","100000","040000"])model("reject_Git_mode_"+mode,m=>{m.git_mode=mode;},false);
+ model("reject_Git_tree_kind",m=>{m.kind="tree";},false);
+ for(const [label,bits] of [["symlink",0o120777],["directory",0o040755],["fifo",0o010644]])model("reject_filesystem_"+label,m=>{m.before[2]=m.after[2]=bits;},false);
+ model("reject_noncanonical_symlink_resolution",m=>{m.canonical=false;},false);
+ model("reject_hardlink",m=>{m.nlink=2;},false);
+ for(const [index,label] of [[0,"device"],[1,"inode"],[2,"mode"],[3,"size"],[4,"mtime"],[5,"ctime"]])model("reject_read_race_"+label,m=>{m.after[index]++;},false);
+ model("reject_complete_read_size",m=>{m.read_bytes=3;},false);
+ model("reject_content_mismatch",m=>{m.blob_matches=false;},false);
+ model("reject_extra_untracked_Python",m=>{m.filesystem.push("tools/extra.py");},false);
+ model("reject_missing_tracked_Python",m=>{m.filesystem=[];},false);
+ model("reject_traversal_path",m=>{m.path="tools/../escape.py";},false);
+ return JSON.stringify({schema:"p196.unfiltered-unittest-mode-source-review.v1",status:"PASS_SOURCE_ONLY_PYTHON_PENDING",input:H.pin(inputRaw),inputs:I.inputs,before:P.before,after:P.after,whole_inverse:true,actual_tools_tree:I.tools_tree,actual_existing_executable:exe[0],actual_root_Python_files:rows.length,conditions:checks.length,checks,qualified_JS_models:models,qualification:"The finite JavaScript models describe the exact new mode/read predicate and retained ordinary-file/domain boundaries. They are not Python execution or repository test results. All discovery, complete-case zero-skip accounting, current source/commit/tree comparisons, report preservation and process limits remain literal. Only 100644/100755 are admitted, with any POSIX execute bit matching the tracked executable class and an unchanged full mode/stat snapshot around the existing bounded read. No source chmod, filter, symlink permission or native authority is introduced.",actual_Python_result:null},null,2)+"\n";
+};

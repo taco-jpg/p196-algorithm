@@ -1,0 +1,44 @@
+return function(H,inputRaw,raw){
+ const I=JSON.parse(inputRaw),checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function c(v,n){if(!v)throw Error("FIXED127_PAYLOAD_SOURCE:"+n);checks.push(n);}
+ for(const r of I.inputs)c(eq(H.pin(raw[r.role]),r.identity),"whole_input:"+r.role);
+ const Q=JSON.parse(raw.query),V=JSON.parse(raw.versions),M=JSON.parse(raw.membership),S=JSON.parse(raw.successor),C=JSON.parse(raw.context),X=JSON.parse(raw.text_projection),N=JSON.parse(raw.Markdown_navigation);
+ const R=JSON.parse(raw.routes),O=JSON.parse(raw.operations),A=JSON.parse(raw.selected_aliases),L=JSON.parse(raw.manifest_roles);
+ c(S.status==="PASS_EXACT_TWO_M_DISJOINT"&&eq(S.after,I.expected.base)&&eq(S.prior_membership,H.pin(raw.membership)),"current_base_exact");
+ c(C.current_base.commit===I.expected.base.commit&&C.current_base.tree===I.expected.base.tree&&C.current_base.files===I.expected.base.files,"context_base");
+ c(C.before===I.expected.before&&C.after===I.expected.after&&V.before===I.expected.before&&V.after===I.expected.after,"fixed_original_interval");
+ c(Q.tuples.length===I.expected.typed_contents&&V.versions.length===I.expected.path_versions,"complete_original_domains");
+ for(const [pairRole,afterRole] of [["context_pair","context"],["alias_pair","alias_selector"],["router_pair","router"],["operations_pair","operation_builder"],["roles_pair","role_builder"]]){
+  const P=JSON.parse(raw[pairRole]);c(eq(H.pin(P.before_complete_utf8),P.before)&&eq(H.pin(P.after_complete_utf8),P.after),"pair_pins:"+pairRole);
+  c(P.after_complete_utf8===raw[afterRole],"selected_afterimage:"+pairRole);
+  let forward=P.before_complete_utf8;
+  for(let j=0;j<P.steps.length;j++){const s=P.steps[j];c(forward.slice(s.offset,s.offset+s.before.length)===s.before,"forward_span:"+pairRole+":"+j);forward=forward.slice(0,s.offset)+s.after+forward.slice(s.offset+s.before.length);}
+  c(forward===P.after_complete_utf8,"whole_forward:"+pairRole);
+  let inverse=P.after_complete_utf8;
+  for(const [j,s] of P.steps.map((s,j)=>[j,s]).reverse()){c(inverse.slice(s.offset,s.offset+s.after.length)===s.after,"inverse_span:"+pairRole+":"+j);inverse=inverse.slice(0,s.offset)+s.before+inverse.slice(s.offset+s.after.length);}
+  c(inverse===P.before_complete_utf8,"whole_inverse:"+pairRole);
+ }
+ const alias=new Function(raw.alias_selector)()(H,raw.query,raw.membership,raw.successor,raw.context),aliasRaw=JSON.stringify(alias,null,2)+"\n";c(aliasRaw===raw.selected_aliases,"complete_alias_replay");
+ const routes=new Function(raw.router)()(H,raw.query,raw.versions,raw.selected_aliases,raw.text_projection,raw.context),routesRaw=JSON.stringify(routes,null,2)+"\n";c(routesRaw===raw.routes,"complete_route_replay");
+ const operations=new Function(raw.operation_builder)()(H,raw.routes),operationsRaw=JSON.stringify(operations,null,2)+"\n";c(operationsRaw===raw.operations,"complete_operation_replay");
+ const roles=new Function(raw.role_builder)()(H,raw.routes,raw.versions,raw.query),rolesRaw=JSON.stringify(roles,null,2)+"\n";c(rolesRaw===raw.manifest_roles,"complete_role_replay");
+ c(A.selected.length===I.expected.aliases&&O.operations.length===I.expected.additions,"exact_alias_addition_partition");
+ c(R.counts.before_versions===I.expected.before_versions&&L.counts.bodies===I.expected.manifest_bodies&&L.counts.original_path_versions===I.expected.manifest_roles,"beforeimage_manifest_domain");
+ c(O.counts.M===0&&O.counts.D===0&&O.counts.R===0&&O.operations.every(o=>o.operation==="A"),"additive_only");
+ c(eq(C.whole_text_projection,H.pin(raw.text_projection))&&eq(C.whole_Markdown_navigation,H.pin(raw.Markdown_navigation)),"complete_read_inputs");
+ c(X.length===I.expected.whole_text_versions,"whole_text_domain");
+ for(const x of X){const q=Q.tuples[x.query_index];c(q&&x.identity.git_blob===q.tuple[2]&&x.identity.bytes===q.tuple[3]&&eq(x.original_paths,q.original_paths),"text_identity:"+x.query_index);}
+ const notes=N.records||N.notes||N.subjects;
+ c(Array.isArray(notes)&&notes.length===I.expected.Markdown_versions,"whole_Markdown_domain");
+ for(const n of notes){const q=Q.tuples[n.query_index],x=X.find(x=>x.query_index===n.query_index);c(q&&x&&n.identity.git_blob===q.tuple[2]&&n.identity.bytes===q.tuple[3]&&eq(n.original_paths,q.original_paths),"Markdown_identity:"+n.query_index);c(typeof n.subject==="string"&&typeof n.status==="string"&&typeof n.limits==="string","qualified_note:"+n.query_index);}
+ c(eq(C.qualified_status_inputs.native152_153_clock2,H.pin(raw.native_status))&&eq(C.qualified_status_inputs.guard38_ffba121_123,H.pin(raw.guard_FFBA_status)),"separate_original_status_records");
+ const paths=new Set(),types=new Set(),aliases=new Map(A.selected.map(a=>[a.query_index,a]));
+ for(const r of R.routes){const q=Q.tuples[r.query_index];c(q&&eq(q.tuple,r.tuple)&&eq(q.original_paths,r.original_paths)&&eq(q.version_indexes,r.original_version_indexes),"typed_route:"+r.query_index);c(!paths.has(r.current_path),"one_current_destination:"+r.query_index);paths.add(r.current_path);types.add(JSON.stringify(r.tuple));
+  if(r.disposition==="EXACT_EXISTING_ALIAS")c(aliases.get(r.query_index)?.current_path===r.current_path,"selected_existing:"+r.query_index);
+  else c(/^(?:research\/|docs\/history\/)/.test(r.current_path)&&!/(?:^|[/_.-])(?:agent|root|recovery)\d+(?:[/_.-]|$)/i.test(r.current_path),"subject_path:"+r.query_index);
+ }
+ c(paths.size===2438&&types.size===2438,"unique_complete_payload_partition");
+ for(const v of R.versions){const original=V.versions[v.original_version_index],r=R.routes[v.query_index];c(original&&original.path===v.original_path&&eq(original.tuple,v.tuple)&&eq(original.occurrences,v.occurrences)&&r.current_path===v.current_path,"literal_version_and_occurrences:"+v.original_version_index);}
+ const workflows=X.filter(x=>x.format==="historical-workflow");c(workflows.length===13,"complete_workflow_versions");for(const x of workflows)c(R.routes[x.query_index].current_path.startsWith("docs/history/"),"inert_workflow:"+x.query_index);
+ return JSON.stringify({schema:"p196.fixed127.payload-source-result.v1",status:"PASS_EXACT_SOURCE_AND_PROPOSED_OPERATIONS",base:I.expected.base,original_interval:{before:I.expected.before,after:I.expected.after},inputs:I.inputs,outputs:{selected_aliases:H.pin(raw.selected_aliases),routes:H.pin(raw.routes),operations:H.pin(raw.operations),manifest_roles:H.pin(raw.manifest_roles)},counts:{...R.counts,...O.counts,whole_text_versions:X.length,Markdown_versions:notes.length,workflow_versions:workflows.length,manifest_bodies:L.counts.bodies,manifest_original_roles:L.counts.original_path_versions},conditions:checks.length,checks,reused_builder_conditions:{alias:alias.conditions,operations:operations.conditions,manifest_roles:roles.conditions},qualification:I.qualification,current_native_acceptance:null,current_historical_manifest_admission:null,actual_destination_absence:null},null,2)+"\n";
+};

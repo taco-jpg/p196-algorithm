@@ -1,0 +1,99 @@
+return function checkBaselineCleanup(H,inputRaw,raw){
+ const I=JSON.parse(inputRaw),checks=[],models=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function c(v,n){if(!v)throw Error("BASELINE_CLEANUP:"+n);checks.push(n);}
+ for(const r of I.inputs)c(typeof raw[r.role]==="string"&&eq(H.pin(raw[r.role]),r.identity),"whole_role:"+r.role);
+ const B=JSON.parse(raw.pairs),P=JSON.parse(raw.prior_pair),F=JSON.parse(raw.finding),s=raw.script,w=raw.workflow,old=B.script.before_complete_utf8;
+ c(H.pin(old).git_blob==="b4a4073e81f0aeda9924eb6ca250a89a9dabc14c","exact_script_antecedent");
+ c(B.workflow.before.git_blob==="21e6f0807d30750f4bc703afbadc1dd22f8d35e0","exact_workflow_antecedent");
+ c(eq(B.predecessor_pair,H.pin(raw.prior_pair))&&B.predecessor_pair.git_blob==="284b2b31cbe127dd3f3e633244981f35d070fa90","exact_correspondence_antecedent");
+ c(eq(B.prior_finding,H.pin(raw.finding))&&F.status==="REQUEST_NARROW_CLEANUP_SUCCESSOR_BEFORE_SELECTION","retained_finding");
+ for(const key of ["script","workflow","original_workflow"]){
+  const p=B[key];c(eq(H.pin(p.before_complete_utf8),p.before),"whole_before:"+key);c(eq(H.pin(p.after_complete_utf8),p.after),"whole_after:"+key);
+  let f=p.before_complete_utf8;
+  for(const [i,x] of p.spans.entries()){c(Number.isSafeInteger(x.offset)&&x.offset>=0,"span_offset:"+key+":"+i);c(f.slice(x.offset,x.offset+x.before.length)===x.before,"forward_span:"+key+":"+i);f=f.slice(0,x.offset)+x.after+f.slice(x.offset+x.before.length);}
+  c(f===p.after_complete_utf8,"whole_forward:"+key);
+  for(const [i,x] of p.spans.slice().reverse().entries()){c(f.slice(x.offset,x.offset+x.after.length)===x.after,"inverse_span:"+key+":"+i);f=f.slice(0,x.offset)+x.before+f.slice(x.offset+x.after.length);}
+  c(f===p.before_complete_utf8&&p.whole_inverse===true,"whole_inverse:"+key);
+ }
+ c(B.script.spans.length===1&&B.workflow.spans.length===2&&B.original_workflow.spans.length===1,"exact_one_two_one_splices");
+ c(B.script.after_complete_utf8===s&&B.workflow.after_complete_utf8===w&&B.original_workflow.after_complete_utf8===w,"operative_whole_outputs");
+ c(B.original_workflow.before_complete_utf8===P.before_complete_utf8&&B.workflow.before_complete_utf8===P.after_complete_utf8,"original_and_prior_workflow_boundaries");
+ c(B.original_workflow.spans[0].before===""&&B.original_workflow.spans[0].offset===P.spans[0].offset,"same_single_original_insertion_site");
+ const start=old.indexOf('token = os.environ.pop("P196_BASELINE_READ_TOKEN")'),ls=old.indexOf("def limits():\n"),ps=old.indexOf("process = subprocess.Popen(\n"),cs=old.indexOf("\ntry:\n    stdout, stderr = process.communicate(timeout=540)"),post=old.indexOf("if process.returncode != 0 or len(stdout) + len(stderr) > 67108864:");
+ c(start>0&&ls>start&&ps>ls&&cs>ps&&post>cs,"exact_antecedent_slices");
+ c(s.slice(0,s.indexOf("def limits():\n"))===old.slice(0,start),"literal_imports_constants_four_preobservations");
+ c(s.slice(s.indexOf("def limits():\n"),s.indexOf("\nprocess = None")).trimEnd()===old.slice(ls,ps).trimEnd(),"literal_resource_and_affinity_function");
+ c(s.slice(s.indexOf("if process.returncode != 0 or len(stdout) + len(stderr) > 67108864:"))===old.slice(post),"literal_five_postobservations_return_stream_checks_and_report");
+ const indent=v=>v.split("\n").map(l=>l?"    "+l:"").join("\n");
+ const credentials=old.slice(start,ls).trimEnd(),popen=old.slice(ps,cs).trimEnd();
+ c(s.includes(indent(credentials)),"literal_credential_construction");
+ c(s.includes(indent(popen)),"literal_fetch_argv_and_child_limits");
+ const tryAt=s.indexOf("\ntry:\n    signal.signal(signal.SIGTERM, handle_sigterm)"),exceptAt=s.indexOf("\nexcept BaseException:\n"),finallyAt=s.indexOf("\nfinally:\n");
+ c(tryAt>=0&&s.indexOf("    token = os.environ.pop",tryAt)>tryAt&&s.indexOf("    process = subprocess.Popen",tryAt)>tryAt&&exceptAt>tryAt&&finallyAt>exceptAt,"credential_and_Popen_inside_cleanup_try");
+ c(s.indexOf("process = None")<tryAt&&s.indexOf("token = header = None")<tryAt&&s.indexOf("environment = {}")<tryAt,"startup_safe_cleanup_initialization");
+ const handler=`def handle_sigterm(signum, _frame):
+    global termination_requested
+    already_requested = termination_requested is not None
+    termination_requested = signum
+    # Record startup signals until Popen has returned an owned child handle.
+    if process is not None and not cleaning_up and not already_requested:
+        raise InterruptedError("Exact baseline fetch received SIGTERM")
+`;
+ c(s.includes(handler),"exact_deferred_nonreentrant_SIGTERM_handler");
+ c(s.indexOf('raise InterruptedError("Baseline fetch stopped before child startup")')<s.indexOf("    process = subprocess.Popen("),"prestartup_stop_guard");
+ c(s.indexOf('raise InterruptedError("Baseline fetch stopped during child startup")')>s.indexOf("    process = subprocess.Popen(")&&s.indexOf('raise InterruptedError("Baseline fetch stopped during child startup")')<s.indexOf("    stdout, stderr = process.communicate(timeout=540)"),"deferred_startup_stop_guard");
+ const cleanup=s.slice(exceptAt,finallyAt),final=s.slice(finallyAt,s.indexOf("\nif process.returncode"));
+ c(cleanup.includes("    cleaning_up = True\n    if process is not None:"),"owned_child_only_cleanup");
+ c(cleanup.includes("os.killpg(process.pid, signal.SIGKILL)")&&cleanup.includes("except ProcessLookupError:\n            pass"),"owned_group_kill_with_absence_tolerance");
+ c(cleanup.includes("process.communicate(timeout=15)")&&cleanup.includes("except subprocess.TimeoutExpired:"),"bounded_cleanup_drain");
+ c(cleanup.endsWith("    raise"),"failed_and_interrupted_outcomes_preserved");
+ for(const exact of ['    cleaning_up = True','    environment.pop("GIT_CONFIG_VALUE_0", None)','    os.environ.pop("P196_BASELINE_READ_TOKEN", None)','    del token, header','    signal.signal(signal.SIGTERM, previous_sigterm)'])c(final.includes(exact),"finally:"+exact.trim());
+ c(s.indexOf("        os.killpg(process.pid, 0)")>tryAt&&s.indexOf('raise RuntimeError("Baseline fetch left an owned process group")')<exceptAt,"success_survivor_check_inside_owned_cleanup");
+ const oldCalls=old.split("\n").filter(l=>l.includes('observe(')&&!l.startsWith("def ")),newCalls=s.split("\n").filter(l=>l.includes('observe(')&&!l.startsWith("def "));
+ c(eq(oldCalls,newCalls)&&newCalls.length===9,"nine_exact_observation_calls");
+ c((s.match(/subprocess\.Popen\(/g)||[]).length===1&&(s.match(/subprocess\.run\(/g)||[]).length===1,"no_new_subprocess_site");
+ c((s.match(/"fetch", "--quiet"/g)||[]).length===1,"one_exact_fetch_invocation_site");
+ c((w.match(/P196_BASELINE_READ_TOKEN: \$\{\{ github\.token \}\}/g)||[]).length===1,"step_only_read_token_binding");
+ const step="      - name: Fetch exact migration baseline for historical path checks\n        timeout-minutes: 20\n";
+ c(w.includes(step),"twenty_minute_outer_step");
+ const inserted=B.original_workflow.spans[0].after,inline=inserted.split("        run: |\n")[1];
+ c(inline===s.split("\n").slice(0,-1).map(l=>"          "+l).join("\n")+"\n","complete_inline_script_exact");
+ c(B.workflow.spans[0].before==="      - name: Fetch exact migration baseline for historical path checks\n        timeout-minutes: 10\n"&&B.workflow.spans[0].after===step,"only_outer_allowance_change");
+ c(B.budget.pre_observations===4&&B.budget.post_observations===5&&B.budget.each_observation_seconds===60&&B.budget.fetch_seconds===540&&B.budget.cleanup_seconds===15,"literal_component_budgets");
+ c((4+5)*60+540+15===1095&&B.budget.conservative_sum_seconds===1095&&B.budget.outer_step_seconds===1200&&B.budget.reserve_seconds===105,"finite_outer_budget_covers_every_phase");
+ c(w.includes("timeout-minutes: 90")&&w.includes("cancel-in-progress: false"),"literal_job_bound_and_concurrency");
+ const originalProvider=P.original_baseline_provider;
+ c(eq(H.pin(originalProvider.complete_provider_utf8),originalProvider.identity),"whole_inline_baseline_provider");
+ const pc=JSON.parse(originalProvider.complete_provider_utf8);
+ c(pc.sha==="517b895d18591aaa1fb7730d1e016de89cc23153"&&pc.tree.sha==="b193c5ab4e7b8ac1a74d177cb43a082746c9b80c","baseline_commit_tree_identity");
+ c(P.original_failure.tests_run===1692&&P.original_failure.errors===8&&P.original_failure.failures===0,"original_failed_result_retained");
+ c(B.unselected_local_draft&&B.unselected_local_draft.pairs.git_blob==="819931da92cf04a2184e83b3e1dd69bd4fafbbc3","preselection_reentrancy_refinement_retained");
+ function signalModel(owned,clean,already){const recorded=true,raised=owned&&!clean&&!already;return{recorded,raised};}
+ for(const owned of [false,true])for(const clean of [false,true])for(const already of [false,true]){
+  const m=signalModel(owned,clean,already),expected=owned&&!clean&&!already;
+  c(m.recorded===true&&m.raised===expected,"qualified_handler_truth_table:"+[owned,clean,already].join(":"));
+  models.push({kind:"source_bound_boolean_model",owned,cleaning_up:clean,already_requested:already,records_request:true,raises_into_cleanup:expected});
+ }
+ const cases=[
+  {name:"normal_fetch_no_survivor",owned:true,error:false,expected_kill:false,expected_failure:false},
+  {name:"missing_token_before_startup",owned:false,error:true,expected_kill:false,expected_failure:true},
+  {name:"Popen_startup_exception",owned:false,error:true,expected_kill:false,expected_failure:true},
+  {name:"SIGTERM_before_child_guard",owned:false,error:true,expected_kill:false,expected_failure:true},
+  {name:"SIGTERM_during_Popen_deferred_until_handle",owned:true,error:true,expected_kill:true,expected_failure:true},
+  {name:"SIGTERM_during_communicate",owned:true,error:true,expected_kill:true,expected_failure:true},
+  {name:"SIGTERM_repeated_during_cleanup",owned:true,error:true,expected_kill:true,expected_failure:true,repeated:true},
+  {name:"fetch_timeout",owned:true,error:true,expected_kill:true,expected_failure:true},
+  {name:"surviving_owned_group_after_fetch",owned:true,error:true,expected_kill:true,expected_failure:true},
+  {name:"owned_group_already_absent_on_error",owned:true,error:true,expected_kill:true,expected_failure:true,group_absent:true},
+  {name:"cleanup_drain_timeout",owned:true,error:true,expected_kill:true,expected_failure:true,drain_timeout:true},
+  {name:"nonzero_fetch_return_preserves_old_post_refusal",owned:true,error:false,expected_kill:false,expected_failure:true,post_refusal:true}
+ ];
+ for(const x of cases){
+  const killAttempt=x.error&&x.owned,drainAttempt=killAttempt,credentialsCleared=true,failed=x.error||Boolean(x.post_refusal);
+  c(killAttempt===x.expected_kill&&failed===x.expected_failure,"qualified_cleanup_path:"+x.name);
+  if(x.repeated)c(signalModel(true,true,true).raised===false,"qualified_repeated_SIGTERM_defers_in_cleanup");
+  c(credentialsCleared&&(!drainAttempt||B.budget.cleanup_seconds===15),"qualified_finally_and_bound:"+x.name);
+  models.push({kind:"qualified_control_flow_model_not_Python_execution",name:x.name,owned_child:x.owned,kill_attempt:killAttempt,drain_attempt:drainAttempt,drain_bound_seconds:drainAttempt?15:null,credentials_cleared_in_finally:credentialsCleared,failed,post_observations_allowed:!x.error});
+ }
+ return JSON.stringify({schema:"p196.exact-baseline-cleanup-source-result.v1",status:"PASS_NARROW_SOURCE_AND_INVERSE_NOT_EXECUTED",input:H.pin(inputRaw),script:H.pin(s),workflow:H.pin(w),pairs:H.pin(raw.pairs),conditions:checks.length,qualified_models:models.length,checks,models,budget:B.budget,findings_closed:["BASELINE-CLEANUP-SIGTERM","Popen startup credential-finally scope","outer step covers all nine observations and fetch cleanup"],literal_scope:["observe function and all four pre-observations","resource limits and one-core affinity","complete fetch argv and exact source/baseline pins","five post-observations and report","all workflow content outside baseline insertion"],authority:{Python_execution:false,Git_fetch_execution:false,original_Actions_request:false,CI_activation:false,current_native_acceptance:null},qualification:"Exact source-text, whole byte inverses and explicitly qualified JavaScript control-flow models. This does not execute Python, send signals, spawn Git or establish runtime success. Root independently reviews and selects the workflow."},null,2)+"\n";
+};
